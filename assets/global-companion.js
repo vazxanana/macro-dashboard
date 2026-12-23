@@ -336,7 +336,7 @@ async function start(){
   alerts(){try{const a=JSON.parse(localStorage.getItem('mkAlerts')||'[]');return Array.isArray(a)?a.filter(x=>x&&x.k&&+x.p>0):[];}catch{return [];}},
   saveAlerts(a){localStorage.setItem('mkAlerts',JSON.stringify(a));},
   async price(k){try{const r=await fetch('/md/bars?sym='+encodeURIComponent(k)+'&tf=1m&n=2',{credentials:'same-origin',signal:AbortSignal.timeout(10000)});const j=r.ok?await r.json():null;const v=j?.bars?.at(-1)?.close;return Number.isFinite(v)?v:null;}catch{return null;}},
-  async events(){try{const r=await fetch('/cdata/macro/events.json',{credentials:'same-origin',signal:AbortSignal.timeout(10000)});return r.ok?await r.json():[];}catch{return [];}},
+  async events(){try{const r=await fetch('/cdata/macro/events.json',{credentials:'same-origin',signal:AbortSignal.timeout(10000)});const e=r.ok?await r.json():[];return Array.isArray(e)?e:[];}catch{return [];}},
   canGo:target=>who.u==='owner'||!/users/.test(target),
   theme(v){if(window.msSetTheme){window.msSetTheme(v);return;}const R=document.documentElement;R.dataset.theme=v;delete R.dataset.themeAuto;try{const p=JSON.parse(localStorage.getItem('msPrefs')||'{}');p.theme=v;localStorage.setItem('msPrefs',JSON.stringify(p));}catch{}},
   look(v){window.mxLook?.set(v);},

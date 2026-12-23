@@ -105,7 +105,7 @@
   function upcoming(events, now, ask) {
     var cur = ask.market && M[ask.market] ? [M[ask.market][4] || 'USD'].concat(M[ask.market][5] === 100000 ? [ask.market.slice(0, 3).toUpperCase()] : []) : null;
     var from = now - 30 * 6e4, to = ask.period === 'today' ? span('today', now)[0] + 864e5 : Infinity;
-    return (events || []).filter(function (e) {
+    return (Array.isArray(events) ? events : []).filter(function (e) {
       var t = Date.parse(e && e.at), parts = String((e && e.key) || '').split('|');
       return t >= from && t < to && (!cur || cur.indexOf(parts[0]) >= 0) && (!ask.key || new RegExp({ nfp: 'non-farm|nonfarm', fomc: 'fomc|federal funds' }[ask.key] || ask.key, 'i').test(parts[1] || ''));
     }).sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); });

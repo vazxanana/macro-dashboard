@@ -1681,3 +1681,13 @@ used it; the ink is darker, the codes are in full ink, day changes and "Add this
 ## Edge lab: every public forward record, with its expected range (23 Dec 2026)
 The Forward records card listed seven of the nine public records; the London gold pullback (one of the few passes) and GBP/JPY were missing. Both are in, and each card shows its study's own 5th to 95th percentile of the
 total at that many trades (`bands.A` / `range.A`), so a total can be judged. The Obsidian forward record stays off the page (owner decision 67). Test: `tests/edge-lab-forward-card.test.mjs`.
+
+## The last copy stands in for a failed read (23 Dec 2026)
+- `window.msData` (every reader of council-data on the Desk) and the Macro desk's `get` answered `null` when a refresh failed, and
+  the panes drew that as "nothing": the Macro desk emptied (310 lines to 36), the Council's This week said "No live position
+  open", the ICT desk lost its record line. A failed read (network, or a 5xx answer) now hands back the last copy the page read;
+  the next reader asks again at once. A 4xx answer still means gone or not allowed, and is forgotten.
+- Files of the wrong shape no longer stop a script: ICT trades, the snapshot, the config, the calendar the companion reads.
+- How it was checked: each page loaded, its data then cut, the clock moved 15 minutes on, and the visible lines compared before
+  and after. Obsidian, the edge desks, Markets, Live, the Edge lab and Charts Pro already held.
+Tests: `tests/desk-load.test.mjs`.

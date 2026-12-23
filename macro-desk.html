@@ -1320,7 +1320,10 @@
       else if (a.nodeType === 1) { var w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT), n; while ((n = w.nextNode())) tidyNode(n); } }); }); }).observe(M, { childList: true, subtree: true }); })();
   var dIso = function (t) { var Y = new Date().getUTCFullYear(); return String(t == null ? '' : t).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, function (m, y, mo, d) { return +d + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+mo - 1] + (+y === Y ? '' : ' ' + y); }); };
   var when = function (iso) { return iso ? new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
-  function get(p) { return fetch(BASE + p + '?v=' + Math.floor(Date.now() / 300000), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+  // 23 Dec 2026: a read that fails hands back the last copy (one failed refresh emptied the whole page); the page's own "last update" line shows its age
+  var GOT = {};
+  function get(p) { return fetch(BASE + p + '?v=' + Math.floor(Date.now() / 300000), { cache: 'no-store' }).then(function (r) { if (r.ok) return r.json(); if (r.status < 500) { delete GOT[p]; return null; } throw 0; })
+    .then(function (j) { if (j != null) GOT[p] = j; return j; }).catch(function () { return GOT[p] || null; }); }
 
   // the veteran's source registry, condensed: cadence, lag, what it cannot establish (research/macro-veteran/references)
   var SOURCES = [
@@ -2438,7 +2441,7 @@
   var LAST = null, STALE_MIN = 90, OLD_MIN = 360;
   function renderStamp() {
     var el = $('stamp'), t = $('stamp-t'), fc = LAST && LAST.fc, v = LAST && LAST.v, ts = [fc && fc.at, v && v.at].map(function (x) { return Date.parse(x || ''); }).filter(isFinite);
-    if (!ts.length) { el.className = 'stamp old'; t.textContent = 'No macro data yet: the council has not written its files.'; return; }
+    if (!ts.length) { el.className = 'stamp old'; t.textContent = 'The macro data could not be loaded. The page keeps trying.'; return; }
     var oldest = Math.min.apply(null, ts), newest = Math.max.apply(null, ts), age = (Date.now() - oldest) / 60000, iso = new Date(oldest).toISOString();
     var at = new Date(newest).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     if (age <= STALE_MIN) { el.className = 'stamp ok'; t.innerHTML = '<b>Updated ' + esc(ago(new Date(newest).toISOString())) + '</b> · ' + esc(at) + ' your time · refreshes about every 25 min'; }

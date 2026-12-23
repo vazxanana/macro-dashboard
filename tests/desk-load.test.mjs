@@ -206,3 +206,18 @@ test('msData revalidates (18 Nov 2026): the last ETag goes as If-None-Match, a 3
   await o.D.json('trades.json'); o.tick(46_000); await o.D.json('trades.json');
   assert.equal(o.calls[1].opt.headers, undefined, 'another origin: no conditional header (it would need a preflight)');
 });
+
+test('a read that fails hands back the last copy, and is asked again at once; a file that is gone is gone (23 Dec 2026)', async () => {
+  const a = PAGE.indexOf('/* ms-data:start */'), b = PAGE.indexOf('/* ms-data:end */'); let mode = 200, n = 0;
+  const W = { MS_CDATA: 'https://x/cdata/', MS_API: '/api/', document: { documentElement: { dataset: { mode: 'admin' } } }, setTimeout: () => {},
+    fetch: () => { n++; if (mode === 0) return Promise.reject(new Error('offline')); return Promise.resolve({ status: mode, ok: mode === 200, headers: { get: () => null }, text: async () => '{"n":1}' }); } };
+  const window = {}; new Function('window', PAGE.slice(a, b))(window); let t = 1e12; const D = window.msDataMake(W, () => t);
+  mode = 502; assert.equal(await D.json('a.json'), null, 'nothing read yet: null'); mode = 200; assert.deepEqual(await D.json('a.json'), { n: 1 });
+  for (mode of [502, 0]) { t += 60e3; const k = n; assert.deepEqual(await D.json('a.json'), { n: 1 }); await D.json('a.json'); assert.equal(n, k + 2, 'a failed read is not kept as fresh'); }
+  mode = 404; t += 60e3; assert.equal(await D.json('a.json'), null); mode = 502; assert.equal(await D.json('a.json'), null, 'a removed file does not come back');
+});
+test('the Macro desk keeps its last copy too', async () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8'), i = h.indexOf('  var GOT = {};'), src = h.slice(i, h.indexOf('\n\n', i)); let st = 200;
+  const get = new Function('BASE', 'fetch', src + '\nreturn get;')('/cdata/', () => Promise.resolve({ ok: st === 200, status: st, json: async () => ({ v: 1 }) }));
+  assert.deepEqual(await get('f'), { v: 1 }); st = 500; assert.deepEqual(await get('f'), { v: 1 }); assert.equal(await get('g'), null); st = 404; assert.equal(await get('f'), null);
+});

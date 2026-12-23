@@ -1424,7 +1424,7 @@ window.msFetchUsers = function () {
 //   msData.text(file, { fresh })  -> Promise<string | null>      msData.json(file, { fresh }) -> Promise<value | null>
 // A request in flight is always shared. A finished one is reused for `fresh` ms (default 45 s; ict/replay.json, written once a
 // day and 2 MB, 10 minutes), then asked for again: the readers' own timers (1 to 10 minutes) therefore still get new data on
-// every tick. { fresh: 0 } always asks again. A failed read is never reused. Each json() caller gets its own parsed copy, so one
+// every tick. { fresh: 0 } always asks again. A failed read is never reused; it hands back the last copy this page read (null if none). Each json() caller gets its own parsed copy, so one
 // reader cannot change what another sees. The text is dropped from memory once it can no longer be reused.
 // Guests: a visitor who is not signed in is only ever asked the files in GUEST (GUEST_OK in api/data.js); anything else answers
 // null here without a request, whoever calls. tests/desk-load.test.mjs runs this block with a fake fetch and clock.
@@ -1445,13 +1445,13 @@ window.msDataMake = function (W, clock) {
     if (e && (e.done == null || (e.ok && now() - e.done < fresh))) return e.p;
     e = E[f] = { done: null, ok: false, p: null };
     var mk = (member() ? 'm|' : 'g|') + f, v = V[mk], own = /^\//.test(W.MS_CDATA || ''), init = { cache: 'no-store' };
-    if (own && v) init.headers = { 'If-None-Match': v.tag };
+    if (own && v && v.tag) init.headers = { 'If-None-Match': v.tag };
     e.p = W.fetch(W.MS_CDATA + f + '?v=' + Math.floor(now() / 60000) + (member() ? '&m=1' : ''), init).then(function (r) {
-      if (r.status === 304) return v ? v.t : null;
-      if (!r.ok) return null;
-      return r.text().then(function (t) { var tag = own && r.headers && r.headers.get && r.headers.get('ETag'); if (tag) V[mk] = { tag: tag, t: t }; else delete V[mk]; return t; });
-    }).catch(function () { return null; })
-      .then(function (t) { e.done = now(); e.ok = t != null; W.setTimeout(function () { if (E[f] === e) delete E[f]; }, keep); return t; });
+      if (r.status === 304) { e.ok = !!v; return v ? v.t : null; }
+      if (!r.ok) { if (r.status < 500) { delete V[mk]; return null; } throw 0; }   // not there or not allowed: gone for good; a server fault is a failed read
+      return r.text().then(function (t) { var tag = own && r.headers && r.headers.get && r.headers.get('ETag'); V[mk] = { tag: tag || '', t: t }; e.ok = true; return t; });
+    }).catch(function () { return v ? v.t : null; })   // 23 Dec 2026: the last copy read stands in for a read that failed, and the next reader asks again
+      .then(function (t) { e.done = now(); W.setTimeout(function () { if (E[f] === e) delete E[f]; }, keep); return t; });
     return e.p;
   }
   function json(f, o) { return text(f, o).then(function (t) { if (t == null) return null; try { return JSON.parse(t); } catch (x) { return null; } }); }
@@ -9118,14 +9118,14 @@ function msNextSetup(bars, A) {
     // replay, the research trackers); they are drawn as soon as those are in, the rest of the council follows when every file is.
     // Later refreshes swap the whole set at once, as before.
     if (!COUNCIL.at && !COUNCIL.early) { const [t0, s0, rp0, rs0] = await Promise.all([all[0], all[3], all[7], all[8]]);
-      if (!COUNCIL.at) { COUNCIL.early = Date.now(); Object.assign(COUNCIL, { trades: Array.isArray(t0) ? once(t0) : null, snap: s0 && typeof s0 === 'object' ? s0 : null, replay: rp0, research: Array.isArray(rs0) ? rs0 : null }); try { renderActive(); } catch (e) {} } }
+      if (!COUNCIL.at) { COUNCIL.early = Date.now(); Object.assign(COUNCIL, { trades: Array.isArray(t0) ? once(t0) : null, snap: s0 && s0.at ? s0 : null, replay: rp0, research: Array.isArray(rs0) ? rs0 : null }); try { renderActive(); } catch (e) {} } }
     // the analyst's and the reviewer's notes (analysis/latest.md, reviews/latest.md) are no longer read by any pane: not fetched (5 Dec 2026)
     // the 30-day replay and the shadow replay (300 KB) feed one table and one calendar button: asked for when those are opened (23 Dec 2026, lateFile)
     let [trades, config, coach, snap, analysis, review, backtest, replay, research, shadowRp, lossRev, mirror, health, specs] = await Promise.all(all);
     // 23 Dec 2026: a refresh that fails keeps what the page already read (one failed download every trade away and Home said "No trade of ours
     // is open"); a file of the wrong shape counts as a failed one. window.msLost says when the trades were never read at all.
     { const list = (v, k) => (Array.isArray(v) ? v : COUNCIL[k] || null), obj = (v, k) => (v && typeof v === 'object' && !Array.isArray(v) ? v : COUNCIL[k] || null);
-      trades = Array.isArray(trades) ? once(trades) : COUNCIL.trades || null; research = list(research, 'research'); config = obj(config, 'config'); coach = obj(coach, 'coach'); snap = obj(snap, 'snap');
+      trades = Array.isArray(trades) ? once(trades) : COUNCIL.trades || null; research = list(research, 'research'); config = obj(config && config.buf != null ? config : null, 'config'); coach = obj(coach, 'coach'); snap = obj(snap && snap.at ? snap : null, 'snap');
       replay = obj(replay, 'replay'); mirror = obj(mirror, 'mirror'); health = obj(health, 'health'); specs = obj(specs, 'specs'); }
     if (!trades && !COUNCIL.retry) COUNCIL.retry = setTimeout(() => { COUNCIL.retry = 0; loadCouncil(); }, 45e3);   // nothing read yet: again soon, not in five minutes
     if (lossRev && lossRev.reviews) rvMerge(lossRev);
@@ -10908,7 +10908,7 @@ function msNextSetup(bars, A) {
 
   async function load() {
     const [t, s, b, d, r, sh] = await Promise.all([get('trades.json'), get('snapshot.json'), get('bars.json'), get('desk.json'), get('replay.json'), get('shadow.json')]);
-    if (t) S.trades = t.map(ICT.norm).filter(KEEP); if (s) S.snap = s; if (b) S.bars = b; if (d) { mergeDesk(d); saveLocal(); }
+    if (Array.isArray(t)) S.trades = t.map(ICT.norm).filter(KEEP); if (s && s.at) S.snap = s; if (b) S.bars = b; if (d) { mergeDesk(d); saveLocal(); }
     if (r && r.trades) { S.replay = r.trades.map(ICT.norm).filter(KEEP).map((x) => (x.status === 'open' && x.stopNow != null ? Object.assign(x, { stop0: x.stop0 ?? x.stop, stop: x.stopNow }) : x)); S.replayInfo = r; }
     BYID.clear(); for (const x of S.trades.concat(S.replay)) BYID.set(x.id, x);
     S.dip = sh && Array.isArray(sh.trades) ? sh : null; S.dipReplay = r && Array.isArray(r.shadow) ? r.shadow.map(ICT.norm).filter(KEEP) : null;   // candidate 'dip' rule, paper comparison only
@@ -10974,7 +10974,7 @@ function msNextSetup(bars, A) {
     const switched = snap ? Object.entries(snap.markets || {}).filter(([, m]) => m && m.switched).map(([k]) => k.toUpperCase()) : [];
     const age = snap && Date.parse(snap.at) ? (Date.now() - Date.parse(snap.at)) / 60000 : null;
     const dW = (d) => { const t = Date.parse(d + 'T12:00:00Z'); return isFinite(t) ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : d; };
-    $('ict-run').innerHTML = snap ? `<span class="${age != null && age > 45 ? 'ict-stale' : ''}">Tracker checked ${age == null ? 'at an unknown time' : ago(Date.parse(snap.at) / 1000)}</span>${Object.keys(snap.errors || {}).length ? ` · feed issue: ${esc(Object.keys(snap.errors).join(', ').toUpperCase())}` : ''}${switched.length ? ` · contract switch on ${switched.join(', ')}: open trades' levels moved by the spread` : ''}.${S.replayInfo ? ` Replay since ${esc(dW(S.replayInfo.from))}${Object.values(S.replayInfo.recordFrom || {}).filter((v) => v && v.from > S.replayInfo.from).map((v) => ` (${esc(v.label)} from ${esc(dW(v.from))}, where its candles start)`).join('')}: ${S.replay.length} signals.` : ''} Times are New York (ET).` : 'Waiting for the first tracker run.';
+    $('ict-run').innerHTML = snap ? `<span class="${age != null && age > 45 ? 'ict-stale' : ''}">Tracker checked ${age == null ? 'at an unknown time' : ago(Date.parse(snap.at) / 1000)}</span>${Object.keys(snap.errors || {}).length ? ` · feed issue: ${esc(Object.keys(snap.errors).join(', ').toUpperCase())}` : ''}${switched.length ? ` · contract switch on ${switched.join(', ')}: open trades' levels moved by the spread` : ''}.${S.replayInfo ? ` Replay since ${esc(dW(S.replayInfo.from))}${Object.values(S.replayInfo.recordFrom || {}).filter((v) => v && v.from > S.replayInfo.from).map((v) => ` (${esc(v.label)} from ${esc(dW(v.from))}, where its candles start)`).join('')}: ${S.replay.length} signals.` : ''} Times are New York (ET).` : 'The tracker\'s record could not be loaded. The page keeps trying.';
     // markets
     const mk = (snap && snap.markets) || {};
     $('ict-mkts').innerHTML = ['nq', 'es', 'ym', 'rty', 'gc'].map((k) => { const m = mk[k], o = OL.find((x) => x.market === k);
