@@ -1645,6 +1645,8 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
   `cloudflare/src/studio-room.mjs` passes the connection messages. No new binding or migration, no video bill (rule 5).
 - **Who**: the owner hosts; a signed-in member joins with the link `/studio?room=<code>`. Six guests at most: the host's upload carries one copy each
   (up to 8 Mbit/s, 24 in all). Anyone may record their own screen. The older live room of Charts Pro (`/pro?live=1`) is unchanged.
+- **Picture**: AV1 first, then VP9. On a full HD chart small text is much sharper just after a change, with half the data and the same work for the host's computer; with six guests
+  28 frames a second against 22 (measured with `scripts/audit/studio-picture.cjs`, 4 cores). Recordings stay VP9, which is sharper there.
 - **Sound**: the host's browser mixes, so guests hear each other and nobody hears themselves. Background noise is
   taken out on the speaker's own computer (`assets/studio-voice.js`, RNNoise 0.2 in `assets/vendor/rnnoise`, open source and free; Krisp is paid): 30 ms of delay, loaded
   when a microphone is turned on (2 MB, once), off with a tick in the settings. If it cannot start, the browser's own noise removal is all there is. It needs
@@ -1665,5 +1667,5 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 43 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 44 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.

@@ -79,7 +79,7 @@
   // messages the reader has not seen (the chat is off the screen, scrolled back, or behind full screen): a button by the controls and a count in the tab's name
   let unread = 0; const NAME = document.title;
   const inView = () => { const el = $('said'), r = el.getBoundingClientRect(); return !document.hidden && !document.fullscreenElement && r.height > 0 && r.bottom > 60 && r.bottom <= innerHeight + 8 && el.scrollHeight - el.scrollTop - el.clientHeight < 40; };
-  function news(add) { if (pip || inView() || !L) unread = 0; else if (add) { unread++; moved(); } const t = unread + (unread === 1 ? ' new message' : ' new messages'); if ($('new').textContent !== t) $('new').textContent = t; show('new', !!unread); const n = (unread ? '(' + unread + ') ' : '') + NAME; if (document.title !== n) document.title = n; }
+  function news(add) { if (pip || inView() || !L) unread = 0; else if (add) { unread++; moved(); } const t = unread + (unread === 1 ? ' new message' : ' new messages'); if ($('new').textContent !== t) $('new').textContent = t; const at = document.activeElement; show('new', !!unread); if (at === $('new')) hand(at, 'said'); const n = (unread ? '(' + unread + ') ' : '') + NAME; if (document.title !== n) document.title = n; }
   // full screen: the buttons show while something moves
   let rest = 0; function moved() { $('pane').classList.remove('still'); clearTimeout(rest); rest = setTimeout(() => $('pane').classList.add('still'), 3000); }
   // a button that has just gone (hidden, or switched off) hands the keyboard to the next sensible place
@@ -120,7 +120,8 @@
   function connect(id) {
     const g = G.get(id); if (!g) return; hang(g, id); g.at = Date.now(); const pc = g.pc = new RTCPeerConnection(ICE); g.take = talker(pc, (s) => L && L.send({ t: 'sig', to: id, s }));
     const v = g.video = pc.addTransceiver('video', { direction: 'sendonly' }), caps = RTCRtpReceiver.getCapabilities && RTCRtpReceiver.getCapabilities('video');
-    if (caps && v.setCodecPreferences) { const vp9 = caps.codecs.filter((c) => /vp9/i.test(c.mimeType)); if (vp9.length) try { v.setCodecPreferences([...vp9, ...caps.codecs.filter((c) => !/vp9/i.test(c.mimeType))]); } catch (e) {} }   // sharper text for the same upload
+    // AV1 first, then VP9: measured on a full HD chart (scripts/audit/studio-picture.cjs), small text is sharper 0.3 s after a change with AV1 at 1 Mbit/s than with VP9 at 8. A browser without it takes the next
+    if (caps && v.setCodecPreferences) { const at = (c) => (/av1/i.test(c.mimeType) ? 0 : /vp9/i.test(c.mimeType) ? 1 : 2); try { v.setCodecPreferences([...caps.codecs].sort((a, b) => at(a) - at(b))); } catch (e) {} }
     if (vTrack()) v.sender.replaceTrack(vTrack()); pc.addTransceiver(lineTo(id), { direction: 'sendrecv' });
     pc.ontrack = (e) => { if (e.track.kind !== 'audio') return; const s = new MediaStream([e.track]); g.el = g.el || new Audio(); g.el.srcObject = s; g.el.play().catch(() => {}); plug(id, s); };
     pc.onconnectionstatechange = () => { if (g.pc !== pc) return; if (pc.connectionState === 'connected') { g.tries = 0; g.at = 0; tune(g); } if (pc.connectionState === 'disconnected' && !g.at) g.at = Date.now(); if (pc.connectionState === 'failed') { g.tries++; if (g.tries === 1) offer(id, true); else if (g.tries < 4) connect(id); } draw(); };
