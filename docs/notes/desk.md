@@ -1338,3 +1338,7 @@ as one. **Positioning**: the percentile ranks net positions, so 90+ is "near the
 ## Home says it in plain words (23 Dec 2026)
 "Waiting on you" read "check failed: ... the mirror did not place (E5)" and "Data feeds bad"; it says what happened (`EXN`, `feedWords`). The gold chart's caption names the time its change covers for the
 chosen timeframe and no longer pushes the timeframe switch to a second line. Trade cards use London time, like the rest of Home, with "yesterday". The stopped gold book is called that, in one short line.
+
+## Council: a figure in its own colour, stopped systems folded (23 Dec 2026)
+In the calendar the small NQ (and shadow) figure took the day's colour, so −1.42R read green on a winning day; it keeps its own sign's colour and stays on one line. On Systems the NQ open run, Gold replica and
+Pairs cards are moved into one folded "Stopped systems" block (`stoppedHeads`), only while `config.councilObsidian` is on; opening it draws them again. Test: `tests/council-stopped-heads.test.mjs`.
