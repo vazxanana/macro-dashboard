@@ -2022,3 +2022,4 @@ Every indicator's settings (the window opened from the chart's legend, and the r
 - **Round 2** (same day, owner: "Improve it more"): **Defaults** menu (Reset settings, Save as default, Use / Forget my default; `S.indDef`, `cleanDefs`: a new one added from the list starts
   from it; it follows the account and is left out of a shared chart); **Steps** and **Points** beside solid, dotted and dashed (`lt`); **own level lines** (`lvs`, the lower under the upper, the background follows);
   the VWAP **starts again each day, week (from the Sunday evening open) or month**; the window **moves by its head** on a desktop.
+- **Round 3** (owner: "Buttons and labels aligned"): title, tabs, rows and footer share one left and one right edge, the dropdowns one column, the footer's controls one height; the audit measures it.
