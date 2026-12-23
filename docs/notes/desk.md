@@ -1437,3 +1437,6 @@ same date with half its total). The Profile's "All" row shows only when every ac
 
 ## Markets: a crypto year has 365 days (23 Dec 2026)
 - The Volatility card and the options card scaled Bitcoin and the other crypto with 252 trading days. Their daily candles run every day, so realised volatility read a sixth too low and the day's move the options price a fifth too high; the "rougher / calmer" line compared the two. `yearDays` in `assets/markets.js` gives crypto 365; every other market keeps 252.
+
+## The Live page and the Journal on made-up accounts (23 Dec 2026)
+- The Live page needs the owner's sign-in and a broker, so the page sweep saw little of it. It was opened with invented answers (one demo and one live account, 26 closes, two saved entries, one without a result), every tab, at 1366 px. Mended: a net result under half a cent read "−USD 0.00" in red, and a day that ended level by a rounding hair was coloured as a win or loss ("−0"): a day's total is rounded to the cent first. The Journal's eight result tiles left an empty ninth place on a laptop: 8, 4 or 2 a row now, numbers on one line, a six-figure sum fits; a rating's five stars stay on one line. Not seen: "All accounts" (a live stream) and the order status. Tests: `tests/plain-figures.test.mjs`.

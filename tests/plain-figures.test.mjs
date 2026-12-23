@@ -19,3 +19,10 @@ test('the live settings form holds round percentages, and saving one gives the s
   const m = /var pc = (function \(v\) \{.*?\});/.exec(read('live.html')), pc = new Function('return ' + m[1])();
   assert.deepEqual([0.14, 0.07, 0.29, 0.0005, 0.0125].map(pc), [14, 7, 29, 0.05, 1.25]);
 });
+test('the live page: a result under half a cent has no sign, and a level day stays level', () => {
+  const s = read('live.html'), i = s.indexOf('function signedIn(c)'), f = new Function('cls', 'accountAmount', s.slice(i, s.indexOf('\n', i)) + '\nreturn signedIn("USD");')((n) => (n > 0 ? 'up' : 'dn'), (n, c) => c + ' ' + n.toFixed(2));
+  assert.equal(f(-0.004), 'USD 0.00'); assert.equal(f(8.4 + 12.1 - 20.5), 'USD 0.00'); assert.equal(f(-8.4).text, '\u2212USD 8.40'); assert.match(s, /by\[d\]\.net = Math\.round\(by\[d\]\.net \* 100\) \/ 100/);
+});
+test('the journal: eight tiles fill their rows, and the five stars stay on one line', () => {
+  const s = read('assets/ms-tj.js'); for (const n of [2, 4, 8]) assert.match(s, new RegExp(`\\.tj-stats \\{[^}]*repeat\\(${n}, minmax\\(0, 1fr\\)\\)`)); assert.match(s, /\.tj-note \.tj-stars span \{ display: inline; \}/);
+});

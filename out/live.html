@@ -29,7 +29,7 @@
 <script src="assets/mx-nav.js?v=72befdf5cd" defer></script>
 <script src="assets/ms-dialog.js?v=7a86810dfa" defer></script>
 <script src="assets/ms-num.js?v=9147523925" defer></script>
-<script src="assets/ms-tj.js?v=9023296323" defer></script>
+<script src="assets/ms-tj.js?v=ff24f857ee" defer></script>
 <style>
   /* The Live account page (29 Nov 2026, owner: "set up the risk or edges ... the accounts state and statistics"). Owner only.
      Reads /api/live-settings (settings, the live config), /cdata/live/account.json (the broker's snapshot) and
@@ -1121,7 +1121,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     svg.onpointerleave = function () { line.style.display = 'none'; net.textContent = rest; };
   }
   var linkedNow = null, linkedDay = null, breakBy = 'market';
-  function signedIn(c) { return function (n) { return n ? { net: cls(n) || 'none', text: (n > 0 ? '+' : '−') + accountAmount(Math.abs(n), c) } : accountAmount(n, c); }; }
+  function signedIn(c) { return function (n) { if (Math.abs(n) < 0.005) n = 0; return n ? { net: cls(n) || 'none', text: (n > 0 ? '+' : '−') + accountAmount(Math.abs(n), c) } : accountAmount(n, c); }; }
   // the closed list: the latest 20, or every fill of the day picked in the calendar
   function drawClosed(j, signed) {
     var list = linkedDay ? j.closes.filter(function (h) { return String(h.closedAt).slice(0, 10) === linkedDay; }) : j.closes.slice(0, 20), clear = $('linked-day-clear');
@@ -1143,6 +1143,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     var box = $('linked-days'), end = Math.floor(Date.parse(j.at) / 864e5), by = {}; box.replaceChildren();
     if (!j.historyComplete || !Number.isFinite(end)) return;
     j.closes.forEach(function (h) { if (!Number.isFinite(h.net)) return; var d = String(h.closedAt).slice(0, 10); (by[d] = by[d] || { net: 0, n: 0 }).net += h.net; by[d].n++; });
+    Object.keys(by).forEach(function (d) { by[d].net = Math.round(by[d].net * 100) / 100; });   // a day that ends level is level, not a hair above or under it
     var top = Math.max.apply(null, Object.keys(by).map(function (d) { return Math.abs(by[d].net); }).concat(0));
     var first = end - 30, lead = (new Date(first * 864e5).getUTCDay() + 6) % 7, html = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function (d) { return '<span class="day-h">' + d + '</span>'; }).join('');
     for (var k = 0; k < lead; k++) html += '<span></span>';
