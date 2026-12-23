@@ -327,7 +327,7 @@
       if (dialog.open) { if (enabled) render(); else dialog.close(); }
     }
     function open(from) {
-      if (!options().length || dialog.open || document.querySelector('dialog[open]')) return false;
+      if (!options().length || dialog.open || document.querySelector('dialog:modal')) return false;   // a guide that stands beside the page (not modal) does not block it
       opener = compact.matches ? sections : from;
       restore = true; query.value = ''; feedback.textContent = ''; selectFilter('all'); starred = readStars(); recent = readRecent(); render(); dialog.showModal(); query.focus(); return true;
     }

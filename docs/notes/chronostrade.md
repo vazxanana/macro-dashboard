@@ -903,3 +903,10 @@ scripts sit after the markup…".
 - In full screen (`body.fs`) the chart panel `.chartc` kept the page's see-through glass surface (64 % opaque, no blur), so the
   account, challenge, stats and journal cards and the header showed through the chart. `html body.fs .chartc` now takes the solid
   surface (`--au-solid`, the page's own ground in light, dark and midnight) with no blur or shadow. Checked at 1920 px, light and dark.
+
+## ChronosTrade: Workspaces beside the guide, Play with no candles (23 Dec 2026)
+- The header's **Workspaces** button (and Alt + K) did nothing while the first-run guide was open: `assets/mx-nav.js` refused to
+  open over any open dialog, and the guide is a non-modal one that stands beside the page. Only a modal dialog blocks it now.
+- **Play**, **Next bar** and **Skip to the next day** before any candles were loaded did nothing and said nothing. They now say
+  "Load a market first". No replay, order or stop code changed.
+Tests: `tests/chronos-empty-keys.test.mjs`.

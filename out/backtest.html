@@ -739,7 +739,7 @@
     @media (prefers-reduced-motion: reduce) { html[data-phone="simple"] .ps-fold > i { transition: none; } }
   }
 </style>
-<script src="/assets/mx-nav.js?v=b562b8d5a2" defer></script>
+<script src="/assets/mx-nav.js?v=01e5d73add" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   // the tester is for the owner and the "macro" account only (api/tester.js ALLOWED); mx-nav.js sets window.MX_ME
@@ -2186,13 +2186,15 @@ html[data-phone="simple"] #app.ct-data #sess.folded .replay-compact {display:inl
     else { const g = A.g, gl = A.gl, kept = !!A.kept; NEXT0 = A.t0 + dur; A = null; if (g != null && Math.abs(tsc().scrollPosition() - gl) < 0.05) tsc().scrollToPosition(g, false); if (!step(false, 0, kept)) return; }
     if (S.timer) RAF = requestAnimationFrame(frame); }
   function stop() { if (S.timer) save(); LIVE = null; const half = A && A.drawn; cancelAnimationFrame(RAF); RAF = 0; A = null; S.timer = 0; $('play').classList.remove('playing'); $('play').setAttribute('aria-label', 'Play'); if (half) { DR.key = ''; render(); } CO.tick(); }
-  $('step').addEventListener('click', () => { if (A && A.drawn) { A = null; } step(); }); $('play').addEventListener('click', () => { if (S.timer) return stop(); if (!S.bars.length) return; $('play').classList.add('playing'); $('play').setAttribute('aria-label', 'Pause'); S.timer = 1; A = null; NEXT0 = 0; RAF = requestAnimationFrame(frame); tkLoad(); CO.ev('play'); });
+  // the replay keys before any candles are loaded say what is missing (23 Dec 2026: they did nothing)
+  const noBars = () => { if (S.bars.length) return false; toast('Load a market first: pick a quick start, or a market and a day.'); return true; };
+  $('step').addEventListener('click', () => { if (noBars()) return; if (A && A.drawn) { A = null; } step(); }); $('play').addEventListener('click', () => { if (S.timer) return stop(); if (noBars()) return; $('play').classList.add('playing'); $('play').setAttribute('aria-label', 'Pause'); S.timer = 1; A = null; NEXT0 = 0; RAF = requestAnimationFrame(frame); tkLoad(); CO.ev('play'); });
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.timer&&!btLive()){stop();toast('Replay paused while this tab was hidden.');}});
   $('speed').addEventListener('change', () => { if (A) A.t0 = performance.now() - (A.t0 ? 0 : 0); });
   document.querySelectorAll('.speed [data-sp]').forEach((b) => b.addEventListener('click', () => { $('speed').value = b.dataset.sp; document.querySelectorAll('.speed [data-sp]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.sp === b.dataset.sp))); $('speed').dispatchEvent(new Event('change')); }));
   document.addEventListener('click', (e) => { document.querySelectorAll('details.dd[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; }); });
   $('skipday2').addEventListener('click', () => $('skipday').click());
-  $('skipday').addEventListener('click', () => { const d = cur() && BT.dayKey(cur().time); stop(); snap(); const go = chGo(); if (S.part) step(true); let n = 0; while (go() && S.idx < S.bars.length && BT.dayKey(S.bars[S.idx].time) === d && n++ < 2000) { if (!step(true)) break; } if (go()) step(true); render(); renderJournal(); save(); });
+  $('skipday').addEventListener('click', () => { if (noBars()) return; const d = cur() && BT.dayKey(cur().time); stop(); snap(); const go = chGo(); if (S.part) step(true); let n = 0; while (go() && S.idx < S.bars.length && BT.dayKey(S.bars[S.idx].time) === d && n++ < 2000) { if (!step(true)) break; } if (go()) step(true); render(); renderJournal(); save(); });
   document.addEventListener('keydown', (e) => { if (!BX.shortcutEvent(e,document,{allowGuide:true})||e.ctrlKey||e.metaKey||e.altKey||((e.key===' '||e.key==='Enter'||/^Arrow/.test(e.key))&&BX.nativeKeyTarget(e.target))) return; if (e.key === 'ArrowRight') { e.preventDefault(); step(); } if (e.key === 'ArrowLeft') { e.preventDefault(); undo(); } if (e.key === 'f' || e.key === 'F') setFs(!document.body.classList.contains('fs')); if ((e.key === ',' || e.key === '.' || e.key === '[' || e.key === ']') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); tfStep(e.key === ',' || e.key === '[' ? -1 : 1); } if (e.key === ' ') { e.preventDefault(); $('play').click(); } if ((e.key === 'b' || e.key === 'B') && !e.ctrlKey && !e.metaKey && !e.altKey) { if (e.shiftKey) startDraft('buy'); else instant('buy'); } if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && !e.altKey) { if (e.shiftKey) startDraft('sell'); else instant('sell'); } if (e.key === 'Escape' && DT) setTool(null); if (e.key === 'Escape' && D) endDraft(); if (e.key === 'Enter' && D) $('place').click(); if (D && /^[0-3]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { const b = document.querySelector(`[data-tp="${e.key}"]`); if (b) { e.preventDefault(); b.click(); } } });
   document.addEventListener('keydown', (e) => { if (D && e.key === 'Enter' && /INPUT/.test(e.target.tagName) && e.target.closest('#draft')) { e.preventDefault(); $('place').click(); } if (D && e.key === 'Escape') endDraft(); });
 
