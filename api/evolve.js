@@ -26,7 +26,14 @@ async function handle(req, res, d = {}) {
     // Historical simulation only. This endpoint never changes the trading desk.
     if (req.query?.portfolio === 'v4') {
       if (req.method !== 'GET') return res.status(405).json({ error: 'GET only' });
-      return res.status(200).json(require('../council/obsidian-v4-replay.json'));
+      const summary = require('../council/obsidian-v4-replay.json');
+      const archive = d.archive || require('../council/obsidian-v4-private.json');
+      if (req.query.chart != null) {
+        const id = req.query.chart;
+        if (typeof id !== 'string' || !/^v4-\d+$/.test(id) || !archive.charts[id]) return res.status(404).json({ error: 'Chart unavailable' });
+        return res.status(200).json({ candles: archive.charts[id] });
+      }
+      return res.status(200).json({ ...summary, records: archive.records });
     }
     if (req.method === 'GET') return res.status(200).json({ settings: view(await OS.newest(d.db, PATH, await read(env, f))), canWrite: !!d.db || !!writeTok(env) });
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
