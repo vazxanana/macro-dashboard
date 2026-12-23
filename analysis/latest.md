@@ -8,7 +8,7 @@ _Snapshot 2026-11-09 05:40 UTC. Paper trading only._
 <!-- live-rule:start -->
 ## Live Scalp rule check
 
-Built by the Trader at 2026-12-23 14:41 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
+Built by the Trader at 2026-12-23 14:47 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
 
 Session now: **overlap**.
 
@@ -20,9 +20,9 @@ Session now: **overlap**.
 | SOL/USD | down (Kraken) | no (not live) | IN ORIGIN buy | 31 trades, 26% won, −0.19R a trade |
 | XRP/USD | down (Kraken) | no (not live) | WAIT RETRACE buy | 47 trades, 13% won, −0.64R a trade |
 | EUR/USD | down (OANDA) | no (not live) | IN ORIGIN sell | 47 trades, 15% won, −0.63R a trade |
-| GBP/USD | down (OANDA) | no (not live) | IN ORIGIN sell | 26 trades, 8% won, −0.84R a trade |
+| GBP/USD | down (OANDA) | no (not live) | READY sell (blocked: wrong side) | 26 trades, 8% won, −0.84R a trade |
 | AUD/USD | down (OANDA) | no (not live, rule skips AUD/USD) | IN ORIGIN sell | 28 trades, 25% won, −0.35R a trade |
-| USD/CAD | up (OANDA) | no (not live) | IN ORIGIN buy | 26 trades, 27% won, −0.35R a trade |
+| USD/CAD | up (OANDA) | no (not live) | READY buy (blocked: wrong side) | 26 trades, 27% won, −0.35R a trade |
 | USD/CHF | up (OANDA) | no (not live) | IN ORIGIN buy | 32 trades, 19% won, −0.60R a trade |
 
 Replay total on the markets it trades live: 279 trades, −0.53R a trade (−147.49R), after spread and overnight financing on gold buys. Each signal still has to clear reward:risk ≥ 1.2, the 2-trades-per-market cap and the 3-hour re-entry rule.
@@ -31,7 +31,7 @@ Replay total on the markets it trades live: 279 trades, −0.53R a trade (−147
 <!-- coach-churn:start -->
 ## Coach rule changes
 
-Built by the Trader at 2026-12-23 14:41 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
+Built by the Trader at 2026-12-23 14:47 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
 
 | Rule | Changes | Steps (oldest first) |
 |---|---|---|
@@ -45,7 +45,7 @@ Built by the Trader at 2026-12-23 14:41 UTC from the rule history. Rules the Coa
 <!-- desk-status:start -->
 ## Desk & mirror status
 
-Built by the Trader at 2026-12-23 14:41 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
+Built by the Trader at 2026-12-23 14:47 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
 
 **ICT A-setups:** 3 signals (0 open, 3 closed, +6.73R, 100% won); 9 other signals tracked, not A-setups.
 
@@ -66,7 +66,7 @@ Last mirror events:
 <!-- coach-ledger:start -->
 ## Coach change ledger
 
-Built by the Trader at 2026-12-23 14:41 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
+Built by the Trader at 2026-12-23 14:47 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
 
 **Trials running**
 
@@ -184,7 +184,7 @@ Checked 2026-12-23 10:52 UTC; live signals 2026-11-23 to 2026-12-23.
 <!-- gold-systems:start -->
 ## Live gold systems now
 
-Built by the Trader at 2026-12-23 14:41 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
+Built by the Trader at 2026-12-23 14:47 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
 
 | System | Book | Now | On |
 |---|---|---|---|
