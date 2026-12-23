@@ -1523,7 +1523,8 @@
   function alertFire(a, price, was) {
     var m = BY[a.k]; ALERTS = ALERTS.filter(function (x) { return x.id !== a.id; }); alertSave();
     var box = $('al-banner'); if (box) { box.hidden = false; var li = document.createElement('div'); li.className = 'al-hit'; li.setAttribute('role', 'status');
-      li.innerHTML = '<b>' + esc(m.name) + '</b> ' + (was ? 'was ' : 'is ') + (a.d === 'a' ? 'at or above ' : 'at or below ') + fmt(a.p, m.dec) + (was ? ' on ' + when(was.t) : '') + ' (now ' + fmt(price, m.dec) + ') <button type="button" data-k="' + a.k + '">Open</button> <button type="button" data-x="1" aria-label="Dismiss">\u2715</button>';
+      var b = document.createElement('b'), btn = function (t, k, v, l) { var x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.dataset[k] = v; if (l) x.setAttribute('aria-label', l); return x; }; b.textContent = m.name;   // text, not markup
+      li.append(b, ' ' + (was ? 'was ' : 'is ') + (a.d === 'a' ? 'at or above ' : 'at or below ') + fmt(a.p, m.dec) + (was ? ' on ' + when(was.t) : '') + ' (now ' + fmt(price, m.dec) + ') ', btn('Open', 'k', m.k), ' ', btn('\u2715', 'x', '1', 'Dismiss'));
       box.appendChild(li); }
     alertDraw();
   }
