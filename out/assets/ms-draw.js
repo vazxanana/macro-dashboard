@@ -35,7 +35,14 @@
     const i=Number(text);
     return Number.isSafeInteger(i)&&i>=1&&i<=ts.length?ts[i-1]:null;
   }
-  const api = { COLS, toChart, toUTC, barWindow, barNumber, barTime };
+  // every price reached since the last look at a market (`was`: its price, its last candle and that candle's range then): [lowest, highest]. A wick between two looks, or while the
+  // browser had the tab asleep, counts; what the candle had already reached before the last look does not (23 Dec 2026)
+  function swept(was, B, sec) {
+    const px = B[B.length - 1].close; let lo = Math.min(was.px, px), hi = Math.max(was.px, px);
+    if (was.sec === sec) for (let i = B.length - 1; i >= 0 && B[i].time >= was.t; i--) { const b = B[i], same = b.time === was.t; if (!same || b.high > was.hi) hi = Math.max(hi, b.high); if (!same || b.low < was.lo) lo = Math.min(lo, b.low); }
+    return [lo, hi];
+  }
+  const api = { COLS, toChart, toUTC, barWindow, barNumber, barTime, swept };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined') return;
   window.MSDraw = api; api.tool = (t, stay) => setTool(t || null, stay); api.state = () => ({ tool: TOOL, stay: STAY, draft: !!DRAFT, hint: (document.getElementById('ms-dhint') || {}).hidden === false ? document.getElementById('ms-dhint').textContent : '' }); api.undo = () => back(UNDO, REDO); api.parsePrice = (v) => parsePrice(v);
@@ -1823,11 +1830,12 @@
   // duplicate the selected drawing (one place for the menu and any future key): no lock, no alert, a little further along
   function dupSel() { if (!SEL) return; const mk = SEL.mk, L = load(mk), d = L[SEL.i]; if (!d) return; const c = { ...d }; delete c.lock; delete c.alert; delete c.fired; for (const k of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(c[k])) c[k] *= 1.002; c.at = Math.floor(Date.now() / 1000); L.push(c); SEL = { mk, i: L.length - 1 }; save(mk); bar(); paintAll(); note('Drawing duplicated.'); }
   function alertCheck() { if (!BT()) return; if (!Object.values(ST).some((L) => L && L.some((d) => d.alert))) { for (const k of Object.keys(LASTPX)) delete LASTPX[k]; return; } const t = Math.floor(Date.now() / 1000), done = new Set();
-    for (const cx of CX) { const mk = mkOf(cx); if (done.has(mk)) continue; const B = cx.bars() || []; if (!B.length) continue; done.add(mk);
-      const px = B[B.length - 1].close, prev = LASTPX[mk]; LASTPX[mk] = px; if (!fin(prev) || !fin(px) || prev === px) continue; let ch = false;
-      for (const d of load(mk)) { if (!d.alert) continue; const lv = levelNow(d, t); if (!fin(lv) || (prev - lv) * (px - lv) > 0) continue;
+    for (const cx of CX) { const mk = mkOf(cx); if (done.has(mk) || (cx.replay && cx.replay())) continue; const B = cx.bars() || [];   // a chart in replay shows old prices
+      if (!B.length) continue; done.add(mk);
+      const z = B[B.length - 1], px = z.close, sec = cx.sec(), was = LASTPX[mk]; if (!fin(px)) continue; LASTPX[mk] = { px, t: z.time, hi: z.high, lo: z.low, sec }; if (!was) continue; const prev = was.px, [lo, hi] = swept(was, B, sec); if (lo === hi) continue; let ch = false;
+      for (const d of load(mk)) { if (!d.alert) continue; const lv = levelNow(d, t); if (!fin(lv) || lv < lo || lv > hi) continue;
         delete d.alert; d.fired = t; ch = true; const I = window.msPaperHost && window.msPaperHost.insts && window.msPaperHost.insts[mk], name = (I && I.label) || mk.toUpperCase();
-        const what = d.type === 'h' ? 'line' : d.type === 'hr' ? 'ray' : 'trend line', msg = `${name} ${px > prev ? 'rose through' : 'fell through'} your ${what} at ${cx.fmt(lv)}.`; alertToast(msg); alertCue(msg);
+        const what = d.type === 'h' ? 'line' : d.type === 'hr' ? 'ray' : 'trend line', msg = `${name} ${lv > prev || (lv === prev && px > prev) ? 'rose through' : 'fell through'} your ${what} at ${cx.fmt(lv)}.`; alertToast(msg); alertCue(msg);
         try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Line alert', { body: msg, tag: 'ms-line-' + mk + '-' + t, icon: '/icons/icon-192.png' }); } catch (e) {} }
       if (ch) { save(mk); bar(); paintAll(); } } }
   // an alert you cannot miss (16 Dec 2026, "critical stuff that changes the user experience"): besides the toast and the system notice, a soft two-note chime

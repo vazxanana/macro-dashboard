@@ -2072,3 +2072,8 @@ argument: does the market trade all week). The trap spotter counts crypto weeken
 21). The other indicators were compared with a public library (TA-Lib) on 3,000 made-up candles: SMA, EMA, WMA, Bollinger, Donchian, RSI,
 MACD, Stochastic, ATR, CCI, ADX, Williams %R, MFI, KAMA, Aroon, OBV match; the Parabolic SAR differs for a few candles after its first turns only.
 Tests: `tests/trading-days.test.mjs`.
+
+## Charts Pro: a line alert sees every price, and a replay fires none (23 Dec 2026)
+- **A wick was missed**: the check compared two prices 1.5 seconds apart, so a price that went through a line and came back in between never fired, nor did one reached while the browser had the tab asleep. `swept` (`assets/ms-draw.js`, pure) now gives the whole range since the last look, from the chart's own candles. What the current candle had reached before the last look does not count; after a change of timeframe only the two prices do. Still only while the page is open and the market is on a chart.
+- **A replay used the alerts up**: a chart in replay showed its past prices to the check, which fired real alerts and switched them off. A chart in replay is skipped (`replay` on the chart's entry in `msCharts`).
+- Tests: `tests/cp-alert-cues.test.mjs`, `tests/desk-draw.test.mjs`.
