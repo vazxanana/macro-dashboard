@@ -49,6 +49,12 @@ test('a built-in member: asked to renew until they do, and what the built-in ent
   const ok = await W.change(c, { now: 'fred-first-pw', next: 'river stone lamp' }); assert.equal(ok.code, 200); assert.equal(W.users.users.fred.ict, true); assert.ok(W.users.users.maria, 'nobody else changes');
   assert.deepEqual((await run(password, { method: 'GET', headers: { cookie: cookie(ok) } }, W.d)).body, { renew: false }); assert.equal((await W.in('fred', 'fred-first-pw')).code, 401);
 });
+test('the notice to choose a new password: every account on an earlier record, except macro', async () => {
+  const old = (s) => crypto.createHash('sha256').update(s).digest('hex'), W = world();
+  W.users.users.ana = { name: 'Ana', role: 'viewer', hash: old('ana-first-pw') }; W.users.users.macro = { name: 'Macro', role: 'viewer', hash: old('macro-first-pw') };
+  const ask = async (u, pw) => (await run(password, { method: 'GET', headers: { cookie: cookie(await W.in(u, pw)) } }, W.d)).body.renew;
+  assert.equal(await ask('ana', 'ana-first-pw'), true); assert.equal(await ask('macro', 'macro-first-pw'), false);
+});
 test('the owner: the one set on the Profile is the only one accepted, for sessions too; an unreadable store lets nobody in', async () => {
   const W = world(); W.owner = { v: 1, hash: P.make('first owner words') };
   const c = cookie(await W.in('owner', 'first owner words')); assert.ok(c);

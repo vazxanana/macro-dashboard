@@ -8,7 +8,7 @@
 // - The build (scripts/pwa.mjs) writes VERSION (hash of everything served), so every deploy is a new worker; it takes over at once
 //   (skipWaiting + clients.claim) and deletes the caches of older versions. KILL (build env MX_SW_KILL=1) turns every fetch
 //   rule off and deletes the caches.
-const VERSION = '7bfdc0d1957e';
+const VERSION = 'ead9d74f0d9c';
 const KILL = false;
 const SHELL = 'mx-shell-' + VERSION;
 const ASSETS = 'mx-assets-' + VERSION;
@@ -72,7 +72,22 @@ async function prime() {
   try { await (await caches.open(SHELL)).add(new Request(OFFLINE, { cache: 'reload' })); } catch (err) { /* the inline FALLBACK covers it */ }
 }
 
+// (23 Dec 2026) What route() leaves to the network goes there without a fetch event at all. Each of those requests still woke the
+// worker, and one that came while a new version was taking over (a data request, a late script) kept the old worker in charge
+// until it was idle again, up to minutes. The first rule that matches decides, so pages and versioned
+// assets keep their handler. A browser without static routes keeps the fetch handler's way for all of it.
+const ROUTES = [
+  { condition: { requestMode: 'navigate' }, source: 'fetch-event' },
+  { condition: { urlPattern: { pathname: '/assets/*', search: '*v=*' } }, source: 'fetch-event' },
+  { condition: { urlPattern: { protocol: '*', hostname: '*', port: '*', pathname: '*', search: '*' } }, source: 'network' },
+];
+function direct(e) {
+  if (KILL || typeof e.addRoutes !== 'function') return;
+  try { const r = e.addRoutes(ROUTES); if (r && r.catch) r.catch(() => {}); } catch (err) { /* the fetch handler covers it */ }
+}
+
 self.addEventListener('install', (e) => {
+  direct(e);
   e.waitUntil((async () => {
     if (!KILL) await prime();
     await self.skipWaiting();
