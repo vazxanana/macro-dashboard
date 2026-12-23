@@ -33,6 +33,10 @@ test('twin: a drawn line is read by its width, and finds the real move, never it
   const B = walk(1500), at = 700; for (let j = 0; j < 40; j++) { const c = 100 + 8 * Math.abs(j - 20) / 20; B[at + j] = b(at + j, c, c + .1, c - .1, c); } const v = L.shapeOf(L.SHAPES.find((x) => x[0] === 'v')[2].map((y, i) => [i, 1 - y]), 40), r = L.twin(CPP.similar, B, v, 20, { floor: .88 });
   assert.ok(!r.error); assert.ok(Math.abs(r.hits[0].i - at) <= 1); assert.ok(r.hits[0].r > .99); assert.ok(r.hits.every((q) => q.end + 20 < B.length));
 });
+test('no close twin: the nearest moves are given, marked as loose; a close one is never marked', () => {
+  const B = walk(1500), v = L.shapeOf(L.SHAPES[0][2].map((y, i) => [i, 1 - y]), 40), none = L.nearest(CPP.similar, B, v, 20, 0.9999); assert.equal(none.loose, true); assert.ok(none.n >= 1 && none.n <= 6); assert.ok(none.hits.every((q) => q.r < 0.9999 && q.end + 20 < B.length)); assert.ok(none.hits.every((q, i, a) => !i || a[i - 1].r >= q.r));
+  const some = L.nearest(CPP.similar, B, v, 20, 0.3); assert.ok(some.n && !some.loose);
+});
 test('futures: the stop is read first, the shares add up, and the maths of breaking even', () => {
   const B = [b(0, 100, 101, 99, 100), b(1, 100, 103, 97, 100), b(2, 100, 103, 99, 102)]; assert.equal(L.first(B, 0, 98, 102, 1), -1); assert.equal(L.first(B, 1, 98, 102, 1), 1); assert.equal(L.first(B, 1, 104, 98.5, 1), 0); assert.equal(L.first(B, 1, 102.5, 98, 1), -1, 'a sell stops above');
   const W = walk(3000), R = CPP.similar(W, 2960, 2999, 20, { max: 100, floor: .85 }), f = L.futures(W, R, -1.5, 3, 20); assert.ok(Math.abs(f.need - 1 / 3) < 1e-9); for (const x of [f.near, f.any]) if (x.n) assert.ok(Math.abs(x.target + x.stop + x.neither - 1) < 1e-9); assert.ok(f.any.n > 2900); assert.equal(f.near.n, R.n);

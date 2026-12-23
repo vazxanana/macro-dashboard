@@ -2031,6 +2031,7 @@ Three tools in Explore, `assets/cp-lens.js`, fetched when first asked for. Open 
   ran through and closed back within 3 candles, an open dot = it kept going. The card sets the share beside the same count for ANY new 20-candle extreme; under 30, or |z| under 2, it says
   so. Every level is known before the candle that runs through it (a test cuts the candles and compares).
 - **Chart twin** (`twin`): a drawn line, or one of five known shapes, is put after the last candle as made-up closes and searched with `CPP.similar`; no made-up candle is ever a result.
+  When nothing is alike enough (0.88), the nearest six are listed under "No close twin" without counts (`nearest`, 23 Dec 2026, owner: "Just fix for now").
 - **Two futures** (`futures`): the member's stop and target in usual candles, applied to the moments shaped like the last 40 candles and to every candle; the stop is read first. On the chart: the
   middle path, the middle half and the middle four fifths. The drawing goes when the market, the timeframe or the replay changes.
 - Checks: `tests/cp-lens.test.mjs`, `scripts/audit/charts-pro-lens.cjs` (`LIVE_BARS=1` real candles, `SHOTS=dir`).
