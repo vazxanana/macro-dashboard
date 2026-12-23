@@ -144,6 +144,15 @@
   function donch(B, n = 20) { const up = new Array(B.length).fill(null), dn = up.slice(); for (let i = n - 1; i < B.length; i++) { let h = -Infinity, l = Infinity; for (let j = i - n + 1; j <= i; j++) { if (B[j].high > h) h = B[j].high; if (B[j].low < l) l = B[j].low; } up[i] = h; dn[i] = l; } return { up, dn, mid: up.map((x, i) => (x == null ? null : (x + dn[i]) / 2)) }; }
   // UTC-day VWAP from the feed's actual candle volume. Gaps carry neither
   // a point nor weight, and no cumulative volume carries into the next day.
+  // the bands: the volume-weighted standard deviation of the day's typical prices, times k, around the VWAP
+  function vwapBands(B, k) {
+    const mid = vwap(B), up = [], dn = []; let day = null, W = 0, Q = 0, prev = null;
+    B.forEach((b, i) => { const m = mid[i]; if (m == null) { up.push(null); dn.push(null); return; }
+      const d = Math.floor(b.time / 86400); if (d !== day) { day = d; W = 0; Q = 0; prev = null; }
+      const y = b.high / 3 + b.low / 3 + b.close / 3, w = b.volume; W += w; Q += prev == null ? 0 : w * (y - prev) * (y - m); prev = m;
+      const sd = Math.sqrt(Math.max(0, Q / W)) * k; up.push(m + sd); dn.push(m - sd); });
+    return { mid, up, dn };
+  }
   function vwap(B) {
     let day=null,scale=0,total=0,average=0;
     return B.map(b=>{
@@ -192,7 +201,7 @@
     wma: { name: 'Weighted average (WMA)', on: 'price', p: [['n', 'Length', 20]], out: (B, p) => [{ t: 'WMA ' + p.n, v: wma(closes(B), p.n) }] },
     bb: { name: 'Bollinger Bands', on: 'price', p: [['n', 'Length', 20], ['k', 'Width', 2]], fill: [1, 2], out: (B, p) => { const r = bb(B, p.n, p.k); return [{ t: 'BB mid', v: r.mid, dim: 1 }, { t: 'BB upper', v: r.up }, { t: 'BB lower', v: r.dn }]; } },
     donch: { name: 'Donchian channel', on: 'price', p: [['n', 'Length', 20]], fill: [0, 1], out: (B, p) => { const r = donch(B, p.n); return [{ t: 'High ' + p.n, v: r.up }, { t: 'Low ' + p.n, v: r.dn }]; } },
-    vwap: { name: 'VWAP (each UTC day, feed volume)', on: 'price', cum: true, p: [], out: (B) => [{ t: 'VWAP', v: vwap(B) }] },
+    vwap: { name: 'VWAP (each UTC day, feed volume)', on: 'price', cum: true, p: [['k', 'Bands multiplier', 1, 0.1, 10]], fill: [1, 2], out: (B, p) => { const r = vwapBands(B, (p && p.k) || 1); return [{ t: 'VWAP', v: r.mid }, { t: 'Upper band', v: r.up, dim: 1, off: 1 }, { t: 'Lower band', v: r.dn, dim: 1, off: 1 }]; } },
     st: { name: 'SuperTrend', on: 'price', p: [['n', 'ATR length', 10], ['k', 'Multiplier', 3]], out: (B, p) => [{ t: 'SuperTrend', v: supertrend(B, p.n, p.k).line }] },
     hma: { name: 'Hull average (HMA)', on: 'price', p: [['n', 'Length', 21]], out: (B, p) => [{ t: 'HMA ' + p.n, v: hma(closes(B), p.n) }] },
     kc: { name: 'Keltner channel', on: 'price', p: [['n', 'Length', 20], ['k', 'Width', 2]], fill: [1, 2], out: (B, p) => { const r = keltner(B, p.n, p.k); return [{ t: 'KC mid', v: r.mid, dim: 1 }, { t: 'KC upper', v: r.up }, { t: 'KC lower', v: r.dn }]; } },
@@ -254,6 +263,13 @@
   function csv(B, dec) { const f = (v) => (+v).toFixed(dec); return 'time_utc,open,high,low,close,volume\n' + B.map((b) => `${new Date(b.time * 1000).toISOString().slice(0, 19).replace('T', ' ')},${f(b.open)},${f(b.high)},${f(b.low)},${f(b.close)},${Math.round(b.volume || 0)}`).join('\n') + '\n'; }
   // TradingView-style settings (15 Dec 2026): the price an average or oscillator reads (source), its line style, and the timeframes it shows on
   const SRC_LIST = ['close', 'open', 'high', 'low', 'hl2', 'hlc3', 'ohlc4'], SRC_OK = new Set(['sma', 'ema', 'wma', 'bb', 'hma', 'rsi', 'macd']);
+  // the settings window's Style and Visibility tabs (23 Dec 2026): each line on or off with its own width and style, the precision, what the
+  // price scale and the status line show, and the groups of timeframes the indicator is hidden on
+  const LINES = 12, VIS = ['s', 'm', 'h', 'd', 'w', 'mo'];
+  const visOf = (sec) => (sec < 60 ? 's' : sec < 3600 ? 'm' : sec < 86400 ? 'h' : sec < 604800 ? 'd' : sec < 2419200 ? 'w' : 'mo');
+  const hiddenOn = (x) => (Array.isArray(x.hv) ? x.hv : x.tfs === 'm' ? ['h', 'd', 'w', 'mo'] : x.tfs === 'h' ? ['s', 'm', 'd', 'w', 'mo'] : x.tfs === 'd' ? ['s', 'm', 'h'] : []);
+  const lineOn = (x, k, o) => (x.on && typeof x.on[k] === 'boolean' ? x.on[k] : !(o && o.off));
+  const perLine = (a, ok) => { if (!Array.isArray(a)) return null; const r = a.slice(0, LINES).map((v) => (ok(v) ? v : null)); return r.some((v) => v != null) ? r : null; };
   function cleanInd(a) {
     const out = [];
     for (const x of Array.isArray(a) ? a : []) {
@@ -262,7 +278,7 @@
       const o = { t: x.t, p };
       if (d.mine) { if (typeof x.sid !== 'string' || !/^[a-z0-9]{4,40}$/i.test(x.sid)) continue; o.sid = x.sid; }   // which of the member's scripts
       // the member's own colours (1 Dec 2026): a colour a line (null = the default), and a background where the indicator has a band
-      if (Array.isArray(x.c)) { const c = x.c.slice(0, 4).map((v) => (hexOk(v) ? v.toLowerCase() : null)); if (c.some(Boolean)) o.c = c; }
+      if (Array.isArray(x.c)) { const c = x.c.slice(0, LINES).map((v) => (hexOk(v) ? v.toLowerCase() : null)); if (c.some(Boolean)) o.c = c; }
       if (d.fill && x.fill && hexOk(x.fill.c)) { const a = +x.fill.a; o.fill = { c: x.fill.c.toLowerCase(), a: fin(a) && a >= 0.02 && a <= 0.6 ? Math.round(a * 100) / 100 : 0.12 }; }
       if (x.off === true) o.off = true;   // kept in the list, not drawn
       if (x.w === 2 || x.w === 3) o.w = x.w;   // line width (1 = thin, the default)
@@ -271,6 +287,11 @@
       if (d.mine && x.in && typeof x.in === 'object') { const m = {}; let n = 0; for (const k of Object.keys(x.in)) { const v = x.in[k]; if (n < 24 && k.length <= 41 && (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.length<=256))) { m[k] = v; n++; } } if (n) o.in = m; }   // the member's own values for the script's inputs
       if (x.htf in HTF) o.htf = x.htf;   // worked out on a higher timeframe
       if (x.tfs === 'm' || x.tfs === 'h' || x.tfs === 'd') o.tfs = x.tfs;   // show on minutes only / hours only / days and longer only
+      { const on = perLine(x.on, (v) => typeof v === 'boolean'), lw = perLine(x.lw, (v) => v === 1 || v === 2 || v === 3), lt = perLine(x.lt, (v) => v === '' || v === 'dot' || v === 'dash'); if (on) o.on = on; if (lw) o.lw = lw; if (lt) o.lt = lt; }
+      if (Number.isInteger(x.dp) && x.dp >= 0 && x.dp <= 6) o.dp = x.dp;
+      if (typeof x.pl === 'boolean') o.pl = x.pl;   // labels on the price scale
+      for (const k of ['nov', 'noi', 'nlv', 'nod']) if (x[k] === true) o[k] = true;   // no values / no inputs in the status line, no level lines, no script drawings
+      if (Array.isArray(x.hv)) { const h = VIS.filter((k) => x.hv.includes(k)); delete o.tfs; if (h.length) o.hv = h; }
       out.push(o);
     }
     return out;
@@ -549,7 +570,7 @@
       metric('Account return',a.account?.returnFraction,b.account?.returnFraction,'pct',sameAccount)
     ] };
   }
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark, runChartStrategy, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts };
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark, runChartStrategy, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();
