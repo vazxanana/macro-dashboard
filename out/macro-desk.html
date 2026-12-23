@@ -1356,8 +1356,10 @@
   var when = function (iso) { return iso ? new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
   // 23 Dec 2026: a read that fails hands back the last copy (one failed refresh emptied the whole page); the page's own "last update" line shows its age
   var GOT = {};
-  function get(p) { return fetch(BASE + p + '?v=' + Math.floor(Date.now() / 300000), { cache: 'no-store' }).then(function (r) { if (r.ok) return r.json(); if (r.status < 500) { delete GOT[p]; return null; } throw 0; })
-    .then(function (j) { if (j != null) GOT[p] = j; return j; }).catch(function () { return GOT[p] || null; }); }
+  // and an unchanged file is not downloaded again: its ETag goes with the question, a 304 answers with no body (the text is kept, so each load parses its own copy)
+  function get(p) { var had = GOT[p], own = BASE.indexOf(location.origin + '/') === 0, o = { cache: 'no-store' }; if (own && had && had.tag) o.headers = { 'If-None-Match': had.tag };
+    return fetch(BASE + p + '?v=' + Math.floor(Date.now() / 300000), o).then(function (r) { if (r.status === 304 && had) return had.t; if (r.ok) return r.text().then(function (t) { GOT[p] = { t: t, tag: (own && r.headers.get('ETag')) || '' }; return t; }); if (r.status < 500) { delete GOT[p]; return null; } throw 0; })
+      .catch(function () { return had ? had.t : null; }).then(function (t) { try { return t == null ? null : JSON.parse(t); } catch (e) { return null; } }); }
 
   // the veteran's source registry, condensed: cadence, lag, what it cannot establish (research/macro-veteran/references)
   var SOURCES = [

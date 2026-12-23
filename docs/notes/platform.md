@@ -1691,3 +1691,12 @@ total at that many trades (`bands.A` / `range.A`), so a total can be judged. The
 - How it was checked: each page loaded, its data then cut, the clock moved 15 minutes on, and the visible lines compared before
   and after. Obsidian, the edge desks, Markets, Live, the Edge lab and Charts Pro already held.
 Tests: `tests/desk-load.test.mjs`.
+
+## Unchanged files are not downloaded again, for real (23 Dec 2026)
+The 18 Nov revalidation (an ETag with each question, a 304 with no body for an unchanged file) never ran on the site:
+`msDataMake` took only a path ("/cdata/") for its own address, and `window.MS_CDATA` is the full one (`location.origin + '/cdata/'`).
+The test used the path, so it passed. The site's own origin now counts, and the test uses the address the page really sets. The
+Macro desk's `get` does the same. Checked against the live server: 304, 0 bytes, for the plain and the compressed (weak) ETag.
+Measured with files that do not change, over 20 minutes on screen (compressed): Home 2.16 MB to 0.01, ICT desk 3.46 to 0.01, Macro
+desk 0.66 to 0.01. On the site the saving is smaller: a file the council has rewritten is still downloaded in full.
+Tests: `tests/desk-load.test.mjs`.

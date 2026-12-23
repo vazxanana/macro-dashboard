@@ -202,8 +202,12 @@ test('msData revalidates (18 Nov 2026): the last ETag goes as If-None-Match, a 3
   // the visitor variant is its own key: switching mode never sends the member's tag
   s.W.document.documentElement.dataset.mode = 'public'; s.tick(46_000); await s.D.json('trades.json');
   assert.equal(s.calls[2].opt.headers, undefined, 'another variant: no tag of the other');
+  // 23 Dec 2026: the site's MS_CDATA is the full address (location.origin + '/cdata/'); only a path was taken for its own, so nothing was ever revalidated
+  assert.match(PAGE, /window\.MS_CDATA = \([^\n]*location\.origin \+ '\/cdata\/'/);
+  const f = run('https://desk.test/cdata/'); f.W.location = { origin: 'https://desk.test' };
+  await f.D.json('trades.json'); f.tick(46_000); assert.deepEqual(await f.D.json('trades.json'), { n: 1 }); assert.deepEqual(f.calls[1].opt.headers, { 'If-None-Match': '"f-1"' });
   const o = run('https://raw.githubusercontent.com/x/y/council-data/');
-  await o.D.json('trades.json'); o.tick(46_000); await o.D.json('trades.json');
+  await o.D.json('trades.json'); o.W.location = { origin: 'https://desk.test' }; o.tick(46_000); await o.D.json('trades.json');
   assert.equal(o.calls[1].opt.headers, undefined, 'another origin: no conditional header (it would need a preflight)');
 });
 
@@ -216,8 +220,9 @@ test('a read that fails hands back the last copy, and is asked again at once; a 
   for (mode of [502, 0]) { t += 60e3; const k = n; assert.deepEqual(await D.json('a.json'), { n: 1 }); await D.json('a.json'); assert.equal(n, k + 2, 'a failed read is not kept as fresh'); }
   mode = 404; t += 60e3; assert.equal(await D.json('a.json'), null); mode = 502; assert.equal(await D.json('a.json'), null, 'a removed file does not come back');
 });
-test('the Macro desk keeps its last copy too', async () => {
-  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8'), i = h.indexOf('  var GOT = {};'), src = h.slice(i, h.indexOf('\n\n', i)); let st = 200;
-  const get = new Function('BASE', 'fetch', src + '\nreturn get;')('/cdata/', () => Promise.resolve({ ok: st === 200, status: st, json: async () => ({ v: 1 }) }));
-  assert.deepEqual(await get('f'), { v: 1 }); st = 500; assert.deepEqual(await get('f'), { v: 1 }); assert.equal(await get('g'), null); st = 404; assert.equal(await get('f'), null);
+test('the Macro desk keeps its last copy too, and asks only whether a file changed', async () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8'), i = h.indexOf('  var GOT = {};'), src = h.slice(i, h.indexOf('\n\n', i)); let st = 200, last;
+  const get = new Function('BASE', 'location', 'fetch', src + '\nreturn get;')('https://desk.test/cdata/', { origin: 'https://desk.test' }, (u, o) => { last = o; return Promise.resolve({ ok: st === 200, status: st, headers: { get: () => '"t1"' }, text: async () => '{"v":1}' }); });
+  const a = await get('f'); assert.deepEqual(a, { v: 1 }); assert.equal(last.headers, undefined); st = 304; const b = await get('f'); assert.deepEqual(b, { v: 1 }); assert.notEqual(a, b, 'its own copy'); assert.deepEqual(last.headers, { 'If-None-Match': '"t1"' });
+  st = 500; assert.deepEqual(await get('f'), { v: 1 }); assert.equal(await get('g'), null); st = 404; assert.equal(await get('f'), null);
 });

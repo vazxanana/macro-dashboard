@@ -1444,7 +1444,7 @@ window.msDataMake = function (W, clock) {
     var keep = LONG[f] || FRESH, fresh = o && o.fresh != null ? Math.min(+o.fresh || 0, keep) : keep, e = E[f];
     if (e && (e.done == null || (e.ok && now() - e.done < fresh))) return e.p;
     e = E[f] = { done: null, ok: false, p: null };
-    var mk = (member() ? 'm|' : 'g|') + f, v = V[mk], own = /^\//.test(W.MS_CDATA || ''), init = { cache: 'no-store' };
+    var mk = (member() ? 'm|' : 'g|') + f, v = V[mk], own = /^\//.test(W.MS_CDATA || '') || !!(W.location && W.location.origin && String(W.MS_CDATA).indexOf(W.location.origin + '/') === 0), init = { cache: 'no-store' };
     if (own && v && v.tag) init.headers = { 'If-None-Match': v.tag };
     e.p = W.fetch(W.MS_CDATA + f + '?v=' + Math.floor(now() / 60000) + (member() ? '&m=1' : ''), init).then(function (r) {
       if (r.status === 304) { e.ok = !!v; return v ? v.t : null; }
