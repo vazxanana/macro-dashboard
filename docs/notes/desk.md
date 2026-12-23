@@ -1351,3 +1351,12 @@ figure as `bis`, so the tile, the ranking, the rate gap, the real policy rate an
 The Trades table's Stop column printed the last stop, so a sell whose stop had been trailed into profit read as a sell with its stop below the entry. `stopCell` prints the first stop (entry and `r0`, or `stop0`) with
 "moved to ..." under it. Display only: no stored stop changes. Also: Home's week line says "no lean either way" for the score's AUCTION, and This week's "stopped systems" line has its style on a laptop too (it sat in a
 narrow-screen block). Test: `tests/council-stop-column.test.mjs`.
+
+## Toolbox: sizes at the stop, no minus zero (23 Dec 2026)
+Four faults in the calculators, found by checking each sum by hand:
+- **Position size** turned a loss in yen, francs or Canadian dollars into dollars at the entry price. The loss is taken at the
+  stop, so a buy could risk slightly more than the page promised ("rounded down so you never risk more"): USD/JPY 150 to 149.5 at
+  $100 gave 0.3 lots, which loses $100.33. It now uses the stop's price (0.29 lots).
+- When the right size is under 0.01 lots, the price ladder read "−$0 / +$0". It shows the 0.01 lot and says it is more than asked.
+- A figure that rounds to nothing printed "−0"; it prints "0". A percentage under 0.1 keeps three decimals instead of "0%".
+Tests: `tests/toolbox.test.mjs`.

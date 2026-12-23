@@ -14,9 +14,13 @@ test('every tool draws a picture and compares, with finite numbers, and the mark
 test('position size never rounds up into more risk, and refuses a trade with no stop', () => {
   assert.equal(big('size', { account: 10000, risk: 1, entry: 2650, stop: 2640 }), '0.1 lots');
   assert.equal(big('size', { account: 10000, risk: 1, entry: 2650, stop: 2643 }), '0.14 lots');
-  assert.equal(big('size', { market: 'usdjpy', account: 10000, risk: 1, entry: 150, stop: 149.5 }), '0.3 lots');
+  assert.equal(big('size', { market: 'usdjpy', account: 10000, risk: 1, entry: 150, stop: 149.5 }), '0.29 lots');   // 0.3 lots would lose $100.33 at the stop
+  for (const [m, e, s] of [['usdjpy', 150, 149.5], ['usdjpy', 150, 150.5], ['usdcad', 1.4, 1.38], ['usdchf', 0.8, 0.79]]) { const l = parseFloat(big('size', { market: m, account: 10000, risk: 1, entry: e, stop: s })); assert.ok(l * 1e5 * Math.abs(e - s) / s <= 100.0001, m); }
   assert.equal(big('size', { account: 100, risk: 1, entry: 2650, stop: 2600 }), 'Under 0.01 lots');
   assert.match(T.calc('size', { entry: 2650, stop: 2650 }).error, /every trade needs a stop/);
+});
+test('a figure that rounds to nothing carries no minus sign', () => {
+  for (const t of T.TOOLS) for (const win of [33.33, 50, 49.99]) { const o = { win, aw: 1, al: 1, rr: 1, cost: 0, risk: 0.01, add: 0, rate: 0 }; assert.doesNotMatch(JSON.stringify([T.calc(t.id, o), T.view(t.id, o)]), /−\$?0(\.0+)?(?![.\d,])/, t.id + ' ' + win); }
 });
 test('risk, pips, margin and average entry', () => {
   assert.equal(big('rr', { entry: 100, stop: 99, target: 102, cost: 0 }), '2R'); assert.equal(big('rr', { entry: 100, stop: 101, target: 97, cost: 0 }), '3R'); assert.match(T.calc('rr', { entry: 100, stop: 99, target: 98 }).error, /same side/);
