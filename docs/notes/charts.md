@@ -2038,10 +2038,17 @@ Three tools in Explore, `assets/cp-lens.js`, fetched when first asked for. Open 
 
 ## Charts Pro: a chart scrolls back 100,000 candles (23 Dec 2026, owner: "Let's increase that numbers", "Focus only laptop")
 - **The limit** was 12,000 candles on every chart. On a computer (`deepest` in `charts-pro.js`): 100,000 with one chart open, 50,000 with two, 25,000 with more. About 16 months on 5m,
-  4 years on 15m, 17 years on 1h. A phone keeps 12,000, and so does a chart with a member's own script on it (worked out over every candle on each price).
+  4 years on 15m, 17 years on 1h. A phone keeps 12,000.
 - **1m and 2m no longer stop at the start of the week.** A read found the closed weekend empty and took it for the end of the history. Now the hourly candles
   say when the market last traded, and the read goes on from there; only when they are empty too is it the end.
 - One read brings as many candles as the chart holds (1,000 to 4,900), so 100,000 is about 45 reads. Heavy indicators are worked out less often while prices
   come in (8 times what they cost, at least 250 ms). Only the newest 12,000 candles of a chart are kept when it changes market.
 - The data itself starts in 2002 (euro, yen), 2003 (Nasdaq) and 2006 (gold, silver), on every timeframe; Tools, Go to a date reaches any of it. Crypto has the newest 720 only.
 - Browser audit: `scripts/audit/charts-pro-history.cjs` (in CI).
+
+## Charts Pro: a chart with your own indicator scrolls back as far as one without (23 Dec 2026)
+- Owner (23 Dec 2026): with an indicator of their own on gold M5 the chart stopped at 8 October. The limit was 12,000 candles for a chart with a member's script, because the script is worked out again over every candle it is given (a zone-drawing script: about 1.6 s on 12,000 candles, 12 s on 100,000).
+- Now the candles go as deep as on any chart (100,000 on a computer; a phone keeps 12,000) and the script gets a **stretch** of them: all of a chart up to 17,000 candles, else the 17,000 the view is on (`scriptSpan`, `spread` in `cp-core.js`; `scriptBars`, `scriptFollow` in `charts-pro.js`). When the view rests outside the stretch for 0.2 s, the stretch moves there. While older candles land the script does not run at all.
+- What it means for a script: on a long chart it starts counting at the stretch's first candle, not at the chart's, so a running total or a strategy's trades cover the stretch. Lines, colours, drawings and trade marks outside it are empty.
+- Drawings are placed by candle number, so `Layer.set` takes the number of candles before the stretch (`shift`).
+- Tests: `tests/cp-script-span.test.mjs`; browser: a case in `scripts/audit/charts-pro-history.cjs` (100,000 candles, the script checked at the oldest, a middle and the newest candle).

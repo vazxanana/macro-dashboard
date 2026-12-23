@@ -61,8 +61,9 @@
     }
     return false;
   }
-  function paint(ctx,w,h,rows,B,axis,series,part){
-    const px=j=>j===null?null:axis.logicalToCoordinate(j);
+  // shift = how many candles of the chart stand before B's first one (a script worked out on a stretch of a long chart)
+  function paint(ctx,w,h,rows,B,axis,series,part,shift=0){
+    const px=j=>j===null?null:axis.logicalToCoordinate(j+shift);
     const py=v=>num(v)?series.priceToCoordinate(v):null;
     const stroke=(c,style,width)=>{
       ctx.strokeStyle=c;
@@ -144,9 +145,9 @@
     attached(p){this.series=p.series;this.axis=p.chart.timeScale();this.redraw=p.requestUpdate;}
     detached(){this.series=this.axis=this.redraw=null;}
     paneViews(){return this.rows.some(d=>UNDER.has(d.drawing))?[this.under,this.view]:[this.view];}
-    set(rows,bars){this.rows=rows;this.bars=bars;this.range=this.scaleDrawings?prices(rows):null;this.redraw?.();}
+    set(rows,bars,shift=0){this.rows=rows;this.bars=bars;this.shift=shift;this.range=this.scaleDrawings?prices(rows):null;this.redraw?.();}
     autoscaleInfo(){return this.range?{priceRange:this.range}:null;}
-    draw(target,part='over'){if(this.axis&&this.series&&this.rows.length)target.useMediaCoordinateSpace(({context,mediaSize})=>paint(context,mediaSize.width,mediaSize.height,this.rows,this.bars,this.axis,this.series,part));}
+    draw(target,part='over'){if(this.axis&&this.series&&this.rows.length)target.useMediaCoordinateSpace(({context,mediaSize})=>paint(context,mediaSize.width,mediaSize.height,this.rows,this.bars,this.axis,this.series,part,this.shift||0));}
   }
   const api={Layer,forTime,prices,paint,rowsOf};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
