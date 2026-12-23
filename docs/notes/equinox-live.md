@@ -884,3 +884,8 @@ breakouts, in any combination. Real money is unchanged.
 - The account view and the Live journal sent at most 1,000 closed trades to the page while the total counted all of them; the calendar and the breakdown could then disagree with it. The read is bounded already (`readAccount`), so nothing is cut a second time.
 - `council/live-account.mjs`: a week of deals the broker did not answer for made the older trades vanish from the snapshot. `closedFrom` now marks how far back was read, and `keepClosed` fills the gap from the snapshot before (same account, 30 days).
 - The check of a demo account always ended with "V3 automatic routing is still off". It now says whether V3 is on or off for that account.
+
+## The Live page: Pause works whatever is typed (23 Dec 2026)
+- Pause sent the whole risk form. With a field empty or out of range the server refused it, so the bot kept trading; with a valid unsaved field, that change was saved with the pause. `savePause` now sends the last saved settings with only `paused` changed, keeps what is typed, and a failure reads "the bot is NOT paused". Save takes the pause from the saved settings, never from an old form.
+- One refresh that failed took the whole page away (it refreshes every minute). It stays now and says so under the title; a lost sign-in still closes it. A file missed once keeps its last reading; the account's own "last read" line still says how old it is.
+- The limits in the server's messages are in per cent, as on the page.

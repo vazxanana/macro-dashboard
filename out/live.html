@@ -936,7 +936,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
   function renderForm() {
     var L = effective(), rb = L.riskBy || {}, base = L.risk || 0.005, gm = goldMode(L);
     var pc = function (v) { return +(v * 100).toFixed(4); };   // 0.14 × 100 is 14.000000000000002 to a computer (23 Dec 2026)
-    S.form = { nas100: pc(rb.nas100 || base), usdcad: pc(rb.usdcad || base), gold: gm, goldPct: pc(L.goldRisk || base), dayStop: pc(L.dayStop || 0.15), stopLine: L.stopLine || '', paused: !!L.paused };
+    S.form = { nas100: pc(rb.nas100 || base), usdcad: pc(rb.usdcad || base), gold: gm, goldPct: pc(L.goldRisk || base), dayStop: pc(L.dayStop || 0.15), stopLine: L.stopLine || '' };
     var n = function (k, label, hint, step, min, max) { return '<div class="row"><label for="f-' + k + '">' + label + '<small>' + hint + '</small></label><input type="number" id="f-' + k + '" data-k="' + k + '" step="' + step + '" min="' + min + '" max="' + max + '" value="' + S.form[k] + '"></div>'; };
     $('ct-form').innerHTML = n('nas100', 'Nasdaq 100', '% of the balance a trade (0.05 to 3)', 0.25, 0.05, 3) + n('usdcad', 'USD/CAD', '% a trade (0.05 to 3)', 0.25, 0.05, 3)
       + '<div class="row"><label for="f-gold">Gold<small>Smallest size (1 oz) every trade, off, or a share</small></label><select id="f-gold" data-k="gold"><option value="min">Smallest size</option><option value="off">Off</option><option value="share">A share</option></select></div>'
@@ -944,7 +944,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
       + n('dayStop', 'Daily stop', '% under the UTC day\'s first balance (5 to 50)', 1, 5, 50)
       + n('stopLine', 'Stop for good at', 'A balance: no new trade at or under it, until you restart', 1, 1, 1e9);
     $('f-gold').value = gm;
-    $('pause').setAttribute('aria-pressed', String(!!L.paused)); $('pause').textContent = L.paused ? 'Paused: tap to trade again' : 'Pause: send no new trades';
+    paintPause();
     $('ct-form').oninput = function (e) { var k = e.target.dataset.k; if (!k) return; S.form[k] = e.target.type === 'number' ? +e.target.value : e.target.value; if (k === 'gold') $('r-goldPct').hidden = e.target.value !== 'share'; $('save-msg').textContent = 'Not saved yet'; };
     var off = L.rulesOff || [];
     $('ru-list').innerHTML = Object.keys(S.cfg.rules).map(function (k) { var mk = S.cfg.rules[k], goldOff = mk === 'xau' && gm === 'off';
@@ -952,16 +952,26 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     $('ru-list').onchange = function () { $('save-msg').textContent = 'Not saved yet'; };
   }
 
-  function save(extra) {
+  // Pause sends the last SAVED settings with only the pause changed (23 Dec 2026). It used to send the form: a half-typed risk made the
+  // server refuse the pause, and a valid unsaved one was saved with it. What is typed stays on the page, still unsaved.
+  function savePause(on) {
+    var m = $('save-msg'), typed = /^Not saved/.test(m.textContent), b = $('pause'); b.disabled = true; m.textContent = typed ? 'Not saved yet. ' + (on ? 'Pausing…' : 'Starting again…') : 'Saving…';
+    return fetch('/api/live-settings', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settings: Object.assign({}, S.cfg.settings || {}, { paused: on }) }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return j; }); })
+      .then(function (j) { S.cfg.settings = j.settings; S.saves = (S.saves || 0) + 1; paintPause(); if (!typed) renderForm(); renderState(); m.textContent = (typed ? 'Not saved yet: your other changes. ' : '') + (on ? 'Paused. The bot sees it within about a minute' : 'Trading again. The bot sees it within about a minute'); })
+      .catch(function (e) { m.textContent = 'Not saved: ' + (on ? 'the bot is NOT paused. ' : 'the bot is still paused. ') + e.message; })
+      .then(function () { b.disabled = false; });
+  }
+  function paintPause() { var on = !!effective().paused; $('pause').setAttribute('aria-pressed', String(on)); $('pause').textContent = on ? 'Paused: tap to trade again' : 'Pause: send no new trades'; }
+  function save() {
     var f = S.form, rules = {};
     Array.prototype.forEach.call(document.querySelectorAll('[data-rule]'), function (c) { rules[c.dataset.rule] = c.checked; });
-    var s = { paused: f.paused, rules: rules, riskBy: { nas100: f.nas100 / 100, usdcad: f.usdcad / 100 }, gold: f.gold === 'share' ? f.goldPct / 100 : f.gold, dayStop: f.dayStop / 100 };
+    var s = { paused: !!effective().paused, rules: rules, riskBy: { nas100: f.nas100 / 100, usdcad: f.usdcad / 100 }, gold: f.gold === 'share' ? f.goldPct / 100 : f.gold, dayStop: f.dayStop / 100 };
     if (+f.stopLine > 0) s.stopLine = +f.stopLine;
-    Object.assign(s, extra || {});
     $('save-msg').textContent = 'Saving…';
     return fetch('/api/live-settings', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settings: s }) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return j; }); })
-      .then(function (j) { S.cfg.settings = j.settings; renderForm(); renderState(); $('save-msg').textContent = 'Saved. The bot uses it within about a minute'; })
+      .then(function (j) { S.cfg.settings = j.settings; S.saves = (S.saves || 0) + 1; renderForm(); renderState(); $('save-msg').textContent = 'Saved. The bot uses it within about a minute'; })
       .catch(function (e) { $('save-msg').textContent = 'Not saved: ' + e.message; });
   }
 
@@ -1911,15 +1921,20 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
   if (window.matchMedia('(max-width:640px)').matches) document.querySelectorAll('.live-fold details').forEach(function (d) { d.open = false; });   // a phone: the first screen is the money and the open trades
 
   function load() {
-    $('when').textContent = 'Loading…';
+    $('when').textContent = 'Loading…'; var saves = S.saves || 0;
     get('/api/live-settings').then(function (cfg) {
+      if (saves !== (S.saves || 0) && S.cfg) cfg.settings = S.cfg.settings;   // read before a save that has landed since: the save is newer
       S.cfg = cfg; $('gate').hidden = true; $('app').hidden = false;
       showJournal();
       if (location.hash === '#v3-live' && !loadedLinks) enterLiveArea(location.hash, true);
       if (!obsRequest) selectObsidian(false);
       if (!loadedLinks) { loadedLinks = true; checkV3Account(); refreshV3Switches(); refreshV3Record(); setInterval(function(){if(!document.hidden&&(!$('live-setup').hidden||!$('live-overview').hidden))refreshV3Record();},60000); }
-      return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json'), cdata('live/nq.json'), cdata('live/vb.json')]).then(function (r) { S.acct = r[0]; S.live = r[1]; S.nq = r[2]; S.vb = r[3]; renderState(); renderJobs(); if (!S.formShown || !/^(Not saved|Saving)/.test($('save-msg').textContent)) { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + clock(Date.now()); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; loadNames(); });
-    }).catch(function () { $('gate').hidden = false; $('app').hidden = true; $('when').textContent = '';
+      return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json'), cdata('live/nq.json'), cdata('live/vb.json')]).then(function (r) { S.acct = r[0] || S.acct; S.live = r[1] || S.live; S.nq = r[2] || S.nq; S.vb = r[3] || S.vb;   // a file missed once keeps its last reading
+        renderState(); paintPause(); renderJobs(); if (!S.formShown || !/^(Not saved|Saving)/.test($('save-msg').textContent)) { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + clock(Date.now()); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; loadNames(); });
+    }).catch(function (e) {
+      // one missed refresh does not take the page away (23 Dec 2026): it stays, and says so; only a lost sign-in closes it
+      if (!$('app').hidden && e !== 401 && e !== 403) { $('when').textContent = 'Could not refresh at ' + clock(Date.now()) + '. Trying again in a minute'; return; }
+      $('gate').hidden = false; $('app').hidden = true; $('when').textContent = '';
       // a signed-in member is not told to sign in: their own live account, where the owner allows one, is on the Profile
       // (MX_ME comes with a deferred script, which can load after this answer)
       new Promise(function (ok) { if (window.MX_ME || document.readyState === 'complete') ok(); else window.addEventListener('load', ok, { once: true }); }).then(function () { return window.MX_ME || null; }).then(function (me) { if (!me) return; var own = me.role === 'owner';
@@ -1929,7 +1944,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
   $('refresh').onclick = function(){ load(); checkV3Account(); refreshV3Switches(); refreshV3Record(); if (!$('live-overview').hidden && !overviewAll && $('live-account-view').value) viewLinkedAccount(true); };
   $('save').onclick = function () { save(); };
   $('pause').onclick = function () { var on = $('pause').getAttribute('aria-pressed') !== 'true'; var ask = window.msConfirm ? window.msConfirm('No new trade will be sent until you tap again. Open trades keep their stops and close with their records.', { title: 'Pause the live account?', ok: 'Pause', danger: true }) : Promise.resolve(true);
-    (on ? ask : Promise.resolve(true)).then(function (y) { if (!y) return; S.form.paused = on; save({ paused: on }); }); };
+    (on ? ask : Promise.resolve(true)).then(function (y) { if (y) savePause(on); }); };
   load(); setInterval(function () {
     if (document.hidden) return;
     load();
