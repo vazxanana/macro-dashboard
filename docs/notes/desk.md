@@ -1470,3 +1470,10 @@ reaches the entry. It was also judged on whole days after the day it was saved, 
 read (one minute for eight hours, then wider). In the candle that reaches the entry the stop counts and the target does not. Ideas saved before this
 are read again from the moment they were saved. Checked in the same batch and found right: ChronosTrade's split charts and levels, and all 22 built-in
 indicators on their own and on a higher timeframe (no value changes when later candles come).
+
+## Journal: the result in R, and trades closed in parts (23 Dec 2026)
+23 Dec 2026, batch 85 (`rOf`, `merge`, `stats` in `assets/ms-tj.js`, `tests/trade-journal-r.test.mjs`). The stop a member writes on a trade was saved and used
+nowhere: with an entry, an exit and a stop on the losing side, the row now shows the result in R (the move over the distance to the stop, before costs), and the
+Net tile the average with how many trades it covers. A saved trade closed in parts lost its older parts once they passed the broker's 90 days (its result and
+size shrank on the page, and the next save kept the smaller one): when the broker shows fewer lots than were saved, the saved facts stay. Read in the same batch
+and found right: My calls (`outcome` waits for the entry, stop first), the Live page's counts (it says fills).
