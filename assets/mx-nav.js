@@ -105,7 +105,7 @@
     Desk: 'home dashboard overview', Charts: 'charts pro candlestick indicators',
     Markets: 'market assets forex gold indices crypto', Macro: 'macro desk economic rates news',
     ChronosTrade: 'chronos trade replay paper backtest journal',
-    Astraea: 'pine editor strategy research backtest', Live: 'live account positions',
+    Astraea: 'pine editor strategy research backtest', Studio: 'go live session class lecture screen share record recording library students', Live: 'live account positions',
     'Profile and accounts': 'profile settings accounts',
   };
   // Store only allowlisted destination IDs, never a URL, query, label, or action.
@@ -223,7 +223,7 @@
       });
       // the Toolbox is open to everyone and has no place in the header (22 Dec 2026)
       result.push({ label: 'Toolbox', detail: path === '/toolbox' ? 'Current page' : 'Page', terms: 'calculator position size lots pip margin risk reward drawdown kelly prop challenge sessions clock', href: new URL('/toolbox', location.href).href, id: 'toolbox' });
-      result.push({ label: 'Studio', detail: path === '/studio' ? 'Current page' : 'Page', terms: 'go live session class lecture screen share record recording library students', href: new URL('/studio', location.href).href, id: 'studio' });
+      if (!seen.has(new URL('/studio', location.href).href)) result.push({ label: 'Studio', detail: path === '/studio' ? 'Current page' : 'Page', terms: 'go live session class lecture screen share record recording library students', href: new URL('/studio', location.href).href, id: 'studio' });
       const action = pageActions[path], target = action && document.querySelector(action[0]);
       if (available(target, true)) result.push({ label: action[1], detail:'On this page', terms: action[2], target });
       return result;

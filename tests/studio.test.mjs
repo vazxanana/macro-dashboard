@@ -83,3 +83,9 @@ test('a recording gets its length and an index, however its parts are cut; anyth
   assert.deepEqual(await again(4500, 1e9), { from: 4000, ms: 733, at: [3, undefined], starts: [0], last: 700 }); assert.deepEqual(await again(3000, 1e9), { from: 0, ms: 4733, at: [5, 4003], starts: [0, 2000, 4000], last: 4700 }, 'back to a picture that stands on its own'); assert.deepEqual((await again(0, 2500)).starts, [0, 2000]); assert.equal(await again(4500, 100), null);
   const same = new Blob(['x']); assert.equal(await F.whole(same, undefined), same); assert.equal(await F.whole(same, { at: [1, 2], head: 1, ms: 5 }), same); assert.throws(() => F.index().add(new Uint8Array(40)));
 });
+
+test('Studio is in the menu of every page that has one, for signed-in members (owner, 23 Dec 2026)', () => {
+  for (const f of ['backtest', 'challenge', 'edge-lab', 'live', 'macro-desk', 'market-structure', 'markets', 'studio', 'tester', 'toolbox']) {
+    const nav = /<nav class="hdr-sw[^>]*>([\s\S]*?)<\/nav>/.exec(fs.readFileSync(f + '.html', 'utf8'))[1], a = /<a href="\/studio"[^>]*>/.exec(nav); assert.ok(a, f); assert.match(a[0], / hidden/, f + ': not for a guest'); assert.match(a[0], /data-mx-members|data-studio/, f); assert.doesNotMatch(a[0], /hdr-x/, f + ': at every width'); assert.ok(nav.indexOf('<span>Studio') < nav.indexOf('<span>Live'), f);
+  } assert.match(fs.readFileSync('assets/tester-link.js', 'utf8'), /\[data-studio\]/);
+});

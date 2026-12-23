@@ -149,3 +149,5 @@ html:root body .mx-launch-clear {
   border-radius:8px; background:var(--panel-raised); color:inherit; font:inherit;
 }
 html:root body .mx-launch-clear:disabled { opacity:.55; }
+/* eight places since Studio joined the menu (23 Dec 2026): less air between them where the header is tight */
+@media (min-width: 1101px) and (max-width: 1240px) { html:root:root:root body header.top > .wrap > nav.hdr-sw a:not([hidden]) { padding-inline: 8px !important; } }

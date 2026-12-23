@@ -1450,7 +1450,7 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
 
 ### [ ] 72. Studio: bigger classes, better noise removal, recordings online (23 Dec 2026)
 
-- **Status (23 Dec 2026): the free version is built and not deployed.** Up to six guests, free noise removal (RNNoise), recordings on your device.
+- **Status (23 Dec 2026): the free version is live since 23 Dec (owner: "Deploy").** Up to six guests, free noise removal (RNNoise), recordings on your device.
 - **What costs money**: more than six guests and hard networks need a video relay; Krisp needs a licence or a video service that includes it; recordings that
   members can open from anywhere need online storage.
 - **Recommended**: try the free version with two or three members first. If it is used, add Cloudflare's own video relay before any other service: the site
