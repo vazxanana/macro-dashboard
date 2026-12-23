@@ -50,3 +50,10 @@ site's database and `/cdata/obsidian/v3.json` answers history and new trades as 
 the newer trades cannot be read the page shows the history alone. The page reads again every two minutes while it is on screen.
 These are paper trades of the rules, not the fills of an account: those are on the Live page. A member the owner allows
 gets the same cut as before (no rule, log or marks).
+
+## The job refreshes its own daily candles (23 Dec 2026)
+V3 reads the daily Nasdaq 100 and S&P 500 closes from `research/daily/` on council-data, which `daily-cache.yml` writes on Saturdays only,
+and refuses rows more than 5 days old. So the last stored day (Friday) was too old from Wednesday 00:00 UTC and every decision stopped,
+gold too, until the next Saturday. The job now runs `scripts/daily-cache.mjs v3-data nas100 spx500` at its start, in its own copy
+(nothing is written to council-data). The age check is unchanged, and its message now names the last day it has. Before this, the Nasdaq
+rule that compares the two indexes also read Friday's close on Tuesday; it now reads the last closed day at the job's start.
