@@ -2098,3 +2098,14 @@ Tests: `tests/trading-days.test.mjs`.
 
 ## The tester's saved results keep empty values empty (23 Dec 2026)
 - A saved optimisation went through `num` in `api/tester.js`, where `+null` is 0: a setup with no losing trade (its profit factor is infinite, which JSON sends as null) came back as profit factor 0.00, the worst there is, and a missing t as 0.0. Empty stays empty now and shows as a dash, as on screen before saving. Older saved results: a 0 profit factor beside a positive total shows as a dash.
+
+## The paper account sees every minute (23 Dec 2026)
+23 Dec 2026, batch 79 (`assets/ms-paper.js`, `ppFeed` in `assets/charts-pro.js`, `tests/paper-hole.test.mjs`).
+- **A stop hit while the tab was hidden was never seen**: the feed stops in a hidden tab and then asked for the last five one-minute
+  candles only, so the minutes in between were a hole and the trade stayed open. The feed asks for every minute since its last candle,
+  and `runFrom` treats any hole of more than five minutes as unread: the catch-up reads it before later candles count.
+- An order being set up belongs to the market it was made on. Changing the chart's market kept its stop and target (a gold stop near
+  4,000 on a Nasdaq order at 24,000 was accepted); it is dropped now, with a line saying so.
+- No market order and no close by hand at a price more than 15 minutes old (weekend, stopped feed). An order at a price may still rest.
+- A waiting order is not cancelled before the minutes since its last check are read; a target is not set without a price; a browser that
+  cannot save says so.

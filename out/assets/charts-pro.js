@@ -1928,7 +1928,9 @@
     if (k !== PP.k) { PP.k = k; PP.m1 = []; PP.m15 = []; PP.at1 = PP.at15 = 0; }
     const t = Date.now(); PP.busy = true;
     try {
-      if (t - PP.at1 > 8e3) { PP.at1 = t; const b = await bars(k, '1m', 'n=' + (PP.m1.length ? 5 : 1500)); if (PP.k === k && b.length) { const m = new Map(PP.m1.map((x) => [x.time, x])); b.forEach((x) => m.set(x.time, x)); PP.m1 = [...m.values()].sort((a, z) => a.time - z.time).slice(-1500); } }
+      if (t - PP.at1 > 8e3) { PP.at1 = t; 
+        // the candles since the last one held (23 Dec 2026): always the last five left a hole after the tab had been hidden, and a stop hit in it was never seen
+        const n = PP.m1.length ? Math.min(1500, Math.max(5, Math.ceil((t / 1000 - PP.m1[PP.m1.length - 1].time) / 60) + 3)) : 1500, b = await bars(k, '1m', 'n=' + n); if (PP.k === k && b.length) { const m = new Map((n === 1500 ? [] : PP.m1).map((x) => [x.time, x])); b.forEach((x) => m.set(x.time, x)); PP.m1 = [...m.values()].sort((a, z) => a.time - z.time).slice(-1500); } }
       if (t - PP.at15 > 60e3) { PP.at15 = t; const b = await bars(k, '15m', 'n=200'); if (PP.k === k) PP.m15 = b; }
     } catch (e) {} finally { PP.busy = false; }
   }
