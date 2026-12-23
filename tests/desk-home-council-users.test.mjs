@@ -11,7 +11,8 @@ test('Home: the phone names Obsidian when the figures are Obsidian\'s; plain hea
   assert.match(html, /set\('ps-a-s', a\.sub \+ '<span class="ps-a-f">' \+ \(window\.MS_OBS_CLOSED \? 'Obsidian\\'s forward paper record, before costs\.' : S\.cob \?/);
   assert.match(html, /'waiting for the hourly turn \(H1 VR\)', 'waiting for the pullback into the H4 zone', 'waiting for the hourly confirmation \(H1 CF\)'/);
   assert.doesNotMatch(html, /'waiting for the H1 VR'/);
-  assert.match(html, /Math\.abs\(ch\)\.toFixed\(2\) \+ '% over the last 24 candles<\/span>' \+ \(x \? '' : ' <span class="hz-dim">· no gold trade of ours is open<\/span>'\)/);
+  assert.match(html, /Math\.abs\(ch\)\.toFixed\(2\) \+ '% over the last 24 candles<\/span>' \+ \(!LIVE\(\) \? '' : x \? \(goldTrades\(\)\.length > 1/);
+  assert.match(html, /: ' <span class="hz-dim">· no gold trade of ours is open<\/span>'\);/, 'said only once the open trades are read');
   assert.match(html, /\$\('hz-n'\)\.textContent = !FL && nAll && nSh === nAll \? nAll\.toLocaleString\('en-GB'\) \+ ', all shadow' : nAll\.toLocaleString\('en-GB'\);/);
 });
 
