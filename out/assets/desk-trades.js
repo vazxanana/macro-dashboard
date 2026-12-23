@@ -47,7 +47,9 @@
   // the stored files keep their old records until the tracker rewrites them
   var GONE = { 'nq2-t1': 1, 'lyriac-gotobi': 1 };
   var ST = {};
-  function st(k) { return ST[k] || (ST[k] = { state: 'idle', rows: null, file: null, open: {}, kind: 'all', mk: 'all', src: 'both', all: false }); }
+  // Obsidian opens on its forward record: with the replay on top (worked out afterwards) its totals read as a proven result (23 Dec 2026)
+  var FWD = { obsidian: true };
+  function st(k) { return ST[k] || (ST[k] = { state: 'idle', rows: null, file: null, open: {}, kind: 'all', mk: 'all', src: FWD[k] ? 'live' : 'both', all: false }); }
   function isPaper(k) { return k === 'obsidian4' || k === 'obsidian2' || k === 'obsidian3'; }
   function visible() { var ds = document.documentElement.dataset; return ds.role !== 'public'; }
   function load(k, silent) {
@@ -78,14 +80,14 @@
   function tradeOnly(r) { return { id: r.id, kind: 'obsidian', label: 'Obsidian', market: r.market, side: r.side, t: r.t, entry: r.entry, stop: r.stop, r0: r.r0 != null ? r.r0 : Math.abs(r.entry - r.stop), target: r.target,
     status: r.status, R: r.R, endT: r.endT, exit: r.exit, 'float': r['float'], mfe: r.mfe, src: r.src, log: [], marks: [], tradesOnly: true }; }
   function openCard(r, k) {
-    var nt = r.target == null, tR = nt ? 3 : Math.abs(r.target - r.entry) / r.r0, fl = r['float'], hi = Math.max(3, Math.min(10, Math.ceil(tR))), lo = -1;
+    var nt = r.target == null, tR = nt ? 3 : Math.abs(r.target - r.entry) / r.r0, fl = r['float'], hi = nt ? 3 : Math.max(1, Math.min(10, Math.round(tR * 10) / 10)), lo = -1;   // the bar ends at the target
     var pc = function (v) { return Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)).toFixed(1); }, z = pc(0);
     var fill = fl == null ? '' : '<i class="' + (fl >= 0 ? 'up' : 'dn') + '" style="left:' + (fl >= 0 ? z : pc(fl)) + '%;width:' + Math.abs(pc(fl) - z).toFixed(1) + '%"></i>';
     return '<li><div class="oc-b" data-dk-chart="' + esc(r.id) + '" tabindex="0" role="button" aria-label="' + esc(word(r.side) + ' ' + nm(r) + ', ' + (fl == null ? 'no reading yet' : fR(fl) + ' at the last reading') + ', open, view the chart') + '">' +
       '<div class="r1"><span class="chip ' + word(r.side) + '">' + word(r.side) + '</span><b class="mk">' + esc(nm(r)) + '</b>' + (r.tradesOnly ? '' : '<span class="pl rule">' + esc(SOP.label(r)) + '</span>') + (r.src ? '<span class="pl">' + (r.src === 'live' ? 'live' : 'replay') + '</span>' : '') +
       '<span class="live ' + (fl == null ? '' : fl >= 0 ? 'pos' : 'neg') + '">' + (fl == null ? '<small>no reading yet</small>' : fR(fl) + '<small>at the last reading</small>') + '</span></div>' +
       '<div class="trk" aria-hidden="true">' + fill + '<span style="left:' + z + '%"></span>' + (nt ? '' : '<span style="left:' + pc(Math.min(hi, tR)) + '%"></span>') + '</div>' +
-      '<div class="trk-l" aria-hidden="true"><span style="left:0">' + (hi > 5 ? '−1R' : '−1R stop') + '</span><span style="left:' + z + '%">' + (hi > 5 ? '' : '0') + '</span><span style="left:100%">' + (!nt && tR <= hi ? 'target ' : '') + '+' + hi + 'R</span></div>' +
+      '<div class="trk-l" aria-hidden="true"><span style="left:0">' + (hi > 5 ? '−1R' : '−1R stop') + '</span><span style="left:' + z + '%">' + (hi > 5 ? '' : '0') + '</span><span style="left:100%">' + (!nt && tR <= hi + 0.05 ? 'target ' : '') + '+' + hi + 'R</span></div>' +
       '<dl><div><dt>Entry</dt><dd>' + fPd(r, r.entry) + '</dd></div><div><dt>Stop</dt><dd>' + fPd(r, r.stop) + (r.stopNow != null && r.stopNow !== r.stop ? ' · now ' + fPd(r, r.stopNow) : '') + '</dd></div><div><dt>Target</dt><dd>' + (nt ? (DESKS[k] && DESKS[k].noTarget || 'none · the stop trails') : fPd(r, r.target) + ' · ' + tR.toFixed(1) + 'R') + '</dd></div><div><dt>Best so far</dt><dd>' + (r.mfe != null ? '+' + (+r.mfe).toFixed(2) + 'R' : '—') + '</dd></div></dl>' +
       '<p class="nt">Open since ' + utc(r.t) + ' · risk ' + SOP.unit(mk(r)) + fPd(r, r.r0) + '</p></div>' + (SOP.dcSlot ? SOP.dcSlot(k, r) : '') + '</li>';   // the slot outside the card's button (review, 23 Nov 2026)
   }
@@ -119,6 +121,7 @@
       ol.innerHTML='<li class="empty">Historical replay only. No live positions.</li>';
       draw4(S,tb); return;
     }
+    if (FWD[k] && S.src === 'live' && !S.srcSet && !S.rows.some(function (r) { return r.src === 'live'; })) S.src = 'both';
     var every = SOP.costed(S.rows, undefined, k), bySrc = S.src === 'both' ? every : every.filter(function (r) { return (r.src === 'live') === (S.src === 'live'); }), nLive = every.filter(function (r) { return r.src === 'live'; }).length;
     var mks = Object.keys(SOP.ALL).filter(function (m) { return bySrc.some(function (r) { return mk(r) === m; }); }), byMk = S.mk === 'all' || mks.indexOf(S.mk) < 0 ? bySrc : bySrc.filter(function (r) { return mk(r) === S.mk; });
     var kinds = []; byMk.forEach(function (r) { if (kinds.indexOf(r.kind) < 0) kinds.push(r.kind); }); kinds.sort();
@@ -131,6 +134,7 @@
     if (SOP.openMore) SOP.openMore(ob, open.length);
     var btn = function (attr, v, t, n, cur) { return '<button type="button" class="mo-sop-b" ' + attr + '="' + esc(v) + '" aria-pressed="' + (cur === v) + '">' + esc(t) + ' (' + fN(n) + ')</button>'; };
     var sm = SOP.summary(list), tile = function (a, v, sub, cls) { return '<div class="mo-sop-tile"><small>' + a + '</small><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b><span>' + sub + '</span></div>'; };
+    var nRp = FWD[k] ? list.filter(function (r) { return r.src === 'replay'; }).length : 0;
     var paper = isPaper(k), day = paper ? S.calDay : null, start = day ? Date.parse(day + 'T00:00:00Z') / 1000 : 0;
     var ledger = day ? list.filter(function (r) { return r.R != null && r.endT >= start && r.endT < start + 86400; }) : list;
     var shown = ledger.slice(0, 30 + (+S.all || 0));
@@ -144,7 +148,7 @@
       (mks.length > 1 ? '<div class="mo-sop-a mo-sop-f">' + btn('data-dk-mk', 'all', 'All markets', bySrc.length, S.mk === 'all' || mks.indexOf(S.mk) < 0 ? 'all' : S.mk) + mks.map(function (m) { return btn('data-dk-mk', m, SOP.ALL[m].name, bySrc.filter(function (r) { return mk(r) === m; }).length, S.mk); }).join('') + '</div>' : '') +
       (isPaper(k) ? '<p class="ms-note mo-sop-st">' + (S.file.updates ? 'Updates by itself while the markets are open · last reading ' + at + '.' : 'Closed paper trades through 18 Dec 2026.') + ' Toggle After costs to compare with the V' + D.version + ' backtest.</p>' : '<p class="ms-note mo-sop-st">Recorded by the tracker in the council loop, about every 35 minutes' + (at ? ' · last run ' + at : '') + (S.file.since ? ' · trades since ' + SOP.day(S.file.since) : '') + '. Live = the tracker recorded it within an hour of its entry; Replay = worked out afterwards from the same closed candles.</p>') +
       '<div class="mo-sop-tiles">' + tile('Entries', fN(sm.n), fN(sm.open) + ' open') + tile('Closed in profit', sm.closed ? fN(sm.wins) + ' of ' + fN(sm.closed) : '—', sm.closed ? Math.round(100 * sm.wins / sm.closed) + '% of closed' : 'none closed') +
-      tile('Total, ' + SOP.costsWord(), sm.closed ? fR(sm.total) : '—', sm.closed ? fR(sm.mean) + ' a trade' : 'none closed', sm.total > 0 ? 'pos' : sm.total < 0 ? 'neg' : '') + tile('Can it be judged?', sm.closed < SOP.MIN_JUDGE ? 'Too few' : 'Not a test', sm.closed < SOP.MIN_JUDGE ? sm.closed + ' of ' + SOP.MIN_JUDGE + ' closed' : (sm.t == null ? 'a paper record' : 't-score ' + (sm.t < 0 ? '−' : '') + Math.abs(sm.t).toFixed(2) + ' · ' + (Math.abs(sm.t) < 2 ? 'not clear of zero' : sm.t > 0 ? 'clearly positive' : 'clearly negative') + ', a paper record')) + '</div>' +
+      tile('Total, ' + SOP.costsWord(), sm.closed ? fR(sm.total) : '—', sm.closed ? fR(sm.mean) + ' a trade' : 'none closed', sm.total > 0 ? 'pos' : sm.total < 0 ? 'neg' : '') + tile('Can it be judged?', nRp ? 'No' : sm.closed < SOP.MIN_JUDGE ? 'Too few' : 'Not a test', nRp ? fN(nRp) + ' of these are replay, worked out afterwards; only Live counts' : sm.closed < SOP.MIN_JUDGE ? sm.closed + ' of ' + SOP.MIN_JUDGE + ' closed' : (sm.t == null ? 'a paper record' : 't-score ' + (sm.t < 0 ? '−' : '') + Math.abs(sm.t).toFixed(2) + ' · ' + (Math.abs(sm.t) < 2 ? 'not clear of zero' : sm.t > 0 ? 'clearly positive' : 'clearly negative') + ', a paper record')) + '</div>' +
       (paper ? cal + scope : '') + SOP.histOpen(S, ledger.length) + (shown.length ? '<div class="ct-tw"><table class="ct-t mo-t" aria-label="' + esc(D.title) + '"><thead><tr><th>Entry time</th><th>Side</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Target</th><th>' + (S.trades ? 'Result' : 'Result and log') + '</th></tr></thead><tbody>' + shown.map(function (r) { return rowHTML(S, r, k); }).join('') + '</tbody></table></div>' +
         (ledger.length > shown.length ? '<p class="ms-note"><button type="button" class="mo-sop-b" data-dk-all>Show ' + Math.min(100, ledger.length - shown.length) + ' more</button> <span class="mo-sop-cnt">' + shown.length + ' of ' + ledger.length + ' shown</span></p>' : '') : '<div class="ct-empty">' + (day ? 'No trade closed on this UTC date in the current filters.' : 'No trade to show.') + '</div>') + '</details>' + (paper ? '' : cal) +
       '<details class="mo-sop-more"><summary>What this is</summary><p class="ms-note">' + esc(D.what) + '</p>' + (D.passing && !D.tradesOnly ? '<p class="ms-note">A paper record of the rule, not a trade signal: every step uses closed candles only, results are before costs, a stop is counted first when one candle holds both, and nothing was traded. The study\'s verdict is about its own years; these trades are the same rule on the candles since January 2026.</p></details>' : D.tradesOnly ? '</details>' : '') + (D.passing ? '' : '<p class="ms-note">A paper record: every step uses closed candles only, results are before costs, a stop is counted first when one candle holds both. Nothing was traded, and a record of one reading cannot show whether a rule makes money. On a market other than gold the stop buffer and size limits are the same share of price as on gold: the desk\'s own choice.</p></details>');
@@ -188,7 +192,7 @@
     if (b.hasAttribute('data-dk-all')) { S.all = (+S.all || 0) + 100; draw(k); return; }
     if (b.hasAttribute('data-dk-kind')) { S.kind = b.getAttribute('data-dk-kind'); S.all = false; draw(k); return; }
     if (b.hasAttribute('data-dk-mk')) { S.mk = b.getAttribute('data-dk-mk'); if(k==='obsidian4') S.calDay=null; S.all = false; draw(k); return; }
-    if (b.hasAttribute('data-dk-src')) { S.src = b.getAttribute('data-dk-src'); S.all = false; draw(k); return; }
+    if (b.hasAttribute('data-dk-src')) { S.src = b.getAttribute('data-dk-src'); S.srcSet = true; S.all = false; draw(k); return; }
     var id = b.getAttribute('data-dk-log') || b.getAttribute('data-dk-chart'), r = (S.rows || []).filter(function (x) { return x.id === id; })[0]; if (!r) return;
     if (k==='obsidian4') { chart4(r); return; }
     var fileD = S.file && S.file.detail;
