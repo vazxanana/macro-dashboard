@@ -340,7 +340,7 @@ async function start(){
   canGo:target=>who.u==='owner'||!/users/.test(target),
   theme(v){if(window.msSetTheme){window.msSetTheme(v);return;}const R=document.documentElement;R.dataset.theme=v;delete R.dataset.themeAuto;try{const p=JSON.parse(localStorage.getItem('msPrefs')||'{}');p.theme=v;localStorage.setItem('msPrefs',JSON.stringify(p));}catch{}},
   look(v){window.mxLook?.set(v);},
-  tint(v){localStorage.setItem('mxTint',v);const R=document.documentElement;if(v==='sage')delete R.dataset.tint;else R.dataset.tint=v;if(window.mxLook?.get()==='deep')window.mxLook.set('standard');},
+  tint(v){localStorage.setItem('mxTint',v);const R=document.documentElement;if(v==='sage')delete R.dataset.tint;else R.dataset.tint=v;if((window.mxLook?.get()||'standard')!=='standard')window.mxLook.set('standard');},
   view(v){if(window.msPhoneView){window.msPhoneView(v);return;}if(v==='full')localStorage.setItem('ms-phone','full');else localStorage.removeItem('ms-phone');},
   shows(kind,v){const R=document.documentElement;if(kind==='theme')return (R.dataset.theme==='midnight'?'dark':R.dataset.theme)===v;try{return kind==='tint'?localStorage.getItem('mxTint')===v:(localStorage.getItem('ms-phone')==='full')===(v==='full');}catch{return false;}},
   async chart(market,frame){const desk=onDesk();return desk?desk.do({do:'charts',list:[{k:market||null,tf:frame||null}]}):null;},

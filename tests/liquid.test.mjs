@@ -1,0 +1,57 @@
+// The "Liquid" theme and the Journal in its layout (23 Dec 2026): opt-in, the other looks untouched; the journal's sums on made-up trades.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { createRequire } from 'node:module';
+import { injectHead } from '../scripts/pwa.mjs';
+const read = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), J = createRequire(import.meta.url)('../assets/ms-tj.js');
+
+test('every style rule of Liquid needs data-look="liquid"', () => {
+  const css = read('assets/mx-liquid.css').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media[^{]+\{/g, '');
+  const sel = [...css.matchAll(/(?:^|\})\s*([^{}]+)\{/g)].map((m) => m[1].trim()); assert.ok(sel.length > 10);
+  for (const s of sel) assert.match(s, /^html[^ ,]*\[data-look="liquid"\]/, s);
+});
+function run(saved, theme = 'light', glass) {
+  const store = new Map(saved ? [['mxLook', saved]] : []), R = { dataset: { theme, ...(glass ? { glass: '' } : {}) }, style: {} }, fonts = [];
+  const ctx = { document: { documentElement: R, querySelector: () => null, fonts: { add: (f) => fonts.push(f) } }, location: { reload: () => { ctx.reloaded = 1; } }, addEventListener: () => {},
+    localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) }, window: {} };
+  ctx.FontFace = ctx.window.FontFace = function (n) { this.n = n; }; vm.runInNewContext(read('assets/mx-look.js'), ctx);
+  return { R, store, look: ctx.window.mxLook, fonts, ctx };
+}
+test('Liquid keeps the reader\'s light or dark, and loads only its own typeface', () => {
+  for (const t of ['light', 'dark']) { const r = run('liquid', t); assert.equal(r.R.dataset.look, 'liquid'); assert.equal(r.R.dataset.theme, t); assert.ok(r.fonts.length === 2 && r.fonts.every((f) => f.n === 'DM Sans')); }
+  assert.equal(run('liquid', 'dark', true).R.dataset.look, 'deep', 'the Toolbox keeps its own look');
+});
+test('picking Liquid opens it on its light side and keeps the other settings', () => {
+  const r = run(null, 'dark'); r.store.set('msPrefs', '{"theme":"dark","x":1}'); r.look.set('liquid');
+  assert.equal(r.look.get(), 'liquid'); assert.deepEqual(JSON.parse(r.store.get('msPrefs')), { theme: 'light', x: 1 }); assert.ok(r.ctx.reloaded);
+  r.look.set('standard'); assert.equal(r.store.has('mxLook'), false);
+});
+test('the text colours of Liquid are readable on its cards, light and dark', () => {
+  const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+  const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+  const blocks = [...read('assets/mx-liquid.css').matchAll(/html:root:root:root\[data-look="liquid"\](?::is\([^)]*\))? \{([^}]*)\}/g)].map((m) => m[1]); assert.equal(blocks.length, 2);
+  for (const b of blocks) { const v = (k) => new RegExp(`--au-${k}: (#[0-9a-f]{6})`).exec(b)[1]; for (const k of ['ink', 'ink-2', 'ink-3', 'gain', 'loss', 'warn', 'info']) assert.ok(cr(v(k), v('surface')) >= 4.5, `${k} ${cr(v(k), v('surface')).toFixed(2)}`); }
+});
+test('every page gets the stylesheet, the Profile offers it and the companion can switch to it', () => {
+  const h = injectHead('<html><head></head><body></body></html>'); assert.equal((h.match(/mx-liquid\.css/g) || []).length, 1); assert.equal((injectHead(h).match(/mx-liquid\.css/g) || []).length, 1);
+  assert.match(read('market-structure.html'), /data-mx-look="liquid"/); assert.match(read('assets/pet-tasks.js'), /value: 'liquid'/);
+});
+
+const T = (net, day, o = {}) => ({ symbol: 'XAUUSD', side: 'buy', net, ccy: 'USD', closedAt: new Date(2026, 11, day, 12).toISOString(), ...o });
+test('days and weeks: the money of one currency only, weeks from Monday, newest first', () => {
+  const rows = [T(100, 14), T(-40, 14), T(9, 20, { ccy: 'EUR' }), T(5, 20), T(null, 21), T(-7, 21)];   // 14 Dec 2026 is a Monday, 20 Dec a Sunday
+  const w = J.periods(rows, J.weekKey, 'USD'); assert.deepEqual(w.map((p) => [p.k, p.n, p.counted, p.net]), [['2026-12-21', 2, 1, -7], ['2026-12-14', 4, 3, 65]]);
+  const d = J.periods(rows, J.dayKey, 'USD'); assert.deepEqual(d.map((p) => p.k), ['2026-12-21', '2026-12-20', '2026-12-14']); assert.deepEqual([d[2].wins, d[2].losses, d[2].best, d[2].worst], [1, 1, 100, -40]);
+  assert.equal(J.periods([T(null, 1)], J.dayKey, 'USD')[0].net, null, 'no result is not a zero'); assert.deepEqual(J.curve(rows, 'USD').at(-1), 58);
+});
+test('money at risk comes from the trade\'s own money a point, or is not shown', () => {
+  assert.equal(J.riskOf({ side: 'buy', entry: 100, exit: 110, stop: 95, gross: 50 }), 25); assert.equal(J.riskOf({ side: 'sell', entry: 100, exit: 110, stop: 105, gross: -50 }), 25);
+  assert.equal(J.riskOf({ side: 'buy', entry: 100, exit: 100, stop: 95, gross: 0 }), null); assert.equal(J.riskOf({ side: 'buy', entry: 100, exit: 110, gross: 50 }), null); assert.equal(J.riskOf({ side: 'buy', entry: 100, exit: 110, stop: 105, gross: 50 }), null, 'a stop on the wrong side');
+});
+test('the broker\'s names find our candles, an unknown one finds none', () => {
+  for (const [n, k] of [['XAUUSD', 'xau'], ['XAUUSD.r', 'xau'], ['USTEC', 'nas100'], ['US100.cash', 'nas100'], ['GER40', 'de40'], ['EURUSDm', 'eurusd'], ['EUR/USD', 'eurusd'], ['AAPL.US', null], ['constructor', null], ['', null]]) assert.equal(J.mktOf(n), k, n);
+  const S = createRequire(import.meta.url)('../api/_oanda.js').SYM; for (const k of new Set([...read('assets/ms-tj.js').matchAll(/const ALIAS = \{([\s\S]*?)\};/g)][0][1].match(/: '([a-z0-9]+)'/g).map((x) => x.slice(3, -1)))) assert.ok(S[k], k);
+});
+test('the journal says plainly what the chart does not know', () => { const s = read('assets/ms-tj.js'); assert.match(s, /The dot is where the trade closed\. Candles:/); assert.match(s, /No candles here for/); assert.equal(J.gradeOf(5)[0], 'A+'); assert.equal(J.gradeOf(null), null); });

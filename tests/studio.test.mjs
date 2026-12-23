@@ -131,3 +131,8 @@ test('trades inside a video file: found again, the video untouched, and nothing 
   const plain = new Blob([video], { type: 'video/webm' }); assert.equal((await F.untag(plain)).data, null); assert.equal((await F.untag(new Blob([video, 'x'.repeat(8), 'AUREUMv1']))).data, null, 'a false mark');
   assert.deepEqual(P.unpack(d, 20).calls, d.calls); assert.deepEqual(P.unpack({ title: 5, marks: 'x', calls: [null, { s: 1, a: W, r: 9, rs: 2 }, { s: 3, a: W, r: 0, rs: 2 }, { s: 99, a: W, r: 0, rs: 100 }, { s: '1"', a: W, r: 0, rs: 2 }, { s: 1, a: [1, 2], r: 0, rs: 2 }] }, 20), { title: '', cat: '', marks: [], calls: [] }); assert.deepEqual(P.unpack(null, 5).calls, []);
 });
+
+test('the pace of the picture: down when the computer is full, back only when the next step fits', () => {
+  assert.equal(P.pace(30, 1.7, 4), 30); assert.equal(P.pace(30, 2.4, 4), 20); assert.equal(P.pace(10, 9, 4), 10, 'never below ten'); assert.equal(P.pace(20, 1.2, 4), 20, 'at 30 that would be 1.8: no room'); assert.equal(P.pace(20, .8, 4), 30); assert.equal(P.pace(30, 0, 4), 30); assert.equal(P.pace(30, 2.4, 16), 30, 'a stronger computer carries it');
+  for (const c of [2, 4, 8]) for (let l = 0; l < 6; l += .1) { const d = P.pace(30, l, c); if (d < 30) assert.ok(P.pace(d, l * d / 30, c) <= d, 'no going to and fro'); }
+});

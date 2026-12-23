@@ -106,7 +106,40 @@
   // the day a trade closed, on the reader's own clock: the heading is written in local time, so the grouping is too (it was the UTC day)
   const dayKey = (iso) => { const d = new Date(iso); return isFinite(d) ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : ''; };
 
-  const P = { coverage, dayKey, groupDeals, merge, rOf, stats, pickHeadlines, noted, MOODS, PLAN };
+  // the week a day belongs to, by its Monday
+  const weekKey = (iso) => { const d = new Date(iso); if (!isFinite(d)) return ''; d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return dayKey(d); };
+  // the trades of each day or week, newest first; money only from trades in the main currency
+  function periods(rows, keyOf, ccy) {
+    const m = new Map();
+    for (const x of rows || []) { const k = keyOf(x.closedAt); if (!k) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(x); }
+    return [...m.entries()].map(([k, a]) => { const c = a.filter((x) => x.net != null && Number.isFinite(+x.net) && (x.ccy || '') === (ccy || '')), v = c.map((x) => +x.net);
+      return { k, rows: a, n: a.length, counted: c.length, wins: v.filter((n) => n > 0).length, losses: v.filter((n) => n < 0).length, net: c.length ? r2(v.reduce((p, n) => p + n, 0)) : null, best: v.length ? Math.max(...v) : null, worst: v.length ? Math.min(...v) : null }; })
+      .sort((a, b) => (a.k < b.k ? 1 : -1));
+  }
+  // the running total, oldest first, one point a trade
+  const curve = (rows, ccy) => { let t = 0; return (rows || []).filter((x) => x.net != null && Number.isFinite(+x.net) && (x.ccy || '') === (ccy || '')).sort((a, b) => (a.closedAt < b.closedAt ? -1 : 1)).map((x) => (t = r2(t + +x.net))); };
+  // the grade is the member's own rating of the decision (1 to 5), written as a school mark
+  const GRADES = [null, ['D', 'Poor'], ['C', 'Weak'], ['B', 'Fair'], ['A', 'Solid'], ['A+', 'Excellent']];
+  const gradeOf = (n) => GRADES[+n] || null;
+  // money at risk to the written stop: the move to the stop at the money a point the trade itself was paid. Null when it cannot be known
+  function riskOf(x) {
+    const n = (v) => (v == null || v === '' ? NaN : +v), e = n(x && x.entry), q = n(x && x.exit), st = n(x && x.stop), g = n(x && x.gross), s = x && x.side === 'sell' ? -1 : 1, mv = s * (q - e);
+    return s * (e - st) > 0 && g * mv > 0 ? r2(g / mv * s * (e - st)) : null;
+  }
+  // the broker's market name → our candles' market (/md/bars); null = no candles here
+  const ALIAS = { gold: 'xau', goldusd: 'xau', xauusd: 'xau', silver: 'xag', xagusd: 'xag', xptusd: 'xpt', xpdusd: 'xpd', nas100: 'nas100', ndxusd: 'nas100', ustec: 'nas100', ustech: 'nas100', ustech100: 'nas100', us100: 'nas100', nasdaq100: 'nas100', ut100: 'nas100', nq: 'nas100', mnq: 'nas100',
+    spx500: 'spx500', us500: 'spx500', sp500: 'spx500', es: 'spx500', mes: 'spx500', us30: 'us30', dj30: 'us30', ws30: 'us30', us2000: 'us2000', de40: 'de40', ger40: 'de40', de30: 'de40', ger30: 'de40', uk100: 'uk100', eu50: 'eu50', stoxx50: 'eu50', fr40: 'fr40', fra40: 'fr40', jp225: 'jp225', jpn225: 'jp225', au200: 'au200', aus200: 'au200', hk50: 'hk33', hk33: 'hk33',
+    xbrusd: 'bco', ukoil: 'bco', brent: 'bco', xtiusd: 'wtico', usoil: 'wtico', wti: 'wtico', xngusd: 'natgas', natgas: 'natgas' };
+  const FXC = /^(?:eurusd|gbpusd|audusd|nzdusd|usdjpy|usdcad|usdchf|eurgbp|eurjpy|eurchf|euraud|eurcad|eurnzd|gbpjpy|gbpchf|gbpaud|gbpcad|gbpnzd|audjpy|audnzd|audcad|audchf|nzdjpy|nzdcad|nzdchf|cadjpy|cadchf|chfjpy|usdmxn|usdzar|usdsek|usdnok|usdsgd|usdhkd|usdcnh|usdtry|usdpln)$/;
+  function mktOf(sym) {
+    const raw = String(sym || '').toLowerCase();
+    for (const t of [raw.replace(/[^a-z0-9]/g, ''), raw.split(/[.\-_#]/)[0].replace(/[^a-z0-9]/g, ''), raw.replace(/[^a-z0-9]/g, '').replace(/(?:cash|raw|pro|ecn|m|c|i)$/, '')]) {
+      if (Object.prototype.hasOwnProperty.call(ALIAS, t)) return ALIAS[t]; if (FXC.test(t)) return t;
+    }
+    return null;
+  }
+
+  const P = { weekKey, periods, curve, gradeOf, riskOf, mktOf, coverage, dayKey, groupDeals, merge, rOf, stats, pickHeadlines, noted, MOODS, PLAN };
   if (typeof module === 'object' && module.exports) module.exports = P;
   root.MS_TJ = P;
   if (typeof document === 'undefined' || !root.document) return;
@@ -197,16 +230,17 @@ html[data-deny~="macro"] #hs-wk .wk-go { display: none; }
   #hs-wk .wk-d { flex: 0 0 76%; scroll-snap-align: start; } #hs-wk .wk-x.wk-e li:nth-child(n+3), #hs-wk .wk-x.wk-n li:nth-child(n+5) { display: none; } }
 
 #v-journal { padding: 8px 0 40px; }
-.tj-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 18px; margin: 10px 4px 18px; }
-.tj-head h1 { margin: 0; font: 500 clamp(32px, 3.6vw, 48px)/1.05 var(--au-font, var(--sans)); letter-spacing: -.03em; color: var(--au-ink, var(--ink)); }
-.tj-head p { margin: 6px 0 0; max-width: 62ch; color: var(--au-ink-2, var(--ink-dim)); font-size: 14.5px; line-height: 1.5; }
-.tj-act { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+.tj-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 10px 4px 18px; }
+.tj-head h1 { margin: 0; font: 600 clamp(26px, 2.6vw, 34px)/1.1 var(--au-font, var(--sans)); letter-spacing: -.03em; color: var(--au-ink, var(--ink)); }
+.tj-head #tj-view { margin-inline: auto; } .tj-lede { margin: 0 4px 14px; max-width: 80ch; color: var(--au-ink-2, var(--ink-dim)); font-size: 13.5px; line-height: 1.5; }
+.tj-head p { margin: 5px 0 0; max-width: 62ch; color: var(--au-ink-2, var(--ink-dim)); font-size: 14.5px; line-height: 1.5; }
+.tj-act { display: flex; flex-wrap: wrap; gap: 8px; }
 .tj-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--au-line-strong, var(--line)); background: var(--au-surface, var(--panel)); color: var(--au-ink, var(--ink)); font: 500 13.5px var(--au-font, var(--sans)); cursor: pointer; text-decoration: none; }
 .tj-btn:hover { background: var(--au-surface-2, var(--panel-raised)); }
 .tj-btn.pri { background: var(--hz-on, var(--accent)); color: var(--hz-on-ink, #fff); border-color: transparent; box-shadow: var(--hz-on-shadow, none); }
 .tj-btn:disabled { opacity: .55; cursor: progress; } .tj-btn:focus-visible, .tj-in:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: 2px; }
 .tj-btn.danger { color: var(--au-loss, var(--sell)); }
-.tj-cn { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px 28px; align-items: end; margin: 0 0 18px; padding: 20px 22px; border-radius: 20px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); }
+.tj-cn { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px 28px; align-items: center; margin: 0 0 18px; padding: 18px 22px; border-radius: 20px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); }
 .tj-cn h2 { margin: 0 0 6px; font: 600 17px/1.3 var(--au-font, var(--sans)); color: var(--au-ink, var(--ink)); }
 .tj-cn p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--au-ink-2, var(--ink-dim)); max-width: 60ch; }
 .tj-cn form { display: grid; gap: 10px; } .tj-cn label { display: grid; gap: 5px; font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); }
@@ -219,20 +253,64 @@ html[data-deny~="macro"] #hs-wk .wk-go { display: none; }
 .tj-accs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 4px 16px; }
 .tj-acc { display: grid; gap: 3px; padding: 10px 14px; min-width: 170px; border-radius: 16px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); font-variant-numeric: tabular-nums; }
 .tj-acc span { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); } .tj-acc b { font: 500 18px var(--au-font, var(--sans)); color: var(--au-ink, var(--ink)); } .tj-acc i { font-style: normal; font-size: 12.5px; }
-.tj-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 0 0 18px; border-radius: 20px; overflow: hidden; border: 1px solid var(--hz-edge, var(--line)); background: var(--hz-edge, var(--line)); }
-@media (min-width: 640px) { .tj-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } } @media (min-width: 1240px) { .tj-stats { grid-template-columns: repeat(8, minmax(0, 1fr)); } #tj-stats.tj-stats b { font-size: 18.5px; } }
-.tj-stats > div { padding: 14px 16px; display: grid; align-content: start; gap: 4px; background: var(--au-surface, var(--panel)); }
-.tj-stats span { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); } .tj-stats b { font: 500 22px/1.1 var(--au-font, var(--sans)); letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--au-ink, var(--ink)); } .tj-stats small { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); }
+.tj-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 0 0 18px; border-radius: 16px; overflow: hidden; border: 1px solid var(--hz-edge, var(--line)); background: var(--hz-edge, var(--line)); }
+@media (min-width: 760px) { .tj-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.tj-stats > div { padding: 13px 18px; display: grid; align-content: start; gap: 3px; background: var(--au-surface, var(--panel)); }
+.tj-stats span { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); } .tj-stats b { font: 600 16px/1.2 var(--au-font, var(--sans)); font-variant-numeric: tabular-nums; color: var(--au-ink, var(--ink)); } .tj-stats small { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); }
+.tj-lab { font: 600 11px/1 var(--au-font, var(--sans)); letter-spacing: .13em; text-transform: uppercase; color: var(--au-ink-2, var(--ink-dim)); }
+.tj-ph { display: flex; align-items: center; gap: 12px; margin: 4px 4px 10px; min-height: 36px; } .tj-ph button { margin-left: auto; }
+.tj-soft { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--au-ink-2, var(--ink-dim)); font: 500 13px var(--au-font, var(--sans)); cursor: pointer; text-decoration: none; }
+.tj-soft:hover { color: var(--au-ink, var(--ink)); background: color-mix(in srgb, var(--au-ink, #888) 6%, transparent); } .tj-soft:focus-visible, .tj-card:focus-visible, .tj-pd:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: 2px; }
+.tj-soft svg, .tj-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.tj-perf { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 0 0 12px; } @media (min-width: 1000px) { .tj-perf { grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); } }
+.tj-kp { position: relative; overflow: hidden; display: grid; align-content: space-between; gap: 10px; min-height: 132px; padding: 18px 20px; box-sizing: border-box; border-radius: 16px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); box-shadow: var(--au-shadow, none); min-width: 0; }
+.tj-kp > span { font-size: 13px; color: var(--au-ink-2, var(--ink-dim)); } .tj-kp b { position: relative; font: 600 clamp(22px, 2.3vw, 31px)/1.05 var(--au-font, var(--sans)); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--au-ink, var(--ink)); overflow-wrap: anywhere; } .tj-kp b.tj-pos { color: var(--au-gain, var(--buy)); } .tj-kp b.tj-neg { color: var(--au-loss, var(--sell)); }
+.tj-kp small { font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); }
+.tj-kp svg { position: absolute; inset: auto 0 0 auto; width: 62%; height: 78%; } .tj-kp svg path { vector-effect: non-scaling-stroke; }
+@media (max-width: 999px) { .tj-kp.big { grid-column: 1 / -1; } .tj-kp { min-height: 112px; padding: 15px 16px; } .tj-kp.last { grid-column: 1 / -1; min-height: 0; } }
 .tj-stats > .tj-out { grid-column: 1 / -1; margin: 0; padding: 10px 16px; background: var(--au-surface, var(--panel)); font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); }
-.tj-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 4px 12px; }
-.tj-seg { display: inline-flex; padding: 3px; border-radius: 999px; border: 1px solid var(--hz-edge, var(--line)); background: color-mix(in srgb, var(--au-ink, #888) 5%, transparent); }
-.tj-seg button { border: 0; background: none; color: var(--au-ink-2, var(--ink-dim)); font: 500 13px var(--au-font, var(--sans)); min-height: 36px; padding: 0 13px; border-radius: 999px; cursor: pointer; }
-.tj-seg button[aria-pressed="true"] { background: var(--hz-on, var(--accent)); color: var(--hz-on-ink, #fff); }
+.tj-bar { display: flex; gap: 8px; align-items: center; margin: 0 0 12px; padding: 8px; border-radius: 14px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); box-shadow: var(--au-shadow, none); }
+.tj-bar .tj-q { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; } .tj-bar .tj-q svg { position: absolute; left: 12px; width: 16px; height: 16px; fill: none; stroke: var(--au-ink-2, var(--ink-dim)); stroke-width: 1.7; stroke-linecap: round; pointer-events: none; }
+.tj-bar .tj-q input { width: 100%; padding-left: 36px; border-color: transparent; background: var(--au-well, color-mix(in srgb, var(--au-ink, #888) 5%, transparent)); }
+.tj-fp { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; margin: 0 0 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); } .tj-fp[hidden] { display: none; }
+.tj-fp > div, .tj-fp > label { display: grid; gap: 6px; font: 500 12.5px var(--au-font, var(--sans)); color: var(--au-ink-2, var(--ink-dim)); }
+.tj-seg { display: inline-flex; padding: 3px; border-radius: 12px; border: 1px solid var(--hz-edge, var(--line)); background: color-mix(in srgb, var(--au-ink, #888) 7%, transparent); }
+.tj-seg button { display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; color: var(--au-ink-2, var(--ink-dim)); font: 500 13px var(--au-font, var(--sans)); min-height: 34px; min-width: 38px; padding: 0 13px; border-radius: 9px; cursor: pointer; }
+.tj-seg button[aria-pressed="true"] { background: var(--hz-on, var(--accent)); color: var(--hz-on-ink, #fff); box-shadow: var(--hz-on-shadow, none); } .tj-seg button:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: 1px; }
+.tj-seg svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } #tj-lay button { padding: 0 10px; }
+.tj-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } @media (min-width: 900px) { .tj-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } } .tj-cards > li { min-width: 0; display: grid; }
+.tj-card { display: flex; flex-direction: column; gap: 12px; width: 100%; box-sizing: border-box; text-align: left; padding: 16px; border-radius: 16px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); box-shadow: var(--au-shadow, none); color: var(--au-ink, var(--ink)); font: 13.5px/1.4 var(--au-font, var(--sans)); cursor: pointer; min-width: 0; font-variant-numeric: tabular-nums; }
+.tj-card:hover { border-color: var(--au-line-strong, var(--line)); }
+.tj-ct { display: flex; align-items: flex-start; gap: 10px; min-width: 0; } .tj-ct .tj-cp { margin-left: auto; text-align: right; white-space: nowrap; } .tj-cp b { display: block; font: 600 18px/1.15 var(--au-font, var(--sans)); letter-spacing: -.02em; } .tj-cp small { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); }
+.tj-ct strong { font: 600 16px/1.3 var(--au-font, var(--sans)); } .tj-cs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.tj-gr { display: inline-grid; place-items: center; min-width: 32px; height: 28px; padding: 0 5px; box-sizing: border-box; border-radius: 8px; background: color-mix(in srgb, var(--au-ink, #888) 9%, transparent); font: 600 13px var(--au-font, var(--sans)); flex: none; }
+.tj-tag { display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px; border-radius: 7px; background: color-mix(in srgb, var(--au-ink, #888) 7%, transparent); color: var(--au-ink-2, var(--ink-dim)); font: 500 12px var(--au-font, var(--sans)); max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tj-tag.up { letter-spacing: .04em; font-size: 11px; font-weight: 600; color: var(--au-ink, var(--ink)); }
+.tj-mini { display: block; position: relative; height: 150px; border-radius: 12px; overflow: hidden; background: var(--au-well, color-mix(in srgb, var(--au-ink, #888) 4%, transparent)); } .tj-mini em { position: absolute; inset: 0; display: grid; place-items: center; font: 12.5px var(--au-font, var(--sans)); font-style: normal; color: var(--au-ink-2, var(--ink-dim)); }
+.tj-svg { display: block; width: 100%; height: 100%; } .tj-svg .u { fill: var(--au-gain, var(--buy)); stroke: var(--au-gain, var(--buy)); } .tj-svg .d { fill: var(--au-loss, var(--sell)); stroke: var(--au-loss, var(--sell)); } .tj-svg .ln { stroke: var(--au-ink-2, var(--ink-dim)); stroke-width: 1; stroke-dasharray: 4 4; } .tj-svg .ln.x { stroke: var(--au-ink, var(--ink)); stroke-dasharray: none; } .tj-svg .ln.s { stroke-dasharray: 1 4; }
+.tj-svg text { font: 500 11px var(--au-font, var(--sans)); fill: var(--au-ink-2, var(--ink-dim)); font-variant-numeric: tabular-nums; } .tj-svg .gr { stroke: var(--hz-edge, var(--line)); stroke-width: 1; } .tj-svg .tg { fill: var(--au-ink, var(--ink)); } .tj-svg .tg + text { fill: var(--au-surface-solid, var(--au-solid, #fff)); font-weight: 600; } .tj-svg .dot { fill: var(--au-ink, var(--ink)); stroke: var(--au-surface-solid, #fff); stroke-width: 2; }
+.tj-cn1 { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--au-ink-2, var(--ink-dim)); }
+.tj-sc { display: grid; gap: 6px; margin-top: auto; } .tj-sc > span:first-child { display: flex; justify-content: space-between; font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); } .tj-sc i { display: block; height: 5px; border-radius: 5px; background: color-mix(in srgb, var(--au-ink, #888) 11%, transparent); overflow: hidden; } .tj-sc i::before { content: ""; display: block; height: 100%; width: var(--w); border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--au-ink, #888) 45%, transparent), var(--au-ink, var(--ink))); }
+.tj-pds { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.tj-pd { display: grid; gap: 12px; width: 100%; box-sizing: border-box; text-align: left; padding: 18px; border-radius: 16px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); box-shadow: var(--au-shadow, none); color: var(--au-ink, var(--ink)); font: 13px/1.4 var(--au-font, var(--sans)); cursor: pointer; font-variant-numeric: tabular-nums; min-width: 0; }
+.tj-pd:hover { border-color: var(--au-line-strong, var(--line)); } .tj-pd > span:first-child { font-weight: 500; color: var(--au-ink-2, var(--ink-dim)); } .tj-pd > b { font: 600 26px/1.05 var(--au-font, var(--sans)); letter-spacing: -.03em; } .tj-pd small { font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); }
+.tj-bars { display: flex; align-items: stretch; gap: 5px; height: 74px; } .tj-bars > span { flex: 1; min-width: 0; max-width: 46px; display: grid; grid-template-rows: 1fr auto; gap: 5px; text-align: center; font-size: 11px; color: var(--au-ink-2, var(--ink-dim)); } .tj-bars i { position: relative; display: block; border-radius: 6px; background: color-mix(in srgb, var(--au-ink, #888) 5%, transparent); overflow: hidden; } .tj-bars i::before { content: ""; position: absolute; inset: auto 0 0; height: var(--h, 0); border-radius: 6px; background: linear-gradient(180deg, var(--au-gain, var(--buy)), color-mix(in srgb, var(--au-gain, var(--buy)) 45%, transparent)); } .tj-bars i.dn::before { inset: 0 0 auto; background: linear-gradient(0deg, var(--au-loss, var(--sell)), color-mix(in srgb, var(--au-loss, var(--sell)) 45%, transparent)); }
+.tj-dayon { display: flex; align-items: center; gap: 10px; margin: 0 4px 6px; font-size: 13px; color: var(--au-ink-2, var(--ink-dim)); }
+.tj-pg { display: grid; gap: 14px; } .tj-ptop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; } .tj-ptop h1, .tj-ptop h2 { margin: 0; font: 600 22px/1.2 var(--au-font, var(--sans)); letter-spacing: -.02em; color: var(--au-ink, var(--ink)); } .tj-ptop .sp { flex: 1; }
+.tj-box { padding: 18px 20px; border-radius: 16px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); box-shadow: var(--au-shadow, none); min-width: 0; box-sizing: border-box; }
+.tj-sum { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; } .tj-sum p { margin: 0; color: var(--au-ink-2, var(--ink-dim)); font-size: 13px; } .tj-sum p b { display: block; color: var(--au-ink, var(--ink)); font: 600 15px/1.35 var(--au-font, var(--sans)); } .tj-sum > b { margin-left: auto; font: 600 clamp(24px, 3vw, 34px)/1 var(--au-font, var(--sans)); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.tj-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 18px 0 0; text-align: center; } @media (min-width: 640px) { .tj-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } } .tj-facts dt { margin-bottom: 6px; } .tj-facts dd { margin: 0; font: 600 14.5px/1.3 var(--au-font, var(--sans)); color: var(--au-ink, var(--ink)); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tj-two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-items: start; } @media (min-width: 1000px) { .tj-two { grid-template-columns: minmax(300px, 5fr) minmax(0, 9fr); } }
+.tj-tabs { display: grid; grid-template-columns: 1fr 1fr; margin: -6px 0 16px; border-bottom: 1px solid var(--hz-edge, var(--line)); } .tj-tabs button { min-height: 42px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--au-ink-2, var(--ink-dim)); font: 500 13.5px var(--au-font, var(--sans)); cursor: pointer; } .tj-tabs button[aria-current="true"] { color: var(--au-ink, var(--ink)); border-bottom-color: var(--au-ink, var(--ink)); } .tj-tabs button:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: -2px; }
+.tj-kv { margin: 0; display: grid; gap: 11px; } .tj-kv > div { display: flex; justify-content: space-between; gap: 14px; font-size: 13.5px; } .tj-kv dt { color: var(--au-ink-2, var(--ink-dim)); } .tj-kv dd { margin: 0; text-align: right; font-weight: 600; color: var(--au-ink, var(--ink)); font-variant-numeric: tabular-nums; } .tj-kv dd.tj-pos { color: var(--au-gain, var(--buy)); } .tj-kv dd.tj-neg { color: var(--au-loss, var(--sell)); }
+.tj-sect { margin: 18px 0 0; } .tj-sect .tj-lab { display: block; margin: 0 0 9px; } .tj-txt { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; font-size: 14px; color: var(--au-ink, var(--ink)); }
+.tj-ch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 10px; } .tj-ch h3 { margin: 0; font: 600 14.5px var(--au-font, var(--sans)); color: var(--au-ink, var(--ink)); } .tj-ch .tj-seg button { min-width: 0; padding: 0 10px; min-height: 32px; } .tj-ch a { margin-left: auto; }
+.tj-big { position: relative; height: 420px; } .tj-big em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; color: var(--au-ink-2, var(--ink-dim)); font-size: 13.5px; text-align: center; } .tj-cap { margin: 8px 0 0; min-height: 1.4em; font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { #tj-back { order: -3; margin-left: -8px; } .tj-ptop > .tj-btn { order: -2; margin-left: auto; } .tj-ptop .sp { order: -1; flex: 0 0 100%; } .tj-big { height: 320px; } .tj-box { padding: 16px; } .tj-seg button, .tj-soft { min-height: 40px; } #tj-view { width: 100%; } #tj-view button { flex: 1; } }
 .tj-in { min-height: 38px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--au-line-strong, var(--line)); background: var(--au-surface, var(--panel-raised)); color: var(--au-ink, var(--ink)); font: 14px var(--au-font, var(--sans)); min-width: 0; }
 textarea.tj-in { padding: 10px 12px; min-height: 110px; resize: vertical; line-height: 1.5; }
 .tj-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.tj-day { margin: 14px 4px 2px; font: 600 12.5px var(--au-font, var(--sans)); color: var(--au-ink-2, var(--ink-dim)); display: flex; gap: 10px; }
-.tj-day b { margin-left: auto; font-weight: 500; font-variant-numeric: tabular-nums; }
+.tj-day { margin: 20px 4px 12px; font: 600 14px var(--au-font, var(--sans)); color: var(--au-ink, var(--ink)); display: flex; align-items: center; gap: 12px; } .tj-day::after { content: ""; order: 1; flex: 1; height: 1px; background: var(--au-line-strong, var(--line)); } .tj-day small { font-weight: 400; font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); }
+.tj-day b { order: 2; font-weight: 500; font-variant-numeric: tabular-nums; }
 .tj-row { display: grid; grid-template-columns: 54px minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 16px; border-radius: 18px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); color: var(--au-ink, var(--ink)); font: 13.5px/1.35 var(--au-font, var(--sans)); cursor: pointer; font-variant-numeric: tabular-nums; }
 .tj-row:hover { border-color: var(--au-line-strong, var(--line)); } .tj-row:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: 2px; }
 .tj-row.pend { background: color-mix(in srgb, var(--au-accent, #5b8cff) 5%, var(--au-surface, var(--panel))); border-style: dashed; }
@@ -473,7 +551,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   }
 
   // 3 ── the Journal view
-  const J = { shown: false, entries: null, trades: [], tradesAt: 0, busy: false, err: '', f: ls('ms-tj-f') || 'all', q: '', sym: '' };
+  const J = { shown: false, entries: null, trades: [], tradesAt: 0, busy: false, err: '', f: ls('ms-tj-f') || 'all', q: '', sym: '', side: '', v: 'trades', day: '', week: '', lay: ls('ms-tj-lay') === 'list' ? 'list' : 'grid', open: '', tab: 'stats', tf: '15m' };
   const tjKey = () => 'ms-tj-ct-' + (user() || 'x');
   try { const c = !onLive && JSON.parse(ss(tjKey()) || 'null'); if (c && Array.isArray(c.trades)) { J.trades = c.trades; J.tradesAt = c.at || 0; } } catch (e) {}
   async function api(method, body) {
@@ -505,26 +583,45 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   function msg(t, err) { J.msg = t; J.msgErr = !!err; const m = $('tj-msg'); if (m) { m.textContent = t; m.classList.toggle('err', !!err); } }
   function frame() {
     const v = $('v-journal'); if (!v || v.dataset.built) return v; v.dataset.built = '1';
-    v.innerHTML = `<header class="tj-head"><div>${onLive ? '<p>Your saved entries and notes are shared with your existing Journal. Select a broker account to bring in its closed trades.</p>' : '<h1 id="tj-h">Journal.</h1><p>Your trades and what you learned from them. The closed trades of the cTrader accounts you shared come in by themselves (view only); add any other trade by hand. Private to you.</p>'}</div>
-      <div class="tj-act"><button type="button" class="tj-btn" id="tj-imp">Refresh from cTrader</button><button type="button" class="tj-btn pri" id="tj-add">Add a trade</button></div></header>
+    v.innerHTML = `<div id="tj-main"><header class="tj-head"><div>${onLive ? '' : '<h1 id="tj-h">Trade Journal</h1>'}<p id="tj-count" aria-live="polite"></p></div>
+      <div class="tj-seg" id="tj-view" role="group" aria-label="Show the journal by"><button type="button" data-v="trades">Trades</button><button type="button" data-v="daily">Daily</button><button type="button" data-v="weekly">Weekly</button></div>
+      <div class="tj-act"><button type="button" class="tj-btn" id="tj-imp">Refresh from cTrader</button><button type="button" class="tj-btn pri" id="tj-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Log trade</button></div></header>
+      ${onLive ? '<p class="tj-lede">Your saved entries and notes are shared with your existing Journal. Select a broker account to bring in its closed trades.</p>' : ''}
       <p class="tj-msg" id="tj-msg" role="status" aria-live="polite"></p>
       ${onLive ? '' : `<section class="tj-cn" id="tj-cn" aria-labelledby="tj-cn-t" hidden><div><h2 id="tj-cn-t">Connect your cTrader account</h2><p>Your closed trades then come into this journal by themselves, and your balance and live floating result show on Home. The link is <b>view only</b>: it cannot place, change or close a trade, and you can remove it any time on your Profile.</p></div>
         <form id="tj-cn-f" novalidate><label id="tj-cn-pwl">Your Aureum Desk password, to confirm it is you<input type="password" id="tj-cn-pw" autocomplete="current-password"></label><button type="submit" class="tj-btn pri" id="tj-cn-go">Connect cTrader</button><span class="tj-cn-m" id="tj-cn-m" role="status" aria-live="polite"></span></form>
         <p class="tj-cn-s">You sign in on cTrader's own page (id.ctrader.com) and tick the accounts to share. Your cTrader password never reaches this site.</p></section>`}
       <div class="tj-accs" id="tj-accs"></div>
-      <div class="tj-stats" id="tj-stats" role="group" aria-label="Your results"></div>
-      <div class="tj-bar"><div class="tj-seg" id="tj-seg" role="group" aria-label="Which trades"><button type="button" data-f="all">All</button><button type="button" data-f="todo">To review</button><button type="button" data-f="done">Journaled</button></div>
-        <label class="sr" for="tj-sym">Market</label><select class="tj-in" id="tj-sym"><option value="">All markets</option></select>
-        <label class="sr" for="tj-q">Search</label><input class="tj-in" id="tj-q" type="search" placeholder="Search notes, setups, tags" autocomplete="off"></div>
+      <div class="tj-ph" id="tj-ph"><span class="tj-lab">Performance</span><button type="button" class="tj-soft" id="tj-hidepl"></button></div>
+      <div class="tj-perf" id="tj-perf" role="group" aria-label="Your results"></div>
+      <div class="tj-stats" id="tj-stats" role="group" aria-label="More of your results"></div>
+      <div class="tj-bar"><button type="button" class="tj-soft" id="tj-fb" aria-expanded="false" aria-controls="tj-fp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span>Filters</span></button>
+        <label class="sr" for="tj-q">Search</label><span class="tj-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input class="tj-in" id="tj-q" type="search" placeholder="Search symbol, setup, notes" autocomplete="off"></span>
+        <div class="tj-seg" id="tj-lay" role="group" aria-label="Layout"><button type="button" data-l="grid" aria-label="Cards" title="Cards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button><button type="button" data-l="list" aria-label="List" title="List"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div></div>
+      <div class="tj-fp" id="tj-fp" hidden><div>Notes<div class="tj-seg" id="tj-seg" role="group" aria-label="Which trades"><button type="button" data-f="all">All</button><button type="button" data-f="todo">To review</button><button type="button" data-f="done">Journaled</button></div></div>
+        <div>Side<div class="tj-seg" id="tj-sd" role="group" aria-label="Side"><button type="button" data-s="">Both</button><button type="button" data-s="buy">Long</button><button type="button" data-s="sell">Short</button></div></div>
+        <label for="tj-sym">Market<select class="tj-in" id="tj-sym"><option value="">All markets</option></select></label></div>
       <div id="tj-body"></div>
-      <div class="tj-brk" id="tj-brk"></div>`;
+      <div class="tj-brk" id="tj-brk"></div></div><div id="tj-page" hidden></div>`;
     $('tj-add').addEventListener('click', () => edit(null));
     $('tj-imp').addEventListener('click', () => { if (onLive) { openLiveJournal(LJ.key,true); return; } if (!linked()) { const pw = $('tj-cn-pw'); (pw && !$('tj-cn-pwl').hidden ? pw : $('tj-cn-go')).focus(); return; } importCt(true); });
     $('tj-cn-f')?.addEventListener('submit', (e) => { e.preventDefault(); connect(); });
     $('tj-seg').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; J.f = b.dataset.f; ls('ms-tj-f', J.f); drawJournal(); });
     $('tj-sym').addEventListener('change', (e) => { J.sym = e.target.value; drawJournal(); });
     let qt = 0; $('tj-q').addEventListener('input', (e) => { clearTimeout(qt); qt = setTimeout(() => { J.q = e.target.value.trim().toLowerCase(); drawJournal(); }, 120); });
-    $('tj-body').addEventListener('click', (e) => { const r = e.target.closest('[data-tj-row]'); if (r) edit(rowsNow().find((x) => rid(x) === r.dataset.tjRow) || null); });
+    $('tj-body').addEventListener('click', (e) => {
+      const r = e.target.closest('[data-tj-row]'), p = e.target.closest('[data-tj-p]'), all = e.target.closest('[data-tj-all]');
+      if (r) { const x = rowsNow().find((y) => rid(y) === r.dataset.tjRow); if (x) openTrade(x); }
+      else if (p) { J.day = J.v === 'daily' ? p.dataset.tjP : ''; J.week = J.v === 'weekly' ? p.dataset.tjP : ''; J.v = 'trades'; drawJournal(); const b = $('tj-body'); if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest' }); const f = b.querySelector('[data-tj-all]'); if (f) f.focus({ preventScroll: true }); }
+      else if (all) { J.v = J.week ? 'weekly' : 'daily'; J.day = J.week = ''; drawJournal(); }
+    });
+    $('tj-view').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; J.v = b.dataset.v; J.day = J.week = ''; drawJournal(); });
+    $('tj-lay').addEventListener('click', (e) => { const b = e.target.closest('[data-l]'); if (!b) return; J.lay = b.dataset.l; ls('ms-tj-lay', J.lay === 'list' ? 'list' : null); drawJournal(); });
+    $('tj-sd').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (!b) return; J.side = b.dataset.s; drawJournal(); });
+    $('tj-fb').addEventListener('click', () => { const p = $('tj-fp'); p.hidden = !p.hidden; $('tj-fb').setAttribute('aria-expanded', String(!p.hidden)); });
+    if (J.f !== 'all') { $('tj-fp').hidden = false; $('tj-fb').setAttribute('aria-expanded', 'true'); }
+    $('tj-hidepl').addEventListener('click', () => { const on = !D.documentElement.classList.contains('tj-hide'); D.documentElement.classList.toggle('tj-hide', on); ls(hideKey, on ? '1' : null); hideBtn(); });
+    pageEvents($('tj-page'));
     return v;
   }
   // The view-only link from the Journal itself (6 Dec 2026, owner: "On journal they can connect they ctrader from there"): the
@@ -561,38 +658,47 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   }
   function drawJournal() {
     const v = frame(); if (!v || v.hidden) return;
+    hideBtn(); drawPage();
     const imp = $('tj-imp'); if (imp) { imp.disabled = J.busy; imp.textContent = J.busy ? 'Reading cTrader…' : 'Refresh from cTrader'; }
     drawConnect();
     msg(J.err || J.msg || '', !!J.err || J.msgErr);
     drawAccs();
     [...$('tj-seg').querySelectorAll('[data-f]')].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === J.f)));
-    if (J.entries === null) { $('tj-body').innerHTML = '<p class="tj-empty">Opening your journal…</p>'; $('tj-stats').innerHTML = ''; $('tj-brk').innerHTML = ''; return; }
+    const press = (id, at, val) => [...$(id).querySelectorAll('button')].forEach((b) => b.setAttribute('aria-pressed', String((b.dataset[at] || '') === val)));
+    press('tj-view', 'v', J.v); press('tj-lay', 'l', J.lay); press('tj-sd', 's', J.side); $('tj-lay').hidden = J.v !== 'trades';
+    const nf = (J.f !== 'all') + !!J.side + !!J.sym; $('tj-fb').querySelector('span').textContent = nf ? `Filters (${nf})` : 'Filters';
+    if (J.entries === null) { $('tj-count').textContent = ''; $('tj-body').innerHTML = '<p class="tj-empty">Opening your journal…</p>'; $('tj-stats').innerHTML = $('tj-perf').innerHTML = ''; $('tj-stats').hidden = $('tj-perf').hidden = $('tj-ph').hidden = true; $('tj-brk').innerHTML = ''; return; }
     const all = rowsNow(), syms = [...new Set(all.map((x) => x.symbol).filter(Boolean))].sort();
     const sel = $('tj-sym'), want = '<option value="">All markets</option>' + syms.map((s) => `<option${s === J.sym ? ' selected' : ''}>${esc(s)}</option>`).join('');
     if (sel._h !== want) { sel._h = want; sel.innerHTML = want; }
-    const rows = all.filter((x) => (J.f === 'todo' ? !noted(x) : J.f === 'done' ? noted(x) : true) && (!J.sym || x.symbol === J.sym)
+    const rows = all.filter((x) => (J.f === 'todo' ? !noted(x) : J.f === 'done' ? noted(x) : true) && (!J.sym || x.symbol === J.sym) && (!J.side || x.side === J.side)
+      && (!J.day || dayKey(x.closedAt) === J.day) && (!J.week || weekKey(x.closedAt) === J.week)
       && (!J.q || [x.symbol, x.setup, x.notes, x.lesson, x.mood, ...(x.tags || [])].join(' ').toLowerCase().includes(J.q)));
-    const S = stats(all.filter((x) => !J.sym || x.symbol === J.sym)), c = S.ccy;
+    const pool = all.filter((x) => (!J.sym || x.symbol === J.sym) && (!J.side || x.side === J.side)), S = stats(pool), c = S.ccy;
+    $('tj-count').textContent = all.length ? `${all.length} trade${all.length === 1 ? '' : 's'} logged` : onLive ? '' : 'Private to you';
     const planned = S.byPlan.find((g) => g.k === 'yes'), off = S.byPlan.filter((g) => g.k !== 'yes').reduce((a, g) => ({ n: a.n + g.n, net: r2(a.net + g.net) }), { n: 0, net: 0 });
-    $('tj-stats').innerHTML = S.n ? `<div><span>Trades</span><b>${S.n}</b><small>${S.wins} won · ${S.losses} lost</small></div>
-      <div><span>Win rate</span><b>${S.winRate == null ? '—' : Math.round(S.winRate * 100) + '%'}</b><small>break-even trades left out</small></div>
-      <div><span>Net${c ? ' (' + esc(c) + ')' : ''}</span><b class="tj-amt ${tone(S.net)}">${money(S.net, c, true)}</b><small>${S.exp == null ? '' : money(S.exp, c, true) + ' a trade'}${S.rN ? ` · average ${rTxt(S.avgR)} over ${S.rN} with a stop` : ''}</small></div>
-      <div><span>Average win</span><b class="tj-amt tj-pos">${S.avgWin == null ? '—' : money(S.avgWin, c)}</b><small>${S.avgWin != null && S.avgLoss ? (S.avgWin / -S.avgLoss).toFixed(2) + ' × the average loss' : ''}</small></div>
-      <div><span>Average loss</span><b class="tj-amt tj-neg">${S.avgLoss == null ? '—' : money(S.avgLoss, c)}</b><small>${S.losses} losing trade${S.losses === 1 ? '' : 's'}</small></div>
-      <div><span>Profit factor</span><b>${S.pf == null ? '—' : S.pf.toFixed(2)}</b><small>won ÷ lost</small></div>
-      <div><span>Plan followed</span><b class="tj-amt ${planned ? tone(planned.net) : ''}">${planned ? money(planned.net, c, true) : '—'}</b><small>${planned ? planned.n + (planned.n === 1 ? ' trade' : ' trades') : 'mark "plan followed" on a trade'}${off.n ? ' · off plan ' + money(off.net, c, true) : ''}</small></div>
+    const ratio = S.avgWin != null && S.avgLoss ? S.avgWin / -S.avgLoss : null, P0 = periods(pool, () => 'all', c)[0] || {};
+    $('tj-perf').innerHTML = S.n ? `<div class="tj-kp big"><span>Total P&amp;L${J.sym || J.side ? ' · ' + esc([J.sym, J.side === 'buy' ? 'long' : J.side === 'sell' ? 'short' : ''].filter(Boolean).join(', ')) : ''}</span>${spark(curve(pool, c))}<b class="tj-amt ${tone(S.net)}">${money(S.net, c, true)}</b><small>${S.wins}W / ${S.losses}L</small></div>
+      <div class="tj-kp"><span>Win rate</span><b>${S.winRate == null ? '—' : (S.winRate * 100).toFixed(1) + '%'}</b><small>${S.n} trade${S.n === 1 ? '' : 's'}, break-even left out</small></div>
+      <div class="tj-kp"><span>Win / loss size</span><b>${ratio == null ? '—' : ratio.toFixed(2) + '×'}</b><small>Profit factor ${S.pf == null ? '—' : S.pf.toFixed(2)}</small></div>
+      <div class="tj-kp last"><span>Average win</span><b class="tj-amt">${S.avgWin == null ? '—' : money(S.avgWin, c)}</b><small>Average loss <span class="tj-amt">${S.avgLoss == null ? '—' : money(-S.avgLoss, c)}</span></small></div>` : '';
+    $('tj-stats').innerHTML = S.n ? `<div><span>A trade, on average</span><b class="tj-amt">${S.exp == null ? '—' : money(S.exp, c, true)}</b><small>${S.rN ? `${rTxt(S.avgR)} over ${S.rN} with a stop` : 'add your stop to see R'}</small></div>
+      <div><span>Best and worst</span><b class="tj-amt">${money(P0.best, c, true, true)} / ${money(P0.worst, c, true, true)}</b><small>one trade</small></div>
+      <div><span>Plan followed</span><b class="tj-amt ${planned ? tone(planned.net) : ''}">${planned ? money(planned.net, c, true) : '—'}</b><small>${planned ? planned.n + (planned.n === 1 ? ' trade' : ' trades') : 'mark it on a trade'}${off.n ? ' · off plan ' + money(off.net, c, true) : ''}</small></div>
       <div><span>To review</span><b>${S.toReview}</b><small>${S.reviewed} journaled</small></div>${S.other || S.open ? `<p class="tj-out">${leftOut(S)}</p>` : ''}` : '';
-    $('tj-stats').hidden = !S.n;
+    $('tj-stats').hidden = $('tj-perf').hidden = $('tj-ph').hidden = !S.n;
     if (!rows.length) {
       if (onLive && !all.length) {
         $('tj-body').innerHTML = '<div class="tj-empty">' + (J.busy ? 'Reading closed trades…' : LJ.key ? 'No trades to show for this account.' : 'No saved entries yet. Choose a connected account, or add a trade by hand.') + '</div>';
       } else $('tj-body').innerHTML = `<div class="tj-empty">${all.length ? 'No trade matches this filter.' : J.err ? '<b>Your entries are not shown.</b><br>Nothing is lost: they are read again the next time you open the Journal.' : ls(sessKey()) ? (J.busy ? 'Reading your closed trades…' : J.off ? '<b>Your cTrader trades are not shown.</b><br>cTrader does not answer just now. Nothing is lost: press Refresh in a while. You can also add a trade by hand.' : '<b>No closed trade yet.</b><br>Your cTrader trades of the last 90 days appear here once they close. You can also add a trade by hand.') : '<b>Your journal is empty.</b><br>Connect your cTrader account above and your closed trades come in by themselves, or add a trade by hand.'}</div>`;
-    } else {
-      let html = '', day = '', LIM = J.lim || 150; const dayNet = new Map();
-      for (const x of rows) { const k = dayKey(x.closedAt); if ((x.ccy || '') === (c || '') && x.net != null) dayNet.set(k, r2((dayNet.get(k) || 0) + +x.net)); }
+    } else if (J.v !== 'trades') { $('tj-body').innerHTML = drawPeriods(rows, c); }
+    else {
+      const grid = J.lay === 'grid', step = grid ? 40 : 150, LIM = J.lim || step, dayNet = new Map(periods(rows, dayKey, c).map((p) => [p.k, p]));
+      let html = J.day || J.week ? `<p class="tj-dayon"><button type="button" class="tj-soft" data-tj-all>← ${J.week ? 'All weeks' : 'All days'}</button></p>` : '', day = '', first = true;
       rows.slice(0, LIM).forEach((x) => {
         const d = new Date(x.closedAt), k = dayKey(x.closedAt);
-        if (k !== day) { day = k; const dn = dayNet.get(k); html += (html ? '</ul>' : '') + `<h2 class="tj-day">${esc(d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }))}${dn != null ? `<b class="tj-amt ${tone(dn)}">${money(dn, c, true)}</b>` : ''}</h2><ul class="tj-list">`; }
+        if (k !== day) { day = k; const dp = dayNet.get(k), dn = dp.net; html += (first ? '' : '</ul>') + `<h2 class="tj-day">${esc(d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }))} <small>${dp.n} trade${dp.n === 1 ? '' : 's'}</small>${dn != null ? `<b class="tj-amt ${tone(dn)}">${money(dn, c, true)}</b>` : ''}</h2><ul class="${grid ? 'tj-cards' : 'tj-list'}">`; first = false; }
+        if (grid) { html += card(x, d); return; }
         const note = [x.setup && `<span><b>${esc(x.setup)}</b>${x.plan ? ' · plan ' + esc(x.plan === 'yes' ? 'followed' : x.plan === 'partly' ? 'partly followed' : 'not followed') : ''}</span>`, (x.notes || x.lesson) && `<small>${esc(x.lesson || x.notes)}</small>`].filter(Boolean).join('');
         html += `<li><button type="button" class="tj-row${x.pending ? ' pend' : ''}" data-tj-row="${esc(rid(x))}"><time>${esc(d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}</time>
           <span class="tj-sym"><b>${esc(x.symbol)}</b><small><span class="tj-side ${x.side}">${x.side === 'buy' ? 'Buy' : 'Sell'}</span>${x.lots ? esc(x.lots) + (+x.lots === 1 ? ' lot' : ' lots') : ''}${x.src === 'ct' ? ` · ${x.live ? 'Live' : 'Demo'}${x.account ? ' ·' + esc(String(x.account).slice(-4)) : ''}` : ' · by hand'}</small></span>
@@ -602,10 +708,138 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
       });
       html += '</ul>' + (rows.length > LIM ? `<p style="text-align:center;margin-top:14px"><button type="button" class="tj-btn" id="tj-more">Show more (${rows.length - LIM})</button></p>` : '');
       $('tj-body').innerHTML = html;
-      const m = $('tj-more'); if (m) m.addEventListener('click', () => { J.lim = LIM + 150; drawJournal(); });
+      const m = $('tj-more'); if (m) m.addEventListener('click', () => { J.lim = LIM + step; drawJournal(); });
+      if (grid) lazyMini($('tj-body'));
     }
     const tbl = (title, list, label) => list.length ? `<section><h2>${title}</h2><table><thead><tr><th>${label}</th><th class="n">Trades</th><th class="n">Win rate</th><th class="n">Net</th></tr></thead><tbody>${list.slice(0, 8).map((g) => `<tr><td title="${esc(g.k)}">${esc(g.k)}</td><td class="n">${g.n}</td><td class="n">${g.winRate == null ? '—' : Math.round(g.winRate * 100) + '%'}</td><td class="n tj-amt ${tone(g.net)}">${money(g.net, c, true)}</td></tr>`).join('')}</tbody></table></section>` : '';
     $('tj-brk').innerHTML = tbl('By setup', S.bySetup, 'Setup') + tbl('By market', S.bySymbol, 'Market') + tbl('By mood', S.byMood, 'Mood');
+  }
+
+  // ── the parts of the journal's screens (23 Dec 2026, owner's video: "The same journal")
+  const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/></svg>';
+  function hideBtn() { const b = $('tj-hidepl'); if (!b) return; const on = D.documentElement.classList.contains('tj-hide'), t = on ? 'Show P&amp;L' : 'Hide P&amp;L'; if (b._t !== t) { b._t = t; b.innerHTML = EYE + t; b.setAttribute('aria-pressed', String(on)); } }
+  function spark(v) {
+    if (v.length < 2) return '';
+    const p = [0, ...v], lo = Math.min(...p), hi = Math.max(...p), y = (n) => (hi > lo ? 92 - (n - lo) / (hi - lo) * 78 : 50).toFixed(1), l = p.map((n, i) => (i ? 'L' : 'M') + (i / (p.length - 1) * 200).toFixed(1) + ' ' + y(n)).join('');
+    return `<svg class="tj-amt" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="tj-sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--au-ink, #888)" stop-opacity=".16"/><stop offset="1" stop-color="var(--au-ink, #888)" stop-opacity="0"/></linearGradient></defs><path d="${l}L200 100L0 100Z" fill="url(#tj-sg)"/><path d="${l}" fill="none" stroke="var(--au-ink, #888)" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+  }
+  const acctTag = (x) => (x.src === 'ct' ? `${x.live ? 'Live' : 'Demo'}${x.account ? ' ·' + esc(String(x.account).slice(-4)) : ''}` : 'By hand');
+  const planTxt = (p) => (p === 'yes' ? 'Followed my plan' : p === 'partly' ? 'Partly on plan' : 'Went off plan');
+  const score = (n) => { const g = gradeOf(n); return g ? `<span class="tj-sc"><span><span>Your rating</span><span>${n} of 5 · ${g[1]}</span></span><i style="--w: ${n * 20}%"></i></span>` : ''; };
+  function card(x, d) {
+    const g = gradeOf(x.rating), R = rOf(x), note = x.lesson || x.notes;
+    return `<li><button type="button" class="tj-card" data-tj-row="${esc(rid(x))}"><span class="tj-ct">${g ? `<span class="tj-gr" title="Your rating: ${x.rating} of 5">${g[0]}</span>` : ''}<span class="tj-cs"><strong>${esc(x.symbol)}</strong><span class="tj-tag up">${x.side === 'buy' ? 'LONG' : 'SHORT'}</span><span class="tj-tag">${acctTag(x)}</span></span>
+      <span class="tj-cp"><b class="tj-amt ${tone(x.net)}">${x.net == null ? '—' : money(x.net, x.ccy, true)}</b><small>${R == null ? (x.lots ? esc(x.lots) + (+x.lots === 1 ? ' lot' : ' lots') : '') : rTxt(R)}</small></span></span>
+      <span class="tj-cs"><span class="tj-tag">Closed ${esc(d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}</span>${x.setup ? `<span class="tj-tag">${esc(x.setup)}</span>` : ''}${x.plan ? `<span class="tj-tag">${planTxt(x.plan)}</span>` : ''}${(x.tags || []).slice(0, 4).map((t) => `<span class="tj-tag">${esc(t)}</span>`).join('')}</span>
+      <span class="tj-mini" data-tj-mini="${esc(rid(x))}"><em>${mktOf(x.symbol) ? '' : 'No candles here for ' + esc(x.symbol)}</em></span>
+      ${note ? `<span class="tj-cn1">${esc(note)}</span>` : noted(x) ? '' : '<span class="tj-todo">Add your notes</span>'}${score(x.rating)}</button></li>`;
+  }
+  function drawPeriods(rows, c) {
+    const wk = J.v === 'weekly', L = periods(rows, wk ? weekKey : dayKey, c), day = (k, o) => new Date(k + 'T12:00:00').toLocaleDateString('en-GB', o);
+    const bar = (v, mx, label, title) => `<span title="${esc(title)}"><i style="--h: ${v == null || !mx ? 0 : Math.max(6, Math.round(Math.abs(v) / mx * 100))}%"${v < 0 ? ' class="dn"' : ''}></i>${label}</span>`;
+    const LIM = J.plim || 60;
+    return '<div class="tj-pds">' + L.slice(0, LIM).map((p) => {
+      let bars;
+      if (wk) { const by = new Map(periods(p.rows, dayKey, c).map((q) => [q.k, q])), ds = [0, 1, 2, 3, 4, 5, 6].map((i) => { const t = new Date(p.k + 'T12:00:00'); t.setDate(t.getDate() + i); return dayKey(t); }).filter((k, i) => i < 5 || by.has(k)), mx = Math.max(...ds.map((k) => Math.abs((by.get(k) || {}).net || 0)));
+        bars = ds.map((k) => bar((by.get(k) || {}).net, mx, day(k, { weekday: 'short' }), by.has(k) ? `${by.get(k).n} trades` : 'No trade')).join('');
+      } else { const v = p.rows.filter((x) => x.net != null && (x.ccy || '') === (c || '')).slice(0, 12).reverse(), mx = Math.max(0, ...v.map((x) => Math.abs(+x.net))); bars = v.map((x) => bar(+x.net, mx, '', x.symbol)).join(''); }
+      const end = new Date(p.k + 'T12:00:00'); end.setDate(end.getDate() + 6);
+      return `<button type="button" class="tj-pd" data-tj-p="${p.k}"><span>${wk ? `${esc(day(p.k, { day: 'numeric', month: 'short' }))} to ${esc(end.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }))}` : esc(day(p.k, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</span>
+        <b class="tj-amt ${tone(p.net)}">${p.net == null ? '—' : money(p.net, c, true)}</b><span class="tj-bars tj-amt" aria-hidden="true">${bars}</span>
+        <small>${p.n} trade${p.n === 1 ? '' : 's'} · ${p.wins}W / ${p.losses}L${p.best != null && p.n > 1 ? ` · best <span class="tj-amt">${money(p.best, c, true)}</span>` : ''}${p.counted < p.n ? ` · ${p.n - p.counted} not counted` : ''}</small></button>`;
+    }).join('') + '</div>' + (L.length > LIM ? `<p class="tj-msg">The newest ${LIM} ${wk ? 'weeks' : 'days'} are shown.</p>` : '');
+  }
+
+  // ── candles around a trade's close (the site's own feed). The broker does not tell us when a trade was opened, so the entry is a price line, not a point in time
+  const TFS = { '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 }, CAND = new Map();
+  function candles(x, tf, back, fwd) {
+    const m = mktOf(x.symbol), t = Date.parse(x.closedAt) / 1000, w = TFS[tf]; if (!m || !isFinite(t) || !w) return Promise.resolve(null);
+    const g = w * 8, to = Math.ceil((t + fwd * w) / g) * g, from = to - (back + fwd) * w, u = `/md/bars?sym=${m}&tf=${tf}&from=${from}&to=${to}`;   // on a grid, so trades close together share one answer
+    if (!CAND.has(u)) CAND.set(u, fetch(u, { signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then((j) => (Array.isArray(j.bars) ? j.bars : [])).catch((e) => { CAND.delete(u); throw e; }));
+    return CAND.get(u);
+  }
+  // the frame that shows the entry too: one held for days is read on slower candles
+  // a window over a weekend holds few candles: read further back, then keep the last ones
+  async function around(x, tf, back, fwd) {
+    const b = await candles(x, tf, back, fwd); if (!b || !b.length || TFS[tf] > 14400 || b.length >= (back + fwd) * .6) return b;
+    return (await candles(x, tf, back + Math.ceil(2.2 * 86400 / TFS[tf]), fwd)).slice(-(back + fwd));
+  }
+  async function fitting(x, back, fwd) {
+    const e = x.entry == null ? NaN : +x.entry; let b = null, tf = '15m';
+    for (tf of ['15m', '1h', '4h']) { b = await around(x, tf, back, fwd); if (!b || !b.length || !isFinite(e) || (e >= Math.min(...b.map((k) => k.low)) && e <= Math.max(...b.map((k) => k.high)))) break; }
+    return { b, tf };
+  }
+  const dps = (x) => { const n = (v) => ((String(v ?? '').split('.')[1] || '').length); return Math.min(5, Math.max(n(x.entry), n(x.exit), 1)); };
+  function chart(x, b, W, H, big) {
+    const pr = big ? 66 : 6, pb = big ? 24 : 6, pt = big ? 10 : 8, lv = [['Entry', x.entry, ''], ['Exit', x.exit, 'x'], ...(big && x.stop ? [['Stop', x.stop, 's']] : [])].filter((l) => l[1] != null && isFinite(+l[1]) && +l[1] > 0);
+    let lo = Math.min(...b.map((k) => k.low)), hi = Math.max(...b.map((k) => k.high)); const sp = hi - lo || 1;
+    for (const l of lv) { const v = +l[1]; if (v > lo - sp * 1.5 && v < hi + sp * 1.5) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+    const n = b.length, cw = (W - pr) / n, X = (i) => (i + .5) * cw, Y = (v) => pt + (hi - v) / (hi - lo || 1) * (H - pt - pb), f = (v) => v.toFixed(1), bw = Math.max(1, Math.min(cw * .62, 11)), d = dps(x); let s = '';
+    if (big) for (let i = 0; i < 5; i++) { const v = lo + (hi - lo) * (i + .5) / 5, y = Y(v); s += `<line class="gr" x1="0" x2="${W - pr}" y1="${f(y)}" y2="${f(y)}"/><text x="${W - pr + 8}" y="${f(y + 4)}">${v.toFixed(d)}</text>`; }
+    if (big) { const st = Math.max(1, Math.round(n / Math.max(3, Math.floor(W / 130)))); for (let i = Math.floor(st / 2); i < n; i += st) { const t = new Date(b[i].time * 1000), long = b[n - 1].time - b[0].time > 3 * 86400; s += `<text text-anchor="middle" x="${f(X(i))}" y="${H - 6}">${esc(long ? t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : t.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}</text>`; } }
+    b.forEach((k, i) => { const c = k.close >= k.open ? 'u' : 'd', y1 = Y(Math.max(k.open, k.close)), y2 = Y(Math.min(k.open, k.close)); s += `<g class="${c}"><line x1="${f(X(i))}" x2="${f(X(i))}" y1="${f(Y(k.high))}" y2="${f(Y(k.low))}"/><rect stroke="none" x="${f(X(i) - bw / 2)}" y="${f(y1)}" width="${f(bw)}" height="${f(Math.max(1, y2 - y1))}"/></g>`; });
+    let last = -99, lx = 6, ly = -99; for (const l of lv.sort((p, q) => q[1] - p[1])) { const v = +l[1]; if (v < lo || v > hi) continue; const y = Y(v); s += `<line class="ln ${l[2]}" x1="0" x2="${W - pr}" y1="${f(y)}" y2="${f(y)}"/>`;
+      if (big) { const ty = Math.max(y, last + 19); last = ty; s += `<rect class="tg" x="${W - pr + 2}" y="${f(ty - 9)}" width="${pr - 4}" height="18" rx="5"/><text x="${W - pr + 7}" y="${f(ty + 4)}">${v.toFixed(d)}</text><text x="${lx = y - ly < 14 ? lx + 40 : 6}" y="${f(y - 5)}">${l[0]}</text>`; ly = y; } }
+    const t = Date.parse(x.closedAt) / 1000; let at = -1; for (let i = 0; i < n; i++) if (b[i].time <= t) at = i; if (at >= 0 && +x.exit >= lo && +x.exit <= hi && +x.exit > 0) s += `<circle class="dot" cx="${f(X(at))}" cy="${f(Y(+x.exit))}" r="${big ? 5 : 4}"/>`;
+    return `<svg class="tj-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(x.symbol)} candles around the close of this trade">${s}</svg>`;
+  }
+  let io = null;
+  function lazyMini(box) {
+    if (io) io.disconnect(); const by = new Map(rowsNow().map((x) => [rid(x), x]));
+    const load = async (el) => { const x = by.get(el.dataset.tjMini); if (!x || !mktOf(x.symbol)) return;
+      try { const r = await fitting(x, 56, 8); if (!el.isConnected) return; if (!r.b || r.b.length < 5) { el.innerHTML = '<em>No candles for this time</em>'; return; } el.innerHTML = chart(x, r.b, Math.max(200, el.clientWidth), el.clientHeight || 150, false); }
+      catch (e) { if (el.isConnected) el.innerHTML = '<em>Candles did not load</em>'; } };
+    const els = [...box.querySelectorAll('[data-tj-mini]')]; if (typeof IntersectionObserver !== 'function') return;
+    io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); load(e.target); } }), { rootMargin: '250px' }); els.forEach((e) => io.observe(e));
+  }
+
+  // ── one trade's page. The browser's Back closes it
+  let pushed = false;
+  const idOf = (x) => x.key || x.id;
+  function openTrade(x) { J.from = rid(x); J.open = idOf(x); J.tab = 'stats'; J.tf = ''; try { history.pushState({ tj: 1 }, ''); pushed = true; } catch (e) { pushed = false; } drawJournal(); const p = $('tj-page'), b = $('tj-back'); if (p.scrollIntoView) p.scrollIntoView({ block: 'start' }); if (b) b.focus({ preventScroll: true }); }
+  function closeTrade() { if (!J.open) return; J.open = ''; pushed = false; drawJournal(); const c = [...D.querySelectorAll('#tj-body [data-tj-row]')].find((e) => e.dataset.tjRow === J.from); if (c) { c.scrollIntoView({ block: 'center' }); c.focus({ preventScroll: true }); } }
+  root.addEventListener('popstate', () => { if (J.open) closeTrade(); });
+  function pageEvents(p) {
+    p.addEventListener('click', (e) => {
+      if (e.target.closest('#tj-back')) { if (pushed) history.back(); else closeTrade(); return; }
+      const x = rowsNow().find((y) => idOf(y) === J.open), t = e.target.closest('[data-tab]'), f = e.target.closest('[data-tf]'); if (!x) return;
+      if (e.target.closest('[data-tj-edit]')) edit(x); else if (t) { J.tab = t.dataset.tab; drawPage(); const b = p.querySelector(`[data-tab="${J.tab}"]`); if (b) b.focus(); } else if (f) { J.tf = f.dataset.tf; bigChart(x); }
+    });
+    let rz = 0; root.addEventListener('resize', () => { if (!J.open) return; clearTimeout(rz); rz = setTimeout(() => { const x = rowsNow().find((y) => idOf(y) === J.open), b = $('tj-big'); if (x && b && b._w !== b.clientWidth) bigChart(x); }, 200); });
+  }
+  function drawPage() {
+    const p = $('tj-page'), m = $('tj-main'), x = J.open ? rowsNow().find((y) => idOf(y) === J.open) : null;
+    if (J.open && !x) J.open = '';
+    p.hidden = !x; m.hidden = !!x; if (!x) { p.innerHTML = ''; p._h = ''; return; }
+    const R = rOf(x), g = gradeOf(x.rating), risk = riskOf(x), d = new Date(x.closedAt), mv = x.entry != null && x.exit != null ? (x.side === 'sell' ? -1 : 1) * (x.exit - x.entry) : null, m1 = (v, sg = true) => (v == null ? '—' : money(v, x.ccy, sg));
+    const kv = (k, v, c = '') => `<div><dt>${k}</dt><dd class="${c}">${v}</dd></div>`, sec = (k, h) => (h ? `<div class="tj-sect"><span class="tj-lab">${k}</span>${h}</div>` : ''), tags = (a) => `<span class="tj-cs">${a.map((t) => `<span class="tj-tag">${esc(t)}</span>`).join('')}</span>`, H = onLive ? 'h2' : 'h1';
+    const body = J.tab === 'stats' ? `${score(x.rating)}<dl class="tj-kv"${x.rating ? ' style="margin-top:18px"' : ''}>${kv('Net P&amp;L', m1(x.net), 'tj-amt ' + tone(x.net))}${x.costs != null ? kv('Commission and swap', m1(x.costs), 'tj-amt') : ''}${x.gross != null && x.src === 'ct' ? kv('Gross P&amp;L', m1(x.gross), 'tj-amt') : ''}${mv == null ? '' : kv('Price move', (mv > 0 ? '+' : mv < 0 ? '−' : '') + Math.abs(mv).toFixed(dps(x)))}${risk == null ? '' : kv('Risk to your stop', m1(-risk, false), 'tj-amt')}${kv('Result in R', R == null ? 'add your stop' : rTxt(R))}${x.parts > 1 ? kv('Closed in', x.parts + ' parts') : ''}</dl>
+        ${sec('Setup', x.setup ? tags([x.setup]) : '')}${sec('Plan', x.plan ? tags([planTxt(x.plan)]) : '')}${sec('Mood', x.mood ? tags([x.mood[0].toUpperCase() + x.mood.slice(1)]) : '')}${sec('Tags', x.tags && x.tags.length ? tags(x.tags) : '')}`
+      : noted(x) ? `${sec('Lesson', x.lesson ? `<p class="tj-txt">${esc(x.lesson)}</p>` : '')}${sec('Notes', x.notes ? `<p class="tj-txt">${esc(x.notes)}</p>` : '')}${x.lesson || x.notes ? '' : '<p class="tj-txt">No written notes yet.</p>'}` : '<p class="tj-txt">No notes yet. What did the market show, and did you follow your plan?</p><p style="margin:14px 0 0"><button type="button" class="tj-btn pri" data-tj-edit>Write your notes</button></p>';
+    const h = `<article class="tj-pg" aria-labelledby="tj-pt"><div class="tj-ptop"><button type="button" class="tj-soft" id="tj-back">← Journal</button><${H} id="tj-pt">${esc(x.symbol)}</${H}>${g ? `<span class="tj-gr" title="Your rating: ${x.rating} of 5">${g[0]}</span>` : ''}<span class="tj-tag up">${x.side === 'buy' ? 'LONG' : 'SHORT'}</span><span class="tj-tag">${acctTag(x)}</span><span class="sp"></span><button type="button" class="tj-btn${noted(x) ? '' : ' pri'}" data-tj-edit>${noted(x) ? 'Edit' : 'Add notes'}</button></div>
+      <div class="tj-box"><div class="tj-sum"><p>Closed ${esc(d.toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}<b>${x.setup ? esc(x.setup) : 'No setup written'}</b></p><b class="tj-amt ${tone(x.net)}">${m1(x.net)}</b></div>
+        <dl class="tj-facts"><div><dt class="tj-lab">Entry</dt><dd>${px(x.entry)}</dd></div><div><dt class="tj-lab">Exit</dt><dd>${px(x.exit)}</dd></div><div><dt class="tj-lab">Size</dt><dd>${x.lots ? esc(x.lots) + (+x.lots === 1 ? ' lot' : ' lots') : '—'}</dd></div><div><dt class="tj-lab">Result</dt><dd>${R == null ? '—' : rTxt(R)}</dd></div></dl></div>
+      <div class="tj-two"><section class="tj-box" aria-label="About this trade"><div class="tj-tabs"><button type="button" data-tab="stats"${J.tab === 'stats' ? ' aria-current="true"' : ''}>Stats</button><button type="button" data-tab="notes"${J.tab === 'notes' ? ' aria-current="true"' : ''}>Notes</button></div><div id="tj-tp">${body}</div></section>
+      <section class="tj-box" aria-label="Price action"><div class="tj-ch"><h3>Price action</h3>${mktOf(x.symbol) ? `<div class="tj-seg" role="group" aria-label="Candle size">${Object.keys(TFS).map((t) => `<button type="button" data-tf="${t}">${t === '1d' ? 'D' : t}</button>`).join('')}</div>${onLive ? '' : `<a class="tj-soft" href="/pro?s=${mktOf(x.symbol)}">Open in Charts Pro</a>`}` : ''}</div><div class="tj-big" id="tj-big"><em></em></div><p class="tj-cap" id="tj-cap"></p></section></div></article>`;
+    if (p._h === h) return;
+    const keep = p._h && $('tj-big') && p._id === J.open ? $('tj-big') : null; p._h = h; p._id = J.open; p.innerHTML = h;
+    if (keep && keep._e === x.entry + '|' + x.exit + '|' + x.stop) { const cap = keep._cap; $('tj-big').replaceWith(keep); $('tj-cap').textContent = cap || ''; tfPress(); } else bigChart(x);
+  }
+  const tfPress = () => D.querySelectorAll('#tj-page [data-tf]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tf === J.tf)));
+  let bigN = 0;
+  async function bigChart(x) {
+    const el = $('tj-big'), cap = $('tj-cap'), me = ++bigN; if (!el) return; tfPress(); el._e = x.entry + '|' + x.exit + '|' + x.stop;
+    if (!mktOf(x.symbol)) { el.innerHTML = `<em>There are no candles here for ${esc(x.symbol)}.</em>`; return; }
+    if (!el.querySelector('svg')) el.innerHTML = '<em>Loading candles…</em>';
+    const back = el.clientWidth < 560 ? 56 : 104, fwd = 16;
+    try {
+      let b; if (J.tf) b = await around(x, J.tf, back, fwd); else { const r = await fitting(x, back, fwd); b = r.b; if (me === bigN) J.tf = r.tf; }
+      if (me !== bigN || !el.isConnected) return; tfPress();
+      if (!b || b.length < 3) { el.innerHTML = '<em>No candles for this time.</em>'; return; }
+      el._w = el.clientWidth; const W = Math.max(260, el.clientWidth), H = el.clientHeight || 420, base = `The dot is where the trade closed. Candles: ${J.tf === '1d' ? 'daily' : J.tf}, OANDA, so a price can differ a little from your broker's.`; el.innerHTML = chart(x, b, W, H, true); const say = (t) => { const c = $('tj-cap'); el._cap = t; if (c) c.textContent = t; }; say(base);
+      el.onpointermove = (e) => { const r = el.getBoundingClientRect(), k = b[Math.floor((e.clientX - r.left) / ((W - 66) / b.length))]; if (!k) { say(base); return; } const dp = dps(x); say(`${new Date(k.time * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}  O ${k.open.toFixed(dp)}  H ${k.high.toFixed(dp)}  L ${k.low.toFixed(dp)}  C ${k.close.toFixed(dp)}`); };
+      el.onpointerleave = () => say(base);
+    } catch (e) { if (me === bigN && el.isConnected) { el.innerHTML = '<em>The candles did not load. Pick a candle size to try again.</em>'; cap.textContent = ''; } }
   }
 
   function leftOut(S) {
@@ -688,7 +922,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     if (key === LJ.key && !force && (J.busy || LJ.at && Date.now()-LJ.at < 300000)) { drawJournal(); return; }
     const seq = ++LJ.seq;
     if (LJ.controller) LJ.controller.abort();
-    LJ.key = key; LJ.id = null; LJ.at = 0; LJ.controller = null; J.trades = []; J.busy = !!key;
+    if (LJ.key !== key) J.open = J.day = J.week = ''; LJ.key = key; LJ.id = null; LJ.at = 0; LJ.controller = null; J.trades = []; J.busy = !!key;
     msg(key ? 'Reading closed trades from the selected account…' : '');
     drawJournal();
     if (!key) return;
@@ -719,7 +953,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     if (J.entries === null) { await loadEntries(); drawJournal(); }
     if (ls(sessKey())) { if (!BAL.data) await loadBalances(true); importCt(false); }
   };
-  root.addEventListener('hashchange', () => { J.shown = (location.hash || '').split('/')[0] === '#journal'; if (!J.shown) J.keep = null; });
+  root.addEventListener('hashchange', () => { J.shown = (location.hash || '').split('/')[0] === '#journal'; if (!J.shown) { J.keep = null; if (J.open) { J.open = ''; pushed = false; } } });
 
   function start() {
     if (onLive) return;

@@ -1765,6 +1765,8 @@ Tests: `tests/typed-numbers.test.mjs`.
   taken out on the speaker's own computer (`assets/studio-voice.js`, RNNoise 0.2 in `assets/vendor/rnnoise`, open source and free; Krisp is paid): 30 ms of delay, loaded
   when a microphone is turned on (2 MB, once), off with a tick in the settings. If it cannot start, the browser's own noise removal is all there is. It needs
   `'wasm-unsafe-eval'`, given to this page alone (`data-wasm` in `studio.html`, `cloudflare/build-page-scripts.mjs`).
+- **Many guests** (`pace()`): the browser encodes the picture anew for each guest. Six guests on a 2560 × 1440 chart filled a four-core computer: 13 to 19 uneven pictures a second. Every 3 s the time spent encoding is read; too much twice running and the pace goes 30, 20, 15, 10, each picture as sharp, and back up when the next step fits.
+  Unevenness went from about 150 ms to 27 on that computer (which also ran the six guests); one guest stays at 30. "Video and movement" is left to the browser, which makes the picture smaller instead.
 - **Sound quality** (measured 23 Dec with a voice-like signal): 64 kbit/s for a voice, where the browser would choose 32, is about 5 dB cleaner from 1 to 8 kHz, for 0.06 Mbit/s more a guest (it goes out twice). A line that is found weak gets 32 again. Every mix goes through a limiter (`bus()`):
   a voice over a loud video crackled (11% distortion, now 0.5%), one voice alone is untouched. Recordings were measured too, up to 4K: 48 dB or better 0.5 s after a change, so their rate was left alone. Stereo was left out: a class is voices.
 - **Is anyone heard?** (`hear()` in `assets/studio.js`) The microphone's sign fills with the speaker's voice, and a guest who speaks has a ring in the host's list. A microphone that is on and gives nothing at all for
@@ -1803,7 +1805,7 @@ Tests: `tests/typed-numbers.test.mjs`.
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 122 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 124 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
 
 ## Studio: nothing typed is lost, and an invitation survives signing in (23 Dec 2026)
@@ -1847,3 +1849,14 @@ Owner: "I've added Studio, include it aswell on your tasks".
 - The ICT, Mosha, Engulfing and MSNR desks moved down twice while loading: the "Obsidian / Desks" bar was added above them (60 px), then the live chart's card (633 px) came with the desk scripts. Both keep their room from the first paint: the bar only in a browser that had it last time (`mxCtxDesk`; given back after 6 s on a desk without it), the chart card for the owner from 1100 px, with "Loading the live chart…" in it and gone if the scripts fail (`data-dlfail`).
 - Layout shift at 1366 px, Google's limit for good is 0.1: Mosha 0.54 → 0.01, Engulfing 0.39 → 0.02, MSNR 0.33 → 0.02, ICT 0.17 → 0.03 (its two top cards also keep 264 px).
 - Home (0.3) is left: its open trades and week card arrive one after the other above what is already drawn, so no fixed room fits it.
+
+## Liquid: a black, white and grey theme, light and dark (23 Dec 2026)
+Owner, with a video of a trading journal: "Learn and understand this theme design color, replicate and call this theme liquid. This will be one of the
+themes for aureum". Profile → Appearance → Theme now offers Aureum, Deep water and Liquid (`mxLook` = `liquid`, `data-look="liquid"`).
+- **Files**: `assets/mx-liquid.css` (every rule under `html[data-look="liquid"]`; colours are the tokens in its first two blocks), `assets/mx-look.js`
+  (the switch, the typeface, the phone's bar colour), one link added by `scripts/pwa.mjs`. The companion answers "liquid" and "liquid off".
+- **It has two sides**: picking it opens the light one (the video's); the member's own Light / Dark switch then turns it to pure black. Deep water stays dark only.
+- **Profit and loss carry no green or red**: a gain is the strong ink and a loss the grey one, always with its sign; rising candles are black (white on
+  dark), falling ones grey. Amber stays for warnings, blue for the first average on the charts. Every text colour is at least 4.5 : 1 on a card (`tests/liquid.test.mjs`).
+- **Typeface**: DM Sans (OFL, self-hosted, loaded only with the theme). The video names Satoshi, whose licence does not allow it in a public repository.
+- The Toolbox and the Studio keep the look they were made in.

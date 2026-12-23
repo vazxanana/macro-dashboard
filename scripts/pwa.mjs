@@ -40,6 +40,7 @@ const TAGS = [
   [/<script\b[^>]*\bid=["']mx-light["'][^>]*>/i, '<script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>', false],
   // the second theme (22 Dec 2026): the script sets data-look before the first paint when the reader chose it on the Profile
   [/<link\b[^>]*\bhref=["'][^"']*\/assets\/mx-deep\.css[^"']*["'][^>]*>/i, '<link rel="stylesheet" href="/assets/mx-deep.css">', false],
+  [/<link\b[^>]*\bhref=["'][^"']*\/assets\/mx-liquid\.css[^"']*["'][^>]*>/i, '<link rel="stylesheet" href="/assets/mx-liquid.css">', false],
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/mx-look\.js[^"']*["'][^>]*>/i, '<script src="/assets/mx-look.js"></script>', false],
 ];
 
