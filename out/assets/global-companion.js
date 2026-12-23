@@ -361,7 +361,16 @@ async function start(){
  }
  // a heads-up beside the pet when a dollar release is under 30 minutes away: once each, dismissed by opening or closing it
  const heads=element('button','ac-heads');heads.type='button';heads.hidden=true;root.append(heads);
- let headsItem=null,headsTimer=0;const told=new Set();
+ let headsItem=null,headsTimer=0,seatTimer=0;const told=new Set();
+ // 23 Dec 2026: the heads-up never sits on a control of the page (it covered Home's "Open the charts" for a minute): the first free place of above the pet, beside it, or higher up
+ const CONTROL='a[href],button,input,select,textarea,summary,[role=button],[role=tab]';
+ const seat=()=>{if(heads.hidden)return;heads.style.translate='';const h=heads.getBoundingClientRect(),z=root.getBoundingClientRect(),px=z.left+pet.offsetLeft,a={left:px,right:px+pet.offsetWidth,top:z.top+pet.offsetTop,height:pet.offsetHeight},right=h.left+h.width/2>innerWidth/2;
+  const beside=[right?a.left-6-h.right:a.right+6-h.left,a.top+(a.height-h.height)/2-h.top],spots=[[0,0],beside,[beside[0],innerHeight-6-h.bottom]];for(let up=44;up<=264;up+=44)spots.push([0,-up]);
+  const free=([dx,dy])=>{const l=h.left+dx,t=h.top+dy;if(l<4||l+h.width>innerWidth-4||t<72||t+h.height>innerHeight-4)return false;
+   for(let i=0;i<=8;i++)for(const y of [t-2,t+h.height/2,t+h.height+2])for(const e of document.elementsFromPoint(l+h.width*i/8,Math.min(innerHeight-1,y)))if(!root.contains(e)&&e.closest(CONTROL))return false;return true;};
+  const s=spots.find(free);if(s&&(s[0]||s[1]))heads.style.translate=s[0]+'px '+s[1]+'px';};
+ const reseat=()=>{clearTimeout(seatTimer);if(!heads.hidden)seatTimer=setTimeout(seat,160);};addEventListener('scroll',reseat,{capture:true,passive:true});addEventListener('resize',reseat);
+ new MutationObserver(seat).observe(heads,{attributes:true,attributeFilter:['hidden'],childList:true});
  heads.onclick=()=>{const item=headsItem;heads.hidden=true;if(!item){toggle(true);vault?.showChat();return;}toggle(true);vault?.showChat();message('assistant',item.detail,false);const said=log.lastElementChild?.querySelector('span');if(said)layOut(said,item.detail);};
  async function lookAhead(){
   if(disposed||!identityReady||document.hidden||!window.AureumPetDesk)return;
@@ -378,7 +387,7 @@ async function start(){
  const tuck=()=>{if(!panel.hidden)return;clearTimeout(tucked);root.dataset.tuck='true';tucked=setTimeout(()=>{delete root.dataset.tuck;},700);};
  addEventListener('scroll',tuck,{passive:true,capture:true});
  // Revalidate the identity if the page is restored from the back-forward cache.
- function dispose(){disposed=true;clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);shortWindow.removeEventListener('change',placeCommands);planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
+ function dispose(){disposed=true;clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);clearTimeout(seatTimer);removeEventListener('scroll',reseat,{capture:true});removeEventListener('resize',reseat);shortWindow.removeEventListener('change',placeCommands);planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
  window.addEventListener('pagehide',e=>{
   planning?.abort();clearBacktest();
   if(e.persisted){identityReady=false;root.hidden=true;}

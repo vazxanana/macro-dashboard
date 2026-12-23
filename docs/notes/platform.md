@@ -1709,3 +1709,10 @@ as Charts Pro and Markets already did: the card opens, and the member lands back
 guide sits in the closed part and could not open).
 Every control of the main pages was clicked as a member, a new member and a guest, with the files cut as `/cdata` cuts them: no page errors.
 Tests: `tests/signin-return.test.mjs`.
+
+## The companion's heads-up keeps off the controls (23 Dec 2026)
+Before a dollar release the companion shows a short line above itself for a minute; at 1366 x 800 it lay on Home's "Open the charts".
+`seat` in `assets/global-companion.js` tries above the pet, beside it, the bottom edge, then higher up, and takes the first place
+that covers no link, button or field; it looks again after a scroll or a resize. Where nothing is free (the full-height lists of Markets and the
+Toolbox) it stays above the pet. Tab order was walked on 15 pages: each visible stop is marked.
+Tests: `tests/companion-heads-seat.test.mjs`.
