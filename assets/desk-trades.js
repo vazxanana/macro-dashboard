@@ -190,6 +190,69 @@
     el.textContent = src.textContent.replace(/#v-mosha\b/g, on.length === 1 ? on[0] : ':is(' + on.join(', ') + ')');
     el.textContent += '\n:is(' + Object.keys(DESKS).map(function (d) { return '#v-' + d; }).join(', ') + ') #mo-replay :is(#mo-rp-pick, .mo-rp-leg, .mo-rp-leg ~ .ms-note) { display: none; }';   /* the Mosha examples' picker and legend do not belong to another desk's trade */ document.head.appendChild(el); }
   // Keep the original and the verified paper ledger in separate instances of this desk.
+  async function openV4(panel) {
+    if (panel.dataset.loaded) return;
+    panel.dataset.loaded = 'loading';
+    panel.textContent = 'Loading V4 replay…';
+    try {
+      const response = await fetch('/api/evolve?portfolio=v4', {cache:'no-store'});
+      if (!response.ok) throw Error();
+      const {months, intradayDD} = await response.json();
+      const keys = Object.keys(months).sort().reverse();
+      const returns = keys.map(k => months[k].net);
+      const growth = returns.reduce((n,r) => n * (1+r/100),1);
+      const pct = n => (n>0 ? '+' : '') + n.toFixed(2) + '%';
+      const count = m => Object.values(m.markets).reduce((a,b)=>a+b,0);
+      function add(parent, tag, value, cls) {
+        const el = document.createElement(tag);
+        if (cls) el.className = cls;
+        el.textContent = value;
+        parent.append(el);
+        return el;
+      }
+      panel.replaceChildren();
+      const title = add(panel,'h1','Obsidian V4 ','h-head');
+      add(title,'span','Historical replay','mo-tag');
+      add(panel,'p','January 2024 – October 2026 · Seven rules across six markets · Simulated after estimated costs · No orders','ms-note');
+      const stats = add(panel,'div','','ov-stats');
+      for (const [name,value] of [
+        ['Net return',pct(100*(growth-1))], ['Monthly compounded',pct(100*(growth**(1/keys.length)-1))],
+        ['Intraday drawdown¹',intradayDD.toFixed(2)+'%'], ['Positive months',returns.filter(r=>r>0).length+' / '+keys.length],
+        ['Months at or above 8%',returns.filter(r=>r>=8).length+' / '+keys.length],
+        ['Simulated trades',keys.reduce((n,k)=>n+count(months[k]),0).toLocaleString('en-US')]
+      ]) {
+        const tile = add(stats,'div','','card');
+        add(tile,'div',name,'ms-note');
+        add(tile,'strong',value);
+      }
+      add(panel,'p','¹ Maximum drawdown estimated at one-minute intervals. Exposure capped at 100% overall and 50% per market. Positions close at 15:55 New York time without protective stops.','ms-note');
+      const box = add(panel,'div','','card');
+      const label = add(box,'label','Review month ');
+      const picker = add(label,'select','');
+      keys.forEach(k => add(picker,'option',k+'   '+pct(months[k].net)).value=k);
+      const body = add(box,'div','');
+      body.setAttribute('aria-live','polite');
+      const names = {NSXUSD:'Nasdaq 100',SPXUSD:'S&P 500',XAGUSD:'Silver',XAUUSD:'Gold',USDCHF:'USD/CHF',USDJPY:'USD/JPY'};
+      picker.onchange = () => {
+        const m = months[picker.value];
+        body.replaceChildren();
+        add(body,'p',count(m)+' trades · '+Object.entries(names).map(([k,n])=>n+' '+(m.markets[k]||0)).join(' · '),'ms-note');
+        const table = add(body,'table','');
+        const header = table.createTHead().insertRow();
+        for (const h of ['Trading day','Trades','Net return']) add(header,'th',h).scope='col';
+        const rows = table.createTBody();
+        for (const [date,[n,r]] of Object.entries(m.days).reverse()) {
+          const row = rows.insertRow();
+          for (const v of [date,n,pct(r)]) add(row,'td',v);
+        }
+      };
+      picker.onchange();
+      panel.dataset.loaded = 'yes';
+    } catch {
+      delete panel.dataset.loaded;
+      panel.textContent = 'The replay could not load. Reopen V4 to retry.';
+    }
+  }
   function mountVersions() {
     const host = $('v-obsidian');
     if (!host || !visible() || $('ov-tabs') || (document.documentElement.dataset.deny || '').split(/\s+/).includes('obsidian')) return;
@@ -212,8 +275,15 @@
       return panel;
     });
     // Evolution (22 Dec 2026): the owner's tab, how the desk tests changes to itself. Its script and sheet load when it is first opened.
-    let evolve = null;
+    let evolve = null, v4 = null;
     if (document.documentElement.dataset.role === 'owner' && $('ms-evolve-src')) {
+      controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-v4" aria-controls="v-obsidian4">Obsidian V4</button>');
+      v4 = document.createElement('section');
+      v4.id = 'v-obsidian4';
+      v4.hidden = true;
+      v4.setAttribute('role','tabpanel');
+      v4.setAttribute('aria-labelledby','ov-v4');
+      panels.push(v4);
       controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-evolve" aria-controls="v-obsidian-evolve">Evolution</button>');
       evolve = document.createElement('section');
       evolve.id = 'v-obsidian-evolve'; evolve.hidden = true; evolve.setAttribute('role','tabpanel'); evolve.setAttribute('aria-labelledby','ov-evolve');
@@ -235,6 +305,14 @@
       :is(#v-obsidian2,#v-obsidian3) .ov-review{justify-content:space-between;margin:9px 0}
       :is(#v-obsidian2,#v-obsidian3) .ov-review p{margin:0}
       :is(#v-obsidian2,#v-obsidian3) label.ov-month{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0}
+      html:not([data-role="owner"]) :is(#ov-v4,#v-obsidian4),#v-obsidian4[hidden],html[data-deny~="obsidian"] #v-obsidian4{display:none!important}
+      #v-obsidian4 .ov-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px}
+      #v-obsidian4 .card{padding:16px}
+      #v-obsidian4 strong{font-size:1.35rem}
+      #v-obsidian4 select{font:inherit;color:inherit;background:var(--bg);padding:8px;border:1px solid var(--line);border-radius:6px}
+      #v-obsidian4 table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse}
+      #v-obsidian4 :is(th,td){text-align:right;border-bottom:1px solid var(--line);padding:8px 2px}
+      #v-obsidian4 :is(th,td):first-child{text-align:left}
       #ov-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0;border-bottom:1px solid var(--line)}
       #ov-tabs button{font:600 14px var(--au-font);border:none;border-radius:0;padding:11px 9px;color:var(--au-ink-2);background:none;cursor:pointer}
       #ov-tabs button[aria-selected=true]{color:var(--ink);box-shadow:inset 0 -2px var(--accent)}
@@ -246,8 +324,9 @@
       host.classList.toggle('ov-active',i>0);
       panels.forEach((panel,j)=>{panel.hidden = i !== j+1;});
       tabs.forEach((tab,j)=>{tab.setAttribute('aria-selected',String(i===j));tab.tabIndex=i===j?0:-1;});
-      if(evolve && i === panels.length) openEvolve(); else if(i) root.renderEdgeDesk(panels[i-1].id.slice(2));
-      const at = evolve && i === panels.length ? '#obsidian/evolve' : '#obsidian';   // the tab has an address of its own
+      const replay = v4 && panels[i-1] === v4;
+      if(replay) openV4(v4); else if(evolve && i === panels.length) openEvolve(); else if(i) root.renderEdgeDesk(panels[i-1].id.slice(2));
+      const at = replay ? '#obsidian/v4' : evolve && i === panels.length ? '#obsidian/evolve' : '#obsidian';   // the tab has an address of its own
       if(evolve && /^#obsidian(\/|$)/.test(location.hash) && location.hash !== at) history.replaceState(null,'',location.pathname+location.search+at);
       if(changed) {
         document.dispatchEvent(new Event('ms:obsidian-version'));
@@ -270,9 +349,10 @@
     desk.setAttribute('aria-labelledby','ov-original');
     heading.before(controls);
     desk.after(...panels);
-    const linked = () => evolve && location.hash === '#obsidian/evolve';
-    select(linked() ? panels.length : 0);
-    root.addEventListener('hashchange',()=>{ if(linked() && evolve.hidden) select(panels.length); });
+    const linked = () => v4 && location.hash === '#obsidian/v4' ? panels.indexOf(v4)+1 :
+      evolve && location.hash === '#obsidian/evolve' ? panels.length : 0;
+    select(linked());
+    root.addEventListener('hashchange',()=>{ const i=linked(); if(i && panels[i-1].hidden) select(i); });
   }
   root.renderEdgeDesk = function (k) { if (!DESKS[k]) return; styles(); if (k === 'obsidian') mountVersions(); var S = st(k); if (S.state === 'idle' || S.state === 'failed') load(k); else draw(k); };
   var prev = root.renderMosha; root.renderMosha = function () { returnChart(); if (prev) prev.apply(this, arguments); };
