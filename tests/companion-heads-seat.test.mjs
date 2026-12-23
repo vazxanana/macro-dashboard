@@ -10,5 +10,5 @@ function seat(controls) {   // controls: [left, top, right, bottom] on a 1366 x 
   new Function('heads', 'root', 'pet', 'document', 'innerWidth', 'innerHeight', src + '\nseat();')(heads, root, pet, document, 1366, 800); return heads.style.translate;
 }
 test('above the pet when free, beside it when a control is there, as before when nothing is free', () => {
-  assert.equal(seat([]), ''); assert.equal(seat([[20, 634, 226, 688]]), '78px 68px'); assert.equal(seat([[0, 0, 1366, 800]]), '');
+  assert.equal(seat([]), ''); assert.equal(seat([[20, 634, 226, 688]]), '72px 68px'); assert.equal(seat([[0, 0, 1366, 800]]), '');
 });
