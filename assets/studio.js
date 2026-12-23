@@ -32,7 +32,8 @@
 
   // ---- the host's sound desk: everyone hears everyone but themselves; the recording hears all ----
   let A = null; const mix = { rec: null, src: new Map(), out: new Map() };   // src / out: 'mic', 'screen' or a guest's id
-  const audio = () => { if (!A) { A = new AudioContext(); mix.rec = A.createMediaStreamDestination(); const hush = A.createConstantSource(); hush.offset.value = 0; hush.connect(mix.rec); hush.start(); }   // steady silence: with no sound at all the recorder waits for some and writes no picture
+  const audio = () => { if (!A) { A = new AudioContext(); mix.rec = A.createMediaStreamDestination(); const hush = A.createConstantSource(); hush.offset.value = 0; hush.connect(mix.rec); hush.start();   // steady silence: with no sound at all the recorder waits for some and writes no picture
+    A.onstatechange = () => { if (A.state === 'suspended') A.resume().catch(() => {}); }; }   // stopped by the browser: without this the rest of the class would be silent
     A.resume(); return A; };
   function plug(key, stream) { unplug(key); if (!stream.getAudioTracks().length) return; const n = audio().createMediaStreamSource(new MediaStream(stream.getAudioTracks())); mix.src.set(key, n); n.connect(mix.rec); for (const [k, d] of mix.out) if (k !== key) n.connect(d); }
   function unplug(key) { const n = mix.src.get(key); if (n) { n.disconnect(); mix.src.delete(key); } }
@@ -71,13 +72,18 @@
   function tune(g) { if (!g.video) return; const p = g.video.sender.getParameters(); if (!p.encodings || !p.encodings.length) return; p.encodings[0].maxBitrate = rate(G.size); p.degradationPreference = $('hint').value === 'motion' ? 'maintain-framerate' : 'maintain-resolution'; g.video.sender.setParameters(p).catch(() => {}); }
   async function share() {
     let s; try { s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30, max: 60 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch (e) { say(e && e.name === 'NotAllowedError' ? 'No screen was shared.' : 'This browser could not share the screen.', true); return; }
+    if (R) { s.getTracks().forEach((t) => t.stop()); say('Stop the recording first, then share something else.', true); return; }   // started while the picker was open: a swap would freeze its picture
     if (screen) screen.getTracks().forEach((t) => t.stop()); screen = s; const t = vTrack(); t.onended = () => { if (screen === s) unshare(); }; if (s.getAudioTracks().length) plug('screen', s); else unplug('screen');
-    $('v').srcObject = new MediaStream([t]); hint(); for (const g of G.values()) if (g.video) g.video.sender.replaceTrack(t).then(() => tune(g), () => {}); say(''); draw();
+    $('v').srcObject = new MediaStream([t]); hint(); for (const [id, g] of G) if (g.video) { g.video.sender.replaceTrack(t).then(() => tune(g), () => {}); aim(id); } say(''); draw();
   }
-  function unshare() { if (R) stopRec(); if (screen) screen.getTracks().forEach((t) => t.stop()); screen = null; unplug('screen'); $('v').srcObject = null; for (const g of G.values()) if (g.video) g.video.sender.replaceTrack(null).catch(() => {}); say('Screen sharing has stopped.'); draw(); }
+  function unshare() { if (R) stopRec(); if (screen) screen.getTracks().forEach((t) => t.stop()); screen = null; unplug('screen'); $('v').srcObject = null; for (const [id, g] of G) if (g.video) { g.video.sender.replaceTrack(null).catch(() => {}); aim(id); } say('Screen sharing has stopped.'); draw(); }
+  // the guest's browser must be told that no picture comes, or it keeps the last one on the screen as if it were live
+  function aim(id) { const g = G.get(id), way = vTrack() ? 'sendonly' : 'inactive'; if (g && g.pc && g.video.direction !== way) { g.video.direction = way; offer(id, false); } }
+  let asking = false;   // one microphone at a time: a second click while the browser asks would open one that nothing turns off
   async function hostMic() {
+    if (asking) return;
     if (mic) { mic.getTracks().forEach((t) => t.stop()); mic = null; unplug('mic'); draw(); return; }
-    try { mic = await navigator.mediaDevices.getUserMedia(MIC); const me = mic; me.getAudioTracks()[0].onended = () => { if (mic === me) { mic = null; unplug('mic'); say('The microphone was disconnected.', true); draw(); } }; plug('mic', mic); say(''); } catch (e) { mic = null; say(micWhy(e), true); } draw();
+    asking = true; try { mic = await navigator.mediaDevices.getUserMedia(MIC); const me = mic; me.getAudioTracks()[0].onended = () => { if (mic === me) { mic = null; unplug('mic'); say('The microphone was disconnected.', true); draw(); } }; plug('mic', mic); say(''); } catch (e) { mic = null; say(micWhy(e), true); } asking = false; draw();
   }
   function connect(id) {
     const g = G.get(id); if (!g) return; hang(g, id); g.at = Date.now(); const pc = g.pc = new RTCPeerConnection(ICE); g.take = talker(pc, (s) => L && L.send({ t: 'sig', to: id, s }));
@@ -89,31 +95,33 @@
     offer(id, false);
   }
   setInterval(() => { for (const [id, g] of G) if (g.at && Date.now() - g.at > SLOW && g.tries < 4) { g.tries++; if (g.tries < 4) connect(id); draw(); } }, 1000);
-  async function offer(id, again) { const g = G.get(id), pc = g && g.pc; if (!pc) return; try { await pc.setLocalDescription(await pc.createOffer({ iceRestart: again })); if (g.pc === pc && L) L.send({ t: 'sig', to: id, s: { type: 'offer', sdp: pc.localDescription.sdp } }); } catch (e) {} }
+  async function offer(id, again) { const g = G.get(id), pc = g && g.pc; if (!pc) return; if (!again && pc.signalingState !== 'stable') { g.redo = true; return; } g.redo = false; try { await pc.setLocalDescription(await pc.createOffer({ iceRestart: again })); if (g.pc === pc && L) L.send({ t: 'sig', to: id, s: { type: 'offer', sdp: pc.localDescription.sdp } }); } catch (e) {} }
   function hang(g, id) { if (g.pc) { g.pc.onconnectionstatechange = null; g.pc.close(); g.pc = null; } if (g.el) { g.el.srcObject = null; } cut(id); }
   function gone(id) { const g = G.get(id); if (!g) return; hang(g, id); G.delete(id); G.forEach(tune); }
-  function meet(c) { G.set(c.id, { n: c.n, hand: c.hand, mic: c.mic, tries: 0 }); connect(c.id); G.forEach(tune); }
+  function meet(c) { const old = G.get(c.id); if (old) hang(old, c.id); G.set(c.id, { n: c.n, hand: c.hand, mic: c.mic, tries: 0 }); connect(c.id); G.forEach(tune); }
   function goLive() {
     let code = null; try { code = sessionStorage.getItem('studio-code'); } catch (e) {} audio(); liveState = 'Opening…';
     L = link(code, { open: (j) => { liveState = 'Live'; say('You are live. Send the link to your guests.'); try { sessionStorage.setItem('studio-code', j.code); } catch (e) {} $('url').value = location.origin + '/studio?room=' + j.code; }, down: () => { liveState = 'Reconnecting…'; say('The session cannot be reached. Trying again…', true); draw(); }, fail: (t) => { endLive(); say(t, true); },
       msg: (m) => {
-        if (m.t === 'on') { const now = new Set(m.guests.map((c) => c.id)); for (const id of [...G.keys()]) if (!now.has(id)) gone(id); for (const c of m.guests) { const g = G.get(c.id); if (g && g.pc && g.pc.connectionState === 'connected') Object.assign(g, { hand: c.hand, mic: c.mic }); else meet(c); } L.send({ t: 'title', v: $('title').value }); L.send({ t: 'rec', on: !!R }); }
+        if (m.t === 'on') { const now = new Set(m.guests.map((c) => c.id)); for (const id of [...G.keys()]) if (!now.has(id)) gone(id); for (const c of m.guests) { const g = G.get(c.id); if (g && g.pc && g.pc.connectionState === 'connected') { Object.assign(g, { hand: c.hand, mic: c.mic }); if (g.pc.signalingState !== 'stable') offer(c.id, true); } else meet(c); } L.send({ t: 'title', v: $('title').value }); L.send({ t: 'rec', on: !!R }); }
         else if (m.t === 'guest') { meet(m); say(m.n + ' joined.'); } else if (m.t === 'gone') { const g = G.get(m.id); if (g) say(g.n + ' left.'); gone(m.id); } else if (m.t === 'state') { const g = G.get(m.id); if (g) { if (m.hand && !g.hand) say(m.n + ' raised a hand.'); g.hand = m.hand; g.mic = m.mic; } }
-        else if (m.t === 'say' || m.t === 'said') { chat(m); return; } else if (m.t === 'sig') { const g = G.get(m.from); if (g && g.take && m.s.type !== 'offer') g.take(m.s); } draw();
+        else if (m.t === 'say' || m.t === 'said') { chat(m); return; } else if (m.t === 'sig') { const g = G.get(m.from); if (g && g.take && m.s.type !== 'offer') g.take(m.s, () => { if (g.redo) offer(m.from, false); }); } draw();
       } }); draw();
   }
   function endLive() { if (L) { L.send({ t: 'bye' }); L.stop(); } L = null; liveState = ''; for (const id of [...G.keys()]) gone(id); try { sessionStorage.removeItem('studio-code'); } catch (e) {} $('said').innerHTML = ''; draw(); }
 
   // ---- recording ----
+  const SHORT = 'That recording was too short to keep.';
   async function startRec() {
     const t = vTrack(), type = TYPES.find((x) => root.MediaRecorder && MediaRecorder.isTypeSupported(x)); if (!t || R) return; if (!type) { say('This browser cannot record.', true); return; } audio();
     const at = Date.now(), rec = { id: at.toString(36) + Math.random().toString(36).slice(2, 6), title: $('title').value.trim() || 'Session ' + new Date(at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), cat: catOf($('cat').value), at, ms: 0, size: 0, type, marks: [], done: false };
     const r = R = { rec, q: Promise.resolve(), t0: performance.now(), bad: false }; let m;
-    try { await putRec(rec); m = r.m = new MediaRecorder(new MediaStream([t, mix.rec.stream.getAudioTracks()[0]]), { mimeType: type, videoBitsPerSecond: 6e6, audioBitsPerSecond: 128e3 }); } catch (e) { R = null; drop(rec.id).catch(() => {}); say('The recording could not start.', true); draw(); return; }
+    try { await putRec(rec); if (R !== r) throw 0; m = r.m = new MediaRecorder(new MediaStream([t, mix.rec.stream.getAudioTracks()[0]]), { mimeType: type, videoBitsPerSecond: 6e6, audioBitsPerSecond: 128e3 }); } catch (e) { drop(rec.id).catch(() => {}); if (R === r) { R = null; say('The recording could not start.', true); draw(); } else say(SHORT); return; }   // stopped before it began: nothing may go on recording unseen
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     if (navigator.locks) navigator.locks.request('studio-' + rec.id, () => new Promise((ok) => { r.free = ok; }));   // tells another tab this one is still recording
-    m.ondataavailable = (e) => { if (!e.data.size || r.bad) return; rec.size += e.data.size; rec.ms = performance.now() - r.t0; const snap = { ...rec, marks: rec.marks.slice() }; r.q = r.q.then(() => addPart(snap, e.data)).catch(() => { if (r.bad) return; r.bad = true; say('This device is out of space. The recording stopped; what was saved is kept.', true); stopRec(); }); };
-    m.onstop = () => { r.q = r.q.then(() => putRec({ ...rec, done: true })).catch(() => {}).then(() => { if (r.free) r.free(); if (!r.bad) say('Saved to ' + rec.cat + '.'); library(); }); };
+    m.ondataavailable = (e) => { if (!e.data.size || r.bad) return; rec.size += e.data.size; rec.ms = performance.now() - r.t0; const snap = { ...rec, marks: rec.marks.slice() }; r.q = r.q.then(() => addPart(snap, e.data)).then(() => { r.kept = snap; }).catch(() => { if (r.bad) return; r.bad = true; say('This device is out of space. The recording stopped; what was saved is kept.', true); stopRec(); }); };
+    m.onstop = () => { const self = R === r; if (self) stopRec();   // the browser's recorder gave up by itself
+      r.q = r.q.then(() => (r.kept ? putRec({ ...rec, size: r.kept.size, ms: r.bad ? r.kept.ms : rec.ms, done: true }) : drop(rec.id))).catch(() => {}).then(() => { if (r.free) r.free(); if (r.bad) { if (!r.kept) say('This device is out of space. Nothing was recorded.', true); } else say(!r.kept ? SHORT : self ? 'The browser stopped the recording. What was recorded is saved to ' + rec.cat + '.' : 'Saved to ' + rec.cat + '.', self); library(); }); };
     m.start(2000); if (L) L.send({ t: 'rec', on: true }); say(''); draw();
   }
   function stopRec() { if (!R) return; const r = R; R = null; r.rec.ms = performance.now() - r.t0; if (r.m && r.m.state !== 'inactive') r.m.stop(); if (L) L.send({ t: 'rec', on: false }); draw(); }
@@ -158,7 +166,7 @@
   }
   function join() {
     const S = guest, state = () => L && L.send({ t: 'me', hand: S.hand, mic: !!S.mic }); show('join', false); show('bar-g', true); show('chat', true); $('v').muted = false; const loud = () => $('v').play().then(() => show('loud', false), (e) => { if (e && e.name === 'NotAllowedError') show('loud', true); }); $('loud').onclick = loud;
-    const face = () => { const st = S.pc && S.pc.connectionState, pic = st === 'connected' && S.pic; show('v', !!pic); show('empty', !pic); if (!pic) $('empty-t').textContent = !S.live ? S.ended ? 'The session has ended.' : 'The host is not here yet. This starts by itself.' : st === 'connected' ? 'Waiting for the host to share a screen.' : S.at && Date.now() - S.at > SLOW ? 'Your network blocks a direct connection to the host. Try another network, such as a phone hotspot.' : 'Connecting…';
+    const face = () => { const st = S.pc && S.pc.connectionState, pic = st === 'connected' && S.pic; show('v', !!pic); show('empty', !pic); if (!pic) $('empty-t').textContent = !S.live ? S.ended ? 'The session has ended.' : 'The host is not here yet. This starts by itself.' : st === 'connected' ? 'Waiting for the host to share a screen.' : S.away ? 'The host has left or lost the connection. The session comes back by itself when they return.' : S.at && Date.now() - S.at > SLOW ? 'Your network blocks a direct connection to the host. Try another network, such as a phone hotspot.' : 'Connecting…';
       $('h').textContent = S.title || 'Live session'; $('gmic').textContent = S.mic ? 'Turn microphone off' : 'Turn microphone on'; $('gmic').setAttribute('aria-pressed', !!S.mic); $('hand').textContent = S.hand ? 'Lower hand' : 'Raise hand'; $('hand').setAttribute('aria-pressed', S.hand); tags(); };
     const shut = () => { if (S.pc) { S.pc.onconnectionstatechange = null; S.pc.close(); S.pc = null; } S.pic = false; S.stat = ''; $('v').srcObject = null; };
     function take(s) {
@@ -171,12 +179,12 @@
       S.take(s, s.type === 'offer' ? async () => { const a = pc.getTransceivers().find((t) => t.receiver.track.kind === 'audio'); if (a) { a.direction = 'sendrecv'; S.line = a.sender; if (S.mic) await a.sender.replaceTrack(S.mic.getAudioTracks()[0]); } await pc.setLocalDescription(await pc.createAnswer()); L.send({ t: 'sig', s: { type: 'answer', sdp: pc.localDescription.sdp } }); } : null);
     }
     L = link(S.code, { open: (j) => { if (j.host) { L.stop(); try { sessionStorage.setItem('studio-code', j.code); } catch (e) {} location.replace('/studio'); return; } say(''); state(); }, down: () => say('Reconnecting…'), fail: (t) => { shut(); quiet(); L = null; awake(); show('chat', false); show('bar-g', false); show('v', false); show('empty', true); $('empty-t').textContent = t; say(''); S.live = false; tags(); },
-      msg: (m) => { if (m.t === 'hello') { S.live = m.live; S.rec = m.rec; S.title = m.title; S.ended = false; } else if (m.t === 'over') { if (m.end) { S.live = false; S.ended = true; S.rec = false; S.at = 0; shut(); } } else if (m.t === 'rec') { if (m.on && !S.rec) say(S.mic ? 'The host is recording. Your microphone is on and will be heard in the recording.' : 'The host is recording this session.'); S.rec = m.on; } else if (m.t === 'title') S.title = m.v; else if (m.t === 'low') { S.hand = false; state(); } else if (m.t === 'say' || m.t === 'said') { chat(m); return; } else if (m.t === 'sig') take(m.s); face(); } });
+      msg: (m) => { if (m.t === 'hello') { S.live = m.live; S.rec = m.rec; S.title = m.title; S.ended = false; S.away = false; if (S.at) S.at = Date.now(); } else if (m.t === 'over') { if (m.end) { S.live = false; S.ended = true; S.rec = false; S.at = 0; shut(); } else S.away = true; } else if (m.t === 'rec') { if (m.on && !S.rec) say(S.mic ? 'The host is recording. Your microphone is on and will be heard in the recording.' : 'The host is recording this session.'); else if (!m.on && S.rec) say('The recording has stopped.'); S.rec = m.on; } else if (m.t === 'title') S.title = m.v; else if (m.t === 'low') { S.hand = false; state(); } else if (m.t === 'say' || m.t === 'said') { chat(m); return; } else if (m.t === 'sig') take(m.s); face(); } });
     const quiet = () => { if (S.mic) S.mic.getTracks().forEach((t) => t.stop()); S.mic = null; if (S.line) S.line.replaceTrack(null).catch(() => {}); };
-    $('gmic').onclick = async () => { if (S.mic) quiet(); else { try { S.mic = await navigator.mediaDevices.getUserMedia(MIC); const me = S.mic; me.getAudioTracks()[0].onended = () => { if (S.mic === me) { quiet(); say('Your microphone was disconnected.', true); state(); face(); } }; if (S.line) await S.line.replaceTrack(S.mic.getAudioTracks()[0]); say(S.rec ? 'Your microphone is on. This session is being recorded.' : ''); } catch (e) { S.mic = null; say(micWhy(e), true); } } state(); face(); };
+    $('gmic').onclick = async () => { if (asking) return; if (S.mic) quiet(); else { asking = true; try { S.mic = await navigator.mediaDevices.getUserMedia(MIC); if (!L) { asking = false; quiet(); return; } const me = S.mic; me.getAudioTracks()[0].onended = () => { if (S.mic === me) { quiet(); say('Your microphone was disconnected.', true); state(); face(); } }; if (S.line) await S.line.replaceTrack(S.mic.getAudioTracks()[0]); say(S.rec ? 'Your microphone is on. This session is being recorded.' : ''); } catch (e) { S.mic = null; say(micWhy(e), true); } asking = false; } state(); face(); };
     $('hand').onclick = () => { S.hand = !S.hand; state(); face(); }; $('full').onclick = () => { const s = $('stage'), v = $('v'); if (document.fullscreenElement) document.exitFullscreen(); else if (s.requestFullscreen) s.requestFullscreen(); else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); };
     awake(); $('leave').onclick = () => { if (L) L.stop(); shut(); quiet(); location.href = '/studio'; };
-    setInterval(async () => { if (S.at && L) face(); if (!S.pc || S.pc.connectionState !== 'connected') return; let v = null, c = null; (await S.pc.getStats()).forEach((x) => { if (x.type === 'inbound-rtp' && x.kind === 'video') v = x; if (x.type === 'candidate-pair' && x.nominated && x.currentRoundTripTime != null) c = x; }); S.stat = v && v.frameWidth ? `${v.frameWidth} × ${v.frameHeight}${c ? `, ${Math.round(c.currentRoundTripTime * 1000)} ms round trip` : ''}` : ''; tags(); }, 2000); face();
+    setInterval(async () => { if (S.at && L) face(); if (!S.pc || S.pc.connectionState !== 'connected') { S.stat = ''; return; } let v = null, c = null; (await S.pc.getStats()).forEach((x) => { if (x.type === 'inbound-rtp' && x.kind === 'video') v = x; if (x.type === 'candidate-pair' && x.nominated && x.currentRoundTripTime != null) c = x; }); S.stat = v && v.frameWidth ? `${v.frameWidth} × ${v.frameHeight}${c ? `, ${Math.round(c.currentRoundTripTime * 1000)} ms round trip` : ''}` : ''; tags(); }, 2000); face();
   }
 
   // ---- start ----
