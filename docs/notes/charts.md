@@ -2088,3 +2088,7 @@ Tests: `tests/trading-days.test.mjs`.
 ## Charts Pro: the Facts panel's rates, and a load that failed (23 Dec 2026)
 - The panel said "No decision for this bank is on the calendar the desk holds" for every bank once its decision had passed: the calendar carries no results, and only a decision with a result counted. It now names the newest decision that has passed, and shows the official rate from `macro/cbrates.json` with its own date (the BIS is a few days late). The ECB and the Bank of Japan, in the calendar file by now, are read too.
 - A failed read said "The desk holds no background for this market yet" and was never tried again; it says so, with a Try again button. An answer that comes late is no longer drawn beside another market's chart. The facts are read again after ten minutes. Tests: `tests/desk-facts.test.mjs`.
+
+## Paper account: no close by hand at an old price (23 Dec 2026)
+- A paper trade in another market than the one on the chart was closed (or halved, or had its stop moved) by hand at the last price the page had stored. After days away, or while that market's prices could not be read, that price was old and the stop could have been hit since: in the browser check a trade stopped at -1R would have been booked at +$200.
+- `behind` / `late` in `assets/ms-paper.js`: such a trade is first caught up (more than 15 minutes since its last check, or the chart's own candles not reaching back to it), and the panel says since when. The stop itself is never touched by this. Tests: `tests/desk-paper.test.mjs`.

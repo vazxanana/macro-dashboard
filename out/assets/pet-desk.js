@@ -28,11 +28,12 @@
     return null;
   }
   var periodIn = function (q) { return /\byesterday\b/.test(q) ? 'yesterday' : /\b(month|monthly|mtd)\b/.test(q) ? 'month' : /\b(week|weekly|wtd)\b/.test(q) ? 'week' : /\b(today|todays|day)\b/.test(q) ? 'today' : null; };
-  var num = function (s) { var m = /^([\d.]+)(k|m)?$/.exec(String(s).replace(/,/g, '')); return m ? +m[1] * (m[2] === 'k' ? 1e3 : m[2] === 'm' ? 1e6 : 1) : NaN; };
+  var num = function (s) { var m = /^([\d.]+)(k|m)?$/.exec(String(s).replace(/^(\d+),(\d+)(?=[km]?$)/i, function (all, a, b) { return b.length === 3 && a !== '0' && a.length < 4 ? all : a + '.' + b; }).replace(/,/g, '')); return m ? +m[1] * (m[2] === 'k' ? 1e3 : m[2] === 'm' ? 1e6 : 1) : NaN; };
 
   // position size: "risk 1% of 10k, 50 pip stop on eurusd", "size for $100 risk with a $5 stop on gold"
   function sizeAsk(q, market) {
     if (!/\b(size|sizing|lot|lots|risk)\b/.test(q) || !/\bstop\b|\bsl\b|\bpips?\b/.test(q)) return null;
+    q = q.replace(/\b0,(\d)/g, '0.$1').replace(/(\d),(\d{1,2})(?![\d,])/g, '$1.$2');   // "0,5%" is a half, "10,000" stays ten thousand
     var out = { intent: 'size', market: market }, m;
     if ((m = /([\d.]+) ?%/.exec(q))) out.pct = +m[1];
     if ((m = /(?:\bof|account(?: of)?|balance(?: of)?|equity(?: of)?) ?\$? ?([\d,.]+[km]?)\b/.exec(q)) || (m = /\$? ?([\d,.]+[km]?) ?(?:\$ ?)?(?:account|balance)/.exec(q))) out.account = num(m[1]);
