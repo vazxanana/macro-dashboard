@@ -1094,7 +1094,7 @@
   }
  ],
  "errors": {},
- "at": "2026-12-23T16:40:48.755Z",
+ "at": "2026-12-23T17:16:57.619Z",
  "totals": {
   "n": 16,
   "wins": 6,
@@ -4469,6 +4469,69 @@
      "closed": 1796916900,
      "exit": "stop",
      "R2": -1
+    },
+    {
+     "id": "xag-b-1798041600-silver",
+     "shadow": true,
+     "variant": "silver",
+     "paperMarket": true,
+     "market": "xag",
+     "label": "Silver (spot)",
+     "short": "XAG",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1798045200,
+     "signalPx": 41.477,
+     "entry": 41.6405,
+     "stop": 40.706,
+     "r0": 0.9345,
+     "t1": null,
+     "trail": [
+      2,
+      1.5
+     ],
+     "be": null,
+     "stop0": 40.706,
+     "t2": 43.5095,
+     "opened": 1798046217,
+     "checked": 1798046100,
+     "status": "open",
+     "R": null,
+     "size": 1,
+     "sweep": {
+      "t": 1798030800,
+      "level": 40.8605
+     },
+     "fvg": [
+      41.2435,
+      41.462
+     ],
+     "ih": 41.5465,
+     "dol": 42.3305,
+     "valid": true,
+     "feat": {
+      "atrR": 0.352,
+      "bias": "against",
+      "pd": 0.361,
+      "zone": "discount",
+      "pdSweep": true,
+      "speed": 3,
+      "body": 0.94,
+      "closeLoc": 0.94,
+      "session": "NY PM",
+      "etHour": 12,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 2,
+      "rr": 1,
+      "total": 7,
+      "letter": "B+"
+     },
+     "aset": true,
+     "aplus": false
     }
    ],
    "errors": {},
@@ -4476,7 +4539,7 @@
     "n": 5,
     "wins": 2,
     "R": 1.53,
-    "open": 0
+    "open": 1
    }
   },
   "strail": {
