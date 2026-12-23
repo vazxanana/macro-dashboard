@@ -1784,6 +1784,7 @@ Tests: `tests/typed-numbers.test.mjs`.
   their own score of the session, the host only how many were right; nothing is stored. A question sent while recording marks its moment. The small window has the same steps.
 - **How it goes** (owner, 23 Dec 2026): a guest taps "Got it" or "I'm lost"; the host alone sees it, by name, in the list and the small window. "Lost" stays until the guest takes it back or the host clears it, "Got it" fades
   after 30 s. While recording, "A student was lost" marks the moment, once a minute at most, without a name.
+- **Closer up**: a guest zooms into the picture (two fingers, a double tap, the wheel or the buttons, up to 6 times) and drags it. On a phone a whole shared screen is a few centimetres wide. Only their own view changes; Save chart still keeps the whole picture.
 - **Save chart**: a guest keeps the picture as it is, drawings and all, as a PNG on their own device (`keep` in `join()`).
 - **The class in short** (`report()`): when the host ends a session someone came to, a summary shows who came and for how long, the questions with their counts, the chat messages with a question mark and how often someone was lost.
   Kept in this tab's session storage so a reload does not lose it, and dropped when the session ends; Copy is the way to keep it.
@@ -1792,7 +1793,7 @@ Tests: `tests/typed-numbers.test.mjs`.
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 92 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 96 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
 
 ## Studio: nothing typed is lost, and an invitation survives signing in (23 Dec 2026)

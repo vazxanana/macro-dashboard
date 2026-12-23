@@ -117,6 +117,8 @@
   /* the microphone fills with the speaker's own voice; no sound at all is a warning. A guest who speaks has a ring */
   .st :is(#st-mic, #st-gmic, #sm-mic).on::before { background: linear-gradient(to top, var(--st-voice) var(--loud, 0%), currentColor 0); } html:root:root:root body[data-astraea-mode] .st :is(#st-mic, #st-gmic, #sm-mic).dead { outline: 2px solid var(--au-warn); outline-offset: -2px; } .st :is(#st-mic, #st-gmic, #sm-mic).dead::before { background: var(--au-warn); }
   .st-who li.talk .st-av { outline: 2px solid var(--st-voice); outline-offset: 1px; }
+  /* a guest looks closer at the chart */
+  #st-near { --p: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L20 20M10.5 7.8v5.4M7.8 10.5h5.4'/%3E%3C/svg%3E"); } #st-whole { --p: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L20 20M7.8 10.5h5.4'/%3E%3C/svg%3E"); } #st-near:disabled { opacity: .4; } #st-v { transform-origin: 0 0; } .st-stage:has(> #st-zoom:not([hidden])) { touch-action: pan-y; user-select: none; -webkit-user-select: none; } .st-stage.near:has(> #st-zoom:not([hidden])) { touch-action: none; cursor: grab; }
   /* how it goes, from a guest to the host; the host's row of a lost guest; the summary at the end */
   .st-feel { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .st-feel .b { justify-content: center; } .st-who li.lost small { color: var(--au-warn); font-weight: 600; } #st-feel p { font-size: 13px; }
   dialog.st.st-sum { width: min(560px, 94vw); } .st-sum h3 { margin: 16px 0 6px; font: 600 14px/1.4 var(--sans); } .st-sum ul { margin: 0; padding-left: 18px; font: 400 14px/1.6 var(--sans); color: var(--au-ink-2); overflow-wrap: anywhere; }
@@ -140,7 +142,7 @@
 <link rel="stylesheet" href="/assets/soft.css?v=52ddb969cf">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=2bd8c4c5ac">
 <script src="assets/studio-file.js?v=6f57806bff" defer></script>
-<script src="assets/studio.js?v=a05c929294" data-wasm defer></script>
+<script src="assets/studio.js?v=f93e44ab0d" data-wasm defer></script>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=47185a3e99">
 <script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
@@ -192,6 +194,7 @@
     <p class="st-sr" id="st-sr" role="status"></p>
     <section class="st-pane" id="st-pane" aria-label="Screen">
       <div class="st-stage" id="st-stage"><video id="st-v" playsinline autoplay muted hidden></video><div class="st-tags" id="st-tags"></div><div class="st-ink" id="st-ink" hidden></div>
+        <div class="st-pens" id="st-zoom" role="group" aria-label="Zoom; arrow keys move the chart" hidden><button type="button" id="st-whole" aria-label="Show the whole chart" title="Show the whole chart" hidden></button><button type="button" id="st-near" aria-label="Zoom in" title="Zoom in"></button></div>
         <div class="st-pens" id="st-pens" role="group" aria-label="Point and draw" hidden><button type="button" data-tool="dot" aria-label="Pointer" title="Pointer" hidden></button><button type="button" data-tool="pen" aria-label="Pen" title="Pen" hidden></button><button type="button" data-tool="arrow" aria-label="Arrow" title="Arrow" hidden></button><button type="button" data-tool="box" aria-label="Zone" title="Zone" hidden></button><button type="button" data-tint="0" style="--c:#ffd23f" aria-label="Yellow" title="Yellow" hidden></button><button type="button" data-tint="1" style="--c:#ff5a5f" aria-label="Red" title="Red" hidden></button><button type="button" data-tint="2" style="--c:#27d08f" aria-label="Green" title="Green" hidden></button><button type="button" id="st-wide" aria-label="Full screen" title="Full screen" hidden></button><button type="button" id="st-undo" aria-label="Undo the last drawing" title="Undo" hidden></button><button type="button" id="st-clear" aria-label="Clear the drawings" title="Clear" hidden></button><button type="button" id="st-draw">Draw</button></div>
         <div class="st-empty" id="st-empty"><p id="st-empty-t">Pick a screen, a window or a browser tab to begin.</p><p class="st-lead" id="st-lead">Then record on your own, or go live with members. Recordings stay on this device.</p><button type="button" class="b p i" id="st-share">Share your screen</button><button type="button" class="b p" id="st-join" hidden>Join the session</button><a class="b p" id="st-in" href="/?signin=studio" hidden>Sign in</a><div id="st-over" hidden><button type="button" class="b p" id="st-again">Try again</button><a class="b" id="st-home" href="/#home">Back to the desk</a></div></div></div>
       <div class="st-ctl">
