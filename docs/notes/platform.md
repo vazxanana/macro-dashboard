@@ -1817,3 +1817,7 @@ Owner: "I've added Studio, include it aswell on your tasks".
 
 ## Figures that round to nothing, and a sweep of every page (23 Dec 2026)
 - Every page but Studio opened at 1366 px on the real council files, its visible text searched for NaN, undefined, raw timestamps, "−0" and long decimals, and its width checked: no page error, no broken value, no sideways scroll. Mended: "−0.00R" (the R writers of the Mosha scripts, the Desk and the Edge lab give a sign only when the rounded figure is not zero), a raw build time in the Edge lab, and the live settings form, which showed 14.000000000000002 for a 14 % daily stop (what is saved is unchanged). Tests: `tests/plain-figures.test.mjs`.
+
+## Morning emails that failed are tried again (23 Dec 2026)
+- Review of the sign-up, password, notice and morning-report endpoints. One gap: `api/daily.js` marks the day as mailed before it sends (so a crash never sends twice) and left the mark when every email failed, so a mail outage at 06:30 lost the day. When not one got out, the next 10-minute run tries again, three times in all; one success ends the day. The rest read clean (a removed member cannot come back through a password reset; an unreadable member list sends nothing).
+- The Live page's "All accounts" view and order status, seen with made-up answers: "−0.00" gone from the day's percentage and V3's closed results (`twoSigned`).

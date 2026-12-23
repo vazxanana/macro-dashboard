@@ -26,3 +26,7 @@ test('the live page: a result under half a cent has no sign, and a level day sta
 test('the journal: eight tiles fill their rows, and the five stars stay on one line', () => {
   const s = read('assets/ms-tj.js'); for (const n of [2, 4, 8]) assert.match(s, new RegExp(`\\.tj-stats \\{[^}]*repeat\\(${n}, minmax\\(0, 1fr\\)\\)`)); assert.match(s, /\.tj-note \.tj-stars span \{ display: inline; \}/);
 });
+test('the live page: percentages and closed results without a currency follow the same rule', () => {
+  const m = /function twoSigned\(n\) \{.*?return .*?; \}/.exec(read('live.html')), f = new Function(m[0] + '; return twoSigned;')();
+  assert.deepEqual([-0.004, 0.004, -0.006, 12.5, 0].map(f), ['0.00', '0.00', '\u22120.01', '+12.50', '0.00']); assert.equal(read('live.html').split('twoSigned(').length - 1, 4);
+});

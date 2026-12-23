@@ -1085,6 +1085,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     svg.onpointerleave = function () { line.style.display = 'none'; net.textContent = rest; };
   }
   var linkedNow = null, linkedDay = null, breakBy = 'market';
+  function twoSigned(n) { var t = Math.abs(n).toFixed(2); return (+t ? (n > 0 ? '+' : '−') : '') + t; }   // no sign on a figure that rounds to 0.00
   function signedIn(c) { return function (n) { if (Math.abs(n) < 0.005) n = 0; return n ? { net: cls(n) || 'none', text: (n > 0 ? '+' : '−') + accountAmount(Math.abs(n), c) } : accountAmount(n, c); }; }
   // the closed list: the latest 20, or every fill of the day picked in the calendar
   function drawClosed(j, signed) {
@@ -1197,7 +1198,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
         pos = [].concat.apply([], g.list.map(function (a) { return a.positions; })), bare = pos.filter(function (p) { return p.sl == null; }).length, stop = totalOf(g.list, atStops);
       var cell = function (name, v, more, cl) { var t = v && v.text || v; return '<div class="tile"><b class="' + (cl || v && v.net || '') + '">' + esc(t) + '</b><span>' + esc(name) + (more ? ' · ' + esc(more) : '') + '</span></div>'; };
       return '<div class="all-total" id="all-total-' + i + '"><div class="tiles"><div class="tile"><b>' + esc(accountAmount(bal, c)) + '</b><span>' + (g.kind === 'demo' ? 'Demo money' : 'Real money') + ' · ' + g.list.length + (g.list.length === 1 ? ' account' : ' accounts') + '</span></div>' +
-        cell('Closed today', day == null ? 'Unavailable' : signed(day), day && bal - day > 0 ? (day > 0 ? '+' : '−') + Math.abs(100 * day / (bal - day)).toFixed(2) + '%' : n === 0 ? 'no trades' : '') +
+        cell('Closed today', day == null ? 'Unavailable' : signed(day), day && bal - day > 0 ? twoSigned(100 * day / (bal - day)) + '%' : n === 0 ? 'no trades' : '') +
         cell('Open now', open == null ? 'Unavailable' : signed(open), pos.length ? pos.length + (pos.length === 1 ? ' trade' : ' trades') : 'no trades') +
         (bare ? cell('Without a stop', String(bare), '', 'dn no-stop') : cell('If every stop is hit', !pos.length ? 'Nothing at risk' : stop == null ? 'Not measured yet' : signed(stop))) + '</div></div>';
     }).join('') || '<p>No account could be read. Refresh to try again.</p>';
@@ -1516,7 +1517,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     $('v3-now-check').textContent = mins === null ? '' : mins < 1 ? 'Checked just now' : mins < 60 ? 'Checked ' + mins + ' min ago' : 'Checked ' + v3Time(v3Record.lastCheck);
     var r = v3Record && v3Record.rows[0];
     $('v3-now-last').textContent = !v3Record ? '' : !r ? 'No signal yet.' : 'Last: ' + (r.market === 'xau' ? 'Gold' : 'Nasdaq 100') + ' ' + (r.side === 'buy' ? 'buy' : 'sell') + ', ' +
-      ({ open: 'open', closed: 'closed' + (r.net == null ? '' : ' ' + (r.net > 0 ? '+' : r.net < 0 ? '−' : '') + Math.abs(r.net).toFixed(2)), checking: 'checking', 'not-filled': 'not filled', skipped: 'skipped' }[r.state] || 'unknown') + ' · ' + v3Time(r.at);
+      ({ open: 'open', closed: 'closed' + (r.net == null ? '' : ' ' + twoSigned(r.net)), checking: 'checking', 'not-filled': 'not filled', skipped: 'skipped' }[r.state] || 'unknown') + ' · ' + v3Time(r.at);
   }
   async function v3SwitchCall(action, params) {
     var r=await fetch('/api/ctrader-link',{method:'POST',credentials:'same-origin',
@@ -1564,9 +1565,9 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     for(var r of v3Record.rows){
       var a=autoAccounts.find(x=>x.key===r.key), li=document.createElement('li'), name=document.createElement('span'), out=document.createElement('b'), sub=document.createElement('small');
       name.textContent=(r.market==='xau'?'Gold':'Nasdaq 100')+' '+(r.side==='buy'?'buy':'sell');
-      out.textContent=r.state==='closed'?(r.net===null?'Closed':(r.net>0?'+':r.net<0?'−':'')+Math.abs(r.net).toFixed(2)):
+      out.textContent=r.state==='closed'?(r.net===null?'Closed':twoSigned(r.net)):
         {open:'Open',checking:'Checking','not-filled':'Not filled',skipped:'Skipped'}[r.state]||'Unknown';
-      if(r.state==='closed'&&r.net)out.className=r.net>0?'up':'down';
+      if(r.state==='closed'&&Math.abs(r.net)>=.005)out.className=r.net>0?'up':'down';
       sub.textContent=v3Time(r.at)+(a&&a.tail?' · account '+a.tail:'')+(r.state==='skipped'?' · '+v3Why(r.reason):r.state==='closed'&&r.net!==null?' · in the account’s currency, after costs':'')+
         (Number.isFinite(r.sentMs)&&r.sentMs>=0?' · sent '+(r.sentMs/1000).toFixed(1)+' s after '+(r.fromPrice?'the first price':'the candle opened'):'');
       li.append(name,out,sub);list.append(li);

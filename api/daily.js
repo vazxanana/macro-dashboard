@@ -26,7 +26,7 @@ const D = require('./_daily.js');
 const LLM = require('./_academy-llm.js');
 const ST = require('./_academy-store.js');
 
-const WINDOW = 3 * 3600e3, MAX_OUT = 3000, TAILS = new Map(), TESTS = [];
+const MAIL_TRIES = 3, WINDOW = 3 * 3600e3, MAX_OUT = 3000, TAILS = new Map(), TESTS = [];
 const storeOf = (env, io = {}) => ST.make(ST.blobBackend(env, { ...io, root: env.VERCEL_ENV && env.VERCEL_ENV !== 'production' ? 'daily-preview/' : 'daily/' }), TAILS);
 const off = (v) => /^off$/i.test(String(v || ''));
 // the provider settings: this feature's own, else the shared adapter's, else a key the owner saved under another usual name
@@ -98,7 +98,10 @@ async function handle(req, res, d = {}) {
         else {
           await mark(store, { mailed: rep.day, mailedAt: new Date(now).toISOString() });   // marked first: a crash mid-way never sends twice
           const r = await send(rep, br, D.recipients(users, env.OWNER_EMAIL || env.GMAIL_USER), env, d);
-          await mark(store, { mailed: rep.day, mailedAt: new Date(now).toISOString(), sent: r.ok, failed: r.failed });
+          // not one email went out (no sender, or the mail service down): the day is not done, so the next run tries again, three times
+          // in all. One that got through ends it: nobody is ever sent the same report twice because another address failed.
+          const tries = (state.triedDay === rep.day ? state.tries || 0 : 0) + 1, again = !r.ok && r.failed > 0 && tries < MAIL_TRIES;
+          await mark(store, { mailed: again ? null : rep.day, mailedAt: new Date(now).toISOString(), sent: r.ok, failed: r.failed, triedDay: rep.day, tries });
           out.email = { sent: r.ok, failed: r.failed, ...(r.why ? { why: r.why } : {}) };
         }
       }
