@@ -185,7 +185,7 @@
     if (S.council) return S.council;
     S.council = (window.MX_ME || Promise.resolve(null)).then(function (me) {
       S.me = me || null; if (!me) return null;
-      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json'), cdata('macro/market-news.json'), cdata('macro/correlations.json'), cdata('macro/backdrop.json'), cdata('macro/world.json'), cdata('macro/crucial.json'), cdata('macro/positioning.json'), cdata('macro/inventories.json'), cdata('macro/us-economy.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6], news: x[7], corr: x[8], bd: x[9], wd: x[10], kd: x[11], ps: x[12], inv: x[13], us: x[14] }; });
+      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json'), cdata('macro/market-news.json'), cdata('macro/correlations.json'), cdata('macro/backdrop.json'), cdata('macro/world.json'), cdata('macro/crucial.json'), cdata('macro/positioning.json'), cdata('macro/inventories.json'), cdata('macro/us-economy.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6], news: x[7], corr: x[8], bd: x[9], wd: x[10], kd: x[11], ps: x[12], inv: x[13], us: x[14] }; }).then(freshRates);
     });
     return S.council;
   }
@@ -661,20 +661,34 @@
     return K;
   }
   // central bank rates (macro/cbrates.json, council/cbrates.mjs: the BIS series, a few days behind a decision)
+  // The BIS file runs days behind a decision: where the futures feed (macro/backdrop.json) already holds a new rate, every card on the page
+  // reads that one, with the BIS figure kept beside it (23 Dec 2026: the euro was 2.75% in one card and 2.5% in three others, the yen likewise)
+  function freshRates(c) {
+    var R = c && c.cbr && c.cbr.rates, B = c && c.bd && c.bd.banks; if (!R || !B) return c;
+    var out = {}; Object.keys(R).forEach(function (cc) {
+      var r = R[cc], b = B[cc], d = r && b && num(b.rate) && num(r.rate) ? b.rate - r.rate : 0, asOf = r && Date.parse(r.asOf + 'T23:59:59Z') / 1000;
+      if (!r || r.range || Math.abs(d) < .05 || Math.abs(d) > 1 || !(Date.parse(c.bd.at) / 1000 > asOf)) { out[cc] = r; return; }
+      var o = calFor(cc, c).rate, dec = o && o.past && o.past.t > asOf ? new Date(o.past.t * 1000).toISOString().slice(0, 10) : null;
+      out[cc] = Object.assign({}, r, { rate: b.rate, prev: r.rate, chg: Math.round(d * 100), changed: dec, bis: r.rate });
+    });
+    c.cbr = Object.assign({}, c.cbr, { rates: out }); return c;
+  }
   function cbOf(cc, c) { var r = c && c.cbr && c.cbr.rates && c.cbr.rates[cc]; return r && num(r.rate) ? r : null; }
   var rp = function (v) { var t = (+v).toFixed(2); return (t.slice(-1) === '0' ? (+v).toFixed(t.slice(-2) === '00' ? 0 : 1) : t) + '%'; };
   var rv = function (r) { return r.range ? rp(r.range[0]).replace('%', '') + '–' + rp(r.range[1]) : rp(r.rate); };
   function rateTile(cc, c) {
     var r = cbOf(cc, c); if (!r) return cc === 'SGD' ? ['Central bank rate', 'None', 'the MAS steers the exchange rate, not a rate'] : null;
     var val = rv(r), bits = [];
-    if (r.changed && num(r.chg)) bits.push((r.chg > 0 ? 'raised ' : 'cut ') + Math.abs(r.chg) + ' bp on ' + dDay(r.changed) + (r.changed.slice(0, 4) !== String(new Date().getUTCFullYear()) ? ' ' + r.changed.slice(0, 4) : ''));
+    if (num(r.bis)) bits.push((r.chg > 0 ? 'raised ' : 'cut ') + Math.abs(r.chg) + ' bp' + (r.changed ? ' on ' + dDay(r.changed) : '') + ', from CondorEdge\u2019s futures feed; the BIS file still says ' + rp(r.bis));
+    else if (r.changed && num(r.chg)) bits.push((r.chg > 0 ? 'raised ' : 'cut ') + Math.abs(r.chg) + ' bp on ' + dDay(r.changed) + (r.changed.slice(0, 4) !== String(new Date().getUTCFullYear()) ? ' ' + r.changed.slice(0, 4) : ''));
     else bits.push('unchanged in two years');
     if (num(r.y1) && Math.abs(r.rate - r.y1) >= 0.005) bits.push(rp(r.y1) + ' a year ago');
     // a decision the calendar holds after the BIS date: its consensus (the BIS adds the result a few days later)
-    // the calendar's ECB figure is the main refinancing rate, the BIS's the deposit rate (0.15 lower): it is named. The futures feed has the new rate days before the BIS (23 Dec 2026)
-    var mro = cc === 'EUR' ? ' (the main refinancing rate, a little above this one)' : '', bk = c.bd && c.bd.banks && c.bd.banks[cc], newer = !r.range && bk && num(bk.rate) && Math.abs(bk.rate - r.rate) >= 0.05;
+    // the calendar's ECB figure is the main refinancing rate, the BIS's the deposit rate (0.15 lower): it is named.
+    var mro = cc === 'EUR' ? ' (the main refinancing rate, a little above this one)' : '';
     var o = calFor(cc, c).rate, nxt = null, asOf = Date.parse(r.asOf + 'T23:59:59Z') / 1000;
-    if (o && o.past && o.past.t > asOf) bits.push('decision on ' + day(o.past.t) + ': ' + (o.past.act ? o.past.act + mro : newer ? 'now ' + rp(bk.rate) + ' (CondorEdge; the BIS file follows in a few days)' : o.past.exp ? 'expected ' + o.past.exp + mro : 'see the release'));
+    if (o && o.past && o.past.t > asOf && num(r.bis)) nxt = o.next || null;
+    else if (o && o.past && o.past.t > asOf) bits.push('decision on ' + day(o.past.t) + ': ' + (o.past.act ? o.past.act + mro : o.past.exp ? 'expected ' + o.past.exp + mro : 'see the release'));
     else if (o && o.next) nxt = o.next;
     if (nxt) bits.push('next decision ' + day(nxt.t) + (nxt.exp ? ', expected ' + nxt.exp + mro : ''));
     return ['Central bank rate', val, bits.join('; ')];
@@ -695,7 +709,7 @@
       var gv = function (k) { return rv(R[k]) + (R[k].range ? ' (' + (+R[k].rate).toFixed(2) + '% mid)' : ''); };
       gap = '<p class="gap">Rate gap: <b>' + esc(m.base) + ' ' + gv(m.base) + '</b> against <b>' + esc(m.quote) + ' ' + gv(m.quote) + '</b>, ' + (Math.abs(g) < .005 ? 'no difference.' : Math.abs(g).toFixed(2) + ' points in favour of the ' + esc(g > 0 ? m.base : m.quote) + '. Holding the higher-rate currency earns about that much a year, before the broker\'s financing; a wider gap tends to draw money its way.') + '</p>';
     }
-    return '<div class="world inner"><h3>Central bank rates <span class="muted">· every currency on this page, highest first' + (c.cbr.at ? ', BIS data read ' + esc(dDay(c.cbr.at.slice(0, 10))) : '') + '</span></h3>' + gap + '<ul class="wr">' + rows + '</ul><p class="watch">▲ / ▼ = higher / lower than a year ago. Singapore has no policy rate: the MAS steers its dollar inside a band. A Fed figure is its target range.</p></div>';
+    return '<div class="world inner"><h3>Central bank rates <span class="muted">· every currency on this page, highest first' + (c.cbr.at ? ', BIS data read ' + esc(dDay(c.cbr.at.slice(0, 10))) : '') + '</span></h3>' + gap + '<ul class="wr">' + rows + '</ul><p class="watch">▲ / ▼ = higher / lower than a year ago. ' + (L.some(function (x) { return num(R[x.cc].bis); }) ? esc(L.filter(function (x) { return num(R[x.cc].bis); }).map(function (x) { return x.cc; }).join(' and ')) + ': the new rate from CondorEdge\u2019s futures feed, the BIS file follows. ' : '') + 'Singapore has no policy rate: the MAS steers its dollar inside a band. A Fed figure is its target range.</p></div>';
   }
   // the country's own numbers (11 Dec 2026, owner: "I need data that is actually important"): macro/world.json, council/world-data.mjs,
   // from the BIS and FRED. Added to each currency's tiles: inflation where the calendar gave none, the real policy rate (the rate

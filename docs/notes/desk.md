@@ -1342,3 +1342,7 @@ chosen timeframe and no longer pushes the timeframe switch to a second line. Tra
 ## Council: a figure in its own colour, stopped systems folded (23 Dec 2026)
 In the calendar the small NQ (and shadow) figure took the day's colour, so −1.42R read green on a winning day; it keeps its own sign's colour and stays on one line. On Systems the NQ open run, Gold replica and
 Pairs cards are moved into one folded "Stopped systems" block (`stoppedHeads`), only while `config.councilObsidian` is on; opening it draws them again. Test: `tests/council-stopped-heads.test.mjs`.
+
+## Markets: one central bank rate on every card (23 Dec 2026)
+The BIS file runs days behind a decision. `freshRates(c)` runs once when the council's files load: where the futures feed is newer and its rate differs (0.05 to 1 point), `cbr.rates` takes it and keeps the BIS
+figure as `bis`, so the tile, the ranking, the rate gap, the real policy rate and the Monitor's rates table agree and say where it came from. Test: `tests/markets-technicals.test.mjs`.
