@@ -29,9 +29,9 @@
     "t": -3.506
    },
    "now": {
-    "n": 2,
+    "n": 3,
     "days": 1,
-    "saved": 1.048,
+    "saved": 1.045,
     "t": null,
     "need": 60
    }
@@ -130,36 +130,36 @@
  ],
  "learn": {},
  "on": true,
- "at": "2026-12-23T03:49:04.000Z",
+ "at": "2026-12-23T04:21:21.000Z",
  "logged": 379,
  "read": {
   "all": {
-   "n": 271,
+   "n": 272,
    "days": 18,
-   "mean": -0.079,
-   "total": -21.519,
-   "t": -0.847
+   "mean": -0.083,
+   "total": -22.56,
+   "t": -0.884
   },
   "slices": [
    {
     "market": "nas100",
     "by": "side",
     "value": "sell",
-    "n": 85,
+    "n": 86,
     "days": 18,
-    "mean": -0.452,
-    "total": -38.428,
-    "t": -3.715
+    "mean": -0.459,
+    "total": -39.469,
+    "t": -3.798
    },
    {
     "market": "nas100",
     "by": "trend",
     "value": "with",
-    "n": 85,
+    "n": 86,
     "days": 18,
-    "mean": -0.452,
-    "total": -38.428,
-    "t": -3.715,
+    "mean": -0.459,
+    "total": -39.469,
+    "t": -3.798,
     "readOnly": true
    },
    {
@@ -216,11 +216,22 @@
     "market": "nas100",
     "by": "cost",
     "value": "cheap",
-    "n": 141,
+    "n": 142,
     "days": 18,
-    "mean": -0.161,
-    "total": -22.736,
-    "t": -1.022
+    "mean": -0.167,
+    "total": -23.777,
+    "t": -1.066
+   },
+   {
+    "market": "nas100",
+    "by": "vol",
+    "value": "high",
+    "n": 161,
+    "days": 18,
+    "mean": -0.135,
+    "total": -21.787,
+    "t": -0.852,
+    "readOnly": true
    },
    {
     "market": "usdcad",
@@ -231,17 +242,6 @@
     "mean": -0.232,
     "total": -5.565,
     "t": -0.836
-   },
-   {
-    "market": "nas100",
-    "by": "vol",
-    "value": "high",
-    "n": 160,
-    "days": 18,
-    "mean": -0.13,
-    "total": -20.746,
-    "t": -0.813,
-    "readOnly": true
    },
    {
     "market": "xau",
@@ -276,6 +276,16 @@
    },
    {
     "market": "nas100",
+    "by": "news",
+    "value": "clear",
+    "n": 156,
+    "days": 18,
+    "mean": -0.107,
+    "total": -16.674,
+    "t": -0.653
+   },
+   {
+    "market": "nas100",
     "by": "vix",
     "value": "20 or more",
     "n": 107,
@@ -295,16 +305,6 @@
     "total": -4.656,
     "t": -0.615,
     "readOnly": true
-   },
-   {
-    "market": "nas100",
-    "by": "news",
-    "value": "clear",
-    "n": 155,
-    "days": 18,
-    "mean": -0.101,
-    "total": -15.633,
-    "t": -0.614
    },
    {
     "market": "usdcad",
@@ -328,6 +328,17 @@
     "readOnly": true
    },
    {
+    "market": "nas100",
+    "by": "vix",
+    "value": "under 20",
+    "n": 54,
+    "days": 6,
+    "mean": -0.15,
+    "total": -8.116,
+    "t": -0.52,
+    "readOnly": true
+   },
+   {
     "market": "usdcad",
     "by": "vol",
     "value": "high",
@@ -339,17 +350,6 @@
     "readOnly": true
    },
    {
-    "market": "nas100",
-    "by": "vix",
-    "value": "under 20",
-    "n": 53,
-    "days": 6,
-    "mean": -0.133,
-    "total": -7.075,
-    "t": -0.456,
-    "readOnly": true
-   },
-   {
     "market": "usdcad",
     "by": "session",
     "value": "newyork",
@@ -358,6 +358,16 @@
     "mean": -0.19,
     "total": -2.085,
     "t": -0.43
+   },
+   {
+    "market": "nas100",
+    "by": "session",
+    "value": "asia",
+    "n": 118,
+    "days": 18,
+    "mean": -0.069,
+    "total": -8.142,
+    "t": -0.428
    },
    {
     "market": "xau",
@@ -372,13 +382,13 @@
    },
    {
     "market": "nas100",
-    "by": "session",
-    "value": "asia",
-    "n": 117,
+    "by": "crowd",
+    "value": "another-open",
+    "n": 141,
     "days": 18,
-    "mean": -0.061,
-    "total": -7.101,
-    "t": -0.376
+    "mean": -0.069,
+    "total": -9.687,
+    "t": -0.371
    },
    {
     "market": "usdcad",
@@ -389,16 +399,6 @@
     "mean": -0.075,
     "total": -2.638,
     "t": -0.34
-   },
-   {
-    "market": "nas100",
-    "by": "crowd",
-    "value": "another-open",
-    "n": 140,
-    "days": 18,
-    "mean": -0.062,
-    "total": -8.646,
-    "t": -0.332
    },
    {
     "market": "usdcad",
@@ -628,11 +628,11 @@
     "market": "nas100",
     "by": "rule",
     "value": "n2",
-    "n": 50,
-    "days": 17,
-    "mean": 0.216,
-    "total": 10.789,
-    "t": 1.026
+    "n": 51,
+    "days": 18,
+    "mean": 0.191,
+    "total": 9.748,
+    "t": 0.917
    },
    {
     "market": "usdcad",
