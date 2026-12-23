@@ -1277,3 +1277,8 @@ Written here from that project's published ideas; its licence is copyleft and th
 - Home's week card: the days left of the week fill the row (it kept five columns), day names stay on one line, dates in words, no money-advice letters among the headlines, and no Macro desk link
   for an account without that desk.
 - Users: "Try again" has the site's button style.
+
+## Obsidian's small file for Home (23 Dec 2026)
+Home, the header's open trades and the Council calendar read `obsidian/home.json` in place of `obsidian/desk.json` (about 12 KB compressed against 300 KB, on every visit and every four minutes).
+The file does not exist on council-data: `/cdata` makes it from the desk file on each read (`home` in `api/_obscut.js`): forward trades only, each with its stop, no rule. The same people may
+read it as the desk file. The Obsidian page itself still reads the desk file. Test: `tests/obsidian-trades-only.test.mjs`.

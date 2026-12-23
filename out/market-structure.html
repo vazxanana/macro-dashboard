@@ -17113,7 +17113,7 @@ function msNextSetup(bars, A) {
 <script id="ms-obs-js">
 // The council is Obsidian (4 Dec 2026): for an account the owner allowed Obsidian, Home's headline (renderToday, the phone's answer)
 // reads Obsidian's FORWARD record (records with src 'live', closed, with an R): never a replay. Read once after the page settles and
-// every four minutes while the page is on screen (the file is about 300 KB compressed). Its open trades join Home's too (23 Dec 2026). An account without the permission keeps the council's figures.
+// every four minutes while the page is on screen (obsidian/home.json: the forward trades only, api/_obscut.js, about 12 KB). Its open trades join Home's too (23 Dec 2026). An account without the permission keeps the council's figures.
 (function () {
   var H = document.documentElement; if (H.dataset.mode !== 'admin' || !window.msData) return;
   var ok = function () { var d = ' ' + (H.dataset.deny || '') + ' '; return d.indexOf(' obsidian ') < 0; };
@@ -17133,7 +17133,7 @@ function msNextSetup(bars, A) {
   // Home draws again as soon as the file is in, or without it when it cannot be read
   function done() { window.MS_OBS_WAIT = false; try { if (window.msRenderToday) window.msRenderToday(); if (window.MS_LIVE) document.dispatchEvent(new CustomEvent('ms:live')); } catch (e) {} }
   function load() { if (!ok()) { window.MS_OBS_CLOSED = null; window.MS_OBS_OPEN = null; window.MS_OBS_CAL = null; done(); return; }
-    window.msData.json('obsidian/desk.json').catch(function () { return null; }).then(function (d) { if (!d || !Array.isArray(d.records)) { if (window.MS_OBS_WAIT) done(); return; }
+    window.msData.json('obsidian/home.json').catch(function () { return null; }).then(function (d) { if (!d || !Array.isArray(d.records)) { if (window.MS_OBS_WAIT) done(); return; }
       window.MS_OBS_CLOSED = window.msObsClosed(d.records); window.MS_OBS_OPEN = window.msObsOpen(d.records); window.MS_OBS_CAL = window.msObsCal(d.records); done();
       var f = document.querySelector('#hs-s .hs-f'); if (f) f.textContent = 'Obsidian\'s forward paper record, before costs. Backtest replays are not counted here.'; }); }
   setTimeout(load, /^#?(home|council.*)?$/.test(location.hash) ? 0 : 1500); setTimeout(function () { if (window.MS_OBS_WAIT) done(); }, 15e3);   // a file that never comes does not hold Home
