@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
 
 test('council, guest and ICT calendars read closed trades only', () => {
-  const body = (start) => { const i = html.indexOf(start); return html.slice(i, i + 3000); };
+  const body = (start) => { const i = html.indexOf(start); return html.slice(i, i + 3400); };
   assert.match(body('  function renderCalendar() {'), /\['win', 'loss', 'be'\]\.includes\(x\.status\) && x\.closed/);
   assert.match(html, /const sysClosed = \(\) => \{ const ok = \(x\) => !x\.shadow && \['win', 'loss', 'be'\]\.includes\(x\.status\) && x\.closed/);
   assert.match(body('  function renderCal(T) {'), /const C = T\.filter\(\(x\) => x\.closed\)/);

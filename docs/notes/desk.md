@@ -1360,3 +1360,14 @@ Four faults in the calculators, found by checking each sum by hand:
 - When the right size is under 0.01 lots, the price ladder read "−$0 / +$0". It shows the 0.01 lot and says it is more than asked.
 - A figure that rounds to nothing printed "−0"; it prints "0". A percentage under 0.1 keeps three decimals instead of "0%".
 Tests: `tests/toolbox.test.mjs`.
+
+## A failed download is not "nothing open" (23 Dec 2026)
+- `loadCouncil` ran every five minutes and put `null` in place of every file that failed to download, so one failed refresh made
+  Home say "No trade of ours is open right now", "Nothing closed today" and "Nothing waits on you: no … data problem". It now keeps
+  the last good copy of each file; a file of the wrong shape (an object where a list belongs) counts as failed too, where it used
+  to stop the whole Council script.
+- When the trades were never read, `window.msLost()` is true and every such line says "could not be loaded": Home (wide and
+  phone), its "Waiting on you", the Council's status, open list and calendar, the Mosha systems card. The page tries again every
+  45 seconds instead of five minutes, and Obsidian's own file counts for the accounts that read it.
+- **A new line that says "nothing …" on these panes must ask `msLost()` first.** Guests keep their own wording.
+Tests: `tests/no-false-empty.test.mjs`.

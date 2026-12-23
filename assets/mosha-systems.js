@@ -110,7 +110,7 @@
     var box = $('mo-sys'); if (!box) return; var ok = visible(document.documentElement.dataset); box.hidden = !ok; if (!ok) return;
     var head = '<div class="ms-k"><span>The council\'s Mosha systems</span><small>every trade the bots recorded · paper record and demo copy side by side</small></div>';
     var C = root.MS_COUNCIL, trades = C && Array.isArray(C.trades) ? C.trades : null;
-    if (!trades) { box.innerHTML = head + '<div class="ct-empty">Loading the council\'s trades…</div>'; return; }
+    if (!trades) { box.innerHTML = head + '<div class="ct-empty">' + (window.msLost && window.msLost() ? 'The council\'s trades could not be loaded. The page keeps trying.' : 'Loading the council\'s trades…') + '</div>'; return; }
     var B = build(trades, S.files), shown = B.rows.slice(0, 40);
     box.innerHTML = head + line(B.per['mosha-bo']) + line(B.per.mcycle) +
       (shown.length ? '<div class="ct-tw"><table class="ct-t mo-t" aria-label="Trades of the council\'s Mosha systems"><thead><tr><th>Time</th><th>Side</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Target</th><th>Executions</th></tr></thead><tbody>' + shown.map(rowHTML).join('') + '</tbody></table></div>' + (B.rows.length > shown.length ? '<p class="ms-note">The latest 40 of ' + B.rows.length + '. All of them are in Council → Trades.</p>' : '')
