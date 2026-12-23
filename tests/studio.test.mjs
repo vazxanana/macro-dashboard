@@ -112,3 +112,8 @@ test('both windows close a question the same way, and say so when it did not get
   const s = fs.readFileSync('assets/studio.js', 'utf8'); assert.equal(s.split("L.send({ t: 'asked' })").length, 2, 'one place sends it'); assert.equal(s.split('closeIt()').length, 3);
   let said = ''; const run = (ok) => { said = ''; new Function('L', 'say', s.match(/const closeIt = .*/)[0] + ' closeIt();')({ send: () => ok }, (t) => { said = t; }); return said; }; assert.equal(run(true), ''); assert.match(run(false), /still open/);
 });
+
+test('the trades called so far: each guest their own answer, never the others\'', () => {
+  const sent = [], r = new StudioRoom({ now: () => 5, send: (id, m) => sent.push([id, m]) }); r.calls = [{ q: 'Here?', a: ['Buy', 'Sell'], right: 1, by: new Map([['u1', 0]]) }];
+  assert.deepEqual(r.past('u1'), { t: 'past', list: [{ q: 'Here?', a: 'Sell', mine: 'Buy' }] }); assert.deepEqual(r.past('u2').list, [{ q: 'Here?', a: 'Sell', mine: null }]); assert.ok(!JSON.stringify(r.past('u2')).includes('u1'));
+});

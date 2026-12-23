@@ -20,6 +20,8 @@ export class StudioRoom {
   // a question to the class (`poll`): each guest answers once and may change it. The counts go to the host as they come, to the guests only when it is closed, so nobody follows the others; who chose what is never sent.
   // the host may say later which answer was right (`right`: the chart has moved on). Each guest is told their own score of the session and nobody else's; `calls`: the questions that have a right answer.
   score(u) { const c = this.calls.filter((q) => q.by.has(u)); return { ok: c.filter((q) => q.by.get(u) === q.right).length, of: c.length }; }
+  // the trades called so far, for a guest who came late and for everyone at the end: what was right, and the reader's own answer only
+  past(u) { return { t: 'past', list: this.calls.map((q) => ({ q: q.q, a: q.a[q.right], mine: q.by.has(u) ? q.a[q.by.get(u)] : null })) }; }
   tally() { const p = this.poll, n = p.a.map(() => 0); for (const i of p.by.values()) n[i]++; return n; }
   pollFor(p) { const q = this.poll, all = p.h || q.done; return { t: 'poll', q: q.q, a: q.a, done: q.done, mine: q.by.has(p.u) ? q.by.get(p.u) : null, n: all ? this.tally() : null, ...(p.h ? { k: q.k } : {}), ...(q.right != null ? { right: q.right, ...(p.h ? {} : { score: this.score(p.u) }) } : {}) }; }
   polled() { for (const [id, p] of this.peers) this.send(id, this.pollFor(p)); }
@@ -43,7 +45,7 @@ export class StudioRoom {
     const p = { u: who.u, n: text(who.n || who.u, 24), h: !!who.h, hand: false, mic: false, feel: '', c }; this.peers.set(id, p);
     if (who.h) { this.send(id, { t: 'on', max: MAX, ask: !!this.poll, guests: this.guests.map(([g, q]) => this.card(g, q)) }); if (this.said.length) this.send(id, { t: 'said', list: this.said }); for (const [g] of this.guests) this.hello(g); }
     else { this.hello(id); if (this.host != null) this.send(this.host, { t: 'guest', ...this.card(id, p) }); }
-    if (this.poll) this.send(id, this.pollFor(p));
+    if (!p.h && this.calls.length) this.send(id, this.past(p.u)); if (this.poll) this.send(id, this.pollFor(p));
     this.count(); return true;
   }
   leave(id) {
@@ -71,7 +73,7 @@ export class StudioRoom {
       else if (m.t === 'out' && m.id !== id && this.peers.has(m.id)) { this.out.add(this.peers.get(m.id).u); this.keep([...this.out]); this.peers.delete(m.id); this.close(m.id, 4003, 'removed'); this.send(id, { t: 'gone', id: m.id }); this.count(); }
       else if (m.t === 'ask') { const a = (Array.isArray(m.a) ? m.a : []).slice(0, 4).map((v) => plain(v, 40).trim()).filter(Boolean), q = plain(m.q, 120).trim(); if (q && a.length > 1) { this.poll = { q, a, by: new Map(), done: false, k: this.now() }; this.polled(); } }
       else if (m.t === 'asked' && this.poll && !this.poll.done) { this.poll.done = true; this.polled(); }
-      else if (m.t === 'right' && this.poll && Number.isInteger(m.i) && m.i >= 0 && m.i < this.poll.a.length) { const q = this.poll; q.done = true; q.right = m.i; if (!this.calls.includes(q)) { this.calls.push(q); if (this.calls.length > 200) this.calls.shift(); } this.polled(); }
+      else if (m.t === 'right' && this.poll && Number.isInteger(m.i) && m.i >= 0 && m.i < this.poll.a.length) { const q = this.poll; q.done = true; q.right = m.i; if (!this.calls.includes(q)) { this.calls.push(q); if (this.calls.length > 200) this.calls.shift(); } this.polled(); for (const [g, w] of this.guests) this.send(g, this.past(w.u)); }
       else if (m.t === 'low' && m.id !== id && this.peers.has(m.id)) { Object.assign(this.peers.get(m.id), { hand: false, feel: '' }); this.send(m.id, { t: 'low' }); }
       return;
     }

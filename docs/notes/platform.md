@@ -1790,12 +1790,15 @@ Tests: `tests/typed-numbers.test.mjs`.
 - **Save chart**: a guest keeps the picture as it is, drawings and all, as a PNG on their own device (`keep` in `join()`).
 - **The class in short** (`report()`): when the host ends a session someone came to, a summary shows who came and for how long, the questions with their counts, the chat messages with a question mark and how often someone was lost.
   Kept in this tab's session storage so a reload does not lose it, and dropped when the session ends; Copy is the way to keep it.
+- **Practice**: a trade called while recording is kept on the recording (`calls`: when, the answers, what was right and when that was said). Played with "Practice" on, it stops there, the watcher answers, and hears what was
+  right only when the recording reaches that moment. "Call the trade" also works alone, while recording without guests. The last score stays on the recording, on this device.
+- **Trades so far**: a guest who comes late gets the trades already called (`past` in the room), and it stays on the page at the end with their own score. Nobody gets another's answers.
 - **On a recording**: a name, a category, notes, named moments and the session's chat, each line with its time (guests are told); the search reads all of them. A
   recording can be paused (chat in the pause is not kept) and played faster (ideas: Loom, BigBlueButton).
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 99 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 107 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
 
 ## Studio: nothing typed is lost, and an invitation survives signing in (23 Dec 2026)
