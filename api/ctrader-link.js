@@ -316,7 +316,7 @@ async function liveStream({ env, WS, accessToken, accounts, write, signal, life 
       const pos = { id, symbolId: String(t.symbolId), dir: sideOf(t.tradeSide) === 'buy' ? 1 : -1, entry: p.price != null ? +p.price : null, units, ...(detail ? { sl: p.stopLoss ?? null, tp: p.takeProfit ?? null, openedAt: t.openTimestamp ? new Date(+t.openTimestamp).toISOString() : null } : {}) };
       const o = old.get(id); return o && o.units === units ? { ...o, ...pos } : pos; });
     const want = [...new Set(st.positions.map((p) => p.symbolId))].filter((x) => !st.subscribed.has(x));
-    if (want.length) { await st.s.send(PT.SUBSCRIBE_SPOTS_REQ, { ctidTraderAccountId: st.ctid, symbolId: want.map(Number) }).catch(() => {}); want.forEach((x) => st.subscribed.add(x)); }
+    if (want.length) { await st.s.send(PT.SUBSCRIBE_SPOTS_REQ, { ctidTraderAccountId: st.ctid, symbolId: want.map(Number) }).then(() => want.forEach((x) => st.subscribed.add(x)), () => {}); }   // one that failed is asked again at the next reading
     if (detail) await more(st).catch(() => {});
     await pnl(st).catch(() => {});
     st.error = null; dirty = true;

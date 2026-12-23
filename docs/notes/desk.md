@@ -1440,3 +1440,8 @@ same date with half its total). The Profile's "All" row shows only when every ac
 
 ## The Live page and the Journal on made-up accounts (23 Dec 2026)
 - The Live page needs the owner's sign-in and a broker, so the page sweep saw little of it. It was opened with invented answers (one demo and one live account, 26 closes, two saved entries, one without a result), every tab, at 1366 px. Mended: a net result under half a cent read "−USD 0.00" in red, and a day that ended level by a rounding hair was coloured as a win or loss ("−0"): a day's total is rounded to the cent first. The Journal's eight result tiles left an empty ninth place on a laptop: 8, 4 or 2 a row now, numbers on one line, a six-figure sum fits; a rating's five stars stay on one line. Not seen: "All accounts" (a live stream) and the order status. Tests: `tests/plain-figures.test.mjs`.
+
+## Live figures: the money per point is measured away from the entry (23 Dec 2026)
+- `api/_ct-live.js` measures how much a position makes per unit of price from the broker's own P&L and our last price. The two arrive a moment apart, so close to the entry the measure could be far off, and it replaced a good one every 10 s. "All accounts" builds the result at the stop on it. Now a measure is replaced only by one taken from about as far from the entry or further (`kd`), and where the units give it exactly (the market is quoted in the account's currency) only a price 0.1 % away corrects it.
+- In a simulated 1 oz gold trade with a time gap on the harsh side, the result at the stop was more than 10 % off in 43 % of the readings before, and in 0 % (units known) or 0.2 % (not known) after.
+- A price subscription that fails once is asked again at the next reading; it was marked as done.
