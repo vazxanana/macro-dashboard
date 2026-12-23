@@ -276,13 +276,13 @@
     if (!hit && window.CPDisk && tf !== '1Y') window.CPDisk.get(key).then((D) => { if (!D || token !== c.token || c.fresh) return; c.bars = D; c.stale = c.kept = true; say(c, ''); draw(c); fit(c); });
     c.kept = false;
     try {
-      const B = await first(k, tf); if (token !== c.token) return; const kept = c.kept && B.length && B[0].time <= c.bars[c.bars.length - 1].time; c.fresh = true; c.stale = c.kept = false;
+      const B = await first(k, tf); if (token !== c.token) return; c.okAt = Date.now(); const kept = c.kept && B.length && B[0].time <= c.bars[c.bars.length - 1].time; c.fresh = true; c.stale = c.kept = false;
       if (!B.length) { if (!hit) { c.bars = []; draw(c); say(c, `No candles for ${mk(c).label} on ${tfOf(c).l}. The market may be closed, or this timeframe has no history.`, 'none'); } return; }
       c.studyKey=c.key;
       if (hit && B[0].time <= c.bars[c.bars.length - 1].time) { const n0 = c.bars.length; c.bars = C.merge(c.bars, B); if (c.bars.length !== n0) draw(c); else paint(c); }
       else { c.bars = kept ? C.merge(c.bars, B) : B; say(c, ''); draw(c); fit(c); levels(c); }
       keep(c.key, c.bars); if (window.CPDisk && tf !== '1Y') window.CPDisk.put(key, c.bars); nearby(c);
-    } catch (e) { if (hit) c.stale = false; if (token === c.token && !hit) { say(c, `The ${mk(c).label} candles could not be read.`, 'err'); clearTimeout(c.retryT); c.retryT = setTimeout(() => { if (token === c.token) load(c); }, 5000); } }
+    } catch (e) { if (hit) { c.stale = false; c.okAt = hit[hit.length - 1].time * 1000; } if (token === c.token && !hit) { say(c, `The ${mk(c).label} candles could not be read.`, 'err'); clearTimeout(c.retryT); c.retryT = setTimeout(() => { if (token === c.token) load(c); }, 5000); } }
     streams(); stat(); if (token === c.token) { cmpLoad(c); baLines(c); }
   }
   // the timeframes beside this one (one up, one down) are read while nothing else happens, so a change of timeframe is drawn at once
@@ -587,15 +587,19 @@
     return es;
   }
   function renew() { const now = Date.now(); for (const k of Object.keys(NX)) if (!ES[k] || now - NX[k].born > 20e3) { NX[k].close(); delete NX[k]; } if (!document.hidden) for (const k of Object.keys(ES)) if (!NX[k] && now - ES[k].born > 240e3) NX[k] = openStream(k); }
+  // a line alert has to work while the tab is in the background: that chart is still read, once a minute (23 Dec 2026: the feed stopped with
+  // the tab, so the chime, the notice and the flashing title made for that moment could never come)
+  const watched = (c) => { const a = window.msLineAlerts && window.msLineAlerts()[S.cells[c.i].k]; if (!(a && a.on) || Date.now() - Math.max(c.okAt || 0, c.lookAt || 0) < 55e3) return false; c.lookAt = Date.now(); return true; };   // a failed look waits a minute too
   async function poll(c) {
-    if (c.i >= S.n || document.hidden || !c.bars.length || c.stale || c.past) return; const key = c.key;
+    if (c.i >= S.n || (document.hidden && !watched(c)) || !c.bars.length || c.stale || c.past) return; const key = c.key;
     try {
-      const B = await bars(S.cells[c.i].k, S.cells[c.i].tf, 'n=4'); if (key !== c.key || !B.length) return;
+      const now = Date.now(), n = C.since(c.okAt, now, tfOf(c).sec); if (!n) { load(c); return; }
+      const B = await bars(S.cells[c.i].k, S.cells[c.i].tf, 'n=' + n); if (key !== c.key || !B.length) return; c.okAt = now;
       const lastT = c.bars[c.bars.length - 1].time, es = ES[S.cells[c.i].k], live = es && Date.now() - es.at < 6000;
       // while ticks arrive the forming candle is the ticks' (a cached read would pull it back); closed candles always come from the read
       const use = live ? B.filter((b) => b.time < lastT || b.time > lastT) : B; if (!use.length) return;
       const n0 = c.bars.length; c.bars = C.merge(c.bars, use);
-      if (c.replay) return; if (c.bars.length !== n0) draw(c); else paint(c); cmpPoll(c);
+      if (c.replay) return; if (c.bars.length !== n0) draw(c); else paint(c); cmpPoll(c, n);
     } catch (e) { /* the next poll tries again */ }
   }
   // ---- sync between charts: the chart under the pointer leads ----
@@ -1968,7 +1972,7 @@
     const key = c.key; const series=c.cmpS = c.chart.addSeries(LW.LineSeries, { color: '#6aa5ff', lineWidth: 2, priceLineVisible: false, lastValueVisible: true, visible:!c.replay, title: C.labelOf(k), crosshairMarkerVisible: false });
     try { const B = await bars(k, cell.tf, 'n=' + Math.min(1500, Math.max(300, c.bars.length))); if (key === c.key && c.cmpS===series && S.cells[c.i].cmp === k) series.setData(B.map((b) => ({ time: b.time + tzOf(c), value: b.close }))); } catch (e) {}
   }
-  async function cmpPoll(c) { const k=S.cells[c.i].cmp,series=c.cmpS,key=c.key; if(!k||!series||c.replay)return; try { const B=await bars(k,S.cells[c.i].tf,'n=4');if(c.cmpS!==series||c.key!==key||S.cells[c.i].cmp!==k||c.replay)return;for(const b of B)series.update({time:b.time+tzOf(c),value:b.close}); } catch(e) {} }
+  async function cmpPoll(c, n = 4) { const k=S.cells[c.i].cmp,series=c.cmpS,key=c.key; if(!k||!series||c.replay)return; try { const B=await bars(k,S.cells[c.i].tf,'n='+n);if(c.cmpS!==series||c.key!==key||S.cells[c.i].cmp!==k||c.replay)return;const D=series.data(),end=D.length?D[D.length-1].time:-Infinity;for(const b of B)if(b.time+tzOf(c)>=end)series.update({time:b.time+tzOf(c),value:b.close}); } catch(e) {} }
   // the structure assistant (assets/ms-struct-assistant.js, the Desk's own): the facts of the active chart's market, read by the
   // markup module from closed D1 to M5 candles (CPM.facts), in the Desk's shape
   window.msStructFacts = () => { const c = act(), m = c && mk(c); return MK && m ? MK.facts(S.cells[S.act].k, m.label, m.dec) : null; };
@@ -2007,7 +2011,7 @@
     wire(); layout(S.lay); wl(); wlQuotes(); clock(); paperHost(); applyMode();
     new ResizeObserver(() => { sizeCells(); CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { margins(c, true); legend(c); } sessSoon(c); if (c && c.wm) try { mark(c); } catch (e) {} }); }).observe($('#cp-grid'));   // the watermark follows the cell's width
     setInterval(clock, 1000); setInterval(wlQuotes, 60e3);
-    let n = 0; setInterval(() => { n++; renew(); if (n % 60 === 0 && window.CPDisk) for (const c of CELLS) if (c.i < S.n && !c.stale && !c.replay && !c.past && c.key && S.cells[c.i].tf !== '1Y') window.CPDisk.put(c.key, c.bars); for (const c of CELLS) if (n % C.pollSec(tfOf(c).sec) === 0) poll(c); if (n % 20 === 0) for (const k of Object.keys(ES)) if (Date.now() - ES[k].at > 15e3 && !C.weekend(Date.now() / 1000)) { ES[k].close(); delete ES[k]; streams(); } }, 1000);
+    let n = 0; setInterval(() => { n++; renew(); if (n % 60 === 0 && window.CPDisk) for (const c of CELLS) if (c.i < S.n && !c.stale && !c.replay && !c.past && c.key && S.cells[c.i].tf !== '1Y') window.CPDisk.put(c.key, c.bars); for (const c of CELLS) if (document.hidden || n % C.pollSec(tfOf(c).sec) === 0) poll(c); if (n % 20 === 0) for (const k of Object.keys(ES)) if (Date.now() - ES[k].at > 15e3 && !C.weekend(Date.now() / 1000)) { ES[k].close(); delete ES[k]; streams(); } }, 1000);
   }
   // Research readout uses only the active chart's already-loaded data and its completed test metadata.
   // Never send source code, trade rows, account values, or other chart reports to the planner.

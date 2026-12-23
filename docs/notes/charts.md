@@ -2109,3 +2109,12 @@ Tests: `tests/trading-days.test.mjs`.
 - No market order and no close by hand at a price more than 15 minutes old (weekend, stopped feed). An order at a price may still rest.
 - A waiting order is not cancelled before the minutes since its last check are read; a target is not set without a price; a browser that
   cannot save says so.
+
+## Charts Pro after a hidden tab (23 Dec 2026)
+23 Dec 2026, batch 80 (`since` in `assets/cp-core.js`; `poll`, `watched`, `cmpPoll` in `assets/charts-pro.js`;
+`tests/charts-hidden-tab.test.mjs`). A hidden tab reads no prices.
+- **Holes**: back from a hidden tab a chart asked for its last four candles only, so a 1-minute chart left for 40 minutes had a hole of
+  38. It asks for every candle since its last answered read; after more than 4,900 candles it loads again.
+- **Line alerts in the background**: the chime, the browser notice and the flashing title are for a tab in the background, where the feed
+  had stopped, so they never came. A chart whose market has an alert on is read once a minute there (the browser's own limit).
+- **The compare line** never moved after it was drawn: each update began with an older candle, which the chart library refuses.
