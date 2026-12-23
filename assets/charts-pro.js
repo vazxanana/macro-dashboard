@@ -339,7 +339,7 @@
   const SESS = { asia: [120, 144, 255], london: [255, 190, 90], ny: [90, 200, 160] }, SESS_N = { asia: 'Asia', london: 'London', ny: 'New York' };
   function sessSoon(c) { if (c.sessQ) return; c.sessQ = requestAnimationFrame(() => { c.sessQ = 0; sessPaint(c); }); }
   function sessPaint(c) {
-    tagPaint(c); if (window.CPP) window.CPP.paint(c); if (window.CPI) window.CPI.paint(c); if (c.replay || c.pick || !c.rps.hidden) shadePaint(c);
+    tagPaint(c); if (window.CPP) window.CPP.paint(c); if (window.CPI) window.CPI.paint(c); if (window.CPLens) window.CPLens.paint(c); if (c.replay || c.pick || !c.rps.hidden) shadePaint(c);
     const cv = c.sessCv, w = c.host.clientWidth, h = c.host.clientHeight, dpr = Math.max(1, window.devicePixelRatio || 1); if (!w || !h) return;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
@@ -1250,7 +1250,7 @@
       return savedOk() && current ? window.AstraeaChartContext?.toAstraea(current.k,current.tf) : null;
     };
     const paint = () => { const paper = !!(window.msPaperOn && window.msPaperOn()), context = chartContext();
-      pop.innerHTML = `<h3>Tools</h3><button type="button" data-t="ideas">Explore…<small>Honest odds, big days, a clip of today, talk to the chart</small></button><h4>Chart</h4>${GUEST || VT ? '' : '<button type="button" data-t="link">Share these charts by link…</button>'}<button type="button" data-t="shot">Picture of the chart…<small>Up to 8K, to save, copy or share</small></button><button type="button" data-t="csv">Download the candles (CSV file)</button><button type="button" data-t="date">Go to a date…</button><button type="button" data-t="evidence">Chart data &amp; evidence<small>Coverage, source and elapsed candle export</small></button>
+      pop.innerHTML = `<h3>Tools</h3><button type="button" data-t="ideas">Explore…<small>Two futures, chart twin, trap spotter, big days and more</small></button><h4>Chart</h4>${GUEST || VT ? '' : '<button type="button" data-t="link">Share these charts by link…</button>'}<button type="button" data-t="shot">Picture of the chart…<small>Up to 8K, to save, copy or share</small></button><button type="button" data-t="csv">Download the candles (CSV file)</button><button type="button" data-t="date">Go to a date…</button><button type="button" data-t="evidence">Chart data &amp; evidence<small>Coverage, source and elapsed candle export</small></button>
         <h4>Alerts and testing</h4><button type="button" data-t="alerts">Alerts…</button><button type="button" data-t="strat">Strategy tester<small>Test a rule, your own indicator's setups or a strategy</small></button>${savedOk()?`<button type="button" data-t="astraea"${context?'':' disabled'}>Open this chart in Astraea<small>${context?'Copy market and timeframe only':'This market or timeframe is not supported in Astraea'}</small></button>`: ''}${GUEST ? '' : `<button type="button" data-t="pp" role="menuitemcheckbox" aria-checked="${paper}">Paper trading account<small>${paper ? 'On: play money, every order with a stop' : 'Off: practise trades with play money'}</small></button>`}
         <h4>Analysis</h4>${GUEST ? '<button type="button" data-t="similar">Has this happened before?<small>Find earlier moves of the same shape</small></button><button type="button" data-t="lock" class="lk">Structure assistant<small>Sign in to use it</small></button><button type="button" data-t="lock" class="lk">Market phase<small>Sign in to use it</small></button><button type="button" data-t="lock" class="lk">Paper trading account<small>Sign in to use it</small></button>' : '<button type="button" data-t="similar">Has this happened before?<small>Find earlier moves of the same shape</small></button><button type="button" data-t="trades">My trades<small>On the chart, with a review</small></button>' + '<button type="button" data-t="sa">Structure assistant<small>An AI reading of direction, structure and the cycle</small></button><button type="button" data-t="phase">Market phase<small>D1 to M15 for this market: side, stage, storyline</small></button>'}
         <h4>Setups</h4>${sets()}<button type="button" data-t="save">Save the charts as a setup…</button>`; };
@@ -1762,7 +1762,7 @@
     { k: 'lay', kind: 'row', head: 'Charts', phone: 'Charts', tb: '#cp-lay', opts: (tab) => tab ? [[1, 'One'], [2, 'Two'], [3, 'Three'], [4, 'Four']] : [[1, 'One chart'], [2, 'Two charts']],
       on: (n, tab) => (tab || n === 1 ? S.n === n : S.n >= 2), run: (a, b) => { closePop(); layout(+b.dataset.n); } },
     { k: 'mk', cls: 'mkm', phone: () => MK && `Markup: breaks, zones, the market cycle<small>${!mkFree(S.cells[S.act].k) ? 'Free on gold' : S.mk.on ? 'On' : 'Off'}</small>`, run: (a) => openMk(a) },
-    { k: 'ideas', phone: 'Explore<small>Honest odds, big days, a clip of today, talk to the chart</small>', tb: '#cp-b-shot', tbLabel: 'Explore: honest odds, big days, a clip of today', run: (a) => explore(a) },
+    { k: 'ideas', phone: 'Explore<small>Two futures, chart twin, trap spotter, big days and more</small>', tb: '#cp-b-shot', tbLabel: 'Explore: two futures, chart twin, trap spotter', run: (a) => explore(a) },
     { k: 'type', phone: 'Chart type, volume, sessions, levels', run: (a) => openType(a) },
     { k: 'rp', tb: '#cp-b-rp', tbLabel: () => (act().replay ? 'Exit replay' : 'Replay: the chart as it stood, one candle at a time'), run: tapBar('#cp-b-rp') },
     { k: 'look', phone: 'Colours and background', tb: '#cp-b-look', run: (a) => openLook(a) },
@@ -2185,7 +2185,7 @@
   let IDEA_H = null;
   function ideaHost() {
     if (IDEA_H) return IDEA_H; const inLogical = (c, f) => { const ts = c.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (r) ts.setVisibleLogicalRange(f(r)); };
-    return (IDEA_H = { C, S, act, shown, tfOf, tzOf, paneH, bars, note, need, loadHistory, guest: GUEST, view: !!VIEW, user: ACCT_U, closePop, placePop, openPop: (h, a, k) => { openPop(h, a, k); return pop; }, shell: (c) => $('.cp-plot', c.el) || c.el,
+    return (IDEA_H = { C, S, act, shown, tfOf, tzOf, paneH, bars, note, need, loadHistory, keepFocus, guest: GUEST, view: !!VIEW, user: ACCT_U, closePop, placePop, openPop: (h, a, k) => { openPop(h, a, k); return pop; }, shell: (c) => $('.cp-plot', c.el) || c.el,
       repaint: () => CELLS.forEach((c) => { if (c.i < S.n) sessSoon(c); }), place: (B, t, sec) => window.CPP.place(B, t, sec), trades: () => window.CPP.mine().then((T) => { window.CPI.mine(T); IDEA_H.repaint(); return T; }),
       past: goPast, leave: (c) => { if (c.replay) rp(c, 'exit'); }, run: (c) => { if (c.replay) { c.replay.speed = 2; rp(c, 'play'); } }, pet: window.AureumPageCompanion.pet, barAfter: (el) => $('.cp-bar').after(el),
       markup: (on) => { if (on && !mkFree(S.cells[S.act].k)) return 'Without an account the structure markup works on gold.'; S.mk.on = on; save(); bar(); mkAll(); return on ? 'The structure is marked: breaks and zones on closed candles.' : 'The markup is off.'; },
@@ -2201,7 +2201,7 @@
   }
   const follow = {};
   // the switches kept on this device come back with the page
-  const ideasOn = () => { let x = {}; try { x = JSON.parse(ls.get('cp-ideas') || '{}') || {}; } catch (e) {} if (x.odds || x.ghost || x.mood) ideas(); };
+  const ideasOn = () => { let x = {}; try { x = JSON.parse(ls.get('cp-ideas') || '{}') || {}; } catch (e) {} if (x.odds || x.ghost || x.mood || x.traps) ideas(); };
   function acctMenu(A) { const box = $('#cp-acct'), b = $('#cp-b-acct'), m = $('#cp-acct-m'); if (!box || !b || !m) return; const nm = A.name || A.u || 'You';
     document.body.append(m);   // out of the bar: its blur makes it the frame of anything fixed inside it, and it clips
     box.hidden = false; b.querySelector('.cp-acct-n').textContent = nm; b.querySelector('.cp-av').textContent = nm.trim().charAt(0).toUpperCase();
