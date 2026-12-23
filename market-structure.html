@@ -17473,6 +17473,7 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); (pre ? $('ms-jr-rs') : $('ms-jr-me')).focus();
   }
   dlg.addEventListener('close', function () { ST.pre = null; dlg.classList.remove('jr-pre'); });
+  if (window.msKeepText) window.msKeepText(dlg);
   var DESK_NAMES = { mosha: 'Mosha', eg: 'Engulfing', msnr: 'MSNR' };
   $('ms-jr-no').addEventListener('click', function () { dlg.close(); });
   $('ms-jr-go').addEventListener('click', function () {
@@ -17527,10 +17528,10 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
       rows.appendChild(li);
     });
   }
-  function post(body) { return fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); }); }
-  function note(c) {
+  function post(body) { return fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); }).catch(function () { return { ok: false, j: { error: 'No connection: nothing was saved. Try again.' } }; }); }   // offline it said nothing (23 Dec 2026)
+  function note(c, typed) {
     if (!window.msAsk) return;
-    window.msAsk('Note on this call (the call itself stays as stamped)', c.note || '', { title: 'Note', max: 500 }).then(function (t) { if (t == null) return; post({ note: { id: c.id, text: t } }).then(function (x) { if (x.ok) { c.note = x.j.call.note; draw(); } else if (window.msAlert) window.msAlert(x.j.error || 'Not saved.'); }); });
+    window.msAsk('Note on this call (the call itself stays as stamped)', typed != null ? typed : c.note || '', { title: 'Note', max: 500 }).then(function (t) { if (t == null) return; post({ note: { id: c.id, text: t } }).then(function (x) { if (x.ok) { c.note = x.j.call.note; draw(); } else if (window.msAlert) window.msAlert(x.j.error || 'Not saved.').then(function () { note(c, t); }); }); });   // the text comes back
   }
   function del(c) { post({ remove: c.id }).then(function (x) { if (x.ok) { c.withdrawn = x.j.call && x.j.call.withdrawn || 1; draw(); } else if (window.msAlert) window.msAlert(x.j.error || 'Not withdrawn.'); }); }
   function load() {

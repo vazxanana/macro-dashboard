@@ -1398,3 +1398,11 @@ screen asks every two minutes, an unchanged file is not downloaded, and the list
 button in focus and "What this is" as they were (`quiet` in `assets/desk-trades.js`, `again` and `kept` in `assets/mosha-sop.js`).
 Home's week brief was drawn once: now every five minutes and on coming back to the tab (`assets/ms-tj.js`). Home's date line waited for
 the gold reading: now it is set first (`renderHome`). The other pages were already right. Tests: `tests/desk-list-refresh.test.mjs`.
+
+## What you typed is not thrown away (23 Dec 2026)
+The trade journal's editor closed without a word on Escape, on a click beside it, and when text was selected in Notes and the mouse let go
+outside the box: a long note was gone. `msKeepText` in `assets/ms-dialog.js` guards a form dialog: with text typed since it opened, Escape,
+the backdrop and the × ask "Close without saving?", leaving the page asks too, and a press that began inside never counts as the backdrop.
+Used by the journal's editor, "Log a call" and ChronosTrade's "Teach the Mosha desk"; Cancel still closes at once. A save that fails says so
+in words ("Not saved: no connection. What you typed is still here"). A note on a stamped call, or its withdrawal, said nothing when offline:
+now it says so and the note's text comes back. **A new form dialog should call `msKeepText`.** Tests: `tests/keep-text.test.mjs`.

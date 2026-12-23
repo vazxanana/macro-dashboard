@@ -74,7 +74,7 @@
   });
 })();
 </script>
-<script src="/assets/ms-dialog.js?v=a6bbabd421"></script>
+<script src="/assets/ms-dialog.js?v=7a86810dfa"></script>
 <script src="/assets/backtest-engine.js?v=582cccf4a5" defer></script>
 <script src="/assets/ms-draw.js?v=c455b8fd02" defer></script>
 <script src="/assets/ms-quick.js?v=9172a2d608" defer></script>
@@ -84,7 +84,7 @@
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-charts-guide.js?v=6b9635c518" defer></script>
 <script src="/assets/ms-journal.js?v=99cc3607f5" defer></script>
-<script src="/assets/ms-tj.js?v=2600ac6f2d" defer></script>
+<script src="/assets/ms-tj.js?v=3678288062" defer></script>
 <script src="/assets/tester-link.js?v=2162fe6cd7" defer></script>
 <!-- The desks' scripts (Mosha, Engulfing, MSNR: about 500 KB) load only when a desk is opened (3 Dec 2026, cleanup): they wait in a
      template, so the build still stamps their addresses, and window.msDeskLoad() adds them in this order, once. -->
@@ -17541,6 +17541,7 @@ function msNextSetup(bars, A) {
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); (pre ? $('ms-jr-rs') : $('ms-jr-me')).focus();
   }
   dlg.addEventListener('close', function () { ST.pre = null; dlg.classList.remove('jr-pre'); });
+  if (window.msKeepText) window.msKeepText(dlg);
   var DESK_NAMES = { mosha: 'Mosha', eg: 'Engulfing', msnr: 'MSNR' };
   $('ms-jr-no').addEventListener('click', function () { dlg.close(); });
   $('ms-jr-go').addEventListener('click', function () {
@@ -17595,10 +17596,10 @@ function msNextSetup(bars, A) {
       rows.appendChild(li);
     });
   }
-  function post(body) { return fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); }); }
-  function note(c) {
+  function post(body) { return fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); }).catch(function () { return { ok: false, j: { error: 'No connection: nothing was saved. Try again.' } }; }); }   // offline it said nothing (23 Dec 2026)
+  function note(c, typed) {
     if (!window.msAsk) return;
-    window.msAsk('Note on this call (the call itself stays as stamped)', c.note || '', { title: 'Note', max: 500 }).then(function (t) { if (t == null) return; post({ note: { id: c.id, text: t } }).then(function (x) { if (x.ok) { c.note = x.j.call.note; draw(); } else if (window.msAlert) window.msAlert(x.j.error || 'Not saved.'); }); });
+    window.msAsk('Note on this call (the call itself stays as stamped)', typed != null ? typed : c.note || '', { title: 'Note', max: 500 }).then(function (t) { if (t == null) return; post({ note: { id: c.id, text: t } }).then(function (x) { if (x.ok) { c.note = x.j.call.note; draw(); } else if (window.msAlert) window.msAlert(x.j.error || 'Not saved.').then(function () { note(c, t); }); }); });   // the text comes back
   }
   function del(c) { post({ remove: c.id }).then(function (x) { if (x.ok) { c.withdrawn = x.j.call && x.j.call.withdrawn || 1; draw(); } else if (window.msAlert) window.msAlert(x.j.error || 'Not withdrawn.'); }); }
   function load() {

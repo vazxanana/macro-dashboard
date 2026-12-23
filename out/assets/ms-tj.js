@@ -581,7 +581,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   function dlg() {
     let d = $('tj-dlg'); if (d) return d;
     d = D.createElement('dialog'); d.id = 'tj-dlg'; d.className = 'tj-dlg'; d.setAttribute('aria-labelledby', 'tj-dt'); D.body.appendChild(d);
-    d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+    if (root.msKeepText) d._keep = root.msKeepText(d, { backdrop: true }); else d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
     return d;
   }
   function edit(x) {
@@ -618,10 +618,10 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
       <div class="tj-foot">${!isNew ? '<button type="button" class="tj-btn danger" id="tj-del">Delete</button>' : ''}<span class="sp"></span><button type="button" class="tj-btn" id="tj-cancel">Cancel</button><button type="submit" class="tj-btn pri" id="tj-save">${isNew ? 'Save to journal' : 'Save changes'}</button></div>
     </form>`;
     const close = () => d.close();
-    $('tj-x').addEventListener('click', close); $('tj-cancel').addEventListener('click', close);
+    $('tj-x').addEventListener('click', () => { if (d._keep) d._keep.ask(); else close(); }); $('tj-cancel').addEventListener('click', close);
     const del = $('tj-del'); if (del) del.addEventListener('click', async () => {
       if (root.msConfirm && !(await root.msConfirm(e.src === 'ct' ? 'Delete your notes on this trade? The trade stays in the list while cTrader still shows it.' : 'Delete this trade from your journal?', { title: 'Delete', ok: 'Delete', danger: true }))) return;
-      try { await api('POST', { remove: e.id }); J.entries = (J.entries || []).filter((y) => y.id !== e.id); close(); drawJournal(); } catch (er) { $('tj-ferr').textContent = er.message; } });
+      try { await api('POST', { remove: e.id }); J.entries = (J.entries || []).filter((y) => y.id !== e.id); close(); drawJournal(); } catch (er) { $('tj-ferr').textContent = er.status ? er.message : 'Not deleted: no connection. Try again.'; } });
     $('tj-form').addEventListener('submit', async (ev) => {
       ev.preventDefault(); const f = new FormData(ev.target), g = (k) => { const v = f.get(k); return v == null ? '' : String(v).trim(); };
       const num = (k) => { const v = g(k).replace(',', '.'); return v === '' ? null : Number(v); };
@@ -632,7 +632,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
       if (man && body.net != null && !isFinite(body.net)) { $('tj-ferr').textContent = 'The result is a number, for example -25.40.'; return; }
       const sv = $('tj-save'); sv.disabled = true; $('tj-ferr').textContent = '';
       try { const r = await api('POST', { save: body }); const list = (J.entries || []).filter((y) => y.id !== r.entry.id); list.push(r.entry); J.entries = list; close(); if (onLive && man && LJ.key) { const picker = $('live-journal-account'); picker.value = ''; picker.dispatchEvent(new Event('change')); } else drawJournal(); }
-      catch (er) { $('tj-ferr').textContent = er.message; sv.disabled = false; }
+      catch (er) { $('tj-ferr').textContent = er.status ? 'Not saved: ' + er.message : 'Not saved: no connection. What you typed is still here; try again.'; sv.disabled = false; }
     });
     d.showModal();
     const firstIn = d.querySelector(man && !x ? 'input[name="symbol"]' : 'input[name="setup"]'); if (firstIn) firstIn.focus();
