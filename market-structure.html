@@ -1399,6 +1399,7 @@ window.msFetchUsers = function () {
   // member's own `perms` from the user list. The page gates on html[data-deny~="key"]; existing ict / ct flags follow.
   var E = window.msPerms(R, owner); window.MS_PERMS = E;
   document.documentElement.dataset.deny = window.MS_PERM_KEYS.filter(function (k) { return !E[k]; }).join(' ');
+  window.MS_OBS_WAIT = !!(owner || R) && !!E.obsidian;   // Home's figures are Obsidian's for this account: no answer until they are read (#ms-obs-js)
   document.documentElement.dataset.allow = window.MS_PERM_KEYS.filter(function (k) { return E[k]; }).join(' ');
   if (E.ict) document.documentElement.dataset.ict = '1';   // ICT desk access (a separate edge, owner 6 Nov)
   if (!owner && E.ict === 'read') document.documentElement.dataset.ictRo = '1';   // read-only desk (Orlando)
@@ -2374,7 +2375,7 @@ html:not([data-mode="admin"]):not([data-ict]) .dsk, html[data-deny~="desks"]:not
 .gs-tf i.u { color: #3fbf8f; border-color: rgba(63,191,143,.45); } .gs-tf i.d { color: #ff6b81; border-color: rgba(255,107,129,.45); }
 .gs-sess { font: 500 12.5px Inter, sans-serif; color: #8d95a5; }
 .gs-sess b { color: #e9c46a; font-weight: 600; }
-.gs-proof { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; max-width: 560px; }
+.gs-proof { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; max-width: 560px; }
 .gs-proof[hidden] { display: none; }
 .gs-pk { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: rgba(15,17,22,.62); border: 1px solid rgba(255,255,255,.08); min-width: 0; }
 .gs-pk span { font: 600 11px Inter, sans-serif; letter-spacing: .02em; color: #8d95a5; }
@@ -2389,7 +2390,6 @@ html:not([data-mode="admin"]):not([data-ict]) .dsk, html[data-deny~="desks"]:not
 .gs-tape-in { display: inline-flex; gap: 26px; padding: 8px 14px; white-space: nowrap; font: 600 12px "JetBrains Mono", ui-monospace, monospace; color: #a6adbb; width: max-content; }
 .gs-tape-in i { font-style: normal; color: #f4f5f8; } .gs-tape-in .u { color: #3fbf8f; } .gs-tape-in .d { color: #ff6b81; }
 .gs-tape-in > span { color: #6f7686; }
-@media (max-width: 560px) { .gs-proof { grid-template-columns: 1fr 1fr; } .gs-proof .gs-pk:last-child { grid-column: 1 / -1; } }
 /* card refinements */
 .gate-card { width: 100% !important; border-radius: 18px !important; padding: 30px 30px 20px !important; box-shadow: 0 40px 100px -20px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.04) inset !important; }
 .gate-card h1 { font-size: 26px !important; letter-spacing: -0.02em; }
@@ -2773,11 +2773,11 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
   <aside class="gate-side" aria-label="About the desk">
     <div class="gs-brand"><i class="ms-coin" aria-hidden="true"></i><span class="wm"><b>Aureum</b><small>Desk</small></span></div>
     <h2 class="gs-h">Your trading desk, <em>live</em>.</h2>
-    <p class="gs-p">Market structure on every timeframe, an AI council paper-trading every setup, and dedicated desks for gold, crypto scalping and ICT.</p>
+    <p class="gs-p">Live charts, the macro picture in plain words, a replay lab to practise in, and a council that trades on paper around the clock.</p>
     <ul class="gs-list">
       <li><i class="gs-i gs-i1" aria-hidden="true"></i><span><b>AI council</b> places, manages and reviews paper trades around the clock</span></li>
       <li><i class="gs-i gs-i2" aria-hidden="true"></i><span><b>D1 → M1 structure</b> with breakouts, origins and the next setup</span></li>
-      <li><i class="gs-i gs-i3" aria-hidden="true"></i><span><b>Focus mode</b>, market pulse and the session clock in one view</span></li>
+      <li><i class="gs-i gs-i3" aria-hidden="true"></i><span><b>ChronosTrade</b> replays past days, so you can practise without real money</span></li>
     </ul>
     <div class="gs-live" id="gs-live" aria-live="off">
       <div class="gs-tk"><span class="gs-dot" aria-hidden="true"></span><span class="gs-sym">XAU/USD</span><b class="gs-px" id="gs-px">—</b><span class="gs-tf" id="gs-tf"></span></div>
@@ -2786,7 +2786,6 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
     <!-- what the desk is doing right now, from public council-data (8 Nov, owner: make guests want to join) -->
     <div class="gs-proof" id="gs-proof">
       <div class="gs-pk" id="gs-pk-open"><span>Open now</span><b id="gs-p-open">—</b><small id="gs-p-open-s">paper trades, main system</small></div>
-      <div class="gs-pk" id="gs-pk-ict"><span>ICT replay · a backtest</span><b id="gs-p-ict">—</b><small id="gs-p-ict-s">&nbsp;</small></div>
       <div class="gs-pk" id="gs-pk-last"><span>Last paper trade</span><b id="gs-p-last">—</b><small id="gs-p-last-s">&nbsp;</small></div>
     </div>
     <div class="gs-tape" id="gs-tape" aria-hidden="true" hidden><div class="gs-tape-in" id="gs-tape-in"></div></div>
@@ -3140,41 +3139,35 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
       document.getElementById('gs-px').textContent = (+m.price).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
       var t = m.trend || {}; document.getElementById('gs-tf').innerHTML = [['D1', t['1d']], ['H4', t['4h']], ['H1', t['1h']]].map(function (z) { return '<i class="' + (z[1] > 0 ? 'u' : z[1] < 0 ? 'd' : '') + '" title="' + z[0] + (z[1] > 0 ? ' up' : z[1] < 0 ? ' down' : ' flat') + '">' + z[0] + (z[1] > 0 ? '▲' : z[1] < 0 ? '▼' : '') + '</i>'; }).join(''); })
       .catch(function () { var dot = document.querySelector('.gs-dot'); if (dot) dot.classList.add('off'); }); }
-  // What the sign-in card may say about the desk (pure; tests/qa-sweep.test.mjs runs it). T = trades.json rows or null, I = ict/replay.json
-  // or null. Main system only: no shadow trade is counted or named, no system name is shown. Keep MAIN in step with SYS_K.
-  window.msGateProof = function (T, I, now) {
-    var MAIN = ['replica', 'mosha-bo', 'mcycle', 'trend', 'gtrend', 'gtrend5', 'gtl', 'geg', 'gmp'], out = { open: null, ict: null, last: null };
+  // What the sign-in card may say about the desk (pure; tests/qa-sweep.test.mjs runs it). T = trades.json rows or null.
+  // Main system only: no shadow trade is counted or named, no system name is shown. Keep MAIN in step with SYS_K.
+  window.msGateProof = function (T, now) {
+    var MAIN = ['replica', 'mosha-bo', 'mcycle', 'trend', 'gtrend', 'gtrend5', 'gtl', 'geg', 'gmp'], out = { open: null, last: null, quiet: false };
     if (Array.isArray(T)) { var M = T.filter(function (t) { return t && !t.shadow && (MAIN.indexOf(t.k) >= 0 || t.k === 'main'); });   // 'main': the server's cut copy names no system (api/_guestcut.js)
       var open = M.filter(function (t) { return t.status === 'open'; }).length, wait = M.filter(function (t) { return t.status === 'pending'; }).length;
       out.open = { v: String(open), s: wait ? wait + ' waiting for ' + (wait === 1 ? 'its' : 'their') + ' entry' : 'paper trades, main system' };
       var last = M.filter(function (t) { return t.opened; }).sort(function (x, y) { return y.opened - x.opened; })[0];
       if (last) { var ago = Math.max(1, Math.round((now - last.opened) / 60));
         out.last = { v: (last.side === 'sell' ? '▼ ' : '▲ ') + (last.label || String(last.market || '').toUpperCase()), s: (last.side === 'sell' ? 'sell' : 'buy') + ' · ' + (ago < 60 ? ago + ' min ago' : ago < 1440 ? Math.round(ago / 60) + ' h ago' : Math.round(ago / 1440) + ' d ago') }; } }
-    var tot = I && I.totals; if (tot && tot.n > 0 && isFinite(tot.R)) { var d = I.from ? new Date(I.from + 'T00:00:00Z') : null, since = d && isFinite(d) ? ' since ' + d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
-      out.ict = { v: (tot.R > 0 ? '+' : tot.R < 0 ? '−' : '') + Math.abs(Math.round(tot.R)) + 'R', cls: tot.R > 0 ? 'pos' : tot.R < 0 ? 'neg' : '', s: tot.n + ' trades' + since + ' · before costs',
-        tip: 'The ICT desk\'s rules replayed on past candles' + since + ': ' + tot.n + ' closed trades' + (tot.wins != null ? ', ' + Math.round(100 * tot.wins / tot.n) + '% won' : '') + ', before trading costs. A backtest, not trades that were taken; it is not a forecast.' }; }
+    // 23 Dec 2026: nothing open and the last trade over a week old says nothing about the desk now: the row is not shown
+    out.quiet = !!(out.open && !+out.open.v && !(last && now - last.opened < 7 * 86400));
     return out; };
-  // live proof for guests: open paper trades, the ICT replay record, the latest signal, and a market tape (public council-data)
-  // 11 Nov: the three boxes hold their place from the first paint (the card no longer jumps when they fill), the open trades and
-  // the last signal come from the same trades / snapshot requests the page already makes (window.msData), and the ICT replay record
-  // (one line read from a 2 MB file) is asked for last, once the page has loaded and the browser is idle
+  // live proof for guests: open paper trades, the latest signal, and a market tape (public council-data)
+  // 11 Nov: the boxes hold their place from the first paint (the card no longer jumps when they fill), the open trades and
+  // the last signal come from the same trades / snapshot requests the page already makes (window.msData)
   var set = function (id, v, cls) { var el = document.getElementById(id); if (el) { el.textContent = v; if (cls != null) el.className = cls; } };
-  var later = function (f) { var go = function () { if (window.requestIdleCallback) window.requestIdleCallback(f, { timeout: 4000 }); else setTimeout(f, 600); }; if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); };
   // 11 Nov 2026 (guest pass): a visitor is shown the main system only, as on the guest page (the card counted every open shadow
-  // trade and named the latest shadow signal); the ICT replay says it is a backtest, since when and before costs (msGateProof)
-  function ictProof() { if (!R.dataset.gate) return; window.msData.json('ict/replay.json').then(function (I) {
-    var G = window.msGateProof(null, I, 0).ict; if (!G) return; set('gs-p-ict', G.v, G.cls); set('gs-p-ict-s', G.s); var pk = document.getElementById('gs-pk-ict'); if (pk) pk.title = G.tip; }); }
+  // trade and named the latest shadow signal). No backtest figure since 23 Dec 2026
   function proof() { if (!R.dataset.gate) return;
     var get = function (f) { return window.msData.json(f); };
     Promise.all([get('trades.json'), get('snapshot.json')]).then(function (a) {
       var box = document.getElementById('gs-proof'); if (!box) return;
       if (a[0] == null && a[1] == null && !box.dataset.on) { box.hidden = true; return; }   // nothing could be read: no row of empty boxes
-      var T0 = Array.isArray(a[0]) ? a[0] : a[0] && a[0].trades, S = a[1] || null, G = window.msGateProof(T0, null, Date.now() / 1000);
+      var T0 = Array.isArray(a[0]) ? a[0] : a[0] && a[0].trades, S = a[1] || null, G = window.msGateProof(T0, Date.now() / 1000);
       // trades.json itself not read: the two boxes keep their dash (never "0")
       set('gs-p-open', G.open ? G.open.v : '—'); if (G.open) set('gs-p-open-s', G.open.s); box.dataset.on = '1';
-      later(ictProof);
       if (G.last) { set('gs-p-last', G.last.v); set('gs-p-last-s', G.last.s); }
-      box.hidden = false;
+      box.hidden = G.quiet;
       var M = S && S.markets, tape = document.getElementById('gs-tape-in'); if (M && tape) { var rows = Object.keys(M).map(function (k) { var m = M[k]; if (!m || !m.price) return ''; var ch = m.chg != null ? m.chg : m.change != null ? m.change : null; return '<i>' + (m.label || k.toUpperCase()) + '</i> ' + (+m.price).toLocaleString(undefined, { maximumFractionDigits: m.price > 100 ? 1 : 5 }) + (ch != null ? ' <span class="' + (ch > 0 ? 'u' : ch < 0 ? 'd' : '') + '">' + (ch > 0 ? '+' : '') + (+ch).toFixed(2) + '%</span>' : ''); }).filter(Boolean);
         if (rows.length) { tape.innerHTML = rows.join('<span aria-hidden="true">·</span>'); document.getElementById('gs-tape').hidden = false; } }
     }); }
@@ -9448,9 +9441,11 @@ function msNextSetup(bars, A) {
     guestCard(x, GV.bars && GV.bars.length ? GV.bars[GV.bars.length - 1].close + GV.off : (window.MDQ && MDQ.q && MDQ.q.xau && MDQ.q.xau.price) || null);
   }
   setInterval(() => { try { renderGuest(); } catch (e) {} }, 60e3);
+  window.msRenderToday = () => { if (COUNCIL.trades) renderToday(); };
   // Home "Today" strip (6 Nov renovation): floating now, and closed R today / this week / this month, live + shadow
   function renderToday() {
     const el = document.getElementById(PUB ? 'g-today' : 'h-today'); if (!el) return;
+    if (!PUB && window.MS_OBS_WAIT) return;   // 23 Dec 2026: Home said "Nothing closed today" for 15 s, then the real result
     const fR = PUB ? (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}R` : (v) => rTxt(v), cls = (v) => (v > 0.004 ? 'pos' : v < -0.004 ? 'neg' : '');
     const now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()) / 1000, w0 = d0 - ((now.getDay() + 6) % 7) * 86400, m0 = new Date(now.getFullYear(), now.getMonth(), 1) / 1000;
     // 7 Nov (owner: "our main edge looks horrible"): the headline is the main systems only (sysClosed: live system trades +
@@ -16635,13 +16630,20 @@ html[data-role="public"] .ms-cn { display: none; }
   // paper) are never added into one figure: our own rows come first, then the shadow rows by the size of the floating result
   function openRows(items) {
     var G = {}, order = [];
-    (items || []).forEach(function (i) { var x = i && i.x; if (!x || x.tracker) return; var k = x.market + '|' + x.side + '|' + (x.shadow ? 's' : 'o'); if (!G[k]) { G[k] = { x: x, n: 0, sh: !!x.shadow, fl: null, id: x.id }; order.push(k); }
+    (items || []).forEach(function (i) { var x = i && i.x; if (!x || x.tracker) return; var k = x.market + '|' + x.side + '|' + (x.shadow ? 's' : x.obs ? 'b' : 'o'); if (!G[k]) { G[k] = { x: x, n: 0, sh: !!x.shadow, fl: null, id: x.id }; order.push(k); }
       var g = G[k]; g.n++; if (typeof i.fl === 'number') g.fl = (g.fl || 0) + i.fl; });
     return order.map(function (k) { return G[k]; }).sort(function (a, b) { return (a.sh - b.sh) || (Math.abs(b.fl || 0) - Math.abs(a.fl || 0)); });
   }
+  // What Home calls open (23 Dec 2026): Obsidian's open trades (for an account that may see them) before the council's own and the shadow
+  // records. null while they are still being read, so Home never says "none open" too early. The Council's panes keep MS_LIVE.
+  window.msHomeLive = function () {
+    var L = window.MS_LIVE, F = window.FLOAT, O = window.MS_OBS_OPEN || []; if (!L || window.MS_OBS_WAIT) return null;
+    var fl = O.reduce(function (s, i) { return s + i.fl; }, 0);
+    return { items: O.concat(L.items || []), F: F ? { open: (F.open || 0) + O.length, sh: F.sh, tot: (F.tot || 0) + fl, liveTot: (F.liveTot || 0) + fl, risk: F.risk } : null };
+  };
   function rowHTML(g) {
     var note = [g.n > 1 ? g.n + ' trades' : '', g.sh ? 'shadow' : ''].filter(Boolean).join(' · ');
-    return '<li><a href="#trade/' + encodeURIComponent(g.id) + '"><span class="chip ' + esc(g.x.side) + '">' + esc(String(g.x.side).toUpperCase()) + '</span><span class="ps-r-t">' + esc(g.x.label) + (note ? '<small>' + esc(note) + '</small>' : '') + '</span>'
+    return '<li><a href="' + (g.x.obs ? '#obsidian' : '#trade/' + encodeURIComponent(g.id)) + '"><span class="chip ' + esc(g.x.side) + '">' + esc(String(g.x.side).toUpperCase()) + '</span><span class="ps-r-t">' + esc(g.x.label) + (note ? '<small>' + esc(note) + '</small>' : '') + '</span>'
       + (g.fl == null ? '<span class="ps-r-r wait">waiting for its entry</span>' : '<span class="ps-r-r ' + cls(g.fl) + '">' + rT(g.fl) + '</span>') + '</a></li>';
   }
   // what waits on the person: the week pane's own list (Coach proposals, a decaying live system, ICT filters, data feeds, pauses)
@@ -16702,10 +16704,10 @@ html[data-role="public"] .ms-cn { display: none; }
   }
   function drawOpen() {
     var Lv = window.MS_LIVE, F = window.FLOAT, ul = $('ps-o-list'); if (!Lv || !ul) return;
-    var G = openRows(Lv.items), n = F ? F.open : 0, sh = F ? F.sh : 0, S = stopped();
-    ul.removeAttribute('aria-busy');
-    set('ps-o-list', G.length ? G.slice(0, 3).map(rowHTML).join('') : '<li class="ps-none">No open positions right now.</li>');
-    set('ps-o-n', F ? (n ? pl(n, 'trade') + ' · floating <b class="' + cls(F.liveTot || 0) + '">' + rT(F.liveTot || 0) + '</b>' : sh ? (S.sh ? 'only shadows from before 3 Dec' : 'none of our own') : '') : '');
+    var n = F ? F.open : 0, sh = F ? F.sh : 0, S = stopped(), H = window.msHomeLive(), HF = H && H.F, G = H ? openRows(H.items) : [];
+    if (H) { ul.removeAttribute('aria-busy');
+    set('ps-o-list', G.length ? G.slice(0, 3).map(rowHTML).join('') : '<li class="ps-none">No open positions right now.</li>'); }
+    set('ps-o-n', HF ? (HF.open ? pl(HF.open, 'trade') + ' · floating <b class="' + cls(HF.liveTot || 0) + '">' + rT(HF.liveTot || 0) + '</b>' : sh ? (S.sh ? 'only shadows from before 3 Dec' : 'none of our own') : '') : '');
     var all = $('ps-o-all'); if (all) { all.hidden = G.length <= 3 && !sh; all.textContent = sh ? 'All ' + (n + sh) + ' open trades (' + sh + ' shadow, ' + (S.sh ? 'run to their exit' : 'followed on paper') + ')' : 'All open trades'; }
     // Council overview: the same answer above the list
     var word = n ? pl(n, 'trade') + ' open' : 'No trade of ours is open';
@@ -16845,17 +16847,27 @@ html[data-role="public"] .ms-cn { display: none; }
 <script id="ms-obs-js">
 // The council is Obsidian (4 Dec 2026): for an account the owner allowed Obsidian, Home's headline (renderToday, the phone's answer)
 // reads Obsidian's FORWARD record (records with src 'live', closed, with an R): never a replay. Read once after the page settles and
-// every ten minutes (the file is about 300 KB compressed). An account without the permission keeps the council's figures.
+// every four minutes while the page is on screen (the file is about 300 KB compressed). Its open trades join Home's too (23 Dec 2026). An account without the permission keeps the council's figures.
 (function () {
   var H = document.documentElement; if (H.dataset.mode !== 'admin' || !window.msData) return;
   var ok = function () { var d = ' ' + (H.dataset.deny || '') + ' '; return d.indexOf(' obsidian ') < 0; };
   var F = { stopped: 'loss', target: 'win', time: null };
   window.msObsClosed = function (recs) { return (recs || []).filter(function (r) { return r && r.src === 'live' && r.status && r.status !== 'open' && r.endT > 0 && r.R != null && isFinite(+r.R); })
     .map(function (r) { var R = +r.R; return { id: r.id, k: r.kind, market: null, R: R, closed: +r.endT, status: F[r.status] || (R > 0 ? 'win' : R < 0 ? 'loss' : 'be') }; }); };
-  function load() { if (!ok()) { window.MS_OBS_CLOSED = null; return; }
-    window.msData.json('obsidian/desk.json').then(function (d) { if (!d || !Array.isArray(d.records)) return; window.MS_OBS_CLOSED = window.msObsClosed(d.records);
+  // its open trades, in the shape of MS_LIVE's items; the floating result is the desk's own, refreshed with the file every few minutes
+  var LAB = { xau: 'XAU/USD', nas100: 'NAS100', usdcad: 'USD/CAD' };
+  window.msObsOpen = function (recs) { return (recs || []).filter(function (r) { return r && r.src === 'live' && r.status === 'open' && isFinite(+r.entry) && isFinite(+r.stop); })
+    .map(function (r) { var m = r.market || 'xau', id = String(r.id || ''), k = id.indexOf(':'); if (!r.market && k > 0) m = id.slice(0, k);
+      return { x: { id: r.id, obs: true, market: m, label: LAB[m] || m.toUpperCase(), side: r.side < 0 ? 'sell' : 'buy', entry: +r.entry, stop: +r.stop, t1: r.target != null ? +r.target : null, opened: +r.t, status: 'open' }, fl: r.float != null && isFinite(+r.float) ? +r.float : 0 }; })
+    .sort(function (a, b) { return b.x.opened - a.x.opened; }); };
+  // Home draws again as soon as the file is in, or without it when it cannot be read
+  function done() { window.MS_OBS_WAIT = false; try { if (window.msRenderToday) window.msRenderToday(); if (window.MS_LIVE) document.dispatchEvent(new CustomEvent('ms:live')); } catch (e) {} }
+  function load() { if (!ok()) { window.MS_OBS_CLOSED = null; window.MS_OBS_OPEN = null; done(); return; }
+    window.msData.json('obsidian/desk.json').catch(function () { return null; }).then(function (d) { if (!d || !Array.isArray(d.records)) { if (window.MS_OBS_WAIT) done(); return; }
+      window.MS_OBS_CLOSED = window.msObsClosed(d.records); window.MS_OBS_OPEN = window.msObsOpen(d.records); done();
       var f = document.querySelector('#hs-s .hs-f'); if (f) f.textContent = 'Obsidian\'s forward paper record, before costs. Backtest replays are not counted here.'; }); }
-  setTimeout(load, 1500); setInterval(load, 10 * 60e3);
+  setTimeout(load, /^#?(home)?$/.test(location.hash) ? 0 : 1500); setTimeout(function () { if (window.MS_OBS_WAIT) done(); }, 15e3);   // a file that never comes does not hold Home
+  setInterval(function () { if (!document.hidden) load(); }, 4 * 60e3);
 })();
 </script>
 <script id="ms-hs-js">
@@ -16877,7 +16889,7 @@ html[data-role="public"] .ms-cn { display: none; }
   }
   // the split the phone uses: ours first, then the shadow rows apart, with their own count and floating figure
   function open() {
-    var Lv = window.MS_LIVE, F = window.FLOAT; if (!Lv) return;
+    var Lv = window.msHomeLive ? window.msHomeLive() : window.MS_LIVE, F = window.msHomeLive ? Lv && Lv.F : window.FLOAT; if (!Lv) return;
     var G = P.openRows(Lv.items), ours = G.filter(function (g) { return !g.sh; }), sh = G.filter(function (g) { return g.sh; });
     var n = F ? F.open : ours.reduce(function (s, g) { return s + g.n; }, 0), shn = F ? F.sh : sh.reduce(function (s, g) { return s + g.n; }, 0);
     var ul = $('hs-o-list'); if (ul) ul.removeAttribute('aria-busy');
@@ -17015,7 +17027,13 @@ html:root body #hz-tog button[aria-pressed="true"], html:root body #hz-fl button
 #v-home .hz-l .hs-a.hz-q { font-size: clamp(32px, 3vw, 42px); line-height: 1.08; min-height: 0; }
 #v-home .hz-alt { margin: 10px 0 0; font: 400 17px/1.4 var(--au-font); color: var(--au-ink-2); font-variant-numeric: tabular-nums; }
 #v-home .hz-alt b { font-weight: 600; } #v-home .hz-alt:empty { display: none; }
-html[data-deny~="charts"] #v-home .hz-hero { grid-template-columns: minmax(0, 1fr); margin-bottom: 10px; } html[data-deny~="charts"] #v-home .hz-l { max-width: 780px; }
+html[data-deny~="charts"] #v-home .hz-hero { grid-template-columns: minmax(0, 1fr); margin-bottom: 10px; }
+/* without the charts the week stands beside the answer, where the gold chart is for the others (23 Dec 2026) */
+@media (min-width: 1100px) { html[data-deny~="charts"]:not([data-role="public"]) #v-home .hs-home:has(> #hs-wk:not([hidden])) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 28px; align-items: start; }
+  html[data-deny~="charts"]:not([data-role="public"]) #v-home .hs-home:has(> #hs-wk:not([hidden])) > * { grid-column: 1 / -1; }
+  html[data-deny~="charts"]:not([data-role="public"]) #v-home .hs-home:has(> #hs-wk:not([hidden])) > .hz-hero { grid-column: 1; grid-row: 1; }
+  html[data-deny~="charts"]:not([data-role="public"]) #v-home .hs-home:has(> #hs-wk:not([hidden])) > #hs-wk { grid-column: 2; grid-row: 1; margin: 8px 0 0; } }
+ html[data-deny~="charts"] #v-home .hz-l { max-width: 780px; }
 .hz-msg { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 14px; margin-top: 22px; }
 .hz-av { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--hz-on); background: radial-gradient(circle at 35% 30%, var(--au-bg), color-mix(in srgb, var(--au-accent) 55%, var(--au-bg))); box-shadow: var(--au-shadow); }
 .hz-mh { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 0; min-height: 44px; font: 500 17px var(--au-font); color: var(--au-ink); }
@@ -17066,7 +17084,9 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
     cache[k] = { p: p }; return p;
   }
   // our own open gold trade (never a shadow record), if there is one
-  function goldTrade() { var L = window.MS_LIVE, it = L ? (L.items || []).filter(function (i) { return i && i.x && !i.x.tracker && !i.x.shadow && i.x.market === 'xau' && typeof i.fl === 'number' && isFinite(+i.x.entry) && isFinite(+i.x.stop); }) : []; return it.length ? it[0].x : null; }
+  var LIVE = function () { return window.msHomeLive ? window.msHomeLive() : window.MS_LIVE; };
+  function goldTrades() { var L = LIVE(), it = L ? (L.items || []).filter(function (i) { return i && i.x && !i.x.tracker && !i.x.shadow && i.x.market === 'xau' && typeof i.fl === 'number' && isFinite(+i.x.entry) && isFinite(+i.x.stop); }) : []; return it.map(function (i) { return i.x; }); }
+  function goldTrade() { return goldTrades()[0] || null; }
   function draw(b) {
     var W = 900, H = 380, padR = 76, padB = 24, padT = 10, x = goldTrade(), n = b.length, lv = [];
     if (x) { lv.push(['Stop', +x.stop, css('--au-loss')], [x.side === 'sell' ? 'Sell' : 'Buy', +x.entry, css('--au-ink')]); var tg = +(x.t1 || x.tp1); if (isFinite(tg) && tg > 0) lv.push(['Target', tg, css('--au-gain')]); }
@@ -17097,7 +17117,7 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
       cv.appendChild(el('text', { x: W - padR + 4 + (padR - 6) / 2, y: yl + 4, fill: bg, 'font-size': 12, 'font-weight': 600, 'text-anchor': 'middle' }, l[0])); });
     var c0 = b[n - 1], ref = b[Math.max(0, n - 25)].close, ch = (c0.close - ref) / ref * 100;
     cv.appendChild(el('circle', { cx: cx(n - 1), cy: y(c0.close), r: 4.5, fill: css('--au-ink') }));
-    $('hz-px').innerHTML = '<b>' + px(c0.close, 2) + '</b> <span class="' + (ch >= 0 ? 'pos' : 'neg') + '">' + (ch >= 0 ? '+' : '−') + Math.abs(ch).toFixed(2) + '% over the last 24 candles</span>' + (x ? '' : ' <span class="hz-dim">· no gold trade of ours is open</span>');   // 6 Dec 2026: "+1.39%" like Markets now, and a dot before the note
+    $('hz-px').innerHTML = '<b>' + px(c0.close, 2) + '</b> <span class="' + (ch >= 0 ? 'pos' : 'neg') + '">' + (ch >= 0 ? '+' : '−') + Math.abs(ch).toFixed(2) + '% over the last 24 candles</span>' + (!LIVE() ? '' : x ? (goldTrades().length > 1 ? ' <span class="hz-dim">· ' + goldTrades().length + ' gold trades of ours are open, the newest is drawn</span>' : '') : ' <span class="hz-dim">· no gold trade of ours is open</span>');   // 6 Dec 2026: "+1.39%" like Markets now, and a dot before the note
   }
   var x1s = 0;
   function chart() {
@@ -17109,7 +17129,7 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
       try { draw(b); } catch (e) { window.MS_HZ_ERR = String(e && e.stack || e); } });
   }
   function cards() {
-    var L = window.MS_LIVE, box = $('hz-cards'), sec = $('hz-sec'); if (!L || !box) return;
+    var L = LIVE(), box = $('hz-cards'), sec = $('hz-sec'); if (!L || !box) return;
     var G0 = P.openRows(L.items), G = G0.filter(function (g) { return !FL || (FL === 's') === g.sh; }), top = G.slice(0, 3), sig = FL + '/' + top.map(function (g) { return g.id + ':' + g.n + ':' + (g.fl == null ? '' : g.fl.toFixed(2)); }).join('|') + '#' + G.length;
     box.hidden = sec.hidden = !G0.length; if (sig === last) return spark(box); last = sig;
     // 6 Dec 2026 (round 12): "13, all shadow" when none of them is ours, so the count does not read as 13 trades of ours
@@ -17119,8 +17139,8 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
     box.innerHTML = top.map(function (g) { var x = g.x, d = dec(x), tg = +(x.t1 || x.tp1), pills = [], one = g.n === 1, plan = one && isFinite(tg) && tg > 0 && isFinite(+x.stop) && +x.entry !== +x.stop ? Math.abs(tg - x.entry) / Math.abs(x.entry - x.stop) : 0;
       if (one && isFinite(+x.stop)) pills.push('Stop ' + px(x.stop, d)); if (one && isFinite(tg) && tg > 0) pills.push('Target ' + px(tg, d)); if (plan > 0 && typeof g.fl === 'number' && g.fl > 0) pills.push(Math.round(Math.min(1, g.fl / plan) * 100) + ' % there');
       if (!one) pills.push('Each with its own stop');
-      return '<a class="hz-t" href="#trade/' + encodeURIComponent(g.id) + '"><svg class="hz-sp" data-m="' + esc(x.market) + '" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"></svg>'
-        + '<span class="hz-top"><span class="hz-side">' + (x.side === 'sell' ? 'Sell' : 'Buy') + '</span><span class="hz-tt"><b>' + esc(x.label) + '</b><small>' + (g.sh ? 'Shadow record' : 'Our trade') + (g.n > 1 ? ', ' + g.n + ' entries' : since(x)) + '</small></span>'
+      return '<a class="hz-t" href="' + (x.obs ? '#obsidian' : '#trade/' + encodeURIComponent(g.id)) + '"><svg class="hz-sp" data-m="' + esc(x.market) + '" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"></svg>'
+        + '<span class="hz-top"><span class="hz-side">' + (x.side === 'sell' ? 'Sell' : 'Buy') + '</span><span class="hz-tt"><b>' + esc(x.label) + '</b><small>' + (g.sh ? 'Shadow record' : x.obs ? 'Obsidian' : 'Our trade') + (g.n > 1 ? ', ' + g.n + ' entries' : since(x)) + '</small></span>'
         + (g.fl == null ? '<span class="hz-r hz-w">waiting</span>' : '<span class="hz-r ' + (g.fl > 0.004 ? 'pos' : g.fl < -0.004 ? 'neg' : '') + '">' + P.rT(g.fl) + '</span>') + '</span>'
         + '<span class="hz-b">' + pills.map(function (t) { return '<i>' + esc(t) + '</i>'; }).join('') + '</span></a>'; }).join('');
     spark(box);
@@ -17177,7 +17197,7 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
     var D = T.D || { n: 0, R: 0 }, ln = function (w, X) { var k = X.R > 0.004 ? 'pos' : X.R < -0.004 ? 'neg' : ''; return X.n ? w + ' <b class="' + k + '">' + P.rT(X.R) + '</b> on ' + X.n + ' closed trade' + (X.n === 1 ? '' : 's') + '.' : (w === 'Today' ? 'Nothing closed today.' : 'Nothing closed this week yet.'); };
     h1.classList.toggle('hz-q', !D.n); wk.classList.toggle('hz-q', !W.n);
     var al = $('hz-alt'), a = PER === 'w' ? ln('Today', D) : ln('This week', W); if (al && al._h !== a) { al._h = a; al.innerHTML = a; } }
-  function msg() { var L = window.MS_LIVE, mt = $('hz-mt'); if (!mt) return; var it = L ? (L.items || []).filter(function (i) { return i && i.x && !i.x.tracker; }) : null;
+  function msg() { var L = LIVE(), mt = $('hz-mt'); if (!mt) return; var it = L ? (L.items || []).filter(function (i) { return i && i.x && !i.x.tracker; }) : null;
     var A = []; if (!it) A.push('Reading the open trades…'); else { var o = it.filter(function (i) { return !i.x.shadow && typeof i.fl === 'number'; }).length, w = it.filter(function (i) { return !i.x.shadow && typeof i.fl !== 'number'; }).length, s = it.filter(function (i) { return i.x.shadow; }).length;
       A.push(o ? (o === 1 ? 'One trade of ours is open' : o + ' trades of ours are open') + ', each with its stop.' : 'No trade of ours is open.');
       if (w) A.push(w === 1 ? 'One order waits for its entry.' : w + ' orders wait for their entry.');

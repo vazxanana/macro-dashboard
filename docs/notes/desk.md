@@ -1254,3 +1254,13 @@ Written here from that project's published ideas; its licence is copyleft and th
 - **The page**: `#bot` in the desks' switch (permission `desks`), `assets/desk-bot-ui.js` + `.css`, loaded at the first visit (`msDeskLoad('ms-bot-scripts')`).
 - **What its settings did since 2020**: lost 20 % (`research/edge/desk-bot`, rules written first, run once). The page says so above everything it claims; keep it there.
 - Tests: `tests/desk-bot.test.mjs`; browser: `scripts/audit/desk-bot.cjs` (also the tester's stress test).
+
+## Home counts Obsidian's open trades, and never answers before they are read (23 Dec 2026, owner: "Start second batch")
+- **What was wrong**: for an account that may see Obsidian, Home said "Nothing closed today" for about 15 s (the file arrived, nothing redrew), and "No trade of ours is open" at all
+  times: only the closed trades were read from Obsidian.
+- **Now**: `window.msHomeLive()` (`#ms-ps-js`) gives Home its open list: Obsidian's open forward trades (`MS_OBS_OPEN`), then the council's own and the shadow records. It is null while
+  `MS_OBS_WAIT` is set, and Home says it is still reading. `#ms-obs-js` reads the file at once on Home, redraws, and reads again every 4 minutes. After 15 s, or when the file cannot be read,
+  Home goes on without it. The floating result is the desk file's own. Obsidian rows open `#obsidian`. The Council's panes keep `MS_LIVE` / `FLOAT`: they are about the council's own systems.
+- **A member without the charts** has This week beside the answer from 1100 px, where the gold chart is for the others.
+- **Sign-in card**: no backtest figure and no "crypto scalping"; the two boxes hide when nothing is open and the last trade is over a week old (`msGateProof().quiet`).
+- Tests: `tests/home-obsidian.test.mjs`.

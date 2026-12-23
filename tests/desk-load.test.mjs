@@ -133,7 +133,7 @@ test('page: the first screen asks only for what it shows, and the council draws 
   assert.deepEqual([all[0], all[3], all[7], all[8]], ['trades.json', 'snapshot.json', 'research/replay-2w.json', 'research.json']);
 });
 
-test('page: under the first-load sign-in card the app sleeps, and the card reads the 2 MB replay record last', () => {
+test('page: under the first-load sign-in card the app sleeps, and the card never asks for the 2 MB replay record', () => {
   assert.match(PAGE, /window\.msBootGate = \(function \(\) \{ var R = document\.documentElement; if \(!R\.dataset\.gate/);
   assert.match(PAGE, /async function boot\(\) \{\n(\s*\/\/[^\n]*\n)*\s*if \(window\.msBootGate\) await window\.msBootGate;/);
   assert.match(PAGE, /if \(!document\.getElementById\('v-council'\) \|\| window\.msBootGate\) return;/);
@@ -143,7 +143,7 @@ test('page: under the first-load sign-in card the app sleeps, and the card reads
   assert.match(PAGE, /html\[data-gate\]\[data-guest\] \.gate-x \{ display: inline-block; \}/);
   assert.match(PAGE, /if \(was\) msGate\(false\); else location\.reload\(\);/);
   const proof = PAGE.slice(PAGE.indexOf('function proof() {'), PAGE.indexOf('sess(); px(); proof();'));
-  assert.ok(!/get\('ict\/replay\.json'\)/.test(proof) && /later\(ictProof\)/.test(proof), 'the replay record is asked for after the page has loaded');
+  assert.ok(!/replay\.json|ictProof/.test(proof), 'no backtest record on the sign-in card (23 Dec 2026)');
   assert.ok(PAGE.indexOf('// Login 2: caps-lock hint') < PAGE.indexOf('id="ms-live"'), 'the card\'s script sits under the card, not at the end of the page');
 });
 

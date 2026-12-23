@@ -108,8 +108,8 @@ test('ids are opaque, stable and the same in every file; a row object never pass
 
 test('the sign-in card says the same from the cut files as from the whole ones', () => {
   const W = {}; new Function('window', between('window.msGateProof = function', '  // live proof for guests'))(W);
-  const now = 1794430000, full = W.msGateProof(JSON.parse(TRADES_X), JSON.parse(ICT), now), cutG = W.msGateProof(J('trades.json'), J('ict/replay.json'), now);
-  assert.deepEqual(cutG, full); assert.equal(cutG.ict.v, '+117R'); assert.match(cutG.ict.s, /^804 trades since Aug 2025 · before costs$/); assert.match(cutG.ict.tip, /38% won/);
+  const now = 1794430000, full = W.msGateProof(JSON.parse(TRADES_X), now), cutG = W.msGateProof(J('trades.json'), now);
+  assert.deepEqual(cutG, full);
   assert.equal(cutG.open.v, '3', 'the three open main-system trades of the extra rows');
 });
 
