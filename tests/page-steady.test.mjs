@@ -24,3 +24,11 @@ test('the desks: the workspace bar and the live chart keep their room, and give 
   assert.match(s, /if \(id === 'ms-desk-scripts'\) document\.documentElement\.dataset\.dlfail = '1'/);
   assert.match(read('assets/desk-live.js'), /c\.className = 'dl-card mo-wide'[\s\S]{0,4000}grid\.insertBefore\(c, grid\.firstChild\)/, 'the card is a direct child of the grid, which ends the placeholder');
 });
+test('the Mosha desk keeps what it read from a stored trade, and reads one still being worked out afresh', async () => {
+  const s = read('assets/mosha-sop.js'), a = s.indexOf('  var READ = '), b = s.indexOf('  // a stored record\'s log and chart marks'); assert.ok(a > 0 && b > a);
+  const f = new Function('document', s.slice(a, b) + '; return { readings: readings, readingsOf: readingsOf };')({});
+  for (const id of ['xau:bar-old-j-sw-30m-c15-b1', 'xau:bar-r6-sop-f-v2-1', 'xau:bar-tap-m5-z-b1', 'bo-1h-1']) {
+    const r = { id, src: 'live' }, g = f.readings(r); assert.deepEqual(g, f.readingsOf({ id })); assert.equal(f.readings(r), g, 'kept');
+  }
+  const w = { id: 'bar-1h-b1' }; assert.equal(f.readings(w).old, false); w.id = 'bar-old-1h-b1'; assert.equal(f.readings(w).old, true, 'no src: read again');
+});
