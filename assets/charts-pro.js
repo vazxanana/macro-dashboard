@@ -201,7 +201,7 @@
       el.addEventListener('pointermove', (e) => { if (x0 != null && e.buttons && Math.hypot(e.clientX - x0, e.clientY - y0) > 6) { x0 = null; rngOff(i); } }, true); }
     chart.subscribeCrosshairMove((p) => { const t = p && p.time != null ? p.time : null; if (t !== c.lgT) legend(c, t); if (S.syn.cross && lead === i && !syncing) crossSync(c, p); });
     chart.subscribeCrosshairMove((q) => { if (!c.lpOwn) return; const y = q && q.point ? Math.round(q.point.y) : null; if (y !== c.chY) { c.chY = y; tagPaint(c); } });   // the page's scale numbers step aside for the crosshair's price
-    chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { sessSoon(c); nowBtn(c, r); if (r && r.from < Math.max(150, r.to - r.from)) older(c); if (S.syn.time && lead === i && !syncing) rangeSync(c); });
+    chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { sessSoon(c); nowBtn(c, r); if (r && r.from < Math.max(150, r.to - r.from)) older(c); if (r) scriptFollow(c); if (S.syn.time && lead === i && !syncing) rangeSync(c); });
     chart.subscribeClick((p) => { if (c.pick && !c.xPick && p && p.time != null) pickAt(c, p.time - tzOf(c)); });
     $('.cp-rp', el).addEventListener('click', (e) => { const b = e.target.closest('[data-rp]'); if (b) rp(c, b.dataset.rp); });
     $('.cp-now', el).addEventListener('click', () => { chart.timeScale().scrollToRealTime(); });
@@ -295,9 +295,9 @@
   // how far a chart scrolls back (23 Dec 2026, owner: "Let's increase that numbers"; it was 12,000). The more is on the chart, the more one
   // read brings, so a long way back is a few reads; the service gives 5,000 candles of time at most. Measured on a
   // computer: a redraw takes about half a second at 100,000. Several charts share the room; a phone, and a chart with a member's own script
-  // (worked out over every candle on each price), keep the old 12,000
+  // gets a stretch of them (scriptBars)
   const MAX_OLD = 100000, TOUCH = matchMedia('(pointer: coarse)');
-  const deepest = (c) => (S.ind.some((x) => C.IND[x.t].mine && !x.off && !tfHide(x, c)) || TOUCH.matches ? 12000 : S.n > 2 ? MAX_OLD / 4 : S.n > 1 ? MAX_OLD / 2 : MAX_OLD);
+  const deepest = (c) => (TOUCH.matches ? 12000 : S.n > 2 ? MAX_OLD / 4 : S.n > 1 ? MAX_OLD / 2 : MAX_OLD);
   async function older(c) {
     if (c.busyOld || c.noOld || c.replay || !c.bars.length || c.bars.length >= deepest(c)) return; c.busyOld = true; const key=c.key,token=c.token,sec=tfOf(c).sec,first=c.bars[0].time;
     try {
@@ -306,8 +306,9 @@
       // nothing there on a short timeframe is a weekend or a holiday, not the end: the hourly candles say when the market last traded
       if (!add.length && sec < 3600) { const H = (await bars(k, '1h', `from=${first - 14 * 86400}&to=${first}`)).filter((b) => b.time < first), l = H[H.length - 1]; if(key!==c.key||token!==c.token||c.replay)return; if (l) add = await read(Math.min(first, l.time + 3600)); if(key!==c.key||token!==c.token||c.replay)return; }
       if (!add.length) { c.noOld = true; return; }
-      const r = c.chart.timeScale().getVisibleLogicalRange(), had = c.bars.length; c.bars = C.merge(add, c.bars); draw(c); const up = c.bars.length - had;
+      const r = c.chart.timeScale().getVisibleLogicalRange(), had = c.bars.length; c.bars = C.merge(add, c.bars); c.adding = true; try { draw(c); } finally { c.adding = false; } const up = c.bars.length - had;
       if (r) c.chart.timeScale().setVisibleLogicalRange({ from: r.from + up, to: r.to + up });
+      scriptFollow(c);
     } catch (e) { /* tried again on the next scroll */ } finally { c.busyOld = false; }
   }
   // ---- drawing a cell: candles in the chosen style, volume, sessions, indicators ----
@@ -395,21 +396,40 @@
       c.pineLayers.set(x,entry);
       series.attachPrimitive(entry.layer);
     }
-    entry.layer.set(outs.drawings,bars);
+    entry.layer.set(outs.drawings,bars,outs.before||0);
   }
   function applyPineMarkers(c,B,custom){
     const up=hexOf(LK.up),down=hexOf(LK.dn),marks=[];
-    for(const [x,outs] of custom) if(outs.strategy&&!x.nod)marks.push(...C.pineTradeMarkers(outs.strategy,B,tzOf(c),up,down));
+    for(const [x,outs] of custom) if(outs.strategy&&!x.nod)marks.push(...C.pineTradeMarkers(outs.strategy,outs.bars||B,tzOf(c),up,down));
     if(!c.pineMarks&&!marks.length)return;
     if(!c.pineMarks)c.pineMarks=LW.createSeriesMarkers(c.series,[]);
     c.pineMarks.setMarkers(marks.sort((a,b)=>a.time-b.time).slice(-450));
   }
+  // the candles a member's own script is worked out on (C.scriptSpan). The stretch is kept by time, because older candles are put in front of it; the
+  // same array is handed over while nothing in it changed, so the script's last answer is used again
+  const ownScript = (c) => S.ind.some((x) => C.IND[x.t].mine && !x.off && !tfHide(x, c));
+  const posOf = (B, t) => { let a = 0, z = B.length; while (a < z) { const m = (a + z) >> 1; if (B[m].time < t) a = m + 1; else z = m; } return a; };
+  const heldSpan = (c, B) => { const w = c.win; if (!w || w.key !== c.key || w.replay !== !!c.replay) return null; const a = posOf(B, w.t0); return [a, w.t1 == null ? B.length : posOf(B, w.t1) + 1]; };
+  function scriptBars(c, B, move) {
+    let s = heldSpan(c, B); if (s && c.adding) { /* older candles are landing one read after another: the script waits until the view rests (scriptFollow) */ } else if (B.length <= C.SCRIPT_N) s = [0, B.length];
+    else if (!s || move || s[1] - s[0] > C.SCRIPT_N + 2000) { const r = c.chart.timeScale().getVisibleLogicalRange(); s = C.scriptSpan(B.length, move && r ? r.from : B.length - 1, move && r ? r.to : B.length, s); }
+    c.win = { key: c.key, replay: !!c.replay, t0: B[s[0]].time, t1: s[1] >= B.length ? null : B[s[1] - 1].time };
+    const l = B[s[1] - 1], id = [s[1] - s[0], l.time, l.open, l.high, l.low, l.close, l.volume].join(), h = c.winB;
+    if (!h || h.id !== id || h.first !== B[s[0]] || h.B.length !== s[1] - s[0]) c.winB = { id, first: B[s[0]], B: s[1] - s[0] === B.length ? B : B.slice(s[0], s[1]) };
+    return { B: c.winB.B, s };
+  }
+  // the view came to rest outside the stretch: the script moves to where it is
+  function scriptFollow(c) {
+    clearTimeout(c.winT); if (!ownScript(c) || c.replay) return;
+    c.winT = setTimeout(() => { const B = shown(c), r = c.chart.timeScale().getVisibleLogicalRange(), was = heldSpan(c, B); if (!r || !was || c.replay || !ownScript(c)) return; if (c.busyOld) { scriptFollow(c); return; }
+      const to = C.scriptSpan(B.length, r.from, r.to, was); if (to[0] === was[0] && to[1] === was[1]) return; scriptBars(c, B, true); inds(c); legend(c, null); }, 220);
+  }
   function inds(c, lastOnly) {
-    const B = shown(c), customOuts = new Map();
+    const B = shown(c), customOuts = new Map(), W = B.length >= 5 && ownScript(c) ? scriptBars(c, B) : null;
     if (B.length >= 5) for (const x of S.ind) {
       const d = C.IND[x.t]; if (!d.mine || x.off || tfHide(x, c)) continue;
       const hs = x.htf && C.HTF[x.htf] > tfOf(c).sec ? C.HTF[x.htf] : 0;
-      customOuts.set(x, hs ? htfOuts(d, B, hs, x) : d.out(srcBars(B,x.src),x.p,x,tfOf(c).sec,chartPineContext(c)));
+      customOuts.set(x, C.spread(hs ? htfOuts(d, W.B, hs, x) : d.out(srcBars(W.B,x.src),x.p,x,tfOf(c).sec,chartPineContext(c)), W.s, B.length, W.B));
     }
     applyPineMarkers(c,B,customOuts);
     // A script may become runnable once more history arrives; rebuild the chart series when its outputs appear or disappear.
@@ -463,7 +483,7 @@
         else { const data=[];for(let j=0;j<=L;j++){const value=point(j);if(value)data.push(value);}m.setData(data); }
         n++; if (!hid) seenM = m; row.vals.push({ t: o.t, color, v: o.v, osc: isOsc, m, hid, dp: x.dp });
       }
-      if(outs.drawings?.length&&!x.nod)pineLayer(c,S.ind.indexOf(x),isOsc?meta[startSeries]:c.series,outs,B,carrier);
+      if(outs.drawings?.length&&!x.nod)pineLayer(c,S.ind.indexOf(x),isOsc?meta[startSeries]:c.series,outs,outs.bars||B,carrier);
       if (isOsc) { if (make && seenM && !x.nlv) for (const lv of C.levelsOf(x)) seenM.createPriceLine({ price: lv, color: LK.faint, lineWidth: 1, lineStyle: 2, axisLabelVisible: false }); band++; }
       c.rows.push(row);
     }

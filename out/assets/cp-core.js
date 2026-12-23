@@ -496,6 +496,26 @@
     }
     return result;
   }
+  // A member's own script is worked out again over every candle it is given, so on a long chart it gets a stretch of them: the newest SCRIPT_N, or, when
+  // the view is further back, a stretch around the view (23 Dec 2026, owner: with an indicator on, the chart stopped in October). n = candles on the
+  // chart, a..b = the view, cur = the stretch in use as [from, to) or null. A stretch still good for the view is kept, so scrolling inside it runs nothing.
+  const SCRIPT_N = 17000, SCRIPT_WARM = 1500;
+  function scriptSpan(n, a, b, cur) {
+    if (n <= SCRIPT_N) return [0, n];
+    a = Math.max(0, Math.min(n - 1, Math.floor(a))); b = Math.max(a, Math.min(n, Math.ceil(b)));
+    // a view wider than a stretch shows the script on its newer part
+    if (b - a > SCRIPT_N - SCRIPT_WARM) a = b - (SCRIPT_N - SCRIPT_WARM);
+    const good = (w) => (w[0] === 0 || a - w[0] >= SCRIPT_WARM) && b <= w[1];
+    if (cur && cur[1] - cur[0] <= SCRIPT_N + 2000 && good(cur)) return cur;
+    const last = [n - SCRIPT_N, n]; if (good(last)) return last;
+    const from = Math.max(0, Math.min(n - SCRIPT_N, Math.round(a - Math.max(SCRIPT_WARM, (SCRIPT_N - (b - a)) * 0.7)))); return [from, from + SCRIPT_N];
+  }
+  // the script's lines on the whole chart again: empty outside its stretch. Its drawings keep the stretch's own candles (outs.bars)
+  function spread(outs, w, n, bars) {
+    if (w[0] === 0 && w[1] === n) return outs;
+    const pad = (v) => { if (!v) return v; const o = new Array(n).fill(null); for (let i = 0; i < v.length; i++) o[w[0] + i] = v[i]; return o; }, r = outs.map((o) => ({ ...o, v: pad(o.v), cols: pad(o.cols) }));
+    r.drawings = outs.drawings; r.strategy = outs.strategy; r.bars = bars; r.before = w[0]; return r;
+  }
   // Pure simulated marker adapter for the Add-to-chart path. Keep
   // stopless and open trades; drop legacy end-of-history force closes.
   function pineTradeMarkers(result,bars,offset,up,down){
@@ -598,7 +618,7 @@
       metric('Account return',a.account?.returnFraction,b.account?.returnFraction,'pct',sameAccount)
     ] };
   }
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs, quoteOf, usdLeg, instOf, tradeDays, prevDay, prevWeek };
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, SCRIPT_N, scriptSpan, spread, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs, quoteOf, usdLeg, instOf, tradeDays, prevDay, prevWeek };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();
