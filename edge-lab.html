@@ -997,23 +997,27 @@
     KNOWN.forEach(function (k) { if (!seen[k[0]]) state.studies[k[0]] = { status: 'missing' }; });
   }
 
-  var busy = false;
+  // a load that failed is tried again by itself (3, 10, 30 s, then each minute, and at once when the connection is back)
+  var busy = false, tries = 0, again = 0, WAITS = [3, 10, 30, 60];
+  function absent(e) { return !!e && e.status === 404; }   // the file is not there; anything else is a failed load and says nothing about a study
   function load() {
-    if (busy) return; busy = true;
+    if (busy) return; busy = true; clearTimeout(again); again = 0;
     $('refresh').setAttribute('aria-busy', 'true');
-    getJSON(BASE + 'lab.json').then(fromLab).catch(loadEach).then(function () {
+    getJSON(BASE + 'lab.json').then(fromLab).catch(function (e) { if (absent(e)) return loadEach(); throw e; }).then(function () {
+      tries = 0;
       var sig = JSON.stringify(Object.keys(state.studies).sort().map(function (k) { var s = state.studies[k]; return [k, s.status, s.data, s.report]; }));
       if (sig !== state.sig) { state.sig = sig; render(); }
       $('banner').innerHTML = '';
       $('when').textContent = 'Checked ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     }).catch(function (e) {
-      $('banner').innerHTML = '<p class="banner" role="alert">Could not load results: ' + esc(e && e.message) + '. <button class="linkbtn" type="button" data-retry>Try again</button></p>';
+      $('banner').innerHTML = '<p class="banner" role="alert">' + (state.rendered ? 'Could not check for newer results; these are the last ones this page read.' : 'The results could not be loaded.') + ' It tries again by itself. <button class="linkbtn" type="button" data-retry>Try now</button></p>';
+      again = setTimeout(load, WAITS[Math.min(tries++, WAITS.length - 1)] * 1000);
       // nothing loaded yet: no rows (every study drawn as "Running" would read as a fact)
       if (!state.rendered) $('groups').innerHTML = '';
     }).then(function () { busy = false; $('refresh').removeAttribute('aria-busy'); });
   }
   function loadEach() {
-    return getJSON(BASE + 'index.json').then(function (ix) { return ix; }, function () { return null; }).then(function (ix) {
+    return getJSON(BASE + 'index.json').then(function (ix) { return ix; }, function (e) { if (absent(e)) return null; throw e; }).then(function (ix) {
       state.index = ix;
       var entries;
       if (ix && Array.isArray(ix.topics)) {
@@ -1037,6 +1041,7 @@
     });
   }
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-retry]')) load(); });
+  window.addEventListener('online', function () { if (again) load(); });
 
   // tooltip for the year bars
   var tip = $('tip'), tipOn = null;

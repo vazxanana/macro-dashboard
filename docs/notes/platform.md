@@ -1754,7 +1754,7 @@ Tests: `tests/typed-numbers.test.mjs`.
   send. Off by default; the corner and the size are kept in the browser (`studio-cam`). Measured with a moving face: the chart's text as sharp as without, 30 frames a second, about 0.4 Mbit/s more for each guest.
   A recorder ends when its picture is swapped, so every recording is made through the joined picture (`desk()`), and the camera can go on and off in the middle of it. Chrome and Edge only; elsewhere the button is not shown. The
   camera is allowed on this page alone (`vercel.json`). Not tried with a real camera yet.
-- **Pointing and drawing** (owner, 23 Dec 2026: "Do number 2"): Draw on the picture gives a pointer, a pen, an arrow, a zone, three colours, undo, clear and full screen. The host works on the picture in this page, not in
+- **Pointing and drawing** (owner, 23 Dec 2026: "Do number 2"): Draw on the picture gives a pointer, a pen, an arrow, a zone, three colours, drawings that fade by themselves after 4 s (off at first), undo, clear and full screen. The host works on the picture in this page, not in
   the chart's own window; the marks are joined to the picture in the same worker as the camera, so guests and the recording have them with nothing more to send. Places are kept as parts of the picture, so the window's
   size does not matter. A new screen clears them. Guests cannot draw. With the whole screen shared this page would be in its own picture: the page says so and offers no full screen. Chrome and Edge only, as the camera.
 - **Weak lines**: voices go out twice (audio/red), so lost data is seldom heard. Tried and left out, as repeated runs showed no gain: layered video (L1T2, L1T3) and a longer wait before playing (200 ms).
@@ -1784,6 +1784,8 @@ Tests: `tests/typed-numbers.test.mjs`.
   their own score of the session, the host only how many were right; nothing is stored. A question sent while recording marks its moment. The small window has the same steps.
 - **How it goes** (owner, 23 Dec 2026): a guest taps "Got it" or "I'm lost"; the host alone sees it, by name, in the list and the small window. "Lost" stays until the guest takes it back or the host clears it, "Got it" fades
   after 30 s. While recording, "A student was lost" marks the moment, once a minute at most, without a name.
+- **A weak line**: every 3 s the host's browser looks at what each guest's browser reports (over 8% lost, over 0.6 s there and back, or under 150 kbit/s of room). Three times running and the host is told whose; when it is
+  everyone's, that it may be their own.
 - **Closer up**: a guest zooms into the picture (two fingers, a double tap, the wheel or the buttons, up to 6 times) and drags it. On a phone a whole shared screen is a few centimetres wide. Only their own view changes; Save chart still keeps the whole picture.
 - **Save chart**: a guest keeps the picture as it is, drawings and all, as a PNG on their own device (`keep` in `join()`).
 - **The class in short** (`report()`): when the host ends a session someone came to, a summary shows who came and for how long, the questions with their counts, the chat messages with a question mark and how often someone was lost.
@@ -1793,7 +1795,7 @@ Tests: `tests/typed-numbers.test.mjs`.
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 96 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 99 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
 
 ## Studio: nothing typed is lost, and an invitation survives signing in (23 Dec 2026)

@@ -305,10 +305,14 @@
   // and a read that had failed stayed failed. Now: again every 10 minutes and at the start of a UTC day (the monitor's 44 markets every 30), after a minute when something is missing,
   // and when the reader comes back to the tab; quietly, with the numbers on screen until the new ones are in. `upDue` is pure.
   function upDue(now, at, missing) { return Math.floor(now / 864e5) !== Math.floor(at / 864e5) || now - at >= (missing ? 6e4 : 6e5); }
+  // the week's releases, or null when the file did not come: "no release" may only be said after reading the calendar (a stop can depend on it)
+  function calOf(c) { var L = c && c.cache && c.cache.cal; return Array.isArray(L) && L.length ? L : null; }
+  function weekOf(c) { var L = c && c.wa && c.wa.days; return Array.isArray(L) ? L : null; }
+  var NOCAL = 'The calendar could not be read just now, so a release may be close: check it before a trade.';
   var UP = { at: Date.now(), mon: Date.now() };
   function empty(c) { return !!S.me && (!c || Object.keys(c).every(function (k) { return c[k] == null; })); }
   function refresh() {
-    var now = Date.now(); if (document.hidden || !S.k || !upDue(now, UP.at, S.bad || (S.cdat !== undefined && empty(S.cdat)))) return;
+    var now = Date.now(); if (document.hidden || !S.k || !upDue(now, UP.at, S.bad || (S.cdat !== undefined && (empty(S.cdat) || !!S.me && (!calOf(S.cdat) || !weekOf(S.cdat)))))) return;
     var monDue = upDue(now, UP.mon, false) && (now - UP.mon >= 18e5 || Math.floor(now / 864e5) !== Math.floor(UP.mon / 864e5)); UP.at = now;
     PC = {}; S.council = null; loadStrength(true);
     if (monDue && !MONS.busy) { UP.mon = now; MONS.started = false; if (MONS.on) loadMonitor(); if (PAN.on) PAN.keys.forEach(function (k) { panelLoad(k, true); }); else PAN.rows = {}; }
@@ -565,7 +569,7 @@
     // this week's releases from the week-ahead file, by country code
     var rel = []; ((c.wa && c.wa.days) || []).forEach(function (d) { (d.releases || []).forEach(function (r) { if (num(r.t) && r.t > now - 3600) rel.push(r); }); });
     var evFor = function (cc) { return rel.filter(function (r) { return r.country === cc && r.impact !== 'low'; }).sort(function (a, b) { return a.t - b.t; }).slice(0, 5); };
-    var evHtml = function (cc) { var L = evFor(cc); return L.length ? '<ul class="ev">' + L.map(function (r) { return '<li><time>' + esc(when(r.t)) + '</time><span><span class="imp ' + esc(r.impact || '') + '" aria-hidden="true"></span>' + esc(r.title) + (r.exp ? ' <span class="muted">· expected ' + esc(mns(r.exp)) + (r.prev ? ', before ' + esc(mns(r.prev)) : '') + '</span>' : '') + '</span></li>'; }).join('') + '</ul>' : '<span class="muted">No high or medium-impact release left this week</span>'; };
+    var evHtml = function (cc) { var L = evFor(cc); return L.length ? '<ul class="ev">' + L.map(function (r) { return '<li><time>' + esc(when(r.t)) + '</time><span><span class="imp ' + esc(r.impact || '') + '" aria-hidden="true"></span>' + esc(r.title) + (r.exp ? ' <span class="muted">· expected ' + esc(mns(r.exp)) + (r.prev ? ', before ' + esc(mns(r.prev)) : '') + '</span>' : '') + '</span></li>'; }).join('') + '</ul>' : '<span class="muted">' + (weekOf(c) ? 'No high or medium-impact release left this week' : 'This week\'s releases could not be read just now') + '</span>'; };
     var cot = cotFor(m, c.cot), cotHtml = function (x) {
       var r = x.r, dir = r.net >= 0 ? 'long' : 'short', ch = num(r.chg4) ? (r.chg4 >= 0 ? 'more long' : 'more short') + ' by ' + Math.abs(r.chg4).toLocaleString('en-GB') + ' contracts in 4 weeks' : '';
       return 'Speculators (' + esc(r.who || 'large traders') + ') are net <b>' + dir + '</b> ' + Math.abs(r.net).toLocaleString('en-GB') + ' contracts' + (num(r.pct) ? ', the <b>' + ord(r.pct) + ' percentile</b> of 3 years' : '') + (ch ? '; ' + ch : '') + '.' + (x.inv ? ' <span class="muted">This currency is the pair\'s second half: their ' + dir + ' leans the pair ' + (dir === 'long' ? 'down' : 'up') + '.</span>' : '') + (r.asOf ? ' <span class="muted">Report of ' + esc(/^\d{4}-\d\d-\d\d$/.test(r.asOf) ? dDay(r.asOf) : r.asOf) + '.</span>' : '');
@@ -1107,7 +1111,7 @@
       ((c.cache && c.cache.cal) || []).filter(function (e) { return +e.at > now2 && cc2.indexOf(e.country) >= 0 && /high/i.test(e.impact || ''); }).sort(function (a, b) { return a.at - b.at; }).slice(0, 4)
         .forEach(function (e) { D.push([+e.at, e.country + ' ' + e.title + ' ' + day(+e.at)]); });
     }
-    row('Next dates', D.length ? D.map(function (x) { return esc(x[1]); }).join(' · ') : 'No high-impact release left in the calendar the council holds; it covers the current week.', 'calendar');
+    row('Next dates', D.length ? D.map(function (x) { return esc(x[1]); }).join(' · ') : calOf(c) ? 'No high-impact release left in the calendar the council holds; it covers the current week.' : NOCAL, 'calendar');
     // 7. one bias for this market and what would prove it wrong
     var Fc = factors(), Lw = leanOf(Fc), s = S.st, side = Lw.x >= .34 ? 'buy' : Lw.x <= -.34 ? 'sell' : null, swing = S.hz === 'swing', lv, txt;
     if (swing) {
@@ -1195,7 +1199,7 @@
     if (S.bid != null) { var sp = S.ask - S.bid; H.push('<div class="inner"><h3>What the spread costs</h3><p>The spread is <b>' + (sp / s.atr * 100).toFixed(1) + '%</b> of a normal day and <b>' + (sp / st * 100).toFixed(1) + '%</b> of that stop' + (sp / st > .1 ? ': expensive for a short trade.' : '.') + '</p></div>'); }
     var c = S.cdat, nx = null;
     if (c && c.wa) { var now = Date.now() / 1000; (c.wa.days || []).forEach(function (d) { (d.releases || []).forEach(function (r) { if (num(r.t) && r.t > now && r.impact === 'high' && m.legs.indexOf(r.country) >= 0 && (!nx || r.t < nx.t)) nx = r; }); }); }
-    H.push('<div class="inner"><h3>Event risk</h3><p>' + (nx ? 'Next high-impact release: <b>' + esc(nx.country + ' ' + nx.title) + '</b>, ' + esc(when(nx.t)) + '. Prices jump and spreads widen around it.' : c ? 'No high-impact release for ' + esc(m.legs.join(' or ')) + ' left this week.' : 'Sign in to see this week\'s releases for ' + esc(m.legs.join(' and ')) + '.') + '</p></div>');
+    H.push('<div class="inner"><h3>Event risk</h3><p>' + (nx ? 'Next high-impact release: <b>' + esc(nx.country + ' ' + nx.title) + '</b>, ' + esc(when(nx.t)) + '. Prices jump and spreads widen around it.' : c && !weekOf(c) ? NOCAL : c ? 'No high-impact release for ' + esc(m.legs.join(' or ')) + ' left this week.' : 'Sign in to see this week\'s releases for ' + esc(m.legs.join(' and ')) + '.') + '</p></div>');
     // the market's own mood and how busy it is against its year (13 Dec 2026): two more things to weigh before acting
     var ms = S.D && S.D.length >= 60 ? monStats(S.D) : null;
     if (ms && num(ms.vr) && num(ms.v20)) {
@@ -1420,7 +1424,7 @@
     var box = $('mon-cal'); if (!box) return;
     var c = S.cdat; box.hidden = false;
     if (c === undefined) { $('mon-cal-b').innerHTML = '<p class="sub skel" style="height:60px"></p>'; return; }
-    if (!c || !c.cache || !c.cache.cal) { $('mon-cal-b').innerHTML = '<p class="sub">The calendar is for signed-in members.</p>'; return; }
+    if (!calOf(c)) { $('mon-cal-b').innerHTML = '<p class="sub">' + (c ? 'The calendar could not be read just now. This page tries again every minute.' : 'The calendar is for signed-in members.') + '</p>'; return; }
     var hi = MONS.calHi !== false, R = calAll(c.cache.cal, Date.now() / 1000, hi, 7), html = '', last = '';
     var row = function (e) { var d = new Date(e.t * 1000), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
       var nums = (e.ac ? '<span class="cl-a">' + esc(e.ac) + '</span>' : '') + (e.fc ? '<span class="cl-f">forecast ' + esc(e.fc) + '</span>' : '') + (e.pv ? '<span class="cl-p">before ' + esc(e.pv) + '</span>' : '');
@@ -1704,8 +1708,9 @@
     var d = new Date(), t = d.getTime() / 1000, bits = [];
     if (isCry(S.k)) bits.push('Crypto trades around the clock, weekends included.');
     else { var ss = sessionNow(d); bits.push(ss.word); }
-    var ev = c && c.cache && c.cache.cal ? nextEvent(c.cache.cal, m.legs || [], t, 86400) : null;
+    var cal = calOf(c), ev = cal ? nextEvent(cal, m.legs || [], t, 86400) : null;
     if (ev) { var gap = +ev.at - t; bits.push('<b class="' + (gap < 7200 ? 'down' : '') + '">' + esc(ev.country === 'ALL' ? '' : ev.country + ' ') + esc(ev.title) + ' in ' + inTxt(gap) + '</b>' + (gap < 7200 ? ': prices often jump and spreads widen around it, so many traders stand aside.' : '.')); }
+    else if (c && !cal) bits.push(NOCAL);
     else if (c) bits.push('No high-impact release for ' + esc((m.legs || []).join(' / ') || 'this market') + ' in the next 24 hours.');
     box.innerHTML = bits.map(function (x, i) { return '<span' + (i ? '' : ' class="now-s"') + '>' + (i ? x : esc(x)) + '</span>'; }).join(' ');
   }
@@ -1780,8 +1785,9 @@
     var box = $('mon-br'); if (!box) return; var c = S.cdat, now = Date.now() / 1000, L = [];
     var rg = c && c.kd && c.kd.series ? regimeRead(c.kd.series) : null;
     if (rg) L.push('<li><b>Mood: ' + esc(rg.word) + '.</b> ' + esc(rg.line) + '</li>');
-    var ev = c && c.cache && c.cache.cal ? briefEvents(c.cache.cal, now, 3) : null;
+    var ev = calOf(c) ? briefEvents(calOf(c), now, 3) : null;
     if (ev) L.push('<li><b>Next 24 hours:</b> ' + (ev.length ? ev.map(function (e) { return esc((e.ccy ? e.ccy + ' ' : '') + e.title) + (e.more ? ' and ' + e.more + ' more' : '') + ' in ' + inTxt(e.t - now); }).join('; ') + '.' : 'no high-impact release is scheduled.') + '</li>');
+    else if (c) L.push('<li><b>Next 24 hours:</b> the calendar could not be read just now.</li>');
     var got = Object.keys(MONS.rows).length, so = got >= MK.length ? standOut(MONS.rows, MK).slice(0, 3) : null;
     if (so) L.push('<li><b>Stands out:</b> ' + (so.length ? so.map(function (x) { return esc(x.text.replace(/\.$/, '')); }).join('; ') + '.' : 'nothing unusual today.') + '</li>');
     else L.push('<li><b>Stands out:</b> scanning ' + got + ' of ' + MK.length + ' markets\u2026</li>');

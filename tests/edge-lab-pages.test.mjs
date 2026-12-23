@@ -24,3 +24,15 @@ test('a link to a study beyond the first ones shows its row, and a study\'s tabl
   assert.match(link, /row\.removeAttribute\('data-far'\)/); assert.match(link, /fillMore\(d\)/);
   assert.match(P, /more \+= \(open \? rec\.more : ''\) \+ '<\/details>'/);
 });
+
+test('a failed load says nothing about a study, and is tried again by itself (23 Dec 2026)', async () => {
+  const src = P.slice(P.indexOf('  var busy = false, tries'), P.indexOf("  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-retry]')"));
+  const run = async (answer) => {
+    const els = {}, $ = (id) => els[id] || (els[id] = { innerHTML: '', setAttribute() {}, removeAttribute() {} }), state = { studies: { a: { status: 'ok' } }, rendered: true }, seen = [], waits = [];
+    const load = new Function('$', 'state', 'getJSON', 'fromLab', 'render', 'KNOWN', 'BASE', 'setTimeout', 'clearTimeout', src + ' return load;')($, state, (u) => { seen.push(u); return answer(u); }, () => {}, () => {}, [['a']], '', (f, ms) => { waits.push(ms); return 1; }, () => {});
+    load(); await new Promise((r) => setImmediate(r)); return { els, state, seen, waits };
+  };
+  const err = (status) => Promise.reject(Object.assign(new Error('x'), { status }));
+  for (const st of [undefined, 503]) { const x = await run(() => err(st)); assert.equal(x.state.studies.a.status, 'ok'); assert.deepEqual(x.seen, ['lab.json'], 'no flood of single files'); assert.deepEqual(x.waits, [3000]); assert.match(x.els.banner.innerHTML, /tries again by itself/); }
+  const y = await run((u) => (u === 'lab.json' ? err(404) : Promise.resolve({ topics: [] }))); assert.deepEqual(y.seen, ['lab.json', 'index.json']); assert.deepEqual(y.waits, []);
+});
