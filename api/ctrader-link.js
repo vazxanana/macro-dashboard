@@ -192,6 +192,7 @@ async function readAccounts(WS, accessToken, env, { resolveUnknown = false } = {
 }
 
 // everything the profile shows for one account
+const DEAL_SPLITS = 16;   // what is read reaches the page whole: a total and the list under it never disagree
 async function readAccount(env, WS, accessToken, acc, { days = 30, now = Date.now(), reportCoverage = false } = {}) {
   const s = session(WS, acc.live ? HOSTS.live : HOSTS.demo), ctid = Number(acc.id);
   try {
@@ -209,11 +210,21 @@ async function readAccount(env, WS, accessToken, acc, { days = 30, now = Date.no
     // closed trades: the deal list allows one week per request
     const deals = [], from = now - Math.min(Math.max(+days || 30, 1), 90) * 86400e3;
     const seen = new Set(); let historyComplete = true, to = now;
-    for (; to > from && deals.length < 1000; to -= 7 * 86400e3) {
-      const r = await s.send(PT.DEAL_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: Math.max(from, to - 7 * 86400e3), toTimestamp: to, maxRows: 500 });
+    // a week with more than 500 deals is read again in halves (23 Dec 2026), at most DEAL_SPLITS more requests, spaced for cTrader's
+    // limit of five history requests a second; what is still cut after that is said (historyComplete)
+    let splits = 0;
+    const read = async (a, b) => {
+      const r = await s.send(PT.DEAL_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: a, toTimestamp: b, maxRows: 500 });
       const page = r.deal || [];
+      if (!reportCoverage || (r.hasMore !== true && page.length < 500)) return page;
+      if (splits + 2 > DEAL_SPLITS || b - a < 60e3) { historyComplete = false; return page; }
+      splits += 2; const mid = Math.floor((a + b) / 2), out = [];
+      for (const [x, y] of [[mid + 1, b], [a, mid]]) { await new Promise((ok) => setTimeout(ok, 210)); out.push(...await read(x, y)); }
+      return out;
+    };
+    for (; to > from && deals.length < 3000; to -= 7 * 86400e3) {
+      const page = await read(Math.max(from, to - 7 * 86400e3), to);
       if (!reportCoverage) { deals.push(...page); continue; }
-      if (r.hasMore === true || page.length >= 500) historyComplete = false;
       for (const d of page) {
         const t = +(d.executionTimestamp || d.createTimestamp), id = String(d.dealId || '');
         if (!id || !Number.isSafeInteger(t)) { historyComplete = false; continue; }
@@ -316,7 +327,7 @@ async function liveStream({ env, WS, accessToken, accounts, write, signal, life 
       const pos = { id, symbolId: String(t.symbolId), dir: sideOf(t.tradeSide) === 'buy' ? 1 : -1, entry: p.price != null ? +p.price : null, units, ...(detail ? { sl: p.stopLoss ?? null, tp: p.takeProfit ?? null, openedAt: t.openTimestamp ? new Date(+t.openTimestamp).toISOString() : null } : {}) };
       const o = old.get(id); return o && o.units === units ? { ...o, ...pos } : pos; });
     const want = [...new Set(st.positions.map((p) => p.symbolId))].filter((x) => !st.subscribed.has(x));
-    if (want.length) { await st.s.send(PT.SUBSCRIBE_SPOTS_REQ, { ctidTraderAccountId: st.ctid, symbolId: want.map(Number) }).catch(() => {}); want.forEach((x) => st.subscribed.add(x)); }
+    if (want.length) { await st.s.send(PT.SUBSCRIBE_SPOTS_REQ, { ctidTraderAccountId: st.ctid, symbolId: want.map(Number) }).then(() => want.forEach((x) => st.subscribed.add(x)), () => {}); }   // one that failed is asked again at the next reading
     if (detail) await more(st).catch(() => {});
     await pnl(st).catch(() => {});
     st.error = null; dirty = true;
@@ -1046,8 +1057,8 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
           const account = { id:String(choice.id), login:String(choice.login||'').replace(/[^0-9]/g,'').slice(-4) || null,
             live:linkedKind(choice) === 'live', currency:/^[A-Z]{3}$/.test(r.account?.currency||'') ? r.account.currency : null };
           const all = Array.isArray(r.history) ? r.history : [];
-          return res.status(200).json({ state:'verified', account, historyComplete:r.historyComplete === true && all.length <= 1000,
-            history:all.slice(0,1000).filter(h=>/^[0-9]{1,20}$/.test(h.positionId||'')).map(({positionId,symbol,side,lots,entry,exit,closedAt,gross,swap,commission,net})=>
+          return res.status(200).json({ state:'verified', account, historyComplete:r.historyComplete === true,
+            history:all.filter(h=>/^[0-9]{1,20}$/.test(h.positionId||'')).map(({positionId,symbol,side,lots,entry,exit,closedAt,gross,swap,commission,net})=>
               ({positionId,symbol,side,lots,entry,exit,closedAt,gross,swap,commission,net})) });
         }
         const open = r.open || [], orders = r.orders || [], history = r.history || [];
@@ -1072,7 +1083,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
           closedCount:r.historyComplete === true ? history.length : null, netClosed, profitable, days:30, at:r.at,
           historyComplete:r.historyComplete === true, closedCurve,
           positions:open.slice(0,50).map(({id,symbol,side,lots,entry,sl,tp,pnl,openedAt})=>({ref:positionRef(env,id),symbol,side,lots,entry,sl,tp,pnl,openedAt})),
-          closes:history.slice(0,1000).map(({symbol,side,lots,entry,exit,openedAt,closedAt,net})=>({symbol,side,lots,entry,exit,openedAt,closedAt,net}))
+          closes:history.map(({symbol,side,lots,entry,exit,openedAt,closedAt,net})=>({symbol,side,lots,entry,exit,openedAt,closedAt,net}))
         });
       } catch { return res.status(502).json({ error:'Could not read this cTrader account' }); }
       finally { release(); }
@@ -1142,9 +1153,9 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         if (!list) return { ...base, error: listWhy };
         const m = list.filter((x) => x.live === a.live && String(x.login || '').endsWith(a.tail));
         if (m.length !== 1) return { ...base, error: 'this account is not in your approval any more: connect again' };
-        try { const r = await (d.readAccount || readAccount)(env, WS, tok.accessToken, m[0], { days: 30 });
+        try { const r = await (d.readAccount || readAccount)(env, WS, tok.accessToken, m[0], { days: 30, reportCoverage: true });
           return { ...base, broker: m[0].broker || null, currency: r.account.currency, balance: r.balance, floating: r.floating, equity: r.equity, open: r.open.slice(0, 50), orders: r.orders.slice(0, 50),
-            history: r.history.slice(0, 60), closedN: r.history.length, closedNet: +r.history.reduce((s2, h) => s2 + (h.net || 0), 0).toFixed(2), days: r.days, at: r.at }; }
+            history: r.history.slice(0, 60), closedN: r.history.length, closedNet: +r.history.reduce((s2, h) => s2 + (h.net || 0), 0).toFixed(2), ...(r.historyComplete === false ? { cut: true } : {}), days: r.days, at: r.at }; }
         catch (e) { return { ...base, error: 'this account could not be read just now' }; }
       }));
       return res.status(200).json({ approved: true, at: rec.box.at || null, accounts: out });

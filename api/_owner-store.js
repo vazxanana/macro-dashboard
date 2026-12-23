@@ -19,5 +19,15 @@ async function newest(db, path, file) {
   let mine = null; try { mine = row ? JSON.parse(row.body) : null; } catch (e) { mine = null; }
   return when(mine) > when(file) ? mine : file;
 }
+// The same, for a page that shows the settings and saves them back (23 Dec 2026): a file that could not be read is never "nothing
+// saved yet". Shown as empty, the form fell back to its defaults and the next save wrote those over the real settings. A missing file
+// (404) is none; any other failure counts the site's own copy, and with none of its own the read fails out loud.
+async function strict(db, path, readFile) {   // readFile() -> { ok, status, buf }
+  let file = null, bad = false;
+  try { const r = await readFile(); if (r.ok) file = JSON.parse(r.buf.toString('utf8')); else if (r.status !== 404) bad = true; } catch (e) { bad = true; }
+  const x = await newest(db, path, file);
+  if (bad && !x) throw Object.assign(new Error('the saved settings could not be read just now; nothing was changed. Try again in a minute'), { status: 502 });
+  return x;
+}
 async function list(db) { await ensure(db); return ((await db.prepare('SELECT path,body FROM owner_settings LIMIT 200').all()).results || []).map((r) => { try { return { path: r.path, body: JSON.parse(r.body) }; } catch (e) { return null; } }).filter((x) => x && OK.test(x.path) && when(x.body)); }
-module.exports = { OK, save, newest, list };
+module.exports = { OK, save, newest, strict, list };

@@ -334,6 +334,10 @@ export const strailLevel = (hc, k, s, piv) => { for (let j = k - 1 - piv; j >= p
   if (ok) return s > 0 ? hc[j].low : hc[j].high; } return null; };
 export const letter = (g) =>(g >= 10 ? 'A+' : g >= 9 ? 'A' : g >= 8 ? 'A-' : g >= 7 ? 'B+' : g >= 6 ? 'B' : g >= 5 ? 'B-' : g >= 3 ? 'C' : 'F');
 
+// the price a stop is booked at: the stop, or the open of a candle that already opens beyond it (a weekend, a daily break), as every other
+// desk books it (23 Dec 2026; it was always the stop, so a loss past the stop read as exactly the stop). The entry's own candle keeps the stop
+export const stopFill = (b, stop, s, first) => (!first && Number.isFinite(b.open) && (b.open - stop) * s < 0 ? b.open : stop);
+
 // manage one open trade on the closed 5m candles (shared by the live records and the shadow 'dip' records)
 function manageTrade(tr, H, m5, f) {
   const s = tr.side === 'buy' ? 1 : -1;
@@ -349,8 +353,8 @@ function manageTrade(tr, H, m5, f) {
       tr.sk = k; }
     if (!tr.mark2 && (s > 0 ? b.high >= tr.t2 : b.low <= tr.t2)) tr.mark2 = b.time + 300;
     tr.mfe = Math.max(tr.mfe || 0, +(((s > 0 ? b.high : -b.low) - s * tr.entry) / tr.r0).toFixed(2));
-    if (s > 0 ? b.low <= tr.stop : b.high >= tr.stop) { const Rraw = +((s * (tr.stop - tr.entry)) / tr.r0).toFixed(2), R = +(Rraw * (tr.size || 1)).toFixed(2);
-      Object.assign(tr, { status: Rraw > 0.001 ? 'win' : Rraw < -0.001 ? 'loss' : 'be', R, Rraw, exitPx: tr.stop, closed: b.time + 300, exit: tr.trailMoved ? 'trail' : tr.beMoved ? 'breakeven' : 'stop' }); break; }
+    if (s > 0 ? b.low <= tr.stop : b.high >= tr.stop) { const px = stopFill(b, tr.stop, s, b.time <= (tr.signalAt || tr.opened)), Rraw = +((s * (px - tr.entry)) / tr.r0).toFixed(2), R = +(Rraw * (tr.size || 1)).toFixed(2);
+      Object.assign(tr, { status: Rraw > 0.001 ? 'win' : Rraw < -0.001 ? 'loss' : 'be', R, Rraw, exitPx: px === tr.stop ? tr.stop : f(px), closed: b.time + 300, exit: tr.trailMoved ? 'trail' : tr.beMoved ? 'breakeven' : 'stop' }); break; }
     if (tr.t1 != null && (s > 0 ? b.high >= tr.t1 : b.low <= tr.t1)) { const Rraw = +((s * (tr.t1 - tr.entry)) / tr.r0).toFixed(2);   // older records with a fixed target; sized like every other exit
       Object.assign(tr, { status: 'win', R: +(Rraw * (tr.size || 1)).toFixed(2), Rraw, exitPx: tr.t1, closed: b.time + 300, exit: 'target' }); break; }
     if (tr.be && !tr.beMoved && tr.mfe >= tr.be && (tr.entry - tr.stop) * s > 0) { tr.stop = tr.entry; tr.beMoved = true; }   // break-even from +1.5R (index futures)

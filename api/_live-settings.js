@@ -18,7 +18,7 @@ const MARKETS = { nas100: 'Nasdaq 100', usdcad: 'USD/CAD', xau: 'Gold' };
 const GONE = { rules: ['j1', 'j2'], markets: ['usdjpy'] };
 const LIM = { risk: [0.0005, 0.03], gold: [0.0005, 0.05], dayStop: [0.05, 0.5], stopLine: [1, 1e9] };
 const bad = (m) => Object.assign(new Error(m), { status: 400 });
-const num = (v, [lo, hi], what) => { const n = +v; if (!Number.isFinite(n) || n < lo || n > hi) throw bad(`${what} must be between ${lo} and ${hi}`); return n; };
+const num = (v, [lo, hi], what) => { const n = +v; if (!Number.isFinite(n) || n < lo || n > hi) throw bad(hi < 1 ? `${what} must be between ${+(lo * 100).toFixed(4)} % and ${+(hi * 100).toFixed(4)} %` : `${what} must be between ${lo} and ${hi}`); return n; };
 
 function clean(s) {
   if (!s || typeof s !== 'object' || Array.isArray(s)) throw bad('settings must be an object');

@@ -48,7 +48,7 @@ test('a position left open while the page was closed: the candles in between are
   const b = PP.fresh(); PP.order(b, 'xau', { side: 'buy', price: 3850, stop: 3800 }, 30);
   const e2 = PP.process(b.acct, 'xau', early, 200000); assert.equal(e2[0].trade.exit, 3800); assert.equal(e2[0].trade.R, -1); assert.equal(e2[0].trade.closedAt, 180);
   // the page: the pane's market waits for the catch-up while the pane does not reach back to its last check
-  assert.match(PAPER, /const paneGap = \(\) => \{ const b = H\(\)\.m1\(\), from = dueFrom\(H\(\)\.key\); return from != null && b\.length > 0 && b\[0\]\.time - H\(\)\.TZ > from; \};/);
+  assert.match(PAPER, /const paneGap = \(\) => \{ const b = H\(\)\.m1\(\), from = dueFrom\(H\(\)\.key\); return from != null && b\.length > 0 && runFrom\(b\) - H\(\)\.TZ > from; \};/);
   assert.match(PAPER, /const gap = paneGap\(\), ev = gap \? \[\] : process\(S\.acct, H\(\)\.key, m1\(\), now\(\)\);/, 'never checked on the pane alone across a gap');
   assert.match(PAPER, /for \(const \[a, z\] of windows\(from, to\)\) \{\s*let bars = null; try \{ bars = await H\(\)\.since\(mk, a, z\); \} catch \(e\) \{ bars = null; \}\s*if \(!Array\.isArray\(bars\)\) break;/, 'a failed read stops the pass: no candle, no exit');
   assert.match(PAPER, /Date\.now\(\) - tried > 15e3/, 'and is not asked again every two seconds');

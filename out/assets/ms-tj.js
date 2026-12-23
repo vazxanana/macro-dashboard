@@ -47,11 +47,21 @@
     for (const e of entries || []) { const x = { ...e }; out.push(x); if (x.key) seen.set(x.key, x); }
     for (const t of trades || []) {
       const s = seen.get(t.key);
+      // a trade closed in parts whose first parts are past the broker's 90 days comes back smaller: the saved facts are the whole trade (23 Dec 2026)
+      if (s && t.lots != null && +s.lots > +t.lots + 1e-9) continue;
       if (s) { for (const f of ['symbol', 'side', 'lots', 'entry', 'exit', 'net', 'ccy', 'closedAt', 'account', 'live']) if (t[f] != null) s[f] = t[f]; s.gross = t.gross; s.costs = t.costs; s.parts = t.parts; }
       else out.push({ ...t, pending: true });
     }
     return out.sort((a, b) => (a.closedAt < b.closedAt ? 1 : -1));
   }
+
+  // the result in R from the stop the member wrote down: the move to the exit over the distance to that stop, before costs. No R without
+  // a stop on the losing side of the entry
+  function rOf(x) {
+    const n = (v) => (v == null || v === '' ? NaN : +v), e = n(x && x.entry), q = n(x && x.exit), st = n(x && x.stop), s = x && x.side === 'sell' ? -1 : 1;
+    return isFinite(q) && s * (e - st) > 0 ? Math.round(s * (q - e) / (s * (e - st)) * 100) / 100 : null;
+  }
+  const rTxt = (v) => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(2) + ' R';
 
   const noted = (x) => !x.pending && !!(x.setup || x.notes || x.lesson || x.rating || x.plan || x.mood || (x.tags && x.tags.length));
 
@@ -68,7 +78,8 @@
         avgWin: w.length ? r2(gw / w.length) : null, avgLoss: l.length ? r2(gl / l.length) : null, pf: gl < 0 ? r2(gw / -gl) : null, exp: a.length ? r2(sum(a) / a.length) : null }; };
     const groupBy = (f) => { const m = new Map(); for (const x of R) { const k = f(x); if (!k) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(x); }
       return [...m.entries()].map(([k, a]) => ({ k, ...one(a) })).sort((a, b) => b.n - a.n || b.net - a.net); };
-    return { ...one(R), ccy: ccy || null, other: withNet.length - R.length, open: (rows || []).length - withNet.length,
+    const rs = (rows || []).map(rOf).filter((v) => v != null);
+    return { ...one(R), rN: rs.length, avgR: rs.length ? r2(rs.reduce((a, v) => a + v, 0) / rs.length) : null, ccy: ccy || null, other: withNet.length - R.length, open: (rows || []).length - withNet.length,
       bySetup: groupBy((x) => (x.setup || '').trim() || null), bySymbol: groupBy((x) => x.symbol || null), byPlan: groupBy((x) => x.plan || null), byMood: groupBy((x) => x.mood || null),
       reviewed: (rows || []).filter(noted).length, toReview: (rows || []).filter((x) => !noted(x)).length };
   }
@@ -95,7 +106,7 @@
   // the day a trade closed, on the reader's own clock: the heading is written in local time, so the grouping is too (it was the UTC day)
   const dayKey = (iso) => { const d = new Date(iso); return isFinite(d) ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : ''; };
 
-  const P = { coverage, dayKey, groupDeals, merge, stats, pickHeadlines, noted, MOODS, PLAN };
+  const P = { coverage, dayKey, groupDeals, merge, rOf, stats, pickHeadlines, noted, MOODS, PLAN };
   if (typeof module === 'object' && module.exports) module.exports = P;
   root.MS_TJ = P;
   if (typeof document === 'undefined' || !root.document) return;
@@ -208,8 +219,9 @@ html[data-deny~="macro"] #hs-wk .wk-go { display: none; }
 .tj-accs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 4px 16px; }
 .tj-acc { display: grid; gap: 3px; padding: 10px 14px; min-width: 170px; border-radius: 16px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); font-variant-numeric: tabular-nums; }
 .tj-acc span { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); } .tj-acc b { font: 500 18px var(--au-font, var(--sans)); color: var(--au-ink, var(--ink)); } .tj-acc i { font-style: normal; font-size: 12.5px; }
-.tj-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px; margin: 0 0 18px; border-radius: 20px; overflow: hidden; border: 1px solid var(--hz-edge, var(--line)); background: var(--hz-edge, var(--line)); }
-.tj-stats > div { padding: 14px 16px; display: grid; gap: 4px; background: var(--au-surface, var(--panel)); }
+.tj-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 0 0 18px; border-radius: 20px; overflow: hidden; border: 1px solid var(--hz-edge, var(--line)); background: var(--hz-edge, var(--line)); }
+@media (min-width: 640px) { .tj-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } } @media (min-width: 1240px) { .tj-stats { grid-template-columns: repeat(8, minmax(0, 1fr)); } #tj-stats.tj-stats b { font-size: 18.5px; } }
+.tj-stats > div { padding: 14px 16px; display: grid; align-content: start; gap: 4px; background: var(--au-surface, var(--panel)); }
 .tj-stats span { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); } .tj-stats b { font: 500 22px/1.1 var(--au-font, var(--sans)); letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--au-ink, var(--ink)); } .tj-stats small { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); }
 .tj-stats > .tj-out { grid-column: 1 / -1; margin: 0; padding: 10px 16px; background: var(--au-surface, var(--panel)); font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); }
 .tj-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 4px 12px; }
@@ -230,7 +242,7 @@ textarea.tj-in { padding: 10px 12px; min-height: 110px; resize: vertical; line-h
 .tj-side.buy { color: var(--au-gain, var(--buy)); background: color-mix(in srgb, var(--au-gain, #2fbf8f) 13%, transparent); } .tj-side.sell { color: var(--au-loss, var(--sell)); background: color-mix(in srgb, var(--au-loss, #e5484d) 13%, transparent); }
 .tj-note { min-width: 0; } .tj-note span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tj-net { font: 500 16px var(--au-font, var(--sans)); text-align: right; white-space: nowrap; }
-.tj-stars { display: block; white-space: nowrap; color: var(--au-accent, #e0a526); letter-spacing: 1px; font-size: 12px; }
+.tj-stars { display: block; white-space: nowrap; color: var(--au-accent, #e0a526); letter-spacing: 1px; font-size: 12px; } .tj-note .tj-stars span { display: inline; }
 .tj-todo { font: 600 11px var(--au-font, var(--sans)); color: var(--au-accent, var(--accent)); }
 .tj-empty { padding: 26px 20px; border-radius: 20px; border: 1px dashed var(--au-line-strong, var(--line)); color: var(--au-ink-2, var(--ink-dim)); text-align: center; line-height: 1.55; }
 .tj-empty b { color: var(--au-ink, var(--ink)); font-weight: 500; }
@@ -564,7 +576,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     const planned = S.byPlan.find((g) => g.k === 'yes'), off = S.byPlan.filter((g) => g.k !== 'yes').reduce((a, g) => ({ n: a.n + g.n, net: r2(a.net + g.net) }), { n: 0, net: 0 });
     $('tj-stats').innerHTML = S.n ? `<div><span>Trades</span><b>${S.n}</b><small>${S.wins} won · ${S.losses} lost</small></div>
       <div><span>Win rate</span><b>${S.winRate == null ? '—' : Math.round(S.winRate * 100) + '%'}</b><small>break-even trades left out</small></div>
-      <div><span>Net${c ? ' (' + esc(c) + ')' : ''}</span><b class="tj-amt ${tone(S.net)}">${money(S.net, c, true)}</b><small>${S.exp == null ? '' : money(S.exp, c, true) + ' a trade'}</small></div>
+      <div><span>Net${c ? ' (' + esc(c) + ')' : ''}</span><b class="tj-amt ${tone(S.net)}">${money(S.net, c, true)}</b><small>${S.exp == null ? '' : money(S.exp, c, true) + ' a trade'}${S.rN ? ` · average ${rTxt(S.avgR)} over ${S.rN} with a stop` : ''}</small></div>
       <div><span>Average win</span><b class="tj-amt tj-pos">${S.avgWin == null ? '—' : money(S.avgWin, c)}</b><small>${S.avgWin != null && S.avgLoss ? (S.avgWin / -S.avgLoss).toFixed(2) + ' × the average loss' : ''}</small></div>
       <div><span>Average loss</span><b class="tj-amt tj-neg">${S.avgLoss == null ? '—' : money(S.avgLoss, c)}</b><small>${S.losses} losing trade${S.losses === 1 ? '' : 's'}</small></div>
       <div><span>Profit factor</span><b>${S.pf == null ? '—' : S.pf.toFixed(2)}</b><small>won ÷ lost</small></div>
@@ -584,7 +596,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
         const note = [x.setup && `<span><b>${esc(x.setup)}</b>${x.plan ? ' · plan ' + esc(x.plan === 'yes' ? 'followed' : x.plan === 'partly' ? 'partly followed' : 'not followed') : ''}</span>`, (x.notes || x.lesson) && `<small>${esc(x.lesson || x.notes)}</small>`].filter(Boolean).join('');
         html += `<li><button type="button" class="tj-row${x.pending ? ' pend' : ''}" data-tj-row="${esc(rid(x))}"><time>${esc(d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}</time>
           <span class="tj-sym"><b>${esc(x.symbol)}</b><small><span class="tj-side ${x.side}">${x.side === 'buy' ? 'Buy' : 'Sell'}</span>${x.lots ? esc(x.lots) + (+x.lots === 1 ? ' lot' : ' lots') : ''}${x.src === 'ct' ? ` · ${x.live ? 'Live' : 'Demo'}${x.account ? ' ·' + esc(String(x.account).slice(-4)) : ''}` : ' · by hand'}</small></span>
-          <span class="tj-px"><small>${px(x.entry)} → ${px(x.exit)}</small></span>
+          <span class="tj-px"><small>${px(x.entry)} → ${px(x.exit)}${rOf(x) == null ? '' : ' · ' + rTxt(rOf(x))}</small></span>
           <span class="tj-note">${note || (x.pending ? '<span class="tj-todo">Add your notes</span>' : '<small>No notes yet</small>')}${x.rating ? `<span class="tj-stars" aria-label="${x.rating} of 5">${stars(x.rating)}</span>` : ''}</span>
           <span class="tj-net tj-amt ${tone(x.net)}">${x.net == null ? '—' : money(x.net, x.ccy, true)}</span></button></li>`;
       });
@@ -630,7 +642,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
       </div>` : ''}
       <div class="tj-grid">
         <label class="tj-f"><span>Setup</span><input class="tj-in" name="setup" maxlength="60" list="tj-setups" value="${esc(e.setup || '')}" placeholder="H1 QM after M15 CHoCH"><datalist id="tj-setups">${setups.map((s) => `<option value="${esc(s)}">`).join('')}</datalist></label>
-        <label class="tj-f"><span>Stop</span><input class="tj-in" name="stop" inputmode="decimal" value="${esc(e.stop ?? '')}" placeholder="where the idea was wrong"></label>
+        <label class="tj-f"><span>Stop</span><input class="tj-in" name="stop" inputmode="decimal" value="${esc(e.stop ?? '')}" placeholder="where the idea was wrong" title="With your first stop the journal shows the result in R: the move over the distance to the stop, before costs"></label>
       </div>
       <fieldset class="tj-f"><legend>Did you follow your plan?</legend>${pick('plan', [['yes', 'Yes'], ['partly', 'Partly'], ['no', 'No']], e.plan)}</fieldset>
       <fieldset class="tj-f"><legend>How did you feel?</legend>${pick('mood', MOODS.map((m) => [m, m]), e.mood)}</fieldset>

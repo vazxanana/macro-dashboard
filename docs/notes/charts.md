@@ -2092,3 +2092,45 @@ Tests: `tests/trading-days.test.mjs`.
 ## Paper account: no close by hand at an old price (23 Dec 2026)
 - A paper trade in another market than the one on the chart was closed (or halved, or had its stop moved) by hand at the last price the page had stored. After days away, or while that market's prices could not be read, that price was old and the stop could have been hit since: in the browser check a trade stopped at -1R would have been booked at +$200.
 - `behind` / `late` in `assets/ms-paper.js`: such a trade is first caught up (more than 15 minutes since its last check, or the chart's own candles not reaching back to it), and the panel says since when. The stop itself is never touched by this. Tests: `tests/desk-paper.test.mjs`.
+
+## The tester's yearly figures count trading days (23 Dec 2026)
+- Sharpe, Sortino and volatility a year took the UTC Sunday (two hours of trade) as a day of its own and scaled by 252, so they came out about a tenth too small on gold, forex and indices; crypto, open every day, was scaled by 252 too. `dayReturns` in `assets/cp-strategy.js` puts Sunday evening into Monday and gives crypto 365 days. No trade, return or R figure changes.
+
+## The tester's saved results keep empty values empty (23 Dec 2026)
+- A saved optimisation went through `num` in `api/tester.js`, where `+null` is 0: a setup with no losing trade (its profit factor is infinite, which JSON sends as null) came back as profit factor 0.00, the worst there is, and a missing t as 0.0. Empty stays empty now and shows as a dash, as on screen before saving. Older saved results: a 0 profit factor beside a positive total shows as a dash.
+
+## The paper account sees every minute (23 Dec 2026)
+23 Dec 2026, batch 79 (`assets/ms-paper.js`, `ppFeed` in `assets/charts-pro.js`, `tests/paper-hole.test.mjs`).
+- **A stop hit while the tab was hidden was never seen**: the feed stops in a hidden tab and then asked for the last five one-minute
+  candles only, so the minutes in between were a hole and the trade stayed open. The feed asks for every minute since its last candle,
+  and `runFrom` treats any hole of more than five minutes as unread: the catch-up reads it before later candles count.
+- An order being set up belongs to the market it was made on. Changing the chart's market kept its stop and target (a gold stop near
+  4,000 on a Nasdaq order at 24,000 was accepted); it is dropped now, with a line saying so.
+- No market order and no close by hand at a price more than 15 minutes old (weekend, stopped feed). An order at a price may still rest.
+- A waiting order is not cancelled before the minutes since its last check are read; a target is not set without a price; a browser that
+  cannot save says so.
+
+## Charts Pro after a hidden tab (23 Dec 2026)
+23 Dec 2026, batch 80 (`since` in `assets/cp-core.js`; `poll`, `watched`, `cmpPoll` in `assets/charts-pro.js`;
+`tests/charts-hidden-tab.test.mjs`). A hidden tab reads no prices.
+- **Holes**: back from a hidden tab a chart asked for its last four candles only, so a 1-minute chart left for 40 minutes had a hole of
+  38. It asks for every candle since its last answered read; after more than 4,900 candles it loads again.
+- **Line alerts in the background**: the chime, the browser notice and the flashing title are for a tab in the background, where the feed
+  had stopped, so they never came. A chart whose market has an alert on is read once a minute there (the browser's own limit).
+- **The compare line** never moved after it was drawn: each update began with an older candle, which the chart library refuses.
+
+## Charts Pro: the position tool risks what you typed (23 Dec 2026)
+23 Dec 2026, batch 82 (`positionMetrics` in `assets/backtest-engine.js`, `positionSummary` in `assets/ms-draw.js`). With no leverage typed the tool
+assumed 1:1 and cut the size to what 1:1 could hold, without a word: 1 % of 10,000 on EUR/USD with a 20-pip stop showed 8,547 units and a loss
+of 17, not 50,000 and 100. Leverage now limits the size only when it is typed (the box is empty, "No limit", and can be emptied again); when it
+does, the label says "leverage limit" and the dialog says what is at risk instead. Tests: `tests/charts-pro-position.test.mjs`,
+`scripts/audit/charts-pro-position.cjs`.
+
+## Charts Pro: a replay's Markup stops at the replay candle (23 Dec 2026)
+23 Dec 2026, batch 83 (`cutAt`, `setPanes`, `daysOf` in `assets/cp-markup.js`, `openPhase` in `assets/charts-pro.js`). The Markup reads six timeframes
+of a market from one shared set, always the live candles, so in a replay the higher timeframes' origins, the fresh zones, the cycle, the Mosha layer,
+last week's high and low, the pivots and "EQ (50% yesterday)" came from candles the replay hides. In a replay the set now stops at the replay's candle (a
+higher candle still forming then is built from the chart's own). A timeframe whose loaded candles do not reach that far back is left out. The structure
+assistant and the Market phase window read the same moment. The indicators, candles and compare line were right already. Every reading a member took
+from the Markup in a replay before this may have used later candles. Test: `tests/charts-pro-replay-markup.test.mjs` (taking every later candle
+away changes nothing).

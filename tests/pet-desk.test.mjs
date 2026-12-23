@@ -53,3 +53,13 @@ test('the brief puts the day together and never names a rule', async () => {
   assert.match(b, /Gold is/); assert.match(b, /\+2\.00R/); assert.match(b, /Needs a look: 1 problem/);
   assert.doesNotMatch(b, /SECRET|obsidian-zz/);
 });
+
+test('a two-hour Sunday is no day, a closed market is not "today", and an exact size is not rounded down (23 Dec 2026)', async () => {
+  // 40 calendar days to `end`, no Saturday; Sundays move 1, other days 20
+  const world = (now, end) => ({ now: () => Date.parse(now), json: async () => { throw Error('404'); }, bars: async (k, tf, n) => { const L = []; for (let i = 40; i >= 0; i--) { const t = Date.parse(end) / 1000 - i * 86400, d = new Date(t * 1000).getUTCDay(); if (d === 6) continue; const h = d === 0 ? 1 : 20, c = 3600 + (d === 5 ? 10 : 0); L.push({ time: t, open: c, high: c + h / 2, low: c - h / 2, close: c }); } return { bars: L.slice(-n) }; } });
+  const mon = world('2026-12-21T09:00:00Z', '2026-12-21T00:00:00Z'), say = (q, w) => P.run(P.parse(q), w), lv = await say('gold levels', mon);
+  assert.match(lv, /Previous day: high 3,620\.0*, low 3,600\.0*, close 3,610/); assert.match(lv, /today has used (?:8\d|9\d|100)%/);
+  assert.match(await say('gold price', mon), /Gold is 3,600\.0*, down 0\.28%/); assert.match(await say('movers', mon), /movers today:\n.*−0\.28%/);
+  const sat = world('2026-12-19T12:00:00Z', '2026-12-18T00:00:00Z'); assert.match(await say('gold price', sat), /Gold closed at 3,610\.0* on Friday,? 18 December, .*That day’s range/); assert.match(await say('movers', sat), /closed\. Biggest movers on Friday/); assert.doesNotMatch(await say('gold levels', sat), /[Tt]oday/); assert.match(await say('brief me', sat), /Gold closed at/);
+  assert.match(await ask('lot size risk $15 with a 75 pip stop on eurusd'), /0\.02 lots/);
+});

@@ -82,9 +82,9 @@ test('the structure assistant and the market phase on /pro: the Desk files, fed 
   assert.match(js, /window\.msStructFacts = \(\) =>/); assert.match(js, /MK\.facts\(S\.cells\[S\.act\]\.k/);
   const f = mk.slice(mk.indexOf('async function facts('), mk.indexOf('window.CPM ='));
   assert.match(f, /A\.n/, 'closed candles only: the slice analysed'); assert.match(f, /cycleNow\(\)/); assert.match(f, /msInternalLeg\(/); assert.match(f, /msStage\(/); assert.match(f, /msPath\(/);
-  assert.match(f, /finally \{ panes = P0; \}/, 'the painted chart keeps its own analysis');
+  assert.match(f, /finally \{ panes = P0;/, 'the painted chart keeps its own analysis');
   assert.doesNotMatch(f, /fetch\(|localStorage/);
-  assert.match(js, /P\.fromChart\(await bars\(k, tf, 'n=400'\), SEC\[tf\], 0, now\)/, 'the phase reads closed candles in UTC');
+  assert.match(js, /P\.fromChart\(await bars\(k, tf, q\(tf\)\), SEC\[tf\], 0, now\)/, 'the phase reads closed candles in UTC');
 });
 
 test('yearly candles from monthly ones, the percent scale, bid / ask lines and a compare line are kept in the saved layout', () => {

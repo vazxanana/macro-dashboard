@@ -75,7 +75,7 @@
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var URL_API = /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname) ? '/api/mosha' : null;
   var M = { trades: null, canWrite: false, edit: null, busy: false, checks: {}, err: null };
-  var fR = function (v) { return v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R'; };
+  var fR = function (v) { return v == null ? '—' : (+Math.abs(v).toFixed(2) ? (v > 0 ? '+' : '−') : '') + Math.abs(v).toFixed(2) + 'R'; };
   var cls = function (v) { return v > 0 ? 'pos' : v < 0 ? 'neg' : ''; };
   var when = function (s) { if (!s) return '—'; var d = new Date(s * 1000), o = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleString(loc(), o); };
   var num = function (v) { return v == null ? '—' : String(+(+v).toFixed(5)); };

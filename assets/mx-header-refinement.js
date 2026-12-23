@@ -52,6 +52,7 @@ function sync(){
  local('mx-obsidian-context',obsHost,canGroup?[{href:obs.href,label:'Obsidian',current:view==='obsidian'},{href:desks.href,label:'Desks',current:false}]:[],'Obsidian workspace');
  const deskHost=isDesk?document.getElementById('v-'+view):null;
  local('mx-desks-context',deskHost,canGroup&&deskHost?[{href:obs.href,label:'Obsidian',current:false},{href:desks.href,label:'Desks',current:true}]:[],'Obsidian workspace');
+ if(canGroup&&deskHost)try{localStorage.setItem('mxCtxDesk','1');}catch(e){}
  if(canGroup){desks.classList.add('mx-context-child');obs.classList.toggle('mx-context-parent-current',isDesk);}
  else obs?.classList.remove('mx-context-parent-current');
  // On the Markets workspace both destinations are real links; elsewhere leave permissions and mobile fallbacks intact.
@@ -61,10 +62,14 @@ function sync(){
  const host=onMarkets?document.querySelector('main#main'):onMacro?document.querySelector('main.wrap'):null;
  const canMacro=wide.matches&&(!(onMacro||onMarkets)||host)&&visible(markets)&&visible(macro);
  local('mx-markets-context',host,canMacro&&host?[{href:markets.href,label:'Markets',current:onMarkets},{href:macro.href,label:'Macro desk',current:onMacro}]:[],'Markets workspace');
+ if(canMacro&&host)try{localStorage.setItem('mxCtx','1');}catch(e){}   // the next visit keeps the bar's room from the first paint
  if(canMacro){macro.classList.add('mx-context-child');markets.classList.toggle('mx-context-parent-current',onMacro);}
  else markets?.classList.remove('mx-context-parent-current');
 }
-function start(){sync();window.addEventListener("load",sync,{once:true});new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-view','data-role','data-mode','data-deny','data-ict','data-mosha','data-signed']});}
+// a browser that had the bar and no longer may (signed out, another account) gives the kept room back
+function noBar(){const bar=document.getElementById('mx-markets-context');if(!document.documentElement.dataset.mxctx||bar&&!bar.hidden||!wide.matches)return;delete document.documentElement.dataset.mxctx;try{localStorage.removeItem('mxCtx');}catch(e){}}
+function noDeskBar(){const root=document.documentElement,bar=document.getElementById('mx-desks-context');if(!root.dataset.mxctxd||bar&&!bar.hidden||!wide.matches||!/^(ict|mosha|eg|msnr)$/.test(root.dataset.view||''))return;delete root.dataset.mxctxd;try{localStorage.removeItem('mxCtxDesk');}catch(e){}}
+function start(){setTimeout(noBar,4000);setTimeout(noDeskBar,6000);sync();window.addEventListener("load",sync,{once:true});new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-view','data-role','data-mode','data-deny','data-ict','data-mosha','data-signed']});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 wide.addEventListener('change',sync);window.addEventListener('hashchange',sync);
 })();

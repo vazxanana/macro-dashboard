@@ -52,6 +52,7 @@
   });
   OTHER.concat(CRYPTO).forEach(function (r) { var m = { k: r[0], name: r[1], dec: r[2], grp: r[3], fx: false, legs: r[4], tag: r[5], desc: r[6], kr: r[7] || null }; MK.push(m); BY[r[0]] = m; });
   var isCry = function (k) { return !!(BY[k] && BY[k].kr); };
+  var yearDays = function (k) { return isCry(k) ? 365 : 252; };   // crypto trades every day: a year of it is 365 daily candles (23 Dec 2026)
   // council keys (macro/forecast.json assets, macro/cot.json markets)
   var STRAT = { xau: 'gold', eurusd: 'eurusd', usdjpy: 'usdjpy', nas100: 'nq', spx500: 'es' };
   var COTK = { EUR: 'eur', GBP: 'gbp', JPY: 'jpy', AUD: 'aud', NZD: 'nzd', CAD: 'cad', CHF: 'chf', xau: 'gold', xag: 'silver', nas100: 'nq', spx500: 'es' };
@@ -459,7 +460,7 @@
       ['Trend', '<span class="' + tw[1] + '">' + tw[0] + '</span>', 'Price against its 20, 50 and 200-day averages'],
       ['Momentum (RSI 14)', num(s.rsi) ? s.rsi.toFixed(0) : '—', s.rsi >= 70 ? 'Stretched up: buyers have pushed hard' : s.rsi <= 30 ? 'Stretched down: sellers have pushed hard' : 'Neither stretched up nor down'],
       ['A normal day', atrTxt, num(s.atr) ? (m.cur ? 'Average range of the index over the last 14 days (its highs and lows are estimates)' : 'Average range of the last 14 days, ' + (s.atr / S.last * 100).toFixed(2) + '% of the price') : ''],
-      ['Volatility', vr ? (vr > 1.25 ? '<span class="down">High</span>' : vr < .8 ? 'Calm' : 'Normal') : '—', vr ? 'The last 20 days move ' + vr.toFixed(2) + '× the year\'s usual (' + (s.v20 * Math.sqrt(252) * 100).toFixed(1) + '% a year)' : ''],
+      ['Volatility', vr ? (vr > 1.25 ? '<span class="down">High</span>' : vr < .8 ? 'Calm' : 'Normal') : '—', vr ? 'The last 20 days move ' + vr.toFixed(2) + '× the year\'s usual (' + (s.v20 * Math.sqrt(yearDays(S.k)) * 100).toFixed(1) + '% a year)' : ''],
       ['In the year\'s range', pos != null ? Math.round(pos * 100) + '%' : '—', pos != null ? (pos > .9 ? 'Near the 52-week high' : pos < .1 ? 'Near the 52-week low' : '0% = the year\'s low, 100% = its high') : ''],
       ['200-day average', fmt(s.e200, m.dec), num(s.e200) ? 'Price is ' + pc(S.last / s.e200 - 1, 1) + ' from it' : 'Not enough days yet']
     ];
@@ -826,8 +827,8 @@
   // ---- the options market (11 Dec 2026, owner: "use all data available to improve markets"): macro/options.json, written by
   // council/options-vol.mjs from CondorEdge's keyless feeds. Members only (it loads with the council's files). Said as what the options
   // market prices, not advice and not a tested edge; the source is named on the card.
-  function optRead(o, rvAnn, flip) {
-    var sig = o.iv / Math.sqrt(252), ratio = num(rvAnn) && rvAnn > 0 ? o.iv / rvAnn : null;
+  function optRead(o, rvAnn, flip, year) {
+    var sig = o.iv / Math.sqrt(year || 252), ratio = num(rvAnn) && rvAnn > 0 ? o.iv / rvAnn : null;
     var rr = num(o.rr) ? (flip ? -o.rr : o.rr) : null, r = rr == null ? null : rr / o.iv, sk;
     if (r == null) sk = null;
     else if (r <= -0.15) sk = 'Protection against a fall costs clearly more than bets on a rise.';
@@ -842,7 +843,7 @@
     if (!card || !box || !m) return;
     var o = c && c.opt && c.opt.markets && c.opt.markets[m.k];
     if (!o || !s || !num(S.last) || !num(o.iv) || o.iv <= 0) { card.hidden = true; return; }
-    var flip = !!m.cur && /^USD\//.test(o.name || ''), rv = num(s.v20) ? s.v20 * Math.sqrt(252) * 100 : null, R = optRead(o, rv, flip), d = S.last * R.sig / 100;
+    var flip = !!m.cur && /^USD\//.test(o.name || ''), rv = num(s.v20) ? s.v20 * Math.sqrt(yearDays(S.k)) * 100 : null, R = optRead(o, rv, flip, yearDays(S.k)), d = S.last * R.sig / 100;
     var H = [];
     H.push('<div class="inner"><h3>A normal day, as the options see it</h3><p><b>±' + R.sig.toFixed(2) + '%</b>' + (m.cur ? '' : ' (about ' + esc(unit(m, d)) + ')') + ' a day, from an implied volatility of <b>' + o.iv.toFixed(1) + '%</b> a year in ' + esc(o.name) + ' options (' + esc(o.tenor) + ').</p></div>');
     if (R.vs) H.push('<div class="inner"><h3>Options against the last 20 days</h3><p>The options price <b>' + o.iv.toFixed(1) + '%</b> a year; the last 20 days moved <b>' + rv.toFixed(1) + '%</b> a year. ' + (R.vs === 'rougher' ? 'The options market is paying for a rougher stretch than the last month delivered.' : R.vs === 'calmer' ? 'The options market expects a calmer stretch than the last month delivered.' : 'About what the last month delivered.') + '</p></div>');
@@ -1530,8 +1531,18 @@
       var b = document.createElement('b'), btn = function (t, k, v, l) { var x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.dataset[k] = v; if (l) x.setAttribute('aria-label', l); return x; }; b.textContent = m.name;   // text, not markup
       li.append(b, ' ' + (was ? 'was ' : 'is ') + (a.d === 'a' ? 'at or above ' : 'at or below ') + fmt(a.p, m.dec) + (was ? ' on ' + when(was.t) : '') + ' (now ' + fmt(price, m.dec) + ') ', btn('Open', 'k', m.k), ' ', btn('\u2715', 'x', '1', 'Dismiss'));
       box.appendChild(li); }
+    alertCue(m.name + (was ? ' was ' : ' is ') + (a.d === 'a' ? 'at or above ' : 'at or below ') + fmt(a.p, m.dec));
     alertDraw();
   }
+  // a tab in the background says it in its title until you come back, and as a browser notice when you allowed one (asked at the first alert)
+  function alertCue(text) {
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Price alert', { body: text, icon: '/icons/icon-192.png' }); } catch (e) {}
+    if (!document.hidden) return;
+    if (AL.was == null) AL.was = document.title;
+    clearInterval(AL.flash); var on = true; document.title = '\ud83d\udd14 ' + text;
+    AL.flash = setInterval(function () { on = !on; document.title = on ? '\ud83d\udd14 ' + text : AL.was; }, 1000);
+  }
+  function alertSeen() { if (document.hidden || AL.was == null) return; clearInterval(AL.flash); document.title = AL.was; AL.was = null; }
   function alertCheck(k, price) { ALERTS.filter(function (a) { return a.k === k && alertHit(a, price); }).forEach(function (a) { alertFire(a, price); }); }
   function alertDraw() {
     var row = $('al-list'); if (!row) return; var mine = ALERTS.filter(function (a) { return a.k === S.k; }), m = BY[S.k];
@@ -1555,13 +1566,15 @@
     add.addEventListener('click', function () {
       var p = window.msNum(px.value, S.last); if (!(p > 0)) { $('al-n').textContent = 'Type the price as a number, for example 4,050.5.'; px.focus(); return; }
       if (ALERTS.length >= 20) { $('al-n').textContent = 'You can keep up to 20 alerts.'; return; }
-      ALERTS.push({ k: S.k, d: dir.value === 'b' ? 'b' : 'a', p: p, c: Math.floor(Date.now() / 1000), id: S.k + Date.now() }); alertSave(); px.value = ''; alertDraw(); if (S.last != null) alertCheck(S.k, S.last);
+      ALERTS.push({ k: S.k, d: dir.value === 'b' ? 'b' : 'a', p: p, c: Math.floor(Date.now() / 1000), id: S.k + Date.now() }); alertSave(); px.value = ''; alertDraw();
+      try { if ('Notification' in window && Notification.permission === 'default') { var ask = Notification.requestPermission(); if (ask && ask.catch) ask.catch(function () {}); } } catch (e) {}
+      if (S.last != null) alertCheck(S.k, S.last);
     });
     px.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add.click(); } });
     $('al-list').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-id]'); if (b) { ALERTS = ALERTS.filter(function (a) { return a.id !== b.dataset.id; }); alertSave(); alertDraw(); } });
     $('al-banner').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button'); if (!b) return; if (b.dataset.k) choose(b.dataset.k, true); var li = b.closest('.al-hit'); if (li) li.remove(); if (!$('al-banner').children.length) $('al-banner').hidden = true; });
-    if (!AL.poll) AL.poll = setInterval(function () { if (!document.hidden && ALERTS.length) alertPoll(); }, 60000);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden && ALERTS.length) alertPoll(); });
+    if (!AL.poll) AL.poll = setInterval(function () { if (ALERTS.length) alertPoll(); }, 60000);   // in the background too (23 Dec 2026): that is when an alert is needed
+    document.addEventListener('visibilitychange', function () { alertSeen(); if (!document.hidden && ALERTS.length) alertPoll(); });
     if (ALERTS.length) alertPoll();
     alertDraw();
   }
@@ -1608,7 +1621,7 @@
     var norm = S.D && S.D.length > 15 ? atr(S.D, 14) : null, entry = $('rk-e').value.trim() === '' ? S.last : window.msNum($('rk-e').value, S.last), st0 = window.msNum($('rk-s').value, entry), tg1 = $('rk-t').value.trim() === '' ? '' : window.msNum($('rk-t').value, entry);
     var r = riskCalc({ acct: window.msNum($('rk-a').value), riskPct: window.msNum($('rk-r').value, 1), entry: entry, stop: st0, target: tg1, norm: norm });
     if (r.err) { RK.last = null; out.innerHTML = '<p class="sub">' + esc(r.err) + '</p>'; return; }
-    RK.last = { k: S.k, long: r.long, e: +entry, st: st0, t: tg1 > 0 && !r.tgErr ? tg1 : null, u: r.units };
+    RK.last = { k: S.k, long: r.long, e: +entry, st: st0, t: tg1 > 0 && !r.tgErr ? tg1 : null, u: r.units, now: +entry === S.last };
     var f = function (v) { return fmt(v, m.dec); }, d0 = function (v) { return (+v).toLocaleString('en-GB', { maximumFractionDigits: 0 }); };
     out.innerHTML = '<p class="rk-top"><b>' + (r.long ? 'Buy' : 'Sell') + ' ' + (+r.units).toLocaleString('en-GB', { maximumFractionDigits: r.units >= 100 ? 0 : r.units >= 1 ? 2 : 4 }) + ' units</b> of ' + esc(m.name) + ' at ' + f(+entry) + ', stop ' + f(st0) + '</p><ul class="rk"><li><span>If the stop is hit you lose</span><b>' + d0(r.risk) + '</b></li><li><span>Stop distance</span><b>' + f(r.dist) + ' (' + (r.distPct * 100).toFixed(2) + '%)</b></li>' +
       (r.nd != null ? '<li><span>Against a normal day\u2019s move</span><b>' + r.nd.toFixed(2) + ' \u00d7</b></li>' : '') + '<li><span>Position value</span><b>' + d0(r.value) + ' (' + (r.valuePct * 100).toFixed(0) + '% of the account)</b></li><li><span>1R, 2R, 3R prices</span><b>' + f(r.r1) + ' \u00b7 ' + f(r.r2) + ' \u00b7 ' + f(r.r3) + '</b></li>' +
@@ -1736,18 +1749,42 @@
     box.innerHTML = L.length ? '<h3 class="so-h">What stands out today</h3><ul class="so">' + L.slice(0, 10).map(function (x) { return '<li><button type="button" data-k="' + x.k + '" class="so-' + x.kind + '">' + esc(x.text) + '</button></li>'; }).join('') + '</ul>' : '<h3 class="so-h">What stands out today</h3><p class="sub">Nothing unusual: no outsized move, no market at a 52-week extreme, no jump in activity and no fresh trend flip.</p>';
   }
   // ---- the trade ideas blotter (13 Dec 2026, owner: features that help decisions): an idea saved from the risk planner (market, side, entry, stop, target, units) is followed on the monitor in R, the
-  // multiple of the risk taken (1 R = the stop distance): +1 R is a gain as big as the loss at the stop. An idea is judged on the latest price and on the daily closes since it was saved, so a close through
+  // multiple of the risk taken (1 R = the stop distance): +1 R is a gain as big as the loss at the stop. An idea is judged on the latest price and on the candles since it was saved (`ideaWalk`), so a touch of
   // the stop or target counts. Browser only (`mkIdeas`, up to 20), paper and demo, a stop is required. `ideaParse` and `ideaStatus` are pure.
   function ideaParse(raw, by) {
     var a; try { a = JSON.parse(raw); } catch (e) { return []; } if (!Array.isArray(a)) return [];
     return a.filter(function (x) { return x && by[x.k] && (x.sd === 'b' || x.sd === 's') && num(x.e) && num(x.st) && +x.e > 0 && +x.st > 0 && (x.sd === 'b' ? +x.st < +x.e : +x.st > +x.e); })
-      .map(function (x) { return { id: String(x.id || x.k + x.at), k: x.k, sd: x.sd, e: +x.e, st: +x.st, t: num(x.t) && +x.t > 0 ? +x.t : null, u: num(x.u) ? +x.u : null, at: num(x.at) ? +x.at : 0 }; }).slice(0, 20);
+      .map(function (x) { return { id: String(x.id || x.k + x.at), k: x.k, sd: x.sd, e: +x.e, st: +x.st, t: num(x.t) && +x.t > 0 ? +x.t : null, u: num(x.u) ? +x.u : null, at: num(x.at) ? +x.at : 0, f: x.f === 1 ? 1 : 0, ft: num(x.ft) ? +x.ft : 0, s: x.s === 'stop' || x.s === 'target' ? x.s : null, c: num(x.c) && +x.c > 0 ? +x.c : Math.floor((num(x.at) ? +x.at : 0) / 1000) }; }).slice(0, 20);
+  }
+  // an idea starts when price reaches its entry (23 Dec 2026): a buy at 4,300 saved with gold at 4,400 showed its target reached at once. `f` = the entry was reached,
+  // `ft` that candle, `s` how it ended, `c` read up to here (seconds). In the candle that reached the entry the stop counts and the target does not: the order inside it is not known.
+  function ideaWalk(i, candles) {
+    var long = i.sd === 'b', prev = null;
+    for (var n = 0; n < (candles || []).length && !i.s; n++) {
+      var b = candles[n]; if (b.time < i.c) { prev = b.close; continue; }
+      if (i.f !== 1) { var lo = prev == null ? b.low : Math.min(b.low, prev), hi = prev == null ? b.high : Math.max(b.high, prev); if (lo <= i.e && i.e <= hi) { i.f = 1; i.ft = b.time; } }
+      if (i.f === 1) { if (long ? b.low <= i.st : b.high >= i.st) i.s = 'stop'; else if (i.t != null && b.time > i.ft && (long ? b.high >= i.t : b.low <= i.t)) i.s = 'target'; }
+      prev = b.close;
+    }
+    return i;
+  }
+  function ideaRead(gap) { return gap < 40 * 86400 ? alertRead(gap) : ['1d', Math.min(1000, Math.ceil(gap / 86400) + 3)]; }
+  function ideaPoll() {
+    var now = Math.floor(Date.now() / 1000), ks = {}; IDEAS.forEach(function (i) { if (!i.s && BY[i.k]) ks[i.k] = Math.min(ks[i.k] || now, i.c || now); });
+    Object.keys(ks).forEach(function (k) {
+      var how = ideaRead(now - ks[k]);
+      bars(k, how[0], how[1]).then(function (b) {
+        var z = b && b[b.length - 1]; if (!z) return;
+        IDEAS.forEach(function (i) { if (i.k === k && !i.s) { ideaWalk(i, b); i.c = Math.max(i.c, Math.min(now, z.time)); } }); ideaSave(); if (MONS.on) { drawIdeas(); drawBrief(); }
+      }).catch(function () {});
+    });
   }
   function ideaStatus(i, last, closes) {
     var long = i.sd === 'b', d = Math.abs(i.e - i.st), pnl = function (p) { return (long ? p - i.e : i.e - p) / d; };
     var beyondStop = function (p) { return long ? p <= i.st : p >= i.st; }, beyondTgt = function (p) { return i.t != null && (long ? p >= i.t : p <= i.t); };
     // each finished day is [high, low], the latest price a number; a day that reached both counts as the stop, since the order inside it is not known
-    var seq = (closes || []).concat(num(last) ? [last] : []), state = 'open';
+    if (i.f === 0 && !i.s) return { state: 'wait', r: null, tR: i.t != null ? Math.abs(i.t - i.e) / d : null, risk: i.u != null ? i.u * d : null };
+    var seq = i.s ? [] : (closes || []).concat(num(last) ? [last] : []), state = i.s || 'open';
     for (var n = 0; n < seq.length; n++) { var x = seq[n], hi = Array.isArray(x) ? x[0] : x, lo = Array.isArray(x) ? x[1] : x; if (beyondStop(long ? lo : hi)) { state = 'stop'; break; } if (beyondTgt(long ? hi : lo)) { state = 'target'; break; } }
     var r = state === 'stop' ? -1 : state === 'target' ? pnl(i.t) : num(last) ? pnl(last) : null;
     return { state: state, r: r, tR: i.t != null ? Math.abs(i.t - i.e) / d : null, risk: i.u != null ? i.u * d : null };
@@ -1760,17 +1797,17 @@
     box.hidden = false;
     $('mon-id-b').innerHTML = '<div class="mon-wrap"><table class="mon id"><thead><tr><th scope="col">Idea</th><th scope="col">Entry</th><th scope="col">Stop</th><th scope="col">Target</th><th scope="col">Last</th><th scope="col">Now</th><th scope="col"></th></tr></thead><tbody>' + IDEAS.map(function (i) {
       var m = BY[i.k], row = MONS.rows[i.k], last = i.k === S.k && S.last != null ? S.last : row && num(row.last) ? row.last : null;
-      var cl = MONS.ser[i.k] ? MONS.ser[i.k].filter(function (x) { return x[0] > Math.floor(i.at / 86400000); }).map(function (x) { return [x[2], x[3]]; }) : [];
-      var st = ideaStatus(i, last, cl), word = st.state === 'stop' ? 'Stop reached' : st.state === 'target' ? 'Target reached' : 'Open', r = st.r;
-      return '<tr class="m" data-k="' + i.k + '"><td class="nm"><b>' + esc(m.name) + '</b><span>' + (i.sd === 'b' ? 'buy' : 'sell') + (i.u != null ? ', ' + i.u.toLocaleString('en-GB', { maximumFractionDigits: 2 }) + ' units' : '') + '</span></td><td>' + fmt(i.e, m.dec) + '</td><td>' + fmt(i.st, m.dec) + '</td><td>' + (i.t != null ? fmt(i.t, m.dec) + (st.tR != null ? ' <small>(' + st.tR.toFixed(1) + ' R)</small>' : '') : '\u2014') + '</td><td>' + (last != null ? fmt(last, m.dec) : '\u2014') + '</td><td class="' + (r == null ? '' : r > 0.005 ? 'up' : r < -0.005 ? 'down' : 'flat') + '"><b>' + (r == null ? '\u2014' : (r > 0 ? '+' : r < 0 ? '\u2212' : '') + Math.abs(r).toFixed(2) + ' R') + '</b> <small>' + word + '</small></td><td><button type="button" class="id-x" data-id="' + esc(i.id) + '" aria-label="Remove this idea">\u2715</button></td></tr>'; }).join('') + '</tbody></table></div><p class="sub">Judged on the high and low of each finished day after the one you saved it on, and on the latest price. A day that reached both the stop and the target counts as the stop. A planning log on paper and demo accounts, never an order.</p>';
+      var st = ideaStatus(i, last), word = st.state === 'wait' ? 'Waiting for the entry' : st.state === 'stop' ? 'Stop reached' : st.state === 'target' ? 'Target reached' : 'Open', r = st.r;
+      return '<tr class="m" data-k="' + i.k + '"><td class="nm"><b>' + esc(m.name) + '</b><span>' + (i.sd === 'b' ? 'buy' : 'sell') + (i.u != null ? ', ' + i.u.toLocaleString('en-GB', { maximumFractionDigits: 2 }) + ' units' : '') + '</span></td><td>' + fmt(i.e, m.dec) + '</td><td>' + fmt(i.st, m.dec) + '</td><td>' + (i.t != null ? fmt(i.t, m.dec) + (st.tR != null ? ' <small>(' + st.tR.toFixed(1) + ' R)</small>' : '') : '\u2014') + '</td><td>' + (last != null ? fmt(last, m.dec) : '\u2014') + '</td><td class="' + (r == null ? '' : r > 0.005 ? 'up' : r < -0.005 ? 'down' : 'flat') + '"><b>' + (r == null ? '\u2014' : (r > 0 ? '+' : r < 0 ? '\u2212' : '') + Math.abs(r).toFixed(2) + ' R') + '</b> <small>' + word + '</small></td><td><button type="button" class="id-x" data-id="' + esc(i.id) + '" aria-label="Remove this idea">\u2715</button></td></tr>'; }).join('') + '</tbody></table></div><p class="sub">An idea starts when price reaches its entry, then its stop and target are read from the candles since you saved it. A candle that reached both counts as the stop. A planning log on paper and demo accounts, never an order.</p>';
   }
   function initIdeas() {
     try { IDEAS = ideaParse(localStorage.getItem('mkIdeas'), BY); } catch (e) { IDEAS = []; }
+    if (IDEAS.length) ideaPoll(); setInterval(function () { if (!document.hidden && IDEAS.length) ideaPoll(); }, 60000);
     var b = $('mon-id-b'); if (b) b.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('button[data-id]'); if (x) { IDEAS = IDEAS.filter(function (i) { return i.id !== x.dataset.id; }); ideaSave(); drawIdeas(); return; } var tr = e.target.closest && e.target.closest('tr.m'); if (tr) choose(tr.dataset.k, true); });
     var out = $('rk-out'); if (out) out.addEventListener('click', function (e) {
       var sv = e.target.closest && e.target.closest('#rk-save'); if (!sv || !RK.last) return;
       if (IDEAS.length >= 20) { sv.textContent = 'You can keep up to 20 ideas'; return; }
-      var L = RK.last; IDEAS.push({ id: L.k + Date.now(), k: L.k, sd: L.long ? 'b' : 's', e: L.e, st: L.st, t: L.t, u: L.u, at: Date.now() }); ideaSave(); sv.textContent = 'Saved: see it on the Monitor'; sv.disabled = true; if (MONS.on) drawIdeas();
+      var L = RK.last; IDEAS.push({ id: L.k + Date.now(), k: L.k, sd: L.long ? 'b' : 's', e: L.e, st: L.st, t: L.t, u: L.u, at: Date.now(), f: L.now ? 1 : 0, ft: 0, s: null, c: Math.floor(Date.now() / 1000) }); ideaSave(); sv.textContent = 'Saved: see it on the Monitor'; sv.disabled = true; if (MONS.on) drawIdeas();
     });
   }
   // ---- today's brief (13 Dec 2026, owner: features that help decisions): the top of the monitor says in four lines what to know before anything else: the mood of the markets, the next
@@ -1791,8 +1828,8 @@
     var got = Object.keys(MONS.rows).length, so = got >= MK.length ? standOut(MONS.rows, MK).slice(0, 3) : null;
     if (so) L.push('<li><b>Stands out:</b> ' + (so.length ? so.map(function (x) { return esc(x.text.replace(/\.$/, '')); }).join('; ') + '.' : 'nothing unusual today.') + '</li>');
     else L.push('<li><b>Stands out:</b> scanning ' + got + ' of ' + MK.length + ' markets\u2026</li>');
-    var open = 0, hit = 0; IDEAS.forEach(function (i) { var row = MONS.rows[i.k], last = i.k === S.k && S.last != null ? S.last : row && num(row.last) ? row.last : null, cl = MONS.ser[i.k] ? MONS.ser[i.k].filter(function (x) { return x[0] > Math.floor(i.at / 86400000); }).map(function (x) { return [x[2], x[3]]; }) : [], st = ideaStatus(i, last, cl); if (st.state === 'open') open++; else hit++; });
-    L.push('<li><b>Yours:</b> ' + (IDEAS.length ? open + ' trade idea' + (open === 1 ? '' : 's') + ' open' + (hit ? ', ' + hit + ' at its stop or target' : '') : 'no trade ideas saved') + '; ' + (ALERTS.length ? ALERTS.length + ' price alert' + (ALERTS.length === 1 ? '' : 's') + ' set' : 'no price alerts') + '; ' + (WATCH.length ? WATCH.length + ' market' + (WATCH.length === 1 ? '' : 's') + ' on your watchlist' : 'no watchlist yet') + '.</li>');
+    var open = 0, wait = 0, hit = 0; IDEAS.forEach(function (i) { var row = MONS.rows[i.k], last = i.k === S.k && S.last != null ? S.last : row && num(row.last) ? row.last : null, st = ideaStatus(i, last); if (st.state === 'open') open++; else if (st.state === 'wait') wait++; else hit++; });
+    L.push('<li><b>Yours:</b> ' + (IDEAS.length ? open + ' trade idea' + (open === 1 ? '' : 's') + ' open' + (wait ? ', ' + wait + ' waiting for the entry' : '') + (hit ? ', ' + hit + ' at its stop or target' : '') : 'no trade ideas saved') + '; ' + (ALERTS.length ? ALERTS.length + ' price alert' + (ALERTS.length === 1 ? '' : 's') + ' set' : 'no price alerts') + '; ' + (WATCH.length ? WATCH.length + ' market' + (WATCH.length === 1 ? '' : 's') + ' on your watchlist' : 'no watchlist yet') + '.</li>');
     box.hidden = false; box.innerHTML = '<h3 class="br-h">Today in four lines</h3><ul class="br">' + L.join('') + '</ul>';
   }
   function monDraw() { if (MONS.raf) return; MONS.raf = requestAnimationFrame(function () { MONS.raf = 0; drawMonitor(); }); }

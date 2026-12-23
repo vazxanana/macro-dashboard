@@ -49,3 +49,9 @@ test('both pages show it, the loop writes it, and no function of the Markets pag
   assert.match(rd('council/markets-jobs.sh'), /node council\/us-economy\.mjs data/); assert.match(rd('macro-desk.html'), /href="#s-econ">US economy</); assert.match(rd('markets.html'), /id="mon-us"[^>]*hidden/);
   const names = [...rd('assets/markets.js').matchAll(/^ {2}function (\w+)\(/gm)].map((m) => m[1]); assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], 'a second function of the same name silently replaces the first');
 });
+
+test('a month with no figure is not passed over in silence (23 Dec 2026)', () => {
+  const E = createRequire(import.meta.url)('../assets/us-economy.js'), x = (prevDate) => ({ econ: { cpi: { g: 'Inflation', label: 'CPI', sub: 'over a year', unit: '%', f: 'm', v: 3.7, date: '2026-11-01', prev: 3.7, prevDate, y1: 2.7, hist: [[prevDate, 3.7], ['2026-11-01', 3.7]] } } });
+  assert.match(E.econTable(x('2026-09-01')), /Sep 2026, no change/); assert.match(E.econTable(x('2026-09-01')), /not collected in October 2025/);
+  assert.doesNotMatch(E.econTable(x('2026-10-01')), /Oct 2026,|has no figure/);
+});

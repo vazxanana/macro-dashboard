@@ -53,7 +53,7 @@ test("the owner's live account card: desk times, every status in words, closed t
   assert.match(seg, /return d\.getUTCDate\(\) \+ ' ' \+ MON\[d\.getUTCMonth\(\)\] \+ ', ' \+ d\.toISOString\(\)\.slice\(11, 16\) \+ ' UTC';/);
   assert.match(seg, /'closed-broker': 'Closed at the broker'/);
   assert.match(seg, /const closed = trades\.filter\(\(t\) => \/\^closed\/\.test\(String\(t\.status\)\)\)/);
-  assert.match(seg, /No balance read yet\. Once live trading is switched on, the council loop reads the account about every 23 minutes/);
+  assert.match(seg, /No balance to show: the account has not been read yet, or its file could not be read just now\. The council loop reads the account about every 23 minutes/);   // 23 Dec 2026: a failed read is not "never switched on"
   assert.doesNotMatch(seg, /CTRADER_LIVE|toLocaleString\('en-GB', \{ day/);
   assert.match(seg, /all of it: no balance read today yet/);
   assert.match(seg, /<details class="lv-more"><summary>' \+ \(shown\.length - 8\) \+ ' earlier live trades<\/summary>/);

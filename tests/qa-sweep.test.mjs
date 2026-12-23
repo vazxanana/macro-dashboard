@@ -50,7 +50,8 @@ test('Edge lab donut: its small label stays at least 12 px on screen when the do
 test('macro desk: the story stays hidden until the first load decides which sections have data (no layout jump)', () => {
   const html = src('macro-desk.html');
   assert.match(html, /<main class="wrap" data-loading>/);
-  assert.match(styles(html), /main\[data-loading\] \.story, main\[data-loading\] \.toc \{ display: none; \}/);
+  assert.match(styles(html), /main\[data-loading\] \.story \{ display: none; \}/);
+  assert.match(styles(html), /main\[data-loading\] \.toc \{ visibility: hidden; \}/, 'hidden and out of reach as before, its room kept (23 Dec 2026)');
   const load = html.slice(html.indexOf('function load()'), html.indexOf('// ---- Veteran library'));
   assert.match(load, /\.finally\(function \(\) \{[^}]*delete m\.dataset\.loading/, 'cleared even when a render throws');
 });

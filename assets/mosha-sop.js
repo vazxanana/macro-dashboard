@@ -912,7 +912,11 @@
       .map(function (r) { r.id = String(r.id).replace('bar-', 'bar-r6-'); r.r6 = true; r.label = (r.label || '') + ' · 6R target'; return r; });
   }
   // which of the owner's readings of 21 Nov 2026 a barrier record is, from its flags or, for a stored record, from its id
-  function readings(r) {
+  // The page asks this about ten times a draw for each of the 36,000 stored trades: a stored trade (it has a `src`) never changes, so
+  // its answer is kept (23 Dec 2026). A trade still being worked out has no `src` and is read afresh every time.
+  var READ = typeof document !== 'undefined' && typeof WeakMap === 'function' ? new WeakMap() : null;
+  function readings(r) { if (!READ || !r.src) return readingsOf(r); var g = READ.get(r); if (!g) { g = readingsOf(r); READ.set(r, g); } return g; }
+  function readingsOf(r) {
     var id0 = String(r.id || ''), old = !!r.old || /(^|:)bar-old-/.test(id0), r6 = !!r.r6 || /(^|:)bar-r6-/.test(id0), id1 = id0.replace('bar-old-', 'bar-').replace('bar-r6-', 'bar-'), id = id1.replace('bar-sop-f-', 'bar-sop-').replace('bar-tap-', 'bar-'), v = /-v(\d+)-/.exec(id);
     var c = /-c(30|15)-/.exec(id);
     return { old: old, r6: r6, sweep: !!r.sweep || /bar-(j-|sop-)?sw-/.test(id), eg: !!r.eg || /bar-(j-|sop-)?eg-/.test(id), m5: !!r.m5 || /-m5-/.test(id), atZone: !!r.atZone || /-z-[bs]?\d+$/.test(id), visit: r.visit > 1 ? r.visit : v ? +v[1] : 1,
@@ -938,7 +942,7 @@
   // ─── the card (#mo-sopr) ───
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var fR = function (v) { return v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R'; };
+  var fR = function (v) { return v == null ? '—' : (+Math.abs(v).toFixed(2) ? (v > 0 ? '+' : '−') : '') + Math.abs(v).toFixed(2) + 'R'; };
   var S = { state: 'idle', rows: null, at: 0, err: '', open: {}, flt: 'all', src: 'both', mk: 'all', all: false, file: null };
   var mkR = function (r) { return mkOf(r.market); }, fP = function (r, v) { return fmt(mkR(r))(v); };
   function fns() { return typeof root.msAnalyze === 'function' && typeof root.msMosha === 'function' && typeof root.msZones === 'function' && typeof root.msInternal === 'function' ? { msAnalyze: root.msAnalyze, msMosha: root.msMosha, msZones: root.msZones, msInternal: root.msInternal } : null; }

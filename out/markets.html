@@ -29,6 +29,7 @@
   (function () {
     try {
       var p = JSON.parse(localStorage.getItem('msPrefs') || 'null');
+      if (localStorage.getItem('mxCtx') === '1') document.documentElement.dataset.mxctx = '1';   // room for the workspace bar before it is drawn (assets/mx-header-refinement.js)
       if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark';
     } catch (e) {}
   })();
@@ -37,9 +38,9 @@
 <script src="assets/mx-nav.js?v=72befdf5cd" defer></script>
 <script src="assets/lightweight-charts-4.1.3.js?v=0c146b9bfb" defer></script>
 <link rel="stylesheet" href="assets/us-economy.css?v=cebeb3871f">
-<script src="assets/us-economy.js?v=d6909dd7c4" defer></script>
+<script src="assets/us-economy.js?v=32c4aa632c" defer></script>
 <script src="assets/ms-num.js?v=9147523925" defer></script>
-<script src="assets/markets.js?v=007636d721" defer></script>
+<script src="assets/markets.js?v=8d9744a1d3" defer></script>
 <style>
   /* Markets (10 Dec 2026, owner: "an area where the user chooses the currency, and then it displays everything about it so he can take
      decisions if he wants to invest, buy or sell"). Since 10 Dec 2026 (owner: "use the normal theme of the other pages") it wears the
@@ -442,8 +443,8 @@
 <link rel="stylesheet" href="/assets/soft.css?v=52ddb969cf">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=2bd8c4c5ac">
 <!-- app tags: scripts/pwa.mjs -->
-<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=47185a3e99">
-<script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=675fc71e8d">
+<script src="/assets/mx-header-refinement.js?v=3da35887db" defer></script>
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -458,7 +459,7 @@
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
 <script src="/assets/companion-avatar.js?v=50a2e4fb59" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
-<script src="/assets/pet-desk.js?v=908636b6da" defer></script>
+<script src="/assets/pet-desk.js?v=15fdd03b93" defer></script>
 <script src="/assets/pet-tasks.js?v=a86b0c51d1" defer></script>
 <script src="/assets/global-companion.js?v=31f54b65cf" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>

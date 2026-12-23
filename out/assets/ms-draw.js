@@ -184,7 +184,7 @@
       (explicit?'Sim '+(outcome.state==='open'?'open':'closed')+' P/L: ':'Sim '+outcome.state+': ')+(outcome.offset>0?'+':outcome.offset<0&&explicit&&outcomeCash?'−':'')+(explicit&&outcomeCash?outcomeCash:cx.fmt(outcome.offset)+' price move'):
       reference?'Price reference: '+(reference.offset>0?'+':'')+cx.fmt(reference.offset)+' (no simulated fill)':'';
     const stat=[!st.hideRatio&&info('rewardRisk')&&valid?(st.compact?'R/R ':'Reward/risk ')+(metrics?.rr??reward/risk).toFixed(2):'',
-      !st.hideSize&&info('quantity')&&fin(metrics?.qty)?(st.compact?'Qty ':'Quantity ')+metrics.qty.toLocaleString('en-GB',{maximumFractionDigits:Math.max(0,Math.min(8,metrics.precision??2))}):'',outcomeText];
+      !st.hideSize&&info('quantity')&&fin(metrics?.qty)?(st.compact?'Qty ':'Quantity ')+metrics.qty.toLocaleString('en-GB',{maximumFractionDigits:Math.max(0,Math.min(8,metrics.precision??2))})+(metrics.capped?' (leverage limit)':''):'',outcomeText];
     function tag(text,y,color,offset){
       if(!text)return;
       const height=st.fontSize+8;
@@ -1240,7 +1240,7 @@
       ${box('posLot','Lot size',d.posLot??1,'min="0.000001"')}
       <div class="position-pair">${d.posMode==='cash'?box('posCash','Risk',d.posCash??100,'min="0.000001"'):`<label>Risk<input type="text" inputmode="decimal" data-ss="rp" value="${d.rp??1}" aria-label="Share of the account risked"${locked}></label>`}<select aria-label="Risk type" data-pos-input="posMode"${locked}><option value="percent">%</option><option value="cash"${d.posMode==='cash'?' selected':''}>Amount</option></select></div>
       ${box('p1','Entry price',d.p1,'min="0.000000001"')}
-      ${box('posLeverage','Leverage',d.posLeverage??1,'min="0.01"')}
+      ${box('posLeverage','Leverage',d.posLeverage,'min="0.01" placeholder="No limit"')}
       <h3>Profit level</h3>${box('targetTicks','Profit ticks',m?.targetTicks,tick)}${box('p2','Profit price',d.p2,'min="0.000000001"')}
       <h3>Stop level</h3>${box('stopTicks','Stop ticks',m?.stopTicks,tick)}${box('sl','Stop price',d.sl,'min="0.000000001"')}
       ${precision}
@@ -1277,7 +1277,7 @@
     if(!m)return 'Place target and stop on the correct sides of entry.';
     if(m.qty==null)return (positionContract(cx).rateTo?'The conversion rate is loading. ':'')+'Enter a quote-to-account conversion rate to show size and balances.';
     const money=(v)=>v.toLocaleString(undefined,{maximumFractionDigits:2})+(m.currency?' '+m.currency:'');
-    return `Qty ${m.qty.toFixed(m.precision)} · Reward/risk ${m.rr.toFixed(2)} · At target ${money(m.targetBalance)} · At stop ${money(m.stopBalance)}`;
+    return `Qty ${m.qty.toFixed(m.precision)} · Reward/risk ${m.rr.toFixed(2)} · At target ${money(m.targetBalance)} · At stop ${money(m.stopBalance)}`+(m.capped?` · Leverage ${d.posLeverage} limits the size: ${money(m.loss)} at risk, not ${money(m.riskBudget)}`:'');
   }
   function drawingVisibilityPanel(d,cx,locked){
     const options=cx?.intervals?.()||[];
@@ -1611,7 +1611,7 @@
         if(c)d.posCurrency=c;else delete d.posCurrency;
         t.value=c;
       }else{
-        if(!raw&&['posFx','posTick','posPrecision'].includes(k))delete d[k];
+        if(!raw&&['posFx','posTick','posPrecision','posLeverage'].includes(k))delete d[k];
         else if(raw&&Object.hasOwn(BT().positionInputs({[k]:value}),k))d[k]=value;
         else {note('Enter a valid value for this position setting.');t.value=d[k]??t.defaultValue;return;}
       }

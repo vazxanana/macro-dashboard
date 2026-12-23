@@ -91,10 +91,16 @@
   // long request skipped the start: a stop hit there was booked days later at another price)
   function windows(from, to, step = 4000 * 60, max = 12) { const out = []; for (let a = from; a < to && out.length < max; a += step) out.push([a, Math.min(to, a + step)]); return out; }
 
+  // where the last unbroken run of one-minute candles starts (23 Dec 2026): a hole of more than five minutes (a hidden tab, a feed that
+  // stopped, a closed market) is read by the catch-up before the candles after it count. Times ascending; null = no candles.
+  function runFrom(bars, hole = 300) { let i = bars.length - 1; if (i < 0) return null; while (i > 0 && bars[i].time - bars[i - 1].time <= hole) i--; return bars[i].time; }
+  // is a price too old to trade at: its one-minute candle started more than 15 minutes ago (a closed market, a feed that stopped)
+  function oldPrice(at, t) { return at != null && t - at > 900; }
+
   const stats = (s) => BT().stats(s.acct.closed, s.start);
   const floating = (s, pxOf) => r2(s.acct.positions.reduce((t, p) => { const px = pxOf(p.mk); return t + (px > 0 ? BT().pnl(p, px) : 0); }, 0));
 
-  const PP = { RISKS, START, fresh, norm, sizeText, process, order, stats, floating, stopEdit, windows, behind };
+  const PP = { RISKS, START, fresh, norm, sizeText, process, order, stats, floating, stopEdit, windows, behind, runFrom, oldPrice };
   if (typeof module !== 'undefined' && module.exports) { module.exports = PP; return; }
   root.MS_PAPER = PP;
 
@@ -108,7 +114,7 @@
 
   const who = () => { try { const a = JSON.parse(localStorage.getItem('ms-acct') || 'null'); return a && a.u ? String(a.u) : null; } catch (e) { return null; } };
   function load() { KEY = 'ms-paper-' + (who() || 'me'); try { S = norm(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { S = null; } if (!S) S = fresh(); }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { setTimeout(() => msg('This browser could not save the paper account (its storage is full or off): the last change is lost when the page closes.', true), 0); } }
   const dec = (mk) => { const I = H().insts[mk]; return I ? I.dec ?? 2 : 2; };
   const fp = (v, mk) => (v == null || !Number.isFinite(+v) ? '—' : (+v).toLocaleString('en-US', { minimumFractionDigits: dec(mk), maximumFractionDigits: dec(mk) }));
   const label = (mk) => (H().insts[mk] || {}).label || mk;
@@ -116,6 +122,10 @@
   // the page's own one-minute candles in UTC (the charts add the time zone; the prices are what the charts show)
   const m1 = () => H().m1().map((b) => ({ time: b.time - H().TZ, open: b.open, high: b.high, low: b.low, close: b.close }));
   const livePx = () => { const b = H().m1(); return b.length ? b[b.length - 1].close : null; };
+  // when that price was made (null = not known), and the refusal when it is too old to trade at
+  const pxAt = (mk) => { if (mk === H().key) { const b = H().m1(); return b.length ? b[b.length - 1].time - H().TZ : null; } return (S.lastAt || {})[mk] ?? null; };
+  const shut = (mk) => { const at = pxAt(mk); if (!oldPrice(at, now())) return false;
+    msg(`${label(mk)} has had no new price since ${new Date(at * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}: the market is closed or its prices stopped. Nothing is traded at an old price.`, true); return true; };
   const pxOf = (mk) => (mk === H().key ? livePx() : LAST[mk] ?? S.last[mk] ?? null);
 
   // the oldest candle still to check for a market's open positions and resting orders (null = nothing open there)
@@ -123,10 +133,11 @@
   // the page's one-minute pane reaches back about a day. A position left open for longer (the page was closed) has candles the
   // pane does not hold: checking it on the pane alone booked a stop hit days ago at the first candle the pane has, as a gap, at
   // another price (-2.6R for a -1R stop). Such a position waits for the catch-up, which reads the candles in between (20 Nov 2026).
-  const paneGap = () => { const b = H().m1(), from = dueFrom(H().key); return from != null && b.length > 0 && b[0].time - H().TZ > from; };
+  const paneGap = () => { const b = H().m1(), from = dueFrom(H().key); return from != null && b.length > 0 && runFrom(b) - H().TZ > from; };
   function tick() {
     if (!S || !H()) return;
-    const gap = paneGap(), ev = gap ? [] : process(S.acct, H().key, m1(), now()); const px = livePx(); if (px > 0) S.last[H().key] = px;
+    const gap = paneGap(), ev = gap ? [] : process(S.acct, H().key, m1(), now()); const px = livePx(); if (px > 0) { S.last[H().key] = px; (S.lastAt = S.lastAt || {})[H().key] = pxAt(H().key); }
+    if (D && D.mk !== H().key) { msg(`The ${label(D.mk)} order was not placed: the chart shows ${label(H().key)} now.`); D = null; }   // its stop and target are another market's prices
     if (gap && !busy && Date.now() - tried > 15e3) catchUp();
     if (ev.length) { save(); say(ev); }
     try { marks(); } catch (e) {}
@@ -146,12 +157,12 @@
     if (!mks.length) return; busy = true; tried = Date.now();
     try { for (const mk of mks) { const from = dueFrom(mk); if (from == null) continue;
       // this market: up to where the pane starts (the pane takes over there); another market: up to now
-      const pane0 = mk === own && H().m1().length ? H().m1()[0].time - H().TZ : null, to = pane0 != null ? pane0 : now();
+      const pane0 = mk === own && H().m1().length ? runFrom(H().m1()) - H().TZ : null, to = pane0 != null ? pane0 : now();
       for (const [a, z] of windows(from, to)) {
         let bars = null; try { bars = await H().since(mk, a, z); } catch (e) { bars = null; }
         if (!Array.isArray(bars)) break; const whole = !!bars.whole;
         bars = bars.filter((b) => b.time >= a && (!whole || b.time < z)).sort((x, y) => x.time - y.time);
-        if (bars.length) { LAST[mk] = bars[bars.length - 1].close; S.last[mk] = LAST[mk]; const ev = process(S.acct, mk, bars, now()); if (ev.length) say(ev); }
+        if (bars.length) { LAST[mk] = bars[bars.length - 1].close; S.last[mk] = LAST[mk]; (S.lastAt = S.lastAt || {})[mk] = bars[bars.length - 1].time; const ev = process(S.acct, mk, bars, now()); if (ev.length) say(ev); }
         if (!whole) {   // a source that cannot say it answered the whole window: one read a pass, as before; the pane takes over after it
           if (pane0 != null) for (const p of S.acct.positions.concat(S.acct.orders)) if (p.mk === mk && p.chk < pane0 - 60) p.chk = pane0 - 60;
           save(); break; }
@@ -173,9 +184,10 @@
     D.price = px;
     if (all || D.follow) { D.stop = +(e - dir * a * S.stopAtr).toFixed(dec(H().key)); D.target = S.tgtR ? +(e + dir * Math.abs(e - D.stop) * S.tgtR).toFixed(dec(H().key)) : null; }
   }
-  function draft(side) { if (!(livePx() > 0)) { msg('No live price yet: wait for the chart to load.'); return; } D = { side, at: null, follow: true, touched: false }; setDraftDefaults(true); open(true); draw(true); }
+  function draft(side) { if (!(livePx() > 0)) { msg('No live price yet: wait for the chart to load.'); return; } D = { side, mk: H().key, at: null, follow: true, touched: false }; setDraftDefaults(true); open(true); draw(true); }
   function place() {
-    if (!D) return;
+    if (!D) return; if (D.mk !== H().key) { tick(); return; }
+    if (D.at == null && shut(D.mk)) return;   // an order at a price may rest in a closed market
     try { const r = order(S, H().key, { side: D.side, price: livePx(), stop: D.stop, target: D.target, at: D.at }, now()); save(); D = null;
       msg(r.entry != null ? `${label(H().key)} ${r.side} opened at ${fp(r.entry, H().key)}, stop ${fp(r.stop, H().key)}${r.target != null ? `, target ${fp(r.target, H().key)}` : ''}.` : `${r.type === 'limit' ? 'Limit' : 'Stop'} ${r.side} order resting at ${fp(r.price, H().key)}.`);
     } catch (e) { msg(e.message, true); }
@@ -310,8 +322,9 @@
     if (t.id === 'pp-csv') return csv();
     if (t.id === 'pp-reset') { (root.msConfirm ? root.msConfirm('Start the paper account again at $10,000? Every trade and statistic of it is deleted.', { title: 'Reset the paper account', ok: 'Reset', danger: true }) : Promise.resolve(confirm('Reset?'))).then((ok) => { if (!ok) return; S = fresh(); D = null; save(); sig = ''; draw(); msg('The paper account starts again at $10,000.'); }); return; }
     const id = +t.dataset.id, a = t.dataset.a; if (!a) return;
-    if (a === 'cancel') { BT().cancel(S.acct, id); save(); draw(); return; }
+    if (a === 'cancel') { const o = S.acct.orders.find((x) => x.id === id); if (!o || late(o)) return; BT().cancel(S.acct, id); save(); draw(); return; }
     const p = S.acct.positions.find((x) => x.id === id); if (!p || late(p)) return; const cur = pxOf(p.mk); if (!(cur > 0)) { msg('No price for that market yet.', true); return; }
+    if ((a === 'close' || a === 'half') && shut(p.mk)) return;
     if (a === 'close') { const c = BT().close(S.acct, p, cur, now(), 'closed by hand'); c.mk = p.mk; save(); say([{ kind: 'close', trade: c }]); draw(); marks(); return; }
     if (a === 'half') { const c = BT().closePartial(S.acct, p, cur, now(), 0.5, 'half closed by hand'); c.mk = p.mk; save(); say([{ kind: 'close', trade: c }]); draw(); marks(); return; }
     if (a === 'be') { const dir = p.side === 'buy' ? 1 : -1; if ((cur - p.entry) * dir <= 0) { msg('Break-even only on a trade in profit: the price is not past the entry.', true); return; } if ((p.stop - p.entry) * dir >= 0) { msg('The stop is already at or past the entry.'); return; } p.stop = p.entry; p.beMoved = true; save(); draw(); msg(`Stop of #${p.id} moved to the entry.`); }
@@ -325,7 +338,8 @@
       draw(true); return; }
     if (t.classList.contains('pp-ed')) { const p = S.acct.positions.find((x) => x.id === +t.dataset.id); if (!p) return; if (late(p)) { t.value = p[t.dataset.ed === 'stop' ? 'stop' : 'target'] ?? ''; return; } const v = t.value.trim() === '' ? null : window.msNum(t.value, p.entry), dir = p.side === 'buy' ? 1 : -1, cur = pxOf(p.mk);
       if (t.dataset.ed === 'stop') { const why = stopEdit(p, v, cur); if (why) { msg(why, true); t.value = p.stop; return; } p.stop = v; if ((v - p.entry) * dir >= 0) p.beMoved = true; }
-      else { if (v != null && (!Number.isFinite(v) || (cur > 0 && (v - cur) * dir <= 0))) { msg(`The target must be ${dir === 1 ? 'above' : 'below'} the price now.`, true); t.value = p.target ?? ''; return; } p.target = v; }
+      else { if (v != null && !(cur > 0)) { msg('No price for that market yet: the target stays where it is.', true); t.value = p.target ?? ''; return; }
+        if (v != null && (!Number.isFinite(v) || (cur > 0 && (v - cur) * dir <= 0))) { msg(`The target must be ${dir === 1 ? 'above' : 'below'} the price now.`, true); t.value = p.target ?? ''; return; } p.target = v; }
       save(); draw(true); }
   }
   function onKey(e) { if (e.key === 'Enter' && D && e.target.closest && e.target.closest('.pp-draft')) { e.target.blur(); setTimeout(place, 0); } else if (e.key === 'Escape' && D) { D = null; draw(); } }
