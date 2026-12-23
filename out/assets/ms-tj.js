@@ -796,8 +796,8 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   // ── one trade's page. The browser's Back closes it
   let pushed = false;
   const idOf = (x) => x.key || x.id;
-  function openTrade(x) { J.from = rid(x); J.open = idOf(x); J.tab = 'stats'; J.tf = ''; try { history.pushState({ tj: 1 }, ''); pushed = true; } catch (e) { pushed = false; } drawJournal(); const p = $('tj-page'), b = $('tj-back'); if (p.scrollIntoView) p.scrollIntoView({ block: 'start' }); if (b) b.focus({ preventScroll: true }); }
-  function closeTrade() { if (!J.open) return; J.open = ''; pushed = false; drawJournal(); const c = [...D.querySelectorAll('#tj-body [data-tj-row]')].find((e) => e.dataset.tjRow === J.from); if (c) { c.scrollIntoView({ block: 'center' }); c.focus({ preventScroll: true }); } }
+  function openTrade(x) { J.from = rid(x); J.open = idOf(x); J.tab = 'stats'; J.tf = ''; try { history.pushState({ tj: 1 }, ''); pushed = true; } catch (e) { pushed = false; } drawJournal(); if (root.mxInk) root.mxInk.wipe(); const p = $('tj-page'), b = $('tj-back'); if (p.scrollIntoView) p.scrollIntoView({ block: 'start' }); if (b) b.focus({ preventScroll: true }); }
+  function closeTrade() { if (!J.open) return; J.open = ''; pushed = false; drawJournal(); if (root.mxInk) root.mxInk.wipe(); const c = [...D.querySelectorAll('#tj-body [data-tj-row]')].find((e) => e.dataset.tjRow === J.from); if (c) { c.scrollIntoView({ block: 'center' }); c.focus({ preventScroll: true }); } }
   root.addEventListener('popstate', () => { if (J.open) closeTrade(); });
   function pageEvents(p) {
     p.addEventListener('click', (e) => {

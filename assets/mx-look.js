@@ -29,6 +29,7 @@
     };
     bar(); addEventListener('DOMContentLoaded', bar);
     if (typeof MutationObserver === 'function') new MutationObserver(bar).observe(R, { attributes: true, attributeFilter: ['data-theme'] });
+    if (document.createElement && document.head) { var fx = document.createElement('script'); fx.src = '/assets/mx-liquid-fx.js'; fx.async = true; document.head.appendChild(fx); }   // the ink and the smoke
     return;
   }
   R.dataset.look = 'deep';
