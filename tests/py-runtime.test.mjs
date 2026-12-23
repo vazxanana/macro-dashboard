@@ -44,7 +44,7 @@ test('the tester has the code box, marks its runtime for the policy, and keeps t
 test('the policy: a marked page may load Pyodide from jsDelivr and compile WebAssembly, and no other page gets that', async () => {
   const mod = await import('../cloudflare/build-page-scripts.mjs');
   const marked = mod.scriptPolicy('tester.html', '<script src="/assets/py-run.js" data-py-runtime></script><script>1</script>');
-  assert.match(marked, /script-src 'self' https:\/\/cdn\.jsdelivr\.net 'wasm-unsafe-eval' 'sha256-/);
+  assert.match(marked, /script-src 'self' https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js\/ https:\/\/cdn\.jsdelivr\.net 'wasm-unsafe-eval' 'sha256-/);
   assert.doesNotMatch(marked, /unsafe-eval'(?! )|'unsafe-eval'/, 'no JavaScript eval is allowed');
   const plain = mod.scriptPolicy('plain.html', '<script>1</script>');
   assert.doesNotMatch(plain, /jsdelivr|wasm-unsafe-eval/);
