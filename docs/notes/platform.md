@@ -1648,8 +1648,9 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
 - **Look**: an app, not a page (owner, 23 Dec 2026: "Improve the design to look like an app"). The window is filled once and only the parts scroll: the screen, one bar of icon buttons under it, one side panel
   for people and chat, and a switch between Live and Recordings (cards with a picture taken at the start). On a phone the picture is on top and the buttons are at the thumb. Icons are masks (`--i-*` in `studio.html`);
   a button shows a short word and carries its whole name in `aria-label` (`name()`).
-  The colours are Astraea's Hydrogen glass (owner, 23 Dec 2026: "The ui use the hydrogen from aestrea"): the page loads `assets/astraea-hydrogen.css` itself and carries `data-astraea-mode="hydrogen"`, so a change
-  there shows here too. It is a light look: a small script holds this page light whatever theme the Profile has, and leaves the saved choice alone. A shared picture keeps its dark ground.
+  The colours are Astraea's (owner, 23 Dec 2026: "The ui use the hydrogen from aestrea", then "Smoked glass hydrogen like aestrea"): Smoked glass, or Hydrogen glass for a reader who chose that in Astraea's
+  Appearance. The page loads `assets/astraea-glass.css` and `astraea-hydrogen.css` themselves, so a change there shows here too; its own parts take their colours from the `--st-*` set of each look. A small script holds
+  the page dark or light to match, whatever theme the Profile has, and leaves the saved choice alone. A shared picture keeps its dark ground.
 - **Picture**: AV1 first, then VP9. On a full HD chart small text is much sharper just after a change, with half the data and the same work for the host's computer; with six guests
   28 frames a second against 22 (measured with `scripts/audit/studio-picture.cjs`, 4 cores). Recordings stay VP9, which is sharper there.
 - **Weak lines**: voices go out twice (audio/red), so lost data is seldom heard. Tried and left out, as repeated runs showed no gain: layered video (L1T2, L1T3) and a longer wait before playing (200 ms).
@@ -1676,5 +1677,5 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 52 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 53 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
