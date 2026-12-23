@@ -46,6 +46,8 @@ const a=new Map((await parse('nas100')).map(x=>[x[0],x[4]])),b=new Map((await pa
 const daily=[...a].filter(([u,p])=>p>0&&b.get(u)>0&&![0,6].includes(new Date(u*1000).getUTCDay()))
   .map(([u,p])=>[u,p,b.get(u)]).sort((a,b)=>a[0]-b[0]);
 const vix=[...parseVix(await readFile(source+'/vix.csv','utf8'))].sort(([a],[b])=>a.localeCompare(b));
-if(!daily.length||edge-daily.at(-1)[0]>5*86400||vix.length<253)throw Error('daily context is incomplete');
+if(!daily.length||edge-daily.at(-1)[0]>5*86400)throw Error('daily context is incomplete: the index candles end '+
+  (daily.length?new Date(daily.at(-1)[0]*1000).toISOString().slice(0,10):'nowhere'));
+if(vix.length<253)throw Error('daily context is incomplete: '+vix.length+' VIX days');
 await writeFile(output,JSON.stringify({source:'oanda-unsmoothed-mid-m5',history,daily,vix}),{flag:'wx',mode:0o600});
 console.log('Verified both price archives overlap current candles. No broker connection used.');
