@@ -1653,6 +1653,10 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
   the page dark or light to match, whatever theme the Profile has, and leaves the saved choice alone. A shared picture keeps its dark ground.
 - **Picture**: AV1 first, then VP9. On a full HD chart small text is much sharper just after a change, with half the data and the same work for the host's computer; with six guests
   28 frames a second against 22 (measured with `scripts/audit/studio-picture.cjs`, 4 cores). Recordings stay VP9, which is sharper there.
+- **The host's camera** (`camera()` in `assets/studio.js`, `assets/studio-cam.js`): a round picture in a corner of the shared screen, joined to it in a worker, so guests and the recording have it with no second video to
+  send. Off by default; the corner and the size are kept in the browser (`studio-cam`). Measured with a moving face: the chart's text as sharp as without, 30 frames a second, about 0.4 Mbit/s more for each guest.
+  A recorder ends when its picture is swapped, so a recording begun without the camera cannot get it halfway; begun with it, the camera can go off and on. Chrome and Edge only; elsewhere the button is not shown. The
+  camera is allowed on this page alone (`vercel.json`). Not tried with a real camera yet.
 - **Weak lines**: voices go out twice (audio/red), so lost data is seldom heard. Tried and left out, as repeated runs showed no gain: layered video (L1T2, L1T3) and a longer wait before playing (200 ms).
 - **Files**: the browser's WebM has no length or index. `assets/studio-file.js` builds one while recording (0.25 ms for each 2 s) and puts it in front when the recording is opened or downloaded; an hour (1.6 GB) opens in
   6 ms instead of 2 s. MP4 recordings are left as they are.
@@ -1680,5 +1684,5 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 59 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 67 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.

@@ -67,7 +67,7 @@ test('the library: categories, search, names, times', () => {
 test('the page: no inline handlers, its route, its permissions, and only there', () => {
   assert.doesNotMatch(fs.readFileSync('studio.html', 'utf8'), / on\w+="/); const V = JSON.parse(fs.readFileSync('vercel.json', 'utf8')), pol = (p) => headersFor(V.headers, new URL('https://x.test' + p))['Permissions-Policy']; assert.ok(V.rewrites.some((r) => r.source === '/studio'));
   assert.match(scriptPolicy('studio.html', fs.readFileSync('studio.html', 'utf8')), /'wasm-unsafe-eval'/); assert.doesNotMatch(scriptPolicy('studio.html', fs.readFileSync('studio.html', 'utf8')), /jsdelivr/); assert.match(pagePolicy("script-src 'self'; frame-src 'self'", { '/studio.html': "script-src 'self' 'wasm-unsafe-eval'" }, '/studio.html', 200), /frame-src 'self'$/, 'the noise removal does not open the Python frame');
-  assert.match(pol('/studio'), /microphone=\(self\), display-capture=\(self\)/); assert.doesNotMatch(pol('/toolbox'), /microphone=\(self\)/);
+  assert.match(pol('/studio'), /camera=\(self\), microphone=\(self\), display-capture=\(self\)/); assert.match(pol('/pro'), /camera=\(\)/); assert.match(pol('/toolbox'), /camera=\(\)/); assert.doesNotMatch(pol('/toolbox'), /microphone=\(self\)/);
 });
 test('a recording gets its length and an index, however its parts are cut; anything else is left as it is', async () => {
   const F = req('../assets/studio-file.js'), el = (id, ...b) => { const c = Buffer.concat(b.map((x) => Buffer.from(x))); return Buffer.concat([Buffer.from(id, 'hex'), Buffer.from([0x40 | (c.length >> 8), c.length & 255]), c]); }, open = (id) => Buffer.from(id + '01ffffffffffffff', 'hex');

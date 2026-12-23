@@ -110,19 +110,39 @@
   let wake = null; async function awake() { const want = !!(R || L); if (want && !wake && navigator.wakeLock && !document.hidden) { try { const w = wake = await navigator.wakeLock.request('screen'); w.onrelease = () => { if (wake === w) wake = null; }; } catch (e) {} } else if (!want && wake) { wake.release().catch(() => {}); wake = null; } }
 
   // ---- the host ----
+  let C = null;   // the camera on the picture: { w: worker, t: the joined picture, cam: the camera's stream or null }
   let screen = null, mic = null, R = null, L = null, liveState = ''; const G = new Map();   // guest id -> { n, hand, mic, pc, take, video, el, tries }
-  const vTrack = () => (screen ? screen.getVideoTracks()[0] : null);
+  const raw = () => (screen ? screen.getVideoTracks()[0] : null), vTrack = () => (screen && C ? C.t : raw());   // raw: the screen itself; vTrack: what goes out, with the camera on it when that is on
   const hint = () => { const t = vTrack(); if (t) t.contentHint = $('hint').value; for (const g of G.values()) tune(g); };
   function tune(g) { if (!g.video) return; const p = g.video.sender.getParameters(); if (!p.encodings || !p.encodings.length) return; p.encodings[0].maxBitrate = rate(G.size); p.degradationPreference = $('hint').value === 'motion' ? 'maintain-framerate' : 'maintain-resolution'; g.video.sender.setParameters(p).catch(() => {}); }
   async function share() {
     let s; try { s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30, max: 60 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, surfaceSwitching: 'include', selfBrowserSurface: 'exclude', systemAudio: 'include' }); } catch (e) { say(e && e.name === 'NotAllowedError' ? 'No screen was shared.' : 'This browser could not share the screen.', true); return; }
     if (R) { s.getTracks().forEach((t) => t.stop()); say('Stop the recording first, then share something else.', true); return; }   // started while the picker was open: a swap would freeze its picture
-    if (screen) screen.getTracks().forEach((t) => t.stop()); screen = s; const t = vTrack(); t.onended = () => { if (screen === s) unshare(); }; if (s.getAudioTracks().length) plug('screen', s); else unplug('screen');
-    $('v').srcObject = new MediaStream([t]); hint(); for (const [id, g] of G) if (g.video) { g.video.sender.replaceTrack(t).then(() => tune(g), () => {}); aim(id); } say(''); draw();
+    if (screen) screen.getTracks().forEach((t) => t.stop()); screen = s; const t = raw(); t.onended = () => { if (screen === s) unshare(); }; if (s.getAudioTracks().length) plug('screen', s); else unplug('screen');
+    if (C) feed(C.w, 'screen', t); picture(); say(''); draw();
   }
-  function unshare() { if (R) stopRec(); if (screen) screen.getTracks().forEach((t) => t.stop()); screen = null; unplug('screen'); $('v').srcObject = null; for (const [id, g] of G) if (g.video) { g.video.sender.replaceTrack(null).catch(() => {}); aim(id); } say('Screen sharing has stopped.'); draw(); }
+  // the picture that goes out has changed: the host's own view and every guest get the new one
+  function picture() { const t = vTrack(); $('v').srcObject = new MediaStream([t]); hint(); for (const [id, g] of G) if (g.video) { g.video.sender.replaceTrack(t).then(() => tune(g), () => {}); aim(id); } }
+  function unshare() { if (R) stopRec(); if (C) { const c = C; C = null; end(c); } if (screen) screen.getTracks().forEach((t) => t.stop()); screen = null; unplug('screen'); $('v').srcObject = null; for (const [id, g] of G) if (g.video) { g.video.sender.replaceTrack(null).catch(() => {}); aim(id); } say('Screen sharing has stopped.'); draw(); }
   // the guest's browser must be told that no picture comes, or it keeps the last one on the screen as if it were live
   function aim(id) { const g = G.get(id), way = vTrack() ? 'sendonly' : 'inactive'; if (g && g.pc && g.video.direction !== way) { g.video.direction = way; offer(id, false); } }
+  // ---- the host's camera, as a round picture in a corner of the shared screen (assets/studio-cam.js), so guests and the recording both have it. Chrome and Edge; elsewhere the button is not shown ----
+  const CAN = !!(root.MediaStreamTrackProcessor && root.MediaStreamTrackGenerator && root.OffscreenCanvas); let seat = { at: 'bl', big: false }, busy = false; try { const v = JSON.parse(localStorage.getItem('studio-cam') || 'null'); if (v && /^[bt][lr]$/.test(v.at)) seat = { at: v.at, big: !!v.big }; } catch (e) {}
+  const feed = (w, kind, t) => { const r = new root.MediaStreamTrackProcessor({ track: t }).readable; w.postMessage({ [kind]: r }, [r]); };
+  const end = (c) => { if (c.cam) c.cam.getTracks().forEach((t) => t.stop()); c.cam = null; c.w.terminate(); c.t.stop(); };
+  function camOff() { const c = C; if (!c) return; if (c.cam) c.cam.getTracks().forEach((t) => t.stop()); c.cam = null; if (R) c.w.postMessage({ hide: true }); else { C = null; picture(); end(c); } draw(); }   // a recorder ends when its picture is swapped, so while recording only the camera leaves the picture
+  async function camera() {
+    if (busy) return; if (C && C.cam) { camOff(); return; } if (!screen || (R && !C)) return; busy = true; let s = null, c = null;
+    try {
+      s = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } } }); const t = s.getVideoTracks()[0], from = raw(); if (!from || (R && !C)) throw 0;
+      t.onended = () => { if (C && C.cam === s) { camOff(); say('The camera was disconnected.', true); } };
+      if (C) { C.cam = s; C.w.postMessage({ hide: false }); feed(C.w, 'cam', t); }
+      else {
+        c = { cam: s, t: new root.MediaStreamTrackGenerator({ kind: 'video' }), w: new Worker('/assets/studio-cam.js') }; const up = new Promise((ok, no) => { c.w.onmessage = ok; c.w.onerror = no; setTimeout(no, 6000); }); c.w.postMessage({ out: c.t.writable, ...seat }, [c.t.writable]); feed(c.w, 'screen', from); feed(c.w, 'cam', t); await up;
+        if (!raw() || R) throw 0; if (raw() !== from) feed(c.w, 'screen', raw()); c.w.onerror = () => { if (C === c) { C = null; end(c); if (screen) picture(); say('The camera stopped.', true); draw(); } }; C = c; picture();
+      } say(L ? 'Your camera is on. Guests see it on the picture.' : 'Your camera is on the picture.');
+    } catch (e) { if (c) end(c); else if (s) s.getTracks().forEach((t) => t.stop()); say(e && e.name === 'NotAllowedError' ? 'The camera is blocked for this site. Allow it in the browser, then try again.' : e && e.name === 'NotFoundError' ? 'No camera was found.' : R ? 'Turn the camera on before you record.' : 'The camera did not start.', true); } busy = false; draw();
+  }
   let asking = false;   // one microphone at a time: a second click while the browser asks would open one that nothing turns off
   async function hostMic(swap) {
     if (asking) return;
@@ -181,7 +201,7 @@
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     if (navigator.locks) navigator.locks.request('studio-' + rec.id, () => new Promise((ok) => { r.free = ok; }));   // tells another tab this one is still recording
     m.ondataavailable = (e) => { if (!e.data.size || r.bad) return; rec.size += e.data.size; rec.ms = ran(r); if (!rec.pic) rec.pic = still(); const snap = { ...rec, marks: rec.marks.slice(), chat: rec.chat.slice() }; r.q = r.q.then(async () => { if (r.ix) try { r.ix.add(new Uint8Array(await e.data.arrayBuffer())); snap.x = { ...r.ix.x, at: r.ix.x.at.slice(), c: r.ix.x.c.slice() }; } catch (err) { r.ix = null; } }).then(() => addPart(snap, e.data)).then(() => { r.kept = snap; }).catch(() => { if (r.bad) return; r.bad = true; say('This device is out of space. The recording stopped; what was saved is kept.', true); stopRec(); }); };
-    m.onstop = () => { const self = R === r; if (self) stopRec();   // the browser's recorder gave up by itself
+    m.onstop = () => { const self = R === r; if (self) stopRec(); if (C && !C.cam && !R) camOff();   // the browser's recorder gave up by itself
       r.q = r.q.then(() => (r.kept ? putRec({ ...rec, x: r.ix ? r.kept.x : undefined, size: r.kept.size, ms: r.bad ? r.kept.ms : rec.ms, done: true }) : drop(rec.id))).catch(() => {}).then(() => { if (r.free) r.free(); if (r.bad) { if (!r.kept) say('This device is out of space. Nothing was recorded.', true); } else say(!r.kept ? SHORT : self ? 'The browser stopped the recording. What was recorded is saved to ' + rec.cat + '.' : 'Saved to ' + rec.cat + '.', self); library(); }); };
     m.start(2000); if (L) L.send({ t: 'rec', on: true }); say(''); draw();
   }
@@ -196,6 +216,7 @@
   let owner = false, set = false;   // set: the settings are folded away, so the guests and the chat move up while live
   function draw() {
     if (guest) return; const on = !!screen, at = document.activeElement, row = !!at && $('who').contains(at); show('v', on); show('empty', !on); show('change', on); $('change').disabled = !!R; $('change').title = R ? 'Stop the recording first' : 'Share another screen'; $('rec').disabled = !on; name('rec', R ? 'Stop' : 'Record', R ? 'Stop recording' : 'Record'); $('rec').classList.toggle('stop', !!R); show('mark', !!R); show('pop', !!PIP && !!(L || R || pip)); name('pop', pip ? 'Close mini' : 'Mini window', pip ? 'Close mini window' : 'Mini window: chat and buttons above your charts'); show('pause', !!R); name('pause', R && R.hold ? 'Continue' : 'Pause', R && R.hold ? 'Continue recording' : 'Pause recording'); $('pause').classList.toggle('held', !!(R && R.hold));
+    const lens = !!(C && C.cam), no = !on || (!!R && !C); show('cam', CAN); name('cam', 'Camera', lens ? 'Turn camera off' : no ? (R ? 'Camera: turn it on before you record' : 'Camera: share your screen first') : 'Turn camera on'); $('cam').disabled = no; $('cam').classList.toggle('on', lens); show('seat', lens);
     name('mic', mic ? 'Mute' : 'Unmute', mic ? 'Mute microphone' : 'Unmute microphone'); $('mic').classList.toggle('on', !!mic); show('live', owner); if (set !== !!L) { set = !!L; show('set-s', set); $('set').open = !set; } show('chat', !!L); show('ask', !!L && !!$('url').value); awake(); name('go', L ? 'End' : 'Go live', L ? 'End session' : 'Go live'); $('go').classList.toggle('stop', !!L); $('go').classList.toggle('p', !L); show('on', !!L && !!$('url').value); $('on').style.display = L && $('url').value ? 'grid' : 'none';
     $('n').textContent = liveState !== 'Live' ? liveState : G.size ? G.size + ' of 6 guests here' : 'Nobody has joined yet. Send the link to a member.';
     // one row a guest, changed in place: a row that is drawn again under a finger or the keyboard loses the press
@@ -220,7 +241,7 @@
     pip = w; w.addEventListener('pagehide', () => { if (pip === w) pip = null; draw(); }); M('said').innerHTML = $('said').innerHTML;
     M('mic').onclick = () => hostMic(); M('rec').onclick = () => $('rec').click(); M('pause').onclick = pause; M('mark').onclick = mark; M('hands').onclick = (e) => { const b = e.target.closest('[data-low]'); if (b) lower(+b.dataset.low); };
     M('form').onsubmit = (e) => { e.preventDefault(); const v = M('msg').value.trim(); if (!v || !L) return; if (L.send({ t: 'say', v })) M('msg').value = ''; else say('The site cannot be reached. Send it again once you are live.', true); };
-    const kind = vTrack() && vTrack().getSettings().displaySurface; draw(); say(kind === 'monitor' ? 'You are sharing your whole screen, so guests can see this window. Share one window or tab to keep it to yourself.' : ''); M('said').scrollTop = M('said').scrollHeight; if (L) M('msg').focus();
+    const kind = raw() && raw().getSettings().displaySurface; draw(); say(kind === 'monitor' ? 'You are sharing your whole screen, so guests can see this window. Share one window or tab to keep it to yourself.' : ''); M('said').scrollTop = M('said').scrollHeight; if (L) M('msg').focus();
   }
   function mini() {
     if (!pip) return; const put = (id, t) => { if (M(id).textContent !== t) M(id).textContent = t; }, up = [...G].filter(([, g]) => g.hand), key = up.map(([id, g]) => id + g.n).join('|');
@@ -314,7 +335,7 @@
   }
 
   // ---- start ----
-  $('share').onclick = $('change').onclick = share; $('mic').onclick = () => hostMic(); $('rec').onclick = () => (R ? stopRec() : startRec()); $('mark').onclick = mark; $('hint').onchange = hint; $('join').onclick = join; $('go').onclick = () => { if (!L) goLive(); else if (!G.size || confirm('End the session for everyone?')) endLive(); }; $('again').onclick = () => location.reload();
+  $('share').onclick = $('change').onclick = share; $('mic').onclick = () => hostMic(); $('cam').onclick = camera; $('cam-at').value = seat.at; $('cam-big').checked = seat.big; $('cam-at').onchange = $('cam-big').onchange = () => { seat = { at: $('cam-at').value, big: $('cam-big').checked }; try { localStorage.setItem('studio-cam', JSON.stringify(seat)); } catch (e) {} if (C) C.w.postMessage(seat); }; $('rec').onclick = () => (R ? stopRec() : startRec()); $('mark').onclick = mark; $('hint').onchange = hint; $('join').onclick = join; $('go').onclick = () => { if (!L) goLive(); else if (!G.size || confirm('End the session for everyone?')) endLive(); }; $('again').onclick = () => location.reload();
   $('title').onchange = () => { if (L) L.send({ t: 'title', v: $('title').value }); }; $('copy').onclick = () => navigator.clipboard.writeText($('url').value).then(() => say('The invite link is copied.'), () => { $('url').select(); say('Copy the selected link.'); });
   $('who').onclick = (e) => { const o = e.target.closest('[data-out]'), l = e.target.closest('[data-low]'); if (o) { const g = G.get(+o.dataset.out); if (g && confirm('Remove ' + g.n + '? They cannot come back until this session ends.') && L) { const id = +o.dataset.out; if (!L.send({ t: 'out', id })) say('The site cannot be reached, so they can come back. Remove them again once you are live.', true); gone(id); draw(); } } if (l) lower(+l.dataset.low); };
   $('dev').onchange = () => { dev = $('dev').value; try { localStorage.setItem('studio-mic', dev); } catch (e) {} if (guest ? guest.mic : mic) (guest ? guest.talk : hostMic)(true); }; if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => mics(guest ? guest.mic : mic));
