@@ -83,7 +83,7 @@
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-charts-guide.js?v=6b9635c518" defer></script>
 <script src="/assets/ms-journal.js?v=99cc3607f5" defer></script>
-<script src="/assets/ms-tj.js?v=92354c6674" defer></script>
+<script src="/assets/ms-tj.js?v=74ffe07bfe" defer></script>
 <script src="/assets/tester-link.js?v=2162fe6cd7" defer></script>
 <!-- The desks' scripts (Mosha, Engulfing, MSNR: about 500 KB) load only when a desk is opened (3 Dec 2026, cleanup): they wait in a
      template, so the build still stamps their addresses, and window.msDeskLoad() adds them in this order, once. -->
@@ -6901,8 +6901,8 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
       + '<button type="button" class="ms-tbtn" data-pk="rename">Rename</button><button type="button" class="ms-tbtn" data-pk="remove">Remove</button></li>'; }).join('')
       : '<li class="pf-pk-e">No device yet. Turn it on here; next time the sign-in card offers Face ID or your fingerprint.</li>';
   }
-  async function load() { var o = await fetch(API + 'passkey', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; });
-    if (!o) { if (!LIST) { var l = $('ms-pf-pk-l'); if (l) l.innerHTML = '<li class="pf-pk-e">The list could not be loaded. Try again later.</li>'; } return; }
+  async function load() { var o = await fetch(API + 'passkey', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    if (!o) { if (!LIST) { var rs = $('ms-pf-pkrow-s'); if (rs) rs.textContent = 'Could not be read just now'; var l = $('ms-pf-pk-l'); if (l) l.innerHTML = '<li class="pf-pk-e">The list could not be loaded. Try again later.</li>'; } return; }
     LIST = o.passkeys || []; draw(); }
   async function turnOn() {
     var u = who(); if (!u) return false; say('Waiting for Face ID or your fingerprint…');

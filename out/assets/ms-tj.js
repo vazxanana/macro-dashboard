@@ -415,7 +415,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     let box = $('hs-wk'); if (!box) { box = D.createElement('section'); box.id = 'hs-wk'; box.className = 'adm'; box.setAttribute('aria-labelledby', 'hs-wk-t'); box.hidden = true; place($('tj-strip'), box); }
     const [wa, fc] = await Promise.all([root.msData.json('macro/week-ahead.json').catch(() => null), root.msData.json('macro/forecast.json').catch(() => null)]);
     if (!wa || !Array.isArray(wa.days)) { box.hidden = true; return; }
-    const today = londonYmd(new Date()), F = (wa.frame && wa.frame.lines) || [];
+    const today = londonYmd(new Date()), over = !!wa.to && wa.to < today && new Date().getDay() % 6 !== 0, F = (wa.frame && wa.frame.lines) || [];
     const first = (s) => String(s || '').split(/(?<=\.)\s/)[0];
     const regime = F.find((l) => /^Regime:/.test(l)), score = F.find((l) => /Gold Macro Score/.test(l)), gold = F.find((l) => /^Gold near/.test(l));
     const rg = (wa.days.find((d) => d.range && +d.range.normalPct > 0) || {}).range;
@@ -435,10 +435,11 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     const oOld = wa.frame && wa.frame.odds && Date.parse(wa.frame.odds.meeting + 'T19:00:00Z') < Date.now();   // the odds of a Fed meeting that is over (23 Dec 2026)
     const expect = (wa.lines || []).filter((l) => !(oOld && /^Prediction markets on the /.test(l))).slice(0, 3).map((l) => { const s = words(String(l)); return `<li title="${esc(s)}">${esc(s.length > 240 ? s.slice(0, 237).replace(/\s+\S*$/, '') + '…' : s)}</li>`; }).join('');
     const heads = pickHeadlines(fc && fc.press, 5).map((p) => `<li><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">${esc(decode(p.title))}</a><small>${esc(p.src || '')}${p.at ? ' · ' + esc(ago(p.at)) : ''}</small></li>`).join('');
-    box.innerHTML = `<div class="wk-h"><h2 id="hs-wk-t">${wa.next ? 'The week ahead' : 'This week'}.<i>${esc(shortDay(wa.from))} to ${esc(shortDay(wa.to))}</i></h2><a class="wk-go" href="/macro-desk#s-ahead">Week ahead on the Macro desk</a></div>
+    // over (23 Dec 2026): a plan whose week has ended is named as the last one, and its "what to expect" goes
+    box.innerHTML = `<div class="wk-h"><h2 id="hs-wk-t">${over ? 'The last week on file' : wa.next ? 'The week ahead' : 'This week'}.<i>${esc(shortDay(wa.from))} to ${esc(shortDay(wa.to))}</i></h2><a class="wk-go" href="/macro-desk#s-ahead">Week ahead on the Macro desk</a></div>
       ${lead ? `<p class="wk-lead">${lead}</p>` : ''}
       <ul class="wk-days" aria-label="The week day by day, top releases in London time">${days}</ul>
-      <div class="wk-cols">${expect ? `<div><h3>What to expect</h3><ul class="wk-x wk-e">${expect}</ul></div>` : ''}${heads ? `<div><h3>Headlines</h3><ul class="wk-x wk-n">${heads}</ul></div>` : ''}</div>
+      <div class="wk-cols">${expect && !over ? `<div><h3>What to expect</h3><ul class="wk-x wk-e">${expect}</ul></div>` : ''}${heads ? `<div><h3>Headlines</h3><ul class="wk-x wk-n">${heads}</ul></div>` : ''}</div>
       <p class="wk-foot">From the Macro desk, updated ${esc(ago(wa.at) || '')}. Times are London. A plan and the news, not advice or a forecast.</p>`;
     box.hidden = false;
     { const row = box.querySelector('.wk-days'), n = box.querySelector('.wk-d.now'); if (row && n && row.scrollWidth > row.clientWidth) row.scrollLeft = n.offsetLeft - row.offsetLeft - 16; }   // a phone opens the strip on today

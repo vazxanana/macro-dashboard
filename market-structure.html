@@ -3075,8 +3075,8 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
       + '<button type="button" class="ms-tbtn" data-pk="rename">Rename</button><button type="button" class="ms-tbtn" data-pk="remove">Remove</button></li>'; }).join('')
       : '<li class="pf-pk-e">No device yet. Turn it on here; next time the sign-in card offers Face ID or your fingerprint.</li>';
   }
-  async function load() { var o = await fetch(API + 'passkey', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; });
-    if (!o) { if (!LIST) { var l = $('ms-pf-pk-l'); if (l) l.innerHTML = '<li class="pf-pk-e">The list could not be loaded. Try again later.</li>'; } return; }
+  async function load() { var o = await fetch(API + 'passkey', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    if (!o) { if (!LIST) { var rs = $('ms-pf-pkrow-s'); if (rs) rs.textContent = 'Could not be read just now'; var l = $('ms-pf-pk-l'); if (l) l.innerHTML = '<li class="pf-pk-e">The list could not be loaded. Try again later.</li>'; } return; }
     LIST = o.passkeys || []; draw(); }
   async function turnOn() {
     var u = who(); if (!u) return false; say('Waiting for Face ID or your fingerprint…');

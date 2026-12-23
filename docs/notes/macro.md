@@ -1585,3 +1585,12 @@ in `council/playbook.mjs` and `usFirst` in macro-desk.html put the US release fi
 Home, the Macro desk and the morning report still quoted the prediction-market odds of the 9 Dec Fed decision on 23 Dec. The odds file keeps its last reading, and with no meeting after 9 Dec on the
 calendar (the 2027 dates come with `council/events.mjs`) nothing replaced it. `oddsAhead` in `council/hard-data.mjs` gates both writers on the meeting's own time; the two pages drop the line from a file
 written before it. Test: `tests/hard-data.test.mjs`.
+
+## Late reports say which day they are about (23 Dec 2026)
+- Macro desk, morning report: a report of another day (an older one from the list, or the newest when today's is not written yet)
+  still said "Today, Wed 23 Dec" and "Today: Canada GDP". `drDay` names the day instead, and the line under the title says "the
+  newest one, not today's".
+- Home's week brief: a plan whose week has ended is headed "The last week on file" and its "What to expect" is left out (it said
+  "A short week: US markets closed Friday" the week after). Weekends keep the plan just finished.
+- Profile, Face ID and fingerprint: an answer that is not JSON left "Loading…" for good; it says the list could not be loaded.
+Tests: `tests/late-reports.test.mjs`.
