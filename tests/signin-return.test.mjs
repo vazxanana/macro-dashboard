@@ -10,3 +10,8 @@ test('the pages link to it, and only the listed pages are ever opened', () => {
     assert.ok(rd(f).includes(`href="/?signin=${k}">Sign in</a>`), f); assert.equal(run('?signin=' + k, true).to, page); assert.deepEqual(run('?signin=' + k, false), { to: null, guest: null }, 'the card opens after "Continue as guest" too'); }
   for (const q of ['', '?signin=//evil.test', '?signin=constructor', '?signin=https://x', '?x=macro']) assert.deepEqual(run(q, true), { to: null, guest: '1' }, q);
 });
+test('an invited member comes back to the same Studio session; anything but a session code is left out', () => {
+  assert.match(rd('studio.html'), /id="st-in" href="\/\?signin=studio" hidden/); assert.ok(rd('assets/studio.js').includes("'/?signin=studio&room=' + encodeURIComponent(code)"));
+  assert.equal(run('?signin=studio&room=ABC234', true).to, '/studio?room=ABC234'); assert.equal(run('?signin=studio', true).to, '/studio'); for (const r of ['//evil.test', 'ABC23', 'ABC2345', '%22%3E']) assert.equal(run('?signin=studio&room=' + r, true).to, '/studio', r);
+  assert.deepEqual(run('?signin=studio&room=ABC234', false), { to: null, guest: null });
+});

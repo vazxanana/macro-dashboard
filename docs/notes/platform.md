@@ -1784,3 +1784,9 @@ Tests: `tests/typed-numbers.test.mjs`.
 - **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
 - **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 67 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
+
+## Studio: nothing typed is lost, and an invitation survives signing in (23 Dec 2026)
+Owner: "I've added Studio, include it aswell on your tasks".
+- **A chat message** sent while the connection was down left the box and went nowhere. It now stays, with a line that says so. The same for an answer to the host's question and for closing a question. (The mini window already did this.)
+- **An invited member who is signed out** got the Desk in a second tab; after an earlier "Continue as guest" that tab showed no sign-in card. "Sign in" now goes to `/?signin=studio&room=<code>`: the card always opens and the member lands back in the same session. Only a six-character code is carried, never an address.
+- Tests: `tests/signin-return.test.mjs`; `scripts/audit/studio.cjs` (three new checks, 70 in all).
