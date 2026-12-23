@@ -192,6 +192,7 @@ async function readAccounts(WS, accessToken, env, { resolveUnknown = false } = {
 }
 
 // everything the profile shows for one account
+const DEAL_SPLITS = 16;
 async function readAccount(env, WS, accessToken, acc, { days = 30, now = Date.now(), reportCoverage = false } = {}) {
   const s = session(WS, acc.live ? HOSTS.live : HOSTS.demo), ctid = Number(acc.id);
   try {
@@ -209,11 +210,21 @@ async function readAccount(env, WS, accessToken, acc, { days = 30, now = Date.no
     // closed trades: the deal list allows one week per request
     const deals = [], from = now - Math.min(Math.max(+days || 30, 1), 90) * 86400e3;
     const seen = new Set(); let historyComplete = true, to = now;
-    for (; to > from && deals.length < 1000; to -= 7 * 86400e3) {
-      const r = await s.send(PT.DEAL_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: Math.max(from, to - 7 * 86400e3), toTimestamp: to, maxRows: 500 });
+    // a week with more than 500 deals is read again in halves (23 Dec 2026), at most DEAL_SPLITS more requests, spaced for cTrader's
+    // limit of five history requests a second; what is still cut after that is said (historyComplete)
+    let splits = 0;
+    const read = async (a, b) => {
+      const r = await s.send(PT.DEAL_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: a, toTimestamp: b, maxRows: 500 });
       const page = r.deal || [];
+      if (!reportCoverage || (r.hasMore !== true && page.length < 500)) return page;
+      if (splits + 2 > DEAL_SPLITS || b - a < 60e3) { historyComplete = false; return page; }
+      splits += 2; const mid = Math.floor((a + b) / 2), out = [];
+      for (const [x, y] of [[mid + 1, b], [a, mid]]) { await new Promise((ok) => setTimeout(ok, 210)); out.push(...await read(x, y)); }
+      return out;
+    };
+    for (; to > from && deals.length < 3000; to -= 7 * 86400e3) {
+      const page = await read(Math.max(from, to - 7 * 86400e3), to);
       if (!reportCoverage) { deals.push(...page); continue; }
-      if (r.hasMore === true || page.length >= 500) historyComplete = false;
       for (const d of page) {
         const t = +(d.executionTimestamp || d.createTimestamp), id = String(d.dealId || '');
         if (!id || !Number.isSafeInteger(t)) { historyComplete = false; continue; }
@@ -1142,9 +1153,9 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         if (!list) return { ...base, error: listWhy };
         const m = list.filter((x) => x.live === a.live && String(x.login || '').endsWith(a.tail));
         if (m.length !== 1) return { ...base, error: 'this account is not in your approval any more: connect again' };
-        try { const r = await (d.readAccount || readAccount)(env, WS, tok.accessToken, m[0], { days: 30 });
+        try { const r = await (d.readAccount || readAccount)(env, WS, tok.accessToken, m[0], { days: 30, reportCoverage: true });
           return { ...base, broker: m[0].broker || null, currency: r.account.currency, balance: r.balance, floating: r.floating, equity: r.equity, open: r.open.slice(0, 50), orders: r.orders.slice(0, 50),
-            history: r.history.slice(0, 60), closedN: r.history.length, closedNet: +r.history.reduce((s2, h) => s2 + (h.net || 0), 0).toFixed(2), days: r.days, at: r.at }; }
+            history: r.history.slice(0, 60), closedN: r.history.length, closedNet: +r.history.reduce((s2, h) => s2 + (h.net || 0), 0).toFixed(2), ...(r.historyComplete === false ? { cut: true } : {}), days: r.days, at: r.at }; }
         catch (e) { return { ...base, error: 'this account could not be read just now' }; }
       }));
       return res.status(200).json({ approved: true, at: rec.box.at || null, accounts: out });
