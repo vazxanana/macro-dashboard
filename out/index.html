@@ -11869,7 +11869,7 @@ function msNextSetup(bars, A) {
     const k = text.split('\n')[0];
     if (!force && tgSent[k] && Date.now() - tgSent[k] < 60e3) return 'skipped';
     tgSent[k] = Date.now();
-    const url = `https://api.telegram.org/bot${encodeURIComponent(TG.token).replace('%3A', ':')}/sendMessage`;
+    const url = `https://api.telegram.org/bot${encodeURIComponent(TG.token).replace(/%3A/g, ':')}/sendMessage`;
     const body = new URLSearchParams({ chat_id: TG.chat, text: `${text}\n${location.href.split('#')[0]}`, disable_web_page_preview: 'true' });
     try {
       const r = await fetch(url, { method: 'POST', body });
@@ -15005,14 +15005,14 @@ function msNextSetup(bars, A) {
   var fPx = function (v, d) { return v == null ? '—' : (+v).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }); };
 
   // ── rolling digits ──
-  var DIG = '0123456789'.split('').map(function (x) { return '<i>' + x + '</i>'; }).join('');
+  function wheel(f, t) { var o = document.createElement('span'), w = document.createElement('span'); o.className = 'odo'; w.style.setProperty('--f', f); w.style.setProperty('--t', t); for (var x = 0; x < 10; x++) { var i = document.createElement('i'); i.textContent = x; w.append(i); } o.append(w); return o; }
   function roll(el, from, to) {
     if (!el || from === to || still() || !/\d/.test(from)) return;
-    var n = to.length, o = from.length < n ? Array(n - from.length + 1).join(' ') + from : from.slice(-n), h = '', any = false;
+    var n = to.length, o = from.length < n ? Array(n - from.length + 1).join(' ') + from : from.slice(-n), h = document.createElement('span'), any = false;
     for (var k = 0; k < n; k++) { var c = to[k], d = o[k];
-      if (/\d/.test(c) && /\d/.test(d) && c !== d) { any = true; h += '<span class="odo"><span style="--f:' + d + ';--t:' + c + '">' + DIG + '</span></span>'; } else h += E(c); }
+      if (/\d/.test(c) && /\d/.test(d) && c !== d) { any = true; h.append(wheel(d, c)); } else h.append(c); }
     if (!any) return;
-    el.innerHTML = '<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">' + E(to) + '</span><span aria-hidden="true">' + h + '</span>';
+    var said = document.createElement('span'); said.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)'; said.textContent = to; h.setAttribute('aria-hidden', 'true'); el.replaceChildren(said, h);
     clearTimeout(el.__odo); el.__odo = setTimeout(function () { if (el.isConnected) el.textContent = to; }, 760);
   }
   window.msRoll = roll;
