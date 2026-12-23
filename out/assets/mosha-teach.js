@@ -112,7 +112,7 @@
       .catch(function (e) { T.err = e.message || L('the lessons could not be read'); })
       .then(function () { T.loading = false; T.acting = false; draw(); if (root.msMoshaRecord) root.msMoshaRecord(T.lessons, T.err); });   // Luxus's record (assets/mosha-record.js) reads the same list
   }
-  var utc = function (t) { return new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'; };
+  var utc = function (t) { return new Date(t * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC'; };
   // The desk's questions under one of its answers. Under its LAST answer the lesson's teacher answers each with one tap (Yes / No,
   // when the desk marked it so) or a few words; an answer can be changed until the desk answers again. Elsewhere they are read only.
   var said = function (a) { return a === 'yes' ? L('Yes') : a === 'no' ? L('No') : a; };

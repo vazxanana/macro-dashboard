@@ -1282,3 +1282,9 @@ Written here from that project's published ideas; its licence is copyleft and th
 Home, the header's open trades and the Council calendar read `obsidian/home.json` in place of `obsidian/desk.json` (about 12 KB compressed against 300 KB, on every visit and every four minutes).
 The file does not exist on council-data: `/cdata` makes it from the desk file on each read (`home` in `api/_obscut.js`): forward trades only, each with its stop, no rule. The same people may
 read it as the desk file. The Obsidian page itself still reads the desk file. Test: `tests/obsidian-trades-only.test.mjs`.
+
+## Desk details: the menu's mark, the Council calendar's room, dates in words (23 Dec 2026)
+- On ICT, Mosha, Engulfing and MSNR the menu's "Obsidian" was marked by a white box around the word: the Desk's rule for a place that is not the current one was as strong as the mark's rule
+  (`assets/mx-header-refinement.css`). It is the same pill as elsewhere now.
+- Council overview: the calendar has the wider column, and "Open Obsidian" stays inside its card.
+- ICT's replay start and the Mosha records' times are written in words ("20 Nov, 01:22 UTC").

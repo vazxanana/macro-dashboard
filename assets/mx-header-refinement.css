@@ -75,9 +75,9 @@ html:root body[data-astraea-native] #app :is(.panel,.card):not(:has(canvas)){bor
 }
 @media(min-width:1180px){
  html:root body header.top nav.hdr-sw>a.mx-context-child{display:none!important}
- html:root body header.top nav.hdr-sw>a.mx-context-parent-current,
- html:root body header.top nav.hdr-sw>a.mx-context-parent-current span{background:var(--hz-on,var(--au-surface-2))!important;color:var(--hz-on-ink,var(--au-ink))!important}
- html:root body header.top nav.hdr-sw>a.mx-context-parent-current{box-shadow:var(--hz-on-shadow,none)!important}
+ /* the class twice: the Desk's own rule for a place that is not the current one is as strong (the mark was a box around the word, 23 Dec 2026) */
+ html:root body header.top nav.hdr-sw>a.mx-context-parent-current.mx-context-parent-current{background:var(--hz-on,var(--au-surface-2))!important;color:var(--hz-on-ink,var(--au-ink))!important;box-shadow:var(--hz-on-shadow,none)!important}
+ html:root body header.top nav.hdr-sw>a.mx-context-parent-current.mx-context-parent-current span{background:none!important;color:inherit!important}
 }
 .mx-context-nav{
  display:flex;align-items:center;gap:6px;max-width:100%;width:fit-content;

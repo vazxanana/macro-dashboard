@@ -83,7 +83,7 @@
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var fR = function (v) { return v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R'; };
   var cls = function (v) { return v > 0 ? 'pos' : v < 0 ? 'neg' : ''; };
-  var utc = function (s) { return s ? new Date(s * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '—'; };
+  var utc = function (s) { return s ? new Date(s * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC' : '—'; };
   var px = function (v) { return v == null ? '—' : String(+(+v).toFixed(5)); };
   var S = { lessons: null, err: null, checks: {}, tried: {}, busy: false };
   var keyOf = function (l) { var t = l.trade; return [l.id, t.market, t.side, t.at, t.entry, t.stop, t.target, t.exit, t.exitAt].join('|'); };

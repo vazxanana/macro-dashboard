@@ -181,7 +181,7 @@ test('9. a plumbing-only change of the ICT code does not recompute the history; 
   const src = fs.readFileSync(new URL('../ict/replay.mjs', import.meta.url), 'utf8'), page = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
   assert.match(src, /if \(strayM5\) m5 = m5\.filter\(\(b\) => b\.time >= cnbc1\);/, 'before the feed\'s continuous start only back-fill candles are used');
   assert.match(src, /const cov = Math\.max\(from, src\.covFrom \|\| 0\)/); assert.match(src, /filter\(\(g\) => g\.close >= rf && g\.grade\.total >= MIN_GRADE\)/);
-  assert.match(page, /Object\.values\(S\.replayInfo\.recordFrom \|\| \{\}\)\.filter\(\(v\) => v && v\.from > S\.replayInfo\.from\)/); assert.match(page, /from \$\{esc\(v\.from\)\}, where its candles start/);
+  assert.match(page, /Object\.values\(S\.replayInfo\.recordFrom \|\| \{\}\)\.filter\(\(v\) => v && v\.from > S\.replayInfo\.from\)/); assert.match(page, /from \$\{esc\(dW\(v\.from\)\)\}, where its candles start/);
 });
 
 test('7. wiring: the workflow can ask for a rebuild, the replay only runs when started as a script', () => {
