@@ -472,9 +472,9 @@
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '')); if (!m || +m[2] < 1 || +m[2] > 12) return String(iso == null ? '' : iso);
     return +m[3] + ' ' + MON[+m[2] - 1] + (+m[1] !== new Date().getFullYear() ? ' ' + m[1] : '');
   }
-  function plainDates(t) { return String(t == null ? '' : t).replace(/\b\d{4}-\d{2}-\d{2}\b/g, day); }
+  function plainDates(t) { return String(t == null ? '' : t).replace(/\b(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?Z)?(?![\w-])/g, function (all, d, t) { return day(d) + (t ? ', ' + t + ' UTC' : ''); }); }
   function num(v) { if (v == null || v === '') return NaN; var n = typeof v === 'number' ? v : parseFloat(v); return isFinite(n) ? n : NaN; }
-  function fmtR(v, d) { v = num(v); if (!isFinite(v)) return '<span class="dash">–</span>'; var s = Math.abs(v).toFixed(d == null ? 2 : d); return (v > 0 ? '+' : v < 0 ? '−' : '') + s + 'R'; }
+  function fmtR(v, d) { v = num(v); if (!isFinite(v)) return '<span class="dash">–</span>'; var s = Math.abs(v).toFixed(d == null ? 2 : d); return (+s ? (v > 0 ? '+' : '−') : '') + s + 'R'; }
   function fmtN(v) { v = num(v); return isFinite(v) ? Math.round(v).toLocaleString('en-US') : '<span class="dash">–</span>'; }
   function fmtDD(v) { v = num(v); return isFinite(v) ? Math.abs(v).toFixed(1) + 'R' : '<span class="dash">–</span>'; }
   function fmtWR(v) { v = num(v); if (!isFinite(v)) return '–'; if (v <= 1) v *= 100; return v.toFixed(0) + '%'; }

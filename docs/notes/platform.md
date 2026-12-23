@@ -1814,3 +1814,6 @@ Owner: "I've added Studio, include it aswell on your tasks".
 ## The companion's days are trading days (23 Dec 2026)
 - `assets/pet-desk.js` counted the UTC Sunday candle (two hours of trade) as a day: on a Monday its "previous day" high and low, the change on the day and the movers came from it, and the 14-day range was too small. `realDays` leaves it out, as Charts and Markets do. When the market is shut the answer names the day it closed on (`oldDay`) and no longer says "today".
 - A size that is exactly a hundredth of a lot was rounded down one more (15 dollars, 75 pips on EUR/USD: 0.01 in place of 0.02). Test: `tests/pet-desk.test.mjs`.
+
+## Figures that round to nothing, and a sweep of every page (23 Dec 2026)
+- Every page but Studio opened at 1366 px on the real council files, its visible text searched for NaN, undefined, raw timestamps, "−0" and long decimals, and its width checked: no page error, no broken value, no sideways scroll. Mended: "−0.00R" (the R writers of the Mosha scripts, the Desk and the Edge lab give a sign only when the rounded figure is not zero), a raw build time in the Edge lab, and the live settings form, which showed 14.000000000000002 for a 14 % daily stop (what is saved is unchanged). Tests: `tests/plain-figures.test.mjs`.

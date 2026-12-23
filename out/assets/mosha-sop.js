@@ -938,7 +938,7 @@
   // ─── the card (#mo-sopr) ───
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var fR = function (v) { return v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R'; };
+  var fR = function (v) { return v == null ? '—' : (+Math.abs(v).toFixed(2) ? (v > 0 ? '+' : '−') : '') + Math.abs(v).toFixed(2) + 'R'; };
   var S = { state: 'idle', rows: null, at: 0, err: '', open: {}, flt: 'all', src: 'both', mk: 'all', all: false, file: null };
   var mkR = function (r) { return mkOf(r.market); }, fP = function (r, v) { return fmt(mkR(r))(v); };
   function fns() { return typeof root.msAnalyze === 'function' && typeof root.msMosha === 'function' && typeof root.msZones === 'function' && typeof root.msInternal === 'function' ? { msAnalyze: root.msAnalyze, msMosha: root.msMosha, msZones: root.msZones, msInternal: root.msInternal } : null; }

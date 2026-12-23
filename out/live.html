@@ -935,7 +935,8 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
 
   function renderForm() {
     var L = effective(), rb = L.riskBy || {}, base = L.risk || 0.005, gm = goldMode(L);
-    S.form = { nas100: (rb.nas100 || base) * 100, usdcad: (rb.usdcad || base) * 100, gold: gm, goldPct: (L.goldRisk || base) * 100, dayStop: (L.dayStop || 0.15) * 100, stopLine: L.stopLine || '', paused: !!L.paused };
+    var pc = function (v) { return +(v * 100).toFixed(4); };   // 0.14 × 100 is 14.000000000000002 to a computer (23 Dec 2026)
+    S.form = { nas100: pc(rb.nas100 || base), usdcad: pc(rb.usdcad || base), gold: gm, goldPct: pc(L.goldRisk || base), dayStop: pc(L.dayStop || 0.15), stopLine: L.stopLine || '', paused: !!L.paused };
     var n = function (k, label, hint, step, min, max) { return '<div class="row"><label for="f-' + k + '">' + label + '<small>' + hint + '</small></label><input type="number" id="f-' + k + '" data-k="' + k + '" step="' + step + '" min="' + min + '" max="' + max + '" value="' + S.form[k] + '"></div>'; };
     $('ct-form').innerHTML = n('nas100', 'Nasdaq 100', '% of the balance a trade (0.05 to 3)', 0.25, 0.05, 3) + n('usdcad', 'USD/CAD', '% a trade (0.05 to 3)', 0.25, 0.05, 3)
       + '<div class="row"><label for="f-gold">Gold<small>Smallest size (1 oz) every trade, off, or a share</small></label><select id="f-gold" data-k="gold"><option value="min">Smallest size</option><option value="off">Off</option><option value="share">A share</option></select></div>'
