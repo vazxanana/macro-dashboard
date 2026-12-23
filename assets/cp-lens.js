@@ -24,14 +24,14 @@
   // o.sec = the candle's length: the day before's extremes are read below the daily chart only, UTC days,
   // the weekend's few candles being no day of their own (as the chart's own Prev day high and low, assets/cp-core.js dayRange)
   function traps(B, o = {}) {
-    const A = atrs(B), ev = [], any = [], hi = [], lo = [], EQ = []; let day = null, D = null, Y = null; const n = B.length;
+    const A = atrs(B), ev = [], any = [], hi = [], lo = [], EQ = []; let day = null, D = null, Y = null; const n = B.length; const all = !!o.all;   // crypto trades all week
     const run = (k, p, d, i, from) => { const r = ran(B, i, p, d); ev.push({ k, p, d, i, from, back: r }); };
     for (let i = 1; i < n; i++) {
       const b = B[i], q = B[i - 1];
       // a swing is known SW candles later, so candle i may use swings up to i - SW - 1
       const s = i - SW - 1; if (s >= SW) for (const [d, L] of [[1, hi], [-1, lo]]) { const v = d > 0 ? 'high' : 'low'; let ok = true; for (let j = s - SW; j <= s + SW && ok; j++) if (j !== s && (B[j][v] - B[s][v]) * d >= 0) ok = j < s ? (B[j][v] - B[s][v]) * d === 0 && j < s - 1 : false;
         if (!ok) continue; const p = B[s][v]; for (const x of L) if (x.live && Math.abs(x.p - p) <= NEAR * A[s] && s - x.i >= 5) { const e = { k: 'eq', d, p: d > 0 ? Math.max(p, x.p) : Math.min(p, x.p), from: x.i, to: s, live: true }; for (const y of EQ) if (y.live && y.d === d && Math.abs(y.p - e.p) <= NEAR * A[s]) y.live = false; EQ.push(e); break; } L.push({ p, i: s, live: true }); if (L.length > 60) L.shift(); }
-      if (o.sec && o.sec < 86400) { const t = Math.floor(b.time / 86400), wd = (t + 4) % 7; if (wd !== 0 && wd !== 6 && t !== day) { Y = D; if (Y) Y = { ...Y, u: q.close <= Y.hi, l: q.close >= Y.lo };   // a level price is already beyond holds no stops
+      if (o.sec && o.sec < 86400) { const t = Math.floor(b.time / 86400), wd = (t + 4) % 7; if ((all || wd !== 0 && wd !== 6) && t !== day) { Y = D; if (Y) Y = { ...Y, u: q.close <= Y.hi, l: q.close >= Y.lo };   // a level price is already beyond holds no stops
          D = { hi: b.high, lo: b.low, i }; day = t; } }
       for (const e of EQ) if (e.live && (e.d > 0 ? b.high > e.p : b.low < e.p)) { e.live = false; run('eq', e.p, e.d, i, e.from); }
       if (Y) { if (Y.u && b.high > Y.hi) { Y.u = false; run('day', Y.hi, 1, i, Y.i); } if (Y.l && b.low < Y.lo) { Y.l = false; run('day', Y.lo, -1, i, Y.i); } }
@@ -102,7 +102,7 @@
 
   // ---- traps on the chart ----
   const NAME = { eq: (d) => (d > 0 ? 'Equal highs' : 'Equal lows'), day: (d) => (d > 0 ? 'High of the day before' : 'Low of the day before'), round: () => 'Round number' }, SHORT = { eq: (d) => (d > 0 ? 'Equal highs' : 'Equal lows'), day: (d) => (d > 0 ? 'Day high' : 'Day low'), round: () => 'Round' };
-  function read(c) { const B = closedOf(c), k = idOf(c) + B.length + '|' + (B.length ? B[B.length - 1].time : 0), was = READ.get(c.i); if (was && was.k === k) return was; if (B.length < 60) return null; const x = { k, B, ...traps(B, { sec: H.tfOf(c).sec }) }; READ.set(c.i, x); return x; }
+  function read(c) { const B = closedOf(c), k = idOf(c) + B.length + '|' + (B.length ? B[B.length - 1].time : 0), was = READ.get(c.i); if (was && was.k === k) return was; if (B.length < 60) return null; const x = { k, B, ...traps(B, { sec: H.tfOf(c).sec, all: !!H.C && H.C.CRYPTO.has(cell(c).k) }) }; READ.set(c.i, x); return x; }
   function layer(c) {
     if (c.lens) return c.lens; const d = document.createElement('div'); d.className = 'cp-x cp-ln'; d.innerHTML = '<svg aria-hidden="true"></svg><div role="group" aria-label="Where stops may rest"></div><button type="button" class="fx" hidden></button>'; c.host.after(d);
     d.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.className === 'fx') { c.fut = null; H.repaint(); H.act() === c && c.host.focus && c.host.focus(); } else trapCard(c, b.dataset.k, +b.dataset.d, b); }; c.lens = d; return d;

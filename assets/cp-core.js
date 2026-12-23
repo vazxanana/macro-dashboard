@@ -193,7 +193,8 @@
   const from = (v) => v.findIndex((x) => x != null);
   // a study of a study: run f on the part of v that has values, put the result back in place
   function over(v, f) { const st = from(v), o = new Array(v.length).fill(null); if (st >= 0) f(v.slice(st)).forEach((x, i) => { o[st + i] = x; }); return o; }
-  function hma(v, n) { const a = wma(v, Math.max(1, Math.round(n / 2))), b = wma(v, n), d = v.map((_, i) => (a[i] == null || b[i] == null ? null : 2 * a[i] - b[i])); return over(d, (x) => wma(x, Math.max(1, Math.round(Math.sqrt(n))))); }
+  // half the length and its root rounded down, as TradingView does (rounded up before 23 Dec 2026: another line at 9, 21 or 55)
+  function hma(v, n) { const a = wma(v, Math.max(1, Math.floor(n / 2))), b = wma(v, n), d = v.map((_, i) => (a[i] == null || b[i] == null ? null : 2 * a[i] - b[i])); return over(d, (x) => wma(x, Math.max(1, Math.floor(Math.sqrt(n))))); }
   function keltner(B, n = 20, k = 2) { const m = ema(closes(B), n), a = atr(B, n); return { mid: m, up: m.map((x, i) => (x == null || a[i] == null ? null : x + k * a[i])), dn: m.map((x, i) => (x == null || a[i] == null ? null : x - k * a[i])) }; }
   // Ichimoku with the spans drawn at the current candle (not moved 26 candles ahead: the chart has no candles there to hold them)
   function ichimoku(B, a = 9, b = 26, c = 52) { const t = donch(B, a).mid, k = donch(B, b).mid, sb = donch(B, c).mid; return { tenkan: t, kijun: k, spanA: t.map((x, i) => (x == null || k[i] == null ? null : (x + k[i]) / 2)), spanB: sb }; }
@@ -359,8 +360,15 @@
   const TICK_CHARS = 10;   // "Thu 14 Dec": the axis spaces its labels for this many characters, so they never run into each other
   const sessionOf = (t) => { const h = new Date(t * 1000).getUTCHours(); return h >= 22 || h < 7 ? 'asia' : h < 12 ? 'london' : h < 21 ? 'ny' : 'late'; };
   // today's range against the average range of the n complete days before it (weekend stubs left out)
-  function dayRange(days, n = 14) {
-    const D = (days || []).filter((b) => { const w = new Date(b.time * 1000).getUTCDay(); return w !== 0 && w !== 6; });
+  // The days a market really trades (23 Dec 2026). Forex, metals and indices reopen on Sunday evening, so their UTC Sunday candle holds two hours and is
+  // no day of its own; crypto trades all weekend: all = CRYPTO.has(market).
+  const dowOf = (b) => new Date(b.time * 1000).getUTCDay();
+  const tradeDays = (days, all) => { const D = days || []; return all ? D.slice() : D.filter((b) => { const w = dowOf(b); return w !== 0 && w !== 6; }); };
+  // the last complete trading day, and last week's trading days: a five-day market's week opens on Sunday evening, crypto's on Monday
+  const prevDay = (days, now, all) => tradeDays(days, all).filter((b) => b.time < Math.floor(now / 86400) * 86400).pop() || null;
+  const prevWeek = (days, now, all) => { const o = all ? 3 : 4, wk = (t) => Math.floor((Math.floor(t / 86400) + o) / 7), w = wk(now) - 1; return tradeDays(days, all).filter((b) => wk(b.time) === w); };
+  function dayRange(days, n = 14, all = false) {
+    const D = tradeDays(days, all);
     if (D.length < 3) return null; const last = D[D.length - 1], prev = D.slice(-1 - n, -1); if (!prev.length) return null;
     const avg = prev.reduce((s, b) => s + (b.high - b.low), 0) / prev.length, now = last.high - last.low;
     return { avg, now, share: avg > 0 ? now / avg : null, n: prev.length, prevHigh: prev[prev.length - 1].high, prevLow: prev[prev.length - 1].low, prevClose: prev[prev.length - 1].close, open: last.open, day: last.time };
@@ -590,7 +598,7 @@
       metric('Account return',a.account?.returnFraction,b.account?.returnFraction,'pct',sameAccount)
     ] };
   }
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs, quoteOf, usdLeg, instOf };
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs, quoteOf, usdLeg, instOf, tradeDays, prevDay, prevWeek };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

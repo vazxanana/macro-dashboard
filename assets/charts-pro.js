@@ -133,7 +133,7 @@
   }
   async function days(k) {
     const d = DAYS[k]; if (d && Date.now() - d.at < 300e3) return d.v;
-    try { const v = C.dayRange(await bars(k, '1d', 'n=24')); DAYS[k] = { at: Date.now(), v }; return v; } catch (e) { return d ? d.v : null; }
+    try { const v = C.dayRange(await bars(k, '1d', 'n=24'), 14, C.CRYPTO.has(k)); DAYS[k] = { at: Date.now(), v }; return v; } catch (e) { return d ? d.v : null; }
   }
   // candles a Pine script asks for with request.security: pages of 1,000 from the same service as the charts
   if(window.CPS){window.CPS.loadRows=async(k,tf,sec,from,to)=>{
@@ -2102,9 +2102,10 @@
         await ready(S.act);steady();const k=S.cells[S.act].k,B=(await bars(k,'1d','n=30')).sort((x,y)=>x.time-y.time),L=[];
         if(k!==S.cells[S.act].k)fail('The market changed while I was reading it.');
         if(B.length<8)fail('I could not read the daily candles of '+C.labelOf(k)+'.');
-        const wk=(b)=>Math.floor((b.time/86400+4)/7),now=wk(B[B.length-1]),hl=(x,n)=>{L.push({name:n+' high',price:Math.max(...x.map((b)=>b.high))},{name:n+' low',price:Math.min(...x.map((b)=>b.low))});};
-        if(a.what!=='week')hl([B[B.length-2]],'previous day');
-        if(a.what!=='day'){const w=B.filter((b)=>wk(b)===now-1);if(!w.length)fail('I could not read last week of '+C.labelOf(k)+'.');hl(w,'last week');}
+        const hl=(x,n)=>{L.push({name:n+' high',price:Math.max(...x.map((b)=>b.high))},{name:n+' low',price:Math.min(...x.map((b)=>b.low))});};
+        const day=C.prevDay(B,Date.now()/1000,C.CRYPTO.has(k));
+        if(a.what!=='week'){if(!day)fail('I could not read the day before of '+C.labelOf(k)+'.');hl([day],'previous day');}
+        if(a.what!=='day'){const w=C.prevWeek(B,Date.now()/1000,C.CRYPTO.has(k));if(!w.length)fail('I could not read last week of '+C.labelOf(k)+'.');hl(w,'last week');}
         return 'Marked on '+C.labelOf(k)+': '+(await draw1(L)).join('; ')+'. Days run on UTC.';
       },
       async unmark(){const n=drawn.length;clearLines([]);return n?'Removed the '+n+(n===1?' line':' lines')+' I drew. Your own drawings are untouched.':'I have drawn no lines on this visit. Your own drawings are untouched.';},

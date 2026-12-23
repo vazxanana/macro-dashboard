@@ -2061,3 +2061,14 @@ takes the page's own latest rate (`rateTo` on a chart's `positionContract`, thro
 dialog wins, and with no rate there is still no size, never a guess. A position drawn in the past is converted at today's rate. When a rate
 arrives (`ms:rate`) the drawings are painted again. The dialog's Cancel was the browser's raw button and OK had no weight: both follow the
 page. Tests: `tests/charts-pro-position.test.mjs`.
+
+## The day before is a day that traded, and the Hull average's lengths (23 Dec 2026)
+UTC daily candles give forex, metals and indices a Sunday candle of two hours. The daily pivots, "EQ (50% yesterday)" and the assistant's
+"mark yesterday's high and low" took it as the day before, so every Monday they stood on those two hours. For crypto the opposite: "Prev day
+high / low" left Saturday and Sunday out, though it trades all week. And last week's high and low counted the Sunday evening that opens the new
+week, on Sunday evening itself they were a week late. All now go through `tradeDays` / `prevDay` / `prevWeek` in `assets/cp-core.js` (the last
+argument: does the market trade all week). The trap spotter counts crypto weekends too. The Desk's hidden chart copies are left as they are.
+**Hull average**: half the length and its root are rounded down as TradingView does (they were rounded, another line at 9, 21 or 55; default
+21). The other indicators were compared with a public library (TA-Lib) on 3,000 made-up candles: SMA, EMA, WMA, Bollinger, Donchian, RSI,
+MACD, Stochastic, ATR, CCI, ADX, Williams %R, MFI, KAMA, Aroon, OBV match; the Parabolic SAR differs for a few candles after its first turns only.
+Tests: `tests/trading-days.test.mjs`.
