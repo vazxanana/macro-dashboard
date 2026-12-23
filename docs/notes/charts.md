@@ -2092,3 +2092,6 @@ Tests: `tests/trading-days.test.mjs`.
 ## Paper account: no close by hand at an old price (23 Dec 2026)
 - A paper trade in another market than the one on the chart was closed (or halved, or had its stop moved) by hand at the last price the page had stored. After days away, or while that market's prices could not be read, that price was old and the stop could have been hit since: in the browser check a trade stopped at -1R would have been booked at +$200.
 - `behind` / `late` in `assets/ms-paper.js`: such a trade is first caught up (more than 15 minutes since its last check, or the chart's own candles not reaching back to it), and the panel says since when. The stop itself is never touched by this. Tests: `tests/desk-paper.test.mjs`.
+
+## The tester's yearly figures count trading days (23 Dec 2026)
+- Sharpe, Sortino and volatility a year took the UTC Sunday (two hours of trade) as a day of its own and scaled by 252, so they came out about a tenth too small on gold, forex and indices; crypto, open every day, was scaled by 252 too. `dayReturns` in `assets/cp-strategy.js` puts Sunday evening into Monday and gives crypto 365 days. No trade, return or R figure changes.

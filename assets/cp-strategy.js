@@ -438,6 +438,11 @@
     for (const f of [0.75, 1.25]) { add(`Stop ${(s.stopK * f).toFixed(2)} ATR`, cleanSpec({ ...s, stopK: +(s.stopK * f).toFixed(2) })); if (!s.targetMode) add(`Target ${(s.targetR * f).toFixed(2)} R`, cleanSpec({ ...s, targetR: +(s.targetR * f).toFixed(2) })); }
     const good = rows.filter((r) => r.mean != null && r.mean > 0).length;
     return { rows, good, of: rows.length }; }
+  // the account's result day by day, and how many such days a year has (23 Dec 2026). A market that trades on Saturdays has 365. The others have 252, and their
+  // Sunday evening (two hours, UTC) belongs to Monday: counted as a day of its own it made the yearly figures about a tenth too small.
+  function dayReturns(B, curve) { const wd = (t) => new Date(t * 1000).getUTCDay(), all = B.some((b) => wd(b.time) === 6), days = [], rets = []; let ci = 0, was = null, eq = 1;
+    B.forEach((b, k) => { const d = Math.floor(b.time / 86400) + (!all && wd(b.time) === 0 ? 1 : 0); while (ci + 1 < curve.length && curve[ci + 1].x <= k) ci++; if (was !== null && d !== was) days.push(eq); was = d; eq = 1 + curve[ci].acc; }); if (was !== null) days.push(eq);
+    for (let i = 1; i < days.length; i++) rets.push(days[i - 1] > 0 ? days[i] / days[i - 1] - 1 : 0); return { rets, year: all ? 365 : 252 }; }
   function stats(R) { const n = R.length, o = { n, wins: 0, winRate: null, mean: null, total: 0, pf: null, maxDD: 0, sd: null, t: null };
     if (!n) return o; let gw = 0, gl = 0, q = 0, pk = 0; for (const r of R) { if (r > 0) { o.wins++; gw += r; } else gl += -r; o.total += r; q += r; if (q > pk) pk = q; if (pk - q > o.maxDD) o.maxDD = pk - q; }
     o.winRate = o.wins / n; o.mean = o.total / n; o.pf = gl > 0 ? gw / gl : (gw > 0 ? Infinity : null);
@@ -1141,6 +1146,6 @@ def indicator(bars):
     return {status,at,balance,maxDay,draw,days:active.size};
   }
 
-  const api = { tNeeded, composePython, challenge, draftTools, pythonInputs, pythonVariant, optimisePython, cTraderSource, readQuotes, walkForward, trendDirections, discover, pythonSource, EXPORTS, RULES, run, detail, monte, bootstrapRisk, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, splitGrid, mergeGrid, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, executionCostText, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
+  const api = { tNeeded, composePython, challenge, draftTools, pythonInputs, pythonVariant, optimisePython, cTraderSource, readQuotes, walkForward, trendDirections, discover, pythonSource, EXPORTS, RULES, run, detail, monte, bootstrapRisk, neighbours, signalsOf, fromScript, finish, stats, dayReturns, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, splitGrid, mergeGrid, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, executionCostText, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

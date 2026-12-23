@@ -533,3 +533,12 @@ test('parallel grid partitions preserve sequential rankings and global multiple-
 });
 
 test('Python optimisation evaluates independent variants concurrently and preserves rankings',async()=>{const B=quiet(200),settings=spec({rule:'signals'}),axes=[{key:'p.speed',values:[1,2,3,4]}],code='speed = 1 # @input';let active=0,peak=0;const evaluate=async(src,bars)=>{active++;peak=Math.max(peak,active);await Promise.resolve();active--;return bars.map((_,i)=>i%20===0?1:0);};const parallel=await S.optimisePython(B,settings,axes,'mean',code,evaluate,()=>true,2);assert.equal(peak,2);const serial=await S.optimisePython(B,settings,axes,'mean',code,evaluate);assert.deepEqual(parallel,serial);});
+
+test('yearly figures: a Sunday evening is part of Monday, and a market open at weekends has 365 days (23 Dec 2026)', async () => {
+  const { createRequire } = await import('node:module'), T = createRequire(import.meta.url)('../assets/cp-strategy.js'), t0 = Date.UTC(2026, 5, 1) / 1000;   // a Monday
+  const bars = (skip) => { const B = []; for (let h = 0; h < 28 * 24; h++) { const time = t0 + h * 3600, d = new Date(time * 1000); if (!skip || !(d.getUTCDay() === 6 || (d.getUTCDay() === 0 && d.getUTCHours() < 22))) B.push({ time, close: 1 }); } return B; };
+  const fx = bars(true), sun = fx.findIndex((b) => new Date(b.time * 1000).getUTCDay() === 0), r = T.dayReturns(fx, [{ x: 0, acc: 0 }, { x: sun, acc: 0.1 }, { x: fx.length - 1, acc: 0.1 }]);
+  assert.equal(r.year, 252); assert.equal(r.rets.length, 20);   // twenty weekdays, and the last Sunday evening, which is the Monday after
+  assert.deepEqual(r.rets.map((x, i) => (x ? [i, +x.toFixed(4)] : null)).filter(Boolean), [[4, 0.1]]);
+  const c = T.dayReturns(bars(false), [{ x: 0, acc: 0 }]); assert.equal(c.year, 365); assert.equal(c.rets.length, 27);
+});

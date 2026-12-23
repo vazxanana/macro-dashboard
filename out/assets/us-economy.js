@@ -60,13 +60,15 @@
     var P = H.map(function (r, i) { return (3 + i * (W - 6) / (H.length - 1)).toFixed(1) + ',' + Y(r[1]); });
     return '<svg class="ue-s" viewBox="0 0 ' + W + ' ' + h + '" width="' + W + '" height="' + h + '" aria-hidden="true">' + (num(x.goal) ? '<line class="ue-goal" x1="0" x2="' + W + '" y1="' + Y(x.goal) + '" y2="' + Y(x.goal) + '"/>' : '') + '<polyline class="ue-l ue-now" points="' + P.join(' ') + '"/><circle class="ue-d" cx="' + P[P.length - 1].split(',')[0] + '" cy="' + P[P.length - 1].split(',')[1] + '" r="2.5"/></svg>';
   }
+  // the month between the two newest figures has none: October 2025 was never measured, so nothing can be compared with it a year later (23 Dec 2026)
+  function gapped(x) { var m = function (d) { var p = String(d).split('-'); return +p[0] * 12 + +p[1]; }; return x && x.prevDate && x.f === 'm' && m(x.date) - m(x.prevDate) > 1; }
   function econTable(d) {
     var e = d.econ || {}, rows = G.map(function (g) {
       var L = Object.keys(e).filter(function (k) { return e[k].g === g; }); if (!L.length) return '';
       return '<tr class="ue-gr"><th colspan="6" scope="rowgroup">' + g + '</th></tr>' + L.map(function (k) { var x = e[k], c = x.v - x.prev;
-        return '<tr data-k="' + k + '"><th scope="row">' + esc(x.label) + '<small>' + esc(x.sub) + '</small></th><td class="ue-v"><b>' + esc(val(x, x.v)) + '</b><small>' + esc(when(x, x.date)) + '</small></td><td>' + esc(val(x, x.prev)) + '<small>' + (Math.abs(c) < 1e-9 ? 'no change' : (c > 0 ? '▲ up' : '▼ down')) + '</small></td><td>' + esc(val(x, x.y1)) + '</td><td class="ue-sp">' + spark(x) + '</td></tr>'; }).join('');
+        return '<tr data-k="' + k + '"><th scope="row">' + esc(x.label) + '<small>' + esc(x.sub) + '</small></th><td class="ue-v"><b>' + esc(val(x, x.v)) + '</b><small>' + esc(when(x, x.date)) + '</small></td><td>' + esc(val(x, x.prev)) + '<small>' + (gapped(x) ? esc(when(x, x.prevDate)) + ', ' : '') + (Math.abs(c) < 1e-9 ? 'no change' : (c > 0 ? '▲ up' : '▼ down')) + '</small></td><td>' + esc(val(x, x.y1)) + '</td><td class="ue-sp">' + spark(x) + '</td></tr>'; }).join('');
     }).join('');
-    return '<div class="ue-wrap" tabindex="0" role="region" aria-label="US economic releases"><table class="ue-t"><caption class="ue-sr">The main US releases: the latest figure and its period, the one before, a year earlier and the last two years as a line.</caption><thead><tr><th scope="col">Release</th><th scope="col">Latest</th><th scope="col">Before</th><th scope="col">Year ago</th><th scope="col">Two years</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    return '<div class="ue-wrap" tabindex="0" role="region" aria-label="US economic releases"><table class="ue-t"><caption class="ue-sr">The main US releases: the latest figure and its period, the one before, a year earlier and the last two years as a line.</caption><thead><tr><th scope="col">Release</th><th scope="col">Latest</th><th scope="col">Before</th><th scope="col">Year ago</th><th scope="col">Two years</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + (Object.keys(e).some(function (k) { return gapped(e[k]); }) ? '<p class="ue-note">Where a month is named under Before, the month after it has no figure.' + (Object.keys(e).some(function (k) { return gapped(e[k]) && e[k].prevDate === '2026-09-01'; }) ? ' US prices were not collected in October 2025, so October 2026 has nothing to be compared with.' : '') + '</p>' : '');
   }
   function curveTable(c) {
     var p = function (v) { return num(v) ? v.toFixed(2) + '%' : '—'; };
