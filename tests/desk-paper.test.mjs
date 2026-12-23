@@ -114,3 +114,10 @@ test('the paper account is optional: off until switched on in the Profile, set b
   assert.match(SRC, /root\.msPaperMarket = \(\) => \(H\(\) && on\(\)/);
   assert.match(SRC, /root\.msPaperDraftAt = \(side, price\) => \{ if \([^)]*!on\(\)/);
 });
+
+test('a trade nobody has checked lately is not closed or changed by hand at an old price (23 Dec 2026)', () => {
+  const t = 1_800_000_000, p = { chk: t - 3 * 86400 };
+  assert.equal(PP.behind(p, false, false, t), true); assert.equal(PP.behind({ chk: t - 300 }, false, false, t), false);
+  assert.equal(PP.behind(p, true, false, t), true); assert.equal(PP.behind(p, true, true, t), false, 'the chart\'s own market over a weekend: its candles reach back to the check');
+  const src = fs.readFileSync('assets/ms-paper.js', 'utf8'); assert.match(src, /if \(!p \|\| late\(p\)\) return; const cur/); assert.match(src, /if \(late\(p\)\) \{ t\.value = /);
+});
