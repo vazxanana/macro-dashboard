@@ -3,6 +3,10 @@
 (function (root) {
   'use strict';
   var node = typeof module !== 'undefined' && module.exports;
+  // what a person typed, as a number: "0,5" is a half, "10,000" ten thousand (assets/ms-num.js, as on the other pages; 23 Dec 2026: the
+  // commas were dropped, so a risk of "0,5" % was worked out as 5 %). `near` = the market's price, for "1,085" beside EUR/USD
+  var read = function (x, near) { return typeof x === 'number' ? x : (node ? require('./ms-num.js') : root.msNum)(x, near); }, PRICE = /^(entry|stop|target|price|p1|p2)$/;
+  var nearOf = function (f, price) { return PRICE.test(f[0]) && f[2] >= 1000 ? price : f[2] < 3 && f[0] !== 'tries' ? f[2] : 0; };   // only a price, or a field of small decimals, settles "1,085"
   var money = function (v) { if (Math.abs(v) < 0.005) v = 0; return (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: Math.abs(v) < 100 && Math.abs(v - Math.round(v)) > 0.004 ? 2 : 0, maximumFractionDigits: Math.abs(v) < 100 ? 2 : 0 }); }, n = function (v, d) { if (Math.abs(v) < 0.5 * Math.pow(10, -(d == null ? 2 : d))) v = 0; return (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: d == null ? 2 : d }); }, pc = function (v, d) { return n(100 * v, d == null ? (Math.abs(v) < 0.001 ? 3 : 1) : d) + '%'; };
   // what one standard lot moves in dollars when price moves by 1.00 (u = units of the market in a lot); brokers differ, so the page says so and lets it be typed
   var LOT = { xau: ['Gold', 100], xag: ['Silver', 5000], eurusd: ['EUR/USD', 100000], gbpusd: ['GBP/USD', 100000], audusd: ['AUD/USD', 100000], nzdusd: ['NZD/USD', 100000], usdjpy: ['USD/JPY', 100000, 1], usdcad: ['USD/CAD', 100000, 1], usdchf: ['USD/CHF', 100000, 1], nas100: ['Nasdaq 100', 1], spx500: ['S&P 500', 1], us30: ['Dow Jones 30', 1], wtico: ['WTI oil', 1000], btc: ['Bitcoin', 1] };
@@ -73,7 +77,7 @@
   ];
   function calc(id, raw, at) {
     var t = TOOLS.find(function (x) { return x.id === id; }), v = {}, bad = '';
-    t.f.forEach(function (f) { if (Array.isArray(f[3])) { v[f[0]] = f[3].some(function (o) { return o[0] === raw[f[0]]; }) ? raw[f[0]] : f[2]; return; } var s = raw[f[0]] == null ? f[2] : String(raw[f[0]]).trim().replace(/,/g, ''), x = s === '' ? NaN : +s; if (!isFinite(x)) bad = bad || 'Fill in “' + f[1] + '” with a number.'; else if (x < f[3] || x > f[4]) bad = bad || '“' + f[1] + '” must be between ' + n(f[3], 6) + ' and ' + n(f[4]) + '.'; v[f[0]] = x; });
+    t.f.forEach(function (f) { if (Array.isArray(f[3])) { v[f[0]] = f[3].some(function (o) { return o[0] === raw[f[0]]; }) ? raw[f[0]] : f[2]; return; } var x = read(raw[f[0]] == null ? f[2] : raw[f[0]], nearOf(f, raw._near)); if (!isFinite(x)) bad = bad || 'Fill in “' + f[1] + '” with a number.'; else if (x < f[3] || x > f[4]) bad = bad || '“' + f[1] + '” must be between ' + n(f[3], 6) + ' and ' + n(f[4]) + '.'; v[f[0]] = x; });
     return bad ? { error: bad } : t.go(v, at);
   }
   /* What each tool draws and compares (22 Dec 2026, owner: "They look boring remember this is for professional traders"). chart: a price ladder, a line or
@@ -114,7 +118,7 @@
     prop: function (v) { var r = +(0.9 * Math.min(v.total / v.run, v.daily / v.perday)).toFixed(6), A = v.account; return { chart: { kind: 'ladder', title: 'The room you have', levels: [[A * (1 + v.target / 100), 'Target', '+' + n(v.target / r, 1) + 'R', 'good'], [A, 'Start', '', ''], [A * (1 - v.daily / 100), 'Daily limit', '−' + n(v.daily / r, 1) + 'R', 'bad'], [A * (1 - v.total / 100), 'Total limit', '−' + n(v.total / r, 1) + 'R', 'bad']], dp: 0, money: true },
       table: tab('At other risk levels', ['Risk', 'Losses to the daily limit', 'Losses to the total limit', 'Target'], [0.25, 0.5, 1, 1.5, 2], r, function (x) { return [n(x) + '%', n(Math.ceil(v.daily / x - 1e-9), 0), n(Math.ceil(v.total / x - 1e-9), 0), n(v.target / x, 1) + 'R']; }) }; },
   };
-  function values(id, raw) { var t = TOOLS.find(function (x) { return x.id === id; }), v = {}; t.f.forEach(function (f) { var x = raw && raw[f[0]] != null ? raw[f[0]] : f[2]; v[f[0]] = Array.isArray(f[3]) ? x : +String(x).replace(/,/g, ''); }); return v; }
+  function values(id, raw) { var t = TOOLS.find(function (x) { return x.id === id; }), v = {}; t.f.forEach(function (f) { var x = raw && raw[f[0]] != null ? raw[f[0]] : f[2]; v[f[0]] = Array.isArray(f[3]) ? x : read(x, nearOf(f, raw && raw._near)); }); return v; }
   function view(id, raw, at) { return calc(id, raw || {}, at).error ? null : VIEW[id](values(id, raw), at); }
   var api = { TOOLS: TOOLS, LOT: LOT, calc: calc, view: view, sessions: sessions, runChance: runChance };
   if (node) { module.exports = api; return; }
@@ -152,8 +156,8 @@
       var d = 1.5 * Q.atr; o.entry = o.price = o.p1 = fmt(Q.p); o.stop = fmt(Q.p - s * d); o.target = fmt(Q.p + s * 2.5 * d); o.cost = fmt(0.03 * d); o.p2 = fmt(Q.p + 0.8 * d); return o;
     }
     var PRICED = { size: 1, rr: 1, pip: 1, margin: 1, average: 1 };
-    function raw() { var base = {}, ex = PRICED[now.id] ? example() : {}, own = (store[now.id] && (!PRICED[now.id] || store[now.id]._m === market)) ? store[now.id] : {}; now.f.forEach(function (f) { base[f[0]] = f[0] === 'market' ? market : own[f[0]] != null ? own[f[0]] : ex[f[0]] != null ? ex[f[0]] : f[2]; }); return base; }
-    function put(o) { var s = store[now.id]; if (!s || (PRICED[now.id] && s._m !== market)) { s = store[now.id] = PRICED[now.id] ? Object.assign(raw(), { _m: market }) : {}; delete s.market; } Object.assign(s, o); save(); }
+    function raw() { var base = Q && Q.k === market ? { _near: Q.p } : market === 'xau' ? { _near: 2650 } : {}, ex = PRICED[now.id] ? example() : {}, own = (store[now.id] && (!PRICED[now.id] || store[now.id]._m === market)) ? store[now.id] : {}; now.f.forEach(function (f) { base[f[0]] = f[0] === 'market' ? market : own[f[0]] != null ? own[f[0]] : ex[f[0]] != null ? ex[f[0]] : f[2]; }); return base; }
+    function put(o) { var s = store[now.id]; if (!s || (PRICED[now.id] && s._m !== market)) { s = store[now.id] = PRICED[now.id] ? Object.assign(raw(), { _m: market }) : {}; delete s.market; delete s._near; } Object.assign(s, o); save(); }
 
     // ---- the drawings
     var tip = el('div', null, 'tb-tip'); tip.hidden = true;
@@ -209,16 +213,17 @@
       var s = now.id === 'expect' && k === 'risk' ? [10, 5000] : now.id === 'expect' && k === 'count' ? [1, 100, 1] : SL[k]; return { lo: s[0], hi: s[1], st: s[2], log: !s[2] };
     }
     function fields() {
-      var v = raw(), had = document.activeElement && document.activeElement.form === form && document.activeElement.name; form.replaceChildren(); $('tb-in').hidden = !now.f.length;
+      var v = raw(), near = v._near, had = document.activeElement && document.activeElement.form === form && document.activeElement.name; form.replaceChildren(); $('tb-in').hidden = !now.f.length;
       now.f.forEach(function (f) {
         if (f[0] === 'market') return; var u = /\((\$|%|R)\)$/.exec(f[1]), name = u ? f[1].replace(/ \([^)]*\)$/, '') : f[1], w = el('div', null, 'tb-f'), i = el('input'), g = el('input'), q = el('span', null, 'num'), S = span4(f, v), fl = el('span', null, 'fl');
+        var typed = function () { return read(i.value, nearOf(f, near)); };
         i.type = 'text'; i.inputMode = f[3] < 0 ? 'text' : 'decimal'; i.autocomplete = 'off'; i.value = v[f[0]]; i.name = f[0]; i.setAttribute('aria-label', f[1]);
         g.type = 'range'; g.min = 0; g.max = 1000; g.setAttribute('aria-label', name + ', slider'); g.tabIndex = -1;   // the number itself steps with the arrow keys
-        var fill = function () { var x = +String(i.value).replace(/,/g, ''), p = isFinite(x) && i.value !== '' ? Math.min(1, Math.max(0, S.log ? Math.log(Math.max(x, S.lo) / S.lo) / Math.log(S.hi / S.lo) : (x - S.lo) / (S.hi - S.lo))) : 0; w.style.setProperty('--p', p); g.value = 1000 * p; g.setAttribute('aria-valuetext', i.value + (u ? ' ' + u[1] : '')); };
+        var fill = function () { var x = typed(), p = isFinite(x) && i.value !== '' ? Math.min(1, Math.max(0, S.log ? Math.log(Math.max(x, S.lo) / S.lo) / Math.log(S.hi / S.lo) : (x - S.lo) / (S.hi - S.lo))) : 0; w.style.setProperty('--p', p); g.value = 1000 * p; g.setAttribute('aria-valuetext', i.value + (u ? ' ' + u[1] : '')); };
         g.addEventListener('input', function () { var p = g.value / 1000, x = S.log ? S.lo * Math.pow(S.hi / S.lo, p) : S.lo + p * (S.hi - S.lo), st = S.log ? Math.pow(10, Math.floor(Math.log10(x)) - 1) : S.st; x = Math.min(f[4], Math.max(f[3], Math.round(x / st) * st)); i.value = +x.toFixed(6); i.dispatchEvent(new Event('input')); });
         w.append(el('span', null, 'dots'), fl, el('span', name, 'lab'), g); if (u && u[1] === '$') q.append(el('i', '$')); q.append(i); if (u && u[1] !== '$') q.append(el('i', u[1])); w.append(q); fill();
         i.addEventListener('focus', function () { i.select(); }); i.addEventListener('input', function () { var o = {}; o[f[0]] = i.value; put(o); fill(); draw(); });
-        i.addEventListener('keydown', function (e) { if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; var x = +i.value.replace(/,/g, ''); if (!isFinite(x) || i.value === '') return; e.preventDefault(); var st = S.log ? Math.pow(10, Math.floor(Math.log10(Math.max(x, S.lo))) - 1) : S.st; x = Math.min(f[4], Math.max(f[3], x + (e.key === 'ArrowUp' ? st : -st) * (e.shiftKey ? 10 : 1))); i.value = +x.toFixed(6); i.dispatchEvent(new Event('input')); });
+        i.addEventListener('keydown', function (e) { if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; var x = typed(); if (!isFinite(x) || i.value === '') return; e.preventDefault(); var st = S.log ? Math.pow(10, Math.floor(Math.log10(Math.max(x, S.lo))) - 1) : S.st; x = Math.min(f[4], Math.max(f[3], x + (e.key === 'ArrowUp' ? st : -st) * (e.shiftKey ? 10 : 1))); i.value = +x.toFixed(6); i.dispatchEvent(new Event('input')); });
         form.append(w);
       }); if (had && form.elements[had]) form.elements[had].focus();
     }

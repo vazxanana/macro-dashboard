@@ -81,6 +81,11 @@
     if ((v - cur) * dir >= 0) return `The stop must be ${dir === 1 ? 'below' : 'above'} the price now.`;
     return null;
   }
+  // is a position behind: are there minutes since its last check that nobody has looked at? The price the page holds for it is then an old
+  // one, and its stop may have been hit in between, so it is not closed or changed by hand before the catch-up (23 Dec 2026: a trade
+  // closed by hand while another market's candles could not be read was booked at the last price stored, days old). The market on the
+  // chart: until its candles are in and reach back to the check; another market: more than 15 minutes since the check.
+  function behind(p, own, paneOk, t) { return own ? !paneOk : t - p.chk > 900; }
   // which windows of one-minute candles a catch-up reads (20 Nov 2026): from `from` to `to` in steps of `step` seconds, at most
   // `max` of them a pass (the candle proxy answers at most 5,000 candles a request and keeps the END of a longer window, so one
   // long request skipped the start: a stop hit there was booked days later at another price)
@@ -89,7 +94,7 @@
   const stats = (s) => BT().stats(s.acct.closed, s.start);
   const floating = (s, pxOf) => r2(s.acct.positions.reduce((t, p) => { const px = pxOf(p.mk); return t + (px > 0 ? BT().pnl(p, px) : 0); }, 0));
 
-  const PP = { RISKS, START, fresh, norm, sizeText, process, order, stats, floating, stopEdit, windows };
+  const PP = { RISKS, START, fresh, norm, sizeText, process, order, stats, floating, stopEdit, windows, behind };
   if (typeof module !== 'undefined' && module.exports) { module.exports = PP; return; }
   root.MS_PAPER = PP;
 
@@ -289,6 +294,12 @@
     const html = `Your paper account: <b>${money(eq)}</b> <b class="${pct > 0 ? 'fw-st-ok' : pct < 0 ? 'fw-st-bad' : ''}">${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}%</b> · ${S.acct.positions.length} open${S.acct.orders.length ? `, ${S.acct.orders.length} waiting` : ''} · ${T.length} closed${T.length ? `, ${Math.round(wins / T.length * 100)}% won` : ''} · <a href="#charts">Open the charts</a>`;
     if (el.innerHTML !== html) el.innerHTML = html; el.hidden = false;
   }
+  // refuses a change by hand while the trade is behind, says since when, and asks for the minutes in between
+  function late(p) {
+    const own = p.mk === H().key; if (!behind(p, own, H().m1().length > 0 && !paneGap(), now())) return false;
+    msg(`${label(p.mk)} #${p.id} was last checked at ${new Date(p.chk * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}, and its stop or target may have been hit since. The prices in between are read first: try again in a moment.`, true);
+    catchUp(); return true;
+  }
   function open(on) { const el = $('ms-pp'); if (!el) return; el.hidden = false; const b = $('ms-pp-btn'); if (b) b.setAttribute('aria-expanded', 'true'); if (on) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
 
   function onClick(e) {
@@ -300,7 +311,7 @@
     if (t.id === 'pp-reset') { (root.msConfirm ? root.msConfirm('Start the paper account again at $10,000? Every trade and statistic of it is deleted.', { title: 'Reset the paper account', ok: 'Reset', danger: true }) : Promise.resolve(confirm('Reset?'))).then((ok) => { if (!ok) return; S = fresh(); D = null; save(); sig = ''; draw(); msg('The paper account starts again at $10,000.'); }); return; }
     const id = +t.dataset.id, a = t.dataset.a; if (!a) return;
     if (a === 'cancel') { BT().cancel(S.acct, id); save(); draw(); return; }
-    const p = S.acct.positions.find((x) => x.id === id); if (!p) return; const cur = pxOf(p.mk); if (!(cur > 0)) { msg('No price for that market yet.', true); return; }
+    const p = S.acct.positions.find((x) => x.id === id); if (!p || late(p)) return; const cur = pxOf(p.mk); if (!(cur > 0)) { msg('No price for that market yet.', true); return; }
     if (a === 'close') { const c = BT().close(S.acct, p, cur, now(), 'closed by hand'); c.mk = p.mk; save(); say([{ kind: 'close', trade: c }]); draw(); marks(); return; }
     if (a === 'half') { const c = BT().closePartial(S.acct, p, cur, now(), 0.5, 'half closed by hand'); c.mk = p.mk; save(); say([{ kind: 'close', trade: c }]); draw(); marks(); return; }
     if (a === 'be') { const dir = p.side === 'buy' ? 1 : -1; if ((cur - p.entry) * dir <= 0) { msg('Break-even only on a trade in profit: the price is not past the entry.', true); return; } if ((p.stop - p.entry) * dir >= 0) { msg('The stop is already at or past the entry.'); return; } p.stop = p.entry; p.beMoved = true; save(); draw(); msg(`Stop of #${p.id} moved to the entry.`); }
@@ -312,7 +323,7 @@
     if (D && ['pp-at', 'pp-sl', 'pp-tp'].includes(t.id)) { const v = t.value.trim() === '' ? null : window.msNum(t.value, D.stop); if (v != null && !Number.isFinite(v)) { msg('Write a price as a number.', true); return; }
       if (t.id === 'pp-sl') { if (v == null || !(v > 0)) { msg('Every trade needs a stop: a price above zero.', true); t.value = D.stop; return; } D.stop = v; D.follow = false; D.touched = true; } else if (t.id === 'pp-tp') { D.target = v; D.follow = false; D.touched = true; } else { D.at = v; if (!D.touched) setDraftDefaults(true); }
       draw(true); return; }
-    if (t.classList.contains('pp-ed')) { const p = S.acct.positions.find((x) => x.id === +t.dataset.id); if (!p) return; const v = t.value.trim() === '' ? null : window.msNum(t.value, p.entry), dir = p.side === 'buy' ? 1 : -1, cur = pxOf(p.mk);
+    if (t.classList.contains('pp-ed')) { const p = S.acct.positions.find((x) => x.id === +t.dataset.id); if (!p) return; if (late(p)) { t.value = p[t.dataset.ed === 'stop' ? 'stop' : 'target'] ?? ''; return; } const v = t.value.trim() === '' ? null : window.msNum(t.value, p.entry), dir = p.side === 'buy' ? 1 : -1, cur = pxOf(p.mk);
       if (t.dataset.ed === 'stop') { const why = stopEdit(p, v, cur); if (why) { msg(why, true); t.value = p.stop; return; } p.stop = v; if ((v - p.entry) * dir >= 0) p.beMoved = true; }
       else { if (v != null && (!Number.isFinite(v) || (cur > 0 && (v - cur) * dir <= 0))) { msg(`The target must be ${dir === 1 ? 'above' : 'below'} the price now.`, true); t.value = p.target ?? ''; return; } p.target = v; }
       save(); draw(true); }

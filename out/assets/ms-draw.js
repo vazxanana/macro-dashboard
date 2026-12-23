@@ -1692,9 +1692,9 @@
     else if (t.dataset.ss === 'w') { if (t.value) d.w = +t.value; else delete d.w; remember(d); }
     else if (t.dataset.ss === 'ls') { if (t.checked) d.ls = 'dash'; else delete d.ls; remember(d); }
     else if (t.dataset.ss === 'ext') { if (t.checked) d.ext = true; else delete d.ext; }
-    else if (t.dataset.ss === 'acc') { const v = Number(String(t.value).replace(/[,\s$]/g, '')); if (!Number.isFinite(v) || v < 1 || v > 1e9) { note('Type an account size of at least 1.'); t.value = d.acc > 0 ? d.acc : 10000; return; } d.acc = v; if(!POS_EDIT)remember(d); }
-    else if (t.dataset.ss === 'rp') { const v = Number(String(t.value).replace(/[,\s%]/g, '')); if (!Number.isFinite(v) || v <= 0 || v > 100) { note('Type a risk between 0 and 100 per cent.'); t.value = d.rp > 0 ? d.rp : 1; return; } d.rp = v; if(!POS_EDIT)remember(d); }
-    else if (t.dataset.ss === 'off') { const v = Number(String(t.value).replace(/[,\s]/g, '')); if (!Number.isFinite(v) || v === 0) { note('Type a width in price, not zero.'); t.value = (+d.off).toFixed(2); return; } d.off = v; }
+    else if (t.dataset.ss === 'acc') { const v = window.msNum(t.value); if (!Number.isFinite(v) || v < 1 || v > 1e9) { note('Type an account size of at least 1.'); t.value = d.acc > 0 ? d.acc : 10000; return; } d.acc = v; if(!POS_EDIT)remember(d); }
+    else if (t.dataset.ss === 'rp') { const v = window.msNum(t.value, 1); if (!Number.isFinite(v) || v <= 0 || v > 100) { note('Type a risk between 0 and 100 per cent.'); t.value = d.rp > 0 ? d.rp : 1; return; } d.rp = v; if(!POS_EDIT)remember(d); }
+    else if (t.dataset.ss === 'off') { const v = window.msNum(t.value, Math.abs(+d.off)); if (!Number.isFinite(v) || v === 0) { note('Type a width in price, not zero.'); t.value = (+d.off).toFixed(2); return; } d.off = v; }
     if(FIB_EDIT){paintAll();return;}
     if(POS_EDIT){
       if(['posMode','posTick'].includes(t.dataset.posInput)){openSettings(mk,POS_EDIT.i);paintAll();return;}

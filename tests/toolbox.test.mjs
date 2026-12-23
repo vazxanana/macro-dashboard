@@ -48,3 +48,11 @@ test('a wrong entry is named, and the page is reachable with no inline handlers'
   const h = fs.readFileSync('toolbox.html', 'utf8'); assert.doesNotMatch(h, / on\w+="/); assert.ok(JSON.parse(fs.readFileSync('vercel.json', 'utf8')).rewrites.some((r) => r.source === '/toolbox'));
   assert.match(fs.readFileSync('assets/mx-nav.js', 'utf8'), /'\/toolbox', 'toolbox'/);
 });
+
+test('a decimal comma is read as one: "0,5" % is a half, never 5 (23 Dec 2026)', () => {
+  const lots = (o) => T.calc('size', { market: 'eurusd', account: '10,000', risk: '1', entry: '1.085', stop: '1.075', _near: 1.09, ...o }).big;
+  assert.equal(lots({ risk: '0,5' }), '0.05 lots'); assert.equal(lots({ risk: '0.5' }), '0.05 lots'); assert.equal(lots({ entry: '1,085', stop: '1,075' }), '0.1 lots'); assert.equal(lots({ account: '10.000,00' }), '0.1 lots');
+  const m = (lev) => T.calc('margin', { market: 'xau', lots: '1', price: '2,650', lev, account: '10,000', _near: 2650 }).big; assert.equal(m('1,000'), m('1000')); assert.equal(T.calc('proof', { tries: '1,000' }).rows[1][1], T.calc('proof', { tries: '1000' }).rows[1][1]);
+  assert.match(T.calc('size', { risk: 'x' }).error, /Risk/); assert.match(T.calc('size', { risk: '' }).error, /Risk/);
+  const page = fs.readFileSync(new URL('../toolbox.html', import.meta.url), 'utf8'); assert.ok(page.indexOf('ms-num.js') > 0 && page.indexOf('ms-num.js') < page.indexOf('assets/toolbox.js'));
+});

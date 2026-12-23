@@ -1817,3 +1817,7 @@ Owner: "I've added Studio, include it aswell on your tasks".
 ## Studio: today's drawing and call-the-trade, joined with the earlier fixes (23 Dec 2026)
 - The open batches changed the same lines of Studio as the drawing tools and "call the trade" that went live on 23 Dec. Both are kept: prices such as "Above 4,000" stay one answer, the count reads "3 answers so far" (someone who answered and left made it "3 of 2"), signing in comes straight back to the session, and a vote or a question that did not reach the site says so.
 - "Close the question" in the mini window said nothing when the connection had just dropped, so the host could take it for closed. Both windows use `closeIt` now. Tests: `tests/studio.test.mjs`.
+
+## A decimal comma is a decimal everywhere a size is worked out (23 Dec 2026)
+- The Toolbox, the Long / Short position tool's account and risk fields, and the companion's sizing dropped every comma, so a risk typed as "0,5" % was worked out as 5 %: a position ten times too big. They read numbers with `assets/ms-num.js` now, as the other pages do ("10,000" stays ten thousand). In the Toolbox only a price, or a field of small decimals, settles a lone "1,085" (`nearOf`); "1,000" leverage is a thousand.
+- The gold chart for other websites (`assets/embed.js`) read three candles after a sleep of hours, which left a hole and a wrong "in a day"; it reads the chart again. Tests: `tests/toolbox.test.mjs`, `tests/pet-desk.test.mjs`, `tests/pet-tasks.test.mjs`.

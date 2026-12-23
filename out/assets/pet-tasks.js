@@ -18,7 +18,7 @@
     if (/\b(weekly|w1|1w)\b/.test(q)) return '1w';
     return /\bhourly\b/.test(q) ? '1h' : null;
   }
-  var toNum = function (s) { var m = /^([\d.]+)(k|m)?$/i.exec(String(s).replace(/[,$]/g, '')); return m ? +m[1] * (/k/i.test(m[2] || '') ? 1e3 : /m/i.test(m[2] || '') ? 1e6 : 1) : NaN; };
+  var toNum = function (s) { var m = /^([\d.]+)(k|m)?$/i.exec(String(s).replace(/\$/g, '').replace(/^(\d+),(\d+)(?=[km]?$)/i, function (all, a, b) { return b.length === 3 && a !== '0' && a.length < 4 ? all : a + '.' + b; }).replace(/,/g, '')); return m ? +m[1] * (/k/i.test(m[2] || '') ? 1e3 : /m/i.test(m[2] || '') ? 1e6 : 1) : NaN; };
   var minutes = function (n, unit) { return +n * (/^d/.test(unit) ? 1440 : /^h/.test(unit) ? 60 : 1); };
   var PLACES = { journal: ['/#journal', 'your journal'], obsidian: ['/#obsidian', 'Obsidian'], profile: ['/#profile', 'your profile'], settings: ['/#profile', 'your profile'],
     calendar: ['/#council/calendar', 'the calendar'], 'this week': ['/#council/week', 'This week'], 'all trades': ['/#council/trades', 'all trades'], 'trade history': ['/#council/trades', 'all trades'],
@@ -27,7 +27,7 @@
 
   // an expression of numbers and + - * / ( ), read without eval
   function sum(text) {
-    var s = text.replace(/,/g, '').replace(/×|x(?= ?\d)/g, '*').replace(/÷/g, '/').replace(/([\d.]+) ?% of ?/g, '($1/100)*').replace(/\s+/g, ''), i = 0;
+    var s = text.replace(/\b0,(\d)/g, '0.$1').replace(/(\d),(\d{1,2})(?![\d,])/g, '$1.$2').replace(/,/g, '').replace(/×|x(?= ?\d)/g, '*').replace(/÷/g, '/').replace(/([\d.]+) ?% of ?/g, '($1/100)*').replace(/\s+/g, ''), i = 0;
     if (!/^[\d.()+\-*/]+$/.test(s) || !/\d\)?[+\-*/]\(?-?[\d.]/.test(s)) return null;
     var atom = function () { if (s[i] === '-') { i++; return -atom(); } if (s[i] === '(') { i++; var v = add(); if (s[i++] !== ')') throw 0; return v; } var m = /^\d*\.?\d+/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return +m[0]; };
     var mul = function () { var v = atom(); while (s[i] === '*' || s[i] === '/') v = s[i++] === '*' ? v * atom() : v / atom(); return v; };
@@ -128,7 +128,7 @@
 
     // what it remembers about sizing
     if ((m = /^(?:my )?(?:account|balance|equity)(?: size)? (?:is |= ?)?\$? ?([\d,.]+[km]?)$/.exec(q))) return { do: 'account', value: toNum(m[1]) };
-    if ((m = /^(?:my risk(?: per trade)? is|i risk|risk) ([\d.]+) ?%(?: (?:a|per) trade)?$/.exec(q))) return { do: 'riskpct', value: +m[1] };
+    if ((m = /^(?:my risk(?: per trade)? is|i risk|risk) ([\d.,]+) ?%(?: (?:a|per) trade)?$/.exec(q))) return { do: 'riskpct', value: +m[1].replace(',', '.') };
     if (/^forget (?:my )?(?:account|risk|sizing)$/.test(q)) return { do: 'forget' };
 
     // the look
