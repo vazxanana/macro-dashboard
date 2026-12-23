@@ -1288,3 +1288,8 @@ read it as the desk file. The Obsidian page itself still reads the desk file. Te
   (`assets/mx-header-refinement.css`). It is the same pill as elsewhere now.
 - Council overview: the calendar has the wider column, and "Open Obsidian" stays inside its card.
 - ICT's replay start and the Mosha records' times are written in words ("20 Nov, 01:22 UTC").
+
+## Council, This week: running systems first; the Edge finder's one wording (23 Dec 2026)
+- Edge decay lists and counts the systems that still take trades; the stopped ones are folded under "N stopped systems, record kept". The Coach's reading and "Decisions waiting" are unchanged.
+- The Edge finder had a row called "-1": Gold momentum pullback recorded the daily trend as a sign. It is read as with / against the trade like the others, so its trades join those rows.
+- `/live` told the owner to sign in when the settings could not be read and the account answer came later than the settings' one. It waits for the page's scripts now.

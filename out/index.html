@@ -4930,6 +4930,7 @@ html[data-theme="dark"] #v-home::before, html:not([data-theme="light"]) #v-home:
   #ms-cp-week { grid-template-columns: minmax(0, 1fr); }
   #ms-cp-week .wk-col { display: contents; }
   #ms-cp-week .wk-dec { order: 1; } #ms-cp-week .wk-pnl { order: 2; } #ms-cp-week .wk-bw { order: 3; } #ms-cp-week .wk-rules { order: 4; }
+  .wk-old summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--ink-dim); font-size: 13px; } .wk-old summary::before { content: "▸"; margin-right: 8px; } .wk-old[open] summary::before { content: "▾"; }
   #ms-cp-week .wk-open { order: 5; } #ms-cp-week .wk-decay { order: 6; } #ms-cp-week .wk-rob { order: 7; } #ms-cp-week .wk-studies { order: 8; } #ms-cp-week > .wk-paper { order: 9; }
 }
 /* Studies (research ledger): each row is a link to its study in the Edge lab */
@@ -12894,7 +12895,9 @@ function msNextSetup(bars, A) {
   function renderEdge() {
     const tb = document.getElementById('ms-edge-b'); if (!tb) return; const C = COUNCIL;
     const rrB = (r) => r == null ? '—' : r < 1 ? '< 1' : r < 1.5 ? '1–1.5' : r < 2 ? '1.5–2' : r < 3 ? '2–3' : r < 5 ? '3–5' : '5+';
-    const val = (t, f) => EDGE.by === 'rr' ? rrB(t.rr) : EDGE.by === 'market' ? t.market : EDGE.by === 'setup' ? String(t.k || t.setup || '').replace('@mkt', '') : (f || {})[EDGE.by];
+    // one system recorded the daily trend as 1 / -1, the others as with / against the trade: one wording (23 Dec 2026)
+    const dir1 = (v, t) => EDGE.by === 'd1' && typeof v === 'number' ? (v === 0 ? 'flat' : v * (t.side === 'sell' ? -1 : 1) > 0 ? 'with' : 'against') : v;
+    const val = (t, f) => EDGE.by === 'rr' ? rrB(t.rr) : EDGE.by === 'market' ? t.market : EDGE.by === 'setup' ? String(t.k || t.setup || '').replace('@mkt', '') : dir1((f || {})[EDGE.by], t);
     const fw = (Array.isArray(C.trades) ? C.trades : []).filter((t) => (t.status === 'win' || t.status === 'loss' || t.status === 'be') && isFinite(t.R) && (!EDGE.k || t.k === EDGE.k));
     const bt = C.backtest && C.backtest.tradeCols ? C.backtest.trades.map((r) => Object.fromEntries(C.backtest.tradeCols.map((c, i) => [c, r[i]]))).filter((t) => t.fill && t.status !== 'open' && t.R_none != null && (!EDGE.k || String(t.setup).replace('@mkt', '') === EDGE.k)) : [];   // open rows (no result yet) left out
     const sel = document.getElementById('ms-edge-k'); if (sel && sel.options.length < 2) { const ks = [...new Set(fw.map((t) => t.k))].sort(); sel.innerHTML = '<option value="">all</option>' + ks.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join(''); }
@@ -15955,13 +15958,17 @@ function msNextSetup(bars, A) {
     if (!Dc || !arr(Dc.systems).length) { el.innerHTML = '<p class="wk-empty">' + (Dc && Dc.error ? 'Edge-decay monitor: ' + esc(Dc.error) : 'No edge-decay reading yet: the Coach writes one every 6 hours.') + '</p>'; return; }
     if (Dc.at) $('ms-wk-decay-at').textContent = 'Now · ' + dmU.format(new Date(Dc.at)) + ' ' + hmU.format(new Date(Dc.at));
     var S = arr(Dc.systems).slice().sort(function (a, b) { return (a.live === b.live ? 0 : a.live ? -1 : 1) || ({ decaying: 0, watch: 1, healthy: 2 }[a.status] - { decaying: 0, watch: 1, healthy: 2 }[b.status]); });
-    var c = decayCount(S);
-    el.innerHTML = '<div class="wk-chips"><span class="wk-chip"><b>' + c.healthy + '</b> healthy</span><span class="wk-chip"><b>' + c.watch + '</b> on watch</span><span class="wk-chip"><b class="' + (c.decaying ? 'neg' : '') + '">' + c.decaying + '</b> decaying</span>' + (c.few ? '<span class="wk-chip"><b>' + c.few + '</b> too few to judge</span>' : '') + (c.shadow ? '<span class="wk-chip" title="A shadow system the monitor calls decaying or on watch: listed below, never counted as live"><b>' + c.shadow + '</b> shadow flagged</span>' : '') + '</div><ul class="wk-list">' + S.map(function (s, i) {
+    // systems that take no new trade are folded and not counted: their verdict is about an old record (23 Dec 2026)
+    var run = S.filter(function (s) { return !stopTxt(D.config, s); }), old = S.filter(function (s) { return !!stopTxt(D.config, s); }), c = decayCount(run);
+    var item = function (s, i) {
       var id = 'ms-wk-dc-' + i, k = 'dc:' + s.id, open = !!st.open[k], r = s.roll || {}, stt = s.few ? 'mute' : DL[s.status] || '';
       return '<li><button type="button" class="wk-it" data-open="' + esc(k) + '" aria-expanded="' + open + '" aria-controls="' + id + '"><span class="t"><b>' + esc(s.name) + '</b><small><span class="wk-st ' + stt + '">' + (s.few ? 'Too few' : esc(s.status.charAt(0).toUpperCase() + s.status.slice(1))) + '</span> ' + esc(dN(s.desk || '')) + (s.live ? '' : ' · shadow') + stopTxt(D.config, s) + '</small></span>'
         + '<span class="v">' + (r.n ? fR(r.exp) + '<small style="display:block;font:500 12px var(--sans);color:var(--ink-faint)">a trade, last ' + r.n + '</small>' : '') + '</span>' + chev + '</button>'
         + '<div class="wk-x" id="' + id + '"' + (open ? '' : ' hidden') + '><p>' + esc(arr(s.why).join('; ')) + '</p>' + (num(s.ref) ? '<p>Backtest ' + fR(s.ref) + ' a trade' + (s.fwd && s.fwd.n ? '; forward ' + s.fwd.n + ' trades at ' + fR(s.fwd.exp) : '') + '.</p>' : '') + '</div></li>';
-    }).join('') + '</ul>' + changesBlock(dc, D.digest, 'decay') + '<p class="wk-foot">Status only: the monitor never changes a rule. A live system marked decaying lands in “Decisions waiting on you”.</p>';
+    };
+    el.innerHTML = '<div class="wk-chips"><span class="wk-chip"><b>' + c.healthy + '</b> healthy</span><span class="wk-chip"><b>' + c.watch + '</b> on watch</span><span class="wk-chip"><b class="' + (c.decaying ? 'neg' : '') + '">' + c.decaying + '</b> decaying</span>' + (c.few ? '<span class="wk-chip"><b>' + c.few + '</b> too few to judge</span>' : '') + (c.shadow ? '<span class="wk-chip" title="A shadow system the monitor calls decaying or on watch: listed below, never counted as live"><b>' + c.shadow + '</b> shadow flagged</span>' : '') + '</div>' + (run.length ? '<ul class="wk-list">' + run.map(item).join('') + '</ul>' : '<p class="wk-empty">No system of the council takes new trades now.</p>')
+      + (old.length ? '<details class="wk-old"' + (st.decOld ? ' open' : '') + '><summary>' + old.length + ' stopped system' + (old.length === 1 ? '' : 's') + ', record kept</summary><ul class="wk-list">' + old.map(function (s, i) { return item(s, run.length + i); }).join('') + '</ul></details>' : '') + changesBlock(dc, D.digest, 'decay') + '<p class="wk-foot">Status only: the monitor never changes a rule. A live system marked decaying lands in “Decisions waiting on you”.</p>';
+    var od = el.querySelector('.wk-old'); if (od) od.addEventListener('toggle', function () { st.decOld = od.open; });
   }
   // "Changes this week" of a verdict card from the shared record (digest.json); without the record only the current week can be
   // judged, against the verdicts this browser last saw (localStorage), and past weeks say so
