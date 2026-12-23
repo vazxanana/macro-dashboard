@@ -192,7 +192,7 @@ async function readAccounts(WS, accessToken, env, { resolveUnknown = false } = {
 }
 
 // everything the profile shows for one account
-const DEAL_SPLITS = 16;
+const DEAL_SPLITS = 16;   // what is read reaches the page whole: a total and the list under it never disagree
 async function readAccount(env, WS, accessToken, acc, { days = 30, now = Date.now(), reportCoverage = false } = {}) {
   const s = session(WS, acc.live ? HOSTS.live : HOSTS.demo), ctid = Number(acc.id);
   try {
@@ -1057,8 +1057,8 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
           const account = { id:String(choice.id), login:String(choice.login||'').replace(/[^0-9]/g,'').slice(-4) || null,
             live:linkedKind(choice) === 'live', currency:/^[A-Z]{3}$/.test(r.account?.currency||'') ? r.account.currency : null };
           const all = Array.isArray(r.history) ? r.history : [];
-          return res.status(200).json({ state:'verified', account, historyComplete:r.historyComplete === true && all.length <= 1000,
-            history:all.slice(0,1000).filter(h=>/^[0-9]{1,20}$/.test(h.positionId||'')).map(({positionId,symbol,side,lots,entry,exit,closedAt,gross,swap,commission,net})=>
+          return res.status(200).json({ state:'verified', account, historyComplete:r.historyComplete === true,
+            history:all.filter(h=>/^[0-9]{1,20}$/.test(h.positionId||'')).map(({positionId,symbol,side,lots,entry,exit,closedAt,gross,swap,commission,net})=>
               ({positionId,symbol,side,lots,entry,exit,closedAt,gross,swap,commission,net})) });
         }
         const open = r.open || [], orders = r.orders || [], history = r.history || [];
@@ -1083,7 +1083,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
           closedCount:r.historyComplete === true ? history.length : null, netClosed, profitable, days:30, at:r.at,
           historyComplete:r.historyComplete === true, closedCurve,
           positions:open.slice(0,50).map(({id,symbol,side,lots,entry,sl,tp,pnl,openedAt})=>({ref:positionRef(env,id),symbol,side,lots,entry,sl,tp,pnl,openedAt})),
-          closes:history.slice(0,1000).map(({symbol,side,lots,entry,exit,openedAt,closedAt,net})=>({symbol,side,lots,entry,exit,openedAt,closedAt,net}))
+          closes:history.map(({symbol,side,lots,entry,exit,openedAt,closedAt,net})=>({symbol,side,lots,entry,exit,openedAt,closedAt,net}))
         });
       } catch { return res.status(502).json({ error:'Could not read this cTrader account' }); }
       finally { release(); }

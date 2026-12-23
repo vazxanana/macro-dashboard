@@ -1771,7 +1771,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
         status.textContent='cTrader verified this demo account. '+(check.usd?'USD account. ':'Account in another currency: V3 converts it. ')+
           (check.flat?'No open or pending orders. ':'Other trades are open: V3 skips a market that already has one. ')+
           (check.markets?.gold&&check.markets?.nasdaq?'Gold and Nasdaq available. ':'Gold or Nasdaq could not be verified. ')+
-          'V3 automatic routing is still off.';
+          (!autoState ? 'This check changes no switch.' : (autoState.enabled || []).some(function (x) { return x.key === key; }) ? 'V3 is on for this account.' : 'V3 is off for this account.');
       } else throw Error('Invalid demo probe');
     } catch {
       if(seq===preflightGeneration&&selectedLinkedDemo()===key)status.textContent='Could not verify this demo connection. No order was sent.';

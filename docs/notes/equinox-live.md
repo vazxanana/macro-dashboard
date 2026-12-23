@@ -879,3 +879,8 @@ breakouts, in any combination. Real money is unchanged.
 ## Open question: cTrader's conversion fee is not in our results (23 Dec 2026)
 - Read on 23 Dec 2026, nothing changed. A closing deal carries `grossProfit`, `swap`, `commission` and, when the market is quoted in another currency than the account's, an optional `pnlConversionFee`. Every place that adds up a closed trade uses the first three only (`api/ctrader-link.js`, `api/_ct-live.js`, `council/live-account.mjs`, `council/live-obsidian.mjs`, `council/obsidian-v3-order-desk.mjs`), so on such an account results may read slightly better than the balance shows.
 - The fee's sign and whether `grossProfit` already holds it are not in the documentation. Check once the new cTrader app is approved: compare the `balance` of two closing deals in a row on a demo account with the sum of the three fields, then decide.
+
+## The Live page: closed trades whole, the demo check's last sentence (23 Dec 2026)
+- The account view and the Live journal sent at most 1,000 closed trades to the page while the total counted all of them; the calendar and the breakdown could then disagree with it. The read is bounded already (`readAccount`), so nothing is cut a second time.
+- `council/live-account.mjs`: a week of deals the broker did not answer for made the older trades vanish from the snapshot. `closedFrom` now marks how far back was read, and `keepClosed` fills the gap from the snapshot before (same account, 30 days).
+- The check of a demo account always ended with "V3 automatic routing is still off". It now says whether V3 is on or off for that account.

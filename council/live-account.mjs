@@ -43,7 +43,8 @@ export function shape({ trader, positions, orders, names, day, at, cfg, deals = 
 export function keepClosed(out, prev, mine) {
   if (!prev || !Array.isArray(prev.closed) || !prev.account || prev.account !== out.account) return out;
   const key = (c) => [c.positionId, c.closedAt, c.net].join('|'), have = new Set(out.closed.map(key)), ids = new Set((mine || []).map(String));
-  const old = prev.closed.filter((c) => c && ids.has(String(c.positionId)) && !have.has(key(c)));
+  const gap = (c) => out.closedFrom && c.closedAt < out.closedFrom && Date.parse(c.closedAt) >= Date.parse(out.at) - 30 * 86400e3;   // the broker did not answer for that week (23 Dec 2026)
+  const old = prev.closed.filter((c) => c && (ids.has(String(c.positionId)) || gap(c)) && !have.has(key(c)));
   return old.length ? { ...out, closed: [...out.closed, ...old].sort((a, b) => (a.closedAt < b.closedAt ? 1 : -1)) } : out;
 }
 
@@ -58,9 +59,11 @@ export async function snapshot({ env = process.env, dir = 'data', WS = globalThi
     const rc = await s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: ctid }, PT.RECONCILE_RES);
     const names = (await s.send(PT.SYMBOLS_LIST_REQ, { ctidTraderAccountId: ctid }, PT.SYMBOLS_LIST_RES)).symbol || [];
     const deals = [], to0 = now, from = now - 30 * 86400e3;
-    try { for (let to = to0; to > from && deals.length < 1000; to -= 7 * 86400e3) deals.push(...((await s.send(PT.DEAL_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: Math.max(from, to - 7 * 86400e3), toTimestamp: to, maxRows: 500 }, PT.DEAL_LIST_RES)).deal || [])); } catch (e) {}
+    let read = to0;   // closed trades are known from here on; a week that could not be read is filled from the snapshot before (keepClosed)
+    try { for (let to = to0; to > from && deals.length < 1000; to -= 7 * 86400e3, read = to) deals.push(...((await s.send(PT.DEAL_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: Math.max(from, to - 7 * 86400e3), toTimestamp: to, maxRows: 500 }, PT.DEAL_LIST_RES)).deal || [])); } catch (e) {}
     let day = null; try { day = JSON.parse(fs.readFileSync(path.join(dir, 'live', 'day.json'), 'utf8')); } catch (e) {}
-    return shape({ trader, positions: rc.position, orders: rc.order, names, day, at: new Date(now).toISOString(), cfg, deals });
+    const out = shape({ trader, positions: rc.position, orders: rc.order, names, day, at: new Date(now).toISOString(), cfg, deals });
+    return read > from ? { ...out, closedFrom: new Date(read).toISOString() } : out;
   } finally { if (s) s.close(); }
 }
 
