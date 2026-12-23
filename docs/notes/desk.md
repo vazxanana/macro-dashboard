@@ -1302,3 +1302,7 @@ figure, and the "Live book" is named "Older council systems". The shadow book's 
 ## Council, Systems: old systems folded, the broker connection in words (23 Dec 2026)
 "Which systems trade live" keeps its "Now" line in view and folds how it stood before 4 December and the financing note. The cTrader mirror's "not configured: CTRADER_CLIENT_ID, …" reads
 "Not connected: …" (`mirrorWords`; a message it does not know stays as written). Test: `tests/council-plain.test.mjs`.
+
+## Markets: when the prices fail, the rest still shows (23 Dec 2026)
+When a market's candles did not load, the page also left its news, fundamentals, crucial numbers, macro read and positioning blank, though none of them needs a price. They are drawn now, and the six
+cards that do need prices say so (`noPx` in `assets/markets.js`). Test: `tests/markets-no-price.test.mjs`.

@@ -236,6 +236,11 @@
   }
 
   // ---- choose a market
+  // a card that needs the candles says so under its heading when they did not load
+  function noPx(id) {
+    var h = $(id + '-t'), head = h && h.closest('.card-head'); if (!head) return;
+    var p = document.createElement('p'); p.className = 'sub no-px'; p.textContent = 'Waits for the prices, which did not load.'; head.after(p);
+  }
   function choose(k, push) {
     var m = BY[k]; if (!m) return; S.k = k; var my = ++S.seq;
     if (push && (MONS.on || PAN.on)) setMode(false);
@@ -259,6 +264,7 @@
     if ($('drcard')) $('drcard').hidden = true;
     if ($('kdcard')) $('kdcard').hidden = true;
     if ($('pscard')) $('pscard').hidden = true;
+    document.querySelectorAll('.no-px').forEach(function (x) { x.remove(); });
     $('hs-lead').textContent = ''; $('rd-lean').textContent = '—'; $('rd-sum').textContent = 'Reading the candles…';
     drawFund(S.cdat); drawStrength(); $('ck').innerHTML = '<p class="sub skel" style="height:120px"></p>';
     stream(k);
@@ -275,6 +281,9 @@
       $('rd-sum').textContent = 'The prices did not load. ';
       var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'rd-again'; rb.textContent = 'Try again'; rb.onclick = function () { choose(k); }; $('rd-sum').appendChild(rb);
       ['m-px', 'm-bid', 'm-ask', 'm-spr'].forEach(function (id) { $(id).classList.remove('skel'); });
+      // 23 Dec 2026: the news, the fundamentals, the macro read and positioning need no candles: they show even so
+      $('ck').innerHTML = ''; ['ck', 'pl', 'pf', 'tc', 'lv', 'hs'].forEach(noPx);
+      council().then(function (c) { if (my !== S.seq) return; [drawMacro, drawFund, drawOptions, drawNews, drawCorr, drawBackdrop, drawCrucial, drawPos].forEach(function (f) { try { f(c); } catch (x) {} }); });
     });
     document.getElementById('side').classList.remove('open'); $('picker').setAttribute('aria-expanded', 'false');
   }
