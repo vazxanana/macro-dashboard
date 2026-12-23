@@ -21,21 +21,31 @@
   const SLOW = 20000;   // a connection that is not up by now is probably blocked: a browser with no usable address never says "failed"
   const ICE = { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }], bundlePolicy: 'max-bundle' };
   const MIC = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } };
+  // the microphone chosen in the settings; one that is no longer plugged in gives way to the computer's own choice
+  let dev = ''; try { dev = localStorage.getItem('studio-mic') || ''; } catch (e) {}
+  const getMic = async () => { if (dev) try { return await navigator.mediaDevices.getUserMedia({ audio: { ...MIC.audio, deviceId: { exact: dev } } }); } catch (e) { if (!e || (e.name !== 'OverconstrainedError' && e.name !== 'NotFoundError')) throw e; } return navigator.mediaDevices.getUserMedia(MIC); };
+  // the list has names only once a microphone was allowed, so it shows from then on, and only where there is a choice
+  async function mics(m) {
+    let l = []; try { l = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.label && d.deviceId !== 'communications'); } catch (e) {}
+    const el = $('dev'), t = m && m.getAudioTracks()[0], now = (t && t.getSettings().deviceId) || dev || (l[0] && l[0].deviceId); show('dev-l', l.length > 1); if (guest) show('snd', l.length > 1); const h = l.map((d) => `<option value="${esc(d.deviceId)}">${esc(d.label)}</option>`).join(''); if (el.innerHTML !== h) el.innerHTML = h; if (l.some((d) => d.deviceId === now)) el.value = now;
+  }
+  // how loud: the highest point of the last 0.17 s; null while the sound engine sleeps
+  function ear(c, node) { const z = c.createAnalyser(), d = new Float32Array(z.fftSize = 8192); node.connect(z); return () => { if (c.state !== 'running') return null; z.getFloatTimeDomainData(d); let m = 0; for (let i = 0; i < d.length; i++) { const x = Math.abs(d[i]); if (x > m) m = x; } return m; }; }
   const micWhy = (e) => (e && e.name === 'NotAllowedError' ? 'The microphone is blocked for this site. Allow it in the browser, then try again.' : e && e.name === 'NotFoundError' ? 'No microphone was found.' : 'The microphone did not start.');
 
   // Background noise is taken out on the speaker's own computer (assets/studio-voice.js) before anyone hears it. Its own sound engine, because it works at 48 kHz only.
   // If it cannot start, the microphone goes out as it is, with the browser's own noise removal. The result sits on the microphone's stream as `voice`.
   async function clean(m) {
     let c; try {
-      c = new AudioContext({ sampleRate: 48000 }); const src = c.createMediaStreamSource(m), d = c.createMediaStreamDestination(); let late;
+      c = new AudioContext({ sampleRate: 48000 }); const src = c.createMediaStreamSource(m), d = c.createMediaStreamDestination(), g = c.createGain(); g.connect(d); let late;
       await Promise.race([c.audioWorklet.addModule('/assets/studio-voice.js'), new Promise((ok, no) => { late = setTimeout(no, 6000); })]); clearTimeout(late); c.resume();
-      const n = new AudioWorkletNode(c, 'studio-voice', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit' }); n.connect(d);
-      const use = (on) => { src.disconnect(); src.connect(on && !n.bad ? n : d); }; n.onprocessorerror = () => { n.bad = true; use(false); }; use($('noise').checked);
-      m.voice = { stream: d.stream, use, stop: () => { n.port.postMessage('end'); c.close().catch(() => {}); } };
-    } catch (e) { if (c) c.close().catch(() => {}); }
+      const n = new AudioWorkletNode(c, 'studio-voice', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit' }); n.connect(g);
+      const use = (on) => { src.disconnect(); src.connect(on && !n.bad ? n : g); }; n.onprocessorerror = () => { n.bad = true; use(false); }; use($('noise').checked);
+      m.voice = { stream: d.stream, use, stop: () => { n.port.postMessage('end'); c.close().catch(() => {}); } }; m.raw = ear(c, c.createMediaStreamSource(m)); m.loud = ear(c, g);
+    } catch (e) { if (c) c.close().catch(() => {}); try { const k = m.meter = new AudioContext(); k.resume(); m.raw = m.loud = ear(k, k.createMediaStreamSource(m)); } catch (err) {} }
     return m;
   }
-  const out = (m) => (m.voice ? m.voice.stream : m), off = (m) => { m.getTracks().forEach((t) => t.stop()); if (m.voice) m.voice.stop(); };
+  const out = (m) => (m.voice ? m.voice.stream : m), off = (m) => { m.getTracks().forEach((t) => t.stop()); if (m.voice) m.voice.stop(); if (m.meter) m.meter.close().catch(() => {}); };
 
   // ---- the recordings on this device: `recs` (one a recording) and `parts` (two seconds each, so a crash loses seconds, not the class) ----
   const DB = new Promise((ok, no) => { const r = indexedDB.open('aureum-studio', 1); r.onupgradeneeded = () => { r.result.createObjectStore('recs', { keyPath: 'id' }); r.result.createObjectStore('parts', { autoIncrement: true }).createIndex('rec', 'rec'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -48,12 +58,12 @@
   const drop = (id) => tx(['recs', 'parts'], 'readwrite', (t) => { t.objectStore('recs').delete(id); const c = t.objectStore('parts').index('rec').openKeyCursor(IDBKeyRange.only(id)); c.onsuccess = () => { const k = c.result; if (k) { t.objectStore('parts').delete(k.primaryKey); k.continue(); } }; });
 
   // ---- the host's sound desk: everyone hears everyone but themselves; the recording hears all ----
-  let A = null; const mix = { rec: null, src: new Map(), out: new Map() };   // src / out: 'mic', 'screen' or a guest's id
+  let A = null; const mix = { rec: null, src: new Map(), out: new Map(), ear: new Map() };   // src / out / ear: 'mic', 'screen' or a guest's id
   const audio = () => { if (!A) { A = new AudioContext(); mix.rec = A.createMediaStreamDestination(); const hush = A.createConstantSource(); hush.offset.value = 0; hush.connect(mix.rec); hush.start();   // steady silence: with no sound at all the recorder waits for some and writes no picture
     A.onstatechange = () => { if (A.state === 'suspended') A.resume().catch(() => {}); }; }   // stopped by the browser: without this the rest of the class would be silent
     A.resume(); return A; };
-  function plug(key, stream) { unplug(key); if (!stream.getAudioTracks().length) return; const n = audio().createMediaStreamSource(new MediaStream(stream.getAudioTracks())); mix.src.set(key, n); n.connect(mix.rec); for (const [k, d] of mix.out) if (k !== key) n.connect(d); }
-  function unplug(key) { const n = mix.src.get(key); if (n) { n.disconnect(); mix.src.delete(key); } }
+  function plug(key, stream) { unplug(key); if (!stream.getAudioTracks().length) return; const n = audio().createMediaStreamSource(new MediaStream(stream.getAudioTracks())); mix.src.set(key, n); mix.ear.set(key, ear(A, n)); n.connect(mix.rec); for (const [k, d] of mix.out) if (k !== key) n.connect(d); }
+  function unplug(key) { const n = mix.src.get(key); if (n) { n.disconnect(); mix.src.delete(key); mix.ear.delete(key); } }
   function lineTo(key) { const d = audio().createMediaStreamDestination(); mix.out.set(key, d); for (const [k, n] of mix.src) if (k !== key) n.connect(d); return d.stream.getAudioTracks()[0]; }
   function cut(key) { const d = mix.out.get(key); if (d) for (const [k, n] of mix.src) if (k !== key) try { n.disconnect(d); } catch (e) {} mix.out.delete(key); unplug(key); }
 
@@ -114,11 +124,21 @@
   // the guest's browser must be told that no picture comes, or it keeps the last one on the screen as if it were live
   function aim(id) { const g = G.get(id), way = vTrack() ? 'sendonly' : 'inactive'; if (g && g.pc && g.video.direction !== way) { g.video.direction = way; offer(id, false); } }
   let asking = false;   // one microphone at a time: a second click while the browser asks would open one that nothing turns off
-  async function hostMic() {
+  async function hostMic(swap) {
     if (asking) return;
-    if (mic) { off(mic); mic = null; unplug('mic'); draw(); return; }
-    asking = true; try { const me = await clean(await navigator.mediaDevices.getUserMedia(MIC)); mic = me; me.getAudioTracks()[0].onended = () => { if (mic === me) { off(me); mic = null; unplug('mic'); say('The microphone was disconnected.', true); draw(); } }; plug('mic', out(mic)); say(''); } catch (e) { mic = null; say(micWhy(e), true); } asking = false; draw();
+    if (mic && swap !== true) { off(mic); mic = null; unplug('mic'); draw(); hear(); return; }
+    asking = true; try { const me = await clean(await getMic()); if (mic) off(mic); mic = me; me.getAudioTracks()[0].onended = () => { if (mic === me) { off(me); mic = null; unplug('mic'); say('The microphone was disconnected.', true); draw(); } }; plug('mic', out(mic)); say(''); } catch (e) { if (swap !== true) mic = null; say(micWhy(e), true); } asking = false; mics(mic); draw(); hear();
   }
+  // ---- is anyone heard? The microphone's sign fills as its owner speaks, a guest who speaks has a ring; a microphone that is on and gives nothing at all is told of, before the class is lost ----
+  const DEAD = 6000, NONE = 5e-5;   // a working microphone in a quiet room still gives more than this; one switched off by its own button does not
+  function hear() {
+    const m = guest ? guest.mic : mic, now = Date.now(), b = [$(guest ? 'gmic' : 'mic')]; if (pip) b.push(M('mic'));
+    const v = m && m.loud ? m.loud() : 0, up = v ? Math.min(1, Math.max(0, 1 + Math.log10(v) / 2)) : 0; for (const x of b) x.style.setProperty('--loud', Math.round(up * 100) + '%');   // 40 dB from empty to full
+    if (m && m.raw) { const r = m.raw(); if (r === null || r > NONE) { m.at = now; if (m.dead) { m.dead = false; say('Your microphone is heard again.'); } } else if (!m.at) m.at = now; else if (now - m.at > DEAD && !m.dead) { m.dead = true; say('Your microphone is on, but no sound comes from it. Check its own mute button' + ($('dev').options.length > 1 ? ', or choose another microphone.' : '.'), true); } }
+    for (const x of b) x.classList.toggle('dead', !!(m && m.dead));
+    for (const li of $('who').children) { const f = mix.ear.get(+li.dataset.g), t = f && f(); if (t > .02) li.at = now; li.classList.toggle('talk', now - (li.at || 0) < 700); }
+  }
+  setInterval(() => { if (L || mic) hear(); }, 120);
   function connect(id) {
     const g = G.get(id); if (!g) return; hang(g, id); g.at = Date.now(); const pc = g.pc = new RTCPeerConnection(ICE); g.take = talker(pc, (s) => L && L.send({ t: 'sig', to: id, s }));
     const v = g.video = pc.addTransceiver('video', { direction: 'sendonly' }), caps = RTCRtpReceiver.getCapabilities && RTCRtpReceiver.getCapabilities('video');
@@ -198,7 +218,7 @@
     const css = await Promise.all([...document.querySelectorAll('link[rel="stylesheet"], style')].map((x) => (x.href ? fetch(x.href, { cache: 'force-cache' }).then((r) => (r.ok ? r.text() : '')).catch(() => '') : x.textContent))); if (w.closed) return; for (const t of css) { const c = d.createElement('style'); c.textContent = t; d.head.append(c); }
     d.body.innerHTML = `<main class="st st-mini"><h1 class="st-sr">Studio</h1><p id="sm-state"></p><ul class="st-who" id="sm-hands" aria-label="Raised hands"></ul><p id="sm-poll" hidden></p><div class="st-said" id="sm-said" role="log" aria-label="Messages" tabindex="0"></div><form class="st-link" id="sm-form"><input id="sm-msg" maxlength="500" autocomplete="off" placeholder="Write a message" aria-label="Write a message"><button type="submit" class="b">Send</button></form><div class="st-bar"><button type="button" class="b d" id="sm-mic"></button><button type="button" class="b d" id="sm-rec"></button><button type="button" class="b d" id="sm-pause"></button><button type="button" class="b d" id="sm-mark">Mark</button></div><p class="st-say" id="sm-say" role="status"></p></main>`;
     pip = w; w.addEventListener('pagehide', () => { if (pip === w) pip = null; draw(); }); M('said').innerHTML = $('said').innerHTML;
-    M('mic').onclick = hostMic; M('rec').onclick = () => $('rec').click(); M('pause').onclick = pause; M('mark').onclick = mark; M('hands').onclick = (e) => { const b = e.target.closest('[data-low]'); if (b) lower(+b.dataset.low); };
+    M('mic').onclick = () => hostMic(); M('rec').onclick = () => $('rec').click(); M('pause').onclick = pause; M('mark').onclick = mark; M('hands').onclick = (e) => { const b = e.target.closest('[data-low]'); if (b) lower(+b.dataset.low); };
     M('form').onsubmit = (e) => { e.preventDefault(); const v = M('msg').value.trim(); if (!v || !L) return; if (L.send({ t: 'say', v })) M('msg').value = ''; else say('The site cannot be reached. Send it again once you are live.', true); };
     const kind = vTrack() && vTrack().getSettings().displaySurface; draw(); say(kind === 'monitor' ? 'You are sharing your whole screen, so guests can see this window. Share one window or tab to keep it to yourself.' : ''); M('said').scrollTop = M('said').scrollHeight; if (L) M('msg').focus();
   }
@@ -263,7 +283,7 @@
   // ---- a guest ----
   let guest = null;
   function watch(code) {
-    guest = { code, live: false, rec: false, n: 0, hand: false, mic: null, pc: null, stat: '' }; document.querySelector('main.st').classList.add('guest'); $('h').textContent = 'Live session'; $('lead').textContent = 'You see the host\'s screen and hear everyone. Your microphone is off until you turn it on. The picture comes straight from the host\'s browser, so you and the host can see each other\'s internet address.'; show('side', false); show('lib', false); show('bar-h', false); show('share', false); show('join', true); $('empty-t').textContent = 'You are invited to a live session.'; show('seg', false); tags();
+    guest = { code, live: false, rec: false, n: 0, hand: false, mic: null, pc: null, stat: '' }; document.querySelector('main.st').classList.add('guest'); $('h').textContent = 'Live session'; $('lead').textContent = 'You see the host\'s screen and hear everyone. Your microphone is off until you turn it on. The picture comes straight from the host\'s browser, so you and the host can see each other\'s internet address.'; show('side', false); show('lib', false); show('bar-h', false); show('share', false); show('join', true); $('empty-t').textContent = 'You are invited to a live session.'; show('seg', false); $('snd').append($('dev-l')); tags();
   }
   function join() {
     const S = guest, state = () => L && L.send({ t: 'me', hand: S.hand, mic: !!S.mic }); show('join', false); show('bar-g', true); show('chat', true); $('gmic').focus({ preventScroll: true }); $('v').muted = false; const loud = () => $('v').play().then(() => show('loud', false), (e) => { if (e && e.name === 'NotAllowedError') show('loud', true); }); $('loud').onclick = loud;
@@ -283,16 +303,21 @@
     L = link(S.code, { open: (j) => { if (j.host) { L.stop(); try { sessionStorage.setItem('studio-code', j.code); } catch (e) {} location.replace('/studio'); return; } say(''); state(); }, down: () => say('Reconnecting…'), fail: (t) => { shut(); quiet(); L = null; awake(); show('chat', false); poll(null); show('bar-g', false); show('v', false); show('empty', true); $('empty-t').textContent = t; tell(t); say(''); S.live = false; show('lead', false); show('over', true); show('again', t !== ENDED[4003]); $(t === ENDED[4003] ? 'home' : 'again').focus(); tags(); news(); },
       msg: (m) => { if (m.t === 'hello') { if (!m.ask) poll(null); if (m.rec && !S.rec) say('The host is recording this session and its chat.'); S.live = m.live; S.rec = m.rec; S.title = m.title; S.ended = false; S.away = false; if (S.at) S.at = Date.now(); } else if (m.t === 'over') { if (m.end) { S.live = false; S.ended = true; S.rec = false; S.at = 0; shut(); quiet(); say(''); poll(null); show('chat', false); L.stop(); } else S.away = true; } else if (m.t === 'rec') { if (m.on && !S.rec) say(S.mic ? 'The host is recording. Your microphone is on and will be heard in the recording.' : 'The host is recording this session and its chat.'); else if (!m.on && S.rec) say('The recording has stopped.'); S.rec = m.on; } else if (m.t === 'title') S.title = m.v; else if (m.t === 'low') { S.hand = false; state(); } else if (m.t === 'poll') { poll(m); return; } else if (m.t === 'say' || m.t === 'said') { chat(m); return; } else if (m.t === 'sig') take(m.s); face(); } });
     const quiet = () => { if (S.mic) off(S.mic); S.mic = null; if (S.line) S.line.replaceTrack(null).catch(() => {}); };
-    $('gmic').onclick = async () => { if (asking) return; if (S.mic) quiet(); else { asking = true; try { S.mic = await clean(await navigator.mediaDevices.getUserMedia(MIC)); if (!L) { asking = false; quiet(); return; } const me = S.mic; me.getAudioTracks()[0].onended = () => { if (S.mic === me) { quiet(); say('Your microphone was disconnected.', true); state(); face(); } }; if (S.line) await S.line.replaceTrack(out(S.mic).getAudioTracks()[0]); say(S.rec ? 'Your microphone is on. This session is being recorded.' : ''); } catch (e) { S.mic = null; say(micWhy(e), true); } asking = false; } state(); face(); };
+    const talk = async (swap) => {
+      if (asking) return; if (S.mic && swap !== true) quiet(); else {
+        asking = true; try { const me = await clean(await getMic()); if (!L) { asking = false; off(me); quiet(); return; } if (S.mic) off(S.mic); S.mic = me; me.getAudioTracks()[0].onended = () => { if (S.mic === me) { quiet(); say('Your microphone was disconnected.', true); state(); face(); } }; if (S.line) await S.line.replaceTrack(out(S.mic).getAudioTracks()[0]); say(S.rec ? 'Your microphone is on. This session is being recorded.' : ''); } catch (e) { if (swap !== true) S.mic = null; say(micWhy(e), true); } asking = false; mics(S.mic);
+      } state(); face(); hear(); };
+    $('gmic').onclick = () => talk(); S.talk = talk;
     $('hand').onclick = () => { S.hand = !S.hand; state(); face(); }; $('full').onclick = () => { const s = $('pane'), v = $('v'); if (document.fullscreenElement) document.exitFullscreen(); else if (s.requestFullscreen) s.requestFullscreen(); else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); };
     awake(); $('leave').onclick = () => { if (L) L.stop(); shut(); quiet(); location.href = '/studio'; };
     setInterval(async () => { if (S.at && L) face(); if (!S.pc || S.pc.connectionState !== 'connected') { S.stat = ''; return; } let v = null, c = null; (await S.pc.getStats()).forEach((x) => { if (x.type === 'inbound-rtp' && x.kind === 'video') v = x; if (x.type === 'candidate-pair' && x.nominated && x.currentRoundTripTime != null) c = x; }); S.stat = v && v.frameWidth ? `Picture ${v.frameWidth} × ${v.frameHeight}${c && c.currentRoundTripTime > .4 ? ', slow connection' : ''}` : ''; tags(); }, 2000); face();
   }
 
   // ---- start ----
-  $('share').onclick = $('change').onclick = share; $('mic').onclick = hostMic; $('rec').onclick = () => (R ? stopRec() : startRec()); $('mark').onclick = mark; $('hint').onchange = hint; $('join').onclick = join; $('go').onclick = () => { if (!L) goLive(); else if (!G.size || confirm('End the session for everyone?')) endLive(); }; $('again').onclick = () => location.reload();
+  $('share').onclick = $('change').onclick = share; $('mic').onclick = () => hostMic(); $('rec').onclick = () => (R ? stopRec() : startRec()); $('mark').onclick = mark; $('hint').onchange = hint; $('join').onclick = join; $('go').onclick = () => { if (!L) goLive(); else if (!G.size || confirm('End the session for everyone?')) endLive(); }; $('again').onclick = () => location.reload();
   $('title').onchange = () => { if (L) L.send({ t: 'title', v: $('title').value }); }; $('copy').onclick = () => navigator.clipboard.writeText($('url').value).then(() => say('The invite link is copied.'), () => { $('url').select(); say('Copy the selected link.'); });
   $('who').onclick = (e) => { const o = e.target.closest('[data-out]'), l = e.target.closest('[data-low]'); if (o) { const g = G.get(+o.dataset.out); if (g && confirm('Remove ' + g.n + '? They cannot come back until this session ends.') && L) { const id = +o.dataset.out; if (!L.send({ t: 'out', id })) say('The site cannot be reached, so they can come back. Remove them again once you are live.', true); gone(id); draw(); } } if (l) lower(+l.dataset.low); };
+  $('dev').onchange = () => { dev = $('dev').value; try { localStorage.setItem('studio-mic', dev); } catch (e) {} if (guest ? guest.mic : mic) (guest ? guest.talk : hostMic)(true); }; if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => mics(guest ? guest.mic : mic));
   $('noise').onchange = () => { if (mic && mic.voice) mic.voice.use($('noise').checked); }; $('pause').onclick = pause; $('pop').onclick = popOut;
   $('ask-f').onsubmit = (e) => { e.preventDefault(); const q = $('ask-q').value.trim(), a = $('ask-a').value.split(',').map((x) => x.trim()).filter(Boolean); if (!q || a.length < 2 || a.length > 4) { say('Write a question and two to four answers, with commas between them.', true); return; } if (!L || !L.send({ t: 'ask', q, a })) { say('The site cannot be reached. Send the question again once you are live.', true); return; } hid = ''; $('ask').open = false; say('The question is sent.'); $('ask').querySelector('summary').focus({ preventScroll: true }); };
   $('votes').onclick = (e) => { const b = e.target.closest('[data-i]'); if (b && L) L.send({ t: 'vote', i: +b.dataset.i }); }; $('poll-x').onclick = () => { if (Q && !Q.done) { if (L) L.send({ t: 'asked' }); $('poll-q').focus({ preventScroll: true }); } else { hid = Q ? Q.q : ''; poll(null); if (guest) $('msg').focus({ preventScroll: true }); else $('ask').querySelector('summary').focus({ preventScroll: true }); } };

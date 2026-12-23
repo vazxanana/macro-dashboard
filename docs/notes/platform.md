@@ -1661,6 +1661,9 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
   taken out on the speaker's own computer (`assets/studio-voice.js`, RNNoise 0.2 in `assets/vendor/rnnoise`, open source and free; Krisp is paid): 30 ms of delay, loaded
   when a microphone is turned on (2 MB, once), off with a tick in the settings. If it cannot start, the browser's own noise removal is all there is. It needs
   `'wasm-unsafe-eval'`, given to this page alone (`data-wasm` in `studio.html`, `cloudflare/build-page-scripts.mjs`).
+- **Is anyone heard?** (`hear()` in `assets/studio.js`) The microphone's sign fills with the speaker's voice, and a guest who speaks has a ring in the host's list. A microphone that is on and gives nothing at all for
+  6 s (its own mute button, a dead input) is told of; the limit lies under the noise of a quiet room. The microphone can be chosen, also while live or recording; the choice is kept in the browser (`studio-mic`), and one
+  that is no longer plugged in gives way to the usual one. Not tried with real microphones yet.
 - **Recordings** are made and kept by the host's browser (IndexedDB `aureum-studio`, a part every two seconds, so a closed tab loses seconds). They are never uploaded.
   Guests see "This session is being recorded", late ones too. The shared screen cannot be swapped while recording (the recorder ends when its picture changes).
 - **Limits**: no TURN relay, so some office and mobile networks cannot connect (the guest is told); a phone can watch but not share. The microphone and screen
@@ -1677,5 +1680,5 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 53 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 59 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
