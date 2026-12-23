@@ -79,7 +79,7 @@
 <script src="/assets/ms-quick.js?v=9172a2d608" defer></script>
 <script src="/assets/ms-paper.js?v=b052c8753d" defer></script>
 <script src="/assets/ms-vprof.js?v=e68584b92e" defer></script>
-<script src="/assets/ms-script.js?v=41b10ed7f7" defer></script>
+<template id="ms-script-src"><script src="/assets/ms-script.js?v=41b10ed7f7"></script></template><!-- the engine of the members' own indicators: loaded when one is drawn or edited (23 Dec 2026) -->
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-charts-guide.js?v=6b9635c518" defer></script>
 <script src="/assets/ms-journal.js?v=99cc3607f5" defer></script>
@@ -11313,7 +11313,7 @@ function msNextSetup(bars, A) {
     list() { if (SC.mem) return SC.mem; try { const L = JSON.parse(localStorage.getItem(SC.key()) || '[]'); SC.mem = Array.isArray(L) ? L.filter((q) => q && typeof q.id === 'string' && typeof q.code === 'string' && (q.lang === 'pine' || q.code.length <= 20000)).slice(0, SC.max) : []; } catch (e) { SC.mem = []; } return SC.mem; },
     save(L) { const next=L.slice(0,SC.max); try { localStorage.setItem(SC.key(), JSON.stringify(next)); } catch (e) { return false; } SC.mem=next; SC.cache.clear(); return true; },
     get(id) { return SC.list().find((q) => q.id === id) || null; },
-    calc(B, x) { const sc = SC.get(x.sid); if (!sc || !window.MS_SCRIPT || !B.length) return []; const last = B[B.length - 1], k = [x.sid, sc.at, B.length, B[0].time, last.time, last.close].join('|'); let r = SC.cache.get(k);
+    calc(B, x) { const sc = SC.get(x.sid); if (sc && !window.MS_SCRIPT && window.msDeskLoad) window.msDeskLoad('ms-script-src').catch(() => {}); if (!sc || !window.MS_SCRIPT || !B.length) return []; const last = B[B.length - 1], k = [x.sid, sc.at, B.length, B[0].time, last.time, last.close].join('|'); let r = SC.cache.get(k);
       if (!r) { try { r = window.MS_SCRIPT.run(sc.lang, sc.code, B); } catch (e) { r = { plots: [], hlines: [] }; } if (SC.cache.size > 40) SC.cache.clear(); SC.cache.set(k, r); }
       if (r.plots.some((p) => p.v.length !== B.length)) return [];
       const out = r.plots.map((p, i) => ({ v: p.v, title: p.dots ? '' : p.title, color: p.color || (i ? IND_COLORS[(i + 3) % IND_COLORS.length] : undefined), w: p.w, hist: p.hist, dots: p.dots, cols: p.cols || undefined, last: !p.dots && !p.hist && i === 0 }));
@@ -11337,7 +11337,7 @@ function msNextSetup(bars, A) {
     const $ = (id) => document.getElementById(id), msg = (t, bad) => { const m = $('ms-sc-msg'); if (m) { m.textContent = t || ''; m.classList.toggle('bad', !!bad); } };
     const barsNow = () => { const P = Object.values(panes).filter((q) => q.bars && q.bars.length > 60); const p = P.find((q) => q.vis) || P[0]; return p ? p.bars : []; };
     const setLang = (l) => { ED.lang = l === 'mql' ? 'mql' : 'pine'; document.querySelectorAll('[data-sc-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scLang === ED.lang))); };
-    const open = (q) => { const d = $('ms-sc'); if (!d) return; ED = { id: q ? q.id : null, lang: q ? q.lang : 'pine' }; $('ms-sc-name').value = q ? q.name : ''; $('ms-sc-code').value = q ? q.code : ''; setLang(ED.lang); msg(''); if (d.showModal && !d.open) d.showModal(); setTimeout(() => $('ms-sc-code').focus(), 30); };
+    const open = (q) => { const d = $('ms-sc'); if (!d) return; if (!window.MS_SCRIPT && window.msDeskLoad) window.msDeskLoad('ms-script-src').catch(() => {}); ED = { id: q ? q.id : null, lang: q ? q.lang : 'pine' }; $('ms-sc-name').value = q ? q.name : ''; $('ms-sc-code').value = q ? q.code : ''; setLang(ED.lang); msg(''); if (d.showModal && !d.open) d.showModal(); setTimeout(() => $('ms-sc-code').focus(), 30); };
     const check = () => { if (!window.MS_SCRIPT) { msg('The indicator engine is still loading. Try again in a moment.', true); return null; } const B = barsNow(); if (B.length < 60) { msg('Open a chart with candles first, then check again.', true); return null; }
       try { const r = window.MS_SCRIPT.run(ED.lang, $('ms-sc-code').value, B), nl = r.plots.length, nh = r.hlines.length; msg(`It runs: ${nl} line${nl === 1 ? '' : 's'}${nh ? ` and ${nh} level${nh === 1 ? '' : 's'}` : ''}, drawn ${r.overlay ? 'on the price chart' : 'in a separate band under the price'}.${r.notes && r.notes.length ? ' ' + r.notes.join(' ') : ''}`); return r; }
       catch (e) { msg(String(e && e.message || e), true); if (e && e.line) { const ta = $('ms-sc-code'), ls = ta.value.split('\n'); let a0 = 0; for (let i = 0; i < e.line - 1 && i < ls.length; i++) a0 += ls[i].length + 1; try { ta.focus(); ta.setSelectionRange(a0, a0 + (ls[e.line - 1] || '').length); } catch (e2) {} } return null; } };
@@ -12379,13 +12379,14 @@ function msNextSetup(bars, A) {
     const anP = get('reviews/analyst.json', 1);   // Analyst post-mortems of live losses (shown on the loss review; owner reviews win)
     // m30m1 (M30 → M1) fires on the same M1 entry as the gold scalp: the same trade recorded twice; count it once (6 Nov)
     const once = (trades) => { if (!Array.isArray(trades)) return trades; const seen = new Set(trades.filter((x) => x.k !== 'm30m1').map((x) => `${x.market}|${x.side}|${x.opened}|${x.entry}`)); return trades.filter((x) => x.k !== 'm30m1' || !seen.has(`${x.market}|${x.side}|${x.opened}|${x.entry}`)); };
-    const all = [get('trades.json', 1), get('config.json', 1), get('coach.json', 1), get('snapshot.json', 1), Promise.resolve(null), Promise.resolve(null), get('backtest.json', 1), get('research/replay-2w.json', 1), get('research.json', 1), get('research/shadow-replay.json', 1), get('reviews/losses.json', 1), get('ctrader/mirror.json', 1), get('health.json', 1), get('ctrader/symbols.json', 1)];
+    const all = [get('trades.json', 1), get('config.json', 1), get('coach.json', 1), get('snapshot.json', 1), Promise.resolve(null), Promise.resolve(null), Promise.resolve(COUNCIL.backtest || null), get('research/replay-2w.json', 1), get('research.json', 1), Promise.resolve(COUNCIL.shadowRp || null), get('reviews/losses.json', 1), get('ctrader/mirror.json', 1), get('health.json', 1), get('ctrader/symbols.json', 1)];
     // first load (11 Nov): the home strip and the open positions read four of the fourteen files (trades, snapshot, the system
     // replay, the research trackers); they are drawn as soon as those are in, the rest of the council follows when every file is.
     // Later refreshes swap the whole set at once, as before.
     if (!COUNCIL.at && !COUNCIL.early) { const [t0, s0, rp0, rs0] = await Promise.all([all[0], all[3], all[7], all[8]]);
       if (!COUNCIL.at) { COUNCIL.early = Date.now(); Object.assign(COUNCIL, { trades: once(t0), snap: s0, replay: rp0, research: rs0 }); try { renderActive(); } catch (e) {} } }
     // the analyst's and the reviewer's notes (analysis/latest.md, reviews/latest.md) are no longer read by any pane: not fetched (5 Dec 2026)
+    // the 30-day replay and the shadow replay (300 KB) feed one table and one calendar button: asked for when those are opened (23 Dec 2026, lateFile)
     let [trades, config, coach, snap, analysis, review, backtest, replay, research, shadowRp, lossRev, mirror, health, specs] = await Promise.all(all);
     trades = once(trades);
     if (lossRev && lossRev.reviews) rvMerge(lossRev);
@@ -12554,6 +12555,7 @@ function msNextSetup(bars, A) {
     const withSh = !obs && CAL.src === 'all';
     const withRp = !obs;   // replays always on the calendar (owner, 6 Nov: fill the months before live)
     // backtest replay of the shadow setups (research/shadow-replay.json, compact rows), labelled shadow + replay
+    if (withSh) lateFile('shadowRp', 'research/shadow-replay.json', renderCalendar);
     if (withSh && !COUNCIL.shRpRows) { const S = COUNCIL.shadowRp; COUNCIL.shRpRows = S && S.rows ? S.rows.map(([market, k, side, opened, closed, R, rr], i) => { const ki = (S.kinfo || {})[k] || [k, '', ''], mi = (S.mk || {})[market] || [market.toUpperCase(), 2]; return { id: `bt-${market}-${k}-${opened}-${i}`, market, label: mi[0], dec: mi[1], k, name: ki[0], pair: ki[1], h: ki[2], side, opened, filled: opened, closed, R, rr, status: R > 0 ? 'win' : R < 0 ? 'loss' : 'be', shadow: true, replay: true, bt: true }; }) : []; }
     // 6 Dec 2026: the backtest replay of a system that is switched off (config.systemsOff: NQ open run, Gold trend fast, Gold
     // momentum pullback ... since 3 Dec) is no longer added to the month; its forward paper trades stay, they happened
@@ -12987,9 +12989,13 @@ function msNextSetup(bars, A) {
   // (renderActive: Home open positions, floating R, header pill; the Review tab badge; the status line) still runs every time.
   const CDIRTY = {};
   const paneOn = (k) => { const v = document.getElementById('v-council'), p = document.getElementById('ms-cp-' + k); return !!(v && !v.hidden && p && !p.hidden); };
+  // a council file only one part reads: fetched at its first use, at most once in 10 minutes, then that part is drawn again
+  const LATE = {};
+  function lateFile(key, file, draw) { if (PUB && window.MS_API) return; const L = LATE[key] = LATE[key] || { at: 0 }; if (L.busy || Date.now() - L.at < 600e3) return;
+    L.busy = true; window.msData.json(file).catch(() => null).then((j) => { L.busy = false; L.at = Date.now(); if (!j) return; COUNCIL[key] = j; if (key === 'shadowRp') COUNCIL.shRpRows = null; draw(); }); }
   const paneDo = (k, f) => { if (paneOn(k)) { CDIRTY[k] = false; f(); } else CDIRTY[k] = true; };
   function renderCouncil() {
-    paneDo('systems', () => { try { renderEdge(); } catch (e) { console.warn('edge', e); } try { renderSleeve(); } catch (e) { console.warn('sleeve', e); } });
+    paneDo('systems', () => { lateFile('backtest', 'backtest.json', () => { try { renderEdge(); } catch (e) { console.warn('edge', e); } }); try { renderEdge(); } catch (e) { console.warn('edge', e); } try { renderSleeve(); } catch (e) { console.warn('sleeve', e); } });
     const root = document.getElementById('v-council'); if (!root) return;
     const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
     const tab = (window.CTAB = window.CTAB || 'live'), withSh = tab === 'shadow' || tab === 'all';

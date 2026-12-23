@@ -1654,3 +1654,10 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
 - Default order: passed first, then inconclusive, then failed, the newest first in each. The old order is "Main studies first".
 - Search and filters read every study, shown or not. A link to a study (`#<topic>`) shows its row wherever it stands. No figure or verdict changed.
 - Tests: `tests/edge-lab-pages.test.mjs`.
+
+## Home and Council download less: files and a script loaded at first use (23 Dec 2026)
+- `backtest.json` (113 KB compressed; the Systems tab's edge finder) and `research/shadow-replay.json` (92 KB; the calendar's "+ Shadow") were read on every visit of the Desk. `lateFile` in
+  market-structure.html reads each when its part is opened, at most once in 10 minutes, and draws that part again.
+- `assets/ms-script.js` (93 KB; the engine of members' own indicators) sits in `<template id="ms-script-src">` and is added by `msDeskLoad` when an own indicator is drawn or edited. Charts Pro
+  loads its own copy as before.
+- **Kept on every visit**: `ms-draw.js` and `ms-paper.js`. They check the price alerts of drawings and the paper orders while the Desk is open.
