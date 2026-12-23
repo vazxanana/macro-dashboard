@@ -87,7 +87,7 @@ test('fundamentals: each currency names what moves it; the numbers come from the
   for (const c of ['USD', 'EUR', 'GBP', 'JPY', 'AUD', 'NZD', 'CAD', 'CHF']) assert.match(js, new RegExp('\\n    ' + c + ": \\[\\["), c + ' has a profile');
   assert.match(js, /cdata\('macro\/cache\.json'\), cdata\('macro\/hard-data\.json'\)/);
   assert.match(js, /which gives the consensus and the previous print, not the result/, 'a calendar figure is never called a result');
-  assert.match(js, /'expected for the ' \+ day\(x\.past\.t\)/);
+  assert.match(js, /x\.past\.prev \|\| x\.past\.exp, \(x\.past\.prev \? 'the print before '/, 'after a release the last known print leads, not the consensus');
 });
 
 test('currency strength: the eight majors from the seven dollar pairs, each against the other seven (10 Dec 2026)', async () => {

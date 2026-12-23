@@ -1329,3 +1329,8 @@ and `buildIdx` marks it, so the closed-candle readers (Monitor, Panels) skip it 
 ## Markets: a market is never its own driver (23 Dec 2026)
 WTI crude shared Brent's list of drivers, so it stood among its own with a correlation of +1.00 and counted as a link that holds; it reads Brent there now. The dollar's real policy rate uses the inflation figure
 shown beside it (it used the BIS file's, two months older). `inText(m)` writes a market's name inside a sentence. `council/market-news.mjs` drops a feed's placeholder titles. Test: `tests/markets-drivers.test.mjs`.
+
+## Markets: facts said the right way round (23 Dec 2026)
+Found by reading all 40 markets' text at once. **After a release has passed the calendar holds no result**, and the tile showed the consensus as its number; it shows the last known print and names the consensus
+as one. **Positioning**: the percentile ranks net positions, so 90+ is "near the most long", also for a net short; a change says what it did ("the net short grew", "turned from net long to net short",
+`posTurn`). **History**: "rose in 8 of 19 years; the average change was −1.46%". Real minus signs in the feed's figures (`mns`). Tests: `tests/positioning.test.mjs`, `tests/markets.test.mjs`.
