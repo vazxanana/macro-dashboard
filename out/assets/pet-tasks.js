@@ -154,7 +154,8 @@
     // the look
     if ((m = /^(?:(?:switch|change|go|turn)(?: (?:to|on))? )?(?:the )?(dark|light) (?:mode|theme)(?: on)?$|^(?:switch|go) (dark|light)$/.exec(q))) return { do: 'theme', value: m[1] || m[2] };
     if (/^(?:(?:switch|change|turn|go)(?: to| on)? )?(?:the )?deep ?water(?: theme| look| on)?$|^turn on (?:the )?deep ?water$/.test(q)) return { do: 'look', value: 'deep' };
-    if (/^(?:(?:switch|change|go)(?: back)?(?: to)? )?(?:the )?(?:standard|normal|aureum|old) (?:look|theme)$|^(?:turn off )?deep ?water off$|^turn off (?:the )?deep ?water$/.test(q)) return { do: 'look', value: 'standard' };
+    if (/^(?:(?:switch|change|turn|go)(?: to| on)? )?(?:the )?liquid(?: theme| look| on)?$|^turn on (?:the )?liquid(?: theme| look)?$/.test(q)) return { do: 'look', value: 'liquid' };
+    if (/^(?:(?:switch|change|go)(?: back)?(?: to)? )?(?:the )?(?:standard|normal|aureum|old) (?:look|theme)$|^(?:turn off )?(?:deep ?water|liquid) off$|^turn off (?:the )?(?:deep ?water|liquid)$/.test(q)) return { do: 'look', value: 'standard' };
     if ((m = TINTS.exec(q))) return { do: 'tint', value: /^(?:pure|pitch) /.test(m[1] || m[2]) ? 'pure' : m[1] || m[2] };
     if ((m = /^(?:(?:switch|change|go)(?: to)? )?(?:the )?(full|simple) (?:phone )?view$/.exec(q))) return { do: 'view', value: m[1] };
 
@@ -281,7 +282,7 @@
       case 'riskpct': if (!(s.value > 0 && s.value <= 100)) return { text: 'Give the risk as a percentage, such as 1%.' }; mem.pct = s.value; keep(); return { text: 'Noted: you risk ' + s.value + '% a trade.' + (s.value > 2 ? ' That is more than 2%, which is a lot.' : '') };
       case 'forget': delete mem.account; delete mem.pct; keep(); return { text: 'Forgotten.' };
       case 'theme': env.theme(s.value); return { text: s.value === 'dark' ? 'Dark mode is on.' : 'Light mode is on.' };
-      case 'look': return { text: s.value === 'deep' ? 'Switching to Deep water.' : 'Back to the standard look.', after: function () { env.look(s.value); } };
+      case 'look': return { text: s.value === 'deep' ? 'Switching to Deep water.' : s.value === 'liquid' ? 'Switching to Liquid.' : 'Back to the standard look.', after: function () { env.look(s.value); } };
       case 'tint': env.tint(s.value); return { text: 'The site’s colour is now ' + (s.value === 'pure' ? 'pure black' : s.value) + '.' };
       case 'view': env.view(s.value); return { text: s.value === 'full' ? 'Phone view set to full.' : 'Phone view set to simple.' };
       case 'go': { var p = PLACES[s.to]; return env.canGo(p[0]) ? { text: 'Opening ' + p[1] + '.', go: p[0] } : { text: 'That page isn’t available to this account.' }; }

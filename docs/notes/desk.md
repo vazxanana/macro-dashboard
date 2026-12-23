@@ -1477,3 +1477,17 @@ nowhere: with an entry, an exit and a stop on the losing side, the row now shows
 Net tile the average with how many trades it covers. A saved trade closed in parts lost its older parts once they passed the broker's 90 days (its result and
 size shrank on the page, and the next save kept the smaller one): when the broker shows fewer lots than were saved, the saved facts stay. Read in the same batch
 and found right: My calls (`outcome` waits for the entry, stop first), the Live page's counts (it says fills).
+
+## The Journal in cards, by day and by week, with a page for each trade (23 Dec 2026)
+Owner, on the same video as the Liquid theme (`platform.md`): "The same journal". The layout is the same in every theme and on the Live page's Journal
+(`assets/ms-tj.js`); nothing the Journal could do before was removed.
+- **Top**: the number of trades logged; Trades / Daily / Weekly; Log trade. Performance with "Hide P&L" (the same switch as the account chips) and four cards:
+  total P&L with its running line, win rate, win / loss size with the profit factor, average win and loss. Below: a trade on average, best and worst, plan followed, to review.
+- **Filters** (notes, side, market) fold behind one button, which counts those in use; search beside it; cards or list (`ms-tj-lay`).
+- **A card**: grade, side, account, result and R, setup, plan, tags, the candles around its close, the note and the rating. The grade is the member's own rating of the decision
+  (5 = A+, 4 = A, 3 = B, 2 = C, 1 = D): the site gives no score of its own.
+- **A trade's page** (browser Back closes it): Stats and Notes, and the candles at 5m to daily with entry, exit and stop. "Risk to your stop" is worked out from what the trade was paid a point
+  (`riskOf`), only for a broker trade with a stop. cTrader's history does not say when a trade was opened, so the entry is a line and the dot is the close.
+- **Candles** come from `/md/bars` when a card nears the screen; the window is on a grid so trades close together share one answer; one over a weekend reads further back;
+  a trade held for days is drawn on slower candles until its entry fits. `mktOf` turns the broker's market name into ours; an unknown one says there are no candles.
+- **Daily / Weekly** (`periods`): money from the main currency only, trades left out are counted; weeks start on Monday. A day opens to its trades. Tests: `tests/liquid.test.mjs`.

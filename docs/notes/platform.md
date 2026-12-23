@@ -1832,6 +1832,17 @@ Owner: "I've added Studio, include it aswell on your tasks".
 - Layout shift at 1366 px, Google's limit for good is 0.1: Mosha 0.54 → 0.01, Engulfing 0.39 → 0.02, MSNR 0.33 → 0.02, ICT 0.17 → 0.03 (its two top cards also keep 264 px).
 - Home (0.3) is left: its open trades and week card arrive one after the other above what is already drawn, so no fixed room fits it.
 
+## Liquid: a black, white and grey theme, light and dark (23 Dec 2026)
+Owner, with a video of a trading journal: "Learn and understand this theme design color, replicate and call this theme liquid. This will be one of the
+themes for aureum". Profile → Appearance → Theme now offers Aureum, Deep water and Liquid (`mxLook` = `liquid`, `data-look="liquid"`).
+- **Files**: `assets/mx-liquid.css` (every rule under `html[data-look="liquid"]`; colours are the tokens in its first two blocks), `assets/mx-look.js`
+  (the switch, the typeface, the phone's bar colour), one link added by `scripts/pwa.mjs`. The companion answers "liquid" and "liquid off".
+- **It has two sides**: picking it opens the light one (the video's); the member's own Light / Dark switch then turns it to pure black. Deep water stays dark only.
+- **Profit and loss carry no green or red**: a gain is the strong ink and a loss the grey one, always with its sign; rising candles are black (white on
+  dark), falling ones grey. Amber stays for warnings, blue for the first average on the charts. Every text colour is at least 4.5 : 1 on a card (`tests/liquid.test.mjs`).
+- **Typeface**: DM Sans (OFL, self-hosted, loaded only with the theme). The video names Satoshi, whose licence does not allow it in a public repository.
+- The Toolbox and the Studio keep the look they were made in.
+
 ## The companion talks like a person, and understands everyday questions (23 Dec 2026, owner: "Improve the PET", then "Should be able to have human conversation with him")
 A hundred everyday sentences were tried: about 6 in 10 found no answer of its own ("why is gold falling", "thanks", "last 5 trades").
 - **Conversation** (`api/_hyperion.js` `talkSystem`, `talkPrompt`, `decodeTalk`; the page sends `talk: true`). Free text that is no command and no desk
