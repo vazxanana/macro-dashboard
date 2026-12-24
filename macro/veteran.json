@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-24T03:56:49.000Z",
+ "at": "2026-12-24T05:05:07.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-24T03:56:09.000Z",
+ "strategistAt": "2026-12-24T05:04:29.000Z",
  "shock": {
   "shock": "Positive growth / demand news",
   "clues": [
@@ -96,7 +96,7 @@
  "debate": [
   {
    "topic": "Direction for gold",
-   "macro": "Gold Macro Score −0.52 → AUCTION (no macro edge); next-day P(up) 50%",
+   "macro": "Gold Macro Score −0.52 → AUCTION (no macro edge); next-day P(up) 49%",
    "veteran": "7 of 8 channels observed; tally −3 → against gold",
    "stance": "qualify",
    "why": "The score is the only directional engine that passed a 20-year test (IC +0.15, > +0.25 up 69%); the channel tally is a narrative check that can lower conviction, not flip the call. A negative tally is not a sell.",
@@ -114,17 +114,17 @@
   },
   {
    "topic": "US dollar",
-   "macro": "+0.25 pts in 5 sessions (vote flat); score z (4-week fall) −1.05",
+   "macro": "+0.26 pts in 5 sessions (vote down); score z (4-week fall) −1.05",
    "veteran": "DXY 106.35, −0.13% on the week, +2.52% over 4 weeks · broad USD +1.91% over 4 weeks",
-   "stance": "qualify",
+   "stance": "agree",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
-   "m": 0,
+   "m": -1,
    "v": -1
   },
   {
    "topic": "Inflation and the next release",
-   "macro": "2.17%, +8 bp a week (vote up); playbook: BOJ Gov Ueda Speaks 2026-12-24 04:35 UTC",
-   "veteran": "10Y breakeven 2.17%, +8 bp on the week. A red-folder event lands within 72 hours (BOJ Gov Ueda Speaks): the view is conditional and the plan is to read real yields and the dollar after the print, not before.",
+   "macro": "2.17%, +8 bp a week (vote up)",
+   "veteran": "10Y breakeven 2.17%, +8 bp on the week. No red-folder event within 72 hours.",
    "stance": "qualify",
    "why": "A hot print has two opposing paths (inflation-protection demand versus a stronger policy response lifting real yields and the dollar); the observed move shows which won, not which wins next.",
    "m": 1,
@@ -141,7 +141,7 @@
   },
   {
    "topic": "Regime",
-   "macro": "transitional dollar · dollar liquidity rising · normal volatility",
+   "macro": "Dollar Smile right side (US outperformance) · dollar liquidity rising · normal volatility",
    "veteran": "Positive growth / demand news (low confidence) · clues: 10Y real +9 bp, HY −33 bp, VIX −8.1 on the week",
    "stance": "agree",
    "why": "Strongest competing explanation: Inflation pressure or central-bank information can raise yields too; rising stocks with yields do not prove a growth shock.",
@@ -152,33 +152,29 @@
  "verdict": {
   "bias": "AUCTION",
   "conviction": null,
-  "note": "Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (BOJ Gov Ueda Speaks): the bias is conditional until the print.",
-  "agree": 1,
-  "qualify": 5,
+  "note": "Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size.",
+  "agree": 2,
+  "qualify": 4,
   "disagree": 0,
   "invalidation": [
    "10Y TIPS real yield above 3.01% (+15 bp from 2.86%) ends the real-rate support",
    "DXY above 107.9 (+1.5%) says the dollar is still rising against gold",
    "gold is already below the 10-week average 3834: the trend tiebreaker is off until a weekly close back above it"
   ],
-  "eventWithin72h": {
-   "title": "BOJ Gov Ueda Speaks",
-   "at": "2026-12-24T04:35:00.000Z",
-   "consensus": null
-  }
+  "eventWithin72h": null
  },
  "card": {
   "claim": "No directional macro claim for gold over 20 trading days (the score's tested horizon)",
   "claimType": "descriptive association",
   "shock": "Positive growth / demand news",
-  "surprise": "Pending: BOJ Gov Ueda Speaks at 2026-12-24 04:35 UTC against the calendar expectation captured before it; print minus previous is not a surprise",
+  "surprise": "No scheduled red-folder release inside 72 hours; the week's moves are judged against their own 1-week windows",
   "observed": "10Y real +9 bp · HY −33 bp · VIX −8.1 on the week",
   "decomposition": "TIPS real yield observed (DFII10); breakeven = 10Y nominal − TIPS, carrying inflation-risk and liquidity premia; no ACM term-premium estimate in the council's data",
   "mechanism": "Gold weakens if higher real yields dominate, holds if currency or portfolio demand offsets.",
   "alternative": "Inflation pressure or central-bank information can raise yields too; rising stocks with yields do not prove a growth shock.",
   "confounders": "Overlapping releases and speakers in the window; COT as of a Tuesday; the council's gold quote is a broker CFD mid, not the LBMA benchmark",
   "falsifier": "10Y TIPS real yield above 3.01% (+15 bp from 2.86%) ends the real-rate support; DXY above 107.9 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3834: the trend tiebreaker is off until a weekly close back above it",
-  "nextReview": "after BOJ Gov Ueda Speaks",
+  "nextReview": "Friday close (the score is weekly)",
   "forecastId": "xau-4w-2026-12-19",
   "confidence": "none; 1 of 8 channels unobserved (official); base rate 56% up over 20 days (2016-12-27..2026-12-23, n 2574)"
  },
@@ -615,13 +611,13 @@
    "list": [
     {
      "claim": "Gold closes 2026-12-25 above $3,658 (the 2026-12-18 close)",
-     "p": 0.55,
+     "p": 0.54,
      "baseP": 0.563,
      "asset": "gold",
      "kind": "closeAbove",
      "level": 3657.895,
      "by": "2026-12-25",
-     "pRaw": 0.55,
+     "pRaw": 0.54,
      "status": {
       "state": "open",
       "side": "off track",
@@ -630,13 +626,13 @@
     },
     {
      "claim": "Gold closes at or above $3,690 on some day by 2026-12-25",
-     "p": 0.51,
+     "p": 0.5,
      "baseP": 0.519,
      "asset": "gold",
      "kind": "touchUp",
      "level": 3690,
      "by": "2026-12-25",
-     "pRaw": 0.51,
+     "pRaw": 0.5,
      "status": {
       "state": "open",
       "text": "not yet: the last close (2026-12-23) was 3,617, 2.0% away"
@@ -644,13 +640,13 @@
     },
     {
      "claim": "Gold closes at or above $3,750 on some day by 2026-12-25 (stretch)",
-     "p": 0.15,
+     "p": 0.14,
      "baseP": 0.16,
      "asset": "gold",
      "kind": "touchUp",
      "level": 3750,
      "by": "2026-12-25",
-     "pRaw": 0.15,
+     "pRaw": 0.14,
      "status": {
       "state": "open",
       "text": "not yet: the last close (2026-12-23) was 3,617, 3.7% away"
@@ -658,13 +654,13 @@
     },
     {
      "claim": "Gold closes at or below $3,640 on some day by 2026-12-25",
-     "p": 0.54,
+     "p": 0.55,
      "baseP": 0.53,
      "asset": "gold",
      "kind": "touchDown",
      "level": 3640,
      "by": "2026-12-25",
-     "pRaw": 0.54,
+     "pRaw": 0.55,
      "status": {
       "state": "happened",
       "on": "2026-12-21",
@@ -673,26 +669,26 @@
     },
     {
      "claim": "Gold closes at or below $3,580 on some day by 2026-12-25 (stretch)",
-     "p": 0.17,
+     "p": 0.18,
      "baseP": 0.161,
      "asset": "gold",
      "kind": "touchDown",
      "level": 3580,
      "by": "2026-12-25",
-     "pRaw": 0.17,
+     "pRaw": 0.18,
      "status": {
       "state": "open",
       "text": "not yet: the last close (2026-12-23) was 3,617, 1.0% away"
      }
     },
     {
-     "claim": "Gold's 2026-12-25 close lands between $3,610 and $3,727",
+     "claim": "Gold's 2026-12-25 close lands between $3,612 and $3,728",
      "p": 0.6,
      "baseP": 0.6,
      "asset": "gold",
      "kind": "range",
-     "lo": 3610.4149,
-     "hi": 3726.5876,
+     "lo": 3611.8882,
+     "hi": 3727.6527,
      "by": "2026-12-25",
      "pRaw": 0.6,
      "status": {
@@ -743,13 +739,13 @@
    "list": [
     {
      "claim": "Gold closes 2027-01-15 above $3,658 (the 2026-12-18 close)",
-     "p": 0.54,
+     "p": 0.52,
      "baseP": 0.563,
      "asset": "gold",
      "kind": "closeAbove",
      "level": 3657.895,
      "by": "2027-01-15",
-     "pRaw": 0.54,
+     "pRaw": 0.52,
      "status": {
       "state": "open",
       "side": "off track",
@@ -758,13 +754,13 @@
     },
     {
      "claim": "Gold closes at or above $3,750 on some day by 2027-01-15",
-     "p": 0.49,
+     "p": 0.47,
      "baseP": 0.505,
      "asset": "gold",
      "kind": "touchUp",
      "level": 3750,
      "by": "2027-01-15",
-     "pRaw": 0.49,
+     "pRaw": 0.47,
      "status": {
       "state": "open",
       "text": "not yet: the last close (2026-12-23) was 3,617, 3.7% away"
@@ -772,13 +768,13 @@
     },
     {
      "claim": "Gold closes at or above $3,900 on some day by 2027-01-15 (stretch)",
-     "p": 0.13,
+     "p": 0.12,
      "baseP": 0.15,
      "asset": "gold",
      "kind": "touchUp",
      "level": 3900,
      "by": "2027-01-15",
-     "pRaw": 0.13,
+     "pRaw": 0.12,
      "status": {
       "state": "open",
       "text": "not yet: the last close (2026-12-23) was 3,617, 7.8% away"
@@ -786,13 +782,13 @@
     },
     {
      "claim": "Gold closes at or below $3,600 on some day by 2027-01-15",
-     "p": 0.52,
+     "p": 0.53,
      "baseP": 0.502,
      "asset": "gold",
      "kind": "touchDown",
      "level": 3600,
      "by": "2027-01-15",
-     "pRaw": 0.52,
+     "pRaw": 0.53,
      "status": {
       "state": "open",
       "text": "not yet: the last close (2026-12-23) was 3,617, 0.5% away"
@@ -800,26 +796,26 @@
     },
     {
      "claim": "Gold closes at or below $3,490 on some day by 2027-01-15 (stretch)",
-     "p": 0.17,
+     "p": 0.18,
      "baseP": 0.15,
      "asset": "gold",
      "kind": "touchDown",
      "level": 3490,
      "by": "2027-01-15",
-     "pRaw": 0.17,
+     "pRaw": 0.18,
      "status": {
       "state": "open",
       "text": "not yet: the last close (2026-12-23) was 3,617, 3.5% away"
      }
     },
     {
-     "claim": "Gold's 2027-01-15 close lands between $3,578 and $3,822",
+     "claim": "Gold's 2027-01-15 close lands between $3,582 and $3,829",
      "p": 0.6,
      "baseP": 0.6,
      "asset": "gold",
      "kind": "range",
-     "lo": 3577.6695,
-     "hi": 3821.955,
+     "lo": 3582.4758,
+     "hi": 3828.5027,
      "by": "2027-01-15",
      "pRaw": 0.6,
      "status": {
@@ -861,7 +857,7 @@
     }
    ]
   },
-  "tilt": -0.02,
+  "tilt": -0.04,
   "digest": {
    "list": [
     {
@@ -1425,41 +1421,11 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 46% on average, came true 40%."
  },
  "briefing": {
-  "at": "2026-12-24T03:56:49.000Z",
+  "at": "2026-12-24T05:05:07.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
     "rank": 1,
-    "lean": 0,
-    "fx": null,
-    "k": "event",
-    "score": 3.19,
-    "event": {
-     "title": "BOJ Gov Ueda Speaks",
-     "country": "JPY",
-     "at": "2026-12-24T04:35:00.000Z",
-     "consensus": null,
-     "previous": null,
-     "goldMovePct": 1.38
-    },
-    "title": "JPY BOJ Gov Ueda Speaks on Thu 24 Dec is the week's pivot",
-    "evidence": [
-     {
-      "text": "BOJ Gov Ueda Speaks at 2026-12-24 04:35 UTC: consensus n/a, previous n/a",
-      "asOf": "2026-12-24 03:56 UTC (captured before the release)",
-      "source": "economic calendar (Forex Factory feed via the strategist); veteran-expectations.json"
-     },
-     {
-      "text": "typical gold day move 1.38% (naive: mean absolute move of the last 20 days)",
-      "asOf": "2026-12-24",
-      "source": "macro/forecast.json playbook"
-     }
-    ],
-    "why": "Hot (above consensus) → gold down; cool → gold up. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
-    "change": "the print against the captured expectation and the reaction of real yields and the dollar in the first hours"
-   },
-   {
-    "rank": 2,
     "lean": 0,
     "fx": null,
     "k": "analogs",
@@ -1476,7 +1442,7 @@
     "change": "a week that moves the fingerprint (real yields, the dollar or gold's place in its range) changes the analog set"
    },
    {
-    "rank": 3,
+    "rank": 2,
     "lean": -1,
     "fx": "DXY up 4 weeks means EUR/USD down, the majors against the USD softer.",
     "k": "usd",
@@ -1493,7 +1459,7 @@
     "change": "DXY through 104.75 (−1.5%) would turn the dollar channel"
    },
    {
-    "rank": 4,
+    "rank": 3,
     "lean": -1,
     "fx": "A falling US 2Y against a steady EA 2Y narrows the rate gap: EUR/USD support.",
     "k": "policy",
@@ -1515,7 +1481,7 @@
     "change": "the 2Y down 15 bp"
    },
    {
-    "rank": 5,
+    "rank": 4,
     "lean": -1,
     "fx": null,
     "k": "price",
@@ -1537,7 +1503,7 @@
     "change": "a weekly close above the 10-week average 3834, or the score crossing +0.25"
    },
    {
-    "rank": 6,
+    "rank": 5,
     "lean": 0,
     "fx": "Falling US real yields usually weigh on the dollar (EUR/USD up, USD/JPY down) unless risk-off demand for dollars dominates.",
     "k": "real",
@@ -1552,6 +1518,33 @@
     ],
     "why": "Real yields are gold's opportunity cost: a falling 4-week change is the strongest single input of the tested Gold Macro Score (2007-26). A high level caps the upside; the change sets the near-term lean.",
     "change": "10Y TIPS back above 3.01% (+15 bp)"
+   },
+   {
+    "rank": 6,
+    "lean": 0,
+    "fx": null,
+    "k": "stress",
+    "score": 0.4,
+    "title": "Stress gauges calm (VIX 17)",
+    "evidence": [
+     {
+      "text": "VIX 17.4, VIX/VIX3M 0.86 (normal)",
+      "asOf": "2026-12-22",
+      "source": "Cboe via FRED VIXCLS / VXVCLS"
+     },
+     {
+      "text": "HY OAS 3.58%, −33 bp on the week",
+      "asOf": "2026-12-22",
+      "source": "FRED BAMLH0A0HYM2 (ICE BofA)"
+     },
+     {
+      "text": "SOFR − EFFR 3 bp",
+      "asOf": "2026-12-22",
+      "source": "NY Fed SOFR / EFFR via FRED"
+     }
+    ],
+    "why": "No stress premium: gold trades on rates and the dollar.",
+    "change": "VIX above 25 or an inverted VIX curve"
    }
   ],
   "hypotheses": [
@@ -1582,9 +1575,9 @@
     "hit": null,
     "live": {
      "claim": "If gold stays below $3,678 (20-day average), it closes at or below $3,600 (round number) by 2026-12-30 before any close above $3,678",
-     "p": 0.59,
-     "why": "Of 20 analogs, 12 (60%) made this move first within 5 sessions vs 54% of all 1019 weeks since 2007-03-16; the analogs favour this side, council tilt −1 pts applied.",
-     "invalid": "a daily close above $3,678 before the target; and watch: the print against the captured expectation and the reaction of real yields and the dollar in the first hours"
+     "p": 0.61,
+     "why": "Of 20 analogs, 12 (60%) made this move first within 5 sessions vs 54% of all 1019 weeks since 2007-03-16; the analogs favour this side, council tilt −2 pts applied.",
+     "invalid": "a daily close above $3,678 before the target; and watch: a week that moves the fingerprint (real yields, the dollar or gold's place in its range) changes the analog set"
     }
    },
    {
@@ -1701,16 +1694,16 @@
       "why": "The Gold Macro Score's trend tiebreaker: above it the tested score's BUY won 70% vs 68% overall; a weekly close across it changes the tiebreaker.",
       "dist": 5.98,
       "side": "above",
-      "near": 0
+      "near": 1
      },
      {
-      "price": 3822,
+      "price": 3828.5,
       "label": "Month call: 60% range high (2027-01-15)",
       "kind": "range60",
       "why": "The veteran's month call: the middle 60% of past 20-session outcomes ends below this.",
-      "dist": 5.66,
+      "dist": 5.84,
       "side": "above",
-      "near": 0
+      "near": 1
      },
      {
       "price": 3747.7,
@@ -1722,11 +1715,11 @@
       "near": 0
      },
      {
-      "price": 3726.6,
+      "price": 3727.7,
       "label": "Week call: 60% range high (2026-12-25)",
       "kind": "range60",
       "why": "The veteran's week call: the middle 60% of past 5-session outcomes ends below this.",
-      "dist": 3.02,
+      "dist": 3.05,
       "side": "above",
       "near": 0
      },
@@ -1764,7 +1757,8 @@
       "why": "Where the median of the 20 closest analogs would take gold in 5 sessions (+0.66%); descriptive.",
       "dist": 0.66,
       "side": "above",
-      "near": 0
+      "near": 0,
+      "crossed": true
      },
      {
       "price": 3613.6,
@@ -1776,11 +1770,11 @@
       "near": 1
      },
      {
-      "price": 3610.4,
+      "price": 3611.9,
       "label": "Week call: 60% range low (2026-12-25)",
       "kind": "range60",
       "why": "The veteran's week call: the middle 60% of past 5-session outcomes ends above this.",
-      "dist": -0.19,
+      "dist": -0.15,
       "side": "below",
       "near": 1
      },
@@ -1794,11 +1788,11 @@
       "near": 0
      },
      {
-      "price": 3577.7,
+      "price": 3582.5,
       "label": "Month call: 60% range low (2027-01-15)",
       "kind": "range60",
       "why": "The veteran's month call: the middle 60% of past 20-session outcomes ends above this.",
-      "dist": -1.09,
+      "dist": -0.96,
       "side": "below",
       "near": 0
      },
@@ -1837,9 +1831,9 @@
      "text": "as of 2026-12-23 close"
     },
     "mark": {
-     "px": 3634.28,
-     "at": "2026-12-24T03:56:09.000Z",
-     "dist": 0.47
+     "px": 3645.51,
+     "at": "2026-12-24T05:04:29.000Z",
+     "dist": 0.78
     }
    },
    "dxy": {
@@ -3348,12 +3342,12 @@
  },
  "events": [
   {
-   "key": "2026-12-24T04:35|JPY",
+   "key": "2026-12-24T03:44|JPY",
    "title": "BOJ Gov Ueda Speaks",
    "country": "JPY",
-   "at": "2026-12-24T04:35:00.000Z",
+   "at": "2026-12-24T03:44:00.000Z",
    "type": null,
-   "released": false,
+   "released": true,
    "titles": [
     "BOJ Gov Ueda Speaks"
    ],
@@ -3368,8 +3362,8 @@
      "title": "BOJ Gov Ueda Speaks",
      "consensus": null,
      "previous": null,
-     "captured": "2026-12-24T03:56:49.000Z",
-     "source": "captured before the release from the strategist's calendar (not a verified survey)",
+     "captured": null,
+     "source": null,
      "range": null,
      "rangeNote": "n/a: the calendar publishes no forecast range",
      "actual": null,
@@ -3410,7 +3404,7 @@
    ],
    "stats": null,
    "call": null,
-   "callNote": "No past releases of this kind on record (a speech or a first-time event): no call.",
+   "callNote": "Released: no new call after the release.",
    "label": "Descriptive, not a tested edge.",
    "publicOnly": true,
    "paperOnly": true,
@@ -3644,18 +3638,18 @@
   }
  },
  "summary": {
-  "sentence": "This week: no macro edge for gold, neutral (54% chance it is higher by 15 Jan, base 56%). JPY BOJ Gov Ueda Speaks (Thu 24 Dec, 04:35 UTC) is the event that matters most. Watch $3,678 above and $3,614 below. Levels as of the 23 Dec close. Holiday trading ahead: early close Thu 24 Dec, Christmas Fri 25 Dec (markets closed).",
+  "sentence": "This week: the macro leans against gold (52% chance it is higher by 15 Jan, base 56%). No major release is scheduled this week. Watch $3,678 above and $3,614 below. Levels as of the 23 Dec close. Holiday trading ahead: early close Thu 24 Dec, Christmas Fri 25 Dec (markets closed).",
   "bias": {
-   "lean": "neutral",
-   "p": 0.54,
+   "lean": "against",
+   "p": 0.52,
    "base": 0.56,
-   "tilt": -0.023,
+   "tilt": -0.043,
    "by": "2027-01-15",
    "src": "month call",
    "level": 3657.895,
    "from": "2026-12-18",
    "confidence": "low",
-   "meter": -0.15333333333333274,
+   "meter": -0.2866666666666662,
    "channels": {
     "up": 0,
     "down": 3,
@@ -3664,17 +3658,9 @@
     "total": 8
    },
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
-   "gapPct": -0.6
+   "gapPct": -0.3
   },
-  "event": {
-   "title": "BOJ Gov Ueda Speaks",
-   "country": "JPY",
-   "at": "2026-12-24T04:35:00.000Z",
-   "consensus": null,
-   "previous": null,
-   "goldMovePct": 1.38,
-   "when": "Thu 24 Dec, 04:35 UTC"
-  },
+  "event": null,
   "levels": {
    "px": 3617.2,
    "asOf": "2026-12-23",
@@ -3682,13 +3668,13 @@
     "price": 3678.4,
     "label": "20-day average",
     "dist": 1.69,
-    "distNow": 1.21
+    "distNow": 0.9
    },
    "below": {
     "price": 3613.6,
     "label": "Last week's low",
     "dist": -0.1,
-    "distNow": -0.57
+    "distNow": -0.88
    },
    "fresh": {
     "asOf": "2026-12-23",
@@ -3697,9 +3683,9 @@
     "text": "as of 2026-12-23 close"
    },
    "mark": {
-    "px": 3634.28,
-    "at": "2026-12-24T03:56:09.000Z",
-    "dist": 0.47
+    "px": 3645.51,
+    "at": "2026-12-24T05:04:29.000Z",
+    "dist": 0.78
    },
    "broken": null
   },
@@ -3732,7 +3718,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-24 03:56 UTC. Shock: Positive growth / demand news (low). Consensus with the strategist: AUCTION · 1 agree, 5 qualify, 0 disagree; qualified: Direction for gold, Real yields, US dollar, Inflation and the next release, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (BOJ Gov Ueda Speaks): the bias is conditional until the print. Fails if 10Y TIPS real yield above 3.01% (+15 bp from 2.86%) ends the real-rate support; DXY above 107.9 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3834: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 3 resolved, Brier 0.2739 vs base 0.2764. Scoreboard over 3 resolved weeks: veteran 38% vs strategist 63% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 51%, t 0.67 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 0.93 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.36. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. JPY BOJ Gov Ueda Speaks on Thu 24 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions later in 65% of them (all weeks 56%) | 3. Dollar firmer over 4 weeks (DXY 106.35, +2.52%) | H1 (59%): If gold stays below $3,678 (20-day average), it closes at or below $3,600 (round number) by 2026-12-30 before any close above $3,678 | H2 (18%): Gold's daily closes stay between $3,614 (last week's low) and $3,748 (last week's high) every day through 2026-12-30 | H3 (61%): DXY closes 2027-01-20 below 106.35 (the 2026-12-23 close) At a glance: This week: no macro edge for gold, neutral (54% chance it is higher by 15 Jan, base 56%). JPY BOJ Gov Ueda Speaks (Thu 24 Dec, 04:35 UTC) is the event that matters most. Watch $3,678 above and $3,614 below. Levels as of the 23 Dec close. Holiday trading ahead: early close Thu 24 Dec, Christmas Fri 25 Dec (markets closed). Event playbook: JPY BOJ Gov Ueda Speaks 2026-12-24 04:35 UTC: consensus n/a (previous n/a). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-12-24 05:05 UTC. Shock: Positive growth / demand news (low). Consensus with the strategist: AUCTION · 2 agree, 4 qualify, 0 disagree; qualified: Direction for gold, Real yields, Inflation and the next release, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Fails if 10Y TIPS real yield above 3.01% (+15 bp from 2.86%) ends the real-rate support; DXY above 107.9 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3834: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 3 resolved, Brier 0.2739 vs base 0.2764. Scoreboard over 3 resolved weeks: veteran 38% vs strategist 63% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 51%, t 0.67 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 0.93 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.36. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. The 20 closest past set-ups: gold higher 20 sessions later in 65% of them (all weeks 56%) | 2. Dollar firmer over 4 weeks (DXY 106.35, +2.52%) | 3. Policy path: the 2Y rose 22 bp in 4 weeks (4.85%) | H1 (61%): If gold stays below $3,678 (20-day average), it closes at or below $3,600 (round number) by 2026-12-30 before any close above $3,678 | H2 (18%): Gold's daily closes stay between $3,614 (last week's low) and $3,748 (last week's high) every day through 2026-12-30 | H3 (61%): DXY closes 2027-01-20 below 106.35 (the 2026-12-23 close) At a glance: This week: the macro leans against gold (52% chance it is higher by 15 Jan, base 56%). No major release is scheduled this week. Watch $3,678 above and $3,614 below. Levels as of the 23 Dec close. Holiday trading ahead: early close Thu 24 Dec, Christmas Fri 25 Dec (markets closed). Event playbook: JPY BOJ Gov Ueda Speaks 2026-12-24 03:44 UTC: consensus n/a (previous n/a). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
@@ -3849,8 +3835,8 @@
   "items": [
    {
     "area": "bias",
-    "text": "Bias against → neutral (51% → 54% chance gold is higher in 20 sessions)",
-    "dir": 1
+    "text": "Bias unchanged: against (52%)",
+    "dir": 0
    },
    {
     "area": "price",
@@ -3859,13 +3845,13 @@
    },
    {
     "area": "insight",
-    "text": "New: JPY BOJ Gov Ueda Speaks on Thu 24 Dec is the week's pivot",
-    "dir": 0
+    "text": "The 20 closest past set-ups: gold higher 20 sessions later in 65% of them (all weeks 56%): now no lean (was supports gold)",
+    "dir": -1
    },
    {
     "area": "insight",
-    "text": "The 20 closest past set-ups: gold higher 20 sessions later in 65% of them (all weeks 56%): now no lean (was supports gold)",
-    "dir": -1
+    "text": "Moved up to #2 (from #4): Dollar firmer over 4 weeks (DXY 106.35, +2.52%)",
+    "dir": 0
    },
    {
     "area": "insight",
@@ -3875,11 +3861,6 @@
    {
     "area": "insight",
     "text": "Dropped: Speculators' gold length is middle of its range (28th percentile of 3 years)",
-    "dir": 0
-   },
-   {
-    "area": "insight",
-    "text": "Dropped: Stress gauges calm (VIX 20)",
     "dir": 0
    },
    {
@@ -3944,6 +3925,6 @@
    }
   ],
   "first": false,
-  "line": "13 changes since the briefing of 2026-12-18."
+  "line": "12 changes since the briefing of 2026-12-18."
  }
 }
