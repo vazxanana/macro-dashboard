@@ -2170,3 +2170,7 @@ Owner, 24 Dec 2026: "add custom timeframes". The timeframe menu has a "Your own"
 - Crypto: built from its six timeframes, shorter than a week. Bar Magnifier: only for lengths that divide a day.
 - Found on the way: the service dates a month by the day before it starts, so the yearly candle ran February to January. Fixed in `yearOf`.
 - Checked on live gold: 7m, 35s, 45m, 5h, 2d, 3w and 3M against their source candles, no difference. Test: `tests/cp-own-timeframes.test.mjs`.
+
+## Charts Pro: the favourite tools in full screen (24 Dec 2026, Macro: "viewing charts on full screen auto expanding those tools like this")
+In full screen the favourites bar stood open as a tall box, half of it empty. Full screen on `/pro` is the whole document, and `fsHost` (`assets/ms-draw.js`) hung the bar, the style bar and the other
+drawing pop-ups on `<html>`, beside the body, where no `body.cp …` rule reaches. They now go into the body. The bar is the same as in a window: a small cursor button that opens to the width of the tools chosen.
