@@ -1531,8 +1531,12 @@
   // how to read them: one-minute candles for eight hours, then wider ones
   function alertRead(gap) { return gap < 480 * 60 ? ['1m', Math.ceil(gap / 60) + 3] : gap < 900 * 300 ? ['5m', Math.ceil(gap / 300) + 3] : ['1h', Math.min(1000, Math.ceil(gap / 3600) + 3)]; }
   var ALERTS = [], AL = { poll: 0 };
-  function alertSave() { try { localStorage.setItem('mkAlerts', JSON.stringify(ALERTS)); } catch (e) {} }
+  function alertSave() { try { var r = JSON.stringify(ALERTS); localStorage.setItem('mkAlerts', r); AL.raw = r; } catch (e) {} }
+  // the stored list is the one that counts: the companion and other tabs write it too. It was read once, so an alert set through the companion on this
+  // page was never checked and the next save erased it (24 Dec 2026). Read again before every use; a browser that keeps nothing stays with the list in memory
+  function alertPull() { try { var r = localStorage.getItem('mkAlerts') || '[]'; if (r === AL.raw) return false; AL.raw = r; ALERTS = alertParse(r, BY); return true; } catch (e) { return false; } }
   function alertFire(a, price, was) {
+    alertPull(); if (!ALERTS.some(function (x) { return x.id === a.id; })) return;   // told already, in another tab
     var m = BY[a.k]; ALERTS = ALERTS.filter(function (x) { return x.id !== a.id; }); alertSave();
     var box = $('al-banner'); if (box) { box.hidden = false; var li = document.createElement('div'); li.className = 'al-hit'; li.setAttribute('role', 'status');
       var b = document.createElement('b'), btn = function (t, k, v, l) { var x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.dataset[k] = v; if (l) x.setAttribute('aria-label', l); return x; }; b.textContent = m.name;   // text, not markup
@@ -1550,38 +1554,41 @@
     AL.flash = setInterval(function () { on = !on; document.title = on ? '\ud83d\udd14 ' + text : AL.was; }, 1000);
   }
   function alertSeen() { if (document.hidden || AL.was == null) return; clearInterval(AL.flash); document.title = AL.was; AL.was = null; }
-  function alertCheck(k, price) { ALERTS.filter(function (a) { return a.k === k && alertHit(a, price); }).forEach(function (a) { alertFire(a, price); }); }
+  function alertCheck(k, price) { if (alertPull()) alertDraw(); ALERTS.filter(function (a) { return a.k === k && alertHit(a, price); }).forEach(function (a) { alertFire(a, price); }); }
   function alertDraw() {
     var row = $('al-list'); if (!row) return; var mine = ALERTS.filter(function (a) { return a.k === S.k; }), m = BY[S.k];
     row.innerHTML = mine.map(function (a) { return '<span class="al-chip">' + (a.d === 'a' ? '\u25b2 ' : '\u25bc ') + fmt(a.p, m ? m.dec : 2) + ' <button type="button" data-id="' + esc(a.id) + '" aria-label="Remove this alert">\u2715</button></span>'; }).join('');
     var n = $('al-n'); if (n) n.textContent = ALERTS.length ? ALERTS.length + ' alert' + (ALERTS.length === 1 ? '' : 's') + ' set' : '';
   }
   function alertPoll() {
+    if (alertPull()) alertDraw();
     var now = Math.floor(Date.now() / 1000), ks = {}; ALERTS.forEach(function (a) { if (BY[a.k] && !BY[a.k].cur) ks[a.k] = Math.min(ks[a.k] || now, a.c || now); });
     Object.keys(ks).forEach(function (k) {
       var how = alertRead(now - ks[k]);
       bars(k, how[0], how[1]).then(function (b) {
         var z = b && b[b.length - 1]; if (!z || !num(z.close)) return;
+        alertPull();
         ALERTS.filter(function (a) { return a.k === k; }).forEach(function (a) { if (alertHit(a, +z.close)) return alertFire(a, +z.close); var w = alertWas(a, b); if (w) alertFire(a, +z.close, w); else a.c = Math.max(a.c, Math.min(now, z.time)); });
         alertSave();
       }).catch(function () {});
     });
   }
   function initAlerts() {
-    try { ALERTS = alertParse(localStorage.getItem('mkAlerts'), BY); } catch (e) { ALERTS = []; }
+    alertPull();
     var add = $('al-add'), px = $('al-px'), dir = $('al-dir'); if (!add) return;
     add.addEventListener('click', function () {
       var p = window.msNum(px.value, S.last); if (!(p > 0)) { $('al-n').textContent = 'Type the price as a number, for example 4,050.5.'; px.focus(); return; }
-      if (ALERTS.length >= 20) { $('al-n').textContent = 'You can keep up to 20 alerts.'; return; }
+      alertPull(); if (ALERTS.length >= 20) { $('al-n').textContent = 'You can keep up to 20 alerts.'; return; }
       ALERTS.push({ k: S.k, d: dir.value === 'b' ? 'b' : 'a', p: p, c: Math.floor(Date.now() / 1000), id: S.k + Date.now() }); alertSave(); px.value = ''; alertDraw();
       try { if ('Notification' in window && Notification.permission === 'default') { var ask = Notification.requestPermission(); if (ask && ask.catch) ask.catch(function () {}); } } catch (e) {}
       if (S.last != null) alertCheck(S.k, S.last);
     });
     px.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add.click(); } });
-    $('al-list').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-id]'); if (b) { ALERTS = ALERTS.filter(function (a) { return a.id !== b.dataset.id; }); alertSave(); alertDraw(); } });
+    $('al-list').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-id]'); if (b) { alertPull(); ALERTS = ALERTS.filter(function (a) { return a.id !== b.dataset.id; }); alertSave(); alertDraw(); } });
     $('al-banner').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button'); if (!b) return; if (b.dataset.k) choose(b.dataset.k, true); var li = b.closest('.al-hit'); if (li) li.remove(); if (!$('al-banner').children.length) $('al-banner').hidden = true; });
-    if (!AL.poll) AL.poll = setInterval(function () { if (ALERTS.length) alertPoll(); }, 60000);   // in the background too (23 Dec 2026): that is when an alert is needed
-    document.addEventListener('visibilitychange', function () { alertSeen(); if (!document.hidden && ALERTS.length) alertPoll(); });
+    if (!AL.poll) AL.poll = setInterval(alertPoll, 60000);   // in the background too (23 Dec 2026): that is when an alert is needed
+    document.addEventListener('visibilitychange', function () { alertSeen(); if (!document.hidden) alertPoll(); });
+    var other = function (e) { if (e.type === 'mk:alerts' || e.key === 'mkAlerts') { alertPull(); alertDraw(); } }; document.addEventListener('mk:alerts', other); addEventListener('storage', other);
     if (ALERTS.length) alertPoll();
     alertDraw();
   }

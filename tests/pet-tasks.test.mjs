@@ -8,7 +8,7 @@ const NOW = Date.parse('2026-12-22T09:00:00Z');
 function world(over = {}) {
   let mem = {}, alerts = [];
   return { now: () => NOW, load: () => structuredClone(mem), save: (m) => { mem = m; }, alerts: () => structuredClone(alerts), saveAlerts: (a) => { alerts = a; },
-    price: async () => 3600, events: async () => [{ key: 'USD|CPI m/m', at: '2026-12-22T13:30:00Z' }], canGo: () => true, theme() {}, look() {}, tint() {}, view() {}, chart: async () => null, ...over };
+    price: async () => 3600, candles: async () => [{ time: NOW / 1000 - 60, high: 3601, low: 3599, close: 3600 }], events: async () => [{ key: 'USD|CPI m/m', at: '2026-12-22T13:30:00Z' }], canGo: () => true, theme() {}, look() {}, tint() {}, view() {}, chart: async () => null, ...over };
 }
 const say = async (q, w, last) => T.run(T.plan(q, last), w);
 const kinds = (q, last) => T.plan(q, last)?.map((s) => s.do).join();
@@ -38,7 +38,7 @@ test('alerts take their side from the price and fire once', async () => {
   assert.match((await say('alert me when gold drops below 3700', w)).text, /already below/);
   assert.equal(w.alerts().length, 2);
   assert.deepEqual(await T.tick(w, true), []);
-  const hit = await T.tick({ ...w, price: async () => 3660 }, true);
+  const hit = await T.tick({ ...w, candles: async () => [{ time: NOW / 1000, high: 3661, low: 3600, close: 3660 }] }, true);
   assert.equal(hit.length, 1);
   assert.equal(w.alerts().length, 1);
 });
@@ -184,4 +184,14 @@ test('reminders read parts of an hour, a weekday and "before" as they are said',
   assert.match((await did('remind me every day at 8')).text, /can’t repeat/);
   assert.equal(new Date(Date.parse('2026-12-24T06:30:00Z') + (await did('remind me on monday at 9 to journal')).min[0] * 6e4).getDay(), 1);
   assert.equal((await did('my account is 2.500')).mem.account, 2500);
+});
+
+test('an alert touched between two looks is told once, from the candles since it was set', async () => {
+  const w = world(), t0 = NOW / 1000; await say('alert me when gold reaches 3650', w);
+  const later = (over) => ({ ...w, now: () => NOW + 10 * 6e4, ...over }), bar = (m, high, close = 3600) => ({ time: t0 + m * 60, high, low: 3590, close });
+  assert.deepEqual(await T.tick(later({ candles: async () => [bar(-2, 3655), bar(3, 3610), bar(10, 3605)] }), true), []);   // the touch came before the alert
+  assert.equal(w.alerts()[0].c, t0 + 600);
+  const hit = await T.tick({ ...w, now: () => NOW + 30 * 6e4, candles: async () => [bar(20, 3651), bar(30, 3605)] }, true);
+  assert.match(hit[0].text, /Gold was at or above 3,650\.0 at .* \(now 3,600\.0\)/); assert.equal(w.alerts().length, 0);
+  await say('alert me when gold reaches 3650', w); assert.deepEqual(await T.tick(later({ candles: async () => null }), true), []); assert.equal(w.alerts().length, 1);
 });

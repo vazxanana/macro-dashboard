@@ -1,7 +1,7 @@
 // 23 Dec 2026: a price alert on the Markets page was only checked while the tab was in front
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 const js = fs.readFileSync(new URL('../assets/markets.js', import.meta.url), 'utf8');
-test('alerts are read every minute, hidden or not', () => assert.match(js, /AL\.poll = setInterval\(function \(\) \{ if \(ALERTS\.length\) alertPoll\(\); \}, 60000\)/));
+test('alerts are read every minute, hidden or not', () => assert.match(js, /AL\.poll = setInterval\(alertPoll, 60000\)/));
 test('the title says it in the background, and is given back on return', () => {
   const src = js.slice(js.indexOf('  function alertCue('), js.indexOf('  function alertCheck(')), doc = { hidden: true, title: 'Gold' }, AL = {};
   const f = new Function('document', 'window', 'AL', 'setInterval', 'clearInterval', src + '\nreturn { alertCue, alertSeen };')(doc, {}, AL, () => 1, () => {});

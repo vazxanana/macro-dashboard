@@ -297,7 +297,7 @@
         if (!(s.price > 0) || !dir) return { text: 'I couldn’t read the price of ' + name(s.market) + ', so say “above” or “below”.' };
         if (price != null && (dir === 'a' ? price >= s.price : price <= s.price)) return { text: name(s.market) + ' is already ' + (dir === 'a' ? 'above ' : 'below ') + px(s.market, s.price) + ' (now ' + px(s.market, price) + '), so I set no alert.' };
         if (a.length >= 20) return { text: 'You already have 20 alerts. Clear some first.' };
-        a.push({ k: s.market, d: dir, p: s.price, id: s.market + dir + s.price + '-' + now }); env.saveAlerts(a);
+        a.push({ k: s.market, d: dir, p: s.price, c: Math.floor(now / 1000), id: s.market + dir + s.price + '-' + now }); env.saveAlerts(a);
         return { text: 'Alert set: ' + name(s.market) + ' ' + (dir === 'a' ? 'at or above ' : 'at or below ') + px(s.market, s.price) + (price != null ? ' (now ' + px(s.market, price) + ')' : '') + '. I check it about once a minute while the site is open.' };
       }
       case 'alerts': { var l = env.alerts(); return { text: l.length ? 'Your price alerts:\n' + l.map(function (x) { return '• ' + name(x.k) + ' ' + (x.d === 'a' ? 'at or above ' : 'at or below ') + px(x.k, x.p); }).join('\n') : 'You have no price alerts.' }; }
@@ -411,12 +411,20 @@
     var due = (mem.reminders || []).filter(function (r) { return r.at <= now; });
     if (due.length) { BEFORE = null; mem.reminders = mem.reminders.filter(function (r) { return r.at > now; }); env.save(mem); due.forEach(function (r) { out.push({ text: 'Reminder: ' + r.text }); }); }
     if (watchAlerts) {
-      var list = env.alerts(), seen = {}, hit = [];
-      for (var i = 0; i < list.length; i++) {
-        var a = list[i]; if (!(a.k in seen)) seen[a.k] = await env.price(a.k);
-        var p = seen[a.k]; if (p != null && (a.d === 'a' ? p >= a.p : p <= a.p)) { hit.push(a.id); out.push({ text: name(a.k) + ' is ' + (a.d === 'a' ? 'at or above ' : 'at or below ') + px(a.k, a.p) + ' (now ' + px(a.k, p) + ')' }); }
-      }
-      if (hit.length) BEFORE = null, env.saveAlerts(env.alerts().filter(function (x) { return hit.indexOf(x.id) < 0; }));
+      // from every candle since the alert was last checked (`c`, seconds, shared with the Markets page): a price that only touched the level
+      // between two looks, or while no page was open, was missed (24 Dec 2026)
+      var sec = Math.floor(now / 1000), list = env.alerts(), since = {}, bars = {}, hit = [], C = {};
+      list.forEach(function (a) { since[a.k] = Math.min(since[a.k] || sec, a.c || sec); });
+      for (var k in since) { var gap = sec - since[k], how = gap < 28800 ? ['1m', Math.ceil(gap / 60) + 3] : gap < 270000 ? ['5m', Math.ceil(gap / 300) + 3] : ['1h', Math.min(1000, Math.ceil(gap / 3600) + 3)]; bars[k] = await env.candles(k, how[0], how[1]); }
+      list = env.alerts();   // read again: another tab may have told one meanwhile
+      list.forEach(function (a) {
+        var B = bars[a.k], z = B && B[B.length - 1], p = z && z.close; if (!z || !isFinite(p) || p === null) return;
+        var over = function (v) { return a.d === 'a' ? v >= a.p : v <= a.p; }, was = !over(p) && a.c > 0 && B.find(function (b) { return b.time >= a.c && over(a.d === 'a' ? b.high : b.low); });
+        if (over(p) || was) { hit.push(a.id); out.push({ text: name(a.k) + (was ? ' was ' : ' is ') + (a.d === 'a' ? 'at or above ' : 'at or below ') + px(a.k, a.p) + (was ? ' at ' + when(was.time * 1000, now) : '') + ' (now ' + px(a.k, p) + ')' }); }
+        else { var c = Math.max(a.c || 0, Math.min(sec, z.time)); if (c !== a.c) C[a.id] = c; }
+      });
+      if (hit.length) BEFORE = null;
+      if (hit.length || Object.keys(C).length) env.saveAlerts(list.filter(function (x) { return hit.indexOf(x.id) < 0; }).map(function (x) { return C[x.id] ? Object.assign({}, x, { c: C[x.id] }) : x; }));
     }
     return out;
   }

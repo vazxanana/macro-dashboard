@@ -1534,3 +1534,12 @@ About forty tasks were put to the companion (`assets/pet-tasks.js`). It confirme
   it cannot repeat. "Before" something it does not know asks when.
 - "My account is 2.500" is 2,500, not $2.50 (`thousands` in `assets/pet-desk.js`, also in a size question). `5000*1%` is worked out.
 - The names of releases live in one place now (`RELEASE`, `isRelease` in `assets/pet-desk.js`).
+
+## Batch 99: a price alert asked of the companion is watched on every page (24 Dec 2026)
+- **On Markets, an alert set through the companion was never checked** and the page's next save erased it: the page read the stored list (`mkAlerts`)
+  once at the start, and the companion leaves the checking on that page to it. `alertPull` (`assets/markets.js`) now reads the stored list before every use,
+  and the page redraws when the companion (`mk:alerts` event) or another tab changes it. An alert another tab has told is not told again.
+- **Elsewhere, an alert missed a price that only touched the level** between two looks (30 s), or while no page was open. `tick` (`assets/pet-tasks.js`)
+  reads the candles since the alert was last checked (`c`, the field Markets already used) and says when it was reached. A touch from before the alert was
+  set does not count.
+- The page's alert timer always runs now (it used to skip an empty in-memory list); with no alert it makes no request.

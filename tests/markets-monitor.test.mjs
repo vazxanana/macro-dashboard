@@ -103,7 +103,7 @@ test('price alerts: read back with bad entries dropped, hit at or above / at or 
   const r = ap('[{"k":"xau","d":"a","p":3800,"id":"i1"},{"k":"nope","d":"a","p":1},{"k":"btc","d":"z","p":1},{"k":"btc","d":"b","p":-5},{"k":"btc","d":"b","p":"45000"}]', by);
   assert.deepEqual(r.map((x) => [x.k, x.d, x.p]), [['xau', 'a', 3800], ['btc', 'b', 45000]]); assert.deepEqual(ap('bad', by), []);
   assert.equal(hit({ d: 'a', p: 100 }, 100), true); assert.equal(hit({ d: 'a', p: 100 }, 99.9), false); assert.equal(hit({ d: 'b', p: 100 }, 100), true); assert.equal(hit({ d: 'b', p: 100 }, 100.1), false); assert.equal(hit({ d: 'a', p: 1 }, null), false);
-  assert.match(html, /id="al-add"/); assert.match(html, /id="al-banner"/); assert.match(js, /alertCheck\(S\.k, S\.last\);/); assert.match(js, /setInterval\(function \(\) \{ if \(ALERTS\.length\) alertPoll\(\); \}, 60000\)/); assert.match(js, /localStorage\.setItem\('mkAlerts'/);
+  assert.match(html, /id="al-add"/); assert.match(html, /id="al-banner"/); assert.match(js, /alertCheck\(S\.k, S\.last\);/); assert.match(js, /setInterval\(alertPoll, 60000\)/); assert.match(js, /localStorage\.setItem\('mkAlerts'/);
 });
 
 test('the panels: four markets, the saved choice first, the rest filled from the open market and a few defaults without repeats; a line from the closes', () => {
