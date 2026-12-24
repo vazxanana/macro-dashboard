@@ -1613,3 +1613,11 @@ Tests: `tests/late-reports.test.mjs`.
   week was scored true though its guard was hit first). The record is append-only, so those two stay as they were scored; calls scored from now on use the
   corrected rule.
 - Week ahead: the gotobi rule said the demo account runs it. That job opens nothing since 4 Dec 2026, and the line now says so.
+
+## Macro desk: funding against the range, and what would change a view (24 Dec 2026)
+- The funding line always said "inside the Fed's range". SOFR and fed funds are now each placed above, inside or below it (SOFR can trade
+  over the range at year end). SOFR is compared with the reserve rate of its own day: FRED carries that rate days ahead.
+- The Bank of Japan's decision is dated by the day it comes out (22 Jan), not New York's evening before.
+- Briefing: "flat 7 bp" reads "little changed (+7 bp)"; after a rise in real yields the thing that would change the view is a fall, not a
+  further rise; the 2-year's note on EUR/USD follows its direction; the Gold Macro Score is no longer dated in the future.
+- Morning report: a US holiday line no longer carries the calls' scoring rule.

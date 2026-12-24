@@ -1503,3 +1503,10 @@ Owner, on the same video as the Liquid theme (`platform.md`): "The same journal"
   markets show the VIX where liquidity was. The page is right with the old file too, so it does not wait for the loop.
 - Also: `byPosition` in `assets/cp-plus.js`: a cTrader position closed in parts showed the last part's price as its exit on Charts Pro; it is now
   the average weighted by lots, as in the Journal. The money result was right before.
+
+## Markets: headlines that name the market (24 Dec 2026)
+Palladium and platinum listed silver stories: a search's answer was filed without checking its title. Now only stories that name the
+market are kept, and city or shop price pages ("Silver Rate Today in Mehsana") are left out. Google refuses after about five searches and
+every round restarted at the same five metals, so the markets behind them were never searched: the one searched longest ago now goes first
+(`searched` in `macro/market-news.json`), and the last file's rows stay while they are inside the three days. Not tried against Google
+from here (the host is not reachable from the test machine).

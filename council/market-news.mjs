@@ -58,10 +58,12 @@ const norm = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 // a feed's placeholder in place of a headline ("News by CNBC TV18 on TradingView, 2026-12-23 — cnbctv:0fb595f29094b:0", 23 Dec 2026)
 export const JUNK = /\b[a-z]+:[0-9a-f]{8,}:\d+\s*$/i;
+// a shop's or a city's price page, not a story ("Silver Rate Today in Mehsana", "Silver Price Canada Today | Live Silver Price in CAD", 24 Dec 2026)
+export const PRICE_PAGE = /\b(?:gold|silver|platinum) rates? today\b|\b(?:gold|silver|platinum|palladium) price (?:\w+ )?today\s*\|/i;
 // pool → { key: [row] }: one row per story (same link or same title), the last WINDOW_H hours, newest first
 export function file(items, now) {
   const seen = new Set(), pool = [];
-  for (const it of (items || []).filter((x) => x && x.title && !JUNK.test(x.title) && x.at != null && x.at >= now - WINDOW_H * 3600 && x.at <= now + 3600).sort((a, b) => b.at - a.at)) {
+  for (const it of (items || []).filter((x) => x && x.title && !JUNK.test(x.title) && !PRICE_PAGE.test(x.title) && x.at != null && x.at >= now - WINDOW_H * 3600 && x.at <= now + 3600).sort((a, b) => b.at - a.at)) {
     const k = String(it.link || '').split('?')[0], t = norm(it.title);
     if ((k && seen.has(k)) || seen.has(t)) continue;
     if (k) seen.add(k); seen.add(t); pool.push(it);
@@ -93,18 +95,38 @@ export const GQ = {
   sgd: '"Singapore dollar"', hkd: '"Hong Kong dollar"', cnh: 'yuan OR renminbi', try: '"Turkish lira"', pln: 'zloty'
 };
 export const MAX_GDELT = 24;
+// A search's answer is only kept under a market its TITLE names, as the page says (24 Dec 2026: palladium listed silver stories).
+const named = (k, rows) => rows.filter((x) => !TAGS[k] || TAGS[k][1].test(x.title));
+// The markets still short, the one searched longest ago first: a refusal after a few calls ended every round at the same five metals,
+// so the markets behind them were never searched.
+const shortOf = (out, searched, max) => Object.keys(GQ).filter((k) => (out[k] || []).length < 3).map((k, i) => ({ k, i, t: Number(searched[k]) || 0 })).sort((a, b) => a.t - b.t || a.i - b.i).slice(0, max).map((x) => x.k);
+// The last file's rows for a market this round left short of six: still inside the window, still named, no story or outlet too often.
+export function carry(out, old, now) {
+  for (const k of Object.keys(TAGS)) {
+    const prev = old && Array.isArray(old[k]) ? old[k] : []; if (!prev.length) continue;
+    const have = out[k] || [], seen = new Set(have.map((x) => norm(x.title))), by = {}; have.forEach((x) => { by[x.src] = (by[x.src] || 0) + 1; });
+    for (const x of named(k, prev)) {
+      const t = Date.parse(x.at) / 1000; if (have.length >= PER_MARKET || !(t >= now - WINDOW_H * 3600 && t <= now + 3600) || JUNK.test(x.title) || PRICE_PAGE.test(x.title) || seen.has(norm(x.title)) || (by[x.src] || 0) >= PER_OUTLET) continue;
+      by[x.src] = (by[x.src] || 0) + 1; seen.add(norm(x.title)); have.push(x);
+    }
+    if (have.length) out[k] = have.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  }
+  return out;
+}
 export const gdeltUrl = (q) => 'https://api.gdeltproject.org/api/v2/doc/doc?query=' + encodeURIComponent(`(${q}) sourcelang:english`) + '&mode=artlist&maxrecords=12&format=json&sort=datedesc&timespan=3d';
-export async function fill(out, fetchImpl, now, { pause = 5200, max = MAX_GDELT, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
-  const order = Object.keys(GQ), need = order.filter((k) => (out[k] || []).length < 3).slice(0, max); let calls = 0, got = 0;
+export async function fill(out, fetchImpl, now, { pause = 5200, max = MAX_GDELT, searched = {}, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  const need = shortOf(out, searched, max); let calls = 0, got = 0;
   for (const k of need) {
     if (calls++) await sleep(pause);
     let body = null;
     try { const r = await fetchImpl(gdeltUrl(GQ[k]), { headers: UA, signal: AbortSignal.timeout(15000) }); if (!r.ok) break; body = await r.json(); } catch (e) { break; }   // a refusal or a timeout ends the round
-    const rows = file(parseGdelt(body), now)._all || [];
+    searched[k] = now;
+    const rows = named(k, file(parseGdelt(body), now)._all || []);
     const have = out[k] = out[k] || [], seen = new Set(have.map((x) => norm(x.title)));
     const by = {}; have.forEach((x) => { by[x.src] = (by[x.src] || 0) + 1; });
     for (const x of rows) { if (have.length >= PER_MARKET) break; if (seen.has(norm(x.title)) || (by[x.src] = (by[x.src] || 0) + 1) > PER_OUTLET) continue; seen.add(norm(x.title)); have.push(x); got++; }
     have.sort((a, b) => (a.at < b.at ? 1 : -1));
+    if (!have.length) delete out[k];
   }
   return { calls, got };
 }
@@ -117,13 +139,14 @@ export const gnewsUrl = (q) => 'https://news.google.com/rss/search?q=' + encodeU
 export function parseGnews(xml) {
   return parseRss(xml, 'News').map((x) => { const m = /^(.*\S)\s+-\s+([^-]{2,40})$/.exec(String(x.title || '')); return m ? { ...x, title: m[1], src: m[2].trim() } : x; });
 }
-export async function fillGnews(out, fetchImpl, now, { pause = 1200, max = MAX_GNEWS, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
-  const need = Object.keys(GQ).filter((k) => (out[k] || []).length < 3).slice(0, max); let calls = 0, got = 0;
+export async function fillGnews(out, fetchImpl, now, { pause = 1200, max = MAX_GNEWS, searched = {}, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  const need = shortOf(out, searched, max); let calls = 0, got = 0;
   for (const k of need) {
     if (calls++) await sleep(pause);
     let xml = null;
     try { const r = await fetchImpl(gnewsUrl(GQ[k]), { headers: UA, signal: AbortSignal.timeout(15000) }); if (!r.ok) break; xml = await r.text(); } catch (e) { break; }
-    const rows = file(parseGnews(xml), now)._all || [];
+    searched[k] = now;
+    const rows = named(k, file(parseGnews(xml), now)._all || []);
     const have = out[k] = out[k] || [], seen = new Set(have.map((x) => norm(x.title)));
     const by = {}; have.forEach((x) => { by[x.src] = (by[x.src] || 0) + 1; });
     for (const x of rows) { if (have.length >= PER_MARKET) break; if (seen.has(norm(x.title)) || (by[x.src] = (by[x.src] || 0) + 1) > PER_OUTLET) continue; seen.add(norm(x.title)); have.push(x); got++; }
@@ -158,8 +181,10 @@ async function main(dir) {
   } else srcs.Finnhub = 'skipped: no FINNHUB_KEY secret';
   if (items.length < MIN_POOL) throw new Error(`only ${items.length} stories read; the last good file is kept`);
   const now = Math.floor(Date.now() / 1000), out = build(items, now, srcs);
-  const gn = await fillGnews(out.markets, fetch, now); srcs['Google News'] = gn.calls ? `${gn.calls} searches, ${gn.got} added` : 'not needed';
-  const g = await fill(out.markets, fetch, now); srcs.GDELT = g.calls ? `${g.calls} searches, ${g.got} added` : 'not needed';
+  const searched = { ...(old && old.searched) };
+  const gn = await fillGnews(out.markets, fetch, now, { searched }); srcs['Google News'] = gn.calls ? `${gn.calls} searches, ${gn.got} added` : 'not needed';
+  const g = await fill(out.markets, fetch, now, { searched }); srcs.GDELT = g.calls ? `${g.calls} searches, ${g.got} added` : 'not needed';
+  carry(out.markets, old && old.markets, now); out.searched = searched;
   fs.mkdirSync(path.dirname(f), { recursive: true });
   const tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(out) + '\n'); fs.renameSync(tmp, f);
   console.log(`market-news: ${items.length} stories, ${Object.keys(out.markets).length} markets with headlines`);

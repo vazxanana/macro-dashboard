@@ -92,3 +92,23 @@ test('Google News fills a short market: outlet from the title suffix, newest fir
   const r2 = await N.fillGnews(o2, async () => { throw new Error('no'); }, NOW, { pause: 0, max: 3, sleep: async () => {} }); assert.equal(r2.got, 0); assert.equal(o2.xau.length, 3);
 });
 
+
+// 24 Dec 2026: palladium listed silver stories, and a refusal after five searches ended every round at the same five metals
+test('a search keeps only stories that name the market, and no shop price page', async () => {
+  const it = (t, i) => `<item><title>${t}</title><link>https://n.test/${i}</link><pubDate>${new Date(h(i) * 1000).toUTCString()}</pubDate></item>`;
+  const xml = '<rss><channel>' + [it('Palladium jumps on supply worries - Reuters', 1), it('COMEX silver vaults in freefall - SilverTrade', 2)].join('') + '</channel></rss>';
+  const out = { xpd: [] }; for (const k of Object.keys(N.GQ)) if (k !== 'xpd') out[k] = [1, 2, 3].map((i) => ({ title: 't' + i, src: 's', at: 'z' }));
+  await N.fillGnews(out, async () => ({ ok: true, text: async () => xml }), NOW, { pause: 0, sleep: async () => {} });
+  assert.deepEqual(out.xpd.map((x) => x.title), ['Palladium jumps on supply worries']);
+  const o = N.file([S('Silver Rate Today in Mehsana 24th December, 2026', 'a', 1), S('Silver Price Canada Today | Live Silver Price in CAD', 'b', 1), S('Silver price today: metal steady before the Fed', 'c', 1)], NOW);
+  assert.deepEqual(o.xag.map((x) => x.src), ['c']);
+});
+test('the market searched longest ago goes first, and the last file\'s rows stay while they are inside the window', async () => {
+  const searched = {}, asked = [];
+  const f = async (u) => { asked.push(u); return asked.length % 3 ? { ok: true, text: async () => '<rss><channel></channel></rss>' } : { ok: false, status: 429 }; };
+  await N.fillGnews({}, f, NOW, { pause: 0, searched, sleep: async () => {} }); await N.fillGnews({}, f, NOW + 60, { pause: 0, searched, sleep: async () => {} });
+  assert.deepEqual(Object.keys(searched), Object.keys(N.GQ).slice(0, 4), 'the second round goes on where the first was refused');
+  const at = (n) => new Date(h(n) * 1000).toISOString(), row = (title, src, n) => ({ title, src, link: null, at: at(n) });
+  const o = N.carry({ xag: [row('Silver up', 'x', 1)] }, { xag: [row('Silver up', 'y', 1), row('Silver mine opens', 'x', 5), row('Gold only', 'z', 2), row('Silver, old', 'z', 100)], chf: [row('Swiss franc firms', 'q', 9)] }, NOW);
+  assert.deepEqual(o.xag.map((x) => x.title), ['Silver up', 'Silver mine opens']); assert.equal(o.chf.length, 1);
+});
