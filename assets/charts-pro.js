@@ -2145,6 +2145,20 @@
         if(!startReplay(c,b.time)||!c.replay)fail('The replay did not start.');
         return 'Replay started on '+nameOf(S.cells[c.i])+' at '+new Date(b.time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC. Step with the arrow keys or press play.';
       },
+      // Explore's tools: four switches, and panels that open beside their button
+      async tool(a){
+        await ready(S.act);
+        if(a.k==='picture'){picture();return 'The picture of your chart is ready to save.';}
+        if(a.k==='ghost'&&GUEST)fail('Your ghost needs a sign-in.');
+        const I=await ideas();if(!I)fail('That tool did not load. Check your connection and try again.');
+        const N={traps:'The trap spotter',odds:'Honest odds',ghost:'Your ghost',mood:'The mood light'}[a.k];
+        if(N){if(!!a.on===I.on(a.k))return N+(a.on?' is already on.':' is already off.');I.set(a.k,!!a.on);return N+(a.on?' is on.':' is off.')+(a.on&&a.k==='traps'?' Tap a name at the right of the chart to see how often it was a trap.':a.on&&a.k==='odds'?' Tap a dot on the chart to see its odds.':'');}
+        I.panel(a.k,$('.cp-bar'));return {twin:'Draw a shape and I look for when price really did it.',futures:'Set your stop and your target to see which came first in the past.',days:'Pick a famous day and live it candle by candle.',story:'Your clip of today is being drawn.'}[a.k]||'Opened.';
+      },
+      async sight(a){
+        await ready(S.act);const h=ideaHost();if(a.k==='markup')return h.markup(!!a.on);
+        if(a.k==='zoom'){h.zoom(a.on?1:-1);return a.on?'Closer.':'Further out.';}h.fit();return 'At the latest candle.';
+      },
       async layout(a){
         const Y=window.CPSYNC;if(!Y||GUEST||VIEW)fail('Saved layouts need your own charts and a sign-in.');
         if(a.save){const r=Y.saveLayout(a.name,JSON.parse(JSON.stringify(S)));if(typeof r==='string')fail(r);return 'Saved this layout as “'+r.name+'”. Say “open layout '+r.name+'” on any device.';}
@@ -2153,6 +2167,7 @@
         applyState(x.state);save();await Promise.all(inLay().map(ready));return 'Opened your layout “'+x.name+'”.';
       }
     };
+    const switches=()=>{let x={};try{x=JSON.parse(ls.get('cp-ideas')||'{}')||{};}catch{}return ['traps','odds','ghost','mood'].filter((k)=>x[k]).join(',');};
     function clearLines(keepList){
       for(const [k,p] of drawn.slice(keepList.length)){const i=window.MSDraw.saved(k).findIndex((d)=>d.type==='h'&&!d.lock&&!d.alert&&Math.abs(d.price-p)<1e-9);if(i>=0)window.msAlertRemove(k,i);}
       drawn=keepList.slice();
@@ -2160,8 +2175,8 @@
     return Object.freeze({
       can:(what)=>Object.hasOwn(D,what),
       async do(a){await until(()=>CELLS[S.act],10000,'Charts Pro has not finished loading.');if(!Object.hasOwn(D,a.do))fail('I can’t do that on the charts.');return D[a.do](a);},
-      snap:()=>({s:JSON.stringify(S),lines:drawn.slice()}),
-      async put(b){clearLines(b.lines);if(b.s!==JSON.stringify(S)||act().replay){applyState(JSON.parse(b.s));save();await Promise.all(inLay().map(ready));}}
+      snap:()=>({s:JSON.stringify(S),lines:drawn.slice(),x:switches()}),
+      async put(b){clearLines(b.lines);if(typeof b.x==='string'&&b.x!==switches()){const I=await ideas();if(I)for(const k of ['traps','odds','ghost','mood'])if(I.on(k)!==b.x.includes(k))I.set(k,b.x.includes(k));}if(b.s!==JSON.stringify(S)||act().replay){applyState(JSON.parse(b.s));save();await Promise.all(inLay().map(ready));}}
     });
   }
   window.AureumPageCompanion=Object.freeze({

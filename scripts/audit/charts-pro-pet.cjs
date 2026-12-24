@@ -35,5 +35,9 @@ const candles = (s, tf, n, to) => { const d = SEC[tf] || 3600, end = Math.floor(
   await ask('save routine morning: open gold 1h, add vwap'); await said(/2 steps/); await ask('run morning routine'); await said(/added VWAP/); assert.equal((await st()).cells[0].tf, '1h');
   await ask('buy gold'); await said(/never place/);
   await ask('get me ready for gold'); const g = await said(/previous day high[\s\S]*/); assert.match(g, /last week low/); assert.match(g, /CPI/);
+  // the Explore switches, tap-next buttons and a plain word when the conversation cannot be reached (23 Dec 2026)
+  await ask('turn on trap spotter'); await said(/trap spotter is on/); assert.match(await p.evaluate(() => localStorage.getItem('cp-ideas')), /"traps":true/); await ask('undo that'); await said(/Undone/); assert.doesNotMatch(await p.evaluate(() => localStorage.getItem('cp-ideas')), /"traps":true/);
+  await ask('mark the structure'); await said(/structure is marked/); await ask('zoom out'); await said(/Further out/); await ask('gold price'); await said(/Gold is/); const nx = p.locator('.ac-next button'); assert.equal(await nx.count(), 3);
+  await nx.nth(1).click(); await said(/levels \(price/); await ask('i lost three in a row'); await said(/Step away/); assert.equal(await p.locator('.ac-next').count(), 1, 'one set of buttons at a time');
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll'); assert.deepEqual(errs, []); await c.close();
 } console.log('PASS the pet acts on the charts, carries on across pages and takes it back'); } finally { await b.close(); } })().catch((e) => { console.error('FAIL', e.message.slice(0, 900), (e.stack.match(/charts-pro-pet\.cjs:\d+/) || [''])[0]); process.exit(1); });

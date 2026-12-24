@@ -5,10 +5,10 @@ import { createRequire } from 'node:module';
 const req = createRequire(import.meta.url), read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const S = req('../assets/cp-strategy.js'); globalThis.window = globalThis; const A = req('../assets/astraea-ask.js');
 
-test('the bubbles are the pets\' skin, with the drawn body kept for a browser without WebGL', () => {
+test('ink is the pets\' skin and the bubbles a choice, with the drawn body kept for a browser without WebGL', () => {
   const pet = read('assets/companion-avatar.js'), mol = read('assets/glass-molecule.js');
   for (const k of ['saturn', 'hyperion', 'atassa']) assert.match(pet, new RegExp('tint=\\{[^}]*' + k + ':\\['));
-  assert.match(pet, /aureum\.pet\.skin\.v1/); assert.match(pet, /function moon\(\)/);
+  assert.match(pet, /aureum\.pet\.skin\.v2/); assert.match(pet, /function moon\(\)/);
   assert.match(mol, /if \(!gl\) return null/); assert.match(mol, /prefers-reduced-motion/); assert.match(mol, /document\.hidden/);
 });
 test('Smoked glass is Astraea\'s main look and the others stay a choice', () => {
@@ -35,4 +35,10 @@ test('without a graphics card the glass is not built and the drawn body stays', 
     new Function('window', 'document', read('assets/glass-molecule.js'))(win, { createElement: () => ({ getContext: () => gl }) }); return [win.AureumMolecule({}, {}), made, lost]; };
   assert.deepEqual(build('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)'), [null, 0, 1]);
   assert.equal(build('ANGLE (Apple, Apple M2)')[1], 2);
+});
+test('the ink skin is the default, draws without a graphics card, and the button offers all three', () => {
+  const pet = read('assets/companion-avatar.js'), src = []; assert.match(pet, /let skin='ink'/); assert.match(pet, /SKINS=\['ink','bubbles','original'\]/);
+  const gl = { getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 1, loseContext() {} }), getParameter: () => 'SwiftShader', createShader: () => ({}), shaderSource(x, s) { src.push(s); }, compileShader() {}, getShaderParameter: () => false, createProgram: () => ({}) }, win = {};
+  new Function('window', 'document', read('assets/glass-molecule.js'))(win, { createElement: () => ({ getContext: () => gl }) }); win.AureumMolecule({}, { ink: true });
+  assert.equal(src.length, 2); assert.match(src[1], /uniform float t,z0,sq,by,bl,D,M/);
 });

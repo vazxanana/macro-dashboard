@@ -10,7 +10,7 @@
   function light() { try { var p = JSON.parse(localStorage.getItem('msPrefs') || '{}') || {}; p.theme = 'light'; localStorage.setItem('msPrefs', JSON.stringify(p)); } catch (e) {} }
   // the pages read their colours once, so a switch loads the page again
   window.mxLook = { get: saved, set: function (v) { if (v === saved()) return; keep(v); if (v === 'liquid') light(); location.reload(); } };
-  var own = R.dataset.glass !== undefined;   // a page made in this look (the Toolbox: <html data-glass>) wears it whatever the Profile says
+  var own = R.dataset.glass !== undefined;   // a page made in this look (the Toolbox: <html data-glass>) wears it unless Liquid is on
   if (saved() === 'standard' && !own) return;
   // each theme's typeface (OFL, self-hosted), fetched only when the theme is on
   function face(name, weight, ext, latin) {
@@ -19,8 +19,9 @@
     document.fonts.add(new FontFace(name, latin, { weight: weight, display: 'swap', unicodeRange: 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD' }));
   }
   // "Liquid" (23 Dec 2026, owner's video: "call this theme liquid"): black, white and grey. It has a light and a dark side and follows the
-  // page's own Light / Dark switch, so nothing is held here. A page made in the Deep water look (the Toolbox) keeps that look.
-  if (saved() === 'liquid' && !own) {
+  // page's own Light / Dark switch, so nothing is held here. The pages made in
+  // Deep water (the Toolbox, the Studio, Astraea) wear Liquid too while it is on (24 Dec 2026, owner: "keep improving the liquid theme on all pages").
+  if (saved() === 'liquid') {
     R.dataset.look = 'liquid';
     face('DM Sans', '100 1000', 'url(/assets/fonts/dm-sans-latin-ext-a5d38fe9.woff2)', 'url(/assets/fonts/dm-sans-latin-9fea608a.woff2)');
     var bar = function () {
@@ -29,6 +30,7 @@
     };
     bar(); addEventListener('DOMContentLoaded', bar);
     if (typeof MutationObserver === 'function') new MutationObserver(bar).observe(R, { attributes: true, attributeFilter: ['data-theme'] });
+    if (document.createElement && document.head) { var fx = document.createElement('script'); fx.src = '/assets/mx-liquid-fx.js'; fx.async = true; document.head.appendChild(fx); }   // the ink and the smoke
     return;
   }
   R.dataset.look = 'deep';

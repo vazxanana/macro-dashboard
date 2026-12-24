@@ -63,3 +63,38 @@ test('a two-hour Sunday is no day, a closed market is not "today", and an exact 
   const sat = world('2026-12-19T12:00:00Z', '2026-12-18T00:00:00Z'); assert.match(await say('gold price', sat), /Gold closed at 3,610\.0* on Friday,? 18 December, .*That day’s range/); assert.match(await say('movers', sat), /closed\. Biggest movers on Friday/); assert.doesNotMatch(await say('gold levels', sat), /[Tt]oday/); assert.match(await say('brief me', sat), /Gold closed at/);
   assert.match(await ask('lot size risk $15 with a 75 pip stop on eurusd'), /0\.02 lots/);
 });
+
+// 23 Dec 2026, owner: "Improve the PET": everyday questions, slips of the finger, and never a buy or sell call
+test('everyday questions, typos and feelings are understood', () => {
+  const is = (q, intent, last) => assert.equal(P.parse(q, last)?.intent, intent, q);
+  for (const [q, i] of [['why is gold falling', 'why'], ['what moved gold today', 'why'], ['should i buy gold', 'advice'], ['is it safe to trade now', 'safe'], ['whats on tomorrow', 'news'], ['any red folder today', 'news'], ['am i winning this month', 'results'],
+    ['last 5 trades', 'closed'], ['best trade this week', 'pick'], ['gold vs silver', 'versus'], ['strongest currency', 'strength'], ['how volatile is gold', 'range'], ['fed rate', 'bank'], ["what's inflation", 'econ'], ['i lost 3 trades in a row', 'calm'],
+    ['what is a pullback', 'term'], ['is the market open', 'session'], ['thanks', 'say'], ['gold headlines', 'heads'], ['nasdaq trnd', 'trend'], ['gold levls', 'levels'], ['preço do ouro', 'price']]) is(q, i);
+  is('how far to 3650', 'gap', { intent: 'price', market: 'xau' }); assert.equal(P.parse('how far to 3650'), null, 'no market, no guess');
+  assert.equal(P.parse('is it a good idea to hold'), null, 'a plain word is never "corrected" into a market');
+  for (const q of ['write me a pine script', 'explain my last backtest', 'why', 'what is the market', 'test an engulfing strategy on gold for me']) assert.equal(P.parse(q), null, q);
+});
+test('a size can be given in pieces', async () => {
+  let a = P.parse('calculate lot size for gold'); assert.match(await P.run(a, deps()), /How much money/);
+  a = P.parse('$100', a); assert.match(await P.run(a, deps()), /Where is the stop/);
+  a = P.parse('stop 5', a); assert.match(await P.run(a, deps()), /0\.20 lots/);
+});
+test('why: the move first, headlines as what came with it, and a wrong premise is put right', async () => {
+  const at = new Date(NOW - 36e5).toISOString(), files = { 'macro/market-news.json': { markets: { xau: [{ title: 'Gold climbs as the dollar slips', src: 'X', at }, { title: 'Old story', src: 'X', at: '2026-12-01T00:00:00Z' }] } }, 'macro/events.json': [] };
+  const t = await P.run(P.parse('why is gold falling'), { ...deps(files), bars: async () => ({ bars: Array.from({ length: 30 }, (_, i) => ({ open: 100, high: 102, low: 99, close: i === 29 ? 102 : 100 })) }) }); assert.match(t, /it is up, not down/); assert.match(t, /Gold climbs/); assert.doesNotMatch(t, /Old story/); assert.match(t, /does not prove/);
+  assert.match(await ask('why is gold falling'), /can’t read the headlines/); assert.doesNotMatch(await ask('why is gold falling'), /same time/);
+  assert.match(await ask('should i buy gold', files), /don’t give buy or sell calls[\s\S]*No entry without a stop/);
+});
+test('trades, rates and strength come from the desk’s files only', async () => {
+  const files = { 'obsidian/desk.json': { records: [rec(), rec({ R: -1, status: 'stopped', side: -1 }), rec({ src: 'replay', R: 50 })] }, 'macro/cbrates.json': { rates: { USD: { bank: 'Federal Reserve', rate: 4.125, range: [4, 4.25], chg: 25, changed: '2026-12-10', asOf: '2026-12-15' } } } };
+  assert.match(await ask('best trade this month', files), /\+2\.00R/); assert.match(await ask('worst trade this month', files), /Sell Gold.*−1\.00R/);
+  assert.equal((await ask('last 5 trades', files)).split('\n• ').length, 3); assert.match(await ask('average win this month', files), /average win was \+2\.00R, the average loss −1\.00R/);
+  assert.match(await ask('fed rate', files), /4\.00% to 4\.25%.*up 0\.25/); assert.match(await ask('fed rate', {}), /can’t read/); assert.match(await ask('strongest currency', {}), /strongest first/);
+  for (const i of [null, { intent: 'price', market: 'eurusd' }, { intent: 'why', market: 'xau' }, { intent: 'news' }, { intent: 'pick' }, { intent: 'calm' }, { intent: 'brief' }]) assert.ok(P.next(i).length >= 2);
+});
+
+test('telling me something is conversation, and the line of facts holds nothing private', async () => {
+  for (const q of ['i think gold is going to fall today', 'do you think gold goes up', 'can we talk', 'i was looking at my results and i am not sure what to make of any of it really']) assert.equal(P.parse(q), null, q);
+  assert.ok(P.small(P.parse('hello'))); assert.ok(P.small(P.parse("i'm angry"))); assert.ok(!P.small(P.parse('dxy'))); assert.ok(!P.small(P.parse('gold price')));
+  const m = await P.mood(deps({ 'macro/events.json': [], 'obsidian/desk.json': { records: [rec({ status: 'open' })] } })); assert.match(m, /Gold is 100/); assert.doesNotMatch(m, /R\b.*trade|stop|account/);
+});

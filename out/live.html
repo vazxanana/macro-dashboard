@@ -29,7 +29,7 @@
 <script src="assets/mx-nav.js?v=72befdf5cd" defer></script>
 <script src="assets/ms-dialog.js?v=7a86810dfa" defer></script>
 <script src="assets/ms-num.js?v=9147523925" defer></script>
-<script src="assets/ms-tj.js?v=ff5456f913" defer></script>
+<script src="assets/ms-tj.js?v=8e0dbfc374" defer></script>
 <style>
   /* The Live account page (29 Nov 2026, owner: "set up the risk or edges ... the accounts state and statistics"). Owner only.
      Reads /api/live-settings (settings, the live config), /cdata/live/account.json (the broker's snapshot) and
@@ -558,6 +558,17 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
   #trade-chart { padding:16px; }
 }
 @media(prefers-reduced-motion:reduce) { .pos-rail u { transition:none; } }
+/* a wide screen is used whole (24 Dec 2026, owner: "use better the space you got"): totals, accounts and V3 side by side, the open trades across the page */
+.live-console #main { max-width:2200px; }
+@media(min-width:901px) {
+  .live-console .all-grid > :nth-child(3) { order:3; grid-column:1/-1; } .live-console .all-grid > :nth-child(4) { order:4; grid-column:1/-1; }
+  .live-console #all-open { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
+  .live-console #all-open li:not(.pos-none) { margin:0; padding:16px; border:1px solid var(--lc-line); border-radius:16px; }
+}
+@media(min-width:1400px) {
+  .live-console .all-grid { grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(300px,.8fr); }
+  .live-console .all-grid > :nth-child(4) { order:1; grid-column:auto; align-self:stretch; } .live-console .all-grid > .live-v3-now { order:2; }
+}
 </style>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=675fc71e8d">
@@ -572,19 +583,19 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=3bf23a7d6a" defer></script>
-<link rel="stylesheet" href="/assets/companion.css?v=d4ca374446">
+<link rel="stylesheet" href="/assets/companion.css?v=d3693e847d">
 <script src="/assets/companion-neural.js?v=05ffff5ec0" defer></script>
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
-<script src="/assets/companion-avatar.js?v=50a2e4fb59" defer></script>
+<script src="/assets/companion-avatar.js?v=bb17303aa8" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
-<script src="/assets/pet-desk.js?v=15fdd03b93" defer></script>
-<script src="/assets/pet-tasks.js?v=e5c9f3e810" defer></script>
-<script src="/assets/global-companion.js?v=824ac36e6b" defer></script>
+<script src="/assets/pet-desk.js?v=f6da6e1e5c" defer></script>
+<script src="/assets/pet-tasks.js?v=36dcb76e66" defer></script>
+<script src="/assets/global-companion.js?v=bbe55c4640" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
-<link rel="stylesheet" href="/assets/mx-liquid.css?v=ae857eae7b">
-<script src="/assets/mx-look.js?v=4bec8aefd1"></script>
+<link rel="stylesheet" href="/assets/mx-liquid.css?v=99919ffa46">
+<script src="/assets/mx-look.js?v=b591097515"></script>
 </head>
 <body class="live-console">
 <header class="top">

@@ -1740,7 +1740,7 @@ Tests: `tests/typed-numbers.test.mjs`.
 - **How it connects**: the picture and the sound go straight between the host's browser and each guest's (WebRTC). The site only introduces them: `api/studio.js`
   signs a two-minute ticket (kind `studio`, `api/_battle.js`), `/api/studio-ws` opens the room `studio:<code>` on the existing `BattleRoom` Durable Object,
   `cloudflare/src/studio-room.mjs` passes the connection messages. No new binding or migration, no video bill (rule 5).
-- **Who**: the owner hosts; a signed-in member joins with the link `/studio?room=<code>`. Six guests at most: the host's upload carries one copy each
+- **Who**: the owner hosts; anyone with the link `/studio?room=<code>` joins, signed in or not (owner, 24 Dec 2026: "Anyone with link can join they don't need to have an account"). Without an account they write a name; the host sees "no account" beside it. Removing them also keeps out others without an account from the same network until the session ends (a keyed mark of the address, never the address). 60 tries in ten minutes a network. Six guests at most: the host's upload carries one copy each
   (up to 8 Mbit/s, 24 in all). Anyone may record their own screen. The older live room of Charts Pro (`/pro?live=1`) is unchanged.
 - **Look**: an app, not a page (owner, 23 Dec 2026: "Improve the design to look like an app"). The window is filled once and only the parts scroll: the screen, one bar of icon buttons under it, one side panel
   for people and chat, and a switch between Live and Recordings (cards with a picture taken at the start). On a phone the picture is on top and the buttons are at the thumb. Icons are masks (`--i-*` in `studio.html`);
@@ -1754,7 +1754,7 @@ Tests: `tests/typed-numbers.test.mjs`.
   send. Off by default; the corner and the size are kept in the browser (`studio-cam`). Measured with a moving face: the chart's text as sharp as without, 30 frames a second, about 0.4 Mbit/s more for each guest.
   A recorder ends when its picture is swapped, so every recording is made through the joined picture (`desk()`), and the camera can go on and off in the middle of it. Chrome and Edge only; elsewhere the button is not shown. The
   camera is allowed on this page alone (`vercel.json`). Not tried with a real camera yet.
-- **Pointing and drawing** (owner, 23 Dec 2026: "Do number 2"): Draw on the picture gives a pointer, a pen, an arrow, a zone, three colours, undo, clear and full screen. The host works on the picture in this page, not in
+- **Pointing and drawing** (owner, 23 Dec 2026: "Do number 2"): Draw on the picture gives a pointer, a pen, an arrow, a zone, three colours, drawings that fade by themselves after 4 s (off at first), undo, clear and full screen. The host works on the picture in this page, not in
   the chart's own window; the marks are joined to the picture in the same worker as the camera, so guests and the recording have them with nothing more to send. Places are kept as parts of the picture, so the window's
   size does not matter. A new screen clears them. Guests cannot draw. With the whole screen shared this page would be in its own picture: the page says so and offers no full screen. Chrome and Edge only, as the camera.
 - **Weak lines**: voices go out twice (audio/red), so lost data is seldom heard. Tried and left out, as repeated runs showed no gain: layered video (L1T2, L1T3) and a longer wait before playing (200 ms).
@@ -1765,6 +1765,10 @@ Tests: `tests/typed-numbers.test.mjs`.
   taken out on the speaker's own computer (`assets/studio-voice.js`, RNNoise 0.2 in `assets/vendor/rnnoise`, open source and free; Krisp is paid): 30 ms of delay, loaded
   when a microphone is turned on (2 MB, once), off with a tick in the settings. If it cannot start, the browser's own noise removal is all there is. It needs
   `'wasm-unsafe-eval'`, given to this page alone (`data-wasm` in `studio.html`, `cloudflare/build-page-scripts.mjs`).
+- **Many guests** (`pace()`): the browser encodes the picture anew for each guest. Six guests on a 2560 × 1440 chart filled a four-core computer: 13 to 19 uneven pictures a second. Every 3 s the time spent encoding is read; too much twice running and the pace goes 30, 20, 15, 10, each picture as sharp, and back up when the next step fits.
+  Unevenness went from about 150 ms to 27 on that computer (which also ran the six guests); one guest stays at 30. "Video and movement" is left to the browser, which makes the picture smaller instead.
+- **Sound quality** (measured 23 Dec with a voice-like signal): 64 kbit/s for a voice, where the browser would choose 32, is about 5 dB cleaner from 1 to 8 kHz, for 0.06 Mbit/s more a guest (it goes out twice). A line that is found weak gets 32 again. Every mix goes through a limiter (`bus()`):
+  a voice over a loud video crackled (11% distortion, now 0.5%), one voice alone is untouched. Recordings were measured too, up to 4K: 48 dB or better 0.5 s after a change, so their rate was left alone. Stereo was left out: a class is voices.
 - **Is anyone heard?** (`hear()` in `assets/studio.js`) The microphone's sign fills with the speaker's voice, and a guest who speaks has a ring in the host's list. A microphone that is on and gives nothing at all for
   6 s (its own mute button, a dead input) is told of; the limit lies under the noise of a quiet room. The microphone can be chosen, also while live or recording; the choice is kept in the browser (`studio-mic`), and one
   that is no longer plugged in gives way to the usual one. Not tried with real microphones yet.
@@ -1782,12 +1786,26 @@ Tests: `tests/typed-numbers.test.mjs`.
   when it is closed, and who chose what is never sent. In the room's memory only (idea: BigBlueButton).
 - **Call the trade**: one button asks "What would you do here?" with Buy, Sell and Wait. The host closes it, lets the chart play out, then says which answer was right (`right` in the room). Each guest is told only
   their own score of the session, the host only how many were right; nothing is stored. A question sent while recording marks its moment. The small window has the same steps.
+- **How it goes** (owner, 23 Dec 2026): a guest taps "Got it" or "I'm lost"; the host alone sees it, by name, in the list and the small window. "Lost" stays until the guest takes it back or the host clears it, "Got it" fades
+  after 30 s. While recording, "A student was lost" marks the moment, once a minute at most, without a name.
+- **A weak line**: every 3 s the host's browser looks at what each guest's browser reports (over 8% lost, over 0.6 s there and back, or under 150 kbit/s of room). Three times running and the host is told whose; when it is
+  everyone's, that it may be their own.
+- **Closer up**: a guest zooms into the picture (two fingers, a double tap, the wheel or the buttons, up to 6 times) and drags it. On a phone a whole shared screen is a few centimetres wide. Only their own view changes; Save chart still keeps the whole picture.
+- **Save chart**: a guest keeps the picture as it is, drawings and all, as a PNG on their own device (`keep` in `join()`).
+- **The class in short** (`report()`): when the host ends a session someone came to, a summary shows who came and for how long, the questions with their counts, the chat messages with a question mark and how often someone was lost.
+  Kept in this tab's session storage so a reload does not lose it, and dropped when the session ends; Copy is the way to keep it.
+- **Practice**: a trade called while recording is kept on the recording (`calls`: when, the answers, what was right and when that was said). Played with "Practice" on, it stops there, the watcher answers, and hears what was
+  right only when the recording reaches that moment. "Call the trade" also works alone, while recording without guests. The last score stays on the recording, on this device. "Add a trade here" puts one on any recording already made, and "Set answer" gives one that was called but never answered its right answer.
+- **The practice score**: over all recordings, above the list. Only the first try at each trade counts (`first` on the call), and only Buy, Sell and Wait. No trend or habit is claimed from a few: 20 tries for the trend, 5 wrong ones for the habit. A deleted recording takes its trades with it.
+- **Practice for a student**: a downloaded recording with trades carries them inside the video (`tag` and `untag` in `studio-file.js`: a box at the end that players skip), so it plays anywhere. "Add a video" under Recordings takes such a file, or any MP4 or WebM, and keeps it on that device. The trades and named moments go along;
+  the notes, the chat and anyone's tries never do. What is read from a file is checked (`unpack`), as it may come from anyone. An added video cannot be trimmed. A chat app that shrinks the video drops the box, so the page says to send it as a document.
+- **Trades so far**: a guest who comes late gets the trades already called (`past` in the room), and it stays on the page at the end with their own score. Nobody gets another's answers.
 - **On a recording**: a name, a category, notes, named moments and the session's chat, each line with its time (guests are told); the search reads all of them. A
   recording can be paused (chat in the pause is not kept) and played faster (ideas: Loom, BigBlueButton).
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 83 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 129 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
 
 ## Studio: nothing typed is lost, and an invitation survives signing in (23 Dec 2026)
@@ -1842,3 +1860,53 @@ themes for aureum". Profile → Appearance → Theme now offers Aureum, Deep wat
   dark), falling ones grey. Amber stays for warnings, blue for the first average on the charts. Every text colour is at least 4.5 : 1 on a card (`tests/liquid.test.mjs`).
 - **Typeface**: DM Sans (OFL, self-hosted, loaded only with the theme). The video names Satoshi, whose licence does not allow it in a public repository.
 - The Toolbox and the Studio keep the look they were made in.
+- **Ink, smoke and smoked glass** (24 Dec 2026, owner: "I want the same effect he got like glass Smokey liquid"): `assets/mx-liquid-fx.js`, loaded by
+  `mx-look.js` only with Liquid. One layer behind the page: a drop of ink follows the pointer and breaks into smoke (a small fluid simulation on the
+  graphics card, stops 4 seconds after the last move), two drifting smoke textures, and the word "Aureum." while a view of the Desk or a trade's page wipes
+  in. Cards let it through, blurred; a card that holds a chart is never blurred (it would move the chart's overlays). Pop-ups come up out of a blur.
+  A machine that cannot keep up draws it smaller, then not at all; "reduce motion", "reduce transparency" and the Profile's switch
+  (`mxInk` = `off`) are respected.
+- **Cards that are dark on purpose** (24 Dec 2026, owner's screenshot): the glass rule had turned the Live page's balance block light under its white figures.
+  `.live-hero` is left out of the glass list; a new card with a solid colour of its own must be too. Every page was compared with the glass on and off: no other.
+  The same day the Live page uses a wide screen whole: from 1400 px the totals, the accounts and V3 stand side by side and the open trades run across.
+- **Astraea, the Studio and the Toolbox** (24 Dec 2026, owner: "keep improving the liquid theme on all pages") were navy while the rest of the site was Liquid. While Liquid is on
+  they follow it, light and dark: Astraea and the Studio on their two glass looks (`hydrogen` = light, `glass` = dark), the Toolbox on its own tokens. Every fixed colour in those
+  sheets carries a name with the old colour as its default (`var(--n-161e29,#161e29)`, `--st-*`, `--tb-*`); Liquid sets the names, so the other themes are unchanged. A new
+  fixed colour there needs a name too. Astraea's four older looks stay a choice under Appearance.
+- The trading desks (Obsidian, Mosha, Engulfing, MSNR, ICT) and the week card had a green and a red of their own on the light side; they are ink and grey now. In the desks' calendars a losing
+  day is hatched and a winning one filled. Left in colour on purpose:
+  warnings (amber), the chart's zones, the market badges and flags, the companion.
+
+## The companion talks like a person, and understands everyday questions (23 Dec 2026, owner: "Improve the PET", then "Should be able to have human conversation with him")
+A hundred everyday sentences were tried: about 6 in 10 found no answer of its own ("why is gold falling", "thanks", "last 5 trades").
+- **Conversation** (`api/_hyperion.js` `talkSystem`, `talkPrompt`, `decodeTalk`; the page sends `talk: true`). Free text that is no command and no desk
+  question goes to the same no-charge chat route as before with a person's tone. `WORK` keeps sentences about tests, scripts, indicators and commands
+  with the planner that can act. **Memory**: the last 10 turns of this talk (what was typed in conversation and what it answered), the owner's account
+  only, kept in the tab for an hour (`aureum.pet.talk.v1:`), cleared with the chat. Never sent: saved chats, desk answers, results, trades, files. The
+  other accounts send the current message only, after their consent box, as its label says. The backup route may keep what it receives, so it gets
+  the current message alone. `now` = one line of public facts (time, gold, sessions, next release: `mood()` in `assets/pet-desk.js`).
+  It never gives a buy or sell call and says it is software. When the chat cannot be reached, small talk and a bad day have ready answers
+  (`CHAT`, `FEEL`), and anything else gets a line and three things it can answer.
+- **Desk questions** (`assets/pet-desk.js`, no model, no cost): why a market moves (the move first, headlines and releases as what came with it, a wrong
+  premise put right), headlines, "should I buy" (facts, never a call), safe to trade, tomorrow's news, last / best / worst trades, averages, distance to
+  a price, the day's range, two markets compared, currency strength, central bank rates, US figures, 26 trading words, a size given in pieces, slips
+  of the finger (`mend`, only when the sentence was not understood).
+- **Tasks** (`assets/pet-tasks.js`): Explore's tools (trap spotter, chart twin, two futures, big days, clip, honest odds), structure, zoom, picture,
+  "tell me when London opens", "hide". "Undo that" switches the Explore tools back too.
+- **Tap next**: three whole commands under the newest reply (`next()`); `tests/pet-tasks.test.mjs` proves that each one is understood.
+- Not changed: Astraea's own panel (`/tester`) keeps its planner. No order code anywhere.
+- **The window** (24 Dec 2026, owner: "and the design aswell"; the "third design" block at the end of `assets/companion.css`). Every colour comes from the
+  page's tokens (`--w-*` from `--au-*`), so it is light on a light page and follows the tint, Liquid and Deep water; on Charts Pro it is that page's neutral
+  surface. One header: his face, his name, the page and market he looks at, "Tools & settings" (three dots) and Minimise. Before the first word a greeting in
+  the reader's own hour and the quick commands; afterwards they wait behind the + (`.ac-more`, `data-commands`). His replies are plain text, the reader's are
+  bubbles; the send, stop and + buttons stand inside one round field; "Ready" is not shown (`data-quiet`). A new part of the window takes `--w-*`, never a
+  colour of its own. Astraea's panel (`#hyperionPanel`) keeps its own look.
+  Then ("Continue and better design", "use liquid glass smoke theme from the accounts theme") the window became **smoked glass** (the last block of the
+  stylesheet): the Liquid theme's black, white and grey (`assets/mx-liquid.css`) on every page and in every look, a blurred pane, two smoke textures that drift
+  inside it (`.ac-sky`) and a drop of ink that trails the pointer (`.ac-ink`). A gain is the strong ink and a loss the grey one, always with its sign. The first
+  commands are tiles with a drawing (`ICONS`), under the greeting stand two live facts from `mood()` (`lookAround`, `.ac-glance`; nothing shows when they cannot be
+  read), his face stands beside each reply, and a price sentence is drawn as a card (`priceCard`); the sentence stays for a screen reader and "Copy latest reply".
+- **His skin is moving ink and smoke with sharp eyes** (24 Dec 2026, owner): `INK` in `assets/glass-molecule.js`, a flat shader drawn on the page and in the greeting,
+  on Astraea too (the pets are shared). Smoke is dark on a light page and pale on a dark one, with a trace of the pet's own colour; the eyes blink, follow the pointer,
+  close to slits asleep, turn green on a result and red on a fault. The "Skin" button goes on to the bubbles and the original (`aureum.pet.skin.v2`, so everyone starts
+  on ink once). It is light enough to run without a graphics card; still with reduced motion or "Quiet FX".
