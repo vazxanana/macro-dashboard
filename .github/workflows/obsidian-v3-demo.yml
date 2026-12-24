@@ -70,4 +70,13 @@ jobs:
         run: |
           # after 4 h 50 the next run starts, so that it is ready before this one ends
           ( sleep 17400; for a in 1 2 3; do gh workflow run obsidian-v3-demo.yml --ref main -R "${{ github.repository }}" && break; sleep 20; done ) &
-          node --max-old-space-size=1024 --max-semi-space-size=64 --no-flush-bytecode council/obsidian-v3-demo-job.mjs "$RUNNER_TEMP/v3.json" 62
+          code=0
+          node --max-old-space-size=1024 --max-semi-space-size=64 --no-flush-bytecode council/obsidian-v3-demo-job.mjs "$RUNNER_TEMP/v3.json" 62 > >(tee "$RUNNER_TEMP/v3.log") || code=$?
+          # a holiday (24 Dec 2026): gold and the Nasdaq shut early at different times, so their last candles do not meet and V3 rightly
+          # refuses to start. It waits and starts again until they do; the timer alone came hours late. Any other stop stays a failure.
+          if [ "$code" != 0 ] && grep -q '"reason":"model-prewarm-seed-unverified"' "$RUNNER_TEMP/v3.log"; then
+            echo "::notice::The two markets' last candles do not meet (a holiday close). Trying again in 10 minutes."
+            sleep 600
+            for a in 1 2 3; do gh workflow run obsidian-v3-demo.yml --ref main -R "${{ github.repository }}" && exit 0; sleep 20; done
+          fi
+          exit "$code"
