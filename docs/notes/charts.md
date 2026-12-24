@@ -2369,3 +2369,22 @@ watchlist or one group. Each market's candles are read once at the press of the 
 finished candle and for how many candles they have. Sorted by the newest first; a press opens the market on that timeframe, and the last search stays until the
 page is reloaded. A market that could not be read, or has too few candles, is counted and said, never shown as "no". Coins are left out on 30 minutes (no such candles).
 Checked by `tests/cp-rules.test.mjs` and `scripts/audit/charts-pro-condition-alerts.cjs`. Not tested: the live candle feed with all 80 markets at once.
+
+## Charts Pro: Renko, range bars, line break, Kagi, point and figure (24 Dec 2026)
+The owner's "do all" list. Five chart types built from price, not time: `assets/cp-types.js` (pure `build`, plus `series`, which draws Kagi and point and figure).
+- **What they are made of**: the finished candles of the chosen timeframe. A finished brick never changes when candles are added; the last one is still forming and
+  follows the running price. Range bars walk a candle open, low, high, close when it rose and open, high, low, close when it fell: an assumption, there are no ticks.
+- **The box**: the middle true range of the last 300 finished candles, made round, times Small / Normal / Large / Very large (`S.bx`). Measured once a market, timeframe
+  and replay, so neither more history nor a replay's hidden candles change it. A Renko turn takes two boxes, a Kagi turn two, point and figure three.
+- **`shown(c)` is what the chart draws, `raw(c)` the time candles.** Indicators and drawings read the bricks; price alerts (`cx.raw` in `ms-draw.js`), the CSV file, the
+  companion's facts and the mood read the candles. The markup, session shading and the compare line are off on these types. The strategy tester, Explore, market phase and
+  similar moves put the chart back on candles and say so.
+- Checked by `tests/cp-types.test.mjs` and `scripts/audit/charts-pro-price-types.cjs` (1440 and 390 px). Not tested: the live price stream.
+
+## Charts Pro: 31 more built-in indicators (24 Dec 2026)
+The owner's "do all" list. 70 built-in studies now (39 before, 19 of those copied from the Desk). New: SMMA, DEMA, TEMA, VWMA, LSMA, ALMA, envelope, Alligator, pivot points (day,
+week or month before), ROC, momentum, PPO, TRIX, TSI, ultimate oscillator, Chande momentum, Connors RSI, Coppock, KST, relative vigor, Elder ray, vortex, Bollinger %B
+and band width, standard deviation, mass index, accumulation / distribution, Chaikin oscillator, price volume trend, force index, ease of movement.
+All in `assets/cp-core.js` (`X` and `IND`), so condition alerts and "Find markets" offer them too, except those that add up from the first candle (`cum`: pivots, A/D,
+Chaikin, PVT). Volume is the feed's tick volume except for coins. The volume ones say so in their name. The formulas are the published ones; compared by hand-worked values
+in `tests/charts-pro.test.mjs`, not against TradingView's own output.

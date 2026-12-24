@@ -638,3 +638,15 @@ test('22 Dec 2026, replay: the side it hides is shaded while a start is chosen, 
   assert.ok(js.includes('function shadePaint(c)') && js.includes('data-rp="pick"') && js.includes("j > R.at"), 'going back never shows a later candle');
   assert.match(css, /\.cp-rps \{[^}]*pointer-events: none/, 'the shade takes no click from the chart');
 });
+test('the second set of indicators (24 Dec 2026): hand-worked values', () => {
+  const mk = (L, v = 1) => L.map((c, i) => ({ time: i * 3600, open: c - 1, high: c + 1, low: c - 1, close: c, volume: v })), out = (k, b, p) => C.IND[k].out(b, { ...Object.fromEntries(C.IND[k].p.map(([a, , d]) => [a, d])), ...p }).map((o) => o.v), up = mk(Array.from({ length: 200 }, (_, i) => 100 + i)), z = 199;
+  // on a straight line an average without delay sits on the price
+  for (const k of ['dema', 'tema', 'lsma']) near(out(k, up)[0][z], 299, 1e-6); near(out('smma', mk([1, 2, 3, 7]), { n: 3 })[0][3], (2 * 2 + 7) / 3); near(out('vwma', [{ ...mk([10])[0], volume: 1 }, { ...mk([10, 20])[1], volume: 3 }], { n: 2 })[0][1], 17.5);
+  near(out('lsma', mk([1, 2, 6]), { n: 3 })[0][2], 5.5); near(out('roc', up, { n: 100 })[0][z], 100 * 100 / 199); near(out('mom', up)[0][z], 10); near(out('cmo', up)[0][z], 100); near(out('cmo', mk([5, 6, 5, 6, 5]), { n: 4 })[0][4], 0); near(out('uo', up)[0][z], 50, 1e-6);
+  near(out('tsi', up)[0][z], 100); near(out('env', mk([100, 100]), { n: 2, k: 2 })[1][1], 102); near(out('bbp', mk([1, 1, 4]), { n: 3, k: 1 })[0][2], (4 - (2 - Math.SQRT2)) / (2 * Math.SQRT2)); near(out('bbw', mk([1, 1, 4]), { n: 3, k: 1 })[0][2], 100 * 2 * Math.SQRT2 / 2); near(out('mass', up)[0][z], 25);
+  const v = out('vortex', up); near(v[0][z], 1.5); near(v[1][z], 0.5); near(out('rvgi', up)[0][z], 0.5); near(out('elder', up)[0][z] - out('elder', up)[1][z], 2); near(out('force', up)[0][z], 1); near(out('eom', up)[0][z], 20000);
+  assert.deepEqual(out('ad', [{ time: 0, open: 1, high: 4, low: 0, close: 3, volume: 10 }])[0], [5]); near(out('pvt', mk([10, 11, 11], 10))[0][2], 1); near(out('cho', mk([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]))[0][10], 0);
+  const c = out('crsi', up)[0][z]; near(c, 200 / 3, 0.01); near(out('gator', up)[2][z], out('smma', up, { n: 5 })[0][z - 3], 1e-6);
+  // yesterday high 12, low 8, close 10: pivot 10, R1 12, S1 8, R2 14, S2 6; nothing on the first day
+  const d = [{ time: 0, open: 9, high: 12, low: 8, close: 10, volume: 1 }, { time: 86400 * 2, open: 10, high: 30, low: 10, close: 20, volume: 1 }], P = out('piv', d); assert.deepEqual(P.map((x) => x[1]), [10, 12, 8, 14, 6]); assert.equal(P[0][0], null);
+});
