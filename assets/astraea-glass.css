@@ -3,14 +3,14 @@
    is chosen or runs. Colours, surfaces and type only: the layout is untouched. The light "Hydrogen glass" and the older looks stay under Appearance. */
 html:root:root body[data-astraea-native][data-astraea-mode=glass]{
  color-scheme:dark;
- --au-bg:#161e29;--au-solid:#2b3441;--au-surface:rgba(228,234,244,.115);--au-surface-2:rgba(228,234,244,.16);--au-well:rgba(228,234,244,.07);
+ --au-bg:var(--n-161e29,#161e29);--au-solid:var(--n-2b3441,#2b3441);--au-surface:rgba(228,234,244,.115);--au-surface-2:rgba(228,234,244,.16);--au-well:rgba(228,234,244,.07);
  --au-line:rgba(228,234,244,.09);--au-line-strong:rgba(228,234,244,.17);--au-line-soft:rgba(228,234,244,.05);
- --au-ink:#f4f7ff;--au-ink-2:#d3dae6;--au-ink-3:#c4cddb;--au-accent:#a9c8ff;--au-primary:#fff;--au-on-primary:#161e29;--au-info:#a9c8ff;
- --au-gain:#86e8c4;--au-loss:#ffb0b5;--au-warn:#efc572;--au-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 30px 60px -40px rgba(4,8,16,.8);
+ --au-ink:var(--n-f4f7ff,#f4f7ff);--au-ink-2:var(--n-d3dae6,#d3dae6);--au-ink-3:var(--n-c4cddb,#c4cddb);--au-accent:var(--n-a9c8ff,#a9c8ff);--au-primary:#fff;--au-on-primary:var(--n-161e29,#161e29);--au-info:var(--n-a9c8ff,#a9c8ff);
+ --au-gain:var(--n-86e8c4,#86e8c4);--au-loss:var(--n-ffb0b5,#ffb0b5);--au-warn:var(--n-efc572,#efc572);--au-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 30px 60px -40px rgba(4,8,16,.8);
  --qs-canvas:transparent;--qs-panel:var(--au-surface);--qs-raised:var(--au-surface-2);--qs-line:var(--au-line);--qs-edge:var(--au-line-strong);
- --qs-ink:var(--au-ink);--qs-muted:var(--au-ink-2);--qs-data:var(--au-ink-2);--qs-accent:var(--au-accent);--qs-primary:#fff;--qs-on-primary:#161e29;
- --lab-bg:#161e29;--lab-frame:transparent;--lab-card:var(--au-surface);--lab-tile:var(--au-surface-2);--lab-ink:var(--au-ink);--lab-dim:var(--au-ink-2);
- --lab-line:var(--au-line);--lab-hatch:rgba(228,234,244,.08);--lab-bar:#9aa6b8;--lab-acc:var(--au-accent);--lab-acc-hi:#fff;--lab-acc-ink:#161e29;--lab-warn:var(--au-warn);--lab-up:#86e8c4;--lab-dn:#ffb0b5;
+ --qs-ink:var(--au-ink);--qs-muted:var(--au-ink-2);--qs-data:var(--au-ink-2);--qs-accent:var(--au-accent);--qs-primary:#fff;--qs-on-primary:var(--n-161e29,#161e29);
+ --lab-bg:var(--n-161e29,#161e29);--lab-frame:transparent;--lab-card:var(--au-surface);--lab-tile:var(--au-surface-2);--lab-ink:var(--au-ink);--lab-dim:var(--au-ink-2);
+ --lab-line:var(--au-line);--lab-hatch:rgba(228,234,244,.08);--lab-bar:var(--n-9aa6b8,#9aa6b8);--lab-acc:var(--au-accent);--lab-acc-hi:#fff;--lab-acc-ink:var(--n-161e29,#161e29);--lab-warn:var(--au-warn);--lab-up:var(--n-86e8c4,#86e8c4);--lab-dn:var(--n-ffb0b5,#ffb0b5);
  --lab-mono:"Urbanist","Inter",system-ui,sans-serif;--sans:"Urbanist","Inter",system-ui,sans-serif;--au-font:var(--sans);--au-font-ui:var(--sans);
  font-family:var(--sans)!important;color:var(--au-ink)!important;
  background:
@@ -18,13 +18,13 @@ html:root:root body[data-astraea-native][data-astraea-mode=glass]{
   radial-gradient(760px 640px at -4% 6%,rgba(140,144,148,.34),transparent 72%),
   radial-gradient(620px 480px at 16% 88%,rgba(126,135,150,.22),transparent 72%),
   radial-gradient(760px 620px at 104% 46%,rgba(44,74,122,.42),transparent 72%),
-  linear-gradient(180deg,#243041,#18212d 52%,#10181e)!important;
+  linear-gradient(180deg,var(--n-243041,#243041),var(--n-18212d,#18212d) 52%,var(--n-10181e,#10181e))!important;
  background-attachment:fixed!important}
 html:root:root body[data-astraea-mode=glass] :is(#app,#tt){background:transparent!important;color:var(--au-ink)}
 html:root:root body[data-astraea-native][data-astraea-mode=glass] .frame>:is(header.top,footer#sbar.sbar){background:rgba(228,234,244,.1)!important;border-color:var(--au-line)!important;color:var(--au-ink-2);backdrop-filter:blur(18px)}
 html:root:root body[data-astraea-mode=glass] header.top .hdr-sw{background:rgba(228,234,244,.1)!important;border-color:var(--au-line)!important;border-radius:999px!important}
 html:root:root body[data-astraea-mode=glass] header.top .hdr-sw :is(a,button){color:var(--au-ink-2)!important;border-radius:999px!important}
-html:root:root body[data-astraea-mode=glass] header.top .hdr-sw [aria-current]{background:#fff!important;color:#161e29!important}
+html:root:root body[data-astraea-mode=glass] header.top .hdr-sw [aria-current]{background:#fff!important;color:var(--n-161e29,#161e29)!important}
 /* frosted panels */
 html:root:root body[data-astraea-mode=glass] #app :is(#athosTabs,.workspace-context,.run-studio,.studio-launch,.studio-evidence,.kpis,#studio,#setup,.research-directory,#athosGrid>section,#athosGrid>aside,.card,.panel){
  background:var(--au-surface)!important;border:1px solid rgba(228,234,244,.07)!important;border-radius:34px!important;box-shadow:var(--au-shadow),0 0 0 1px var(--au-line-soft)!important;color:var(--au-ink)}
@@ -41,15 +41,15 @@ html:root:root body[data-astraea-mode=glass] #app :is(button,.btn):disabled{opac
 html:root:root body[data-astraea-mode=glass] #app :is(textarea,#pineSource,pre){background:rgba(228,234,244,.1)!important;color:var(--au-ink)!important;border-color:var(--au-line)!important;border-radius:16px!important}
 html:root:root body[data-astraea-mode=glass] #app #athosTabs .at-main :is(button,a){background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:var(--au-ink-2)!important}
 html:root:root body[data-astraea-mode=glass] #app :is(#athosTabs .at-main button[aria-selected=true],button[aria-pressed=true],[role=tab][aria-selected=true]){
- background:#fff!important;color:#161e29!important;border-color:transparent!important;box-shadow:0 8px 18px -10px rgba(30,40,64,.5)!important}
+ background:#fff!important;color:var(--n-161e29,#161e29)!important;border-color:transparent!important;box-shadow:0 8px 18px -10px rgba(30,40,64,.5)!important}
 html:root:root body[data-astraea-mode=glass] #app :is(.btn.primary,.primary,#run,#studioRun,.run-primary,.studio-run,[data-primary]),
-html:root:root body[data-astraea-mode=glass] #app .run-workflow button[data-tone=primary]{background:#fff!important;color:#161e29!important;border-color:transparent!important;box-shadow:0 12px 28px -14px rgba(200,220,255,.6)!important}
-html:root:root body[data-astraea-mode=glass] #app :is(.btn.primary,.primary,#run,#studioRun,.run-primary,.studio-run) *{color:#161e29!important}
-html:root:root body[data-astraea-mode=glass] #astraeaAppearance .appearance-pop{background:#2b3441;border-radius:18px}
-html:root:root body[data-astraea-mode=glass] .ai-allowance>:not(summary){background:#2b3441;color:var(--au-ink)}
+html:root:root body[data-astraea-mode=glass] #app .run-workflow button[data-tone=primary]{background:#fff!important;color:var(--n-161e29,#161e29)!important;border-color:transparent!important;box-shadow:0 12px 28px -14px rgba(200,220,255,.6)!important}
+html:root:root body[data-astraea-mode=glass] #app :is(.btn.primary,.primary,#run,#studioRun,.run-primary,.studio-run) *{color:var(--n-161e29,#161e29)!important}
+html:root:root body[data-astraea-mode=glass] #astraeaAppearance .appearance-pop{background:var(--n-2b3441,#2b3441);border-radius:18px}
+html:root:root body[data-astraea-mode=glass] .ai-allowance>:not(summary){background:var(--n-2b3441,#2b3441);color:var(--au-ink)}
 @media(max-width:700px){body[data-astraea-mode=glass]::before{width:120px;height:108px;right:-30px}
  html:root:root body[data-astraea-mode=glass] #app :is(.workspace-context,.run-studio){border-radius:20px!important}}
-@media(prefers-reduced-transparency:reduce){html:root:root body[data-astraea-native][data-astraea-mode=glass]{--au-surface:#2b3441;--au-surface-2:#374150}}
+@media(prefers-reduced-transparency:reduce){html:root:root body[data-astraea-native][data-astraea-mode=glass]{--au-surface:var(--n-2b3441,#2b3441);--au-surface-2:var(--n-374150,#374150)}}
 /* what the older looks paint dark by id: the chart, the status bar, the step bar, stat tiles, editor, dialogs */
 html:root:root:root body[data-astraea-native][data-astraea-mode=glass] .frame>:is(header.top,footer#sbar.sbar){background:rgba(228,234,244,.1)!important;color:var(--au-ink-2)!important;border-color:var(--au-line)!important}
 html:root:root:root body[data-astraea-native][data-astraea-mode=glass] footer#sbar.sbar *{color:var(--au-ink-2)!important}
@@ -57,57 +57,57 @@ html:root:root:root body[data-astraea-mode=glass] #app #multiChartGrid #priceDes
 html:root:root:root body[data-astraea-mode=glass] #app #priceDesk :is(.chart-empty,.chart-stage,.price-stage,svg,canvas){background-color:rgba(228,234,244,.1)!important;background-image:none!important}
 html:root:root:root body[data-astraea-mode=glass] #app :is(#sub-test,#athosGrid .run-workflow nav){background:rgba(228,234,244,.09)!important;border-color:var(--au-line)!important;border-radius:999px!important}
 html:root:root:root body[data-astraea-mode=glass] #app #sub-test button:not([aria-selected=true]):not(.pri):not([data-tone=primary]){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
-html:root:root:root body[data-astraea-mode=glass] #app :is(#workflowRun,#sub-test button.pri,#athosGrid .run-workflow button.pri,#athosGrid .btn.pri,.at-actions .pri,.terminal-actions .pri){background:#fff!important;color:#161e29!important;border-color:transparent!important;box-shadow:0 12px 28px -14px rgba(200,220,255,.6)!important}
-html:root:root:root body[data-astraea-mode=glass] #app :is(#workflowRun,#athosGrid .btn.pri) *{color:#161e29!important}
+html:root:root:root body[data-astraea-mode=glass] #app :is(#workflowRun,#sub-test button.pri,#athosGrid .run-workflow button.pri,#athosGrid .btn.pri,.at-actions .pri,.terminal-actions .pri){background:#fff!important;color:var(--n-161e29,#161e29)!important;border-color:transparent!important;box-shadow:0 12px 28px -14px rgba(200,220,255,.6)!important}
+html:root:root:root body[data-astraea-mode=glass] #app :is(#workflowRun,#athosGrid .btn.pri) *{color:var(--n-161e29,#161e29)!important}
 html:root:root:root body[data-astraea-mode=glass] #app .studio-metrics>div{background:rgba(228,234,244,.1)!important;border-color:var(--au-line)!important;border-radius:16px!important}
 html:root:root:root body[data-astraea-mode=glass] #app .studio-metrics :is(dt,dd){color:var(--au-ink)!important}
 html:root:root:root body[data-astraea-mode=glass] #app .studio-state{color:var(--au-ink)!important;border-color:var(--au-line-strong)!important}
-html:root:root:root body[data-astraea-mode=glass] #app :is(.editor-shell,.editor-toolbar,.native-code,.research-welcome,.research-breadcrumb,.ai-allowance-pop){background:#2b3441!important;color:var(--au-ink)!important;border-color:var(--au-line)!important}
+html:root:root:root body[data-astraea-mode=glass] #app :is(.editor-shell,.editor-toolbar,.native-code,.research-welcome,.research-breadcrumb,.ai-allowance-pop){background:var(--n-2b3441,#2b3441)!important;color:var(--au-ink)!important;border-color:var(--au-line)!important}
 html:root:root:root body[data-astraea-mode=glass] #app :is(#pineSource,#idea,#aiCodePreview){background:rgba(228,234,244,.12)!important;color:var(--au-ink)!important;caret-color:var(--au-ink)}
-html:root:root:root body[data-astraea-mode=glass] dialog:is(#commandDialog,#chartToolDialog,.astraea-private-review,#mx-workspaces){background:#2b3441!important;color:var(--au-ink)!important;border-color:var(--au-line-strong)!important;border-radius:34px}
-html:root:root:root body[data-astraea-mode=glass] dialog:is(#commandDialog,#chartToolDialog,.astraea-private-review,#mx-workspaces) :is(input,textarea,button){background:#2b3441!important;color:var(--au-ink)!important;border-color:var(--au-line)!important}
+html:root:root:root body[data-astraea-mode=glass] dialog:is(#commandDialog,#chartToolDialog,.astraea-private-review,#mx-workspaces){background:var(--n-2b3441,#2b3441)!important;color:var(--au-ink)!important;border-color:var(--au-line-strong)!important;border-radius:34px}
+html:root:root:root body[data-astraea-mode=glass] dialog:is(#commandDialog,#chartToolDialog,.astraea-private-review,#mx-workspaces) :is(input,textarea,button){background:var(--n-2b3441,#2b3441)!important;color:var(--au-ink)!important;border-color:var(--au-line)!important}
 html:root:root:root body[data-astraea-mode=glass] #app #athosGrid :is(.btn,button,select,input:not([type=range]):not([type=checkbox]):not([type=radio])):not(#_){border-radius:999px!important}
 /* the last fixed colours of the older looks: chart paint, pale gains and losses, icon tiles, tall buttons */
-html:root:root body[data-astraea-mode=glass]{--qw-plus:var(--au-gain,#86e8c4);--qw-minus:var(--au-loss,#ffb0b5);--hz-on:#fff}
-html:root:root:root body[data-astraea-mode=glass] #app :is(.up,b.up,td.up):not(svg *){color:#86e8c4!important}
-html:root:root:root body[data-astraea-mode=glass] #app :is(.dn,b.dn,td.dn):not(svg *){color:#ffb0b5!important}
+html:root:root body[data-astraea-mode=glass]{--qw-plus:var(--au-gain,var(--n-86e8c4,#86e8c4));--qw-minus:var(--au-loss,var(--n-ffb0b5,#ffb0b5));--hz-on:#fff}
+html:root:root:root body[data-astraea-mode=glass] #app :is(.up,b.up,td.up):not(svg *){color:var(--n-86e8c4,#86e8c4)!important}
+html:root:root:root body[data-astraea-mode=glass] #app :is(.dn,b.dn,td.dn):not(svg *){color:var(--n-ffb0b5,#ffb0b5)!important}
 html:root:root:root body[data-astraea-mode=glass] #app svg rect:is([fill="#141415"],[fill="#14161a"],[fill="#1B1B1B"]){fill:transparent}
 html:root:root:root body[data-astraea-mode=glass] #app svg :is([stroke="#292929"],[stroke="#363636"]){stroke:rgba(228,234,244,.09)}
-html:root:root:root body[data-astraea-mode=glass] #app svg text:is([fill="#a6a6aa"],.qsvg text,.qd-s text){fill:#c4cddb}
-html:root:root:root body[data-astraea-mode=glass] #app :is(.qsvg,.qd-s) text{fill:#c4cddb!important}
+html:root:root:root body[data-astraea-mode=glass] #app svg text:is([fill="#a6a6aa"],.qsvg text,.qd-s text){fill:var(--n-c4cddb,#c4cddb)}
+html:root:root:root body[data-astraea-mode=glass] #app :is(.qsvg,.qd-s) text{fill:var(--n-c4cddb,#c4cddb)!important}
 html:root:root:root body[data-astraea-mode=glass] #app #multiChartGrid :is(#priceDesk,.comparison-pane){border-color:var(--au-line)!important;border-radius:18px!important}
 html:root:root:root body[data-astraea-mode=glass] #app .replay-pane-head{background:rgba(228,234,244,.12)!important;border-color:var(--au-line)!important;color:var(--au-ink)!important}
-html:root:root:root body[data-astraea-mode=glass] #app :is(.replay-pane-number,.metric-icon,#k-ret .metric-icon){background:rgba(228,234,244,.18)!important;color:#f4f7ff!important}
+html:root:root:root body[data-astraea-mode=glass] #app :is(.replay-pane-number,.metric-icon,#k-ret .metric-icon){background:rgba(228,234,244,.18)!important;color:var(--n-f4f7ff,#f4f7ff)!important}
 html:root:root:root body[data-astraea-mode=glass] #app #athosGrid :is(button.st-b,.qr-r button,#toolsGrid button,#toolsGrid [data-open]):not(#_){border-radius:14px!important}
 html:root:root:root body[data-astraea-mode=glass] #app p#what.meta{background:transparent!important;color:var(--au-ink-2)!important}
-html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app :is(#out,#kpis,#desktopDiagnostics,#desktopTradesEmpty,#desktopResultHeadline,#researchBaseline,#aiRunReview,#strategies,#tools,#pybox){--qw-plus:#86e8c4;--qw-minus:#ffb0b5}
-html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app :is(#out,#kpis,#desktopDiagnostics) .up{color:#86e8c4!important}
-html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app :is(#out,#kpis,#desktopDiagnostics) .dn{color:#ffb0b5!important}
+html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app :is(#out,#kpis,#desktopDiagnostics,#desktopTradesEmpty,#desktopResultHeadline,#researchBaseline,#aiRunReview,#strategies,#tools,#pybox){--qw-plus:var(--n-86e8c4,#86e8c4);--qw-minus:var(--n-ffb0b5,#ffb0b5)}
+html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app :is(#out,#kpis,#desktopDiagnostics) .up{color:var(--n-86e8c4,#86e8c4)!important}
+html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app :is(#out,#kpis,#desktopDiagnostics) .dn{color:var(--n-ffb0b5,#ffb0b5)!important}
 /* the assistant panel in the same glass: one light surface, ink text, the dark pill for Send */
 html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole{
- --sat-bg:#26303d;--sat-rail:#2b3441;--sat-line:rgba(228,234,244,.12);--sat-muted:#c4cddb;--sat-ink:#f4f7ff;--pet-accent:#f4f7ff;--vault-bg:#2b3441;--vault-line:rgba(228,234,244,.12);--vault-ink:#f4f7ff;--vault-muted:#c4cddb;
- background:radial-gradient(420px 320px at 70% -6%,rgba(70,116,182,.7),transparent 70%),linear-gradient(165deg,#4b5056,#26303d 45%,#18212d)!important;color:#f4f7ff!important;border:1px solid rgba(228,234,244,.07)!important;border-radius:36px!important;box-shadow:0 30px 70px -24px rgba(30,40,64,.55)!important}
-html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole :is(header,.saturn-desk-tools,.saturn-desk-composer,.ac-vault,.ac-vault-bar,.pet-body,#hyperionForm,.pet-footer,.saturn-desk-options,.ac-insight,.ac-mood-controls){background:transparent!important;border-color:rgba(228,234,244,.07)!important;color:#f4f7ff!important;box-shadow:none!important}
-html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole :is(.saturn-desk-options,.ac-insight){background:#2b3441!important;border-radius:16px!important;box-shadow:0 18px 40px -18px rgba(30,40,64,.5)!important}
+ --sat-bg:var(--n-26303d,#26303d);--sat-rail:var(--n-2b3441,#2b3441);--sat-line:rgba(228,234,244,.12);--sat-muted:var(--n-c4cddb,#c4cddb);--sat-ink:var(--n-f4f7ff,#f4f7ff);--pet-accent:var(--n-f4f7ff,#f4f7ff);--vault-bg:var(--n-2b3441,#2b3441);--vault-line:rgba(228,234,244,.12);--vault-ink:var(--n-f4f7ff,#f4f7ff);--vault-muted:var(--n-c4cddb,#c4cddb);
+ background:radial-gradient(420px 320px at 70% -6%,rgba(70,116,182,.7),transparent 70%),linear-gradient(165deg,var(--n-4b5056,#4b5056),var(--n-26303d,#26303d) 45%,var(--n-18212d,#18212d))!important;color:var(--n-f4f7ff,#f4f7ff)!important;border:1px solid rgba(228,234,244,.07)!important;border-radius:36px!important;box-shadow:0 30px 70px -24px rgba(30,40,64,.55)!important}
+html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole :is(header,.saturn-desk-tools,.saturn-desk-composer,.ac-vault,.ac-vault-bar,.pet-body,#hyperionForm,.pet-footer,.saturn-desk-options,.ac-insight,.ac-mood-controls){background:transparent!important;border-color:rgba(228,234,244,.07)!important;color:var(--n-f4f7ff,#f4f7ff)!important;box-shadow:none!important}
+html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole :is(.saturn-desk-options,.ac-insight){background:var(--n-2b3441,#2b3441)!important;border-radius:16px!important;box-shadow:0 18px 40px -18px rgba(30,40,64,.5)!important}
 html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole:not([data-saturn-desk]) #hyperionForm{background:rgba(228,234,244,.06)!important}
-html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole :is(strong,label,p,small,summary,span):not(button *):not(.pet-message[data-role=user] *){color:#f4f7ff!important}
-html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole :is(small,label,.pet-intro,#hyperionStatus,.pet-group):not(button *):not(.pet-message *){color:#c4cddb!important}
-html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole :is(button,.saturn-desk-summary,.pet-context span){background:rgba(228,234,244,.12)!important;color:#f4f7ff!important;border:1px solid rgba(228,234,244,.07)!important;border-radius:999px!important;font-family:Urbanist,Inter,system-ui,sans-serif!important}
+html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole :is(strong,label,p,small,summary,span):not(button *):not(.pet-message[data-role=user] *){color:var(--n-f4f7ff,#f4f7ff)!important}
+html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole :is(small,label,.pet-intro,#hyperionStatus,.pet-group):not(button *):not(.pet-message *){color:var(--n-c4cddb,#c4cddb)!important}
+html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole :is(button,.saturn-desk-summary,.pet-context span){background:rgba(228,234,244,.12)!important;color:var(--n-f4f7ff,#f4f7ff)!important;border:1px solid rgba(228,234,244,.07)!important;border-radius:999px!important;font-family:Urbanist,Inter,system-ui,sans-serif!important}
 html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole button:hover:not(:disabled){background:rgba(228,234,244,.18)!important}
-html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole :is(.pet-submit,.ac-vault-primary,.ac-vault-bar button:first-of-type){background:#fff!important;color:#161e29!important;border-color:transparent!important}
-html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole :is(.pet-submit,.ac-vault-primary,.ac-vault-bar button:first-of-type):hover:not(:disabled){background:#e4eaf4!important}
-html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole :is(textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]),select){background:rgba(228,234,244,.12)!important;color:#f4f7ff!important;border:1px solid rgba(228,234,244,.18)!important;border-radius:16px!important;opacity:1}
-html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole textarea::placeholder{color:#bac4d4;opacity:1}
-html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionTranscript .pet-message{background:rgba(228,234,244,.12)!important;color:#f4f7ff!important;border:1px solid rgba(228,234,244,.07)!important;border-radius:18px!important;font-family:Urbanist,Inter,system-ui,sans-serif}
+html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole :is(.pet-submit,.ac-vault-primary,.ac-vault-bar button:first-of-type){background:#fff!important;color:var(--n-161e29,#161e29)!important;border-color:transparent!important}
+html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole :is(.pet-submit,.ac-vault-primary,.ac-vault-bar button:first-of-type):hover:not(:disabled){background:var(--n-e4eaf4,#e4eaf4)!important}
+html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole :is(textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]),select){background:rgba(228,234,244,.12)!important;color:var(--n-f4f7ff,#f4f7ff)!important;border:1px solid rgba(228,234,244,.18)!important;border-radius:16px!important;opacity:1}
+html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole textarea::placeholder{color:var(--n-bac4d4,#bac4d4);opacity:1}
+html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionTranscript .pet-message{background:rgba(228,234,244,.12)!important;color:var(--n-f4f7ff,#f4f7ff)!important;border:1px solid rgba(228,234,244,.07)!important;border-radius:18px!important;font-family:Urbanist,Inter,system-ui,sans-serif}
 html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionTranscript .pet-message[data-role=user]{background:#fff!important;border-color:transparent!important}
-html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionTranscript .pet-message[data-role=user] :is(span,small){color:#161e29!important}
-html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionTranscript .pet-message[data-role=error] span{color:#ffb0b5!important}
+html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionTranscript .pet-message[data-role=user] :is(span,small){color:var(--n-161e29,#161e29)!important}
+html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionTranscript .pet-message[data-role=error] span{color:var(--n-ffb0b5,#ffb0b5)!important}
 /* the tools row and the buttons above it, in pills like the rest */
 html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app :is(.workspace-context,.at-actions,.terminal-actions,#sub-test,.at-head) :is(button,.btn,summary):not(#_){border-radius:999px!important}
 html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app #athosGrid #sub-test:not(#_):not(#__){border-radius:999px!important;box-shadow:0 12px 28px -20px rgba(30,40,64,.55)!important}
 html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app #athosGrid #sub-test button:not(#_):not(#__){border-radius:999px!important}
-html:root:root:root body[data-astraea-mode=glass] #app #athosGrid button#save{background:#fff!important;color:#161e29!important;border-color:transparent!important}
-html:root:root:root body[data-astraea-mode=glass] #app h2.ch i.chip{background:rgba(228,234,244,.18)!important;color:#f4f7ff!important;border-color:transparent!important}
+html:root:root:root body[data-astraea-mode=glass] #app #athosGrid button#save{background:#fff!important;color:var(--n-161e29,#161e29)!important;border-color:transparent!important}
+html:root:root:root body[data-astraea-mode=glass] #app h2.ch i.chip{background:rgba(228,234,244,.18)!important;color:var(--n-f4f7ff,#f4f7ff)!important;border-color:transparent!important}
 html:root:root:root body[data-astraea-mode=glass] #app .research-welcome button[data-open]:not(#_):not(#__){border-radius:14px!important}
 html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app #athosGrid .run-workflow:not(#_){border-radius:999px!important;background:rgba(228,234,244,.1)!important;border:1px solid rgba(228,234,244,.07)!important;box-shadow:0 18px 40px -26px rgba(30,40,64,.45)!important}
 @media(max-width:960px){html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app #athosGrid .run-workflow:not(#_){border-radius:34px!important}}
@@ -120,12 +120,12 @@ html:root:root:root body[data-astraea-native][data-astraea-mode=glass] .frame>:i
 /* one pane, not panes on panes: the strips inside a card carry no surface of their own */
 html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app :is(#priceDesk,#priceDesk>*,.chart-toolbar,.price-toolbar,.chart-stage,.chart-empty,.run-primary-wrap,.setup-run):not(button):not(#_):not(#__){background-color:transparent!important}
 html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app #setup .run-main:not(#_):not(#__){background:transparent!important;backdrop-filter:none;border:0!important;box-shadow:none!important}
-html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app #setup .run-main button:not(#_):not(#__){background:#fff!important;color:#161e29!important;border-color:transparent!important}
+html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app #setup .run-main button:not(#_):not(#__){background:#fff!important;color:var(--n-161e29,#161e29)!important;border-color:transparent!important}
 html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app .context-chip:not(#_){border-radius:999px!important;border-color:transparent!important;background:rgba(228,234,244,.12)!important;padding-inline:11px}
-html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app [aria-selected=true] .at-ic{color:#161e29!important;stroke:#161e29!important}
+html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app [aria-selected=true] .at-ic{color:var(--n-161e29,#161e29)!important;stroke:var(--n-161e29,#161e29)!important}
 @media(max-width:700px){html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app :is(#athosTabs,.workspace-context,.run-studio,.studio-evidence,.card,.panel,#setup):not(#_){border-radius:28px!important}}
 /* chosen views and runs stay glass, one step brighter, with white ink; white is for the page you are on and the button that runs */
-html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app :is(#sub-test button[data-sub][aria-pressed=true],button.rn[aria-pressed=true]):not(#_):not(#__){background:rgba(228,234,244,.2)!important;color:#f4f7ff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)!important}
+html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app :is(#sub-test button[data-sub][aria-pressed=true],button.rn[aria-pressed=true]):not(#_):not(#__){background:rgba(228,234,244,.2)!important;color:var(--n-f4f7ff,#f4f7ff)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)!important}
 html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app button.rn[aria-pressed=true]:not(#_){box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)!important}
 html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app :is(.review-context,.run-context,.desk-review-line):not(#_){font-family:var(--sans)!important}
 html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app #priceDesk :is(.chart-tools,.chart-tools-bar,.price-indicators,#chartTools,#chartToolbar,#chartToolControls):not(#_):not(#__){background:transparent!important;border-inline:0!important}
@@ -139,8 +139,8 @@ html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app #cha
 html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app #toolWorkArea [data-tool-pane]:not(#_):not(#__):not(#___){background:linear-gradient(165deg,rgba(236,240,246,.09),rgba(236,240,246,0) 60%),var(--au-well)!important;border-color:transparent!important;border-radius:28px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)!important}
 html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app #researchStatus:not(:empty){background:rgba(228,234,244,.1)!important;border-radius:0 14px 14px 0}
 /* the assistant's writing box is solid where the conversation scrolls under it */
-html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole #hyperionForm:not(#_):not(#__){background:#202a37!important;border-radius:0 0 24px 24px!important}
+html:root:root body[data-astraea-mode=glass] #hyperionPanel #hyperionConsole #hyperionForm:not(#_):not(#__){background:var(--n-202a37,#202a37)!important;border-radius:0 0 24px 24px!important}
 html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app #toolsGrid .tt-tile[aria-pressed=true]:not(#_):not(#__){background:rgba(228,234,244,.24)!important}
-html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app #toolsGrid .tt-tile[aria-pressed=true]:not(#_):not(#__) :is(b,svg){color:#f4f7ff!important}
+html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app #toolsGrid .tt-tile[aria-pressed=true]:not(#_):not(#__) :is(b,svg){color:var(--n-f4f7ff,#f4f7ff)!important}
 html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app :is(#aiState,#preview:not(:empty),textarea#idea,.editor-toolbar):not(#_):not(#__){background:rgba(228,234,244,.1)!important}
-html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app input[type=file]::file-selector-button{background:rgba(228,234,244,.18);color:#f4f7ff;border:0;border-radius:999px;padding:6px 12px}
+html:root:root:root body[data-astraea-native][data-astraea-mode=glass] #app input[type=file]::file-selector-button{background:rgba(228,234,244,.18);color:var(--n-f4f7ff,#f4f7ff);border:0;border-radius:999px;padding:6px 12px}

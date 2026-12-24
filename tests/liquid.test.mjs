@@ -66,3 +66,15 @@ test('a card that is dark on purpose keeps its own colour under the glass (white
   for (const l of lists) assert.match(l, /:not\(\.live-hero\)/);
   const page = read('live.html'); assert.match(page, /class="card live-hero" aria-label="All accounts, totals"/); assert.match(page, /#main \{ max-width:2200px; \}/);
 });
+test('Astraea, the Studio and the Toolbox wear Liquid while it is on, and look as before without it', () => {
+  const css = read('assets/mx-liquid.css'), sets = css.slice(css.indexOf('the pages made of glass')), block = (m) => sets.slice(sets.indexOf(`body[data-astraea-mode="${m}"] {`)).split('}')[0];
+  for (const [f, m] of [['assets/astraea-glass.css', 'glass'], ['assets/astraea-hydrogen.css', 'hydrogen']]) {
+    const s = read(f), names = new Set([...s.matchAll(/var\(--n-([0-9a-f]{6}),#([0-9a-f]{6})\)/g)].map((x) => { assert.equal(x[1], x[2]); return x[1]; }));
+    assert.ok(names.size > 10);
+    for (const n of names) if (!block(m).includes(`--n-${n}:`)) { const c = [0, 2, 4].map((i) => parseInt(n.slice(i, i + 2), 16)); assert.ok(Math.max(...c) - Math.min(...c) <= 28 || new RegExp(`background[^;]*${n}`).test(s), `${f}: #${n} keeps its hue in Liquid`); }
+  }
+  assert.doesNotMatch(read('assets/mx-look.js'), /saved\(\) === 'liquid' && !own/);
+  assert.match(read('studio.html'), /R\.dataset\.look === 'liquid'/); assert.match(read('assets/astraea-appearance.js'), /liquid&&glass\(\)/);
+  const box = read('toolbox.html'), names = new Set([...box.matchAll(/var\((--tb-[a-z0-9]+),/g)].map((x) => x[1]));
+  for (const side of ['[data-glass] {', '[data-glass][data-theme="light"] {']) { const b = sets.slice(sets.indexOf(side)).split('}')[0]; for (const n of names) assert.ok(b.includes(n + ':'), `${n} is set on ${side}`); }
+});

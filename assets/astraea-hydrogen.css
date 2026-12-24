@@ -3,21 +3,21 @@
    white. Colours, surfaces and type only: the layout is untouched. The default; the older looks stay under Appearance. */
 html:root:root body[data-astraea-native][data-astraea-mode=hydrogen]{
  color-scheme:light;
- --au-bg:#d7dbe2;--au-surface:rgba(255,255,255,.62);--au-surface-2:rgba(255,255,255,.78);--au-well:rgba(255,255,255,.5);
+ --au-bg:var(--n-d7dbe2,#d7dbe2);--au-surface:rgba(255,255,255,.62);--au-surface-2:rgba(255,255,255,.78);--au-well:rgba(255,255,255,.5);
  --au-line:rgba(34,42,58,.11);--au-line-strong:rgba(34,42,58,.2);--au-line-soft:rgba(34,42,58,.06);
- --au-ink:#161b26;--au-ink-2:#424b5c;--au-ink-3:#545d6e;--au-accent:#33415f;--au-primary:#1d2536;--au-on-primary:#fff;--au-info:#33415f;
- --au-gain:#0a6b49;--au-loss:#a92a22;--au-warn:#7a4e00;--au-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 18px 40px -26px rgba(30,40,64,.45);
+ --au-ink:var(--n-161b26,#161b26);--au-ink-2:var(--n-424b5c,#424b5c);--au-ink-3:var(--n-545d6e,#545d6e);--au-accent:var(--n-33415f,#33415f);--au-primary:var(--n-1d2536,#1d2536);--au-on-primary:#fff;--au-info:var(--n-33415f,#33415f);
+ --au-gain:var(--n-0a6b49,#0a6b49);--au-loss:var(--n-a92a22,#a92a22);--au-warn:var(--n-7a4e00,#7a4e00);--au-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 18px 40px -26px rgba(30,40,64,.45);
  --qs-canvas:transparent;--qs-panel:var(--au-surface);--qs-raised:var(--au-surface-2);--qs-line:var(--au-line);--qs-edge:var(--au-line-strong);
  --qs-ink:var(--au-ink);--qs-muted:var(--au-ink-2);--qs-data:var(--au-ink-2);--qs-accent:var(--au-accent);--qs-primary:var(--au-primary);--qs-on-primary:#fff;
- --lab-bg:#d7dbe2;--lab-frame:transparent;--lab-card:var(--au-surface);--lab-tile:var(--au-surface-2);--lab-ink:var(--au-ink);--lab-dim:var(--au-ink-2);
- --lab-line:var(--au-line);--lab-hatch:rgba(34,42,58,.08);--lab-bar:#8a93a3;--lab-acc:var(--au-accent);--lab-acc-hi:var(--au-accent);--lab-warn:var(--au-warn);
+ --lab-bg:var(--n-d7dbe2,#d7dbe2);--lab-frame:transparent;--lab-card:var(--au-surface);--lab-tile:var(--au-surface-2);--lab-ink:var(--au-ink);--lab-dim:var(--au-ink-2);
+ --lab-line:var(--au-line);--lab-hatch:rgba(34,42,58,.08);--lab-bar:var(--n-8a93a3,#8a93a3);--lab-acc:var(--au-accent);--lab-acc-hi:var(--au-accent);--lab-warn:var(--au-warn);
  --lab-mono:"Urbanist","Inter",system-ui,sans-serif;--sans:"Urbanist","Inter",system-ui,sans-serif;--au-font:var(--sans);--au-font-ui:var(--sans);
  font-family:var(--sans)!important;color:var(--au-ink)!important;
  background:
   radial-gradient(520px 420px at 88% -4%,#fff 0 30%,transparent 70%),
   radial-gradient(360px 360px at 4% 34%,rgba(255,255,255,.9),transparent 68%),
   radial-gradient(640px 520px at 72% 108%,rgba(122,134,156,.38),transparent 70%),
-  linear-gradient(160deg,#eef0f4,#d3d8e0 55%,#c3c9d3)!important;
+  linear-gradient(160deg,var(--n-eef0f4,#eef0f4),var(--n-d3d8e0,#d3d8e0) 55%,var(--n-c3c9d3,#c3c9d3))!important;
  background-attachment:fixed!important}
 /* two glass droplets behind everything */
 body[data-astraea-mode=hydrogen]::before,body[data-astraea-mode=hydrogen]::after{content:'';position:fixed;z-index:-1;border-radius:46% 54% 58% 42%/48% 44% 56% 52%;pointer-events:none;
@@ -53,7 +53,7 @@ html:root:root body[data-astraea-mode=hydrogen] #astraeaAppearance .appearance-p
 html:root:root body[data-astraea-mode=hydrogen] .ai-allowance>:not(summary){background:#fff;color:var(--au-ink)}
 @media(max-width:700px){body[data-astraea-mode=hydrogen]::before{width:120px;height:108px;right:-30px}
  html:root:root body[data-astraea-mode=hydrogen] #app :is(.workspace-context,.run-studio){border-radius:20px!important}}
-@media(prefers-reduced-transparency:reduce){html:root:root body[data-astraea-native][data-astraea-mode=hydrogen]{--au-surface:#f7f8fa;--au-surface-2:#fff}}
+@media(prefers-reduced-transparency:reduce){html:root:root body[data-astraea-native][data-astraea-mode=hydrogen]{--au-surface:var(--n-f7f8fa,#f7f8fa);--au-surface-2:#fff}}
 /* what the older looks paint dark by id: the chart, the status bar, the step bar, stat tiles, editor, dialogs */
 html:root:root:root body[data-astraea-native][data-astraea-mode=hydrogen] .frame>:is(header.top,footer#sbar.sbar){background:rgba(255,255,255,.62)!important;color:var(--au-ink-2)!important;border-color:var(--au-line)!important}
 html:root:root:root body[data-astraea-native][data-astraea-mode=hydrogen] footer#sbar.sbar *{color:var(--au-ink-2)!important}
@@ -68,50 +68,50 @@ html:root:root:root body[data-astraea-mode=hydrogen] #app .studio-metrics :is(dt
 html:root:root:root body[data-astraea-mode=hydrogen] #app .studio-state{color:var(--au-ink)!important;border-color:var(--au-line-strong)!important}
 html:root:root:root body[data-astraea-mode=hydrogen] #app :is(.editor-shell,.editor-toolbar,.native-code,.research-welcome,.research-breadcrumb,.ai-allowance-pop){background:rgba(255,255,255,.82)!important;color:var(--au-ink)!important;border-color:var(--au-line)!important}
 html:root:root:root body[data-astraea-mode=hydrogen] #app :is(#pineSource,#idea,#aiCodePreview){background:#fff!important;color:var(--au-ink)!important;caret-color:var(--au-ink)}
-html:root:root:root body[data-astraea-mode=hydrogen] dialog:is(#commandDialog,#chartToolDialog,.astraea-private-review,#mx-workspaces){background:#f4f6f9!important;color:var(--au-ink)!important;border-color:var(--au-line-strong)!important;border-radius:22px}
+html:root:root:root body[data-astraea-mode=hydrogen] dialog:is(#commandDialog,#chartToolDialog,.astraea-private-review,#mx-workspaces){background:var(--n-f4f6f9,#f4f6f9)!important;color:var(--au-ink)!important;border-color:var(--au-line-strong)!important;border-radius:22px}
 html:root:root:root body[data-astraea-mode=hydrogen] dialog:is(#commandDialog,#chartToolDialog,.astraea-private-review,#mx-workspaces) :is(input,textarea,button){background:#fff!important;color:var(--au-ink)!important;border-color:var(--au-line)!important}
 html:root:root:root body[data-astraea-mode=hydrogen] #app #athosGrid :is(.btn,button,select,input:not([type=range]):not([type=checkbox]):not([type=radio])):not(#_){border-radius:999px!important}
 /* the last fixed colours of the older looks: chart paint, pale gains and losses, icon tiles, tall buttons */
-html:root:root body[data-astraea-mode=hydrogen]{--qw-plus:var(--au-gain,#0a6b49);--qw-minus:var(--au-loss,#a92a22);--hz-on:#fff}
-html:root:root:root body[data-astraea-mode=hydrogen] #app :is(.up,b.up,td.up):not(svg *){color:#0a6b49!important}
-html:root:root:root body[data-astraea-mode=hydrogen] #app :is(.dn,b.dn,td.dn):not(svg *){color:#a92a22!important}
-html:root:root:root body[data-astraea-mode=hydrogen] #app svg rect:is([fill="#141415"],[fill="#14161a"],[fill="#1B1B1B"]){fill:#fbfcfd}
-html:root:root:root body[data-astraea-mode=hydrogen] #app svg :is([stroke="#292929"],[stroke="#363636"]){stroke:#dfe3ea}
-html:root:root:root body[data-astraea-mode=hydrogen] #app svg text:is([fill="#a6a6aa"],.qsvg text,.qd-s text){fill:#4c5668}
-html:root:root:root body[data-astraea-mode=hydrogen] #app :is(.qsvg,.qd-s) text{fill:#4c5668!important}
+html:root:root body[data-astraea-mode=hydrogen]{--qw-plus:var(--au-gain,var(--n-0a6b49,#0a6b49));--qw-minus:var(--au-loss,var(--n-a92a22,#a92a22));--hz-on:#fff}
+html:root:root:root body[data-astraea-mode=hydrogen] #app :is(.up,b.up,td.up):not(svg *){color:var(--n-0a6b49,#0a6b49)!important}
+html:root:root:root body[data-astraea-mode=hydrogen] #app :is(.dn,b.dn,td.dn):not(svg *){color:var(--n-a92a22,#a92a22)!important}
+html:root:root:root body[data-astraea-mode=hydrogen] #app svg rect:is([fill="#141415"],[fill="#14161a"],[fill="#1B1B1B"]){fill:var(--n-fbfcfd,#fbfcfd)}
+html:root:root:root body[data-astraea-mode=hydrogen] #app svg :is([stroke="#292929"],[stroke="#363636"]){stroke:var(--n-dfe3ea,#dfe3ea)}
+html:root:root:root body[data-astraea-mode=hydrogen] #app svg text:is([fill="#a6a6aa"],.qsvg text,.qd-s text){fill:var(--n-4c5668,#4c5668)}
+html:root:root:root body[data-astraea-mode=hydrogen] #app :is(.qsvg,.qd-s) text{fill:var(--n-4c5668,#4c5668)!important}
 html:root:root:root body[data-astraea-mode=hydrogen] #app #multiChartGrid :is(#priceDesk,.comparison-pane){border-color:var(--au-line)!important;border-radius:18px!important}
 html:root:root:root body[data-astraea-mode=hydrogen] #app .replay-pane-head{background:#fff!important;border-color:var(--au-line)!important;color:var(--au-ink)!important}
-html:root:root:root body[data-astraea-mode=hydrogen] #app :is(.replay-pane-number,.metric-icon,#k-ret .metric-icon){background:#e6e9ef!important;color:#1d2536!important}
+html:root:root:root body[data-astraea-mode=hydrogen] #app :is(.replay-pane-number,.metric-icon,#k-ret .metric-icon){background:var(--n-e6e9ef,#e6e9ef)!important;color:var(--n-1d2536,#1d2536)!important}
 html:root:root:root body[data-astraea-mode=hydrogen] #app #athosGrid :is(button.st-b,.qr-r button,#toolsGrid button,#toolsGrid [data-open]):not(#_){border-radius:14px!important}
 html:root:root:root body[data-astraea-mode=hydrogen] #app p#what.meta{background:transparent!important;color:var(--au-ink-2)!important}
-html:root:root:root body[data-astraea-native][data-astraea-mode=hydrogen] #app :is(#out,#kpis,#desktopDiagnostics,#desktopTradesEmpty,#desktopResultHeadline,#researchBaseline,#aiRunReview,#strategies,#tools,#pybox){--qw-plus:#0a6b49;--qw-minus:#a92a22}
-html:root:root:root body[data-astraea-native][data-astraea-mode=hydrogen] #app :is(#out,#kpis,#desktopDiagnostics) .up{color:#0a6b49!important}
-html:root:root:root body[data-astraea-native][data-astraea-mode=hydrogen] #app :is(#out,#kpis,#desktopDiagnostics) .dn{color:#a92a22!important}
+html:root:root:root body[data-astraea-native][data-astraea-mode=hydrogen] #app :is(#out,#kpis,#desktopDiagnostics,#desktopTradesEmpty,#desktopResultHeadline,#researchBaseline,#aiRunReview,#strategies,#tools,#pybox){--qw-plus:var(--n-0a6b49,#0a6b49);--qw-minus:var(--n-a92a22,#a92a22)}
+html:root:root:root body[data-astraea-native][data-astraea-mode=hydrogen] #app :is(#out,#kpis,#desktopDiagnostics) .up{color:var(--n-0a6b49,#0a6b49)!important}
+html:root:root:root body[data-astraea-native][data-astraea-mode=hydrogen] #app :is(#out,#kpis,#desktopDiagnostics) .dn{color:var(--n-a92a22,#a92a22)!important}
 /* the assistant panel in the same glass: one light surface, ink text, the dark pill for Send */
 html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole{
- --sat-bg:#f4f6f9;--sat-rail:#fff;--sat-line:#d3d8e1;--sat-muted:#4c5668;--sat-ink:#161b26;--pet-accent:#1d2536;--vault-bg:#fff;--vault-line:#d3d8e1;--vault-ink:#161b26;--vault-muted:#4c5668;
- background:linear-gradient(165deg,#fff,#eceff4)!important;color:#161b26!important;border:1px solid #fff!important;border-radius:24px!important;box-shadow:0 30px 70px -24px rgba(30,40,64,.55)!important}
-html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole :is(header,.saturn-desk-tools,.saturn-desk-composer,.ac-vault,.ac-vault-bar,.pet-body,#hyperionForm,.pet-footer,.saturn-desk-options,.ac-insight,.ac-mood-controls){background:transparent!important;border-color:#d3d8e1!important;color:#161b26!important;box-shadow:none!important}
+ --sat-bg:var(--n-f4f6f9,#f4f6f9);--sat-rail:#fff;--sat-line:var(--n-d3d8e1,#d3d8e1);--sat-muted:var(--n-4c5668,#4c5668);--sat-ink:var(--n-161b26,#161b26);--pet-accent:var(--n-1d2536,#1d2536);--vault-bg:#fff;--vault-line:var(--n-d3d8e1,#d3d8e1);--vault-ink:var(--n-161b26,#161b26);--vault-muted:var(--n-4c5668,#4c5668);
+ background:linear-gradient(165deg,#fff,var(--n-eceff4,#eceff4))!important;color:var(--n-161b26,#161b26)!important;border:1px solid #fff!important;border-radius:24px!important;box-shadow:0 30px 70px -24px rgba(30,40,64,.55)!important}
+html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole :is(header,.saturn-desk-tools,.saturn-desk-composer,.ac-vault,.ac-vault-bar,.pet-body,#hyperionForm,.pet-footer,.saturn-desk-options,.ac-insight,.ac-mood-controls){background:transparent!important;border-color:var(--n-d3d8e1,#d3d8e1)!important;color:var(--n-161b26,#161b26)!important;box-shadow:none!important}
 html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole :is(.saturn-desk-options,.ac-insight){background:#fff!important;border-radius:16px!important;box-shadow:0 18px 40px -18px rgba(30,40,64,.5)!important}
-html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole:not([data-saturn-desk]) #hyperionForm{background:#eff1f5!important}
-html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole :is(strong,label,p,small,summary,span):not(button *):not(.pet-message[data-role=user] *){color:#161b26!important}
-html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole :is(small,label,.pet-intro,#hyperionStatus,.pet-group):not(button *):not(.pet-message *){color:#4c5668!important}
-html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole :is(button,.saturn-desk-summary,.pet-context span){background:#fff!important;color:#161b26!important;border:1px solid #d3d8e1!important;border-radius:999px!important;font-family:Urbanist,Inter,system-ui,sans-serif!important}
-html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole button:hover:not(:disabled){background:#e6e9ef!important}
-html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole :is(.pet-submit,.ac-vault-primary,.ac-vault-bar button:first-of-type){background:#1d2536!important;color:#fff!important;border-color:transparent!important}
-html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole :is(.pet-submit,.ac-vault-primary,.ac-vault-bar button:first-of-type):hover:not(:disabled){background:#2f3a52!important}
-html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole :is(textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]),select){background:#fff!important;color:#161b26!important;border:1px solid #c3cad6!important;border-radius:16px!important;opacity:1}
-html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole textarea::placeholder{color:#5a6477;opacity:1}
-html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionTranscript .pet-message{background:#fff!important;color:#161b26!important;border:1px solid #dfe3ea!important;border-radius:18px!important;font-family:Urbanist,Inter,system-ui,sans-serif}
-html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionTranscript .pet-message[data-role=user]{background:#1d2536!important;border-color:transparent!important}
+html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole:not([data-saturn-desk]) #hyperionForm{background:var(--n-eff1f5,#eff1f5)!important}
+html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole :is(strong,label,p,small,summary,span):not(button *):not(.pet-message[data-role=user] *){color:var(--n-161b26,#161b26)!important}
+html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole :is(small,label,.pet-intro,#hyperionStatus,.pet-group):not(button *):not(.pet-message *){color:var(--n-4c5668,#4c5668)!important}
+html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole :is(button,.saturn-desk-summary,.pet-context span){background:#fff!important;color:var(--n-161b26,#161b26)!important;border:1px solid var(--n-d3d8e1,#d3d8e1)!important;border-radius:999px!important;font-family:Urbanist,Inter,system-ui,sans-serif!important}
+html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole button:hover:not(:disabled){background:var(--n-e6e9ef,#e6e9ef)!important}
+html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole :is(.pet-submit,.ac-vault-primary,.ac-vault-bar button:first-of-type){background:var(--n-1d2536,#1d2536)!important;color:#fff!important;border-color:transparent!important}
+html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole :is(.pet-submit,.ac-vault-primary,.ac-vault-bar button:first-of-type):hover:not(:disabled){background:var(--n-2f3a52,#2f3a52)!important}
+html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole :is(textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]),select){background:#fff!important;color:var(--n-161b26,#161b26)!important;border:1px solid var(--n-c3cad6,#c3cad6)!important;border-radius:16px!important;opacity:1}
+html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionConsole textarea::placeholder{color:var(--n-5a6477,#5a6477);opacity:1}
+html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionTranscript .pet-message{background:#fff!important;color:var(--n-161b26,#161b26)!important;border:1px solid var(--n-dfe3ea,#dfe3ea)!important;border-radius:18px!important;font-family:Urbanist,Inter,system-ui,sans-serif}
+html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionTranscript .pet-message[data-role=user]{background:var(--n-1d2536,#1d2536)!important;border-color:transparent!important}
 html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionTranscript .pet-message[data-role=user] :is(span,small){color:#fff!important}
-html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionTranscript .pet-message[data-role=error] span{color:#a92a22!important}
+html:root:root body[data-astraea-mode=hydrogen] #hyperionPanel #hyperionTranscript .pet-message[data-role=error] span{color:var(--n-a92a22,#a92a22)!important}
 /* the tools row and the buttons above it, in pills like the rest */
 html:root:root:root body[data-astraea-native][data-astraea-mode=hydrogen] #app :is(.workspace-context,.at-actions,.terminal-actions,#sub-test,.at-head) :is(button,.btn,summary):not(#_){border-radius:999px!important}
 html:root:root:root body[data-astraea-native][data-astraea-mode=hydrogen] #app #athosGrid #sub-test:not(#_):not(#__){border-radius:999px!important;box-shadow:0 12px 28px -20px rgba(30,40,64,.55)!important}
 html:root:root:root body[data-astraea-native][data-astraea-mode=hydrogen] #app #athosGrid #sub-test button:not(#_):not(#__){border-radius:999px!important}
-html:root:root:root body[data-astraea-mode=hydrogen] #app #athosGrid button#save{background:#1d2536!important;color:#fff!important;border-color:transparent!important}
-html:root:root:root body[data-astraea-mode=hydrogen] #app h2.ch i.chip{background:#e6e9ef!important;color:#1d2536!important;border-color:transparent!important}
+html:root:root:root body[data-astraea-mode=hydrogen] #app #athosGrid button#save{background:var(--n-1d2536,#1d2536)!important;color:#fff!important;border-color:transparent!important}
+html:root:root:root body[data-astraea-mode=hydrogen] #app h2.ch i.chip{background:var(--n-e6e9ef,#e6e9ef)!important;color:var(--n-1d2536,#1d2536)!important;border-color:transparent!important}
 html:root:root:root body[data-astraea-mode=hydrogen] #app .research-welcome button[data-open]:not(#_):not(#__){border-radius:14px!important}
 html:root:root:root body[data-astraea-native][data-astraea-mode=hydrogen] #app #athosGrid .run-workflow:not(#_){border-radius:999px!important;background:rgba(255,255,255,.62)!important;border:1px solid #fff!important;box-shadow:0 18px 40px -26px rgba(30,40,64,.45)!important}
 @media(max-width:960px){html:root:root:root body[data-astraea-native][data-astraea-mode=hydrogen] #app #athosGrid .run-workflow:not(#_){border-radius:22px!important}}

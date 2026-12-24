@@ -143,7 +143,10 @@
   // the look is Astraea's: Smoked glass, or Hydrogen glass where that was chosen in Astraea's Appearance (key and version: assets/astraea-appearance.js). Each needs its own light or dark ground, so the
   // page holds that whatever the Profile says and leaves the saved choice alone
   (function () {
-    var R = document.documentElement, light = false; try { var a = JSON.parse(localStorage.getItem('astraea.appearance.v1') || 'null'); light = !!a && a.v === 3 && a.mode === 'hydrogen'; } catch (e) {}
+    var R = document.documentElement, light = false;
+    // Liquid, the site theme: its own light or dark side, on the same two glass looks in black, white and grey (assets/mx-liquid.css)
+    if (R.dataset.look === 'liquid') { var side = function () { var m = R.dataset.theme === 'light' ? 'hydrogen' : 'glass'; if (document.body.dataset.astraeaMode !== m) document.body.dataset.astraeaMode = m; }; side(); new MutationObserver(side).observe(R, { attributes: true, attributeFilter: ['data-theme'] }); return; }
+    try { var a = JSON.parse(localStorage.getItem('astraea.appearance.v1') || 'null'); light = !!a && a.v === 3 && a.mode === 'hydrogen'; } catch (e) {}
     var theme = light ? 'light' : 'dark'; document.body.dataset.astraeaMode = light ? 'hydrogen' : 'glass';
     function hold() { if (light ? R.dataset.look !== undefined : R.dataset.look !== 'deep') { if (light) delete R.dataset.look; else R.dataset.look = 'deep'; } if (R.dataset.theme !== theme) R.dataset.theme = theme; if (R.style.colorScheme !== theme) R.style.colorScheme = theme; }
     hold(); new MutationObserver(hold).observe(R, { attributes: true, attributeFilter: ['data-theme', 'data-look', 'style'] });
