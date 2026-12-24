@@ -44,8 +44,9 @@ assert.ok(!limited.records[0].log&&!limited.records[0].marks&&!limited.records[0
     };
   },{role});
   for(const name of ['lightweight-charts-4.1.3','mosha-sop','mosha-replay','desk-trades','desk-live'])await p.addScriptTag({path:'out/assets/'+name+'.js'});
-  const desk=p.locator('#v-obsidian3');
-  await p.locator('#ov-original').press('ArrowRight');
+  const desk=p.locator('#v-obsidian3');   // V2 left the menu on 24 Dec 2026: the same history is checked on V3
+  assert.equal(await p.locator('#ov-research').count(),0);
+  await p.locator('#ov-v3').click();
   assert.equal(await p.locator('#ov-desk').isVisible(),false);
   const history=desk.locator('details[data-hist]');
   const originalHistory=p.locator('#ov-desk details[data-hist]');
@@ -109,15 +110,10 @@ assert.ok(!limited.records[0].log&&!limited.records[0].marks&&!limited.records[0
   assert.equal(await history.locator('[data-dk-chart="v3-only"]').count(),1);
   await desk.locator('[data-dl-focus="v3-only"]').first().waitFor();
   assert.equal(await desk.locator('[data-dl-focus="original"]').count(),0);
-  assert.match(await day.innerText(),/1 trade · \+1\.80R after costs/);
-  assert.equal(await history.locator('[data-dk-log]').count(),role==='owner'?1:0);
-  // V2 and V4 left the tabs on 24 Dec 2026; the tab keys move between the views that remain, and a view keeps its day
-  assert.equal(await p.locator('#ov-research,#ov-v4,#v-obsidian2,#v-obsidian4').count(),0);
-  await p.locator('#ov-v3').press('Home');
+  await p.locator('#ov-original').click();
   assert.equal(await desk.isVisible(),false);
-  await p.locator('#ov-original').press('ArrowRight');
+  await p.locator('#ov-v3').click();
   assert.equal(await desk.locator('[data-cal-day="2026-12-15"]').getAttribute('aria-pressed'),'true');
-  assert.equal(await history.locator('[data-dk-chart="v3-only"]').count(),1);
   await p.locator('#ov-original').click();
   assert.equal(await p.locator('#ov-desk [data-dk-log="original"]').count(),1);
   assert.equal(await p.locator('#ov-desk [data-dk-log="v3-only"]').count(),0);

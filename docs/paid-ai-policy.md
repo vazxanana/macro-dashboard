@@ -1,4 +1,6 @@
-# Paid-only AI on AureumDesk
+# Paid AI on AureumDesk
+
+**24 Dec 2026**: the owner added a free lane (`docs/hosted-ai-policy.md`, "The free lane"). This page is the rule for PAID routes only: where it says a feature stays unavailable without a paid route, the free lane may now answer.
 
 The hosted app must never send inference to a free or unapproved model. If no exact paid route is approved and within the existing budget or funded credit fence, the feature stays unavailable. This applies to code generation/repair/review, rule drafting, companions, run reviews and provider probes, and the shared chat, structure, Edge, trade-review and daily-brief adapter. The app does not add credits, change billing plans, or remove cost limits.
 

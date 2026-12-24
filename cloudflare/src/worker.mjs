@@ -60,6 +60,8 @@ import structureAssistant from '../../api/structure-assistant.js';
 import deskChat from '../../api/desk-chat.js';
 import deskFacts from '../../api/desk-facts.js';
 import tradeReview from '../../api/trade-review.js';
+import aiStatus from '../../api/ai-status.js';
+import freeAi from '../../api/_free-ai.js';
 import tradeJournal from '../../api/trade-journal.js';
 import chartState from '../../api/chart-state.js';
 import copyMaster from '../../api/_copy-master.js';
@@ -74,7 +76,7 @@ import './bundled.mjs';   // the files the bridge downloads read from disk on No
 export const HANDLERS = {
   bars, battle, 'live-room': liveDoor, studio: studioDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data, email,
   'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey, password, push,
-  profile, tester, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users,
+  profile, tester, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'ai-status': aiStatus, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users,
 };
 
 // Cron expression (wrangler.jsonc triggers) -> the path Vercel's cron called.
@@ -109,9 +111,8 @@ async function api(name, request, url, env, ctx) {
   if (name === 'og') return Response.redirect(new URL('/icons/og-card.png', url).href, 302);
   const h = Object.hasOwn(HANDLERS, name) ? HANDLERS[name] : null;   // its own list only: /api/constructor is a 404, not Object()
   if (h && await tooFast(name, request, env)) return Response.json({ error: 'Too many attempts. Try again in a minute.' }, { status: 429, headers: { 'retry-after': '60', 'cache-control': 'no-store' } });
+  freeAi.use({ ai: env.AI, db: env.STORE_DB });   // the free AI lane: the host's inference and the database that counts it (api/_free-ai.js)
   if (!h) return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: { 'content-type': 'application/json' } });
-  // The generic Workers AI binding has no proof of paid-only operation. Keep uploads and
-  // deterministic text indexing, but do not hand its inference or conversion API to Astraea.
   if (name === 'ctrader-link') return run((req,res)=>ctraderLink.handle(req,res,{demoDb:env.STORE_DB,deps:v3Readiness(env)}),request,url,ctx);
   if (['live-settings', 'demo-settings', 'member-settings', 'evolve'].includes(name)) return run((req, res) => h.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // saved in the site's database
   if (name === 'push') return run((req, res) => push.handle(req, res, { db: env.STORE_DB }), request, url, ctx);

@@ -1,4 +1,12 @@
-// Demo account settings (27 Nov 2026, owner: "In my profile make me available to manage the demo account settings risk, assign
+// AI services (24 Dec 2026): the owner's card; its script (assets/ms-ai.js) comes when the card is on screen
+      (function () {
+        const c = document.getElementById('ms-pf-ai'), src = document.getElementById('ms-ai-src'), R = document.documentElement; if (!c || !src) return;
+        const sync = () => { c.hidden = !(R.dataset.role === 'owner' && /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname)); }; sync();
+        new MutationObserver(sync).observe(R, { attributes: true, attributeFilter: ['data-role'] });
+        if (typeof IntersectionObserver === 'function') { const io = new IntersectionObserver((es) => { if (!es.some((e) => e.isIntersecting)) return; io.disconnect();
+          const s = document.createElement('script'); s.src = src.content.querySelector('script').getAttribute('src'); document.body.appendChild(s); }); io.observe(c); }
+      })();
+      // Demo account settings (27 Nov 2026, owner: "In my profile make me available to manage the demo account settings risk, assign
       // strategies etc"). The owner's session only. Reads /api/demo-settings, shows every strategy the demo mirror copies and every
       // demo job with its account, its risk a trade and on / off, and saves the owner's changes (the server checks every field and
       // writes council-data owner/demo-settings.json; the council reads it on its next round). Demo only. Nothing is kept in the browser.

@@ -3897,7 +3897,7 @@ async function auditSignals(run,bars,options={}){
     const privateChat=document.createElement('input');privateChat.type='checkbox';
     if(ME.account.u!=='owner'){
       const label=document.createElement('label');label.className='meta';
-      label.append(privateChat,document.createTextNode(' Allow free OpenRouter chat for unmatched prompts (current message only)'));
+      label.append(privateChat,document.createTextNode(' Let the desk’s free AI answer what I can’t (only your current message is sent)'));
       form.before(label);
     }
     if(atassa&&window.AureumAtassaICT)window.AureumAtassaICT.mount(panel,api);

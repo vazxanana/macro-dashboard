@@ -1987,3 +1987,13 @@ Owner: "build the send email page". Mail to the owner's address on the site's do
 `assets/email.js`, `api/email.js`) writes from the same address through the Worker's `EMAIL` binding. The owner's account, and Fred's since the same day (owner: "yes"), each from its own address and no other (`FROM` in `api/email.js`), read afresh for every request; same origin; ten people an email and 30 emails an hour for each account at most. One route and one try: the Gmail route of
 `api/signup.js` would show another address, and a second try could send twice. Nothing is stored: "Send me a copy" sends one to the address itself, which the routing brings to the inbox. No files can be attached, and a reply is a new email with its subject typed in.
 The apex records (MX, one DKIM) belong to the routing: do not remove them.
+
+## The AI answers again: a free lane with four services (24 Dec 2026)
+Owner: "fix and improve the AI inside our app, add more free ai api".
+- **What was wrong**: the desk assistant, the structure assistant, the morning summary and the trade review were all off, because they accepted only a paid route approved by exact name and price, and none was set. The companion and
+  Astraea had one free route and nothing behind it. The desk assistant also threw away good answers for one wrong source label.
+- **Now** (`api/_free-ai.js`): Cloudflare's own free daily allowance (no key), then Groq, Ollama Cloud and OpenRouter when they are set up; the next answers when one is full or down. Terms, caps and what was left out: `docs/hosted-ai-policy.md` "The free lane".
+- **The owner's view**: Profile, "AI services" (`assets/ms-ai.js`, `api/ai-status.js`): what is ready, what is left today, a Test button.
+- Every feature was run on 24 Dec 2026 through the lane with the real models: companion talk (English, Portuguese, with memory), a workspace command, two Pine drafts, a Python draft, a rule draft, the trade review: all answered and passed their checks; desk assistant 4 of 4.
+  The morning summary passed its checks but named a yield wrongly, so it stays off (`DAILY_AI=free` turns it on). The edge analyst stays off (decision 47).
+- Who may ask is unchanged: the desk assistant is the owner's; the companion and Astraea are the owner's, Fred's and Macro's. Tests: `tests/free-ai.test.mjs`.
