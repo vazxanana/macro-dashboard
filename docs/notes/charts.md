@@ -2349,3 +2349,10 @@ Owner: "do all", on the list of what TradingView has and Charts Pro did not (thi
   once a minute while an alert is on, and says it with the chime. 20 a member, the same on every device.
 - **The form** (Tools, Alerts, New condition alert) starts from the indicators on the chart and says how often the rule came true on the candles in view.
 - Tests: `tests/cp-rules.test.mjs`, `tests/push.test.mjs`, `scripts/audit/charts-pro-condition-alerts.cjs`. Not tested: a real phone, the live candle feed.
+
+## Charts Pro: find markets by indicator and price (24 Dec 2026)
+The screener, number 3 of the owner's "do all" list. Tools, "Find markets…": the condition alert's form (`openCond` with `scan`), asked of all markets, the
+watchlist or one group. Each market's candles are read once at the press of the button, six at a time; `CPR.stand` says whether the conditions hold on its last
+finished candle and for how many candles they have. Sorted by the newest first; a press opens the market on that timeframe, and the last search stays until the
+page is reloaded. A market that could not be read, or has too few candles, is counted and said, never shown as "no". Coins are left out on 30 minutes (no such candles).
+Checked by `tests/cp-rules.test.mjs` and `scripts/audit/charts-pro-condition-alerts.cjs`. Not tested: the live candle feed with all 80 markets at once.

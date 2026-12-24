@@ -1698,6 +1698,13 @@ html:root body.cp :is(.cp-il, .cp-ol) > div > span { white-space: nowrap; }
 .cnd .cnow { display: grid; gap: 3px; margin: 12px 0 6px; font-size: 13px; line-height: 1.45; color: var(--au-ink-3); } .cnd .cnow b { color: var(--au-ink-1); font-weight: 650; }
 @media (pointer: coarse) { .cp-pop.cnd:not(#cpk) :is(select, input[type="number"], .cadd, .cgo button) { min-height: 44px; } .cnd .cq > .rm { width: 44px; height: 44px; top: -34px; } }
 
+/* the screener's results */
+.scn .cres ul { list-style: none; margin: 6px 0 0; padding: 0; } .cp-pop.scn:not(#cpk) .cres button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; width: 100%; min-height: 44px; padding: 7px 10px; border: 0; border-bottom: 1px solid var(--au-line); border-radius: 0; background: transparent; color: var(--au-ink-1); text-align: left; font: 500 13px var(--cp-font); cursor: pointer; } .cp-pop.scn:not(#cpk) .cres button:hover { background: color-mix(in srgb, var(--au-ink-1, #111) 5%, transparent); }
+.scn .cres small { order: 3; font-size: 12.5px; color: var(--au-ink-3); } .scn .cres span { order: 2; text-align: right; font-variant-numeric: tabular-nums; } .cp-pop.scn:not(#cpk) .cres em { order: 4; padding: 0; background: none; text-align: right; font: 500 12.5px var(--cp-font); color: var(--au-ink-3); }
+.scn .cres { scroll-margin: 70px 0 70px; }
+/* on a phone the sheet has room above and below its content: the title and the buttons cover it, so no line shows through beside them */
+@media (max-width: 700px) { .cp-pop.cnd:not(#cpk) > h3:first-child { top: -22px !important; margin-top: -22px !important; padding-top: 24px !important; } .cp-pop.cnd:not(#cpk) > h3:first-child::after { top: 24px !important; } .cnd .cgo { bottom: calc(-14px - env(safe-area-inset-bottom)); margin-bottom: calc(-14px - env(safe-area-inset-bottom)); padding-bottom: calc(14px + env(safe-area-inset-bottom)); } }
+
 /* the trap spotter, the chart twin and two futures (assets/cp-lens.js, 23 Dec 2026) */
 .cp-ln { z-index: 3; } .cp-ln .rs { stroke: var(--au-accent); stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round; } .cp-ln circle { stroke: var(--au-accent); stroke-width: 1.75; } .cp-ln .bk { fill: var(--au-accent); } .cp-ln .go { fill: var(--au-solid, var(--au-surface)); }
 .cp-ln div button, .cp-ln .fx { border-radius: 7px; background: var(--au-solid, var(--au-surface)); color: var(--au-ink-1); box-shadow: 0 0 0 1px var(--au-accent), 0 1px 5px rgba(0, 0, 0, .14); white-space: nowrap; } .cp-ln div button { height: 20px; padding: 0 8px; } .cp-ln .fx { left: 12px; min-height: 32px; padding: 0 12px; border-radius: 10px; } .cp-ln button:hover { box-shadow: 0 0 0 2px var(--au-accent); }
