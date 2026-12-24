@@ -2337,6 +2337,13 @@ Checked by `tests/pine-script-settings.test.cjs` and `scripts/audit/astraea-pine
 - **Editor**: `log.info` / `warning` / `error` messages show in the console after "Check compatibility" (the last 30).
 Checked by `tests/pine-script-alerts.test.cjs` and `scripts/audit/charts-pro-script-alerts.cjs`.
 
+**Part 12: suggestions and help while typing** (owner: "Keep improving Pine"), in the Charts Pro editor and on Astraea (`assets/pine-help.js`, `assets/pine-help.css`).
+- A list at the caret: Pine functions and values, the script's own variables and functions, and the parameters of the call being written. Up / Down choose, Enter or Tab
+  takes it, Escape closes only the list, Ctrl+Space opens it. Nothing shows inside text or a comment, or for MetaTrader and Python code.
+- A help line under the code: the call the caret is in, the parameter being written underlined, and one sentence on what the function does.
+- **The list holds only what our engine runs**: `tests/pine-help.test.cjs` calls every function (with plain and with named inputs) and reads every value. Add an entry there only when it passes.
+Browser check: `scripts/audit/pine-help.cjs`.
+
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
 - **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).

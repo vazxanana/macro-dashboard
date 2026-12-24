@@ -511,6 +511,7 @@
       ta.setRangeText('    ',a0,b0,'end'); change();
     });
     dlg.addEventListener('input', (ev) => { const ta = ev.target; if (ta && ta.id === 'cp-sc-code' && window.MS_SCRIPT && !ED.id && ED.lang !== 'python' && !/^\s*def\s+\w+\s*\(/m.test(ta.value) && ta.value.length > 40) { const g = window.MS_SCRIPT.guess(ta.value); if (g !== ED.lang) setLang(g); } });
+    if (window.PineHelp && $('#cp-sc-code').after) dlg._help = window.PineHelp.attach($('#cp-sc-code'), $('.code'), () => ED.lang === 'pine');   // suggestions and the help line (assets/pine-help.js)
     dlg._setLang = setLang; dlg._msg = msg; dlg._resetConsole = () => { toggleConsole(false); diagnostic(''); }; dlg._gut = gut; addEventListener('resize', () => { if (dlg.open) { gut.k = ''; gut(); } });
   }
   function edit(id, bars, done, baseSec, options={}) {
@@ -519,7 +520,7 @@
     const q = id ? get(id) : options.retain ? lastDraft : null;
     ED = { id: q?.id || null, lang: q?.lang || 'pine', bars: bars || [], done, baseSec, context:options.context,modal: !options.anchor, anchor:options.anchor || document.activeElement, dirty:!!q?.dirty };
     dlg.querySelector('#cp-sc-name').value = q?.name || '';
-    const textarea=dlg.querySelector('#cp-sc-code'); textarea.value=q?.code||'';textarea.scrollTop=0;textarea.scrollLeft=0;textarea.setSelectionRange(0,0);
+    const textarea=dlg.querySelector('#cp-sc-code'); textarea.value=q?.code||'';textarea.scrollTop=0;textarea.scrollLeft=0;textarea.setSelectionRange(0,0);dlg._help?.help();
     dlg._setLang(ED.lang);dlg._msg('');dlg._resetConsole();
     dlg.querySelector('#cp-sc-h').textContent = 'Pine Editor';dlg.querySelector('[data-sc=account]').hidden=!['macro','owner','fred'].includes(account);
     dlg.querySelector('.sc-publish').hidden=true;

@@ -1407,6 +1407,7 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/astraea-htf.js?v=d4ba51167a"></script>
 <script src="/assets/astraea-pine-run-client.js?v=b107e7720e"></script>
 <script src="/assets/cp-pine-draw.js?v=e2581759a0"></script>
+<script src="/assets/pine-help.js?v=868a998567"></script>
 <template id="pineRunWorkerAsset" data-worker-src="/assets/astraea-pine-run-worker.js?v=659eef2baa"></template>
 <script src="/assets/cp-strategy.js?v=8ab1764482"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
@@ -1417,6 +1418,7 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/astraea-private-review.css?v=63b3cdf024">
 <link rel="stylesheet" href="/assets/astraea-hydrogen.css?v=359346128a">
 <link rel="stylesheet" href="/assets/astraea-glass.css?v=207e8ec9cb">
+<link rel="stylesheet" href="/assets/pine-help.css?v=d5dda3ea83">
 <script src="/assets/astraea-private-review.js?v=10ef217bca"></script>
 <script src="/assets/astraea-chart-context.js?v=1e65e8eebc"></script>
 <script src="/assets/astraea-execution-review.js?v=1c2b635699"></script>
@@ -4630,6 +4632,7 @@ async function auditSignals(run,bars,options={}){
   }
   if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
   fill(); axisChoices(); pfFill(); updateContext();
+  if(window.PineHelp)window.PineHelp.attach($('#pineSource'),$('#pineSource').parentElement,function(){return true;});
   var pineEditor=$('#pineSource'),pineGutter=$('#pineLineGutter'),pineCount=$('#pineLineCount'),pineSize=$('#pineSourceSize');
   var pineRows=document.createElement('span'),pineLines=1,pineLH=20,pineWindow=25,pineLastWindow='';
   pineRows.style.display='block';
