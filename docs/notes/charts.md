@@ -2159,3 +2159,14 @@ it, and a trade that opened beyond the target pays nothing. Gold M15, 90 % parti
 The strip under a saved or copied chart picture ("Aureum Charts" and the date) was drawn at half size or less in the middle of the chart, and the strip itself
 stayed empty: since the 8K pictures (22 Dec 2026) the line that sets the scale stood inside a comment (`sheet`, `assets/cp-picture.js`). It is code again.
 `tests/chart-picture-foot.test.mjs` checks the place at three picture sizes. No other script had code lost in a comment like this.
+
+## Charts Pro: timeframes of your own (24 Dec 2026)
+Owner, 24 Dec 2026: "add custom timeframes". The timeframe menu has a "Your own" row (number, unit, Add); typing a length on the chart
+(45, 90, 5h, 2d, 3w, 3M) does the same. Up to 12 are kept with the charts (`myTf`), each can be starred or removed.
+- The candle service is unchanged. `cp-core.js` resolves an id (`tfId`, `TF`), picks the largest timeframe we have that fits a whole number
+  of times (`baseTf`), and folds it (`ownSpan`, `ownBars`); `charts-pro.js` `ownRead` pages the reads and hands on whole candles only.
+- Candles start from midnight UTC each day (a day's last one is shorter when the length does not divide a day), weeks on Monday, months from
+  January; days count weekdays, so a Sunday evening belongs to Monday. At most 120 base candles in one; seconds in steps of 5.
+- Crypto: built from its six timeframes, shorter than a week. Bar Magnifier: only for lengths that divide a day.
+- Found on the way: the service dates a month by the day before it starts, so the yearly candle ran February to January. Fixed in `yearOf`.
+- Checked on live gold: 7m, 35s, 45m, 5h, 2d, 3w and 3M against their source candles, no difference. Test: `tests/cp-own-timeframes.test.mjs`.

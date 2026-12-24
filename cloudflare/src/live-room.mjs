@@ -7,7 +7,7 @@ export const MAX = 100, TEXT_MAX = 60000, SOUND_MAX = 2048, VIEW_GAP = 100, CUR_
 const TFS = ['5s', '10s', '15s', '30s', '1m', '2m', '5m', '10m', '15m', '30m', '1h', '2h', '3h', '4h', '6h', '8h', '12h', '1d', '1w', '1M', '1Y'];
 const fin = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 export function cleanView(v) {
-  if (!v || typeof v !== 'object' || !/^[a-z0-9]{2,12}$/.test(v.k) || !TFS.includes(v.tf)) return null; const arr = (a, n) => (Array.isArray(a) ? a.slice(0, n).filter((x) => x && typeof x === 'object' && !Array.isArray(x)) : []);
+  if (!v || typeof v !== 'object' || !/^[a-z0-9]{2,12}$/.test(v.k) || !(TFS.includes(v.tf) || (typeof v.tf === 'string' && /^[1-9]\d{0,4}[smhdwM]$/.test(v.tf)))) return null; const arr = (a, n) => (Array.isArray(a) ? a.slice(0, n).filter((x) => x && typeof x === 'object' && !Array.isArray(x)) : []);
   return { k: v.k, tf: v.tf, from: fin(v.from), to: fin(v.to), gap: Math.max(-5000, Math.min(5000, fin(v.gap) || 0)), type: /^[a-z]{2,12}$/.test(v.type) ? v.type : 'candle', mk: !!v.mk, ind: arr(v.ind, 8), draws: arr(v.draws, 200) };
 }
 export class LiveRoom {
