@@ -21,10 +21,21 @@
     return '';
   }
   const reward = (o, px) => { const e = o.kind === 'limit' ? o.entry : px, r = Math.abs(e - o.stop); return o.target != null && r > 0 ? Math.abs(o.target - e) / r : null; };
-  const api = { draft, wrong, reward };
+  // a change to a running or waiting trade: what is wrong with it ('' when nothing), and what to send (null = nothing changed)
+  function editWrong(e, px) {
+    const d = e.side === 'buy' ? 1 : -1; if (!(px > 0)) return 'Waiting for a price.';
+    if (e.rest) return wrong({ side: e.side, kind: 'limit', entry: e.entry, stop: e.stop, target: e.target }, px);
+    if (!(e.stop > 0)) return 'Every trade needs a stop.';
+    if (e.stop !== e.was.stop && !((e.stop - e.was.stop) * d > 0)) return 'The stop of an open trade can only be moved closer to the price.';
+    if (e.stop !== e.was.stop && !((px - e.stop) * d > 0)) return 'The stop is past the price.';
+    if (e.target !== e.was.target && e.target != null && !((e.target - px) * d > 0)) return `The target must be ${d > 0 ? 'above' : 'below'} the price.`;
+    return '';
+  }
+  function change(e) { const o = {}; for (const k of ['entry', 'stop', 'target']) if (e[k] !== e.was[k] && (k !== 'entry' || e.rest)) o[k] = e[k]; return Object.keys(o).length ? o : null; }
+  const api = { draft, wrong, reward, editWrong, change };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
-  let H, el, tab = 'ticket', D = null, P = null, SENT = null, ACC = null, BK = null, busy = '', err = '', lines = [], timer = 0, drag = null, seq = 0, sentAt = 0;
+  let H, el, tab = 'ticket', E = null, D = null, P = null, SENT = null, ACC = null, BK = null, busy = '', err = '', lines = [], timer = 0, drag = null, seq = 0, sentAt = 0;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const mk = () => H.S.cells[H.S.act].k, dec = (k) => (H.C.BY[k] || { dec: 2 }).dec, fp = (v, k = mk()) => (v == null ? 'none' : H.C.fmtPx(v, dec(k)));
   const last = () => { const c = H.act(); if (!c || c.replay || c.past || c.stale) return null; const B = H.shown(c); return B.length ? B[B.length - 1].close : null; };
@@ -43,22 +54,27 @@
   function paint() {
     for (const l of lines) try { l.s.removePriceLine(l.l); } catch (e) {} lines = [];
     if (!el || el.hidden) return; const up = colour('--buy', '#2fbf8f'), dn = colour('--sell', '#f2576f'), ink = colour('--au-ink-2', '#9aa0a6');
-    const add = (k, price, color, title, style, part) => { if (price > 0) for (const c of H.cells()) if (H.S.cells[c.i].k === k && !c.replay) try { const s = c.over || c.series; lines.push({ s, part, l: s.createPriceLine({ price, color, lineWidth: part ? 2 : 1, lineStyle: style, axisLabelVisible: true, title }) }); } catch (e) {} };
+    const add = (k, price, color, title, style, part, id) => { if (price > 0) for (const c of H.cells()) if (H.S.cells[c.i].k === k && !c.replay) try { const s = c.over || c.series; lines.push({ s, part, id, price, k, l: s.createPriceLine({ price, color, lineWidth: part && (!id || (E && E.id === id)) ? 2 : 1, lineStyle: style, axisLabelVisible: true, title }) }); } catch (e) {} };
     if (D && tab === 'ticket') { if (D.kind === 'limit') add(D.k, D.entry, ink, 'Entry', 2, 'entry'); add(D.k, D.stop, dn, 'Stop', 0, 'stop'); add(D.k, D.target, up, 'Target', 0, 'target'); }
-    for (const t of (BK && BK.trades) || []) { const c = t.copies.find((x) => x.state === 'open') || t.copies[0]; if (!c) continue; add(t.market, c.price, ink, `${t.side === 'buy' ? 'Bought' : 'Sold'} ×${t.copies.length}`, 0); add(t.market, c.stop, dn, 'SL', 2); add(t.market, c.target, up, 'TP', 2); }
+    for (const t of (BK && BK.trades) || []) { const c = lead(t); if (!c) continue; const e = E && E.id === t.ticket ? E : null, rest = c.state === 'resting', can = rest || c.state === 'open', side = t.side === 'buy' ? 'Buy' : 'Sell', id = can ? t.ticket : undefined;
+      add(t.market, e ? e.entry : c.price, ink, rest ? `${side} limit ×${t.copies.length}` : `${t.side === 'buy' ? 'Bought' : 'Sold'} ×${t.copies.length}`, rest ? 2 : 0, rest ? 'entry' : undefined, id); add(t.market, e ? e.stop : c.stop, dn, 'SL', e ? 0 : 2, can ? 'stop' : undefined, id); add(t.market, e ? e.target : c.target, up, 'TP', e ? 0 : 2, can ? 'target' : undefined, id); }
   }
+  // the copy the chart shows: the master's when there is one
+  const lead = (t) => { const l = first(t.copies); return l.find((x) => x.state === 'open') || l.find((x) => x.state === 'resting') || l[0]; };
+  // opens a trade's levels for changing; nothing is sent before Save
+  function edit(id) { const t = BK && BK.trades.find((x) => x.ticket === id), c = t && lead(t); if (!c || !['open', 'resting'].includes(c.state)) return null; const v = { entry: c.price, stop: c.stop, target: c.target ?? null }; err = ''; return (E = { id, k: t.market, side: t.side, rest: c.state === 'resting', ...v, was: v }); }
   function near(e) {
-    if (!D || el.hidden || tab !== 'ticket' || busy) return null;
-    const c = H.cells().find((x) => H.S.cells[x.i].k === D.k && !x.replay && x.host.contains(e.target)); if (!c) return null;
+    if (el.hidden || busy) return null;
+    const c = H.cells().find((x) => !x.replay && x.host.contains(e.target)); if (!c) return null;
     const y = e.clientY - c.host.getBoundingClientRect().top, s = c.over || c.series, reach = e.pointerType === 'touch' ? 16 : 7;
-    const hit = ['stop', 'target', 'entry'].filter((p) => D[p] > 0 && (p !== 'entry' || D.kind === 'limit')).map((p) => ({ c, s, p, d: Math.abs((s.priceToCoordinate(D[p]) ?? 1e9) - y) })).sort((a, b) => a.d - b.d)[0];
+    const hit = lines.filter((l) => l.s === s && l.part).map((l) => ({ c, s, p: l.part, id: l.id, d: Math.abs((s.priceToCoordinate(l.l.options().price) ?? 1e9) - y) })).sort((a, b) => a.d - b.d || !!a.id - !!b.id)[0];
     return hit && hit.d <= reach ? hit : null;
   }
-  function onDown(e) { if (e.button) return; const h = near(e); if (!h) return; e.preventDefault(); e.stopImmediatePropagation(); drag = h; }
+  function onDown(e) { if (e.button) return; const h = near(e); if (!h) return; e.preventDefault(); e.stopImmediatePropagation(); if (h.id && !(E && E.id === h.id)) { if (!edit(h.id)) return; tab = 'open'; draw(); } drag = h; }
   function onMove(e) {
-    if (!drag) { if (e.pointerType === 'mouse' && D && !el.hidden) { const h = near(e); document.documentElement.toggleAttribute('data-trade-grab', !!h); } return; }
+    if (!drag) { if (e.pointerType === 'mouse' && lines.length && !el.hidden) { const h = near(e); document.documentElement.toggleAttribute('data-trade-grab', !!h); } return; }
     e.preventDefault(); e.stopImmediatePropagation(); const v = drag.s.coordinateToPrice(e.clientY - drag.c.host.getBoundingClientRect().top); if (!(v > 0)) return;
-    D[drag.p] = +(+v).toFixed(dec(D.k)); P = null; lines.filter((l) => l.part === drag.p).forEach((l) => l.l.applyOptions({ price: D[drag.p] })); const i = el.querySelector(`[data-f="${drag.p}"]`); if (i) i.value = fp(D[drag.p], D.k); hint();
+    const o = drag.id ? E : D; if (!o) return; o[drag.p] = +(+v).toFixed(dec(o.k)); if (!drag.id) P = null; lines.filter((l) => l.part === drag.p && l.id === drag.id).forEach((l) => l.l.applyOptions({ price: o[drag.p] })); const i = el.querySelector(`[data-${drag.id ? 'e' : 'f'}="${drag.p}"]`); if (i) i.value = fp(o[drag.p], o.k); if (drag.id) editHint(); else hint();
   }
   function onUp(e) { if (!drag) return; e.stopImmediatePropagation(); drag = null; draw(); }
 
@@ -87,12 +103,20 @@
   }
   const WORD = { open: 'Open', resting: 'Waiting at its price', skipped: 'Left out', refused: 'Refused', missed: 'Not filled', closed: 'Closed', unconfirmed: 'Not confirmed' };
   function sent() { return `<div class="ct-plan" role="status"><ul>${first(SENT).map((r) => `<li${['open', 'resting'].includes(r.state) ? '' : ' class="no"'}>${tag(r.key)}<span>${WORD[r.state] || 'Not sent'}<small>${r.why ? esc(r.why) : `${r.lots} lots, risks ${cash(r.risk, r.ccy)}`}</small></span></li>`).join('')}</ul><button type="button" class="ct-q" data-a="open">See open trades</button></div>`; }
+  function editHint() {
+    const h = el.querySelector('.ct-eh'), b = el.querySelector('[data-a="save"]'); if (!E || !h) return; const w = mk() === E.k ? editWrong(E, last()) : `Open ${H.C.labelOf(E.k)} on the chart to change this trade.`, c = change(E);
+    h.textContent = w || (!c ? 'Drag its lines on the chart or type the prices.' : E.rest ? 'Every copy is sized again, so its risk stays the same.' : 'Applies to every copy.'); h.classList.toggle('bad', !!w); if (b) b.disabled = !!w || !c || !!busy;
+  }
+  function editor() {
+    const f = (k, t) => `<label>${t}<input type="text" inputmode="decimal" autocomplete="off" data-e="${k}" value="${E[k] == null ? '' : esc(fp(E[k], E.k))}"${k === 'target' ? ' placeholder="None"' : ''}></label>`;
+    return `<div class="ct-ed"><div class="ct-f">${E.rest ? f('entry', 'Entry') : ''}${f('stop', 'Stop')}${f('target', 'Target')}</div><p class="ct-hint ct-eh" role="status"></p><div class="ct-act"><button type="button" data-a="undo">Cancel</button><button type="button" class="ct-save" data-a="save">${busy === 'act' ? 'Saving…' : 'Save'}</button></div></div>`;
+  }
   function openTab() {
     if (!BK) return `<p class="ct-n">${err ? '' : 'Reading your accounts…'}</p>`;
     const T = BK.trades.map((t) => { const O = t.copies.filter((c) => c.state === 'open'), W = t.copies.filter((c) => c.state === 'resting'), by = new Map(); O.forEach((c) => by.set(c.ccy, c.pnl == null || by.get(c.ccy) === null ? null : (by.get(c.ccy) || 0) + c.pnl));
       return `<li class="ct-t" data-trade="${esc(t.ticket)}"><div class="ct-th"><b>${t.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(t.market))}</b><span>${[...by].map(([c, v]) => `<em class="${v < 0 ? 'dn' : 'up'}">${cash(v, c)}</em>`).join(' ') || (W.length ? 'Waiting' : 'Not confirmed')}</span></div>
-        <ul>${first(t.copies).map((c) => `<li>${tag(c.key)}<span>${c.state === 'open' ? cash(c.pnl, c.ccy) : c.state === 'resting' ? 'Waiting at ' + fp(c.price, t.market) : c.state === 'unread' ? 'Could not be read' : 'Not confirmed: look in cTrader'}<small>${c.lots ? c.lots + ' lots, ' : ''}${c.stop ? 'stop ' + fp(c.stop, t.market) : '<strong class="dn">no stop</strong>'}</small></span></li>`).join('')}</ul>
-        <div class="ct-act">${O.length ? '<button type="button" data-act="breakeven">Breakeven</button><button type="button" data-act="stop">Move stop…</button><button type="button" class="dn" data-act="close">Close all</button>' : W.length ? '<button type="button" class="dn" data-act="cancel">Cancel all</button>' : ''}</div></li>`; }).join('');
+        <ul>${first(t.copies).map((c) => `<li>${tag(c.key)}<span>${c.state === 'open' ? cash(c.pnl, c.ccy) : c.state === 'resting' ? 'Waiting at ' + fp(c.price, t.market) : c.state === 'unread' ? 'Could not be read' : 'Not confirmed: look in cTrader'}<small>${c.lots ? c.lots + ' lots, ' : ''}${c.stop ? 'stop ' + fp(c.stop, t.market) : '<strong class="dn">no stop</strong>'}${c.target ? '<br>target ' + fp(c.target, t.market) : ''}</small></span></li>`).join('')}</ul>
+        ${E && E.id === t.ticket ? editor() : `<div class="ct-act">${O.length ? '<button type="button" data-act="edit">Modify</button><button type="button" data-act="breakeven">Breakeven</button><button type="button" data-act="half">Close half</button><button type="button" class="dn" data-act="close">Close all</button>' : W.length ? '<button type="button" data-act="edit">Modify</button><button type="button" class="dn" data-act="cancel">Cancel all</button>' : ''}</div>`}</li>`; }).join('');
     return `${T ? `<ul class="ct-l">${T}</ul>` : `<p class="ct-n">Nothing of yours is open${boss() ? '' : ' from the chart'}. Your bots’ trades are not listed here.</p>`}${BK.bad.map((b) => `<p class="ct-n bad">${esc(nameOf(b.key))}: ${esc(b.why)}</p>`).join('')}
       ${BK.done.length ? `<h4>Closed</h4><ul class="ct-d">${BK.done.slice(0, 8).map((d) => `<li><span>${d.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(d.market))}<small>${esc(nameOf(d.key))}</small></span><em class="${d.net < 0 ? 'dn' : 'up'}">${cash(d.net, d.ccy)}</em></li>`).join('')}</ul>` : ''}
       ${(BK.missed || []).length ? `<h4>Not copied today</h4><ul class="ct-d">${BK.missed.slice(0, 5).map((d) => `<li><span>${d.side === 'sell' ? 'Sell' : 'Buy'} ${d.market ? esc(H.C.labelOf(d.market)) : ''}<small>${d.key ? esc(nameOf(d.key)) + ': ' : ''}${esc(d.why)}</small></span></li>`).join('')}</ul>` : ''}`;
@@ -112,23 +136,23 @@
   // over the watchlist when it is open, so the price scale stays free; else just left of the scale
   function seat() { const w = document.getElementById('cp-wl'); el.classList.toggle('on-wl', !!(w && w.offsetWidth)); }
   function draw() {
-    if (!el) return; seat(); const F = document.activeElement, keep = el.contains(F) ? [F.dataset.f && `[data-f="${F.dataset.f}"]`, F.dataset.a && `[data-a="${F.dataset.a}"]`, F.dataset.tab && `[data-tab="${F.dataset.tab}"]`, F.dataset.side && `[data-side="${F.dataset.side}"]`, F.dataset.role && `[data-acc="${F.closest('[data-acc]').dataset.acc}"] [data-role="${F.dataset.role}"]`].find(Boolean) : null, n = BK ? BK.trades.length : 0;
+    if (!el) return; seat(); const F = document.activeElement, keep = el.contains(F) ? [F.dataset.f && `[data-f="${F.dataset.f}"]`, F.dataset.e && `[data-e="${F.dataset.e}"]`, F.dataset.a && `[data-a="${F.dataset.a}"]`, F.dataset.tab && `[data-tab="${F.dataset.tab}"]`, F.dataset.side && `[data-side="${F.dataset.side}"]`, F.dataset.role && `[data-acc="${F.closest('[data-acc]').dataset.acc}"] [data-role="${F.dataset.role}"]`].find(Boolean) : null, n = BK ? BK.trades.length : 0;
     const t = (k, w) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${tab === k}">${w}</button>`;
     el.innerHTML = `<header><b>Trade ${esc(H.C.labelOf(D && tab === 'ticket' ? D.k : mk()))}</b><span class="ct-demo">Demo</span><button type="button" class="ct-x" data-a="hide" aria-label="Close the trade panel">×</button></header>
       <div class="ct-tabs" role="tablist">${t('ticket', 'Ticket')}${t('open', 'Open' + (n ? ` ${n}` : ''))}${t('accounts', 'Accounts' + (ACC ? ` ${on().length}` : ''))}</div>
       <div class="ct-b" role="tabpanel">${err ? `<p class="ct-n bad" role="alert">${esc(err)}</p>` : ''}${tab === 'ticket' ? ticket() : tab === 'open' ? openTab() : accounts()}</div>`;
-    if (D && tab === 'ticket' && !SENT) hint(); paint(); if (keep) { const x = el.querySelector(keep); if (x) x.focus({ preventScroll: true }); }
+    if (D && tab === 'ticket' && !SENT) hint(); if (E) editHint(); paint(); if (keep) { const x = el.querySelector(keep); if (x) x.focus({ preventScroll: true }); }
   }
   // a quiet read never overwrites a newer one, and a failed one keeps what is shown
-  async function readBook(loud) { const s = ++seq; try { const j = await ask('chart-book'); if (s !== seq) return; BK = j; err = ''; } catch (e) { if (s !== seq || !loud) return; err = e.message; } if (!drag && !(el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) draw(); }
+  async function readBook(loud) { const s = ++seq; try { const j = await ask('chart-book'); if (s !== seq) return; BK = j; let left = false; if (E) { const t = j.trades.find((x) => x.ticket === E.id), c = t && lead(t); if (!c || (['open', 'resting'].includes(c.state) && (c.state === 'resting') !== E.rest)) { E = null; left = true; } } err = left ? 'That trade filled or closed meanwhile. Nothing was changed.' : ''; } catch (e) { if (s !== seq || !loud) return; err = e.message; } if (!drag && !(el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) draw(); }
   async function readAcc() { try { ACC = await ask('chart-accounts'); err = ''; } catch (e) { err = e.message; } draw(); }
   const check = () => run('check', async () => { P = null; const o = D, px = last(), j = await ask('chart-preview', { market: o.k, side: o.side, kind: o.kind, entry: o.kind === 'limit' ? o.entry : null, stop: o.stop, target: o.target, px }); if (D === o) P = { ...j, until: Date.now() + 55e3 }; });
   const send = () => run('send', async () => { const tk = P && P.ticket; if (!tk) return; const p = P; P = null; sentAt = Date.now(); try { const j = await ask('chart-send', { ticket: tk }); SENT = j.results; D = null; } catch (e) { P = null; void p; throw e; } readBook(); });
-  async function act(ticketId, a) {
-    const t = BK.trades.find((x) => x.ticket === ticketId); if (!t) return; let price;
+  async function act(ticketId, a, more) {
+    const t = BK.trades.find((x) => x.ticket === ticketId); if (!t) return;
     if (a === 'close' || a === 'cancel') { const n = t.copies.length, say = a === 'close' ? `Close this ${t.side} on ${n} account${n === 1 ? '' : 's'} at the price now? Copies still waiting are cancelled.` : `Cancel this waiting ${t.side} on ${n} account${n === 1 ? '' : 's'}?`; if (!(await (root.msConfirm ? root.msConfirm(say, { title: a === 'close' ? 'Close the trade' : 'Cancel the order', ok: a === 'close' ? 'Close all' : 'Cancel all', danger: true }) : Promise.resolve(root.confirm(say))))) return; }
-    if (a === 'stop') { const c = t.copies.find((x) => x.state === 'open'), v = await root.msAsk('The new stop, closer to the price than now', c ? fp(c.stop, t.market) : '', { title: 'Move the stop', ok: 'Move it', max: 16 }); if (v == null) return; price = root.msNum(v, c && c.price); if (!(price > 0)) { err = 'Type the stop as a price.'; draw(); return; } }
-    await run('act', async () => { const j = await ask('chart-manage', { trade: ticketId, act: a, ...(price ? { price } : {}) }), bad = j.results.filter((r) => r.why); await readBook(true); if (bad.length) err = bad.map((r) => `${nameOf(r.key)}: ${r.why}`).join('. '); });
+    if (a === 'edit' && !more) { edit(ticketId); draw(); const i = el.querySelector('[data-e]'); if (i && matchMedia('(pointer: fine)').matches) i.focus(); return; }
+    await run('act', async () => { const j = await ask('chart-manage', { trade: ticketId, act: a, ...more }), bad = j.results.filter((r) => r.why); if (more) E = null; await readBook(true); if (bad.length) err = bad.map((r) => `${nameOf(r.key)}: ${r.why}`).join('. '); });
   }
   // Off, Slave or Master. Another master, or none: what the old one led stays open, with its stops, and is no longer followed
   async function role(key, to) {
@@ -142,22 +166,23 @@
     if (busy) return;
     if (d.role) return role(b.closest('[data-acc]').dataset.acc, d.role);
     if (d.side) { begin(d.side); draw(); } else if (d.kind) { const px = last(); D.kind = d.kind; if (d.kind === 'limit' && !D.entry && px > 0) { const m = (px - D.stop) * 0.25; D.entry = +(px - m).toFixed(dec(D.k)); } P = null; draw(); }
-    else if (d.a === 'check') check(); else if (d.a === 'send') { if (P && Date.now() < P.until && Date.now() - sentAt > 1000) send(); } else if (d.a === 'open') { tab = 'open'; SENT = null; draw(); readBook(true); } else if (d.act) act(b.closest('[data-trade]').dataset.trade, d.act);
+    else if (d.a === 'undo') { E = null; err = ''; draw(); } else if (d.a === 'save') { const c = E && !editWrong(E, last()) && change(E); if (c) act(E.id, 'edit', c); } else if (d.a === 'check') check(); else if (d.a === 'send') { if (P && Date.now() < P.until && Date.now() - sentAt > 1000) send(); } else if (d.a === 'open') { tab = 'open'; SENT = null; draw(); readBook(true); } else if (d.act) act(b.closest('[data-trade]').dataset.trade, d.act);
   }
   function onChange(e) {
+    const g = e.target.dataset.e; if (g && E) { const t = e.target.value.trim(), v = t ? root.msNum(t, last()) : null; if (v !== null && !(v > 0)) { err = 'Type a price.'; draw(); return; } E[g] = v == null ? (g === 'target' ? null : 0) : +v.toFixed(dec(E.k)); err = ''; draw(); return; }
     const f = e.target.dataset.f; if (f && D) { const t = e.target.value.trim(), v = t ? root.msNum(t, last()) : null; if (v !== null && !(v > 0)) { err = 'Type a price.'; draw(); return; } D[f] = v == null ? (f === 'target' ? null : 0) : +v.toFixed(dec(D.k)); P = null; err = ''; draw(); return; }
     const li = e.target.closest('[data-acc]'); if (!li) return; const pc = (q) => Math.round(root.msNum(li.querySelector(q).value) * 100), riskBps = pc('[data-r]'), dayBps = pc('[data-d]'), L = ACC.limits;
     if (!(riskBps >= L.risk.min && riskBps <= L.risk.max && dayBps >= L.day.min && dayBps <= L.day.max)) { err = `Risk is ${L.risk.min / 100}% to ${L.risk.max / 100}%, the daily limit ${L.day.min / 100}% to ${L.day.max / 100}%. Nothing was saved.`; draw(); return; }
     run('acc', async () => { ACC = await ask('chart-set', { account: li.dataset.acc, on: ACC.accounts.find((a) => a.key === li.dataset.acc).on, riskBps, dayBps }); P = null; });
   }
   const button = (v) => { const b = document.getElementById('cp-b-trade'); if (b) { b.setAttribute('aria-expanded', String(v)); b.setAttribute('aria-pressed', String(v)); } };
-  function hide() { el.hidden = true; clearInterval(timer); timer = 0; document.documentElement.removeAttribute('data-trade-grab'); paint(); button(false); const b = document.getElementById('cp-b-trade'); if (b && b.offsetParent) b.focus(); }
+  function hide() { el.hidden = true; E = null; clearInterval(timer); timer = 0; document.documentElement.removeAttribute('data-trade-grab'); paint(); button(false); const b = document.getElementById('cp-b-trade'); if (b && b.offsetParent) b.focus(); }
   function show() {
     el.hidden = false; button(true); draw(); if (!ACC) readAcc(); readBook(); let n = 0, k = mk();
-    clearInterval(timer); timer = setInterval(() => { if (document.hidden) return; n++; if (mk() !== k) { k = mk(); if (D && D.k !== k) P = null; draw(); } else if (D && !P && !busy && tab === 'ticket') hint(); else if (P && Date.now() > P.until && !busy) { P = null; draw(); } if (n % 10 === 0 && !busy && (tab === 'open' || boss() || (BK && BK.trades.length))) readBook(); if (n % 20 === 0 && !busy && tab === 'accounts' && boss() && document.activeElement.tagName !== 'INPUT') readAcc(); }, 1000);
+    clearInterval(timer); timer = setInterval(() => { if (document.hidden) return; n++; if (mk() !== k) { k = mk(); if (D && D.k !== k) P = null; draw(); } else if (E && !busy && tab === 'open') editHint(); else if (D && !P && !busy && tab === 'ticket') hint(); else if (P && Date.now() > P.until && !busy) { P = null; draw(); } if (n % 10 === 0 && !busy && (tab === 'open' || boss() || (BK && BK.trades.length))) readBook(); if (n % 20 === 0 && !busy && tab === 'accounts' && boss() && document.activeElement.tagName !== 'INPUT') readAcc(); }, 1000);
   }
   root.CPTrade = { ...api, toggle() { if (el.hidden) show(); else hide(); },
     mount(h) { if (el) return; H = h; el = document.createElement('section'); el.id = 'cp-trade'; el.className = 'cp-trade'; el.hidden = true; el.setAttribute('aria-label', 'Trade from the chart'); document.body.append(el);
-      el.addEventListener('click', onClick); el.addEventListener('change', onChange); el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') hide(); else if (e.key === 'Enter' && e.target.dataset.f) e.target.blur(); });
+      el.addEventListener('click', onClick); el.addEventListener('change', onChange); el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') hide(); else if (e.key === 'Enter' && (e.target.dataset.f || e.target.dataset.e)) e.target.blur(); });
       root.addEventListener('pointerdown', onDown, true); root.addEventListener('pointermove', onMove, true); root.addEventListener('pointerup', onUp, true); root.addEventListener('pointercancel', onUp, true); } };
 })(typeof window !== 'undefined' ? window : globalThis);

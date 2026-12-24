@@ -2205,3 +2205,13 @@ Server `api/_copy-master.js`, tables `copy_master` and `copy_left`; the copies a
 - **Charts Pro tickets**: the master's order goes first; the slaves follow once it stands. If the master cannot take it, nothing is sent.
 - **Another master, or none**: copies already open stay open with their stops and are no longer followed.
 - **Not yet tried on the real broker.** Tests: `tests/copy-master.test.mjs`, `tests/chart-trade.test.mjs`, `scripts/audit/charts-pro-trade.cjs`.
+
+## Charts Pro: change an open trade or a waiting order (24 Dec 2026)
+Owner: "i mean be able to place limits sl tp modify etc". Placing a limit with its stop and target was there; changing it afterwards was not.
+- **Modify** (Open tab), or drag the SL, TP or a waiting order's entry line on the chart: its fields open, the lines follow, and nothing is sent before Save. It applies to every copy.
+- **Open trade**: the stop only closer to the price (absolute rule 1); the target anywhere past the price, or off. Stop and target go in one message to the broker.
+- **Waiting order**: entry, stop and target move freely, because nothing is open yet; each account is sized again from its own risk and its daily limit is checked. It never stands without a stop.
+- **Close half** closes half of what is open on every copy; with a master the slaves go first, so the copier does not halve them again.
+- **From the cTrader app**: a Charts Pro limit order moved there on the master is moved on the slaves. The copier acts on a changed order or target after two looks that agree.
+- Not there: a buy above the price or a sell below it (a stop order), which is the breakout bot's order type.
+- Server `actOn` / `editOrder` in `api/_chart-trade.js`, action `chart-manage` with `act: 'edit'`. Tests as in the two sections above.

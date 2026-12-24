@@ -42,6 +42,8 @@ function broker(over = {}) {
         out(T.exec, { ...f, executionType: 2, order: o }); if (now) out(T.exec, { ...f, executionType: 3, order: o, position: { positionId: id + 1000 } }, false); return; }
       if (type === T.cancel) { A.orders = A.orders.filter((o) => o.orderId !== p.orderId); return out(T.exec, { ...f, executionType: 5 }); }
       if (type === T.amend) { Object.assign(A.positions.find((x) => x.positionId === p.positionId), { stopLoss: p.stopLoss, takeProfit: p.takeProfit }); return out(T.exec, { ...f, executionType: 4 }); }
+      if (type === T.change) { const o = A.orders.find((x) => x.orderId === p.orderId); Object.assign(o, { limitPrice: p.limitPrice, stopLoss: B.dropStop ? undefined : p.stopLoss, takeProfit: p.takeProfit }); o.tradeData = { ...o.tradeData, volume: p.volume }; return out(T.exec, { ...f, executionType: 4, order: o }); }
+      if (type === T.close && p.volume < A.positions.find((x) => x.positionId === p.positionId)?.tradeData.volume) { const z = A.positions.find((x) => x.positionId === p.positionId); z.tradeData = { ...z.tradeData, volume: z.tradeData.volume - p.volume }; return out(T.exec, { ...f, executionType: 3 }); }
       if (type === T.close) { A.positions = A.positions.filter((x) => x.positionId !== p.positionId); A.deals.push({ orderId: B.next++, positionId: p.positionId, closePositionDetail: { grossProfit: 2500, commission: -100, moneyDigits: 2 } }); return out(T.exec, { ...f, executionType: 3 }); }
       throw Error('unexpected message ' + type); } };
   return B;
@@ -156,5 +158,25 @@ test('the owner chooses a master: a demo account, switched on with it; without r
   await ask(B, db, { action: 'chart-set', account: by('5012'), on: true, riskBps: 50, dayBps: 300 }); assert.ok((await ask(B, db, { action: 'chart-preview', ...BUY })).body.ticket);
   B.acc[11].balance = 100; r = (await ask(B, db, { action: 'chart-preview', ...BUY })).body; assert.equal(r.ticket, undefined); assert.equal(r.plans.filter((p) => p.ok).length, 1); assert.deepEqual((await ask(B, db, { action: 'chart-book' })).body.missed, []);
   r = (await ask(B, db, { action: 'chart-set', account: by('5011'), on: false, riskBps: 25, dayBps: 300 })).body; assert.equal(r.master, null);
+});
+test('an open trade is changed on every copy at once: stop closer, target moved or taken off; a looser stop changes nothing', async () => {
+  const B = broker(), x = await desk(B); await CT.submit(x, BUY, TK, [K(11), K(12)]); const go = (o) => CT.manage(x, { ticket: TK, act: 'edit', ...o }), at = (id) => B.acc[id].positions[0];
+  assert.deepEqual((await go({ stop: 3995, target: 4030 })).map((r) => r.state), ['moved', 'moved']); for (const id of [11, 12]) { assert.equal(at(id).stopLoss, 3995); assert.equal(at(id).takeProfit, 4030); } assert.equal(B.sent.filter((m) => m.type === T.amend).length, 2);
+  assert.ok((await go({ stop: 3985, target: 4050 })).every((r) => /only be moved closer/.test(r.why))); assert.ok((await go({ target: 3999 })).every((r) => /above/.test(r.why))); assert.ok((await go({ entry: 3990 })).every((r) => /Already filled/.test(r.why))); assert.equal(at(11).takeProfit, 4030);
+  await go({ target: null }); assert.equal(at(11).takeProfit, undefined); assert.equal(at(11).stopLoss, 3995); assert.equal((await CT.book(x)).trades[0].copies[0].target, null);
+  assert.deepEqual((await CT.manage(x, { ticket: TK, act: 'half' })).map((r) => r.state), ['part', 'part']); assert.equal(at(11).tradeData.volume, 200); assert.equal(at(12).tradeData.volume, 1400);
+  await CT.manage(x, { ticket: TK, act: 'half' }); assert.ok(/Too small/.test((await CT.manage(x, { ticket: TK, act: 'half' }))[0].why)); assert.equal(at(11).tradeData.volume, 100);
+});
+test('a waiting order is moved and sized again, so its risk stays the account’s own; it never loses its stop', async () => {
+  const B = broker(), x = await desk(B), o = { ...BUY, kind: 'limit', entry: 3995, stop: 3985 }; await CT.submit(x, o, TK, [K(11), K(12)]); const at = (id) => B.acc[id].orders[0], go = (v) => CT.manage(x, { ticket: TK, act: 'edit', ...v }); assert.equal(at(11).tradeData.volume, 500);
+  const r = await go({ entry: 3990, stop: 3970, target: 4040 }); assert.deepEqual(r.map((y) => y.state), ['moved', 'moved'], JSON.stringify(r)); assert.equal(at(11).tradeData.volume, 200); assert.equal(at(11).limitPrice, 3990); assert.equal(at(11).stopLoss, 3970); assert.equal(at(12).takeProfit, 4040); assert.ok(r[0].risk <= 50);
+  const c = (await CT.book(x)).trades[0].copies.find((y) => y.key === K(11)); assert.deepEqual([c.lots, c.price, c.stop, c.target, c.risk], [0.02, 3990, 3970, 4040, 40]);
+  assert.ok((await go({ entry: 4005 })).every((y) => /already at that entry/.test(y.why))); assert.ok((await go({ stop: 3991 })).every((y) => /below the entry/.test(y.why))); assert.equal(at(11).limitPrice, 3990);
+  Object.assign(at(11), { limitPrice: 3988, takeProfit: 4035 }); const d = (await CT.book(x)).trades[0].copies.find((y) => y.key === K(11)); assert.deepEqual([d.price, d.target, d.risk], [3988, 4035, 36], 'moved in the broker’s own app');
+  B.dropStop = true; await go({ stop: 3971 }); assert.equal(B.acc[11].orders.length + B.acc[12].orders.length, 0);
+});
+test('a change is asked for in plain prices, and a stop is never taken off', async () => {
+  const B = broker(), db = d1(), go = (v) => ask(B, db, { action: 'chart-manage', trade: TK, act: 'edit', ...v }); for (const v of [{}, { stop: null }, { stop: 0 }, { stop: '3990' }, { entry: -1 }, { target: 'x' }, { stop: 3990, target: 0 }]) assert.equal((await go(v)).code, 400, JSON.stringify(v));
+  assert.equal((await go({ target: null })).code, 200); assert.equal(CT.editOk({ stop: 3990 }), true); assert.equal(B.sent.filter((m) => [T.amend, T.change].includes(m.type)).length, 0);
 });
 test('the module knows the demo server only', () => { const s = fs.readFileSync(new URL('../api/_chart-trade.js', import.meta.url), 'utf8'); assert.doesNotMatch(s, /live\.ctraderapi/); assert.doesNotMatch(s, /\b(label|comment|clientOrderId)\s*:/); });
