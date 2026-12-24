@@ -100,6 +100,10 @@ test('a lost connection comes back within the same minute; no approval asks for 
   const { B, db, go } = await desk(), r = go(1200); await wait(100); for (const ws of [...B.socks.keys()]) ws.onclose(); await wait(60); B.hand(11); await r; assert.equal(held(B, 12).length, 1);
   assert.deepEqual(await go(100, { token: async () => null }), { off: true }); assert.match((await CM.get(db)).note, /Reconnect/);
 });
+test('a connection lost in the middle of a read is made again too', async () => {
+  const { B, go } = await desk(), send = B.WS.prototype.send; let cut = 0; B.WS.prototype.send = function (t) { if (JSON.parse(t).payloadType === T.book && !cut++) return this.onclose(); return send.call(this, t); };
+  const r = go(1200); await wait(200); assert.equal(cut > 1, true, 'it reads again'); B.hand(11); await r; assert.equal(held(B, 12).length, 1);
+});
 test('order types are read as the bots read them; the timer runs it; the module knows no live server', () => {
   for (const orderType of [1, 2, 3, 5, 6, 'MARKET', 'LIMIT', 'STOP', 'MARKET_RANGE', 9]) for (const slippageInPoints of [0, 5]) assert.equal(CM.kindOf({ orderType, slippageInPoints }), kindOf({ orderType, slippageInPoints }));
   assert.equal(CM.marketOf('XAUUSD'), 'xau'); assert.equal(CM.marketOf('EURUSD'), 'eurusd'); assert.equal(CM.marketOf('TSLA.US'), null);
