@@ -1936,3 +1936,14 @@ The Desk's page was 2.1 MB (563 KB compressed) and all of it came again after ev
 - Edit `market-structure.html` as before, never the files in `out/assets/desk/`. Neighbouring `<style>` blocks become one stylesheet at the first one's place; a script stays a blocking script at its place.
 - `ms-mosha-css` keeps a link of its own with its id, because `desk-trades.js` copies its rules. A script that reads another style block by id must be added to `OWN` in the step.
 - Checked: every rule and line in order (`tests/split-desk.test.mjs`), and six views on a laptop and a phone with every element at the same place, size and colour as before.
+
+## Pages that hold their places, names in the phone header (24 Dec 2026)
+Owner: "Do all apart 5 6" (the ten best of a list of 100 improvements). This is 1 to 3; the lighter Desk (4) and the phone notifications (7) came with the pull request before it.
+- **Phone header**: the Desk showed six dots without words up to 760 px. A "Sections" button (`#ms-hdr-menu`) opens the same links by name, as on the other pages.
+- **The pet on a phone** rests at the screen's edge (20 px of it look out) and comes out while it works, speaks or is open. A tap on the edge opens it.
+- **Places held while a page loads** (`assets/mx-steady.js`; Desk, Macro desk, Markets, Astraea): what a view shows depends on the account, so no fixed size fitted. The device keeps the height
+  of each block of a view (never what it says; `mxSteady`, 28 views at most) and gives it that room at the next visit; a block that is not there yet gets an empty place, removed in the frame the
+  block arrives. It starts while the page is still being read (the first paint comes before DOMContentLoaded) and lets go after 6.5 s. A block put in place by CSS `order` keeps it.
+  Layout shift on a SECOND visit, local copy: Mosha phone 1.04 to 0.10, Engulfing 1.2 to 0.11, MSNR 0.94 to 0.09, Bot 0.49 to 0.10, Home phone 0.25 to 0.06, Home wide 0.19 to 0.01, Macro desk 0.59 to 0.12,
+  Astraea 0.43 to 0.00, Markets 0.22 to 0.03, Obsidian phone about 0.3 (its chart's bar). The first visit on a device moves as before.
+- Obsidian's tabs are one sliding row on a phone. Tests: `tests/steady.test.mjs`.

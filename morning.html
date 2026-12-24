@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark light">
+<title>Morning · Aureum Desk</title>
+<meta name="description" content="The overnight moves, today's releases, open trades and the levels near the price, on one screen.">
+<link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap">
+<script>
+  (function () { try { var p = JSON.parse(localStorage.getItem('msPrefs') || 'null'); if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark'; } catch (e) {} })();
+</script>
+<link rel="stylesheet" href="assets/mx-page.css">
+<script src="assets/mx-nav.js" defer></script>
+<style>
+  /* The morning page (24 Dec 2026): one screen, plain tables. Colours come from the site's own names, so every theme fits. */
+  .mo-top { display: flex; align-items: end; gap: 6px 18px; flex-wrap: wrap; margin: 22px 0 14px; } .mo-top h1 { margin: 0; font-size: 30px; letter-spacing: -.02em; } .mo-top p { margin: 0 0 4px; color: var(--au-ink-2); } .mo-top .r { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--au-ink-2); }
+  .mo-top button { min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--au-line, currentColor); background: transparent; color: var(--au-ink); font: 600 14px var(--sans); cursor: pointer; }
+  .mo-hol { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--au-line); font-size: 14px; }
+  #mo-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding-bottom: 60px; } #mo-g[hidden] { display: none; } .mo-c { padding: 16px 18px; min-width: 0; } .mo-c.w { grid-column: 1 / -1; }
+  .mo-c h2 { margin: 0 0 10px; font-size: 16px; } .mo-c h3 { margin: 12px 0 4px; font-size: 13px; font-weight: 600; color: var(--au-ink-2); } .mo-c small { display: block; font-size: 12.5px; line-height: 1.4; color: var(--au-ink-2); } .mo-c .mut, .mut { color: var(--au-ink-2); } .mo-c p { font-size: 13.5px; margin: 8px 0 0; }
+  .mo-t { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; } .mo-t :is(th, td) { padding: 8px 12px 8px 0; text-align: left; vertical-align: middle; border-top: 1px solid var(--au-line-soft, var(--au-line)); } .mo-t thead th { border: 0; font-size: 12.5px; font-weight: 500; color: var(--au-ink-2); } .mo-t .n { text-align: right; padding-right: 22px; white-space: nowrap; } .mo-t tbody th a { color: var(--au-ink); text-decoration: none; font-weight: 600; } .mo-t a:hover { text-decoration: underline; }
+  .up { color: var(--au-gain); } .dn { color: var(--au-loss); } .mo-r { position: relative; display: block; width: 130px; height: 4px; margin: 4px 0 6px; border-radius: 2px; background: color-mix(in srgb, var(--au-ink) 16%, transparent); } .mo-r i { position: absolute; top: -4px; width: 4px; height: 12px; margin-left: -2px; border-radius: 2px; background: var(--au-ink); }
+  .mo-l, .mo-ls { list-style: none; margin: 0; padding: 0; } .mo-l li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 8px 0; border-top: 1px solid var(--au-line-soft, var(--au-line)); font-size: 14px; } .mo-l li small { grid-column: 1; } .mo-l li .n { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-weight: 600; font-variant-numeric: tabular-nums; } .mo-l li:first-child, .mo-ls li:first-child { border: 0; }
+  .mo-ls li { padding: 8px 0; border-top: 1px solid var(--au-line-soft, var(--au-line)); font-size: 14px; } .mo-ls a { color: var(--au-ink); } #mo-cal li:has(time) { display: grid; grid-template-columns: 56px 1fr; gap: 8px; } #mo-cal time { font-variant-numeric: tabular-nums; color: var(--au-ink-2); } #mo-cal .past { opacity: .72; } #mo-cal .next time { color: var(--au-ink); font-weight: 700; }
+  #mo-in { padding: 26px; max-width: 520px; } #mo-in[hidden] { display: none; }
+  @media (max-width: 900px) { #mo-g { grid-template-columns: minmax(0, 1fr); } .mo-t thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .mo-t, .mo-t tbody { display: block; } .mo-t tr { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 14px; padding: 12px 0; border-top: 1px solid var(--au-line-soft, var(--au-line)); } .mo-t tr:first-child { border: 0; } .mo-t :is(th, td) { border: 0; padding: 0; } .mo-t .n { padding: 0; align-self: center; }
+    .mo-c.w { order: 1; } .mo-c:last-child { order: 2; } .mo-t tr { grid-template-columns: 1fr 1fr; gap: 6px 14px; } .mo-t tbody th { grid-column: 1; grid-row: 1; } .mo-t td:nth-of-type(1) { grid-column: 2; grid-row: 1; text-align: right; padding-right: 62px !important; } .mo-t td:nth-of-type(2) { grid-column: 2; grid-row: 1; text-align: right; }
+    .mo-t td:nth-of-type(3) { grid-column: 1 / -1; } .mo-t td:nth-of-type(3) .mo-r { width: 100%; } .mo-t td:nth-of-type(n+4) { font-size: 13.5px; } .mo-t td:nth-of-type(n+4)::before { content: attr(data-l) " "; display: block; font-size: 12px; color: var(--au-ink-2); } .mo-t td[colspan] { grid-column: 2 !important; padding: 0 !important; } .mo-top h1 { font-size: 25px; } .mo-top .r { margin-left: 0; width: 100%; justify-content: space-between; } .mo-top button { min-height: 44px; } }
+</style>
+<link rel="stylesheet" href="/assets/soft.css">
+<link rel="stylesheet" href="/assets/mx-hdr.css">
+<script src="assets/morning.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand mx-logo" href="/#home" title="Back to the desk" aria-label="Aureum Desk: back to the desk"><img src="/assets/aureum-mark.svg" alt="" width="28" height="28"><span class="wm-a">Aureum</span></a>
+    <nav class="hdr-sw" aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-members hidden data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a data-mx-members hidden href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-tst hdr-x" data-tester hidden title="Astraea: build a rule, test it on historical candles (owner and macro accounts)"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/studio" class="hdr-stu" data-mx-members data-studio hidden title="Studio: live classes, screen sharing and recordings"><i aria-hidden="true"></i><span>Studio</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a></nav>
+    <div class="check"><a class="mx-me" href="/#profile" title="Your profile and accounts" aria-label="Your profile and accounts" data-mx-members hidden><span class="me-hi"><small></small><b></b></span><span class="me-av"><span aria-hidden="true"></span></span></a></div>
+  </div>
+</header>
+<main class="wrap" id="main">
+  <div class="mo-top"><h1 id="mo-h">Good morning</h1><p id="mo-d"></p><div class="r"><span id="mo-at" role="status"></span><button type="button" id="mo-re">Refresh</button></div></div>
+  <p class="mo-hol" id="mo-hol" hidden></p>
+  <section class="card" id="mo-in" hidden><h2>Sign in to see your morning page</h2><p>It shows the overnight moves, today's releases, your open trades and the levels near the price.</p><p><a class="btn" href="/?signin=morning">Sign in</a></p></section>
+  <div id="mo-g">
+    <section class="card mo-c w" aria-labelledby="mo-t1"><h2 id="mo-t1">Overnight, and the levels near the price</h2>
+      <table class="mo-t"><thead><tr><th scope="col">Market</th><th scope="col" class="n">Price</th><th scope="col" class="n">Since the close</th><th scope="col">Overnight range</th><th scope="col">Next level above</th><th scope="col">Next level below</th></tr></thead><tbody id="mo-mk"></tbody></table>
+      <p class="mut" id="mo-pn"></p></section>
+    <section class="card mo-c" aria-labelledby="mo-t2"><h2 id="mo-t2">Today's releases</h2><ul class="mo-ls" id="mo-cal"><li class="mut">Loading…</li></ul></section>
+    <section class="card mo-c" aria-labelledby="mo-t3"><h2 id="mo-t3">Open trades</h2><div id="mo-op"><p class="mut">Loading…</p></div></section>
+    <section class="card mo-c" aria-labelledby="mo-t4"><h2 id="mo-t4">Headlines</h2><ul class="mo-ls" id="mo-nw"><li class="mut">Loading…</li></ul></section>
+  </div>
+</main>
+</body>
+</html>

@@ -4,6 +4,9 @@
 // window (90 days) has moved on.
 //   GET  /api/trade-journal                     the account's own entries -> { entries }
 //   POST /api/trade-journal { save: {...} }     a new entry or a change to one (a cTrader trade is known by its key, account:position)
+//   POST /api/trade-journal { saveMany: [...], imp }   trades read from a broker's file on the member's device (24 Dec 2026), at most
+//                                                500 a call; `ref` marks each one, so the same file twice adds nothing; `imp` names the import
+//   POST /api/trade-journal { removeImport: imp }   takes that import out again, except the entries the member has written notes on
 //   POST /api/trade-journal { remove: id }      deletes one of the account's own entries (a diary: unlike the decision journal,
 //                                                api/journal.js, nothing here is a stamped call, so the member may delete)
 // Who: any signed-in account (the owner and every member); each reads and writes only its own file, journal-trades/<account>.json,
@@ -11,7 +14,8 @@
 // account and instance (as api/journal.js). At most PER_ACCOUNT entries an account and POST_HOUR posts an account an hour.
 // A record of notes only: nothing here places, sizes, copies or closes a trade, no council member reads it, and no balance is kept.
 const S = require('./_session.js');
-const DIR = 'journal-trades/', PER_ACCOUNT = 5000, POST_HOUR = 240;
+const DIR = 'journal-trades/', PER_ACCOUNT = 5000, POST_HOUR = 240, MANY = 500;
+const REF_RE = /^f[a-z0-9]{4,20}$/, IMP_RE = /^i[a-z0-9]{4,20}$/;
 const pathOf = (u) => `${DIR}${u}.json`;
 const KEY_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const fresh = (url) => { const u = new URL(url); u.searchParams.set('cache', '0'); return u.toString(); };
@@ -90,6 +94,26 @@ async function handle(req, res, d = {}) {
       if (b.remove != null) {
         const x = list.find((y) => y.id === String(b.remove)); if (!x) return res.status(404).json({ error: 'no such entry' });
         await store.put(acct.u, list.filter((y) => y !== x)); return res.status(200).json({ ok: true, removed: x.id });
+      }
+      if (b.removeImport != null) {
+        const imp = String(b.removeImport); if (!IMP_RE.test(imp)) return res.status(400).json({ error: 'no such import' });
+        const mine = list.filter((y) => y.imp === imp), kept = mine.filter((y) => y.updatedAt !== y.createdAt), gone = new Set(mine.filter((y) => !kept.includes(y)));
+        if (gone.size) await store.put(acct.u, list.filter((y) => !gone.has(y)));
+        return res.status(200).json({ ok: true, removed: gone.size, kept: kept.length });
+      }
+      if (b.saveMany != null) {
+        if (!Array.isArray(b.saveMany) || !b.saveMany.length || b.saveMany.length > MANY || !IMP_RE.test(String(b.imp || ''))) return res.status(400).json({ error: `send 1 to ${MANY} trades` });
+        const refs = new Set(list.map((y) => y.ref).filter(Boolean)), add = []; let dup = 0, bad = 0;
+        for (const raw of b.saveMany) {
+          const c = check(raw && typeof raw === 'object' ? { ...raw, src: 'manual' } : raw), ref = String((raw && raw.ref) || '');
+          if (c.error || !REF_RE.test(ref)) { bad++; continue; }
+          if (refs.has(ref)) { dup++; continue; }
+          refs.add(ref); const at = new Date(nowMs).toISOString();
+          add.push({ id: `${Math.floor(nowMs / 1000)}-${Math.random().toString(36).slice(2, 8)}${add.length.toString(36)}`, u: acct.u, ...c.entry, ref, imp: String(b.imp), createdAt: at, updatedAt: at });
+        }
+        if (list.length + add.length > (d.perAccount || PER_ACCOUNT)) return res.status(409).json({ error: `the journal holds ${d.perAccount || PER_ACCOUNT} trades; these would be too many` });
+        if (add.length) await store.put(acct.u, list.concat(add));
+        return res.status(200).json({ ok: true, added: add.map(view), dup, bad });
       }
       if (!b.save) return res.status(400).json({ error: 'nothing to save' });
       const out = check(b.save); if (out.error) return res.status(400).json({ error: out.error });

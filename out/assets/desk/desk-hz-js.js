@@ -1,3 +1,11 @@
+(function () {   // the header's "Sections" list on a phone
+  const b = document.getElementById('ms-hdr-menu'), nav = document.getElementById('ms-hdr-sw'); if (!b || !nav) return;
+  const set = (on, back) => { b.setAttribute('aria-expanded', String(on)); if (back) b.focus(); }, open = () => b.getAttribute('aria-expanded') === 'true';
+  b.addEventListener('click', () => set(!open()));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open()) { e.preventDefault(); set(false, true); } });
+  document.addEventListener('click', (e) => { if (open() && !b.contains(e.target) && (!nav.contains(e.target) || e.target.closest('a[href]'))) set(false); });
+  document.addEventListener('focusin', (e) => { if (open() && !b.contains(e.target) && !nav.contains(e.target)) set(false); });
+})();
 // Haze Home (3 Dec 2026): the gold chart and the open-trade cards of the Home of a screen wider than 640 px. Display only: the
 // trades come from what the page already worked out (MS_LIVE, grouped by MS_PS.openRows), the candles from /md/bars (the Desk's own
 // candle feed; one request a chart, kept for a minute). A trade's stop and target are drawn as the record holds them, never changed.
