@@ -1,0 +1,222 @@
+/* ── The graphite look for the Desk's frame (17 Nov 2026, docs/design/aureum-theme.md): the mark and wordmark, the header, the
+   navigation, the sign-in card, the guest page, Home, Profile and the menus. Last style block of the page on purpose: it restyles
+   the frame over the older passes with the tokens of the first <style> block. Display only; every gate class stays where it was.
+   Never mentions the simple phone view (that lives in #ms-ps-css only). ── */
+body { background: var(--au-bg); }
+:where(a, button, summary, select, input, textarea, [tabindex]):focus-visible { outline-color: var(--au-accent) !important; }
+/* the mark: a brushed-silver rounded square with a capital A, the same in every theme (assets/aureum-mark.svg is its twin) */
+.ms-coin { position: relative; display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 6px; background: var(--au-mark) !important; box-shadow: inset 0 0 0 1px rgba(22,24,27,.18) !important; container-type: size; }
+.ms-coin::before { content: "A"; color: #16181b; font: 700 13px/1 var(--au-font); font-size: 60cqh; letter-spacing: 0; }
+.top .ms-coin { width: 24px; height: 24px; border-radius: 7px; }
+.btab-brand .ms-coin { width: 28px !important; height: 28px !important; border-radius: 8px; }
+/* the wordmark: AUREUM 700 .14em, DESK 500 .22em in --au-ink-2 */
+.wm { display: inline-flex; align-items: baseline; gap: .5em; white-space: nowrap; text-transform: uppercase; line-height: 1; }
+.wm b { font: 700 14px/1 var(--au-font); letter-spacing: .14em; color: var(--au-ink); }
+.wm small { font: 500 12px/1 var(--au-font); letter-spacing: .22em; color: var(--au-ink-2); }
+.wm.wm-st { flex-direction: column; align-items: center; gap: 4px; }
+.wm.wm-st b { font-size: 12px; letter-spacing: .14em; } .wm.wm-st small { letter-spacing: .22em; }
+.hdr-wm { margin-right: 6px; flex-direction: row !important; } .hdr-wm b, .hdr-wm small { display: inline !important; }
+@media (min-width: 1180px) { html:not([data-role="public"]) .hdr-wm { display: none; } }
+@media (max-width: 760px) { .hdr-wm { display: none !important; } }
+
+/* ── header: a flat bar, quiet icon buttons, one neutral switch ── */
+.top { background: color-mix(in srgb, var(--au-bg) 92%, transparent) !important; border-bottom: 1px solid var(--au-line); }
+html.is-scrolled .top { box-shadow: 0 1px 0 var(--au-line), 0 8px 20px -14px rgba(0,0,0,.5); }
+.top .inst { color: var(--au-ink-2); font: 600 13px var(--au-font); border-radius: var(--au-r-sm); }
+.top .inst:hover { color: var(--au-ink); background: var(--au-surface-2); }
+.top-actions .ms-tbtn, .nt-bell { border-color: transparent !important; background: transparent !important; color: var(--au-ink-2); border-radius: var(--au-r-sm) !important; box-shadow: none !important; }
+.top-actions .ms-tbtn:hover, .nt-bell:hover, .top-actions details[open] > summary.ms-tbtn { background: var(--au-surface-2) !important; color: var(--au-ink); }
+.top-actions #ms-alerts.is-on, .top-actions #ms-alerts[aria-pressed="true"] { color: var(--au-accent); background: var(--accent-soft) !important; }
+.nt-bell[hidden] { display: none !important; }   /* the bell's own rule (inline-grid) beat [hidden]: it showed for guests, with nothing behind it */
+.nt-n { box-shadow: 0 0 0 2px var(--au-bg); font-size: 12px !important; }
+.hdr-open { border-radius: var(--au-r-pill); border-color: var(--au-line) !important; background: var(--au-surface) !important; color: var(--au-ink-2); }
+/* Desk | Macro | ChronosTrade: a plain segmented control, the place you are on a raised segment with an accent dot */
+.hdr-sw { background: var(--au-surface); border: 1px solid var(--au-line); }
+.hdr-sw::before, .hdr-sw::after { display: none !important; }
+.hdr-sw a { color: var(--au-ink-2); font-weight: 600; }
+.hdr-sw a.on, .hdr-sw a[aria-current="page"], .hdr-sw a.hdr-ct.on { color: var(--au-ink); background: var(--au-surface-2); box-shadow: inset 0 0 0 1px var(--au-line-strong); }
+.hdr-sw a.on i, .hdr-sw a[aria-current="page"] i, .hdr-sw a.hdr-ct.on i { background: var(--au-accent); box-shadow: none; }
+.hdr-sw a:not(.on):hover { color: var(--au-ink); background: var(--au-surface-2); } .hdr-sw a:not(.on):hover i { background: var(--au-ink-2); }
+/* account area and its menu */
+.me > summary:hover, .me[open] > summary { background: var(--au-surface-2); border-color: var(--au-line); }
+.me-av { background: var(--au-mark) !important; box-shadow: none !important; }
+.me > summary:hover .me-av { box-shadow: 0 0 0 2px var(--au-line-strong) !important; }
+.me-pop, .menu-body, .mk-pop { background: var(--au-surface) !important; border: 1px solid var(--au-line-strong) !important; border-radius: var(--au-r) !important; box-shadow: var(--au-shadow-pop) !important; }
+.me-pop button:hover, .me-pop button:focus-visible, .me-pop .me-link:hover, .me-pop .me-link:focus-visible { background: var(--au-surface-2); }
+.me-pop .me-out, html[data-role="public"] .me .me-out { color: var(--au-ink); }   /* red is for losses and sells only */
+.me-pop .me-out { border-top-color: var(--au-line); }
+html[data-role="public"] .me .me-out { color: var(--au-accent); font-weight: 600; }
+/* Settings: the four tools are neutral rows (they were gold, green and two blue boxes) */
+.menu-pa, .menu-pa.menu-br { background: var(--au-surface) !important; border: 1px solid var(--au-line) !important; color: var(--au-ink) !important; border-radius: var(--au-r-sm) !important; }
+.menu-pa:hover, .menu-pa.menu-br:hover { background: var(--au-surface-2) !important; border-color: var(--au-line-strong) !important; }
+.menu-pa small { color: var(--au-ink-3) !important; }
+.menu-h { color: var(--au-ink-2); }
+
+/* ── navigation: the place you are = raised surface + a 2 px accent indicator; the rest in --au-ink-2 ── */
+.top .tabs { background: var(--au-surface); border-color: var(--au-line); }
+.top .tabs a { color: var(--au-ink-2); }
+.top .tabs a[aria-current="page"] { background: var(--au-surface-2); color: var(--au-ink); box-shadow: inset 0 -2px 0 var(--au-accent); }
+.btab { background: var(--au-bg) !important; border-color: var(--au-line) !important; }
+.btab a { color: var(--au-ink-2); }
+.btab a[aria-current="page"], .btab-more-btn.on { color: var(--au-ink) !important; }
+.btab a[aria-current="page"] svg, .btab-more-btn.on svg { color: var(--au-accent) !important; }
+@media (min-width: 1180px) {
+  .btab a[aria-current="page"] { background: var(--au-surface-2) !important; box-shadow: none !important; }
+  .btab a[aria-current="page"]::after { right: auto !important; left: -8px !important; width: 2px !important; border-radius: 2px !important; background: var(--au-accent) !important; }
+  .btab a:hover { background: var(--au-surface-2); color: var(--au-ink); }
+  .btab .btab-brand { border-bottom-color: var(--au-line) !important; }
+}
+@media (max-width: 1179px) {
+  .btab > a[aria-current="page"] svg, .btab-more-btn.on svg { background: var(--au-surface-2); border-radius: 999px; box-shadow: inset 0 2px 0 var(--au-accent); }
+}
+.btab-more { background: var(--au-surface) !important; border-color: var(--au-line-strong) !important; border-radius: var(--au-r-lg) !important; }
+.btab-more-list a { background: var(--au-surface-2); color: var(--au-ink-2); }
+.btab-more-list a[aria-current="page"] { color: var(--au-ink); background: var(--au-surface-2); box-shadow: inset 0 0 0 1px var(--au-accent); }
+
+/* ── surfaces: flat 12 px cards on hairlines ── */
+.card, .tile, .c-card { border-radius: var(--au-r) !important; border-color: var(--au-line); box-shadow: var(--au-shadow) !important; background: var(--au-surface); }
+.card:hover, .tile:hover { border-color: var(--au-line-strong); }
+.ms-k { font-weight: 600; }
+.h-head, .v-head .h-head, .c-head .h-head { font-family: var(--au-font); font-weight: 650; letter-spacing: -.02em; }
+.ms-note { color: var(--au-ink-3); }
+
+/* ── buttons: one solid neutral primary, hairline secondaries ── */
+.gate-go, .u-btn, .ct-btn, .nt-in button.pri, .own-acts button.pri, #v-profile .ms-tbtn.pri { background: var(--au-primary) !important; border-color: var(--au-primary) !important; color: var(--au-on-primary) !important; box-shadow: none !important; border-radius: var(--au-r-sm) !important; font-weight: 600; }
+.gate-go:hover, .u-btn:hover, .ct-btn:hover { filter: brightness(1.06); }
+#v-profile .pf-act .ms-tbtn, .gate-guest { background: transparent; border: 1px solid var(--au-line-strong) !important; color: var(--au-ink); border-radius: var(--au-r-sm); }
+#v-profile .pf-act .ms-tbtn:hover { background: var(--au-surface-2); }
+
+/* ── Home: the answer first, flat and calm (no wash, no coloured rule); the markets and the pulse below the open trades ── */
+#v-home::before { display: none !important; }
+#v-home .h-head { font-size: clamp(26px, 2.2vw, 32px); line-height: 1.15; }
+#v-home .h-date { font: 500 13px var(--au-font); color: var(--au-ink-2); letter-spacing: 0; }
+#v-home .h-today { border-radius: var(--au-r) !important; background: var(--au-surface); border-color: var(--au-line); box-shadow: var(--au-shadow) !important; }
+#v-home .h-today::before { display: none !important; }
+#v-home .h-kpi + .h-kpi { border-left-color: var(--au-line); }
+#v-home .h-kpi .h-kpi-k { font-weight: 500; color: var(--au-ink-2); }
+#v-home .h-kpi b { font-family: var(--au-font); font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+#v-home .h-kpi-s { color: var(--au-ink-3); }
+/* jump-to links: quiet text links, not ten bordered pills */
+#v-home .h-quick { gap: 2px 4px; }
+#v-home .h-quick a { border-color: transparent !important; background: transparent !important; color: var(--au-ink-2); font-weight: 500; border-radius: var(--au-r-sm); }
+#v-home .h-quick a:hover { color: var(--au-ink); background: var(--au-surface-2) !important; transform: none; }
+#v-home .h-quick a[href="#council/overview"] { color: var(--au-ink); }
+#v-home .h-mk-h h2::before { display: none; }
+#v-home .h-mk a:hover, #v-home .h-mk [data-mk-card]:hover, #v-home a.tile:hover { transform: none; box-shadow: var(--au-shadow); border-color: var(--au-line-strong); }
+#v-home .tile.wide { background: var(--au-surface) !important; }
+/* the section icons (17 Nov 2026, design pass): an older rule painted the masked glyph in --au-surface-2 on its own --au-surface-2 square,
+   so each tile showed an empty box; the glyph is ink again, 16 px, centred in its square */
+#v-home .h-go .h-go-ico, #v-home .h-go-council .h-go-ico, #v-home .h-go-charts .h-go-ico { width: 16px; height: 16px; margin: -8px 0 0; border-radius: 0; background: var(--au-ink-2) !important; }
+#v-home .tile-k { font-weight: 600; color: var(--au-ink); }
+#v-home .h-act .c-link, #v-home .tile-go { color: var(--au-accent); }
+@media (min-width: 641px) {
+  /* the few things that matter first: today, then what is open and the setup; market cards and the pulse follow them */
+  #v-home .hs-more-b > .h-mk { order: 2; }   /* inside "More on the desk" since the simpler Home (17 Nov 2026) */
+  #v-home .hs-more-b > .h-pulse { order: 3; }
+  #v-home .hs-more-b > .h-grid .h-main > .h-act { order: -1; }
+}
+
+/* ── sign-in card: graphite in every theme (the page behind it stays dark) ── */
+.gate { --g-ink: #ecedef; --g-dim: #b4b8bf; --g-faint: #9a9fa7; --g-gold: #e8b04b; --g-red: #f2857e; --g-line: rgba(255,255,255,.10); }
+html[data-gate] .gate { background: #121315 !important; }
+.gate-bg { filter: grayscale(1); opacity: .5; }
+.gate-card { background: rgba(26,28,31,.94) !important; border: 1px solid rgba(255,255,255,.10) !important; border-radius: 16px !important; box-shadow: 0 24px 60px -24px rgba(0,0,0,.7) !important; }
+.gate-card h1, .gs-h { font-family: var(--au-font) !important; font-weight: 650 !important; letter-spacing: -.02em !important; }
+.gs-h em { color: #ecedef !important; font-style: normal; }
+.gate .wm b { color: #ecedef; } .gate .wm small { color: #b4b8bf; }
+.gate input { background: #16181b !important; border-color: rgba(255,255,255,.16) !important; }
+.gate input:focus { border-color: #9db4d3 !important; box-shadow: 0 0 0 3px rgba(157,180,211,.22) !important; }
+.gate-eye:focus-visible, .gate-go:focus-visible, .gate-guest:focus-visible, .gate-x:focus-visible { outline: 2px solid #9db4d3 !important; }
+.gate-go { background: #e4e6e9 !important; color: #121315 !important; }
+.gate-go[aria-busy="true"], .gate-go:disabled { background: #cfd2d6 !important; }
+.gate-guest:hover { border-color: rgba(255,255,255,.28) !important; background: rgba(255,255,255,.04) !important; }
+.gs-i { background: rgba(255,255,255,.06) !important; border-color: rgba(255,255,255,.12) !important; color: #b4b8bf !important; }
+.gs-pk, .gs-live { background: rgba(26,28,31,.82) !important; border-color: rgba(255,255,255,.10) !important; }
+
+/* ── guest page ── */
+:is(#v-guest, .g-merged) .g-join { background: var(--au-surface) !important; border: 1px solid var(--au-line) !important; }
+:is(#v-guest, .g-merged) .g-join-k { color: var(--au-ink-2) !important; }
+:is(#v-guest, .g-merged) .g-join-btn { box-shadow: none !important; }
+html[data-role="public"] #v-charts::before { background: var(--au-surface) !important; border-color: var(--au-line) !important; color: var(--au-ink-2); }
+
+/* ── Profile ── */
+#v-profile .pf-card { border-radius: var(--au-r) !important; }
+@media (prefers-reduced-motion: reduce) { .top-actions .ms-tbtn, .hdr-sw a, .btab a { transition: none !important; } }
+/* 17 Nov 2026, owner: the header switch is rectangular, not a pill (Desk | Macro | ChronosTrade | Academy) */
+.hdr-sw { border-radius: 8px !important; } .hdr-sw::before, .hdr-sw::after { border-radius: inherit !important; }
+.hdr-sw a { border-radius: 6px !important; } .hdr-sw a i { border-radius: 2px !important; }
+.hdr-sw a[hidden], .hs-go a[hidden] { display: none !important; }
+
+/* ── design pass (17 Nov 2026): what a look at the pages found ── */
+/* Market pulse: flat cards, the colour stays in the three trend bars (it was a red / green wash over every card) */
+.pz { background: var(--au-surface); }
+.pz:hover { border-color: var(--au-line-strong); }
+/* phone header: the account button was cut off by 17 px at 390 px (7 px at 360): tighter gaps, nothing hidden */
+@media (max-width: 430px) { .top { gap: 5px; } .top .inst { padding-right: 15px; max-width: 81px; background-position: calc(100% - 7px) 50%, calc(100% - 2px) 50%; } .top-actions .nt-bell { margin-right: 0; } .top-actions #ms-me { margin-left: 0; } }
+/* Phone sign-in like the owner's Figma example (17 Nov 2026, "and the login as well, only for the phone"): up to 640 px the card is
+   the screen: the mark centred, "Welcome back" and one line, the password, quiet links, and a full-width pill Sign in at the
+   bottom of the first screen; the live strip and the proof scroll under it. The form is display: contents so its button can
+   sit last (submitting is unchanged). Still dark in every theme; wider screens unchanged. */
+@media (max-width: 640px) {
+  html[data-gate] .gate { padding: 0 0 max(24px, env(safe-area-inset-bottom)) !important; place-items: start center !important; }
+  html[data-gate] .gate-bg { opacity: .25; }
+  html[data-gate] .gate-wrap { width: 100% !important; gap: 8px !important; }
+  html[data-gate] .gate-card { display: flex !important; flex-direction: column; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; width: 100% !important;
+    padding: max(20px, env(safe-area-inset-top)) 24px 24px !important; background: #121315 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; text-align: center; }
+  html[data-gate] .gate-card .gate-brand { order: 0; justify-content: center !important; margin: 18px 0 30px !important; flex-direction: column; gap: 10px; position: relative; }
+  html[data-gate] .gate-card .gate-brand > .ms-coin { transform: scale(1.6); margin: 12px 0 14px; }
+  html[data-gate] .gate-card .gate-brand > .wm { display: inline-flex !important; }   /* a flex column made it a block: no gap, "AUREUMDESK" (18 Nov 2026) */
+  html[data-gate] .gate-card > *, html[data-gate] .gate-card form > * { flex: none; }
+  html[data-gate] .gate-card .gate-x { position: absolute; top: -10px; right: -10px; }
+  html[data-gate] .gate-card h1 { order: 1; font-size: 26px !important; margin: 0 0 6px !important; }
+  html[data-gate] .gate-sub { order: 2; margin: 0 0 26px !important; }
+  html[data-gate] .gate-card form { display: contents !important; }
+  html[data-gate] .gate-card label[for="ms-gate-p"] { order: 3; text-align: left; font-size: 13px; color: var(--g-dim); margin: 0 0 6px 2px; }
+  html[data-gate] .gate-card label[for="ms-gate-u"] { order: 3; text-align: left; font-size: 13px; color: var(--g-dim); margin: 0 0 6px 2px; }
+  html[data-gate] .gate-card .gate-id { order: 3; min-height: 54px; border-radius: 14px !important; padding-left: 16px !important; margin-bottom: 14px; }
+  html[data-gate] .gate-pw { order: 4; } html[data-gate] .gate-pw > input { min-height: 54px; border-radius: 14px !important; padding-left: 16px !important; }
+  html[data-gate] .gate-msg { order: 5; text-align: left; margin-top: 6px; min-height: 22px; }
+  html[data-gate] .gate-or { display: none !important; }
+  html[data-gate] .gate-guest { order: 6; display: inline-flex !important; align-self: center; width: auto !important; min-height: 44px; padding: 0 12px !important; margin-top: 18px; border: 0 !important; background: none !important; }
+  html[data-gate] .gate-guest > span { color: #9db4d3; font-size: 14px; } html[data-gate] .gate-guest > small { display: none; }
+  html[data-gate] .gate-note { order: 7; margin: 4px 0 28px !important; font-size: 13px; }
+  html[data-gate] .gate-go { order: 8; margin-top: auto !important; min-height: 54px; border-radius: 999px !important; font-size: 16px; }
+  html[data-gate] .gate-foot { order: 9; margin: 14px 0 0 !important; padding: 0 !important; border: 0 !important; background: none !important; align-items: center !important; }
+  html[data-gate] .gate-side { padding: 0 16px; }
+  html[data-gate] .gate-ban { order: 2; text-align: left; }
+  html[data-gate] .gate-links { order: 6; margin: 14px 0 0 !important; }
+  html[data-gate] .gate-panel { order: 1; text-align: left; display: flex; flex-direction: column; flex: 1 0 auto; }
+  html[data-gate] .gate-panel form { display: flex !important; flex-direction: column; gap: 8px; flex: 1 0 auto; }
+  html[data-gate] .gate-panel input { min-height: 54px; border-radius: 14px !important; font-size: 16px; }
+  html[data-gate] .gate-panel .gate-go { margin-top: auto !important; }
+  html[data-gate] .gate-panel .gate-back { align-self: center; margin-top: 10px; }
+  html[data-gate] .gate-panel > * { order: 0; } html[data-gate] .gate-panel .gate-sub { margin: 0 0 20px !important; }
+  html[data-gate] .gate-panel form[hidden] { display: none !important; }
+}
+/* Sign-up, forgotten password, new password (17 Nov 2026, api/signup.js): quiet centred links under the guest choice; a panel takes
+   the card's place while it is open. Same dark palette as the card (AA on #121315 / the card colour), 44 px targets, 12 px or more. */
+.gate-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 12px 0 0; }
+.gate-lk { min-height: 44px; padding: 0 8px; border: 0; background: none; color: #9db4d3; font: 500 14px Inter, -apple-system, sans-serif; cursor: pointer; touch-action: manipulation; border-radius: 8px; }
+.gate-lk:hover { color: #c3d3e8; text-decoration: underline; text-underline-offset: 3px; }
+.gate-lk:focus-visible { outline: 2px solid #9db4d3; outline-offset: 2px; }
+.gate-card[data-panel] > :not(.gate-brand):not(.gate-panel) { display: none !important; }
+.gate-panel[hidden] { display: none !important; }
+.gate-panel h2 { margin: 0 0 6px; font: 650 22px/1.2 var(--au-font, Inter), -apple-system, sans-serif; letter-spacing: -.02em; color: var(--g-ink); }
+.gate-panel .gate-sub { margin: 0 0 16px; }
+.gate-panel form { display: grid; gap: 8px; }
+.gate-panel form[hidden] { display: none !important; }
+.gate-panel input { width: 100%; box-sizing: border-box; font-size: 16px; }
+.gate-panel .gate-msg { min-height: 0; margin-bottom: 4px; }
+.gate-panel .gate-back { display: block; margin: 10px auto 0; }
+.gate-done { margin: 4px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(157,180,211,.10); border: 1px solid rgba(157,180,211,.28); color: var(--g-ink); font: 500 14px/1.5 Inter, -apple-system, sans-serif; text-wrap: pretty; }
+.gate-done[hidden] { display: none !important; }
+.gate-ban { margin: -6px 0 16px; padding: 10px 12px; border-radius: 10px; background: rgba(157,180,211,.10); border: 1px solid rgba(157,180,211,.28); color: var(--g-ink); font: 500 13.5px/1.45 Inter, -apple-system, sans-serif; }
+.gate-ban.bad { background: rgba(242,133,126,.10); border-color: rgba(242,133,126,.35); }
+.gate-ban[hidden] { display: none !important; }
+/* The logo, larger where a visitor first meets the desk (18 Nov 2026, owner: "aureum should have a image or logo for email and the
+   website"): the left side of the desktop sign-in screen leads with the mark at 44 px and a wordmark a size up. */
+@media (min-width: 641px) {
+  .gs-brand { gap: 14px !important; margin-bottom: 32px !important; }
+  .gs-brand .ms-coin { width: 44px !important; height: 44px !important; }
+  .gs-brand .wm b { font-size: 20px; letter-spacing: .16em; } .gs-brand .wm small { font-size: 15px; }
+}

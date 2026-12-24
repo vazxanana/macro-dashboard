@@ -1,0 +1,111 @@
+/* ── Profile page (8 Nov 2026): identity on the left, the council's demo accounts on the right ── */
+#v-profile .pf-snd-b { display: grid; gap: 8px; padding: 4px 16px 16px; } #v-profile .pf-snd-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } #v-profile .pf-snd-r b { min-width: 90px; } #v-profile .pf-snd-n { flex: 1 1 140px; color: var(--ink-dim); font-size: 13px; overflow-wrap: anywhere; }
+#v-profile .pf-nt-f { display: grid; gap: 12px; padding: 16px 16px 0; } #v-profile .pf-nt-f label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-dim); }
+#v-profile .pf-nt-f input, #v-profile .pf-nt-f textarea { font: inherit; font-size: 14px; color: var(--ink); background: var(--panel-2, transparent); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-height: 40px; }
+/* 4 Dec 2026: the "also email" box took the text fields' look (a 40 px empty box on a row of its own); a checkbox beside its words */
+#v-profile .pf-nt-f label.pf-nt-em { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 13.5px; color: var(--au-ink-2, var(--ink)); cursor: pointer; }
+#v-profile .pf-nt-f .pf-nt-em input[type="checkbox"] { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; border-radius: 6px; accent-color: var(--au-primary, var(--accent)); }
+#v-profile .pf-nt-a { display: flex; align-items: center; gap: 10px; } #v-profile .pf-nt-l { list-style: none; margin: 12px 0 0; padding: 0 16px 16px; display: grid; gap: 8px; } #v-profile .pf-nt-l li { display: flex; gap: 10px; align-items: start; font-size: 13px; border-top: 1px solid var(--line-soft, var(--line)); padding-top: 8px; } #v-profile .pf-nt-l li div { flex: 1; } #v-profile .pf-nt-l small { color: var(--ink-faint); display: block; }
+.nt-bell { position: relative; width: 38px; height: 38px; display: inline-grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink-dim); cursor: pointer; margin-right: 6px; } .nt-bell:hover { color: var(--ink); background: var(--panel-hover, rgba(127,127,127,.08)); }
+.nt-bell svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nt-go { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--au-accent, var(--accent)); text-decoration: none; } .nt-go:hover { text-decoration: underline; }
+.nt-n { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--sell, #f2576f); color: #fff; font: 700 11px/18px Inter, system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px var(--bg, #0b0d12); }
+.nt-pop { position: fixed; z-index: 1200; top: 64px; right: 16px; width: min(380px, calc(100vw - 32px)); max-height: min(70vh, 560px); overflow: auto; border-radius: 16px; border: 1px solid var(--line); background: var(--panel, #111318); color: var(--ink); box-shadow: 0 24px 60px rgba(0,0,0,.4); }
+.nt-pop header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 8px; } .nt-pop header b { font-size: 15px; } .nt-pop header button { border: 0; background: none; color: var(--accent, #5b8cff); font: 600 12.5px inherit; cursor: pointer; }
+.nt-pop ul { list-style: none; margin: 0; padding: 0 8px 10px; } .nt-pop li { padding: 10px 10px; border-radius: 10px; } .nt-pop li + li { border-top: 1px solid var(--line-soft, var(--line)); } .nt-pop li.new { background: var(--accent-soft, rgba(91,140,255,.1)); }
+.nt-pop li b { display: block; font-size: 14px; } .nt-pop li p { margin: 3px 0 0; font-size: 13px; color: var(--ink-dim); white-space: pre-wrap; overflow-wrap: anywhere; } .nt-pop li small { color: var(--ink-faint); font-size: 11.5px; } .nt-pop .nt-empty { padding: 18px; color: var(--ink-faint); font-size: 13px; }
+.nt-in { position: fixed; z-index: 1300; top: 18px; left: 50%; width: min(460px, calc(100vw - 32px)); transform: translate(-50%, -140%); transition: transform .45s cubic-bezier(.22,1,.36,1); border-radius: 18px; border: 1px solid var(--line); background: var(--panel, #111318); color: var(--ink); box-shadow: 0 30px 70px rgba(0,0,0,.45); padding: 16px 18px 14px; }
+.nt-in.on { transform: translate(-50%, 0); } .nt-in h3 { margin: 0 0 4px; font-size: 13px; color: var(--accent, #5b8cff); display: flex; align-items: center; gap: 8px; } .nt-in h3 svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
+.nt-in b { display: block; font-size: 16px; margin-top: 6px; } .nt-in p { margin: 4px 0 0; color: var(--ink-dim); font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow: auto; } .nt-in .nt-act { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.nt-in button { min-height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer; } .nt-in button.pri { background: var(--accent, #5b8cff); border-color: var(--accent, #5b8cff); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .nt-in { transition: none; } }
+/* Profile layout (17 Nov 2026, owner: "make profile like this example", a mobile profile from Figma): a filled name card with
+   the portrait and an edit button, then the account as a list of rows (round icon, title, one line, chevron or switch), a
+   "More" list, and the sections the rows open. Graphite tokens only; every text 12 px or more, every row 56 px. */
+#v-profile .pf-grid { display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: 24px; align-items: start; }
+#v-profile .pf-side { display: grid; gap: 16px; position: sticky; top: 72px; min-width: 0; }
+@media (min-width: 901px) { #v-profile .pf-side { grid-column: 1; grid-row: 1; } #v-profile .pf-main { grid-column: 2; grid-row: 1; } }
+/* 4 Dec 2026: the cards in two headed groups ("Your account", and for the owner "Desk administration"): 16 px between cards, 32 px
+   between groups; the More list is the desktop's index of them and leaves the phone, where the folded cards are the index */
+#v-profile .pf-main { display: grid; gap: 32px; min-width: 0; } #v-profile .pf-grp { display: grid; gap: 16px; min-width: 0; }
+#v-profile .pf-grp-h { margin: 0; padding: 0 4px; font-size: 15px; font-weight: 600; letter-spacing: -0.005em; color: var(--au-ink-2, var(--ink-dim)); text-wrap: balance; }
+/* 5 Dec 2026 (owner: "Profile needs more organised"): one section at a time. On a wide screen the menu on the left is the
+   section list (the chosen row filled, an accent bar on its icon); up to 900 px it is a row of tabs under the name card, sticky
+   under the header and scrolling sideways when the names do not fit. The rows inside a card (.pf-in) are the old list rows. */
+#v-profile .pf-main > .pf-grp:not(.pf-cur) { display: none; }
+#v-profile .pf-tab[aria-selected="true"] { background: color-mix(in srgb, var(--au-accent, var(--accent)) 12%, transparent); }
+#v-profile .pf-tab[aria-selected="true"] .pf-ic { background: var(--au-accent, var(--accent)); color: var(--au-on-primary, #fff); }
+#v-profile .pf-tab[aria-selected="true"] .pf-chev { color: var(--au-accent, var(--accent)); }
+#v-profile .pf-in { display: grid; gap: 2px; padding: 6px; }
+#v-profile .pf-in .hz-tints { padding: 8px 10px 10px 64px; }
+#v-profile .pf-looks { display: flex; flex-wrap: wrap; gap: 10px; padding: 8px 10px 10px 64px; } #v-profile .pf-looks > b { flex: 0 0 100%; font-weight: 500; }
+#v-profile .pf-looks button { display: grid; grid-template-columns: 34px 1fr; column-gap: 10px; align-items: center; text-align: left; min-height: 56px; padding: 8px 16px 8px 10px; border-radius: 18px; border: 1px solid var(--au-line-strong, var(--line)); background: transparent; color: var(--au-ink, var(--ink)); font: 600 13px var(--sans); cursor: pointer; }
+#v-profile .pf-ink { flex: 0 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; cursor: pointer; } #v-profile .pf-ink[hidden] { display: none; }
+#v-profile .pf-looks i { grid-row: span 2; width: 34px; height: 34px; border-radius: 50%; background: var(--sw); border: 1px solid var(--au-line-strong, var(--line)); }
+#v-profile .pf-looks small { font-weight: 400; font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); }
+#v-profile .pf-looks button[aria-checked="true"] { outline: 2px solid var(--au-ink, var(--ink)); outline-offset: 2px; }
+#v-profile .pf-looks button:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: 2px; }
+#v-profile .pf-pk .pf-in { padding-bottom: 0; } #v-profile .pf-pk-a { padding-top: 4px; } #v-profile .pf-pk-a small:empty { display: none; }
+@media (max-width: 900px) {
+  #v-profile .pf-main { gap: 24px; }
+  html:root:root body #v-profile .pf-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; position: sticky; top: var(--hdr-h, 64px); z-index: 5; padding: 4px; }
+  #v-profile .pf-tabs::-webkit-scrollbar { display: none; }
+  html:root:root body #v-profile .pf-tab { flex: none; width: auto; min-height: 44px; padding: 0 14px; gap: 8px; border-radius: 10px; }
+  #v-profile .pf-tab .pf-ic, #v-profile .pf-tab small, #v-profile .pf-tab .pf-chev { display: none; }
+  #v-profile .pf-tab .pf-tx b { font-size: 14px; white-space: nowrap; }
+  #v-profile .pf-tab[aria-selected="true"] { background: var(--au-surface-2, var(--panel-2)); box-shadow: inset 0 -2px 0 var(--au-accent, var(--accent)); }
+  #v-profile .pf-main > .pf-grp > .pf-grp-h { display: none; }   /* the tab above names the section */
+  #v-profile .pf-in .hz-tints { padding-left: 10px; }
+  #v-profile .pf-looks { padding-left: 10px; }
+}
+#v-profile .pf-ct button.ct-btn.ghost { background: transparent !important; border: 1px solid var(--au-line-strong, var(--line)) !important; color: var(--au-ink, var(--ink)) !important; }
+#v-profile .pf-hero { display: flex; align-items: center; gap: 14px; padding: 18px 16px; border-radius: var(--au-r, 12px); color: var(--au-ink, var(--ink));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--au-accent, #9db4d3) 30%, var(--au-surface, var(--panel))), color-mix(in srgb, var(--au-accent, #9db4d3) 12%, var(--au-surface, var(--panel))));
+  border: 1px solid color-mix(in srgb, var(--au-accent, #9db4d3) 35%, transparent); box-shadow: var(--au-shadow, 0 4px 24px rgba(0,0,0,.08)); }
+#v-profile .pf-hero .me-av { width: 60px; height: 60px; flex: none; border-radius: 50%; box-shadow: 0 0 0 3px var(--au-surface, var(--panel)); overflow: hidden; }
+#v-profile .pf-hero-t { flex: 1; min-width: 0; } #v-profile .pf-hero-t b { display: block; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#v-profile .pf-hero-t small { display: block; margin-top: 2px; font-size: 13px; color: var(--au-ink-2, var(--ink-dim)); }
+#v-profile .pf-edit { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--au-line-strong, var(--line)); background: color-mix(in srgb, var(--au-surface, var(--panel)) 55%, transparent); color: var(--au-ink, var(--ink)); cursor: pointer; }
+#v-profile .pf-edit:hover { background: var(--au-surface, var(--panel)); } #v-profile .pf-edit:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: 2px; }
+#v-profile .pf-today:empty { display: none; } #v-profile .pf-today { margin: 0; }
+#v-profile .pf-box { background: var(--au-surface, var(--panel)); border: 1px solid var(--au-line, var(--line)); border-radius: var(--au-r, 12px); box-shadow: var(--au-shadow, 0 4px 24px rgba(0,0,0,.06)); padding: 6px; }
+#v-profile .pf-list { display: grid; gap: 2px; }
+#v-profile .pf-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 8px 10px; border: 0; border-radius: var(--au-r-sm, 8px); background: transparent; color: var(--au-ink, var(--ink)); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+#v-profile .pf-row[hidden] { display: none; }
+#v-profile .pf-row:hover { background: var(--au-surface-2, var(--panel-hover)); } #v-profile .pf-row:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: -2px; }
+#v-profile .pf-ic { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--au-surface-2, var(--panel-hover)); color: var(--au-accent, var(--accent)); }
+#v-profile .pf-tx { flex: 1; min-width: 0; display: grid; gap: 2px; } #v-profile .pf-tx b { font-size: 14px; font-weight: 600; } #v-profile .pf-tx small { font-size: 12px; color: var(--au-ink-3, var(--ink-faint)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#v-profile .pf-chev { flex: none; color: var(--au-ink-3, var(--ink-faint)); }
+#v-profile .pf-row[data-out] .pf-tx b { color: var(--au-ink-2, var(--ink-dim)); }
+#v-profile .pf-sw { flex: none; position: relative; width: 46px; height: 28px; border-radius: 14px; background: var(--au-surface-2, var(--panel-hover)); border: 1px solid var(--au-line-strong, var(--line)); transition: background .15s; }
+#v-profile .pf-sw i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--au-ink-3, var(--ink-faint)); transition: transform .15s, background .15s; }
+#v-profile .pf-row[aria-checked="true"] .pf-sw { background: var(--au-accent, var(--accent)); border-color: transparent; } #v-profile .pf-row[aria-checked="true"] .pf-sw i { transform: translateX(18px); background: var(--au-surface, #fff); }
+@media (prefers-reduced-motion: reduce) { #v-profile .pf-sw, #v-profile .pf-sw i { transition: none; } }
+#v-profile .pf-list[hidden] { display: none; }
+#v-profile .pf-hit { animation: pfHit 1.2s ease-out 1; } @keyframes pfHit { 0% { box-shadow: 0 0 0 2px var(--au-accent, var(--accent)); } 100% { box-shadow: 0 0 0 2px transparent; } }
+@media (prefers-reduced-motion: reduce) { #v-profile .pf-hit { animation: none; } }
+#v-profile .pf-ct { padding: 0; overflow: hidden; }
+#v-profile [hidden] { display: none !important; }
+  /* one size for the main buttons of every Profile card (".ms-tbtn.pri" was 32 px, ".ct-btn" 40 px) */
+  #v-profile .pf-ct button.ms-tbtn.pri, #v-profile .pf-ct button.ct-btn { min-height: 40px; padding: 0 18px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }   /* 4 Dec 2026: three hidden parts showed (the owner's compose form, a member's empty inbox, the rename pencil for a member who cannot rename): their own display beat [hidden] */
+#v-profile .pf-ct-h { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); } #v-profile .pf-ct-h > .pf-hd-link { margin-left: auto; flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--au-line-strong, var(--line)); color: var(--au-ink-1, var(--ink)); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; } #v-profile .pf-ct-h > .pf-hd-link:hover { background: var(--au-surface-2, var(--panel-2)); } @media (max-width: 640px) { #v-profile .pf-ct-h:has(> .pf-hd-link) { flex-wrap: wrap; } #v-profile .pf-ct-h > .pf-hd-link { margin-left: 0; } }   /* 4 Dec 2026: the Live account card's /live link sat mid-header as a bare underlined link */ #v-profile .pf-ct-h h2 { margin: 0; font-size: 16px; } #v-profile .pf-ct-h .ct-sub { color: var(--ink-faint); font-size: 12px; }
+#v-profile .pf-ct-b { padding: 16px; font-variant-numeric: tabular-nums; }
+#v-profile .pf-mcp { grid-column: auto; } #v-profile .pf-mcp ol { margin: 10px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.6; } #v-profile .pf-mcp .mcp-url { display: flex; gap: 8px; align-items: center; margin: 10px 0; } #v-profile .pf-mcp .mcp-url code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; background: var(--panel-hover, rgba(127,127,127,.08)); } #v-profile .pf-mcp label { display: grid; gap: 6px; font-size: 13px; max-width: 360px; } #v-profile .pf-mcp input { min-height: 38px; }
+.me-pop .me-link { display: flex; align-items: center; min-height: 38px; padding: 8px 10px; text-decoration: none; color: var(--ink); font: 600 13px var(--sans); border-radius: 8px; } .me-pop .me-link:hover, .me-pop .me-link:focus-visible { background: var(--panel-hover); outline: none; }
+@media (max-width: 900px) { #v-profile .pf-grid { grid-template-columns: 1fr; } #v-profile .pf-side { position: static; } }
+/* PROFILE_FIT (6 Dec 2026): a long name, username or email stays inside the card on a phone. The side column's one grid track
+   took the hero's unwrapped width (636 px on a 390 px screen), which also pushed the section tabs off the edge */
+#v-profile .pf-side, #v-profile .pf-main { grid-template-columns: minmax(0, 1fr); }
+#v-profile .pf-hero { min-width: 0; }
+#v-profile .pf-hero-t b { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+#v-profile .pf-hero-t small, #v-profile .pf-tx small, #v-profile .pf-tx b { overflow-wrap: anywhere; }
+/* on a phone the section tabs sit two a row instead of hiding the last one ("Messages", the owner's "Admin") off the edge */
+@media (max-width: 480px) {
+  html:root:root body #v-profile .pf-tabs { display: grid; grid-template-columns: 1fr 1fr; overflow-x: visible; }
+  html:root:root body #v-profile .pf-tab { justify-content: center; padding: 0 10px; }
+  #v-profile .pf-tab .pf-tx { flex: none; text-align: center; }
+  /* the owner's sound rows: name and sound on the first line, the three buttons together on the second at an even width
+     (they broke 1 + 2, "Play" alone at the end of the first line) */
+  #v-profile .pf-snd-r .pf-snd-n { flex-basis: calc(100% - 106px); }
+  #v-profile .pf-snd-r .ms-tbtn { flex: 1 1 0; min-height: 44px; }
+}

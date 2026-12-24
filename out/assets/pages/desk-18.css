@@ -1,0 +1,65 @@
+/* ── Simpler Home (17 Nov 2026, owner: "Simpler home page, and improve the design"; docs/design/aureum-theme.md section 4).
+   From 641 px: one sentence, two calm columns (open now | waiting on you), the places, then ONE closed disclosure "More on the
+   desk" holding everything Home showed before (#hs-more-b, unchanged inside). Up to 640 px (both phone views) none of this is
+   drawn and the wrapper is display: contents, so the phone page is the page as it was. Tokens only; display only. ── */
+.hs-only { display: none; }
+.hs-more-b { display: contents; }
+@media (min-width: 641px) {
+  html:not([data-role="public"]) #v-home .hs-home { display: grid; gap: 20px; min-width: 0; }
+  #v-home .hs-more-b { display: grid; gap: inherit; min-width: 0; }
+  #v-home:not(.hs-open) .hs-more-b { display: none; }
+  #v-home .hs-head { min-width: 0; }
+  #v-home .hs-date { margin: 0; min-height: 20px; font: 500 13px/20px var(--au-font); color: var(--au-ink-2); }
+  #v-home .hs-a { margin: 6px 0 0; font: 650 clamp(26px, 2.4vw, 34px)/1.15 var(--au-font); letter-spacing: -.02em; color: var(--au-ink); font-variant-numeric: tabular-nums; min-height: 2.3em; }   /* two lines kept while the answer loads: the page below no longer jumps (CLS 0.18) */
+  #v-home .hs-a small { margin-left: .45em; font: 500 16px var(--au-font); letter-spacing: 0; color: var(--au-ink-2); }
+  #v-home .hs-a b, #v-home .hs-s b { font-weight: inherit; }
+  #v-home :is(.hs-a, .hs-s, .hs-rows, .hs-n) .pos { color: var(--au-gain); }
+  #v-home :is(.hs-a, .hs-s, .hs-rows, .hs-n) .neg { color: var(--au-loss); }
+  #v-home .hs-s { margin: 8px 0 0; max-width: 72ch; font: 400 15px/1.5 var(--au-font); color: var(--au-ink-2); }
+  #v-home .hs-fwd { margin: 10px 0 0; max-width: 80ch; font: 400 14px/1.5 var(--au-font); color: var(--au-ink-2); }
+  #v-home .hs-fwd[hidden] { display: none; }
+  #v-home .hs-fwd b { font-weight: 600; color: var(--au-ink); } #v-home .hs-fwd b.fw-st-ok { color: var(--au-gain); } #v-home .hs-fwd b.fw-st-bad { color: var(--au-loss); }
+  #v-home .hs-fwd a { color: var(--au-accent); text-underline-offset: 3px; }
+  #v-home .hs-s b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  #v-home .hs-f { display: block; margin-top: 2px; font-size: 13px; color: var(--au-ink-3); }
+  #v-home .hs-warn[hidden] { display: none; }
+  #v-home .hs-cols { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; min-width: 0; }
+  #v-home .hs-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 212px; padding: 20px; background: var(--au-surface); border: 1px solid var(--au-line); border-radius: var(--au-r); box-shadow: var(--au-shadow); }
+  #v-home .hs-ch { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; min-width: 0; }
+  #v-home .hs-ch h2 { margin: 0; font: 600 16px/1.3 var(--au-font); color: var(--au-ink); }
+  #v-home .hs-ch h3 { margin: 0; font: 600 13px/1.4 var(--au-font); color: var(--au-ink-2); }
+  #v-home .hs-n { flex: none; margin-left: auto; font: 500 13px var(--au-font); color: var(--au-ink-3); font-variant-numeric: tabular-nums; text-align: right; }
+  #v-home .hs-n b { font-weight: 600; }
+  #v-home .hs-rows, #v-home .hs-list { list-style: none; margin: 0; padding: 0; min-width: 0; }
+  #v-home .hs-rows li + li, #v-home .hs-list li + li { border-top: 1px solid var(--au-line); }
+  #v-home .hs-rows a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 44px; padding: 4px 6px; margin: 0 -6px; border-radius: var(--au-r-sm); color: var(--au-ink); text-decoration: none; }
+  #v-home .hs-rows a:hover { background: var(--au-surface-2); }
+  #v-home .hs-rows .chip { font: 600 12px var(--au-font); padding: 3px 8px; border-radius: 6px; letter-spacing: .02em; }
+  #v-home .hs-rows .chip.buy { color: var(--buy-ink); } #v-home .hs-rows .chip.sell { color: var(--sell-ink); }
+  #v-home .hs-rows a > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px var(--au-font); }
+  #v-home .hs-rows a > span:nth-child(2) small { margin-left: 8px; font: 500 12px var(--au-font); color: var(--au-ink-3); }
+  #v-home .hs-rows a > span:last-child { font: 600 14px var(--au-font); font-variant-numeric: tabular-nums; text-align: right; }
+  #v-home .hs-rows a > span.wait { font-weight: 500; font-size: 12px; color: var(--au-ink-3); }
+  #v-home .hs-none { padding: 10px 0; font-size: 14px; color: var(--au-ink-3); }
+  #v-home .hs-list li { padding: 10px 0; font: 500 14px/1.45 var(--au-font); color: var(--au-ink); }
+  #v-home .hs-list li.hs-none { color: var(--au-ink-3); font-weight: 400; }
+  #v-home .hs-sh { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid var(--au-line); }
+  #v-home .hs-sh[hidden] { display: none; }
+  #v-home .hs-sh .hs-rows a > span:nth-child(2) { font-weight: 500; color: var(--au-ink-2); }
+  #v-home .hs-link { align-self: flex-start; margin-top: auto; padding: 4px 0; font: 600 13px var(--au-font); color: var(--au-accent); text-decoration: none; }
+  #v-home .hs-link:hover { text-decoration: underline; }
+  #v-home .hs-go { display: flex; flex-wrap: wrap; gap: 8px; }
+  #v-home .hs-go a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--au-line-strong); border-radius: var(--au-r-sm); background: transparent; color: var(--au-ink); font: 600 14px var(--au-font); text-decoration: none; }
+  #v-home .hs-go a:hover { background: var(--au-surface-2); }
+  html[data-deny~="charts"] #v-home .hs-go [data-hs="charts"], html[data-deny~="macro"] #v-home .hs-go [data-hs="macro"] { display: none; }
+  html[data-role="viewer"] #v-home .hs-need { display: none; }   /* as the phone's #ps-need: what waits is the owner's and the reviewers' */
+  #v-home .hs-more-t { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; width: 100%; min-height: 52px; padding: 14px 44px 14px 20px; position: relative; text-align: left; background: transparent; border: 1px solid var(--au-line); border-radius: var(--au-r); color: var(--au-ink); font: 600 15px var(--au-font); cursor: pointer; }
+  #v-home .hs-more-t small { min-width: 0; font: 400 13px/1.4 var(--au-font); color: var(--au-ink-3); }
+  #v-home .hs-more-t::after { content: ""; position: absolute; right: 20px; top: 50%; width: 8px; height: 8px; margin-top: -6px; border: solid var(--au-ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s ease-out; }
+  #v-home .hs-more-t[aria-expanded="true"]::after { transform: rotate(-135deg); margin-top: -2px; }
+  #v-home .hs-more-t:hover { background: var(--au-surface-2); border-color: var(--au-line-strong); }
+  #v-home :is(.hs-rows a, .hs-link, .hs-go a, .hs-more-t):focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
+  #v-home .hs-open .hs-rows[aria-busy="true"] { min-height: 132px; }
+  @media (pointer: coarse) { #v-home :is(.hs-go a, .hs-link) { min-height: 44px; display: inline-flex; align-items: center; } }
+  @media (prefers-reduced-motion: reduce) { #v-home .hs-more-t::after { transition: none; } }
+}

@@ -1,0 +1,94 @@
+/* Users page in tabs (19 Nov 2026): one panel at a time, a sticky tab bar, search and "show removed" over the accounts */
+#v-users .u-tabs { position: sticky; top: var(--hdr-h, 64px); z-index: 5; display: flex; gap: 4px; padding: 4px; margin: 0 0 12px; border: 1px solid var(--au-line, var(--line)); border-radius: 12px; background: var(--au-surface, var(--panel)); width: max-content; max-width: 100%; }
+#v-users .u-tabs button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: var(--au-ink-2, var(--ink-dim)); font: 600 13.5px var(--sans); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+#v-users .u-tabs button[aria-selected="true"] { background: var(--au-surface-2, var(--panel-2)); color: var(--au-ink, var(--ink)); box-shadow: inset 0 -2px 0 var(--au-accent, var(--accent)); }
+#v-users .u-tabs button:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: -2px; }
+#v-users .u-tabs small { font: 600 12px var(--sans); padding: 1px 7px; border-radius: 99px; background: var(--au-well, rgba(127,127,127,.15)); color: inherit; } #v-users .u-tabs small:empty { display: none; }
+#v-users .u-tabs .u-has small { background: var(--au-accent, var(--accent)); color: var(--au-on-primary, #fff); }
+#v-users[data-up="acc"] .u-card:not([data-up="acc"]), #v-users[data-up="wait"] .u-card:not([data-up="wait"]), #v-users[data-up="add"] .u-card:not([data-up="add"]) { display: none; }
+#v-users .u-msg { margin: 0 0 10px; } #v-users .u-msg:empty { display: none; }
+#v-users .u-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 4px 0 10px; }
+#v-users .u-tools input[type="search"] { flex: 1 1 220px; max-width: 360px; min-height: 38px; padding: 0 12px; border: 1px solid var(--au-line, var(--line)); border-radius: 9px; background: var(--au-well, var(--bg)); color: var(--au-ink, var(--ink)); font: 500 14px var(--sans); }
+#v-users .u-showoff { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--au-ink-2, var(--ink-dim)); } #v-users .u-showoff[hidden] { display: none; }
+#v-users .u-t tr[hidden] { display: none !important; }
+/* each account one line until opened (19 Nov 2026): name, access, how many areas, Manage; the controls under it when opened */
+#v-users .u-t { min-width: 0 !important; width: 100%; } #v-users .u-t thead { display: none; }
+#v-users .u-t tbody { display: block; } #v-users .u-t tr[data-u] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--au-line, var(--line)); }
+#v-users .u-t tr[data-u] > td { display: block; height: auto; padding: 0; border: 0; text-align: left; }
+#v-users .u-t tr[data-u]:not(.u-open) > td:not(:first-child) { display: none; }
+#v-users .u-t tr[data-u].u-open > td:not(:first-child) { padding-left: 42px; }
+#v-users .u-t tr[data-u] > td:nth-child(3) { display: none !important; }   /* where the record comes from (built-in / added here): not needed in the list */
+#v-users .u-t tr[data-u].u-open > td.u-acts { display: flex; flex-wrap: wrap; gap: 8px; white-space: normal; } #v-users .u-t tr[data-u].u-open .u-acts button { margin: 0; }
+#v-users .u-head { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+/* 6 Dec 2026: on a laptop the access summary starts at the same place on every row, a column of its own */
+@media (min-width: 900px) { #v-users .u-t .u-head .u-who { flex: 0 0 300px; } }
+#v-users .u-sort { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--au-ink-2, var(--ink-dim)); }
+#v-users .u-sort select { min-height: 38px; padding: 0 10px; border: 1px solid var(--au-line, var(--line)); border-radius: 9px; background: var(--au-well, var(--bg)); color: var(--au-ink, var(--ink)); font: 500 13.5px var(--au-font, var(--sans)); }
+@media (pointer: coarse) { #v-users .u-sort select { min-height: 44px; } }
+#v-users .u-head .u-who { flex: 0 1 auto; min-width: 0; } #v-users .u-head .u-who b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#v-users .u-sum { flex: 1 1 auto; min-width: 0; font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#v-users .u-exp { flex: none; min-height: 34px; padding: 0 12px; border: 1px solid var(--au-line, var(--line)); border-radius: 8px; background: none; color: var(--au-ink, var(--ink)); font: 600 12.5px var(--sans); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+#v-users .u-exp::after { content: ""; width: 7px; height: 7px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); }
+#v-users .u-open .u-exp::after { transform: rotate(-135deg) translate(-2px, -2px); }
+#v-users .u-exp:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: 2px; }
+#v-users .u-t tr[data-u] > td { background: transparent !important; }
+#v-users .u-t tr[data-u].u-open { background: var(--au-surface-2, transparent); border-radius: 10px; padding: 8px 10px; margin: 4px -10px; }
+@media (max-width: 640px) { #v-users .u-head { gap: 8px; } #v-users .u-sum { font-size: 12px; } #v-users .u-t tr[data-u].u-open > td:not(:first-child) { padding-left: 0; } #v-users .u-tools input[type="search"] { max-width: none; } }
+@media (pointer: coarse) { #v-users .u-exp { min-height: 44px; } }
+/* USERS_PHONE (6 Dec 2026): on a phone a row is the name and Manage on one line, then the access summary in full under the name.
+   The summary was cut to "Viewe…" and a long name to "Maximiliano Bartho…"; the name now wraps to two lines, the last-seen line too */
+@media (max-width: 640px) {
+  #v-users .u-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who exp" "sum sum"; row-gap: 2px; align-items: center; }
+  #v-users .u-head .u-who { grid-area: who; }
+  #v-users .u-head .u-exp { grid-area: exp; min-height: 44px; }
+  #v-users .u-head .u-sum { grid-area: sum; white-space: normal; padding-left: 38px; }
+  #v-users .u-head .u-who b { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  #v-users .u-seen { white-space: normal; }
+}
+@media (max-width: 640px) { #v-users .u-tabs { width: auto; } #v-users .u-tabs button { flex: 1 1 0; padding: 0 8px; justify-content: center; } }
+@media (pointer: coarse) { #v-users .u-tabs button, #v-users .u-tools input[type="search"] { min-height: 44px; } #v-users .u-showoff { min-height: 44px; } }
+/* Users page: sign-ups waiting for the owner (17 Nov 2026) */
+.u-wait-l { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.u-wait-l .empty { color: var(--ink-dim); font-size: 13px; padding: 6px 0; }
+.u-wait-i { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.u-wait-i .u-who > span:last-child { display: grid; min-width: 0; } .u-wait-i small { color: var(--ink-dim); font-size: 12px; overflow-wrap: anywhere; }
+.u-wait-a { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.u-wait-a .u-del { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: none; color: var(--sell-ink, var(--sell)); font: 500 13px var(--sans); cursor: pointer; }
+.u-wait-a select, .u-wait-a button { min-height: 36px; font-size: 13px; }
+@media (pointer: coarse) { .u-wait-a select, .u-wait-a button { min-height: 44px; } }
+/* ── Account surfaces, quality pass (11 Nov 2026): Profile, Users, account menu, Settings, price alerts, the bell, the palette.
+   Shape only. (1) On a phone the Settings menu hung from its button and lost 68 px off the left edge: it now spans the screen
+   under the header and ends above the tab bar. (2) No text under 12 px. (3) On touch every control is at least 44 px. ── */
+@media (max-width: 560px) { .top-actions .menu > .menu-body { position: fixed; left: 12px; right: 12px; top: 62px; width: auto; max-height: calc(100vh - 62px - 84px); max-height: calc(100dvh - 62px - 84px); } .top-actions .menu-body .cmp-row { flex-wrap: wrap; } .top-actions .menu-body .cmp-row select { max-width: 100% !important; } }
+.u-chip, .u-t td small, #v-profile .ct-tag, #v-profile .ct-sec h4 small, #v-profile .pf-ct-b h4 small, #v-profile .pf-nt-l small, .nt-pop li small, .me-today b small, #ms-me-greet, .pa-f label small, .menu-body .tog-h, .cmdk-g, #cmdk kbd { font-size: 12px !important; }
+#ms-snd-msg { color: var(--ink); font-weight: 600; } #ms-snd-msg:empty { display: none; }
+#v-profile .ct-books tbody tr[data-book] { cursor: pointer; } #v-profile .ct-books tbody tr[data-book]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.nt-in button.pri { background: #2a62f0; border-color: #2a62f0; }   /* white on the themes' --accent was under 4.5:1; the shared dialog's fill */
+/* the permission dialog on a phone: Save stays in reach under the long list */
+.perm-dlg { max-height: min(92vh, 900px); overflow-y: auto; }
+.perm-dlg .own-acts { position: sticky; bottom: -22px; margin: 0 -22px -22px; padding: 12px 22px 22px; background: var(--panel); border-top: 1px solid var(--line); flex-wrap: wrap; }
+.perm-dlg input[type="checkbox"], .perm-dlg input[type="radio"] { width: 18px; height: 18px; flex: none; margin: 0; }
+/* 6 Dec 2026: with a mouse the ICT, Mosha and live-trading rows were 18 px tall; 32 px, like the boxes above them. The live-trading
+   field is one line, its long story folded */
+@media (pointer: fine) { .perm-dlg .perm-ict label { min-height: 32px; } .perm-dlg .perm-more > summary { min-height: 32px; } }
+.perm-dlg .perm-live-1 { margin: 4px 0 0; }
+.perm-dlg .perm-more > summary { cursor: pointer; display: flex; align-items: center; font-size: 12.5px; color: var(--ink-dim); }
+.perm-dlg .perm-more > p { margin: 4px 0 0; }
+.perm-dlg .perm-more > summary::after { content: ''; width: 6px; height: 6px; margin: -3px 0 0 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); opacity: .6; }
+.perm-dlg .perm-more[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
+/* each box sits on its label's line (".own-dlg label { display: block }" beat ".perm-l { display: flex }", so the boxes hung above the text) */
+.perm-dlg .perm-l, .perm-dlg .perm-ict label { display: flex; gap: 10px; align-items: center; margin: 0; font-size: 13px; font-weight: 500; color: var(--ink); line-height: 1.35; } .perm-dlg .perm-ict .perm-apply label { align-items: flex-start; font-weight: 600; }
+.perm-dlg .perm-grid { gap: 8px 14px; } @media (max-width: 480px) { .perm-dlg .own-acts { gap: 6px; } .perm-dlg .own-acts button { padding: 0 11px; font-size: 13px; } }
+@media (pointer: coarse) {
+  #v-profile .ms-tbtn, #v-profile .ct-btn, #v-profile .pf-act .ms-tbtn, #v-profile input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), #v-profile select, #v-profile .ct-chips button { min-height: 44px; }
+  #v-profile .ct-books tbody tr[data-book] td { height: 44px; }
+  .me-pop button, .me-pop .me-link, .nt-in button, .nt-pop header button { min-height: 44px; } .nt-pop header button { padding: 0 6px; }
+  .u-t td select, .u-t .u-acts button, .u-t .u-perm-btn, .u-form input, .u-form select, .u-form .u-btn { min-height: 44px !important; height: auto; } .u-t .u-perm-btn { padding: 3px 14px; }
+  .perm-dlg .perm-l, .perm-dlg .perm-ict label { min-height: 44px; align-items: center; } .perm-dlg .own-acts button { height: 44px; } .perm-dlg .perm-grid { gap: 0 14px; } .perm-dlg .perm-ict { gap: 0; }
+  .pa-x { width: 44px; height: 44px; }
+  .perm-dlg .perm-more > summary { min-height: 44px; }
+  .top-actions .menu-body .ms-tbtn, .top-actions .menu-body .ms-lay button, .top-actions .menu-body select, .top-actions .menu-body input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .top-actions .menu-body .pw-eye, .top-actions .menu-body summary.menu-h { min-height: 44px !important; }
+  .top-actions .menu-body summary.menu-h { display: flex; align-items: center; } .top-actions .menu-body .pw-eye { min-width: 44px; }
+  .top-actions .menu-body .ms-tog label { min-height: 44px; align-items: center; } .top-actions .menu-body .ms-tog.ms-tog-g { grid-template-columns: 1fr 1fr; gap: 6px 14px; } .top-actions .menu-body .tog-g { gap: 0; }
+  #cmdk-q { min-height: 44px; }
+}
