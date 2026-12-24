@@ -177,7 +177,20 @@ async function start(){
   if(data.page==='Equinox')data.section=visibleText('header.top .hdr-sw [data-hz][aria-current=page]')||visibleText('.view:not([hidden]) > .desk-sw [aria-current=page]');
   if(data.page==='Macro Desk')data.section=visibleText('nav.toc [aria-current=true]');
   if(paint){const called=data.market&&window.AureumPetDesk?.called?.(data.market)||data.market;ctx.textContent=(data.page==='Equinox'?'Desk':data.page)+(called?' · '+called:'')+(data.frame?' · '+data.frame:'');ctx.title=ctx.textContent;}return data;}
- function toggle(on){if(disposed||!identityReady)return;panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){context();refreshJump();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});if(!vault?.focusView())input.focus({preventScroll:true});}else{options.open=false;closeResearchTools();}}
+ // the desk at a glance under the greeting: gold and the session that is open or next, read when the window opens. Nothing shows when it cannot be read
+ const glance=element('div','ac-glance');glance.hidden=true;hello.append(glance);let glanced=0;
+ async function lookAround(){
+  if(log.children.length||Date.now()-glanced<60000)return;glanced=Date.now();
+  let now='';try{now=await window.AureumPetDesk?.mood()||'';}catch{}
+  if(disposed||!identityReady)return;
+  const gold=/Gold (?:is|closed at) ([\d,.]+)(?: on [^,]+)?, (up|down) ([\d.]+)%/.exec(now),open=[...now.matchAll(/(Asia|London|New York): open, closes in ([\dhm ]+)/g)].pop(),soon=/(Asia|London|New York): opens in ([\dhm ]+)/.exec(now);
+  const chip=(label,value,tone,cmd)=>{const b=element('button');b.type='button';b.append(element('i','',label+' '),element('b','',value+' '),element('em',tone[0],tone[1]));b.onclick=()=>ask(cmd);return b;};
+  const list=[];
+  if(gold)list.push(chip('Gold',gold[1],[gold[2]==='up'?'ac-up':'ac-down',(gold[2]==='up'?'+':'−')+gold[3]+'%'],'gold price'));
+  if(open||soon){const x=open||soon;list.push(chip(x[1],open?'open':'opens in '+x[2].trim(),[open?'ac-live':'',open?x[2].trim()+' left':''],'when does London open'));}
+  glance.replaceChildren(...list);glance.hidden=!list.length;if(!list.length)glanced=0;
+ }
+ function toggle(on){if(disposed||!identityReady)return;panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){context();refreshJump();lookAround();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});if(!vault?.focusView())input.focus({preventScroll:true});}else{options.open=false;closeResearchTools();}}
  function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
  const chartPage=['/pro','/charts','/charts-pro.html'].includes(route);
  shortcuts.setAttribute('aria-label','Suggested workspace commands');

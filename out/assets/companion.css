@@ -820,3 +820,74 @@ html body #aureumCompanion #ac-console{
  #aureumCompanion #ac-console[data-view=chat]:has(.ac-log:empty) .ac-transcript-wrap{flex:1;height:auto;min-height:120px}
  #aureumCompanion #ac-console .ac-transcript-wrap:has(.ac-log:empty) .ac-hello{flex:1;height:var(--hello);box-sizing:border-box}
 }
+
+/* Dawn (24 Dec 2026, owner: "much better but better design"): the night ends in the thin bright line of an atmosphere and its glow falls on the
+   page below, so the two halves are one picture. Each companion has the light of its own body (--n1, --n2). */
+#aureumCompanion{--n1:#4f7bff;--n2:#8d5cff}
+#aureumCompanion[data-companion=hyperion]{--n1:#9a4dff;--n2:#ff5fc4}
+#aureumCompanion[data-companion=atassa]{--n1:#1ea7ff;--n2:#2fe0cf}
+html body #aureumCompanion #ac-console{height:min(624px,calc(100dvh - 140px));border-radius:26px;box-shadow:0 1px 2px rgba(10,14,30,.12),0 30px 70px -14px rgba(10,14,40,.48)}
+#aureumCompanion #ac-console{--hello:244px}
+#aureumCompanion #ac-console .ac-sky{
+ background:
+  radial-gradient(75% 46% at 50% 108%,color-mix(in srgb,var(--n1) 78%,#fff 6%),color-mix(in srgb,var(--n1) 30%,transparent) 46%,transparent 78%),
+  radial-gradient(58% 60% at 88% 22%,color-mix(in srgb,var(--n2) 40%,transparent),transparent 72%),
+  radial-gradient(60% 70% at 6% 8%,color-mix(in srgb,var(--n1) 34%,transparent),transparent 72%),
+  linear-gradient(180deg,#070914,#0b1026);
+ box-shadow:0 1px 0 #dbe6ff,0 2px 7px color-mix(in srgb,var(--n1) 75%,transparent),0 14px 38px -4px color-mix(in srgb,var(--n1) 42%,transparent)}
+#aureumCompanion #ac-console .ac-sky::before{content:'';position:absolute;inset:0;background:
+  radial-gradient(1px 1px at 12% 22%,#fff,transparent 1.6px),radial-gradient(1px 1px at 27% 61%,#ffffffb0,transparent 1.5px),radial-gradient(1.4px 1.4px at 41% 9%,#fff,transparent 2px),
+  radial-gradient(1px 1px at 58% 37%,#ffffff90,transparent 1.5px),radial-gradient(1.5px 1.5px at 76% 64%,#fff,transparent 2.1px),radial-gradient(1px 1px at 84% 34%,#fff,transparent 1.6px),
+  radial-gradient(1px 1px at 93% 52%,#ffffff90,transparent 1.5px),radial-gradient(1px 1px at 6% 68%,#ffffffa0,transparent 1.5px),radial-gradient(1px 1px at 66% 6%,#ffffffa0,transparent 1.5px),
+  radial-gradient(1px 1px at 19% 42%,#ffffff80,transparent 1.5px),radial-gradient(1.3px 1.3px at 33% 34%,#fff,transparent 1.9px),radial-gradient(1px 1px at 70% 47%,#ffffff80,transparent 1.5px)}
+#aureumCompanion #ac-console .ac-sky::after{content:'';position:absolute;top:34%;left:-20%;width:70px;height:1.5px;border-radius:2px;background:linear-gradient(90deg,transparent,#fff);rotate:14deg;opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ #aureumCompanion:not([data-pet-motion=quiet]) #ac-console:not([hidden]) .ac-sky::before{animation:ac-twinkle 4.5s ease-in-out infinite alternate}
+ #aureumCompanion:not([data-pet-motion=quiet]) #ac-console:has(.ac-log:empty):not([hidden]) .ac-sky::after{animation:ac-shoot 11s ease-in 2.2s infinite}
+ #aureumCompanion:not([data-pet-motion=quiet])[data-working=true] #ac-console .ac-head>div::before{animation:ac-hum 1.2s ease-in-out infinite alternate}
+}
+@keyframes ac-twinkle{from{opacity:.55}}
+@keyframes ac-shoot{0%{translate:0 0;opacity:0}1%{opacity:.9}7%{translate:560px 0;opacity:0}100%{translate:560px 0;opacity:0}}
+@keyframes ac-hum{to{box-shadow:0 0 0 4px color-mix(in srgb,var(--n1) 45%,transparent),0 0 20px var(--n1)}}
+#aureumCompanion #ac-console .ac-head>div::before{box-shadow:0 0 0 2px #ffffff2e,0 0 14px color-mix(in srgb,var(--n1) 70%,transparent)}
+/* the tabs: lighter, the chosen one lit from behind */
+#aureumCompanion #ac-console .ac-vault-tabs{background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff14}
+/* the id is repeated to stand above the site's own rule for pressed tabs (assets/soft.css) */
+#aureumCompanion #ac-console#ac-console#ac-console#ac-console .ac-vault-tabs button[aria-pressed=true]{background:#ffffff2b!important;color:#fff!important;box-shadow:inset 0 0 0 1px #ffffff30!important}
+/* the greeting and the desk at a glance */
+#aureumCompanion #ac-console .ac-self{width:148px;height:148px;margin:-14px 0 -4px;filter:drop-shadow(0 0 22px color-mix(in srgb,var(--n1) 60%,transparent))}
+#aureumCompanion #ac-console .ac-hello b{font-size:23px;letter-spacing:-.02em}
+#aureumCompanion #ac-console .ac-transcript-wrap:has(.ac-log:empty) .ac-hello{padding-inline:8px}
+#aureumCompanion #ac-console .ac-glance:not([hidden]){display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
+#aureumCompanion #ac-console .ac-glance button{display:flex;align-items:center;gap:6px;min-height:30px;padding:4px 12px;border:0;background:#0a0f24b0;box-shadow:inset 0 0 0 1px #ffffff2e;color:#fff;font-size:12px;font-variant-numeric:tabular-nums;cursor:pointer}
+#aureumCompanion #ac-console .ac-glance button:hover:not(:disabled){background:#16204ad0}
+#aureumCompanion #ac-console .ac-glance button:focus-visible{outline-color:#fff}
+#aureumCompanion #ac-console .ac-glance :is(i,em){font-style:normal;color:#ccd5ec}
+#aureumCompanion #ac-console .ac-glance b{font-size:12px;letter-spacing:0;font-weight:700}
+#aureumCompanion #ac-console .ac-glance em:empty{display:none}
+#aureumCompanion #ac-console .ac-glance em.ac-up{color:#7ff0bb;font-weight:700}
+#aureumCompanion #ac-console .ac-glance em.ac-down{color:#ffaaa8;font-weight:700}
+/* the tiles: raised from the page, each drawing in a lit badge */
+#aureumCompanion #ac-console:has(.ac-log:empty) .ac-chat-view>.ac-shortcuts{padding:26px 4px 8px}
+#aureumCompanion #ac-console:has(.ac-log:empty) .ac-chat-view>.ac-shortcuts button{
+ padding:6px 10px 6px 7px;border:1px solid var(--w-line);border-radius:15px;background:color-mix(in srgb,var(--w-bg) 90%,var(--n1));box-shadow:0 1px 2px rgba(10,14,40,.06);transition:translate .16s ease,box-shadow .16s ease,border-color .16s ease}
+#aureumCompanion #ac-console:has(.ac-log:empty) .ac-chat-view>.ac-shortcuts button:hover:not(:disabled){translate:0 -2px;border-color:color-mix(in srgb,var(--n1) 60%,transparent);background:color-mix(in srgb,var(--w-bg) 84%,var(--n1));box-shadow:0 8px 18px -8px color-mix(in srgb,var(--n1) 70%,transparent)}
+#aureumCompanion #ac-console:has(.ac-log:empty) .ac-chat-view>.ac-shortcuts svg{box-sizing:border-box;width:30px;height:30px;padding:6.5px;border-radius:10px;stroke:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--n1) 82%,#101a44),color-mix(in srgb,var(--n2) 78%,#101a44))}
+/* what you write, and the way to send it: in his light, so the window has one colour family */
+#aureumCompanion #ac-console{--w-me:linear-gradient(135deg,color-mix(in srgb,var(--n1) 74%,#101a44),color-mix(in srgb,var(--n2) 66%,#101a44))}
+#aureumCompanion #ac-console .ac-message[data-role=user]{background:var(--w-me);color:#fff}
+#aureumCompanion #ac-console .ac-chat-view>form:not(:has(textarea:placeholder-shown)) button[type=submit]{background:var(--w-me);color:#fff}
+#aureumCompanion #ac-console .ac-chat-view>form:focus-within{border-color:color-mix(in srgb,var(--n1) 80%,var(--w-ink));box-shadow:0 0 0 3px color-mix(in srgb,var(--n1) 22%,transparent)}
+#aureumCompanion #ac-console .ac-rich .ac-price-bar::before{background:var(--n1)}
+#aureumCompanion #ac-console .ac-rich .ac-price-bar::after{background:var(--n1)}
+#aureumCompanion #ac-console .ac-shortcuts svg{stroke:color-mix(in srgb,var(--n1) 75%,var(--w-ink))}
+#aureumCompanion[data-working=true] #ac-console .ac-log::after{background-image:radial-gradient(circle 3.5px at 4px 4px,var(--n1) 98%,transparent)}
+#aureumCompanion #ac-console .ac-chat-view>form:not(:has(textarea:placeholder-shown)) button[type=submit]{box-shadow:0 4px 14px -2px color-mix(in srgb,var(--n1) 65%,transparent)}
+#aureumCompanion #ac-console .ac-rich .ac-price{border:1px solid var(--w-line);background:color-mix(in srgb,var(--w-bg) 93%,var(--n1))}
+@media(pointer:coarse){#aureumCompanion #ac-console .ac-glance button{min-height:40px;padding-inline:14px}#aureumCompanion #ac-console{--hello:256px}}
+@media(max-width:640px){html body #aureumCompanion #ac-console{height:min(660px,calc(100dvh - 160px));border-radius:24px}}
+@media(max-height:800px){#aureumCompanion #ac-console{--hello:190px}#aureumCompanion #ac-console .ac-self{width:98px;height:98px;margin:-8px 0 -2px}#aureumCompanion #ac-console:has(.ac-log:empty) .ac-chat-view>.ac-shortcuts{padding-top:20px}}
+@media(max-height:680px){#aureumCompanion #ac-console{--hello:112px}#aureumCompanion #ac-console .ac-self{display:none}}
+@media(max-height:560px){html body #aureumCompanion #ac-console{height:calc(100dvh - 96px)}#aureumCompanion #ac-console{--hello:84px}#aureumCompanion #ac-console .ac-glance:not([hidden]){display:none}}
+@media(prefers-reduced-motion:reduce){#aureumCompanion #ac-console .ac-shortcuts button{transition:none}}
+

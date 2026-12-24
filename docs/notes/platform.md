@@ -1877,3 +1877,7 @@ A hundred everyday sentences were tried: about 6 in 10 found no answer of its ow
   the tabs, deep enough for the living creature and the greeting before the first word, drawn up to the tabs once the talk starts. What stands on it is white in
   every theme. The first commands are tiles with a drawing (`ICONS`), his face stands beside each reply, and a price sentence is drawn as a card (`priceCard`:
   price, change, where it stands in the day's range); the sentence itself stays for a screen reader and for "Copy latest reply".
+  Then ("much better but better design") **"Dawn"**, the last block: the night ends in a lit atmosphere whose glow falls on the page below; each companion has
+  the light of its own body (`--n1`, `--n2`), and what you write, the send button and the tiles' badges wear it. Under the greeting two live facts from `mood()`:
+  gold and the session that is open or next (`lookAround`, `.ac-glance`; nothing shows when they cannot be read). Stars and the shooting star keep still with
+  reduced motion or "Quiet FX".
