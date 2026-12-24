@@ -1,13 +1,14 @@
 name: Futures bridge
 
-# Compiles ninjatrader/AureumFuturesBridge.cs against a stand-in for NinjaTrader and runs its scenarios on a simulated broker.
+# Compiles ninjatrader/AureumFuturesBridge.cs and ctrader/ObsidianBridge.cs against stand-ins for NinjaTrader and cTrader and runs their
+# scenarios on a simulated broker.
 # No secrets. Kept out of tests.yml because the ICT apply job must run everything tests.yml runs, and it has no need of this.
 on:
   pull_request:
-    paths: ['ninjatrader/**', '.github/workflows/futures-bridge.yml']
+    paths: ['ninjatrader/**', 'ctrader/**', '.github/workflows/futures-bridge.yml']
   push:
     branches: [main]
-    paths: ['ninjatrader/**', '.github/workflows/futures-bridge.yml']
+    paths: ['ninjatrader/**', 'ctrader/**', '.github/workflows/futures-bridge.yml']
 
 permissions:
   contents: read
@@ -22,3 +23,5 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq mono-mcs mono-runtime > /dev/null
       - name: Scenarios
         run: mcs -langversion:7 -out:bridge-test.exe ninjatrader/*.cs ninjatrader/test/*.cs && mono bridge-test.exe
+      - name: cTrader scenarios
+        run: mcs -langversion:7 -out:ctrader-test.exe ctrader/ObsidianBridge.cs ctrader/test/*.cs && mono ctrader-test.exe

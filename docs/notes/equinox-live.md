@@ -922,3 +922,13 @@ Owner: "Keep getting more connections" (decision 73). Nothing on the site change
 - **MetaTrader 5**: `mt5/ObsidianBridge.mq5` 1.10 has a floor, a daily loss limit (both off at 0) and no opposite positions on a market. The
   demo-only check is unchanged. Not compiled here.
 - **Not built**: Rithmic-only accounts (Quantower and others): the same firms offer NinjaTrader accounts, which the first bridge covers.
+
+## More prop connections: a cTrader bot and TradeLocker (24 Dec 2026)
+Owner: "Keep adding more connections" (decision 73). Nothing on the site changed.
+- **cTrader**: `ctrader/ObsidianBridge.cs`, a cBot, so it needs no Open API approval. Demo accounts only (`Account.IsLive`), access rights None, no
+  label. `ExecuteMarketOrder` takes stop distances only: the order carries one and `ModifyPosition` sets the exact price at once. Its record is in
+  LocalStorage by account number; a lost record is rebuilt from a position with the desk's exact stop. Scenarios: `ctrader/test` (run in
+  `futures-bridge.yml`). To check it against the real library: the `cTrader.Automate` package on nuget.org.
+- **TradeLocker**: `tradelocker/AureumTradeLockerBridge.mjs`, on the owner's computer, demo server only. Rows come without names, so the columns are
+  read from `/trade/config`; anything missing there stops it. The instrument's size fields are unconfirmed and a missing one means no trade.
+- `ctrader/CouncilBridge.cs` saves under keys with a dot, which cTrader's library says it does not allow. Left alone: the council opens no new trades.

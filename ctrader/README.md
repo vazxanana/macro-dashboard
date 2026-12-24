@@ -17,3 +17,24 @@ first unit; an add takes the volume of its first trade).
 
 Notes: cTrader labels (`CB:<id>`) tie a position to its council record, so restarting the bot is safe. Positions
 whose record is older than 7 days are left to their broker stop/target.
+
+# ObsidianBridge.cs: Obsidian inside cTrader (24 Dec 2026)
+
+Copies the Obsidian desk's trades to a cTrader **demo** account, including a prop firm's simulated account when cTrader calls it a demo.
+It runs inside cTrader, so it does not wait for the site's cTrader app approval. Owner decision 73. Obsidian is not a proven edge and was
+never tested against a prop firm's limits.
+
+1. cTrader for Windows or Mac, Algo, New cBot, replace the template with `ObsidianBridge.cs`, Build.
+2. Add an instance to any chart of the account. Paste your feed address (site, Profile, "Obsidian on MetaTrader 5"). Set the Nasdaq
+   name to your broker's (NAS100, US100, USTEC ...).
+3. Prop account: set **Floor** a little above the firm's loss limit and **Daily loss %** under its daily limit. The day starts at 18:00
+   New York (midnight in Prague, FTMO's clock); change it if your firm's day starts at another hour. Switch on **Close before the
+   weekend** if the account may not hold trades over it.
+4. Start it. It is in dry run: read the Log for a day or two, then switch dry run off.
+
+- One instance for each account. Run it on your computer or a VPS, **not in cTrader's cloud**: the cloud forgets the bot's record when it
+  stops, so the floor and the day's start would be lost.
+- cTrader takes a market order's stop as a distance. The order carries that stop, and the bot moves it to the desk's exact price at once.
+- FTMO allows bots, with at most 2,000 server requests a day, and wants a strategy of your own.
+
+Compiled against cTrader's own library and tested on a simulated broker (`ctrader/test`). **Not run in a real cTrader.**

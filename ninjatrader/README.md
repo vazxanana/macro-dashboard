@@ -50,3 +50,5 @@ compiled in NinjaTrader itself, which only runs on Windows.
 ```sh
 mcs -langversion:7 -out:/tmp/bridge-test.exe ninjatrader/*.cs ninjatrader/test/*.cs && mono /tmp/bridge-test.exe
 ```
+
+**FTMO Futures** (24 Dec 2026): its accounts run on NinjaTrader and its rules permit bots, so this bridge should fit it too. Not tried there.

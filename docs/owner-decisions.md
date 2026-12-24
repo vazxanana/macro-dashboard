@@ -1466,3 +1466,6 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
 - **Yours to do**: ask each firm in writing whether the bot is allowed, and try it on one account before buying a bundle.
 - **More connections (24 Dec 2026)**: owner: "Keep getting more connections". Added `topstep/AureumTopstepBridge.mjs` for Topstep's Trading Combine and
   Express Funded accounts (your own computer only, Topstep bans servers), and prop firm limits in `mt5/ObsidianBridge.mq5` for CFD firms on MetaTrader 5.
+- **And two more (24 Dec 2026)**: owner: "Keep adding more connections". Added `ctrader/ObsidianBridge.cs` (a cBot for cTrader accounts, FTMO among
+  them) and `tradelocker/AureumTradeLockerBridge.mjs` (DNA Funded among them). Both refuse live accounts. FTMO Futures runs on NinjaTrader, so the
+  first bridge covers it.
