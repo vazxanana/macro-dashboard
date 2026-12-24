@@ -37,14 +37,14 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           sparse-checkout: |
             scripts
             api
 
       - name: Checkout council data (only the daily cache)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: council-data
           path: data

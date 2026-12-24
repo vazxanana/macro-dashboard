@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Compiler
         run: sudo apt-get update -qq && sudo apt-get install -y -qq mono-mcs mono-runtime > /dev/null
       - name: Scenarios
