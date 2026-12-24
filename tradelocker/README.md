@@ -2,7 +2,8 @@
 
 Copies the Obsidian desk's trades to prop accounts on TradeLocker's **demo** server. It never talks to the live server. Owner decision 74.
 
-**Before you buy.** Obsidian is not a proven edge and was never tested against a prop firm's limits. DNA Funded allows bots on its
+**Before you buy.** Obsidian is not a proven edge. Tested on 2020-2024 against FTMO's limits, two accounts in ten got through both
+steps (`research/edge/obsidian-prop-limits`); DNA Funded's own limits were not tested. DNA Funded allows bots on its
 1 Phase, 2 Phase and Rapid accounts, and not on Instant Funding or 24-hour ones. Its rules also ban trades shorter than 30 seconds and
 trading around major news: **this program does not check either**. Ask the firm in writing whether a program may use TradeLocker's API;
 their pages speak of bots, not of the API.

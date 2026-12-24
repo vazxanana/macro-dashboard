@@ -6,7 +6,7 @@ simulated. Owner decision 74.
 
 **Run it on your own computer.** Topstep bans VPS, VPN and remote servers and can close the account for it.
 
-**Before you buy.** Obsidian is not a proven edge and was never tested against Topstep's loss limits. The API is a paid extra at
+**Before you buy.** Obsidian is not a proven edge. In a test on 2020-2024 it passed about one evaluation in five, no better than luck (`research/edge/obsidian-prop-limits`). The API is a paid extra at
 Topstep. On this year's desk trades, $100 a trade fits none of the gold trades and 74 % of the Nasdaq ones; $250 fits 49 % and 98 %.
 
 ## Setup (Windows or Mac)

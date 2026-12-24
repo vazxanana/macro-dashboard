@@ -1445,3 +1445,6 @@ Five of the rules can be tried on the Desk's bot page, whose own three textbook 
 ## Edge lab: a dropped connection is not a running study (23 Dec 2026)
 - When `lab.json` could not be read for any reason, the page fell back to reading every study's own file (815 downloads today). With the connection down all of those failed too, each study was marked "Running" and the message with "Try again" never showed, because the fallback never fails.
 - Now the fallback is for a copy without `lab.json` (404) only. Any other failure keeps what the page last read, says so, and tries again after 3, 10, 30 and then every 60 seconds, and at once when the connection is back. Tests: `tests/edge-lab-pages.test.mjs`.
+
+## Obsidian under prop firm loss limits: FAIL (24 Dec 2026)
+Owner: "Test the loss limits" (decision 74). `research/edge/obsidian-prop-limits`: the desk replayed 2020 to now under a $50,000 futures evaluation (+$3,000, $2,000 end-of-day trailing) and FTMO (10 % / 5 %), with the bridges' own behaviour. **FAIL**: on 2020-2024 -0.087R a trade after costs (n 19,908, monthly t -5.33); at $250 a trade 21 % of accounts passed, no better than luck, and 4 % got through both stages. 2025-26 looks good (49 %) only because the rules were chosen on it. `sim.mjs` (tested) can take any desk's trade list. The four bridge guides say so now.

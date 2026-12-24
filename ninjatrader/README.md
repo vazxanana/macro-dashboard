@@ -6,7 +6,7 @@ contracts (MGC, MNQ). **Simulated accounts only**: evaluations and sim-funded ac
 **Why NinjaTrader.** Tradovate's help page says prop firm and evaluation accounts cannot have an API key, so a server cannot trade
 them. NinjaTrader 8 can, and FundedNext Futures and Lucid (Tradovate / NinjaTrader accounts) both support it.
 
-**Before you buy accounts for it.** Obsidian is not a proven edge, and it was never tested against a prop firm's drawdown rules.
+**Before you buy accounts for it.** Obsidian is not a proven edge. In a test on 2020-2024 it passed about one evaluation in five, no better than luck (`research/edge/obsidian-prop-limits`).
 Ask the firm in writing whether this bot is allowed. FundedNext wants a strategy no other of its traders runs, so do not share it
 there. Tradeify does not allow a bot that also runs at another firm. Topstep does not allow bots on a server and uses its own platform.
 
