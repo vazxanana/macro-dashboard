@@ -108,7 +108,7 @@ async function start(){
  const privateChat=element('input');privateChat.type='checkbox';
  if(who.u!=='owner'){
   const label=element('label','ac-local-mode');
-  label.append(privateChat,document.createTextNode(' Allow free OpenRouter chat for unmatched prompts (current message only)'));
+  label.append(privateChat,document.createTextNode(' Let the desk’s free AI answer what I can’t (only your current message is sent)'));
   conversationTools.append(label);
  }
  function closeResearchTools(){const research=conversationTools.querySelector('.ac-research[open]');if(research)research.open=false;}

@@ -205,7 +205,7 @@
         const j = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: sh.length - 1 }[e.key]; if (j == null) return;
         e.preventDefault(); const t = sh[(j + sh.length) % sh.length]; pfTab(t.dataset.pfTab, true); }); } }
     // the sections follow their cards: the owner's cards and the connector open later, by their own scripts
-    if (typeof MutationObserver === 'function') ['ms-pf-acct', 'ms-pf-pw', 'ms-pf-pk', 'ms-pf-push', 'ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-dset', 'ms-pf-tl', 'ms-pf-obb', 'ms-pf-photo', 'ms-pf-rename'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
+    if (typeof MutationObserver === 'function') ['ms-pf-acct', 'ms-pf-pw', 'ms-pf-pk', 'ms-pf-push', 'ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-dset', 'ms-pf-ai', 'ms-pf-tl', 'ms-pf-obb', 'ms-pf-photo', 'ms-pf-rename'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
     new MutationObserver(pfSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-role'] });
     pfSync();
     // the router may have shown the profile before this module was ready (a direct #profile load): render it now
