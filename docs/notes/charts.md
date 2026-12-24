@@ -2285,3 +2285,11 @@ The owner's "do all" list. Five chart types built from price, not time: `assets/
   companion's facts and the mood read the candles. The markup, session shading and the compare line are off on these types. The strategy tester, Explore, market phase and
   similar moves put the chart back on candles and say so.
 - Checked by `tests/cp-types.test.mjs` and `scripts/audit/charts-pro-price-types.cjs` (1440 and 390 px). Not tested: the live price stream.
+
+## Charts Pro: 31 more built-in indicators (24 Dec 2026)
+The owner's "do all" list. 70 built-in studies now (39 before, 19 of those copied from the Desk). New: SMMA, DEMA, TEMA, VWMA, LSMA, ALMA, envelope, Alligator, pivot points (day,
+week or month before), ROC, momentum, PPO, TRIX, TSI, ultimate oscillator, Chande momentum, Connors RSI, Coppock, KST, relative vigor, Elder ray, vortex, Bollinger %B
+and band width, standard deviation, mass index, accumulation / distribution, Chaikin oscillator, price volume trend, force index, ease of movement.
+All in `assets/cp-core.js` (`X` and `IND`), so condition alerts and "Find markets" offer them too, except those that add up from the first candle (`cum`: pivots, A/D,
+Chaikin, PVT). Volume is the feed's tick volume except for coins. The volume ones say so in their name. The formulas are the published ones; compared by hand-worked values
+in `tests/charts-pro.test.mjs`, not against TradingView's own output.
