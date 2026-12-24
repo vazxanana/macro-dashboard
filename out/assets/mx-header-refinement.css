@@ -137,4 +137,4 @@ html[data-mxctxd] :is(#v-ict,#v-mosha,#v-eg,#v-msnr):not(:has(>.mx-context-nav:n
 @media (min-width: 1280px) and (max-width: 1699px) { html:root[data-role="owner"] body nav.hdr-sw.hz-on.hz-on > a.hdr-lv { display: inline-flex !important; } }
 /* the Desk's switch: no "Profile" beside the member's photo, and centred from 1360 px like the other pages' */
 @media (min-width: 1180px) { html:root body nav.hdr-sw.hz-on.hz-on > a.hdr-pf { display: none !important; } }
-@media (min-width: 1360px) { html:root body:has(#v-home) header.top > nav.hdr-sw.hz-on { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; } }
+@media (min-width: 1360px) { html:root body:where([data-desk]):not(#_) header.top > nav.hdr-sw.hz-on { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; } }

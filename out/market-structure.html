@@ -476,20 +476,20 @@ document.addEventListener('DOMContentLoaded', function () {
   window.msThemeMeta();
 })();
 </script>
-<link rel="stylesheet" href="/assets/soft.css?v=a9d8624efe">
+<link rel="stylesheet" href="/assets/soft.css?v=741ab27c9d">
 <script src="/assets/mx-steady.js?v=48f728f69a"></script>
 <link rel="stylesheet" href="/assets/desk/desk-3.css?v=731fc0df6b">
 <link rel="stylesheet" id="ms-mosha-css" href="/assets/desk/desk-4.css?v=8d0951545f">
-<link rel="stylesheet" href="/assets/desk/desk-5.css?v=458a2f8448">
+<link rel="stylesheet" href="/assets/desk/desk-5.css?v=30124ca148">
 <!-- app tags: scripts/pwa.mjs -->
-<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=d9fa03b74d">
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=edf43ce967">
 <script src="/assets/mx-header-refinement.js?v=3da35887db" defer></script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=e9d08d2305" defer></script>
-<link rel="stylesheet" href="/assets/companion.css?v=90f70324cc">
+<link rel="stylesheet" href="/assets/companion.css?v=0bd28c24f8">
 <script src="/assets/companion-neural.js?v=05ffff5ec0" defer></script>
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
 <script src="/assets/companion-avatar.js?v=71c71f8dd4" defer></script>
@@ -503,7 +503,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <link rel="stylesheet" href="/assets/mx-liquid.css?v=99919ffa46">
 <script src="/assets/mx-look.js?v=b591097515"></script>
 </head>
-<body>
+<body data-desk>
 <div class="gate" id="ms-gate" role="dialog" aria-modal="true" aria-labelledby="ms-gate-t">
   <svg class="gate-bg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
@@ -1944,7 +1944,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
 </div>
 <script src="/assets/lightweight-charts-4.1.3.js?v=0c146b9bfb"></script>
 <script>window.LightweightCharts || document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>');</script>
-<script src="/assets/desk/desk-part-1.js?v=3f516717ce"></script>
+<script src="/assets/desk/desk-part-1.js?v=d42b9fd142"></script>
 <span id="ms-swap-ready" hidden></span>
 <script id="ms-ict-lib" src="/assets/desk/desk-ict-lib.js?v=2358b20e01"></script>
 <script src="/assets/desk/desk-part-2.js?v=3b92cc7b41"></script>
@@ -2469,6 +2469,8 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
   function windowAt(i, span, n) { const w = Math.max(20, Math.round(span)), from = Math.max(-5, Math.min(i - Math.round(w * 0.35), n - 5)); return { from, to: from + w }; }
   function dayStart(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '').trim()); if (!m) return null; const t = Date.UTC(+m[1], +m[2] - 1, +m[3]) / 1000; return isFinite(t) ? t : null; }
   window.MS_CN = { findBar, windowAt, dayStart, MODES };
+  // the Desk's own chart panes stand hidden since X Charts (5 Dec 2026): known from the view's name, without asking the browser for a layout
+  window.msPaneOff = (el) => document.documentElement.dataset.view !== 'charts' && !!el.closest('#v-charts');
   function applyMode(cx) { try { const ps = cx.chart.priceScale('right'); if (ps.options().mode !== MODES[mode]) ps.applyOptions({ mode: MODES[mode] }); } catch (e) {} }
   function setMode(m) {
     mode = MODES[m] != null ? m : 'n'; try { localStorage.setItem('ms-scale-mode', mode); } catch (e) {}
@@ -2477,7 +2479,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
   }
   function paint(o) { o.box.querySelectorAll('[data-cn-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cnMode === mode))); }
   function place(o) {
-    const cx = o.cx, el = cx.el; if (!el.offsetParent) return;
+    const cx = o.cx, el = cx.el; if (window.msPaneOff(el) || !el.offsetParent) return;
     let pw = 60, th = 26; try { pw = cx.chart.priceScale('right').width() || pw; th = cx.chart.timeScale().height() || th; } catch (e) {}
     const par = o.box.offsetParent || el.parentElement, pr = par.getBoundingClientRect(), r = el.getBoundingClientRect();
     o.box.style.right = Math.max(4, pr.right - r.right + pw + 6) + 'px';
@@ -2548,7 +2550,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
     + '<button type="button" data-sb="auto" title="Fit the price scale of the chart in use">Auto</button>';
   bar.hidden = false; document.documentElement.setAttribute('data-stb', '');
   const list = () => (window.msCharts && window.msCharts.list) || [];
-  const vis = (cx) => cx && cx.el && cx.el.offsetWidth > 0 && cx.el.offsetHeight > 0;
+  const vis = (cx) => cx && cx.el && !window.msPaneOff(cx.el) && cx.el.offsetWidth > 0 && cx.el.offsetHeight > 0;
   function active() {
     const p = document.querySelector('#v-charts .ms-pane.ch-act'); const L = list().filter(vis);
     return (p && L.find((cx) => p.contains(cx.el))) || L[0] || null;
@@ -2652,13 +2654,13 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
   // (2) the market's session in the status bar
   let mk = null;
   function bar() {
-    const b = document.getElementById('ms-stb'); if (!b || !b.offsetParent) return;   // a hidden status bar is not drawn
+    const b = document.getElementById('ms-stb'); if (!b || window.msPaneOff(b) || !b.offsetParent) return;   // a hidden status bar is not drawn
     if (!mk) { const sp = b.querySelector('.sb-sp'); if (!sp) return; mk = document.createElement('span'); mk.className = 'sb-mk'; mk.innerHTML = '<i aria-hidden="true"></i><span></span>'; sp.after(mk); }
     const I = cur(); if (!I) { mk.hidden = true; return; } mk.hidden = false;
     const r = sessionText(I.group, Date.now()); mk.className = 'sb-mk' + (r.cls ? ' ' + r.cls : ''); const tx = r.text;
     if (mk.lastChild.textContent !== tx) { mk.lastChild.textContent = tx; mk.title = I.label + ': ' + tx + '. Usual hours on the New York clock; holidays are not shown.'; }
   }
-  function tick() { if (document.hidden) return; if (window.msCharts) window.msCharts.list.forEach(look); bar(); }
+  function tick() { if (document.hidden) return; if (window.msCharts) window.msCharts.list.forEach((cx) => { if (!cx.el || !window.msPaneOff(cx.el)) look(cx); }); bar(); }
   document.addEventListener('ms:chart', (e) => look(e.detail));
   setTimeout(tick, 300); setInterval(tick, 1000);
   window.msChartWait = () => ({ waiting: [...W.values()].filter((o) => !o.box.hidden).length, market: mk ? mk.lastChild.textContent : null });
