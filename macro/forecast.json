@@ -1,7 +1,7 @@
 {
  "v": 1,
- "at": "2026-12-24T11:58:13.000Z",
- "target": "2026-12-25",
+ "at": "2026-12-24T12:11:42.000Z",
+ "target": "2026-12-28",
  "targetEvent": null,
  "targetType": null,
  "paperOnly": true,
@@ -22,8 +22,8 @@
    "bias": "bear"
   },
   "dxyProxy": 106.22,
-  "dxy5d": 0.23,
-  "broadUsd20dPct": 2.21,
+  "dxy5d": 0.24,
+  "broadUsd20dPct": 1.91,
   "sofrEffrBps": 3,
   "curve10y3m": 0.57,
   "us2y": 4.85,
@@ -33,9 +33,9 @@
  "assets": {
   "gold": {
    "label": "Gold",
-   "pUp": 0.498,
-   "score": -0.5,
-   "last": 3643.33,
+   "pUp": 0.494,
+   "score": -0.563,
+   "last": 3640.085,
    "expMovePct": 1.38,
    "naiveMovePct": 1.38,
    "volModel": "naive",
@@ -43,7 +43,7 @@
    "expBasis": "naive: mean absolute move of the last 20 days",
    "fit": {
     "a": 0.1206,
-    "b": 0.2591,
+    "b": 0.2599,
     "n": 1000,
     "base": 0.53
    },
@@ -60,7 +60,7 @@
      "name": "Macro composite (TIPS, DXY, seasonal, CB buying, VIX)",
      "dir": "down",
      "w": 2,
-     "detail": "55% gold-supportive, DXY ≈ 106.2"
+     "detail": "55% gold-supportive, DXY ≈ 106.2; against gold, because real yields and the dollar are"
     },
     {
      "k": "rymom",
@@ -84,13 +84,6 @@
      "detail": "4.85%, +18 bp a week"
     },
     {
-     "k": "cot",
-     "name": "Funds positioning (COT managed money, gold)",
-     "dir": "up",
-     "w": 1,
-     "detail": "106k net, +13k in 4 weeks, 44th pct, week of 2026-12-21"
-    },
-    {
      "k": "hy",
      "name": "Credit stress (HY spreads)",
      "dir": "down",
@@ -110,7 +103,7 @@
    "label": "EUR/USD",
    "pUp": 0.48,
    "score": -0.5,
-   "last": 1.0691,
+   "last": 1.06901,
    "expMovePct": 0.34,
    "naiveMovePct": 0.34,
    "volModel": "naive",
@@ -164,7 +157,7 @@
    "label": "USD/JPY",
    "pUp": 0.578,
    "score": 0.737,
-   "last": 161.96,
+   "last": 161.958,
    "expMovePct": 0.19,
    "naiveMovePct": 0.19,
    "volModel": "naive",
@@ -225,7 +218,7 @@
    "label": "NQ (Nasdaq 100)",
    "pUp": 0.552,
    "score": -0.133,
-   "last": 27966.7,
+   "last": 27969.3,
    "expMovePct": 1.69,
    "naiveMovePct": 1.69,
    "volModel": "naive",
@@ -279,7 +272,7 @@
    "label": "ES (S&P 500)",
    "pUp": 0.538,
    "score": 0,
-   "last": 7400,
+   "last": 7402,
    "expMovePct": 1.11,
    "naiveMovePct": 1.11,
    "volModel": "naive",
@@ -354,7 +347,7 @@
    "name": "Macro composite (TIPS, DXY, seasonal, CB buying, VIX)",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "55% gold-supportive, DXY ≈ 106.2",
+   "detail": "55% gold-supportive, DXY ≈ 106.2; against gold, because real yields and the dollar are",
    "weights": {
     "gold": 2
    }
@@ -426,7 +419,7 @@
    "name": "USD 5-day momentum (ICE DXY on OANDA)",
    "cluster": "dollar",
    "vote": 0,
-   "detail": "+0.23 pts in 5 sessions",
+   "detail": "+0.24 pts in 5 sessions",
    "weights": {
     "gold": 1,
     "eurusd": 1,
@@ -439,8 +432,8 @@
    "k": "cot",
    "name": "Funds positioning (COT managed money, gold)",
    "cluster": "positioning",
-   "vote": 1,
-   "detail": "106k net, +13k in 4 weeks, 44th pct, week of 2026-12-21",
+   "vote": 0,
+   "detail": "106k net, +4k in 4 weeks, 46th pct, week of 2026-12-21",
    "weights": {
     "gold": 1
    }
@@ -668,18 +661,18 @@
  "playbook": [],
  "news": [
   {
-   "src": "BoJ",
-   "title": "Minutes of the Twenty-fifth Round of the \"Bond Market Group\" Meetings (December 7-8, 2026)",
-   "link": "http://www.boj.or.jp/en/paym/bond/mbond_list/mbond261224.pdf",
-   "at": "2026-12-24T07:00:00.000Z",
-   "policy": true
-  },
-  {
    "src": "ECB",
    "title": "Isabel Schnabel: Interview with Frankfurter Allgemeine Zeitung",
    "link": "https://www.ecb.europa.eu//press/inter/date/2026/html/ecb.in261224~e2c981aef6.en.html",
    "at": "2026-12-24T07:00:00.000Z",
    "policy": false
+  },
+  {
+   "src": "BoJ",
+   "title": "Minutes of the Twenty-fifth Round of the \"Bond Market Group\" Meetings (December 7-8, 2026)",
+   "link": "http://www.boj.or.jp/en/paym/bond/mbond_list/mbond261224.pdf",
+   "at": "2026-12-24T07:00:00.000Z",
+   "policy": true
   },
   {
    "src": "BoJ",
@@ -727,33 +720,33 @@
  "press": [
   {
    "src": "MarketWatch",
-   "title": "Davidoff maker warms to fifth offer from Marlboro owner and partner. Here’s what changed their minds.",
-   "link": "https://www.marketwatch.com/story/davidoff-maker-warms-to-fifth-offer-from-marlboro-owner-and-partner-heres-what-changed-their-minds-4d42a5ed?mod=mw_rss_topstories",
-   "at": "2026-12-24T11:42:00.000Z"
+   "title": "The Santa Claus rally starts today. Can it snap a historic S&P 500 holiday losing streak?",
+   "link": "https://www.marketwatch.com/story/the-santa-claus-rally-starts-today-can-it-snap-a-historic-s-p-500-holiday-losing-streak-38235367?mod=mw_rss_topstories",
+   "at": "2026-12-24T12:06:00.000Z"
   },
   {
    "src": "MarketWatch",
-   "title": "‘I’m no Warren Buffett’: I just sold a property for $2.5 million. How do I replace the $150,000-a-year rental income?",
-   "link": "https://www.marketwatch.com/story/im-no-warren-buffett-i-just-sold-a-property-for-2-5-million-how-do-i-replace-the-150-000-a-year-rental-income-490148c3?mod=mw_rss_topstories",
-   "at": "2026-12-24T11:30:00.000Z"
+   "title": "Does the stock market close early today for Christmas Eve? What’s open on Christmas Day?",
+   "link": "https://www.marketwatch.com/story/does-the-stock-market-close-early-tomorrow-for-christmas-eve-whats-open-on-christmas-day-cb31faa4?mod=mw_rss_topstories",
+   "at": "2026-12-24T12:05:00.000Z"
+  },
+  {
+   "src": "MarketWatch",
+   "title": "A record $64 billion flowed into derivative-income ETFs this year. Now investors are getting a reality check.",
+   "link": "https://www.marketwatch.com/story/a-record-64-billion-flowed-into-derivative-income-etfs-this-year-now-investors-are-getting-a-reality-check-8923e604?mod=mw_rss_topstories",
+   "at": "2026-12-24T12:00:00.000Z"
   },
   {
    "src": "BBC",
    "title": "Tobacco giant Imperial Brands set to leave London in £30bn takeover",
    "link": "https://www.bbc.co.uk/news/articles/crpddvjpyx50o?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-24T11:22:53.000Z"
+   "at": "2026-12-24T11:59:46.000Z"
   },
   {
    "src": "MarketWatch",
-   "title": "The most popular Moneyist column of 2026 came from a man in his 70s working at Walmart",
-   "link": "https://www.marketwatch.com/story/the-most-popular-moneyist-column-of-2026-came-from-a-man-in-his-70s-working-at-walmart-f471edcb?mod=mw_rss_topstories",
-   "at": "2026-12-24T11:15:00.000Z"
-  },
-  {
-   "src": "MarketWatch",
-   "title": "2 tax moves that millions of retirees still need to make before the Dec. 31 deadline",
-   "link": "https://www.marketwatch.com/story/2-tax-moves-that-millions-of-retirees-still-need-to-make-before-the-dec-31-deadline-c30ed1da?mod=mw_rss_topstories",
-   "at": "2026-12-24T11:00:00.000Z"
+   "title": "Davidoff maker warms to fifth offer from Marlboro owner and partner. Here’s what changed their minds.",
+   "link": "https://www.marketwatch.com/story/davidoff-maker-warms-to-fifth-offer-from-marlboro-owner-and-partner-heres-what-changed-their-minds-4d42a5ed?mod=mw_rss_topstories",
+   "at": "2026-12-24T11:42:00.000Z"
   },
   {
    "src": "CNBC",
@@ -835,9 +828,9 @@
     "brier": 0.2489,
     "brierRW": 0.25,
     "brierClim": 0.2488,
-    "skillRW": 0.0044,
+    "skillRW": 0.0045,
     "skillClim": -0.0002,
-    "logLoss": 0.691,
+    "logLoss": 0.6909,
     "ece": 0.031,
     "calib": [
      {
@@ -3114,9 +3107,9 @@
      "proven": false
     },
     "cot": {
-     "n": 365,
-     "hit": 0.496,
-     "t": -0.16,
+     "n": 361,
+     "hit": 0.499,
+     "t": -0.05,
      "proven": false
     }
    },
@@ -3422,46 +3415,46 @@
   "method": "Walk-forward: each replay day uses only data published before it (FRED with publication lags, candles before the day); the score-to-probability map (anchored on the base up-rate, strongly shrunk, capped 35-65%) is refitted every 20 days on earlier days only (needs 120). Target: the next UTC weekday candle, up if close > open. Base rate = the share of the more common direction; coin flip (random walk) = 50% every day, Brier 0.25. Pesaran-Timmermann above 1.96 = direction calls better than chance. A 53% hit rate needs about 1,100 forecasts to tell from luck. The live log is append-only, written from 21:00 UTC before each day opens."
  },
  "sources": {
-  "fred:DGS10": "ok, last 2026-12-22",
-  "fred:T10YIE": "ok, last 2026-12-23",
   "fred:DFII10": "ok, last 2026-12-22",
+  "fred:T10YIE": "ok, last 2026-12-23",
+  "fred:DGS10": "ok, last 2026-12-22",
   "fred:DGS2": "ok, last 2026-12-22",
-  "fred:VIXCLS": "ok, last 2026-12-22",
   "fred:BAMLH0A0HYM2": "ok, last 2026-12-22",
-  "fred:WALCL": "ok, last 2026-12-16",
-  "fred:DTWEXBGS": "ok, last 2026-12-18",
-  "fred:T10Y3M": "ok, last 2026-12-23",
   "fred:VXVCLS": "ok, last 2026-12-22",
+  "fred:WALCL": "ok, last 2026-12-16",
+  "fred:VIXCLS": "ok, last 2026-12-22",
+  "fred:T10Y3M": "ok, last 2026-12-23",
   "fred:RRPONTSYD": "ok, last 2026-12-23",
-  "fred:SOFR": "ok, last 2026-12-22",
   "fred:WTREGEN": "ok, last 2026-12-16",
-  "fred:EFFR": "ok, last 2026-12-22",
+  "fred:DTWEXBGS": "ok, last 2026-12-18",
+  "fred:SOFR": "ok, last 2026-12-22",
   "fred:SWPT": "ok, last 2026-12-16",
+  "fred:EFFR": "ok, last 2026-12-22",
   "fred:BSCICP03DEM665S": "ok, last 2024-01-01",
   "release": "kept from today's earlier run",
   "ecb:2y": "ok, last 2026-12-23",
-  "bars:es": "OANDA ok (1400 days)",
   "bars:eurusd": "OANDA ok (1400 days)",
-  "bars:usdchf": "OANDA ok (1400 days)",
-  "bars:nq": "OANDA ok (1400 days)",
-  "bars:usdcad": "OANDA ok (1400 days)",
   "bars:gold": "OANDA ok (1400 days)",
-  "bars:gbpusd": "OANDA ok (1400 days)",
   "bars:usdjpy": "OANDA ok (1400 days)",
+  "bars:nq": "OANDA ok (1400 days)",
+  "bars:gbpusd": "OANDA ok (1400 days)",
+  "bars:es": "OANDA ok (1400 days)",
+  "bars:usdchf": "OANDA ok (1400 days)",
+  "bars:usdcad": "OANDA ok (1400 days)",
   "calendar:thisweek": "ok (51 events)",
   "calendar:nextweek": "failed (HTTP 404)",
   "calendar:cache": "using the last good copy for the week that failed (158 cached events)",
   "rss:Fed": "ok (20 items)",
-  "rss:BoJ": "ok (50 items)",
   "rss:ECB": "ok (15 items)",
+  "rss:BoJ": "ok (50 items)",
   "rss:MarketWatch": "ok (10 items)",
-  "rss:Guardian economics": "failed (HTTP 403)",
-  "rss:FXStreet": "failed (HTTP 403)",
   "rss:CNBC economy": "ok (30 items)",
-  "rss:BBC business": "ok (50 items)",
+  "rss:Guardian economics": "failed (HTTP 403)",
   "rss:FT markets": "ok (25 items)",
+  "rss:BBC business": "ok (50 items)",
   "rss:FT global economy": "ok (25 items)",
-  "rss:GDELT": "failed (HTTP 429)",
+  "rss:FXStreet": "failed (HTTP 403)",
+  "rss:GDELT": "failed (fetch failed)",
   "news:Finnhub": "skipped: no FINNHUB_KEY secret",
   "news:Marketaux": "skipped: no MARKETAUX_KEY secret",
   "cot": "ok (97 weeks)",
@@ -3613,5 +3606,5 @@
   "label": "AUCTION (no macro edge)",
   "rule": "direction only, long-or-flat: > +0.5 BUY High, +0.25..+0.5 BUY Medium, else AUCTION; a negative score is not a sell (skill test 2007-26: no short edge). Paper reading; nothing trades on it."
  },
- "brief": "Macro strategist, Thu 24 Dec 11:58 UTC, for Fri 25 Dec (UTC day, open to close). Regime: transitional dollar · dollar liquidity rising · normal volatility. Gold: 50% up (base rate 53%; macro tilt down 3 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.38% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±0.34% (20-day average). USD/JPY: 58% up (base rate 56%; macro tilt up 1 pt). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.69% (20-day average). ES (S&P 500): 54% up (base rate 54%; base rate, no macro tilt). Drivers lean up: credit stress, own price trend; against: real yields. Expected move ±1.11% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.52 → AUCTION (no macro edge) (real yield 4w z -0.32, DXY 4w z -1.05, 2Y 13w z -0.09, curve 13w z -0.63; 6-week path -0.75 → -0.75 → -0.99 → -0.31 → -0.47 → -0.52; week to 2026-12-25, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. No high-impact events in the next 5 days on the calendar we could read (next week's calendar is not published yet; it usually appears over the weekend). Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 53% base rate (Brier 0.2489 vs 0.25 for a coin flip, Pesaran-Timmermann 0.53): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.036% on average against 0.895% on other days, but no model turned that into a better forecast."
+ "brief": "Macro strategist, Thu 24 Dec 12:11 UTC, for Mon 28 Dec (UTC day, open to close). Regime: transitional dollar · dollar liquidity rising · normal volatility. Gold: 49% up (base rate 53%; macro tilt down 4 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.38% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±0.34% (20-day average). USD/JPY: 58% up (base rate 56%; macro tilt up 1 pt). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.69% (20-day average). ES (S&P 500): 54% up (base rate 54%; base rate, no macro tilt). Drivers lean up: credit stress, own price trend; against: real yields. Expected move ±1.11% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.52 → AUCTION (no macro edge) (real yield 4w z -0.32, DXY 4w z -1.05, 2Y 13w z -0.09, curve 13w z -0.63; 6-week path -0.75 → -0.75 → -0.99 → -0.31 → -0.47 → -0.52; week to 2026-12-25, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. No high-impact events in the next 5 days on the calendar we could read (next week's calendar is not published yet; it usually appears over the weekend). Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 53% base rate (Brier 0.2489 vs 0.25 for a coin flip, Pesaran-Timmermann 0.53): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.036% on average against 0.895% on other days, but no model turned that into a better forecast."
 }
