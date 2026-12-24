@@ -854,7 +854,8 @@
   // where a floating part goes: inside the full-screen element while there is one (it hides everything outside it). The style bar
   // and the menu are MADE on first use, so made in full screen they went to <body> and were never seen (20 Nov 2026).
   // The page's own full screen (a phone without element full screen: #v-charts.ch-fake-fs, fixed over the page) counts too.
-  const fsHost = () => document.fullscreenElement || document.querySelector('#v-charts.ch-fake-fs') || document.body;
+  // Charts Pro's full screen is the whole document: what floats goes into the body, never beside it, or the page's own styles (`body.cp …`) miss it
+  const fsHost = () => (document.fullscreenElement !== document.documentElement && document.fullscreenElement) || document.querySelector('#v-charts.ch-fake-fs') || document.body;
   window.msFsHost = fsHost;
   const CHIP = ['draw', 'up', 'dn', 'gold', 'ink'];
   const FILLT = { ...Object.fromEntries(Object.keys(CATALOG).filter(k=>k!=='brush'&&k!=='highlighter').map(k=>[k,1])), r: 1, o: 1, f: 1, fe: 1, reg: 1, c: 1, pf: 1, tri: 1 };   // the drawings that have a fill of their own colour (d.fc)

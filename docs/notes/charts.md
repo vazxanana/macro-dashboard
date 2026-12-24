@@ -2134,3 +2134,7 @@ higher candle still forming then is built from the chart's own). A timeframe who
 assistant and the Market phase window read the same moment. The indicators, candles and compare line were right already. Every reading a member took
 from the Markup in a replay before this may have used later candles. Test: `tests/charts-pro-replay-markup.test.mjs` (taking every later candle
 away changes nothing).
+
+## Charts Pro: the favourite tools in full screen (24 Dec 2026, Macro: "viewing charts on full screen auto expanding those tools like this")
+In full screen the favourites bar stood open as a tall box, half of it empty. Full screen on `/pro` is the whole document, and `fsHost` (`assets/ms-draw.js`) hung the bar, the style bar and the other
+drawing pop-ups on `<html>`, beside the body, where no `body.cp …` rule reaches. They now go into the body. The bar is the same as in a window: a small cursor button that opens to the width of the tools chosen.
