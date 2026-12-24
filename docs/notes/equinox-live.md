@@ -903,7 +903,7 @@ breakouts, in any combination. Real money is unchanged.
 - The bot's own reading of these files is unchanged.
 
 ## Obsidian on futures prop accounts: the NinjaTrader bridge (24 Dec 2026)
-Owner: "Lets build the connections", after the report on prop firms that allow bots (decision 73). `ninjatrader/AureumFuturesBridge.cs` runs in the
+Owner: "Lets build the connections", after the report on prop firms that allow bots (decision 74). `ninjatrader/AureumFuturesBridge.cs` runs in the
 owner's NinjaTrader 8 and follows the same feed as `mt5/ObsidianBridge.mq5`; its guide is `ninjatrader/README.md`. No site or order code changed.
 - **Why there**: Tradovate's help page excludes prop and evaluation accounts from API keys, so the loop cannot trade them.
 - **Prices**: the desk's levels are CFD prices; they move onto the contract by the median of (futures mid - `/md/bars` last price) over 5 minutes.
@@ -915,7 +915,7 @@ owner's NinjaTrader 8 and follows the same feed as `mt5/ObsidianBridge.mq5`; its
   evaluation account, and whether Obsidian survives a firm's drawdown and flat-time rules.
 
 ## More prop connections: Topstep, and prop limits on MetaTrader 5 (24 Dec 2026)
-Owner: "Keep getting more connections" (decision 73). Nothing on the site changed.
+Owner: "Keep getting more connections" (decision 74). Nothing on the site changed.
 - **Topstep**: `topstep/AureumTopstepBridge.mjs`, a single Node file for the owner's own computer (Topstep bans servers; it refuses to start on a CI
   runner). Same feed and limits as the NinjaTrader bridge. It trades only accounts it is given by name that the API marks `simulated: true`. Only the
   stop rests at the broker, because the API does not link it to a target; the bridge closes at the target. Tests: `tests/topstep-bridge.test.mjs`.
@@ -924,7 +924,7 @@ Owner: "Keep getting more connections" (decision 73). Nothing on the site change
 - **Not built**: Rithmic-only accounts (Quantower and others): the same firms offer NinjaTrader accounts, which the first bridge covers.
 
 ## More prop connections: a cTrader bot and TradeLocker (24 Dec 2026)
-Owner: "Keep adding more connections" (decision 73). Nothing on the site changed.
+Owner: "Keep adding more connections" (decision 74). Nothing on the site changed.
 - **cTrader**: `ctrader/ObsidianBridge.cs`, a cBot, so it needs no Open API approval. Demo accounts only (`Account.IsLive`), access rights None, no
   label. `ExecuteMarketOrder` takes stop distances only: the order carries one and `ModifyPosition` sets the exact price at once. Its record is in
   LocalStorage by account number; a lost record is rebuilt from a position with the desk's exact stop. Scenarios: `ctrader/test` (run in

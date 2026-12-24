@@ -1002,6 +1002,45 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         return res.status(200).json({...await publicState(updated),...(tooSmall?{tooSmall}:{})});
       } catch { return res.status(503).json({error:'Could not verify or save the V3 switch state'}); }
     }
+    if (['chart-accounts', 'chart-set', 'chart-preview', 'chart-send', 'chart-book', 'chart-manage'].includes(b.action)) {   // trading from Charts Pro (api/_chart-trade.js): the owner, demo accounts only
+      if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
+      const who = await signedIn(req);
+      if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
+      if (!demoDb) return res.status(503).json({ error: 'Chart trading is unavailable' });
+      const CT = require('./_chart-trade'), o = { market: b.market, side: b.side, kind: b.kind, entry: b.entry ?? null, stop: b.stop, target: b.target ?? null, px: b.px };
+      if (b.action === 'chart-preview' && !CT.wordsOk(o)) return res.status(400).json({ error: 'Choose a side and a stop. Every trade needs a stop.' });
+      const tk = b.action === 'chart-send' ? typeof b.ticket === 'string' && b.ticket.length <= 4000 && verify(env, b.ticket) : null;
+      if (b.action === 'chart-send' && (!tk || tk.k !== 'chart-trade' || tk.u !== 'owner' || !CT.wordsOk(tk.o))) return res.status(400).json({ error: 'The price check is over a minute old. Check the trade again.' });
+      if (b.action === 'chart-manage' && (!/^[A-Za-z0-9_-]{16}$/.test(typeof b.trade === 'string' ? b.trade : '') || !['close', 'cancel', 'breakeven', 'stop'].includes(b.act) || (b.act === 'stop' && !(typeof b.price === 'number' && Number.isFinite(b.price) && b.price > 0)) || (b.account != null && !CT.keyOk(b.account))))
+        return res.status(400).json({ error: 'Choose a trade' });
+      if (b.action === 'chart-set' && (!CT.keyOk(b.account) || typeof b.on !== 'boolean' || !CT.between(b.riskBps, CT.LIM.risk) || !CT.between(b.dayBps, CT.LIM.day)))
+        return res.status(400).json({ error: `Risk is ${CT.LIM.risk.min / 100}% to ${CT.LIM.risk.max / 100}% a trade, the daily limit ${CT.LIM.day.min / 100}% to ${CT.LIM.day.max / 100}%` });
+      const release = liveSlot(who.u); if (!release) return res.status(429).json({ error: 'Too many cTrader requests' });
+      try {
+        const rec = await ownerLiveLink(deps.store, env);
+        if (!rec?.accessToken || !(rec.exp > Date.now()) || rec.scope !== 'trade') return res.status(200).json({ state: 'reconnect' });
+        secrets.push(rec.accessToken, rec.refreshToken);
+        const x = { db: demoDb, WS, env, token: rec.accessToken, timing: d.chartTiming, timeout: d.chartTimeout };
+        const listed = async () => { const saved = new Map((await CT.list(demoDb)).map(a => [a.key, a]));
+          return selectableAccounts(await (d.readAccounts || readAccounts)(WS, rec.accessToken, env, { resolveUnknown: true })).map(a => { const key = linkedKey(env, a), s = saved.get(key), demo = linkedKind(a) === 'demo';
+            return { id: String(a.id), key, kind: linkedKind(a), tail: String(a.login || '').replace(/[^0-9]/g, '').slice(-4) || null, on: demo && !!s && s.on, riskBps: s ? s.riskBps : CT.LIM.risk.def, dayBps: s ? s.dayBps : CT.LIM.day.def }; }); };
+        const open = (l) => ({ state: 'ok', limits: CT.LIM, accounts: l.map(({ id, ...a }) => a) });
+        if (b.action === 'chart-accounts') return res.status(200).json(open(await listed()));
+        if (b.action === 'chart-set') {
+          const l = await listed(), a = l.find(y => sameKey(y.key, b.account)); if (!a) return res.status(404).json({ error: 'This account is not linked' });
+          if (a.kind !== 'demo') return res.status(403).json({ error: 'Chart trading is for demo accounts only' });
+          if (b.on && !a.on) { if (l.filter(y => y.on).length >= CT.LIM.accounts) return res.status(409).json({ error: `At most ${CT.LIM.accounts} accounts` }); await CT.verify(x, a.id); }
+          await CT.set(demoDb, { key: a.key, accountId: a.id, on: b.on, riskBps: b.riskBps, dayBps: b.dayBps, now: Date.now() });
+          return res.status(200).json(open(l.map(y => (y.key === a.key ? { ...y, on: b.on, riskBps: b.riskBps, dayBps: b.dayBps } : y))));
+        }
+        if (b.action === 'chart-preview') { const plans = await CT.preview(x, o), ok = plans.filter(p => p.ok).map(p => p.key);
+          return res.status(200).json({ state: 'ok', plans, ...(ok.length ? { ticket: sign(env, { k: 'chart-trade', u: 'owner', id: crypto.randomBytes(12).toString('base64url'), o, keys: ok, exp: Date.now() + CT.LIM.ticketMs }) } : {}) }); }
+        if (b.action === 'chart-send') return res.status(200).json({ state: 'ok', results: await CT.submit(x, tk.o, tk.id, tk.keys) });
+        if (b.action === 'chart-manage') return res.status(200).json({ state: 'ok', results: await CT.manage(x, { ticket: b.trade, act: b.act, price: b.price, key: b.account }) });
+        return res.status(200).json({ state: 'ok', ...await CT.book(x) });
+      } catch (e) { return res.status(502).json({ error: e.say || 'cTrader could not be read' }); }
+      finally { release(); }
+    }
     if (b.action === 'obsidian-v3-all') {   // every linked account at once, as server-sent events (the Live page's "All accounts"); read messages only
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await signedIn(req);

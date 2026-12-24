@@ -1,7 +1,7 @@
 # AureumFuturesBridge.cs: Obsidian on futures prop firm accounts (24 Dec 2026)
 
 Runs inside your own NinjaTrader 8 and places the Obsidian desk's gold and Nasdaq trades on the accounts you name, in micro
-contracts (MGC, MNQ). **Simulated accounts only**: evaluations and sim-funded accounts. Owner decision 73.
+contracts (MGC, MNQ). **Simulated accounts only**: evaluations and sim-funded accounts. Owner decision 74.
 
 **Why NinjaTrader.** Tradovate's help page says prop firm and evaluation accounts cannot have an API key, so a server cannot trade
 them. NinjaTrader 8 can, and FundedNext Futures and Lucid (Tradovate / NinjaTrader accounts) both support it.

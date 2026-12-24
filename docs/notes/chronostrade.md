@@ -925,3 +925,10 @@ The page check "closing a trade with 100+ in the journal takes under 150 ms" fai
 - **Cause**: a close puts a row on top of the journal, and rules that count a row's position made the browser restyle all 50 rows. Two were stripes that a later rule had already made invisible (removed); four were the entrance delays in `assets/soft.css`, tested against every table row (they now leave `tr` out).
 - **Measured** on one machine, the middle of 15 closes: about 110 ms before, 84 ms after. Every row and cell has the same background as before, light and dark. Test: `tests/chronos-close-cost.test.mjs`.
 - Left: the picture of the closed trade is taken inside the click (about 30 ms), because it must show the chart as it was at the close.
+
+## ChronosTrade: closing a trade with a long journal is a quarter faster (24 Dec 2026)
+The page check "closing a trade with 100+ in the journal takes under 150 ms" failed on `main` twice in three runs (152 to 165 ms). Measured here: about 100 ms, now 75. Two style rules made the browser
+restyle the whole page at each new row. The limit is unchanged.
+- The journal's row stripes were painted by one rule and switched off by a later one. Both are gone. The second one also hid the highlight of the trade picked for review on every other row: it shows on all rows now.
+- The companion styled its empty chat with `:has(.ac-log:empty)`, which touched every button and icon of the page. It is now the marker `data-empty`, set in `assets/global-companion.js`; the look is the same.
+- Left: the chart's picture (about 25 ms) is taken inside the click, because it must show the chart at the close.

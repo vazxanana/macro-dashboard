@@ -1,0 +1,152 @@
+// node --test tests/chart-trade.test.mjs: trading from Charts Pro, one ticket copied to the owner's demo accounts (api/_chart-trade.js).
+// A pretend broker that keeps its own book; no network.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import { DatabaseSync } from 'node:sqlite';
+import { kindOf } from '../council/order-kind.mjs';
+const require = createRequire(import.meta.url), CT = require('../api/_chart-trade.js'), LINK = require('../api/ctrader-link.js'), SW = require('../api/_obsidian-original-switches.js'), T = CT.T;
+const ENV = { CTRADER_CLIENT_ID: 'cid', CTRADER_CLIENT_SECRET: 'secret-app', CTRADER_LINK_KEY: '32-test-character-ctrader-link-key', BLOB_READ_WRITE_TOKEN: 'b' };
+function d1() { const q = new DatabaseSync(':memory:'); return { q, prepare(sql) { const s = q.prepare(sql), run = (...x) => ({ meta: { changes: Number(s.run(...x).changes) } }), all = (...x) => ({ results: s.all(...x) }); return { run, all, bind: (...x) => ({ run: () => run(...x), all: () => all(...x) }) }; } }; }
+
+// accounts: id -> { balance, ccy asset, type, live, book }
+function broker(over = {}) {
+  const B = { sent: [], urls: new Set(), next: 100, scope: 1, bid: 4000, ask: 4000.2, dropStop: false, fill: true, lose: false, refuse: null, dayNet: 0, floating: 0,
+    acc: { 11: { balance: 1e6, asset: 1 }, 12: { balance: 5e6, asset: 2 }, 13: { balance: 2000, asset: 1 }, 99: { balance: 1e6, asset: 1, live: true } }, ...over };
+  for (const a of Object.values(B.acc)) Object.assign(a, { positions: [], orders: [], deals: [], history: [], ...a });
+  const price = (v) => Math.round(v * 1e5);
+  B.WS = class { constructor(url) { B.urls.add(url); this.url = url; setTimeout(() => this.onopen(), 0); }
+    close() {}
+    send(text) { const m = JSON.parse(text), p = m.payload, type = m.payloadType, A = B.acc[p.ctidTraderAccountId]; B.sent.push({ type, p });
+      const out = (t, pl, own = true) => setTimeout(() => this.onmessage({ data: JSON.stringify({ ...(own ? { clientMsgId: m.clientMsgId } : {}), payloadType: t, payload: pl }) }), 0), f = { ctidTraderAccountId: p.ctidTraderAccountId };
+      if (type === T.app) return out(2101, null);
+      if (type === T.accounts) return out(2150, { permissionScope: B.scope, ctidTraderAccount: Object.entries(B.acc).map(([id, a]) => ({ ctidTraderAccountId: +id, isLive: !!a.live, traderLogin: 5000 + +id })) });
+      if (type === T.auth) return out(2103, f);
+      if (type === T.trader) return out(2122, { ...f, trader: { balance: A.balance, moneyDigits: 2, depositAssetId: A.asset, accountType: A.type ?? 0 } });
+      if (type === T.assets) return out(2113, { ...f, asset: [{ assetId: 1, name: 'USD' }, { assetId: 2, name: 'GBP' }] });
+      if (type === T.symbols) return out(2115, { ...f, symbol: [{ symbolId: 41, symbolName: 'XAUUSD', quoteAssetId: 1, enabled: true }] });
+      if (type === T.detail) return out(2117, { ...f, symbol: [{ symbolId: 41, digits: 2, lotSize: 10000, minVolume: 100, stepVolume: 100, maxVolume: 1e7, tradingMode: 0 }] });
+      if (type === T.convert) return out(2119, { ...f, symbol: [{ symbolId: 7, baseAssetId: 2, quoteAssetId: 1 }] });   // GBP/USD, so dollars to pounds goes backwards
+      if (type === T.spots) { out(2128, f); return out(T.spot, { ...f, symbolId: p.symbolId[0], ...(p.symbolId[0] === 7 ? { bid: price(1.25), ask: price(1.2501) } : { bid: price(B.bid), ask: price(B.ask) }) }, false); }
+      if (type === T.pnl) return out(2188, { ...f, moneyDigits: 2, positionUnrealizedPnL: A.positions.map((x) => ({ positionId: x.positionId, netUnrealizedPnL: B.floating * 100 })) });
+      if (type === T.book) return out(2125, { ...f, position: A.positions, order: A.orders });
+      if (type === T.orders) return out(2176, { ...f, order: A.history });
+      if (type === T.deals) return out(2134, { ...f, deal: [...A.deals, ...(B.dayNet ? [{ positionId: 1, closePositionDetail: { grossProfit: B.dayNet * 100, moneyDigits: 2 } }] : [])] });
+      if (type === T.order) {
+        if (B.refuse) return out(2132, { ...f, errorCode: B.refuse });
+        const id = B.next++, now = B.fill && p.timeInForce === 1, o = { orderId: id, orderType: 2, limitPrice: p.limitPrice, stopLoss: B.dropStop ? undefined : p.stopLoss, takeProfit: p.takeProfit, tradeData: { symbolId: p.symbolId, volume: p.volume, tradeSide: p.tradeSide } };
+        A.history.push(o);
+        if (now) { const pid = id + 1000; A.positions.push({ positionId: pid, price: B.ask, stopLoss: o.stopLoss, takeProfit: o.takeProfit, tradeData: o.tradeData }); A.deals.push({ orderId: id, positionId: pid }); } else A.orders.push(o);
+        if (B.lose) return;
+        out(T.exec, { ...f, executionType: 2, order: o }); if (now) out(T.exec, { ...f, executionType: 3, order: o, position: { positionId: id + 1000 } }, false); return; }
+      if (type === T.cancel) { A.orders = A.orders.filter((o) => o.orderId !== p.orderId); return out(T.exec, { ...f, executionType: 5 }); }
+      if (type === T.amend) { Object.assign(A.positions.find((x) => x.positionId === p.positionId), { stopLoss: p.stopLoss, takeProfit: p.takeProfit }); return out(T.exec, { ...f, executionType: 4 }); }
+      if (type === T.close) { A.positions = A.positions.filter((x) => x.positionId !== p.positionId); A.deals.push({ orderId: B.next++, positionId: p.positionId, closePositionDetail: { grossProfit: 2500, commission: -100, moneyDigits: 2 } }); return out(T.exec, { ...f, executionType: 3 }); }
+      throw Error('unexpected message ' + type); } };
+  return B;
+}
+const K = (n) => String(n).padEnd(43, 'k'), FAST = { tries: 4, gap: 5 };
+async function desk(B, ids = [11, 12], risk = {}) { const db = d1(); for (const id of ids) await CT.set(db, { key: K(id), accountId: String(id), on: true, riskBps: 50, dayBps: 300, now: 1, ...risk }); return { db, WS: B.WS, env: ENV, token: 'tok', timing: FAST, timeout: 120 }; }
+const BUY = { market: 'xau', side: 'buy', kind: 'now', entry: null, stop: 3990, target: 4020, px: 4000.1 }, orders = (B) => B.sent.filter((m) => m.type === T.order).map((m) => m.p);
+const TK = 'ticketticket0001';
+
+test('one ticket is copied to every account, each sized by its own balance, currency and risk, always with the stop', async () => {
+  const B = broker(), x = await desk(B), r = await CT.submit(x, BUY, TK, [K(11), K(12)]);
+  assert.deepEqual(r.map((a) => a.state), ['open', 'open'], JSON.stringify(r));
+  const [a, b] = [11, 12].map((id) => orders(B).find((o) => o.ctidTraderAccountId === id));
+  // $10,000 at 0.5 % = $50 over at most 11.22 (the stop and a tenth of it): 4 ounces. GBP 50,000 at 0.5 % = GBP 250, a dollar is 0.8 of a pound: 27
+  assert.equal(a.volume, 400); assert.equal(b.volume, 2700);
+  for (const o of [a, b]) { assert.equal(o.stopLoss, 3990); assert.equal(o.takeProfit, 4020); assert.ok(o.limitPrice >= 4000.2 && o.limitPrice <= 4001.23); }
+  for (const y of r) assert.ok(y.risk <= (y.key === K(11) ? 50 : 250));
+  assert.deepEqual([...B.urls], ['wss://demo.ctraderapi.com:5036']);
+  assert.ok(!B.sent.some((m) => m.type === T.auth && m.p.ctidTraderAccountId === 99), 'the live account is never signed in');
+});
+test('no label, comment or client id leaves, and the bots do not take a chart order for their own', async () => {
+  const B = broker(), x = await desk(B, [11]); await CT.submit(x, BUY, TK, [K(11)]);
+  assert.deepEqual(Object.keys(orders(B)[0]).sort(), ['ctidTraderAccountId', 'expirationTimestamp', 'limitPrice', 'orderType', 'stopLoss', 'symbolId', 'takeProfit', 'timeInForce', 'tradeSide', 'volume']);
+  assert.equal(kindOf(B.acc[11].history[0]), 'limit');   // V3 = range, Original = market, breakouts = stop
+});
+test('an account is left out, never given a bigger size: too small, over its daily limit, unreadable day, one net position a market', async () => {
+  let B = broker(), x = await desk(B, [13]), r = await CT.preview(x, BUY); assert.equal(r[0].ok, false); assert.match(r[0].why, /Too small/); assert.ok(r[0].need > 20);
+  B = broker({ dayNet: -270 }); x = await desk(B, [11]); r = await CT.preview(x, BUY); assert.match(r[0].why, /Daily loss limit/);
+  B = broker({ dayNet: -200 }); x = await desk(B, [11]); r = await CT.preview(x, BUY); assert.equal(r[0].ok, true);
+  B = broker(); B.acc[11].type = 1; x = await desk(B, [11]); r = await CT.preview(x, BUY); assert.match(r[0].why, /net position/); await assert.rejects(CT.verify(x, '11'), /net position/);
+  assert.equal(orders(B).length, 0);
+});
+test('trades already open from the chart count towards the daily limit', async () => {
+  const B = broker(), x = await desk(B, [11], { dayBps: 50 }); assert.equal((await CT.submit(x, BUY, TK, [K(11)]))[0].state, 'open');
+  const r = await CT.submit(x, BUY, 'ticketticket0002', [K(11)]); assert.equal(r[0].state, 'skipped'); assert.match(r[0].why, /at risk/); assert.equal(orders(B).length, 1);
+});
+test('wrong levels, a far price and a market the account lacks send nothing', async () => {
+  const B = broker(), x = await desk(B, [11]), w = async (o) => (await CT.submit(x, { ...BUY, ...o }, TK, [K(11)]))[0].why;
+  assert.match(await w({ stop: 4010 }), /stop must be below/); assert.match(await w({ target: 3995 }), /target must be above/); assert.match(await w({ side: 'sell' }), /stop must be above/);
+  assert.match(await w({ stop: 4000.05 }), /inside the spread/); assert.match(await w({ px: 4100 }), /too far/); assert.match(await w({ market: 'eurusd', px: 1.1, stop: 1.09 }), /not found/);
+  assert.match(await w({ kind: 'limit', entry: 4005 }), /already there/); assert.equal(orders(B).length, 0);
+});
+test('a ticket sent twice opens one trade an account', async () => {
+  const B = broker(), x = await desk(B, [11]), r = await Promise.all([1, 2].map(() => CT.submit(x, BUY, TK, [K(11)])));
+  assert.deepEqual(r.map((y) => y[0].state).sort(), ['open', 'skipped']); assert.equal(orders(B).length, 1);
+});
+test('a fill whose stop the broker did not keep is closed at once; a resting order without one is cancelled', async () => {
+  let B = broker({ dropStop: true }), x = await desk(B, [11]), r = await CT.submit(x, BUY, TK, [K(11)]); assert.equal(r[0].state, 'closed'); assert.equal(B.acc[11].positions.length, 0);
+  B = broker({ dropStop: true }); x = await desk(B, [11]); r = await CT.submit(x, { ...BUY, kind: 'limit', entry: 3995 }, TK, [K(11)]); assert.match(r[0].why, /cancelled/); assert.equal(B.acc[11].orders.length, 0);
+});
+test('"Now" that is not filled is taken back, and never rests longer than a minute', async () => {
+  const B = broker({ fill: false }), x = await desk(B, [11]), r = await CT.submit(x, BUY, TK, [K(11)]);
+  assert.equal(r[0].state, 'missed'); assert.equal(B.acc[11].orders.length, 0); assert.ok(orders(B)[0].expirationTimestamp - Date.now() <= 60e3); assert.deepEqual((await CT.book(x)).trades, []);
+});
+test('a refusal is told; a lost answer is never sent again and is found again by the broker’s own order list', async () => {
+  let B = broker({ refuse: 'NOT_ENOUGH_MONEY' }), x = await desk(B, [11]), r = await CT.submit(x, BUY, TK, [K(11)]); assert.equal(r[0].state, 'refused'); assert.match(r[0].why, /NOT_ENOUGH_MONEY/);
+  B = broker({ lose: true }); x = await desk(B, [11]); r = await CT.submit(x, BUY, TK, [K(11)]); assert.equal(r[0].state, 'unconfirmed'); assert.equal(orders(B).length, 1);
+  x.db.q.exec('UPDATE chart_orders SET at=at-20000'); const b = await CT.book(x); assert.equal(b.trades[0].copies[0].state, 'open'); assert.equal(b.trades[0].copies[0].stop, 3990);
+});
+test('the stop moves closer only, the target stays, and closing closes every copy and nothing else', async () => {
+  const B = broker(), x = await desk(B); await CT.submit(x, BUY, TK, [K(11), K(12)]);
+  B.acc[11].positions.push({ positionId: 7, price: 3900, stopLoss: 3800, tradeData: { symbolId: 41, volume: 100, tradeSide: 1 } });   // a bot's own trade
+  let r = await CT.manage(x, { ticket: TK, act: 'stop', price: 3980 }); assert.ok(r.every((y) => /closer/.test(y.why)));
+  r = await CT.manage(x, { ticket: TK, act: 'breakeven' }); assert.ok(r.every((y) => /Not in profit/.test(y.why)));
+  assert.equal(B.sent.filter((m) => m.type === T.amend).length, 0);
+  r = await CT.manage(x, { ticket: TK, act: 'stop', price: 3995 }); assert.ok(r.every((y) => y.state === 'moved')); assert.equal(B.acc[12].positions[0].stopLoss, 3995); assert.equal(B.acc[12].positions[0].takeProfit, 4020);
+  B.bid = 4010; B.ask = 4010.2; r = await CT.manage(x, { ticket: TK, act: 'breakeven' }); assert.ok(r.every((y) => y.stop === 4000.2));
+  r = await CT.manage(x, { ticket: TK, act: 'close' }); assert.deepEqual(r.map((y) => y.state), ['closed', 'closed']); assert.deepEqual(B.acc[11].positions.map((p) => p.positionId), [7]);
+  const b = await CT.book(x); assert.equal(b.trades.length, 0); assert.deepEqual(b.done.map((d) => d.net), [24, 24]);
+});
+test('a resting order is cancelled on every account; once filled it is followed', async () => {
+  const B = broker(), x = await desk(B), o = { ...BUY, kind: 'limit', entry: 3995 }; let r = await CT.submit(x, o, TK, [K(11), K(12)]); assert.deepEqual(r.map((y) => y.state), ['resting', 'resting']); assert.equal(orders(B)[0].limitPrice, 3995);
+  const w = B.acc[11].orders.pop(); B.acc[11].positions.push({ positionId: 555, price: 3995, stopLoss: 3990, tradeData: w.tradeData }); B.acc[11].deals.push({ orderId: w.orderId, positionId: 555 });
+  const b = await CT.book(x); assert.deepEqual(b.trades[0].copies.map((c) => c.state).sort(), ['open', 'resting']);
+  r = await CT.manage(x, { ticket: TK, act: 'cancel' }); assert.deepEqual(r.map((y) => y.state).sort(), ['cancelled', 'open']); assert.equal(B.acc[12].orders.length, 0); assert.equal(B.acc[11].positions.length, 1);
+});
+test('an account switched off, or an approval for viewing only, sends nothing', async () => {
+  const B = broker(), x = await desk(B, [11]); await CT.set(x.db, { key: K(11), accountId: '11', on: false, riskBps: 50, dayBps: 300, now: 2 }); assert.deepEqual(await CT.submit(x, BUY, TK, [K(11)]), []);
+  B.scope = 0; const y = await desk(B, [11]); await assert.rejects(CT.submit(y, BUY, TK, [K(11)]), /trading access/);
+  const z = await desk(broker(), [99]); assert.match((await CT.submit(z, BUY, TK, [K(99)]))[0].why, /no longer connected/); assert.equal(orders(B).length, 0);
+});
+test('V3 learns that the account is shared', async () => { const db = d1(); assert.equal(await SW.otherOn(db, K(11)), false); await CT.set(db, { key: K(11), accountId: '11', on: true, riskBps: 25, dayBps: 300, now: 1 }); assert.equal(await SW.otherOn(db, K(11)), true); });
+
+// the endpoint
+const reply = () => { const r = { headers: {} }; r.setHeader = (k, v) => { r.headers[k] = v; }; r.status = (n) => { r.code = n; return r; }; r.json = (b) => { r.body = b; return r; }; return r; };
+async function ask(B, db, body, { u = 'owner', origin = 'https://x.test', scope = 'trade' } = {}) {
+  const r = reply(), box = LINK._t.seal(ENV, { accessToken: 'tok-private', refreshToken: 'ref-private', exp: Date.now() + 1e7, scope }), get = async (k) => (k === 'obsidian-owner-execution-link-v1' && scope === 'trade' ? { box } : null);
+  const accounts = Object.entries(B.acc).map(([id, a]) => ({ id, login: 'x' + (5000 + +id), live: !!a.live, demoEligible: !a.live }));
+  await LINK.handle({ method: 'POST', headers: { host: 'x.test', ...(origin ? { origin } : {}) }, body }, r, { env: ENV, WS: B.WS, demoDb: db, deps: { who: async () => (u ? { u } : null), store: { get, set: async () => {} }, readAccounts: async () => accounts, chartTiming: FAST } });
+  return r;
+}
+test('only the owner, from the site itself; settings are kept to their limits and a live account cannot be switched on', async () => {
+  const B = broker(), db = d1();
+  for (const a of ['chart-accounts', 'chart-set', 'chart-preview', 'chart-send', 'chart-book', 'chart-manage']) { assert.equal((await ask(B, db, { action: a }, { u: 'macro' })).code, 403); assert.equal((await ask(B, db, { action: a }, { u: null })).code, 401); assert.equal((await ask(B, db, { action: a }, { origin: 'https://evil.test' })).code, 403); assert.equal((await ask(B, db, { action: a }, { origin: null })).code, 403); }
+  const l = (await ask(B, db, { action: 'chart-accounts' })).body.accounts; assert.equal(l.length, 4); assert.ok(l.every((a) => !a.on && !('id' in a)));
+  const demo = l.find((a) => a.tail === '5011'), live = l.find((a) => a.kind === 'live'), on = (a, o) => ask(B, db, { action: 'chart-set', account: a.key, on: true, riskBps: 50, dayBps: 300, ...o });
+  assert.equal((await on(live)).code, 403); assert.equal((await on(demo, { riskBps: 101 })).code, 400); assert.equal((await on(demo, { dayBps: 5000 })).code, 400);
+  assert.equal((await on(demo)).body.accounts.find((a) => a.key === demo.key).on, true);
+  assert.equal((await ask(B, db, { action: 'chart-book' }, { scope: 'view' })).body.state, 'reconnect');
+  const { stop, ...bare } = BUY; assert.equal((await ask(B, db, { action: 'chart-preview', ...bare })).code, 400);
+  const p = await ask(B, db, { action: 'chart-preview', ...BUY }); assert.equal(p.body.plans[0].ok, true); assert.ok(p.body.ticket); assert.equal(orders(B).length, 0, 'a check sends nothing');
+  assert.equal((await ask(B, db, { action: 'chart-send', ticket: p.body.ticket.slice(0, -2) + 'xx' })).code, 400);
+  const s = await ask(B, db, { action: 'chart-send', ticket: p.body.ticket }); assert.equal(s.body.results[0].state, 'open', JSON.stringify(s.body));
+  assert.equal((await ask(B, db, { action: 'chart-send', ticket: p.body.ticket })).body.results[0].state, 'skipped');
+  const b = await ask(B, db, { action: 'chart-book' }); assert.equal(b.body.trades.length, 1); assert.doesNotMatch(JSON.stringify([p.body, s.body, b.body]), /tok-private|ref-private|secret-app/);
+  assert.equal((await ask(B, db, { action: 'chart-manage', trade: b.body.trades[0].ticket, act: 'close' })).body.results[0].state, 'closed');
+});
+test('the module knows the demo server only', () => { const s = fs.readFileSync(new URL('../api/_chart-trade.js', import.meta.url), 'utf8'); assert.doesNotMatch(s, /live\.ctraderapi/); assert.doesNotMatch(s, /\b(label|comment|clientOrderId)\s*:/); });

@@ -1456,7 +1456,15 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
 - **Recommended**: try the free version with two or three members first. If it is used, add Cloudflare's own video relay before any other service: the site
   already runs there. Its price page (read 23 Dec 2026) says the first 1,000 GB a month are free, then $0.05 a GB: about 275 guest-hours at the best picture.
 
-### [ ] 73. Obsidian on futures prop firm accounts (24 Dec 2026)
+### [ ] 73. Trading from Charts Pro: real money too? (24 Dec 2026)
+
+- **Status (24 Dec 2026): built for demo accounts; real money waits for you.** Owner: "i want to be able to trade my accounts from charts pro, all connected by inside copy
+  trader managing the risk".
+- **What it does**: one trade on the chart is copied to every demo account you switch on, each sized by its own risk, with a daily loss limit for each account.
+- **What is open**: rule 2 lets only the named bot jobs trade a live account. Placing trades by hand on one needs your explicit yes, and which account.
+- **Recommended**: use it on demo for a week or two first; how the real broker answers these orders has not been seen yet.
+
+### [ ] 74. Obsidian on futures prop firm accounts (24 Dec 2026)
 
 - **Status (24 Dec 2026): built, waiting for your first run in NinjaTrader.** Owner: "Lets build the connections", after the report on prop firms that
   allow bots.

@@ -21,7 +21,7 @@ whose record is older than 7 days are left to their broker stop/target.
 # ObsidianBridge.cs: Obsidian inside cTrader (24 Dec 2026)
 
 Copies the Obsidian desk's trades to a cTrader **demo** account, including a prop firm's simulated account when cTrader calls it a demo.
-It runs inside cTrader, so it does not wait for the site's cTrader app approval. Owner decision 73. Obsidian is not a proven edge and was
+It runs inside cTrader, so it does not wait for the site's cTrader app approval. Owner decision 74. Obsidian is not a proven edge and was
 never tested against a prop firm's limits.
 
 1. cTrader for Windows or Mac, Algo, New cBot, replace the template with `ObsidianBridge.cs`, Build.

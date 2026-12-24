@@ -1,6 +1,6 @@
 # AureumTradeLockerBridge.mjs: Obsidian on TradeLocker (24 Dec 2026)
 
-Copies the Obsidian desk's trades to prop accounts on TradeLocker's **demo** server. It never talks to the live server. Owner decision 73.
+Copies the Obsidian desk's trades to prop accounts on TradeLocker's **demo** server. It never talks to the live server. Owner decision 74.
 
 **Before you buy.** Obsidian is not a proven edge and was never tested against a prop firm's limits. DNA Funded allows bots on its
 1 Phase, 2 Phase and Rapid accounts, and not on Instant Funding or 24-hour ones. Its rules also ban trades shorter than 30 seconds and

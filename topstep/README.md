@@ -2,7 +2,7 @@
 
 Places the Obsidian desk's gold and Nasdaq trades, in micro contracts, on Topstep's **simulated** accounts: Trading Combine and
 Express Funded. Topstep does not allow bots on the Live Funded Account, and the program refuses an account TopstepX does not mark as
-simulated. Owner decision 73.
+simulated. Owner decision 74.
 
 **Run it on your own computer.** Topstep bans VPS, VPN and remote servers and can close the account for it.
 
