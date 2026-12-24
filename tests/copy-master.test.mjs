@@ -34,6 +34,7 @@ function broker() {
         out(T.exec, { ...f, executionType: 2, order: { orderId: oid } }); if (p.timeInForce !== 1) { A.orders.push({ orderId: oid, orderType: 2, limitPrice: p.limitPrice, stopLoss: p.stopLoss, takeProfit: p.takeProfit, tradeData: td }); return; }
         A.positions.push({ positionId: pid, price: B.ask, stopLoss: p.stopLoss, takeProfit: p.takeProfit, tradeData: td }); A.deals.push({ orderId: oid, positionId: pid }); return out(T.exec, { ...f, executionType: 3, order: { orderId: oid }, position: { positionId: pid } }, false); }
       const pos = A.positions.find((x) => x.positionId === p.positionId);
+      if (t === T.change) { const o = A.orders.find((x) => x.orderId === p.orderId); Object.assign(o, { limitPrice: p.limitPrice, stopLoss: p.stopLoss, takeProfit: p.takeProfit }); o.tradeData = { ...o.tradeData, volume: p.volume }; return out(T.exec, { ...f, executionType: 4 }); }
       if (t === T.cancel) { A.orders = A.orders.filter((x) => x.orderId !== p.orderId); return out(T.exec, { ...f, executionType: 5 }); }
       if (t === T.amend) { pos.stopLoss = p.stopLoss; pos.takeProfit = p.takeProfit; return out(T.exec, { ...f, executionType: 4 }); }
       if (t === T.close) { if (p.volume < pos.tradeData.volume) pos.tradeData.volume -= p.volume; else A.positions = A.positions.filter((x) => x !== pos); A.deals.push({ orderId: B.n++, positionId: p.positionId, closePositionDetail: { grossProfit: 1, moneyDigits: 2 } }); return out(T.exec, { ...f, executionType: 3 }); } } };
@@ -82,6 +83,12 @@ test('a Charts Pro ticket goes to the master first, is not copied a second time,
 test('a waiting order: cancelled on the slaves when it goes on the master', async () => {
   const { B, db, go } = await desk(), x = { db, WS: B.WS, env: ENV, token: 't', master: K(11), timing: { tries: 4, gap: 5 }, timeout: 300 }; await CT.submit(x, { market: 'xau', side: 'buy', kind: 'limit', entry: 3995, stop: 3990, target: null, px: 4000.1 }, 'ticketticket0001', [11, 12].map(K)); assert.equal(B.acc[12].orders.length, 1);
   B.acc[11].orders = []; db.q.exec('UPDATE chart_orders SET at=at-20000 WHERE account_key LIKE \'11%\''); db.q.exec('UPDATE copy_master SET since=since-60000'); await go(1800); assert.equal(B.acc[12].orders.length, 0);
+});
+test('a waiting order moved on the master in the app moves on the slaves, sized again; half closed from the chart is not halved twice', async () => {
+  const { B, db, go } = await desk(), x = { db, WS: B.WS, env: ENV, token: 't', master: K(11), timing: { tries: 4, gap: 5 }, timeout: 300 }, o = { market: 'xau', side: 'buy', kind: 'limit', entry: 3995, stop: 3985, target: null, px: 4000.1 }; await CT.submit(x, o, 'ticketticket0001', [11, 12].map(K));
+  db.q.exec('UPDATE copy_master SET since=since-60000'); Object.assign(B.acc[11].orders[0], { limitPrice: 3990, stopLoss: 3970, takeProfit: 4030 }); await go(500); const s = B.acc[12].orders[0]; assert.deepEqual([s.limitPrice, s.stopLoss, s.takeProfit, s.tradeData.volume], [3990, 3970, 4030, 1200]); assert.equal(B.count(T.change), 1);
+  await CT.submit(x, { ...o, kind: 'now', entry: null, stop: 3990, target: 4020 }, 'ticketticket0002', [11, 12].map(K)); const v = held(B, 12)[0].tradeData.volume, r = go(700); await wait(100); await CT.manage(x, { ticket: 'ticketticket0002', act: 'half' }); await CT.manage(x, { ticket: 'ticketticket0002', act: 'edit', stop: 3994, target: 4040 }); await r;
+  assert.equal(held(B, 12)[0].tradeData.volume, v - Math.floor(v / 200) * 100); assert.deepEqual([11, 12].map((id) => [held(B, id)[0].stopLoss, held(B, id)[0].takeProfit]), [[3994, 4040], [3994, 4040]]);
 });
 test('a slave that refuses, is too small, or is switched off does not hold up the others; another master follows only what is new', async () => {
   const { B, db, go } = await desk(); B.fail.add(12); B.hand(11); await go(300); assert.equal(held(B, 12).length, 0); assert.equal(held(B, 13).length, 1); B.fail.clear(); await go(200); assert.equal(held(B, 12).length, 0, 'never tried again');

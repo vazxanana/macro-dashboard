@@ -3,7 +3,7 @@
 // on, each sized by its own risk and daily limit (api/_chart-trade.js). Demo accounts only, as there.
 // - Run by the Worker's every-minute timer: it stays connected to the master for the minute and acts when the broker says something happened.
 // - Copied: a filled trade with a stop, opened after this master was chosen, at most five minutes ago, with the price still near its entry.
-// - Followed: the master closes, wholly or in part; its stop moves CLOSER; its target changes. A stop moved away or taken off is not followed.
+// - Followed: the master closes, wholly or in part; its stop moves CLOSER; its target changes; its waiting Charts Pro order is moved. A stop moved away or taken off is not followed.
 // - Bots: while one is on at the master, orders of its type (council/order-kind.mjs) are not copied, because nothing else tells them from the owner's.
 'use strict';
 const crypto = require('node:crypto'), CT = require('./_chart-trade'), COUNCIL = require('../council/ctrader-accounts.json');
@@ -67,7 +67,9 @@ async function tick(s) {
 
   // what the slaves still hold of the master's trades
   const mine = await I.rows(db, `WHERE status IN ${I.LIVE_ROWS} AND account_key<>? AND at>=? LIMIT 400`, m.key, m.since), head = new Map((mine.length ? await I.rows(db, 'WHERE account_key=? AND at>=? ORDER BY at DESC LIMIT 400', m.key, m.since) : []).map((r) => [r.ticket, r])), seen = new Map(out.map((y) => [y.r.ticket, y]));
-  let gone = null; const jobs = [];
+  let gone = null; const jobs = [], due = new Set();
+  // only what two looks in a row agree on: Charts Pro may be changing the master and the slaves itself at this moment
+  const twice = (r, a, ok) => { const k = [r.ticket, r.account_key, JSON.stringify(a)].join(); due.add(k); if (mem.due.has(k)) jobs.push([r, a, ok]); };
   for (const r of mine) {
     const h = head.get(r.ticket); if (!h) continue; const y = seen.get(r.ticket), d = r.side === 'buy' ? 1 : -1;
     if (!alive(h)) {
@@ -75,14 +77,18 @@ async function tick(s) {
       else if (r.status === 'resting') jobs.push([r, { act: 'cancel' }]);
       continue;
     }
+    // a waiting order moved on the master, here or in the app
+    const off = (a, z) => (a == null) !== (z == null) || Math.abs((a || 0) - (z || 0)) > 1e-5 * h.price;
+    if (y && y.state === 'resting' && r.status === 'resting' && y.stop && (off(h.price, r.price) || off(y.stop, r.stop) || off(y.target, r.target))) twice(r, { act: 'edit', entry: h.price, stop: y.stop, target: y.target ?? null });
     if (!y || y.state !== 'open' || r.status !== 'open') continue;
     const share = +y.p.tradeData.volume / +h.volume; if (share < 1 - 1e-9 && mem.share.get(r.ticket + r.account_key) !== share) jobs.push([r, { act: 'part', leave: share }, () => mem.share.set(r.ticket + r.account_key, share)]);
     if (y.stop && (r.stop == null || (y.stop - r.stop) * d > 1e-9)) jobs.push([r, { act: 'stop', price: y.stop }]);
-    if ((y.target ?? null) !== (r.target ?? null)) jobs.push([r, { act: 'target', price: y.target ?? null }, () => I.patch(db, r.ticket, r.account_key, { target: y.target ?? null })]);
+    if ((y.target ?? null) !== (r.target ?? null)) twice(r, { act: 'target', price: y.target ?? null }, () => I.patch(db, r.ticket, r.account_key, { target: y.target ?? null }));
   }
+  mem.due = due;
   const by = new Map(); for (const j of jobs) by.set(j[0].account_key, [...(by.get(j[0].account_key) || []), j]);
   await Promise.all([...by.values()].map(async (l) => { for (const [r, a, ok] of l) {
-    const k = [r.ticket, r.account_key, a.act, a.price].join(); if (mem.later.get(k) > now) continue;
+    const k = [r.ticket, r.account_key, JSON.stringify(a)].join(); if (mem.later.get(k) > now) continue;
     try { const z = await I.actOn(x, c, await s.at(r.account_id), r, a); if (z.why) { mem.later.set(k, now + 20e3); if (a.act === 'stop' && z.stop && (z.stop - a.price) * (r.side === 'buy' ? 1 : -1) >= 0) await I.patch(db, r.ticket, r.account_key, { stop: z.stop }); } else if (ok) await ok(); }
     catch (e) { mem.later.set(k, now + (e.refused ? 60e3 : 5e3)); mem.note = e.say || 'A slave could not be read'; if (e.refused && a.act === 'target') await ok(); }
   } }));
@@ -132,7 +138,7 @@ async function run({ db, env, WS = globalThis.WebSocket, token, ms = 55e3, gap =
   const hold = async () => (await db.prepare('UPDATE copy_master SET holder=?,until=? WHERE id=1 AND (holder=? OR until<?)').bind(me, Date.now() + LEASE, me, Date.now()).run())?.meta?.changes === 1;
   while (!(await hold())) { if (Date.now() > end - ms * 0.6) return { busy: true }; await I.wait(Math.min(1000, gap)); }
   let lost = false; const beat = setInterval(() => { hold().then((ok) => { if (!ok) lost = true; }).catch(() => {}); }, 8e3);
-  const mem = { done: new Set(), how: new Map(), share: new Map(), later: new Map(), note: null }; let ticks = 0, c = null;
+  const mem = { done: new Set(), how: new Map(), share: new Map(), later: new Map(), due: new Set(), note: null }; let ticks = 0, c = null;
   const say = (note) => db.prepare('UPDATE copy_master SET seen=?,note=? WHERE id=1 AND account_key=?').bind(Date.now(), note, m.key).run();
   try {
     while (Date.now() < end && !lost) {
