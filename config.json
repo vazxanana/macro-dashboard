@@ -41,15 +41,18 @@
   },
   "intraday": {
    "since": {
-    "session:asia": "2026-11-04T12:04:20.000Z"
+    "session:asia": "2026-11-04T12:04:20.000Z",
+    "d1": "2026-12-24T11:06:19.000Z"
    },
    "src": {
-    "maxRR": "user"
+    "maxRR": "user",
+    "d1": "backtest"
    },
    "maxRR": 10,
    "noSession": [
     "asia"
-   ]
+   ],
+   "d1": "with"
   },
   "rintra": {
    "since": {
@@ -836,9 +839,15 @@
    "by": "coach-backtest",
    "change": "intraday: back to the first target (backtest)",
    "why": "219 trades over the last 30 days: the second target -0.00R per trade versus the first (t = -0.0), +0.01R and -0.01R in the two halves."
+  },
+  {
+   "at": "2026-12-24T11:06:19.000Z",
+   "by": "coach-backtest",
+   "change": "intraday: only with D1 (backtest)",
+   "why": "229 trades over the last 30 days: with D1 +0.15R each, against D1 -0.54R (gap t = 3.2); true in both halves."
   }
  ],
- "btAt": "2026-12-23T10:51:58.185Z",
+ "btAt": "2026-12-24T11:05:26.419Z",
  "beSrc": "backtest",
  "userRules": [
   "rintra-origin",
@@ -926,8 +935,8 @@
    "why": "four losses in a row"
   },
   "scalp": {
-   "at": "2026-12-23T10:53:45.000Z",
-   "why": "backtest: 477 trades at -0.47R each"
+   "at": "2026-12-24T11:06:19.000Z",
+   "why": "backtest: 478 trades at -0.44R each"
   },
   "xau": {
    "at": "2026-12-04T00:02:14.000Z",
@@ -1067,7 +1076,7 @@
  "focusSetups": [],
  "cryptoTrendShadow": true,
  "coachChanged": {
-  "intraday:d1": "2026-11-07T21:26:49.000Z",
+  "intraday:d1": "2026-12-24T11:06:19.000Z",
   "intraday:cf": "2026-12-09T17:05:38.000Z",
   "all:newsGuard": "2026-11-27T00:00:28.000Z",
   "scalp:session:overlap": "2026-12-05T00:01:18.000Z"
