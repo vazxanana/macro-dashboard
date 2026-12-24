@@ -27,7 +27,7 @@
 
   // an expression of numbers and + - * / ( ), read without eval
   function sum(text) {
-    var s = text.replace(/\b0,(\d)/g, '0.$1').replace(/(\d),(\d{1,2})(?![\d,])/g, '$1.$2').replace(/,/g, '').replace(/×|x(?= ?\d)/g, '*').replace(/÷/g, '/').replace(/([\d.]+) ?% of ?/g, '($1/100)*').replace(/\s+/g, ''), i = 0;
+    var s = text.replace(/\b0,(\d)/g, '0.$1').replace(/(\d),(\d{1,2})(?![\d,])/g, '$1.$2').replace(/,/g, '').replace(/×|x(?= ?\d)/g, '*').replace(/÷/g, '/').replace(/([\d.]+) ?% of ?/g, '($1/100)*').replace(/([*×]) ?([\d.]+) ?%/g, '$1($2/100)').replace(/\s+/g, ''), i = 0;
     if (!/^[\d.()+\-*/]+$/.test(s) || !/\d\)?[+\-*/]\(?-?[\d.]/.test(s)) return null;
     var atom = function () { if (s[i] === '-') { i++; return -atom(); } if (s[i] === '(') { i++; var v = add(); if (s[i++] !== ')') throw 0; return v; } var m = /^\d*\.?\d+/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return +m[0]; };
     var mul = function () { var v = atom(); while (s[i] === '*' || s[i] === '/') v = s[i++] === '*' ? v * atom() : v / atom(); return v; };
@@ -111,14 +111,27 @@
     if (/^remind me\b|^set (?:a )?(?:reminder|timer)\b|^wake me\b/.test(q)) {
       var rest = said.slice(said.toLowerCase().search(/remind me|reminder|timer|wake me/)).replace(/^(?:remind me|reminder|timer|wake me)\s*(?:for |in(?= \d))?/i, function (x) { return /in$/i.test(x) ? 'in' : ''; });
       var out = { do: 'remind' }, strip = function (re) { rest = rest.replace(re, ' ').replace(/\s+/g, ' ').trim(); };
-      if ((m = /(\d+) ?(min|mins|minutes?|m|h|hrs?|hours?|days?)\b ?before (?:the )?(?:next )?(news|release|event|cpi|nfp|fomc|pce|ppi|gdp)/i.exec(rest))) { out.before = minutes(m[1], m[2].toLowerCase()); out.key = /news|release|event/i.test(m[3]) ? null : m[3].toLowerCase(); strip(m[0]); }
-      else if ((m = /(?:\bin |^)?(\d+) ?(min|mins|minutes?|h|hrs?|hours?|days?)\b(?: from now| time)?/i.exec(rest))) { out.in = minutes(m[1], m[2].toLowerCase()); strip(m[0]); }
+      if (/\bevery ?(?:day|week|hour|morning|evening|night|weekday|month|\d|mon|tue|wed|thu|fri|sat|sun)/i.test(rest)) return { do: 'remindonce' };
+      // "half an hour", "an hour and a half", "2 hours and 30 minutes", "1.5 hours": one number of minutes
+      rest = rest.replace(/\b(?:a )?half (?:an )?hour\b/i, '30 minutes').replace(/\b(\d+|an?|one) hours? and a half\b/i, function (all, n) { return (/\d/.test(n) ? +n : 1) * 60 + 30 + ' minutes'; }).replace(/\b(?:an|one) hour\b/i, '60 minutes').replace(/\b(?:a|one) (minute|day)\b/i, '1 $1').replace(/\ba quarter of an hour\b/i, '15 minutes')
+        .replace(/\b(\d+) ?(?:h|hrs?|hours?)(?: and |, | )?(\d+)(?: ?(?:m|mins?|minutes?))?\b/i, function (all, h1, m1) { return h1 * 60 + +m1 + ' minutes'; });
+      if ((m = /(\d+(?:[.,]\d+)?) ?(min|mins|minutes?|m|h|hrs?|hours?|days?)\b ?before (.+)$/i.exec(rest))) {
+        out.before = minutes(m[1].replace(',', '.'), m[2].toLowerCase());
+        var w = m[3].toLowerCase(), e1 = /\b(cpi|nfp|fomc|fed|pce|ppi|gdp|ecb|boe|boj|rba|boc|snb|rbnz|payrolls?|jobs report)\b/.exec(w), e2 = /\b(london|new york|asia|tokyo)\b/.exec(w);
+        if (e2) out.city = e2[1] === 'london' ? 'London' : e2[1] === 'new york' ? 'New York' : 'Asia';
+        else if (e1) out.key = /fed/.test(e1[1]) ? 'fomc' : /payroll|jobs/.test(e1[1]) ? 'nfp' : e1[1];
+        else if (/\b(?:news|release|event)\b/.test(w)) out.key = null;
+        else return { do: 'remindwhen' };
+        out.text = rest.slice(0, m.index).trim() || (/ to (.+)$/i.exec(m[3]) || [])[1] || ''; return out;
+      }
+      if ((m = /(?:\bin |^)?(\d+(?:[.,]\d+)?) ?(min|mins|minutes?|h|hrs?|hours?|days?)\b(?: from now| time)?/i.exec(rest))) { out.in = Math.round(minutes(m[1].replace(',', '.'), m[2].toLowerCase())); strip(m[0]); }
       else if ((m = /\bat (\d{1,2})(?::(\d\d))? ?(am|pm)?\b/i.exec(rest))) {
         var h = +m[1]; if (/pm/i.test(m[3] || '') && h < 12) h += 12; if (/am/i.test(m[3] || '') && h === 12) h = 0;
         if (h > 23 || +(m[2] || 0) > 59) return { do: 'remindwhen' };
         out.at = [h, +(m[2] || 0)]; strip(m[0]);
       } else return { do: 'remindwhen' };
       if (/\btomorrow\b/i.test(rest)) { out.tomorrow = true; strip(/\btomorrow\b/i); }
+      if (out.at && (m = /\b(?:on |next |this )?(sun|mon|tues|wednes|thurs|fri|satur)day\b/i.exec(rest))) { out.day = ['sun', 'mon', 'tues', 'wednes', 'thurs', 'fri', 'satur'].indexOf(m[1].toLowerCase()); strip(m[0]); }
       out.text = rest.replace(/^(?:to|about|that|:|-)\s+/i, '').trim();
       return out;
     }
@@ -134,7 +147,15 @@
     if (/^(?:cancel|delete|remove|clear) (?:my |the |all )?(?:price )?alerts?$/.test(q)) return { do: 'unalert', market: market };
     if (/^(?:(?:set|add|make|create) (?:an? )?(?:price )?alert|(?:alert|tell|notify|warn|ping) me (?:when|if|once|at))\b/.test(q)) {
       // the price is the last number that is not part of a market's name (US30, NAS100)
-      n = q.replace(/\b(?:us30|nas ?100|de40|ger40|jp225|uk100|spx500|us500|us100|s&p ?500)\b/g, ' ').match(/\d[\d,]*(?:\.\d+)?k?/g);
+      n = q.replace(/\b(?:us30|nas ?100|de40|ger40|jp225|uk100|spx500|us500|us100|s&p ?500)\b/g, ' ').replace(/ (?:on|in) (?:the )?(?:\d{1,2} ?-?(?:m|mins?|minutes?|h|hours?)|[mh]\d{1,2}|daily|weekly|hourly)(?: chart| candle)?\b/g, ' ');
+      var up = /\b(?:above|over|rises?|up|breaks out|climbs?|gains?|jumps?|rall(?:y|ies))\b/, down = /\b(?:below|under|drops?|falls?|down|loses?|sinks?)\b/, both = /\b(above|over|below|under) \$?([\d,.]*\d)k? (?:and|or) (?:when it (?:is|goes) )?(above|over|below|under) \$?([\d,.]*\d)k?/.exec(n);
+      // "drops 1%", "falls 20 dollars", "moves 50 pips" is a distance from the price now, never a price (24 Dec 2026: it set an alert at 1.0)
+      var by = /\b(?:drops?|falls?|loses?|sinks?|rises?|gains?|climbs?|jumps?|moves?|goes (?:up|down)|down|up)(?: by| another| more than| over)? (\$ ?)?(\d[\d,]*(?:\.\d+)?) ?(%|percent|pips?|points?|dollars?|usd|\$)?/.exec(n), text0 = n;
+      if (!market) market = last && last.market;
+      if (market && by && (by[1] || by[3])) return { do: 'alert', market: market, by: toNum(by[2]), unit: /%|percent/.test(by[3] || '') ? '%' : /pip/.test(by[3] || '') ? 'pip' : '', dir: down.test(text0) ? 'b' : up.test(text0) ? 'a' : null };
+      if (/%|\bpercent\b|\bpips?\b/.test(n)) return { do: 'alerthow' };
+      if (market && both) return { do: 'alert', market: market, price: toNum(both[2]), dir: /above|over/.test(both[1]) ? 'a' : 'b', and: { price: toNum(both[4]), dir: /above|over/.test(both[3]) ? 'a' : 'b' } };
+      n = n.match(/\d[\d,]*(?:\.\d+)?k?/g);
       if (!market) market = last && last.market;
       if (!market || !n) return { do: 'alerthow' };
       return { do: 'alert', market: market, price: toNum(n[n.length - 1]), dir: /\b(?:below|under|drops?|falls?|down|loses?)\b/.test(q) ? 'b' : /\b(?:above|over|rises?|up|breaks out|climbs?)\b/.test(q) ? 'a' : null };
@@ -147,7 +168,7 @@
     if ((m = /^(?:note(?: that| down)?|remember(?: that)?|add to (?:my )?(?:list|to-?do|tasks|notes)|todo)[: ]+(.+)$/i.exec(said)) || (m = /^add (.+) to (?:my )?(?:list|to-?do(?: list)?|tasks|notes)$/i.exec(said))) return { do: 'note', text: m[1].slice(0, 300) };
 
     // what it remembers about sizing
-    if ((m = /^(?:my )?(?:account|balance|equity)(?: size)? (?:is |= ?)?\$? ?([\d,.]+[km]?)$/.exec(q))) return { do: 'account', value: toNum(m[1]) };
+    if ((m = /^(?:my )?(?:account|balance|equity)(?: size)? (?:is |= ?)?\$? ?([\d,.]+[km]?)$/.exec(q))) return { do: 'account', value: toNum(D.thousands(m[1])) };
     if ((m = /^(?:my risk(?: per trade)? is|i risk|risk) ([\d.,]+) ?%(?: (?:a|per) trade)?$/.exec(q))) return { do: 'riskpct', value: +m[1].replace(',', '.') };
     if (/^forget (?:my )?(?:account|risk|sizing)$/.test(q)) return { do: 'forget' };
 
@@ -234,13 +255,14 @@
     switch (s.do) {
       case 'noorder': return { text: 'I never place, change or close orders. I can size the trade, set a price alert or remind you.' };
       case 'remindwhen': return { text: 'When? For example “remind me in 30 minutes to check gold”, “at 14:25” or “10 minutes before CPI”.' };
+      case 'remindonce': return { text: 'I can’t repeat a reminder. I can set one for a day and a time, for example “remind me tomorrow at 8 to journal”.' };
       case 'remind': {
         var at, what = s.text;
-        if (s.city) { at = D.opens(s.city, now); if (!at) return { text: 'I could not work out that opening, so no reminder was set.' }; what = 'The ' + s.city + ' session opens'; }
+        if (s.city) { at = D.opens(s.city, now); if (at && s.before && at - s.before * 6e4 <= now) at = D.opens(s.city, at); if (at) at -= (s.before || 0) * 6e4; if (!at) return { text: 'I could not work out that opening, so no reminder was set.' }; what = what || 'The ' + s.city + ' session opens' + (s.before ? ' in ' + s.before + ' minutes' : ''); }
         else if (s.in) at = now + s.in * 6e4;
-        else if (s.at) { var d = new Date(now); d.setHours(s.at[0], s.at[1], 0, 0); if (s.tomorrow || d.getTime() <= now) d.setDate(d.getDate() + 1); at = d.getTime(); }
+        else if (s.at) { var d = new Date(now); d.setHours(s.at[0], s.at[1], 0, 0); if (s.day != null) { d.setDate(d.getDate() + (s.day - d.getDay() + 7) % 7); if (d.getTime() <= now) d.setDate(d.getDate() + 7); } else if (s.tomorrow || d.getTime() <= now) d.setDate(d.getDate() + 1); at = d.getTime(); }
         else {
-          var ev = D.withSched((await env.events()) || []).filter(function (e) { return Date.parse(e.at) - s.before * 6e4 > now && (!s.key || new RegExp({ nfp: 'non-farm|nonfarm', fomc: 'fomc|federal funds' }[s.key] || s.key, 'i').test(e.key)); })
+          var ev = D.withSched((await env.events()) || []).filter(function (e) { return Date.parse(e.at) - s.before * 6e4 > now && D.isRelease(s.key, e.key); })
             .sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); })[0];
           if (!ev) return { text: 'I see no upcoming release like that on the desk’s calendar, so no reminder was set.' };
           at = Date.parse(ev.at) - s.before * 6e4; what = what || String(ev.key).split('|').join(' ') + ' in ' + s.before + ' minutes';
@@ -260,6 +282,18 @@
       case 'alerthow': return { text: 'Which market and price? For example “alert me when gold drops below 3,550”.' };
       case 'alert': {
         var a = env.alerts(), price = await env.price(s.market), dir = s.dir || (price != null ? (s.price >= price ? 'a' : 'b') : null);
+        if (s.by) {
+          if (price == null) return { text: 'I couldn’t read the price of ' + name(s.market) + ', so I can’t measure that move. Give me the price instead.' };
+          var gap = s.unit === '%' ? price * s.by / 100 : s.unit === 'pip' ? s.by * D.markets[s.market][3] : s.by;
+          if (s.unit || gap < price / 2) {
+            if (!(gap > 0 && gap < price)) return { text: 'That move is larger than the price itself, so I set no alert.' };
+            var R2 = [], D2 = s.dir ? [s.dir] : ['a', 'b']; for (var z = 0; z < D2.length; z++) R2.push(await step({ do: 'alert', market: s.market, price: +(price + (D2[z] === 'a' ? gap : -gap)).toFixed(D.markets[s.market][2]), dir: D2[z] }, env));
+            return { text: R2.map(function (x) { return x.text; }).join('\n') };
+          }
+          s = { do: 'alert', market: s.market, price: s.by, dir: s.dir }; dir = s.dir || (s.price >= price ? 'a' : 'b');
+        }
+        if (s.and) { var r1 = await step({ do: 'alert', market: s.market, price: s.price, dir: s.dir }, env), r2 = await step({ do: 'alert', market: s.market, price: s.and.price, dir: s.and.dir }, env); return { text: r1.text + '\n' + r2.text }; }
+        if (price != null && s.price > 0 && (s.price < price / 2 || s.price > price * 2)) return { text: px(s.market, s.price) + ' is far from the price of ' + name(s.market) + ' (now ' + px(s.market, price) + '), so I set no alert. Check the number.' };
         if (!(s.price > 0) || !dir) return { text: 'I couldn’t read the price of ' + name(s.market) + ', so say “above” or “below”.' };
         if (price != null && (dir === 'a' ? price >= s.price : price <= s.price)) return { text: name(s.market) + ' is already ' + (dir === 'a' ? 'above ' : 'below ') + px(s.market, s.price) + ' (now ' + px(s.market, price) + '), so I set no alert.' };
         if (a.length >= 20) return { text: 'You already have 20 alerts. Clear some first.' };

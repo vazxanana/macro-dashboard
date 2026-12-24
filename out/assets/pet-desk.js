@@ -31,12 +31,13 @@
   var num = function (s) { var m = /^([\d.]+)(k|m)?$/.exec(String(s).replace(/^(\d+),(\d+)(?=[km]?$)/i, function (all, a, b) { return b.length === 3 && a !== '0' && a.length < 4 ? all : a + '.' + b; }).replace(/,/g, '')); return m ? +m[1] * (m[2] === 'k' ? 1e3 : m[2] === 'm' ? 1e6 : 1) : NaN; };
 
   // position size: "risk 1% of 10k, 50 pip stop on eurusd", "size for $100 risk with a $5 stop on gold"
+  var thousands = function (t) { return /^\d{1,3}(?:\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t; };   // an account of "10.000" is ten thousand
   function sizeAsk(q, market) {
     if (!/\b(size|sizing|lot|lots|risk)\b/.test(q) || !/\bstop\b|\bsl\b|\bpips?\b/.test(q)) return null;
     q = q.replace(/\b0,(\d)/g, '0.$1').replace(/(\d),(\d{1,2})(?![\d,])/g, '$1.$2');   // "0,5%" is a half, "10,000" stays ten thousand
     var out = { intent: 'size', market: market }, m;
     if ((m = /([\d.]+) ?%/.exec(q))) out.pct = +m[1];
-    if ((m = /(?:\bof|account(?: of)?|balance(?: of)?|equity(?: of)?) ?\$? ?([\d,.]+[km]?)\b/.exec(q)) || (m = /\$? ?([\d,.]+[km]?) ?(?:\$ ?)?(?:account|balance)/.exec(q))) out.account = num(m[1]);
+    if ((m = /(?:\bof|account(?: of)?|balance(?: of)?|equity(?: of)?) ?\$? ?([\d,.]+[km]?)\b/.exec(q)) || (m = /\$? ?([\d,.]+[km]?) ?(?:\$ ?)?(?:account|balance)/.exec(q))) out.account = num(thousands(m[1]));
     if (!out.pct && ((m = /\brisk(?:ing)? ?\$ ?([\d,.]+[km]?)/.exec(q)) || (m = /\brisk(?:ing)? ([\d,.]+[km]?) ?(?:dollars?|usd|bucks|\$)/.exec(q)) || (m = /(?:\$ ?([\d,.]+[km]?)|\b([\d,.]+[km]?) ?(?:dollars?|usd|\$)) ?(?:of |at )?risk/.exec(q)))) out.cash = num(m[1] || m[2]);
     if ((m = /([\d.]+) ?-? ?pips?\b/.exec(q))) out.pips = +m[1];
     // the number after "stop" first: "risk $100 stop $5" was read as a $100 stop (24 Dec 2026); "$5 stop, $100 risk" keeps the number before it
@@ -233,12 +234,15 @@
     SCHED.forEach(function (r) { r[1].split(' ').forEach(function (t) { t += ':00Z'; if (Date.parse(t) > end + 6 * 36e5) out.push({ key: r[0], at: t, sched: true }); }); });
     return out;
   }
+  // the release a word names ("fed meeting", "jobs report"), as a test on the calendar's own titles
+  var RELEASE = { nfp: 'non-farm|nonfarm', fomc: 'fomc|federal funds', ecb: 'ecb|main refinancing', boj: 'boj', boe: 'official bank rate|boe', rba: 'cash rate|rba', boc: 'overnight rate|boc', snb: 'snb', rbnz: 'official cash rate|rbnz' };
+  var isRelease = function (key, title) { return !key || new RegExp(RELEASE[key] || key, 'i').test(title || ''); };
   function upcoming(events, now, ask) {
     var cur = ask.market && M[ask.market] ? [M[ask.market][4] || 'USD'].concat(M[ask.market][5] === 100000 ? [ask.market.slice(0, 3).toUpperCase()] : []) : null;
     var d0 = span('today', now)[0], from = ask.period === 'tomorrow' ? d0 + 864e5 : now - 30 * 6e4, to = ask.period === 'today' ? d0 + 864e5 : ask.period === 'tomorrow' ? d0 + 2 * 864e5 : ask.period === 'week' ? span('week', now)[0] + 7 * 864e5 : ask.period === 'month' ? Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth() + 1, 1) : Infinity;
     return (Array.isArray(events) ? events : []).filter(function (e) {
       var t = Date.parse(e && e.at), parts = String((e && e.key) || '').split('|');
-      return t >= from && t < to && (!cur || cur.indexOf(parts[0]) >= 0) && (!ask.key || new RegExp({ nfp: 'non-farm|nonfarm', fomc: 'fomc|federal funds', ecb: 'ecb|main refinancing', boj: 'boj', boe: 'official bank rate|boe', rba: 'cash rate|rba', boc: 'overnight rate|boc', snb: 'snb', rbnz: 'official cash rate|rbnz' }[ask.key] || ask.key, 'i').test(parts[1] || ''));
+      return t >= from && t < to && (!cur || cur.indexOf(parts[0]) >= 0) && isRelease(ask.key, parts[1]);
     }).sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); });
   }
   function eventLine(e, now) {
@@ -509,7 +513,7 @@
     return e ? { id: e.id || e.key + e.at, text: String(e.key).split('|').join(' ') + ' in ' + hm((Date.parse(e.at) - now) / 6e4), detail: eventLine(e, now) + '\nSpreads widen and stops can slip around a release.' } : null;
   }
 
-  var api = Object.freeze({ called: function (k) { return Object.prototype.hasOwnProperty.call(M, k) ? name(k) : k; }, marketIn: marketIn, parse: parse, run: run, headsUp: headsUp, next: next, withSched: withSched, opens: opens, mood: mood, small: function (a) { return !!a && (a.intent === 'calm' || (a.intent === 'say' && !/mid prices|dollar index|crypto prices/.test(CHAT[a.key][1]))); }, results: results, sessions: sessions, markets: M });
+  var api = Object.freeze({ called: function (k) { return Object.prototype.hasOwnProperty.call(M, k) ? name(k) : k; }, marketIn: marketIn, parse: parse, run: run, headsUp: headsUp, next: next, withSched: withSched, isRelease: isRelease, thousands: thousands, opens: opens, mood: mood, small: function (a) { return !!a && (a.intent === 'calm' || (a.intent === 'say' && !/mid prices|dollar index|crypto prices/.test(CHAT[a.key][1]))); }, results: results, sessions: sessions, markets: M });
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   var cache = {};

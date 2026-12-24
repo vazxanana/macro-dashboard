@@ -1523,3 +1523,14 @@ Forty everyday questions were put to the companion (`assets/pet-desk.js`) with t
 - **"Is the market open on Christmas / tomorrow / Friday"** gave today's sessions; it now answers for that day.
 - "Did we win today", "how did gold do last week / yesterday" and "when is the next Fed meeting" are understood; "win rate" is this month's, with
   the percentage; weekly jobless claims read "in the week to".
+
+## Batch 98: the companion's alerts and reminders do what was said (24 Dec 2026)
+About forty tasks were put to the companion (`assets/pet-tasks.js`). It confirmed several it had set wrongly:
+- **Alerts**: "when gold drops 1%" / "falls 20 dollars" / "on 1h" took the last number as the price (an alert at 1.0 that never fires). A move is now
+  measured from the price now (`by`, `unit`), "moves 1%" sets one each side, "above X and below Y" sets both, a timeframe is no price. A price under
+  half or over twice the market's own sets nothing and says so.
+- **Reminders**: "in 1.5 hours" was 5 hours; "2 hours and 30 minutes" was 2 hours; "on Friday at 9" ignored the day; "10 minutes before London opens"
+  and "1 hour before the Fed meeting" counted from now. All read as said; "half an hour" and "an hour" are understood. "Every day" sets nothing and says
+  it cannot repeat. "Before" something it does not know asks when.
+- "My account is 2.500" is 2,500, not $2.50 (`thousands` in `assets/pet-desk.js`, also in a size question). `5000*1%` is worked out.
+- The names of releases live in one place now (`RELEASE`, `isRelease` in `assets/pet-desk.js`).

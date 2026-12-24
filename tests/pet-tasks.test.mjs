@@ -152,3 +152,36 @@ test('the newer chart tools and session reminders, and no suggestion is a dead e
   for (const i of [null, 'price', 'why', 'levels', 'trend', 'advice', 'news', 'safe', 'results', 'open', 'closed', 'pick', 'movers', 'strength', 'econ', 'calm', 'brief', 'say', 'help'])
     for (const m of ['xau', 'eurusd', 'nas100']) for (const q of D.next(i ? { intent: i, market: m } : { market: m })) assert.ok(T.plan(q) || D.parse(q), `${i} ${m}: ${q}`);
 });
+
+// 24 Dec 2026: what the companion was asked and what it set
+const did = async (q, price = { xau: 3654.1, eurusd: 1.06871 }) => {
+  let mem = {}, al = [];
+  const env = { now: () => Date.parse('2026-12-24T06:30:00Z'), load: () => structuredClone(mem), save: (m) => { mem = structuredClone(m); }, alerts: () => al.slice(), saveAlerts: (a) => { al = a; }, price: async (k) => price[k] ?? null, wait: async () => {}, events: async () => [] };
+  const r = await T24.run(T24.plan(q, {}), env);
+  return { text: r.text, alerts: al.map((a) => [a.k, a.d, a.p]), min: (mem.reminders || []).map((x) => Math.round((x.at - env.now()) / 6e4)), what: (mem.reminders || []).map((x) => x.text), mem };
+};
+const T24 = (await import('node:module')).createRequire(import.meta.url)('../assets/pet-tasks.js');
+
+test('an alert on a move is measured from the price now, and a price far away sets nothing', async () => {
+  assert.deepEqual((await did('alert me when gold drops 1%')).alerts, [['xau', 'b', 3617.6]]);
+  assert.deepEqual((await did('alert me when gold falls 20 dollars')).alerts, [['xau', 'b', 3634.1]]);
+  assert.deepEqual((await did('alert me when eurusd rises 30 pips')).alerts, [['eurusd', 'a', 1.07171]]);
+  assert.equal((await did('alert me if gold moves 1%')).alerts.length, 2);
+  assert.deepEqual((await did('alert me when gold drops below 3600 dollars')).alerts, [['xau', 'b', 3600]]);
+  assert.deepEqual((await did('alert me when gold falls under 3600 on 1h')).alerts, [['xau', 'b', 3600]]);
+  assert.deepEqual((await did('alert me when gold is above 3700 and below 3600')).alerts, [['xau', 'a', 3700], ['xau', 'b', 3600]]);
+  const far = await did('alert me when gold hits 37000'); assert.equal(far.alerts.length, 0); assert.match(far.text, /far from the price/);
+  assert.equal((await did('alert me when gold drops 1%', {})).alerts.length, 0);
+});
+
+test('reminders read parts of an hour, a weekday and "before" as they are said', async () => {
+  for (const [q, min, what] of [['remind me in 1.5 hours to check gold', 90, 'check gold'], ['remind me in half an hour', 30], ['remind me in an hour to look', 60, 'look'], ['remind me in an hour and a half', 90],
+    ['remind me in 2 hours and 30 minutes to stop', 150, 'stop'], ['remind me in 2 hours 30 to stop', 150, 'stop'], ['remind me 10 minutes before london opens', 80], ['remind me in 30 minutes to close before cpi', 30, 'close before cpi']]) {
+    const r = await did(q); assert.deepEqual(r.min, [min], q); if (what) assert.equal(r.what[0], what, q);
+  }
+  const fed = await did('remind me 1 hour before the next fed meeting'); assert.equal(new Date(Date.parse('2026-12-24T06:30:00Z') + fed.min[0] * 6e4).toISOString(), '2027-01-27T18:00:00.000Z');
+  assert.deepEqual((await did('remind me 10 minutes before lunch')).min, []);
+  assert.match((await did('remind me every day at 8')).text, /can’t repeat/);
+  assert.equal(new Date(Date.parse('2026-12-24T06:30:00Z') + (await did('remind me on monday at 9 to journal')).min[0] * 6e4).getDay(), 1);
+  assert.equal((await did('my account is 2.500')).mem.account, 2500);
+});
