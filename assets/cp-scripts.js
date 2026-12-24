@@ -83,28 +83,41 @@
     if (!r) { const t0=Date.now(); try { r = run(sc,B,baseSec,{...context,...(iv?{inputs:iv}:{})}); } catch (e) { r = { plots: [], hlines: [], inputs: [], error: String(e?.message || e) }; } if (cache.size > 40) cache.clear(); cache.set(k, r); if(heavy.size>40)heavy.clear(); heavy.set(hk,{r,mark,ms:Date.now()-t0,at:Date.now()}); }
     return r;
   }
-  const inputs = (B, id, baseSec, context) => { const q = get(id); if (q && q.lang === 'python') return []; const r = res(B,id,null,baseSec,context); return r && r.inputs ? r.inputs : []; };
+  const inputs = (B, id, baseSec, context) => { const q = get(id); if (q && q.lang === 'python') return pyInputs(q.code); const r = res(B,id,null,baseSec,context); return r && r.inputs ? r.inputs : []; };
   // the clock each time range of a script was read on (assets/ms-script.js, time() with a session): { '0200-0800': 'America/New_York' }
   const zones = (B, id, over, baseSec, context) => { const r = res(B, id, over, baseSec, context); return (r && r.zones) || {}; };
   // Python (21 Dec 2026, owner: "Python on Charts Pro"): the script runs in the Python worker (assets/py-run.js), never on this page; the first
   // run loads the runtime. calc answers from a cache per candle set (not per tick: a Python line moves on to a new candle, not inside one)
   // and asks the worker in the background; when the answer comes the charts redraw (event "cps-ready"). An error is kept for the editor.
   const PY_EX = ['# bars: list of dicts with time, open, high, low, close (oldest first).', '# Return {"plots": [{"title": ..., "values": [one per candle, None for a gap]}]}.', '# "overlay": False draws in a pane of its own.',
-    'def indicator(bars):', '    closes = [b["close"] for b in bars]', '    def sma(n):', '        return [None if i < n - 1 else sum(closes[i - n + 1:i + 1]) / n for i in range(len(closes))]', '    return {"plots": [{"title": "SMA 20", "values": sma(20)}, {"title": "SMA 50", "values": sma(50)}]}'].join('\n');
+    '# INPUTS are the settings: change them on the chart, read them inside indicator().', 'INPUTS = {"Fast": 20, "Slow": 50, "Fast colour": "#2962ff"}', '',
+    'def indicator(bars):', '    closes = [b["close"] for b in bars]', '    def sma(n):', '        return [None if i < n - 1 else sum(closes[i - n + 1:i + 1]) / n for i in range(len(closes))]', '    return {"plots": [{"title": "Fast", "values": sma(INPUTS["Fast"]), "color": INPUTS["Fast colour"]}, {"title": "Slow", "values": sma(INPUTS["Slow"])}]}'].join('\n');
   let pyGen = 0;   // how many Python answers have landed: part of the chart's indicator signature, so its lines are made again when one lands
+  // A Python script's settings (24 Dec 2026): a plain INPUTS = {"Length": 20, "Line": "#2962ff"} at the start of a line. The member's own values are
+  // put over it after the code has loaded, so the script reads INPUTS["Length"] inside indicator(bars)
+  function pyInputs(code) {
+    const m = /^INPUTS[ \t]*=[ \t]*\{([^{}]*)\}/m.exec(String(code || '')); if (!m) return [];
+    const L = [], re = /(["'])((?:(?!\1)[^\\\n]){1,40})\1\s*:\s*(?:(True|False)|(-?\d+(?:\.\d+)?)|(["'])((?:(?!\5)[^\\\n]){0,256})\5)\s*(?=,|#|$)/g, body = m[1].replace(/[ \t]+$/gm, ''); let q;
+    while ((q = re.exec(body)) && L.length < 200) if (!L.some((x) => x.k === q[2])) L.push({ k: q[2], kind: q[3] ? 'bool' : q[4] ? (q[4].includes('.') ? 'float' : 'int') : 'string', def: q[3] ? q[3] === 'True' : q[4] ? +q[4] : q[6], min: null, max: null, step: null });
+    return L;
+  }
+  function pyCode(code, over) {
+    const own = pyInputs(code).filter((q) => over && typeof over[q.k] === typeof q.def && over[q.k] !== q.def); if (!own.length) return code;
+    return code + '\n\nINPUTS.update({' + own.map((q) => JSON.stringify(q.k) + ': ' + (q.kind === 'bool' ? (over[q.k] ? 'True' : 'False') : JSON.stringify(q.kind === 'int' ? Math.round(over[q.k]) : over[q.k]))).join(', ') + '})\n';
+  }
   const pyCache = new Map(), pyPend = new Set(), pyErr = new Map(), okCol = (c) => (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? c : null);
-  function pyCalc(B, sc) {
-    const k = [sc.id, sc.at, B.length, B[0].time, B[B.length - 1].time].join('|'), got = pyCache.get(k); if (got) return got;
+  function pyCalc(B, sc, over) {
+    const code = pyCode(sc.code, over), k = [sc.id, sc.at, code.slice(sc.code.length), B.length, B[0].time, B[B.length - 1].time].join('|'), got = pyCache.get(k); if (got) return got;
     if (!pyPend.has(k) && window.CPPY) { pyPend.add(k);
       const bars = B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }));
-      window.CPPY.run(sc.code, bars, 'indicator').then((r) => { pyErr.delete(sc.id); if (pyCache.size > 40) pyCache.clear();
+      window.CPPY.run(code, bars, 'indicator').then((r) => { pyErr.delete(sc.id); if (pyCache.size > 40) pyCache.clear();
         pyCache.set(k, r.plots.map((p, i) => ({ t: String(p.title || sc.name).slice(0, 40), v: p.values, hist: p.hist ? 1 : 0, dots: 0, dash: 0, col: okCol(p.color) || (i ? COLS[(i + 3) % COLS.length] : null) }))); })
         .catch((e) => { pyErr.set(sc.id, String((e && e.message) || e)); pyCache.set(k, []); })
         .then(() => { pyPend.delete(k); pyGen++; try { window.dispatchEvent(new CustomEvent('cps-ready', { detail: { id: sc.id } })); } catch (e) {} }); }
     return [];
   }
   function calc(B,id,over,baseSec,context) {
-    { const sc0 = get(id); if (sc0 && sc0.lang === 'python') return B && B.length ? pyCalc(B, sc0) : []; }
+    { const sc0 = get(id); if (sc0 && sc0.lang === 'python') return B && B.length ? pyCalc(B, sc0, over) : []; }
     const r = res(B,id,over,baseSec,context); if (!r) return [];
     if (r.plots.some((p) => p.v.length !== B.length)) return [];
     const sc = get(id), out = r.plots.filter(p=>!p.hidden).map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, width: sc.lang==='pine'?p.w:undefined,cols: sc.lang==='pine'?p.cols:null,col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
@@ -537,5 +550,5 @@
     addEventListener('hashchange',()=>void viewPublication());
   }
   const pyError = (id) => pyErr.get(id) || '';
-  window.CPS = { rows, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
+  window.CPS = { rows, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
 })();

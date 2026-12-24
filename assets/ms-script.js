@@ -1734,8 +1734,8 @@
           throw fail('Invalid choices for '+f+'; options must contain the default value',c.ln);
         var mn=c.named.minval?a(-1,'minval'):null,mx=c.named.maxval?a(-1,'maxval'):null,st=c.named.step?a(-1,'step'):null;
         c._ik=key;
-        var grp=c.named.group?a(-1,'group'):null,tip=c.named.tooltip?a(-1,'tooltip'):null;
-        c._input={k:key,kind,def,...(when?{when:true}:{}),...(typeof grp==='string'&&grp.trim()?{group:grp.trim().slice(0,60)}:{}),...(typeof tip==='string'&&tip.trim()?{tip:tip.trim().slice(0,300)}:{}),min:isNum(mn)?mn:null,max:isNum(mx)?mx:null,step:isNum(st)&&st>0?st:null,...(opt?{options:[...opt]}:{})};
+        var line=c.named.inline?a(-1,'inline'):null,grp=c.named.group?a(-1,'group'):null,tip=c.named.tooltip?a(-1,'tooltip'):null;
+        c._input={k:key,kind,def,...(when?{when:true}:{}),...(typeof ttl==='string'&&ttl.trim()?{}:{bare:true}),...(typeof line==='string'&&line?{line:line.slice(0,60)}:{}),...(typeof grp==='string'&&grp.trim()?{group:grp.trim().slice(0,60)}:{}),...(typeof tip==='string'&&tip.trim()?{tip:tip.trim().slice(0,300)}:{}),min:isNum(mn)?mn:null,max:isNum(mx)?mx:null,step:isNum(st)&&st>0?st:null,...(opt?{options:[...opt]}:{})};
         out.inputs.push(c._input);
       }
       var it=c._input,vals=opts.inputs,ov=vals&&Object.hasOwn(vals,c._ik)?vals[c._ik]:undefined;
@@ -2952,6 +2952,7 @@
   // ════════════════════════════════════════════ MQL ════════════════════════════════════════════
   var MQL_TYPES = { CTrade: 1, int: 1, double: 1, bool: 1, string: 1, datetime: 1, color: 1, long: 1, float: 1, uint: 1, ulong: 1, short: 1, char: 1, void: 1, ENUM_MA_METHOD: 1, ENUM_APPLIED_PRICE: 1, ENUM_TIMEFRAMES: 1 };
   var EMPTY = 2147483647;
+  var MQL_PICK = { ENUM_MA_METHOD: ['Simple', 'Exponential', 'Smoothed', 'Linear weighted'], ENUM_APPLIED_PRICE: ['Close', 'Open', 'High', 'Low', 'Median (HL/2)', 'Typical (HLC/3)', 'Weighted (HLCC/4)'] };
   var MQL_TRADE_CONST = { OP_BUY: 0, OP_SELL: 1, OP_BUYLIMIT: 2, OP_SELLLIMIT: 3, OP_BUYSTOP: 4, OP_SELLSTOP: 5, SELECT_BY_POS: 0, SELECT_BY_TICKET: 1, MODE_TRADES: 0, MODE_HISTORY: 1, MODE_POINT: 11, MODE_DIGITS: 12, MODE_SPREAD: 13,
     POSITION_TYPE: 1, POSITION_PRICE_OPEN: 2, POSITION_SL: 3, POSITION_TP: 4, POSITION_VOLUME: 5, POSITION_PROFIT: 6, POSITION_TYPE_BUY: 0, POSITION_TYPE_SELL: 1, SYMBOL_ASK: 1, SYMBOL_BID: 2, SYMBOL_POINT: 3, SYMBOL_DIGITS: 4, ACCOUNT_BALANCE: 1, ACCOUNT_EQUITY: 2, INIT_SUCCEEDED: 0, INIT_FAILED: 1, PERIOD_CURRENT: 0 };
   var MQL_CONST = { MODE_SMA: 0, MODE_EMA: 1, MODE_SMMA: 2, MODE_LWMA: 3, PRICE_CLOSE: 0, PRICE_OPEN: 1, PRICE_HIGH: 2, PRICE_LOW: 3, PRICE_MEDIAN: 4, PRICE_TYPICAL: 5, PRICE_WEIGHTED: 6, MODE_MAIN: 0, MODE_SIGNAL: 1, MODE_UPPER: 1, MODE_LOWER: 2, MODE_OPEN: 0, MODE_LOW: 1, MODE_HIGH: 2, MODE_CLOSE: 3, MODE_VOLUME: 4, DRAW_LINE: 0, DRAW_SECTION: 1, DRAW_HISTOGRAM: 2, DRAW_ARROW: 3, DRAW_ZIGZAG: 4, DRAW_NONE: 12, STYLE_SOLID: 0, STYLE_DASH: 1, STYLE_DOT: 2, STYLE_DASHDOT: 3, STYLE_DASHDOTDOT: 4, EMPTY_VALUE: EMPTY, EMPTY: -1, INIT_SUCCEEDED: 0, INIT_FAILED: 1, NULL: 0, 'true': true, 'false': false, INDICATOR_DATA: 0, INDICATOR_COLOR_INDEX: 1, INDICATOR_CALCULATIONS: 2, PERIOD_CURRENT: 0, DBL_MAX: 1.7976931348623157e308, INT_MAX: 2147483647, M_PI: Math.PI, PLOT_DRAW_TYPE: 100, PLOT_LINE_COLOR: 101, PLOT_LINE_WIDTH: 102, PLOT_LABEL: 103, PLOT_EMPTY_VALUE: 104, PLOT_DRAW_BEGIN: 105, PLOT_LINE_STYLE: 106, INDICATOR_SHORTNAME: 200, INDICATOR_DIGITS: 201, MAIN_LINE: 0, SIGNAL_LINE: 1, UPPER_BAND: 1, LOWER_BAND: 2, BASE_LINE: 0, WHOLE_ARRAY: 0 };
@@ -3022,19 +3023,21 @@
       p = save; var ex = { k: 'expr', e: exprList(), ln: ln }; eat(';'); return ex;
     }
     function exprList() { var e = expr(); while (isOp(',')) { p++; e = node({ k: 'seq', a: e, b: expr() }); } return e; }
-    var prog = { props: props, globals: [], fns: {}, inputs: [] };
+    var prog = { props: props, globals: [], fns: {}, inputs: [] }, group = '';
     while (p < T.length) {
       var ln = lnOf(), isInput = isId('input') || isId('extern') || isId('sinput'); skipMods();
+      if (isInput && isId('group') && T[p + 1] && T[p + 1].t === 'str') { group = String(T[p + 1].v).trim().slice(0, 60); p += 2; if (isOp(';')) p++; continue; }   // MetaTrader 5: a heading over the inputs that follow
+      var type = T[p] && T[p].v;
       if (!isId() || !(MQL_TYPES[T[p].v])) throw fail('Expected a declaration' + (T[p] ? ', found "' + T[p].v + '"' : ''), ln);
       p++;
       if (T[p] && T[p].t === 'id' && T[p + 1] && T[p + 1].v === '(') { var name = T[p].v; p += 2; var params = []; while (!isOp(')')) { skipMods(); if (isId() && MQL_TYPES[T[p].v]) p++; if (isOp('&')) p++; if (isId()) { params.push(T[p].v); p++; } while (isOp('[')) { p++; if (!isOp(']')) expr(); eat(']'); } if (isOp('=')) { p++; assign(); } if (isOp(',')) p++; else if (!isOp(')')) throw fail('Bad parameter list', lnOf()); } p++; if (isOp(';')) { p++; continue; } var bd = statement(); prog.fns[name] = { params: params, body: bd, ln: ln }; continue; }
-      var d = declRest(ln); d.input = isInput; prog.globals.push(d);
+      var d = declRest(ln); d.input = isInput; d.type = type; d.group = group; prog.globals.push(d);
     }
     return prog;
   }
 
   function mqlRun(code, B, opts) {
-    var prog = mqlParse(code), n = B.length, steps = 0, P = prog.props; opts = opts || {};
+    var prog = mqlParse(code), lines = String(code).split('\n'), n = B.length, steps = 0, P = prog.props; opts = opts || {};
     // an expert advisor (15 Dec 2026): OnTick / start is run once per candle, at its open, by the shared broker. `cur` is the candle it is run on (the last one for an indicator).
     var EA = !!opts.strategy, BR = EA ? makeBroker(B, opts) : null, cur = n - 1;
     var LOOK = 'The tester runs your expert advisor once per candle, at its open: read prices and indicators from shift 1 (the last finished candle) on. Shift 0, the candle forming, is not known yet.';
@@ -3185,10 +3188,13 @@
         var val;
         if (v.arr) { var size = v.size ? Math.max(0, Math.min(200000, Math.round(ev(v.size, env)))) : 0, init = v.init ? ev(v.init, env) : null; val = ARR(Array.isArray(init) ? init.slice() : new Array(size).fill(0), false); }
         else val = v.init ? ev(v.init, env) : 0;
-        if (d.input && !env && !v.arr && (typeof val === 'boolean' || isNum(val)) && out.inputs.length < 24) {
-          var kb = typeof val === 'boolean', ov = opts.inputs && opts.inputs[v.name];
-          out.inputs.push({ k: v.name, kind: kb ? 'bool' : 'num', def: val, min: null, max: null, step: null });
-          if (kb ? typeof ov === 'boolean' : isNum(ov)) val = ov;
+        if (d.input && !env && !v.arr && (typeof val === 'boolean' || typeof val === 'string' || isNum(val)) && out.inputs.length < 200) {
+          var kind = typeof val === 'boolean' || d.type === 'bool' ? 'bool' : d.type === 'color' && okCol(val) ? 'color' : typeof val === 'string' ? 'string' : d.type === 'double' || d.type === 'float' ? 'float' : 'int', ov = opts.inputs && opts.inputs[v.name];
+          var said = /;\s*\/\/+\s*(.+)$/.exec(lines[v.ln - 1] || ''), pick = MQL_PICK[d.type];   // MetaTrader shows the comment behind an input as its name
+          if (kind === 'bool') val = !!val;
+          out.inputs.push({ k: v.name, kind: kind, def: val, min: null, max: null, step: null, ...(d.group ? { group: d.group } : {}), ...(said && d.vars.length === 1 ? { label: said[1].trim().slice(0, 60) } : {}), ...(pick && pick[val] ? { options: pick.map(function (_, i) { return i; }), names: pick } : {}) });
+          if (kind === 'int' || kind === 'float') { if (typeof ov === 'string' && ov.trim() && isNum(+ov)) ov = +ov; if (isNum(ov) && !(pick && pick[val] && !pick[ov])) val = kind === 'int' ? Math.round(ov) : ov; }   // numbers were kept as text until 24 Dec 2026
+          else if (kind === 'bool' ? typeof ov === 'boolean' : typeof ov === 'string' && ov.length <= 256 && (kind !== 'color' || okCol(ov))) val = ov;
         }
         if (env) env.v[v.name] = val; else G[v.name] = val;
       });

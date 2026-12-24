@@ -184,7 +184,7 @@ test('a script\'s inputs are listed and can be changed without touching the code
   assert.ok(c.plots[0].v.every((v) => v == null), 'a switch set off shows nothing; a length past its maximum is held at 50');
   const mql = '#property indicator_chart_window\n#property indicator_buffers 1\ninput int Period = 5;\ndouble Buf[];\nint OnInit(){ SetIndexBuffer(0, Buf); return 0; }\nint OnCalculate(const int rates_total, const int prev_calculated, const datetime &time[], const double &open[], const double &high[], const double &low[], const double &close[], const long &tick_volume[], const long &volume[], const int &spread[]){ for(int i=Period;i<rates_total;i++){ double s=0; for(int k=0;k<Period;k++) s+=close[i-k]; Buf[i]=s/Period; } return rates_total; }\n';
   const m1 = M.run('mql', mql, B), m2 = M.run('mql', mql, B, { inputs: { Period: 15 } });
-  assert.deepEqual(m1.inputs.map((q) => [q.k, q.kind, q.def]), [['Period', 'num', 5]]);
+  assert.deepEqual(m1.inputs.map((q) => [q.k, q.kind, q.def]), [['Period', 'int', 5]]);
   assert.notDeepEqual(m1.plots[0].v, m2.plots[0].v);
 });
 

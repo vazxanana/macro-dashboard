@@ -51,3 +51,40 @@ plot(a or b ? close : na, color=c)`;
   assert.equal(C.fieldOf(by.Line, by.Line.def), 'colour');
   assert.deepEqual({ ...r.zones }, { '0200-0800': 'Europe/London', '0800-1200': 'America/New_York' });
 });
+
+const bars = Array.from({ length: 80 }, (_, i) => ({ time: 1767571200 + i * 3600, open: i, high: i + 2, low: i - 1, close: i + 1, volume: 1 }));
+test('Pine: inputs of one row say so, and one without a name', () => {
+  const r = M.run('pine', '//@version=5\nindicator("R", overlay=true)\ns = input.bool(true, "S1", inline="a", group="G")\nt = input.session("0200-0800", "", inline="a", group="G")\nn = input.int(3, "N")\nplot(s ? close * n : na)', bars, { baseSec: 3600 });
+  assert.deepEqual(r.inputs.map((q) => [q.k, q.line, !!q.bare]), [['S1', 'a', false], ['Input 2', 'a', true], ['N', undefined, false]]);
+});
+test('MetaTrader: groups, names from the comment, colours, lists; a number kept as text by the old field still counts', () => {
+  const code = `#property indicator_chart_window
+#property indicator_buffers 1
+input group "Average"
+input int Len = 14; // Period
+input ENUM_MA_METHOD Way = MODE_EMA;
+input group "Look"
+input color Clr = clrRed; // Line colour
+input double K = 2.0;
+input bool On = true;
+double Buf[];
+int OnInit(){ SetIndexBuffer(0,Buf); return 0; }
+int OnCalculate(const int rates_total,const int prev_calculated,const datetime &time[],const double &open[],const double &high[],const double &low[],const double &close[],const long &tick_volume[],const long &volume[],const int &spread[]){ for(int i=0;i<rates_total;i++) Buf[i]=Len*K+Way; return rates_total; }`;
+  const go = (inputs) => M.run('mql', code, bars, { inputs }), r = go(), last = (q) => q.plots[0].v.at(-1), by = Object.fromEntries(r.inputs.map((q) => [q.k, q]));
+  assert.deepEqual(r.inputs.map((q) => [q.k, q.kind, q.group, q.label]), [['Len', 'int', 'Average', 'Period'], ['Way', 'int', 'Average', undefined], ['Clr', 'color', 'Look', 'Line colour'], ['K', 'float', 'Look', undefined], ['On', 'bool', 'Look', undefined]]);
+  assert.deepEqual(by.Way.names, ['Simple', 'Exponential', 'Smoothed', 'Linear weighted']); assert.equal(by.Way.def, 1); assert.equal(C.fieldOf(by.Clr, by.Clr.def), 'colour');
+  assert.equal(last(r), 29); assert.equal(last(go({ Len: 30 })), 61); assert.equal(last(go({ Len: '30' })), 61); assert.equal(last(go({ Len: 'x' })), 29); assert.equal(last(go({ K: 1.5, Way: 3 })), 24); assert.equal(last(go({ Way: 9 })), 29, 'a choice that does not exist is ignored');
+});
+test('more than 24 changed settings are kept', () => {
+  const many = Object.fromEntries(Array.from({ length: 60 }, (_, i) => ['Input ' + i, i])), [x] = C.cleanInd([{ t: 'custom', sid: 'abcd1', p: {}, in: many }]);
+  assert.equal(Object.keys(x.in).length, 60);
+});
+test('Python: INPUTS are read, and the member\'s values are put over them', async () => {
+  const { readFileSync } = await import('node:fs'), src = readFileSync(new URL('../assets/cp-scripts.js', import.meta.url), 'utf8'), a = src.indexOf('  function pyInputs('), b = src.indexOf('  const pyCache');
+  const { pyInputs, pyCode } = new Function(src.slice(a, b) + 'return { pyInputs, pyCode };')();
+  const code = 'INPUTS = {\n  "Length": 20,  # candles\n  "K": 1.5, \'On\': True,\n  "Line": "#2962ff", "Hours": "0200-0800"\n}\ndef indicator(bars):\n    return {}';
+  assert.deepEqual(pyInputs(code).map((q) => [q.k, q.kind, q.def]), [['Length', 'int', 20], ['K', 'float', 1.5], ['On', 'bool', true], ['Line', 'string', '#2962ff'], ['Hours', 'string', '0200-0800']]);
+  assert.equal(C.fieldOf(pyInputs(code)[3], '#2962ff'), 'colour'); assert.deepEqual(pyInputs('x = 1'), []);
+  assert.equal(pyCode(code, null), code); assert.equal(pyCode(code, { Length: 20 }), code, 'nothing changed, nothing added');
+  assert.equal(pyCode(code, { Length: 30, On: false, Line: '#ff"\\', K: 'x', Gone: 1 }).slice(code.length), '\n\nINPUTS.update({"Length": 30, "On": False, "Line": "#ff\\"\\\\"})\n');
+});
