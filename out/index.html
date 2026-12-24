@@ -77,19 +77,19 @@
 <script src="/assets/ms-dialog.js?v=7a86810dfa"></script>
 <script src="/assets/ms-num.js?v=9147523925" defer></script>
 <script src="/assets/backtest-engine.js?v=dcd21907d8" defer></script>
-<script src="/assets/ms-draw.js?v=43550ce24e" defer></script>
+<script src="/assets/ms-draw.js?v=98ea5728f8" defer></script>
 <script src="/assets/ms-quick.js?v=9172a2d608" defer></script>
 <script src="/assets/ms-paper.js?v=a1d50bc49f" defer></script>
 <script src="/assets/ms-vprof.js?v=e68584b92e" defer></script>
-<template id="ms-script-src"><script src="/assets/ms-script.js?v=dc4bf9857b"></script></template><!-- the engine of the members' own indicators: loaded when one is drawn or edited (23 Dec 2026) -->
+<template id="ms-script-src"><script src="/assets/ms-script.js?v=a0aff23de6"></script></template><!-- the engine of the members' own indicators: loaded when one is drawn or edited (23 Dec 2026) -->
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-charts-guide.js?v=6b9635c518" defer></script>
 <script src="/assets/ms-journal.js?v=99cc3607f5" defer></script>
 <script src="/assets/tj-more.js?v=70e59de67b" defer></script>
 <script src="/assets/trade-lab.js?v=279af1a136" defer></script>
-<script src="/assets/ms-tj.js?v=a0a056e758" defer></script>
+<script src="/assets/ms-tj.js?v=79dc43c10b" defer></script>
 <script src="/assets/desk-guard.js?v=36d3b94304" defer></script>
-<script src="/assets/push.js?v=6123a55f11" defer></script>
+<script src="/assets/push.js?v=2d4006d9ff" defer></script>
 <script src="/assets/tester-link.js?v=8f17a89a2c" defer></script>
 <!-- The desks' scripts (Mosha, Engulfing, MSNR: about 500 KB) load only when a desk is opened (3 Dec 2026, cleanup): they wait in a
      template, so the build still stamps their addresses, and window.msDeskLoad() adds them in this order, once. -->
@@ -197,8 +197,8 @@ window.msFetchUsers = function () {
   // Desk switch still opens the Desk afterwards; a link to a view (#…) is never redirected; no redirect when storage is unavailable
   if (R && R.home === 'macro' && E.macro && !location.hash) { try { if (!sessionStorage.getItem('ms-landed')) { sessionStorage.setItem('ms-landed', '1'); location.replace('/macro-desk'); } } catch (e) {} }
   var guest = null; try { guest = localStorage.getItem('ms-guest'); } catch (e) {}
-  // Charts Pro's "Sign in" (5 Dec 2026): /?signin=pro opens the sign-in card even after "Continue as guest", and once signed in
-  // (the card reloads the page) the member goes back to Charts Pro
+  // X Charts's "Sign in" (5 Dec 2026): /?signin=pro opens the sign-in card even after "Continue as guest", and once signed in
+  // (the card reloads the page) the member goes back to X Charts
   var toPro = /[?&]signin=pro\b/.test(location.search); if (toPro && (owner || R)) { location.replace('/pro'); return; } if (toPro) guest = null;
   // the Markets page's "Sign in" (10 Dec 2026): the same, back to /markets
   var toMk = /[?&]signin=markets\b/.test(location.search); if (toMk && (owner || R)) { location.replace('/markets'); return; } if (toMk) guest = null;
@@ -274,7 +274,7 @@ window.msSignOut = function () { try { if (navigator.clearAppBadge) navigator.cl
   var done = function () { location.hash = '#home'; location.reload(); };
   if (window.MS_API) fetch(window.MS_API + 'logout', { method: 'POST', credentials: 'same-origin' }).then(done, done); else done();
 };
-// sign out asked by another page (5 Dec 2026: Charts Pro's account menu links to /?signout=1; that page itself only reads): the
+// sign out asked by another page (5 Dec 2026: X Charts's account menu links to /?signout=1; that page itself only reads): the
 // address loses the flag first, so the reload that follows cannot sign out again
 if (/[?&]signout=1\b/.test(location.search)) { try { history.replaceState(null, '', location.pathname + '#home'); } catch (e) {} window.msSignOut(); }
 document.addEventListener('DOMContentLoaded', function () { var pub = document.documentElement.dataset.mode !== 'admin', a = document.getElementById('ms-admin-link'), w = document.getElementById('ms-who');
@@ -475,27 +475,27 @@ document.addEventListener('DOMContentLoaded', function () {
   window.msThemeMeta();
 })();
 </script>
-<link rel="stylesheet" href="/assets/soft.css?v=5b91b714d0">
+<link rel="stylesheet" href="/assets/soft.css?v=a9d8624efe">
 <script src="/assets/mx-steady.js?v=48f728f69a"></script>
 <link rel="stylesheet" href="/assets/desk/desk-3.css?v=dd28ce0d5c">
 <link rel="stylesheet" id="ms-mosha-css" href="/assets/desk/desk-4.css?v=8d0951545f">
 <link rel="stylesheet" href="/assets/desk/desk-5.css?v=458a2f8448">
 <!-- app tags: scripts/pwa.mjs -->
-<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=675fc71e8d">
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=d9fa03b74d">
 <script src="/assets/mx-header-refinement.js?v=3da35887db" defer></script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
-<script src="/assets/desk-chat.js?v=3bf23a7d6a" defer></script>
-<link rel="stylesheet" href="/assets/companion.css?v=be91548a94">
+<script src="/assets/desk-chat.js?v=e9d08d2305" defer></script>
+<link rel="stylesheet" href="/assets/companion.css?v=90f70324cc">
 <script src="/assets/companion-neural.js?v=05ffff5ec0" defer></script>
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
-<script src="/assets/companion-avatar.js?v=bb17303aa8" defer></script>
+<script src="/assets/companion-avatar.js?v=71c71f8dd4" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
-<script src="/assets/pet-desk.js?v=a960c64140" defer></script>
-<script src="/assets/pet-tasks.js?v=b9443dccde" defer></script>
-<script src="/assets/global-companion.js?v=0cbd62355a" defer></script>
+<script src="/assets/pet-desk.js?v=50ecec38f0" defer></script>
+<script src="/assets/pet-tasks.js?v=c64e262e95" defer></script>
+<script src="/assets/global-companion.js?v=76677673a3" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
@@ -809,7 +809,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
     <a href="/backtest" class="adm bt-nav" title="Backtest lab: replay candles, place trades, journal, prop-firm challenges"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"></path></svg>Backtest</a><a href="#users" data-go="users" class="adm own">Users</a>
     </nav>
     <button type="button" class="hdr-menu" id="ms-hdr-menu" aria-expanded="false" aria-controls="ms-hdr-sw">Sections</button>
-    <nav class="hdr-sw" id="ms-hdr-sw" aria-label="Site sections"><a class="on" href="#home" aria-current="page" aria-label="Desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" aria-label="Charts" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" aria-label="Markets" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a id="ms-macro-btn" href="/macro-desk" aria-label="Macro desk" title="Macro desk: the strategist and the veteran, their debate, the key insights and the source data"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" aria-label="ChronosTrade" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-kyr" data-tester hidden aria-label="Astraea" title="Astraea: test a trading rule on historical candles"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/studio" class="hdr-stu" data-studio hidden aria-label="Studio" title="Studio: live classes, screen sharing and recordings"><i aria-hidden="true"></i><span>Studio</span></a><a href="/live" class="hdr-lv hdr-x adm own" aria-label="Live account" title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="#profile" class="hdr-pf hdr-x" aria-label="Profile" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
+    <nav class="hdr-sw" id="ms-hdr-sw" aria-label="Site sections"><a class="on" href="#home" aria-current="page" aria-label="Desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" aria-label="Charts" title="X Charts: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" aria-label="Markets" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a id="ms-macro-btn" href="/macro-desk" aria-label="Macro desk" title="Macro desk: the strategist and the veteran, their debate, the key insights and the source data"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" aria-label="ChronosTrade" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-kyr" data-tester hidden aria-label="Astraea" title="Astraea: test a trading rule on historical candles"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/studio" class="hdr-stu" data-studio hidden aria-label="Studio" title="Studio: live classes, screen sharing and recordings"><i aria-hidden="true"></i><span>Studio</span></a><a href="/live" class="hdr-lv hdr-x adm own" aria-label="Live account" title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="#profile" class="hdr-pf hdr-x" aria-label="Profile" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
     <a class="ms-botwarn" id="ms-botwarn" href="#council" hidden></a>
     <span class="ms-status"><i class="ms-live-dot" id="ms-live-dot"></i><span id="ms-live-txt">Connecting…</span><span id="ms-live-lag" class="ms-live-lag"></span><span class="upd"> · <span id="ms-updated">—</span></span></span>
     <div class="top-actions">
@@ -879,7 +879,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           <div class="me-card"><span class="me-av me-av-lg" id="ms-me-av2" aria-hidden="true"></span><div><b id="ms-me-name2">Guest</b><small id="ms-me-role">Guest</small></div></div>
           <div class="me-today" id="ms-me-today"></div>
           <a role="menuitem" class="me-link" id="ms-me-profile" href="#profile">Profile and demo accounts</a>
-          <a role="menuitem" class="me-link" id="ms-me-pro" href="/pro" title="Charts only, a page of its own: one to four live charts, every market, replay">Charts Pro</a>
+          <a role="menuitem" class="me-link" id="ms-me-pro" href="/pro" title="Charts only, a page of its own: one to four live charts, every market, replay">X Charts</a>
           <button type="button" role="menuitem" id="ms-me-photo">Change photo</button>
           <button type="button" role="menuitem" id="ms-me-rmphoto" hidden>Remove photo</button>
           <button type="button" role="menuitem" id="ms-me-rename">Change display name</button>
@@ -1939,7 +1939,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
 </div>
 <script src="/assets/lightweight-charts-4.1.3.js?v=0c146b9bfb"></script>
 <script>window.LightweightCharts || document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>');</script>
-<script src="/assets/desk/desk-part-1.js?v=fefa1a8b1d"></script>
+<script src="/assets/desk/desk-part-1.js?v=3f516717ce"></script>
 <span id="ms-swap-ready" hidden></span>
 <script id="ms-ict-lib" src="/assets/desk/desk-ict-lib.js?v=2358b20e01"></script>
 <script src="/assets/desk/desk-part-2.js?v=3b92cc7b41"></script>
@@ -2887,6 +2887,6 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
 })();
 </script>
 <script id="ms-jr-js" src="/assets/desk/desk-jr-js.js?v=fd11a0a42c"></script>
-<script src="/assets/ms-struct-assistant.js?v=47ff45c30f" defer></script>
+<script src="/assets/ms-struct-assistant.js?v=86ea84fe55" defer></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-// node --test tests/charts-pro.test.mjs: Aureum Charts Pro (/pro), the charts-only app of its own (1 Dec 2026).
+// node --test tests/charts-pro.test.mjs: X Charts (/pro), the charts-only app of its own (1 Dec 2026).
 // The pure part (assets/cp-core.js) against the candle service's own lists and against hand-worked values, and the page's wiring:
 // display only (no order, no POST), one display preference in the browser, the Desk's drawing styles copied in at build.
 import test from 'node:test';
@@ -103,7 +103,7 @@ test('the page: display only, one preference in the browser, the Desk\'s drawing
   assert.ok(!/infinite/.test(css), 'nothing loops');
 });
 
-test('Charts Pro: the phone app (tab bar, sheets, one-tap timeframes, safe areas, install and share)', () => {
+test('X Charts: the phone app (tab bar, sheets, one-tap timeframes, safe areas, install and share)', () => {
   const html = fs.readFileSync(new URL('../charts-pro.html', import.meta.url), 'utf8');
   const css = fs.readFileSync(new URL('../assets/charts-pro.css', import.meta.url), 'utf8');
   const js = fs.readFileSync(new URL('../assets/charts-pro.js', import.meta.url), 'utf8');
@@ -123,7 +123,7 @@ test('Charts Pro: the phone app (tab bar, sheets, one-tap timeframes, safe areas
   assert.match(js, /e\.target\.id !== 'cp-shade'/);   // a tap on the shade closes the sheet and never reaches what is under it
 });
 
-test('Charts Pro: real indicator panes, the Windows app and pop-out windows (1 Dec 2026)', () => {
+test('X Charts: real indicator panes, the Windows app and pop-out windows (1 Dec 2026)', () => {
   const js = fs.readFileSync('assets/charts-pro.js', 'utf8'), css = fs.readFileSync('assets/charts-pro.css', 'utf8'), html = fs.readFileSync('charts-pro.html', 'utf8');
   const m = JSON.parse(fs.readFileSync('pro.webmanifest', 'utf8'));
   assert.match(html, /lightweight-charts-5\.3\.0\.js/); assert.ok(fs.existsSync('assets/lightweight-charts-5.3.0.js'));
@@ -561,7 +561,7 @@ test('the strategy tester panel: a setup that folds to one line, a verdict, six 
     assert.ok(css.includes(k), 'the style sheet has ' + k);
 });
 
-test('Charts Pro prepares account Pine strategies on the chart timeframe without guessing point value', () => {
+test('X Charts prepares account Pine strategies on the chart timeframe without guessing point value', () => {
   const M = require('../assets/ms-script.js'), H = require('../assets/astraea-htf.js');
   const candles = Array.from({length: 48}, (_, i) => ({time: i * 900, open: 100 + i, high: 102 + i, low: 99 + i, close: 101 + i}));
   const code = [
@@ -580,7 +580,7 @@ test('Charts Pro prepares account Pine strategies on the chart timeframe without
   assert.match(rd('assets/charts-pro.js'), /C\.runChartStrategy\(window\.MS_SCRIPT, window\.AstraeaHTF/);
 });
 
-test('Charts Pro Pine overlays run confirmed requests and isolate market candle caches', () => {
+test('X Charts Pine overlays run confirmed requests and isolate market candle caches', () => {
   const {runInNewContext}=require('node:vm');
   const code='//@version=6\nindicator("Private fixture", overlay=true)\nplot(request.security(syminfo.tickerid, "60", close[1], lookahead=barmerge.lookahead_on))';
   const w={CPC:C, MS_SCRIPT:require('../assets/ms-script.js'), AstraeaHTF:require('../assets/astraea-htf.js')};

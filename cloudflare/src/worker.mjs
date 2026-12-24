@@ -162,7 +162,7 @@ export class BattleRoom extends DurableObject {
     this.room.join(id, who);
     return new Response(null, { status: 101, webSocket: client });
   }
-  // the Charts Pro live room (./live-room.mjs): the owner sends, members watch and listen
+  // the X Charts live room (./live-room.mjs): the owner sends, members watch and listen
   live(who) {
     this.liveRoom ||= new LiveRoom({ send: (id, m) => { const ws = this.socks.get(id); if (ws) try { ws.send(m instanceof ArrayBuffer ? m : JSON.stringify(m)); } catch (e) {} },
       close: (id, code, why) => { const ws = this.socks.get(id); this.socks.delete(id); if (ws) try { ws.close(code, why); } catch (e) {} } });

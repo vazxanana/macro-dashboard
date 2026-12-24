@@ -1,9 +1,9 @@
 // One master account, any number of slaves (24 Dec 2026, owner: "I want to be able to choose master account and slave accounts", and of what is
-// copied: "All my own trades"). A trade the owner opens by hand on the master, from Charts Pro or the cTrader app, is copied to every slave that is
+// copied: "All my own trades"). A trade the owner opens by hand on the master, from X Charts or the cTrader app, is copied to every slave that is
 // on, each sized by its own risk and daily limit (api/_chart-trade.js). Demo accounts only, as there.
 // - Run by the Worker's every-minute timer: it stays connected to the master for the minute and acts when the broker says something happened.
 // - Copied: a filled trade with a stop, opened after this master was chosen, at most five minutes ago, with the price still near its entry.
-// - Followed: the master closes, wholly or in part; its stop moves CLOSER; its target changes; its waiting Charts Pro order is moved. A stop moved away or taken off is not followed.
+// - Followed: the master closes, wholly or in part; its stop moves CLOSER; its target changes; its waiting X Charts order is moved. A stop moved away or taken off is not followed.
 // - Bots: while one is on at the master, orders of its type (council/order-kind.mjs) are not copied, because nothing else tells them from the owner's.
 'use strict';
 const crypto = require('node:crypto'), CT = require('./_chart-trade'), COUNCIL = require('../council/ctrader-accounts.json');
@@ -44,7 +44,7 @@ const clear = async (db) => { await ensure(db); await db.prepare('UPDATE copy_ma
 const left = async (db, now) => ((await db.prepare('SELECT market,side,why,at FROM copy_left WHERE at>? ORDER BY at DESC LIMIT 10').bind(now - 864e5).all()).results || []);
 const skipped = async (db, now) => (await I.rows(db, "WHERE status='skipped' AND at>? ORDER BY at DESC LIMIT 20", now - 864e5)).map((r) => ({ key: r.account_key, market: r.market, side: r.side, why: r.note, at: r.at }));
 
-// the order types the bots that are ON at this account use; 'limit' (Charts Pro's own) is never among them
+// the order types the bots that are ON at this account use; 'limit' (X Charts's own) is never among them
 async function botKinds(db, m, env = {}) {
   const S = require('./_obsidian-original-switches'), V = require('./_obsidian-v3-switches'), out = new Set(), on = (l) => l.some((a) => a.key === m.key && a.on);
   await V.ensure(db); const v = await V.state(db); if (!v.stopped && v.enabled.some((a) => a.key === m.key)) out.add('range');
@@ -68,7 +68,7 @@ async function tick(s) {
   // what the slaves still hold of the master's trades
   const mine = await I.rows(db, `WHERE status IN ${I.LIVE_ROWS} AND account_key<>? AND at>=? LIMIT 400`, m.key, m.since), head = new Map((mine.length ? await I.rows(db, 'WHERE account_key=? AND at>=? ORDER BY at DESC LIMIT 400', m.key, m.since) : []).map((r) => [r.ticket, r])), seen = new Map(out.map((y) => [y.r.ticket, y]));
   let gone = null; const jobs = [], due = new Set();
-  // only what two looks in a row agree on: Charts Pro may be changing the master and the slaves itself at this moment
+  // only what two looks in a row agree on: X Charts may be changing the master and the slaves itself at this moment
   const twice = (r, a, ok) => { const k = [r.ticket, r.account_key, JSON.stringify(a)].join(); due.add(k); if (mem.due.has(k)) jobs.push([r, a, ok]); };
   for (const r of mine) {
     const h = head.get(r.ticket); if (!h) continue; const y = seen.get(r.ticket), d = r.side === 'buy' ? 1 : -1;
@@ -97,7 +97,7 @@ async function tick(s) {
 
 async function copy(s, p, heads, accs, now) {
   const { x, c, m, ctid, mem } = s, db = x.db, f = { ctidTraderAccountId: ctid }, pid = String(p.positionId), td = p.tradeData || {}, side = I.sideOf(td.tradeSide), t0 = +td.openTimestamp, old = now - t0 >= FRESH;
-  if (heads.some((r) => ['sending', 'unconfirmed'].includes(r.status) && !r.order_id && (!r.symbol_id || +r.symbol_id === +td.symbolId))) return;   // a Charts Pro order is on its way: it names its own trade in a moment
+  if (heads.some((r) => ['sending', 'unconfirmed'].includes(r.status) && !r.order_id && (!r.symbol_id || +r.symbol_id === +td.symbolId))) return;   // an X Charts order is on its way: it names its own trade in a moment
   mem.names ||= new Map(I.flat((await c.send(T.symbols, f)).symbol).map((y) => [+y.symbolId, y.symbolName]));
   const market = marketOf(mem.names.get(+td.symbolId)), no = async (why) => { mem.done.add(pid); await db.prepare('INSERT INTO copy_left(account_key,position_id,market,side,why,at) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING').bind(m.key, pid, market, side, why, now).run(); };
   if ((await db.prepare('SELECT 1 AS n FROM copy_left WHERE account_key=? AND position_id=?').bind(m.key, pid).all()).results?.length) { mem.done.add(pid); return; }
@@ -107,9 +107,9 @@ async function copy(s, p, heads, accs, now) {
     mem.how.set(pid, { oid: String(l.orderId), kind: kindOf(I.flat(orders.order).find((y) => String(y.orderId) === String(l.orderId))) });
   }
   const { oid, kind } = mem.how.get(pid);
-  if ((await I.rows(db, 'WHERE account_key=? AND order_id=?', m.key, oid)).length) return void mem.done.add(pid);   // Charts Pro opened it and copied it itself
+  if ((await I.rows(db, 'WHERE account_key=? AND order_id=?', m.key, oid)).length) return void mem.done.add(pid);   // X Charts opened it and copied it itself
   const bots = await botKinds(db, m, x.env); if (bots.size && (!kind || bots.has(kind))) return no('A bot is on at the master and uses this type of order');
-  if (!market || !side) return no('This market is not on Charts Pro');
+  if (!market || !side) return no('This market is not on X Charts');
   const entry = +p.price, stop = +p.stopLoss || null, target = +p.takeProfit || null;
   if (!stop) return old ? no('It had no stop within five minutes') : undefined;
   const q = await c.quote(ctid, +td.symbolId); if (!q) return old ? no('There was no price') : undefined;

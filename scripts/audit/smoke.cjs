@@ -93,7 +93,7 @@ async function wire(ctx, account, seen) {
         const leak = account ? [] : [...new Set(seen.filter((f) => !GUEST_OK.includes(f)))]; if (leak.length) errs.push('not signed in, yet asked for: ' + leak.join(', '));
         if (!seen.includes('trades.json')) errs.push('the Desk did not ask for trades.json (the load check saw nothing)');
         // a guest always lands on the guest page with the desk's gold trade (19 Nov 2026: the router once sent guests to a Home they
-        // cannot see, a blank page). 5 Dec 2026: the Desk's Charts view is gone (Charts Pro is the charts), so the guest page stands alone
+        // cannot see, a blank page). 5 Dec 2026: the Desk's Charts view is gone (X Charts is the charts), so the guest page stands alone
         if (only) { const g = await p.waitForFunction(() => document.documentElement.dataset.view === 'guest' && document.getElementById('v-guest').offsetHeight > 0 && !!document.querySelector('#v-guest #g-setup') && document.querySelector('#v-guest .g-charts').getAttribute('href') === '/pro?s=xau', null, { timeout: 15000 }).then(() => true, () => false);
           if (!g) errs.push('a guest did not land on the guest page (view ' + await p.evaluate(() => document.documentElement.dataset.view).catch(() => '?') + ')'); }
       }

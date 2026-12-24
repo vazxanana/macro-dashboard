@@ -41,7 +41,7 @@ const bars=Array.from({length:180},(_,i)=>({time:t+i*900,open:100+i/10,high:101+
   await p.getByRole('region',{name:/15m chart, last price/}).waitFor();
   await p.locator('#cp-b-shot').click();
   await p.getByRole('button',{name:/Open this chart in Astraea/}).click();
-  await p.getByRole('region',{name:'Chart setup from Charts Pro'}).waitFor();
+  await p.getByRole('region',{name:'Chart setup from X Charts'}).waitFor();
   assert.equal(new URL(p.url()).hash,'');
   assert.equal(await p.locator('#mkt').inputValue(),'xau');
   assert.equal(await p.locator('#tf').inputValue(),'1h');
@@ -57,13 +57,13 @@ const bars=Array.from({length:180},(_,i)=>({time:t+i*900,open:100+i/10,high:101+
   await p.locator('#app').waitFor();
   assert.equal(await p.locator('#chartContext').isVisible(),false);
   await p.goto(origin+'/tester#chart-context=nas100.15m');
-  await p.getByRole('region',{name:'Chart setup from Charts Pro'}).getByRole('button',{name:'Dismiss'}).click();
+  await p.getByRole('region',{name:'Chart setup from X Charts'}).getByRole('button',{name:'Dismiss'}).click();
   assert.equal(await p.locator('#mkt').inputValue(),'xau');
   const {p:guest}=await fixture(null);
   await guest.goto(origin+'/tester#chart-context=nas100.15m');
   await guest.getByText(/This page is for the owner/).waitFor();
   assert.equal(await guest.locator('#chartContext').isVisible(),false);
   assert.deepEqual(audit.errors,[]);
-  console.log('PASS Charts Pro → Astraea preset proposal, confirmation, dismissal, reload, and authentication; no test or write.');
+  console.log('PASS X Charts → Astraea preset proposal, confirmation, dismissal, reload, and authentication; no test or write.');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

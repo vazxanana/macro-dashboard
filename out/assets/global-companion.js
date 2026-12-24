@@ -4,10 +4,10 @@
 if(window.AureumGlobalCompanion)return;window.AureumGlobalCompanion=true;
 const route=location.pathname.replace(/\/+$/,'')||'/';
 if(/\/(?:tester(?:\.html)?|offline\.html|404\.html)$/.test(route)||!/^https?:$/.test(location.protocol)||/github\.io$/.test(location.hostname))return;
-const pages={'/':'Equinox','/index.html':'Equinox','/equinox':'Equinox','/market-structure.html':'Equinox','/pro':'Charts Pro','/charts':'Charts Pro','/charts-pro.html':'Charts Pro','/macro':'Macro Desk','/macro-desk':'Macro Desk','/macro-desk.html':'Macro Desk','/markets':'Markets','/markets.html':'Markets','/live':'Live','/live.html':'Live','/toolbox':'Toolbox','/toolbox.html':'Toolbox','/edge-lab.html':'Edge Lab','/backtest':'Chronos','/backtest.html':'Chronos'};
+const pages={'/':'Equinox','/index.html':'Equinox','/equinox':'Equinox','/market-structure.html':'Equinox','/pro':'X Charts','/charts':'X Charts','/charts-pro.html':'X Charts','/macro':'Macro Desk','/macro-desk':'Macro Desk','/macro-desk.html':'Macro Desk','/markets':'Markets','/markets.html':'Markets','/live':'Live','/live.html':'Live','/toolbox':'Toolbox','/toolbox.html':'Toolbox','/edge-lab.html':'Edge Lab','/backtest':'Chronos','/backtest.html':'Chronos'};
 const destinations=new Set(['/','/tester','/pro','/equinox','/macro-desk','/markets','/live','/edge-lab.html','/backtest','/toolbox']);
 const navigation=Object.freeze({
- astraea:'/tester',tester:'/tester','charts pro':'/pro',charts:'/pro','macro desk':'/macro-desk',macro:'/macro-desk',
+ astraea:'/tester',tester:'/tester','x charts':'/pro','charts pro':'/pro',charts:'/pro','macro desk':'/macro-desk',macro:'/macro-desk',
  markets:'/markets',chronostrade:'/backtest',chronos:'/backtest',home:'/',dashboard:'/',equinox:'/equinox','edge lab':'/edge-lab.html',live:'/live',toolbox:'/toolbox',calculators:'/toolbox',calculator:'/toolbox'
 });
 function linkAllows(target){
@@ -39,7 +39,7 @@ function priceCard(q){
  return card;
 }
 // one line drawing a quick command (24 × 24)
-const ICONS={'Brief me':'M5 5h14M5 10h14M5 15h9M5 20h6','Get ready':'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z','Gold ready':'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z','Chart layout':'M4 5h16v14H4zM12 5v14','Latest backtest':'M4 12a8 8 0 1 0 3-6.2M4 4v4h4M12 8v4l3 2','Next idea':'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V15h7v-1.1A6 6 0 0 0 12 3Z','Review chart backtest':'M4 19V5M4 19h16M8 15l4-5 3 3 5-7','Open trades':'M7 20V9M7 4v2M5 6h4v7H5zM17 20v-4M17 4v3M15 7h4v9h-4z','Today':'M4 6h16v14H4zM4 11h16M8 3v4M16 3v4','Astraea':'M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z','Charts Pro':'M4 19V5M4 19h16M8 15l4-5 3 3 5-7','Macro Desk':'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'};
+const ICONS={'Brief me':'M5 5h14M5 10h14M5 15h9M5 20h6','Get ready':'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z','Gold ready':'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z','Chart layout':'M4 5h16v14H4zM12 5v14','Latest backtest':'M4 12a8 8 0 1 0 3-6.2M4 4v4h4M12 8v4l3 2','Next idea':'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V15h7v-1.1A6 6 0 0 0 12 3Z','Review chart backtest':'M4 19V5M4 19h16M8 15l4-5 3 3 5-7','Open trades':'M7 20V9M7 4v2M5 6h4v7H5zM17 20v-4M17 4v3M15 7h4v9h-4z','Today':'M4 6h16v14H4zM4 11h16M8 3v4M16 3v4','Astraea':'M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z','X Charts':'M4 19V5M4 19h16M8 15l4-5 3 3 5-7','Macro Desk':'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'};
 function drawIcon(b){
  const d=ICONS[b.textContent];if(!d)return;const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');
  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');p.setAttribute('d',d);svg.append(p);b.prepend(svg);
@@ -194,7 +194,7 @@ async function start(){
  function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
  const chartPage=['/pro','/charts','/charts-pro.html'].includes(route);
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
- for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Get ready','Get me ready for this chart'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Gold ready','Get me ready for gold'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
+ for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Get ready','Get me ready for this chart'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Gold ready','Get me ready for gold'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['X Charts','open X Charts'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  const nextIdea=element('button','','Next idea');nextIdea.type='button';nextIdea.onclick=()=>{const saved=input.value;ask('What should we do next?');input.value=saved;};shortcuts.append(nextIdea);
  const reviewBox=element('section','ac-review-box');reviewBox.hidden=true;reviewBox.setAttribute('aria-label','Review historical chart backtest');
  const reviewFacts=element('p','ac-status'),approveBacktest=element('button','','Run reviewed backtest'),cancelBacktest=element('button','','Cancel review');
@@ -205,7 +205,7 @@ async function start(){
   clearBacktest();
   try{
    const adapter=window.AureumPageCompanion;
-   if(!chartPage||!adapter?.prepareBacktest)throw Error('Open Charts Pro to prepare a historical chart backtest.');
+   if(!chartPage||!adapter?.prepareBacktest)throw Error('Open X Charts to prepare a historical chart backtest.');
    pendingBacktest=adapter.prepareBacktest();reviewFacts.textContent=pendingBacktest.summary;reviewBox.hidden=false;
    status.textContent='Review the setup, then choose Run reviewed backtest. Nothing has run.';
    approveBacktest.focus({preventScroll:true});
@@ -226,7 +226,7 @@ async function start(){
   const topic=/^(?:please )?(?:show|summari[sz]e|review) (?:me )?(?:the )?(?:last|latest) chart backtest$/.test(text)?'backtest':
    /^(?:please )?(?:show|summari[sz]e|inspect) (?:me )?(?:the )?chart (?:candles|data coverage)$/.test(text)?'candles':null;
   if(!topic)return null;
-  return window.AureumPageCompanion?.readReport?.(topic)||'Charts Pro is still loading. No report was run.';
+  return window.AureumPageCompanion?.readReport?.(topic)||'X Charts is still loading. No report was run.';
  }
  // what to tap next, under the newest reply: whole commands, sent as they read. Older rows of them go, so one set shows at a time
  function offer(list){

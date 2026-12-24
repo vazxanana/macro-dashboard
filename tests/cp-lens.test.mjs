@@ -1,4 +1,4 @@
-// node --test tests/cp-lens.test.mjs: the trap spotter, the chart twin and two futures of Charts Pro (23 Dec 2026)
+// node --test tests/cp-lens.test.mjs: the trap spotter, the chart twin and two futures of X Charts (23 Dec 2026)
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { createRequire } from 'node:module';
 const req = createRequire(import.meta.url), L = req('../assets/cp-lens.js'), CPP = req('../assets/cp-plus.js');
 const b = (i, o, h, l, c, sec = 3600) => ({ time: 1.7e9 - (1.7e9 % 86400) + i * sec, open: o, high: h, low: l, close: c }), flat = (n, p = 100.4) => Array.from({ length: n }, (_, i) => b(i, p, p + .2, p - .2, p));

@@ -1,4 +1,4 @@
-/* Charts Pro's strategy tester: risk numbers, a stress test and a repaint check (22 Dec 2026, owner: "Use what you can from there to improve our charts
+/* X Charts's strategy tester: risk numbers, a stress test and a repaint check (22 Dec 2026, owner: "Use what you can from there to improve our charts
    pro", a link to an open-source trading platform; the ideas are its fill models and its risk statistics, the code is written here). Pure functions and
    the words that show them; it reads the tester's own result (assets/cp-strategy.js) and never changes it. */
 (function (root, make) { if (typeof module !== 'undefined' && module.exports) module.exports = make(require('./cp-strategy.js')); else root.CPRobust = make(root.CPSTRAT); })(typeof window !== 'undefined' ? window : this, function (ST0) {

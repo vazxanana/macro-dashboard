@@ -2,7 +2,7 @@
    chart, set a price alert or a reminder, keep a to-do list, change the look, go to a page, remember the account size and risk,
    do sums. Several in one sentence ("open gold 15m and remind me in 10 minutes"). Everything stays on this device; no language model,
    no cost. It never places, changes or cancels an order, and never touches a trade rule or another member.
-   On Charts Pro it also adds indicators, puts markets side by side, marks levels, runs a replay, saves and opens layouts; asked on another
+   On X Charts it also adds indicators, puts markets side by side, marks levels, runs a replay, saves and opens layouts; asked on another
    page it opens the charts and carries on there. Routines keep several tasks under one name.
    plan() is pure; run() and tick() take their world as an argument, so tests/pet-tasks.test.mjs runs them offline. */
 (function (root) {
@@ -52,7 +52,7 @@
   }
   function framesIn(q) { return (q.match(/\b(?:(?:1|5|15|30) ?-?(?:m|min|mins|minutes?)|m(?:1|5|15|30)|(?:1|4) ?-?(?:h|hr|hours?)|h(?:1|4)|daily|d1|1d|weekly|w1|1w|hourly)\b/g) || []).map(frameIn).filter(function (x, i, a) { return x && a.indexOf(x) === i; }); }
   function marketsIn(q) { return q.split(/,| and | & | vs\.? | versus | with |\+/).map(function (x) { return D.marketIn(x.trim()); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }); }
-  // the tools under Explore on Charts Pro, by the words people use; the first four are switches, the others open their panel
+  // the tools under Explore on X Charts, by the words people use; the first four are switches, the others open their panel
   var TOOLS = [['traps', /\btraps?(?: ?spotter)?\b|\bwhere (?:are|do) (?:the |all the )?stops\b(?: rest| sit)?/], ['odds', /\bhonest odds\b|\bthe odds\b|^odds$/], ['ghost', /\bghost\b/], ['mood', /\bmood ?light\b/],
     ['twin', /\b(?:chart )?twin\b/], ['futures', /\btwo futures\b/], ['days', /\bbig days?\b|\bfamous days?\b/], ['story', /\b(?:clip|short video|story) (?:of|about) (?:today|the day)\b/]];
   function tool(q, here) {
@@ -398,7 +398,7 @@
       if (!here && env.carry && ONCHART.test(s.do) && (s.do !== 'chart' || steps.slice(i + 1).some(function (x) { return ONCHART.test(x.do) || x.do === 'ask'; }))) { away = s.do === 'chart' ? [] : [s]; if (s.do !== 'chart') { go = '/pro'; continue; } }
       var r = await safely(s, w); lines.push(r.text); if (!r.ok) bad++; go = r.go || go; after = r.after || after;
     }
-    if (away && away.length) { var kept = false; try { kept = env.carry(away, lines.slice()); } catch (e) {} lines.push(kept ? 'Opening the charts. I carry on there: ' + away.length + (away.length === 1 ? ' step' : ' steps') + ' left.' : 'The rest needs Charts Pro. Open it and ask me there.'); if (!kept && go === '/pro') go = null; }
+    if (away && away.length) { var kept = false; try { kept = env.carry(away, lines.slice()); } catch (e) {} lines.push(kept ? 'Opening the charts. I carry on there: ' + away.length + (away.length === 1 ? ' step' : ' steps') + ' left.' : 'The rest needs X Charts. Open it and ask me there.'); if (!kept && go === '/pro') go = null; }
     var kept2 = !same(was.mem, env.load()) || !same(was.alerts, env.alerts()), moved = was.desk && !same(was.desk, env.snap());
     if (!undoing && (kept2 || moved)) BEFORE = { mem: was.mem, alerts: was.alerts, desk: moved ? was.desk : null, kept: kept2 };
     var real = steps.filter(function (s) { return !/^(?:undo|again|missed|runroutine)$/.test(s.do); }); if (real.length) LAST = real;

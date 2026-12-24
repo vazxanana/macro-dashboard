@@ -1,6 +1,6 @@
-/* The structure assistant, one file for the Desk's Charts and Charts Pro (moved out of the Desk page on 4 Dec 2026, step 1c of
+/* The structure assistant, one file for the Desk's Charts and X Charts (moved out of the Desk page on 4 Dec 2026, step 1c of
    "the charts and chart pro should be one"). The page gives window.msStructFacts() (a value or a promise of one) and a toolbar:
-   the Desk's Charts header (#v-charts .sec-h) or an element marked [data-sa-slot] (Charts Pro). */
+   the Desk's Charts header (#v-charts .sec-h) or an element marked [data-sa-slot] (X Charts). */
 // The structure assistant (22 Nov 2026, owner: "an ai assistant for the dashboard that he will focus is direction/market structure
 // and cycle"). Display only: it sends the structure the charts already read on closed candles (window.msStructFacts) to
 // /api/structure-assistant and shows the checked answer. It places, changes or refuses no order, moves no stop, and keeps nothing

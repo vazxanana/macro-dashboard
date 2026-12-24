@@ -1,4 +1,4 @@
-/* Charts Pro: a 15-second clip of today's move, upright, ready to post (23 Dec 2026, from "Do all"). The frames are drawn here on a canvas from the
+/* X Charts: a 15-second clip of today's move, upright, ready to post (23 Dec 2026, from "Do all"). The frames are drawn here on a canvas from the
    candles alone (never a screenshot, so no trade, note or drawing can get into it) and recorded by the browser itself; nothing is uploaded.
    scene() is pure: tests/cp-ideas.test.mjs. window.CPStory = { open(host, anchor), draw } */
 (function (root) {

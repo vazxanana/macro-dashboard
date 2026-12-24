@@ -1,5 +1,5 @@
 'use strict';
-// Actual built Charts Pro, synthetic candles and session, fake planner only.
+// Actual built X Charts, synthetic candles and session, fake planner only.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const host='http://127.0.0.1:'+(process.env.PORT||8766),t=Date.parse('2026-03-02T00:00:00Z')/1000;

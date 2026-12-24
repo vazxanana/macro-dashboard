@@ -383,7 +383,7 @@ function nextIdea(c){
   return 'Let’s check how much the best trade contributed. Then run the same rules on a period you haven’t used for tuning.';
  }
  if(c.page==='Astraea')return 'For '+subject+', I’d save a baseline first. Then change just one thing, like the session, and compare the drawdown and trade count.';
- if(c.page==='Charts Pro'){
+ if(c.page==='X Charts'){
   if(c.ready===false)return 'Let’s wait for the chart to load. Then we can check the symbol and timeframe before testing.';
   if(c.layout>1)return 'You’ve got '+c.layout+' charts open. I’d use one for market structure and another for entries. Check that both show the same session.';
   if(c.indicators?.length)return 'I’d check whether '+c.indicators[0]+' helps on '+subject+'. Try the same dates with and without it, keeping costs fixed.';
@@ -425,7 +425,7 @@ function viewInsight(before,now){
  if(!before||now.ready===false||before.ready===false||before.page!==now.page)return null;
  const label=[now.market,now.frame].filter(Boolean).join(' ');
  const item={key:'view',title:'A thought',detail:nextIdea(now)};
- if(now.page==='Charts Pro'){
+ if(now.page==='X Charts'){
   if(before.market&&now.market&&before.market!==now.market)return {...item,text:'You’ve switched from '+before.market+' to '+now.market+'. I’d check the tick size and session hours before reusing the same setup.'};
   if(before.frame&&now.frame&&before.frame!==now.frame)return {...item,text:'You moved from '+before.frame+' to '+now.frame+' on '+(now.market||'this chart')+'. Does the swing you were watching still stand out?',detail:'Mark the swing on the original timeframe, then check the same timestamp here. Compare closed candles only.'};
   const added=now.indicators?.find(x=>!before.indicators?.includes(x));
@@ -662,7 +662,7 @@ function mountCoach(root,pet,panel,badge,voice){
    clearTimeout(idle);
    idle=setTimeout(()=>{
     if(document.hidden||root.hidden||paused)return;
-    const now=read(),change=viewInsight(before,now);const item=change&&now.page==='Charts Pro'?(window.AureumPageCompanion?.study?.()||change):change;
+    const now=read(),change=viewInsight(before,now);const item=change&&now.page==='X Charts'?(window.AureumPageCompanion?.study?.()||change):change;
     if(item)offer(item);
     else if(before.frame!==now.frame||before.market!==now.market||before.section!==now.section||before.layout!==now.layout||String(before.indicators)!==String(now.indicators))desk.clear();
     before=now;

@@ -1,4 +1,4 @@
-/* Aureum Charts Pro: members' own indicators in Pine Script and MetaTrader code (4 Dec 2026, owner: "the charts and chart pro
+/* X Charts: members' own indicators in Pine Script and MetaTrader code (4 Dec 2026, owner: "the charts and chart pro
    should be one"). The Desk's feature, on Pro: the same interpreter (assets/ms-script.js, window.MS_SCRIPT: parsed and walked
    with a step budget, never eval), the same store in this browser (localStorage "ms-scripts-<member>", twenty scripts subject to browser storage capacity), so a script written on the Desk shows on Pro and the other way round. Display only: a script draws lines,
    it never places, changes or refuses an order, and nothing is sent anywhere.
@@ -39,7 +39,7 @@
   // r = the run of a script on candles with the member's own input values (x.in); the same run lists the inputs the code declares
   const candleIds = new WeakMap(), heavy = new Map(); let nextCandleId = 0;
   function run(sc, B, baseSec, options) {
-    if (!window.CPC) throw Error('The Charts Pro runtime is still loading. Try again.');
+    if (!window.CPC) throw Error('The X Charts runtime is still loading. Try again.');
     return window.CPC.runChartStrategy(window.MS_SCRIPT, window.AstraeaHTF, sc, B, baseSec, sc.lang==='pine'?{open:true,rows:rowsFor(sc,B,baseSec,options),...options}:options);
   }
   // The candles a script asks for with request.security (other timeframes, other markets): asked for once per market, timeframe and
@@ -86,7 +86,7 @@
   const inputs = (B, id, baseSec, context) => { const q = get(id); if (q && q.lang === 'python') return pyInputs(q.code); const r = res(B,id,null,baseSec,context); return r && r.inputs ? r.inputs : []; };
   // the clock each time range of a script was read on (assets/ms-script.js, time() with a session): { '0200-0800': 'America/New_York' }
   const zones = (B, id, over, baseSec, context) => { const r = res(B, id, over, baseSec, context); return (r && r.zones) || {}; };
-  // Python (21 Dec 2026, owner: "Python on Charts Pro"): the script runs in the Python worker (assets/py-run.js), never on this page; the first
+  // Python (21 Dec 2026, owner: "Python on X Charts"): the script runs in the Python worker (assets/py-run.js), never on this page; the first
   // run loads the runtime. calc answers from a cache per candle set (not per tick: a Python line moves on to a new candle, not inside one)
   // and asks the worker in the background; when the answer comes the charts redraw (event "cps-ready"). An error is kept for the editor.
   const PY_EX = ['# bars: list of dicts with time, open, high, low, close (oldest first).', '# Return {"plots": [{"title": ..., "values": [one per candle, None for a gap]}]}.', '# "overlay": False draws in a pane of its own.',
@@ -460,7 +460,7 @@
         if(!confirm('Save a new private account script named '+name+'? This preserves the source without executing it.'))return;
         t.disabled=true;msg('Saving to your private account…');
         fetch('/api/tester',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pineSave',name,source:code})})
-        .then(async response=>{const data=await response.json();if(!response.ok)throw Error(data.error||'Account save failed.');msg('Saved '+data.revisions[0].name+' v'+data.revisions[0].revision+'. Open Astraea Pine history or refresh Charts Pro strategy library. Compatibility not checked.');})
+        .then(async response=>{const data=await response.json();if(!response.ok)throw Error(data.error||'Account save failed.');msg('Saved '+data.revisions[0].name+' v'+data.revisions[0].revision+'. Open Astraea Pine history or refresh X Charts strategy library. Compatibility not checked.');})
         .catch(e=>msg(e.message,true)).finally(()=>{t.disabled=false;});
         return;
       }

@@ -1,4 +1,4 @@
-/* Charts Pro extras (22 Dec 2026, owner: "Do all apart from the alert"): US releases on the candles with their numbers and what gold did
+/* X Charts extras (22 Dec 2026, owner: "Do all apart from the alert"): US releases on the candles with their numbers and what gold did
    after earlier ones, the member's own closed trades with a review, "Has this happened before?" for a chosen move, and the walk-forward
    check of the strategy tester. Display only: no order, nothing written but the two on / off switches (S.xn, S.xt in assets/charts-pro.js).
    In a replay nothing after the replay's candle is shown. The arithmetic is pure and tested by tests/cp-plus.test.mjs.

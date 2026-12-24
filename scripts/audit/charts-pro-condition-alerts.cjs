@@ -1,4 +1,4 @@
-// Condition alerts on Charts Pro (24 Dec 2026): the form, the list and the site's own handler and timer (api/push.js on a database in memory). out/ on $PORT, made-up candles. SHOTS=dir keeps pictures.
+// Condition alerts on X Charts (24 Dec 2026): the form, the list and the site's own handler and timer (api/push.js on a database in memory). out/ on $PORT, made-up candles. SHOTS=dir keeps pictures.
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), { DatabaseSync } = require('node:sqlite');
 const P = require('../../api/push.js'), S = require('../../api/_session.js'), BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SH = process.env.SHOTS, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
 const px = (t) => 3500 + 60 * Math.sin(t / 90000) + 22 * Math.sin(t / 17000) + 7 * Math.sin(t / 4100);

@@ -33,6 +33,6 @@ return { list, set, stopAll, refOf, keyOk };
 }
 const original = make('obsidian_original_switches', 'original', 'obsidian-original'), breakouts = make('breakout_switches', 'breakout', 'daily-breakout');
 // has the Original or the breakouts ever been switched on here? (off: their open trades are still looked after)
-// 24 Dec 2026: so do trades the owner places on Charts Pro (api/_chart-trade.js): V3 leaves them alone and they do not stop V3.
+// 24 Dec 2026: so do trades the owner places on X Charts (api/_chart-trade.js): V3 leaves them alone and they do not stop V3.
 const otherOn = async (db, key) => (await Promise.all([original.list(db), breakouts.list(db), require('./_chart-trade').list(db)])).some(l => l.some(a => a.key === key));
 module.exports = { ...original, breakouts, otherOn };

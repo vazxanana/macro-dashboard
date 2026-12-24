@@ -93,6 +93,6 @@ const candles=Array.from({length:360},(_,i)=>{const close=100+Math.sin(i/8)*4+i/
   await p.waitForFunction(labels=>labels.every(([name,offset])=>window.__positionPaint.some(r=>r.label.startsWith(name+' ·')&&r.label.includes('Price reference: '+offset+' (no simulated fill)'))),expected).catch(async e=>{console.error(expected,await p.evaluate(()=>window.__positionPaint?.slice(-28)));throw e;});
   assert.deepEqual(await read(),seeded,'display reference must not modify the drawings');
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
-  console.log('Charts Pro built /pro: Long and Short placed on correct sides, position-specific canvas styles and right-axis price markers verified, selected-only stats, hidden hours non-interactive, reload persistence, Long/Short no-fill reference from the drawn right-edge close, zero app writes/errors.');
+  console.log('X Charts built /pro: Long and Short placed on correct sides, position-specific canvas styles and right-axis price markers verified, selected-only stats, hidden hours non-interactive, reload persistence, Long/Short no-fill reference from the drawn right-edge close, zero app writes/errors.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

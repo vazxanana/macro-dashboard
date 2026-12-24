@@ -54,6 +54,6 @@ const candles=Array.from({length:360},(_,i)=>{const close=100+Math.sin(i/8)*4+i/
    }
    assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);await p.close();
   }
-  console.log('Charts Pro /pro Anchored VWAP: real drawing shows independently calculated positive-volume weighted result, OANDA tick-volume label and exact skipped count; feed without volume shows unavailable, no numeric result; zero errors or writes.');
+  console.log('X Charts /pro Anchored VWAP: real drawing shows independently calculated positive-volume weighted result, OANDA tick-volume label and exact skipped count; feed without volume shows unavailable, no numeric result; zero errors or writes.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

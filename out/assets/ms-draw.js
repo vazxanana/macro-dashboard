@@ -885,7 +885,7 @@
   // where a floating part goes: inside the full-screen element while there is one (it hides everything outside it). The style bar
   // and the menu are MADE on first use, so made in full screen they went to <body> and were never seen (20 Nov 2026).
   // The page's own full screen (a phone without element full screen: #v-charts.ch-fake-fs, fixed over the page) counts too.
-  // Charts Pro's full screen is the whole document: what floats goes into the body, never beside it, or the page's own styles (`body.cp …`) miss it
+  // X Charts's full screen is the whole document: what floats goes into the body, never beside it, or the page's own styles (`body.cp …`) miss it
   const fsHost = () => (document.fullscreenElement !== document.documentElement && document.fullscreenElement) || document.querySelector('#v-charts.ch-fake-fs') || document.body;
   window.msFsHost = fsHost;
   const CHIP = ['draw', 'up', 'dn', 'gold', 'ink'];
@@ -922,7 +922,7 @@
   api.favourite=(k)=>FAV.includes(k);
   api.toggleFavourite=(k)=>{if(k&&Object.prototype.hasOwnProperty.call(NAME,k))toggleFav(k);return FAV.includes(k);};
 
-  // Charts Pro keeps a compact cursor at rest. Hover reveals the tray on desktop; the same
+  // X Charts keeps a compact cursor at rest. Hover reveals the tray on desktop; the same
   // labelled button is an explicit toggle for keyboard and touch. The shared Desk stays unchanged.
   const favCursor = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M6 3v15l4-4 3 6 2-1-3-6 6-1Z"/></svg>';
   function favMotion(el) {
@@ -1215,7 +1215,7 @@
       }).join('');
       const special=key=>'<div class="pos-vrow"><label><input type="checkbox" data-pos-vis-special="'+key+'"'+(!st.visibilitySpecial||st.visibilitySpecial.includes(key)?' checked':'')+locked+'> '+title(key)+'</label></div>';
       return '<section class="fib-config pos-settings pos-visibility"><div class="pos-vis-table">'+special('ticks')+bounds+special('ranges')+
-        '</div><p class="fine">Bounds are inclusive. Annual charts count as 12 months. Tick and range preferences are saved, but Charts Pro does not offer these chart types. Hidden drawings remain editable in the list On this chart.</p></section>';
+        '</div><p class="fine">Bounds are inclusive. Annual charts count as 12 months. Tick and range preferences are saved, but X Charts does not offer these chart types. Hidden drawings remain editable in the list On this chart.</p></section>';
     }
     return '<section class="fib-config pos-settings"><h3>Style</h3><div class="fib-options">'+
       POS_COLOR.map(([key,label])=>'<label>'+label+' <input type="color" data-posstyle="'+key+'" value="'+(st[key]||(HEX.test(colOf(d))?colOf(d):'#2962ff'))+'"'+locked+'></label>').join('')+
@@ -1829,7 +1829,7 @@
         if (b.dataset.i != null) { const i = +b.dataset.i; if (!L[i]) return; if (L[i].hid) { delete L[i].hid; save(mk); } SEL = { mk, i }; SELC = LISTCX; if(!onInterval(LISTCX,L[i])){LIST.hidden=true;bar();openSettings(mk,i);return;} focusOn(LISTCX, L[i]); paintAll(); bar(); listDraw(); } });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && LIST && !LIST.hidden) LIST.hidden = true; }); }
     if (LIST.parentNode !== fsHost()) fsHost().appendChild(LIST); LIST.hidden = false; listDraw(); }
-  // a level from the price scale's menu (Charts Pro): a horizontal line, with an alert when asked
+  // a level from the price scale's menu (X Charts): a horizontal line, with an alert when asked
   window.msDrawLevel = (cx, price, alert) => { if (!BT() || !(price > 0)) return; LASTCX = cx; const d = { type: 'h', price }; if (alert) d.alert = true; commit(mkOf(cx), d);
     if (alert) { note('Alert on: you are told when price crosses this line while this page is open. A level line also reaches your phone when notifications are on (Profile).'); try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} } };
   // the alerts of every market, for the page's alerts list (15 Dec 2026): a line, ray or trend line marked "Alert" (on) or one that has fired
@@ -1890,7 +1890,7 @@
   // an alert you cannot miss (16 Dec 2026, "critical stuff that changes the user experience"): besides the toast and the system notice, a soft two-note chime
   // (off with the switch in the Alerts panel) and, when the tab is in the background, the tab's title flashes the message until you come back
   function alertCue(msg) {
-    const on = window.msAlertSnd !== false;   // Charts Pro keeps the switch in its own saved state and sets this
+    const on = window.msAlertSnd !== false;   // X Charts keeps the switch in its own saved state and sets this
     if (on) try { const A = window.AudioContext || window.webkitAudioContext; if (A) { const ctx = (alertCue.c = alertCue.c || new A()); if (ctx.state === 'suspended') ctx.resume(); const t0 = ctx.currentTime;
       [[880, 0], [1175, 0.16]].forEach(([f, dt]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.exponentialRampToValueAtTime(0.22, t0 + dt + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.32); o.connect(g); g.connect(ctx.destination); o.start(t0 + dt); o.stop(t0 + dt + 0.34); }); } } catch (e) {}
     if (document.hidden) { clearInterval(alertCue.t); const base = document.title.replace(/^🔔 /, ''); window.msAlertFlash = '🔔 ' + msg; let flip = true; document.title = window.msAlertFlash;
@@ -1898,7 +1898,7 @@
       const stop = () => { if (document.hidden) return; clearInterval(alertCue.t); window.msAlertFlash = null; document.title = base; document.removeEventListener('visibilitychange', stop); }; document.addEventListener('visibilitychange', stop); } }
   function alertToast(msg, head) { const box = document.getElementById('ms-toasts'); if (!box) { note(msg); return; } const el = document.createElement('div'); el.className = 'ms-toast'; el.setAttribute('role', 'status');
     el.innerHTML = '<b></b><span></span>'; el.querySelector('b').textContent = head || 'Line alert'; el.querySelector('span').textContent = msg; box.appendChild(el); setTimeout(() => el.remove(), 12000); }
-  window.msAlertSay = (msg, head) => { alertCue(msg); alertToast(msg, head); try { if (document.hidden && 'Notification' in window && Notification.permission === 'granted') new Notification('Aureum Desk', { body: msg }); } catch (e) {} };   // Charts Pro's condition alerts
+  window.msAlertSay = (msg, head) => { alertCue(msg); alertToast(msg, head); try { if (document.hidden && 'Notification' in window && Notification.permission === 'granted') new Notification('Aureum Desk', { body: msg }); } catch (e) {} };   // X Charts's condition alerts
   setInterval(alertCheck, 1500);
   window.msLineAlerts = () => Object.fromEntries(Object.entries(ST).map(([k, v]) => [k, { on: v.filter((d) => d.alert).length, fired: v.filter((d) => d.fired).length }]));
   // read-only view for the audit

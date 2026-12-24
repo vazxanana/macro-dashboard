@@ -1,4 +1,4 @@
-/* Trading from Charts Pro (24 Dec 2026, owner: "i want to be able to trade my accounts from charts pro, all connected by inside copy trader
+/* Trading from X Charts (24 Dec 2026, owner: "i want to be able to trade my accounts from charts pro, all connected by inside copy trader
    managing the risk"). The owner's panel: a ticket with its lines on the chart, the trades opened here, and the accounts it copies to.
    It only asks: api/_chart-trade.js sizes, checks and sends, on demo accounts only, and every order carries its stop.
    window.CPTrade = { mount(host), toggle() }; the pure part (draft) is tested by tests/cp-trade.test.mjs. */

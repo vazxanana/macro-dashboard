@@ -2530,7 +2530,7 @@ globalThis.window=globalThis;
             if(pattern==='format.mintick'){
               var tick=opts.mintick;
               if(!isNum(tick)||tick<=0){
-                // Charts Pro can format display-only indicator labels at the
+                // X Charts can format display-only indicator labels at the
                 // quote's visible precision. Never promote that to broker tick
                 // metadata or accept it for strategy math, orders or slippage.
                 if(!BR.on&&Number.isInteger(opts.indicatorDisplayDecimals)&&opts.indicatorDisplayDecimals>=0&&opts.indicatorDisplayDecimals<=12){
@@ -2667,7 +2667,7 @@ globalThis.window=globalThis;
             if(visibility==='display.none')p.hidden=true;
             else if(visibility==='display.all')delete p.hidden;
             else if(!opts.strictChartSyntax){if(/^display\.(?:data_window|status_line|price_scale|price_line)$/.test(visibility))p.hidden=true;}
-            else if(opts.strictChartSyntax)throw fail('Charts Pro supports display.all or display.none for this plot',c.ln);
+            else if(opts.strictChartSyntax)throw fail('X Charts supports display.all or display.none for this plot',c.ln);
           }
           if(f!=='plot'&&val!==null&&p.text===undefined){var words=c.named.text?ev(c.named.text,env):f==='plotchar'?a(2,'char',''):'',inkOf=c.named.textcolor?ev(c.named.textcolor,env):null;p.text=typeof words==='string'?words.slice(0,40):'';p.below=locn==='location.belowbar';p.textcolor=okCol(inkOf)?inkOf:null;}
           if (typeof val === 'boolean') val = val ? 1 : 0;

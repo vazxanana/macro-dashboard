@@ -134,7 +134,7 @@
   'use strict';
   const compact = matchMedia('(max-width: 1100px)');
   const terms = {
-    Desk: 'home dashboard overview', Charts: 'charts pro candlestick indicators',
+    Desk: 'home dashboard overview', Charts: 'x charts charts pro candlestick indicators',
     Markets: 'market assets forex gold indices crypto', Macro: 'macro desk economic rates news',
     ChronosTrade: 'chronos trade replay paper backtest journal',
     Astraea: 'pine editor strategy research backtest', Studio: 'go live session class lecture screen share record recording library students', Live: 'live account positions',

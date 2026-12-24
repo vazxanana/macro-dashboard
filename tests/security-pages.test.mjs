@@ -28,7 +28,7 @@ test('member scripts: a colour that is not a plain colour never leaves the inter
   for (const lang of ['pine', 'mql']) { const e = S.run(lang, S.EXAMPLES[lang], bars); assert.ok(e.plots.every((p) => p.color == null || S.safeCol(p.color) === p.color)); }
 });
 
-test('Charts Pro: an indicator colour is escaped in the legend\'s style attribute', () => {
+test('X Charts: an indicator colour is escaped in the legend\'s style attribute', () => {
   const js = read('assets/charts-pro.js');
   assert.equal((js.match(/style="--c:\$\{esc\(v\.color\)\}"/g) || []).length, 2);
   assert.ok(!/style="--c:\$\{v\.color\}"/.test(js));

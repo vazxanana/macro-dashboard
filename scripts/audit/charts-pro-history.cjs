@@ -1,4 +1,4 @@
-// Charts Pro: scrolling a long way back (23 Dec 2026, owner: "Let's increase that numbers"): node scripts/audit/charts-pro-history.cjs (needs out/)
+// X Charts: scrolling a long way back (23 Dec 2026, owner: "Let's increase that numbers"): node scripts/audit/charts-pro-history.cjs (needs out/)
 // Made-up candles with a closed weekend and a five-day holiday; nothing leaves the machine. It scrolls until the limit, checks that the view
 // stays on the same candle, that a closed market never ends the history, and prints what a read and a price cost at that size.
 const fs = require('fs'), { chromium } = require('playwright'), SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400 };

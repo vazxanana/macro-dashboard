@@ -1,5 +1,5 @@
-/* Condition alerts (24 Dec 2026, owner: "do all" on the list of what TradingView has and Charts Pro did not): "tell me when RSI crosses under 30
-   and the price is above the average". Pure: checked and worded here, for the form on Charts Pro and for the one-minute timer (api/push.js), so
+/* Condition alerts (24 Dec 2026, owner: "do all" on the list of what TradingView has and X Charts did not): "tell me when RSI crosses under 30
+   and the price is above the average". Pure: checked and worded here, for the form on X Charts and for the one-minute timer (api/push.js), so
    both read a rule the same way. Only finished candles count, so an alert never takes itself back. No order, no broker. window.CPR / module.exports. */
 (function (root) {
   'use strict';

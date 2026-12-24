@@ -1,4 +1,4 @@
-// A script's inputs as settings fields on Charts Pro (24 Dec 2026): which field each gets, and that the stored value stays Pine's own.
+// A script's inputs as settings fields on X Charts (24 Dec 2026): which field each gets, and that the stored value stays Pine's own.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

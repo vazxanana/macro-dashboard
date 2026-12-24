@@ -511,7 +511,7 @@
   html:root body.lab .at-main button[aria-selected="true"] { background: var(--au-surface-2); color: var(--au-ink); box-shadow: inset 0 0 0 1px var(--au-line-strong); }
   html:root body.lab ::placeholder { color: var(--au-ink-2); }
   html:root body.lab #setup .run-main { background: var(--soft-glass, var(--au-surface)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--au-line-strong); }
-  /* the app shell (as on Charts Pro): the header and the status bar are floating cards, the work area between them scrolls on its own */
+  /* the app shell (as on X Charts): the header and the status bar are floating cards, the work area between them scrolls on its own */
   @media (min-width: 1100px) and (min-height: 620px) {
     html:root body.lab { height: 100dvh; overflow: hidden; }
     html:root body.lab .frame { height: 100dvh; min-height: 0; padding: 10px; gap: 10px; overflow: hidden; }
@@ -528,7 +528,7 @@
     html:root body.lab .runs { margin: 0 0 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     html:root body.lab .runs h2 { margin: 0; font-size: 12px; }
   }
-  /* controls: one set, as on Charts Pro: 36 px fields with a hairline and a soft well, a ring in the member's colour on focus, a drawn chevron on
+  /* controls: one set, as on X Charts: 36 px fields with a hairline and a soft well, a ring in the member's colour on focus, a drawn chevron on
      selects, no spinners on numbers, buttons that lift and press, segmented choices, drawn sliders (44 px with a finger, below) */
   html:root body.lab { --k-fld: color-mix(in srgb, var(--au-ink) 3.5%, var(--au-surface)); --k-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%237d8399' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E"); accent-color: var(--au-primary); }
   html:root body.lab :is(.fl input, .fl select, textarea, input[type="text"], input[type="number"], input[type="search"]):not([type="range"]):not([type="file"]) { min-height: 36px !important; padding: 0 12px !important; border-radius: 10px !important; border: 1px solid var(--au-line-strong) !important; background: var(--k-fld) !important; color: var(--au-ink) !important; font-size: 13.5px !important; box-shadow: inset 0 1px 2px color-mix(in srgb, var(--au-ink) 5%, transparent); transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease; }
@@ -817,7 +817,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #hyperionConsole .pet-footer{margin:0;gap:6px}
 #hyperionPanel[data-working=true] #hyperionStatus{color:var(--pet-accent)}
 
-/* Charts Pro-inspired uniform price panels. */
+/* X Charts-inspired uniform price panels. */
 #multiChartGrid{gap:10px}
 #multiChartGrid[data-count="2"],#multiChartGrid[data-count="3"],#multiChartGrid[data-count="4"]{align-items:start}
 #multiChartGrid #priceDesk,#multiChartGrid .comparison-pane{border:1px solid #333!important;border-radius:8px!important;background:#141415!important;padding:0!important;overflow:hidden;min-width:0}
@@ -870,11 +870,11 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 @media(prefers-reduced-motion:reduce){#aiAllowance .energy-heart{animation:none}#aiAllowance .energy-charge{transition:none}}
 </style>
 <script src="/assets/saturn-pdf.js?v=20332503c0" defer></script>
-<link rel="stylesheet" href="/assets/astraea-baseline.css?v=f7e4c25aa9"><link rel="stylesheet" href="/assets/astraea-run-studio.css?v=610fe313a1"><link rel="stylesheet" href="/assets/companion.css?v=be91548a94"><script src="/assets/companion-avatar.js?v=bb17303aa8" defer></script>
+<link rel="stylesheet" href="/assets/astraea-baseline.css?v=f7e4c25aa9"><link rel="stylesheet" href="/assets/astraea-run-studio.css?v=610fe313a1"><link rel="stylesheet" href="/assets/companion.css?v=90f70324cc"><script src="/assets/companion-avatar.js?v=71c71f8dd4" defer></script>
 <style>@media (min-width: 1101px) { header.top > .wrap { min-height: 60px; box-sizing: border-box; } }</style>
 <script src="/assets/mx-steady.js?v=48f728f69a"></script>
 <!-- app tags: scripts/pwa.mjs -->
-<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=675fc71e8d">
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=d9fa03b74d">
 <script src="/assets/mx-header-refinement.js?v=3da35887db" defer></script>
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#121315">
@@ -885,13 +885,13 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
-<script src="/assets/desk-chat.js?v=3bf23a7d6a" defer></script>
+<script src="/assets/desk-chat.js?v=e9d08d2305" defer></script>
 <script src="/assets/companion-neural.js?v=05ffff5ec0" defer></script>
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
-<script src="/assets/pet-desk.js?v=a960c64140" defer></script>
-<script src="/assets/pet-tasks.js?v=b9443dccde" defer></script>
-<script src="/assets/global-companion.js?v=0cbd62355a" defer></script>
+<script src="/assets/pet-desk.js?v=50ecec38f0" defer></script>
+<script src="/assets/pet-tasks.js?v=c64e262e95" defer></script>
+<script src="/assets/global-companion.js?v=76677673a3" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
@@ -903,7 +903,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <header class="top">
   <div class="wrap">
     <a class="brand mx-logo" href="/#home" title="Back to the desk" aria-label="Aureum Desk: back to the desk"><img src="/assets/aureum-mark.svg?v=3ca586dd42" alt="" width="28" height="28"><span class="wm-a">Aureum</span></a>
-    <nav class="hdr-sw" data-mx-members hidden aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-tst hdr-x on" aria-current="page" data-tester hidden title="Astraea: build a rule, test it on historical candles (owner and macro accounts)"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/studio" class="hdr-stu" data-mx-members data-studio hidden title="Studio: live classes, screen sharing and recordings"><i aria-hidden="true"></i><span>Studio</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a></nav>
+    <nav class="hdr-sw" data-mx-members hidden aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="X Charts: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-tst hdr-x on" aria-current="page" data-tester hidden title="Astraea: build a rule, test it on historical candles (owner and macro accounts)"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/studio" class="hdr-stu" data-mx-members data-studio hidden title="Studio: live classes, screen sharing and recordings"><i aria-hidden="true"></i><span>Studio</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a></nav>
     <div class="check"><a class="mx-me" href="/#profile" title="Your profile and accounts" aria-label="Your profile and accounts" data-mx-members hidden><span class="me-hi"><small></small><b></b></span><span class="me-av"><span aria-hidden="true"></span></span></a></div>
   </div>
 </header>
@@ -968,8 +968,8 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
         <p class="desk-only desk-kicker">01 / Configure</p>
         <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i>Experiment settings</h2>
         <span id="setupRunAnchor" hidden></span>
-        <section id="chartContext" class="note-bar" aria-label="Chart setup from Charts Pro" hidden>
-          <div><b>From Charts Pro</b><p id="chartContextText" role="status"></p></div>
+        <section id="chartContext" class="note-bar" aria-label="Chart setup from X Charts" hidden>
+          <div><b>From X Charts</b><p id="chartContextText" role="status"></p></div>
           <button type="button" class="btn small" id="chartContextApply">Use in setup</button>
           <button type="button" class="btn small" id="chartContextClose">Dismiss</button>
         </section>
@@ -1165,7 +1165,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
               </dl>
               <p class="meta" id="aiProviderReadinessStatus" role="status"></p>
             </details>
-            <template id="aiPinePreflightAsset" data-worker-src="/assets/astraea-pine-preflight-worker.js?v=04208fd550"></template>
+            <template id="aiPinePreflightAsset" data-worker-src="/assets/astraea-pine-preflight-worker.js?v=f4b9c86e10"></template>
             <textarea id="aiCodePreview" rows="10" readonly hidden aria-label="AI code preview" spellcheck="false"></textarea>
             <div class="code-generation-actions"><button class="btn" type="button" id="aiDownload" hidden>Download draft</button><button class="btn" type="button" id="aiApply" hidden>Apply to editor</button><button class="btn" type="button" id="aiVerify" hidden>Independent review</button><button class="btn" type="button" id="aiPineCheck" hidden>Test Pine draft</button><button class="btn" type="button" id="aiPineRepair" hidden>Repair and retest once</button></div><p class="meta" id="aiPineCheckStatus" role="status"></p>
           </details>
@@ -1184,7 +1184,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
           <button type="button" class="btn" id="downloadPython">Download .py</button>
           <button type="button" class="btn" id="downloadCSharp">cTrader .cs</button>
           <p class="meta">cTrader exports a closed-bar cBot that logs entry signals for this timeframe. It places no orders. Turn off the additional trend filter to export.</p>
-          <p class="meta">Includes entry signals and Charts Pro indicator plots. Direction, costs, stops and targets stay in the tester.</p>
+          <p class="meta">Includes entry signals and X Charts indicator plots. Direction, costs, stops and targets stay in the tester.</p>
         </div>
           </details>
 <details hidden data-tool-pane class="work-section" id="pineLab"><summary>Pine editor · Indicators and strategies</summary>
@@ -1386,8 +1386,8 @@ plot(ta.sma(close, 21))</textarea>
   <div id="privateReviewFrameSlot"></div>
   <div class="review-buttons"><button id="privateReviewViewClose" type="button" autofocus>Close</button></div>
 </dialog>
-<link rel="stylesheet" href="/assets/soft.css?v=5b91b714d0">
-<link rel="stylesheet" href="/assets/mx-hdr.css?v=2bd8c4c5ac">
+<link rel="stylesheet" href="/assets/soft.css?v=a9d8624efe">
+<link rel="stylesheet" href="/assets/mx-hdr.css?v=d9f2cac967">
 <link rel="stylesheet" href="/assets/astraea-workbench.css?v=ad8e56b4f1">
 <link rel="stylesheet" href="/assets/astraea-terminal.css?v=b8d5d0cc27">
 <link rel="stylesheet" href="/assets/astraea-mission-control.css?v=7a94e8ac28">
@@ -1398,12 +1398,12 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/astraea-quant-workspaces.css?v=321a7c5c76">
 <link rel="stylesheet" href="/assets/astraea-quant-challenge.css?v=76d08b905c">
 <script src="/assets/astraea-appearance.js?v=2d29fe6759" defer></script>
-<script src="/assets/ms-script.js?v=dc4bf9857b"></script>
+<script src="/assets/ms-script.js?v=a0aff23de6"></script>
 <script src="/assets/astraea-htf.js?v=2c7a556439"></script>
 <script src="/assets/astraea-pine-run-client.js?v=b107e7720e"></script>
 <script src="/assets/cp-pine-draw.js?v=011c036544"></script>
-<template id="pineRunWorkerAsset" data-worker-src="/assets/astraea-pine-run-worker.js?v=21a8a073a5"></template>
-<script src="/assets/cp-strategy.js?v=8ab1764482"></script>
+<template id="pineRunWorkerAsset" data-worker-src="/assets/astraea-pine-run-worker.js?v=6d84db057d"></template>
+<script src="/assets/cp-strategy.js?v=301144c3cb"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
 <script src="/assets/astraea-run-report.js?v=50f84f8755"></script>
 <script src="/assets/astraea-ask.js?v=fb0b28f2fd"></script>
@@ -1421,7 +1421,7 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/astraea-pine-review.js?v=f85e8c459c"></script>
 <script src="/assets/cp-quant-schema.js?v=a7104bd518"></script>
 <script src="/assets/py-run.js?v=04afa316e4" data-py-runtime></script>
-<script src="/assets/mx-nav.js?v=452b087dac" defer></script>
+<script src="/assets/mx-nav.js?v=4c7bd1027a" defer></script>
 <script>
 (function () {
   'use strict';
