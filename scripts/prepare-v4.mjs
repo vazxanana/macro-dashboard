@@ -4,13 +4,20 @@ import {gunzipSync} from 'node:zlib';
 
 // Keep replay archives out of static assets. Only the deployment worker gets the plaintext.
 const key = Buffer.from(process.env.V4_REPLAY_KEY || '', 'base64');
-for (const [version, count] of [['v4',1456], ['v5',787], ['x',2893]]) {
+for (const [version, count] of [['v4',1456], ['v5',787], ['x',3183]]) {
   const bytes = readFileSync(`council/obsidian-${version}.dat`);
   const dec = createDecipheriv('aes-256-gcm',key,bytes.subarray(0,12));
   dec.setAuthTag(bytes.subarray(-16));
   const data = gunzipSync(Buffer.concat([dec.update(bytes.subarray(12,-16)),dec.final()]));
   const {records,charts,net,intradayDD} = JSON.parse(data);
   if (version !== 'v4') {
+    if (version === 'x') {
+      const orb = records.filter(r => r.orb);
+      if (orb.length !== 290 || orb.some(r => r.weight !== 0.825 || r.side !== 1 ||
+          r.market !== 'nas100' || !(r.initialStop < r.entry && r.entry < r.target) || r.adds?.length)) {
+        throw Error('Invalid X ORB replay');
+      }
+    }
     const daily = new Map();
     for (const r of records) {
       const day = Math.floor(r.endT / 86400);
