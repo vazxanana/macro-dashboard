@@ -2880,6 +2880,8 @@ async function auditSignals(run,bars,options={}){
     dropSaturnLibrary();
     const request=saturnLibraryRequest,host=$('#saturnLibraryFiles'),error=$('#saturnLibraryError');
     const canRead=()=>request===saturnLibraryRequest&&tabNow==='saturn-library'&&ME?.account?.u==='owner';
+    // opened from its link, the page can get here before its deferred scripts: wait for them instead of giving up
+    if(!window.AureumCompanionLibrary&&document.readyState!=='complete'){window.addEventListener('load',function(){if(canRead())loadSaturnLibrary();},{once:true});return;}
     const library=saturnLibraryMount=window.AureumCompanionLibrary?.mountFiles({panel:host,api,name:'Saturn',account:'owner',canRead});
     if(!library){error.hidden=false;error.textContent='The private library did not load. Reload Astraea to try again.';return;}
     library.load().catch(function(e){if(!canRead())return;host.replaceChildren();error.hidden=false;error.textContent=e.status===401||e.status===403?'Sign in again to open your private library.':'The private library could not be loaded. Select Refresh documents to try again.';});
