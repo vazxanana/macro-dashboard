@@ -39,7 +39,8 @@ plot(ta.ema(c.last(),3))`;
  assert.deepEqual(HTF.requirements(source,base),[{symbol:'self',sec:60}]);
  const r=run(source,outer,rows);
  for(const p of r.plots.slice(0,4))assert.deepEqual(p.v.slice(0,3),[5,2,5]);
- assert.deepEqual(r.plots.slice(4).map(p=>p.v[1]),[165,48,147.953125,480000,141]);
+ assert.deepEqual([4,5,7,8].map(i=>r.plots[i].v[1]),[165,48,480000,null]);
+ assert.ok(Math.abs(r.plots[6].v[1]-1775/12)<1e-9);
  assert.notEqual(r.plots[6].v[1],r.plots[8].v[1]);
 });
 
@@ -73,10 +74,10 @@ test('empty compared data delivers four aligned empty arrays; a missing feed sti
 test('one to four intrabars retain the exact rolling indicator warmup without synthetic candles',()=>{
  // Calculated from closes 101,102,105,110 and ranges 3,3,4,6.
  const expected=[
-  [101,null,null,null],
-  [101.5,null,null,1],
-  [103.25,308/3,10/3,3],
-  [106.625,317/3,38/9,5],
+  [null,null,null,null],
+  [null,null,null,1],
+  [308/3,308/3,10/3,3],
+  [319/3,317/3,38/9,5],
  ];
  for(let n=1;n<=4;n++){
   const columns=run(warmup,outer,lower.slice(0,n)).plots.map(p=>p.v);
@@ -89,7 +90,7 @@ test('one to four intrabars retain the exact rolling indicator warmup without sy
   }
  }
  const shortScalar='indicator("Scalar")\nprojected = request.security_lower_tf(syminfo.tickerid,"1",ta.ema(close,3))\nplot(projected.size() > 0 ? projected.first() : na)';
- assert.equal(run(shortScalar,outer,lower.slice(0,1)).plots[0].v[0],101);
+ assert.equal(run(shortScalar,outer,lower.slice(0,1)).plots[0].v[0],null);
 });
 test('requested change stays lower-only and original chart/regular security minimums remain',()=>{
  const htf='indicator("Higher")\nplot(request.security(syminfo.tickerid,"15",ta.change(close)))';

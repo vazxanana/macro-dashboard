@@ -2238,4 +2238,10 @@ The three left need open interest, volume data in a form this test feed lacks, o
   getSeries. Written from their public names, not copied; a pasted source always wins and a note says ours is in use.
 - **na**: reading a list or an object that is na gives na with a note instead of stopping. TradingView stops there.
 - Unchanged: the future is never shown to match a chart; no feed reads na and is named; the plain engine (no `openScripts`) keeps its refusals.
+- **Values checked against bar-by-bar measurements of TradingView** that another open project documents (read, not copied; we have not measured
+  TradingView ourselves). `ta.swma` had wrong weights (now 1, 2, 2, 1). `ta.ema` starts as the average of its first `length` values, so it, MACD, TSI and
+  Keltner draw later and differ on the first candles. `ta.hma` rounds its last length down. Also changed: `ta.wma`, `ta.highest` / `lowest` over
+  gaps, `ta.percentile_linear_interpolation`, `ta.cross` from equal values, flat `ta.stoch` / `ta.cci` (na), `math.round` of negative halves.
+  `ta.rising` / `falling` stay as the reference manual words them, although those measurements read them as every step in a row.
+- **Pasted code**: chat fences, odd spaces, curly quotes and long dashes outside text are read as the plain characters.
 Cannot run: invite-only scripts, a library without its source, footprint data. Tests: `tests/pine-any-script.test.cjs`.

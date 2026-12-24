@@ -8,11 +8,12 @@ const run=(body,rows,opts={})=>MS.run('pine','//@version=6\nindicator("Rolling t
 }),{baseSec:60,...opts});
 const plots=r=>r.plots.map(p=>p.v);
 test('Keltner returns EMA basis and bands and switches between true and high-low range',()=>{
-  const r=run('[b,u,l] = ta.kc(close, 2, 1)\n[c,v,w] = ta.kc(series=close,length=2,mult=1,useTrueRange=false)\nplot(b)\nplot(u)\nplot(l)\nplot(v)\nplot(w)',[[10,11,9,10],[14,15,13,14]]);
-  assert.deepEqual(plots(r).map(v=>v[0]),[10,null,null,12,8]);
+  const r=run('[b,u,l] = ta.kc(close, 2, 1)\n[c,v,w] = ta.kc(series=close,length=2,mult=1,useTrueRange=false)\nplot(b)\nplot(u)\nplot(l)\nplot(v)\nplot(w)',[[10,11,9,10],[14,15,13,14],[15,16,13,15]]);
+  assert.deepEqual(plots(r).map(v=>v[0]),[null,null,null,null,null]);
+  assert.deepEqual(plots(r).map(v=>v[1]),[12,null,null,14,10]);
   const eps=(a,b)=>assert.ok(Math.abs(a-b)<1e-12,[a,b]);
-  const last=plots(r).map(v=>v[1]);
-  [38/3,53/3,23/3,44/3,32/3].forEach((expected,i)=>eps(last[i],expected));
+  const last=plots(r).map(v=>v[2]);
+  [14,18,10,50/3,34/3].forEach((expected,i)=>eps(last[i],expected));
 });
 test('Keltner channel width is a ratio and yields na on a zero basis',()=>{
   assert.deepEqual(plots(run('plot(ta.kcw(close,1,2,false))',[[10,11,9,10],[0,2,0,0]])),[[0.8,null,null,null,null]]);
@@ -33,7 +34,7 @@ test('Nearest-rank quantiles select a member, skip na, and clamp to sample endpo
 });
 test('Linear interpolation produces non-member quantiles and waits for a complete window',()=>{
   const script='s = bar_index == 2 ? na : close\nplot(ta.percentile_linear_interpolation(s,4,25))';
-  assert.deepEqual(plots(run(script,[10,20,99,30,40,50,60])),[[null,null,null,null,null,null,37.5]]);
+  assert.deepEqual(plots(run(script,[10,20,99,30,40,50,60])),[[null,null,null,null,null,null,35]]);
   assert.throws(()=>run('plot(ta.percentile_linear_interpolation(close,1,101))',[10]),/Percentile must be a number/);
 });
 test('Percent rank compares the current sample to preceding samples and counts ties',()=>{

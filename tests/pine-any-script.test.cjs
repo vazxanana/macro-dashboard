@@ -70,3 +70,35 @@ test('what TradingView refuses stays refused, and the plain engine keeps its rul
   assert.throws(()=>run('a=array.from(1)¶plot(a.get(3))'),/out of bounds/);
   assert.throws(()=>P.run('pine','//@version=6\nindicator("t")\nplot(timestamp(2024,13,1,0,0))',B,{}),/Invalid timestamp/);
 });
+test('code pasted from a chat or a web page: fences, odd spaces, curly quotes and long dashes',()=>{
+  assert.deepEqual(H.runScript('```pine\n//@version=6\nindicator(\u201ct\u201d)\nx\u00a0= 5 \u2212 2\u200b\nplot(x)\n```',B,P,3600,{},{market:'xau',scriptFirst:true}).plots[0].v.at(-1),3);
+  assert.equal(said('"a \u201cb\u201d \u2013 c"'),'a \u201cb\u201d \u2013 c');
+});
+test('na as a list index, an alert message or a corner of a box does not stop the script',()=>{
+  assert.deepEqual(last('a=array.from(1.,2.)¶int i=na¶a.set(i,9)¶plot(a.get(i))¶plot(a.get(1))'),[null,2]);
+  assert.deepEqual(last('string m=na¶alert(m)¶plot(1)'),[1]);
+  assert.deepEqual(last('chart.point p=na¶box.new(p,p,color.red)¶line.new(p,p)¶plot(1)'),[1]);
+});
+test('a function whose body is a switch, an if or a loop on the arrow line',()=>{
+  assert.deepEqual(last('f(x)=>switch x¶    1 => 10¶    => 20¶plot(f(1))¶plot(f(2))'),[10,20]);
+  assert.deepEqual(last('f(x)=>for i=0 to 3¶    x+i¶plot(f(2))'),[5]);
+});
+test('averages: values worked out by hand',()=>{
+  const near=(expr,want)=>{const got=run('n=bar_index+1.0¶s=bar_index==2?na:n*n¶plot('+expr+')').plots[0].v;want.forEach((x,i)=>x===null?assert.equal(got[i],null,expr+' '+i):assert.ok(Math.abs(got[i]-x)<1e-9,expr+' '+i+' '+got[i]));};
+  near('ta.swma(n*n)',[null,null,null,(1+8+18+16)/6]);
+  near('ta.ema(n*n,3)',[null,null,14/3,31/3,53/3]);
+  near('ta.ema(s,2)',[null,2.5,null,2.5+(16-2.5)*2/3]);
+  near('ta.wma(s,2)',[null,3,null,(4+32)/3,(16+50)/3]);
+  near('ta.highest(s,2)',[null,4,4,16,25]);
+  near('ta.highestbars(-n,3)',[null,null,-2,-2]);
+  near('ta.percentile_linear_interpolation(n,4,25)',[null,null,null,1.5,2.5]);
+});
+test('crosses are measured from the last candle where both had a value',()=>{
+  const at=expr=>run('a=bar_index==1?na:bar_index<2?1.:3.¶e=bar_index<3?2.:3.¶plot('+expr+'?1:0)').plots[0].v.slice(0,3);
+  assert.deepEqual(at('ta.crossover(a,2)'),[0,0,1]);assert.deepEqual(at('ta.cross(a,2)'),[0,0,1]);
+  const flat=expr=>run('a=bar_index<2?2.:3.¶plot('+expr+'?1:0)').plots[0].v.slice(0,4);
+  assert.deepEqual(flat('ta.crossover(a,2)'),[0,0,1,0]);assert.deepEqual(flat('ta.cross(a,2)'),[0,0,0,0]);
+});
+test('rounding: half goes away from zero',()=>{
+  assert.deepEqual(last('plot(math.round(-2.5))¶plot(math.round(2.5))¶plot(math.round(1.005,2))¶plot(math.round(-1.25,1))¶plot(math.round(3.999,2))¶plot(math.round(12.3456,3))'),[-3,3,1.01,-1.3,4,12.346]);
+});

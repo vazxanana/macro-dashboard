@@ -72,14 +72,24 @@ globalThis.window=globalThis;
   // ordinary text whose closing mark stands on a later, indented line is one line of text. Each becomes an ordinary one-line string and
   // the lines it used are left empty after it, so an error still names the right line.
   function pineText(code) {
-    code = String(code).replace(/\r\n?/g, '\n');
-    if (!/"|'/.test(code)) return code;
+    code = String(code).replace(/\r\n?|\u2028|\u2029/g, '\n').replace(/^\uFEFF/, '');
+    // what a copy from a web page or a chat brings along: code fences around the script (the lines stay, so line numbers hold)
+    code = code.replace(/^(\s*)```[\w-]*[ \t]*(?=\n)/, '$1').replace(/\n[ \t]*```[ \t]*(\s*)$/, '\n$1');
+    var odd = /[\u00A0\u2000-\u200D\u2060\u202F\u3000\uFEFF\u2212\u2013\u201C\u201D\u2018\u2019]/.test(code);
+    if (!odd && !/"|'/.test(code)) return code;
     var out = '', i = 0, n = code.length, owed = 0;
     var put = function (t) { return '"' + t.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\t/g, '\\t') + '"'; };
     while (i < n) {
       var c = code[i];
       if (c === '\n') { out += '\n'.repeat(owed + 1); owed = 0; i++; continue; }
       if (c === '/' && code[i + 1] === '/') { var stop = code.indexOf('\n', i); if (stop < 0) stop = n; out += code.slice(i, stop); i = stop; continue; }
+      if (odd) { // spaces no one can see, a typographic minus and curly quotes, outside text only
+        if (/[\u00A0\u2000-\u200A\u202F\u3000]/.test(c)) { out += ' '; i++; continue; }
+        if (/[\u200B-\u200D\u2060\uFEFF]/.test(c)) { i++; continue; }
+        if (c === '\u2212' || c === '\u2013') { out += '-'; i++; continue; }
+        var curly = /[\u201C\u201D]/.test(c) ? /[\u201C\u201D"]/ : /[\u2018\u2019]/.test(c) ? /[\u2018\u2019']/ : null;
+        if (curly) { var z = i + 1; while (z < n && code[z] !== '\n' && !curly.test(code[z])) z++; if (code[z] !== '\n' && z < n) { out += '"' + code.slice(i + 1, z).replace(/"/g, '\\"') + '"'; i = z + 1; continue; } }
+      }
       if (c !== '"' && c !== "'") { out += c; i++; continue; }
       var three = c + c + c;
       if (code.startsWith(three, i)) {
@@ -139,11 +149,19 @@ globalThis.window=globalThis;
       });
       // cond => a := 1, b := 2 and f() => x = 1, x + 1: what stands after the arrow is a block of its own
       var arrow = -1, dp = 0, nest = 0; parts[0].forEach(function (t, at) { if (t.t !== 'op' || arrow >= 0) return; if (t.v === '(' || t.v === '[') dp++; else if (t.v === ')' || t.v === ']') dp--; else if (t.v === '=>' && !dp) arrow = at; });
-      if (arrow >= 0 && arrow < parts[0].length - 1 && (parts.length > 1 || topAssign(parts[0].slice(arrow + 1)) >= 0)) {
+      if (arrow >= 0 && arrow < parts[0].length - 1 && parts[0][arrow + 1].v !== 'for' && (parts.length > 1 || topAssign(parts[0].slice(arrow + 1)) >= 0)) {
         lines.push({ ind: Math.floor(ind / 4), toks: parts[0].slice(0, arrow + 1), ln: parts[0][0].ln || ln });
         parts[0] = parts[0].slice(arrow + 1); nest = 1;
       }
       parts.forEach(function (T) { if (T.length) lines.push({ ind: Math.floor(ind / 4) + nest, toks: T, ln: T[0].ln || ln }); });
+    }
+    // f(x) => switch x, with the branches under it: the switch is the function's block, so what is under it moves one step in
+    for (var li = 0; li < lines.length; li++) {
+      var LT = lines[li].toks, ar = -1, dd = 0;
+      for (var lq = 0; lq < LT.length - 1; lq++) { if (LT[lq].t !== 'op') continue; if (LT[lq].v === '(' || LT[lq].v === '[') dd++; else if (LT[lq].v === ')' || LT[lq].v === ']') dd--; else if (LT[lq].v === '=>' && !dd) { ar = lq; break; } }
+      if (ar < 0 || LT[ar + 1].t !== 'id' || !/^(?:switch|if|for|while)$/.test(LT[ar + 1].v) || !lines[li + 1] || lines[li + 1].ind <= lines[li].ind) continue;
+      var li0 = lines[li].ind; for (var lj = li + 1; lj < lines.length && (lines[lj].ind > li0 || lines[lj].ind === li0 && lines[lj].toks[0].v === 'else'); lj++) lines[lj].ind++;
+      lines.splice(li + 1, 0, { ind: li0 + 1, toks: LT.slice(ar + 1), ln: LT[ar + 1].ln || lines[li].ln }); lines[li].toks = LT.slice(0, ar + 1);
     }
     function P(toks) { // expression parser over one token list
       var p = 0, ln = toks.length ? toks[0].ln : 0;
@@ -1194,34 +1212,52 @@ globalThis.window=globalThis;
         }
         return (st.smaSum+st.smaCorrection)/len;
       },
-      // Pine EMA starts at the first valid sample. The explicit smoothing
-      // coefficient selects Wilder's RMA, which needs a full SMA seed.
+      // Both averages start as the plain average of their first `len` values, as on
+      // TradingView, and skip a candle with no value. An explicit smoothing
+      // coefficient selects Wilder's RMA.
       ema: function (st,v,len,alpha) {
         windowLength(len);
-        if(v==null)return st.v??null;
+        if(v==null)return null;
         if(st.v==null){
-          if(alpha==null)return st.v=v;
           st.s=(st.s||0)+v;
           st.c=(st.c||0)+1;
           if(st.c<len)return null;
           return st.v=st.s/st.c;
         }
         var k=alpha??(2/(len+1));
-        return st.v=v*k+st.v*(1-k);
+        return st.v=alpha==null?st.v+k*(v-st.v):v*k+st.v*(1-k);
       },
       // Keep chronological history independent of the currently requested length.
       // Series lengths can expand again after any number of short windows.
       pushHistory: function (st,v) { var q=st.history||(st.history=[]),i=st.historyNext||0;q[i]=v;st.historyNext=(i+1)%5001;return q; },
       prev: function (st,v,len) { windowLength(len);var q=T.pushHistory(st,v);return q.length>len?q[(st.historyNext-1-len+5001)%5001]:null; },
+      // The window is the last `len` candles that had a value; a candle without one
+      // keeps the answer of the window as it stands.
       extreme: function (st,v,len,highest,offset) {
-        chargeWindow(len);var q=T.pushHistory(st,v);if(q.length<len)return null;
+        chargeWindow(len);
+        var vals=st.exValues||(st.exValues=[]),bars=st.exBars||(st.exBars=[]),next=st.exNext||0;
+        if(v!==null){
+          var last=(next+4999)%5000;
+          if(vals.length&&bars[last]===bar)vals[last]=v;
+          else{vals[next]=v;bars[next]=bar;st.exNext=next=(next+1)%5000;}
+        }
+        if(bar<len-1||!vals.length)return null;
         var edge=null,at=null;
-        for(var i=1;i<=len;i++){
-          var x=q[(st.historyNext-i+5001)%5001];
-          if(x==null){if(!offset)return null;continue;}
-          if(edge===null||(highest?x>edge:x<edge)){edge=x;at=1-i;}
+        for(var i=1,most=Math.min(len,vals.length);i<=most;i++){
+          var slot=(next-i+5000)%5000,x=vals[slot];
+          if(edge===null||(highest?x>edge:x<edge)){edge=x;at=bars[slot]-bar;}
         }
         return offset?at:edge;
+      },
+      // Weighted average: a gap inside the window counts as the value before it.
+      wma: function (st,v,len) {
+        chargeWindow(len);
+        if(v!==null){st.last=v;st.seen=(st.seen||0)+1;}
+        var q=T.pushHistory(st,st.last===undefined?null:st.last);
+        if(v===null||st.seen<len)return null;
+        var total=0;
+        for(var i=0;i<len;i++)total+=q[(st.historyNext-len+i+5001)%5001]*(i+1);
+        return total/(len*(len+1)/2);
       },
       sub: function (st, k) { return st[k] || (st[k] = {}); }
     };
@@ -1408,10 +1444,22 @@ globalThis.window=globalThis;
           }
           return weights > 0 ? weighted / weights : null;
         }
-        case 'wma': case 'vwma': case 'swma': case 'hma': { len = name === 'swma' ? 4 : a(1, 'length'); v = num(a(0, 'source'));
-          if (name === 'hma') { var h1 = T.sub(st, 'a'), h2 = T.sub(st, 'b'), h3 = T.sub(st, 'c'), wm = function (s2, val, L) { var q = T.win(s2, val, L, fixedLength(1)); if (q.length < L) return null; var s = 0, d = L * (L + 1) / 2; for (var i = 0; i < L; i++) { if (q[i] == null) return null; s += q[i] * (i + 1); } return s / d; }; x = wm(h1, v, Math.max(1, Math.floor(len / 2))); y = wm(h2, v, len); return wm(h3, x == null || y == null ? null : 2 * x - y, Math.max(1, Math.round(Math.sqrt(len)))); }
-          var q = T.win(st, name === 'vwma' ? (v == null || !isNum(b.volume) || b.volume < 0 ? null : [v, b.volume]) : v, len, name==='swma'||fixedLength(1)); if (q.length < len) return null; var s = 0, d = 0;
-          for (var i = 0; i < len; i++) { if (q[i] == null) return null; if (name === 'vwma') { s += q[i][0] * q[i][1]; d += q[i][1]; } else { s += q[i] * (i + 1); d += i + 1; } } return d ? s / d : null; }
+        case 'wma': return T.wma(st, num(a(0, 'source')), a(1, 'length'));
+        case 'hma': {
+          v = num(a(0, 'source')); len = windowLength(a(1, 'length'));
+          x = T.wma(T.sub(st, 'a'), v, Math.max(1, Math.floor(len / 2))); y = T.wma(T.sub(st, 'b'), v, len);
+          return T.wma(T.sub(st, 'c'), x === null || y === null ? null : 2 * x - y, Math.max(1, Math.floor(Math.sqrt(len))));
+        }
+        case 'swma': {
+          var four = T.win(st, num(a(0, 'source')), 4, true);
+          return four.length < 4 || four.some(function (z) { return z == null; }) ? null : (four[0] + 2 * four[1] + 2 * four[2] + four[3]) / 6;
+        }
+        case 'vwma': {
+          len = a(1, 'length'); v = num(a(0, 'source'));
+          var q = T.win(st, v == null || !isNum(b.volume) || b.volume < 0 ? null : [v, b.volume], len, fixedLength(1)); if (q.length < len) return null; var s = 0, d = 0;
+          for (var i = 0; i < len; i++) { if (q[i] == null) return null; s += q[i][0] * q[i][1]; d += q[i][1]; }
+          return d ? s / d : null;
+        }
         case 'stdev': case 'variance': case 'dev': case 'range': {len=a(1,'length');var q2=T.valid(st,num(a(0,'source')),len);if(!q2)return null;if(name==='range')return Math.max(...q2)-Math.min(...q2);var mm=q2.reduce((sum,z)=>sum+z,0)/len;if(name==='dev')return q2.reduce((sum,z)=>sum+Math.abs(z-mm),0)/len;var denom=a(2,'biased',true)?len:len-1;if(!denom)return null;var variance=q2.reduce((sum,z)=>sum+(z-mm)*(z-mm),0)/denom;return name==='variance'?variance:Math.sqrt(variance);}
         case 'kc': case 'kcw': {
           v=num(a(0,'series'));len=a(1,'length');
@@ -1499,7 +1547,8 @@ globalThis.window=globalThis;
           if(steps>BUDGET)throw fail('The script takes too long to run');
           samples.sort(function(x,y){return x-y;});
           if(name==='percentile_nearest_rank')return samples[Math.max(0,Math.ceil(len*percentile/100)-1)];
-          var position=(len-1)*percentile/100, lower=Math.floor(position), upper=Math.ceil(position);
+          var position=Math.min(len-1,Math.max(0,len*percentile/100-.5));if(Math.abs(position-Math.round(position))<1e-9)position=Math.round(position);
+          var lower=Math.floor(position), upper=Math.ceil(position);
           if(lower===upper)return samples[lower];
           var fraction=position-lower;
           return num(samples[lower]*(1-fraction)+samples[upper]*fraction);
@@ -1534,7 +1583,15 @@ globalThis.window=globalThis;
         case 'rsi': { v = num(a(0, 'source')); len = a(1, 'length'); x = st.p; st.p = v; if (v == null || x == null) return null; var u = T.ema(T.sub(st, 'u'), Math.max(v - x, 0), len, 1 / len), dn = T.ema(T.sub(st, 'd'), Math.max(x - v, 0), len, 1 / len); return u == null || dn == null ? null : dn === 0 ? 100 : 100 - 100 / (1 + u / dn); }
         case 'tr': return trueRange(c? a(0,'handle_na',false)===true:false);
         case 'atr': len = a(0, 'length'); return T.ema(st, trueRange(true), len, 1 / len);
-        case 'crossover': case 'crossunder': case 'cross': { x = num(a(0,'source1')); y = num(a(1,'source2')); var px = st.x, py = st.y; st.x = x; st.y = y; if (x == null || y == null || px == null || py == null) return false; var up = x > y && px <= py, dnn = x < y && px >= py; return name === 'crossover' ? up : name === 'crossunder' ? dnn : up || dnn; }
+        case 'crossover': case 'crossunder': case 'cross': {
+          // measured against the last candle where both had a value; ta.cross needs a side to come from
+          x = num(a(0,'source1')); y = num(a(1,'source2'));
+          if (x == null || y == null) return false;
+          var side = x > y ? 1 : x < y ? -1 : 0, was = st.side, from = st.from || 0;
+          st.side = side; if (side) st.from = side;
+          if (name === 'cross') return side !== 0 && from === -side;
+          return was !== undefined && (name === 'crossover' ? side > 0 && was <= 0 : side < 0 && was >= 0);
+        }
         case 'dmi': {var dl=windowLength(a(0,'diLength')),al=windowLength(a(1,'adxSmoothing'));if(!bar)return [null,null,null];var upMove=b.high-B[bar-1].high,downMove=B[bar-1].low-b.low;var tr=T.ema(T.sub(st,'tr'),trueRange(true),dl,1/dl),plus=T.ema(T.sub(st,'plus'),upMove>downMove&&upMove>0?upMove:0,dl,1/dl),minus=T.ema(T.sub(st,'minus'),downMove>upMove&&downMove>0?downMove:0,dl,1/dl);if(tr==null||plus==null||minus==null)return [null,null,null];var pd=tr?100*plus/tr:0,md=tr?100*minus/tr:0,dx=pd+md?100*Math.abs(pd-md)/(pd+md):0;return [pd,md,T.ema(T.sub(st,'adx'),dx,al,1/al)];}
         case 'macd': { v = num(a(0, 'source')); var f = T.ema(T.sub(st, 'f'), v, a(1, 'fastlen')), sl = T.ema(T.sub(st, 's'), v, a(2, 'slowlen')), mc = f == null || sl == null ? null : f - sl, sg = mc == null ? null : T.ema(T.sub(st, 'g'), mc, a(3, 'siglen')); return [mc, sg, mc == null || sg == null ? null : mc - sg]; }
         case 'bb': case 'bbw': {
@@ -1557,8 +1614,8 @@ globalThis.window=globalThis;
           var lo=T.extreme(T.sub(st,'lo'),b.low,len,false,false);
           return hi===null||lo===null||hi===lo?null:-100*(hi-b.close)/(hi-lo);
         }
-        case 'stoch': { v = num(a(0)); len = a(3, 'length'); var qh = T.win(T.sub(st, 'h'), num(a(1)), len, fixedLength(3)), ql = T.win(T.sub(st, 'l'), num(a(2)), len, fixedLength(3)); if (qh.length < len || v == null) return null; var hi = Math.max.apply(null, qh), lo = Math.min.apply(null, ql); return hi > lo ? 100 * (v - lo) / (hi - lo) : 0; }
-        case 'cci': { v = num(a(0, 'source')); len = a(1, 'length'); var q6 = T.win(st, v, len, fixedLength(1)); if (q6.length < len || q6.some(function (z) { return z == null; })) return null; var m6 = q6.reduce(function (s3, z) { return s3 + z; }, 0) / len, d6 = q6.reduce(function (s3, z) { return s3 + Math.abs(z - m6); }, 0) / len; return d6 ? (v - m6) / (0.015 * d6) : 0; }
+        case 'stoch': { v = num(a(0)); len = a(3, 'length'); var qh = T.win(T.sub(st, 'h'), num(a(1)), len, fixedLength(3)), ql = T.win(T.sub(st, 'l'), num(a(2)), len, fixedLength(3)); if (qh.length < len || v == null) return null; var hi = Math.max.apply(null, qh), lo = Math.min.apply(null, ql); return hi > lo ? 100 * (v - lo) / (hi - lo) : null; }
+        case 'cci': { v = num(a(0, 'source')); len = a(1, 'length'); var q6 = T.win(st, v, len, fixedLength(1)); if (q6.length < len || q6.some(function (z) { return z == null; })) return null; var m6 = q6.reduce(function (s3, z) { return s3 + z; }, 0) / len, d6 = q6.reduce(function (s3, z) { return s3 + Math.abs(z - m6); }, 0) / len; return d6 ? (v - m6) / (0.015 * d6) : null; }
         case 'cum': v = num(a(0,'source')); st.s = (st.s || 0) + (v || 0); return st.s;
         case 'barssince': if (a(0)) st.c = 0; else if (st.c != null) st.c++; return st.c == null ? null : st.c;
         case 'valuewhen': {
@@ -1593,7 +1650,7 @@ globalThis.window=globalThis;
           var spread = mult * Math.sqrt(Math.max(0, st.m2 / st.weight));
           return [avg, avg + spread, avg - spread];
         }
-        case 'supertrend': { var fac = a(0, 'factor'); len = a(1, 'atrPeriod'); var atr = T.ema(T.sub(st, 'a'), trueRange(true), len, 1 / len); if (atr == null) return [null, null]; var mid = (b.high + b.low) / 2, ub = mid + fac * atr, lb = mid - fac * atr, pc = bar ? B[bar - 1].close : b.close; if (st.ub != null) { ub = ub < st.ub || pc > st.ub ? ub : st.ub; lb = lb > st.lb || pc < st.lb ? lb : st.lb; } var dir = st.dir == null ? 1 : st.dir === 1 ? (b.close > ub ? -1 : 1) : (b.close < lb ? 1 : -1); st.ub = ub; st.lb = lb; st.dir = dir; return [dir === -1 ? lb : ub, dir]; }
+        case 'supertrend': { var fac = a(0, 'factor'); len = a(1, 'atrPeriod'); var atr = T.ema(T.sub(st, 'a'), trueRange(true), len, 1 / len); if (atr == null) return [null, 1]; var mid = (b.high + b.low) / 2, ub = mid + fac * atr, lb = mid - fac * atr, pc = bar ? B[bar - 1].close : b.close; if (st.ub != null) { ub = ub < st.ub || pc > st.ub ? ub : st.ub; lb = lb > st.lb || pc < st.lb ? lb : st.lb; } var dir = st.dir == null ? 1 : st.dir === 1 ? (b.close > ub ? -1 : 1) : (b.close < lb ? 1 : -1); st.ub = ub; st.lb = lb; st.dir = dir; return [dir === -1 ? lb : ub, dir]; }
         case 'pivothigh': case 'pivotlow': {
           var explicit=optionalSource(c,['leftbars','rightbars'],name);
           var left=a(explicit?1:0,'leftbars'),right=a(explicit?2:1,'rightbars');
@@ -1818,7 +1875,7 @@ globalThis.window=globalThis;
     function collection(f,c,a){
       const names=PINE_ARGS[f.replace(/^(\w+\.new)_.*/,'$1')];if(names&&c.k==='call'){const plain=a;a=(i,nm,d)=>plain(i,i>=0&&names[i]&&c.named[names[i]]!==undefined?names[i]:nm,d);}
       if(transient&&!realtimeCollectionUndo)throw fail('Historical fill recalculation cannot roll back collection objects',c.ln);
-      const open=opts.openScripts===true,limit=open?100000:10000,integer=(v,min,max)=>{if(!Number.isInteger(v)||v<min||v>max)throw fail('Collection index or size out of bounds',c.ln);return v;};
+      const open=opts.openScripts===true,limit=open?100000:10000,integer=(v,min,max)=>{if(open&&Number.isFinite(v))v=Math.trunc(v);if(!Number.isInteger(v)||v<min||v>max)throw fail('Collection index or size out of bounds',c.ln);return v;};
       const scalar=v=>{if(v!==null&&!['number','string','boolean'].includes(typeof v)&&(updatesByBar||!(v&&(v.udt||v.enumType||v.drawing))))throw fail('Unsupported collection value',c.ln);return v;};
       const charge=n=>{steps+=n;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);};
       const kind=f.split('.')[0],op=f.split('.')[1];
@@ -2004,6 +2061,7 @@ globalThis.window=globalThis;
           const index=integer(a(1),c.pineVersion>=6?-v.length:0,v.length-(insert?0:1));
           return index<0?v.length+index:index;
         };
+        if(open&&(op==='get'||op==='set')&&a(1)==null){noteOnce('naindex','A list was read at an index that is na on some candles; those reads give na.');return null;}
         switch(op){case 'size':return v.length;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(2));return null;case 'push':case 'unshift':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);if(op==='push')v.push(scalar(a(1)));else{charge(v.length);v.unshift(scalar(a(1)));}return null;case 'pop':case 'shift':if(!v.length)throw fail('Empty array',c.ln);if(op==='shift')charge(v.length);return op==='pop'?v.pop():v.shift();case 'clear':v.length=0;return null;case 'first':case 'last':if(!v.length)throw fail('Empty array',c.ln);return v[op==='first'?0:v.length-1];case 'insert':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);charge(v.length);v.splice(ix(true),0,scalar(a(2)));return null;case 'remove':charge(v.length);return v.splice(ix(),1)[0];case 'copy':charge(v.length);return {collection:'array',v:v.slice()};case 'reverse':charge(v.length);v.reverse();return null;case 'concat':{const other=a(1);if(!other||other.collection!=='array')throw fail('Expected second array reference',c.ln);const length=other.v.length;if(v.length+length>limit)throw fail('Array size limit exceeded',c.ln);charge(length);for(let i=0;i<length;i++)v.push(other.v[i]);return q;}case 'includes':case 'indexof':charge(v.length);return op==='includes'?v.includes(a(1)):v.indexOf(a(1));case 'sum':case 'avg':{charge(v.length);if(v.some(x=>x!==null&&!isNum(x)))throw fail('Numeric array required',c.ln);const z=v.filter(isNum);if(!z.length)return null;const total=z.reduce((s,x)=>s+x,0);return op==='sum'?total:total/z.length;}}
       }
       if(kind==='map'){
@@ -2175,6 +2233,8 @@ globalThis.window=globalThis;
         a=function(i,nm,d){if(i<0)return raw(i,nm,d);if(!(i in memo))memo[i]=raw(i,undefined,undefined);return memo[i]!==undefined?memo[i]:raw(i>=0&&nm?9999:i,nm,d);};
         if(op0!=='new'){var target=a(0,'id'),pt=raw(1,'point');if(!target||!point(pt))return null;var keys=op0==='set_first_point'?['x1','y1']:op0==='set_second_point'?['x2','y2']:op0==='set_top_left_point'?['left','top']:op0==='set_bottom_right_point'?['right','bottom']:['x','y'];target[keys[0]]=target.xloc==='xloc.bar_time'?pt.fields.time:pt.fields.index;target[keys[1]]=pt.fields.price;return null;}
         var one=c.args.length?a(0):raw(-1,kind0==='line'?'first_point':kind0==='box'?'top_left':'point',null);
+        // both corners na (a point asked for before it exists): nothing to draw, and the colour after them is not a coordinate
+        if(opts.openScripts&&one==null&&kind0!=='label'&&c.args.length>1&&(a(1)==null||point(a(1)))&&(c.args.length<3||typeof a(2)==='string'))return null;
         if(point(one)){
           var pair=kind0!=='label',two=pair?(c.args.length>1?a(1):raw(-1,kind0==='line'?'second_point':'bottom_right',null)):null;if(pair&&!point(two))return null;
           var skip=pair?2:1,from=kind0==='label'?2:4,xl=raw(kind0==='box'?6:2,'xloc','xloc.bar_index'),xv=q=>xl==='xloc.bar_time'?q.fields.time:q.fields.index;
@@ -2580,10 +2640,13 @@ globalThis.window=globalThis;
           /^(sin|cos|tan|asin|acos|atan)$/.test(mf)?'angle':'number';
         var x=a(0,first);
         if (PINE_MATH[mf]) {var mv=isNum(x)?PINE_MATH[mf](x):null;return isNum(mv)?mv:null;}
-        if(mf==='round_to_mintick'){if(!(opts.mintick>0))throw fail('Set verified minimum tick size for math.round_to_mintick',c.ln);return isNum(x)?Math.round(x/opts.mintick)*opts.mintick:null;}
+        if(mf==='round_to_mintick'){if(!(opts.mintick>0))throw fail('Set verified minimum tick size for math.round_to_mintick',c.ln);if(!isNum(x))return null;const ticks=Math.abs(x)/opts.mintick;return (x<0?-1:1)*Math.floor(ticks+.5+1e-10)*opts.mintick;}
         if (mf === 'max' || mf === 'min' || mf === 'avg') { var vs = c.args.concat(Object.values(c.named)).map(function (q) { return ev(q, env); }); if (vs.some(function (q) { return !isNum(q); })) return null; return mf === 'avg' ? vs.reduce(function (s, q) { return s + q; }, 0) / vs.length : Math[mf].apply(null, vs); }
         if (mf === 'pow') { var y = a(1, 'exponent'); return isNum(x) && isNum(y) ? Math.pow(x, y) : null; }
-        if (mf === 'round') { var d = a(1, 'precision', 0); if (!isNum(x)) return null; var k = Math.pow(10, d); return Math.round(x * k) / k; }
+        if (mf === 'round') { var d = a(1, 'precision', 0); if (!isNum(x)) return null; if (!isNum(d) || d < 0) d = 0;
+          // half goes away from zero: -2.5 is -3
+          var whole = Math.floor(Math.abs(x)), k = Math.pow(10, Math.min(d, 16)), part = (Math.abs(x) - whole) * k, up = Math.floor(part) + (part - Math.floor(part) >= .5 - (d ? 1e-10 : 0) ? 1 : 0);
+          var rounded = Math.floor(d ? 0 : whole + up) || +(whole + up / k).toFixed(Math.min(16, Math.ceil(d))); return x < 0 ? -rounded || 0 : rounded; }
         if (mf === 'sum') { var st = S(c), q = T.valid(st, num(x), a(1, 'length')); if (!q) return null; return q.reduce(function (s, z) { return s + z; }, 0); }
         if(mf==='random')return moreCall(f,c,env,a);
         throw fail(f + ' is not supported', c.ln); }
@@ -2793,6 +2856,7 @@ globalThis.window=globalThis;
         case 'alert': case 'alertcondition': {
           var condition=f==='alert'||!!a(0,'condition');if(!condition)return null;
           var message=f==='alert'?a(0,'message'):a(2,'message',''),title=f==='alertcondition'?a(1,'title',''):'',freq=f==='alert'?a(1,'freq','alert.freq_once_per_bar'):'condition';
+          if(opts.openScripts&&(message===null||message===undefined)){noteOnce('naalert','An alert whose message was na was skipped.');return null;}
           if(typeof message!=='string'||typeof title!=='string')throw fail('Alert title and message must be strings',c.ln);
           if(!['condition','alert.freq_once_per_bar','alert.freq_once_per_bar_close','alert.freq_all'].includes(freq))throw fail('Unsupported alert frequency',c.ln);
           if(updatesByBar){
