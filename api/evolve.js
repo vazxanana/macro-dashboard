@@ -24,15 +24,17 @@ async function handle(req, res, d = {}) {
     if (!acct) return res.status(401).json({ error: 'sign in first' });
     if (acct.u !== 'owner') return res.status(404).json({ error: 'not found' });
     // Historical simulation only. This endpoint never changes the trading desk.
-    if (req.query?.portfolio === 'v4') {
+    const v5 = req.query?.portfolio === 'v5';
+    if (v5 || req.query?.portfolio === 'v4') {
       if (req.method !== 'GET') return res.status(405).json({ error: 'GET only' });
-      const summary = require('../council/obsidian-v4-replay.json');
-      const archive = d.archive || require('../council/obsidian-v4-private.json');
+      const summary = v5 ? null : require('../council/obsidian-v4-replay.json');
+      const archive = d.archive || (v5 ? require('../council/obsidian-v5-private.json') : require('../council/obsidian-v4-private.json'));
       if (req.query.chart != null) {
         const id = req.query.chart;
-        if (typeof id !== 'string' || !/^v4-\d+$/.test(id) || !archive.charts[id]) return res.status(404).json({ error: 'Chart unavailable' });
+        if (typeof id !== 'string' || !(v5 ? /^v5-\d+$/ : /^v4-\d+$/).test(id) || !archive.charts[id]) return res.status(404).json({ error: 'Chart unavailable' });
         return res.status(200).json({ candles: archive.charts[id] });
       }
+      if (v5) return res.status(200).json({ intradayDD: archive.intradayDD, records: archive.records });
       return res.status(200).json({ ...summary, records: archive.records });
     }
     if (req.method === 'GET') return res.status(200).json({ settings: view(await OS.newest(d.db, PATH, await read(env, f))), canWrite: !!d.db || !!writeTok(env) });
