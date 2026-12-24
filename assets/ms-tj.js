@@ -400,6 +400,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   // a new answer (the stream's or the poll's): a change of accounts or open trades redraws, a change of amounts only glides
   function applyBal(d) {
     BAL.data = d; BAL.at = Date.now(); BAL.err = null;
+    root.dispatchEvent(new CustomEvent('ms:bal', { detail: d }));   // Home's open risk (assets/desk-guard.js)
     const sig = JSON.stringify([d.linked, d.more, (d.accounts || []).map((a) => [a.id, a.error || '', a.currency, a.open, a.live, a.login, a.broker])]);
     if (sig !== BAL.sig) { BAL.sig = sig; drawChips(); if (popOpen()) drawPop(); if (J.shown) drawAccs(); }
     else for (const a of d.accounts || []) for (const f of ['b', 'f', 'e']) { const n = NUM.get(a.id + '|' + f); if (n) { n.t = valOf(a, f); if (n.v == null) n.v = n.t; } }

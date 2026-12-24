@@ -1192,7 +1192,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       const out = (t) => { try { res.write(t); } catch (e) { ac.abort(); } };
       out('retry: 2000\n\n');
       const more = Math.max(0, accounts.length - BALANCE_MAX), hb = setInterval(() => out('event: hb\ndata: 1\n\n'), 15e3);
-      try { await (d.liveStream || liveStream)({ env, WS, accessToken: rec.accessToken, accounts: accounts.slice(0, BALANCE_MAX), signal: ac.signal, life: d.liveLife, emitMs: d.liveEmit, pnlMs: d.livePnl,
+      try { await (d.liveStream || liveStream)({ env, WS, accessToken: rec.accessToken, accounts: accounts.slice(0, BALANCE_MAX), signal: ac.signal, detail: true, life: d.liveLife, emitMs: d.liveEmit, pnlMs: d.livePnl,
         write: (o) => out(`data: ${JSON.stringify({ linked: true, more, ...o })}\n\n`) }); }
       catch (e) { out(`event: error\ndata: ${JSON.stringify({ error: 'the live figures stopped' })}\n\n`); }
       finally { clearInterval(hb); slot(); try { res.end(); } catch (e) {} }

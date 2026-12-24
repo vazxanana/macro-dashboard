@@ -1491,3 +1491,14 @@ Owner, on the same video as the Liquid theme (`platform.md`): "The same journal"
 - **Candles** come from `/md/bars` when a card nears the screen; the window is on a grid so trades close together share one answer; one over a weekend reads further back;
   a trade held for days is drawn on slower candles until its entry fits. `mktOf` turns the broker's market name into ours; an unknown one says there are no candles.
 - **Daily / Weekly** (`periods`): money from the main currency only, trades left out are counted; weeks start on Monday. A day opens to its trades. Tests: `tests/liquid.test.mjs`.
+
+## Home: the broker warning and the open risk (24 Dec 2026, owner: "build them all, starting with the broker warning")
+The council's cTrader jobs stood still from 22 Dec 22:01 (their keys were missing from the repository's Secrets) and only a small chip and a phone message said so.
+- **The warning** (`assets/desk-guard.js` `broker`, `drawWarn`; owner only): first thing on Home, a red outline, since when, why and the steps to fix it. Read from `health.json` (a `ctrader/`
+  file marked bad) and `live/account.json` (older than two hours in the forex week, not when `live.on` is off). A health report older than three hours says nothing: that is the
+  stopped council's own pill. When V3's approval ran out (`obsidian-v3-all` answers `reconnect` or `not-linked`) it says so and links to Live. A failed read never clears it.
+- **Your open risk** (`risk`, `bets`): every open trade of the linked accounts, what the broker's own readings give if every stop were hit now, floating, a trade without a
+  stop, and "One bet": two or more markets on the same side of one currency, of metals, of share indices or of crypto. Live and demo, and different currencies, are never
+  added together; an unknown figure is said, never counted as zero. The owner's accounts come from the Live page's stream, one short look a minute while Home is on screen;
+  a member's from the chips' stream, which now sends each trade's stop (`detail: true`, their own accounts only; event `ms:bal`).
+- Display only: no order code. Tests: `tests/desk-guard.test.mjs`.
