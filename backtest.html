@@ -115,7 +115,7 @@
   .pos-h { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; } .pos-h .badge { text-transform: capitalize; } .pos-h .pnl { margin-left: auto; font: 600 14px var(--mono); } .pos-h small { color: var(--ink-faint); }
   .pos-l { display: grid; grid-template-columns: .9fr 1fr 1fr; gap: 6px; } .pos-l label { display: grid; gap: 2px; font-size: 10.5px; color: var(--ink-faint); } .pos-l input, .pos-l b { min-height: 28px; padding: 2px 4px; font: 500 11.5px var(--mono); width: 100%; min-width: 0; } .pos-l b { display: grid; align-items: center; color: var(--ink); } #open .pos-l input { width: 100%; }   /* the old table rule `#open input { width: 60px }` cut the stop and target to "4180." (QA sweep 11 Nov) */
   .pos-a { display: flex; flex-wrap: wrap; gap: 4px; } .pos-a .btn.sm { min-height: 26px; padding: 2px 8px; font-size: 11.5px; } .pos-a .btn.on { border-color: var(--accent); color: var(--accent); } .pos-a small { color: var(--ink-faint); font-size: 10.5px; align-self: center; }
-  .jsum { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 500 12.5px var(--mono); color: var(--ink-dim); margin-bottom: 8px; } .jsum b { color: var(--ink); } .tw thead th { position: sticky; top: 0; background: var(--panel); z-index: 1; } #jbody tr:nth-child(even) td { background: color-mix(in srgb, var(--neutral-soft) 50%, transparent); } #jbody tr:hover td { background: var(--accent-soft); }
+  .jsum { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 500 12.5px var(--mono); color: var(--ink-dim); margin-bottom: 8px; } .jsum b { color: var(--ink); } .tw thead th { position: sticky; top: 0; background: var(--panel); z-index: 1; } #jbody tr:hover td { background: var(--accent-soft); }
   .empty { display: grid; place-items: center; gap: 6px; padding: 26px 10px; color: var(--ink-faint); font-size: 13px; text-align: center; } .empty svg { width: 28px; height: 28px; stroke: var(--ink-faint); fill: none; stroke-width: 1.6; }
   /* split view (10 Nov): the main chart and up to three view panes in one grid; one chart = the old layout untouched (display: contents) */
   #panes { display: contents; } #panes:not([data-n="1"]) { display: grid; gap: 8px; --ph: min(62vh, 640px); min-width: 0; }
@@ -570,7 +570,7 @@
   .tabs .rep-btn { align-self: center; margin-bottom: 4px; }
   /* journal and statistics */
   th { text-transform: none; letter-spacing: 0; font-weight: 600; } .tw thead th { background: var(--panel); }
-  #jbody tr:nth-child(even) td { background: transparent; } #jbody tr:hover td { background: var(--au-surface-2); }
+  #jbody tr:hover td { background: var(--au-surface-2); }
   .chips button { border-radius: 8px; background: transparent; border-color: var(--line-strong); } .chips button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--au-accent); color: var(--ink); }
   .kpi { background: var(--au-well); border-color: var(--line); } .kpi b { font-weight: 650; letter-spacing: -.01em; }
   .vc { border-color: var(--line); background: var(--au-well); } .mini { background: var(--au-well); }
