@@ -48,10 +48,15 @@ function errText(ans) {
 }
 async function json(p, env, f) { try { const r = await readFile(p, env, f); return r.ok ? JSON.parse(r.buf.toString('utf8')) : null; } catch (e) { return null; } }
 // the desk's own data for the facts: the news wire and the veteran's gold readings (both optional: a missing file is no facts, not an error)
-async function context(env, f, d, nowMs) {
-  const read = d.read || ((p) => json(p, env, f)), [fc, vet] = await Promise.all([read('macro/forecast.json'), read('macro/veteran.json')]);
+// the headlines filed by market (council/market-news.mjs), each once; the dated releases of the next 45 days (council/events.mjs)
+function filed(n) { const m = n && n.markets && typeof n.markets === 'object' ? n.markets : {}, seen = new Set(); return Object.values(m).flat().filter((r) => r && typeof r.title === 'string' && !seen.has(r.title) && seen.add(r.title)); }
+async function upcoming(nowMs) {
+  try { const E = await import('../council/events.mjs'), CC = { US: 'USD', EU: 'EUR', EZ: 'EUR', JP: 'JPY' }; return E.eventsBetween(nowMs / 1000, nowMs / 1000 + 45 * 86400).map((e) => ({ title: e.title, at: new Date(e.t * 1000).toISOString(), country: CC[e.country] || e.country })); } catch (e) { return []; }
+}
+async function context(env, f, d, nowMs, lite) {   // lite: the panel beside a chart (api/desk-facts.js) needs the first two files only
+  const read = d.read || ((p) => json(p, env, f)), [fc, vet, snapshot, rates, us, world, news, events] = await Promise.all([...['macro/forecast.json', 'macro/veteran.json', 'snapshot.json', 'macro/cbrates.json', 'macro/us-economy.json', 'macro/world.json', 'macro/market-news.json'].map((p, i) => (lite && i > 1 ? null : read(p))), lite ? [] : upcoming(nowMs)]);
   const week = vet && vet.outlook && vet.outlook.week && Array.isArray(vet.outlook.week.list) ? vet.outlook.week.list : [];
-  return { day: dayOf(nowMs), press: Array.isArray(fc && fc.press) ? fc.press : [], claims: week.filter((x) => x && x.asset === 'gold') };
+  return { day: dayOf(nowMs), press: [...(Array.isArray(fc && fc.press) ? fc.press : []), ...filed(news)], live: { snapshot, rates, us, world, events }, claims: week.filter((x) => x && x.asset === 'gold') };
 }
 
 async function handle(req, res, d = {}) {
@@ -82,7 +87,7 @@ async function handle(req, res, d = {}) {
       : res.status(200).json({ state: 'refused', message: 'The answer to this question did not pass the checks, and it is not asked again.', why: old.refused || [] });
     if (used(acct.u, nowMs) >= lim) return res.status(200).json({ state: 'limit', message: `You have asked ${lim} times today: ask again tomorrow (UTC).` });
     count(acct.u, nowMs);
-    const ask = { system: q.system, prompt: q.prompt, cap: 'feature', maxTokens: LLM.featureCap(env.DESKCHAT_LLM_MAX_TOKENS, MAX_OUT), long: true, cacheSystem: true, schema: q.schema, schemaName: 'desk_answer', check: (t) => M.parseAnswer(t, q) };
+    const ask = { system: q.system, prompt: q.prompt, cap: 'feature', maxTokens: LLM.featureCap(env.DESKCHAT_LLM_MAX_TOKENS, MAX_OUT), long: true, cacheSystem: true, schema: q.schema, schemaName: 'desk_answer', brisk: true, check: (t) => M.parseAnswer(t, q) };
     const t0 = clock();
     let ans = await (d.complete || FREE.complete)(ask, { ...d, env: llmEnv(env), store });
     ans = LLM.cutAtCap(ans, 'DESKCHAT_LLM_MAX_TOKENS');

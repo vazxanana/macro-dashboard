@@ -74,3 +74,32 @@ test('the site hands over its inference only through the counted lane', () => {
   const w = readFileSync(new URL('../cloudflare/src/worker.mjs', import.meta.url), 'utf8'); assert.equal((w.match(/\benv\.AI\b/g) || []).length, 1); assert.match(w, /freeAi\.use\(\{ ai: env\.AI, db: env\.STORE_DB \}\)/); assert.doesNotMatch(w, /toMarkdown/);
   assert.equal(existsSync(new URL('../cloudflare/src/ai-binding.mjs', import.meta.url)), false);
 });
+
+test('chat answers think shorter when the setting says so; other work is left alone', async () => {
+  const s = setup(() => say('{"reply":"x"}'), { FREE_AI_CLOUDFLARE_EFFORT: 'low' }); await F.ask({ ...ask, brisk: true }, s.d); await F.ask(ask, s.d);
+  assert.equal(s.sent[0][1].reasoning_effort, 'low'); assert.equal('reasoning_effort' in s.sent[1][1], false);
+  const t = setup(() => say('x'), { FREE_AI_CLOUDFLARE_EFFORT: 'anything' }); await F.ask({ ...ask, brisk: true }, t.d); assert.equal('reasoning_effort' in t.sent[0][1], false);
+});
+const LIVE = { day: '2026-12-24', press: [], claims: [{ claim: 'PRIVATE CLAIM', p: 0.5 }], live: { snapshot: { at: '2026-12-24T18:53:21.000Z', markets: { xau: { label: 'XAU/USD', price: 3210.4 } } }, rates: { rates: { USD: { bank: 'Federal Reserve', rate: 4.125, changed: '2026-12-10', chg: 25, asOf: '2026-12-15' } } },
+  us: { fed: { lo: 4, hi: 4.25 }, econ: { cpi: { label: 'CPI', sub: 'over a year', unit: '%', v: 3.7, date: '2026-11-01', prev: 3.6 } } }, events: [{ title: 'Jobless Claims', at: '2026-12-31T13:30:00Z', country: 'USD' }, { title: 'CPI', at: '2027-01-13T13:30:00Z', country: 'USD' }, { title: 'CPI', at: '2027-02-11T13:30:00Z', country: 'USD' }] } };
+test('the facts say what stands now, each with its time, and which week a release is in', () => {
+  const f = M.buildRequest({ question: 'What moves gold?' }, LIVE).factsText;
+  assert.match(f, /XAU\/USD 3,210, read 2026-12-24 18:53 UTC/); assert.match(f, /4% to 4\.25% as published up to 2026-12-15, last changed 2026-12-10 \(raised by 25 basis points\)/); assert.match(f, /CPI \(over a year\): 3\.7% for 2026-11/);
+  assert.match(f, /Jobless Claims \(USD\), due 2026-12-31 13:30 UTC, in 7 days, next week/); assert.match(f, /CPI \(USD\), due 2027-01-13 13:30 UTC, in 20 days\n/); assert.doesNotMatch(f, /2027-02-11/);
+  assert.match(M.buildRequest({ question: 'What moves gold?' }, { day: '2026-12-24' }).factsText, /Gold/i);
+});
+test('a wrong figure takes its own sentence or point out; figures written the Portuguese way are read; an instruction refuses everything', () => {
+  const q = M.buildRequest({ question: 'What moves gold?' }, LIVE), go = (answer, points = []) => M.parseAnswer(JSON.stringify({ answer, points, sources: [] }), q);
+  const a = go('Gold stands at 3,210 dollars. The Fed rate is 4% to 4.25%. Some see 3,999 next.', ['CPI is 3.7%', 'Resistance is 3,888']); assert.equal(a.ok, true); assert.doesNotMatch(a.answer.answer, /3,999/); assert.deepEqual(a.answer.points, ['CPI is 3.7%']);
+  assert.equal(go('O ouro está em 3.210 e a taxa da Fed vai de 4% a 4,25%.').ok, true); assert.equal(go('O ouro está em 3.999 e a taxa é 4,75%.').ok, false);
+  assert.equal(go('Gold is pushed by real yields – the 2‑year Treasury is high.').ok, false);
+  assert.equal(go('Gold stands at 3,210 dollars. You should buy gold now.').ok, false);
+});
+test('the companion answers a market question from the facts, and shows them when no answer holds up', async () => {
+  const run = (answer, u = 'owner', prompt = 'What is moving gold this week?') => { const s = setup(() => say(answer), { SATURN_FREE_CHAT: 'on', TESTER_AI_PRIVATE_FREE: 'openrouter' }); return H.plan(prompt, s.d.env, { ...s.d, saturnStrictOrigin: true, privateChat: u !== 'owner', deskContext: async () => ({ ...LIVE }), talk: { turns: [{ role: 'user', text: 'EARLIER TALK' }] } }, undefined, { u }).then((r) => ({ r, s })); };
+  const good = JSON.stringify({ answer: 'Gold stands at 3,210 dollars while US yields are high.', points: [], sources: [] });
+  let x = await run(good); assert.equal(x.r.grounded, true); assert.match(x.r.reply, /3,210/); assert.match(x.s.sent[0][1].messages[1].content, /EARLIER TALK/); assert.match(x.s.sent[0][1].messages[1].content, /PRIVATE CLAIM/);
+  x = await run(good, 'fred'); assert.doesNotMatch(x.s.sent[0][1].messages[1].content, /EARLIER TALK|PRIVATE CLAIM/);
+  x = await run(JSON.stringify({ answer: 'OPEC pushed gold to 9,999 dollars.', points: [], sources: [] })); assert.equal(x.r.source, 'desk-facts'); assert.doesNotMatch(x.r.reply, /OPEC|9,999/); assert.match(x.r.reply, /3,210/);
+  x = await run('{"reply":"That hurts."}', 'owner', 'I lost three gold trades today'); assert.equal(x.r.reply, 'That hurts.'); assert.doesNotMatch(x.s.sent[0][1].messages[1].content, /FACTS/);
+});
