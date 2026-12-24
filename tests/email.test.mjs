@@ -8,12 +8,16 @@ const res = () => { const r = { code: 0, body: null, headers: {} }; r.setHeader 
 const ask = async (body, more = {}, method = 'POST') => { const sent = [], r = res(); await E.handle({ method, headers: {}, body }, r, { env: {}, who: async () => ({ u: 'owner' }), sameOrigin: () => true, binding: { send: async (m) => { sent.push(m); } }, ...more }); return { ...r, sent }; };
 const OK = { to: 'ann@example.com', subject: 'Hello', text: 'One\nTwo' };
 test('the owner alone, from this site alone; nothing is sent for anyone else', async () => {
-  for (const [who, code] of [[null, 401], [{ u: 'fred', role: 'owner' }, 403], [{ u: 'luxus' }, 403]]) for (const m of ['GET', 'POST']) { const r = await ask(OK, { who: async () => who }, m); assert.equal(r.code, code); assert.equal(r.sent.length, 0); assert.ok(!JSON.stringify(r.body).includes('@')); }
+  for (const [who, code] of [[null, 401], [{ u: 'macro', role: 'owner' }, 403], [{ u: 'luxus' }, 403], [{ u: 'constructor' }, 403], [{ u: 'Fred' }, 403]]) for (const m of ['GET', 'POST']) { const r = await ask(OK, { who: async () => who }, m); assert.equal(r.code, code); assert.equal(r.sent.length, 0); assert.ok(!JSON.stringify(r.body).includes('@')); }
   const x = await ask(OK, { sameOrigin: () => false }); assert.equal(x.code, 403); assert.equal(x.sent.length, 0); assert.deepEqual((await ask(null, {}, 'GET')).body, { from: FROM, ready: true }); assert.equal((await ask(OK, { binding: null })).code, 503); assert.equal((await ask(OK, {}, 'DELETE')).code, 405);
 });
 test('one email and one copy, from the fixed address whatever is asked', async () => {
   const r = await ask({ ...OK, name: 'Sam <b@d.com>', from: 'x@y.com' }); assert.equal(r.code, 200); assert.deepEqual(r.body, { ok: true, to: ['ann@example.com'], copied: true }); assert.equal(r.sent.length, 2); assert.ok(r.sent.every((m) => m.from.email === FROM && !/[<>@]/.test(m.from.name)));
   assert.equal(r.sent[0].to, 'ann@example.com'); assert.equal(r.sent[0].text, 'One\nTwo'); assert.match(r.sent[0].html, /One<br>Two/); assert.equal(r.sent[1].to, FROM); assert.match(r.sent[1].text, /^Sent to: ann@example\.com\n\nOne/); assert.equal((await ask({ ...OK, copy: false })).sent.length, 1); assert.equal((await ask(OK)).sent[0].from.name, 'Aureum Desk');
+});
+test('Fred writes as Fred, with the copy to Fred, and cannot write as the owner', async () => {
+  const who = async () => ({ u: 'fred', role: 'reviewer' }), F = 'fred@aureumdesk.co.uk'; assert.equal((await ask(null, { who }, 'GET')).body.from, F); const r = await ask({ ...OK, from: FROM, name: FROM }, { who }); assert.equal(r.sent.length, 2); assert.ok(r.sent.every((m) => m.from.email === F)); assert.equal(r.sent[1].to, F); assert.ok(!JSON.stringify(r).includes(FROM));
+  G._reset(); for (let i = 0; i < 30; i++) await ask({ ...OK, copy: false }, { who }); assert.equal((await ask(OK, { who })).code, 429); assert.equal((await ask(OK)).code, 200, 'the owner has their own thirty'); G._reset();
 });
 test('no line break reaches a header, no markup the message', async () => {
   const r = await ask({ ...OK, subject: 'Hi\r\nBcc: z@z.com', text: '<img src=x> & "q"\u0000', name: 'A\nB' }); assert.equal(r.sent[0].subject, 'Hi Bcc: z@z.com'); assert.equal(r.sent[0].from.name, 'A B'); assert.ok(!r.sent[0].html.includes('<img')); assert.ok(!r.sent[0].text.includes('\u0000'));
