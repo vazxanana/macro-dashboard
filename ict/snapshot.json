@@ -1,20 +1,20 @@
 {
- "at": "2026-12-24T08:16:41.158Z",
+ "at": "2026-12-24T08:48:54.937Z",
  "markets": {
   "nq": {
    "label": "Nasdaq 100",
    "short": "NQ",
    "src": "cnbc @ND.1",
-   "price": 28163.75,
-   "at": 1798100100,
+   "price": 28186,
+   "at": 1798101900,
    "lastSignal": {
     "side": "buy",
     "at": 1797390000,
     "entry": 26122,
     "grade": "A-"
    },
-   "pdh": 28257.25,
-   "pdl": 28057.75,
+   "pdh": 28205,
+   "pdl": 27585,
    "open": 0,
    "d1Roll": {
     "day": "2026-12-14",
@@ -25,48 +25,28 @@
    "label": "S&P 500",
    "short": "ES",
    "src": "cnbc @SP.1",
-   "price": 7453.5,
-   "at": 1798100100,
+   "price": 7454.25,
+   "at": 1798101900,
    "lastSignal": {
     "side": "sell",
     "at": 1798074000,
     "entry": 7443.25,
     "grade": "A-"
    },
-   "pdh": 7464.5,
-   "pdl": 7440,
+   "pdh": 7455,
+   "pdl": 7353.75,
    "open": 1,
    "d1Roll": {
     "day": "2026-12-14",
     "spread": 68.08
    }
   },
-  "ym": {
-   "label": "Dow Jones",
-   "short": "YM",
-   "src": "cnbc @DJ.1",
-   "price": 50621,
-   "at": 1798100100,
-   "lastSignal": {
-    "side": "sell",
-    "at": 1798034400,
-    "entry": 50275,
-    "grade": "B-"
-   },
-   "pdh": 50588,
-   "pdl": 50117,
-   "open": 0,
-   "d1Roll": {
-    "day": "2026-12-14",
-    "spread": 422.93
-   }
-  },
   "rty": {
    "label": "Russell 2000",
    "short": "RTY",
    "src": "cnbc @TFS.1",
-   "price": 2714.4,
-   "at": 1798100100,
+   "price": 2715.2,
+   "at": 1798101900,
    "lastSignal": {
     "side": "buy",
     "at": 1798048800,
@@ -76,30 +56,29 @@
    "pdh": 2718.1,
    "pdl": 2709.1,
    "open": 0,
-   "d1Roll": {
-    "day": "2026-12-14",
-    "spread": 22.4986
-   }
+   "d1Roll": null
   },
   "gc": {
    "label": "Gold",
    "short": "GC",
    "src": "cnbc @GC.1",
-   "price": 3668.4,
-   "at": 1798100100,
+   "price": 3670.2,
+   "at": 1798101900,
    "lastSignal": {
     "side": "sell",
     "at": 1798074000,
     "entry": 3627.4,
     "grade": "B+"
    },
-   "pdh": 3650.8,
-   "pdl": 3618.6,
+   "pdh": 3642.2,
+   "pdl": 3581.6,
    "open": 1,
    "d1Roll": null
   }
  },
- "errors": {},
+ "errors": {
+  "ym": "Yahoo YM=F 60m unreachable"
+ },
  "model": {
   "piv": 3,
   "look": 96,
