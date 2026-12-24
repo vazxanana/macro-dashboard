@@ -2294,6 +2294,14 @@ library whose source is not here).
 - `tickerid(prefix, ticker)` of old scripts works, and `ticker.new` with no exchange prefix (crypto) names the chart's own market.
 - Tests: `tests/pine-more-libraries.test.cjs`; `charts-pro-pine-tiles.cjs` and `astraea-curated-strategy.cjs` check it in the browser.
 
+**Part 8: Renko, line break, Kagi and point & figure requests.** `request.security(ticker.renko(…), …)` and its three sisters read normal
+candles before (with a note), so such scripts gave wrong values. `priceCandles` in `assets/ms-script.js` builds them from the closes.
+- A brick or line stands at the end of the candle that completed it; Kagi lines and point & figure columns count once the price has turned.
+  On a higher timeframe `lookahead_on` is ignored for them.
+- A size from the ATR or a percentage is the one known at that candle. TradingView uses today's for the whole past, so levels differ; with
+  "Traditional" sizes they differ only by where the loaded history starts. The run says so in a note.
+- Not built: such candles as the chart itself. Tests: `tests/pine-price-candles.test.cjs` (hand-counted, and a shorter history gives the same past).
+
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
 - **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).

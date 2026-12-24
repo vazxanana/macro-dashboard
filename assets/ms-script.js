@@ -2554,11 +2554,11 @@
       var sec=k*({S:1,'':60,D:86400,W:604800}[m[2]]);return {sec,key:String(sec)};
     }
     function symbolOf(v){
-      var q=String(v??''),ha=false;if(q.startsWith('HA~')){ha=true;q=q.slice(3);}
+      var q=String(v??''),ha='',mark;while((mark=/^(HA|CT\[[^\]]*\])~/.exec(q))){ha=mark[0]+ha;q=q.slice(mark[0].length);}
       var own=[symbolName('syminfo.tickerid'),symbolName('syminfo.ticker'),'syminfo.tickerid','syminfo.ticker',''];
-      if(own.includes(q)||q==='syminfo.prefix:syminfo.ticker')return {key:'self',ha};
+      if(own.includes(q)||q==='syminfo.prefix:syminfo.ticker')return {key:'self',ha,bricks:ha.includes('CT[')};
       var id=typeof opts.marketOf==='function'?opts.marketOf(q):q;
-      return {key:id===null?null:id===opts.market?'self':id,ha,label:q};
+      return {key:id===null?null:id===opts.market?'self':id,ha,bricks:ha.includes('CT['),label:q};
     }
     // The trading day of FX, metals and index CFDs starts in the evening in New York (17:00 or 18:00), so their daily, weekly and 4-hour
     // candles are cut there, as TradingView cuts them; Sunday evening belongs to Monday. Crypto and an unknown market: midnight UTC.
@@ -2592,8 +2592,66 @@
       if(!rows||!rows.length){noteOnce('rows:'+sym.key+tf.key,'No candles for '+(sym.key==='self'?'this market':sym.label)+' on that timeframe here, so the request reads na.');return null;}
       return heikin(rows,sym.ha);
     }
-    function heikin(rows,on){
-      if(on){var o=null,cl=null;rows=rows.map(b=>{var c4=(b.open+b.high+b.low+b.close)/4,op=o===null?(b.open+b.close)/2:(o+cl)/2;o=op;cl=c4;return {...b,open:op,close:c4,high:Math.max(b.high,op,c4),low:Math.min(b.low,op,c4)};});}
+    function heikin(rows,kinds){
+      if(kinds)for(var kind of kinds.split('~'))if(kind)rows=kind==='HA'?haCandles(rows):priceCandles(rows,JSON.parse(kind.slice(2)));
+      return rows;
+    }
+    // Renko, line break, Kagi and point & figure candles from normal ones, by the usual definitions, on closes. Each stands at the end of the
+    // candle that completed it, so several can share one candle and none is seen early. A size from the ATR or a percentage is the one known
+    // at that candle: TradingView uses today's for the whole past, which an old candle could not know.
+    function priceCandles(rows,q){
+      var out=[],step=info.mintick>0?info.mintick:0,kind=q[0],style=q[1],param=q[2],first=rows[0];if(!first)return rows;
+      var atr=null,sum=0,sized=style==='ATR',vol=0,hi=-Infinity,lo=Infinity,size=0,dir=0,open=null,close=null;
+      function push(b,o,c,h,l){out.push({time:b.time,end:b.end,open:o,close:c,high:Math.max(o,c,h??o),low:Math.min(o,c,l??o),volume:vol});vol=0;}
+      function sizeAt(b,i){
+        if(sized){var before=i?rows[i-1].close:null,tr=before===null?b.high-b.low:Math.max(b.high-b.low,Math.abs(b.high-before),Math.abs(b.low-before));if(i<param){sum+=tr;atr=i===param-1?sum/param:null;}else atr=(atr*(param-1)+tr)/param;}
+        var v=sized?atr:style==='PercentageLTP'?b.close*param/100:param;if(!isNum(v)||v<=0)return 0;
+        return step?Math.max(step,Math.round(v/step)*step):v;
+      }
+      var near=1e-9*Math.max(1,Math.abs(first.close));
+      rows.forEach((b,i)=>{
+        steps++;vol+=b.volume||0;hi=Math.max(hi,b.high);lo=Math.min(lo,b.low);
+        var c=b.close;
+        if(kind==='linebreak'){
+          if(open===null){open=c;return;}
+          var last=out[out.length-1];
+          if(!last){if(c!==open)push(b,open,c);return;}
+          var up=last.close>last.open,part=out.slice(-param),top=Math.max(...part.map(x=>x.high)),bottom=Math.min(...part.map(x=>x.low));
+          if(c>(up?last.close:top))push(b,up?last.close:last.open,c);else if(c<(up?bottom:last.close))push(b,up?last.open:last.close,c);
+          return;
+        }
+        var now=sizeAt(b,i);if(!now)return;
+        if(kind==='renko'){
+          var prices=q[4]==='OHLC'?(b.high-b.open<b.open-b.low?[b.open,b.high,b.low,c]:[b.open,b.low,b.high,c]):[c];
+          for(var price of prices){
+            if(open===null){open=close=price;size=now;continue;}
+            for(var n=0;n<5000;n++){
+              var upFrom=Math.max(open,close),downFrom=Math.min(open,close),wayUp=price>=upFrom+size-near;
+              if(!wayUp&&price>downFrom-size+near)break;
+              var o=wayUp?upFrom:downFrom,e=o+(wayUp?size:-size);
+              push(b,o,e,q[3]&&!wayUp?hi:undefined,q[3]&&wayUp?lo:undefined);open=o;close=e;size=now;hi=-Infinity;lo=Infinity;steps++;
+            }
+          }
+          return;
+        }
+        // Kagi and point & figure: a line or column is handed out once the price has turned, because until then it still grows
+        if(kind==='kagi'){
+          if(open===null){open=close=c;return;}
+          if(!dir){if(Math.abs(c-open)>=now-near){dir=c>open?1:-1;close=c;}return;}
+          if((c-close)*dir>0)close=c;else if((close-c)*dir>=now-near){push(b,open,close);open=close;close=c;dir=-dir;}
+          return;
+        }
+        var rev=q[4],cell=(v,up)=>(up?Math.floor(v/size+1e-9):Math.ceil(v/size-1e-9))*size,H=q[3]==='hl'?b.high:c,L=q[3]==='hl'?b.low:c;
+        if(open===null){size=now;open=close=cell(c,true);return;}
+        if(!dir){var h0=cell(H,true),l0=cell(L,false);if(h0>open+near){dir=1;close=h0;}else if(l0<open-near){dir=-1;close=l0;}return;}
+        var ahead=cell(dir>0?H:L,dir>0),back=cell(dir>0?L:H,dir<0);
+        if((ahead-close)*dir>near)close=ahead;
+        else if((close-back)*dir>=rev*size-near){push(b,open,close);open=close-dir*size;size=now;close=back;dir=-dir;}
+      });
+      return out;
+    }
+    function haCandles(rows){
+      {var o=null,cl=null;rows=rows.map(b=>{var c4=(b.open+b.high+b.low+b.close)/4,op=o===null?(b.open+b.close)/2:(o+cl)/2;o=op;cl=c4;return {...b,open:op,close:c4,high:Math.max(b.high,op,c4),low:Math.min(b.low,op,c4)};});}
       return rows;
     }
     function runElsewhere(rows,sec){
@@ -2700,12 +2758,12 @@
       if(!st||st.symArg!==a(0,'symbol')||st.tfArg!==a(1,'timeframe','')){
         var symArg=a(0,'symbol'),tfArg=a(1,'timeframe',''),sym=symbolOf(symArg),tf=timeframeOf(tfArg,c.ln),opt=(i,k)=>/_on$/.test(String(lower?'':a(i,k,'')));
         if(!lower&&typeof a(3,'gaps','')==='string'&&/lookahead/.test(a(3,'gaps','')))throw fail('The fourth value of request.security is gaps; name lookahead = …',c.ln);
-        st=secured[site]={symArg,tfArg,sym,tf,gaps:opt(3,'gaps'),ahead:opt(4,'lookahead'),at:-1};
+        st=secured[site]={symArg,tfArg,sym,tf,gaps:opt(3,'gaps'),ahead:opt(4,'lookahead')&&!(sym.bricks&&tf.sec>baseSec),at:-1};
         if(opts.discover){opts.discover.push({symbol:sym.key,sec:tf.months?86400:tf.sec,key:tf.key,months:tf.months||0,lower});st.probe=true;}
         else{
           st.rows=contextRows(sym,tf);
           if(st.rows){
-            var key=sym.key+':'+tf.key+(sym.ha?':ha':''),memo=secured['#'+key]||(secured['#'+key]={vals:runElsewhere(st.rows,tf.sec)});
+            var key=sym.key+':'+tf.key+(sym.ha?':'+sym.ha:''),memo=secured['#'+key]||(secured['#'+key]={vals:runElsewhere(st.rows,tf.sec)});
             st.vals=captured(memo.vals,site,c.id);
             if(st.ahead&&tf.sec>baseSec){
               // lookahead_on shows a candle's value from its first moment. That is only honest when the value does not use the part of
@@ -2756,7 +2814,12 @@
         case 'syminfo.prefix':case 'syminfo.ticker':{var full=a(0,'symbol');if(typeof full!=='string')return null;var cut=full.indexOf(':');return f==='syminfo.prefix'?cut<0?'':full.slice(0,cut):full.slice(cut+1);}
         case 'ticker.new':case 'tickerid':{var exchange=a(0,'prefix');return (exchange?exchange+':':'')+a(1,'ticker');}case 'ticker.modify':case 'ticker.standard':return a(0,f==='ticker.modify'?'tickerid':'symbol',lookup('syminfo.tickerid',null,c));
         case 'ticker.inherit':return a(1,'symbol');case 'ticker.heikinashi':case 'heikinashi':return 'HA~'+a(0,'symbol');
-        case 'ticker.renko':case 'ticker.linebreak':case 'ticker.kagi':case 'ticker.pointfigure':case 'renko':case 'linebreak':case 'kagi':case 'pointfigure':noteOnce('charttype','Renko, line break, Kagi and point & figure candles are not built here; normal candles are used.');return a(0,'symbol');
+        case 'ticker.renko':case 'ticker.linebreak':case 'ticker.kagi':case 'ticker.pointfigure':case 'renko':case 'linebreak':case 'kagi':case 'pointfigure':{
+          var brick=f.replace('ticker.',''),pf=brick==='pointfigure',lined=brick==='linebreak'||brick==='kagi',how=lined?'':a(pf?2:1,'style','ATR'),amount=brick==='linebreak'?a(1,'number_of_lines',3):brick==='kagi'?a(1,'reversal',a(2,'param',null)):a(pf?3:2,'param',14),extra=brick==='renko'?[a(3,'request_wicks',false)===true,String(a(4,'source','Close')).toUpperCase()]:pf?[String(a(1,'source','close')).toLowerCase(),a(4,'reversal',3)]:[];
+          if(!lined&&!['ATR','Traditional','PercentageLTP'].includes(how))throw fail(f+' style is "ATR", "Traditional" or "PercentageLTP"',c.ln);
+          if(!isNum(amount)||amount<=0||(brick==='linebreak'||how==='ATR')&&(!Number.isInteger(amount)||amount>1000)||pf&&!(Number.isInteger(extra[1])&&extra[1]>0))throw fail(f+' needs a size above zero',c.ln);
+          noteOnce('charttype','Renko, line break, Kagi and point & figure candles are built from the closes loaded here'+(how&&how!=='Traditional'?'; their size follows the '+(how==='ATR'?'ATR':'price')+' known at each candle, where TradingView uses today’s for the whole past':'')+', so their levels can differ from TradingView’s.');
+          return 'CT'+JSON.stringify([brick,how,amount,...extra])+'~'+a(0,'symbol');}
         case 'max_bars_back':return null;
         case 'timeframe.from_seconds':{var sec=a(0,'seconds');if(!isNum(sec))return null;if(sec<60)return Math.max(1,Math.ceil(sec))+'S';if(sec<86400)return String(Math.ceil(sec/60));if(sec<604800)return Math.ceil(sec/86400)+'D';if(sec<2592000)return Math.ceil(sec/604800)+'W';return Math.ceil(sec/2592000)+'M';}
         case 'input.text_area':return a(0,'defval','');
