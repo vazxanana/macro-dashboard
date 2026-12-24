@@ -108,6 +108,6 @@ const fixed=(rows.at(-1).time+30)*1000;
   await q('#cp-lay [data-n="2"]').click();
   await d2.getByRole('button',{name:'Play',exact:true}).waitFor();
   assert.deepEqual(errors,[]);
-  console.log('PASS built Charts Pro: source, breaks, forming-bar exclusion, exact evidence, stable replay, restart, end and UTC date validation');
+  console.log('PASS built X Charts: source, breaks, forming-bar exclusion, exact evidence, stable replay, restart, end and UTC date validation');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

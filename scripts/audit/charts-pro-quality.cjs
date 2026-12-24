@@ -1,4 +1,4 @@
-// Charts Pro: the picture's quality, candles kept on the device, the live stream's hand-over (22 Dec 2026): node scripts/audit/charts-pro-quality.cjs (needs out/)
+// X Charts: the picture's quality, candles kept on the device, the live stream's hand-over (22 Dec 2026): node scripts/audit/charts-pro-quality.cjs (needs out/)
 // LIVE=1 draws the site's own candles (for a look at it); without it the candles are made up and nothing leaves the machine.
 const fs = require('fs'), { chromium } = require('playwright'), SH = process.env.SHOTS, LIVE = process.env.LIVE, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
 require('./phone-view.cjs')(chromium);

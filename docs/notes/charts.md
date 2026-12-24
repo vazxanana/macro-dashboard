@@ -2412,10 +2412,15 @@ The rest of the owner's "do all" list.
   Only png, jpeg and webp data are accepted when drawings are read back (`BT.picOf`); an address or an svg is refused.
 - Check: `scripts/audit/charts-pro-on-this-chart.cjs`. Not built: a volume footprint and TPO (they need tick data we do not have), a public community.
 
-## Charts Pro on a phone opens in the full view (24 Dec 2026, owner's screenshot of the browser's "Desktop site": "I prefer like this instead the one we have")
+## X Charts on a phone opens in the full view (24 Dec 2026, owner's screenshot of the browser's "Desktop site": "I prefer like this instead the one we have")
 - A touch screen no wider than 600 px on its short side, held upright, gets the page 760 px wide (the viewport tag, set in the head of `charts-pro.html` before the styles), so the toolbar, the
   drawing rail and the bottom bar show for guests and members alike. On its side the page fits by itself as before. A tablet or a computer is untouched.
 - The price of it: text and buttons are about half the size of the phone view's. So **More, "Phone view"** goes back, and there **More, "Full view"** returns. Kept on the device
   (localStorage `cp-phone` = `1` for the phone view); the choice loads the page again. `html[data-pview]` says which.
 - In the full view: the watchlist starts closed and closes after a pick, six timeframes stand beside the market when none are starred, and the chat button is not drawn.
 - Checks: `scripts/audit/charts-pro-full-view.cjs`. The older phone checks keep testing the phone view through `scripts/audit/phone-view.cjs`. Not checked on a real phone.
+
+## Charts Pro is now called X Charts (24 Dec 2026)
+The owner chose the name ("rename X Charts"). Everything a reader sees says X Charts: the page, its title and link previews, the installed app, the header link's tip, the companion,
+the emails and messages. Unchanged on purpose: the address `/pro` (links, saved layouts, installed apps), the file names (`charts-pro.*`, `cp-*`), the stored keys, and the older
+notes, which keep the name of their day. The companion still understands "open Charts Pro". An app that is already installed shows the new name once the device refreshes it.

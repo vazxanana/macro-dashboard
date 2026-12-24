@@ -1,4 +1,4 @@
-// "On this chart" (indicators and drawings in one list) and the wave, cycle, callout and picture tools on Charts Pro, wide and phone (24 Dec 2026).
+// "On this chart" (indicators and drawings in one list) and the wave, cycle, callout and picture tools on X Charts, wide and phone (24 Dec 2026).
 // out/ on $PORT, made-up candles. SHOTS=dir keeps pictures.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
 require('./phone-view.cjs')(chromium);

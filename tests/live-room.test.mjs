@@ -1,4 +1,4 @@
-// node --test tests/live-room.test.mjs: the Charts Pro live room (23 Dec 2026): who may send, what passes, and the sound's packing.
+// node --test tests/live-room.test.mjs: the X Charts live room (23 Dec 2026): who may send, what passes, and the sound's packing.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import vm from 'node:vm'; import { createRequire } from 'node:module'; import { LiveRoom, cleanView, MAX, SOUND_MAX } from '../cloudflare/src/live-room.mjs';
 const req = createRequire(import.meta.url), B = req('../api/_battle.js'), door = req('../api/live-room.js'), ENV = { SESSION_SECRET: 'probe-secret-0123456789abcdef' };
 const rig = () => { let t = 1e6; const out = [], shut = [], r = new LiveRoom({ send: (id, m) => out.push([id, m]), close: (id, c) => shut.push([id, c]), now: () => t }); return { r, out, shut, tick: (n) => { t += n; }, to: (id, k) => out.filter((x) => x[0] === id && (k === 'bytes' ? x[1] instanceof ArrayBuffer : x[1].t === k)).map((x) => x[1]), say: (id, m) => r.message(id, JSON.stringify(m)) }; };

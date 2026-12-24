@@ -1,4 +1,4 @@
-// The trade panel on Charts Pro (24 Dec 2026): the owner checks, sends and closes one ticket on two demo accounts; nobody else has the button.
+// The trade panel on X Charts (24 Dec 2026): the owner checks, sends and closes one ticket on two demo accounts; nobody else has the button.
 // out/ served on $PORT, made-up candles and accounts; the server's own checks are in tests/chart-trade.test.mjs.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
 require('./phone-view.cjs')(chromium);

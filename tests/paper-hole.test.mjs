@@ -11,7 +11,7 @@ test('the last unbroken run of one-minute candles', () => {
 test('a price is too old to trade at after fifteen minutes, an unknown age is not called old', () => {
   assert.equal(P.oldPrice(T, T + 900), false); assert.equal(P.oldPrice(T, T + 901), true); assert.equal(P.oldPrice(null, T), false);
 });
-test('Charts Pro asks for every minute since its last candle', () => {
+test('X Charts asks for every minute since its last candle', () => {
   const m = cp.match(/const n = (PP\.m1\.length \? .*? : 1500), b = await bars/); assert.ok(m);
   const n = (last, now) => new Function('PP', 't', 'return ' + m[1])({ m1: last ? [{ time: last }] : [] }, now * 1000);
   assert.equal(n(null, T), 1500); assert.equal(n(T, T + 30), 5); assert.ok(n(T, T + 2400) * 60 >= 2400 + 60); assert.equal(n(T, T + 9e5), 1500);

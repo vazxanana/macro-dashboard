@@ -1,4 +1,4 @@
-/* Charts Pro strategy tester (15 Dec 2026, owner's notes: "a strategy tester based on indicators knowledge ... the final result based on
+/* X Charts strategy tester (15 Dec 2026, owner's notes: "a strategy tester based on indicators knowledge ... the final result based on
    the indicator's setups on backtested data"). Pure functions, no page: the page (charts-pro.js) feeds it the candles of the chart in use.
    - Rules: a signal is read on a candle's CLOSE; the trade enters at the NEXT candle's open. Every trade has a stop (an ATR multiple:
      there is no way to test without one); a target in R; and an end after at most N candles at the close.

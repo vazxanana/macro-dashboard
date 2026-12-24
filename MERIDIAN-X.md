@@ -23,7 +23,7 @@ One sign-in. The switch at the top of every page reads **Desk | Macro | ChronosT
 
 **Inside the Desk**
 - **Home**: today's result, open positions, the setup now.
-- **Charts**: opens Charts Pro (below). The Desk's own Charts view was merged into it on 5 Dec 2026.
+- **Charts**: opens X Charts (below). The Desk's own Charts view was merged into it on 5 Dec 2026.
 - **Council**: the council's trades (open and closed), its systems with the Coach's live rules, and a weekly report,
   with a link to the Macro desk. (The Review and Research tabs were removed on 3 Dec 2026.)
 - **Desks**: ICT, Mosha, Engulfing and MSNR (the Gold playbook, Crypto and NQ SDV desks were removed on 17 Nov 2026, the
@@ -33,7 +33,7 @@ One sign-in. The switch at the top of every page reads **Desk | Macro | ChronosT
 - A **bell** in the header shows notices from the owner.
 
 **Other pages**
-- **Charts Pro** (`/pro`): the charts, for everyone. Up to four charts, every market (crypto too), indicators and your own
+- **X Charts** (`/pro`): the charts, for everyone. Up to four charts, every market (crypto too), indicators and your own
   Pine Script / MetaTrader indicators, drawings and replay. Members also get the Desk's markups (Meridian, Mosha, the market cycle,
   or ICT), the council's trades on the chart, news and levels, the paper trading account, the market phase and the structure
   assistant.
@@ -182,7 +182,7 @@ an old version, open any page with `?sw-reset` at the end of the address.
 - **Luxus** (viewer): a smaller read-only site, plus the Mosha desk, where he teaches.
 - **Carlos** (viewer): a smaller read-only site.
 - **Demo results** (Fred, Orlando, Carlos and the owner) show labels only, never account numbers.
-- **Guests** (no sign-in): Charts Pro with candles, indicators and drawings (markups, paper orders and the assistant ask them
+- **Guests** (no sign-in): X Charts with candles, indicators and drawings (markups, paper orders and the assistant ask them
   to sign in), and a page of their own with the current gold trade of the main system, its results and a profit-and-loss
   calendar. No rules, system names or notes.
 

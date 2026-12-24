@@ -1,4 +1,4 @@
-// Explore on Charts Pro, Chart of the Day, the gold chart for other websites and the live room, wide and phone (23 Dec 2026). out/ on $PORT, made-up candles
+// Explore on X Charts, Chart of the Day, the gold chart for other websites and the live room, wide and phone (23 Dec 2026). out/ on $PORT, made-up candles
 // (LIVE_BARS=1 reads the site's own); the live room runs on the real room code (cloudflare/src/live-room.mjs). SHOTS=dir keeps pictures.
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), http = require('node:http'), path = require('node:path');
 require('./phone-view.cjs')(chromium);

@@ -1,4 +1,4 @@
-// The trap spotter, the chart twin and two futures on Charts Pro, wide and phone, light and dark (23 Dec 2026). out/ on $PORT, made-up candles
+// The trap spotter, the chart twin and two futures on X Charts, wide and phone, light and dark (23 Dec 2026). out/ on $PORT, made-up candles
 // (LIVE_BARS=1 reads the site's own). SHOTS=dir keeps pictures.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
 require('./phone-view.cjs')(chromium);

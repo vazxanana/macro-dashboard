@@ -21,7 +21,7 @@ test('explicitly attested published free routes never invoke draft, companion, r
  const review=r();await Review.review({action:'aiRunReview',evidence:Evidence.fromRun(raw)},free,review,deps);
  assert.equal(review.n,503);
  await assert.rejects(Hyperion.plan(question,free,deps),{status:503});
- assert.equal((await Hyperion.plan('Open Charts Pro',free,deps)).source,'local');
+ assert.equal((await Hyperion.plan('Open X Charts',free,deps)).source,'local');
  assert.equal((await Probe.probe(free,deps)).passed,false);
  assert.equal(calls,0);assert.equal(reservations,0);
 });

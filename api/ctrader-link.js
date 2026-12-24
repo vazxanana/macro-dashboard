@@ -1002,7 +1002,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         return res.status(200).json({...await publicState(updated),...(tooSmall?{tooSmall}:{})});
       } catch { return res.status(503).json({error:'Could not verify or save the V3 switch state'}); }
     }
-    if (['chart-accounts', 'chart-set', 'chart-preview', 'chart-send', 'chart-book', 'chart-manage', 'chart-master'].includes(b.action)) {   // trading from Charts Pro (api/_chart-trade.js): the owner, demo accounts only
+    if (['chart-accounts', 'chart-set', 'chart-preview', 'chart-send', 'chart-book', 'chart-manage', 'chart-master'].includes(b.action)) {   // trading from X Charts (api/_chart-trade.js): the owner, demo accounts only
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await signedIn(req);
       if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });

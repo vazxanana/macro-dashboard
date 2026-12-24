@@ -59,7 +59,7 @@ async function plan(prompt,env,deps={},_context,account){
   const ictCommands={'ict status':'ict_status','show ict status':'ict_status','ict rules':'ict_rules','show ict rules':'ict_rules','ict guide':'ict_guide','ict backtest':'ict_backtest','backtest ict':'ict_backtest','compare ict':'ict_compare','ict compare':'ict_compare','ict proposals':'ict_my_proposals','ict files':'ict_file_list','ict trades':'ict_trades'};
   if(Object.hasOwn(ictCommands,greeting))return {actions:[{type:'ictTool',tool:ictCommands[greeting],args:{}}],source:'local'};
  }
- const routesByName={'astraea':'/tester','tester':'/tester','backtesting':'/tester','charts pro':'/pro','charts':'/pro','equinox':'/equinox','macro desk':'/macro-desk','macro':'/macro-desk','markets':'/markets','live':'/live','edge lab':'/edge-lab.html','research':'/edge-lab.html','chronos':'/backtest','backtest page':'/backtest','dashboard':'/'};
+ const routesByName={'astraea':'/tester','tester':'/tester','backtesting':'/tester','x charts':'/pro','charts pro':'/pro','charts':'/pro','equinox':'/equinox','macro desk':'/macro-desk','macro':'/macro-desk','markets':'/markets','live':'/live','edge lab':'/edge-lab.html','research':'/edge-lab.html','chronos':'/backtest','backtest page':'/backtest','dashboard':'/'};
  const nav=/^(?:go to|open|take me to|switch to) (?:the )?(.+)$/.exec(greeting);
  if(nav&&Object.hasOwn(routesByName,nav[1]))return {actions:[{type:'page',route:routesByName[nav[1]]}],source:'local'};
 

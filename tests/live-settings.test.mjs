@@ -434,11 +434,11 @@ test('All accounts: demo and real money are never added together, and an unknown
   assert.deepEqual(['US2000', 'GER40', 'UK100', 'JP225.cash', 'XTIUSD', 'XBRUSD', 'USDJPYm', 'XAUEUR', 'BTCUSD', 'APPLE'].map(key), ['us2000', 'de40', 'uk100', 'jp225', 'wtico', 'bco', 'usdjpy', 'xaueur', null, null], 'never another market\'s candles');
 });
 
-test('One table of broker names: Live, the Journal and Charts Pro read the same market from the same symbol', async () => {
+test('One table of broker names: Live, the Journal and X Charts read the same market from the same symbol', async () => {
   const { createRequire } = await import('node:module'), req = createRequire(import.meta.url), J = req('../assets/ms-tj.js'), C = req('../assets/cp-plus.js'), { SYM } = req('../api/_oanda.js');
   const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8'), src = page.slice(page.indexOf('  var SITE_KEY'), page.indexOf('  var chartLib'));
   const { siteKey, SITE_KEY } = new Function(src + '; return { siteKey, SITE_KEY };')(), names = [...Object.keys(SITE_KEY), 'eurusd', 'USDJPYm', 'US500.cash', 'GBPJPY.r', 'XAUUSDm', 'nothing'];
-  for (const n of names) { const k = siteKey(n); assert.equal(J.mktOf(n), k, 'Journal: ' + n); assert.equal(C.marketOf(n, (x) => !!SYM[x]), k, 'Charts Pro: ' + n); if (k) assert.ok(SYM[k], n + ' has candles'); }
+  for (const n of names) { const k = siteKey(n); assert.equal(J.mktOf(n), k, 'Journal: ' + n); assert.equal(C.marketOf(n, (x) => !!SYM[x]), k, 'X Charts: ' + n); if (k) assert.ok(SYM[k], n + ' has candles'); }
 });
 
 test('Live orders: a closed trade never reads "Not closed yet", and the waiting statuses are words', () => {

@@ -1,4 +1,4 @@
-// node --test tests/cp-trade.test.mjs: the ticket of the trade panel on Charts Pro (assets/cp-trade.js), its pure part
+// node --test tests/cp-trade.test.mjs: the ticket of the trade panel on X Charts (assets/cp-trade.js), its pure part
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

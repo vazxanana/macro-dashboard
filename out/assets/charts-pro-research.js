@@ -1,4 +1,4 @@
-/* Shared by the Charts Pro evidence panel and its local tests. */
+/* Shared by the X Charts evidence panel and its local tests. */
 (function(host,make){
   const api=make();
   if(typeof module==='object'&&module.exports)module.exports=api;

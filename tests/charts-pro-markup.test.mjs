@@ -1,4 +1,4 @@
-// node --test tests/charts-pro-markup.test.mjs: the Desk's markups on Charts Pro (4 Dec 2026, owner: "the charts and chart pro
+// node --test tests/charts-pro-markup.test.mjs: the Desk's markups on X Charts (4 Dec 2026, owner: "the charts and chart pro
 // should be one", step 1a). The structure engine is ONE source (market-structure.html, between the @ms-engine marks) copied into
 // /pro at build; assets/cp-markup.js draws the Meridian, Mosha and market-cycle layers from it on each cell's own candles.
 import test from 'node:test';

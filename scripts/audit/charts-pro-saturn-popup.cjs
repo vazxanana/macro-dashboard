@@ -140,7 +140,7 @@ const bars=Array.from({length:320},(_,i)=>{const close=100+Math.sin(i/8);return 
    await tab('Chat').click();await input.waitFor();const returned=await log.evaluate(el=>el.clientHeight);assert.ok(returned>=120,'short-window Chat after Library: '+returned+'px');
    if(process.env.SATURN_SCREENSHOTS)await p.screenshot({path:process.env.SATURN_SCREENSHOTS+'-1280x525-light-chat.png'});
   }
-  console.log('PASS built Charts Pro / Saturn '+width+'px '+theme+': exclusive views, fixed composer, compact filenames, private search, history, focus, manual retry without duplicate writes.');
+  console.log('PASS built X Charts / Saturn '+width+'px '+theme+': exclusive views, fixed composer, compact filenames, private search, history, focus, manual retry without duplicate writes.');
   await p.close();
  }
  }finally{await browser.close();}

@@ -17,7 +17,7 @@ test('ideas use the current run state before old metrics',()=>{
  assert.match(nextIdea({stale:true,count:0}),/changed/);
  assert.match(nextIdea({count:0}),/no closed/);
  assert.match(nextIdea({count:3}),/3 closed/);
- assert.match(nextIdea({page:'Charts Pro',indicators:['EMA']}),/EMA/);
+ assert.match(nextIdea({page:'X Charts',indicators:['EMA']}),/EMA/);
  assert.equal(asksForIdea('What should we do next?'),true);
  assert.equal(asksForIdea('run backtest'),false);
 });
@@ -74,7 +74,7 @@ test('companion explains dependence on one winner and avoids misleading comparis
 });
 test('chart suggestions react to a change, not a price tick or an unloaded chart',()=>{
  const {viewInsight}=ctx.window.AureumCompanionAvatar;
- const before={page:'Charts Pro',market:'Gold',frame:'M15',indicators:[]};
+ const before={page:'X Charts',market:'Gold',frame:'M15',indicators:[]};
  assert.equal(viewInsight(before,{...before,quote:'100'}),null);
  assert.equal(viewInsight(before,{...before,ready:false,frame:'M5'}),null);
  assert.match(viewInsight(before,{...before,frame:'M5'}).text,/M15 to M5/);

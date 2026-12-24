@@ -1,4 +1,4 @@
-// Charts Pro: a market's mark in the watchlist (22 Dec 2026, owner: the new-visitor improvements). Two letters read "XA" for gold and silver
+// X Charts: a market's mark in the watchlist (22 Dec 2026, owner: the new-visitor improvements). Two letters read "XA" for gold and silver
 // and "US" for three dollar pairs; now a currency pair is its two flags, a metal its symbol, an index its number, energy and crypto a sign.
 // Flags are drawn small and simplified. Decoration only: the market's name stands beside it. Text comes from the site's own market list.
 (function () {

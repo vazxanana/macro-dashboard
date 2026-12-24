@@ -6,7 +6,7 @@ let acct = null;
 const GAP_MS = 25;   // the least time between two messages to one viewer
 const G = require('./_guard');
 // 10 Dec 2026 (security pass): public and long-lived (each stream is one upstream connection for ~4.5 minutes), so one address could
-// hold hundreds open. Charts Pro opens one per chart on screen (up to four) and overlaps the next before the old one closes; several tabs or a shared address add up, so the ceilings are roomy.
+// hold hundreds open. X Charts opens one per chart on screen (up to four) and overlaps the next before the old one closes; several tabs or a shared address add up, so the ceilings are roomy.
 const OPEN = new Map(), MAX_OPEN = 16, PER_10MIN = 240;
 module.exports = async (req, res) => {
   const inst0 = SYM[String((req.query && req.query.sym) || '')], inst = inst0 && !inst0.includes('*') ? inst0 : undefined, tok = process.env.OANDA_TOKEN;

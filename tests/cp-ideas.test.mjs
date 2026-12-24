@@ -1,4 +1,4 @@
-// node --test tests/cp-ideas.test.mjs: Explore on Charts Pro (23 Dec 2026): odds, ghosts, mood, big days, the words, the clip.
+// node --test tests/cp-ideas.test.mjs: Explore on X Charts (23 Dec 2026): odds, ghosts, mood, big days, the words, the clip.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { createRequire } from 'node:module';
 const req = createRequire(import.meta.url), I = req('../assets/cp-ideas.js'), Y = req('../assets/cp-story.js'), C = req('../assets/cp-core.js'), T = req('../assets/pet-tasks.js');
 const b = (i, o, h, l, c) => ({ time: 1.7e9 + i * 3600, open: o, high: h, low: l, close: c, volume: 1 }), flat = (n) => Array.from({ length: n }, (_, i) => b(i, 100, 101, 99, 100));

@@ -7,7 +7,7 @@ const source = fs.readFileSync(require.resolve('../assets/companion-library.js')
 const sandbox = {window: {}, fetch: () => { throw Error('local questions must not request a model'); }};
 vm.runInNewContext(source, sandbox);
 const {quickAnswer} = sandbox.window.AureumCompanionLibrary;
-const page = {page: 'Charts Pro', market: 'XAU/USD', frame: '15m', section: 'Strategy tester'};
+const page = {page: 'X Charts', market: 'XAU/USD', frame: '15m', section: 'Strategy tester'};
 test('answers focused visible-chart questions directly rather than running a model', () => {
   assert.equal(quickAnswer('Please show me the selected market.', page), 'Market: XAU/USD');
   assert.equal(quickAnswer("What's my chart timeframe?", page), 'Timeframe: 15m');
@@ -22,6 +22,6 @@ test('does not invent missing fields or treat a request to change state as a loo
   assert.equal(quickAnswer('Show me all hidden data', page), null);
 });
 test('retains the page summary and actual completed-backtest responses', () => {
-  assert.equal(quickAnswer('What can you see?', page), 'Charts Pro · Strategy tester · XAU/USD · 15m');
+  assert.equal(quickAnswer('What can you see?', page), 'X Charts · Strategy tester · XAU/USD · 15m');
   assert.equal(quickAnswer('Last backtest', {...page, tester: true, result: '3 trades'}), '3 trades');
 });

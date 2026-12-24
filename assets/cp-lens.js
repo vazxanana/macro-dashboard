@@ -1,4 +1,4 @@
-/* Charts Pro, three tools of "Explore" (23 Dec 2026, owner: "Do 2 3 5"):
+/* X Charts, three tools of "Explore" (23 Dec 2026, owner: "Do 2 3 5"):
      Trap spotter   where many stops probably rest (equal highs and lows, the day before's extremes, round numbers), and how often price ran
                     through such a level and came straight back, beside the same count for any new 20-candle extreme
      Chart twin     a shape drawn by hand, the earlier moves that look like it and what came next

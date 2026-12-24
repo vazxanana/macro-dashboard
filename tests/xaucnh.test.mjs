@@ -21,7 +21,7 @@ test('the candles multiply on the times both legs have; the high and low keep th
   assert.equal(out[0].high, Math.max(70, 78.1, 12 * 7.2)); assert.equal(out[0].volume, 5);
   assert.equal(out[1].live, true, 'a live candle on either leg is live');
 });
-test('Charts Pro lists it, and reads it every few seconds, not by stream', () => {
+test('X Charts lists it, and reads it every few seconds, not by stream', () => {
   assert.ok(core.includes("['xaucnh', 2, 'metal']") && core.includes("xaucnh: 'Gold in yuan (offshore)'"));
   assert.ok(core.includes("const NOSTREAM_X = new Set(['xaucnh']);"));
 });

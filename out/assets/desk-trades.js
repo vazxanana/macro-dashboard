@@ -53,6 +53,83 @@
   function isReplay(k) { return k === 'obsidian5' || k === 'obsidianx'; }
   function isPaper(k) { return isReplay(k) || k === 'obsidian3'; }
   function visible() { var ds = document.documentElement.dataset; return ds.role !== 'public'; }
+  // Reuse Original's running paper engine so X sees the same fills, exits and open risk.
+  const goldCut = Date.UTC(2026,11,24)/1000;
+  const goldNames = new Map([['obsidian-g1','Gold engulf failure'],['obsidian-g2','Gold swing break'],['obsidian-g3','Gold engulf limit']]);
+  const isoDay = sec => new Date(sec*1000).toISOString().slice(0,10);
+  function goldForward(archive, file) {
+    if (!Array.isArray(file?.records) || !file.records.length || !Number.isFinite(Date.parse(file.at))) throw Error('Gold feed unavailable');
+    const seen = new Set(archive.map(r=>r.originalId).filter(Boolean));
+    const open=[], closed=[], daily=new Map(), months=new Map();
+    for(const r of archive) daily.set(r.day,(daily.get(r.day)||0)+r.net);
+    for(const [day,pct] of [...daily].sort()) {
+      const month=day.slice(0,7);
+      months.set(month,(months.get(month)??1)*(1+pct/100));
+    }
+    for (const r of file.records) {
+      const name=goldNames.get(r.kind), pending=r.status==='open';
+      if (!name || (r.market && r.market!=='xau') || !r.id || seen.has(r.id) ||
+          (!pending && !(r.endT>=goldCut))) continue;
+      const risk=Math.abs(r.entry-r.stop);
+      if (!(risk>0) || !Number.isFinite(r.t) || ![1,-1].includes(r.side) ||
+          (!pending && (!Number.isFinite(r.R) || !Number.isFinite(r.exit)))) continue;
+      seen.add(r.id);
+      const row={...r,id:'paper-'+r.id,originalId:r.id,market:'xau',rule:'Original · '+name,
+        originalGold:true,paperGold:true,weight:0.5,r0:risk,initialStop:r.stop,stopped:r.status==='stopped',exitType:r.status};
+      if(pending) open.push(row);
+      else closed.push({...row,day:isoDay(r.endT),netR:r.R-.30/risk});
+    }
+    // Keep the original month-start sizing, including trades carried across month-end.
+    const byDay=new Map();
+    for (const r of closed.sort((a,b)=>a.endT-b.endT)) {
+      if(!byDay.has(r.day)) byDay.set(r.day,[]);
+      byDay.get(r.day).push(r);
+    }
+    const anchors=new Map();
+    let month=isoDay(goldCut).slice(0,7), equity=months.get(month)??1;
+    anchors.set(month,1);
+    for(const [day,rows] of byDay) {
+      const key=day.slice(0,7);
+      if(key!==month){ month=key; anchors.set(month,equity); }
+      for(const r of rows) r.net=r.netR*r.weight*(anchors.get(isoDay(r.t).slice(0,7))??1)/equity;
+      equity*=1+rows.reduce((n,r)=>n+r.net,0)/100;
+    }
+    return {open,closed,at:file.at};
+  }
+  async function syncGold(force=false) {
+    const S=st('obsidianx'), v=$('v-obsidianx');
+    if(!S.archive || S.syncing || !v || v.hidden || document.hidden || document.documentElement.dataset.role!=='owner') return;
+    S.syncing=true;
+    try {
+      const file=await root.msData.json('obsidian/desk.json',{fresh:force?0:15000});
+      if(file?.at && S.gold?.at===file.at && !S.goldError)return;
+      const feed=goldForward(S.archive,file);
+      if(S.gold && Date.parse(feed.at)<Date.parse(S.gold.at))throw Error('Older snapshot');
+      const last=S.rows.reduce((m,r)=>r.day>m?r.day:m,'').slice(0,7);
+      S.gold=feed; S.goldError=false;
+      S.rows=S.archive.concat(feed.closed).sort((a,b)=>b.endT-a.endT || b.t-a.t);
+      if(!S.calDay && S.calM===last && S.rows[0].day.slice(0,7)>last) S.calM=null;
+    } catch {
+      S.goldError=true;
+    } finally { S.syncing=false; }
+    if(!v.hidden && S.state==='done' && document.documentElement.dataset.role==='owner') {
+      rememberVisibleHistory('obsidianx');
+      draw('obsidianx');
+    }
+  }
+  if(root.document && typeof setInterval==='function'){
+    setInterval(()=>syncGold(),60000);
+    document.addEventListener('visibilitychange',()=>syncGold(true));
+  }
+  async function goldChart(r) {
+    const until=r.endT || Math.floor(Date.now()/1000);
+    const res=await fetch('/md/bars?sym=xau&tf=5m&from='+(r.t-7200)+'&to='+(until+300),{cache:'no-store'});
+    if(!res.ok)throw Error('Gold candles unavailable');
+    const bars=(await res.json()).bars.filter(b=>b.time<=until);
+    if(!bars.length)throw Error('No candles');
+    return bars.map(b=>({time:b.time,open:b.open,high:b.high,low:b.low,close:b.close}));
+  }
+
   function load(k, silent) {
     var S = st(k), D = root.msData; if (S.state === 'busy') return; S.state = 'busy'; if (!silent) draw(k);
     if (isReplay(k)) {
@@ -61,9 +138,10 @@
         if (!j.records || !j.records.length) throw Error();
         S.rows=j.records.map(r=>({...r,day:new Date(r.endT*1000).toISOString().slice(0,10)})).sort((a,b)=>b.t-a.t);
         S.file={dd:j.intradayDD};
+        if(k==='obsidianx') S.archive=S.rows;
         S.state='done';
         if (S.hist==null) S.hist=true;
-      }).catch(()=>{ S.state='failed'; }).then(()=>draw(k));
+      }).catch(()=>{ S.state='failed'; }).then(()=>{draw(k);if(k==='obsidianx')syncGold(true);});
       return;
     }
     var had = silent && S.rows ? S.rows : null, logs = {}; if (had) had.forEach(function (r) { if (S.open[r.id] && r.log) logs[r.id] = r; });
@@ -127,6 +205,13 @@
       ol.innerHTML = '<li class="empty">No trade is open now.</li>'; on.textContent = ''; if (SOP.openMore) SOP.openMore(ob, 0); return; }
     if (isReplay(k)) {
       ol.innerHTML='<li class="empty">Historical replay only. No live positions.</li>';
+      if(k==='obsidianx'){
+        const feed=S.gold;
+        ob.querySelector('.ms-k span').textContent='Original gold · Open paper trades';
+        on.textContent=(S.goldError?'Tracker unavailable · ':'')+(feed?'Last update '+utc(Date.parse(feed.at)/1000)+' UTC':S.goldError?'History through 23 Dec 2026':'Checking tracker…');
+        ol.innerHTML=feed?.open.length?feed.open.map(r=>openCard({...r,label:r.rule,src:null},k)).join(''):
+          '<li class="empty">'+(feed?'No open gold positions at the last update.':'Waiting for gold data.')+'</li>';
+      }
       draw4(S,tb,D.version); return;
     }
     if (FWD[k] && S.src === 'live' && !S.srcSet && !S.rows.some(function (r) { return r.src === 'live'; })) S.src = 'both';
@@ -185,6 +270,7 @@
     if (isReplay(k)) S.calDay = null; S.kind = sl.value; S.all = false; draw(k); var ns = $('v-' + k).querySelector('select[data-dk-kind-sel]'); if (ns) ns.focus(); });
   document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('[data-dk-chart][role="button"]')) { e.preventDefault(); e.target.click(); } });
   document.addEventListener('click', function (e) {
+    if(e.target.closest?.('[data-x-refresh]')){syncGold(true);return;}
     var b = e.target && e.target.closest ? e.target.closest('[data-cal-m], [data-cal-day], [data-ov-clear], [data-dk-log], [data-dk-chart], [data-dk-kind], [data-dk-mk], [data-dk-src], [data-dk-run], [data-dk-costs], [data-dk-all]') : null; if (!b) return; var k = deskOf(b); if (!k) return; var S = st(k);
     if (b.hasAttribute('data-cal-m')) { if (b.getAttribute('data-cal-m')) { S.calM = b.getAttribute('data-cal-m'); S.calDay = null; if (isPaper(k)) { rememberVisibleHistory(k); S.all = false; } draw(k); } return; }
     if (b.hasAttribute('data-cal-day') || (isPaper(k) && b.hasAttribute('data-ov-clear'))) {
@@ -202,7 +288,7 @@
     if (b.hasAttribute('data-dk-kind')) { S.kind = b.getAttribute('data-dk-kind'); S.all = false; draw(k); return; }
     if (b.hasAttribute('data-dk-mk')) { S.mk = b.getAttribute('data-dk-mk'); if(isReplay(k)) { S.calDay=null; S.kind='all'; } S.all = false; draw(k); return; }
     if (b.hasAttribute('data-dk-src')) { S.src = b.getAttribute('data-dk-src'); S.srcSet = true; S.all = false; draw(k); return; }
-    var id = b.getAttribute('data-dk-log') || b.getAttribute('data-dk-chart'), r = (S.rows || []).filter(function (x) { return x.id === id; })[0]; if (!r) return;
+    var id = b.getAttribute('data-dk-log') || b.getAttribute('data-dk-chart'), r = (S.rows || []).concat(S.gold?.open||[]).find(x=>x.id===id); if (!r) return;
     if (isReplay(k)) { chart4(r,k); return; }
     var fileD = S.file && S.file.detail;
     if (b.hasAttribute('data-dk-log')) { S.open[id] = !S.open[id]; var refocus = function () { draw(k); var nb = $('v-' + k).querySelector('[data-dk-log="' + (root.CSS && CSS.escape ? CSS.escape(id) : id) + '"]'); if (nb) nb.focus(); };
@@ -236,10 +322,10 @@
     dlg.className = 'mo-rp-dlg';
     dlg.setAttribute('aria-label','V'+DESKS[k].version+' trade chart');
     dlg.innerHTML = '<div class="mo-rpd-h"><b></b><button type="button" class="mo-rpd-x">Close</button></div><p class="ms-note"></p><div style="height:clamp(280px,55dvh,610px)"></div>';
-    dlg.querySelector('b').textContent = nm(r)+' · '+word(r.side)+(r.orb?' · NQ 1 min · ':' · 5 min · ')+pct4(r.net);
+    dlg.querySelector('b').textContent = nm(r)+' · '+word(r.side)+(r.orb?' · NQ 1 min · ':' · 5 min · ')+(r.status==='open'?'Open paper trade':pct4(r.net));
     const note=dlg.querySelector('p'), slot=dlg.lastElementChild;
     note.style.padding='0 12px';
-    note.textContent='Entry '+price4(r,r.entry)+' · '+utc(r.t)+' · Exit '+price4(r,r.exit)+' · '+utc(r.endT)+' · UTC'+(r.rule?' · '+r.rule:'')+(r.gap?' · Modeled gap exit':'')+(!r.v3 && !r.orb && !r.originalGold && r.rule && r.day>='2026-11-14'?' · Proxy prices':'');
+    note.textContent='Entry '+price4(r,r.entry)+' · '+utc(r.t)+(r.status==='open'?'':' · Exit '+price4(r,r.exit)+' · '+utc(r.endT))+' · UTC'+(r.rule?' · '+r.rule:'')+(r.gap?' · Modeled gap exit':'')+(!r.v3 && !r.orb && !r.originalGold && r.rule && r.day>='2026-11-14'?' · Proxy prices':'');
     if (r.sourceTrue) note.append(' · True Obsidian · '+r.weight.toFixed(2)+'% exposure');
     if (r.contract) note.append(' · '+r.contract);
     if (DESKS[k].version==='X' && !r.sourceTrue && !r.v3) note.append(' · Stop '+price4(r,r.initialStop)+(r.target?' · Target '+price4(r,r.target):'')+(r.be?' · Stop to entry '+utc(r.be)+' UTC':''));
@@ -257,7 +343,7 @@
     $('v-'+k).append(dlg);
     dlg.showModal();
     try {
-      const bars=await root.msObsidianV4(r.id, DESKS[k].version);
+      const bars=r.paperGold?await goldChart(r):await root.msObsidianV4(r.id, DESKS[k].version);
       if (!dlg.open) return;
       slot.replaceChildren();
       const css=getComputedStyle(dlg);
@@ -265,18 +351,18 @@
         timeScale:{timeVisible:true,secondsVisible:false},grid:{vertLines:{visible:false},horzLines:{color:'rgba(128,128,128,0.16)'}}});
       const precision=Math.max(3,SOP.ALL[r.market].dec);
       const candles=chart.addCandlestickSeries({priceFormat:{type:'price',precision,minMove:10**-precision},priceLineVisible:false});
-      candles.setData(bars.map(([i,open,high,low,close])=>({time:(r.barEnd || r.endT)+(i-77)*(r.orb?60:300),open,high,low,close})));
+      candles.setData(r.paperGold?bars:bars.map(([i,open,high,low,close])=>({time:(r.barEnd || r.endT)+(i-77)*(r.orb?60:300),open,high,low,close})));
       const buy=r.side>0;
       candles.setMarkers([{time:r.t,position:buy?'belowBar':'aboveBar',shape:buy?'arrowUp':'arrowDown',color:'#3985e6',text:buy?'Buy':'Sell'},
         ...(r.adds || []).map(e=>({time:e.t,position:buy?'belowBar':'aboveBar',shape:buy?'arrowUp':'arrowDown',color:'#199887',text:'+50%'})),
-        {time:r.endT,position:buy?'aboveBar':'belowBar',shape:'circle',color:'#d39526',text:r.stopped?'Stop':'Exit'}]);
+        ...(r.status==='open'?[]:[{time:r.endT,position:buy?'aboveBar':'belowBar',shape:'circle',color:'#d39526',text:r.stopped?'Stop':'Exit'}])]);
       if(r.orb) candles.createPriceLine({price:r.rangeHigh,color:'#a18ce5',lineWidth:1,lineStyle:2,title:'OR high'});
       if(r.v3 || (DESKS[k].version==='X' && r.initialStop)){
         candles.createPriceLine({price:r.initialStop,color:'#cf5151',lineWidth:1,lineStyle:2,title:'SL'});
         if(r.target) candles.createPriceLine({price:r.target,color:'#199887',lineWidth:1,lineStyle:2,title:'TP'});
       }
       candles.createPriceLine({price:r.entry,color:'#3985e6',lineWidth:1,title:'Entry'});
-      candles.createPriceLine({price:r.exit,color:'#d39526',lineWidth:1,title:r.stopped?'Stop':'Exit'});
+      if(r.status!=='open') candles.createPriceLine({price:r.exit,color:'#d39526',lineWidth:1,title:r.stopped?'Stop':'Exit'});
       (r.adds || []).forEach((e,i)=>{
         const stop=chart.addLineSeries({color:'#db7854',lineWidth:2,lineStyle:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
         const end=r.adds[i+1]?.t || r.endT;
@@ -304,17 +390,18 @@
     const market=(m,label,n)=>'<button type="button" class="mo-sop-b" data-dk-mk="'+esc(m)+'" aria-pressed="'+(S.mk===m)+'">'+esc(label)+' ('+fN(n)+')</button>';
     const markets=[...new Set(S.rows.map(r=>r.market))];
     const row=r=>'<tr><td class="mo-c-time"><span class="mo-when">'+utc(r.t)+'</span><small>'+esc(nm(r))+(v5?' · '+esc(r.rule):'')+'</small></td>'+
-      '<td class="mo-c-side"><span class="chip '+word(r.side)+'">'+word(r.side)+'</span> <small class="mo-sop-src">replay</small></td>'+
+      '<td class="mo-c-side"><span class="chip '+word(r.side)+'">'+word(r.side)+'</span> <small class="mo-sop-src">'+(r.paperGold?'paper':'replay')+'</small></td>'+
       '<td class="n" data-l="Entry">'+price4(r,r.entry)+(r.adds || []).map(e=>'<small>+50% at '+price4(r,e.entry)+'</small>').join('')+'</td><td class="n" data-l="Exit">'+price4(r,r.exit)+'</td><td class="n" data-l="Allocation">'+r.weight.toFixed(r.orb?3:2)+'%'+(r.sourceTrue?'<small>Exposure</small>':'')+(r.adds?.length?x?'<small>Add risk '+r.peakRisk.toFixed(2)+'%</small>':'<small>Peak '+(r.weight*(1+r.adds.length/2)).toFixed(2)+'%</small>':'')+'</td>'+
       '<td class="mo-c-res"><div class="mo-ex"><b class="'+(r.net>=0?'pos':'neg')+'">'+pct4(r.net)+'</b> · '+(r.exitType==='BE'?'Entry stop':r.exitType==='stopped'?'Stop loss':r.exitType==='target'?'Target':r.stopped?'Trailing stop':r.gap?'Modeled gap exit':r.rule==='BTC VWAP'?'VWAP or time exit':'Timed exit')+'<small>'+(r.v3?'exit candle ':r.stopped?'stop candle ':'ended ')+utc(r.endT)+'</small></div>'+
       '<div class="mo-sop-a"><button type="button" class="mo-sop-b" data-dk-chart="'+esc(r.id)+'">Chart</button></div></td></tr>';
-    tb.innerHTML='<div class="ms-k"><span>'+title+' trades</span><small>Historical replay</small></div>'+
+    tb.innerHTML='<div class="ms-k"><span>'+title+' trades</span><small>'+(x?'Replay + Original gold paper tracker':'Historical replay')+'</small></div>'+
+      (x?'<div class="mo-sop-a ov-review"><p class="ms-note">After 23 Dec 2026, only Original gold updates. The calendar shows closed trades by UTC exit date. Open trades appear above.</p><button type="button" class="mo-sop-b" data-x-refresh>Refresh gold</button></div>':'')+
       '<div class="mo-sop-a mo-sop-f">'+market('all','All markets',S.rows.length)+markets.map(m=>market(m,SOP.ALL[m].name,S.rows.filter(r=>r.market===m).length)).join('')+rules+'</div>'+
       '<p class="ms-note mo-sop-st">Returns after modeled costs · Results use equity at the start of the exit day · Monthly totals compound daily.</p>'+
       '<div class="mo-sop-tiles">'+tile(v5?'Trades':'Entries',fN(list.length),v5?fN(list.reduce((n,r)=>n+(r.adds?.length || 0),0))+' reentries':'0 open')+tile('Closed in profit',wins+' of '+fN(list.length),Math.round(100*wins/list.length)+'% of closed')+
-      tile('Net return',pct4(net),S.mk==='all' && S.kind==='all'?'Full portfolio':'Original weights',net>=0?'pos':'neg')+tile('Intraday drawdown',S.file.dd.toFixed(2)+'%',x?'Full portfolio · 5 min estimate':v5?'Full portfolio · 5 min stress':'Full portfolio · 1 min estimate')+'</div>'+
+      tile('Net return',pct4(net),S.mk==='all' && S.kind==='all'?'Full portfolio':'Original weights',net>=0?'pos':'neg')+tile('Intraday drawdown',S.file.dd.toFixed(2)+'%',x?'Replay only · through 23 Dec 2026':v5?'Full portfolio · 5 min stress':'Full portfolio · 1 min estimate')+'</div>'+
       (window.TradeLab ? '<p class="ms-note mo-streak"><b>Is this losing run normal?</b> ' + esc(window.TradeLab.streakLine(window.TradeLab.streak(list.slice().sort((a,b)=>a.endT-b.endT).map(r=>r.net)), v=>v.toFixed(2)+'%')) + '</p>' : '') +
-      (x?'<p class="ms-note"><b>In-sample backtest</b> · Across 23 complete months, the compounded monthly average was 16.83%. The weakest month returned 6.96% and 21 reached 8%. Rules were selected using this history. December is partial.</p>':'')+
+      (x?'<p class="ms-note"><b>In-sample backtest through 23 Dec 2026</b> · Across 23 complete months, the compounded monthly average was 16.83%. The weakest month returned 6.96% and 21 reached 8%. Rules were selected using this history. December is partial.</p>':'')+
       SOP.calHTML(list,S,'data-dk-chart',nm,true,true)+
       '<div class="mo-sop-a ov-review"><p class="ms-note" role="status">'+(S.calDay?'Closed on '+esc(S.calDay)+' UTC · '+ledger.length+' trades · '+pct4(days[S.calDay]||0)+'</p><button class="mo-sop-b" type="button" data-ov-clear>Clear date</button>':'All dates · Select a calendar date to review the trades closed that day.</p>')+'</div>'+
       SOP.histOpen(S,ledger.length)+(ledger.length?'<div class="ct-tw"><table class="ct-t mo-t" aria-label="'+title+' trades" ><thead><tr><th>Entry time</th><th>Side</th><th class="n">Entry</th><th class="n">Exit</th><th class="n">'+(x?'Risk / exposure':'Allocation')+' </th><th>Result</th></tr></thead><tbody>'+shown.map(row).join('')+'</tbody></table></div>':'<p>No trades on this date.</p>')+
@@ -356,8 +443,8 @@
       vx = v3.cloneNode(true);
       vx.id = 'v-obsidianx';
       vx.setAttribute('aria-labelledby','ov-x');
-      vx.querySelector('h1').innerHTML='Obsidian X <span class="mo-tag">Research replay</span>';
-      vx.querySelector('.ms-note').textContent='Improved Portfolio B + 79 gold rules + NQ ORB · 1 Jan 2025 – 23 Dec 2026 · Full V3 · Original gold and 4 True Obsidian rules from Jan 2026 · Partial December';
+      vx.querySelector('h1').innerHTML='Obsidian X <span class="mo-tag">Gold paper tracker</span>';
+      vx.querySelector('.ms-note').textContent='Original gold updates every minute while visible · Other strategies through 23 Dec 2026 · Paper only';
       panels.push(vx);
       controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-evolve" aria-controls="v-obsidian-evolve">Evolution</button>');
       evolve = document.createElement('section');
@@ -426,7 +513,7 @@
     select(linked());
     root.addEventListener('hashchange',()=>{ const i=linked(); if(i && panels[i-1].hidden) select(i); });
   }
-  root.renderEdgeDesk = function (k) { if (!DESKS[k]) return; styles(); if (k === 'obsidian') mountVersions(); var S = st(k); if (S.state === 'idle' || S.state === 'failed') load(k); else draw(k); };
+  root.renderEdgeDesk = function (k) { if (!DESKS[k]) return; styles(); if (k === 'obsidian') mountVersions(); var S = st(k); if (S.state === 'idle' || S.state === 'failed') load(k); else {draw(k); if(k==='obsidianx')syncGold(true);} };
   var prev = root.renderMosha; root.renderMosha = function () { returnChart(); if (prev) prev.apply(this, arguments); };
   root.MS_EDGE_DESKS = { hist: function (k, v) { if (DESKS[k]) st(k).hist = !!v; }, desks: Object.keys(DESKS), state: function (k) { var S = st(k); return { state: S.state, n: S.rows ? S.rows.length : 0 }; } };
   var cur = document.documentElement.dataset.view; if (DESKS[cur]) root.renderEdgeDesk(cur);

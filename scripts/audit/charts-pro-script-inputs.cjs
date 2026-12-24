@@ -1,4 +1,4 @@
-// The settings of a member's own Pine indicator on Charts Pro: times, colours, ticks, headings, dates (24 Dec 2026). out/ on $PORT, made-up candles. SHOTS=dir keeps pictures.
+// The settings of a member's own Pine indicator on X Charts: times, colours, ticks, headings, dates (24 Dec 2026). out/ on $PORT, made-up candles. SHOTS=dir keeps pictures.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
 require('./phone-view.cjs')(chromium);
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SH = process.env.SHOTS, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };

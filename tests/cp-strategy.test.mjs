@@ -1,4 +1,4 @@
-// The Charts Pro strategy tester's engine (assets/cp-strategy.js): entries on the next open, a stop on every trade, the stop first in a
+// The X Charts strategy tester's engine (assets/cp-strategy.js): entries on the next open, a stop on every trade, the stop first in a
 // candle that holds both, gaps filled at the open, costs off every trade, and the numbers that say how much to trust a result.
 import test from 'node:test';
 import assert from 'node:assert/strict';

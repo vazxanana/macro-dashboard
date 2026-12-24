@@ -38,7 +38,7 @@
     ['bco', 'Brent crude', 3, 'Energy', ['USD'], 'BRN', 'Brent crude oil in US dollars a barrel'], ['wtico', 'WTI crude', 3, 'Energy', ['USD'], 'WTI', 'US crude oil in US dollars a barrel'],
     ['natgas', 'Natural gas', 3, 'Energy', ['USD'], 'NG', 'US natural gas in US dollars']
   ];
-  // crypto (10 Dec 2026, owner: "u forgot crypto"): Kraken's candles through /md/bars?src=kraken (as Charts Pro), its public ticker for
+  // crypto (10 Dec 2026, owner: "u forgot crypto"): Kraken's candles through /md/bars?src=kraken (as X Charts), its public ticker for
   // the live quote; open every day of the week, so no Sunday candle is dropped
   var CRYPTO = [
     ['btc', 'Bitcoin', 1, 'Crypto', ['USD'], 'BTC', 'Bitcoin in US dollars, Kraken', 'XBTUSD'], ['eth', 'Ether', 2, 'Crypto', ['USD'], 'ETH', 'Ether in US dollars, Kraken', 'ETHUSD'],
@@ -264,7 +264,7 @@
     $('m-badge').textContent = m.tag; $('m-name').textContent = m.name; $('m-desc').textContent = m.cur ? m.desc + ' · ' + CCY[m.ccy][1] : m.desc;
     var pk = m.cur ? (m.ccy === 'USD' ? 'eurusd' : DP[m.ccy].k) : k;
     ['lk-pro', 'lk-chart'].forEach(function (id) { $(id).href = '/pro?s=' + encodeURIComponent(pk); });
-    $('lk-pro').textContent = m.cur ? (m.ccy === 'USD' ? 'EUR/USD' : DP[m.ccy].name) + ' in Charts Pro →' : 'Open in Charts Pro →';
+    $('lk-pro').textContent = m.cur ? (m.ccy === 'USD' ? 'EUR/USD' : DP[m.ccy].name) + ' in X Charts →' : 'Open in X Charts →';
     S.cross = null; if (m.cur) crossMoves(m.ccy, 21).then(function (X) { if (my === S.seq) { S.cross = X; paintQuote(); } }).catch(function () {});
     S.bad = false; S.D = S.M = null; S.last = S.bid = S.ask = null; S.tick = 0;
     ['m-px', 'm-bid', 'm-ask', 'm-spr'].forEach(function (id) { $(id).textContent = '—'; $(id).classList.add('skel'); });
@@ -1633,7 +1633,7 @@
   var RK = { last: null };
   function riskDraw() {
     var out = $('rk-out'); if (!out) return; var m = BY[S.k]; if (!m) return;
-    if (m.cur) { out.innerHTML = '<p class="sub">A currency here is an index of its value against the eight majors, which cannot be bought. Size the pair on Charts Pro, or choose a market such as gold or an index.</p>'; return; }
+    if (m.cur) { out.innerHTML = '<p class="sub">A currency here is an index of its value against the eight majors, which cannot be bought. Size the pair on X Charts, or choose a market such as gold or an index.</p>'; return; }
     var norm = S.D && S.D.length > 15 ? atr(S.D, 14) : null, entry = $('rk-e').value.trim() === '' ? S.last : window.msNum($('rk-e').value, S.last), st0 = window.msNum($('rk-s').value, entry), tg1 = $('rk-t').value.trim() === '' ? '' : window.msNum($('rk-t').value, entry);
     var r = riskCalc({ acct: window.msNum($('rk-a').value), riskPct: window.msNum($('rk-r').value, 1), entry: entry, stop: st0, target: tg1, norm: norm });
     if (r.err) { RK.last = null; out.innerHTML = '<p class="sub">' + esc(r.err) + '</p>'; return; }
@@ -1989,7 +1989,7 @@
     { w: ['fundamentals', 'fu', 'fundamental', 'country', 'drivers', 'backdrop', 'positioning', 'cot'], kind: 'tab', tab: 'fu', label: 'Fundamentals', sub: 'Country numbers, drivers, backdrop, positioning' },
     { w: ['technicals', 'te', 'technical', 'levels', 'strength', 'indicators', 'history', 'performance'], kind: 'tab', tab: 'te', label: 'Technicals', sub: 'Strength, performance, indicators, levels, history' },
     { w: ['news', 'nw', 'headlines', 'options', 'volatility', 'vol', 'correlations'], kind: 'tab', tab: 'nw', label: 'News', sub: 'Headlines, options, correlations' },
-    { w: ['pro', 'charts', 'charting'], kind: 'link', href: '/pro', label: 'Charts Pro', sub: 'The full charts' },
+    { w: ['pro', 'charts', 'charting'], kind: 'link', href: '/pro', label: 'X Charts', sub: 'The full charts' },
     { w: ['macro', 'macrodesk', 'veteran'], kind: 'link', href: '/macro-desk', label: 'Macro desk', sub: 'Event playbook, briefing, calls' },
     { w: ['desk', 'home'], kind: 'link', href: '/', label: 'The Desk', sub: 'Home' }
   ];

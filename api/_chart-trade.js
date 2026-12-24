@@ -1,4 +1,4 @@
-// Trading from Charts Pro (24 Dec 2026, owner: "i want to be able to trade my accounts from charts pro, all connected by inside copy
+// Trading from X Charts (24 Dec 2026, owner: "i want to be able to trade my accounts from charts pro, all connected by inside copy
 // trader managing the risk"). One ticket on the chart is copied to every linked DEMO account the owner switched on; each copy is sized
 // by that account's own risk a trade and refused when it could take the account past its own daily loss limit.
 // - Demo only: this file knows the broker's demo server and no other, and an account the broker calls live is never signed in.

@@ -129,7 +129,7 @@ test('endpoint: a billed answer that fails the checks is stored as refused once;
 test('wiring: Worker route, vercel functions, the page (members only, closed candles, display only)', () => {
   const w = src('cloudflare/src/worker.mjs'); assert.match(w, /import structureAssistant from '\.\.\/\.\.\/api\/structure-assistant\.js'/); assert.match(w, /'structure-assistant': structureAssistant/);
   assert.ok(JSON.parse(src('vercel.json')).functions['api/structure-assistant.js']);
-  const p = src('market-structure.html'), js = src('assets/ms-struct-assistant.js');   // one file for the Desk and Charts Pro (4 Dec 2026)
+  const p = src('market-structure.html'), js = src('assets/ms-struct-assistant.js');   // one file for the Desk and X Charts (4 Dec 2026)
   assert.match(p, /<script src="\/assets\/ms-struct-assistant\.js" defer><\/script>/); assert.match(src('charts-pro.html'), /<script src="\/assets\/ms-struct-assistant\.js" defer><\/script>/);
   assert.ok(js.length > 1000);
   assert.match(js, /dataset\.role === 'public'\) return/); assert.match(p, /html\[data-role="public"\] :is\(#ms-sa-btn, #ms-sa\) \{ display: none !important; \}/);

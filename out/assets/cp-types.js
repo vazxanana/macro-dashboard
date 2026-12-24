@@ -1,4 +1,4 @@
-/* Charts Pro: the chart types built from price, not from time (24 Dec 2026, the owner's "do all" list): Renko, range bars, line break, Kagi, point and figure.
+/* X Charts: the chart types built from price, not from time (24 Dec 2026, the owner's "do all" list): Renko, range bars, line break, Kagi, point and figure.
    Each is built from the candles of the chosen timeframe. A finished part comes only from finished candles, so it never disappears again; the last part is the
    one still forming, and follows the running price. Pure (window.CPT, tests/cp-types.test.mjs) except `series`, which draws Kagi and point and figure. */
 (function (root) {
