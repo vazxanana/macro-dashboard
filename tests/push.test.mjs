@@ -73,3 +73,23 @@ test('the device shows the message, and a tap opens a page of this site only', a
   const w = []; on.push({ data: { json: () => ({ title: 'Gold', body: 'b', url: '/pro?s=xau', tag: 't' }) }, waitUntil: (p) => w.push(p) }); on.push({ data: null, waitUntil: (p) => w.push(p) }); await Promise.all(w); assert.equal(shown[0][0], 'Gold'); assert.equal(shown[1][0], 'Aureum Desk');
   for (const url of ['/pro?s=xau', 'https://evil.example/', '//evil.example/']) on.notificationclick({ notification: { close() {}, data: { url } }, waitUntil() {} }); assert.deepEqual(opened, ['https://x.test/pro?s=xau', 'https://x.test/', 'https://x.test/']);
 });
+
+test('condition alerts: finished candles only, once or each time, on every device, and nothing is lost while something cannot be read', async () => {
+  const db = d1(), rule = { k: 'xau', tf: '1h', all: [{ a: { t: 'px' }, op: 'up', b: { t: 'num', v: 100 } }] }, H = T - (T % 3600), at = (h, m = 1) => (H + h * 3600 + m * 60) * 1000;
+  const bars = (closes, from) => closes.map((c, i) => ({ time: from + i * 3600, open: c, high: c, low: c, close: c }));
+  assert.equal((await call(db, 'ann', { op: 'rule', rule: { ...rule, k: 'nope' } })).code, 400); assert.equal((await call(db, 'ann', { op: 'rule', rule: { ...rule, all: [] } })).code, 400);
+  const id = (await call(db, 'ann', { op: 'rule', rule })).j.id, list = async () => { const S0 = S.fromRequest; S.fromRequest = async () => ({ u: 'ann' }); let j; try { await P.handle({ method: 'GET', headers: {}, query: { rules: '1' } }, { setHeader() {}, status() { return this; }, json(x) { j = x; } }, { env, db, now: NOW }); } finally { S.fromRequest = S0; } return j.rules; };
+  assert.equal((await call(db, 'bob', { op: 'rule-off', id })).j.rules.length, 0); assert.equal((await list()).length, 1, 'another member cannot remove it');
+  // the candle that crosses is still running: nothing; asked for the hourly candles
+  let asked = []; const feed = (B) => async (k, n, tf) => { asked.push([k, tf]); return B; };
+  await go(db, { bars: feed(bars([90, 90, 90, 110], H - 3 * 3600)) }, at(0, 30)); assert.deepEqual(asked, [], 'no candle closed since'); assert.equal((await list())[0].fired, 0);
+  await go(db, { bars: async () => null }, at(1)); assert.equal((await list())[0].on, true, 'not read: asked again');
+  // no phone: the page still learns of it, and a once-only alert stops
+  await go(db, { bars: feed(bars([90, 90, 90, 110, 120], H - 3 * 3600)) }, at(1, 2)); let r = (await list())[0]; assert.deepEqual([r.on, r.fired, r.px], [false, H + 3600, 110]); assert.deepEqual(asked, [['xau', '1h']]);
+  // with a phone, each time
+  await call(db, 'ann', { op: 'on', sub: SUB }); const two = (await call(db, 'ann', { op: 'rule', rule: { ...rule, every: true } }, { now: at(1, 5) })).j.id, B = { bars: feed(bars([90, 110, 90, 110, 120], H - 3600)) };
+  assert.deepEqual((await go(db, { ...B, users: async () => { throw new Error('x'); } }, at(3))).got, []); assert.deepEqual((await go(db, B, at(3))).got, [['one', 'Gold, 1h: your alert']]); assert.deepEqual((await go(db, B, at(3, 2))).got, []);
+  r = (await list()).find((x) => x.id === two); assert.deepEqual([r.on, r.fired], [true, H + 3 * 3600]);
+  assert.deepEqual((await go(db, { bars: feed(bars([90, 110, 90, 110, 120, 90, 130], H - 3600)) }, at(6))).got.length, 1, 'again');
+  for (let i = 0; i < 25; i++) await call(db, 'bob', { op: 'rule', rule: { ...rule, all: [{ a: { t: 'px' }, op: 'up', b: { t: 'num', v: i + 1 } }] } }); assert.equal(db.raw.prepare("SELECT count(*) n FROM push_rules WHERE u='bob'").get().n, 20);
+});

@@ -2329,3 +2329,15 @@ Owner: "keep improving charts pro".
 - **Brush**: the line that ends a stroke when the browser takes the pointer away sat on the favourites bar, where it could never work; it is on the chart now.
 - On a laptop a panel no longer shifts 2 px sideways.
 - Checked by the same test and browser check as the section above.
+
+## Charts Pro: alerts on indicators and on conditions together (24 Dec 2026)
+Owner: "do all", on the list of what TradingView has and Charts Pro did not (this is number 2; number 1, alerts with the page closed, already held for level lines).
+- **A rule** (`assets/cp-rules.js`, read by the page and by the server alike): one to three conditions that must hold on the same candle; each compares the price
+  or an indicator's line with a number or another line (is above / below, crosses above / below). Not offered: indicators whose value depends on where the candles
+  start (VWAP, on-balance volume) and members' own scripts, which live in the browser. A Donchian channel here is that of the candles before.
+- **Finished candles only.** Said when it becomes true; one that is already true waits until it ends and comes back. Once, or each time.
+- **Watched by the site**: table `push_rules`, `ruleHits` in `api/push.js`, on the one-minute timer. A market is read just after a candle of the alert's timeframe
+  closes (three tries, again at the next quarter), every finished candle since the last look. To the phone as a price alert (also at night); an open Charts Pro asks
+  once a minute while an alert is on, and says it with the chime. 20 a member, the same on every device.
+- **The form** (Tools, Alerts, New condition alert) starts from the indicators on the chart and says how often the rule came true on the candles in view.
+- Tests: `tests/cp-rules.test.mjs`, `tests/push.test.mjs`, `scripts/audit/charts-pro-condition-alerts.cjs`. Not tested: a real phone, the live candle feed.

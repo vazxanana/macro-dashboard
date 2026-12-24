@@ -1326,15 +1326,64 @@
   function openAlerts(anchor) {
     const day = (t) => new Date(t * 1000).toISOString().slice(5, 16).replace('T', ' ') + ' UTC', NM = { h: 'Line', hr: 'Ray', t: 'Trend line' };
     const rows = () => { const L = (window.msAlerts ? window.msAlerts() : []).sort((a, b) => (b.on - a.on) || (b.fired - a.fired));
-      if (!L.length) return '<p class="none">No alerts yet. Right-click the price scale and pick "Alert at …", or select a line and press Alert in its bar.</p>';
+      if (!L.length) return '<p class="none">No line alerts yet. Right-click the price scale and pick "Alert at …", or select a line and press Alert in its bar.</p>';
       return `<ul class="al">${L.map((a) => { const dec = (C.BY[a.mk] && C.BY[a.mk].dec) != null ? C.BY[a.mk].dec : 2;
         return `<li${a.on ? '' : ' class="off"'}><button type="button" class="go" data-go="${esc(a.mk)}" title="Open this market on the chart in use"><b>${esc(C.labelOf(a.mk))}</b><span>${NM[a.type] || 'Line'}${a.price != null ? ' at ' + C.fmtPx(a.price, dec) : ''}</span></button><em>${a.on ? 'On' : 'Fired ' + day(a.fired)}</em><button type="button" class="tg" data-mk="${esc(a.mk)}" data-i="${a.i}" data-on="${a.on ? 0 : 1}" aria-label="${a.on ? 'Turn this alert off (the line stays on the chart)' : 'Switch this alert on again'}">${a.on ? 'Turn off' : 'On again'}</button><button type="button" class="rm" data-mk="${esc(a.mk)}" data-i="${a.i}" aria-label="Delete this alert and its line"${a.lock ? ' disabled' : ''}>×</button></li>`; }).join('')}</ul>`; };
     const sndOn = () => S.asnd !== false;
-    const paint = () => { pop.innerHTML = `<h3>Alerts</h3>${rows()}<label class="snd"><input type="checkbox" data-snd ${sndOn() ? 'checked' : ''}> <b>Play a sound</b></label><p class="fine">An alert tells you once when the price crosses its line, while this page is open and the market is on a chart. Nothing is sent anywhere.</p>`; };
-    openPop('', anchor, 'menu alp'); paint();
+    const paint = () => { pop.innerHTML = `<h3>Alerts</h3><button type="button" class="cnew" data-cnew>New condition alert<small>${GUEST ? 'Sign in to use it' : 'On an indicator, a price, or up to three together'}</small></button>${GUEST ? '' : condRows()}<h4>On your lines</h4>${rows()}<label class="snd"><input type="checkbox" data-snd ${sndOn() ? 'checked' : ''}> <b>Play a sound</b></label><p class="fine">A condition alert is watched by the site, and so is a level line: both reach your phone with this page closed once notifications are on in your <a href="/#profile">Profile</a>. A sloped line is only watched while this page is open and the market is on a chart.</p>`; };
+    openPop('', anchor, 'menu alp'); paint(); if (!GUEST) condLoad().then(() => { if (!pop.hidden && pop.querySelector('[data-cnew]')) keepFocus(paint); });
     pop.onchange = (e) => { if (e.target.hasAttribute && e.target.hasAttribute('data-snd')) { S.asnd = e.target.checked; window.msAlertSnd = S.asnd; save(); } };
-    pop.onclick = (e) => { const g = e.target.closest('[data-go]'), t = e.target.closest('.tg'), r = e.target.closest('.rm');
+    pop.onclick = (e) => { const cn = e.target.closest('[data-cnew]'), co = e.target.closest('[data-con]'), cr = e.target.closest('[data-crm]');
+      if (cn) { if (GUEST) signPrompt(anchor, 'Condition alerts'); else openCond(anchor); return; }
+      if (co || cr) { condSend(co ? { op: 'rule-on', id: co.dataset.con, on: co.dataset.on === '1' } : { op: 'rule-off', id: cr.dataset.crm }).then(() => { if (!pop.hidden && pop.querySelector('[data-cnew]')) keepFocus(paint); }).catch((x) => note(x.message)); return; }
+      const g = e.target.closest('[data-go]'), t = e.target.closest('.tg'), r = e.target.closest('.rm');
       if (g) { closePop(); setMarket(S.act, g.dataset.go); } else if (t && window.msAlertSet) { window.msAlertSet(t.dataset.mk, +t.dataset.i, t.dataset.on === '1'); paint(); } else if (r && window.msAlertRemove) { window.msAlertRemove(r.dataset.mk, +r.dataset.i); paint(); } };
+  }
+  // ---- condition alerts (24 Dec 2026): the rule is read by assets/cp-rules.js, kept and watched by the site; this page shows the list,
+  // makes a new one, and says it when one has come true while the page is open
+  let CONDS = null;
+  const condApi = (body) => (window.MXPush ? window.MXPush.rules(body) : Promise.reject(new Error('The alerts could not be reached. Try again.')));   // the calls are in assets/push.js
+  const condSend = async (body) => { CONDS = await condApi(body); return CONDS; };
+  async function condLoad() {
+    if (GUEST || VT || !ACCT_U) return; let L; try { L = await condApi(); } catch (e) { if (!CONDS) CONDS = false; return; }
+    CONDS = L; let seen = {}; try { seen = JSON.parse(ls.get('cp-cond-seen')) || {}; } catch (e) {}
+    const now = Date.now() / 1000, next = {}; for (const r of L) { next[r.id] = r.fired; if (r.fired > (seen[r.id] || 0) && now - r.fired < 3600 && window.msAlertSay && window.CPR) window.msAlertSay(`${C.labelOf(r.k)} ${C.TF[r.tf].l}: ${window.CPR.words(r)}`, 'Alert'); }
+    ls.set('cp-cond-seen', JSON.stringify(next));
+  }
+  function condRows() {
+    if (CONDS === false) return '<p class="none">Your condition alerts could not be read just now.</p>'; if (!CONDS || !CONDS.length || !window.CPR) return '';
+    return `<ul class="al cd">${CONDS.map((r) => `<li${r.on ? '' : ' class="off"'}><button type="button" class="go" data-go="${esc(r.k)}" title="Open this market on the chart in use"><b>${esc(C.labelOf(r.k))} ${C.TF[r.tf].l}</b><span>${esc(window.CPR.words(r))}</span></button><em>${r.on ? (r.fired ? 'On, last ' : 'On') : 'Fired '}${r.fired ? esc(C.crossLabel ? new Date(r.fired * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') : r.on ? '' : 'never'}</em><button type="button" class="tg" data-con="${r.id}" data-on="${r.on ? 0 : 1}">${r.on ? 'Turn off' : 'On again'}</button><button type="button" class="rm" data-crm="${r.id}" aria-label="Remove the alert ${esc(window.CPR.words(r))}">×</button></li>`).join('')}</ul>`;
+  }
+  // the form: up to three conditions; each side is the price, a number (right side) or a line of an indicator, those on this chart first
+  function openCond(anchor) {
+    const R = window.CPR, c = act(), cell = S.cells[c.i]; if (!R) { note('Reload the page and try again.'); return; }
+    const mine = S.ind.filter((x) => R.INDS.includes(x.t) && !x.off && !x.src && !x.htf).map((x) => ({ i: x.t, p: x.p })), osc = mine.find((x) => C.IND[x.i].lv), first = osc || { i: 'rsi', p: { n: 14 } };
+    const F = { k: cell.k, tf: R.tfsOf(cell.k).includes(cell.tf) ? cell.tf : '1h', every: false, all: [{ a: { t: 'ind', i: first.i, p: { ...first.p }, o: 0 }, op: 'down', b: { t: 'num', v: String(((C.IND[first.i].lv || [])[0]) ?? 0) } }] };
+    const val = (x) => (x.t === 'ind' ? `ind:${x.i}:${x.o}` : x.t), opt = (v, l, x) => `<option value="${v}"${val(x) === v ? ' selected' : ''}>${esc(l)}</option>`, onChart = new Set(mine.map((x) => x.i));
+    const list = (x, right) => { const line = (i) => { const p = x.t === 'ind' && x.i === i ? x.p : (mine.find((q) => q.i === i) || {}).p, L = R.outs(i, C.cleanInd([{ t: i, p }])[0].p); return L.map((t, o) => opt(`ind:${i}:${o}`, L.length > 1 && !t.toLowerCase().includes(i) ? `${C.IND[i].name.split(' (')[0]}: ${t}` : t, x)).join(''); };
+      return `${right ? opt('num', 'A number', x) : ''}${opt('px', 'Price', x)}${onChart.size ? `<optgroup label="On this chart">${[...onChart].map(line).join('')}</optgroup>` : ''}<optgroup label="Indicators">${R.INDS.filter((i) => !onChart.has(i)).map(line).join('')}</optgroup>`; };
+    const side = (x, j, s) => `<div class="cs"><select data-j="${j}" data-side="${s}" aria-label="${s === 'a' ? 'What to watch' : 'Compared with'}">${list(x, s === 'b')}</select>${x.t === 'num' ? `<label>Value<input type="number" step="any" inputmode="decimal" data-j="${j}" data-num value="${esc(x.v)}"></label>` : ''}${x.t === 'ind' ? C.IND[x.i].p.map(([k, l, , mn = 1, mx = 500]) => `<label>${esc(l)}<input type="number" step="${k === 'k' ? 0.1 : 1}" min="${mn}" max="${mx}" data-j="${j}" data-side="${s}" data-p="${k}" value="${esc(x.p[k])}"></label>`).join('') : ''}</div>`;
+    const read = () => R.clean(F);
+    // how it stands on the candles in view: said only when this chart is the alert's own market and timeframe
+    const now = () => { const r = read(), el = pop.querySelector('.cnow'), go = pop.querySelector('[data-make]'); if (!el) return; go.disabled = !r; if (!r) { el.textContent = 'Fill in every number, and compare two different things.'; return; }
+      const q = act(), own = q && S.cells[q.i].k === F.k && S.cells[q.i].tf === F.tf && !q.replay && q.bars.length > 50; if (!own) { el.innerHTML = `<b>${esc(R.words(r))}</b>`; return; }
+      const t = Date.now() / 1000, B = R.closed(q.bars, F.tf, t), st = R.states(r, B), n = R.hits(r, B, 0, t).length; el.innerHTML = `<b>${esc(R.words(r))}</b><span>${st[st.length - 1] == null ? 'Not enough candles to say how it stands now.' : `${st[st.length - 1] ? 'True on the last finished candle: the alert waits for it to end and come back.' : 'Not true on the last finished candle.'} It became true ${n ? n + (n === 1 ? ' time' : ' times') : 'not once'} in the last ${B.length.toLocaleString('en-GB')} candles.`}</span>`; };
+    const paint = () => { pop.innerHTML = `<h3>New condition alert</h3><div class="ctop"><b>${esc(C.labelOf(F.k))}</b><label>Timeframe<select data-tf>${R.tfsOf(F.k).map((t) => `<option value="${t}"${t === F.tf ? ' selected' : ''}>${C.TF[t].l}</option>`).join('')}</select></label></div>
+        ${F.all.map((q, j) => `<fieldset class="cq"><legend>${j ? 'and' : 'When'}</legend>${j ? `<button type="button" class="rm" data-cx="${j}" aria-label="Remove this condition">×</button>` : ''}${side(q.a, j, 'a')}<select data-j="${j}" data-op aria-label="How">${Object.entries(R.OPS).map(([k, l]) => `<option value="${k}"${k === q.op ? ' selected' : ''}>${l}</option>`).join('')}</select>${side(q.b, j, 'b')}</fieldset>`).join('')}
+        ${F.all.length < R.MAX_CONDS ? '<button type="button" class="cadd" data-cadd>Add a condition</button>' : ''}<p class="cnow" role="status"></p>
+        <label class="snd"><input type="checkbox" data-every ${F.every ? 'checked' : ''}> <b>Tell me each time, not once</b></label>
+        <p class="fine">Read when a candle closes; it reaches you within a few minutes. It says what happened, not what to trade.</p><div class="cgo"><button type="button" data-back>Back</button><button type="button" class="pri" data-make>Create alert</button></div>`; now(); };
+    openPop('', anchor, 'menu alp cnd'); paint();
+    pop.oninput = (e) => { const t = e.target, q = F.all[+t.dataset.j]; if (t.hasAttribute('data-num')) q.b.v = t.value; else if (t.dataset.p) q[t.dataset.side].p[t.dataset.p] = t.value === '' ? NaN : +t.value; else return; now(); };
+    pop.onchange = (e) => { const t = e.target, q = F.all[+t.dataset.j];
+      if (t.hasAttribute('data-every')) { F.every = t.checked; return; } if (t.hasAttribute('data-tf')) { F.tf = t.value; now(); return; } if (t.hasAttribute('data-op')) { q.op = t.value; now(); return; }
+      if (t.dataset.p) { const x = q[t.dataset.side]; x.p = C.cleanInd([{ t: x.i, p: x.p }])[0].p; keepFocus(paint); return; }
+      if (t.localName === 'select' && t.dataset.side) { const [w, i, o] = t.value.split(':'), old = q[t.dataset.side]; q[t.dataset.side] = w === 'num' ? { t: 'num', v: '' } : w === 'px' ? { t: 'px' } : { t: 'ind', i, o: +o, p: { ...(old.i === i ? old.p : C.cleanInd([{ t: i, p: (mine.find((x) => x.i === i) || {}).p }])[0].p) } };
+        if (t.dataset.side === 'a' && w === 'ind' && q.b.t === 'num' && i !== old.i) q.b.v = String((C.IND[i].lv || [''])[0]); keepFocus(paint); } };
+    pop.onclick = async (e) => { const x = e.target.closest('[data-cx]');
+      if (x) { F.all.splice(+x.dataset.cx, 1); paint(); } else if (e.target.closest('[data-cadd]')) { F.all.push({ a: { t: 'px' }, op: 'above', b: { t: 'ind', i: 'ema', p: { n: 200 }, o: 0 } }); paint(); const L = pop.querySelectorAll('.cq select'); L[(F.all.length - 1) * 3].focus(); }
+      else if (e.target.closest('[data-back]')) openAlerts(anchor);
+      else if (e.target.closest('[data-make]')) { const r = read(), b = e.target.closest('[data-make]'); if (!r) { now(); return; } b.disabled = true; try { await condSend({ op: 'rule', rule: r }); note('Alert created.'); if (!pop.hidden && pop.contains(b)) openAlerts(anchor); } catch (err) { b.disabled = false; const el = pop.querySelector('.cnow'); if (el) el.textContent = err.message; } } };
   }
   // more history for a test or a search, up to n candles
   const loadHistory = async (c, n) => { for (let q = 0; q < 12 && c.bars.length < n && !c.noOld && !c.replay; q++) { const before = c.bars.length; if (c.busyOld) { await new Promise((ok) => setTimeout(ok, 500)); continue; } await older(c); if (c.bars.length === before) break; } };
@@ -2031,7 +2080,7 @@
       m1: () => (PP.k === window.msPaperHost.key ? tz(PP.m1) : []), atr: () => (PP.k === window.msPaperHost.key ? tz(PP.m15) : []),
       // (k, from, to): one window of the catch-up, marked whole (an empty window is a closed market); a failed read answers null
       since: async (k, from, to) => { try { const b = await bars(k, '1m', `from=${Math.floor(from)}&to=${Math.ceil(to || Date.now() / 1000)}`); b.whole = true; return b; } catch (e) { return null; } } };
-    window.msAlertSnd = S.asnd !== false; ppFeed(); setInterval(ppFeed, 2000);
+    window.msAlertSnd = S.asnd !== false; ppFeed(); setInterval(ppFeed, 2000); setTimeout(condLoad, 5000); setInterval(() => { if (CONDS === false || (CONDS && CONDS.some((r) => r.on))) condLoad(); }, 60e3);
     document.addEventListener('ms:paper', ppFeed);
     document.dispatchEvent(new Event('ms:paperhost'));
   }

@@ -40,7 +40,12 @@
   // Charts Pro: level lines and rays with an alert. One the open page has just said stays on the list for a while, so the phone hears it too
   const lines = () => { if (root.msAlerts) { const now = Date.now() / 1000; sync('lines', root.msAlerts().filter((a) => (a.type === 'h' || a.type === 'hr') && a.price > 0 && (a.on || now - a.fired < 300)).map((a) => ({ k: a.mk, d: 'x', p: +(+a.price).toPrecision(9), id: a.type }))); } };
   D.addEventListener('ms:lines', () => { clearTimeout(T.l); T.l = setTimeout(lines, 400); });
-  root.MXPush = { sync, on, off, lines };
+  // Charts Pro's condition alerts: the member's list, or a change to it ({ op: 'rule' | 'rule-on' | 'rule-off' }), which answers with the new list
+  async function rules(body) {
+    const r = await fetch('/api/push' + (body ? '' : '?rules=1'), { method: body ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) });
+    const j = await r.json().catch(() => ({})); if (!r.ok || !Array.isArray(j.rules)) throw new Error(j.error || 'The alerts could not be reached. Try again.'); return j.rules;
+  }
+  root.MXPush = { sync, on, off, lines, rules };
 
   // ---- the card on the Profile ----
   const phone = /iPhone|iPad|iPod/.test(N.userAgent || '') || (N.platform === 'MacIntel' && N.maxTouchPoints > 1), app = N.standalone === true || (root.matchMedia && root.matchMedia('(display-mode: standalone)').matches);
