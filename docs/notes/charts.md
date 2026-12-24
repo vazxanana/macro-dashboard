@@ -2147,3 +2147,10 @@ partial close, break-even and the trail, although the high may have come before 
 (known to be after the fill) counts; an order filled at the open still uses the whole candle. Market and stop entries, and limit entries without those three settings, are unchanged. Gold, 3,000 candles,
 5/12 cross, limit at 0.3 ATR: M15 partial 11.1 R to 9.1 R; H1 break-even -18.8 R to -24.0 R; M15 trail 0.1 R to 2.5 R (it was also stopped too early).
 Test in `tests/cp-strategy.test.mjs`.
+
+## One day is 24 hours on the shared gold chart, and a fairer stress test (23 Dec 2026)
+24 Dec 2026. (1) The gold chart for other websites (`assets/embed.js`) counted candles for "in a day". Gold trades 23 hours a day and not at weekends, so each timeframe
+button gave another figure (+0.40, +0.33, +0.63 and +0.03 % at one moment) and over 200 hourly candles the sign was wrong 23 times. `dayChange` reads the 15-minute
+candles for every button: the price against the one 24 hours before; after a weekend, Friday's close; when closed, a day before the close.
+(2) The strategy tester's stress row "A target only touched does not fill" took the whole difference from every target trade. With a partial close only the part left at the target pays
+it, and a trade that opened beyond the target pays nothing. Gold M15, 90 % partial, 40 targets: the row said 4.95 R, now 6.75 R. Tests: `tests/embed-day-change.test.mjs`, `tests/cp-robust.test.mjs`.
