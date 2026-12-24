@@ -44,8 +44,8 @@
   }
 
   // ---- the member's trades ----
-  const ALIAS = { gold: 'xau', xauusd: 'xau', silver: 'xag', xagusd: 'xag', nas100: 'nas100', ustec: 'nas100', us100: 'nas100', nasdaq: 'nas100', nq: 'nas100', mnq: 'nas100', spx500: 'spx500', us500: 'spx500', sp500: 'spx500', es: 'spx500', usoil: 'wtico', wti: 'wtico', xtiusd: 'wtico', btcusd: 'btc', ethusd: 'eth', solusd: 'sol', xrpusd: 'xrp' };
-  const marketOf = (s, has) => { const k = String(s || '').toLowerCase().split('.')[0].replace(/[^a-z0-9]/g, '').replace(/(usd|100|500)(?:m|c|r|pro|raw|cash)$/, '$1'), m = ALIAS[k] || k; return has(m) ? m : null; };
+  const ALIAS = { gold: 'xau', xauusd: 'xau', silver: 'xag', xagusd: 'xag', nas100: 'nas100', ustec: 'nas100', us100: 'nas100', nasdaq: 'nas100', nq: 'nas100', mnq: 'nas100', spx500: 'spx500', us500: 'spx500', sp500: 'spx500', es: 'spx500', usoil: 'wtico', wti: 'wtico', xtiusd: 'wtico', btcusd: 'btc', ethusd: 'eth', solusd: 'sol', xrpusd: 'xrp', goldusd: 'xau', xaueur: 'xaueur', xaugbp: 'xaugbp', xptusd: 'xpt', xpdusd: 'xpd', ndxusd: 'nas100', ustech: 'nas100', ustech100: 'nas100', nasdaq100: 'nas100', ut100: 'nas100', mes: 'spx500', us30: 'us30', dj30: 'us30', ws30: 'us30', us2000: 'us2000', de40: 'de40', ger40: 'de40', de30: 'de40', ger30: 'de40', uk100: 'uk100', eu50: 'eu50', stoxx50: 'eu50', fr40: 'fr40', fra40: 'fr40', jp225: 'jp225', jpn225: 'jp225', au200: 'au200', aus200: 'au200', hk50: 'hk33', hk33: 'hk33', xbrusd: 'bco', ukoil: 'bco', brent: 'bco', xngusd: 'natgas', natgas: 'natgas' };
+  const marketOf = (s, has) => { const k = String(s || '').toLowerCase().split('.')[0].replace(/[^a-z0-9]/g, '').replace(/(usd|100|500)(?:m|c|r|pro|raw|cash)$/, '$1'), m = ALIAS[k] || k, z = k.replace(/(?:cash|raw|pro|ecn|m|c|i)$/, ''), q = ALIAS[z] || z; return has(m) ? m : has(q) ? q : null; };
   const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : +v), sec = (v) => { const t = Date.parse(v) / 1000; return Number.isFinite(t) ? t : null; };
   // journal entries first (they carry the stop, the setup and the notes), then broker trades the journal does not hold
   function trades(entries, broker, has) {

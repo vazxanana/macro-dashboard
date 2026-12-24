@@ -127,7 +127,7 @@
     return s * (e - st) > 0 && g * mv > 0 ? r2(g / mv * s * (e - st)) : null;
   }
   // the broker's market name → our candles' market (/md/bars); null = no candles here
-  const ALIAS = { gold: 'xau', goldusd: 'xau', xauusd: 'xau', silver: 'xag', xagusd: 'xag', xptusd: 'xpt', xpdusd: 'xpd', nas100: 'nas100', ndxusd: 'nas100', ustec: 'nas100', ustech: 'nas100', ustech100: 'nas100', us100: 'nas100', nasdaq100: 'nas100', ut100: 'nas100', nq: 'nas100', mnq: 'nas100',
+  const ALIAS = { gold: 'xau', goldusd: 'xau', xaueur: 'xaueur', xaugbp: 'xaugbp', xauusd: 'xau', silver: 'xag', xagusd: 'xag', xptusd: 'xpt', xpdusd: 'xpd', nas100: 'nas100', ndxusd: 'nas100', ustec: 'nas100', ustech: 'nas100', ustech100: 'nas100', us100: 'nas100', nasdaq100: 'nas100', ut100: 'nas100', nq: 'nas100', mnq: 'nas100',
     spx500: 'spx500', us500: 'spx500', sp500: 'spx500', es: 'spx500', mes: 'spx500', us30: 'us30', dj30: 'us30', ws30: 'us30', us2000: 'us2000', de40: 'de40', ger40: 'de40', de30: 'de40', ger30: 'de40', uk100: 'uk100', eu50: 'eu50', stoxx50: 'eu50', fr40: 'fr40', fra40: 'fr40', jp225: 'jp225', jpn225: 'jp225', au200: 'au200', aus200: 'au200', hk50: 'hk33', hk33: 'hk33',
     xbrusd: 'bco', ukoil: 'bco', brent: 'bco', xtiusd: 'wtico', usoil: 'wtico', wti: 'wtico', xngusd: 'natgas', natgas: 'natgas' };
   const FXC = /^(?:eurusd|gbpusd|audusd|nzdusd|usdjpy|usdcad|usdchf|eurgbp|eurjpy|eurchf|euraud|eurcad|eurnzd|gbpjpy|gbpchf|gbpaud|gbpcad|gbpnzd|audjpy|audnzd|audcad|audchf|nzdjpy|nzdcad|nzdchf|cadjpy|cadchf|chfjpy|usdmxn|usdzar|usdsek|usdnok|usdsgd|usdhkd|usdcnh|usdtry|usdpln)$/;

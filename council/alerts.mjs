@@ -2,7 +2,7 @@
 // Split out of trader.mjs (7 Nov) so the formatting can be tested on real trades (council/alerts-test.mjs) without a network.
 import { FUT, ticket, closeTicket } from './futures.mjs';
 
-export const DASH = 'https://vazxanana.github.io/macro-dashboard/market-structure.html#council';
+export const DASH = 'https://aureumdesk.co.uk/#council';   // was the old Pages copy, switched off on 17 Nov 2026: every alert opened a dead page until 24 Dec
 export const NTFY_DEFAULT = 'mosha-council-d200fdc484';
 const tvUrl = (fut, code) => `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(fut.ex + ':' + code)}`;
 const fmt = (v, d) => (+v).toFixed(d != null ? d : 2), fR = (v) => `${v > 0 ? '+' : ''}${(+v).toFixed(2)}R`;
@@ -129,7 +129,7 @@ export function decayDigest(decay, sent, now) {
   if (!D.length) return { mark, ev: { title: 'Edge decay cleared', msg: `Back to healthy: ${(prev.items || []).join(', ') || prev.key}.\nNothing changed; status only.\n${when(now)}`, tags: 'white_check_mark', click: SITE } };
   const fresh = D.filter((s) => !(prev && (prev.items || []).includes(s.name)));
   return { mark, ev: { title: `Edge decay: ${(fresh.length ? fresh : D).map((s) => s.name).join(', ')}`,
-    msg: `${D.map(line).join('\n')}${W.length ? `\nOn watch: ${W.map((s) => s.name).join(', ')}` : ''}\nStatus only: no rule changed, your call (Council → Research on the site).\n${when(now)}`, tags: 'chart_with_downwards_trend', click: SITE } };
+    msg: `${D.map(line).join('\n')}${W.length ? `\nOn watch: ${W.map((s) => s.name).join(', ')}` : ''}\nStatus only: no rule changed, your call; the daily digest keeps naming it.\n${when(now)}`, tags: 'chart_with_downwards_trend', click: SITE } };
 }
 
 // Mosha BO heads-up (8 Nov, snapshot.moshaBo.state from council/mosha.mjs): the owner places trades by hand, and the Mosha BO

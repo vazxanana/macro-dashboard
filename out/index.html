@@ -85,7 +85,7 @@
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-charts-guide.js?v=6b9635c518" defer></script>
 <script src="/assets/ms-journal.js?v=99cc3607f5" defer></script>
-<script src="/assets/ms-tj.js?v=8e0dbfc374" defer></script>
+<script src="/assets/ms-tj.js?v=d683f2dc1d" defer></script>
 <script src="/assets/tester-link.js?v=8f17a89a2c" defer></script>
 <!-- The desks' scripts (Mosha, Engulfing, MSNR: about 500 KB) load only when a desk is opened (3 Dec 2026, cleanup): they wait in a
      template, so the build still stamps their addresses, and window.msDeskLoad() adds them in this order, once. -->
@@ -13581,7 +13581,7 @@ function msNextSetup(bars, A) {
     RV.map[x.id] = { id: x.id, k: x.k, name: x.name, pair: x.pair, h: x.h, market: x.market, side: x.side, R: x.R, entry: x.entry, stop: x.stop, t1: x.t1, opened: x.opened, closed: x.closed, shadow: !!x.shadow, blockedBy: x.blockedBy || [], feat: x.feat || {},
       by: window.MS_WHO || 'owner', tags: [...RV.tags], text: document.getElementById('ms-rv-text').value.trim().slice(0, 4000), lesson: document.getElementById('ms-rv-lesson').value.trim().slice(0, 1000), strokes: RV.strokes, at: Math.floor(Date.now() / 1000), ...(old.council ? { council: old.council } : {}) };
     rvSaveLocal(); msg.textContent = 'Saving…'; renderLoss();
-    try { const r = await rvPush(); msg.textContent = r === 'synced' ? 'Saved and sent to the council.' : 'Saved in this browser. Connect GitHub (Loss review card) so the council can read it.'; }
+    try { const r = await rvPush(); msg.textContent = r === 'synced' ? 'Saved and sent to the council.' : 'Saved in this browser. To send it to the council, connect GitHub on the ICT desk (Saving card).'; }
     catch (e) { msg.textContent = `Saved in this browser; sending failed: ${e.message || e}`; }
     renderLoss();
   }
@@ -13626,13 +13626,6 @@ function msNextSetup(bars, A) {
   const UPATH = 'users.json';
   const ROLE_NAME = { viewer: 'Viewer · Home and open trades', reviewer: 'Reviewer · read-only + loss reviews' };
   const US = { remote: null, sha: null, busy: false };
-  async function ghFile(path) {
-    const tok = ghTok(); if (!tok) throw new Error('Connect GitHub first (Council → Review → Loss review → Connect GitHub).');
-    const r = await fetch(`https://api.github.com/repos/${GHR.repo}/contents/${path}?ref=${GHR.branch}&t=${Date.now()}`, { headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json' }, cache: 'no-store' });
-    if (r.status === 404) return { sha: null, json: null };
-    if (!r.ok) throw new Error(`GitHub ${r.status}${r.status === 401 ? ' (token not accepted)' : ''}`);
-    const j = await r.json(); return { sha: j.sha, json: JSON.parse(decodeURIComponent(escape(atob(String(j.content).replace(/\s/g, ''))))) };
-  }
   async function saveUsers(mutate, note) {
     const msg = document.getElementById('ms-u-msg'); if (US.busy) return; US.busy = true;
     try {
