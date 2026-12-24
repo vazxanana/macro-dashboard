@@ -15,6 +15,7 @@ test('the compare line only takes candles from its last one on', () => {
 });
 test('page: a chart with a line alert is read once a minute in the background, the others are not', () => {
   assert.match(js, /if \(c\.i >= S\.n \|\| \(document\.hidden && !watched\(c\)\)/);
-  const i = js.indexOf('  const watched = '), src = js.slice(i, js.indexOf('\n', i)), mk = (on) => new Function('window', 'S', src + '\nreturn watched;')({ msLineAlerts: () => ({ xau: { on } }) }, { cells: [{ k: 'xau' }] });
+  const i = js.indexOf('  const watched = '), src = js.slice(i, js.indexOf('\n', i)), mk = (on, scripts = []) => new Function('window', 'S', 'salOf', src + '\nreturn watched;')({ msLineAlerts: () => ({ xau: { on } }) }, { cells: [{ k: 'xau' }] }, () => scripts);
   const c = { i: 0, okAt: Date.now() - 60e3 }; assert.equal(mk(0)(c), false); assert.equal(mk(1)(c), true); assert.equal(mk(1)(c), false, 'a look that failed is not repeated at once');
+  assert.equal(mk(0, [{}])({ i: 0, okAt: Date.now() - 60e3 }), true, 'a script alert switched on is watched too');
 });

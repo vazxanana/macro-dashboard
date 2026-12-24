@@ -3192,6 +3192,7 @@
           if (okCol(col)) { if (p.color == null) p.color = col; else if (col !== p.color && !p.cols) { p.cols = new Array(n).fill(p.color); } if (p.cols) p.cols[bar] = col; }
           return {ref:out.plots.indexOf(p),plotRef:true}; }
         case 'alert': case 'alertcondition': {
+          if(f==='alertcondition'&&opts.openScripts&&!S(c,'/alertDef').told){S(c,'/alertDef').told=true;var name=a(1,'title',''),says=a(2,'message','');if(!out.alertDefs)out.alertDefs=[];if(out.alertDefs.length<100)out.alertDefs.push({title:typeof name==='string'?name.slice(0,200):'',message:typeof says==='string'?says.slice(0,4096):''});}
           var condition=f==='alert'||!!a(0,'condition');if(!condition)return null;
           var message=f==='alert'?a(0,'message'):a(2,'message',''),title=f==='alertcondition'?a(1,'title',''):'',freq=f==='alert'?a(1,'freq','alert.freq_once_per_bar'):'condition';
           if(opts.openScripts&&(message===null||message===undefined)){noteOnce('naalert','An alert whose message was na was skipped.');return null;}
@@ -3212,7 +3213,7 @@
           var state=S(c,'/historicalAlert');if(freq!=='alert.freq_all'&&state.last===bar)return null;state.last=bar;
           if(out.historicalAlerts.length>=10000&&opts.openScripts)return null;
           if(out.historicalAlerts.length>=10000)throw fail('Historical alert limit exceeded',c.ln);
-          out.historicalAlerts.push({bar,time:B[bar].time*1000,title:title.slice(0,200),message:message.slice(0,4096),frequency:freq});return null;
+          out.historicalAlerts.push({bar,time:B[bar].time*1000,title:title.slice(0,200),message:message.slice(0,4096),frequency:freq,...(opts.openScripts?{site:path+'/'+c.id}:{})});if(opts.openScripts&&out.historicalAlerts.length>9000)out.historicalAlerts.splice(0,4000);return null;
         }
         case 'hline': { var hk = path + '/' + c.id; if (!hlineOf[hk] && out.hlines.length < (opts.openScripts ? 64 : 12)) { var pr = a(0, 'price'); if (isNum(pr)) { hlineOf[hk] = { price: pr, title: typeof a(1, 'title') === 'string' ? a(1, 'title').slice(0, 30) : '', color: okCol(arg(c, 2, 'color', env, null)) ? arg(c, 2, 'color', env, null) : null }; if(opts.openScripts){var hs=a(3,'linestyle','hline.style_dashed'),hw=a(4,'linewidth',1);hlineOf[hk].dash=/solid$/.test(hs)?'solid':/dotted$/.test(hs)?'dotted':'dashed';hlineOf[hk].w=isNum(hw)?Math.max(1,Math.min(4,Math.round(hw))):1;if(a(-1,'display',null)==='display.none')hlineOf[hk].hidden=true;} out.hlines.push(hlineOf[hk]); } } return hlineOf[hk]?{ref:'h'+out.hlines.indexOf(hlineOf[hk]),plotRef:true}:null; }
       }
