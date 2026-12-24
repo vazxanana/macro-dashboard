@@ -98,22 +98,25 @@ function cycleOf(on) {
     note: 'A reading of three past cycles (a small sample), not a forecast and not a trading rule.' };
 }
 
-// Which currencies a headline is about: a currency's name, its bank or its usual shorthand. Case-insensitive; no regex from outside.
+// Which currencies a headline is about: a currency's name, its country, its bank or its usual shorthand. Whole words only, a plural
+// allowed (24 Dec 2026: they matched the start of a word, so France and San Francisco counted as the franc and Goldman Sachs as gold).
 const WORDS = {
-  USD: ['dollar', 'usd', 'fed ', 'federal reserve', 'fomc', 'powell', 'treasury', 'us inflation', 'us jobs', 'payrolls', 'wall street'],
-  EUR: ['euro ', 'eur', 'ecb', 'lagarde', 'eurozone', 'euro zone', 'euro area', 'bundesbank', 'germany', 'eurostat'],
-  GBP: ['sterling', 'pound', 'gbp', 'bank of england', 'boe', 'gilt', 'uk inflation', 'britain', 'ons '],
-  JPY: ['yen', 'jpy', 'bank of japan', 'boj', 'ueda', 'japan', 'nikkei', 'tokyo cpi'],
-  AUD: ['aussie', 'australian dollar', 'aud', 'rba', 'reserve bank of australia', 'australia', 'iron ore'],
-  CAD: ['loonie', 'canadian dollar', 'cad', 'bank of canada', 'boc', 'canada', 'canadian'],
-  CHF: ['franc', 'chf', 'swiss national bank', 'snb', 'switzerland', 'swiss'],
-  NZD: ['kiwi', 'new zealand dollar', 'nzd', 'rbnz', 'new zealand', 'dairy'],
+  USD: ['dollar', 'usd', 'fed', 'federal reserve', 'fomc', 'powell', 'treasury', 'treasuries', 'payroll', 'wall street', 'nasdaq', 'nas100', 'us100',
+    'us inflation', 'us cpi', 'us jobs', 'us economy', 'us gdp', 'us yield', 'us stock', 'us retail sales'],
+  EUR: ['euro', 'eur', 'ecb', 'lagarde', 'eurozone', 'euro zone', 'euro area', 'bundesbank', 'germany', 'german', 'eurostat'],
+  GBP: ['sterling', 'pound', 'gbp', 'bank of england', 'boe', 'gilt', 'uk', 'britain', 'british', 'ons'],
+  JPY: ['yen', 'jpy', 'bank of japan', 'boj', 'ueda', 'japan', 'japanese', 'nikkei', 'tokyo cpi'],
+  AUD: ['aussie', 'aud', 'rba', 'reserve bank of australia', 'australia', 'australian', 'iron ore'],
+  CAD: ['loonie', 'cad', 'bank of canada', 'boc', 'canada', 'canadian'],
+  CHF: ['franc', 'chf', 'swiss', 'snb', 'switzerland'],
+  NZD: ['kiwi', 'nzd', 'rbnz', 'new zealand', 'dairy'],
   XAU: ['gold', 'xau', 'bullion', 'precious metal'],
-  BTC: ['bitcoin', 'btc', 'crypto', 'halving', 'spot bitcoin', 'etf flows'],
+  BTC: ['bitcoin', 'btc', 'crypto', 'cryptocurrency', 'cryptocurrencies', 'halving'],
 };
+const WORD_RE = Object.fromEntries(Object.entries(WORDS).map(([c, W]) => [c, new RegExp(` (?:${W.join('|')})s? `)]));
 function currenciesIn(text) {
-  const s = ' ' + String(text == null ? '' : text).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
-  return ORDER.filter((c) => WORDS[c].some((w) => (/^[a-z]{2,3}$/.test(w) ? s.includes(' ' + w + ' ') : s.includes(' ' + w))));
+  const s = ' ' + String(text == null ? '' : text).toLowerCase().replace(/\bu\.\s?([sk])\b\.?/g, 'u$1').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
+  return ORDER.filter((c) => WORD_RE[c].test(s));
 }
 // Headlines (the news wire's rows: { title, at?, source? }) grouped by currency, newest first, at most `per` each.
 function headlinesBy(rows, per = 5) {
@@ -134,7 +137,8 @@ function profile(code, on) {
 // The currencies a question names (by code, name or shorthand); several are allowed (a pair names two).
 function aboutQuestion(q) {
   const s = String(q == null ? '' : q);
-  const pairs = [...s.toUpperCase().matchAll(/\b(USD|EUR|GBP|JPY|AUD|CAD|CHF|NZD|XAU|BTC)\b/g)].map((m) => m[1]);
+  // a code on its own, or a pair written as one word (EURUSD, xauusd) in the order it is written
+  const pairs = [...s.toUpperCase().matchAll(/\b(USD|EUR|GBP|JPY|AUD|CAD|CHF|NZD|XAU|BTC)(USD|EUR|GBP|JPY|AUD|CAD|CHF|NZD)?\b/g)].flatMap((m) => [m[1], m[2]]).filter(Boolean);
   return [...new Set([...pairs, ...currenciesIn(s)])].filter((c) => CURRENCIES[c]).slice(0, 3);
 }
 

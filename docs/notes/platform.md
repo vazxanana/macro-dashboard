@@ -1926,3 +1926,13 @@ What was wrong, each checked against the code and, where noted, against the live
   same connection. An unused GitHub reader (`ghFile`) with the same dead instruction is gone.
 
 Not tried: a real phone message, or a real cTrader account with such a trade.
+
+## Batch 96: which market a headline is about, and the stopped-council alert (24 Dec 2026)
+- `api/_desk-knowledge.js` matched the START of a word: a headline on France or San Francisco counted as the Swiss franc, and Goldman Sachs
+  as gold. Names now match as whole words (plural allowed), with the country words that were missing (German, British, UK, Japanese,
+  Australian, U.S. inflation / jobs / stocks). Gold ETF flows no longer count as bitcoin.
+- A pair written as one word (EURUSD, gbpjpy, xauusd) names both currencies in "Ask the desk"; before, it named none and the answer fell
+  back on the page's own market.
+- `council/health.mjs`: the "council stopped" phone alert said a Vercel runner takes over on its own. That runner was removed on
+  17 Nov 2026. The alert now says that only GitHub's timer restarts it, which can take hours.
+- Checked, no fault: password-guess counting uses the address Cloudflare reports (`cloudflare/src/adapter.mjs` overwrites the client's own header).
