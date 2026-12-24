@@ -38,7 +38,7 @@
   "d1_databases": [{ "binding": "STORE_DB", "database_name": "aureum-data", "database_id": "c5aa93f8-763e-4ead-9c37-db4d4051b4cb" }],
   // Sign-in, password change, passkey and sign-up posts: 20 a minute for one address, counted across the Worker's copies.
   "ratelimits": [{ "name": "SIGNIN_LIMIT", "namespace_id": "2201", "simple": { "limit": 20, "period": 60 } }],
-  "triggers": { "crons": ["*/10 * * * *"] },
+  "triggers": { "crons": ["*/10 * * * *", "* * * * *"] },
   "limits": { "cpu_ms": 300000 },
   "observability": { "enabled": true },
   "workers_dev": true

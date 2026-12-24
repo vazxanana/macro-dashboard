@@ -1910,3 +1910,16 @@ A hundred everyday sentences were tried: about 6 in 10 found no answer of its ow
   on Astraea too (the pets are shared). Smoke is dark on a light page and pale on a dark one, with a trace of the pet's own colour; the eyes blink, follow the pointer,
   close to slits asleep, turn green on a result and red on a fault. The "Skin" button goes on to the bubbles and the original (`aureum.pet.skin.v2`, so everyone starts
   on ink once). It is light enough to run without a graphics card; still with reduced motion or "Quiet FX".
+
+## Phone notifications with the site closed (24 Dec 2026, number 3 of the owner's best ten)
+Web Push again (the first one went on 17 Nov 2026 in "Simplified"), smaller and without a package or a key to set up.
+- **Server**: `api/push.js` (on, off, test, the page's price alerts) and `api/_webpush.js` (RFC 8291 encryption, RFC 8292 signature, checked against the RFC's own example).
+  The site's key pair is made once and kept in D1 sealed with the site's secret. Only the browsers' own push services are ever called (`HOSTS`). Tables `push_subs`, `push_alerts`,
+  `push_sent` (each thing once), `push_state`.
+- **Timer**: a second cron, every minute, for this alone (`EVERY_MINUTE` in the Worker). Price alerts are checked on every one-minute candle since the last look, so a touch between two
+  looks counts and a failed read loses nothing. The desk's notices go out as they stand in the bell (V3's trades: owner only), a big US release about ten minutes before, and a stopped or
+  restored cTrader connection is told to the owner once (bell and email too, through `notify.tellOwner`).
+- **Page**: `assets/push.js`: the Profile's card (this device, kinds, quiet 22:00 to 07:00 in the device's own time, price alerts excepted, a test). Markets alerts and level lines and rays with an
+  alert on Charts Pro are handed over (market, price and side only); a sloped line still needs the open page. An iPhone needs the site on its Home Screen first; the card says so.
+  Signing out takes the device off. A message holds no balance and no account number.
+- `sw.js` shows the message; a tap opens a page of this site in a window of its own. Tests: `tests/push.test.mjs`. Not tested: a real phone (needs the deployed site).

@@ -76,6 +76,7 @@
 <script src="/assets/ms-journal.js" defer></script>
 <script src="/assets/ms-tj.js" defer></script>
 <script src="/assets/desk-guard.js" defer></script>
+<script src="/assets/push.js" defer></script>
 <script src="/assets/tester-link.js" defer></script>
 <!-- The desks' scripts (Mosha, Engulfing, MSNR: about 500 KB) load only when a desk is opened (3 Dec 2026, cleanup): they wait in a
      template, so the build still stamps their addresses, and window.msDeskLoad() adds them in this order, once. -->
@@ -4676,6 +4677,11 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <div class="pf-list pf-in"><button class="pf-row" type="button" id="ms-pf-pkrow" role="switch" aria-checked="false"><i class="pf-ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1"/><path d="M9 16c1.6 1.2 4.4 1.2 6 0"/></svg></i><span class="pf-tx"><b>This device</b><small id="ms-pf-pkrow-s">Off</small></span><span class="pf-sw" aria-hidden="true"><i></i></span></button></div>
         <ul class="pf-pk-l" id="ms-pf-pk-l"></ul>
         <div class="pf-pk-a"><small id="ms-pf-pk-msg" role="status"></small></div>
+      </section>
+      <section class="card pf-ct pf-pk" id="ms-pf-push" aria-labelledby="ms-pf-push-h" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-push-h">Notifications on this device</h2><div class="ct-sub">Messages on your phone or computer, also when the site is closed</div></div></div>
+        <div class="pf-list pf-in" id="ms-pf-push-l"></div>
+        <div class="pf-pk-a"><button type="button" class="ct-btn ghost" id="ms-pf-push-t" data-push="test" hidden>Send a test</button> <small id="ms-pf-push-msg" role="status"></small></div>
       </section>
       <section class="card pf-ct" id="ms-pf-bye" aria-label="Log out">
         <div class="pf-list pf-in">
@@ -12956,7 +12962,7 @@ html[data-role="public"] .hdr-sw { display: none; }
         const j = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: sh.length - 1 }[e.key]; if (j == null) return;
         e.preventDefault(); const t = sh[(j + sh.length) % sh.length]; pfTab(t.dataset.pfTab, true); }); } }
     // the sections follow their cards: the owner's cards and the connector open later, by their own scripts
-    if (typeof MutationObserver === 'function') ['ms-pf-acct', 'ms-pf-pw', 'ms-pf-pk', 'ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-dset', 'ms-pf-tl', 'ms-pf-obb', 'ms-pf-photo', 'ms-pf-rename'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
+    if (typeof MutationObserver === 'function') ['ms-pf-acct', 'ms-pf-pw', 'ms-pf-pk', 'ms-pf-push', 'ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-dset', 'ms-pf-tl', 'ms-pf-obb', 'ms-pf-photo', 'ms-pf-rename'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
     new MutationObserver(pfSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-role'] });
     pfSync();
     // the router may have shown the profile before this module was ready (a direct #profile load): render it now

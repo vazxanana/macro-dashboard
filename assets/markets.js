@@ -1507,7 +1507,7 @@
     drawMonitor();
   }
   // ---- price alerts (12 Dec 2026, step 8 of the road to a terminal): "tell me when this market is at or above / at or below a price". Kept in the browser
-  // (`mkAlerts`, up to 20, never sent anywhere) and checked while the page is open: the open market on every tick, every market about once a minute and when
+  // (`mkAlerts`, up to 20; a signed-in member's also go to the server for their phone, `alertPhone`) and checked while the page is open: the open market on every tick, every market about once a minute and when
   // the tab is opened again, from all candles since its last check (a currency's index is only checked while it is open). A fired alert shows in a banner and is removed. `alertParse`, `alertHit`.
   function alertParse(raw, by) {
     var a; try { a = JSON.parse(raw); } catch (e) { return []; } if (!Array.isArray(a)) return [];
@@ -1525,6 +1525,8 @@
   function alertRead(gap) { return gap < 480 * 60 ? ['1m', Math.ceil(gap / 60) + 3] : gap < 900 * 300 ? ['5m', Math.ceil(gap / 300) + 3] : ['1h', Math.min(1000, Math.ceil(gap / 3600) + 3)]; }
   var ALERTS = [], AL = { poll: 0 };
   function alertSave() { try { localStorage.setItem('mkAlerts', JSON.stringify(ALERTS)); } catch (e) {} }
+  // to the member's phone too, when notifications are on (assets/push.js, 24 Dec 2026): sent when the member adds or removes one, not when it fires here, so the phone hears it as well
+  function alertPhone() { if (window.MXPush) window.MXPush.sync('markets', ALERTS.map(function (a) { return { k: a.k, d: a.d, p: a.p, c: a.c, id: a.id }; })); }
   function alertFire(a, price, was) {
     var m = BY[a.k]; ALERTS = ALERTS.filter(function (x) { return x.id !== a.id; }); alertSave();
     var box = $('al-banner'); if (box) { box.hidden = false; var li = document.createElement('div'); li.className = 'al-hit'; li.setAttribute('role', 'status');
@@ -1566,12 +1568,12 @@
     add.addEventListener('click', function () {
       var p = window.msNum(px.value, S.last); if (!(p > 0)) { $('al-n').textContent = 'Type the price as a number, for example 4,050.5.'; px.focus(); return; }
       if (ALERTS.length >= 20) { $('al-n').textContent = 'You can keep up to 20 alerts.'; return; }
-      ALERTS.push({ k: S.k, d: dir.value === 'b' ? 'b' : 'a', p: p, c: Math.floor(Date.now() / 1000), id: S.k + Date.now() }); alertSave(); px.value = ''; alertDraw();
+      ALERTS.push({ k: S.k, d: dir.value === 'b' ? 'b' : 'a', p: p, c: Math.floor(Date.now() / 1000), id: S.k + Date.now() }); alertSave(); alertPhone(); px.value = ''; alertDraw();
       try { if ('Notification' in window && Notification.permission === 'default') { var ask = Notification.requestPermission(); if (ask && ask.catch) ask.catch(function () {}); } } catch (e) {}
       if (S.last != null) alertCheck(S.k, S.last);
     });
     px.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add.click(); } });
-    $('al-list').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-id]'); if (b) { ALERTS = ALERTS.filter(function (a) { return a.id !== b.dataset.id; }); alertSave(); alertDraw(); } });
+    $('al-list').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-id]'); if (b) { ALERTS = ALERTS.filter(function (a) { return a.id !== b.dataset.id; }); alertSave(); alertPhone(); alertDraw(); } });
     $('al-banner').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button'); if (!b) return; if (b.dataset.k) choose(b.dataset.k, true); var li = b.closest('.al-hit'); if (li) li.remove(); if (!$('al-banner').children.length) $('al-banner').hidden = true; });
     if (!AL.poll) AL.poll = setInterval(function () { if (ALERTS.length) alertPoll(); }, 60000);   // in the background too (23 Dec 2026): that is when an alert is needed
     document.addEventListener('visibilitychange', function () { alertSeen(); if (!document.hidden && ALERTS.length) alertPoll(); });
