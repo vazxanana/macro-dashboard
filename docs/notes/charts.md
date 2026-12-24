@@ -2254,6 +2254,22 @@ The three left need open interest, volume data in a form this test feed lacks, o
   (`size.hug`) runs with a note naming the nearest real one. `list.get(1).price := 9` works.
 Cannot run: invite-only scripts, a library without its source, footprint data. Tests: `tests/pine-any-script.test.cjs`.
 
+**Part 5, checked against the whole current manual** (973 complete example scripts; what still stops is made to stop, a fragment, or needs a
+library whose source is not here).
+- **Pine tiles** (`tile.table`, `tile.chart`; new in Pine in December 2026): the engine hands over plain values (`out.tiles`), `assets/cp-tiles.js`
+  draws them in a panel under the charts (sort, column choice, values under the pointer or by the arrow keys, wheel zoom, Hide). It shows the
+  scripts of the chart in use. While it is open the paper account's row waits behind it. Text is always set as text. The strategy tester page
+  does not show tiles.
+- **A list, map, matrix or object from `request.security` is kept as it stood on its candle** (`asItStood`). Before, every candle was given the
+  one final list, so an early candle showed values of later days. Never hand out the live object again.
+- **A request inside an `if` or a loop** is worked out on every candle of its timeframe (`everyBar`), not only where the block ran. One that
+  uses a variable of the block itself still reads what the block gave.
+- **The past of Pine's own names** (`strategy.closedtrades[1]`, `strategy.position_size[1]`) is filled on every candle, also when it is only
+  read inside an `if`; it read empty there.
+- `str.match` with a repeat inside a repeat runs on a bounded matcher (`steadyMatch`); look-ahead and back references in such a pattern
+  are still refused. `aggressor_side` reads na with a note (it needs single ticks).
+- Tests: `tests/pine-tiles.test.cjs`, `scripts/audit/charts-pro-pine-tiles.cjs`.
+
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
 - **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).

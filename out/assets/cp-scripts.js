@@ -110,6 +110,7 @@
     const sc = get(id), out = r.plots.filter(p=>!p.hidden).map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, width: sc.lang==='pine'?p.w:undefined,cols: sc.lang==='pine'?p.cols:null,col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
     (r.hlines || []).forEach((h) => out.push({ t: h.title || 'Level', v: B.map(() => h.price), hist: 0, dots: 0, dash: 1, col: h.color || 'rgba(127,127,127,.7)', dim: 1 }));
     if(sc.lang==='pine'&&r.strategy)out.strategy=r.strategy;
+    if(sc.lang==='pine'&&r.tiles)out.tiles=r.tiles;
     if (sc.lang === 'pine' && Array.isArray(r.drawings)) out.drawings = window.CPPineDraw&&window.CPPineDraw.rowsOf ? window.CPPineDraw.rowsOf(r, B) : r.drawings;
     return out;
   }

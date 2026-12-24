@@ -274,7 +274,7 @@
         if(op!=='='&&L0.length>3&&L0[L0.length-1].t==='id'&&L0[L0.length-2].v==='.'&&L0.some(t=>t.v==='('))return {k:'setfield',host:P(L0.slice(0,-2)).expr(),field:L0[L0.length-1].v,op,e:P(R).expr(),ln};
         var ids = L0.filter(function (t) { return t.t === 'id'; }), name = ids[ids.length - 1];
         if(L0.length>=3&&L0.length%2===1&&L0.every((t,i)=>i%2===0?t.t==='id':t.v==='.')&&op!== '=')return {k:'set',name:L0.map(t=>t.v).join(''),op,e:P(R).expr(),ln};
-        if (!name || (L0.some(function(t){return t.t!=='id';})&&!/^(?:(?:var|varip) )?(?:(?:series|simple|const) )?(?:(?:array|map|matrix) < [A-Za-z_]\w*(?: \. [A-Za-z_]\w*)?(?: , [A-Za-z_]\w*(?: \. [A-Za-z_]\w*)?)? >|[A-Za-z_]\w* \. [A-Za-z_]\w*) [A-Za-z_]\w*$/.test(L0.map(t=>t.v).join(' ')))) throw fail('Cannot assign to this', ln);
+        if (!name || (L0.some(function(t){return t.t!=='id';})&&!/^(?:(?:var|varip) )?(?:(?:series|simple|const) )?(?:(?:array|map|matrix) < [A-Za-z_]\w*(?: \. [A-Za-z_]\w*){0,2}(?: , [A-Za-z_]\w*(?: \. [A-Za-z_]\w*)?)? >|[A-Za-z_]\w* \. [A-Za-z_]\w*(?: \. [A-Za-z_]\w*)?) [A-Za-z_]\w*$/.test(L0.map(t=>t.v).join(' ')))) throw fail('Cannot assign to this', ln);
         var isVar = ids.some(function (t) { return t.v === 'var' || t.v === 'varip'; });
         var declarationType=L0.slice(0,-1).map(t=>t.v).join(' ');
         return { k: op === '=' ? 'decl' : 'set', name: name.v, op: op, isVar: isVar, isVarip: ids.some(t=>t.v==='varip'), declarationType:declarationType, e: P(R).expr(), ln: ln, id: ++nid };
@@ -759,8 +759,8 @@
     return result;
   }
   // Version-pinned source linking: never fetch or execute remote JavaScript, never invent missing library functions.
-  const BUILTIN_RECEIVER=/^(?:array|map|matrix|int|float|bool|string|color|line|label|box|table|linefill|polyline|chart\.point)\b/;
-  const PINE_SPACES=new Set(['ta','math','strategy','array','map','matrix','request','str','color','input','line','label','box','table','chart','ticker','timeframe']);
+  const BUILTIN_RECEIVER=/^(?:array|map|matrix|int|float|bool|string|color|line|label|box|table|linefill|polyline|chart\.point|tile\.(?:table|chart))\b/;
+  const PINE_SPACES=new Set(['ta','math','strategy','array','map','matrix','request','str','color','input','line','label','box','table','chart','ticker','timeframe','tile']);
   function linkLibraries(code, librarySources, openRun){
     const prefix='__pine_lib_',modules=new Map(),loading=new Set(),linked=[];let total=0,serial=0,constantCount=0;
     function parseModule(source,id){
@@ -920,7 +920,7 @@
       while(pending.length){
         const node=pending.pop();
         if(!node||typeof node!=='object')continue;
-        if(node.k==='call'&&(unsupported.has(node.f?.v)||node.f?.v?.startsWith('table.')))
+        if(node.k==='call'&&(unsupported.has(node.f?.v)||/^(?:table|tile)\./.test(node.f?.v||'')))
           throw fail(node.f.v+' is not supported',node.ln);
         for(const child of Object.values(node))if(child&&typeof child==='object')pending.push(child);
       }
@@ -981,7 +981,7 @@
       // These effects and reference types need separate rollback and delivery semantics.
       function validateRealtime(node){
         if(!node||typeof node!=='object')return;
-        if(node.k==='name'&&((!replayStrategy&&/^strategy(?:\.|$)/.test(node.v))||/^(line\.|label\.|box\.|table\.|request\.|alertcondition$|log\.)/.test(node.v)))
+        if(node.k==='name'&&((!replayStrategy&&/^strategy(?:\.|$)/.test(node.v))||/^(line\.|label\.|box\.|table\.|tile\.|request\.|alertcondition$|log\.)/.test(node.v)))
           throw fail('Realtime indicator replay does not yet support strategies, alertcondition, drawings, requests, or logging',node.ln);
         if(replayStrategy&&node.k==='call'){
           var f=node.f?.v;
@@ -1768,7 +1768,7 @@
       } if(name==='syminfo.pointvalue'){if(!isNum(opts.pointValue)||opts.pointValue<=0)throw fail('Set the instrument contract point value before running this script',node.ln);return opts.pointValue;} if (name === 'syminfo.mintick') return MT; if (name.indexOf('strategy.') === 0 && BR.on) { var sv = stratVar(name); if (sv !== undefined) return sv;
         if(opts.openScripts&&!/^strategy\.(?:cash|fixed|percent_of_equity|long|short|direction\.(?:all|long|short)|oca\.(?:cancel|none|reduce)|commission\.\w+)$/.test(name))throw fail('Unknown name "'+name+'"',node.ln); }
       if(name.startsWith('syminfo.')){var known=symbolName(name);if(known!==undefined)return known;}
-      if (/^(plot|shape|location|size|hline|display|format|scale|position|extend|xloc|yloc|line|label|text|barmerge|timeframe|syminfo|session|currency|order|alert|strategy|input)\./.test(name)&&!/^(session\.is|line\.all$|label\.all$|table\.all$|timeframe\.main_period$)/.test(name)){if(opts.openScripts)oddConstant(name);return name;}
+      if (/^(plot|shape|location|size|hline|display|format|scale|position|extend|xloc|yloc|line|label|text|barmerge|timeframe|syminfo|session|currency|order|alert|strategy|input|tile)\./.test(name)&&!/^(session\.is|line\.all$|label\.all$|table\.all$|timeframe\.main_period$)/.test(name)){if(opts.openScripts)oddConstant(name);return name;}
       if(name.startsWith('barstate.')){var bs=barState(name,bar);if(bs!==undefined)return bs;}
       var more=moreName(name,node);if(more!==undefined)return more;
       if(opts.openScripts&&name.includes('.')){ // a field of an object that is na here
@@ -1837,6 +1837,7 @@
         case 'session.isfirstbar':case 'session.isfirstbar_regular':return bar===0||dayKey(b.time)!==dayKey(B[bar-1].time);
         case 'session.islastbar':case 'session.islastbar_regular':return dayKey(b.time+baseSec)!==dayKey(b.time);
         case 'polyline.all':return {collection:'array',v:drawings.polyline.slice()};case 'linefill.all':return {collection:'array',v:drawings.linefill.slice()};
+        case 'aggressor.buy':return 1;case 'aggressor.sell':return 2;case 'aggressor_side':noteOnce('aggressor','Who is buying or selling is not known here (it needs single ticks), so aggressor_side reads na.');return null;
         case 'table.all':return {collection:'array',v:drawings.table.slice()};
       }
       if((m=/^dayofweek\.(\w+)$/.exec(name))){var wd=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'].indexOf(m[1]);if(wd>=0)return wd+1;}
@@ -2270,7 +2271,82 @@
       }
       throw fail(f+' is not supported',c.ln);
     }
+    // Pine tiles (TradingView, December 2026): tables and charts with an x axis of their own, shown beside the chart and not on it.
+    // Kept as plain values; assets/cp-tiles.js formats and draws them. Limits and rules are those of the Pine manual's Tiles page.
+    var tiles=new Map(),TILE_FORMAT=/^tile\.format\.(?:price|volume|percent|date|time|datetime)$/;
+    function tile(f,c,a,env){
+      if(transient)throw fail('Historical fill recalculation cannot roll back drawing objects',c.ln);
+      var bad=t=>{throw fail(t,c.ln);},ink=v=>v!=null&&okCol(v)?v:null,words=(v,name)=>{if(typeof v!=='string')bad(f+' needs a text for '+name);return v.replace(/\s+/g,' ').trim().slice(0,2000);};
+      var whole=(v,lo,hi,name)=>{if(!Number.isInteger(v)||v<lo||v>hi)bad(f+': '+name+' must be from '+lo+' to '+hi);return v;};
+      var form=(v,ok,name)=>{if(v==null&&ok.includes(null))return null;if(typeof v!=='string'||!TILE_FORMAT.test(v)||!ok.includes(v.slice(12)))bad(f+' cannot use that '+name);return v.slice(12);};
+      if(f==='tile.table'||f==='tile.table.header_cell'||f==='tile.chart'){
+        if(env)bad(f+'() works only in the global scope');
+        if(tiles.has(c))return tiles.get(c);
+        var made;
+        if(f==='tile.table.header_cell')made={drawing:f,title:words(a(0,'title'),'title'),format:form(a(1,'format','tile.format.price'),['price','volume','percent','date','time','datetime'],'format'),sortable:a(2,'sortable',false)===true,hidden:a(3,'display','display.all')==='display.none'};
+        else{
+          if([...tiles.values()].filter(q=>q.drawing!=='tile.table.header_cell').length>=3)bad('A script can create up to three tiles');
+          made={drawing:f,title:words(a(0,'title'),'title'),description:words(a(1,'description','')??'','description')};
+          if(f==='tile.table'){
+            var heads=a(3,'headers',null);
+            if(heads!==null&&(!Array.isArray(heads)||!heads.length||heads.length>50||heads.some(q=>!q||q.drawing!=='tile.table.header_cell')))bad('headers takes 1 to 50 header cells in square brackets');
+            made.grid=a(2,'grid',false)===true;made.headers=heads;made.cells=new Map();
+          }else{
+            made.xFormat=form(a(2,'x_format',null),[null,'date','time','datetime'],'x_format');made.yFormat=form(a(3,'y_format','tile.format.price'),['price','percent','volume'],'y_format');
+            made.precision=whole(a(4,'y_precision',2),0,16,'y_precision');made.x=[];made.gone=0;made.plots=[];
+          }
+        }
+        tiles.set(c,made);return made;
+      }
+      var kind=/^tile\.(?:table|chart\.plot(?=\.)|chart)/.exec(f)[0],op=f.slice(kind.length+1),t=a(0,kind==='tile.table'?'tile_id':'id');
+      if(t===null||t===undefined)return null;
+      if(t.drawing!==kind)bad(f+' needs a '+kind+' as its first argument');
+      if(kind==='tile.table'){
+        if(op==='cell'){
+          var x=whole(a(1,'column'),0,t.headers?t.headers.length-1:49,'column'),y=whole(a(2,'row'),0,49,'row'),v=a(3,'text',null),tip=a(6,'tooltip',null);
+          if(typeof v==='string')v=words(v,'text');else if(v&&v.enumType)v=v.title;else if(v!==null&&!isNum(v))bad(f+' shows a text or a number');
+          t.cells.set(x+','+y,{x,y,v,ink:ink(a(4,'text_color',null)),bg:ink(a(5,'bgcolor',null)),tip:typeof tip==='string'&&tip?tip.slice(0,2000):null});return null;
+        }
+        if(op==='clear'){
+          var x0=a(1,'start_column',null),y0=a(2,'start_row',null),x1=x0===null?null:a(3,'end_column',null)??x0,y1=y0===null?null:a(4,'end_row',null)??y0;
+          if(x0!==null&&x0>x1||y0!==null&&y0>y1)bad('The start of the cleared cells comes after their end');
+          steps+=t.cells.size;for(var [k,q] of t.cells)if((x0===null||q.x>=x0&&q.x<=x1)&&(y0===null||q.y>=y0&&q.y<=y1))t.cells.delete(k);return null;
+        }
+      }
+      if(kind==='tile.chart'){
+        if(op==='length')return t.gone+t.x.length;
+        if(op==='push_x'){
+          var at=a(1,'x');if(!isNum(at)||t.x.length&&at<=t.x[t.x.length-1])bad('Each x value of a tile chart must be greater than the one before');
+          t.x.push(at);t.plots.forEach(q=>{q.y.push(null);q.cols.push(null);});
+          if(t.x.length>2000){steps+=2000;t.gone+=200;t.x.splice(0,200);t.plots.forEach(q=>{q.y.splice(0,200);q.cols.splice(0,200);});}
+          return null;
+        }
+        if(op==='clear'){t.plots.forEach(q=>{q.removed=true;});t.plots=[];t.x=[];t.gone=0;return null;}
+        if(op==='plot'){
+          var key=a(7,'plot_id',null),plot=key===null?null:t.plots.find(q=>q.key===key),style=a(4,'style','plot.style_line'),pen=a(3,'linewidth',1),dash=a(6,'linestyle','plot.linestyle_solid'),base=a(5,'histbase',null);
+          if(!/^plot\.style_(?:line|stepline|columns|area)$/.test(style))bad('A tile chart draws lines, steplines, columns and areas');
+          if(!(pen>0))bad('linewidth must be greater than 0');
+          if(!plot){if(t.plots.length>=10)bad('A tile chart shows up to 10 plots. Create each one once, with var or a plot_id');steps+=t.x.length;plot={drawing:'tile.chart.plot',key,chart:t,y:t.x.map(()=>null),cols:t.x.map(()=>null)};t.plots.push(plot);}
+          return Object.assign(plot,{title:words(a(1,'title','')??'','title'),color:ink(a(2,'color',COLORS.blue))||COLORS.blue,width:Math.min(10,pen),style:style.slice(11),base:isNum(base)?base:null,dash:String(dash).replace('plot.linestyle_','')});
+        }
+      }
+      if(kind==='tile.chart.plot'){
+        if(t.removed)return null;
+        if(op==='set_y'){
+          var n0=t.chart.gone,i=a(1,'position'),val=a(2,'y');if(!Number.isInteger(i)||i<n0||i>=n0+t.y.length)bad('That position is not on the tile chart');
+          t.y[i-n0]=isNum(val)?val:null;t.cols[i-n0]=ink(a(3,'color',null));return null;
+        }
+        if(op==='reset'){steps+=t.y.length;t.y.fill(null);t.cols.fill(null);return null;}
+      }
+      throw fail(f+' is not supported',c.ln);
+    }
+    function tilesOut(){
+      return [...tiles.values()].filter(t=>t.drawing!=='tile.table.header_cell').map(t=>t.drawing==='tile.table'
+        ?{kind:'table',title:t.title,description:t.description,grid:t.grid,headers:t.headers&&t.headers.map(h=>({title:h.title,format:h.format,sortable:h.sortable,hidden:h.hidden})),cells:[...t.cells.values()].map(q=>({...q}))}
+        :{kind:'chart',title:t.title,description:t.description,xFormat:t.xFormat,yFormat:t.yFormat,precision:t.precision,x:t.x.slice(),plots:t.plots.map(q=>({title:q.title,color:q.color,width:q.width,style:q.style,base:q.base,dash:q.dash,y:q.y.slice(),cols:q.cols.slice()}))});
+    }
     function drawing(f,c,a){
+      if(f.startsWith('tile.'))return tile(f,c,a,null);
       if(/^(table|linefill|polyline)\./.test(f))return panel(f,c,a);
       if(/\.(new|set_(?:first|second)_point|set_point|set_top_left_point|set_bottom_right_point)$/.test(f)){
         // the chart.point forms: line.new(first_point, second_point, …), label.new(point, …), box.new(top_left, bottom_right, …)
@@ -2519,12 +2595,98 @@
       var budget=BUDGET,res;
       try{res=pineRun(code,rows,{...opts,baseSec:sec,capture:{sites:Object.create(null),sec},security:undefined,magnifierBars:undefined,externalSeries:undefined,realtimeTicks:undefined,realtimeBars:undefined,realtimeStrategy:undefined,discover:undefined,budget});}
       finally{BUDGET=budget;}
-      return res.captured;
+      return {sites:res.captured,late:res.late||{}};
+    }
+    // A name of Pine's own that is read back in time (strategy.closedtrades[1]) and a request that stands inside an if or a loop are worked
+    // out on every candle, whether or not that block runs on it, as TradingView does.
+    var pastOf=Object.create(null),pastList=[],lateList=[],lateRows=Object.create(null);
+    function everyBarList(){
+      var rooted=(x,names)=>{var hit=false;(function look(q){if(hit||!q||typeof q!=='object')return;if(Array.isArray(q)){q.forEach(look);return;}if(q.k==='name'&&typeof q.v==='string'&&names.has(q.v.split('.')[0])){hit=true;return;}for(var key in q)if(key!=='histBy')look(q[key]);})(x);return hit;};
+      (function walk(x,local,deep){
+        if(!x||typeof x!=='object')return;
+        if(Array.isArray(x)){
+          if(deep)x.forEach(q=>{if(q&&q.k==='decl')local.add(q.name);if(q&&q.k==='tup')q.names.forEach(z=>local.add(z));if(q&&q.target)(q.target.names||[q.target.name]).forEach(z=>local.add(z));});
+          x.forEach(q=>walk(q,local,deep));return;
+        }
+        if(x.k==='type'||x.k==='enum')return;
+        if(x.k==='idx'&&x.a&&x.a.k==='name'&&!x.a.libraryConstant&&!SERIES[x.a.v]&&!x.a.v.startsWith('barstate.')&&!pastOf[x.a.v]){pastOf[x.a.v]=[];pastList.push({...x.a,id:'past:'+x.a.v});}
+        var inner=local,below=deep;
+        if(['fn','for','forin','while','if','switch'].includes(x.k)){inner=new Set(local);below=true;['name','key','item','index','value','v','i'].forEach(q=>{if(x.k!=='fn'&&typeof x[q]==='string')inner.add(x[q]);});(x.params||[]).forEach(q=>inner.add(typeof q==='string'?q:q.name));(x.names||x.vars||[]).forEach(q=>inner.add(q));if(x.target&&deep)(x.target.names||[x.target.name]).forEach(z=>inner.add(z));}
+        if(inOther&&x.k==='call'&&x.f&&/^(?:request\.)?security(?:_lower_tf)?$/.test(x.f.v||'')){var e0=x.args[2]||x.named.expression;if(e0)lateList.push({c:x,e:e0,names:inner});}
+        for(var key in x)if(key!=='histBy'&&key!=='target')walk(x[key],inner,below);
+      })(prog,new Set(),false);
+      lateList=lateList.filter(q=>!rooted(q.e,q.names));
+    }
+    function everyBar(){
+      var keep=path;path='';
+      try{
+        for(var i=pastList.length-1;i>=0;i--){var q=pastList[i];if(G[q.v]){pastList.splice(i,1);delete pastOf[q.v];continue;}try{pastOf[q.v][bar]=lookup(q.v,null,q);}catch(_){pastList.splice(i,1);delete pastOf[q.v];}}
+        for(var j=lateList.length-1;j>=0;j--){
+          var late=lateList[j],site='/'+late.c.id,seen=inOther.sites[site];if(seen&&bar in seen)continue;
+          try{var lateRow=lateRows[late.c.id]||(lateRows[late.c.id]=[]);lateRow[bar]=asItStood(ev(late.e,null),lateRow[bar-1],0);}catch(_){lateList.splice(j,1);}
+        }
+      }finally{path=keep;}
+    }
+    // what a run on other candles gave for one request: where its own block did not run, the value worked out on every candle
+    function captured(res,site,id){
+      var own=res.sites[site]||[],late=res.late[id];if(!late)return own;
+      var all=late.slice();own.forEach((v,i)=>{all[i]=v;});return all;
+    }
+    // str.match for a pattern with a repeat inside a repeat, which the browser's own matcher can take for ever on. The pattern becomes a
+    // small program and each step of it is tried once at each letter, first choice first, so the answer is the same and the time is bounded.
+    // undefined = not handled (look-ahead, back references, a pattern too large).
+    function steadyMatch(re,text){
+      var i=0,made=0,no={};
+      function add(prog,q){if(++made>4000)throw no;prog.push(q);return prog;}
+      function one(src){var t=new RegExp('^(?:'+src+')$');return {op:'c',test:ch=>t.test(ch)};}
+      function alt(){var L=[seq()];while(re[i]==='|'){i++;L.push(seq());}return L.length>1?{k:'alt',L}:L[0];}
+      function seq(){var L=[];while(i<re.length&&re[i]!=='|'&&re[i]!==')'){var x=atom(),m;if((m=/^(?:([*+?])|\{(\d+)(,?)(\d*)\})(\??)/.exec(re.slice(i)))){i+=m[0].length;var lo=m[1]?(m[1]==='+'?1:0):+m[2],hi=m[1]?(m[1]==='?'?1:Infinity):m[3]?(m[4]?+m[4]:Infinity):+m[2];if(lo>200||(hi!==Infinity&&hi>200))throw no;x={k:'rep',x,lo,hi,lazy:!!m[5]};}L.push(x);}return {k:'seq',L};}
+      function atom(){
+        var ch=re[i];
+        if(ch==='('){i++;if(re[i]==='?'){if(re[i+1]!==':')throw no;i+=2;}var g=alt();i++;return g;}
+        if(ch==='['){var from=i;i++;if(re[i]==='^')i++;while(re[i]!==']'){if(re[i]==='\\')i++;i++;}i++;return one(re.slice(from,i));}
+        if(ch==='\\'){var e=re[i+1];if(/[1-9kpPux]/.test(e)&&e!=='x'&&e!=='u')throw no;if(e==='b'||e==='B'){i+=2;return {op:e};}var n=e==='x'?4:e==='u'?6:e==='c'?3:2,src=re.slice(i,i+n);i+=n;return one(src);}
+        i++;if(ch==='^'||ch==='$')return {op:ch};return ch==='.'?one('.'):{op:'c',test:q=>q===ch};
+      }
+      function emit(x,P){
+        if(x.op){add(P,x);return;}
+        if(x.k==='seq'){x.L.forEach(q=>emit(q,P));return;}
+        if(x.k==='alt'){var ends=[];x.L.forEach((q,j)=>{if(j===x.L.length-1){emit(q,P);return;}var sp={op:'split'};add(P,sp);sp.a=P.length;emit(q,P);var jp={op:'jump'};add(P,jp);ends.push(jp);sp.b=P.length;});ends.forEach(q=>{q.a=P.length;});return;}
+        for(var k=0;k<x.lo;k++)emit(x.x,P);
+        var fork=(P)=>{var sp={op:'split'};add(P,sp);return sp;},set=(sp,inn,out)=>{sp.a=x.lazy?out:inn;sp.b=x.lazy?inn:out;};
+        if(x.hi===Infinity){var top=P.length,sp=fork(P),inn=P.length;emit(x.x,P);add(P,{op:'jump',a:top});set(sp,inn,P.length);}
+        else{var L=[];for(var m=x.lo;m<x.hi;m++){var s2=fork(P);L.push([s2,P.length]);emit(x.x,P);}L.forEach(q=>set(q[0],q[1],P.length));}
+      }
+      try{
+        var tree=alt();if(i<re.length)throw no;var P=[];emit(tree,P);add(P,{op:'end'});if(P.length*(text.length+1)>4e6)throw no;
+        var word=q=>q>=0&&q<text.length&&/\w/.test(text[q]),seen=new Uint8Array(P.length*(text.length+1));
+        // a place that failed once fails from every later start as well, so one table serves them all
+        for(var start=0;start<=text.length;start++){
+          var stack=[[0,start]];
+          while(stack.length){var top2=stack.pop(),pc=top2[0],at=top2[1],id=pc*(text.length+1)+at;if(seen[id])continue;seen[id]=1;var q=P[pc];
+            if(q.op==='end')return text.slice(start,at);
+            if(q.op==='split'){stack.push([q.b,at],[q.a,at]);}else if(q.op==='jump')stack.push([q.a,at]);
+            else if(q.op==='c'){if(at<text.length&&q.test(text[at]))stack.push([pc+1,at+1]);}
+            else if(q.op==='^'?at===0:q.op==='$'?at===text.length:(word(at-1)!==word(at))===(q.op==='b'))stack.push([pc+1,at]);}
+        }
+        return '';
+      }catch(e){if(e===no)return undefined;throw e;}
+    }
+    // A list, map, matrix or object goes on changing after the candle it was asked on: keep it as it stood then, or an early candle would
+    // show what later ones put in it. An unchanged one is not copied again.
+    function asItStood(v,before,depth){
+      if(v===null||typeof v!=='object'||depth>6)return v;
+      var was=before&&typeof before==='object'?before:null;
+      if(Array.isArray(v)){var same=Array.isArray(was)&&was.length===v.length,list=v.map((q,i)=>{var z=asItStood(q,was&&was[i],(depth||0)+1);if(same&&z!==was[i])same=false;return z;});return same?was:list;}
+      if(v.udt&&v.fields){var f=Object.create(null),old=was&&was.udt===v.udt?was.fields:null,keep=!!old;for(var k in v.fields){f[k]=asItStood(v.fields[k],old&&old[k],(depth||0)+1);if(keep&&f[k]!==old[k])keep=false;}return keep?was:Object.assign({},v,{fields:f});}
+      if(v.collection&&v.v instanceof Map){var m=new Map(),om=was&&was.v instanceof Map?was.v:null,eq=!!om&&om.size===v.v.size;v.v.forEach((q,k)=>{var z=asItStood(q,om&&om.get(k),(depth||0)+1);if(eq&&!(om.has(k)&&om.get(k)===z))eq=false;m.set(k,z);});return eq?was:Object.assign({},v,{v:m});}
+      if(v.collection&&Array.isArray(v.v)){var o=was&&Array.isArray(was.v)?was.v:null,items=asItStood(v.v,o,(depth||0)+1);return o&&items===o&&was.rows===v.rows&&was.cols===v.cols?was:Object.assign({},v,{v:items});}
+      return v;
     }
     function requestSecurity(c,a,lower,env){
       var site=path+'/'+c.id,exprNode=c.args[2]||c.named.expression;if(!exprNode)throw fail('request.security needs an expression',c.ln);
       if(inOther){
-        var held=ev(exprNode,env),tf0=timeframeOf(a(1,'timeframe',''),c.ln);(inOther.sites[site]||(inOther.sites[site]=[]))[bar]=held;
+        var held=ev(exprNode,env),tf0=timeframeOf(a(1,'timeframe',''),c.ln);var heldList=inOther.sites[site]||(inOther.sites[site]=[]);heldList[bar]=asItStood(held,heldList[bar-1],0);
         var own0=tf0.sec===baseSec;
         if(lower)return Array.isArray(held)?held.map(q=>({collection:'array',v:own0?[q]:[]})):{collection:'array',v:own0?[held]:[]};
         return own0?held:blank(held);
@@ -2539,11 +2701,11 @@
           st.rows=contextRows(sym,tf);
           if(st.rows){
             var key=sym.key+':'+tf.key+(sym.ha?':ha':''),memo=secured['#'+key]||(secured['#'+key]={vals:runElsewhere(st.rows,tf.sec)});
-            st.vals=memo.vals[site]||[];
+            st.vals=captured(memo.vals,site,c.id);
             if(st.ahead&&tf.sec>baseSec){
               // lookahead_on shows a candle's value from its first moment. That is only honest when the value does not use the part of
               // the candle still to come, so change the end of a few candles and see whether the value moves.
-              if(leaks(st.rows,tf.sec,site,st.vals)){st.ahead=false;noteOnce('ahead','lookahead_on without [1] would show each higher candle’s final values before it closed. Closed candles are used, so nothing looks into the future; TradingView’s history will look better than it traded.');}
+              if(leaks(st.rows,tf.sec,site,st.vals,c.id)){st.ahead=false;noteOnce('ahead','lookahead_on without [1] would show each higher candle’s final values before it closed. Closed candles are used, so nothing looks into the future; TradingView’s history will look better than it traded.');}
             }
           }
         }
@@ -2566,13 +2728,13 @@
     }
     // nothing there yet: na of the same shape; Pine v6 has no empty bool, so a condition reads false
     function blank(v){return Array.isArray(v)?v.map(blank):BR.v6&&typeof v==='boolean'?false:null;}
-    function leaks(rows,sec,site,vals){
+    function leaks(rows,sec,site,vals,id){
       var N=rows.length,same=(x,y)=>Array.isArray(x)&&Array.isArray(y)?x.every((q,i)=>same(q,y[i])):x===y||isNum(x)&&isNum(y)&&Math.abs(x-y)<=1e-9*Math.max(1,Math.abs(x));
       for(var k=1;k<=6;k++){
         var at=Math.min(N-1,Math.max(1,Math.round(N*k/6)-1)),b=rows[at],span=(b.high-b.low||Math.abs(b.close)*.01)*3;
         for(var way of [1,-1]){
           var cut=rows.slice(0,at+1);cut[at]={...b,close:b.close+way*span,high:Math.max(b.high,b.close+way*span)+span,low:Math.min(b.low,b.close+way*span)-span,volume:(b.volume||0)*3+7};
-          var got=(runElsewhere(cut,sec)[site]||[])[at];if(!same(got===undefined?null:got,vals[at]===undefined?null:vals[at]))return true;
+          var got=captured(runElsewhere(cut,sec),site,id)[at];if(!same(got===undefined?null:got,vals[at]===undefined?null:vals[at]))return true;
         }
       }
       return false;
@@ -2594,7 +2756,7 @@
         case 'timeframe.from_seconds':{var sec=a(0,'seconds');if(!isNum(sec))return null;if(sec<60)return Math.max(1,Math.ceil(sec))+'S';if(sec<86400)return String(Math.ceil(sec/60));if(sec<604800)return Math.ceil(sec/86400)+'D';if(sec<2592000)return Math.ceil(sec/604800)+'W';return Math.ceil(sec/2592000)+'M';}
         case 'input.text_area':return a(0,'defval','');
         case 'input.enum':{var e=a(0,'defval'),pick=opts.inputs,ttl=a(1,'title',null),set=enums[e&&e.enumType];if(!set)return e;var key=c._ek;if(!key){key=typeof ttl==='string'&&ttl?ttl.slice(0,40):'Input '+(out.inputs.length+1);while(out.inputs.some(q=>q.k===key))key+=' ';c._ek=key;out.inputs.push({k:key,kind:'string',def:e.title,options:Object.values(set).map(q=>q.title)});}var chosen=pick&&Object.hasOwn(pick,key)&&Object.values(set).find(q=>q.title===pick[key]);return chosen||e;}
-        case 'str.match':{var hay=a(0,'source'),re=a(1,'regex');if(hay==null||re==null)return '';if(re.length>200||String(hay).length>4096)throw fail('str.match text is too long',c.ln);if(/\([^)]*[+*][^)]*\)[+*{]/.test(re))throw fail('This regular expression can take unlimited time',c.ln);try{var hit=new RegExp(re).exec(hay);return hit?hit[0]:'';}catch(_){throw fail('Invalid regular expression',c.ln);}}
+        case 'str.match':{var hay=a(0,'source'),re=a(1,'regex');if(hay==null||re==null)return '';if(re.length>200||String(hay).length>4096)throw fail('str.match text is too long',c.ln);if(/\([^)]*[+*][^)]*\)[+*{]/.test(re)){if(!opts.openScripts)throw fail('This regular expression can take unlimited time',c.ln);try{new RegExp(re);}catch(_){throw fail('Invalid regular expression',c.ln);}var slow=steadyMatch(re,String(hay));if(slow===undefined)throw fail('This regular expression can take unlimited time',c.ln);return slow;}try{var hit=new RegExp(re).exec(hay);return hit?hit[0]:'';}catch(_){throw fail('Invalid regular expression',c.ln);}}
         case 'str.format_time':{var when=a(0,'time');if(when==null&&opts.openScripts)when=0;return when==null?'NaN':dateText(when,a(1,'format',"yyyy-MM-dd'T'HH:mm:ssZ"),a(2,'timezone',null)||opts.timezone||'UTC',c.ln);}
         case 'log.info':case 'log.warning':case 'log.error':{if(!out.logs)out.logs=[];var said=c.args.length>1?formatText(String(a(0)),i=>a(i+1),c.ln):a(0,'message');out.logs.push({bar,time:B[bar].time,level:f.slice(4),text:String(said).slice(0,500)});if(out.logs.length>200)out.logs.shift();return null;}
         case 'library':return null;
@@ -2702,6 +2864,7 @@
       }
       if(f&&/^(?:line|label|box|table|linefill|polyline)\.all\.\w+$/.test(f))return onReceiver(lookup(f.slice(0,f.lastIndexOf('.')),null,c),f.slice(f.lastIndexOf('.')+1),c,env,a);
       if(f&&/^(table|linefill|polyline)\./.test(f))return drawing(f,c,a);
+      if(f&&/^tile\.(?:table|chart)(?:\.|$)/.test(f)&&!fns[f])return tile(f,c,a,env);
       if(f&&f.startsWith('chart.point.'))return chartPoint(f,a,c.ln);
       if(f==='astraea_htf_array'){var row=a(0);if(!Array.isArray(row))throw fail('Missing lower timeframe data',c.ln);steps+=row.length;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);return {collection:'array',v:row.slice()};}
       if(f&&/^(line|box|label)\./.test(f))return drawing(f,c,a);
@@ -3027,6 +3190,7 @@
                 if(!x.boolHistoryDefault)return null;
               }else{var bs=barState(nm,bar-k);if(bs!==undefined)return bs;}
             }
+            if(!inEnv&&k>0&&pastOf[nm]&&bar>0){var was=bar-k<0?undefined:pastOf[nm][bar-k];return was===undefined?(x.boolHistoryDefault&&typeof lookup(nm,env,x.a)==='boolean'?false:null):was;}
             if (!inEnv && SERIES[nm]) { if (bar - k < 0) return null; var keep = bar; bar -= k; var v = src0(nm); bar = keep; return v; } }
           var cur = ev(x.a, env), H = x.histBy || (x.histBy = {}), hh = H[path] || (H[path] = []); hh[bar] = cur; return k===0?cur:bar-k<0||hh[bar-k]===undefined?(x.boolHistoryDefault&&typeof cur==='boolean'?false:null):hh[bar-k]; }
       }
@@ -3166,6 +3330,7 @@
     if(updatesByBar){out.realtimeTrace=[];out.replayAlertEvents=[];}
     var retainOpen=opts.preserveOpenPositions===true||replayStrategy;
     var cashPeak=null,maxCloseDrawdown=0,maxCloseDrawdownPercent=0;
+    everyBarList();
     for (bar=0;bar<n;bar++) {
       fillPasses=0;path='';
       if(bar>=realtimeStart){
@@ -3176,14 +3341,14 @@
             B[bar]={time:candle.time,open:tick.open,high:tick.high,low:tick.low,close:tick.close,volume:tick.volume};
             if(replayStrategy){BR.bar=bar;BR.brokerTick(tick.close,candle.time);}
             for(var plot of out.plots){plot.v[bar]=null;if(plot.cols)plot.cols[bar]=null;}
-            if(tick.confirmed)run(prog,null);else uncommittedPass();
+            if(tick.confirmed){run(prog,null);everyBar();}else uncommittedPass();
             out.realtimeTrace.push({bar,time:candle.time,confirmed:tick.confirmed,values:out.plots.map(p=>p.v[bar])});
           }
         }finally{B[bar]=candle;tick=null;tickIndex=-1;}
         if(!ticks[ticks.length-1].confirmed)continue;
       }else {
         if(BR.on){BR.bar=bar;BR.brokerBar();}
-        run(prog,null);
+        run(prog,null);everyBar();
         if(BR.on){if(!inOther)riskCheck();if(BR.recalc)BR.captureBracket();BR.bar=bar;if(BR.processOnClose||BR.pend.some(o=>o.immediately))BR.pending(true);}
       }
       if(BR.on&&retainOpen&&opts.pointValue>0){
@@ -3216,10 +3381,11 @@
     var ig = Object.keys(ignored); if (ig.length) out.notes.push('Not drawn here: ' + ig.join(', ') + '.');
     out.drawings=['line','box','label'].flatMap(k=>drawings[k]).filter(d=>!d.deleted).map(d=>({...d}));
     if(drawings.table.length)out.tables=drawings.table.filter(d=>!d.deleted).map(d=>({...d,cells:{...d.cells}}));
+    var shownTiles=tilesOut();if(shownTiles.length)out.tiles=shownTiles;
     if(drawings.linefill.length)out.linefills=drawings.linefill.filter(d=>!d.deleted&&d.line1&&d.line2&&!d.line1.deleted&&!d.line2.deleted).map(d=>({color:d.color,a:d.line1.id,b:d.line2.id}));
     if(drawings.polyline.length)out.polylines=drawings.polyline.filter(d=>!d.deleted).map(d=>({...d}));
-    if(inOther)out.captured=inOther.sites;
-    if (!out.plots.length && !out.hlines.length && !out.drawings.length && !BR.on && !inOther && !opts.discover && !out.tables && !out.polylines && !out.backgrounds && !out.barColors && !out.candles && !out.logs && !out.historicalAlerts.length) { if (opts.openScripts) out.notes.push('The script ran, but it draws nothing on these candles.'); else throw fail('The script draws nothing: add a plot(…) line'); }
+    if(inOther){out.captured=inOther.sites;out.late=lateRows;}
+    if (!out.plots.length && !out.hlines.length && !out.drawings.length && !BR.on && !inOther && !opts.discover && !out.tables && !out.tiles && !out.polylines && !out.backgrounds && !out.barColors && !out.candles && !out.logs && !out.historicalAlerts.length) { if (opts.openScripts) out.notes.push('The script ran, but it draws nothing on these candles.'); else throw fail('The script draws nothing: add a plot(…) line'); }
     return out;
   }
 
@@ -3570,6 +3736,7 @@
     (r.plots||[]).forEach(p=>{if(p.textcolor)p.textcolor=safeCol(p.textcolor);});
     (r.linefills||[]).forEach(f=>{f.color=safeCol(f.color);});(r.polylines||[]).forEach(f=>{f.color=safeCol(f.color);f.fill=safeCol(f.fill);});
     (r.tables||[]).forEach(t=>{['bgcolor','framecolor','bordercolor'].forEach(k=>{t[k]=safeCol(t[k]);});Object.values(t.cells).forEach(c=>{c.bgcolor=safeCol(c.bgcolor);c.text_color=safeCol(c.text_color);});});
+    (r.tiles||[]).forEach(t=>{(t.cells||[]).forEach(q=>{q.ink=q.ink&&safeCol(q.ink);q.bg=q.bg&&safeCol(q.bg);});(t.plots||[]).forEach(q=>{q.color=safeCol(q.color);q.cols=q.cols.map(v=>v==null?null:safeCol(v));});});
     (r.drawings||[]).forEach(d=>{d.color=safeCol(d.color);if(d.bgcolor!==undefined)d.bgcolor=safeCol(d.bgcolor);if(d.textcolor!==undefined)d.textcolor=safeCol(d.textcolor);});
     return r;
   }
