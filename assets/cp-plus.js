@@ -58,7 +58,12 @@
     return out.sort((a, b) => a.close - b.close);
   }
   // the broker's closing deals as trades: a position closed in parts is one trade
-  function byPosition(H, acc) { const m = new Map(); for (const d of H) { const k = acc.id + ':' + d.positionId, g = m.get(k); if (!g) { m.set(k, { ...d, key: k, ccy: acc.currency }); continue; } g.net = g.net == null || d.net == null ? null : g.net + d.net; g.lots = (+g.lots || 0) + (+d.lots || 0); if (d.closedAt > g.closedAt) { g.closedAt = d.closedAt; g.exit = d.exit; } } return [...m.values()]; }
+  // (its exit is the lot-weighted average of the parts, as in the Journal: until 24 Dec 2026 it was the last part's price alone)
+  function byPosition(H, acc) {
+    const m = new Map(); for (const d of H) { const k = acc.id + ':' + d.positionId, lots = +d.lots || 0, w = num(d.exit) != null ? lots : 0; let g = m.get(k); if (!g) { m.set(k, { ...d, key: k, ccy: acc.currency, xw: w * (num(d.exit) || 0), xl: w }); continue; }
+      g.net = g.net == null || d.net == null ? null : g.net + d.net; g.lots = (+g.lots || 0) + lots; g.xw += w * (num(d.exit) || 0); g.xl += w; if (d.closedAt > g.closedAt) { g.closedAt = d.closedAt; if (d.exit != null) g.exit = d.exit; } }
+    return [...m.values()].map(({ xw, xl, ...g }) => (xl > 0 ? { ...g, exit: +(xw / xl).toPrecision(10) } : g));
+  }
   // groups of one currency's closed trades; `few` = under 20, too few to say anything; t = is the average told apart from nought
   const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const line = (name, L) => { const v = L.map((x) => x.net); return { name, n: L.length, won: L.filter((x) => x.net > 0).length / L.length, net: v.reduce((a, b) => a + b, 0), avg: mean(v), t: tOf(v), few: L.length < 20 }; };

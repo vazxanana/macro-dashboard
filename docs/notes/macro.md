@@ -1597,3 +1597,10 @@ Tests: `tests/late-reports.test.mjs`.
 
 ## The US table names a month that has no figure (23 Dec 2026)
 - US prices were not collected in October 2025, so CPI and core CPI have no yearly change for October 2026. The US economy table (`assets/us-economy.js`, Markets and the Macro desk) put September under "Before" beside a November figure without saying so. It names the month now (`gapped`), with a line below the table.
+
+## The strategist skips 25 December and 1 January, and says why the composite votes against its percentage (24 Dec 2026)
+- `targetDay` (`council/macro.mjs`) skipped weekends only. The candle of 25 December and of 1 January is about an hour long (the evening
+  reopen), yet it got a full day's forecast (gold ±1.38% on 25 Dec 2026) that was then graded. Those two dates are skipped now: on 24 Dec 2026
+  the forecast is for Monday 28 December. Entries already in the log are left as they are, and the replay is unchanged.
+- The "Macro composite" driver could read "55% gold-supportive" and still count against gold, because rising real yields with a strong dollar
+  overrule its percentage. Its line now says so. The vote itself, the weights and every number are unchanged.

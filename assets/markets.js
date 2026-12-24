@@ -1044,22 +1044,29 @@
   }
   // ---- the backdrop (11 Dec 2026): macro/backdrop.json, written by council/backdrop.mjs from CondorEdge's keyless macro feeds and one
   // MCP call a day for the central banks' meeting odds. Which readings sit around which market is a plain choice, not a tested rule.
-  var BD_LABEL = { fed: 'The Fed\u2019s rate pricing', curve: 'US yield curve, 10-year minus 2-year', dollar: 'The US dollar index', inflation: 'Inflation expected over 5 years', risk: 'Global risk appetite',
-    breadth: 'US stock market breadth', vix: 'Stock market volatility (VIX)', erp: 'Stocks against bonds (equity risk premium)', credit: 'Credit spreads (BBB)', liquidity: 'Global central bank liquidity' };
+  // The dollar and the yield curve are FRED's (macro/crucial.json): CondorEdge's feeds of those two, and of liquidity, stood still for weeks
+  // under a fresh time stamp, as did the changes beside its other readings, so neither is shown (24 Dec 2026).
+  var BD_LABEL = { fed: 'The Fed\u2019s rate pricing', inflation: 'Inflation expected over 5 years', risk: 'Global risk appetite',
+    breadth: 'US stock market breadth', vix: 'Stock market volatility (VIX)', erp: 'Stocks against bonds (equity risk premium)', credit: 'Credit spreads (BBB)' }, BD_FRED = ['dollar', 'curve'];
   function bdPick(m) {
-    if (m.kr) return ['liquidity', 'risk', 'dollar', 'fed'];
+    if (m.kr) return ['risk', 'dollar', 'vix', 'fed'];
     if (m.cur) return m.ccy === 'USD' ? ['fed', 'curve', 'dollar', 'inflation'] : ['dollar', 'fed'];
     if (['xau', 'xag', 'xpt', 'xpd'].indexOf(m.k) >= 0) return ['fed', 'dollar', 'inflation', 'risk'];
     if (['nas100', 'spx500', 'us30', 'us2000'].indexOf(m.k) >= 0) return ['risk', 'vix', 'breadth', 'erp', 'credit'];
     if (m.grp === 'Indices') return ['risk', 'vix', 'credit', 'dollar'];
-    if (m.k === 'natgas' || m.k === 'bco' || m.k === 'wtico') return ['risk', 'dollar', 'liquidity'];
-    return ['risk', 'dollar', 'vix', 'liquidity'];
+    if (m.k === 'natgas' || m.k === 'bco' || m.k === 'wtico') return ['risk', 'dollar'];
+    return ['risk', 'dollar', 'vix'];
   }
   function bdOdds(mt) {
     var p = [['hike', mt.hike], ['hold', mt.hold], ['cut', mt.cut]].filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; });
     return p.length ? p.map(function (x) { return Math.round(x[1]) + '% ' + x[0]; }).join(', ') : 'no odds';
   }
   function bdDay(iso) { var d = new Date(iso + 'T00:00:00Z'); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
+  function bdFred(d) {
+    if (!d || !num(d.v)) return '';
+    var ch = [d.ch1 != null ? kdChg(d, d.ch1) + ' on the week' : '', d.ch2 != null ? kdChg(d, d.ch2) + ' over a month' : ''].filter(Boolean).join(', ');
+    return '<div class="inner"><h3>' + esc(d.label) + '</h3><p><b>' + esc(kdFmt(d)) + '</b>' + (d.pct == null ? '' : ' \u00b7 ' + esc(kdWord(d.pct))) + '</p><p class="bd-d">' + esc(dDay(d.date) + (ch ? ': ' + ch : '')) + '</p></div>';
+  }
   function drawBackdrop(c) {
     var card = $('bdcard'), box = $('bd'), m = BY[S.k], B = c && c.bd;
     if (!card || !box || !m) return;
@@ -1071,14 +1078,14 @@
         + '<p class="bd-d">The odds the futures curve prices for each meeting.</p></div>');
     }
     bdPick(m).forEach(function (k) {
+      if (BD_FRED.indexOf(k) >= 0) { var fr = bdFred(c.kd && c.kd.series && c.kd.series[k]); if (fr) H.push(fr); return; }
       var it = B.items[k]; if (!it) return;
       H.push('<div class="inner"><h3>' + esc(BD_LABEL[k] || it.name) + '</h3><p><b>' + esc(it.value) + '</b> \u00b7 ' + esc(it.regime) + '</p>'
-        + (it.d1 || it.w1 ? '<p class="bd-d">' + (it.d1 ? 'a day ' + esc(String(it.d1).replace(/^-/, '\u2212')) : '') + (it.d1 && it.w1 ? ', ' : '') + (it.w1 ? 'a week ' + esc(String(it.w1).replace(/^-/, '\u2212')) : '') + '</p>' : '')
         + (it.text ? '<p class="bd-t">' + esc(it.text.replace(/(^|[\s(])-(?=\d)/g, '$1\u2212')) + '</p>' : '') + '</div>');
     });
     if (!H.length) { card.hidden = true; return; }
     box.innerHTML = H.join('');
-    $('bd-note').innerHTML = 'Readings from <a href="' + esc(B.url || 'https://condoredge.com') + '" target="_blank" rel="noopener noreferrer">CondorEdge</a>, a reading of public data and futures prices: not advice and not a tested edge.';
+    $('bd-note').innerHTML = 'Readings from <a href="' + esc(B.url || 'https://condoredge.com') + '" target="_blank" rel="noopener noreferrer">CondorEdge</a>, a reading of public data and futures prices: not advice and not a tested edge.' + (bdPick(m).some(function (k) { return BD_FRED.indexOf(k) >= 0; }) ? ' The dollar index and the yield curve are from the St. Louis Fed (FRED).' : '');
     card.hidden = false;
   }
   function drawCheck() {

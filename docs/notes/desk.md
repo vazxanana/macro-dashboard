@@ -964,6 +964,7 @@ copper and the Australian market and against crude oil, the yen against the Japa
 says so. Test: `tests/correlations.test.mjs`.
 
 ## Markets: the backdrop (11 Dec 2026)
+(24 Dec 2026: the dollar, curve and liquidity feeds and every feed's own day / week change are no longer read; see "Markets: three readings of the backdrop stood still".)
 Owner: "use the full functionality of the 3 API ... it was hard to get the API so make sure u use it to the fullest". **CondorEdge** is
 the one of the three that can be used in full and for nothing. `council/backdrop.mjs` (round 5 of every 6, kept 55 minutes) reads ten of
 its keyless macro feeds (`/api/canonical/*`, one shape: name, value, regime, change_1d, change_1w, interpretation): the Fed's rate
@@ -1491,3 +1492,14 @@ Owner, on the same video as the Liquid theme (`platform.md`): "The same journal"
 - **Candles** come from `/md/bars` when a card nears the screen; the window is on a grid so trades close together share one answer; one over a weekend reads further back;
   a trade held for days is drawn on slower candles until its entry fits. `mktOf` turns the broker's market name into ours; an unknown one says there are no candles.
 - **Daily / Weekly** (`periods`): money from the main currency only, trades left out are counted; weeks start on Monday. A day opens to its trades. Tests: `tests/liquid.test.mjs`.
+
+## Markets: three readings of the backdrop stood still (24 Dec 2026)
+- **Fault**: of the ten outside readings behind "The backdrop", the US dollar index (104.20), the 10-year minus 2-year curve (+0.0 bps) and
+  global liquidity (24.7T) had the same number in every copy looked at from 11 to 23 December, each stamped as fresh. On 23 December FRED had
+  the curve at 0.17%, and the dollar index worked out from the desk's own candles of 18 December was about 106.4.
+  The "a day / a week" lines were no better: +0.01% / −0.04% for inflation and +1 / −3 for risk in every copy, while the values themselves moved.
+- **Now** (`council/backdrop.mjs`, `drawBackdrop` in `assets/markets.js`): those three feeds are not read; the dollar and the curve come from FRED
+  (`macro/crucial.json`, with their date and the change on the week and over a month); no feed's own change is shown. Bitcoin and the other crypto
+  markets show the VIX where liquidity was. The page is right with the old file too, so it does not wait for the loop.
+- Also: `byPosition` in `assets/cp-plus.js`: a cTrader position closed in parts showed the last part's price as its exit on Charts Pro; it is now
+  the average weighted by lots, as in the Journal. The money result was right before.

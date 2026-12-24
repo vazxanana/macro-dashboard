@@ -208,8 +208,10 @@ export function fredView(fred, id, D) {
 // daily bars before D (weekdays only; the forming candle of the day before D counts with its latest price)
 export const weekday = (t) => { const w = new Date(t * 1000).getUTCDay(); return w >= 1 && w <= 5; };
 export function barsBefore(bars, D) { return (bars || []).slice(0, upto(bars || [], D - 1, 'time')).filter((b) => weekday(b.time)); }
-// the next weekday candle that opens after `now`: the day a forecast made now is about
-export function targetDay(now) { let D = Math.floor(now / DAY) * DAY + DAY; while (!weekday(D)) D += DAY; return D; }
+// the next weekday candle that opens after `now`: the day a forecast made now is about. Not 25 December or 1 January (24 Dec 2026): the
+// markets reopen only in the evening then, so that day's candle is about an hour long and no test of a full day's direction or move
+const SHUT = new Set(['12-25', '01-01']);
+export function targetDay(now) { let D = Math.floor(now / DAY) * DAY + DAY; while (!weekday(D) || SHUT.has(iso(D).slice(5))) D += DAY; return D; }
 
 // ICE DXY formula on OANDA pairs; SEK is not on the feed, so USD/SEK = 11.2 / EUR/USD (EUR/SEK held flat; it cancels in changes)
 export function dxySeries(bars) {
@@ -325,9 +327,9 @@ export function drivers(f) {
     const tipsS = ry ? ry.score : 4, dxy = f.dxy ?? 104, dxyS = dxy <= 96 ? 10 : dxy <= 100 ? 8 : dxy <= 104 ? 6 : dxy <= 108 ? 4 : 2;
     const mo = new Date(f.D * 1000).getUTCMonth(), seasS = [10, 11, 0, 1].includes(mo) ? 9 : [2, 5].includes(mo) ? 5 : 7;
     const conf = Math.round(Math.min(40, tipsS + dxyS + seasS + 5 + vixScore(vx)) / 40 * 100);
-    let L = conf >= 60, S = conf <= 40;
+    let L = conf >= 60, S = conf <= 40; const byScore = L ? 1 : S ? -1 : 0;
     if (ry) { if (ry.bias === 'bear') { L = false; if (dxyS <= 4) S = true; } else if (ry.bias === 'bull' && conf >= 54) { L = true; S = false; } }
-    add('macro', 'Macro composite (TIPS, DXY, seasonal, CB buying, VIX)', 'dollar', L ? 1 : S ? -1 : 0, `${conf}% gold-supportive${f.dxy != null ? `, DXY ≈ ${f.dxy.toFixed(1)}` : ''}`);
+    add('macro', 'Macro composite (TIPS, DXY, seasonal, CB buying, VIX)', 'dollar', L ? 1 : S ? -1 : 0, `${conf}% gold-supportive${f.dxy != null ? `, DXY ≈ ${f.dxy.toFixed(1)}` : ''}${(L ? 1 : S ? -1 : 0) === byScore ? '' : ry.bias === 'bull' ? '; for gold, because real yields favour it' : S ? '; against gold, because real yields and the dollar are' : '; no vote, because real yields are against gold'}`);
   } else add('macro', 'Macro composite (TIPS, DXY, seasonal, CB buying, VIX)', 'dollar', null, 'no data');
   const vs = vixScore(vx);
   add('vix', 'Risk sentiment (VIX)', 'risk', vx == null ? null : vs >= 5 ? 1 : vs <= 3 ? -1 : 0, vx == null ? 'no data' : `VIX ${vx.toFixed(1)}${vx >= 22 ? ', elevated fear' : vx < 15 ? ', complacent' : ', normal'}`);
