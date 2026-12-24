@@ -75,3 +75,46 @@ html:root:root:root:root[data-look="liquid"] body #app .replay-gold::before { ba
   html:root:root:root:root:root:root:root:root:root:root:root[data-look="liquid"] body .btab a[aria-current="page"] { background: var(--lq-fill) !important; color: var(--lq-fill-ink) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root[data-look="liquid"] body .btab a[aria-current="page"] svg { color: var(--lq-fill-ink) !important; stroke: var(--lq-fill-ink) !important; background: none !important; opacity: 1; }
 }
+
+/* ── the ink and the smoke behind the page (assets/mx-liquid-fx.js) ── */
+html:root:root:root[data-look="liquid"] body { background: transparent !important; }
+html[data-look="liquid"] #lq-fx { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
+html[data-look="liquid"] #lq-fx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+html[data-look="liquid"] #lq-fx .lq-s { position: absolute; width: 120vmax; height: 75vmax; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; background: #33363a; opacity: .30; will-change: transform; }
+html[data-look="liquid"] #lq-fx .lq-s1 { left: -38vmax; top: -22vmax; animation: lq-drift 58s ease-in-out infinite alternate; }
+html[data-look="liquid"] #lq-fx .lq-s2 { right: -44vmax; bottom: -30vmax; animation: lq-drift2 74s ease-in-out infinite alternate; }
+html[data-look="liquid"]:is([data-theme="dark"], [data-theme="midnight"]) #lq-fx .lq-s { background: #c9cdd2; opacity: .17; }
+html[data-look="liquid"] #lq-fx b { position: absolute; left: 50%; top: 54%; translate: -50% -50%; font: 700 clamp(64px, 13vw, 210px)/1 var(--au-font); letter-spacing: -.055em; color: var(--au-ink); opacity: 0; }
+html[data-look="liquid"].lq-wipe #lq-fx b { animation: lq-word .74s cubic-bezier(.3, 0, .3, 1) both; }
+html[data-look="liquid"].lq-wipe #v-journal:not([hidden]), html[data-look="liquid"].lq-wipe .view:not([hidden]) { -webkit-mask-image: linear-gradient(90deg, #000 0 45%, transparent 55%); mask-image: linear-gradient(90deg, #000 0 45%, transparent 55%); -webkit-mask-size: 240% 100%; mask-size: 240% 100%; animation: lq-wipe .62s cubic-bezier(.45, 0, .2, 1) both; }
+html[data-look="liquid"].lq-still #lq-fx .lq-s { animation: none; }
+@keyframes lq-drift { from { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); } to { transform: translate3d(26vmax, 12vmax, 0) rotate(16deg) scale(1.22); } }
+@keyframes lq-drift2 { from { transform: translate3d(0, 0, 0) rotate(180deg) scale(1.1); } to { transform: translate3d(-24vmax, -14vmax, 0) rotate(164deg) scale(1); } }
+@keyframes lq-word { 0% { opacity: .95; filter: blur(0); } 55% { opacity: .85; } 100% { opacity: 0; filter: blur(14px); } }
+@keyframes lq-wipe { from { -webkit-mask-position: 92% 0; mask-position: 92% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+
+/* smoked glass: the cards let the ink and the smoke through, blurred */
+html:root:root:root:root:root[data-look="liquid"] body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk) {
+  background: linear-gradient(165deg, rgba(255, 255, 255, .80) 0%, rgba(250, 251, 251, .64) 46%, rgba(243, 244, 245, .74) 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .38), 0 1px 1px rgba(5, 5, 5, .05), 0 14px 28px -16px rgba(5, 5, 5, .30) !important;
+}
+html:root:root:root:root:root[data-look="liquid"]:is([data-theme="dark"], [data-theme="midnight"]) body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk) {
+  background: linear-gradient(165deg, rgba(38, 40, 43, .62) 0%, rgba(17, 18, 19, .66) 50%, rgba(24, 25, 27, .62) 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 0 0 1px rgba(255, 255, 255, .05), 0 22px 44px -26px #000 !important;
+}
+/* the blur itself: never on a card that holds a chart (it would become the frame of the chart's fixed overlays; soft.css says why) */
+html:root:root:root[data-look="liquid"] body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk):not(.chartc):not(:has(canvas)) { -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+html[data-look="liquid"] #v-journal .tj-bar { position: relative; z-index: 3; }
+/* pop-ups stand on a page gone smoky, and come up out of the blur */
+html:root:root:root[data-look="liquid"] body dialog::backdrop { background: rgba(108, 111, 115, .42) !important; -webkit-backdrop-filter: blur(16px) grayscale(1) !important; backdrop-filter: blur(16px) grayscale(1) !important; }
+html:root:root:root[data-look="liquid"]:is([data-theme="dark"], [data-theme="midnight"]) body dialog::backdrop { background: rgba(8, 9, 10, .58) !important; }
+@media (prefers-reduced-motion: no-preference) {
+  html:root:root:root[data-look="liquid"]:not(.lq-still) body dialog[open] { animation: lq-rise .34s cubic-bezier(.2, .9, .25, 1); } html[data-look="liquid"]:not(.lq-still) body dialog[open]::backdrop { animation: lq-in .3s ease-out; }
+}
+@keyframes lq-rise { from { opacity: 0; translate: 0 34px; filter: blur(12px); } to { opacity: 1; translate: 0 0; filter: blur(0); } }
+@keyframes lq-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html[data-look="liquid"] #lq-fx .lq-s { animation: none; } }
+@media (prefers-reduced-transparency: reduce) {
+  html[data-look="liquid"] #lq-fx { display: none; }
+  html:root:root:root:root:root:root[data-look="liquid"] body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk) { background: var(--au-solid) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
