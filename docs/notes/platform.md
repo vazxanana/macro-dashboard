@@ -1997,3 +1997,9 @@ Owner: "fix and improve the AI inside our app, add more free ai api".
 - Every feature was run on 24 Dec 2026 through the lane with the real models: companion talk (English, Portuguese, with memory), a workspace command, two Pine drafts, a Python draft, a rule draft, the trade review: all answered and passed their checks; desk assistant 4 of 4.
   The morning summary passed its checks but named a yield wrongly, so it stays off (`DAILY_AI=free` turns it on). The edge analyst stays off (decision 47).
 - Who may ask is unchanged: the desk assistant is the owner's; the companion and Astraea are the owner's, Fred's and Macro's. Tests: `tests/free-ai.test.mjs`.
+- **The companion answers market questions from the desk's facts** (same day, owner: "keep improving the AI"). "Ask the desk" had been out of reach on every page, because its button steps aside where the companion is, and its facts held no
+  price, rate or date. Now a question about a market, a central bank or a release (`fromFacts` in `api/_hyperion.js`) gets the latest price on file with its time, policy rates, US and country figures with their month, headlines, and the dated releases of 45 days
+  (`liveText` in `api/_desk-chat.js`), and every figure in the answer must be in them. A sentence or point with a wrong figure is taken out; an instruction to trade refuses the whole answer. When nothing holds up, the facts themselves are shown, never a loose reply.
+  Someone talking about their own day keeps the plain talk. Fred's and Macro's questions go without earlier talk and without the veteran's claims.
+- Astraea's planner acts at once and keeps every setting that was not named, where it used to ask for seven things first.
+- Tried on 24 Dec 2026 with the real models: 14 of 14 questions answered, 2 to 14 seconds. What the checks do not catch: a wrong word about a right figure (one answer called unemployment unchanged when it had eased by 0.1).
