@@ -1,5 +1,6 @@
 // X Charts: ready-made starts and shared charts, wide and phone (22 Dec 2026). out/ on $PORT, made-up candles; SHOTS=dir keeps pictures.
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), fs = require('node:fs');
+require('./phone-view.cjs')(chromium);
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SH = process.env.SHOTS, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 }, now = Math.floor(Date.now() / 1000), feed = {};
 let sd = 5; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, make = (sec) => feed[sec] || (feed[sec] = (() => { let p = 3500; const t1 = Math.floor(now / sec) * sec; return Array.from({ length: 900 }, (_, i) => { const o = p; p += (rnd() - 0.5) * 8 + Math.sin(i / 40) * 1.5; return { time: t1 - (899 - i) * sec, open: o, high: Math.max(o, p) + rnd() * 2, low: Math.min(o, p) - rnd() * 2, close: p, volume: 50 }; }); })());
 let shared = null; const T = 'B'.repeat(24);

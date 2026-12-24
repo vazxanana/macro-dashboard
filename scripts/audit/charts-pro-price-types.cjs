@@ -1,5 +1,6 @@
 // The chart types built from price (24 Dec 2026): each is picked, drawn, scrolled, replayed and left again. out/ on $PORT, made-up candles. SHOTS=dir keeps pictures.
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SH = process.env.SHOTS, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
+require('./phone-view.cjs')(chromium);
 const px = (t) => 3500 + 60 * Math.sin(t / 90000) + 22 * Math.sin(t / 17000) + 7 * Math.sin(t / 4100);
 const candles = (s, from, to) => { const L = []; for (let t = Math.ceil(from / s) * s; t < to; t += s) { const o = px(t), q = px(t + s); L.push({ time: t, open: o, high: Math.max(o, q) + 2, low: Math.min(o, q) - 2, close: q, volume: 100 }); } return L; };
 async function run(b, w) {

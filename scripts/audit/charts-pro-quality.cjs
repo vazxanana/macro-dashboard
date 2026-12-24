@@ -1,6 +1,7 @@
 // X Charts: the picture's quality, candles kept on the device, the live stream's hand-over (22 Dec 2026): node scripts/audit/charts-pro-quality.cjs (needs out/)
 // LIVE=1 draws the site's own candles (for a look at it); without it the candles are made up and nothing leaves the machine.
 const fs = require('fs'), { chromium } = require('playwright'), SH = process.env.SHOTS, LIVE = process.env.LIVE, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
+require('./phone-view.cjs')(chromium);
 const made = (sym, sec, n) => { let z = sym.length * 7919 + sym.charCodeAt(0) + sec, p = 3000; const r = () => ((z = (z * 16807) % 2147483647) / 2147483647), e = Math.floor(Date.now() / 1000 / sec) * sec, L = []; for (let i = 0; i < 3000; i++) { const o = p; p *= 1 + (r() - 0.5) * 0.004; L.push({ time: e - (2999 - i) * sec, open: o, high: Math.max(o, p) * (1 + r() * 0.001), low: Math.min(o, p) * (1 - r() * 0.001), close: p, volume: 50 + r() * 100 }); } return L.slice(-n); };
 const png = (b) => ({ w: b.readUInt32BE(16), h: b.readUInt32BE(20) });
 (async () => {

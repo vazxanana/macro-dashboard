@@ -1,6 +1,7 @@
 // The trade panel on X Charts (24 Dec 2026): the owner checks, sends and closes one ticket on two demo accounts; nobody else has the button.
 // out/ served on $PORT, made-up candles and accounts; the server's own checks are in tests/chart-trade.test.mjs.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
+require('./phone-view.cjs')(chromium);
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SHOTS = process.env.SHOTS, SEC = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
 const bars = (q) => { const s = SEC[q.get('tf')] || 3600, n = 500, t1 = Math.floor(Date.now() / 1000 / s) * s; return Array.from({ length: n }, (_, i) => { const p = 4000 + 40 * Math.sin((i - n) / 9); return { time: t1 - (n - 1 - i) * s, open: p, high: p + 5, low: p - 5, close: p, volume: 1 }; }); };
 const K = (c) => c.repeat(43), limits = { risk: { min: 5, max: 100 }, day: { min: 50, max: 1000 } };

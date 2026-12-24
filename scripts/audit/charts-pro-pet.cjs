@@ -1,6 +1,7 @@
 // The pet's hands on the charts in a browser: a request made on another page opens the charts and carries on there, each step is really on the
 // chart, "undo that" puts everything back and leaves the member's own line alone (22 Dec 2026). Uses out/ on $PORT, made-up candles.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
+require('./phone-view.cjs')(chromium);
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SEC = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 }, now = Math.floor(Date.now() / 1000);
 const PRO = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../out/charts-pro.html'), 'utf8');
 const mid = (s) => (s === 'eurusd' ? 1.16 : s === 'xag' ? 50 : s === 'nas100' ? 24000 : 3600);

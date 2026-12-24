@@ -258,7 +258,9 @@
     if (kind === 'err') $('.cp-retry', m).onclick = () => { clearTimeout(c.retryT); load(c); };
     if (kind === 'wait') c.slowT = setTimeout(() => { const x = $('.sub', m); if (x) x.textContent = 'Still waiting for the price feed. A slow connection can take a few seconds.'; }, 4000); };
   // favourite timeframes (15 Dec 2026): starred in the timeframe list, shown as buttons beside the chart's timeframe (and as the phone's row)
-  const favPaint = (c) => { const h = $('.cp-favs', c.el); if (!h) return; const cur = S.cells[c.i].tf; h.innerHTML = S.favTf.filter((t) => C.tfOk(S.cells[c.i].k, t)).map((t) => `<button type="button" data-ftf="${t}" aria-pressed="${t === cur}" title="Favourite timeframe ${C.TF[t].l}">${C.TF[t].l}</button>`).join(''); h.hidden = !h.innerHTML; };
+  // a phone in the full view with none starred: the six used most, one tap away (24 Dec 2026)
+  const FULL_TF = ['1m', '5m', '15m', '1h', '4h', '1d'], PVIEW = document.documentElement.dataset.pview, FULLV = () => PVIEW === 'full' && !matchMedia('(max-width: 700px)').matches;
+  const favPaint = (c) => { const h = $('.cp-favs', c.el); if (!h) return; const cur = S.cells[c.i].tf; h.innerHTML = (S.favTf.length || !FULLV() ? S.favTf : FULL_TF).filter((t) => C.tfOk(S.cells[c.i].k, t)).map((t) => `<button type="button" data-ftf="${t}" aria-pressed="${t === cur}" title="Favourite timeframe ${C.TF[t].l}">${C.TF[t].l}</button>`).join(''); h.hidden = !h.innerHTML; };
   const favAll = () => { CELLS.forEach((c) => { if (c) favPaint(c); }); const r = $('#cp-tfs'); if (r && r.dataset.done) tfRow(); };
   const clean = () => { const g = $('#cp-grid'); if (g) g.toggleAttribute('data-nolg', S.lg === false); CELLS.forEach((c) => { if (c && c.wm) try { mark(c); } catch (e) {} }); };   // hide the OHLC readout / the watermark
   function head(c) {
@@ -1244,7 +1246,7 @@
     for (const k of S.watch.slice()) { const d = await days(k); if (d) { const live = Q[k] && Q[k].live && Date.now() - Q[k].at < 60e3; Q[k] = { ...(Q[k] || {}), prev: d.prevClose, px: live ? Q[k].px : (DAYS[k].last || (DAYS[k].last = await lastPx(k, d))), at: (Q[k] && Q[k].at) || Date.now() }; wlPrice(k); } }
   }
   async function lastPx(k, d) { try { const B = await bars(k, '1h', 'n=2'); return B.length ? B[B.length - 1].close : d.prevClose; } catch (e) { return d.prevClose; } }
-  $('#cp-wl-list').addEventListener('click', (e) => { const li = e.target.closest('li[data-k]'); if (!li) return; if (e.target.closest('.rm')) { S.watch = S.watch.filter((k) => k !== li.dataset.k); save(); wl(); } else { setMarket(S.act, li.dataset.k); if (PHONE.matches || SIDE.matches) { S.wl = false; save(); bar(); } } });
+  $('#cp-wl-list').addEventListener('click', (e) => { const li = e.target.closest('li[data-k]'); if (!li) return; if (e.target.closest('.rm')) { S.watch = S.watch.filter((k) => k !== li.dataset.k); save(); wl(); } else { setMarket(S.act, li.dataset.k); if (PHONE.matches || SIDE.matches || FULLV()) { S.wl = false; save(); bar(); } } });
   let ahead = 0;
   $('#cp-wl-list').addEventListener('pointerover', (e) => { const li = e.target.closest('li[data-k]'); clearTimeout(ahead); if (!li) return; const k = li.dataset.k, tf = S.cells[S.act].tf, key = k + '|' + tf; if (CACHE.has(key) || k === S.cells[S.act].k) return; ahead = setTimeout(() => { bars(k, tf, 'n=500').then((B) => keep(key, B)).catch(() => {}); }, 120); });
   $('#cp-wl-add').addEventListener('click', () => { const k = S.cells[S.act].k; if (!S.watch.includes(k)) { S.watch.push(k); save(); wl(); wlQuotes(); note(C.BY[k].label + ' is in the watchlist.'); } else note(C.BY[k].label + ' is already in the watchlist. Open another market, then press this again.'); });
@@ -1953,7 +1955,10 @@
   const ios = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   // a toolbar button hidden by the width: click it, and a popup it opens is placed under More
   const tapBar = (sel) => (anchor) => { closePop(); $(sel).click(); if (!pop.hidden) { pop.anchor = anchor; placePop(); } };
+  // the two views of a phone (24 Dec 2026): the full one is set in charts-pro.html before the first paint, so the choice reloads the page
+  const pview = (phone) => { ls.set('cp-phone', phone ? 1 : 0); if (!!+ls.get('cp-phone') !== phone) { note('This browser keeps no settings, so the view cannot be changed.'); return; } location.reload(); };
   const MORE_ACTS = [
+    { k: 'pview', phone: () => PVIEW === 'phone' && 'Full view<small>Every tool on screen, as on a computer</small>', tab: () => FULLV() && 'Phone view: larger text and buttons', run: () => pview(PVIEW === 'full') },
     { k: 'range', kind: 'row', head: 'Range', phone: 'Range', opts: () => [[1, '1D'], [5, '5D'], [30, '1M'], [90, '3M'], [180, '6M'], [365, '1Y'], [0, 'All']], on: (n) => !!act() && act().rng === n, run: (a, b) => { closePop(); range(+b.dataset.n); } },
     { k: 'lay', kind: 'row', head: 'Charts', phone: 'Charts', tb: '#cp-lay', opts: (tab) => tab ? [[1, 'One'], [2, 'Two'], [3, 'Three'], [4, 'Four']] : [[1, 'One chart'], [2, 'Two charts']],
       on: (n, tab) => (tab || n === 1 ? S.n === n : S.n >= 2), run: (a, b) => { closePop(); layout(+b.dataset.n); } },
@@ -1989,10 +1994,10 @@
   function moreMenu(anchor, tab) {
     const val = (v) => (typeof v === 'function' ? v() : v), popWin = document.documentElement.dataset.pop === '1';
     const gone = (id) => { const e = $(id); return !!e && !e.hidden && getComputedStyle(e).display === 'none'; };
-    const shown = (x) => (tab ? !!x.tb && gone(x.tb) && !(popWin && ['lay', 'sync', 'pop'].includes(x.k)) : !!val(x.phone));
+    const shown = (x) => (tab && x.tab ? !!x.tab() : tab ? !!x.tb && gone(x.tb) && !(popWin && ['lay', 'sync', 'pop'].includes(x.k)) : !!val(x.phone));
     let h = '', sep = false;
     for (const x of MORE_ACTS) {
-      if (!shown(x)) continue; const l = val(tab ? x.tbLabel || x.phone : x.phone);
+      if (!shown(x)) continue; const l = val(tab ? x.tab || x.tbLabel || x.phone : x.phone);
       if (x.sep && !tab && !sep) { h += '<hr>'; sep = true; }
       if (x.kind === 'row') h += `<h4>${x.head}</h4><div class="row" role="group" aria-label="${x.head}">${x.opts(tab).map(([n, w]) => `<button type="button" data-m="${x.k}" data-n="${n}"${x.on ? ` aria-pressed="${x.on(n, tab)}"` : ''}>${w}</button>`).join('')}</div>`;
       else if (x.kind === 'check') h += `<label><input type="checkbox" data-m="${x.k}" ${x.on() ? 'checked' : ''}> ${l}</label>`;
@@ -2168,7 +2173,7 @@
   }
   function start() {
     $('#cp-gate').hidden = true; $('#cp-app').hidden = false;
-    if ((innerWidth < 1100 && !ls.get('cp-state')) || PHONE.matches || SIDE.matches) S.wl = false;   // a narrow screen (or a phone on its side, round 20) opens on the chart; the watchlist is one tap away
+    if ((innerWidth < 1100 && !ls.get('cp-state')) || PHONE.matches || SIDE.matches || FULLV()) S.wl = false;   // a narrow screen (or a phone on its side, round 20) opens on the chart; the watchlist is one tap away
     window.msCharts = window.msCharts || { list: [], add(cx) { this.list.push(cx); document.dispatchEvent(new CustomEvent('ms:chart', { detail: cx })); } };
     // /pro?s=<market> (the Desk's Charts links, 5 Dec 2026): the chart in use opens on that market
     { let q = null; try { q = new URLSearchParams(location.search).get('s'); } catch (e) {} if (q && C.BY[q]) { const cl = S.cells[S.act]; cl.k = q; if (!C.tfOk(q, cl.tf)) cl.tf = '1h'; delete cl.cmp; save(); } }

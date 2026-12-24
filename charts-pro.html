@@ -3,6 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+  /* the full view on a phone (24 Dec 2026, owner: "I prefer like this"): held upright, a phone gets the page 760 px wide, so the toolbar, the
+     drawing rail and the bottom bar all show, as with the browser's "Desktop site". On its side the page fits by itself. More has the switch
+     (localStorage cp-phone = 1: the phone view). Before the styles, so nothing is laid out twice */
+  (function () { try { if (!matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) > 600) return;
+    var full = true, m = document.querySelector('meta[name="viewport"]'), fit = m.content, o = screen.orientation; try { full = localStorage.getItem('cp-phone') !== '1'; } catch (e) {}
+    document.documentElement.dataset.pview = full ? 'full' : 'phone'; if (!full) return;
+    var set = function () { m.content = (o && o.type ? /^portrait/.test(o.type) : matchMedia('(orientation: portrait)').matches) ? 'width=760, viewport-fit=cover' : fit; };
+    set(); if (o && o.addEventListener) o.addEventListener('change', set); else window.addEventListener('orientationchange', set); } catch (e) {} })();
+</script>
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="dark light">
 <title>X Charts</title>

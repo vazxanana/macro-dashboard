@@ -1,6 +1,7 @@
 // X Charts for a new guest, on a wide screen and a phone (22 Dec 2026): the three things to try, the markup on gold only and without the
 // council's trades, the indicator chips clear of the candles. Uses out/ on $PORT and made-up candles; LIVE=1 takes real ones, SHOTS=dir keeps pictures.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
+require('./phone-view.cjs')(chromium);
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SH = process.env.SHOTS, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
 let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, now = Math.floor(Date.now() / 1000), feed = {};
 const make = (sec) => feed[sec] || (feed[sec] = (() => { let p = 3500; const t1 = Math.floor(now / sec) * sec; return Array.from({ length: 1500 }, (_, i) => { const o = p; p += (rnd() - 0.5) * 8 + Math.sin(i / 40) * 1.5; return { time: t1 - (1499 - i) * sec, open: o, high: Math.max(o, p) + rnd() * 2, low: Math.min(o, p) - rnd() * 2, close: p, volume: 50 }; }); })());

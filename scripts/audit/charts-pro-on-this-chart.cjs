@@ -1,6 +1,7 @@
 // "On this chart" (indicators and drawings in one list) and the wave, cycle, callout and picture tools on X Charts, wide and phone (24 Dec 2026).
 // out/ on $PORT, made-up candles. SHOTS=dir keeps pictures.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
+require('./phone-view.cjs')(chromium);
 const BASE = 'http://127.0.0.1:' + (process.env.PORT || 8766), px = (t) => 3500 + 60 * Math.sin(t / 9e4) + 22 * Math.sin(t / 17000);
 (async () => {
   const b = await chromium.launch();
