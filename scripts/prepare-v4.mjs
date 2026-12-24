@@ -4,7 +4,7 @@ import {gunzipSync} from 'node:zlib';
 
 // Keep replay archives out of static assets. Only the deployment worker gets the plaintext.
 const key = Buffer.from(process.env.V4_REPLAY_KEY || '', 'base64');
-for (const [version, count] of [['v4',1456], ['v5',787], ['x',4095]]) {
+for (const [version, count] of [['v4',1456], ['v5',787], ['x',5052]]) {
   const bytes = readFileSync(`council/obsidian-${version}.dat`);
   const dec = createDecipheriv('aes-256-gcm',key,bytes.subarray(0,12));
   dec.setAuthTag(bytes.subarray(-16));
@@ -16,6 +16,12 @@ for (const [version, count] of [['v4',1456], ['v5',787], ['x',4095]]) {
       if (picks.length !== 145 || new Set(picks.map(r=>r.rule)).size !== 4 ||
           picks.some(r => r.orb || r.overlay || r.t < Date.UTC(2026,0,1)/1000)) {
         throw Error('Invalid True Obsidian selection');
+      }
+      const gold = records.filter(r=>r.originalGold);
+      if (gold.length !== 957 || new Set(gold.map(r=>r.originalId)).size !== gold.length ||
+          gold.some(r=>r.market !== 'xau' || r.weight !== 0.5 || !r.initialStop ||
+            r.v3 || r.orb || r.sourceTrue || r.overlay || r.t < Date.UTC(2026,0,1)/1000)) {
+        throw Error('Invalid Original gold replay');
       }
       const v3 = records.filter(r => r.v3);
       if (v3.length !== 741 || new Set(v3.map(r=>r.rule)).size !== 7 ||
