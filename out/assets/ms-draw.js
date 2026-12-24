@@ -1849,8 +1849,9 @@
     if (document.hidden) { clearInterval(alertCue.t); const base = document.title.replace(/^🔔 /, ''); window.msAlertFlash = '🔔 ' + msg; let flip = true; document.title = window.msAlertFlash;
       alertCue.t = setInterval(() => { document.title = flip ? base : window.msAlertFlash; flip = !flip; }, 1000);
       const stop = () => { if (document.hidden) return; clearInterval(alertCue.t); window.msAlertFlash = null; document.title = base; document.removeEventListener('visibilitychange', stop); }; document.addEventListener('visibilitychange', stop); } }
-  function alertToast(msg) { const box = document.getElementById('ms-toasts'); if (!box) { note(msg); return; } const el = document.createElement('div'); el.className = 'ms-toast'; el.setAttribute('role', 'status');
-    el.innerHTML = '<b></b><span></span>'; el.querySelector('b').textContent = 'Line alert'; el.querySelector('span').textContent = msg; box.appendChild(el); setTimeout(() => el.remove(), 12000); }
+  function alertToast(msg, head) { const box = document.getElementById('ms-toasts'); if (!box) { note(msg); return; } const el = document.createElement('div'); el.className = 'ms-toast'; el.setAttribute('role', 'status');
+    el.innerHTML = '<b></b><span></span>'; el.querySelector('b').textContent = head || 'Line alert'; el.querySelector('span').textContent = msg; box.appendChild(el); setTimeout(() => el.remove(), 12000); }
+  window.msAlertSay = (msg, head) => { alertCue(msg); alertToast(msg, head); try { if (document.hidden && 'Notification' in window && Notification.permission === 'granted') new Notification('Aureum Desk', { body: msg }); } catch (e) {} };   // Charts Pro's condition alerts
   setInterval(alertCheck, 1500);
   window.msLineAlerts = () => Object.fromEntries(Object.entries(ST).map(([k, v]) => [k, { on: v.filter((d) => d.alert).length, fired: v.filter((d) => d.fired).length }]));
   // read-only view for the audit

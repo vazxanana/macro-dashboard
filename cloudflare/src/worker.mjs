@@ -270,7 +270,7 @@ const EVERY_MINUTE = '* * * * *';
 function pushIo(env, ctx) {
   const file = async (p) => { const r = await data.readFile(p, process.env); return r.ok ? JSON.parse(r.buf.toString('utf8')) : null; };
   return {
-    bars: async (k, n) => { const q = push.COIN.includes(k) ? 'src=kraken&' : ''; const r = await handle(new Request(`https://cron.internal/api/bars?${q}sym=${k}&tf=1m&n=${n}`, { headers: { 'user-agent': 'cloudflare-cron' } }), env, ctx); return r.ok ? (await r.json()).bars : null; },
+    bars: async (k, n, tf = '1m') => { const q = push.COIN.includes(k) ? 'src=kraken&' : ''; const r = await handle(new Request(`https://cron.internal/api/bars?${q}sym=${k}&tf=${tf}&n=${n}`, { headers: { 'user-agent': 'cloudflare-cron' } }), env, ctx); return r.ok ? (await r.json()).bars : null; },
     notices: () => notify.blobStore(process.env).get(), week: () => file('macro/week-ahead.json'), health: () => file('health.json'),
     users: () => accounts.userList({ blobUsers: () => accounts.blobUsers(process.env) }), tell: (n) => notify.tellOwner(process.env, n),
   };
