@@ -74,6 +74,13 @@ test('code pasted from a chat or a web page: fences, odd spaces, curly quotes an
   assert.deepEqual(H.runScript('```pine\n//@version=6\nindicator(\u201ct\u201d)\nx\u00a0= 5 \u2212 2\u200b\nplot(x)\n```',B,P,3600,{},{market:'xau',scriptFirst:true}).plots[0].v.at(-1),3);
   assert.equal(said('"a \u201cb\u201d \u2013 c"'),'a \u201cb\u201d \u2013 c');
 });
+test('text between curly quotes keeps its quotes and backslashes',()=>{
+  assert.equal(said('\u201csay "hi"\u201d'),'say "hi"');
+  assert.equal(said('\u201csay \\"hi\\"\u201d'),'say "hi"');
+  assert.equal(said('\u201ca\\\\\u201d'),'a\\');
+  assert.equal(said('\u201ca\\\u201d'),'a\\');
+  assert.equal(said('\u201ca\\nb\u201d'),'a\nb');
+});
 test('na as a list index, an alert message or a corner of a box does not stop the script',()=>{
   assert.deepEqual(last('a=array.from(1.,2.)¶int i=na¶a.set(i,9)¶plot(a.get(i))¶plot(a.get(1))'),[null,2]);
   assert.deepEqual(last('string m=na¶alert(m)¶plot(1)'),[1]);

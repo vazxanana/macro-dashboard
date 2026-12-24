@@ -87,8 +87,14 @@ globalThis.window=globalThis;
         if (/[\u00A0\u2000-\u200A\u202F\u3000]/.test(c)) { out += ' '; i++; continue; }
         if (/[\u200B-\u200D\u2060\uFEFF]/.test(c)) { i++; continue; }
         if (c === '\u2212' || c === '\u2013') { out += '-'; i++; continue; }
-        var curly = /[\u201C\u201D]/.test(c) ? /[\u201C\u201D"]/ : /[\u2018\u2019]/.test(c) ? /[\u2018\u2019']/ : null;
-        if (curly) { var z = i + 1; while (z < n && code[z] !== '\n' && !curly.test(code[z])) z++; if (code[z] !== '\n' && z < n) { out += '"' + code.slice(i + 1, z).replace(/"/g, '\\"') + '"'; i = z + 1; continue; } }
+        // “ … ” ends at the next curly quote; a straight one ends it only when no closing curly one follows
+        var pair = /[\u201C\u201D]/.test(c) ? ['\u201C', '\u201D', '"'] : /[\u2018\u2019]/.test(c) ? ['\u2018', '\u2019', "'"] : null;
+        if (pair) {
+          var rest = code.slice(i + 1).split('\n', 1)[0], shut = rest.indexOf(pair[1]), again = rest.indexOf(pair[0]);
+          if (shut < 0 || again >= 0 && again < shut) { shut = rest.indexOf(pair[2]); if (shut < 0) shut = again; }
+          // an escape already there stays whole; a bare quote or a last lone backslash gets one
+          if (shut >= 0) { out += '"' + rest.slice(0, shut).replace(/\\.|["\\]/g, function (m) { return m.length > 1 ? m : '\\' + m; }) + '"'; i += shut + 2; continue; }
+        }
       }
       if (c !== '"' && c !== "'") { out += c; i++; continue; }
       var three = c + c + c;
