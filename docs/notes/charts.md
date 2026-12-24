@@ -2213,5 +2213,6 @@ Owner: "i mean be able to place limits sl tp modify etc". Placing a limit with i
 - **Waiting order**: entry, stop and target move freely, because nothing is open yet; each account is sized again from its own risk and its daily limit is checked. It never stands without a stop.
 - **Close half** closes half of what is open on every copy; with a master the slaves go first, so the copier does not halve them again.
 - **From the cTrader app**: a Charts Pro limit order moved there on the master is moved on the slaves. The copier acts on a changed order or target after two looks that agree.
-- Not there: a buy above the price or a sell below it (a stop order), which is the breakout bot's order type.
+- **Orders by hand, like the cTrader app** ("i can place the limits and orders manually like ctrader app"): a waiting order whose entry is beyond the price is a stop order (buy stop / sell stop), otherwise a limit; the ticket says which. It keeps its type when moved. The breakout bot uses stop orders too, and knows its own by the broker's ids or the exact levels of its day.
+- **Lots**: empty = each account by its own risk. Typed = that size on every account, or on the master only when there is one (the slaves keep their own risk). A typed size that risks over 1 % of the balance is refused with the most allowed, and it still counts against the daily limit. It stays as typed when the order is moved.
 - Server `actOn` / `editOrder` in `api/_chart-trade.js`, action `chart-manage` with `act: 'edit'`. Tests as in the two sections above.

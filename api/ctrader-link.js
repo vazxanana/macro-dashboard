@@ -1007,7 +1007,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       const who = await signedIn(req);
       if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
       if (!demoDb) return res.status(503).json({ error: 'Chart trading is unavailable' });
-      const CT = require('./_chart-trade'), CM = require('./_copy-master'), o = { market: b.market, side: b.side, kind: b.kind, entry: b.entry ?? null, stop: b.stop, target: b.target ?? null, px: b.px };
+      const CT = require('./_chart-trade'), CM = require('./_copy-master'), o = { market: b.market, side: b.side, kind: b.kind, entry: b.entry ?? null, stop: b.stop, target: b.target ?? null, px: b.px, ...(b.lots != null ? { lots: b.lots } : {}) };
       if (b.action === 'chart-preview' && !CT.wordsOk(o)) return res.status(400).json({ error: 'Choose a side and a stop. Every trade needs a stop.' });
       const tk = b.action === 'chart-send' ? typeof b.ticket === 'string' && b.ticket.length <= 4000 && verify(env, b.ticket) : null;
       if (b.action === 'chart-send' && (!tk || tk.k !== 'chart-trade' || tk.u !== 'owner' || !CT.wordsOk(tk.o))) return res.status(400).json({ error: 'The price check is over a minute old. Check the trade again.' });
