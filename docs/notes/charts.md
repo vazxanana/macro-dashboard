@@ -2154,3 +2154,8 @@ button gave another figure (+0.40, +0.33, +0.63 and +0.03 % at one moment) and o
 candles for every button: the price against the one 24 hours before; after a weekend, Friday's close; when closed, a day before the close.
 (2) The strategy tester's stress row "A target only touched does not fill" took the whole difference from every target trade. With a partial close only the part left at the target pays
 it, and a trade that opened beyond the target pays nothing. Gold M15, 90 % partial, 40 targets: the row said 4.95 R, now 6.75 R. Tests: `tests/embed-day-change.test.mjs`, `tests/cp-robust.test.mjs`.
+
+## Batch 100: the name and date of a chart picture stand below the chart (24 Dec 2026)
+The strip under a saved or copied chart picture ("Aureum Charts" and the date) was drawn at half size or less in the middle of the chart, and the strip itself
+stayed empty: since the 8K pictures (22 Dec 2026) the line that sets the scale stood inside a comment (`sheet`, `assets/cp-picture.js`). It is code again.
+`tests/chart-picture-foot.test.mjs` checks the place at three picture sizes. No other script had code lost in a comment like this.
