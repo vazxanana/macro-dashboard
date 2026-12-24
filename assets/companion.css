@@ -600,6 +600,14 @@ html body #aureumCompanion #ac-console{
  #aureumCompanion:not([data-working=true]):not(:hover):not(:focus-within):has(.ac-console[hidden]):not(:has(:is(.ac-hint,.ac-heads):not([hidden]))) .ac-pet{scale:.5;translate:-38px 0}
  #aureumCompanion[data-pet-side=right]:not([data-working=true]):not(:hover):not(:focus-within):has(.ac-console[hidden]):not(:has(:is(.ac-hint,.ac-heads):not([hidden]))) .ac-pet{translate:32px 0}
 }
+/* On a phone it covered the words at the bottom left of most pages: at rest only its edge looks out, level with the page's own margin
+   (24 Dec 2026, owner: improvement 2 of 10). A tap on the edge opens it as before; it comes out while it works, speaks or is open. */
+@media (max-width:640px){
+ #aureumCompanion .ac-pet{transition:translate .2s ease}
+ #aureumCompanion:not([data-working=true]):not(:has(.ac-pet:focus-visible)):has(.ac-console[hidden]):not(:has(:is(.ac-hint,.ac-heads):not([hidden]))) .ac-pet{translate:-44px 0}
+ #aureumCompanion[data-pet-side=right]:not([data-working=true]):not(:has(.ac-pet:focus-visible)):has(.ac-console[hidden]):not(:has(:is(.ac-hint,.ac-heads):not([hidden]))) .ac-pet{translate:44px 0}
+}
+@media (max-width:640px) and (prefers-reduced-motion:reduce){#aureumCompanion .ac-pet{transition:none}}
 @media (hover:hover) and (pointer:fine) and (min-width:641px) and (prefers-reduced-motion:reduce){#aureumCompanion .ac-pet{transition:none}}
 
 /* The pet's window, third design (24 Dec 2026, owner: "and the design aswell"): it belongs to the page it stands on. Every colour comes from

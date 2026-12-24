@@ -350,8 +350,10 @@
       :is(#v-obsidian2,#v-obsidian3,#v-obsidian4) label.ov-month{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0}
       html:not([data-role="owner"]) :is(#ov-v4,#v-obsidian4),#v-obsidian4[hidden],html[data-deny~="obsidian"] #v-obsidian4{display:none!important}
       #v-obsidian4 .mo-rp-dlg[open]{display:block!important}
+      #v-obsidian .mo-tag{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);font:500 12px/1.4 var(--au-font,var(--sans));letter-spacing:0;color:var(--au-ink-2)}
       #ov-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0;border-bottom:1px solid var(--line)}
       #ov-tabs button{font:600 14px var(--au-font);border:none;border-radius:0;padding:11px 9px;color:var(--au-ink-2);background:none;cursor:pointer}
+      @media(max-width:640px){#v-obsidian{grid-template-columns:minmax(0,1fr)}:is(#v-obsidian,#v-eg,#v-msnr) .dk-kind{display:grid;min-width:0;max-width:100%}:is(#v-obsidian,#v-eg,#v-msnr) .dk-kind select{min-width:0;max-width:100%}#ov-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;max-width:calc(100vw - 32px)}#ov-tabs button{flex:none;white-space:nowrap}}
       #ov-tabs button[aria-selected=true]{color:var(--ink);box-shadow:inset 0 -2px var(--accent)}
       #ov-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     `;

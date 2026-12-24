@@ -145,7 +145,7 @@
   const shortcutPaths = new Map([
     ['/', 'desk'], ['/pro', 'charts'], ['/markets', 'markets'],
     ['/macro-desk', 'macro'], ['/backtest', 'replay'], ['/tester', 'astraea'],
-    ['/live', 'live'], ['/toolbox', 'toolbox'], ['/studio', 'studio'],
+    ['/live', 'live'], ['/toolbox', 'toolbox'], ['/morning', 'morning'], ['/studio', 'studio'],
   ]);
   const shortcutIds = new Set(shortcutPaths.values());
   const pageActions = {
@@ -255,6 +255,7 @@
         result.push({ label, detail: a.hasAttribute('aria-current') ? 'Current page' : 'Page', terms: terms[label], href: url.href, id: shortcutPaths.get(url.pathname) });
       });
       // the Toolbox is open to everyone and has no place in the header (22 Dec 2026)
+      if (account && account.role !== 'public') result.push({ label: 'Morning page', detail: path === '/morning' ? 'Current page' : 'Page', terms: 'overnight today releases calendar levels open trades start day', href: new URL('/morning', location.href).href, id: 'morning' });
       result.push({ label: 'Toolbox', detail: path === '/toolbox' ? 'Current page' : 'Page', terms: 'calculator position size lots pip margin risk reward drawdown kelly prop challenge sessions clock', href: new URL('/toolbox', location.href).href, id: 'toolbox' });
       if (!seen.has(new URL('/studio', location.href).href) && !(account && account.role === 'public')) result.push({ label: 'Studio', detail: path === '/studio' ? 'Current page' : 'Page', terms: 'go live session class lecture screen share record recording library students', href: new URL('/studio', location.href).href, id: 'studio' });
       const action = pageActions[path], target = action && document.querySelector(action[0]);

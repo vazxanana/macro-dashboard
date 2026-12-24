@@ -74,6 +74,7 @@
 <script src="/assets/ms-phase.js" defer></script>
 <script src="/assets/ms-charts-guide.js" defer></script>
 <script src="/assets/ms-journal.js" defer></script>
+<script src="/assets/tj-more.js" defer></script>
 <script src="/assets/trade-lab.js" defer></script>
 <script src="/assets/ms-tj.js" defer></script>
 <script src="/assets/desk-guard.js" defer></script>
@@ -1422,7 +1423,7 @@ window.msFetchUsers = function () {
   // the Markets page's "Sign in" (10 Dec 2026): the same, back to /markets
   var toMk = /[?&]signin=markets\b/.test(location.search); if (toMk && (owner || R)) { location.replace('/markets'); return; } if (toMk) guest = null;
   // the closed pages' "Sign in" (23 Dec 2026): the same, back to the page that asked; a fixed list, never an address from the link
-  var toPg = { macro: '/macro-desk', chronos: '/backtest', live: '/live', studio: '/studio' + ((/[?&]room=([A-Za-z0-9]{6})(?:&|$)/.exec(location.search) || [])[1] || '').replace(/^(?=.)/, '?room=') }[(/[?&]signin=(macro|chronos|live|studio)\b/.exec(location.search) || [])[1]]; if (toPg && (owner || R)) { location.replace(toPg); return; } if (toPg) guest = null;
+  var toPg = { macro: '/macro-desk', chronos: '/backtest', live: '/live', morning: '/morning', studio: '/studio' + ((/[?&]room=([A-Za-z0-9]{6})(?:&|$)/.exec(location.search) || [])[1] || '').replace(/^(?=.)/, '?room=') }[(/[?&]signin=(macro|chronos|live|morning|studio)\b/.exec(location.search) || [])[1]]; if (toPg && (owner || R)) { location.replace(toPg); return; } if (toPg) guest = null;
   if (!owner && !R && !guest) document.documentElement.dataset.gate = '1'; if (guest && !owner && !R) document.documentElement.dataset.guest = '1'; })();
 /* ms-data:start */
 // Council data, one request per file (11 Nov 2026, desk load pass). Every reader of council-data on this page asks through
@@ -2774,6 +2775,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
 })();
 </script>
 <link rel="stylesheet" href="/assets/soft.css">
+<script src="/assets/mx-steady.js"></script>
 </head>
 <body>
 <div class="gate" id="ms-gate" role="dialog" aria-modal="true" aria-labelledby="ms-gate-t">
@@ -3550,7 +3552,8 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       <a href="#home" data-go="home">Home</a><a href="/pro" data-go="charts">Charts</a><a href="#ict" class="dsk" data-desks>Desks</a><a href="#obsidian" data-go="obsidian">Obsidian</a><a href="#council" data-go="council" class="obs-not">Council</a><a href="#journal" data-go="journal" class="adm">Journal</a>
     <a href="/backtest" class="adm bt-nav" title="Backtest lab: replay candles, place trades, journal, prop-firm challenges"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"></path></svg>Backtest</a><a href="#users" data-go="users" class="adm own">Users</a>
     </nav>
-    <nav class="hdr-sw" aria-label="Site sections"><a class="on" href="#home" aria-current="page" aria-label="Desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" aria-label="Charts" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" aria-label="Markets" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a id="ms-macro-btn" href="/macro-desk" aria-label="Macro desk" title="Macro desk: the strategist and the veteran, their debate, the key insights and the source data"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" aria-label="ChronosTrade" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-kyr" data-tester hidden aria-label="Astraea" title="Astraea: test a trading rule on historical candles"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/studio" class="hdr-stu" data-studio hidden aria-label="Studio" title="Studio: live classes, screen sharing and recordings"><i aria-hidden="true"></i><span>Studio</span></a><a href="/live" class="hdr-lv hdr-x adm own" aria-label="Live account" title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="#profile" class="hdr-pf hdr-x" aria-label="Profile" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
+    <button type="button" class="hdr-menu" id="ms-hdr-menu" aria-expanded="false" aria-controls="ms-hdr-sw">Sections</button>
+    <nav class="hdr-sw" id="ms-hdr-sw" aria-label="Site sections"><a class="on" href="#home" aria-current="page" aria-label="Desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" aria-label="Charts" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" aria-label="Markets" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a id="ms-macro-btn" href="/macro-desk" aria-label="Macro desk" title="Macro desk: the strategist and the veteran, their debate, the key insights and the source data"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" aria-label="ChronosTrade" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-kyr" data-tester hidden aria-label="Astraea" title="Astraea: test a trading rule on historical candles"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/studio" class="hdr-stu" data-studio hidden aria-label="Studio" title="Studio: live classes, screen sharing and recordings"><i aria-hidden="true"></i><span>Studio</span></a><a href="/live" class="hdr-lv hdr-x adm own" aria-label="Live account" title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="#profile" class="hdr-pf hdr-x" aria-label="Profile" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
     <a class="ms-botwarn" id="ms-botwarn" href="#council" hidden></a>
     <span class="ms-status"><i class="ms-live-dot" id="ms-live-dot"></i><span id="ms-live-txt">Connecting…</span><span id="ms-live-lag" class="ms-live-lag"></span><span class="upd"> · <span id="ms-updated">—</span></span></span>
     <div class="top-actions">
@@ -3670,9 +3673,10 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
          result of the main systems, before costs: the Today strip's own sums), then what is open (ours first, shadow apart) and what
          waits on you, then the places. Everything Home held before sits unchanged behind "More on the desk" (#hs-more-b; on a phone
          that wrapper is display: contents, so both phone views are the page as they were). Filled by #ms-hs-js from window.MS_PS. -->
+    <a class="mo-go" href="/morning"><b>Morning page</b><span>Overnight, today's news, open trades, levels</span></a><style>.mo-go { display: none; } @media (max-width: 640px) { html:not([data-role="public"]) .mo-go { display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; align-items: center; padding: 12px 16px; margin: 0 0 12px; border-radius: 16px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); color: var(--au-ink, var(--ink)); text-decoration: none; font-size: 14.5px; } .mo-go span { grid-column: 1; font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); } .mo-go::after { content: "\203a"; grid-column: 2; grid-row: 1 / span 2; font-size: 20px; } }</style>
     <div class="hs-only hs-home" id="hs-home">
       <!-- Haze Home (3 Dec 2026, owner: "like this ... the whole website"): the answer beside a gold chart, then the open trades as cards. Filled by #ms-hz-js; display only. -->
-      <div class="hz-hero"><div class="hz-l"><header class="hs-mem"><h1 class="hs-a">Your desk.<small>The week ahead, your cTrader accounts and your trade journal, in one place.</small></h1></header><header class="hs-head"><p class="hs-date" id="hs-date">&nbsp;</p><h1 class="hs-a" id="hs-a">Loading the results…</h1><p class="hs-s" id="hs-s"><span id="hs-s-w">&nbsp;</span><span class="hs-f">Forward paper record of the main systems, before costs. Backtest replays are not counted here.</span></p><p class="hs-fwd adm" id="hs-fwd" hidden></p><p class="hs-fwd hs-pp" id="hs-pp" hidden></p></header><div class="hz-go"><a class="hz-pill" href="/pro">Open the charts <span class="hz-star" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2c.7 5.4 2.6 7.3 10 10-7.4 2.7-9.3 4.6-10 10-.7-5.4-2.600-7.300-10-10 7.400-2.700 9.300-4.600 10-10z"/></svg></span></a><a class="hz-chip adm" href="#council/week">This week</a><a class="hz-chip" href="#council/calendar">Calendar</a><a class="hz-chip hs-mem-x" href="#journal">Journal</a><a class="hz-chip hs-mem-x" href="/macro-desk">Macro desk</a><a class="hz-chip hs-mem-x" href="/backtest">ChronosTrade</a></div></div>
+      <div class="hz-hero"><div class="hz-l"><header class="hs-mem"><h1 class="hs-a">Your desk.<small>The week ahead, your cTrader accounts and your trade journal, in one place.</small></h1></header><header class="hs-head"><p class="hs-date" id="hs-date">&nbsp;</p><h1 class="hs-a" id="hs-a">Loading the results…</h1><p class="hs-s" id="hs-s"><span id="hs-s-w">&nbsp;</span><span class="hs-f">Forward paper record of the main systems, before costs. Backtest replays are not counted here.</span></p><p class="hs-fwd adm" id="hs-fwd" hidden></p><p class="hs-fwd hs-pp" id="hs-pp" hidden></p></header><div class="hz-go"><a class="hz-pill" href="/pro">Open the charts <span class="hz-star" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2c.7 5.4 2.6 7.3 10 10-7.4 2.7-9.3 4.6-10 10-.7-5.4-2.600-7.300-10-10 7.400-2.700 9.300-4.600 10-10z"/></svg></span></a><a class="hz-chip hs-mem-x" href="/morning">Morning page</a><a class="hz-chip adm" href="#council/week">This week</a><a class="hz-chip" href="#council/calendar">Calendar</a><a class="hz-chip hs-mem-x" href="#journal">Journal</a><a class="hz-chip hs-mem-x" href="/macro-desk">Macro desk</a><a class="hz-chip hs-mem-x" href="/backtest">ChronosTrade</a></div></div>
       <section class="hz-chart" id="hz-chart" aria-labelledby="hz-ch-t"><div class="hz-ch-h"><div><h2 id="hz-ch-t">Gold, <span id="hz-tf-n">hourly</span>.<i>XAU/USD</i></h2><p class="hz-px" id="hz-px">&nbsp;</p></div><div class="hz-tf" id="hz-tf" role="group" aria-label="Timeframe of the gold chart"><button type="button" data-tf="15m" data-n="15-minute" aria-pressed="false">M15</button><button type="button" data-tf="1h" data-n="hourly" aria-pressed="true">H1</button><button type="button" data-tf="4h" data-n="4-hour" aria-pressed="false">H4</button><button type="button" data-tf="1d" data-n="daily" aria-pressed="false">D1</button></div></div><svg id="hz-cv" viewBox="0 0 900 380" role="img" aria-label="Gold candles with our open gold trade, its stop and its target"></svg><p class="hz-note" id="hz-note" hidden></p></section></div>
       <div class="hz-sec" id="hz-sec" hidden><h2>Open trades.<i id="hz-n"></i></h2><div class="hz-fl" id="hz-fl" role="group" aria-label="Which open trades to show"><button type="button" data-f="o" aria-pressed="false">Ours</button><button type="button" data-f="s" aria-pressed="false">Shadow</button><a href="#council/trades">Closed</a></div></div><div class="hz-cards" id="hz-cards" hidden></div>
       <div class="h-warn hs-warn" id="hs-warn" role="alert" hidden></div>
@@ -4623,7 +4627,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
   <section class="view adm" id="v-obsidian" aria-label="Obsidian" hidden>
     <div class="v-head cx-head"><div><h1 class="h-head">Obsidian <span class="mo-tag">The council's trading</span></h1>
       <p class="ms-note">Gold, Nasdaq 100 and USD/CAD. Every trade has a stop.</p></div></div>
-    <div class="mo-grid">
+    <div class="mo-grid" id="ov-desk">
       <div class="card mo-wide mo-open-c" data-dk="open"><div class="ms-k"><span>Open now</span><small></small></div><ul class="mo-open"><li class="empty">Loading…</li></ul></div>
       <div class="card mo-wide" data-dk="trades"><div class="ms-k"><span>Trades</span></div><div class="ct-empty">The trades load when the desk opens.</div></div>
       <div class="mo-wide" data-dk="chart"></div>
@@ -11557,6 +11561,7 @@ function msNextSetup(bars, A) {
     const out = [], vs = views(), has = (k) => vs.some((v) => v.k === k);
     vs.forEach((v) => out.push({ g: 'Pages', t: v.label, d: '#' + v.k, run: () => { location.hash = v.k; } }));
     if (window.MS_ACCT && !has('profile')) out.push({ g: 'Pages', t: 'Profile and demo accounts', d: '#profile', run: () => { location.hash = 'profile'; } });   // the profile is in no nav bar, so the palette did not know it
+    if (window.MS_ACCT) out.push({ g: 'Pages', t: 'Morning page: overnight, today, open trades, levels', d: '/morning', run: () => { location.href = '/morning'; } });
     out.push({ g: 'Pages', t: 'Toolbox: trading calculators', d: '/toolbox', run: () => { location.href = '/toolbox'; } });
     out.push({ g: 'Pages', t: 'Studio: live sessions and recordings', d: '/studio', run: () => { location.href = '/studio'; } });
     if (has('council')) [['overview', 'Active trades & calendar'], ['trades', 'Trades'], ['systems', 'Systems']].forEach(([k, t]) => {
@@ -17115,6 +17120,23 @@ html[data-deny~="charts"] #v-home :is(.hz-chart, .hz-pill) { display: none; }
 }
 /* one menu, as in the mock-up: from 1180 px the Desk's own views (Home, Charts, Council, Desks, Users) sit in the header's pill in
    place of "Desk", and the floating foot menu is not shown; under 1180 px the header keeps "Desk" and the foot menu is the way */
+/* a phone's places by name (24 Dec 2026, owner: improvement 1 of 10): six dots without words stood here. The same "Sections" list as on the other pages */
+.hdr-menu { display: none; }
+html[data-role="public"] .hdr-menu { display: none !important; }
+@media (max-width: 760px) {
+  html:root:root body header.top > .hdr-menu { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 0 auto; padding: 0 12px; flex: none; color: var(--au-ink); background: var(--au-surface); border: 1px solid var(--au-line-soft, var(--au-line)); border-radius: 9px; font: 650 13px/1 var(--au-font, var(--sans)); white-space: nowrap; cursor: pointer; }
+  .hdr-menu::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+  .hdr-menu[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
+  .hdr-menu:focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
+  html:root:root body:has(.top-actions) header.top > nav.hdr-sw { display: none !important; }
+  html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw { display: grid !important; position: absolute; z-index: 60; top: calc(100% + 6px); left: 12px; right: 12px; margin: 0; padding: 6px; gap: 2px; max-height: 70dvh; overflow: auto; background: var(--au-solid, var(--au-surface)) !important; border: 1px solid var(--au-line) !important; border-radius: 14px !important; box-shadow: 0 16px 40px rgb(0 0 0 / 32%) !important; }
+  html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a:not([hidden]):not(.hz-v) { display: flex !important; align-items: center; justify-content: flex-start; min-height: 44px; height: auto; width: auto; padding: 0 14px !important; font-size: 14px; border-radius: 9px; }
+  html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a, html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a > span { color: var(--au-ink) !important; }
+  html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a.on { background: color-mix(in srgb, var(--au-ink) 10%, transparent) !important; box-shadow: inset 3px 0 var(--au-accent) !important; }
+  html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a > span { display: inline !important; }
+  html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a > i { display: none; }
+  html:root:not([data-role="owner"]) header.top > .hdr-menu + nav.hdr-sw > a.own { display: none !important; }
+}
 .hdr-sw a.hz-v { display: none; }
 .hdr-sw .hz-sep { display: none; }
 @media (min-width: 1180px) { html:root body nav.hdr-sw.hz-on > .hz-sep { display: block; flex: none; width: 1px; align-self: stretch; margin: 8px 6px; background: var(--au-line-strong, var(--au-line)); } }
@@ -17175,6 +17197,14 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
 @media (prefers-reduced-motion: no-preference) { .hz-tog button, .hz-fl :is(button, a), .hz-t { transition: background-color .2s cubic-bezier(.22, 1, .36, 1), border-color .2s cubic-bezier(.22, 1, .36, 1), transform .25s cubic-bezier(.22, 1, .36, 1); } .hz-t:hover { transform: translateY(-2px); } }
 </style>
 <script id="ms-hz-js">
+(function () {   // the header's "Sections" list on a phone
+  const b = document.getElementById('ms-hdr-menu'), nav = document.getElementById('ms-hdr-sw'); if (!b || !nav) return;
+  const set = (on, back) => { b.setAttribute('aria-expanded', String(on)); if (back) b.focus(); }, open = () => b.getAttribute('aria-expanded') === 'true';
+  b.addEventListener('click', () => set(!open()));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open()) { e.preventDefault(); set(false, true); } });
+  document.addEventListener('click', (e) => { if (open() && !b.contains(e.target) && (!nav.contains(e.target) || e.target.closest('a[href]'))) set(false); });
+  document.addEventListener('focusin', (e) => { if (open() && !b.contains(e.target) && !nav.contains(e.target)) set(false); });
+})();
 // Haze Home (3 Dec 2026): the gold chart and the open-trade cards of the Home of a screen wider than 640 px. Display only: the
 // trades come from what the page already worked out (MS_LIVE, grouped by MS_PS.openRows), the candles from /md/bars (the Desk's own
 // candle feed; one request a chart, kept for a minute). A trade's stop and target are drawn as the record holds them, never changed.
