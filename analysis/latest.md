@@ -18,7 +18,7 @@ Session now: **late**.
 | BTC/USD | down (Kraken) | no (not live) | READY buy | 47 trades, 21% won, −0.21R a trade |
 | ETH/USD | down (Kraken) | no (not live) | READY buy | 21 trades, 19% won, −0.55R a trade |
 | SOL/USD | down (Kraken) | no (not live) | WAIT RETRACE buy | 33 trades, 24% won, −0.21R a trade |
-| XRP/USD | down (Kraken) | no (not live) | READY buy | 46 trades, 13% won, −0.58R a trade |
+| XRP/USD | down (Kraken) | no (not live) | IN ORIGIN buy | 46 trades, 13% won, −0.58R a trade |
 | EUR/USD | down (OANDA) | no (not live) | READY buy | 43 trades, 16% won, −0.58R a trade |
 | GBP/USD | down (OANDA) | no (not live) | READY buy | 26 trades, 12% won, −0.71R a trade |
 | AUD/USD | down (OANDA) | no (not live, rule skips AUD/USD) | IN ORIGIN buy | 27 trades, 19% won, −0.59R a trade |
