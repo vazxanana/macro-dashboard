@@ -923,7 +923,7 @@
   }
 </style>
 <script src="/assets/mx-nav.js?v=d1582852db" defer></script>
-<link rel="stylesheet" href="/assets/soft.css?v=52ddb969cf">
+<link rel="stylesheet" href="/assets/soft.css?v=5b91b714d0">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=2bd8c4c5ac">
 <link rel="stylesheet" href="/assets/us-economy.css?v=cebeb3871f">
 <script src="/assets/us-economy.js?v=32c4aa632c" defer></script>
@@ -945,9 +945,9 @@
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
 <script src="/assets/companion-avatar.js?v=bb17303aa8" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
-<script src="/assets/pet-desk.js?v=ab8df26207" defer></script>
-<script src="/assets/pet-tasks.js?v=36dcb76e66" defer></script>
-<script src="/assets/global-companion.js?v=e13ca76046" defer></script>
+<script src="/assets/pet-desk.js?v=a960c64140" defer></script>
+<script src="/assets/pet-tasks.js?v=b9443dccde" defer></script>
+<script src="/assets/global-companion.js?v=0cbd62355a" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
@@ -1369,7 +1369,7 @@
 
   // the veteran's source registry, condensed: cadence, lag, what it cannot establish (research/macro-veteran/references)
   var SOURCES = [
-    ['CFTC Commitments of Traders', 'Weekly, Friday, for Tuesday positions (3-day lag). Reportable futures by trader class: managed money, swap dealers, producers.', 'Crowding and fragility context, never direction. Not the physical market, not who or why.', 'https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm'],
+    ['CFTC Commitments of Traders', 'Twice a week since 16 Dec 2026: Wednesday for Monday’s positions, Friday for Wednesday’s. Reportable futures by trader class: managed money, swap dealers, producers.', 'Crowding and fragility context, never direction. Not the physical market, not who or why.', 'https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm'],
     ['CFTC Bank Participation Report', 'Monthly, first Tuesday. Gross long and short futures of US and non-US banks in gold.', 'Shows the banks’ futures book, not whether it hedges OTC, client or inventory exposure.', 'https://www.cftc.gov/MarketReports/BankParticipationReports/index.htm'],
     ['LBMA London vault holdings', 'Monthly, one month in arrears. Tonnes of gold in London-area vaults including the Bank of England.', 'Custody stock, not free float or investor-owned metal; ETF bars sit inside it.', 'https://www.lbma.org.uk/prices-and-data/london-vault-data'],
     ['COMEX warehouse stocks and deliveries', 'Daily. Registered and eligible inventories, delivery notices.', 'Not global inventory; eligible metal is not necessarily deliverable.', 'https://www.cmegroup.com/clearing/operations-and-deliveries/registrar-reports.html'],
@@ -1697,7 +1697,7 @@
       var whenOf = function (u) { var d = new Date(String(u || '').replace(' ', 'T').replace(/Z?$/, 'Z')); return isNaN(d) ? String(u || '') : WK[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONS[d.getUTCMonth()] + ' ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
       var rows = v.releases.slice().sort(function (a, b) { return String(a.scheduledUtc).localeCompare(String(b.scheduledUtc)); }).map(function (r) { var bad = (r.checks || []).filter(function (c) { return c.ok === false && !(c.k === 'expectation' && r.consensus == null); }), refs = [];   // "no forecast" already says it
         bad.forEach(function (c) { refs.push(noteOf(c.text, r.event)); }); if (r.rates) refs.push(noteOf(r.rates.read + '. ' + r.rates.study, r.event));
-        return '<li><span class="rl-e"><b>' + esc(r.event) + '</b>' + (refs.length ? '<sup>' + refs.join(',') + '</sup>' : '') + '</span><span class="rl-w">' + esc(whenOf(r.scheduledUtc)) + '</span><span class="rl-x">' + (r.consensus == null ? '<span class="na">no forecast</span>' : 'exp. ' + esc(mdPlain(r.consensus))) + ' · ' + (r.firstPrint == null ? '<span class="na">pending</span>' : 'print <b>' + esc(r.firstPrint) + '</b>' + (r.surprise != null ? ' (' + (r.surprise > 0 ? '+' : '') + r.surprise + ' pp)' : ' <span class="stale">not scored</span>')) + '</span></li>'; });
+        return '<li><span class="rl-e"><b>' + esc(r.event) + '</b>' + (refs.length ? '<sup>' + refs.join(',') + '</sup>' : '') + '</span><span class="rl-w">' + esc(whenOf(r.scheduledUtc)) + '</span><span class="rl-x">' + (r.consensus == null ? '<span class="na">no forecast</span>' : 'exp. ' + esc(mdPlain(r.consensus))) + ' · ' + (r.firstPrint == null ? '<span class="na">' + (r.noNumber ? 'no number published' : /^no first print/.test(r.surpriseNote || '') ? 'no print on file' : 'pending') + '</span>' : 'print <b>' + esc(r.firstPrint) + '</b>' + (r.surprise != null ? ' (' + (r.surprise > 0 ? '+' : '') + r.surprise + esc(r.unit || ' pp') + ')' : ' <span class="stale">not scored</span>')) + '</span></li>'; });
       h += '<h3>Releases: expectation first, first print kept <small class="rl-n">' + v.releases.length + ', all times UTC</small></h3><ul class="rl">' + rows.join('') + '</ul>'
         + (notes.length ? '<ol class="rl-notes">' + notes.map(function (n) { return '<li>' + esc(mdPlain(n.t.replace(/^pending the print\. /i, ''))) + ' <span class="rl-for">(' + esc(n.ev.join(', ')) + ')</span></li>'; }).join('') + '</ol>' : ''); }
     if (v.card) h += '<details><summary>Hypothesis card</summary><dl class="kv">' + Object.keys(v.card).map(function (k) { var KN = { claimType: 'kind of claim', nextReview: 'next review', falsifier: 'proved wrong if' };   // 6 Dec 2026: no camelCase keys on the page

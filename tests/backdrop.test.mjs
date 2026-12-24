@@ -14,9 +14,9 @@ const SC = { status: 'ok', banks: {
   BOK: { current_policy_rate: 3.25, next_meetings: [{ meeting: '2027-01-14', prob_cut_pct: 15, prob_hold_pct: 85, prob_hike_pct: 0 }] },
   BOE: { current_policy_rate: 4, next_meetings: [] } } };
 
-test('a feed answer is cut to value, regime, the two changes (N/A dropped) and the first sentence', () => {
+test('a feed answer is cut to value, regime, the first sentence; the feed\'s own changes are not kept', () => {
   const p = B.parseFeed(FEED, 'dollar');
-  assert.deepEqual(p, { key: 'dollar', name: 'US Dollar Index (DXY) Regime Indicator', value: '104.20', regime: 'Strong Dollar', d1: '+0.10%', w1: null, text: 'The US Dollar Index (DXY) is in a strong dollar regime.', at: '2026-12-11T00:51:56.799Z' });
+  assert.deepEqual(p, { key: 'dollar', name: 'US Dollar Index (DXY) Regime Indicator', value: '104.20', regime: 'Strong Dollar', text: 'The US Dollar Index (DXY) is in a strong dollar regime.', at: '2026-12-11T00:51:56.799Z' });
   assert.equal(B.parseFeed({ ...FEED, regime: '' }, 'x'), null); assert.equal(B.parseFeed(null, 'x'), null); assert.equal(B.parseFeed({ ...FEED, value: null }, 'x'), null);
 });
 
@@ -50,7 +50,7 @@ test('the MCP call: initialize, then the tool; a JSON answer or an event stream;
 });
 
 test('every feed named is one CondorEdge lists, the file carries the credit line, and no key of any kind is in the job', () => {
-  assert.equal(Object.keys(B.FEEDS).length, 10);
+  assert.equal(Object.keys(B.FEEDS).length, 7);
   const out = B.build({ dollar: B.parseFeed(FEED, 'dollar') }, B.parseBanks(SC), '2026-12-11T00:00:00Z', '2026-12-11T01:00:00Z');
   assert.match(out.credit, /Source: CondorEdge/); assert.equal(out.banksAt, '2026-12-11T00:00:00Z');
   assert.ok(!/api[_-]?key|apikey|api_token|Bearer|token/i.test(fs.readFileSync(new URL('../council/backdrop.mjs', import.meta.url), 'utf8')));
@@ -68,8 +68,8 @@ test('which readings sit around which market', () => {
   assert.deepEqual(P.bdPick({ k: 'xau' }), ['fed', 'dollar', 'inflation', 'risk']);
   assert.deepEqual(P.bdPick({ k: 'nas100', grp: 'Indices' }), ['risk', 'vix', 'breadth', 'erp', 'credit']);
   assert.deepEqual(P.bdPick({ k: 'de40', grp: 'Indices' }), ['risk', 'vix', 'credit', 'dollar']);
-  assert.deepEqual(P.bdPick({ k: 'btc', kr: 'XBTUSD' }), ['liquidity', 'risk', 'dollar', 'fed']);
-  assert.deepEqual(P.bdPick({ k: 'wtico' }), ['risk', 'dollar', 'liquidity']);
+  assert.deepEqual(P.bdPick({ k: 'btc', kr: 'XBTUSD' }), ['risk', 'dollar', 'vix', 'fed']);
+  assert.deepEqual(P.bdPick({ k: 'wtico' }), ['risk', 'dollar']);
 });
 
 test('the odds and the day in words', () => {
@@ -86,4 +86,20 @@ test('the loop runs it on round 5 of 6; the card is members only, credits the so
   assert.match(js, /Readings from <a href=[^>]*>CondorEdge<\/a>, a reading of public data and futures prices: not advice and not a tested edge\./);
   assert.match(html, /<section class="card glass c-bd" id="bdcard"[^>]*hidden>/);
   assert.ok(/c-bd"[^>]*data-t="fu"/.test(html) && html.includes('"bd bd bd bd"') && html.includes('"bd bd"') && html.includes('"bd"'));
+});
+
+test('the readings that stood still are gone: the dollar and the curve come from FRED, no feed change is shown, an old file is cleaned', () => {
+  for (const k of ['dollar', 'curve', 'liquidity']) assert.ok(!B.FEEDS[k], k);
+  assert.deepEqual(B.kept({ items: { dollar: { key: 'dollar', value: '104.20' }, risk: { key: 'risk', value: '81/100', d1: '+1', w1: '-3' } } }), { risk: { key: 'risk', value: '81/100' } });
+  assert.deepEqual(B.kept(null), {});
+  const el = { bdcard: { hidden: true }, bd: { innerHTML: '' }, 'bd-note': { innerHTML: '' } };
+  const line = (n) => js.slice(js.indexOf('  function ' + n + '('), js.indexOf('\n', js.indexOf('  function ' + n + '(')));
+  const draw = new Function('$', 'BY', 'S', 'MON', 'esc', 'num', 'dDay', js.slice(js.indexOf('  var BD_LABEL'), js.indexOf('  function bdPick(')) + line('kdWord') + '\n' + line('kdFmt') + '\n' + line('kdChg') + '\n' + grab('bdPick') + grab('bdOdds') + grab('bdDay') + grab('bdFred') + grab('drawBackdrop') + '\nreturn drawBackdrop;')(
+    (id) => el[id], { usd: { k: 'usd', cur: true, ccy: 'USD' } }, { k: 'usd' }, MON, String, (v) => typeof v === 'number' && isFinite(v), (d) => d);
+  const items = { dollar: { value: '104.20', regime: 'Strong Dollar', d1: '+0.00%', w1: '+0.00%' }, curve: { value: '+0.0 bps', regime: 'Flat' }, inflation: { value: '2.18%', regime: 'Stable', d1: '+0.01%', w1: '-0.04%' } };
+  draw({ bd: { items }, kd: { series: { dollar: { label: 'Broad US dollar index', unit: '', kind: 'pct', v: 125.88, date: '2026-12-18', ch1: 0.575, ch2: 2.227, pct: 100 }, curve: { label: 'US yield curve (10-year less 2-year)', unit: '%', kind: 'diff', v: 0.17, date: '2026-12-23', ch1: -0.02, ch2: -0.12, pct: 4 } } } });
+  assert.equal(el.bdcard.hidden, false); assert.ok(!/104\.20|0\.0 bps|a day|0\.01%/.test(el.bd.innerHTML), el.bd.innerHTML);
+  assert.match(el.bd.innerHTML, /<b>125\.9<\/b> \u00b7 near the top/); assert.match(el.bd.innerHTML, /<b>0\.17%<\/b> \u00b7 near the bottom/); assert.match(el.bd.innerHTML, /2026-12-18: \+0\.6% on the week, \+2\.2% over a month/);
+  assert.match(el['bd-note'].innerHTML, /St\. Louis Fed/);
+  draw({ bd: { items } }); assert.ok(!/104\.20/.test(el.bd.innerHTML), 'without FRED there is no dollar reading, never the old one');
 });

@@ -128,7 +128,7 @@ export function worldReport({ fc, vet, cal, now, hd = null }) {
   for (const r of sched.slice(0, 6)) lines.week.push(`${dayName(r.t)} ${hm(r.t)} · ${COUNTRY[r.country] || clean(r.country, 12)} · ${clean(r.title, 80)} (from the council's release schedule; no consensus yet)`);
   // US holidays in the window are said (the feed lists none)
   const hols = holidaysBetween(new Date((now + 86400) * 1000).toISOString().slice(0, 10), new Date((endToday + 6 * 86400) * 1000).toISOString().slice(0, 10));
-  for (const h of hols) lines.week.push(`United States · ${clean(h.text, 200)}.`);
+  for (const h of hols) lines.week.push(`United States · ${clean(String(h.text).replace(/; a call due that day[\s\S]*$/, ''), 200)}.`);
   if (!later.length && !sched.length) lines.week.push('No high-impact release is on the calendar for the next six days.');
   // what we expect
   if (S.sentence) lines.expect.push(clean(S.sentence, 900));

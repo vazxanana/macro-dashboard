@@ -31,7 +31,7 @@
 <script src="assets/ms-num.js?v=9147523925" defer></script>
 <script src="assets/tj-more.js?v=70e59de67b" defer></script>
 <script src="assets/trade-lab.js?v=279af1a136" defer></script>
-<script src="assets/ms-tj.js?v=6aae3df025" defer></script>
+<script src="assets/ms-tj.js?v=a0a056e758" defer></script>
 <style>
   /* The Live account page (29 Nov 2026, owner: "set up the risk or edges ... the accounts state and statistics"). Owner only.
      Reads /api/live-settings (settings, the live config), /cdata/live/account.json (the broker's snapshot) and
@@ -130,7 +130,7 @@
   @media (max-width: 760px) { .top .crumb, .top .brand.here, .top .when, .top #refresh .btn-t { display: none; } html:root body .top .hdr-sw a.hdr-lv.on[aria-current] { display: none !important; } }
   @media (max-width: 400px) { .top a.brand .wm-a { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 </style>
-<link rel="stylesheet" href="/assets/soft.css?v=52ddb969cf">
+<link rel="stylesheet" href="/assets/soft.css?v=5b91b714d0">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=2bd8c4c5ac">
 <style id="live-console-skin">
 /* Live uses the site's own colours (22 Dec 2026), so it follows the owner's theme and tint; only the roles are named here. */
@@ -590,9 +590,9 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
 <script src="/assets/companion-avatar.js?v=bb17303aa8" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
-<script src="/assets/pet-desk.js?v=ab8df26207" defer></script>
-<script src="/assets/pet-tasks.js?v=36dcb76e66" defer></script>
-<script src="/assets/global-companion.js?v=e13ca76046" defer></script>
+<script src="/assets/pet-desk.js?v=a960c64140" defer></script>
+<script src="/assets/pet-tasks.js?v=b9443dccde" defer></script>
+<script src="/assets/global-companion.js?v=0cbd62355a" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
@@ -870,8 +870,8 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
   function keepNames(N) { NAMES = N; swapNames(); }
   // a phone (6 Dec 2026): the order list (100 rows) and the jobs list (60) stood as rows of seven lines each, and the page ran to
   // about 24,000 px. At 640 px and narrower each shows its newest 10; a button under it shows the rest (kept across refreshes).
-  var MORE = {}, SKW = { skip: 'Skipped', error: 'Error' };
-  var STW = { 'closed-broker': 'Closed at the broker', closed: 'Closed', open: 'Open', sent: 'Sent', placed: 'Order resting' };   // filled orders' status in words (6 Dec 2026)
+  var MORE = {}, SKW = { skip: 'Skipped', error: 'Error', sending: 'Sending' };
+  var STW = { 'closed-broker': 'Closed at the broker', closed: 'Closed', open: 'Open', sent: 'Sent', sending: 'Sending', placed: 'Order resting' };   // filled orders' status in words (6 Dec 2026)
   function capRows(id, what) { var t = $(id); if (!t) return; var n = Math.max(0, t.rows.length - 1), w = t.parentNode, b = w.nextElementSibling;
     if (!b || !b.classList.contains('more')) { b = document.createElement('button'); b.type = 'button'; b.className = 'btn more'; w.parentNode.insertBefore(b, w.nextSibling);
       b.onclick = function () { MORE[id] = !MORE[id]; capRows(id, what); if (!MORE[id]) t.scrollIntoView({ block: 'nearest' }); }; }
@@ -1031,12 +1031,12 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
       // rule, market, side and reason, instead of seven cells and two dashes (6 Dec 2026)
       if (!c && !t.riskShare && !t.positionId) { var why = t.why ? words(t.why) : '';
         return '<tr class="sk"><td colspan="7" title="' + esc(why) + '"><span class="sk-w">' + esc(t.seenAt ? stamp(t.seenAt) : '') + '</span> ' + esc(String(t.kind || '').replace('obsidian-', '')) + ' · ' + esc(mkt(t.market, S.cfg && S.cfg.markets)) + ' <span class="' + (t.side > 0 ? 'up' : 'dn') + '">' + (t.side > 0 ? 'buy' : 'sell') + '</span> · <b>' + esc(SKW[t.status] || t.status || 'Not sent') + '</b>' + (why ? ': ' + esc(cut(why, 110)) : '') + '</td></tr>'; }
-      return '<tr><td>' + esc(t.seenAt ? stamp(t.seenAt) : '') + '</td><td>' + esc(String(t.kind || '').replace('obsidian-', '')) + '</td><td>' + esc(mkt(t.market, S.cfg && S.cfg.markets)) + '</td><td class="' + (t.side > 0 ? 'up' : 'dn') + '">' + (t.side > 0 ? 'buy' : 'sell') + '</td><td title="' + esc(words(t.why)) + '">' + esc(STW[t.status] || t.status || '') + (t.why ? ': ' + esc(cut(words(t.why), 72)) : '') + '</td><td>' + (t.riskShare ? pct(t.riskShare) : 'Not recorded') + '</td><td class="' + (c ? cls(c.net) : '') + '">' + (c ? money(c.net) : 'Not closed yet') + '</td></tr>'; }).join('') : '<tr><td>No live order yet.</td></tr>';
+      return '<tr><td>' + esc(t.seenAt ? stamp(t.seenAt) : '') + '</td><td>' + esc(String(t.kind || '').replace('obsidian-', '')) + '</td><td>' + esc(mkt(t.market, S.cfg && S.cfg.markets)) + '</td><td class="' + (t.side > 0 ? 'up' : 'dn') + '">' + (t.side > 0 ? 'buy' : 'sell') + '</td><td title="' + esc(words(t.why)) + '">' + esc(STW[t.status] || t.status || '') + (t.why ? ': ' + esc(cut(words(t.why), 72)) : '') + '</td><td>' + (t.riskShare ? pct(t.riskShare) : 'Not recorded') + '</td><td class="' + (c ? cls(c.net) : t.net != null ? cls(t.net) : '') + '">' + (c ? money(c.net) : t.net != null ? money(t.net) : /^closed/.test(t.status) ? 'Result not read yet' : 'Not closed yet') + '</td></tr>'; }).join('') : '<tr><td>No live order yet.</td></tr>';
   }
 
   // the Nasdaq and breakout live jobs (council/nq-demo.mjs --live, council/vb-demo.mjs --live): display only
   var JOB = { l1: 'Nasdaq lead l1', l5: 'Nasdaq lead l5', uj: 'USD/JPY morning breakout', bo8: 'Gold 8-swing break', xau: 'Gold breakout of the day', usdjpy: 'USD/JPY breakout of the day' };
-  var ST = { open: 'Open', placed: 'Order resting', closed: 'Closed', missed: 'Missed', skip: 'Skipped', nofill: 'Not filled', error: 'Error' };
+  var ST = { open: 'Open', sending: 'Sending', placing: 'Placing the order', placed: 'Order resting', closed: 'Closed', missed: 'Missed', skip: 'Skipped', nofill: 'Not filled', error: 'Error' };
   function tsOf(x) { var t = typeof x === 'number' ? x * 1000 : Date.parse(x); return isFinite(t) ? t : 0; }
   function renderJobs() {
     var T = [].concat((S.nq && S.nq.trades) || [], (S.vb && S.vb.trades) || []).map(function (t) { return { t: t, at: tsOf(t.openedAt || t.barT || t.day || t.exitAt) }; })
@@ -1045,7 +1045,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
       // a job day with no order at the broker (missed, skipped, not filled, an error) is one line with its reason, like a skipped order
       if (t.fill == null && t.R == null && t.stop == null) { var why = t.why ? words(t.why) : '';
         return '<tr class="sk"><td colspan="6" title="' + esc(why) + '"><span class="sk-w">' + esc(x.at ? stamp(x.at) : '') + '</span> ' + esc(JOB[t.rule] || JOB[t.market] || t.rule || t.market || '?') + ' · <b>' + esc(ST[t.status] || t.status || 'No order') + '</b>' + (why ? ': ' + esc(cut(why, 110)) : '') + '</td></tr>'; }
-      return '<tr><td>' + esc(x.at ? stamp(x.at) : '') + '</td><td>' + esc(JOB[t.rule] || JOB[t.market] || t.rule || t.market || '?') + '</td><td title="' + esc(words(t.why)) + '">' + esc(ST[t.status] || t.status || '') + (t.why ? ': ' + esc(cut(words(t.why), 72)) : '') + '</td><td>' + esc(t.fill != null ? t.fill : 'No fill') + '</td><td>' + esc(t.stop != null ? t.stop : 'None') + '</td><td class="' + (t.R != null && isFinite(R) ? cls(R) : '') + '">' + (t.R != null && isFinite(R) ? (R >= 0 ? '+' : '−') + Math.abs(R).toFixed(2) + 'R' : t.fill != null ? 'Not closed yet' : 'No trade') + '</td></tr>'; }).join('')
+      return '<tr><td>' + esc(x.at ? stamp(x.at) : '') + '</td><td>' + esc(JOB[t.rule] || JOB[t.market] || t.rule || t.market || '?') + '</td><td title="' + esc(words(t.why)) + '">' + esc(ST[t.status] || t.status || '') + (t.why ? ': ' + esc(cut(words(t.why), 72)) : '') + '</td><td>' + esc(t.fill != null ? t.fill : 'No fill') + '</td><td>' + esc(t.stop != null ? t.stop : 'None') + '</td><td class="' + (t.R != null && isFinite(R) ? cls(R) : '') + '">' + (t.R != null && isFinite(R) ? (R >= 0 ? '+' : '−') + Math.abs(R).toFixed(2) + 'R' : t.fill == null ? 'No trade' : t.status === 'closed' ? 'Result not read yet' : 'Not closed yet') + '</td></tr>'; }).join('')
       : '<tr><td>No trade from these jobs yet.</td></tr>';
     capRows('jb-list', 'trades');
   }
@@ -1196,13 +1196,16 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
       return '<li><span>' + esc(r.k) + '<small>' + r.n + (r.n === 1 ? ' fill, ' : ' fills, ') + Math.round(100 * r.w / r.n) + '% won</small></span><i class="' + cls(r.net) + '" style="--w:' + (100 * Math.abs(r.net) / top).toFixed(0) + '%"></i><b class="live-net ' + cls(r.net) + '">' + esc(t.text || t) + '</b></li>'; }).join('');
   }
   // ---- one trade on its chart: candles from the site's own feed, the trade's levels as lines
-  var SITE_KEY = { GOLD: 'xau', SILVER: 'xag', USTEC: 'nas100', NAS: 'nas100', NDX: 'nas100', US: 'us30', DJ: 'us30', SPX: 'spx500' };
+  // the broker's market name to the site's candles, the same table as the Journal's (assets/ms-tj.js; a test keeps them equal). Until
+  // 24 Dec 2026 a US2000 trade opened on the Dow's candles, and DE40, UK100, JP225 and oil on none. null = no candles here
+  var SITE_KEY = { gold: 'xau', goldusd: 'xau', xaueur: 'xaueur', xaugbp: 'xaugbp', xauusd: 'xau', silver: 'xag', xagusd: 'xag', xptusd: 'xpt', xpdusd: 'xpd', nas100: 'nas100', ndxusd: 'nas100', ustec: 'nas100', ustech: 'nas100', ustech100: 'nas100', us100: 'nas100', nasdaq100: 'nas100', ut100: 'nas100', nq: 'nas100', mnq: 'nas100',
+    spx500: 'spx500', us500: 'spx500', sp500: 'spx500', es: 'spx500', mes: 'spx500', us30: 'us30', dj30: 'us30', ws30: 'us30', us2000: 'us2000', de40: 'de40', ger40: 'de40', de30: 'de40', ger30: 'de40', uk100: 'uk100', eu50: 'eu50', stoxx50: 'eu50', fr40: 'fr40', fra40: 'fr40', jp225: 'jp225', jpn225: 'jp225', au200: 'au200', aus200: 'au200', hk50: 'hk33', hk33: 'hk33',
+    xbrusd: 'bco', ukoil: 'bco', brent: 'bco', xtiusd: 'wtico', usoil: 'wtico', wti: 'wtico', xngusd: 'natgas', natgas: 'natgas' };
+  var SITE_FX = /^(?:eurusd|gbpusd|audusd|nzdusd|usdjpy|usdcad|usdchf|eurgbp|eurjpy|eurchf|euraud|eurcad|eurnzd|gbpjpy|gbpchf|gbpaud|gbpcad|gbpnzd|audjpy|audnzd|audcad|audchf|nzdjpy|nzdcad|nzdchf|cadjpy|cadchf|chfjpy|usdmxn|usdzar|usdsek|usdnok|usdsgd|usdhkd|usdcnh|usdtry|usdpln)$/;
   function siteKey(symbol) {
-    var u = String(symbol || '').toUpperCase();
-    if (/^(NAS|US(TEC|100)|NDX)/.test(u)) return 'nas100'; if (/^(US500|SPX)/.test(u)) return 'spx500'; if (/^(US30|DJ|WS30)/.test(u)) return 'us30';
-    var m = /^[A-Z]+/.exec(u), k = m ? m[0] : '';
-    if (/^XA[UG]USD/.test(k)) return k.slice(0, 3).toLowerCase();
-    return SITE_KEY[k] || k.slice(0, 6).toLowerCase();
+    var raw = String(symbol || '').toLowerCase(), all = raw.replace(/[^a-z0-9]/g, ''), names = [all, raw.split(/[.\-_#]/)[0].replace(/[^a-z0-9]/g, ''), all.replace(/(?:cash|raw|pro|ecn|m|c|i|r|x)$/, '')];
+    for (var t of names) { if (Object.prototype.hasOwnProperty.call(SITE_KEY, t)) return SITE_KEY[t]; if (SITE_FX.test(t)) return t; }
+    return null;
   }
   var chartLib = null, chartNow = null, chartSeq = 0;
   function loadChartLib() {
@@ -1218,10 +1221,11 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     $('trade-chart-t').textContent = t.symbol + ' ' + (t.side === 'sell' ? 'sell' : 'buy');
     $('trade-chart-sub').textContent = [start ? 'Opened ' + stamp(t.openedAt) : null, closed ? 'closed ' + stamp(t.closedAt) : 'open now'].filter(Boolean).join(', ');
     if (chartNow) { chartNow.remove(); chartNow = null; } box.replaceChildren(); note.textContent = 'Loading the candles…'; if (!dlg.open) dlg.showModal();
+    var mk = siteKey(t.symbol); if (!mk) { note.textContent = 'The site has no candles for ' + t.symbol + '.'; return; }
     var F = [['1m', 60], ['5m', 300], ['15m', 900], ['1h', 3600], ['4h', 14400]], f = start ? F.find(function (x) { return (end - start) / x[1] <= 90; }) || F[4] : F[1];
     var from = Math.floor((start || end - 100 * f[1]) - 45 * f[1]), to = Math.ceil(closed ? Math.min(Date.now() / 1000, end + 25 * f[1]) : end);
     try {
-      var got = await Promise.all([get('/md/bars?sym=' + encodeURIComponent(siteKey(t.symbol)) + '&tf=' + f[0] + '&from=' + from + '&to=' + to), loadChartLib()]);
+      var got = await Promise.all([get('/md/bars?sym=' + encodeURIComponent(mk) + '&tf=' + f[0] + '&from=' + from + '&to=' + to), loadChartLib()]);
       if (seq !== chartSeq || !dlg.open) return;
       var bars = got[0].bars; if (!Array.isArray(bars) || !bars.length) throw Error('no candles');
       var ink = solid('--lc-ink'), up = solid('--lc-rise'), dn = solid('--lc-fall'), mut = solid('--lc-muted'), line = 'rgba(' + mut.slice(4, -1) + ',.16)';

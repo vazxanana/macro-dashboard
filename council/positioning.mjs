@@ -6,12 +6,12 @@
 // speculators' net position (managed money in the disaggregated report, leveraged funds in the financial one), its size against
 // open interest, its percentile over three years, and the last week's and last month's change. No signal, no test and no edge is
 // claimed: it says who is holding what. A contract is accepted only when the report's own contract name matches what the code
-// is meant to be (a wrong code gives no card, never another market's numbers). Positions are as of a Tuesday and published the
-// Friday after. A failed fetch keeps the last good file; a file younger than 20 hours is not fetched again.
+// is meant to be (a wrong code gives no card, never another market's numbers). Positions are as of a Monday (published Wednesday)
+// or a Wednesday (published Friday) since 16 Dec 2026, before that a Tuesday; the changes are against the report a week earlier. A failed fetch keeps the last good file; a file younger than 20 hours is not fetched again.
 // Usage: node council/positioning.mjs [dataDir]
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseRow, features, isLate } from './cot.mjs';
+import { parseRow, features, isLate, weeklyRows } from './cot.mjs';
 
 const DAY = 86400;
 // k = the Markets page key; ds = report (tff financial futures, dis disaggregated); name = what the contract's name must match
@@ -51,7 +51,7 @@ export function summarize(m, rows) {
   const e = { k: m.k, name: m.label, who: m.ds === 'dis' ? 'managed money' : 'leveraged funds', asOf: new Date(c.t * 1000).toISOString().slice(0, 10), ...(c.late ? { late: true } : {}),
     net: c.net, long: c.long, short: c.short, oi: oi == null ? null : oi, pctOI: oi ? Math.round(c.net / oi * 1000) / 10 : null, pct: c.pct, pctWeeks: c.pctWeeks,
     chg1: c.chg1, chg4: c.chg4, longShare: c.long + c.short ? Math.round(c.long / (c.long + c.short) * 100) : null,
-    hist: F.slice(-26).map((f) => [new Date(f.t * 1000).toISOString().slice(0, 10), f.net]) };
+    hist: weeklyRows(F).slice(-26).map((f) => [new Date(f.t * 1000).toISOString().slice(0, 10), f.net]) };
   if (m.also) e.also = m.also;
   return e;
 }
@@ -59,7 +59,7 @@ export function summarize(m, rows) {
 export function build(rowsByKey, at) {
   const markets = {};
   for (const m of MARKETS) { const s = summarize(m, rowsByKey[m.k]); if (s) markets[m.k] = s; }
-  return { v: 1, at, src: 'CFTC Commitments of Traders (disaggregated and financial futures), publicreporting.cftc.gov', note: 'Speculators\' positions as of a Tuesday, published the Friday after. Who holds what, not a signal and not a tested edge.', markets };
+  return { v: 1, at, src: 'CFTC Commitments of Traders (disaggregated and financial futures), publicreporting.cftc.gov', note: 'Speculators\' positions, published on Wednesday for Monday and on Friday for Wednesday. Who holds what, not a signal and not a tested edge.', markets };
 }
 
 async function get(ds, codes, fetchImpl) {

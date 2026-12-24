@@ -17,6 +17,7 @@
 //      toward the frequency over all weeks (plus half the council tilt for gold), clamped; each is recorded in the calls
 //      ledger (council/outlook.mjs callsLedger) and scored like the other calls.
 // Paper only: changes no rule, size or trade.
+import { SEMIWEEKLY } from './cot.mjs';
 import { isoDay } from './macroscore.mjs';
 import { addSessions } from './outlook.mjs';
 
@@ -234,11 +235,12 @@ export function insights({ S = {}, fc, cot, expectations = [], an, gl, now }) {
   const ry = lastOf(S.DFII10, now), ry4 = chgOver(S.DFII10, now, 28);
   if (ry && ry4 != null) { const bp = Math.round(ry4 * 100);
     add({ k: 'real', score: Math.max(0.3, Math.abs(z('ry4w') ?? bp / 15)), lean: bp <= -10 ? 1 : bp >= 10 ? -1 : 0,
-      title: `Real yields ${bp <= -10 ? 'fell' : bp >= 10 ? 'rose' : 'flat'} ${Math.abs(bp)} bp in 4 weeks (10Y TIPS ${ry.v.toFixed(2)}%)`,
+      title: `Real yields ${bp <= -10 ? `fell ${-bp} bp` : bp >= 10 ? `rose ${bp} bp` : `little changed (${sg(bp, 0, ' bp')})`} in 4 weeks (10Y TIPS ${ry.v.toFixed(2)}%)`,
       evidence: [{ text: `10Y TIPS ${ry.v.toFixed(2)}%, ${sg(bp, 0, ' bp')} over 4 weeks${z('ry4w') != null ? (Math.abs(an.now.ry4w - bp) >= 3 ? ` (the analogs compare week-end to week-end and read ${sg(an.now.ry4w, 0, ' bp')}: z ${sg(z('ry4w'), 1)} vs every week since ${an.since})` : ` (z ${sg(z('ry4w'), 1)} vs every week since ${an.since})`) : ''}`, asOf: isoDay(ry.t), source: 'FRED DFII10 (US Treasury real par curve)' }],
       why: 'Real yields are gold\'s opportunity cost: a falling 4-week change is the strongest single input of the tested Gold Macro Score (2007-26). A high level caps the upside; the change sets the near-term lean.',
       fx: 'Falling US real yields usually weigh on the dollar (EUR/USD up, USD/JPY down) unless risk-off demand for dollars dominates.',
-      change: `10Y TIPS back above ${(ry.v + 0.15).toFixed(2)}% (+15 bp)` }); }
+      // what would change the view is the move against it: after a rise, a fall (24 Dec 2026: it always named a further rise)
+      change: bp >= 10 ? `10Y TIPS back below ${(ry.v - 0.15).toFixed(2)}% (−15 bp)` : bp <= -10 ? `10Y TIPS back above ${(ry.v + 0.15).toFixed(2)}% (+15 bp)` : `10Y TIPS below ${(ry.v - 0.15).toFixed(2)}% or above ${(ry.v + 0.15).toFixed(2)}% (15 bp either way)` }); }
   // the dollar
   const dx = lastOf(S.dxy, now), dx4 = dx && lastOf(S.dxy, dx.t - 28 * DAY);
   if (dx && dx4) { const pc = (dx.v / dx4.v - 1) * 100;
@@ -263,14 +265,14 @@ export function insights({ S = {}, fc, cot, expectations = [], an, gl, now }) {
   const gm = cot && cot.markets && cot.markets.find((m) => m.k === 'gold' && !m.missing);
   if (gm) { const edges = cot.markets.filter((m) => !m.missing).flatMap((m) => (m.signals || []).filter((s) => s.tested && s.tested.edge).map((s) => ({ m, s })));
     const crowd = gm.pct == null ? 'not ranked yet' : gm.pct >= 80 ? 'crowded long' : gm.pct <= 20 ? 'light' : 'middle of its range';
-    const pub = isoDay(Date.parse(gm.asOf + 'T00:00:00Z') / 1000 + 3 * DAY);
+    const pub = isoDay(Date.parse(gm.asOf + 'T00:00:00Z') / 1000 + (Date.parse(gm.asOf + 'T00:00:00Z') / 1000 >= SEMIWEEKLY ? 2 : 3) * DAY);
     add({ k: 'pos', score: Math.max(0, Math.abs((gm.pct ?? 50) - 50) - 25) / 12.5 + Math.abs(gm.z || 0) / 2 + edges.length * 0.6 + 0.2,
       title: `Speculators' gold length is ${crowd} (${ordinal(gm.pct)} percentile of 3 years)${edges.length ? `; ${edges.length} tested COT signal${edges.length === 1 ? '' : 's'} on the majors` : ''}`,
-      evidence: [{ text: `managed money net ${Math.round(gm.net / 1000)}k, ${sg(gm.chg1 / 1000, 1, 'k')} on the week, ${sg(gm.chg4 / 1000, 1, 'k')} over 4 weeks${gm.z != null ? ` (${sg(gm.z, 2)} sd)` : ''}`, asOf: `${gm.asOf} (positions; published about ${pub})`, source: 'CFTC Disaggregated COT' },
+      evidence: [{ text: `managed money net ${Math.round(gm.net / 1000)}k, ${sg(gm.chg1 / 1000, 1, 'k')} on the week${gm.z != null ? ` (${sg(gm.z, 2)} sd)` : ''}, ${sg(gm.chg4 / 1000, 1, 'k')} over 4 weeks`, asOf: `${gm.asOf} (positions; published about ${pub})`, source: 'CFTC Disaggregated COT' },
         ...edges.map(({ m, s }) => ({ text: `${m.name}: ${s.text} (tested ${s.tested.n} times since 2020, right ${Math.round(s.tested.win * 100)}%)`, asOf: m.asOf, source: 'CFTC TFF COT; council/cot.mjs test' }))],
       why: gm.pct != null && gm.pct >= 80 ? 'Crowded longs make gold fragile to a hawkish surprise: forced selling amplifies the drop.' : gm.pct != null && gm.pct <= 20 ? 'Light positioning leaves room for funds to buy back; a dovish surprise can travel further.' : 'Positioning is not stretched either way: it neither amplifies nor cushions a surprise. COT sizes and times; it never sets direction (no 4-week edge in the 2007-26 test).',
       fx: edges.length ? edges.map(({ m, s }) => `${m.name} ${s.pairDir > 0 ? 'up' : 'down'} (COT ${s.kind})`).join('; ') : null,
-      change: 'the next COT (Friday) moving net length into the top or bottom 20% of its 3-year range' }); }
+      change: 'the next COT (Wednesdays and Fridays) moving net length into the top or bottom 20% of its 3-year range' }); }
   // the policy path: the 2Y and the central-bank wire (headlines only; the council does not grade tone)
   const y2 = lastOf(S.DGS2, now), y24 = chgOver(S.DGS2, now, 28), pol = ((fc && fc.news) || []).filter((n) => n.policy && Date.parse(n.at) / 1000 >= now - 7 * DAY)[0];
   if (y2 && y24 != null) { const bp = Math.round(y24 * 100);
@@ -279,14 +281,14 @@ export function insights({ S = {}, fc, cot, expectations = [], an, gl, now }) {
       evidence: [{ text: `2Y Treasury ${y2.v.toFixed(2)}%, ${sg(bp, 0, ' bp')} over 4 weeks`, asOf: isoDay(y2.t), source: 'FRED DGS2 (US Treasury par curve)' },
         ...(pol ? [{ text: `${pol.src}: ${pol.title}`, asOf: String(pol.at).slice(0, 10), source: `${pol.src} press feed (read the wording yourself; the council does not grade tone)` }] : [])],
       why: 'The 2Y is the market\'s read of the policy path: cuts being priced (a falling 2Y) support gold; a priced cut is not a dovish surprise, the change is the signal.',
-      fx: 'A falling US 2Y against a steady EA 2Y narrows the rate gap: EUR/USD support.', change: `the 2Y ${bp <= 0 ? 'back up' : 'down'} 15 bp` }); }
+      fx: `A ${bp >= 5 ? 'rising' : 'falling'} US 2Y against a steady EA 2Y ${bp >= 5 ? 'widens the rate gap: a weight on EUR/USD' : 'narrows the rate gap: EUR/USD support'}.`, change: `the 2Y ${bp <= 0 ? 'back up' : 'down'} 15 bp` }); }
   // where price sits (trend tiebreaker) and the tested score
   const gs = fc && fc.goldScore, gc = gl && gl.px, a10 = gl && gl.list.find((l) => /50-day/.test(l.label));
   if (gc && a10) { const d = (gc / a10.price - 1) * 100;
     add({ k: 'price', score: Math.abs(z('vs10w') ?? d / 3) * 0.7 + (gs && gs.ok && gs.score > 0.25 ? 1 : 0), lean: d > 0 ? 1 : -1,
       title: `Gold ${d >= 0 ? 'above' : 'below'} its 10-week average (${sg(d, 1, '%')})${gs && gs.ok ? `; Gold Macro Score ${sg(gs.score, 2)} (${gs.bias})` : ''}`,
       evidence: [{ text: `gold ${gc.toFixed(2)} vs 10-week average ${a10.price.toFixed(0)}${an ? `; ${sg(an.now.offHigh, 1, '%')} from the 52-week closing high` : ''}`, asOf: gl.asOf, source: 'council daily gold candles (OANDA)' },
-        ...(gs && gs.ok ? [{ text: `Gold Macro Score ${sg(gs.score, 2)} → ${gs.label}`, asOf: gs.asOf, source: 'council/macroscore.mjs (tested 2007-26, 4-week horizon)' }] : [])],
+        ...(gs && gs.ok ? [{ text: `Gold Macro Score ${sg(gs.score, 2)} → ${gs.label}`, asOf: gs.asOf > isoDay(now) ? isoDay(now) : gs.asOf, source: 'council/macroscore.mjs (tested 2007-26, 4-week horizon)' }] : [])],
       why: gs && gs.ok && gs.score > 0.25 ? 'The tested score is on: the only directional engine with a 20-year record (> +0.25 up 69% over 4 weeks).' : 'The tested score shows no edge (auction): price location is a tiebreaker, never the direction.',
       change: `a weekly close ${d >= 0 ? 'below' : 'above'} the 10-week average ${a10.price.toFixed(0)}${gs && gs.ok ? ', or the score crossing +0.25' : ''}` }); }
   // what similar set-ups did next

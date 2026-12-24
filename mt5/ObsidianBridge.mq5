@@ -27,7 +27,7 @@
 //| US100 ...): set it in the Nasdaq symbol input.                    |
 //+------------------------------------------------------------------+
 #property copyright "macro-dashboard council"
-#property version   "1.00"
+#property version   "1.10"
 #property strict
 #include <Trade\Trade.mqh>
 
@@ -42,6 +42,9 @@ input double InpMaxDriftR    = 0.5;     // do not open when the price is this ma
 input int    InpPollSec      = 10;      // seconds between reads (5-60)
 input bool   InpDryRun       = true;    // log only, send no orders
 input int    InpSlippagePts  = 30;
+input double InpFloor        = 0;       // prop firm: at this equity close the copies and stop (0 = off; set it above the firm's limit)
+input double InpDailyLossPct = 0;       // prop firm: at this % loss since the server day began, close the copies until the next day (0 = off)
+input bool   InpOneSide      = true;    // never open against another position on the same market
 
 CTrade trade;
 string GVP = "OB.";
@@ -85,9 +88,28 @@ void guardStops() {
     if (PositionGetDouble(POSITION_SL) <= 0) { Print("ObsidianBridge ", PositionGetString(POSITION_SYMBOL), ": closed, it has no stop"); trade.PositionClose(t); } }
 }
 
+// Prop firm limits (24 Dec 2026), both off at 0. True = new copies may be opened. The floor holds until InpFloor is changed.
+void closeOurs(string why) { for (int i = PositionsTotal() - 1; i >= 0; i--) { ulong t = PositionGetTicket(i); if (!PositionSelectByTicket(t) || PositionGetInteger(POSITION_MAGIC) != InpMagic) continue; Print("ObsidianBridge ", PositionGetString(POSITION_SYMBOL), ": closed, ", why); if (!InpDryRun) trade.PositionClose(t); } }
+bool limitsOk() {
+  if (InpFloor <= 0 && InpDailyLossPct <= 0) return true;
+  string a = GVP + IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)) + "."; double eq = AccountInfoDouble(ACCOUNT_EQUITY);
+  if (!TerminalInfoInteger(TERMINAL_CONNECTED) || eq <= 0) return false;
+  if (InpFloor > 0) { bool hit = GlobalVariableCheck(a + "floor") && MathAbs(GlobalVariableGet(a + "floor") - InpFloor) < 0.005; if (eq <= InpFloor && !hit) { GlobalVariableSet(a + "floor", InpFloor); hit = true; } if (hit) { closeOurs("the account reached its floor"); return false; } }
+  if (InpDailyLossPct > 0) {
+    double day = MathFloor((double)TimeTradeServer() / 86400.0);
+    if (!GlobalVariableCheck(a + "day") || GlobalVariableGet(a + "day") != day) { GlobalVariableSet(a + "start", MathMax(eq, AccountInfoDouble(ACCOUNT_BALANCE))); GlobalVariableSet(a + "stop", 0); GlobalVariableSet(a + "day", day); }
+    if (eq <= GlobalVariableGet(a + "start") * (1 - InpDailyLossPct / 100.0)) GlobalVariableSet(a + "stop", 1);
+    if (GlobalVariableGet(a + "stop") > 0) { closeOurs("the daily loss limit"); return false; }
+  }
+  return true;
+}
+bool facing(string sym, int dir) { for (int i = PositionsTotal() - 1; i >= 0; i--) { ulong t = PositionGetTicket(i); if (PositionSelectByTicket(t) && PositionGetString(POSITION_SYMBOL) == sym && (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY ? 1 : -1) != dir) return true; } return false; }
+bool mayOpen = true;
+
 void OnTimer() {
   if (!DemoOnly()) return;
   guardStops();
+  mayOpen = limitsOk();
   char post[], body[]; string hdr; ResetLastError();
   int code = WebRequest("GET", InpUrl, "", 8000, post, body, hdr);
   if (code == -1) { if (once("err.web")) Print("ObsidianBridge: WebRequest failed (", GetLastError(), "). Allow https://aureumdesk.co.uk in Tools -> Options -> Expert Advisors."); return; }
@@ -103,7 +125,7 @@ void handleLine(string &f[]) {
   string tag = tagOf(f[0]), sym = symOf(f[2]), state = f[8]; StringTrimRight(state);
   ulong pos = findOurs(tag);
   if (state == "closed") { if (pos > 0) { Print("ObsidianBridge ", sym, ": the desk closed ", f[0], ", closing the copy"); if (!InpDryRun) trade.PositionClose(pos); } return; }
-  if (state != "open" || pos > 0) return;
+  if (state != "open" || pos > 0 || !mayOpen) return;
   if (GlobalVariableCheck(GVP + tag)) return;                 // opened here before: never a second time
   int dir = f[3] == "buy" ? 1 : f[3] == "sell" ? -1 : 0; double entry = StringToDouble(f[4]), stop = StringToDouble(f[5]), tgt = StringToDouble(f[6]);
   if (dir == 0 || entry <= 0 || stop <= 0 || dir * (entry - stop) <= 0) return;   // a stop on the losing side or no trade
@@ -115,6 +137,7 @@ void handleLine(string &f[]) {
   else if (tgt > 0 && dir * (tgt - px) <= 0) why = "the price is past the target";
   else if (MathAbs(drift) > InpMaxDriftR) why = StringFormat("the price is %.2fR from the desk's entry", drift);
   else if (countOurs() >= InpMaxOpen) why = "the cap of open copies is reached";
+  else if (InpOneSide && facing(sym, dir)) why = "a position the other way is open on this market";
   double lots = lotsFor(sym, MathAbs(px - stop)); if (why == "" && lots <= 0) why = "the smallest lot would risk more than the risk %";
   if (why != "") { if (once("skip." + tag)) Print("ObsidianBridge ", sym, ": ", f[0], " not opened: ", why); return; }
   int dg = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS); stop = NormalizeDouble(stop, dg); tgt = tgt > 0 ? NormalizeDouble(tgt, dg) : 0;

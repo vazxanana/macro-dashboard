@@ -147,3 +147,19 @@ test('the pre-registered study reads as a FAIL in the Edge lab and keeps its pre
   // the desk only flags a market whose cell passed both windows
   for (const [k, d] of Object.entries(res.desk)) for (const p of d.passed) { const c = res.markets[k].cells.find((x) => x.id === p.id); assert.ok(c.pass && c.isPass, `${k} ${p.id}`); }
 });
+// 24 Dec 2026: the CFTC publishes twice a week since 16 Dec 2026 (Monday's and Wednesday's positions)
+test('two reports a week: every change is against the report a week earlier, and the week is tested once', async () => {
+  const { weeklyRows, weekBack, publicLag, SEMIWEEKLY } = await import('../council/cot.mjs');
+  const D = (s) => Date.parse(s + 'T00:00:00Z') / 1000, first = D('2024-12-10');
+  const rows = Array.from({ length: 105 }, (_, i) => ({ t: first + i * W, net: i, long: 1, short: 1, tL: 1, tS: 1, oi: 1 }));   // Tuesdays to 8 Dec 2026
+  assert.equal(rows.at(-1).t, D('2026-12-08'));
+  for (const [d, net] of [['2026-12-14', 200], ['2026-12-16', 50], ['2026-12-21', 260]]) rows.push({ t: D(d), net, long: 1, short: 1, tL: 1, tS: 1, oi: 1 });
+  const F = features(rows), at = (d) => F.find((f) => f.t === D(d));
+  assert.equal(at('2026-12-14').chg1, 200 - 104); assert.equal(at('2026-12-16').chg1, 50 - 104, 'against 8 Dec, not 14 Dec'); assert.equal(at('2026-12-21').chg1, 60, 'against 14 Dec, not 16 Dec');
+  assert.equal(at('2026-12-21').chg4, 260 - 102, 'four weeks back is 24 Nov');
+  assert.equal(at('2026-12-16').mid, true); assert.equal(at('2026-12-21').mid, undefined); assert.equal(at('2026-12-14').mid, undefined);
+  assert.deepEqual(weeklyRows(rows).slice(-3).map((r) => r.net), [104, 200, 260]); assert.equal(weekBack(rows, 0), -1);
+  assert.equal(publicLag(D('2026-12-08')), 4); assert.equal(publicLag(SEMIWEEKLY), 3);
+  const px = Array.from({ length: 900 }, (_, d) => ({ t: first + d * DAY, v: 100 + d }));
+  const mid = F.map((f) => (f.mid ? { ...f, z: 9 } : { ...f, z: 0 })); assert.equal(evaluate(mid, px, 1, { from: first }).flow5.n, 0, 'the second report of a week is no test case');
+});

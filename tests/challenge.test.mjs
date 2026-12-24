@@ -24,3 +24,9 @@ test('the framed chart carries no app parts; a chart that cannot be read has a T
   const o = fs.readFileSync('out/embed.html', 'utf8'); assert.doesNotMatch(o, /companion|desk-chat|pet-|pwa\.js|manifest/); assert.match(o, /assets\/embed\.js/);
   assert.match(fs.readFileSync('assets/challenge.js', 'utf8'), /again\('The chart could not be read\.'\)/); assert.doesNotMatch(fs.readFileSync('assets/markets.js', 'utf8'), /did not load \(' \+ e\.message/);
 });
+test('the Chart of the Day books a jumped stop at the open (23 Dec 2026)', async () => {
+  const { createRequire } = await import('node:module'); const C = createRequire(import.meta.url)('../assets/challenge.js');
+  const k = (open, high, low, close) => ({ open, high, low, close }), before = Array.from({ length: 20 }, () => k(100, 101, 99, 100));   // risk = 1.5 × 2 = 3
+  assert.equal(C.settle(before, [k(100, 101, 99, 100), k(94, 95, 93, 94)], 1).r, -2); assert.equal(C.settle(before, [k(100, 101, 99, 100), k(106, 107, 105, 106)], -1).r, -2);
+  assert.equal(C.settle(before, [k(100, 101, 99, 100), k(98, 99, 96, 97)], 1).r, -1);
+});

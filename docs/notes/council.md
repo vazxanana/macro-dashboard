@@ -788,3 +788,9 @@ no new copy, no trailing; stops and targets already at the broker stay.
 ## Deal lists read whole: busy weeks, long trades (23 Dec 2026)
 - `readAccount` in `api/ctrader-link.js` (Journal, Live page, a member's trading card) asked for 500 deals a week and left out the rest. A week that is cut is now read again in halves (`DEAL_SPLITS` = 16 more requests at most, 210 ms apart), up to 3,000 deals in all. What is still cut sets `historyComplete: false`; the member's card now says "(not all)" beside its closed total.
 - The live bot's reader of its own results (`bookNets`) asked for seven days and a minute once a trade had been open over a week, and `dealLinks` asked for its whole span at once. Everything else here keeps to one week a request (cTrader's documentation gives no figure for deals). Both now do. A result that cannot be read counts as a full loss in the bot's loss budget, so a refused read would have stopped it early, never late. No order, stop or rule changed.
+
+## Daily digest: the time since the last one, the US release first, prices that are missing (24 Dec 2026)
+- The daily digest counted trades closed in the last 24 hours, but it goes out at the first round after 21:15 UTC: earlier than the day before it counted
+  some trades twice, later it never told some. It now covers the time since the last digest when that is 12 to 36 hours back, else 24 hours (`sinceLast`).
+- Tomorrow's headline event was the first by the clock, so a UK release in the morning hid a US CPI. Order now: a US release, a US speech, the others.
+- "Floating" names the open positions that have no price, and shows a dash, not 0.00R, when none has one.

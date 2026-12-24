@@ -183,7 +183,8 @@ export function openLine(pos) {
   if (!pos.length) return 'Open: none.';
   const known = pos.filter((p) => p.R != null), tot = r2(known.reduce((s, p) => s + p.R, 0));
   const by = pos.slice().sort((a, b) => Math.abs(b.R || 0) - Math.abs(a.R || 0)), shown = by.slice(0, 3);
-  return `Open: ${pos.length}, floating ${fR(tot)}: ` + shown.map((p) => `${p.name} ${fR(p.R)} (${p.tag})`).join(', ') + (pos.length > 3 ? ` +${pos.length - 3} more` : '');
+  const un = pos.length - known.length;   // a position without a price is said, never counted as 0R
+  return `Open: ${pos.length}, floating ${known.length ? fR(tot) : '–'}${un && known.length ? ` (${un} without a price)` : ''}: ` + shown.map((p) => `${p.name} ${fR(p.R)} (${p.tag})`).join(', ') + (pos.length > 3 ? ` +${pos.length - 3} more` : '');
 }
 
 // ─── 3. macro ───
@@ -194,7 +195,8 @@ export function macroLines(fc, now) {
   const tgt = typeof fc.target === 'string' ? fc.target : null, tl = tgt ? DAYF.format(new Date(tgt + 'T12:00:00Z')) : 'Next day';
   const pb = Array.isArray(fc.playbook) ? fc.playbook : [], on = pb.filter((e) => tgt && String(e.at).slice(0, 10) === tgt);
   if (on.length) {
-    const e = on[0], m = e.expMovePct || {}, mv = [['gold', 'gold'], ['nq', 'NQ']].filter(([k]) => Number.isFinite(+m[k])).map(([k, n]) => `${n} ±${(+m[k]).toFixed(1)}%`);
+    // the day's main one: a US release, then a US speech, then the others (the first by the clock hid a US CPI behind a UK release that morning)
+    const rank = (x) => (x.country === 'USD' ? 0 : 2) + (/\bspeaks\b|speech|testifies/i.test(x.title || '') ? 1 : 0), e = on.slice().sort((a, b) => rank(a) - rank(b))[0], m = e.expMovePct || {}, mv = [['gold', 'gold'], ['nq', 'NQ']].filter(([k]) => Number.isFinite(+m[k])).map(([k, n]) => `${n} ±${(+m[k]).toFixed(1)}%`);
     const cp = [e.consensus ? `cons ${e.consensus}` : '', e.previous ? `prev ${e.previous}` : ''].filter(Boolean).join(', ');
     L.push(`${tl}: ${trim(`${e.country || ''} ${e.title}`, 50)} ${String(e.at).slice(11, 16)} UTC${cp ? ` (${cp})` : ''}${mv.length ? ', ' + mv.join(', ') : ''}${on.length > 1 ? ` · +${on.length - 1} more` : ''}`);
   } else {
@@ -319,10 +321,15 @@ export function weekAheadLines(wa, now = null) {
   return ['The week ahead:', ...wa.lines.slice(0, 3).map((l) => '• ' + trim(l, 170))];
 }
 
+// The daily digest covers the time since the last one (24 Dec 2026). It goes out at the first round after 21:15 UTC, so a fixed 24
+// hours counted a trade twice when the digest was earlier than the day before, and never when it was later. 24 hours when the
+// last one is not 12 to 36 hours back (a first digest, a manual one, a day without one).
+export function sinceLast(prev, now) { const t = secs(prev && prev.sent && prev.sent.at), h = (now - t) / 3600; return h >= 12 && h <= 36 ? t : now - 86400; }
+
 // ─── the message ───
 // D: the council-data files (see readData); prev: digest.json; sbRows: the scoreboard rows (null when they could not be built)
 export function buildDigest(D, { now, kind = 'daily', prev = {}, sbRows = null } = {}) {
-  const from = now - (kind === 'preview' ? 7 : 1) * 86400;
+  const from = kind === 'preview' ? now - 7 * 86400 : sinceLast(prev, now);
   const mer = tally(meridianList(D), from, now, merNet);
   const ictAll = ictList(D), ictA = tally(ictAll.filter((x) => x && x.aset), from, now, ictNet), ictEvery = tally(ictAll, from, now, ictNet);
   const L = [`${kind === 'preview' ? 'Past 7 days' : 'Today'}, closed paper trades (gross / after costs):`,

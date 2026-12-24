@@ -901,3 +901,34 @@ breakouts, in any combination. Real money is unchanged.
 - A settings file that could not be read was answered as "nothing saved yet": the owner's live and demo forms and a member's card showed defaults, and a save (Pause included) wrote those over the real values. `strict` in `api/_owner-store.js`: only a 404 means none; otherwise the site's own copy counts, else the read fails with a sentence.
 - The member's card says when settings or the account could not be read, with Try again; it showed nothing before.
 - The bot's own reading of these files is unchanged.
+
+## Obsidian on futures prop accounts: the NinjaTrader bridge (24 Dec 2026)
+Owner: "Lets build the connections", after the report on prop firms that allow bots (decision 74). `ninjatrader/AureumFuturesBridge.cs` runs in the
+owner's NinjaTrader 8 and follows the same feed as `mt5/ObsidianBridge.mq5`; its guide is `ninjatrader/README.md`. No site or order code changed.
+- **Why there**: Tradovate's help page excludes prop and evaluation accounts from API keys, so the loop cannot trade them.
+- **Prices**: the desk's levels are CFD prices; they move onto the contract by the median of (futures mid - `/md/bars` last price) over 5 minutes.
+- **Limits**: simulated connections and named accounts only, dry run first, one trade a market an account, no opposite sides across accounts, a
+  floor and a daily loss limit, flat at 16:00 New York. A position without its stop is closed. Orders carry no name.
+- **What fits** (this year's desk records, one micro contract, stop plus two ticks): gold 0 % of 1,143 trades at $100 a trade, 49 % at $250, 70 % at
+  $300; Nasdaq 74 % of 2,841 at $100, 98 % at $250. So $100 a trade means Nasdaq only.
+- **Tested** against a simulated broker (`ninjatrader/test/`, 25 scenarios, run in CI). **Not tested**: compiling in NinjaTrader itself, a real
+  evaluation account, and whether Obsidian survives a firm's drawdown and flat-time rules.
+
+## More prop connections: Topstep, and prop limits on MetaTrader 5 (24 Dec 2026)
+Owner: "Keep getting more connections" (decision 74). Nothing on the site changed.
+- **Topstep**: `topstep/AureumTopstepBridge.mjs`, a single Node file for the owner's own computer (Topstep bans servers; it refuses to start on a CI
+  runner). Same feed and limits as the NinjaTrader bridge. It trades only accounts it is given by name that the API marks `simulated: true`. Only the
+  stop rests at the broker, because the API does not link it to a target; the bridge closes at the target. Tests: `tests/topstep-bridge.test.mjs`.
+- **MetaTrader 5**: `mt5/ObsidianBridge.mq5` 1.10 has a floor, a daily loss limit (both off at 0) and no opposite positions on a market. The
+  demo-only check is unchanged. Not compiled here.
+- **Not built**: Rithmic-only accounts (Quantower and others): the same firms offer NinjaTrader accounts, which the first bridge covers.
+
+## More prop connections: a cTrader bot and TradeLocker (24 Dec 2026)
+Owner: "Keep adding more connections" (decision 74). Nothing on the site changed.
+- **cTrader**: `ctrader/ObsidianBridge.cs`, a cBot, so it needs no Open API approval. Demo accounts only (`Account.IsLive`), access rights None, no
+  label. `ExecuteMarketOrder` takes stop distances only: the order carries one and `ModifyPosition` sets the exact price at once. Its record is in
+  LocalStorage by account number; a lost record is rebuilt from a position with the desk's exact stop. Scenarios: `ctrader/test` (run in
+  `futures-bridge.yml`). To check it against the real library: the `cTrader.Automate` package on nuget.org.
+- **TradeLocker**: `tradelocker/AureumTradeLockerBridge.mjs`, on the owner's computer, demo server only. Rows come without names, so the columns are
+  read from `/trade/config`; anything missing there stops it. The instrument's size fields are unconfirmed and a missing one means no trade.
+- `ctrader/CouncilBridge.cs` saves under keys with a dot, which cTrader's library says it does not allow. Left alone: the council opens no new trades.

@@ -37,3 +37,13 @@ test('calls are recorded once, resolved after their date and scored', async () =
   const c = cotCalls({ markets: [{ k: 'chf', name: 'USD/CHF', signals: [{ kind: 'extreme', pairDir: -1, tested: { edge: true, n: 99, win: 0.61 } }, { kind: 'flow', pairDir: 1, tested: { edge: false } }] }] }, { chf: px }, d('2026-11-05'));
   assert.equal(c.length, 1); assert.equal(c[0].kind, 'pairDown'); assert.equal(c[0].p, 0.61);
 });
+
+test('a dated call counts the close of the day it was issued, and no close before it', async () => {
+  const { resolveCall } = await import('../council/outlook.mjs');
+  const d = (s) => Date.parse(s + 'T00:00:00Z') / 1000, px = [['2026-11-06', 120], ['2026-11-09', 113], ['2026-11-10', 103], ['2026-11-11', 97], ['2026-11-12', 96], ['2026-11-13', 95]].map(([s, v]) => ({ t: d(s), v })), at = d('2026-11-16');
+  const c = { issued: '2026-11-09', by: '2026-11-13' };
+  assert.equal(resolveCall({ ...c, kind: 'touchUp', level: 110 }, px, at), true, 'reached on the issue day');
+  assert.equal(resolveCall({ ...c, kind: 'touchUp', level: 118 }, px, at), false, 'only the close before the call was that high');
+  assert.equal(resolveCall({ ...c, kind: 'firstTouchDown', level: 98, guard: 110 }, px, at), false, 'the guard was hit first, on the issue day');
+  assert.equal(resolveCall({ ...c, kind: 'closeAbove', level: 100 }, px, at), false);
+});

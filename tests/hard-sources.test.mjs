@@ -264,3 +264,19 @@ test('recentAuctions: the last ten days, or the last auctions held when that win
   assert.deepEqual(S.recentAuctions([], at('2026-12-06')), []);
   assert.deepEqual(S.recentAuctions(null, at('2026-12-06')), []);
 });
+
+// 24 Dec 2026
+test('funding: the reserve rate of SOFR\'s own day, and each rate placed where it sits against the range', () => {
+  const rates = { sofr: { day: '2026-12-09', rate: 3.92 }, effr: { day: '2026-12-09', rate: 3.88 }, target: { from: 3.75, to: 4 } };
+  const p = S.plumbingOf({ rates, iorb: [['2026-12-09', 3.9], ['2026-12-10', 4.15], ['2026-12-14', 4.15]] });
+  assert.equal(p.iorb.day, '2026-12-09'); assert.equal(p.sofrOverIorb, 2, 'not 23 bp under a rate that starts a day later');
+  const line = (sofr, effr) => S.plumbingLines({ rates: { sofr: { rate: sofr }, effr: { rate: effr }, target: { from: 4, to: 4.25 } } })[0];
+  assert.match(line(4.17, 4.14), /SOFR 4\.17%, fed funds 4\.14%, inside the Fed's 4\.00-4\.25% range/);
+  assert.match(line(4.4, 4.14), /SOFR 4\.40%, above the Fed's 4\.00-4\.25% range, fed funds 4\.14%, inside it/);
+  assert.match(line(4.4, 4.3), /fed funds 4\.30%, above the Fed's/);
+});
+test('the Bank of Japan\'s decision is dated by the day it comes out, not by New York\'s evening before', () => {
+  const L = S.LADDERS.find((x) => x.key === 'boj'), m = (n, p) => ({ yes_sub_title: n, yes_bid_dollars: p, yes_ask_dollars: p, close_time: '2027-01-22T03:29:00Z' });
+  const x = S.readEvent(L, { title: 'Bank of Japan decision on Jan 21, 2027?', markets: [m('Maintain current rate', 0.97), m('Hike 25bps', 0.03)] });
+  assert.equal(x.period, '22 Jan 2027'); assert.match(x.text, /on 22 Jan 2027: most likely "Maintain current rate" \(97%\)/);
+});

@@ -121,7 +121,7 @@ export const FILES = [
   { file: 'ict/bars.json', label: 'ICT desk candles', every: 'every 3rd round', check: ictBarsCheck },
   { file: 'macro/forecast.json', label: 'Macro forecast', every: 'every 6th round (~70 min)', need: true, at: (j) => j.at, warn: 150, bad: 240, check: forecastCheck },
   { file: 'macro/veteran.json', label: 'Macro veteran', every: 'every 6th round', at: (j) => j.at, warn: 150, bad: 240, check: veteranCheck },
-  { file: 'macro/cot.json', label: 'COT positioning', every: 'every 6th round (CFTC weekly, Friday)', at: (j) => j.at, warn: 150, bad: 240, check: cotCheck },
+  { file: 'macro/cot.json', label: 'COT positioning', every: 'every 6th round (CFTC twice a week, Wednesday and Friday)', at: (j) => j.at, warn: 150, bad: 240, check: cotCheck },
   { file: 'macro/hard-data.json', label: 'Hard-to-find data', every: 'every 6th round (~70 min)', at: (j) => j.at, warn: 150, bad: 1440,   // 20 Nov 2026
     check: (j, c) => { for (const [k, v] of Object.entries((j && j.sources) || {})) if (v !== 'ok') c.add('source', 'warn', `${k}: ${String(v).slice(0, 90)}`); } },
   { file: 'macro/week-ahead.json', label: 'Week ahead', every: 'every 6th round (~70 min)', at: (j) => j.at, warn: 150, bad: 1440 },   // 20 Nov 2026
@@ -243,7 +243,7 @@ function markersCheck(t, c) {
   const lone = st.filter((k) => !en.has(k)); if (lone.length) c.add('parse', 'warn', `block${lone.length > 1 ? 's' : ''} without an end marker: ${lone.join(', ')}`);
 }
 function mirrorCheck(j, c) {
-  const s = j.state || {}; if (s.status && !/^ok/.test(String(s.status))) c.add('source', 'warn', `status: ${String(s.status).slice(0, 100)}`);
+  const s = j.state || {}; if (s.status && !/^ok/.test(String(s.status))) c.add('source', 'warn', `${/^not configured/.test(String(s.status)) ? 'the cTrader keys are not set, so nothing reads or copies to the demo account' : `status: ${String(s.status).slice(0, 100)}`}`);
   if (s.paused && Object.keys(s.paused).length) c.add('source', 'note', `paused: ${Object.keys(s.paused).join(', ')}`);
 }
 function symbolsCheck(j, c) {
@@ -308,7 +308,8 @@ function veteranCheck(j, c) {
   const f = c.get('macro/forecast.json'), a = f && ts(f.at), b = ts(j.strategistAt);
   if (a && b && a - b > 3 * 3600) c.add('mismatch', 'warn', `argues with the strategist's view of ${ago((a - b) / 60)} before the latest`);
 }
-// COT: Tuesday positions released Friday 15:30 New York (a holiday pushes it to Monday)
+// COT: since 16 Dec 2026 Monday's positions come out on Wednesday and Wednesday's on Friday, 15:30 New York (next working day after a
+// holiday); the 10-day limit dates from the weekly report and still leaves room for one missed release
 export function cotIssues(j, now) {
   const out = [], ms = Array.isArray(j.markets) ? j.markets : Object.values(j.markets || {});
   if (!ms.length) return [['parse', 'warn', 'no markets']];

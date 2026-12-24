@@ -76,7 +76,9 @@ export function resolveCall(c, closes, now) {
   // the closes on file must reach the call's date (11 Nov): with a candle file that ends earlier the call would be scored on
   // its last day on file, not on the close it names; it waits for the data instead (the result on complete data is unchanged)
   if (!(closes || []).some((o) => o.t > end - 86400)) return null;
-  const S = (closes || []).filter((o) => o.t > dayOf(c.issued) && o.t <= end); if (!S.length) return null;
+  // the close of the issue day itself counts (24 Dec 2026): a call is made before that close, from the close before it, and its odds count
+  // it as the first session. It was left out, so a level reached on the issue day was scored as never reached
+  const S = (closes || []).filter((o) => o.t >= dayOf(c.issued) - 86399 && o.t <= end); if (!S.length) return null;
   const last = S[S.length - 1].v;
   switch (c.kind) {
     case 'closeAbove': return last > c.level;

@@ -129,7 +129,10 @@ export function readEvent(L, e) {
   if (L.choice) {   // named outcomes, one market each: the most likely one, and the next when it has a tenth or more
     const opts = e.markets.map((m) => ({ label: String(m.yes_sub_title || m.subtitle || '').replace(/[^\w %.+-]/g, '').trim().slice(0, 40), p: priceOf(m) })).filter((o) => o.label && o.p != null && o.p >= 0 && o.p <= 1).sort((a, b) => b.p - a.p);
     if (opts.length < 2 || opts[0].p < 0.05) return null;
-    return { ...base, options: opts.slice(0, 4).map((o) => ({ label: o.label, p: r2(o.p) })), text: `${L.name}${period ? ` on ${period}` : ''}: most likely "${opts[0].label}" (${pct(opts[0].p)})${opts[1].p >= 0.1 ? `, then "${opts[1].label}" (${pct(opts[1].p)})` : ''}` };
+    // the event is named by its New York evening; the page's days are UTC, and the decision comes with the close (a few hours later)
+    const cd = /^\d{1,2} [A-Z][a-z]{2} 20\d\d$/.test(period || '') && base.close ? base.close.slice(0, 10) : null, gapD = cd ? (Date.parse(cd) - Date.parse(period + ' UTC')) / 86400e3 : null;
+    const when = gapD === 1 ? `${dayWord(cd)} ${cd.slice(0, 4)}` : period; base.period = when;
+    return { ...base, options: opts.slice(0, 4).map((o) => ({ label: o.label, p: r2(o.p) })), text: `${L.name}${when ? ` on ${when}` : ''}: most likely "${opts[0].label}" (${pct(opts[0].p)})${opts[1].p >= 0.1 ? `, then "${opts[1].label}" (${pct(opts[1].p)})` : ''}` };
   }
   const { rungs, volume } = ladderOf(e.markets);
   if (rungs.length < MIN_RUNGS) return null;
@@ -289,7 +292,9 @@ export function plumbingOf({ rates, rrp, tga, walcl, reserves, iorb }) {
   const out = {};
   if (rates) {
     out.rates = rates;
-    const T = rates.target, s = rates.sofr, e = rates.effr, io = lastOf(iorb);
+    // the rate on reserves of SOFR's own day: FRED carries it days ahead (24 Dec 2026: 28 Dec's against SOFR of the 22nd), so the first
+    // days after a Fed move compared the old SOFR with the new rate
+    const T = rates.target, s = rates.sofr, e = rates.effr, io = s && s.day ? atOrBefore(iorb, s.day) || lastOf(iorb) : lastOf(iorb);
     if (io) out.iorb = { day: io[0], rate: io[1] };
     if (s && io) out.sofrOverIorb = r2((s.rate - io[1]) * 100);      // basis points; persistently above = reserves getting scarce
     if (T && e) out.effrInRange = r2((e.rate - T.from) / (T.to - T.from));
@@ -320,7 +325,9 @@ export function plumbingLines(p) {
   const R = p.rates;
   if (R && R.sofr && R.target) {
     const tight = p.sofrOverIorb != null && p.sofrOverIorb >= 5 ? ' Funding is trading above the rate the Fed pays banks: a sign reserves are getting tighter.' : '';
-    out.push(`Overnight funding: SOFR ${R.sofr.rate.toFixed(2)}%${R.effr ? `, fed funds ${R.effr.rate.toFixed(2)}%` : ''}, inside the Fed's ${R.target.from.toFixed(2)}-${R.target.to.toFixed(2)}% range${p.sofrOverIorb != null ? ` (SOFR ${p.sofrOverIorb >= 0 ? p.sofrOverIorb + ' bp over' : -p.sofrOverIorb + ' bp under'} the rate on reserves)` : ''}.${tight}`);
+    // where each rate sits is read, not assumed: SOFR can trade over the range at a quarter's or a year's end
+    const at = (x) => (x > R.target.to ? 'above' : x < R.target.from ? 'below' : 'inside'), a = at(R.sofr.rate), b = R.effr ? at(R.effr.rate) : a, rng = `the Fed's ${R.target.from.toFixed(2)}-${R.target.to.toFixed(2)}% range`;
+    out.push(`Overnight funding: SOFR ${R.sofr.rate.toFixed(2)}%${a === b ? `${R.effr ? `, fed funds ${R.effr.rate.toFixed(2)}%` : ''}, ${a} ${rng}` : `, ${a} ${rng}, fed funds ${R.effr.rate.toFixed(2)}%, ${b} it`}${p.sofrOverIorb != null ? ` (SOFR ${p.sofrOverIorb >= 0 ? p.sofrOverIorb + ' bp over' : -p.sofrOverIorb + ' bp under'} the rate on reserves)` : ''}.${tight}`);
   }
   return out;
 }
@@ -412,7 +419,7 @@ export async function collectMore({ now, fetchFn, part, at, pace = 700 }) {
     const from = new Date((now - 45 * 86400) * 1000).toISOString().slice(0, 10);
     const [rates, rrp, tga, walcl, reserves, iorb] = await Promise.all([
       soft(async () => parseNyRates(JSON.parse(await getText(fetchFn, SRC2.nyRates)))), soft(async () => parseRrp(JSON.parse(await getText(fetchFn, SRC2.nyRrp(from))))),
-      soft(async () => parseTga(JSON.parse(await getText(fetchFn, SRC2.tga)))), soft(() => csv(SRC2.fred('WALCL'), 12)), soft(() => csv(SRC2.fred('WRESBAL'), 12)), soft(() => csv(SRC2.fred('IORB'), 5))]);
+      soft(async () => parseTga(JSON.parse(await getText(fetchFn, SRC2.tga)))), soft(() => csv(SRC2.fred('WALCL'), 12)), soft(() => csv(SRC2.fred('WRESBAL'), 12)), soft(() => csv(SRC2.fred('IORB'), 20))]);
     const p = plumbingOf({ rates, rrp, tga, walcl, reserves, iorb });
     return p ? { at, ...p } : null;
   });

@@ -49,7 +49,7 @@
     return { ...o, size: 'units', unit: UNIT[k] || (m.group === 'metal' ? 'oz' : 'units'), ...(leg ? { quote: leg } : {}) }; };
   const NOSTREAM_X = new Set(['xaucnh']);   // worked out from two markets: no tick stream, read every few seconds like crypto (16 Dec 2026)
   const CRYPTO = new Set(['btc', 'eth', 'sol', 'xrp']), CRYPTO_TF = ['1m', '5m', '15m', '1h', '4h', '1d'];
-  const tfOk = (k, tf) => !CRYPTO.has(k) || CRYPTO_TF.includes(tf);
+  const tfOk = (k, tf) => !CRYPTO.has(k) || CRYPTO_TF.includes(tf) || !!(TF[tf] && TF[tf].own && baseTf(tf, k));
   // a session: 0 = weekend closed; metals and indices also pause 17:00-18:00 New York (not modelled per market here)
   const cmp = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   function matchMarkets(q, n = 12) {
@@ -68,16 +68,71 @@
     { id: '1d', sec: 86400, l: 'D', g: 'Days and longer' }, { id: '1w', sec: 604800, l: 'W', g: 'Days and longer' }, { id: '1M', sec: 2678400, l: 'M', g: 'Days and longer' },
     { id: '1Y', sec: 31536000, l: 'Y', g: 'Days and longer' },   // made from the monthly candles (yearOf), as on the Desk
   ];
-  const TF = Object.create(null); for (const t of TFS) TF[t.id] = t;
-  // "15" = 15m, "60" = 1h, "240" = 4h, "4h", "30s", "d", "w", "1M" (capital M = month); null when no such timeframe
+  const STD = Object.create(null); for (const t of TFS) STD[t.id] = t;
+  // a timeframe of the member's own (24 Dec 2026, owner: "add custom timeframes"): 7m, 45m, 90m, 5h, 2d, 3w, 3M. The candle service does not
+  // have them, so each is built from the largest timeframe it does have that fits a whole number of times (base). Candles start where the
+  // service's own do: from midnight UTC each day (the last candle of a day is shorter when the day does not divide), from Monday for weeks,
+  // from January for months; days are counted in weekdays, so a Sunday evening belongs to Monday. TF answers for these ids as well.
+  const TFU = { s: 1, m: 60, h: 3600, d: 86400, w: 604800, M: 2678400 }, MAX_RATIO = 120, OWNS = new Map(), MY_TF = 12;
+  // whole units -> the id everyone uses for that length ("60m" -> "1h", "7d" -> "1w", "12M" -> "1Y"), or null for a length that is not served
+  function tfId(n, u) {
+    if (!Number.isInteger(n) || n < 1 || !TFU[u]) return null;
+    if (u === 'M') return n === 12 ? '1Y' : n < 12 ? n + 'M' : null;
+    if (u === 'w' || (u === 'd' && n % 7 === 0)) { const w = u === 'w' ? n : n / 7; return w <= 26 ? w + 'w' : null; }
+    if (u === 'd') return n <= 30 ? n + 'd' : null;
+    const sec = n * TFU[u]; if (sec > 86400 || sec % 5) return null; if (sec === 86400) return '1d';
+    return sec % 3600 === 0 ? sec / 3600 + 'h' : sec % 60 === 0 ? sec / 60 + 'm' : sec + 's';
+  }
+  const baseIn = (t, list) => { let b = null; for (const x of list) if (x.sec < t.sec && (t.u === 'M' ? x.id === '1M' || x.id === '1d' : t.u === 'w' ? x.id === '1w' || x.id === '1d' : t.u === 'd' ? x.id === '1d' : x.sec < 86400 && t.sec % x.sec === 0) && (!b || x.sec > b.sec)) b = x; return b && t.sec / b.sec <= MAX_RATIO ? b.id : null; };
+  function ownTf(id) {
+    if (typeof id !== 'string') return undefined; if (OWNS.has(id)) return OWNS.get(id);
+    const m = /^([1-9]\d{0,4})([smhdwM])$/.exec(id); if (!m || tfId(+m[1], m[2]) !== id) return undefined;
+    const u = m[2], n = +m[1], t = { id, sec: n * TFU[u], l: u === 'd' ? n + 'D' : u === 'w' ? n + 'W' : id, g: u === 's' ? 'Seconds' : u === 'm' ? 'Minutes' : u === 'h' ? 'Hours' : 'Days and longer', own: true, n, u };
+    t.base = baseIn(t, TFS); if (!t.base) return undefined;
+    t.cbase = u === 'M' || u === 'w' ? null : baseIn(t, TFS.filter((x) => CRYPTO_TF.includes(x.id)));   // crypto: 720 candles a read, so no weeks or months
+    if (OWNS.size > 500) OWNS.clear(); OWNS.set(id, t); return t;
+  }
+  const TF = new Proxy(STD, { get: (o, k) => o[k] || ownTf(k), has: (o, k) => k in o || !!ownTf(k) });
+  // the timeframe the service is asked for: a year is read from months, an own timeframe from its base
+  function baseTf(id, k) { const t = TF[id]; return !t ? null : id === '1Y' ? '1M' : !t.own ? id : CRYPTO.has(k) ? t.cbase : t.base; }
+  // the service dates a month by its candle's first day, which is the last day of the month before; two days on is inside the month either way
+  const monthOf = (t) => { const d = new Date((t + 2 * 86400) * 1000); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+  // the candle of an own timeframe a time falls in: [start, end)
+  function ownSpan(t, at, k) {
+    const day = Math.floor(at / 86400);
+    if (t.u === 'M') { const m = Math.floor(monthOf(at) / t.n) * t.n; return [Date.UTC(Math.floor(m / 12), m % 12, 1) / 1000, Date.UTC(Math.floor((m + t.n) / 12), (m + t.n) % 12, 1) / 1000]; }
+    if (t.u === 'w') { const w = Math.floor((day + 3) / 7 / t.n) * t.n; return [(w * 7 - 3) * 86400, ((w + t.n) * 7 - 3) * 86400]; }
+    if (t.u === 'd') {
+      if (CRYPTO.has(k)) { const d = Math.floor(day / t.n) * t.n; return [d * 86400, (d + t.n) * 86400]; }
+      const w = Math.floor((day + 3) / 7), wd = (day + 3) % 7, i = wd === 6 ? (w + 1) * 5 : w * 5 + Math.min(wd, 4), b = Math.floor(i / t.n) * t.n, dayOf = (x) => Math.floor(x / 5) * 7 + ((x % 5) + 5) % 5 - 3;
+      return [dayOf(b) * 86400, (dayOf(b + t.n - 1) + 1) * 86400];
+    }
+    const s = day * 86400 + Math.floor((at - day * 86400) / t.sec) * t.sec; return [s, Math.min(s + t.sec, (day + 1) * 86400)];
+  }
+  function ownBars(B, id, k) {
+    const t = TF[id], out = []; let o = null;
+    for (const b of B || []) { const s = ownSpan(t, b.time, k)[0];
+      if (o && o.time === s) { if (b.high > o.high) o.high = b.high; if (b.low < o.low) o.low = b.low; o.close = b.close; o.volume += b.volume || 0; }
+      else out.push(o = { time: s, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume || 0 }); }
+    return out;
+  }
+  // when the newest candle ends: an own timeframe's last candle of the day is shorter than the rest
+  const tfEnd = (id, time, k) => { const t = TF[id]; return t && t.own ? ownSpan(t, time, k)[1] : time + (t ? t.sec : 0); };
+  // why a typed timeframe cannot be shown, in words; '' when it can
+  function tfWhy(n, u, k) {
+    if (!Number.isInteger(n) || n < 1) return 'Enter a whole number.';
+    const id = tfId(n, u);
+    if (!id) return u === 'M' ? 'Months go up to 12.' : u === 'w' ? 'Weeks go up to 26.' : u === 'd' ? 'Days go up to 30.' : n * TFU[u] > 86400 ? 'That is longer than a day: use days.' : 'Seconds go in steps of 5.';
+    if (!TF[id]) return 'No candles of ours fit that length. Try a rounder number.';
+    return k && !tfOk(k, id) ? `${labelOf(k)} has no candles for that length.` : '';
+  }
+  // "15" = 15m, "60" = 1h, "240" = 4h, "4h", "30s", "d", "w", "1M" (capital M = month), and any other length: "7" = 7m, "90" = 90m, "2d", "3w"; null when no such timeframe
   function parseTf(q) {
     const s = String(q || '').trim(); if (!s) return null;
     if (/^(1?d|day)$/i.test(s)) return '1d'; if (/^(1?w|week)$/i.test(s)) return '1w'; if (s === 'M' || s === '1M' || /^(mo|month)$/i.test(s)) return '1M'; if (/^(1?y|year)$/i.test(s)) return '1Y';
-    const m = /^(\d{1,4})\s*([smh]?)$/i.exec(s); if (!m) return null;
-    const n = +m[1], u = m[2].toLowerCase();
-    const sec = u === 's' ? n : u === 'h' ? n * 3600 : n * 60;
-    const hit = TFS.find((t) => t.sec === sec && t.sec < 86400); if (hit) return hit.id;
-    return !u && n === 1440 ? '1d' : null;
+    const m = /^(\d{1,5})\s*(mo|[smhdw]?)$/i.exec(s); if (!m) return null;
+    const u = m[2] === 'M' || /^mo$/i.test(m[2]) ? 'M' : m[2].toLowerCase() || 'm', id = tfId(+m[1], u);
+    return id && TF[id] ? id : null;
   }
   // how many candles a look-in asks for (23 Dec 2026): the last four, plus every one since the last look that was answered (`at`, ms). It was
   // always four, so a 1-minute chart came back from half an hour in a hidden tab with a hole in it. 0 = too long ago: load the chart again.
@@ -95,10 +150,11 @@
   }
   // fold a price into the candles: the last candle while the tick is inside its slot, a new candle at the slot it belongs to
   // (intraday only: a day, week or month candle is never opened from a tick, the next read brings it)
-  function fold(bars, sec, t, px) {
+  function fold(bars, sec, t, px, id, k) {
     if (!bars.length || !fin(px) || !fin(t)) return false;
     const last = bars[bars.length - 1];
     if (t < last.time) return false;
+    if (id && TF[id] && TF[id].own && sec < 86400) { const at = ownSpan(TF[id], t, k)[0]; if (at > last.time) { bars.push({ time: at, open: px, high: px, low: px, close: px, volume: 0 }); return true; } sec = 86400; }
     if (t < last.time + sec || sec >= 86400) { last.close = px; if (px > last.high) last.high = px; if (px < last.low) last.low = px; return true; }
     const time = last.time + Math.floor((t - last.time) / sec) * sec;
     bars.push({ time, open: px, high: px, low: px, close: px, volume: 0 }); return true;
@@ -382,7 +438,7 @@
   const fmtPx = (v, dec) => (fin(v) ? v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : '—');
   // the saved layout, checked field by field (a stored value is never trusted)
   // one year's candle from its monthly candles (UTC calendar years; the service has no yearly candle)
-  function yearOf(B) { const out = []; B = B || []; const m0 = B.length ? new Date(B[0].time * 1000).getUTCMonth() : 0; for (const b of B || []) { const y = new Date(b.time * 1000).getUTCFullYear(), t = Date.UTC(y, 0, 1) / 1000, o = out[out.length - 1];
+  function yearOf(B) { const out = []; B = B || []; const m0 = B.length ? monthOf(B[0].time) % 12 : 0; for (const b of B || []) { const y = Math.floor(monthOf(b.time) / 12), t = Date.UTC(y, 0, 1) / 1000, o = out[out.length - 1];
     if (o && o.time === t) { o.high = Math.max(o.high, b.high); o.low = Math.min(o.low, b.low); o.close = b.close; o.volume = (o.volume || 0) + (b.volume || 0); }
     else out.push({ time: t, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume || 0 }); }
     return m0 > 0 ? out.slice(1) : out; }   // a first year read from mid-year is a part year: left out, never merged over the whole one
@@ -415,7 +471,7 @@
   // what the charts of a layout share: each its own switch. A layout saved before the switches had one "Sync" for the last three
   const SYN_KEYS = ['k', 'tf', 'cross', 'time', 'range', 'type'], SYN_DEF = { k: false, tf: false, cross: true, time: true, range: true, type: true };
   function cleanSyn(v, old) { const o = { ...SYN_DEF }; if (old === false) o.cross = o.time = o.range = false; if (v && typeof v === 'object') for (const k of SYN_KEYS) if (typeof v[k] === 'boolean') o[k] = v[k]; return o; }
-  const DEF = { n: 1, act: 0, lay: '1x1', syn: { ...SYN_DEF }, tz: '', favInd: [], indDef: {}, type: 'candles', vol: true, sess: false, lvl: true, wl: true, log: false, pct: false, ba: false, say: false, asnd: true, lg: true, wm: true, inv: false, xn: true, xt: false, favTf: [],
+  const DEF = { n: 1, act: 0, lay: '1x1', syn: { ...SYN_DEF }, tz: '', favInd: [], indDef: {}, type: 'candles', vol: true, sess: false, lvl: true, wl: true, log: false, pct: false, ba: false, say: false, asnd: true, lg: true, wm: true, inv: false, xn: true, xt: false, favTf: [], myTf: [],
     cells: [{ k: 'xau', tf: '1h' }, { k: 'nas100', tf: '15m' }, { k: 'eurusd', tf: '15m' }, { k: 'usdjpy', tf: '15m' }, { k: 'gbpusd', tf: '15m' }, { k: 'xag', tf: '1h' }, { k: 'spx500', tf: '15m' }, { k: 'audusd', tf: '15m' }, { k: 'usdcad', tf: '15m' }],
     ind: [{ t: 'ema', p: { n: 20 } }, { t: 'ema', p: { n: 50 } }], watch: ['xau', 'xag', 'nas100', 'spx500', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'usdcad', 'wtico'] };
   const TYPES = ['candles', 'hollow', 'heikin', 'bars', 'line', 'step', 'area', 'baseline'];   // bars (OHLC), step line and baseline added 15 Dec 2026
@@ -445,6 +501,7 @@
     s.cells.forEach((c) => { if (!tfOk(c.k, c.tf)) c.tf = '1h'; });
     if (Number.isInteger(r.act) && r.act >= 0 && r.act < s.n) s.act = r.act;
     for (const k of ['vol', 'sess', 'lvl', 'wl', 'log', 'pct', 'ba', 'say', 'asnd', 'lg', 'wm', 'inv', 'xn', 'xt']) if (typeof r[k] === 'boolean') s[k] = r[k];   // lg: the open / high / low / close readout, wm: the market's name behind the candles (15 Dec 2026)
+    if (Array.isArray(r.myTf)) s.myTf = [...new Set(r.myTf.filter((t) => TF[t] && TF[t].own))].slice(0, MY_TF);   // the member's own timeframes
     if (Array.isArray(r.favTf)) s.favTf = [...new Set(r.favTf.filter((t) => TF[t]))].slice(0, 8);   // favourite timeframes   // say: the price read out (round 19)
     if (s.log && s.pct) s.pct = false;   // one price-scale mode
     if (Array.isArray(r.cells)) r.cells.slice(0, MAX_CHARTS).forEach((c, i) => { if (c && BY[c.cmp] && c.cmp !== s.cells[i].k) s.cells[i].cmp = c.cmp; });   // a compare line
@@ -621,7 +678,7 @@
       metric('Account return',a.account?.returnFraction,b.account?.returnFraction,'pct',sameAccount)
     ] };
   }
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, since, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, SCRIPT_N, scriptSpan, spread, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs, quoteOf, usdLeg, instOf, tradeDays, prevDay, prevWeek };
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, since, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, tfId, tfWhy, tfEnd, baseTf, ownSpan, ownBars, MY_TF, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, SCRIPT_N, scriptSpan, spread, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs, quoteOf, usdLeg, instOf, tradeDays, prevDay, prevWeek };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

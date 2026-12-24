@@ -31,15 +31,18 @@
   var num = function (s) { var m = /^([\d.]+)(k|m)?$/.exec(String(s).replace(/^(\d+),(\d+)(?=[km]?$)/i, function (all, a, b) { return b.length === 3 && a !== '0' && a.length < 4 ? all : a + '.' + b; }).replace(/,/g, '')); return m ? +m[1] * (m[2] === 'k' ? 1e3 : m[2] === 'm' ? 1e6 : 1) : NaN; };
 
   // position size: "risk 1% of 10k, 50 pip stop on eurusd", "size for $100 risk with a $5 stop on gold"
+  var thousands = function (t) { return /^\d{1,3}(?:\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t; };   // an account of "10.000" is ten thousand
   function sizeAsk(q, market) {
     if (!/\b(size|sizing|lot|lots|risk)\b/.test(q) || !/\bstop\b|\bsl\b|\bpips?\b/.test(q)) return null;
     q = q.replace(/\b0,(\d)/g, '0.$1').replace(/(\d),(\d{1,2})(?![\d,])/g, '$1.$2');   // "0,5%" is a half, "10,000" stays ten thousand
     var out = { intent: 'size', market: market }, m;
     if ((m = /([\d.]+) ?%/.exec(q))) out.pct = +m[1];
-    if ((m = /(?:\bof|account(?: of)?|balance(?: of)?|equity(?: of)?) ?\$? ?([\d,.]+[km]?)\b/.exec(q)) || (m = /\$? ?([\d,.]+[km]?) ?(?:\$ ?)?(?:account|balance)/.exec(q))) out.account = num(m[1]);
-    if (!out.pct && ((m = /\brisk(?:ing)? ?\$ ?([\d,.]+[km]?)/.exec(q)) || (m = /(?:\$ ?([\d,.]+[km]?)|\b([\d,.]+[km]?) ?(?:dollars?|usd|\$)) ?(?:of |at )?risk/.exec(q)))) out.cash = num(m[1] || m[2]);
+    if ((m = /(?:\bof|account(?: of)?|balance(?: of)?|equity(?: of)?) ?\$? ?([\d,.]+[km]?)\b/.exec(q)) || (m = /\$? ?([\d,.]+[km]?) ?(?:\$ ?)?(?:account|balance)/.exec(q))) out.account = num(thousands(m[1]));
+    if (!out.pct && ((m = /\brisk(?:ing)? ?\$ ?([\d,.]+[km]?)/.exec(q)) || (m = /\brisk(?:ing)? ([\d,.]+[km]?) ?(?:dollars?|usd|bucks|\$)/.exec(q)) || (m = /(?:\$ ?([\d,.]+[km]?)|\b([\d,.]+[km]?) ?(?:dollars?|usd|\$)) ?(?:of |at )?risk/.exec(q)))) out.cash = num(m[1] || m[2]);
     if ((m = /([\d.]+) ?-? ?pips?\b/.exec(q))) out.pips = +m[1];
-    else if ((m = /\$ ?([\d.]+) ?(?:point )?(?:stop|sl)\b/.exec(q)) || (m = /\b(?:stop|sl)(?: loss)?(?: of| is| at)? ?\$? ?([\d.]+)/.exec(q))) out.move = +m[1];
+    // the number after "stop" first: "risk $100 stop $5" was read as a $100 stop (24 Dec 2026); "$5 stop, $100 risk" keeps the number before it
+    else if ((m = /\b(?:stop|sl)(?: loss)?(?: of| is| at)? ?\$? ?(\d[\d,.]*)(?![\d,.]*[km%]?\b ?(?:dollars? |usd |\$ )?(?:at |of )?(?:risk(?!(?:ing)? ?\$? ?\d)|account|balance))(?![\d%km])/.exec(q)) || ((m = /(\d[\d,.]*) ?(?:\$|dollars?|usd|points?)?[ -]?(?:stop|sl)\b/.exec(q)) && !/\brisk(?:ing)? ?\$? ?$/.test(q.slice(0, m.index)))) out.move = num(m[1].replace(/[.,]+$/, ''));
+    if ((m = /\b(?:entry|enter|entering)(?: price)?(?: at| is| of)? ?\$? ?(\d[\d,.]*)/.exec(q))) out.entry = num(m[1].replace(/[.,]+$/, ''));
     return out;
   }
 
@@ -118,6 +121,7 @@
     if (/\bheadlines?\b/.test(q)) return { intent: 'heads', market: here || 'xau' };
     if (/\bred folders?\b|^what(?:'s| is|s) (?:on|coming(?: up)?|happening)(?: today| tomorrow)?$|^(?:tomorrow|what about tomorrow)$/.test(q)) return { intent: 'news', market: null, period: period, key: null };
     if ((m = /\b(fed|fomc|us|ecb|euro|boe|bank of england|uk|boj|japan|rba|boc|snb|rbnz)\b.*\b(?:interest |policy |base |funds )?rates?\b/.exec(q)) && !/\b(?:when|next|decision|meeting|exchange|inflation|unemployment|jobless|win)\b/.test(q)) return { intent: 'bank', key: RATE[m[1]] };
+    if ((m = /\b(fed|fomc|ecb|boe|bank of england|boj|bank of japan|rba|boc|bank of canada|snb|rbnz)\b/.exec(q)) && /\b(?:when|next)\b/.test(q) && /\b(?:meeting|decision|meets?|rates?|statement)\b/.test(q)) return { intent: 'news', market: null, period: period, key: { fed: 'fomc', 'bank of england': 'boe', 'bank of japan': 'boj', 'bank of canada': 'boc' }[m[1]] || m[1] };
     if (/^(?:what (?:is|are) (?:the )?)?interest rates?$/.test(q)) return { intent: 'bank', key: 'USD' };
     if (/\b(?:inflation|unemployment|jobless|retail sales|consumer sentiment)\b/.test(q) && !/\bwhen|next|release\b/.test(q)) return { intent: 'econ', key: /inflation/.test(q) ? 'cpi,corecpi,corepce' : /claims/.test(q) ? 'claims' : /unemploy|jobless/.test(q) ? 'unemp,payrolls' : /retail/.test(q) ? 'retail' : 'sentiment' };
     if (/\b(?:strongest|weakest|strong|weak|strength)\b.*\bcurrenc(?:y|ies)\b|\bcurrency strength\b/.test(q)) return { intent: 'strength' };
@@ -127,7 +131,8 @@
     if (/\b(?:best|worst|biggest) (?:trades?|win|loss|loser|winner)\b/.test(q)) return { intent: 'pick', worst: /worst|loss|loser/.test(q), period: period || 'month', market: market };
     if ((m = /^(?:show (?:me )?)?(?:what (?:were|are) )?(?:my |the |our )?(?:last|latest|recent) (?:(\d{1,2}) )?(?:closed )?trades?$/.exec(q))) return { intent: 'closed', n: Math.min(10, Math.max(1, +(m[1] || (/trade$/.test(q) ? 1 : 5)))), market: market };
     if (/\b(?:average|avg|typical) (?:win|loss|trade|r)\b/.test(q)) return { intent: 'results', period: period || 'month', market: market, more: true };
-    if (/^(?:am|are) (?:i|we) (?:winning|losing|up|down|in profit)\b|^how much (?:did|have) (?:we|i) (?:make|made|lose|lost|won|win)\b|^how many trades\b|^how did (?:obsidian|the bot) (?:do|go)\b|^how(?:'s| is| has) obsidian\b/.test(q)) return { intent: 'results', period: period || 'today', market: market };
+    if (/^(?:am|are) (?:i|we) (?:winning|losing|up|down|in profit)\b|^how much (?:did|have) (?:we|i) (?:make|made|lose|lost|won|win)\b|^did (?:we|i) (?:win|lose|make money)\b|^how many trades\b|^how did (?:obsidian|the bot) (?:do|go)\b|^how(?:'s| is| has) obsidian\b/.test(q)) return { intent: 'results', period: period || 'today', market: market };
+    if (/\b(?:markets?|forex|gold|trading|trade)\b.*\b(?:open|opens|closed?|trad\w+|hours)\b|\b(?:open|closed?)\b.*\b(?:markets?|forex|gold)\b/.test(q) && !/\b(?:open|close|closed) trades?\b|^(?:did|was|were|why|how)\b|\b(?:higher|lower|up|down)\b/.test(q) && (m = dayWord(q))) return { intent: 'session', on: m };
     if (/^how long (?:until|till|before|to)\b.*\b(?:open|opens|close|closes|session|london|new york|asia|tokyo)\b|^(?:is|are) (?:the )?(?:markets?|forex|gold market) (?:open|closed)|^what time is it\b|^when (?:does|do|is) (?:the )?(?:market|markets|london|new york|asia|tokyo)\b|^what time does\b.*\bopen/.test(q)) return { intent: 'session', clock: /what time is it/.test(q) };
     if (/^(?:calculate |work out |what |my )?(?:the |my )?(?:lot|position) size(?: should i use)?(?: (?:for|on) .+)?$/.test(q)) return { intent: 'size', market: market };
     return null;
@@ -135,7 +140,7 @@
   // a size asked in pieces: "size on gold" … "$100" … "stop 5"
   function sizeMore(q, last, market) {
     var bare = /^\$ ?([\d,.]+[km]?)$/.exec(q), a = bare ? { cash: num(bare[1]) } : sizeAsk('size stop ' + q.replace(/^(?:with |use |and )/, ''), market) || {}, out = { intent: 'size' }, got = false;
-    ['market', 'pct', 'account', 'cash', 'pips', 'move'].forEach(function (k) { if (a[k]) got = true; if (a[k] || last[k]) out[k] = a[k] || last[k]; });
+    ['market', 'pct', 'account', 'cash', 'pips', 'move', 'entry'].forEach(function (k) { if (a[k]) got = true; if (a[k] || last[k]) out[k] = a[k] || last[k]; });
     if (a.pips) delete out.move; if (a.move) delete out.pips;
     return got ? out : null;
   }
@@ -161,9 +166,10 @@
     if (/^(?:brief(?: me)?|(?:daily |morning )?briefing|good (?:morning|afternoon|evening)|catch me up|what'?s (?:up|happening|going on)|status(?: update)?|update me|anything i should know)$/.test(q)) return { intent: 'brief' };
     if (/\b(?:bot|system|desk|council|mirror|feeds?|data)\b.*\b(?:ok|okay|running|alive|working|healthy|health|up|down|status)\b|^(?:system |desk )?health$|^is (?:everything|it all) (?:ok|okay|running|working)$/.test(q)) return { intent: 'health' };
     if (/\b(?:open|running|live|active|current) (?:trades?|positions?)\b|\b(?:trades?|positions?) (?:are )?(?:open|running)\b|^what(?:'s| is) open$|^(?:any|my) (?:open )?(?:trades|positions)$/.test(q)) return { intent: 'open', market: market };
-    if (/\b(?:how (?:did|are|have) (?:we|i|the desk|you) (?:do|doing|done)|results?|p ?&? ?l|pnl|performance|how much (?:did|have) (?:we|i) (?:made?|lost?)|win rate|score)\b/.test(q) && !/backtest|test|run\b/.test(q)) return { intent: 'results', period: period || 'today', market: market };
+    if (/\b(?:how (?:did|are|have) (?:we|i|the desk|you) (?:do|doing|done)|results?|p ?&? ?l|pnl|performance|how much (?:did|have) (?:we|i) (?:made?|lost?)|win rate|score)\b/.test(q) && !/backtest|test|run\b/.test(q)) return { intent: 'results', period: period || (/win rate/.test(q) ? 'month' : 'today'), market: market };
     if (/\b(?:news|calendar|releases?|events?|cpi|nfp|fomc|pce|ppi|gdp)\b/.test(q)) return { intent: 'news', market: market, period: period, key: (/\b(cpi|nfp|fomc|pce|ppi|gdp)\b/.exec(q) || [])[1] || null };
     if (/\b(?:sessions?|london|new york|asia|tokyo|market hours)\b.*\b(?:open|close|closed|time|now|when)\b|\b(?:is|when does) (?:london|new york|asia|tokyo)\b|^sessions?$|what session/.test(q)) return { intent: 'session' };
+    if (market && /^(?:how|what) (?:did|was)\b/.test(q) && /\b(?:do|did|close|closed|finish|end|move|was)\b/.test(q) && (period === 'yesterday' || /\blast week\b/.test(q))) return { intent: 'past', market: market, week: /\blast week\b/.test(q) };
     if (market && /\b(?:levels?|support|resistance|high|low|highs|lows|range|pdh|pdl)\b/.test(q)) return { intent: 'levels', market: market };
     if (market && /\b(?:trend|bias|direction|structure|bullish|bearish)\b/.test(q)) return { intent: 'trend', market: market };
     if (market && /\b(?:cot|positioning|positioned|speculators)\b/.test(q)) return { intent: 'cot', market: market };
@@ -175,6 +181,7 @@
     return null;
   }
 
+  var COT = { xau: 'gold', xag: 'silver', eurusd: 'eur', gbpusd: 'gbp', audusd: 'aud', nzdusd: 'nzd', usdjpy: 'jpy', usdcad: 'cad', usdchf: 'chf', nas100: 'nq', spx500: 'es' };   // the positioning file's own names
   var name = function (k) { return M[k] ? M[k][0] : String(k || '').toUpperCase(); };
   var px = function (k, v) { var d = M[k] ? M[k][2] : 2; return Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); };
   var rr = function (v) { return (v > 0.004 ? '+' : v < -0.004 ? '−' : '') + Math.abs(v).toFixed(2) + 'R'; };
@@ -199,7 +206,7 @@
     if (!a.length) return label + (period === 'yesterday' ? ': no paper trade closed.' : ': no paper trade has closed yet.');
     var R = 0, won = 0, best = -Infinity, worst = Infinity;
     a.forEach(function (r) { var v = +r.R; R += v; if (v > 0) won++; best = Math.max(best, v); worst = Math.min(worst, v); });
-    return label + ': ' + rr(R) + ' on ' + pl(a.length, 'closed trade') + ', ' + won + ' won. Best ' + rr(best) + ', worst ' + rr(worst) + '.' + (more ? ' ' + averages(a) : '') + ' Obsidian forward paper record, before costs.';
+    return label + ': ' + rr(R) + ' on ' + pl(a.length, 'closed trade') + ', ' + won + ' won (' + Math.round(100 * won / a.length) + '%). Best ' + rr(best) + ', worst ' + rr(worst) + '.' + (more ? ' ' + averages(a) : '') + ' Obsidian forward paper record, before costs.';
   }
   function averages(a) {
     var W = a.filter(function (r) { return +r.R > 0; }), L = a.filter(function (r) { return +r.R < 0; }), av = function (x) { return x.reduce(function (s, r) { return s + +r.R; }, 0) / x.length; };
@@ -214,22 +221,41 @@
       return '• ' + (+r.side > 0 ? 'Buy ' : 'Sell ') + name(k) + ' at ' + px(k, r.entry) + ', stop ' + px(k, r.stop) + (r.target ? ', target ' + px(k, r.target) : '') + (r['float'] != null ? ' · ' + rr(+r['float']) : '');
     }).join('\n') + (a.length > 8 ? '\n…and ' + (a.length - 8) + ' more.' : '');
   }
+  // the announced dates of the big releases after the weekly calendar's last day (UTC; copied from council/events.mjs, kept equal by
+  // tests/pet-desk.test.mjs): that calendar holds one week, so "when is CPI" had no answer for most of a month
+  var SCHED = [
+    ['USD|CPI', '2027-01-13T13:30 2027-02-11T13:30 2027-03-10T13:30 2027-04-13T12:30 2027-05-12T12:30 2027-06-10T12:30 2027-07-14T12:30 2027-08-11T12:30 2027-09-14T12:30 2027-10-14T12:30 2027-11-10T13:30 2027-12-10T13:30'],
+    ['USD|Non-Farm Payrolls', '2027-01-08T13:30 2027-02-05T13:30 2027-03-05T13:30 2027-04-02T12:30 2027-05-07T12:30 2027-06-04T12:30 2027-07-02T12:30 2027-08-06T12:30 2027-09-03T12:30 2027-10-08T12:30 2027-11-05T12:30 2027-12-03T13:30'],
+    ['USD|FOMC rate decision', '2027-01-27T19:00 2027-03-17T18:00 2027-04-28T18:00 2027-06-09T18:00 2027-07-28T18:00 2027-09-15T18:00 2027-11-17T19:00'],
+    ['USD|PCE price index', '2027-01-28T13:30 2027-02-25T13:30 2027-03-31T12:30 2027-04-29T12:30 2027-05-27T12:30 2027-06-25T12:30 2027-07-29T12:30 2027-08-25T12:30 2027-09-30T12:30 2027-10-28T12:30 2027-11-24T13:30 2027-12-22T13:30'],
+    ['EUR|ECB rate decision', '2027-02-04T13:15 2027-03-18T13:15 2027-04-29T12:15 2027-06-10T12:15 2027-07-22T12:15 2027-09-09T12:15 2027-10-28T12:15 2027-12-16T13:15'],
+    ['JPY|BoJ rate decision (time varies)', '2027-01-22T03:00 2027-03-18T03:00 2027-04-28T03:00 2027-06-11T03:00 2027-07-22T03:00 2027-09-22T03:00 2027-10-29T03:00 2027-12-17T03:00']
+  ];
+  function withSched(events) {
+    var end = (events || []).reduce(function (m, e) { return Math.max(m, Date.parse(e && e.at) || 0); }, 0), out = (events || []).slice();
+    SCHED.forEach(function (r) { r[1].split(' ').forEach(function (t) { t += ':00Z'; if (Date.parse(t) > end + 6 * 36e5) out.push({ key: r[0], at: t, sched: true }); }); });
+    return out;
+  }
+  // the release a word names ("fed meeting", "jobs report"), as a test on the calendar's own titles
+  var RELEASE = { nfp: 'non-farm|nonfarm', fomc: 'fomc|federal funds', ecb: 'ecb|main refinancing', boj: 'boj', boe: 'official bank rate|boe', rba: 'cash rate|rba', boc: 'overnight rate|boc', snb: 'snb', rbnz: 'official cash rate|rbnz' };
+  var isRelease = function (key, title) { return !key || new RegExp(RELEASE[key] || key, 'i').test(title || ''); };
   function upcoming(events, now, ask) {
     var cur = ask.market && M[ask.market] ? [M[ask.market][4] || 'USD'].concat(M[ask.market][5] === 100000 ? [ask.market.slice(0, 3).toUpperCase()] : []) : null;
-    var d0 = span('today', now)[0], from = ask.period === 'tomorrow' ? d0 + 864e5 : now - 30 * 6e4, to = ask.period === 'today' ? d0 + 864e5 : ask.period === 'tomorrow' ? d0 + 2 * 864e5 : Infinity;
+    var d0 = span('today', now)[0], from = ask.period === 'tomorrow' ? d0 + 864e5 : now - 30 * 6e4, to = ask.period === 'today' ? d0 + 864e5 : ask.period === 'tomorrow' ? d0 + 2 * 864e5 : ask.period === 'week' ? span('week', now)[0] + 7 * 864e5 : ask.period === 'month' ? Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth() + 1, 1) : Infinity;
     return (Array.isArray(events) ? events : []).filter(function (e) {
       var t = Date.parse(e && e.at), parts = String((e && e.key) || '').split('|');
-      return t >= from && t < to && (!cur || cur.indexOf(parts[0]) >= 0) && (!ask.key || new RegExp({ nfp: 'non-farm|nonfarm', fomc: 'fomc|federal funds' }[ask.key] || ask.key, 'i').test(parts[1] || ''));
+      return t >= from && t < to && (!cur || cur.indexOf(parts[0]) >= 0) && isRelease(ask.key, parts[1]);
     }).sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); });
   }
   function eventLine(e, now) {
     var p = String(e.key).split('|'), t = Date.parse(e.at), left = (t - now) / 6e4;
-    return p[0] + ' ' + p[1] + ' · ' + clock(t) + (left > 0 ? ' (in ' + hm(left) + ')' : ' (just out)') + (e.actual != null ? ' · actual ' + e.actual : '') + (e.forecast ? ' · forecast ' + e.forecast : '') + (e.previous ? ' · previous ' + e.previous : '');
+    return p[0] + ' ' + p[1] + ' · ' + (left > 6 * 1440 ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }) + ', ' : '') + clock(t) + (left > 0 ? ' (in ' + hm(left) + ')' : ' (just out)') + (e.actual != null ? ' · actual ' + e.actual : '') + (e.forecast ? ' · forecast ' + e.forecast : '') + (e.previous ? ' · previous ' + e.previous : '');
   }
   function newsText(events, now, ask) {
     var a = upcoming(events, now, ask);
-    if (!a.length) return 'I see no matching release on the desk’s calendar' + (ask.period === 'today' ? ' for the rest of today' : ask.period === 'tomorrow' ? ' for tomorrow (UTC)' : '') + '.';
-    return (ask.key || a.length === 1 ? 'Next' : 'Coming up') + ':\n' + a.slice(0, ask.key ? 1 : 4).map(function (e) { return '• ' + eventLine(e, now); }).join('\n');
+    if (!a.length) return 'I see no matching release on the desk’s calendar' + (ask.period === 'today' ? ' for the rest of today' : ask.period === 'tomorrow' ? ' for tomorrow (UTC)' : ask.period === 'week' ? ' for the rest of this week' : ask.period === 'month' ? ' for the rest of this month' : '') + '.';
+    a = a.slice(0, ask.key ? 1 : 4);
+    return (ask.key || a.length === 1 ? 'Next' : 'Coming up') + ':\n' + a.map(function (e) { return '• ' + eventLine(e, now); }).join('\n') + (!ask.key && a.some(function (e) { return e.sched; }) ? '\nPast this week I only have the announced dates of the biggest releases.' : '');
   }
   // each session's UTC hours on date d from the city's own clock; the same function as the Desk's window.msSess (tests/session-hours.test.mjs)
   var sess = function (d) {
@@ -249,6 +275,20 @@
       var on = s[1] > s[2] ? h >= s[1] || h < s[2] : h >= s[1] && h < s[2];
       return s[0] + ': ' + (on ? 'open, closes in ' + hm(left(s[2])) : 'opens in ' + hm(left(s[1])));
     }).join('\n') + '\nOther holidays are not counted.';
+  }
+  // a day named in a question about opening hours, and what forex and gold do on it (24 Dec 2026: "is the market open on Christmas" gave today's sessions)
+  var WD = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  function dayWord(q) {
+    var m = /\bchristmas eve\b/.test(q) ? '12-24' : /\b(?:christmas|xmas)\b/.test(q) ? '12-25' : /\bboxing day\b/.test(q) ? '12-26' : /\bnew year'?s? eve\b/.test(q) ? '12-31' : /\bnew year/.test(q) ? '1-1' : /\btomorrow\b/.test(q) ? 'tomorrow' : null;
+    return m || (/\b(?:sun|mon|tues|wednes|thurs|fri|satur)day\b/.exec(q) || [null])[0];
+  }
+  function dayHours(on, now) {
+    var d = new Date(now), d0 = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()), md = /^(\d+)-(\d+)$/.exec(on);
+    if (on === 'tomorrow') d0 += 864e5; else if (md) { var y = d.getUTCFullYear(), t = Date.UTC(y, md[1] - 1, +md[2]); d0 = t < d0 ? Date.UTC(y + 1, md[1] - 1, +md[2]) : t; } else d0 += (WD.indexOf(on) - d.getUTCDay() + 7) % 7 * 864e5;
+    var wd = new Date(d0).getUTCDay(), hol = shut(new Date(d0 + 432e5)), eve = shut(new Date(d0 + 432e5 + 864e5)), lab = new Date(d0).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+    var sunday = 'on Sunday at 17:00 in New York';
+    return lab + (wd === 6 ? ': forex and gold are closed for the weekend. They reopen ' + sunday + '.' : hol && wd > 0 ? ' is ' + hol + ': forex and gold are closed. They reopen ' + (wd === 5 ? sunday : 'that evening at 17:00 in New York') + '.'
+      : wd === 0 ? ': forex and gold are closed until 17:00 in New York' + (eve ? ', and stay closed that evening for ' + eve : '') + '.' : ': forex and gold are open' + (wd === 5 ? ' until 17:00 in New York, then closed for the weekend' : eve ? ' until 17:00 in New York at the latest, then closed for ' + eve : '') + '.') + ' Share index markets keep their own holidays, and brokers can close early.';
   }
   // the next opening of a session, for a reminder; a weekend day is skipped
   function opens(city, now) {
@@ -298,6 +338,14 @@
       + '\n• A normal day moves about ' + px(k, atr) + ' (14-day ATR); ' + (was || 'today has') + ' used ' + Math.round((b.high - b.low) / atr * 100) + '% of it.';
   }
 
+  // a day or a week that is over: its close against the close before it, and its range
+  function pastText(k, d, now, week) {
+    var t0 = span('today', now)[0] / 1000, a = week ? span('week', now)[0] / 1000 - 7 * 86400 : t0 - 86400, z = week ? a + 7 * 86400 : t0;
+    var i = d.findIndex(function (x) { return x.time >= a && x.time < z; }), L = d.filter(function (x) { return x.time >= a && x.time < z; });
+    if (!L.length) return name(k) + ' did not trade ' + (week ? 'last week' : 'yesterday') + ' (UTC).'; if (i < 1) return 'I don’t have enough candles for that.';
+    var c = L[L.length - 1].close, ch = (c / d[i - 1].close - 1) * 100;
+    return name(k) + ' closed ' + (week ? 'last week' : 'yesterday') + ' at ' + px(k, c) + ', ' + (ch >= 0 ? 'up ' : 'down ') + Math.abs(ch).toFixed(2) + '% on the ' + (week ? 'week' : 'day') + '. Range ' + px(k, Math.min.apply(null, L.map(function (x) { return x.low; }))) + ' – ' + px(k, Math.max.apply(null, L.map(function (x) { return x.high; }))) + '. OANDA mid price; days run on UTC.';
+  }
   var atrOf = function (d) { var n = d.slice(-15, -1); return n.reduce(function (s, x, i) { var c = i ? n[i - 1].close : x.open; return s + Math.max(x.high - x.low, Math.abs(x.high - c), Math.abs(x.low - c)); }, 0) / n.length; };
   function rangeLine(k, d, now) {
     var b = d[d.length - 1], was = oldDay(b, now), r = b.high - b.low, a = atrOf(d), u = r / a;
@@ -342,7 +390,7 @@
     if (a.intent === 'say') return CHAT[a.key][1];
     if (a.intent === 'calm') return 'Step away before the next click. A loss is paid for; the trade taken to win it back is the expensive one.\n• Stop for today after two or three losses in a row. The market opens again tomorrow.\n• Write down the last trade in the Journal: was it your setup, or a reaction?\n• Come back with half the size until one trade has gone by the plan.\nSay “remind me in 30 minutes to look again” and I keep the time for you.';
     if (a.intent === 'term') {
-      var ev0 = /^(?:cpi|pce|ppi|nfp\||fomc|gdp)/.test(TERMS[a.key][0]) ? await json('macro/events.json') : null, nx = Array.isArray(ev0) ? upcoming(ev0, now, { key: TERMS[a.key][0].split('|')[0] })[0] : null;
+      var ev0 = /^(?:cpi|pce|ppi|nfp\||fomc|gdp)/.test(TERMS[a.key][0]) ? await json('macro/events.json') : null, nx = Array.isArray(ev0) ? upcoming(withSched(ev0), now, { key: TERMS[a.key][0].split('|')[0] })[0] : null;
       return TERMS[a.key][1] + (nx ? '\nNext: ' + eventLine(nx, now) : '');
     }
     if (a.intent === 'argue') {
@@ -383,7 +431,7 @@
     if (a.intent === 'econ') {
       var us = await json('macro/us-economy.json'); if (!us || !us.econ) return none('the US figures');
       var mo = function (s, f) { return new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', { day: f === 'w' ? 'numeric' : undefined, month: 'long', year: 'numeric', timeZone: 'UTC' }); }, un = function (e, v) { return v == null ? 'none' : (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US') + (e.unit === '%' ? '%' : e.unit === 'k' ? ' thousand' : e.unit === 'm' ? ' million' : ''); };
-      return 'United States:\n' + a.key.split(',').filter(function (k) { return us.econ[k]; }).map(function (k) { var e = us.econ[k]; return '• ' + e.label + ' (' + e.sub + '): ' + un(e, e.v) + ' in ' + mo(e.date, e.f) + ', ' + un(e, e.prev) + ' the time before'; }).join('\n') + '\nLatest revised figures from FRED.';
+      return 'United States:\n' + a.key.split(',').filter(function (k) { return us.econ[k]; }).map(function (k) { var e = us.econ[k]; return '• ' + e.label + ' (' + e.sub + '): ' + un(e, e.v) + (e.f === 'w' ? ' in the week to ' : ' in ') + mo(e.date, e.f) + ', ' + un(e, e.prev) + ' the time before'; }).join('\n') + '\nLatest revised figures from FRED.';
     }
     if (a.intent === 'strength') {
       var P = [['eurusd', 'EUR', 1], ['gbpusd', 'GBP', 1], ['audusd', 'AUD', 1], ['nzdusd', 'NZD', 1], ['usdjpy', 'JPY', -1], ['usdcad', 'CAD', -1], ['usdchf', 'CHF', -1]];
@@ -405,6 +453,7 @@
       var pk = closedIn(dk.records, a.period, a.market, now).sort(function (x, y) { return a.worst ? x.R - y.R : y.R - x.R; })[0], lab = span(a.period, now)[2];
       return pk ? lab + '’s ' + (a.worst ? 'worst' : 'best') + ' trade:\n' + tradeRow(pk) + '\nObsidian forward paper record, before costs.' : lab + ': no paper trade closed.';
     }
+    if (a.intent === 'session' && a.on) return dayHours(a.on, now);
     if (a.intent === 'session') return (a.clock ? ['New York', 'London', 'Tokyo'].map(function (c) { return c + ' ' + new Date(now).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: { 'New York': 'America/New_York', London: 'Europe/London', Tokyo: 'Asia/Tokyo' }[c] }); }).join(' · ') + '\n' : '') + sessions(now);
     if (a.intent === 'movers') {
       var keys = ['xau', 'xag', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'nas100', 'spx500', 'wtico'];
@@ -417,8 +466,9 @@
       if (!d || !d.records) return none('the Obsidian trades');
       return a.intent === 'open' ? openTrades(d.records, a.market) : results(d.records, a.period || 'today', a.market, now, a.more);
     }
-    if (a.intent === 'news') { var ev = await json('macro/events.json'); return Array.isArray(ev) ? newsText(ev, now, a) : none('the calendar'); }
+    if (a.intent === 'news') { var ev = await json('macro/events.json'); return Array.isArray(ev) ? newsText(withSched(ev), now, a) : none('the calendar'); }
     if (a.intent === 'price' || a.intent === 'levels') { var b = await daily(a.market); return b ? (a.intent === 'price' ? priceText : levelsText)(a.market, b, now) : none('the ' + name(a.market) + ' candles'); }
+    if (a.intent === 'past') { var bp = await daily(a.market); return bp ? pastText(a.market, bp, now, a.week) : none('the ' + name(a.market) + ' candles'); }
     if (a.intent === 'trend') {
       var sn = await json('snapshot.json'), t = sn && sn.markets && sn.markets[a.market] && sn.markets[a.market].trend;
       if (!t) return 'The desk doesn’t read a trend for ' + name(a.market) + '. Open it in Charts Pro to mark the structure.';
@@ -426,10 +476,10 @@
       return name(a.market) + ' structure as the desk reads it: daily ' + say(t['1d']) + ', 4-hour ' + say(t['4h']) + ', 1-hour ' + say(t['1h']) + '. A reading of what has happened, not a forecast.';
     }
     if (a.intent === 'cot') {
-      var c = await json('macro/cot.json'), x = c && (c.markets || []).find(function (y) { return y.k === a.market; });
+      var ck = COT[a.market] || a.market, c = await json('macro/cot.json'), x = c && (c.markets || []).find(function (y) { return y.k === ck; });
       if (!c) return none('the positioning file');
       if (!x) return 'There is no positioning figure for ' + name(a.market) + ' on the desk.';
-      return name(a.market) + ' positioning (' + x.who + ', as of ' + x.asOf + '): net ' + Number(x.net).toLocaleString('en-US') + ' contracts, ' + (x.chg1 >= 0 ? '+' : '') + Number(x.chg1).toLocaleString('en-US') + ' on the week. Background only: the desk’s study found no edge in it.';
+      return name(a.market) + ' positioning (' + x.who + ', as of ' + x.asOf + '): net ' + Number(x.net).toLocaleString('en-US') + ' contracts, ' + (x.chg1 >= 0 ? '+' : '') + Number(x.chg1).toLocaleString('en-US') + ' on the week.' + (/^usd/.test(a.market) ? ' The futures are on the ' + a.market.slice(3).toUpperCase() + ' itself: a net short there leans to a higher ' + name(a.market) + '.' : '') + ' Background only: the desk’s study found no edge in it.';
     }
     if (a.intent === 'health') {
       var h = await json('health.json');
@@ -437,12 +487,21 @@
       return (h.brief.status === 'ok' ? 'The last health check was clean.' : 'The last health check found problems: ' + h.brief.line) + '\nChecked ' + hm((now - Date.parse(h.at)) / 6e4) + ' ago.';
     }
     if (a.intent === 'size') {
-      var s = positionSize(a);
+      var s = positionSize(a), at = '';
       if (typeof s === 'string') return s;
-      if (s.quote === 'USD') return sizeText(s, 1);
+      // "stop at 3,640" is a price, not a distance: measured from the entry given, else from the price now
+      if (a.move) {
+        var pj = a.entry ? null : await safe(deps.bars(a.market, '1h', 2)), from = a.entry || (pj && pj.bars && pj.bars.length && pj.bars[pj.bars.length - 1].close);
+        if (from && a.move > from * 0.5) {
+          var gap = Math.abs(from - a.move); if (!(gap > 0)) return 'The stop is at the entry. Give me a stop some distance away.';
+          at = 'Stop at ' + px(a.market, a.move) + (a.entry ? ', entry ' + px(a.market, from) : ', measured from the price now, ' + px(a.market, from)) + '.\n';
+          s = positionSize(Object.assign({}, a, { move: gap }));
+        }
+      }
+      if (s.quote === 'USD') return at + sizeText(s, 1);
       var leg = M[s.quote.toLowerCase() + 'usd'] ? [s.quote.toLowerCase() + 'usd', false] : ['usd' + s.quote.toLowerCase(), true];
       var lj = await safe(deps.bars(leg[0], '1h', 2)), last = lj && lj.bars && lj.bars.length && lj.bars[lj.bars.length - 1].close;
-      return last ? sizeText(s, leg[1] ? 1 / last : last) : none('the exchange rate I need for ' + s.quote);
+      return last ? at + sizeText(s, leg[1] ? 1 / last : last) : none('the exchange rate I need for ' + s.quote);
     }
     if (a.intent === 'brief') {
       var got = await Promise.all([json('obsidian/desk.json'), json('macro/events.json'), json('health.json'), daily('xau')]);
@@ -491,7 +550,7 @@
   // the member's own open trades as the Desk last read them (assets/desk-guard.js): markets and sides only, this device, at most 20 minutes old
   function held(now) { try { var h = JSON.parse(root.localStorage.getItem('mxHeld') || 'null'), u = JSON.parse(root.localStorage.getItem('ms-acct') || 'null'); return h && u && h.u === u.u && now - h.at < 20 * 6e4 && Array.isArray(h.list) ? h.list.filter(function (x) { return Array.isArray(x) && M[x[0]]; }) : []; } catch (e) { return []; } }
 
-  var api = Object.freeze({ against: against, called: function (k) { return Object.prototype.hasOwnProperty.call(M, k) ? name(k) : k; }, marketIn: marketIn, parse: parse, run: run, headsUp: headsUp, next: next, opens: opens, mood: mood, small: function (a) { return !!a && (a.intent === 'calm' || (a.intent === 'say' && !/mid prices|dollar index|crypto prices/.test(CHAT[a.key][1]))); }, results: results, sessions: sessions, markets: M });
+  var api = Object.freeze({ against: against, called: function (k) { return Object.prototype.hasOwnProperty.call(M, k) ? name(k) : k; }, marketIn: marketIn, parse: parse, run: run, headsUp: headsUp, next: next, withSched: withSched, isRelease: isRelease, thousands: thousands, opens: opens, mood: mood, small: function (a) { return !!a && (a.intent === 'calm' || (a.intent === 'say' && !/mid prices|dollar index|crypto prices/.test(CHAT[a.key][1]))); }, results: results, sessions: sessions, markets: M });
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   var cache = {};

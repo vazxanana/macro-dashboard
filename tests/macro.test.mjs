@@ -76,6 +76,9 @@ test('target day: the next weekday candle that opens after now', () => {
   assert.equal(M.iso(M.targetDay(NOW)), '2026-11-09');                                    // Friday evening → Monday
   assert.equal(M.iso(M.targetDay(Date.UTC(2026, 10, 9, 0, 0, 1) / 1000)), '2026-11-10');  // Monday just after the open → Tuesday
   assert.equal(M.iso(M.targetDay(Date.UTC(2026, 10, 8, 12) / 1000)), '2026-11-09');       // Sunday → Monday
+  // 25 December and 1 January are an evening hour of trading, not a day to forecast (24 Dec 2026)
+  assert.equal(M.iso(M.targetDay(Date.UTC(2026, 11, 23, 12) / 1000)), '2026-12-24'); assert.equal(M.iso(M.targetDay(Date.UTC(2026, 11, 24, 12) / 1000)), '2026-12-28');
+  assert.equal(M.iso(M.targetDay(Date.UTC(2026, 11, 31, 22) / 1000)), '2027-01-04'); assert.equal(M.iso(M.targetDay(Date.UTC(2024, 11, 24, 22) / 1000)), '2024-12-26');
 });
 
 test('no look-ahead: features ignore FRED values inside the publication lag and candles from the target day on', () => {
@@ -285,4 +288,11 @@ test('veteran challengers: 4-week readings ride the replay with no weight; lesso
   assert.deepEqual(M.lessons([], { v_ry4w: proven, ry: { n: 400, hit: 0.6, t: 4, proven: true } }, 0).active, []);
   assert.deepEqual(M.lessons([], { v_ry4w: { n: 20, hit: 0.9, t: 3.6, proven: true } }, 0).active, []);
   assert.equal(M.LESSON.provenT, 3);
+});
+
+test('the macro composite says why it votes against its own percentage', () => {
+  const D = Date.UTC(2026, 11, 24) / 1000, ry = (bias, score, level, dir) => ({ bias, score, level, dir, chg: 0 }), d = (f) => M.drivers({ D, trend: {}, vol: {}, last: {}, ...f }).list.find((x) => x.k === 'macro');
+  const a = d({ ry: ry('bear', 0, 2.86, 'rising'), dxy: 106.3, vix: 17 }); assert.equal(a.v, -1); assert.match(a.detail, /^55% gold-supportive, DXY ≈ 106\.3; against gold, because real yields and the dollar are$/);
+  const b = d({ ry: ry('bear', 4, 1.2, 'rising'), dxy: 98, vix: 17 }); assert.equal(b.v, 0); assert.match(b.detail, /no vote, because real yields are against gold$/);
+  const c = d({ ry: ry('bull', 10, 0.4, 'falling'), dxy: 98, vix: 17 }); assert.equal(c.v, 1); assert.ok(!/because/.test(c.detail), c.detail);
 });

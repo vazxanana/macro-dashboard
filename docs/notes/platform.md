@@ -1921,6 +1921,32 @@ A hundred everyday sentences were tried: about 6 in 10 found no answer of its ow
   close to slits asleep, turn green on a result and red on a fault. The "Skin" button goes on to the bubbles and the original (`aureum.pet.skin.v2`, so everyone starts
   on ink once). It is light enough to run without a graphics card; still with reduced motion or "Quiet FX".
 
+## Batch 95: links in phone alerts, and a trade on its own market's candles (24 Dec 2026)
+What was wrong, each checked against the code and, where noted, against the live data of 24 Dec 2026:
+- **Phone alerts opened a dead page.** `council/alerts.mjs` `DASH` (the link of every trade alert, and the "Dashboard" button) still named the
+  GitHub Pages copy, removed on 17 Nov 2026. It is now `https://aureumdesk.co.uk/#council`. The edge-decay alert no longer sends the reader to
+  the Council's Research tab (gone since 3 Dec); it says the daily digest keeps naming the system.
+- **Live, "See the chart"**: a US2000 trade opened on the Dow's candles, and DE40, UK100, JP225 and oil trades on none. The broker's market
+  names now come from one table, the same in `live.html` (`siteKey`), the Journal (`assets/ms-tj.js` `mktOf`) and Charts Pro
+  (`assets/cp-plus.js` `marketOf`, whose "Your trades" missed the same markets and names such as USDJPYm). A test compares the three. A market
+  the site has no candles for says so. Gold in euros and in pounds is known to all three.
+- **Live, the order list**: a closed trade whose result had not been read said "Closed" and "Not closed yet" on one line. It shows the result
+  kept on the bot's own record, else "Result not read yet". An order just sent reads "Sending", not a code.
+- **Trade review**: "Connect GitHub (Loss review card)" named a card removed on 3 Dec; it names the ICT desk's Saving card, which holds the
+  same connection. An unused GitHub reader (`ghFile`) with the same dead instruction is gone.
+
+Not tried: a real phone message, or a real cTrader account with such a trade.
+
+## Batch 96: which market a headline is about, and the stopped-council alert (24 Dec 2026)
+- `api/_desk-knowledge.js` matched the START of a word: a headline on France or San Francisco counted as the Swiss franc, and Goldman Sachs
+  as gold. Names now match as whole words (plural allowed), with the country words that were missing (German, British, UK, Japanese,
+  Australian, U.S. inflation / jobs / stocks). Gold ETF flows no longer count as bitcoin.
+- A pair written as one word (EURUSD, gbpjpy, xauusd) names both currencies in "Ask the desk"; before, it named none and the answer fell
+  back on the page's own market.
+- `council/health.mjs`: the "council stopped" phone alert said a Vercel runner takes over on its own. That runner was removed on
+  17 Nov 2026. The alert now says that only GitHub's timer restarts it, which can take hours.
+- Checked, no fault: password-guess counting uses the address Cloudflare reports (`cloudflare/src/adapter.mjs` overwrites the client's own header).
+
 ## Phone notifications with the site closed (24 Dec 2026, number 3 of the owner's best ten)
 Web Push again (the first one went on 17 Nov 2026 in "Simplified"), smaller and without a package or a key to set up.
 - **Server**: `api/push.js` (on, off, test, the page's price alerts) and `api/_webpush.js` (RFC 8291 encryption, RFC 8292 signature, checked against the RFC's own example).

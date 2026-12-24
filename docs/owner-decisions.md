@@ -1463,3 +1463,17 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
 - **What it does**: one trade on the chart is copied to every demo account you switch on, each sized by its own risk, with a daily loss limit for each account.
 - **What is open**: rule 2 lets only the named bot jobs trade a live account. Placing trades by hand on one needs your explicit yes, and which account.
 - **Recommended**: use it on demo for a week or two first; how the real broker answers these orders has not been seen yet.
+
+### [ ] 74. Obsidian on futures prop firm accounts (24 Dec 2026)
+
+- **Status (24 Dec 2026): built, waiting for your first run in NinjaTrader.** Owner: "Lets build the connections", after the report on prop firms that
+  allow bots.
+- **What it is**: `ninjatrader/AureumFuturesBridge.cs`, a program for your own NinjaTrader 8. It places Obsidian's gold and Nasdaq trades on the simulated
+  accounts you name (evaluations and sim-funded). It starts in dry run.
+- **What it does not do**: trade a live account. If a firm moves you to one, that is a new decision.
+- **Yours to do**: ask each firm in writing whether the bot is allowed, and try it on one account before buying a bundle.
+- **More connections (24 Dec 2026)**: owner: "Keep getting more connections". Added `topstep/AureumTopstepBridge.mjs` for Topstep's Trading Combine and
+  Express Funded accounts (your own computer only, Topstep bans servers), and prop firm limits in `mt5/ObsidianBridge.mq5` for CFD firms on MetaTrader 5.
+- **And two more (24 Dec 2026)**: owner: "Keep adding more connections". Added `ctrader/ObsidianBridge.cs` (a cBot for cTrader accounts, FTMO among
+  them) and `tradelocker/AureumTradeLockerBridge.mjs` (DNA Funded among them). Both refuse live accounts. FTMO Futures runs on NinjaTrader, so the
+  first bridge covers it.
