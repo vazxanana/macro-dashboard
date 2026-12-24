@@ -1,7 +1,7 @@
 {
  "study": "obsidian-forward",
  "start": "2026-12-03",
- "dataEnd": "2026-12-23T11:49:39.000Z",
+ "dataEnd": "2026-12-24T11:53:41.000Z",
  "rules": [
   "g1",
   "g2",
@@ -12,44 +12,44 @@
   "l8",
   "l9"
  ],
- "n": 98,
- "wins": 38,
- "net": 0.052,
- "total": 5.09,
- "gross": 6.57,
- "dayT": 0.38,
+ "n": 103,
+ "wins": 40,
+ "net": 0.068,
+ "total": 6.99,
+ "gross": 8.58,
+ "dayT": 0.5,
  "byRule": {
   "g1": {
-   "n": 28,
-   "wins": 12,
-   "net": 0.034,
-   "total": 0.94,
-   "gross": 1.16,
-   "dayT": 0.12
+   "n": 29,
+   "wins": 13,
+   "net": 0.101,
+   "total": 2.93,
+   "gross": 3.16,
+   "dayT": 0.38
   },
   "g2": {
-   "n": 21,
-   "wins": 8,
-   "net": 0.147,
-   "total": 3.08,
-   "gross": 3.33,
-   "dayT": 0.43
+   "n": 22,
+   "wins": 9,
+   "net": 0.23,
+   "total": 5.06,
+   "gross": 5.33,
+   "dayT": 0.69
   },
   "g3": {
-   "n": 16,
+   "n": 17,
    "wins": 7,
-   "net": 0.009,
-   "total": 0.15,
-   "gross": 0.25,
-   "dayT": 0.05
+   "net": -0.051,
+   "total": -0.86,
+   "gross": -0.75,
+   "dayT": -0.29
   },
   "f1": {
-   "n": 14,
+   "n": 15,
    "wins": 3,
-   "net": -0.171,
-   "total": -2.4,
-   "gross": -2,
-   "dayT": -0.35
+   "net": -0.23,
+   "total": -3.45,
+   "gross": -3,
+   "dayT": -0.49
   },
   "l8": {
    "n": 8,
@@ -60,17 +60,17 @@
    "dayT": 0.04
   },
   "l9": {
-   "n": 11,
+   "n": 12,
    "wins": 6,
-   "net": 0.278,
-   "total": 3.06,
-   "gross": 3.21,
-   "dayT": 0.97
+   "net": 0.254,
+   "total": 3.04,
+   "gross": 3.22,
+   "dayT": 0.96
   }
  },
  "reading": "counting (first checkpoint at 150 trades)",
  "crossed": {},
- "verdict": "INCONCLUSIVE so far (forward record from 2026-12-03: counting (first checkpoint at 150 trades), n 98, +0.052R a trade after the pre-set cost, total +5.09R)",
+ "verdict": "INCONCLUSIVE so far (forward record from 2026-12-03: counting (first checkpoint at 150 trades), n 103, +0.068R a trade after the pre-set cost, total +6.99R)",
  "trades": [
   {
    "id": "obsidian-g2-b1796260200",
@@ -1051,6 +1051,56 @@
    "gross": -1,
    "cost": 0.033,
    "net": -1.033
+  },
+  {
+   "id": "obsidian-g3-s1798039800",
+   "rule": "g3",
+   "market": "xau",
+   "t": 1798039800,
+   "day": "2026-12-23",
+   "gross": -1,
+   "cost": 0.0093,
+   "net": -1.0093
+  },
+  {
+   "id": "obsidian-g1-b1798047000",
+   "rule": "g1",
+   "market": "xau",
+   "t": 1798047000,
+   "day": "2026-12-24",
+   "gross": 2,
+   "cost": 0.0093,
+   "net": 1.9907
+  },
+  {
+   "id": "obsidian-g2-b1798076700",
+   "rule": "g2",
+   "market": "xau",
+   "t": 1798076700,
+   "day": "2026-12-24",
+   "gross": 2,
+   "cost": 0.0163,
+   "net": 1.9837
+  },
+  {
+   "id": "nas100:obsidian-l9-b1798082700",
+   "rule": "l9",
+   "market": "nas100",
+   "t": 1798082700,
+   "day": "2026-12-24",
+   "gross": 0.004,
+   "cost": 0.0192,
+   "net": -0.0152
+  },
+  {
+   "id": "nas100:obsidian-f1-b1798085700",
+   "rule": "f1",
+   "market": "nas100",
+   "t": 1798085700,
+   "day": "2026-12-24",
+   "gross": -1,
+   "cost": 0.0492,
+   "net": -1.0492
   }
  ]
 }

@@ -1,30 +1,30 @@
 {
  "study": "gold-vol-breakout-forward",
  "start": "2026-11-13",
- "dataEnd": "2026-12-22",
- "n": 22,
+ "dataEnd": "2026-12-23",
+ "n": 23,
  "wins": 12,
- "netR": 0.153,
- "grossR": 0.163,
- "total": 3.37,
- "monthT": 0.44,
- "maxDD": -3.04,
+ "netR": 0.102,
+ "grossR": 0.113,
+ "total": 2.35,
+ "monthT": 0.27,
+ "maxDD": -3.49,
  "bands": {
   "A": {
-   "p5": -6.76,
-   "p50": 2.1,
-   "p95": 14.43
+   "p5": -6.67,
+   "p50": 2.27,
+   "p95": 14.47
   },
   "B": {
-   "p5": -9.07,
-   "p50": -0.21,
-   "p95": 12.12
+   "p5": -9.08,
+   "p50": -0.15,
+   "p95": 12.06
   }
  },
  "reading": "undecided",
  "checkpoint": null,
  "crossed": {},
- "verdict": "INCONCLUSIVE so far (forward record from 2026-11-13: undecided, n 22, total +3.37R after the measured cost)",
+ "verdict": "INCONCLUSIVE so far (forward record from 2026-11-13: undecided, n 23, total +2.35R after the measured cost)",
  "bySide": {
   "buy": {
    "n": 8,
@@ -32,9 +32,9 @@
    "total": 0.86
   },
   "sell": {
-   "n": 14,
-   "netR": 0.179,
-   "total": 2.51
+   "n": 15,
+   "netR": 0.099,
+   "total": 1.49
   }
  },
  "bySession": {
@@ -49,9 +49,9 @@
    "total": -0.72
   },
   "New York": {
-   "n": 8,
-   "netR": 0.107,
-   "total": 0.86
+   "n": 9,
+   "netR": -0.017,
+   "total": -0.15
   }
  },
  "trades": [
@@ -296,6 +296,17 @@
    "r": 39.045,
    "R": -0.378,
    "net": -0.387
+  },
+  {
+   "day": "2026-12-23",
+   "side": "sell",
+   "how": "stop",
+   "fillMin": 835,
+   "session": "New York",
+   "entry": 3576.26,
+   "r": 29.995,
+   "R": -1,
+   "net": -1.014
   }
  ]
 }
