@@ -21,7 +21,7 @@ function run(saved, theme = 'light', glass) {
 }
 test('Liquid keeps the reader\'s light or dark, and loads only its own typeface', () => {
   for (const t of ['light', 'dark']) { const r = run('liquid', t); assert.equal(r.R.dataset.look, 'liquid'); assert.equal(r.R.dataset.theme, t); assert.ok(r.fonts.length === 2 && r.fonts.every((f) => f.n === 'DM Sans')); }
-  assert.equal(run('liquid', 'dark', true).R.dataset.look, 'deep', 'the Toolbox keeps its own look');
+  assert.equal(run('liquid', 'dark', true).R.dataset.look, 'liquid', 'the pages made of glass wear Liquid too while it is on'); assert.equal(run('standard', 'dark', true).R.dataset.look, 'deep', 'and their own look without it');
 });
 test('picking Liquid opens it on its light side and keeps the other settings', () => {
   const r = run(null, 'dark'); r.store.set('msPrefs', '{"theme":"dark","x":1}'); r.look.set('liquid');

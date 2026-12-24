@@ -1740,7 +1740,7 @@ Tests: `tests/typed-numbers.test.mjs`.
 - **How it connects**: the picture and the sound go straight between the host's browser and each guest's (WebRTC). The site only introduces them: `api/studio.js`
   signs a two-minute ticket (kind `studio`, `api/_battle.js`), `/api/studio-ws` opens the room `studio:<code>` on the existing `BattleRoom` Durable Object,
   `cloudflare/src/studio-room.mjs` passes the connection messages. No new binding or migration, no video bill (rule 5).
-- **Who**: the owner hosts; a signed-in member joins with the link `/studio?room=<code>`. Six guests at most: the host's upload carries one copy each
+- **Who**: the owner hosts; anyone with the link `/studio?room=<code>` joins, signed in or not (owner, 24 Dec 2026: "Anyone with link can join they don't need to have an account"). Without an account they write a name; the host sees "no account" beside it. Removing them also keeps out others without an account from the same network until the session ends (a keyed mark of the address, never the address). 60 tries in ten minutes a network. Six guests at most: the host's upload carries one copy each
   (up to 8 Mbit/s, 24 in all). Anyone may record their own screen. The older live room of Charts Pro (`/pro?live=1`) is unchanged.
 - **Look**: an app, not a page (owner, 23 Dec 2026: "Improve the design to look like an app"). The window is filled once and only the parts scroll: the screen, one bar of icon buttons under it, one side panel
   for people and chat, and a switch between Live and Recordings (cards with a picture taken at the start). On a phone the picture is on top and the buttons are at the thumb. Icons are masks (`--i-*` in `studio.html`);
@@ -1805,7 +1805,7 @@ Tests: `tests/typed-numbers.test.mjs`.
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 124 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 129 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
 
 ## Studio: nothing typed is lost, and an invitation survives signing in (23 Dec 2026)
@@ -1873,5 +1873,6 @@ themes for aureum". Profile → Appearance → Theme now offers Aureum, Deep wat
   they follow it, light and dark: Astraea and the Studio on their two glass looks (`hydrogen` = light, `glass` = dark), the Toolbox on its own tokens. Every fixed colour in those
   sheets carries a name with the old colour as its default (`var(--n-161e29,#161e29)`, `--st-*`, `--tb-*`); Liquid sets the names, so the other themes are unchanged. A new
   fixed colour there needs a name too. Astraea's four older looks stay a choice under Appearance.
-- The trading desks (Obsidian, Mosha, Engulfing, MSNR, ICT) and the week card had a green and a red of their own on the light side; they are ink and grey now. Left in colour on purpose:
+- The trading desks (Obsidian, Mosha, Engulfing, MSNR, ICT) and the week card had a green and a red of their own on the light side; they are ink and grey now. In the desks' calendars a losing
+  day is hatched and a winning one filled. Left in colour on purpose:
   warnings (amber), the chart's zones, the market badges and flags, the companion.

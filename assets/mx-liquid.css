@@ -157,4 +157,9 @@ html:root:root:root:root:root[data-look="liquid"] body[data-astraea-native][data
 html:root:root:root[data-look="liquid"][data-theme="light"] body :is(#v-mosha, #v-eg, #v-msnr, #v-ict, #v-obsidian, .mo-tut, .mo-lv-dlg) { --buy: #050505 !important; --sell: #6c6f73 !important; --buy-ink: #050505 !important; --sell-ink: #6c6f73 !important; }
 html:root:root:root[data-look="liquid"][data-theme="light"] body #v-ict .ms-chip-buy { color: #050505; }
 html:root:root[data-look="liquid"] body #ms-cp-week { --wk-up: var(--au-gain); --wk-dn: var(--au-loss); }
-html:root:root[data-look="liquid"] body .c-pm-v.system { background: var(--au-surface-2); color: var(--au-ink-2); }
+html:root:root[data-look="liquid"] body .c-pm-v.system { background: var(--au-surface-2) !important; color: var(--au-ink-2) !important; }
+html:root:root:root:root[data-look="liquid"] body #v-ict { --ict-gold-ink: var(--au-ink); --ict-up: var(--au-gain); --ict-dn: var(--au-loss); --ict-line-a: var(--au-ink); }
+/* a calendar without green and red: a winning day is a plain fill, a losing one is hatched, so the two are told apart before the sign is read */
+html:root:root:root[data-look="liquid"] body #v-ict .ict-cal-d:is(.up, .dn) { background-color: color-mix(in srgb, var(--au-ink) calc(7% + var(--heat) * 20%), var(--au-surface)); border-color: var(--au-line-strong); }
+html:root:root:root:root:root[data-look="liquid"] body .mo-cal-d.dn, html:root:root:root:root:root[data-look="liquid"] body #v-ict .ict-cal-d.dn { background-color: var(--au-surface) !important; background-image: repeating-linear-gradient(135deg, var(--au-line-strong) 0 1px, transparent 1px 6px) !important; }
+html:root:root:root:root[data-look="liquid"] body[data-astraea-mode="glass"] :is(.terminal-heading h1, #app h1, .studio-title, #ch-empty h2, .chart-empty h2, .research-welcome h2):not(#_):not(#__) { font-weight: 600 !important; }
