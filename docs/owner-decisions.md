@@ -1455,3 +1455,12 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
   members can open from anywhere need online storage.
 - **Recommended**: try the free version with two or three members first. If it is used, add Cloudflare's own video relay before any other service: the site
   already runs there. Its price page (read 23 Dec 2026) says the first 1,000 GB a month are free, then $0.05 a GB: about 275 guest-hours at the best picture.
+
+### [ ] 73. Obsidian on futures prop firm accounts (24 Dec 2026)
+
+- **Status (24 Dec 2026): built, waiting for your first run in NinjaTrader.** Owner: "Lets build the connections", after the report on prop firms that
+  allow bots.
+- **What it is**: `ninjatrader/AureumFuturesBridge.cs`, a program for your own NinjaTrader 8. It places Obsidian's gold and Nasdaq trades on the simulated
+  accounts you name (evaluations and sim-funded). It starts in dry run.
+- **What it does not do**: trade a live account. If a firm moves you to one, that is a new decision.
+- **Yours to do**: ask each firm in writing whether the bot is allowed, and try it on one account before buying a bundle.

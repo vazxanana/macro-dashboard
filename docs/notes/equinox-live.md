@@ -901,3 +901,15 @@ breakouts, in any combination. Real money is unchanged.
 - A settings file that could not be read was answered as "nothing saved yet": the owner's live and demo forms and a member's card showed defaults, and a save (Pause included) wrote those over the real values. `strict` in `api/_owner-store.js`: only a 404 means none; otherwise the site's own copy counts, else the read fails with a sentence.
 - The member's card says when settings or the account could not be read, with Try again; it showed nothing before.
 - The bot's own reading of these files is unchanged.
+
+## Obsidian on futures prop accounts: the NinjaTrader bridge (24 Dec 2026)
+Owner: "Lets build the connections", after the report on prop firms that allow bots (decision 73). `ninjatrader/AureumFuturesBridge.cs` runs in the
+owner's NinjaTrader 8 and follows the same feed as `mt5/ObsidianBridge.mq5`; its guide is `ninjatrader/README.md`. No site or order code changed.
+- **Why there**: Tradovate's help page excludes prop and evaluation accounts from API keys, so the loop cannot trade them.
+- **Prices**: the desk's levels are CFD prices; they move onto the contract by the median of (futures mid - `/md/bars` last price) over 5 minutes.
+- **Limits**: simulated connections and named accounts only, dry run first, one trade a market an account, no opposite sides across accounts, a
+  floor and a daily loss limit, flat at 16:00 New York. A position without its stop is closed. Orders carry no name.
+- **What fits** (this year's desk records, one micro contract, stop plus two ticks): gold 0 % of 1,143 trades at $100 a trade, 49 % at $250, 70 % at
+  $300; Nasdaq 74 % of 2,841 at $100, 98 % at $250. So $100 a trade means Nasdaq only.
+- **Tested** against a simulated broker (`ninjatrader/test/`, 25 scenarios, run in CI). **Not tested**: compiling in NinjaTrader itself, a real
+  evaluation account, and whether Obsidian survives a firm's drawdown and flat-time rules.
