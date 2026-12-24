@@ -8,7 +8,7 @@ function desk(file) {
   const draws = [], st = { state: 'done', rows: [{ id: 'a', t: 1, log: ['x'], marks: [1] }], file: { at: 'T1' }, open: { a: true }, kind: 'all' };
   const env = { reads: 0, answer: file, shown: true, tick: null };
   const root = { document: {}, msData: { json: () => { env.reads++; return env.answer instanceof Error ? Promise.reject(env.answer) : Promise.resolve(env.answer); } } };
-  const body = cut('  function isPaper(k)', '  function visible()') + cut('  function load(k, silent)', '  // TRADES_ONLY (5 Dec 2026)');
+  const body = cut('  function isReplay(k)', '  function visible()') + cut('  function load(k, silent)', '  // TRADES_ONLY (5 Dec 2026)');
   new Function('root', 'DESKS', 'GONE', 'st', '$', 'document', 'draw', 'fullLabels', 'tradeOnly', 'SOP', 'rememberVisibleHistory', 'setInterval', body)(
     root, { eg: { file: 'eg/desk.json' }, obsidian2: { file: 'obsidian/v2.json', version: 2 } }, {}, (k) => (k === 'eg' ? st : { state: 'idle' }), (id) => (id === 'v-eg' && env.shown ? { offsetParent: {} } : null), { hidden: false },
     () => draws.push(st.rows.map((r) => r.id).join()), (r) => r, (r) => r, { kept: (b, f) => f() }, () => {}, (f, ms) => { env.tick = f; env.ms = ms; });
