@@ -1751,3 +1751,10 @@ html[data-trade-grab] .cp-grid, html[data-trade-grab] .cp-grid * { cursor: ns-re
 .cp-trade .ct-r { display: inline; margin-left: 4px; } .cp-trade .ct-sum { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--au-line); } .cp-trade .ct-sum button { flex: none; background: var(--au-surface-2); } .cp-trade .ct-fold { display: none; margin-left: auto; }
 @media (pointer: coarse) { .cp-trade button { min-height: 44px; } .cp-trade .ct-st button { width: 44px; } .cp-trade input[type="text"] { height: 44px; font-size: 16px; } }
 @media (max-width: 700px) { .cp-trade, .cp-trade.on-wl { top: auto; right: 0; left: 0; bottom: 0; width: auto; max-height: 56dvh; border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom); } .cp-trade .ct-fold { display: block; color: var(--au-ink-2); } .cp-trade .ct-fold + .ct-x { margin-left: 0; } .cp-trade.small :is(.ct-tabs, .ct-b) { display: none; } .cp-trade.small header { padding-bottom: 10px; } }
+
+/* "On this chart" (24 Dec 2026): the indicators and the drawings in one list */
+.cp .ms-dlist { width: min(372px, calc(100vw - 24px)); }
+.cp .ms-dlist h4 { display: flex; align-items: center; gap: 6px; margin: 8px 8px 4px; font-size: 13px; font-weight: 650; } .cp .ms-dlist h4 small { font-size: 12px; font-weight: 500; color: var(--au-ink-3); }
+.cp .ms-dlist .dl-ic { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; padding: 0; } .cp .ms-dlist .dl-ic:disabled { opacity: .35; cursor: default; } .cp .ms-dlist .dl-ic[aria-pressed="true"] { color: var(--au-accent, #2962ff); }
+.cp .ms-dlist li { gap: 0; } .cp .ms-dlist li.off .dl-go { opacity: .6; } .cp .ms-dlist .dl-go b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; font-weight: 600; }
+@media (pointer: coarse) { .cp .ms-dlist .dl-ic { min-width: 44px; min-height: 44px; } }
