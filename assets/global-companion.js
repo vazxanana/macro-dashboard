@@ -380,6 +380,7 @@ async function start(){
   toggle(false);pet.focus();
  }});
  const transcript=element('div','ac-transcript-wrap');transcript.append(hello,log,jump);
+ const markEmpty=()=>{const v=!log.firstChild;panel.toggleAttribute('data-empty',v);transcript.toggleAttribute('data-empty',v);};markEmpty();new MutationObserver(markEmpty).observe(log,{childList:true});   // assets/companion.css styles a chat with no message by it
  chat.append(transcript,shortcuts,feedback,reviewBox,form);const sky=element('div','ac-sky');sky.setAttribute('aria-hidden','true');sky.append(element('span','ac-ink'));panel.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const r=panel.getBoundingClientRect();sky.style.setProperty('--ix',Math.round(e.clientX-r.left)+'px');sky.style.setProperty('--iy',Math.round(e.clientY-r.top)+'px');},{passive:true});panel.append(sky,head,chat);shortcuts.querySelectorAll('button').forEach(drawIcon);
  const shortWindow=window.matchMedia('(max-height: 550px)');
  const placeCommands=()=>{if(shortWindow.matches)conversationTools.prepend(shortcuts);else transcript.after(shortcuts);};

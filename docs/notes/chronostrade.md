@@ -919,3 +919,10 @@ A candle that opened at or through the limit, stop orders and every later candle
 With a spread set, the size came from the entry asked for while the fill was a spread worse: 1% with a 2.00 stop and a 0.50 spread lost 1.25% at the stop. The
 size, the risk and the reward shown now carry the spread. Commission stays apart (a fixed sum a trade). Trades already closed keep their result.
 The Charts Pro strategy tester has its own fills and already leaves the target out on a limit order's first candle (read in `assets/ms-script.js`).
+
+## ChronosTrade: closing a trade with a long journal is a quarter faster (24 Dec 2026)
+The page check "closing a trade with 100+ in the journal takes under 150 ms" failed on `main` twice in three runs (152 to 165 ms). Measured here: about 100 ms, now 75. Two style rules made the browser
+restyle the whole page at each new row. The limit is unchanged.
+- The journal's row stripes were painted by one rule and switched off by a later one. Both are gone. The second one also hid the highlight of the trade picked for review on every other row: it shows on all rows now.
+- The companion styled its empty chat with `:has(.ac-log:empty)`, which touched every button and icon of the page. It is now the marker `data-empty`, set in `assets/global-companion.js`; the look is the same.
+- Left: the chart's picture (about 25 ms) is taken inside the click, because it must show the chart at the close.
