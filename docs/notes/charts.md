@@ -2138,3 +2138,20 @@ away changes nothing).
 ## Charts Pro: the favourite tools in full screen (24 Dec 2026, Macro: "viewing charts on full screen auto expanding those tools like this")
 In full screen the favourites bar stood open as a tall box, half of it empty. Full screen on `/pro` is the whole document, and `fsHost` (`assets/ms-draw.js`) hung the bar, the style bar and the other
 drawing pop-ups on `<html>`, beside the body, where no `body.cp …` rule reaches. They now go into the body. The bar is the same as in a window: a small cursor button that opens to the width of the tools chosen.
+
+## Charts Pro: trade your demo accounts from the chart (24 Dec 2026)
+Owner: "i want to be able to trade my accounts from charts pro, all connected by inside copy trader managing the risk" (item 73). **Trade** in the toolbar (also under
+Tools), the owner only. Panel `assets/cp-trade.js`, server `api/_chart-trade.js` through `api/ctrader-link.js` `chart-*`, tables `chart_accounts` and `chart_orders` (D1).
+- One ticket (side, now or at a price, stop, target; the lines are dragged on the chart) is checked on every account that is on, then sent to all at once. Each copy is sized by
+  that account's balance, currency and own risk (0.05 % to 1 % a trade, 0.25 % at first), rounded down. Under the broker's smallest order the account is left out and told the balance it needs.
+- **Daily limit** (0.5 % to 10 %, 3 % at first): today's closed result + everything open on the account (bots too) + what chart trades still risk + this trade. Over it, or
+  unreadable: nothing is sent. It never closes a trade. Commission is not in the size.
+- **Demo only**: the module knows the demo server and no other. A live account is listed as not available and cannot be switched on.
+- **Stops**: on the order itself. A fill found without its stop is closed at once, a waiting order without one is cancelled. The page moves a stop closer only.
+- **The bots** know their trades by order type (`council/order-kind.mjs`). Chart orders are always limit orders ("now" = a limit at most a tenth of the stop's distance past the
+  price, ended by the broker within a minute), a type no bot uses. V3 counts such an account as shared (`otherOn`). The council's own runner does not read the
+  type: only there, and only after a lost answer to an order of the same market, side, size and minute, could it take one for its own. An account with one net position a market is refused.
+- A chart trade's result is in the account's balance, so the bots' own sizes and limits on that account move with it. The Live page's Stop All does not close chart trades.
+- An answer that is lost is never sent again: the broker's order list is asked later which order it was.
+- **Not yet tried on the real broker**: built and tested against a pretend one. Send one small trade first.
+- Tests: `tests/chart-trade.test.mjs`, `tests/cp-trade.test.mjs`, `scripts/audit/charts-pro-trade.cjs`.
