@@ -9,6 +9,7 @@
 // What keeps it free: every call is booked in the site's database BEFORE it is sent, against a daily number of calls and, for the
 // site's own host, against a daily number of units below the free allowance (its paid plan would charge above it). No database, no call.
 //
+// FREE_AI_<NAME>_EFFORT (low, medium or high) = how long that service's models may think over a chat answer (req.brisk); unset = their own way.
 // Settings: FREE_AI=on (anything else = off), and per service FREE_AI_<NAME>_KEY / _MODEL (one model, or up to three with commas: the
 // next is asked when the first fails) / _CALLS_DAY. ACADEMY_LLM_STOP (and each feature's own switch) stops this lane too.
 'use strict';
@@ -33,6 +34,7 @@ const on = (v) => /^on$/i.test(text(v));
 const stopped = (env) => /^(1|true|yes|on)$/i.test(text(env.ACADEMY_LLM_STOP));
 const modelsOf = (r, env) => text(env[r.model]).split(',').map(text).filter((m) => m && m.length <= 160 && !/\s/.test(m) && (!r.ok || r.ok(m))).slice(0, 3);
 const capOf = (r, env) => { const n = Number(text(env[`FREE_AI_${r.id.toUpperCase()}_CALLS_DAY`]) || r.calls); return Number.isInteger(n) && n >= 0 ? Math.min(n, 5000) : r.calls; };
+const effortOf = (r, env) => { const e = text(env[`FREE_AI_${r.id.toUpperCase()}_EFFORT`]).toLowerCase(); return ['low', 'medium', 'high'].includes(e) ? e : ''; };
 const dbOf = (d) => (d && 'freeDb' in d ? d.freeDb : HOST.db);
 const aiOf = (d) => (d && 'freeAi' in d ? d.freeAi : HOST.ai);
 const state = (r, env, d) => (!modelsOf(r, env).length ? 'needs-model' : r.binding ? (aiOf(d) ? 'ready' : 'not-connected') : text(env[r.key]) ? 'ready' : 'needs-key');
@@ -63,7 +65,7 @@ const COOL = new Map();   // route + model -> when it may be asked again, in thi
 const fail = (why, status) => Object.assign(new Error(why), { why, status: status || null });
 function late(p, ms) { let t; return Promise.race([p, new Promise((ok, no) => { t = setTimeout(() => no(fail('no answer in time')), ms); })]).finally(() => clearTimeout(t)); }
 async function call(r, model, q, env, d, ms) {
-  const body = { max_tokens: q.maxOut, messages: [...(q.system ? [{ role: 'system', content: q.system }] : []), { role: 'user', content: q.prompt }], ...(q.json ? { response_format: { type: 'json_object' } } : {}), ...(r.body || {}) };
+  const body = { max_tokens: q.maxOut, messages: [...(q.system ? [{ role: 'system', content: q.system }] : []), { role: 'user', content: q.prompt }], ...(q.json ? { response_format: { type: 'json_object' } } : {}), ...(q.effort ? { reasoning_effort: q.effort } : {}), ...(r.body || {}) };
   let j;
   if (r.binding) {
     try { j = await late(Promise.resolve(aiOf(d).run(model, body)), ms); } catch (e) { throw e && e.why ? e : fail('the service refused the request', 503); }
@@ -93,7 +95,7 @@ async function ask(req, d = {}) {
   for (const r of list) for (const model of modelsOf(r, env)) {
     const left = (req.slow ? 2 * SLOW_MS : ALL_MS) - (Date.now() - t0), k = r.id + '|' + model; if (left < 4000 || picks >= 5) break;
     if (COOL.get(k) > Date.now()) { tried.push({ id: r.id, why: 'resting after an error' }); continue; }
-    const q = { system, prompt: prompt + note, maxOut, json: req.json === undefined ? /\bJSON\b/.test(system) : !!req.json };
+    const q = { system, prompt: prompt + note, maxOut, json: req.json === undefined ? /\bJSON\b/.test(system) : !!req.json, effort: req.brisk ? effortOf(r, env) : '' };
     const day = dayOf(clock()), est = r.units ? Math.ceil((LLM.estimateTokens(system + q.prompt) + maxOut) * r.perK / 1000) : 0;
     let ok = false; try { ok = await book(db, day, r, env, est); } catch (e) { return last || { available: true, error: 'the count of free AI calls could not be read; nothing was sent', status: 503, guardUnavailable: true }; }
     if (!ok) { full++; tried.push({ id: r.id, why: 'today’s free allowance is used' }); break; }
