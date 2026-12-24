@@ -468,6 +468,29 @@
     c.winT = setTimeout(() => { const B = shown(c), r = c.chart.timeScale().getVisibleLogicalRange(), was = heldSpan(c, B); if (!r || !was || c.replay || !ownScript(c)) return; if (c.busyOld) { scriptFollow(c); return; }
       const to = C.scriptSpan(B.length, r.from, r.to, was); if (to[0] === was[0] && to[1] === was[1]) return; scriptBars(c, B, true); inds(c); legend(c, null); }, 220);
   }
+  // a script's own alerts (24 Dec 2026, assets/cp-script-alerts.js): the ones switched on for this chart's market and timeframe
+  const salOf = (c) => { const m = S.cells[c.i]; return (S.sal || []).filter((q) => q.k === m.k && q.tf === m.tf && S.ind.some((x) => x.sid === q.s)); };
+  let SEEN = null; const salSeen = () => { if (!SEEN) { try { SEEN = JSON.parse(ls.get('cp-sal-seen')) || {}; } catch (e) { SEEN = {}; } } return SEEN; };
+  const salCtx = (c) => { const m = mk(c), P = window.AstraeaHTF?.syminfoOf ? window.AstraeaHTF.syminfoOf(m.k) : {}; return { now: Date.now() / 1000, ticker: P.ticker || C.labelOf(m.k), exchange: P.prefix || '', interval: C.TF[S.cells[c.i].tf].l }; };
+  // the script's answer on the newest candles: the chart's own when it is there, else worked out (the script is hidden, or the view is far back)
+  const salRun = (c, x, outs) => { const B = shown(c), last = B[B.length - 1]; if (outs && outs.alerts && !(c.win && c.win.t1)) return { a: outs.alerts, B: outs.bars || B }; const T = B.length > C.SCRIPT_N ? B.slice(-C.SCRIPT_N) : B, o = last ? C.IND[x.t].out(srcBars(T, x.src), x.p, x, tfOf(c).sec, chartPineContext(c)) : []; return { a: o.alerts, B: T }; };
+  function scriptAlerts(c, outs) {
+    if (!window.CPSA || c.replay || c.past || c.stale || built(c)) return; const L = salOf(c); if (!L.length || shown(c).length < 5) return;
+    const Z = salSeen(), ctx = salCtx(c), got = new Map(); let news = false;
+    for (const q of L) { const x = S.ind.find((y) => y.sid === q.s); if (x.htf) continue; if (!got.has(x)) got.set(x, salRun(c, x, outs.get(x))); const g = got.get(x); if (!g.a) continue;
+      const id = window.CPSA.idOf(q), first = !Z[id], r = window.CPSA.fresh(window.CPSA.events(q.w, g.a, g.B, tfOf(c).sec, ctx), Z[id]); if (!first && !r.add.length) continue; Z[id] = r.seen; news = true;
+      if (!first) for (const e of r.add.slice(-3)) if (window.msAlertSay) window.msAlertSay(`${C.labelOf(q.k)} ${ctx.interval}: ${e.text}`, indName(x)); }
+    if (news) { for (const id of Object.keys(Z)) if (!(S.sal || []).some((q) => window.CPSA.idOf(q) === id)) delete Z[id]; ls.set('cp-sal-seen', JSON.stringify(Z)); }
+  }
+  // the list in the Alerts panel: what each script on the charts can tell, for the market and timeframe in use; then the ones switched on elsewhere
+  function salRows() {
+    if (GUEST || VT || !window.CPSA) return ''; const c = act(), m = S.cells[c.i], done = new Set(), B = shown(c); let out = '';
+    if (B.length >= 5 && !built(c)) for (const x of S.ind) { if (!x.sid || done.has(x.sid) || x.htf || !C.IND[x.t].mine) continue; done.add(x.sid); const L = window.CPSA.choices(salRun(c, x, null).a); if (!L.length) continue;
+      out += `<fieldset class="sal"><legend>${esc(indName(x))}</legend>${L.map((q) => { const on = (S.sal || []).some((y) => y.s === x.sid && y.k === m.k && y.tf === m.tf && y.w === q.w); return `<label class="snd"><input type="checkbox" data-sal="${esc(JSON.stringify({ s: x.sid, k: m.k, tf: m.tf, w: q.w }))}"${on ? ' checked' : ''}> <span>${esc(q.label)}</span></label>`; }).join('')}</fieldset>`; }
+    const away = (S.sal || []).filter((q) => q.k !== m.k || q.tf !== m.tf || !done.has(q.s)); if (!out && !away.length) return '';
+    const nm = (q) => { const x = S.ind.find((y) => y.sid === q.s), sc = window.CPS && window.CPS.get(q.s); return x ? indName(x) : sc ? sc.name : 'A script no longer here'; };
+    return `<h4>From your scripts, on ${esc(C.labelOf(m.k))} ${C.TF[m.tf].l}</h4>${out || '<p class="none">No script on this chart has alerts of its own.</p>'}${away.length ? `<ul class="al">${away.map((q) => `<li><span class="go"><b>${esc(C.labelOf(q.k))} ${C.TF[q.tf] ? C.TF[q.tf].l : ''}</b><span>${esc(nm(q))}: ${esc(q.w.replace(/^c:/, ''))}</span></span><button type="button" class="rm" data-srm="${esc(window.CPSA.idOf(q))}" aria-label="Remove this alert">×</button></li>`).join('')}</ul>` : ''}<p class="fine">Watched while this page is open with that market and timeframe on a chart; not sent to your phone. A condition and an order are read when a candle has closed. An alert never places an order.</p>`;
+  }
   function inds(c, lastOnly) {
     const B = shown(c), customOuts = new Map(), W = B.length >= 5 && ownScript(c) ? scriptBars(c, B) : null;
     if (B.length >= 5) for (const x of S.ind) {
@@ -475,7 +498,7 @@
       const hs = x.htf && C.HTF[x.htf] > tfOf(c).sec ? C.HTF[x.htf] : 0;
       customOuts.set(x, C.spread(hs ? htfOuts(d, W.B, hs, x) : d.out(srcBars(W.B,x.src),x.p,x,tfOf(c).sec,chartPineContext(c)), W.s, B.length, W.B));
     }
-    applyPineMarkers(c,B,customOuts);
+    applyPineMarkers(c,B,customOuts); scriptAlerts(c, customOuts);
     c.tiles=[...customOuts].filter(([,o])=>o.tiles).map(([x,o])=>({id:String(x.sid||S.ind.indexOf(x)),name:indName(x),tiles:o.tiles}));if(c===act())tilesOf(c);
     // A script may become runnable once more history arrives; rebuild the chart series when its outputs appear or disappear.
     const customShape = JSON.stringify([...customOuts.values()].map(lines => [Boolean(lines.drawings?.length),lines.map(o => [o.t, o.hist, o.dots, o.dash, o.col, o.width, o.look?.k, o.look?.base, o.look?.dash, o.look?.loc, o.dp, o.fmt, o.row ? 1 : 0, o.look?.over ? 1 : 0])]));
@@ -640,7 +663,7 @@
   function renew() { const now = Date.now(); for (const k of Object.keys(NX)) if (!ES[k] || now - NX[k].born > 20e3) { NX[k].close(); delete NX[k]; } if (!document.hidden) for (const k of Object.keys(ES)) if (!NX[k] && now - ES[k].born > 240e3) NX[k] = openStream(k); }
   // a line alert has to work while the tab is in the background: that chart is still read, once a minute (23 Dec 2026: the feed stopped with
   // the tab, so the chime, the notice and the flashing title made for that moment could never come)
-  const watched = (c) => { const a = window.msLineAlerts && window.msLineAlerts()[S.cells[c.i].k]; if (!(a && a.on) || Date.now() - Math.max(c.okAt || 0, c.lookAt || 0) < 55e3) return false; c.lookAt = Date.now(); return true; };   // a failed look waits a minute too
+  const watched = (c) => { const a = window.msLineAlerts && window.msLineAlerts()[S.cells[c.i].k]; if (!(a && a.on || salOf(c).length) || Date.now() - Math.max(c.okAt || 0, c.lookAt || 0) < 55e3) return false; c.lookAt = Date.now(); return true; };   // a failed look waits a minute too
   async function poll(c) {
     if (c.i >= S.n || (document.hidden && !watched(c)) || !c.bars.length || c.stale || c.past) return; const key = c.key;
     try {
@@ -803,7 +826,7 @@
   const dayW = (at) => (Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'earlier');
   const forLink = (d) => { const o = { ...d }; for (const k of Object.keys(o)) if (/^pos/.test(k) && k !== 'posStyle') delete o[k]; delete o.alert; delete o.fired; return o; };
   function viewOf(draws) {
-    const s = JSON.parse(JSON.stringify(S)); s.cells = s.cells.slice(0, S.n); s.ind = s.ind.filter((x) => !x.sid); delete s.sets; delete s.watch; delete s.favInd; delete s.indDef; delete s.favTf; delete s.myTf; delete s.wl; delete s.say; delete s.asnd; delete s.tz; delete s.xt;
+    const s = JSON.parse(JSON.stringify(S)); s.cells = s.cells.slice(0, S.n); s.ind = s.ind.filter((x) => !x.sid); delete s.sets; delete s.watch; delete s.favInd; delete s.indDef; delete s.favTf; delete s.myTf; delete s.wl; delete s.say; delete s.asnd; delete s.sal; delete s.tz; delete s.xt;
     const c = act(), B = shown(c), r = c.chart.timeScale().getVisibleLogicalRange(), D = {};
     if (draws && window.MSDraw) for (const k of new Set(s.cells.map((x) => x.k))) { const L = window.MSDraw.saved(k).map(forLink); if (L.length) D[k] = L; }
     const at = (i) => (B.length ? B[Math.max(0, Math.min(B.length - 1, Math.round(i)))].time : null);
@@ -1373,10 +1396,14 @@
       return `<ul class="al">${L.map((a) => { const dec = (C.BY[a.mk] && C.BY[a.mk].dec) != null ? C.BY[a.mk].dec : 2;
         return `<li${a.on ? '' : ' class="off"'}><button type="button" class="go" data-go="${esc(a.mk)}" title="Open this market on the chart in use"><b>${esc(C.labelOf(a.mk))}</b><span>${NM[a.type] || 'Line'}${a.price != null ? ' at ' + C.fmtPx(a.price, dec) : ''}</span></button><em>${a.on ? 'On' : 'Fired ' + day(a.fired)}</em><button type="button" class="tg" data-mk="${esc(a.mk)}" data-i="${a.i}" data-on="${a.on ? 0 : 1}" aria-label="${a.on ? 'Turn this alert off (the line stays on the chart)' : 'Switch this alert on again'}">${a.on ? 'Turn off' : 'On again'}</button><button type="button" class="rm" data-mk="${esc(a.mk)}" data-i="${a.i}" aria-label="Delete this alert and its line"${a.lock ? ' disabled' : ''}>×</button></li>`; }).join('')}</ul>`; };
     const sndOn = () => S.asnd !== false;
-    const paint = () => { pop.innerHTML = `<h3>Alerts</h3><button type="button" class="cnew" data-cnew>New condition alert<small>${GUEST ? 'Sign in to use it' : 'On an indicator, a price, or up to three together'}</small></button>${GUEST ? '' : condRows()}<h4>On your lines</h4>${rows()}<label class="snd"><input type="checkbox" data-snd ${sndOn() ? 'checked' : ''}> <b>Play a sound</b></label><p class="fine">A condition alert is watched by the site, and so is a level line: both reach your phone with this page closed once notifications are on in your <a href="/#profile">Profile</a>. A sloped line is only watched while this page is open and the market is on a chart.</p>`; };
+    const paint = () => { pop.innerHTML = `<h3>Alerts</h3><button type="button" class="cnew" data-cnew>New condition alert<small>${GUEST ? 'Sign in to use it' : 'On an indicator, a price, or up to three together'}</small></button>${GUEST ? '' : condRows()}${salRows()}<h4>On your lines</h4>${rows()}<label class="snd"><input type="checkbox" data-snd ${sndOn() ? 'checked' : ''}> <b>Play a sound</b></label><p class="fine">A condition alert is watched by the site, and so is a level line: both reach your phone with this page closed once notifications are on in your <a href="/#profile">Profile</a>. A sloped line is only watched while this page is open and the market is on a chart.</p>`; };
     openPop('', anchor, 'menu alp'); paint(); if (!GUEST) condLoad().then(() => { if (!pop.hidden && pop.querySelector('[data-cnew]')) keepFocus(paint); });
-    pop.onchange = (e) => { if (e.target.hasAttribute && e.target.hasAttribute('data-snd')) { S.asnd = e.target.checked; window.msAlertSnd = S.asnd; save(); } };
-    pop.onclick = (e) => { const cn = e.target.closest('[data-cnew]'), co = e.target.closest('[data-con]'), cr = e.target.closest('[data-crm]');
+    pop.onchange = (e) => { if (e.target.dataset && e.target.dataset.sal) { const q = JSON.parse(e.target.dataset.sal), id = window.CPSA.idOf(q), rest = (S.sal || []).filter((y) => window.CPSA.idOf(y) !== id);
+        if (e.target.checked && rest.length >= window.CPSA.MAX) { e.target.checked = false; note(`${window.CPSA.MAX} script alerts at most: switch one off first.`); return; }
+        delete salSeen()[id]; S.sal = e.target.checked ? [...rest, q] : rest; save(); if (e.target.checked) { CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) inds(c); }); if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); } return; }
+      if (e.target.hasAttribute && e.target.hasAttribute('data-snd')) { S.asnd = e.target.checked; window.msAlertSnd = S.asnd; save(); } };
+    pop.onclick = (e) => { const sr = e.target.closest('[data-srm]'); if (sr) { S.sal = (S.sal || []).filter((y) => window.CPSA.idOf(y) !== sr.dataset.srm); save(); keepFocus(paint); return; }
+      const cn = e.target.closest('[data-cnew]'), co = e.target.closest('[data-con]'), cr = e.target.closest('[data-crm]');
       if (cn) { if (GUEST) signPrompt(anchor, 'Condition alerts'); else openCond(anchor); return; }
       if (co || cr) { condSend(co ? { op: 'rule-on', id: co.dataset.con, on: co.dataset.on === '1' } : { op: 'rule-off', id: cr.dataset.crm }).then(() => { if (!pop.hidden && pop.querySelector('[data-cnew]')) keepFocus(paint); }).catch((x) => note(x.message)); return; }
       const g = e.target.closest('[data-go]'), t = e.target.closest('.tg'), r = e.target.closest('.rm');

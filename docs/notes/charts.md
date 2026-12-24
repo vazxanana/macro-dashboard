@@ -2326,6 +2326,28 @@ Values and trades did not change in the local sample scripts. Checked by `tests/
   `plotcandle` keeps wick and border colours, `plotbar` draws bars; `input.text_area` is a field.
 Checked by `tests/pine-script-settings.test.cjs` and `scripts/audit/astraea-pine-inputs.cjs`.
 
+**Part 11: a script's own alerts on Charts Pro** (owner: "Keep improving Pine"). `alertcondition()` and `alert()` did nothing on the charts.
+- **Alerts, "From your scripts"**: each script on the chart lists what it can tell: its conditions by name, its `alert()` messages, a strategy's orders. The member switches
+  on the ones they want for that market and timeframe (`S.sal`, 40 at most, saved with the charts' state). The message comes as a line alert's does (toast, sound, title, browser notice).
+- **When** (`assets/cp-script-alerts.js`): a condition and an order at the moving close wait for the candle to close; `alert()` follows its own frequency; each is said once
+  (the keys are kept in `cp-sal-seen`), only for the last two candles, and never for what was there when it was switched on. `{{close}}`, `{{ticker}}`, `{{plot_0}}`,
+  `{{plot("Name")}}` and the others are filled in for conditions, as on TradingView.
+- **Limits, said in the panel**: watched only while the page is open with that market and timeframe on a chart, not sent to the phone, never places an order. Not
+  on Renko-type charts, in a replay, or for a script on a higher timeframe of its own.
+- **Editor**: `log.info` / `warning` / `error` messages show in the console after "Check compatibility" (the last 30).
+Checked by `tests/pine-script-alerts.test.cjs` and `scripts/audit/charts-pro-script-alerts.cjs`.
+
+**Part 12: suggestions and help while typing** (owner: "Keep improving Pine"), in the Charts Pro editor and on Astraea (`assets/pine-help.js`, `assets/pine-help.css`).
+- A list at the caret: Pine functions and values, the script's own variables and functions, and the parameters of the call being written. Up / Down choose, Enter or Tab
+  takes it, Escape closes only the list, Ctrl+Space opens it. Nothing shows inside text or a comment, or for MetaTrader and Python code.
+- A help line under the code: the call the caret is in, the parameter being written underlined, and one sentence on what the function does.
+- **The list holds only what our engine runs**: `tests/pine-help.test.cjs` calls every function (with plain and with named inputs) and reads every value. Add an entry there only when it passes.
+- **Mistakes while typing**: when the typing rests, the first writing mistake shows under the code with its line, and a mistyped name with the one probably meant
+  ("Change to close"). `AstraeaHTF.writingFault` runs the script on 12 made-up candles and speaks only of names, brackets and blocks; what depends on the market, the
+  settings or a library is left to the real run. Checked on about 2,780 scripts: no false alarm, 0.6 ms in the middle, 0.3 s at most.
+- **Code keys**: Enter keeps the indent and opens a block after `if`, `for`, `=>` and the like; Ctrl+/ comments lines in and out; Tab and Shift+Tab move selected lines.
+Browser check: `scripts/audit/pine-help.cjs`.
+
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
 - **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).

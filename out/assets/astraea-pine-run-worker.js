@@ -3194,6 +3194,7 @@ globalThis.window=globalThis;
           if (okCol(col)) { if (p.color == null) p.color = col; else if (col !== p.color && !p.cols) { p.cols = new Array(n).fill(p.color); } if (p.cols) p.cols[bar] = col; }
           return {ref:out.plots.indexOf(p),plotRef:true}; }
         case 'alert': case 'alertcondition': {
+          if(f==='alertcondition'&&opts.openScripts&&!S(c,'/alertDef').told){S(c,'/alertDef').told=true;var name=a(1,'title',''),says=a(2,'message','');if(!out.alertDefs)out.alertDefs=[];if(out.alertDefs.length<100)out.alertDefs.push({title:typeof name==='string'?name.slice(0,200):'',message:typeof says==='string'?says.slice(0,4096):''});}
           var condition=f==='alert'||!!a(0,'condition');if(!condition)return null;
           var message=f==='alert'?a(0,'message'):a(2,'message',''),title=f==='alertcondition'?a(1,'title',''):'',freq=f==='alert'?a(1,'freq','alert.freq_once_per_bar'):'condition';
           if(opts.openScripts&&(message===null||message===undefined)){noteOnce('naalert','An alert whose message was na was skipped.');return null;}
@@ -3214,7 +3215,7 @@ globalThis.window=globalThis;
           var state=S(c,'/historicalAlert');if(freq!=='alert.freq_all'&&state.last===bar)return null;state.last=bar;
           if(out.historicalAlerts.length>=10000&&opts.openScripts)return null;
           if(out.historicalAlerts.length>=10000)throw fail('Historical alert limit exceeded',c.ln);
-          out.historicalAlerts.push({bar,time:B[bar].time*1000,title:title.slice(0,200),message:message.slice(0,4096),frequency:freq});return null;
+          out.historicalAlerts.push({bar,time:B[bar].time*1000,title:title.slice(0,200),message:message.slice(0,4096),frequency:freq,...(opts.openScripts?{site:path+'/'+c.id}:{})});if(opts.openScripts&&out.historicalAlerts.length>9000)out.historicalAlerts.splice(0,4000);return null;
         }
         case 'hline': { var hk = path + '/' + c.id; if (!hlineOf[hk] && out.hlines.length < (opts.openScripts ? 64 : 12)) { var pr = a(0, 'price'); if (isNum(pr)) { hlineOf[hk] = { price: pr, title: typeof a(1, 'title') === 'string' ? a(1, 'title').slice(0, 30) : '', color: okCol(arg(c, 2, 'color', env, null)) ? arg(c, 2, 'color', env, null) : null }; if(opts.openScripts){var hs=a(3,'linestyle','hline.style_dashed'),hw=a(4,'linewidth',1);hlineOf[hk].dash=/solid$/.test(hs)?'solid':/dotted$/.test(hs)?'dotted':'dashed';hlineOf[hk].w=isNum(hw)?Math.max(1,Math.min(4,Math.round(hw))):1;if(a(-1,'display',null)==='display.none')hlineOf[hk].hidden=true;} out.hlines.push(hlineOf[hk]); } } return hlineOf[hk]?{ref:'h'+out.hlines.indexOf(hlineOf[hk]),plotRef:true}:null; }
       }
@@ -5420,6 +5421,14 @@ function scriptInputs(source,parser,options){
   try{parser.run('pine',source,bars,{...openOptions(source,bars,3600,{scriptFirst:true,...options}),security:{rows:{}},inputSink:sink,budget:3e6});}catch(_){/* the real run reports it */}
   return sink;
 }
+// A mistake in the writing itself (a name that does not exist, a missing bracket), found on the same made-up candles while the script is typed. What depends
+// on the market, the settings or a library is not said here: the real run says it. null = nothing to say.
+const WRITING=/^(?:Unknown name |Expected |Unexpected |This line needs |"[^"]+" is not declared|(?:ta|math|str|color|input|array|line|label|box|table|strategy|plot)\.\w+ is not supported)/;
+function writingFault(source,parser,options){
+  const bars=Array.from({length:12},(_,i)=>({time:1704067200+i*3600,open:100+i%3,high:103,low:98,close:101-i%2,volume:10}));
+  try{parser.run('pine',source,bars,{...openOptions(source,bars,3600,{scriptFirst:true,...options}),security:{rows:{}},budget:4e5});return null;}
+  catch(e){return e&&e.script&&e.line&&WRITING.test(e.message)?{line:e.line,message:e.message.replace(/ \(line \d+\)$/,'')}:null;}
+}
 const asksForData=source=>/\b(?:indicator|study)\s*\([^\n]*\b(?:timeframe|resolution)\s*=\s*["'][^"']/.test(source)||/\b(?:request\s*\.\s*security(?:_lower_tf)?|security)\s*\(/.test(source);
 function openRequirements(source,bars,parser,baseSec,options){
   if(!asksForData(source))return [];
@@ -5461,7 +5470,7 @@ function runScript(source,bars,parser,baseSec,rows,options){
   if(o.timezone==='America/New_York'&&/\b(?:hour|minute|dayofweek|dayofmonth|session|time\s*\(|timestamp)\b/.test(source))notes.push('Hours and sessions without a timezone are read in New York time, the exchange time TradingView gives these symbols.');
   return result;
 }
-var api={prepare,requirements,savedLibraries,scriptInputs,openRequirements,runScript,loadRequests,marketOf,syminfoOf,resolveMarket,inputTimeframes};if(typeof module==='object'&&module.exports)module.exports=api;else root.AstraeaHTF=api;
+var api={prepare,requirements,savedLibraries,scriptInputs,writingFault,openRequirements,runScript,loadRequests,marketOf,syminfoOf,resolveMarket,inputTimeframes};if(typeof module==='object'&&module.exports)module.exports=api;else root.AstraeaHTF=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 
 delete globalThis.window;

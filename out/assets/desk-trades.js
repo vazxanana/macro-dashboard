@@ -139,7 +139,7 @@
       const [original,v3,picks]=await Promise.allSettled([
         k==='obsidianx'?get('obsidian/desk.json'):null,
         k==='obsidianx'?get('obsidian/v3.json'):null,
-        root.msTruePicks()
+        fetch('/api/evolve?portfolio=true-picks',{cache:'no-store'}).then(r=>r.ok?r.json():null)
       ]);
       const previous=S.sources||{}, sources={}, unavailable=[];
       for(const [key,result] of Object.entries({original,v3,picks})){
@@ -189,6 +189,15 @@
     setInterval(()=>syncGold(),60000);
     document.addEventListener('visibilitychange',()=>syncGold(true));
   }
+  async function goldChart(r) {
+    const until=r.endT || Math.floor(Date.now()/1000);
+    const res=await fetch('/md/bars?sym='+encodeURIComponent(r.market)+'&tf=5m&from='+(r.t-7200)+'&to='+(until+300),{cache:'no-store'});
+    if(!res.ok)throw Error('Gold candles unavailable');
+    const bars=(await res.json()).bars.filter(b=>b.time<=until);
+    if(!bars.length)throw Error('No candles');
+    return bars.map(b=>({time:b.time,open:b.open,high:b.high,low:b.low,close:b.close}));
+  }
+
   function load(k, silent) {
     var S = st(k), D = root.msData; if (S.state === 'busy') return; S.state = 'busy'; if (!silent) draw(k);
     if (isReplay(k)) {
@@ -396,7 +405,7 @@
     $('v-'+k).append(dlg);
     dlg.showModal();
     try {
-      const bars=r.paperGold?await root.msPaperCandles(r):await root.msObsidianV4(r.id, DESKS[k].version);
+      const bars=r.paperGold?await goldChart(r):await root.msObsidianV4(r.id, DESKS[k].version);
       if (!dlg.open) return;
       slot.replaceChildren();
       const css=getComputedStyle(dlg);

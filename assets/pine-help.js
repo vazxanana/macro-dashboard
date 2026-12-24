@@ -1,0 +1,314 @@
+// Suggestions and help while a script is typed (24 Dec 2026, owner: "Keep improving Pine"), in the Charts Pro Pine Editor and on the Astraea page.
+// The list below holds only what the site's own engine runs (tests/pine-help.test.cjs calls every function in it). `suggest` and `signature` are pure;
+// `attach` is the page part. Nothing is sent anywhere.
+(function (root, make) { const api = make(); if (typeof module === 'object' && module.exports) module.exports = api; else root.PineHelp = api; }(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  // name(parameters)|what it does. A trailing … means more of the same; [x] may be left out
+  const F = `
+indicator(title, [shorttitle], [overlay], [precision], [max_bars_back], [max_lines_count], [max_labels_count], [max_boxes_count])|Says this script is an indicator. overlay=true draws it on the price
+strategy(title, [shorttitle], [overlay], [pyramiding], [default_qty_type], [default_qty_value], [initial_capital], [commission_type], [commission_value], [slippage], [process_orders_on_close])|Says this script is a strategy, with its account settings
+plot(series, [title], [color], [linewidth], [style], [offset], [display])|Draws a line of values
+plotshape(series, [title], [style], [location], [color], [offset], [text], [textcolor], [size])|Draws a mark on each candle where the series is true
+plotchar(series, [title], [char], [location], [color], [offset], [text], [textcolor], [size])|Draws a character on each candle where the series is true
+plotarrow(series, [title], [colorup], [colordown])|Draws an arrow: up for a positive value, down for a negative one
+plotcandle(open, high, low, close, [title], [color], [wickcolor], [bordercolor])|Draws candles from four series
+plotbar(open, high, low, close, [title], [color])|Draws bars from four series
+hline(price, [title], [color], [linestyle], [linewidth])|Draws a fixed horizontal line
+fill(plot1, plot2, [color], [title])|Colours the space between two plots or two hlines
+bgcolor(color, [offset], [title])|Colours the background of a candle
+barcolor(color, [offset], [title])|Colours the price candles
+alertcondition(condition, [title], [message])|Names a condition you can switch on in Alerts
+alert(message, [freq])|Sends a message when this line runs
+nz(source, [replacement])|The value, or 0 (or the replacement) when there is none
+na(x)|True when there is no value
+fixnan(source)|Fills a missing value with the last one before it
+max_bars_back(var, num)|Sets how far back a series may be read
+timestamp(year, month, day, [hour], [minute], [second])|The time, in milliseconds, of a date
+time(timeframe, [session], [timezone])|The opening time of the candle, or na outside the session
+time_close(timeframe, [session], [timezone])|The closing time of the candle, or na outside the session
+year(time, [timezone])|The year of a time
+month(time, [timezone])|The month of a time, 1 to 12
+dayofmonth(time, [timezone])|The day of the month
+dayofweek(time, [timezone])|The day of the week, 1 is Sunday
+hour(time, [timezone])|The hour of a time
+minute(time, [timezone])|The minute of a time
+ta.sma(source, length)|Simple moving average
+ta.ema(source, length)|Exponential moving average
+ta.rma(source, length)|The average RSI and ATR use (Wilder)
+ta.wma(source, length)|Weighted moving average
+ta.vwma(source, length)|Moving average weighted by volume
+ta.hma(source, length)|Hull moving average
+ta.swma(source)|Weighted average of the last 4 candles
+ta.alma(series, length, offset, sigma)|Arnaud Legoux moving average
+ta.linreg(source, length, offset)|The end of the best straight line through the last candles
+ta.rsi(source, length)|Relative strength index, 0 to 100
+ta.atr(length)|Average true range: how far price usually moves in a candle
+ta.tr([handle_na])|True range of the candle, gaps included
+ta.macd(source, fastlen, slowlen, siglen)|MACD: gives [line, signal, histogram]
+ta.stoch(source, high, low, length)|Stochastic: where the close sits in the range, 0 to 100
+ta.cci(source, length)|Commodity channel index
+ta.mfi(series, length)|Money flow index: RSI with volume
+ta.mom(source, length)|The change over a number of candles
+ta.roc(source, length)|The change over a number of candles, in percent
+ta.cmo(series, length)|Chande momentum oscillator
+ta.tsi(source, short_length, long_length)|True strength index
+ta.wpr(length)|Williams %R, -100 to 0
+ta.dmi(diLength, adxSmoothing)|Directional movement: gives [DI+, DI-, ADX]
+ta.supertrend(factor, atrPeriod)|Supertrend: gives [line, direction]; -1 is up
+ta.sar(start, inc, max)|Parabolic SAR
+ta.bb(series, length, mult)|Bollinger bands: gives [middle, upper, lower]
+ta.bbw(series, length, mult)|Width of the Bollinger bands
+ta.kc(series, length, mult)|Keltner channels: gives [middle, upper, lower]
+ta.kcw(series, length, mult)|Width of the Keltner channels
+ta.vwap(source)|Average price weighted by volume since the day began
+ta.cog(source, length)|Centre of gravity
+ta.stdev(source, length)|Standard deviation
+ta.variance(source, length)|Variance
+ta.dev(source, length)|Average distance from the mean
+ta.correlation(source1, source2, length)|How alike two series move, -1 to 1
+ta.median(source, length)|The middle value
+ta.mode(source, length)|The most frequent value
+ta.range(source, length)|Highest minus lowest
+ta.percentrank(source, length)|Share of the last values below this one
+ta.percentile_linear_interpolation(source, length, percentage)|The value at a percentile, between two values if needed
+ta.percentile_nearest_rank(source, length, percentage)|The value at a percentile, always one of the values
+ta.highest(source, length)|The highest value of the last candles
+ta.lowest(source, length)|The lowest value of the last candles
+ta.highestbars(source, length)|How far back the highest value is, as 0 or a negative number
+ta.lowestbars(source, length)|How far back the lowest value is, as 0 or a negative number
+ta.max(source)|The highest value so far
+ta.min(source)|The lowest value so far
+ta.crossover(source1, source2)|True when the first crosses above the second
+ta.crossunder(source1, source2)|True when the first crosses below the second
+ta.cross(source1, source2)|True when the two cross, either way
+ta.change(source, [length])|This value minus the one before
+ta.cum(source)|The running total
+ta.rising(source, length)|True when it has risen for this many candles
+ta.falling(source, length)|True when it has fallen for this many candles
+ta.barssince(condition)|Candles since the condition was last true
+ta.valuewhen(condition, source, occurrence)|The value when the condition was true; 0 is the latest time
+ta.pivothigh(source, leftbars, rightbars)|A swing high, known only after the right candles have closed
+ta.pivotlow(source, leftbars, rightbars)|A swing low, known only after the right candles have closed
+math.abs(number)|The number without its sign
+math.max(number0, number1, …)|The largest
+math.min(number0, number1, …)|The smallest
+math.avg(number0, number1, …)|The average
+math.sum(source, length)|The sum of the last candles
+math.round(number, [precision])|Rounds to whole, or to a number of decimals
+math.round_to_mintick(number)|Rounds to the market's smallest price step
+math.floor(number)|Rounds down
+math.ceil(number)|Rounds up
+math.sign(number)|1, 0 or -1
+math.sqrt(number)|Square root
+math.pow(base, exponent)|Power
+math.exp(number)|e to a power
+math.log(number)|Natural logarithm
+math.log10(number)|Logarithm in base 10
+math.sin(angle)|Sine, in radians
+math.cos(angle)|Cosine, in radians
+math.tan(angle)|Tangent, in radians
+math.random([min], [max], [seed])|A random number
+str.tostring(value, [format])|A value as text
+str.tonumber(string)|Text as a number
+str.format(formatString, arg0, …)|Text with {0}, {1} filled in
+str.format_time(time, [format], [timezone])|A time as text
+str.length(string)|How many characters
+str.contains(source, str)|True when the text holds the other
+str.startswith(source, str)|True when the text begins with the other
+str.endswith(source, str)|True when the text ends with the other
+str.replace_all(source, target, replacement)|Replaces every match
+str.split(string, separator)|Cuts text into an array
+str.substring(source, begin_pos, [end_pos])|A part of the text
+str.upper(source)|Capitals
+str.lower(source)|Small letters
+input.int(defval, [title], [minval], [maxval], [step], [tooltip], [inline], [group], [options])|A whole number you can change in the settings
+input.float(defval, [title], [minval], [maxval], [step], [tooltip], [inline], [group], [options])|A number you can change in the settings
+input.bool(defval, [title], [tooltip], [inline], [group])|An on / off switch in the settings
+input.string(defval, [title], [options], [tooltip], [inline], [group])|A text or a choice in the settings
+input.source(defval, [title], [tooltip], [inline], [group])|A price series you can choose in the settings
+input.color(defval, [title], [tooltip], [inline], [group])|A colour in the settings
+input.timeframe(defval, [title], [options], [tooltip], [inline], [group])|A timeframe in the settings
+input.session(defval, [title], [options], [tooltip], [inline], [group])|Trading hours in the settings
+input.symbol(defval, [title], [tooltip], [inline], [group])|A market in the settings
+input.time(defval, [title], [tooltip], [inline], [group])|A date in the settings
+input.price(defval, [title], [tooltip], [inline], [group])|A price in the settings
+input.text_area(defval, [title], [tooltip], [group])|A long text in the settings
+request.security(symbol, timeframe, expression, [gaps], [lookahead])|A value from another market or timeframe
+request.security_lower_tf(symbol, timeframe, expression)|An array of values from a smaller timeframe inside each candle
+timeframe.change(timeframe)|True on the first candle of a new period
+timeframe.in_seconds([timeframe])|The length of a timeframe in seconds
+ticker.heikinashi(symbol)|The market in Heikin Ashi candles, for request.security
+color.new(color, transp)|A colour with transparency, 0 solid to 100 unseen
+color.rgb(red, green, blue, [transp])|A colour from its parts, 0 to 255
+color.from_gradient(value, bottom_value, top_value, bottom_color, top_color)|A colour between two, by where the value sits
+line.new(x1, y1, x2, y2, [xloc], [extend], [color], [style], [width])|Draws a line between two points
+line.set_xy1(id, x, y)|Moves the line's first point
+line.set_xy2(id, x, y)|Moves the line's second point
+line.delete(id)|Removes a line
+label.new(x, y, [text], [xloc], [yloc], [color], [style], [textcolor], [size], [textalign], [tooltip])|Writes a label
+label.set_text(id, text)|Changes a label's text
+label.set_xy(id, x, y)|Moves a label
+label.delete(id)|Removes a label
+box.new(left, top, right, bottom, [border_color], [border_width], [border_style], [extend], [xloc], [bgcolor], [text])|Draws a box
+box.set_right(id, right)|Moves a box's right edge
+box.delete(id)|Removes a box
+table.new(position, columns, rows, [bgcolor], [frame_color], [frame_width], [border_color], [border_width])|A table in a corner of the chart
+table.cell(table_id, column, row, [text], [width], [height], [text_color], [text_halign], [text_valign], [text_size], [bgcolor])|Fills one cell of a table
+array.new_float([size], [initial_value])|A list of numbers
+array.new_int([size], [initial_value])|A list of whole numbers
+array.new_bool([size], [initial_value])|A list of true / false
+array.new_string([size], [initial_value])|A list of texts
+array.from(arg0, arg1, …)|A list from these values
+array.push(id, value)|Adds at the end
+array.pop(id)|Takes the last one out
+array.shift(id)|Takes the first one out
+array.unshift(id, value)|Adds at the start
+array.get(id, index)|Reads one, counted from 0
+array.set(id, index, value)|Changes one, counted from 0
+array.size(id)|How many there are
+array.remove(id, index)|Takes one out
+array.clear(id)|Empties the list
+array.includes(id, value)|True when the value is in the list
+array.indexof(id, value)|Where the value is, or -1
+array.avg(id)|The average
+array.sum(id)|The sum
+array.max(id)|The largest
+array.min(id)|The smallest
+array.sort(id, [order])|Puts the list in order
+array.join(id, [separator])|The list as one text
+strategy.entry(id, direction, [qty], [limit], [stop], [oca_name], [oca_type], [comment], [alert_message])|Opens a trade, or turns the one that is open
+strategy.order(id, direction, [qty], [limit], [stop], [oca_name], [oca_type], [comment], [alert_message])|Sends an order that adds or takes away
+strategy.exit(id, [from_entry], [qty], [qty_percent], [profit], [limit], [loss], [stop], [trail_price], [trail_points], [trail_offset])|Sets the stop, target or trailing stop of a trade
+strategy.close(id, [comment], [qty], [qty_percent])|Closes the trade of this name
+strategy.close_all([comment])|Closes everything
+strategy.cancel(id)|Cancels a waiting order
+strategy.cancel_all()|Cancels every waiting order
+log.info(message)|Writes a line in the console
+log.warning(message)|Writes a warning in the console
+log.error(message)|Writes an error in the console
+runtime.error(message)|Stops the script with your message`;
+  // values: name|what it is
+  const V = `
+open|Opening price|high|Highest price|low|Lowest price|close|Closing price, or the latest price of the candle still forming|volume|Volume
+hl2|(high + low) / 2|hlc3|(high + low + close) / 3|ohlc4|(open + high + low + close) / 4|hlcc4|(high + low + close + close) / 4
+bar_index|The candle's number, from 0|time|The candle's opening time|time_close|The candle's closing time|timenow|The time now|last_bar_index|The last candle's number
+barstate.isfirst|True on the first candle|barstate.islast|True on the last candle|barstate.isconfirmed|True once the candle has closed|barstate.isnew|True at the first look at a candle|barstate.isrealtime|True on live candles|barstate.ishistory|True on past candles
+syminfo.ticker|The market's name|syminfo.tickerid|The market's full name|syminfo.mintick|The smallest price step|syminfo.pointvalue|Money for one point|syminfo.currency|The currency of the price
+timeframe.period|The chart's timeframe, as text|timeframe.multiplier|The number in the timeframe|timeframe.isintraday|True under a day|timeframe.isdaily|True on the daily chart
+strategy.long|Buy|strategy.short|Sell|strategy.position_size|Size of the open trade: above 0 a buy, below 0 a sell|strategy.position_avg_price|Average entry price|strategy.equity|Account value|strategy.netprofit|Profit of the closed trades|strategy.openprofit|Profit of the open trade|strategy.closedtrades|How many trades have closed|strategy.opentrades|How many trades are open|strategy.percent_of_equity|Size as a share of the account|strategy.fixed|Size as a number of units
+color.red|A colour|color.green|A colour|color.blue|A colour|color.orange|A colour|color.yellow|A colour|color.purple|A colour|color.teal|A colour|color.aqua|A colour|color.lime|A colour|color.white|A colour|color.black|A colour|color.gray|A colour|color.silver|A colour|color.navy|A colour|color.maroon|A colour|color.olive|A colour|color.fuchsia|A colour
+plot.style_line|A line|plot.style_linebr|A line with gaps|plot.style_stepline|Steps|plot.style_histogram|Thin columns from zero|plot.style_columns|Columns from zero|plot.style_area|A filled line|plot.style_circles|Dots|plot.style_cross|Crosses
+shape.triangleup|A mark|shape.triangledown|A mark|shape.arrowup|A mark|shape.arrowdown|A mark|shape.circle|A mark|shape.cross|A mark|shape.xcross|A mark|shape.diamond|A mark|shape.square|A mark|shape.flag|A mark|shape.labelup|A label|shape.labeldown|A label
+location.abovebar|Above the candle|location.belowbar|Below the candle|location.top|Top of the chart|location.bottom|Bottom of the chart|location.absolute|At the value itself
+size.auto|Size|size.tiny|Size|size.small|Size|size.normal|Size|size.large|Size|size.huge|Size
+hline.style_solid|Line style|hline.style_dashed|Line style|hline.style_dotted|Line style|line.style_solid|Line style|line.style_dashed|Line style|line.style_dotted|Line style|line.style_arrow_right|Line style
+label.style_label_up|Label shape|label.style_label_down|Label shape|label.style_label_left|Label shape|label.style_label_right|Label shape|label.style_none|Text only
+extend.none|No extension|extend.left|To the left|extend.right|To the right|extend.both|Both ways|xloc.bar_index|Placed by candle number|xloc.bar_time|Placed by time|yloc.price|At the price|yloc.abovebar|Above the candle|yloc.belowbar|Below the candle
+position.top_left|Corner|position.top_center|Top|position.top_right|Corner|position.middle_left|Side|position.middle_center|Middle|position.middle_right|Side|position.bottom_left|Corner|position.bottom_center|Bottom|position.bottom_right|Corner
+display.all|Shown everywhere|display.none|Hidden|alert.freq_once_per_bar|At most once a candle|alert.freq_once_per_bar_close|When the candle closes|alert.freq_all|Every time
+math.pi|3.14159…|math.e|2.71828…|barmerge.gaps_off|Fills between values|barmerge.gaps_on|Leaves gaps|barmerge.lookahead_off|Never reads ahead (safe)|format.price|Price format|format.percent|Percent format|format.volume|Volume format`;
+  const W = 'if|else|for|to|by|while|switch|and|or|not|true|false|na|var|varip|import|export|method|type|enum|int|float|bool|string|break|continue|series|simple|const'.split('|');
+  const FN = new Map(), LIST = [];
+  for (const l of F.trim().split('\n')) { const m = /^([\w.]+)\((.*)\)\|(.*)$/.exec(l), q = { n: m[1], k: 'fn', params: m[2] ? m[2].split(', ') : [], d: m[3] }; FN.set(q.n, q); LIST.push(q); }
+  for (const l of V.trim().split('\n')) { const p = l.split('|'); for (let i = 0; i < p.length; i += 2) LIST.push({ n: p[i], k: 'val', d: p[i + 1] }); }
+  for (const n of W) LIST.push({ n, k: 'word', d: 'Pine word' });
+  const bare = (p) => p.replace(/[[\]]/g, '');
+  // the code before the caret with strings and comments blanked; `inside` when the caret is in one
+  function blank(src) {
+    let out = '', q = null, inside = false;
+    for (let i = 0; i < src.length; i++) { const c = src[i];
+      if (q) { if (c === '\\') { out += '  '; i++; continue; } if (c === q || c === '\n') { q = null; out += c === '\n' ? c : ' '; } else out += ' '; }
+      else if (c === '/' && src[i + 1] === '/') { const e = src.indexOf('\n', i); if (e < 0) { out += ' '.repeat(src.length - i); inside = true; break; } out += ' '.repeat(e - i); i = e - 1; }
+      else if (c === '"' || c === "'") { q = c; out += ' '; } else out += c; }
+    return { text: out, inside: inside || !!q };
+  }
+  // names the script itself makes: variables, and its own functions with their parameters
+  function own(src) {
+    const t = blank(src).text, M = new Map(); let m; const fn = /^[ \t]*(?:export\s+|method\s+)*([A-Za-z_]\w*)\(([^()\n]*)\)\s*=>/gm, v = /(?:^|[\n,[])[ \t]*(?:(?:var|varip|const|simple|series)\s+)*(?:[A-Za-z_][\w.<>]*(?:\[\])?\s+)?([A-Za-z_]\w*)\s*=(?![=>])/g, tup = /^[ \t]*\[([\w\s,]+)\]\s*=/gm;
+    while ((m = fn.exec(t))) M.set(m[1], { n: m[1], k: 'fn', own: 1, params: m[2].split(',').map((x) => x.replace(/=.*/, '').trim().split(/\s+/).pop()).filter(Boolean), d: 'Your function' });
+    while ((m = tup.exec(t))) for (const n of m[1].split(',')) if (n.trim() && n.trim() !== '_' && !M.has(n.trim())) M.set(n.trim(), { n: n.trim(), k: 'val', own: 1, d: 'Yours' });
+    for (const line of t.split('\n')) { v.lastIndex = 0; if (/^\s/.test(line) && /\(/.test(line.split('=')[0])) continue; if ((m = v.exec(line)) && !M.has(m[1]) && !W.includes(m[1])) M.set(m[1], { n: m[1], k: 'val', own: 1, d: 'Yours' }); }
+    return M;
+  }
+  // the call the caret stands in: { n, params, at (the parameter being written, -1 when past the end), d }
+  function signature(src, pos, mine) {
+    const from = Math.max(0, pos - 4000), t = blank(src.slice(from, pos)).text; let depth = 0, commas = 0, i = t.length - 1, start = -1;
+    for (; i >= 0; i--) { const c = t[i]; if (c === ')' || c === ']') depth++; else if (c === '[') { if (!depth) commas = 0; else depth--; } else if (c === '(') { if (depth) { depth--; continue; } const m = /([A-Za-z_][\w.]*)\s*$/.exec(t.slice(0, i)); if (!m) { commas = 0; continue; } start = i; const q = FN.get(m[1]) || (mine || own(src)).get(m[1]); if (!q || !q.params) return null;
+      const arg = /(?:^|[,(])\s*([A-Za-z_]\w*)\s*=(?!=)[^,]*$/.exec(t.slice(start)); let at = arg ? q.params.findIndex((p) => bare(p) === arg[1]) : -1; if (at < 0) at = q.params[q.params.length - 1] === '…' ? Math.min(commas, q.params.length - 1) : commas < q.params.length ? commas : -1; return { ...q, at, open: start + from }; }
+      else if (c === ',' && !depth) commas++; }
+    return null;
+  }
+  // what could be meant at the caret: { from, items } or null. `all`: asked for with the keyboard, so an empty word is fine
+  function suggest(src, pos, all) {
+    const b = blank(src.slice(Math.max(0, src.lastIndexOf('\n', pos - 1) + 1), pos)); if (b.inside) return null; if (/[\w]/.test(src[pos] || '')) return null;
+    const m = /(?:^|[^\w.])([A-Za-z_][\w.]*)$/.exec(' ' + b.text), w = m ? m[1] : ''; if (!w && !all) return null; if (/[\d)\]"']\s*\.\w*$/.test(b.text)) return null;
+    const low = w.toLowerCase(), dot = low.includes('.'), mine = own(src.slice(0, Math.max(0, pos - w.length)) + src.slice(pos)), sig = signature(src, pos, mine), out = [], had = new Set(), add = (q, s) => { if (had.has(q.n + q.k)) return; had.add(q.n + q.k); out.push([s, q]); };
+    if (sig && !dot) for (const p of sig.params) { const n = bare(p); if (n !== '…' && !sig.own && n.toLowerCase().startsWith(low)) add({ n: n + '=', k: 'arg', d: 'Parameter of ' + sig.n }, 3); }
+    for (const q of [...mine.values(), ...LIST]) { const n = q.n.toLowerCase(), tail = n.slice(n.lastIndexOf('.') + 1); const s = n.startsWith(low) ? (q.own ? 0 : n.includes('.') && !dot ? 2 : 1) : !dot && low.length > 1 && tail.startsWith(low) ? 2.5 : 9; if (s < 9) add(q, s); }
+    if (!all && w.length < 2 && !dot) return null; if (out.some(([, q]) => q.n === w)) { if (!all) return null; }
+    out.sort((x, y) => x[0] - y[0] || x[1].n.length - y[1].n.length || (x[1].n < y[1].n ? -1 : 1)); return out.length ? { from: pos - w.length, items: out.slice(0, 40).map((x) => x[1]) } : null;
+  }
+  // the nearest known name to a mistyped one, or null (one or two letters off)
+  function nearest(word, src) {
+    const w = word.toLowerCase(), max = w.length < 4 ? 1 : 2; let best = null, bd = max + 1; if (w.length < 3) return null;
+    for (const q of [...own(src).values(), ...LIST]) { const n = q.n.toLowerCase(); if (q.n === word || Math.abs(n.length - w.length) > max) continue; let a = Array.from({ length: n.length + 1 }, (_, i) => i), z = null;
+      for (let i = 1; i <= w.length; i++) { const r = [i]; for (let j = 1; j <= n.length; j++) { let v = Math.min(a[j] + 1, r[j - 1] + 1, a[j - 1] + (w[i - 1] === n[j - 1] ? 0 : 1)); if (z && i > 1 && j > 1 && w[i - 1] === n[j - 2] && w[i - 2] === n[j - 1]) v = Math.min(v, z[j - 2] + 1); r.push(v); } z = a; a = r; }
+      if (a[n.length] < bd) { bd = a[n.length]; best = q.n; } }
+    return best;
+  }
+  // a mistake from the engine as the page shows it: { line, message, word, to } (`to`: the name that was probably meant)
+  function fault(src, f) { if (!f) return null; const m = /^Unknown name "([^"]+)"|^([\w.]+) is not supported|^"([^"]+)" is not declared/.exec(f.message), word = m && (m[1] || m[2] || m[3]), l = src.split('\n')[f.line - 1]; const to = word && l != null && where(l, word) >= 0 ? nearest(word, src) : null; return { ...f, word: to ? word : null, to }; }
+  const where = (line, word) => { for (let i = line.indexOf(word); i >= 0; i = line.indexOf(word, i + 1)) if (!/[\w.]/.test(line[i - 1] || '') && !/\w/.test(line[i + word.length] || '')) return i; return -1; };
+  // code keys. Each gives { from, to, put, a, b }: replace from..to with `put`, then select a..b
+  const span = (s, a, b) => { const f = s.lastIndexOf('\n', a - 1) + 1; let t = b > a && s[b - 1] === '\n' ? b - 1 : b; t = s.indexOf('\n', t); return [f, t < 0 ? s.length : t]; };
+  function lines(s, a, b, fn) { const [f, t] = span(s, a, b), old = s.slice(f, t).split('\n'), now = fn(old), put = now.join('\n'); return { from: f, to: t, put, a: a === b ? Math.max(f, a + now[0].length - old[0].length) : f, b: a === b ? Math.max(f, a + now[0].length - old[0].length) : f + put.length }; }
+  const comment = (s, a, b) => lines(s, a, b, (L) => { const full = L.filter((l) => l.trim()), off = full.length > 0 && full.every((l) => /^\s*\/\/(?!@)/.test(l)); return L.map((l) => (!l.trim() ? l : off ? l.replace(/^(\s*)\/\/ ?/, '$1') : '// ' + l)); });
+  const indent = (s, a, b, back) => lines(s, a, b, (L) => L.map((l) => (back ? l.replace(/^(?: {1,4}|\t)/, '') : l.trim() ? '    ' + l : l)));
+  function newline(s, a, b) { const f = s.lastIndexOf('\n', a - 1) + 1, l = s.slice(f, a), had = /^[ \t]*/.exec(l)[0], c = blank(l).text.trim(), opens = /=>$/.test(c) || /^(?:(?:var|varip)\s+)?(?:[\w.<>\[\], ]+\s*:?=\s*)?(?:if|for|while|switch)\b/.test(c) || /^else\b/.test(c) || /^(?:export\s+)?type\s+\w+$/.test(c), put = '\n' + had + (opens ? '    ' : ''); return { from: a, to: b, put, a: a + put.length, b: a + put.length }; }
+  const doc = (q) => (q.params ? `${q.n}(${q.params.join(', ')})` : q.n);
+  let made = 0;
+  // the page part: a list at the caret, the call's help line and the first mistake under the editor. on(): false when the code is not Pine;
+  // check(source): the engine's writing fault or null
+  function attach(ta, host, on, check) {
+    const D = ta.ownerDocument, id = 'pine-help-' + ++made, pop = D.createElement('div'), tip = D.createElement('p'), err = D.createElement('div'); let S = null, at = 0, hold = false, timer = 0;
+    pop.className = 'pine-pop'; pop.id = id; pop.setAttribute('role', 'listbox'); pop.setAttribute('aria-label', 'Suggestions'); pop.setAttribute('popover', 'manual'); tip.className = 'pine-sig'; tip.hidden = true; host.after(tip); err.className = 'pine-err'; err.setAttribute('role', 'status'); tip.after(err); ta.parentElement.append(pop);
+    ta.setAttribute('aria-autocomplete', 'list'); ta.setAttribute('aria-controls', id);
+    const close = () => { if (!S) return; S = null; try { pop.hidePopover(); } catch (e) {} ta.removeAttribute('aria-activedescendant'); };
+    const cv = D.createElement('canvas').getContext('2d');
+    function place() { const c = getComputedStyle(ta), r = ta.getBoundingClientRect(), lh = parseFloat(c.lineHeight) || 19, head = ta.value.slice(0, S.from), nl = head.lastIndexOf('\n') + 1, tab = parseInt(c.tabSize, 10) || 8; let col = 0; for (const ch of head.slice(nl)) col += ch === '\t' ? tab - (col % tab) : 1;
+      cv.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; const x = r.left + parseFloat(c.borderLeftWidth) + parseFloat(c.paddingLeft) + col * cv.measureText('0').width - ta.scrollLeft, y = r.top + parseFloat(c.borderTopWidth) + parseFloat(c.paddingTop) + (head.split('\n').length - 1) * lh - ta.scrollTop;
+      if (y < r.top - lh || y > r.bottom) { close(); return; } const w = pop.offsetWidth, h = pop.offsetHeight; pop.style.left = Math.max(8, Math.min(x - 8, innerWidth - w - 8)) + 'px'; pop.style.top = (y + lh + h + 8 < innerHeight || y - h - 4 < 8 ? y + lh + 2 : y - h - 4) + 'px'; }
+    function mark() { [...pop.children].forEach((el, i) => { el.setAttribute('aria-selected', String(i === at)); if (i === at) { ta.setAttribute('aria-activedescendant', el.id); if (el.offsetTop < pop.scrollTop) pop.scrollTop = el.offsetTop; else if (el.offsetTop + el.offsetHeight > pop.scrollTop + pop.clientHeight) pop.scrollTop = el.offsetTop + el.offsetHeight - pop.clientHeight; } }); }
+    function show(all) { const g = on() && ta.selectionStart === ta.selectionEnd ? suggest(ta.value, ta.selectionStart, all) : null; if (!g) { close(); return; } S = g; at = 0;
+      pop.replaceChildren(...g.items.map((q, i) => { const el = D.createElement('div'), n = D.createElement('b'), d = D.createElement('span'); el.id = `${id}-${i}`; el.setAttribute('role', 'option'); el.dataset.k = q.k; n.textContent = q.n; d.textContent = q.d; el.append(n, d); el.title = doc(q); el.onpointerdown = (e) => { e.preventDefault(); take(i); }; return el; }));
+      try { pop.showPopover(); } catch (e) {} pop.scrollTop = 0; place(); if (S) mark(); }
+    function take(i) { const q = S && S.items[i]; if (!q) return; const from = S.from, end = ta.selectionStart, call = q.k === 'fn' && ta.value[end] !== '(', put = q.n + (call ? '()' : ''); close(); ta.focus(); ta.setSelectionRange(from, end); hold = true;
+      // insertText keeps the browser's own undo; setRangeText is the fallback
+      let ok = false; try { ok = D.execCommand('insertText', false, put); } catch (e) {} if (!ok) { ta.setRangeText(put, from, end, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); } hold = false;
+      if (call && q.params.length) { const c = from + put.length - 1; ta.setSelectionRange(c, c); } help(); }
+    function help() { const g = on() ? signature(ta.value, ta.selectionStart) : null; tip.hidden = !g; if (!g) { tip.replaceChildren(); return; } const out = [D.createTextNode(g.n + '(')]; g.params.forEach((p, i) => { if (i) out.push(D.createTextNode(', ')); if (i === g.at) { const b = D.createElement('b'); b.textContent = p; out.push(b); } else out.push(D.createTextNode(p)); }); const d = D.createElement('span'); d.textContent = g.d; tip.replaceChildren(...out, D.createTextNode(')'), d); }
+    // one edit the browser can undo; setRangeText is the fallback
+    function edit(q) { ta.focus(); ta.setSelectionRange(q.from, q.to); hold = true; let ok = false; try { ok = q.put ? D.execCommand('insertText', false, q.put) : D.execCommand('delete'); } catch (e) {} if (!ok) { ta.setRangeText(q.put, q.from, q.to, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); } hold = false; ta.setSelectionRange(q.a, q.b); help(); }
+    const caret = () => ta.value.slice(0, ta.selectionStart).split('\n').length;
+    // the first mistake, once the typing rests; a line still being written gets longer
+    function look(late) { clearTimeout(timer); const src = ta.value; if (!check || !on() || !src.trim() || src.length > 60000) { err.replaceChildren(); return; }
+      timer = setTimeout(() => { if (ta.value !== src || !ta.isConnected) return; let f = null; try { f = fault(src, check(src)); } catch (e) {} if (f && !late && D.activeElement === ta && caret() === f.line) { timer = setTimeout(() => { if (ta.value === src) say(f); }, 1600); return; } say(f); }, 700); }
+    function say(f) { if (!f) { err.replaceChildren(); return; } const go = D.createElement('button'), t = D.createElement('span'), start = ta.value.split('\n').slice(0, f.line - 1).reduce((n, l) => n + l.length + 1, 0), line = ta.value.split('\n')[f.line - 1] || ''; go.type = 'button'; go.textContent = 'Line ' + f.line; go.setAttribute('aria-label', 'Go to line ' + f.line); t.textContent = f.message + '.';
+      go.onclick = () => { ta.focus(); ta.setSelectionRange(start, start + line.length); ta.scrollTop = Math.max(0, (f.line - 1) * (parseFloat(getComputedStyle(ta).lineHeight) || 19) - ta.clientHeight / 3); }; err.replaceChildren(go, t);
+      if (f.to) { const fix = D.createElement('button'); fix.type = 'button'; fix.textContent = 'Change to ' + f.to; fix.onclick = () => { const i = where(line, f.word); if (i >= 0) edit({ from: start + i, to: start + i + f.word.length, put: f.to, a: start + i + f.to.length, b: start + i + f.to.length }); look(true); }; err.append(fix); } }
+    ta.addEventListener('input', () => { err.replaceChildren(); look(); if (hold) return; show(false); help(); });
+    ta.addEventListener('keyup', (e) => { if (/^(Arrow|Home|End|Page)/.test(e.key) && !S) help(); }); ta.addEventListener('click', () => { close(); help(); });
+    ta.addEventListener('scroll', () => { if (S) place(); }); ta.addEventListener('blur', close); addEventListener('resize', close);
+    ta.addEventListener('keydown', (e) => {
+      if (e.isComposing) return; if ((e.ctrlKey || e.metaKey) && (e.key === ' ' || e.code === 'Space')) { e.preventDefault(); show(true); return; }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '/' || e.code === 'Slash') && on()) { e.preventDefault(); e.stopPropagation(); close(); edit(comment(ta.value, ta.selectionStart, ta.selectionEnd)); return; }
+      if (!S && on() && !e.ctrlKey && !e.metaKey && !e.altKey) { const a = ta.selectionStart, b = ta.selectionEnd;
+        if (e.key === 'Enter' && !e.shiftKey) { const q = newline(ta.value, a, b); if (q.put !== '\n') { e.preventDefault(); e.stopPropagation(); edit(q); } return; }
+        if (e.key === 'Tab' && ta.value.slice(a, b).includes('\n')) { e.preventDefault(); e.stopPropagation(); edit(indent(ta.value, a, b, e.shiftKey)); return; } }
+      if (!S || e.ctrlKey || e.metaKey || e.altKey) return; const n = S.items.length, step = { ArrowDown: 1, ArrowUp: -1, PageDown: 6, PageUp: -6 }[e.key];
+      if (step) { at = Math.abs(step) === 1 ? (at + step + n) % n : Math.max(0, Math.min(n - 1, at + step)); mark(); } else if ((e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey) take(at); else if (e.key === 'Escape') close(); else { if (/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) close(); return; }
+      e.preventDefault(); e.stopPropagation(); });
+    return { close, help: () => { close(); help(); err.replaceChildren(); look(true); } };
+  }
+  return { suggest, signature, nearest, fault, comment, indent, newline, attach, LIST, FN };
+}));
