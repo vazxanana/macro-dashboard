@@ -52,7 +52,7 @@ explainer is `MERIDIAN-X.md`; decisions waiting on the owner are in `docs/owner-
 | `markets.html` (`/markets`) | Markets: pick a currency or market, see price, chart, levels, history, the council's read; `assets/markets.js` (`docs/notes/desk.md` "Markets") |
 | `toolbox.html` (`/toolbox`) | Toolbox: 15 trading calculators, open to everyone; `assets/toolbox.js` (`docs/notes/platform.md` "Fifty additions") |
 | `studio.html` (`/studio`) | Studio: live sessions (screen, voice, invited members) and recordings by category, kept on the device; `assets/studio.js`, `api/studio.js`, `cloudflare/src/studio-room.mjs` (`docs/notes/platform.md` "Studio") |
-| `email.html` (`/email`) | Write an email from the owner's address on the site's domain, the owner only; `assets/email.js`, `api/email.js` (`docs/notes/platform.md` "The owner's email") |
+| `email.html` (`/email`) | Write an email from one's own address on the site's domain, the owner and Fred only; `assets/email.js`, `api/email.js` (`docs/notes/platform.md` "The owner's email") |
 | `morning.html` (`/morning`) | Morning page: overnight moves, today's releases, open trades, levels near the price; `assets/morning.js` (`docs/notes/desk.md` "The Morning page") |
 | `challenge.html` (`/challenge`), `embed.html` (`/embed/gold`) | Chart of the Day, open to everyone; the live gold chart other websites may frame (`docs/notes/charts.md`) |
 | `live.html` (`/live`, owner only) | Live account page: the bot's settings, state and results |

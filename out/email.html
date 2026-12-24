@@ -26,9 +26,9 @@
   (function () { try { var p = JSON.parse(localStorage.getItem('msPrefs') || 'null'); if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark'; } catch (e) {} })();
 </script>
 <link rel="stylesheet" href="assets/mx-page.css?v=ffbf3f5e1c">
-<script src="assets/mx-nav.js?v=fd6a635af6" defer></script>
+<script src="assets/mx-nav.js?v=452b087dac" defer></script>
 <style>
-  /* Writing an email as the desk (24 Dec 2026, the owner only; api/email.js decides) */
+  /* Writing an email as the desk (24 Dec 2026, the owner and Fred; api/email.js decides) */
   main.em { padding-bottom: 90px; } .em > :is(section, h1, p) { max-width: 760px; } .em h1 { margin: 22px 0 4px; font-size: 30px; letter-spacing: -.02em; } .em > p { margin: 0 0 16px; color: var(--au-ink-2); overflow-wrap: anywhere; } .em .card { padding: 20px; } .em [hidden] { display: none; }
   .em form { display: grid; gap: 16px; } .em label { display: grid; gap: 6px; font: 600 14px/1.3 var(--sans); color: var(--au-ink); } .em label small { font-weight: 400; font-size: 13px; color: var(--au-ink-2); }
   .em :is(input:not([type="checkbox"]), textarea) { width: 100%; box-sizing: border-box; min-height: 46px; padding: 11px 13px; border: 1px solid var(--au-line, currentColor); border-radius: 10px; background: transparent; color: var(--au-ink); font: 400 16px/1.5 var(--sans); } html .em #em-text { min-height: 240px; height: 240px; resize: vertical; } .em [aria-invalid="true"] { border-color: var(--au-loss); }
@@ -36,7 +36,7 @@
 </style>
 <link rel="stylesheet" href="/assets/soft.css?v=5b91b714d0">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=2bd8c4c5ac">
-<script src="assets/email.js?v=39aed1789f" defer></script>
+<script src="assets/email.js?v=1f95c71f81" defer></script>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=675fc71e8d">
 <script src="/assets/mx-header-refinement.js?v=3da35887db" defer></script>
@@ -75,7 +75,7 @@
 </header>
 <main class="wrap em" id="main">
   <h1>Write an email</h1><p id="em-from">Loading…</p>
-  <section class="card" id="em-in" hidden><h2>Sign in to write an email</h2><p>This page is for the owner of the desk.</p><p><a class="btn" href="/?signin=email">Sign in</a></p></section>
+  <section class="card" id="em-in" hidden><h2>Sign in to write an email</h2><p>This page is for people with an address at Aureum Desk.</p><p><a class="btn" href="/?signin=email">Sign in</a></p></section>
   <section class="card" id="em-w" hidden><form id="em-f" novalidate>
     <label>To<input id="em-to" type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name@example.com" aria-describedby="em-say em-h"><small id="em-h">Several people: put a comma between the addresses. They see each other's.</small></label>
     <label>Subject<input id="em-subject" maxlength="150" autocomplete="off" aria-describedby="em-say"></label>

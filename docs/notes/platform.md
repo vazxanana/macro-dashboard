@@ -1984,6 +1984,6 @@ Owner: "Do all apart 5 6" (the ten best of a list of 100 improvements). This is 
 ## The owner's email (24 Dec 2026)
 
 Owner: "build the send email page". Mail to the owner's address on the site's domain comes in through Cloudflare Email Routing, which forwards it to the owner's inbox; that is set up on the Cloudflare account, not in this repository. `/email` (`email.html`,
-`assets/email.js`, `api/email.js`) writes from the same address through the Worker's `EMAIL` binding. The owner's account only, read afresh for every request; same origin; ten people and 30 emails an hour at most. One route and one try: the Gmail route of
+`assets/email.js`, `api/email.js`) writes from the same address through the Worker's `EMAIL` binding. The owner's account, and Fred's since the same day (owner: "yes"), each from its own address and no other (`FROM` in `api/email.js`), read afresh for every request; same origin; ten people an email and 30 emails an hour for each account at most. One route and one try: the Gmail route of
 `api/signup.js` would show another address, and a second try could send twice. Nothing is stored: "Send me a copy" sends one to the address itself, which the routing brings to the inbox. No files can be attached, and a reply is a new email with its subject typed in.
 The apex records (MX, one DKIM) belong to the routing: do not remove them.
