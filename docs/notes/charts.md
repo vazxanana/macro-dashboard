@@ -2219,3 +2219,11 @@ Owner: "i mean be able to place limits sl tp modify etc". Placing a limit with i
 
 ## Charts Pro: Pine drawings of width 0, and the editor's error told once (24 Dec 2026)
 Owner (a picture of the editor's error): "fix these". The Pine engine refused a drawing width outside 1-10, so a script whose box or line has width 0 (a common way to hide a border) did not run. `penWidth` in `assets/ms-script.js` now takes 0 (nothing drawn: `cp-pine-draw.js` skips the stroke and keeps a box's fill), na (the default, 1) and anything above 10 (capped at 10); a width that is not a number is still an error. In the editor a Pine error is written once, in the console, with "Go to line N" and "Fix with AI" as two equal small buttons; the line above it only says where the check stopped. The docked editor is dark in both themes, so its buttons no longer take a colour from the page: Save (dark theme) and the buttons under the mouse (light theme) could not be read.
+
+## Charts Pro: a faster trade panel (24 Dec 2026)
+Owner: "keep improving the trade panel".
+- **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).
+- **Money on the lines**: after the check the ticket's stop and target show what they lose and make on the first account; an open trade's line shows its result. Each trade shows its result as a multiple of what it risked (R).
+- **All open** (two trades or more): the total a currency, and "Close everything" after one question. It closes the trades of this list only, never a bot's.
+- **Phone**: "See chart" folds the panel to one line; it opens again when a trade's line is dragged.
+- **Fixed**: after a part was closed the panel still showed the first size; lots and risk are now those still open.
