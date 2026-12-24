@@ -1997,3 +1997,7 @@ Owner: "fix and improve the AI inside our app, add more free ai api".
 - Every feature was run on 24 Dec 2026 through the lane with the real models: companion talk (English, Portuguese, with memory), a workspace command, two Pine drafts, a Python draft, a rule draft, the trade review: all answered and passed their checks; desk assistant 4 of 4.
   The morning summary passed its checks but named a yield wrongly, so it stays off (`DAILY_AI=free` turns it on). The edge analyst stays off (decision 47).
 - Who may ask is unchanged: the desk assistant is the owner's; the companion and Astraea are the owner's, Fred's and Macro's. Tests: `tests/free-ai.test.mjs`.
+
+## The Christmas email (24 Dec 2026)
+Owner: "Send a email to all aureum users wishing a good Christmas / Show me before send", then "Yes, send". The one-time announcement `announce-christmas-2026` in `api/_announce.js` (a greeting card, no picture but the logo): the Worker's
+timer sends it once to the owner and every active member with an address on file, each on their own, and puts the same words on the bell. Never after 26 Dec 00:00 UTC. The next greeting is another entry with `card: true`.
