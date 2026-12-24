@@ -71,3 +71,9 @@ and copies the Obsidian rules the live job trades, each with the desk's stop and
 It refuses any account that is not a demo. Trades are copied only within 15 minutes of the desk's fill and half the risk from its
 entry; a trade whose smallest lot would risk more than the risk % is skipped. The Obsidian rules are candidates chosen on recent
 years (all failed their test on earlier years): not trade advice. Not compiled or run here: check the log on first use.
+
+**On a prop firm's MetaTrader 5 account (24 Dec 2026, version 1.10).** Set `InpFloor` a little above the firm's loss limit and `InpDailyLossPct`
+under its daily limit; at either one the copies are closed and no more are opened. `InpOneSide` (on) never opens against another position on
+the same market. The daily start is the higher of balance and equity when the program first runs on that server day, so keep it running. It
+still refuses any account MetaTrader does not call a demo, and some firms' simulated accounts are not called one: then it does nothing there.
+Your own source code is what FundingPips and The5ers ask for; at FundedNext (CFD) only accounts under $50,000 may use a bot.
