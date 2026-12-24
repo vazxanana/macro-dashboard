@@ -72,14 +72,14 @@ async function plan(prompt,env,deps={},_context,account){
  // General AI planning has no per-request consent mechanism for sharing these excerpts.
  const help=deps.talk&&!WORK.test(prompt)?null:require('./_astraea-knowledge').localHelp(prompt);if(help)return {actions:[],reply:help.body,source:'knowledge-local',knowledge:[{id:help.id,source:help.source,reference:help.reference||null}]};
  if(deps.talk&&!WORK.test(prompt)){
-  const a=await require('./_saturn-free-chat').complete({system:talkSystem(deps.talk,account),prompt:talkPrompt(prompt.trim(),deps.talk,account),alone:prompt.trim()},env,deps,account);
+  const a=await require('./_saturn-free-chat').complete({system:talkSystem(deps.talk,account),prompt:talkPrompt(prompt.trim(),deps.talk,account),alone:prompt.trim(),check:t=>({ok:!!decodeTalk(t)})},env,deps,account);
   return {actions:[],reply:decodeTalk(a.text),source:'ai'};
  }
  // The hosted chat route receives only the current owner prompt. In
  // particular it never receives saved chats, context/history, or documents.
  const privateReply=account?.u!=='owner'&&deps.privateChat===true;
  const groundedSystem=privateReply?'Answer the current research question briefly. Return only JSON with an empty actions array and a reply string up to 2000 characters. Never claim to have performed an action.':saturnSystem();
- const a=await require('./_saturn-free-chat').complete({system:groundedSystem,prompt:prompt.trim()},env,deps,account);
+ const a=await require('./_saturn-free-chat').complete({system:groundedSystem,prompt:prompt.trim(),check:t=>({ok:decodeSaturn(t).source!=='fallback',why:'not the JSON object asked for'})},env,deps,account);
  const result=decodeSaturn(a.text);
  if(privateReply&&result.actions.length)throw Object.assign(Error('No workspace actions are available in this chat.'),{status:422});
  return result;
@@ -104,7 +104,7 @@ function talkSystem(talk,account){
   'Use what was said earlier in the conversation. Have a view and a light sense of humour; ask at most one question, and only when it moves the talk on. When they are upset, listen first and advise second. '+
   'If they may be in danger or thinking of harming themselves, say so kindly and urge them to call local emergency services or someone they trust now. '+
   'You are software: say so if asked, and never invent a body, a past or a personal life. Never tell them to buy or sell, never promise a result, and favour a stop on every trade. '+
-  'You cannot see their trades, account or chart in this conversation and you did nothing on the site: never claim otherwise. Never make up a price, a date or news. '+
+  'You cannot see their trades, account or chart in this conversation and you did nothing on the site: never claim otherwise. Never make up a price, a date or news, and never say how a market has been moving unless it is in the facts below. The ask is the price to buy at, the bid the price to sell at. '+
   (now?'Market facts you may use, only if they fit: '+now+' ':'You have no live prices in this conversation. ')+
   'For the desk’s figures they can ask you plainly, for example "brief me" or "levels for gold". Return only JSON: {"reply":"your words"}.';
 }

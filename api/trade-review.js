@@ -15,6 +15,7 @@
 'use strict';
 const S = require('./_session.js');
 const LLM = require('./_academy-llm.js');
+const FREE = require('./_free-ai.js');   // the free services, asked when no paid route is set up or it cannot answer
 const ST = require('./_academy-store.js');
 const R = require('./_trade-review.js');
 const G = require('./_guard.js');
@@ -37,7 +38,7 @@ async function cdata(d, p) {
 
 async function review(d) {
   const env = d.env, store = d.store, now = Math.floor((d.now ? d.now() : Date.now()) / 1000);
-  const C = LLM.config(llmEnv(env)), why = LLM.unavailable(C);
+  const C = LLM.config(llmEnv(env)), why = FREE.unavailable(llmEnv(env), d) || (C.stop ? 'stopped' : null);
   if (why) return { off: why };
   if (off(env)) return { off: 'switched off (TRADE_REVIEW=off)' };
   const file = await cdata(d, FILE);
@@ -48,7 +49,7 @@ async function review(d) {
   if (state.lastCall && now - state.lastCall < MIN_GAP_S) return { skipped: 'too soon', next: new Date((state.lastCall + MIN_GAP_S) * 1000).toISOString() };
   const q = R.buildRequest(file);
   // 17 Nov 2026: cap raised from 3000 (reasoning counts as output); a cut answer is billed and stored as refused
-  const ans = LLM.cutAtCap(await (d.complete || LLM.complete)({ system: q.system, prompt: q.prompt, cap: 'feature', maxTokens: LLM.featureCap(env.TRADE_REVIEW_LLM_MAX_TOKENS, MAX_OUT), long: true }, { env: llmEnv(env), store, now: d.now }), 'TRADE_REVIEW_LLM_MAX_TOKENS');
+  const ans = LLM.cutAtCap(await (d.complete || FREE.complete)({ system: q.system, prompt: q.prompt, cap: 'feature', maxTokens: LLM.featureCap(env.TRADE_REVIEW_LLM_MAX_TOKENS, MAX_OUT), long: true, slow: true, check: (t) => R.parseAnswer(t, file) }, { ...d, env: llmEnv(env), store }), 'TRADE_REVIEW_LLM_MAX_TOKENS');
   // a call that may have been paid for but gave nothing usable is stored as refused, so the same reading is not paid for twice;
   // a refused (unbilled) call or a budget skip is tried again at the next run
   const billed = !!(ans && ans.available && ans.error && (ans.usage || ans.costEstimated || ans.costUsd > 0));
@@ -75,7 +76,7 @@ async function handle(req, res, d = {}) {
     if (!acct) return res.status(401).json({ error: 'sign in first' });
     if (acct.u !== 'owner' && acct.role !== 'reviewer') return res.status(403).json({ error: 'not for this account' });
     const [doc, cost] = await Promise.all([store.get(LATEST, null), LLM.status({ env: llmEnv(env), store })]);
-    return res.status(200).json({ enabled: cost.enabled && !off(env), reason: cost.reason || (off(env) ? 'switched off (TRADE_REVIEW=off)' : null),
+    return res.status(200).json({ enabled: !FREE.unavailable(llmEnv(env), d) && !off(env), reason: FREE.unavailable(llmEnv(env), d) || (off(env) ? 'switched off (TRADE_REVIEW=off)' : null),
       cost: { today: cost.today.usd, month: cost.month.usd, total: cost.total.usd, budgets: cost.budgets }, ai: doc });
   } catch (e) { return res.status(e && e.status === 503 ? 503 : 500).json({ error: 'trade reviewer unavailable' }); }
 }

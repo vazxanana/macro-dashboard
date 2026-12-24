@@ -2,6 +2,7 @@
 const R=require('./_tester-reply.js');
 const {buildDraftPrompt,decodeDraft,parseCodeReply}=require('./_tester-code-draft.js');
 const LLM=require('./_academy-llm.js');
+const FREE=require('./_free-ai.js');
 const {testerStore}=require('./_tester-ledger.js');
 const {paidCodeConfigurations,primaryConfigurations,ownerLightning}=require('./_tester-providers.js');
 const providerPolicy=require('./_hosted-ai-policy.js');
@@ -20,7 +21,8 @@ function codeLimits(route){
  }
  return limits;
 }
-const enabled=(env,verifiedAccount)=>!!codeLimits(primaryConfigurations(env,verifiedAccount)[0]);
+const freeReady=(env,account,deps)=>env.TESTER_AI!=='off'&&!ownerLightning(env,account)&&providerPolicy.privateQuotaAccount(account)&&FREE.ready(env,deps).length>0;
+const enabled=(env,verifiedAccount)=>freeReady(env,verifiedAccount)||!!codeLimits(primaryConfigurations(env,verifiedAccount)[0]);
 const hasRepairGuard=(env,creditFence)=>env.TESTER_AI_CREDIT_FENCE==='on'&&typeof creditFence?.reserve==='function';
 function repairProvider(env,creditFence,account){
  if(!hasRepairGuard(env,creditFence))return null;
@@ -86,21 +88,28 @@ async function code(body,env,res,deps={}){
    return fail(409,'The approved repair provider changed. Check compatibility again. No provider request was sent.');
   routes=routes.slice(0,1); // Never send an approved source to a different fallback provider.
  }
- if(!routes.length&&env.TESTER_AI_PRIVATE_FREE==='openrouter')return fail(503,'Private AI model unavailable. No provider request was sent.');
- if(!routes.length)return fail(503,'No approved paid Astraea code model is configured. No provider request was sent.');
+ // A fresh draft holds no source and no account data: the free lane may write it when the chosen route is missing or cannot answer.
+ const free=operation==='generate'&&!personal&&freeReady(env,deps.verifiedQuotaAccount,deps);
+ if(!routes.length&&!free&&env.TESTER_AI_PRIVATE_FREE==='openrouter')return fail(503,'Private AI model unavailable. No provider request was sent.');
+ if(!routes.length&&!free)return fail(503,'No approved paid Astraea code model is configured. No provider request was sent.');
  if(operation==='verify'){
   if(typeof body.generatedBy!=='string'||!routes.some(r=>r.ACADEMY_LLM_PROVIDER===body.generatedBy))return fail(400,'A configured original provider is required.');
   routes=routes.filter(r=>r.ACADEMY_LLM_PROVIDER!==body.generatedBy);
   if(!routes.length)return fail(503,'No independent provider is configured.');
  }
- if(LLM.config(routes[0]).stop)return fail(503,'Astraea AI code assistance is switched off. No provider request was sent.');
+ if(routes.length&&LLM.config(routes[0]).stop)return fail(503,'Astraea AI code assistance is switched off. No provider request was sent.');
  const limits=codeLimits(routes[0]);
- if(!limits)return fail(503,'Configure valid AI limits. No provider request was sent.');
+ if(!limits&&!free)return fail(503,'Configure valid AI limits. No provider request was sent.');
  const {groundedSystem,input,refs}=buildDraftPrompt({operation,language,kind,prompt,source});
  let a;
  try{
   const store=testerStore(env,deps);
-  a=await routing.completeRouted(routes,{system:groundedSystem,prompt:input,maxTokens:4000,cap:'feature',long:true,cacheScope:'astraea-paid-code-v1',noCache:personal||lightning||operation!=='generate',acceptReply:text=>decodeDraft(text,operation,source).ok},{store,creditFence:deps.creditFence,complete:deps.complete||LLM.complete,fetch:deps.fetch,configFallback:!personal&&operation==='generate',routeHealth:!personal&&operation==='generate'&&(deps.complete===undefined||deps.routeHealth)?deps.routeHealth||generationHealth:null},limits);
+  // a priced route keeps its place in front; the older no-charge route waits behind the free lane
+  const lane=async()=>{const f=await FREE.ask({system:groundedSystem,prompt:input,maxTokens:4000,check:text=>{const x=decodeDraft(text,operation,source);return {ok:x.ok,why:x.error};}},{...deps,env});return f.text?{...f,routedProvider:f.provider}:f;};
+  const priced=routes.length&&!LLM.config(routes[0]).quota;
+  if(free&&!priced)a=await lane();
+  if(!a?.text&&limits)a=await routing.completeRouted(routes,{system:groundedSystem,prompt:input,maxTokens:4000,cap:'feature',long:true,cacheScope:'astraea-paid-code-v1',noCache:personal||lightning||operation!=='generate',acceptReply:text=>decodeDraft(text,operation,source).ok},{store,creditFence:deps.creditFence,complete:deps.complete||LLM.complete,fetch:deps.fetch,configFallback:!personal&&operation==='generate',routeHealth:!personal&&operation==='generate'&&(deps.complete===undefined||deps.routeHealth)?deps.routeHealth||generationHealth:null},limits);
+  if(free&&priced&&a?.error&&!a.usage&&!a.costEstimated&&!a.costUsd)a=await lane();
  }catch{return fail(503,'AI code assistant unavailable.');}
  if(a?.skipped==='budget')return fail(429,a.reason==='ceiling'?R.CEILING:'AI allowance reached.');
  if(a?.stop==='length')return fail(503,'AI output was truncated. Request a smaller script or increase the configured output allowance.');

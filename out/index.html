@@ -107,6 +107,7 @@
 </template>
 <!-- The Evolution tab of the Obsidian desk (22 Dec 2026): the owner’s alone, loaded when it is first opened -->
 <template id="ms-v4-src"><script src="/assets/ms-obsidian-v4.js?v=17b7caf2f6"></script></template>
+<template id="ms-ai-src"><script src="/assets/ms-ai.js?v=c42239d1b4"></script></template>
 <template id="ms-evolve-src"><link rel="stylesheet" href="/assets/ms-evolve.css?v=946db9fea3"><script src="/assets/ms-evolve.js?v=3affc6fc48"></script></template>
 <template id="ms-bot-scripts">
 <link rel="stylesheet" href="/assets/desk-bot.css?v=2a4ff6b5b1">
@@ -477,7 +478,7 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 <link rel="stylesheet" href="/assets/soft.css?v=5b91b714d0">
 <script src="/assets/mx-steady.js?v=48f728f69a"></script>
-<link rel="stylesheet" href="/assets/desk/desk-3.css?v=dd28ce0d5c">
+<link rel="stylesheet" href="/assets/desk/desk-3.css?v=731fc0df6b">
 <link rel="stylesheet" id="ms-mosha-css" href="/assets/desk/desk-4.css?v=8d0951545f">
 <link rel="stylesheet" href="/assets/desk/desk-5.css?v=458a2f8448">
 <!-- app tags: scripts/pwa.mjs -->
@@ -495,7 +496,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
 <script src="/assets/pet-desk.js?v=a960c64140" defer></script>
 <script src="/assets/pet-tasks.js?v=b9443dccde" defer></script>
-<script src="/assets/global-companion.js?v=0cbd62355a" defer></script>
+<script src="/assets/global-companion.js?v=de5b0b0faf" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
@@ -1711,6 +1712,10 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <div class="pf-ct-h"><div><h2 id="ms-pf-dset-t">Demo account settings</h2><div class="ct-sub">Which strategy trades on which demo account, how much it risks, and whether it opens new trades</div></div></div>
         <div class="ct-b pf-ct-b" id="ms-ds-b"><p class="ms-note" style="margin:0">Loading…</p></div>
       </section>
+      <section class="card pf-ct pf-ds" id="ms-pf-ai" aria-labelledby="ms-pf-ai-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-ai-t">AI services</h2><div class="ct-sub">The free services that answer on the site, and what is left of them today</div></div></div>
+        <div class="ct-b pf-ct-b" id="ms-ai-b"><p class="ms-note" style="margin:0">Loading…</p></div>
+      </section>
       <section class="card pf-ct pf-nt" id="ms-pf-nt" aria-labelledby="ms-pf-nt-t" hidden>
         <div class="pf-ct-h"><div><h2 id="ms-pf-nt-t">Send a notification</h2><div class="ct-sub">Notify everyone or one member. The notice appears in their bell and on screen when they next open the desk.</div></div></div>
         <form class="pf-nt-f" id="ms-nt-f"><label>Title<input id="ms-nt-title" maxlength="80" placeholder="e.g. No trading during NFP"></label><label>Message<textarea id="ms-nt-body" maxlength="1000" rows="3" placeholder="What everyone should know"></textarea></label>
@@ -1860,7 +1865,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         document.addEventListener('visibilitychange', () => { if (!document.hidden && !c.hidden && Date.now() - at > 60e3) load(); });
       })();
       </script>
-            <script id="ms-ds-js" src="/assets/desk/desk-ds-js.js?v=69a53c45a4"></script>
+            <script id="ms-ds-js" src="/assets/desk/desk-ds-js.js?v=994f44a8db"></script>
       
       <script id="ms-obb-js">
       // Obsidian on MetaTrader 5 (3 Dec 2026): the member's own feed address for mt5/ObsidianBridge.mq5. Display only; nothing is stored.
@@ -2352,7 +2357,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
   <div class="ct-h"><div><h3 id="ms-ct-t">My cTrader account</h3><div class="ct-sub" id="ms-ct-sub">View only</div></div><button type="button" class="tv-x" id="ms-ct-x" aria-label="Close">×</button></div>
   <div class="ct-b" id="ms-ct-b" aria-live="polite"></div>
 </dialog>
-<script src="/assets/desk/desk-part-4.js?v=ccc880a5b1"></script>
+<script src="/assets/desk/desk-part-4.js?v=7f2bed98f5"></script>
 <script id="ms-fw-js" src="/assets/desk/desk-fw-js.js?v=7bafe6e3dc"></script>
 <script id="ms-wk-js" src="/assets/desk/desk-wk-js.js?v=4366ccd485"></script>
 <script>

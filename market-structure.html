@@ -96,6 +96,7 @@
 </template>
 <!-- The Evolution tab of the Obsidian desk (22 Dec 2026): the owner’s alone, loaded when it is first opened -->
 <template id="ms-v4-src"><script src="/assets/ms-obsidian-v4.js"></script></template>
+<template id="ms-ai-src"><script src="/assets/ms-ai.js"></script></template>
 <template id="ms-evolve-src"><link rel="stylesheet" href="/assets/ms-evolve.css"><script src="/assets/ms-evolve.js"></script></template>
 <template id="ms-bot-scripts">
 <link rel="stylesheet" href="/assets/desk-bot.css">
@@ -4753,6 +4754,10 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <div class="pf-ct-h"><div><h2 id="ms-pf-dset-t">Demo account settings</h2><div class="ct-sub">Which strategy trades on which demo account, how much it risks, and whether it opens new trades</div></div></div>
         <div class="ct-b pf-ct-b" id="ms-ds-b"><p class="ms-note" style="margin:0">Loading…</p></div>
       </section>
+      <section class="card pf-ct pf-ds" id="ms-pf-ai" aria-labelledby="ms-pf-ai-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-ai-t">AI services</h2><div class="ct-sub">The free services that answer on the site, and what is left of them today</div></div></div>
+        <div class="ct-b pf-ct-b" id="ms-ai-b"><p class="ms-note" style="margin:0">Loading…</p></div>
+      </section>
       <section class="card pf-ct pf-nt" id="ms-pf-nt" aria-labelledby="ms-pf-nt-t" hidden>
         <div class="pf-ct-h"><div><h2 id="ms-pf-nt-t">Send a notification</h2><div class="ct-sub">Notify everyone or one member. The notice appears in their bell and on screen when they next open the desk.</div></div></div>
         <form class="pf-nt-f" id="ms-nt-f"><label>Title<input id="ms-nt-title" maxlength="80" placeholder="e.g. No trading during NFP"></label><label>Message<textarea id="ms-nt-body" maxlength="1000" rows="3" placeholder="What everyone should know"></textarea></label>
@@ -5059,6 +5064,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       .pf-ds .ds-t { display: grid; gap: 6px; }
       .pf-ds .ds-r { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.4fr) 92px 64px; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--au-well, var(--panel-2, transparent)); }
       .pf-ds .ds-r.off .ds-n { opacity: .62; }
+      .pf-ds .ai-r, .pf-ds .ai-r.off { grid-template-columns: minmax(0, 1fr) auto auto; } .pf-ds .ai-r.off .ds-n { opacity: 1; } .pf-ds .ai-st { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); }
       .pf-ds .ds-n b { display: block; font-size: 13px; font-weight: 600; color: var(--au-ink, var(--ink)); }
       .pf-ds .ds-n small { display: block; font-size: 12px; color: var(--au-ink-3, var(--ink-faint)); }
       .pf-ds select, .pf-ds input[type="number"], .pf-ds input[type="text"] { width: 100%; min-height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--au-line, var(--line)); background: var(--au-surface, var(--panel)); color: var(--au-ink, var(--ink)); font: inherit; font-size: 13px; }
@@ -5077,6 +5083,14 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       @media (prefers-reduced-motion: reduce) { .pf-ds .ds-sw::after { transition: none; } }
       </style>
       <script id="ms-ds-js">
+      // AI services (24 Dec 2026): the owner's card; its script (assets/ms-ai.js) comes when the card is on screen
+      (function () {
+        const c = document.getElementById('ms-pf-ai'), src = document.getElementById('ms-ai-src'), R = document.documentElement; if (!c || !src) return;
+        const sync = () => { c.hidden = !(R.dataset.role === 'owner' && /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname)); }; sync();
+        new MutationObserver(sync).observe(R, { attributes: true, attributeFilter: ['data-role'] });
+        if (typeof IntersectionObserver === 'function') { const io = new IntersectionObserver((es) => { if (!es.some((e) => e.isIntersecting)) return; io.disconnect();
+          const s = document.createElement('script'); s.src = src.content.querySelector('script').getAttribute('src'); document.body.appendChild(s); }); io.observe(c); }
+      })();
       // Demo account settings (27 Nov 2026, owner: "In my profile make me available to manage the demo account settings risk, assign
       // strategies etc"). The owner's session only. Reads /api/demo-settings, shows every strategy the demo mirror copies and every
       // demo job with its account, its risk a trade and on / off, and saves the owner's changes (the server checks every field and
@@ -12961,7 +12975,7 @@ html[data-role="public"] .hdr-sw { display: none; }
         const j = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: sh.length - 1 }[e.key]; if (j == null) return;
         e.preventDefault(); const t = sh[(j + sh.length) % sh.length]; pfTab(t.dataset.pfTab, true); }); } }
     // the sections follow their cards: the owner's cards and the connector open later, by their own scripts
-    if (typeof MutationObserver === 'function') ['ms-pf-acct', 'ms-pf-pw', 'ms-pf-pk', 'ms-pf-push', 'ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-dset', 'ms-pf-tl', 'ms-pf-obb', 'ms-pf-photo', 'ms-pf-rename'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
+    if (typeof MutationObserver === 'function') ['ms-pf-acct', 'ms-pf-pw', 'ms-pf-pk', 'ms-pf-push', 'ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-dset', 'ms-pf-ai', 'ms-pf-tl', 'ms-pf-obb', 'ms-pf-photo', 'ms-pf-rename'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
     new MutationObserver(pfSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-role'] });
     pfSync();
     // the router may have shown the profile before this module was ready (a direct #profile load): render it now

@@ -24,6 +24,7 @@ const A = require('./_accounts.js');
 const N = require('./notify.js');
 const D = require('./_daily.js');
 const LLM = require('./_academy-llm.js');
+const FREE = require('./_free-ai.js');   // the free services, asked when no paid route is set up or it cannot answer
 const ST = require('./_academy-store.js');
 
 const MAIL_TRIES = 3, WINDOW = 3 * 3600e3, MAX_OUT = 3000, TAILS = new Map(), TESTS = [];
@@ -49,9 +50,11 @@ async function latest(env, d) {
 // the AI summary for a report: stored once per day (a refused billed answer too, so it is never paid twice)
 async function brief(rep, env, store, d, fresh = false) {
   const K = `brief-${rep.day}.json`, have = await store.get(K, null); if (have && !fresh) return have;
-  const C = LLM.config(llmEnv(env)); if (LLM.unavailable(C) || off(env.DAILY_AI)) return null;
+  // the free services write it only with DAILY_AI=free: read against the report on 24 Dec 2026, a free summary named one yield wrongly, and
+  // this text goes to every member by email (the check compares figures, not what they are called)
+  const C = LLM.config(llmEnv(env)), free = /^free$/i.test(String(env.DAILY_AI || '')); if ((free ? FREE.unavailable(llmEnv(env), d) : LLM.unavailable(C)) || C.stop || off(env.DAILY_AI)) return null;
   const q = D.briefRequest(rep);
-  const ans = LLM.cutAtCap(await (d.complete || LLM.complete)({ system: q.system, prompt: q.prompt, cap: 'feature', maxTokens: LLM.featureCap(env.DAILY_LLM_MAX_TOKENS, MAX_OUT), long: true }, { env: llmEnv(env), store, now: d.now }), 'DAILY_LLM_MAX_TOKENS');
+  const ans = LLM.cutAtCap(await (d.complete || (free ? FREE.complete : LLM.complete))({ system: q.system, prompt: q.prompt, cap: 'feature', maxTokens: LLM.featureCap(env.DAILY_LLM_MAX_TOKENS, MAX_OUT), long: true, slow: true, check: (t) => D.parseBrief(t, rep) }, { ...d, env: llmEnv(env), store }), 'DAILY_LLM_MAX_TOKENS');
   const billed = !!(ans && ans.available && ans.error && (ans.usage || ans.costEstimated || ans.costUsd > 0));
   if (!billed && (!ans || !ans.available || ans.skipped || ans.error)) return null;   // a budget skip or an unbilled error: tried again next run
   const p = billed ? { ok: false, why: String(ans.error).slice(0, 120) } : D.parseBrief(ans.text, rep);

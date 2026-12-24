@@ -10,6 +10,8 @@
   "keep_vars": true,
   // email from the site's domain (17 Nov 2026, owner onboarded aureumdesk.co.uk for Email Sending): sign-up, approval and reset emails
   "send_email": [{ "name": "EMAIL" }],
+  // the host's own AI, inside its free daily allowance only (24 Dec 2026): asked through api/_free-ai.js, which counts every call first
+  "ai": { "binding": "AI" },
   "assets": {
     "directory": "../out",
     "binding": "ASSETS",
