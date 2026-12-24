@@ -23,6 +23,7 @@ import { Room, Inbox } from './battle-room.mjs';
 import liveDoor from '../../api/live-room.js';
 import { LiveRoom } from './live-room.mjs';
 import studioDoor from '../../api/studio.js';
+import email from '../../api/email.js';
 import { StudioRoom } from './studio-room.mjs';
 import bridge from '../../api/bridge.js';
 import ctraderLink from '../../api/ctrader-link.js';
@@ -71,7 +72,7 @@ import { testerCreditFence } from './tester-credit-fence.mjs';
 import './bundled.mjs';   // the files the bridge downloads read from disk on Node, bundled
 
 export const HANDLERS = {
-  bars, battle, 'live-room': liveDoor, studio: studioDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data,
+  bars, battle, 'live-room': liveDoor, studio: studioDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data, email,
   'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey, password, push,
   profile, tester, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users,
 };
@@ -228,7 +229,7 @@ async function battleInbox(request, env, url) {
 }
 
 async function dispatch(request, env, ctx) {
-  signup.useMail(env && env.EMAIL);
+  signup.useMail(env && env.EMAIL); email.useMail(env && env.EMAIL);
   battle.useRooms(!!(env && env.BATTLE)); liveDoor.useRooms(!!(env && env.BATTLE)); studioDoor.useRooms(!!(env && env.BATTLE));
   const orig = new URL(request.url);
   if (orig.pathname === '/api/battle-ws') return battleWs(request, env, orig);
