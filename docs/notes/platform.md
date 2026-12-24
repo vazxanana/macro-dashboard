@@ -2010,7 +2010,7 @@ timer sends it once to the owner and every active member with an address on file
 
 ## The pages rest: what made them slow and lagging (25 Dec 2026)
 Owner: "for some reason the pages look slow and lagging". The server answers in 0.1-0.5 s; the time went in the browser. Measured on the signed-in Desk with the council's real files, processor slowed four times, against the live version:
-- **Unseen animations**: the companion's ink body covers its older drawing (opacity 0), but the drawing's 88 animations kept running on every page. Under the ink and glass skins nothing in the drawing moves now (`assets/companion.css`).
+- **Unseen animations**: the companion's ink body covers its older drawing (opacity 0), but the drawing's 88 animations kept running on every page. Under the ink and glass skins they are paused now (`assets/companion.css`).
 - **Rules that looked the page up**: `body:has(#v-home)`, `body:not(:has(#v-home))`, `body:has(.top-actions)`, `body:has(#md-gate)` and `.hs-home:has(...) > *` made the browser search, and often restyle, the whole page at each clock tick or price. The
   Desk's body carries `data-desk` and the Macro desk's `data-macro`; the rules read that, with `:not(#_)` in place to keep their weight. **Never look a fixed page up through `:has()`, and never end a `:has()` rule in `> *`.**
 - **Measuring inside the frame**: the scroll-box fades are measured 120 ms after the frame, once for many changes, and the Desk's hidden chart panes are not measured at all (`msPaneOff`).
