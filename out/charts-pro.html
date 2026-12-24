@@ -11,7 +11,9 @@
   (function () { try { if (!matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) > 600) return;
     var full = true, m = document.querySelector('meta[name="viewport"]'), fit = m.content, o = screen.orientation; try { full = localStorage.getItem('cp-phone') !== '1'; } catch (e) {}
     document.documentElement.dataset.pview = full ? 'full' : 'phone'; if (!full) return;
-    var set = function () { m.content = (o && o.type ? /^portrait/.test(o.type) : matchMedia('(orientation: portrait)').matches) ? 'width=760, viewport-fit=cover' : fit; };
+    var R = document.documentElement, z = 760 / Math.min(screen.width, screen.height);   /* --pz: how much smaller than real size the 760 px page is drawn; html[data-pup] sizes what a finger touches by it */
+    if (R.style) R.style.setProperty('--pz', z.toFixed(3));
+    var set = function () { var up = o && o.type ? /^portrait/.test(o.type) : matchMedia('(orientation: portrait)').matches; m.content = up ? 'width=760, viewport-fit=cover' : fit; if (up) R.dataset.pup = '1'; else delete R.dataset.pup; };
     set(); if (o && o.addEventListener) o.addEventListener('change', set); else window.addEventListener('orientationchange', set); } catch (e) {} })();
 </script>
 <meta name="robots" content="noindex, nofollow">
@@ -279,7 +281,7 @@
     .sa { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 78dvh; border-radius: 14px 14px 0 0; border-bottom: 0; }
   }
 </style>
-<link rel="stylesheet" href="/assets/charts-pro.css?v=ac056e9cf6">
+<link rel="stylesheet" href="/assets/charts-pro.css?v=035f39dc90">
 <link rel="stylesheet" href="/assets/cp-pine-syntax.css?v=d1d7836322">
 <link rel="stylesheet" href="/assets/pine-help.css?v=e4590dbf68">
 <link rel="stylesheet" href="/assets/soft.css?v=a9d8624efe">
@@ -401,7 +403,7 @@
 <script src="/assets/ms-num.js?v=9147523925" defer></script>
 <script src="/assets/backtest-engine.js?v=dcd21907d8" defer></script>
 <script src="/assets/trade-lab.js?v=279af1a136" defer></script>
-<script src="/assets/ms-draw.js?v=98ea5728f8" defer></script>
+<script src="/assets/ms-draw.js?v=23049ce273" defer></script>
 <script src="/assets/push.js?v=2d4006d9ff" defer></script>
 <script id="ms-engine">
 // @ms-engine:start (copied into X Charts at build: scripts/charts-pro-page.mjs; keep it pure, no DOM, no page globals)
@@ -1023,7 +1025,7 @@ window.MS_INST = (function () { 'use strict';
 <script src="/assets/cp-disk.js?v=c32caee817" defer></script>
 <script src="/assets/cp-picture.js?v=6eec66098c" defer></script>
 <template id="cp-more-src"><script src="/assets/cp-ideas.js?v=8dff3de297"></script><script src="/assets/cp-lens.js?v=2db23c47f4"></script><script src="/assets/cp-story.js?v=39dc0b9dc5"></script><script src="/assets/cp-live.js?v=929adcf313"></script><script src="/assets/cp-trade.js?v=963e6a9a8e"></script><script src="/assets/pet-desk.js?v=50ecec38f0"></script><script src="/assets/pet-tasks.js?v=c64e262e95"></script></template>
-<script src="/assets/charts-pro.js?v=1cb9588d0f" defer></script>
+<script src="/assets/charts-pro.js?v=8c39629f5b" defer></script>
 <script src="/assets/ms-paper.js?v=a1d50bc49f" defer></script>
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-struct-assistant.js?v=86ea84fe55" defer></script>

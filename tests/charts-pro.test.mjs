@@ -86,7 +86,7 @@ test('the page: display only, one preference in the browser, the Desk\'s drawing
   const js = rd('assets/charts-pro.js'), core = rd('assets/cp-core.js'), html = rd('charts-pro.html'), built = rd('out/charts-pro.html'), v = JSON.parse(rd('vercel.json'));
   for (const src of [js, core]) { assert.ok(!/\beval\(|new Function\(|method:\s*['"](POST|PUT|DELETE|PATCH)/.test(src)); assert.ok(!/NEW_ORDER|placeOrder|ctrader|\/api\/(?!me\b|tester')/i.test(src), 'no order, broker or other API (21 Dec 2026: a GET of the owner / macro saved tester settings)'); }
   assert.deepEqual([...new Set([...js.matchAll(/fetch\((['`][^'`]*['`])/g)].map((m) => m[1]))].sort(), ["'/api/me'", "'/api/tester'", '`${MD}bars?${src}sym=${k}&tf=${encodeURIComponent(tf)}&${q}`'].sort(), 'it reads /api/me and the candle service, nothing else'); assert.equal((js.match(/fetch\(/g) || []).length, 3);   // 21 Dec 2026: + the owner / macro saved tester settings (GET) assert.match(js, /new EventSource\(`\$\{MD\}stream\?sym=\$\{k\}`\)/);
-  assert.deepEqual([...new Set([...js.matchAll(/ls\.(?:get|set)\('([^']+)'/g)].map((m) => m[1]))], ['cp-state', 'cp-sal-seen', 'ms-dr-', 'cp-cond-seen', 'cp-phone', 'cp-ideas', 'cp-new'], 'the display preferences (24 Dec 2026: + the view on a phone) and the Explore switches; the drawings only when a member keeps a copy of a shared view');
+  assert.deepEqual([...new Set([...js.matchAll(/ls\.(?:get|set)\('([^']+)'/g)].map((m) => m[1]))], ['cp-state', 'cp-sal-seen', 'ms-dr-', 'cp-cond-seen', 'cp-dr-last', 'cp-phone', 'cp-ideas', 'cp-new'], 'the display preferences (24 Dec 2026: + the view on a phone) and the Explore switches; the drawings only when a member keeps a copy of a shared view');
   assert.ok(!/localStorage\.(setItem|getItem)\((?!k\b)/.test(js.replace(/const ls = \{[^\n]*\n/, '')), 'storage only through ls');
   assert.match(js, /if \(j\) \{ if \(VT\) await openView\(\);[^\n]*start\(\)/, 'members and guests (limited, step 1d) once the sign-in check answers'); assert.match(js, /function auSolid\(/, 'tokens handed to a canvas are made solid');
   assert.match(js, /window\.msCharts\.add\(\{ id: 'cp' \+ i/, 'the Desk\'s drawing layer draws on these charts'); assert.match(js, /bars: \(\) => shown\(c\)\.map\(tl\(c\)\)/, 'the drawing magnet never sees candles the replay has not reached');
@@ -171,7 +171,7 @@ test('colours and chart-only mode are wired: the panel, the buttons, no storage 
   for (const id of ['cp-b-look', 'cp-b-focus', 'cp-focus-x']) assert.match(html, new RegExp(`id="${id}"`));
   assert.match(js, /function openLook\(/); assert.match(js, /function fillsPaint\(/); assert.match(js, /function relook\(/); assert.match(js, /borderUpColor: hide \? X : LK\.bUp/); assert.match(js, /wickDownColor: hide \? X : LK\.wDn/);
   assert.match(css, /body\[data-focus\] \.cp-bar/); assert.match(css, /\.cp-cell\[data-chart="light"\]/);
-  assert.deepEqual([...new Set([...js.matchAll(/ls\.(?:get|set)\('([^']+)'/g)].map((m) => m[1]))], ['cp-state', 'cp-sal-seen', 'ms-dr-', 'cp-cond-seen', 'cp-phone', 'cp-ideas', 'cp-new']);
+  assert.deepEqual([...new Set([...js.matchAll(/ls\.(?:get|set)\('([^']+)'/g)].map((m) => m[1]))], ['cp-state', 'cp-sal-seen', 'ms-dr-', 'cp-cond-seen', 'cp-dr-last', 'cp-phone', 'cp-ideas', 'cp-new']);
 });
 
 test('more studies (1 Dec 2026): every indicator gives finite values, none looks ahead, hide and width are kept', () => {
@@ -257,7 +257,7 @@ test('round 5 (6 Dec 2026): the indicator search on top and pinned, groups that 
   const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
   assert.match(js, /pop\.innerHTML = `<h3>Indicators<\/h3><input type="search" class="find"[^`]*<div class="iw">\$\{nav\(\)\}<div class="ib"><div class="cur"\$\{lib \? ' hidden' : ''\}>/, 'the search comes first, the groups on the left; what is on the charts steps aside while it holds text');
   assert.ok(js.includes("pop.querySelector('.cur').hidden = lib;"), 'typing filters at once');
-  assert.match(js, /<details class="grp" data-g="\$\{on\}"\$\{m \|\| !PHONE\.matches \|\| cat !== 'all' \|\| gOpen\.has\(on\) \? ' open' : ''\}><summary>\$\{h\} <small>\$\{g\.length\}<\/small><\/summary>/, 'groups fold on a phone, open on a desktop and while searching');
+  assert.match(js, /<details class="grp" data-g="\$\{on\}"\$\{m \|\| !\(PHONE\.matches \|\| UP\(\)\) \|\| cat !== 'all' \|\| gOpen\.has\(on\) \? ' open' : ''\}><summary>\$\{h\} <small>\$\{g\.length\}<\/small><\/summary>/, 'groups fold on a phone, open on a desktop and while searching');
   assert.ok(js.includes("if (pop.tg) pop.removeEventListener('toggle', pop.tg, true);"), 'one toggle listener, not one per opening');
   assert.match(css, /#cp-pop\.indp \.find \{ position: sticky; top: -8px;[^}]*background: var\(--au-solid/, 'pinned, on a solid ground');
   assert.ok(css.includes('#cp-pop.indp .find { top: -22px;'), '… under the phone sheet\'s own padding');
@@ -287,7 +287,7 @@ test('round 7 (6 Dec 2026): the phone Markup sheet pins its switch and folds the
   const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
   assert.ok(js.includes('<div class="mk-top"><label class="mk-on">'), 'the switch and its line in one block');
   assert.ok(css.includes('#cp-pop.mk .mk-top { position: sticky; top: -22px;'), '… pinned on top of the phone sheet');
-  assert.ok(js.includes(`<details class="mk-g"\${PHONE.matches ? '' : ' open'}><summary>Meridian layers <small class="mk-n">\${cnt()}</small></summary>`), 'the Meridian layers fold on a phone, open on a desktop');
+  assert.ok(js.includes(`<details class="mk-g"\${PHONE.matches || UP() ? '' : ' open'}><summary>Meridian layers <small class="mk-n">\${cnt()}</small></summary>`), 'the Meridian layers fold on a phone, open on a desktop');
   assert.ok(js.includes("pop.querySelector('.mk-n').textContent = cnt();"), 'the count follows each tick');
   assert.ok(css.includes('@media (min-width: 701px) { .cp-pop.mk details.mk-g > summary { pointer-events: none;'), 'a desktop does not fold them');
   assert.ok(js.includes("else say(c, c.bars.length ? '' : `Loading ${mk(c).label} ${tfOf(c).l}…`, 'wait');"), 'a load waits in a card');
@@ -328,16 +328,16 @@ test('round 9 (6 Dec 2026): the last price never half-hides a scale number on a 
   assert.deepEqual(run.scaleTicks(5, 5, 100), []);
   assert.ok(core.includes('const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS,'), 'exported');
   assert.ok(js.includes('localization: { timeFormatter: (x) => C.crossLabel(trueT(c, x), t.sec) }'), 'the crosshair uses it for the timeframe in use');
-  assert.ok(js.includes("const lpOwn = (c) => !c.shooting && TIGHT.matches && !S.pct && !S.log && !c.over && !c.cmpS && ty(c) !== 'heikin' && !c.replay;"), 'a phone (either way up since round 13), candles on a plain price scale');
+  assert.ok(js.includes("const lpOwn = (c) => !c.shooting && (TIGHT.matches || UP()) && !S.pct && !S.log && !c.over && !c.cmpS && ty(c) !== 'heikin' && !c.replay;"), 'a phone (either way up since round 13), candles on a plain price scale');
   assert.ok(js.includes("c.chart.priceScale('right').applyOptions({ textColor: own ? 'rgba(0, 0, 0, 0)' : LK.faint });") && js.includes('lastValueVisible: own ? false : candleOpts().lastValueVisible'), 'the chart\'s own numbers and label give way, and come back on a wider screen');
-  assert.ok(js.includes('(ly != null && Math.abs(y - ly) < 18) || (c.chY != null && Math.abs(y - c.chY) < 18)) continue;'), 'a number the last price or the crosshair would touch is left out whole');
+  assert.ok(js.includes('(ly != null && Math.abs(y - ly) < 18 * z) || (c.chY != null && Math.abs(y - c.chY) < 18 * z)) continue;'), 'a number the last price or the crosshair would touch is left out whole');
   assert.ok(js.includes('chart.subscribeCrosshairMove((q) => { if (!c.lpOwn) return;'), 'the numbers follow the crosshair');
   assert.ok(css.includes('@media (min-width: 701px) and (max-width: 1279px) { .cp-bar #ms-sa-btn .sa-bl, .cp-bar .cp-acct-b .cp-acct-n, .cp-bar .cp-acct-b svg { display: none; }'), 'a toolbar that fits from 701 px');
 });
 
 test('round 10 (6 Dec 2026): the crosshair price label wins on a phone, the toolbar fits a tablet', () => {
   const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css'), html = rd('charts-pro.html');
-  assert.ok(js.includes('!(c.chY != null && Math.abs(c.chY - ly) < 22)'), 'the last-price tag is left out whole while the crosshair label meets it');
+  assert.ok(js.includes('!(c.chY != null && Math.abs(c.chY - ly) < 22 * z)'), 'the last-price tag is left out whole while the crosshair label meets it');
   assert.ok(html.includes('id="cp-b-more"') && html.includes('aria-label="More" aria-haspopup="menu"'), 'a More button on the toolbar');
   assert.ok(js.includes("$('#cp-b-more').addEventListener('click', (e) => openBarMore(e.currentTarget));") && js.includes('openBarMore = (anchor) => moreMenu(anchor, true)'), 'it opens the menu');
   assert.ok(js.includes("getComputedStyle(e).display === 'none'"), 'the menu lists only the buttons hidden at that width');
@@ -399,7 +399,7 @@ test('round 13 (6 Dec 2026): one price format a market, 32 px buttons with a mou
   assert.equal(C.BY.xau.dec, 3); assert.equal(C.BY.eurusd.dec, 5); assert.equal(C.BY.usdjpy.dec, 3); assert.equal(C.BY.nas100.dec, 1);
   assert.ok(css.includes('@media (min-width: 1280px) and (pointer: fine) {\n  .cp-bar :is(.cp-b, .cp-lay button) { height: 32px; } .cp-bar .cp-b.ic, .cp-bar .cp-lay button { width: 32px; }'), 'a mouse from 1280 px: 32 px buttons');
   assert.ok(js.includes("const TIGHT = matchMedia('(max-width: 700px), (max-height: 500px) and (pointer: coarse)');"), 'a short touch screen counts as a phone for the scale');
-  assert.ok(js.includes('const ph = TIGHT.matches; c.lvT = ph ? [] : null;'), 'the levels tag in the plot there');
+  assert.ok(js.includes('const ph = TIGHT.matches || UP(); c.lvT = ph ? [] : null;'), 'the levels tag in the plot there');
   assert.ok(js.includes("TIGHT.addEventListener('change',"), 'turning the phone redraws the levels');
 });
 

@@ -178,8 +178,10 @@
   const chartPineContext=c=>c?{market:mk(c).k,pointValue:chartPinePoints[mk(c).k],mintick:chartPineTicks[mk(c).k],indicatorDisplayDecimals:mk(c).dec}:undefined;
 
   // ---- one chart cell ----
+  // a phone held upright in the full view (html[data-pup], set in charts-pro.html): the page is drawn small, so what is read or touched is sized up
+  const UP = () => document.documentElement.dataset.pup === '1';
   function chartOpts(c) {
-    return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Inter, system-ui, sans-serif', fontSize: 12, attributionLogo: false, panes: { separatorColor: LK.line, separatorHoverColor: alpha(hexOf(LK.accent), 0.25), enableResize: true } }, grid: { vertLines: { visible: !!LK.grid, color: LK.grid || LK.line }, horzLines: { visible: !!LK.grid, color: LK.grid || LK.line } },
+    return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Inter, system-ui, sans-serif', fontSize: UP() ? 19 : 12, attributionLogo: false, panes: { separatorColor: LK.line, separatorHoverColor: alpha(hexOf(LK.accent), 0.25), enableResize: true } }, grid: { vertLines: { visible: !!LK.grid, color: LK.grid || LK.line }, horzLines: { visible: !!LK.grid, color: LK.grid || LK.line } },
       crosshair: { mode: 0, vertLine: { color: alpha(hexOf(LK.faint), 0.75), width: 1, style: 2, labelBackgroundColor: xhLabel() }, horzLine: { color: alpha(hexOf(LK.faint), 0.75), width: 1, style: 2, labelBackgroundColor: xhLabel() } },
       rightPriceScale: { borderColor: LK.line, mode: S.log ? 1 : 0, invertScale: !!S.inv }, timeScale: { borderColor: LK.line, timeVisible: true, secondsVisible: false, rightOffset: 8, minBarSpacing: 0.5, tickMarkFormatter: (t, type) => C.tickLabel(c && type > 2 ? trueT(c, t) : t, type), tickMarkMaxCharacterLength: C.TICK_CHARS },
       handleScale: { axisPressedMouseMove: { time: true, price: true } }, kineticScroll: { touch: true, mouse: true }, autoSize: true };
@@ -568,7 +570,7 @@
     for (const l of c.lines) c.series.removePriceLine(l); c.lines = []; c.lvT = null; tagPaint(c);
     if(c.replay||!S.lvl||tfOf(c).sec>=86400)return; const key=c.key,token=c.token,d=await days(S.cells[c.i].k);if(!d||key!==c.key||token!==c.token||!S.lvl||c.replay)return;
     for (const l of c.lines) c.series.removePriceLine(l); c.lines = [];
-    const ph = TIGHT.matches; c.lvT = ph ? [] : null;
+    const ph = TIGHT.matches || UP(); c.lvT = ph ? [] : null;
     const add = (price, title, short) => { c.lines.push(c.series.createPriceLine({ price, color: LK.faint, lineWidth: 1, lineStyle: 1, axisLabelVisible: !ph, axisLabelColor: LK.faint, axisLabelTextColor: LK.bg, title: ph ? '' : title })); if (ph) c.lvT.push({ price, t: short }); };
     add(d.prevHigh, 'Prev day high', 'Prev high'); add(d.prevLow, 'Prev day low', 'Prev low'); add(d.open, 'Day open', 'Open');
     tagPaint(c);
@@ -576,10 +578,10 @@
   // a phone (6 Dec 2026): the last price's label covered half a scale number, and the chart cannot hide one number. Here the page
   // writes the price scale's numbers itself (the chart's own are made clear), at the chart's own steps, and leaves out the one the
   // last price's label would touch; the label is drawn by the page too. Candles only, on a plain price scale.
-  const lpOwn = (c) => !c.shooting && TIGHT.matches && !S.pct && !S.log && !c.over && !c.cmpS && ty(c) !== 'heikin' && !c.replay;
+  const lpOwn = (c) => !c.shooting && (TIGHT.matches || UP()) && !S.pct && !S.log && !c.over && !c.cmpS && ty(c) !== 'heikin' && !c.replay;
   const inkOn = (col) => { const h = hexOf(String(col)); if (!/^#[0-9a-f]{6}$/i.test(h)) return '#fff'; const n = parseInt(h.slice(1), 16), L = 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255); return L > 150 ? '#0b0f17' : '#fff'; };
   function tagPaint(c) {
-    const el = c.lvTEl; if (!el) return; const T = c.lvT || [], own = lpOwn(c);
+    const el = c.lvTEl; if (!el) return; const T = c.lvT || [], own = lpOwn(c), z = UP() ? 1.55 : 1;
     if (own !== !!c.lpOwn) { c.lpOwn = own; c.series.applyOptions({ lastValueVisible: own ? false : candleOpts().lastValueVisible }); c.chart.priceScale('right').applyOptions({ textColor: own ? 'rgba(0, 0, 0, 0)' : LK.faint }); }
     else if (own && c.series.options().lastValueVisible) c.series.applyOptions({ lastValueVisible: false });   // a new look re-applies the candle options
     if (!T.length && !own) { if (c.lvTH) { c.lvTH = ''; el.textContent = ''; } return; }
@@ -587,14 +589,14 @@
     if (own && ps) {
       const B = shown(c), lb = B.length ? B[B.length - 1] : null, ly = lb ? c.series.priceToCoordinate(lb.close) : null, left = c.host.clientWidth - ps;
       const top = c.series.coordinateToPrice(0), bot = c.series.coordinateToPrice(h);
-      if (top != null && bot != null && top > bot) for (const v of C.scaleTicks(bot, top, h)) { const y = c.series.priceToCoordinate(v); if (y == null || y < 8 || y > h - 8 || (ly != null && Math.abs(y - ly) < 18) || (c.chY != null && Math.abs(y - c.chY) < 18)) continue;
-        out.push(`<s style="top:${Math.round(y - 7)}px;left:${left}px">${f(v)}</s>`); }
+      if (top != null && bot != null && top > bot) for (const v of C.scaleTicks(bot, top, h)) { const y = c.series.priceToCoordinate(v); if (y == null || y < 8 * z || y > h - 8 * z || (ly != null && Math.abs(y - ly) < 18 * z) || (c.chY != null && Math.abs(y - c.chY) < 18 * z)) continue;
+        out.push(`<s style="top:${Math.round(y - 7 * z)}px;left:${left}px">${f(v)}</s>`); }
       // the crosshair's own price label wins: the last-price tag steps aside whole while the two would meet (round 10)
-      if (lb && ly != null && ly > 0 && ly < h && !(c.chY != null && Math.abs(c.chY - ly) < 22)) { const col = lb.close >= lb.open ? LK.up : LK.dn;
-        out.push(`<i class="lp" style="top:${Math.round(ly - 10)}px;left:${left}px;background:${col};color:${inkOn(col)}">${f(lb.close)}</i>`); }
+      if (lb && ly != null && ly > 0 && ly < h && !(c.chY != null && Math.abs(c.chY - ly) < 22 * z)) { const col = lb.close >= lb.open ? LK.up : LK.dn;
+        out.push(`<i class="lp" style="top:${Math.round(ly - 10 * z)}px;left:${left}px;background:${col};color:${inkOn(col)}">${f(lb.close)}</i>`); }
     }
     const rows = T.map((x) => ({ t: x.t, p: x.price, y: c.series.priceToCoordinate(x.price) })).filter((x) => x.y != null && x.y > 20 && x.y < h - 4).sort((a, b) => a.y - b.y);
-    for (const r of rows) { let top = r.y - 18; if (top < last) top = r.y + 2; if (top < last || top + 16 > h) continue; last = top + 17;
+    for (const r of rows) { let top = r.y - 18 * z; if (top < last) top = r.y + 2; if (top < last || top + 16 * z > h) continue; last = top + 17 * z;
       out.push(`<span style="top:${Math.round(top)}px;right:${ps + 4}px">${esc(r.t)} <b>${f(r.p)}</b></span>`); }
     const html = out.join(''); if (html !== c.lvTH) { c.lvTH = html; el.innerHTML = html; }
   }
@@ -1051,7 +1053,7 @@
     // a phone (6 Dec 2026): the switch stays pinned on top, the thirteen Meridian layers fold into one group, "Other layers" shows at once
     const cnt = () => `${mkRows(MK_ROWS).filter(([k]) => mkOn(k)).length} of ${mkRows(MK_ROWS).length} ticked`;
     openPop(`<div class="mk-top"><label class="mk-on"><input type="checkbox" data-mk="on" ${S.mk.on ? 'checked' : ''}> <b>Markup</b></label><p class="mk-hint" aria-live="polite">${hint()}</p></div><hr>`
-      + `<div class="mk-cols"><div class="mk-c"><details class="mk-g"${PHONE.matches ? '' : ' open'}><summary>Meridian layers <small class="mk-n">${cnt()}</small></summary><div class="mk-l">` + mkRows(MK_ROWS).map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''}> ${l}</label>`).join('')
+      + `<div class="mk-cols"><div class="mk-c"><details class="mk-g"${PHONE.matches || UP() ? '' : ' open'}><summary>Meridian layers <small class="mk-n">${cnt()}</small></summary><div class="mk-l">` + mkRows(MK_ROWS).map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''}> ${l}</label>`).join('')
       + '</div></details></div><div class="mk-c"><h4>Other layers</h4>' + mkRows(MK_ROWS2).map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''}> ${l}</label>`).join('') + '' + (GUEST ? '<p class="mk-note">Free on gold. Sign in for every market.</p>' : '') + '<p class="mk-note">Breaks, zones and the cycle read on closed candles: the six timeframes D1, H4, H1, M15, M5 and M1 get the full markup, any other timeframe its own breaks.' + (GUEST ? '' : ' ICT is a separate edge: with it on, the Meridian layers and the council\'s trades are not drawn.') + ' A reading of structure, not a tested rule.</p></div></div>', anchor, 'menu mk' + (S.mk.on ? '' : ' mk-off'));   // two columns on a desktop (6 Dec 2026)
     pop.onchange = (e) => { const k = e.target.dataset.mk; if (!k) return;
       if (k === 'on') S.mk.on = e.target.checked;
@@ -1127,7 +1129,7 @@
     // the window (22 Dec 2026, a member: "with the left side lists"): the groups on the left, their indicators on the right
     let cat = 'all'; const CAT = C.IND_CATS, ofCat = (k) => (C.IND_INFO[k] || ['trend'])[0], LIB = Object.keys(C.IND).filter((k) => !C.IND[k].mine);
     const card = (k) => { const n = S.ind.filter((x) => x.t === k).length, st = S.favInd.includes(k); return `<div class="ai"><button type="button" data-add="${k}" title="${esc(C.IND[k].name)}"><span>${esc(C.IND[k].name)}</span>${n ? `<em>${n > 1 ? n + ' on' : 'On'}</em>` : ''}<small>${esc((C.IND_INFO[k] || [])[1] || '')}${C.IND[k].on === 'osc' ? ' · own pane' : ''}</small></button><button type="button" class="fv" data-favi="${k}" aria-pressed="${st}" aria-label="${st ? 'Remove from' : 'Add to'} favourites: ${esc(C.IND[k].name)}" title="${st ? 'Remove from favourites' : 'Add to favourites'}">${st ? '★' : '☆'}</button></div>`; };
-    const adds = () => { const m = q.trim().toLowerCase(), ks = LIB.filter((k) => (m ? C.IND[k].name.toLowerCase().includes(m) || k.includes(m) || C.IND_INFO[k][1].toLowerCase().includes(m) : cat === 'all' || (cat === 'fav' ? S.favInd.includes(k) : ofCat(k) === cat))), grp = (on, h) => { const g = ks.filter((k) => ofCat(k) === on); return g.length ? `<details class="grp" data-g="${on}"${m || !PHONE.matches || cat !== 'all' || gOpen.has(on) ? ' open' : ''}><summary>${h} <small>${g.length}</small></summary><div class="add">${g.map(card).join('')}</div></details>` : ''; };
+    const adds = () => { const m = q.trim().toLowerCase(), ks = LIB.filter((k) => (m ? C.IND[k].name.toLowerCase().includes(m) || k.includes(m) || C.IND_INFO[k][1].toLowerCase().includes(m) : cat === 'all' || (cat === 'fav' ? S.favInd.includes(k) : ofCat(k) === cat))), grp = (on, h) => { const g = ks.filter((k) => ofCat(k) === on); return g.length ? `<details class="grp" data-g="${on}"${m || !(PHONE.matches || UP()) || cat !== 'all' || gOpen.has(on) ? ' open' : ''}><summary>${h} <small>${g.length}</small></summary><div class="add">${g.map(card).join('')}</div></details>` : ''; };
       return (m ? mine(m) : '') + CAT.map(([k, h]) => grp(k, h)).join('') || (cat === 'fav' && !m ? '<p class="none">No favourite yet. The star beside an indicator keeps it here.</p>' : '<p class="none">No indicator by that name. Ask for it from your Profile on the desk: "Message the desk".</p>'); };
     const nav = () => { const b = (k, l, n) => `<button type="button" data-cat="${k}" aria-pressed="${!q.trim() && cat === k}"><span>${l}</span>${n != null ? `<small>${n}</small>` : ''}</button>`, mn = window.CPS ? window.CPS.list().length : 0;
       return `<nav class="inav" aria-label="Indicator groups"><h4>Yours</h4>${b('on', 'On the charts', S.ind.length)}${b('fav', 'Favourites', S.favInd.length)}${window.CPS ? b('mine', 'My indicators', mn) + '<button type="button" data-scnew title="Pine Script or MetaTrader code, or Python"><span>Write an indicator</span></button>' : ''}<h4>Library</h4>${b('all', 'All', LIB.length)}${CAT.map(([k, h]) => b(k, h, LIB.filter((x) => ofCat(x) === k).length)).join('')}</nav>`; };
@@ -1173,7 +1175,7 @@
       if (v === 'save') { S.indDef = C.cleanDefs({ ...S.indDef, [t]: x }); note(`Saved. A new ${nm} starts with these settings.`); } else { delete S.indDef[t]; note(`Your ${nm} default is forgotten.`); }
       save(); paint(); };
     // the window moves by its head, out of the way of the candles (a desktop; a phone has the sheet)
-    if (one) pop.onpointerdown = (e) => { const h = e.target.closest('.oh'); if (!h || e.button || PHONE.matches || e.target.closest('button')) return; const r = pop.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; h.setPointerCapture(e.pointerId); e.preventDefault();
+    if (one) pop.onpointerdown = (e) => { const h = e.target.closest('.oh'); if (!h || e.button || PHONE.matches || UP() || e.target.closest('button')) return; const r = pop.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; h.setPointerCapture(e.pointerId); e.preventDefault();
       h.onpointermove = (m) => { pop.moved = [m.clientX - dx, m.clientY - dy]; placePop(); }; h.onpointerup = h.onpointercancel = () => { h.onpointermove = h.onpointerup = h.onpointercancel = null; }; };
     const goTab = (j, k) => { tabAt.set(j, k); paint(); const b = pop.querySelector(`#cp-it-${j}-${k}`); if (b) b.focus({ preventScroll: true }); placePop(); };
     pop.onkeydown = (e) => { if (e.target.dataset && e.target.dataset.ses && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { const v = C.clockStep(e.target.value, e.key === 'ArrowUp' ? 15 : -15); if (v) { e.preventDefault(); e.target.value = v; pop.onchange({ target: e.target }); } return; } const b = e.target.closest && e.target.closest('[data-itab]'), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!b || !d) return; e.preventDefault(); const i = TABS.findIndex(([k]) => k === b.dataset.itab); goTab(+b.dataset.tj, TABS[(i + d + 3) % 3][0]); };
@@ -1829,7 +1831,7 @@
     { id: 'waves', name: 'Patterns & waves', tools: ['xabcd','abcd','ell5','ellabc','elltri'] },
     { id: 'notes', name: 'Text & notes', tools: ['x','call','pl','img'] }
   ];
-  const drawButtons = () => [...document.querySelectorAll('#ms-dr-bar > button:not([data-draw-family])')];
+  const drawButtons = () => [...document.querySelectorAll('#ms-dr-bar > button:not([data-draw-family]):not([data-draw-all])')];
   const drawName = (b) => (b.getAttribute('aria-label') || b.dataset.tip || b.title).split(/[:(]/)[0].trim();
   function drawingRows(group, sources, stars) {
     return group.tools.map((key) => {
@@ -1854,7 +1856,7 @@
       if (b.dataset.drawStar) { star(b); return; }
       const src = b.dataset.drawPick != null ? sources.find((node) => node.dataset.dt === b.dataset.drawPick) : sources[Number(b.dataset.drawCommand)];
       if (!src || src.disabled) return;
-      buzz(); closePop(); src.click();
+      drawUsed(src.dataset.dt); buzz(); closePop(); src.click();
     };
     pop.oncontextmenu = (e) => {
       if (pop.hidden || !pop.classList.contains('draw-flyout') && !pop.classList.contains('drawp')) return;
@@ -1862,16 +1864,37 @@
       if (b) { e.preventDefault(); star(b); }
     };
   }
-  function openDraw(anchor) {
-    const sources=drawButtons(), misc=sources.filter(b=>b.dataset.dt==null);
-    const utilities=misc.map(b=>`<button type="button" data-draw-command="${sources.indexOf(b)}"${b.disabled?' disabled':''}>${b.querySelector('svg').outerHTML}<span>${esc(drawName(b))}</span></button>`).join('');
-    openPop('<h3>Drawing tools</h3><p class="how">Choose a drawing family, then tap the chart to place it. Star a tool to pin it to the floating favourites.</p>'
-      + DRAW_FAMILIES.map((group,i)=>`<details class="cp-draw-section"${i===0?' open':''}><summary>${group.name}<small>${group.tools.length}</small></summary><div class="cp-draw-list">${drawingRows(group,sources,true)}</div></details>`).join('')
-      + '<h4>Drawing controls</h4><div class="g">' + utilities + '</div>', anchor, 'drawp');
+  // the sheet of every tool on a phone (25 Dec 2026, owner: "list the tools organised as well, take ideas from tradingview"): a search, one tab
+  // a family, the favourites and the last six used on top. A row presses the drawing layer's own button, as before
+  const DRAW_WORDS = { f: 'fibo golden', fe: 'fibo', p: 'forecast target', m: 'ruler distance', pr: 'ruler', dr: 'ruler time', lp: 'buy trade risk reward stop target', sp: 'sell trade risk reward stop target', r: 'box zone', o: 'ellipse', h: 'support resistance level', hr: 'support resistance level', c: 'parallel', brush: 'pen freehand', highlighter: 'pen marker', x: 'note label', call: 'comment', img: 'photo picture', avp: 'vwap profile', frvp: 'profile', b: 'alert', cyc: 'cycle' };
+  const drawRecent = () => { try { const L = JSON.parse(ls.get('cp-dr-last') || '[]'); return Array.isArray(L) ? L.filter((k) => DRAW_FAMILIES.some((g) => g.tools.includes(k))).slice(0, 6) : []; } catch (e) { return []; } };
+  const drawUsed = (k) => { if (k) ls.set('cp-dr-last', JSON.stringify([k, ...drawRecent().filter((x) => x !== k)].slice(0, 6))); };
+  function openDraw(anchor, tab = 'all') {
+    const sources = drawButtons(), misc = sources.filter((b) => b.dataset.dt == null), src = (k) => sources.find((b) => b.dataset.dt === k), all = DRAW_FAMILIES.flatMap((g) => g.tools).filter(src), favs = () => all.filter((k) => window.MSDraw?.favourite?.(k));
+    const utilities = misc.map((b) => `<button type="button" data-draw-command="${sources.indexOf(b)}"${b.disabled ? ' disabled' : ''}${b.hasAttribute('aria-pressed') ? ` aria-pressed="${b.getAttribute('aria-pressed')}"` : ''}>${b.querySelector('svg').outerHTML}<span>${esc(drawName(b))}</span></button>`).join('');
+    const sect = (name, tools) => tools.length ? `<section class="cp-draw-section"><h4>${name}<small>${tools.length}</small></h4><div class="cp-draw-list">${drawingRows({ tools }, sources, true)}</div></section>` : '';
+    const quick = (name, tools) => tools.length ? `<section class="cp-draw-quick"><h4>${name}</h4><div>${tools.map((k) => `<button type="button" data-draw-quick="${k}">${src(k).querySelector('svg').outerHTML}<span>${esc(drawName(src(k)))}</span></button>`).join('')}</div></section>` : '';
+    const tabs = [['all', 'All'], ['fav', '★ Favourites'], ...DRAW_FAMILIES.map((g) => [g.id, g.name])];
+    openPop(`<div class="cp-draw-top"><h3>Drawing tools</h3><input type="search" class="cp-draw-find" placeholder="Search ${all.length} tools" aria-label="Search the drawing tools" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="cp-draw-tabs" role="group" aria-label="Tool families">${tabs.map(([k, n]) => `<button type="button" data-draw-tab="${k}" aria-pressed="false">${esc(n)}</button>`).join('')}</div></div><div class="cp-draw-body"></div><div class="g cp-draw-ctl" role="group" aria-label="Drawing controls">${utilities}</div>`, anchor, 'drawp');
     bindDrawingMenu(sources);
+    const body = $('.cp-draw-body', pop), find = $('.cp-draw-find', pop), pick = pop.onclick;
+    const paint = () => { const q = find.value.trim().toLowerCase(), words = q.split(/\s+/);
+      pop.querySelectorAll('[data-draw-tab]').forEach((b) => b.setAttribute('aria-pressed', String(!q && b.dataset.drawTab === tab)));
+      if (q) { const hit = all.filter((k) => { const g = DRAW_FAMILIES.find((x) => x.tools.includes(k)), t = `${drawName(src(k))} ${g.name} ${DRAW_WORDS[k] || ''}`.toLowerCase(); return words.every((w) => t.includes(w)); }); body.innerHTML = sect('Found', hit) || '<p class="none">No tool by that name.</p>'; }
+      else if (tab === 'fav') body.innerHTML = sect('Favourites', favs()) || '<p class="none">No favourites yet. Tap the star beside a tool: it is then kept here and in the small bar on the chart.</p>';
+      else if (tab === 'all') body.innerHTML = quick('Favourites', favs()) + quick('Last used', drawRecent().filter(src)) + DRAW_FAMILIES.map((g) => sect(g.name, g.tools.filter(src))).join('');
+      else { const g = DRAW_FAMILIES.find((x) => x.id === tab); body.innerHTML = sect(g.name, g.tools.filter(src)); }
+      pop.scrollTop = 0; placePop(); };
+    const show = () => { const b = pop.querySelector(`[data-draw-tab="${tab}"]`), h = b.parentElement; h.scrollLeft = b.offsetLeft - h.offsetLeft - 8; };
+    pop.oninput = (e) => { if (e.target === find) paint(); };
+    pop.onclick = (e) => { const t = e.target.closest('[data-draw-tab]'), f = e.target.closest('[data-draw-quick]');
+      if (t) { buzz(); tab = t.dataset.drawTab; find.value = ''; paint(); show(); return; }
+      if (f) { buzz(); drawUsed(f.dataset.drawQuick); closePop(); src(f.dataset.drawQuick).click(); return; }
+      pick(e); };
+    paint(); show();
   }
   function drawingFamilies() {
-    const rail=$('#cp-rail'), list=$('#ms-dr-bar'), desktop=matchMedia('(min-width: 701px) and (pointer: fine)');
+    const rail=$('#cp-rail'), list=$('#ms-dr-bar'), desktop=matchMedia('(min-width: 701px)');
     if (!rail || !list || !list.querySelector('[data-dt=""]')) return;
     const sources=drawButtons(), start=list.querySelector('[data-dt=""]'), controls=[];
     list.setAttribute('role','toolbar'); list.setAttribute('aria-label','Chart drawing tools');
@@ -1883,12 +1906,18 @@
       b.innerHTML=first.querySelector('svg').outerHTML+'<i aria-hidden="true"></i>';
       b.addEventListener('click',()=>{
         if (!pop.hidden && pop.anchor===b) { closePop(); return; }
+        if (UP()) { openDraw(b, group.id); b.setAttribute('aria-expanded','true'); return; }
         openPop('<header><h3>'+group.name+'</h3><small>'+group.tools.length+' tools</small></header><div class="cp-draw-list">'+drawingRows(group,sources,true)+'</div><p class="how">Star a tool to keep it in your floating favourites.</p>',b,'draw-flyout menu');
         b.setAttribute('aria-expanded','true'); bindDrawingMenu(sources);
       });
       controls.push({b,group});
     }
-    start.after(...controls.map(({b})=>b)); rail.dataset.drawFamilies='1';
+    // every tool in one sheet with a search, first in the rail of an upright phone (charts-pro.css shows it there)
+    const every=document.createElement('button');
+    every.type='button'; every.dataset.drawAll=''; every.title='All drawing tools'; every.setAttribute('aria-label','All drawing tools'); every.setAttribute('aria-haspopup','dialog');
+    every.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8l-3-3L5 16l-1 4zM14 7l3 3"/></svg>';
+    every.addEventListener('click',(e)=>{ e.stopPropagation(); if(!pop.hidden&&pop.anchor===every)closePop(); else openDraw(every); });
+    list.prepend(every); start.after(...controls.map(({b})=>b)); rail.dataset.drawFamilies='1';
     const refresh=()=>{
       const active = sources.find(b=>b.dataset.dt && b.getAttribute('aria-pressed')==='true');
       for (const {b,group} of controls) b.toggleAttribute('data-group-active',!!active && group.tools.includes(active.dataset.dt));
@@ -1941,7 +1970,7 @@
       x0 = e.clientX; y0 = e.clientY; hold = setTimeout(() => { if (show(b, true)) held = true; }, 450); });
     rail.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch' && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) { clearTimeout(hold); if (!held) hide(); } });
     rail.addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') return; clearTimeout(hold); if (held) { later(1200); return; }
-      const b = e.target.closest('#ms-dr-bar button'); if (b && Math.hypot(e.clientX - x0, e.clientY - y0) <= 10 && show(b, true)) later(1400); });
+      const b = e.target.closest('#ms-dr-bar button:not([data-draw-family]):not([data-draw-all])'); if (b && Math.hypot(e.clientX - x0, e.clientY - y0) <= 10 && show(b, true)) later(1400); });
     rail.addEventListener('pointercancel', () => { clearTimeout(hold); if (!held) hide(); });
     rail.addEventListener('click', (e) => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true);
     rail.addEventListener('contextmenu', (e) => { if (e.target.closest('#ms-dr-bar button')) e.preventDefault(); });
@@ -1958,7 +1987,7 @@
   // the two views of a phone (24 Dec 2026): the full one is set in charts-pro.html before the first paint, so the choice reloads the page
   const pview = (phone) => { ls.set('cp-phone', phone ? 1 : 0); if (!!+ls.get('cp-phone') !== phone) { note('This browser keeps no settings, so the view cannot be changed.'); return; } location.reload(); };
   const MORE_ACTS = [
-    { k: 'pview', phone: () => PVIEW === 'phone' && 'Full view<small>Every tool on screen, as on a computer</small>', tab: () => FULLV() && 'Phone view: larger text and buttons', run: () => pview(PVIEW === 'full') },
+    { k: 'pview', phone: () => PVIEW === 'phone' && 'Full view<small>Every tool on screen, as on a computer</small>', tab: () => FULLV() && 'Phone view: the simpler layout', run: () => pview(PVIEW === 'full') },
     { k: 'range', kind: 'row', head: 'Range', phone: 'Range', opts: () => [[1, '1D'], [5, '5D'], [30, '1M'], [90, '3M'], [180, '6M'], [365, '1Y'], [0, 'All']], on: (n) => !!act() && act().rng === n, run: (a, b) => { closePop(); range(+b.dataset.n); } },
     { k: 'lay', kind: 'row', head: 'Charts', phone: 'Charts', tb: '#cp-lay', opts: (tab) => tab ? [[1, 'One'], [2, 'Two'], [3, 'Three'], [4, 'Four']] : [[1, 'One chart'], [2, 'Two charts']],
       on: (n, tab) => (tab || n === 1 ? S.n === n : S.n >= 2), run: (a, b) => { closePop(); layout(+b.dataset.n); } },
@@ -2023,11 +2052,12 @@
     });
     $('#cp-shade').addEventListener('click', () => { closePop(); if (S.wl) { S.wl = false; save(); bar(); } });
     // a sheet is pulled down by its top edge to close it
-    const pull = (el, close) => { let y0 = null, dy = 0; el.addEventListener('touchstart', (e) => { y0 = PHONE.matches && e.touches[0].clientY - el.getBoundingClientRect().top < 44 ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+    const pull = (el, close) => { let y0 = null, dy = 0; el.addEventListener('touchstart', (e) => { y0 = (PHONE.matches || UP() && el === pop) && e.touches[0].clientY - el.getBoundingClientRect().top < (UP() ? 80 : 44) ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
       el.addEventListener('touchmove', (e) => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); el.style.transform = `translateY(${dy}px)`; }, { passive: true });
       el.addEventListener('touchend', () => { if (y0 == null) return; el.style.transform = ''; if (dy > 70) close(); y0 = null; }); };
     pull(pop, closePop); pull($('#cp-wl'), () => { S.wl = false; save(); bar(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && wakeOn) keepOn(true); });
+    { let up = UP(); addEventListener('resize', () => { if (up === UP()) return; up = UP(); closePop(); relook(); }); }   // turned: the scales' numbers follow
     PHONE.addEventListener('change', () => { closePop(); CELLS.forEach(sessSoon); bar(); CELLS.forEach((c) => { if (c && c.bars.length) levels(c); }); });
     TIGHT.addEventListener('change', () => { if (PHONE.matches) return; CELLS.forEach((c) => { if (c && c.bars.length) levels(c); }); });   // turning a phone on its side
   }
