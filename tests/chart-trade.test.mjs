@@ -8,7 +8,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { kindOf } from '../council/order-kind.mjs';
 const require = createRequire(import.meta.url), CT = require('../api/_chart-trade.js'), LINK = require('../api/ctrader-link.js'), SW = require('../api/_obsidian-original-switches.js'), T = CT.T;
 const ENV = { CTRADER_CLIENT_ID: 'cid', CTRADER_CLIENT_SECRET: 'secret-app', CTRADER_LINK_KEY: '32-test-character-ctrader-link-key', BLOB_READ_WRITE_TOKEN: 'b' };
-function d1() { const q = new DatabaseSync(':memory:'); return { q, prepare(sql) { const s = q.prepare(sql), run = (...x) => ({ meta: { changes: Number(s.run(...x).changes) } }), all = (...x) => ({ results: s.all(...x) }); return { run, all, bind: (...x) => ({ run: () => run(...x), all: () => all(...x) }) }; } }; }
+function d1() { const q = new DatabaseSync(':memory:'); return { q, prepare(sql) { const s = q.prepare(sql), run = (...x) => ({ meta: { changes: Number(s.run(...x).changes) } }), all = (...x) => ({ results: s.all(...x) }), first = (...x) => s.get(...x) || null; return { run, all, first, bind: (...x) => ({ run: () => run(...x), all: () => all(...x), first: () => first(...x) }) }; } }; }
 
 // accounts: id -> { balance, ccy asset, type, live, book }
 function broker(over = {}) {
@@ -135,7 +135,7 @@ async function ask(B, db, body, { u = 'owner', origin = 'https://x.test', scope 
 }
 test('only the owner, from the site itself; settings are kept to their limits and a live account cannot be switched on', async () => {
   const B = broker(), db = d1();
-  for (const a of ['chart-accounts', 'chart-set', 'chart-preview', 'chart-send', 'chart-book', 'chart-manage']) { assert.equal((await ask(B, db, { action: a }, { u: 'macro' })).code, 403); assert.equal((await ask(B, db, { action: a }, { u: null })).code, 401); assert.equal((await ask(B, db, { action: a }, { origin: 'https://evil.test' })).code, 403); assert.equal((await ask(B, db, { action: a }, { origin: null })).code, 403); }
+  for (const a of ['chart-accounts', 'chart-set', 'chart-preview', 'chart-send', 'chart-book', 'chart-manage', 'chart-master']) { assert.equal((await ask(B, db, { action: a }, { u: 'macro' })).code, 403); assert.equal((await ask(B, db, { action: a }, { u: null })).code, 401); assert.equal((await ask(B, db, { action: a }, { origin: 'https://evil.test' })).code, 403); assert.equal((await ask(B, db, { action: a }, { origin: null })).code, 403); }
   const l = (await ask(B, db, { action: 'chart-accounts' })).body.accounts; assert.equal(l.length, 4); assert.ok(l.every((a) => !a.on && !('id' in a)));
   const demo = l.find((a) => a.tail === '5011'), live = l.find((a) => a.kind === 'live'), on = (a, o) => ask(B, db, { action: 'chart-set', account: a.key, on: true, riskBps: 50, dayBps: 300, ...o });
   assert.equal((await on(live)).code, 403); assert.equal((await on(demo, { riskBps: 101 })).code, 400); assert.equal((await on(demo, { dayBps: 5000 })).code, 400);
@@ -148,5 +148,13 @@ test('only the owner, from the site itself; settings are kept to their limits an
   assert.equal((await ask(B, db, { action: 'chart-send', ticket: p.body.ticket })).body.results[0].state, 'skipped');
   const b = await ask(B, db, { action: 'chart-book' }); assert.equal(b.body.trades.length, 1); assert.doesNotMatch(JSON.stringify([p.body, s.body, b.body]), /tok-private|ref-private|secret-app/);
   assert.equal((await ask(B, db, { action: 'chart-manage', trade: b.body.trades[0].ticket, act: 'close' })).body.results[0].state, 'closed');
+});
+test('the owner chooses a master: a demo account, switched on with it; without room on the master no ticket is given; off ends it', async () => {
+  const B = broker(), db = d1(), l = (await ask(B, db, { action: 'chart-accounts' })).body, by = (t) => l.accounts.find((a) => a.tail === t).key, pick = (account) => ask(B, db, { action: 'chart-master', account }); assert.equal(l.master, null);
+  assert.equal((await pick(l.accounts.find((a) => a.kind === 'live').key)).code, 403); assert.equal((await pick('x')).code, 400); assert.equal((await pick(K(1))).code, 404); assert.equal((await ask(B, db, { action: 'chart-master' })).code, 400);
+  let r = (await pick(by('5011'))).body; assert.equal(r.master.key, by('5011')); assert.equal(r.accounts.find((a) => a.tail === '5011').on, true); assert.ok(r.accounts.every((a) => !('id' in a) && !('login' in a)));
+  await ask(B, db, { action: 'chart-set', account: by('5012'), on: true, riskBps: 50, dayBps: 300 }); assert.ok((await ask(B, db, { action: 'chart-preview', ...BUY })).body.ticket);
+  B.acc[11].balance = 100; r = (await ask(B, db, { action: 'chart-preview', ...BUY })).body; assert.equal(r.ticket, undefined); assert.equal(r.plans.filter((p) => p.ok).length, 1); assert.deepEqual((await ask(B, db, { action: 'chart-book' })).body.missed, []);
+  r = (await ask(B, db, { action: 'chart-set', account: by('5011'), on: false, riskBps: 25, dayBps: 300 })).body; assert.equal(r.master, null);
 });
 test('the module knows the demo server only', () => { const s = fs.readFileSync(new URL('../api/_chart-trade.js', import.meta.url), 'utf8'); assert.doesNotMatch(s, /live\.ctraderapi/); assert.doesNotMatch(s, /\b(label|comment|clientOrderId)\s*:/); });

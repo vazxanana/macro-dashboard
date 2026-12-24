@@ -61,6 +61,7 @@ import deskFacts from '../../api/desk-facts.js';
 import tradeReview from '../../api/trade-review.js';
 import tradeJournal from '../../api/trade-journal.js';
 import chartState from '../../api/chart-state.js';
+import copyMaster from '../../api/_copy-master.js';
 import * as sharePreview from './share-preview.mjs';
 import users from '../../api/users.js';
 import { connect } from 'cloudflare:sockets';
@@ -296,10 +297,13 @@ export async function handle(request, env, ctx) {
 export default {
   fetch: handle,
   async scheduled(event, env, ctx) {
+    // the copier: the owner's trades on the master demo account to the slaves (api/_copy-master.js), connected for the minute; does nothing while no master is chosen
+    const copying = event.cron !== EVERY_MINUTE || !env.STORE_DB || !process.env.CTRADER_CLIENT_SECRET ? null : copyMaster.run({ db: env.STORE_DB, env: process.env, token: () => ctraderLink.readOwnerTradeToken(process.env) })
+      .then((r) => { if (r && r.off) console.log('copier: reconnect needed'); }, () => console.log('copier: failed'));
     if (event.cron === EVERY_MINUTE) {
       const sent = await push.run(process.env, { db: env.STORE_DB, io: pushIo(env, ctx) }).catch(() => ({ error: true }));   // phone notifications only (api/push.js)
       if (sent && (sent.sent || sent.error || sent.broker)) console.log('push', JSON.stringify(sent));
-      return;
+      await copying; return;
     }
     const path = CRONS[event.cron];
     if (!path) return;

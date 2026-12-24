@@ -2191,3 +2191,17 @@ Tools), the owner only. Panel `assets/cp-trade.js`, server `api/_chart-trade.js`
 - An answer that is lost is never sent again: the broker's order list is asked later which order it was.
 - **Not yet tried on the real broker**: built and tested against a pretend one. Send one small trade first.
 - Tests: `tests/chart-trade.test.mjs`, `tests/cp-trade.test.mjs`, `scripts/audit/charts-pro-trade.cjs`.
+
+## Charts Pro: a master account and its slaves (24 Dec 2026)
+Owner: "I want to be able to choose master account and slave accounts"; of what is copied: "All my own trades". Each demo account on the Trade panel's Accounts tab is Off, Slave or Master (one master).
+Server `api/_copy-master.js`, tables `copy_master` and `copy_left`; the copies are rows of `chart_orders`, so the Open tab, "Close all" and the daily limit cover them.
+- **How it runs**: the Worker's every-minute timer holds a connection to the master for 55 seconds and acts on the broker's own message, with a look every 2.5 s besides. A lease lets one run at a time.
+  A gap of a second or two at each minute is caught up by the next run. With no master it does nothing.
+- **Copied**: a filled trade the owner opened on the master (Charts Pro or the cTrader app) with a stop, after the master was chosen, at most five minutes old, the price within a quarter of the stop's
+  distance of its entry. A stop set a little later is in time. Each slave: own risk, own daily limit, same stop and target. A waiting order in the app is copied when it fills. What was left out is listed under Open.
+- **Followed**: closing, wholly or in part; the stop, closer only (moved away or removed on the master: the slaves keep theirs); the target. Closing a slave's copy does nothing to the others.
+- **Never twice**: a copy's ticket is made from the master's trade, and an account takes a ticket once. A slave that refused is not tried again.
+- **Bots**: orders carry no mark, so only their type tells. While a bot is switched on at the master, its type is not copied (V3 market-range, Original market, breakouts stop; on the council's own accounts all three).
+- **Charts Pro tickets**: the master's order goes first; the slaves follow once it stands. If the master cannot take it, nothing is sent.
+- **Another master, or none**: copies already open stay open with their stops and are no longer followed.
+- **Not yet tried on the real broker.** Tests: `tests/copy-master.test.mjs`, `tests/chart-trade.test.mjs`, `scripts/audit/charts-pro-trade.cjs`.

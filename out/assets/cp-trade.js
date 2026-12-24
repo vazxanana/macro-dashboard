@@ -30,6 +30,7 @@
   const last = () => { const c = H.act(); if (!c || c.replay || c.past || c.stale) return null; const B = H.shown(c); return B.length ? B[B.length - 1].close : null; };
   const cash = (v, ccy) => (v == null ? 'not known' : `${v < 0 ? '−' : ''}${ccy === 'USD' ? '$' : ccy === 'GBP' ? '£' : ccy === 'EUR' ? '€' : ''}${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${['USD', 'GBP', 'EUR'].includes(ccy) || !ccy ? '' : ' ' + ccy}`);
   const nameOf = (key) => { const a = ACC && ACC.accounts.find((x) => x.key === key); return a ? 'Demo ' + (a.tail || '') : 'Demo account'; };
+  const boss = () => (ACC && ACC.master ? ACC.master.key : null), tag = (key) => `<b>${esc(nameOf(key))}${key === boss() ? ' <i class="ct-m">Master</i>' : ''}</b>`, first = (l) => [...l].sort((a, b) => (b.key === boss()) - (a.key === boss()));
   async function ask(action, body) {
     let r, j; try { r = await fetch('/api/ctrader-link', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...body }) }); j = await r.json(); } catch (e) { throw Error(action === 'chart-send' ? 'No answer came back. Look under Open before you send again.' : 'The site could not be reached. Try again.'); }
     if (!r.ok) throw Error(j.error || 'That did not work. Try again.'); if (j.state === 'reconnect') throw Error('Reconnect cTrader on the Live page first, with trading access.'); return j;
@@ -80,31 +81,38 @@
   function plan() {
     const ok = P.plans.filter((p) => p.ok), left = Math.max(0, Math.ceil((P.until - Date.now()) / 1000));
     if (!P.plans.length) return '<p class="ct-n">No account is switched on. Choose them under Accounts.</p>';
-    return `<div class="ct-plan"><ul>${P.plans.map((p) => `<li${p.ok ? '' : ' class="no"'}><b>${esc(nameOf(p.key))}</b><span>${p.ok ? `${p.lots} lots<small>risks ${cash(p.risk, p.ccy)}</small>` : `Left out<small>${esc(p.why)}${p.need ? `: it needs about ${cash(p.need, p.ccy)}` : ''}</small>`}</span></li>`).join('')}</ul>
-      ${ok.length ? `<button type="button" class="ct-go ct-${D.side}" data-a="send"${left && !busy ? '' : ' disabled'}>${busy === 'send' ? 'Sending…' : left ? `${D.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(D.k))} on ${ok.length} account${ok.length === 1 ? '' : 's'}` : 'This check is a minute old'}</button>` : ''}
+    return `<div class="ct-plan"><ul>${first(P.plans).map((p) => `<li${p.ok ? '' : ' class="no"'}>${tag(p.key)}<span>${p.ok ? `${p.lots} lots<small>risks ${cash(p.risk, p.ccy)}</small>` : `Left out<small>${esc(p.why)}${p.need ? `: it needs about ${cash(p.need, p.ccy)}` : ''}</small>`}</span></li>`).join('')}</ul>
+      ${ok.length && !P.ticket ? '<p class="ct-n bad">The master cannot take this trade, so nothing is copied.</p>' : ''}${P.ticket ? `<button type="button" class="ct-go ct-${D.side}" data-a="send"${left && !busy ? '' : ' disabled'}>${busy === 'send' ? 'Sending…' : left ? `${D.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(D.k))} on ${ok.length} account${ok.length === 1 ? '' : 's'}` : 'This check is a minute old'}</button>` : ''}
       <button type="button" class="ct-q" data-a="check">${busy === 'check' ? 'Checking…' : 'Check again'}</button></div>`;
   }
   const WORD = { open: 'Open', resting: 'Waiting at its price', skipped: 'Left out', refused: 'Refused', missed: 'Not filled', closed: 'Closed', unconfirmed: 'Not confirmed' };
-  function sent() { return `<div class="ct-plan" role="status"><ul>${SENT.map((r) => `<li${['open', 'resting'].includes(r.state) ? '' : ' class="no"'}><b>${esc(nameOf(r.key))}</b><span>${WORD[r.state] || 'Not sent'}<small>${r.why ? esc(r.why) : `${r.lots} lots, risks ${cash(r.risk, r.ccy)}`}</small></span></li>`).join('')}</ul><button type="button" class="ct-q" data-a="open">See open trades</button></div>`; }
+  function sent() { return `<div class="ct-plan" role="status"><ul>${first(SENT).map((r) => `<li${['open', 'resting'].includes(r.state) ? '' : ' class="no"'}>${tag(r.key)}<span>${WORD[r.state] || 'Not sent'}<small>${r.why ? esc(r.why) : `${r.lots} lots, risks ${cash(r.risk, r.ccy)}`}</small></span></li>`).join('')}</ul><button type="button" class="ct-q" data-a="open">See open trades</button></div>`; }
   function openTab() {
     if (!BK) return `<p class="ct-n">${err ? '' : 'Reading your accounts…'}</p>`;
     const T = BK.trades.map((t) => { const O = t.copies.filter((c) => c.state === 'open'), W = t.copies.filter((c) => c.state === 'resting'), by = new Map(); O.forEach((c) => by.set(c.ccy, c.pnl == null || by.get(c.ccy) === null ? null : (by.get(c.ccy) || 0) + c.pnl));
       return `<li class="ct-t" data-trade="${esc(t.ticket)}"><div class="ct-th"><b>${t.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(t.market))}</b><span>${[...by].map(([c, v]) => `<em class="${v < 0 ? 'dn' : 'up'}">${cash(v, c)}</em>`).join(' ') || (W.length ? 'Waiting' : 'Not confirmed')}</span></div>
-        <ul>${t.copies.map((c) => `<li><b>${esc(nameOf(c.key))}</b><span>${c.state === 'open' ? cash(c.pnl, c.ccy) : c.state === 'resting' ? 'Waiting at ' + fp(c.price, t.market) : c.state === 'unread' ? 'Could not be read' : 'Not confirmed: look in cTrader'}<small>${c.lots} lots, ${c.stop ? 'stop ' + fp(c.stop, t.market) : '<strong class="dn">no stop</strong>'}</small></span></li>`).join('')}</ul>
+        <ul>${first(t.copies).map((c) => `<li>${tag(c.key)}<span>${c.state === 'open' ? cash(c.pnl, c.ccy) : c.state === 'resting' ? 'Waiting at ' + fp(c.price, t.market) : c.state === 'unread' ? 'Could not be read' : 'Not confirmed: look in cTrader'}<small>${c.lots ? c.lots + ' lots, ' : ''}${c.stop ? 'stop ' + fp(c.stop, t.market) : '<strong class="dn">no stop</strong>'}</small></span></li>`).join('')}</ul>
         <div class="ct-act">${O.length ? '<button type="button" data-act="breakeven">Breakeven</button><button type="button" data-act="stop">Move stop…</button><button type="button" class="dn" data-act="close">Close all</button>' : W.length ? '<button type="button" class="dn" data-act="cancel">Cancel all</button>' : ''}</div></li>`; }).join('');
-    return `${T ? `<ul class="ct-l">${T}</ul>` : '<p class="ct-n">Nothing is open from the chart. Your bots’ trades are not listed here.</p>'}${BK.bad.map((b) => `<p class="ct-n bad">${esc(nameOf(b.key))}: ${esc(b.why)}</p>`).join('')}
-      ${BK.done.length ? `<h4>Closed</h4><ul class="ct-d">${BK.done.slice(0, 8).map((d) => `<li><span>${d.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(d.market))}<small>${esc(nameOf(d.key))}</small></span><em class="${d.net < 0 ? 'dn' : 'up'}">${cash(d.net, d.ccy)}</em></li>`).join('')}</ul>` : ''}`;
+    return `${T ? `<ul class="ct-l">${T}</ul>` : `<p class="ct-n">Nothing of yours is open${boss() ? '' : ' from the chart'}. Your bots’ trades are not listed here.</p>`}${BK.bad.map((b) => `<p class="ct-n bad">${esc(nameOf(b.key))}: ${esc(b.why)}</p>`).join('')}
+      ${BK.done.length ? `<h4>Closed</h4><ul class="ct-d">${BK.done.slice(0, 8).map((d) => `<li><span>${d.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(d.market))}<small>${esc(nameOf(d.key))}</small></span><em class="${d.net < 0 ? 'dn' : 'up'}">${cash(d.net, d.ccy)}</em></li>`).join('')}</ul>` : ''}
+      ${(BK.missed || []).length ? `<h4>Not copied today</h4><ul class="ct-d">${BK.missed.slice(0, 5).map((d) => `<li><span>${d.side === 'sell' ? 'Sell' : 'Buy'} ${d.market ? esc(H.C.labelOf(d.market)) : ''}<small>${d.key ? esc(nameOf(d.key)) + ': ' : ''}${esc(d.why)}</small></span></li>`).join('')}</ul>` : ''}`;
+  }
+  // what the copier says about itself
+  function copier() {
+    const m = ACC.master; if (!m) return '<p class="ct-n">Choose a <b>master</b> and your own trades on it, from here or from the cTrader app, are copied to the slaves. Without one, a trade from the chart goes to every slave.</p>';
+    const ago = Date.now() - Math.max(m.seen || 0, m.since || 0), bad = m.note || (ago > 150e3 ? 'The copier has not answered for a few minutes. Trades from the cTrader app are not being copied.' : '');
+    return `<p class="ct-n${bad ? ' bad' : ''}">${bad ? esc(bad) : m.seen ? '<b class="up">Copying.</b> Trades you open on the master with a stop are copied to the slaves. Closing one there closes the copies.' : 'Starting: the copier begins within a minute.'}</p>${m.bots ? '<p class="ct-n">A bot is on at this master. Its type of order is not copied, so some trades you open in the cTrader app may be left out. Trades from here are always copied.</p>' : ''}`;
   }
   function accounts() {
     if (!ACC) return `<p class="ct-n">${err ? '' : 'Reading your accounts…'}</p>`; const L = ACC.limits, live = ACC.accounts.filter((a) => a.kind === 'live'), demo = ACC.accounts.filter((a) => a.kind === 'demo');
-    return `<p class="ct-n">A trade from the chart is copied to every account that is on. Each one is sized by its own risk.</p>${demo.length ? '' : '<p class="ct-n">No demo account is connected. Connect cTrader on the <a href="/live">Live page</a>.</p>'}<ul class="ct-a">${demo.map((a) => `<li data-acc="${esc(a.key)}"><label class="ct-sw"><input type="checkbox" role="switch" data-on${a.on ? ' checked' : ''}${busy ? ' disabled' : ''}><b>${esc(nameOf(a.key))}</b></label>
+    return `${copier()}${demo.length ? '' : '<p class="ct-n">No demo account is connected. Connect cTrader on the <a href="/live">Live page</a>.</p>'}<ul class="ct-a">${first(demo).map((a) => `<li data-acc="${esc(a.key)}"><div class="ct-role"><b>${esc(nameOf(a.key))}</b><span class="ct-seg" role="group" aria-label="What ${esc(nameOf(a.key))} does">${[['off', 'Off', !a.on], ['slave', 'Slave', a.on && a.key !== boss()], ['master', 'Master', a.key === boss()]].map(([k, w, v]) => `<button type="button" data-role="${k}" aria-pressed="${v}"${busy ? ' disabled' : ''}>${w}</button>`).join('')}</span></div>
       <label>Risk a trade<span><input type="text" inputmode="decimal" data-r value="${a.riskBps / 100}" aria-label="Risk a trade in percent, ${esc(nameOf(a.key))}"${busy ? ' disabled' : ''}>%</span></label><label>Stop for the day at<span><input type="text" inputmode="decimal" data-d value="${a.dayBps / 100}" aria-label="Daily loss limit in percent, ${esc(nameOf(a.key))}"${busy ? ' disabled' : ''}>%</span></label></li>`).join('')}</ul>
       <p class="ct-n">Risk ${L.risk.min / 100}% to ${L.risk.max / 100}%, daily limit ${L.day.min / 100}% to ${L.day.max / 100}%. The daily limit counts everything on the account, your bots’ trades too. It stops new chart trades; it does not close open ones.</p>${live.length ? `<p class="ct-n">Real money (${live.map((a) => esc(a.tail || '')).join(', ')}) is not available here: demo accounts only.</p>` : ''}`;
   }
   // over the watchlist when it is open, so the price scale stays free; else just left of the scale
   function seat() { const w = document.getElementById('cp-wl'); el.classList.toggle('on-wl', !!(w && w.offsetWidth)); }
   function draw() {
-    if (!el) return; seat(); const F = document.activeElement, keep = el.contains(F) ? [F.dataset.f && `[data-f="${F.dataset.f}"]`, F.dataset.a && `[data-a="${F.dataset.a}"]`, F.dataset.tab && `[data-tab="${F.dataset.tab}"]`, F.dataset.side && `[data-side="${F.dataset.side}"]`].find(Boolean) : null, n = BK ? BK.trades.length : 0;
+    if (!el) return; seat(); const F = document.activeElement, keep = el.contains(F) ? [F.dataset.f && `[data-f="${F.dataset.f}"]`, F.dataset.a && `[data-a="${F.dataset.a}"]`, F.dataset.tab && `[data-tab="${F.dataset.tab}"]`, F.dataset.side && `[data-side="${F.dataset.side}"]`, F.dataset.role && `[data-acc="${F.closest('[data-acc]').dataset.acc}"] [data-role="${F.dataset.role}"]`].find(Boolean) : null, n = BK ? BK.trades.length : 0;
     const t = (k, w) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${tab === k}">${w}</button>`;
     el.innerHTML = `<header><b>Trade ${esc(H.C.labelOf(D && tab === 'ticket' ? D.k : mk()))}</b><span class="ct-demo">Demo</span><button type="button" class="ct-x" data-a="hide" aria-label="Close the trade panel">×</button></header>
       <div class="ct-tabs" role="tablist">${t('ticket', 'Ticket')}${t('open', 'Open' + (n ? ` ${n}` : ''))}${t('accounts', 'Accounts' + (ACC ? ` ${on().length}` : ''))}</div>
@@ -122,10 +130,17 @@
     if (a === 'stop') { const c = t.copies.find((x) => x.state === 'open'), v = await root.msAsk('The new stop, closer to the price than now', c ? fp(c.stop, t.market) : '', { title: 'Move the stop', ok: 'Move it', max: 16 }); if (v == null) return; price = root.msNum(v, c && c.price); if (!(price > 0)) { err = 'Type the stop as a price.'; draw(); return; } }
     await run('act', async () => { const j = await ask('chart-manage', { trade: ticketId, act: a, ...(price ? { price } : {}) }), bad = j.results.filter((r) => r.why); await readBook(true); if (bad.length) err = bad.map((r) => `${nameOf(r.key)}: ${r.why}`).join('. '); });
   }
+  // Off, Slave or Master. Another master, or none: what the old one led stays open, with its stops, and is no longer followed
+  async function role(key, to) {
+    const a = ACC.accounts.find((x) => x.key === key), m = boss(); if (!a || (to === 'off' ? !a.on : to === 'master' ? key === m : a.on && key !== m)) return;
+    if (m && (key === m || to === 'master') && BK && BK.trades.length && !(await root.msConfirm(`${nameOf(m)} stops being the master. Trades already copied stay open with their stops, but are no longer closed or moved with it.`, { title: 'Change the master', ok: 'Change it' }))) return;
+    await run('acc', async () => { P = null; if (to === 'master') { ACC = await ask('chart-master', { account: key }); return; } if (key === m && to === 'slave') { ACC = await ask('chart-master', { account: null }); return; } ACC = await ask('chart-set', { account: key, on: to === 'slave', riskBps: a.riskBps, dayBps: a.dayBps }); });
+  }
   function onClick(e) {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
-    if (d.a === 'hide') return hide(); if (d.tab) { tab = d.tab; err = ''; draw(); if (tab === 'open') readBook(true); if (tab === 'accounts' && !ACC) readAcc(); return; }
+    if (d.a === 'hide') return hide(); if (d.tab) { tab = d.tab; err = ''; draw(); if (tab === 'open') readBook(true); if (tab === 'accounts') readAcc(); return; }
     if (busy) return;
+    if (d.role) return role(b.closest('[data-acc]').dataset.acc, d.role);
     if (d.side) { begin(d.side); draw(); } else if (d.kind) { const px = last(); D.kind = d.kind; if (d.kind === 'limit' && !D.entry && px > 0) { const m = (px - D.stop) * 0.25; D.entry = +(px - m).toFixed(dec(D.k)); } P = null; draw(); }
     else if (d.a === 'check') check(); else if (d.a === 'send') { if (P && Date.now() < P.until && Date.now() - sentAt > 1000) send(); } else if (d.a === 'open') { tab = 'open'; SENT = null; draw(); readBook(true); } else if (d.act) act(b.closest('[data-trade]').dataset.trade, d.act);
   }
@@ -133,13 +148,13 @@
     const f = e.target.dataset.f; if (f && D) { const t = e.target.value.trim(), v = t ? root.msNum(t, last()) : null; if (v !== null && !(v > 0)) { err = 'Type a price.'; draw(); return; } D[f] = v == null ? (f === 'target' ? null : 0) : +v.toFixed(dec(D.k)); P = null; err = ''; draw(); return; }
     const li = e.target.closest('[data-acc]'); if (!li) return; const pc = (q) => Math.round(root.msNum(li.querySelector(q).value) * 100), riskBps = pc('[data-r]'), dayBps = pc('[data-d]'), L = ACC.limits;
     if (!(riskBps >= L.risk.min && riskBps <= L.risk.max && dayBps >= L.day.min && dayBps <= L.day.max)) { err = `Risk is ${L.risk.min / 100}% to ${L.risk.max / 100}%, the daily limit ${L.day.min / 100}% to ${L.day.max / 100}%. Nothing was saved.`; draw(); return; }
-    run('acc', async () => { ACC = await ask('chart-set', { account: li.dataset.acc, on: li.querySelector('[data-on]').checked, riskBps, dayBps }); P = null; });
+    run('acc', async () => { ACC = await ask('chart-set', { account: li.dataset.acc, on: ACC.accounts.find((a) => a.key === li.dataset.acc).on, riskBps, dayBps }); P = null; });
   }
   const button = (v) => { const b = document.getElementById('cp-b-trade'); if (b) { b.setAttribute('aria-expanded', String(v)); b.setAttribute('aria-pressed', String(v)); } };
   function hide() { el.hidden = true; clearInterval(timer); timer = 0; document.documentElement.removeAttribute('data-trade-grab'); paint(); button(false); const b = document.getElementById('cp-b-trade'); if (b && b.offsetParent) b.focus(); }
   function show() {
     el.hidden = false; button(true); draw(); if (!ACC) readAcc(); readBook(); let n = 0, k = mk();
-    clearInterval(timer); timer = setInterval(() => { if (document.hidden) return; n++; if (mk() !== k) { k = mk(); if (D && D.k !== k) P = null; draw(); } else if (D && !P && !busy && tab === 'ticket') hint(); else if (P && Date.now() > P.until && !busy) { P = null; draw(); } if (n % 10 === 0 && !busy && (tab === 'open' || (BK && BK.trades.length))) readBook(); }, 1000);
+    clearInterval(timer); timer = setInterval(() => { if (document.hidden) return; n++; if (mk() !== k) { k = mk(); if (D && D.k !== k) P = null; draw(); } else if (D && !P && !busy && tab === 'ticket') hint(); else if (P && Date.now() > P.until && !busy) { P = null; draw(); } if (n % 10 === 0 && !busy && (tab === 'open' || boss() || (BK && BK.trades.length))) readBook(); if (n % 20 === 0 && !busy && tab === 'accounts' && boss() && document.activeElement.tagName !== 'INPUT') readAcc(); }, 1000);
   }
   root.CPTrade = { ...api, toggle() { if (el.hidden) show(); else hide(); },
     mount(h) { if (el) return; H = h; el = document.createElement('section'); el.id = 'cp-trade'; el.className = 'cp-trade'; el.hidden = true; el.setAttribute('aria-label', 'Trade from the chart'); document.body.append(el);

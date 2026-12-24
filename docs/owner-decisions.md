@@ -1461,6 +1461,7 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
 - **Status (24 Dec 2026): built for demo accounts; real money waits for you.** Owner: "i want to be able to trade my accounts from charts pro, all connected by inside copy
   trader managing the risk".
 - **What it does**: one trade on the chart is copied to every demo account you switch on, each sized by its own risk, with a daily loss limit for each account.
+- **Master and slaves (24 Dec 2026)**: you choose one master; your own trades on it, also from the cTrader app, are copied to the slaves. Demo accounts only.
 - **What is open**: rule 2 lets only the named bot jobs trade a live account. Placing trades by hand on one needs your explicit yes, and which account.
 - **Recommended**: use it on demo for a week or two first; how the real broker answers these orders has not been seen yet.
 
