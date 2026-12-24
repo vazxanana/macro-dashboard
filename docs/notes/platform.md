@@ -1866,3 +1866,13 @@ themes for aureum". Profile → Appearance → Theme now offers Aureum, Deep wat
   in. Cards let it through, blurred; a card that holds a chart is never blurred (it would move the chart's overlays). Pop-ups come up out of a blur.
   A machine that cannot keep up draws it smaller, then not at all; "reduce motion", "reduce transparency" and the Profile's switch
   (`mxInk` = `off`) are respected.
+- **Cards that are dark on purpose** (24 Dec 2026, owner's screenshot): the glass rule had turned the Live page's balance block light under its white figures.
+  `.live-hero` is left out of the glass list; a new card with a solid colour of its own must be too. Every page was compared with the glass on and off: no other.
+  The same day the Live page uses a wide screen whole: from 1400 px the totals, the accounts and V3 stand side by side and the open trades run across.
+- **Astraea, the Studio and the Toolbox** (24 Dec 2026, owner: "keep improving the liquid theme on all pages") were navy while the rest of the site was Liquid. While Liquid is on
+  they follow it, light and dark: Astraea and the Studio on their two glass looks (`hydrogen` = light, `glass` = dark), the Toolbox on its own tokens. Every fixed colour in those
+  sheets carries a name with the old colour as its default (`var(--n-161e29,#161e29)`, `--st-*`, `--tb-*`); Liquid sets the names, so the other themes are unchanged. A new
+  fixed colour there needs a name too. Astraea's four older looks stay a choice under Appearance.
+- The trading desks (Obsidian, Mosha, Engulfing, MSNR, ICT) and the week card had a green and a red of their own on the light side; they are ink and grey now. In the desks' calendars a losing
+  day is hatched and a winning one filled. Left in colour on purpose:
+  warnings (amber), the chart's zones, the market badges and flags, the companion.

@@ -21,7 +21,7 @@ function run(saved, theme = 'light', glass) {
 }
 test('Liquid keeps the reader\'s light or dark, and loads only its own typeface', () => {
   for (const t of ['light', 'dark']) { const r = run('liquid', t); assert.equal(r.R.dataset.look, 'liquid'); assert.equal(r.R.dataset.theme, t); assert.ok(r.fonts.length === 2 && r.fonts.every((f) => f.n === 'DM Sans')); }
-  assert.equal(run('liquid', 'dark', true).R.dataset.look, 'deep', 'the Toolbox keeps its own look');
+  assert.equal(run('liquid', 'dark', true).R.dataset.look, 'liquid', 'the pages made of glass wear Liquid too while it is on'); assert.equal(run('standard', 'dark', true).R.dataset.look, 'deep', 'and their own look without it');
 });
 test('picking Liquid opens it on its light side and keeps the other settings', () => {
   const r = run(null, 'dark'); r.store.set('msPrefs', '{"theme":"dark","x":1}'); r.look.set('liquid');
@@ -60,4 +60,21 @@ test('the ink and the smoke load with Liquid only, and can be switched off', () 
   assert.match(look, /mx-liquid-fx\.js/); assert.doesNotMatch(page, /mx-liquid-fx\.js/, 'no page loads it by itself');
   assert.match(fx, /prefers-reduced-motion/); assert.match(fx, /mxInk/); assert.match(page, /id="ms-pf-ink"/); assert.match(css, /#lq-fx \{[^}]*pointer-events: none/);
   assert.match(css, /:not\(\.chartc\):not\(:has\(canvas\)\) \{ -webkit-backdrop-filter/, 'no blur on a card that holds a chart');
+});
+test('a card that is dark on purpose keeps its own colour under the glass (white figures on the Live page)', () => {
+  const css = read('assets/mx-liquid.css'), lists = css.match(/#hs-wk\)[^ ,{]*/g); assert.equal(lists.length, 4);
+  for (const l of lists) assert.match(l, /:not\(\.live-hero\)/);
+  const page = read('live.html'); assert.match(page, /class="card live-hero" aria-label="All accounts, totals"/); assert.match(page, /#main \{ max-width:2200px; \}/);
+});
+test('Astraea, the Studio and the Toolbox wear Liquid while it is on, and look as before without it', () => {
+  const css = read('assets/mx-liquid.css'), sets = css.slice(css.indexOf('the pages made of glass')), block = (m) => sets.slice(sets.indexOf(`body[data-astraea-mode="${m}"] {`)).split('}')[0];
+  for (const [f, m] of [['assets/astraea-glass.css', 'glass'], ['assets/astraea-hydrogen.css', 'hydrogen']]) {
+    const s = read(f), names = new Set([...s.matchAll(/var\(--n-([0-9a-f]{6}),#([0-9a-f]{6})\)/g)].map((x) => { assert.equal(x[1], x[2]); return x[1]; }));
+    assert.ok(names.size > 10);
+    for (const n of names) if (!block(m).includes(`--n-${n}:`)) { const c = [0, 2, 4].map((i) => parseInt(n.slice(i, i + 2), 16)); assert.ok(Math.max(...c) - Math.min(...c) <= 28 || new RegExp(`background[^;]*${n}`).test(s), `${f}: #${n} keeps its hue in Liquid`); }
+  }
+  assert.doesNotMatch(read('assets/mx-look.js'), /saved\(\) === 'liquid' && !own/);
+  assert.match(read('studio.html'), /R\.dataset\.look === 'liquid'/); assert.match(read('assets/astraea-appearance.js'), /liquid&&glass\(\)/);
+  const box = read('toolbox.html'), names = new Set([...box.matchAll(/var\((--tb-[a-z0-9]+),/g)].map((x) => x[1]));
+  for (const side of ['[data-glass] {', '[data-glass][data-theme="light"] {']) { const b = sets.slice(sets.indexOf(side)).split('}')[0]; for (const n of names) assert.ok(b.includes(n + ':'), `${n} is set on ${side}`); }
 });
