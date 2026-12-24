@@ -71,3 +71,9 @@ test('favourite tray reveals on hover and toggle, glides and stays open while dr
   expanded(false);
   assert.equal(document.activeElement, cursor);
 });
+
+test('in full screen the floating tools stay inside the body, where the page styles reach them', () => {
+  const src = fs.readFileSync(new URL('../assets/ms-draw.js', import.meta.url), 'utf8'), line = /const fsHost = (\(\) => .*);/.exec(src)[1];
+  const root = {}, body = {}, pane = {}, host = (full) => vm.runInNewContext(`(${line})()`, { document: { fullscreenElement: full, documentElement: root, body, querySelector: () => null } });
+  assert.equal(host(root), body); assert.equal(host(null), body); assert.equal(host(pane), pane);
+});
