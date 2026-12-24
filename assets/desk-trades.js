@@ -19,9 +19,7 @@
     // Obsidian (5 Dec 2026, owner): trades only; the rules are not described in this public script (api/_obscut.js)
     obsidianx: { version: 'X', title: 'Obsidian X trades', sub: 'Portfolio B + gold research' },
     obsidian5: { version: 5, title: 'True Obsidian trades', sub: 'V5 + V3 paper replay' },
-    obsidian4: { version: 4, title: 'Obsidian V4 trades', sub: 'Historical replay' },
     obsidian3: { version: 3, file: 'obsidian/v3.json', title: 'Obsidian V3 trades', sub: 'every trade with its stop', passing: true, tradesOnly: true, what: 'Paper trades of the same rules, history and new ones; orders on your own accounts are on the Live page. Open positions at each annual reset are excluded. After costs uses 0.20 per gold trade and 0.0054% of Nasdaq entry price.' },
-    obsidian2: { version: 2, file: 'obsidian/v2.json', title: 'Obsidian V2 trades', sub: 'every trade with its stop', passing: true, tradesOnly: true, what: 'Historical paper trades only. Open positions at each annual reset are excluded. After costs uses 0.20 per gold trade and 0.0054% of Nasdaq entry price.' },
     obsidian: { file: 'obsidian/desk.json', title: 'Obsidian trades', sub: 'every trade with its stop', passing: true, tradesOnly: true, what: 'The Obsidian desk\'s trades, each with its entry, stop, target and result.' },
     dom: { file: 'dom/desk.json', title: 'DOM zone trades', sub: 'the H1 dominant-zone limit of the demo job, on gold · paper only · each trade with its log', passing: true,
       what: 'The H1 dominant-zone limit exactly as the demo job reads it (council/dom-demo.mjs): two H1 candles of one colour, the second closing beyond the first\'s extreme, make a zone on the first candle\'s body; with the price on the right side and the zone\'s near edge within 1 ATR(14) of H1, a limit rests there for 24 hours (one order a zone, at most 3 orders and positions a market), the stop past the far side by half the round trip + 0.25 ATR, a 2R target. The rule passed before costs on mid candles 2005-2026 (dom-zone-holdout), but a random recent candle body does as well (dom-placebo), and on the demo broker\'s own bid / ask it lost (dom-tick-exec: -0.111R a filled trade, n 1,706, month t -3.73). This desk is a paper record of the rule as the demo job runs it, not evidence of an edge; the job\'s 20-a-account cap is not applied here. Results are before costs.' } };
@@ -52,8 +50,8 @@
   // Obsidian opens on its forward record: with the replay on top (worked out afterwards) its totals read as a proven result (23 Dec 2026)
   var FWD = { obsidian: true };
   function st(k) { return ST[k] || (ST[k] = { state: 'idle', rows: null, file: null, open: {}, kind: 'all', mk: 'all', src: FWD[k] ? 'live' : 'both', all: false }); }
-  function isReplay(k) { return k === 'obsidian4' || k === 'obsidian5' || k === 'obsidianx'; }
-  function isPaper(k) { return isReplay(k) || k === 'obsidian2' || k === 'obsidian3'; }
+  function isReplay(k) { return k === 'obsidian5' || k === 'obsidianx'; }
+  function isPaper(k) { return isReplay(k) || k === 'obsidian3'; }
   function visible() { var ds = document.documentElement.dataset; return ds.role !== 'public'; }
   function load(k, silent) {
     var S = st(k), D = root.msData; if (S.state === 'busy') return; S.state = 'busy'; if (!silent) draw(k);
@@ -81,7 +79,7 @@
   // V3_LIVE (22 Dec 2026): the desk on screen reads its file again every two minutes and redraws only for news. V3 alone did until 23 Dec 2026: on
   // the Obsidian, Engulfing and MSNR desks a trade that opened or closed after the page was opened never showed. An unchanged file is not downloaded.
   function quiet(k) {
-    var S = st(k), D = root.msData, v = $('v-' + k); if (!DESKS[k].file || k === 'obsidian2' || S.state !== 'done' || !v || !v.offsetParent || document.hidden || !D || !D.json) return;
+    var S = st(k), D = root.msData, v = $('v-' + k); if (!DESKS[k].file || S.state !== 'done' || !v || !v.offsetParent || document.hidden || !D || !D.json) return;
     Promise.resolve(D.json(DESKS[k].file)).then(function (j) { if (j && S.state === 'done' && S.file && j.at !== S.file.at && Array.isArray(j.records)) load(k, true); }, function () {});
   }
   if (root.document && typeof setInterval === 'function') setInterval(function () { Object.keys(DESKS).forEach(quiet); }, 120000);
@@ -331,40 +329,28 @@
     controls.id = 'ov-tabs';
     controls.setAttribute('role','tablist');
     controls.setAttribute('aria-label','Obsidian versions');
-    controls.innerHTML = '<button type="button" role="tab" id="ov-original" aria-controls="ov-desk">Original</button><button type="button" role="tab" id="ov-research" aria-controls="v-obsidian2">Obsidian V2</button><button type="button" role="tab" id="ov-v3" aria-controls="v-obsidian3">Obsidian V3</button>';
-    const panels = [2,3].map(version => {
-      const panel = document.createElement('section');
-      panel.id = 'v-obsidian' + version;
-      panel.hidden = true;
-      panel.setAttribute('role','tabpanel');
-      panel.setAttribute('aria-labelledby',version === 2 ? 'ov-research' : 'ov-v3');
-      panel.innerHTML = '<div class="v-head cx-head"><div><h1 class="h-head">Obsidian V' + version + ' <span class="mo-tag">Paper replay</span></h1><p class="ms-note">Gold and Nasdaq 100 · One position at a time · ' + (version === 3 ? 'since 1 Jan 2021' : '1 Jan 2021 – 18 Dec 2026') + '</p></div></div>' +
+    controls.innerHTML = '<button type="button" role="tab" id="ov-original" aria-controls="ov-desk">Original</button><button type="button" role="tab" id="ov-v3" aria-controls="v-obsidian3">Obsidian V3</button>';
+    const v3 = document.createElement('section');
+    v3.id = 'v-obsidian3';
+    v3.hidden = true;
+    v3.setAttribute('role','tabpanel');
+    v3.setAttribute('aria-labelledby','ov-v3');
+    v3.innerHTML = '<div class="v-head cx-head"><div><h1 class="h-head">Obsidian V3 <span class="mo-tag">Paper replay</span></h1><p class="ms-note">Gold and Nasdaq 100 · One position at a time · since 1 Jan 2021</p></div></div>' +
         '<div class="mo-grid"><div class="card mo-wide mo-open-c" data-dk="open"><div class="ms-k"><span>Open now</span><small></small></div><ul class="mo-open"></ul></div>' +
         '<div class="card mo-wide" data-dk="trades"></div><div class="mo-wide" data-dk="chart"></div></div>';
-      return panel;
-    });
+    const panels = [v3];
     // Evolution (22 Dec 2026): the owner's tab, how the desk tests changes to itself. Its script and sheet load when it is first opened.
-    let evolve = null, v4 = null, v5 = null, vx = null;
+    let evolve = null, v5 = null, vx = null;
     if (document.documentElement.dataset.role === 'owner' && $('ms-evolve-src')) {
-      controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-v4" aria-controls="v-obsidian4">Obsidian V4</button>');
-      v4 = document.createElement('section');
-      v4.id = 'v-obsidian4';
-      v4.hidden = true;
-      v4.setAttribute('role','tabpanel');
-      v4.setAttribute('aria-labelledby','ov-v4');
-      v4.innerHTML=panels[1].innerHTML;
-      v4.querySelector('h1').innerHTML='Obsidian V4 <span class="mo-tag">Paper replay</span>';
-      v4.querySelector('.ms-note').textContent='Six markets · Seven rules · 1 Jan 2024 – 30 Oct 2026';
-      panels.push(v4);
       controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-v5" aria-controls="v-obsidian5">True Obsidian</button>');
-      v5 = v4.cloneNode(true);
+      v5 = v3.cloneNode(true);
       v5.id = 'v-obsidian5';
       v5.setAttribute('aria-labelledby','ov-v5');
       v5.querySelector('h1').innerHTML='True Obsidian <span class="mo-tag">V5 + V3 · Paper replay</span>';
       v5.querySelector('.ms-note').textContent='Five markets · 28 rules · 1 Jan – 23 Dec 2026 · Monthly pause at +9%';
       panels.push(v5);
       controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-x" aria-controls="v-obsidianx">Obsidian X</button>');
-      vx = v4.cloneNode(true);
+      vx = v3.cloneNode(true);
       vx.id = 'v-obsidianx';
       vx.setAttribute('aria-labelledby','ov-x');
       vx.querySelector('h1').innerHTML='Obsidian X <span class="mo-tag">Research replay</span>';
@@ -383,16 +369,16 @@
       evolveReady.then(() => root.renderEvolve(evolve), () => { evolveReady = null; evolve.querySelector('.ev-body').textContent = 'This page could not load. Open the tab again to retry.'; }); };
     const style = document.createElement('style');
     style.textContent = `
-      #v-obsidian.ov-active > :is(.mo-grid,.v-head),:is(#v-obsidian2,#v-obsidian3,#v-obsidian4,#v-obsidian5,#v-obsidianx)[hidden],
-      html[data-role="public"] :is(#ov-tabs,:is(#v-obsidian2,#v-obsidian3,#v-obsidian4,#v-obsidian5,#v-obsidianx)),html[data-deny~="obsidian"] :is(#ov-tabs,:is(#v-obsidian2,#v-obsidian3,#v-obsidian4,#v-obsidian5,#v-obsidianx)){display:none!important}
+      #v-obsidian.ov-active > :is(.mo-grid,.v-head),:is(#v-obsidian3,#v-obsidian5,#v-obsidianx)[hidden],
+      html[data-role="public"] :is(#ov-tabs,:is(#v-obsidian3,#v-obsidian5,#v-obsidianx)),html[data-deny~="obsidian"] :is(#ov-tabs,:is(#v-obsidian3,#v-obsidian5,#v-obsidianx)){display:none!important}
       /* The copied Mosha sheet hides replay on its own desk. Restore only Obsidian. */
       #v-obsidian #mo-rp-dlg[open],#v-obsidian #mo-rp-dlg[open] #mo-replay{display:block!important}
-      :is(#v-obsidian2,#v-obsidian3,#v-obsidian4,#v-obsidian5,#v-obsidianx){display:grid;min-width:0;gap:14px}
-      :is(#v-obsidian2,#v-obsidian3,#v-obsidian4,#v-obsidian5,#v-obsidianx) .ov-review{justify-content:space-between;margin:9px 0}
-      :is(#v-obsidian2,#v-obsidian3,#v-obsidian4,#v-obsidian5,#v-obsidianx) .ov-review p{margin:0}
-      :is(#v-obsidian2,#v-obsidian3,#v-obsidian4,#v-obsidian5,#v-obsidianx) label.ov-month{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0}
-      html:not([data-role="owner"]) :is(#ov-v4,#v-obsidian4,#ov-x,#ov-v5,#v-obsidian5,#v-obsidianx),:is(#v-obsidian4,#v-obsidian5,#v-obsidianx)[hidden],html[data-deny~="obsidian"] :is(#v-obsidian4,#v-obsidian5,#v-obsidianx){display:none!important}
-      :is(#v-obsidian4,#v-obsidian5,#v-obsidianx) .mo-rp-dlg[open]{display:block!important}
+      :is(#v-obsidian3,#v-obsidian5,#v-obsidianx){display:grid;min-width:0;gap:14px}
+      :is(#v-obsidian3,#v-obsidian5,#v-obsidianx) .ov-review{justify-content:space-between;margin:9px 0}
+      :is(#v-obsidian3,#v-obsidian5,#v-obsidianx) .ov-review p{margin:0}
+      :is(#v-obsidian3,#v-obsidian5,#v-obsidianx) label.ov-month{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0}
+      html:not([data-role="owner"]) :is(#ov-x,#ov-v5,#v-obsidian5,#v-obsidianx),:is(#v-obsidian5,#v-obsidianx)[hidden],html[data-deny~="obsidian"] :is(#v-obsidian5,#v-obsidianx){display:none!important}
+      :is(#v-obsidian5,#v-obsidianx) .mo-rp-dlg[open]{display:block!important}
       #v-obsidian .mo-tag{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);font:500 12px/1.4 var(--au-font,var(--sans));letter-spacing:0;color:var(--au-ink-2)}
       #ov-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0;border-bottom:1px solid var(--line)}
       #ov-tabs button{font:600 14px var(--au-font);border:none;border-radius:0;padding:11px 9px;color:var(--au-ink-2);background:none;cursor:pointer}
@@ -407,9 +393,9 @@
       host.classList.toggle('ov-active',i>0);
       panels.forEach((panel,j)=>{panel.hidden = i !== j+1;});
       tabs.forEach((tab,j)=>{tab.setAttribute('aria-selected',String(i===j));tab.tabIndex=i===j?0:-1;});
-      const replay = v4 && (panels[i-1] === v4 || panels[i-1] === v5 || panels[i-1] === vx);
+      const replay = v5 && (panels[i-1] === v5 || panels[i-1] === vx);
       if(replay) openReplay(panels[i-1]); else if(evolve && i === panels.length) openEvolve(); else if(i) root.renderEdgeDesk(panels[i-1].id.slice(2));
-      const at = replay ? (panels[i-1] === vx ? '#obsidian/x' : panels[i-1] === v5 ? '#obsidian/v5' : '#obsidian/v4') : evolve && i === panels.length ? '#obsidian/evolve' : '#obsidian';   // the tab has an address of its own
+      const at = replay ? (panels[i-1] === vx ? '#obsidian/x' : '#obsidian/v5') : evolve && i === panels.length ? '#obsidian/evolve' : '#obsidian';   // the tab has an address of its own
       if(evolve && /^#obsidian(\/|$)/.test(location.hash) && location.hash !== at) history.replaceState(null,'',location.pathname+location.search+at);
       if(changed) {
         document.dispatchEvent(new Event('ms:obsidian-version'));
@@ -433,7 +419,6 @@
     heading.before(controls);
     desk.after(...panels);
     const linked = () => vx && location.hash === '#obsidian/x' ? panels.indexOf(vx)+1 : v5 && location.hash === '#obsidian/v5' ? panels.indexOf(v5)+1 :
-      v4 && location.hash === '#obsidian/v4' ? panels.indexOf(v4)+1 :
       evolve && location.hash === '#obsidian/evolve' ? panels.length : 0;
     select(linked());
     root.addEventListener('hashchange',()=>{ const i=linked(); if(i && panels[i-1].hidden) select(i); });
