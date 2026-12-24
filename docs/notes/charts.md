@@ -2253,3 +2253,11 @@ The three left need open interest, volume data in a form this test feed lacks, o
   open (the rest of the exit candle no longer counts) and include its entry fee. An unknown `strategy.` name stops the script; a mistyped option
   (`size.hug`) runs with a note naming the nearest real one. `list.get(1).price := 9` works.
 Cannot run: invite-only scripts, a library without its source, footprint data. Tests: `tests/pine-any-script.test.cjs`.
+
+## Charts Pro: a faster trade panel (24 Dec 2026)
+Owner: "keep improving the trade panel".
+- **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).
+- **Money on the lines**: after the check the ticket's stop and target show what they lose and make on the first account; an open trade's line shows its result. Each trade shows its result as a multiple of what it risked (R).
+- **All open** (two trades or more): the total a currency, and "Close everything" after one question. It closes the trades of this list only, never a bot's.
+- **Phone**: "See chart" folds the panel to one line; it opens again when a trade's line is dragged.
+- **Fixed**: after a part was closed the panel still showed the first size; lots and risk are now those still open.

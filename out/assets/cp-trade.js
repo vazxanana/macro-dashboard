@@ -36,14 +36,21 @@
     return '';
   }
   function change(e) { const o = {}; for (const k of ['entry', 'stop', 'target']) if (e[k] !== e.was[k] && (k !== 'entry' || e.rest)) o[k] = e[k]; return Object.keys(o).length ? o : null; }
-  const api = { draft, waits, wrong, reward, editWrong, change };
+  // the target at `r` times the risk; it follows the entry and the stop until a target is typed or dragged
+  function aim(o, px, dec) { const e = o.kind === 'limit' ? o.entry : px; if (!(o.r > 0) || !(e > 0) || !(o.stop > 0)) return o.target; const v = +(e + (e - o.stop) * o.r).toFixed(dec); return v > 0 ? v : o.target; }
+  // the open result of every trade added up, a sum a currency; null = a copy has no figure
+  function totals(trades) { const m = new Map(); for (const t of trades) for (const c of t.copies) if (c.state === 'open') m.set(c.ccy, c.pnl == null || m.get(c.ccy) === null ? null : (m.get(c.ccy) || 0) + c.pnl); return [...m]; }
+  // the result as a multiple of what was risked, over the copies that have both
+  function inR(copies) { const L = copies.filter((c) => c.state === 'open' && c.pnl != null && c.risk > 0); return L.length ? L.reduce((a, c) => a + c.pnl / c.risk, 0) / L.length : null; }
+  const api = { draft, aim, totals, inR, waits, wrong, reward, editWrong, change };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
-  let H, el, tab = 'ticket', E = null, D = null, P = null, SENT = null, ACC = null, BK = null, busy = '', err = '', lines = [], timer = 0, drag = null, seq = 0, sentAt = 0;
+  let H, el, tab = 'ticket', E = null, D = null, P = null, SENT = null, ACC = null, BK = null, busy = '', err = '', lines = [], timer = 0, drag = null, seq = 0, sentAt = 0, small = false;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const mk = () => H.S.cells[H.S.act].k, dec = (k) => (H.C.BY[k] || { dec: 2 }).dec, fp = (v, k = mk()) => (v == null ? 'none' : H.C.fmtPx(v, dec(k)));
   const last = () => { const c = H.act(); if (!c || c.replay || c.past || c.stale) return null; const B = H.shown(c); return B.length ? B[B.length - 1].close : null; };
   const cash = (v, ccy) => (v == null ? 'not known' : `${v < 0 ? '−' : ''}${ccy === 'USD' ? '$' : ccy === 'GBP' ? '£' : ccy === 'EUR' ? '€' : ''}${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${['USD', 'GBP', 'EUR'].includes(ccy) || !ccy ? '' : ' ' + ccy}`);
+  const rr = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}R`, plus = (v, ccy) => (v > 0 ? '+' : '') + cash(v, ccy);
   const nameOf = (key) => { const a = ACC && ACC.accounts.find((x) => x.key === key); return a ? 'Demo ' + (a.tail || '') : 'Demo account'; };
   const boss = () => (ACC && ACC.master ? ACC.master.key : null), tag = (key) => `<b>${esc(nameOf(key))}${key === boss() ? ' <i class="ct-m">Master</i>' : ''}</b>`, first = (l) => [...l].sort((a, b) => (b.key === boss()) - (a.key === boss()));
   async function ask(action, body) {
@@ -59,9 +66,9 @@
     for (const l of lines) try { l.s.removePriceLine(l.l); } catch (e) {} lines = [];
     if (!el || el.hidden) return; const up = colour('--buy', '#2fbf8f'), dn = colour('--sell', '#f2576f'), ink = colour('--au-ink-2', '#9aa0a6');
     const add = (k, price, color, title, style, part, id) => { if (price > 0) for (const c of H.cells()) if (H.S.cells[c.i].k === k && !c.replay) try { const s = c.over || c.series; lines.push({ s, part, id, price, k, l: s.createPriceLine({ price, color, lineWidth: part && (!id || (E && E.id === id)) ? 2 : 1, lineStyle: style, axisLabelVisible: true, title }) }); } catch (e) {} };
-    if (D && tab === 'ticket') { if (D.kind === 'limit') add(D.k, D.entry, ink, 'Entry', 2, 'entry'); add(D.k, D.stop, dn, 'Stop', 0, 'stop'); add(D.k, D.target, up, 'Target', 0, 'target'); }
+    if (D && tab === 'ticket') { if (D.kind === 'limit') add(D.k, D.entry, ink, 'Entry', 2, 'entry'); const p = P && first(P.plans).find((x) => x.ok), r = p && reward(D, last()); add(D.k, D.stop, dn, p ? 'Stop ' + cash(-p.risk, p.ccy) : 'Stop', 0, 'stop'); add(D.k, D.target, up, r ? 'Target ' + plus(p.risk * r, p.ccy) : 'Target', 0, 'target'); }
     for (const t of (BK && BK.trades) || []) { const c = lead(t); if (!c) continue; const e = E && E.id === t.ticket ? E : null, rest = c.state === 'resting', can = rest || c.state === 'open', side = t.side === 'buy' ? 'Buy' : 'Sell', id = can ? t.ticket : undefined;
-      add(t.market, e ? e.entry : c.price, ink, rest ? `${side} ${t.kind === 'stop' ? 'stop' : 'limit'} ×${t.copies.length}` : `${t.side === 'buy' ? 'Bought' : 'Sold'} ×${t.copies.length}`, rest ? 2 : 0, rest ? 'entry' : undefined, id); add(t.market, e ? e.stop : c.stop, dn, 'SL', e ? 0 : 2, can ? 'stop' : undefined, id); add(t.market, e ? e.target : c.target, up, 'TP', e ? 0 : 2, can ? 'target' : undefined, id); }
+      add(t.market, e ? e.entry : c.price, ink, rest ? `${side} ${t.kind === 'stop' ? 'stop' : 'limit'} ×${t.copies.length}` : `${t.side === 'buy' ? 'Bought' : 'Sold'} ×${t.copies.length}${c.pnl != null ? ' ' + plus(c.pnl, c.ccy) : ''}`, rest ? 2 : 0, rest ? 'entry' : undefined, id); add(t.market, e ? e.stop : c.stop, dn, 'SL', e ? 0 : 2, can ? 'stop' : undefined, id); add(t.market, e ? e.target : c.target, up, 'TP', e ? 0 : 2, can ? 'target' : undefined, id); }
   }
   // the copy the chart shows: the master's when there is one
   const lead = (t) => { const l = first(t.copies); return l.find((x) => x.state === 'open') || l.find((x) => x.state === 'resting') || l[0]; };
@@ -78,12 +85,12 @@
   function onMove(e) {
     if (!drag) { if (e.pointerType === 'mouse' && lines.length && !el.hidden) { const h = near(e); document.documentElement.toggleAttribute('data-trade-grab', !!h); } return; }
     e.preventDefault(); e.stopImmediatePropagation(); const v = drag.s.coordinateToPrice(e.clientY - drag.c.host.getBoundingClientRect().top); if (!(v > 0)) return;
-    const o = drag.id ? E : D; if (!o) return; o[drag.p] = +(+v).toFixed(dec(o.k)); if (!drag.id) P = null; lines.filter((l) => l.part === drag.p && l.id === drag.id).forEach((l) => l.l.applyOptions({ price: o[drag.p] })); const i = el.querySelector(`[data-${drag.id ? 'e' : 'f'}="${drag.p}"]`); if (i) i.value = fp(o[drag.p], o.k); if (drag.id) editHint(); else hint();
+    const o = drag.id ? E : D; if (!o) return; o[drag.p] = +(+v).toFixed(dec(o.k)); if (!drag.id) { P = null; if (drag.p === 'target') delete D.r; else if (D.r) { D.target = aim(D, last(), dec(D.k)); lines.filter((l) => l.part === 'target' && !l.id).forEach((l) => l.l.applyOptions({ price: D.target })); const j = el.querySelector('[data-f="target"]'); if (j) j.value = fp(D.target, D.k); } } lines.filter((l) => l.part === drag.p && l.id === drag.id).forEach((l) => l.l.applyOptions({ price: o[drag.p] })); const i = el.querySelector(`[data-${drag.id ? 'e' : 'f'}="${drag.p}"]`); if (i) i.value = fp(o[drag.p], o.k); if (drag.id) editHint(); else hint();
   }
-  function onUp(e) { if (!drag) return; e.stopImmediatePropagation(); drag = null; draw(); }
+  function onUp(e) { if (!drag) return; e.stopImmediatePropagation(); if (drag.id) small = false; drag = null; draw(); }
 
   // ---- the panel ----
-  function begin(side) { const px = last(), k = mk(); SENT = null; err = ''; if (!(px > 0)) { D = null; err = 'No live price on this chart yet.'; return; } D = { k, side, kind: 'now', entry: null, ...(D && D.lots > 0 && D.k === k ? { lots: D.lots } : {}), ...draft(H.shown(H.act()), side, px, dec(k)) }; P = null; }
+  function begin(side) { const px = last(), k = mk(); SENT = null; err = ''; if (!(px > 0)) { D = null; err = 'No live price on this chart yet.'; return; } D = { k, side, r: 2, kind: 'now', entry: null, ...(D && D.lots > 0 && D.k === k ? { lots: D.lots } : {}), ...draft(H.shown(H.act()), side, px, dec(k)) }; P = null; }
   const problem = () => { const px = last(); return D ? (mk() !== D.k ? `The chart in use is now ${H.C.labelOf(mk())}. This ticket is for ${H.C.labelOf(D.k)}.` : wrong(D, px)) : ''; };
   function hint() { const h = el.querySelector('.ct-hint'), b = el.querySelector('[data-a="check"]'), w = problem(); if (h) { const r = reward(D, last()); const type = D.kind === 'limit' ? `This is a ${D.side} ${waits(D, last())} order. ` : ''; h.textContent = w || type + (r != null ? `Target is ${r.toFixed(1)} times the risk. Drag the lines on the chart to change it.` : 'No target: only the stop closes this trade.'); h.classList.toggle('bad', !!w); } if (b) b.disabled = !!w || !!busy; const x = el.querySelector('.ct-plan'); if (x && !P) x.remove(); }
   const on = () => (ACC ? ACC.accounts.filter((a) => a.on) : []);
@@ -95,14 +102,15 @@
     const f = (k, t, v, extra) => `<label>${t}<input type="text" inputmode="decimal" autocomplete="off" data-f="${k}" value="${v == null ? '' : esc(fp(v, D.k))}"${extra || ''}></label>`;
     h += `<div class="ct-seg" role="group" aria-label="When"><button type="button" data-kind="now" aria-pressed="${D.kind === 'now'}">Now</button><button type="button" data-kind="limit" aria-pressed="${D.kind === 'limit'}">At a price</button></div>
       <div class="ct-f">${D.kind === 'limit' ? f('entry', 'Entry', D.entry) : ''}${f('stop', 'Stop', D.stop)}${f('target', 'Target', D.target, ' placeholder="None"')}</div>
-      <div class="ct-f ct-size"><label>Lots<input type="text" inputmode="decimal" autocomplete="off" data-l value="${D.lots > 0 ? D.lots : ''}" placeholder="By risk"></label></div><p class="ct-n">${D.lots > 0 ? (boss() ? 'Your size on the master. The slaves are sized by their own risk.' : 'The same size on every account.') : 'Empty: each account is sized by its own risk.'}</p><p class="ct-hint" role="status"></p>`;
+      <div class="ct-rs" role="group" aria-label="Target as a multiple of the risk">${[1, 2, 3].map((r) => `<button type="button" data-rr="${r}" aria-pressed="${D.r === r}">${r}R</button>`).join('')}<button type="button" data-rr="0" aria-pressed="${D.target == null}">None</button></div>
+      <div class="ct-f ct-size"><label>Lots<span class="ct-st"><button type="button" data-step="-1" aria-label="Less, by 0.01 lots">−</button><input type="text" inputmode="decimal" autocomplete="off" data-l value="${D.lots > 0 ? D.lots : ''}" placeholder="By risk"><button type="button" data-step="1" aria-label="More, by 0.01 lots">+</button></span></label></div><p class="ct-n">${D.lots > 0 ? (boss() ? 'Your size on the master. The slaves are sized by their own risk.' : 'The same size on every account.') : 'Empty: each account is sized by its own risk.'}</p><p class="ct-hint" role="status"></p>`;
     if (P) h += plan(); else h += `<button type="button" class="ct-go" data-a="check">${busy === 'check' ? 'Checking your accounts…' : 'Check the size on each account'}</button>`;
     return h;
   }
   function plan() {
     const ok = P.plans.filter((p) => p.ok), left = Math.max(0, Math.ceil((P.until - Date.now()) / 1000));
     if (!P.plans.length) return '<p class="ct-n">No account is switched on. Choose them under Accounts.</p>';
-    return `<div class="ct-plan"><ul>${first(P.plans).map((p) => `<li${p.ok ? '' : ' class="no"'}>${tag(p.key)}<span>${p.ok ? `${p.lots} lots<small>risks ${cash(p.risk, p.ccy)}</small>` : `Left out<small>${esc(p.why)}${p.need ? `: it needs about ${cash(p.need, p.ccy)}` : ''}</small>`}</span></li>`).join('')}</ul>
+    return `<div class="ct-plan"><ul>${first(P.plans).map((p) => `<li${p.ok ? '' : ' class="no"'}>${tag(p.key)}<span>${p.ok ? `${p.lots} lots<small>risks ${cash(p.risk, p.ccy)}${reward(D, last()) ? ', to make ' + cash(p.risk * reward(D, last()), p.ccy) : ''}</small>` : `Left out<small>${esc(p.why)}${p.need ? `: it needs about ${cash(p.need, p.ccy)}` : ''}</small>`}</span></li>`).join('')}</ul>
       ${ok.length && !P.ticket ? '<p class="ct-n bad">The master cannot take this trade, so nothing is copied.</p>' : ''}${P.ticket ? `<button type="button" class="ct-go ct-${D.side}" data-a="send"${left && !busy ? '' : ' disabled'}>${busy === 'send' ? 'Sending…' : left ? `${D.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(D.k))} on ${ok.length} account${ok.length === 1 ? '' : 's'}` : 'This check is a minute old'}</button>` : ''}
       <button type="button" class="ct-q" data-a="check">${busy === 'check' ? 'Checking…' : 'Check again'}</button></div>`;
   }
@@ -118,11 +126,12 @@
   }
   function openTab() {
     if (!BK) return `<p class="ct-n">${err ? '' : 'Reading your accounts…'}</p>`;
-    const T = BK.trades.map((t) => { const O = t.copies.filter((c) => c.state === 'open'), W = t.copies.filter((c) => c.state === 'resting'), by = new Map(); O.forEach((c) => by.set(c.ccy, c.pnl == null || by.get(c.ccy) === null ? null : (by.get(c.ccy) || 0) + c.pnl));
-      return `<li class="ct-t" data-trade="${esc(t.ticket)}"><div class="ct-th"><b>${t.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(t.market))}</b><span>${[...by].map(([c, v]) => `<em class="${v < 0 ? 'dn' : 'up'}">${cash(v, c)}</em>`).join(' ') || (W.length ? 'Waiting' : 'Not confirmed')}</span></div>
+    const T = BK.trades.map((t) => { const O = t.copies.filter((c) => c.state === 'open'), W = t.copies.filter((c) => c.state === 'resting'), by = totals([t]), R = inR(t.copies);
+      return `<li class="ct-t" data-trade="${esc(t.ticket)}"><div class="ct-th"><b>${t.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(t.market))}</b><span>${by.map(([c, v]) => `<em class="${v < 0 ? 'dn' : 'up'}">${cash(v, c)}</em>`).join(' ') || (W.length ? 'Waiting' : 'Not confirmed')}${R == null ? '' : ` <small class="ct-r">${rr(R)}</small>`}</span></div>
         <ul>${first(t.copies).map((c) => `<li>${tag(c.key)}<span>${c.state === 'open' ? cash(c.pnl, c.ccy) : c.state === 'resting' ? 'Waiting at ' + fp(c.price, t.market) : c.state === 'unread' ? 'Could not be read' : 'Not confirmed: look in cTrader'}<small>${c.lots ? c.lots + ' lots, ' : ''}${c.stop ? 'stop ' + fp(c.stop, t.market) : '<strong class="dn">no stop</strong>'}${c.target ? '<br>target ' + fp(c.target, t.market) : ''}</small></span></li>`).join('')}</ul>
         ${E && E.id === t.ticket ? editor() : `<div class="ct-act">${O.length ? '<button type="button" data-act="edit">Modify</button><button type="button" data-act="breakeven">Breakeven</button><button type="button" data-act="half">Close half</button><button type="button" class="dn" data-act="close">Close all</button>' : W.length ? '<button type="button" data-act="edit">Modify</button><button type="button" class="dn" data-act="cancel">Cancel all</button>' : ''}</div>`}</li>`; }).join('');
-    return `${T ? `<ul class="ct-l">${T}</ul>` : `<p class="ct-n">Nothing of yours is open${boss() ? '' : ' from the chart'}. Your bots’ trades are not listed here.</p>`}${BK.bad.map((b) => `<p class="ct-n bad">${esc(nameOf(b.key))}: ${esc(b.why)}</p>`).join('')}
+    const sum = totals(BK.trades), all = BK.trades.length > 1 ? `<div class="ct-sum"><span>All open${sum.map(([c, v]) => ` <em class="${v < 0 ? 'dn' : 'up'}">${cash(v, c)}</em>`).join('') || ' <em>waiting only</em>'}</span><button type="button" class="dn" data-a="flat">${busy === 'flat' ? 'Closing…' : 'Close everything'}</button></div>` : '';
+    return `${all}${T ? `<ul class="ct-l">${T}</ul>` : `<p class="ct-n">Nothing of yours is open${boss() ? '' : ' from the chart'}. Your bots’ trades are not listed here.</p>`}${BK.bad.map((b) => `<p class="ct-n bad">${esc(nameOf(b.key))}: ${esc(b.why)}</p>`).join('')}
       ${BK.done.length ? `<h4>Closed</h4><ul class="ct-d">${BK.done.slice(0, 8).map((d) => `<li><span>${d.side === 'buy' ? 'Buy' : 'Sell'} ${esc(H.C.labelOf(d.market))}<small>${esc(nameOf(d.key))}</small></span><em class="${d.net < 0 ? 'dn' : 'up'}">${cash(d.net, d.ccy)}</em></li>`).join('')}</ul>` : ''}
       ${(BK.missed || []).length ? `<h4>Not copied today</h4><ul class="ct-d">${BK.missed.slice(0, 5).map((d) => `<li><span>${d.side === 'sell' ? 'Sell' : 'Buy'} ${d.market ? esc(H.C.labelOf(d.market)) : ''}<small>${d.key ? esc(nameOf(d.key)) + ': ' : ''}${esc(d.why)}</small></span></li>`).join('')}</ul>` : ''}`;
   }
@@ -141,23 +150,29 @@
   // over the watchlist when it is open, so the price scale stays free; else just left of the scale
   function seat() { const w = document.getElementById('cp-wl'); el.classList.toggle('on-wl', !!(w && w.offsetWidth)); }
   function draw() {
-    if (!el) return; seat(); const F = document.activeElement, keep = el.contains(F) ? [F.dataset.f && `[data-f="${F.dataset.f}"]`, F.dataset.e && `[data-e="${F.dataset.e}"]`, F.dataset.a && `[data-a="${F.dataset.a}"]`, F.dataset.tab && `[data-tab="${F.dataset.tab}"]`, F.dataset.side && `[data-side="${F.dataset.side}"]`, F.dataset.role && `[data-acc="${F.closest('[data-acc]').dataset.acc}"] [data-role="${F.dataset.role}"]`].find(Boolean) : null, n = BK ? BK.trades.length : 0;
+    if (!el) return; seat(); const F = document.activeElement, keep = el.contains(F) ? [F.dataset.f && `[data-f="${F.dataset.f}"]`, F.dataset.e && `[data-e="${F.dataset.e}"]`, F.dataset.a && `[data-a="${F.dataset.a}"]`, F.dataset.tab && `[data-tab="${F.dataset.tab}"]`, F.dataset.rr && `[data-rr="${F.dataset.rr}"]`, F.dataset.step && `[data-step="${F.dataset.step}"]`, F.dataset.l !== undefined && '[data-l]', F.dataset.side && `[data-side="${F.dataset.side}"]`, F.dataset.role && `[data-acc="${F.closest('[data-acc]').dataset.acc}"] [data-role="${F.dataset.role}"]`].find(Boolean) : null, n = BK ? BK.trades.length : 0;
     const t = (k, w) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${tab === k}">${w}</button>`;
-    el.innerHTML = `<header><b>Trade ${esc(H.C.labelOf(D && tab === 'ticket' ? D.k : mk()))}</b><span class="ct-demo">Demo</span><button type="button" class="ct-x" data-a="hide" aria-label="Close the trade panel">×</button></header>
+    el.innerHTML = `<header><b>Trade ${esc(H.C.labelOf(D && tab === 'ticket' ? D.k : mk()))}</b><span class="ct-demo">Demo</span><button type="button" class="ct-fold" data-a="fold" aria-expanded="${!small}">${small ? 'Open panel' : 'See chart'}</button><button type="button" class="ct-x" data-a="hide" aria-label="Close the trade panel">×</button></header>
       <div class="ct-tabs" role="tablist">${t('ticket', 'Ticket')}${t('open', 'Open' + (n ? ` ${n}` : ''))}${t('accounts', 'Accounts' + (ACC ? ` ${on().length}` : ''))}</div>
       <div class="ct-b" role="tabpanel">${err ? `<p class="ct-n bad" role="alert">${esc(err)}</p>` : ''}${tab === 'ticket' ? ticket() : tab === 'open' ? openTab() : accounts()}</div>`;
-    if (D && tab === 'ticket' && !SENT) hint(); if (E) editHint(); paint(); if (keep) { const x = el.querySelector(keep); if (x) x.focus({ preventScroll: true }); }
+    el.classList.toggle('small', small); if (D && tab === 'ticket' && !SENT) hint(); if (E) editHint(); paint(); if (keep) { const x = el.querySelector(keep); if (x) x.focus({ preventScroll: true }); }
   }
   // a quiet read never overwrites a newer one, and a failed one keeps what is shown
   async function readBook(loud) { const s = ++seq; try { const j = await ask('chart-book'); if (s !== seq) return; BK = j; let left = false; if (E) { const t = j.trades.find((x) => x.ticket === E.id), c = t && lead(t); if (!c || (['open', 'resting'].includes(c.state) && (c.state === 'resting') !== E.rest)) { E = null; left = true; } } err = left ? 'That trade filled or closed meanwhile. Nothing was changed.' : ''; } catch (e) { if (s !== seq || !loud) return; err = e.message; } if (!drag && !(el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) draw(); }
   async function readAcc() { try { ACC = await ask('chart-accounts'); err = ''; } catch (e) { err = e.message; } draw(); }
-  const check = () => run('check', async () => { P = null; const o = D, px = last(), j = await ask('chart-preview', { market: o.k, side: o.side, kind: o.kind === 'limit' ? waits(o, px) : 'now', ...(o.lots > 0 ? { lots: o.lots } : {}), entry: o.kind === 'limit' ? o.entry : null, stop: o.stop, target: o.target, px }); if (D === o) P = { ...j, until: Date.now() + 55e3 }; });
+  const check = () => run('check', async () => { P = null; const o = D, px = last(); o.target = aim(o, px, dec(o.k)); const j = await ask('chart-preview', { market: o.k, side: o.side, kind: o.kind === 'limit' ? waits(o, px) : 'now', ...(o.lots > 0 ? { lots: o.lots } : {}), entry: o.kind === 'limit' ? o.entry : null, stop: o.stop, target: o.target, px }); if (D === o) P = { ...j, until: Date.now() + 55e3 }; });
   const send = () => run('send', async () => { const tk = P && P.ticket; if (!tk) return; const p = P; P = null; sentAt = Date.now(); try { const j = await ask('chart-send', { ticket: tk }); SENT = j.results; D = null; } catch (e) { P = null; void p; throw e; } readBook(); });
   async function act(ticketId, a, more) {
     const t = BK.trades.find((x) => x.ticket === ticketId); if (!t) return;
     if (a === 'close' || a === 'cancel') { const n = t.copies.length, say = a === 'close' ? `Close this ${t.side} on ${n} account${n === 1 ? '' : 's'} at the price now? Copies still waiting are cancelled.` : `Cancel this waiting ${t.side} on ${n} account${n === 1 ? '' : 's'}?`; if (!(await (root.msConfirm ? root.msConfirm(say, { title: a === 'close' ? 'Close the trade' : 'Cancel the order', ok: a === 'close' ? 'Close all' : 'Cancel all', danger: true }) : Promise.resolve(root.confirm(say))))) return; }
     if (a === 'edit' && !more) { edit(ticketId); draw(); const i = el.querySelector('[data-e]'); if (i && matchMedia('(pointer: fine)').matches) i.focus(); return; }
     await run('act', async () => { const j = await ask('chart-manage', { trade: ticketId, act: a, ...more }), bad = j.results.filter((r) => r.why); if (more) E = null; await readBook(true); if (bad.length) err = bad.map((r) => `${nameOf(r.key)}: ${r.why}`).join('. '); });
+  }
+  // every trade of this list, three at a time; one that fails is named and the others still go
+  async function flat() {
+    const L = BK.trades.map((t) => t.ticket), say = `Close all ${L.length} trades listed here at the price now, on every account? Waiting orders are cancelled. Your bots’ trades are not touched.`;
+    if (!(await (root.msConfirm ? root.msConfirm(say, { title: 'Close everything', ok: 'Close everything', danger: true }) : Promise.resolve(root.confirm(say))))) return;
+    await run('flat', async () => { const bad = []; E = null; for (let i = 0; i < L.length; i += 3) await Promise.all(L.slice(i, i + 3).map(async (id) => { try { (await ask('chart-manage', { trade: id, act: 'close' })).results.forEach((r) => { if (r.why) bad.push(`${nameOf(r.key)}: ${r.why}`); }); } catch (e) { bad.push(e.message); } })); await readBook(true); if (bad.length) err = [...new Set(bad)].join('. '); });
   }
   // Off, Slave or Master. Another master, or none: what the old one led stays open, with its stops, and is no longer followed
   async function role(key, to) {
@@ -168,15 +183,19 @@
   function onClick(e) {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
     if (d.a === 'hide') return hide(); if (d.tab) { tab = d.tab; err = ''; draw(); if (tab === 'open') readBook(true); if (tab === 'accounts') readAcc(); return; }
+    if (d.a === 'fold') { small = !small; draw(); return; }
     if (busy) return;
+    if (d.a === 'flat') return flat();
+    if (d.rr !== undefined && D) { const r = +d.rr; if (r) { D.r = r; D.target = aim(D, last(), dec(D.k)); } else { delete D.r; D.target = null; } P = null; err = ''; draw(); return; }
+    if (d.step && D) { const v = Math.round(((D.lots || 0) + d.step * 0.01) * 100) / 100; if (v > 0) D.lots = v; else delete D.lots; P = null; err = ''; draw(); return; }
     if (d.role) return role(b.closest('[data-acc]').dataset.acc, d.role);
-    if (d.side) { begin(d.side); draw(); } else if (d.kind) { const px = last(); D.kind = d.kind; if (d.kind === 'limit' && !D.entry && px > 0) { const m = (px - D.stop) * 0.25; D.entry = +(px - m).toFixed(dec(D.k)); } P = null; draw(); }
+    if (d.side) { begin(d.side); draw(); } else if (d.kind) { const px = last(); D.kind = d.kind; if (d.kind === 'limit' && !D.entry && px > 0) { const m = (px - D.stop) * 0.25; D.entry = +(px - m).toFixed(dec(D.k)); } D.target = aim(D, px, dec(D.k)); P = null; draw(); }
     else if (d.a === 'undo') { E = null; err = ''; draw(); } else if (d.a === 'save') { const c = E && !editWrong(E, last()) && change(E); if (c) act(E.id, 'edit', c); } else if (d.a === 'check') check(); else if (d.a === 'send') { if (P && Date.now() < P.until && Date.now() - sentAt > 1000) send(); } else if (d.a === 'open') { tab = 'open'; SENT = null; draw(); readBook(true); } else if (d.act) act(b.closest('[data-trade]').dataset.trade, d.act);
   }
   function onChange(e) {
     const g = e.target.dataset.e; if (g && E) { const t = e.target.value.trim(), v = t ? root.msNum(t, last()) : null; if (v !== null && !(v > 0)) { err = 'Type a price.'; draw(); return; } E[g] = v == null ? (g === 'target' ? null : 0) : +v.toFixed(dec(E.k)); err = ''; draw(); return; }
     if (e.target.dataset.l !== undefined && D) { const t = e.target.value.trim(), v = t ? root.msNum(t) : null; P = null; err = v === null || v > 0 ? '' : 'Type the size in lots, for example 0.10.'; if (!err) { if (v) D.lots = v; else delete D.lots; } draw(); return; }
-    const f = e.target.dataset.f; if (f && D) { const t = e.target.value.trim(), v = t ? root.msNum(t, last()) : null; if (v !== null && !(v > 0)) { err = 'Type a price.'; draw(); return; } D[f] = v == null ? (f === 'target' ? null : 0) : +v.toFixed(dec(D.k)); P = null; err = ''; draw(); return; }
+    const f = e.target.dataset.f; if (f && D) { const t = e.target.value.trim(), v = t ? root.msNum(t, last()) : null; if (v !== null && !(v > 0)) { err = 'Type a price.'; draw(); return; } D[f] = v == null ? (f === 'target' ? null : 0) : +v.toFixed(dec(D.k)); if (f === 'target') delete D.r; else D.target = aim(D, last(), dec(D.k)); P = null; err = ''; draw(); return; }
     const li = e.target.closest('[data-acc]'); if (!li) return; const pc = (q) => Math.round(root.msNum(li.querySelector(q).value) * 100), riskBps = pc('[data-r]'), dayBps = pc('[data-d]'), L = ACC.limits;
     if (!(riskBps >= L.risk.min && riskBps <= L.risk.max && dayBps >= L.day.min && dayBps <= L.day.max)) { err = `Risk is ${L.risk.min / 100}% to ${L.risk.max / 100}%, the daily limit ${L.day.min / 100}% to ${L.day.max / 100}%. Nothing was saved.`; draw(); return; }
     run('acc', async () => { ACC = await ask('chart-set', { account: li.dataset.acc, on: ACC.accounts.find((a) => a.key === li.dataset.acc).on, riskBps, dayBps }); P = null; });

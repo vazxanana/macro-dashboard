@@ -164,7 +164,7 @@ test('an open trade is changed on every copy at once: stop closer, target moved 
   assert.deepEqual((await go({ stop: 3995, target: 4030 })).map((r) => r.state), ['moved', 'moved']); for (const id of [11, 12]) { assert.equal(at(id).stopLoss, 3995); assert.equal(at(id).takeProfit, 4030); } assert.equal(B.sent.filter((m) => m.type === T.amend).length, 2);
   assert.ok((await go({ stop: 3985, target: 4050 })).every((r) => /only be moved closer/.test(r.why))); assert.ok((await go({ target: 3999 })).every((r) => /above/.test(r.why))); assert.ok((await go({ entry: 3990 })).every((r) => /Already filled/.test(r.why))); assert.equal(at(11).takeProfit, 4030);
   await go({ target: null }); assert.equal(at(11).takeProfit, undefined); assert.equal(at(11).stopLoss, 3995); assert.equal((await CT.book(x)).trades[0].copies[0].target, null);
-  assert.deepEqual((await CT.manage(x, { ticket: TK, act: 'half' })).map((r) => r.state), ['part', 'part']); assert.equal(at(11).tradeData.volume, 200); assert.equal(at(12).tradeData.volume, 1400);
+  assert.deepEqual((await CT.manage(x, { ticket: TK, act: 'half' })).map((r) => r.state), ['part', 'part']); assert.equal(at(11).tradeData.volume, 200); assert.equal(at(12).tradeData.volume, 1400); { const h = (await CT.book(x)).trades[0].copies.find((y) => y.key === K(11)); assert.equal(h.lots, 0.02, 'the size shown is what is still open'); assert.ok(h.risk <= 25); }
   await CT.manage(x, { ticket: TK, act: 'half' }); assert.ok(/Too small/.test((await CT.manage(x, { ticket: TK, act: 'half' }))[0].why)); assert.equal(at(11).tradeData.volume, 100);
 });
 test('a waiting order is moved and sized again, so its risk stays the account’s own; it never loses its stop', async () => {
