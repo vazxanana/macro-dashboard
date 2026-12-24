@@ -29,9 +29,9 @@
     "t": -3.506
    },
    "now": {
-    "n": 11,
+    "n": 12,
     "days": 2,
-    "saved": 0.966,
+    "saved": 0.977,
     "t": null,
     "need": 60
    }
@@ -130,36 +130,36 @@
  ],
  "learn": {},
  "on": true,
- "at": "2026-12-24T09:47:18.000Z",
- "logged": 402,
+ "at": "2026-12-24T10:17:36.000Z",
+ "logged": 403,
  "read": {
   "all": {
-   "n": 293,
+   "n": 294,
    "days": 19,
-   "mean": -0.115,
-   "total": -33.565,
-   "t": -1.229
+   "mean": -0.118,
+   "total": -34.661,
+   "t": -1.265
   },
   "slices": [
    {
     "market": "nas100",
     "by": "side",
     "value": "sell",
-    "n": 94,
+    "n": 95,
     "days": 19,
-    "mean": -0.5,
-    "total": -46.963,
-    "t": -4.031
+    "mean": -0.506,
+    "total": -48.059,
+    "t": -4.084
    },
    {
     "market": "nas100",
     "by": "trend",
     "value": "with",
-    "n": 94,
+    "n": 95,
     "days": 19,
-    "mean": -0.5,
-    "total": -46.963,
-    "t": -4.031,
+    "mean": -0.506,
+    "total": -48.059,
+    "t": -4.084,
     "readOnly": true
    },
    {
@@ -216,11 +216,22 @@
     "market": "nas100",
     "by": "vol",
     "value": "high",
-    "n": 176,
+    "n": 177,
     "days": 19,
-    "mean": -0.197,
-    "total": -34.635,
-    "t": -1.263,
+    "mean": -0.202,
+    "total": -35.731,
+    "t": -1.295,
+    "readOnly": true
+   },
+   {
+    "market": "nas100",
+    "by": "vix",
+    "value": "under 20",
+    "n": 70,
+    "days": 7,
+    "mean": -0.315,
+    "total": -22.06,
+    "t": -1.2,
     "readOnly": true
    },
    {
@@ -235,24 +246,23 @@
    },
    {
     "market": "nas100",
-    "by": "vix",
-    "value": "under 20",
-    "n": 69,
-    "days": 7,
-    "mean": -0.304,
-    "total": -20.964,
-    "t": -1.153,
-    "readOnly": true
+    "by": "news",
+    "value": "clear",
+    "n": 170,
+    "days": 19,
+    "mean": -0.168,
+    "total": -28.527,
+    "t": -1.054
    },
    {
     "market": "nas100",
-    "by": "news",
-    "value": "clear",
-    "n": 169,
-    "days": 19,
-    "mean": -0.162,
-    "total": -27.431,
-    "t": -1.021
+    "by": "rule",
+    "value": "q1",
+    "n": 27,
+    "days": 12,
+    "mean": -0.523,
+    "total": -14.127,
+    "t": -0.996
    },
    {
     "market": "usdcad",
@@ -266,16 +276,6 @@
    },
    {
     "market": "nas100",
-    "by": "rule",
-    "value": "q1",
-    "n": 26,
-    "days": 11,
-    "mean": -0.501,
-    "total": -13.031,
-    "t": -0.915
-   },
-   {
-    "market": "nas100",
     "by": "session",
     "value": "asia",
     "n": 130,
@@ -283,6 +283,16 @@
     "mean": -0.137,
     "total": -17.854,
     "t": -0.858
+   },
+   {
+    "market": "nas100",
+    "by": "crowd",
+    "value": "another-open",
+    "n": 153,
+    "days": 19,
+    "mean": -0.133,
+    "total": -20.422,
+    "t": -0.736
    },
    {
     "market": "xau",
@@ -293,16 +303,6 @@
     "mean": -0.087,
     "total": -1.568,
     "t": -0.71
-   },
-   {
-    "market": "nas100",
-    "by": "crowd",
-    "value": "another-open",
-    "n": 152,
-    "days": 19,
-    "mean": -0.127,
-    "total": -19.326,
-    "t": -0.7
    },
    {
     "market": "xau",
@@ -434,11 +434,21 @@
     "market": "nas100",
     "by": "cost",
     "value": "dear",
-    "n": 22,
-    "days": 12,
-    "mean": -0.053,
-    "total": -1.171,
-    "t": -0.141
+    "n": 23,
+    "days": 13,
+    "mean": -0.099,
+    "total": -2.267,
+    "t": -0.273
+   },
+   {
+    "market": "nas100",
+    "by": "session",
+    "value": "london",
+    "n": 14,
+    "days": 9,
+    "mean": -0.166,
+    "total": -2.329,
+    "t": -0.217
    },
    {
     "market": "usdcad",
@@ -460,16 +470,6 @@
     "total": -0.571,
     "t": -0.13,
     "readOnly": true
-   },
-   {
-    "market": "nas100",
-    "by": "session",
-    "value": "london",
-    "n": 13,
-    "days": 9,
-    "mean": -0.095,
-    "total": -1.233,
-    "t": -0.117
    },
    {
     "market": "xau",
