@@ -85,7 +85,9 @@
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-charts-guide.js?v=6b9635c518" defer></script>
 <script src="/assets/ms-journal.js?v=99cc3607f5" defer></script>
-<script src="/assets/ms-tj.js?v=8e0dbfc374" defer></script>
+<script src="/assets/mx-push.js?v=fce22fbd70" defer></script>
+<script src="/assets/tj-more.js?v=70e59de67b" defer></script>
+<script src="/assets/ms-tj.js?v=4afa5ac9a8" defer></script>
 <script src="/assets/tester-link.js?v=8f17a89a2c" defer></script>
 <!-- The desks' scripts (Mosha, Engulfing, MSNR: about 500 KB) load only when a desk is opened (3 Dec 2026, cleanup): they wait in a
      template, so the build still stamps their addresses, and window.msDeskLoad() adds them in this order, once. -->
@@ -1090,7 +1092,7 @@ window.msDeskLoad = (function () { var P = {}; return function (id) {
 
 
 </style>
-<script src="/assets/pages/desk-03.js?v=8011bc2fe1"></script>
+<script src="/assets/pages/desk-03.js?v=2a6ce2b5e9"></script>
 <style>
   .gate { display: none; }
   html[data-gate] .gate { display: grid; place-items: center; position: fixed; inset: 0; z-index: 100; padding: 24px 16px; overflow-y: auto;
@@ -2305,6 +2307,7 @@ html[data-motion="off"] .gate-ok *, html[data-motion="off"] .gate-ok .go-glow { 
 html[data-motion="off"] .go-lock { display: none; } html[data-motion="off"] .go-ok { transform: none; opacity: 1; } html[data-motion="off"] .go-ok-c, html[data-motion="off"] .go-ok-k { stroke-dashoffset: 0; }
 </style>
 <link rel="stylesheet" id="ms-su-sent-css" href="/assets/pages/desk-04.css?v=46a1a026d6">
+<style>.mo-go { display: none; } @media (max-width: 640px) { html:not([data-role="public"]) .mo-go { display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; align-items: center; padding: 12px 16px; margin: 0 0 12px; border-radius: 16px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); color: var(--au-ink, var(--ink)); text-decoration: none; font-size: 14.5px; } .mo-go span { grid-column: 1; font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); } .mo-go::after { content: "\203a"; grid-column: 2; grid-row: 1 / span 2; font-size: 20px; } }</style>
 <style id="ms-cycle-css">
       #ms-cycle { margin: 6px 0 2px; font-size: 13px; line-height: 1.5; }
       #ms-cycle .cy-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -2376,6 +2379,7 @@ html[data-motion="off"] .go-lock { display: none; } html[data-motion="off"] .go-
 <link rel="stylesheet" id="ms-dr-css" href="/assets/pages/desk-07.css?v=74be1a8a44">
 <style id="ms-clean-css">/* clean look (13 Nov 2026, owner: "too much labels"): only the charts with BO, VR and CF */
         html[data-clean="1"] #v-charts :is(#ms-cycle, #ms-adr, #ms-mtf, #ms-cx-tog, .ms-ro, .ms-role) { display: none !important; }</style>
+<style>.pf-push-t { display: grid; padding: 0 16px; } .pf-push-t[hidden] { display: none; } .pf-push-t label { display: flex; align-items: center; gap: 12px; min-height: 52px; font-size: 14px; border-top: 1px solid var(--au-line-soft, var(--line)); } .pf-push-t label[hidden] { display: none; } .pf-push-t span { flex: 1; } .pf-push-t small { display: block; color: var(--au-ink-2, var(--ink-dim)); font-size: 12.5px; } .pf-push-t input { width: 20px; height: 20px; accent-color: var(--au-ink, var(--accent)); } .pf-push-t select { min-height: 40px; border-radius: 10px; padding: 0 10px; border: 1px solid var(--au-line, var(--line)); background: transparent; color: inherit; font: inherit; } .pf-push-t select option { color: #111; background: #fff; } .pf-push-m { margin: 8px 16px 14px; font-size: 13px; color: var(--au-ink-2, var(--ink-dim)); } .pf-push-m:empty { display: none; }</style>
 <style id="ms-tl-css">
       /* the member's own accounts on the trading card (2 Dec 2026); tokens only */
       /* 4 Dec 2026: the password field had no height (a thin line) and the buttons ran the card's width; the field and buttons
@@ -4043,9 +4047,9 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
          result of the main systems, before costs: the Today strip's own sums), then what is open (ours first, shadow apart) and what
          waits on you, then the places. Everything Home held before sits unchanged behind "More on the desk" (#hs-more-b; on a phone
          that wrapper is display: contents, so both phone views are the page as they were). Filled by #ms-hs-js from window.MS_PS. -->
-    <div class="hs-only hs-home" id="hs-home">
+    <a class="mo-go" href="/morning"><b>Morning page</b><span>Overnight, today's news, open trades, levels</span></a>    <div class="hs-only hs-home" id="hs-home">
       <!-- Haze Home (3 Dec 2026, owner: "like this ... the whole website"): the answer beside a gold chart, then the open trades as cards. Filled by #ms-hz-js; display only. -->
-      <div class="hz-hero"><div class="hz-l"><header class="hs-mem"><h1 class="hs-a">Your desk.<small>The week ahead, your cTrader accounts and your trade journal, in one place.</small></h1></header><header class="hs-head"><p class="hs-date" id="hs-date">&nbsp;</p><h1 class="hs-a" id="hs-a">Loading the results…</h1><p class="hs-s" id="hs-s"><span id="hs-s-w">&nbsp;</span><span class="hs-f">Forward paper record of the main systems, before costs. Backtest replays are not counted here.</span></p><p class="hs-fwd adm" id="hs-fwd" hidden></p><p class="hs-fwd hs-pp" id="hs-pp" hidden></p></header><div class="hz-go"><a class="hz-pill" href="/pro">Open the charts <span class="hz-star" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2c.7 5.4 2.6 7.3 10 10-7.4 2.7-9.3 4.6-10 10-.7-5.4-2.600-7.300-10-10 7.400-2.700 9.300-4.600 10-10z"/></svg></span></a><a class="hz-chip adm" href="#council/week">This week</a><a class="hz-chip" href="#council/calendar">Calendar</a><a class="hz-chip hs-mem-x" href="#journal">Journal</a><a class="hz-chip hs-mem-x" href="/macro-desk">Macro desk</a><a class="hz-chip hs-mem-x" href="/backtest">ChronosTrade</a></div></div>
+      <div class="hz-hero"><div class="hz-l"><header class="hs-mem"><h1 class="hs-a">Your desk.<small>The week ahead, your cTrader accounts and your trade journal, in one place.</small></h1></header><header class="hs-head"><p class="hs-date" id="hs-date">&nbsp;</p><h1 class="hs-a" id="hs-a">Loading the results…</h1><p class="hs-s" id="hs-s"><span id="hs-s-w">&nbsp;</span><span class="hs-f">Forward paper record of the main systems, before costs. Backtest replays are not counted here.</span></p><p class="hs-fwd adm" id="hs-fwd" hidden></p><p class="hs-fwd hs-pp" id="hs-pp" hidden></p></header><div class="hz-go"><a class="hz-pill" href="/pro">Open the charts <span class="hz-star" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2c.7 5.4 2.6 7.3 10 10-7.4 2.7-9.3 4.6-10 10-.7-5.4-2.600-7.300-10-10 7.400-2.700 9.300-4.600 10-10z"/></svg></span></a><a class="hz-chip hs-mem-x" href="/morning">Morning page</a><a class="hz-chip adm" href="#council/week">This week</a><a class="hz-chip" href="#council/calendar">Calendar</a><a class="hz-chip hs-mem-x" href="#journal">Journal</a><a class="hz-chip hs-mem-x" href="/macro-desk">Macro desk</a><a class="hz-chip hs-mem-x" href="/backtest">ChronosTrade</a></div></div>
       <section class="hz-chart" id="hz-chart" aria-labelledby="hz-ch-t"><div class="hz-ch-h"><div><h2 id="hz-ch-t">Gold, <span id="hz-tf-n">hourly</span>.<i>XAU/USD</i></h2><p class="hz-px" id="hz-px">&nbsp;</p></div><div class="hz-tf" id="hz-tf" role="group" aria-label="Timeframe of the gold chart"><button type="button" data-tf="15m" data-n="15-minute" aria-pressed="false">M15</button><button type="button" data-tf="1h" data-n="hourly" aria-pressed="true">H1</button><button type="button" data-tf="4h" data-n="4-hour" aria-pressed="false">H4</button><button type="button" data-tf="1d" data-n="daily" aria-pressed="false">D1</button></div></div><svg id="hz-cv" viewBox="0 0 900 380" role="img" aria-label="Gold candles with our open gold trade, its stop and its target"></svg><p class="hz-note" id="hz-note" hidden></p></section></div>
       <div class="hz-sec" id="hz-sec" hidden><h2>Open trades.<i id="hz-n"></i></h2><div class="hz-fl" id="hz-fl" role="group" aria-label="Which open trades to show"><button type="button" data-f="o" aria-pressed="false">Ours</button><button type="button" data-f="s" aria-pressed="false">Shadow</button><a href="#council/trades">Closed</a></div></div><div class="hz-cards" id="hz-cards" hidden></div>
       <div class="h-warn hs-warn" id="hs-warn" role="alert" hidden></div>
@@ -4755,6 +4759,12 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <ul class="pf-pk-l" id="ms-pf-pk-l"></ul>
         <div class="pf-pk-a"><small id="ms-pf-pk-msg" role="status"></small></div>
       </section>
+      <section class="card pf-ct pf-push" id="ms-pf-push" aria-labelledby="ms-pf-push-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-push-t">Notifications</h2><div class="ct-sub">Messages on this phone or computer, also with the site closed. Turn it on once on each device.</div></div></div>
+        <div class="pf-list pf-in"><button class="pf-row" type="button" id="ms-pf-pushrow" role="switch" aria-checked="false"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 21h4"/></svg></i><span class="pf-tx"><b>Notifications on this device</b><small id="ms-pf-pushrow-s">Off for this device</small></span><span class="pf-sw" aria-hidden="true"></span></button></div>
+        <div class="pf-push-t" id="ms-pf-pusht" role="group" aria-label="What to be told" hidden><label><input type="checkbox" data-t="alerts"><span>Price alerts<small>Set them on a market's page. Checked every minute.</small></span></label><label hidden><input type="checkbox" data-t="trades"><span>Obsidian paper trades<small>When one opens or closes.</small></span></label><label class="sel"><span>High-impact news<small>About 15 minutes before.</small></span><select aria-label="High-impact news"><option value="us">US only</option><option value="all">All countries</option><option value="off">Off</option></select></label></div>
+        <p class="pf-push-m" id="ms-pf-pushmsg" role="status"></p>
+              </section>
       <section class="card pf-ct" id="ms-pf-bye" aria-label="Log out">
         <div class="pf-list pf-in">
           <button class="pf-row" type="button" id="ms-pf-out" data-out><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg></i><span class="pf-tx"><b>Log out</b><small>Sign out on this device</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -4980,7 +4990,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
   <div class="cmdk-help" id="cmdk-help" hidden></div>
   <div class="cmdk-ft"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>?</kbd> shortcuts</span></div>
 </dialog>
-<script src="/assets/pages/desk-35.js?v=2cd7d0fc5d"></script>
+<script src="/assets/pages/desk-35.js?v=6468033257"></script>
 <script>
 /* Hero numbers count up once on first render (600 ms ease-out); later updates use the existing flash. Off for reduced motion. */
 (() => { if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off') return;
@@ -5286,7 +5296,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
   <div class="ct-h"><div><h3 id="ms-ct-t">My cTrader account</h3><div class="ct-sub" id="ms-ct-sub">View only</div></div><button type="button" class="tv-x" id="ms-ct-x" aria-label="Close">×</button></div>
   <div class="ct-b" id="ms-ct-b" aria-live="polite"></div>
 </dialog>
-<script src="/assets/pages/desk-37.js?v=59485da52e"></script>
+<script src="/assets/pages/desk-37.js?v=ccc880a5b1"></script>
 <script id="ms-fw-js" src="/assets/pages/desk-38.js?v=7bafe6e3dc"></script>
 <script id="ms-wk-js" src="/assets/pages/desk-39.js?v=4366ccd485"></script>
 <script>

@@ -8,6 +8,7 @@
     const out = [], vs = views(), has = (k) => vs.some((v) => v.k === k);
     vs.forEach((v) => out.push({ g: 'Pages', t: v.label, d: '#' + v.k, run: () => { location.hash = v.k; } }));
     if (window.MS_ACCT && !has('profile')) out.push({ g: 'Pages', t: 'Profile and demo accounts', d: '#profile', run: () => { location.hash = 'profile'; } });   // the profile is in no nav bar, so the palette did not know it
+    if (window.MS_ACCT) out.push({ g: 'Pages', t: 'Morning page: overnight, today, open trades, levels', d: '/morning', run: () => { location.href = '/morning'; } });
     out.push({ g: 'Pages', t: 'Toolbox: trading calculators', d: '/toolbox', run: () => { location.href = '/toolbox'; } });
     out.push({ g: 'Pages', t: 'Studio: live sessions and recordings', d: '/studio', run: () => { location.href = '/studio'; } });
     if (has('council')) [['overview', 'Active trades & calendar'], ['trades', 'Trades'], ['systems', 'Systems']].forEach(([k, t]) => {

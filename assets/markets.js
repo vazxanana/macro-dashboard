@@ -1507,7 +1507,7 @@
     drawMonitor();
   }
   // ---- price alerts (12 Dec 2026, step 8 of the road to a terminal): "tell me when this market is at or above / at or below a price". Kept in the browser
-  // (`mkAlerts`, up to 20, never sent anywhere) and checked while the page is open: the open market on every tick, every market about once a minute and when
+  // (`mkAlerts`, up to 20; for a signed-in member also with the account, for phone notifications) and checked while the page is open: the open market on every tick, every market about once a minute and when
   // the tab is opened again, from all candles since its last check (a currency's index is only checked while it is open). A fired alert shows in a banner and is removed. `alertParse`, `alertHit`.
   function alertParse(raw, by) {
     var a; try { a = JSON.parse(raw); } catch (e) { return []; } if (!Array.isArray(a)) return [];
@@ -1524,9 +1524,11 @@
   // how to read them: one-minute candles for eight hours, then wider ones
   function alertRead(gap) { return gap < 480 * 60 ? ['1m', Math.ceil(gap / 60) + 3] : gap < 900 * 300 ? ['5m', Math.ceil(gap / 300) + 3] : ['1h', Math.min(1000, Math.ceil(gap / 3600) + 3)]; }
   var ALERTS = [], AL = { poll: 0 };
-  function alertSave() { try { localStorage.setItem('mkAlerts', JSON.stringify(ALERTS)); } catch (e) {} }
+  function alertSave() { try { localStorage.setItem('mkAlerts', JSON.stringify(ALERTS)); } catch (e) {} alertSync(); }
+  // the account's copy, so a phone with notifications on hears of them with the site closed (24 Dec 2026, assets/mx-push.js); the check times alone are no change
+  function alertSync() { var s = ALERTS.map(function (a) { return a.id; }).join(); if (s === AL.sent || !window.mxPush) return; AL.sent = s; window.mxPush.sync(ALERTS.map(function (a) { return Object.assign({ name: BY[a.k] && BY[a.k].name }, a); })); }
   function alertFire(a, price, was) {
-    var m = BY[a.k]; ALERTS = ALERTS.filter(function (x) { return x.id !== a.id; }); alertSave();
+    var m = BY[a.k]; if (window.mxPush) window.mxPush.reached(Object.assign({ name: m.name }, a)); ALERTS = ALERTS.filter(function (x) { return x.id !== a.id; }); alertSave();
     var box = $('al-banner'); if (box) { box.hidden = false; var li = document.createElement('div'); li.className = 'al-hit'; li.setAttribute('role', 'status');
       var b = document.createElement('b'), btn = function (t, k, v, l) { var x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.dataset[k] = v; if (l) x.setAttribute('aria-label', l); return x; }; b.textContent = m.name;   // text, not markup
       li.append(b, ' ' + (was ? 'was ' : 'is ') + (a.d === 'a' ? 'at or above ' : 'at or below ') + fmt(a.p, m.dec) + (was ? ' on ' + when(was.t) : '') + ' (now ' + fmt(price, m.dec) + ') ', btn('Open', 'k', m.k), ' ', btn('\u2715', 'x', '1', 'Dismiss'));
@@ -1536,7 +1538,7 @@
   }
   // a tab in the background says it in its title until you come back, and as a browser notice when you allowed one (asked at the first alert)
   function alertCue(text) {
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Price alert', { body: text, icon: '/icons/icon-192.png' }); } catch (e) {}
+    try { if (!(window.mxPush && window.mxPush.on()) && 'Notification' in window && Notification.permission === 'granted') new Notification('Price alert', { body: text, icon: '/icons/icon-192.png' }); } catch (e) {}
     if (!document.hidden) return;
     if (AL.was == null) AL.was = document.title;
     clearInterval(AL.flash); var on = true; document.title = '\ud83d\udd14 ' + text;
@@ -1576,7 +1578,7 @@
     if (!AL.poll) AL.poll = setInterval(function () { if (ALERTS.length) alertPoll(); }, 60000);   // in the background too (23 Dec 2026): that is when an alert is needed
     document.addEventListener('visibilitychange', function () { alertSeen(); if (!document.hidden && ALERTS.length) alertPoll(); });
     if (ALERTS.length) alertPoll();
-    alertDraw();
+    alertDraw(); alertSync();
   }
   // ---- the market regime (12 Dec 2026, owner: "critical features or info that help decision making"): the few numbers that say whether markets are calm or stressed, from
   // macro/crucial.json (each has its 1-year percentile `pct`). Fear (VIX, credit spreads, the St. Louis stress index) read as stress when high; the dollar, real yields and the curve

@@ -78,3 +78,16 @@ test('the store: one private file per account, read from the origin, never saved
   const w = fs.readFileSync(new URL('../cloudflare/src/worker.mjs', import.meta.url), 'utf8');
   assert.match(w, /import tradeJournal from '\.\.\/\.\.\/api\/trade-journal\.js'/); assert.match(w, /'trade-journal': tradeJournal/);
 });
+
+test('import: many at once, the same trade once, a bad row counted, undone except where notes were written', async () => {
+  const T = require('../api/trade-journal.js'); T._reset(); let file = [];
+  const d = { env: { BLOB_READ_WRITE_TOKEN: 'x' }, store: { get: async () => JSON.parse(JSON.stringify(file)), put: async (u, l) => { file = l; } }, who: async () => ({ u: 'demo' }), sameOrigin: () => true };
+  const call = async (body) => { const r = { code: 0, setHeader() {}, status(c) { this.code = c; return this; }, json(j) { this.j = j; return this; } }; await T.handle({ method: 'POST', body }, r, d); return r; };
+  const t = (i, o = {}) => ({ ref: 'fabcde' + i, symbol: 'XAUUSD', side: 'buy', closedAt: '2026-03-02T10:00:00Z', net: i, ...o });
+  let r = await call({ saveMany: [t(1), t(2), t(2), t(3, { side: 'x' }), { symbol: 'EURUSD', side: 'buy', closedAt: '2026-03-02T10:00:00Z' }], imp: 'iabcde1' });
+  assert.equal(r.code, 200); assert.deepEqual([r.j.added.length, r.j.dup, r.j.bad], [2, 1, 2]); assert.equal(file.length, 2); assert.ok(file.every((x) => x.u === 'demo' && x.src === 'manual'));
+  r = await call({ saveMany: [t(1), t(2)], imp: 'iabcde2' }); assert.deepEqual([r.j.added.length, r.j.dup], [0, 2]);
+  assert.equal((await call({ saveMany: Array(501).fill(t(1)), imp: 'iabcde1' })).code, 400); assert.equal((await call({ saveMany: [t(9)], imp: '../x' })).code, 400);
+  file[0].updatedAt = '2099-01-01T00:00:00.000Z';
+  r = await call({ removeImport: 'iabcde1' }); assert.deepEqual([r.j.removed, r.j.kept, file.length], [1, 1, 1]);
+});

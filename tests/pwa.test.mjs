@@ -162,8 +162,8 @@ test('kill switch: no fetch handling, every cache of ours deleted', async () => 
   await new Promise((done) => w.on.install({ waitUntil: (p) => p.then(done) }));
   await new Promise((done) => w.on.activate({ waitUntil: (p) => p.then(done) }));
   assert.deepEqual([...w.store.keys()], []);
-  // 17 Nov 2026: price-alert push was removed; the worker has no push or notification handler
-  assert.equal(w.on.push, undefined); assert.equal(w.on.notificationclick, undefined);
+  // 24 Dec 2026 (owner): notifications are back; switched off by KILL they are still shown, so a message never vanishes
+  assert.equal(typeof w.on.push, 'function'); assert.equal(typeof w.on.notificationclick, 'function');
 });
 
 test('buildWorker stamps VERSION and KILL and refuses a worker without them', () => {
@@ -388,4 +388,14 @@ test('static routes (23 Dec 2026): only pages and versioned assets reach the wor
   if (has) for (const [u, want] of [['/assets/a.js?v=0123456789', 'fetch-event'], ['/assets/a.js', 'network'], ['/cdata/macro/events.json', 'network'], ['/api/me', 'network'], ['/md/bars?sym=xau', 'network'], ['/icons/icon-192.png', 'network']]) assert.equal(at(ORIGIN + u, 'cors'), want, u);
   if (has) assert.equal(at('https://example.com/x.js', 'no-cors'), 'network');
   assert.match(sw, /addEventListener\('install', \(e\) => \{\n  direct\(e\);/); assert.match(sw, /if \(KILL \|\| typeof e\.addRoutes !== 'function'\) return;/);
+});
+
+test('a notification shows its words and opens only this site (24 Dec 2026)', async () => {
+  const src = fs.readFileSync('sw.js', 'utf8'), on = {}, shown = [], opened = [], O = 'https://aureumdesk.test', self = { location: { origin: O }, addEventListener: (k, f) => { on[k] = f; }, registration: { showNotification: async (t, o) => { shown.push([t, o]); } }, clients: { matchAll: async () => [], openWindow: async (u) => { opened.push(u); } } };
+  new Function('self', 'caches', src)(self, {});
+  const fire = async (k, e) => { const w = []; on[k]({ ...e, waitUntil: (p) => w.push(p) }); await Promise.all(w); };
+  await fire('push', { data: { json: () => ({ title: 'Gold reached 4,300.00', body: 'Your price alert.', url: '/markets?s=xau', tag: 'a' }) } }); await fire('push', { data: { json: () => { throw new Error('x'); } } });
+  assert.equal(shown[0][0], 'Gold reached 4,300.00'); assert.equal(shown[0][1].data.url, '/markets?s=xau'); assert.equal(shown[1][0], 'Aureum Desk');
+  for (const url of ['/markets?s=xau', 'https://evil.test/x', '//evil.test', 'javascript:alert(1)']) await fire('notificationclick', { notification: { close() {}, data: { url } } });
+  assert.deepEqual(opened, [O + '/markets?s=xau', O + '/', O + '/', O + '/']);
 });

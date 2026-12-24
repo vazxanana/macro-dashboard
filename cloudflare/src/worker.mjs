@@ -59,6 +59,8 @@ import deskFacts from '../../api/desk-facts.js';
 import tradeReview from '../../api/trade-review.js';
 import tradeJournal from '../../api/trade-journal.js';
 import chartState from '../../api/chart-state.js';
+import push from '../../api/push.js';
+import pushCore from '../../api/_push.js';
 import * as sharePreview from './share-preview.mjs';
 import users from '../../api/users.js';
 import { connect } from 'cloudflare:sockets';
@@ -70,11 +72,12 @@ import './bundled.mjs';   // the files the bridge downloads read from disk on No
 export const HANDLERS = {
   bars, battle, 'live-room': liveDoor, studio: studioDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data,
   'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey, password,
-  profile, tester, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users,
+  profile, tester, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, push, users,
 };
 
 // Cron expression (wrangler.jsonc triggers) -> the path Vercel's cron called.
-// 17 Nov 2026: the every-minute price-alert cron went with the price alerts; the 10-minute one is left.
+// A second timer runs every minute (24 Dec 2026, owner: phone notifications); it does nothing but `MINUTE` below.
+export const MINUTE = '* * * * *';
 export const CRONS = { '*/10 * * * *': '/api/edge-analyst?job=scan' };
 // Jobs run after a cron's own job, with the same secret (no new trigger: the plan's cron count stays). The trade reviewer
 // (17 Nov 2026) asks the language model at most once every 12 hours, and only for a new council-data reading.
@@ -109,6 +112,7 @@ async function api(name, request, url, env, ctx) {
   // The generic Workers AI binding has no proof of paid-only operation. Keep uploads and
   // deterministic text indexing, but do not hand its inference or conversion API to Astraea.
   if (name === 'ctrader-link') return run((req,res)=>ctraderLink.handle(req,res,{demoDb:env.STORE_DB,deps:v3Readiness(env)}),request,url,ctx);
+  if (name === 'push') return run((req, res) => push.handle(req, res, { db: env.STORE_DB }), request, url, ctx);
   if (['live-settings', 'demo-settings', 'member-settings', 'evolve'].includes(name)) return run((req, res) => h.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // saved in the site's database
   if (name === 'data') return run((req, res) => data.handle(req, res, { paperStore: env.BACKUP, paperMore: env.STORE_DB ? (bytes) => withPaper(env.STORE_DB, bytes) : null }), request, url, ctx);
   if(name==='tester')return run((req,res)=>tester.handle(req,res,{creditFence:testerCreditFence(env.STORE_DB),providerKeyDb:env.STORE_DB,providerKeySecret:env.ASTRAEA_KEY_VAULT_SECRET}),request,url,ctx);
@@ -282,6 +286,11 @@ export async function handle(request, env, ctx) {
 export default {
   fetch: handle,
   async scheduled(event, env, ctx) {
+    if (event.cron === MINUTE) {   // phone notifications (api/_push.js); with nobody signed up it reads one table and stops
+      const p = env.STORE_DB ? await pushCore.tick(env.STORE_DB, process.env).catch((e) => ({ error: String(e && e.message || e).slice(0, 120) })) : null;
+      if (p) console.log('push', JSON.stringify(p));
+      return;
+    }
     const path = CRONS[event.cron];
     if (!path) return;
     const req = new Request('https://cron.internal' + path, { headers: { authorization: `Bearer ${env.CRON_SECRET || ''}`, 'user-agent': 'cloudflare-cron' } });

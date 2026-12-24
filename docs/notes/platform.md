@@ -1931,3 +1931,13 @@ Owner: "Do all apart 5 6" (the ten best of a list of 100 improvements). This is 
   `document.currentScript`, a style with a relative address and anything inside a `<template>` stay in the page.
 - A browser check that serves a built page itself must serve `/assets/pages/` too.
 - Obsidian's tabs are one sliding row on a phone. Tests: `tests/steady-split.test.mjs`.
+
+## Notifications on a phone with the site closed (24 Dec 2026)
+Improvement 7. Web push, free, no outside service but the browser maker's own. Off until a member turns it on, per device (Profile, "Notifications").
+- **What**: price alerts set on the Markets page (checked every minute from one-minute candles; a currency's own index only while the page is open), Obsidian paper trades opened or
+  closed (only accounts that may see Obsidian; market, side, prices, result, never the rule), high-impact releases about 15 minutes ahead (US, all or off). It only tells: it never trades.
+- **Where**: `api/_push.js` (messages by RFC 8291 / 8292, checked against the standard's own example; `tick`), `api/push.js` (the switches), `assets/mx-push.js` (the card, the copy of the
+  alerts), `sw.js` (`push`, `notificationclick`: opens this site only). The Worker's second timer `* * * * *` runs `tick` and nothing else; with nobody signed up it reads one table.
+- **Stored** in D1: `push_subs`, `push_alerts`, `push_sent` (one message an event), `push_meta` (the signing key, made on first use and sealed with the session secret; a new session secret means a new
+  key, and devices are asked again by the page). Only the browsers' own push hosts are accepted as addresses. A changed password, a removed account or a permission taken back ends it at the next message.
+- On an iPhone it works only from the Home Screen app (Apple's rule); the card says so. Tests: `tests/push.test.mjs`, `tests/pwa.test.mjs`.

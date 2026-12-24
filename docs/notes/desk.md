@@ -1491,3 +1491,19 @@ Owner, on the same video as the Liquid theme (`platform.md`): "The same journal"
 - **Candles** come from `/md/bars` when a card nears the screen; the window is on a grid so trades close together share one answer; one over a weekend reads further back;
   a trade held for days is drawn on slower candles until its entry fits. `mktOf` turns the broker's market name into ours; an unknown one says there are no candles.
 - **Daily / Weekly** (`periods`): money from the main currency only, trades left out are counted; weeks start on Monday. A day opens to its trades. Tests: `tests/liquid.test.mjs`.
+
+## Journal: what costs you money, and trades from any broker's file (24 Dec 2026)
+Improvements 8 and 9 of the owner's ten ("Do all apart 5 6"). `assets/tj-more.js` (pure parts tested in `tests/tj-more.test.mjs`), used by `assets/ms-tj.js`.
+- **What costs you money**: under the performance tiles, the groups of the shown trades that lost in total (market, setup, side, closing hour, weekday,
+  mistake, plan, mood, tag), each with its number of trades. Groups under 10 trades say "too few to judge" and come last; a group that holds every trade is
+  left out. A description of the past, never called an edge. Mistakes are ten fixed tags ticked in the trade's editor (stored in `tags`).
+- **Import a file**: CSV, Excel or HTML (MetaTrader, cTrader, any broker), read on the device; the file is not uploaded. The columns, the decimal comma, the
+  day / month order and the time zone are worked out from the file or asked; six trades are shown before anything is saved. `POST /api/trade-journal`
+  `{ saveMany, imp }`, at most 500 a call; each trade carries `ref` (a hash of the row), so the same file twice adds nothing; a trade already here from cTrader
+  is left out. `{ removeImport }` takes an import back, except trades the member has written on. No account number is read or kept.
+
+## The Morning page (24 Dec 2026)
+Improvement 10. `morning.html` (`/morning`, members; `assets/morning.js`, `tests/morning.test.mjs`): eight markets since New York's 17:00 close (change, range, share
+of a usual day = the average range of 14 days), the nearest level above and below (yesterday's, this week's, last week's high and low, round numbers), today's high and medium
+impact releases by the reader's clock, open trades (Obsidian paper for those who may see it; the linked cTrader accounts) and headlines. Facts only, no direction. An unread calendar is
+said, never shown as an empty day. Linked from Home, the phone's Home and the menus; `/?signin=morning` returns to it.
