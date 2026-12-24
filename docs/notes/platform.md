@@ -1867,3 +1867,7 @@ A hundred everyday sentences were tried: about 6 in 10 found no answer of its ow
   the reader's own hour and the quick commands; afterwards they wait behind the + (`.ac-more`, `data-commands`). His replies are plain text, the reader's are
   bubbles; the send, stop and + buttons stand inside one round field; "Ready" is not shown (`data-quiet`). A new part of the window takes `--w-*`, never a
   colour of its own. Astraea's panel (`#hyperionPanel`) keeps its own look.
+  Then ("Continue and better design") **his sky** (`.ac-sky`, "His sky" at the end of the stylesheet): a night made from the page's accent behind the header and
+  the tabs, deep enough for the living creature and the greeting before the first word, drawn up to the tabs once the talk starts. What stands on it is white in
+  every theme. The first commands are tiles with a drawing (`ICONS`), his face stands beside each reply, and a price sentence is drawn as a card (`priceCard`:
+  price, change, where it stands in the day's range); the sentence itself stays for a screen reader and for "Copy latest reply".

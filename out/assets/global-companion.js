@@ -29,11 +29,28 @@ function displayContext(raw){
  return out;
 }
 function element(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+// a price as a card: the number, the day's change and where it stands in the day's range. The sentence itself stays for a screen reader
+function priceCard(q){
+ const n=v=>+v.replace(/,/g,''),card=element('p','ac-price'),face=element('span','ac-price-face'),top=element('span','ac-price-top');
+ card.append(element('span','ac-spoken',q[0].slice(0,q[0].length-q[7].length).trim()+' '),face);face.setAttribute('aria-hidden','true');
+ top.append(element('i','',q[1]),element('b','',q[2]),element('em',q[3]==='up'?'ac-up':'ac-down',(q[3]==='up'?'+':'−')+q[4]+'%'));face.append(top);
+ const lo=q[5]&&n(q[5]),hi=q[6]&&n(q[6]),at=n(q[2]);
+ if(hi>lo){const bar=element('span','ac-price-bar'),ends=element('span','ac-price-ends');bar.style.setProperty('--at',(Math.min(1,Math.max(0,(at-lo)/(hi-lo)))*100).toFixed(1)+'%');ends.append(element('i','',q[5]),element('i','','today’s range'),element('i','',q[6]));face.append(bar,ends);}
+ return card;
+}
+// one line drawing a quick command (24 × 24)
+const ICONS={'Brief me':'M5 5h14M5 10h14M5 15h9M5 20h6','Get ready':'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z','Gold ready':'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z','Chart layout':'M4 5h16v14H4zM12 5v14','Latest backtest':'M4 12a8 8 0 1 0 3-6.2M4 4v4h4M12 8v4l3 2','Next idea':'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V15h7v-1.1A6 6 0 0 0 12 3Z','Review chart backtest':'M4 19V5M4 19h16M8 15l4-5 3 3 5-7','Open trades':'M7 20V9M7 4v2M5 6h4v7H5zM17 20v-4M17 4v3M15 7h4v9h-4z','Today':'M4 6h16v14H4zM4 11h16M8 3v4M16 3v4','Astraea':'M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z','Charts Pro':'M4 19V5M4 19h16M8 15l4-5 3 3 5-7','Macro Desk':'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'};
+function drawIcon(b){
+ const d=ICONS[b.textContent];if(!d)return;const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');p.setAttribute('d',d);svg.append(p);b.prepend(svg);
+}
 // a desk answer laid out to be read at a glance: list rows, Buy / Sell tags, results in green or red. Text nodes only.
 function layOut(body,text){
  body.textContent='';
  String(text).split('\n').forEach(line=>{
   if(!line)return;
+  const quote=/^([A-Z][^.]{0,40}?) is ([\d,.]+), (up|down) ([\d.]+)% on the previous day’s close\.(?: Today’s range so far ([\d,.]+) – ([\d,.]+)\.)?\s*(.*)$/.exec(line);
+  if(quote){body.append(priceCard(quote));if(quote[7])body.append(element('p','ac-line ac-fine',quote[7]));return;}
   const item=line.startsWith('• '),row=element('p',item?'ac-row':/:$/.test(line)?'ac-lead':'ac-line');
   (item?line.slice(2):line).split(/([+−]\d+\.\d\dR|^(?:Buy|Sell) |\b\d+\.\d\d lots\b)/).forEach(part=>{
    if(!part)return;
@@ -100,7 +117,8 @@ async function start(){
  // one slim header: who it is, what it is looking at, the settings and the way out (24 Dec 2026)
  title.append(ctx);close.before(options);
  // before the first word: a greeting in the talk's empty place, in the reader's own hour. Never part of the conversation
- const hour=new Date().getHours(),hello=element('div','ac-hello');hello.append(element('b','',hour<5?'Still up?':hour<12?'Good morning':hour<18?'Good afternoon':'Good evening'),element('p','','Tell me how it is going, or ask me about a market.'));
+ const hour=new Date().getHours(),hello=element('div','ac-hello');const self=element('span','ac-self');self.setAttribute('aria-hidden','true');self.innerHTML=window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner');
+ hello.append(self,element('b','',hour<5?'Still up?':hour<12?'Good morning':hour<18?'Good afternoon':'Good evening'),element('p','','Tell me how it is going, or ask me about a market.'));
  const shortcuts=element('div','ac-shortcuts'),form=element('form'),input=element('textarea'),submit=element('button','','Send ↑'),stop=element('button','ac-stop','Stop planning'),more=element('button','ac-more','Quick commands');
  input.maxLength=2000;input.required=true;input.placeholder='Talk to me, or ask';input.setAttribute('aria-label','Ask '+name);submit.type='submit';stop.type='button';stop.hidden=true;form.append(more,input,submit,stop);
  // the quick commands stand open until the talk starts; afterwards this button brings them back
@@ -349,7 +367,7 @@ async function start(){
   toggle(false);pet.focus();
  }});
  const transcript=element('div','ac-transcript-wrap');transcript.append(hello,log,jump);
- chat.append(transcript,shortcuts,feedback,reviewBox,form);panel.append(head,chat);
+ chat.append(transcript,shortcuts,feedback,reviewBox,form);const sky=element('div','ac-sky');sky.setAttribute('aria-hidden','true');panel.append(sky,head,chat);shortcuts.querySelectorAll('button').forEach(drawIcon);
  const shortWindow=window.matchMedia('(max-height: 550px)');
  const placeCommands=()=>{if(shortWindow.matches)conversationTools.prepend(shortcuts);else transcript.after(shortcuts);};
  placeCommands();shortWindow.addEventListener('change',placeCommands);
