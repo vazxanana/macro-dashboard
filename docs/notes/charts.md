@@ -2270,6 +2270,16 @@ library whose source is not here).
   are still refused. `aggressor_side` reads na with a note (it needs single ticks).
 - Tests: `tests/pine-tiles.test.cjs`, `scripts/audit/charts-pro-pine-tiles.cjs`.
 
+**Part 6: three more libraries, `x += if`, speed.**
+- Own versions of `PineCoders/Time`, `TradingView/RelativeValue` and `TradingView/ValueAtTime`, written from their published descriptions, not
+  their code. Where those say nothing: a time before the first candle gives the first value; an average needs all its periods; ValueAtTime's
+  `referenceTime` stands before the two limits (a published script calls it so). `secondsSince` needs live ticks and stays 0 here.
+- `ta.relativeVolume` (library `ta`) ignored its anchor and gave a plain average of the last candles. It now averages the same time of each
+  past period, so TradingView's "Relative Volume at Time" shows other, right values. `adjustRealtime` is still ignored.
+- `text += if …` and `n -= switch …` work. A library may have a method and a function of one name.
+- What kind of name a call uses is read once (`kindOf`), not on every candle: long scripts run about a tenth to a quarter faster.
+- Tests: `tests/pine-own-libraries.test.cjs`.
+
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
 - **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).

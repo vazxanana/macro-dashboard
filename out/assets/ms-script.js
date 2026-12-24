@@ -264,7 +264,7 @@
             if(op!=='='||L0[L0.length-1].v!==']'||L0.length<3||!L0.slice(1,-1).every((t,i)=>i%2===0?t.t==='id':t.v===','))throw fail('Invalid conditional tuple declaration',ln);
             target={names:L0.filter(t=>t.t==='id').map(t=>t.v),op:op};
           }else{
-            if(L0.some(t=>t.t!=='id')||!['=',':='].includes(op))throw fail('Invalid conditional assignment',ln);
+            if(L0.some(t=>t.t!=='id')||!['=',':='].includes(op)&&!(L0.length===1&&['+=','-=','*=','/=','%='].includes(op)))throw fail('Invalid conditional assignment',ln);
             target={name:L0[L0.length-1].v,op:op,isVarip:L0.some(t=>t.v==='varip'),isVar:L0.some(t=>t.v==='var'||t.v==='varip'),isBool:L0.some(t=>t.v==='bool')};
           }
           var structure=stmt({toks:R,ln:ln});structure.target=target;structure.id=++nid;return structure;
@@ -820,7 +820,7 @@
             throw fail('Mixed private and exported library overloads are not yet supported for '+key,m.ln);
           methodVisibility.set(key,m.exportedMethod);
           if(m.exportedMethod){
-            if(local.has(m.name)||constants.has(m.name))throw fail('Duplicate library definition '+m.name,m.ln);
+            if(typeNames.has(m.name)||constants.has(m.name))throw fail('Duplicate library definition '+m.name,m.ln); // a function of the same name is an overload
             m.libraryCallable=namespace+m.name;namedMethods.set(m.name,{name:m.libraryCallable,isType:false});
           }else m.libraryMethodScope=namespace;
         }
@@ -2842,14 +2842,23 @@
         return m[1]+(neg?'-':'')+(m[2].includes(',')?groupDigits(whole):whole)+(dec?'.'+dec:'')+m[3]+m[4];
       }).replace(/\u0001/g,"'").replace(/\u0002/g,'{').replace(/\u0003/g,'}');
     }
+    // which kind of name a call uses never changes, so it is read once (this ran on every candle and was the slowest part of a long script)
+    var CALL_KINDS=new Map();
+    function kindOf(f){
+      var k=CALL_KINDS.get(f);if(k)return k;
+      k=typeof f!=='string'?{}:{dotted:f.indexOf('.')>0,drawn:/^(?:line|label|box|table|linefill|polyline)\.\w+$/.test(f),all:/^(?:line|label|box|table|linefill|polyline)\.all\.\w+$/.test(f),board:/^(?:table|linefill|polyline)\./.test(f),
+        tile:/^tile\.(?:table|chart)(?:\.|$)/.test(f),point:f.startsWith('chart.point.'),mark:/^(?:line|box|label)\./.test(f),list:/^(?:array|map|matrix)\./.test(f),pair:/^[A-Za-z_]\w*\.[A-Za-z_]\w*$/.test(f)};
+      CALL_KINDS.set(f,k);return k;
+    }
     function call(c, env) {
+      var how=kindOf(c.f.v);
       var f = c.f.v, a = function (i, nm, d) { return arg(c, i, nm, env, d); };
       if(c.f.k==='field'){ // a.get(0).set_text(…), f(x).method(…)
         var host=ev(c.f.a,env);return onReceiver(host,c.f.field,c,env,a);
       }
       // var label = label.new(…) and then label.set_xy(label, …): the first argument names the object, so this is the built-in
-      if(opts.openScripts&&f&&c.args[0]&&c.args[0].k==='name'&&/^(?:line|label|box|table|linefill|polyline)\.\w+$/.test(f)&&c.args[0].v===f.split('.')[0]&&!f.endsWith('.new')){var self=lookup(c.args[0].v,env,c);if(self===null||self&&self.drawing)return drawing(f,c,a);}
-      if(f&&f.indexOf('.')>0){
+      if(opts.openScripts&&how.drawn&&c.args[0]&&c.args[0].k==='name'&&c.args[0].v===f.split('.')[0]&&!f.endsWith('.new')){var self=lookup(c.args[0].v,env,c);if(self===null||self&&self.drawing)return drawing(f,c,a);}
+      if(how.dotted){
         var dots=f.split('.'),last=dots.pop(),root=dots[0],owned=Object.prototype.hasOwnProperty.call(G,root);
         for(var sc=env;sc&&!owned;sc=sc.up)owned=Object.prototype.hasOwnProperty.call(sc.v,root);
         if(!owned&&dots.length===1&&!fns[f]&&!PINE_SPACES.has(root)&&!COLORS[root]&&Object.keys(methods).some(k=>k.endsWith('.'+last))){
@@ -2862,14 +2871,14 @@
           if(dots.length>1||held.drawing)return onReceiver(held,last,c,env,a);
         }
       }
-      if(f&&/^(?:line|label|box|table|linefill|polyline)\.all\.\w+$/.test(f))return onReceiver(lookup(f.slice(0,f.lastIndexOf('.')),null,c),f.slice(f.lastIndexOf('.')+1),c,env,a);
-      if(f&&/^(table|linefill|polyline)\./.test(f))return drawing(f,c,a);
-      if(f&&/^tile\.(?:table|chart)(?:\.|$)/.test(f)&&!fns[f])return tile(f,c,a,env);
-      if(f&&f.startsWith('chart.point.'))return chartPoint(f,a,c.ln);
+      if(how.all)return onReceiver(lookup(f.slice(0,f.lastIndexOf('.')),null,c),f.slice(f.lastIndexOf('.')+1),c,env,a);
+      if(how.board)return drawing(f,c,a);
+      if(how.tile&&!fns[f])return tile(f,c,a,env);
+      if(how.point)return chartPoint(f,a,c.ln);
       if(f==='astraea_htf_array'){var row=a(0);if(!Array.isArray(row))throw fail('Missing lower timeframe data',c.ln);steps+=row.length;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);return {collection:'array',v:row.slice()};}
-      if(f&&/^(line|box|label)\./.test(f))return drawing(f,c,a);
-      if(f&&/^(array|map|matrix)\./.test(f))return collection(f,c,a);
-      if(f&&/^[A-Za-z_]\w*\.[A-Za-z_]\w*$/.test(f)){
+      if(how.mark)return drawing(f,c,a);
+      if(how.list)return collection(f,c,a);
+      if(how.pair){
         var method=f.split('.'),receiver;for(var e=env;e;e=e.up)if(Object.prototype.hasOwnProperty.call(e.v,method[0])){receiver=e.v[method[0]];break;}
         if(receiver===undefined&&Object.prototype.hasOwnProperty.call(G,method[0]))receiver=G[method[0]].v;
         if(receiver||receiver===false||receiver===0||receiver===''){var receiverType=receiver.udt||receiver.enumType||receiver.collection||(typeof receiver==='string'?'string':typeof receiver==='boolean'?'bool':Number.isInteger(receiver)?'int':'float');var methodKey=receiverType+'.'+method[1],methodFn=(c.libraryMethodScope&&methods[c.libraryMethodScope+':'+methodKey])||methods[methodKey];if(methodFn)return overload(methodFn,c,env,receiver);}
@@ -3224,7 +3233,10 @@
         var enforceBool=stmt.pineVersion>=6&&target.isBool;
         if(enforceBool){if(value===null)value=false;strictBool(value,ln);}
         checkVaripReplay(target.isVarip,value,ln);
-        if(target.op===':=')setVar(target.name,value,env,ln,target.libraryConstWrite);
+        if(target.op!=='='){
+          if(target.op!==':='){var had=lookup(target.name,env,{ln});value=had===null||value===null?null:pineBinary(target.op[0],had,value);}
+          setVar(target.name,value,env,ln,target.libraryConstWrite);
+        }
         else if(env){if(target.isVar){var cell=S(stmt,'/localVar');cell.value=value;cell.initialized=true;if(!env.persistent)env.persistent=Object.create(null);env.persistent[target.name]=cell;}else if(env.persistent)delete env.persistent[target.name];env.v[target.name]=value;boolBinding(env,target.name,enforceBool);}
         else {var g=G[target.name]||(G[target.name]={v:null,hist:[],init:false});g.v=value;g.init=true;g.isVarip=target.isVarip;g.strictBool=enforceBool;}
       }

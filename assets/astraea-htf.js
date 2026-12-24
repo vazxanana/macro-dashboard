@@ -461,6 +461,37 @@ function contract(bars,options){
 }
 // The indicator library most published scripts import (TradingView/ta), written here from its public description: the same names, the
 // same order of values. A script's own pasted source always wins over it.
+// The average of the values at the same time of the period, over the last periods (ta.relativeVolume and RelativeValue share it).
+const SAME_TIME=`averageBySlot(float source, int length, bool anchor, int began, bool isCumulative) =>
+    var array<int> offsets = array.new_int()
+    var array<float> values = array.new_float()
+    var array<int> starts = array.new_int()
+    var array<int> reads = array.new_int()
+    var float total = 0.0
+    if anchor or array.size(starts) == 0
+        array.push(starts, array.size(offsets))
+        total := 0.0
+        if array.size(starts) > length + 1
+            array.shift(starts)
+        array.clear(reads)
+        for i = 0 to array.size(starts) - 1
+            array.push(reads, array.get(starts, i))
+    total := total + nz(source)
+    int offset = time - began
+    array.push(offsets, offset)
+    array.push(values, isCumulative ? total : source)
+    int periods = array.size(starts) - 1
+    float sum = 0.0
+    if periods >= length
+        for i = 0 to periods - 1
+            int last = array.get(starts, i + 1) - 1
+            int at = array.get(reads, i)
+            while at < last and array.get(offsets, math.min(at + 1, last)) <= offset
+                at := at + 1
+            array.set(reads, i, at)
+            sum := sum + array.get(values, at)
+    periods >= length ? sum / length : na
+`;
 const TA_LIBRARY=`//@version=5
 library("ta")
 export ao(float source = hl2, int shortLength = 5, int longLength = 34) => ta.sma(source, shortLength) - ta.sma(source, longLength)
@@ -531,9 +562,15 @@ export ichimoku(simple int conLength, simple int baseLength, simple int senkouLe
     float s2 = math.avg(ta.lowest(senkouLength), ta.highest(senkouLength))
     [con, bas, math.avg(con, bas), s2]
 export ift(float source) => (math.exp(2 * source) - 1) / (math.exp(2 * source) + 1)
-export relativeVolume(simple int length = 10, simple string anchorTimeframe = "", simple bool isCumulative = false, simple bool adjustRealtime = false) =>
-    float past = ta.sma(volume, length)[1]
-    [volume, past, volume / past]
+${SAME_TIME}export relativeVolume(simple int length = 10, simple string anchorTimeframe = "", simple bool isCumulative = false, simple bool adjustRealtime = false) =>
+    bool fresh = timeframe.change(anchorTimeframe)
+    var float sum = 0.0
+    sum := fresh ? volume : nz(sum[1]) + volume
+    float now = anchorTimeframe == "" or not isCumulative ? volume : sum
+    float plain = ta.sma(volume, length)[1]
+    float slot = averageBySlot(volume, length, fresh, nz(time(anchorTimeframe), time), isCumulative)
+    float past = anchorTimeframe == "" ? plain : slot
+    [now, past, now / past]
 export rms(float source, int length) => math.sqrt(math.sum(math.pow(source, 2), length) / length)
 export rwi(simple int length) =>
     float a = ta.atr(length) * math.sqrt(length)
@@ -989,7 +1026,147 @@ export countRising(series float plotValue) =>
     count := size == 0 or na(size) ? 0 : size >= nz(size[1]) ? math.min(5, count + 1) : math.max(1, count - 1)
     count
 `;
-const OWN_LIBRARIES={'TradingView/ta':TA_LIBRARY,'TradingView/ZigZag':ZIGZAG_LIBRARY,'PineCoders/VisibleChart':VISIBLE_LIBRARY,'PineCoders/ConditionalAverages':AVERAGES_LIBRARY,'PineCoders/AllTimeHighLow':ALLTIME_LIBRARY,'PineCoders/getSeries':SERIES_LIBRARY,'TradingView/TechnicalRating':RATING_LIBRARY};
+// PineCoders/Time, TradingView/RelativeValue and TradingView/ValueAtTime, written from their published descriptions (24 Dec 2026).
+const TIME_LIBRARY=`//@version=5
+library("Time")
+export secondsSince(series bool cond, series bool resetCond = barstate.isnew) =>
+    varip int began = na
+    if not cond
+        began := na
+    else if na(began) or resetCond
+        began := timenow
+    na(began) ? 0 : int((timenow - began) / 1000)
+export timeFrom(series string from, series int qty, series string units) =>
+    int base = from == "close" ? time_close : from == "now" ? timenow : time
+    int unit = switch units
+        "chart" => timeframe.in_seconds() * 1000
+        "seconds" => 1000
+        "minutes" => 60000
+        "hours" => 3600000
+        "days" => 86400000
+        => 0
+    int months = units == "months" ? qty : units == "years" ? 12 * qty : 0
+    units == "months" or units == "years" ? timestamp(syminfo.timezone, year(base), month(base) + months, dayofmonth(base), hour(base), minute(base), second(base)) : unit == 0 ? na : base + unit * qty
+export formattedNoOfPeriods(series int ms, series string unit = na) =>
+    float size = math.abs(ms)
+    string u = not na(unit) ? unit : size >= 2628003000 ? "months" : size >= 604800000 ? "weeks" : size >= 86400000 ? "days" : size >= 3600000 ? "hours" : size >= 60000 ? "minutes" : "seconds"
+    float one = switch u
+        "seconds" => 1000
+        "minutes" => 60000
+        "hours" => 3600000
+        "days" => 86400000
+        "weeks" => 604800000
+        "months" => 2628003000
+        => na
+    float count = ms / one
+    na(count) ? "" : str.tostring(count, "#.##") + " " + (count < 2 ? str.replace(u, "s", "", u == "seconds" ? 1 : 0) : u)
+export secondsToTfString(series int tfInSeconds, series float mult = 1.0) =>
+    timeframe.from_seconds(int(tfInSeconds * mult))
+export formattedTime(series int timeInMs, series string format = "HH:mm:ss") => str.format_time(timeInMs, format, syminfo.timezone)
+export formattedDate(series int timeInMs, series string format = "yyyy-MM-dd") => str.format_time(timeInMs, format, syminfo.timezone)
+export formattedDay(series int timeInMs, series string format = "EEEE") => str.format_time(timeInMs, format, syminfo.timezone)
+`;
+const RELATIVE_LIBRARY=`//@version=5
+library("RelativeValue")
+${SAME_TIME}export calcCumulativeSeries(series float source, series bool anchor, simple bool adjustRealtime = false) =>
+    var float sum = 0.0
+    sum := anchor ? nz(source) : sum + nz(source)
+    sum
+export averageAtTime(series float source, simple int length, series bool anchor, simple bool isCumulative = true) =>
+    var int began = time
+    if anchor
+        began := time
+    averageBySlot(source, length, anchor, began, isCumulative)
+export averageAtTime(series float source, simple int length, simple string timeframe, simple bool isCumulative = true) =>
+    averageBySlot(source, length, timeframe.change(timeframe), nz(time(timeframe), time), isCumulative)
+`;
+const AT_TIME_LIBRARY=`//@version=6
+library("ValueAtTime")
+export type Data
+    array<int> times
+    array<float> values
+export getArrayFromString(series string str) =>
+    array<string> out = array.new<string>()
+    for part in str.split(str, ",")
+        string clean = str.trim(part)
+        if clean != ""
+            out.push(clean)
+    out
+export periodToTimestamp(series string period, series int referenceTime = time) =>
+    string p = str.upper(period)
+    string unit = p == "YTD" ? p : str.substring(p, str.length(p) - 1)
+    float typed = p == "YTD" ? 1 : str.tonumber(str.substring(p, 0, str.length(p) - 1))
+    int n = na(typed) ? 1 : int(typed)
+    int y = year(referenceTime, syminfo.timezone)
+    int m = month(referenceTime, syminfo.timezone)
+    int back = unit == "Y" ? 12 * n : unit == "M" ? n : 0
+    switch
+        unit == "D" => referenceTime - n * 86400000
+        unit == "W" => referenceTime - n * 604800000
+        unit == "YTD" => timestamp(syminfo.timezone, y, 1, 1, 0, 0, 0)
+        back > 0 => timestamp(syminfo.timezone, y, m - back, dayofmonth(referenceTime, syminfo.timezone), hour(referenceTime, syminfo.timezone), minute(referenceTime, syminfo.timezone), second(referenceTime, syminfo.timezone))
+        => int(na)
+spanOf(int timeOffsetLimit, string timeframeLimit) =>
+    int a = na(timeOffsetLimit) ? 0 : timeOffsetLimit
+    int b = na(timeframeLimit) ? 0 : timeframe.in_seconds(timeframeLimit) * 1000
+    na(timeOffsetLimit) and na(timeframeLimit) ? int(na) : math.max(a, b)
+export collectData(series float source, simple int timeOffsetLimit = na, simple string timeframeLimit = na) =>
+    var Data data = Data.new(array.new<int>(), array.new<float>())
+    data.times.push(time)
+    data.values.push(source)
+    int span = spanOf(timeOffsetLimit, timeframeLimit)
+    if not na(span)
+        while data.times.size() > 2 and data.times.get(1) <= time - span
+            data.times.shift()
+            data.values.shift()
+    data
+closest(Data data, int target) =>
+    float value = na
+    int at = na
+    if data.times.size() > 0 and not na(target)
+        int i = math.max(0, data.times.binary_search_leftmost(target))
+        if i + 1 < data.times.size() and math.abs(data.times.get(i + 1) - target) < math.abs(data.times.get(i) - target)
+            i += 1
+        value := data.values.get(i)
+        at := data.times.get(i)
+    [value, at]
+export method valueAtTime(series Data data, series int timestamp) => closest(data, timestamp)
+export valueAtTime(series float source, series int timestamp, simple int timeOffsetLimit = na, simple string timeframeLimit = na) =>
+    [value, at] = closest(collectData(source, timeOffsetLimit, timeframeLimit), timestamp)
+    [value, at, source]
+export method valueAtTimeOffset(series Data data, series int timeOffset, series int referenceTime = time) => closest(data, referenceTime - timeOffset)
+export valueAtTimeOffset(series float source, series int timeOffset, series int referenceTime = time, simple int timeOffsetLimit = na, simple string timeframeLimit = na) =>
+    [value, at] = closest(collectData(source, timeOffsetLimit, timeframeLimit), referenceTime - timeOffset)
+    [value, at, source]
+export method valueAtPeriodOffset(series Data data, series string period, series int referenceTime = time) => closest(data, periodToTimestamp(period, referenceTime))
+export valueAtPeriodOffset(series float source, series string period, series int referenceTime = time, simple int timeOffsetLimit = na, simple string timeframeLimit = na) =>
+    [value, at] = closest(collectData(source, timeOffsetLimit, timeframeLimit), periodToTimestamp(period, referenceTime))
+    [value, at, source]
+many(Data data, array<int> targets) =>
+    array<float> values = array.new<float>()
+    array<int> times = array.new<int>()
+    for target in targets
+        [value, at] = closest(data, target)
+        values.push(value)
+        times.push(at)
+    [values, times]
+export getDataAtTimes(array<int> timestamps, series float source, simple int timeOffsetLimit = na, simple string timeframeLimit = na) =>
+    [values, times] = many(collectData(source, timeOffsetLimit, timeframeLimit), timestamps)
+    [values, times, source, syminfo.description]
+export getDataAtTimeOffsets(array<int> timeOffsets, series float source, series int referenceTime = time, simple int timeOffsetLimit = na, simple string timeframeLimit = na) =>
+    array<int> targets = array.new<int>()
+    for offset in timeOffsets
+        targets.push(referenceTime - offset)
+    [values, times] = many(collectData(source, timeOffsetLimit, timeframeLimit), targets)
+    [values, times, source, syminfo.description]
+export getDataAtPeriodOffsets(array<string> periods, series float source, series int referenceTime = time, simple int timeOffsetLimit = na, simple string timeframeLimit = na) =>
+    array<int> targets = array.new<int>()
+    for period in periods
+        targets.push(periodToTimestamp(period, referenceTime))
+    [values, times] = many(collectData(source, timeOffsetLimit, timeframeLimit), targets)
+    [values, times, source, syminfo.description]
+`;
+const OWN_LIBRARIES={'PineCoders/Time':TIME_LIBRARY,'TradingView/RelativeValue':RELATIVE_LIBRARY,'TradingView/ValueAtTime':AT_TIME_LIBRARY,'TradingView/ta':TA_LIBRARY,'TradingView/ZigZag':ZIGZAG_LIBRARY,'PineCoders/VisibleChart':VISIBLE_LIBRARY,'PineCoders/ConditionalAverages':AVERAGES_LIBRARY,'PineCoders/AllTimeHighLow':ALLTIME_LIBRARY,'PineCoders/getSeries':SERIES_LIBRARY,'TradingView/TechnicalRating':RATING_LIBRARY};
 function withLibraries(source,given){
   const out={...(given||{})};
   const own=[];
