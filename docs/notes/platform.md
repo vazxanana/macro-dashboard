@@ -1866,3 +1866,6 @@ themes for aureum". Profile → Appearance → Theme now offers Aureum, Deep wat
   in. Cards let it through, blurred; a card that holds a chart is never blurred (it would move the chart's overlays). Pop-ups come up out of a blur.
   A machine that cannot keep up draws it smaller, then not at all; "reduce motion", "reduce transparency" and the Profile's switch
   (`mxInk` = `off`) are respected.
+- **Cards that are dark on purpose** (24 Dec 2026, owner's screenshot): the glass rule had turned the Live page's balance block light under its white figures.
+  `.live-hero` is left out of the glass list; a new card with a solid colour of its own must be too. Every page was compared with the glass on and off: no other.
+  The same day the Live page uses a wide screen whole: from 1400 px the totals, the accounts and V3 stand side by side and the open trades run across.

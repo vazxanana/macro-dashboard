@@ -94,16 +94,16 @@ html[data-look="liquid"].lq-still #lq-fx .lq-s { animation: none; }
 @keyframes lq-wipe { from { -webkit-mask-position: 92% 0; mask-position: 92% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
 
 /* smoked glass: the cards let the ink and the smoke through, blurred */
-html:root:root:root:root:root[data-look="liquid"] body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk) {
+html:root:root:root:root:root[data-look="liquid"] body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk):not(.live-hero) {
   background: linear-gradient(165deg, rgba(255, 255, 255, .80) 0%, rgba(250, 251, 251, .64) 46%, rgba(243, 244, 245, .74) 100%) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .38), 0 1px 1px rgba(5, 5, 5, .05), 0 14px 28px -16px rgba(5, 5, 5, .30) !important;
 }
-html:root:root:root:root:root[data-look="liquid"]:is([data-theme="dark"], [data-theme="midnight"]) body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk) {
+html:root:root:root:root:root[data-look="liquid"]:is([data-theme="dark"], [data-theme="midnight"]) body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk):not(.live-hero) {
   background: linear-gradient(165deg, rgba(38, 40, 43, .62) 0%, rgba(17, 18, 19, .66) 50%, rgba(24, 25, 27, .62) 100%) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 0 0 1px rgba(255, 255, 255, .05), 0 22px 44px -26px #000 !important;
 }
 /* the blur itself: never on a card that holds a chart (it would become the frame of the chart's fixed overlays; soft.css says why) */
-html:root:root:root[data-look="liquid"] body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk):not(.chartc):not(:has(canvas)) { -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+html:root:root:root[data-look="liquid"] body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk):not(.live-hero):not(.chartc):not(:has(canvas)) { -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 html[data-look="liquid"] #v-journal .tj-bar { position: relative; z-index: 3; }
 /* pop-ups stand on a page gone smoky, and come up out of the blur */
 html:root:root:root[data-look="liquid"] body dialog::backdrop { background: rgba(108, 111, 115, .42) !important; -webkit-backdrop-filter: blur(16px) grayscale(1) !important; backdrop-filter: blur(16px) grayscale(1) !important; }
@@ -116,5 +116,5 @@ html:root:root:root[data-look="liquid"]:is([data-theme="dark"], [data-theme="mid
 @media (prefers-reduced-motion: reduce) { html[data-look="liquid"] #lq-fx .lq-s { animation: none; } }
 @media (prefers-reduced-transparency: reduce) {
   html[data-look="liquid"] #lq-fx { display: none; }
-  html:root:root:root:root:root:root[data-look="liquid"] body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk) { background: var(--au-solid) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html:root:root:root:root:root:root[data-look="liquid"] body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk):not(.live-hero) { background: var(--au-solid) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }

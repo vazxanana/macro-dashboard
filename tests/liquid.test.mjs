@@ -61,3 +61,8 @@ test('the ink and the smoke load with Liquid only, and can be switched off', () 
   assert.match(fx, /prefers-reduced-motion/); assert.match(fx, /mxInk/); assert.match(page, /id="ms-pf-ink"/); assert.match(css, /#lq-fx \{[^}]*pointer-events: none/);
   assert.match(css, /:not\(\.chartc\):not\(:has\(canvas\)\) \{ -webkit-backdrop-filter/, 'no blur on a card that holds a chart');
 });
+test('a card that is dark on purpose keeps its own colour under the glass (white figures on the Live page)', () => {
+  const css = read('assets/mx-liquid.css'), lists = css.match(/#hs-wk\)[^ ,{]*/g); assert.equal(lists.length, 4);
+  for (const l of lists) assert.match(l, /:not\(\.live-hero\)/);
+  const page = read('live.html'); assert.match(page, /class="card live-hero" aria-label="All accounts, totals"/); assert.match(page, /#main \{ max-width:2200px; \}/);
+});
