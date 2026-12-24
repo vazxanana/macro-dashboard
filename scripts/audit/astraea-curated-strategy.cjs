@@ -58,6 +58,9 @@ plot(inSession ? pivot : na, "Pivots")
     .replace('"0000-0430:2"','rules.SESSION').replace('ta.rci(close, 4)','ta.rci(close, rules.RANK_LENGTH)');
   await run(withLibrary,/[1-9]\d* closed execution/);
   console.log('Exported v6 constants reached real Pine editor inputs and produced simulated fills.');
+  await q('#pineLibraryDependencies').fill('//@version=6\nlibrary("Rules")\nexport const int RANK_LENGTH = 4\nexport const string SESSION = "0000-0430:2"\nplot(close)');
+  await run(withLibrary,/[1-9]\d* closed execution/);
+  console.log('A library pasted as plain source, demo code included, served the import.');
   const migrationCase='strategy("Version-sensitive trade")\nif bar_index % 2 == 0 and ta.cum(1) > 4 and strategy.position_size == 0\n    strategy.entry("E", strategy.long)\nif strategy.position_size > 0\n    strategy.close("E")';
   for(const [version,first] of [[5,'01:15'],[6,'02:15']]){
    await run('//@version='+version+'\n'+migrationCase,/[1-9]\d* closed execution/);

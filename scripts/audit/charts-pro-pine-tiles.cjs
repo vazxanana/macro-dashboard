@@ -54,6 +54,11 @@ async function run(b, w, dark) {
   const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(wide <= 0, 'nothing sticks out');
   const chart = async () => (await p.locator('.cp-grid').boundingBox()).height, small = await chart(); await T.locator('.tl-tog').click(); await p.waitForTimeout(150); assert.ok(await chart() > small + 100, 'hidden, the chart has its room back'); assert.equal(await T.locator('article').count(), 0);
   await p.reload(); await p.waitForSelector('#cp-tl .tl-tog', { timeout: 12000 }); assert.equal(await T.locator('.tl-tog').innerText(), 'Show', 'the choice is kept');
+  // a library saved as a script of its own serves the script that imports it, whoever published it
+  const lib = await p.evaluate(() => { const who = localStorage.getItem('ms-scripts-Ann') ? 'Ann' : 'ann', L = JSON.parse(localStorage.getItem('ms-scripts-' + who)); const add = (id, code) => L.push({ id, name: id, lang: 'pine', code, at: 1 });
+    add('uses1', '//@version=5\nindicator("u")\nimport someone/Mine/4 as m\nplot(m.twice(close))'); add('mine1', '//@version=5\nlibrary("Mine")\nexport twice(float x) => x * 2\nvar table t = table.new(position.top_right, 1, 1)\nplot(twice(close))'); localStorage.setItem('ms-scripts-' + who, JSON.stringify(L));
+    window.CPS.setWho('x'); window.CPS.setWho(who); const B = Array.from({ length: 60 }, (_, i) => ({ time: i * 3600, open: i, high: i + 1, low: i - 1, close: i, volume: 1 })), r = window.CPS.calc(B, 'uses1', null, 3600, { market: 'xau' }); return [r[0] && r[0].v[59], window.CPS.error(B, 'uses1', null, 3600, { market: 'xau' })]; });
+  assert.equal(lib[0], 118, 'the saved library answers: ' + lib[1]);
   await p.evaluate(() => { localStorage.setItem('cp-state', JSON.stringify({ n: 1, ind: [] })); }); assert.deepEqual(errs, []); await c.close();
 }
 (async () => { const b = await chromium.launch(); try { await Promise.all([run(b, 1366, false), run(b, 1280, true), run(b, 390, false)]); console.log('PASS pine tiles'); } finally { await b.close(); } })().catch((e) => { console.error(e); process.exit(1); });

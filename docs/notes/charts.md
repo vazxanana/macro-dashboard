@@ -2280,6 +2280,20 @@ library whose source is not here).
 - What kind of name a call uses is read once (`kindOf`), not on every candle: long scripts run about a tenth to a quarter faster.
 - Tests: `tests/pine-own-libraries.test.cjs`.
 
+**Part 7: any open library, eight more of our own, and inputs that keep their past** (owner: "load the most libraries you can").
+- **Any open-source library**: saved on Charts Pro as a Pine script of its own, it serves every script that imports that name
+  (`savedLibraries` in `assets/astraea-htf.js`; the user and version in the import are not compared). Astraea finds the same ones and takes plain
+  sources pasted under Pine library dependencies (the JSON map still works). Order: JSON map, pasted, saved, the site's own version.
+  The demo code at the end of a published library is passed over. Nothing is downloaded from TradingView.
+- **Own versions added**, written from the published descriptions: `TradingView/Strategy` (versions 1-4 keep `when`), `TradingView/RiskMetrics`,
+  `jdehorty/KernelFunctions`, `jdehorty/MLExtensions`, `ZenAndTheArtOfTrading/ZenLibrary`, `PineCoders/Strings`, `PineCoders/lower_tf`,
+  `loxx/loxxexpandedsourcetypes`. Left out because the description does not define them: MLExtensions' `regime_filter`, `backtest`, its table and
+  colours; ZenLibrary's position sizing; loxx's `hab…` prices. A script that reaches one stops and says to add the source.
+  Our reading where the text is silent: a kernel uses the latest candle back to `_startAtBar + 1`; ratios use monthly returns in every version.
+- **Wrong before**: `f(source) => … source[5]` inside an `if` read na when the input had no declared type (regression channels drew nothing).
+- `tickerid(prefix, ticker)` of old scripts works, and `ticker.new` with no exchange prefix (crypto) names the chart's own market.
+- Tests: `tests/pine-more-libraries.test.cjs`; `charts-pro-pine-tiles.cjs` and `astraea-curated-strategy.cjs` check it in the browser.
+
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
 - **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).

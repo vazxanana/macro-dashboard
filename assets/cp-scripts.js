@@ -32,13 +32,16 @@
     let persisted = false;
     try { localStorage.setItem(key(), JSON.stringify(next)); persisted = true; }
     catch (e) { if (requireDisk) return false; }
-    mem = next; cache.clear(); return persisted;
+    mem = next; cache.clear(); wants.clear(); heavy.clear(); return persisted;
   }
   const get = (id) => list().find((q) => q.id === id) || null;
   // a script's lines on candles B, in Pro's indicator form ({ t, v, hist, dots, dash, col })
   // r = the run of a script on candles with the member's own input values (x.in); the same run lists the inputs the code declares
   const candleIds = new WeakMap(), heavy = new Map(); let nextCandleId = 0;
+  // a library saved as a script of its own serves the scripts that import it
+  const libraries = (code) => /^\s*import\s/m.test(code) && window.AstraeaHTF?.savedLibraries ? window.AstraeaHTF.savedLibraries(code, list().filter((q) => q.lang === 'pine').map((q) => q.code)) : {};
   function run(sc, B, baseSec, options) {
+    if (sc.lang === 'pine') options = { ...options, librarySources: { ...libraries(sc.code), ...options?.librarySources } };
     if (!window.CPC) throw Error('The Charts Pro runtime is still loading. Try again.');
     return window.CPC.runChartStrategy(window.MS_SCRIPT, window.AstraeaHTF, sc, B, baseSec, sc.lang==='pine'?{open:true,rows:rowsFor(sc,B,baseSec,options),...options}:options);
   }
@@ -538,5 +541,5 @@
     addEventListener('hashchange',()=>void viewPublication());
   }
   const pyError = (id) => pyErr.get(id) || '';
-  window.CPS = { rows, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
+  window.CPS = { rows, libraries, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
 })();

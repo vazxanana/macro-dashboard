@@ -761,16 +761,16 @@
   // Version-pinned source linking: never fetch or execute remote JavaScript, never invent missing library functions.
   const BUILTIN_RECEIVER=/^(?:array|map|matrix|int|float|bool|string|color|line|label|box|table|linefill|polyline|chart\.point|tile\.(?:table|chart))\b/;
   const PINE_SPACES=new Set(['ta','math','strategy','array','map','matrix','request','str','color','input','line','label','box','table','chart','ticker','timeframe','tile']);
-  function linkLibraries(code, librarySources, openRun){
+  function linkLibraries(code, librarySources, openRun, ownLibrary, notInOwn){
     const prefix='__pine_lib_',modules=new Map(),loading=new Set(),linked=[];let total=0,serial=0,constantCount=0;
     function parseModule(source,id){
       source=pineText(source);
       if(new RegExp('\\b'+prefix).test(source))throw fail('Reserved library linker identifier');
-      const aliases=new Map();
+      const aliases=new Map(),ownAliases=new Map();
       source=source.replace(/^import\s+([A-Za-z_][\w-]*\/[A-Za-z_]\w*\/\d+)(?:\s+as\s+([A-Za-z_]\w*))?\s*(?:\/\/[^\n]*)?$/gm,(_,dep,alias)=>{
         alias=alias||dep.split('/')[1];
         if(aliases.has(alias))throw fail('Duplicate or reserved library alias '+alias);
-        aliases.set(alias,load(dep));return '';
+        const part=load(dep);aliases.set(alias,part);if(ownLibrary?.includes(dep.replace(/\/\d+$/,'')))ownAliases.set(alias,dep);return '';
       });
       const exports=new Set(),exportConstants=new Set();
       if(!id&&/^\s*library\s*\(/m.test(source))source=source.replace(/^export[ \t]+/gm,''); // a library opened as a script of its own
@@ -798,6 +798,9 @@
         }
         for(const decl of ast){
           if(['fn','type','enum'].includes(decl.k)||examples.has(topCall(decl)))continue;
+          // A published library ends with demo code (inputs, tables, if blocks). It never runs in the importing script, so it is passed over.
+          if(openRun&&decl.k!=='decl')continue;
+          if(openRun){const plain=/^(?:const(?: (?:int|float|bool|string|color))?|int|float|bool|string|color)?$/.test(decl.declarationType||'')&&!constants.has(decl.name);if(!plain)continue;try{libraryConstantValue(decl.e,compileConstants);}catch(_){continue;}}
           if(decl.k!=='decl'||!/^(?:const(?: (?:int|float|bool|string|color))?|int|float|bool|string|color)?$/.test(decl.declarationType))throw fail('Library '+id+' supports only immutable scalar globals',decl.ln);
           if(constants.has(decl.name))throw fail('Duplicate library definition '+decl.name,decl.ln);
           if(++constantCount>512)throw fail('At most 512 immutable library constants per script',decl.ln);
@@ -831,6 +834,8 @@
         if(aliases.has(root)){
           const exp=aliases.get(root).get(parts[1]);
           if(!exp&&PINE_SPACES.has(root))return name; // an alias may share a built-in namespace: the library adds to it
+          // The site's own version of a library may lack a function. The script stops only if it gets there.
+          if(!exp&&ownAliases.has(root)){notInOwn[name]=ownAliases.get(root);return name;}
           if(!exp)throw fail('Library export not found: '+name,node&&node.ln);
           if(parts.length>2&&!exp.isType)throw fail('Not a library type: '+name,node&&node.ln);
           return [exp.name,...parts.slice(2)].join('.');
@@ -845,10 +850,10 @@
         return item?.constant?item:null;
       }
       function parameterHistoryNames(fn){
-        // Narrowly recognize direct history reads of supported scalar
-        // parameters. Collection, object and untyped parameter behavior is
-        // unchanged, and runtime lexical lookup handles shadowing.
-        const eligible=new Set(fn.parameters.filter(p=>['int','float','string','color'].includes(p.type)).map(p=>p.name));
+        // Recognize direct history reads of scalar and untyped parameters: their
+        // past is kept at each call, so source[i] inside an if finds it. Collection
+        // and object parameters are unchanged; runtime lexical lookup handles shadowing.
+        const eligible=new Set(fn.parameters.filter(p=>!p.type||['int','float','string','color','bool'].includes(p.type)).map(p=>p.name));
         const needed=new Set(),pending=[fn.e,fn.body];
         while(eligible.size&&pending.length){
           const node=pending.pop();
@@ -904,7 +909,7 @@
       if(loading.has(id))throw fail('Circular library dependency: '+id);
       if(modules.size+loading.size>=16)throw fail('At most 16 library dependencies per run');
       const source=librarySources&&Object.prototype.hasOwnProperty.call(librarySources,id)?librarySources[id]:null;
-      if(typeof source!=='string'||!source.trim())throw fail('Library import '+id+' requires its exact version source. Add it to Pine library dependencies.'+(openRun?' Its source is on the library’s page on TradingView (Source code).':''));
+      if(typeof source!=='string'||!source.trim())throw fail('Library import '+id+(openRun?' needs that library’s source. Open its page on TradingView, copy the text under Source code and add it once: on Charts Pro save it as a Pine script of its own (Save source only), in Astraea paste it under Pine library dependencies.':' requires its exact version source. Add it to Pine library dependencies.'));
       total+=source.length;if(total>500000)throw fail('Library dependencies exceed 500,000 characters');
       loading.add(id);const exp=parseModule(source,id);loading.delete(id);modules.set(id,exp);return exp;
     }
@@ -914,7 +919,7 @@
     renumber(program);return program;
   }
   function pineRun(code, B, opts) {
-    opts=opts||{};BUDGET=opts.budget>0?opts.budget:DEFAULT_BUDGET;var prog = linkLibraries(code,opts.librarySources,opts.openScripts===true), n = B.length, steps = 0, bar = 0;
+    opts=opts||{};BUDGET=opts.budget>0?opts.budget:DEFAULT_BUDGET;var notInOwn=Object.create(null),prog = linkLibraries(code,opts.librarySources,opts.openScripts===true,opts.ownLibrary,notInOwn), n = B.length, steps = 0, bar = 0;
     if(opts.strictChartSyntax){
       const unsupported=new Set(['bgcolor','barcolor','fill','plotchar','plotarrow','plotcandle','plotbar','log.info']),pending=[prog];
       while(pending.length){
@@ -2749,7 +2754,7 @@
         case 'request.financial':case 'request.economic':case 'request.dividends':case 'request.earnings':case 'request.splits':case 'request.quandl':case 'request.seed':case 'request.footprint':
           noteOnce('facts','No company or economic figures are available here, so '+f+' reads na.');var shape=f==='request.seed'?c.args[2]||c.named.expression:null;return shape&&shape.k==='tuple'?shape.items.map(()=>null):null;
         case 'syminfo.prefix':case 'syminfo.ticker':{var full=a(0,'symbol');if(typeof full!=='string')return null;var cut=full.indexOf(':');return f==='syminfo.prefix'?cut<0?'':full.slice(0,cut):full.slice(cut+1);}
-        case 'ticker.new':return a(0,'prefix')+':'+a(1,'ticker');case 'ticker.modify':case 'ticker.standard':return a(0,f==='ticker.modify'?'tickerid':'symbol',lookup('syminfo.tickerid',null,c));
+        case 'ticker.new':case 'tickerid':{var exchange=a(0,'prefix');return (exchange?exchange+':':'')+a(1,'ticker');}case 'ticker.modify':case 'ticker.standard':return a(0,f==='ticker.modify'?'tickerid':'symbol',lookup('syminfo.tickerid',null,c));
         case 'ticker.inherit':return a(1,'symbol');case 'ticker.heikinashi':case 'heikinashi':return 'HA~'+a(0,'symbol');
         case 'ticker.renko':case 'ticker.linebreak':case 'ticker.kagi':case 'ticker.pointfigure':case 'renko':case 'linebreak':case 'kagi':case 'pointfigure':noteOnce('charttype','Renko, line break, Kagi and point & figure candles are not built here; normal candles are used.');return a(0,'symbol');
         case 'max_bars_back':return null;
@@ -2851,6 +2856,7 @@
       CALL_KINDS.set(f,k);return k;
     }
     function call(c, env) {
+      if(notInOwn[c.f.v])throw fail(c.f.v+' is not in this site’s own version of '+notInOwn[c.f.v]+'. Open that library on TradingView, copy its source code and add it: on Charts Pro as a Pine script of its own, in Astraea under Pine library dependencies',c.ln);
       var how=kindOf(c.f.v);
       var f = c.f.v, a = function (i, nm, d) { return arg(c, i, nm, env, d); };
       if(c.f.k==='field'){ // a.get(0).set_text(…), f(x).method(…)
