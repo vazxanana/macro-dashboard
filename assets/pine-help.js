@@ -248,12 +248,30 @@ math.pi|3.14159…|math.e|2.71828…|barmerge.gaps_off|Fills between values|barm
     if (!all && w.length < 2 && !dot) return null; if (out.some(([, q]) => q.n === w)) { if (!all) return null; }
     out.sort((x, y) => x[0] - y[0] || x[1].n.length - y[1].n.length || (x[1].n < y[1].n ? -1 : 1)); return out.length ? { from: pos - w.length, items: out.slice(0, 40).map((x) => x[1]) } : null;
   }
+  // the nearest known name to a mistyped one, or null (one or two letters off)
+  function nearest(word, src) {
+    const w = word.toLowerCase(), max = w.length < 4 ? 1 : 2; let best = null, bd = max + 1; if (w.length < 3) return null;
+    for (const q of [...own(src).values(), ...LIST]) { const n = q.n.toLowerCase(); if (q.n === word || Math.abs(n.length - w.length) > max) continue; let a = Array.from({ length: n.length + 1 }, (_, i) => i), z = null;
+      for (let i = 1; i <= w.length; i++) { const r = [i]; for (let j = 1; j <= n.length; j++) { let v = Math.min(a[j] + 1, r[j - 1] + 1, a[j - 1] + (w[i - 1] === n[j - 1] ? 0 : 1)); if (z && i > 1 && j > 1 && w[i - 1] === n[j - 2] && w[i - 2] === n[j - 1]) v = Math.min(v, z[j - 2] + 1); r.push(v); } z = a; a = r; }
+      if (a[n.length] < bd) { bd = a[n.length]; best = q.n; } }
+    return best;
+  }
+  // a mistake from the engine as the page shows it: { line, message, word, to } (`to`: the name that was probably meant)
+  function fault(src, f) { if (!f) return null; const m = /^Unknown name "([^"]+)"|^([\w.]+) is not supported|^"([^"]+)" is not declared/.exec(f.message), word = m && (m[1] || m[2] || m[3]), l = src.split('\n')[f.line - 1]; const to = word && l != null && where(l, word) >= 0 ? nearest(word, src) : null; return { ...f, word: to ? word : null, to }; }
+  const where = (line, word) => { for (let i = line.indexOf(word); i >= 0; i = line.indexOf(word, i + 1)) if (!/[\w.]/.test(line[i - 1] || '') && !/\w/.test(line[i + word.length] || '')) return i; return -1; };
+  // code keys. Each gives { from, to, put, a, b }: replace from..to with `put`, then select a..b
+  const span = (s, a, b) => { const f = s.lastIndexOf('\n', a - 1) + 1; let t = b > a && s[b - 1] === '\n' ? b - 1 : b; t = s.indexOf('\n', t); return [f, t < 0 ? s.length : t]; };
+  function lines(s, a, b, fn) { const [f, t] = span(s, a, b), old = s.slice(f, t).split('\n'), now = fn(old), put = now.join('\n'); return { from: f, to: t, put, a: a === b ? Math.max(f, a + now[0].length - old[0].length) : f, b: a === b ? Math.max(f, a + now[0].length - old[0].length) : f + put.length }; }
+  const comment = (s, a, b) => lines(s, a, b, (L) => { const full = L.filter((l) => l.trim()), off = full.length > 0 && full.every((l) => /^\s*\/\/(?!@)/.test(l)); return L.map((l) => (!l.trim() ? l : off ? l.replace(/^(\s*)\/\/ ?/, '$1') : '// ' + l)); });
+  const indent = (s, a, b, back) => lines(s, a, b, (L) => L.map((l) => (back ? l.replace(/^(?: {1,4}|\t)/, '') : l.trim() ? '    ' + l : l)));
+  function newline(s, a, b) { const f = s.lastIndexOf('\n', a - 1) + 1, l = s.slice(f, a), had = /^[ \t]*/.exec(l)[0], c = blank(l).text.trim(), opens = /=>$/.test(c) || /^(?:(?:var|varip)\s+)?(?:[\w.<>\[\], ]+\s*:?=\s*)?(?:if|for|while|switch)\b/.test(c) || /^else\b/.test(c) || /^(?:export\s+)?type\s+\w+$/.test(c), put = '\n' + had + (opens ? '    ' : ''); return { from: a, to: b, put, a: a + put.length, b: a + put.length }; }
   const doc = (q) => (q.params ? `${q.n}(${q.params.join(', ')})` : q.n);
   let made = 0;
-  // the page part: a list at the caret and the call's help line under the editor. on(): false when the code is not Pine
-  function attach(ta, host, on) {
-    const D = ta.ownerDocument, id = 'pine-help-' + ++made, pop = D.createElement('div'), tip = D.createElement('p'); let S = null, at = 0, hold = false;
-    pop.className = 'pine-pop'; pop.id = id; pop.setAttribute('role', 'listbox'); pop.setAttribute('aria-label', 'Suggestions'); pop.setAttribute('popover', 'manual'); tip.className = 'pine-sig'; tip.hidden = true; host.after(tip); ta.parentElement.append(pop);
+  // the page part: a list at the caret, the call's help line and the first mistake under the editor. on(): false when the code is not Pine;
+  // check(source): the engine's writing fault or null
+  function attach(ta, host, on, check) {
+    const D = ta.ownerDocument, id = 'pine-help-' + ++made, pop = D.createElement('div'), tip = D.createElement('p'), err = D.createElement('div'); let S = null, at = 0, hold = false, timer = 0;
+    pop.className = 'pine-pop'; pop.id = id; pop.setAttribute('role', 'listbox'); pop.setAttribute('aria-label', 'Suggestions'); pop.setAttribute('popover', 'manual'); tip.className = 'pine-sig'; tip.hidden = true; host.after(tip); err.className = 'pine-err'; err.setAttribute('role', 'status'); tip.after(err); ta.parentElement.append(pop);
     ta.setAttribute('aria-autocomplete', 'list'); ta.setAttribute('aria-controls', id);
     const close = () => { if (!S) return; S = null; try { pop.hidePopover(); } catch (e) {} ta.removeAttribute('aria-activedescendant'); };
     const cv = D.createElement('canvas').getContext('2d');
@@ -269,15 +287,28 @@ math.pi|3.14159…|math.e|2.71828…|barmerge.gaps_off|Fills between values|barm
       let ok = false; try { ok = D.execCommand('insertText', false, put); } catch (e) {} if (!ok) { ta.setRangeText(put, from, end, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); } hold = false;
       if (call && q.params.length) { const c = from + put.length - 1; ta.setSelectionRange(c, c); } help(); }
     function help() { const g = on() ? signature(ta.value, ta.selectionStart) : null; tip.hidden = !g; if (!g) { tip.replaceChildren(); return; } const out = [D.createTextNode(g.n + '(')]; g.params.forEach((p, i) => { if (i) out.push(D.createTextNode(', ')); if (i === g.at) { const b = D.createElement('b'); b.textContent = p; out.push(b); } else out.push(D.createTextNode(p)); }); const d = D.createElement('span'); d.textContent = g.d; tip.replaceChildren(...out, D.createTextNode(')'), d); }
-    ta.addEventListener('input', () => { if (hold) return; show(false); help(); });
+    // one edit the browser can undo; setRangeText is the fallback
+    function edit(q) { ta.focus(); ta.setSelectionRange(q.from, q.to); hold = true; let ok = false; try { ok = q.put ? D.execCommand('insertText', false, q.put) : D.execCommand('delete'); } catch (e) {} if (!ok) { ta.setRangeText(q.put, q.from, q.to, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); } hold = false; ta.setSelectionRange(q.a, q.b); help(); }
+    const caret = () => ta.value.slice(0, ta.selectionStart).split('\n').length;
+    // the first mistake, once the typing rests; a line still being written gets longer
+    function look(late) { clearTimeout(timer); const src = ta.value; if (!check || !on() || !src.trim() || src.length > 60000) { err.replaceChildren(); return; }
+      timer = setTimeout(() => { if (ta.value !== src || !ta.isConnected) return; let f = null; try { f = fault(src, check(src)); } catch (e) {} if (f && !late && D.activeElement === ta && caret() === f.line) { timer = setTimeout(() => { if (ta.value === src) say(f); }, 1600); return; } say(f); }, 700); }
+    function say(f) { if (!f) { err.replaceChildren(); return; } const go = D.createElement('button'), t = D.createElement('span'), start = ta.value.split('\n').slice(0, f.line - 1).reduce((n, l) => n + l.length + 1, 0), line = ta.value.split('\n')[f.line - 1] || ''; go.type = 'button'; go.textContent = 'Line ' + f.line; go.setAttribute('aria-label', 'Go to line ' + f.line); t.textContent = f.message + '.';
+      go.onclick = () => { ta.focus(); ta.setSelectionRange(start, start + line.length); ta.scrollTop = Math.max(0, (f.line - 1) * (parseFloat(getComputedStyle(ta).lineHeight) || 19) - ta.clientHeight / 3); }; err.replaceChildren(go, t);
+      if (f.to) { const fix = D.createElement('button'); fix.type = 'button'; fix.textContent = 'Change to ' + f.to; fix.onclick = () => { const i = where(line, f.word); if (i >= 0) edit({ from: start + i, to: start + i + f.word.length, put: f.to, a: start + i + f.to.length, b: start + i + f.to.length }); look(true); }; err.append(fix); } }
+    ta.addEventListener('input', () => { err.replaceChildren(); look(); if (hold) return; show(false); help(); });
     ta.addEventListener('keyup', (e) => { if (/^(Arrow|Home|End|Page)/.test(e.key) && !S) help(); }); ta.addEventListener('click', () => { close(); help(); });
     ta.addEventListener('scroll', () => { if (S) place(); }); ta.addEventListener('blur', close); addEventListener('resize', close);
     ta.addEventListener('keydown', (e) => {
       if (e.isComposing) return; if ((e.ctrlKey || e.metaKey) && (e.key === ' ' || e.code === 'Space')) { e.preventDefault(); show(true); return; }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '/' || e.code === 'Slash') && on()) { e.preventDefault(); e.stopPropagation(); close(); edit(comment(ta.value, ta.selectionStart, ta.selectionEnd)); return; }
+      if (!S && on() && !e.ctrlKey && !e.metaKey && !e.altKey) { const a = ta.selectionStart, b = ta.selectionEnd;
+        if (e.key === 'Enter' && !e.shiftKey) { const q = newline(ta.value, a, b); if (q.put !== '\n') { e.preventDefault(); e.stopPropagation(); edit(q); } return; }
+        if (e.key === 'Tab' && ta.value.slice(a, b).includes('\n')) { e.preventDefault(); e.stopPropagation(); edit(indent(ta.value, a, b, e.shiftKey)); return; } }
       if (!S || e.ctrlKey || e.metaKey || e.altKey) return; const n = S.items.length, step = { ArrowDown: 1, ArrowUp: -1, PageDown: 6, PageUp: -6 }[e.key];
       if (step) { at = Math.abs(step) === 1 ? (at + step + n) % n : Math.max(0, Math.min(n - 1, at + step)); mark(); } else if ((e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey) take(at); else if (e.key === 'Escape') close(); else { if (/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) close(); return; }
       e.preventDefault(); e.stopPropagation(); });
-    return { close, help: () => { close(); help(); } };
+    return { close, help: () => { close(); help(); err.replaceChildren(); look(true); } };
   }
-  return { suggest, signature, attach, LIST, FN };
+  return { suggest, signature, nearest, fault, comment, indent, newline, attach, LIST, FN };
 }));

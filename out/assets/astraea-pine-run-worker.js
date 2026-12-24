@@ -5421,6 +5421,14 @@ function scriptInputs(source,parser,options){
   try{parser.run('pine',source,bars,{...openOptions(source,bars,3600,{scriptFirst:true,...options}),security:{rows:{}},inputSink:sink,budget:3e6});}catch(_){/* the real run reports it */}
   return sink;
 }
+// A mistake in the writing itself (a name that does not exist, a missing bracket), found on the same made-up candles while the script is typed. What depends
+// on the market, the settings or a library is not said here: the real run says it. null = nothing to say.
+const WRITING=/^(?:Unknown name |Expected |Unexpected |This line needs |"[^"]+" is not declared|(?:ta|math|str|color|input|array|line|label|box|table|strategy|plot)\.\w+ is not supported)/;
+function writingFault(source,parser,options){
+  const bars=Array.from({length:12},(_,i)=>({time:1704067200+i*3600,open:100+i%3,high:103,low:98,close:101-i%2,volume:10}));
+  try{parser.run('pine',source,bars,{...openOptions(source,bars,3600,{scriptFirst:true,...options}),security:{rows:{}},budget:4e5});return null;}
+  catch(e){return e&&e.script&&e.line&&WRITING.test(e.message)?{line:e.line,message:e.message.replace(/ \(line \d+\)$/,'')}:null;}
+}
 const asksForData=source=>/\b(?:indicator|study)\s*\([^\n]*\b(?:timeframe|resolution)\s*=\s*["'][^"']/.test(source)||/\b(?:request\s*\.\s*security(?:_lower_tf)?|security)\s*\(/.test(source);
 function openRequirements(source,bars,parser,baseSec,options){
   if(!asksForData(source))return [];
@@ -5462,7 +5470,7 @@ function runScript(source,bars,parser,baseSec,rows,options){
   if(o.timezone==='America/New_York'&&/\b(?:hour|minute|dayofweek|dayofmonth|session|time\s*\(|timestamp)\b/.test(source))notes.push('Hours and sessions without a timezone are read in New York time, the exchange time TradingView gives these symbols.');
   return result;
 }
-var api={prepare,requirements,savedLibraries,scriptInputs,openRequirements,runScript,loadRequests,marketOf,syminfoOf,resolveMarket,inputTimeframes};if(typeof module==='object'&&module.exports)module.exports=api;else root.AstraeaHTF=api;
+var api={prepare,requirements,savedLibraries,scriptInputs,writingFault,openRequirements,runScript,loadRequests,marketOf,syminfoOf,resolveMarket,inputTimeframes};if(typeof module==='object'&&module.exports)module.exports=api;else root.AstraeaHTF=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 
 delete globalThis.window;

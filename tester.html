@@ -4607,7 +4607,7 @@ async function auditSignals(run,bars,options={}){
   }
   if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
   fill(); axisChoices(); pfFill(); updateContext();
-  if(window.PineHelp)window.PineHelp.attach($('#pineSource'),$('#pineSource').parentElement,function(){return true;});
+  if(window.PineHelp)window.PineHelp.attach($('#pineSource'),$('#pineSource').parentElement,function(){return true;},function(src){return window.AstraeaHTF.writingFault(src,window.MS_SCRIPT,{market:$('#mkt').value,librarySources:readPineDependencies()});});
   var pineEditor=$('#pineSource'),pineGutter=$('#pineLineGutter'),pineCount=$('#pineLineCount'),pineSize=$('#pineSourceSize');
   var pineRows=document.createElement('span'),pineLines=1,pineLH=20,pineWindow=25,pineLastWindow='';
   pineRows.style.display='block';

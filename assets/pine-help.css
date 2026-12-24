@@ -9,3 +9,7 @@
 .pine-sig span { margin-left: 10px; font-family: var(--sans, Inter, system-ui, sans-serif); }
 .sc-docked .pine-sig { flex: none; margin: 0; color: #bbc1d1; } .sc-docked .pine-sig b { color: #fff; }
 @media (pointer: coarse) { .pine-pop > div { min-height: 44px; align-items: center; box-sizing: border-box; } .pine-pop { max-height: 188px; } }
+.pine-err { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0 0; font: 500 12.5px/1.4 var(--sans, Inter, system-ui, sans-serif); color: var(--au-ink-1, var(--au-ink, inherit)); overflow-wrap: anywhere; }
+.pine-err:empty { display: none; } .sc-docked .pine-err { flex: none; margin: 0; color: #f3c2c6; }
+.pine-err button { min-height: 28px; padding: 0 10px; border: 1px solid currentColor; border-radius: 7px; background: transparent; color: inherit; font: 600 12px var(--sans, Inter, system-ui, sans-serif); cursor: pointer; } .pine-err button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (pointer: coarse) { .pine-err button { min-height: 44px; } }

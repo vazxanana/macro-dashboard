@@ -34,3 +34,16 @@ test('the help line follows the caret',()=>{
   assert.equal(sig('plot(ta.ema(close, |').n,'ta.ema');assert.equal(sig('plot(ta.ema(close, |').at,1);assert.equal(sig('plot(ta.ema(close, 5), |').n,'plot');assert.equal(sig('plot(ta.ema(close, 5), |').at,1);
   assert.equal(sig('plot(close, color=|').at,2);assert.equal(sig('plot("a,b", |').at,1);assert.equal(sig('x = 1 + |'),null);assert.equal(sig('f(a, len) =>\n    a\nf(1, |').params[1],'len');assert.equal(sig('math.max(1,2,3,|').at,2);
 });
+const key=(f,s,...m)=>{const a=s.indexOf('|'),t=s.replace('|',''),b=t.indexOf('|')<0?a:t.indexOf('|'),src=t.replace('|',''),q=f(src,a,b,...m),out=src.slice(0,q.from)+q.put+src.slice(q.to);return q.a===q.b?out.slice(0,q.a)+'|'+out.slice(q.a):out.slice(0,q.a)+'|'+out.slice(q.a,q.b)+'|'+out.slice(q.b);};
+test('a writing mistake is found with its line and the name probably meant; market matters are left to the run',()=>{
+  const f=s=>{const src='//@version=6\nindicator("x")\n'+s;return P.fault(src,H.writingFault(src,M,{market:'xau'}));};
+  assert.deepEqual(f('plot(clsoe)'),{line:3,message:'Unknown name "clsoe"',word:'clsoe',to:'close'});assert.equal(f('x = ta.emaa(close, 5)\nplot(x)').to,'ta.ema');assert.equal(f('fastLine = 1\nplot(fastLin)').to,'fastLine');
+  assert.equal(f('plot(close').line,3);assert.equal(f('if close > open\nplot(1)').line,3);assert.equal(f('plot(zzqqyy)').to,null);
+  assert.equal(f('plot(close)'),null);assert.equal(f('x = request.security("FOO:BAR", "D", close)\nplot(x)'),null);assert.equal(f('plot(ta.ema(close, 0))'),null,'a bad length is for the run to say');
+});
+test('code keys: comment, indent, and a new line that keeps or opens the block',()=>{
+  assert.equal(key(P.comment,'a = 1|\nb'),'// a = 1|\nb');assert.equal(key(P.comment,'// a = 1|\nb'),'a = 1|\nb');assert.equal(key(P.comment,'|a\n    b|\nc'),'|// a\n//     b|\nc');assert.equal(key(P.comment,'//@version=6|'),'// //@version=6|');
+  assert.equal(key(P.indent,'|a\n\nb|',false),'|    a\n\n    b|');assert.equal(key(P.indent,'|    a\n  b|',true),'|a\nb|');
+  assert.equal(key(P.newline,'if close > open|'),'if close > open\n    |');assert.equal(key(P.newline,'    x = 1|'),'    x = 1\n    |');assert.equal(key(P.newline,'f(a) =>|'),'f(a) =>\n    |');assert.equal(key(P.newline,'x = if a|'),'x = if a\n    |');
+  assert.equal(key(P.newline,'x = 1|'),'x = 1\n|');assert.equal(key(P.newline,'// if this|'),'// if this\n|');assert.equal(key(P.newline,'else|'),'else\n    |');assert.equal(key(P.newline,'iffy = 2|'),'iffy = 2\n|');
+});

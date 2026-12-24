@@ -18,7 +18,10 @@ async function run(b, w, dark) {
     await ta.pressSequentially('close, '); assert.equal(await sig.locator('b').innerText(), 'length'); await ta.pressSequentially('9'); await ta.press('End'); await ta.press('Enter'); assert.match(await val(), /ta\.ema\(close, 9\)\n$/, 'Enter is a new line when no list is open');
     await ta.pressSequentially('plot(fas'); assert.equal(await pop.locator('b').first().innerText(), 'fast'); await ta.press('Tab'); assert.match(await val(), /plot\(fast$/, 'Tab takes it');
     await ta.press('Control+Space'); assert.ok(await pop.locator('[role=option]').count()); await ta.press('Escape'); assert.equal(await pop.count(), 0); assert.ok(await ta.isVisible(), 'Escape closes the list only');
-    await ta.press('Control+z'); assert.match(await val(), /plot\(fas$/, 'undo works'); };
+    await ta.press('Control+z'); assert.match(await val(), /plot\(fas$/, 'undo works');
+    const err = p.locator('.pine-err'); await ta.fill('//@version=6\nindicator("x")\nplot(clsoe)\n'); await ta.press('Control+End'); await err.locator('button', { hasText: 'Change to close' }).waitFor({ timeout: 6000 }); assert.match(await err.innerText(), /Line 3[\s\S]*Unknown name "clsoe"/); if (SH) await p.screenshot({ path: `${SH}/pine-err-${name}.png` });
+    await err.locator('button', { hasText: 'Change to' }).click(); assert.match(await val(), /plot\(close\)/); await p.waitForTimeout(1200); assert.equal(await err.innerText(), '');
+    await ta.press('Control+End'); await ta.pressSequentially('if close > open'); await ta.press('Enter'); assert.match(await val(), /if close > open\n    $/, 'a new block is indented'); await ta.press('Control+/'); await ta.pressSequentially('x = 1'); await ta.press('Control+/'); assert.match(await val(), /\n    \/\/ x = 1$|\n\/\/     x = 1$/); await ta.press('Control+/'); assert.match(await val(), /\n    x = 1$/); };
   await p.locator('#cp-b-pine').click(); await go(p.locator('#cp-sc-code'), 'charts');
   assert.deepEqual(errs, []); await c.close();
   // Astraea

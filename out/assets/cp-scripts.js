@@ -511,7 +511,7 @@
       ta.setRangeText('    ',a0,b0,'end'); change();
     });
     dlg.addEventListener('input', (ev) => { const ta = ev.target; if (ta && ta.id === 'cp-sc-code' && window.MS_SCRIPT && !ED.id && ED.lang !== 'python' && !/^\s*def\s+\w+\s*\(/m.test(ta.value) && ta.value.length > 40) { const g = window.MS_SCRIPT.guess(ta.value); if (g !== ED.lang) setLang(g); } });
-    if (window.PineHelp && $('#cp-sc-code').after) dlg._help = window.PineHelp.attach($('#cp-sc-code'), $('.code'), () => ED.lang === 'pine');   // suggestions and the help line (assets/pine-help.js)
+    if (window.PineHelp && $('#cp-sc-code').after) dlg._help = window.PineHelp.attach($('#cp-sc-code'), $('.code'), () => ED.lang === 'pine', (src) => window.AstraeaHTF?.writingFault?.(src, window.MS_SCRIPT, contextOf()));   // suggestions and the help line (assets/pine-help.js)
     dlg._setLang = setLang; dlg._msg = msg; dlg._resetConsole = () => { toggleConsole(false); diagnostic(''); }; dlg._gut = gut; addEventListener('resize', () => { if (dlg.open) { gut.k = ''; gut(); } });
   }
   function edit(id, bars, done, baseSec, options={}) {
