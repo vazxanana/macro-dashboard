@@ -24,14 +24,17 @@
  let face=false;
  function font(){if(face||!window.FontFace||!document.fonts)return;face=true;
   document.fonts.add(new FontFace('Urbanist','url(/assets/fonts/urbanist-latin-7981ef90.woff2)',{weight:'200 700',display:'swap',unicodeRange:'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD'}));}
+ // Liquid, the site theme: the two glass looks follow it, on the page's own light or dark side; the four older looks stay a choice
+ const liquid=was.look==='liquid',glass=()=>prefs.mode==='glass'||prefs.mode==='hydrogen';
+ if(liquid)for(const o of mode.options){if(o.value==='glass')o.textContent='Liquid · the site theme';if(o.value==='hydrogen')o.hidden=o.disabled=true;}
  function apply(){
-  document.body.dataset.astraeaMode=prefs.mode;
+  if(liquid&&glass())document.body.dataset.astraeaMode=was.theme==='light'?'hydrogen':'glass';else document.body.dataset.astraeaMode=prefs.mode;
   // the light glass needs the light theme and no site-wide dark look, Smoked glass the dark one; the other looks get back what the page had
-  const light=prefs.mode==='hydrogen',smoke=prefs.mode==='glass';if(light||smoke)font();
+  const light=prefs.mode==='hydrogen'&&!liquid,smoke=prefs.mode==='glass'&&!liquid;if(light||smoke)font();
   if(light)put('look',undefined);put('theme',light?'light':smoke?'dark':was.theme);put('look',smoke?'deep':light?undefined:was.look);
   document.body.dataset.astraeaEffects=prefs.effects;
   document.body.style.setProperty('--astraea-inspector-width',prefs.width+'px');
-  mode.value=prefs.mode;fx.value=prefs.effects;width.value=String(prefs.width);label.value=prefs.width+' px';
+  mode.value=liquid&&glass()?'glass':prefs.mode;fx.value=prefs.effects;width.value=String(prefs.width);label.value=prefs.width+' px';
  }
  function save(){try{localStorage.setItem(key,JSON.stringify({...prefs,v:3}));}catch(e){}}
  mode.addEventListener('change',()=>{prefs=normalize({...prefs,mode:mode.value});apply();save();});

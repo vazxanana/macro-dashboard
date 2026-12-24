@@ -94,16 +94,16 @@ html[data-look="liquid"].lq-still #lq-fx .lq-s { animation: none; }
 @keyframes lq-wipe { from { -webkit-mask-position: 92% 0; mask-position: 92% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
 
 /* smoked glass: the cards let the ink and the smoke through, blurred */
-html:root:root:root:root:root[data-look="liquid"] body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk) {
+html:root:root:root:root:root[data-look="liquid"] body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk):not(.live-hero) {
   background: linear-gradient(165deg, rgba(255, 255, 255, .80) 0%, rgba(250, 251, 251, .64) 46%, rgba(243, 244, 245, .74) 100%) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .38), 0 1px 1px rgba(5, 5, 5, .05), 0 14px 28px -16px rgba(5, 5, 5, .30) !important;
 }
-html:root:root:root:root:root[data-look="liquid"]:is([data-theme="dark"], [data-theme="midnight"]) body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk) {
+html:root:root:root:root:root[data-look="liquid"]:is([data-theme="dark"], [data-theme="midnight"]) body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk):not(.live-hero) {
   background: linear-gradient(165deg, rgba(38, 40, 43, .62) 0%, rgba(17, 18, 19, .66) 50%, rgba(24, 25, 27, .62) 100%) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 0 0 1px rgba(255, 255, 255, .05), 0 22px 44px -26px #000 !important;
 }
 /* the blur itself: never on a card that holds a chart (it would become the frame of the chart's fixed overlays; soft.css says why) */
-html:root:root:root[data-look="liquid"] body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk):not(.chartc):not(:has(canvas)) { -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+html:root:root:root[data-look="liquid"] body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk):not(.live-hero):not(.chartc):not(:has(canvas)) { -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 html[data-look="liquid"] #v-journal .tj-bar { position: relative; z-index: 3; }
 /* pop-ups stand on a page gone smoky, and come up out of the blur */
 html:root:root:root[data-look="liquid"] body dialog::backdrop { background: rgba(108, 111, 115, .42) !important; -webkit-backdrop-filter: blur(16px) grayscale(1) !important; backdrop-filter: blur(16px) grayscale(1) !important; }
@@ -116,5 +116,50 @@ html:root:root:root[data-look="liquid"]:is([data-theme="dark"], [data-theme="mid
 @media (prefers-reduced-motion: reduce) { html[data-look="liquid"] #lq-fx .lq-s { animation: none; } }
 @media (prefers-reduced-transparency: reduce) {
   html[data-look="liquid"] #lq-fx { display: none; }
-  html:root:root:root:root:root:root[data-look="liquid"] body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk) { background: var(--au-solid) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html:root:root:root:root:root:root[data-look="liquid"] body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .cp-kpi, .tj-kp, .tj-card, .tj-pd, .tj-box, .tj-bar, .tj-fp, .tj-cn, .tj-strip, #hs-wk):not(.live-hero) { background: var(--au-solid) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* ── the pages made of glass: Astraea, the Studio, the Toolbox (24 Dec 2026, owner: "keep improving the liquid theme on all pages") ──
+   Their light and dark glass stay as they are built; every fixed colour of theirs has a name (--n-<colour>, --st-, --tb-) that is set here to black, white or grey. */
+html:root:root:root:root[data-look="liquid"] body[data-astraea-mode="glass"] {
+  --n-161e29: #050505; --n-f4f7ff: #f5f5f5; --n-2b3441: #17181a; --n-ffb0b5: #9c9fa3; --n-c4cddb: #a9acb0; --n-86e8c4: #f5f5f5; --n-a9c8ff: #f5f5f5; --n-26303d: #141516; --n-18212d: #0a0a0b;
+  --n-374150: #242628; --n-202a37: #141516; --n-e4eaf4: #dcdddf; --n-bac4d4: #a9acb0; --n-d3dae6: #b9bbbe; --n-9aa6b8: #8b8e92; --n-4b5056: #2a2c2f; --n-efc572: #e0bd72;
+  --st-head: rgba(10,10,11,.6); --st-pane: linear-gradient(165deg, rgba(255,255,255,.08), rgba(255,255,255,0) 60%); --st-lit-ink: #f5f5f5; --st-p-up: #dcdddf; --st-p-sh: none; --st-solid: #17181a; --st-note: #b9bbbe;
+}
+html:root:root:root:root[data-look="liquid"] body[data-astraea-mode="hydrogen"] {
+  --n-161b26: #050505; --n-1d2536: #050505; --n-a92a22: #5f6265; --n-4c5668: #4a4c4f; --n-0a6b49: #050505; --n-d3d8e1: #d9dbdc; --n-e6e9ef: #e7e9ea; --n-f4f6f9: #f6f7f7; --n-dfe3ea: #e2e4e5; --n-d7dbe2: #ebedee; --n-33415f: #050505;
+  --n-f7f8fa: #f8f9f9; --n-eff1f5: #eff1f2; --n-eceff4: #eceeef; --n-c3cad6: #c9cbcd; --n-8a93a3: #8a8d91; --n-7a4e00: #7a5a12; --n-5a6477: #5f6265; --n-545d6e: #5f6265; --n-424b5c: #4a4c4f; --n-2f3a52: #2a2c2f; --n-fbfcfd: #fbfbfb;
+  --st-lit-ink: #050505; --st-p-up: #2a2c2f; --st-p-sh: 0 8px 16px -10px rgba(5,5,5,.6); --st-solid: #f6f7f7; --st-note: #4a4c4f;
+}
+/* the page's own ink and smoke show in place of the blue light and the droplets */
+html:root:root:root:root:root[data-look="liquid"] body[data-astraea-mode]:is([data-astraea-mode="glass"], [data-astraea-mode="hydrogen"]) {
+  background: transparent !important; font-family: var(--au-font) !important; --sans: "DM Sans", "Inter", system-ui, sans-serif; --lab-mono: var(--sans); --au-font: var(--sans); --au-font-ui: var(--sans);
+}
+html[data-look="liquid"] body:is([data-astraea-mode="glass"], [data-astraea-mode="hydrogen"])::before, html[data-look="liquid"] body:is([data-astraea-mode="glass"], [data-astraea-mode="hydrogen"])::after { display: none !important; }
+html:root:root:root:root[data-look="liquid"] body[data-astraea-mode="glass"] #hyperionPanel #hyperionConsole { background: linear-gradient(165deg, #2a2c2f, #141516 45%, #0a0a0b) !important; }
+
+/* the Toolbox: its white is the ink of the side that is on, its panes the smoked glass */
+html[data-look="liquid"][data-glass] { --tb-glow: rgba(255,255,255,.13); --tb-fill: linear-gradient(90deg, rgba(255,255,255,.07), rgba(255,255,255,.2)); --tb-r: 255,255,255; --tb-w: #f5f5f5; --tb-w2: #dcdddf; --tb-on: #050505; --tb-pop: #17181a; --tb-blue: #b9bbbe; }
+html[data-look="liquid"][data-glass][data-theme="light"] { --tb-glow: rgba(5,5,5,.13); --tb-fill: linear-gradient(90deg, rgba(5,5,5,.05), rgba(5,5,5,.17)); --tb-r: 5,5,5; --tb-w: #050505; --tb-w2: #2a2c2f; --tb-on: #ffffff; --tb-pop: #fbfbfb; --tb-blue: #4a4c4f; }
+html:root[data-look="liquid"][data-glass] body .tb-glass { border-radius: 22px; background: linear-gradient(165deg, rgba(38,40,43,.62), rgba(17,18,19,.66) 50%, rgba(24,25,27,.62)); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 0 1px rgba(255,255,255,.05), 0 22px 44px -26px #000; }
+html:root[data-look="liquid"][data-glass][data-theme="light"] body .tb-glass { background: linear-gradient(165deg, rgba(255,255,255,.80), rgba(250,251,251,.64) 46%, rgba(243,244,245,.74)); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.38), 0 1px 1px rgba(5,5,5,.05), 0 14px 28px -16px rgba(5,5,5,.30); }
+html:root[data-look="liquid"][data-glass] body .tb-strip { border-radius: 22px; }
+html:root:root[data-look="liquid"][data-glass] body :is(h1.tb-h1, .tb-big) { font-weight: 600 !important; letter-spacing: -.035em; }
+@media (prefers-reduced-transparency: reduce) { html:root[data-look="liquid"][data-glass] body .tb-glass { background: var(--au-solid) !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+/* Astraea's bars, corners and run button on each side */
+html:root:root:root:root:root[data-look="liquid"] body[data-astraea-native][data-astraea-mode="glass"] .frame > :is(header.top, footer#sbar.sbar):not(#_):not(#__) { background: rgba(8,8,9,.66) !important; }
+html:root:root:root:root:root[data-look="liquid"] body[data-astraea-native][data-astraea-mode="hydrogen"] :is(.frame, #athosGrid, #athosGrid > main, .lab-body):not(#_):not(#__) { background: transparent !important; }
+html:root:root:root:root:root[data-look="liquid"] body[data-astraea-native][data-astraea-mode="hydrogen"] .frame > :is(header.top, footer#sbar.sbar):not(#_):not(#__) { background: rgba(246,247,247,.72) !important; backdrop-filter: blur(22px); }
+html:root:root:root:root:root[data-look="liquid"] body[data-astraea-native][data-astraea-mode="hydrogen"] #app #setup .run-main button:not(#_):not(#__) { background: #050505 !important; color: #ffffff !important; border-color: transparent !important; }
+html:root:root:root:root:root[data-look="liquid"] body[data-astraea-native][data-astraea-mode="glass"] #app :is(#athosTabs, .workspace-context, .run-studio, .studio-evidence, .kpis, #studio, #setup, .card, .panel, #athosGrid > section, #athosGrid > aside, #athosGrid .run-workflow):not(#_):not(#__) { border-radius: 22px !important; }
+
+/* the trading desks keep a green and a red of their own on the light side: here a gain is the strong ink and a loss the grey one, like everywhere else in Liquid */
+html:root:root:root[data-look="liquid"][data-theme="light"] body :is(#v-mosha, #v-eg, #v-msnr, #v-ict, #v-obsidian, .mo-tut, .mo-lv-dlg) { --buy: #050505 !important; --sell: #6c6f73 !important; --buy-ink: #050505 !important; --sell-ink: #6c6f73 !important; }
+html:root:root:root[data-look="liquid"][data-theme="light"] body #v-ict .ms-chip-buy { color: #050505; }
+html:root:root[data-look="liquid"] body #ms-cp-week { --wk-up: var(--au-gain); --wk-dn: var(--au-loss); }
+html:root:root[data-look="liquid"] body .c-pm-v.system { background: var(--au-surface-2) !important; color: var(--au-ink-2) !important; }
+html:root:root:root:root[data-look="liquid"] body #v-ict { --ict-gold-ink: var(--au-ink); --ict-up: var(--au-gain); --ict-dn: var(--au-loss); --ict-line-a: var(--au-ink); }
+/* a calendar without green and red: a winning day is a plain fill, a losing one is hatched, so the two are told apart before the sign is read */
+html:root:root:root[data-look="liquid"] body #v-ict .ict-cal-d:is(.up, .dn) { background-color: color-mix(in srgb, var(--au-ink) calc(7% + var(--heat) * 20%), var(--au-surface)); border-color: var(--au-line-strong); }
+html:root:root:root:root:root[data-look="liquid"] body .mo-cal-d.dn, html:root:root:root:root:root[data-look="liquid"] body #v-ict .ict-cal-d.dn { background-color: var(--au-surface) !important; background-image: repeating-linear-gradient(135deg, var(--au-line-strong) 0 1px, transparent 1px 6px) !important; }
+html:root:root:root:root[data-look="liquid"] body[data-astraea-mode="glass"] :is(.terminal-heading h1, #app h1, .studio-title, #ch-empty h2, .chart-empty h2, .research-welcome h2):not(#_):not(#__) { font-weight: 600 !important; }

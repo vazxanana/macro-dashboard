@@ -26,8 +26,8 @@
   (function () { try { var p = JSON.parse(localStorage.getItem('msPrefs') || 'null'); if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark'; } catch (e) {} })();
 </script>
 <link rel="stylesheet" href="assets/mx-page.css?v=ffbf3f5e1c">
-<link rel="stylesheet" href="assets/astraea-glass.css?v=47f41fb8f1">
-<link rel="stylesheet" href="assets/astraea-hydrogen.css?v=09001cc2be">
+<link rel="stylesheet" href="assets/astraea-glass.css?v=207e8ec9cb">
+<link rel="stylesheet" href="assets/astraea-hydrogen.css?v=359346128a">
 <script src="assets/mx-nav.js?v=72befdf5cd" defer></script>
 <style>
   /* Studio (23 Dec 2026): share the screen, invite members, record, and keep the recordings by category. Page logic: assets/studio.js */
@@ -173,15 +173,18 @@
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
-<link rel="stylesheet" href="/assets/mx-liquid.css?v=a90490f56d">
-<script src="/assets/mx-look.js?v=96630fd462"></script>
+<link rel="stylesheet" href="/assets/mx-liquid.css?v=99919ffa46">
+<script src="/assets/mx-look.js?v=b591097515"></script>
 </head>
 <body data-astraea-native data-astraea-mode="glass">
 <script>
   // the look is Astraea's: Smoked glass, or Hydrogen glass where that was chosen in Astraea's Appearance (key and version: assets/astraea-appearance.js). Each needs its own light or dark ground, so the
   // page holds that whatever the Profile says and leaves the saved choice alone
   (function () {
-    var R = document.documentElement, light = false; try { var a = JSON.parse(localStorage.getItem('astraea.appearance.v1') || 'null'); light = !!a && a.v === 3 && a.mode === 'hydrogen'; } catch (e) {}
+    var R = document.documentElement, light = false;
+    // Liquid, the site theme: its own light or dark side, on the same two glass looks in black, white and grey (assets/mx-liquid.css)
+    if (R.dataset.look === 'liquid') { var side = function () { var m = R.dataset.theme === 'light' ? 'hydrogen' : 'glass'; if (document.body.dataset.astraeaMode !== m) document.body.dataset.astraeaMode = m; }; side(); new MutationObserver(side).observe(R, { attributes: true, attributeFilter: ['data-theme'] }); return; }
+    try { var a = JSON.parse(localStorage.getItem('astraea.appearance.v1') || 'null'); light = !!a && a.v === 3 && a.mode === 'hydrogen'; } catch (e) {}
     var theme = light ? 'light' : 'dark'; document.body.dataset.astraeaMode = light ? 'hydrogen' : 'glass';
     function hold() { if (light ? R.dataset.look !== undefined : R.dataset.look !== 'deep') { if (light) delete R.dataset.look; else R.dataset.look = 'deep'; } if (R.dataset.theme !== theme) R.dataset.theme = theme; if (R.style.colorScheme !== theme) R.style.colorScheme = theme; }
     hold(); new MutationObserver(hold).observe(R, { attributes: true, attributeFilter: ['data-theme', 'data-look', 'style'] });
