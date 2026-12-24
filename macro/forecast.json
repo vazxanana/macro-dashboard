@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-24T15:48:22.000Z",
+ "at": "2026-12-24T16:17:50.000Z",
  "target": "2026-12-28",
  "targetEvent": null,
  "targetType": null,
@@ -21,21 +21,21 @@
    "chg": 0.09,
    "bias": "bear"
   },
-  "dxyProxy": 106.04,
-  "dxy5d": 0.05,
+  "dxyProxy": 106.08,
+  "dxy5d": 0.09,
   "broadUsd20dPct": 1.91,
   "sofrEffrBps": 5,
   "curve10y3m": 0.57,
   "us2y": 4.85,
-  "eu2y": 3.026664969,
-  "usEu2ySpread": 1.82
+  "eu2y": null,
+  "usEu2ySpread": null
  },
  "assets": {
   "gold": {
    "label": "Gold",
    "pUp": 0.494,
    "score": -0.563,
-   "last": 3638.81,
+   "last": 3635.4,
    "expMovePct": 1.38,
    "naiveMovePct": 1.38,
    "volModel": "naive",
@@ -60,7 +60,7 @@
      "name": "Macro composite (TIPS, DXY, seasonal, CB buying, VIX)",
      "dir": "down",
      "w": 2,
-     "detail": "55% gold-supportive, DXY ≈ 106.0; against gold, because real yields and the dollar are"
+     "detail": "55% gold-supportive, DXY ≈ 106.1; against gold, because real yields and the dollar are"
     },
     {
      "k": "rymom",
@@ -103,7 +103,7 @@
    "label": "EUR/USD",
    "pUp": 0.48,
    "score": -0.5,
-   "last": 1.07102,
+   "last": 1.0707,
    "expMovePct": 0.34,
    "naiveMovePct": 0.34,
    "volModel": "naive",
@@ -157,7 +157,7 @@
    "label": "USD/JPY",
    "pUp": 0.578,
    "score": 0.737,
-   "last": 161.962,
+   "last": 162.022,
    "expMovePct": 0.19,
    "naiveMovePct": 0.19,
    "volModel": "naive",
@@ -218,7 +218,7 @@
    "label": "NQ (Nasdaq 100)",
    "pUp": 0.552,
    "score": -0.133,
-   "last": 28088.6,
+   "last": 28119.6,
    "expMovePct": 1.69,
    "naiveMovePct": 1.69,
    "volModel": "naive",
@@ -272,7 +272,7 @@
    "label": "ES (S&P 500)",
    "pUp": 0.538,
    "score": 0,
-   "last": 7435,
+   "last": 7437.3,
    "expMovePct": 1.11,
    "naiveMovePct": 1.11,
    "volModel": "naive",
@@ -347,7 +347,7 @@
    "name": "Macro composite (TIPS, DXY, seasonal, CB buying, VIX)",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "55% gold-supportive, DXY ≈ 106.0; against gold, because real yields and the dollar are",
+   "detail": "55% gold-supportive, DXY ≈ 106.1; against gold, because real yields and the dollar are",
    "weights": {
     "gold": 2
    }
@@ -419,7 +419,7 @@
    "name": "USD 5-day momentum (ICE DXY on OANDA)",
    "cluster": "dollar",
    "vote": 0,
-   "detail": "+0.05 pts in 5 sessions",
+   "detail": "+0.09 pts in 5 sessions",
    "weights": {
     "gold": 1,
     "eurusd": 1,
@@ -589,7 +589,7 @@
    "name": "Veteran: dollar (DXY), 4-week change",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "DXY +2.18% in 4 weeks",
+   "detail": "DXY +2.21% in 4 weeks",
    "weights": {},
    "challenger": true,
    "vs": "dxymom",
@@ -720,33 +720,33 @@
  "press": [
   {
    "src": "MarketWatch",
-   "title": "‘The house feels hostile as we age’: We spent $35,000 making our ‘forever’ home safe for our retirement",
-   "link": "https://www.marketwatch.com/story/the-house-feels-hostile-as-we-age-we-spent-35-000-making-our-forever-home-safe-for-our-retirement-dc9fb13f?mod=mw_rss_topstories",
-   "at": "2026-12-24T15:45:00.000Z"
+   "title": "My daughter, 39, earns $115,000, lives rent-free — and has $30,000 for retirement. Is it too late to catch up?",
+   "link": "https://www.marketwatch.com/story/she-has-no-plans-for-marriage-my-daughter-39-earns-115-000-lives-rent-free-but-only-has-30-000-for-retirement-what-should-she-do-923c358a?mod=mw_rss_topstories",
+   "at": "2026-12-24T16:15:00.000Z"
   },
   {
    "src": "MarketWatch",
-   "title": "Ready to retire? Answer these 5 questions to make sure your life after work is a happy one.",
-   "link": "https://www.marketwatch.com/story/ready-to-retire-answer-these-5-questions-to-make-sure-your-life-after-work-is-a-happy-one-ad372f87?mod=mw_rss_topstories",
-   "at": "2026-12-24T15:35:00.000Z"
+   "title": "Gifting $19,000 tax-free sounds simple — until family expectations and strings attached get in the way",
+   "link": "https://www.marketwatch.com/story/gifting-19-000-tax-free-sounds-simple-until-family-expectations-and-strings-attached-get-in-the-way-fc0ad235?mod=mw_rss_topstories",
+   "at": "2026-12-24T16:04:00.000Z"
   },
   {
    "src": "MarketWatch",
    "title": "The most popular Moneyist column of 2026 came from a man in his 70s working at Walmart",
    "link": "https://www.marketwatch.com/story/the-most-popular-moneyist-column-of-2026-came-from-a-man-in-his-70s-working-at-walmart-f471edcb?mod=mw_rss_topstories",
-   "at": "2026-12-24T15:35:00.000Z"
+   "at": "2026-12-24T16:00:00.000Z"
+  },
+  {
+   "src": "MarketWatch",
+   "title": "I’m the Secret Santa for an unpopular co-worker. Do I buy him a $25 copy of ‘How to Win Friends and Influence People’?",
+   "link": "https://www.marketwatch.com/story/im-the-secret-santa-for-an-unpopular-coworker-do-i-buy-him-a-25-copy-of-how-to-win-friends-and-influence-people-dfbb0625?mod=mw_rss_topstories",
+   "at": "2026-12-24T15:50:00.000Z"
   },
   {
    "src": "BBC",
    "title": "Tobacco giant Imperial Brands set to leave UK stock market in £30bn takeover",
    "link": "https://www.bbc.co.uk/news/articles/crpddvjpyx50o?at_medium=RSS&at_campaign=rss",
    "at": "2026-12-24T15:28:06.000Z"
-  },
-  {
-   "src": "MarketWatch",
-   "title": "This retirement tax move spiked 25% over the past year — but millions still risk missing the Dec. 31 deadline",
-   "link": "https://www.marketwatch.com/story/2-tax-moves-that-millions-of-retirees-still-need-to-make-before-the-dec-31-deadline-c30ed1da?mod=mw_rss_topstories",
-   "at": "2026-12-24T15:22:00.000Z"
   },
   {
    "src": "BBC",
@@ -3417,44 +3417,44 @@
  "sources": {
   "fred:T10YIE": "ok, last 2026-12-23",
   "fred:DGS2": "ok, last 2026-12-22",
-  "fred:DFII10": "ok, last 2026-12-22",
   "fred:DGS10": "ok, last 2026-12-22",
   "fred:BAMLH0A0HYM2": "ok, last 2026-12-22",
+  "fred:DFII10": "ok, last 2026-12-22",
   "fred:T10Y3M": "ok, last 2026-12-23",
-  "fred:VIXCLS": "ok, last 2026-12-23",
-  "fred:VXVCLS": "ok, last 2026-12-23",
-  "fred:DTWEXBGS": "ok, last 2026-12-18",
-  "fred:RRPONTSYD": "ok, last 2026-12-23",
-  "fred:WTREGEN": "ok, last 2026-12-16",
   "fred:WALCL": "ok, last 2026-12-16",
-  "fred:EFFR": "ok, last 2026-12-23",
+  "fred:VIXCLS": "ok, last 2026-12-23",
+  "fred:DTWEXBGS": "ok, last 2026-12-18",
+  "fred:WTREGEN": "ok, last 2026-12-16",
+  "fred:RRPONTSYD": "ok, last 2026-12-23",
+  "fred:VXVCLS": "ok, last 2026-12-23",
   "fred:SWPT": "ok, last 2026-12-16",
   "fred:BSCICP03DEM665S": "ok, last 2024-01-01",
   "fred:SOFR": "ok, last 2026-12-23",
+  "fred:EFFR": "ok, last 2026-12-23",
   "release": "kept from today's earlier run",
-  "ecb:2y": "ok, last 2026-12-23",
-  "bars:gold": "OANDA ok (1400 days)",
+  "ecb:2y": "failed (The operation was aborted due to timeout)",
+  "bars:usdjpy": "OANDA ok (1400 days)",
   "bars:eurusd": "OANDA ok (1400 days)",
-  "bars:nq": "OANDA ok (1400 days)",
+  "bars:gold": "OANDA ok (1400 days)",
+  "bars:usdchf": "OANDA ok (1400 days)",
   "bars:gbpusd": "OANDA ok (1400 days)",
   "bars:es": "OANDA ok (1400 days)",
-  "bars:usdjpy": "OANDA ok (1400 days)",
+  "bars:nq": "OANDA ok (1400 days)",
   "bars:usdcad": "OANDA ok (1400 days)",
-  "bars:usdchf": "OANDA ok (1400 days)",
   "calendar:thisweek": "ok (51 events)",
   "calendar:nextweek": "failed (HTTP 404)",
   "calendar:cache": "using the last good copy for the week that failed (152 cached events)",
   "rss:Fed": "ok (20 items)",
   "rss:BoJ": "ok (50 items)",
   "rss:ECB": "ok (15 items)",
-  "rss:MarketWatch": "ok (10 items)",
-  "rss:BBC business": "ok (50 items)",
-  "rss:Guardian economics": "failed (HTTP 403)",
-  "rss:FT global economy": "ok (25 items)",
-  "rss:FT markets": "ok (25 items)",
-  "rss:FXStreet": "failed (HTTP 403)",
   "rss:CNBC economy": "ok (30 items)",
-  "rss:GDELT": "failed (HTTP 429)",
+  "rss:MarketWatch": "ok (10 items)",
+  "rss:Guardian economics": "failed (HTTP 403)",
+  "rss:FXStreet": "failed (HTTP 403)",
+  "rss:BBC business": "ok (50 items)",
+  "rss:FT markets": "ok (25 items)",
+  "rss:FT global economy": "ok (25 items)",
+  "rss:GDELT": "failed (fetch failed)",
   "news:Finnhub": "skipped: no FINNHUB_KEY secret",
   "news:Marketaux": "skipped: no MARKETAUX_KEY secret",
   "cot": "ok (97 weeks)",
@@ -3606,5 +3606,5 @@
   "label": "AUCTION (no macro edge)",
   "rule": "direction only, long-or-flat: > +0.5 BUY High, +0.25..+0.5 BUY Medium, else AUCTION; a negative score is not a sell (skill test 2007-26: no short edge). Paper reading; nothing trades on it."
  },
- "brief": "Macro strategist, Thu 24 Dec 15:48 UTC, for Mon 28 Dec (UTC day, open to close). Regime: transitional dollar · dollar liquidity rising · normal volatility. Gold: 49% up (base rate 53%; macro tilt down 4 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.38% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±0.34% (20-day average). USD/JPY: 58% up (base rate 56%; macro tilt up 1 pt). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.69% (20-day average). ES (S&P 500): 54% up (base rate 54%; base rate, no macro tilt). Drivers lean up: credit stress, own price trend; against: real yields. Expected move ±1.11% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.52 → AUCTION (no macro edge) (real yield 4w z -0.32, DXY 4w z -1.05, 2Y 13w z -0.09, curve 13w z -0.63; 6-week path -0.75 → -0.75 → -0.99 → -0.31 → -0.47 → -0.52; week to 2026-12-25, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. No high-impact events in the next 5 days on the calendar we could read (next week's calendar is not published yet; it usually appears over the weekend). Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 53% base rate (Brier 0.2489 vs 0.25 for a coin flip, Pesaran-Timmermann 0.53): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.036% on average against 0.895% on other days, but no model turned that into a better forecast."
+ "brief": "Macro strategist, Thu 24 Dec 16:17 UTC, for Mon 28 Dec (UTC day, open to close). Regime: transitional dollar · dollar liquidity rising · normal volatility. Gold: 49% up (base rate 53%; macro tilt down 4 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.38% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±0.34% (20-day average). USD/JPY: 58% up (base rate 56%; macro tilt up 1 pt). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.69% (20-day average). ES (S&P 500): 54% up (base rate 54%; base rate, no macro tilt). Drivers lean up: credit stress, own price trend; against: real yields. Expected move ±1.11% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.52 → AUCTION (no macro edge) (real yield 4w z -0.32, DXY 4w z -1.05, 2Y 13w z -0.09, curve 13w z -0.63; 6-week path -0.75 → -0.75 → -0.99 → -0.31 → -0.47 → -0.52; week to 2026-12-25, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. No high-impact events in the next 5 days on the calendar we could read (next week's calendar is not published yet; it usually appears over the weekend). Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 53% base rate (Brier 0.2489 vs 0.25 for a coin flip, Pesaran-Timmermann 0.53): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.036% on average against 0.895% on other days, but no model turned that into a better forecast."
 }
