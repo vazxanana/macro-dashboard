@@ -515,7 +515,7 @@ export dm(simple int length) =>
     float up = ta.change(high)
     float dn = -ta.change(low)
     [ta.rma(na(up) ? na : up > dn and up > 0 ? up : 0, length), ta.rma(na(dn) ? na : dn > up and dn > 0 ? dn : 0, length)]
-export donchian(int length) => math.avg(ta.lowest(length), ta.highest(length))
+export donchian(int length) => [ta.highest(length), ta.lowest(length), math.avg(ta.highest(length), ta.lowest(length))]
 export eom(simple int length, simple int div = 10000) => ta.sma(div * ta.change(hl2) * (high - low) / volume, length)
 export highestSince(series bool cond, series float source = high) =>
     var float r = na
@@ -633,10 +633,368 @@ export requestVolumeDelta(simple string lowerTimeframe, simple string cumulative
     total := total + run
     [opened, opened + top, opened + low1, total]
 `;
+// Four more libraries that published scripts import often, written here the same way: the public names and the public description, our code.
+const ZIGZAG_LIBRARY=`//@version=6
+library("ZigZag", overlay = true)
+export type Settings
+    float devThreshold = 5.0
+    int depth = 10
+    color lineColor = #2962FF
+    bool extendLast = true
+    bool displayReversalPrice = true
+    bool displayCumulativeVolume = true
+    bool displayReversalPriceChange = true
+    string differencePriceMode = "Absolute"
+    bool draw = true
+    bool allowZigZagOnOneBar = true
+export type Pivot
+    line ln
+    label lb
+    bool isHigh
+    float vol
+    chart.point start
+    chart.point end
+export type ZigZag
+    Settings settings
+    array<Pivot> pivots
+    float sumVol = 0
+    Pivot extend = na
+export newInstance(Settings settings = na) =>
+    Settings used = na(settings) ? Settings.new() : settings
+    ZigZag.new(used, array.new<Pivot>(), 0.0, na)
+export method lastPivot(ZigZag this) =>
+    this.pivots.size() == 0 ? na : this.pivots.last()
+words(Settings s, Pivot p) =>
+    string t = ""
+    if s.displayReversalPrice
+        t += str.tostring(p.end.price, format.mintick)
+    if s.displayReversalPriceChange
+        float gap = p.end.price - p.start.price
+        string size = s.differencePriceMode == "Absolute" ? str.tostring(gap, format.mintick) : str.tostring(gap * 100.0 / p.start.price, format.percent)
+        t += " (" + (gap > 0 ? "+" : "") + size + ")"
+    if s.displayCumulativeVolume
+        t += (t == "" ? "" : "\\n") + str.tostring(p.vol, format.volume)
+    t
+show(Settings s, Pivot p) =>
+    if s.draw
+        bool named = s.displayReversalPrice or s.displayReversalPriceChange or s.displayCumulativeVolume
+        if na(p.ln)
+            p.ln := line.new(p.start, p.end, xloc.bar_time, color = s.lineColor, width = 2)
+        else
+            line.set_first_point(p.ln, p.start)
+            line.set_second_point(p.ln, p.end)
+        if named
+            if na(p.lb)
+                p.lb := label.new(p.end, words(s, p), xloc.bar_time, color = color(na), style = p.isHigh ? label.style_label_down : label.style_label_up, textcolor = s.lineColor)
+            else
+                label.set_point(p.lb, p.end)
+                label.set_text(p.lb, words(s, p))
+    true
+turn(series float source, simple bool isHigh, int length) =>
+    float p = nz(source[length])
+    bool found = bar_index >= length
+    if found
+        for i = 0 to length * 2
+            float other = source[i]
+            if i < length
+                if isHigh ? other > p : other < p
+                    found := false
+                    break
+            if i > length
+                if isHigh ? other >= p : other <= p
+                    found := false
+                    break
+    found ? chart.point.new(time[length], bar_index - length, p) : na
+take(ZigZag this, chart.point at, bool isHigh) =>
+    bool changed = false
+    int count = this.pivots.size()
+    if count == 0
+        Pivot first = Pivot.new(na, na, isHigh, this.sumVol, at, at)
+        this.pivots.push(first)
+        this.sumVol := 0.0
+        changed := true
+    else
+        Pivot last = this.pivots.last()
+        if last.isHigh == isHigh
+            if isHigh ? at.price > last.end.price : at.price < last.end.price
+                if count == 1
+                    last.start := at
+                last.end := at
+                last.vol += this.sumVol
+                this.sumVol := 0.0
+                show(this.settings, last)
+                changed := true
+        else
+            float dev = 100.0 * (at.price - last.end.price) / math.abs(last.end.price)
+            if (isHigh and dev >= this.settings.devThreshold) or (not isHigh and dev <= -this.settings.devThreshold)
+                Pivot next = Pivot.new(na, na, isHigh, this.sumVol, last.end, at)
+                this.sumVol := 0.0
+                show(this.settings, next)
+                this.pivots.push(next)
+                changed := true
+    changed
+export method update(ZigZag this) =>
+    int length = math.max(2, math.floor(this.settings.depth / 2))
+    this.sumVol += nz(volume[length])
+    chart.point top = turn(high, true, length)
+    chart.point bottom = turn(low, false, length)
+    bool changed = false
+    if not na(top)
+        changed := take(this, top, true)
+    if not na(bottom) and (this.settings.allowZigZagOnOneBar or not changed)
+        bool more = take(this, bottom, false)
+        changed := changed or more
+    if this.settings.extendLast and barstate.islast and this.pivots.size() > 0
+        Pivot last = this.pivots.last()
+        bool up = not last.isHigh
+        float edge = up ? high : low
+        chart.point to = chart.point.new(time, bar_index, edge)
+        for i = 0 to length - 1
+            float other = up ? high[i] : low[i]
+            if up ? other > edge : other < edge
+                edge := other
+                to := chart.point.new(time[i], bar_index - i, edge)
+        if na(this.extend)
+            this.extend := Pivot.new(na, na, up, this.sumVol, last.end, to)
+        this.extend.isHigh := up
+        this.extend.start := last.end
+        this.extend.end := to
+        this.extend.vol := this.sumVol
+        show(this.settings, this.extend)
+        changed := true
+    changed
+`;
+const VISIBLE_LIBRARY=`//@version=5
+library("VisibleChart", overlay = true)
+export barIsVisible() => time >= chart.left_visible_bar_time and time <= chart.right_visible_bar_time
+export bars() =>
+    var int count = 0
+    if barIsVisible()
+        count += 1
+    count
+export highBarTime() =>
+    var float top = na
+    var int at = na
+    if barIsVisible() and high >= nz(top, high)
+        top := high
+        at := time
+    at
+export lowBarTime() =>
+    var float bottom = na
+    var int at = na
+    if barIsVisible() and low <= nz(bottom, low)
+        bottom := low
+        at := time
+    at
+export highBarIndex() =>
+    var float top = na
+    var int at = na
+    if barIsVisible() and high >= nz(top, high)
+        top := high
+        at := bar_index
+    at
+export lowBarIndex() =>
+    var float bottom = na
+    var int at = na
+    if barIsVisible() and low <= nz(bottom, low)
+        bottom := low
+        at := bar_index
+    at
+export high() =>
+    var float top = na
+    if barIsVisible() and high >= nz(top, high)
+        top := high
+    top
+export low() =>
+    var float bottom = na
+    if barIsVisible() and low <= nz(bottom, low)
+        bottom := low
+    bottom
+export open() =>
+    var float first = na
+    if time == chart.left_visible_bar_time
+        first := open
+    first
+export close() =>
+    var float last = na
+    if barIsVisible()
+        last := close
+    last
+export volume() =>
+    var float total = 0.0
+    if barIsVisible()
+        total += nz(volume)
+    total
+export ohlcv() =>
+    var float o = na
+    var float h = na
+    var float l = na
+    var float c = na
+    var float v = 0.0
+    if barIsVisible()
+        o := na(o) ? open : o
+        h := math.max(nz(h, high), high)
+        l := math.min(nz(l, low), low)
+        c := close
+        v += nz(volume)
+    [o, h, l, c, v]
+export chartXTimePct(series float pct) => chart.left_visible_bar_time + int((chart.right_visible_bar_time - chart.left_visible_bar_time) * pct / 100)
+export chartYPct(series float pct) =>
+    [o, h, l, c, v] = ohlcv()
+    l + (h - l) * pct / 100
+`;
+const AVERAGES_LIBRARY=`//@version=5
+library("ConditionalAverages")
+export avgWhen(series float source, series bool condition) =>
+    var float total = 0.0
+    var int count = 0
+    if condition and not na(source)
+        total += source
+        count += 1
+    count > 0 ? total / count : na
+export avgWhenLast(series float source, series bool condition, simple int count) =>
+    var array<float> kept = array.new_float()
+    if condition
+        array.push(kept, source)
+        if array.size(kept) > count
+            array.shift(kept)
+    array.avg(kept)
+export avgWhenInLast(series float source, series bool condition, simple int length) =>
+    math.sum(condition ? nz(source) : 0.0, length) / math.sum(condition ? 1 : 0, length)
+export avgSince(series float source, series bool condition) =>
+    var float total = na
+    var int count = 0
+    if condition
+        total := source
+        count := 1
+    else if not na(total)
+        total += source
+        count += 1
+    count > 0 ? total / count : na
+`;
+const ALLTIME_LIBRARY=`//@version=5
+library("AllTimeHighLow")
+export hi(series float source = high) =>
+    var float top = source
+    top := math.max(nz(source, top), nz(top, source))
+    top
+export lo(series float source = low) =>
+    var float bottom = source
+    bottom := math.min(nz(source, bottom), nz(bottom, source))
+    bottom
+`;
+const SERIES_LIBRARY=`//@version=5
+library("getSeries")
+export whenSince(series float src, series bool when, simple int length) =>
+    var array<float> kept = array.new_float()
+    if when
+        array.push(kept, src)
+        if array.size(kept) > length
+            array.shift(kept)
+    kept
+export rollOnTimeWhen(series float src, simple int timeWindow, series bool cond = true, simple int minBars = 1) =>
+    var array<float> kept = array.new_float()
+    var array<int> times = array.new_int()
+    if cond
+        array.push(kept, src)
+        array.push(times, time)
+    while array.size(times) > minBars and time - array.first(times) >= timeWindow
+        array.shift(times)
+        array.shift(kept)
+    kept
+`;
+const RATING_LIBRARY=`//@version=5
+library("TechnicalRating")
+side(series bool buy, series bool sell) => buy ? 1.0 : sell ? -1.0 : 0.0
+against(series float ma) => na(ma) or na(close) ? na : ma == close ? 0.0 : ma < close ? 1.0 : -1.0
+middle(int length) => math.avg(ta.lowest(length), ta.highest(length))
+export calcRatingAll() =>
+    array<float> m = array.new_float()
+    float s10 = ta.sma(close, 10)
+    float s20 = ta.sma(close, 20)
+    float s30 = ta.sma(close, 30)
+    float s50 = ta.sma(close, 50)
+    float s100 = ta.sma(close, 100)
+    float s200 = ta.sma(close, 200)
+    float e10 = ta.ema(close, 10)
+    float e20 = ta.ema(close, 20)
+    float e30 = ta.ema(close, 30)
+    float e50 = ta.ema(close, 50)
+    float e100 = ta.ema(close, 100)
+    float e200 = ta.ema(close, 200)
+    float h9 = ta.hma(close, 9)
+    float vw = ta.vwma(close, 20)
+    float conversion = middle(9)
+    float base = middle(26)
+    float span1 = math.avg(conversion, base)[25]
+    float span2 = middle(52)[25]
+    array.push(m, against(s10))
+    array.push(m, against(s20))
+    array.push(m, against(s30))
+    array.push(m, against(s50))
+    array.push(m, against(s100))
+    array.push(m, against(s200))
+    array.push(m, against(e10))
+    array.push(m, against(e20))
+    array.push(m, against(e30))
+    array.push(m, against(e50))
+    array.push(m, against(e100))
+    array.push(m, against(e200))
+    array.push(m, against(h9))
+    array.push(m, against(vw))
+    bool cloudBuy = span1 > span2 and close > span1 and close > base and conversion > base
+    bool cloudSell = span1 < span2 and close < span2 and close < base and conversion < base
+    array.push(m, na(span1) or na(span2) ? na : side(cloudBuy, cloudSell))
+    float mas = array.avg(m)
+    array<float> o = array.new_float()
+    float trend = ta.ema(close, 50)
+    bool up = close > trend
+    bool down = close < trend
+    float rsi = ta.rsi(close, 14)
+    float k = ta.sma(ta.stoch(close, high, low, 14), 3)
+    float d = ta.sma(k, 3)
+    float cci = ta.cci(close, 20)
+    [plus, minus, adx] = ta.dmi(14, 14)
+    float ao = ta.sma(hl2, 5) - ta.sma(hl2, 34)
+    float mom = ta.mom(close, 10)
+    [macdLine, signalLine, histLine] = ta.macd(close, 12, 26, 9)
+    float rk = ta.sma(ta.stoch(rsi, rsi, rsi, 14), 3)
+    float rd = ta.sma(rk, 3)
+    float wr = ta.wpr(14)
+    float power = ta.ema(close, 13)
+    float bull = high - power
+    float bear = low - power
+    float bp = close - math.min(low, close[1])
+    float tr1 = math.max(high, close[1]) - math.min(low, close[1])
+    float uo = 100.0 * (4.0 * math.sum(bp, 7) / math.sum(tr1, 7) + 2.0 * math.sum(bp, 14) / math.sum(tr1, 14) + math.sum(bp, 28) / math.sum(tr1, 28)) / 7.0
+    array.push(o, na(rsi[1]) ? na : side(rsi < 30 and rsi > rsi[1], rsi > 70 and rsi < rsi[1]))
+    array.push(o, na(d[1]) ? na : side(k < 20 and d < 20 and k > d and k[1] < d[1], k > 80 and d > 80 and k < d and k[1] > d[1]))
+    array.push(o, na(cci[1]) ? na : side(cci < -100 and cci > cci[1], cci > 100 and cci < cci[1]))
+    array.push(o, na(adx) or na(plus[1]) ? na : side(adx > 20 and plus[1] < minus[1] and plus > minus, adx > 20 and plus[1] > minus[1] and plus < minus))
+    array.push(o, na(ao[1]) ? na : side((ao > 0 and ao[1] <= 0) or (ao > 0 and ao[1] > 0 and ao > ao[1] and ao[2] > ao[1]), (ao < 0 and ao[1] >= 0) or (ao < 0 and ao[1] < 0 and ao < ao[1] and ao[2] < ao[1])))
+    array.push(o, na(mom[1]) ? na : side(mom > mom[1], mom < mom[1]))
+    array.push(o, na(signalLine) ? na : side(macdLine > signalLine, macdLine < signalLine))
+    array.push(o, na(rd[1]) ? na : side(down and rk < 20 and rd < 20 and rk > rd and rk[1] < rd[1], up and rk > 80 and rd > 80 and rk < rd and rk[1] > rd[1]))
+    array.push(o, na(wr[1]) ? na : side(wr < -80 and wr > wr[1], wr > -20 and wr < wr[1]))
+    array.push(o, na(bear[1]) ? na : side(up and bear < 0 and bear > bear[1], down and bull > 0 and bull < bull[1]))
+    array.push(o, na(uo) ? na : side(uo > 70, uo < 30))
+    float others = array.avg(o)
+    float total = na(mas) ? others : na(others) ? mas : (mas + others) / 2
+    [total, others, mas]
+export ratingStatus(series float ratingValue, simple float strongBound = 0.5, simple float weakBound = 0.1) =>
+    ratingValue < -strongBound ? "Strong Sell" : ratingValue < -weakBound ? "Sell" : ratingValue > strongBound ? "Strong Buy" : ratingValue > weakBound ? "Buy" : "Neutral"
+export countRising(series float plotValue) =>
+    float size = math.abs(plotValue)
+    var int count = 0
+    count := size == 0 or na(size) ? 0 : size >= nz(size[1]) ? math.min(5, count + 1) : math.max(1, count - 1)
+    count
+`;
+const OWN_LIBRARIES={'TradingView/ta':TA_LIBRARY,'TradingView/ZigZag':ZIGZAG_LIBRARY,'PineCoders/VisibleChart':VISIBLE_LIBRARY,'PineCoders/ConditionalAverages':AVERAGES_LIBRARY,'PineCoders/AllTimeHighLow':ALLTIME_LIBRARY,'PineCoders/getSeries':SERIES_LIBRARY,'TradingView/TechnicalRating':RATING_LIBRARY};
 function withLibraries(source,given){
   const out={...(given||{})};
-  for(const m of source.matchAll(/^\s*import\s+(TradingView\/ta\/\d+)\b/gm))if(typeof out[m[1]]!=='string'){out[m[1]]=TA_LIBRARY;out[' own']=true;}
-  const own=out[' own'];delete out[' own'];return {sources:out,own:!!own};
+  const own=[];
+  for(const m of source.matchAll(/^\s*import\s+((\w+\/\w+)\/\d+)\b/gm))if(typeof out[m[1]]!=='string'&&Object.hasOwn(OWN_LIBRARIES,m[2])){out[m[1]]=OWN_LIBRARIES[m[2]];if(!own.includes(m[2]))own.push(m[2]);}
+  return {sources:out,own};
 }
 function openOptions(source,bars,baseSec,options){
   const libs=withLibraries(source,options?.librarySources),o=contract(bars,{...options,librarySources:libs.sources}),sym=o.syminfo||syminfoOf(o.market),inputs={...(o.inputs||{})};
@@ -679,7 +1037,8 @@ function runScript(source,bars,parser,baseSec,rows,options){
   }
   const notes=result.notes||(result.notes=[]);
   if(result.strategy&&o.assumed.length)notes.push('Contract used: '+o.assumed.join(', ')+', as TradingView has for spot and CFD symbols; amounts are in '+(o.syminfo.currency||'the quote currency')+'.');
-  if(o.ownLibrary)notes.push('TradingView/ta runs from this site’s own version of that library. Paste its source under Pine library dependencies to use the original.');
+  if(o.ownLibrary.length)notes.push(o.ownLibrary.join(' and ')+(o.ownLibrary.length>1?' run':' runs')+' from this site’s own version of '+(o.ownLibrary.length>1?'those libraries':'that library')+'. Paste the source under Pine library dependencies to use the original.');
+  if(o.ownLibrary.includes('PineCoders/VisibleChart')||/\bchart\s*\.\s*(?:left|right)_visible_bar_time\b/.test(source))notes.push('The visible chart is read as all the candles loaded here, not the part on the screen.');
   if(o.timezone==='America/New_York'&&/\b(?:hour|minute|dayofweek|dayofmonth|session|time\s*\(|timestamp)\b/.test(source))notes.push('Hours and sessions without a timezone are read in New York time, the exchange time TradingView gives these symbols.');
   return result;
 }

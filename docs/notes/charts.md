@@ -2219,3 +2219,23 @@ Owner: "i mean be able to place limits sl tp modify etc". Placing a limit with i
 
 ## Charts Pro: Pine drawings of width 0, and the editor's error told once (24 Dec 2026)
 Owner (a picture of the editor's error): "fix these". The Pine engine refused a drawing width outside 1-10, so a script whose box or line has width 0 (a common way to hide a border) did not run. `penWidth` in `assets/ms-script.js` now takes 0 (nothing drawn: `cp-pine-draw.js` skips the stroke and keeps a box's fill), na (the default, 1) and anything above 10 (capped at 10); a width that is not a number is still an error. In the editor a Pine error is written once, in the console, with "Go to line N" and "Fix with AI" as two equal small buttons; the line above it only says where the check stopped. The docked editor is dark in both themes, so its buttons no longer take a colour from the page: Save (dark theme) and the buttons under the mouse (light theme) could not be read.
+
+## Pine: more published scripts run (24 Dec 2026)
+24 Dec 2026, owner: "now improve the pine to avoid issues so he can run any code and run any indicator and strategy". Measured first: 2,290
+Pine scripts taken from published packages (kept outside the repository, their licences are their own) and 140 scripts that ship with
+TradingView. Before: 569 of the 2,290 stopped. After: 466 stop, and what is left is broken text (a snippet cut off in the middle, other languages),
+scripts TradingView refuses too, and libraries without their source. Of TradingView's own 140, 137 run, each in about 6 seconds or less on 5,000 candles.
+The three left need open interest, volume data in a form this test feed lacks, or a library whose source is not here (TradingView/ValueAtTime).
+- **Reading**: text between three quote marks and text that wraps onto the next line (`pineText`, before the code is split into lines);
+  several statements after `=>`; `chart.point[]`; `var array<bool>` in v6 (it was read as a bool and refused); every published argument
+  name (`PINE_ARGS`).
+- **Values**: sorting text and objects, a slice that is a window on its list, matrix questions and symmetric eigenvalues, `str.format` with
+  lists, number patterns inside words, dates that roll over, `bars_back` of `time()`, a fractional length counted in whole candles as
+  TradingView does, `Type.copy(x)`. **A date in text without a zone was read in the zone of the member's computer; it is UTC now.** `text += …` gave an empty text.
+- **Strategies**: pyramiding above 100, `trail_offset = 0`, an order of zero or less (skipped, with a note), `use_bar_magnifier` without smaller
+  candles (runs on the chart's candles, with a note).
+- **Libraries of our own**, beside TradingView/ta: TradingView/ZigZag, TradingView/TechnicalRating, PineCoders/VisibleChart, ConditionalAverages, AllTimeHighLow and
+  getSeries. Written from their public names, not copied; a pasted source always wins and a note says ours is in use.
+- **na**: reading a list or an object that is na gives na with a note instead of stopping. TradingView stops there.
+- Unchanged: the future is never shown to match a chart; no feed reads na and is named; the plain engine (no `openScripts`) keeps its refusals.
+Cannot run: invite-only scripts, a library without its source, footprint data. Tests: `tests/pine-any-script.test.cjs`.
