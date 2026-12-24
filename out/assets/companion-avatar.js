@@ -676,31 +676,36 @@ function mountCoach(root,pet,panel,badge,voice){
   clear();item=this.research?.observe(item,run)||item;choose(item);return answerIdea(item,'overview');
  },dispose(){clear();cleanup();observer.disconnect();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',clear);}};return desk;
 }
-// The pets' body is the glass bubbles (22 Dec 2026, owner: "The bubbles make it the new skin of the pets"), one glass tint each. The drawn body stays
-// underneath: it shows while the bubbles load, where WebGL is missing, and when the reader picks "Original" (kept in this browser only).
+// The pets' body is moving ink and smoke with sharp eyes (24 Dec 2026, owner: "his skin, make like Moving ink and smoke with sharp eyes"); the "Skin"
+// button goes on to the glass bubbles (the skin of 22 Dec) and to the drawn body. The drawn body stays underneath: it shows while the skin loads and
+// where WebGL is missing. The choice is kept in this browser only.
 let bubbles;
 function loadBubbles(){
  return bubbles||=new Promise(done=>{if(window.AureumMolecule)return done(true);const s=document.createElement('script');s.src='/assets/glass-molecule.js';s.onload=()=>done(true);s.onerror=()=>{bubbles=null;done(false);};document.head.append(s);});
 }
 function mountSkin(root,pet,badge){
- const key='aureum.pet.skin.v1',tint={saturn:[.27,.46,.75],hyperion:[.50,.34,.80],atassa:[.20,.58,.68]}[root.dataset.companion]||[.27,.46,.75];
+ const key='aureum.pet.skin.v2',SKINS=['ink','bubbles','original'],tint={saturn:[.27,.46,.75],hyperion:[.50,.34,.80],atassa:[.20,.58,.68]}[root.dataset.companion]||[.27,.46,.75];
  const button=document.createElement('button');button.type='button';button.className='ac-skin';badge.append(button);
- let glass=true,body=null,gone=false;try{glass=localStorage.getItem(key)!=='original';}catch{}
+ let skin='ink',bodies=[],gone=false,turn=0;try{const kept=localStorage.getItem(key);if(SKINS.includes(kept))skin=kept;}catch{}
  const read=()=>({mood:root.dataset.mood,x:parseFloat(root.style.getPropertyValue('--ac-gaze-x'))||0,y:-(parseFloat(root.style.getPropertyValue('--ac-gaze-y'))||0),quiet:root.dataset.petMotion==='quiet'});
- function drop(){body?.stop();body=null;delete root.dataset.petSkin;}
+ const say=()=>{button.textContent='Skin: '+skin;};
+ function drop(){for(const b of bodies)b.stop();bodies=[];delete root.dataset.petSkin;}
  async function wear(){
-  button.textContent=glass?'Skin: bubbles':'Skin: original';
-  if(!glass)return drop();
-  if(body||!await loadBubbles()||gone||!glass||body||!pet.isConnected)return;
-  const size=Math.max(96,Math.min(150,Math.round(pet.getBoundingClientRect().width||96)));
-  try{body=window.AureumMolecule(pet,{size,tint,read,lost(){body=null;delete root.dataset.petSkin;}});}catch{body=null;}
-  if(body)root.dataset.petSkin='glass';
+  const mine=++turn;say();drop();
+  if(skin==='original'||!await loadBubbles()||gone||mine!==turn||!pet.isConnected)return;
+  // he stands twice: on the page, and in the greeting of his window
+  for(const host of [pet,root.querySelector('.ac-self')]){
+   if(!host)continue;const size=host===pet?Math.max(96,Math.min(150,Math.round(pet.getBoundingClientRect().width||96))):150;
+   let b=null;try{b=window.AureumMolecule(host,{size,tint,read,ink:skin==='ink',lost(){if(mine===turn)drop();}});}catch{}
+   if(b)bodies.push(b);else return drop();
+  }
+  root.dataset.petSkin=skin==='ink'?'ink':'glass';
  }
- button.onclick=()=>{glass=!glass;try{localStorage.setItem(key,glass?'bubbles':'original');}catch{}wear();};
- button.textContent=glass?'Skin: bubbles':'Skin: original';
+ button.onclick=()=>{skin=SKINS[(SKINS.indexOf(skin)+1)%SKINS.length];try{localStorage.setItem(key,skin);}catch{}wear();};
+ say();
  // after the page has settled: the pet is never the reason a page waits
  const later=window.requestIdleCallback?requestIdleCallback(wear,{timeout:2500}):setTimeout(wear,900);
- return {look(){body?.look();},dispose(){gone=true;(window.cancelIdleCallback||clearTimeout)(later);drop();}};
+ return {look(){for(const b of bodies)b.look();},dispose(){gone=true;(window.cancelIdleCallback||clearTimeout)(later);drop();}};
 }
 function attach(root,pet,panel,api,user){
  if(!root||!pet||!panel||root.dataset.moodBound)return null;

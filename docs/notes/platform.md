@@ -1873,11 +1873,12 @@ A hundred everyday sentences were tried: about 6 in 10 found no answer of its ow
   the reader's own hour and the quick commands; afterwards they wait behind the + (`.ac-more`, `data-commands`). His replies are plain text, the reader's are
   bubbles; the send, stop and + buttons stand inside one round field; "Ready" is not shown (`data-quiet`). A new part of the window takes `--w-*`, never a
   colour of its own. Astraea's panel (`#hyperionPanel`) keeps its own look.
-  Then ("Continue and better design") **his sky** (`.ac-sky`, "His sky" at the end of the stylesheet): a night made from the page's accent behind the header and
-  the tabs, deep enough for the living creature and the greeting before the first word, drawn up to the tabs once the talk starts. What stands on it is white in
-  every theme. The first commands are tiles with a drawing (`ICONS`), his face stands beside each reply, and a price sentence is drawn as a card (`priceCard`:
-  price, change, where it stands in the day's range); the sentence itself stays for a screen reader and for "Copy latest reply".
-  Then ("much better but better design") **"Dawn"**, the last block: the night ends in a lit atmosphere whose glow falls on the page below; each companion has
-  the light of its own body (`--n1`, `--n2`), and what you write, the send button and the tiles' badges wear it. Under the greeting two live facts from `mood()`:
-  gold and the session that is open or next (`lookAround`, `.ac-glance`; nothing shows when they cannot be read). Stars and the shooting star keep still with
-  reduced motion or "Quiet FX".
+  Then ("Continue and better design", "use liquid glass smoke theme from the accounts theme") the window became **smoked glass** (the last block of the
+  stylesheet): the Liquid theme's black, white and grey (`assets/mx-liquid.css`) on every page and in every look, a blurred pane, two smoke textures that drift
+  inside it (`.ac-sky`) and a drop of ink that trails the pointer (`.ac-ink`). A gain is the strong ink and a loss the grey one, always with its sign. The first
+  commands are tiles with a drawing (`ICONS`), under the greeting stand two live facts from `mood()` (`lookAround`, `.ac-glance`; nothing shows when they cannot be
+  read), his face stands beside each reply, and a price sentence is drawn as a card (`priceCard`); the sentence stays for a screen reader and "Copy latest reply".
+- **His skin is moving ink and smoke with sharp eyes** (24 Dec 2026, owner): `INK` in `assets/glass-molecule.js`, a flat shader drawn on the page and in the greeting,
+  on Astraea too (the pets are shared). Smoke is dark on a light page and pale on a dark one, with a trace of the pet's own colour; the eyes blink, follow the pointer,
+  close to slits asleep, turn green on a result and red on a fault. The "Skin" button goes on to the bubbles and the original (`aureum.pet.skin.v2`, so everyone starts
+  on ink once). It is light enough to run without a graphics card; still with reduced motion or "Quiet FX".
