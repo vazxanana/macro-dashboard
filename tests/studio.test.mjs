@@ -90,6 +90,11 @@ test('Studio is in the menu of every page that has one, for signed-in members (o
   } assert.match(fs.readFileSync('assets/tester-link.js', 'utf8'), /\[data-studio\]/);
 });
 
+test('a guest says they are lost: the host hears it, the other guests do not', () => {
+  const x = rig(); x.r.join(9, O); x.r.join(1, M(1)); x.r.join(2, M(2)); const before = x.to(2, 'state').length; x.say(1, { t: 'me', feel: 'lost' }); assert.equal(x.to(9, 'state').at(-1).feel, 'lost'); assert.equal(x.to(2, 'state').length, before);
+  x.say(1, { t: 'me', feel: '<b>' }); assert.equal(x.to(9, 'state').at(-1).feel, '', 'two words only'); x.say(1, { t: 'me', feel: 'lost', hand: true }); x.say(9, { t: 'low', id: 1 }); assert.deepEqual([x.r.peers.get(1).feel, x.r.peers.get(1).hand], ['', false], 'cleared by the host');
+});
+
 test('a question about a price: its signs and its thousands arrive as typed (23 Dec 2026)', async () => {
   const { createRequire } = await import('node:module'), { answers } = createRequire(import.meta.url)('../assets/studio.js');
   assert.deepEqual(answers('Above 4,000, Below 4,000'), ['Above 4,000', 'Below 4,000']); assert.deepEqual(answers('Buy, Sell,Wait'), ['Buy', 'Sell', 'Wait']); assert.deepEqual(answers('1,2,3'), ['1', '2', '3']);
@@ -100,10 +105,34 @@ test('call the trade: the host says what was right, each guest hears only their 
   const x = rig(); x.r.join(9, O); x.r.join(1, M(1)); x.r.join(2, M(2)); const ask = () => x.say(9, { t: 'ask', q: 'Now?', a: ['Buy', 'Sell', 'Wait'] }), last = (id) => x.to(id, 'poll').at(-1);
   x.say(9, { t: 'right', i: 0 }); assert.equal(x.r.calls.length, 0, 'no question yet'); ask(); x.say(1, { t: 'vote', i: 0 }); x.say(1, { t: 'right', i: 0 }); assert.equal(x.r.poll.done, false, 'only the host says it'); for (const i of [3, -1, '0', null]) x.say(9, { t: 'right', i }); assert.equal(x.r.poll.right, undefined);
   x.say(9, { t: 'right', i: 0 }); assert.deepEqual([last(1).right, last(1).score, last(1).done], [0, { ok: 1, of: 1 }, true]); assert.deepEqual(last(2).score, { ok: 0, of: 0 }, 'did not answer: not counted'); assert.equal(last(9).score, undefined, 'the host gets no scores by name');
-  x.say(9, { t: 'right', i: 1 }); assert.deepEqual(last(1).score, { ok: 0, of: 1 }, 'corrected, not counted twice'); ask(); assert.equal(last(1).right, undefined); x.say(1, { t: 'vote', i: 2 }); x.say(2, { t: 'vote', i: 1 }); x.say(9, { t: 'asked' }); x.say(9, { t: 'right', i: 2 }); assert.deepEqual([last(1).score, last(2).score], [{ ok: 1, of: 2 }, { ok: 0, of: 1 }]);
+  assert.ok(last(9).k && last(1).k === undefined, 'only the host gets the number of the question'); x.say(9, { t: 'right', i: 1 }); assert.deepEqual(last(1).score, { ok: 0, of: 1 }, 'corrected, not counted twice'); ask(); assert.equal(last(1).right, undefined); x.say(1, { t: 'vote', i: 2 }); x.say(2, { t: 'vote', i: 1 }); x.say(9, { t: 'asked' }); x.say(9, { t: 'right', i: 2 }); assert.deepEqual([last(1).score, last(2).score], [{ ok: 1, of: 2 }, { ok: 0, of: 1 }]);
   x.say(9, { t: 'bye' }); assert.equal(x.r.calls.length, 0, 'gone with the session');
 });
 test('both windows close a question the same way, and say so when it did not get through (23 Dec 2026)', () => {
   const s = fs.readFileSync('assets/studio.js', 'utf8'); assert.equal(s.split("L.send({ t: 'asked' })").length, 2, 'one place sends it'); assert.equal(s.split('closeIt()').length, 3);
   let said = ''; const run = (ok) => { said = ''; new Function('L', 'say', s.match(/const closeIt = .*/)[0] + ' closeIt();')({ send: () => ok }, (t) => { said = t; }); return said; }; assert.equal(run(true), ''); assert.match(run(false), /still open/);
+});
+
+test('the trades called so far: each guest their own answer, never the others\'', () => {
+  const sent = [], r = new StudioRoom({ now: () => 5, send: (id, m) => sent.push([id, m]) }); r.calls = [{ q: 'Here?', a: ['Buy', 'Sell'], right: 1, by: new Map([['u1', 0]]) }];
+  assert.deepEqual(r.past('u1'), { t: 'past', list: [{ q: 'Here?', a: 'Sell', mine: 'Buy' }] }); assert.deepEqual(r.past('u2').list, [{ q: 'Here?', a: 'Sell', mine: null }]); assert.ok(!JSON.stringify(r.past('u2')).includes('u1'));
+});
+
+test('the practice score: first tries of Buy, Sell and Wait only, and no trend from a few', () => {
+  const W = ['Buy', 'Sell', 'Wait'], c = (r, m, at, a = W) => ({ s: at, a, r, first: m == null ? undefined : { m, at } }), few = P.score([{ id: 'a', title: 'A', calls: [c(0, 0, 2), c(1, 0, 1), c(2, null, 3), c(0, 0, 4, ['Up', 'Down', 'Flat']), { s: 9, a: W }] }, { id: 'b', title: 'B' }]);
+  assert.deepEqual([few.ok, few.of, few.last, few.habit], [1, 2, null, null]); assert.deepEqual(few.by.map((x) => [x.ok, x.of]), [[1, 1], [0, 1], [0, 0]]); assert.equal(few.missed[0].s, 1); assert.equal(P.score([]).of, 0);
+  const many = P.score([{ id: 'a', title: 'A', calls: Array.from({ length: 20 }, (x, i) => c(1, i < 8 ? 0 : 1, i)) }]); assert.deepEqual(many.last, [10, 2]); assert.deepEqual(many.habit, { w: 'Buy', n: 8, of: 8 }); assert.equal(many.missed.length, 5); assert.equal(many.missed[0].s, 7, 'the newest first');
+});
+
+test('trades inside a video file: found again, the video untouched, and nothing private goes along', async () => {
+  const F = req('../assets/studio-file.js'), W = ['Buy', 'Sell', 'Wait'], r = { title: 'Gold', cat: 'Lectures', note: 'secret note', chat: [{ n: 'ann', v: 'secret chat', s: 11 }], trim: { from: 10000, ms: 20000 }, marks: [{ s: 5, t: 'Before' }, { s: 12, t: 'Entry' }], calls: [{ s: 4, q: 'Q', a: W, r: 0, rs: 6 }, { s: 12, q: 'Q', a: W, r: 1, rs: 15, first: { m: 0, at: 1 } }, { s: 13, q: 'Q', a: W }] }, d = P.pack(r);
+  assert.deepEqual(d, { v: 1, title: 'Gold', cat: 'Lectures', calls: [{ s: 2, q: 'Q', a: W, r: 1, rs: 5 }], marks: [{ s: 2, t: 'Entry' }] }); const video = Buffer.alloc(300, 7);
+  for (const type of ['video/webm', 'video/mp4']) { const b = F.tag(new Blob([video], { type }), d), u = await F.untag(b), extra = Buffer.from(await b.arrayBuffer()).subarray(300); assert.deepEqual(u.data, d); assert.equal(u.blob.type, type); assert.deepEqual(Buffer.from(await u.blob.arrayBuffer()), video); assert.ok(!extra.includes('secret')); if (type === 'video/mp4') assert.deepEqual([extra.readUInt32BE(0), extra.subarray(4, 8).toString()], [extra.length, 'uuid']); else assert.deepEqual([extra[0], extra[1], extra.readUInt32BE(5)], [0xEC, 1, extra.length - 9]); }
+  const plain = new Blob([video], { type: 'video/webm' }); assert.equal((await F.untag(plain)).data, null); assert.equal((await F.untag(new Blob([video, 'x'.repeat(8), 'AUREUMv1']))).data, null, 'a false mark');
+  assert.deepEqual(P.unpack(d, 20).calls, d.calls); assert.deepEqual(P.unpack({ title: 5, marks: 'x', calls: [null, { s: 1, a: W, r: 9, rs: 2 }, { s: 3, a: W, r: 0, rs: 2 }, { s: 99, a: W, r: 0, rs: 100 }, { s: '1"', a: W, r: 0, rs: 2 }, { s: 1, a: [1, 2], r: 0, rs: 2 }] }, 20), { title: '', cat: '', marks: [], calls: [] }); assert.deepEqual(P.unpack(null, 5).calls, []);
+});
+
+test('the pace of the picture: down when the computer is full, back only when the next step fits', () => {
+  assert.equal(P.pace(30, 1.7, 4), 30); assert.equal(P.pace(30, 2.4, 4), 20); assert.equal(P.pace(10, 9, 4), 10, 'never below ten'); assert.equal(P.pace(20, 1.2, 4), 20, 'at 30 that would be 1.8: no room'); assert.equal(P.pace(20, .8, 4), 30); assert.equal(P.pace(30, 0, 4), 30); assert.equal(P.pace(30, 2.4, 16), 30, 'a stronger computer carries it');
+  for (const c of [2, 4, 8]) for (let l = 0; l < 6; l += .1) { const d = P.pace(30, l, c); if (d < 30) assert.ok(P.pace(d, l * d / 30, c) <= d, 'no going to and fro'); }
 });

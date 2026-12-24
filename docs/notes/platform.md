@@ -1754,7 +1754,7 @@ Tests: `tests/typed-numbers.test.mjs`.
   send. Off by default; the corner and the size are kept in the browser (`studio-cam`). Measured with a moving face: the chart's text as sharp as without, 30 frames a second, about 0.4 Mbit/s more for each guest.
   A recorder ends when its picture is swapped, so every recording is made through the joined picture (`desk()`), and the camera can go on and off in the middle of it. Chrome and Edge only; elsewhere the button is not shown. The
   camera is allowed on this page alone (`vercel.json`). Not tried with a real camera yet.
-- **Pointing and drawing** (owner, 23 Dec 2026: "Do number 2"): Draw on the picture gives a pointer, a pen, an arrow, a zone, three colours, undo, clear and full screen. The host works on the picture in this page, not in
+- **Pointing and drawing** (owner, 23 Dec 2026: "Do number 2"): Draw on the picture gives a pointer, a pen, an arrow, a zone, three colours, drawings that fade by themselves after 4 s (off at first), undo, clear and full screen. The host works on the picture in this page, not in
   the chart's own window; the marks are joined to the picture in the same worker as the camera, so guests and the recording have them with nothing more to send. Places are kept as parts of the picture, so the window's
   size does not matter. A new screen clears them. Guests cannot draw. With the whole screen shared this page would be in its own picture: the page says so and offers no full screen. Chrome and Edge only, as the camera.
 - **Weak lines**: voices go out twice (audio/red), so lost data is seldom heard. Tried and left out, as repeated runs showed no gain: layered video (L1T2, L1T3) and a longer wait before playing (200 ms).
@@ -1765,6 +1765,10 @@ Tests: `tests/typed-numbers.test.mjs`.
   taken out on the speaker's own computer (`assets/studio-voice.js`, RNNoise 0.2 in `assets/vendor/rnnoise`, open source and free; Krisp is paid): 30 ms of delay, loaded
   when a microphone is turned on (2 MB, once), off with a tick in the settings. If it cannot start, the browser's own noise removal is all there is. It needs
   `'wasm-unsafe-eval'`, given to this page alone (`data-wasm` in `studio.html`, `cloudflare/build-page-scripts.mjs`).
+- **Many guests** (`pace()`): the browser encodes the picture anew for each guest. Six guests on a 2560 × 1440 chart filled a four-core computer: 13 to 19 uneven pictures a second. Every 3 s the time spent encoding is read; too much twice running and the pace goes 30, 20, 15, 10, each picture as sharp, and back up when the next step fits.
+  Unevenness went from about 150 ms to 27 on that computer (which also ran the six guests); one guest stays at 30. "Video and movement" is left to the browser, which makes the picture smaller instead.
+- **Sound quality** (measured 23 Dec with a voice-like signal): 64 kbit/s for a voice, where the browser would choose 32, is about 5 dB cleaner from 1 to 8 kHz, for 0.06 Mbit/s more a guest (it goes out twice). A line that is found weak gets 32 again. Every mix goes through a limiter (`bus()`):
+  a voice over a loud video crackled (11% distortion, now 0.5%), one voice alone is untouched. Recordings were measured too, up to 4K: 48 dB or better 0.5 s after a change, so their rate was left alone. Stereo was left out: a class is voices.
 - **Is anyone heard?** (`hear()` in `assets/studio.js`) The microphone's sign fills with the speaker's voice, and a guest who speaks has a ring in the host's list. A microphone that is on and gives nothing at all for
   6 s (its own mute button, a dead input) is told of; the limit lies under the noise of a quiet room. The microphone can be chosen, also while live or recording; the choice is kept in the browser (`studio-mic`), and one
   that is no longer plugged in gives way to the usual one. Not tried with real microphones yet.
@@ -1782,12 +1786,26 @@ Tests: `tests/typed-numbers.test.mjs`.
   when it is closed, and who chose what is never sent. In the room's memory only (idea: BigBlueButton).
 - **Call the trade**: one button asks "What would you do here?" with Buy, Sell and Wait. The host closes it, lets the chart play out, then says which answer was right (`right` in the room). Each guest is told only
   their own score of the session, the host only how many were right; nothing is stored. A question sent while recording marks its moment. The small window has the same steps.
+- **How it goes** (owner, 23 Dec 2026): a guest taps "Got it" or "I'm lost"; the host alone sees it, by name, in the list and the small window. "Lost" stays until the guest takes it back or the host clears it, "Got it" fades
+  after 30 s. While recording, "A student was lost" marks the moment, once a minute at most, without a name.
+- **A weak line**: every 3 s the host's browser looks at what each guest's browser reports (over 8% lost, over 0.6 s there and back, or under 150 kbit/s of room). Three times running and the host is told whose; when it is
+  everyone's, that it may be their own.
+- **Closer up**: a guest zooms into the picture (two fingers, a double tap, the wheel or the buttons, up to 6 times) and drags it. On a phone a whole shared screen is a few centimetres wide. Only their own view changes; Save chart still keeps the whole picture.
+- **Save chart**: a guest keeps the picture as it is, drawings and all, as a PNG on their own device (`keep` in `join()`).
+- **The class in short** (`report()`): when the host ends a session someone came to, a summary shows who came and for how long, the questions with their counts, the chat messages with a question mark and how often someone was lost.
+  Kept in this tab's session storage so a reload does not lose it, and dropped when the session ends; Copy is the way to keep it.
+- **Practice**: a trade called while recording is kept on the recording (`calls`: when, the answers, what was right and when that was said). Played with "Practice" on, it stops there, the watcher answers, and hears what was
+  right only when the recording reaches that moment. "Call the trade" also works alone, while recording without guests. The last score stays on the recording, on this device. "Add a trade here" puts one on any recording already made, and "Set answer" gives one that was called but never answered its right answer.
+- **The practice score**: over all recordings, above the list. Only the first try at each trade counts (`first` on the call), and only Buy, Sell and Wait. No trend or habit is claimed from a few: 20 tries for the trend, 5 wrong ones for the habit. A deleted recording takes its trades with it.
+- **Practice for a student**: a downloaded recording with trades carries them inside the video (`tag` and `untag` in `studio-file.js`: a box at the end that players skip), so it plays anywhere. "Add a video" under Recordings takes such a file, or any MP4 or WebM, and keeps it on that device. The trades and named moments go along;
+  the notes, the chat and anyone's tries never do. What is read from a file is checked (`unpack`), as it may come from anyone. An added video cannot be trimmed. A chat app that shrinks the video drops the box, so the page says to send it as a document.
+- **Trades so far**: a guest who comes late gets the trades already called (`past` in the room), and it stays on the page at the end with their own score. Nobody gets another's answers.
 - **On a recording**: a name, a category, notes, named moments and the session's chat, each line with its time (guests are told); the search reads all of them. A
   recording can be paused (chat in the pause is not kept) and played faster (ideas: Loom, BigBlueButton).
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 83 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 124 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
 
 ## Studio: nothing typed is lost, and an invitation survives signing in (23 Dec 2026)
