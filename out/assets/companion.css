@@ -887,7 +887,11 @@ html body #aureumCompanion #ac-console{height:min(624px,calc(100dvh - 140px));bo
 @media(pointer:coarse){#aureumCompanion #ac-console .ac-glance button{min-height:40px;padding-inline:14px}#aureumCompanion #ac-console{--hello:256px}}
 @media(max-width:640px){html body #aureumCompanion #ac-console{height:min(660px,calc(100dvh - 160px));border-radius:24px}}
 @media(max-height:800px){#aureumCompanion #ac-console{--hello:190px}#aureumCompanion #ac-console .ac-self{width:98px;height:98px;margin:-8px 0 -2px}#aureumCompanion #ac-console:has(.ac-log:empty) .ac-chat-view>.ac-shortcuts{padding-top:20px}}
-@media(max-height:680px){#aureumCompanion #ac-console{--hello:112px}#aureumCompanion #ac-console .ac-self{display:none}}
+@media(max-height:680px){#aureumCompanion #ac-console{--hello:126px}#aureumCompanion #ac-console .ac-self{display:none}}
 @media(max-height:560px){html body #aureumCompanion #ac-console{height:calc(100dvh - 96px)}#aureumCompanion #ac-console{--hello:84px}#aureumCompanion #ac-console .ac-glance:not([hidden]){display:none}}
 @media(prefers-reduced-motion:reduce){#aureumCompanion #ac-console .ac-shortcuts button{transition:none}}
 
+@media(min-height:480px) and (max-height:560px){
+ #aureumCompanion #ac-console:has(.ac-log:empty) .ac-chat-view>.ac-shortcuts{display:grid!important}
+ #aureumCompanion #ac-console:has(.ac-log:empty) .ac-chat-view>.ac-shortcuts button:nth-of-type(n+5){display:none}
+}
