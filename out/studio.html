@@ -122,6 +122,8 @@
   #st-score-b { grid-template-columns: minmax(0, 1fr); } .st-score { margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--au-line); border-radius: 14px; } .st-score[hidden] { display: none; } .st-score p { margin: 0; font: 400 14px/1.5 var(--sans); } .st-score .b { justify-self: start; display: grid; gap: 2px; justify-items: start; text-align: left; white-space: normal; height: auto; width: 100%; max-width: 520px; padding: 10px 14px; border-radius: 14px; line-height: 1.35; overflow-wrap: anywhere; } .st-by { display: grid; gap: 10px; max-width: 520px; } .st-by > div { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font: 400 14px/1.4 var(--sans); } .st-by progress { grid-column: 1 / -1; width: 100%; }
   .st-find { display: flex; gap: 8px; align-items: center; min-width: 0; } .st-find .b { flex: none; white-space: nowrap; } .st-find input[type="search"] { flex: 1 1 auto; min-width: 0; }
   #st-lib-say:not(:empty) { margin-bottom: 10px; }
+  .st .st-stage:has(> .st-tags:not(:empty)) > .st-empty { padding-top: 56px; } @media (max-width: 900px) and (max-height: 760px) { #st-feel p { display: none; } #st-chat { min-height: 150px; } .st-side { gap: 10px; padding-block: 12px; } }
+  @media (max-width: 900px) and (min-height: 501px) and (max-height: 760px) { .st-stage:has(> .st-empty:not([hidden])) { min-height: 150px; } .st .st-empty { padding-block: 14px 16px; gap: 8px; } }
   .st-ctl .st-foot { min-width: 0; } .st-ctl .st-foot .st-say { min-width: 0; max-width: 100%; }
   .st-main #st-qs { padding-block: 8px; } @media (min-width: 901px) and (max-height: 900px) { .st-main .st-qs { max-height: 116px; } #st-qs ~ #st-chat { min-height: 168px; padding-top: 12px; } }
   .st-qs li { align-items: center; } .st-qs li > span { overflow-wrap: anywhere; } .st-qs li.done > span { opacity: .62; } .st-qs .b[aria-pressed="true"] { background: var(--au-ink); color: var(--au-surface); } .st-qs { max-height: 240px; overflow: auto; } #st-qs-p { font-size: 13px; }
@@ -152,7 +154,7 @@
 <link rel="stylesheet" href="/assets/soft.css?v=5b91b714d0">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=2bd8c4c5ac">
 <script src="assets/studio-file.js?v=b34d662e5d" defer></script>
-<script src="assets/studio.js?v=47acb93a12" data-wasm defer></script>
+<script src="assets/studio.js?v=469b67bc39" data-wasm defer></script>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=675fc71e8d">
 <script src="/assets/mx-header-refinement.js?v=3da35887db" defer></script>
