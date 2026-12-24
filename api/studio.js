@@ -11,11 +11,12 @@ const nameOf = (v) => (typeof v === 'string' ? v : '').normalize('NFC').replace(
 const netOf = (env, ip) => crypto.createHmac('sha256', B.key(env) || '').update('studio-net|' + ip).digest('base64url').slice(0, 16);
 const LINK = 'studio/link.json';
 // reads ask the store's origin, never the CDN copy, which keeps an overwritten file for up to a minute (as api/profile.js)
+const fresh = (url) => { const u = new URL(url); u.searchParams.set('cache', '0'); return u.toString(); };
 function blobStore(env, io = {}) {
   const B = () => io.blob || require('@vercel/blob'), F = io.fetch || fetch, token = env.BLOB_READ_WRITE_TOKEN;
   return {
     async get() { const { blobs } = await B().list({ prefix: LINK, token }), b = blobs.find((x) => x.pathname === LINK); if (!b) return null;
-      const u = new URL(b.url); u.searchParams.set('cache', '0'); const r = await F(u.toString(), { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(`studio link read ${r.status}`); return r.json(); },
+      const r = await F(fresh(b.url), { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(`studio link read ${r.status}`); return r.json(); },
     async put(data) { await B().put(LINK, JSON.stringify(data), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json', token }); },
   };
 }
@@ -49,4 +50,4 @@ async function handle(req, res, d = {}) {
   } catch (e) { return res.status(e.status === 503 ? 503 : 500).json({ error: 'Live sessions are unavailable.' }); }
 }
 module.exports = (req, res) => handle(req, res);
-module.exports.handle = handle; module.exports.useRooms = (v) => { ROOMS = !!v; };
+module.exports.handle = handle; module.exports.blobStore = blobStore; module.exports.useRooms = (v) => { ROOMS = !!v; };
