@@ -177,7 +177,7 @@
   }
 
   // ---- the mood light ----
-  let glow = null; const moodNow = () => { const c = H.act(); return c && c.bars && c.bars.length && !c.replay ? mood(H.shown(c), H.tfOf(c).sec, Date.now() / 1000) : null; };
+  let glow = null; const moodNow = () => { const c = H.act(); return c && c.bars && c.bars.length && !c.replay ? mood(H.raw(c), H.tfOf(c).sec, Date.now() / 1000) : null; };
   function light() {
     const m = SET.mood ? moodNow() : null, k = m && m.k !== 'usual' ? m.k : ''; if (!glow && !k) return; if (!glow) { glow = el('div', 'cp-mood', '<span role="status"></span>'); document.body.append(glow); }
     if (glow.dataset.k !== k) glow.dataset.k = k; const c = H.act(), t = k ? `${H.C.labelOf(cell(c).k)} is ${k === 'fast' ? 'fast' : 'quiet'}: ${m.r.toFixed(1)}× a usual candle` : ''; if (glow.firstChild.textContent !== t) glow.firstChild.textContent = t;

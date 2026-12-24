@@ -498,7 +498,7 @@
   const DEF = { n: 1, act: 0, lay: '1x1', syn: { ...SYN_DEF }, tz: '', favInd: [], indDef: {}, type: 'candles', vol: true, sess: false, lvl: true, wl: true, log: false, pct: false, ba: false, say: false, asnd: true, lg: true, wm: true, inv: false, xn: true, xt: false, favTf: [], myTf: [],
     cells: [{ k: 'xau', tf: '1h' }, { k: 'nas100', tf: '15m' }, { k: 'eurusd', tf: '15m' }, { k: 'usdjpy', tf: '15m' }, { k: 'gbpusd', tf: '15m' }, { k: 'xag', tf: '1h' }, { k: 'spx500', tf: '15m' }, { k: 'audusd', tf: '15m' }, { k: 'usdcad', tf: '15m' }],
     ind: [{ t: 'ema', p: { n: 20 } }, { t: 'ema', p: { n: 50 } }], watch: ['xau', 'xag', 'nas100', 'spx500', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'usdcad', 'wtico'] };
-  const TYPES = ['candles', 'hollow', 'heikin', 'bars', 'line', 'step', 'area', 'baseline'];   // bars (OHLC), step line and baseline added 15 Dec 2026
+  const TYPES = ['candles', 'hollow', 'heikin', 'bars', 'line', 'step', 'area', 'baseline', 'renko', 'range', 'lbreak', 'kagi', 'pnf'];   // bars (OHLC), step line and baseline added 15 Dec 2026; the last five are built from price (cp-types.js, 24 Dec 2026)
   // the Desk's chart markups (assets/cp-markup.js): on / off and the Desk's switches, each a boolean (4 Dec 2026)
   const MK_KEYS = ['bo', 'hist', 'ibos', 'origin', 'cf', 'vr', 'htf', 'zones', 'cycle', 'mosha', 'next', 'detail', 'clean', 'ict', 'sess', 'news', 'kl', 'piv', 'ct'];
   function cleanMk(m) { const o = { on: false, show: {} }; if (!m || typeof m !== 'object') return o; o.on = m.on === true;
@@ -530,6 +530,7 @@
     if (s.log && s.pct) s.pct = false;   // one price-scale mode
     if (Array.isArray(r.cells)) r.cells.slice(0, MAX_CHARTS).forEach((c, i) => { if (c && BY[c.cmp] && c.cmp !== s.cells[i].k) s.cells[i].cmp = c.cmp; });   // a compare line
     if (TYPES.includes(r.type)) s.type = r.type;
+    if ([0.5, 1, 2, 4].includes(r.bx)) s.bx = r.bx;   // the box size of Renko and the other price-built types, beside the automatic one
     if (r.theme === 'light' || r.theme === 'dark' || r.theme === 'midnight') s.theme = r.theme;
     if (Array.isArray(r.ind)) s.ind = cleanInd(r.ind);
     s.col = cleanCol(r.col); s.sets = cleanSets(r.sets);

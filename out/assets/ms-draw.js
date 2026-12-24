@@ -1832,7 +1832,7 @@
   // duplicate the selected drawing (one place for the menu and any future key): no lock, no alert, a little further along
   function dupSel() { if (!SEL) return; const mk = SEL.mk, L = load(mk), d = L[SEL.i]; if (!d) return; const c = { ...d }; delete c.lock; delete c.alert; delete c.fired; for (const k of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(c[k])) c[k] *= 1.002; c.at = Math.floor(Date.now() / 1000); L.push(c); SEL = { mk, i: L.length - 1 }; save(mk); bar(); paintAll(); note('Drawing duplicated.'); }
   function alertCheck() { if (!BT()) return; if (!Object.values(ST).some((L) => L && L.some((d) => d.alert))) { for (const k of Object.keys(LASTPX)) delete LASTPX[k]; return; } const t = Math.floor(Date.now() / 1000), done = new Set();
-    for (const cx of CX) { const mk = mkOf(cx); if (done.has(mk) || (cx.replay && cx.replay())) continue; const B = cx.bars() || [];   // a chart in replay shows old prices
+    for (const cx of CX) { const mk = mkOf(cx); if (done.has(mk) || (cx.replay && cx.replay())) continue; const B = (cx.raw || cx.bars)() || [];   // a chart in replay shows old prices
       if (!B.length) continue; done.add(mk);
       const z = B[B.length - 1], px = z.close, sec = cx.sec(), was = LASTPX[mk]; if (!fin(px)) continue; LASTPX[mk] = { px, t: z.time, hi: z.high, lo: z.low, sec }; if (!was) continue; const prev = was.px, [lo, hi] = swept(was, B, sec); if (lo === hi) continue; let ch = false;
       for (const d of load(mk)) { if (!d.alert) continue; const lv = levelNow(d, t); if (!fin(lv) || lv < lo || lv > hi) continue;
