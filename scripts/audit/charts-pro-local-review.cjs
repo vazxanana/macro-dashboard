@@ -38,19 +38,21 @@ const series=sec=>Array.from({length:240},(_,i)=>({time:t+i*sec,open:100+Math.si
   const review=p.getByRole('button',{name:'Review chart backtest',exact:true}),approve=p.getByRole('button',{name:'Run reviewed backtest',exact:true}),cancel=p.getByRole('button',{name:'Cancel review',exact:true});
   const box=p.getByRole('region',{name:'Review historical chart backtest'}),log=p.getByRole('log',{name:'Conversation'});
   const results=p.locator('#cp-pop .vd');
+  // once the talk has started the quick commands stand behind the + button
+  const prepare=async()=>{if(!await review.isVisible())await p.getByRole('button',{name:'Quick commands',exact:true}).click();await review.click();};
   assert.equal(await approve.isVisible(),false);
-  await review.click();
+  await prepare();
   assert.match(await box.innerText(),/15m.*240 currently loaded candles.*risk.*commission.*slippage.*Historical simulation only/s);
   assert.equal(await results.count(),0);
   assert.deepEqual(planner,[]);assert.equal(writes,0);
   await cancel.click();assert.equal(await approve.isVisible(),false);assert.equal(await results.count(),0);
-  await review.click();
+  await prepare();
   await p.evaluate(()=>window.AureumPageCompanion.execute({type:'configure',settings:{frame:'1h'}}));
   await approve.click();
   await log.getByText('Chart, replay position or setup changed. Prepare the backtest again.').waitFor();
   assert.equal(await results.count(),0);
   await p.getByRole('region',{name:/1h chart, last price/}).waitFor();
-  await review.click();assert.match(await box.innerText(),/1h.*Historical simulation only/s);
+  await prepare();assert.match(await box.innerText(),/1h.*Historical simulation only/s);
   await approve.click();await results.waitFor();
   await log.getByText(/Historical chart backtest completed.*simulated/).waitFor();
   assert.equal(await approve.isVisible(),false);assert.deepEqual(planner,[]);assert.equal(writes,0);

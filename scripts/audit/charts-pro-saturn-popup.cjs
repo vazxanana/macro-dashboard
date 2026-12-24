@@ -49,7 +49,7 @@ const bars=Array.from({length:320},(_,i)=>{const close=100+Math.sin(i/8);return 
   const tab=name=>panel.getByRole('button',{name,exact:true});
   await input.waitFor();
   const initial=await form.boundingBox();
-  assert.ok(await log.evaluate(el=>el.clientHeight>=120));
+  assert.ok(await log.evaluate(el=>el.parentElement.clientHeight>=120),'room for the talk before the first word');assert.equal(await panel.locator('.ac-hello').isVisible(),true,'a greeting stands in the empty talk');
   assert.equal(await panel.getByRole('button',{name:'Copy latest reply'}).isVisible(),false,'utility out of the composer');
   assert.equal(await tab('Chat').getAttribute('aria-pressed'),'true');
   const compactTools=panel.getByText('Tools & settings',{exact:true});
@@ -62,7 +62,9 @@ const bars=Array.from({length:320},(_,i)=>{const close=100+Math.sin(i/8);return 
   assert.equal(await panel.getByLabel('On-device English voice').isVisible(),true);
   await voice.click();
   if(height>500)await compactTools.click();
-  for(let i=0;i<9;i++){await tab('Chart layout').click();await p.waitForFunction(n=>document.querySelectorAll('#ac-console .ac-message[data-role=assistant]').length===n,i+1);}
+  for(let i=0;i<9;i++){await tab('Chart layout').click();await p.waitForFunction(n=>document.querySelectorAll('#ac-console .ac-message[data-role=assistant]').length===n,i+1);if(!i&&height>500){assert.equal(await tab('Chart layout').isVisible(),false,'the quick commands step back once the talk starts');await tab('Quick commands').click();assert.equal(await tab('Quick commands').getAttribute('aria-expanded'),'true');}}
+  if(height>500)await tab('Quick commands').click();
+  assert.ok(await log.evaluate(el=>el.clientHeight>=120),'the talk keeps its room');
   if(height<=500)await compactTools.click();
   assert.ok(await log.evaluate(el=>el.scrollHeight>el.clientHeight),'transcript scrolls independently');
   const after=await form.boundingBox();assert.ok(Math.abs(initial.y-after.y)<6,'composer stays pinned when transcript grows');

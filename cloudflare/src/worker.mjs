@@ -206,7 +206,7 @@ async function studioWs(request, env, url) {
   const o = request.headers.get('origin'); if (o) { let h = ''; try { h = new URL(o).host; } catch (e) {} if (h !== url.host) return new Response('not allowed', { status: 403 }); }
   const who = battleTickets.readTicket(process.env, url.searchParams.get('t'));
   if (!who || who.kind !== 'studio') return new Response('ticket expired: ask for a new one', { status: 401 });
-  return env.BATTLE.get(env.BATTLE.idFromName('studio:' + who.room)).fetch(new Request('https://battle.internal/studio', { headers: { upgrade: 'websocket', 'x-battle-who': JSON.stringify(who) } }));
+  return env.BATTLE.get(env.BATTLE.idFromName('studio:' + who.room)).fetch(new Request('https://battle.internal/studio', { headers: { upgrade: 'websocket', 'x-battle-who': JSON.stringify(who).replace(/[^\x20-\x7e]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) } }));   // a header carries plain letters only; a name may be in any script
 }
 // /api/battle-inbox (POST { t: <box ticket>, op: 'list' | 'invite' | 'answer', … }): same origin, a box ticket checked here
 async function battleInbox(request, env, url) {
