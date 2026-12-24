@@ -770,7 +770,7 @@ html body #aureumCompanion #ac-console{
 #aureumCompanion #ac-console .ac-sky::before,#aureumCompanion #ac-console .ac-sky::after{
  content:'';position:absolute;width:190%;height:120%;background:var(--g-smoke);opacity:var(--g-dense);
  -webkit-mask:var(--g-cloud) 0 0/100% 100% no-repeat;mask:var(--g-cloud) 0 0/100% 100% no-repeat}
-#aureumCompanion #ac-console .ac-sky{--g-cloud:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480'%3E%3Cfilter id='s' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0055 .009' numOctaves='5' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 -1.12'/%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3Crect width='640' height='480' filter='url(%23s)'/%3E%3C/svg%3E")}
+#aureumCompanion #ac-console .ac-sky{--g-cloud:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480'%3E%3Cfilter id='s' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0055 .009' numOctaves='5' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 -1.12'/%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3Crect width='640' height='480' filter='url%28%23s%29'/%3E%3C/svg%3E")}
 #aureumCompanion #ac-console .ac-sky::before{left:-45%;top:-14%}
 #aureumCompanion #ac-console .ac-sky::after{left:-40%;top:0;rotate:180deg;opacity:calc(var(--g-dense)*.6)}
 #aureumCompanion #ac-console .ac-ink{
