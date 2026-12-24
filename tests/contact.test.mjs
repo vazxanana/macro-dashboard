@@ -60,3 +60,17 @@ test('wiring: the Worker routes /api/contact and runs the announcement in its cr
   assert.doesNotMatch(js, /localStorage|sessionStorage/);
   assert.match(fs.readFileSync(new URL('../api/contact.js', import.meta.url), 'utf8'), /await F\(fresh\(b\.url\)/);
 });
+
+test('24 Dec 2026: the Christmas email goes once to every active address, each on its own, in the approved words', async () => {
+  const X = AN.LIST.find((x) => x.id === 'announce-christmas-2026'), now = Date.UTC(2026, 11, 24, 23), got = [], H = { authorization: 'Bearer ' + 'c'.repeat(24) }, store = mem();
+  const users = { ann: { role: 'viewer', email: 'ann@example.com' }, bob: { role: 'viewer', email: 'bob@example.com', disabled: true }, cat: { role: 'viewer' } };
+  const send = async (...a) => { got.push(a); };
+  const run = (at, st = store) => call(N, { url: '/api/notify?job=announce', headers: H, store: st, users, send, now: at });
+  assert.equal((await run(now)).body.sent[0].ok, got.length);
+  assert.ok(got.some((g) => g[0] === 'ann@example.com') && !got.some((g) => g[0] === 'bob@example.com') && got.every((g) => typeof g[0] === 'string' && !g[0].includes(',')));
+  assert.equal(got[0][1], 'Merry Christmas from Aureum Desk');
+  for (const part of [got[0][2], got[0][3]]) for (const w of [X.lead, ...X.paras]) assert.ok(part.includes(w), w);
+  assert.doesNotMatch(got[0][3], /undefined|<script|data:/);
+  const n = got.length; assert.deepEqual((await run(now + 6e5)).body.sent, []); assert.equal(got.length, n);
+  assert.deepEqual((await run(X.until + 1, mem())).body.sent, []);
+});
