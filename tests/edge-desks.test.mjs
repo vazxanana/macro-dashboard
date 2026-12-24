@@ -78,7 +78,9 @@ test('wiring: the loop runs the trackers, data health lists the files, and the p
   for (const k of ['eg', 'msnr']) { assert.match(page, new RegExp(`<section class="view adm" id="v-${k}"`)); assert.match(page, new RegExp(`${k}: 'desks'`)); assert.match(js, new RegExp(`${k}/desk\\.json`)); }
   assert.match(page, /const VIEWS = \[[^\]]*'eg', 'msnr'/); assert.doesNotMatch(page, /id="v-lit"/); assert.equal(page.split('data-dk="open"').length - 1, 3);   // eg, msnr and Obsidian (4 Dec 2026) assert.ok(page.includes('<script src="/assets/desk-trades.js"></script>'));
   assert.equal(page.split('<a href="#eg" data-dsw="eg" class="adm">Engulfing</a>').length - 1, 5, 'the switch on every desk');
-  assert.doesNotMatch(js, /localStorage|sessionStorage|fetch\(|\.stop\s*=[^=]/, 'the page code only reads the stored record and writes text');
+  assert.doesNotMatch(js, /localStorage|sessionStorage|\.stop\s*=[^=]/, 'the page code only reads the stored record and writes text');
+  // it reads: no request that sends (the Obsidian tabs' paper feeds and candles, 24 Dec 2026; which ones: tests/obsidian-v4.test.mjs)
+  assert.doesNotMatch(js, /method\s*:|sendBeacon|XMLHttpRequest|WebSocket/, 'nothing is sent');
   assert.doesNotMatch(src, /ctrader|alerts\.mjs|trader\.mjs|sendAlerts/, 'a paper record: no order, alert or Trader code');
   assert.match(js, /No trade is open now\./); assert.match(js, /at the last reading/); assert.match(js, /not a tested rule/);
 });
