@@ -23,6 +23,11 @@ async function handle(req, res, d = {}) {
     const acct = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env))))(req);
     if (!acct) return res.status(401).json({ error: 'sign in first' });
     if (acct.u !== 'owner') return res.status(404).json({ error: 'not found' });
+    if (req.query?.portfolio === 'true-picks') {
+      if (req.method !== 'GET') return res.status(405).json({error:'GET only'});
+      const {track} = require('./_true-picks.js');
+      return res.status(200).json(await track({db:d.db, env, fetcher:f}));
+    }
     // Historical simulation only. This endpoint never changes the trading desk.
     const x = req.query?.portfolio === 'x';
     const v5 = req.query?.portfolio === 'v5';

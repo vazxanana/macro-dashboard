@@ -26,3 +26,22 @@ test('Overnight close appears on UTC exit date exactly once, using month-opening
   assert.equal(gold(base,file([done])).closed[0].net,feed.closed[0].net);
 });
 test('A failed read never represents a flat book',()=>assert.throws(()=>gold(base,null)));
+
+const combine=runInNewContext(script.slice(script.indexOf('  const goldCut ='),script.indexOf('  async function syncGold'))+'\ntrackerRows');
+test('Shared Original and V3 signals count once at V3 risk and show on both desks',()=>{
+  const v3={...done,id:'v3-a',market:'xau',stop:3490.0001};
+  const result=combine(base,file([done]),file([v3]),file([]));
+  assert.equal(result.closed.length,1);
+  const r=result.closed[0];
+  assert.ok(r.shared && r.originalGold && r.v3);
+  assert.equal(r.weight,.25);
+  assert.ok(Math.abs(r.net-.25*(2-.2/9.9999)/1.1)<1e-10);
+});
+test('New Nasdaq V3 entries remain open until an exit and True picks have independent sizing',()=>{
+  const r={...trade,id:'v3-b',market:'nas100',kind:'obsidian-l8'};
+  const pick={id:'p',t:cut+300,endT:cut+600,net:1,status:'time',market:'nas100',weight:200};
+  const feed=combine([],file([trade]),file([r]),file([pick]));
+  assert.equal(feed.open.length,2);
+  assert.equal(feed.closed.length,1);
+  assert.equal(feed.closed[0].net,1);
+});
