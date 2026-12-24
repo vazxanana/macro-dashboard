@@ -1160,7 +1160,7 @@
       }
       return null;
     }
-    var out = { name: 'Pine script', overlay: false, plots: [], hlines: [], notes: [], inputs: [], historicalAlerts: [], drawings: [] }, plotOf = {}, hlineOf = {}, ignored = {};
+    var out = { name: 'Pine script', overlay: false, plots: [], hlines: [], notes: [], inputs: opts.inputSink || [], historicalAlerts: [], drawings: [] }, plotOf = {}, hlineOf = {}, ignored = {};
     var drawings={line:[],box:[],label:[],table:[],linefill:[],polyline:[]},drawingLimits={line:50,box:50,label:50},drawingSerial=0;
     var G = Object.create(null), fns = Object.create(null), types=Object.create(null), enums=Object.create(null),methods=Object.create(null), sites = {}, path = '';   // G: name -> { v, hist, isVar, init }
     // On a fill, fork only the call sites actually used. Do not copy entire
@@ -2825,7 +2825,7 @@
           return 'CT'+JSON.stringify([brick,how,amount,...extra])+'~'+a(0,'symbol');}
         case 'max_bars_back':return null;
         case 'timeframe.from_seconds':{var sec=a(0,'seconds');if(!isNum(sec))return null;if(sec<60)return Math.max(1,Math.ceil(sec))+'S';if(sec<86400)return String(Math.ceil(sec/60));if(sec<604800)return Math.ceil(sec/86400)+'D';if(sec<2592000)return Math.ceil(sec/604800)+'W';return Math.ceil(sec/2592000)+'M';}
-        case 'input.text_area':return a(0,'defval','');
+        case 'input.text_area':return opts.openScripts&&typeof a(0,'defval','')==='string'?pineInput('input.string',c,a):a(0,'defval','');
         case 'input.enum':{var e=a(0,'defval'),pick=opts.inputs,ttl=a(1,'title',null),set=enums[e&&e.enumType];if(!set)return e;var key=c._ek;if(!key){key=typeof ttl==='string'&&ttl?ttl.slice(0,40):'Input '+(out.inputs.length+1);while(out.inputs.some(q=>q.k===key))key+=' ';c._ek=key;out.inputs.push({k:key,kind:'string',def:e.title,options:Object.values(set).map(q=>q.title)});}var chosen=pick&&Object.hasOwn(pick,key)&&Object.values(set).find(q=>q.title===pick[key]);return chosen||e;}
         case 'str.match':{var hay=a(0,'source'),re=a(1,'regex');if(hay==null||re==null)return '';if(re.length>200||String(hay).length>4096)throw fail('str.match text is too long',c.ln);if(/\([^)]*[+*][^)]*\)[+*{]/.test(re)){if(!opts.openScripts)throw fail('This regular expression can take unlimited time',c.ln);try{new RegExp(re);}catch(_){throw fail('Invalid regular expression',c.ln);}var slow=steadyMatch(re,String(hay));if(slow===undefined)throw fail('This regular expression can take unlimited time',c.ln);return slow;}try{var hit=new RegExp(re).exec(hay);return hit?hit[0]:'';}catch(_){throw fail('Invalid regular expression',c.ln);}}
         case 'str.format_time':{var when=a(0,'time');if(when==null&&opts.openScripts)when=0;return when==null?'NaN':dateText(when,a(1,'format',"yyyy-MM-dd'T'HH:mm:ssZ"),a(2,'timezone',null)||opts.timezone||'UTC',c.ln);}
@@ -2835,7 +2835,7 @@
         case 'bgcolor':case 'barcolor':{var tint=a(0,'color');if(c.named.transp&&okCol(tint))tint=withAlpha(tint,a(-1,'transp'));var row=(f==='bgcolor'?out.backgrounds||(out.backgrounds={}):out.barColors||(out.barColors={}));var id=path+'/'+c.id;if(f==='bgcolor'&&opts.openScripts&&a(-1,'force_overlay',false)===true)(out.overRows||(out.overRows={}))[id]=true;if(!row[id])row[id]=new Array(n).fill(null);var slide=opts.openScripts?a(1,'offset',0):0,spot=bar+(isNum(slide)?Math.trunc(slide):0);if(spot>=0&&spot<n)row[id][spot]=okCol(tint)?tint:null;return null;}
         case 'fill':{var one=a(0,'plot1',null)??a(-1,'hline1',null),two=a(1,'plot2',null)??a(-1,'hline2',null),fid=path+'/'+c.id,rec=(out.fills||(out.fills=[])).find(q=>q.id===fid);if(!one||!two)return null;var grad=c.args.length>=6||c.named.top_color,fc=grad?(a(4,'top_color',null)||a(5,'bottom_color',null)):a(2,'color',null);if(!rec){rec={id:fid,a:one.ref,b:two.ref,color:null,cols:new Array(n).fill(null)};out.fills.push(rec);}if(okCol(fc)){rec.color=rec.color||fc;rec.cols[bar]=fc;}if(grad&&opts.openScripts){var hiV=a(2,'top_value',null),loV=a(3,'bottom_value',null),hiC=a(4,'top_color',null),loC=a(5,'bottom_color',null);if(!rec.grad)rec.grad=new Array(n).fill(null);if(isNum(hiV)&&isNum(loV))rec.grad[bar]=[hiV,loV,okCol(hiC)?hiC:null,okCol(loC)?loC:null];else rec.cols[bar]=null;}return null;}
         case 'plotarrow':{var way=a(0,'series');return markPlot(c,a(1,'title',''),isNum(way)&&way!==0?(way>0?B[bar].low:B[bar].high):null,way>0?a(2,'colorup','#089981'):a(3,'colordown','#f23645'),way,a);}
-        case 'plotcandle':case 'plotbar':{var q4=[a(0,'open'),a(1,'high'),a(2,'low'),a(3,'close')],cid=path+'/'+c.id,cd=(out.candles||(out.candles=[])).find(q=>q.id===cid),cc=a(5,'color',null);if(!cd){cd={id:cid,title:String(a(4,'title','')||'Candles').slice(0,40),v:new Array(n).fill(null),cols:new Array(n).fill(null)};if(opts.openScripts&&a(-1,'force_overlay',false)===true)cd.over=true;out.candles.push(cd);}var whole=q4.every(isNum);cd.v[bar]=whole?[q4[0],Math.max(...q4),Math.min(...q4),q4[3]]:null;cd.cols[bar]=okCol(cc)?cc:null;return null;}
+        case 'plotcandle':case 'plotbar':{var q4=[a(0,'open'),a(1,'high'),a(2,'low'),a(3,'close')],cid=path+'/'+c.id,cd=(out.candles||(out.candles=[])).find(q=>q.id===cid),cc=a(5,'color',null);if(!cd){cd={id:cid,title:String(a(4,'title','')||'Candles').slice(0,40),v:new Array(n).fill(null),cols:new Array(n).fill(null)};if(opts.openScripts&&a(-1,'force_overlay',false)===true)cd.over=true;out.candles.push(cd);}var whole=q4.every(isNum);if(opts.openScripts){if(f==='plotbar')cd.bars=true;else for(var [side,place] of [['wickcolor',6],['bordercolor',10]]){var tone=a(place,side,null);if(okCol(tone)){(cd[side]||(cd[side]=new Array(n).fill(null)))[bar]=tone;}}}cd.v[bar]=whole?[q4[0],Math.max(...q4),Math.min(...q4),q4[3]]:null;cd.cols[bar]=okCol(cc)?cc:null;return null;}
       }
       if(pineVer<5||!versionMatch){
         if(f==='iff')return a(0)?a(1):a(2);
@@ -2981,7 +2981,8 @@
         throw fail(f + ' is not supported', c.ln); }
       if (f.indexOf('color.') === 0) return color(f, c, env, c);
       switch (f) {
-        case 'indicator': case 'study': case 'strategy': { var t = a(0, 'title'); if (typeof t === 'string') out.name = t.slice(0, 60); var ov = c.named.overlay ? ev(c.named.overlay, env) : arg(c, 2, null, env, false); out.overlay = ov === true;
+        case 'indicator': case 'study': case 'strategy': { var t = a(0, 'title'); if (typeof t === 'string') out.name = t.slice(0, 60);
+          if(opts.openScripts){var shows=a(-1,'format',null),places=a(-1,'precision',null);if(isNum(places)&&places>=0&&places<=16)out.precision=Math.trunc(places);if(/^format\.(?:percent|volume|price|mintick)$/.test(shows))out.format=shows.slice(7);} var ov = c.named.overlay ? ev(c.named.overlay, env) : arg(c, 2, null, env, false); out.overlay = ov === true;
           if(bar===0&&f!=='strategy'&&opts.openScripts&&!opts.framed&&!inOther&&(c.named.timeframe||c.named.resolution)){
             // indicator(timeframe = "240"): the whole script belongs on those candles. Leave this run; run() starts it again there.
             var wanted=ev(c.named.timeframe||c.named.resolution,env),there=typeof wanted==='string'&&wanted?timeframeOf(wanted,c.ln):null;
@@ -3213,7 +3214,7 @@
           if(out.historicalAlerts.length>=10000)throw fail('Historical alert limit exceeded',c.ln);
           out.historicalAlerts.push({bar,time:B[bar].time*1000,title:title.slice(0,200),message:message.slice(0,4096),frequency:freq});return null;
         }
-        case 'hline': { var hk = path + '/' + c.id; if (!hlineOf[hk] && out.hlines.length < (opts.openScripts ? 64 : 12)) { var pr = a(0, 'price'); if (isNum(pr)) { hlineOf[hk] = { price: pr, title: typeof a(1, 'title') === 'string' ? a(1, 'title').slice(0, 30) : '', color: okCol(arg(c, 2, 'color', env, null)) ? arg(c, 2, 'color', env, null) : null }; out.hlines.push(hlineOf[hk]); } } return hlineOf[hk]?{ref:'h'+out.hlines.indexOf(hlineOf[hk]),plotRef:true}:null; }
+        case 'hline': { var hk = path + '/' + c.id; if (!hlineOf[hk] && out.hlines.length < (opts.openScripts ? 64 : 12)) { var pr = a(0, 'price'); if (isNum(pr)) { hlineOf[hk] = { price: pr, title: typeof a(1, 'title') === 'string' ? a(1, 'title').slice(0, 30) : '', color: okCol(arg(c, 2, 'color', env, null)) ? arg(c, 2, 'color', env, null) : null }; if(opts.openScripts){var hs=a(3,'linestyle','hline.style_dashed'),hw=a(4,'linewidth',1);hlineOf[hk].dash=/solid$/.test(hs)?'solid':/dotted$/.test(hs)?'dotted':'dashed';hlineOf[hk].w=isNum(hw)?Math.max(1,Math.min(4,Math.round(hw))):1;if(a(-1,'display',null)==='display.none')hlineOf[hk].hidden=true;} out.hlines.push(hlineOf[hk]); } } return hlineOf[hk]?{ref:'h'+out.hlines.indexOf(hlineOf[hk]),plotRef:true}:null; }
       }
       if (f.indexOf('strategy.') === 0) { if (!BR.on) throw fail('Add a strategy("…") line at the top before using ' + f, c.ln); return inOther&&!/trades\./.test(f)?null:strat(f.slice(9), c, env); }
       if(!opts.strictChartSyntax||!PINE_IGNORED[f]){var extra=moreCall(f,c,env,a);if(extra!==MISSING)return extra;}
@@ -3831,7 +3832,7 @@
     (r.hlines || []).forEach(function (h) { h.color = safeCol(h.color); });
     if(r.overRows){r.backgroundsOver=Object.keys(r.backgrounds||{}).map(id=>r.overRows[id]===true);delete r.overRows;}
     ['backgrounds','barColors'].forEach(k=>{if(r[k])r[k]=Object.values(r[k]).map(row=>row.map(c=>c==null?null:safeCol(c)));});
-    (r.fills||[]).forEach(f=>{f.color=safeCol(f.color);if(f.grad)f.grad.forEach(g=>{if(g){g[2]=g[2]&&safeCol(g[2]);g[3]=g[3]&&safeCol(g[3]);}});f.cols=f.cols.map(c=>c==null?null:safeCol(c));});(r.candles||[]).forEach(f=>{f.cols=f.cols.map(c=>c==null?null:safeCol(c));});
+    (r.fills||[]).forEach(f=>{f.color=safeCol(f.color);if(f.grad)f.grad.forEach(g=>{if(g){g[2]=g[2]&&safeCol(g[2]);g[3]=g[3]&&safeCol(g[3]);}});f.cols=f.cols.map(c=>c==null?null:safeCol(c));});(r.candles||[]).forEach(f=>{for(const k of ['cols','wickcolor','bordercolor'])if(f[k])f[k]=f[k].map(c=>c==null?null:safeCol(c));});
     (r.plots||[]).forEach(p=>{if(p.textcolor)p.textcolor=safeCol(p.textcolor);});
     (r.linefills||[]).forEach(f=>{f.color=safeCol(f.color);});(r.polylines||[]).forEach(f=>{f.color=safeCol(f.color);f.fill=safeCol(f.fill);});
     (r.tables||[]).forEach(t=>{['bgcolor','framecolor','bordercolor'].forEach(k=>{t[k]=safeCol(t[k]);});Object.values(t.cells).forEach(c=>{c.bgcolor=safeCol(c.bgcolor);c.text_color=safeCol(c.text_color);});});

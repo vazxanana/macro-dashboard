@@ -234,6 +234,13 @@ async function handle(req, res, d = {}) {
           }catch(e){return res.status(400).json({error:'Pine timeframe choices must match valid declarations in this source.'});}
         }
       }
+      // the member's own values for the script's other settings: plain values only, matched to the declarations when it runs
+      if(b.inputs!==undefined){
+        const raw=b.inputs,plain=v=>typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v)||typeof v==='string'&&v.length<=256;
+        if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length>100||Object.entries(raw).some(([k,v])=>!k||k.length>100||k==='__proto__'||!plain(v)))
+          return res.status(400).json({error:'Invalid Pine script settings.'});
+        if(Object.keys(raw).length)spec.inputs={...raw};
+      }
       if (byteSize(spec)>MAX_SPEC_BYTES)
         return res.status(400).json(tooLarge);
       return await serialWrite(u, async () => {

@@ -468,7 +468,7 @@
     applyPineMarkers(c,B,customOuts);
     c.tiles=[...customOuts].filter(([,o])=>o.tiles).map(([x,o])=>({id:String(x.sid||S.ind.indexOf(x)),name:indName(x),tiles:o.tiles}));if(c===act())tilesOf(c);
     // A script may become runnable once more history arrives; rebuild the chart series when its outputs appear or disappear.
-    const customShape = JSON.stringify([...customOuts.values()].map(lines => [Boolean(lines.drawings?.length),lines.map(o => [o.t, o.hist, o.dots, o.dash, o.col, o.width, o.look?.k, o.look?.base, o.look?.dash, o.look?.loc, o.row ? 1 : 0, o.look?.over ? 1 : 0])]));
+    const customShape = JSON.stringify([...customOuts.values()].map(lines => [Boolean(lines.drawings?.length),lines.map(o => [o.t, o.hist, o.dots, o.dash, o.col, o.width, o.look?.k, o.look?.base, o.look?.dash, o.look?.loc, o.dp, o.fmt, o.row ? 1 : 0, o.look?.over ? 1 : 0])]));
     const sig = customShape + '|' + JSON.stringify(S.ind) + '|' + S.vol + '|' + LK.up + LK.dn + '|' + (B.length < 5) + '|' + tfOf(c).sec + '|' + (window.CPS && window.CPS.pyStamp ? window.CPS.pyStamp() : 0);
     c.fills = S.ind.some((x) => x.fill && !x.off);
     if (c.indSig !== sig) { clearPineLayers(c); for (const m of c.inds) c.chart.removeSeries(m); c.inds = []; c.indMeta = null; c.indCache = null; c.indSig = sig; lastOnly = false; }
@@ -510,7 +510,7 @@
           return {time:B[j].time+tzOf(c),value:o.v[j],...(c0?{color:c0}:o.hist?{color:o.v[j]>=0?up:dn}:{})};
         };
         let m = meta[n];
-        if (make) { const fm = x.dp != null ? { priceFormat: { type: 'price', precision: x.dp, minMove: 1 / 10 ** x.dp } } : isOsc && !over ? { priceFormat: { type: 'price', precision: 2, minMove: 0.01 } } : { priceFormat: pxFmt(c) };
+        if (make) { const fm = x.dp == null && (o.dp != null || /^(?:percent|volume)$/.test(o.fmt)) ? { priceFormat: { type: /^(?:percent|volume)$/.test(o.fmt) ? o.fmt : 'price', precision: Math.min(8, o.dp ?? 2), minMove: 1 / 10 ** Math.min(8, o.dp ?? 2) } } : x.dp != null ? { priceFormat: { type: 'price', precision: x.dp, minMove: 1 / 10 ** x.dp } } : isOsc && !over ? { priceFormat: { type: 'price', precision: 2, minMove: 0.01 } } : { priceFormat: pxFmt(c) };
           m = o.hist ? c.chart.addSeries(LW.HistogramSeries, { ...fm, visible: !hid, priceLineVisible: false, lastValueVisible: x.pl === true, ...(o.look?.base ? { base: o.look.base } : {}) }, over ? 0 : pane) : c.chart.addSeries(LW.LineSeries, { ...fm, visible: !hid, color, lineWidth: (x.lw && x.lw[li]) || x.w || o.width || 1.5, ...(drawn ? { lineVisible: false } : o.dots || ls === 'pts' ? { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: ls === 'pts' ? ((x.lw && x.lw[li]) || x.w || 1) + 0.5 : 1.5 } : {}), ...(ls === 'step' || ls == null && o.look?.k === 'stepline' ? { lineType: 1 } : {}), ...(ls != null ? { lineStyle: ls === 'dot' ? 1 : ls === 'dash' ? 2 : 0 } : o.dash ? { lineStyle: 2 } : /^d/.test(o.look?.dash) ? { lineStyle: o.look.dash === 'dotted' ? 1 : 2 } : {}), priceLineVisible: false, lastValueVisible: /^(?:shape|char|arrow)$/.test(o.look?.k) ? false : x.pl ?? (isOsc && !o.dim), crosshairMarkerVisible: false }, over ? 0 : pane); meta.push(m); c.inds.push(m); }
         if (!m) { n++; continue; }   // no series for this line (a script's lines changed since they were made): the next draw makes them
         // A VWAP candle without a usable weight stays whitespace, including
@@ -518,7 +518,7 @@
         const point = j => edgy ? null : o.v[j] != null&&Number.isFinite(o.v[j]) ? pt(j) : x.t==='vwap' ? {time:B[j].time+tzOf(c)} : null;
         if(lastOnly){const latest=point(L);if(latest)m.update(latest);}
         else { const data=[];for(let j=0;j<=L;j++){const value=point(j);if(value)data.push(value);}m.setData(data); }
-        n++; if (!hid && !over) seenM = m; if (!anchor && !edgy && !over && o.v.some((q) => q != null)) anchor = m; row.vals.push({ t: o.t, color, v: o.v, osc: isOsc && !over, m, hid, dp: x.dp });
+        n++; if (!hid && !over) seenM = m; if (!anchor && !edgy && !over && o.v.some((q) => q != null)) anchor = m; row.vals.push({ t: o.t, color, v: o.v, osc: isOsc && !over, m, hid, dp: x.dp ?? (o.fmt === 'volume' ? undefined : o.dp ?? (o.fmt === 'percent' ? 2 : undefined)), fmt: o.fmt });
       }
       const show=(L)=>(x.nod?(L||[]).filter(q=>q.drawing==='plot'):L||[]);
       pineLayer(c,S.ind.indexOf(x),isOsc?anchor||meta[startSeries]:c.series,outs,show(ownRows),outs.bars||B,carrier);
@@ -572,7 +572,8 @@
   function rowName(r) { const x = r.x, L = r.vals.filter((v) => !v.hid), base = r.name.replace(/ \(.*/, '');
     if (L.length === 1 && !(r.pane && r.d.mine)) return x.noi ? L[0].t.replace(/ [\d.]+$/, '') : L[0].t;
     const ins = r.d.mine || x.noi ? [] : inputsOf(x); return base + (ins.length ? ' ' + ins.join(' ') : ''); }
-  const rowVal = (v, j, f) => (v.v[j] == null ? '—' : v.dp != null ? v.v[j].toFixed(v.dp) : v.osc ? v.v[j].toFixed(Math.abs(v.v[j]) < 10 ? 3 : 2) : f(v.v[j]));
+  const shortNum = (n) => { const a = Math.abs(n), k = a >= 1e9 ? [1e9, 'B'] : a >= 1e6 ? [1e6, 'M'] : a >= 1e3 ? [1e3, 'K'] : [1, '']; return +(n / k[0]).toFixed(2) + k[1]; };
+  const rowVal = (v, j, f) => (v.v[j] == null ? '—' : v.fmt === 'volume' ? shortNum(v.v[j]) : v.fmt === 'percent' ? v.v[j].toFixed(v.dp ?? 2) + '%' : v.dp != null ? v.v[j].toFixed(v.dp) : v.osc ? v.v[j].toFixed(Math.abs(v.v[j]) < 10 ? 3 : 2) : f(v.v[j]));
   function legend(c, time) {
     const B = shown(c), el = c.lgEl || (c.lgEl = $('.cp-lg', c.el)), il = c.ilEl || (c.ilEl = $('.cp-il', c.el)); if (time !== undefined) c.lgT = time;
     if (!B.length) { if (c.lgK) { el.textContent = ''; il.innerHTML = ''; c.lgK = c.ilK = ''; } return; }

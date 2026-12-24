@@ -2315,6 +2315,17 @@ place, size, shift, `histbase`, `linestyle`, `show_last`; editors and testers on
 As on TradingView, a shape `abovebar` in a script's own pane sits at the candle's price and squeezes that pane's scale.
 Values and trades did not change in the local sample scripts. Checked by `tests/pine-draw-shapes.test.cjs` and `scripts/audit/charts-pro-pine-draw.cjs`.
 
+**Part 10: a script's settings on Astraea, and its own number format** (owner: "Keep improving Pine").
+- **Script settings** under the Pine editor (`#pineInputs`, `readPineInputs` in tester.html): every setting the script declares, as a field, in its groups. Before, a
+  value could only be changed in the code. `AstraeaHTF.scriptInputs` reads them by running the script on twelve made-up candles. The values go with the run (`options.inputs`);
+  the source is not edited. A value stays while the code is edited, as long as that setting keeps its type and default. They are saved with the script (`spec.inputs`,
+  `api/tester.js`) and count in the "results are out of date" check. Timeframe choices with a list keep their own fields.
+- **Optimise Pine inputs** reads the same settings and runs each combination the way Run Pine does (worker, other timeframes, libraries). It used the strict engine
+  on literal numbers before. Yes / no settings and lists can be varied too. Trades with no stop are ranked by net money. Apply sets the settings, not the code. Still the training part only.
+- **Charts Pro**: `indicator(format=, precision=)` sets the numbers on the scale and in the legend; `hline` keeps its style and width, `display.none` hides it;
+  `plotcandle` keeps wick and border colours, `plotbar` draws bars; `input.text_area` is a field.
+Checked by `tests/pine-script-settings.test.cjs` and `scripts/audit/astraea-pine-inputs.cjs`.
+
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
 - **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).
