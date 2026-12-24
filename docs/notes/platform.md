@@ -1749,6 +1749,9 @@ Tests: `tests/typed-numbers.test.mjs`.
   be reached the class opens with a link of its own. As the room is the same each time, `end()` leaves nothing for the next class; a class nobody ended is cleared when the host comes back more than two hours later.
 - **Questions from the class** (owner, 24 Dec 2026: "Yes, start on those two as a draft"): a guest asks (three open ones each), others press "Me too", the most wanted stand first, the host presses "Answered". Only the host is told who asked, and says so on the
   page, so nobody is shy. The mini window shows the first one. In the room's memory only; the summary at the end lists open and answered ones. On a phone the list starts closed, so the chat stays in reach.
+- **From a phone** (24 Dec 2026, after the owner's test between two iPhones got stuck at "Connecting"): no phone or tablet browser shares its screen, so Studio says that and does not offer it (`NOSHARE`; some have the function and refuse only on use). A browser
+  gives its address on the local network only once its microphone is on, so a microphone that comes on, the guest's or the host's, starts a stuck connection again (`retry`). That can help two devices on one Wi-Fi; between two strict networks only a relay does,
+  and there is none. A connection that never begins is now told of after 20 seconds too.
 - **Another window while recording** (same day): the recorder takes the joined picture (`desk()`), so "Switch" only gives the worker another source. While recording the picture keeps its shape (`lock` in `studio-cam.js`): a window of another shape is
   put in the middle at full sharpness, with dark bars, as some players would stretch it. Chrome and Edge; elsewhere the button still waits for the end of the recording. Closing the shared window itself still ends the recording: switch first.
 - **Mute** (one guest, or everyone): the host's browser stops the voice at once, for the class and the recording, and the guest's page turns the microphone off and says so. They can unmute.
@@ -1815,7 +1818,7 @@ Tests: `tests/typed-numbers.test.mjs`.
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the people the host let in and the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 162 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 167 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
 
 ## Studio: nothing typed is lost, and an invitation survives signing in (23 Dec 2026)
