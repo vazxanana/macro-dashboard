@@ -1747,6 +1747,10 @@ Tests: `tests/typed-numbers.test.mjs`.
   On by default; "I let each person in" in the settings turns it off (`studio-door` in the browser). A host's page from before the door says nothing about it and is treated as off.
 - **One link** (`studio/link.json` in the private store, `api/studio.js`): the owner's code is the same on every computer and for every class, and shows before going live. "Make a new link" replaces it, not while live. If the store cannot
   be reached the class opens with a link of its own. As the room is the same each time, `end()` leaves nothing for the next class; a class nobody ended is cleared when the host comes back more than two hours later.
+- **Questions from the class** (owner, 24 Dec 2026: "Yes, start on those two as a draft"): a guest asks (three open ones each), others press "Me too", the most wanted stand first, the host presses "Answered". Only the host is told who asked, and says so on the
+  page, so nobody is shy. The mini window shows the first one. In the room's memory only; the summary at the end lists open and answered ones. On a phone the list starts closed, so the chat stays in reach.
+- **Another window while recording** (same day): the recorder takes the joined picture (`desk()`), so "Switch" only gives the worker another source. While recording the picture keeps its shape (`lock` in `studio-cam.js`): a window of another shape is
+  put in the middle at full sharpness, with dark bars, as some players would stretch it. Chrome and Edge; elsewhere the button still waits for the end of the recording. Closing the shared window itself still ends the recording: switch first.
 - **Mute** (one guest, or everyone): the host's browser stops the voice at once, for the class and the recording, and the guest's page turns the microphone off and says so. They can unmute.
 - **Look**: an app, not a page (owner, 23 Dec 2026: "Improve the design to look like an app"). The window is filled once and only the parts scroll: the screen, one bar of icon buttons under it, one side panel
   for people and chat, and a switch between Live and Recordings (cards with a picture taken at the start). On a phone the picture is on top and the buttons are at the thumb. Icons are masks (`--i-*` in `studio.html`);
@@ -1780,7 +1784,7 @@ Tests: `tests/typed-numbers.test.mjs`.
   that is no longer plugged in gives way to the usual one. Not tried with real microphones yet.
 - **In the menu** (owner, 23 Dec 2026: "on the tab with the others"): Studio stands after Astraea on every page with the shared menu and among Home's places, for every signed-in member (`data-mx-members`; on the Desk `data-studio`, `assets/tester-link.js`). A guest does not see it.
 - **Recordings** are made and kept by the host's browser (IndexedDB `aureum-studio`, a part every two seconds, so a closed tab loses seconds). They are never uploaded.
-  Guests see "This session is being recorded", late ones too. The shared screen cannot be swapped while recording (the recorder ends when its picture changes).
+  Guests see "This session is being recorded", late ones too. The shared screen can be swapped while recording in Chrome and Edge.
 - **Limits**: no TURN relay, so some office and mobile networks cannot connect (the guest is told); a phone can watch but not share. The microphone and screen
   permissions are given to this page alone (`vercel.json`).
 - **In the room**: chat (the last 40 messages are kept in the room's memory for late guests and dropped when the session ends), a raised hand, and Remove: a member
@@ -1811,7 +1815,7 @@ Tests: `tests/typed-numbers.test.mjs`.
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the people the host let in and the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 144 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 162 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
 
 ## Studio: nothing typed is lost, and an invitation survives signing in (23 Dec 2026)

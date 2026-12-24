@@ -225,10 +225,10 @@ html:root:not([data-theme="light"]) body .act.sell { color: color-mix(in srgb, v
   html:root body :is(.view:not(#v-charts):not(#v-guest), .eq-desk, section.story) > :not(dialog):not([hidden]) {
     animation: au-rise .24s cubic-bezier(.2, .7, .2, 1) backwards;
   }
-  html:root body :is(.view:not(#v-charts):not(#v-guest), .eq-desk, section.story) > :nth-child(2) { animation-delay: .03s; }
-  html:root body :is(.view:not(#v-charts):not(#v-guest), .eq-desk, section.story) > :nth-child(3) { animation-delay: .06s; }
-  html:root body :is(.view:not(#v-charts):not(#v-guest), .eq-desk, section.story) > :nth-child(4) { animation-delay: .09s; }
-  html:root body :is(.view:not(#v-charts):not(#v-guest), .eq-desk, section.story) > :nth-child(n+5) { animation-delay: .12s; }
+  html:root body :is(.view:not(#v-charts):not(#v-guest), .eq-desk, section.story) > :not(tr):nth-child(2) { animation-delay: .03s; }
+  html:root body :is(.view:not(#v-charts):not(#v-guest), .eq-desk, section.story) > :not(tr):nth-child(3) { animation-delay: .06s; }
+  html:root body :is(.view:not(#v-charts):not(#v-guest), .eq-desk, section.story) > :not(tr):nth-child(4) { animation-delay: .09s; }
+  html:root body :is(.view:not(#v-charts):not(#v-guest), .eq-desk, section.story) > :not(tr):nth-child(n+5) { animation-delay: .12s; }
   /* menus, popovers and dialogs open with a small pop instead of appearing */
   html:root body :is(details.menu[open] > :not(summary), dialog[open], .msd[open], .toast, .ms-toast) { animation: au-pop .16s ease-out backwards; }
   /* a press feels like a press: the separate scale property, so a button placed by its own transform keeps its place */
