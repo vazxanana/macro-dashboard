@@ -116,7 +116,7 @@ test('guests on /pro: candles, indicators and drawings; the markup on gold; pape
   // 22 Dec 2026: a guest has the markup on gold alone, and never the council's trades, the Mosha layer, the next setup, the ICT markup or the news file
   assert.match(js, /const GUEST_MK = 'xau', GUEST_OFF = \{ ct: false, mosha: false, next: false, ict: false, news: false \};/);
   assert.match(js, /mkShow = \(\) => \(GUEST \? \{ clean: true, \.\.\.S\.mk\.show, \.\.\.GUEST_OFF \} : S\.mk\.show\)/, 'the caps win over what the browser kept');
-  assert.match(js, /on = !!S\.mk\.on && mkFree\(k\) && c\.i < S\.n;/); assert.ok(!/MK\.(want|paint)\([^;]*S\.mk\.show/.test(js), 'the reader is never handed the raw switches');
+  assert.match(js, /on = !!S\.mk\.on && mkFree\(k\) && c\.i < S\.n && !built\(c\);/); assert.ok(!/MK\.(want|paint)\([^;]*S\.mk\.show/.test(js), 'the reader is never handed the raw switches');
   assert.match(js, /function openMk\(anchor\) \{\n\s*if \(!mkFree\(S\.cells\[S\.act\]\.k\)\) \{/, 'another market: gold or a sign-in');
   assert.match(js, /<h4>Analysis<\/h4>\$\{GUEST \? '<button type="button" data-t="similar">.*data-t="lock" class="lk">Structure assistant/, 'Tools: the assistant, the phase and the paper account are locked');   // 22 Dec 2026: guests keep the similar-moves search, so one heading for both
   assert.match(js, /GUEST \? '' : `<button type="button" data-t="pp"/, 'a guest has no live paper switch');
