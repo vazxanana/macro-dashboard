@@ -241,6 +241,12 @@
     const note=dlg.querySelector('p'), slot=dlg.lastElementChild;
     note.style.padding='0 12px';
     note.textContent='Entry '+price4(r,r.entry)+' · '+utc(r.t)+' · Exit '+price4(r,r.exit)+' · '+utc(r.endT)+' · UTC'+(r.rule?' · '+r.rule:'')+(r.gap?' · Modeled gap exit':'')+(r.rule && r.day>='2026-11-14'?' · Proxy prices':'');
+    for (const e of r.adds || []) {
+      const line=document.createElement('div');
+      line.textContent=utc(e.t)+' UTC · Add 50% at '+price4(r,e.entry)+' · Stop to '+price4(r,e.stop);
+      note.append(line);
+    }
+    if (r.stopped) note.append('Stop exit time marks the start of the five-minute candle.');
     slot.textContent='Loading candles…';
     let chart;
     dlg.querySelector('button').onclick=()=>dlg.close();
@@ -256,12 +262,18 @@
         timeScale:{timeVisible:true,secondsVisible:false},grid:{vertLines:{visible:false},horzLines:{color:'rgba(128,128,128,0.16)'}}});
       const precision=Math.max(3,SOP.ALL[r.market].dec);
       const candles=chart.addCandlestickSeries({priceFormat:{type:'price',precision,minMove:10**-precision},priceLineVisible:false});
-      candles.setData(bars.map(([i,open,high,low,close])=>({time:r.endT+(i-77)*300,open,high,low,close})));
+      candles.setData(bars.map(([i,open,high,low,close])=>({time:(r.barEnd || r.endT)+(i-77)*300,open,high,low,close})));
       const buy=r.side>0;
       candles.setMarkers([{time:r.t,position:buy?'belowBar':'aboveBar',shape:buy?'arrowUp':'arrowDown',color:'#3985e6',text:buy?'Buy':'Sell'},
-        {time:r.endT,position:buy?'aboveBar':'belowBar',shape:'circle',color:'#d39526',text:'Exit'}]);
+        ...(r.adds || []).map(e=>({time:e.t,position:buy?'belowBar':'aboveBar',shape:buy?'arrowUp':'arrowDown',color:'#199887',text:'+50%'})),
+        {time:r.endT,position:buy?'aboveBar':'belowBar',shape:'circle',color:'#d39526',text:r.stopped?'Stop':'Exit'}]);
       candles.createPriceLine({price:r.entry,color:'#3985e6',lineWidth:1,title:'Entry'});
-      candles.createPriceLine({price:r.exit,color:'#d39526',lineWidth:1,title:'Exit'});
+      candles.createPriceLine({price:r.exit,color:'#d39526',lineWidth:1,title:r.stopped?'Stop':'Exit'});
+      (r.adds || []).forEach((e,i)=>{
+        const stop=chart.addLineSeries({color:'#db7854',lineWidth:2,lineStyle:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+        const end=r.adds[i+1]?.t || r.endT;
+        if (end>e.t) stop.setData([{time:e.t,value:e.stop},{time:end,value:e.stop}]);
+      });
       chart.timeScale().fitContent();
     } catch { if(dlg.open) slot.textContent='Chart unavailable. Close and reopen to retry.'; }
   }
@@ -283,20 +295,20 @@
     const markets=[...new Set(S.rows.map(r=>r.market))];
     const row=r=>'<tr><td class="mo-c-time"><span class="mo-when">'+utc(r.t)+'</span><small>'+esc(nm(r))+(v5?' · '+esc(r.rule):'')+'</small></td>'+
       '<td class="mo-c-side"><span class="chip '+word(r.side)+'">'+word(r.side)+'</span> <small class="mo-sop-src">replay</small></td>'+
-      '<td class="n" data-l="Entry">'+price4(r,r.entry)+'</td><td class="n" data-l="Exit">'+price4(r,r.exit)+'</td><td class="n" data-l="Allocation">'+r.weight.toFixed(2)+'%</td>'+
-      '<td class="mo-c-res"><div class="mo-ex"><b class="'+(r.net>=0?'pos':'neg')+'">'+pct4(r.net)+'</b> · '+(r.gap?'Modeled gap exit':r.rule==='BTC VWAP'?'VWAP or time exit':'Timed exit')+'<small>ended '+utc(r.endT)+'</small></div>'+
+      '<td class="n" data-l="Entry">'+price4(r,r.entry)+(r.adds || []).map(e=>'<small>+50% at '+price4(r,e.entry)+'</small>').join('')+'</td><td class="n" data-l="Exit">'+price4(r,r.exit)+'</td><td class="n" data-l="Allocation">'+r.weight.toFixed(2)+'%'+(r.adds?.length?'<small>Peak '+(r.weight*(1+r.adds.length/2)).toFixed(2)+'%</small>':'')+'</td>'+
+      '<td class="mo-c-res"><div class="mo-ex"><b class="'+(r.net>=0?'pos':'neg')+'">'+pct4(r.net)+'</b> · '+(r.stopped?'Trailing stop':r.gap?'Modeled gap exit':r.rule==='BTC VWAP'?'VWAP or time exit':'Timed exit')+'<small>'+(r.stopped?'stop candle ':'ended ')+utc(r.endT)+'</small></div>'+
       '<div class="mo-sop-a"><button type="button" class="mo-sop-b" data-dk-chart="'+esc(r.id)+'">Chart</button></div></td></tr>';
     tb.innerHTML='<div class="ms-k"><span>Obsidian V'+version+' trades</span><small>Historical replay</small></div>'+
       '<div class="mo-sop-a mo-sop-f">'+market('all','All markets',S.rows.length)+markets.map(m=>market(m,SOP.ALL[m].name,S.rows.filter(r=>r.market===m).length)).join('')+rules+'</div>'+
       '<p class="ms-note mo-sop-st">Returns after modeled costs · Trade results use start-of-day equity · Monthly totals compound daily.</p>'+
-      '<div class="mo-sop-tiles">'+tile('Entries',fN(list.length),'0 open')+tile('Closed in profit',wins+' of '+fN(list.length),Math.round(100*wins/list.length)+'% of closed')+
+      '<div class="mo-sop-tiles">'+tile(v5?'Trades':'Entries',fN(list.length),v5?fN(list.reduce((n,r)=>n+(r.adds?.length || 0),0))+' reentries':'0 open')+tile('Closed in profit',wins+' of '+fN(list.length),Math.round(100*wins/list.length)+'% of closed')+
       tile('Net return',pct4(net),S.mk==='all' && S.kind==='all'?'Full portfolio':'Original weights',net>=0?'pos':'neg')+tile('Intraday drawdown',S.file.dd.toFixed(2)+'%',v5?'Full portfolio · 5 min stress':'Full portfolio · 1 min estimate')+'</div>'+
       (window.TradeLab ? '<p class="ms-note mo-streak"><b>Is this losing run normal?</b> ' + esc(window.TradeLab.streakLine(window.TradeLab.streak(list.slice().sort((a,b)=>a.endT-b.endT).map(r=>r.net)), v=>v.toFixed(2)+'%')) + '</p>' : '') +
       SOP.calHTML(list,S,'data-dk-chart',nm,true,true)+
       '<div class="mo-sop-a ov-review"><p class="ms-note" role="status">'+(S.calDay?'Closed on '+esc(S.calDay)+' UTC · '+ledger.length+' trades · '+pct4(days[S.calDay]||0)+'</p><button class="mo-sop-b" type="button" data-ov-clear>Clear date</button>':'All dates · Select a calendar date to review the trades closed that day.</p>')+'</div>'+
       SOP.histOpen(S,ledger.length)+(ledger.length?'<div class="ct-tw"><table class="ct-t mo-t" aria-label="Obsidian V'+version+' trades" ><thead><tr><th>Entry time</th><th>Side</th><th class="n">Entry</th><th class="n">Exit</th><th class="n">Allocation</th><th>Result</th></tr></thead><tbody>'+shown.map(row).join('')+'</tbody></table></div>':'<p>No trades on this date.</p>')+
       (ledger.length>shown.length?'<button type="button" class="mo-sop-b" data-dk-all>Show '+Math.min(100,ledger.length-shown.length)+' more</button>':'')+'</details>'+
-      (v5 ? '<details class="mo-sop-more"><summary>How V5 was tested</summary><p class="ms-note">Camarilla L4 trades Nasdaq breaks of the prior session’s outer levels. BTC order flow is not traded directly. Exposure can exceed equity. The simulation uses five-minute entry and exit delays, doubled costs and stress estimates from candle highs and lows. A February gap exit is modeled. Later prices use futures and alternate FX proxies from 14 November. November 26–27 are omitted. These dates were used in research. This is a historical simulation.</p></details>' :
+      (v5 ? '<details class="mo-sop-more"><summary>How V5 was tested</summary><p class="ms-note">Camarilla L4 trades Nasdaq breaks of the prior session’s outer levels. At each five-minute open at least 0.10% beyond the last entry in the trade’s favor, V5 adds half the original size, up to twice. All stops move to the previous entry price. The original time exit still applies. Stops use the stop price or a worse opening price on gaps. Fees still apply at break-even. Each trade includes its reentries. BTC order flow is not traded directly. Exposure can exceed equity. The simulation uses five-minute entry and exit delays, doubled costs and stress estimates from candle highs and lows. A February gap exit is modeled. Later prices use futures and alternate FX proxies from 14 November. November 26–27 are omitted. These dates were used in research. This is a historical simulation.</p></details>' :
       '<details class="mo-sop-more"><summary>What this is</summary><p class="ms-note">Seven rules across six markets. Up to 50% per market and 100% overall. Timed exits at 15:55 New York time without protective stops. 25 of 34 months were positive. One reached 8%. Full portfolio compounded monthly return was 1.25%.</p></details>');
   }
 
@@ -338,7 +350,7 @@
       v5 = v4.cloneNode(true);
       v5.id = 'v-obsidian5';
       v5.setAttribute('aria-labelledby','ov-v5');
-      v5.querySelector('h1').innerHTML='Obsidian V5 <span class="mo-tag">Camarilla · Paper replay</span>';
+      v5.querySelector('h1').innerHTML='Obsidian V5 <span class="mo-tag">Camarilla + reentries · Paper replay</span>';
       v5.querySelector('.ms-note').textContent='Five markets · 12 rules · 1 Jan – 23 Dec 2026 · Proxy prices from 14 Nov';
       panels.push(v5);
       controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-evolve" aria-controls="v-obsidian-evolve">Evolution</button>');
