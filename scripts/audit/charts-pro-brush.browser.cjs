@@ -88,6 +88,6 @@ const rows=Array.from({length:360},(_,i)=>{
    await m.waitForFunction(()=>JSON.parse(localStorage.getItem('ms-dr-xau')||'[]').some(d=>d.type==='highlighter'&&d.vertices.length>=5));
    assert.equal(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    assert.deepEqual(touch.errors,[]);assert.deepEqual(touch.writes,[]);await m.close();
-   console.log('Charts Pro /pro: real press-drag-release Brush and Highlighter, separate stroke width/color/opacity, actual canvas styling, middle hit, exact visibility/reload and mobile touch drawing; no browser errors or API mutations.');
+   console.log('X Charts /pro: real press-drag-release Brush and Highlighter, separate stroke width/color/opacity, actual canvas styling, middle hit, exact visibility/reload and mobile touch drawing; no browser errors or API mutations.');
  } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

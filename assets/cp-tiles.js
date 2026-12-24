@@ -1,4 +1,4 @@
-/* Pine tiles on Charts Pro (24 Dec 2026): the tables and small charts a script shows beside the chart (tile.table, tile.chart), in a panel under it.
+/* Pine tiles on X Charts (24 Dec 2026): the tables and small charts a script shows beside the chart (tile.table, tile.chart), in a panel under it.
    The engine (assets/ms-script.js) hands over plain values; this file formats and draws them, always as text, never as HTML from a script. */
 (function (root) {
   'use strict';

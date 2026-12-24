@@ -172,6 +172,6 @@ plot(mode=="High"?high:close)`;
 
  assert.equal(await q('#cp-b-pine').getAttribute('aria-expanded'),'true');
  assert.deepEqual(errors,[]);
- console.log('Built Charts Pro: desktop split, private console at desktop and compact widths, error location, successful-check reset, private save, compatibility-backed chart add, Pine drawings in price and indicator panes, explicit unlisted publication, read-only snapshot, revoke, preserved scratch.');
+ console.log('Built X Charts: desktop split, private console at desktop and compact widths, error location, successful-check reset, private save, compatibility-backed chart add, Pine drawings in price and indicator panes, explicit unlisted publication, read-only snapshot, revoke, preserved scratch.');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

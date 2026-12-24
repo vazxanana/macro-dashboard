@@ -1,4 +1,4 @@
-/* Aureum Charts Pro, the pure part (1 Dec 2026, owner: "Do a separate app that is only charts like tradingview but better").
+/* X Charts, the pure part (1 Dec 2026, owner: "Do a separate app that is only charts like tradingview but better").
    No DOM here: the market list, the timeframes, the quick-type parsers, the indicator maths, Heikin-Ashi, the session of a
    moment, the day-range statistic and the saved layout's check. window.CPC on the page, module.exports for the tests.
    Display only: nothing here places, changes or refuses an order. */

@@ -16,7 +16,7 @@ test('questions are read as what they ask, and commands are left alone', () => {
   const is = (q, intent, market) => { const a = P.parse(q); assert.equal(a?.intent, intent, q); if (market) assert.equal(a.market, market, q); };
   is('Brief me', 'brief'); is('how did we do this week?', 'results'); is('open trades', 'open'); is('gold price', 'price', 'xau'); is('how is cable', 'price', 'gbpusd');
   is('levels for nasdaq', 'levels', 'nas100'); is('trend on EUR/USD', 'trend', 'eurusd'); is('when is CPI', 'news'); is('is london open?', 'session'); is('is the bot running', 'health');
-  for (const q of ['buy gold now', 'close my gold position', 'add RSI to the gold chart', 'open Charts Pro', 'show the latest chart backtest', 'write me a Pine script for an engulfing pattern', 'what should we do next']) assert.equal(P.parse(q), null, q);
+  for (const q of ['buy gold now', 'close my gold position', 'add RSI to the gold chart', 'open X Charts', 'show the latest chart backtest', 'write me a Pine script for an engulfing pattern', 'what should we do next']) assert.equal(P.parse(q), null, q);
 });
 
 test('results count the forward record only, and follow-ups keep the question', async () => {

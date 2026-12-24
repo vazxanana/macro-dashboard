@@ -59,7 +59,7 @@ async function wire(ctx, account, seen) {
     if (/^\/api\/sounds$/.test(p)) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"sl":null,"tp":null}' });
     if (/^\/api\//.test(p) || p === '/md/stream') return r.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
     if (p === '/md/bars') { const x = await proxy(MD_ORIGIN + p + u.search); return r.fulfill({ status: x.status, contentType: x.type, body: x.body }); }
-    if (p.startsWith('/cdata/')) { seen.push(p.slice(7)); const x = await proxy(CDATA + p.slice(7)); return r.fulfill({ status: x.status, contentType: /\.json$/.test(p) ? 'application/json' : 'text/plain', body: x.body }); }
+    if (p.startsWith('/cdata/')) { const f = p.slice(7), held = seen.held; seen.push(f); held.push(f); const x = await proxy(CDATA + f); if (x.status !== 200) held.splice(held.indexOf(f), 1); return r.fulfill({ status: x.status, contentType: /\.json$/.test(p) ? 'application/json' : 'text/plain', body: x.body }); }
     // vercel.json rewrites
     const m = /^\/macro-dashboard(\/.*)$/.exec(p); if (m) return r.continue({ url: H + m[1] + u.search });
     return r.continue();
@@ -72,13 +72,14 @@ async function wire(ctx, account, seen) {
   const lines = []; let total = 0;
   // the three runs go side by side (own contexts); each opens its pages one after the other
   await Promise.all(runs.map(async ([label, viewport, account, only], ri) => {
-    const pages = only || PAGES, seen = []; total += pages.length;
+    const pages = only || PAGES, seen = []; seen.held = [];   // held: asked for and not failed; the page asks again after a failed read (msData), which is no double
+    total += pages.length;
     const ctx = await b.newContext({ viewport, serviceWorkers: 'block', isMobile: viewport.width < 500, hasTouch: viewport.width < 500 });
     await wire(ctx, account, seen);
     if (only) await ctx.addInitScript(() => { try { localStorage.setItem('ms-guest', '1'); } catch (e) {} });   // "Continue as guest" was chosen before
     for (const [pi, path] of pages.entries()) {
-      const p = await ctx.newPage(), errs = [], calm = calmer(p); seen.length = 0;
-      p.on('framenavigated', (f) => { if (f === p.mainFrame()) seen.length = 0; });   // a reload (the first /api/me answer signs the owner in) is a new load
+      const p = await ctx.newPage(), errs = [], calm = calmer(p); seen.length = 0; seen.held = [];
+      p.on('framenavigated', (f) => { if (f === p.mainFrame()) { seen.length = 0; seen.held = []; } });   // a reload (the first /api/me answer signs the owner in) is a new load
       p.on('console', msg => {
         if (msg.type() === 'error' && /content security policy/i.test(msg.text()) && /script-src|inline script/i.test(msg.text()))
           errs.push('Script blocked by CSP: ' + msg.text().slice(0, 150));
@@ -89,11 +90,11 @@ async function wire(ctx, account, seen) {
       if (res && !res.ok()) errs.push('HTTP ' + res.status());
       await calm();
       if (DESK.includes(path)) {   // council-data while the Desk loads: one request per file, and guests only the allowlist
-        const twice = [...new Set(seen.filter((f, i) => seen.indexOf(f) !== i))]; if (twice.length) errs.push('council-data requested more than once during load: ' + twice.join(', '));
+        const twice = [...new Set(seen.held.filter((f, i) => seen.held.indexOf(f) !== i))]; if (twice.length) errs.push('council-data requested more than once during load: ' + twice.join(', '));
         const leak = account ? [] : [...new Set(seen.filter((f) => !GUEST_OK.includes(f)))]; if (leak.length) errs.push('not signed in, yet asked for: ' + leak.join(', '));
         if (!seen.includes('trades.json')) errs.push('the Desk did not ask for trades.json (the load check saw nothing)');
         // a guest always lands on the guest page with the desk's gold trade (19 Nov 2026: the router once sent guests to a Home they
-        // cannot see, a blank page). 5 Dec 2026: the Desk's Charts view is gone (Charts Pro is the charts), so the guest page stands alone
+        // cannot see, a blank page). 5 Dec 2026: the Desk's Charts view is gone (X Charts is the charts), so the guest page stands alone
         if (only) { const g = await p.waitForFunction(() => document.documentElement.dataset.view === 'guest' && document.getElementById('v-guest').offsetHeight > 0 && !!document.querySelector('#v-guest #g-setup') && document.querySelector('#v-guest .g-charts').getAttribute('href') === '/pro?s=xau', null, { timeout: 15000 }).then(() => true, () => false);
           if (!g) errs.push('a guest did not land on the guest page (view ' + await p.evaluate(() => document.documentElement.dataset.view).catch(() => '?') + ')'); }
       }

@@ -1,4 +1,4 @@
-// The door of the Charts Pro live room (23 Dec 2026): POST, signed in, same origin -> { ticket, host }. The ticket opens the room's WebSocket at
+// The door of the X Charts live room (23 Dec 2026): POST, signed in, same origin -> { ticket, host }. The ticket opens the room's WebSocket at
 // /api/live-ws?t=<ticket> for two minutes (cloudflare/src/live-room.mjs). Whether somebody is the host is decided HERE from the account: the owner only.
 const S = require('./_session.js'), B = require('./_battle.js'), G = require('./_guard.js');
 let ROOMS = false;   // set per request by the Worker, which has the Durable Object binding

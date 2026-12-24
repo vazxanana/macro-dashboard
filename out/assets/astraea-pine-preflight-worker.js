@@ -911,7 +911,7 @@ globalThis.window=globalThis;
       if(loading.has(id))throw fail('Circular library dependency: '+id);
       if(modules.size+loading.size>=16)throw fail('At most 16 library dependencies per run');
       const source=librarySources&&Object.prototype.hasOwnProperty.call(librarySources,id)?librarySources[id]:null;
-      if(typeof source!=='string'||!source.trim())throw fail('Library import '+id+(openRun?' needs that library’s source. Open its page on TradingView, copy the text under Source code and add it once: on Charts Pro save it as a Pine script of its own (Save source only), in Astraea paste it under Pine library dependencies.':' requires its exact version source. Add it to Pine library dependencies.'));
+      if(typeof source!=='string'||!source.trim())throw fail('Library import '+id+(openRun?' needs that library’s source. Open its page on TradingView, copy the text under Source code and add it once: on X Charts save it as a Pine script of its own (Save source only), in Astraea paste it under Pine library dependencies.':' requires its exact version source. Add it to Pine library dependencies.'));
       total+=source.length;if(total>500000)throw fail('Library dependencies exceed 500,000 characters');
       loading.add(id);const exp=parseModule(source,id);loading.delete(id);modules.set(id,exp);return exp;
     }
@@ -2924,7 +2924,7 @@ globalThis.window=globalThis;
       CALL_KINDS.set(f,k);return k;
     }
     function call(c, env) {
-      if(notInOwn[c.f.v])throw fail(c.f.v+' is not in this site’s own version of '+notInOwn[c.f.v]+'. Open that library on TradingView, copy its source code and add it: on Charts Pro as a Pine script of its own, in Astraea under Pine library dependencies',c.ln);
+      if(notInOwn[c.f.v])throw fail(c.f.v+' is not in this site’s own version of '+notInOwn[c.f.v]+'. Open that library on TradingView, copy its source code and add it: on X Charts as a Pine script of its own, in Astraea under Pine library dependencies',c.ln);
       var how=kindOf(c.f.v);
       var f = c.f.v, a = function (i, nm, d) { return arg(c, i, nm, env, d); };
       if(c.f.k==='field'){ // a.get(0).set_text(…), f(x).method(…)
@@ -3028,7 +3028,7 @@ globalThis.window=globalThis;
             if(pattern==='format.mintick'){
               var tick=opts.mintick;
               if(!isNum(tick)||tick<=0){
-                // Charts Pro can format display-only indicator labels at the
+                // X Charts can format display-only indicator labels at the
                 // quote's visible precision. Never promote that to broker tick
                 // metadata or accept it for strategy math, orders or slippage.
                 if(!BR.on&&Number.isInteger(opts.indicatorDisplayDecimals)&&opts.indicatorDisplayDecimals>=0&&opts.indicatorDisplayDecimals<=12){
@@ -3176,7 +3176,7 @@ globalThis.window=globalThis;
             if(visibility==='display.none')p.hidden=true;
             else if(visibility==='display.all')delete p.hidden;
             else if(!opts.strictChartSyntax){if(/^display\.(?:data_window|status_line|price_scale|price_line)$/.test(visibility))p.hidden=true;}
-            else if(opts.strictChartSyntax)throw fail('Charts Pro supports display.all or display.none for this plot',c.ln);
+            else if(opts.strictChartSyntax)throw fail('X Charts supports display.all or display.none for this plot',c.ln);
           }
           if(f!=='plot'&&val!==null&&p.text===undefined){var words=opts.openScripts?a(6,'text',''):c.named.text?ev(c.named.text,env):f==='plotchar'?a(2,'char',''):'',inkOf=opts.openScripts?a(7,'textcolor',null):c.named.textcolor?ev(c.named.textcolor,env):null;p.text=typeof words==='string'?words.slice(0,200):'';p.below=locn==='location.belowbar';p.textcolor=okCol(inkOf)?inkOf:null;}
           // how it is drawn (assets/cp-pine-draw.js): the style, a shape or character and its place, a shift in candles

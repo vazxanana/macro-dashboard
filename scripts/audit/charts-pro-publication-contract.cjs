@@ -59,6 +59,6 @@ const bars=Array.from({length:220},(_,i)=>({time:1700000000+i*3600,open:100+i/10
   await q('[data-sc-publish-result]').filter({hasText:'Link revoked.'}).waitFor();assert.equal(writes.length,2);
   await guest.reload();await guest.locator('.sc-public-view p').filter({hasText:'revoked'}).waitFor();
   assert.deepEqual(errors,[]);
-  console.log('Charts Pro real UI and API: highlighted exact Pine, author consent, immutable signed snapshot, guest preview without execution, and verified revocation.');
+  console.log('X Charts real UI and API: highlighted exact Pine, author consent, immutable signed snapshot, guest preview without execution, and verified revocation.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

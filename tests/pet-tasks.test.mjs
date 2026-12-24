@@ -23,7 +23,7 @@ test('tasks are recognised, and questions are left for the answers', () => {
   assert.equal(kinds('dark mode'), 'theme');
   assert.equal(kinds('open my journal'), 'go');
   assert.equal(kinds('open gold 1h chart and remind me in 10 minutes to look again'), 'chart,remind');
-  for (const q of ['gold price', 'open trades', 'how did we do today', 'brief me', 'what should we do next', 'show the latest chart backtest', 'show chart layout', 'open Charts Pro', 'write me a pine script']) assert.equal(T.plan(q), null, q);
+  for (const q of ['gold price', 'open trades', 'how did we do today', 'brief me', 'what should we do next', 'show the latest chart backtest', 'show chart layout', 'open X Charts', 'write me a pine script']) assert.equal(T.plan(q), null, q);
 });
 
 test('a chart opens on the right market and frame', async () => {

@@ -1,4 +1,4 @@
-// Aureum Charts Pro, build step (scripts/build.sh, after pwa.mjs). Usage: node scripts/charts-pro-page.mjs out
+// X Charts, build step (scripts/build.sh, after pwa.mjs). Usage: node scripts/charts-pro-page.mjs out
 // out/charts-pro.html = charts-pro.html with (1) the Desk's drawing-tool styles (#ms-dr-css of market-structure.html) copied in,
 // so the drawing layer (assets/ms-draw.js) has one source of styles, and (2) its own manifest (/pro.webmanifest), so /pro
 // installs on a phone or desktop as an app of its own.
@@ -40,7 +40,7 @@ export function page(src, ms) {
 }
 export function manifest(html) {
   let n = 0; html = html.replace(/<link\b[^>]*\brel=["']manifest["'][^>]*>/i, () => { n++; return '<link rel="manifest" href="/pro.webmanifest">'; })
-    .replace(/<meta\b[^>]*\bname=["']apple-mobile-web-app-title["'][^>]*>/i, () => { n++; return '<meta name="apple-mobile-web-app-title" content="Charts Pro">'; });
+    .replace(/<meta\b[^>]*\bname=["']apple-mobile-web-app-title["'][^>]*>/i, () => { n++; return '<meta name="apple-mobile-web-app-title" content="X Charts">'; });
   if (n !== 2) throw new Error(`charts-pro: expected 2 head changes, made ${n}`);
   return html;
 }

@@ -23,7 +23,7 @@ test('a market by its name, its code or a trader\'s word for it', () => {
 test('a pair opens its non-dollar currency, as an old link does', () => {
   assert.equal(top('eurusd').k, 'eur'); assert.equal(top('usd/jpy').k, 'jpy'); assert.equal(top('EUR USD').k, 'eur');
 });
-test('a view or a place: monitor, a tab by its name or by what is in it, Charts Pro, the Macro desk', () => {
+test('a view or a place: monitor, a tab by its name or by what is in it, X Charts, the Macro desk', () => {
   assert.deepEqual([top('monitor').kind, top('mon').kind], ['mode', 'mode']); assert.equal(top('news').tab, 'nw'); assert.equal(top('levels').tab, 'te'); assert.equal(top('options').tab, 'nw');
   assert.equal(top('positioning').tab, 'fu'); assert.equal(top('pro').href, '/pro'); assert.equal(top('macro').href, '/macro-desk');
   assert.deepEqual([top('cal').kind, top('cal').focus, top('eco').focus], ['mode', 'mon-cal', 'mon-cal']); assert.equal(top('rates').focus, 'mon-rt'); assert.equal(top('yields').focus, 'mon-rt');

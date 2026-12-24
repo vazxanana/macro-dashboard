@@ -12,7 +12,7 @@ test('an alert makes a sound (switchable) and flashes the tab title when the tab
 });
 test('the tab title carries the last price; an alert\'s flash wins while it flashes (16 Dec 2026)', () => {
   assert.ok(js.includes('function titleTick()') && js.includes('if (window.msAlertFlash) return;') && js.includes('setInterval(titleTick, 2000)'));
-  assert.ok(js.includes("· Charts Pro`"), 'price, market, the page\'s name');
+  assert.ok(js.includes("· X Charts`"), 'price, market, the page\'s name');
 });
 
 test('an alert sees a wick between two looks and a sleeping tab, not the candle\'s past, and never a replay (23 Dec 2026)', async () => {

@@ -26,7 +26,7 @@
   (function () { try { var p = JSON.parse(localStorage.getItem('msPrefs') || 'null'); if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark'; } catch (e) {} })();
 </script>
 <link rel="stylesheet" href="assets/mx-page.css?v=ffbf3f5e1c">
-<script src="assets/mx-nav.js?v=452b087dac" defer></script>
+<script src="assets/mx-nav.js?v=4c7bd1027a" defer></script>
 <style>
   /* Writing an email as the desk (24 Dec 2026, the owner and Fred; api/email.js decides) */
   main.em { padding-bottom: 90px; } .em > :is(section, h1, p) { max-width: 760px; } .em h1 { margin: 22px 0 4px; font-size: 30px; letter-spacing: -.02em; } .em > p { margin: 0 0 16px; color: var(--au-ink-2); overflow-wrap: anywhere; } .em .card { padding: 20px; } .em [hidden] { display: none; }
@@ -34,11 +34,11 @@
   .em :is(input:not([type="checkbox"]), textarea) { width: 100%; box-sizing: border-box; min-height: 46px; padding: 11px 13px; border: 1px solid var(--au-line, currentColor); border-radius: 10px; background: transparent; color: var(--au-ink); font: 400 16px/1.5 var(--sans); } html .em #em-text { min-height: 240px; height: 240px; resize: vertical; } .em [aria-invalid="true"] { border-color: var(--au-loss); }
   .em label.ck { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; } .em .ck input { width: 20px; height: 20px; margin: 0; } .em .go { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; } html:root .em #em-go { min-height: 46px; padding: 0 28px; border-color: transparent; background: var(--au-ink); color: var(--au-surface); font-weight: 600; } html:root .em #em-go:disabled { opacity: .6; } .em .go p { margin: 0; flex: 1 1 220px; font-size: 14px; overflow-wrap: anywhere; } .em .bad { color: var(--au-loss); }
 </style>
-<link rel="stylesheet" href="/assets/soft.css?v=5b91b714d0">
-<link rel="stylesheet" href="/assets/mx-hdr.css?v=2bd8c4c5ac">
+<link rel="stylesheet" href="/assets/soft.css?v=a9d8624efe">
+<link rel="stylesheet" href="/assets/mx-hdr.css?v=d9f2cac967">
 <script src="assets/email.js?v=1f95c71f81" defer></script>
 <!-- app tags: scripts/pwa.mjs -->
-<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=675fc71e8d">
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=d9fa03b74d">
 <script src="/assets/mx-header-refinement.js?v=3da35887db" defer></script>
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#121315">
@@ -49,15 +49,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
-<script src="/assets/desk-chat.js?v=3bf23a7d6a" defer></script>
-<link rel="stylesheet" href="/assets/companion.css?v=be91548a94">
+<script src="/assets/desk-chat.js?v=e9d08d2305" defer></script>
+<link rel="stylesheet" href="/assets/companion.css?v=90f70324cc">
 <script src="/assets/companion-neural.js?v=05ffff5ec0" defer></script>
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
-<script src="/assets/companion-avatar.js?v=bb17303aa8" defer></script>
+<script src="/assets/companion-avatar.js?v=71c71f8dd4" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
-<script src="/assets/pet-desk.js?v=a960c64140" defer></script>
-<script src="/assets/pet-tasks.js?v=b9443dccde" defer></script>
-<script src="/assets/global-companion.js?v=de5b0b0faf" defer></script>
+<script src="/assets/pet-desk.js?v=50ecec38f0" defer></script>
+<script src="/assets/pet-tasks.js?v=c64e262e95" defer></script>
+<script src="/assets/global-companion.js?v=4d793abed3" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
@@ -69,7 +69,7 @@
 <header class="top">
   <div class="wrap">
     <a class="brand mx-logo" href="/#home" title="Back to the desk" aria-label="Aureum Desk: back to the desk"><img src="/assets/aureum-mark.svg?v=3ca586dd42" alt="" width="28" height="28"><span class="wm-a">Aureum</span></a>
-    <nav class="hdr-sw" aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-members hidden data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a data-mx-members hidden href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-tst hdr-x" data-tester hidden title="Astraea: build a rule, test it on historical candles (owner and macro accounts)"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/studio" class="hdr-stu" data-mx-members data-studio hidden title="Studio: live classes, screen sharing and recordings"><i aria-hidden="true"></i><span>Studio</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a></nav>
+    <nav class="hdr-sw" aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="X Charts"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-members hidden data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a data-mx-members hidden href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-tst hdr-x" data-tester hidden title="Astraea: build a rule, test it on historical candles (owner and macro accounts)"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/studio" class="hdr-stu" data-mx-members data-studio hidden title="Studio: live classes, screen sharing and recordings"><i aria-hidden="true"></i><span>Studio</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a></nav>
     <div class="check"><a class="mx-me" href="/#profile" title="Your profile and accounts" aria-label="Your profile and accounts" data-mx-members hidden><span class="me-hi"><small></small><b></b></span><span class="me-av"><span aria-hidden="true"></span></span></a></div>
   </div>
 </header>

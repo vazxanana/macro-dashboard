@@ -1,4 +1,4 @@
-// node --test tests/charts-pro-tools.test.mjs: the Desk's chart tools on Charts Pro (4 Dec 2026, step 1c of "the charts and chart pro
+// node --test tests/charts-pro-tools.test.mjs: the Desk's chart tools on X Charts (4 Dec 2026, step 1c of "the charts and chart pro
 // should be one"): the Desk's indicator library copied in at build (one source), members' own Pine / MetaTrader scripts (the Desk's
 // interpreter and store), the volume profile.
 import test from 'node:test';

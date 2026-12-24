@@ -1,4 +1,4 @@
-/* Aureum Charts Pro, the page (1 Dec 2026, owner: "Do a separate app that is only charts like tradingview but better").
+/* X Charts, the page (1 Dec 2026, owner: "Do a separate app that is only charts like tradingview but better").
    A page of its own (charts-pro.html at /pro): 1-4 charts side by side, each its own market and timeframe, every market of the
    candle service, seconds to months, live ticks, indicators, the Desk's drawing tools (assets/ms-draw.js through
    window.msCharts), a watchlist, bar replay, a picture of the chart. Signed-in members only.
@@ -279,7 +279,7 @@
   let TPX = null;
   function titleTick() { if (window.msAlertFlash) return; const c = act(); if (!c || !c.bars || !c.bars.length) return; const B = shown(c), last = B[B.length - 1], m = mk(c); if (!last || !m) return;
     const arrow = TPX == null || last.close === TPX.v ? (TPX ? TPX.a : '') : last.close > TPX.v ? '▲ ' : '▼ '; TPX = { v: last.close, a: arrow };
-    const title = `${arrow}${C.fmtPx(last.close, m.dec)} ${m.label} · Charts Pro`; if (document.title !== title) document.title = title; }
+    const title = `${arrow}${C.fmtPx(last.close, m.dec)} ${m.label} · X Charts`; if (document.title !== title) document.title = title; }
   function sayPrice() { const el = $('#cp-say'), c = act(); if (!el || !S.say || !c || !c.bars || !c.bars.length || document.hidden) return; const m = mk(c);
     el.textContent = `${m.label} ${C.fmtPx(c.bars[c.bars.length - 1].close, m.dec)}`; }
   // the market and timeframe written large and faint behind the candles (5 Dec 2026, crystal finish), so a chart in a grid of four
@@ -818,7 +818,7 @@
     x.strokeStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 5; i++) { const y = T + (F - T) * i / 4; x.beginPath(); x.moveTo(60, y); x.lineTo(W - 60, y); x.stroke(); }
     A.forEach((b, i) => { const m = 60 + w * (i + 0.5), q = Math.max(2, w * 0.66); x.fillStyle = b.close >= b.open ? '#3fc79a' : '#f0647a'; x.fillRect(m - 1, Y(b.high), 2, Math.max(1, Y(b.low) - Y(b.high))); x.fillRect(m - q / 2, Math.min(Y(b.open), Y(b.close)), q, Math.max(2, Math.abs(Y(b.open) - Y(b.close)))); });
     x.fillStyle = '#fff'; f(700, 60); x.fillText(name, 60, 92, 760); x.fillStyle = 'rgba(255,255,255,.72)'; f(500, 28); x.fillText(`${mk(c).name} · ${C.crossLabel(trueT(c, A[A.length - 1].time + tzOf(c)), tfOf(c).sec)}`, 60, 136, 760);
-    x.textAlign = 'right'; x.fillStyle = '#fff'; f(700, 48); x.fillText(C.fmtPx(A[A.length - 1].close, mk(c).dec), W - 60, 92, 320); x.fillStyle = 'rgba(255,255,255,.72)'; f(600, 26); x.fillText('Aureum Charts Pro', W - 60, 604); x.textAlign = 'left'; f(500, 24); x.fillText('Open it live, free, no account needed', 60, 604);
+    x.textAlign = 'right'; x.fillStyle = '#fff'; f(700, 48); x.fillText(C.fmtPx(A[A.length - 1].close, mk(c).dec), W - 60, 92, 320); x.fillStyle = 'rgba(255,255,255,.72)'; f(600, 26); x.fillText('X Charts', W - 60, 604); x.textAlign = 'left'; f(500, 24); x.fillText('Open it live, free, no account needed', 60, 604);
     try { const d = cv.toDataURL('image/jpeg', 0.86); return d.length < 260e3 ? d : null; } catch (e) { return null; }
   }
   function openShare(anchor) {
@@ -1009,7 +1009,7 @@
   const GUEST_MK = 'xau', GUEST_OFF = { ct: false, mosha: false, next: false, ict: false, news: false };
   const mkFree = (k) => !GUEST || k === GUEST_MK, mkShow = () => (GUEST ? { clean: true, ...S.mk.show, ...GUEST_OFF } : S.mk.show), mkRows = (L) => (GUEST ? L.filter(([k]) => !(k in GUEST_OFF)) : L);
   const mkOn = (k) => (k in mkShow() ? mkShow()[k] : !!(MK && MK.SHOW[k]));
-  // ---- guests (5 Dec 2026, step 1d, owner: Charts Pro "limited" for guests): candles, indicators and drawings are open to
+  // ---- guests (5 Dec 2026, step 1d, owner: X Charts "limited" for guests): candles, indicators and drawings are open to
   // everyone; the markups, paper orders, the market phase and the structure assistant show a lock and a sign-in prompt
   let GUEST = false, ACCT_U = '';   // ACCT_U: the account's key, for the owner / macro tester store
   function signPrompt(anchor, what) {
@@ -1779,7 +1779,7 @@
   let installEv = null, wake = null, wakeOn = false;
   const instBtn = () => { const b = $('#cp-b-install'); if (b) b.hidden = !installEv || standalone(); };
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEv = e; instBtn(); });
-  window.addEventListener('appinstalled', () => { installEv = null; instBtn(); note('Installed. Charts Pro now opens from its own icon.'); });
+  window.addEventListener('appinstalled', () => { installEv = null; instBtn(); note('Installed. X Charts now opens from its own icon.'); });
   // a second window with one chart, for another screen (it never writes the saved layout)
   function popOut() { const c = S.cells[S.act], w = window.open('/pro?s=' + encodeURIComponent(c.k) + '&tf=' + encodeURIComponent(c.tf), '_blank', 'popup,width=1100,height=720'); if (!w) note('The browser blocked the new window. Allow pop-ups for this site.'); }
   // focus: the chart takes the whole window (toolbar, drawing rail, watchlist and status bar step aside); Shift+F or Esc brings them back
@@ -1952,8 +1952,8 @@
     { k: 'say', kind: 'check', phone: 'Read the price aloud each minute (screen reader)', tb: '#cp-b-help', tbLabel: 'Read the price aloud each minute (screen reader)', on: () => !!S.say,
       change: (el) => { S.say = el.checked; save(); const o = $('#cp-say'); if (o) o.textContent = ''; if (S.say) sayPrice(); } },
     { k: 'wake', kind: 'check', phone: () => !!navigator.wakeLock && 'Keep the screen on', on: () => wakeOn,
-      change: async (el) => { el.checked = await keepOn(el.checked); if (el.checked) note('The screen stays on while Charts Pro is open.'); } },
-    { k: 'install', kind: 'html', sep: true, phone: () => (standalone() ? '' : installEv ? '<button type="button" data-m="install">Install the app on this phone</button>' : ios() ? '<h4>Install on this iPhone</h4><p class="how">In Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. Charts Pro then opens full screen from its own icon.</p>' : '<h4>Install</h4><p class="how">Open the browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>'),
+      change: async (el) => { el.checked = await keepOn(el.checked); if (el.checked) note('The screen stays on while X Charts is open.'); } },
+    { k: 'install', kind: 'html', sep: true, phone: () => (standalone() ? '' : installEv ? '<button type="button" data-m="install">Install the app on this phone</button>' : ios() ? '<h4>Install on this iPhone</h4><p class="how">In Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. X Charts then opens full screen from its own icon.</p>' : '<h4>Install</h4><p class="how">Open the browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>'),
       run: () => { if (!installEv) return; const ev = installEv; installEv = null; closePop(); ev.prompt(); } },
     { k: 'help', sep: true, phone: 'Tips for touch', run: (a) => openPop(TIPS, a, 'help') },
     { k: 'desk', phone: 'Back to the desk', run: () => { location.href = '/'; } },
@@ -2030,7 +2030,7 @@
     $('#cp-b-draw').addEventListener('click', () => { document.body.toggleAttribute('data-rail'); bar(); });
     phoneWire();
     $('#cp-ranges').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) range(+b.dataset.d); });
-    $('#cp-b-help').addEventListener('click', (e) => { openPop('<h3>Keys</h3><dl><dt>Type a name</dt><dd>change the market (gold, nas, eurusd…)</dd><dt>Type a number</dt><dd>change the timeframe (15, 60, 4h, d)</dd><dt>Alt + T H J V R O F A X C</dt><dd>trend line, level, ray, vertical, box, ellipse, Fibonacci, arrow, text, channel</dd><dt>Alt + K N</dt><dd>cross line (a level and a time in one), triangle</dd><dt>Alt + U S</dt><dd>long and short position (entry, stop, target, reward to risk)</dd><dt>Drawing</dt><dd>pick a tool on the left, then follow the bar at the top of the chart; double-click a tool to keep it on; Esc stops</dd><dt>← →  (Shift: ten)</dt><dd>scroll the chart a candle at a time</dd><dt>+ −</dt><dd>zoom in and out</dd><dt>Home / End</dt><dd>the first candle loaded / the latest candle</dd><dt>Alt + R</dt><dd>reset the view: fit the candles and the price scale</dd><dt>Shift while drawing</dt><dd>keep the second point level, upright or at 45° from the first; a box or ellipse becomes a square or circle</dd><dt>Alt + M</dt><dd>magnet on the candle\'s open, high, low, close</dd><dt>Ctrl + Z / Y</dt><dd>undo and redo a drawing</dd><dt>Ctrl + C / V</dt><dd>copy and paste the selected drawing</dd><dt>Right-click a drawing</dt><dd>duplicate, lock, delete, style</dd><dt>Double-click a level</dt><dd>type its exact price; ↑ ↓ nudge it (Shift: ten ticks)</dd><dt>Right-click a tool</dt><dd>star it: your favourite tools stand at the foot of the chart</dd><dt>Style bar</dt><dd>drag its handle to move it; double-click the handle to send it back</dd><dt>Right-click</dt><dd>reset the view, alert at a price, delete drawings</dd><dt>Right-click the price scale</dt><dd>fit, invert, percent, log, a line or an alert at that price</dd><dt>1 2 3 4 with Alt</dt><dd>one to four charts</dd><dt>Shift + F</dt><dd>chart only: the bars step aside (Esc brings them back)</dd><dt>In replay</dt><dd>→ forward, ← back, Space play, Esc leave</dd><dt>Tab</dt><dd>to a chart: it becomes the chart in use and says its market, timeframe and last price</dd></dl><p>Drawings are kept per market and show on every chart of that market. A line can carry an alert while this page is open.</p><h3>With a screen reader</h3><p>Each chart is a region named for its market, timeframe and last price (and "in replay" during a replay). Reach it with Tab or your reader\'s list of regions (landmarks); the chart you land on becomes the chart in use, and the keys above act on it.</p><label class="say"><input type="checkbox" data-sw="say" ' + (S.say ? 'checked' : '') + '> <b>Read the price aloud each minute</b></label><p>The same switch is in the <b>Candles</b> menu (on a phone: <b>More</b>). It reads the last price of the chart in use once a minute, quietly, after anything else your reader is saying.</p><h3>Panes and windows</h3><p>Each oscillator has a pane of its own under the price: drag the line between two panes to resize them. <b>New window</b> opens the chart in use on its own, for a second screen. On Windows, <b>Install app</b> (Edge or Chrome) gives Charts Pro its own window, Start menu and taskbar icon.</p><p class="how">Charts drawn with TradingView Lightweight Charts™ (<a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a>).</p>', e.currentTarget, 'help'); pop.onchange = (ev) => { const t = ev.target; if (t.dataset.sw !== 'say') return; S.say = t.checked; save(); const o = $('#cp-say'); if (o) o.textContent = ''; if (S.say) sayPrice(); }; { const dl = pop.querySelector('dl'); if (dl) { const rows = []; let cur = null; [...dl.children].forEach((n) => { if (n.tagName === 'DT') { cur = document.createElement('div'); cur.className = 'kr'; rows.push(cur); } if (cur) cur.appendChild(n); }); rows.forEach((r) => dl.appendChild(r)); } } });
+    $('#cp-b-help').addEventListener('click', (e) => { openPop('<h3>Keys</h3><dl><dt>Type a name</dt><dd>change the market (gold, nas, eurusd…)</dd><dt>Type a number</dt><dd>change the timeframe (15, 60, 4h, d)</dd><dt>Alt + T H J V R O F A X C</dt><dd>trend line, level, ray, vertical, box, ellipse, Fibonacci, arrow, text, channel</dd><dt>Alt + K N</dt><dd>cross line (a level and a time in one), triangle</dd><dt>Alt + U S</dt><dd>long and short position (entry, stop, target, reward to risk)</dd><dt>Drawing</dt><dd>pick a tool on the left, then follow the bar at the top of the chart; double-click a tool to keep it on; Esc stops</dd><dt>← →  (Shift: ten)</dt><dd>scroll the chart a candle at a time</dd><dt>+ −</dt><dd>zoom in and out</dd><dt>Home / End</dt><dd>the first candle loaded / the latest candle</dd><dt>Alt + R</dt><dd>reset the view: fit the candles and the price scale</dd><dt>Shift while drawing</dt><dd>keep the second point level, upright or at 45° from the first; a box or ellipse becomes a square or circle</dd><dt>Alt + M</dt><dd>magnet on the candle\'s open, high, low, close</dd><dt>Ctrl + Z / Y</dt><dd>undo and redo a drawing</dd><dt>Ctrl + C / V</dt><dd>copy and paste the selected drawing</dd><dt>Right-click a drawing</dt><dd>duplicate, lock, delete, style</dd><dt>Double-click a level</dt><dd>type its exact price; ↑ ↓ nudge it (Shift: ten ticks)</dd><dt>Right-click a tool</dt><dd>star it: your favourite tools stand at the foot of the chart</dd><dt>Style bar</dt><dd>drag its handle to move it; double-click the handle to send it back</dd><dt>Right-click</dt><dd>reset the view, alert at a price, delete drawings</dd><dt>Right-click the price scale</dt><dd>fit, invert, percent, log, a line or an alert at that price</dd><dt>1 2 3 4 with Alt</dt><dd>one to four charts</dd><dt>Shift + F</dt><dd>chart only: the bars step aside (Esc brings them back)</dd><dt>In replay</dt><dd>→ forward, ← back, Space play, Esc leave</dd><dt>Tab</dt><dd>to a chart: it becomes the chart in use and says its market, timeframe and last price</dd></dl><p>Drawings are kept per market and show on every chart of that market. A line can carry an alert while this page is open.</p><h3>With a screen reader</h3><p>Each chart is a region named for its market, timeframe and last price (and "in replay" during a replay). Reach it with Tab or your reader\'s list of regions (landmarks); the chart you land on becomes the chart in use, and the keys above act on it.</p><label class="say"><input type="checkbox" data-sw="say" ' + (S.say ? 'checked' : '') + '> <b>Read the price aloud each minute</b></label><p>The same switch is in the <b>Candles</b> menu (on a phone: <b>More</b>). It reads the last price of the chart in use once a minute, quietly, after anything else your reader is saying.</p><h3>Panes and windows</h3><p>Each oscillator has a pane of its own under the price: drag the line between two panes to resize them. <b>New window</b> opens the chart in use on its own, for a second screen. On Windows, <b>Install app</b> (Edge or Chrome) gives X Charts its own window, Start menu and taskbar icon.</p><p class="how">Charts drawn with TradingView Lightweight Charts™ (<a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a>).</p>', e.currentTarget, 'help'); pop.onchange = (ev) => { const t = ev.target; if (t.dataset.sw !== 'say') return; S.say = t.checked; save(); const o = $('#cp-say'); if (o) o.textContent = ''; if (S.say) sayPrice(); }; { const dl = pop.querySelector('dl'); if (dl) { const rows = []; let cur = null; [...dl.children].forEach((n) => { if (n.tagName === 'DT') { cur = document.createElement('div'); cur.className = 'kr'; rows.push(cur); } if (cur) cur.appendChild(n); }); rows.forEach((r) => dl.appendChild(r)); } } });
     // chart keys like TradingView's (15 Dec 2026, owner: "it must have all the keys of TradingView"): ← → scroll a candle (Shift: ten), + and − zoom,
     // Home the first candle loaded, End the latest, Alt+R the view reset. Only when no menu, field or drawing has the keys.
     function navKey(e, c, tg) {
@@ -2180,7 +2180,7 @@
     return report + ' This is the last run, not a new test or a forecast.';
   }
   function companionBuiltInPlan(allowRunning=false){
-    if(!CELLS[S.act]||!window.CPSTRAT)throw Error('Charts Pro is still loading.');
+    if(!CELLS[S.act]||!window.CPSTRAT)throw Error('X Charts is still loading.');
     if(STRAT_BUSY&&!allowRunning)throw Error('A chart backtest is already running.');
     if(STRATUI?.mode&&STRATUI.mode!=='rule')throw Error('Select “An indicator rule” in the Strategy tester first. No script or saved strategy was run.');
     const c=CELLS[S.act],market=S.cells[c.i].k,frame=S.cells[c.i].tf,B=raw(c),ST=window.CPSTRAT;
@@ -2310,7 +2310,7 @@
     }
     return Object.freeze({
       can:(what)=>Object.hasOwn(D,what),
-      async do(a){await until(()=>CELLS[S.act],10000,'Charts Pro has not finished loading.');if(!Object.hasOwn(D,a.do))fail('I can’t do that on the charts.');return D[a.do](a);},
+      async do(a){await until(()=>CELLS[S.act],10000,'X Charts has not finished loading.');if(!Object.hasOwn(D,a.do))fail('I can’t do that on the charts.');return D[a.do](a);},
       snap:()=>({s:JSON.stringify(S),lines:drawn.slice(),x:switches()}),
       async put(b){clearLines(b.lines);if(typeof b.x==='string'&&b.x!==switches()){const I=await ideas();if(I)for(const k of ['traps','odds','ghost','mood'])if(I.on(k)!==b.x.includes(k))I.set(k,b.x.includes(k));}if(b.s!==JSON.stringify(S)||act().replay){applyState(JSON.parse(b.s));save();await Promise.all(inLay().map(ready));}}
     });
@@ -2349,10 +2349,10 @@
       }});
     },
     readReport(topic){return ['candles','backtest'].includes(topic)&&CELLS[S.act]?companionChartReport(topic,CELLS[S.act]):null;},
-    context(){if(!CELLS[S.act])return {page:'Charts Pro',ready:false};return {page:'Charts Pro',market:S.cells[S.act].k,frame:S.cells[S.act].tf,layout:S.n,activeChart:S.act+1,indicators:S.ind.map(x=>x.t),capabilities:['configure market/frame','layout','chartResearchReport: candles or backtest','runChartBacktest: prepare a built-in historical test for explicit confirmation']};},
+    context(){if(!CELLS[S.act])return {page:'X Charts',ready:false};return {page:'X Charts',market:S.cells[S.act].k,frame:S.cells[S.act].tf,layout:S.n,activeChart:S.act+1,indicators:S.ind.map(x=>x.t),capabilities:['configure market/frame','layout','chartResearchReport: candles or backtest','runChartBacktest: prepare a built-in historical test for explicit confirmation']};},
     pet:petDriver(),
     async execute(a){
-      if(!CELLS[S.act])throw Error('Charts Pro has not finished loading.');
+      if(!CELLS[S.act])throw Error('X Charts has not finished loading.');
       if(a.type==='runChartBacktest')throw Error('Prepare the backtest for manual confirmation first.');
       if(a.type==='chartResearchReport'){
         if(Object.keys(a).some(k=>!['type','topic'].includes(k)))throw Error('Unexpected chart report field.');

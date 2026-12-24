@@ -1,4 +1,4 @@
-// Explore on Charts Pro, Chart of the Day, the gold chart for other websites and the live room, wide and phone (23 Dec 2026). out/ on $PORT, made-up candles
+// Explore on X Charts, Chart of the Day, the gold chart for other websites and the live room, wide and phone (23 Dec 2026). out/ on $PORT, made-up candles
 // (LIVE_BARS=1 reads the site's own); the live room runs on the real room code (cloudflare/src/live-room.mjs). SHOTS=dir keeps pictures.
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), http = require('node:http'), path = require('node:path');
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SH = process.env.SHOTS, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 }, now = () => Math.floor(Date.now() / 1000);

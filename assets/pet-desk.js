@@ -55,7 +55,7 @@
     ['choch|change of character', 'A change of character is the first close beyond the swing that held the move. It says the other side has taken over on that timeframe, not on the bigger ones.'],
     ['qm|quasimodo', 'A quasimodo is a head with two shoulders: the entry sits at the swing before the last extreme, and the idea is wrong beyond the head.'],
     ['engulf(?:ing)?|eg', 'An engulfing candle closes beyond the whole body of the candle before it. It shows one side took over quickly.'],
-    ['liquidity(?: sweeps?)?|sweeps?|stop hunts?|traps?', 'A sweep is price running past an obvious high or low, where stops rest, and coming back. Charts Pro shows where they probably rest: say “turn on the trap spotter”.'],
+    ['liquidity(?: sweeps?)?|sweeps?|stop hunts?|traps?', 'A sweep is price running past an obvious high or low, where stops rest, and coming back. X Charts shows where they probably rest: say “turn on the trap spotter”.'],
     ['r ?: ?r|rr|risk[ -]?(?:to[ -])?reward', 'Risk to reward compares what you can win with what you can lose. 1:2 means the target is twice as far as the stop, so 4 wins in 10 is already more than break-even before costs.'],
     ['r', 'R is your risk on the trade. If the stop costs $100, +2R is a win of $200 and −1R a full loss.'],
     ['atr', 'ATR is how far a market normally moves in one candle, averaged over 14 of them. Use it to see whether a stop is inside the normal noise.'],
@@ -89,7 +89,7 @@
     [/^(?:who|what) are you$|^what(?:'s| is) your name$/, 'I’m your desk companion. I read the desk’s own figures, work the charts for you and keep your reminders. I never place an order and I say so when I can’t read something.'],
     [/\bspread (?:on|of|for|in)\b|^(?:what(?:'s| is) the )?spread$/, 'I only read mid prices, so I can’t see your broker’s spread. Look at the bid and ask on your platform: it widens around news and at the day’s change.'],
     [/^(?:.* )?(?:dxy|dollar index)(?: .*)?$/, 'The desk has no dollar index price. Ask “strongest currency today” and I compare the dollar with seven others.'],
-    [/^(?:.* )?(?:btc|bitcoin|eth|ethereum|crypto)(?: .*)?$/, 'I don’t read crypto prices in the chat. The charts have them: open Charts Pro and pick Bitcoin or Ether from the market list.'],
+    [/^(?:.* )?(?:btc|bitcoin|eth|ethereum|crypto)(?: .*)?$/, 'I don’t read crypto prices in the chat. The charts have them: open X Charts and pick Bitcoin or Ether from the market list.'],
     [/\bjoke\b/, 'A trader asked the market for a sign. It gave him two, one in each direction, and charged the spread on both.'],
     [/^i(?:'m| am) bored$|\bbored\b/, 'Boredom opens more bad trades than fear does. Try the Chart of the Day instead: say “chart of the day”.']
   ];
@@ -471,7 +471,7 @@
     if (a.intent === 'past') { var bp = await daily(a.market); return bp ? pastText(a.market, bp, now, a.week) : none('the ' + name(a.market) + ' candles'); }
     if (a.intent === 'trend') {
       var sn = await json('snapshot.json'), t = sn && sn.markets && sn.markets[a.market] && sn.markets[a.market].trend;
-      if (!t) return 'The desk doesn’t read a trend for ' + name(a.market) + '. Open it in Charts Pro to mark the structure.';
+      if (!t) return 'The desk doesn’t read a trend for ' + name(a.market) + '. Open it in X Charts to mark the structure.';
       var say = function (v) { return v > 0 ? 'up' : v < 0 ? 'down' : 'sideways'; };
       return name(a.market) + ' structure as the desk reads it: daily ' + say(t['1d']) + ', 4-hour ' + say(t['4h']) + ', 1-hour ' + say(t['1h']) + '. A reading of what has happened, not a forecast.';
     }

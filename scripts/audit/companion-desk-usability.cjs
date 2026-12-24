@@ -41,7 +41,7 @@ const setup=async(browser,opts={})=>{
  await page.evaluate(resume=>{
    window.MX_ME=Promise.resolve({u:'macro'});
    window.AureumCompanionAvatar={make:()=>'',attach:()=>({outcome(){},start(){},finish(){},dispose(){}})};
-   window.AureumPageCompanion={context:()=>({page:'Charts Pro',market:'XAU/USD',frame:'15m',layout:4,activeChart:2,indicators:['ema','sma'],balance:99999,accountNote:'private fixture secret'})};
+   window.AureumPageCompanion={context:()=>({page:'X Charts',market:'XAU/USD',frame:'15m',layout:4,activeChart:2,indicators:['ema','sma'],balance:99999,accountNote:'private fixture secret'})};
    if(resume)sessionStorage.setItem('aureum-companion-active-v2:macro','one');
  },opts.resume);
  await page.addStyleTag({content:source('companion.css')});

@@ -1,4 +1,4 @@
-// node --test tests/chart-trade.test.mjs: trading from Charts Pro, one ticket copied to the owner's demo accounts (api/_chart-trade.js).
+// node --test tests/chart-trade.test.mjs: trading from X Charts, one ticket copied to the owner's demo accounts (api/_chart-trade.js).
 // A pretend broker that keeps its own book; no network.
 import test from 'node:test';
 import assert from 'node:assert/strict';

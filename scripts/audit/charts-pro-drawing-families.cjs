@@ -368,7 +368,7 @@ const rows=Array.from({length:360},(_,i)=>{
      const saved=await patterns();await p.reload();await p.getByRole('region',{name:/1h chart, last price/}).waitFor();assert.deepEqual(await patterns(),saved);
    }
    assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
-   console.log('Charts Pro desktop: all 61 drawings grouped exactly once; real Info Line/Fib/time-zone/regression/angle placements, catalog placements including Pitchfan, Gann Box, XABCD and ABCD, plus persisted style/text/level settings; keyboard, stars, favourites drag, reload, zero app writes/errors.');
+   console.log('X Charts desktop: all 61 drawings grouped exactly once; real Info Line/Fib/time-zone/regression/angle placements, catalog placements including Pitchfan, Gann Box, XABCD and ABCD, plus persisted style/text/level settings; keyboard, stars, favourites drag, reload, zero app writes/errors.');
    await p.close();
    const mobile=await setup(390,true),m=mobile.p;
    await m.locator('[data-tab="draw"]').tap();
@@ -439,7 +439,7 @@ const rows=Array.from({length:360},(_,i)=>{
    assert.equal(await m.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).filter(d=>d.type==='fbt').length),1);
    assert.equal(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    assert.deepEqual(mobile.errors,[]);assert.deepEqual(mobile.writes,[]);
-   console.log('Charts Pro mobile: named Draw sheet families and valid touch placements for Trend-Based Fib Time, Double Curve, Pitchfan, Gann Box, XABCD and ABCD, no overflow or app writes/errors.');
+   console.log('X Charts mobile: named Draw sheet families and valid touch placements for Trend-Based Fib Time, Double Curve, Pitchfan, Gann Box, XABCD and ABCD, no overflow or app writes/errors.');
    await m.close();
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});
