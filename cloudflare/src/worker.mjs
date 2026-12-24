@@ -23,6 +23,7 @@ import { Room, Inbox } from './battle-room.mjs';
 import liveDoor from '../../api/live-room.js';
 import { LiveRoom } from './live-room.mjs';
 import studioDoor from '../../api/studio.js';
+import email from '../../api/email.js';
 import { StudioRoom } from './studio-room.mjs';
 import bridge from '../../api/bridge.js';
 import ctraderLink from '../../api/ctrader-link.js';
@@ -61,6 +62,7 @@ import deskFacts from '../../api/desk-facts.js';
 import tradeReview from '../../api/trade-review.js';
 import tradeJournal from '../../api/trade-journal.js';
 import chartState from '../../api/chart-state.js';
+import copyMaster from '../../api/_copy-master.js';
 import * as sharePreview from './share-preview.mjs';
 import users from '../../api/users.js';
 import { connect } from 'cloudflare:sockets';
@@ -70,7 +72,7 @@ import { testerCreditFence } from './tester-credit-fence.mjs';
 import './bundled.mjs';   // the files the bridge downloads read from disk on Node, bundled
 
 export const HANDLERS = {
-  bars, battle, 'live-room': liveDoor, studio: studioDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data,
+  bars, battle, 'live-room': liveDoor, studio: studioDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data, email,
   'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey, password, push,
   profile, tester, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users,
 };
@@ -227,7 +229,7 @@ async function battleInbox(request, env, url) {
 }
 
 async function dispatch(request, env, ctx) {
-  signup.useMail(env && env.EMAIL);
+  signup.useMail(env && env.EMAIL); email.useMail(env && env.EMAIL);
   battle.useRooms(!!(env && env.BATTLE)); liveDoor.useRooms(!!(env && env.BATTLE)); studioDoor.useRooms(!!(env && env.BATTLE));
   const orig = new URL(request.url);
   if (orig.pathname === '/api/battle-ws') return battleWs(request, env, orig);
@@ -296,10 +298,13 @@ export async function handle(request, env, ctx) {
 export default {
   fetch: handle,
   async scheduled(event, env, ctx) {
+    // the copier: the owner's trades on the master demo account to the slaves (api/_copy-master.js), connected for the minute; does nothing while no master is chosen
+    const copying = event.cron !== EVERY_MINUTE || !env.STORE_DB || !process.env.CTRADER_CLIENT_SECRET ? null : copyMaster.run({ db: env.STORE_DB, env: process.env, token: () => ctraderLink.readOwnerTradeToken(process.env) })
+      .then((r) => { if (r && r.off) console.log('copier: reconnect needed'); }, () => console.log('copier: failed'));
     if (event.cron === EVERY_MINUTE) {
       const sent = await push.run(process.env, { db: env.STORE_DB, io: pushIo(env, ctx) }).catch(() => ({ error: true }));   // phone notifications only (api/push.js)
       if (sent && (sent.sent || sent.error || sent.broker)) console.log('push', JSON.stringify(sent));
-      return;
+      await copying; return;
     }
     const path = CRONS[event.cron];
     if (!path) return;

@@ -94,7 +94,7 @@ async function patch(db, ticket, key, o) {
 }
 
 // ---- the broker, demo server only ----
-function connect(WS, { timeout = 8000 } = {}) {
+function connect(WS, { timeout = 8000, onExec } = {}) {
   const ws = new WS(HOST), waiting = new Map(), quotes = new Map(), fills = new Map(); let n = 0, closed = false;
   const end = () => { if (closed) return; closed = true; for (const w of waiting.values()) { clearTimeout(w.t); w.fail(why('cTrader closed the connection')); } waiting.clear(); try { ws.close(); } catch (e) {} };
   const opened = new Promise((ok, fail) => { const t = setTimeout(() => { fail(why('cTrader could not be reached')); end(); }, timeout); ws.onopen = () => { clearTimeout(t); ok(); }; ws.onerror = () => { clearTimeout(t); fail(why('cTrader could not be reached')); end(); }; });
@@ -105,6 +105,7 @@ function connect(WS, { timeout = 8000 } = {}) {
     if (GONE.has(m.payloadType)) return end();
     if (m.payloadType === T.spot) { const k = acc + ':' + p.symbolId; quotes.set(k, L.mergeSpot(quotes.get(k), p)); return; }
     if (m.payloadType === T.exec && p.order && p.order.orderId != null && [3, 11, 'ORDER_FILLED', 'ORDER_PARTIAL_FILL'].includes(p.executionType)) fills.set(acc + ':' + p.order.orderId, String((p.position || {}).positionId ?? p.order.positionId ?? ''));
+    if (m.payloadType === T.exec && onExec) onExec(acc);
     if (!w) return;
     waiting.delete(m.clientMsgId); clearTimeout(w.t);
     if (ERRORS.has(m.payloadType)) return w.fail(Object.assign(why(`cTrader refused: ${/^[A-Z][A-Z0-9_]{2,47}$/.test(p.errorCode) ? p.errorCode : 'no reason given'}`), { refused: true }));
@@ -123,7 +124,7 @@ function connect(WS, { timeout = 8000 } = {}) {
     for (const t0 = Date.now(); !ready() && Date.now() - t0 < ms && !closed;) await wait(25);
     return ready();
   }
-  return { send, quote, close: end, filled: (ctid, orderId) => fills.get(ctid + ':' + orderId) || null, host: HOST };
+  return { send, quote, close: end, filled: (ctid, orderId) => fills.get(ctid + ':' + orderId) || null, over: () => closed, host: HOST };
 }
 // signs the app in and gives the demo accounts of the approval, by id. A live account is not in the answer.
 async function signIn(c, env, token) {
@@ -218,18 +219,30 @@ async function preview(x, o) {
   const live = await rows(x.db, `WHERE status IN ${LIVE_ROWS}`);
   return withBroker(x, async (c, granted) => (await each(accs, async (a) => plan(c, await join(c, granted, a.accountId, x.token), a, o, live.filter((r) => r.account_key === a.key), Date.now()))).map(publicPlan));
 }
+// every plan is read side by side; with a master account (x.master, api/_copy-master.js) its order goes first and the slaves follow only once it stands
 async function submit(x, o, ticket, keys) {
-  const accs = (await list(x.db)).filter((a) => a.on && keys.includes(a.key)).slice(0, LIM.accounts), live = await rows(x.db, `WHERE status IN ${LIVE_ROWS}`);
-  return withBroker(x, async (c, granted) => each(accs, async (a) => {
-    const ctid = await join(c, granted, a.accountId, x.token), p = await plan(c, ctid, a, o, live.filter((r) => r.account_key === a.key), Date.now());
-    if (!p.ok) return { state: 'skipped', why: p.why, ...(p.need ? { need: p.need } : {}), ccy: p.ccy };
-    // the switch and its risk as they are now, and the claim, before anything leaves
-    const again = (await list(x.db)).find((y) => y.key === a.key); if (!again || !again.on || again.riskBps !== a.riskBps || again.dayBps !== a.dayBps) return { state: 'skipped', why: 'The account was changed or switched off meanwhile' };
-    if (!(await claim(x.db, { ticket, key: a.key, accountId: a.accountId, market: o.market, side: o.side, kind: o.kind, at: Date.now() }))) return { state: 'skipped', why: 'This ticket was already sent to this account' };
-    const save = (v) => patch(x.db, ticket, a.key, v);
-    await save({ volume: p.volume, lots: p.lots, price: p.price, stop: p.stop, target: p.target, risk: p.risk, ccy: p.ccy, symbol_id: p.symbolId });
-    return { ...(await place(c, ctid, p, o, save, x.timing)), lots: p.lots, risk: p.risk, ccy: p.ccy };
-  }));
+  const accs = (await list(x.db)).filter((a) => a.on && keys.includes(a.key)).slice(0, LIM.accounts), live = await rows(x.db, `WHERE status IN ${LIVE_ROWS}`), head = accs.find((a) => a.key === x.master);
+  if (x.master && !head) return [];
+  return withBroker(x, async (c, granted) => {
+    const ready = new Map(accs.map((a) => [a.key, (async () => { const ctid = await join(c, granted, a.accountId, x.token); return { ctid, p: await plan(c, ctid, a, o, live.filter((r) => r.account_key === a.key), Date.now()) }; })()]));
+    for (const p of ready.values()) p.catch(() => {});
+    const go = (l) => each(l, async (a) => { const { ctid, p } = await ready.get(a.key); return copyTo(x, c, ctid, a, o, p, ticket); });
+    if (!head) return go(accs);
+    const first = await go([head]), rest = accs.filter((a) => a !== head);
+    return [...first, ...(['open', 'resting'].includes(first[0].state) ? await go(rest) : rest.map((a) => ({ key: a.key, state: 'skipped', why: 'Nothing was opened on the master' })))];
+  });
+}
+async function copyTo(x, c, ctid, a, o, p, ticket) {
+  if (!p.ok) return { state: 'skipped', why: p.why, ...(p.need ? { need: p.need } : {}), ccy: p.ccy };
+  // the switch and its risk as they are now, and the claim, before anything leaves
+  const again = (await list(x.db)).find((y) => y.key === a.key); if (!again || !again.on || again.riskBps !== a.riskBps || again.dayBps !== a.dayBps) return { state: 'skipped', why: 'The account was changed or switched off meanwhile' };
+  if (!(await claim(x.db, { ticket, key: a.key, accountId: a.accountId, market: o.market, side: o.side, kind: o.kind, at: Date.now() }))) return { state: 'skipped', why: 'This ticket was already sent to this account' };
+  return sendCopy(x, c, ctid, a, o, p, ticket);
+}
+async function sendCopy(x, c, ctid, a, o, p, ticket) {
+  const save = (v) => patch(x.db, ticket, a.key, v);
+  await save({ volume: p.volume, lots: p.lots, price: p.price, stop: p.stop, target: p.target, risk: p.risk, ccy: p.ccy, symbol_id: p.symbolId });
+  return { ...(await place(c, ctid, p, o, save, x.timing)), lots: p.lots, risk: p.risk, ccy: p.ccy };
 }
 // brings the kept rows up to the broker's own book, then gives the ones still running
 async function refresh(x, c, ctid, mine) {
@@ -249,7 +262,7 @@ async function refresh(x, c, ctid, mine) {
       oid = String(m[0].orderId); await save({ order_id: oid });
     }
     const rest = b.orders.find((y) => String(y.orderId) === oid && !pid); if (rest) { if (r.status !== 'resting') await save({ status: 'resting' }); out.push({ r, state: 'resting', stop: +rest.stopLoss || null, target: +rest.takeProfit || null }); continue; }
-    if (!pid) { deals = deals || await pages(T.deals, 'deal', from); const l = deals.find((y) => String(y.orderId) === oid); if (!l) { if (now - r.at > 15e3) await save({ status: 'cancelled', note: 'not filled' }); continue; } pid = String(l.positionId); await save({ position_id: pid }); }
+    if (!pid) { deals = deals || await pages(T.deals, 'deal', from); let l = deals.find((y) => String(y.orderId) === oid); if (!l && now - r.at > 15e3) { await wait(1200); deals = await pages(T.deals, 'deal', from); l = deals.find((y) => String(y.orderId) === oid); } if (!l) { if (now - r.at > 15e3) await save({ status: 'cancelled', note: 'not filled' }); continue; } pid = String(l.positionId); await save({ position_id: pid }); }
     const p = b.positions.find((y) => String(y.positionId) === pid);
     if (p) { if (r.status !== 'open' || r.price !== +p.price) await save({ status: 'open', price: +p.price }); out.push({ r, p, state: 'open', stop: +p.stopLoss || null, target: +p.takeProfit || null, pnl: pnl.get(pid) ?? null }); continue; }
     deals = deals || await pages(T.deals, 'deal', from);
@@ -275,27 +288,42 @@ async function book(x) {
 async function manage(x, { ticket, act, price, key }) {
   await ensure(x.db);
   const mine = (await rows(x.db, `WHERE status IN ${LIVE_ROWS} AND ticket=?`, ticket)).filter((r) => !key || r.account_key === key); if (!mine.length) return [];
-  return withBroker(x, (c, granted) => each(accountsOf(mine), async (a) => {
-    const ctid = await join(c, granted, a.accountId, x.token), f = { ctidTraderAccountId: ctid }, r = mine.find((y) => y.account_key === a.key), y = (await refresh(x, c, ctid, [r])).out[0];
-    if (!y) return { state: 'gone' };
-    if (y.state === 'unconfirmed') return { why: 'This copy is not confirmed yet: look in cTrader' };
-    if (act === 'cancel' || act === 'close') {
-      if (y.state === 'resting') { await c.send(T.cancel, { ...f, orderId: +r.order_id }); await patch(x.db, ticket, a.key, { status: 'cancelled', note: 'by hand' }); return { state: 'cancelled' }; }
-      if (act === 'cancel') return { state: 'open', why: 'Already filled: close it instead' };
-      await c.send(T.close, { ...f, positionId: +r.position_id, volume: +y.p.tradeData.volume });
-      let left = true; for (let i = 0; i < 5 && left; i++) { if (i) await wait(300); left = (await bookOf(c, ctid)).positions.some((z) => String(z.positionId) === r.position_id); }
-      return left ? { why: 'The close was sent but the trade is still open: look again' } : { state: 'closed' };
-    }
-    if (y.state !== 'open') return { why: 'Not filled yet' };
-    const q = await c.quote(ctid, +r.symbol_id), dg = +((flat((await c.send(T.detail, { ...f, symbolId: [+r.symbol_id] })).symbol)[0] || {}).digits), to = act === 'breakeven' ? +y.p.price : price;
-    if (!Number.isInteger(dg)) return { why: 'cTrader could not be read' };
-    const next = +(+to).toFixed(dg); if (!closer(r.side, y.stop, next, q)) return { why: act === 'breakeven' ? 'Not in profit yet, or the stop is already there' : 'A stop can only be moved closer to the price' };
-    await c.send(T.amend, { ...f, positionId: +r.position_id, stopLoss: next, ...(y.target ? { takeProfit: y.target } : {}), ...(y.p.trailingStopLoss === true ? { trailingStopLoss: true } : {}) });
-    const p = (await bookOf(c, ctid)).positions.find((z) => String(z.positionId) === r.position_id); if (p && Math.abs(+p.stopLoss - next) > 1e-9) return { why: 'The broker has not moved the stop' };
-    await patch(x.db, ticket, a.key, { stop: next }); return { state: 'moved', stop: next };
-  }));
+  return withBroker(x, (c, granted) => each(accountsOf(mine), async (a) => actOn(x, c, await join(c, granted, a.accountId, x.token), mine.find((y) => y.account_key === a.key), { act, price })));
+}
+// one copy. The copier (api/_copy-master.js) also uses: target (price or null), part (close down to `leave`, a share of what was opened)
+async function actOn(x, c, ctid, r, { act, price, leave }) {
+  const f = { ctidTraderAccountId: ctid }, ticket = r.ticket, y = (await refresh(x, c, ctid, [r])).out[0];
+  if (!y) return { state: 'gone' };
+  if (y.state === 'unconfirmed') return { why: 'This copy is not confirmed yet: look in cTrader' };
+  if (act === 'cancel' || act === 'close') {
+    if (y.state === 'resting') { await c.send(T.cancel, { ...f, orderId: +r.order_id }); await patch(x.db, ticket, r.account_key, { status: 'cancelled', note: 'by hand' }); return { state: 'cancelled' }; }
+    if (act === 'cancel') return { state: 'open', why: 'Already filled: close it instead' };
+    await c.send(T.close, { ...f, positionId: +r.position_id, volume: +y.p.tradeData.volume });
+    let left = true; for (let i = 0; i < 5 && left; i++) { if (i) await wait(300); left = (await bookOf(c, ctid)).positions.some((z) => String(z.positionId) === r.position_id); }
+    return left ? { why: 'The close was sent but the trade is still open: look again' } : { state: 'closed' };
+  }
+  if (y.state !== 'open') return { why: 'Not filled yet' };
+  const spec = flat((await c.send(T.detail, { ...f, symbolId: [+r.symbol_id] })).symbol)[0] || {}, dg = +spec.digits;
+  if (!Number.isInteger(dg)) return { why: 'cTrader could not be read' };
+  const rest = y.p.trailingStopLoss === true ? { trailingStopLoss: true } : {};
+  if (act === 'part') {
+    const now = +y.p.tradeData.volume, step = +spec.stepVolume, min = +spec.minVolume, off = Math.floor((now - (+r.volume) * leave) / step + 1e-9) * step;
+    if (!(leave > 0 && leave < 1) || !(step > 0) || !(off >= min) || now - off < min) return { state: 'kept' };
+    await c.send(T.close, { ...f, positionId: +r.position_id, volume: off }); return { state: 'part' };
+  }
+  if (act === 'target') {
+    if (!y.stop) return { why: 'This copy has no stop: look in cTrader' };
+    const to = price == null ? null : +(+price).toFixed(dg); if ((y.target ?? null) === to) return { state: 'same' };
+    await c.send(T.amend, { ...f, positionId: +r.position_id, stopLoss: y.stop, ...(to ? { takeProfit: to } : {}), ...rest }); return { state: 'moved', target: to };
+  }
+  const q = await c.quote(ctid, +r.symbol_id), next = +(+(act === 'breakeven' ? y.p.price : price)).toFixed(dg);
+  if (!closer(r.side, y.stop, next, q)) return { stop: y.stop, why: act === 'breakeven' ? 'Not in profit yet, or the stop is already there' : 'A stop can only be moved closer to the price' };
+  await c.send(T.amend, { ...f, positionId: +r.position_id, stopLoss: next, ...(y.target ? { takeProfit: y.target } : {}), ...rest });
+  const p = (await bookOf(c, ctid)).positions.find((z) => String(z.positionId) === r.position_id); if (p && Math.abs(+p.stopLoss - next) > 1e-9) return { why: 'The broker has not moved the stop' };
+  await patch(x.db, ticket, r.account_key, { stop: next }); return { state: 'moved', stop: next };
 }
 // may this demo account be switched on? signed in on the demo server with trading access, and not a one-net-position account
 const verify = (x, accountId) => withBroker(x, async (c, granted) => { const ctid = await join(c, granted, accountId, x.token); if (netted((await c.send(T.trader, { ctidTraderAccountId: ctid })).trader)) throw why('This account keeps one net position a market: use a hedged demo account'); return true; });
 
-module.exports = { LIM, HOST, T, keyOk, wordsOk, namesOf, symbolOf, levels, size, dayRoom, closer, list, set, preview, submit, book, manage, verify, connect, between };
+module.exports = { LIM, HOST, T, keyOk, wordsOk, namesOf, symbolOf, levels, size, dayRoom, closer, list, set, preview, submit, book, manage, verify, connect, between,
+  _in: { LIVE_ROWS, SIDE, sideOf, norm, ALIAS, flat, wait, rows, claim, patch, signIn, join, plan, sendCopy, refresh, bookOf, actOn, ensure, pos } };

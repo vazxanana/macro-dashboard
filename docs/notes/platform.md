@@ -1980,3 +1980,10 @@ Owner: "Do all apart 5 6" (the ten best of a list of 100 improvements). This is 
   Layout shift on a SECOND visit, local copy: Mosha phone 1.04 to 0.10, Engulfing 1.2 to 0.11, MSNR 0.94 to 0.09, Bot 0.49 to 0.10, Home phone 0.25 to 0.06, Home wide 0.19 to 0.01, Macro desk 0.59 to 0.12,
   Astraea 0.43 to 0.00, Markets 0.22 to 0.03, Obsidian phone about 0.3 (its chart's bar). The first visit on a device moves as before.
 - Obsidian's tabs are one sliding row on a phone. Tests: `tests/steady.test.mjs`.
+
+## The owner's email (24 Dec 2026)
+
+Owner: "build the send email page". Mail to the owner's address on the site's domain comes in through Cloudflare Email Routing, which forwards it to the owner's inbox; that is set up on the Cloudflare account, not in this repository. `/email` (`email.html`,
+`assets/email.js`, `api/email.js`) writes from the same address through the Worker's `EMAIL` binding. The owner's account only, read afresh for every request; same origin; ten people and 30 emails an hour at most. One route and one try: the Gmail route of
+`api/signup.js` would show another address, and a second try could send twice. Nothing is stored: "Send me a copy" sends one to the address itself, which the routing brings to the inbox. No files can be attached, and a reply is a new email with its subject typed in.
+The apex records (MX, one DKIM) belong to the routing: do not remove them.
