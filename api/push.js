@@ -4,8 +4,10 @@
 //   GET                                   -> { key, max }  the site's public key for pushManager.subscribe
 //   POST { op: 'on', sub, prefs, tz }     this device on (or its choices changed)      { op: 'off', endpoint }
 //   POST { op: 'test', endpoint }         one test message to this device, at most one every 20 s
+//   GET  ?rules=1                         -> { rules } the member's condition alerts (assets/cp-rules.js), on every device
+//   POST { op: 'rule', rule } a new one    { op: 'rule-on', id, on }    { op: 'rule-off', id } gone
 //   POST { op: 'alerts', src, dev, list } this browser's price alerts of one page (src markets | lines), replacing what it sent before
-// Kept in the site's database (D1): push_subs (address and keys of the device), push_alerts, push_sent (said once), push_state (the site's key, sealed).
+// Kept in the site's database (D1): push_subs (address and keys of the device), push_alerts, push_rules, push_sent (said once), push_state (the site's key, sealed).
 // No order code; a message holds no balance and no account number.
 'use strict';
 const crypto = require('node:crypto');
@@ -13,10 +15,13 @@ const S = require('./_session');
 const A = require('./_accounts');
 const W = require('./_webpush');
 const { SYM, DEC } = require('./_oanda');
+const R = require('../assets/cp-rules.js');
 const KINDS = ['prices', 'trades', 'news', 'desk'], COIN = ['btc', 'eth', 'sol', 'xrp'], MAX = 6, MAX_ALERTS = 40;
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex').slice(0, 32);
 const TABLES = ['CREATE TABLE IF NOT EXISTS push_subs (id TEXT PRIMARY KEY, u TEXT NOT NULL, sub TEXT NOT NULL, prefs TEXT NOT NULL, at INTEGER NOT NULL, fails INTEGER NOT NULL DEFAULT 0, tested INTEGER NOT NULL DEFAULT 0)',
   'CREATE TABLE IF NOT EXISTS push_alerts (id TEXT PRIMARY KEY, u TEXT NOT NULL, own TEXT NOT NULL, k TEXT NOT NULL, d TEXT NOT NULL, p REAL NOT NULL, c INTEGER NOT NULL)',
+  // c: candles closed up to here were read; live: still watching; fired / px: when it last came true, and the close of that candle
+  'CREATE TABLE IF NOT EXISTS push_rules (id TEXT PRIMARY KEY, u TEXT NOT NULL, r TEXT NOT NULL, at INTEGER NOT NULL, c INTEGER NOT NULL, live INTEGER NOT NULL DEFAULT 1, fired INTEGER NOT NULL DEFAULT 0, px REAL NOT NULL DEFAULT 0)',
   'CREATE TABLE IF NOT EXISTS push_sent (id TEXT PRIMARY KEY, at INTEGER NOT NULL)', 'CREATE TABLE IF NOT EXISTS push_state (k TEXT PRIMARY KEY, v TEXT NOT NULL)'];
 const READY = new WeakSet();
 async function ensure(db) { if (READY.has(db)) return; for (const t of TABLES) await db.prepare(t).run(); READY.add(db); }
@@ -46,6 +51,8 @@ function cleanAlerts(list, u, own, now) {
     const id = sha([u, k, a.d, p, String(a.id || '').slice(0, 80)].join('\0')), c = Math.floor(+a.c); out.set(id, { id, k, d: a.d, p, c: c > now / 1000 - 3 * 86400 && c <= now / 1000 ? c : Math.floor(now / 1000) });
   } return [...out.values()];
 }
+const reads = (k) => Object.hasOwn(SYM, k) || COIN.includes(k);
+const rulesOf = async (db, u) => (await rows(db.prepare('SELECT id,r,live,fired,px FROM push_rules WHERE u=? ORDER BY at DESC, id').bind(u))).map((x) => ({ id: x.id, ...JSON.parse(x.r), on: !!x.live, fired: x.fired, px: x.px }));
 async function handle(req, res, d = {}) {
   const env = d.env || process.env, now = d.now || Date.now(), db = d.db; res.setHeader('Cache-Control', 'private, no-store');
   if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ error: 'GET or POST' });
@@ -56,6 +63,7 @@ async function handle(req, res, d = {}) {
   const b = req.method === 'POST' ? bodyOf(req) : {}; if (!b) return res.status(400).json({ error: 'bad request' });
   try {
     await ensure(db);
+    if (req.method === 'GET' && req.query && req.query.rules) return res.status(200).json({ rules: await rulesOf(db, acct.u) });
     if (req.method === 'GET') return res.status(200).json({ key: (await keys(db, env)).pub, max: MAX });
     if (b.op === 'on') {
       const sub = W.goodSub(b.sub || {}); if (!sub) return res.status(400).json({ error: 'This browser cannot receive notifications' });
@@ -71,6 +79,14 @@ async function handle(req, res, d = {}) {
       const how = await W.send(JSON.parse(r.sub), { title: 'Aureum Desk', body: 'It works. This is how a message from the desk looks.', url: '/#profile', tag: 'test' }, await keys(db, env), { now, fetch: d.fetch, urgent: true });
       return how === 'sent' ? res.status(200).json({ ok: true }) : res.status(502).json({ error: 'The message could not be delivered. Turn notifications off and on again.' });
     }
+    if (b.op === 'rule') {
+      const r = R.clean(b.rule); if (!r || !reads(r.k)) return res.status(400).json({ error: 'This alert could not be read' });
+      const j = JSON.stringify(r), id = sha([acct.u, 'rule', j].join('\0')), have = await db.prepare('SELECT count(*) n FROM push_rules WHERE u=? AND id<>?').bind(acct.u, id).first(); if (have && have.n >= R.MAX_RULES) return res.status(409).json({ error: `${R.MAX_RULES} condition alerts at most: remove one first` });
+      await db.prepare('INSERT INTO push_rules(id,u,r,at,c) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET c=excluded.c,live=1').bind(id, acct.u, j, now, Math.floor(now / 1000)).run();
+      return res.status(200).json({ ok: true, id, rules: await rulesOf(db, acct.u) });
+    }
+    if (b.op === 'rule-on') { await db.prepare('UPDATE push_rules SET live=?,c=? WHERE id=? AND u=?').bind(b.on ? 1 : 0, Math.floor(now / 1000), String(b.id || ''), acct.u).run(); return res.status(200).json({ ok: true, rules: await rulesOf(db, acct.u) }); }
+    if (b.op === 'rule-off') { await db.prepare('DELETE FROM push_rules WHERE id=? AND u=?').bind(String(b.id || ''), acct.u).run(); return res.status(200).json({ ok: true, rules: await rulesOf(db, acct.u) }); }
     if (b.op === 'alerts') {
       if (!['markets', 'lines'].includes(b.src) || !/^[a-z0-9]{8,40}$/.test(String(b.dev || ''))) return res.status(400).json({ error: 'bad request' });
       const own = b.src + ':' + b.dev, list = cleanAlerts(b.list, acct.u, own, now), had = new Map((await rows(db.prepare('SELECT id,c FROM push_alerts WHERE u=? AND own=?').bind(acct.u, own))).map((x) => [x.id, x.c]));
@@ -91,13 +107,27 @@ function reached(a, bars) {
 const NAMES = { xau: 'Gold', xag: 'Silver', xpt: 'Platinum', xpd: 'Palladium', xcu: 'Copper', nas100: 'Nasdaq 100', spx500: 'S&P 500', us30: 'Dow Jones', btc: 'Bitcoin', eth: 'Ethereum', sol: 'Solana', xrp: 'XRP', wtico: 'US oil', bco: 'Brent oil', natgas: 'Natural gas' };
 const nameOf = (k) => NAMES[k] || (k.length === 6 ? (k.slice(0, 3) + '/' + k.slice(3)).toUpperCase() : k.toUpperCase());
 const priceOf = (k, p) => (+p).toLocaleString('en-GB', { maximumFractionDigits: Object.hasOwn(DEC, k) ? DEC[k] : 4 });
-// io: bars(k, minutes) -> candles, notices() -> [...], week() -> week-ahead.json, health() -> health.json, users() -> member list, tell(notice), send
+// condition alerts: read just after a candle of their timeframe closes (three tries, then three more at the next quarter), every finished candle since the
+// last look, so nothing is skipped. It works with no phone too: the open page asks for the list and says it there.
+const dueNow = (tf, c, now) => { const s = R.SEC[tf], m = new Date(now).getUTCMinutes(); return Math.floor(now / 1000 / s) > Math.floor(c / s) && (s < 300 || m % (s < 900 ? 5 : 15) < 3); };
+async function ruleHits(db, io, now) {
+  const by = new Map(), out = []; for (const x of await rows(db.prepare('SELECT id,u,r,c FROM push_rules WHERE live=1'))) { const r = R.clean(JSON.parse(x.r)); if (r && dueNow(r.tf, x.c, now)) { const k = r.k + '|' + r.tf; by.set(k, [...(by.get(k) || []), { ...x, r }]); } }
+  await Promise.all([...by.values()].slice(0, 40).map(async (L) => {
+    const { k, tf } = L[0].r, behind = Math.ceil((now / 1000 - Math.min(...L.map((x) => x.c))) / R.SEC[tf]), bars = await io.bars(k, Math.min(4900, Math.max(...L.map((x) => R.need(x.r))) + behind), tf).catch(() => null), done = R.closed(bars || [], tf, now / 1000); if (!done.length) return;
+    const upTo = done[done.length - 1].time + R.SEC[tf];
+    for (const x of L) { if (upTo <= x.c) continue; const H = R.hits(x.r, done, x.c, now / 1000), h = H[H.length - 1];
+      const keep = () => (h ? db.prepare('UPDATE push_rules SET c=?,fired=?,px=?,live=? WHERE id=?').bind(upTo, h.t, h.close, x.r.every ? 1 : 0, x.id) : db.prepare('UPDATE push_rules SET c=? WHERE id=?').bind(upTo, x.id)).run();
+      if (!h) await keep(); else out.push({ id: `rule:${x.id}:${h.t}`, kind: 'prices', keep, to: (u) => u === x.u, msg: { title: `${nameOf(k)}, ${tf.replace('1d', 'daily')}: your alert`, body: `${R.words(x.r)}. Closed at ${priceOf(k, h.close)}.`.slice(0, 220), url: '/pro?s=' + k, tag: 'rule-' + x.id } }); }
+  }));
+  return out;
+}
+// io: bars(k, n, tf = '1m') -> candles, notices() -> [...], week() -> week-ahead.json, health() -> health.json, users() -> member list, tell(notice), send
 async function run(env, { db, io, now = Date.now(), send = W.send }) {
   if (!db) return null; await ensure(db);
   const min = new Date(now).getUTCMinutes(), out = { sent: 0 };
   if (min % 10 === 5) out.broker = await broker(db, io, now).catch(() => 'error');   // told in the bell and by email too, so before "nobody listens"
-  const subs = (await rows(db.prepare('SELECT id,u,sub,prefs,fails FROM push_subs'))).map((s) => ({ ...s, sub: JSON.parse(s.sub), prefs: JSON.parse(s.prefs) })); if (!subs.length) return out.broker ? out : null;
-  const say = [];   // { id, kind, to(u), msg }
+  const subs = (await rows(db.prepare('SELECT id,u,sub,prefs,fails FROM push_subs'))).map((s) => ({ ...s, sub: JSON.parse(s.sub), prefs: JSON.parse(s.prefs) })), ruled = await ruleHits(db, io, now).catch(() => []); if (!subs.length) { for (const m of ruled) await m.keep(); return out.broker ? out : null; }
+  const say = [...ruled];   // { id, kind, to(u), msg }
   // price alerts
   const alerts = await rows(db.prepare('SELECT a.id,a.u,a.k,a.d,a.p,a.c FROM push_alerts a WHERE a.u IN (SELECT u FROM push_subs)')), by = new Map(); for (const a of alerts) by.set(a.k, [...(by.get(a.k) || []), a]);
   await Promise.all([...by].slice(0, 40).map(async ([k, L]) => {
@@ -120,8 +150,9 @@ async function run(env, { db, io, now = Date.now(), send = W.send }) {
   if (!say.length) return out.broker ? out : null;
   const users = await io.users().catch(() => null), key = await keys(db, env); if (!users) return out;   // the member list is not readable: nothing goes to an account that cannot be checked; all of it is found again next minute
   const live = (u) => (u === 'owner' ? { u } : users[u] && !users[u].disabled ? { u, ...users[u] } : null);
-  for (const u of new Set(subs.map((s) => s.u))) if (!live(u)) { await db.prepare('DELETE FROM push_subs WHERE u=?').bind(u).run(); await db.prepare('DELETE FROM push_alerts WHERE u=?').bind(u).run(); }
+  for (const u of new Set(subs.map((s) => s.u))) if (!live(u)) { await db.prepare('DELETE FROM push_subs WHERE u=?').bind(u).run(); await db.prepare('DELETE FROM push_alerts WHERE u=?').bind(u).run(); await db.prepare('DELETE FROM push_rules WHERE u=?').bind(u).run(); }
   for (const m of say) {
+    if (m.keep) await m.keep();
     const first = await db.prepare('INSERT INTO push_sent(id,at) VALUES(?,?) ON CONFLICT(id) DO NOTHING').bind(m.id, now).run(); if (m.alert) await db.prepare('DELETE FROM push_alerts WHERE id=?').bind(m.alert).run(); if (!first.meta || !first.meta.changes || m.quietly) continue;   // once, also across two timers
     await Promise.all(subs.filter((s) => live(s.u) && m.to(s.u, live(s.u)) && wants(s.prefs, m.kind, now)).map(async (s) => {
       const how = await send(s.sub, m.msg, key, { now, fetch: io.fetch, urgent: m.kind !== 'desk', ttl: m.kind === 'news' ? 900 : 6 * 3600 }); if (how === 'sent') out.sent++;
