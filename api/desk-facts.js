@@ -47,7 +47,7 @@ async function handle(req, res, d = {}) {
     if (acct.u !== 'owner') return res.status(403).json({ error: 'the market facts are for the owner for now' });
     const market = pick(req.query && req.query.market, 24).toLowerCase().replace(/[^a-z0-9_-]/g, '');
     const codes = M.OF_MARKET[market] || [];
-    const ctx = await chat.context(env, f, d, (d.now || Date.now)());
+    const ctx = await chat.context(env, f, d, (d.now || Date.now)(), true);
     const H = K.headlinesBy(ctx.press, HEAD), now = (d.now || Date.now)();
     const read = d.read || ((p) => chat.json(p, env, f)), [events, cot, cache, cbr] = await Promise.all([read('macro/events.json'), read('macro/cot.json'), read('macro/cache.json'), read('macro/cbrates.json')]);
     const out = codes.map((c) => ({ ...K.profile(c, ctx.day), rate: rateOf(events, c, now), policy: policyOf(cbr, c), positioning: cotOf(cot, c), yields: c === 'USD' || c === 'XAU' ? yieldsOf(cache) : [], headlines: (H[c] || []).map((h) => ({ title: pick(h.title, 200), at: pick(h.at, 25), source: pick(h.source, 40) })) }));

@@ -11,6 +11,7 @@ Owner, 24 Dec 2026: "fix and improve the AI inside our app, add more free ai api
 | Ollama Cloud | `FREE_AI_OLLAMA_KEY`, `FREE_AI_OLLAMA_MODEL` | 40 calls | Free starter amount a month; content not stored, never trained on |
 | OpenRouter | `testeropenrouter`, `TESTER_OPENROUTER_FREE_MODEL` | 40 calls | An exact `:free` model, sent with "do not collect" and zero retention |
 
+- `FREE_AI_<NAME>_EFFORT` (low, medium, high): how long a service's models think over a chat answer; low made answers two to three times faster and used about a third less, with the same checks passed (24 Dec 2026).
 - `FREE_AI=on` switches it on; `FREE_AI_<NAME>_CALLS_DAY` changes a cap. `ACADEMY_LLM_STOP`, `TESTER_AI=off` (Astraea, the companion) and each feature's own switch stop it too.
 - Every call is booked in the site's database before it is sent. No database, no call. A failed service is left alone for a minute and the next one is asked.
 - An answer that fails a feature's checks is asked for once more, then refused. Refused free answers are not kept, so the question can be asked again.
