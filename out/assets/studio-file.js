@@ -45,5 +45,9 @@
     for (let k = i; k < j; k++) { const end = k + 1 < last ? c[k * 3 + 3] : blob.size, t = c[k * 3 + 1] - from; if (own.has(c[k * 3])) y.at.push(pos, t + x.at[x.at.indexOf(c[k * 3]) + 1] - c[k * 3 + 1]); bits.push(join([num(CLUSTER, 4), Uint8Array.of(1, 255, 255, 255, 255, 255, 255, 255), Uint8Array.of(0xE7, 0x88), num(t, 8)]), blob.slice(c[k * 3 + 2], end)); pos += 22 + end - c[k * 3 + 2]; }
     return { blob: new Blob([front(new Uint8Array(await blob.slice(0, x.head).arrayBuffer()), y), ...bits], { type: blob.type }), from, ms: y.ms + 33 };
   };
-  const API = { index, whole, cut }; if (typeof module === 'object' && module.exports) module.exports = API; else window.StudioFile = API;
+  // a few lines of data at the end of a video, in a box every player skips (Void in WebM, uuid in MP4): the file plays anywhere, and Studio finds the trades in it. Read from the end: the length, then the mark
+  const MARK = 'AUREUMv1', LIMIT = 1e6;
+  const tag = (blob, data) => { const d = new TextEncoder().encode(JSON.stringify(data) + '0000' + MARK), n = d.length, v = new DataView(d.buffer); v.setUint32(n - 12, n - 12); let h; if (/mp4/.test(blob.type)) { h = new Uint8Array(24); new DataView(h.buffer).setUint32(0, n + 24); h.set(new TextEncoder().encode('uuidaureum-practice1'), 4); } else { h = new Uint8Array(9); h[0] = 0xEC; h[1] = 1; new DataView(h.buffer).setUint32(5, n); } return new Blob([blob, h, d], { type: blob.type }); };
+  const untag = async (blob) => { try { if (blob.size < 64) return { blob, data: null }; const end = new Uint8Array(await blob.slice(-12).arrayBuffer()), n = new DataView(end.buffer).getUint32(0); if (new TextDecoder().decode(end.slice(4)) !== MARK || n > LIMIT || n + 36 > blob.size) return { blob, data: null }; const mp4 = /mp4/.test(blob.type); return { data: JSON.parse(await blob.slice(blob.size - 12 - n, blob.size - 12).text()), blob: blob.slice(0, blob.size - 12 - n - (mp4 ? 24 : 9), blob.type) }; } catch (e) { return { blob, data: null }; } };
+  const API = { index, whole, cut, tag, untag }; if (typeof module === 'object' && module.exports) module.exports = API; else window.StudioFile = API;
 })();

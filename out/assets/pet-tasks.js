@@ -22,7 +22,7 @@
   var minutes = function (n, unit) { return +n * (/^d/.test(unit) ? 1440 : /^h/.test(unit) ? 60 : 1); };
   var PLACES = { journal: ['/#journal', 'your journal'], obsidian: ['/#obsidian', 'Obsidian'], profile: ['/#profile', 'your profile'], settings: ['/#profile', 'your profile'],
     calendar: ['/#council/calendar', 'the calendar'], 'this week': ['/#council/week', 'This week'], 'all trades': ['/#council/trades', 'all trades'], 'trade history': ['/#council/trades', 'all trades'],
-    council: ['/#council', 'the council'], users: ['/#users', 'the Users page'] };
+    council: ['/#council', 'the council'], 'my trades': ['/#journal', 'your journal'], challenge: ['/challenge', 'the Chart of the Day'], users: ['/#users', 'the Users page'] };
   var TINTS = /^(?:set |change |make )?(?:the )?(?:site |accent )?(?:colou?r|tint)(?: to| it)? (sage|gold|blue|lilac|rose|red|pure black|pitch black|black|teal|copper|olive|plum|indigo|slate)$|^(?:make (?:it|the site) )(sage|gold|blue|lilac|rose|red|pure black|pitch black|black|teal|copper|olive|plum|indigo|slate)$/;
 
   // an expression of numbers and + - * / ( ), read without eval
@@ -52,8 +52,22 @@
   }
   function framesIn(q) { return (q.match(/\b(?:(?:1|5|15|30) ?-?(?:m|min|mins|minutes?)|m(?:1|5|15|30)|(?:1|4) ?-?(?:h|hr|hours?)|h(?:1|4)|daily|d1|1d|weekly|w1|1w|hourly)\b/g) || []).map(frameIn).filter(function (x, i, a) { return x && a.indexOf(x) === i; }); }
   function marketsIn(q) { return q.split(/,| and | & | vs\.? | versus | with |\+/).map(function (x) { return D.marketIn(x.trim()); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }); }
+  // the tools under Explore on Charts Pro, by the words people use; the first four are switches, the others open their panel
+  var TOOLS = [['traps', /\btraps?(?: ?spotter)?\b|\bwhere (?:are|do) (?:the |all the )?stops\b(?: rest| sit)?/], ['odds', /\bhonest odds\b|\bthe odds\b|^odds$/], ['ghost', /\bghost\b/], ['mood', /\bmood ?light\b/],
+    ['twin', /\b(?:chart )?twin\b/], ['futures', /\btwo futures\b/], ['days', /\bbig days?\b|\bfamous days?\b/], ['story', /\b(?:clip|short video|story) (?:of|about) (?:today|the day)\b/]];
+  function tool(q, here) {
+    if (/^(?:what|why|how|explain|is|was)\b|\b(?:pine|scripts?|strategy|indicators?|code|backtest)\b/.test(q) || q.split(' ').length > 9) return null;
+    for (var i = 0; i < TOOLS.length; i++) if (TOOLS[i][1].test(q)) return { do: 'tool', k: TOOLS[i][0], on: !/\b(?:off|hide|remove|stop|disable)\b/.test(q), market: here };
+    if (/^(?:take (?:a )?)?screen ?shot(?: of .+)?$|^(?:save|take|make|get)(?: me)? (?:a |the )?picture\b/.test(q)) return { do: 'tool', k: 'picture', on: true, market: here };
+    if (/^(?:mark|show|draw|turn on)(?: me)?(?: the| my)? (?:market )?(?:structure|markup|support and resistance|s ?(?:&|and) ?r|zones)\b/.test(q)) return { do: 'view', k: 'markup', on: true, market: here, chart: true };
+    if (/^(?:hide|remove|turn off)(?: the)? (?:market )?(?:structure|markup|zones)\b/.test(q)) return { do: 'view', k: 'markup', on: false, market: here, chart: true };
+    if (/^zoom (?:in|out)$|^(?:make it |a bit )?(?:bigger|closer|smaller)$/.test(q)) return { do: 'view', k: 'zoom', on: /in$|bigger|closer/.test(q), chart: true };
+    if (/^(?:go to |back to |show )?(?:the )?(?:latest|last|newest|current) (?:candle|bar)$|^(?:reset|fit)(?: the)? (?:zoom|chart|view)$/.test(q)) return { do: 'view', k: 'fit', on: true, chart: true };
+    return null;
+  }
   function onChart(q, said, last) {
-    var m, here = D.marketIn(q), L;
+    var m, here = D.marketIn(q), L, T0 = tool(q, here); if (T0) { if (T0.chart) { T0.do = 'sight'; delete T0.chart; } return T0; }
+    if (/^clear (?:the |my )?charts?$/.test(q)) return { do: 'unind', list: null };
     if ((m = /^(?:add|put|show(?: me)?|turn on|plot|use|apply) (.+)$/.exec(q)) && (L = indsIn(m[1]))) return { do: 'ind', list: L };
     if ((m = /^(?:remove|delete|hide|take off|turn off|drop|clear) (.+)$/.exec(q))) {
       if (/^(?:(?:all|the|my) )*indicators$/.test(m[1])) return { do: 'unind', list: null };
@@ -109,6 +123,12 @@
       return out;
     }
 
+    // a session's opening
+    if ((m = /^(?:remind|tell|alert|notify|warn|ping|wake) me (?:when|once|at|before) (?:the )?(london|new york|asia|tokyo)(?: session)?(?: opens?| starts?| open)?$/.exec(q))) return { do: 'remind', city: m[1] === 'london' ? 'London' : m[1] === 'new york' ? 'New York' : 'Asia', text: '' };
+    if (/^(?:hide|go to sleep|go away|sleep|be quiet|close yourself|minimi[sz]e)$/.test(q)) return { do: 'hide' };
+    if (/^(?:open|play|show|do|go to)?(?: the)? ?chart of the day$/.test(q)) return { do: 'go', to: 'challenge' };
+    if (/^what(?:'s| is) my (?:risk|account|account size)$/.test(q)) return { do: 'mysize' };
+
     // price alerts
     if (/^(?:show |list )?(?:me )?(?:my )?(?:price )?alerts$/.test(q)) return { do: 'alerts' };
     if (/^(?:cancel|delete|remove|clear) (?:my |the |all )?(?:price )?alerts?$/.test(q)) return { do: 'unalert', market: market };
@@ -140,7 +160,7 @@
     if ((m = /^(?:(?:switch|change|go)(?: to)? )?(?:the )?(full|simple) (?:phone )?view$/.exec(q))) return { do: 'view', value: m[1] };
 
     // places on the Desk (the other pages are the companion's own navigation)
-    if ((m = /^(?:open|go to|take me to|show me|show) (?:the |my )?(journal|obsidian|profile|settings|calendar|this week|all trades|trade history|council|users)(?: page)?$/.exec(q))) return { do: 'go', to: m[1] };
+    if ((m = /^(?:open|go to|take me to|show me|show) (?:the |my (?!trades))?(journal|my trades|obsidian|profile|settings|calendar|this week|all trades|trade history|council|users)(?: page)?$/.exec(q))) return { do: 'go', to: m[1] };
 
     // routines: several tasks under one name
     if (/^(?:show |list )?(?:me )?(?:my )?routines$/.test(q)) return { do: 'routines' };
@@ -216,7 +236,8 @@
       case 'remindwhen': return { text: 'When? For example “remind me in 30 minutes to check gold”, “at 14:25” or “10 minutes before CPI”.' };
       case 'remind': {
         var at, what = s.text;
-        if (s.in) at = now + s.in * 6e4;
+        if (s.city) { at = D.opens(s.city, now); if (!at) return { text: 'I could not work out that opening, so no reminder was set.' }; what = 'The ' + s.city + ' session opens'; }
+        else if (s.in) at = now + s.in * 6e4;
         else if (s.at) { var d = new Date(now); d.setHours(s.at[0], s.at[1], 0, 0); if (s.tomorrow || d.getTime() <= now) d.setDate(d.getDate() + 1); at = d.getTime(); }
         else {
           var ev = ((await env.events()) || []).filter(function (e) { return Date.parse(e.at) - s.before * 6e4 > now && (!s.key || new RegExp({ nfp: 'non-farm|nonfarm', fomc: 'fomc|federal funds' }[s.key] || s.key, 'i').test(e.key)); })
@@ -228,6 +249,8 @@
         mem.reminders.push({ at: at, text: (what || 'Your reminder').slice(0, 200) }); mem.reminders.sort(function (a, b) { return a.at - b.at; }); keep();
         return { text: 'Reminder set for ' + when(at, now) + ': ' + (what || 'your reminder') + '. It shows while a page of the site is open on this device.' };
       }
+      case 'hide': return { text: 'I’ll wait at the edge. Tap me when you need me.', after: function () { if (env.hide) env.hide(); } };
+      case 'mysize': return { text: mem.account || mem.pct ? 'You told me: ' + [mem.account ? 'account ' + money(mem.account) : '', mem.pct ? 'risk ' + mem.pct + '% a trade' : ''].filter(Boolean).join(', ') + (mem.account && mem.pct ? ', so ' + money(mem.account * mem.pct / 100) + ' a trade.' : '.') : 'I don’t know yet. Say “my account is 10000” and “I risk 1%”, and I use them for every size.' };
       case 'reminders': return { text: mem.reminders.length ? 'Your reminders:\n' + mem.reminders.map(function (r, i) { return '• ' + (i + 1) + '. ' + when(r.at, now) + ' · ' + r.text; }).join('\n') : 'You have no reminders.' };
       case 'unremind': {
         if (s.n != null && !mem.reminders[s.n - 1]) return { text: 'There is no reminder ' + s.n + '.' };
@@ -269,9 +292,10 @@
         var k = s.market || 'xau';
         return { text: 'Opening the ' + (s.frame ? TF_NAME[s.frame] + ' ' : '') + name(k) + ' chart.', go: '/pro?s=' + k + (s.frame ? '&tf=' + s.frame : '') };
       }
-      case 'ind': case 'unind': case 'level': case 'mark': case 'unmark': case 'replay': case 'layout': case 'charts': {
+      case 'ind': case 'unind': case 'level': case 'mark': case 'unmark': case 'replay': case 'layout': case 'charts': case 'tool': case 'sight': {
         if (s.market && s.do !== 'charts') await env.desk({ do: 'charts', list: [{ k: s.market, tf: s.frame || null }] });
         else if (s.frame) await env.desk({ do: 'charts', list: [{ k: null, tf: s.frame }] });
+        if (s.do === 'tool' && !SWITCH.test(s.k)) return { text: await env.desk(s), after: function () { if (env.hide) env.hide(); } };
         return { text: await env.desk(s.do === 'charts' ? { do: 'charts', list: s.list.map(function (x) { return { k: x.k || (x.same && env.shown ? env.shown() : null), tf: x.tf }; }) } : s) };
       }
       case 'ask': { var said = env.ask ? await env.ask(s.ask) : null; return { text: said || 'I couldn’t read the answer to that part just now.' }; }
@@ -306,7 +330,7 @@
     w.price = async function (k) { var p = await env.price(k); if (p == null) { await (env.wait || wait)(900); p = await env.price(k); } return p; };
     return w;
   }
-  var ONCHART = /^(?:chart|charts|ind|unind|level|mark|unmark|replay|layout)$/, LAST = null;
+  var SWITCH = /^(?:traps|odds|ghost|mood)$/, ONCHART = /^(?:chart|charts|ind|unind|level|mark|unmark|replay|layout|tool|sight)$/, LAST = null;
   async function safely(s, env) {
     if (s.do === 'undo') {
       if (!BEFORE) return { ok: true, text: 'There is nothing to undo. I can take back the last thing I did on this page: a reminder, an alert, the list, a routine or a chart change.' };
