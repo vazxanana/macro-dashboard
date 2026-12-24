@@ -97,6 +97,9 @@
     gannbox:['Gann Box','M3 3H21V21H3ZM3 9H21M3 15H21M9 3V21M15 3V21',['the first time/price corner','the opposite time/price corner']],
     xabcd:['XABCD Pattern','M2 18L7 5L12 14L17 8L22 19',['the X pivot']],
     abcd:['ABCD Pattern','M3 5L9 16L15 9L21 20',['the A pivot']],
+    ell5:['Elliott impulse wave (12345)','M2 20L6 12L9 16L14 6L17 11L22 3',['the 0 pivot']],
+    ellabc:['Elliott correction wave (ABC)','M3 4L9 15L14 9L21 20',['the 0 pivot']],
+    elltri:['Elliott triangle wave (ABCDE)','M2 3L6 19L10 7L14 16L18 9L22 13',['the 0 pivot']],
     gannfan:['Gann Fan','M3 20L21 3M3 20L22 10M3 20L22 17',['the fan origin','the 1/1 calibration point']],
     arrowmarker:['Arrow Marker','M4 20L20 4M12 4H20V12',['the tail','the point to highlight']],
     arrowup:['Arrow Mark Up','M12 3L4 12H9V21H15V12H20Z',['the point to mark']],
@@ -128,12 +131,12 @@
     return { x: x1 + dx, y: y1 + dy, t, p };
   }
   const size = (cx) => { const ts = cx.chart.timeScale(); let th = 26; try { th = ts.height(); } catch (e) {} let H = Math.max(0, cx.el.clientHeight - th); if (cx.paneH) { try { const p = cx.paneH(); if (p > 0) H = Math.min(H, p); } catch (e) {} } return { W: ts.width(), H }; };
-  const onInterval = (cx,d) => isPosition(d.type)?BT().positionVisible(d.posStyle,cx.sec(),cx.interval?.()):BT().drawingVisible(d,cx.interval?.());
+  const onInterval = (cx,d) => d.hid ? false : isPosition(d.type)?BT().positionVisible(d.posStyle,cx.sec(),cx.interval?.()):BT().drawingVisible(d,cx.interval?.());
   const geo = (cx, d) => {
     if(!onInterval(cx,d))return null;
     const { W, H } = size(cx);
     let scale;
-    if(d.type==='ft'||d.type==='fbt'||d.type==='reg'||d.type==='gannfan'||d.type==='pitchfan'){
+    if(d.type==='ft'||d.type==='cyc'||d.type==='fbt'||d.type==='reg'||d.type==='gannfan'||d.type==='pitchfan'){
       const v=view(cx);
       scale={bars:v.bars,toIndex:t=>BT().tfLogical(v.bars,v.n,v.sec,t),toX:i=>fin(i)?l2x(cx,i):null,
         visibleFirst:x2l(cx,0),visibleLast:x2l(cx,W)};
@@ -461,10 +464,20 @@
         }
         x.restore();
       }
-      else if(g.type==='ft'){
+      else if(g.type==='call'){
+        x.setLineDash([]);x.beginPath();x.moveTo(g.x2,g.y2);x.lineTo(g.x1,g.y1);x.stroke();x.fillStyle=col;x.beginPath();x.arc(g.x1,g.y1,2.5,0,7);x.fill();
+        x.beginPath();if(x.roundRect)x.roundRect(g.bx,g.by,g.bw,g.bh,6);else x.rect(g.bx,g.by,g.bw,g.bh);x.fillStyle=css('--panel')||'#fff';x.fill();x.fillStyle=fcol+'1f';x.fill();x.stroke();
+        x.fillStyle=css('--ink')||col;x.font='600 '+g.fs+'px Inter, system-ui, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(d.text||'Text',g.bx+g.bw/2,g.by+g.bh/2+1);x.textAlign='left';x.textBaseline='alphabetic';
+      }
+      else if(g.type==='img'){
+        const rx=Math.min(g.x1,g.x2),ry=Math.min(g.y1,g.y2),rw=Math.abs(g.x2-g.x1),rh=Math.abs(g.y2-g.y1),im=picture(d.src);
+        if(im)x.drawImage(im,rx,ry,rw,rh);if(!im||sel||hov)x.strokeRect(rx,ry,rw,rh);
+      }
+      else if(g.type==='ft'||g.type==='cyc'){
         x.beginPath();for(const [,px] of g.timeLevels){x.moveTo(px,0);x.lineTo(px,H);}x.stroke();
         x.fillStyle=col;x.font='600 12px Inter, system-ui, sans-serif';
-        for(const [step,px] of g.timeLevels)x.fillText(String(step),Math.max(3,Math.min(W-36,px+4)),16);
+        const few=g.type==='ft'||g.timeLevels.length<2||Math.abs(g.timeLevels[1][1]-g.timeLevels[0][1])>=26;   // numbers only while they have room
+        if(few)for(const [step,px] of g.timeLevels)x.fillText(String(step),Math.max(3,Math.min(W-36,px+4)),16);
       }
       else if(g.type==='reg'){
         if(g.regUnavailable){
@@ -645,6 +658,7 @@
     if (TOOL === 'b') { const hw = atrOf(cx); if (!(hw > 0)) { note('Not enough candles for an ATR yet.'); return; } return commit(mk, { type: 'b', price: a.p, hw }); }
     if (TOOL === 'lp' || TOOL === 'sp') { const at = atrOf(cx); if (!(at > 0)) { note('Not enough candles for an ATR yet.'); return; } const sg = TOOL === 'lp' ? 1 : -1;
       return commit(mk, { type: TOOL, t1: a.t - cx.TZ, p1: a.p, t2: a.t - cx.TZ + 24 * (cx.sec() || 3600), p2: a.p + sg * 2 * at, sl: a.p - sg * at }); }
+    if (TOOL === 'img') return placePicture(cx, mk, a);
     if (markArrow(TOOL)) return commit(mk,{type:TOOL,t1:a.t-cx.TZ,p1:a.p});
     if (TOOL === 'pl') return commit(mk, { type: 'pl', t1: a.t - cx.TZ, p1: a.p });
     if (TOOL === 'cl') return commit(mk, { type: 'cl', t1: a.t - cx.TZ, p1: a.p });
@@ -656,13 +670,29 @@
     for (let i = 1; i < B.length - 1; i++) { const b = B[i], tr = Math.max(b.high - b.low, Math.abs(b.high - B[i - 1].close), Math.abs(b.low - B[i - 1].close)); a = a == null ? tr : i <= n ? a + (tr - a) / i : (a * (n - 1) + tr) / n; } return a; }
   async function askText(v) { const s = window.msAsk ? await window.msAsk('Text on the chart', v, { title: v ? 'Edit text' : 'Add text', ok: v ? 'Save' : 'Add', max: 120 }) : prompt('Text on the chart', v);
     return s == null ? null : BT().drawNorm([{ type: 'x', t1: 0, p1: 0, text: s }]).map((o) => o.text)[0] || null; }
-  function commit(mk, d) { if (d.type === 'c' && !d.off) { const cx = LASTCX, w2 = cx && atrOf(cx); d.off = w2 > 0 ? -2 * w2 : -(Math.abs(d.p2 - d.p1) || 1) / 2; }
+  // a callout's words are asked for once its place is known; no words, no callout
+  async function commitCall(mk, d) { const cx = LASTCX, st = STAY; DRAFT = null; GES = null; if (cx) lock(cx, false); setTool(null); const s = await askText(''); if (!s) return; LASTCX = cx; d.text = s; commit(mk, d); if (st) setTool('call', true); }
+  // ---- a picture on the chart (24 Dec 2026): the file is chosen first, made small on this device (at most 560 px and 60,000
+  // characters), then a click places it. It is stored in the drawing, so it goes nowhere the drawings do not go.
+  const PICS = new Map(); let PIC = null;
+  function picture(src) { let im = PICS.get(src); if (!im) { if (PICS.size > 40) PICS.clear(); im = new Image(); PICS.set(src, im); im.onload = () => paintAll(); im.src = src; } return im.complete && im.naturalWidth ? im : null; }
+  async function shrink(file) { const url = URL.createObjectURL(file); try { const im = new Image(); im.src = url; await im.decode(); const w0 = im.naturalWidth, h0 = im.naturalHeight; if (!(w0 > 0 && h0 > 0)) return null;
+      for (const side of [560, 400, 280, 180]) { const k = Math.min(1, side / Math.max(w0, h0)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        for (const q of [0.86, 0.7, 0.5]) { const src = c.toDataURL('image/webp', q); if (BT().picOf(src)) return { src, w: c.width, h: c.height }; } } return null; } catch (e) { return null; } finally { URL.revokeObjectURL(url); } }
+  function pickPicture() { const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/png,image/jpeg,image/webp,image/gif'; f.hidden = true; f.id = 'ms-dr-pic'; document.getElementById('ms-dr-pic')?.remove(); document.body.appendChild(f);
+    f.addEventListener('cancel', () => { f.remove(); if (TOOL === 'img') setTool(null); });
+    f.addEventListener('change', async () => { const file = f.files[0]; f.remove(); PIC = file ? await shrink(file) : null; if (!PIC) { note('That file could not be read as a picture.'); if (TOOL === 'img') setTool(null); return; } if (TOOL === 'img') hint(); });
+    f.click(); }
+  function placePicture(cx, mk, a) { if (!PIC) { pickPicture(); return; } if (load(mk).filter((d) => d.type === 'img').length >= 3) { note('Three pictures at most on one market. Delete one first.'); setTool(null); return; }
+    const { W, H } = size(cx), k = Math.min(1, W * 0.4 / PIC.w, H * 0.4 / PIC.h), x2 = a.x + PIC.w * k, y2 = a.y + PIC.h * k, t1 = T(cx, a.x), p1 = P(cx, a.y), t2 = T(cx, x2), p2 = P(cx, y2); if (![t1, p1, t2, p2].every(fin)) return;
+    const src = PIC.src; STAY = false; commit(mk, { type: 'img', t1: t1 - cx.TZ, p1, t2: t2 - cx.TZ, p2, src }); PIC = null; }
+  function commit(mk, d) { if (d.type === 'call' && !d.text) { commitCall(mk, d); return; } if (d.type === 'c' && !d.off) { const cx = LASTCX, w2 = cx && atrOf(cx); d.off = w2 > 0 ? -2 * w2 : -(Math.abs(d.p2 - d.p1) || 1) / 2; }
     if(LASTCX&&d.type==='fbt'){const g=geo(LASTCX,d);if(!g||g.fibTimeInvalid){note('Choose different candle times for the start and end of the move.');return;}}
     if(LASTCX&&d.type==='fibchannel'&&!geo(LASTCX,d)?.fibChannel){note('Choose two different candle times and a third point off the base line.');return;}
-    if (LASTCX && (d.type==='ft'||d.type==='reg')) {
+    if (LASTCX && (d.type==='ft'||d.type==='cyc'||d.type==='reg')) {
       const g=geo(LASTCX,d);
-      if(!g||(d.type==='ft'&&g.x1===g.x2)||(d.type==='reg'&&g.regUnavailable)){
-        note(d.type==='ft'?'Choose two different candle times.':'Choose an interval of 3 to 5,000 loaded candles.');return;
+      if(!g||((d.type==='ft'||d.type==='cyc')&&g.x1===g.x2)||(d.type==='reg'&&g.regUnavailable)){
+        note(d.type!=='reg'?'Choose two different candle times.':'Choose an interval of 3 to 5,000 loaded candles.');return;
       }
     }
     if(special(d.type)&&LASTCX){
@@ -792,7 +822,7 @@
     save(mkOf(cx)); bar(); }
 
   // ---- the strip of tools (in the charts toolbar) and the style bar ----
-  const ICON = { fbt:'<path d="M3 19L10 8M12 3V21M17 3V21M22 3V21"/><circle cx="3" cy="19" r="1"/><circle cx="10" cy="8" r="1"/><circle cx="12" cy="14" r="1"/>', frvp:'<path d="M3 3V21M21 3V21M5 7H16M5 12H19M5 17H13"/>', avp:'<path d="M4 3v18m3-15h10M7 10h13M7 14h8M7 18h5"/>',  fibchannel:'<path d="M3 17L21 5M3 21L21 9M3 13L21 1"/>', info:'<path d="M4 19L20 5M9 8h6M9 12h3"/><circle cx="4" cy="19" r="1.4"/><circle cx="20" cy="5" r="1.4"/>', ft:'<path d="M4 5v14M8 5v14M12 5v14M16 5v14M21 5v14"/><path d="M3 12h19" stroke-dasharray="1.3 2.5"/>', reg:'<path d="M3 17L21 7M3 12L21 2M3 22L21 12"/><circle cx="8" cy="14" r="1.2"/>', fe:'<path d="M4 17l6-10 5 7m3-9h3m-3 5h3m-3 5h3"/><circle cx="4" cy="17" r="1.25"/><circle cx="10" cy="7" r="1.25"/><circle cx="15" cy="14" r="1.25"/>', angle:'<path d="M4 18h16M4 18L19 5M12 18a8 8 0 0 0-2-5"/>', ray:'<path d="M5 18L21 6"/><circle cx="5" cy="18" r="1.6"/><path d="M16 6h5v5"/>', extended:'<path d="M2 20L22 4"/><circle cx="8" cy="15" r="1.4"/><circle cx="16" cy="9" r="1.4"/>', pr:'<path d="M4 6h16M4 18h16M12 7v10m-3-7 3-3 3 3m-6 4 3 3 3-3"/>', dr:'<path d="M5 4v16M19 4v16M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3"/>', '': '<path d="M6 3l12 9-5.5 1.2L10 19z"/>', t: '<path d="M4.5 18.5L19.5 5.5"/><circle cx="4.5" cy="18.5" r="1.6"/><circle cx="19.5" cy="5.5" r="1.6"/>', h: '<path d="M3 12h18"/>', hr: '<path d="M6 12h15"/><circle cx="5" cy="12" r="1.8"/>', v: '<path d="M12 3v18"/>', r: '<rect x="4" y="6" width="16" height="12" rx="1"/>', o: '<ellipse cx="12" cy="12" rx="8" ry="6"/>', mag: '<path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 8h3M15 8h3"/>',
+  const ICON = { cyc:'<path d="M3 4v16M9 4v16M15 4v16M21 4v16"/><path d="M3 12a3 3 0 0 1 6 0a3 3 0 0 0 6 0a3 3 0 0 1 6 0"/>', call:'<path d="M9 3h11v9h-6l-9 8 5-8H9z"/>', img:'<path d="M3 5h18v14H3z"/><path d="M3 16l5-5 4 4 3-3 6 5"/><circle cx="15.5" cy="9" r="1.4"/>', fbt:'<path d="M3 19L10 8M12 3V21M17 3V21M22 3V21"/><circle cx="3" cy="19" r="1"/><circle cx="10" cy="8" r="1"/><circle cx="12" cy="14" r="1"/>', frvp:'<path d="M3 3V21M21 3V21M5 7H16M5 12H19M5 17H13"/>', avp:'<path d="M4 3v18m3-15h10M7 10h13M7 14h8M7 18h5"/>',  fibchannel:'<path d="M3 17L21 5M3 21L21 9M3 13L21 1"/>', info:'<path d="M4 19L20 5M9 8h6M9 12h3"/><circle cx="4" cy="19" r="1.4"/><circle cx="20" cy="5" r="1.4"/>', ft:'<path d="M4 5v14M8 5v14M12 5v14M16 5v14M21 5v14"/><path d="M3 12h19" stroke-dasharray="1.3 2.5"/>', reg:'<path d="M3 17L21 7M3 12L21 2M3 22L21 12"/><circle cx="8" cy="14" r="1.2"/>', fe:'<path d="M4 17l6-10 5 7m3-9h3m-3 5h3m-3 5h3"/><circle cx="4" cy="17" r="1.25"/><circle cx="10" cy="7" r="1.25"/><circle cx="15" cy="14" r="1.25"/>', angle:'<path d="M4 18h16M4 18L19 5M12 18a8 8 0 0 0-2-5"/>', ray:'<path d="M5 18L21 6"/><circle cx="5" cy="18" r="1.6"/><path d="M16 6h5v5"/>', extended:'<path d="M2 20L22 4"/><circle cx="8" cy="15" r="1.4"/><circle cx="16" cy="9" r="1.4"/>', pr:'<path d="M4 6h16M4 18h16M12 7v10m-3-7 3-3 3 3m-6 4 3 3 3-3"/>', dr:'<path d="M5 4v16M19 4v16M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3"/>', '': '<path d="M6 3l12 9-5.5 1.2L10 19z"/>', t: '<path d="M4.5 18.5L19.5 5.5"/><circle cx="4.5" cy="18.5" r="1.6"/><circle cx="19.5" cy="5.5" r="1.6"/>', h: '<path d="M3 12h18"/>', hr: '<path d="M6 12h15"/><circle cx="5" cy="12" r="1.8"/>', v: '<path d="M12 3v18"/>', r: '<rect x="4" y="6" width="16" height="12" rx="1"/>', o: '<ellipse cx="12" cy="12" rx="8" ry="6"/>', mag: '<path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 8h3M15 8h3"/>',
     f: '<path d="M3 5h18M3 10h18M3 14h18M3 19h18"/><path d="M5 19L19 5" stroke-dasharray="2 2"/>', a: '<path d="M5 19L18 6"/><path d="M11 6h7v7"/>', x: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
     c: '<path d="M3 15L15 5M9 19L21 9"/>', m: '<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M12 8v8M9 13l3 3 3-3"/>', w: '<path d="M4 18c4-1 5-8 9-9s5 3 7 1"/><circle cx="4" cy="18" r="1.8"/>',
     p: '<path d="M4 18L11 9M11 9l7 4" /><path d="M14 5h6M14 9h6" stroke-dasharray="2 2"/>', b: '<path d="M3 12h18"/><path d="M3 7h18M3 17h18" stroke-dasharray="3 3"/>',
@@ -800,11 +830,12 @@
     lp: '<rect x="4" y="4" width="16" height="8" rx="1" opacity=".5"/><rect x="4" y="12" width="16" height="6" rx="1"/>', sp: '<rect x="4" y="6" width="16" height="6" rx="1"/><rect x="4" y="12" width="16" height="8" rx="1" opacity=".5"/>' };
   // the rail's order is its grouping (15 Dec 2026): cursor | lines | shapes | fibonacci, pitchfork, channel, measured move | notes | measuring | positions
   const NAME = {fbt:'Trend-Based Fib Time',frvp:'Fixed Range Volume Profile',fibchannel:'Fib Channel', avp:'Anchored Volume Profile', '': 'Cursor (Esc)', t: 'Trend line (Alt+T)', angle:'Trend angle', info:'Info line', ray:'Trend ray', extended:'Extended line', h: 'Horizontal line (Alt+H)', hr: 'Horizontal ray (Alt+J)', v: 'Vertical line (Alt+V)', cl: 'Cross line: a level and a time in one (Alt+K)', r: 'Box (Alt+R)', tri: 'Triangle (Alt+N)', o: 'Ellipse (Alt+O)', f: 'Fibonacci retracement (Alt+F)', fe:'Trend-based Fibonacci extension', ft:'Fibonacci time zones', reg:'Regression trend', pf: 'Pitchfork: a median line and two parallels (Alt+Y)', c: 'Parallel channel (Alt+C)', p: 'Measured move: 1:1 and 1.618 targets (Alt+P)', a: 'Arrow (Alt+A)', x: 'Text (Alt+X)', pl: 'Price label: a flag that names the price (Alt+Z)', m: 'Price and date range (Alt+G)', pr:'Price range', dr:'Date range', w: 'Anchored VWAP (Alt+W)', b: 'ATR band: the typical move around a price (Alt+B)', lp: 'Long position: entry, stop, target and reward-to-risk (Alt+U)', sp: 'Short position: entry, stop, target and reward-to-risk (Alt+S)' };
+  Object.assign(NAME,{cyc:'Time cycles',call:'Callout',img:'Picture'});
   Object.assign(NAME,Object.fromEntries(Object.entries(CATALOG).map(([k,[name]])=>[k,name])));
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${CATALOG[k]?`<path d="${CATALOG[k][1]}"/>`:ICON[k]}</svg>`;
   function strip() { const host = document.getElementById('ms-dr-bar'); if (!host || host.dataset.done) return; host.dataset.done = '1';
-    host.innerHTML = Object.keys(NAME).filter((k)=>(!special(k)&&!['ray','extended','pr','dr','fe','angle','ft','fbt','reg','info','avp','frvp'].includes(k))||document.body.classList.contains('cp')).map((k) => `<button type="button" data-dt="${k}" aria-pressed="${k === ''}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('') + `<button type="button" class="dr-mag" data-mag aria-pressed="false" title="Magnet: off (Alt+M)" aria-label="Magnet">${svg('mag')}<small></small></button>`
-      + `<button type="button" data-dl title="Drawings list (Alt+L)" aria-label="Drawings list"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button>`
+    host.innerHTML = Object.keys(NAME).filter((k)=>(!special(k)&&!['ray','extended','pr','dr','fe','angle','ft','fbt','reg','info','avp','frvp','cyc','call','img'].includes(k))||document.body.classList.contains('cp')).map((k) => `<button type="button" data-dt="${k}" aria-pressed="${k === ''}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('') + `<button type="button" class="dr-mag" data-mag aria-pressed="false" title="Magnet: off (Alt+M)" aria-label="Magnet">${svg('mag')}<small></small></button>`
+      + `<button type="button" data-dl title="On this chart: indicators and drawings (Alt+L)" aria-label="On this chart"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button>`
       + `<button type="button" data-dh aria-pressed="false" title="Hide all drawings (Alt+Shift+H)" aria-label="Hide all drawings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="dh-x" d="M4 4l16 16"/></svg></button>`
       + `<button type="button" data-ud title="Undo the last drawing change (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>`
       + `<button type="button" data-rd title="Redo (Ctrl+Y)" aria-label="Redo" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>`;
@@ -814,16 +845,16 @@
     let lp = null; host.addEventListener('pointerdown', (e) => { const b = e.target.closest('button[data-dt]'); if (!b || !b.dataset.dt || e.pointerType === 'mouse') return; lp = setTimeout(() => { lp = null; b.dataset.held = '1'; toggleFav(b.dataset.dt); }, 650); });
     const lpx = () => { if (lp) { clearTimeout(lp); lp = null; } }; host.addEventListener('pointerup', lpx); host.addEventListener('pointercancel', lpx); host.addEventListener('pointerleave', lpx);
     setMag(MAG); setTool(null); favMark(); udState(); }
-  function setTool(t, stay) { if(GES?.kind==='stroke')endStroke(GES,true); if (t && HIDE) setHide(false); TOOL = t || null; STAY = !!(TOOL && stay); DRAFT = null; if (TOOL) SEL = null; document.documentElement.toggleAttribute('data-drawing', !!TOOL);
+  function setTool(t, stay) { if(GES?.kind==='stroke')endStroke(GES,true); if (t && HIDE) setHide(false); TOOL = t || null; STAY = !!(TOOL && stay); DRAFT = null; if (TOOL) SEL = null; document.documentElement.toggleAttribute('data-drawing', !!TOOL); if (TOOL === 'img') { PIC = null; pickPicture(); }
     document.querySelectorAll('#ms-dr-bar [data-dt]').forEach((b) => { b.setAttribute('aria-pressed', String((b.dataset.dt || null) === TOOL)); b.toggleAttribute('data-stay', STAY && b.dataset.dt === TOOL); });
     CX.forEach((cx) => { cx.ring = null; }); bar(); paintAll(); hint(); favs(); }
   // ---- what to do next (1 Dec 2026, "make the drawing tools easy to use"): while a tool is on, a small bar at the top of the chart
   // names the tool and the next step, with "Keep on" (draw several without picking the tool again; a double-click on the tool does
   // the same) and Cancel (a phone has no Esc). Display only.
-  const STEPS = {fbt:['the start of the move (A)','the end of the move (B)','the time projection origin (C)'],frvp:['the first loaded candle','the other loaded candle'],fibchannel:['the start of the base line','the end of the base line','the parallel width point'],avp:['a loaded candle to anchor the profile'],info:['the starting candle and price','the end candle and price'],ft:['the first candle time (0)','the second candle time (1)'],reg:['the start of the candle sample','the end of the candle sample'],fe:['the start of the move (A)','the end of the move (B)','the end of the pullback (C)'],angle:['the first point','the second point to measure the on-screen angle'],ray:['the ray’s starting point','a point in its direction'],extended:['the first line anchor','the second line anchor'],pr:['the first price','the second price'],dr:['the starting date','the ending date'], t: ['where the line starts', 'where it ends'], h: ['a price'], hr: ['where the ray starts'], v: ['a time'], r: ['one corner', 'the opposite corner'], o: ['one corner', 'the opposite corner'], f: ['the start of the move', 'the end of the move'], a: ['the tail', 'where it points'], x: ['where the text goes'],
+  const STEPS = {cyc:['the first candle','where the next cycle starts'],call:['the point to talk about','where the words go'],img:['where its top left corner goes'],fbt:['the start of the move (A)','the end of the move (B)','the time projection origin (C)'],frvp:['the first loaded candle','the other loaded candle'],fibchannel:['the start of the base line','the end of the base line','the parallel width point'],avp:['a loaded candle to anchor the profile'],info:['the starting candle and price','the end candle and price'],ft:['the first candle time (0)','the second candle time (1)'],reg:['the start of the candle sample','the end of the candle sample'],fe:['the start of the move (A)','the end of the move (B)','the end of the pullback (C)'],angle:['the first point','the second point to measure the on-screen angle'],ray:['the ray’s starting point','a point in its direction'],extended:['the first line anchor','the second line anchor'],pr:['the first price','the second price'],dr:['the starting date','the ending date'], t: ['where the line starts', 'where it ends'], h: ['a price'], hr: ['where the ray starts'], v: ['a time'], r: ['one corner', 'the opposite corner'], o: ['one corner', 'the opposite corner'], f: ['the start of the move', 'the end of the move'], a: ['the tail', 'where it points'], x: ['where the text goes'],
     c: ['the start of the channel', 'its end (then drag the middle handle for the width)'], m: ['where to measure from', 'where to measure to'], w: ['the candle to start from'], p: ['the start of the move', 'the end of the move'], b: ['a price'], lp: ['your entry price'], sp: ['your entry price'], pf: ['the handle (point 1)', 'the end of the first tine (point 2)', 'the end of the second tine (point 3)'], pl: ['the candle and price to name'], cl: ['the price and time to cross'], tri: ['the first corner', 'the second corner', 'the third corner'] };
   let STAY = false, HINTCX = null;
-  function hintText() { const st = CATALOG[TOOL]?.[2] || STEPS[TOOL] || [''], two = st.length === 2, touch = matchMedia('(pointer: coarse)').matches, v = touch ? 'Tap' : 'Click';
+  function hintText() { if (TOOL === 'img' && !PIC) return 'Choose a picture from this device.'; const st = CATALOG[TOOL]?.[2] || STEPS[TOOL] || [''], two = st.length === 2, touch = matchMedia('(pointer: coarse)').matches, v = touch ? 'Tap' : 'Click';
     if(BT().strokeTool(TOOL))return DRAFT?'Release to finish this stroke.':'Press and drag directly on the chart.';
     const pattern=BT().patternPivots(TOOL);
     if(pattern)return v+' the '+pattern[DRAFT?.d.vertices?.length||0]+' pivot';
@@ -858,7 +889,7 @@
   const fsHost = () => (document.fullscreenElement !== document.documentElement && document.fullscreenElement) || document.querySelector('#v-charts.ch-fake-fs') || document.body;
   window.msFsHost = fsHost;
   const CHIP = ['draw', 'up', 'dn', 'gold', 'ink'];
-  const FILLT = { ...Object.fromEntries(Object.keys(CATALOG).filter(k=>k!=='brush'&&k!=='highlighter').map(k=>[k,1])), r: 1, o: 1, f: 1, fe: 1, reg: 1, c: 1, pf: 1, tri: 1 };   // the drawings that have a fill of their own colour (d.fc)
+  const FILLT = { ...Object.fromEntries(Object.keys(CATALOG).filter(k=>k!=='brush'&&k!=='highlighter'&&!/^ell/.test(k)).map(k=>[k,1])), r: 1, o: 1, call: 1, f: 1, fe: 1, reg: 1, c: 1, pf: 1, tri: 1 };   // the drawings that have a fill of their own colour (d.fc)
   // a tool remembers its last style (15 Dec 2026, owner: "drawing tools must remember their previous settings like colour and width"):
   // the colour, width and dash a member last gave a kind of drawing are the start of the next one of that kind. Kept in this browser.
   const STYK = 'ms-dr-sty'; let STY = {}; try { STY = JSON.parse(ls.get(STYK) || '{}') || {}; } catch (e) { STY = {}; }
@@ -1005,7 +1036,7 @@
       + `<span class="sep"></span><span class="seg" role="group" aria-label="${d.type === 'x' ? 'Text size' : 'Line width'}">` + (free?[1,2,3,4,5]:[1,2,3]).map((w) => d.type === 'x' ? `<button type="button" data-w="${w}" title="Text size"${on((d.w || 1) === w)}>${['S', 'M', 'L'][w - 1]}</button>` : `<button type="button" data-w="${w}" title="Width ${d.type==='highlighter'?w*4:w} px"${on(swidth === w)}>${w}</button>`).join('') + `</span>`
       + `<button type="button" class="ib" data-ls title="Dashed" aria-label="Dashed"${on((free?d.shapeStyle?.line||d.ls:d.ls) === 'dash')}>${ic('<path d="M3 12h4M10 12h4M17 12h4"/>')}</button>`
       + (d.type === 'f' ? `<button type="button" data-fx title="Add the levels past the second point: -0.272, -0.618, -1 (targets)"${on(d.fx)}>Targets</button>` : '') + (isFib(d.type) ? '<button type="button" data-set title="Edit every Fibonacci level and display setting">Levels</button>' : '') + (['t', 'f', 'fe', 'c'].includes(d.type) ? `<button type="button" class="ib" data-ext title="Extend to the right" aria-label="Extend to the right"${on(d.ext)}>${ic('<path d="M4 12h15M14 7l5 5-5 5"/>')}</button>` : '')
-      + (d.type === 'x' ? `<button type="button" data-txt title="Change the words">Edit text</button>` : '')
+      + (d.type === 'x' || d.type === 'call' ? `<button type="button" data-txt title="Change the words">Edit text</button>` : '')
       + (d.type === 't' || d.type === 'r' ? `<button type="button" data-lbl title="Label: price change, %, bars"${on(d.lbl)}>Label</button>` : '')
       + (PRICEF(d).length ? `<span class="sep"></span>` + PRICEF(d).map(([k, lab]) => `<label class="dpx" title="Type the exact price, then Enter. Arrow keys nudge it (Shift: ten ticks)">${lab} <input type="text" inputmode="decimal" data-px="${k}" aria-label="${lab} price" autocomplete="off" spellcheck="false" value="${priceStr(d, k)}"${d.lock ? ' disabled' : ''}></label>`).join('') : '')
       + (['h', 'hr', 't'].includes(d.type) ? `<button type="button" class="ib" data-alert title="Tell me when price crosses this line (while this page is open)" aria-label="${d.alert ? 'Alert on' : 'Alert'}"${on(d.alert)}>${ic('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>')}</button>` : '')
@@ -1126,7 +1157,8 @@
     if(T==='frvp')return [{l:'First endpoint',t:'t1'},{l:'Second endpoint',t:'t2'}];
     if (T === 'h' || T === 'b') return [{ l: 'Price', p: 'price' }]; if (T === 'v'||T==='avp') return [{ l: T==='avp'?'Anchor':'Time', t: 't1' }];
     if (T === 'hr' || T === 'w' || T === 'pl' || T === 'cl' || T === 'x') return [{ l: 'Point', t: 't1', p: 'p1' }];
-    if(T==='ft'||T==='reg')return [{l:'First candle',t:'t1'},{l:'Second candle',t:'t2'}];
+    if(T==='call')return [{l:'Point',t:'t1',p:'p1'},{l:'Words',t:'t2',p:'p2'}];
+    if(T==='ft'||T==='cyc'||T==='reg')return [{l:'First candle',t:'t1'},{l:'Second candle',t:'t2'}];
     if(T==='fibchannel')return [{l:'Base start (A)',t:'t1',p:'p1'},{l:'Base end (B)',t:'t2',p:'p2'},{l:'Width point (C)',t:'t3',p:'p3'}];
     if(T==='fbt')return [{l:'Move start (A)',t:'t1',p:'p1'},{l:'Move end (B)',t:'t2',p:'p2'},{l:'Projection origin (C)',t:'t3',p:'p3'}];
     if (T === 'fe') return [{ l: 'Move start (A)', t: 't1', p: 'p1' }, { l: 'Move end (B)', t: 't2', p: 'p2' }, { l: 'Pullback end (C)', t: 't3', p: 'p3' }];
@@ -1183,7 +1215,7 @@
       }).join('');
       const special=key=>'<div class="pos-vrow"><label><input type="checkbox" data-pos-vis-special="'+key+'"'+(!st.visibilitySpecial||st.visibilitySpecial.includes(key)?' checked':'')+locked+'> '+title(key)+'</label></div>';
       return '<section class="fib-config pos-settings pos-visibility"><div class="pos-vis-table">'+special('ticks')+bounds+special('ranges')+
-        '</div><p class="fine">Bounds are inclusive. Annual charts count as 12 months. Tick and range preferences are saved, but Charts Pro does not offer these chart types. Hidden drawings remain editable in the drawings list.</p></section>';
+        '</div><p class="fine">Bounds are inclusive. Annual charts count as 12 months. Tick and range preferences are saved, but Charts Pro does not offer these chart types. Hidden drawings remain editable in the list On this chart.</p></section>';
     }
     return '<section class="fib-config pos-settings"><h3>Style</h3><div class="fib-options">'+
       POS_COLOR.map(([key,label])=>'<label>'+label+' <input type="color" data-posstyle="'+key+'" value="'+(st[key]||(HEX.test(colOf(d))?colOf(d):'#2962ff'))+'"'+locked+'></label>').join('')+
@@ -1322,8 +1354,8 @@
         '</div>'+levels('price')+levels('time')+'</section>',text:''};
     }
     if(BT().patternPivots(d.type)){
-      return {style:'<section class="fib-config"><p class="fine">Manual pivot annotation. Ratio labels compare absolute price distances, not pixel lengths. A missing label means its denominator is zero. No pattern detection or trade signals.</p><div class="fib-options">'+stroke+fill+
-        color('textColor','Pivot & ratio label colour',st.textColor)+num('textFont','Label size',8,24)+check('textBold','Bold labels')+check('textItalic','Italic labels')+check('patternHideRatios','Hide ratios')+'</div></section>',text:''};
+      return {style:'<section class="fib-config"><p class="fine">'+(/^ell/.test(d.type)?'Your own wave count. Nothing checks it and it gives no signal.':'Manual pivot annotation. Ratio labels compare absolute price distances, not pixel lengths. A missing label means its denominator is zero. No pattern detection or trade signals.')+'</p><div class="fib-options">'+stroke+fill+
+        color('textColor','Pivot & ratio label colour',st.textColor)+num('textFont','Label size',8,24)+check('textBold','Bold labels')+check('textItalic','Italic labels')+(/^ell/.test(d.type)?'':check('patternHideRatios','Hide ratios'))+'</div></section>',text:''};
     }
     if(d.type==='gannfan'){
       const labels=['1/8','1/4','1/3','1/2','1/1','2/1','3/1','4/1','8/1'];
@@ -1723,7 +1755,7 @@
     const last = [...L.keys()].reverse().find((i) => !L[i].lock);
     m.innerHTML = `<button type="button" role="menuitem" data-m="reset">Reset chart view</button>` + (h ? `<button type="button" role="menuitem" data-m="del">Delete this drawing</button>` : '')
       + `<button type="button" role="menuitem" data-m="last"${last == null ? ' disabled' : ''}>Remove the last drawing</button><button type="button" role="menuitem" data-m="all"${L.length ? '' : ' disabled'}>Delete all drawings</button>`
-      + `<button type="button" role="menuitem" data-m="dup"${SEL ? '' : ' disabled'}>Duplicate the selected drawing</button><button type="button" role="menuitem" data-m="hide">${HIDE ? 'Show drawings' : 'Hide drawings'} <kbd>Alt+Shift+H</kbd></button><button type="button" role="menuitem" data-m="list">Drawings list <kbd>Alt+L</kbd></button><button type="button" role="menuitem" data-m="tpl">Templates and sets…</button><button type="button" role="menuitem" data-m="undo"${UNDO.length ? '' : ' disabled'}>Undo <kbd>Ctrl+Z</kbd></button><button type="button" role="menuitem" data-m="redo"${REDO.length ? '' : ' disabled'}>Redo <kbd>Ctrl+Y</kbd></button>`
+      + `<button type="button" role="menuitem" data-m="dup"${SEL ? '' : ' disabled'}>Duplicate the selected drawing</button><button type="button" role="menuitem" data-m="hide">${HIDE ? 'Show drawings' : 'Hide drawings'} <kbd>Alt+Shift+H</kbd></button><button type="button" role="menuitem" data-m="list">On this chart <kbd>Alt+L</kbd></button><button type="button" role="menuitem" data-m="tpl">Templates and sets…</button><button type="button" role="menuitem" data-m="undo"${UNDO.length ? '' : ' disabled'}>Undo <kbd>Ctrl+Z</kbd></button><button type="button" role="menuitem" data-m="redo"${REDO.length ? '' : ' disabled'}>Redo <kbd>Ctrl+Y</kbd></button>`
       + (() => { let p = null; try { p = cx.series.coordinateToPrice(yp); } catch (x) {} if (!(p > 0)) return ''; menu.lv = p; const t = cx.fmt ? cx.fmt(p) : p.toFixed(2);   // a level from the menu (27 Nov 2026)
         return `<hr class="cm-sep"><button type="button" role="menuitem" data-m="hl">Horizontal line at ${t}</button><button type="button" role="menuitem" data-m="al">Alert at ${t}</button>`; })()
       + (() => { let p = null; try { p = cx.series.coordinateToPrice(yp); } catch (x) {} if (!(p > 0) || !window.msPaperDraftAt || !window.msPaperMarket || window.msPaperMarket() !== mk) return '';   // paper orders from the chart (19 Nov 2026)
@@ -1756,30 +1788,45 @@
     if ((e.key === 'Delete' || e.key === 'Backspace') && SEL && !e.ctrlKey && !e.metaKey) { e.preventDefault(); remove(SEL.mk, SEL.i); }
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyZ' || e.code === 'KeyY')) { e.preventDefault(); back(e.code === 'KeyY' || e.shiftKey ? REDO : UNDO, e.code === 'KeyY' || e.shiftKey ? UNDO : REDO); } });
   // ---- the drawings list (27 Nov 2026): every drawing of the market on the chart, newest first; a row selects it and brings it into
-  // view, with lock and delete. Opened from the right-click menu or Alt+L. Nothing new is stored.
-  const NAMES = {fbt:'Trend-Based Fib Time',frvp:'Fixed Range Volume Profile',fibchannel:'Fib Channel',avp:'Anchored Volume Profile',...Object.fromEntries(Object.entries(CATALOG).map(([k,[name]])=>[k,name])),info:'Info line',ft:'Fibonacci time zones',reg:'Regression trend',fe:'Trend-based Fibonacci extension',angle:'Trend angle',ray:'Trend ray',extended:'Extended line',pr:'Price range',dr:'Date range', cl: 'Cross line', tri: 'Triangle', h: 'Horizontal line', hr: 'Horizontal ray', v: 'Vertical line', t: 'Trend line', r: 'Box', o: 'Ellipse', f: 'Fibonacci', a: 'Arrow', x: 'Text', c: 'Channel', m: 'Price range', w: 'Anchored VWAP', p: 'Measured move', b: 'ATR band', lp: 'Long position', sp: 'Short position', pf: 'Pitchfork', pl: 'Price label' };
+  // view, with its eye, one place up, lock and delete. Since 24 Dec 2026 the page's indicators stand above them (window.msChartItems). Opened from the right-click menu or Alt+L. Nothing new is stored.
+  const NAMES = {fbt:'Trend-Based Fib Time',frvp:'Fixed Range Volume Profile',fibchannel:'Fib Channel',avp:'Anchored Volume Profile',cyc:'Time cycles',call:'Callout',img:'Picture',...Object.fromEntries(Object.entries(CATALOG).map(([k,[name]])=>[k,name])),info:'Info line',ft:'Fibonacci time zones',reg:'Regression trend',fe:'Trend-based Fibonacci extension',angle:'Trend angle',ray:'Trend ray',extended:'Extended line',pr:'Price range',dr:'Date range', cl: 'Cross line', tri: 'Triangle', h: 'Horizontal line', hr: 'Horizontal ray', v: 'Vertical line', t: 'Trend line', r: 'Box', o: 'Ellipse', f: 'Fibonacci', a: 'Arrow', x: 'Text', c: 'Channel', m: 'Price range', w: 'Anchored VWAP', p: 'Measured move', b: 'ATR band', lp: 'Long position', sp: 'Short position', pf: 'Pitchfork', pl: 'Price label' };
   let LIST = null, LISTCX = null;
   const fmtP = (cx, p) => (p > 0 ? (cx && cx.fmt ? cx.fmt(p) : (+p).toFixed(2)) : '');
-  const fmtT = (t) => { if (!(t > 0)) return ''; const d = new Date(t * 1000); return d.toISOString().slice(5, 16).replace('T', ' ') + ' UTC'; };
+  const fmtT = (t) => { if (!(t > 0)) return ''; const d = new Date(t * 1000); return d.getUTCDate() + ' ' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getUTCMonth()] + ', ' + d.toISOString().slice(11, 16) + ' UTC'; };
   // Security pass (10 Dec 2026): a text drawing's words are the member's own typing: escaped before they go into the list's markup
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const LI = { eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', off: '<path d="M4 4l16 16M9.5 5.4A9 9 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.6M6 7a16 16 0 0 0-4 5s4 7 10 7a9 9 0 0 0 4-1"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', lock: '<path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>', open: '<path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 6.6-1.6"/>', rm: '<path d="M6 6l12 12M18 6L6 18"/>' };
+  const lic = (k) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LI[k]}</svg>`;
+  const lb = (attr, i, icon, label, more = '') => `<button type="button" class="dl-ic" ${attr}="${i}" title="${label}" aria-label="${label}"${more}>${lic(icon)}</button>`;
   function rowsOf(cx) { const mk = mkOf(cx), L = load(mk);
-    return L.map((d, i) => ({ i, d })).reverse().map(({ i, d }) => { const filtered=!onInterval(cx,d), pr = d.type === 'h' || d.type === 'b' ? d.price : d.p1, what = d.type === 'x' ? '“' + esc(String(d.text || '').slice(0, 24)) + '”' : fmtP(cx, pr);
-      return `<li${SEL && SEL.mk === mk && SEL.i === i ? ' class="on"' : ''}><button type="button" class="dl-go" data-i="${i}"><b>${esc(NAMES[d.type] || d.type)}</b><span>${what}${d.t1 ? ' · ' + fmtT(d.t1) : ''}${d.alert ? ' · alert' : ''}${filtered?' · Hidden on this timeframe':''}</span></button>`
-        + `<button type="button" class="dl-ic" data-lk="${i}" aria-pressed="${!!d.lock}" aria-label="${d.lock ? 'Unlock' : 'Lock'} ${NAMES[d.type] || ''}">${d.lock ? 'Locked' : 'Lock'}</button>`
-        + `<button type="button" class="dl-ic" data-rm="${i}" title="Delete" aria-label="Delete ${NAMES[d.type] || ''}"${d.lock ? ' disabled' : ''}>✕</button></li>`; }).join(''); }
-  function listDraw() { if (!LIST || LIST.hidden || !LISTCX) return; const n = load(mkOf(LISTCX)).length;
-    LIST.innerHTML = `<div class="dl-h"><b>Drawings</b><span>${n} on ${String(mkOf(LISTCX)).toUpperCase()}</span><button type="button" class="dl-ic" data-x aria-label="Close">✕</button></div>` + (n ? `<ul>${rowsOf(LISTCX)}</ul>` : '<p class="dl-e">No drawings on this market yet. Pick a tool on the left (or Alt+T, Alt+H, …) and draw.</p>'); }
+    return L.map((d, i) => ({ i, d })).reverse().map(({ i, d }) => { const filtered = !d.hid && !onInterval(cx,d), nm = esc(NAMES[d.type] || d.type), pr = d.type === 'h' || d.type === 'b' ? d.price : d.p1 ?? d.vertices?.[0]?.[1], t = d.t1 ?? d.vertices?.[0]?.[0], what = d.type === 'x' || d.type === 'call' ? '“' + esc(String(d.text || '').slice(0, 24)) + '”' : fmtP(cx, pr);
+      const sub = [what, t ? fmtT(t) : '', d.alert ? 'alert' : '', d.hid ? 'hidden' : filtered ? 'Hidden on this timeframe' : ''].filter(Boolean).join(' · ');
+      return `<li class="${SEL && SEL.mk === mk && SEL.i === i ? 'on' : ''}${d.hid ? ' off' : ''}"><button type="button" class="dl-go" data-i="${i}"><b>${esc(NAMES[d.type] || d.type)}</b><span>${sub}</span></button>`
+        + lb('data-hd', i, d.hid ? 'off' : 'eye', (d.hid ? 'Show ' : 'Hide ') + nm, ` aria-pressed="${!!d.hid}"`)
+        + lb('data-up', i, 'up', 'Bring forward: ' + nm, i === L.length - 1 ? ' disabled' : '')
+        + lb('data-lk', i, d.lock ? 'lock' : 'open', (d.lock ? 'Unlock ' : 'Lock ') + nm, ` aria-pressed="${!!d.lock}"`)
+        + `<button type="button" class="dl-ic" data-rm="${i}" title="Delete ${nm}" aria-label="Delete ${nm}"${d.lock ? ' disabled' : ''}>${lic('rm')}</button></li>`; }).join(''); }
+  const itemsOf = () => { try { return (window.msChartItems && window.msChartItems.list(LISTCX)) || null; } catch (e) { return null; } };
+  function indRows(I) { return I.map((x) => { const nm = esc(x.name); return `<li class="${x.off ? 'off' : ''}"><button type="button" class="dl-go" data-n="${x.i}" title="Settings of ${nm}"><b>${nm}</b><span>${esc(x.where)}${x.off ? ' · hidden' : ''}</span></button>`
+    + lb('data-ne', x.i, x.off ? 'off' : 'eye', (x.off ? 'Show ' : 'Hide ') + nm, ` aria-pressed="${!!x.off}"`) + lb('data-nu', x.i, 'up', 'Move up: ' + nm, x.i ? '' : ' disabled') + lb('data-nr', x.i, 'rm', 'Remove ' + nm) + '</li>'; }).join(''); }
+  function listDraw() { if (!LIST || LIST.hidden || !LISTCX) return; const n = load(mkOf(LISTCX)).length, I = itemsOf(), at = LIST.scrollTop, f = LIST.contains(document.activeElement) ? document.activeElement : null, key = f && [...f.attributes].find((q) => /^data-/.test(q.name));
+    LIST.innerHTML = `<div class="dl-h"><b>On this chart</b><span>${String(mkOf(LISTCX)).toUpperCase()}</span><button type="button" class="dl-ic" data-x title="Close" aria-label="Close">${lic('rm')}</button></div>`
+      + (I ? `<h4>Indicators <small>${I.length}</small></h4>` + (I.length ? `<ul>${indRows(I)}</ul>` : '<p class="dl-e">No indicators yet.</p>') + `<h4>Drawings <small>${n}</small></h4>` : '')
+      + (n ? `<ul>${rowsOf(LISTCX)}</ul>` : '<p class="dl-e">No drawings on this market yet. Pick a tool on the left (or Alt+T, Alt+H, …) and draw.</p>');
+    LIST.scrollTop = at; if (key) { const b = LIST.querySelector(`[${key.name}="${key.value}"]`); if (b && !b.disabled) b.focus({ preventScroll: true }); else (LIST.querySelector('[data-x]')).focus({ preventScroll: true }); } }
   function focusOn(cx, d) { const c = toChart(d, cx.TZ), t = c.t1 ?? c.vertices?.[0]?.[0] ?? null; if (!t) return; const v = view(cx), lg = BT().tfLogical(v.bars, v.n, v.sec, t); if (lg == null) return;
     const ts = cx.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (!r || (lg > r.from + 2 && lg < r.to - 2)) return; const w = r.to - r.from; ts.setVisibleLogicalRange({ from: lg - w / 2, to: lg + w / 2 }); }
   function openList(cx) { if (!cx) cx = LASTCX || CX.find((c) => c.visible()); if (!cx) return; LISTCX = cx;
-    if (!LIST) { LIST = document.createElement('div'); LIST.id = 'ms-dlist'; LIST.className = 'ms-dlist'; LIST.setAttribute('role', 'dialog'); LIST.setAttribute('aria-label', 'Drawings on this market');
+    if (!LIST) { LIST = document.createElement('div'); LIST.id = 'ms-dlist'; LIST.className = 'ms-dlist'; LIST.setAttribute('role', 'dialog'); LIST.setAttribute('aria-label', 'On this chart: indicators and drawings');
       LIST.addEventListener('pointerdown', (e) => e.stopPropagation());
       LIST.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const mk = mkOf(LISTCX), L = load(mk);
         if (b.hasAttribute('data-x')) { LIST.hidden = true; return; }
+        const I = window.msChartItems; for (const [k, act] of [['ne', 'eye'], ['nu', 'up'], ['nr', 'remove'], ['n', 'open']]) if (b.dataset[k] != null) { if (act === 'open') LIST.hidden = true; if (I) I.act(LISTCX, act, +b.dataset[k]); listDraw(); return; }
+        if (b.dataset.hd != null) { const i = +b.dataset.hd, d = L[i]; if (d) { if (d.hid) delete d.hid; else { d.hid = true; if (SEL && SEL.mk === mk && SEL.i === i) SEL = null; HOV = null; } save(mk); bar(); paintAll(); } listDraw(); return; }
+        if (b.dataset.up != null) { const i = +b.dataset.up; if (L[i] && L[i + 1]) { [L[i], L[i + 1]] = [L[i + 1], L[i]]; if (SEL && SEL.mk === mk) SEL.i = SEL.i === i ? i + 1 : SEL.i === i + 1 ? i : SEL.i; HOV = null; save(mk); bar(); paintAll(); } listDraw(); return; }
         if (b.dataset.rm != null) { remove(mk, +b.dataset.rm); listDraw(); return; }
         if (b.dataset.lk != null) { const d = L[+b.dataset.lk]; if (d) { if (d.lock) delete d.lock; else d.lock = true; save(mk); bar(); paintAll(); } listDraw(); return; }
-        if (b.dataset.i != null) { const i = +b.dataset.i; if (!L[i]) return; SEL = { mk, i }; SELC = LISTCX; if(!onInterval(LISTCX,L[i])){LIST.hidden=true;bar();openSettings(mk,i);return;} focusOn(LISTCX, L[i]); paintAll(); bar(); listDraw(); } });
+        if (b.dataset.i != null) { const i = +b.dataset.i; if (!L[i]) return; if (L[i].hid) { delete L[i].hid; save(mk); } SEL = { mk, i }; SELC = LISTCX; if(!onInterval(LISTCX,L[i])){LIST.hidden=true;bar();openSettings(mk,i);return;} focusOn(LISTCX, L[i]); paintAll(); bar(); listDraw(); } });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && LIST && !LIST.hidden) LIST.hidden = true; }); }
     if (LIST.parentNode !== fsHost()) fsHost().appendChild(LIST); LIST.hidden = false; listDraw(); }
   // a level from the price scale's menu (Charts Pro): a horizontal line, with an alert when asked
@@ -1790,7 +1837,7 @@
         load(mk).forEach((d, i) => { if (!d.alert && !d.fired) return; const now = Math.floor(Date.now() / 1000); out.push({ mk, i, type: d.type, price: d.type === 'h' ? d.price : d.type === 'hr' ? d.p1 : (d.type === 't' ? levelNow(d, now) : null), on: !!d.alert, fired: d.fired || 0, lock: !!d.lock }); }); } } catch (e) {} return out; };
   window.msAlertSet = (mk, i, on) => { const d = load(mk)[i]; if (!d) return false; if (on) { d.alert = true; delete d.fired; } else delete d.alert; save(mk); bar(); paintAll(); return true; };
   window.msAlertRemove = (mk, i) => remove(mk, i);
-  window.msDrawList = openList; window.msDrawHide = (on) => setHide(on == null ? !HIDE : on);
+  window.msDrawList = openList; window.msDrawListed = () => listDraw(); window.msDrawHide = (on) => setHide(on == null ? !HIDE : on);
   window.msDrawUndo = () => back(UNDO, REDO); window.msDrawRedo = () => back(REDO, UNDO);
   addEventListener('scroll', () => { if (SEL) bar(); }, { passive: true });
 

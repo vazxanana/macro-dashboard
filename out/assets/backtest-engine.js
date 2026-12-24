@@ -558,7 +558,7 @@
   //   pl price label { t1, p1 } (a flag at a candle that names the price)
   //   o  ellipse { t1, p1, t2, p2 } (15 Dec 2026: the box's corners, drawn as an ellipse inside them)
   //   b  ATR band { price, hw } (the typical move around a price: hw = the chart's ATR(14) when it was drawn)
-  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'fibchannel', 'gannfan', 'gannbox', 'pitchfan', 'angle', 'ft', 'fbt', 'reg', 'info', 'flat', 'disjoint', 'circle', 'rotbox', 'pfi', 'pfs', 'pfm', 'arc', 'curve', 'doublecurve', 'path', 'polyline', 'arrowmarker', 'arrowup', 'arrowdown', 'brush', 'highlighter', 'avp', 'frvp', 'xabcd', 'abcd'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
+  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'fibchannel', 'gannfan', 'gannbox', 'pitchfan', 'angle', 'ft', 'fbt', 'reg', 'info', 'flat', 'disjoint', 'circle', 'rotbox', 'pfi', 'pfs', 'pfm', 'arc', 'curve', 'doublecurve', 'path', 'polyline', 'arrowmarker', 'arrowup', 'arrowdown', 'brush', 'highlighter', 'avp', 'frvp', 'xabcd', 'abcd', 'ell5', 'ellabc', 'elltri', 'cyc', 'call', 'img'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
   const FIB_PROJECTION_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.414, 1.618, 2, 2.618, 3.618, 4.236];
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
   // Custom Fibonacci rows are bounded and sanitised before use or persistence.
@@ -746,6 +746,7 @@
     return [...new Set(items.slice(0,64).filter(key=>typeof key==='string'&&DRAW_INTERVAL_KEY.test(key)))];
   }
   function drawingVisible(d,id){
+    if(d?.hid===true)return false;   // hidden by its eye in the list (24 Dec 2026)
     if(!d||typeof id!=='string'||!Array.isArray(d.hideOnIntervals))return true;
     return !d.hideOnIntervals.includes(id);
   }
@@ -771,7 +772,7 @@
     return {points,skipped,reason:points.length?null:'no-volume'};
   }
   const FORK_TYPES=['pf','pfi','pfs','pfm'],CHANNEL_TYPES=['flat','disjoint'];
-  const CATALOG_TYPES=[...CHANNEL_TYPES,'circle','rotbox','arc','curve','doublecurve','path','polyline','arrowmarker','arrowup','arrowdown','brush','highlighter','gannfan','gannbox','pitchfan','xabcd','abcd',...FORK_TYPES.slice(1)];
+  const CATALOG_TYPES=[...CHANNEL_TYPES,'circle','rotbox','arc','curve','doublecurve','path','polyline','arrowmarker','arrowup','arrowdown','brush','highlighter','gannfan','gannbox','pitchfan','xabcd','abcd','ell5','ellabc','elltri',...FORK_TYPES.slice(1)];
   const THREE_ANCHOR_TYPES=['pf','tri','fe','fibchannel','fbt','pitchfan','pfi','pfs','pfm','flat','disjoint','rotbox','arc','curve','doublecurve'];
   const CATALOG_DEFAULTS={opacity:100,width:1,line:'solid',markerStart:false,markerEnd:false,extend:'none',
     fill:true,fillOpacity:14,showPrices:false,priceFont:11,priceBold:false,priceItalic:false,
@@ -908,7 +909,11 @@
     return g;
   }
   const strokeTool=type=>type==='brush'||type==='highlighter';
-  const patternPivots=type=>type==='xabcd'?'XABCD':type==='abcd'?'ABCD':'';
+  // the Elliott wave counts (24 Dec 2026) are the same kind of drawing: named pivots joined by a line, with no ratios
+  const PIVOTS=Object.freeze({xabcd:'XABCD',abcd:'ABCD',ell5:'012345',ellabc:'0ABC',elltri:'0ABCDE'});
+  const patternPivots=type=>Object.hasOwn(PIVOTS,type)?PIVOTS[type]:'';
+  // a picture on the chart: a small one, kept in the drawing itself, so it stays on the member's own devices and account
+  const PIC_MAX=60000, picOf=v=>typeof v==='string'&&v.length<=PIC_MAX&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v)?v:'';
   const vertexTool=type=>type==='path'||type==='polyline'||strokeTool(type)||!!patternPivots(type);
   const VERTEX_LIMIT=64, STROKE_LIMIT=192;
   function strokeAppearance(d){
@@ -981,7 +986,7 @@
   function drawNorm(list) { const out = []; for (const d of Array.isArray(list) ? list : []) { if (!d || !DRAW_TYPES.includes(d.type)) continue;
       const need = d.type==='frvp'?['t1','t2']:vertexTool(d.type)?[]:d.type==='doublecurve'?['t1','p1','t2','p2','t3','p3','t4','p4']:THREE_ANCHOR_TYPES.includes(d.type) ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : ['v','avp'].includes(d.type) ? ['t1'] : ['hr', 'x', 'w', 'pl', 'cl', 'arrowup', 'arrowdown'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
       if (d.type === 'b' && !(d.hw > 0)) continue;
-      const txt = d.type === 'x' ? textOf(d.text) : ''; if (d.type === 'x' && !txt) continue;
+      const txt = d.type === 'x' || d.type === 'call' ? textOf(d.text) : ''; if ((d.type === 'x' || d.type === 'call') && !txt) continue; if (d.type === 'img' && !picOf(d.src)) continue;
       const o = { type: d.type };
       if(vertexTool(d.type)){
         if(!Array.isArray(d.vertices)||d.vertices.length<2||d.vertices.length>(strokeTool(d.type)?STROKE_LIMIT:VERTEX_LIMIT)||d.vertices.some(v=>!Array.isArray(v)||v.length!==2||!v.every(fin)))continue;
@@ -997,7 +1002,7 @@
         o.avpSettings=anchoredStyle(d.avpSettings);
       }
       if(CATALOG_TYPES.includes(d.type)){const style=catalogStyle(d.shapeStyle);if(Object.keys(style).length)o.shapeStyle=style;}
-      if (d.ext === true && ['t', 'f', 'fe', 'fibchannel', 'c'].includes(d.type)) o.ext = true; if (d.lock === true) o.lock = true; if (d.lbl === true && (d.type === 't' || d.type === 'r')) o.lbl = true;
+      if (d.ext === true && ['t', 'f', 'fe', 'fibchannel', 'c'].includes(d.type)) o.ext = true; if (d.lock === true) o.lock = true; if (d.hid === true) o.hid = true; if (d.type === 'img') o.src = d.src; if (d.lbl === true && (d.type === 't' || d.type === 'r')) o.lbl = true;
       if(d.type!=='lp'&&d.type!=='sp'&&Array.isArray(d.hideOnIntervals)){
         const hidden=drawingIntervals(d.hideOnIntervals);if(hidden.length)o.hideOnIntervals=hidden;
       }
@@ -1064,13 +1069,17 @@
       }
       return g;
     }
-    if(d.type==='ft'||d.type==='reg'){
+    if(d.type==='ft'||d.type==='cyc'||d.type==='reg'){
       if(!scale)return null;
       const a=Math.round(scale.toIndex(d.t1)??NaN),b=Math.round(scale.toIndex(d.t2)??NaN),x1=scale.toX(a),x2=scale.toX(b);
       if(![a,b,x1,x2].every(fin))return null;
-      if(d.type==='ft'){
+      if(d.type==='ft'||d.type==='cyc'){
         g.x1=x1;g.x2=x2;g.y1=g.y2=H/2;g.H=H;
         g.pts=[['a',x1,g.y1],['b',x2,g.y2]];
+        if(d.type==='cyc'){   // the same number of candles again and again, only where the chart shows them
+          const step=b-a,ends=[scale.visibleFirst,scale.visibleLast].map(v=>fin(v)?(v-a)/step:0),from=Math.max(0,Math.floor(Math.min(...ends))),to=Math.ceil(Math.max(...ends));
+          g.timeLevels=step?Array.from({length:Math.max(0,Math.min(400,to-from+1))},(_,k)=>[from+k,scale.toX(a+(from+k)*step)]).filter(([,x])=>fin(x)&&x>=0&&x<=W):[];return g;
+        }
         g.timeLevels=fibTimeIndices(a,b).map(([r,i])=>[r,scale.toX(i)]).filter(([,x])=>fin(x)&&x>=0&&x<=W);
         return g;
       }
@@ -1214,6 +1223,8 @@
     if (d.type === 'lp' || d.type === 'sp') { const x2 = X(d.t2), yt = Y(d.p2), ys = Y(d.sl); if (x2 == null || yt == null || ys == null) return null; Object.assign(g, { x1, y1, x2, y2: yt, yt, ys });
       g.pts = [['a', x1, y1], ['tp', (x1 + x2) / 2, yt], ['sl', (x1 + x2) / 2, ys], ['e', x2, y1]]; return g; }
     const x2 = X(d.t2), y2 = Y(d.p2); if (x2 == null || y2 == null) return null; Object.assign(g, { x1, y1, x2, y2 });
+    if (d.type === 'call') { const fs = TEXT_PX[(d.w || 1) - 1] || 13, w = Math.max(28, String(d.text || 'Text').length * fs * 0.6 + 18), h = fs + 14; Object.assign(g, { fs, bx: x2 - w / 2, by: y2 - h / 2, bw: w, bh: h }); g.pts = [['a', x1, y1], ['b', x2, y2]]; return g; }
+    if (d.type === 'img') { g.pts = [['c11', x1, y1], ['c22', x2, y2], ['c12', x1, y2], ['c21', x2, y1]]; return g; }
     if (d.type === 'a' || d.type === 'p') { g.pts = [['a', x1, y1], ['b', x2, y2]]; return g; }
     if (d.type === 'c') { const y1o = Y(d.p1 + d.off), y2o = Y(d.p2 + d.off); if (y1o == null || y2o == null) return null; Object.assign(g, { y1o, y2o }); g.pts = [['a', x1, y1], ['b', x2, y2], ['o', (x1 + x2) / 2, (y1o + y2o) / 2]];
       if (d.ext && x2 !== x1) { const xe = x2 > x1 ? W : 0, k = (y2 - y1) / (x2 - x1); g.xe = xe; g.ye = y2 + k * (xe - x2); g.yeo = y2o + k * (xe - x2); } return g; }
@@ -1277,7 +1288,8 @@
     for (const [k, x, y] of g.pts) { const dd = Math.hypot(xp - x, yp - y); if (dd <= hTol && dd < bd) { bd = dd; best = k; } } if (best) return best;
     if(g.type==='fbt')return (yp>=0&&yp<=g.H&&g.fibTimeLevels.some(({x})=>Math.abs(xp-x)<=tol))||
       (g.fibTimeTrend&&segD(xp,yp,g.x1,g.y1,g.x2,g.y2)<=tol)?'body':null;
-    if(g.type==='ft')return yp>=0&&yp<=g.H&&g.timeLevels.some(([,x])=>Math.abs(xp-x)<=tol)?'body':null;
+    if(g.type==='call'){if(xp>=g.bx-tol&&xp<=g.bx+g.bw+tol&&yp>=g.by-tol&&yp<=g.by+g.bh+tol)return 'body';return segD(xp,yp,g.x1,g.y1,g.x2,g.y2)<=tol?'body':null;}
+    if(g.type==='ft'||g.type==='cyc')return yp>=0&&yp<=g.H&&g.timeLevels.some(([,x])=>Math.abs(xp-x)<=tol)?'body':null;
     if(g.type==='reg'){
       if(!g.regPath)return null;
       for(let i=1;i<g.regPath.length;i++){const a=g.regPath[i-1],b=g.regPath[i];for(let n=1;n<=3;n++)if([a[0],b[0],a[n],b[n]].every(fin)&&segD(xp,yp,a[0],a[n],b[0],b[n])<=tol)return 'body';}
@@ -1312,7 +1324,7 @@
       if (g.noTrend) return null;
       return segD(xp,yp,g.x1,g.y1,g.x2,g.y2)<=tol || (g.type==='fe'&&segD(xp,yp,g.x2,g.y2,g.x3,g.y3)<=tol) ? 'body' : null;
     }
-    if (['r','m','o','pr','dr'].includes(g.type)) return xp >= Math.min(g.x1, g.x2) - tol && xp <= Math.max(g.x1, g.x2) + tol && yp >= Math.min(g.y1, g.y2) - tol && yp <= Math.max(g.y1, g.y2) + tol ? 'body' : null;
+    if (['r','m','o','pr','dr','img'].includes(g.type)) return xp >= Math.min(g.x1, g.x2) - tol && xp <= Math.max(g.x1, g.x2) + tol && yp >= Math.min(g.y1, g.y2) - tol && yp <= Math.max(g.y1, g.y2) + tol ? 'body' : null;
     const ex = g.xe != null ? g.xe : g.x2, ey = g.ye != null ? g.ye : g.y2; return segD(xp, yp, g.xs ?? g.x1, g.ys ?? g.y1, ex, ey) <= tol ? 'body' : null; }
   // drag a handle to (t, p): a trend line's or ray's end, a box corner (both coordinates) or edge (one), a vertical line's time
   function drawResize(d, part, t, p) { const o = { ...d };
@@ -1325,9 +1337,9 @@
     if (THREE_ANCHOR_TYPES.includes(d.type)||d.type==='circle') { if (part === 'a') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; } else if (part === 'b') { if (fin(t)) o.t2 = t; if (fin(p)) o.p2 = p; } else if (part === 'c'&&d.type!=='circle') { if (fin(t)&&d.type!=='flat') o.t3 = t; if (fin(p)) o.p3 = p; } return o; }
     if (d.type === 'pl' || d.type === 'cl') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; return o; }
     const set = (tk, pk) => { if (tk && fin(t)) o[tk] = t; if (pk && fin(p)) o[pk] = p; };
-    if (d.type==='ft'||d.type==='reg') { if (part==='a')set('t1',null);else if(part==='b')set('t2',null);return o; }
+    if (d.type==='ft'||d.type==='cyc'||d.type==='reg') { if (part==='a')set('t1',null);else if(part==='b')set('t2',null);return o; }
     if (d.type === 'dr') { if (part === 'a') set('t1','p1'); else if (part === 'b') set('t2',null); return o; }
-    if (['ray','extended','pr','angle','info','gannbox'].includes(d.type)) { if (part === 'a') set('t1','p1'); else if (part === 'b') set('t2','p2'); return o; }
+    if (['ray','extended','pr','angle','info','gannbox','call'].includes(d.type)) { if (part === 'a') set('t1','p1'); else if (part === 'b') set('t2','p2'); return o; }
     if (['hr', 't', 'f', 'a', 'x', 'w', 'p', 'c'].includes(d.type)) { if (part === 'a') set('t1', 'p1'); else if (part === 'b' && ['t', 'f', 'a', 'p', 'c'].includes(d.type)) set('t2', 'p2'); return o; }
     ({ c11: () => set('t1', 'p1'), c22: () => set('t2', 'p2'), c12: () => set('t1', 'p2'), c21: () => set('t2', 'p1'), ep1: () => set(null, 'p1'), ep2: () => set(null, 'p2'), et1: () => set('t1', null), et2: () => set('t2', null) }[part] || (() => {}))(); return o; }
   // move the whole shape: every time through fT, every price through fP (the page maps them through pixels, so a move keeps
@@ -1424,6 +1436,6 @@
     TF_SECS, tfMoment, tfHold, tfPlan, tfFineSec, tfWindow, tfPart, tfEnter, tfSeat, tfUnseat, tfNext, advance, tfResume, tfStamp, tfProgress, sessionName, sessionLabel, plainDay, plainWhen, plainClock,
     COACH, lensSay, closedBy, bucketBars, trendOf, atrOf, swingBreak, coachCtx, coachDraw, lineAt, coachSentence, coachStop, coachFlags, coachSplits,
     GRADES, gatherSessions, exitCf, coachLeaks, coachPatterns, patternMatch, planNorm, planCheck, planAdherence, coachDebrief,
-    DRAW_TYPES, DRAW_COLS, patternPivots, vertexTool, VERTEX_LIMIT, strokeTool, STROKE_LIMIT, strokeAppearance, gannBoxStyle, CATALOG_TYPES, THREE_ANCHOR_TYPES, FORK_TYPES, CHANNEL_TYPES, CATALOG_DEFAULTS, catalogStyle, catalogLevels, anchoredVWAP, anchoredStyle, anchoredProfile, fixedRangeProfile, drawingIntervals, drawingVisible, POS_VISIBILITY, POS_VISIBILITY_MAX, POS_VISIBILITY_SPECIAL, POSSTYLE_DEFAULTS, POS_STAT_FIELDS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, positionRightEdgeReference, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibLineStyle, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
+    DRAW_TYPES, DRAW_COLS, PIC_MAX, picOf, patternPivots, vertexTool, VERTEX_LIMIT, strokeTool, STROKE_LIMIT, strokeAppearance, gannBoxStyle, CATALOG_TYPES, THREE_ANCHOR_TYPES, FORK_TYPES, CHANNEL_TYPES, CATALOG_DEFAULTS, catalogStyle, catalogLevels, anchoredVWAP, anchoredStyle, anchoredProfile, fixedRangeProfile, drawingIntervals, drawingVisible, POS_VISIBILITY, POS_VISIBILITY_MAX, POS_VISIBILITY_SPECIAL, POSSTYLE_DEFAULTS, POS_STAT_FIELDS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, positionRightEdgeReference, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibLineStyle, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
   if (typeof module !== 'undefined' && module.exports) module.exports = BT; else root.BT = BT;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
