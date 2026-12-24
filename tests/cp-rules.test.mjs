@@ -1,4 +1,4 @@
-// Condition alerts of Charts Pro (assets/cp-rules.js): what a rule may hold, when it is true, and its words.
+// Condition alerts of X Charts (assets/cp-rules.js): what a rule may hold, when it is true, and its words.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

@@ -109,7 +109,7 @@ async function emailAll(env, d, item) {
 async function announce(env, d, store) {
   const AN = require('./_announce.js'), now = d.now || Date.now(), out = [];
   for (const X of AN.LIST) {
-    if (now >= X.until) continue; const list = await store.get(); if (list.some((x) => x.id === X.id)) continue;
+    if (now >= X.until || now < (X.from || 0)) continue; const list = await store.get(); if (list.some((x) => x.id === X.id)) continue;
     let users; try { users = await (d.users ? Promise.resolve(d.users) : (d.userList || (() => A.userList(S.defaultDeps(env))))()); } catch (e) { out.push({ id: X.id, why: 'member list unreadable' }); continue; }
     const to = addresses(users, env.OWNER_EMAIL || env.GMAIL_USER), send = d.send || require('./signup.js').mailer(env, {});
     if (!send || !to.length) { out.push({ id: X.id, why: 'no mail sender or no address' }); continue; }

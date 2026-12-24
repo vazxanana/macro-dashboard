@@ -1,5 +1,5 @@
 // Phone notifications, the page's side (24 Dec 2026; server: api/push.js, receiver: sw.js). The Profile's card turns them on for this device and
-// picks the kinds. Any signed-in page with price alerts (Markets, the level lines on Charts Pro) hands them to the server, so they reach
+// picks the kinds. Any signed-in page with price alerts (Markets, the level lines on X Charts) hands them to the server, so they reach
 // the member's phone with the site closed. Only the market, the price and the side are sent. Signed out: the device is taken off.
 (function (root) {
   'use strict';
@@ -37,10 +37,10 @@
     clearTimeout(T[src]); if (LAST[src] === sig || (!list.length && !LAST[src])) return;
     T[src] = setTimeout(() => api({ op: 'alerts', src, dev: dev(), list }).then(() => { LAST[src] = sig; ls(key, list.length ? sig : null); }).catch(() => {}), 1200);
   }
-  // Charts Pro: level lines and rays with an alert. One the open page has just said stays on the list for a while, so the phone hears it too
+  // X Charts: level lines and rays with an alert. One the open page has just said stays on the list for a while, so the phone hears it too
   const lines = () => { if (root.msAlerts) { const now = Date.now() / 1000; sync('lines', root.msAlerts().filter((a) => (a.type === 'h' || a.type === 'hr') && a.price > 0 && (a.on || now - a.fired < 300)).map((a) => ({ k: a.mk, d: 'x', p: +(+a.price).toPrecision(9), id: a.type }))); } };
   D.addEventListener('ms:lines', () => { clearTimeout(T.l); T.l = setTimeout(lines, 400); });
-  // Charts Pro's condition alerts: the member's list, or a change to it ({ op: 'rule' | 'rule-on' | 'rule-off' }), which answers with the new list
+  // X Charts's condition alerts: the member's list, or a change to it ({ op: 'rule' | 'rule-on' | 'rule-off' }), which answers with the new list
   async function rules(body) {
     const r = await fetch('/api/push' + (body ? '' : '?rules=1'), { method: body ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) });
     const j = await r.json().catch(() => ({})); if (!r.ok || !Array.isArray(j.rules)) throw new Error(j.error || 'The alerts could not be reached. Try again.'); return j.rules;

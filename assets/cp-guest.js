@@ -1,4 +1,4 @@
-// Charts Pro for somebody new (22 Dec 2026, owner: "build the new visitor improvements"): three things to try, shown once to a guest on a first
+// X Charts for somebody new (22 Dec 2026, owner: "build the new visitor improvements"): three things to try, shown once to a guest on a first
 // visit. Never over a shared chart or a pop-out, never again once closed or done (kept in this browser only; nothing is sent anywhere).
 (function () {
   const KEY = 'cp-new', STEPS = [['mk', 'Mark the structure', 'Breaks, zones and the market cycle, on gold'], ['rp', 'Replay a past day', 'Hide what came next, then step candle by candle'], ['ind', 'Add an indicator', 'Averages, RSI, volume profile and more']];

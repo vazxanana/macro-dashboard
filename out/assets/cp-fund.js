@@ -1,4 +1,4 @@
-// Charts Pro: the facts behind the chart's market (9 Dec 2026; owner: "when a user choose a currency ... should show data that affect the
+// X Charts: the facts behind the chart's market (9 Dec 2026; owner: "when a user choose a currency ... should show data that affect the
 // currency ... that can help the user decide"). A "Facts" tab beside the watchlist: what moves each currency of the market, who sets its
 // policy, the releases to watch, how it has cycled, and the newest headlines, from GET /api/desk-facts (owner only for now: the tab
 // never appears for anyone else). Background and news only: no forecast, no advice, no order, no setting.

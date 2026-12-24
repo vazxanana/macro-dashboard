@@ -1,4 +1,4 @@
-/* Charts Pro, "Explore" (23 Dec 2026, owner: "Gimme more ideas think out of the box", then "Do all"): honest odds of a break or a zone, your own
+/* X Charts, "Explore" (23 Dec 2026, owner: "Gimme more ideas think out of the box", then "Do all"): honest odds of a break or a zone, your own
    past trades at a moment like this one ("your ghost"), a famous day replayed with its headlines, words that move the chart, and a soft light when the
    market is unusually fast or quiet. Loaded when it is first opened (assets/charts-pro.js, exploreHost). Display only: no order, nothing here
    is sent anywhere, and the switches stay on this device (localStorage "cp-ideas"). The live room and the clip are in assets/cp-live.js and
@@ -227,7 +227,7 @@
   // ---- the gold chart for a website ----
   function embed(anchor) {
     const code = `<iframe src="${location.origin}/embed/gold" title="Live gold chart by Aureum Desk" width="100%" height="420" style="border:0;border-radius:12px" loading="lazy"></iframe>`;
-    const P = H.openPop(`<h3>Gold chart for a website</h3><p>Paste this into any page. It shows the live gold chart with a link back to Charts Pro.</p><textarea readonly rows="5" aria-label="The code">${esc(code)}</textarea><button type="button" data-cp>Copy the code</button><button type="button" data-see>See it first</button><p class="cx-f">Whoever has the code can show your chart.</p>`, anchor, 'menu exp'); P.setAttribute('aria-label', 'Gold chart for a website');
+    const P = H.openPop(`<h3>Gold chart for a website</h3><p>Paste this into any page. It shows the live gold chart with a link back to X Charts.</p><textarea readonly rows="5" aria-label="The code">${esc(code)}</textarea><button type="button" data-cp>Copy the code</button><button type="button" data-see>See it first</button><p class="cx-f">Whoever has the code can show your chart.</p>`, anchor, 'menu exp'); P.setAttribute('aria-label', 'Gold chart for a website');
     P.onclick = (e) => { if (e.target.closest('[data-see]')) root.open('/embed/gold', '_blank', 'noopener'); if (e.target.closest('[data-cp]')) navigator.clipboard.writeText(code).then(() => H.note('The code is copied.'), () => { P.querySelector('textarea').select(); H.note('Press copy on your keyboard.'); }); };
   }
 

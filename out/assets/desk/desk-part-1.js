@@ -1,7 +1,7 @@
 // public / admin mode (see CLAUDE.md): PUB hides every rule, system name and note; the head script sets the mode
 const PUB = document.documentElement.dataset.mode !== 'admin';
 const VIEWER = document.documentElement.dataset.role === 'viewer';   // Orlando (6 Nov): read-only, setups + calendar + active trades only
-// @ms-engine:start (copied into Charts Pro at build: scripts/charts-pro-page.mjs; keep it pure, no DOM, no page globals)
+// @ms-engine:start (copied into X Charts at build: scripts/charts-pro-page.mjs; keep it pure, no DOM, no page globals)
 // ═══ MOSHA STRUCTURE ENGINE (pure functions, no DOM) ═══
 // Closed candles only (12 Nov 2026, owner: "price must close below, if it doesn't close it is not a BO"): how many of `bars`
 // have closed by `now` (unix seconds). `shift` = what was added to the feed's times for display (the panes add TZ). The forming
@@ -471,7 +471,7 @@ function msNextSetup(bars, A) {
     if (d < old.length - 1 || nx[old.length - 1].time !== old[old.length - 1].time) return null;
     return nx.slice(Math.min(d, old.length - 1)); };
   const mergeBars = (old, fresh) => { if (!old || !old.length || !fresh || !fresh.length) return fresh; const t0 = fresh[0].time; return old.filter((b) => b.time < t0).concat(fresh).slice(-CAP); };
-  // @ms-inst:start (copied into Charts Pro at build for its paper account: scripts/charts-pro-page.mjs; a plain table)
+  // @ms-inst:start (copied into X Charts at build for its paper account: scripts/charts-pro-page.mjs; a plain table)
   const INSTRUMENTS = {
     xau:    { group: 'Metals', md: 'xau', label: 'XAU/USD', name: 'Gold',     binance: 'PAXGUSDT', kraken: 'PAXGUSD', dec: 1, spot: true, size: 'gold', color: '#c99400' },
     xag:    { group: 'Metals', md: 'xag', label: 'XAG/USD', name: 'Silver',   binance: null, kraken: null, dec: 3, size: 'units', unit: 'oz', color: '#9aa4b2' },
@@ -2688,7 +2688,7 @@ function msNextSetup(bars, A) {
     D.forEach((g) => items.boxes.push({ l1: g.i - 1, l2: n + 3, hi: g.hi, lo: g.lo, kind: 'fvg', fill: 'rgba(242,54,69,0.15)', stroke: 'rgba(242,54,69,0.55)' }));
     U.slice(-2).forEach((g) => items.lines.push({ l1: g.i - 1, l2: Math.min(n + 3, g.i + 8), p: g.hi, color: 'rgba(41,98,255,0.9)', w: 0.01, text: 'FVG +' }));
     D.slice(-2).forEach((g) => items.lines.push({ l1: g.i - 1, l2: Math.min(n + 3, g.i + 8), p: g.lo, color: 'rgba(242,54,69,0.9)', w: 0.01, text: 'FVG −', below: true })); }
-  // @ms-ind:start (copied into Charts Pro at build: scripts/charts-pro-page.mjs; pure: candles in, lines out; TZ is 0 there)
+  // @ms-ind:start (copied into X Charts at build: scripts/charts-pro-page.mjs; pure: candles in, lines out; TZ is 0 there)
   // ─── indicator library (TradingView-style studies, computed here) ───
   const iSMA = (a, n) => { const o = Array(a.length).fill(null); let s = 0; for (let i = 0; i < a.length; i++) { s += a[i]; if (i >= n) s -= a[i - n]; if (i >= n - 1) o[i] = s / n; } return o; };
   const iEMA = (a, n) => { const o = Array(a.length).fill(null), k = 2 / (n + 1); let v = null; for (let i = 0; i < a.length; i++) { v = v == null ? a[i] : a[i] * k + v * (1 - k); if (i >= n - 1) o[i] = v; } return o; };
@@ -4204,7 +4204,7 @@ function msNextSetup(bars, A) {
   // Guest chart (6 Nov, owner): H4 gold candles with one system trade drawn as an entry line, a stop zone and a target zone
   const GV = { chart: null, series: null, ov: null, bars: null, at: 0, off: 0, busy: false };
   // guests see one page (8 Nov, owner): the charts first, the gold trade, results, calendar and invitation under them
-  // 5 Dec 2026: the Desk's Charts view is gone (Charts Pro is the charts): the guest page stands on its own again (#v-guest),
+  // 5 Dec 2026: the Desk's Charts view is gone (X Charts is the charts): the guest page stands on its own again (#v-guest),
   // nothing is moved under the charts
   if (PUB) {
     // "↓ Gold trade and results" (11 Nov 2026): as a plain #g-setup link it changed the address, which the page takes for a new view and
@@ -5382,11 +5382,11 @@ function msNextSetup(bars, A) {
   // hx: the address when the navigation happened. A view transition draws a frame later, and by then the trade router may have
   // put a #trade/<id> entry on top (a pasted trade link): drawn from the address of that moment, the desk behind the sheet went home.
   function showView(hx) {
-    // the charts and Charts Pro are one (5 Dec 2026, owner: "the charts and chart pro should be one"): #charts opens /pro on the
+    // the charts and X Charts are one (5 Dec 2026, owner: "the charts and chart pro should be one"): #charts opens /pro on the
     // same market. The panes below stay in the page, never shown: Home, the header and the scanner read them.
     if ((typeof hx === 'string' ? hx : location.hash).split('/')[0] === '#charts') { const s0 = new URLSearchParams(location.search).get('s'), mk0 = /^[a-z0-9]{2,8}$/.test(s0 || '') ? s0 : (typeof instKey === 'string' ? instKey : ''); location.replace('/pro' + (mk0 ? '?s=' + mk0 : '')); return; }
     const HX = typeof hx === 'string' ? hx : location.hash, [h0, sub] = HX.slice(1).split('/'), h = PUB ? 'guest' : h0 === 'guest' ? 'home' : msDenied(h0) ? 'home' : h0 === 'users' && document.documentElement.dataset.role !== 'owner' ? 'home' : h0 === 'ict' && !document.documentElement.dataset.ict ? 'home' : !h0 && window.MS_ACCT && window.MS_ACCT.home === 'mosha' && !msDenied('mosha') ? 'mosha' : !h0 && document.documentElement.dataset.ict && document.documentElement.dataset.role === 'reviewer' ? 'ict' : h0, v0 = VIEWS.includes(h) ? h : 'home', v = PUB ? 'guest' : !msDenied(v0) ? v0 : !msDenied('home') ? 'home' : !msDenied('charts') ? 'charts' : 'profile';
-    if (v === 'charts') { location.replace('/pro'); return; }   // a seat with the charts and no Home (5 Dec 2026: the charts are Charts Pro)
+    if (v === 'charts') { location.replace('/pro'); return; }   // a seat with the charts and no Home (5 Dec 2026: the charts are X Charts)
     // a view this account may not open (a viewer or a guest on #mosha, #ict, …) is shown as another one: the address says which
     // (QA sweep 11 Nov; replaceState, so no second hashchange and Back does not return to the refused link)
     if (h0 !== v && VIEWS.includes(h0) && location.hash === HX) try { history.replaceState(null, '', location.pathname + location.search + '#' + v); } catch (e) {}

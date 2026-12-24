@@ -1,4 +1,4 @@
-/* Charts Pro live room, on the page (23 Dec 2026, from "Do all"). The owner starts it from Explore: the chart in use, its lines, the pointer and, with the
+/* X Charts live room, on the page (23 Dec 2026, from "Do all"). The owner starts it from Explore: the chart in use, its lines, the pointer and, with the
    microphone on, their voice go to members who open /pro?live=1. A watcher's own charts are not changed and nothing is recorded. The room itself:
    cloudflare/src/live-room.mjs. window.CPLive = { open(host, anchor), watch(host, bar) } */
 (function (root) {

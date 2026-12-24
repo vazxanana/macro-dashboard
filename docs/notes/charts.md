@@ -2433,3 +2433,8 @@ The rest of the owner's "do all" list.
 - **A picture** is made small on the device (560 px at most, 60,000 characters, webp) and kept inside the drawing, three a market, because the account copy holds 900 KB in all.
   Only png, jpeg and webp data are accepted when drawings are read back (`BT.picOf`); an address or an svg is refused.
 - Check: `scripts/audit/charts-pro-on-this-chart.cjs`. Not built: a volume footprint and TPO (they need tick data we do not have), a public community.
+
+## Charts Pro is now called X Charts (24 Dec 2026)
+The owner chose the name ("rename X Charts"). Everything a reader sees says X Charts: the page, its title and link previews, the installed app, the header link's tip, the companion,
+the emails and messages. Unchanged on purpose: the address `/pro` (links, saved layouts, installed apps), the file names (`charts-pro.*`, `cp-*`), the stored keys, and the older
+notes, which keep the name of their day. The companion still understands "open Charts Pro". An app that is already installed shows the new name once the device refreshes it.

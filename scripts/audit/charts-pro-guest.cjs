@@ -1,4 +1,4 @@
-// Charts Pro for a new guest, on a wide screen and a phone (22 Dec 2026): the three things to try, the markup on gold only and without the
+// X Charts for a new guest, on a wide screen and a phone (22 Dec 2026): the three things to try, the markup on gold only and without the
 // council's trades, the indicator chips clear of the candles. Uses out/ on $PORT and made-up candles; LIVE=1 takes real ones, SHOTS=dir keeps pictures.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SH = process.env.SHOTS, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
@@ -26,4 +26,4 @@ async function one(b, w) {
   if (ph) { await p.click('.cp-tabs button:first-child'); await p.waitForTimeout(400); } assert.ok(await p.locator('.cp-wl .bdg.fx').count() > 2); await shot('7-watchlist');
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll'); assert.deepEqual(errs, []); await c.close();
 }
-(async () => { const b = await chromium.launch(process.env.LIVE && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1' } } : {}); try { await Promise.all([1440, 390].map((w) => one(b, w))); console.log('PASS a new guest on Charts Pro'); } finally { await b.close(); } })().catch((e) => { console.error('FAIL', e.message.slice(0, 600), (e.stack.match(/charts-pro-guest\.cjs:\d+/) || [''])[0]); process.exit(1); });
+(async () => { const b = await chromium.launch(process.env.LIVE && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1' } } : {}); try { await Promise.all([1440, 390].map((w) => one(b, w))); console.log('PASS a new guest on X Charts'); } finally { await b.close(); } })().catch((e) => { console.error('FAIL', e.message.slice(0, 600), (e.stack.match(/charts-pro-guest\.cjs:\d+/) || [''])[0]); process.exit(1); });

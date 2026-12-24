@@ -2003,3 +2003,7 @@ Owner: "fix and improve the AI inside our app, add more free ai api".
   Someone talking about their own day keeps the plain talk. Fred's and Macro's questions go without earlier talk and without the veteran's claims.
 - Astraea's planner acts at once and keeps every setting that was not named, where it used to ask for seven things first.
 - Tried on 24 Dec 2026 with the real models: 14 of 14 questions answered, 2 to 14 seconds. What the checks do not catch: a wrong word about a right figure (one answer called unemployment unchanged when it had eased by 0.1).
+
+## The Christmas email (24 Dec 2026)
+Owner: "Send a email to all aureum users wishing a good Christmas / Show me before send", then "Yes, send". The one-time announcement `announce-christmas-2026` in `api/_announce.js` (a greeting card, no picture but the logo): the Worker's
+timer sends it once to the owner and every active member with an address on file, each on their own, and puts the same words on the bell. Never after 26 Dec 00:00 UTC. The next greeting is another entry with `card: true`.

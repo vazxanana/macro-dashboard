@@ -1,4 +1,4 @@
-// Charts Pro's picture and kept candles (22 Dec 2026): the pure parts; the browser part is scripts/audit/charts-pro-quality.cjs
+// X Charts's picture and kept candles (22 Dec 2026): the pure parts; the browser part is scripts/audit/charts-pro-quality.cjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

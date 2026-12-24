@@ -1,4 +1,4 @@
-// node --test tests/paper-markets.test.mjs: the paper account on Charts Pro knows every market of the page (23 Dec 2026): decimals and size.
+// node --test tests/paper-markets.test.mjs: the paper account on X Charts knows every market of the page (23 Dec 2026): decimals and size.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -21,4 +21,4 @@ test('sizes risk the money asked for', () => {
   assert.equal(size(C.instOf('eurnzd'), 50000, 1.95), '0.83 lot'); assert.equal(size(C.instOf('de40'), 11, 24000), '10 units'); assert.equal(size(C.instOf('natgas'), 1000, 3.2), '1000 MMBtu'); assert.equal(size(C.instOf('usdmxn'), 1000, 18), '0.18 lot');
   const keep = rates.nzdusd; delete rates.nzdusd; assert.equal(size(C.instOf('eurnzd'), 50000, 1.95), 'size once the rate loads'); rates.nzdusd = keep;
 });
-test('Charts Pro hands the account every market and a dollar rate', () => { assert.match(pro, /window\.msQuoteUsd = \(I\) =>/); assert.match(pro, /\(window\.MS_INST \|\| \{\}\)\[m\.k\] \|\| C\.instOf\(m\.k\)/); });
+test('X Charts hands the account every market and a dollar rate', () => { assert.match(pro, /window\.msQuoteUsd = \(I\) =>/); assert.match(pro, /\(window\.MS_INST \|\| \{\}\)\[m\.k\] \|\| C\.instOf\(m\.k\)/); });

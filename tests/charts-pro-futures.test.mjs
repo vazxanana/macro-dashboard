@@ -8,7 +8,7 @@ async function read(query) {
   const res = {setHeader(){},status(code){this.code=code;return this;},json(body){return {code:this.code,...body};}};
   return bars({query,headers:{}},res);
 }
-test('Charts Pro keeps both delayed contracts distinct from cash and spot',()=>{
+test('X Charts keeps both delayed contracts distinct from cash and spot',()=>{
   const cells=[{k:'nq',tf:'5m'},{k:'gc',tf:'15m'}];
   const state=C.normState({n:2,cells});
   for(const [i,{k,tf}] of cells.entries()){

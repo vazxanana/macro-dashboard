@@ -74,6 +74,6 @@ const candles=Array.from({length:360},(_,i)=>{const close=100+Math.sin(i/8)*4+i/
   assert.equal(await p.locator('html').getAttribute('data-dr-hidden'),null);
   assert.deepEqual((await read())[0].hideOnIntervals,['1h'],'global hide does not change the per-drawing mask');
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
-  console.log('Charts Pro /pro: 21 discrete XAU intervals, 1h-only hiding suppresses hit tests, hidden row opens Settings, reload persists, 2h stays visible, next drawings unaffected; no browser errors or application writes.');
+  console.log('X Charts /pro: 21 discrete XAU intervals, 1h-only hiding suppresses hit tests, hidden row opens Settings, reload persists, 2h stays visible, next drawings unaffected; no browser errors or application writes.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

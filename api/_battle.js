@@ -22,7 +22,7 @@ function cleanCode(v) { const m = /(?:battle=)?([A-Za-z0-9]{6})\s*$/.exec(String
 
 // kind: none = a room's socket (room = its code); 'box' = the member's own invite inbox (no room): send invites, read the
 // invites sent to you, accept or decline them. A box ticket never opens a room and a room ticket never opens a box.
-// 'live' (23 Dec 2026) = the Charts Pro live room; `h` marks its host and is set by api/live-room.js alone.
+// 'live' (23 Dec 2026) = the X Charts live room; `h` marks its host and is set by api/live-room.js alone.
 // 'studio' (23 Dec 2026) = a Studio room: a code like a battle's, and a host; made by api/studio.js alone.
 function ticket(env, { u, n, room, kind, host, net }, now = Date.now()) {
   const k = key(env); if (!k) throw Object.assign(new Error('battles are not set up'), { status: 503 });

@@ -29,7 +29,7 @@ test('the cards are redrawn from the clock and from the day stat, only when some
   assert.match(js, /el\.dataset\.sig === sig\) return/);
 });
 
-// the design packs on the rest of Charts Pro (16 Dec 2026, owner: "make sure charts pro matches this theme design and effects", then
+// the design packs on the rest of X Charts (16 Dec 2026, owner: "make sure charts pro matches this theme design and effects", then
 // "not the candles but the rest"): a neutral dark from the same palette, neutral badges, a restrained indicator palette, no blur on a
 // phone, and the candles on the theme's own gain / loss colours, which no design block sets
 test('the packs reach every part but the candles', () => {
@@ -53,7 +53,7 @@ test('legend chips carry an eye, hidden lines stay listed, and panels ease in', 
   assert.match(css, /@media \(pointer: coarse\) \{ html:root body\.cp :is\(\.cp-il, \.cp-ol\) \.eye \{ width: 32px; height: 32px; \} \}/);
 });
 
-test('the favourites bar takes the page\'s panel look on Charts Pro only', () => {
+test('the favourites bar takes the page\'s panel look on X Charts only', () => {
   const css = rd('assets/charts-pro.css');
   assert.match(css, /body\.cp \.ms-favbar \{[^}]*border: 1px solid var\(--au-line\)[^}]*box-shadow: var\(--au-shadow\)/);
   assert.match(css, /body\.cp \.ms-favbar button\[aria-pressed="true"\]/);
