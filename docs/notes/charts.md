@@ -2314,5 +2314,18 @@ selections and the colour sets"): our window had `0200-0800` and `#f23645` as ra
 - Under a range stands the clock the script reads it on and the same hours on the chart's clock ("New York time, 02:00–04:00 on your
   clock"). The engine records it when `time()` runs (`out.zones`); one range read on two clocks says nothing. When the hours are not
   what was meant, the script's own time zone is what to change.
-- `group` is a heading and `tooltip` the hover text. `inline` is not read: each input keeps a row of its own.
+- `group` is a heading and `tooltip` the hover text (`inline`: next section).
 - Checked by `tests/cp-script-inputs.test.mjs` and `scripts/audit/charts-pro-script-inputs.cjs` (laptop and phone).
+
+## Charts Pro: settings of MetaTrader and Python scripts, and inputs on one row (24 Dec 2026)
+Owner: "keep improving charts pro".
+- **MetaTrader**: a number changed in the settings was stored as text and then ignored; `input group "..."` stopped the whole script. Now numbers count (also those
+  stored as text before), groups are headings, the comment behind an input is its name (as MetaTrader shows it), colours are swatches, the averaging method and
+  the applied price are lists. The stored key is still the variable's name.
+- **Python**: a plain `INPUTS = {"Length": 20, "Line": "#2962ff"}` at the start of a line gives the script settings. The member's values are put over it after the code
+  has loaded (`pyCode` in `assets/cp-scripts.js`), so they are read inside `indicator(bars)`. Numbers, text, True / False; a nested value is left out.
+- **Pine `inline`**: inputs of one inline name stand on one row; an input without a title keeps its name for a screen reader only.
+- **More than 24 changed settings** of one script were dropped without a word when saved: 200 are kept now (`cleanInd`).
+- **Brush**: the line that ends a stroke when the browser takes the pointer away sat on the favourites bar, where it could never work; it is on the chart now.
+- On a laptop a panel no longer shifts 2 px sideways.
+- Checked by the same test and browser check as the section above.
