@@ -2099,6 +2099,8 @@
       var yMode=v=>{if(!['yloc.price','yloc.abovebar','yloc.belowbar'].includes(v))throw fail('Unsupported label yloc',c.ln);return v;};
       var size=v=>{if(Number.isSafeInteger(v)&&v>=1&&v<=100||['size.auto','size.tiny','size.small','size.normal','size.large','size.huge'].includes(v))return v;throw fail('Unsupported Pine label size',c.ln);};
       var align=v=>{if(!['text.align_left','text.align_center','text.align_right'].includes(v))throw fail('Unsupported Pine label text alignment',c.ln);return v;};
+      // a width of 0 hides the line or the box's border; na means the default, and a wide one is capped where the painter caps it
+      var penWidth=v=>{if(v==null||v!==v)return 1;if(!isNum(v))throw fail('Drawing width must be a number',c.ln);return Math.max(0,Math.min(10,Math.trunc(v)));};
       var labelText=v=>{if(v===null)return '';if(typeof v!=='string')throw fail('Drawing text must be a string',c.ln);return v.slice(0,4096);};
       var add=o=>{o.id=++drawingSerial;list.push(o);if(list.length>drawingLimits[kind]){var oldest=list.shift();oldest.deleted=true;}return o;};
       if(op==='new'){
@@ -2107,7 +2109,7 @@
         if(kind==='line'){obj.extend=a(5,'extend','extend.none');if(!['extend.none','extend.left','extend.right','extend.both'].includes(obj.extend))throw fail('Unsupported line extension',c.ln);obj.color=color(a(6,'color','#2196f3'));obj.style=a(7,'style','line.style_solid');obj.width=a(8,'width',1);}
         if(kind==='box'){obj.color=color(a(4,'border_color','#2196f3'));obj.width=a(5,'border_width',1);obj.style=a(6,'border_style','line.style_solid');obj.bgcolor=color(a(9,'bgcolor','#2196f3'));obj.text=labelText(a(10,'text',''));obj.extend=a(7,'extend','extend.none');obj.text_size=a(11,'text_size','size.auto');obj.textcolor=color(a(12,'text_color','#ffffff'));obj.text_halign=a(13,'text_halign','text.align_center');obj.text_valign=a(14,'text_valign','text.align_center');}
         if(kind==='label'){obj.text=labelText(a(2,'text',''));obj.yloc=yMode(a(4,'yloc','yloc.price'));obj.color=color(a(5,'color','#2196f3'));obj.style=a(6,'style','label.style_label_down');obj.textcolor=color(a(7,'textcolor','#ffffff'));obj.size=size(a(8,'size','size.normal'));obj.textalign=align(a(9,'textalign','text.align_center'));}
-        if(obj.width!==undefined&&(!Number.isInteger(obj.width)||obj.width<1||obj.width>10))throw fail('Drawing width must be 1–10',c.ln);
+        if(kind!=='label')obj.width=penWidth(obj.width);
         return add(obj);
       }
       var obj=a(0,'id');if(obj===null)return null;if(!obj||obj.drawing!==kind)throw fail('Expected '+kind+' reference',c.ln);
@@ -2134,7 +2136,7 @@
         if((kind==='line'&&['xy1','xy2'].includes(field))||(kind==='label'&&field==='xy')||(kind==='box'&&['lefttop','rightbottom'].includes(field))){var xy=kind==='box'?(field==='lefttop'?['left','top']:['right','bottom']):kind==='label'?['x','y']:field==='xy1'?['x1','y1']:['x2','y2'];obj[xy[0]]=coord(xy[0],a(1,'x'),obj.xloc);obj[xy[1]]=coord(xy[1],a(2,'y'),obj.xloc);return null;}
         if(['color','textcolor','bgcolor','border_color'].includes(field)){obj[field==='border_color'?'color':field]=color(a(1,field));return null;}
         if(field==='text'&&kind!=='line'){obj.text=labelText(a(1,'text'));return null;}
-        if(field==='width'||field==='border_width'){var v=a(1,field);if(!Number.isInteger(v)||v<1||v>10)throw fail('Invalid drawing width',c.ln);obj.width=v;return null;}
+        if(field==='width'||field==='border_width'){obj.width=penWidth(a(1,field));return null;}
         if(field==='extend'&&kind==='line'){var v=a(1,'extend');if(!['extend.none','extend.left','extend.right','extend.both'].includes(v))throw fail('Unsupported extension',c.ln);obj.extend=v;return null;}
         if(field==='xloc'&&kind==='box'){obj.xloc=xMode(a(3,'xloc'));obj.left=coord('left',a(1,'left'),obj.xloc);obj.right=coord('right',a(2,'right'),obj.xloc);return null;}
         if(['tooltip','text_font_family','text_formatting','text_halign','text_valign','text_size','text_wrap','extend'].includes(field)){obj[field]=a(1,field);return null;}

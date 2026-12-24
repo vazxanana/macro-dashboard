@@ -44,7 +44,7 @@
     if(d.drawing==='linefill'){const at=(l,k)=>px(indexOf(B,l['x'+k],l.xloc)),P=[at(d.a,1),py(d.a.y1),at(d.a,2),py(d.a.y2),at(d.b,2),py(d.b.y2),at(d.b,1),py(d.b.y1)],c=ink(d.color);if(c&&P.every(num)){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(P[0],P[1]);for(let i=2;i<8;i+=2)ctx.lineTo(P[i],P[i+1]);ctx.closePath();ctx.fill();}return true;}
     if(d.drawing==='candles'){for(let i=0;i<d.v.length;i++){const q=d.v[i],c=ink(d.cols[i])||(d.only?null:'#2962ff');if(!q||!c)continue;const x=px(i);if(!num(x)||x<-half||x>w+half)continue;const [o,hi,lo,cl]=q.map(py);if(![o,hi,lo,cl].every(num))continue;const bw=Math.max(1,half*1.4);ctx.fillStyle=c;ctx.fillRect(x-.5,hi,1,Math.max(1,lo-hi));ctx.fillRect(x-bw/2,Math.min(o,cl),bw,Math.max(1,Math.abs(o-cl)));}return true;}
     if(d.drawing==='words'){ctx.font='600 10px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';const lines=d.text.split('\n').slice(0,3),tw=Math.max(...lines.map(t=>ctx.measureText(t).width));let gone=-Infinity;for(let i=0;i<d.v.length;i++){if(d.v[i]==null)continue;const x=px(i),y=py(d.v[i]);if(!num(x)||!num(y)||x<-40||x>w+40||x-gone<Math.min(tw,8))continue;gone=x;const s=d.below?1:-1,c=ink(d.cols?.[i])||ink(d.col)||'#2962ff',hh=lines.length*12+4,top=d.below?y+7:y-7-hh;ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y+s*2);ctx.lineTo(x-4,y+s*8);ctx.lineTo(x+4,y+s*8);ctx.closePath();ctx.fill();ctx.beginPath();ctx.roundRect(x-tw/2-4,top,tw+8,hh,3);ctx.fill();ctx.fillStyle=ink(d.ink)||'#ffffff';lines.forEach((t,k)=>ctx.fillText(t,x,top+8+k*12));}return true;}
-    if(d.drawing==='polyline'){const P=d.points.map(p=>[px(indexOf(B,p.x,d.xloc)),py(p.y)]).filter(p=>p.every(num));if(P.length<2)return true;ctx.beginPath();ctx.moveTo(...P[0]);if(d.curved)for(let i=1;i<P.length;i++){const a=P[Math.max(0,i-2)],b=P[i-1],c=P[i],e=P[Math.min(P.length-1,i+1)];ctx.bezierCurveTo(b[0]+(c[0]-a[0])/6,b[1]+(c[1]-a[1])/6,c[0]-(e[0]-b[0])/6,c[1]-(e[1]-b[1])/6,c[0],c[1]);}else for(const p of P.slice(1))ctx.lineTo(...p);if(d.closed)ctx.closePath();if(ink(d.fill)){ctx.fillStyle=ink(d.fill);ctx.fill();}if(ink(d.color)){stroke(ink(d.color),d.style,d.width);ctx.stroke();}return true;}
+    if(d.drawing==='polyline'){const P=d.points.map(p=>[px(indexOf(B,p.x,d.xloc)),py(p.y)]).filter(p=>p.every(num));if(P.length<2)return true;ctx.beginPath();ctx.moveTo(...P[0]);if(d.curved)for(let i=1;i<P.length;i++){const a=P[Math.max(0,i-2)],b=P[i-1],c=P[i],e=P[Math.min(P.length-1,i+1)];ctx.bezierCurveTo(b[0]+(c[0]-a[0])/6,b[1]+(c[1]-a[1])/6,c[0]-(e[0]-b[0])/6,c[1]-(e[1]-b[1])/6,c[0],c[1]);}else for(const p of P.slice(1))ctx.lineTo(...p);if(d.closed)ctx.closePath();if(ink(d.fill)){ctx.fillStyle=ink(d.fill);ctx.fill();}if(ink(d.color)&&d.width!==0){stroke(ink(d.color),d.style,d.width);ctx.stroke();}return true;}
     if(d.drawing==='table'){
       const cells=Object.entries(d.cells||{}).map(([k,c])=>{const [x,y]=k.split(',').map(Number);return {...c,x,y,lines:String(c.text||'').split('\n').slice(0,20)};}).filter(c=>c.x<50&&c.y<200);if(!cells.length)return true;
       const W=[],H=[],size=c=>num(c.text_size)&&c.text_size>0?Math.min(40,c.text_size):SIZES[c.text_size]||12;
@@ -85,7 +85,7 @@
       if(d.drawing==='line'){
         let x1=px(indexOf(B,d.x1,xloc)),x2=px(indexOf(B,d.x2,xloc)),y1=py(d.y1),y2=py(d.y2);
         const col=ink(d.color);
-        if(!col||![x1,x2,y1,y2].every(num)||x1===x2&&y1===y2)continue;
+        if(!col||d.width===0||![x1,x2,y1,y2].every(num)||x1===x2&&y1===y2)continue;
         stroke(col,d.style,d.width);
         const sx=x1,sy=y1,ex=x2,ey=y2;
         if(x1!==x2){
@@ -103,7 +103,7 @@
         const left=Math.min(x1,x2),top=Math.min(y1,y2),ww=Math.abs(x2-x1),hh=Math.abs(y2-y1);
         const bg=ink(d.bgcolor),edge=ink(d.color);
         if(bg){ctx.fillStyle=bg;ctx.fillRect(left,top,ww,hh);}
-        if(edge){stroke(edge,d.style,d.width);ctx.strokeRect(left,top,ww,hh);}
+        if(edge&&d.width!==0){stroke(edge,d.style,d.width);ctx.strokeRect(left,top,ww,hh);}
         if(ww>=12&&hh>=10&&typeof d.text==='string'&&d.text){
           ctx.font='12px system-ui,sans-serif';ctx.textBaseline='middle';ctx.textAlign=d.text_halign==='text.align_left'?'left':d.text_halign==='text.align_right'?'right':'center';ctx.fillStyle=ink(d.textcolor)||'#ffffff';
           ctx.font=(num(d.text_size)&&d.text_size>0?Math.min(40,d.text_size):SIZES[d.text_size]||12)+'px system-ui,sans-serif';const seenL=Math.max(0,left),seenR=Math.min(w,left+ww);

@@ -113,7 +113,8 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
   assert.equal(await p.getByRole('textbox',{name:'Code',exact:true}).evaluate(e=>e.value.length),oversized.length);
   assert.ok(await p.locator('dialog.cp-sc .gut span').count()<160,'large editor keeps a bounded gutter');
   await p.getByRole('button',{name:'Check compatibility',exact:true}).click();
-  assert.match(await p.locator('#cp-sc-msg').textContent(),/exceeds the current Pine execution budget/);
+  assert.match(await p.locator('#cp-sc-msg').textContent(),/The check stopped\. Details below\./);
+  assert.match(await p.locator('#cp-sc-console [data-sc-diagnostic]').textContent(),/exceeds the current Pine execution budget/);
   await p.getByRole('button',{name:'Save source only',exact:true}).click();
   assert.match(await p.locator('#cp-sc-msg').textContent(),/Saved privately on this device/);
   const [download]=await Promise.all([p.waitForEvent('download'),p.getByRole('button',{name:'Download source',exact:true}).click()]);

@@ -47,3 +47,8 @@ test('unboxed text aligns around the actual chart anchor, including a right-ende
  assert.deepEqual(calls.filter(c=>c[0]==='fillText').map(c=>c.slice(1,4)),[['Center',40,70],['At end',70,70]]);
  assert.equal(ctx.textAlign,'right');
 });
+test('width 0 draws no line and no box border, and keeps the box fill',()=>{
+  const {ctx,calls}=canvas();
+  paint(ctx,100,90,[{drawing:'line',xloc:'xloc.bar_index',x1:0,x2:2,y1:10,y2:15,color:'#123456',width:0},{drawing:'box',xloc:'xloc.bar_index',left:0,right:1,top:20,bottom:10,bgcolor:'#654321',color:'#111111',width:0}],B,axis,series);
+  assert.ok(!calls.some(c=>c[0]==='stroke'||c[0]==='strokeRect'));assert.ok(calls.some(c=>c[0]==='fillRect'));
+});
