@@ -39,12 +39,15 @@ const rows=Array.from({length:360},(_,i)=>{
  const matrix={
   lines:['t','ray','extended','angle','info','h','hr','v','cl','c','reg','flat','disjoint'],
   fib:['f','fe','fibchannel','ft','fbt','gannfan','gannbox','pitchfan','pf','pfi','pfs','pfm'],
-  forecast:['p','w','avp','frvp','b'],
+  forecast:['p','w','avp','frvp','b','cyc'],
   ranges:['m','pr','dr','lp','sp'],
-  shapes:['r','rotbox','o','circle','tri','arc','curve','doublecurve','path','polyline','brush','highlighter','a','arrowmarker','arrowup','arrowdown','xabcd','abcd'],
-  notes:['x','pl'],
+  shapes:['r','rotbox','o','circle','tri','arc','curve','doublecurve','path','polyline','brush','highlighter','a','arrowmarker','arrowup','arrowdown'],
+  waves:['xabcd','abcd','ell5','ellabc','elltri'],
+  notes:['x','call','pl','img'],
  };
- const singles=new Set(['avp','h','hr','v','cl','w','b','lp','sp','arrowup','arrowdown','x','pl']);
+ const singles=new Set(['avp','h','hr','v','cl','w','b','lp','sp','arrowup','arrowdown','x','pl','img']);
+ const pivots={xabcd:5,abcd:4,ell5:6,ellabc:4,elltri:6};
+ const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64');
  const triples=new Set(['pitchfan','fibchannel','fbt','flat','disjoint','fe','pf','pfi','pfs','pfm','rotbox','tri','arc','curve','path','polyline']);
  function controlInventory(dialog){
   return dialog.locator('input,select,textarea,button').evaluateAll(items=>items.map(el=>{
@@ -68,14 +71,16 @@ const rows=Array.from({length:360},(_,i)=>{
    try{
     assert.ok(inventory.includes(type),'registered under correct family');
     if(await dlg.isVisible()) await dlg.locator('[data-x]').click();
-    await rail.click();await q('#cp-pop [data-draw-pick="'+type+'"]').click();
+    await rail.click();
+    const file=type==='img'?p.waitForEvent('filechooser'):null;await q('#cp-pop [data-draw-pick="'+type+'"]').click();
+    if(file){await (await file).setFiles({name:'fixture.png',mimeType:'image/png',buffer:PNG});await q('#ms-dhint').getByText('top left corner').waitFor();}
     const plot=await plots(),xy=(rx,ry)=>[Math.round(plot.x+plot.width*rx),Math.round(plot.y+plot.height*ry)];
     const prior=await read();
     if(type==='brush'||type==='highlighter'){
      await p.mouse.move(...xy(.34,.41));await p.mouse.down();
      await p.mouse.move(...xy(.48,.52),{steps:10});await p.mouse.move(...xy(.58,.42),{steps:9});await p.mouse.up();
     }else{
-     const pts=['xabcd','abcd'].includes(type)?[[.24,.40],[.36,.57],[.48,.35],[.60,.56],[.72,.38]].slice(0,type==='xabcd'?5:4):type==='doublecurve'?[[.30,.63],[.68,.46],[.45,.35],[.57,.66]]:type==='circle'?[[.42,.45],[.49,.53]]:
+     const pts=pivots[type]?[[.24,.40],[.36,.57],[.48,.35],[.60,.56],[.72,.38],[.80,.55]].slice(0,pivots[type]):type==='doublecurve'?[[.30,.63],[.68,.46],[.45,.35],[.57,.66]]:type==='circle'?[[.42,.45],[.49,.53]]:
        singles.has(type)?[[.42,.45]]:triples.has(type)?[[.41,.63],[.53,.39],[.57,.56]]:[[.35,.33],[.60,.50]];
      for(const [x,y] of pts){
       if((await read()).length>prior.length)break;
@@ -83,7 +88,7 @@ const rows=Array.from({length:360},(_,i)=>{
      }
      if(type==='path')await q('#ms-dhint [data-finish-path]').click();
      if(type==='polyline')await p.mouse.click(...xy(...pts[0]));
-     if(type==='x'){const ask=q('dialog.msd[open]');await ask.locator('input[name=v]').fill('Drawing audit fixture');await ask.getByRole('button',{name:'Add',exact:true}).click();}
+     if(type==='x'||type==='call'){const ask=q('dialog.msd[open]');await ask.locator('input[name=v]').fill('Drawing audit fixture');await ask.getByRole('button',{name:'Add',exact:true}).click();}
     }
     await p.waitForFunction(([id,length])=>{const a=JSON.parse(localStorage.getItem('ms-dr-xau')||'[]');return a.length===length+1&&a.at(-1).type===id;},[type,prior.length],{timeout:3500});
     result.placed=true;

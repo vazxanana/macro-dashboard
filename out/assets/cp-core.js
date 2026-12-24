@@ -18,18 +18,19 @@
     ['audjpy', 3, 'fx'], ['audnzd', 5, 'fx'], ['audcad', 5, 'fx'], ['audchf', 5, 'fx'], ['nzdjpy', 3, 'fx'], ['nzdcad', 5, 'fx'], ['nzdchf', 5, 'fx'],
     ['cadjpy', 3, 'fx'], ['cadchf', 5, 'fx'], ['chfjpy', 3, 'fx'],
     ['usdmxn', 5, 'fx'], ['usdzar', 5, 'fx'], ['usdsek', 5, 'fx'], ['usdnok', 5, 'fx'], ['usdsgd', 5, 'fx'], ['usdhkd', 5, 'fx'], ['usdcnh', 5, 'fx'], ['usdtry', 5, 'fx'], ['usdpln', 5, 'fx'],
+    ['nq', 2, 'futures'], ['gc', 1, 'futures'],
     // crypto (5 Dec 2026, step 1c): Kraken's candles through the site's own candle service (/md/bars?src=kraken), as the Desk had them
     ['btc', 1, 'crypto'], ['eth', 2, 'crypto'], ['sol', 2, 'crypto'], ['xrp', 4, 'crypto'],
   ];
-  const NAMES = { btc: 'Bitcoin', eth: 'Ether', sol: 'Solana', xrp: 'XRP', xau: 'Gold', xag: 'Silver', xpt: 'Platinum', xpd: 'Palladium', xcu: 'Copper', xaueur: 'Gold in euros', xaugbp: 'Gold in pounds', xaucnh: 'Gold in yuan (offshore)', xauxag: 'Gold / silver ratio',
+  const NAMES = { nq: 'Nasdaq 100 E-mini futures (CME, delayed)', gc: 'Gold futures (COMEX, delayed)', btc: 'Bitcoin', eth: 'Ether', sol: 'Solana', xrp: 'XRP', xau: 'Gold', xag: 'Silver', xpt: 'Platinum', xpd: 'Palladium', xcu: 'Copper', xaueur: 'Gold in euros', xaugbp: 'Gold in pounds', xaucnh: 'Gold in yuan (offshore)', xauxag: 'Gold / silver ratio',
     nas100: 'Nasdaq 100', spx500: 'S&P 500', us30: 'Dow Jones 30', us2000: 'Russell 2000', de40: 'DAX 40', uk100: 'FTSE 100', eu50: 'Euro Stoxx 50', fr40: 'CAC 40', ch20: 'Swiss 20', nl25: 'Netherlands 25',
     es35: 'Spain 35', jp225: 'Nikkei 225', au200: 'Australia 200', hk33: 'Hong Kong 33', cn50: 'China A50', sg30: 'Singapore 30', in50: 'India 50',
     bco: 'Brent crude oil', wtico: 'WTI crude oil', natgas: 'Natural gas', usb02y: 'US 2-year note', usb05y: 'US 5-year note', usb10y: 'US 10-year note', usb30y: 'US 30-year bond',
     de10yb: 'German 10-year Bund', uk10yb: 'UK 10-year Gilt', corn: 'Corn', wheat: 'Wheat', soybn: 'Soybeans', sugar: 'Sugar' };
-  const LABELS = { nas100: 'NAS100', spx500: 'SPX500', us30: 'US30', us2000: 'US2000', de40: 'DE40', uk100: 'UK100', eu50: 'EU50', fr40: 'FR40', ch20: 'CH20', nl25: 'NL25', es35: 'ES35', jp225: 'JP225',
+  const LABELS = { nq: 'NQ', gc: 'GC', nas100: 'NAS100', spx500: 'SPX500', us30: 'US30', us2000: 'US2000', de40: 'DE40', uk100: 'UK100', eu50: 'EU50', fr40: 'FR40', ch20: 'CH20', nl25: 'NL25', es35: 'ES35', jp225: 'JP225',
     au200: 'AU200', hk33: 'HK33', cn50: 'CN50', sg30: 'SG30', in50: 'IN50', bco: 'BRENT', wtico: 'WTI', natgas: 'NATGAS', usb02y: 'US 2Y', usb05y: 'US 5Y', usb10y: 'US 10Y', usb30y: 'US 30Y',
     de10yb: 'BUND', uk10yb: 'GILT', corn: 'CORN', wheat: 'WHEAT', soybn: 'SOYBEAN', sugar: 'SUGAR', xcu: 'COPPER' };
-  const GROUPS = [['metal', 'Metals'], ['index', 'Indices'], ['fx', 'Forex'], ['energy', 'Energy'], ['bond', 'Bonds'], ['ag', 'Agriculture'], ['crypto', 'Crypto']];
+  const GROUPS = [['metal', 'Metals'], ['index', 'Indices'], ['futures', 'Futures'], ['fx', 'Forex'], ['energy', 'Energy'], ['bond', 'Bonds'], ['ag', 'Agriculture'], ['crypto', 'Crypto']];
   const labelOf = (k) => LABELS[k] || (k.length === 6 ? (k.slice(0, 3) + '/' + k.slice(3)).toUpperCase() : (k.slice(0, 3) + '/USD').toUpperCase());
   const CCY = { eur: 'Euro', usd: 'US dollar', gbp: 'Pound', jpy: 'Yen', aud: 'Australian dollar', nzd: 'New Zealand dollar', cad: 'Canadian dollar', chf: 'Swiss franc', mxn: 'Mexican peso', zar: 'South African rand',
     sek: 'Swedish krona', nok: 'Norwegian krone', sgd: 'Singapore dollar', hkd: 'Hong Kong dollar', cnh: 'Chinese yuan', try: 'Turkish lira', pln: 'Polish zloty' };
@@ -49,7 +50,8 @@
     return { ...o, size: 'units', unit: UNIT[k] || (m.group === 'metal' ? 'oz' : 'units'), ...(leg ? { quote: leg } : {}) }; };
   const NOSTREAM_X = new Set(['xaucnh']);   // worked out from two markets: no tick stream, read every few seconds like crypto (16 Dec 2026)
   const CRYPTO = new Set(['btc', 'eth', 'sol', 'xrp']), CRYPTO_TF = ['1m', '5m', '15m', '1h', '4h', '1d'];
-  const tfOk = (k, tf) => !CRYPTO.has(k) || CRYPTO_TF.includes(tf) || !!(TF[tf] && TF[tf].own && baseTf(tf, k));
+  const FUTURES = new Set(['nq', 'gc']);
+  const tfOk = (k, tf) => FUTURES.has(k) ? !!TF[tf] && !TF[tf].own && TF[tf].sec >= 60 && TF[tf].sec <= 86400 : !CRYPTO.has(k) || CRYPTO_TF.includes(tf) || !!(TF[tf] && TF[tf].own && baseTf(tf, k));
   // a session: 0 = weekend closed; metals and indices also pause 17:00-18:00 New York (not modelled per market here)
   const cmp = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   function matchMarkets(q, n = 12) {
@@ -606,7 +608,7 @@
   // and a switch between them (6 Dec 2026). gridH: the grid's height plus the switch's own when it shows.
   const PHONE_MAX = 2, STACK_MIN_H = 300;
   const phoneOne = (n, gridH) => n > 1 && gridH > 0 && gridH < Math.min(n, PHONE_MAX) * STACK_MIN_H;
-  const noStream = (k) => CRYPTO.has(k) || NOSTREAM_X.has(k);
+  const noStream = (k) => FUTURES.has(k) || CRYPTO.has(k) || NOSTREAM_X.has(k);
   // a small line of the closes as an SVG path, for the stat cards (dashboard look); null with fewer than two numbers
   function spark(vals, w = 120, h = 34, pad = 2) {
     const v = (vals || []).filter(fin); if (v.length < 2) return null;
@@ -763,7 +765,7 @@
       metric('Account return',a.account?.returnFraction,b.account?.returnFraction,'pct',sameAccount)
     ] };
   }
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, since, sesParts, sesJoin, clock24, clockStep, colParts, fieldOf, onClock, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, tfId, tfWhy, tfEnd, baseTf, ownSpan, ownBars, MY_TF, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, SCRIPT_N, scriptSpan, spread, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs, quoteOf, usdLeg, instOf, tradeDays, prevDay, prevWeek };
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, since, sesParts, sesJoin, clock24, clockStep, colParts, fieldOf, onClock, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, FUTURES, tfOk, yearOf, tfId, tfWhy, tfEnd, baseTf, ownSpan, ownBars, MY_TF, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, SCRIPT_N, scriptSpan, spread, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs, quoteOf, usdLeg, instOf, tradeDays, prevDay, prevWeek };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

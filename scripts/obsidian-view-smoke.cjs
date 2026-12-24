@@ -27,12 +27,12 @@ assert.ok(!limited.records[0].log&&!limited.records[0].marks&&!limited.records[0
     const t=Date.UTC(2026,11,15,12)/1000;
     const r={market:'xau',side:1,t,entry:2000,stop:1999,r0:1,target:2002,exit:2002,status:'tp',R:2,endT:t+900,src:'replay',marks:[],log:[{t,text:'Test fill'}]};
     const aged = Date.UTC(2021,0,14,23,55)/1000;
-    const records=[{...r,id:'v2-only',label:'V2',kind:'g1'},
+    const records=[{...r,id:'v3-only',label:'V3',kind:'g1'},
       ...Array.from({length:35},(_,i)=>({...r,id:'recent-'+i,t:t-86400-(i+1)*900,R:0,endT:t-86400-i*900,kind:'g1'})),
-      {...r,id:'older-cross',t:aged,endT:aged+900,R:3,kind:'g1',label:'V2'},
-      {...r,id:'older-other',market:'nas100',t:aged-86400,endT:aged-86400+60,R:-1,kind:'g1',label:'V2'}];
+      {...r,id:'older-cross',t:aged,endT:aged+900,R:3,kind:'g1',label:'V3'},
+      {...r,id:'older-other',market:'nas100',t:aged-86400,endT:aged-86400+60,R:-1,kind:'g1',label:'V3'}];
     const visible=role==='member'?records.map(({log,marks,...row})=>row):records;
-    window.msData={json:async f=>f==='obsidian/v3.json'?{v:3,trades:role==='member',records:[{...visible[0],id:'v3-only',label:'V3',R:1}]}:f==='obsidian/v2.json'?{v:2,trades:role==='member',records:visible}:{records:[{...r,id:'original',kind:'g1',label:'Original'}]}};
+    window.msData={json:async f=>f==='obsidian/v3.json'?{v:3,trades:role==='member',records:visible}:{records:[{...r,id:'original',kind:'g1',label:'Original'}]}};
     window.fetch=async (url, opts={})=>{
       if(opts.method && opts.method!=='GET') throw new Error('Unexpected non-read call');
       const q=new URL(url,'https://fixture.invalid').searchParams;
@@ -44,12 +44,13 @@ assert.ok(!limited.records[0].log&&!limited.records[0].marks&&!limited.records[0
     };
   },{role});
   for(const name of ['lightweight-charts-4.1.3','mosha-sop','mosha-replay','desk-trades','desk-live'])await p.addScriptTag({path:'out/assets/'+name+'.js'});
-  const desk=p.locator('#v-obsidian2');
+  const desk=p.locator('#v-obsidian3');
   await p.locator('#ov-original').press('ArrowRight');
   assert.equal(await p.locator('#ov-desk').isVisible(),false);
   const history=desk.locator('details[data-hist]');
   const originalHistory=p.locator('#ov-desk details[data-hist]');
   const day=desk.getByRole('group',{name:'Paper trade history scope'});
+  assert.equal(await p.locator('#v-obsidian2, #ov-research').count(),0,'V2 left the Desk on 24 Dec 2026');
   await history.locator('summary').waitFor({state:'visible'});
   assert.equal(await history.count(),1);
   assert.equal(await history.evaluate(x=>x.open),false);
@@ -106,34 +107,25 @@ assert.ok(!limited.records[0].log&&!limited.records[0].marks&&!limited.records[0
   assert.equal(await old.evaluate(x=>document.activeElement===x),true);
   await desk.getByLabel('Jump to month').selectOption('2026-12');
   await desk.locator('[data-cal-day="2026-12-15"]').click();
-  assert.equal(await history.locator('[data-dk-chart="v2-only"]').count(),1);
-  await desk.locator('[data-dl-focus="v2-only"]').first().waitFor();
+  assert.equal(await history.locator('[data-dk-chart="v3-only"]').count(),1);
+  await desk.locator('[data-dl-focus="v3-only"]').first().waitFor();
   assert.equal(await desk.locator('[data-dl-focus="original"]').count(),0);
-  await p.locator('#ov-research').press('End');
-  const v3=p.locator('#v-obsidian3');
-  await v3.locator('[data-dl-focus="v3-only"]').first().waitFor();
-  assert.equal(await desk.isVisible(),false);
-  await v3.locator('[data-cal-day="2026-12-15"]').click();
-  const ledger=v3.locator('details[data-hist]');
-  assert.match(await v3.getByRole('group',{name:'Paper trade history scope'}).innerText(),/1 trade · \+0\.80R after costs/);
-  assert.equal(await ledger.locator('[data-dk-chart="v2-only"]').count(),0);
-  assert.equal(await ledger.locator('[data-dk-log]').count(),role==='owner'?1:0);
-  await ledger.locator('[data-dk-chart="v3-only"]').click();
-  await v3.locator('#mo-rp-dlg[open]').waitFor();
-  await p.waitForFunction(()=>Number(document.querySelector('#mo-rp-slider').max)>0);
-  await p.locator('[data-rpd="close"]').click();
+  assert.match(await day.innerText(),/1 trade · \+1\.80R after costs/);
+  // away to the original desk and back: the chosen day stays
   await p.locator('#ov-v3').press('ArrowLeft');
+  assert.equal(await desk.isVisible(),false);
+  await p.locator('#ov-original').press('ArrowRight');
   assert.equal(await desk.locator('[data-cal-day="2026-12-15"]').getAttribute('aria-pressed'),'true');
-  assert.equal(await history.locator('[data-dk-chart="v2-only"]').count(),1);
+  assert.equal(await history.locator('[data-dk-chart="v3-only"]').count(),1);
   await p.locator('#ov-original').click();
   assert.equal(await p.locator('#ov-desk [data-dk-log="original"]').count(),1);
-  assert.equal(await p.locator('#ov-desk [data-dk-log="v2-only"]').count(),0);
+  assert.equal(await p.locator('#ov-desk [data-dk-log="v3-only"]').count(),0);
   assert.equal(await p.locator('#ov-desk').isVisible(),true);
   assert.equal(await originalHistory.evaluate(x=>x.open),false);
   await p.evaluate(()=>document.documentElement.dataset.deny='obsidian');
   assert.equal(await p.locator('#ov-tabs').isVisible(),false);
   assert.deepEqual(errors,[]);
-  console.log('Obsidian V2 built paper review passed:', role, width);
+  console.log('Obsidian V3 built paper review passed:', role, width);
   await p.close();
  }
  }finally{await browser.close();}
