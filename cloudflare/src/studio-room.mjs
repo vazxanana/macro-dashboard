@@ -18,15 +18,18 @@ export function cleanSig(s) {
   return { candidate: s.candidate, sdpMid: s.sdpMid == null ? null : text(s.sdpMid, 32), sdpMLineIndex: Number.isInteger(s.sdpMLineIndex) ? s.sdpMLineIndex : null };
 }
 export class StudioRoom {
-  constructor({ send, close, keep = () => {}, out = [], now = () => Date.now() }) { this.send = send; this.close = close; this.keep = keep; this.now = now; this.peers = new Map(); this.host = null; this.rec = false; this.title = ''; this.out = new Set(out.filter((u) => !u.startsWith('in:'))); this.in = new Set(out.filter((u) => u.startsWith('in:')).map((u) => u.slice(3))); this.wait = new Map(); this.door = null; this.left = 0; this.said = []; this.use = new Map(); this.poll = null; this.calls = []; }
+  constructor({ send, close, keep = () => {}, out = [], now = () => Date.now() }) { this.send = send; this.close = close; this.keep = keep; this.now = now; this.peers = new Map(); this.host = null; this.rec = false; this.title = ''; this.out = new Set(out.filter((u) => !u.startsWith('in:'))); this.in = new Set(out.filter((u) => u.startsWith('in:')).map((u) => u.slice(3))); this.wait = new Map(); this.door = null; this.left = 0; this.said = []; this.use = new Map(); this.poll = null; this.calls = []; this.qs = []; this.qn = 0; }
   save() { this.keep([...this.out, ...[...this.in].map((u) => 'in:' + u)]); }
   knocks() { return [...this.wait].map(([id, w]) => ({ id, n: w.p.n, ...(w.p.x ? { free: 1 } : {}) })); }
+  // the questions of the class: only the host is told who asked. Three open ones a guest, fifty in all; the last ten answered stay to be read
+  qsFor(p) { return this.qs.map((q) => ({ k: q.k, v: q.v, c: q.by.size, ...(q.done ? { done: 1 } : {}), ...(p.h ? { n: q.n } : { own: q.u === p.u, mine: q.by.has(p.u) }) })); }
+  asked() { for (const [id, p] of this.peers) this.send(id, { t: 'qs', list: this.qsFor(p) }); }
   // the host lets one waiting guest in; when six are inside they go on waiting
   let(id) { const w = this.wait.get(id); if (!w || this.guests.length >= MAX) return false; this.wait.delete(id); if (this.door !== false) { this.in.add(w.p.u); if (this.in.size > 200) this.in.delete(this.in.values().next().value); this.save(); } this.seat(id, w.p); return true; }
   // null: not said yet, so everybody waits. Open: those who wait come in, as far as there is room. Closed again: those inside stay
   setDoor(on) { if (this.door === on) return; this.door = on; if (on) { let n = 0; for (const [, p] of this.guests) if (!this.in.has(p.u)) { this.in.add(p.u); n++; } if (n) this.save(); } else for (const id of [...this.wait.keys()]) if (!this.let(id)) { this.wait.delete(id); this.close(id, 4001, 'full'); if (this.host != null) this.send(this.host, { t: 'gone', id }); } }
   // the end: nothing of this class is left for the next one, which has the same link
-  end() { this.rec = false; this.title = ''; this.said = []; this.poll = null; this.calls = []; this.door = null; const any = this.out.size || this.in.size; this.out.clear(); this.in.clear(); if (any) this.keep([]); this.toGuests({ t: 'over', end: true }); for (const id of this.wait.keys()) this.send(id, { t: 'over', end: true }); }
+  end() { this.rec = false; this.title = ''; this.said = []; this.poll = null; this.calls = []; this.qs = []; this.door = null; const any = this.out.size || this.in.size; this.out.clear(); this.in.clear(); if (any) this.keep([]); this.toGuests({ t: 'over', end: true }); for (const id of this.wait.keys()) this.send(id, { t: 'over', end: true }); }
   // a question to the class (`poll`): each guest answers once and may change it. The counts go to the host as they come, to the guests only when it is closed, so nobody follows the others; who chose what is never sent.
   // the host may say later which answer was right (`right`: the chart has moved on). Each guest is told their own score of the session and nobody else's; `calls`: the questions that have a right answer.
   score(u) { const c = this.calls.filter((q) => q.by.has(u)); return { ok: c.filter((q) => q.by.get(u) === q.right).length, of: c.length }; }
@@ -66,7 +69,7 @@ export class StudioRoom {
     this.peers.set(id, p);
     if (p.h) { for (const w of this.wait.keys()) this.send(w, { t: 'wait', live: true }); this.send(id, { t: 'on', wait: this.knocks(), max: MAX, ask: !!this.poll, guests: this.guests.map(([g, q]) => this.card(g, q)) }); if (this.said.length) this.send(id, { t: 'said', list: this.said }); for (const [g] of this.guests) this.hello(g); }
     else { this.hello(id); if (this.host != null) this.send(this.host, { t: 'guest', ...this.card(id, p) }); }
-    if (!p.h && this.calls.length) this.send(id, this.past(p.u)); if (this.poll) this.send(id, this.pollFor(p));
+    if (!p.h && this.calls.length) this.send(id, this.past(p.u)); if (this.poll) this.send(id, this.pollFor(p)); this.send(id, { t: 'qs', old: 1, list: this.qsFor(p) });
     this.count();
   }
   leave(id) {
@@ -91,6 +94,7 @@ export class StudioRoom {
     if (id === this.host) {
       if (m.t === 'rec') { this.rec = !!m.on; this.toGuests({ t: 'rec', on: this.rec }); }
       else if (m.t === 'bye') this.end();   // ended on purpose, not a lost connection
+      else if (m.t === 'qdone') { const q = this.qs.find((x) => x.k === m.k && !x.done); if (q) { q.done = true; const old = this.qs.filter((x) => x.done); if (old.length > 10) this.qs.splice(this.qs.indexOf(old[0]), 1); this.asked(); } }
       else if (m.t === 'door') this.setDoor(!!m.on);
       else if (m.t === 'let') { for (const w of m.all ? [...this.wait.keys()] : [m.id]) if (!this.let(w)) break; }
       else if (m.t === 'no' && this.wait.has(m.id)) { this.out.add(this.wait.get(m.id).p.u); this.save(); this.wait.delete(m.id); this.close(m.id, 4005, 'not let in'); this.send(id, { t: 'gone', id: m.id }); }
@@ -102,6 +106,12 @@ export class StudioRoom {
       else if (m.t === 'right' && this.poll && Number.isInteger(m.i) && m.i >= 0 && m.i < this.poll.a.length) { const q = this.poll; q.done = true; q.right = m.i; if (!this.calls.includes(q)) { this.calls.push(q); if (this.calls.length > 200) this.calls.shift(); } this.polled(); for (const [g, w] of this.guests) this.send(g, this.past(w.u)); }
       else if (m.t === 'low' && m.id !== id && this.peers.has(m.id)) { Object.assign(this.peers.get(m.id), { hand: false, feel: '' }); this.send(m.id, { t: 'low' }); }
       return;
+    }
+    if (m.t === 'qask' || m.t === 'qup') {
+      const t = this.now(); if (t - (c.q || 0) < 150) return; const mine = (q) => q.u === p.u && !q.done;
+      if (m.t === 'qup') { const q = this.qs.find((x) => x.k === m.k); if (!q || q.done || q.u === p.u) return; if (!q.by.delete(p.u)) q.by.add(p.u); }
+      else { const v = plain(m.v, 200).trim(); if (!v || this.qs.filter(mine).length >= 3 || this.qs.filter((q) => !q.done).length >= 50) return; this.qs.push({ k: ++this.qn, u: p.u, n: p.n, v, by: new Set(), done: false }); }
+      c.q = t; this.asked(); return;
     }
     if (m.t === 'vote') { const q = this.poll; if (q && !q.done && Number.isInteger(m.i) && m.i >= 0 && m.i < q.a.length) { q.by.set(p.u, m.i); this.send(id, this.pollFor(p)); if (this.host != null) this.send(this.host, this.pollFor(this.peers.get(this.host))); } return; }
     if (m.t === 'me') { p.hand = !!m.hand; p.mic = !!m.mic; p.feel = m.feel === 'lost' || m.feel === 'ok' ? m.feel : ''; if (this.host != null) this.send(this.host, { t: 'state', ...this.card(id, p) }); }
