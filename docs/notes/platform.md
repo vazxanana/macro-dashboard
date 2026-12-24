@@ -1923,3 +1923,10 @@ Web Push again (the first one went on 17 Nov 2026 in "Simplified"), smaller and 
   alert on Charts Pro are handed over (market, price and side only); a sloped line still needs the open page. An iPhone needs the site on its Home Screen first; the card says so.
   Signing out takes the device off. A message holds no balance and no account number.
 - `sw.js` shows the message; a tap opens a page of this site in a window of its own. Tests: `tests/push.test.mjs`. Not tested: a real phone (needs the deployed site).
+
+## A lighter Home: the Desk's long styles and scripts in files of their own (24 Dec 2026, number 9 of the owner's best ten)
+The Desk's page was 2.1 MB (563 KB compressed) and all of it came again after every change. `scripts/split-desk.mjs`, a build step right after `hoist-styles`, moves style runs and body scripts of
+9 KB or more to `out/assets/desk/` (versioned, kept by the browser until they change). The page is now 335 KB (100 KB compressed); a first visit loads about the same total, side by side.
+- Edit `market-structure.html` as before, never the files in `out/assets/desk/`. Neighbouring `<style>` blocks become one stylesheet at the first one's place; a script stays a blocking script at its place.
+- `ms-mosha-css` keeps a link of its own with its id, because `desk-trades.js` copies its rules. A script that reads another style block by id must be added to `OWN` in the step.
+- Checked: every rule and line in order (`tests/split-desk.test.mjs`), and six views on a laptop and a phone with every element at the same place, size and colour as before.

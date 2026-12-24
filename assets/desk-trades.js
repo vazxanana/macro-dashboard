@@ -216,7 +216,7 @@
   function styles() { if ($('ms-dk2-css')) return; var src = $('ms-mosha-css'); if (!src) return; var el = document.createElement('style'); el.id = 'ms-dk2-css';
     // one copy for the desks this page has (5 Dec 2026: a copy per desk, present or not, was 444 KB of styles); :is() of ids keeps the specificity
     var on = Object.keys(DESKS).filter(function (d) { return d==='obsidian4' || $('v-' + d); }).map(function (d) { return '#v-' + d; }); if (!on.length) return;
-    el.textContent = src.textContent.replace(/#v-mosha\b/g, on.length === 1 ? on[0] : ':is(' + on.join(', ') + ')');
+    el.textContent = (src.tagName === 'LINK' ? Array.from(src.sheet ? src.sheet.cssRules : [], function (r) { return r.cssText; }).join('\n') : src.textContent).replace(/#v-mosha\b/g, on.length === 1 ? on[0] : ':is(' + on.join(', ') + ')');
     el.textContent += '\n:is(' + Object.keys(DESKS).map(function (d) { return '#v-' + d; }).join(', ') + ') #mo-replay :is(#mo-rp-pick, .mo-rp-leg, .mo-rp-leg ~ .ms-note) { display: none; }';   /* the Mosha examples' picker and legend do not belong to another desk's trade */ document.head.appendChild(el); }
   // Keep the original and the verified paper ledger in separate instances of this desk.
   // The V4 tab's own script (assets/ms-obsidian-v4.js) loads when the tab is first opened, like the Evolution tab's.
