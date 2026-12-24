@@ -16,8 +16,12 @@ t2 = input.session("0200-0800", "T2", group=g)
 c2 = input.color(#089981, "C2", group=g)
 z = input.string("America/New_York", "Time zone", group="CLOCK")
 from = input.time(timestamp("2026-01-05 00:00"), "From", group="CLOCK")
+s3 = input.bool(true, "S3", inline="three", group="ONE ROW")
+t3 = input.session("1300-1700", "", inline="three", group="ONE ROW")
+c3 = input.color(#ff9800, "", inline="three", group="ONE ROW")
 in1 = s1 and not na(time(timeframe.period, t1))
 in2 = s2 and not na(time(timeframe.period, t2 + ":1234567", z))
+plot(s3 and not na(time(timeframe.period, t3)) ? close : na, "Three", color=c3, style=plot.style_linebr)
 plot(in1 ? close : na, "One", color=c1, linewidth=lw, style=plot.style_linebr)
 plot(in2 ? close : na, "Two", color=c2, linewidth=lw, style=plot.style_linebr)`;
 async function run(b, w, dark) {
@@ -30,7 +34,7 @@ async function run(b, w, dark) {
   const kept = () => p.evaluate(() => JSON.parse(localStorage.getItem('cp-state')).ind[0].in || {}), at = (k, more = '') => p.locator(`.ind1 [data-in="${k}"]${more}`), said = (k) => at(k, '[data-ses="a"]').evaluate((n) => n.closest('.sp').querySelector('small').textContent);
   await p.locator('[data-ind="0"] span').first().click(); await p.waitForSelector('.ind1 .sp');
   if (SH) { await p.waitForTimeout(350); await p.screenshot({ path: `${SH}/inputs-${w}.png` }); }
-  assert.deepEqual(await p.locator('.ind1 .ipane h5').allInnerTexts(), ['RANGE LINES', 'CLOCK']);
+  assert.deepEqual(await p.locator('.ind1 .ipane h5').allInnerTexts(), ['RANGE LINES', 'CLOCK', 'ONE ROW']);
   assert.equal(await at('T1', '[data-ses="a"]').inputValue(), '21:00'); assert.equal(await at('T1', '[data-ses="b"]').inputValue(), '23:00'); assert.equal(await at('C1').getAttribute('type'), 'color'); assert.equal(await at('C1').inputValue(), '#f23645');
   assert.equal(await said('T1'), 'New York time, 02:00–04:00 on your clock'); assert.equal(await at('From').getAttribute('type'), 'datetime-local');
   await at('T1', '[data-ses="b"]').fill('2230'); await p.keyboard.press('Tab'); assert.equal(await at('T1', '[data-ses="b"]').inputValue(), '22:30'); assert.equal((await kept()).T1, '2100-2230:23456', 'the days stay'); assert.equal(await said('T1'), 'New York time, 02:00–03:30 on your clock');
@@ -39,10 +43,15 @@ async function run(b, w, dark) {
   await at('From').fill('2026-07-01T09:00'); assert.equal((await kept()).From, Date.UTC(2026, 6, 1, 8), 'typed on the chart\'s clock, summer time');
   await at('T2', '[data-ses="a"]').fill('25:00'); await p.keyboard.press('Tab'); assert.equal((await kept()).T2, undefined, 'a time that is none changes nothing'); assert.equal(await at('T2', '[data-ses="a"]').inputValue(), '02:00');
   await at('T2', '[data-ses="a"]').focus(); await p.keyboard.press('ArrowUp'); assert.equal((await kept()).T2, '0215-0800', 'the up arrow moves it by 15 minutes');
+  const il = await p.locator('.ind1 .il').evaluate((n) => [...n.children].map((q) => { const f = q.querySelector('input').getBoundingClientRect(); return Math.round(f.top + f.height / 2); })); assert.equal(il.length, 3); assert.ok(Math.max(...il) - Math.min(...il) <= 2, 'one row: ' + il); assert.equal(await p.locator('.ind1 .il .swi input').getAttribute('aria-label'), 'Input 14');
   const d = await p.evaluate(() => { const L = document.querySelector('.ind1'), g = (s) => [...new Set([...L.querySelectorAll(s)].map((n) => Math.round(n.getBoundingClientRect().left)))], t = L.querySelector('.ipane .tk'), i = t.querySelector('input').getBoundingClientRect(), n = t.querySelector('span').getBoundingClientRect();
-    return { over: L.scrollWidth > L.clientWidth + 1, page: document.documentElement.scrollWidth > innerWidth, col: g('.ipane > label > :is(input[type="number"], input[type="color"], select), .sp input[data-ses="a"]').length, near: n.left - i.right < 14, small: [...L.querySelectorAll('.ipane *')].filter((q) => q.childNodes.length && q.textContent && parseFloat(getComputedStyle(q).fontSize) < 12).length, low: matchMedia('(pointer: coarse)').matches ? [...L.querySelectorAll('.sp input, .swi input, .ipane .tk')].filter((q) => q.getBoundingClientRect().height < 43.5).length : 0 }; });
+    return { over: L.scrollWidth > L.clientWidth + 1, page: document.documentElement.scrollWidth > innerWidth, col: g('.ipane > label > :is(input[type="number"], input[type="color"], select), .ipane > .sp input[data-ses="a"]').length, near: n.left - i.right < 14, small: [...L.querySelectorAll('.ipane *')].filter((q) => q.childNodes.length && q.textContent && parseFloat(getComputedStyle(q).fontSize) < 12).length, low: matchMedia('(pointer: coarse)').matches ? [...L.querySelectorAll('.sp input, .swi input, .ipane .tk')].filter((q) => q.getBoundingClientRect().height < 43.5).length : 0 }; });
   assert.deepEqual(d, { over: false, page: false, col: 1, near: true, small: 0, low: 0 });
   if (SH) { await p.locator('.ind1 .ipane').evaluate((n) => n.lastElementChild.scrollIntoView()); await p.waitForTimeout(250); await p.screenshot({ path: `${SH}/inputs-end-${w}.png` }); }
-  await p.click('.ind1 [data-icancel]'); assert.deepEqual(await kept(), {}, 'Cancel puts it back'); assert.deepEqual(errs, []); await c.close();
+  await p.click('.ind1 [data-icancel]'); assert.deepEqual(await kept(), {}, 'Cancel puts it back');
+  if (!ph) { // a brush stroke the browser takes away ends there; the next press draws again
+    const bx = await p.locator('.cp-host, .cp-ch').first().boundingBox(), x0 = bx.x + bx.width * 0.4, y0 = bx.y + bx.height * 0.5, st = () => p.evaluate(() => window.MSDraw.state().draft); await p.evaluate(() => { window.MSDraw.tool('brush'); addEventListener('gotpointercapture', (e) => { window.CAP = [e.target, e.pointerId]; }, true); });
+    await p.mouse.move(x0, y0); await p.mouse.down(); await p.mouse.move(x0 + 30, y0 + 20, { steps: 3 }); assert.equal(await st(), true, 'drawing'); await p.evaluate(() => window.CAP[0].releasePointerCapture(window.CAP[1])); await p.mouse.move(x0 + 60, y0 + 30, { steps: 2 }); assert.equal(await st(), false, 'the lost stroke ended'); await p.mouse.up(); await p.evaluate(() => window.MSDraw.tool(null)); }
+  assert.deepEqual(errs, []); await c.close();
 }
 (async () => { const b = await chromium.launch(), bad = []; await Promise.all([[1440, false], [390, true]].map(([w, d]) => run(b, w, d).catch((e) => bad.push(w + ': ' + e.message)))); await b.close(); if (bad.length) { console.error('FAIL\n' + bad.join('\n')); process.exit(1); } console.log('PASS script inputs'); })();

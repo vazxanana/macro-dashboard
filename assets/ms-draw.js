@@ -923,7 +923,6 @@
       const b = e.target.closest('button[data-dt], [data-fav-cursor]');
       if (e.pointerType !== 'touch' && b && el.classList.contains('fav-open')) glide(b);
     });
-    el.addEventListener('lostpointercapture',e=>{if(GES?.kind==='stroke'&&GES.cx===cx&&GES.id===e.pointerId)endStroke(GES,true);});
     el.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { hover = false; dismissed = false; sync(); } });
     el.addEventListener('focusin', (e) => sync(e.target));
     el.addEventListener('focusout', (e) => sync(e.relatedTarget));
@@ -1797,7 +1796,8 @@
 
   // ---- charts: the page registers each one ----
   function attach(cx) { if (CX.includes(cx)) return; CX.push(cx); strip(); favs();
-    const el = cx.el; el.addEventListener('pointerdown', (e) => down(cx, e), true); el.addEventListener('pointermove', (e) => move(cx, e), true);
+    const el = cx.el; el.addEventListener('lostpointercapture', (e) => { if (GES?.kind === 'stroke' && GES.cx === cx && GES.id === e.pointerId) endStroke(GES, true); });   // a brush stroke the browser took away ends; it does not stay on the pointer
+    el.addEventListener('pointerdown', (e) => down(cx, e), true); el.addEventListener('pointermove', (e) => move(cx, e), true);
     el.addEventListener('pointerleave', () => { cx.ring = null; if (HOV) { HOV = null; paintAll(); } });
     el.addEventListener('dblclick', e=>{if(DRAFT?.cx===cx&&finishVertices()){e.preventDefault();e.stopPropagation();}},true);
     el.addEventListener('contextmenu', (e) => {if(TOOL==='polyline'&&DRAFT?.cx===cx&&finishVertices()){e.preventDefault();return;}menu(cx,e);});

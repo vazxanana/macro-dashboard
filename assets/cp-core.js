@@ -360,7 +360,7 @@
       if (x.w === 2 || x.w === 3) o.w = x.w;   // line width (1 = thin, the default)
       if (SRC_OK.has(x.t) && SRC_LIST.includes(x.src) && x.src !== 'close') o.src = x.src;
       if (x.ls === 'dot' || x.ls === 'dash') o.ls = x.ls;
-      if (d.mine && x.in && typeof x.in === 'object') { const m = {}; let n = 0; for (const k of Object.keys(x.in)) { const v = x.in[k]; if (n < 24 && k.length <= 41 && (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.length<=256))) { m[k] = v; n++; } } if (n) o.in = m; }   // the member's own values for the script's inputs
+      if (d.mine && x.in && typeof x.in === 'object') { const m = {}; let n = 0; for (const k of Object.keys(x.in)) { const v = x.in[k]; if (n < 200 && k.length <= 60 && (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.length<=256))) { m[k] = v; n++; } } if (n) o.in = m; }   // the member's own values for the script's inputs
       if (x.htf in HTF) o.htf = x.htf;   // worked out on a higher timeframe
       if (x.tfs === 'm' || x.tfs === 'h' || x.tfs === 'd') o.tfs = x.tfs;   // show on minutes only / hours only / days and longer only
       { const on = perLine(x.on, (v) => typeof v === 'boolean'), lw = perLine(x.lw, (v) => v === 1 || v === 2 || v === 3), lt = perLine(x.lt, (v) => ['', 'dot', 'dash', 'step', 'pts'].includes(v)); if (on) o.on = on; if (lw) o.lw = lw; if (lt) o.lt = lt; }
