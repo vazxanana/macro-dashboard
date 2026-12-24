@@ -63,7 +63,7 @@ async function start(){
  const name=who.u==='fred'?'Atassa':who.u==='owner'?'Saturn':'Hyperion',root=element('aside');root.id='aureumCompanion';root.dataset.companion=name.toLowerCase();root.setAttribute('aria-label',name+' workspace companion');
  const pet=element('button','ac-pet');pet.type='button';pet.innerHTML=window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner');pet.setAttribute('aria-label','Open '+name+' assistant');pet.setAttribute('aria-expanded','false');
  const panel=element('section','ac-console');panel.id='ac-console';panel.hidden=true;pet.setAttribute('aria-controls',panel.id);
- const head=element('header','ac-head'),title=element('div'),close=element('button','','Minimise');close.type='button';title.append(element('strong','',name.toUpperCase()),element('small','','Workspace assistant'));head.append(title,close);
+ const head=element('header','ac-head'),title=element('div'),close=element('button','','Minimise');close.type='button';title.append(element('strong','',name));close.title='Minimise';head.append(title,close);
  const chat=element('section','ac-chat-view');chat.id='ac-chat-view';chat.setAttribute('aria-label','Chat');
  const ctx=element('div','ac-context'),log=element('div','ac-log');log.setAttribute('role','log');log.setAttribute('aria-label','Conversation');
  const status=element('div','ac-status','Ready');status.setAttribute('role','status');
@@ -87,7 +87,7 @@ async function start(){
  const localLabel=element('label','ac-local-mode'),localOnly=element('input');localOnly.type='checkbox';
  localLabel.append(localOnly,document.createTextNode(' On this page only (no planner)'));
  const options=element('details','ac-chat-options'),summary=element('summary','','Tools & settings');
- const conversationTools=element('div','ac-conversation-tools');conversationTools.append(copy,localLabel);options.append(summary,conversationTools);
+ const conversationTools=element('div','ac-conversation-tools');conversationTools.append(copy,localLabel);summary.title='Tools & settings';options.append(summary,conversationTools);
  const privateChat=element('input');privateChat.type='checkbox';
  if(who.u!=='owner'){
   const label=element('label','ac-local-mode');
@@ -95,10 +95,20 @@ async function start(){
   conversationTools.append(label);
  }
  function closeResearchTools(){const research=conversationTools.querySelector('.ac-research[open]');if(research)research.open=false;}
+ chat.addEventListener('pointerdown',()=>{if(options.open)options.open=false;});
  options.addEventListener('toggle',()=>{if(!options.open)closeResearchTools();});
- const contextBar=element('div','ac-context-bar');contextBar.append(ctx,options);
- const shortcuts=element('div','ac-shortcuts'),form=element('form'),input=element('textarea'),submit=element('button','','Send ↑'),stop=element('button','','Stop planning');
- input.maxLength=2000;input.required=true;input.placeholder='Talk to me, or ask for anything';input.setAttribute('aria-label','Ask '+name);submit.type='submit';stop.type='button';stop.hidden=true;form.append(input,submit,stop);
+ // one slim header: who it is, what it is looking at, the settings and the way out (24 Dec 2026)
+ title.append(ctx);close.before(options);
+ // before the first word: a greeting in the talk's empty place, in the reader's own hour. Never part of the conversation
+ const hour=new Date().getHours(),hello=element('div','ac-hello');hello.append(element('b','',hour<5?'Still up?':hour<12?'Good morning':hour<18?'Good afternoon':'Good evening'),element('p','','Tell me how it is going, or ask me about a market.'));
+ const shortcuts=element('div','ac-shortcuts'),form=element('form'),input=element('textarea'),submit=element('button','','Send ↑'),stop=element('button','ac-stop','Stop planning'),more=element('button','ac-more','Quick commands');
+ input.maxLength=2000;input.required=true;input.placeholder='Talk to me, or ask';input.setAttribute('aria-label','Ask '+name);submit.type='submit';stop.type='button';stop.hidden=true;form.append(more,input,submit,stop);
+ // the quick commands stand open until the talk starts; afterwards this button brings them back
+ more.type='button';more.title='Quick commands';more.setAttribute('aria-expanded','false');
+ more.onclick=()=>{const on=more.getAttribute('aria-expanded')!=='true';more.setAttribute('aria-expanded',String(on));panel.dataset.commands=String(on);};
+ // "Ready" says nothing a reader needs: the line shows only when it has something to say
+ const quiet=()=>{feedback.dataset.quiet=String(restore.hidden&&/^(?:Ready|Doing it…|Reading the desk…|Planning…)$/.test(status.textContent));};
+ quiet();const quietly=new MutationObserver(quiet);quietly.observe(feedback,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden']});
  let busy=false,lastDesk=null,talked=[],history=[],lastTask='',latestReply='',moods=null,vault=null,planning=null,identityReady=true,disposed=false;
  const nearLatest=()=>log.scrollHeight-log.scrollTop-log.clientHeight<45;
  const scrollLatest=()=>{log.scrollTop=log.scrollHeight;jump.hidden=true;};
@@ -148,7 +158,7 @@ async function start(){
   }
   if(data.page==='Equinox')data.section=visibleText('header.top .hdr-sw [data-hz][aria-current=page]')||visibleText('.view:not([hidden]) > .desk-sw [aria-current=page]');
   if(data.page==='Macro Desk')data.section=visibleText('nav.toc [aria-current=true]');
-  if(paint){ctx.textContent=data.page+(data.market?' · '+data.market:'')+(data.frame?' · '+data.frame:'');ctx.title=ctx.textContent;}return data;}
+  if(paint){const called=data.market&&window.AureumPetDesk?.called?.(data.market)||data.market;ctx.textContent=(data.page==='Equinox'?'Desk':data.page)+(called?' · '+called:'')+(data.frame?' · '+data.frame:'');ctx.title=ctx.textContent;}return data;}
  function toggle(on){if(disposed||!identityReady)return;panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){context();refreshJump();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});if(!vault?.focusView())input.focus({preventScroll:true});}else{options.open=false;closeResearchTools();}}
  function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
  const chartPage=['/pro','/charts','/charts-pro.html'].includes(route);
@@ -338,16 +348,16 @@ async function start(){
   if(options.open){options.open=false;summary.focus();return;}
   toggle(false);pet.focus();
  }});
- const transcript=element('div','ac-transcript-wrap');transcript.append(log,jump);
- chat.append(contextBar,shortcuts,transcript,feedback,reviewBox,form);panel.append(head,chat);
+ const transcript=element('div','ac-transcript-wrap');transcript.append(hello,log,jump);
+ chat.append(transcript,shortcuts,feedback,reviewBox,form);panel.append(head,chat);
  const shortWindow=window.matchMedia('(max-height: 550px)');
- const placeCommands=()=>{if(shortWindow.matches)conversationTools.prepend(shortcuts);else contextBar.after(shortcuts);};
+ const placeCommands=()=>{if(shortWindow.matches)conversationTools.prepend(shortcuts);else transcript.after(shortcuts);};
  placeCommands();shortWindow.addEventListener('change',placeCommands);
 
  if(who.u==='fred'&&window.AureumAtassaICT)window.AureumAtassaICT.mount(conversationTools,api);
  root.append(pet,panel);document.body.append(root);moods=window.AureumCompanionAvatar.attach(root,pet,panel,api,who.u);
  const petSettings=panel.querySelector('.ac-mood-controls');if(petSettings)conversationTools.append(petSettings);
- const suggestion=panel.querySelector('.ac-insight');if(suggestion)contextBar.after(suggestion);
+ const suggestion=panel.querySelector('.ac-insight');if(suggestion)transcript.before(suggestion);
  vault=window.AureumCompanionLibrary?.mount({panel,api,name,account:who.u,isBusy:()=>busy,canRead:()=>identityReady&&!disposed,recoveryTools:true,compact:true,onViewChange:view=>{
   const changed=panel.dataset.view!==view;panel.dataset.view=view;chat.hidden=view!=='chat';options.open=false;closeResearchTools();
   if(changed&&view==='chat'&&!panel.hidden){refreshJump();input.focus({preventScroll:true});}

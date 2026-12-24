@@ -1861,3 +1861,9 @@ A hundred everyday sentences were tried: about 6 in 10 found no answer of its ow
   "tell me when London opens", "hide". "Undo that" switches the Explore tools back too.
 - **Tap next**: three whole commands under the newest reply (`next()`); `tests/pet-tasks.test.mjs` proves that each one is understood.
 - Not changed: Astraea's own panel (`/tester`) keeps its planner. No order code anywhere.
+- **The window** (24 Dec 2026, owner: "and the design aswell"; the "third design" block at the end of `assets/companion.css`). Every colour comes from the
+  page's tokens (`--w-*` from `--au-*`), so it is light on a light page and follows the tint, Liquid and Deep water; on Charts Pro it is that page's neutral
+  surface. One header: his face, his name, the page and market he looks at, "Tools & settings" (three dots) and Minimise. Before the first word a greeting in
+  the reader's own hour and the quick commands; afterwards they wait behind the + (`.ac-more`, `data-commands`). His replies are plain text, the reader's are
+  bubbles; the send, stop and + buttons stand inside one round field; "Ready" is not shown (`data-quiet`). A new part of the window takes `--w-*`, never a
+  colour of its own. Astraea's panel (`#hyperionPanel`) keeps its own look.

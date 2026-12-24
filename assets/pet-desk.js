@@ -454,7 +454,7 @@
     return e ? { id: e.id || e.key + e.at, text: String(e.key).split('|').join(' ') + ' in ' + hm((Date.parse(e.at) - now) / 6e4), detail: eventLine(e, now) + '\nSpreads widen and stops can slip around a release.' } : null;
   }
 
-  var api = Object.freeze({ marketIn: marketIn, parse: parse, run: run, headsUp: headsUp, next: next, opens: opens, mood: mood, small: function (a) { return !!a && (a.intent === 'calm' || (a.intent === 'say' && !/mid prices|dollar index|crypto prices/.test(CHAT[a.key][1]))); }, results: results, sessions: sessions, markets: M });
+  var api = Object.freeze({ called: function (k) { return Object.prototype.hasOwnProperty.call(M, k) ? name(k) : k; }, marketIn: marketIn, parse: parse, run: run, headsUp: headsUp, next: next, opens: opens, mood: mood, small: function (a) { return !!a && (a.intent === 'calm' || (a.intent === 'say' && !/mid prices|dollar index|crypto prices/.test(CHAT[a.key][1]))); }, results: results, sessions: sessions, markets: M });
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   var cache = {};
