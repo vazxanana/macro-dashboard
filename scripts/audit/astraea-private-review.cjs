@@ -38,7 +38,7 @@ const sources=Object.fromEntries(['tester.html','market-structure.html'].map(p=>
      return r.fulfill({status,json});
     }
     if(pathname==='/md/bars')return r.fulfill({json:{bars:Array.from({length:200},(_,i)=>({time:1609459200+i*3600,open:100+i*.1,high:101+i*.1,low:99+i*.1,close:100+i*.1}))}});
-    if(/^\/assets\/[\w.-]+$/.test(pathname)&&fs.existsSync('out'+pathname))return r.fulfill({path:'out'+pathname});
+    if(/^\/assets\/(?:pages\/)?[\w.-]+$/.test(pathname)&&fs.existsSync('out'+pathname))return r.fulfill({path:'out'+pathname});
     if(pathname.startsWith('/api/'))return r.fulfill({json:{strategies:[],chats:[],files:[]}});
     return r.fulfill({status:204});
    });

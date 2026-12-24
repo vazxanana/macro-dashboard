@@ -1926,7 +1926,8 @@ Owner: "Do all apart 5 6" (the ten best of a list of 100 improvements). This is 
   block arrives. It starts while the page is still being read (the first paint comes before DOMContentLoaded) and lets go after 6.5 s. A block put in place by CSS `order` keeps it.
   Layout shift on a SECOND visit, local copy: Mosha phone 1.04 to 0.10, Engulfing 1.2 to 0.11, MSNR 0.94 to 0.09, Bot 0.49 to 0.10, Home phone 0.25 to 0.06, Home wide 0.19 to 0.01, Macro desk 0.59 to 0.12,
   Astraea 0.43 to 0.00, Markets 0.22 to 0.03, Obsidian phone about 0.3 (its chart's bar). The first visit on a device moves as before.
-- **Lighter pages** (`scripts/split-pages.mjs`, in the build before the worker's version and the asset stamps): large inline styles and scripts of six pages move to `/assets/pages/`, at the same place in the page,
-  so their order does not change. The Desk is about 150 KB compressed, was 572 KB, and a later visit takes the rest from the device. The source pages stay whole: edit those. A script that reads
+- **Lighter pages** (`scripts/split-pages.mjs`, in the build before the worker's version and the asset stamps): large inline styles and scripts of the Desk, the Macro desk, ChronosTrade and the Live page move to `/assets/pages/`, at the same place in the page,
+  so their order does not change. The Desk is about 150 KB compressed, was 572 KB, and a later visit takes the rest from the device. The source pages stay whole: edit those. Astraea's page is left as it is (its own checks serve it as one file). A script that reads
   `document.currentScript`, a style with a relative address and anything inside a `<template>` stay in the page.
+- A browser check that serves a built page itself must serve `/assets/pages/` too.
 - Obsidian's tabs are one sliding row on a phone. Tests: `tests/steady-split.test.mjs`.

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const PAGES = ['index.html', 'market-structure.html', 'macro-desk.html', 'backtest.html', 'tester.html', 'live.html'];
+export const PAGES = ['index.html', 'market-structure.html', 'macro-desk.html', 'backtest.html', 'live.html'];   // Astraea stays whole: its checks (scripts/audit/astraea-*) serve the page as one file
 export const MIN = 6000;   // smaller blocks stay: a request of their own costs more than they weigh
 
 // inside a <template> or a comment nothing is moved; a style of a <template> is not the page's

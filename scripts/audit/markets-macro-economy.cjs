@@ -16,7 +16,7 @@ const corr = { v: 1, at: new Date().toISOString(), markets: { xau: { with: [['xa
         if (p === '/cdata/macro/us-economy.json') return r.fulfill({ path: 'tests/fixtures/us-economy.json' });
         if (p.startsWith('/cdata/')) { const f = CD && CD + p.slice(6); return f && fs.existsSync(f) ? r.fulfill({ path: f }) : p.endsWith('correlations.json') ? r.fulfill({ json: corr }) : r.fulfill({ status: 404 }); }
         if (p === '/md/bars') return r.fulfill({ json: { bars: bars(u.searchParams.get('sym')) } });
-        if (/^\/assets\/[\w.-]+$/.test(p) && fs.existsSync('out' + p)) return r.fulfill({ path: 'out' + p }); return r.fulfill({ status: 204 }); });
+        if (/^\/assets\/(?:pages\/)?[\w.-]+$/.test(p) && fs.existsSync('out' + p)) return r.fulfill({ path: 'out' + p }); return r.fulfill({ status: 204 }); });
       const pg = await c.newPage(); pg.on('pageerror', (e) => errs.push(e.message)); const q = (s) => pg.locator(s), shot = async (s, n) => { if (SH) await q(s).screenshot({ path: `${SH}/${n}-${w}-${theme}.png` }); };
       const wide = (t) => pg.evaluate(() => document.documentElement.scrollWidth - innerWidth).then((x) => assert.ok(x <= 1, t + ' scrolls sideways by ' + x + ' px'));
       const curve = async (s) => { const n = await q(s + ' .ue-h').count(); assert.equal(n, 11); assert.equal(await q(s + ' .ue-t tr[data-k]').count(), 13); await q(s + ' .ue-p').scrollIntoViewIfNeeded(); await q(s + ' .ue-h').nth(8).hover(); assert.match(await q(s + ' .ue-tip').innerText(), /10Y[\s\S]*4\.98%[\s\S]*5\.07%[\s\S]*4\.12%/); const box = await q(s + ' .ue-tip').boundingBox(); assert.ok(box.x >= 0 && box.x + box.width <= w); };
