@@ -2140,3 +2140,10 @@ away changes nothing).
 odds card says it follows the rules of `research/edge/structure-map`, whose own code books that open, so the card read a little better than the study. Now both
 book the open, except on the entry candle. Measured on 3,000 candles of four markets at H1 and H4 (20-candle breaks): at most 0.005 R a trade lower. A Chart of
 the Day already played keeps its saved result. Read and right: the 14 Toolbox sums, My calls (`outcome`), ChronosTrade's `onBar`, "Two futures" (order only).
+
+## Charts Pro: a limit order's first candle counts from the fill (23 Dec 2026)
+24 Dec 2026. The strategy tester let a limit order use the whole candle it filled in: a buy limit under the open was credited with that candle's high for the
+partial close, break-even and the trail, although the high may have come before the fill. The target already waited for the next candle. Now only that candle's close
+(known to be after the fill) counts; an order filled at the open still uses the whole candle. Market and stop entries, and limit entries without those three settings, are unchanged. Gold, 3,000 candles,
+5/12 cross, limit at 0.3 ATR: M15 partial 11.1 R to 9.1 R; H1 break-even -18.8 R to -24.0 R; M15 trail 0.1 R to 2.5 R (it was also stopped too early).
+Test in `tests/cp-strategy.test.mjs`.

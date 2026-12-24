@@ -312,7 +312,9 @@
       // price is nearer than the stop does it matter, and then it is the first stop (nearer to the price, so rule 1 still holds)
       if (s.stopOutPct > 0) { const d = (eqm - s.stopOutPct / 100 * margin) / units; if (d < risk) { sl = entry - g * Math.max(0, d); slWhy = 'stopout'; } }
       const past = (v, lvl) => (g > 0 ? v >= lvl : v <= lvl), hitSl = (c) => (g > 0 ? c.low <= sl : c.high >= sl);
-      for (; j < B.length; j++) { const c = B[j], fav = g > 0 ? c.high : c.low;
+      // the candle a limit order fills in, below its open (a buy): its high may have come before the fill, so only its close is known to be after it (24 Dec 2026)
+      const before = s.entryType === 'limit' && entry !== B[k].open;
+      for (; j < B.length; j++) { const c = B[j], fav = before && j === k ? c.close : g > 0 ? c.high : c.low;
         if (quotes) {
           for (const q of quotes[j]) {
             const price=g>0?q.bid:q.ask;
@@ -333,7 +335,7 @@
         if ((j > k || s.entryType === 'market') && past(fav, target)) { ex = target; why = 'target'; break; }
         if (j - k + 1 >= s.maxBars) { ex = c.close; why = 'time'; break; }
         // at the candle's close: the best price so far, then break-even and the trail, each only tightening
-        if (g > 0 ? c.high > best : c.low < best) best = g > 0 ? c.high : c.low;
+        if (g > 0 ? fav > best : fav < best) best = fav;
         if (s.beR > 0 && past(best, entry + g * s.beR * risk) && (g > 0 ? entry > sl : entry < sl)) { sl = entry; slWhy = 'breakeven'; }
         if (trail) { const t = best - g * trail; if (g > 0 ? t > sl : t < sl) { sl = t; slWhy = 'trail'; } } }
       if (ex == null) { j = B.length - 1; ex = B[j].close; why = 'end'; }

@@ -344,6 +344,16 @@ test('a partial close books its share at its R; the rest goes to the exit', () =
   const t = S.run(B, spec({ partialR: 1, partialPct: 50, targetR: 5 })).trades[0];
   assert.equal(t.partial, true); assert.equal(t.why, 'stop'); assert.ok(Math.abs(t.gross - (0.5 * 1 + 0.5 * -1)) < 1e-9, 'half at +1 R, half at the stop');
 });
+test('a limit order is not credited with the high its candle made before it filled: no partial, break-even or trail from it', () => {
+  // the candle opens at 102.4, runs to 104.5, falls to the limit and closes at 102: the high came before the fill or it did not, nobody knows
+  const B = up().concat([bar(61, 102.4, 104.5, 101.8, 102), bar(62, 102, 102.1, 99, 99.2), bar(63, 99.2, 99.5, 98.5, 99)]), lim = { entryType: 'limit', entryK: 0.5, entryWait: 3, targetR: 5 };
+  const p = S.run(B, spec({ ...lim, partialR: 1, partialPct: 50 })).trades[0]; assert.equal(p.partial, false); assert.ok(Math.abs(p.gross + 1) < 1e-9, 'the whole trade lost 1 R');
+  assert.equal(S.run(B, spec({ ...lim, beR: 1 })).trades[0].why, 'stop'); const tr = S.run(B, spec({ ...lim, trailK: 0.8, stopK: 1 })).trades[0];
+  assert.ok(Math.abs(tr.gross - ((102 - tr.entry) / (tr.entry - tr.stop) - 0.8)) < 1e-9, 'the trail starts from the close at 102, not from the high at 104.5');
+  // the close comes after the fill, so a candle that closes beyond the level does count
+  const C = up().concat([bar(61, 102.4, 104.5, 101.8, 104.2), bar(62, 104.2, 104.3, 99, 99.2), bar(63, 99.2, 99.5, 98.5, 99)]);
+  assert.equal(S.run(C, spec({ ...lim, partialR: 1, partialPct: 50 })).trades[0].partial, true); assert.equal(S.run(C, spec({ ...lim, beR: 1 })).trades[0].why, 'breakeven');
+});
 test('every trade still has a stop and a stop never moves away from the price, whatever the settings', () => {
   const B = quiet(80).concat(Array.from({ length: 200 }, (_, i) => { const c = 100 + Math.sin(i / 5) * 6; return bar(80 + i, c, c + 1.5, c - 1.5, c + Math.cos(i) * 0.5); }));
   for (const o of [{}, { trailK: 0.8 }, { beR: 0.5 }, { partialR: 1, partialPct: 30 }, { entryType: 'limit' }, { entryType: 'stop' }]) {
