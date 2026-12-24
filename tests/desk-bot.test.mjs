@@ -56,3 +56,12 @@ test('the paper job: it moves only when every market answered, keeps a record it
   down = 'gbpusd'; await run(o(1001)); assert.equal(fs.readFileSync(f, 'utf8'), JSON.stringify(z) + '\n', 'one market missing: the round waits'); down = ''; fs.writeFileSync(f, '{broken'); await assert.rejects(run(o(1002))); assert.equal(fs.readFileSync(f, 'utf8'), '{broken'); fs.rmSync(dir, { recursive: true });
   assert.ok(!/ctrader|trader\.mjs|sendAlerts/i.test(fs.readFileSync(new URL('../council/paper-bot.mjs', import.meta.url), 'utf8')));
 });
+test('the page promises its next look only at a candle the market trades in', () => {
+  const ui = fs.readFileSync(new URL('../assets/desk-bot-ui.js', import.meta.url), 'utf8'), page = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8'), window = {};
+  new Function('window', page.match(/^window\.msShut = .*$/m)[0] + page.match(/^window\.msSess = [\s\S]*?^};/m)[0])(window);
+  const look = new Function('window', ui.match(/ {2}function shutAt.*\n {2}function nextLook.*\n/)[0] + 'return nextLook;')(window), at = (s) => { const r = look(Date.parse(s) / 1000, 14400); return [new Date(r.at * 1000).toISOString().slice(0, 16), r.shut]; };
+  assert.deepEqual(at('2026-12-22T09:00:00Z'), ['2026-12-22T12:00', '']);
+  assert.deepEqual(at('2026-12-18T22:30:00Z'), ['2026-12-21T00:00', 'weekend']);
+  assert.deepEqual(at('2026-12-20T12:00:00Z'), ['2026-12-21T00:00', 'weekend']);
+  assert.equal(at('2026-12-25T10:00:00Z')[1], 'Christmas Day'); assert.equal(at('2026-12-25T10:00:00Z')[0], '2026-12-28T00:00');
+});

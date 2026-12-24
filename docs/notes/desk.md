@@ -1543,3 +1543,9 @@ About forty tasks were put to the companion (`assets/pet-tasks.js`). It confirme
   reads the candles since the alert was last checked (`c`, the field Markets already used) and says when it was reached. A touch from before the alert was
   set does not count.
 - The page's alert timer always runs now (it used to skip an empty in-memory list); with no alert it makes no request.
+
+## Batch 101: the bot page names its next look when the market is shut (24 Dec 2026)
+- The bot page (`#bot`, `assets/desk-bot-ui.js`) said "Next look at the candles after …" with the next 4-hour mark whatever the day: on Friday night, on Sunday, on
+  Christmas and on New Year's Day it promised a look while the market is shut, and only on Saturday did it say the market was closed. `nextLook` now gives the end of the
+  next candle the market is open in, and the line says it is closed for the weekend or the holiday, on the same clock as Home (`msSess`, `msShut`).
+- The trailing stop of a sell read "moved up behind the price"; it moves down, and says so.
