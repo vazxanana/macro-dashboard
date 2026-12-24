@@ -4,7 +4,7 @@ import {gunzipSync} from 'node:zlib';
 
 // Keep both archives out of static assets. Only the deployment worker gets the plaintext.
 const key = Buffer.from(process.env.V4_REPLAY_KEY || '', 'base64');
-for (const [version, count] of [['v4',1456], ['v5',855]]) {
+for (const [version, count] of [['v4',1456], ['v5',1041]]) {
   const bytes = readFileSync(`council/obsidian-${version}.dat`);
   const dec = createDecipheriv('aes-256-gcm',key,bytes.subarray(0,12));
   dec.setAuthTag(bytes.subarray(-16));
