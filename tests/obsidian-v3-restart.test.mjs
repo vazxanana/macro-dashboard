@@ -13,3 +13,4 @@ function run(line, code) {
 test('a holiday close: waits ten minutes, starts again once, no failure', () => { const r = run('{"state":"blocked","reason":"model-prewarm-seed-unverified","opened":0}', 2); assert.equal(r.code, 0); assert.equal(r.slept, '600'); assert.equal(r.again, 1); assert.match(r.out, /seed-unverified/); });
 test('any other stop stays a failure and is not started again here', () => { const r = run('{"state":"blocked","reason":"model-overlap-unverified"}', 2); assert.equal(r.code, 2); assert.equal(r.slept, ''); assert.equal(r.again, 0); });
 test('a normal end is a normal end', () => { const r = run('{"state":"complete","opened":62}', 0); assert.equal(r.code, 0); assert.equal(r.slept, ''); assert.equal(r.again, 0); });
+test('a log that is slow to be written is still read whole before the decision', () => { assert.doesNotMatch(sh, />\s*>\(/); assert.match(sh, /set -o pipefail[\s\S]*\| tee "\$RUNNER_TEMP\/v3\.log" \|\| code=\$\?/); });
