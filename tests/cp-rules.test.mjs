@@ -22,3 +22,7 @@ test('the timer\'s shorter history gives the same answer as a long one', () => {
   const B = Array.from({ length: 3000 }, (_, i) => { const c = 3500 + 60 * Math.sin(i / 25) + 9 * Math.sin(i / 3); return { time: i * 3600, open: c, high: c + 2, low: c - 2, close: c, volume: 1 }; });
   for (const i of R.INDS) { const r = one(px, 'above', { t: 'ind', i, p: {} }), a = R.states(r, B).slice(-60), b = R.states(r, B.slice(-R.need(r))).slice(-60); assert.deepEqual(b, a, i); }
 });
+test('the screener: how a market stands on its last finished candle', () => {
+  const r = one(px, 'above', num(4)), B = bars([1, 5, 6, 7, 1]); assert.deepEqual(R.stand(r, B, 4.5 * 3600), { on: true, n: 3, t: 4 * 3600, close: 7 }, 'the running candle does not count'); assert.deepEqual([R.stand(r, B, 1e9).on, R.stand(r, B, 1e9).n], [false, 0]);
+  assert.equal(R.stand(r, [], 1e9), null); assert.equal(R.stand(one(px, 'above', { t: 'ind', i: 'sma', p: { n: 50 } }), B, 1e9), null, 'not enough candles is not "no"');
+});

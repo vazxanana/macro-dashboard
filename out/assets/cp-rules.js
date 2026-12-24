@@ -38,8 +38,10 @@
   const closed = (B, tf, now) => B.filter((b) => b.time + SEC[tf] <= now);
   // the candles on which it becomes true and that closed after `since` (seconds): a rule that stays true is said once, at its start
   function hits(r, B0, since, now) { const B = closed(B0, r.tf, now), s = states(r, B), out = []; for (let i = 1; i < B.length; i++) if (s[i] === true && s[i - 1] !== true && B[i].time + SEC[r.tf] > since) out.push({ i, t: B[i].time + SEC[r.tf], close: B[i].close }); return out; }
+  // the screener: how a market stands on its last finished candle: null (not enough candles), or { on, n: candles in a row it has been true, t, close }
+  function stand(r, B0, now) { const B = closed(B0, r.tf, now), s = states(r, B), i = B.length - 1; if (i < 0 || s[i] == null) return null; let n = 0; while (s[i - n] === true) n++; return { on: s[i], n, t: B[i].time + SEC[r.tf], close: B[i].close }; }
   const word = (x) => (x.t === 'px' ? 'Price' : x.t === 'num' ? String(x.v) : outs(x.i, x.p)[x.o] + (C.IND[x.i].p.length > 1 || !/\d/.test(outs(x.i, x.p)[x.o]) ? (Object.keys(x.p).length ? ' (' + Object.values(x.p).join(', ') + ')' : '') : ''));
   const words = (r) => r.all.map((q, i) => `${i ? word(q.a).replace(/^Price$/, 'price') : word(q.a)} ${OPS[q.op]} ${word(q.b)}`).join(' and ');
-  const api = { TFS, tfsOf, SEC, OPS, INDS, MAX_CONDS, MAX_RULES, clean, need, states, hits, closed, words, outs };
+  const api = { TFS, tfsOf, SEC, OPS, INDS, MAX_CONDS, MAX_RULES, clean, need, states, hits, stand, closed, words, outs };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPR = api;
 })(typeof self !== 'undefined' ? self : this);
