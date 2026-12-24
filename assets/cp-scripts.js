@@ -123,11 +123,13 @@
     { const sc0 = get(id); if (sc0 && sc0.lang === 'python') return B && B.length ? pyCalc(B, sc0, over) : []; }
     const r = res(B,id,over,baseSec,context); if (!r) return [];
     if (r.plots.some((p) => p.v.length !== B.length)) return [];
-    const sc = get(id), out = r.plots.filter(p=>!p.hidden).map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, width: sc.lang==='pine'?p.w:undefined,cols: sc.lang==='pine'?p.cols:null,col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
+    const sc = get(id), out = r.plots.filter(p=>!p.hidden).map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, width: sc.lang==='pine'?p.w:undefined, plot: p, look: p.look,cols: sc.lang==='pine'?p.cols:null,col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
     (r.hlines || []).forEach((h) => out.push({ t: h.title || 'Level', v: B.map(() => h.price), hist: 0, dots: 0, dash: 1, col: h.color || 'rgba(127,127,127,.7)', dim: 1 }));
     if(sc.lang==='pine'&&r.strategy)out.strategy=r.strategy;
     if(sc.lang==='pine'&&r.tiles)out.tiles=r.tiles;
     if (sc.lang === 'pine' && Array.isArray(r.drawings)) out.drawings = window.CPPineDraw&&window.CPPineDraw.rowsOf ? window.CPPineDraw.rowsOf(r, B) : r.drawings;
+    // a plot the chart's own line cannot show is painted (o.row); the line stays, unseen, for the scale and the legend
+    for (const o of out) { if (o.plot && out.drawings) o.row = out.drawings.find((d) => d.plot === o.plot); if (o.row) { o.hist = 0; o.row.col = o.plot.color || o.col || o.row.col; } if (o.look && o.look.last) o.v = o.v.map((q, i) => (i < o.v.length - o.look.last ? null : q)); delete o.plot; }
     return out;
   }
   // the editor: a dialog of its own (name, language, the code, an example, Check, Save)

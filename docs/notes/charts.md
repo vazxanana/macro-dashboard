@@ -2301,6 +2301,19 @@ candles before (with a note), so such scripts gave wrong values. `priceCandles` 
 - A size from the ATR or a percentage is the one known at that candle. TradingView uses today's for the whole past, so levels differ; with
   "Traditional" sizes they differ only by where the loaded history starts. The run says so in a note.
 - Not built: such candles as the chart itself. Tests: `tests/pine-price-candles.test.cjs` (hand-counted, and a shorter history gives the same past).
+**Part 9: drawings look as the script asked** (owner: "Keep improving Pine"). `assets/ms-script.js` records how a plot is drawn (`plot.look`: style, shape, character,
+place, size, shift, `histbase`, `linestyle`, `show_last`; editors and testers only, `openScripts`) and `assets/cp-pine-draw.js` paints it.
+- **Shapes and characters**: circles, squares, diamonds, flags, arrows, crosses and triangles were plain boxes; a plotted character sat in a coloured box. Both are
+  drawn as themselves, above, below, at a price, or at the top or bottom of the pane. `plotarrow` arrows grow with their value.
+- **Plot styles**: areas, circles, crosses, broken lines and steps, diamonds, dashed lines, and plots shifted by `offset`. A plot the chart has a series for stays with
+  it; another keeps an unseen series (scale, legend) and is painted (`NATIVE`, `painted`). A member's own line style for that plot wins over the script's.
+- **Fills** with two values and two colours are gradients. `bgcolor` / `barcolor` follow their `offset`.
+- **Text**: merged table cells, vertical place in a cell, bold, italic, monospace, wrapped text in boxes, corner labels, outlined text, and the tooltip of a label or
+  table cell while the pointer is on it (`Layer.tipAt`).
+- **`force_overlay`** and `barcolor` reach the price chart from a script with a pane of its own (rows marked `over`, a second layer on the price series).
+- A line to a time after the last candle keeps its distance in candles; it was dropped. Weekend gaps ahead are not counted.
+As on TradingView, a shape `abovebar` in a script's own pane sits at the candle's price and squeezes that pane's scale.
+Values and trades did not change in the local sample scripts. Checked by `tests/pine-draw-shapes.test.cjs` and `scripts/audit/charts-pro-pine-draw.cjs`.
 
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".

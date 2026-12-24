@@ -213,6 +213,7 @@
     { let x0 = null, y0 = 0; el.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; }, true); el.addEventListener('pointerup', () => { x0 = null; }, true);
       el.addEventListener('pointermove', (e) => { if (x0 != null && e.buttons && Math.hypot(e.clientX - x0, e.clientY - y0) > 6) { x0 = null; rngOff(i); } }, true); }
     chart.subscribeCrosshairMove((p) => { const t = p && p.time != null ? p.time : null; if (t !== c.lgT) legend(c, t); if (S.syn.cross && lead === i && !syncing) crossSync(c, p); });
+    chart.subscribeCrosshairMove((q) => pineTip(c, q));
     chart.subscribeCrosshairMove((q) => { if (!c.lpOwn) return; const y = q && q.point ? Math.round(q.point.y) : null; if (y !== c.chY) { c.chY = y; tagPaint(c); } });   // the page's scale numbers step aside for the crosshair's price
     chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { sessSoon(c); nowBtn(c, r); if (r && r.from < Math.max(150, r.to - r.from)) older(c); if (r) scriptFollow(c); if (S.syn.time && lead === i && !syncing) rangeSync(c); });
     chart.subscribeClick((p) => { if (c.pick && !c.xPick && p && p.time != null) pickAt(c, p.time - tzOf(c)); });
@@ -399,17 +400,29 @@
     for (const {series,layer} of c.pineLayers.values()) series.detachPrimitive(layer);
     c.pineLayers.clear();
   }
-  function pineLayer(c,x,series,outs,bars,scaleDrawings) {
-    if (!window.CPPineDraw || !series || !outs.drawings?.length) return;
+  function pineLayer(c,x,series,outs,rows,bars,scaleDrawings) {
+    if (!window.CPPineDraw || !series) return;
     c.pineLayers ||= new Map();
     let entry=c.pineLayers.get(x);
+    if (!rows.length) { if (entry) entry.layer.set([],bars,0); return; }
     if (entry && entry.series!==series) { entry.series.detachPrimitive(entry.layer); entry=null; }
     if (!entry) {
       entry={series,layer:new window.CPPineDraw.Layer(scaleDrawings)};
       c.pineLayers.set(x,entry);
       series.attachPrimitive(entry.layer);
     }
-    entry.layer.set(outs.drawings,bars,outs.before||0);
+    entry.layer.set(rows,bars,outs.before||0);
+  }
+  // the tooltip a script gave a label or a table cell, while the pointer is on it
+  let pineTipEl = null;
+  function pineTip(c, q) {
+    let text = '';
+    if (q && q.point && c.pineLayers) for (const { series, layer } of c.pineLayers.values()) { if (layer.hits && layer.hits.length && (q.paneIndex ?? 0) === series.getPane().paneIndex()) text = layer.tipAt(q.point.x, q.point.y) || text; }
+    if (!text) { if (pineTipEl) pineTipEl.hidden = true; return; }
+    if (!pineTipEl) { pineTipEl = document.createElement('div'); pineTipEl.className = 'cp-tip pine'; pineTipEl.setAttribute('role', 'tooltip'); document.body.appendChild(pineTipEl); }
+    pineTipEl.hidden = false; if (pineTipEl.textContent !== text) pineTipEl.textContent = text;
+    const e = q.sourceEvent, w = pineTipEl.offsetWidth, h = pineTipEl.offsetHeight; if (!e) return;
+    pineTipEl.style.left = Math.max(4, Math.min(innerWidth - w - 4, e.clientX + 14)) + 'px'; pineTipEl.style.top = (e.clientY + 18 + h > innerHeight ? Math.max(4, e.clientY - h - 10) : e.clientY + 18) + 'px';
   }
   function applyPineMarkers(c,B,custom){
     const up=hexOf(LK.up),down=hexOf(LK.dn),marks=[];
@@ -447,7 +460,7 @@
     applyPineMarkers(c,B,customOuts);
     c.tiles=[...customOuts].filter(([,o])=>o.tiles).map(([x,o])=>({id:String(x.sid||S.ind.indexOf(x)),name:indName(x),tiles:o.tiles}));if(c===act())tilesOf(c);
     // A script may become runnable once more history arrives; rebuild the chart series when its outputs appear or disappear.
-    const customShape = JSON.stringify([...customOuts.values()].map(lines => [Boolean(lines.drawings?.length),lines.map(o => [o.t, o.hist, o.dots, o.dash, o.col, o.width])]));
+    const customShape = JSON.stringify([...customOuts.values()].map(lines => [Boolean(lines.drawings?.length),lines.map(o => [o.t, o.hist, o.dots, o.dash, o.col, o.width, o.look?.k, o.look?.base, o.look?.dash, o.look?.loc, o.row ? 1 : 0, o.look?.over ? 1 : 0])]));
     const sig = customShape + '|' + JSON.stringify(S.ind) + '|' + S.vol + '|' + LK.up + LK.dn + '|' + (B.length < 5) + '|' + tfOf(c).sec + '|' + (window.CPS && window.CPS.pyStamp ? window.CPS.pyStamp() : 0);
     c.fills = S.ind.some((x) => x.fill && !x.off);
     if (c.indSig !== sig) { clearPineLayers(c); for (const m of c.inds) c.chart.removeSeries(m); c.inds = []; c.indMeta = null; c.indCache = null; c.indSig = sig; lastOnly = false; }
@@ -462,23 +475,25 @@
       // on a tick only the last value is needed: it is worked out from the newest candles (C.tailOf), and the full arrays of the last
       // whole compute are kept and patched, so twelve thousand candles are not recomputed four times a second
       const hs = x.htf && C.HTF[x.htf] > tfOf(c).sec ? C.HTF[x.htf] : 0, tn = !d.mine && !hs && lastOnly && c.indCache ? C.tailOf(x) : null, T = tn && B.length > tn ? B.slice(B.length - tn) : B, part = T !== B;
-      const pane = isOsc ? 1 + band : 0, outs = d.mine ? customOuts.get(x) : hs ? htfOuts(d, B, hs, x) : d.out(srcBars(T, x.src), x.p, x, tfOf(c).sec), row = { name: indName(x) + (hs ? ' · ' + ({ h1: '1H', h4: '4H', d1: '1D', w1: '1W' })[x.htf] : ''), vals: [], pane, x, d }; let oi = 0, seenM = null;
+      const pane = isOsc ? 1 + band : 0, outs = d.mine ? customOuts.get(x) : hs ? htfOuts(d, B, hs, x) : d.out(srcBars(T, x.src), x.p, x, tfOf(c).sec), row = { name: indName(x) + (hs ? ' · ' + ({ h1: '1H', h4: '4H', d1: '1D', w1: '1W' })[x.htf] : ''), vals: [], pane, x, d }; let oi = 0, seenM = null, anchor = null;
       const startSeries=n;
       // An oscillator consisting only of drawing objects still needs a
       // pane with its own scale. The carrier has no visible line or legend.
-      const carrier=Boolean(isOsc&&outs.drawings?.length&&!outs.length&&window.CPPineDraw);
+      const ownRows=isOsc?(outs.drawings||[]).filter(q=>!q.over):outs.drawings;
+      const carrier=Boolean(isOsc&&ownRows.length&&!outs.some(o=>!o.look?.over)&&window.CPPineDraw);
       if(carrier){
         let m=meta[n];
         if(make){
           m=c.chart.addSeries(LW.LineSeries,{lineVisible:false,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false},pane);
           meta.push(m);c.inds.push(m);
         }
-        const range=window.CPPineDraw.prices(outs.drawings),v=range?.minValue??0;
+        const range=window.CPPineDraw.prices(ownRows),v=range?.minValue??0;
         m.setData([{time:B[0].time+tzOf(c),value:v},{time:B[L].time+tzOf(c),value:v}]);
         cache.push(null);n++;
       }
       for (const o of outs) {
-        const li = oi, hid = !C.lineOn(x, li, o), own = x.c && x.c[oi], ls = (x.lt && x.lt[li]) ?? x.ls; oi++;
+        const li = oi, hid = !C.lineOn(x, li, o), own = x.c && x.c[oi], ls = (x.lt && x.lt[li]) ?? x.ls, drawn = !!o.row && !!outs.drawings && ls == null, over = isOsc && !!o.look?.over, edgy = drawn && (o.look.loc === 'top' || o.look.loc === 'bottom'); oi++;
+        if (o.row) { o.row.hid = hid || !drawn; o.row.own = own || null; o.row.wide = (x.lw && x.lw[li]) || x.w || 0; }
         const color = own || o.col || (o.dim ? alpha(IND_COL[col % 8], 0.5) : IND_COL[col % 8]); if (!o.dim) col++;
         if (part) { const keep = c.indCache[n]; if (keep && keep.length === B.length) { keep[L] = o.v[T.length - 1]; o.v = keep; } else o.v = d.out(srcBars(B, x.src), x.p, x, tfOf(c).sec)[oi - 1].v; }
         cache.push(o.v);
@@ -487,17 +502,19 @@
           return {time:B[j].time+tzOf(c),value:o.v[j],...(c0?{color:c0}:o.hist?{color:o.v[j]>=0?up:dn}:{})};
         };
         let m = meta[n];
-        if (make) { const fm = x.dp != null ? { priceFormat: { type: 'price', precision: x.dp, minMove: 1 / 10 ** x.dp } } : isOsc ? { priceFormat: { type: 'price', precision: 2, minMove: 0.01 } } : { priceFormat: pxFmt(c) };
-          m = o.hist ? c.chart.addSeries(LW.HistogramSeries, { ...fm, visible: !hid, priceLineVisible: false, lastValueVisible: x.pl === true }, pane) : c.chart.addSeries(LW.LineSeries, { ...fm, visible: !hid, color, lineWidth: (x.lw && x.lw[li]) || x.w || o.width || 1.5, ...(o.dots || ls === 'pts' ? { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: ls === 'pts' ? ((x.lw && x.lw[li]) || x.w || 1) + 0.5 : 1.5 } : {}), ...(ls === 'step' ? { lineType: 1 } : {}), ...(ls != null ? { lineStyle: ls === 'dot' ? 1 : ls === 'dash' ? 2 : 0 } : o.dash ? { lineStyle: 2 } : {}), priceLineVisible: false, lastValueVisible: x.pl ?? (isOsc && !o.dim), crosshairMarkerVisible: false }, pane); meta.push(m); c.inds.push(m); }
+        if (make) { const fm = x.dp != null ? { priceFormat: { type: 'price', precision: x.dp, minMove: 1 / 10 ** x.dp } } : isOsc && !over ? { priceFormat: { type: 'price', precision: 2, minMove: 0.01 } } : { priceFormat: pxFmt(c) };
+          m = o.hist ? c.chart.addSeries(LW.HistogramSeries, { ...fm, visible: !hid, priceLineVisible: false, lastValueVisible: x.pl === true, ...(o.look?.base ? { base: o.look.base } : {}) }, over ? 0 : pane) : c.chart.addSeries(LW.LineSeries, { ...fm, visible: !hid, color, lineWidth: (x.lw && x.lw[li]) || x.w || o.width || 1.5, ...(drawn ? { lineVisible: false } : o.dots || ls === 'pts' ? { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: ls === 'pts' ? ((x.lw && x.lw[li]) || x.w || 1) + 0.5 : 1.5 } : {}), ...(ls === 'step' || ls == null && o.look?.k === 'stepline' ? { lineType: 1 } : {}), ...(ls != null ? { lineStyle: ls === 'dot' ? 1 : ls === 'dash' ? 2 : 0 } : o.dash ? { lineStyle: 2 } : /^d/.test(o.look?.dash) ? { lineStyle: o.look.dash === 'dotted' ? 1 : 2 } : {}), priceLineVisible: false, lastValueVisible: /^(?:shape|char|arrow)$/.test(o.look?.k) ? false : x.pl ?? (isOsc && !o.dim), crosshairMarkerVisible: false }, over ? 0 : pane); meta.push(m); c.inds.push(m); }
         if (!m) { n++; continue; }   // no series for this line (a script's lines changed since they were made): the next draw makes them
         // A VWAP candle without a usable weight stays whitespace, including
         // a live candle replacing a formerly valid point at the same time.
-        const point = j => o.v[j] != null&&Number.isFinite(o.v[j]) ? pt(j) : x.t==='vwap' ? {time:B[j].time+tzOf(c)} : null;
+        const point = j => edgy ? null : o.v[j] != null&&Number.isFinite(o.v[j]) ? pt(j) : x.t==='vwap' ? {time:B[j].time+tzOf(c)} : null;
         if(lastOnly){const latest=point(L);if(latest)m.update(latest);}
         else { const data=[];for(let j=0;j<=L;j++){const value=point(j);if(value)data.push(value);}m.setData(data); }
-        n++; if (!hid) seenM = m; row.vals.push({ t: o.t, color, v: o.v, osc: isOsc, m, hid, dp: x.dp });
+        n++; if (!hid && !over) seenM = m; if (!anchor && !edgy && !over && o.v.some((q) => q != null)) anchor = m; row.vals.push({ t: o.t, color, v: o.v, osc: isOsc && !over, m, hid, dp: x.dp });
       }
-      if(outs.drawings?.length&&!x.nod)pineLayer(c,S.ind.indexOf(x),isOsc?meta[startSeries]:c.series,outs,outs.bars||B,carrier);
+      const show=(L)=>(x.nod?(L||[]).filter(q=>q.drawing==='plot'):L||[]);
+      pineLayer(c,S.ind.indexOf(x),isOsc?anchor||meta[startSeries]:c.series,outs,show(ownRows),outs.bars||B,carrier);
+      if(isOsc)pineLayer(c,S.ind.indexOf(x)+'over',c.series,outs,show(outs.drawings).filter(q=>q.over),outs.bars||B,false);
       if (isOsc) { if (make && seenM && !x.nlv) for (const lv of C.levelsOf(x)) seenM.createPriceLine({ price: lv, color: LK.faint, lineWidth: 1, lineStyle: 2, axisLabelVisible: false }); band++; }
       c.rows.push(row);
     }

@@ -2264,13 +2264,14 @@ globalThis.window=globalThis;
         if(kind==='table')obj={drawing:kind,deleted:false,position:a(0,'position','position.top_right'),cols:a(1,'columns',1),rows:a(2,'rows',1),bgcolor:col(a(3,'bgcolor',null)),framecolor:col(a(4,'frame_color',null)),framewidth:a(5,'frame_width',0),bordercolor:col(a(6,'border_color',null)),borderwidth:a(7,'border_width',0),cells:Object.create(null)};
         else if(kind==='linefill')obj={drawing:kind,deleted:false,line1:a(0,'line1'),line2:a(1,'line2'),color:col(a(2,'color',null))};
         else{var pts=a(0,'points');if(!pts||pts.collection!=='array')throw fail('polyline.new needs an array of chart points',c.ln);var byTime=a(3,'xloc','xloc.bar_index')==='xloc.bar_time';steps+=pts.v.length;obj={drawing:kind,deleted:false,points:pts.v.filter(point).map(q=>({x:byTime?q.fields.time:q.fields.index,y:q.fields.price})),curved:a(1,'curved',false)===true,closed:a(2,'closed',false)===true,xloc:byTime?'xloc.bar_time':'xloc.bar_index',color:col(a(4,'line_color','#2962ff')),fill:col(a(5,'fill_color',null)),style:a(6,'line_style','line.style_solid'),width:a(7,'line_width',1)};}
+        if(kind!=='linefill'&&opts.openScripts&&a(-1,'force_overlay',false)===true)obj.over=true;
         obj.id=++drawingSerial;list.push(obj);if(list.length>(kind==='table'?64:500)){var old=list.shift();old.deleted=true;}return obj;
       }
       obj=a(0,kind==='table'?'table_id':'id');if(obj===null||obj===undefined)return null;if(obj.drawing!==kind)throw fail('Expected '+kind+' reference',c.ln);
       if(op==='delete'){obj.deleted=true;var at=list.indexOf(obj);if(at>=0)list.splice(at,1);return null;}
       if(kind==='linefill'){if(op==='get_line1')return obj.line1;if(op==='get_line2')return obj.line2;if(op==='set_color'){obj.color=col(a(1,'color',null));return null;}}
       if(kind==='table'){
-        if(op==='cell'){var key=a(1,'column')+','+a(2,'row'),names=['text','width','height','text_color','text_halign','text_valign','text_size','bgcolor','tooltip'],cell={};names.forEach((q,i)=>{cell[q]=a(i+3,q,null);});cell.text=cell.text==null?'':String(cell.text).slice(0,2000);cell.text_color=col(cell.text_color);cell.bgcolor=col(cell.bgcolor);if(Object.keys(obj.cells).length<10000||obj.cells[key])obj.cells[key]=cell;return null;}
+        if(op==='cell'){var key=a(1,'column')+','+a(2,'row'),names=['text','width','height','text_color','text_halign','text_valign','text_size','bgcolor','tooltip','text_font_family','text_formatting'],cell={};names.forEach((q,i)=>{cell[q]=a(i+3,q,null);});cell.text=cell.text==null?'':String(cell.text).slice(0,2000);cell.text_color=col(cell.text_color);cell.bgcolor=col(cell.bgcolor);if(Object.keys(obj.cells).length<10000||obj.cells[key])obj.cells[key]=cell;return null;}
         if(op.startsWith('cell_set_')){var q=obj.cells[a(1,'column')+','+a(2,'row')],field=op.slice(9),val=a(3,field);if(q)q[field]=field==='text'?String(val??''):field==='text_color'||field==='bgcolor'?col(val):val;return null;}
         if(op==='clear'){var x0=a(1,'start_column'),y0=a(2,'start_row'),x1=a(3,'end_column',x0),y1=a(4,'end_row',y0);for(var k of Object.keys(obj.cells)){var z=k.split(',').map(Number);if(z[0]>=x0&&z[0]<=x1&&z[1]>=y0&&z[1]<=y1)delete obj.cells[k];}return null;}
         if(op==='merge_cells'){(obj.merges||(obj.merges=[])).push([a(1,'start_column'),a(2,'start_row'),a(3,'end_column'),a(4,'end_row')]);return null;}
@@ -2386,10 +2387,12 @@ globalThis.window=globalThis;
       if(op==='new'){
         var xloc=xMode(a(kind==='line'?4:kind==='box'?8:3,'xloc','xloc.bar_index'));
         var obj={drawing:kind,xloc,deleted:false};names.forEach((name,i)=>obj[name]=coord(name,a(i,name,null),xloc));
+        var dress=(wrap,family,format)=>{var q;if(wrap>=0&&(q=a(wrap,'text_wrap',null)))obj.text_wrap=q;if((q=a(family,'text_font_family',null)))obj.text_font_family=q;if((q=a(format,'text_formatting',null)))obj.text_formatting=q;};
         if(kind==='line'){obj.extend=a(5,'extend','extend.none');if(!['extend.none','extend.left','extend.right','extend.both'].includes(obj.extend))throw fail('Unsupported line extension',c.ln);obj.color=color(a(6,'color','#2196f3'));obj.style=a(7,'style','line.style_solid');obj.width=a(8,'width',1);}
-        if(kind==='box'){obj.color=color(a(4,'border_color','#2196f3'));obj.width=a(5,'border_width',1);obj.style=a(6,'border_style','line.style_solid');obj.bgcolor=color(a(9,'bgcolor','#2196f3'));obj.text=labelText(a(10,'text',''));obj.extend=a(7,'extend','extend.none');obj.text_size=a(11,'text_size','size.auto');obj.textcolor=color(a(12,'text_color','#ffffff'));obj.text_halign=a(13,'text_halign','text.align_center');obj.text_valign=a(14,'text_valign','text.align_center');}
-        if(kind==='label'){obj.text=labelText(a(2,'text',''));obj.yloc=yMode(a(4,'yloc','yloc.price'));obj.color=color(a(5,'color','#2196f3'));obj.style=a(6,'style','label.style_label_down');obj.textcolor=color(a(7,'textcolor','#ffffff'));obj.size=size(a(8,'size','size.normal'));obj.textalign=align(a(9,'textalign','text.align_center'));}
+        if(kind==='box'){obj.color=color(a(4,'border_color','#2196f3'));obj.width=a(5,'border_width',1);obj.style=a(6,'border_style','line.style_solid');obj.bgcolor=color(a(9,'bgcolor','#2196f3'));obj.text=labelText(a(10,'text',''));obj.extend=a(7,'extend','extend.none');obj.text_size=a(11,'text_size','size.auto');obj.textcolor=color(a(12,'text_color','#ffffff'));obj.text_halign=a(13,'text_halign','text.align_center');obj.text_valign=a(14,'text_valign','text.align_center');dress(15,16,18);}
+        if(kind==='label'){obj.text=labelText(a(2,'text',''));obj.yloc=yMode(a(4,'yloc','yloc.price'));obj.color=color(a(5,'color','#2196f3'));obj.style=a(6,'style','label.style_label_down');obj.textcolor=color(a(7,'textcolor','#ffffff'));obj.size=size(a(8,'size','size.normal'));obj.textalign=align(a(9,'textalign','text.align_center'));dress(-1,11,13);var tip=a(10,'tooltip',null);if(typeof tip==='string'&&tip)obj.tooltip=tip.slice(0,4096);}
         if(kind!=='label')obj.width=penWidth(obj.width);
+        if(opts.openScripts&&a(-1,'force_overlay',false)===true)obj.over=true;
         return add(obj);
       }
       var obj=a(0,'id');if(obj===null)return null;if(!obj||obj.drawing!==kind)throw fail('Expected '+kind+' reference',c.ln);
@@ -2831,10 +2834,10 @@ globalThis.window=globalThis;
         case 'log.info':case 'log.warning':case 'log.error':{if(!out.logs)out.logs=[];var said=c.args.length>1?formatText(String(a(0)),i=>a(i+1),c.ln):a(0,'message');out.logs.push({bar,time:B[bar].time,level:f.slice(4),text:String(said).slice(0,500)});if(out.logs.length>200)out.logs.shift();return null;}
         case 'library':return null;
         case 'color':case 'string':case 'line':case 'label':case 'box':case 'table':case 'linefill':case 'polyline':return c.args.length>1&&f==='color'?withAlpha(a(0),a(1)):a(0,'x',null);
-        case 'bgcolor':case 'barcolor':{var tint=a(0,'color');if(c.named.transp&&okCol(tint))tint=withAlpha(tint,a(-1,'transp'));var row=(f==='bgcolor'?out.backgrounds||(out.backgrounds={}):out.barColors||(out.barColors={}));var id=path+'/'+c.id;if(!row[id])row[id]=new Array(n).fill(null);row[id][bar]=okCol(tint)?tint:null;return null;}
-        case 'fill':{var one=a(0,'plot1',null)??a(-1,'hline1',null),two=a(1,'plot2',null)??a(-1,'hline2',null),fid=path+'/'+c.id,rec=(out.fills||(out.fills=[])).find(q=>q.id===fid);if(!one||!two)return null;var grad=c.args.length>=6||c.named.top_color,fc=grad?(a(4,'top_color',null)||a(5,'bottom_color',null)):a(2,'color',null);if(!rec){rec={id:fid,a:one.ref,b:two.ref,color:null,cols:new Array(n).fill(null)};out.fills.push(rec);}if(okCol(fc)){rec.color=rec.color||fc;rec.cols[bar]=fc;}return null;}
-        case 'plotarrow':{var way=a(0,'series');return markPlot(c,a(1,'title',''),isNum(way)&&way!==0?(way>0?B[bar].low:B[bar].high):null,way>0?a(2,'colorup','#089981'):a(3,'colordown','#f23645'));}
-        case 'plotcandle':case 'plotbar':{var q4=[a(0,'open'),a(1,'high'),a(2,'low'),a(3,'close')],cid=path+'/'+c.id,cd=(out.candles||(out.candles=[])).find(q=>q.id===cid),cc=a(5,'color',null);if(!cd){cd={id:cid,title:String(a(4,'title','')||'Candles').slice(0,40),v:new Array(n).fill(null),cols:new Array(n).fill(null)};out.candles.push(cd);}var whole=q4.every(isNum);cd.v[bar]=whole?[q4[0],Math.max(...q4),Math.min(...q4),q4[3]]:null;cd.cols[bar]=okCol(cc)?cc:null;return null;}
+        case 'bgcolor':case 'barcolor':{var tint=a(0,'color');if(c.named.transp&&okCol(tint))tint=withAlpha(tint,a(-1,'transp'));var row=(f==='bgcolor'?out.backgrounds||(out.backgrounds={}):out.barColors||(out.barColors={}));var id=path+'/'+c.id;if(f==='bgcolor'&&opts.openScripts&&a(-1,'force_overlay',false)===true)(out.overRows||(out.overRows={}))[id]=true;if(!row[id])row[id]=new Array(n).fill(null);var slide=opts.openScripts?a(1,'offset',0):0,spot=bar+(isNum(slide)?Math.trunc(slide):0);if(spot>=0&&spot<n)row[id][spot]=okCol(tint)?tint:null;return null;}
+        case 'fill':{var one=a(0,'plot1',null)??a(-1,'hline1',null),two=a(1,'plot2',null)??a(-1,'hline2',null),fid=path+'/'+c.id,rec=(out.fills||(out.fills=[])).find(q=>q.id===fid);if(!one||!two)return null;var grad=c.args.length>=6||c.named.top_color,fc=grad?(a(4,'top_color',null)||a(5,'bottom_color',null)):a(2,'color',null);if(!rec){rec={id:fid,a:one.ref,b:two.ref,color:null,cols:new Array(n).fill(null)};out.fills.push(rec);}if(okCol(fc)){rec.color=rec.color||fc;rec.cols[bar]=fc;}if(grad&&opts.openScripts){var hiV=a(2,'top_value',null),loV=a(3,'bottom_value',null),hiC=a(4,'top_color',null),loC=a(5,'bottom_color',null);if(!rec.grad)rec.grad=new Array(n).fill(null);if(isNum(hiV)&&isNum(loV))rec.grad[bar]=[hiV,loV,okCol(hiC)?hiC:null,okCol(loC)?loC:null];else rec.cols[bar]=null;}return null;}
+        case 'plotarrow':{var way=a(0,'series');return markPlot(c,a(1,'title',''),isNum(way)&&way!==0?(way>0?B[bar].low:B[bar].high):null,way>0?a(2,'colorup','#089981'):a(3,'colordown','#f23645'),way,a);}
+        case 'plotcandle':case 'plotbar':{var q4=[a(0,'open'),a(1,'high'),a(2,'low'),a(3,'close')],cid=path+'/'+c.id,cd=(out.candles||(out.candles=[])).find(q=>q.id===cid),cc=a(5,'color',null);if(!cd){cd={id:cid,title:String(a(4,'title','')||'Candles').slice(0,40),v:new Array(n).fill(null),cols:new Array(n).fill(null)};if(opts.openScripts&&a(-1,'force_overlay',false)===true)cd.over=true;out.candles.push(cd);}var whole=q4.every(isNum);cd.v[bar]=whole?[q4[0],Math.max(...q4),Math.min(...q4),q4[3]]:null;cd.cols[bar]=okCol(cc)?cc:null;return null;}
       }
       if(pineVer<5||!versionMatch){
         if(f==='iff')return a(0)?a(1):a(2);
@@ -2849,7 +2852,7 @@ globalThis.window=globalThis;
     }
     var MISSING={};
     function callAs(name,c,env){var q=c._as||(c._as=Object.assign({},c,{f:Object.assign({},c.f,{v:name})}));return call(q,env);}
-    function markPlot(c,title,val,col){var key=path+'/'+c.id,p=plotOf[key];if(!p){p=plotOf[key]={title:String(title||'').slice(0,40),color:null,w:1.5,hist:false,dots:true,v:new Array(n).fill(null),cols:null};out.plots.push(p);}p.v[bar]=val;if(val!==null&&okCol(col)){if(p.color==null)p.color=col;else if(col!==p.color&&!p.cols)p.cols=new Array(n).fill(p.color);if(p.cols)p.cols[bar]=col;}return null;}
+    function markPlot(c,title,val,col,way,a){var key=path+'/'+c.id,p=plotOf[key];if(!p){p=plotOf[key]={title:String(title||'').slice(0,40),color:null,w:1.5,hist:false,dots:true,v:new Array(n).fill(null),cols:null};out.plots.push(p);}if(opts.openScripts){if(!p.look){var off=a(4,'offset',0),lowest=a(5,'minheight',5),tallest=a(6,'maxheight',100);p.look={k:'arrow',off:isNum(off)?Math.trunc(off):0,min:isNum(lowest)?lowest:5,max:isNum(tallest)?tallest:100,mag:new Array(n).fill(null)};if(a(-1,'force_overlay',false)===true)p.look.over=true;}p.look.mag[bar]=isNum(way)&&way!==0?way:null;}p.v[bar]=val;if(val!==null&&okCol(col)){if(p.color==null)p.color=col;else if(col!==p.color&&!p.cols)p.cols=new Array(n).fill(p.color);if(p.cols)p.cols[bar]=col;}return null;}
     // The short name of a zone (EDT, BST, GMT); a zone without one shows its offset.
     function zoneName(t,zone,off){
       var plain=(off<0?'-':'+')+String(Math.floor(Math.abs(off)/60)).padStart(2,'0')+String(Math.abs(off)%60).padStart(2,'0');
@@ -3174,11 +3177,19 @@ globalThis.window=globalThis;
             else if(!opts.strictChartSyntax){if(/^display\.(?:data_window|status_line|price_scale|price_line)$/.test(visibility))p.hidden=true;}
             else if(opts.strictChartSyntax)throw fail('Charts Pro supports display.all or display.none for this plot',c.ln);
           }
-          if(f!=='plot'&&val!==null&&p.text===undefined){var words=c.named.text?ev(c.named.text,env):f==='plotchar'?a(2,'char',''):'',inkOf=c.named.textcolor?ev(c.named.textcolor,env):null;p.text=typeof words==='string'?words.slice(0,40):'';p.below=locn==='location.belowbar';p.textcolor=okCol(inkOf)?inkOf:null;}
+          if(f!=='plot'&&val!==null&&p.text===undefined){var words=opts.openScripts?a(6,'text',''):c.named.text?ev(c.named.text,env):f==='plotchar'?a(2,'char',''):'',inkOf=opts.openScripts?a(7,'textcolor',null):c.named.textcolor?ev(c.named.textcolor,env):null;p.text=typeof words==='string'?words.slice(0,200):'';p.below=locn==='location.belowbar';p.textcolor=okCol(inkOf)?inkOf:null;}
+          // how it is drawn (assets/cp-pine-draw.js): the style, a shape or character and its place, a shift in candles
+          if(opts.openScripts){
+            var tail=q=>typeof q==='string'?q.replace(/^.*\./,'').replace(/^style_/,''):'',shift=a(f==='plot'?7:5,'offset',0),look=p.look||(p.look={k:f==='plot'?tail(sty)||'line':f==='plotshape'?'shape':'char'});
+            if(a(-1,'force_overlay',false)===true)look.over=true;if(isNum(shift))look.off=Math.max(-5000,Math.min(5000,Math.trunc(shift)));
+            if(f==='plot'){if(typeof sty==='string'&&look.k==='line')look.k=tail(sty);var base=a(6,'histbase',0),dash=a(-1,'linestyle',null);if(isNum(base)&&base)look.base=base;if(dash)look.dash=tail(dash).replace('linestyle_','');}
+            else{var form=a(2,f==='plotshape'?'style':'char',f==='plotshape'?'shape.xcross':'◆');if(f==='plotshape')look.shape=tail(form)||'xcross';else look.chr=typeof form==='string'?form.slice(0,8):'◆';look.loc=tail(locn)||'abovebar';var big=a(9,'size','size.auto');look.size=isNum(big)?big:tail(big)||'auto';}
+            var tailOnly=a(f==='plot'?10:f==='plotshape'?10:10,'show_last',null);if(isNum(tailOnly)&&tailOnly>0)look.last=Math.trunc(tailOnly);
+          }
           if (typeof val === 'boolean') val = val ? 1 : 0;
           if(transient&&!tick)return null;
           p.v[bar] = isNum(val) ? val : null; if (typeof ttl === 'string') p.title = ttl.slice(0, 40); if (isNum(lw)) p.w = Math.max(1, Math.min(4, lw));
-          if (typeof sty === 'string') { if (/histogram|columns|area/.test(sty)) p.hist = true; if (/circles|cross/.test(sty)) p.dots = true; }
+          if (typeof sty === 'string') { if (opts.openScripts ? /histogram|columns/.test(sty) : /histogram|columns|area/.test(sty)) p.hist = true; if (/circles|cross/.test(sty)) p.dots = true; }
           if (okCol(col)) { if (p.color == null) p.color = col; else if (col !== p.color && !p.cols) { p.cols = new Array(n).fill(p.color); } if (p.cols) p.cols[bar] = col; }
           return {ref:out.plots.indexOf(p),plotRef:true}; }
         case 'alert': case 'alertcondition': {
@@ -3820,8 +3831,9 @@ globalThis.window=globalThis;
   function cleanOut(r) {
     (r.plots || []).forEach(function (p) { p.color = safeCol(p.color); if (p.cols) p.cols = p.cols.map(function (c) { return c == null ? c : safeCol(c); }); });
     (r.hlines || []).forEach(function (h) { h.color = safeCol(h.color); });
+    if(r.overRows){r.backgroundsOver=Object.keys(r.backgrounds||{}).map(id=>r.overRows[id]===true);delete r.overRows;}
     ['backgrounds','barColors'].forEach(k=>{if(r[k])r[k]=Object.values(r[k]).map(row=>row.map(c=>c==null?null:safeCol(c)));});
-    (r.fills||[]).forEach(f=>{f.color=safeCol(f.color);f.cols=f.cols.map(c=>c==null?null:safeCol(c));});(r.candles||[]).forEach(f=>{f.cols=f.cols.map(c=>c==null?null:safeCol(c));});
+    (r.fills||[]).forEach(f=>{f.color=safeCol(f.color);if(f.grad)f.grad.forEach(g=>{if(g){g[2]=g[2]&&safeCol(g[2]);g[3]=g[3]&&safeCol(g[3]);}});f.cols=f.cols.map(c=>c==null?null:safeCol(c));});(r.candles||[]).forEach(f=>{f.cols=f.cols.map(c=>c==null?null:safeCol(c));});
     (r.plots||[]).forEach(p=>{if(p.textcolor)p.textcolor=safeCol(p.textcolor);});
     (r.linefills||[]).forEach(f=>{f.color=safeCol(f.color);});(r.polylines||[]).forEach(f=>{f.color=safeCol(f.color);f.fill=safeCol(f.fill);});
     (r.tables||[]).forEach(t=>{['bgcolor','framecolor','bordercolor'].forEach(k=>{t[k]=safeCol(t[k]);});Object.values(t.cells).forEach(c=>{c.bgcolor=safeCol(c.bgcolor);c.text_color=safeCol(c.text_color);});});

@@ -1981,14 +1981,14 @@ async function auditSignals(run,bars,options={}){
   // the script as it looks on a chart: candles (an overlay), its lines, levels, colours and drawings, on the last 220 candles
   function pineChart(data,host,bars){
     var P=window.CPPineDraw;if(!P||!bars||!bars.length)return;
-    var rows=P.rowsOf(data,bars),lines=(data.plots||[]).filter(function(p){return !p.hidden;}),wrap=document.createElement('figure');
+    var rows=P.rowsOf(data,bars,true),lines=(data.plots||[]).filter(function(p){return !p.hidden;}),wrap=document.createElement('figure');
     if(!rows.length&&!lines.length&&!(data.hlines||[]).length)return;
     wrap.className='pineChart';wrap.innerHTML='<canvas role="img"></canvas><figcaption class="meta"></figcaption>';host.append(wrap);
     var cv=wrap.firstChild,ctx=cv.getContext('2d'),w=Math.max(280,wrap.clientWidth||600),h=w<520?300:380,dpr=Math.min(3,window.devicePixelRatio||1),css=getComputedStyle(host);
     cv.width=w*dpr;cv.height=h*dpr;cv.style.cssText='width:100%;height:'+h+'px;display:block';ctx.scale(dpr,dpr);
     var to=bars.length,from=Math.max(0,to-(w<520?110:220)),pad=58,room=4,step=(w-pad)/(to-from+room),low=Infinity,high=-Infinity;
     function see(v){if(Number.isFinite(v)){low=Math.min(low,v);high=Math.max(high,v);}}
-    for(var i=from;i<to;i++){if(data.overlay){see(bars[i].low);see(bars[i].high);}lines.forEach(function(p){if(!data.overlay||Math.abs(p.v[i]/bars[i].close-1)<.2)see(p.v[i]);});}
+    for(var i=from;i<to;i++){if(data.overlay){see(bars[i].low);see(bars[i].high);}lines.forEach(function(p){if(p.look&&(/^(?:top|bottom)$/.test(p.look.loc)||p.look.over&&!data.overlay))return;if(p.hist)see(p.look&&p.look.base||0);if(!data.overlay||Math.abs(p.v[i]/bars[i].close-1)<.2)see(p.v[i]);});}
     if(!data.overlay){(data.hlines||[]).forEach(function(l){see(l.price);});var span=P.prices(rows);if(span&&!lines.length){see(span.minValue);see(span.maxValue);}}
     if(!(high>low)){if(!Number.isFinite(low))return wrap.remove();high=low+Math.abs(low||1)*.01;low-=Math.abs(low||1)*.01;}
     var gap=(high-low)*.06;low-=gap;high+=gap;
@@ -1999,12 +1999,6 @@ async function auditSignals(run,bars,options={}){
     ctx.save();ctx.beginPath();ctx.rect(0,0,w-pad,h);ctx.clip();
     if(data.overlay)for(i=from;i<to;i++){var b=bars[i],up=b.close>=b.open,cx=x(i),bw=Math.max(1,step*.64);ctx.fillStyle=up?'#26a69a':'#ef5350';ctx.fillRect(cx-.5,y(b.high),1,Math.max(1,y(b.low)-y(b.high)));ctx.fillRect(cx-bw/2,Math.min(y(b.open),y(b.close)),bw,Math.max(1,Math.abs(y(b.open)-y(b.close))));}
     (data.hlines||[]).forEach(function(l){ctx.strokeStyle=l.color||ink;ctx.globalAlpha=.7;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(0,y(l.price));ctx.lineTo(w,y(l.price));ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;});
-    lines.forEach(function(p,n){
-      var fall=['#2962ff','#ff9800','#26a69a','#ab47bc','#ef5350','#00bcd4'][n%6],base=y(Math.max(low,Math.min(high,0)));ctx.lineWidth=Math.min(4,p.w||1.5);
-      for(var i=from;i<to;i++){var v=p.v[i];if(!Number.isFinite(v))continue;var col=(p.cols&&p.cols[i])||p.color||fall;ctx.strokeStyle=ctx.fillStyle=col;
-        if(p.hist)ctx.fillRect(x(i)-step*.32,Math.min(y(v),base),Math.max(1,step*.64),Math.max(1,Math.abs(y(v)-base)));
-        else if(p.dots){ctx.beginPath();ctx.arc(x(i),y(v),Math.max(2,Math.min(4,step*.4)),0,7);ctx.fill();}
-        else if(i>from&&Number.isFinite(p.v[i-1])){ctx.beginPath();ctx.moveTo(x(i-1),y(p.v[i-1]));ctx.lineTo(x(i),y(v));ctx.stroke();}}});
     ctx.restore();P.paint(ctx,w-pad,h,rows,bars,axis,series,'over');
     var words=(data.name||'Script')+' · last '+(to-from)+' candles'+(lines.length?' · '+lines.length+(lines.length===1?' line':' lines'):'')+(data.drawings&&data.drawings.length?' · '+data.drawings.length+' drawings':'')+(data.tables&&data.tables.length?' · '+data.tables.length+(data.tables.length===1?' table':' tables'):'');
     cv.setAttribute('aria-label',words);wrap.lastChild.textContent=words;
