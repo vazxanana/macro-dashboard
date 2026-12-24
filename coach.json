@@ -57,7 +57,7 @@
   }
  ],
  "decay": {
-  "at": "2026-12-24T00:01:40.000Z",
+  "at": "2026-12-24T06:01:12.000Z",
   "v": 1,
   "baseAt": "2026-11-11T22:19:46.138Z",
   "financing": {
@@ -455,9 +455,9 @@
     "desk": "ICT",
     "live": true,
     "base": "ICT A-setups 2018-26 rebuild, GC/NQ/ES/YM (#526; record in research/edge/sizing/inputs.json)",
-    "n": 227,
+    "n": 264,
     "nLive": 28,
-    "nReplay": 199,
+    "nReplay": 236,
     "nHist": 0,
     "from": 1754596800,
     "to": 1797863400,
@@ -471,9 +471,9 @@
     "roll": {
      "n": 30,
      "W": 30,
-     "exp": 0.08,
-     "t": 0.3,
-     "R": 2.52
+     "exp": 0.07,
+     "t": 0.24,
+     "R": 1.98
     },
     "cusRef": {
      "s": 1.51,
@@ -486,13 +486,13 @@
     },
     "dd": {
      "cur": 3.88,
-     "max": 15.36,
+     "max": 11.95,
      "limit": 53.14,
      "hist": 31.32
     },
     "status": "healthy",
     "why": [
-     "in line with its backtest: last 30 trades +0.08R a trade, CUSUM 1.51 of 16.52"
+     "in line with its backtest: last 30 trades +0.07R a trade, CUSUM 1.51 of 16.52"
     ]
    },
    {
@@ -545,10 +545,10 @@
   ],
   "decaying": [],
   "watch": [],
-  "slot": "2026-12-24T00"
+  "slot": "2026-12-24T06"
  },
  "book": {
-  "at": "2026-12-24T00:01:40.000Z",
+  "at": "2026-12-24T06:01:12.000Z",
   "v": 1,
   "label": "paper comparison, no live change",
   "from": "2026-11-04",
@@ -578,27 +578,27 @@
    "note": "Expect the clean-half numbers, not the 2018-26 ones: a Sharpe of about 0.3 a year and drawdowns of about 81-189R at this book's budget of 9R (9-21R per 1R of budget)."
   },
   "cost": "after costs: trades.json Rnet; ICT the CME micro round trip (digest.mjs merNet / ictNet)",
-  "nTrades": 75,
-  "nDays": 27,
-  "ictReplay": 22,
+  "nTrades": 64,
+  "nDays": 25,
+  "ictReplay": 11,
   "ictForward": 28,
   "live": {
-   "R": 9.51,
-   "dd": 10.85,
-   "ddCur": 1.66,
-   "sharpe": 1.64,
+   "R": 17.18,
+   "dd": 11.54,
+   "ddCur": 1.2,
+   "sharpe": 3.08,
    "worstDay": -4.06,
    "bestDay": 11.63
   },
   "proposed": {
-   "R": 22.58,
-   "dd": 18.44,
-   "ddCur": 2.99,
-   "sharpe": 2.17,
+   "R": 36.39,
+   "dd": 19.69,
+   "ddCur": 2.17,
+   "sharpe": 3.57,
    "worstDay": -7.3,
    "bestDay": 20.94
   },
-  "diff": 13.07,
+  "diff": 19.21,
   "corr": 1,
   "byIdea": [
    {
@@ -691,11 +691,11 @@
     "desk": "ICT",
     "gold": false,
     "streams": 1,
-    "n": 50,
+    "n": 39,
     "w": 0.2,
     "m": 1.8,
-    "live": 8.88,
-    "prop": 15.99
+    "live": 16.55,
+    "prop": 29.8
    },
    {
     "id": "other",
@@ -713,225 +713,209 @@
   "days": [
    {
     "d": "2026-11-04",
-    "n": 11,
-    "live": -1.72,
-    "prop": -0.96,
-    "cumLive": -1.72,
-    "cumProp": -0.96
+    "n": 10,
+    "live": 3.523,
+    "prop": 8.477,
+    "cumLive": 3.523,
+    "cumProp": 8.477
    },
    {
     "d": "2026-11-05",
     "n": 3,
-    "live": 9.8,
-    "prop": 17.639,
-    "cumLive": 8.08,
-    "cumProp": 16.679
+    "live": 10.017,
+    "prop": 18.031,
+    "cumLive": 13.54,
+    "cumProp": 26.508
    },
    {
     "d": "2026-11-09",
     "n": 1,
-    "live": 1.416,
-    "prop": 2.548,
-    "cumLive": 9.495,
-    "cumProp": 19.228
+    "live": 1.296,
+    "prop": 2.333,
+    "cumLive": 14.836,
+    "cumProp": 28.841
    },
    {
     "d": "2026-11-10",
-    "n": 5,
-    "live": 0.893,
-    "prop": 3.853,
-    "cumLive": 10.388,
-    "cumProp": 23.081
+    "n": 4,
+    "live": 1.365,
+    "prop": 4.703,
+    "cumLive": 16.201,
+    "cumProp": 33.544
    },
    {
     "d": "2026-11-11",
-    "n": 2,
-    "live": -1.793,
-    "prop": -3.227,
-    "cumLive": 8.595,
-    "cumProp": 19.853
+    "n": 1,
+    "live": -1.016,
+    "prop": -1.829,
+    "cumLive": 15.185,
+    "cumProp": 31.715
    },
    {
     "d": "2026-11-12",
-    "n": 2,
-    "live": -1.757,
-    "prop": -2.082,
-    "cumLive": 6.838,
-    "cumProp": 17.772
+    "n": 1,
+    "live": -1,
+    "prop": -0.72,
+    "cumLive": 14.185,
+    "cumProp": 30.995
    },
    {
     "d": "2026-11-13",
     "n": 3,
     "live": -0.671,
     "prop": -1.207,
-    "cumLive": 6.168,
-    "cumProp": 16.565
+    "cumLive": 13.514,
+    "cumProp": 29.788
    },
    {
     "d": "2026-11-17",
-    "n": 3,
-    "live": -1.18,
-    "prop": -2.124,
-    "cumLive": 4.988,
-    "cumProp": 14.44
+    "n": 2,
+    "live": -2.035,
+    "prop": -3.663,
+    "cumLive": 11.479,
+    "cumProp": 26.125
    },
    {
     "d": "2026-11-18",
     "n": 2,
     "live": -2.027,
     "prop": -3.648,
-    "cumLive": 2.961,
-    "cumProp": 10.792
+    "cumLive": 9.452,
+    "cumProp": 22.477
    },
    {
     "d": "2026-11-19",
     "n": 1,
     "live": -0.51,
     "prop": -0.918,
-    "cumLive": 2.451,
-    "cumProp": 9.874
+    "cumLive": 8.942,
+    "cumProp": 21.559
    },
    {
     "d": "2026-11-20",
     "n": 2,
     "live": -2.046,
     "prop": -3.682,
-    "cumLive": 0.405,
-    "cumProp": 6.191
-   },
-   {
-    "d": "2026-11-27",
-    "n": 1,
-    "live": 1.315,
-    "prop": 2.367,
-    "cumLive": 1.72,
-    "cumProp": 8.558
+    "cumLive": 6.896,
+    "cumProp": 17.876
    },
    {
     "d": "2026-12-02",
-    "n": 2,
-    "live": -0.951,
-    "prop": -1.711,
-    "cumLive": 0.769,
-    "cumProp": 6.847
+    "n": 1,
+    "live": -1.008,
+    "prop": -1.814,
+    "cumLive": 5.889,
+    "cumProp": 16.062
    },
    {
     "d": "2026-12-03",
     "n": 4,
     "live": -1.228,
     "prop": -2.21,
-    "cumLive": -0.458,
-    "cumProp": 4.637
+    "cumLive": 4.661,
+    "cumProp": 13.852
    },
    {
     "d": "2026-12-04",
     "n": 10,
     "live": 11.632,
     "prop": 20.937,
-    "cumLive": 11.174,
-    "cumProp": 25.575
-   },
-   {
-    "d": "2026-12-07",
-    "n": 2,
-    "live": -1.537,
-    "prop": -2.767,
-    "cumLive": 9.636,
-    "cumProp": 22.808
+    "cumLive": 16.293,
+    "cumProp": 34.79
    },
    {
     "d": "2026-12-08",
     "n": 1,
     "live": 0.925,
     "prop": 1.665,
-    "cumLive": 10.561,
-    "cumProp": 24.473
+    "cumLive": 17.218,
+    "cumProp": 36.455
    },
    {
     "d": "2026-12-09",
-    "n": 2,
-    "live": -1.523,
-    "prop": -2.742,
-    "cumLive": 9.038,
-    "cumProp": 21.731
+    "n": 1,
+    "live": -1.014,
+    "prop": -1.826,
+    "cumLive": 16.204,
+    "cumProp": 34.629
    },
    {
     "d": "2026-12-10",
-    "n": 2,
-    "live": -1.009,
-    "prop": -1.817,
-    "cumLive": 8.029,
-    "cumProp": 19.914
+    "n": 1,
+    "live": -0.503,
+    "prop": -0.905,
+    "cumLive": 15.701,
+    "cumProp": 33.724
    },
    {
     "d": "2026-12-11",
     "n": 2,
     "live": 1.817,
     "prop": 3.271,
-    "cumLive": 9.846,
-    "cumProp": 23.185
+    "cumLive": 17.518,
+    "cumProp": 36.995
    },
    {
     "d": "2026-12-14",
     "n": 3,
     "live": -4.058,
     "prop": -7.304,
-    "cumLive": 5.788,
-    "cumProp": 15.881
+    "cumLive": 13.461,
+    "cumProp": 29.691
    },
    {
     "d": "2026-12-15",
     "n": 1,
     "live": -0.171,
     "prop": -0.308,
-    "cumLive": 5.617,
-    "cumProp": 15.573
+    "cumLive": 13.289,
+    "cumProp": 29.383
    },
    {
     "d": "2026-12-16",
     "n": 1,
     "live": 0.21,
     "prop": 0.378,
-    "cumLive": 5.827,
-    "cumProp": 15.951
+    "cumLive": 13.499,
+    "cumProp": 29.761
    },
    {
     "d": "2026-12-17",
     "n": 2,
     "live": 0.418,
     "prop": 0.753,
-    "cumLive": 6.245,
-    "cumProp": 16.704
+    "cumLive": 13.918,
+    "cumProp": 30.514
    },
    {
     "d": "2026-12-18",
     "n": 4,
     "live": 4.472,
     "prop": 8.049,
-    "cumLive": 10.717,
-    "cumProp": 24.753
+    "cumLive": 18.389,
+    "cumProp": 38.563
    },
    {
     "d": "2026-12-21",
     "n": 2,
     "live": -0.205,
     "prop": -0.37,
-    "cumLive": 10.511,
-    "cumProp": 24.383
+    "cumLive": 18.184,
+    "cumProp": 38.193
    },
    {
     "d": "2026-12-22",
     "n": 1,
     "live": -1,
     "prop": -1.8,
-    "cumLive": 9.511,
-    "cumProp": 22.583
+    "cumLive": 17.184,
+    "cumProp": 36.393
    }
   ],
-  "slot": "2026-12-24T00"
+  "slot": "2026-12-24T06"
  },
  "expect": {
-  "at": "2026-12-24T00:01:40.000Z",
+  "at": "2026-12-24T06:01:12.000Z",
   "v": 1,
   "baseAt": "2026-11-12T09:34:49.973Z",
   "rule": "expectations only: nothing here changes a rule, a size or a filter; the owner decides",
@@ -1661,10 +1645,10 @@
    }
   ],
   "out": [],
-  "slot": "2026-12-24T00"
+  "slot": "2026-12-24T06"
  },
  "forward": {
-  "at": "2026-12-24T00:01:40.000Z",
+  "at": "2026-12-24T06:01:12.000Z",
   "v": 1,
   "label": "protocol adopted by the owner, 12 Nov 2026 (decision 43)",
   "decision": 43,
@@ -1708,7 +1692,7 @@
    "ddMarked": 1,
    "firstAt": 1794491160,
    "lastAt": 1794491160,
-   "months": 1.38,
+   "months": 1.39,
    "from": "2026-11-12",
    "path": [
     [
@@ -1718,10 +1702,10 @@
    ]
   },
   "band": {
-   "months": 1.379914822419956,
-   "p5": -1.68,
+   "months": 1.3881177275838468,
+   "p5": -1.69,
    "p50": 0.28,
-   "p95": 3.96,
+   "p95": 3.98,
    "clamp": false,
    "where": "inside",
    "show": 12
@@ -2287,7 +2271,7 @@
   "alerts": [
    "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 54 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
   ],
-  "slot": "2026-12-24T00"
+  "slot": "2026-12-24T06"
  },
  "ledger": [
   {
@@ -3582,10 +3566,10 @@
     "deltaR": 0,
     "shrunk": 0,
     "pPos": 0.5,
-    "days": 19,
+    "days": 19.25,
     "status": "running",
     "why": "trade the overlap session (challenger) vs skip the overlap session (champion): 0 of 20 disagreeing forward signals so far, challenger +0.00R against the champion.",
-    "at": "2026-12-24T00:01:40.000Z"
+    "at": "2026-12-24T06:01:12.000Z"
    },
    "d30": {
     "due": "2027-01-04T00:01:18.000Z"
@@ -3678,7 +3662,7 @@
    }
   }
  ],
- "ledgerSlot": "2026-12-24T00",
+ "ledgerSlot": "2026-12-24T06",
  "ledgerSince": "2026-11-07T20:36:23.000Z",
  "date": "2026-12-24",
  "at": "2026-12-24T00:01:40.000Z",
@@ -3810,7 +3794,7 @@
    "Against the D1 trend (7×): Favour trades with the D1 trend, or demand more reward:risk against it."
   ]
  },
- "fslot": "2026-12-24T00",
+ "fslot": "2026-12-24T06",
  "notes": [
   "No change today: not enough evidence to move a rule."
  ],
