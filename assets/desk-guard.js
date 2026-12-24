@@ -114,7 +114,16 @@ ${!(b.demo || b.live) ? '' : `<details${open ? ' open' : ''}><summary>How to fix
 
   let last = null, drawn = 0, timer = 0;
   function placeRisk(e) { const small = root.matchMedia && root.matchMedia('(max-width: 640px)').matches, ps = $('ps-home'), hero = D.querySelector('#hs-home .hz-hero'); if (small && ps) ps.after(e); else if (hero) hero.after(e); else $('v-home').appendChild(e); }
+  // for the companion on every page (assets/pet-desk.js): which markets are held and on which side, on this device; no size, price or account
+  const KEY = [[/^(XAU|GOLD)/, 'xau'], [/^(XAG|SILVER)/, 'xag'], [/^(NAS|USTEC|US100|NDX)/, 'nas100'], [/^(SPX|US500|SP500)/, 'spx500'], [/^(US30|DJ)/, 'us30'], [/^(DE40|GER40|DAX)/, 'de40'], [/^UK100/, 'uk100'], [/^(JP225|JPN225)/, 'jp225'], [/^(BTC|ETH|SOL)USD/, 'crypto']];
+  const keyOf = (s) => { const t = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), k = KEY.find(([re]) => re.test(t)); return k ? (k[1] === 'crypto' ? t.slice(0, 3).toLowerCase() : k[1]) : t.slice(0, 6).toLowerCase(); };
+  function hold() {
+    try { const u = JSON.parse(localStorage.getItem('ms-acct') || 'null'), A = (last && last.accounts) || []; if (!u || !u.u || (A.length && A.every((a) => a.error))) return;
+      const L = new Map(); for (const a of A) for (const p of a.positions || []) if (p.side === 'buy' || p.side === 'sell') L.set(keyOf(p.symbol) + p.side, [keyOf(p.symbol), p.side]);
+      localStorage.setItem('mxHeld', JSON.stringify({ u: u.u, at: Date.now(), list: [...L.values()].slice(0, 30) })); } catch (e) {}
+  }
   function drawRisk() {
+    hold();
     drawn = Date.now(); const r = risk(last && last.linked !== false ? last.accounts : []);
     const e = put('dg-risk', 'section', (x) => { x.className = 'adm'; x.setAttribute('aria-labelledby', 'dg-r-t'); placeRisk(x); });
     if (!r.list.length) { e.hidden = true; return; }

@@ -438,7 +438,7 @@ async function start(){
   const free=([dx,dy])=>{const l=h.left+dx,t=h.top+dy;if(l<4||l+h.width>innerWidth-4||t<72||t+h.height>innerHeight-4)return false;
    for(let i=0;i<=8;i++)for(const y of [t-2,t+h.height/2,t+h.height+2])for(const e of document.elementsFromPoint(l+h.width*i/8,Math.min(innerHeight-1,y)))if(!root.contains(e)&&e.closest(CONTROL))return false;return true;};
   const s=spots.find(free);if(s&&(s[0]||s[1]))heads.style.translate=s[0]+'px '+s[1]+'px';};
- const reseat=()=>{clearTimeout(seatTimer);if(!heads.hidden)seatTimer=setTimeout(seat,160);};addEventListener('scroll',reseat,{capture:true,passive:true});addEventListener('resize',reseat);
+ const reseat=()=>{clearTimeout(seatTimer);if(!heads.hidden)seatTimer=setTimeout(seat,160);};addEventListener('scroll',reseat,{capture:true,passive:true});addEventListener('resize',reseat);addEventListener('ms:seat',reseat);
  new MutationObserver(seat).observe(heads,{attributes:true,attributeFilter:['hidden'],childList:true});
  heads.onclick=()=>{const item=headsItem;heads.hidden=true;if(!item){toggle(true);vault?.showChat();return;}toggle(true);vault?.showChat();message('assistant',item.detail,false);const said=log.lastElementChild?.querySelector('span');if(said)layOut(said,item.detail);};
  async function lookAhead(){
@@ -456,7 +456,7 @@ async function start(){
  const tuck=()=>{if(!panel.hidden)return;clearTimeout(tucked);root.dataset.tuck='true';tucked=setTimeout(()=>{delete root.dataset.tuck;},700);};
  addEventListener('scroll',tuck,{passive:true,capture:true});
  // Revalidate the identity if the page is restored from the back-forward cache.
- function dispose(){disposed=true;clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);clearTimeout(seatTimer);removeEventListener('scroll',reseat,{capture:true});removeEventListener('resize',reseat);shortWindow.removeEventListener('change',placeCommands);planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
+ function dispose(){disposed=true;clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);clearTimeout(seatTimer);removeEventListener('scroll',reseat,{capture:true});removeEventListener('resize',reseat);removeEventListener('ms:seat',reseat);shortWindow.removeEventListener('change',placeCommands);planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
  window.addEventListener('pagehide',e=>{
   planning?.abort();clearBacktest();
   if(e.persisted){identityReady=false;root.hidden=true;}

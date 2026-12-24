@@ -2,8 +2,8 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { createRequire } from 'node:module';
 const T = createRequire(import.meta.url)('../assets/toolbox.js'), big = (id, v, at) => T.calc(id, v || {}, at).big, row = (id, v, k) => T.calc(id, v).rows.find((r) => r[0].startsWith(k))[1];
 
-test('14 tools, each with an answer from its own example', () => {
-  assert.equal(T.TOOLS.length, 14); assert.equal(new Set(T.TOOLS.map((t) => t.id)).size, 14);
+test('15 tools, each with an answer from its own example', () => {
+  assert.equal(T.TOOLS.length, 15); assert.equal(new Set(T.TOOLS.map((t) => t.id)).size, 15);
   for (const t of T.TOOLS) { const r = T.calc(t.id, {}); assert.ok(!r.error && r.big && Array.isArray(r.rows), t.id); assert.doesNotMatch(JSON.stringify(r), /NaN|Infinity|undefined/, t.id); }
 });
 test('every tool draws a picture and compares, with finite numbers, and the marked row is yours', () => {

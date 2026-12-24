@@ -1277,7 +1277,8 @@
     if(!m)return 'Place target and stop on the correct sides of entry.';
     if(m.qty==null)return (positionContract(cx).rateTo?'The conversion rate is loading. ':'')+'Enter a quote-to-account conversion rate to show size and balances.';
     const money=(v)=>v.toLocaleString(undefined,{maximumFractionDigits:2})+(m.currency?' '+m.currency:'');
-    return `Qty ${m.qty.toFixed(m.precision)} · Reward/risk ${m.rr.toFixed(2)} · At target ${money(m.targetBalance)} · At stop ${money(m.stopBalance)}`+(m.capped?` · Leverage ${d.posLeverage} limits the size: ${money(m.loss)} at risk, not ${money(m.riskBudget)}`:'');
+    const TL=window.TradeLab,mk=cx?.market?.(),c=TL&&mk?TL.cost({mk,side:d.type==='sp'?'sell':'buy',entry:d.p1,stop:d.sl,risk:m.loss}):null,real=c?' · '+TL.costLine(c,!m.currency||m.currency==='USD'?'$':m.currency+' '):'';
+    return `Qty ${m.qty.toFixed(m.precision)} · Reward/risk ${m.rr.toFixed(2)} · At target ${money(m.targetBalance)} · At stop ${money(m.stopBalance)}`+(m.capped?` · Leverage ${d.posLeverage} limits the size: ${money(m.loss)} at risk, not ${money(m.riskBudget)}`:'')+real;
   }
   function drawingVisibilityPanel(d,cx,locked){
     const options=cx?.intervals?.()||[];

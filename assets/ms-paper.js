@@ -236,6 +236,7 @@
         <label>Stop <input id="pp-sl" inputmode="decimal" value="${D.stop}" aria-label="Stop price"></label>
         <label>Target <input id="pp-tp" inputmode="decimal" value="${D.target ?? ''}" placeholder="none" aria-label="Target price, empty for none"></label>
         <span class="pp-dsum">Risk ${money(risk$)} (${S.risk}%) · ${esc(sizeText(H().insts[mk], u, e))}${rr != null ? ` · R:R ${rr.toFixed(2)}` : ''}</span>
+        <span class="pp-dsum pp-real">${root.TradeLab ? esc((root.TradeLab.costLine(root.TradeLab.cost({ mk, side: D.side, entry: e, stop: D.stop, risk: risk$ })) || '').replace(/^Costs/, 'At a broker this costs')) : ''}</span><span class="pp-dsum pp-ag" id="pp-ag" aria-live="polite">${esc(AG.k === agKey(mk, e) ? AG.t : '')}</span>
         <button type="button" class="pp-go ${D.side}" id="pp-place">Place ${D.side}</button><button type="button" class="pp-q" id="pp-cancel">Cancel</button></div>`; })() : '';
     const rows = S.acct.positions.map((p) => { const cur = pxOf(p.mk), pl = cur > 0 ? BT().pnl(p, cur) : null, R = cur > 0 ? (cur - p.entry) * (p.side === 'buy' ? 1 : -1) / p.r0 : null;
       return `<tr><td><b>${esc(label(p.mk))}</b> <span class="pp-s ${p.side}">${p.side}</span></td><td class="n">${fp(p.entry, p.mk)}</td>
@@ -265,7 +266,16 @@
         <div class="pp-foot"><button type="button" class="pp-q" id="pp-csv"${T.length ? '' : ' disabled'}>Download CSV</button><button type="button" class="pp-q" id="pp-reset">Reset account</button><small>Started ${esc(new Date(S.made * 1000).toLocaleDateString())} with ${money(S.start)}. Positions are checked on each closed 1-minute candle.</small></div>
       </div>`;
     if (keep) { const f = el.querySelector(keep); if (f) { try { f.focus({ preventScroll: true }); if (f.tagName === 'INPUT') f.select(); } catch (e) {} } }
-    lines(); live(fl, eq); home();
+    lines(); live(fl, eq); home(); argue();
+  }
+  // the companion argues against the trade being set up, from the desk's own figures (assets/pet-desk.js); silent when it cannot read them
+  let AG = { k: '', t: '' };
+  function agKey(mk, e) { return D ? [mk, D.side, D.stop, D.target, D.at != null ? D.at : Math.round(e / (Math.abs(e - D.stop) || 1))].join('|') : ''; }
+  async function argue() {
+    if (D) root.dispatchEvent(new Event('ms:seat'));   // the companion's note moves off the ticket
+    const P = root.AureumPetDesk; if (!D || !P || !P.against) return; const mk = H().key, e = D.at != null ? D.at : livePx(), k = agKey(mk, e); if (AG.k === k) return; AG = { k, t: '' };
+    let L = null; try { L = await P.against({ market: mk, side: D.side, entry: e, stop: D.stop, target: D.target }); } catch (er) { return; }
+    if (AG.k !== k || !L) return; AG.t = L.length ? 'Against it: ' + L.slice(0, 2).join(' ') : ''; const el = $('pp-ag'); if (el) el.textContent = AG.t;
   }
   function live(fl, eq) {
     try { home(); } catch (e) {}
