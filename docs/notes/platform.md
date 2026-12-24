@@ -1742,6 +1742,12 @@ Tests: `tests/typed-numbers.test.mjs`.
   `cloudflare/src/studio-room.mjs` passes the connection messages. No new binding or migration, no video bill (rule 5).
 - **Who**: the owner hosts; anyone with the link `/studio?room=<code>` joins, signed in or not (owner, 24 Dec 2026: "Anyone with link can join they don't need to have an account"). Without an account they write a name; the host sees "no account" beside it. Removing them also keeps out others without an account from the same network until the session ends (a keyed mark of the address, never the address). 60 tries in ten minutes a network. Six guests at most: the host's upload carries one copy each
   (up to 8 Mbit/s, 24 in all). Anyone may record their own screen. The older live room of Charts Pro (`/pro?live=1`) is unchanged.
+- **The door** (owner, 24 Dec 2026: "Do it", to a waiting room, mute buttons and one link): a guest waits until the host lets them in, one by one or all; the host sees who has no account. The room holds them (`wait` in
+  `studio-room.mjs`), so a changed page gets no picture, chat or class name. Whoever was let in comes back by themselves after a reload or a deploy, until the session ends. "No" keeps that person out until then. Twenty wait at most, eight from one network.
+  On by default; "I let each person in" in the settings turns it off (`studio-door` in the browser). A host's page from before the door says nothing about it and is treated as off.
+- **One link** (`studio/link.json` in the private store, `api/studio.js`): the owner's code is the same on every computer and for every class, and shows before going live. "Make a new link" replaces it, not while live. If the store cannot
+  be reached the class opens with a link of its own. As the room is the same each time, `end()` leaves nothing for the next class; a class nobody ended is cleared when the host comes back more than two hours later.
+- **Mute** (one guest, or everyone): the host's browser stops the voice at once, for the class and the recording, and the guest's page turns the microphone off and says so. They can unmute.
 - **Look**: an app, not a page (owner, 23 Dec 2026: "Improve the design to look like an app"). The window is filled once and only the parts scroll: the screen, one bar of icon buttons under it, one side panel
   for people and chat, and a switch between Live and Recordings (cards with a picture taken at the start). On a phone the picture is on top and the buttons are at the thumb. Icons are masks (`--i-*` in `studio.html`);
   a button shows a short word and carries its whole name in `aria-label` (`name()`).
@@ -1804,8 +1810,8 @@ Tests: `tests/typed-numbers.test.mjs`.
   recording can be paused (chat in the pause is not kept) and played faster (ideas: Loom, BigBlueButton).
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
-- **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 129 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **What the room stores**: only the people the host let in and the accounts the host removed, until the session ends or a day at most.
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 144 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
 
 ## Studio: nothing typed is lost, and an invitation survives signing in (23 Dec 2026)
