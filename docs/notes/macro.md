@@ -1597,3 +1597,57 @@ Tests: `tests/late-reports.test.mjs`.
 
 ## The US table names a month that has no figure (23 Dec 2026)
 - US prices were not collected in October 2025, so CPI and core CPI have no yearly change for October 2026. The US economy table (`assets/us-economy.js`, Markets and the Macro desk) put September under "Before" beside a November figure without saying so. It names the month now (`gapped`), with a line below the table.
+
+## The strategist skips 25 December and 1 January, and says why the composite votes against its percentage (24 Dec 2026)
+- `targetDay` (`council/macro.mjs`) skipped weekends only. The candle of 25 December and of 1 January is about an hour long (the evening
+  reopen), yet it got a full day's forecast (gold ±1.38% on 25 Dec 2026) that was then graded. Those two dates are skipped now: on 24 Dec 2026
+  the forecast is for Monday 28 December. Entries already in the log are left as they are, and the replay is unchanged.
+- The "Macro composite" driver could read "55% gold-supportive" and still count against gold, because rising real yields with a strong dollar
+  overrule its percentage. Its line now says so. The vote itself, the weights and every number are unchanged.
+
+## A dated call counts the close of the day it was made (24 Dec 2026)
+- `resolveCall` (`council/outlook.mjs`) read only the closes after the issue date. A call is made during its issue day, from the close before, and its
+  odds count that day as the first session; the page (`callStatus`) already said "already happened" for it. So "gold closes at or above X on some day"
+  could be reached on the issue day and still be scored as missed. The issue day's close counts now.
+- Measured on the 113 gold calls scored so far: two results differ (both made on 9 Nov 2026: the $4,100 touch happened and was scored false; H1 of that
+  week was scored true though its guard was hit first). The record is append-only, so those two stay as they were scored; calls scored from now on use the
+  corrected rule.
+- Week ahead: the gotobi rule said the demo account runs it. That job opens nothing since 4 Dec 2026, and the line now says so.
+
+## Macro desk: funding against the range, and what would change a view (24 Dec 2026)
+- The funding line always said "inside the Fed's range". SOFR and fed funds are now each placed above, inside or below it (SOFR can trade
+  over the range at year end). SOFR is compared with the reserve rate of its own day: FRED carries that rate days ahead.
+- The Bank of Japan's decision is dated by the day it comes out (22 Jan), not New York's evening before.
+- Briefing: "flat 7 bp" reads "little changed (+7 bp)"; after a rise in real yields the thing that would change the view is a fall, not a
+  further rise; the 2-year's note on EUR/USD follows its direction; the Gold Macro Score is no longer dated in the future.
+- Morning report: a US holiday line no longer carries the calls' scoring rule.
+
+## The CFTC's positioning report comes out twice a week (24 Dec 2026)
+Since 16 Dec 2026 the CFTC publishes the Commitments of Traders on Wednesday (Monday's positions) and Friday (Wednesday's); press
+release 9336-26. The code took each report as one week, so "on the week" was a two-day change and "4 weeks" about two and a half. On
+the file of 24 Dec sterling read "big buying this week" (+11,737, z 1.57) while the week's change was −1,956; the Canadian dollar
+had a false flow signal too, and the S&P 500 read −17,907 for +52,594.
+- `council/cot.mjs` `weekBack` / `weeklyRows`: a report is compared with the one closest to a week before it. Percentiles, flow z, the
+  four-week change and the small charts count one report a week. The second report of a week (`mid`) is shown and never tested. On
+  the 4,554 weekly rows before 14 Dec every feature is unchanged, so the study's numbers stand. The strategist's and the veteran's own
+  gold rows (`council/macro.mjs`, `veteran.mjs`) use the same helper; `publicLag` = 3 days for the new schedule, 4 before.
+- The other markets' card (`council/positioning.mjs`) reads the same functions (peso on the week: −47,903, not −8,656).
+- Veteran: a speech, press conference or statement has no "print" to wait for (`noNumber`); a flat real-yield channel "turns against
+  gold", it does not "end the support"; a release whose number was never captured says "no print on file" after 48 hours.
+- The calendar feed carries no actual, so none of the 82 captured releases had a first print: see "First prints from FRED".
+
+- Trade review: a stream over ten markets is "Replica", not "Gold replica". Data health: missing cTrader keys are said in words.
+
+## First prints from FRED, and GDP read from the right quarter (24 Dec 2026)
+Three faults in how the results of US releases were read.
+- **No release ever got its result.** The calendar feed carries no "actual", so all 82 captured releases stayed without a first print.
+  `council/veteran.mjs` `attachPrints` now takes the main US ones (CPI and core CPI m/m, core PCE, jobs, unemployment, earnings, PPI,
+  retail sales, GDP, the Fed's rate) from the FRED series already on file, once, within 48 hours, and only from a read made after the
+  release (`redfolder.mjs` `printOf`). Other countries, y/y figures and ISM still say "no print on file".
+- **GDP.** The November and December estimates were looked up in the fourth quarter instead of the third: empty at first, then the next
+  quarter's number. A GDP estimate or a policy rate read before its release no longer counts as its result.
+- **Core PCE of November** rose 0.2458 %, published as 0.2 %; the nowcast file says 0.25 and rounding that again gave 0.3, a false hit in
+  the prep record and wrong "exact" marks in the source record. `printed1` lets the index settle a second decimal of 5; the stored
+  record's rounding is corrected at the next run, its value never changes.
+- The release series are read twice a day (the second time from 15:00 UTC) so a 13:30 release shows the same day. Free data, 10 small files.
+- A jobs surprise is in thousands ("+30K"), not "pp".

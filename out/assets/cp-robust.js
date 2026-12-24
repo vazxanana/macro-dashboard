@@ -24,7 +24,7 @@
     if (own) {
       const sg = s.rule === 'signals' ? last.sigs : ST.RULES[s.rule].sig(B, s.p), one = (x, g) => { const r = ST.run(B, x, g); return r.error ? null : rs(r.trades); };
       const late = one({ ...s, rule: 'signals' }, [0].concat(sg.slice(0, -1))); if (late) add('Every entry one candle late', late, 'you were slow, or the alert was');
-      const d = 0.05, thru = ST.run(B, { ...s, targetR: Math.min(20, s.targetR + d) }, s.rule === 'signals' ? sg : undefined); if (!thru.error) add('A target only touched does not fill', thru.trades.filter((t) => fin(t.R)).map((t) => (t.why === 'target' ? t.R - d : t.R)), 'price must go a little past your limit order');
+      const d = 0.05, thru = ST.run(B, { ...s, targetR: Math.min(20, s.targetR + d) }, s.rule === 'signals' ? sg : undefined); if (!thru.error) add('A target only touched does not fill', thru.trades.filter((t) => fin(t.R)).map((t) => (t.why === 'target' && t.exit === t.target ? t.R - d * (t.partial ? 1 - s.partialPct / 100 : 1) : t.R)), 'price must go a little past your limit order');
     }
     const k = Math.max(1, Math.round(base.length * 0.05)), S = base.slice().sort((a, b) => b - a); add(k === 1 ? 'Without its best trade' : 'Without its best ' + k + ' trades', S.slice(k), 'does it live from a few lucky ones?');
     const r = rnd(20261222), tot = []; for (let q = 0; q < 500; q++) { let t = 0; for (const x of base) if (r() >= 0.2) t += x; tot.push(t); } tot.sort((a, b) => a - b); rows.push({ label: 'One trade in five missed', why: 'the bad case: one time in twenty it is this or worse', n: Math.round(base.length * 0.8), total: tot[25], mean: tot[25] / Math.round(base.length * 0.8) });

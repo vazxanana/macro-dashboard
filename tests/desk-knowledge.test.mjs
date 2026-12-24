@@ -44,3 +44,14 @@ test('headlines go to the currencies they are about, newest first, capped', () =
 test('only bitcoin carries the halving reading in its profile', () => {
   assert.ok(K.profile('btc', '2026-12-09').halving.daysSince > 0); assert.equal(K.profile('USD').halving, undefined);
 });
+
+test('a name counts only as a whole word: France is not the franc, Goldman is not gold', () => {
+  for (const t of ['France budget vote fails', 'San Francisco opens a new port', 'Franchise sales slump', 'Goldman Sachs cuts its target', 'Golden Globes', 'Pounded by storms']) assert.deepEqual(K.currenciesIn(t), [], t);
+  const on = { 'Swiss franc firms': 'CHF', "Japan's exports rise": 'JPY', 'Japanese wages rise': 'JPY', 'Australian jobs beat': 'AUD', 'German Ifo falls': 'EUR', 'UK CPI rises': 'GBP', 'U.K. wages cool': 'GBP', 'U.S. inflation cools': 'USD', 'US inflation cools': 'USD', 'Gilts sell off': 'GBP', 'Gold ETF flows turn negative': 'XAU', 'San Francisco Fed president speaks': 'USD', 'Treasuries rally': 'USD' };
+  for (const [t, c] of Object.entries(on)) assert.deepEqual(K.currenciesIn(t), [c], t);
+});
+
+test('a pair written as one word names both of its currencies', () => {
+  assert.deepEqual(K.aboutQuestion('What moves EURUSD?'), ['EUR', 'USD']); assert.deepEqual(K.aboutQuestion('why is gbpjpy falling'), ['GBP', 'JPY']);
+  assert.deepEqual(K.aboutQuestion('xauusd this week'), ['XAU', 'USD']); assert.deepEqual(K.aboutQuestion('btcusd'), ['BTC', 'USD']); assert.deepEqual(K.aboutQuestion('nas100 today'), ['USD']);
+});

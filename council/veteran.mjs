@@ -27,14 +27,14 @@ import path from 'node:path';
 import { injectSection } from './analyst.mjs';
 import { dailyRows, dxyDaily, isoDay } from './macroscore.mjs';
 import { outlook, cotCalls, callsLedger, callsScore, callStatus } from './outlook.mjs';
-import { MARKETS as COT_MARKETS } from './cot.mjs';
+import { MARKETS as COT_MARKETS, weeklyRows, publicLag } from './cot.mjs';
 import { cotMain } from './macro.mjs';
 import { briefing, briefingLines, P_CLAMP, ordinal } from './briefing.mjs';
 import { calibration, applyCalls } from './calibration.mjs';
 import { summary, snapshot, briefDiff, archiveWeek, previousOf, markLevels, markOf, holidaysBetween } from './glance.mjs';
 import { playbooks, playbookLine, P_BAND as EVENT_P_BAND } from './playbook.mjs';
 import { loadBatch, facts as newsFacts, contextFor, ahead as newsAhead, calendarOf } from './news-context.mjs';
-import { build as redfolder, loadInputs as rfInputs, capturedFrom as rfCaptured } from './redfolder.mjs';
+import { printOf, build as redfolder, loadInputs as rfInputs, capturedFrom as rfCaptured } from './redfolder.mjs';
 import { build as weekAhead } from './week-ahead.mjs';
 import { build as weekReview } from './week-review.mjs';
 import { updateFile as prepUpdate } from './prep-record.mjs';
@@ -52,6 +52,9 @@ export function nextGoldEvent(playbook, now) {
   const ahead = (playbook || []).filter((e) => e && e.at && (now == null || Date.parse(e.at) / 1000 >= now));
   return ahead.find((e) => e.country === 'USD') || ahead[0];
 }
+
+// a speech, a press conference or a statement publishes no number: there is no print to wait for and no surprise to score (24 Dec 2026)
+export const noNumber = (title) => /\b(speaks|speech|testif\w*|testimony|press conference|statement|minutes|summary|economic projections|assessment|symposium)\b/i.test(String(title || ''));
 
 export const SKILL_VERSION = '1.8';
 // the batch's own real forecast: October 2026 core CPI m/m, issued 8 Nov 2026 14:12 UTC, resolved by the BLS first print of 10 Nov.
@@ -110,6 +113,15 @@ export function captureExpectations(hist, fc, now) {
   }
   return { hist: H.slice(-300), added };
 }
+// 24 Dec 2026: the calendar feed carries no result, so none of 82 captured releases ever got its first print. The main US ones are
+// taken from the FRED series the strategist reads (redfolder.mjs printOf), only within PRINT_LAG_HOURS of the release, once.
+export function attachPrints(hist, rel, now) {
+  return (hist || []).map((r) => {
+    const t = Date.parse(r.scheduledUtc) / 1000; if (r.firstPrint || !(now > t) || now > t + PRINT_LAG_HOURS * 3600) return r;
+    const value = printOf(rel, r.event, r.country, t); if (value == null) return r;
+    return { ...r, firstPrint: { value, recordedAtUtc: new Date(now * 1000).toISOString(), lagHours: +((now - t) / 3600).toFixed(1), flags: [], source: 'FRED, read after the release' } };
+  });
+}
 // The integrity read of one record before its print is trusted (bls-release-integrity case; first-print coverage study).
 export function releaseCheck(r, S = {}, now = null) {
   if (!r) return null;
@@ -123,9 +135,10 @@ export function releaseCheck(r, S = {}, now = null) {
   const trusted = !!(fp && cons != null && before && !fp.flags.length && act != null);
   // 20 Nov 2026: the country travels with the record (an Australian "Employment Change" read like a US one), and a release whose
   // print was never captured says so once the first-print window has passed, instead of "pending" for good
+  const unit = fp && /K\s*$/i.test(String(fp.value)) ? 'K' : ' pp';   // jobs are counted in thousands, not points
   const missed = !fp && now != null && now > t + PRINT_LAG_HOURS * 3600;
   const out = { event: r.event, country: r.country || null, scheduledUtc: r.scheduledUtc, consensus: ex.consensus ?? null, previous: ex.previous ?? null, firstPrint: fp ? fp.value : null, checks, trusted,
-    surprise: trusted ? +(act - cons).toFixed(3) : null, surpriseNote: missed ? `no first print was captured within ${PRINT_LAG_HOURS} hours of the release: no surprise is scored` : !fp ? 'pending' : trusted ? `print minus the captured expectation ${sg(+(act - cons).toFixed(3), 2, ' pp')}` : 'not scored: the print did not pass the integrity checks', claim: CLAIM.descriptive };
+    surprise: trusted ? +(act - cons).toFixed(3) : null, ...(trusted ? { unit } : {}), ...(noNumber(r.event) && !fp ? { noNumber: true } : {}), surpriseNote: noNumber(r.event) && !fp ? 'no number is published at this event: there is no surprise to score' : missed ? `no first print was captured within ${PRINT_LAG_HOURS} hours of the release: no surprise is scored` : !fp ? 'pending' : trusted ? `print minus the captured expectation ${sg(+(act - cons).toFixed(3), unit === 'K' ? 0 : 2, unit)}` : 'not scored: the print did not pass the integrity checks', claim: CLAIM.descriptive };
   if (/\bCPI\b/i.test(r.event)) {
     const d = isoDay(t), ry = S.DFII10 || [], at = ry.find((o) => isoDay(o.t) === d);
     // the study's rule: the immediately preceding Monday-Friday date must exist; no gap is bridged
@@ -250,7 +263,7 @@ export function channels(S, now) {
   const cot = S.cot;
   list.push(row('pos', 'Investment flows and positioning', cot ? `COT managed money ${Math.round(cot.net / 1000)}k net, ${sg(cot.chg4w / 1000, 0, 'k')} over 4 weeks, ${cot.pct3y != null ? `${ordinal(cot.pct3y)} percentile of 3 years` : `${ordinal(cot.pct)} percentile of the last ${cot.weeks || 60} weeks`} (positions as of ${cot.asOf})` : 'no observation',
     cot ? 0 : null, cot && cot.asOf, cot && now - Date.parse(cot.asOf + 'T00:00:00Z') / 1000 > 12 * DAY,
-    'COT is a Tuesday snapshot of reportable futures, published Friday: crowding and fragility context, not direction. ETF tonnage and options dealer positioning are not observed by the council.'));
+    'COT is a snapshot of reportable futures, two days old when it is published (Wednesdays and Fridays): crowding and fragility context, not direction. ETF tonnage and options dealer positioning are not observed by the council.'));
   list.push(row('official', 'Official reserves and physical demand', 'not observed by the council (WGC monthly reserves run two months in arrears; quarterly demand is partly estimated)', null, null, false,
     'Reported reserve values rise with the price; value growth is not purchases. Exchange stocks, London vaults and ETF metal are different inventories and must not be added.'));
   list.push(row('price', 'Price confirmation', gold ? `gold ${gold.v.toFixed(2)}, ${sg(gold.pct1, 2, '%')} on the week, ${sg(gold.pct4, 2, '%')} over 4 weeks${S.avg10w ? ` · ${gold.v > S.avg10w ? 'above' : 'below'} the 10-week average ${S.avg10w.toFixed(0)}` : ''}` : 'no observation',
@@ -289,13 +302,13 @@ export function debate(fc, ch, fp, { now, base } = {}) {
   const mbe = dr('be'), ci = C.infl, ev = nextGoldEvent(fc && fc.playbook, now);
   const evIn72 = ev && now != null && Date.parse(ev.at) / 1000 - now <= 72 * 3600;
   push('Inflation and the next release', mbe ? `${mbe.detail} (vote ${mbe.vote > 0 ? 'up' : mbe.vote < 0 ? 'down' : 'flat'})${ev ? `; playbook: ${ev.title} ${ev.at.slice(0, 16).replace('T', ' ')} UTC` : ''}` : 'no reading',
-    `${ci.obs}. ${evIn72 ? `A red-folder event lands within 72 hours (${ev.title}): the view is conditional and the plan is to read real yields and the dollar after the print, not before.` : 'No red-folder event within 72 hours.'}`,
+    `${ci.obs}. ${evIn72 ? `A red-folder event lands within 72 hours (${ev.title}): the view is conditional and the plan is to read real yields and the dollar after ${noNumber(ev.title) ? 'it' : 'the print'}, not before.` : 'No red-folder event within 72 hours.'}`,
     mbe && mbe.vote != null && ci.lean != null ? stanceOf(mbe.vote, ci.lean) : 'qualify',
     'A hot print has two opposing paths (inflation-protection demand versus a stronger policy response lifting real yields and the dollar); the observed move shows which won, not which wins next.', mbe && mbe.vote, ci.lean);
   // positioning
   const mct = dr('cot'), cp = C.pos;
   push('Positioning', mct ? `${mct.detail} (vote ${mct.vote > 0 ? 'up' : mct.vote < 0 ? 'down' : 'flat'})` : 'no reading', cp.obs + (cp.stale ? ' (lagged more than 12 days)' : ''), mct && mct.vote ? 'qualify' : 'agree',
-    'COT is crowding and fragility context on a Tuesday snapshot of reportable futures; the 2007-26 test found no 4-week edge in positioning, so it sizes and times, it never directs.');
+    'COT is crowding and fragility context on a snapshot of reportable futures, days old when published; the 2007-26 test found no 4-week edge in positioning, so it sizes and times, it never directs.');
   // regime
   const rg = fc && fc.regime;
   push('Regime', rg ? rg.label : 'no reading', `${fp.shock} (${fp.confidence} confidence) · clues: ${fp.clues.join(', ')}`,
@@ -313,10 +326,10 @@ export function debate(fc, ch, fp, { now, base } = {}) {
   } else if (vDir === 1 && gs && gs.ok) note = 'The veteran\'s channels lean supportive but the tested score shows no edge. A supportive narrative without the score is the hand-judged bias that was right 3 times in 14 at turning points.';
   else if (vDir === -1) note = 'Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size.';
   else note = 'No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only.';
-  if (evIn72) note += ` Event within 72 hours (${ev.title}): the bias is conditional until the print.`;
+  if (evIn72) note += ` Event within 72 hours (${ev.title}): the bias is conditional until ${noNumber(ev.title) ? 'it is over' : 'the print'}.`;
   // invalidation: named levels from the observations
   const ry = C.real, inv = [];
-  if (ry.obs !== 'no observation') { const lvl = +ry.obs.match(/TIPS ([\d.]+)%/)[1]; inv.push(`10Y TIPS real yield above ${(lvl + 0.15).toFixed(2)}% (+15 bp from ${lvl.toFixed(2)}%) ${ry.lean < 0 ? 'adds to the real-rate headwind' : 'ends the real-rate support'}`); }
+  if (ry.obs !== 'no observation') { const lvl = +ry.obs.match(/TIPS ([\d.]+)%/)[1]; inv.push(`10Y TIPS real yield above ${(lvl + 0.15).toFixed(2)}% (+15 bp from ${lvl.toFixed(2)}%) ${ry.lean < 0 ? 'adds to the real-rate headwind' : ry.lean > 0 ? 'ends the real-rate support' : 'turns the real-rate channel against gold'}`); }
   if (C.usd.obs !== 'no observation') { const lvl = +C.usd.obs.match(/DXY ([\d.]+)/)[1]; inv.push(`DXY above ${(lvl * 1.015).toFixed(1)} (+1.5%) ${C.usd.lean < 0 ? 'says the dollar is still rising against gold' : 'says the dollar channel has turned'}`); }
   if (C.price.obs !== 'no observation' && ch.changes && C.price.obs.includes('10-week')) { const a = C.price.obs.match(/10-week average (\d+)/); if (a) inv.push(/below the 10-week/.test(C.price.obs) ? `gold is already below the 10-week average ${a[1]}: the trend tiebreaker is off until a weekly close back above it` : `a weekly close below the 10-week average ${a[1]} removes the trend tiebreaker`); }
   const verdict = { bias, conviction, note, agree: topics.filter((t) => t.stance === 'agree').length, qualify: qual, disagree: dis, invalidation: inv, eventWithin72h: evIn72 ? { title: ev.title, at: ev.at, consensus: ev.consensus ?? null } : null };
@@ -331,12 +344,12 @@ export function hypothesisCard({ fc, fp, ch, verdict, now, base }) {
     claim: `${verdict.bias === 'BUY' ? 'Gold higher' : 'No directional macro claim for gold'} over ${HORIZON_DAYS} trading days (the score's tested horizon)`,
     claimType: verdict.bias === 'BUY' ? CLAIM.prospective : CLAIM.descriptive,
     shock: fp.shock,
-    surprise: ev ? `Pending: ${ev.title} at ${ev.at.slice(0, 16).replace('T', ' ')} UTC against the calendar expectation captured before it${ev.consensus != null ? ` (${ev.consensus})` : ''}; print minus previous is not a surprise` : 'No scheduled red-folder release inside 72 hours; the week\'s moves are judged against their own 1-week windows',
+    surprise: ev && noNumber(ev.title) ? `None to score: ${ev.title} at ${ev.at.slice(0, 16).replace('T', ' ')} UTC brings words, not a number; the reaction in real yields and the dollar is the reading` : ev ? `Pending: ${ev.title} at ${ev.at.slice(0, 16).replace('T', ' ')} UTC against the calendar expectation captured before it${ev.consensus != null ? ` (${ev.consensus})` : ''}; print minus previous is not a surprise` : 'No scheduled red-folder release inside 72 hours; the week\'s moves are judged against their own 1-week windows',
     observed: fp.clues.join(' · '),
     decomposition: 'TIPS real yield observed (DFII10); breakeven = 10Y nominal − TIPS, carrying inflation-risk and liquidity premia; no ACM term-premium estimate in the council\'s data',
     mechanism: fp.goldTest,
     alternative: fp.competing,
-    confounders: `Overlapping releases and speakers in the window; COT as of a Tuesday; the council's gold quote is a broker CFD mid, not the LBMA benchmark`,
+    confounders: `Overlapping releases and speakers in the window; COT days old when published; the council's gold quote is a broker CFD mid, not the LBMA benchmark`,
     falsifier: verdict.invalidation.join('; ') || 'none named (channels unobserved)',
     nextReview: ev ? `after ${ev.title}` : 'Friday close (the score is weekly)',
     forecastId: now != null ? `xau-4w-${weekKey(now)}` : null,
@@ -437,7 +450,7 @@ export function build({ fc, cache, daily, ledger = [], debates = [], expectation
   const gold = (daily && daily.gold) || [];
   S.gold = gold; S.dxy = daily && daily.dxy ? daily.dxy : [];
   if (gold.length >= 50) { const w = gold.filter((o) => o.t <= now).slice(-50); S.avg10w = w.reduce((a, o) => a + o.v, 0) / w.length; }
-  const cotRows = cotMain(cache && cache.cot || []).filter((r) => r.t <= now - 4 * DAY);
+  const cotRows = weeklyRows(cotMain(cache && cache.cot || []).filter((r) => r.t <= now - publicLag(r.t) * DAY));
   if (cotRows.length >= 5) { const w = cotRows.slice(-60), cur = w[w.length - 1], m4 = w[Math.max(0, w.length - 5)], s = w.map((r) => r.net).sort((a, b) => a - b);
     S.cot = { net: cur.net, chg4w: cur.net - m4.net, pct: Math.round(Math.max(0, s.findIndex((v) => v >= cur.net)) / Math.max(1, s.length - 1) * 100), asOf: isoDay(cur.t), weeks: w.length };
     // 20 Nov 2026: one fact, one number. This rank is over the strategist's last 60 weekly reports; the COT desk and the briefing
@@ -450,7 +463,7 @@ export function build({ fc, cache, daily, ledger = [], debates = [], expectation
   let L = ledgerResolve(ledger, gold); const { ledger: L2, issued } = ledgerIssue(L, { now, gold, verdict, base, gs: fc && fc.goldScore, card }); L = L2;
   let Dh = debatesResolve(debates, gold); Dh = debatesIssue(Dh, { now, gold, topics }).hist;
   const board = scoreboard(Dh), teach = teaching(fc);
-  const E = captureExpectations(expectations, fc, now).hist, releases = releaseView(E, S, now);
+  const E = attachPrints(captureExpectations(expectations, fc, now).hist, cache && cache.release, now), releases = releaseView(E, S, now);
   // rev 1.3: a released print that failed the integrity checks is not read as a surprise
   const bad = releases.find((r) => r.firstPrint != null && !r.trusted);
   if (bad) verdict.note += ` ${bad.event} print not trusted as a surprise (${bad.checks.filter((c) => c.ok === false).map((c) => c.k).join(', ') || 'checks'}): the veteran reads the market's reaction, not the headline gap.`;
@@ -513,7 +526,7 @@ export function veteranSection(v) {
   out.push('', v.verdict.note.replace(/\|/g, '/'), '', `Fails if: ${v.verdict.invalidation.join('; ') || 'n/a'}.`, '', `Channels: ${v.channels.map((c) => `${c.name} ${c.lean == null ? 'n/a' : c.lean > 0 ? '+' : c.lean < 0 ? '−' : '0'}${c.stale ? ' (stale)' : ''}`).join(' · ')}.`);
   if (v.ledger) out.push('', `Forecast ledger: ${v.ledger.issued} issued, ${v.ledger.resolved} resolved${v.ledger.brier != null ? `, Brier ${v.ledger.brier} (base ${v.ledger.brierBase ?? 'n/a'}, score rule ${v.ledger.brierScore ?? 'n/a'})` : ''}. ${v.ledger.note}`);
   if (v.scoreboard) out.push('', `Scoreboard (who was right on gold's direction per topic, ${HORIZON_DAYS} trading days on): ${v.scoreboard.weeks} resolved week${v.scoreboard.weeks === 1 ? '' : 's'}, ${v.scoreboard.pending} pending${v.scoreboard.weeks ? ` · veteran ${v.scoreboard.veteran.hit == null ? 'n/a' : Math.round(v.scoreboard.veteran.hit * 100) + '%'} (${v.scoreboard.veteran.n}) vs strategist ${v.scoreboard.strategist.hit == null ? 'n/a' : Math.round(v.scoreboard.strategist.hit * 100) + '%'} (${v.scoreboard.strategist.n})` : ''}.`);
-  if (v.releases && v.releases.length) out.push('', `Releases (expectation captured before, first print kept): ${v.releases.map((r) => `${r.event} ${r.scheduledUtc.slice(0, 10)} exp ${r.consensus ?? 'n/a'}, print ${r.firstPrint ?? 'pending'}${r.surprise != null ? `, surprise ${sg(r.surprise, 2, ' pp')}` : r.firstPrint != null ? ', not scored' : ''}${r.rates && r.rates.observedBp != null ? `, 10Y TIPS ${r.rates.observedBp} bp` : ''}`).join(' · ').replace(/\|/g, '/')}.`);
+  if (v.releases && v.releases.length) out.push('', `Releases (expectation captured before, first print kept): ${v.releases.map((r) => `${r.event} ${r.scheduledUtc.slice(0, 10)} exp ${r.consensus ?? 'n/a'}, ${r.noNumber ? 'no number published' : `print ${r.firstPrint ?? 'pending'}`}${r.surprise != null ? `, surprise ${sg(r.surprise, 2, ' pp')}` : r.firstPrint != null ? ', not scored' : ''}${r.rates && r.rates.observedBp != null ? `, 10Y TIPS ${r.rates.observedBp} bp` : ''}`).join(' · ').replace(/\|/g, '/')}.`);
   if (v.teaching) out.push('', `Teaching: ${v.teaching.line.replace(/\|/g, '/')}`);
   if (v.summary) out.push('', `**${v.summary.sentence.replace(/\|/g, '/')}**`);
   if (v.calibration) out.push('', `Calibration: ${v.calibration.line}`);
@@ -662,10 +675,10 @@ export function run({ dir = 'data', now = Math.floor(Date.now() / 1000), log = c
   try { const hd = rd(path.join(M, 'hard-data.json'), null);
     const WA = weekAhead({ now, cal: (cache && cache.cal) || [], rf: rd(path.join(M, 'redfolder.json'), null), fc, v, hd, cot, dataDir: dir });
     // the nowcast-against-consensus forward record (council/prep-record.mjs): append-only macro/prep-record.json, its score on the plan
-    try { const PR = prepUpdate(path.join(M, 'prep-record.json'), WA, hd, now); if (PR.error) log('Prep record: ' + PR.error); else WA.prepRecord = PR.score; }
+    try { const PR = prepUpdate(path.join(M, 'prep-record.json'), WA, hd, now, cache && cache.release); if (PR.error) log('Prep record: ' + PR.error); else WA.prepRecord = PR.score; }
     catch (e) { log('Prep record skipped: ' + (e && e.message || e)); }
     // the source scorecard (council/game-plan.mjs): append-only macro/source-record.json, its score on the plan
-    try { const SR = sourceUpdate(path.join(M, 'source-record.json'), WA, hd, now); if (SR.error) log('Source record: ' + SR.error); else WA.sources = SR.score; } catch (e) { log('Source record failed: ' + ((e && e.message) || e)); }
+    try { const SR = sourceUpdate(path.join(M, 'source-record.json'), WA, hd, now, cache && cache.release); if (SR.error) log('Source record: ' + SR.error); else WA.sources = SR.score; } catch (e) { log('Source record failed: ' + ((e && e.message) || e)); }
     w('week-ahead.json', WA); }
   catch (e) { log('Week ahead skipped: ' + (e && e.message || e)); }
   // 20 Nov 2026: the week in review (council/week-review.mjs): what the markets did, from the closes and files above; a failure writes nothing

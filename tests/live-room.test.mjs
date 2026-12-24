@@ -12,7 +12,8 @@ test('sound: from the host with the microphone on, to those who asked, in bounds
 });
 test('limits: a flood of views, a bad view, a full room, a second host tab', () => {
   const x = rig(); x.r.join(1, M(1)); x.r.join(2, O); for (let i = 0; i < 9; i++) x.say(2, { t: 'view', v: V }); assert.equal(x.to(1, 'view').length, 1); x.tick(200); x.say(2, { t: 'view', v: { ...V, k: '<b>' } }); assert.equal(x.to(1, 'view').length, 1); x.r.message(2, 'x'.repeat(70000)); assert.equal(x.to(2, 'big').length, 1); x.r.message(2, '{bad');
-  assert.equal(cleanView({ ...V, tf: '7m' }), null); assert.equal(cleanView({ ...V, draws: Array(900).fill({}) }).draws.length, 200); assert.equal(cleanView({ ...V, from: 'a' }).from, null); x.r.join(5, O); assert.deepEqual(x.shut, [[2, 4000]]); assert.equal(x.r.host, 5); for (let i = 0; i < MAX + 5; i++) x.r.join(100 + i, M(i)); assert.equal(x.r.watching, MAX);
+  for (const tf of ['7x', '0m', '<b>', 'm', '', 7, null]) assert.equal(cleanView({ ...V, tf }), null); assert.equal(cleanView({ ...V, tf: '7m' }).tf, '7m');   // a timeframe of the host's own (24 Dec 2026)
+  assert.equal(cleanView({ ...V, draws: Array(900).fill({}) }).draws.length, 200); assert.equal(cleanView({ ...V, from: 'a' }).from, null); x.r.join(5, O); assert.deepEqual(x.shut, [[2, 4000]]); assert.equal(x.r.host, 5); for (let i = 0; i < MAX + 5; i++) x.r.join(100 + i, M(i)); assert.equal(x.r.watching, MAX);
 });
 test('the door: signed in, same origin; the owner alone is the host; tickets do not cross', async () => {
   const call = async (o) => { const r = { h: {}, setHeader() {}, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } }; await door.handle({ method: o.method || 'POST' }, r, { env: ENV, rooms: true, sameOrigin: () => o.same !== false, who: async () => o.who || null }); return r; };

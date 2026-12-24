@@ -10,6 +10,7 @@
 // Pure functions (inputs handed in, clock `now`), plus `updateFile` for the one append-only file. A record, not a rule: no
 // forecast, call, size or trade reads it, and a good hit rate here is a forward record, not a tested edge.
 import { readJson, writeIfChanged } from './jsonio.mjs';
+import { printed1 } from './redfolder.mjs';
 
 export const IN_LINE = 0.05, MIN_JUDGE = 20;   // IN_LINE = week-ahead.mjs IN_LINE (a test compares them)
 export const LABEL = 'Forward record: the Cleveland Fed nowcast against the calendar consensus before US CPI / PCE releases, captured once before the release and resolved once on the first print on file. Append-only; not a tested edge.';
@@ -50,18 +51,21 @@ export function capture(prev, wa, now) {
   return out;
 }
 
+const judge = (x, print) => { const actualSide = sideOf(print, x.consensus); return { print, actualSide, hit: x.side === 'in line' || actualSide === 'in line' ? null : x.side === actualSide }; };
 // Attach the first print once: the nowcast file's "Actual" for the record's month and series, read after the release time.
 // The print is compared as published (one decimal) with the captured consensus; hit = the captured side was the print's side
 // (null when the capture was in line: the model leaned nowhere; null too when the PRINT is on the consensus, which happens
 // on about half of core PCE releases: there was no side to be right about, and counting it a miss would bias the rate).
-export function resolve(records, hd, now) {
+// `rel` = the FRED release series (cache.release): it settles a second decimal of 5 (redfolder.mjs printed1), also on a record
+// resolved before 24 Dec 2026 while the index still shows the same change: the print's rounding is corrected, never its value.
+export function resolve(records, hd, now, rel = null) {
   const N = hd && hd.nowcast && Array.isArray(hd.nowcast.months) ? hd.nowcast.months : [];
   return listOf(records).map((x) => {
+    if (x && x.actual != null && x.month && Number.isFinite(x.actual)) { const print = printed1(x.actual, rel, x.type, x.core, x.month); return rel && print !== x.print && Math.abs(print - x.print) < 0.11 ? { ...x, ...judge(x, print) } : x; }
     if (!x || x.actual != null || !x.month || !SERIES[x.type] || !(now >= x.t)) return x;
     const m = N.find((y) => y && y.month === x.month), k = SERIES[x.type][x.core ? 1 : 0];
     const a = m && m.actual ? m.actual[k] : null; if (a == null || !Number.isFinite(a)) return x;
-    const print = Math.round(a * 10) / 10, actualSide = sideOf(print, x.consensus);
-    return { ...x, actual: a, print, actualSide, hit: x.side === 'in line' || actualSide === 'in line' ? null : x.side === actualSide, resolvedAt: iso(now) };
+    return { ...x, actual: a, ...judge(x, printed1(a, rel, x.type, x.core, x.month)), resolvedAt: iso(now) };
   });
 }
 
@@ -88,11 +92,11 @@ export function score(records) {
 
 // The file step: read macro/prep-record.json, resolve, capture, write only on a change. A file that exists but does not parse is
 // never overwritten (nothing is captured that run; returns { error }). Returns { score, records, written } otherwise.
-export function updateFile(file, wa, hd, now) {
+export function updateFile(file, wa, hd, now, rel = null) {
   const f = readJson(file, null);
   if (f.state === 'corrupt') return { error: `the file does not parse (${f.error}); left as it is, nothing recorded` };
   if (f.state === 'ok' && !Array.isArray(f.value) && !(f.value && Array.isArray(f.value.records))) return { error: 'the file has no records list; left as it is, nothing recorded' };
-  const records = capture(resolve(f.value, hd, now), wa, now);
+  const records = capture(resolve(f.value, hd, now, rel), wa, now);
   const written = (f.state === 'ok' || records.length > 0) && writeIfChanged(file, JSON.stringify({ v: 1, label: LABEL, records }, null, 1));
   return { score: score(records), records, written };
 }

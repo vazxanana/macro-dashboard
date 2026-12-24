@@ -100,7 +100,7 @@ export const RULES = [
   { topic: 'post-holiday-metals', when: (d) => tradingDay(d) && !!nyseHoliday(prevWeekday(d)) && 'the first trading day after a US market holiday',
     what: 'Shorting gold and silver the day after a US holiday was tested.' },
   { topic: 'gotobi', when: (d) => weekday(d) && isGotobi(d) && 'a gotobi day (a Tokyo settlement day: the 5th, 10th, 15th, 20th, 25th or 30th)',
-    what: 'Sell USD/JPY at 00:55 UTC, buy back at 06:00 UTC (the demo account runs it).' },
+    what: 'Sell USD/JPY at 00:55 UTC, buy back at 06:00 UTC (stopped on the demo account: nothing trades it now).' },
   { topic: 'turnaround-tuesday-forward', forward: 'turnaround-tuesday', when: (d) => dowOf(d) === 2 && tradingDay(d) && 'a Tuesday',
     what: 'Only if the Nasdaq 100 fell more than 1% on Monday: buy Monday\'s close, out at Tuesday\'s close or the stop.' },
   { topic: 'gold-turn-of-month', when: (d) => turnOfMonth(d) && 'the last two and first three trading days of a month',

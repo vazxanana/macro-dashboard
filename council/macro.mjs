@@ -32,6 +32,7 @@ import path from 'node:path';
 import { injectSection } from './analyst.mjs';
 import { readJson, writeAtomic, writeIfChanged } from './jsonio.mjs';
 import { EVENTS, HISTORY } from './events.mjs';
+import { weeklyRows, publicLag } from './cot.mjs';
 // Gold Macro Score (8 Nov, owner: the macro-agent-demo skill's directional engine): council/macroscore.mjs, a paper reading
 import { goldMacroScore, scoreLine, dxyDaily, dailyRows, weeklyFrame, isoDay as isoW } from './macroscore.mjs';
 
@@ -56,7 +57,6 @@ export const FRED = Object.keys(LAG);
 // ~−1k net was read as gold, 0th percentile). Old cached rows without gross keep the row with the largest |net|.
 export function cotMain(rows) { const by = new Map(); for (const r of rows || []) { const k = r.t, sz = r.gross != null ? r.gross : Math.abs(r.net), o = by.get(k); if (!o || sz > (o.gross != null ? o.gross : Math.abs(o.net))) by.set(k, r); }
   return [...by.values()].sort((a, b) => a.t - b.t); }
-const COT_LAG = 4;   // CFTC: Tuesday positions, released Friday
 
 export const iso = (t) => new Date(t * 1000).toISOString().slice(0, 10);
 const r2 = (x, d = 2) => x == null || !isFinite(x) ? null : +(+x).toFixed(d);
@@ -208,8 +208,10 @@ export function fredView(fred, id, D) {
 // daily bars before D (weekdays only; the forming candle of the day before D counts with its latest price)
 export const weekday = (t) => { const w = new Date(t * 1000).getUTCDay(); return w >= 1 && w <= 5; };
 export function barsBefore(bars, D) { return (bars || []).slice(0, upto(bars || [], D - 1, 'time')).filter((b) => weekday(b.time)); }
-// the next weekday candle that opens after `now`: the day a forecast made now is about
-export function targetDay(now) { let D = Math.floor(now / DAY) * DAY + DAY; while (!weekday(D)) D += DAY; return D; }
+// the next weekday candle that opens after `now`: the day a forecast made now is about. Not 25 December or 1 January (24 Dec 2026): the
+// markets reopen only in the evening then, so that day's candle is about an hour long and no test of a full day's direction or move
+const SHUT = new Set(['12-25', '01-01']);
+export function targetDay(now) { let D = Math.floor(now / DAY) * DAY + DAY; while (!weekday(D) || SHUT.has(iso(D).slice(5))) D += DAY; return D; }
 
 // ICE DXY formula on OANDA pairs; SEK is not on the feed, so USD/SEK = 11.2 / EUR/USD (EUR/SEK held flat; it cancels in changes)
 export function dxySeries(bars) {
@@ -293,7 +295,7 @@ export function features(data, D, opt = {}) {
   // global dollar liquidity: Fed balance sheet − reverse repo − Treasury General Account, $bn, 4-week change
   const netAt = (t) => { const w = F('WALCL').at(t), r = F('RRPONTSYD').at(t), g = F('WTREGEN').at(t); return w && r && g ? w.v / 1000 - r.v - g.v / 1000 : null; };
   const cut = D - 2 * DAY, liqNow = netAt(cut), liq4 = netAt(cut - 28 * DAY);
-  const cotRows = cotMain(data.cot || []).filter((r) => r.t <= D - COT_LAG * DAY);
+  const cotRows = weeklyRows(cotMain(data.cot || []).filter((r) => r.t <= D - publicLag(r.t) * DAY));   // one report a week (council/cot.mjs, 24 Dec 2026)
   let cot = null;
   if (cotRows.length >= 5) { const w = cotRows.slice(-60), now = w[w.length - 1], m4 = w[Math.max(0, w.length - 5)], s = w.map((r) => r.net).sort((a, b) => a - b);
     cot = { net: now.net, chg4w: now.net - m4.net, pct: Math.round(Math.max(0, s.findIndex((v) => v >= now.net)) / Math.max(1, s.length - 1) * 100), asOf: iso(now.t) }; }
@@ -325,9 +327,9 @@ export function drivers(f) {
     const tipsS = ry ? ry.score : 4, dxy = f.dxy ?? 104, dxyS = dxy <= 96 ? 10 : dxy <= 100 ? 8 : dxy <= 104 ? 6 : dxy <= 108 ? 4 : 2;
     const mo = new Date(f.D * 1000).getUTCMonth(), seasS = [10, 11, 0, 1].includes(mo) ? 9 : [2, 5].includes(mo) ? 5 : 7;
     const conf = Math.round(Math.min(40, tipsS + dxyS + seasS + 5 + vixScore(vx)) / 40 * 100);
-    let L = conf >= 60, S = conf <= 40;
+    let L = conf >= 60, S = conf <= 40; const byScore = L ? 1 : S ? -1 : 0;
     if (ry) { if (ry.bias === 'bear') { L = false; if (dxyS <= 4) S = true; } else if (ry.bias === 'bull' && conf >= 54) { L = true; S = false; } }
-    add('macro', 'Macro composite (TIPS, DXY, seasonal, CB buying, VIX)', 'dollar', L ? 1 : S ? -1 : 0, `${conf}% gold-supportive${f.dxy != null ? `, DXY ≈ ${f.dxy.toFixed(1)}` : ''}`);
+    add('macro', 'Macro composite (TIPS, DXY, seasonal, CB buying, VIX)', 'dollar', L ? 1 : S ? -1 : 0, `${conf}% gold-supportive${f.dxy != null ? `, DXY ≈ ${f.dxy.toFixed(1)}` : ''}${(L ? 1 : S ? -1 : 0) === byScore ? '' : ry.bias === 'bull' ? '; for gold, because real yields favour it' : S ? '; against gold, because real yields and the dollar are' : '; no vote, because real yields are against gold'}`);
   } else add('macro', 'Macro composite (TIPS, DXY, seasonal, CB buying, VIX)', 'dollar', null, 'no data');
   const vs = vixScore(vx);
   add('vix', 'Risk sentiment (VIX)', 'risk', vx == null ? null : vs >= 5 ? 1 : vs <= 3 ? -1 : 0, vx == null ? 'no data' : `VIX ${vx.toFixed(1)}${vx >= 22 ? ', elevated fear' : vx < 15 ? ', complacent' : ', normal'}`);
@@ -717,15 +719,17 @@ const FRED_TRY = [[{ 'User-Agent': 'macro-dashboard-council/1.0 (+https://aureum
 // monthly / quarterly / daily series behind the red-folder releases (current FRED values: they include later revisions)
 export const RELEASE_FRED = ['CPIAUCSL', 'CPILFESL', 'PAYEMS', 'UNRATE', 'CES0500000003', 'PCEPILFE', 'PPIFIS', 'RSAFS', 'A191RL1Q225SBEA', 'DFEDTARU'];
 export async function releaseSeries(fetchImpl, now, prev, reachable = true, src = {}) {
-  const day = iso(now), keep = prev && prev.series ? prev : null;
-  if (keep && keep.day === day) { src.release = `kept from today's earlier run`; return keep; }
+  // 24 Dec 2026: twice a day, the second time from 15:00 UTC: the US releases come out at 12:30-14:00 UTC, so one fetch in the first
+  // minutes of the day held yesterday's figures until the next one. `at` = when a series was read (`kept`: a series that failed keeps its older time).
+  const day = iso(now), keep = prev && prev.series ? prev : null, late = new Date(now * 1000).getUTCHours() >= 15;
+  if (keep && keep.day === day && (keep.late || !late)) { src.release = `kept from today's earlier run`; return keep; }
   if (!reachable) { src.release = 'skipped: FRED unreachable this run' + (keep ? `, kept ${keep.day}` : ''); return keep; }
-  const out = { day, series: {} }; let ok = 0;
+  const out = { day, late, at: new Date(now * 1000).toISOString(), series: {}, kept: {} }; let ok = 0;
   await pool(RELEASE_FRED, 2, async (id) => {
     const r = await get(fetchImpl, `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}&cosd=${iso(now - 6 * 365 * DAY)}`, 'text', 15000, FRED_TRY[0][0]);
     const obs = r.body ? parseFredCsv(r.body) : [];
     if (obs.length) { out.series[id] = obs.slice(id === 'DFEDTARU' ? -2200 : -80).map((o) => [iso(o.t), o.v]); ok++; }
-    else if (keep && keep.series[id]) out.series[id] = keep.series[id];
+    else if (keep && keep.series[id]) { out.series[id] = keep.series[id]; out.kept[id] = (keep.kept && keep.kept[id]) || keep.at || keep.day + 'T00:00:00Z'; }
   });
   src.release = `${ok} of ${RELEASE_FRED.length} release series fetched`;
   return ok ? out : keep;

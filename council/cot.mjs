@@ -45,6 +45,21 @@ export const isLate = (t) => { const d = isoD(t); return LATE.some((w) => d >= w
 export function knownAt(t) { const dow = new Date(t * 1000).getUTCDay(); return t + (((8 - dow) % 7) || 7) * DAY; }
 // weekday candles only: OANDA's Sunday-evening stub (and any Saturday row) is not a trading day
 export const weekdays = (px) => (px || []).filter((o) => { const d = new Date(o.t * 1000).getUTCDay(); return d !== 0 && d !== 6 && o.v > 0 && isFinite(o.v); });
+// 24 Dec 2026: since 16 Dec 2026 the CFTC publishes twice a week (Wednesday 15:30 New York for Monday's positions, Friday for
+// Wednesday's; press release 9336-26). Every reading here is a WEEKLY one (the week's change, four weeks, percentile of 156 weeks), so
+// a report is compared with the one a week before it, never with the one two days before. weekBack(rows, i) = the index of the report
+// 5-10 days earlier that is closest to 7; without one (a missed report) the newest report over 10 days old; -1 at the start. With one
+// report a week it is always i - 1, so the tested history reads exactly as before.
+export const SEMIWEEKLY = Date.UTC(2026, 11, 14) / 1000;   // the first as-of date of the twice-weekly schedule
+export function weekBack(rows, i) {
+  let best = -1, far = Infinity;
+  for (let j = i - 1; j >= 0; j--) { const d = (rows[i].t - rows[j].t) / DAY; if (d < 5) continue; if (d > 10) return best >= 0 ? best : j; if (Math.abs(d - 7) < far) { far = Math.abs(d - 7); best = j; } }
+  return best;
+}
+// one report a week, ending at the newest one (oldest first): what "the last 60 weeks" and "4 weeks ago" are counted on
+export function weeklyRows(rows) { const out = []; for (let i = (rows || []).length - 1; i >= 0; i = weekBack(rows, i)) out.push(rows[i]); return out.reverse(); }
+// days after the as-of date by which a report is certainly out in a normal week (00:00 UTC of the day after its release)
+export const publicLag = (t) => (t >= SEMIWEEKLY ? 3 : 4);
 const FROM = '2019-01-01';   // 3-year lookback ahead of the 2020+ test window
 export const MARKETS = [
   { k: 'gold', name: 'Gold', code: '088691', ds: 'dis', px: 'xau', sign: 1 },
@@ -103,16 +118,19 @@ const sd = (a) => { if (a.length < 2) return null; const m = a.reduce((s, x) => 
 // change across them is left out (a missed report would otherwise read as one week's flow).
 const GAP = 10 * DAY, FULL = 156;
 export function features(rows) {
-  const out = [];
+  const out = [], back = rows.map((_, i) => weekBack(rows, i)); let week = -Infinity;
   for (let i = 0; i < rows.length; i++) {
-    const r = rows[i], prev = i > 0 && r.t - rows[i - 1].t <= GAP ? rows[i - 1] : null, p4 = i >= 4 && r.t - rows[i - 4].t <= 31 * DAY ? rows[i - 4] : null;
-    const hist = rows.slice(Math.max(0, i - 156), i).map((x) => x.net), h1 = hist.slice(-52);
-    const chgs = []; for (let j = Math.max(1, i - 52); j < i; j++) if (rows[j].t - rows[j - 1].t <= GAP) chgs.push(rows[j].net - rows[j - 1].net);
+    const past = []; for (let j = back[i]; j >= 0 && past.length < 156; j = back[j]) past.unshift(rows[j]);   // one report a week before this one
+    const r = rows[i], lastW = past[past.length - 1], w4 = past[past.length - 4];
+    const prev = lastW && r.t - lastW.t <= GAP ? lastW : null, p4 = w4 && r.t - w4.t <= 31 * DAY ? w4 : null;
+    const mid = r.t - week < 5 * DAY; if (!mid) week = r.t;   // the week's second report: shown, never a second test case of the same week
+    const hist = past.map((x) => x.net), h1 = hist.slice(-52);
+    const chgs = [], chain = past.slice(-53); for (let j = 1; j < chain.length; j++) if (chain[j].t - chain[j - 1].t <= GAP) chgs.push(chain[j].net - chain[j - 1].net);
     const chg1 = prev ? r.net - prev.net : null, s = chgs.length >= 2 ? sd(chgs) : null;
-    const comm = r.cL != null && r.cS != null ? r.cL - r.cS : null, ch = comm == null ? [] : rows.slice(Math.max(0, i - 156), i).filter((x) => x.cL != null && x.cS != null).map((x) => x.cL - x.cS);
+    const comm = r.cL != null && r.cS != null ? r.cL - r.cS : null, ch = comm == null ? [] : past.filter((x) => x.cL != null && x.cS != null).map((x) => x.cL - x.cS);
     out.push({ ...r, chg1, chg4: p4 ? r.net - p4.net : null, pct: hist.length >= 52 ? pctile(hist, r.net) : null, pctWeeks: hist.length,
       pct1y: h1.length >= 52 ? pctile(h1, r.net) : null, z: chg1 != null && s ? +(chg1 / s).toFixed(2) : null, zWeeks: chgs.length,
-      comm, cpct: comm != null && ch.length >= 52 ? pctile(ch, comm) : null, late: isLate(r.t),
+      comm, cpct: comm != null && ch.length >= 52 ? pctile(ch, comm) : null, late: isLate(r.t), ...(mid ? { mid: true } : {}),
       tLchg: prev && r.tL != null && prev.tL != null ? r.tL - prev.tL : null, tSchg: prev && r.tS != null && prev.tS != null ? r.tS - prev.tS : null,
       oiChg: prev && r.oi != null && prev.oi != null ? r.oi - prev.oi : null });
   }
@@ -143,7 +161,7 @@ export function evaluate(feats, pxIn, sign, { from = Date.parse('2020-01-01T00:0
   for (const [name, fn] of [['extreme', (f) => (full(f) ? sigExtreme(f) : 0)], ['flow', sigFlow]]) {
     for (const h of [5, 20]) {
       const all = [], hits = [], ks = [];
-      for (const f of feats) { if (f.t < from || f.late) continue; const o = fwd(px, f.t, h, sign); if (o == null) continue; all.push(o.r); const s = fn(f); if (s) { hits.push(s * o.r); ks.push(o.i); } }
+      for (const f of feats) { if (f.t < from || f.late || f.mid) continue; const o = fwd(px, f.t, h, sign); if (o == null) continue; all.push(o.r); const s = fn(f); if (s) { hits.push(s * o.r); ks.push(o.i); } }
       if (!all.length) continue;
       const base = all.filter((r) => r > 0).length / all.length, n = hits.length;
       const win = n ? hits.filter((r) => r > 0).length / n : null, avg = n ? hits.reduce((a, b) => a + b, 0) / n : null;
@@ -196,7 +214,7 @@ export function build(rowsByCode, pxByKey, { study = null } = {}) {
       pct1y: cur.pct1y, pctWeeks: cur.pctWeeks, comm: cur.comm, cpct: cur.cpct, edge, edgeStatus: edge.status, edgeText: edge.text,
       net: cur.net, long: cur.long, short: cur.short, chg1: cur.chg1, chg4: cur.chg4, pct: cur.pct, z: cur.z, tL: cur.tL, tS: cur.tS, tLchg: cur.tLchg, tSchg: cur.tSchg, oi: cur.oi, oiChg: cur.oiChg,
       longShare: cur.long + cur.short ? Math.round(cur.long / (cur.long + cur.short) * 100) : null, quote: m.sign < 0 ? `futures are ${m.name.slice(4)} vs USD, so a long is a bet ${m.name} falls` : null,
-      hist: F.slice(-26).map((f) => [new Date(f.t * 1000).toISOString().slice(0, 10), f.net]), signals: sigs, tests });
+      hist: weeklyRows(F).slice(-26).map((f) => [new Date(f.t * 1000).toISOString().slice(0, 10), f.net]), signals: sigs, tests });
   }
   return markets;
 }
@@ -222,7 +240,7 @@ export async function run({ dir = 'data', fetchImpl = fetch, now = Date.now(), l
   const study = loadStudy();
   const out = { v: 1, at: new Date(now).toISOString(), paperOnly: true, src, markets: build(rows, px, { study }),
     study: study ? { topic: study.topic, verdict: study.verdict && study.verdict.verdict, headline: study.verdict && study.verdict.headline, window: study.window, link: '/edge-lab.html#cot-positioning' } : null,
-    method: 'Speculators = leveraged funds (financial futures, TFF report) or managed money (metals, Disaggregated report). Positions as of Tuesday, published Friday (Monday in holiday weeks). Tests: council daily prices since 2020 (weekdays), returns from the first close after the first Monday after the report date; weeks the CFTC published late after the 2025 shutdown are not tested. "extreme" is contrarian at the 90th/10th percentile of the prior 3 years (tested only once 3 full years are behind it), "flow" follows a weekly change of 1.5+ standard deviations. An edge needs 15+ cases, a hit rate 8+ points above the base rate and t >= 2 with overlapping 20-day windows allowed for. "edge" per market is the pre-registered study (research/edge/cot-positioning): tested in sample and confirmed out of sample, or none.' };
+    method: 'Speculators = leveraged funds (financial futures, TFF report) or managed money (metals, Disaggregated report). Positions as of Monday published Wednesday and as of Wednesday published Friday (until 8 Dec 2026: as of Tuesday, published Friday); every change is against the report a week earlier. Tests: council daily prices since 2020 (weekdays), returns from the first close after the first Monday after the report date; weeks the CFTC published late after the 2025 shutdown are not tested. "extreme" is contrarian at the 90th/10th percentile of the prior 3 years (tested only once 3 full years are behind it), "flow" follows a weekly change of 1.5+ standard deviations. An edge needs 15+ cases, a hit rate 8+ points above the base rate and t >= 2 with overlapping 20-day windows allowed for. "edge" per market is the pre-registered study (research/edge/cot-positioning): tested in sample and confirmed out of sample, or none.' };
   fs.writeFileSync(path.join(M, 'cot.json'), JSON.stringify(out));
   log(`cot: ${out.markets.filter((m) => !m.missing).length}/${MARKETS.length} markets`, JSON.stringify(src));
   return out;

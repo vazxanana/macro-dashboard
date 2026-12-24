@@ -25,7 +25,8 @@
     C.forEach(function (c) { out.push({ x: c.x - x0, y: c.y - tops[0] + add[Math.round(c.y)] }); }); return { at: out, w: Math.max.apply(null, C.map(function (c, i) { return out[i].x + c.w; })), h: Math.max.apply(null, C.map(function (c, i) { return out[i].y + c.h; })) }; }
   function sheet(cards, k, look, foot) {
     var P = place(cards), F = 30, cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = Math.round(P.w * k); cv.height = Math.round((P.h + F) * k); x.fillStyle = look.bg; x.fillRect(0, 0, cv.width, cv.height);
-    cards.forEach(function (c, i) { x.drawImage(c.cv, Math.round(P.at[i].x * k), Math.round(P.at[i].y * k)); c.cv.width = c.cv.height = 0; });   // its memory is let go at once: an 8K layer is 150 MB and more x.scale(k, k); x.fillStyle = look.line; x.fillRect(0, P.h, P.w, 1 / k);
+    cards.forEach(function (c, i) { x.drawImage(c.cv, Math.round(P.at[i].x * k), Math.round(P.at[i].y * k)); c.cv.width = c.cv.height = 0; });   // its memory is let go at once: an 8K layer is 150 MB and more
+    x.scale(k, k); x.fillStyle = look.line; x.fillRect(0, P.h, P.w, 1 / k);
     x.font = '600 12px ' + FONT; x.fillStyle = look.ink; x.fillText('Aureum Charts', 14, P.h + 20); x.font = '500 12px ' + FONT; x.fillStyle = look.dim; x.fillText(foot, P.w - 14 - x.measureText(foot).width, P.h + 20); return cv;
   }
   root.MXPicture = { card: card, sheet: sheet, place: place };

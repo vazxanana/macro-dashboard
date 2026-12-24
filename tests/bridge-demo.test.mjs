@@ -14,9 +14,9 @@ const ORDER_CS = /\b(ExecuteMarketOrder|PlaceLimitOrder|PlaceStopOrder|PlaceStop
 // the code line before an order call (skipping comment lines) must be the guard
 const prevCode = (src, i) => { const lines = src.slice(0, i).split('\n'); lines.pop(); while (lines.length && /^\s*(\/\/.*)?$/.test(lines[lines.length - 1])) lines.pop(); return lines[lines.length - 1] || ''; };
 
-test('every order-placing program is covered: the two bridges', () => {
+test('every order-placing program is covered: the bridges', () => {
   assert.deepEqual(MQ.sort(), ['mt5/CouncilBridge.mq5', 'mt5/ObsidianBridge.mq5']);
-  assert.deepEqual(CS.sort(), ['ctrader/CouncilBridge.cs']);
+  assert.deepEqual(CS.sort(), ['ctrader/CouncilBridge.cs', 'ctrader/ObsidianBridge.cs']);
   for (const f of [...MQ, ...CS]) assert.ok([...rd(f).matchAll(f.endsWith('.cs') ? ORDER_CS : ORDER_MQ)].length > 0, f + ' sends orders');
 });
 
@@ -63,4 +63,10 @@ test('cTrader: no label or comment on any order; own positions by id; old labels
   assert.match(s, /_ids\[s\.Id\] = "O:" \+ r\.PendingOrder\.Id/); assert.match(s, /PendingOrders\.Filled \+=/);
   assert.match(s, /LocalStorage\.SetString\("CB\.ids"/); assert.match(s, /p\.Label == LabelPrefix \+ id/, 'positions opened before the change are still found');
   assert.match(s, /if \(n != 1\) return null;/, 'a filled limit seen later is matched to exactly one position, never guessed');
+});
+
+test('cTrader Obsidian bot: dry run first, a stop in the order, no label or comment, no wide access rights', () => {
+  const s = rd('ctrader/ObsidianBridge.cs'), calls = [...s.matchAll(ORDER_CS)];
+  assert.equal(calls.length, 1); assert.match(s, /name, units, null, dist \/ s\.PipSize, target\.HasValue \? [^;]*null\);/);
+  assert.match(s, /"Dry run \(log only\)", DefaultValue = true/); assert.match(s, /AccessRights = AccessRights\.None\)/); assert.doesNotMatch(s, /key=[a-z0-9]/i);
 });

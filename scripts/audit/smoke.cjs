@@ -139,7 +139,10 @@ async function wire(ctx, account, seen) {
       if (blank.length) errs.push('chart not drawn: ' + blank.join(', '));
       // the macro desk's simple phone view folds its later sections: each is opened here, and its charts must then be drawn, at
       // the width they have once open (a folded section has no width). They stay open for the sideways-scroll check below.
-      if (path === '/macro-desk.html' && viewport.width < 500 && account) { const bad = await ev(p, calm, async () => { const out = [], go = [...document.querySelectorAll('.sfold .st-go')].filter((b) => b.getClientRects().length);
+      // The sections stay hidden until the desk's files have come, and those are the real ones, from the network: on 24 Dec 2026 a slow
+      // answer passed the settle time and the check read a page still empty. Wait for the first section; none in 20 s still fails below.
+      if (path === '/macro-desk.html' && viewport.width < 500 && account) { await p.waitForFunction(() => [...document.querySelectorAll('.sfold .st-go')].some((b) => b.getClientRects().length), null, { timeout: 20000 }).catch(() => {}); await calm();
+        const bad = await ev(p, calm, async () => { const out = [], go = [...document.querySelectorAll('.sfold .st-go')].filter((b) => b.getClientRects().length);
         if (document.documentElement.dataset.phone !== 'simple' || !go.length) return ['the simple phone view did not fold its sections'];
         for (const b of go) { const sx = b.closest('.sfold'); b.click(); await new Promise((r) => setTimeout(r, 200)); if (!sx.classList.contains('open')) { out.push('#' + sx.id + ' did not open'); continue; }
           sx.querySelectorAll('.vz[id]').forEach((h) => { if (!h.getClientRects().length || h.clientWidth <= 0) return; const g = h.querySelector('svg'), w = g ? Math.round(g.getBoundingClientRect().width) : 0;

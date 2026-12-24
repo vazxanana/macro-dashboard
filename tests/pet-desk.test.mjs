@@ -98,3 +98,32 @@ test('telling me something is conversation, and the line of facts holds nothing 
   assert.ok(P.small(P.parse('hello'))); assert.ok(P.small(P.parse("i'm angry"))); assert.ok(!P.small(P.parse('dxy'))); assert.ok(!P.small(P.parse('gold price')));
   const m = await P.mood(deps({ 'macro/events.json': [], 'obsidian/desk.json': { records: [rec({ status: 'open' })] } })); assert.match(m, /Gold is 100/); assert.doesNotMatch(m, /R\b.*trade|stop|account/);
 });
+
+test('24 Dec 2026: the stop is the number after "stop", a price is measured from the entry, cash in words is read', async () => {
+  for (const q of ['lot size risk $100 stop $5 on gold', '$5 stop on gold, $100 risk', 'lot size $5 stop $100 risk gold', 'size gold stop 5 risk $100', 'size for risk 100 dollars gold stop 5']) assert.match(await ask(q), /stop \$5 away: 0\.20 lots/, q);
+  assert.match(await ask('lot size on gold risk $100 stop'), /Where is the stop/);
+  assert.match(await ask('risk 100 dollars 50 pips eurusd'), /0\.20 lots/);
+  assert.match(await ask('size for 1% of 10000 gold entry 3650 stop 3640'), /entry 3,650\.0\.\nRisking \$100 \(1%\) on Gold with a stop \$10 away: 0\.10 lots/);
+});
+
+test('24 Dec 2026: positioning finds the file\'s own market names', async () => {
+  const row = (k) => ({ k, who: 'managed money', asOf: '2026-12-16', net: 1200, chg1: -30 }), files = { 'macro/cot.json': { markets: ['gold', 'eur', 'jpy', 'nq'].map(row) } };
+  for (const q of ['cot gold', 'positioning euro', 'cot nasdaq']) assert.match(await ask(q, files), /net 1,200 contracts, -30/, q);
+  assert.match(await ask('positioning yen', files), /futures are on the JPY itself/);
+});
+
+test('24 Dec 2026: the announced dates answer "when is CPI" after the weekly calendar ends, and equal council/events.mjs', async () => {
+  const files = { 'macro/events.json': [{ id: 'a', key: 'USD|GDP q/q', at: '2026-12-23T13:30:00Z' }] };
+  assert.match(await ask('when is cpi', files), /USD CPI · 13 January, Wed 13:30 UTC/);
+  assert.match(await ask('when is the next fed meeting', files), /FOMC rate decision · 27 January, Wed 19:00 UTC/);
+  assert.match(await ask('news tomorrow', files), /GDP q\/q/);
+  const { EVENTS } = await import('../council/events.mjs'), got = P.withSched([{ at: '2026-12-24T00:00:00Z' }]).filter((e) => e.sched).map((e) => Date.parse(e.at) / 1000).sort((a, b) => a - b);
+  assert.deepEqual(got, EVENTS.filter((e) => ['CPI', 'NFP', 'FOMC', 'PCE', 'ECB', 'BOJ'].includes(e.type) && e.at > '2026-12-24').map((e) => e.t).sort((a, b) => a - b));
+});
+
+test('24 Dec 2026: opening hours of a named day', async () => {
+  assert.match(await ask('is the market open on christmas'), /Friday 25 December is Christmas Day: forex and gold are closed\. They reopen on Sunday/);
+  assert.match(await ask('is the market open tomorrow'), /Wednesday 23 December: forex and gold are open\./);
+  assert.match(await ask('is the market open on thursday'), /open until 17:00 in New York at the latest, then closed for Christmas Day/);
+  assert.match(await ask('is gold open on saturday'), /closed for the weekend/);
+});

@@ -89,9 +89,22 @@
     FEED.set(k+'|'+tf,source);
     return C.clean(json?.bars);
   }
+  // a timeframe of the member's own (24 Dec 2026): read as the candles it is built from, 5,000 at most a request, and folded (cp-core ownBars).
+  // (lead: a month is dated the day before it starts; sun: a Sunday evening belongs to Monday). Only whole candles are handed on: a read by dates starts and ends on a candle's edge, a read of the newest ones drops the first, part one
+  async function ownRead(k, tf, q) {
+    const t = C.TF[tf], base = C.baseTf(tf, k), bs = C.TF[base].sec, get = (x) => bars(k, base, x), N = /\bn=(\d+)/.exec(q), F = /\bfrom=(\d+)/.exec(q), T = /\bto=(\d+)/.exec(q), PAGE = 4800, MOST = 6, lead = t.u === 'M' ? 2 * 86400 : 0, sun = t.u === 'd' ? 86400 : 0, now = Math.floor(Date.now() / 1000);
+    if (C.CRYPTO.has(k)) return C.ownBars(await get('n=720'), tf, k).slice(1);   // the exchange gives its newest 720, whatever is asked
+    const span = async (from, to) => { const W = []; for (let z = to; z > from && W.length < MOST; z -= PAGE * bs) W.unshift([Math.max(from, z - PAGE * bs), z]);
+      const P = await Promise.all(W.map(([a, z]) => get(`from=${Math.max(1, a - lead - sun)}&to=${z === now ? z : z - lead}`))), whole = !W.length || W[0][0] <= from; return { whole, B: P.reduce((o, x) => C.merge(o, x), []) }; };
+    if (F) { const to = Math.min(now, T ? +T[1] : now), a = C.ownSpan(t, +F[1], k)[0], z = Math.min(now, C.ownSpan(t, Math.max(+F[1], to - 1), k)[1]), R = await span(a, z), B = C.ownBars(R.B.filter((b) => b.time < z || z === now), tf, k).filter((b) => b.time >= a); return R.whole ? B : B.slice(1); }
+    const need = Math.ceil((+(N ? N[1] : 500) + 1) * t.sec / bs * (t.u === 'd' ? 1.25 : 1)); let B = await get('n=' + Math.min(5000, need));
+    if (need > 5000 && B.length) { const first = B[0].time, more = Math.min(PAGE * 3, need - 5000); B = C.merge((await span(first - Math.ceil(more * bs * 1.4), first)).B, B); }
+    return C.ownBars(B, tf, k).slice(1);
+  }
   async function bars(k, tf, q) {
     if (tf === '1Y') return C.yearOf(await bars(k, '1M', String(q).replace(/\bn=(\d+)/, (m, n) => 'n=' + Math.min(5000, Math.max(24, +n * 12 + 12)))));
     if (!C.tfOk(k, tf)) return [];   // a crypto market on a timeframe Kraken does not have
+    if (C.TF[tf] && C.TF[tf].own) return ownRead(k, tf, String(q));
     const src = C.CRYPTO.has(k) ? 'src=kraken&' : '';   // crypto: Kraken's candles through the same service (720 a read)
     const r = await fetch(`${MD}bars?${src}sym=${k}&tf=${encodeURIComponent(tf)}&${q}`); if (!r.ok) throw new Error('candles ' + r.status); return recordFeed(k,tf,await r.json()); }
   // Published TradingView chart-interval bands (time-based only, descending). A
@@ -99,7 +112,7 @@
   const MAGNIFIER_REFERENCE = 'https://www.tradingview.com/support/solutions/43000669285-what-is-bar-magnifier-backtesting-mode/';
   const MAGNIFIER_BANDS = [[604800,'1d'],[259200,'4h'],[86400,'1h'],[14400,'30m'],[3600,'10m'],[1800,'5m'],[900,'2m'],[600,'1m'],[300,'30s'],[60,'10s'],[30,'5s'],[1,'1s']];
   function magnifierFrames(market,base){
-    return base<=86400?C.TFS.filter(x=>['5s','10s','30s','1m','2m','5m','10m','15m','30m','1h','2h','4h'].includes(x.id)&&x.sec<base&&base%x.sec===0&&C.tfOk(market,x.id)):[];
+    return base<=86400?C.TFS.filter(x=>['5s','10s','30s','1m','2m','5m','10m','15m','30m','1h','2h','4h'].includes(x.id)&&x.sec<base&&base%x.sec===0&&86400%base===0&&C.tfOk(market,x.id)):[];
   }
   function magnifierPicker(market, chart, current){
     const base=chart.sec, frames=magnifierFrames(market,base);
@@ -205,9 +218,9 @@
     chart.subscribeClick((p) => { if (c.pick && !c.xPick && p && p.time != null) pickAt(c, p.time - tzOf(c)); });
     $('.cp-rp', el).addEventListener('click', (e) => { const b = e.target.closest('[data-rp]'); if (b) rp(c, b.dataset.rp); });
     $('.cp-now', el).addEventListener('click', () => { chart.timeScale().scrollToRealTime(); });
-    window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl(c)), replay: () => !!c.replay, sec: () => tfOf(c).sec, interval: () => S.cells[i].tf, intervals: () => C.TFS.filter(t=>C.tfOk(S.cells[i].k,t.id)), market: () => S.cells[i].k, get TZ() { return tzOf(c); }, dec: () => mk(c).dec,
+    window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl(c)), replay: () => !!c.replay, sec: () => tfOf(c).sec, interval: () => S.cells[i].tf, intervals: () => [...C.TFS, ...S.myTf.map((t) => C.TF[t])].filter(t=>C.tfOk(S.cells[i].k,t.id)), market: () => S.cells[i].k, get TZ() { return tzOf(c); }, dec: () => mk(c).dec,
       volumeKind: () => {
-        const {k,tf}=S.cells[i], source=FEED.get(k+'|'+(tf==='1Y'?'1M':tf));
+        const {k,tf}=S.cells[i], source=FEED.get(k+'|'+C.baseTf(tf,k));
         if(source==='Kraken')return 'Kraken trade volume';
         if(source==='OANDA')return k==='xaucnh'?'XAU-leg tick-volume proxy':'OANDA tick volume';
         return 'feed volume';
@@ -566,7 +579,7 @@
   }
   function onTick(k, px, t) {
     Q[k] = { ...(Q[k] || {}), px, at: Date.now() };
-    for (const c of CELLS) if (c.i < S.n && S.cells[c.i].k === k && c.bars.length && !c.past && !c.stale && C.fold(c.bars, tfOf(c).sec, t, px)) paint(c);
+    for (const c of CELLS) if (c.i < S.n && S.cells[c.i].k === k && c.bars.length && !c.past && !c.stale && C.fold(c.bars, tfOf(c).sec, t, px, S.cells[c.i].tf, k)) paint(c);
     wlPrice(k);
   }
   function streams() {
@@ -728,7 +741,7 @@
   function tf1(i, tf) { if (S.cells[i].tf===tf || !C.tfOk(S.cells[i].k, tf)) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].tf = tf; save(); CELLS[i].bars = []; CELLS[i].rng = null; load(CELLS[i]); }
   const inLay = () => CELLS.filter((c) => c.i < S.n).map((c) => c.i);
   function setMarket(i, k) { if (!C.BY[k]) return; for (const j of S.syn.k ? inLay() : [i]) market1(j, k); bar(); wl(); }
-  function setTf(i, tf) { if (!C.TF[tf]) return; if (!C.tfOk(S.cells[i].k, tf)) { note(`${C.labelOf(S.cells[i].k)} has the 1m, 5m, 15m, 1h, 4h and D timeframes here.`); return; } for (const j of S.syn.tf ? inLay() : [i]) tf1(j, tf); bar(); }
+  function setTf(i, tf) { if (!C.TF[tf]) return; if (!C.tfOk(S.cells[i].k, tf)) { note(`${C.labelOf(S.cells[i].k)} has the 1m, 5m, 15m, 1h, 4h and D timeframes here, and your own ones built from them, shorter than a week.`); return; } for (const j of S.syn.tf ? inLay() : [i]) tf1(j, tf); bar(); }
   // ---- layout and sync (22 Dec 2026, a member's picture: "add sync for multiple layouts"): the grid, the mixed layouts, six switches ----
   const SYN_ROWS = [['k', 'Market', 'Change it on one chart, every chart follows'], ['tf', 'Timeframe', 'One timeframe on every chart'], ['cross', 'Crosshair', 'The pointer shows on every chart'], ['time', 'Time', 'Scroll one chart, the others go to the same moment'], ['range', 'Date range', 'The 1D to All buttons set every chart'], ['type', 'Chart type', 'Candles, bars or line on every chart']];
   function setSyn(k, on) {
@@ -749,7 +762,7 @@
   const dayW = (at) => (Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'earlier');
   const forLink = (d) => { const o = { ...d }; for (const k of Object.keys(o)) if (/^pos/.test(k) && k !== 'posStyle') delete o[k]; delete o.alert; delete o.fired; return o; };
   function viewOf(draws) {
-    const s = JSON.parse(JSON.stringify(S)); s.cells = s.cells.slice(0, S.n); s.ind = s.ind.filter((x) => !x.sid); delete s.sets; delete s.watch; delete s.favInd; delete s.indDef; delete s.favTf; delete s.wl; delete s.say; delete s.asnd; delete s.tz; delete s.xt;
+    const s = JSON.parse(JSON.stringify(S)); s.cells = s.cells.slice(0, S.n); s.ind = s.ind.filter((x) => !x.sid); delete s.sets; delete s.watch; delete s.favInd; delete s.indDef; delete s.favTf; delete s.myTf; delete s.wl; delete s.say; delete s.asnd; delete s.tz; delete s.xt;
     const c = act(), B = shown(c), r = c.chart.timeScale().getVisibleLogicalRange(), D = {};
     if (draws && window.MSDraw) for (const k of new Set(s.cells.map((x) => x.k))) { const L = window.MSDraw.saved(k).map(forLink); if (L.length) D[k] = L; }
     const at = (i) => (B.length ? B[Math.max(0, Math.min(B.length - 1, Math.round(i)))].time : null);
@@ -918,10 +931,15 @@
     pop.hidden = true; pop.innerHTML = ''; pop.className = 'cp-pop'; pop.moved = null; pop.oninput = pop.onchange = pop.onclick = pop.onkeydown = pop.onpointerdown = null;
     if (back && back.isConnected && back.getClientRects().length) back.focus({ preventScroll: true }); };
   document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.classList.contains('pinned') && e.target.id !== 'cp-shade' && !pop.contains(e.target) && e.target !== pop.anchor && !(pop.anchor && pop.anchor.contains(e.target))) closePop(true); }, true);
+  // a timeframe of the member's own joins their list (24 Dec 2026); false when the list is full
+  function mineTf(id) { if (!C.TF[id] || !C.TF[id].own || S.myTf.includes(id)) return true; if (S.myTf.length >= C.MY_TF) return false; S.myTf.push(id); save(); return true; }
   function openTf(i, anchor) {
-    const cur = S.cells[i].tf, groups = [...new Set(C.TFS.map((t) => t.g))];
-    openPop(groups.map((g) => `<div class="g"><span>${g}</span><div>${C.TFS.filter((t) => t.g === g).map((t) => `<span class="tfw"><button type="button" data-tf="${t.id}" aria-pressed="${t.id === cur}"${C.tfOk(S.cells[i].k, t.id) ? '' : ' disabled title="Not available for this market"'}>${t.l}</button><button type="button" class="fv" data-fav="${t.id}" aria-pressed="${S.favTf.includes(t.id)}" aria-label="${S.favTf.includes(t.id) ? 'Remove' : 'Add'} ${t.l} ${S.favTf.includes(t.id) ? 'from' : 'to'} favourites" title="Favourite">★</button></span>`).join('')}</div></div>`).join('') + '<p class="fvn">Star a timeframe to keep it one tap away beside the chart.</p>' + '<p>Or just type it: 15, 4h, 30s, d, w.</p>', anchor, 'tfp');
-    pop.onclick = (e) => { const f = e.target.closest('[data-fav]'); if (f) { const id = f.dataset.fav, k = S.favTf.indexOf(id); if (k >= 0) S.favTf.splice(k, 1); else if (S.favTf.length < 8) S.favTf.push(id); else note('Eight favourites at most: remove one first.'); save(); favAll(); const y = pop.scrollTop; openTf(i, anchor); pop.scrollTop = y; return; } const b = e.target.closest('[data-tf]'); if (b) { setTf(i, b.dataset.tf); closePop(); } };
+    const cur = S.cells[i].tf, k0 = S.cells[i].k, groups = [...new Set(C.TFS.map((t) => t.g))], mine = [...new Set([...S.myTf, ...(C.TF[cur].own ? [cur] : [])])].map((t) => C.TF[t]).sort((a, b) => a.sec - b.sec), u = openTf.u || 'm';
+    const own = `<div class="g own"><span>Your own</span>${mine.length ? '<div>' + mine.map((t) => `<span class="tfw"><button type="button" data-tf="${t.id}" aria-pressed="${t.id === cur}"${C.tfOk(k0, t.id) ? '' : ' disabled title="Not available for this market"'}>${t.l}</button><button type="button" class="fv" data-fav="${t.id}" aria-pressed="${S.favTf.includes(t.id)}" aria-label="${S.favTf.includes(t.id) ? 'Remove' : 'Add'} ${t.l} ${S.favTf.includes(t.id) ? 'from' : 'to'} favourites" title="Favourite">★</button>${S.myTf.includes(t.id) ? `<button type="button" class="fv" data-tfrm="${t.id}" aria-label="Remove ${t.l} from your timeframes" title="Remove">×</button>` : ''}</span>`).join('') + '</div>' : ''}<form class="tfadd"><input type="number" name="n" min="1" max="1440" step="1" inputmode="numeric" placeholder="45" aria-label="How many" aria-describedby="cp-tfwhy"><select name="u" aria-label="Unit">${[['s', 'seconds'], ['m', 'minutes'], ['h', 'hours'], ['d', 'days'], ['w', 'weeks'], ['M', 'months']].map(([v, l]) => `<option value="${v}"${v === u ? ' selected' : ''}>${l}</option>`).join('')}</select><button type="submit">Add</button></form><p class="fvn" id="cp-tfwhy" role="status"></p></div>`;
+    openPop(groups.map((g) => `<div class="g"><span>${g}</span><div>${C.TFS.filter((t) => t.g === g).map((t) => `<span class="tfw"><button type="button" data-tf="${t.id}" aria-pressed="${t.id === cur}"${C.tfOk(S.cells[i].k, t.id) ? '' : ' disabled title="Not available for this market"'}>${t.l}</button><button type="button" class="fv" data-fav="${t.id}" aria-pressed="${S.favTf.includes(t.id)}" aria-label="${S.favTf.includes(t.id) ? 'Remove' : 'Add'} ${t.l} ${S.favTf.includes(t.id) ? 'from' : 'to'} favourites" title="Favourite">★</button></span>`).join('')}</div></div>`).join('') + own + '<p class="fvn">Star a timeframe to keep it one tap away beside the chart.</p>' + '<p>Or just type it: 15, 45, 4h, 30s, 2d, w.</p>', anchor, 'tfp');
+    const again = () => { save(); favAll(); const y = pop.scrollTop; openTf(i, anchor); pop.scrollTop = y; }, form = pop.querySelector('.tfadd');
+    form.onsubmit = (e) => { e.preventDefault(); const n = Number(form.n.value), unit = openTf.u = form.u.value, why = C.tfWhy(n, unit, k0); if (why) { pop.querySelector('#cp-tfwhy').textContent = why; form.n.focus(); return; } const id = C.tfId(n, unit); if (!mineTf(id)) { pop.querySelector('#cp-tfwhy').textContent = `${C.MY_TF} of your own at most: remove one first.`; return; } setTf(i, id); closePop(); };
+    pop.onclick = (e) => { const rm = e.target.closest('[data-tfrm]'); if (rm) { const id = rm.dataset.tfrm; S.myTf = S.myTf.filter((t) => t !== id); S.favTf = S.favTf.filter((t) => t !== id); again(); pop.querySelector('.tfadd input').focus(); return; } const f = e.target.closest('[data-fav]'); if (f) { const id = f.dataset.fav, k = S.favTf.indexOf(id); if (k >= 0) S.favTf.splice(k, 1); else if (S.favTf.length < 8) S.favTf.push(id); else note('Eight favourites at most: remove one first.'); save(); favAll(); const y = pop.scrollTop; openTf(i, anchor); pop.scrollTop = y; return; } const b = e.target.closest('[data-tf]'); if (b) { setTf(i, b.dataset.tf); closePop(); } };
   }
   function openType(anchor) {
     const TN = { candles: ['Candles'], hollow: ['Hollow candles', 'A rising body stays empty'], heikin: ['Heikin-Ashi', 'Smoothed candles'], bars: ['Bars', 'Open, high, low and close as ticks'], line: ['Line', 'The closes'], step: ['Step line', 'The closes, held flat between candles'], area: ['Area', 'The closes, filled below'], baseline: ['Baseline', 'Above and below the price 200 candles ago'] };
@@ -1114,13 +1132,13 @@
     const b = palBack; palBack = null; if (b && b.isConnected && b.getClientRects().length) b.focus({ preventScroll: true }); };
   function palPaint() {
     palIn.setAttribute('aria-expanded', 'true');
-    if (palMode === 'tf') { const id = C.parseTf(palIn.value); palRows = id ? [id] : []; palList.innerHTML = id ? `<li role="option" id="cp-pal-o0" aria-selected="true"><b>${C.TF[id].l}</b><span>${C.TF[id].g}</span></li>` : '<li class="e">Type a timeframe: 1, 5, 15, 60, 240, 4h, 30s, d, w, 1M.</li>'; palAct(); return; }
+    if (palMode === 'tf') { const id = C.parseTf(palIn.value); palRows = id ? [id] : []; palList.innerHTML = id ? `<li role="option" id="cp-pal-o0" aria-selected="true"><b>${C.TF[id].l}</b><span>${C.TF[id].own ? 'Your own, built from ' + C.TF[C.baseTf(id, S.cells[palFor].k) || C.TF[id].base].l + ' candles' : C.TF[id].g}</span></li>` : '<li class="e">Type a timeframe: 1, 5, 15, 45, 60, 240, 4h, 30s, d, 2d, w, 1M.</li>'; palAct(); return; }
     palRows = C.matchMarkets(palIn.value, 14); palSel = Math.min(palSel, Math.max(0, palRows.length - 1));
     palList.innerHTML = palRows.map((m, j) => `<li role="option" id="cp-pal-o${j}" data-j="${j}" aria-selected="${j === palSel}"><b>${esc(m.label)}</b><span>${esc(m.name)}</span><i>${S.watch.includes(m.k) ? 'in watchlist' : ''}</i></li>`).join('') || '<li class="e">No market by that name.</li>';
     palAct();
   }
   function palAct() { const li = palList.querySelector('li[aria-selected="true"]'); if (li) { palIn.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); } else palIn.removeAttribute('aria-activedescendant'); }
-  function palGo() { if (palMode === 'tf') { if (palRows[0]) setTf(palFor, palRows[0]); } else if (palRows[palSel]) setMarket(palFor, palRows[palSel].k); closePal(); }
+  function palGo() { if (palMode === 'tf') { if (palRows[0]) { if (C.tfOk(S.cells[palFor].k, palRows[0])) mineTf(palRows[0]); setTf(palFor, palRows[0]); } } else if (palRows[palSel]) setMarket(palFor, palRows[palSel].k); closePal(); }
   palIn.addEventListener('input', () => { palSel = 0; palPaint(); });
   palIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); palGo(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePal(); } else if (e.key === 'Tab') e.preventDefault();
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); const n = palRows.length; if (!n) return; const st = e.key.startsWith('Page') ? 5 : 1, d = /Down$/.test(e.key) ? st : -st;
@@ -1198,7 +1216,7 @@
     feed(); kpi(); const now = Date.now() / 1000; { const o = C.zoneOffset(S.tz, now); if (o !== TZ) { setTz(S.tz); return; } }   // the clocks changed while the page was open
     $('#cp-st-clock').textContent = C.tickLabel(Math.floor(now) + TZ, 4) + ' ' + C.offLabel(TZ) + ' · ' + ({ asia: 'Asia session', london: 'London session', ny: 'New York session', late: 'After New York' }[C.sessionOf(now)]) + (C.weekend(now) ? ' · weekend, most markets closed' : C.holiday(now) ? ' · ' + C.holiday(now) + ', most markets closed' : '');
     if (PHONE.matches) { const a = act(), lb = a && a.bars[a.bars.length - 1], k = a && S.cells[a.i].k, pv = PREV[k], t = lb ? C.fmtPx(lb.close, mk(a).dec) + (pv ? '|' + ((lb.close - pv) / pv * 100).toFixed(2) : '') : ''; if (t !== clock.px) { clock.px = t; const ch = pv && lb ? (lb.close - pv) / pv * 100 : null; $('#cp-px').innerHTML = lb ? `${C.fmtPx(lb.close, mk(a).dec)}${ch == null ? '' : `<i class="${ch >= 0 ? 'up' : 'dn'}">${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(2)}%</i>`}` : ''; } }
-    for (const c of CELLS) if (c.i < S.n) { const b = c.bars[c.bars.length - 1], sec = tfOf(c).sec, el = $('.cp-cd', c.el); if (!b || c.replay || sec >= 604800) { el.textContent = ''; continue; } const left = Math.round(b.time + sec - now); const cdTxt = left > 0 && left <= sec ? (left >= 3600 ? Math.floor(left / 3600) + 'h ' : '') + String(Math.floor(left % 3600 / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0') : ''; if (el.textContent !== cdTxt) el.textContent = cdTxt; }
+    for (const c of CELLS) if (c.i < S.n) { const b = c.bars[c.bars.length - 1], sec = tfOf(c).sec, el = $('.cp-cd', c.el); if (!b || c.replay || sec >= 604800) { el.textContent = ''; continue; } const left = Math.round(C.tfEnd(S.cells[c.i].tf, b.time, S.cells[c.i].k) - now); const cdTxt = left > 0 && left <= Math.max(sec, tfOf(c).own && sec >= 86400 ? sec * 2 : 0) ? (left >= 86400 && tfOf(c).own ? Math.floor(left / 86400) + 'd ' + Math.floor(left % 86400 / 3600) + 'h ' : left >= 3600 ? Math.floor(left / 3600) + 'h ' : '') + String(Math.floor(left % 3600 / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0') : ''; if (el.textContent !== cdTxt) el.textContent = cdTxt; }
   }
   // the range buttons say which one is in use (6 Dec 2026, round 18): the chart in use keeps the days it was set to until it is moved
   function rngMark() { const c = act(), v = c ? c.rng : null; document.querySelectorAll('#cp-ranges [data-d]').forEach((b) => b.setAttribute('aria-pressed', String(v != null && +b.dataset.d === v))); }
@@ -1217,7 +1235,7 @@
   function exportCsv() { const c = act(), B = shown(c); if (!B.length) return; saveFile(C.csv(B, mk(c).dec), `${mk(c).label.replace(/\W+/g, '')}-${tfOf(c).l}-${B.length}-candles.csv`, 'text/csv'); note(`${B.length.toLocaleString()} candles saved as a file (times in UTC).`); }
   function openEvidence(anchor) {
     const c=act(),market=S.cells[c.i].k,label=mk(c).label,f=tfOf(c),requested=C.CRYPTO.has(market)?'Kraken':'OANDA';
-    const reported=FEED.get(market+'|'+(f.id==='1Y'?'1M':f.id))||null;
+    const reported=FEED.get(market+'|'+C.baseTf(f.id,market))||null;
     const capturedAt=Date.now()/1000, asOf=c.replay?.cutoff??capturedAt;
     const view=shown(c).map(({time,open,high,low,close,volume})=>({time,open,high,low,close,volume}));
     const cov=CR.coverage(view,f,asOf);
@@ -1227,7 +1245,7 @@
       ['First candle open',iso(cov.first)],['Last candle open',iso(cov.last)],['Last elapsed candle open',iso(cov.lastElapsed)],
       ['Elapsed intervals',String(cov.elapsed)],['Intervals still open',String(cov.stillOpen)],
       ['Timestamp breaks',String(cov.breaks)],['Overlapping intervals',String(cov.spacing)]];
-    const hint=f.id==='1Y'?'Yearly candles are assembled from the monthly candles this feed returned; underlying years may be partial.':'';
+    const hint=f.id==='1Y'?'Yearly candles are assembled from the monthly candles this feed returned; underlying years may be partial.':f.own?'Your own timeframe: each candle is built from the feed\u2019s '+C.TF[C.baseTf(f.id,market)].l+' candles'+(f.sec<86400&&86400%f.sec?', starting again at midnight UTC, so the last one of a day is shorter.':'.'):'';
     const breaks=cov.gaps.length?'<h4>First timestamp breaks</h4><ul>'+cov.gaps.map(g=>'<li>Next expected after prior candle: '+esc(iso(g.expected))+'; next received: '+esc(iso(g.actual))+'</li>').join('')+'</ul>':'';
     openPop('<h3>Chart data &amp; evidence</h3><p class="how">'+esc(label+' · '+f.l)+'</p><dl class="cp-evidence-list">'+cells.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl><p class="how">Timestamp breaks can include normal market closures. Elapsed periods are not proof that the provider has finalized the candle. '+esc(hint)+'</p>'+breaks+'<button type="button" data-ce="download"'+(!cov.elapsed?' disabled':'')+'>Download elapsed candle evidence (JSON)</button><p class="how" data-ce-status role="status">Raw chart OHLCV at feed precision with a SHA-256 fingerprint when available; no strategy, account, or future replay data.</p>',anchor,'menu tools evidence');
     const download=pop.querySelector('[data-ce="download"]'),status=pop.querySelector('[data-ce-status]'),replay=!!c.replay;

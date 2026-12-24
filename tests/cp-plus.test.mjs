@@ -22,7 +22,8 @@ test('a moment lands on its candle, across a weekend and beyond the last one', (
 test('trades: broker names, the journal\'s copy wins, a position closed in parts is one trade, R from the stop', () => {
   const has = (k) => ['xau', 'nas100', 'eurusd'].includes(k); assert.deepEqual(['XAUUSD', 'XAUUSD.m', 'US100', 'EURUSDm', 'Gold', 'APPLE'].map((s) => P.marketOf(s, has)), ['xau', 'xau', 'nas100', 'eurusd', 'xau', null]);
   const br = P.byPosition([{ positionId: '5', symbol: 'XAUUSD', side: 'buy', lots: 1, entry: 10, exit: 12, net: 5, closedAt: '2026-01-06T10:00:00Z' }, { positionId: '5', symbol: 'XAUUSD', side: 'buy', lots: 1, entry: 10, exit: 14, net: 7, closedAt: '2026-01-06T11:00:00Z' }], { id: '9', currency: 'USD' });
-  assert.equal(br.length, 1); assert.equal(br[0].net, 12); assert.equal(br[0].exit, 14);
+  assert.equal(br.length, 1); assert.equal(br[0].net, 12); assert.equal(br[0].exit, 13, 'the average of its two parts'); assert.equal(br[0].lots, 2);
+  const q = P.byPosition([{ positionId: '6', side: 'sell', lots: 0.03, exit: 100, net: 1, closedAt: '2026-01-06T12:00:00Z' }, { positionId: '6', side: 'sell', lots: 0.01, exit: 104, net: 1, closedAt: '2026-01-06T11:00:00Z' }], { id: '9' })[0]; assert.equal(q.exit, 101, 'weighted by lots, whatever the order'); assert.ok(!('xw' in q));
   const t = P.trades([{ key: '9:5', symbol: 'XAUUSD', side: 'buy', entry: 10, exit: 14, stop: 8, net: 12, ccy: 'USD', closedAt: '2026-01-06T11:00:00Z' }], br, has); assert.equal(t.length, 1); assert.equal(t[0].R, 2);
   const s = P.trades([{ symbol: 'XAUUSD', side: 'sell', entry: 10, exit: 12, stop: 11, net: -2, closedAt: '2026-01-06T11:00:00Z' }], [], has)[0]; assert.equal(s.R, -2);
 });

@@ -57,3 +57,8 @@ test('nyUnix: a New York clock time on a New York day, summer and winter; an unr
   assert.equal(DR.nyUnix('2026-11-25', '12:05 a.m.'), T('2026-11-25T05:05:00Z'));
   assert.equal(DR.nyUnix('2026-11-25', 'TBD'), null);
 });
+
+test('a US holiday line leaves out the calls\' scoring rule (24 Dec 2026)', () => {
+  const all = DR.worldReport({ fc: {}, vet: null, cal: [], now: T('2026-12-23T06:30:00Z'), hd: null }).sections.flatMap((s) => s.lines);
+  assert.match(all.find((l) => /Christmas Day/.test(l)), /markets closed, no normal session\.$/);
+});

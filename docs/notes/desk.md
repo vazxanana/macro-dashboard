@@ -964,6 +964,7 @@ copper and the Australian market and against crude oil, the yen against the Japa
 says so. Test: `tests/correlations.test.mjs`.
 
 ## Markets: the backdrop (11 Dec 2026)
+(24 Dec 2026: the dollar, curve and liquidity feeds and every feed's own day / week change are no longer read; see "Markets: three readings of the backdrop stood still".)
 Owner: "use the full functionality of the 3 API ... it was hard to get the API so make sure u use it to the fullest". **CondorEdge** is
 the one of the three that can be used in full and for nothing. `council/backdrop.mjs` (round 5 of every 6, kept 55 minutes) reads ten of
 its keyless macro feeds (`/api/canonical/*`, one shape: name, value, regime, change_1d, change_1w, interpretation): the Fed's rate
@@ -1491,6 +1492,63 @@ Owner, on the same video as the Liquid theme (`platform.md`): "The same journal"
 - **Candles** come from `/md/bars` when a card nears the screen; the window is on a grid so trades close together share one answer; one over a weekend reads further back;
   a trade held for days is drawn on slower candles until its entry fits. `mktOf` turns the broker's market name into ours; an unknown one says there are no candles.
 - **Daily / Weekly** (`periods`): money from the main currency only, trades left out are counted; weeks start on Monday. A day opens to its trades. Tests: `tests/liquid.test.mjs`.
+
+## Markets: three readings of the backdrop stood still (24 Dec 2026)
+- **Fault**: of the ten outside readings behind "The backdrop", the US dollar index (104.20), the 10-year minus 2-year curve (+0.0 bps) and
+  global liquidity (24.7T) had the same number in every copy looked at from 11 to 23 December, each stamped as fresh. On 23 December FRED had
+  the curve at 0.17%, and the dollar index worked out from the desk's own candles of 18 December was about 106.4.
+  The "a day / a week" lines were no better: +0.01% / −0.04% for inflation and +1 / −3 for risk in every copy, while the values themselves moved.
+- **Now** (`council/backdrop.mjs`, `drawBackdrop` in `assets/markets.js`): those three feeds are not read; the dollar and the curve come from FRED
+  (`macro/crucial.json`, with their date and the change on the week and over a month); no feed's own change is shown. Bitcoin and the other crypto
+  markets show the VIX where liquidity was. The page is right with the old file too, so it does not wait for the loop.
+- Also: `byPosition` in `assets/cp-plus.js`: a cTrader position closed in parts showed the last part's price as its exit on Charts Pro; it is now
+  the average weighted by lots, as in the Journal. The money result was right before.
+
+## Markets: headlines that name the market (24 Dec 2026)
+Palladium and platinum listed silver stories: a search's answer was filed without checking its title. Now only stories that name the
+market are kept, and city or shop price pages ("Silver Rate Today in Mehsana") are left out. Google refuses after about five searches and
+every round restarted at the same five metals, so the markets behind them were never searched: the one searched longest ago now goes first
+(`searched` in `macro/market-news.json`), and the last file's rows stay while they are inside the three days. Not tried against Google
+from here (the host is not reachable from the test machine).
+
+## Batch 97: the companion's answers checked on live data (24 Dec 2026)
+Forty everyday questions were put to the companion (`assets/pet-desk.js`) with the live files. Wrong answers, fixed:
+- **Position size**: "risk $100 stop $5 on gold" was read as a stop $100 away (0.01 lots, the right answer is 0.20). The number after "stop" now
+  comes first. "risk 50 dollars" is read without the $ sign. A stop given as a price ("stop at 3,640") was used as a distance; it is measured from the
+  entry given, else from the price now, and the answer says which.
+- **Positioning** never worked: the page asked `macro/cot.json` for `xau`, the file says `gold` (`COT` maps them).
+- **Release dates**: `macro/events.json` holds one week, so "when is CPI" had no answer for most of a month. `SCHED` holds the announced CPI, jobs,
+  Fed, PCE, ECB and BoJ dates to Dec 2027, copied from `council/events.mjs`; a test keeps the two equal, so **new dates go into both**. They are used
+  only after the weekly calendar's last day, also by "remind me 10 minutes before CPI" (`assets/pet-tasks.js`).
+- **"Is the market open on Christmas / tomorrow / Friday"** gave today's sessions; it now answers for that day.
+- "Did we win today", "how did gold do last week / yesterday" and "when is the next Fed meeting" are understood; "win rate" is this month's, with
+  the percentage; weekly jobless claims read "in the week to".
+
+## Batch 98: the companion's alerts and reminders do what was said (24 Dec 2026)
+About forty tasks were put to the companion (`assets/pet-tasks.js`). It confirmed several it had set wrongly:
+- **Alerts**: "when gold drops 1%" / "falls 20 dollars" / "on 1h" took the last number as the price (an alert at 1.0 that never fires). A move is now
+  measured from the price now (`by`, `unit`), "moves 1%" sets one each side, "above X and below Y" sets both, a timeframe is no price. A price under
+  half or over twice the market's own sets nothing and says so.
+- **Reminders**: "in 1.5 hours" was 5 hours; "2 hours and 30 minutes" was 2 hours; "on Friday at 9" ignored the day; "10 minutes before London opens"
+  and "1 hour before the Fed meeting" counted from now. All read as said; "half an hour" and "an hour" are understood. "Every day" sets nothing and says
+  it cannot repeat. "Before" something it does not know asks when.
+- "My account is 2.500" is 2,500, not $2.50 (`thousands` in `assets/pet-desk.js`, also in a size question). `5000*1%` is worked out.
+- The names of releases live in one place now (`RELEASE`, `isRelease` in `assets/pet-desk.js`).
+
+## Batch 99: a price alert asked of the companion is watched on every page (24 Dec 2026)
+- **On Markets, an alert set through the companion was never checked** and the page's next save erased it: the page read the stored list (`mkAlerts`)
+  once at the start, and the companion leaves the checking on that page to it. `alertPull` (`assets/markets.js`) now reads the stored list before every use,
+  and the page redraws when the companion (`mk:alerts` event) or another tab changes it. An alert another tab has told is not told again.
+- **Elsewhere, an alert missed a price that only touched the level** between two looks (30 s), or while no page was open. `tick` (`assets/pet-tasks.js`)
+  reads the candles since the alert was last checked (`c`, the field Markets already used) and says when it was reached. A touch from before the alert was
+  set does not count.
+- The page's alert timer always runs now (it used to skip an empty in-memory list); with no alert it makes no request.
+
+## Batch 101: the bot page names its next look when the market is shut (24 Dec 2026)
+- The bot page (`#bot`, `assets/desk-bot-ui.js`) said "Next look at the candles after …" with the next 4-hour mark whatever the day: on Friday night, on Sunday, on
+  Christmas and on New Year's Day it promised a look while the market is shut, and only on Saturday did it say the market was closed. `nextLook` now gives the end of the
+  next candle the market is open in, and the line says it is closed for the weekend or the holiday, on the same clock as Home (`msSess`, `msShut`).
+- The trailing stop of a sell read "moved up behind the price"; it moves down, and says so.
 
 ## Home: the broker warning and the open risk (24 Dec 2026, owner: "build them all, starting with the broker warning")
 The council's cTrader jobs stood still from 22 Dec 22:01 (their keys were missing from the repository's Secrets) and only a small chip and a phone message said so.

@@ -37,3 +37,11 @@ test('the clip: prices only, the count runs to the end and the words are true', 
   const L = Array.from({ length: 60 }, (_, i) => b(i, 100 + i * .1, 101 + i * .1, 99 + i * .1, 100.1 + i * .1)); assert.equal(Y.scene(L, 0).at, 1); assert.equal(Y.scene(L, 15).at, 60); let p = 0; for (let t = 0; t <= 15; t += .25) { const a = Y.scene(L, t).at; assert.ok(a >= p); p = a; } assert.equal(Y.lineOf('Gold', L), 'Gold is up 6.00%, near its high.');
   const now = Math.floor(1.7e9 / 86400) * 86400, D = Array.from({ length: 80 }, (_, i) => ({ time: now - 7200 + i * 300 })); assert.ok(Y.dayOf(D).every((x) => x.time >= now)); assert.equal(Y.dayOf(D.slice(0, 30)).length, 30, 'a day just begun shows the last 24 hours');
 });
+// 23 Dec 2026: a stop jumped by a gap was counted as exactly −1R, while the study the panel quotes books the open
+test('the odds book a jumped stop at the open, for a buy and a sell, never on the entry candle', () => {
+  const k = (open, high, low, close) => ({ open, high, low, close });
+  assert.equal(I.trade([k(100, 101, 99, 100), k(95, 96, 94, 95)], 0, 100, 98, 1, 2, 48), -2.5);
+  assert.equal(I.trade([k(100, 101, 99, 100), k(105, 106, 104, 105)], 0, 100, 102, -1, 2, 48), -2.5);
+  assert.equal(I.trade([k(100, 101, 99, 100), k(99, 100, 90, 95)], 0, 100, 98, 1, 2, 48), -1);
+  assert.equal(I.trade([k(97, 101, 97, 100)], 0, 100, 98, 1, 2, 48, true), -1);
+});

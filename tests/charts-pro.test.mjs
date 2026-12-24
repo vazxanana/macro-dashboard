@@ -28,7 +28,8 @@ test('timeframes: each is one the candle service takes, with its length', () => 
 test('quick type: a number is a timeframe, a name is a market', () => {
   const tf = { 1: '1m', 5: '5m', 15: '15m', 60: '1h', 240: '4h', '4h': '4h', '30s': '30s', '5s': '5s', d: '1d', D: '1d', '1d': '1d', w: '1w', M: '1M', '1M': '1M', y: '1Y', '1y': '1Y', year: '1Y', 1440: '1d', '12h': '12h', '2': '2m' };
   for (const [q, id] of Object.entries(tf)) assert.equal(C.parseTf(q), id, q);
-  for (const q of ['', '7', '45', 'x', '0', '99999', '2y']) assert.equal(C.parseTf(q), null, q);
+  for (const [q, id] of Object.entries({ 7: '7m', 45: '45m', 90: '90m', '5h': '5h', '2d': '2d', '3w': '3w', '3M': '3M', '7d': '1w' })) assert.equal(C.parseTf(q), id, q);   // any other length is the member's own (24 Dec 2026)
+  for (const q of ['', '7s', '121', 'x', '0', '99999', '2y']) assert.equal(C.parseTf(q), null, q);
   assert.equal(C.matchMarkets('gold')[0].k, 'xau'); assert.equal(C.matchMarkets('nas')[0].k, 'nas100'); assert.equal(C.matchMarkets('eurusd')[0].k, 'eurusd');
   assert.equal(C.matchMarkets('EUR/USD')[0].k, 'eurusd'); assert.equal(C.matchMarkets('oil')[0].group, 'energy'); assert.ok(C.matchMarkets('yen').every((m) => /jpy/.test(m.k)));
   assert.equal(C.matchMarkets('zzzz').length, 0); assert.equal(C.matchMarkets('', 5).length, 5);

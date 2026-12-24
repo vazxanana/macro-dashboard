@@ -920,6 +920,12 @@ With a spread set, the size came from the entry asked for while the fill was a s
 size, the risk and the reward shown now carry the spread. Commission stays apart (a fixed sum a trade). Trades already closed keep their result.
 The Charts Pro strategy tester has its own fills and already leaves the target out on a limit order's first candle (read in `assets/ms-script.js`).
 
+## ChronosTrade: closing a trade with a long journal (24 Dec 2026)
+The page check "closing a trade with 100+ in the journal takes under 150 ms" failed on `main` and on a pull request (152 to 188 ms on GitHub's machines). The limit was left as it is.
+- **Cause**: a close puts a row on top of the journal, and rules that count a row's position made the browser restyle all 50 rows. Two were stripes that a later rule had already made invisible (removed); four were the entrance delays in `assets/soft.css`, tested against every table row (they now leave `tr` out).
+- **Measured** on one machine, the middle of 15 closes: about 110 ms before, 84 ms after. Every row and cell has the same background as before, light and dark. Test: `tests/chronos-close-cost.test.mjs`.
+- Left: the picture of the closed trade is taken inside the click (about 30 ms), because it must show the chart as it was at the close.
+
 ## ChronosTrade: closing a trade with a long journal is a quarter faster (24 Dec 2026)
 The page check "closing a trade with 100+ in the journal takes under 150 ms" failed on `main` twice in three runs (152 to 165 ms). Measured here: about 100 ms, now 75. Two style rules made the browser
 restyle the whole page at each new row. The limit is unchanged.

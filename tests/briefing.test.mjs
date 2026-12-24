@@ -150,3 +150,16 @@ test('the week\'s pivot is dated "Wed 9 Dec", not "Wed, 09 Dec" (6 Dec 2026)', (
   assert.doesNotMatch(src, /toUTCString\(\)\.slice\(0, 11\)\} is the week's pivot/);
   assert.match(src, /getUTCDate\(\)\} \$\{\['Jan'/);
 });
+
+// 24 Dec 2026: "Real yields flat 7 bp", a rise that would be "changed" by a further rise, a score dated in the future
+test('real yields and the 2-year read in the direction they moved, and no evidence is dated after today', async () => {
+  const B2 = await import('../council/briefing.mjs'), D0 = 86400, now = Date.parse('2026-12-24T00:00:00Z') / 1000;
+  const S = (d) => ({ DFII10: [{ t: now - 29 * D0, v: 2 }, { t: now - D0, v: 2 + d }], DGS2: [{ t: now - 29 * D0, v: 4 }, { t: now - D0, v: 4 + d }] });
+  const get = (d, k) => B2.insights({ S: S(d), now }).find((i) => i.k === k);
+  assert.match(get(0.07, 'real').title, /little changed \(\+7 bp\) in 4 weeks/); assert.match(get(0.07, 'real').change, /below 1\.92% or above 2\.22%/);
+  assert.match(get(0.2, 'real').title, /rose 20 bp/); assert.match(get(0.2, 'real').change, /back below 2\.05%/);
+  assert.match(get(-0.2, 'real').title, /fell 20 bp/); assert.match(get(-0.2, 'real').change, /back above 1\.95%/);
+  assert.match(get(0.2, 'policy').fx, /rising US 2Y .* a weight on EUR\/USD/); assert.match(get(-0.2, 'policy').fx, /falling US 2Y .* EUR\/USD support/);
+  const p = B2.insights({ now, gl: { px: 100, asOf: '2026-12-23', list: [{ label: '50-day average', price: 110 }] }, fc: { goldScore: { ok: true, score: -0.5, bias: 'AUCTION', label: 'x', asOf: '2026-12-25' } } }).find((i) => i.k === 'price');
+  assert.equal(p.evidence[1].asOf, '2026-12-24');
+});

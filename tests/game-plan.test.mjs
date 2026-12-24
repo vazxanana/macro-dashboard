@@ -84,12 +84,12 @@ test('wiring: the Week ahead carries the plan, the veteran keeps the record, the
   const out = W.build({ now: Date.parse('2026-11-20T20:00:00Z') / 1000, cal: [], rf: null, fc: null, v: null });
   assert.ok(out.plan && Array.isArray(out.plan.cards) && out.plan.routine.length);
   const vet = fs.readFileSync(new URL('../council/veteran.mjs', import.meta.url), 'utf8');
-  assert.match(vet, /sourceUpdate\(path\.join\(M, 'source-record\.json'\), WA, hd, now\)/); assert.match(vet, /WA\.sources = SR\.score/);
+  assert.match(vet, /sourceUpdate\(path\.join\(M, 'source-record\.json'\), WA, hd, now, cache && cache\.release\)/); assert.match(vet, /WA\.sources = SR\.score/);
   assert.match(fs.readFileSync(new URL('../council/datahealth.mjs', import.meta.url), 'utf8'), /macro\/source-record\.json/);
   const page = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
   assert.match(page, /id="wa-plan"/); assert.match(page, /'At the print', c\.at\)/); assert.match(page, /A\.sources\.text/);
   const src = fs.readFileSync(new URL('../council/game-plan.mjs', import.meta.url), 'utf8');
-  assert.deepEqual([...src.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]), ['./jsonio.mjs'], 'no council, mirror or order code is imported');
+  assert.deepEqual([...src.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]), ['./redfolder.mjs', './jsonio.mjs'], 'no council, mirror or order code is imported');
 });
 
 test('a speech gets a card about its tone, not a print (6 Dec 2026), and the desk maps an older file the same way', () => {

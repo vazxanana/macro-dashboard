@@ -61,7 +61,7 @@ test('decide: one alert per state change, a reminder after 12 h, "Council back" 
   assert.equal(decide([], undefined, NOW).ev, null);
   const a = decide(stop, undefined, NOW);
   assert.equal(a.ev.title, 'Council stopped: last run 47 min ago (expected ≤ 10 min)'); assert.equal(a.ev.tags, 'rotating_light');
-  assert.match(a.ev.msg, /Restart: GitHub → Actions → Council trader/); assert.match(a.ev.msg, /UTC · London \d\d:\d\d · New York \d\d:\d\d/);
+  assert.match(a.ev.msg, /Restart: GitHub → Actions → Council trader/); assert.doesNotMatch(a.ev.msg, /Vercel|takes over/, 'no promise of a runner that is gone'); assert.match(a.ev.msg, /UTC · London \d\d:\d\d · New York \d\d:\d\d/);
   assert.equal(a.mark.key, 'loop'); assert.deepEqual(a.mark.items, [stop[0].text]);
   assert.equal(decide(stop, a.mark, NOW + 3600).ev, null, 'the same problem an hour later is silent');
   const rem = decide(stop, a.mark, NOW + CFG.remindH * 3600 + 1);

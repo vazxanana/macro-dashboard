@@ -2135,6 +2135,42 @@ assistant and the Market phase window read the same moment. The indicators, cand
 from the Markup in a replay before this may have used later candles. Test: `tests/charts-pro-replay-markup.test.mjs` (taking every later candle
 away changes nothing).
 
+## Honest odds and the Chart of the Day: a jumped stop is booked at the open (23 Dec 2026)
+23 Dec 2026, batch 87 (`trade` in `assets/cp-ideas.js`, `settle` in `assets/challenge.js`). Both booked exactly -1R when a candle opened beyond the stop. The
+odds card says it follows the rules of `research/edge/structure-map`, whose own code books that open, so the card read a little better than the study. Now both
+book the open, except on the entry candle. Measured on 3,000 candles of four markets at H1 and H4 (20-candle breaks): at most 0.005 R a trade lower. A Chart of
+the Day already played keeps its saved result. Read and right: the 14 Toolbox sums, My calls (`outcome`), ChronosTrade's `onBar`, "Two futures" (order only).
+
+## Charts Pro: a limit order's first candle counts from the fill (23 Dec 2026)
+24 Dec 2026. The strategy tester let a limit order use the whole candle it filled in: a buy limit under the open was credited with that candle's high for the
+partial close, break-even and the trail, although the high may have come before the fill. The target already waited for the next candle. Now only that candle's close
+(known to be after the fill) counts; an order filled at the open still uses the whole candle. Market and stop entries, and limit entries without those three settings, are unchanged. Gold, 3,000 candles,
+5/12 cross, limit at 0.3 ATR: M15 partial 11.1 R to 9.1 R; H1 break-even -18.8 R to -24.0 R; M15 trail 0.1 R to 2.5 R (it was also stopped too early).
+Test in `tests/cp-strategy.test.mjs`.
+
+## One day is 24 hours on the shared gold chart, and a fairer stress test (23 Dec 2026)
+24 Dec 2026. (1) The gold chart for other websites (`assets/embed.js`) counted candles for "in a day". Gold trades 23 hours a day and not at weekends, so each timeframe
+button gave another figure (+0.40, +0.33, +0.63 and +0.03 % at one moment) and over 200 hourly candles the sign was wrong 23 times. `dayChange` reads the 15-minute
+candles for every button: the price against the one 24 hours before; after a weekend, Friday's close; when closed, a day before the close.
+(2) The strategy tester's stress row "A target only touched does not fill" took the whole difference from every target trade. With a partial close only the part left at the target pays
+it, and a trade that opened beyond the target pays nothing. Gold M15, 90 % partial, 40 targets: the row said 4.95 R, now 6.75 R. Tests: `tests/embed-day-change.test.mjs`, `tests/cp-robust.test.mjs`.
+
+## Batch 100: the name and date of a chart picture stand below the chart (24 Dec 2026)
+The strip under a saved or copied chart picture ("Aureum Charts" and the date) was drawn at half size or less in the middle of the chart, and the strip itself
+stayed empty: since the 8K pictures (22 Dec 2026) the line that sets the scale stood inside a comment (`sheet`, `assets/cp-picture.js`). It is code again.
+`tests/chart-picture-foot.test.mjs` checks the place at three picture sizes. No other script had code lost in a comment like this.
+
+## Charts Pro: timeframes of your own (24 Dec 2026)
+Owner, 24 Dec 2026: "add custom timeframes". The timeframe menu has a "Your own" row (number, unit, Add); typing a length on the chart
+(45, 90, 5h, 2d, 3w, 3M) does the same. Up to 12 are kept with the charts (`myTf`), each can be starred or removed.
+- The candle service is unchanged. `cp-core.js` resolves an id (`tfId`, `TF`), picks the largest timeframe we have that fits a whole number
+  of times (`baseTf`), and folds it (`ownSpan`, `ownBars`); `charts-pro.js` `ownRead` pages the reads and hands on whole candles only.
+- Candles start from midnight UTC each day (a day's last one is shorter when the length does not divide a day), weeks on Monday, months from
+  January; days count weekdays, so a Sunday evening belongs to Monday. At most 120 base candles in one; seconds in steps of 5.
+- Crypto: built from its six timeframes, shorter than a week. Bar Magnifier: only for lengths that divide a day.
+- Found on the way: the service dates a month by the day before it starts, so the yearly candle ran February to January. Fixed in `yearOf`.
+- Checked on live gold: 7m, 35s, 45m, 5h, 2d, 3w and 3M against their source candles, no difference. Test: `tests/cp-own-timeframes.test.mjs`.
+
 ## Charts Pro: the favourite tools in full screen (24 Dec 2026, Macro: "viewing charts on full screen auto expanding those tools like this")
 In full screen the favourites bar stood open as a tall box, half of it empty. Full screen on `/pro` is the whole document, and `fsHost` (`assets/ms-draw.js`) hung the bar, the style bar and the other
 drawing pop-ups on `<html>`, beside the body, where no `body.cp …` rule reaches. They now go into the body. The bar is the same as in a window: a small cursor button that opens to the width of the tools chosen.

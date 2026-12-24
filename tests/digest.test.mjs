@@ -331,3 +331,18 @@ test('Obsidian check: forward days against every stretch of the replay before th
   const d = buildDigest({ ...readDataFrom(DATA), obsidian: desk }, { now: NOW, kind: 'daily', prev: PREV, sbRows: ROWS });
   assert.match(d.lines[2], /^Obsidian forward/); assert.equal(d.lines[3], line); assert.ok(d.lines.length <= 15);
 });
+
+test('the daily digest: covers the time since the last one, leads with the US release, says when a price is missing', async () => {
+  const { sinceLast, buildDigest: bd, openLine: ol, macroLines: ml } = await import('../council/digest.mjs');
+  const now = Date.UTC(2026, 11, 23, 21, 16) / 1000, sent = (h) => ({ sent: { at: new Date((now - h * 3600) * 1000).toISOString() } });
+  assert.equal(sinceLast(sent(22.5), now), now - 22.5 * 3600); assert.equal(sinceLast(sent(26), now), now - 26 * 3600);
+  for (const p of [null, {}, sent(1), sent(72)]) assert.equal(sinceLast(p, now), now - 86400);
+  const tr = [{ id: 'a', market: 'gc', side: 'buy', status: 'win', R: 1, r0: 10, entry: 3600, stop: 3590, aset: true, closed: now - 23 * 3600 }];
+  assert.match(bd({ ictTrades: tr }, { now, prev: sent(22.5) }).msg, /A-setups no closed trades/, 'told yesterday already');
+  assert.match(bd({ ictTrades: tr }, { now, prev: sent(26) }).msg, /A-setups \+1\.00R/);
+  const e = (at, country, title) => ({ at: `2026-12-24T${at}:00Z`, country, title }), fc = { at: new Date(now * 1000).toISOString(), target: '2026-12-24', regime: { label: 'x' } };
+  assert.match(ml({ ...fc, playbook: [e('07:00', 'GBP', 'GDP m/m'), e('12:00', 'USD', 'Fed Chair Speaks'), e('13:30', 'USD', 'CPI m/m')] }, now)[1], /USD CPI m\/m 13:30 UTC · \+2 more$/);
+  assert.match(ml({ ...fc, playbook: [e('01:05', 'JPY', 'BOJ Gov Ueda Speaks'), e('07:00', 'GBP', 'GDP m/m')] }, now)[1], /GBP GDP m\/m 07:00/);
+  assert.equal(ol([{ name: 'GC buy', tag: 'ICT A', R: 0.34 }, { name: 'ES buy', tag: 'ICT', R: null }]), 'Open: 2, floating +0.34R (1 without a price): GC buy +0.34R (ICT A), ES buy – (ICT)');
+  assert.match(ol([{ name: 'ES buy', tag: 'ICT', R: null }]), /^Open: 1, floating –:/);
+});

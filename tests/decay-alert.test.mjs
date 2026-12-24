@@ -34,3 +34,11 @@ test('the daily Coach rewrite keeps decaySent, so a recovery after an alert stil
   assert.equal(decayDigest(D(sys('mosha-bo', 'Mosha BO', 'healthy')), kept, now).ev.title, 'Edge decay cleared');
   assert.equal(decayDigest(D(sys('mosha-bo', 'Mosha BO', 'healthy')), undefined, now), null, 'without the mark the recovery is silent');
 });
+
+test('every link in a phone alert opens the site that is live, and names no removed tab', async () => {
+  const A = await import('../council/alerts.mjs'), src = (await import('node:fs')).readFileSync(new URL('../council/alerts.mjs', import.meta.url), 'utf8');
+  assert.equal(new URL(A.DASH).origin, new URL(A.SITE).origin); assert.equal(new URL(A.DASH).hash, '#council');
+  assert.doesNotMatch(src, /https:[^'`\s]*github\.io|Council → Research|Council → Review/);
+  const sent = []; await A.sendAlerts([{ title: 'x', msg: 'm', tags: 'x' }], { topic: 't', fetchFn: async (u, o) => { sent.push(JSON.parse(o.body)); return { ok: true }; } });
+  assert.equal(sent[0].click, A.DASH);
+});

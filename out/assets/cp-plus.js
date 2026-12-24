@@ -44,8 +44,8 @@
   }
 
   // ---- the member's trades ----
-  const ALIAS = { gold: 'xau', xauusd: 'xau', silver: 'xag', xagusd: 'xag', nas100: 'nas100', ustec: 'nas100', us100: 'nas100', nasdaq: 'nas100', nq: 'nas100', mnq: 'nas100', spx500: 'spx500', us500: 'spx500', sp500: 'spx500', es: 'spx500', usoil: 'wtico', wti: 'wtico', xtiusd: 'wtico', btcusd: 'btc', ethusd: 'eth', solusd: 'sol', xrpusd: 'xrp' };
-  const marketOf = (s, has) => { const k = String(s || '').toLowerCase().split('.')[0].replace(/[^a-z0-9]/g, '').replace(/(usd|100|500)(?:m|c|r|pro|raw|cash)$/, '$1'), m = ALIAS[k] || k; return has(m) ? m : null; };
+  const ALIAS = { gold: 'xau', xauusd: 'xau', silver: 'xag', xagusd: 'xag', nas100: 'nas100', ustec: 'nas100', us100: 'nas100', nasdaq: 'nas100', nq: 'nas100', mnq: 'nas100', spx500: 'spx500', us500: 'spx500', sp500: 'spx500', es: 'spx500', usoil: 'wtico', wti: 'wtico', xtiusd: 'wtico', btcusd: 'btc', ethusd: 'eth', solusd: 'sol', xrpusd: 'xrp', goldusd: 'xau', xaueur: 'xaueur', xaugbp: 'xaugbp', xptusd: 'xpt', xpdusd: 'xpd', ndxusd: 'nas100', ustech: 'nas100', ustech100: 'nas100', nasdaq100: 'nas100', ut100: 'nas100', mes: 'spx500', us30: 'us30', dj30: 'us30', ws30: 'us30', us2000: 'us2000', de40: 'de40', ger40: 'de40', de30: 'de40', ger30: 'de40', uk100: 'uk100', eu50: 'eu50', stoxx50: 'eu50', fr40: 'fr40', fra40: 'fr40', jp225: 'jp225', jpn225: 'jp225', au200: 'au200', aus200: 'au200', hk50: 'hk33', hk33: 'hk33', xbrusd: 'bco', ukoil: 'bco', brent: 'bco', xngusd: 'natgas', natgas: 'natgas' };
+  const marketOf = (s, has) => { const k = String(s || '').toLowerCase().split('.')[0].replace(/[^a-z0-9]/g, '').replace(/(usd|100|500)(?:m|c|r|pro|raw|cash)$/, '$1'), m = ALIAS[k] || k, z = k.replace(/(?:cash|raw|pro|ecn|m|c|i)$/, ''), q = ALIAS[z] || z; return has(m) ? m : has(q) ? q : null; };
   const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : +v), sec = (v) => { const t = Date.parse(v) / 1000; return Number.isFinite(t) ? t : null; };
   // journal entries first (they carry the stop, the setup and the notes), then broker trades the journal does not hold
   function trades(entries, broker, has) {
@@ -58,7 +58,12 @@
     return out.sort((a, b) => a.close - b.close);
   }
   // the broker's closing deals as trades: a position closed in parts is one trade
-  function byPosition(H, acc) { const m = new Map(); for (const d of H) { const k = acc.id + ':' + d.positionId, g = m.get(k); if (!g) { m.set(k, { ...d, key: k, ccy: acc.currency }); continue; } g.net = g.net == null || d.net == null ? null : g.net + d.net; g.lots = (+g.lots || 0) + (+d.lots || 0); if (d.closedAt > g.closedAt) { g.closedAt = d.closedAt; g.exit = d.exit; } } return [...m.values()]; }
+  // (its exit is the lot-weighted average of the parts, as in the Journal: until 24 Dec 2026 it was the last part's price alone)
+  function byPosition(H, acc) {
+    const m = new Map(); for (const d of H) { const k = acc.id + ':' + d.positionId, lots = +d.lots || 0, w = num(d.exit) != null ? lots : 0; let g = m.get(k); if (!g) { m.set(k, { ...d, key: k, ccy: acc.currency, xw: w * (num(d.exit) || 0), xl: w }); continue; }
+      g.net = g.net == null || d.net == null ? null : g.net + d.net; g.lots = (+g.lots || 0) + lots; g.xw += w * (num(d.exit) || 0); g.xl += w; if (d.closedAt > g.closedAt) { g.closedAt = d.closedAt; if (d.exit != null) g.exit = d.exit; } }
+    return [...m.values()].map(({ xw, xl, ...g }) => (xl > 0 ? { ...g, exit: +(xw / xl).toPrecision(10) } : g));
+  }
   // groups of one currency's closed trades; `few` = under 20, too few to say anything; t = is the average told apart from nought
   const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const line = (name, L) => { const v = L.map((x) => x.net); return { name, n: L.length, won: L.filter((x) => x.net > 0).length / L.length, net: v.reduce((a, b) => a + b, 0), avg: mean(v), t: tOf(v), few: L.length < 20 }; };

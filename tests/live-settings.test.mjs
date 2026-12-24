@@ -182,10 +182,10 @@ test('the Live page: an order or job day that never reached the broker is one li
   const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
   // the order list: no risk, no position and no result -> one line (time, rule, market, side, the status in words, the reason)
   assert.match(page, /if \(!c && !t\.riskShare && !t\.positionId\) \{ var why = t\.why \? words\(t\.why\) : '';\s*return '<tr class="sk"><td colspan="7"/);
-  assert.match(page, /esc\(SKW\[t\.status\] \|\| t\.status \|\| 'Not sent'\)/); assert.match(page, /SKW = \{ skip: 'Skipped', error: 'Error' \}/);
+  assert.match(page, /esc\(SKW\[t\.status\] \|\| t\.status \|\| 'Not sent'\)/); assert.match(page, /SKW = \{ skip: 'Skipped', error: 'Error', sending: 'Sending' \}/);
   // a filled order keeps its seven cells, Risk and Result, and its status in words
   assert.match(page, /esc\(STW\[t\.status\] \|\| t\.status \|\| ''\)/); assert.match(page, /'closed-broker': 'Closed at the broker'/);
-  assert.match(page, /'<\/td><td>' \+ \(t\.riskShare \? pct\(t\.riskShare\) : 'Not recorded'\) \+ '<\/td><td class="' \+ \(c \? cls\(c\.net\) : ''\)/);
+  assert.match(page, /'<\/td><td>' \+ \(t\.riskShare \? pct\(t\.riskShare\) : 'Not recorded'\) \+ '<\/td><td class="' \+ \(c \? cls\(c\.net\) : t\.net != null \? cls\(t\.net\) : ''\)/);
   // the jobs list: a day with no fill, no stop and no result -> one line
   assert.match(page, /if \(t\.fill == null && t\.R == null && t\.stop == null\) \{ var why = t\.why \? words\(t\.why\) : '';\s*return '<tr class="sk"><td colspan="6"/);
   // on a phone the one line stands as text, with no "Seen" label in front
@@ -224,7 +224,7 @@ test('the Live page in words: no lone dash in a card, this year\'s dates without
   const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
   // the only "—" left are the money / percent fallbacks of a missing number
   assert.equal((page.match(/'—'/g) || []).length, 2);
-  for (const w of ["esc(p.target || 'None')", "'Not recorded'", "money(c.net) : 'Not closed yet'", "t.fill : 'No fill'", "t.stop : 'None'", "'None yet'", "rr(dk, 'Not on the desk')", "rr(gp, 'Not measured')", "'No stop set'"]) assert.ok(page.includes(w), w);
+  for (const w of ["esc(p.target || 'None')", "'Not recorded'", "money(c.net) : t.net", "t.fill : 'No fill'", "t.stop : 'None'", "'None yet'", "rr(dk, 'Not on the desk')", "rr(gp, 'Not measured')", "'No stop set'"]) assert.ok(page.includes(w), w);
   assert.match(page, /\(d\.getUTCFullYear\(\) === new Date\(\)\.getUTCFullYear\(\) \? '' : ' ' \+ d\.getUTCFullYear\(\)\)/);
   assert.match(page, /\.replace\(\/\\b\(risk\|balance\) \(\\d\+\(\?:\\\.\\d\+\)\?\)\\b\(\?! \?%\)\/g/);
 });
@@ -431,4 +431,18 @@ test('All accounts: demo and real money are never added together, and an unknown
   assert.equal(F.atStops({ positions: [{ atStop: -5 }, { atStop: null }] }), null); assert.equal(F.atStops({ positions: [{ atStop: -5 }, { atStop: 2 }] }), -3);
   const key = new Function(page.slice(page.indexOf('  var SITE_KEY'), page.indexOf('  var chartLib')) + '; return siteKey;')();
   assert.deepEqual(['XAUUSD', 'XAUUSD.r', 'US100.cash', 'USTEC', 'NAS100', 'USDJPY', 'EURUSD.x', 'US30'].map(key), ['xau', 'xau', 'nas100', 'nas100', 'nas100', 'usdjpy', 'eurusd', 'us30']);
+  assert.deepEqual(['US2000', 'GER40', 'UK100', 'JP225.cash', 'XTIUSD', 'XBRUSD', 'USDJPYm', 'XAUEUR', 'BTCUSD', 'APPLE'].map(key), ['us2000', 'de40', 'uk100', 'jp225', 'wtico', 'bco', 'usdjpy', 'xaueur', null, null], 'never another market\'s candles');
+});
+
+test('One table of broker names: Live, the Journal and Charts Pro read the same market from the same symbol', async () => {
+  const { createRequire } = await import('node:module'), req = createRequire(import.meta.url), J = req('../assets/ms-tj.js'), C = req('../assets/cp-plus.js'), { SYM } = req('../api/_oanda.js');
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8'), src = page.slice(page.indexOf('  var SITE_KEY'), page.indexOf('  var chartLib'));
+  const { siteKey, SITE_KEY } = new Function(src + '; return { siteKey, SITE_KEY };')(), names = [...Object.keys(SITE_KEY), 'eurusd', 'USDJPYm', 'US500.cash', 'GBPJPY.r', 'XAUUSDm', 'nothing'];
+  for (const n of names) { const k = siteKey(n); assert.equal(J.mktOf(n), k, 'Journal: ' + n); assert.equal(C.marketOf(n, (x) => !!SYM[x]), k, 'Charts Pro: ' + n); if (k) assert.ok(SYM[k], n + ' has candles'); }
+});
+
+test('Live orders: a closed trade never reads "Not closed yet", and the waiting statuses are words', () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  assert.match(page, /t\.net != null \? money\(t\.net\) : \/\^closed\/\.test\(t\.status\) \? 'Result not read yet' : 'Not closed yet'/);
+  assert.match(page, /t\.status === 'closed' \? 'Result not read yet' : 'Not closed yet'/); assert.match(page, /sending: 'Sending', placing: 'Placing the order'/);
 });

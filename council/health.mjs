@@ -6,7 +6,7 @@
 //   node council/health.mjs <council-data dir> [--dry]      --dry: print the decision, send and write nothing
 //
 // Problems it reports (each is a stable id; the alert key is the sorted set of ids):
-//   loop            snapshot.json `at` older than CFG.stoppedMin (the loop saves every ~5.6 min on Actions, 4 min on Vercel)
+//   loop            snapshot.json `at` older than CFG.stoppedMin (the loop saves every few minutes)
 //   run             the council.yml run that just completed failed or timed out (LOOP_RUN_* env from the workflow_run trigger)
 //   ict             ict/snapshot.json `at` older than CFG.ictStoppedMin outside the futures weekend (the desk runs every 3rd round)
 //   trades          open / pending trades on an OPEN market not re-checked for CFG.tradesStaleMin although the loop keeps saving
@@ -69,7 +69,7 @@ export function decide(P, sent, now) {
   const key = P.map((p) => p.id).sort().join('|'), prev = sent && typeof sent === 'object' && typeof sent.key === 'string' ? sent : { key: '', at: null, items: [] };
   const last = prev.at ? ts(prev.at) : null, items = P.map((p) => p.text), mark = { key, at: new Date(now * 1000).toISOString(), items };
   const at = when(now), lines = items.map((t) => '• ' + t).join('\n');
-  const how = 'Restart: GitHub → Actions → Council trader → Run workflow (the cron watchdog does it too when GitHub runs it; the Vercel runner takes over on its own).';
+  const how = 'Restart: GitHub → Actions → Council trader → Run workflow. GitHub’s own timer restarts it too, but that can take hours, and nothing else runs the council meanwhile.';
   if (key === prev.key) {
     if (!key || last == null || now - last < CFG.remindH * 3600) return { ev: null, mark: prev };
     return { mark, ev: { title: `Council problem continues: ${P[0].text.split(':')[0]}`, msg: `${lines}\n${at}`, tags: 'warning', click: ACTIONS } };

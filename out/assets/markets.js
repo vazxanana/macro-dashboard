@@ -1039,27 +1039,34 @@
     var tiles = [['Net position', big(e.net), net + ' ' + big(Math.abs(e.net)) + ' contracts'], ['Share of open interest', e.pctOI == null ? '\u2014' : (e.pctOI < 0 ? '\u2212' : '') + Math.abs(e.pctOI).toFixed(1) + '%', 'net position against all open contracts'],
       ['Against three years', e.pct == null ? '\u2014' : ord(e.pct) + ' percentile', e.pct == null ? 'not enough history' : 'higher than ' + e.pct + '% of the last three years\u2019 weeks'], ['Last week', e.chg1 == null ? '\u2014' : (e.chg1 >= 0 ? '+' : '\u2212') + big(Math.abs(e.chg1)), e.chg1 == null ? '' : posTurn(e.net, e.chg1) + (e.chg4 == null ? '' : '; over four weeks ' + (e.chg4 >= 0 ? '+' : '\u2212') + big(Math.abs(e.chg4)))]];
     box.innerHTML = '<p class="ps-sum">' + esc(e.who.charAt(0).toUpperCase() + e.who.slice(1)) + ' are net <b>' + net + '</b>, ' + esc(posWord(e.pct)) + '.' + (POSK[m.k] ? ' (The US crude contract; Brent follows it.)' : '') + (e.late ? ' This week\u2019s report was published late.' : '') + '</p><div class="fstats">' + tiles.map(function (x) { return '<div><small>' + esc(x[0]) + '</small><b>' + esc(x[1]) + '</b><p>' + esc(x[2]) + '</p></div>'; }).join('') + '</div>';
-    $('ps-sub').textContent = 'as of ' + dDay(e.asOf) + ' (published the Friday after)';
+    $('ps-sub').textContent = 'as of ' + dDay(e.asOf) + ' (published two or three days later); changes are against the report a week earlier';
     card.hidden = false;
   }
   // ---- the backdrop (11 Dec 2026): macro/backdrop.json, written by council/backdrop.mjs from CondorEdge's keyless macro feeds and one
   // MCP call a day for the central banks' meeting odds. Which readings sit around which market is a plain choice, not a tested rule.
-  var BD_LABEL = { fed: 'The Fed\u2019s rate pricing', curve: 'US yield curve, 10-year minus 2-year', dollar: 'The US dollar index', inflation: 'Inflation expected over 5 years', risk: 'Global risk appetite',
-    breadth: 'US stock market breadth', vix: 'Stock market volatility (VIX)', erp: 'Stocks against bonds (equity risk premium)', credit: 'Credit spreads (BBB)', liquidity: 'Global central bank liquidity' };
+  // The dollar and the yield curve are FRED's (macro/crucial.json): CondorEdge's feeds of those two, and of liquidity, stood still for weeks
+  // under a fresh time stamp, as did the changes beside its other readings, so neither is shown (24 Dec 2026).
+  var BD_LABEL = { fed: 'The Fed\u2019s rate pricing', inflation: 'Inflation expected over 5 years', risk: 'Global risk appetite',
+    breadth: 'US stock market breadth', vix: 'Stock market volatility (VIX)', erp: 'Stocks against bonds (equity risk premium)', credit: 'Credit spreads (BBB)' }, BD_FRED = ['dollar', 'curve'];
   function bdPick(m) {
-    if (m.kr) return ['liquidity', 'risk', 'dollar', 'fed'];
+    if (m.kr) return ['risk', 'dollar', 'vix', 'fed'];
     if (m.cur) return m.ccy === 'USD' ? ['fed', 'curve', 'dollar', 'inflation'] : ['dollar', 'fed'];
     if (['xau', 'xag', 'xpt', 'xpd'].indexOf(m.k) >= 0) return ['fed', 'dollar', 'inflation', 'risk'];
     if (['nas100', 'spx500', 'us30', 'us2000'].indexOf(m.k) >= 0) return ['risk', 'vix', 'breadth', 'erp', 'credit'];
     if (m.grp === 'Indices') return ['risk', 'vix', 'credit', 'dollar'];
-    if (m.k === 'natgas' || m.k === 'bco' || m.k === 'wtico') return ['risk', 'dollar', 'liquidity'];
-    return ['risk', 'dollar', 'vix', 'liquidity'];
+    if (m.k === 'natgas' || m.k === 'bco' || m.k === 'wtico') return ['risk', 'dollar'];
+    return ['risk', 'dollar', 'vix'];
   }
   function bdOdds(mt) {
     var p = [['hike', mt.hike], ['hold', mt.hold], ['cut', mt.cut]].filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; });
     return p.length ? p.map(function (x) { return Math.round(x[1]) + '% ' + x[0]; }).join(', ') : 'no odds';
   }
   function bdDay(iso) { var d = new Date(iso + 'T00:00:00Z'); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
+  function bdFred(d) {
+    if (!d || !num(d.v)) return '';
+    var ch = [d.ch1 != null ? kdChg(d, d.ch1) + ' on the week' : '', d.ch2 != null ? kdChg(d, d.ch2) + ' over a month' : ''].filter(Boolean).join(', ');
+    return '<div class="inner"><h3>' + esc(d.label) + '</h3><p><b>' + esc(kdFmt(d)) + '</b>' + (d.pct == null ? '' : ' \u00b7 ' + esc(kdWord(d.pct))) + '</p><p class="bd-d">' + esc(dDay(d.date) + (ch ? ': ' + ch : '')) + '</p></div>';
+  }
   function drawBackdrop(c) {
     var card = $('bdcard'), box = $('bd'), m = BY[S.k], B = c && c.bd;
     if (!card || !box || !m) return;
@@ -1071,14 +1078,14 @@
         + '<p class="bd-d">The odds the futures curve prices for each meeting.</p></div>');
     }
     bdPick(m).forEach(function (k) {
+      if (BD_FRED.indexOf(k) >= 0) { var fr = bdFred(c.kd && c.kd.series && c.kd.series[k]); if (fr) H.push(fr); return; }
       var it = B.items[k]; if (!it) return;
       H.push('<div class="inner"><h3>' + esc(BD_LABEL[k] || it.name) + '</h3><p><b>' + esc(it.value) + '</b> \u00b7 ' + esc(it.regime) + '</p>'
-        + (it.d1 || it.w1 ? '<p class="bd-d">' + (it.d1 ? 'a day ' + esc(String(it.d1).replace(/^-/, '\u2212')) : '') + (it.d1 && it.w1 ? ', ' : '') + (it.w1 ? 'a week ' + esc(String(it.w1).replace(/^-/, '\u2212')) : '') + '</p>' : '')
         + (it.text ? '<p class="bd-t">' + esc(it.text.replace(/(^|[\s(])-(?=\d)/g, '$1\u2212')) + '</p>' : '') + '</div>');
     });
     if (!H.length) { card.hidden = true; return; }
     box.innerHTML = H.join('');
-    $('bd-note').innerHTML = 'Readings from <a href="' + esc(B.url || 'https://condoredge.com') + '" target="_blank" rel="noopener noreferrer">CondorEdge</a>, a reading of public data and futures prices: not advice and not a tested edge.';
+    $('bd-note').innerHTML = 'Readings from <a href="' + esc(B.url || 'https://condoredge.com') + '" target="_blank" rel="noopener noreferrer">CondorEdge</a>, a reading of public data and futures prices: not advice and not a tested edge.' + (bdPick(m).some(function (k) { return BD_FRED.indexOf(k) >= 0; }) ? ' The dollar index and the yield curve are from the St. Louis Fed (FRED).' : '');
     card.hidden = false;
   }
   function drawCheck() {
@@ -1524,10 +1531,14 @@
   // how to read them: one-minute candles for eight hours, then wider ones
   function alertRead(gap) { return gap < 480 * 60 ? ['1m', Math.ceil(gap / 60) + 3] : gap < 900 * 300 ? ['5m', Math.ceil(gap / 300) + 3] : ['1h', Math.min(1000, Math.ceil(gap / 3600) + 3)]; }
   var ALERTS = [], AL = { poll: 0 };
-  function alertSave() { try { localStorage.setItem('mkAlerts', JSON.stringify(ALERTS)); } catch (e) {} }
+  function alertSave() { try { var r = JSON.stringify(ALERTS); localStorage.setItem('mkAlerts', r); AL.raw = r; } catch (e) {} }
+  // the stored list is the one that counts: the companion and other tabs write it too. It was read once, so an alert set through the companion on this
+  // page was never checked and the next save erased it (24 Dec 2026). Read again before every use; a browser that keeps nothing stays with the list in memory
+  function alertPull() { try { var r = localStorage.getItem('mkAlerts') || '[]'; if (r === AL.raw) return false; AL.raw = r; ALERTS = alertParse(r, BY); return true; } catch (e) { return false; } }
   // to the member's phone too, when notifications are on (assets/push.js, 24 Dec 2026): sent when the member adds or removes one, not when it fires here, so the phone hears it as well
   function alertPhone() { if (window.MXPush) window.MXPush.sync('markets', ALERTS.map(function (a) { return { k: a.k, d: a.d, p: a.p, c: a.c, id: a.id }; })); }
   function alertFire(a, price, was) {
+    alertPull(); if (!ALERTS.some(function (x) { return x.id === a.id; })) return;   // told already, in another tab
     var m = BY[a.k]; ALERTS = ALERTS.filter(function (x) { return x.id !== a.id; }); alertSave();
     var box = $('al-banner'); if (box) { box.hidden = false; var li = document.createElement('div'); li.className = 'al-hit'; li.setAttribute('role', 'status');
       var b = document.createElement('b'), btn = function (t, k, v, l) { var x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.dataset[k] = v; if (l) x.setAttribute('aria-label', l); return x; }; b.textContent = m.name;   // text, not markup
@@ -1545,38 +1556,41 @@
     AL.flash = setInterval(function () { on = !on; document.title = on ? '\ud83d\udd14 ' + text : AL.was; }, 1000);
   }
   function alertSeen() { if (document.hidden || AL.was == null) return; clearInterval(AL.flash); document.title = AL.was; AL.was = null; }
-  function alertCheck(k, price) { ALERTS.filter(function (a) { return a.k === k && alertHit(a, price); }).forEach(function (a) { alertFire(a, price); }); }
+  function alertCheck(k, price) { if (alertPull()) alertDraw(); ALERTS.filter(function (a) { return a.k === k && alertHit(a, price); }).forEach(function (a) { alertFire(a, price); }); }
   function alertDraw() {
     var row = $('al-list'); if (!row) return; var mine = ALERTS.filter(function (a) { return a.k === S.k; }), m = BY[S.k];
     row.innerHTML = mine.map(function (a) { return '<span class="al-chip">' + (a.d === 'a' ? '\u25b2 ' : '\u25bc ') + fmt(a.p, m ? m.dec : 2) + ' <button type="button" data-id="' + esc(a.id) + '" aria-label="Remove this alert">\u2715</button></span>'; }).join('');
     var n = $('al-n'); if (n) n.textContent = ALERTS.length ? ALERTS.length + ' alert' + (ALERTS.length === 1 ? '' : 's') + ' set' : '';
   }
   function alertPoll() {
+    if (alertPull()) alertDraw();
     var now = Math.floor(Date.now() / 1000), ks = {}; ALERTS.forEach(function (a) { if (BY[a.k] && !BY[a.k].cur) ks[a.k] = Math.min(ks[a.k] || now, a.c || now); });
     Object.keys(ks).forEach(function (k) {
       var how = alertRead(now - ks[k]);
       bars(k, how[0], how[1]).then(function (b) {
         var z = b && b[b.length - 1]; if (!z || !num(z.close)) return;
+        alertPull();
         ALERTS.filter(function (a) { return a.k === k; }).forEach(function (a) { if (alertHit(a, +z.close)) return alertFire(a, +z.close); var w = alertWas(a, b); if (w) alertFire(a, +z.close, w); else a.c = Math.max(a.c, Math.min(now, z.time)); });
         alertSave();
       }).catch(function () {});
     });
   }
   function initAlerts() {
-    try { ALERTS = alertParse(localStorage.getItem('mkAlerts'), BY); } catch (e) { ALERTS = []; }
+    alertPull();
     var add = $('al-add'), px = $('al-px'), dir = $('al-dir'); if (!add) return;
     add.addEventListener('click', function () {
       var p = window.msNum(px.value, S.last); if (!(p > 0)) { $('al-n').textContent = 'Type the price as a number, for example 4,050.5.'; px.focus(); return; }
-      if (ALERTS.length >= 20) { $('al-n').textContent = 'You can keep up to 20 alerts.'; return; }
+      alertPull(); if (ALERTS.length >= 20) { $('al-n').textContent = 'You can keep up to 20 alerts.'; return; }
       ALERTS.push({ k: S.k, d: dir.value === 'b' ? 'b' : 'a', p: p, c: Math.floor(Date.now() / 1000), id: S.k + Date.now() }); alertSave(); alertPhone(); px.value = ''; alertDraw();
       try { if ('Notification' in window && Notification.permission === 'default') { var ask = Notification.requestPermission(); if (ask && ask.catch) ask.catch(function () {}); } } catch (e) {}
       if (S.last != null) alertCheck(S.k, S.last);
     });
     px.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add.click(); } });
-    $('al-list').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-id]'); if (b) { ALERTS = ALERTS.filter(function (a) { return a.id !== b.dataset.id; }); alertSave(); alertPhone(); alertDraw(); } });
+    $('al-list').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-id]'); if (b) { alertPull(); ALERTS = ALERTS.filter(function (a) { return a.id !== b.dataset.id; }); alertSave(); alertPhone(); alertDraw(); } });
     $('al-banner').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button'); if (!b) return; if (b.dataset.k) choose(b.dataset.k, true); var li = b.closest('.al-hit'); if (li) li.remove(); if (!$('al-banner').children.length) $('al-banner').hidden = true; });
-    if (!AL.poll) AL.poll = setInterval(function () { if (ALERTS.length) alertPoll(); }, 60000);   // in the background too (23 Dec 2026): that is when an alert is needed
-    document.addEventListener('visibilitychange', function () { alertSeen(); if (!document.hidden && ALERTS.length) alertPoll(); });
+    if (!AL.poll) AL.poll = setInterval(alertPoll, 60000);   // in the background too (23 Dec 2026): that is when an alert is needed
+    document.addEventListener('visibilitychange', function () { alertSeen(); if (!document.hidden) alertPoll(); });
+    var other = function (e) { if (e.type === 'mk:alerts' || e.key === 'mkAlerts') { alertPull(); alertDraw(); } }; document.addEventListener('mk:alerts', other); addEventListener('storage', other);
     if (ALERTS.length) alertPoll();
     alertDraw();
   }
