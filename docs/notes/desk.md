@@ -1510,3 +1510,16 @@ market are kept, and city or shop price pages ("Silver Rate Today in Mehsana") a
 every round restarted at the same five metals, so the markets behind them were never searched: the one searched longest ago now goes first
 (`searched` in `macro/market-news.json`), and the last file's rows stay while they are inside the three days. Not tried against Google
 from here (the host is not reachable from the test machine).
+
+## Batch 97: the companion's answers checked on live data (24 Dec 2026)
+Forty everyday questions were put to the companion (`assets/pet-desk.js`) with the live files. Wrong answers, fixed:
+- **Position size**: "risk $100 stop $5 on gold" was read as a stop $100 away (0.01 lots, the right answer is 0.20). The number after "stop" now
+  comes first. "risk 50 dollars" is read without the $ sign. A stop given as a price ("stop at 3,640") was used as a distance; it is measured from the
+  entry given, else from the price now, and the answer says which.
+- **Positioning** never worked: the page asked `macro/cot.json` for `xau`, the file says `gold` (`COT` maps them).
+- **Release dates**: `macro/events.json` holds one week, so "when is CPI" had no answer for most of a month. `SCHED` holds the announced CPI, jobs,
+  Fed, PCE, ECB and BoJ dates to Dec 2027, copied from `council/events.mjs`; a test keeps the two equal, so **new dates go into both**. They are used
+  only after the weekly calendar's last day, also by "remind me 10 minutes before CPI" (`assets/pet-tasks.js`).
+- **"Is the market open on Christmas / tomorrow / Friday"** gave today's sessions; it now answers for that day.
+- "Did we win today", "how did gold do last week / yesterday" and "when is the next Fed meeting" are understood; "win rate" is this month's, with
+  the percentage; weekly jobless claims read "in the week to".

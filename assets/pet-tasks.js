@@ -240,7 +240,7 @@
         else if (s.in) at = now + s.in * 6e4;
         else if (s.at) { var d = new Date(now); d.setHours(s.at[0], s.at[1], 0, 0); if (s.tomorrow || d.getTime() <= now) d.setDate(d.getDate() + 1); at = d.getTime(); }
         else {
-          var ev = ((await env.events()) || []).filter(function (e) { return Date.parse(e.at) - s.before * 6e4 > now && (!s.key || new RegExp({ nfp: 'non-farm|nonfarm', fomc: 'fomc|federal funds' }[s.key] || s.key, 'i').test(e.key)); })
+          var ev = D.withSched((await env.events()) || []).filter(function (e) { return Date.parse(e.at) - s.before * 6e4 > now && (!s.key || new RegExp({ nfp: 'non-farm|nonfarm', fomc: 'fomc|federal funds' }[s.key] || s.key, 'i').test(e.key)); })
             .sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); })[0];
           if (!ev) return { text: 'I see no upcoming release like that on the desk’s calendar, so no reminder was set.' };
           at = Date.parse(ev.at) - s.before * 6e4; what = what || String(ev.key).split('|').join(' ') + ' in ' + s.before + ' minutes';
