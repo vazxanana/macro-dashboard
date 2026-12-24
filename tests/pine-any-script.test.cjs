@@ -137,3 +137,21 @@ test('lists: a missing position, an empty range and an empty list',()=>{
   assert.equal(list('a.insert(z,77)'),'[10, 20, 30, 40, 77]');
   assert.equal(text('a=array.from(10,20,30)¶int z=na','str.tostring(a.slice(z,2))+str.tostring(a.slice(1,z))+str.tostring(a.percentrank(z))+str.tostring(array.new_bool(0).every())'),'[10, 20][20, 30]0false');
 });
+test('strategy statistics: run-up, percentages, capital held, worked out by hand',()=>{
+  const flat=[100,100,100,102,106,98,103,104,104,104].map((c,i)=>({time:T0+i*3600,open:i?[100,100,100,102,106,98,103,104,104,104][i-1]:100,close:c,volume:1})).map(b=>({...b,high:Math.max(b.open,b.close),low:Math.min(b.open,b.close)}));
+  const go=(body,opts='')=>H.runScript('//@version=6\nstrategy("t",overlay=true,initial_capital=1000'+opts+')\n'+body.replace(/¶/g,'\n'),flat,P,3600,{},{market:'xau',scriptFirst:true,executionModel:'tradingview-ohlc'}).plots.map(p=>p.v.at(-1));
+  // In at the open of candle 2 (100), best 106, worst 98 after a realised peak of 1000, out at the open of candle 7 (103).
+  const trade='if bar_index==1¶    strategy.entry("L",strategy.long)¶if bar_index==6¶    strategy.close("L")¶',near=(got,want)=>want.forEach((x,i)=>assert.ok(Math.abs(got[i]-x)<1e-9,i+': '+got[i]+' '+x));
+  near(go(trade+'plot(strategy.max_runup)¶plot(strategy.max_runup_percent)¶plot(strategy.max_drawdown)¶plot(strategy.max_drawdown_percent)¶plot(strategy.avg_trade_percent)¶plot(strategy.avg_winning_trade_percent)¶plot(strategy.closedtrades.max_runup(0))¶plot(strategy.closedtrades.max_drawdown(0))'),[6,100*6/1006,2,.2,3,3,6,2]);
+  // A fee of 1 an order: the entry fee is part of what the trade cost and of its worst moment. The candle after the exit does not count.
+  near(go(trade+'plot(strategy.closedtrades.max_runup(0))¶plot(strategy.closedtrades.max_drawdown(0))¶plot(strategy.closedtrades.profit_percent(0))',',commission_type=strategy.commission.cash_per_order,commission_value=1'),[5,3,100/101]);
+  near(go('if bar_index==1¶    strategy.entry("L",strategy.long,qty=2)¶plot(strategy.opentrades.capital_held)'),[200]);
+});
+test('names that do not exist: a strategy value stops the script, an option says what is used',()=>{
+  assert.throws(()=>run('plot(strategy.max_drawdwn)','//@version=6\nstrategy("t")\n'),/Unknown name "strategy.max_drawdwn"/);
+  assert.match(run('plot(close,style=plot.style_histgram)').notes.join(' '),/plot\.style_histgram is not a Pine name.*Did you mean plot\.style_histogram\?/);
+  assert.doesNotMatch(run('plot(close,style=plot.style_histogram,linestyle=plot.linestyle_dashed)').notes.join(' '),/not a Pine name/);
+});
+test('a field of the object a call hands back can be changed',()=>{
+  assert.deepEqual(last('type P¶    float a¶    string s="x"¶q=array.from(P.new(1),P.new(2))¶q.get(1).a:=9¶q.get(1).a+=1¶q.last().s+="y"¶plot(q.get(1).a)¶plot(q.get(0).a)¶plot(str.length(q.get(1).s))'),[10,1,2]);
+});

@@ -272,6 +272,8 @@ globalThis.window=globalThis;
           var structure=stmt({toks:R,ln:ln});structure.target=target;structure.id=++nid;return structure;
         }
         if (L0[0].t === 'op' && L0[0].v === '[') { if (op !== '=') throw fail('A tuple is declared with "="', ln); return { k: 'tup', names: L0.filter(function (t) { return t.t === 'id'; }).map(function (t) { return t.v; }), e: P(R).expr(), ln: ln }; }
+        // points.get(1).price := 9 changes the object a call hands back
+        if(op!=='='&&L0.length>3&&L0[L0.length-1].t==='id'&&L0[L0.length-2].v==='.'&&L0.some(t=>t.v==='('))return {k:'setfield',host:P(L0.slice(0,-2)).expr(),field:L0[L0.length-1].v,op,e:P(R).expr(),ln};
         var ids = L0.filter(function (t) { return t.t === 'id'; }), name = ids[ids.length - 1];
         if(L0.length>=3&&L0.length%2===1&&L0.every((t,i)=>i%2===0?t.t==='id':t.v==='.')&&op!== '=')return {k:'set',name:L0.map(t=>t.v).join(''),op,e:P(R).expr(),ln};
         if (!name || (L0.some(function(t){return t.t!=='id';})&&!/^(?:(?:var|varip) )?(?:(?:series|simple|const) )?(?:(?:array|map|matrix) < [A-Za-z_]\w*(?: \. [A-Za-z_]\w*)?(?: , [A-Za-z_]\w*(?: \. [A-Za-z_]\w*)?)? >|[A-Za-z_]\w* \. [A-Za-z_]\w*) [A-Za-z_]\w*$/.test(L0.map(t=>t.v).join(' ')))) throw fail('Cannot assign to this', ln);
@@ -337,6 +339,7 @@ globalThis.window=globalThis;
   function makeBroker(B, opts) {
     opts = opts || {};
     var BR = { on: false, bar: 0, pend: [], cur: null, lots: [], pyramiding:1, processOnClose:false, verifyTicks:0, exits: {}, trades: [], skipped: 0, cap: 10000, qty: 1, qtyType:'strategy.fixed', marginLong:0,marginShort:0, magnifier:null,activeCandle:null,ticket: 0, pineExitOrders: new Map(), feeType:null, fee:0, slipTicks:0, net:0, outcome:{wins:0,losses:0,even:0,gain:0,loss:0}, contractsHeld:{long:0,short:0}, MT: opts.mintick > 0 ? opts.mintick : 0.01 }, SAFE = null;
+    BR.shares={all:0,win:0,loss:0};
     function atrAt(i) { if (!SAFE) SAFE = M.rma(M.tr(B), opts.atrN || 14); return i >= 0 ? SAFE[i] : null; }
     function exOf(c) { return pineOrders(c)[0] || BR.exits[c.id] || BR.exits['*'] || null; }
     function effStop(c) { if(c.sl!=null)return c.sl;var ex=exOf(c);return (ex&&levels(c,ex).stop)??c.safe; }
@@ -349,15 +352,21 @@ globalThis.window=globalThis;
     // Sample only the path actually traversed while a position exists,
     // with realised equity as the reference peak. The independent marked
     // high-water metric is deliberately not labelled as TradingView's.
-    var trackRisk=nativeAccounting&&opts.pointValue>0,riskPeak=null,markedPeak=null,intrabarDD=0,intrabarMarkedDD=0;
+    var trackRisk=nativeAccounting&&opts.pointValue>0,riskPeak=null,markedPeak=null,intrabarDD=0,intrabarMarkedDD=0,riseFrom=null,intrabarRise=0,intrabarDDPct=0,intrabarRisePct=0;
     function observeIntrabar(px){
       if(!trackRisk||!isNum(px))return;
-      var realized=BR.cap+BR.net,marked=equityAt(px);
+      var realized=BR.cap+BR.net,marked=equityAt(px),seen=markAt(px);
+      for(var l of BR.lots){var gone=(seen-l.entry)*l.dir;if(!(l.best>=gone))l.best=gone;if(!(l.worst<=gone))l.worst=gone;}
       riskPeak=Math.max(riskPeak??BR.cap,realized);
       markedPeak=Math.max(markedPeak??BR.cap,marked);
       intrabarDD=Math.max(intrabarDD,riskPeak-marked);
+      if(riskPeak>0)intrabarDDPct=Math.max(intrabarDDPct,100*(riskPeak-marked)/riskPeak);
+      if(riseFrom!=null){intrabarRise=Math.max(intrabarRise,marked-riseFrom);if(marked>0)intrabarRisePct=Math.max(intrabarRisePct,100*(marked-riseFrom)/marked);}
       intrabarMarkedDD=Math.max(intrabarMarkedDD,markedPeak-marked);
     }
+    // The run-up starts at the lowest equity any entry was filled at (its fee taken, an open gain counted, an open loss not).
+    function anchorRise(px){if(!trackRisk)return;var base=BR.cap+BR.net-activeEntryFees();riseFrom=Math.min(riseFrom??Infinity,Math.max(base,equityAt(px)));}
+    BR.excursions=()=>trackRisk?{rise:intrabarRise,risePct:intrabarRisePct,fallPct:intrabarDDPct}:null;
     BR.intrabarRisk=()=>({
       maxIntrabarDrawdown:trackRisk?intrabarDD:null,
       maxIntrabarMarkedDrawdown:trackRisk?intrabarMarkedDD:null,
@@ -373,7 +382,10 @@ globalThis.window=globalThis;
       if(realized>0){BR.outcome.wins++;BR.outcome.gain+=realized;}
       else if(realized<0){BR.outcome.losses++;BR.outcome.loss-=realized;}
       else BR.outcome.even++;
+      var outlay=c.entry*qty*(opts.pointValue||1)+(c.entryFee||0)*qty/c.initialQty,share=pnl!=null&&outlay>0?pnl/outlay:0;
+      BR.shares.all+=share;if(realized>0)BR.shares.win+=share;else if(realized<0)BR.shares.loss-=share;
       BR.trades.push({ id: c.id, dir: c.dir, qty: qty, fees:fees, pnl:pnl, entryQty:c.initialQty||c.qty, ticket:c.ticket, entryComment:c.comment??c.id, exitId:ex?ex.id:null, exitComment:ex?.comment??null, i: c.i, j: BR.bar, entry: c.entry, exit: px, stop: c.stop0, finalStop: stop===undefined?effStop(c):stop, target: c.target0, finalTarget: target===undefined?effLimit(c):target, risk: c.risk, why: why, t0: c.fillTime==null?B[c.i].time:c.fillTime, t1: BR.activeCandle?BR.activeCandle.time:B[BR.bar].time });
+      Object.defineProperties(BR.trades[BR.trades.length-1],{outlay:{value:outlay},best:{value:c.best},worst:{value:c.worst}}); // what the entry cost, its fee included
       c.qty-=qty;if(c.qty<=1e-10){BR.lots=BR.lots.filter(l=>l!==c);BR.cur=null;for(var [id,x] of BR.pineExitOrders){if(x.states)x.states.delete(c.ticket);if((x.from===c.id||x.from==='*')&&!BR.lots.some(l=>x.from===l.id||x.from==='*'))BR.pineExitOrders.delete(id);}}
       observeIntrabar(px);
     }
@@ -463,7 +475,7 @@ globalThis.window=globalThis;
         var orderQty=cashOrder?c.qty+reversed.reduce((total,lot)=>total+lot.qty,0):0;
         if(cashOrder)c.entryFee*=c.qty/orderQty;
         for(var lot of reversed){BR.cur=lot;closeAt(rawPx,'reverse',undefined,o,undefined,undefined,undefined,cashOrder?lot.qty/orderQty:1);}
-      } BR.lots.push(c);BR.cur = c;
+      } BR.lots.push(c);BR.cur = c;anchorRise(c.entry);
       // Observe actual filled exposure, including intrabar fills invisible to
       // a closing-bar position_size sample. Reversal closes precede this step;
       // an unfilled order or only the closing leg cannot increase the peak.
@@ -1278,8 +1290,10 @@ globalThis.window=globalThis;
       var t=list[index],price=closed?t.exit:BR.markAt(B[bar].close),fee=closed?t.fees:(t.entryFee||0)*t.qty/t.initialQty;
       switch(field){
         case 'max_runup':case 'max_drawdown':case 'max_runup_percent':case 'max_drawdown_percent':{
-          var good=0,bad=0,to=closed?t.j:bar;steps+=to-t.i;for(var w=t.i;w<=to;w++){good=Math.max(good,t.dir>0?B[w].high-t.entry:t.entry-B[w].low);bad=Math.max(bad,t.dir>0?t.entry-B[w].low:B[w].high-t.entry);}
-          var dist=/runup/.test(field)?good:bad;return /percent/.test(field)?100*dist/t.entry:opts.pointValue>0?dist*t.qty*opts.pointValue:null;
+          var good=0,bad=0,to=closed?t.j:bar;if(isNum(t.best)&&isNum(t.worst)){good=Math.max(0,t.best);bad=Math.max(0,-t.worst);to=-1;}else steps+=to-t.i;for(var w=t.i;w<=to;w++){good=Math.max(good,t.dir>0?B[w].high-t.entry:t.entry-B[w].low);bad=Math.max(bad,t.dir>0?t.entry-B[w].low:B[w].high-t.entry);}
+          if(!(opts.pointValue>0))return /percent/.test(field)?100*(/runup/.test(field)?good:bad)/t.entry:null;
+          var worth=t.qty*opts.pointValue,paid=closed?t.outlay-t.entry*worth:fee,dist=/runup/.test(field)?Math.max(0,good*worth-paid):bad*worth+paid; // the entry fee counts
+          return /percent/.test(field)?100*dist/(t.entry*worth+paid):dist;
         }
         case 'entry_id':return t.id;
         case 'entry_comment':return t.entryComment??t.comment??t.id;
@@ -1298,7 +1312,7 @@ globalThis.window=globalThis;
           // Native open-trade profit estimates the complete round-trip fees;
           // strategy.openprofit, in contrast, is the gross mark-to-market P/L.
           var profit=closed?t.pnl:(price-t.entry)*t.dir*t.qty*opts.pointValue-fee-(BR.nativeAccounting?BR.feeFor(price,t.qty):0);
-          return field==='profit'?profit:100*profit/(Math.abs(t.entry*t.qty*opts.pointValue)+(!closed&&BR.nativeAccounting?fee:0));
+          return field==='profit'?profit:100*profit/(closed&&BR.nativeAccounting?t.outlay:Math.abs(t.entry*t.qty*opts.pointValue)+(!closed&&BR.nativeAccounting?fee:0));
       }
     }
     var riskRules=Object.create(null),risk={peak:null,day:null,start:null,filled:0,losing:0,stopped:false,dayStop:false,count:0,dayNet:0};
@@ -1388,7 +1402,13 @@ globalThis.window=globalThis;
       if(name==='strategy.position_entry_name')return lots.length?lots[0].id:'';
       if(name==='strategy.account_currency')return symbolName('syminfo.currency')||'USD';
       if(name==='strategy.closedtrades.first_index')return 0;
-      if(name==='strategy.max_runup'){var rk=BR.intrabarRisk();return rk.maxIntrabarRunup??null;}
+      if(name==='strategy.max_runup'){var up=BR.excursions();return up?up.rise:null;}
+      if(name==='strategy.max_runup_percent'){var up=BR.excursions();return up?up.risePct:null;}
+      if(name==='strategy.max_drawdown_percent'){var up=BR.excursions();return up?up.fallPct:null;}
+      if(name==='strategy.avg_trade_percent')return pv&&BR.trades.length?100*BR.shares.all/BR.trades.length:null;
+      if(name==='strategy.avg_winning_trade_percent')return pv&&o.wins?100*BR.shares.win/o.wins:null;
+      if(name==='strategy.avg_losing_trade_percent')return pv&&o.losses?100*BR.shares.loss/o.losses:null;
+      if(name==='strategy.opentrades.capital_held')return pv?lots.reduce((n,l)=>n+l.qty*l.entry*opts.pointValue,0):null;
       if(name==='strategy.wintrades')return o.wins;
       if(name==='strategy.losstrades')return o.losses;
       if(name==='strategy.eventrades')return o.even;
@@ -1745,9 +1765,10 @@ globalThis.window=globalThis;
         }
         if(name==='timeframe.multiplier')return chartMultiplier;
         var flag=name.slice(10);if(Object.hasOwn(chartFrameFlags,flag))return chartFrameFlags[flag];
-      } if(name==='syminfo.pointvalue'){if(!isNum(opts.pointValue)||opts.pointValue<=0)throw fail('Set the instrument contract point value before running this script',node.ln);return opts.pointValue;} if (name === 'syminfo.mintick') return MT; if (name.indexOf('strategy.') === 0 && BR.on) { var sv = stratVar(name); if (sv !== undefined) return sv; }
+      } if(name==='syminfo.pointvalue'){if(!isNum(opts.pointValue)||opts.pointValue<=0)throw fail('Set the instrument contract point value before running this script',node.ln);return opts.pointValue;} if (name === 'syminfo.mintick') return MT; if (name.indexOf('strategy.') === 0 && BR.on) { var sv = stratVar(name); if (sv !== undefined) return sv;
+        if(opts.openScripts&&!/^strategy\.(?:cash|fixed|percent_of_equity|long|short|direction\.(?:all|long|short)|oca\.(?:cancel|none|reduce)|commission\.\w+)$/.test(name))throw fail('Unknown name "'+name+'"',node.ln); }
       if(name.startsWith('syminfo.')){var known=symbolName(name);if(known!==undefined)return known;}
-      if (/^(plot|shape|location|size|hline|display|format|scale|position|extend|xloc|yloc|line|label|text|barmerge|timeframe|syminfo|session|currency|order|alert|strategy|input)\./.test(name)&&!/^(session\.is|line\.all$|label\.all$|table\.all$|timeframe\.main_period$)/.test(name)) return name;
+      if (/^(plot|shape|location|size|hline|display|format|scale|position|extend|xloc|yloc|line|label|text|barmerge|timeframe|syminfo|session|currency|order|alert|strategy|input)\./.test(name)&&!/^(session\.is|line\.all$|label\.all$|table\.all$|timeframe\.main_period$)/.test(name)){if(opts.openScripts)oddConstant(name);return name;}
       if(name.startsWith('barstate.')){var bs=barState(name,bar);if(bs!==undefined)return bs;}
       var more=moreName(name,node);if(more!==undefined)return more;
       if(opts.openScripts&&name.includes('.')){ // a field of an object that is na here
@@ -1759,6 +1780,21 @@ globalThis.window=globalThis;
     }
     // ── the rest of the published reference (22 Dec 2026, owner: every script from TradingView runs) ─────────────────────────────────
     var pineVer=versionMatch?+versionMatch[1]:/^\s*indicator\s*\(/m.test(code)?5:1, declared=null, noted=Object.create(null);
+    // A mistyped option (size.hug) falls back to the default: say so, with the nearest real name.
+    var CONSTS={size:'huge large normal small tiny auto',plot:'style_area style_areabr style_circles style_columns style_cross style_histogram style_line style_linebr style_stepline style_steplinebr style_stepline_diamond linestyle_solid linestyle_dashed linestyle_dotted',
+      shape:'arrowdown arrowup circle cross diamond flag labeldown labelup square triangledown triangleup xcross',location:'abovebar absolute belowbar bottom top',extend:'both left none right',xloc:'bar_index bar_time',yloc:'price abovebar belowbar',
+      label:'style_none style_xcross style_cross style_triangleup style_triangledown style_flag style_circle style_arrowup style_arrowdown style_label_up style_label_down style_label_left style_label_right style_label_lower_left style_label_lower_right style_label_upper_left style_label_upper_right style_label_center style_square style_diamond style_text_outline',
+      text:'align_left align_center align_right align_top align_bottom format_bold format_italic format_none wrap_auto wrap_none',position:'bottom_center bottom_left bottom_right middle_center middle_left middle_right top_center top_left top_right',
+      display:'all data_window none pane pine_screener price_scale status_line',line:'style_arrow_both style_arrow_left style_arrow_right style_dashed style_dotted style_solid',format:'inherit mintick percent price volume',
+      alert:'freq_all freq_once_per_bar freq_once_per_bar_close',session:'regular extended',scale:'left none right',order:'descending ascending',barmerge:'gaps_off gaps_on lookahead_off lookahead_on',hline:'style_solid style_dotted style_dashed'};
+    Object.keys(CONSTS).forEach(k=>{CONSTS[k]=CONSTS[k].split(' ');});
+    var plainNames=Object.create(null);
+    function oddConstant(name){
+      if(plainNames[name])return;plainNames[name]=1;
+      var at=name.indexOf('.'),list=CONSTS[name.slice(0,at)],own=name.slice(at+1);if(!list||list.includes(own))return;
+      var same=q=>{var n=0;while(n<own.length&&q[n]===own[n])n++;return n;},best=list.slice().sort((p,q)=>same(q)-same(p))[0];
+      noteOnce('const'+name,name+' is not a Pine name, so the default is used.'+(same(best)>2?' Did you mean '+name.slice(0,at+1)+best+'?':''));
+    }
     function noteOnce(k,text){if(!noted[k]){noted[k]=1;out.notes.push(text);}}
     var dayKey=t=>{if(dayOpens)return bucketStart(t,{sec:86400});var q=localParts(t*1000,opts.timezone||'UTC');return q.year*400+q.month*32+q.day;};
     // cumulative volume studies depend on every candle up to this one, whichever branch asks for them
@@ -3043,6 +3079,13 @@ globalThis.window=globalThis;
           case 'enum': if(!enums[s.name]){var members=Object.create(null);for(var member of s.members)members[member.name]=Object.freeze({enumType:s.name,name:member.name,title:member.title});enums[s.name]=members;}break;
           case 'fn': if(s.methodType){var key=(s.libraryMethodScope?s.libraryMethodScope+':':'')+s.methodType.split('<')[0]+'.'+s.name;registerOverload(methods,key,s);if(s.libraryCallable)registerOverload(fns,s.libraryCallable,s);}else{registerOverload(fns,s.name,s);}break;
           case 'decl': { var enforceBool=s.pineVersion>=6&&/(?:^| )bool(?: |$)/.test(s.declarationType)&&!s.declarationType.includes('<');var initializer=()=>{var value=ev(s.e,env);return enforceBool?strictBool(value,s.ln):value;}; if(s.e.k==='call'&&s.e.f.v==='input.timeframe')s.e.inputName=s.name; if (env) { if(s.isVar){var cell=S(s,'/localVar');if(!cell.initialized){cell.value=checkVaripReplay(s.isVarip,initializer(),s.ln);cell.initialized=true;}if(!env.persistent)env.persistent=Object.create(null);env.persistent[s.name]=cell;last=env.v[s.name]=cell.value;}else{if(env.persistent)delete env.persistent[s.name];last=env.v[s.name]=initializer();} boolBinding(env,s.name,enforceBool);bindLocalHistory(env,s,last); } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, isVarip:s.isVarip, init: false }); if (!s.isVar || !g.init) { g.v = checkVaripReplay(s.isVarip||g.isVarip,initializer(),s.ln); g.init = true;g.strictBool=enforceBool; } last = g.v; } break; }
+          case 'setfield': {
+            var holder=ev(s.host,env);
+            if(holder===null&&opts.openScripts){noteOnce('nafield','The script changes .'+s.field+' of an object that is na on some candles; nothing is changed there.');last=null;break;}
+            if(!holder?.udt||!Object.prototype.hasOwnProperty.call(holder.fields,s.field))throw fail('Unknown object field '+s.field,s.ln);
+            var was=s.op===':='?null:holder.fields[s.field],fresh=ev(s.e,env),made=s.op===':='?fresh:was===null||fresh===null?null:pineBinary(s.op[0],was,fresh);
+            writeObjectField(holder,s.field,made,s.ln);last=made;break;
+          }
           case 'set': { var cur = s.op === ':=' ? null : lookup(s.name, env, s), r = ev(s.e, env), nv = s.op === ':=' ? r : s.op === '+=' && (typeof cur === 'string' || typeof r === 'string') ? pineBinary('+', cur, r) : !isNum(cur) || !isNum(r) ? null : s.op === '+=' ? cur + r : s.op === '-=' ? cur - r : s.op === '*=' ? cur * r : s.op === '%=' ? pineModulo(cur,r) : r === 0 ? null : cur / r; setVar(s.name, nv, env, s.ln,s.libraryConstWrite); last = nv; break; }
           case 'tup': { var tv = ev(s.e, env); if (opts.openScripts && tv == null) tv = s.names.map(function () { return null; }); if (!Array.isArray(tv)) throw fail('The right side does not return several values', s.ln); s.names.forEach(function (nm, q) { if (env) env.v[nm] = checkVaripReplay(env.persistent?.[nm]?.replayVarip,tv[q],s.ln); else { var g=G[nm]||(G[nm]={v:null,hist:[]});g.v=checkVaripReplay(g.isVarip,tv[q]===undefined?null:tv[q],s.ln); } }); break; }
           case 'if': { if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var node = s, done = false, result=null; while (node && !done) { if (node.k === 'block') { result = run(node.body, { v: Object.create(null), up: env }); done = true; } else if (ev(node.c, env)) { result = run(node.body, { v: Object.create(null), up: env }); done = true; } else node = node.els; } last=conditionalAssign(s.target,result,env,s.ln,s);break; }

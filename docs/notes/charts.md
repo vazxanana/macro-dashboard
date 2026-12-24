@@ -2248,4 +2248,8 @@ The three left need open interest, volume data in a form this test feed lacks, o
   `1.235K`, percent `0.50%`, a matrix one row a line. `str.format` groups thousands, reads quotes, rounds an exact tie to even and shows `{5}` when there is no
   sixth value. Missing text is empty text, a missing time is 1 Jan 1970, `z` is the zone's short name (EDT, BST), a missing list position is the start or
   the end. `%` stays rounded down: the user manual says so, although those measurements read it as cut toward zero.
+- **Strategy statistics**: `strategy.max_runup`, `max_runup_percent`, `max_drawdown_percent`, `avg_trade_percent` (and winning / losing) and
+  `opentrades.capital_held` gave nothing or their own name as text; they are worked out now. A trade's own run-up and drawdown follow the price while it was
+  open (the rest of the exit candle no longer counts) and include its entry fee. An unknown `strategy.` name stops the script; a mistyped option
+  (`size.hug`) runs with a note naming the nearest real one. `list.get(1).price := 9` works.
 Cannot run: invite-only scripts, a library without its source, footprint data. Tests: `tests/pine-any-script.test.cjs`.
