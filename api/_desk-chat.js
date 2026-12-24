@@ -88,12 +88,10 @@ function parseAnswer(text, q) {
   const points = Array.isArray(j.points) ? j.points.map((p) => str(p, LIM.point + 100)).filter(Boolean) : [];
   if (!Array.isArray(j.points) || points.length > LIM.points || points.some((p) => p.length > LIM.point)) why.push('points: up to 6, each short');
   const KINDS = ['profile', 'cycle', 'headline', 'reading'], sources = [];
-  if (!Array.isArray(j.sources) || j.sources.length > 12) why.push('sources: up to 12'); else for (const s of j.sources) {
-    if (!isObj(s) || !KINDS.includes(s.kind)) { why.push('sources: a kind'); continue; }
-    const ref = str(s.ref, LIM.ref); if (!ref) { why.push('sources: a ref'); continue; }
-    if (s.kind === 'profile' && !q.codes.includes(ref.toUpperCase())) { why.push(`sources: ${ref} is not a profile in the facts`); continue; }
-    if (s.kind === 'cycle' && !q.codes.includes('BTC')) { why.push('sources: no cycle in the facts'); continue; }
-    sources.push({ kind: s.kind, ref });
+  // the sources are a label under the answer: one that is not in the facts is left out (24 Dec 2026: a good answer was thrown away for it)
+  for (const s of (Array.isArray(j.sources) ? j.sources : []).slice(0, 12)) {
+    const ref = isObj(s) && KINDS.includes(s.kind) ? str(s.ref, LIM.ref) : ''; if (!ref) continue;
+    if (s.kind === 'profile' ? q.codes.includes(ref.toUpperCase()) : s.kind === 'cycle' ? q.codes.includes('BTC') : q.factsText.includes(ref)) sources.push({ kind: s.kind, ref });
   }
   const allowed = allowedOf(q.factsText);
   for (const [k, v] of [['answer', answer], ...points.map((p, i) => [`point ${i + 1}`, p])]) { const p = v && SA.textProblem(k, v, allowed); if (p) why.push(p); }

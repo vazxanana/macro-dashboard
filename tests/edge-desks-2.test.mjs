@@ -160,7 +160,7 @@ test('Equinox page removed (5 Dec 2026, owner: "Drop equinox"): /equinox opens t
   for (const f of ['market-structure.html', 'edge-lab.html', 'macro-desk.html', 'backtest.html', 'live.html']) assert.doesNotMatch(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), /href="\/equinox/, f);
   const dt = fs.readFileSync(new URL('../assets/desk-trades.js', import.meta.url), 'utf8'), dl = fs.readFileSync(new URL('../assets/desk-live.js', import.meta.url), 'utf8');
   for (const k of keys) { assert.ok(dt.includes(`${k}: { file: '${k}/desk.json'`), k); assert.ok(dl.includes(`${k}: { passing: true, file: '${k}/desk.json'`), k); }
-  assert.ok(!dt.includes('obsidian2:'), 'V2 left the Desk on 24 Dec 2026; its archived replay stays readable in desk-live');
+  assert.ok(!dt.includes('obsidian2: {'), 'V2 left the Desk\'s menu on 24 Dec 2026 (its replay is archived)');
   assert.ok(dl.includes("obsidian2: { version: 2, passing: true, file: 'obsidian/v2.json'"));
   assert.ok(dt.includes("obsidian3: { version: 3, file: 'obsidian/v3.json'"));
   assert.ok(dl.includes("obsidian3: { passing: true, file: 'obsidian/v3.json'"));

@@ -21,6 +21,7 @@
 const crypto = require('node:crypto');
 const S = require('./_session.js');
 const LLM = require('./_academy-llm.js');
+const FREE = require('./_free-ai.js');   // the free services, asked when no paid route is set up or it cannot answer
 const ST = require('./_academy-store.js');
 const M = require('./_structure-assistant.js');
 
@@ -66,7 +67,7 @@ async function handle(req, res, d = {}) {
   try {
     const acct = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env), { cacheMs: 60e3 })))(req);
     if (!acct) return res.status(401).json({ error: 'sign in first' });
-    const lim = perDay(env), C = LLM.config(llmEnv(env)), why = off(env) ? 'switched off (STRUCT_ASSISTANT=off)' : LLM.unavailable(C) || (C.stop ? 'stopped (STRUCT_LLM_STOP)' : null);
+    const lim = perDay(env), C = LLM.config(llmEnv(env)), why = off(env) ? 'switched off (STRUCT_ASSISTANT=off)' : FREE.unavailable(llmEnv(env), d) || (C.stop ? 'stopped (STRUCT_LLM_STOP)' : null);
     if (req.method === 'GET') {
       const cost = await LLM.status({ env: llmEnv(env), store, now: () => nowMs });
       return res.status(200).json({ enabled: !why, reason: why, perDay: lim, leftToday: Math.max(0, lim - used(acct.u, nowMs)),
@@ -85,16 +86,16 @@ async function handle(req, res, d = {}) {
     }
     if (used(acct.u, nowMs) >= lim) return res.status(200).json({ state: 'limit', message: `You have asked ${lim} times today: ask again tomorrow (UTC).` });
     count(acct.u, nowMs);
-    const ask = { system: q.system, prompt: q.prompt, cap: 'feature', maxTokens: LLM.featureCap(env.STRUCT_LLM_MAX_TOKENS, MAX_OUT), long: true, cacheSystem: true, schema: q.schema, schemaName: 'structure_reading' };
-    const io = { env: llmEnv(env), store, now: d.now, fetch: d.fetch };
+    const ask = { system: q.system, prompt: q.prompt, cap: 'feature', maxTokens: LLM.featureCap(env.STRUCT_LLM_MAX_TOKENS, MAX_OUT), long: true, cacheSystem: true, schema: q.schema, schemaName: 'structure_reading', check: (t) => M.parseAnswer(t, q) };
+    const io = { ...d, env: llmEnv(env), store };
     const send = (o) => { try { res.write(`data: ${JSON.stringify(o)}\n\n`); } catch (e) { /* the page went away; the call still ends and is stored */ } };
     const t0 = clock();
     let ans;
     if (b && b.stream === true) {
       streaming = true; res.statusCode = 200; res.setHeader('Content-Type', 'text/event-stream; charset=utf-8'); res.setHeader('X-Accel-Buffering', 'no');
       send({ t: 'start' });
-      ans = await (d.stream || LLM.stream)(ask, io, (piece) => send({ t: 'text', d: piece }));
-    } else ans = await (d.complete || LLM.complete)(ask, io);
+      ans = await (d.stream || FREE.stream)(ask, io, (piece) => send({ t: 'text', d: piece }));
+    } else ans = await (d.complete || FREE.complete)(ask, io);
     ans = LLM.cutAtCap(ans, 'STRUCT_LLM_MAX_TOKENS');
     const ms = ans && ans.ms ? ans.ms : { first: null, total: clock() - t0 };
     const out = await finish(ans, { q, h, acct, store, nowMs, ms });
@@ -110,9 +111,11 @@ async function finish(ans, { q, h, acct, store, nowMs, ms }) {
   if (ans.skipped === 'budget') { const w = ans.scope === 'day' || ans.scope === 'calls' ? 'daily' : ans.scope === 'month' ? 'monthly' : 'total'; return { state: 'budget', scope: ans.scope, message: `The assistant's ${w} budget is used up.` }; }
   if (ans.skipped) return { state: 'error', message: ans.skipped === 'too-long' ? 'Too much to send in one question.' : 'Nothing to ask.' };
   const billed = !!(ans.error && (ans.usage || ans.costEstimated || ans.costUsd > 0));
-  if (ans.error && !billed) return { state: 'error', message: errText(ans, acct.u === 'owner'), ms };
+  if (ans.error && !billed) return { state: 'error', message: ans.free ? 'The free AI services are busy or used up for now. Try again in a minute.' : errText(ans, acct.u === 'owner'), ms };
   if (ans.error && ans.partial != null && !ans.cut) return { state: 'error', message: errText(ans, acct.u === 'owner'), ms };
   const p = billed ? { ok: false, why: [String(ans.error).slice(0, 160)] } : M.parseAnswer(ans.text, q);
+  // a free answer costs nothing: a refused one is not kept, so the same question may be asked again
+  if (ans.free && !p.ok) return { state: 'refused', message: 'The answer did not pass the checks, so it is not shown. Ask again, or put it another way.', why: p.why, ms };
   const row = { h, u: acct.u, market: q.market, at: new Date(nowMs).toISOString(), provider: ans.provider || null, model: ans.model || null, costUsd: ans.costUsd || 0, ms: { first: ms.first, total: ms.total },
     ...(p.ok ? { answer: p.answer } : { refused: p.why }) };
   await store.update(ANSWERS, { v: 1, rows: [] }, (D) => ({ v: 1, rows: (Array.isArray(D && D.rows) ? D.rows : []).filter((r) => r && r.h !== h).concat(row).slice(-KEEP) }));
