@@ -157,14 +157,15 @@ async function wire(ctx, account, seen) {
         .map((a) => `${a.effect.target.tagName.toLowerCase()}${a.effect.target.className && typeof a.effect.target.className === 'string' ? '.' + a.effect.target.className.trim().split(/\s+/)[0] : ''}${a.effect.pseudoElement || ''} ${a.animationName || ''}`)).catch((e) => { errs.push('animation check could not run: ' + e.message.split('\n')[0]); return []; });
       if (spin.length) errs.push('endless repaint animation: ' + [...new Set(spin)].join(', '));
       // against the set width, not innerWidth: a phone browser zooms out to fit a too-wide page, so innerWidth grows with it
-      const wide = viewport.width < 500 && Math.max(w.sw, w.iw) > viewport.width + 1;
+      // Charts Pro alone sets its own width on a phone, 760 px (the full view, 24 Dec 2026)
+      const setW = viewport.width < 500 && path === '/charts-pro.html' ? 760 : viewport.width, wide = viewport.width < 500 && Math.max(w.sw, w.iw) > setW + 1;
       // name what sticks out (elements past the right edge with no clipping ancestor), so a CI failure says where to look
       if (wide) { const who = await ev(p, calm, (W) => { const out = []; for (const e of document.querySelectorAll('body *')) { const b = e.getBoundingClientRect(); if (!b.width || b.right <= W + 1) continue;
           let a = e.parentElement, cut = false; for (; a && a !== document.documentElement; a = a.parentElement) { const o = getComputedStyle(a); if (o.overflowX !== 'visible' || o.position === 'fixed') { cut = true; break; } }
           if (!cut) out.push((e.id ? '#' + e.id : e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : '')) + ' to ' + Math.round(b.right) + ' px'); }
-        return out.slice(0, 6); }, viewport.width).catch(() => []); if (who.length) errs.push('past the edge: ' + who.join(', ')); }
+        return out.slice(0, 6); }, setW).catch(() => []); if (who.length) errs.push('past the edge: ' + who.join(', ')); }
       const ok = !errs.length && !wide;
-      lines[ri * PAGES.length + pi] = `${ok ? 'PASS' : 'FAIL'}  ${label.padEnd(17)} ${path.padEnd(24)}${wide ? ` sideways scroll: ${Math.max(w.sw, w.iw)} px wide at ${viewport.width} px` : ''}${errs.length ? ' errors: ' + errs.join(' | ') : ''}`;
+      lines[ri * PAGES.length + pi] = `${ok ? 'PASS' : 'FAIL'}  ${label.padEnd(17)} ${path.padEnd(24)}${wide ? ` sideways scroll: ${Math.max(w.sw, w.iw)} px wide at ${setW} px` : ''}${errs.length ? ' errors: ' + errs.join(' | ') : ''}`;
       if (!ok) fails.push(label + ' ' + path);
       await p.close();
     }

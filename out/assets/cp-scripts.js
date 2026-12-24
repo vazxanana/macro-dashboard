@@ -32,13 +32,16 @@
     let persisted = false;
     try { localStorage.setItem(key(), JSON.stringify(next)); persisted = true; }
     catch (e) { if (requireDisk) return false; }
-    mem = next; cache.clear(); return persisted;
+    mem = next; cache.clear(); wants.clear(); heavy.clear(); return persisted;
   }
   const get = (id) => list().find((q) => q.id === id) || null;
   // a script's lines on candles B, in Pro's indicator form ({ t, v, hist, dots, dash, col })
   // r = the run of a script on candles with the member's own input values (x.in); the same run lists the inputs the code declares
   const candleIds = new WeakMap(), heavy = new Map(); let nextCandleId = 0;
+  // a library saved as a script of its own serves the scripts that import it
+  const libraries = (code) => /^\s*import\s/m.test(code) && window.AstraeaHTF?.savedLibraries ? window.AstraeaHTF.savedLibraries(code, list().filter((q) => q.lang === 'pine').map((q) => q.code)) : {};
   function run(sc, B, baseSec, options) {
+    if (sc.lang === 'pine') options = { ...options, librarySources: { ...libraries(sc.code), ...options?.librarySources } };
     if (!window.CPC) throw Error('The Charts Pro runtime is still loading. Try again.');
     return window.CPC.runChartStrategy(window.MS_SCRIPT, window.AstraeaHTF, sc, B, baseSec, sc.lang==='pine'?{open:true,rows:rowsFor(sc,B,baseSec,options),...options}:options);
   }
@@ -120,10 +123,15 @@
     { const sc0 = get(id); if (sc0 && sc0.lang === 'python') return B && B.length ? pyCalc(B, sc0, over) : []; }
     const r = res(B,id,over,baseSec,context); if (!r) return [];
     if (r.plots.some((p) => p.v.length !== B.length)) return [];
-    const sc = get(id), out = r.plots.filter(p=>!p.hidden).map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, width: sc.lang==='pine'?p.w:undefined,cols: sc.lang==='pine'?p.cols:null,col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
-    (r.hlines || []).forEach((h) => out.push({ t: h.title || 'Level', v: B.map(() => h.price), hist: 0, dots: 0, dash: 1, col: h.color || 'rgba(127,127,127,.7)', dim: 1 }));
+    const sc = get(id), out = r.plots.filter(p=>!p.hidden).map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, width: sc.lang==='pine'?p.w:undefined, plot: p, look: p.look,cols: sc.lang==='pine'?p.cols:null,col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
+    (r.hlines || []).forEach((h) => h.hidden || out.push({ t: h.title || 'Level', v: B.map(() => h.price), hist: 0, dots: 0, dash: h.dash && h.dash !== 'dashed' ? 0 : 1, ...(h.dash ? { look: { k: 'line', dash: h.dash }, width: h.w } : {}), col: h.color || 'rgba(127,127,127,.7)', dim: 1 }));
     if(sc.lang==='pine'&&r.strategy)out.strategy=r.strategy;
+    if(sc.lang==='pine'&&r.tiles)out.tiles=r.tiles;
+    // the numbers as the script asked for them: indicator(format=, precision=)
+    if (r.precision != null || r.format) for (const o of out) if (!(o.look && o.look.over)) { o.dp = r.precision; o.fmt = r.format; }
     if (sc.lang === 'pine' && Array.isArray(r.drawings)) out.drawings = window.CPPineDraw&&window.CPPineDraw.rowsOf ? window.CPPineDraw.rowsOf(r, B) : r.drawings;
+    // a plot the chart's own line cannot show is painted (o.row); the line stays, unseen, for the scale and the legend
+    for (const o of out) { if (o.plot && out.drawings) o.row = out.drawings.find((d) => d.plot === o.plot); if (o.row) { o.hist = 0; o.row.col = o.plot.color || o.col || o.row.col; } if (o.look && o.look.last) o.v = o.v.map((q, i) => (i < o.v.length - o.look.last ? null : q)); delete o.plot; }
     return out;
   }
   // the editor: a dialog of its own (name, language, the code, an example, Check, Save)
@@ -550,5 +558,5 @@
     addEventListener('hashchange',()=>void viewPublication());
   }
   const pyError = (id) => pyErr.get(id) || '';
-  window.CPS = { rows, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
+  window.CPS = { rows, libraries, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
 })();

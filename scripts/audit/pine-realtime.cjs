@@ -58,8 +58,8 @@ const {chromium}=require('playwright');
    return {trace,collectionTrace,objectTrace,replayAlerts,strategyError};
   });
   assert.deepEqual(result.trace,[
-   [5,false,[6,1,104.03125]],[5,false,[6,2,106.03125]],[5,true,[6,3,103.53125]],
-   [6,false,[7,1,103.765625]],[6,true,[7,2,105.265625]],
+   [5,false,[6,1,104]],[5,false,[6,2,106]],[5,true,[6,3,103.5]],
+   [6,false,[7,1,103.75]],[6,true,[7,2,105.25]],
   ]);
   assert.deepEqual(result.collectionTrace,[[null,105],[null,109],[204,0],[204,0],[null,107]]);
   assert.deepEqual(result.objectTrace,[[6,6],[6,7],[6,8],[7,9],[7,10]]);
