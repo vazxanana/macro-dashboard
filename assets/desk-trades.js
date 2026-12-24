@@ -17,7 +17,7 @@
     nq2: { file: 'nq2/desk.json', title: 'NQ2 trades', sub: 'the two Nasdaq leads the demo job trades (l1, l5) and the gold 8-swing break · paper only · each trade with its log', passing: true,
       what: 'NQ2 is the two Nasdaq 100 readings the Nasdaq demo job trades. l1: an hourly close stretched more than 2 ATR above its 20-hour average AND above the highest high of the 10 hours before; stop 1 ATR, 4R, out after 48 hourly candles. l5: a close stretched above both its 20-hour and 50-hour averages, above the 200-hour average, in high volatility; stop 0.75 ATR, 3R, out after 240 hourly candles. Both buy the next hour\'s open, one position at a time a reading. Filled at the demo broker\'s own quotes for December 2023 to November 2026 they made +0.27R and +0.36R a trade after financing (nq1-leads-exec), but in years the search that found them had already read, out of about 118 million tries: candidates, not proven. The desk records every trade from 1 January 2026, before costs; those months are inside the years already read, and only trades from 26 November 2026 are forward. The two readings are often long at the same time, so their totals do not add. The gold breakout (owner, 26 November 2026) is the Gold breakout desk\'s own rule and trades: gold\'s UTC open plus or minus half the previous day\'s range, stop back at the open, out at 21:00 UTC; it passed at the broker\'s own quotes on years already read and has a forward record running.' },
     // Obsidian (5 Dec 2026, owner): trades only; the rules are not described in this public script (api/_obscut.js)
-    obsidian5: { version: 5, title: 'Obsidian V5 trades', sub: 'Camarilla paper replay' },
+    obsidian5: { version: 5, title: 'True Obsidian trades', sub: 'V5 + V3 paper replay' },
     obsidian4: { version: 4, title: 'Obsidian V4 trades', sub: 'Historical replay' },
     obsidian3: { version: 3, file: 'obsidian/v3.json', title: 'Obsidian V3 trades', sub: 'every trade with its stop', passing: true, tradesOnly: true, what: 'Paper trades of the same rules, history and new ones; orders on your own accounts are on the Live page. Open positions at each annual reset are excluded. After costs uses 0.20 per gold trade and 0.0054% of Nasdaq entry price.' },
     obsidian2: { version: 2, file: 'obsidian/v2.json', title: 'Obsidian V2 trades', sub: 'every trade with its stop', passing: true, tradesOnly: true, what: 'Historical paper trades only. Open positions at each annual reset are excluded. After costs uses 0.20 per gold trade and 0.0054% of Nasdaq entry price.' },
@@ -240,7 +240,8 @@
     dlg.querySelector('b').textContent = nm(r)+' · '+word(r.side)+' · 5 min · '+pct4(r.net);
     const note=dlg.querySelector('p'), slot=dlg.lastElementChild;
     note.style.padding='0 12px';
-    note.textContent='Entry '+price4(r,r.entry)+' · '+utc(r.t)+' · Exit '+price4(r,r.exit)+' · '+utc(r.endT)+' · UTC'+(r.rule?' · '+r.rule:'')+(r.gap?' · Modeled gap exit':'')+(r.rule && r.day>='2026-11-14'?' · Proxy prices':'');
+    note.textContent='Entry '+price4(r,r.entry)+' · '+utc(r.t)+' · Exit '+price4(r,r.exit)+' · '+utc(r.endT)+' · UTC'+(r.rule?' · '+r.rule:'')+(r.gap?' · Modeled gap exit':'')+(!r.v3 && r.rule && r.day>='2026-11-14'?' · Proxy prices':'');
+    if (r.v3) note.append(' · OANDA · Stop '+price4(r,r.initialStop)+' · Target '+price4(r,r.target)+' · Exit time is the five-minute candle open.');
     for (const e of r.adds || []) {
       const line=document.createElement('div');
       line.textContent=utc(e.t)+' UTC · Add 50% at '+price4(r,e.entry)+' · Stop to '+price4(r,e.stop);
@@ -267,6 +268,10 @@
       candles.setMarkers([{time:r.t,position:buy?'belowBar':'aboveBar',shape:buy?'arrowUp':'arrowDown',color:'#3985e6',text:buy?'Buy':'Sell'},
         ...(r.adds || []).map(e=>({time:e.t,position:buy?'belowBar':'aboveBar',shape:buy?'arrowUp':'arrowDown',color:'#199887',text:'+50%'})),
         {time:r.endT,position:buy?'aboveBar':'belowBar',shape:'circle',color:'#d39526',text:r.stopped?'Stop':'Exit'}]);
+      if(r.v3){
+        candles.createPriceLine({price:r.initialStop,color:'#cf5151',lineWidth:1,lineStyle:2,title:'SL'});
+        candles.createPriceLine({price:r.target,color:'#199887',lineWidth:1,lineStyle:2,title:'TP'});
+      }
       candles.createPriceLine({price:r.entry,color:'#3985e6',lineWidth:1,title:'Entry'});
       candles.createPriceLine({price:r.exit,color:'#d39526',lineWidth:1,title:r.stopped?'Stop':'Exit'});
       (r.adds || []).forEach((e,i)=>{
@@ -281,8 +286,9 @@
   function draw4(S, tb, version) {
     const v5=version===5;
     const byMarket=S.rows.filter(r=>S.mk==='all'||r.market===S.mk);
-    const list=byMarket.filter(r=>S.kind==='all'||r.rule===S.kind);
+    const list=byMarket.filter(r=>S.kind==='all'||r.rule===S.kind||(v5 && (S.kind==='@v3'?r.v3:S.kind==='@v5'&&!r.v3)));
     const rules=v5 ? '<label>Rule <select class="mo-sop-b" data-dk-kind-sel><option value="all">Every rule</option>'+
+      [['@v5','V5 rules'],['@v3','V3 rules']].filter(([id])=>byMarket.some(r=>!!r.v3===(id==='@v3'))).map(([id,label])=>'<option value="'+id+'"'+(S.kind===id?' selected':'')+'>'+label+'</option>').join('')+
       [...new Set(byMarket.map(r=>r.rule))].sort().map(rule=>'<option'+(S.kind===rule?' selected':'')+'>'+esc(rule)+'</option>').join('')+'</select></label>' : '';
     const ledger=S.calDay ? list.filter(r=>r.day===S.calDay) : list;
     const shown=ledger.slice(0,30+(+S.all||0));
@@ -296,19 +302,19 @@
     const row=r=>'<tr><td class="mo-c-time"><span class="mo-when">'+utc(r.t)+'</span><small>'+esc(nm(r))+(v5?' · '+esc(r.rule):'')+'</small></td>'+
       '<td class="mo-c-side"><span class="chip '+word(r.side)+'">'+word(r.side)+'</span> <small class="mo-sop-src">replay</small></td>'+
       '<td class="n" data-l="Entry">'+price4(r,r.entry)+(r.adds || []).map(e=>'<small>+50% at '+price4(r,e.entry)+'</small>').join('')+'</td><td class="n" data-l="Exit">'+price4(r,r.exit)+'</td><td class="n" data-l="Allocation">'+r.weight.toFixed(2)+'%'+(r.adds?.length?'<small>Peak '+(r.weight*(1+r.adds.length/2)).toFixed(2)+'%</small>':'')+'</td>'+
-      '<td class="mo-c-res"><div class="mo-ex"><b class="'+(r.net>=0?'pos':'neg')+'">'+pct4(r.net)+'</b> · '+(r.stopped?'Trailing stop':r.gap?'Modeled gap exit':r.rule==='BTC VWAP'?'VWAP or time exit':'Timed exit')+'<small>'+(r.stopped?'stop candle ':'ended ')+utc(r.endT)+'</small></div>'+
+      '<td class="mo-c-res"><div class="mo-ex"><b class="'+(r.net>=0?'pos':'neg')+'">'+pct4(r.net)+'</b> · '+(r.exitType==='stopped'?'Stop loss':r.exitType==='target'?'Target':r.stopped?'Trailing stop':r.gap?'Modeled gap exit':r.rule==='BTC VWAP'?'VWAP or time exit':'Timed exit')+'<small>'+(r.v3?'exit candle ':r.stopped?'stop candle ':'ended ')+utc(r.endT)+'</small></div>'+
       '<div class="mo-sop-a"><button type="button" class="mo-sop-b" data-dk-chart="'+esc(r.id)+'">Chart</button></div></td></tr>';
-    tb.innerHTML='<div class="ms-k"><span>Obsidian V'+version+' trades</span><small>Historical replay</small></div>'+
+    tb.innerHTML='<div class="ms-k"><span>'+(v5?'True Obsidian':'Obsidian V'+version)+' trades</span><small>Historical replay</small></div>'+
       '<div class="mo-sop-a mo-sop-f">'+market('all','All markets',S.rows.length)+markets.map(m=>market(m,SOP.ALL[m].name,S.rows.filter(r=>r.market===m).length)).join('')+rules+'</div>'+
-      '<p class="ms-note mo-sop-st">Returns after modeled costs · Trade results use start-of-day equity · Monthly totals compound daily.</p>'+
+      '<p class="ms-note mo-sop-st">Returns after modeled costs · Results use equity at the start of the exit day · Monthly totals compound daily.</p>'+
       '<div class="mo-sop-tiles">'+tile(v5?'Trades':'Entries',fN(list.length),v5?fN(list.reduce((n,r)=>n+(r.adds?.length || 0),0))+' reentries':'0 open')+tile('Closed in profit',wins+' of '+fN(list.length),Math.round(100*wins/list.length)+'% of closed')+
       tile('Net return',pct4(net),S.mk==='all' && S.kind==='all'?'Full portfolio':'Original weights',net>=0?'pos':'neg')+tile('Intraday drawdown',S.file.dd.toFixed(2)+'%',v5?'Full portfolio · 5 min stress':'Full portfolio · 1 min estimate')+'</div>'+
       (window.TradeLab ? '<p class="ms-note mo-streak"><b>Is this losing run normal?</b> ' + esc(window.TradeLab.streakLine(window.TradeLab.streak(list.slice().sort((a,b)=>a.endT-b.endT).map(r=>r.net)), v=>v.toFixed(2)+'%')) + '</p>' : '') +
       SOP.calHTML(list,S,'data-dk-chart',nm,true,true)+
       '<div class="mo-sop-a ov-review"><p class="ms-note" role="status">'+(S.calDay?'Closed on '+esc(S.calDay)+' UTC · '+ledger.length+' trades · '+pct4(days[S.calDay]||0)+'</p><button class="mo-sop-b" type="button" data-ov-clear>Clear date</button>':'All dates · Select a calendar date to review the trades closed that day.</p>')+'</div>'+
-      SOP.histOpen(S,ledger.length)+(ledger.length?'<div class="ct-tw"><table class="ct-t mo-t" aria-label="Obsidian V'+version+' trades" ><thead><tr><th>Entry time</th><th>Side</th><th class="n">Entry</th><th class="n">Exit</th><th class="n">Allocation</th><th>Result</th></tr></thead><tbody>'+shown.map(row).join('')+'</tbody></table></div>':'<p>No trades on this date.</p>')+
+      SOP.histOpen(S,ledger.length)+(ledger.length?'<div class="ct-tw"><table class="ct-t mo-t" aria-label="'+(v5?'True Obsidian':'Obsidian V'+version)+' trades" ><thead><tr><th>Entry time</th><th>Side</th><th class="n">Entry</th><th class="n">Exit</th><th class="n">Allocation</th><th>Result</th></tr></thead><tbody>'+shown.map(row).join('')+'</tbody></table></div>':'<p>No trades on this date.</p>')+
       (ledger.length>shown.length?'<button type="button" class="mo-sop-b" data-dk-all>Show '+Math.min(100,ledger.length-shown.length)+' more</button>':'')+'</details>'+
-      (v5 ? '<details class="mo-sop-more"><summary>How V5 was tested</summary><p class="ms-note">Camarilla L4 trades Nasdaq breaks of the prior session’s outer levels. For Camarilla only, at each five-minute open at least 0.10% beyond the last entry in the trade’s favor, V5 adds half the original size, up to twice. All stops move to the previous entry price. The original time exit still applies. Stops use the stop price or a worse opening price on gaps. Fees still apply at break-even. Each trade includes its reentries. Gold and silver three-bar breakouts use a large impulse candle, a narrow pause and a close beyond both highs or lows. Gold holds for one hour and silver for two. Each produced just eight trades in this sample. GBP/USD trades a 30-minute inside-bar break in the direction of the move from the 06:00 UTC open, at quarter size for two hours. BTC order flow is not traded directly. Exposure can exceed equity. The simulation uses five-minute entry and exit delays, doubled costs and stress estimates from candle highs and lows. A February gap exit is modeled. Later prices use futures and alternate FX proxies from 14 November. November 26–27 are omitted. These dates were used in research. This is a historical simulation.</p></details>' :
+      (v5 ? '<details class="mo-sop-more"><summary>How True Obsidian was tested</summary><p class="ms-note">The V5 replay combines 15 existing rules with gold and Nasdaq CCI, gold mean reversion, silver false breakouts in both directions and Nasdaq gap reclaims. Only Camarilla adds up to two half-size entries at 0.10% intervals, moving stops to the previous entry.</p><p class="ms-note">Seven V3 rules were replayed on OANDA candles. Each V3 entry risks up to 0.15% of equity before costs, with notional capped at equity. The portfolio halves exposure when the prior session’s hourly gold ADX(14) is below 15. After a day closes at or above +9% for the month, new entries pause until the next month. Open trades keep their exits. Filters show contributions at the original sizes.</p><p class="ms-note">This 2026 simulation uses doubled modeled costs, five-minute high and low estimates and delayed V5 fills. V5 uses proxy prices from 14 November and omits 26–27 November. Data ends 23 December. Peak combined exposure reached 7.25× equity. These dates were also used to select the rules and settings.</p></details>' :
       '<details class="mo-sop-more"><summary>What this is</summary><p class="ms-note">Seven rules across six markets. Up to 50% per market and 100% overall. Timed exits at 15:55 New York time without protective stops. 25 of 34 months were positive. One reached 8%. Full portfolio compounded monthly return was 1.25%.</p></details>');
   }
 
@@ -346,12 +352,12 @@
       v4.querySelector('h1').innerHTML='Obsidian V4 <span class="mo-tag">Paper replay</span>';
       v4.querySelector('.ms-note').textContent='Six markets · Seven rules · 1 Jan 2024 – 30 Oct 2026';
       panels.push(v4);
-      controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-v5" aria-controls="v-obsidian5">Obsidian V5</button>');
+      controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-v5" aria-controls="v-obsidian5">True Obsidian</button>');
       v5 = v4.cloneNode(true);
       v5.id = 'v-obsidian5';
       v5.setAttribute('aria-labelledby','ov-v5');
-      v5.querySelector('h1').innerHTML='Obsidian V5 <span class="mo-tag">Camarilla + breakouts · Paper replay</span>';
-      v5.querySelector('.ms-note').textContent='Five markets · 15 rules · 1 Jan – 23 Dec 2026 · Proxy prices from 14 Nov';
+      v5.querySelector('h1').innerHTML='True Obsidian <span class="mo-tag">V5 + V3 · Paper replay</span>';
+      v5.querySelector('.ms-note').textContent='Five markets · 28 rules · 1 Jan – 23 Dec 2026 · Monthly pause at +9%';
       panels.push(v5);
       controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-evolve" aria-controls="v-obsidian-evolve">Evolution</button>');
       evolve = document.createElement('section');
