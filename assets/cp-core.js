@@ -407,6 +407,30 @@
       const o = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) / 1000 - h * 900; if (ZC.size > 20000) ZC.clear(); ZC.set(key, o); return o;
     } catch (e) { return dev(); }
   }
+  // an input of a script as its settings field (24 Dec 2026, a member: times as times and colours as colours, like the platform the script came from)
+  const SES = /^([01]\d|2[0-3])([0-5]\d)-([01]\d|2[0-3])([0-5]\d)(:[1-7]+)?$/, ZONE_TXT = /^(?:Etc\/)?(?:UTC|GMT)(?:[+-]\d{1,2}(?::?\d{2})?)?$|^(?:Africa|America|Antarctica|Asia|Atlantic|Australia|Europe|Indian|Pacific)\/[A-Za-z_]+(?:\/[A-Za-z_]+)?$/;
+  function sesParts(v) { const m = SES.exec(String(v)); return m ? { a: m[1] + ':' + m[2], b: m[3] + ':' + m[4], days: m[5] || '' } : null; }
+  // a time as people type it (9, 930, 9:30, 21.30) as 'HH:MM', always 24 hours: the browser's own time field cuts AM / PM off in a narrow box
+  function clock24(v) { const m = /^(\d{1,2})(?:[:.h ]?([0-5]\d))?$/.exec(String(v).trim()); return m && +m[1] < 24 ? two(+m[1]) + ':' + (m[2] || '00') : null; }
+  const clockStep = (v, d) => { const c = clock24(v); if (!c) return null; const m = (+c.slice(0, 2) * 60 + +c.slice(3) + d + 1440) % 1440; return two(Math.floor(m / 60)) + ':' + two(m % 60); };
+  const sesJoin = (a, b, days) => { const v = String(clock24(a)).replace(':', '') + '-' + String(clock24(b)).replace(':', '') + (days || ''); return SES.test(v) ? v : null; };
+  // '#rrggbb' of a script's colour and what follows it (its see-through part), so that a new colour keeps it
+  function colParts(v) {
+    const s = String(v), h = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(s), h3 = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(s), r = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(s), x2 = (n) => Math.min(255, Math.round(n)).toString(16).padStart(2, '0');
+    if (h) return { hex: '#' + h[1].toLowerCase(), a: (h[2] || '').toLowerCase() }; if (h3) return { hex: ('#' + h3[1] + h3[1] + h3[2] + h3[2] + h3[3] + h3[3]).toLowerCase(), a: '' };
+    return r ? { hex: '#' + x2(+r[1]) + x2(+r[2]) + x2(+r[3]), a: r[4] != null && +r[4] < 1 ? x2(+r[4] * 255) : '' } : null;
+  }
+  // which field an input gets; older scripts declare a time range, a colour or a time zone as plain text, so the value tells too
+  function fieldOf(q, v) {
+    if (q.options && q.options.length) return 'list'; if (q.kind === 'bool') return 'tick'; if (q.when) return 'date'; if (q.kind === 'int' || q.kind === 'float') return 'number';
+    if ((q.kind === 'session' || q.kind === 'string' && sesParts(q.def)) && sesParts(v)) return 'times'; if ((q.kind === 'color' || q.kind === 'string' && colParts(q.def)) && colParts(v)) return 'colour';
+    return q.kind === 'string' && ZONE_TXT.test(q.def) ? 'zone' : q.kind === 'timeframe' ? 'frame' : 'text';
+  }
+  // the same times on another clock, or '' when nothing changes or the zone is not known
+  function onClock(v, zone, mine, t) {
+    const p = sesParts(v); if (!p) return ''; const z = zone === 'Etc/UTC' || zone === 'GMT' ? 'UTC' : zone; if (!z || !zoneOk(z)) return ''; const d = zoneOffset(mine, t) - zoneOffset(z, t); if (!d) return '';
+    const f = (q) => { const m = ((+q.slice(0, 2) * 60 + +q.slice(3) + Math.round(d / 60)) % 1440 + 1440) % 1440; return two(Math.floor(m / 60)) + ':' + two(m % 60); }; return f(p.a) + '–' + f(p.b);
+  }
   const offLabel = (o) => { const a = Math.abs(Math.round(o / 60)), m = a % 60; return 'UTC' + (a ? (o < 0 ? '−' : '+') + Math.floor(a / 60) + (m ? ':' + two(m) : '') : ''); };
   // the price scale's numbers where the page writes them (a phone, 6 Dec 2026): the chart's own steps, 1, 2, 2.5 and 5 times a power of
   // ten, the smallest that keeps two numbers at least 30 px apart
@@ -678,7 +702,7 @@
       metric('Account return',a.account?.returnFraction,b.account?.returnFraction,'pct',sameAccount)
     ] };
   }
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, since, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, tfId, tfWhy, tfEnd, baseTf, ownSpan, ownBars, MY_TF, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, SCRIPT_N, scriptSpan, spread, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs, quoteOf, usdLeg, instOf, tradeDays, prevDay, prevWeek };
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, since, sesParts, sesJoin, clock24, clockStep, colParts, fieldOf, onClock, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, tfId, tfWhy, tfEnd, baseTf, ownSpan, ownBars, MY_TF, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, SCRIPT_N, scriptSpan, spread, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs, quoteOf, usdLeg, instOf, tradeDays, prevDay, prevWeek };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

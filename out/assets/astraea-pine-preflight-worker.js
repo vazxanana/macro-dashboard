@@ -1051,6 +1051,8 @@ globalThis.window=globalThis;
         return end?Math.min(bucket+span,finish):bucket;
       }
       var declared=timeSession(session,ln);
+      // which clock these times were read on, for the settings; '' when one range was read on two clocks
+      var clocks=out.zones||(out.zones={}),hours=session.split(':')[0];if(clocks[hours]!==z)clocks[hours]=hours in clocks?'':z;
       for(var [a,b] of declared.ranges){
         var overnight=a>=b&&!(a===0&&b===0),offset=0,sessionDay=day;
         if(overnight){
@@ -1714,7 +1716,7 @@ globalThis.window=globalThis;
     function pineInput(f,c,a) {
       var def=a(0,'defval',null), kind=f.slice(6);
       if(f==='input')kind=typeof def==='boolean'?'bool':typeof def==='string'?'string':isNum(def)?(Number.isInteger(def)?'int':'float'):null;
-      if(kind==='price')kind='float';if(kind==='time')kind='int';
+      var when=kind==='time';if(kind==='price')kind='float';if(when)kind='int';
       var text=['string','session','timeframe','symbol','color'].includes(kind);
       var source=kind==='source';
       if(source){
@@ -1734,7 +1736,8 @@ globalThis.window=globalThis;
           throw fail('Invalid choices for '+f+'; options must contain the default value',c.ln);
         var mn=c.named.minval?a(-1,'minval'):null,mx=c.named.maxval?a(-1,'maxval'):null,st=c.named.step?a(-1,'step'):null;
         c._ik=key;
-        c._input={k:key,kind,def,min:isNum(mn)?mn:null,max:isNum(mx)?mx:null,step:isNum(st)&&st>0?st:null,...(opt?{options:[...opt]}:{})};
+        var grp=c.named.group?a(-1,'group'):null,tip=c.named.tooltip?a(-1,'tooltip'):null;
+        c._input={k:key,kind,def,...(when?{when:true}:{}),...(typeof grp==='string'&&grp.trim()?{group:grp.trim().slice(0,60)}:{}),...(typeof tip==='string'&&tip.trim()?{tip:tip.trim().slice(0,300)}:{}),min:isNum(mn)?mn:null,max:isNum(mx)?mx:null,step:isNum(st)&&st>0?st:null,...(opt?{options:[...opt]}:{})};
         out.inputs.push(c._input);
       }
       var it=c._input,vals=opts.inputs,ov=vals&&Object.hasOwn(vals,c._ik)?vals[c._ik]:undefined;

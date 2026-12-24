@@ -2227,3 +2227,18 @@ Owner: "keep improving the trade panel".
 - **All open** (two trades or more): the total a currency, and "Close everything" after one question. It closes the trades of this list only, never a bot's.
 - **Phone**: "See chart" folds the panel to one line; it opens again when a trade's line is dragged.
 - **Fixed**: after a part was closed the panel still showed the first size; lots and risk are now those still open.
+
+## Charts Pro: a script's settings as times, colours and ticks (24 Dec 2026)
+A member showed the settings of their own Pine indicator beside the platform it came from ("need changes here to auto detect timezone
+selections and the colour sets"): our window had `0200-0800` and `#f23645` as raw text, and ticks far from their names.
+- `C.fieldOf(input, value)` (`assets/cp-core.js`) picks the field: `input.session` = two 24-hour times, `input.color` = a swatch, `input.bool` =
+  a tick beside its name, `input.time` = a date and time on the chart's clock, `input.timeframe` = a list. A plain `input.string` whose default
+  is a time range, a colour or a time zone gets the same field, because older scripts write them so. Two ranges in one input stay text.
+- The stored value stays Pine's own: `2100-2300:23456` keeps its days, a colour keeps its see-through part. A time that is none puts the old one back.
+- Times are our own text field (9, 930 and 21.30 are read, the arrow keys move 15 minutes): the browser's time field followed the
+  device's language and cut AM / PM off, so 21:00 read 09:00 on a phone.
+- Under a range stands the clock the script reads it on and the same hours on the chart's clock ("New York time, 02:00–04:00 on your
+  clock"). The engine records it when `time()` runs (`out.zones`); one range read on two clocks says nothing. When the hours are not
+  what was meant, the script's own time zone is what to change.
+- `group` is a heading and `tooltip` the hover text. `inline` is not read: each input keeps a row of its own.
+- Checked by `tests/cp-script-inputs.test.mjs` and `scripts/audit/charts-pro-script-inputs.cjs` (laptop and phone).
