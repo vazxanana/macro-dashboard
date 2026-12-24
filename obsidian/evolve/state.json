@@ -130,15 +130,15 @@
  ],
  "learn": {},
  "on": true,
- "at": "2026-12-24T11:49:47.000Z",
+ "at": "2026-12-24T12:33:05.000Z",
  "logged": 404,
  "read": {
   "all": {
-   "n": 294,
+   "n": 295,
    "days": 19,
-   "mean": -0.118,
-   "total": -34.661,
-   "t": -1.265
+   "mean": -0.121,
+   "total": -35.757,
+   "t": -1.299
   },
   "slices": [
    {
@@ -183,6 +183,16 @@
     "t": -1.698
    },
    {
+    "market": "usdcad",
+    "by": "cost",
+    "value": "dear",
+    "n": 34,
+    "days": 16,
+    "mean": -0.288,
+    "total": -9.803,
+    "t": -1.499
+   },
+   {
     "market": "nas100",
     "by": "rule",
     "value": "f2",
@@ -201,16 +211,6 @@
     "mean": -0.217,
     "total": -33.464,
     "t": -1.433
-   },
-   {
-    "market": "usdcad",
-    "by": "cost",
-    "value": "dear",
-    "n": 33,
-    "days": 15,
-    "mean": -0.264,
-    "total": -8.707,
-    "t": -1.332
    },
    {
     "market": "nas100",
@@ -245,6 +245,16 @@
     "t": -1.171
    },
    {
+    "market": "usdcad",
+    "by": "rule",
+    "value": "c1",
+    "n": 26,
+    "days": 16,
+    "mean": -0.297,
+    "total": -7.718,
+    "t": -1.122
+   },
+   {
     "market": "nas100",
     "by": "news",
     "value": "clear",
@@ -265,16 +275,6 @@
     "t": -0.996
    },
    {
-    "market": "usdcad",
-    "by": "rule",
-    "value": "c1",
-    "n": 25,
-    "days": 15,
-    "mean": -0.265,
-    "total": -6.622,
-    "t": -0.965
-   },
-   {
     "market": "nas100",
     "by": "session",
     "value": "asia",
@@ -283,6 +283,17 @@
     "mean": -0.137,
     "total": -17.854,
     "t": -0.858
+   },
+   {
+    "market": "usdcad",
+    "by": "vol",
+    "value": "high",
+    "n": 31,
+    "days": 14,
+    "mean": -0.165,
+    "total": -5.13,
+    "t": -0.813,
+    "readOnly": true
    },
    {
     "market": "nas100",
@@ -337,17 +348,6 @@
    },
    {
     "market": "usdcad",
-    "by": "vol",
-    "value": "high",
-    "n": 30,
-    "days": 13,
-    "mean": -0.134,
-    "total": -4.034,
-    "t": -0.642,
-    "readOnly": true
-   },
-   {
-    "market": "usdcad",
     "by": "vix",
     "value": "20 or more",
     "n": 28,
@@ -356,6 +356,26 @@
     "total": -4.656,
     "t": -0.615,
     "readOnly": true
+   },
+   {
+    "market": "usdcad",
+    "by": "crowd",
+    "value": "alone",
+    "n": 37,
+    "days": 17,
+    "mean": -0.129,
+    "total": -4.791,
+    "t": -0.599
+   },
+   {
+    "market": "usdcad",
+    "by": "news",
+    "value": "clear",
+    "n": 37,
+    "days": 17,
+    "mean": -0.131,
+    "total": -4.833,
+    "t": -0.577
    },
    {
     "market": "usdcad",
@@ -379,26 +399,6 @@
     "readOnly": true
    },
    {
-    "market": "usdcad",
-    "by": "crowd",
-    "value": "alone",
-    "n": 36,
-    "days": 16,
-    "mean": -0.103,
-    "total": -3.695,
-    "t": -0.464
-   },
-   {
-    "market": "usdcad",
-    "by": "news",
-    "value": "clear",
-    "n": 36,
-    "days": 16,
-    "mean": -0.104,
-    "total": -3.737,
-    "t": -0.448
-   },
-   {
     "market": "xau",
     "by": "vix",
     "value": "20 or more",
@@ -407,6 +407,38 @@
     "mean": -0.086,
     "total": -4.39,
     "t": -0.41,
+    "readOnly": true
+   },
+   {
+    "market": "usdcad",
+    "by": "side",
+    "value": "sell",
+    "n": 16,
+    "days": 8,
+    "mean": -0.104,
+    "total": -1.667,
+    "t": -0.373
+   },
+   {
+    "market": "usdcad",
+    "by": "trend",
+    "value": "against",
+    "n": 16,
+    "days": 8,
+    "mean": -0.104,
+    "total": -1.667,
+    "t": -0.373,
+    "readOnly": true
+   },
+   {
+    "market": "usdcad",
+    "by": "vix",
+    "value": "under 20",
+    "n": 10,
+    "days": 6,
+    "mean": -0.123,
+    "total": -1.235,
+    "t": -0.336,
     "readOnly": true
    },
    {
@@ -449,27 +481,6 @@
     "mean": -0.166,
     "total": -2.329,
     "t": -0.217
-   },
-   {
-    "market": "usdcad",
-    "by": "side",
-    "value": "sell",
-    "n": 15,
-    "days": 7,
-    "mean": -0.038,
-    "total": -0.571,
-    "t": -0.13
-   },
-   {
-    "market": "usdcad",
-    "by": "trend",
-    "value": "against",
-    "n": 15,
-    "days": 7,
-    "mean": -0.038,
-    "total": -0.571,
-    "t": -0.13,
-    "readOnly": true
    },
    {
     "market": "xau",
