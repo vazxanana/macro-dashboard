@@ -10,14 +10,14 @@ const stop=(message,status=503)=>Object.assign(Error(message+' Local commands re
 
 // alone: the current message by itself, for the backup, which may keep what it receives and so never gets the conversation
 // check(text): throws, or answers { ok: false }, when the reply cannot be used: the next free service is then asked once
-async function complete({prompt,system,alone,check},env,deps,account){
+async function complete({prompt,system,alone,check,maxTokens=1200},env,deps,account){
  const privateChat=deps.privateChat===true&&['macro','fred'].includes(account?.u)&&env.TESTER_AI_PRIVATE_FREE==='openrouter';
  if((account?.u!=='owner'&&!privateChat)||deps.saturnStrictOrigin!==true||env.SATURN_FREE_CHAT!=='on')
   throw stop('Hosted companion chat is unavailable.');
  // The free lane first (24 Dec 2026): quick, counted before it is sent, and its services neither keep nor train on the text, so the
  // owner's conversation may go with it. An owner who picked the metered route on purpose gets that one only.
  if(!ownerLightning(env,account)&&env.TESTER_AI!=='off'){
-  const a=await FREE.ask({system,prompt,maxTokens:1200,json:true,check},deps.freeAi||deps.freeDb?{...deps,env}:{env,fetch:deps.fetch});
+  const a=await FREE.ask({system,prompt,maxTokens,json:true,brisk:true,check},deps.freeAi||deps.freeDb?{...deps,env}:{env,fetch:deps.fetch});
   if(a.text&&a.text.length<=10000)return {text:a.text};
  }
  if(env.TESTER_AI_CREDIT_FENCE!=='on'||typeof deps.creditFence?.reserve!=='function')
