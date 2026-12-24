@@ -24,10 +24,10 @@ function cleanCode(v) { const m = /(?:battle=)?([A-Za-z0-9]{6})\s*$/.exec(String
 // invites sent to you, accept or decline them. A box ticket never opens a room and a room ticket never opens a box.
 // 'live' (23 Dec 2026) = the Charts Pro live room; `h` marks its host and is set by api/live-room.js alone.
 // 'studio' (23 Dec 2026) = a Studio room: a code like a battle's, and a host; made by api/studio.js alone.
-function ticket(env, { u, n, room, kind, host }, now = Date.now()) {
+function ticket(env, { u, n, room, kind, host, net }, now = Date.now()) {
   const k = key(env); if (!k) throw Object.assign(new Error('battles are not set up'), { status: 503 });
   if (typeof u !== 'string' || !u || (kind !== 'box' && kind !== 'live' && !cleanCode(room))) throw Object.assign(new Error('bad ticket'), { status: 400 });
-  const body = b64u(JSON.stringify({ v: 'bt', u, n: String(n || u).slice(0, 24), ...(kind === 'box' ? { k: 'box' } : kind === 'live' ? { k: 'live', h: host ? 1 : 0 } : kind === 'studio' ? { k: 'studio', h: host ? 1 : 0, room } : { room }), exp: now + TTL }));
+  const body = b64u(JSON.stringify({ v: 'bt', u, n: String(n || u).slice(0, 24), ...(kind === 'box' ? { k: 'box' } : kind === 'live' ? { k: 'live', h: host ? 1 : 0 } : kind === 'studio' ? { k: 'studio', h: host ? 1 : 0, room, ...(net ? { x: net } : {}) } : { room }), exp: now + TTL }));
   return `${body}.${mac(k, body)}`;
 }
 // the payload of a well-formed, untampered, unexpired ticket; null otherwise
@@ -39,7 +39,7 @@ function readTicket(env, tok, now = Date.now()) {
   if (!o || o.v !== 'bt' || typeof o.u !== 'string' || !o.u || !(o.exp > now) || o.exp > now + TTL + 60e3) return null;
   if (o.k === 'box') return { u: o.u, n: String(o.n || o.u).slice(0, 24), kind: 'box' };
   if (o.k === 'live') return { u: o.u, n: String(o.n || o.u).slice(0, 24), kind: 'live', h: o.h === 1 };
-  if (o.k === 'studio') return cleanCode(o.room) ? { u: o.u, n: String(o.n || o.u).slice(0, 24), kind: 'studio', h: o.h === 1, room: o.room } : null;
+  if (o.k === 'studio') return cleanCode(o.room) ? { u: o.u, n: String(o.n || o.u).slice(0, 24), kind: 'studio', h: o.h === 1, room: o.room, ...(typeof o.x === 'string' && o.x ? { x: o.x.slice(0, 32) } : {}) } : null;   // x: joined without an account, from this network
   if (o.k !== undefined || !cleanCode(o.room)) return null;
   return { u: o.u, n: String(o.n || o.u).slice(0, 24), room: o.room };
 }
