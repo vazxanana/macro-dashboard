@@ -14,12 +14,12 @@
     const W = cv.width, H = cv.height, w = Math.max(3, H * .0045); g.save(); g.lineCap = g.lineJoin = 'round';
     const line = (c) => { g.lineWidth = w * 1.9; g.strokeStyle = 'rgba(8,10,14,.6)'; g.stroke(); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
     for (const m of ink) {
-      const c = INK[m.c] || INK[0], p = m.p.map(([x, y]) => [x * W, y * H]), [a, b] = [p[0], p[p.length - 1]]; g.beginPath();
-      if (m.k === 'box') { const r = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])]; g.rect(...r); g.globalAlpha = .18; g.fillStyle = c; g.fill(); g.globalAlpha = 1; line(c); }
+      const o = m.o == null ? 1 : m.o, c = INK[m.c] || INK[0], p = m.p.map(([x, y]) => [x * W, y * H]), [a, b] = [p[0], p[p.length - 1]]; g.globalAlpha = o; g.beginPath();   // o: a drawing on its way out
+      if (m.k === 'box') { const r = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])]; g.rect(...r); g.globalAlpha = .18 * o; g.fillStyle = c; g.fill(); g.globalAlpha = o; line(c); }
       else if (m.k === 'arrow') { const t = Math.atan2(b[1] - a[1], b[0] - a[0]), h = Math.min(w * 6, Math.hypot(b[0] - a[0], b[1] - a[1]) / 2); g.moveTo(...a); g.lineTo(...b); for (const s of [2.6, -2.6]) { g.moveTo(...b); g.lineTo(b[0] + Math.cos(t + s) * h, b[1] + Math.sin(t + s) * h); } line(c); }
       else { g.moveTo(...a); for (let i = 1; i < p.length - 1; i++) g.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); g.lineTo(b[0] + .01, b[1]); line(c); }
     }
-    if (dot) { const x = dot[0] * W, y = dot[1] * H, r = Math.max(7, H * .011); g.beginPath(); g.arc(x, y, r * 2.1, 0, 7); g.fillStyle = 'rgba(255,59,48,.28)'; g.fill(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#ff3b30'; g.fill(); g.lineWidth = Math.max(2, r / 4); g.strokeStyle = '#fff'; g.stroke(); }
+    g.globalAlpha = 1; if (dot) { const x = dot[0] * W, y = dot[1] * H, r = Math.max(7, H * .011); g.beginPath(); g.arc(x, y, r * 2.1, 0, 7); g.fillStyle = 'rgba(255,59,48,.28)'; g.fill(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#ff3b30'; g.fill(); g.lineWidth = Math.max(2, r / 4); g.strokeStyle = '#fff'; g.stroke(); }
     g.restore();
   }
   function send(whole) {

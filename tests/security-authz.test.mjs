@@ -29,9 +29,10 @@ test('owner/member endpoints refuse an anonymous caller', async () => {
     assert.ok(([401, 403].concat(n === 'tester' || n === 'chart-state' || n === 'password' ? [503] : [])).includes(r.code), `${n} answered ${r.code} to an anonymous GET`);   // tester: 503 when no store is set up here (it fails closed, no data); 401 once configured
   }
 });
-test('Studio gives no room ticket to an anonymous caller or a forged cookie; a member with a code is never the host', async () => {
-  const door = require(R + 'studio.js'), code = 'ABC234', ask = async (cookie) => { const r = res(); await door.handle({ method: 'POST', headers: { host: 'x.test', ...(cookie ? { cookie } : {}) }, body: { code, host: true, u: 'owner' } }, r, { env: ENV, rooms: true, who: (q) => S.fromRequest(q, ENV, deps) }); return r; };
-  const c = await member(); for (const bad of [null, c.slice(0, -4) + 'AAAA']) { const r = await ask(bad); assert.equal(r.code, 401); assert.equal(r.body.ticket, undefined); }
+// anyone with the link joins (owner, 24 Dec 2026), as a guest under a name; nobody but the owner's own account is the host
+test('Studio: without an account, or with a forged cookie, only a guest with a name; a member with a code is never the host', async () => {
+  const door = require(R + 'studio.js'), code = 'ABC234', ask = async (cookie, more) => { const r = res(); await door.handle({ method: 'POST', headers: { host: 'x.test', ...(cookie ? { cookie } : {}) }, body: { code, host: true, u: 'owner', ...more } }, r, { env: ENV, rooms: true, who: (q) => S.fromRequest(q, ENV, deps) }); return r; };
+  const c = await member(); for (const bad of [null, c.slice(0, -4) + 'AAAA']) { const r = await ask(bad); assert.equal(r.code, 400); assert.equal(r.body.ticket, undefined); const g = await ask(bad, { name: 'owner', me: 'abcdef0123456789' }), t = require(R + '_battle.js').readTicket(ENV, g.body.ticket); assert.deepEqual([g.code, g.body.host, t.h, t.u], [200, false, false, 'guest:abcdef0123456789']); }
   const r = await ask(c); assert.equal(r.code, 200); assert.equal(r.body.host, false); assert.equal(require(R + '_battle.js').readTicket(ENV, r.body.ticket).h, false);
 });
 test('owner-only endpoints refuse a signed-in member', async () => {

@@ -29,11 +29,28 @@ function displayContext(raw){
  return out;
 }
 function element(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+// a price as a card: the number, the day's change and where it stands in the day's range. The sentence itself stays for a screen reader
+function priceCard(q){
+ const n=v=>+v.replace(/,/g,''),card=element('p','ac-price'),face=element('span','ac-price-face'),top=element('span','ac-price-top');
+ card.append(element('span','ac-spoken',q[0].slice(0,q[0].length-q[7].length).trim()+' '),face);face.setAttribute('aria-hidden','true');
+ top.append(element('i','',q[1]),element('b','',q[2]),element('em',q[3]==='up'?'ac-up':'ac-down',(q[3]==='up'?'+':'−')+q[4]+'%'));face.append(top);
+ const lo=q[5]&&n(q[5]),hi=q[6]&&n(q[6]),at=n(q[2]);
+ if(hi>lo){const bar=element('span','ac-price-bar'),ends=element('span','ac-price-ends');bar.style.setProperty('--at',(Math.min(1,Math.max(0,(at-lo)/(hi-lo)))*100).toFixed(1)+'%');ends.append(element('i','',q[5]),element('i','','today’s range'),element('i','',q[6]));face.append(bar,ends);}
+ return card;
+}
+// one line drawing a quick command (24 × 24)
+const ICONS={'Brief me':'M5 5h14M5 10h14M5 15h9M5 20h6','Get ready':'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z','Gold ready':'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z','Chart layout':'M4 5h16v14H4zM12 5v14','Latest backtest':'M4 12a8 8 0 1 0 3-6.2M4 4v4h4M12 8v4l3 2','Next idea':'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V15h7v-1.1A6 6 0 0 0 12 3Z','Review chart backtest':'M4 19V5M4 19h16M8 15l4-5 3 3 5-7','Open trades':'M7 20V9M7 4v2M5 6h4v7H5zM17 20v-4M17 4v3M15 7h4v9h-4z','Today':'M4 6h16v14H4zM4 11h16M8 3v4M16 3v4','Astraea':'M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z','Charts Pro':'M4 19V5M4 19h16M8 15l4-5 3 3 5-7','Macro Desk':'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'};
+function drawIcon(b){
+ const d=ICONS[b.textContent];if(!d)return;const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');p.setAttribute('d',d);svg.append(p);b.prepend(svg);
+}
 // a desk answer laid out to be read at a glance: list rows, Buy / Sell tags, results in green or red. Text nodes only.
 function layOut(body,text){
  body.textContent='';
  String(text).split('\n').forEach(line=>{
   if(!line)return;
+  const quote=/^([A-Z][^.]{0,40}?) is ([\d,.]+), (up|down) ([\d.]+)% on the previous day’s close\.(?: Today’s range so far ([\d,.]+) – ([\d,.]+)\.)?\s*(.*)$/.exec(line);
+  if(quote){body.append(priceCard(quote));if(quote[7])body.append(element('p','ac-line ac-fine',quote[7]));return;}
   const item=line.startsWith('• '),row=element('p',item?'ac-row':/:$/.test(line)?'ac-lead':'ac-line');
   (item?line.slice(2):line).split(/([+−]\d+\.\d\dR|^(?:Buy|Sell) |\b\d+\.\d\d lots\b)/).forEach(part=>{
    if(!part)return;
@@ -63,7 +80,7 @@ async function start(){
  const name=who.u==='fred'?'Atassa':who.u==='owner'?'Saturn':'Hyperion',root=element('aside');root.id='aureumCompanion';root.dataset.companion=name.toLowerCase();root.setAttribute('aria-label',name+' workspace companion');
  const pet=element('button','ac-pet');pet.type='button';pet.innerHTML=window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner');pet.setAttribute('aria-label','Open '+name+' assistant');pet.setAttribute('aria-expanded','false');
  const panel=element('section','ac-console');panel.id='ac-console';panel.hidden=true;pet.setAttribute('aria-controls',panel.id);
- const head=element('header','ac-head'),title=element('div'),close=element('button','','Minimise');close.type='button';title.append(element('strong','',name.toUpperCase()),element('small','','Workspace assistant'));head.append(title,close);
+ const head=element('header','ac-head'),title=element('div'),close=element('button','','Minimise');close.type='button';title.append(element('strong','',name));close.title='Minimise';head.append(title,close);
  const chat=element('section','ac-chat-view');chat.id='ac-chat-view';chat.setAttribute('aria-label','Chat');
  const ctx=element('div','ac-context'),log=element('div','ac-log');log.setAttribute('role','log');log.setAttribute('aria-label','Conversation');
  const status=element('div','ac-status','Ready');status.setAttribute('role','status');
@@ -87,7 +104,7 @@ async function start(){
  const localLabel=element('label','ac-local-mode'),localOnly=element('input');localOnly.type='checkbox';
  localLabel.append(localOnly,document.createTextNode(' On this page only (no planner)'));
  const options=element('details','ac-chat-options'),summary=element('summary','','Tools & settings');
- const conversationTools=element('div','ac-conversation-tools');conversationTools.append(copy,localLabel);options.append(summary,conversationTools);
+ const conversationTools=element('div','ac-conversation-tools');conversationTools.append(copy,localLabel);summary.title='Tools & settings';options.append(summary,conversationTools);
  const privateChat=element('input');privateChat.type='checkbox';
  if(who.u!=='owner'){
   const label=element('label','ac-local-mode');
@@ -95,11 +112,22 @@ async function start(){
   conversationTools.append(label);
  }
  function closeResearchTools(){const research=conversationTools.querySelector('.ac-research[open]');if(research)research.open=false;}
+ chat.addEventListener('pointerdown',()=>{if(options.open)options.open=false;});
  options.addEventListener('toggle',()=>{if(!options.open)closeResearchTools();});
- const contextBar=element('div','ac-context-bar');contextBar.append(ctx,options);
- const shortcuts=element('div','ac-shortcuts'),form=element('form'),input=element('textarea'),submit=element('button','','Send ↑'),stop=element('button','','Stop planning');
- input.maxLength=2000;input.required=true;input.placeholder='Ask about this page or give a command…';input.setAttribute('aria-label','Ask '+name);submit.type='submit';stop.type='button';stop.hidden=true;form.append(input,submit,stop);
- let busy=false,lastDesk=null,history=[],lastTask='',latestReply='',moods=null,vault=null,planning=null,identityReady=true,disposed=false;
+ // one slim header: who it is, what it is looking at, the settings and the way out (24 Dec 2026)
+ title.append(ctx);close.before(options);
+ // before the first word: a greeting in the talk's empty place, in the reader's own hour. Never part of the conversation
+ const hour=new Date().getHours(),hello=element('div','ac-hello');const self=element('span','ac-self');self.setAttribute('aria-hidden','true');self.innerHTML=window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner');
+ hello.append(self,element('b','',hour<5?'Still up?':hour<12?'Good morning':hour<18?'Good afternoon':'Good evening'),element('p','','Tell me how it is going, or ask me about a market.'));
+ const shortcuts=element('div','ac-shortcuts'),form=element('form'),input=element('textarea'),submit=element('button','','Send ↑'),stop=element('button','ac-stop','Stop planning'),more=element('button','ac-more','Quick commands');
+ input.maxLength=2000;input.required=true;input.placeholder='Talk to me, or ask';input.setAttribute('aria-label','Ask '+name);submit.type='submit';stop.type='button';stop.hidden=true;form.append(more,input,submit,stop);
+ // the quick commands stand open until the talk starts; afterwards this button brings them back
+ more.type='button';more.title='Quick commands';more.setAttribute('aria-expanded','false');
+ more.onclick=()=>{const on=more.getAttribute('aria-expanded')!=='true';more.setAttribute('aria-expanded',String(on));panel.dataset.commands=String(on);};
+ // "Ready" says nothing a reader needs: the line shows only when it has something to say
+ const quiet=()=>{feedback.dataset.quiet=String(restore.hidden&&/^(?:Ready|Doing it…|Reading the desk…|Planning…)$/.test(status.textContent));};
+ quiet();const quietly=new MutationObserver(quiet);quietly.observe(feedback,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden']});
+ let busy=false,lastDesk=null,talked=[],history=[],lastTask='',latestReply='',moods=null,vault=null,planning=null,identityReady=true,disposed=false;
  const nearLatest=()=>log.scrollHeight-log.scrollTop-log.clientHeight<45;
  const scrollLatest=()=>{log.scrollTop=log.scrollHeight;jump.hidden=true;};
  const refreshJump=()=>{jump.hidden=nearLatest();};
@@ -108,7 +136,7 @@ async function start(){
  copy.onclick=async()=>{if(!latestReply||disposed||!identityReady)return;try{await navigator.clipboard.writeText(latestReply);status.textContent='Latest reply copied';}
  catch{status.textContent='Clipboard unavailable. Select the reply text to copy it.';}};
  localOnly.onchange=()=>{status.textContent=localOnly.checked?'On this page only. Unsupported requests will not contact the planner.':'Planner available for supported requests.';};
- function resetConversation(){lastDesk=null;moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
+ function resetConversation(){lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
  stop.onclick=()=>planning?.abort();
  async function getPlan(payload){
   const controller=new AbortController();planning=controller;stop.hidden=false;
@@ -126,6 +154,10 @@ async function start(){
  }
  // Per-tab, account-scoped continuity. No code or account records are stored here.
  const key='aureum-companion-dialog-v1:'+who.u;
+ // the talk itself: what was typed to the companion in conversation and what it answered. In this tab only, for an hour; never a desk figure
+ const talkKey='aureum.pet.talk.v1:'+who.u;
+ try{const t=JSON.parse(sessionStorage.getItem(talkKey)||'null');if(t&&Date.now()-t.at<36e5&&Array.isArray(t.turns))talked=t.turns.filter(x=>x&&['user','pet'].includes(x.role)&&typeof x.text==='string').slice(-10);}catch{}
+ const keepTalk=(q,r)=>{talked=talked.concat({role:'user',text:q.slice(0,500)},{role:'pet',text:r.slice(0,500)}).slice(-10);try{sessionStorage.setItem(talkKey,JSON.stringify({at:Date.now(),turns:talked}));}catch{}};
  try{const stored=JSON.parse(sessionStorage.getItem(key)||'[]');if(Array.isArray(stored))history=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));}catch{}
  function message(role,value,remember=true,persist=true,transient=!remember){if(disposed||!identityReady)return;const follow=nearLatest(),previous=log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));log.append(row);let removed=0;while(log.children.length>30){removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}if(role==='assistant'){if(remember||transient)moods?.voice?.reply(text);latestReply=text;copy.disabled=!text;}
  if(remember){history.push({role,text:text.slice(0,600)});history=history.slice(-8);if(vault){if(persist)vault.record(role,text).catch(()=>{});}else try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}}}
@@ -144,8 +176,21 @@ async function start(){
   }
   if(data.page==='Equinox')data.section=visibleText('header.top .hdr-sw [data-hz][aria-current=page]')||visibleText('.view:not([hidden]) > .desk-sw [aria-current=page]');
   if(data.page==='Macro Desk')data.section=visibleText('nav.toc [aria-current=true]');
-  if(paint){ctx.textContent=data.page+(data.market?' · '+data.market:'')+(data.frame?' · '+data.frame:'');ctx.title=ctx.textContent;}return data;}
- function toggle(on){if(disposed||!identityReady)return;panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){context();refreshJump();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});if(!vault?.focusView())input.focus({preventScroll:true});}else{options.open=false;closeResearchTools();}}
+  if(paint){const called=data.market&&window.AureumPetDesk?.called?.(data.market)||data.market;ctx.textContent=(data.page==='Equinox'?'Desk':data.page)+(called?' · '+called:'')+(data.frame?' · '+data.frame:'');ctx.title=ctx.textContent;}return data;}
+ // the desk at a glance under the greeting: gold and the session that is open or next, read when the window opens. Nothing shows when it cannot be read
+ const glance=element('div','ac-glance');glance.hidden=true;hello.append(glance);let glanced=0;
+ async function lookAround(){
+  if(log.children.length||Date.now()-glanced<60000)return;glanced=Date.now();
+  let now='';try{now=await window.AureumPetDesk?.mood()||'';}catch{}
+  if(disposed||!identityReady)return;
+  const gold=/Gold (?:is|closed at) ([\d,.]+)(?: on [^,]+)?, (up|down) ([\d.]+)%/.exec(now),open=[...now.matchAll(/(Asia|London|New York): open, closes in ([\dhm ]+)/g)].pop(),soon=/(Asia|London|New York): opens in ([\dhm ]+)/.exec(now);
+  const chip=(label,value,tone,cmd)=>{const b=element('button');b.type='button';b.append(element('i','',label+' '),element('b','',value+' '),element('em',tone[0],tone[1]));b.onclick=()=>ask(cmd);return b;};
+  const list=[];
+  if(gold)list.push(chip('Gold',gold[1],[gold[2]==='up'?'ac-up':'ac-down',(gold[2]==='up'?'+':'−')+gold[3]+'%'],'gold price'));
+  if(open||soon){const x=open||soon;list.push(chip(x[1],open?'open':'opens in '+x[2].trim(),[open?'ac-live':'',open?x[2].trim()+' left':''],'when does London open'));}
+  glance.replaceChildren(...list);glance.hidden=!list.length;if(!list.length)glanced=0;
+ }
+ function toggle(on){if(disposed||!identityReady)return;panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){context();refreshJump();lookAround();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});if(!vault?.focusView())input.focus({preventScroll:true});}else{options.open=false;closeResearchTools();}}
  function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
  const chartPage=['/pro','/charts','/charts-pro.html'].includes(route);
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
@@ -183,6 +228,14 @@ async function start(){
   if(!topic)return null;
   return window.AureumPageCompanion?.readReport?.(topic)||'Charts Pro is still loading. No report was run.';
  }
+ // what to tap next, under the newest reply: whole commands, sent as they read. Older rows of them go, so one set shows at a time
+ function offer(list){
+  log.querySelectorAll('.ac-next').forEach(x=>x.remove());const row=log.lastElementChild;if(!list?.length||!row||row.dataset.role!=='assistant')return;
+  const follow=nearLatest(),box=element('div','ac-next');box.setAttribute('role','group');box.setAttribute('aria-label','Next questions');
+  list.slice(0,3).forEach(t=>{const b=element('button','',t);b.type='button';b.onclick=()=>{const kept=input.value;ask(t);if(kept.trim()&&kept!==t)input.value=kept;};box.append(b);});
+  row.append(box);if(follow)scrollLatest();
+ }
+ const seen=()=>lastDesk||(chartPage&&context(false).market?{intent:'price',market:context(false).market}:null);
  async function doSteps(steps,before=''){
   let done=null;
   try{done=await window.AureumPetTasks.run(steps,petWorld);}catch{}
@@ -201,6 +254,13 @@ async function start(){
   for(let i=0;i<100&&!onDesk();i++)await new Promise(ok=>setTimeout(ok,100));
   if(disposed||!identityReady||busy)return;
   toggle(true);vault?.showChat();clearRecovery();working(true);status.textContent='Carrying on…';await doSteps(left.steps,Array.isArray(left.said)&&left.said.length?left.said.join('\n').slice(0,1200)+'\n':'');
+ }
+ // the planner could not be reached: say what still works here, never a dead end
+ function offerHelp(failed){
+  if(!window.AureumPetDesk)return;
+  const line='I didn’t catch that one, and the free-form helper is not reachable just now. I can still answer these:';
+  if(!failed&&!log.lastElementChild?.textContent.includes(line))message('assistant',line,false);
+  offer(window.AureumPetDesk.next(seen()&&{market:seen().market}));
  }
  async function ask(q){
   if(busy||!q.trim()||disposed||!identityReady)return;q=q.trim();moods?.voice?.stop();clearBacktest();
@@ -224,21 +284,25 @@ async function start(){
   // the desk's own figures (assets/pet-desk.js): answered here, never sent to a planner, never saved as chat
   const skills=window.AureumPetDesk,tasks=window.AureumPetTasks;
   // tasks first (assets/pet-tasks.js): done here on the device, never sent to a planner
-  const steps=!answer&&!idea&&!denied&&!target&&!info&&tasks?.plan(q,lastDesk||(chartPage&&current.market?{intent:'price',market:current.market}:null));
+  const steps=!answer&&!idea&&!denied&&!target&&!info&&tasks?.plan(q,seen());
   if(steps){
    clearRecovery();message('user',q,false);input.value='';working(true);status.textContent='Doing it…';
    await doSteps(steps);
    return;
   }
-  const deskAsk=!answer&&!idea&&!denied&&!target&&!info&&skills?.parse(q,lastDesk);
+  const deskAsk=!answer&&!idea&&!denied&&!target&&!info&&skills?.parse(q,seen());
   if(deskAsk&&tasks)tasks.fill(deskAsk,petWorld.load());
-  if(deskAsk){
+  // small talk and a bad day go to the conversation when there is one; the ready answer stands by for when it cannot be reached
+  const small=deskAsk&&skills.small(deskAsk)&&!localOnly.checked&&(who.u==='owner'||privateChat.checked)?await skills.answer(deskAsk):'';
+  const plain=()=>{message('assistant',small,false);const said=log.lastElementChild?.querySelector('span');if(said){layOut(said,small);log.lastElementChild.classList.add('ac-rich');}offer(skills.next(deskAsk));status.textContent='Ready';};
+  if(deskAsk&&!small){
    clearRecovery();message('user',q,false);input.value='';working(true);status.textContent='Reading the desk…';
    let text=null;
    try{text=await skills.answer(deskAsk);}catch{}
    if(disposed||!identityReady)return;
    lastDesk=deskAsk;message('assistant',text||'I couldn’t read that just now. Try again in a moment.',false);
    const said=text&&log.lastElementChild?.querySelector('span');if(said){layOut(said,text);log.lastElementChild.classList.add('ac-rich');log.scrollTop=Math.max(0,log.lastElementChild.offsetTop-6);}
+   offer(text?skills.next(deskAsk):skills.next(null));
    status.textContent='Ready';moods?.outcome(text?'success':'error');working(false);return;
   }
   const local=answer|| (idea?(study&&moods?.coach?.discuss(study))||window.AureumCompanionAvatar.nextIdea(current):denied?'I cannot place, cancel or change orders. Use your broker controls for orders, or ask me to review a historical simulation.':
@@ -251,18 +315,20 @@ async function start(){
    clearRecovery();message('user',q,false);message('assistant',local,false);input.value='';status.textContent='Ready';moods?.outcome('success');return;
   }
   working(true);let firstSaved=false;
-  try{firstSaved=await vault?.begin(q);if(disposed||!identityReady){working(false);return;}}catch(e){status.textContent='Could not open private chat. Your draft is still here. '+e.message;working(false);input.focus({preventScroll:true});return;}
+  try{firstSaved=await vault?.begin(q);if(disposed||!identityReady){working(false);return;}}catch(e){if(small){clearRecovery();message('user',q,false);input.value='';plain();working(false);return;}status.textContent='Could not open private chat. Your draft is still here. '+e.message;working(false);offerHelp(false);input.focus({preventScroll:true});return;}
   const exactRetry=restoredPrompt&&q===failedPrompt;
   const recent=(exactRetry&&history.at(-1)?.role==='user'&&history.at(-1)?.text===q.slice(0,600)?history.slice(0,-1):history).slice(-6);
   clearRecovery();if(!exactRetry)message('user',q,true,!firstSaved);input.value='';
   status.textContent='Planning…';
   let planReady=false;
   try{
-   const p=await getPlan({action:'hyperionPlan',prompt:q,...(privateChat.checked?{allowHostedChat:true}:{}),context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
+   let now='';try{now=await Promise.race([skills?.mood()||'',new Promise(ok=>setTimeout(ok,1500,''))]);}catch{}
+   if(disposed||!identityReady)return;
+   const p=await getPlan({action:'hyperionPlan',prompt:q,talk:true,...(who.u==='owner'?{turns:talked}:{}),...(now?{now}:{}),...(privateChat.checked?{allowHostedChat:true}:{}),context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
    if(disposed||!identityReady)return;
    if(!p){lastTask='Stopped planning. No workspace actions were applied.';message('assistant',lastTask,false);offerRecovery(q);status.textContent='Planning stopped';return;}
    if(!Array.isArray(p.actions))throw Error('Invalid plan.');
-   planReady=true;
+   planReady=true;if(p.source==='ai'&&p.reply&&!p.actions.length)keepTalk(q,p.reply);
    if(p.actions.some(a=>a?.type==='runChartBacktest')){
     // A proposed run is never a completed action, and a combined plan must not
     // change the chart or scope before asking for review.
@@ -297,7 +363,9 @@ async function start(){
    status.textContent='Ready';moods?.outcome(unsupported.length?'error':'success');
   }catch(e){
    if(disposed||!identityReady)return;
+   if(small&&!planReady){plain();return;}
    lastTask='Request failed: '+String(e.message||e);message('assistant',lastTask,false);status.textContent='Request failed';
+   if(!planReady)offerHelp(true);
    if(!planReady)offerRecovery(q); // After a plan starts executing, replay might repeat an action.
    moods?.outcome('error');
   }
@@ -311,16 +379,16 @@ async function start(){
   if(options.open){options.open=false;summary.focus();return;}
   toggle(false);pet.focus();
  }});
- const transcript=element('div','ac-transcript-wrap');transcript.append(log,jump);
- chat.append(contextBar,shortcuts,transcript,feedback,reviewBox,form);panel.append(head,chat);
+ const transcript=element('div','ac-transcript-wrap');transcript.append(hello,log,jump);
+ chat.append(transcript,shortcuts,feedback,reviewBox,form);const sky=element('div','ac-sky');sky.setAttribute('aria-hidden','true');sky.append(element('span','ac-ink'));panel.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const r=panel.getBoundingClientRect();sky.style.setProperty('--ix',Math.round(e.clientX-r.left)+'px');sky.style.setProperty('--iy',Math.round(e.clientY-r.top)+'px');},{passive:true});panel.append(sky,head,chat);shortcuts.querySelectorAll('button').forEach(drawIcon);
  const shortWindow=window.matchMedia('(max-height: 550px)');
- const placeCommands=()=>{if(shortWindow.matches)conversationTools.prepend(shortcuts);else contextBar.after(shortcuts);};
+ const placeCommands=()=>{if(shortWindow.matches)conversationTools.prepend(shortcuts);else transcript.after(shortcuts);};
  placeCommands();shortWindow.addEventListener('change',placeCommands);
 
  if(who.u==='fred'&&window.AureumAtassaICT)window.AureumAtassaICT.mount(conversationTools,api);
  root.append(pet,panel);document.body.append(root);moods=window.AureumCompanionAvatar.attach(root,pet,panel,api,who.u);
  const petSettings=panel.querySelector('.ac-mood-controls');if(petSettings)conversationTools.append(petSettings);
- const suggestion=panel.querySelector('.ac-insight');if(suggestion)contextBar.after(suggestion);
+ const suggestion=panel.querySelector('.ac-insight');if(suggestion)transcript.before(suggestion);
  vault=window.AureumCompanionLibrary?.mount({panel,api,name,account:who.u,isBusy:()=>busy,canRead:()=>identityReady&&!disposed,recoveryTools:true,compact:true,onViewChange:view=>{
   const changed=panel.dataset.view!==view;panel.dataset.view=view;chat.hidden=view!=='chat';options.open=false;closeResearchTools();
   if(changed&&view==='chat'&&!panel.hidden){refreshJump();input.focus({preventScroll:true});}
@@ -345,6 +413,7 @@ async function start(){
   shows(kind,v){const R=document.documentElement;if(kind==='theme')return (R.dataset.theme==='midnight'?'dark':R.dataset.theme)===v;try{return kind==='tint'?localStorage.getItem('mxTint')===v:(localStorage.getItem('ms-phone')==='full')===(v==='full');}catch{return false;}},
   async chart(market,frame){const desk=onDesk();return desk?desk.do({do:'charts',list:[{k:market||null,tf:frame||null}]}):null;},
   onDesk:()=>!!onDesk(),shown:()=>window.AureumPageCompanion?.context?.().market||null,
+  hide(){toggle(false);},
   desk:a=>{const d=onDesk();if(!d)throw Error('no charts');return d.do(a);},snap:()=>onDesk().snap(),undesk:b=>onDesk().put(b),
   ask:a=>window.AureumPetDesk?.answer(a),
   // what is left to do on the charts travels in this tab only, for two minutes, and is read once
