@@ -1,4 +1,4 @@
-      // Demo account settings (27 Nov 2026, owner: "In my profile make me available to manage the demo account settings risk, assign
+// Demo account settings (27 Nov 2026, owner: "In my profile make me available to manage the demo account settings risk, assign
       // strategies etc"). The owner's session only. Reads /api/demo-settings, shows every strategy the demo mirror copies and every
       // demo job with its account, its risk a trade and on / off, and saves the owner's changes (the server checks every field and
       // writes council-data owner/demo-settings.json; the council reads it on its next round). Demo only. Nothing is kept in the browser.
@@ -96,4 +96,3 @@
         window.msDemoSettings = () => (D ? { settings: D.settings, onScreen: collect() } : null);
         sync(); if (typeof MutationObserver === 'function') new MutationObserver(sync).observe(R, { attributes: true, attributeFilter: ['data-role'] });
       })();
-      

@@ -1,4 +1,4 @@
-// Aureum Desk service worker: installable app and offline page. Notifications (24 Dec 2026): it shows what api/_push.js sends and opens its page.
+// Aureum Desk service worker: installable app and offline page. Phone notifications: api/push.js.
 // Safe by design (tests/pwa.test.mjs, CLAUDE.md "Installable app"):
 // - Pages (navigations): network only; when the network fails, the offline page. Pages are never cached, so a deploy shows at once.
 // - /api, /cdata, /md, other origins, non-GET, Range requests: not touched at all (the browser goes to the network as if
@@ -109,22 +109,16 @@ self.addEventListener('fetch', (e) => {
   else if (how === 'asset') e.respondWith(asset(e));
 });
 
-// A notification for this device: plain text and an address of this site, nothing else is read from it.
+// Phone notifications (24 Dec 2026, api/push.js). The message is ours (encrypted to this device by the site); a tap opens a page of this site only.
 self.addEventListener('push', (e) => {
-  let n = {}; try { n = (e.data && e.data.json()) || {}; } catch (err) { /* shown without words rather than not at all */ }
-  const s = (v, d, k) => (typeof v === 'string' && v ? v.slice(0, k) : d);
-  e.waitUntil(self.registration.showNotification(s(n.title, 'Aureum Desk', 120), { body: s(n.body, '', 400), tag: s(n.tag, 'aureum', 80), icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: s(n.url, '/', 200) } }));
+  let m = {}; try { m = e.data ? e.data.json() : {}; } catch (err) { /* shown with the plain title */ }
+  e.waitUntil(self.registration.showNotification(String(m.title || 'Aureum Desk').slice(0, 100), { body: String(m.body || '').slice(0, 300), tag: String(m.tag || 'desk'), icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: String(m.url || '/') } }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const raw = (e.notification.data && e.notification.data.url) || '/';
-  let u; try { u = new URL(raw, self.location.origin); } catch (err) { u = null; }
-  const to = u && u.origin === self.location.origin ? u.href : self.location.origin + '/';
-  e.waitUntil((async () => {
-    const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }), same = open.find((c) => c.url === to);
-    if (same) return same.focus();
-    return self.clients.openWindow(to);
-  })());
+  let u; try { u = new URL((e.notification.data || {}).url || '/', self.location.origin); } catch (err) { u = new URL('/', self.location.origin); }
+  if (u.origin !== self.location.origin) u = new URL('/', self.location.origin);
+  e.waitUntil(self.clients.openWindow(u.href));   // always a window of its own: an open chart is never moved off its page
 });
 
 self.addEventListener('message', (e) => {

@@ -3,7 +3,7 @@
 // escaped (or checked) before it reaches markup. Offline: the pages and scripts are read as text, pure parts are run.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -103,10 +103,8 @@ test('ICT desk: the tracker\'s size and break-even numbers are escaped where the
   assert.ok(html.includes('break-even at +${esc(x.be)}R, '));
 });
 
-// the pages' large scripts and styles are files of their own in the built site (scripts/split-pages.mjs)
-const built = (page) => read(`out/${page}.html`) + readdirSync(new URL('../out/assets/pages/', import.meta.url)).filter((f) => f.startsWith(page + '-')).map((f) => read('out/assets/pages/' + f)).join('\n');
 test('the built site carries the fixes', () => {
   for (const f of ['assets/ms-script.js', 'assets/charts-pro.js', 'assets/ms-draw.js', 'assets/bt-review.js']) assert.equal(read('out/' + f), read(f), f);
-  assert.ok(built('backtest').includes('const cleanSession = (s0) => {'));
-  assert.ok(built('macro-desk').includes("(n.link && /^https?:\\/\\//.test(n.link) ?"));
+  assert.ok(read('out/backtest.html').includes('const cleanSession = (s0) => {'));
+  assert.ok(read('out/macro-desk.html').includes("(n.link && /^https?:\\/\\//.test(n.link) ?"));
 });

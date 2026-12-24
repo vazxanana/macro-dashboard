@@ -1,4 +1,4 @@
-      // 30 Nov 2026 (owner: "Live money", "Is Carlos"; docs/owner-decisions.md item 65): the member's own approval for the bots to trade
+// 30 Nov 2026 (owner: "Live money", "Is Carlos"; docs/owner-decisions.md item 65): the member's own approval for the bots to trade
       // his live account. Shown to the listed member only (the server, api/ctrader-link.js TRADE_MEMBERS, decides; this only hides it)
       (function () {
         const MEMBERS = { carlos: '0557' }, $ = (id) => document.getElementById(id);
@@ -84,4 +84,3 @@
           });
         });
       })();
-      

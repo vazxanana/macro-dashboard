@@ -444,4 +444,3 @@
   $('ict-sync-now').addEventListener('click', () => { $('ict-sync').textContent = 'Syncing…'; Promise.resolve(load()).then(() => push()).then((r) => { $('ict-sync').textContent = r === 'synced' ? 'Synced just now' : 'This browser only'; }).catch((e) => { $('ict-sync').textContent = `GitHub: ${e.message || e}`; }); });
   if (document.documentElement.dataset.ict) { if (!$('v-ict').hidden) fresh(); setInterval(() => { if (!document.hidden && !$('v-ict').hidden) fresh(); }, 120e3); addEventListener('hashchange', () => { if (location.hash === '#ict') render(); }); }
 })();
-

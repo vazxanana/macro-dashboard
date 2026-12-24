@@ -74,9 +74,11 @@
 <script src="/assets/ms-phase.js" defer></script>
 <script src="/assets/ms-charts-guide.js" defer></script>
 <script src="/assets/ms-journal.js" defer></script>
-<script src="/assets/mx-push.js" defer></script>
 <script src="/assets/tj-more.js" defer></script>
+<script src="/assets/trade-lab.js" defer></script>
 <script src="/assets/ms-tj.js" defer></script>
+<script src="/assets/desk-guard.js" defer></script>
+<script src="/assets/push.js" defer></script>
 <script src="/assets/tester-link.js" defer></script>
 <!-- The desks' scripts (Mosha, Engulfing, MSNR: about 500 KB) load only when a desk is opened (3 Dec 2026, cleanup): they wait in a
      template, so the build still stamps their addresses, and window.msDeskLoad() adds them in this order, once. -->
@@ -4681,12 +4683,10 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <ul class="pf-pk-l" id="ms-pf-pk-l"></ul>
         <div class="pf-pk-a"><small id="ms-pf-pk-msg" role="status"></small></div>
       </section>
-      <section class="card pf-ct pf-push" id="ms-pf-push" aria-labelledby="ms-pf-push-t" hidden>
-        <div class="pf-ct-h"><div><h2 id="ms-pf-push-t">Notifications</h2><div class="ct-sub">Messages on this phone or computer, also with the site closed. Turn it on once on each device.</div></div></div>
-        <div class="pf-list pf-in"><button class="pf-row" type="button" id="ms-pf-pushrow" role="switch" aria-checked="false"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 21h4"/></svg></i><span class="pf-tx"><b>Notifications on this device</b><small id="ms-pf-pushrow-s">Off for this device</small></span><span class="pf-sw" aria-hidden="true"></span></button></div>
-        <div class="pf-push-t" id="ms-pf-pusht" role="group" aria-label="What to be told" hidden><label><input type="checkbox" data-t="alerts"><span>Price alerts<small>Set them on a market's page. Checked every minute.</small></span></label><label hidden><input type="checkbox" data-t="trades"><span>Obsidian paper trades<small>When one opens or closes.</small></span></label><label class="sel"><span>High-impact news<small>About 15 minutes before.</small></span><select aria-label="High-impact news"><option value="us">US only</option><option value="all">All countries</option><option value="off">Off</option></select></label></div>
-        <p class="pf-push-m" id="ms-pf-pushmsg" role="status"></p>
-        <style>.pf-push-t { display: grid; padding: 0 16px; } .pf-push-t[hidden] { display: none; } .pf-push-t label { display: flex; align-items: center; gap: 12px; min-height: 52px; font-size: 14px; border-top: 1px solid var(--au-line-soft, var(--line)); } .pf-push-t label[hidden] { display: none; } .pf-push-t span { flex: 1; } .pf-push-t small { display: block; color: var(--au-ink-2, var(--ink-dim)); font-size: 12.5px; } .pf-push-t input { width: 20px; height: 20px; accent-color: var(--au-ink, var(--accent)); } .pf-push-t select { min-height: 40px; border-radius: 10px; padding: 0 10px; border: 1px solid var(--au-line, var(--line)); background: transparent; color: inherit; font: inherit; } .pf-push-t select option { color: #111; background: #fff; } .pf-push-m { margin: 8px 16px 14px; font-size: 13px; color: var(--au-ink-2, var(--ink-dim)); } .pf-push-m:empty { display: none; }</style>
+      <section class="card pf-ct pf-pk" id="ms-pf-push" aria-labelledby="ms-pf-push-h" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-push-h">Notifications on this device</h2><div class="ct-sub">Messages on your phone or computer, also when the site is closed</div></div></div>
+        <div class="pf-list pf-in" id="ms-pf-push-l"></div>
+        <div class="pf-pk-a"><button type="button" class="ct-btn ghost" id="ms-pf-push-t" data-push="test" hidden>Send a test</button> <small id="ms-pf-push-msg" role="status"></small></div>
       </section>
       <section class="card pf-ct" id="ms-pf-bye" aria-label="Log out">
         <div class="pf-list pf-in">
