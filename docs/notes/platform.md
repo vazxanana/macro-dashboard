@@ -1742,6 +1742,12 @@ Tests: `tests/typed-numbers.test.mjs`.
   `cloudflare/src/studio-room.mjs` passes the connection messages. No new binding or migration, no video bill (rule 5).
 - **Who**: the owner hosts; anyone with the link `/studio?room=<code>` joins, signed in or not (owner, 24 Dec 2026: "Anyone with link can join they don't need to have an account"). Without an account they write a name; the host sees "no account" beside it. Removing them also keeps out others without an account from the same network until the session ends (a keyed mark of the address, never the address). 60 tries in ten minutes a network. Six guests at most: the host's upload carries one copy each
   (up to 8 Mbit/s, 24 in all). Anyone may record their own screen. The older live room of Charts Pro (`/pro?live=1`) is unchanged.
+- **The door** (owner, 24 Dec 2026: "Do it", to a waiting room, mute buttons and one link): a guest waits until the host lets them in, one by one or all; the host sees who has no account. The room holds them (`wait` in
+  `studio-room.mjs`), so a changed page gets no picture, chat or class name. Whoever was let in comes back by themselves after a reload or a deploy, until the session ends. "No" keeps that person out until then. Twenty wait at most, eight from one network.
+  On by default; "I let each person in" in the settings turns it off (`studio-door` in the browser). A host's page from before the door says nothing about it and is treated as off.
+- **One link** (`studio/link.json` in the private store, `api/studio.js`): the owner's code is the same on every computer and for every class, and shows before going live. "Make a new link" replaces it, not while live. If the store cannot
+  be reached the class opens with a link of its own. As the room is the same each time, `end()` leaves nothing for the next class; a class nobody ended is cleared when the host comes back more than two hours later.
+- **Mute** (one guest, or everyone): the host's browser stops the voice at once, for the class and the recording, and the guest's page turns the microphone off and says so. They can unmute.
 - **Look**: an app, not a page (owner, 23 Dec 2026: "Improve the design to look like an app"). The window is filled once and only the parts scroll: the screen, one bar of icon buttons under it, one side panel
   for people and chat, and a switch between Live and Recordings (cards with a picture taken at the start). On a phone the picture is on top and the buttons are at the thumb. Icons are masks (`--i-*` in `studio.html`);
   a button shows a short word and carries its whole name in `aria-label` (`name()`).
@@ -1804,8 +1810,8 @@ Tests: `tests/typed-numbers.test.mjs`.
   recording can be paused (chat in the pause is not kept) and played faster (ideas: Loom, BigBlueButton).
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
-- **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 129 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **What the room stores**: only the people the host let in and the accounts the host removed, until the session ends or a day at most.
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 144 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
 
 ## Studio: nothing typed is lost, and an invitation survives signing in (23 Dec 2026)
@@ -1936,3 +1942,23 @@ Not tried: a real phone message, or a real cTrader account with such a trade.
 - `council/health.mjs`: the "council stopped" phone alert said a Vercel runner takes over on its own. That runner was removed on
   17 Nov 2026. The alert now says that only GitHub's timer restarts it, which can take hours.
 - Checked, no fault: password-guess counting uses the address Cloudflare reports (`cloudflare/src/adapter.mjs` overwrites the client's own header).
+
+## Phone notifications with the site closed (24 Dec 2026, number 3 of the owner's best ten)
+Web Push again (the first one went on 17 Nov 2026 in "Simplified"), smaller and without a package or a key to set up.
+- **Server**: `api/push.js` (on, off, test, the page's price alerts) and `api/_webpush.js` (RFC 8291 encryption, RFC 8292 signature, checked against the RFC's own example).
+  The site's key pair is made once and kept in D1 sealed with the site's secret. Only the browsers' own push services are ever called (`HOSTS`). Tables `push_subs`, `push_alerts`,
+  `push_sent` (each thing once), `push_state`.
+- **Timer**: a second cron, every minute, for this alone (`EVERY_MINUTE` in the Worker). Price alerts are checked on every one-minute candle since the last look, so a touch between two
+  looks counts and a failed read loses nothing. The desk's notices go out as they stand in the bell (V3's trades: owner only), a big US release about ten minutes before, and a stopped or
+  restored cTrader connection is told to the owner once (bell and email too, through `notify.tellOwner`).
+- **Page**: `assets/push.js`: the Profile's card (this device, kinds, quiet 22:00 to 07:00 in the device's own time, price alerts excepted, a test). Markets alerts and level lines and rays with an
+  alert on Charts Pro are handed over (market, price and side only); a sloped line still needs the open page. An iPhone needs the site on its Home Screen first; the card says so.
+  Signing out takes the device off. A message holds no balance and no account number.
+- `sw.js` shows the message; a tap opens a page of this site in a window of its own. Tests: `tests/push.test.mjs`. Not tested: a real phone (needs the deployed site).
+
+## A lighter Home: the Desk's long styles and scripts in files of their own (24 Dec 2026, number 9 of the owner's best ten)
+The Desk's page was 2.1 MB (563 KB compressed) and all of it came again after every change. `scripts/split-desk.mjs`, a build step right after `hoist-styles`, moves style runs and body scripts of
+9 KB or more to `out/assets/desk/` (versioned, kept by the browser until they change). The page is now 335 KB (100 KB compressed); a first visit loads about the same total, side by side.
+- Edit `market-structure.html` as before, never the files in `out/assets/desk/`. Neighbouring `<style>` blocks become one stylesheet at the first one's place; a script stays a blocking script at its place.
+- `ms-mosha-css` keeps a link of its own with its id, because `desk-trades.js` copies its rules. A script that reads another style block by id must be added to `OWN` in the step.
+- Checked: every rule and line in order (`tests/split-desk.test.mjs`), and six views on a laptop and a phone with every element at the same place, size and colour as before.

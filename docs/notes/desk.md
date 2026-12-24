@@ -1549,3 +1549,28 @@ About forty tasks were put to the companion (`assets/pet-tasks.js`). It confirme
   Christmas and on New Year's Day it promised a look while the market is shut, and only on Saturday did it say the market was closed. `nextLook` now gives the end of the
   next candle the market is open in, and the line says it is closed for the weekend or the holiday, on the same clock as Home (`msSess`, `msShut`).
 - The trailing stop of a sell read "moved up behind the price"; it moves down, and says so.
+
+## Home: the broker warning and the open risk (24 Dec 2026, owner: "build them all, starting with the broker warning")
+The council's cTrader jobs stood still from 22 Dec 22:01 (their keys were missing from the repository's Secrets) and only a small chip and a phone message said so.
+- **The warning** (`assets/desk-guard.js` `broker`, `drawWarn`; owner only): first thing on Home, a red outline, since when, why and the steps to fix it. Read from `health.json` (a `ctrader/`
+  file marked bad) and `live/account.json` (older than two hours in the forex week, not when `live.on` is off). A health report older than three hours says nothing: that is the
+  stopped council's own pill. When V3's approval ran out (`obsidian-v3-all` answers `reconnect` or `not-linked`) it says so and links to Live. A failed read never clears it.
+- **Your open risk** (`risk`, `bets`): every open trade of the linked accounts, what the broker's own readings give if every stop were hit now, floating, a trade without a
+  stop, and "One bet": two or more markets on the same side of one currency, of metals, of share indices or of crypto. Live and demo, and different currencies, are never
+  added together; an unknown figure is said, never counted as zero. The owner's accounts come from the Live page's stream, one short look a minute while Home is on screen;
+  a member's from the chips' stream, which now sends each trade's stop (`detail: true`, their own accounts only; event `ms:bal`).
+- Display only: no order code. Tests: `tests/desk-guard.test.mjs`.
+
+## Exit lab, best setup, mistakes, losing runs, the true cost and the companion's case against a trade (24 Dec 2026)
+Numbers 5 to 8 and 10 of the owner's best ten. The sums are one pure file, `assets/trade-lab.js` (`tests/trade-lab.test.mjs`); nothing here sends an order or changes a rule.
+- **Journal, a trade's page: Exit lab.** The same entry and first stop closed ten other ways on the 1-minute candles that followed (5-minute after three days; ten days at most), in R before costs.
+  Stop first inside a candle, a gap closes at the open, trailing stops never move back. Needs the opening time (cTrader gives it, `openedAt`; a manual trade has a field) and the written stop.
+- **Journal, first page** (`#tj-learn`): best setup (from five trades), what each habit cost (off plan, mood, opened within 30 minutes of a loss, fourth trade of a day; from three trades), the losing run,
+  and the exits averaged over the last 20 trades. A class named `own` hides an element from members: the row of the member's own exit is `tj-mine`.
+- **Is this losing run normal?** (`streak`): the record's own results in 400 other orders with a fixed shuffle; the longest run and the deepest fall in 95 % of them. In the Journal and under the totals of
+  every strategy record drawn by `desk-trades.js` and `mosha-sop.js`. Under 20 closed trades it says so. Shuffling treats trades as independent: trades open at the same time make real runs longer.
+- **True cost** (`cost`): spread, commission and overnight as money and share of the risk, from the demo broker's figures of 22 Dec 2026 (constants in the file). Toolbox "True cost", the paper ticket,
+  the position tool's summary. Update the constants from `ctrader/symbols.json` when the broker changes them.
+- **The companion**: "argue against buying gold" and the line "Against it" on the paper ticket (`against` in `assets/pet-desk.js`): trend, day already run, levels near, stop inside noise, news, the same bet
+  held twice, the weekend. Facts only; with none it says that this is no reason to take the trade. Its news heads-up names the trades the member holds: `desk-guard.js` keeps markets and sides
+  (no size, price or account) on the device as `mxHeld`, used for 20 minutes.

@@ -122,6 +122,7 @@
   #st-score-b { grid-template-columns: minmax(0, 1fr); } .st-score { margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--au-line); border-radius: 14px; } .st-score[hidden] { display: none; } .st-score p { margin: 0; font: 400 14px/1.5 var(--sans); } .st-score .b { justify-self: start; display: grid; gap: 2px; justify-items: start; text-align: left; white-space: normal; height: auto; width: 100%; max-width: 520px; padding: 10px 14px; border-radius: 14px; line-height: 1.35; overflow-wrap: anywhere; } .st-by { display: grid; gap: 10px; max-width: 520px; } .st-by > div { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font: 400 14px/1.4 var(--sans); } .st-by progress { grid-column: 1 / -1; width: 100%; }
   .st-find { display: flex; gap: 8px; align-items: center; min-width: 0; } .st-find .b { flex: none; white-space: nowrap; } .st-find input[type="search"] { flex: 1 1 auto; min-width: 0; }
   #st-lib-say:not(:empty) { margin-bottom: 10px; }
+  .st-wait { display: grid; gap: 8px; } .st-wait h2 { margin: 0; } .st-wait p:empty { display: none; } #st-let-all, #st-hush { justify-content: center; } #st-fresh { justify-self: start; min-height: 34px; font-size: 13px; }
   .st-name { width: min(280px, 100%); text-align: left; } .st-name[hidden] { display: none; }
   /* a guest looks closer at the chart */
   #st-near { --p: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L20 20M10.5 7.8v5.4M7.8 10.5h5.4'/%3E%3C/svg%3E"); } #st-whole { --p: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L20 20M7.8 10.5h5.4'/%3E%3C/svg%3E"); } #st-near:disabled { opacity: .4; } #st-v { transform-origin: 0 0; } .st-stage:has(> #st-zoom:not([hidden])) { touch-action: pan-y; user-select: none; -webkit-user-select: none; } .st-stage.near:has(> #st-zoom:not([hidden])) { touch-action: none; cursor: grab; }
@@ -148,7 +149,7 @@
 <link rel="stylesheet" href="/assets/soft.css?v=52ddb969cf">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=2bd8c4c5ac">
 <script src="assets/studio-file.js?v=b34d662e5d" defer></script>
-<script src="assets/studio.js?v=ee6ba5362e" data-wasm defer></script>
+<script src="assets/studio.js?v=a9b161bc76" data-wasm defer></script>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=675fc71e8d">
 <script src="/assets/mx-header-refinement.js?v=3da35887db" defer></script>
@@ -167,9 +168,9 @@
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
 <script src="/assets/companion-avatar.js?v=bb17303aa8" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
-<script src="/assets/pet-desk.js?v=35a2c7657f" defer></script>
+<script src="/assets/pet-desk.js?v=a960c64140" defer></script>
 <script src="/assets/pet-tasks.js?v=b9443dccde" defer></script>
-<script src="/assets/global-companion.js?v=73adde27ee" defer></script>
+<script src="/assets/global-companion.js?v=4d21cb8e54" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
@@ -213,13 +214,15 @@
       <div class="st-foot"><button type="button" class="b" id="st-new" hidden></button><p class="st-say" id="st-say" role="status"></p></div></div>
     </section>
     <div class="st-col" id="st-col"><aside class="st-side" id="st-side" aria-label="Session">
-      <div id="st-on" hidden style="display:grid;gap:12px"><div class="st-inv" role="group" aria-labelledby="st-inv-h"><h2 id="st-inv-h">Link to join</h2><p id="st-url-t"></p><input type="hidden" id="st-url"><button type="button" class="b st-i" id="st-copy" aria-label="Copy the link" title="Copy the link"></button><button type="button" class="b st-i" id="st-send" aria-label="Share the link" title="Share the link" hidden></button></div><p id="st-n" tabindex="-1"></p><ul class="st-who" id="st-who"></ul></div>
+      <div class="st-wait" id="st-wait" role="group" aria-labelledby="st-wait-h" hidden><h2 id="st-wait-h"></h2><ul class="st-who" id="st-wait-l"></ul><p id="st-wait-f"></p><button type="button" class="b" id="st-let-all" hidden>Let everyone in</button></div>
+      <div id="st-on" hidden style="display:grid;gap:12px"><div class="st-inv" role="group" aria-labelledby="st-inv-h"><h2 id="st-inv-h">Your class link</h2><p id="st-url-t"></p><input type="hidden" id="st-url"><button type="button" class="b st-i" id="st-copy" aria-label="Copy the link" title="Copy the link"></button><button type="button" class="b st-i" id="st-send" aria-label="Share the link" title="Share the link" hidden></button></div><button type="button" class="b" id="st-fresh" hidden>Make a new link</button><p id="st-n" tabindex="-1"></p><ul class="st-who" id="st-who"></ul><button type="button" class="b" id="st-hush" hidden>Mute everyone</button></div>
       <details class="st-set" id="st-set" open><summary id="st-set-s" hidden>Session settings</summary><div>
       <label class="f">Session name<input id="st-title" maxlength="80" placeholder="Such as: London session"></label>
       <label class="f">Category<input id="st-cat" list="st-cats" maxlength="40" value="Lectures"></label><datalist id="st-cats"></datalist>
       <label class="f">Picture is best for<select id="st-hint"><option value="detail">Charts and text (sharpest)</option><option value="motion">Video and movement (smoothest)</option></select></label>
       <div id="st-seat" class="st-seat" hidden><label class="f">Camera corner<select id="st-cam-at"><option value="bl">Bottom left</option><option value="br">Bottom right</option><option value="tl">Top left</option><option value="tr">Top right</option></select></label><label class="st-tick"><input type="checkbox" id="st-cam-big"><span>Larger</span></label></div>
       <label class="f" id="st-dev-l" hidden>Microphone<select id="st-dev"></select></label>
+      <label class="st-tick" id="st-door-l"><input type="checkbox" id="st-door" checked><span>I let each person in</span></label>
       <label class="st-tick"><input type="checkbox" id="st-noise" checked><span>Remove background noise from my microphone</span></label>
       <p id="st-info"></p></div></details>
       <button type="button" class="b" id="st-call" title="Asks the class: What would you do here? Buy, Sell or Wait" hidden>Call the trade</button>

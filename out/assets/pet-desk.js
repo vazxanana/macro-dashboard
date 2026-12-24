@@ -155,6 +155,8 @@
     var market = marketIn(q), period = periodIn(q), s = sizeAsk(q, market);
     if (s) return s;
     if (last && last.intent === 'size' && q.split(' ').length <= 7 && /\d/.test(q) + !!market && !/\b(?:price|trend|levels?|news|open|trades?|chart|far|why|vs)\b/.test(q) && typeof positionSize(last) === 'string' && (s = sizeMore(q, last, market))) return s;
+    // "argue against buying gold", "talk me out of this short", "why should I not sell euro"
+    if (/\b(?:argue|argument|arguments|case|reasons?) (?:against|not to)\b|\btalk me out\b|\bdevil'?s advocate\b|\bwhy (?:should i not|shouldn'?t i|not)\b.*\b(?:buy|sell|long|short)|\bwhat (?:could|can|might) go wrong\b/.test(q)) return { intent: 'argue', market: market || (last && last.market) || 'xau', side: /\b(?:sell|selling|short|shorting)\b/.test(q) ? 'sell' : /\b(?:buy|buying|long)\b/.test(q) ? 'buy' : null };
     if ((s = daily1(q, last, market, period))) return s;
     // somebody telling me something is not asking for a figure: that is conversation
     if (/^(?:i (?:think|feel|was|want to talk|had|have been|believe|guess|wish|love|hate)|i'm (?:thinking|feeling)|do you (?:think|like|ever|feel|believe)|what do you think|let'?s talk|can we talk|talk to me)\b/.test(q) || (q.split(' ').length > 16 && !/^(?:what|when|how|is|are|show|give|tell|where|which|size|risk)\b/.test(q))) return null;
@@ -364,7 +366,8 @@
     if (i === 'why' || i === 'heads') return ['Levels for ' + n, 'Trend on ' + n, 'When is the next news?'];
     if (i === 'levels' || i === 'gap' || i === 'range') return ['Trend on ' + n, 'Mark yesterday’s high and low on ' + n, 'Why is ' + n + ' moving?'];
     if (i === 'trend') return ['Levels for ' + n, 'Open ' + n + ' 1h', 'When is the next news?'];
-    if (i === 'advice') return ['Levels for ' + n, 'Calculate lot size for ' + n, 'Is it safe to trade now?'];
+    if (i === 'argue') return ['Levels for ' + n, 'When is the next news?', 'Trend on ' + n];
+    if (i === 'advice') return ['Argue against buying ' + n, 'Levels for ' + n, 'Calculate lot size for ' + n, 'Is it safe to trade now?'];
     if (i === 'news' || i === 'safe' || i === 'session') return ['Remind me 10 minutes before the next news', 'Gold headlines', 'Is it safe to trade now?'].filter(function (x) { return i !== 'safe' || !/safe/.test(x); });
     if (i === 'results' || i === 'pick' || i === 'closed' || i === 'open') return ['Open trades', 'Last 5 trades', 'Best trade this month', 'How did we do this week?'].filter(function (x) { return !(i === 'open' && /^Open/.test(x)) && !(i === 'closed' && /^Last/.test(x)) && !(i === 'pick' && /^Best/.test(x)) && !(i === 'results' && /^How/.test(x)); });
     if (i === 'movers' || i === 'strength' || i === 'versus') return ['Strongest currency today', 'Which market moved most today?', 'Gold headlines'].filter(function (x) { return !(i === 'strength' && /^Strong/.test(x)) && !(i === 'movers' && /^Which/.test(x)); });
@@ -389,6 +392,12 @@
     if (a.intent === 'term') {
       var ev0 = /^(?:cpi|pce|ppi|nfp\||fomc|gdp)/.test(TERMS[a.key][0]) ? await json('macro/events.json') : null, nx = Array.isArray(ev0) ? upcoming(withSched(ev0), now, { key: TERMS[a.key][0].split('|')[0] })[0] : null;
       return TERMS[a.key][1] + (nx ? '\nNext: ' + eventLine(nx, now) : '');
+    }
+    if (a.intent === 'argue') {
+      var gb = await Promise.all([daily(a.market), json('macro/events.json')]), hs = deps.held ? deps.held() : [], mineH = hs.find(function (h) { return h[0] === a.market; }), sd = a.side || (mineH && mineH[1]); if (!gb[0]) return none('the ' + name(a.market) + ' candles');
+      if (!sd) return 'Against which side? Say “argue against buying ' + (/\//.test(name(a.market)) ? name(a.market) : name(a.market).toLowerCase()) + '” or “against selling”.';
+      var pts = against({ market: a.market, side: sd }, gb[0], gb[1], a.side ? hs : hs.filter(function (h) { return h !== mineH; }), now), it = (sd === 'sell' ? 'selling ' : 'buying ') + (/\//.test(name(a.market)) ? name(a.market) : name(a.market).toLowerCase());
+      return pts.length ? 'The case against ' + it + ':\n' + pts.slice(0, 4).map(function (t) { return '• ' + t; }).join('\n') + '\nIf the trade still stands after that, it is yours: keep the stop where the idea is wrong.' : 'I looked for a case against ' + it + ' in the trend, the levels, today’s range, the calendar and your open trades, and found none. That is not a reason to take it.';
     }
     if (a.intent === 'advice') {
       var parts = await Promise.all([run({ intent: 'trend', market: a.market }, deps), daily(a.market), json('macro/events.json')]), d1 = parts[1], nr = Array.isArray(parts[2]) ? upcoming(parts[2], now, { market: a.market })[0] : null;
@@ -508,12 +517,40 @@
   }
 
   // a release close enough to matter: within 30 minutes, for the currencies that move gold and the dollar
-  function headsUp(events, now) {
+  function headsUp(events, now, held) {
     var e = upcoming(events, now, {}).find(function (x) { var left = Date.parse(x.at) - now; return left > 0 && left <= 30 * 6e4 && /^(USD|ALL)\|/.test(x.key); });
-    return e ? { id: e.id || e.key + e.at, text: String(e.key).split('|').join(' ') + ' in ' + hm((Date.parse(e.at) - now) / 6e4), detail: eventLine(e, now) + '\nSpreads widen and stops can slip around a release.' } : null;
+    if (!e) return null; var mine = (held || []).filter(function (h, i, l) { return (legsOf(h[0], h[1]).some(function (x) { return x[0] === 'USD' || x[0] === 'metals'; }) || /^(nas100|spx500|us30)$/.test(h[0])) && l.findIndex(function (y) { return y[0] === h[0]; }) === i; }).map(function (h) { return name(h[0]); });
+    return { id: (e.id || e.key + e.at) + (mine.length ? '|held' : ''), text: String(e.key).split('|').join(' ') + ' in ' + hm((Date.parse(e.at) - now) / 6e4) + (mine.length ? '. You hold ' + (mine.length > 2 ? mine.length + ' trades it can move' : mine.join(' and ')) : ''), detail: eventLine(e, now) + '\nSpreads widen and stops can slip around a release.' + (mine.length ? '\nYou hold ' + mine.join(', ') + '. Decide before it comes out: keep it with the stop where it is, or take it off. Moving the stop away is never the answer.' : '') };
   }
 
-  var api = Object.freeze({ called: function (k) { return Object.prototype.hasOwnProperty.call(M, k) ? name(k) : k; }, marketIn: marketIn, parse: parse, run: run, headsUp: headsUp, next: next, withSched: withSched, isRelease: isRelease, thousands: thousands, opens: opens, mood: mood, small: function (a) { return !!a && (a.intent === 'calm' || (a.intent === 'say' && !/mid prices|dollar index|crypto prices/.test(CHAT[a.key][1]))); }, results: results, sessions: sessions, markets: M });
+  // the figures that speak against a trade, strongest first (24 Dec 2026, owner: "argues against your trade before you take it"). Facts only; no figure, no argument.
+  // a: { market, side: 'buy' | 'sell', entry, stop, target }; d: daily candles; held: [[market, side]] of the member's own open trades
+  function legsOf(k, s) { var m = M[k], d = s === 'sell' ? -1 : 1; if (!m) return []; if (k === 'xau' || k === 'xag') return [['metals', d], ['USD', -d]]; if (m[5] === 100000) return [[k.slice(0, 3).toUpperCase(), d], [k.slice(3).toUpperCase(), -d]]; return /^(nas100|spx500|us30|de40|uk100|jp225)$/.test(k) ? [['shares', d]] : [[k, d]]; }
+  function against(a, d, events, held, now) {
+    var k = a.market, s = a.side === 'sell' ? -1 : 1, buy = s > 0, L = [], n = name(k), say = function (w, t) { L.push([w, t]); };
+    if (d && d.length > 21) {
+      var p = d.slice(0, -1), t = d[d.length - 1], old = oldDay(t, now), atr = 0, i; for (i = p.length - 14; i < p.length; i++) atr += Math.max(p[i].high, p[i - 1].close) - Math.min(p[i].low, p[i - 1].close); atr /= 14;
+      var c = +a.entry > 0 ? +a.entry : t.close, avg = p.slice(-20).reduce(function (x, b) { return x + b.close; }, 0) / 20, hi = Math.max.apply(null, p.slice(-20).map(function (b) { return b.high; })), lo = Math.min.apply(null, p.slice(-20).map(function (b) { return b.low; })), y = p[p.length - 1];
+      if (s * (c - avg) < -0.25 * atr) say(9, 'The daily trend is the other way: ' + n + ' is ' + (buy ? 'below' : 'above') + ' its 20-day average (' + px(k, avg) + ').');
+      var ran = s * (c - (buy ? t.low : t.high)); if (!old && ran > 0.8 * atr) say(8, 'You are late: it has already ' + (buy ? 'risen ' : 'fallen ') + px(k, ran) + ' today, and a normal day is ' + px(k, atr) + '.');
+      var ext = buy ? hi : lo, room = s * (ext - c), yx = buy ? y.high : y.low, yr = s * (yx - c), up = buy ? 'high' : 'low';
+      if (room >= 0 && room < 0.35 * atr) say(7, 'The 20-day ' + up + ' at ' + px(k, ext) + ' is only ' + px(k, room) + ' away, a place where price often turns.'); else if (yr > 0 && yr < 0.2 * atr) say(4, 'Yesterday’s ' + up + ' at ' + px(k, yx) + ' is in the way, ' + px(k, yr) + ' from your entry.');
+      if (+a.stop > 0) { var r = Math.abs(c - a.stop); if (r < 0.12 * atr) say(6, 'Your stop is ' + px(k, r) + ' away and a normal day moves ' + px(k, atr) + ': ordinary noise can take it.');
+        if (+a.target > 0) { var w = Math.abs(a.target - c); if (w < r) say(6, 'You risk more than you aim to win: ' + px(k, r) + ' against ' + px(k, w) + '.'); if (w > 1.5 * atr) say(3, 'Your target needs ' + (w / atr).toFixed(1) + ' normal days in your direction.'); } }
+    }
+    var legs = legsOf(k, a.side), cur = legs.map(function (x) { return x[0]; }).filter(function (x) { return /^[A-Z]{3}$/.test(x); }).concat(legs[0] && legs[0][0] === 'shares' && k !== 'de40' && k !== 'uk100' && k !== 'jp225' ? ['USD'] : []);
+    var ev = (Array.isArray(events) ? upcoming(events, now, {}) : []).find(function (e) { var left = Date.parse(e.at) - now, c0 = String(e.key).split('|')[0]; return left > 0 && left < 2 * 36e5 && (c0 === 'ALL' || cur.indexOf(c0) >= 0); });
+    if (ev) say(10, String(ev.key).split('|').join(' ') + ' comes out in ' + hm((Date.parse(ev.at) - now) / 6e4) + ': the spread widens and a stop can slip.');
+    (held || []).some(function (h) { if (h[0] === k) { say(h[1] === a.side ? 8 : 5, h[1] === a.side ? 'You already hold this trade. A second one doubles the same bet.' : 'You hold the opposite trade in ' + n + ' now.'); return true; } });
+    var same = (held || []).filter(function (h) { return h[0] !== k && M[h[0]] && legsOf(h[0], h[1]).some(function (x) { return legs.some(function (z) { return z[0] === x[0] && z[1] === x[1]; }); }); });
+    if (same.length) say(7, 'It is nearly the same bet as your ' + same.slice(0, 2).map(function (h) { return (h[1] === 'sell' ? 'sell' : 'buy') + ' in ' + name(h[0]); }).join(' and ') + ': they tend to win and lose together.');
+    var ny = new Date(now), dow = ny.getUTCDay(), hr = ny.getUTCHours(); if (dow === 5 && hr >= 18 && hr < 22) say(6, 'The weekend is close: price can open on the other side of your stop on Sunday night.');
+    return L.sort(function (x, y) { return y[0] - x[0]; }).map(function (x) { return x[1]; });
+  }
+  // the member's own open trades as the Desk last read them (assets/desk-guard.js): markets and sides only, this device, at most 20 minutes old
+  function held(now) { try { var h = JSON.parse(root.localStorage.getItem('mxHeld') || 'null'), u = JSON.parse(root.localStorage.getItem('ms-acct') || 'null'); return h && u && h.u === u.u && now - h.at < 20 * 6e4 && Array.isArray(h.list) ? h.list.filter(function (x) { return Array.isArray(x) && M[x[0]]; }) : []; } catch (e) { return []; } }
+
+  var api = Object.freeze({ against: against, called: function (k) { return Object.prototype.hasOwnProperty.call(M, k) ? name(k) : k; }, marketIn: marketIn, parse: parse, run: run, headsUp: headsUp, next: next, withSched: withSched, isRelease: isRelease, thousands: thousands, opens: opens, mood: mood, small: function (a) { return !!a && (a.intent === 'calm' || (a.intent === 'say' && !/mid prices|dollar index|crypto prices/.test(CHAT[a.key][1]))); }, results: results, sessions: sessions, markets: M });
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   var cache = {};
@@ -530,5 +567,6 @@
     bars: function (s, tf, n) { return get('/md/bars?sym=' + encodeURIComponent(s) + '&tf=' + tf + '&n=' + n, 15000); },
     now: function () { return Date.now(); }
   };
-  root.AureumPetDesk = Object.freeze(Object.assign({}, api, { answer: function (a) { return run(a, deps); }, mood: function () { return mood(deps); }, soon: function () { return deps.json('macro/events.json').then(function (e) { return headsUp(e, Date.now()); }, function () { return null; }); } }));
+  deps.held = function () { return held(Date.now()); };
+  root.AureumPetDesk = Object.freeze(Object.assign({}, api, { against: function (a) { if (!M[a.market]) return Promise.resolve([]); return Promise.all([deps.bars(a.market, '1d', 30).then(realDays, function () { return null; }), deps.json('macro/events.json').catch(function () { return null; })]).then(function (g) { return against(a, g[0], g[1], deps.held(), Date.now()); }); }, answer: function (a) { return run(a, deps); }, mood: function () { return mood(deps); }, soon: function () { return deps.json('macro/events.json').then(function (e) { return headsUp(e, Date.now(), held(Date.now())); }, function () { return null; }); } }));
 })(typeof window !== 'undefined' ? window : this);

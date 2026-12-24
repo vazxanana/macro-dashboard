@@ -45,6 +45,8 @@ import memberSettings from '../../api/member-settings.js';
 import notify from '../../api/notify.js';
 import contact from '../../api/contact.js';
 import passkey from '../../api/passkey.js';
+import push from '../../api/push.js';
+import accounts from '../../api/_accounts.js';
 import password from '../../api/password.js';
 import profile from '../../api/profile.js';
 import tester from '../../api/tester.js';
@@ -69,7 +71,7 @@ import './bundled.mjs';   // the files the bridge downloads read from disk on No
 
 export const HANDLERS = {
   bars, battle, 'live-room': liveDoor, studio: studioDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data,
-  'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey, password,
+  'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey, password, push,
   profile, tester, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users,
 };
 
@@ -110,6 +112,7 @@ async function api(name, request, url, env, ctx) {
   // deterministic text indexing, but do not hand its inference or conversion API to Astraea.
   if (name === 'ctrader-link') return run((req,res)=>ctraderLink.handle(req,res,{demoDb:env.STORE_DB,deps:v3Readiness(env)}),request,url,ctx);
   if (['live-settings', 'demo-settings', 'member-settings', 'evolve'].includes(name)) return run((req, res) => h.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // saved in the site's database
+  if (name === 'push') return run((req, res) => push.handle(req, res, { db: env.STORE_DB }), request, url, ctx);
   if (name === 'data') return run((req, res) => data.handle(req, res, { paperStore: env.BACKUP, paperMore: env.STORE_DB ? (bytes) => withPaper(env.STORE_DB, bytes) : null }), request, url, ctx);
   if(name==='tester')return run((req,res)=>tester.handle(req,res,{creditFence:testerCreditFence(env.STORE_DB),providerKeyDb:env.STORE_DB,providerKeySecret:env.ASTRAEA_KEY_VAULT_SECRET}),request,url,ctx);
   if(name==='status'&&url.searchParams.get('job')==='athos-provider-probe')
@@ -260,6 +263,17 @@ async function dispatch(request, env, ctx) {
   return res;
 }
 
+// what the phone notifications read (api/push.js `run`): candles through the site's own reader, the desk's notices, two council files, the member list
+const EVERY_MINUTE = '* * * * *';
+function pushIo(env, ctx) {
+  const file = async (p) => { const r = await data.readFile(p, process.env); return r.ok ? JSON.parse(r.buf.toString('utf8')) : null; };
+  return {
+    bars: async (k, n) => { const q = push.COIN.includes(k) ? 'src=kraken&' : ''; const r = await handle(new Request(`https://cron.internal/api/bars?${q}sym=${k}&tf=1m&n=${n}`, { headers: { 'user-agent': 'cloudflare-cron' } }), env, ctx); return r.ok ? (await r.json()).bars : null; },
+    notices: () => notify.blobStore(process.env).get(), week: () => file('macro/week-ahead.json'), health: () => file('health.json'),
+    users: () => accounts.userList({ blobUsers: () => accounts.blobUsers(process.env) }), tell: (n) => notify.tellOwner(process.env, n),
+  };
+}
+
 // Include early battle/method errors and unexpected failures in the same security boundary.
 // Do not buffer streams or reconstruct a WebSocket upgrade response.
 export async function handle(request, env, ctx) {
@@ -282,6 +296,11 @@ export async function handle(request, env, ctx) {
 export default {
   fetch: handle,
   async scheduled(event, env, ctx) {
+    if (event.cron === EVERY_MINUTE) {
+      const sent = await push.run(process.env, { db: env.STORE_DB, io: pushIo(env, ctx) }).catch(() => ({ error: true }));   // phone notifications only (api/push.js)
+      if (sent && (sent.sent || sent.error || sent.broker)) console.log('push', JSON.stringify(sent));
+      return;
+    }
     const path = CRONS[event.cron];
     if (!path) return;
     const req = new Request('https://cron.internal' + path, { headers: { authorization: `Bearer ${env.CRON_SECRET || ''}`, 'user-agent': 'cloudflare-cron' } });
