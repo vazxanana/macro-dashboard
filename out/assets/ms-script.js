@@ -2632,6 +2632,46 @@
       var own=res.sites[site]||[],late=res.late[id];if(!late)return own;
       var all=late.slice();own.forEach((v,i)=>{all[i]=v;});return all;
     }
+    // str.match for a pattern with a repeat inside a repeat, which the browser's own matcher can take for ever on. The pattern becomes a
+    // small program and each step of it is tried once at each letter, first choice first, so the answer is the same and the time is bounded.
+    // undefined = not handled (look-ahead, back references, a pattern too large).
+    function steadyMatch(re,text){
+      var i=0,made=0,no={};
+      function add(prog,q){if(++made>4000)throw no;prog.push(q);return prog;}
+      function one(src){var t=new RegExp('^(?:'+src+')$');return {op:'c',test:ch=>t.test(ch)};}
+      function alt(){var L=[seq()];while(re[i]==='|'){i++;L.push(seq());}return L.length>1?{k:'alt',L}:L[0];}
+      function seq(){var L=[];while(i<re.length&&re[i]!=='|'&&re[i]!==')'){var x=atom(),m;if((m=/^(?:([*+?])|\{(\d+)(,?)(\d*)\})(\??)/.exec(re.slice(i)))){i+=m[0].length;var lo=m[1]?(m[1]==='+'?1:0):+m[2],hi=m[1]?(m[1]==='?'?1:Infinity):m[3]?(m[4]?+m[4]:Infinity):+m[2];if(lo>200||(hi!==Infinity&&hi>200))throw no;x={k:'rep',x,lo,hi,lazy:!!m[5]};}L.push(x);}return {k:'seq',L};}
+      function atom(){
+        var ch=re[i];
+        if(ch==='('){i++;if(re[i]==='?'){if(re[i+1]!==':')throw no;i+=2;}var g=alt();i++;return g;}
+        if(ch==='['){var from=i;i++;if(re[i]==='^')i++;while(re[i]!==']'){if(re[i]==='\\')i++;i++;}i++;return one(re.slice(from,i));}
+        if(ch==='\\'){var e=re[i+1];if(/[1-9kpPux]/.test(e)&&e!=='x'&&e!=='u')throw no;if(e==='b'||e==='B'){i+=2;return {op:e};}var n=e==='x'?4:e==='u'?6:e==='c'?3:2,src=re.slice(i,i+n);i+=n;return one(src);}
+        i++;if(ch==='^'||ch==='$')return {op:ch};return ch==='.'?one('.'):{op:'c',test:q=>q===ch};
+      }
+      function emit(x,P){
+        if(x.op){add(P,x);return;}
+        if(x.k==='seq'){x.L.forEach(q=>emit(q,P));return;}
+        if(x.k==='alt'){var ends=[];x.L.forEach((q,j)=>{if(j===x.L.length-1){emit(q,P);return;}var sp={op:'split'};add(P,sp);sp.a=P.length;emit(q,P);var jp={op:'jump'};add(P,jp);ends.push(jp);sp.b=P.length;});ends.forEach(q=>{q.a=P.length;});return;}
+        for(var k=0;k<x.lo;k++)emit(x.x,P);
+        var fork=(P)=>{var sp={op:'split'};add(P,sp);return sp;},set=(sp,inn,out)=>{sp.a=x.lazy?out:inn;sp.b=x.lazy?inn:out;};
+        if(x.hi===Infinity){var top=P.length,sp=fork(P),inn=P.length;emit(x.x,P);add(P,{op:'jump',a:top});set(sp,inn,P.length);}
+        else{var L=[];for(var m=x.lo;m<x.hi;m++){var s2=fork(P);L.push([s2,P.length]);emit(x.x,P);}L.forEach(q=>set(q[0],q[1],P.length));}
+      }
+      try{
+        var tree=alt();if(i<re.length)throw no;var P=[];emit(tree,P);add(P,{op:'end'});if(P.length*(text.length+1)>4e6)throw no;
+        var word=q=>q>=0&&q<text.length&&/\w/.test(text[q]),seen=new Uint8Array(P.length*(text.length+1));
+        // a place that failed once fails from every later start as well, so one table serves them all
+        for(var start=0;start<=text.length;start++){
+          var stack=[[0,start]];
+          while(stack.length){var top2=stack.pop(),pc=top2[0],at=top2[1],id=pc*(text.length+1)+at;if(seen[id])continue;seen[id]=1;var q=P[pc];
+            if(q.op==='end')return text.slice(start,at);
+            if(q.op==='split'){stack.push([q.b,at],[q.a,at]);}else if(q.op==='jump')stack.push([q.a,at]);
+            else if(q.op==='c'){if(at<text.length&&q.test(text[at]))stack.push([pc+1,at+1]);}
+            else if(q.op==='^'?at===0:q.op==='$'?at===text.length:(word(at-1)!==word(at))===(q.op==='b'))stack.push([pc+1,at]);}
+        }
+        return '';
+      }catch(e){if(e===no)return undefined;throw e;}
+    }
     // A list, map, matrix or object goes on changing after the candle it was asked on: keep it as it stood then, or an early candle would
     // show what later ones put in it. An unchanged one is not copied again.
     function asItStood(v,before,depth){
@@ -2716,7 +2756,7 @@
         case 'timeframe.from_seconds':{var sec=a(0,'seconds');if(!isNum(sec))return null;if(sec<60)return Math.max(1,Math.ceil(sec))+'S';if(sec<86400)return String(Math.ceil(sec/60));if(sec<604800)return Math.ceil(sec/86400)+'D';if(sec<2592000)return Math.ceil(sec/604800)+'W';return Math.ceil(sec/2592000)+'M';}
         case 'input.text_area':return a(0,'defval','');
         case 'input.enum':{var e=a(0,'defval'),pick=opts.inputs,ttl=a(1,'title',null),set=enums[e&&e.enumType];if(!set)return e;var key=c._ek;if(!key){key=typeof ttl==='string'&&ttl?ttl.slice(0,40):'Input '+(out.inputs.length+1);while(out.inputs.some(q=>q.k===key))key+=' ';c._ek=key;out.inputs.push({k:key,kind:'string',def:e.title,options:Object.values(set).map(q=>q.title)});}var chosen=pick&&Object.hasOwn(pick,key)&&Object.values(set).find(q=>q.title===pick[key]);return chosen||e;}
-        case 'str.match':{var hay=a(0,'source'),re=a(1,'regex');if(hay==null||re==null)return '';if(re.length>200||String(hay).length>4096)throw fail('str.match text is too long',c.ln);if(/\([^)]*[+*][^)]*\)[+*{]/.test(re))throw fail('This regular expression can take unlimited time',c.ln);try{var hit=new RegExp(re).exec(hay);return hit?hit[0]:'';}catch(_){throw fail('Invalid regular expression',c.ln);}}
+        case 'str.match':{var hay=a(0,'source'),re=a(1,'regex');if(hay==null||re==null)return '';if(re.length>200||String(hay).length>4096)throw fail('str.match text is too long',c.ln);if(/\([^)]*[+*][^)]*\)[+*{]/.test(re)){if(!opts.openScripts)throw fail('This regular expression can take unlimited time',c.ln);try{new RegExp(re);}catch(_){throw fail('Invalid regular expression',c.ln);}var slow=steadyMatch(re,String(hay));if(slow===undefined)throw fail('This regular expression can take unlimited time',c.ln);return slow;}try{var hit=new RegExp(re).exec(hay);return hit?hit[0]:'';}catch(_){throw fail('Invalid regular expression',c.ln);}}
         case 'str.format_time':{var when=a(0,'time');if(when==null&&opts.openScripts)when=0;return when==null?'NaN':dateText(when,a(1,'format',"yyyy-MM-dd'T'HH:mm:ssZ"),a(2,'timezone',null)||opts.timezone||'UTC',c.ln);}
         case 'log.info':case 'log.warning':case 'log.error':{if(!out.logs)out.logs=[];var said=c.args.length>1?formatText(String(a(0)),i=>a(i+1),c.ln):a(0,'message');out.logs.push({bar,time:B[bar].time,level:f.slice(4),text:String(said).slice(0,500)});if(out.logs.length>200)out.logs.shift();return null;}
         case 'library':return null;

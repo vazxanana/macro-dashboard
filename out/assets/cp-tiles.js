@@ -104,7 +104,7 @@
     cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX }; try { cv.setPointerCapture(e.pointerId); } catch (x) {} }); for (const q of ['pointerup', 'pointercancel']) cv.addEventListener(q, () => { drag = null; });
     cv.addEventListener('wheel', (e) => { if (!geo) return; e.preventDefault(); zoom(at(e), e.deltaY > 0 ? 1.25 : 0.8); }, { passive: false }); cv.addEventListener('dblclick', () => { st.a = 0; st.z = null; paint(); });
     cv.addEventListener('keydown', (e) => { const [a, z] = range(), h = hover ?? z; const go = { ArrowLeft: () => { hover = Math.max(0, h - 1); if (hover < a) move(-1); }, ArrowRight: () => { hover = Math.min(N - 1, h + 1); if (hover > z) move(1); }, '+': () => zoom(h, 0.8), '=': () => zoom(h, 0.8), '-': () => zoom(h, 1.25), 0: () => { st.a = 0; st.z = null; } }[e.key]; if (!go || !N) return; e.preventDefault(); e.stopPropagation(); go(); paint(); });
-    const ro = new ResizeObserver(paint); ro.observe(wrap); clean.push(() => ro.disconnect()); return wrap;
+    const ro = new ResizeObserver(paint); ro.observe(wrap); const mo = new MutationObserver(() => requestAnimationFrame(paint)); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-tint', 'class', 'style'] }); clean.push(() => { ro.disconnect(); mo.disconnect(); }); return wrap;
   }
   function draw() {
     clean.forEach((f) => f()); clean = []; const app = document.getElementById('cp-app'); if (!app) return;
