@@ -17,6 +17,7 @@
 //      toward the frequency over all weeks (plus half the council tilt for gold), clamped; each is recorded in the calls
 //      ledger (council/outlook.mjs callsLedger) and scored like the other calls.
 // Paper only: changes no rule, size or trade.
+import { SEMIWEEKLY } from './cot.mjs';
 import { isoDay } from './macroscore.mjs';
 import { addSessions } from './outlook.mjs';
 
@@ -264,14 +265,14 @@ export function insights({ S = {}, fc, cot, expectations = [], an, gl, now }) {
   const gm = cot && cot.markets && cot.markets.find((m) => m.k === 'gold' && !m.missing);
   if (gm) { const edges = cot.markets.filter((m) => !m.missing).flatMap((m) => (m.signals || []).filter((s) => s.tested && s.tested.edge).map((s) => ({ m, s })));
     const crowd = gm.pct == null ? 'not ranked yet' : gm.pct >= 80 ? 'crowded long' : gm.pct <= 20 ? 'light' : 'middle of its range';
-    const pub = isoDay(Date.parse(gm.asOf + 'T00:00:00Z') / 1000 + 3 * DAY);
+    const pub = isoDay(Date.parse(gm.asOf + 'T00:00:00Z') / 1000 + (Date.parse(gm.asOf + 'T00:00:00Z') / 1000 >= SEMIWEEKLY ? 2 : 3) * DAY);
     add({ k: 'pos', score: Math.max(0, Math.abs((gm.pct ?? 50) - 50) - 25) / 12.5 + Math.abs(gm.z || 0) / 2 + edges.length * 0.6 + 0.2,
       title: `Speculators' gold length is ${crowd} (${ordinal(gm.pct)} percentile of 3 years)${edges.length ? `; ${edges.length} tested COT signal${edges.length === 1 ? '' : 's'} on the majors` : ''}`,
-      evidence: [{ text: `managed money net ${Math.round(gm.net / 1000)}k, ${sg(gm.chg1 / 1000, 1, 'k')} on the week, ${sg(gm.chg4 / 1000, 1, 'k')} over 4 weeks${gm.z != null ? ` (${sg(gm.z, 2)} sd)` : ''}`, asOf: `${gm.asOf} (positions; published about ${pub})`, source: 'CFTC Disaggregated COT' },
+      evidence: [{ text: `managed money net ${Math.round(gm.net / 1000)}k, ${sg(gm.chg1 / 1000, 1, 'k')} on the week${gm.z != null ? ` (${sg(gm.z, 2)} sd)` : ''}, ${sg(gm.chg4 / 1000, 1, 'k')} over 4 weeks`, asOf: `${gm.asOf} (positions; published about ${pub})`, source: 'CFTC Disaggregated COT' },
         ...edges.map(({ m, s }) => ({ text: `${m.name}: ${s.text} (tested ${s.tested.n} times since 2020, right ${Math.round(s.tested.win * 100)}%)`, asOf: m.asOf, source: 'CFTC TFF COT; council/cot.mjs test' }))],
       why: gm.pct != null && gm.pct >= 80 ? 'Crowded longs make gold fragile to a hawkish surprise: forced selling amplifies the drop.' : gm.pct != null && gm.pct <= 20 ? 'Light positioning leaves room for funds to buy back; a dovish surprise can travel further.' : 'Positioning is not stretched either way: it neither amplifies nor cushions a surprise. COT sizes and times; it never sets direction (no 4-week edge in the 2007-26 test).',
       fx: edges.length ? edges.map(({ m, s }) => `${m.name} ${s.pairDir > 0 ? 'up' : 'down'} (COT ${s.kind})`).join('; ') : null,
-      change: 'the next COT (Friday) moving net length into the top or bottom 20% of its 3-year range' }); }
+      change: 'the next COT (Wednesdays and Fridays) moving net length into the top or bottom 20% of its 3-year range' }); }
   // the policy path: the 2Y and the central-bank wire (headlines only; the council does not grade tone)
   const y2 = lastOf(S.DGS2, now), y24 = chgOver(S.DGS2, now, 28), pol = ((fc && fc.news) || []).filter((n) => n.policy && Date.parse(n.at) / 1000 >= now - 7 * DAY)[0];
   if (y2 && y24 != null) { const bp = Math.round(y24 * 100);

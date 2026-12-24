@@ -165,7 +165,7 @@ export function closed(x) { return !!x && DONE.has(x.status) && !x.void && !x.re
 // A record kept in BOTH files (the live gold replica's trades are written to trades.json and to research.json) is one trade:
 // it is read from trades.json, as the mirror does, never counted in a live stream and again in a research stream.
 // A stream that spans several markets is not named after the market of its last record ("USD/CHF replica" for ten markets).
-const stripLabel = (x, name) => { const l = String(x.label || mName(x.market)); return name.startsWith(l + ' ') ? cap(name.slice(l.length + 1)) : name; };
+const stripLabel = (x, name) => { const l = String(x.label || mName(x.market)); return name.startsWith(l + ' ') ? cap(name.slice(l.length + 1)) : x.market === 'xau' && /^Gold /.test(name) ? cap(name.slice(5)) : name; };   // 24 Dec 2026: ten markets' replica trades read "Gold replica" when the newest was on gold
 export function streams(trades, research) {
   const M = new Map(), inTrades = new Set(arr(trades).map((x) => x && x.id).filter((id) => id != null));
   for (const [src, list] of [['trades', arr(trades)], ['research', arr(research)]]) for (const x of list) {

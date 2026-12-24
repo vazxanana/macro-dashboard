@@ -124,7 +124,7 @@ test('calls: an open call says where it stands; one the closes already decided i
 test('verdict: an invalidation line never names as a future event what is already true, and a release carries its country', () => {
   const src = fs.readFileSync(new URL('council/veteran.mjs', root), 'utf8');
   assert.match(src, /gold is already below the 10-week average \$\{a\[1\]\}: the trend tiebreaker is off until a weekly close back above it/);
-  assert.match(src, /ry\.lean < 0 \? 'adds to the real-rate headwind' : 'ends the real-rate support'/);
+  assert.match(src, /ry\.lean < 0 \? 'adds to the real-rate headwind' : ry\.lean > 0 \? 'ends the real-rate support' : 'turns the real-rate channel against gold'/);
   const r = { event: 'Employment Change', country: 'AUD', scheduledUtc: '2026-11-19T00:30:00.000Z', expectation: { consensus: '25.2K', previous: '-39.3K', capturedAtUtc: '2026-11-15T05:57:23.000Z' }, firstPrint: null };
   assert.equal(V.releaseCheck(r).country, 'AUD'); assert.equal(V.releaseCheck(r, {}, T(2026, 11, 19, 12)).surpriseNote, 'pending');
   assert.match(V.releaseCheck(r, {}, T(2026, 11, 21, 12)).surpriseNote, /^no first print was captured within 48 hours of the release: no surprise is scored$/);

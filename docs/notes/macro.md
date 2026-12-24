@@ -1621,3 +1621,18 @@ Tests: `tests/late-reports.test.mjs`.
 - Briefing: "flat 7 bp" reads "little changed (+7 bp)"; after a rise in real yields the thing that would change the view is a fall, not a
   further rise; the 2-year's note on EUR/USD follows its direction; the Gold Macro Score is no longer dated in the future.
 - Morning report: a US holiday line no longer carries the calls' scoring rule.
+
+## The CFTC's positioning report comes out twice a week (24 Dec 2026)
+Since 16 Dec 2026 the CFTC publishes the Commitments of Traders on Wednesday (Monday's positions) and Friday (Wednesday's); press
+release 9336-26. The code took each report as one week, so "on the week" was a two-day change and "4 weeks" about two and a half. On
+the file of 24 Dec sterling read "big buying this week" (+11,737, z 1.57) while the week's change was −1,956; the Canadian dollar
+had a false flow signal too, and the S&P 500 read −17,907 for +52,594.
+- `council/cot.mjs` `weekBack` / `weeklyRows`: a report is compared with the one closest to a week before it. Percentiles, flow z, the
+  four-week change and the small charts count one report a week. The second report of a week (`mid`) is shown and never tested. On
+  the 4,554 weekly rows before 14 Dec every feature is unchanged, so the study's numbers stand. The strategist's and the veteran's own
+  gold rows (`council/macro.mjs`, `veteran.mjs`) use the same helper; `publicLag` = 3 days for the new schedule, 4 before.
+- The other markets' card (`council/positioning.mjs`) reads the same functions (peso on the week: −47,903, not −8,656).
+- Veteran: a speech, press conference or statement has no "print" to wait for (`noNumber`); a flat real-yield channel "turns against
+  gold", it does not "end the support"; a release whose number was never captured says "no print on file" after 48 hours.
+- Known, not fixed here: the calendar feed carries no actual, so none of the 82 captured releases has a first print.
+- Trade review: a stream over ten markets is "Replica", not "Gold replica". Data health: missing cTrader keys are said in words.

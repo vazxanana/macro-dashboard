@@ -1039,7 +1039,7 @@
     var tiles = [['Net position', big(e.net), net + ' ' + big(Math.abs(e.net)) + ' contracts'], ['Share of open interest', e.pctOI == null ? '\u2014' : (e.pctOI < 0 ? '\u2212' : '') + Math.abs(e.pctOI).toFixed(1) + '%', 'net position against all open contracts'],
       ['Against three years', e.pct == null ? '\u2014' : ord(e.pct) + ' percentile', e.pct == null ? 'not enough history' : 'higher than ' + e.pct + '% of the last three years\u2019 weeks'], ['Last week', e.chg1 == null ? '\u2014' : (e.chg1 >= 0 ? '+' : '\u2212') + big(Math.abs(e.chg1)), e.chg1 == null ? '' : posTurn(e.net, e.chg1) + (e.chg4 == null ? '' : '; over four weeks ' + (e.chg4 >= 0 ? '+' : '\u2212') + big(Math.abs(e.chg4)))]];
     box.innerHTML = '<p class="ps-sum">' + esc(e.who.charAt(0).toUpperCase() + e.who.slice(1)) + ' are net <b>' + net + '</b>, ' + esc(posWord(e.pct)) + '.' + (POSK[m.k] ? ' (The US crude contract; Brent follows it.)' : '') + (e.late ? ' This week\u2019s report was published late.' : '') + '</p><div class="fstats">' + tiles.map(function (x) { return '<div><small>' + esc(x[0]) + '</small><b>' + esc(x[1]) + '</b><p>' + esc(x[2]) + '</p></div>'; }).join('') + '</div>';
-    $('ps-sub').textContent = 'as of ' + dDay(e.asOf) + ' (published the Friday after)';
+    $('ps-sub').textContent = 'as of ' + dDay(e.asOf) + ' (published two or three days later); changes are against the report a week earlier';
     card.hidden = false;
   }
   // ---- the backdrop (11 Dec 2026): macro/backdrop.json, written by council/backdrop.mjs from CondorEdge's keyless macro feeds and one
