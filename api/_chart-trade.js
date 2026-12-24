@@ -297,7 +297,8 @@ async function book(x) {
     .flatMap((a) => { if (a.why) { bad.push({ key: a.key, why: a.why }); return mine.filter((r) => r.account_key === a.key).map((r) => ({ r, state: 'unread' })); } return a.out; });
   const groups = new Map();
   for (const y of copies) { const g = groups.get(y.r.ticket) || { ticket: y.r.ticket, market: y.r.market, side: y.r.side, kind: y.r.kind, at: y.r.at, copies: [] }; groups.set(y.r.ticket, g);
-    g.copies.push({ key: y.r.account_key, state: y.state, lots: y.r.lots, price: y.r.price, stop: y.state === 'unread' || y.state === 'unconfirmed' ? y.r.stop : y.stop, target: y.target ?? null, risk: y.r.risk, ccy: y.r.ccy, typed: y.r.note === TYPED, pnl: y.pnl ?? null }); }
+    const left = y.p && +y.r.volume > 0 ? Math.min(1, +y.p.tradeData.volume / +y.r.volume) : 1;   // what is still open after a part was closed
+    g.copies.push({ key: y.r.account_key, state: y.state, lots: y.r.lots == null ? null : +(y.r.lots * left).toFixed(4), price: y.r.price, stop: y.state === 'unread' || y.state === 'unconfirmed' ? y.r.stop : y.stop, target: y.target ?? null, risk: y.r.risk == null ? null : +(y.r.risk * left).toFixed(2), ccy: y.r.ccy, typed: y.r.note === TYPED, pnl: y.pnl ?? null }); }
   const done = (await rows(x.db, "WHERE status='closed' ORDER BY at DESC LIMIT 20")).map((r) => ({ ticket: r.ticket, key: r.account_key, market: r.market, side: r.side, lots: r.lots, net: r.net, ccy: r.ccy, at: r.at }));
   return { trades: [...groups.values()].sort((a, b) => b.at - a.at), done, bad };
 }

@@ -155,7 +155,7 @@ async function run({ db, env, WS = globalThis.WebSocket, token, ms = 55e3, gap =
           if (!news && Date.now() < end) await new Promise((ok) => { const t = setTimeout(ok, Math.min(gap, Math.max(0, end - Date.now()))); wake = () => { clearTimeout(t); ok(); }; if (news) wake(); });
         }
         if (!m) return { ticks };
-      } catch (e) { await say(e.say || 'cTrader could not be read').catch(() => {}); if (Date.now() + 3000 < end) await I.wait(Math.min(3000, gap)); else break; }
+      } catch (e) { await say(e.say || 'cTrader could not be read').catch(() => {}); const pause = Math.min(3000, gap); if (Date.now() + pause < end) await I.wait(pause); else break; }
       finally { if (c) c.close(); }
     }
     return { ticks };
