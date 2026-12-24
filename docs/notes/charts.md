@@ -2244,4 +2244,8 @@ The three left need open interest, volume data in a form this test feed lacks, o
   gaps, `ta.percentile_linear_interpolation`, `ta.cross` from equal values, flat `ta.stoch` / `ta.cci` (na), `math.round` of negative halves.
   `ta.rising` / `falling` stay as the reference manual words them, although those measurements read them as every step in a row.
 - **Pasted code**: chat fences, odd spaces, curly quotes and long dashes outside text are read as the plain characters.
+- **Text, lists and dates, checked the same way**: `str.tostring` prints up to ten decimals, rounds a mask half up and drops the minus of a zero; volume is
+  `1.235K`, percent `0.50%`, a matrix one row a line. `str.format` groups thousands, reads quotes, rounds an exact tie to even and shows `{5}` when there is no
+  sixth value. Missing text is empty text, a missing time is 1 Jan 1970, `z` is the zone's short name (EDT, BST), a missing list position is the start or
+  the end. `%` stays rounded down: the user manual says so, although those measurements read it as cut toward zero.
 Cannot run: invite-only scripts, a library without its source, footprint data. Tests: `tests/pine-any-script.test.cjs`.

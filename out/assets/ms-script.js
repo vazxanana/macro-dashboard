@@ -1952,16 +1952,16 @@
           if(match>=0)return match;
           return op==='binary_search_leftmost'?Math.max(0,lo-1):lo;
         }
-        if(op==='slice'){const from=integer(a(1,'index_from'),0,v.length),to=integer(a(2,'index_to'),from,v.length);charge(to-from);
+        if(op==='slice'){let first=a(1,'index_from'),end=a(2,'index_to');if(open){first??=0;end??=v.length;}const from=integer(first,0,v.length),to=integer(end,from,v.length);charge(to-from);
           const depth=(q.sliceDepth||0)+1;if(!open||depth>3)return {collection:'array',v:v.slice(from,to)};
           let size=to-from;const part={collection:'array',sliceOf:q,sliceDepth:depth};
           Object.defineProperty(part,'v',{enumerable:true,configurable:true,get(){return q.v.slice(from,from+size);},set(next){const whole=q.v;whole.splice(from,size,...next);if(q.sliceOf)q.v=whole;size=next.length;}});
           return part;}
-        if(op==='every'||op==='some'){charge(v.length);return op==='every'?v.every(Boolean):v.some(Boolean);}
+        if(op==='every'||op==='some'){charge(v.length);return op==='every'?(!open||v.length>0)&&v.every(Boolean):v.some(Boolean);}
         if(op==='join'){charge(v.length);var sep=a(1,'separator',',');return v.map(x=>x===null?'NaN':x&&x.title!==undefined?x.title:String(x)).join(sep==null?',':sep).slice(0,40960);}
         if(op==='standardize'||op==='percentrank'||op==='percentile_linear_interpolation'||op==='percentile_nearest_rank'){
           const set=numbers();
-          if(op==='percentrank'){const at=a(1,'index');if(!Number.isInteger(at)||at<0||at>=v.length||v[at]===null)return null;return set.length>1?100*(set.filter(x=>x<=v[at]).length-1)/(set.length-1):null;}
+          if(op==='percentrank'){let at=a(1,'index');if(open)at=at===null?0:Math.trunc(at);const count=open?v.length:set.length;if(!Number.isInteger(at)||at<0||at>=v.length||v[at]===null)return null;return count>1?100*(set.filter(x=>x<=v[at]).length-1)/(count-1):null;}
           if(op==='standardize'){const mean=set.reduce((p,q)=>p+q,0)/(set.length||1),dev=Math.sqrt(set.reduce((p,q)=>p+(q-mean)**2,0)/(set.length||1));return {collection:'array',v:v.map(x=>x===null?null:dev?(x-mean)/dev:1)};}
           const pc=num(a(1,'percentage'));if(!set.length||pc===null)return null;sortCost();set.sort((x,y)=>x-y);
           if(op==='percentile_nearest_rank')return set[Math.min(set.length-1,Math.max(0,Math.ceil(pc/100*set.length)-1))];
@@ -1973,8 +1973,10 @@
         }
         if(op==='fill'){
           const value=scalar(a(1,'value'));
-          const from=integer(a(2,'index_from',0),0,v.length);
-          const to=integer(a(3,'index_to',v.length),from,v.length);
+          let first=a(2,'index_from',0),end=a(3,'index_to',v.length);
+          if(open){first??=0;end??=v.length;}
+          const from=integer(first,0,v.length),to=integer(end,open?0:from,v.length);
+          if(to<=from)return null;
           charge(to-from);v.fill(value,from,to);
           return null;
         }
@@ -2066,7 +2068,7 @@
           return index<0?v.length+index:index;
         };
         if(open&&(op==='get'||op==='set')&&a(1)==null){noteOnce('naindex','A list was read at an index that is na on some candles; those reads give na.');return null;}
-        switch(op){case 'size':return v.length;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(2));return null;case 'push':case 'unshift':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);if(op==='push')v.push(scalar(a(1)));else{charge(v.length);v.unshift(scalar(a(1)));}return null;case 'pop':case 'shift':if(!v.length)throw fail('Empty array',c.ln);if(op==='shift')charge(v.length);return op==='pop'?v.pop():v.shift();case 'clear':v.length=0;return null;case 'first':case 'last':if(!v.length)throw fail('Empty array',c.ln);return v[op==='first'?0:v.length-1];case 'insert':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);charge(v.length);v.splice(ix(true),0,scalar(a(2)));return null;case 'remove':charge(v.length);return v.splice(ix(),1)[0];case 'copy':charge(v.length);return {collection:'array',v:v.slice()};case 'reverse':charge(v.length);v.reverse();return null;case 'concat':{const other=a(1);if(!other||other.collection!=='array')throw fail('Expected second array reference',c.ln);const length=other.v.length;if(v.length+length>limit)throw fail('Array size limit exceeded',c.ln);charge(length);for(let i=0;i<length;i++)v.push(other.v[i]);return q;}case 'includes':case 'indexof':charge(v.length);return op==='includes'?v.includes(a(1)):v.indexOf(a(1));case 'sum':case 'avg':{charge(v.length);if(v.some(x=>x!==null&&!isNum(x)))throw fail('Numeric array required',c.ln);const z=v.filter(isNum);if(!z.length)return null;const total=z.reduce((s,x)=>s+x,0);return op==='sum'?total:total/z.length;}}
+        switch(op){case 'size':return v.length;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(2));return null;case 'push':case 'unshift':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);if(op==='push')v.push(scalar(a(1)));else{charge(v.length);v.unshift(scalar(a(1)));}return null;case 'pop':case 'shift':if(!v.length)throw fail('Empty array',c.ln);if(op==='shift')charge(v.length);return op==='pop'?v.pop():v.shift();case 'clear':v.length=0;return null;case 'first':case 'last':if(!v.length)throw fail('Empty array',c.ln);return v[op==='first'?0:v.length-1];case 'insert':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);charge(v.length);if(open&&a(1)===null){v.push(scalar(a(2)));return null;}v.splice(ix(true),0,scalar(a(2)));return null;case 'remove':charge(v.length);return v.splice(ix(),1)[0];case 'copy':charge(v.length);return {collection:'array',v:v.slice()};case 'reverse':charge(v.length);v.reverse();return null;case 'concat':{const other=a(1);if(!other||other.collection!=='array')throw fail('Expected second array reference',c.ln);const length=other.v.length;if(v.length+length>limit)throw fail('Array size limit exceeded',c.ln);charge(length);for(let i=0;i<length;i++)v.push(other.v[i]);return q;}case 'includes':case 'indexof':charge(v.length);return op==='includes'?v.includes(a(1)):v.indexOf(a(1));case 'sum':case 'avg':{charge(v.length);if(v.some(x=>x!==null&&!isNum(x)))throw fail('Numeric array required',c.ln);const z=v.filter(isNum);if(!z.length)return null;const total=z.reduce((s,x)=>s+x,0);return op==='sum'?total:total/z.length;}}
       }
       if(kind==='map'){
         if(op==='copy'){
@@ -2554,7 +2556,7 @@
         case 'input.text_area':return a(0,'defval','');
         case 'input.enum':{var e=a(0,'defval'),pick=opts.inputs,ttl=a(1,'title',null),set=enums[e&&e.enumType];if(!set)return e;var key=c._ek;if(!key){key=typeof ttl==='string'&&ttl?ttl.slice(0,40):'Input '+(out.inputs.length+1);while(out.inputs.some(q=>q.k===key))key+=' ';c._ek=key;out.inputs.push({k:key,kind:'string',def:e.title,options:Object.values(set).map(q=>q.title)});}var chosen=pick&&Object.hasOwn(pick,key)&&Object.values(set).find(q=>q.title===pick[key]);return chosen||e;}
         case 'str.match':{var hay=a(0,'source'),re=a(1,'regex');if(hay==null||re==null)return '';if(re.length>200||String(hay).length>4096)throw fail('str.match text is too long',c.ln);if(/\([^)]*[+*][^)]*\)[+*{]/.test(re))throw fail('This regular expression can take unlimited time',c.ln);try{var hit=new RegExp(re).exec(hay);return hit?hit[0]:'';}catch(_){throw fail('Invalid regular expression',c.ln);}}
-        case 'str.format_time':{var when=a(0,'time');return when==null?'NaN':dateText(when,a(1,'format',"yyyy-MM-dd'T'HH:mm:ssZ"),a(2,'timezone',null)||opts.timezone||'UTC',c.ln);}
+        case 'str.format_time':{var when=a(0,'time');if(when==null&&opts.openScripts)when=0;return when==null?'NaN':dateText(when,a(1,'format',"yyyy-MM-dd'T'HH:mm:ssZ"),a(2,'timezone',null)||opts.timezone||'UTC',c.ln);}
         case 'log.info':case 'log.warning':case 'log.error':{if(!out.logs)out.logs=[];var said=c.args.length>1?formatText(String(a(0)),i=>a(i+1),c.ln):a(0,'message');out.logs.push({bar,time:B[bar].time,level:f.slice(4),text:String(said).slice(0,500)});if(out.logs.length>200)out.logs.shift();return null;}
         case 'library':return null;
         case 'color':case 'string':case 'line':case 'label':case 'box':case 'table':case 'linefill':case 'polyline':return c.args.length>1&&f==='color'?withAlpha(a(0),a(1)):a(0,'x',null);
@@ -2577,20 +2579,60 @@
     var MISSING={};
     function callAs(name,c,env){var q=c._as||(c._as=Object.assign({},c,{f:Object.assign({},c.f,{v:name})}));return call(q,env);}
     function markPlot(c,title,val,col){var key=path+'/'+c.id,p=plotOf[key];if(!p){p=plotOf[key]={title:String(title||'').slice(0,40),color:null,w:1.5,hist:false,dots:true,v:new Array(n).fill(null),cols:null};out.plots.push(p);}p.v[bar]=val;if(val!==null&&okCol(col)){if(p.color==null)p.color=col;else if(col!==p.color&&!p.cols)p.cols=new Array(n).fill(p.color);if(p.cols)p.cols[bar]=col;}return null;}
+    // The short name of a zone (EDT, BST, GMT); a zone without one shows its offset.
+    function zoneName(t,zone,off){
+      var plain=(off<0?'-':'+')+String(Math.floor(Math.abs(off)/60)).padStart(2,'0')+String(Math.abs(off)%60).padStart(2,'0');
+      if(zone==='UTC'||zone==='GMT')return 'GMT';if(zone==='Etc/UTC')return 'UTC';
+      if(!/\//.test(String(zone)))return off?'GMT'+plain.slice(0,3)+':'+plain.slice(3):'GMT';
+      try{for(var lang of ['en-US','en-GB','en-AU']){var hit=new Intl.DateTimeFormat(lang,{timeZone:zone,timeZoneName:'short'}).formatToParts(new Date(t)).find(x=>x.type==='timeZoneName');if(hit&&/^[A-Z]{3,5}$/.test(hit.value))return hit.value;}}catch(e){}
+      return ({'Asia/Tokyo':'JST','Asia/Kolkata':'IST','Asia/Hong_Kong':'HKT','Asia/Singapore':'SGT','Asia/Shanghai':'CST','Europe/Moscow':'MSK'})[zone]||plain;
+    }
     function dateText(t,fmt,zone,ln){
       var q=localParts(t,zone,ln),off=Math.round((Date.UTC(q.year,q.month-1,q.day,q.hour,q.minute,q.second)-Math.floor(t/1000)*1000)/60000),two=x=>String(x).padStart(2,'0');
       var MN=['January','February','March','April','May','June','July','August','September','October','November','December'],DN={Sun:'Sunday',Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday'};
-      return String(fmt).replace(/'([^']*)'|yyyy|yy|MMMM|MMM|MM|M|dd|d|HH|H|hh|h|mm|m|ss|s|SSS|EEEE|EEE|EE|E|a|Z|z/g,function(k,lit){
+      return String(fmt).replace(/'([^']*)'|yyyy|yy|y|MMMM|MMM|MM|M|dd|d|HH|H|hh|h|mm|m|S+|ss|s|EEEE|EEE|EE|E|a|Z|zzz|zz|z/g,function(k,lit){
         if(lit!==undefined)return lit;
-        switch(k){case 'yyyy':return q.year;case 'yy':return two(q.year%100);case 'MMMM':return MN[q.month-1];case 'MMM':return MN[q.month-1].slice(0,3);case 'MM':return two(q.month);case 'M':return q.month;case 'dd':return two(q.day);case 'd':return q.day;case 'HH':return two(q.hour);case 'H':return q.hour;case 'hh':return two(q.hour%12||12);case 'h':return q.hour%12||12;case 'mm':return two(q.minute);case 'm':return q.minute;case 'ss':return two(q.second);case 's':return q.second;case 'SSS':return String(((t%1000)+1000)%1000).padStart(3,'0');case 'EEEE':return DN[q.weekday];case 'EEE':case 'EE':case 'E':return q.weekday;case 'a':return q.hour<12?'AM':'PM';default:return (off<0?'-':'+')+two(Math.floor(Math.abs(off)/60))+two(Math.abs(off)%60);}});
+        if(k[0]==='S')return String(((t%1000)+1000)%1000).padStart(k.length,'0');
+        switch(k){case 'yyyy':case 'y':return q.year;case 'yy':return two(q.year%100);case 'MMMM':return MN[q.month-1];case 'MMM':return MN[q.month-1].slice(0,3);case 'MM':return two(q.month);case 'M':return q.month;case 'dd':return two(q.day);case 'd':return q.day;case 'HH':return two(q.hour);case 'H':return q.hour;case 'hh':return two(q.hour%12||12);case 'h':return q.hour%12||12;case 'mm':return two(q.minute);case 'm':return q.minute;case 'ss':return two(q.second);case 's':return q.second;case 'EEEE':return DN[q.weekday];case 'EEE':case 'EE':case 'E':return q.weekday;case 'a':return q.hour<12?'AM':'PM';case 'z':case 'zz':case 'zzz':return zoneName(t,zone,off);default:return (off<0?'-':'+')+two(Math.floor(Math.abs(off)/60))+two(Math.abs(off)%60);}});
+    }
+    // An exact tie goes to the even digit (1.25 is 1.2, 1.35 is 1.4 because it is stored a little above the tie).
+    function evenFixed(x,places){
+      var t=x.toFixed(places);if(places>20||!/[13579]$/.test(t))return t;
+      var exact=x.toFixed(Math.min(100,places+30)),tail=exact.slice(exact.indexOf('.')+1+places);
+      if(!/^50*$/.test(tail))return t;
+      return exact.slice(0,exact.indexOf('.')+(places?1+places:0));
+    }
+    // One number through one mask, as TradingView prints it: "#.##", "$0.00", "+#;-#", "#,##0 bars". java: str.format's
+    // engine, which settles a tie on the exact value (2.675 is 2.67); str.tostring rounds the printed digits (2.68).
+    function maskNumber(v,mask,java){
+      var parts=String(mask).split(';'),neg=v<0||Object.is(v,-0)&&java,x=Math.abs(v),own=neg&&parts.length>1,chosen=own?parts[1]:parts[0];
+      var m=/^((?:'[^']*'|[^#0.,'])*)([#0,]*(?:\.[#0]*)?)(?:E(0+))?((?:'[^']*'|[^'])*)$/.exec(chosen);if(!m)return null;
+      var plain=q=>q.replace(/'([^']*)'/g,(_,z)=>z||"'"),core=/[#0]/.test(m[2])?m[2]:'#',power=0;
+      if(m[3]&&x){power=Math.floor(Math.log10(x));x/=10**power;}else if(m[4].includes('%'))x*=100;
+      var cut=core.split('.'),whole=cut[0],frac=cut[1]||'',need=(frac.match(/0/g)||[]).length,least=(whole.match(/0/g)||[]).length,places=Math.min(frac.length,100);
+      var text;if(x>=1e21)text=BigInt(x).toString()+(places?'.'+'0'.repeat(places):'');
+      else{text=java?evenFixed(x,places):x.toFixed(places);if(!java){var up=Number(Math.round(Number(x+'e'+places))+'e-'+places);if(Number.isFinite(up)&&up<1e15&&!/e/.test(String(x)))text=up.toFixed(places);}}
+      var bits=text.split('.'),dec=bits[1]||'',int=bits[0];while(dec.length>need&&dec.endsWith('0'))dec=dec.slice(0,-1);
+      if(neg&&!java&&!/[1-9]/.test(int+dec))return maskNumber(0,mask,false); // rounded to nothing: no minus sign
+      int=int.padStart(least,'0');if(!least&&need&&int==='0')int='';
+      var group=whole.includes(',')?whole.length-whole.lastIndexOf(',')-1:0;if(group>0)int=int.replace(new RegExp('\\B(?=(\\d{'+group+'})+$)','g'),',');
+      return (neg&&!own?'-':'')+plain(m[1])+int+(dec?'.'+dec:'')+(m[3]?'E'+(power<0?'-':'')+String(Math.abs(power)).padStart(m[3].length,'0'):'')+plain(m[4]);
+    }
+    // A number without a mask: up to ten decimals, and 1E21 / 1.5E-22 outside that range.
+    function bareNumber(v){
+      var x=Math.abs(v);if(!x)return '0';
+      if(x>=1e21||x<=1e-21){var e=x.toExponential(10).split('e');return (v<0?'-':'')+String(+e[0])+'E'+Number(e[1]);}
+      var t=evenFixed(x,10).replace(/\.?0+$/,'');return t==='0'?'0':(v<0?'-':'')+t;
     }
     function groupDigits(x){return x.replace(/^(-?\d+)/,q=>q.replace(/\B(?=(\d{3})+$)/g,','));}
+    var noArgument={};
     function formatText(pattern,value,ln){
       return pattern.replace(/''/g,'\u0001').replace(/'([^']*)'/g,(q,z)=>z.replace(/\{/g,'\u0002').replace(/\}/g,'\u0003')).replace(/\{(\d+)(?:\s*,\s*(number|date|time)\s*(?:,\s*([^{}]+?))?\s*)?\}/g,function(q,i,kind,style){
-        var v=value(+i);if(v&&v.enumType)return v.title;if(v===null||v===undefined)return 'NaN';
+        var v=value(+i);if(v===noArgument)return '\u0002'+(+i)+'\u0003';if(v&&v.enumType)return v.title;if(v===null||v===undefined)return 'NaN';
         if(kind==='date'||kind==='time'){if(!isNum(v))return String(v);return dateText(v,style&&!/^(short|medium|long|full)$/.test(style)?style:kind==='date'?'yyyy-MM-dd':'HH:mm:ss',opts.timezone||'UTC',ln);}
-        if(v&&(v.collection==='array'||v.collection==='matrix')){var one=x=>x===null||x===undefined?'NaN':x.enumType?x.title:isNum(x)?groupDigits(String(+x.toFixed(3))):String(x),line=q=>'['+q.map(one).join(', ')+']';if(v.collection==='array')return line(v.v);var rows=[];for(var k=0;k<v.rows;k++)rows.push(line(v.v.slice(k*v.cols,(k+1)*v.cols)));return '['+rows.join(', ')+']';}
+        if(v&&(v.collection==='array'||v.collection==='matrix')){var one=x=>x===null||x===undefined?'NaN':x.enumType?x.title:isNum(x)?opts.openScripts?String(x):groupDigits(String(+x.toFixed(3))):String(x),line=q=>'['+q.map(one).join(', ')+']';if(v.collection==='array')return line(v.v);var rows=[];for(var k=0;k<v.rows;k++)rows.push(line(v.v.slice(k*v.cols,(k+1)*v.cols)));return '['+rows.join(', ')+']';}
         if(!isNum(v))return String(v);
+        if(opts.openScripts){var shown=!kind||!style?maskNumber(v,'#,##0.###',true):style==='integer'?maskNumber(v,'#,##0',true):style==='percent'?maskNumber(v,'#,##0%',true):style==='currency'?(v<0?'-$':'$')+maskNumber(Math.abs(v),'#,##0.00',false):maskNumber(v,style,true);return shown===null?String(v):shown;}
         if(!kind||!style)return groupDigits(String(+v.toFixed(3)));
         if(style==='integer')return groupDigits(String(Math.round(v)));if(style==='percent')return groupDigits(String(Math.round(v*100)))+'%';if(style==='currency')return '$'+groupDigits(v.toFixed(2));
         var m=/^([^#0]*)([#0,]*[#0](?:\.[#0]+)?|\.[#0]+)(%?)(.*)$/.exec(style);if(!m)return String(v);
@@ -2695,6 +2737,7 @@
         case 'int': { var v6 = a(0); return isNum(v6) ? Math.trunc(v6) : null; } case 'float': return a(0); case 'bool': return !!a(0);
         case 'str.tostring': case 'tostring': {
           var value=a(0,'value'),fmt=a(1,'format','#.########');
+          var bare=opts.openScripts&&c.args.length<2&&c.named.format===undefined;
           function numeric(v, pattern){
             if(pattern==='format.mintick'){
               var tick=opts.mintick;
@@ -2712,16 +2755,14 @@
               var digits=0;while(digits<12&&Math.abs(tick*10**digits-Math.round(tick*10**digits))>1e-8)digits++;
               return (Math.round(v/tick)*tick).toFixed(digits);
             }
+            if(opts.openScripts){
+              if(pattern==='format.percent')return maskNumber(v,'0.00',false)+'%';
+              if(pattern==='format.volume'){var size=Math.abs(v),step=size>=1e12?[1e12,'T']:size>=1e9?[1e9,'B']:size>=1e6?[1e6,'M']:size>=1e3?[1e3,'K']:null;return step?maskNumber(v/step[0],'#.###',false)+step[1]:maskNumber(v,'#',false);}
+              if(typeof pattern==='string'&&pattern.length<=200&&!/^format\./.test(pattern)){var masked=maskNumber(v,pattern,false);if(masked!==null)return masked;}
+            }
             if(pattern==='format.percent')return numeric(v,'0.##')+'%';
             if(pattern==='format.volume'){var big=Math.abs(v),unit=big>=1e12?[1e12,'T']:big>=1e9?[1e9,'B']:big>=1e6?[1e6,'M']:big>=1e3?[1e3,'K']:[1,''];return numeric(v/unit[0],'#.###')+(unit[1]&&' '+unit[1]);}
             if(pattern==='format.price'||pattern==='format.inherit')return numeric(v,'#.########');
-            var words=opts.openScripts&&typeof pattern==='string'&&pattern.length<=200&&!/^[#0,.%]+$/.test(pattern)?/^((?:'[^']*'|[^#0.,'])*)([#0,]*(?:\.[#0]+)?)(?:E(0+))?((?:'[^']*'|[^#0'])*)/.exec(pattern):null;
-            if(words){ // the number inside its own words: "$0.00", "# bars", "0.##E0"
-              var plain=q=>q.replace(/'([^']*)'/g,(_,z)=>z||"'"),core=words[2]&&/[#0]/.test(words[2])?words[2]:'#',power=0,x=Math.abs(v);
-              if(words[3]&&x){power=Math.floor(Math.log10(x));x/=10**power;}else if(words[4].includes('%'))x*=100;
-              if(core.startsWith('.'))core='#'+core;if(core.endsWith('.'))core=core.slice(0,-1);
-              return (v<0?'-':'')+plain(words[1])+numeric(x,core)+(words[3]?'E'+(power<0?'-':'')+String(Math.abs(power)).padStart(words[3].length,'0'):'')+plain(words[4]);
-            }
             if(typeof pattern!=='string'||pattern.length>80||! /^(?=[#0,]*[#0])[#0,]+(?:\.[#0]{1,12})?%?$/.test(pattern))throw fail('Unsupported numeric formatting pattern: '+String(pattern),c.ln);
             var pct=pattern.endsWith('%');if(pct){v*=100;pattern=pattern.slice(0,-1);}
             if(!Number.isFinite(v)||Math.abs(v)>=1e21)throw fail('Numeric formatting value out of range',c.ln);
@@ -2731,22 +2772,22 @@
             if(whole.includes(','))integer=integer.replace(/\B(?=(\d{3})+(?!\d))/g,',');
             return (v<0?'-':'')+integer+(decimal?'.'+decimal:'')+(pct?'%':'');
           }
-          function scalar(v){if(v==null)return 'NaN';if(v.enumType)return v.title;if(isNum(v))return numeric(v,fmt);if(typeof v==='boolean'||typeof v==='string')return String(v);throw fail('Unsupported str.tostring value type',c.ln);}
+          function scalar(v){if(v==null)return opts.openScripts&&fmt==='format.percent'?'NaN%':'NaN';if(bare&&isNum(v))return bareNumber(v);if(v.enumType)return v.title;if(isNum(v))return numeric(v,fmt);if(typeof v==='boolean'||typeof v==='string')return String(v);throw fail('Unsupported str.tostring value type',c.ln);}
           if(value&&value.collection==='array'){steps+=value.v.length;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);return '['+value.v.map(scalar).join(', ')+']';}
-          if(value&&value.collection==='matrix'){steps+=value.v.length;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);var rows=[];for(var k=0;k<value.rows;k++)rows.push('['+value.v.slice(k*value.cols,(k+1)*value.cols).map(scalar).join(', ')+']');return '['+rows.join(', ')+']';}
+          if(value&&value.collection==='matrix'){steps+=value.v.length;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);var rows=[];for(var k=0;k<value.rows;k++)rows.push('['+value.v.slice(k*value.cols,(k+1)*value.cols).map(scalar).join(', ')+']');return opts.openScripts?rows.join('\n'):'['+rows.join(', ')+']';}
           return scalar(value);
         }
-        case 'str.split': {var str=a(0,'string'),sep=a(1,'separator');if(typeof str!=='string'||typeof sep!=='string')throw fail('Invalid str.split arguments',c.ln);var pieces=str.split(sep,10001);if(pieces.length>10000)throw fail('Collection size limit exceeded',c.ln);steps+=pieces.length;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);return {collection:'array',v:pieces};}
+        case 'str.split': {var str=a(0,'string'),sep=a(1,'separator');if(opts.openScripts){str??='';sep??='';}if(typeof str!=='string'||typeof sep!=='string')throw fail('Invalid str.split arguments',c.ln);var pieces=str===''?['']:str.split(sep,10001);if(pieces.length>10000)throw fail('Collection size limit exceeded',c.ln);steps+=pieces.length;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);return {collection:'array',v:pieces};}
         case 'str.repeat': {var str=a(0,'source'),count=a(1,'repeat');if(typeof str!=='string'||!Number.isInteger(count)||count<0||count>1000000||str.length*count>1000000)throw fail('Invalid repeat or string size limit exceeded',c.ln);var between=a(2,'separator','');return between&&typeof between==='string'&&count>1?Array(count).fill(str).join(between):str.repeat(count);}
-        case 'str.format': {var pattern=a(0,'formatString');if(typeof pattern!=='string'||pattern.length>100000)throw fail('Invalid format string',c.ln);if(/[{}]/.test(pattern.replace(/\{\d+\}/g,''))){var said=formatText(pattern,k=>{if(k+1>=c.args.length)throw fail('Missing str.format argument',c.ln);return a(k+1);},c.ln);if(said.length>1000000)throw fail('String size limit exceeded',c.ln);return said;}var outStr=pattern.replace(/\{(\d+)\}/g,(_,k)=>{var idx=+k+1;if(idx>=c.args.length)throw fail('Missing str.format argument',c.ln);var v=a(idx);if(v==null)return 'NaN';if(v.enumType)return v.title;if(v.collection&&opts.openScripts)return formatText('{0}',()=>v,c.ln);if(typeof v==='string'||typeof v==='boolean'||isNum(v))return String(v);throw fail('Unsupported str.format argument',c.ln);});if(outStr.length>1000000)throw fail('String size limit exceeded',c.ln);return outStr;}
-        case 'str.length': return typeof a(0)==='string'?a(0).length:null;
+        case 'str.format': {var pattern=a(0,'formatString');if(typeof pattern!=='string'||pattern.length>100000)throw fail('Invalid format string',c.ln);if(opts.openScripts||/[{}]/.test(pattern.replace(/\{\d+\}/g,''))){var said=formatText(pattern,k=>{if(k+1>=c.args.length){if(opts.openScripts)return noArgument;throw fail('Missing str.format argument',c.ln);}return a(k+1);},c.ln);if(said.length>1000000)throw fail('String size limit exceeded',c.ln);return said;}var outStr=pattern.replace(/\{(\d+)\}/g,(_,k)=>{var idx=+k+1;if(idx>=c.args.length)throw fail('Missing str.format argument',c.ln);var v=a(idx);if(v==null)return 'NaN';if(v.enumType)return v.title;if(v.collection&&opts.openScripts)return formatText('{0}',()=>v,c.ln);if(typeof v==='string'||typeof v==='boolean'||isNum(v))return String(v);throw fail('Unsupported str.format argument',c.ln);});if(outStr.length>1000000)throw fail('String size limit exceeded',c.ln);return outStr;}
+        case 'str.length': {var str=a(0);if(str===null&&opts.openScripts)return 0;return typeof str==='string'?str.length:null;}
         case 'str.lower': return typeof a(0)==='string'?a(0).toLowerCase():null;
         case 'str.upper': return typeof a(0)==='string'?a(0).toUpperCase():null;
         case 'str.trim': return typeof a(0)==='string'?a(0).trim():null;
-        case 'str.contains': return typeof a(0)==='string'&&typeof a(1)==='string'?a(0).includes(a(1)):false;
-        case 'str.startswith': return typeof a(0)==='string'&&typeof a(1)==='string'?a(0).startsWith(a(1)):false;
-        case 'str.endswith': return typeof a(0)==='string'&&typeof a(1)==='string'?a(0).endsWith(a(1)):false;
-        case 'str.tonumber': {var str=a(0);return typeof str==='string'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(str)&&isNum(Number(str))?Number(str):null;}
+        case 'str.contains': {var str=a(0),needle=a(1);if(opts.openScripts){str??='';needle??='';}return typeof str==='string'&&typeof needle==='string'?str.includes(needle):false;}
+        case 'str.startswith': {var str=a(0),needle=a(1);if(opts.openScripts){str??='';needle??='';}return typeof str==='string'&&typeof needle==='string'?str.startsWith(needle):false;}
+        case 'str.endswith': {var str=a(0),needle=a(1);if(opts.openScripts){str??='';needle??='';}return typeof str==='string'&&typeof needle==='string'?str.endsWith(needle):false;}
+        case 'str.tonumber': {var str=a(0);if(opts.openScripts&&typeof str==='string')str=str.trim();return typeof str==='string'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(str)&&isNum(Number(str))?Number(str):null;}
         case 'str.substring': {var str=a(0),start=a(1),end=a(2,'end_pos',typeof str==='string'?str.length:0);if(opts.openScripts){if(typeof str!=='string')return null;if(end===null)end=str.length;if(start===null)start=0;if(isNum(start)&&isNum(end)){start=Math.max(0,Math.min(str.length,Math.trunc(start)));end=Math.max(start,Math.min(str.length,Math.trunc(end)));}}if(typeof str!=='string'||!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start||end>str.length)throw fail('Invalid substring bounds',c.ln);return str.slice(start,end);}
         case 'str.pos': {var str=a(0),needle=a(1);if(typeof str!=='string'||typeof needle!=='string')return null;var idx=str.indexOf(needle);return idx<0?null:idx;}
         case 'str.replace': case 'str.replace_all': {
@@ -2754,6 +2795,7 @@
           // Meter scans and allocations so generated strings cannot starve a worker.
           var str=a(0,'source'),needle=a(1,'target'),replacement=a(2,'replacement');
           var all=f==='str.replace_all',occurrence=all?0:a(3,'occurrence',0),limit=1000000;
+          if(opts.openScripts){str??='';needle??='';replacement??='';occurrence??=0;}
           if(typeof str!=='string'||typeof needle!=='string'||typeof replacement!=='string'||!Number.isInteger(occurrence)||occurrence<0)throw fail('Invalid replacement arguments',c.ln);
           if(Math.max(str.length,needle.length,replacement.length)>limit)throw fail('String size limit exceeded',c.ln);
           function replacementWork(n){steps+=n;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);}
@@ -2783,7 +2825,7 @@
               replacementWork(Math.ceil(replacement.length/64));
               return str.slice(0,index)+replacement+str.slice(index+needle.length);
             }
-            count++;offset=index+needle.length;
+            count++;offset=index+(all||!opts.openScripts?needle.length:1); // the nth occurrence counts overlapping ones
           }
           if(!all||count===0||needle===replacement)return str;
           var size=str.length+count*(replacement.length-needle.length);

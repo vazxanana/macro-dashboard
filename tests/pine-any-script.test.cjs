@@ -23,7 +23,7 @@ test('arguments can be given by their published names',()=>{
 test('text: joined with +=, filled with lists, numbers inside words',()=>{
   assert.equal(text('s="a"¶s+="b"','s'),'ab');
   assert.equal(text('string s=na¶s+="b"','s+", more"'),'b, more');
-  assert.equal(said('str.format("{0} {1}",array.from(1.23456,2),"z")'),'[1.235, 2] z');
+  assert.equal(said('str.format("{0} {1}",array.from(1.23456,2),"z")'),'[1.23456, 2] z');
   assert.equal(said('str.tostring(12.5,"$0.00")+"/"+str.tostring(3,"# bars")+"/"+str.tostring(-1.5,"#.0 pts")'),'$12.50/3 bars/-1.5 pts');
 });
 test('dates roll over, and a date without a zone is UTC on every computer',()=>{
@@ -108,4 +108,32 @@ test('crosses are measured from the last candle where both had a value',()=>{
 });
 test('rounding: half goes away from zero',()=>{
   assert.deepEqual(last('plot(math.round(-2.5))¶plot(math.round(2.5))¶plot(math.round(1.005,2))¶plot(math.round(-1.25,1))¶plot(math.round(3.999,2))¶plot(math.round(12.3456,3))'),[-3,3,1.01,-1.3,4,12.346]);
+});
+// Values a published engine measured on TradingView itself, or the user manual's own words.
+test('numbers as text: masks, volume, percent, very large and very small',()=>{
+  const each=(pairs)=>pairs.forEach(([expr,want])=>assert.equal(said(expr),want,expr));
+  each([['str.tostring(2.675,"#.##")','2.68'],['str.tostring(0.5,"#.0")','.5'],['str.tostring(0.5,"#.#")','0.5'],['str.tostring(-0.001,"0.0")','0.0'],
+    ['str.tostring(5,"+#;-#")','+5'],['str.tostring(-5,"+#;-#")','-5'],['str.tostring(1234567.891,"#,###.##")','1,234,567.89'],['str.tostring(0.256,"#.#%")','25.6%'],
+    ['str.tostring(1234.5678,format.volume)','1.235K'],['str.tostring(999.5,format.volume)','1000'],['str.tostring(0.5,format.percent)','0.50%'],
+    ['str.tostring(1e21)','1E21'],['str.tostring(1/3)','0.3333333333'],['str.tostring(matrix.new<int>(2,2,1))','[1, 1]\n[1, 1]']]);
+});
+test('str.format: grouping, quotes, styles and a placeholder with no value',()=>{
+  assert.equal(said('str.format("{0} {0,number,integer} {1,number,percent} {2}",1234.5678,0.256)'),'1,234.568 1,235 26% {2}');
+  assert.equal(said('str.format("{0,number,#.##} {1,number,+#.0;-#.0}",2.675,-1.25)'),'2.67 -1.2');
+  assert.equal(said("str.format(\"it''s '{0}' {0}\",1)"),"it's {0} 1");
+});
+test('missing text is empty text, and replacing finds every place the words start',()=>{
+  assert.equal(text('string z=na¶int k=na','str.tostring(str.length(z))+str.tostring(str.contains("abc",z))+str.replace("aaa","a","-",k)+str.replace("aaa","aa","-",1)'),'0true-aaa-');
+  assert.deepEqual(last('plot(str.split("","").size())¶plot(str.tonumber(" 12.5 "))'),[1,12.5]);
+});
+test('dates as text: the zone name follows summer time, milliseconds, a missing time',()=>{
+  assert.equal(said('str.format_time(timestamp("UTC",2024,7,1,15,5),"h:mm a z Z","America/New_York")'),'11:05 AM EDT -0400');
+  assert.equal(said('str.format_time(timestamp("UTC",2024,1,1,15,5)+7,"HH:mm:ss.S SSS z","Europe/London")'),'15:05:00.7 007 GMT');
+  assert.equal(text('int z=na','str.format_time(z,"yyyy-MM-dd","UTC")'),'1970-01-01');
+});
+test('lists: a missing position, an empty range and an empty list',()=>{
+  const list=(code)=>text('a=array.from(10,20,30,40)¶int z=na¶'+code,'str.tostring(a)');
+  assert.equal(list('a.fill(5,z,2)'),'[5, 5, 30, 40]');assert.equal(list('a.fill(5,1,z)'),'[10, 5, 5, 5]');assert.equal(list('a.fill(5,3,1)'),'[10, 20, 30, 40]');
+  assert.equal(list('a.insert(z,77)'),'[10, 20, 30, 40, 77]');
+  assert.equal(text('a=array.from(10,20,30)¶int z=na','str.tostring(a.slice(z,2))+str.tostring(a.slice(1,z))+str.tostring(a.percentrank(z))+str.tostring(array.new_bool(0).every())'),'[10, 20][20, 30]0false');
 });
