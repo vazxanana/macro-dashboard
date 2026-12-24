@@ -1842,6 +1842,12 @@ themes for aureum". Profile → Appearance → Theme now offers Aureum, Deep wat
   dark), falling ones grey. Amber stays for warnings, blue for the first average on the charts. Every text colour is at least 4.5 : 1 on a card (`tests/liquid.test.mjs`).
 - **Typeface**: DM Sans (OFL, self-hosted, loaded only with the theme). The video names Satoshi, whose licence does not allow it in a public repository.
 - The Toolbox and the Studio keep the look they were made in.
+- **Ink, smoke and smoked glass** (24 Dec 2026, owner: "I want the same effect he got like glass Smokey liquid"): `assets/mx-liquid-fx.js`, loaded by
+  `mx-look.js` only with Liquid. One layer behind the page: a drop of ink follows the pointer and breaks into smoke (a small fluid simulation on the
+  graphics card, stops 4 seconds after the last move), two drifting smoke textures, and the word "Aureum." while a view of the Desk or a trade's page wipes
+  in. Cards let it through, blurred; a card that holds a chart is never blurred (it would move the chart's overlays). Pop-ups come up out of a blur.
+  A machine that cannot keep up draws it smaller, then not at all; "reduce motion", "reduce transparency" and the Profile's switch
+  (`mxInk` = `off`) are respected.
 
 ## The companion talks like a person, and understands everyday questions (23 Dec 2026, owner: "Improve the PET", then "Should be able to have human conversation with him")
 A hundred everyday sentences were tried: about 6 in 10 found no answer of its own ("why is gold falling", "thanks", "last 5 trades").
