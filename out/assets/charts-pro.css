@@ -1359,11 +1359,20 @@ html:root:not([data-theme="dark"]) body.cp .ms-favbar .fav-glide { background:#f
 
 
 /* Compact in-editor output; the rest of the editor remains usable on a phone. */
-.cp-sc .sc-console{flex:none;grid-column:1 / -1;max-height:7rem;overflow:auto;overflow-wrap:anywhere;border:1px solid var(--au-line);border-radius:8px;padding:8px 10px;color:var(--au-ink-2);font-size:12px}
+.cp-sc .sc-console{flex:none;grid-column:1 / -1;max-height:9rem;overflow:auto;overflow-wrap:anywhere;border:1px solid var(--au-line);border-radius:8px;padding:8px 10px;color:var(--au-ink-2);font-size:12px}
 .cp-sc .sc-console p{margin:4px 0}
-.cp-sc .sc-console .bad{color:var(--au-loss,#f23645)}
-.cp-sc .sc-console .go{color:inherit;background:transparent;padding:4px 7px;border:1px solid currentColor;border-radius:6px;cursor:pointer}
-@media (pointer:coarse){.cp-sc :is(.sc-console .go,[data-sc=console]){min-height:44px}}
+.cp-sc .sc-console .bad{color:color-mix(in srgb,var(--au-loss,#f23645) 72%,var(--au-ink-1))}
+.sc-docked .sc-console .bad{color:#ff9aab}
+.sc-docked .sc-console{border-color:#383d4a;color:#bbc1d1}
+.cp-sc .sc-fix{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px}
+/* the editor's error buttons: two quiet equals, not the page's filled main button */
+dialog.cp-sc:not(#cpk):not(#cpk) :is(.msg,.sc-console) button{height:28px;padding:0 10px;border:1px solid var(--au-line);border-radius:7px;background:color-mix(in srgb,var(--au-ink-1) 7%,transparent);color:var(--au-ink-1);font:600 12px/1 var(--cp-font);box-shadow:none;cursor:pointer}
+dialog.cp-sc:not(#cpk):not(#cpk) :is(.msg,.sc-console) button:hover{background:color-mix(in srgb,var(--au-ink-1) 13%,transparent);filter:none}
+/* docked, the editor is dark in both themes: its buttons take no colour from the page's theme */
+dialog.cp-sc.sc-docked:not(#cpk):not(#cpk) :is(.msg,.sc-console) button{border-color:#3a404d;background:#222630;color:#edf0f7}
+dialog.cp-sc.sc-docked:not(#cpk):not(#cpk) button[data-sc=save]{color:#dfe7f6}
+dialog.cp-sc.sc-docked:not(#cpk):not(#cpk) :is(.acts button:not(.pri),.ex,.msg button,.sc-console button):hover{background:#2f3543;border-color:#4a5162;color:#edf0f7}
+@media (pointer:coarse){dialog.cp-sc:not(#cpk):not(#cpk) :is(.msg button,.sc-console button,[data-sc=console]){min-height:44px}}
 
 /* Retracement-specific three-section dialog. Leave positions and extension unchanged. */
 #ms-dset[data-fib-retrace]{width:min(468px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;box-sizing:border-box}
