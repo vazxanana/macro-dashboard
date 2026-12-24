@@ -26,7 +26,7 @@
   if (POP) { S.n = 1; S.act = 0; S.cells[0].k = QS.get('s'); if (C.TF[QS.get('tf')]) S.cells[0].tf = QS.get('tf'); S.wl = false; }
   // /pro?v=<token> (22 Dec 2026): a view someone shared. It is drawn from the link and nothing here is written over the reader's own charts
   const LIVE = QS.has('live'), VT = QS.get('v') || (LIVE ? 'live' : ''); let VIEW = null;   // ?live=1 (23 Dec 2026): the desk's live room, watched like a shared view
-  const save = () => { if (!POP && !VT) { ls.set('cp-state', JSON.stringify(S)); if (window.CPSYNC) window.CPSYNC.touch(); } };
+  const save = () => { if (!POP && !VT) { ls.set('cp-state', JSON.stringify(S)); if (window.CPSYNC) window.CPSYNC.touch(); } if (window.msDrawListed) setTimeout(window.msDrawListed, 0); };
   const applyTheme = () => { if (S.theme) document.documentElement.dataset.theme = S.theme; };
   applyTheme(); if (POP) document.documentElement.dataset.pop = '1';
   const CELLS = [], Q = Object.create(null), DAYS = Object.create(null), ES = Object.create(null);
@@ -61,6 +61,13 @@
   // ---- the Desk's chart markups (assets/cp-markup.js, window.CPM; 4 Dec 2026, owner: "the charts and chart pro should be one"):
   //      the Meridian markup, the market cycle and the Mosha layer, read on closed candles. A reading of structure, not a tested rule ----
   const MK = window.CPM || null;
+  // the page's indicators for the list "On this chart" (24 Dec 2026, assets/ms-draw.js openList): they are shared by every chart of the page
+  window.msChartItems = {
+    list: () => S.ind.map((x, i) => ({ x, i })).filter((o) => C.IND[o.x.t]).map(({ x, i }) => ({ i, name: indName(x), off: !!x.off, where: C.IND[x.t].on === 'osc' ? 'Own pane' : 'On the price' })),
+    act: (cx, what, i) => { const x = S.ind[i]; if (!x) return; if (what === 'open') { const el = CELLS[S.act] && CELLS[S.act].el; if (el) openInd($('.cp-ch', el), i); return; }
+      if (what === 'eye') { if (x.off) delete x.off; else x.off = true; } else if (what === 'remove') S.ind.splice(i, 1); else if (what === 'up' && i > 0) [S.ind[i - 1], S.ind[i]] = [S.ind[i], S.ind[i - 1]]; else return;
+      S.ind = C.cleanInd(S.ind); save(); CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { inds(c); legend(c, null); sessSoon(c); } }); if (window.msVprofRepaint) window.msVprofRepaint(); }
+  };
   window.msInd = { list: () => S.ind.filter((x) => x.t === 'vprof' && !x.off).slice(0, 1).map((x) => ({ type: 'vprof', rows: x.p.rows, va: x.p.va, color: (x.c && x.c[0]) || '#f29900' })) };
   const indName = (x) => { const d = C.IND[x.t]; if (d && d.mine && window.CPS) { const q = window.CPS.get(x.sid); return q ? q.name : 'My indicator (deleted)'; } return d ? d.name : x.t; };
   const isLight = () => (LK.own ? !!LK.light : document.documentElement.dataset.theme === 'light' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: light)').matches));
@@ -228,6 +235,7 @@
     window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl(c)), raw: () => raw(c).map(tl(c)), replay: () => !!c.replay, sec: () => tfOf(c).sec, interval: () => S.cells[i].tf, intervals: () => [...C.TFS, ...S.myTf.map((t) => C.TF[t])].filter(t=>C.tfOk(S.cells[i].k,t.id)), market: () => S.cells[i].k, get TZ() { return tzOf(c); }, dec: () => mk(c).dec,
       volumeKind: () => {
         const {k,tf}=S.cells[i], source=FEED.get(k+'|'+C.baseTf(tf,k));
+        if(source==='CNBC')return 'CNBC delayed futures volume';
         if(source==='Kraken')return 'Kraken trade volume';
         if(source==='OANDA')return k==='xaucnh'?'XAU-leg tick-volume proxy':'OANDA tick volume';
         return 'feed volume';
@@ -301,7 +309,7 @@
       c.studyKey=c.key;
       if (hit && B[0].time <= c.bars[c.bars.length - 1].time) { const n0 = c.bars.length; c.bars = C.merge(c.bars, B); if (c.bars.length !== n0) draw(c); else paint(c); }
       else { c.bars = kept ? C.merge(c.bars, B) : B; say(c, ''); draw(c); fit(c); levels(c); }
-      keep(c.key, c.bars); if (window.CPDisk && tf !== '1Y') window.CPDisk.put(key, c.bars); nearby(c);
+      ariaCell(c); keep(c.key, c.bars); if (window.CPDisk && tf !== '1Y') window.CPDisk.put(key, c.bars); nearby(c);
     } catch (e) { if (hit) { c.stale = false; c.okAt = hit[hit.length - 1].time * 1000; } if (token === c.token && !hit) { say(c, `The ${mk(c).label} candles could not be read.`, 'err'); clearTimeout(c.retryT); c.retryT = setTimeout(() => { if (token === c.token) load(c); }, 5000); } }
     streams(); stat(); if (token === c.token) { cmpLoad(c); baLines(c); }
   }
@@ -615,6 +623,7 @@
   async function poll(c) {
     if (c.i >= S.n || (document.hidden && !watched(c)) || !c.bars.length || c.stale || c.past) return; const key = c.key;
     try {
+      if (C.FUTURES.has(S.cells[c.i].k) && Date.now() - c.okAt < 30000) return;
       const now = Date.now(), n = C.since(c.okAt, now, tfOf(c).sec); if (!n) { load(c); return; }
       const B = await bars(S.cells[c.i].k, S.cells[c.i].tf, 'n=' + n); if (key !== c.key || !B.length) return; c.okAt = now;
       const lastT = c.bars[c.bars.length - 1].time, es = ES[S.cells[c.i].k], live = es && Date.now() - es.at < 6000;
@@ -750,7 +759,7 @@
   function tf1(i, tf) { if (S.cells[i].tf===tf || !C.tfOk(S.cells[i].k, tf)) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].tf = tf; save(); CELLS[i].bars = []; CELLS[i].rng = null; load(CELLS[i]); }
   const inLay = () => CELLS.filter((c) => c.i < S.n).map((c) => c.i);
   function setMarket(i, k) { if (!C.BY[k]) return; for (const j of S.syn.k ? inLay() : [i]) market1(j, k); bar(); wl(); }
-  function setTf(i, tf) { if (!C.TF[tf]) return; if (!C.tfOk(S.cells[i].k, tf)) { note(`${C.labelOf(S.cells[i].k)} has the 1m, 5m, 15m, 1h, 4h and D timeframes here, and your own ones built from them, shorter than a week.`); return; } for (const j of S.syn.tf ? inLay() : [i]) tf1(j, tf); bar(); }
+  function setTf(i, tf) { if (!C.TF[tf]) return; if (!C.tfOk(S.cells[i].k, tf)) { note(C.FUTURES.has(S.cells[i].k) ? 'Futures support standard intervals from 1 minute to 1 day.' : `${C.labelOf(S.cells[i].k)} has the 1m, 5m, 15m, 1h, 4h and D timeframes here, and your own ones built from them, shorter than a week.`); return; } for (const j of S.syn.tf ? inLay() : [i]) tf1(j, tf); bar(); }
   // ---- layout and sync (22 Dec 2026, a member's picture: "add sync for multiple layouts"): the grid, the mixed layouts, six switches ----
   const SYN_ROWS = [['k', 'Market', 'Change it on one chart, every chart follows'], ['tf', 'Timeframe', 'One timeframe on every chart'], ['cross', 'Crosshair', 'The pointer shows on every chart'], ['time', 'Time', 'Scroll one chart, the others go to the same moment'], ['range', 'Date range', 'The 1D to All buttons set every chart'], ['type', 'Chart type', 'Candles, bars or line on every chart']];
   function setSyn(k, on) {
@@ -1230,14 +1239,16 @@
   function feed() {
     const c = act(), el = $('#cp-st-feed'); if (!c || !el) return; const k = S.cells[c.i].k, q = Q[k], es = ES[k], now = Date.now(), age = q && q.at ? (now - q.at) / 1000 : null;
     const shut = (C.weekend(now / 1000) || !!C.holiday(now / 1000)) && !C.CRYPTO.has(k), live = es && now - es.at < 15000;
-    const st = c.replay ? ['rp', 'Replay'] : shut ? ['off', 'Market closed'] : live && age != null && age < 20 ? ['on', age < 1.5 ? 'Live' : `Live · last price ${Math.round(age)} s ago`] : live ? ['on', 'Live · quiet'] : ['slow', `Reading every ${C.pollSec(tfOf(c).sec)} s`];
-    if (el.dataset.s !== st[0] || el.lastChild.textContent !== st[1]) { el.dataset.s = st[0]; el.innerHTML = '<i></i><span></span>'; el.lastChild.textContent = st[1]; el.title = `${c.bars.length.toLocaleString()} candles loaded on this chart`; }
+    const st = c.replay ? ['rp', 'Replay'] : C.FUTURES.has(k) ? ['slow', 'Delayed · CNBC'] : shut ? ['off', 'Market closed'] : live && age != null && age < 20 ? ['on', age < 1.5 ? 'Live' : `Live · last price ${Math.round(age)} s ago`] : live ? ['on', 'Live · quiet'] : ['slow', `Reading every ${C.pollSec(tfOf(c).sec)} s`];
+    if (el.dataset.s !== st[0] || el.lastChild.textContent !== st[1]) { el.dataset.s = st[0]; el.innerHTML = '<i></i><span></span>'; el.lastChild.textContent = st[1]; }
+    const countTitle = `${c.bars.length.toLocaleString()} candles loaded on this chart`;
+    if (el.title !== countTitle) el.title = countTitle;
   }
   function clock() {
     feed(); kpi(); const now = Date.now() / 1000; { const o = C.zoneOffset(S.tz, now); if (o !== TZ) { setTz(S.tz); return; } }   // the clocks changed while the page was open
     $('#cp-st-clock').textContent = C.tickLabel(Math.floor(now) + TZ, 4) + ' ' + C.offLabel(TZ) + ' · ' + ({ asia: 'Asia session', london: 'London session', ny: 'New York session', late: 'After New York' }[C.sessionOf(now)]) + (C.weekend(now) ? ' · weekend, most markets closed' : C.holiday(now) ? ' · ' + C.holiday(now) + ', most markets closed' : '');
     if (PHONE.matches) { const a = act(), lb = a && a.bars[a.bars.length - 1], k = a && S.cells[a.i].k, pv = PREV[k], t = lb ? C.fmtPx(lb.close, mk(a).dec) + (pv ? '|' + ((lb.close - pv) / pv * 100).toFixed(2) : '') : ''; if (t !== clock.px) { clock.px = t; const ch = pv && lb ? (lb.close - pv) / pv * 100 : null; $('#cp-px').innerHTML = lb ? `${C.fmtPx(lb.close, mk(a).dec)}${ch == null ? '' : `<i class="${ch >= 0 ? 'up' : 'dn'}">${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(2)}%</i>`}` : ''; } }
-    for (const c of CELLS) if (c.i < S.n) { const b = c.bars[c.bars.length - 1], sec = tfOf(c).sec, el = $('.cp-cd', c.el); if (!b || c.replay || sec >= 604800) { el.textContent = ''; continue; } const left = Math.round(C.tfEnd(S.cells[c.i].tf, b.time, S.cells[c.i].k) - now); const cdTxt = left > 0 && left <= Math.max(sec, tfOf(c).own && sec >= 86400 ? sec * 2 : 0) ? (left >= 86400 && tfOf(c).own ? Math.floor(left / 86400) + 'd ' + Math.floor(left % 86400 / 3600) + 'h ' : left >= 3600 ? Math.floor(left / 3600) + 'h ' : '') + String(Math.floor(left % 3600 / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0') : ''; if (el.textContent !== cdTxt) el.textContent = cdTxt; }
+    for (const c of CELLS) if (c.i < S.n) { const b = c.bars[c.bars.length - 1], sec = tfOf(c).sec, el = $('.cp-cd', c.el); if (!b || c.replay || C.FUTURES.has(S.cells[c.i].k) || sec >= 604800) { el.textContent = ''; continue; } const left = Math.round(C.tfEnd(S.cells[c.i].tf, b.time, S.cells[c.i].k) - now); const cdTxt = left > 0 && left <= Math.max(sec, tfOf(c).own && sec >= 86400 ? sec * 2 : 0) ? (left >= 86400 && tfOf(c).own ? Math.floor(left / 86400) + 'd ' + Math.floor(left % 86400 / 3600) + 'h ' : left >= 3600 ? Math.floor(left / 3600) + 'h ' : '') + String(Math.floor(left % 3600 / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0') : ''; if (el.textContent !== cdTxt) el.textContent = cdTxt; }
   }
   // the range buttons say which one is in use (6 Dec 2026, round 18): the chart in use keeps the days it was set to until it is moved
   function rngMark() { const c = act(), v = c ? c.rng : null; document.querySelectorAll('#cp-ranges [data-d]').forEach((b) => b.setAttribute('aria-pressed', String(v != null && +b.dataset.d === v))); }
@@ -1255,7 +1266,7 @@
   function saveFile(text, name, type) { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
   function exportCsv() { const c = act(), B = raw(c); if (!B.length) return; saveFile(C.csv(B, mk(c).dec), `${mk(c).label.replace(/\W+/g, '')}-${tfOf(c).l}-${B.length}-candles.csv`, 'text/csv'); note(`${B.length.toLocaleString()} candles saved as a file (times in UTC).`); }
   function openEvidence(anchor) {
-    const c=act(),market=S.cells[c.i].k,label=mk(c).label,f=tfOf(c),requested=C.CRYPTO.has(market)?'Kraken':'OANDA';
+    const c=act(),market=S.cells[c.i].k,label=mk(c).label,f=tfOf(c),requested=C.FUTURES.has(market)?'CNBC':C.CRYPTO.has(market)?'Kraken':'OANDA';
     const reported=FEED.get(market+'|'+C.baseTf(f.id,market))||null;
     const capturedAt=Date.now()/1000, asOf=c.replay?.cutoff??capturedAt;
     const view=raw(c).map(({time,open,high,low,close,volume})=>({time,open,high,low,close,volume}));
@@ -1762,10 +1773,11 @@
   const DRAW_FAMILIES = [
     { id: 'lines', name: 'Lines & channels', tools: ['t','ray','extended','angle','info','h','hr','v','cl','c','reg','flat','disjoint'] },
     { id: 'fib', name: 'Fibonacci & pitchfork', tools: ['f','fe','fibchannel','ft','fbt','gannfan','gannbox','pitchfan','pf','pfi','pfs','pfm'] },
-    { id: 'forecast', name: 'Projection & volume', tools: ['p','w','avp','frvp','b'] },
+    { id: 'forecast', name: 'Projection & volume', tools: ['p','w','avp','frvp','b','cyc'] },
     { id: 'ranges', name: 'Ranges & positions', tools: ['m','pr','dr','lp','sp'] },
-    { id: 'shapes', name: 'Shapes & arrows', tools: ['r','rotbox','o','circle','tri','arc','curve','doublecurve','path','polyline','brush','highlighter','a','arrowmarker','arrowup','arrowdown','xabcd','abcd'] },
-    { id: 'notes', name: 'Text & notes', tools: ['x','pl'] }
+    { id: 'shapes', name: 'Shapes & arrows', tools: ['r','rotbox','o','circle','tri','arc','curve','doublecurve','path','polyline','brush','highlighter','a','arrowmarker','arrowup','arrowdown'] },
+    { id: 'waves', name: 'Patterns & waves', tools: ['xabcd','abcd','ell5','ellabc','elltri'] },
+    { id: 'notes', name: 'Text & notes', tools: ['x','call','pl','img'] }
   ];
   const drawButtons = () => [...document.querySelectorAll('#ms-dr-bar > button:not([data-draw-family])')];
   const drawName = (b) => (b.getAttribute('aria-label') || b.dataset.tip || b.title).split(/[:(]/)[0].trim();

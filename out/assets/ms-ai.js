@@ -30,7 +30,7 @@
   }
   function load() {
     get().then(function (j) { box.textContent = ''; draw(j); box.appendChild(list); box.appendChild(msg);
-      box.appendChild(el('p', 'ms-note', 'Asked from the top down: when one is full or down, the next one answers. They are used by the companion, the desk assistant, the structure assistant, Astraea’s drafts and the trade review. Your trades, balances and accounts are never sent.')); },
+      box.appendChild(el('p', 'ms-note', 'Asked from the top down: when one is full or down, the next one answers. They are used by the companion, the desk assistant, the structure assistant, Astraea’s drafts and the trade review. They get what you type and the desk’s public figures and paper results, never your own accounts, balances or passwords.')); },
     function (e) { box.textContent = ''; box.appendChild(el('p', 'ms-note', e.message)); var b = el('button', 'ms-tbtn', 'Try again'); b.type = 'button'; b.addEventListener('click', load); box.appendChild(b); });
   }
   load();

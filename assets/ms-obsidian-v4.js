@@ -1,8 +1,8 @@
-// Owner-only V4 and V5 data. Load each compressed candle series only when its chart opens.
+// Owner-only Obsidian data. Load each compressed candle series only when its chart opens.
 (function (root) {
   'use strict';
   root.msObsidianV4 = async function (id, version = 4) {
-    const url = (version === 5 ? '/api/evolve?portfolio=v5' : '/api/evolve?portfolio=v4') + (id ? '&chart=' + encodeURIComponent(id) : '');
+    const url = (version === 'X' ? '/api/evolve?portfolio=x' : version === 5 ? '/api/evolve?portfolio=v5' : '/api/evolve?portfolio=v4') + (id ? '&chart=' + encodeURIComponent(id) : '');
     const res = await fetch(url, {cache:'no-store'});
     if (!res.ok) throw Error('Replay unavailable');
     const data = await res.json();

@@ -2293,3 +2293,15 @@ and band width, standard deviation, mass index, accumulation / distribution, Cha
 All in `assets/cp-core.js` (`X` and `IND`), so condition alerts and "Find markets" offer them too, except those that add up from the first candle (`cum`: pivots, A/D,
 Chaikin, PVT). Volume is the feed's tick volume except for coins. The volume ones say so in their name. The formulas are the published ones; compared by hand-worked values
 in `tests/charts-pro.test.mjs`, not against TradingView's own output.
+
+## Charts Pro: On this chart (one list), Elliott waves, time cycles, callouts and pictures (24 Dec 2026)
+The rest of the owner's "do all" list.
+- **On this chart** (the list button on the drawing rail, Alt+L, the right-click menu): the page's indicators above, the market's drawings below. Every row has an eye, one place
+  up, and remove; a drawing also has its lock. A click on an indicator opens its settings; on a drawing it selects it and brings it into view (a hidden one is shown again).
+  The page gives its indicators through `window.msChartItems` (`list`, `act`); the list itself is `openList` in `assets/ms-draw.js`. A drawing's eye is `hid: true` in the drawing,
+  kept with it; `drawingVisible` answers false for it, so it is not painted and cannot be picked. An alert on a hidden line still works.
+- **Six tools** (61 in all, seven groups; the new group is "Patterns & waves"): Elliott impulse, correction and triangle (`ell5`, `ellabc`, `elltri`: the pattern drawing with other
+  names, no ratios, nothing is detected), time cycles (`cyc`: the same number of candles repeated), callout (`call`: words with a pointer), picture (`img`).
+- **A picture** is made small on the device (560 px at most, 60,000 characters, webp) and kept inside the drawing, three a market, because the account copy holds 900 KB in all.
+  Only png, jpeg and webp data are accepted when drawings are read back (`BT.picOf`); an address or an svg is refused.
+- Check: `scripts/audit/charts-pro-on-this-chart.cjs`. Not built: a volume footprint and TPO (they need tick data we do not have), a public community.
