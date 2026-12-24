@@ -1604,3 +1604,12 @@ Tests: `tests/late-reports.test.mjs`.
   the forecast is for Monday 28 December. Entries already in the log are left as they are, and the replay is unchanged.
 - The "Macro composite" driver could read "55% gold-supportive" and still count against gold, because rising real yields with a strong dollar
   overrule its percentage. Its line now says so. The vote itself, the weights and every number are unchanged.
+
+## A dated call counts the close of the day it was made (24 Dec 2026)
+- `resolveCall` (`council/outlook.mjs`) read only the closes after the issue date. A call is made during its issue day, from the close before, and its
+  odds count that day as the first session; the page (`callStatus`) already said "already happened" for it. So "gold closes at or above X on some day"
+  could be reached on the issue day and still be scored as missed. The issue day's close counts now.
+- Measured on the 113 gold calls scored so far: two results differ (both made on 9 Nov 2026: the $4,100 touch happened and was scored false; H1 of that
+  week was scored true though its guard was hit first). The record is append-only, so those two stay as they were scored; calls scored from now on use the
+  corrected rule.
+- Week ahead: the gotobi rule said the demo account runs it. That job opens nothing since 4 Dec 2026, and the line now says so.
