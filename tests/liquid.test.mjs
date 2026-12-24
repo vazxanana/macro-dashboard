@@ -8,7 +8,7 @@ import { injectHead } from '../scripts/pwa.mjs';
 const read = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), J = createRequire(import.meta.url)('../assets/ms-tj.js');
 
 test('every style rule of Liquid needs data-look="liquid"', () => {
-  const css = read('assets/mx-liquid.css').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media[^{]+\{/g, '');
+  const css = read('assets/mx-liquid.css').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})+\s*\}/g, '').replace(/@media[^{]+\{/g, '');
   const sel = [...css.matchAll(/(?:^|\})\s*([^{}]+)\{/g)].map((m) => m[1].trim()); assert.ok(sel.length > 10);
   for (const s of sel) assert.match(s, /^html[^ ,]*\[data-look="liquid"\]/, s);
 });
@@ -55,3 +55,9 @@ test('the broker\'s names find our candles, an unknown one finds none', () => {
   const S = createRequire(import.meta.url)('../api/_oanda.js').SYM; for (const k of new Set([...read('assets/ms-tj.js').matchAll(/const ALIAS = \{([\s\S]*?)\};/g)][0][1].match(/: '([a-z0-9]+)'/g).map((x) => x.slice(3, -1)))) assert.ok(S[k], k);
 });
 test('the journal says plainly what the chart does not know', () => { const s = read('assets/ms-tj.js'); assert.match(s, /The dot is where the trade closed\. Candles:/); assert.match(s, /No candles here for/); assert.equal(J.gradeOf(5)[0], 'A+'); assert.equal(J.gradeOf(null), null); });
+test('the ink and the smoke load with Liquid only, and can be switched off', () => {
+  const fx = read('assets/mx-liquid-fx.js'), look = read('assets/mx-look.js'), css = read('assets/mx-liquid.css'), page = read('market-structure.html');
+  assert.match(look, /mx-liquid-fx\.js/); assert.doesNotMatch(page, /mx-liquid-fx\.js/, 'no page loads it by itself');
+  assert.match(fx, /prefers-reduced-motion/); assert.match(fx, /mxInk/); assert.match(page, /id="ms-pf-ink"/); assert.match(css, /#lq-fx \{[^}]*pointer-events: none/);
+  assert.match(css, /:not\(\.chartc\):not\(:has\(canvas\)\) \{ -webkit-backdrop-filter/, 'no blur on a card that holds a chart');
+});
