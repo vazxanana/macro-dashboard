@@ -42,6 +42,8 @@ const fredFile={...ownerFile,name:'Fred-only fixture.txt',text:'Fred account pri
      }
      return r.fulfill({json:{strategies:[],pine:[],actions:[],revision:0,history:[]}});
     }
+    // the linked page gets its library script late, as on a slow connection
+    if(p==='/assets/companion-library.js'&&page.url().includes('direct'))await new Promise(done=>setTimeout(done,1200));
     if(/^\/assets\/[\w./-]+$/.test(p)&&fs.existsSync('out'+p))return r.fulfill({path:'out'+p});
     return r.fulfill({status:204});
    });

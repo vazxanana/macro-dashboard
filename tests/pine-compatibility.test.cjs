@@ -105,7 +105,7 @@ test('offset scalar HTF request preserves the chart guard and uses only complete
   };
   const full = run(B);
   assert.deepEqual(full[0].slice(0, 12), [null,null,null,null,104,104,104,104,108,108,108,108]);
-  const emaAfterTwoHours = 104 + (108 - 104) * 2 / 3;
+  const emaAfterTwoHours = (104 + 108) / 2;
   const emaAfterThreeHours = emaAfterTwoHours + (112 - emaAfterTwoHours) * 2 / 3;
   assert.ok(Math.abs(full[1][12] - emaAfterThreeHours) < 1e-10);
   assert.deepEqual(run(B.slice(0, 27)), full.map(v => v.slice(0, 27)));

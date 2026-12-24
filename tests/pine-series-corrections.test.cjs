@@ -51,26 +51,30 @@ test('Astraea allows reported chart volume only, with missing data rejected befo
 const HTF=require('../assets/astraea-htf.js');
 const candles=values=>values.map((close,i)=>({time:i*60,open:close,high:close,low:close,close}));
 const run=code=>MS.run('pine','//@version=6\nindicator("seed")\n'+code,candles([2,4,8,16,32,64])).plots.map(p=>p.v);
-test('Pine EMA seeds on the first observation while RMA retains its SMA seed',()=>{
+test('Pine EMA and RMA both start as the average of their first values',()=>{
   const [ema,rma,cross]=run('plot(ta.ema(close,3))\nplot(ta.rma(close,3))\nplot(ta.crossover(close,ta.ema(close,3)))');
-  assert.deepEqual(ema,[2,3,5.5,10.75,21.375,42.6875]);
+  assert.deepEqual(ema.slice(0,2),[null,null]);
+  [14/3,31/3,127/6,511/12].forEach((want,i)=>assert.ok(Math.abs(ema[i+2]-want)<1e-12));
   assert.deepEqual(rma.slice(0,3),[null,null,14/3]);
-  assert.deepEqual(cross,[0,1,0,0,0,0]);
+  // the average exists from the third candle and the price is already above it
+  assert.deepEqual(cross,[0,0,0,0,0,0]);
 });
 test('leading and interior missing values do not become zero samples',()=>{
   const [ema]=run('plot(ta.ema(bar_index == 0 or bar_index == 3 ? na : close,3))');
-  assert.deepEqual(ema,[null,4,6,6,19,41.5]);
+  assert.deepEqual(ema.slice(0,4),[null,null,null,null]);
+  [44/3,118/3].forEach((want,i)=>assert.ok(Math.abs(ema[i+4]-want)<1e-12));
 });
-test('MACD and its signal have valid first-bar values',()=>{
+test('MACD starts with its slow average and the signal after its own length',()=>{
   const [macd,signal,hist]=run('[m,s,h] = ta.macd(close,1,3,3)\nplot(m)\nplot(s)\nplot(h)');
-  assert.deepEqual(macd.slice(0,4),[0,1,2.5,5.25]);
-  assert.deepEqual(signal.slice(0,4),[0,0.5,1.5,3.375]);
-  assert.deepEqual(hist.slice(0,4),[0,0.5,1,1.875]);
+  const eps=(a,b)=>b===null?assert.equal(a,null):assert.ok(Math.abs(a-b)<1e-12,a+" "+b);
+  [null,null,10/3,17/3,65/6].forEach((want,i)=>eps(macd[i],want));
+  [null,null,null,null,119/18].forEach((want,i)=>{eps(signal[i],want);eps(hist[i],want===null?null:65/6-want);});
 });
 test('higher timeframe EMA becomes available only at the first completed bucket',()=>{
   const bars=candles([1,2,3,4,5,8,10,16,20,32]);
   const p=HTF.prepare('indicator("higher")\nplot(request.security(syminfo.tickerid,"2",ta.ema(close,3)))',bars,MS,60);
-  assert.deepEqual(MS.run('pine',p.source,bars,{externalSeries:p.externalSeries}).plots[0].v,[null,2,2,3,3,5.5,5.5,10.75,10.75,21.375]);
+  const got=MS.run('pine',p.source,bars,{externalSeries:p.externalSeries}).plots[0].v;
+  [null,null,null,null,null,14/3,14/3,31/3,31/3,127/6].forEach((want,i)=>want===null?assert.equal(got[i],null):assert.ok(Math.abs(got[i]-want)<1e-12));
 });
 test('5000 bars of reversals preserve one EMA sample and four historical ticks per subsequent bar',()=>{
   const bars=Array.from({length:5000},(_,i)=>({time:i*60,open:100,high:106,low:90,close:101+i%4}));
@@ -87,11 +91,11 @@ plot(ta.ema(close, 10))
 plot(ta.cum(1))`;
   const r=MS.run('pine',src,bars,{baseSec:60,mintick:1,pointValue:1,executionModel:'tradingview-ohlc',scriptFirst:true});
   assert.equal(r.strategy.trades.length,19996);
-  let ema=bars[0].close;
+  let ema=0;
   for(let i=0;i<bars.length;i++){
-    ema+=(bars[i].close-ema)*2/11;
+    if(i<10)ema+=bars[i].close/10;else ema+=(bars[i].close-ema)*2/11;
     assert.equal(r.plots[0].v[i],1+4*i);
-    assert.ok(Math.abs(r.plots[1].v[i]-ema)<1e-10,'EMA at '+i);
+    if(i<9)assert.equal(r.plots[1].v[i],null);else assert.ok(Math.abs(r.plots[1].v[i]-ema)<1e-10,'EMA at '+i);
     assert.equal(r.plots[2].v[i],i+1);
   }
 });

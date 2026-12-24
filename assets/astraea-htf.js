@@ -461,6 +461,37 @@ function contract(bars,options){
 }
 // The indicator library most published scripts import (TradingView/ta), written here from its public description: the same names, the
 // same order of values. A script's own pasted source always wins over it.
+// The average of the values at the same time of the period, over the last periods (ta.relativeVolume and RelativeValue share it).
+const SAME_TIME=`averageBySlot(float source, int length, bool anchor, int began, bool isCumulative) =>
+    var array<int> offsets = array.new_int()
+    var array<float> values = array.new_float()
+    var array<int> starts = array.new_int()
+    var array<int> reads = array.new_int()
+    var float total = 0.0
+    if anchor or array.size(starts) == 0
+        array.push(starts, array.size(offsets))
+        total := 0.0
+        if array.size(starts) > length + 1
+            array.shift(starts)
+        array.clear(reads)
+        for i = 0 to array.size(starts) - 1
+            array.push(reads, array.get(starts, i))
+    total := total + nz(source)
+    int offset = time - began
+    array.push(offsets, offset)
+    array.push(values, isCumulative ? total : source)
+    int periods = array.size(starts) - 1
+    float sum = 0.0
+    if periods >= length
+        for i = 0 to periods - 1
+            int last = array.get(starts, i + 1) - 1
+            int at = array.get(reads, i)
+            while at < last and array.get(offsets, math.min(at + 1, last)) <= offset
+                at := at + 1
+            array.set(reads, i, at)
+            sum := sum + array.get(values, at)
+    periods >= length ? sum / length : na
+`;
 const TA_LIBRARY=`//@version=5
 library("ta")
 export ao(float source = hl2, int shortLength = 5, int longLength = 34) => ta.sma(source, shortLength) - ta.sma(source, longLength)
@@ -515,7 +546,7 @@ export dm(simple int length) =>
     float up = ta.change(high)
     float dn = -ta.change(low)
     [ta.rma(na(up) ? na : up > dn and up > 0 ? up : 0, length), ta.rma(na(dn) ? na : dn > up and dn > 0 ? dn : 0, length)]
-export donchian(int length) => math.avg(ta.lowest(length), ta.highest(length))
+export donchian(int length) => [ta.highest(length), ta.lowest(length), math.avg(ta.highest(length), ta.lowest(length))]
 export eom(simple int length, simple int div = 10000) => ta.sma(div * ta.change(hl2) * (high - low) / volume, length)
 export highestSince(series bool cond, series float source = high) =>
     var float r = na
@@ -531,9 +562,15 @@ export ichimoku(simple int conLength, simple int baseLength, simple int senkouLe
     float s2 = math.avg(ta.lowest(senkouLength), ta.highest(senkouLength))
     [con, bas, math.avg(con, bas), s2]
 export ift(float source) => (math.exp(2 * source) - 1) / (math.exp(2 * source) + 1)
-export relativeVolume(simple int length = 10, simple string anchorTimeframe = "", simple bool isCumulative = false, simple bool adjustRealtime = false) =>
-    float past = ta.sma(volume, length)[1]
-    [volume, past, volume / past]
+${SAME_TIME}export relativeVolume(simple int length = 10, simple string anchorTimeframe = "", simple bool isCumulative = false, simple bool adjustRealtime = false) =>
+    bool fresh = timeframe.change(anchorTimeframe)
+    var float sum = 0.0
+    sum := fresh ? volume : nz(sum[1]) + volume
+    float now = anchorTimeframe == "" or not isCumulative ? volume : sum
+    float plain = ta.sma(volume, length)[1]
+    float slot = averageBySlot(volume, length, fresh, nz(time(anchorTimeframe), time), isCumulative)
+    float past = anchorTimeframe == "" ? plain : slot
+    [now, past, now / past]
 export rms(float source, int length) => math.sqrt(math.sum(math.pow(source, 2), length) / length)
 export rwi(simple int length) =>
     float a = ta.atr(length) * math.sqrt(length)
@@ -633,15 +670,907 @@ export requestVolumeDelta(simple string lowerTimeframe, simple string cumulative
     total := total + run
     [opened, opened + top, opened + low1, total]
 `;
+// Four more libraries that published scripts import often, written here the same way: the public names and the public description, our code.
+const ZIGZAG_LIBRARY=`//@version=6
+library("ZigZag", overlay = true)
+export type Settings
+    float devThreshold = 5.0
+    int depth = 10
+    color lineColor = #2962FF
+    bool extendLast = true
+    bool displayReversalPrice = true
+    bool displayCumulativeVolume = true
+    bool displayReversalPriceChange = true
+    string differencePriceMode = "Absolute"
+    bool draw = true
+    bool allowZigZagOnOneBar = true
+export type Pivot
+    line ln
+    label lb
+    bool isHigh
+    float vol
+    chart.point start
+    chart.point end
+export type ZigZag
+    Settings settings
+    array<Pivot> pivots
+    float sumVol = 0
+    Pivot extend = na
+export newInstance(Settings settings = na) =>
+    Settings used = na(settings) ? Settings.new() : settings
+    ZigZag.new(used, array.new<Pivot>(), 0.0, na)
+export method lastPivot(ZigZag this) =>
+    this.pivots.size() == 0 ? na : this.pivots.last()
+words(Settings s, Pivot p) =>
+    string t = ""
+    if s.displayReversalPrice
+        t += str.tostring(p.end.price, format.mintick)
+    if s.displayReversalPriceChange
+        float gap = p.end.price - p.start.price
+        string size = s.differencePriceMode == "Absolute" ? str.tostring(gap, format.mintick) : str.tostring(gap * 100.0 / p.start.price, format.percent)
+        t += " (" + (gap > 0 ? "+" : "") + size + ")"
+    if s.displayCumulativeVolume
+        t += (t == "" ? "" : "\\n") + str.tostring(p.vol, format.volume)
+    t
+show(Settings s, Pivot p) =>
+    if s.draw
+        bool named = s.displayReversalPrice or s.displayReversalPriceChange or s.displayCumulativeVolume
+        if na(p.ln)
+            p.ln := line.new(p.start, p.end, xloc.bar_time, color = s.lineColor, width = 2)
+        else
+            line.set_first_point(p.ln, p.start)
+            line.set_second_point(p.ln, p.end)
+        if named
+            if na(p.lb)
+                p.lb := label.new(p.end, words(s, p), xloc.bar_time, color = color(na), style = p.isHigh ? label.style_label_down : label.style_label_up, textcolor = s.lineColor)
+            else
+                label.set_point(p.lb, p.end)
+                label.set_text(p.lb, words(s, p))
+    true
+turn(series float source, simple bool isHigh, int length) =>
+    float p = nz(source[length])
+    bool found = bar_index >= length
+    if found
+        for i = 0 to length * 2
+            float other = source[i]
+            if i < length
+                if isHigh ? other > p : other < p
+                    found := false
+                    break
+            if i > length
+                if isHigh ? other >= p : other <= p
+                    found := false
+                    break
+    found ? chart.point.new(time[length], bar_index - length, p) : na
+take(ZigZag this, chart.point at, bool isHigh) =>
+    bool changed = false
+    int count = this.pivots.size()
+    if count == 0
+        Pivot first = Pivot.new(na, na, isHigh, this.sumVol, at, at)
+        this.pivots.push(first)
+        this.sumVol := 0.0
+        changed := true
+    else
+        Pivot last = this.pivots.last()
+        if last.isHigh == isHigh
+            if isHigh ? at.price > last.end.price : at.price < last.end.price
+                if count == 1
+                    last.start := at
+                last.end := at
+                last.vol += this.sumVol
+                this.sumVol := 0.0
+                show(this.settings, last)
+                changed := true
+        else
+            float dev = 100.0 * (at.price - last.end.price) / math.abs(last.end.price)
+            if (isHigh and dev >= this.settings.devThreshold) or (not isHigh and dev <= -this.settings.devThreshold)
+                Pivot next = Pivot.new(na, na, isHigh, this.sumVol, last.end, at)
+                this.sumVol := 0.0
+                show(this.settings, next)
+                this.pivots.push(next)
+                changed := true
+    changed
+export method update(ZigZag this) =>
+    int length = math.max(2, math.floor(this.settings.depth / 2))
+    this.sumVol += nz(volume[length])
+    chart.point top = turn(high, true, length)
+    chart.point bottom = turn(low, false, length)
+    bool changed = false
+    if not na(top)
+        changed := take(this, top, true)
+    if not na(bottom) and (this.settings.allowZigZagOnOneBar or not changed)
+        bool more = take(this, bottom, false)
+        changed := changed or more
+    if this.settings.extendLast and barstate.islast and this.pivots.size() > 0
+        Pivot last = this.pivots.last()
+        bool up = not last.isHigh
+        float edge = up ? high : low
+        chart.point to = chart.point.new(time, bar_index, edge)
+        for i = 0 to length - 1
+            float other = up ? high[i] : low[i]
+            if up ? other > edge : other < edge
+                edge := other
+                to := chart.point.new(time[i], bar_index - i, edge)
+        if na(this.extend)
+            this.extend := Pivot.new(na, na, up, this.sumVol, last.end, to)
+        this.extend.isHigh := up
+        this.extend.start := last.end
+        this.extend.end := to
+        this.extend.vol := this.sumVol
+        show(this.settings, this.extend)
+        changed := true
+    changed
+`;
+const VISIBLE_LIBRARY=`//@version=5
+library("VisibleChart", overlay = true)
+export barIsVisible() => time >= chart.left_visible_bar_time and time <= chart.right_visible_bar_time
+export bars() =>
+    var int count = 0
+    if barIsVisible()
+        count += 1
+    count
+export highBarTime() =>
+    var float top = na
+    var int at = na
+    if barIsVisible() and high >= nz(top, high)
+        top := high
+        at := time
+    at
+export lowBarTime() =>
+    var float bottom = na
+    var int at = na
+    if barIsVisible() and low <= nz(bottom, low)
+        bottom := low
+        at := time
+    at
+export highBarIndex() =>
+    var float top = na
+    var int at = na
+    if barIsVisible() and high >= nz(top, high)
+        top := high
+        at := bar_index
+    at
+export lowBarIndex() =>
+    var float bottom = na
+    var int at = na
+    if barIsVisible() and low <= nz(bottom, low)
+        bottom := low
+        at := bar_index
+    at
+export high() =>
+    var float top = na
+    if barIsVisible() and high >= nz(top, high)
+        top := high
+    top
+export low() =>
+    var float bottom = na
+    if barIsVisible() and low <= nz(bottom, low)
+        bottom := low
+    bottom
+export open() =>
+    var float first = na
+    if time == chart.left_visible_bar_time
+        first := open
+    first
+export close() =>
+    var float last = na
+    if barIsVisible()
+        last := close
+    last
+export volume() =>
+    var float total = 0.0
+    if barIsVisible()
+        total += nz(volume)
+    total
+export ohlcv() =>
+    var float o = na
+    var float h = na
+    var float l = na
+    var float c = na
+    var float v = 0.0
+    if barIsVisible()
+        o := na(o) ? open : o
+        h := math.max(nz(h, high), high)
+        l := math.min(nz(l, low), low)
+        c := close
+        v += nz(volume)
+    [o, h, l, c, v]
+export chartXTimePct(series float pct) => chart.left_visible_bar_time + int((chart.right_visible_bar_time - chart.left_visible_bar_time) * pct / 100)
+export chartYPct(series float pct) =>
+    [o, h, l, c, v] = ohlcv()
+    l + (h - l) * pct / 100
+`;
+const AVERAGES_LIBRARY=`//@version=5
+library("ConditionalAverages")
+export avgWhen(series float source, series bool condition) =>
+    var float total = 0.0
+    var int count = 0
+    if condition and not na(source)
+        total += source
+        count += 1
+    count > 0 ? total / count : na
+export avgWhenLast(series float source, series bool condition, simple int count) =>
+    var array<float> kept = array.new_float()
+    if condition
+        array.push(kept, source)
+        if array.size(kept) > count
+            array.shift(kept)
+    array.avg(kept)
+export avgWhenInLast(series float source, series bool condition, simple int length) =>
+    math.sum(condition ? nz(source) : 0.0, length) / math.sum(condition ? 1 : 0, length)
+export avgSince(series float source, series bool condition) =>
+    var float total = na
+    var int count = 0
+    if condition
+        total := source
+        count := 1
+    else if not na(total)
+        total += source
+        count += 1
+    count > 0 ? total / count : na
+`;
+const ALLTIME_LIBRARY=`//@version=5
+library("AllTimeHighLow")
+export hi(series float source = high) =>
+    var float top = source
+    top := math.max(nz(source, top), nz(top, source))
+    top
+export lo(series float source = low) =>
+    var float bottom = source
+    bottom := math.min(nz(source, bottom), nz(bottom, source))
+    bottom
+`;
+const SERIES_LIBRARY=`//@version=5
+library("getSeries")
+export whenSince(series float src, series bool when, simple int length) =>
+    var array<float> kept = array.new_float()
+    if when
+        array.push(kept, src)
+        if array.size(kept) > length
+            array.shift(kept)
+    kept
+export rollOnTimeWhen(series float src, simple int timeWindow, series bool cond = true, simple int minBars = 1) =>
+    var array<float> kept = array.new_float()
+    var array<int> times = array.new_int()
+    if cond
+        array.push(kept, src)
+        array.push(times, time)
+    while array.size(times) > minBars and time - array.first(times) >= timeWindow
+        array.shift(times)
+        array.shift(kept)
+    kept
+`;
+const RATING_LIBRARY=`//@version=5
+library("TechnicalRating")
+side(series bool buy, series bool sell) => buy ? 1.0 : sell ? -1.0 : 0.0
+against(series float ma) => na(ma) or na(close) ? na : ma == close ? 0.0 : ma < close ? 1.0 : -1.0
+middle(int length) => math.avg(ta.lowest(length), ta.highest(length))
+export calcRatingAll() =>
+    array<float> m = array.new_float()
+    float s10 = ta.sma(close, 10)
+    float s20 = ta.sma(close, 20)
+    float s30 = ta.sma(close, 30)
+    float s50 = ta.sma(close, 50)
+    float s100 = ta.sma(close, 100)
+    float s200 = ta.sma(close, 200)
+    float e10 = ta.ema(close, 10)
+    float e20 = ta.ema(close, 20)
+    float e30 = ta.ema(close, 30)
+    float e50 = ta.ema(close, 50)
+    float e100 = ta.ema(close, 100)
+    float e200 = ta.ema(close, 200)
+    float h9 = ta.hma(close, 9)
+    float vw = ta.vwma(close, 20)
+    float conversion = middle(9)
+    float base = middle(26)
+    float span1 = math.avg(conversion, base)[25]
+    float span2 = middle(52)[25]
+    array.push(m, against(s10))
+    array.push(m, against(s20))
+    array.push(m, against(s30))
+    array.push(m, against(s50))
+    array.push(m, against(s100))
+    array.push(m, against(s200))
+    array.push(m, against(e10))
+    array.push(m, against(e20))
+    array.push(m, against(e30))
+    array.push(m, against(e50))
+    array.push(m, against(e100))
+    array.push(m, against(e200))
+    array.push(m, against(h9))
+    array.push(m, against(vw))
+    bool cloudBuy = span1 > span2 and close > span1 and close > base and conversion > base
+    bool cloudSell = span1 < span2 and close < span2 and close < base and conversion < base
+    array.push(m, na(span1) or na(span2) ? na : side(cloudBuy, cloudSell))
+    float mas = array.avg(m)
+    array<float> o = array.new_float()
+    float trend = ta.ema(close, 50)
+    bool up = close > trend
+    bool down = close < trend
+    float rsi = ta.rsi(close, 14)
+    float k = ta.sma(ta.stoch(close, high, low, 14), 3)
+    float d = ta.sma(k, 3)
+    float cci = ta.cci(close, 20)
+    [plus, minus, adx] = ta.dmi(14, 14)
+    float ao = ta.sma(hl2, 5) - ta.sma(hl2, 34)
+    float mom = ta.mom(close, 10)
+    [macdLine, signalLine, histLine] = ta.macd(close, 12, 26, 9)
+    float rk = ta.sma(ta.stoch(rsi, rsi, rsi, 14), 3)
+    float rd = ta.sma(rk, 3)
+    float wr = ta.wpr(14)
+    float power = ta.ema(close, 13)
+    float bull = high - power
+    float bear = low - power
+    float bp = close - math.min(low, close[1])
+    float tr1 = math.max(high, close[1]) - math.min(low, close[1])
+    float uo = 100.0 * (4.0 * math.sum(bp, 7) / math.sum(tr1, 7) + 2.0 * math.sum(bp, 14) / math.sum(tr1, 14) + math.sum(bp, 28) / math.sum(tr1, 28)) / 7.0
+    array.push(o, na(rsi[1]) ? na : side(rsi < 30 and rsi > rsi[1], rsi > 70 and rsi < rsi[1]))
+    array.push(o, na(d[1]) ? na : side(k < 20 and d < 20 and k > d and k[1] < d[1], k > 80 and d > 80 and k < d and k[1] > d[1]))
+    array.push(o, na(cci[1]) ? na : side(cci < -100 and cci > cci[1], cci > 100 and cci < cci[1]))
+    array.push(o, na(adx) or na(plus[1]) ? na : side(adx > 20 and plus[1] < minus[1] and plus > minus, adx > 20 and plus[1] > minus[1] and plus < minus))
+    array.push(o, na(ao[1]) ? na : side((ao > 0 and ao[1] <= 0) or (ao > 0 and ao[1] > 0 and ao > ao[1] and ao[2] > ao[1]), (ao < 0 and ao[1] >= 0) or (ao < 0 and ao[1] < 0 and ao < ao[1] and ao[2] < ao[1])))
+    array.push(o, na(mom[1]) ? na : side(mom > mom[1], mom < mom[1]))
+    array.push(o, na(signalLine) ? na : side(macdLine > signalLine, macdLine < signalLine))
+    array.push(o, na(rd[1]) ? na : side(down and rk < 20 and rd < 20 and rk > rd and rk[1] < rd[1], up and rk > 80 and rd > 80 and rk < rd and rk[1] > rd[1]))
+    array.push(o, na(wr[1]) ? na : side(wr < -80 and wr > wr[1], wr > -20 and wr < wr[1]))
+    array.push(o, na(bear[1]) ? na : side(up and bear < 0 and bear > bear[1], down and bull > 0 and bull < bull[1]))
+    array.push(o, na(uo) ? na : side(uo > 70, uo < 30))
+    float others = array.avg(o)
+    float total = na(mas) ? others : na(others) ? mas : (mas + others) / 2
+    [total, others, mas]
+export ratingStatus(series float ratingValue, simple float strongBound = 0.5, simple float weakBound = 0.1) =>
+    ratingValue < -strongBound ? "Strong Sell" : ratingValue < -weakBound ? "Sell" : ratingValue > strongBound ? "Strong Buy" : ratingValue > weakBound ? "Buy" : "Neutral"
+export countRising(series float plotValue) =>
+    float size = math.abs(plotValue)
+    var int count = 0
+    count := size == 0 or na(size) ? 0 : size >= nz(size[1]) ? math.min(5, count + 1) : math.max(1, count - 1)
+    count
+`;
+// PineCoders/Time, TradingView/RelativeValue and TradingView/ValueAtTime, written from their published descriptions (24 Dec 2026).
+const TIME_LIBRARY=`//@version=5
+library("Time")
+export secondsSince(series bool cond, series bool resetCond = barstate.isnew) =>
+    varip int began = na
+    if not cond
+        began := na
+    else if na(began) or resetCond
+        began := timenow
+    na(began) ? 0 : int((timenow - began) / 1000)
+export timeFrom(series string from, series int qty, series string units) =>
+    int base = from == "close" ? time_close : from == "now" ? timenow : time
+    int unit = switch units
+        "chart" => timeframe.in_seconds() * 1000
+        "seconds" => 1000
+        "minutes" => 60000
+        "hours" => 3600000
+        "days" => 86400000
+        => 0
+    int months = units == "months" ? qty : units == "years" ? 12 * qty : 0
+    units == "months" or units == "years" ? timestamp(syminfo.timezone, year(base), month(base) + months, dayofmonth(base), hour(base), minute(base), second(base)) : unit == 0 ? na : base + unit * qty
+export formattedNoOfPeriods(series int ms, series string unit = na) =>
+    float size = math.abs(ms)
+    string u = not na(unit) ? unit : size >= 2628003000 ? "months" : size >= 604800000 ? "weeks" : size >= 86400000 ? "days" : size >= 3600000 ? "hours" : size >= 60000 ? "minutes" : "seconds"
+    float one = switch u
+        "seconds" => 1000
+        "minutes" => 60000
+        "hours" => 3600000
+        "days" => 86400000
+        "weeks" => 604800000
+        "months" => 2628003000
+        => na
+    float count = ms / one
+    na(count) ? "" : str.tostring(count, "#.##") + " " + (count < 2 ? str.replace(u, "s", "", u == "seconds" ? 1 : 0) : u)
+export secondsToTfString(series int tfInSeconds, series float mult = 1.0) =>
+    timeframe.from_seconds(int(tfInSeconds * mult))
+export formattedTime(series int timeInMs, series string format = "HH:mm:ss") => str.format_time(timeInMs, format, syminfo.timezone)
+export formattedDate(series int timeInMs, series string format = "yyyy-MM-dd") => str.format_time(timeInMs, format, syminfo.timezone)
+export formattedDay(series int timeInMs, series string format = "EEEE") => str.format_time(timeInMs, format, syminfo.timezone)
+`;
+const RELATIVE_LIBRARY=`//@version=5
+library("RelativeValue")
+${SAME_TIME}export calcCumulativeSeries(series float source, series bool anchor, simple bool adjustRealtime = false) =>
+    var float sum = 0.0
+    sum := anchor ? nz(source) : sum + nz(source)
+    sum
+export averageAtTime(series float source, simple int length, series bool anchor, simple bool isCumulative = true) =>
+    var int began = time
+    if anchor
+        began := time
+    averageBySlot(source, length, anchor, began, isCumulative)
+export averageAtTime(series float source, simple int length, simple string timeframe, simple bool isCumulative = true) =>
+    averageBySlot(source, length, timeframe.change(timeframe), nz(time(timeframe), time), isCumulative)
+`;
+const AT_TIME_LIBRARY=`//@version=6
+library("ValueAtTime")
+export type Data
+    array<int> times
+    array<float> values
+export getArrayFromString(series string str) =>
+    array<string> out = array.new<string>()
+    for part in str.split(str, ",")
+        string clean = str.trim(part)
+        if clean != ""
+            out.push(clean)
+    out
+export periodToTimestamp(series string period, series int referenceTime = time) =>
+    string p = str.upper(period)
+    string unit = p == "YTD" ? p : str.substring(p, str.length(p) - 1)
+    float typed = p == "YTD" ? 1 : str.tonumber(str.substring(p, 0, str.length(p) - 1))
+    int n = na(typed) ? 1 : int(typed)
+    int y = year(referenceTime, syminfo.timezone)
+    int m = month(referenceTime, syminfo.timezone)
+    int back = unit == "Y" ? 12 * n : unit == "M" ? n : 0
+    switch
+        unit == "D" => referenceTime - n * 86400000
+        unit == "W" => referenceTime - n * 604800000
+        unit == "YTD" => timestamp(syminfo.timezone, y, 1, 1, 0, 0, 0)
+        back > 0 => timestamp(syminfo.timezone, y, m - back, dayofmonth(referenceTime, syminfo.timezone), hour(referenceTime, syminfo.timezone), minute(referenceTime, syminfo.timezone), second(referenceTime, syminfo.timezone))
+        => int(na)
+spanOf(int timeOffsetLimit, string timeframeLimit) =>
+    int a = na(timeOffsetLimit) ? 0 : timeOffsetLimit
+    int b = na(timeframeLimit) ? 0 : timeframe.in_seconds(timeframeLimit) * 1000
+    na(timeOffsetLimit) and na(timeframeLimit) ? int(na) : math.max(a, b)
+export collectData(series float source, simple int timeOffsetLimit = na, simple string timeframeLimit = na) =>
+    var Data data = Data.new(array.new<int>(), array.new<float>())
+    data.times.push(time)
+    data.values.push(source)
+    int span = spanOf(timeOffsetLimit, timeframeLimit)
+    if not na(span)
+        while data.times.size() > 2 and data.times.get(1) <= time - span
+            data.times.shift()
+            data.values.shift()
+    data
+closest(Data data, int target) =>
+    float value = na
+    int at = na
+    if data.times.size() > 0 and not na(target)
+        int i = math.max(0, data.times.binary_search_leftmost(target))
+        if i + 1 < data.times.size() and math.abs(data.times.get(i + 1) - target) < math.abs(data.times.get(i) - target)
+            i += 1
+        value := data.values.get(i)
+        at := data.times.get(i)
+    [value, at]
+export method valueAtTime(series Data data, series int timestamp) => closest(data, timestamp)
+export valueAtTime(series float source, series int timestamp, simple int timeOffsetLimit = na, simple string timeframeLimit = na) =>
+    [value, at] = closest(collectData(source, timeOffsetLimit, timeframeLimit), timestamp)
+    [value, at, source]
+export method valueAtTimeOffset(series Data data, series int timeOffset, series int referenceTime = time) => closest(data, referenceTime - timeOffset)
+export valueAtTimeOffset(series float source, series int timeOffset, series int referenceTime = time, simple int timeOffsetLimit = na, simple string timeframeLimit = na) =>
+    [value, at] = closest(collectData(source, timeOffsetLimit, timeframeLimit), referenceTime - timeOffset)
+    [value, at, source]
+export method valueAtPeriodOffset(series Data data, series string period, series int referenceTime = time) => closest(data, periodToTimestamp(period, referenceTime))
+export valueAtPeriodOffset(series float source, series string period, series int referenceTime = time, simple int timeOffsetLimit = na, simple string timeframeLimit = na) =>
+    [value, at] = closest(collectData(source, timeOffsetLimit, timeframeLimit), periodToTimestamp(period, referenceTime))
+    [value, at, source]
+many(Data data, array<int> targets) =>
+    array<float> values = array.new<float>()
+    array<int> times = array.new<int>()
+    for target in targets
+        [value, at] = closest(data, target)
+        values.push(value)
+        times.push(at)
+    [values, times]
+export getDataAtTimes(array<int> timestamps, series float source, simple int timeOffsetLimit = na, simple string timeframeLimit = na) =>
+    [values, times] = many(collectData(source, timeOffsetLimit, timeframeLimit), timestamps)
+    [values, times, source, syminfo.description]
+export getDataAtTimeOffsets(array<int> timeOffsets, series float source, series int referenceTime = time, simple int timeOffsetLimit = na, simple string timeframeLimit = na) =>
+    array<int> targets = array.new<int>()
+    for offset in timeOffsets
+        targets.push(referenceTime - offset)
+    [values, times] = many(collectData(source, timeOffsetLimit, timeframeLimit), targets)
+    [values, times, source, syminfo.description]
+export getDataAtPeriodOffsets(array<string> periods, series float source, series int referenceTime = time, simple int timeOffsetLimit = na, simple string timeframeLimit = na) =>
+    array<int> targets = array.new<int>()
+    for period in periods
+        targets.push(periodToTimestamp(period, referenceTime))
+    [values, times] = many(collectData(source, timeOffsetLimit, timeframeLimit), targets)
+    [values, times, source, syminfo.description]
+`;
+// More libraries many published scripts import (24 Dec 2026), each written from its published description, not from its code. A function whose
+// description does not say what it works out is left out, and a script that reaches one is told so.
+// TradingView/Strategy: exitPercent lost its `when` argument in version 5.
+const strategyLibrary=old=>`//@version=6
+library("Strategy")
+baseOf(float from) => na(from) ? strategy.position_avg_price : from
+export percentToPrice(series float percent, series float from = na) => baseOf(from) * percent / 100
+export percentToTicks(series float percent, series float from = na) => baseOf(from) * percent / 100 / syminfo.mintick
+export percentToCurrency(series float price, series float percent) => price * percent / 100 * syminfo.pointvalue
+export percentProfit(series float exitPrice) => (exitPrice - strategy.position_avg_price) / strategy.position_avg_price * 100 * math.sign(strategy.position_size)
+export priceToTicks(series float price) => price / syminfo.mintick
+export ticksToPrice(series float ticks, series float from = na) => baseOf(from) + ticks * syminfo.mintick
+export ticksToCurrency(series float ticks) => ticks * syminfo.mintick * syminfo.pointvalue
+export ticksToStopLevel(series float ticks) => strategy.position_size == 0 ? float(na) : strategy.position_avg_price - math.sign(strategy.position_size) * ticks * syminfo.mintick
+export ticksToTpLevel(series float ticks) => strategy.position_size == 0 ? float(na) : strategy.position_avg_price + math.sign(strategy.position_size) * ticks * syminfo.mintick
+sizeFor(float distance, float riskPercent) => distance > 0 ? int(math.floor(strategy.equity * riskPercent / 100 / (distance * syminfo.pointvalue))) : int(na)
+export calcPositionSizeByStopLossTicks(series float stopLossTicks, series float riskPercent) => sizeFor(stopLossTicks * syminfo.mintick, riskPercent)
+export calcPositionSizeByStopLossPercent(series float stopLossPercent, series float riskPercent, series float entryPrice = close) => sizeFor(entryPrice * stopLossPercent / 100, riskPercent)
+export exitPercent(series string id = "Exit", series float lossPercent, series float profitPercent, series float qty = na, series float qtyPercent = na, series string comment = na${old?', series bool when = true':''}, series string alertMessage = na) =>
+    if ${old?'when':'true'}
+        strategy.exit(id, loss = percentToTicks(lossPercent), profit = percentToTicks(profitPercent), qty = qty, qty_percent = na(qtyPercent) ? 100 : qtyPercent, comment = comment, alert_message = alertMessage)
+${old?`export exitTicks(series string id = "Exit", series float lossTicks, series float profitTicks, series float qty = na, series float qtyPercent = na, series string comment = na, series bool when = true, series string alertMessage = na) =>
+    if when
+        strategy.exit(id, loss = lossTicks, profit = profitTicks, qty = qty, qty_percent = na(qtyPercent) ? 100 : qtyPercent, comment = comment, alert_message = alertMessage)
+`:''}export closeAllAtEndOfSession(series string comment = na, series string alertMessage = na) =>
+    if session.islastbar and barstate.isconfirmed
+        strategy.close_all(comment = comment, alert_message = alertMessage, immediately = true)
+export closeAtEndOfSession(series string entryId, series string comment = na, series string alertMessage = na) =>
+    if session.islastbar and barstate.isconfirmed
+        strategy.close(entryId, comment = comment, alert_message = alertMessage, immediately = true)
+monthlyReturns() =>
+    var array<float> list = array.new<float>()
+    var float start = strategy.initial_capital
+    if timeframe.change("1M") and bar_index > 0
+        list.push((strategy.equity[1] / start - 1) * 100)
+        start := strategy.equity[1]
+    list
+export sharpeRatio(simple float interestRate = 2.0, series bool forceCalc = false) =>
+    array<float> list = monthlyReturns()
+    var float out = na
+    if (forceCalc or barstate.islast) and list.size() > 1
+        out := (list.avg() - interestRate / 12) / list.stdev()
+    out
+export sortinoRatio(simple float interestRate = 2.0, series bool forceCalc = false) =>
+    array<float> list = monthlyReturns()
+    var float out = na
+    if (forceCalc or barstate.islast) and list.size() > 1
+        float bad = 0.0
+        for r in list
+            bad += math.pow(math.min(0, r - interestRate / 12), 2)
+        out := bad > 0 ? (list.avg() - interestRate / 12) / math.sqrt(bad / list.size()) : na
+    out
+`;
+const RISK_LIBRARY=`//@version=6
+library("RiskMetrics")
+grown(float change, bool fresh) =>
+    var float total = 1.0
+    float ended = total
+    total := (fresh ? 1.0 : total) * (1 + nz(change) / 100)
+    (ended - 1) * 100
+export getPeriodicReturns(series float percentChange, simple int maxPeriods) =>
+    var array<float> list = array.new<float>()
+    bool fresh = timeframe.change("1M") and bar_index > 0
+    float done = grown(percentChange, fresh)
+    if fresh
+        list.push(done)
+        if list.size() > maxPeriods
+            list.shift()
+    list
+export getPeriodicReturns(series float percentChange, series float benchmark, simple int maxPeriods) =>
+    var array<float> list = array.new<float>()
+    bool fresh = timeframe.change("1M") and bar_index > 0
+    float done = grown(percentChange, fresh)
+    float other = grown(benchmark, fresh)
+    if fresh
+        list.push(done - other)
+        if list.size() > maxPeriods
+            list.shift()
+    list
+export method sharpeRatio(array<float> returnsArray, series float annualBenchmark, series bool forceCalc = false, simple int periodsPerYear = na) =>
+    var float out = na
+    if (forceCalc or barstate.islast) and returnsArray.size() > 1
+        out := (returnsArray.avg() - annualBenchmark / nz(periodsPerYear, 12)) / returnsArray.stdev()
+    out
+export method sortinoRatio(array<float> returnsArray, series float annualBenchmark, series bool forceCalc = false, simple int periodsPerYear = na) =>
+    var float out = na
+    if (forceCalc or barstate.islast) and returnsArray.size() > 1
+        float free = annualBenchmark / nz(periodsPerYear, 12)
+        float bad = 0.0
+        for r in returnsArray
+            bad += math.pow(math.min(0, r - free), 2)
+        out := bad > 0 ? (returnsArray.avg() - free) / math.sqrt(bad / returnsArray.size()) : na
+    out
+`;
+// The four kernels are the textbook ones; the candles used are the latest one back to _startAtBar + 1.
+const KERNEL_LIBRARY=`//@version=6
+library("KernelFunctions")
+bell(float i, float len) => math.exp(-i * i / (2 * len * len))
+wave(float i, float len, float period) => math.exp(-2 * math.pow(math.sin(math.pi * i / period), 2) / (len * len))
+export rationalQuadratic(series float _src, simple int _lookback, simple float _relativeWeight, simple int _startAtBar) =>
+    float top = 0.0
+    float weight = 0.0
+    for i = 0 to _startAtBar + 1
+        float w = math.pow(1 + i * i / (2.0 * _relativeWeight * _lookback * _lookback), -_relativeWeight)
+        top += _src[i] * w
+        weight += w
+    top / weight
+export gaussian(series float _src, simple int _lookback, simple int _startAtBar) =>
+    float top = 0.0
+    float weight = 0.0
+    for i = 0 to _startAtBar + 1
+        float w = bell(i, _lookback)
+        top += _src[i] * w
+        weight += w
+    top / weight
+export periodic(series float _src, simple int _lookback, simple int _period, simple int _startAtBar) =>
+    float top = 0.0
+    float weight = 0.0
+    for i = 0 to _startAtBar + 1
+        float w = wave(i, _lookback, _period)
+        top += _src[i] * w
+        weight += w
+    top / weight
+export locallyPeriodic(series float _src, simple int _lookback, simple int _period, simple int _startAtBar) =>
+    float top = 0.0
+    float weight = 0.0
+    for i = 0 to _startAtBar + 1
+        float w = wave(i, _lookback, _period) * bell(i, _lookback)
+        top += _src[i] * w
+        weight += w
+    top / weight
+`;
+const LEARNING_LIBRARY=`//@version=6
+library("MLExtensions")
+export rescale(series float src, series float oldMin, series float oldMax, series float newMin, series float newMax) =>
+    newMin + (newMax - newMin) * (src - oldMin) / math.max(oldMax - oldMin, 1e-10)
+export normalize(series float src, series float min, series float max) =>
+    var float low1 = 1e10
+    var float high1 = -1e10
+    low1 := math.min(nz(src, low1), low1)
+    high1 := math.max(nz(src, high1), high1)
+    min + (max - min) * (src - low1) / math.max(high1 - low1, 1e-10)
+export tanh(series float src) => 1 - 2 / (math.exp(2 * src) + 1)
+export normalizeDeriv(series float src, simple int quadraticMeanLength) =>
+    src / math.sqrt(math.sum(src * src, quadraticMeanLength) / quadraticMeanLength)
+export n_rsi(series float src, simple int n1, simple int n2) => rescale(ta.ema(ta.rsi(src, n1), n2), 0, 100, 0, 1)
+export n_cci(series float src, simple int n1, simple int n2) => normalize(ta.ema(ta.cci(src, n1), n2), 0, 1)
+export n_wt(series float src, simple int n1 = 10, simple int n2 = 11) =>
+    float mid = ta.ema(src, n1)
+    float spread = ta.ema(math.abs(src - mid), n1)
+    float fast = ta.ema((src - mid) / (0.015 * spread), n2)
+    normalize(fast - ta.sma(fast, 4), 0, 1)
+trend(float h, float l, float c, int len) =>
+    float range1 = ta.rma(math.max(h - l, math.abs(h - nz(c[1])), math.abs(l - nz(c[1]))), len)
+    float up = h - nz(h[1])
+    float dn = nz(l[1]) - l
+    float plus = 100 * ta.rma(up > dn ? math.max(up, 0) : 0, len) / range1
+    float minus = 100 * ta.rma(dn > up ? math.max(dn, 0) : 0, len) / range1
+    ta.rma(100 * math.abs(plus - minus) / (plus + minus), len)
+export n_adx(series float highSrc, series float lowSrc, series float closeSrc, simple int n1) => rescale(trend(highSrc, lowSrc, closeSrc, n1), 0, 100, 0, 1)
+export filter_adx(series float src, simple int length, series int adxThreshold, series bool useAdxFilter) =>
+    float strength = trend(high, low, src, length)
+    useAdxFilter ? strength > adxThreshold : true
+export filter_volatility(simple int minLength, simple int maxLength, series bool useVolatilityFilter) =>
+    float recent = ta.atr(minLength)
+    float usual = ta.atr(maxLength)
+    useVolatilityFilter ? recent > usual : true
+`;
+const ZEN_LIBRARY=`//@version=6
+library("ZenLibrary")
+export getDecimals() => int(math.round(-math.log10(syminfo.mintick) + 0.499))
+export truncate(series float number, series int decimalPlaces = 2) =>
+    float k = math.pow(10, decimalPlaces)
+    int(number * k) / k
+export getPipSize(simple int multiplier = 1) =>
+    syminfo.mintick * (multiplier == 1 and (syminfo.type == "forex" or syminfo.type == "crypto" or syminfo.type == "cfd") ? 10 : multiplier)
+export toWhole(series float number) => number / getPipSize()
+export toPips(series float number) => number * getPipSize()
+export getPctChange(series float value1, series float value2, series int lookback) => (value1 - value2[lookback]) / value2[lookback] * 100
+export random(series float minRange = 0, series float maxRange = 1) => math.random(minRange, maxRange)
+export bullFib(series float priceLow, series float priceHigh, series float fibRatio = 0.382) => (priceLow - priceHigh) * fibRatio + priceHigh
+export bearFib(series float priceLow, series float priceHigh, series float fibRatio = 0.382) => (priceHigh - priceLow) * fibRatio + priceLow
+export getMA(simple int length, simple string maType) =>
+    switch str.upper(maType)
+        "EMA" => ta.ema(close, length)
+        "SMA" => ta.sma(close, length)
+        "HMA" => ta.hma(close, length)
+        "WMA" => ta.wma(close, length)
+        "VWMA" => ta.vwma(close, length)
+        "RMA" => ta.rma(close, length)
+        => float(na)
+export barsAboveMA(series int lookback, series float ma) =>
+    int n = 0
+    for i = 1 to lookback
+        n += close[i] > ma[i] ? 1 : 0
+    n
+export barsBelowMA(series int lookback, series float ma) =>
+    int n = 0
+    for i = 1 to lookback
+        n += close[i] < ma[i] ? 1 : 0
+    n
+export barsCrossedMA(series int lookback, series float ma) =>
+    int n = 0
+    for i = 1 to lookback
+        n += open[i] > ma[i] and close[i] < ma[i] or open[i] < ma[i] and close[i] > ma[i] ? 1 : 0
+    n
+export getPullbackBarCount(series int lookback, series int direction) =>
+    int n = 0
+    for i = 1 to lookback
+        n += direction == 1 and close[i] > open[i] or direction == -1 and close[i] < open[i] ? 1 : 0
+    n
+export getBodySize() => math.abs(close - open) / syminfo.mintick
+export getTopWickSize() => (high - math.max(open, close)) / syminfo.mintick
+export getBottomWickSize() => (math.min(open, close) - low) / syminfo.mintick
+export getBodyPercent() => high == low ? 0.0 : math.abs(open - close) / (high - low)
+export isHammer(series float fib = 0.382, series bool colorMatch = false) =>
+    math.min(open, close) >= high - (high - low) * fib and (not colorMatch or close > open)
+export isStar(series float fib = 0.382, series bool colorMatch = false) =>
+    math.max(open, close) <= low + (high - low) * fib and (not colorMatch or close < open)
+export isDoji(series float wickSize = 2, series float bodySize = 0.05) =>
+    float top = high - math.max(open, close)
+    float bottom = math.min(open, close) - low
+    top <= bottom * wickSize and bottom <= top * wickSize and math.abs(close - open) <= (high - low) * bodySize
+export isBullishEC(series float allowance = 0, series float rejectionWickSize = 0, series bool engulfWick = false) =>
+    float body = close - open
+    close[1] <= open[1] and close >= open[1] and open <= close[1] + allowance * syminfo.mintick and (rejectionWickSize == 0 or high - close < body * rejectionWickSize) and (not engulfWick or close > high[1])
+export isBearishEC(series float allowance = 0, series float rejectionWickSize = 0, series bool engulfWick = false) =>
+    float body = open - close
+    close[1] >= open[1] and close <= open[1] and open >= close[1] - allowance * syminfo.mintick and (rejectionWickSize == 0 or close - low < body * rejectionWickSize) and (not engulfWick or close < low[1])
+export isInsideBar() => high < high[1] and low > low[1]
+export isOutsideBar() => high > high[1] and low < low[1]
+export barInSession(simple string sess, simple bool useFilter = true) => not useFilter or not na(time(timeframe.period, sess))
+export barOutSession(simple string sess, simple bool useFilter = true) => not useFilter or na(time(timeframe.period, sess))
+export dateFilter(series int startTime, series int endTime) => time >= startTime and time <= endTime
+export dayFilter(series bool monday, series bool tuesday, series bool wednesday, series bool thursday, series bool friday, series bool saturday, series bool sunday) =>
+    switch dayofweek
+        dayofweek.monday => monday
+        dayofweek.tuesday => tuesday
+        dayofweek.wednesday => wednesday
+        dayofweek.thursday => thursday
+        dayofweek.friday => friday
+        dayofweek.saturday => saturday
+        => sunday
+export atrFilter(series float atrValue, series float maxSize) => high - low <= atrValue * maxSize
+export fillCell(series table tableID, series int column, series int row, series string title, series string value, series color bgcolor, series color txtcolor) =>
+    table.cell(tableID, column, row, title + "\\n" + value, bgcolor = bgcolor, text_color = txtcolor)
+export tradeCount() => strategy.closedtrades
+export isLong() => strategy.position_size > 0
+export isShort() => strategy.position_size < 0
+export isFlat() => strategy.position_size == 0
+export wonTrade() => strategy.wintrades > nz(strategy.wintrades[1])
+export lostTrade() => strategy.losstrades > nz(strategy.losstrades[1])
+export maxDrawdownRealized() =>
+    var float peak = 0.0
+    var float worst = 0.0
+    peak := math.max(peak, strategy.netprofit)
+    worst := math.max(worst, peak - strategy.netprofit)
+    worst
+tally(int side, int result, float ticks) =>
+    var int n = 0
+    var int seen = 0
+    while seen < strategy.closedtrades
+        float size = strategy.closedtrades.size(seen)
+        float gain = strategy.closedtrades.profit(seen)
+        bool even = math.abs(strategy.closedtrades.exit_price(seen) - strategy.closedtrades.entry_price(seen)) <= ticks * syminfo.mintick
+        if (side == 0 or math.sign(size) == side) and (result == 0 or result == 1 and gain > 0 or result == -1 and gain < 0 or result == 2 and even)
+            n += 1
+        seen += 1
+    n
+export longWinCount() => tally(1, 1, 0)
+export shortWinCount() => tally(-1, 1, 0)
+export longLossCount() => tally(1, -1, 0)
+export shortLossCount() => tally(-1, -1, 0)
+export longCount() => tally(1, 0, 0)
+export shortCount() => tally(-1, 0, 0)
+export breakEvenCount(simple float allowanceTicks = 0) => tally(0, 2, allowanceTicks)
+share(int part, int all1) => all1 > 0 ? part / float(all1) * 100 : 0.0
+export longWinPercent() => share(tally(1, 1, 0), tally(1, 0, 0))
+export shortWinPercent() => share(tally(-1, 1, 0), tally(-1, 0, 0))
+export breakEvenPercent(simple float allowanceTicks = 0) => share(tally(0, 2, allowanceTicks), strategy.closedtrades)
+export averageRR() => strategy.grossprofit / strategy.wintrades / (strategy.grossloss / strategy.losstrades)
+export totalPipReturn() =>
+    var float pips = 0.0
+    var int seen = 0
+    while seen < strategy.closedtrades
+        pips += (strategy.closedtrades.exit_price(seen) - strategy.closedtrades.entry_price(seen)) * math.sign(strategy.closedtrades.size(seen))
+        seen += 1
+    toWhole(pips)
+export unitsToLots(series float units) => units / 100000
+`;
+const STRINGS_LIBRARY=`//@version=6
+library("Strings")
+placeOf(string str, string separator, int occurrence) =>
+    int from = 0
+    int at = -1
+    for i = 0 to occurrence
+        int next = str.pos(str.substring(str, from), separator)
+        if na(next)
+            at := -1
+            break
+        at := from + next
+        from := at + str.length(separator)
+    at
+export leftOf(series string str, series string separator, series int occurrence = 0) =>
+    int at = placeOf(str, separator, occurrence)
+    at < 0 ? "" : str.substring(str, 0, at)
+export rightOf(series string str, series string separator, series int occurrence = 0) =>
+    int at = placeOf(str, separator, occurrence)
+    at < 0 ? "" : str.substring(str, at + str.length(separator))
+`;
+// The plain and Heikin-Ashi prices. The "better" Heikin-Ashi ones (hab…) rest on averages the description does not define.
+const SOURCES_LIBRARY=`//@version=6
+library("loxxexpandedsourcetypes")
+leaning(float c, float o, float h, float l) => c > o ? (h + c) / 2 : (l + c) / 2
+extreme(float c, float o, float h, float l) => c > o ? h : c < o ? l : c
+export rclose() => close
+export ropen() => open
+export rhigh() => high
+export rlow() => low
+export rmedian() => hl2
+export rtypical() => hlc3
+export rweighted() => hlcc4
+export raverage() => ohlc4
+export ravemedbody() => (open + close) / 2
+export rtrendb() => leaning(close, open, high, low)
+export rtrendbext() => extreme(close, open, high, low)
+export haclose(series float haclose) => haclose
+export haopen(series float haopen) => haopen
+export hahigh(series float hahigh) => hahigh
+export halow(series float halow) => halow
+export hamedian(series float hamedian) => hamedian
+export hatypical(series float hatypical) => hatypical
+export haweighted(series float haweighted) => haweighted
+export haaverage(series float haweighted) => haweighted
+export haavemedbody(series float haclose, series float haopen) => (haclose + haopen) / 2
+export hatrendb(series float haclose, series float haopen, series float hahigh, series float halow) => leaning(haclose, haopen, hahigh, halow)
+export hatrendbext(series float haclose, series float haopen, series float hahigh, series float halow) => extreme(haclose, haopen, hahigh, halow)
+`;
+// PineCoders/lower_tf: versions 1 and 2 have eight choices, version 3 ten, version 4 on ten with timeframes in seconds.
+const lowerLibrary=version=>`//@version=6
+library("lower_tf")
+near(float seconds) => timeframe.from_seconds(int(math.max(${version<4?60:1}, math.round(seconds))))
+aroundTheClock() => syminfo.type == "forex" or syminfo.type == "crypto" or syminfo.type == "cfd"
+${version<4?`less(int s) => s < 3600 ? "1" : s < 86400 ? "15" : s < 604800 ? "120" : "1D"
+more(int s) => s < 86400 ? "1" : s < 604800 ? "30" : "60"
+very(int s) => "2"
+most(int s) => "1"`:`less(int s) =>
+    bool all1 = aroundTheClock()
+    s <= 60 ? "5S" : s <= 120 ? "10S" : s <= 180 ? "15S" : s <= 300 ? "30S" : s <= 900 ? "1" : s <= 3600 ? "3" : s < 7200 ? "5" : s < 14400 ? "15" : s < 21600 ? "30" : s < 43200 ? (all1 ? "60" : "30") : s < 86400 ? (all1 ? "120" : "30") : s < 604800 ? (all1 ? "720" : "120") : "1D"
+more(int s) =>
+    bool all1 = aroundTheClock()
+    s <= 60 ? "1S" : s <= 120 ? "5S" : s <= 180 ? "10S" : s <= 300 ? "15S" : s <= 900 ? "30S" : s <= 3600 ? "1" : s < 7200 ? "2" : s < 14400 ? "3" : s < 21600 ? "5" : s < 43200 ? (all1 ? "10" : "5") : s < 86400 ? (all1 ? "15" : "5") : s < 604800 ? (all1 ? "120" : "30") : "720"
+very(int s) =>
+    bool all1 = aroundTheClock()
+    s <= 3600 ? "5S" : s <= 7200 ? "15S" : s <= 14400 ? "30S" : s <= 43200 ? (all1 ? "1" : "30S") : s < 86400 ? (all1 ? "2" : "1") : s < 604800 ? (all1 ? "15" : "5") : (all1 ? "60" : "30")
+most(int s) =>
+    bool all1 = aroundTheClock()
+    s <= 3600 ? "1S" : s <= 7200 ? "5S" : s <= 14400 ? "15S" : s <= 43200 ? (all1 ? "30S" : "15S") : s < 86400 ? (all1 ? "1" : "30S") : s < 604800 ? (all1 ? "10" : "3") : (all1 ? "30" : "15")`}
+export ltf(series string userSelection, ${Array.from({length:version<3?8:10},(_,i)=>'simple string choice'+(i+1)).join(', ')}) =>
+    int s = timeframe.in_seconds()
+    switch userSelection
+        choice1 => near(s / 4)
+        choice2 => less(s)
+        choice3 => more(s)
+${version<3?'        choice4 => most(s)':'        choice4 => very(s)\n        choice5 => most(s)'}
+${[12,24,50,100].concat(version<3?[]:[250]).map((n,i)=>`        choice${i+(version<3?5:6)} => near(s / ${n}.0)`).join('\n')}
+        => string(na)
+export ltfStats(array<float> intrabarValues) =>
+    int inside = intrabarValues.size()
+    var int covered = 0
+    var int total = 0
+    covered += inside > 0 ? 1 : 0
+    total += inside
+    [inside, covered, covered > 0 ? total / float(covered) : float(na)]
+`;
+// Looked up with the version first ('TradingView/Strategy/3'), then without
+const OWN_LIBRARIES={'TradingView/Strategy':strategyLibrary(false),'TradingView/Strategy/1':strategyLibrary(true),'TradingView/Strategy/2':strategyLibrary(true),'TradingView/Strategy/3':strategyLibrary(true),'TradingView/Strategy/4':strategyLibrary(true),
+  'TradingView/RiskMetrics':RISK_LIBRARY,'jdehorty/KernelFunctions':KERNEL_LIBRARY,'jdehorty/MLExtensions':LEARNING_LIBRARY,'ZenAndTheArtOfTrading/ZenLibrary':ZEN_LIBRARY,'PineCoders/Strings':STRINGS_LIBRARY,'loxx/loxxexpandedsourcetypes':SOURCES_LIBRARY,
+  'PineCoders/lower_tf':lowerLibrary(5),'PineCoders/lower_tf/1':lowerLibrary(1),'PineCoders/lower_tf/2':lowerLibrary(2),'PineCoders/lower_tf/3':lowerLibrary(3),
+  'PineCoders/Time':TIME_LIBRARY,'TradingView/RelativeValue':RELATIVE_LIBRARY,'TradingView/ValueAtTime':AT_TIME_LIBRARY,'TradingView/ta':TA_LIBRARY,'TradingView/ZigZag':ZIGZAG_LIBRARY,'PineCoders/VisibleChart':VISIBLE_LIBRARY,'PineCoders/ConditionalAverages':AVERAGES_LIBRARY,'PineCoders/AllTimeHighLow':ALLTIME_LIBRARY,'PineCoders/getSeries':SERIES_LIBRARY,'TradingView/TechnicalRating':RATING_LIBRARY};
+// Libraries the member keeps as scripts of their own: 'import someone/Name/3' finds a saved source that declares library("Name").
+// sources is a list of Pine texts. What those libraries import themselves is looked up the same way.
+function savedLibraries(source,sources){
+  const byName=new Map(),out={},queue=[source];
+  for(const text of sources||[]){if(typeof text!=='string')continue;const head=/^[ \t]*library[ \t]*\([ \t\n]*(?:title[ \t]*=[ \t]*)?(["'])([^"'\n]+)\1/m.exec(text);if(head&&!byName.has(head[2]))byName.set(head[2],text);}
+  if(!byName.size)return out;
+  while(queue.length)for(const m of queue.pop().matchAll(/^\s*import\s+(\w[\w-]*\/(\w+)\/\d+)\b/gm))if(byName.has(m[2])&&!Object.hasOwn(out,m[1])&&Object.keys(out).length<16){out[m[1]]=byName.get(m[2]);queue.push(out[m[1]]);}
+  return out;
+}
 function withLibraries(source,given){
   const out={...(given||{})};
-  for(const m of source.matchAll(/^\s*import\s+(TradingView\/ta\/\d+)\b/gm))if(typeof out[m[1]]!=='string'){out[m[1]]=TA_LIBRARY;out[' own']=true;}
-  const own=out[' own'];delete out[' own'];return {sources:out,own:!!own};
+  const own=[];
+  for(const m of source.matchAll(/^\s*import\s+((\w+\/\w+)\/\d+)\b/gm))if(typeof out[m[1]]!=='string'&&Object.hasOwn(OWN_LIBRARIES,m[2])){out[m[1]]=OWN_LIBRARIES[m[1]]||OWN_LIBRARIES[m[2]];if(!own.includes(m[2]))own.push(m[2]);}
+  return {sources:out,own};
 }
 function openOptions(source,bars,baseSec,options){
   const libs=withLibraries(source,options?.librarySources),o=contract(bars,{...options,librarySources:libs.sources}),sym=o.syminfo||syminfoOf(o.market),inputs={...(o.inputs||{})};
   if(o.timeframeInputs)try{for(const spec of inputTimeframes(source)){const label=spec.title?.slice(0,40)||spec.name;if(Object.hasOwn(o.timeframeInputs,spec.name)&&!Object.hasOwn(inputs,label))inputs[label]=o.timeframeInputs[spec.name];}}catch(_){/* a script the field reader cannot follow has no fields to carry over */}
   return {...o,ownLibrary:libs.own,inputs,syminfo:sym,timezone:o.timezone||sym.timezone,baseSec,marketOf,openScripts:true,strictChartSyntax:false,budget:o.budget||3e8};
+}
+// The settings a script declares (input.int(…), …), read by running it on a few made-up candles; a script that stops later still lists the ones above.
+function scriptInputs(source,parser,options){
+  const bars=Array.from({length:12},(_,i)=>({time:1704067200+i*3600,open:100+i%3,high:103,low:98,close:101-i%2,volume:10})),sink=[];
+  try{parser.run('pine',source,bars,{...openOptions(source,bars,3600,{scriptFirst:true,...options}),security:{rows:{}},inputSink:sink,budget:3e6});}catch(_){/* the real run reports it */}
+  return sink;
 }
 const asksForData=source=>/\b(?:indicator|study)\s*\([^\n]*\b(?:timeframe|resolution)\s*=\s*["'][^"']/.test(source)||/\b(?:request\s*\.\s*security(?:_lower_tf)?|security)\s*\(/.test(source);
 function openRequirements(source,bars,parser,baseSec,options){
@@ -679,9 +1608,10 @@ function runScript(source,bars,parser,baseSec,rows,options){
   }
   const notes=result.notes||(result.notes=[]);
   if(result.strategy&&o.assumed.length)notes.push('Contract used: '+o.assumed.join(', ')+', as TradingView has for spot and CFD symbols; amounts are in '+(o.syminfo.currency||'the quote currency')+'.');
-  if(o.ownLibrary)notes.push('TradingView/ta runs from this site’s own version of that library. Paste its source under Pine library dependencies to use the original.');
+  if(o.ownLibrary.length)notes.push(o.ownLibrary.join(' and ')+(o.ownLibrary.length>1?' run':' runs')+' from this site’s own version of '+(o.ownLibrary.length>1?'those libraries':'that library')+'. To use the original, save its source from TradingView as a Pine script of its own.');
+  if(o.ownLibrary.includes('PineCoders/VisibleChart')||/\bchart\s*\.\s*(?:left|right)_visible_bar_time\b/.test(source))notes.push('The visible chart is read as all the candles loaded here, not the part on the screen.');
   if(o.timezone==='America/New_York'&&/\b(?:hour|minute|dayofweek|dayofmonth|session|time\s*\(|timestamp)\b/.test(source))notes.push('Hours and sessions without a timezone are read in New York time, the exchange time TradingView gives these symbols.');
   return result;
 }
-var api={prepare,requirements,openRequirements,runScript,loadRequests,marketOf,syminfoOf,resolveMarket,inputTimeframes};if(typeof module==='object'&&module.exports)module.exports=api;else root.AstraeaHTF=api;
+var api={prepare,requirements,savedLibraries,scriptInputs,openRequirements,runScript,loadRequests,marketOf,syminfoOf,resolveMarket,inputTimeframes};if(typeof module==='object'&&module.exports)module.exports=api;else root.AstraeaHTF=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
