@@ -8,7 +8,7 @@ test('no rule looks a fixed page up through :has(): the page says which one it i
   assert.match(desk, /^<body data-desk>/m); assert.match(read('macro-desk.html'), /^<body data-macro>/m);
 });
 test('no :has() of Home reaches "every child": the browser would restyle the whole page at each change', () => assert.doesNotMatch(desk, /\.hs-home:has\([^{]*\) > \* \{/));
-test('the drawing under the ink or glass companion does not move', () => assert.match(read('assets/companion.css'), /\[data-pet-skin=ink\]\) :is\(\.ac-pet,\.ac-self\) svg \*\{animation:none!important\}/));
+test('the drawing under the ink or glass companion does not move', () => assert.match(read('assets/companion.css'), /\[data-pet-skin=ink\]\) :is\(\.ac-pet,\.ac-self\) svg \*\{animation-play-state:paused!important\}/));
 test('scroll boxes are measured after the frame, and hidden chart panes are not measured', () => {
   assert.match(desk, /requestAnimationFrame\(\(\) => setTimeout\(\(\) => \{ wq = false; wire\(\); \}, 120\)\)/); assert.equal((desk.match(/window\.msPaneOff\(/g) || []).length, 4);
 });

@@ -590,7 +590,7 @@ html body #aureumCompanion #ac-console{
 :is([data-pet-skin=glass],[data-pet-skin=ink]) :is(#hyperionPet,.ac-pet){position:relative;background:none!important;box-shadow:none!important}
 #hyperionPanel:is([data-pet-skin=glass],[data-pet-skin=ink]) #hyperionPet svg,#aureumCompanion:is([data-pet-skin=glass],[data-pet-skin=ink]) :is(.ac-pet,.ac-self) svg{opacity:0!important;animation:none!important}
 /* the drawing under the ink or glass body is not seen, so nothing in it moves: its 88 animations kept every page restyling 60 times a second (25 Dec 2026) */
-#hyperionPanel:is([data-pet-skin=glass],[data-pet-skin=ink]) #hyperionPet svg *,#aureumCompanion:is([data-pet-skin=glass],[data-pet-skin=ink]) :is(.ac-pet,.ac-self) svg *{animation:none!important}
+#hyperionPanel:is([data-pet-skin=glass],[data-pet-skin=ink]) #hyperionPet svg *,#aureumCompanion:is([data-pet-skin=glass],[data-pet-skin=ink]) :is(.ac-pet,.ac-self) svg *{animation-play-state:paused!important}
 #hyperionPanel:is([data-pet-skin=glass],[data-pet-skin=ink]) #hyperionPet::before,#hyperionPanel:is([data-pet-skin=glass],[data-pet-skin=ink]) #hyperionPet::after,#aureumCompanion:is([data-pet-skin=glass],[data-pet-skin=ink]) .ac-pet::before,#aureumCompanion:is([data-pet-skin=glass],[data-pet-skin=ink]) .ac-pet::after{display:none}
 
 /* At rest on a computer the pet waits at the page's edge, half its size and half out of sight, so it covers no text or button (23 Dec 2026).
