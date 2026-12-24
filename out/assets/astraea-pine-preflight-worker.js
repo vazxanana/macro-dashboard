@@ -2478,7 +2478,7 @@ globalThis.window=globalThis;
         case 'request.security':case 'security':case 'request.security_lower_tf':
           if(!opts.openScripts)return MISSING; // the plain runner has no candles of other timeframes to give
           return requestSecurity(c,a,f==='request.security_lower_tf',env);
-        case 'request.currency_rate':if(a(0,'from')===a(1,'to'))return 1;noteOnce('rate','Exchange rates are not requested here, so request.currency_rate reads na.');return null;
+        case 'request.currency_rate':var rateFrom=a(0,'from'),rateTo=a(1,'to');if(rateFrom===rateTo||(opts.openScripts&&(rateFrom===''||rateTo==='')))return 1;noteOnce('rate','Exchange rates are not requested here, so request.currency_rate reads na.');return null;
         case 'request.financial':case 'request.economic':case 'request.dividends':case 'request.earnings':case 'request.splits':case 'request.quandl':case 'request.seed':case 'request.footprint':
           noteOnce('facts','No company or economic figures are available here, so '+f+' reads na.');var shape=f==='request.seed'?c.args[2]||c.named.expression:null;return shape&&shape.k==='tuple'?shape.items.map(()=>null):null;
         case 'syminfo.prefix':case 'syminfo.ticker':{var full=a(0,'symbol');if(typeof full!=='string')return null;var cut=full.indexOf(':');return f==='syminfo.prefix'?cut<0?'':full.slice(0,cut):full.slice(cut+1);}

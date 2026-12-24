@@ -61,6 +61,9 @@ test('the libraries published scripts import most',()=>{
   assert.ok(r.every(x=>x>=-1&&x<=1)&&Math.abs(r[0]-(r[1]+r[2])/2)<1e-9);
   assert.throws(()=>run('import someone/Private/1 as p¶plot(p.f())'),/someone\/Private\/1.*Source code/);
 });
+test('a rate to no currency is no conversion',()=>{
+  assert.deepEqual(last('plot(request.currency_rate(syminfo.currency,""))'),[1]);
+});
 test('what TradingView refuses stays refused, and the plain engine keeps its rules',()=>{
   assert.throws(()=>run('strategy.close("L",when=close>open)','//@version=6\nstrategy("s")\n'),/when/);
   assert.throws(()=>run('plot(nothere)'),/Unknown name/);
