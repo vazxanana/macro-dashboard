@@ -32,26 +32,26 @@ const source=[
 ].join('\n');
 const trace=r=>r.realtimeTrace.map(t=>[t.bar,t.time,t.confirmed,t.values]);
 const expected=[
- [5,300,false,[6,1,104.03125,104,1,0,1,1]],
- [5,300,false,[6,2,106.03125,104,1,0,1,0]],
- [5,300,true,[6,3,103.53125,104,1,1,1,0]],
+ [5,300,false,[6,1,104,104,1,0,1,1]],
+ [5,300,false,[6,2,106,104,1,0,1,0]],
+ [5,300,true,[6,3,103.5,104,1,1,1,0]],
 ];
 test('provisional updates roll back variables and EMA; varip persists until close',()=>{
  const r=MS.run('pine',source,bars,options);
  assert.deepEqual(trace(r),expected);
  assert.deepEqual(r.plots[0].v,[1,2,3,4,5,6]);
  assert.deepEqual(r.plots[1].v,[1,1,1,1,1,3]);
- assert.equal(r.plots[2].v[5],103.53125);
+ assert.equal(r.plots[2].v[5],103.5);
  const historical=MS.run('pine',source,bars,{baseSec:60});
  assert.equal(historical.realtimeTrace,undefined);
  assert.equal(historical.plots[1].v[5],1);
- assert.equal(historical.plots[2].v[5],103.53125);
+ assert.equal(historical.plots[2].v[5],103.5);
 });
 test('unconfirmed final snapshot stays tentative and never mutates chart input',()=>{
  const snapshot=[...realtimeTicks.slice(0,2),{...realtimeTicks[2],confirmed:false}];
  const input=bars.map(x=>Object.freeze({...x}));
  const result=MS.run('pine',source,Object.freeze(input),{...options,realtimeTicks:snapshot});
- assert.deepEqual(trace(result)[2],[5,300,false,[6,3,103.53125,104,1,0,1,0]]);
+ assert.deepEqual(trace(result)[2],[5,300,false,[6,3,103.5,104,1,0,1,0]]);
  assert.deepEqual(input,bars);
 });
 test('rejects malformed, cross-market, and unsupported replay modes',()=>{
@@ -78,11 +78,11 @@ const sequential="//@version=6\nindicator(\"Sequential updates\")\nvar int close
 test('successive realtime candles commit only their closes and preserve prior bar states',()=>{
  const r=MS.run('pine',sequential,extendedBars,{baseSec:60,realtimeBars:[realtimeTicks,nextTicks]});
  assert.deepEqual(trace(r),[
-  [5,300,false,[6,6,1,104.03125,103.0625,1,0,1,1]],
-  [5,300,false,[6,7,2,106.03125,103.0625,1,0,1,1]],
-  [5,300,true,[6,8,3,103.53125,103.0625,1,0,1,1]],
-  [6,360,false,[7,9,1,103.765625,103.53125,0,1,1,0]],
-  [6,360,true,[7,10,2,105.265625,103.53125,0,1,1,0]],
+  [5,300,false,[6,6,1,104,103,1,0,1,1]],
+  [5,300,false,[6,7,2,106,103,1,0,1,1]],
+  [5,300,true,[6,8,3,103.5,103,1,0,1,1]],
+  [6,360,false,[7,9,1,103.75,103.5,0,1,1,0]],
+  [6,360,true,[7,10,2,105.25,103.5,0,1,1,0]],
  ]);
  assert.deepEqual(r.plots[0].v,[1,2,3,4,5,6,7]);
  assert.deepEqual(r.plots[1].v,[1,2,3,4,5,8,10]);

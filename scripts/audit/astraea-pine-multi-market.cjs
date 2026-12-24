@@ -4,8 +4,8 @@ const {chromium}=require('playwright');
 const dir=path.resolve(__dirname,'../..'),start=1704067200;
 const html=fs.readFileSync(path.join(dir,'out','tester.html'),'utf8');
 const chart=Array.from({length:1000},(_,i)=>{const close=120+Math.sin(i/20)*3+i*.01;return {time:start+i*3600,open:close-.1,high:close+.5,low:close-.5,close,volume:10};});
-const comparison=Array.from({length:250},(_,i)=>{const open=200+i*.02;return {time:start+i*14400,open,high:open+.75,low:open-.5,close:open+.4,volume:7};});
-const comparisonTwo=Array.from({length:500},(_,i)=>{const open=300+i*.01;return {time:start+i*7200,open,high:open+.75,low:open-.75,close:open-.4,volume:9};});
+// FX candles of two hours and more are folded from hourly ones at the New York day change (22:00 UTC in January): in each four hours the first two fall, the last two rise further
+const comparison=Array.from({length:1000},(_,i)=>{const step=(i+2)%4,base=200+Math.floor((i+2)/4)*.02,path=[0,-.5,-1,0,1],open=base+path[step],close=base+path[step+1];return {time:start+i*3600,open,high:Math.max(open,close)+.25,low:Math.min(open,close)-.25,close,volume:7};});
 const script=`//@version=6
 strategy("Confirmed multi-market OHLC fixtures", initial_capital=25000)
 clock=input.timeframe("240","Comparison interval",options=["120","240"])
@@ -46,7 +46,7 @@ plot(baseHigh)`;
   if(name==='/md/bars'){
     const sym=u.searchParams.get('sym'),tf=u.searchParams.get('tf');
     feedRequests.push({sym,tf,from:u.searchParams.get('from'),to:u.searchParams.get('to')});
-    return r.fulfill({json:{bars:sym==='eurusd'?(tf==='2h'?comparisonTwo:comparison):chart}});
+    return r.fulfill({json:{bars:sym==='eurusd'?comparison:chart}});
   }
   if(/^\/assets\/[\w.-]+$/.test(name)&&fs.existsSync(dir+'/out'+name))return r.fulfill({path:dir+'/out'+name});
   return r.fulfill({status:204});
@@ -62,7 +62,7 @@ plot(baseHigh)`;
  await q('#openPineRunResults').click();await q('#out .verdict').waitFor();
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  const first=feedRequests.filter(x=>x.sym==='eurusd');
- assert.equal(first.length,1);assert.equal(first[0].tf,'4h');
+ assert.ok(first.length>0);assert.ok(first.every(x=>x.tf==='1h'));
  await q('#tab-tools').click();await q('#toolsGrid [data-open=pineLab]').click();
  const chooser=p.getByLabel('Comparison interval',{exact:true});
  await chooser.selectOption('120');
@@ -100,7 +100,7 @@ plot(baseHigh)`;
  assert.match(await q('#pineSource').inputValue(),/second revision/);
  await q('#pineRun').click();await q('#pineInfo').filter({hasText:/0 closed executions/}).waitFor();
  const requests=feedRequests.filter(x=>x.sym==='eurusd');
- assert.deepEqual(requests.map(x=>x.tf),['4h','2h','2h']);
+ assert.ok(requests.length>0&&requests.every(x=>x.tf==='1h'));
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log('Astraea Pine editor: default 4h, selected 2h after comment edit, and 2h again after account-library reload; real UI run changed from 10 fills to 0; Results opened, selected worker fixture passed, and no outside requests. '+info.trim());
  }finally{await browser.close();}

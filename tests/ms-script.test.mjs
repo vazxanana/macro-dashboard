@@ -17,11 +17,14 @@ const err = (lang, code) => { try { S.run(lang, code, B); return null; } catch (
 // Independent recurrence for Pine. The shared MetaTrader helper starts
 // with an SMA and therefore cannot serve as Pine's warm-up reference.
 function pineEMA(values, length) {
-  let previous = null;
-  return values.map(value => {
-    if (value != null) previous = previous == null ? value : previous + 2 * (value - previous) / (length + 1);
-    return previous;
-  });
+  const out = [], seed = []; let ema = null;
+  for (const v of values) {
+    if (v == null) { out.push(null); continue; }
+    if (ema == null) { seed.push(v); if (seed.length === length) ema = seed.reduce((a, b) => a + b, 0) / length; }
+    else ema += (v - ema) * 2 / (length + 1);
+    out.push(ema);
+  }
+  return out;
 }
 
 test('Pine: the example runs and its lines are the reference averages', () => {
@@ -42,7 +45,7 @@ test('Pine: variables, history, var, if / else, tuples, functions, colours by ba
   assert.ok(Math.abs(o.plots[2].v[399] - (C[399] - C[0])) < 1e-9); assert.equal(o.plots[2].hist, true);
   assert.ok(Array.isArray(o.plots[0].cols)); assert.equal(o.hlines[0].price, 70);
   const f = pineEMA(C, 12), s = pineEMA(C, 26), mc = C.map((_, i) => (f[i] == null || s[i] == null ? null : f[i] - s[i])), sg = pineEMA(mc, 9);
-  assert.ok(near(o.plots[3].v, mc.map((v, i) => v - sg[i])));
+  assert.ok(near(o.plots[3].v, mc.map((v, i) => (v == null || sg[i] == null ? null : v - sg[i]))));
   assert.ok(near(o.plots[4].v, S.M.sma(C, 5).map((v) => (v == null ? null : v * 2))));
   assert.ok(o.plots[5].v.every((v, i) => rsi[i] == null || v === (rsi[i] > 70 ? 1 : rsi[i] < 30 ? -1 : 0)));
   const hh = S.M.hh(B.map((x) => x.high), 10), ll = S.M.ll(B.map((x) => x.low), 10);

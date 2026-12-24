@@ -2220,6 +2220,112 @@ Owner: "i mean be able to place limits sl tp modify etc". Placing a limit with i
 ## Charts Pro: Pine drawings of width 0, and the editor's error told once (24 Dec 2026)
 Owner (a picture of the editor's error): "fix these". The Pine engine refused a drawing width outside 1-10, so a script whose box or line has width 0 (a common way to hide a border) did not run. `penWidth` in `assets/ms-script.js` now takes 0 (nothing drawn: `cp-pine-draw.js` skips the stroke and keeps a box's fill), na (the default, 1) and anything above 10 (capped at 10); a width that is not a number is still an error. In the editor a Pine error is written once, in the console, with "Go to line N" and "Fix with AI" as two equal small buttons; the line above it only says where the check stopped. The docked editor is dark in both themes, so its buttons no longer take a colour from the page: Save (dark theme) and the buttons under the mouse (light theme) could not be read.
 
+## Pine: more published scripts run (24 Dec 2026)
+24 Dec 2026, owner: "now improve the pine to avoid issues so he can run any code and run any indicator and strategy". Measured first: 2,290
+Pine scripts taken from published packages (kept outside the repository, their licences are their own) and 140 scripts that ship with
+TradingView. Before: 569 of the 2,290 stopped. After: 466 stop, and what is left is broken text (a snippet cut off in the middle, other languages),
+scripts TradingView refuses too, and libraries without their source. Of TradingView's own 140, 137 run, each in about 6 seconds or less on 5,000 candles.
+The three left need open interest, volume data in a form this test feed lacks, or a library whose source is not here (TradingView/ValueAtTime).
+- **Reading**: text between three quote marks and text that wraps onto the next line (`pineText`, before the code is split into lines);
+  several statements after `=>`; `chart.point[]`; `var array<bool>` in v6 (it was read as a bool and refused); every published argument
+  name (`PINE_ARGS`).
+- **Values**: sorting text and objects, a slice that is a window on its list, matrix questions and symmetric eigenvalues, `str.format` with
+  lists, number patterns inside words, dates that roll over, `bars_back` of `time()`, a fractional length counted in whole candles as
+  TradingView does, `Type.copy(x)`. **A date in text without a zone was read in the zone of the member's computer; it is UTC now.** `text += …` gave an empty text.
+- **Strategies**: pyramiding above 100, `trail_offset = 0`, an order of zero or less (skipped, with a note), `use_bar_magnifier` without smaller
+  candles (runs on the chart's candles, with a note).
+- **Libraries of our own**, beside TradingView/ta: TradingView/ZigZag, TradingView/TechnicalRating, PineCoders/VisibleChart, ConditionalAverages, AllTimeHighLow and
+  getSeries. Written from their public names, not copied; a pasted source always wins and a note says ours is in use.
+- **na**: reading a list or an object that is na gives na with a note instead of stopping. TradingView stops there.
+- Unchanged: the future is never shown to match a chart; no feed reads na and is named; the plain engine (no `openScripts`) keeps its refusals.
+- **Values checked against bar-by-bar measurements of TradingView** that another open project documents (read, not copied; we have not measured
+  TradingView ourselves). `ta.swma` had wrong weights (now 1, 2, 2, 1). `ta.ema` starts as the average of its first `length` values, so it, MACD, TSI and
+  Keltner draw later and differ on the first candles. `ta.hma` rounds its last length down. Also changed: `ta.wma`, `ta.highest` / `lowest` over
+  gaps, `ta.percentile_linear_interpolation`, `ta.cross` from equal values, flat `ta.stoch` / `ta.cci` (na), `math.round` of negative halves.
+  `ta.rising` / `falling` stay as the reference manual words them, although those measurements read them as every step in a row.
+- **Pasted code**: chat fences, odd spaces, curly quotes and long dashes outside text are read as the plain characters.
+- **Text, lists and dates, checked the same way**: `str.tostring` prints up to ten decimals, rounds a mask half up and drops the minus of a zero; volume is
+  `1.235K`, percent `0.50%`, a matrix one row a line. `str.format` groups thousands, reads quotes, rounds an exact tie to even and shows `{5}` when there is no
+  sixth value. Missing text is empty text, a missing time is 1 Jan 1970, `z` is the zone's short name (EDT, BST), a missing list position is the start or
+  the end. `%` stays rounded down: the user manual says so, although those measurements read it as cut toward zero.
+- **Strategy statistics**: `strategy.max_runup`, `max_runup_percent`, `max_drawdown_percent`, `avg_trade_percent` (and winning / losing) and
+  `opentrades.capital_held` gave nothing or their own name as text; they are worked out now. A trade's own run-up and drawdown follow the price while it was
+  open (the rest of the exit candle no longer counts) and include its entry fee. An unknown `strategy.` name stops the script; a mistyped option
+  (`size.hug`) runs with a note naming the nearest real one. `list.get(1).price := 9` works.
+Cannot run: invite-only scripts, a library without its source, footprint data. Tests: `tests/pine-any-script.test.cjs`.
+
+**Part 5, checked against the whole current manual** (973 complete example scripts; what still stops is made to stop, a fragment, or needs a
+library whose source is not here).
+- **Pine tiles** (`tile.table`, `tile.chart`; new in Pine in December 2026): the engine hands over plain values (`out.tiles`), `assets/cp-tiles.js`
+  draws them in a panel under the charts (sort, column choice, values under the pointer or by the arrow keys, wheel zoom, Hide). It shows the
+  scripts of the chart in use. While it is open the paper account's row waits behind it. Text is always set as text. The strategy tester page
+  does not show tiles.
+- **A list, map, matrix or object from `request.security` is kept as it stood on its candle** (`asItStood`). Before, every candle was given the
+  one final list, so an early candle showed values of later days. Never hand out the live object again.
+- **A request inside an `if` or a loop** is worked out on every candle of its timeframe (`everyBar`), not only where the block ran. One that
+  uses a variable of the block itself still reads what the block gave.
+- **The past of Pine's own names** (`strategy.closedtrades[1]`, `strategy.position_size[1]`) is filled on every candle, also when it is only
+  read inside an `if`; it read empty there.
+- `str.match` with a repeat inside a repeat runs on a bounded matcher (`steadyMatch`); look-ahead and back references in such a pattern
+  are still refused. `aggressor_side` reads na with a note (it needs single ticks).
+- Tests: `tests/pine-tiles.test.cjs`, `scripts/audit/charts-pro-pine-tiles.cjs`.
+
+**Part 6: three more libraries, `x += if`, speed.**
+- Own versions of `PineCoders/Time`, `TradingView/RelativeValue` and `TradingView/ValueAtTime`, written from their published descriptions, not
+  their code. Where those say nothing: a time before the first candle gives the first value; an average needs all its periods; ValueAtTime's
+  `referenceTime` stands before the two limits (a published script calls it so). `secondsSince` needs live ticks and stays 0 here.
+- `ta.relativeVolume` (library `ta`) ignored its anchor and gave a plain average of the last candles. It now averages the same time of each
+  past period, so TradingView's "Relative Volume at Time" shows other, right values. `adjustRealtime` is still ignored.
+- `text += if …` and `n -= switch …` work. A library may have a method and a function of one name.
+- What kind of name a call uses is read once (`kindOf`), not on every candle: long scripts run about a tenth to a quarter faster.
+- Tests: `tests/pine-own-libraries.test.cjs`.
+
+**Part 7: any open library, eight more of our own, and inputs that keep their past** (owner: "load the most libraries you can").
+- **Any open-source library**: saved on Charts Pro as a Pine script of its own, it serves every script that imports that name
+  (`savedLibraries` in `assets/astraea-htf.js`; the user and version in the import are not compared). Astraea finds the same ones and takes plain
+  sources pasted under Pine library dependencies (the JSON map still works). Order: JSON map, pasted, saved, the site's own version.
+  The demo code at the end of a published library is passed over. Nothing is downloaded from TradingView.
+- **Own versions added**, written from the published descriptions: `TradingView/Strategy` (versions 1-4 keep `when`), `TradingView/RiskMetrics`,
+  `jdehorty/KernelFunctions`, `jdehorty/MLExtensions`, `ZenAndTheArtOfTrading/ZenLibrary`, `PineCoders/Strings`, `PineCoders/lower_tf`,
+  `loxx/loxxexpandedsourcetypes`. Left out because the description does not define them: MLExtensions' `regime_filter`, `backtest`, its table and
+  colours; ZenLibrary's position sizing; loxx's `hab…` prices. A script that reaches one stops and says to add the source.
+  Our reading where the text is silent: a kernel uses the latest candle back to `_startAtBar + 1`; ratios use monthly returns in every version.
+- **Wrong before**: `f(source) => … source[5]` inside an `if` read na when the input had no declared type (regression channels drew nothing).
+- `tickerid(prefix, ticker)` of old scripts works, and `ticker.new` with no exchange prefix (crypto) names the chart's own market.
+- Tests: `tests/pine-more-libraries.test.cjs`; `charts-pro-pine-tiles.cjs` and `astraea-curated-strategy.cjs` check it in the browser.
+
+**Part 8: Renko, line break, Kagi and point & figure requests.** `request.security(ticker.renko(…), …)` and its three sisters read normal
+candles before (with a note), so such scripts gave wrong values. `priceCandles` in `assets/ms-script.js` builds them from the closes.
+- A brick or line stands at the end of the candle that completed it; Kagi lines and point & figure columns count once the price has turned.
+  On a higher timeframe `lookahead_on` is ignored for them.
+- A size from the ATR or a percentage is the one known at that candle. TradingView uses today's for the whole past, so levels differ; with
+  "Traditional" sizes they differ only by where the loaded history starts. The run says so in a note.
+- Not built: such candles as the chart itself. Tests: `tests/pine-price-candles.test.cjs` (hand-counted, and a shorter history gives the same past).
+**Part 9: drawings look as the script asked** (owner: "Keep improving Pine"). `assets/ms-script.js` records how a plot is drawn (`plot.look`: style, shape, character,
+place, size, shift, `histbase`, `linestyle`, `show_last`; editors and testers only, `openScripts`) and `assets/cp-pine-draw.js` paints it.
+- **Shapes and characters**: circles, squares, diamonds, flags, arrows, crosses and triangles were plain boxes; a plotted character sat in a coloured box. Both are
+  drawn as themselves, above, below, at a price, or at the top or bottom of the pane. `plotarrow` arrows grow with their value.
+- **Plot styles**: areas, circles, crosses, broken lines and steps, diamonds, dashed lines, and plots shifted by `offset`. A plot the chart has a series for stays with
+  it; another keeps an unseen series (scale, legend) and is painted (`NATIVE`, `painted`). A member's own line style for that plot wins over the script's.
+- **Fills** with two values and two colours are gradients. `bgcolor` / `barcolor` follow their `offset`.
+- **Text**: merged table cells, vertical place in a cell, bold, italic, monospace, wrapped text in boxes, corner labels, outlined text, and the tooltip of a label or
+  table cell while the pointer is on it (`Layer.tipAt`).
+- **`force_overlay`** and `barcolor` reach the price chart from a script with a pane of its own (rows marked `over`, a second layer on the price series).
+- A line to a time after the last candle keeps its distance in candles; it was dropped. Weekend gaps ahead are not counted.
+As on TradingView, a shape `abovebar` in a script's own pane sits at the candle's price and squeezes that pane's scale.
+Values and trades did not change in the local sample scripts. Checked by `tests/pine-draw-shapes.test.cjs` and `scripts/audit/charts-pro-pine-draw.cjs`.
+
+**Part 10: a script's settings on Astraea, and its own number format** (owner: "Keep improving Pine").
+- **Script settings** under the Pine editor (`#pineInputs`, `readPineInputs` in tester.html): every setting the script declares, as a field, in its groups. Before, a
+  value could only be changed in the code. `AstraeaHTF.scriptInputs` reads them by running the script on twelve made-up candles. The values go with the run (`options.inputs`);
+  the source is not edited. A value stays while the code is edited, as long as that setting keeps its type and default. They are saved with the script (`spec.inputs`,
+  `api/tester.js`) and count in the "results are out of date" check. Timeframe choices with a list keep their own fields.
+- **Optimise Pine inputs** reads the same settings and runs each combination the way Run Pine does (worker, other timeframes, libraries). It used the strict engine
+  on literal numbers before. Yes / no settings and lists can be varied too. Trades with no stop are ranked by net money. Apply sets the settings, not the code. Still the training part only.
+- **Charts Pro**: `indicator(format=, precision=)` sets the numbers on the scale and in the legend; `hline` keeps its style and width, `display.none` hides it;
+  `plotcandle` keeps wick and border colours, `plotbar` draws bars; `input.text_area` is a field.
+Checked by `tests/pine-script-settings.test.cjs` and `scripts/audit/astraea-pine-inputs.cjs`.
+
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
 - **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).
