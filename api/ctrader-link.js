@@ -1058,8 +1058,8 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
             live:linkedKind(choice) === 'live', currency:/^[A-Z]{3}$/.test(r.account?.currency||'') ? r.account.currency : null };
           const all = Array.isArray(r.history) ? r.history : [];
           return res.status(200).json({ state:'verified', account, historyComplete:r.historyComplete === true,
-            history:all.filter(h=>/^[0-9]{1,20}$/.test(h.positionId||'')).map(({positionId,symbol,side,lots,entry,exit,closedAt,gross,swap,commission,net})=>
-              ({positionId,symbol,side,lots,entry,exit,closedAt,gross,swap,commission,net})) });
+            history:all.filter(h=>/^[0-9]{1,20}$/.test(h.positionId||'')).map(({positionId,symbol,side,lots,entry,exit,openedAt,closedAt,gross,swap,commission,net})=>
+              ({positionId,symbol,side,lots,entry,exit,openedAt,closedAt,gross,swap,commission,net})) });
         }
         const open = r.open || [], orders = r.orders || [], history = r.history || [];
         const statsComplete = r.historyComplete === true && history.every(h => Number.isFinite(h.net));
@@ -1192,7 +1192,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       const out = (t) => { try { res.write(t); } catch (e) { ac.abort(); } };
       out('retry: 2000\n\n');
       const more = Math.max(0, accounts.length - BALANCE_MAX), hb = setInterval(() => out('event: hb\ndata: 1\n\n'), 15e3);
-      try { await (d.liveStream || liveStream)({ env, WS, accessToken: rec.accessToken, accounts: accounts.slice(0, BALANCE_MAX), signal: ac.signal, life: d.liveLife, emitMs: d.liveEmit, pnlMs: d.livePnl,
+      try { await (d.liveStream || liveStream)({ env, WS, accessToken: rec.accessToken, accounts: accounts.slice(0, BALANCE_MAX), signal: ac.signal, detail: true, life: d.liveLife, emitMs: d.liveEmit, pnlMs: d.livePnl,
         write: (o) => out(`data: ${JSON.stringify({ linked: true, more, ...o })}\n\n`) }); }
       catch (e) { out(`event: error\ndata: ${JSON.stringify({ error: 'the live figures stopped' })}\n\n`); }
       finally { clearInterval(hb); slot(); try { res.end(); } catch (e) {} }

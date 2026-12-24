@@ -22,6 +22,7 @@ cp -r market-structure.html manifest.json app.webmanifest pro.webmanifest sw.js 
 
 cp market-structure.html out/index.html
 node scripts/hoist-styles.mjs out/market-structure.html out/index.html
+node scripts/split-desk.mjs out/index.html out/market-structure.html   # long styles and scripts in files of their own (24 Dec 2026)
 cp edge-lab.html backtest.html macro-desk.html out/
 cp live.html tester.html out/
 cp markets.html out/

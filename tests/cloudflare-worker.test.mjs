@@ -64,8 +64,9 @@ test('cloudflare: every function of api/ is routed', () => {
   assert.ok(fs.existsSync('icons/og-card.png'));
   // The cron secret is sent, and only the 10-minute job is scheduled (17 Nov 2026: the minute price-alert cron is gone).
   const wr = fs.readFileSync('cloudflare/wrangler.jsonc', 'utf8');
-  assert.match(wr, /"crons": \["\*\/10 \* \* \* \*"\]/);
-  assert.doesNotMatch(src, /alert-cron|'\* \* \* \* \*'/);
+  assert.match(wr, /"crons": \["\*\/10 \* \* \* \*", "\* \* \* \* \*"\]/);   // the minute one since 24 Dec 2026: phone notifications alone (api/push.js)
+  assert.match(src, /event\.cron === EVERY_MINUTE\) \{\s*const sent = await push\.run\([\s\S]{0,400}?return;/);
+  assert.doesNotMatch(src, /alert-cron/);
   assert.match(src, /'\*\/10 \* \* \* \*': '\/api\/edge-analyst\?job=scan'/);
   assert.match(src, /Bearer \$\{env\.CRON_SECRET/);
   // No secret in the config file.

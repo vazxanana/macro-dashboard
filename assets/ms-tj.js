@@ -26,7 +26,7 @@
       const k = String(d.positionId), g = by.get(k);
       const lots = +d.lots || 0, ex = +d.exit || 0;
       if (!g) by.set(k, { src: 'ct', key: String(acc.id) + ':' + k, symbol: String(d.symbol || ''), side: d.side, lots, entry: d.entry ?? null, exitW: ex * lots, exitL: ex ? lots : 0, exitLast: d.exit ?? null,
-        net: d.net == null ? null : +d.net, gross: +d.gross || 0, costs: (+d.swap || 0) + (+d.commission || 0), closedAt: d.closedAt, parts: 1,
+        ...(d.openedAt ? { openedAt: d.openedAt } : {}), net: d.net == null ? null : +d.net, gross: +d.gross || 0, costs: (+d.swap || 0) + (+d.commission || 0), closedAt: d.closedAt, parts: 1,
         ccy: (acc.currency && /^[A-Z]{3}$/.test(acc.currency)) ? acc.currency : null, account: acc.login != null ? String(acc.login) : null, live: !!acc.live });
       else {
         g.lots = r2(g.lots + lots); if (ex && lots) { g.exitW += ex * lots; g.exitL += lots; }
@@ -49,7 +49,7 @@
       const s = seen.get(t.key);
       // a trade closed in parts whose first parts are past the broker's 90 days comes back smaller: the saved facts are the whole trade (23 Dec 2026)
       if (s && t.lots != null && +s.lots > +t.lots + 1e-9) continue;
-      if (s) { for (const f of ['symbol', 'side', 'lots', 'entry', 'exit', 'net', 'ccy', 'closedAt', 'account', 'live']) if (t[f] != null) s[f] = t[f]; s.gross = t.gross; s.costs = t.costs; s.parts = t.parts; }
+      if (s) { for (const f of ['symbol', 'side', 'lots', 'entry', 'exit', 'net', 'ccy', 'closedAt', 'openedAt', 'account', 'live']) if (t[f] != null) s[f] = t[f]; s.gross = t.gross; s.costs = t.costs; s.parts = t.parts; }
       else out.push({ ...t, pending: true });
     }
     return out.sort((a, b) => (a.closedAt < b.closedAt ? 1 : -1));
@@ -324,6 +324,13 @@ textarea.tj-in { padding: 10px 12px; min-height: 110px; resize: vertical; line-h
 .tj-todo { font: 600 11px var(--au-font, var(--sans)); color: var(--au-accent, var(--accent)); }
 .tj-empty { padding: 26px 20px; border-radius: 20px; border: 1px dashed var(--au-line-strong, var(--line)); color: var(--au-ink-2, var(--ink-dim)); text-align: center; line-height: 1.55; }
 .tj-empty b { color: var(--au-ink, var(--ink)); font-weight: 500; }
+.tj-learn { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; margin: 26px 0 0; align-items: start; } .tj-learn:empty { display: none; }
+.tj-learn section { padding: 18px; border-radius: 20px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); min-width: 0; }
+.tj-learn h2, .tj-ex h3 { margin: 0 0 8px; font: 600 15px var(--au-font, var(--sans)); color: var(--au-ink, var(--ink)); } .tj-learn p, .tj-ex p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.55; color: var(--au-ink-2, var(--ink-dim)); max-width: 68ch; } .tj-learn p b { color: var(--au-ink, var(--ink)); font-weight: 600; }
+.tj-learn ul { list-style: none; margin: 0; padding: 0; } .tj-learn li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--hz-edge, var(--line)); font-size: 13.5px; } .tj-learn li b { font-weight: 600; font-variant-numeric: tabular-nums; } .tj-learn li small { grid-column: 1 / -1; font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); }
+.tj-ex { margin-top: 16px; } .tj-xr { display: grid; grid-template-columns: minmax(0, 15em) minmax(60px, 1fr) 5.2em; gap: 10px; align-items: center; padding: 5px 0; font-size: 13.5px; color: var(--au-ink, var(--ink)); } .tj-xr.tj-mine { font-weight: 600; } .tj-xr i { display: block; position: relative; height: 10px; border-radius: 5px; background: color-mix(in srgb, currentColor 7%, transparent); }
+.tj-xr i::after { content: ''; position: absolute; inset-block: 0; left: var(--l); width: var(--w); min-width: 2px; border-radius: 5px; background: var(--c); } .tj-xr b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; } .tj-learn .tj-xr { grid-template-columns: minmax(0, 11em) minmax(40px, 1fr) 4.8em; }
+@media (max-width: 640px) { .tj-xr, .tj-learn .tj-xr { grid-template-columns: minmax(0, 1fr) 5.2em; gap: 3px 10px; } .tj-xr i { grid-column: 1 / -1; grid-row: 2; } }
 .tj-brk { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 26px 0 0; }
 .tj-brk section { padding: 16px; border-radius: 20px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); min-width: 0; }
 .tj-brk h2 { margin: 0 0 10px; font: 600 14px var(--au-font, var(--sans)); color: var(--au-ink, var(--ink)); }
@@ -400,6 +407,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   // a new answer (the stream's or the poll's): a change of accounts or open trades redraws, a change of amounts only glides
   function applyBal(d) {
     BAL.data = d; BAL.at = Date.now(); BAL.err = null;
+    root.dispatchEvent(new CustomEvent('ms:bal', { detail: d }));   // Home's open risk (assets/desk-guard.js)
     const sig = JSON.stringify([d.linked, d.more, (d.accounts || []).map((a) => [a.id, a.error || '', a.currency, a.open, a.live, a.login, a.broker])]);
     if (sig !== BAL.sig) { BAL.sig = sig; drawChips(); if (popOpen()) drawPop(); if (J.shown) drawAccs(); }
     else for (const a of d.accounts || []) for (const f of ['b', 'f', 'e']) { const n = NUM.get(a.id + '|' + f); if (n) { n.t = valOf(a, f); if (n.v == null) n.v = n.t; } }
@@ -602,7 +610,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
         <div>Side<div class="tj-seg" id="tj-sd" role="group" aria-label="Side"><button type="button" data-s="">Both</button><button type="button" data-s="buy">Long</button><button type="button" data-s="sell">Short</button></div></div>
         <label for="tj-sym">Market<select class="tj-in" id="tj-sym"><option value="">All markets</option></select></label></div>
       <div id="tj-body"></div>
-      <div class="tj-brk" id="tj-brk"></div></div><div id="tj-page" hidden></div>`;
+      <div class="tj-learn" id="tj-learn"></div><div class="tj-brk" id="tj-brk"></div></div><div id="tj-page" hidden></div>`;
     $('tj-add').addEventListener('click', () => edit(null));
     $('tj-imp').addEventListener('click', () => { if (onLive) { openLiveJournal(LJ.key,true); return; } if (!linked()) { const pw = $('tj-cn-pw'); (pw && !$('tj-cn-pwl').hidden ? pw : $('tj-cn-go')).focus(); return; } importCt(true); });
     $('tj-cn-f')?.addEventListener('submit', (e) => { e.preventDefault(); connect(); });
@@ -712,6 +720,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
       if (grid) lazyMini($('tj-body'));
     }
     const tbl = (title, list, label) => list.length ? `<section><h2>${title}</h2><table><thead><tr><th>${label}</th><th class="n">Trades</th><th class="n">Win rate</th><th class="n">Net</th></tr></thead><tbody>${list.slice(0, 8).map((g) => `<tr><td title="${esc(g.k)}">${esc(g.k)}</td><td class="n">${g.n}</td><td class="n">${g.winRate == null ? '—' : Math.round(g.winRate * 100) + '%'}</td><td class="n tj-amt ${tone(g.net)}">${money(g.net, c, true)}</td></tr>`).join('')}</tbody></table></section>` : '';
+    learn(pool, c);
     $('tj-brk').innerHTML = tbl('By setup', S.bySetup, 'Setup') + tbl('By market', S.bySymbol, 'Market') + tbl('By mood', S.byMood, 'Mood');
   }
 
@@ -750,7 +759,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     }).join('') + '</div>' + (L.length > LIM ? `<p class="tj-msg">The newest ${LIM} ${wk ? 'weeks' : 'days'} are shown.</p>` : '');
   }
 
-  // ── candles around a trade's close (the site's own feed). The broker does not tell us when a trade was opened, so the entry is a price line, not a point in time
+  // ── candles around a trade's close (the site's own feed). The entry is a price line, not a point in time
   const TFS = { '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 }, CAND = new Map();
   function candles(x, tf, back, fwd) {
     const m = mktOf(x.symbol), t = Date.parse(x.closedAt) / 1000, w = TFS[tf]; if (!m || !isFinite(t) || !w) return Promise.resolve(null);
@@ -820,10 +829,11 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
       <div class="tj-box"><div class="tj-sum"><p>Closed ${esc(d.toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}<b>${x.setup ? esc(x.setup) : 'No setup written'}</b></p><b class="tj-amt ${tone(x.net)}">${m1(x.net)}</b></div>
         <dl class="tj-facts"><div><dt class="tj-lab">Entry</dt><dd>${px(x.entry)}</dd></div><div><dt class="tj-lab">Exit</dt><dd>${px(x.exit)}</dd></div><div><dt class="tj-lab">Size</dt><dd>${x.lots ? esc(x.lots) + (+x.lots === 1 ? ' lot' : ' lots') : '—'}</dd></div><div><dt class="tj-lab">Result</dt><dd>${R == null ? '—' : rTxt(R)}</dd></div></dl></div>
       <div class="tj-two"><section class="tj-box" aria-label="About this trade"><div class="tj-tabs"><button type="button" data-tab="stats"${J.tab === 'stats' ? ' aria-current="true"' : ''}>Stats</button><button type="button" data-tab="notes"${J.tab === 'notes' ? ' aria-current="true"' : ''}>Notes</button></div><div id="tj-tp">${body}</div></section>
-      <section class="tj-box" aria-label="Price action"><div class="tj-ch"><h3>Price action</h3>${mktOf(x.symbol) ? `<div class="tj-seg" role="group" aria-label="Candle size">${Object.keys(TFS).map((t) => `<button type="button" data-tf="${t}">${t === '1d' ? 'D' : t}</button>`).join('')}</div>${onLive ? '' : `<a class="tj-soft" href="/pro?s=${mktOf(x.symbol)}">Open in Charts Pro</a>`}` : ''}</div><div class="tj-big" id="tj-big"><em></em></div><p class="tj-cap" id="tj-cap"></p></section></div></article>`;
+      <section class="tj-box" aria-label="Price action"><div class="tj-ch"><h3>Price action</h3>${mktOf(x.symbol) ? `<div class="tj-seg" role="group" aria-label="Candle size">${Object.keys(TFS).map((t) => `<button type="button" data-tf="${t}">${t === '1d' ? 'D' : t}</button>`).join('')}</div>${onLive ? '' : `<a class="tj-soft" href="/pro?s=${mktOf(x.symbol)}">Open in Charts Pro</a>`}` : ''}</div><div class="tj-big" id="tj-big"><em></em></div><p class="tj-cap" id="tj-cap"></p></section></div><section class="tj-box tj-ex" id="tj-ex" aria-label="Exit lab" hidden></section></article>`;
     if (p._h === h) return;
     const keep = p._h && $('tj-big') && p._id === J.open ? $('tj-big') : null; p._h = h; p._id = J.open; p.innerHTML = h;
     if (keep && keep._e === x.entry + '|' + x.exit + '|' + x.stop) { const cap = keep._cap; $('tj-big').replaceWith(keep); $('tj-cap').textContent = cap || ''; tfPress(); } else bigChart(x);
+    exitLab(x);
   }
   const tfPress = () => D.querySelectorAll('#tj-page [data-tf]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tf === J.tf)));
   let bigN = 0;
@@ -841,6 +851,42 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
       el.onpointerleave = () => say(base);
     } catch (e) { if (me === bigN && el.isConnected) { el.innerHTML = '<em>The candles did not load. Pick a candle size to try again.</em>'; cap.textContent = ''; } }
   }
+
+  // ── the exit lab (24 Dec 2026; sums in assets/trade-lab.js): the same entry and first stop, closed ten other ways on the candles that followed
+  const XL = new Map();
+  const canExit = (x) => !!(x.openedAt && mktOf(x.symbol) && rOf(x) != null && Date.parse(x.closedAt) >= Date.parse(x.openedAt));
+  function exitsOf(x) {
+    const L = root.TradeLab, t = Math.floor(Date.parse(x.openedAt) / 1000), s = L.span(t, Date.parse(x.closedAt) / 1000), step = s.tf === '1m' ? 60 : 300, from = Math.ceil((t + 1) / step) * step, to = Math.min(Math.ceil(s.to / step) * step, Math.floor(Date.now() / 60000) * 60);
+    const u = `/md/bars?sym=${mktOf(x.symbol)}&tf=${s.tf}&from=${from}&to=${to}`, k = u + [x.entry, x.exit, x.stop, x.side].join('|');
+    if (!XL.has(k)) XL.set(k, fetch(u, { signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then((j) => L.exits({ side: x.side, entry: x.entry, stop: x.stop, exit: x.exit, t: from }, j.bars || [])).catch((e) => { XL.delete(k); throw e; }));
+    return XL.get(k);
+  }
+  function exitRows(rows, note) {
+    const lo = Math.min(0, ...rows.map((r) => r.R)), hi = Math.max(0, ...rows.map((r) => r.R)), sp = hi - lo || 1, best = Math.max(...rows.map((r) => r.R));
+    return rows.map((r) => `<div class="tj-xr${r.k === 'mine' ? ' tj-mine' : ''}"><span>${esc(r.name)}${r.open ? ' *' : ''}</span><i aria-hidden="true" style="--l:${((Math.min(0, r.R) - lo) / sp * 100).toFixed(1)}%;--w:${(Math.abs(r.R) / sp * 100).toFixed(1)}%;--c:var(${r.R < 0 ? '--sell' : '--buy'})"></i><b class="${tone(r.R)}">${rTxt(r.R).replace(' R', 'R')}</b></div>`).join('') + (rows.some((r) => r.open) ? '<p>* still open at the last candle, counted at its price.</p>' : '') + note(rows.filter((r) => r.R === best));
+  }
+  async function exitLab(x) {
+    const el = $('tj-ex'); if (!el || !root.TradeLab) return; el.hidden = false; const head = '<h3>Exit lab: the same trade, closed another way</h3>', put = (h) => { if (el.isConnected) el.innerHTML = head + h; };
+    if (!canExit(x)) { put(`<p>${rOf(x) == null ? 'Write the stop you started with in the notes of this trade, and its other exits show here.' : x.openedAt ? 'There are no candles here for this market.' : 'The opening time of this trade is not known, so its other exits cannot be worked out.'}</p>`); return; }
+    if (!el._x) put('<p>Replaying the candles…</p>'); el._x = 1;
+    try { const r = await exitsOf(x); put(r ? exitRows(r, (b) => `<p>Best here: ${esc(b[0].name.toLowerCase())}. One trade proves nothing: the Journal's first page has the same table over many of your trades. In R, before costs; inside one candle the stop counts first.</p>`) : '<p>There are too few candles after this entry.</p>'); }
+    catch (e) { put('<p>The candles did not load. Open the trade again to retry.</p>'); }
+  }
+  // ── what the journal shows about its owner: the best setup, what habits cost, is this losing run normal, and the exits over many trades
+  let XA = null, xaBusy = false;
+  function learn(pool, c) {
+    const el = $('tj-learn'), L = root.TradeLab; if (!el || !L) return;
+    const T = pool.filter((x) => x.net != null && isFinite(+x.net) && (x.ccy || '') === (c || '')).map((x) => ({ ...x, R: rOf(x) })), l = L.lessons(T); if (!l) { if (el._h) { el._h = ''; el.innerHTML = ''; } return; }
+    const m = (v) => `<span class="tj-amt ${tone(v)}">${money(r2(v), c, true)}</span>`, tr = (n) => n + (n === 1 ? ' trade' : ' trades'), s = L.streak(T.sort((a, b) => (a.closedAt < b.closedAt ? -1 : 1)).map((x) => +x.net));
+    const b = l.best, can = pool.filter(canExit).slice(0, 20);
+    const h = `<section><h2>Your best setup</h2>${b ? `<p><b>${esc(b.name)}</b> pays most: ${m(b.each)} a trade over ${tr(b.n)}${b.win == null ? '' : `, ${Math.round(b.win * 100)}% won`}${b.R == null ? '' : `, ${rTxt(b.R).replace(' R', 'R')} on average`}.${b.n < 30 ? ' Under 30 trades this can still be luck.' : ''}</p>` : l.near ? `<p>Too early to say. ${esc(l.near.name)} has ${tr(l.near.n)}; ${l.min} of one setup are needed.</p>` : S0(T)}${l.worst ? `<p><b>${esc(l.worst.name)}</b> costs you: ${m(l.worst.each)} a trade over ${tr(l.worst.n)}.</p>` : ''}
+      <h2 style="margin-top:16px">Is this losing run normal?</h2><p>${esc(L.streakLine(s, (v) => money(r2(v), c)))}</p></section>
+      <section><h2>What each mistake cost</h2>${l.costly.length ? `<ul>${l.costly.slice(0, 5).map((k) => `<li><span>${esc(k.name)}</span><b>${m(k.net)}</b><small>${tr(k.n)}, ${m(k.each)} each${k.rest == null ? '' : `; your other trades made ${m(k.rest)} each`}</small></li>`).join('')}</ul>${l.costly.length > 1 ? '<p style="margin-top:8px">One trade can be in more than one line, so do not add them up.</p>' : ''}` : '<p>No habit has cost you money so far, on what is written down. Mark the plan and the mood on each trade: a habit shows from three trades on.</p>'}</section>
+      <section><h2>Would another exit have paid more?</h2>${XA ? exitRows(XA.rows, (q) => `<p>Average a trade over ${tr(XA.n)}, before costs. ${q[0].k === 'mine' ? 'Your own exits did best.' : `Best: ${esc(q[0].name.toLowerCase())}.`} ${XA.n < 30 ? 'Too few trades to change your plan on.' : ''}</p>`) : can.length ? `<p>Your entries and stops, closed ten other ways on the candles that followed.</p><p><button type="button" class="tj-btn" id="tj-xa"${xaBusy ? ' disabled' : ''}>${xaBusy ? 'Replaying…' : `Check my last ${tr(can.length)}`}</button></p>` : '<p>Write the stop you started with on a trade, and its other exits can be replayed here.</p>'}</section>`;
+    if (el._h === h) return; el._h = h; el.innerHTML = h;
+    const go = $('tj-xa'); if (go) go.addEventListener('click', async () => { xaBusy = true; go.disabled = true; go.textContent = 'Replaying…'; const out = []; for (let i = 0; i < can.length; i += 4) out.push(...await Promise.all(can.slice(i, i + 4).map((x) => exitsOf(x).catch(() => null)))); xaBusy = false; XA = L.average(out); if (XA) drawJournal(); else { go.disabled = false; go.textContent = 'The candles did not load. Try again'; } });
+  }
+  const S0 = () => '<p>Write the setup on your trades (the name you give the idea) and the best one shows here.</p>';
 
   function leftOut(S) {
     return [S.other ? `${S.other} trade${S.other === 1 ? '' : 's'} not counted above: ${S.other === 1 ? 'its result is' : 'their results are'} in another currency or ${S.other === 1 ? 'has' : 'have'} none set.` : '',
@@ -868,6 +914,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
         <label class="tj-f"><span>Market</span><input class="tj-in" name="symbol" required maxlength="20" value="${esc(e.symbol || '')}" placeholder="XAUUSD" autocapitalize="characters"></label>
         <fieldset class="tj-f"><legend>Side</legend>${pick('side', [['buy', 'Buy'], ['sell', 'Sell']], e.side)}</fieldset>
         <label class="tj-f"><span>Closed</span><input class="tj-in" name="closedAt" type="datetime-local" required value="${esc(dtl(e.closedAt))}"></label>
+        <label class="tj-f"><span>Opened (for the exit lab)</span><input class="tj-in" name="openedAt" type="datetime-local" value="${esc(dtl(e.openedAt))}"></label>
         <label class="tj-f"><span>Lots</span><input class="tj-in" name="lots" inputmode="decimal" value="${esc(e.lots ?? '')}"></label>
         <label class="tj-f"><span>Entry</span><input class="tj-in" name="entry" inputmode="decimal" value="${esc(e.entry ?? '')}"></label>
         <label class="tj-f"><span>Exit</span><input class="tj-in" name="exit" inputmode="decimal" value="${esc(e.exit ?? '')}"></label>
@@ -895,8 +942,8 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     $('tj-form').addEventListener('submit', async (ev) => {
       ev.preventDefault(); const f = new FormData(ev.target), g = (k) => { const v = f.get(k); return v == null ? '' : String(v).trim(); };
       const num = (k) => { const v = g(k); return v === '' ? null : root.msNum(v, k === 'exit' || k === 'stop' ? root.msNum(g('entry')) || e.entry : null); };
-      const body = man ? { src: 'manual', ...(e.id ? { id: e.id } : {}), symbol: g('symbol'), side: g('side'), closedAt: g('closedAt') ? new Date(g('closedAt')).toISOString() : '', lots: num('lots'), entry: num('entry'), exit: num('exit'), net: num('net'), ccy: g('ccy').toUpperCase() || null }
-        : { src: 'ct', ...(e.id ? { id: e.id } : {}), key: e.key, symbol: e.symbol, side: e.side, closedAt: e.closedAt, lots: e.lots, entry: e.entry, exit: e.exit, net: e.net, ccy: e.ccy, account: e.account, live: !!e.live };
+      const body = man ? { src: 'manual', ...(e.id ? { id: e.id } : {}), symbol: g('symbol'), side: g('side'), closedAt: g('closedAt') ? new Date(g('closedAt')).toISOString() : '', openedAt: g('openedAt') ? new Date(g('openedAt')).toISOString() : null, lots: num('lots'), entry: num('entry'), exit: num('exit'), net: num('net'), ccy: g('ccy').toUpperCase() || null }
+        : { src: 'ct', ...(e.id ? { id: e.id } : {}), key: e.key, symbol: e.symbol, side: e.side, openedAt: e.openedAt || null, closedAt: e.closedAt, lots: e.lots, entry: e.entry, exit: e.exit, net: e.net, ccy: e.ccy, account: e.account, live: !!e.live };
       Object.assign(body, { stop: num('stop'), setup: g('setup'), plan: g('plan') || null, mood: g('mood') || null, rating: g('rating') ? +g('rating') : null, notes: g('notes'), lesson: g('lesson'), tags: g('tags') });
       if (man && (!body.symbol || !body.closedAt)) { $('tj-ferr').textContent = !body.symbol ? 'Enter the market, for example XAUUSD.' : 'Enter when the trade closed.'; return; }
       // a number that cannot be read is said, never dropped: an entry typed as "4050 area" used to be saved as empty

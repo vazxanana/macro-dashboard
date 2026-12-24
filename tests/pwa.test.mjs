@@ -162,8 +162,8 @@ test('kill switch: no fetch handling, every cache of ours deleted', async () => 
   await new Promise((done) => w.on.install({ waitUntil: (p) => p.then(done) }));
   await new Promise((done) => w.on.activate({ waitUntil: (p) => p.then(done) }));
   assert.deepEqual([...w.store.keys()], []);
-  // 17 Nov 2026: price-alert push was removed; the worker has no push or notification handler
-  assert.equal(w.on.push, undefined); assert.equal(w.on.notificationclick, undefined);
+  // 24 Dec 2026: phone notifications are back (api/push.js, tests/push.test.mjs)
+  assert.equal(typeof w.on.push, 'function'); assert.equal(typeof w.on.notificationclick, 'function');
 });
 
 test('buildWorker stamps VERSION and KILL and refuses a worker without them', () => {

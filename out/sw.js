@@ -1,4 +1,4 @@
-// Aureum Desk service worker: installable app and offline page. (Price-alert push notifications were removed on 17 Nov 2026.)
+// Aureum Desk service worker: installable app and offline page. Phone notifications: api/push.js.
 // Safe by design (tests/pwa.test.mjs, CLAUDE.md "Installable app"):
 // - Pages (navigations): network only; when the network fails, the offline page. Pages are never cached, so a deploy shows at once.
 // - /api, /cdata, /md, other origins, non-GET, Range requests: not touched at all (the browser goes to the network as if
@@ -8,7 +8,7 @@
 // - The build (scripts/pwa.mjs) writes VERSION (hash of everything served), so every deploy is a new worker; it takes over at once
 //   (skipWaiting + clients.claim) and deletes the caches of older versions. KILL (build env MX_SW_KILL=1) turns every fetch
 //   rule off and deletes the caches.
-const VERSION = '363b2b0bdaeb';
+const VERSION = '4a85efd2fbed';
 const KILL = false;
 const SHELL = 'mx-shell-' + VERSION;
 const ASSETS = 'mx-assets-' + VERSION;
@@ -107,6 +107,18 @@ self.addEventListener('fetch', (e) => {
   const how = route(e.request, self.location.origin);
   if (how === 'page') e.respondWith(page(e));
   else if (how === 'asset') e.respondWith(asset(e));
+});
+
+// Phone notifications (24 Dec 2026, api/push.js). The message is ours (encrypted to this device by the site); a tap opens a page of this site only.
+self.addEventListener('push', (e) => {
+  let m = {}; try { m = e.data ? e.data.json() : {}; } catch (err) { /* shown with the plain title */ }
+  e.waitUntil(self.registration.showNotification(String(m.title || 'Aureum Desk').slice(0, 100), { body: String(m.body || '').slice(0, 300), tag: String(m.tag || 'desk'), icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: String(m.url || '/') } }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  let u; try { u = new URL((e.notification.data || {}).url || '/', self.location.origin); } catch (err) { u = new URL('/', self.location.origin); }
+  if (u.origin !== self.location.origin) u = new URL('/', self.location.origin);
+  e.waitUntil(self.clients.openWindow(u.href));   // always a window of its own: an open chart is never moved off its page
 });
 
 self.addEventListener('message', (e) => {
