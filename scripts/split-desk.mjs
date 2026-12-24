@@ -16,14 +16,14 @@ export function split(html) {
   const files = {}, end = html.search(/<\/head\s*>/i); if (end < 0) return { html, files };
   let n = 0;
   // the head: runs of <style> with nothing but white space and comments between them. A block with a media attribute stays where it is
-  const TOK = /<!--[\s\S]*?-->|<(script|template)\b[^>]*>[\s\S]*?<\/\1\s*>|<style((?:\s+id="[^"]*")?)\s*>([\s\S]*?)<\/style\s*>|<[a-z][^>]*>|[^<\s][^<]*/gi, head = html.slice(0, end);
+  const TOK = /<!--[\s\S]*?-->|<(script|template)\b[^>]*>[\s\S]*?<\/\1\b[^>]*>|<style((?:\s+id="[^"]*")?)\s*>([\s\S]*?)<\/style\b[^>]*>|<[a-z][^>]*>|[^<\s][^<]*/gi, head = html.slice(0, end);
   const runs = []; let run = null, m;
   while ((m = TOK.exec(head))) { if (m[0].startsWith('<!--')) continue; if (m[3] == null) { run = null; continue; } const own = OWN.has((/id="([^"]*)"/.exec(m[2] || '') || [])[1]); if (!run || own) runs.push(run = { a: m.index, css: [], ids: [], own }); run.b = m.index + m[0].length; run.css.push(m[3]); const id = /id="([^"]*)"/.exec(m[2] || ''); if (id) run.ids.push(id[1]); if (own) run = null; }
   let out = '', at = 0;
   for (const r of runs) { const css = slim(r.css.join('\n')).trim() + '\n'; if (css.length < MIN) continue; const f = `desk-${++n}.css`; files[f] = css; out += head.slice(at, r.a) + `<link rel="stylesheet"${r.own ? ` id="${r.ids[0]}"` : ''} href="/assets/desk/${f}">`; at = r.b; }
   out += head.slice(at);
   // the body: long classic scripts without a type
-  let k = 0; const body = html.slice(end).replace(/<!--[\s\S]*?-->|<script((?:\s+id="[^"]*")?)\s*>([\s\S]*?)<\/script\s*>|<script\b[^>]*>[\s\S]*?<\/script\s*>|<template\b[\s\S]*?<\/template\s*>/gi, (t, id, js) => {
+  let k = 0; const body = html.slice(end).replace(/<!--[\s\S]*?-->|<script((?:\s+id="[^"]*")?)\s*>([\s\S]*?)<\/script\b[^>]*>|<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>|<template\b[\s\S]*?<\/template\s*>/gi, (t, id, js) => {
     if (js == null || js.length < MIN) return t; const name = /id="ms-([^"]*)"/.exec(id || ''), f = name ? `desk-${name[1]}.js` : `desk-part-${++k}.js`; files[f] = js.trim() + '\n'; return `<script${id || ''} src="/assets/desk/${f}"></script>`;
   });
   return { html: out + body, files };

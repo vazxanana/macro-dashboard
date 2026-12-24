@@ -8,7 +8,7 @@ test('every rule and every line of code is kept, in order, and nothing else of t
   const page = hoist(fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8')), { html, files } = split(page);
   // put the files back where their tags are: the page of before, apart from CSS comments and white space
   const back = html.replace(/<link rel="stylesheet"[^>]*href="\/assets\/desk\/([^"]+)">/g, (m, f) => `<style>${files[f]}</style>`).replace(/<script([^>]*?) src="\/assets\/desk\/([^"]+)"><\/script>/g, (m, a, f) => `<script${a}>${files[f]}</script>`);
-  const css = (h) => [...h.slice(0, h.search(/<\/head/i)).matchAll(/<style[^>]*>([\s\S]*?)<\/style\s*>/gi)].map((x) => slim(x[1])).join('').replace(/\s+/g, ''), js = (h) => [...h.slice(h.search(/<\/head/i)).matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)].map((x) => x[1].trim());
+  const css = (h) => [...h.slice(0, h.search(/<\/head/i)).matchAll(/<style[^>]*>([\s\S]*?)<\/style\b[^>]*>/gi)].map((x) => slim(x[1])).join('').replace(/\s+/g, ''), js = (h) => [...h.slice(h.search(/<\/head/i)).matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)].map((x) => x[1].trim());
   assert.equal(css(back), css(page)); assert.deepEqual(js(back), js(page)); assert.equal(back.slice(back.search(/<\/head/i)).replace(/\s+/g, ''), page.slice(page.search(/<\/head/i)).replace(/\s+/g, ''));
   assert.ok(html.length < 450e3, 'the page itself stays small: ' + html.length); assert.ok(Object.keys(files).length <= 26);
   assert.match(html, /<link rel="stylesheet" id="ms-mosha-css" href="\/assets\/desk\//); for (const [f, c] of Object.entries(files)) if (/\.css$/.test(f)) assert.doesNotMatch(c, /url\(\s*(?!["']?(?:data:|#|\/|https:))/, 'an address that depended on the page');
