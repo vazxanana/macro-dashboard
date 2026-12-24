@@ -1871,7 +1871,7 @@
   const drawUsed = (k) => { if (k) ls.set('cp-dr-last', JSON.stringify([k, ...drawRecent().filter((x) => x !== k)].slice(0, 6))); };
   function openDraw(anchor, tab = 'all') {
     const sources = drawButtons(), misc = sources.filter((b) => b.dataset.dt == null), src = (k) => sources.find((b) => b.dataset.dt === k), all = DRAW_FAMILIES.flatMap((g) => g.tools).filter(src), favs = () => all.filter((k) => window.MSDraw?.favourite?.(k));
-    const utilities = misc.map((b) => `<button type="button" data-draw-command="${sources.indexOf(b)}"${b.disabled ? ' disabled' : ''}${b.hasAttribute('aria-pressed') ? ` aria-pressed="${b.getAttribute('aria-pressed')}"` : ''}>${b.querySelector('svg').outerHTML}<span>${esc(drawName(b))}</span></button>`).join('');
+    const utilities = misc.map((b) => `<button type="button" data-draw-command="${sources.indexOf(b)}"${b.disabled ? ' disabled' : ''}${b.hasAttribute('aria-pressed') ? ` aria-pressed="${b.getAttribute('aria-pressed') === 'true'}"` : ''}>${b.querySelector('svg').outerHTML}<span>${esc(drawName(b))}</span></button>`).join('');
     const sect = (name, tools) => tools.length ? `<section class="cp-draw-section"><h4>${name}<small>${tools.length}</small></h4><div class="cp-draw-list">${drawingRows({ tools }, sources, true)}</div></section>` : '';
     const quick = (name, tools) => tools.length ? `<section class="cp-draw-quick"><h4>${name}</h4><div>${tools.map((k) => `<button type="button" data-draw-quick="${k}">${src(k).querySelector('svg').outerHTML}<span>${esc(drawName(src(k)))}</span></button>`).join('')}</div></section>` : '';
     const tabs = [['all', 'All'], ['fav', '★ Favourites'], ...DRAW_FAMILIES.map((g) => [g.id, g.name])];
