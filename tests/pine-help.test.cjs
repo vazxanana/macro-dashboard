@@ -4,7 +4,8 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const P=require('../assets/pine-help.js'),H=require('../assets/astraea-htf.js'),M=require('../assets/ms-script.js');
 const B=Array.from({length:60},(_,i)=>({time:1700006400+i*3600,open:100+i%7,high:104+i%7,low:98+i%5,close:101+i%6,volume:10+i}));
 const run=code=>H.runScript(code,B,M,3600,{},{scriptFirst:true,openScripts:true,market:'xau',mintick:.01});
-const at=(s,all)=>{const p=s.indexOf('|');return P.suggest(s.replace('|',''),p,all);},names=(s,all)=>(at(s,all)?.items||[]).map(q=>q.n),sig=s=>P.signature(s.replace('|',''),s.indexOf('|'));
+// the caret (or a selection) is written as | in the samples
+const cut=(s)=>{const [a,b,c]=s.split('|');return {src:a+b+(c??''),a:a.length,b:a.length+(c===undefined?0:b.length)};},at=(s,all)=>{const q=cut(s);return P.suggest(q.src,q.a,all);},names=(s,all)=>(at(s,all)?.items||[]).map(q=>q.n),sig=s=>{const q=cut(s);return P.signature(q.src,q.a);};
 
 // an argument that fits each parameter's name
 const ARG={title:'"t"',series:'close',source:'close',source1:'close',source2:'open',condition:'close>open',length:'5',number:'1.5',number0:'1',number1:'2',high:'high',low:'low',open:'open',close:'close',price:'100',color:'color.red',message:'"m"',id:'"L"',direction:'strategy.long',
@@ -34,7 +35,7 @@ test('the help line follows the caret',()=>{
   assert.equal(sig('plot(ta.ema(close, |').n,'ta.ema');assert.equal(sig('plot(ta.ema(close, |').at,1);assert.equal(sig('plot(ta.ema(close, 5), |').n,'plot');assert.equal(sig('plot(ta.ema(close, 5), |').at,1);
   assert.equal(sig('plot(close, color=|').at,2);assert.equal(sig('plot("a,b", |').at,1);assert.equal(sig('x = 1 + |'),null);assert.equal(sig('f(a, len) =>\n    a\nf(1, |').params[1],'len');assert.equal(sig('math.max(1,2,3,|').at,2);
 });
-const key=(f,s,...m)=>{const a=s.indexOf('|'),t=s.replace('|',''),b=t.indexOf('|')<0?a:t.indexOf('|'),src=t.replace('|',''),q=f(src,a,b,...m),out=src.slice(0,q.from)+q.put+src.slice(q.to);return q.a===q.b?out.slice(0,q.a)+'|'+out.slice(q.a):out.slice(0,q.a)+'|'+out.slice(q.a,q.b)+'|'+out.slice(q.b);};
+const key=(f,s,...m)=>{const {src,a,b}=cut(s),q=f(src,a,b,...m),out=src.slice(0,q.from)+q.put+src.slice(q.to);return q.a===q.b?out.slice(0,q.a)+'|'+out.slice(q.a):out.slice(0,q.a)+'|'+out.slice(q.a,q.b)+'|'+out.slice(q.b);};
 test('a writing mistake is found with its line and the name probably meant; market matters are left to the run',()=>{
   const f=s=>{const src='//@version=6\nindicator("x")\n'+s;return P.fault(src,H.writingFault(src,M,{market:'xau'}));};
   assert.deepEqual(f('plot(clsoe)'),{line:3,message:'Unknown name "clsoe"',word:'clsoe',to:'close'});assert.equal(f('x = ta.emaa(close, 5)\nplot(x)').to,'ta.ema');assert.equal(f('fastLine = 1\nplot(fastLin)').to,'fastLine');
