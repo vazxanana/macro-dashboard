@@ -10,6 +10,7 @@
 //     seen before the release and never edited; the print is attached once.
 // No imports but the JSON helpers; pure functions with the clock handed in. A plan and a record: no rule, size, call or trade
 // reads either, a tested fact is quoted with its study and its n, and nothing here is advice or a forecast.
+import { printed1 } from './redfolder.mjs';
 import { readJson, writeIfChanged } from './jsonio.mjs';
 
 // Tested facts quoted on the cards. Constants so a bundle needs no study file; tests/game-plan.test.mjs compares each with the
@@ -131,14 +132,17 @@ export function capture(prev, wa, hd, now) {
   return out;
 }
 // Attach the first print once (the nowcast file's "Actual" for the month and series), with each captured source's miss.
-export function resolve(records, hd, now) {
+const exactOf = (x, print) => Object.fromEntries(FIELDS.filter((k) => x[k] != null).map((k) => [k, Math.abs(r1(x[k]) - print) < 1e-9]));
+// `rel`: see prep-record.mjs resolve (a second decimal of 5 is settled by the index)
+export function resolve(records, hd, now, rel = null) {
   const N = hd && hd.nowcast && Array.isArray(hd.nowcast.months) ? hd.nowcast.months : [];
   return listOf(records).map((x) => {
+    if (x && Number.isFinite(x.actual) && x.month) { const print = printed1(x.actual, rel, x.type, x.core, x.month); return rel && print !== x.print && Math.abs(print - x.print) < 0.11 ? { ...x, print, exact: exactOf(x, print) } : x; }
     if (!x || x.actual != null || !SCORED[x.type] || !(now >= x.t)) return x;
     const m = N.find((y) => y && y.month === x.month), a = m && m.actual ? m.actual[SCORED[x.type][x.core ? 1 : 0]] : null;
     if (a == null || !Number.isFinite(a)) return x;
-    const print = r1(a), err = {}, exact = {};
-    for (const k of FIELDS) if (x[k] != null) { err[k] = Math.round(Math.abs(x[k] - a) * 1000) / 1000; exact[k] = Math.abs(r1(x[k]) - print) < 1e-9; }
+    const print = printed1(a, rel, x.type, x.core, x.month), err = {}, exact = exactOf(x, print);
+    for (const k of FIELDS) if (x[k] != null) { err[k] = Math.round(Math.abs(x[k] - a) * 1000) / 1000; }
     const best = Object.keys(err).length >= 2 ? Object.keys(err).filter((k) => err[k] <= Math.min(...Object.values(err)) + 1e-9) : [];
     return { ...x, actual: a, print, err, exact, closest: best.length === 1 ? best[0] : best.length ? 'tie' : null, resolvedAt: iso(now) };
   });
@@ -159,11 +163,11 @@ export function score(records) {
   return out;
 }
 // The file step: resolve, capture, write only on a change; a file that does not parse is never overwritten.
-export function updateFile(file, wa, hd, now) {
+export function updateFile(file, wa, hd, now, rel = null) {
   const f = readJson(file, null);
   if (f.state === 'corrupt') return { error: `the file does not parse (${f.error}); left as it is, nothing recorded` };
   if (f.state === 'ok' && !Array.isArray(f.value) && !(f.value && Array.isArray(f.value.records))) return { error: 'the file has no records list; left as it is, nothing recorded' };
-  const records = capture(resolve(f.value, hd, now), wa, hd, now);
+  const records = capture(resolve(f.value, hd, now, rel), wa, hd, now);
   const written = (f.state === 'ok' || records.length > 0) && writeIfChanged(file, JSON.stringify({ v: 1, label: LABEL, records }, null, 1));
   return { score: score(records), records, written };
 }

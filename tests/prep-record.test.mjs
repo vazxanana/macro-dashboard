@@ -129,12 +129,13 @@ test('wiring: the veteran runs it after the Week ahead, data health lists the fi
   const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
   const vet = rd('council/veteran.mjs');
   assert.match(vet, /import \{ updateFile as prepUpdate \} from '\.\/prep-record\.mjs'/);
-  const i = vet.indexOf('const WA = weekAhead('), j = vet.indexOf("prepUpdate(path.join(M, 'prep-record.json'), WA, hd, now)"), k = vet.indexOf("w('week-ahead.json', WA)");
+  const i = vet.indexOf('const WA = weekAhead('), j = vet.indexOf("prepUpdate(path.join(M, 'prep-record.json'), WA, hd, now, cache && cache.release)"), k = vet.indexOf("w('week-ahead.json', WA)");
   assert.ok(i > 0 && j > i && k > j, 'week ahead built, then the record, then the plan written');
   assert.match(vet, /WA\.prepRecord = PR\.score/);
   assert.match(rd('council/datahealth.mjs'), /file: 'macro\/prep-record\.json'/);
   const src = rd('council/prep-record.mjs');
-  assert.deepEqual([...src.matchAll(/from '([^']+)'/g)].map((m) => m[1]), ['./jsonio.mjs']);
+  assert.deepEqual([...src.matchAll(/from '([^']+)'/g)].map((m) => m[1]), ['./jsonio.mjs', './redfolder.mjs']);
+  assert.deepEqual([...rd('council/redfolder.mjs').matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]), ['node:fs', './events.mjs'], 'the reader it uses reaches no order code either');
   assert.doesNotMatch(src, /fetch\(|trades\.json|config\.json/);
   assert.match(rd('docs/notes/macro.md'), /## Nowcast against consensus: a forward record \(20 Nov 2026\)/);
 });

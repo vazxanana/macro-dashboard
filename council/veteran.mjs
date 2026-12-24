@@ -34,7 +34,7 @@ import { calibration, applyCalls } from './calibration.mjs';
 import { summary, snapshot, briefDiff, archiveWeek, previousOf, markLevels, markOf, holidaysBetween } from './glance.mjs';
 import { playbooks, playbookLine, P_BAND as EVENT_P_BAND } from './playbook.mjs';
 import { loadBatch, facts as newsFacts, contextFor, ahead as newsAhead, calendarOf } from './news-context.mjs';
-import { build as redfolder, loadInputs as rfInputs, capturedFrom as rfCaptured } from './redfolder.mjs';
+import { printOf, build as redfolder, loadInputs as rfInputs, capturedFrom as rfCaptured } from './redfolder.mjs';
 import { build as weekAhead } from './week-ahead.mjs';
 import { build as weekReview } from './week-review.mjs';
 import { updateFile as prepUpdate } from './prep-record.mjs';
@@ -113,6 +113,15 @@ export function captureExpectations(hist, fc, now) {
   }
   return { hist: H.slice(-300), added };
 }
+// 24 Dec 2026: the calendar feed carries no result, so none of 82 captured releases ever got its first print. The main US ones are
+// taken from the FRED series the strategist reads (redfolder.mjs printOf), only within PRINT_LAG_HOURS of the release, once.
+export function attachPrints(hist, rel, now) {
+  return (hist || []).map((r) => {
+    const t = Date.parse(r.scheduledUtc) / 1000; if (r.firstPrint || !(now > t) || now > t + PRINT_LAG_HOURS * 3600) return r;
+    const value = printOf(rel, r.event, r.country, t); if (value == null) return r;
+    return { ...r, firstPrint: { value, recordedAtUtc: new Date(now * 1000).toISOString(), lagHours: +((now - t) / 3600).toFixed(1), flags: [], source: 'FRED, read after the release' } };
+  });
+}
 // The integrity read of one record before its print is trusted (bls-release-integrity case; first-print coverage study).
 export function releaseCheck(r, S = {}, now = null) {
   if (!r) return null;
@@ -126,9 +135,10 @@ export function releaseCheck(r, S = {}, now = null) {
   const trusted = !!(fp && cons != null && before && !fp.flags.length && act != null);
   // 20 Nov 2026: the country travels with the record (an Australian "Employment Change" read like a US one), and a release whose
   // print was never captured says so once the first-print window has passed, instead of "pending" for good
+  const unit = fp && /K\s*$/i.test(String(fp.value)) ? 'K' : ' pp';   // jobs are counted in thousands, not points
   const missed = !fp && now != null && now > t + PRINT_LAG_HOURS * 3600;
   const out = { event: r.event, country: r.country || null, scheduledUtc: r.scheduledUtc, consensus: ex.consensus ?? null, previous: ex.previous ?? null, firstPrint: fp ? fp.value : null, checks, trusted,
-    surprise: trusted ? +(act - cons).toFixed(3) : null, ...(noNumber(r.event) && !fp ? { noNumber: true } : {}), surpriseNote: noNumber(r.event) && !fp ? 'no number is published at this event: there is no surprise to score' : missed ? `no first print was captured within ${PRINT_LAG_HOURS} hours of the release: no surprise is scored` : !fp ? 'pending' : trusted ? `print minus the captured expectation ${sg(+(act - cons).toFixed(3), 2, ' pp')}` : 'not scored: the print did not pass the integrity checks', claim: CLAIM.descriptive };
+    surprise: trusted ? +(act - cons).toFixed(3) : null, ...(trusted ? { unit } : {}), ...(noNumber(r.event) && !fp ? { noNumber: true } : {}), surpriseNote: noNumber(r.event) && !fp ? 'no number is published at this event: there is no surprise to score' : missed ? `no first print was captured within ${PRINT_LAG_HOURS} hours of the release: no surprise is scored` : !fp ? 'pending' : trusted ? `print minus the captured expectation ${sg(+(act - cons).toFixed(3), unit === 'K' ? 0 : 2, unit)}` : 'not scored: the print did not pass the integrity checks', claim: CLAIM.descriptive };
   if (/\bCPI\b/i.test(r.event)) {
     const d = isoDay(t), ry = S.DFII10 || [], at = ry.find((o) => isoDay(o.t) === d);
     // the study's rule: the immediately preceding Monday-Friday date must exist; no gap is bridged
@@ -453,7 +463,7 @@ export function build({ fc, cache, daily, ledger = [], debates = [], expectation
   let L = ledgerResolve(ledger, gold); const { ledger: L2, issued } = ledgerIssue(L, { now, gold, verdict, base, gs: fc && fc.goldScore, card }); L = L2;
   let Dh = debatesResolve(debates, gold); Dh = debatesIssue(Dh, { now, gold, topics }).hist;
   const board = scoreboard(Dh), teach = teaching(fc);
-  const E = captureExpectations(expectations, fc, now).hist, releases = releaseView(E, S, now);
+  const E = attachPrints(captureExpectations(expectations, fc, now).hist, cache && cache.release, now), releases = releaseView(E, S, now);
   // rev 1.3: a released print that failed the integrity checks is not read as a surprise
   const bad = releases.find((r) => r.firstPrint != null && !r.trusted);
   if (bad) verdict.note += ` ${bad.event} print not trusted as a surprise (${bad.checks.filter((c) => c.ok === false).map((c) => c.k).join(', ') || 'checks'}): the veteran reads the market's reaction, not the headline gap.`;
@@ -665,10 +675,10 @@ export function run({ dir = 'data', now = Math.floor(Date.now() / 1000), log = c
   try { const hd = rd(path.join(M, 'hard-data.json'), null);
     const WA = weekAhead({ now, cal: (cache && cache.cal) || [], rf: rd(path.join(M, 'redfolder.json'), null), fc, v, hd, cot, dataDir: dir });
     // the nowcast-against-consensus forward record (council/prep-record.mjs): append-only macro/prep-record.json, its score on the plan
-    try { const PR = prepUpdate(path.join(M, 'prep-record.json'), WA, hd, now); if (PR.error) log('Prep record: ' + PR.error); else WA.prepRecord = PR.score; }
+    try { const PR = prepUpdate(path.join(M, 'prep-record.json'), WA, hd, now, cache && cache.release); if (PR.error) log('Prep record: ' + PR.error); else WA.prepRecord = PR.score; }
     catch (e) { log('Prep record skipped: ' + (e && e.message || e)); }
     // the source scorecard (council/game-plan.mjs): append-only macro/source-record.json, its score on the plan
-    try { const SR = sourceUpdate(path.join(M, 'source-record.json'), WA, hd, now); if (SR.error) log('Source record: ' + SR.error); else WA.sources = SR.score; } catch (e) { log('Source record failed: ' + ((e && e.message) || e)); }
+    try { const SR = sourceUpdate(path.join(M, 'source-record.json'), WA, hd, now, cache && cache.release); if (SR.error) log('Source record: ' + SR.error); else WA.sources = SR.score; } catch (e) { log('Source record failed: ' + ((e && e.message) || e)); }
     w('week-ahead.json', WA); }
   catch (e) { log('Week ahead skipped: ' + (e && e.message || e)); }
   // 20 Nov 2026: the week in review (council/week-review.mjs): what the markets did, from the closes and files above; a failure writes nothing

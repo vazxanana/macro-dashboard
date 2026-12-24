@@ -719,15 +719,17 @@ const FRED_TRY = [[{ 'User-Agent': 'macro-dashboard-council/1.0 (+https://aureum
 // monthly / quarterly / daily series behind the red-folder releases (current FRED values: they include later revisions)
 export const RELEASE_FRED = ['CPIAUCSL', 'CPILFESL', 'PAYEMS', 'UNRATE', 'CES0500000003', 'PCEPILFE', 'PPIFIS', 'RSAFS', 'A191RL1Q225SBEA', 'DFEDTARU'];
 export async function releaseSeries(fetchImpl, now, prev, reachable = true, src = {}) {
-  const day = iso(now), keep = prev && prev.series ? prev : null;
-  if (keep && keep.day === day) { src.release = `kept from today's earlier run`; return keep; }
+  // 24 Dec 2026: twice a day, the second time from 15:00 UTC: the US releases come out at 12:30-14:00 UTC, so one fetch in the first
+  // minutes of the day held yesterday's figures until the next one. `at` = when a series was read (`kept`: a series that failed keeps its older time).
+  const day = iso(now), keep = prev && prev.series ? prev : null, late = new Date(now * 1000).getUTCHours() >= 15;
+  if (keep && keep.day === day && (keep.late || !late)) { src.release = `kept from today's earlier run`; return keep; }
   if (!reachable) { src.release = 'skipped: FRED unreachable this run' + (keep ? `, kept ${keep.day}` : ''); return keep; }
-  const out = { day, series: {} }; let ok = 0;
+  const out = { day, late, at: new Date(now * 1000).toISOString(), series: {}, kept: {} }; let ok = 0;
   await pool(RELEASE_FRED, 2, async (id) => {
     const r = await get(fetchImpl, `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}&cosd=${iso(now - 6 * 365 * DAY)}`, 'text', 15000, FRED_TRY[0][0]);
     const obs = r.body ? parseFredCsv(r.body) : [];
     if (obs.length) { out.series[id] = obs.slice(id === 'DFEDTARU' ? -2200 : -80).map((o) => [iso(o.t), o.v]); ok++; }
-    else if (keep && keep.series[id]) out.series[id] = keep.series[id];
+    else if (keep && keep.series[id]) { out.series[id] = keep.series[id]; out.kept[id] = (keep.kept && keep.kept[id]) || keep.at || keep.day + 'T00:00:00Z'; }
   });
   src.release = `${ok} of ${RELEASE_FRED.length} release series fetched`;
   return ok ? out : keep;

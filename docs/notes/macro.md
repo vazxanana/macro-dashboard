@@ -1634,5 +1634,20 @@ had a false flow signal too, and the S&P 500 read −17,907 for +52,594.
 - The other markets' card (`council/positioning.mjs`) reads the same functions (peso on the week: −47,903, not −8,656).
 - Veteran: a speech, press conference or statement has no "print" to wait for (`noNumber`); a flat real-yield channel "turns against
   gold", it does not "end the support"; a release whose number was never captured says "no print on file" after 48 hours.
-- Known, not fixed here: the calendar feed carries no actual, so none of the 82 captured releases has a first print.
+- The calendar feed carries no actual, so none of the 82 captured releases had a first print: see "First prints from FRED".
+
 - Trade review: a stream over ten markets is "Replica", not "Gold replica". Data health: missing cTrader keys are said in words.
+
+## First prints from FRED, and GDP read from the right quarter (24 Dec 2026)
+Three faults in how the results of US releases were read.
+- **No release ever got its result.** The calendar feed carries no "actual", so all 82 captured releases stayed without a first print.
+  `council/veteran.mjs` `attachPrints` now takes the main US ones (CPI and core CPI m/m, core PCE, jobs, unemployment, earnings, PPI,
+  retail sales, GDP, the Fed's rate) from the FRED series already on file, once, within 48 hours, and only from a read made after the
+  release (`redfolder.mjs` `printOf`). Other countries, y/y figures and ISM still say "no print on file".
+- **GDP.** The November and December estimates were looked up in the fourth quarter instead of the third: empty at first, then the next
+  quarter's number. A GDP estimate or a policy rate read before its release no longer counts as its result.
+- **Core PCE of November** rose 0.2458 %, published as 0.2 %; the nowcast file says 0.25 and rounding that again gave 0.3, a false hit in
+  the prep record and wrong "exact" marks in the source record. `printed1` lets the index settle a second decimal of 5; the stored
+  record's rounding is corrected at the next run, its value never changes.
+- The release series are read twice a day (the second time from 15:00 UTC) so a 13:30 release shows the same day. Free data, 10 small files.
+- A jobs surprise is in thousands ("+30K"), not "pp".

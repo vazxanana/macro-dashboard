@@ -65,7 +65,7 @@ export function loadInputs(dir = REF) {
 const series = (rel, id) => ((rel && rel.series && rel.series[id]) || []).map(([d, v]) => ({ d, t: Date.parse(d + 'T00:00:00Z') / 1000, v: +v })).filter((o) => Number.isFinite(o.v));
 function refMonth(t, calc) {
   const d = new Date(t * 1000); let y = d.getUTCFullYear(), m = d.getUTCMonth() - 1;
-  if (calc === 'quarter') { m = Math.floor((d.getUTCMonth() - 1) / 3) * 3; }
+  if (calc === 'quarter') m = Math.floor(d.getUTCMonth() / 3) * 3 - 3;   // the quarter before the release's: all three estimates of Q3 come out in Oct, Nov and Dec (24 Dec 2026: Nov and Dec read Q4)
   return new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
 }
 export function fredValue(S, calc, ref) {
@@ -76,6 +76,30 @@ export function fredValue(S, calc, ref) {
   if (calc === 'diff') return { v: Math.round(S[i].v - S[i - 1].v), prev: i > 1 ? Math.round(S[i - 1].v - S[i - 2].v) : null };
   const mom = (a, b) => (a / b - 1) * 100;   // to one decimal, as the agencies print it
   return { v: r2(mom(S[i].v, S[i - 1].v), 1), prev: i > 1 ? r2(mom(S[i - 1].v, S[i - 2].v), 1) : null };
+}
+// when a series was last read from FRED (an older cache has the day only: its first minutes)
+const readAt = (rel, id) => { const s = rel && ((rel.kept && rel.kept[id]) || rel.at || (rel.day && rel.day + 'T00:00:00Z')); const t = s ? Date.parse(s) / 1000 : NaN; return Number.isFinite(t) ? t : null; };
+// A GDP estimate and the policy rate look the same before and after their release (last month's estimate, yesterday's rate), so
+// they count only when read after it: an hour later for GDP; for the rate, once FRED shows a day after the decision.
+export function readable(rel, f, S, t) {
+  if (f.calc === 'daily') return S.length > 0 && S[S.length - 1].d > isoD(t);
+  return f.calc !== 'quarter' || readAt(rel, f.fred) == null || readAt(rel, f.fred) >= t + 3600;
+}
+// The first print of a US release from the series on file, as text like the calendar's ("0.2%", "150K"), or null. Only from a
+// read made after the release; the caller keeps it once, within its 48 hours, so a later revision never replaces it.
+export function printOf(rel, title, country, t) {
+  const m = country === 'USD' ? typeOf(title, 'USD') : null, f = m && m.f; if (!f || !f.fred) return null;
+  const S = series(rel, f.fred), at = readAt(rel, f.fred); if (!S.length || at == null || at < t + 3600 || !readable(rel, f, S, t)) return null;
+  const v = f.calc === 'daily' ? dailyAt(S, t + DAY) : (fredValue(S, f.calc, refMonth(t, f.calc)) || {}).v; if (v == null) return null;
+  return f.calc === 'diff' ? `${Math.round(v)}K` : `${v.toFixed(f.calc === 'daily' ? 2 : 1)}%`;
+}
+// The published one-decimal change of a month. The nowcast file rounds to two decimals, and rounding 0.25 again gave 0.3 for a core
+// PCE of 0.2458 (published 0.2): when the second decimal is a 5, the index decides, if it still shows the same two-decimal change.
+export function printed1(a, rel, type, core, month) {
+  const r1 = Math.round(a * 10) / 10; if (Math.round(Math.abs(a) * 100) % 10 !== 5) return r1;
+  const T = TYPES.find((x) => x.k === type), id = type === 'PCE' ? (core ? 'PCEPILFE' : null) : T && (T.fields.find((f) => f.k === (core ? 'core' : 'head')) || {}).fred;
+  const S = id ? series(rel, id) : [], i = S.findIndex((o) => o.d.slice(0, 7) === month); if (i < 1) return r1;
+  const x = (S[i].v / S[i - 1].v - 1) * 100; return Math.abs(x - a) <= 0.0051 ? Math.round(x * 10) / 10 : r1;
 }
 const dailyAt = (S, t) => { let v = null; for (const o of S) { if (o.t <= t) v = o.v; else break; } return v; };
 
@@ -118,10 +142,10 @@ export function build({ inputs, rel, captured = [], calendar = [], gold = [], dx
   // 4. actuals not covered by a first print: the current FRED value of the reference period (can include revisions)
   for (const r of rows.values()) {
     if (r.t > now) continue; const T = TYPES.find((x) => x.k === r.type);
-    for (const f of T.fields) { if (!f.fred) continue; const S = series(rel, f.fred); if (!S.length) continue; const have = r.f[f.k] || {};
+    for (const f of T.fields) { if (!f.fred) continue; const S = series(rel, f.fred); if (!S.length || !readable(rel, f, S, r.t)) continue; const have = r.f[f.k] || {};
       if (f.calc === 'daily') { const a = dailyAt(S, r.t + DAY), p = dailyAt(S, r.t - DAY); if (a != null) set(r, f.k, { actual: have.actual ?? a, actSrc: have.actSrc || 'FRED', prev: have.prev ?? p }); continue; }
       const v = fredValue(S, f.calc, refMonth(r.t, f.calc)); if (!v) continue;
-      set(r, f.k, { actual: have.actual ?? v.v, actSrc: have.actSrc || 'current FRED value', prev: have.prev ?? v.prev, ref: refMonth(r.t, f.calc) }); }
+      set(r, f.k, { actual: have.actual ?? v.v, actSrc: have.actSrc || 'current FRED value', prev: have.prev ?? (f.calc === 'quarter' && num(have.prevCal) != null ? num(have.prevCal) : v.prev), ref: refMonth(r.t, f.calc) }); }
     if (r.f && Object.values(r.f).some((x) => x.actualCal != null && x.actual == null)) for (const x of Object.values(r.f)) if (x.actual == null && x.actualCal != null) { x.actual = num(x.actualCal); x.actSrc = 'calendar'; }
   }
   // 5. reactions, surprises, labels
