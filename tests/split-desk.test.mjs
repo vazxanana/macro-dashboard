@@ -11,6 +11,6 @@ test('every rule and every line of code is kept, in order, and nothing else of t
   const css = (h) => [...h.slice(0, h.search(/<\/head/i)).matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((x) => slim(x[1])).join('').replace(/\s+/g, ''), js = (h) => [...h.slice(h.search(/<\/head/i)).matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/g)].map((x) => x[1].trim());
   assert.equal(css(back), css(page)); assert.deepEqual(js(back), js(page)); assert.equal(back.slice(back.search(/<\/head/i)).replace(/\s+/g, ''), page.slice(page.search(/<\/head/i)).replace(/\s+/g, ''));
   assert.ok(html.length < 450e3, 'the page itself stays small: ' + html.length); assert.ok(Object.keys(files).length <= 26);
-  assert.match(html, /<link rel="stylesheet" id="ms-mosha-css" href="\/assets\/desk\//); for (const [f, c] of Object.entries(files)) if (/\.css$/.test(f)) assert.doesNotMatch(c, /url\(\s*["']?(?!data:|#|\/|https:|\$)/, 'an address that depended on the page');
+  assert.match(html, /<link rel="stylesheet" id="ms-mosha-css" href="\/assets\/desk\//); for (const [f, c] of Object.entries(files)) if (/\.css$/.test(f)) assert.doesNotMatch(c, /url\(\s*(?!["']?(?:data:|#|\/|https:))/, 'an address that depended on the page');
 });
 test('slim leaves strings and data addresses alone', () => assert.equal(slim('a { content: "/* x */  y";\n   b: url(data:x/*y*/) } /* gone */'), 'a { content: "/* x */  y";\nb: url(data:x/*y*/) } '));

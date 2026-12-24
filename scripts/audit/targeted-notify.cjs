@@ -31,7 +31,7 @@ const html=fs.readFileSync('out/market-structure.html','utf8');
      await handle({method,body},res,{env:{},store,who:async()=>acct,users,sameOrigin:()=>true});
      return r.fulfill({status,json});
     }
-    if(/^\/assets\/[\w.-]+$/.test(pathname)&&fs.existsSync('out'+pathname))return r.fulfill({path:'out'+pathname});
+    if(/^\/assets\/(?:desk\/)?[\w.-]+$/.test(pathname)&&fs.existsSync('out'+pathname))return r.fulfill({path:'out'+pathname});
     if(pathname.startsWith('/api/'))return r.fulfill({json:{}});
     return r.fulfill({status:204});
    });
