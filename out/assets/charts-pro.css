@@ -1758,3 +1758,5 @@ html[data-trade-grab] .cp-grid, html[data-trade-grab] .cp-grid * { cursor: ns-re
 .cp .ms-dlist .dl-ic { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; padding: 0; } .cp .ms-dlist .dl-ic:disabled { opacity: .35; cursor: default; } .cp .ms-dlist .dl-ic[aria-pressed="true"] { color: var(--au-accent, #2962ff); }
 .cp .ms-dlist li { gap: 0; } .cp .ms-dlist li.off .dl-go { opacity: .6; } .cp .ms-dlist .dl-go b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; font-weight: 600; }
 @media (pointer: coarse) { .cp .ms-dlist .dl-ic { min-width: 44px; min-height: 44px; } }
+/* a phone in the full view (24 Dec 2026): the companion stands beside the drawing rail, clear of its "more tools" arrow and of the time scale, and the chat button, as in the phone view, is not drawn over the bottom bar */
+@media (min-width: 701px) { html[data-pview="full"] body.cp #aureumCompanion { left: 72px; } html[data-pview="full"] body.cp #aureumCompanion:not([style*="bottom"]) { bottom: 104px; } html[data-pview="full"] #mx-chat-fab { display: none; } }

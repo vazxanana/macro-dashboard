@@ -1,6 +1,7 @@
 // News flags, the member's trades, similar moves and the walk-forward check in a browser, on a wide screen and a phone; and that a replay hides
 // what had not happened yet (22 Dec 2026). Uses out/ on $PORT, made-up candles and files.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
+require('./phone-view.cjs')(chromium);
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SEC = { '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 }, SH = process.env.SHOTS;
 let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, now = Math.floor(Date.now() / 1000), N = 9000, s0 = 900, t1 = Math.floor(now / s0) * s0; let p0 = 3000;
 const ALL = Array.from({ length: N }, (_, i) => { const o = p0; p0 += (rnd() - 0.5) * 6; return { time: t1 - (N - 1 - i) * s0, open: o, high: Math.max(o, p0) + rnd() * 2, low: Math.min(o, p0) - rnd() * 2, close: p0, volume: 50 }; });
