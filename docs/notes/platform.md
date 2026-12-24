@@ -1876,3 +1876,37 @@ themes for aureum". Profile → Appearance → Theme now offers Aureum, Deep wat
 - The trading desks (Obsidian, Mosha, Engulfing, MSNR, ICT) and the week card had a green and a red of their own on the light side; they are ink and grey now. In the desks' calendars a losing
   day is hatched and a winning one filled. Left in colour on purpose:
   warnings (amber), the chart's zones, the market badges and flags, the companion.
+
+## The companion talks like a person, and understands everyday questions (23 Dec 2026, owner: "Improve the PET", then "Should be able to have human conversation with him")
+A hundred everyday sentences were tried: about 6 in 10 found no answer of its own ("why is gold falling", "thanks", "last 5 trades").
+- **Conversation** (`api/_hyperion.js` `talkSystem`, `talkPrompt`, `decodeTalk`; the page sends `talk: true`). Free text that is no command and no desk
+  question goes to the same no-charge chat route as before with a person's tone. `WORK` keeps sentences about tests, scripts, indicators and commands
+  with the planner that can act. **Memory**: the last 10 turns of this talk (what was typed in conversation and what it answered), the owner's account
+  only, kept in the tab for an hour (`aureum.pet.talk.v1:`), cleared with the chat. Never sent: saved chats, desk answers, results, trades, files. The
+  other accounts send the current message only, after their consent box, as its label says. The backup route may keep what it receives, so it gets
+  the current message alone. `now` = one line of public facts (time, gold, sessions, next release: `mood()` in `assets/pet-desk.js`).
+  It never gives a buy or sell call and says it is software. When the chat cannot be reached, small talk and a bad day have ready answers
+  (`CHAT`, `FEEL`), and anything else gets a line and three things it can answer.
+- **Desk questions** (`assets/pet-desk.js`, no model, no cost): why a market moves (the move first, headlines and releases as what came with it, a wrong
+  premise put right), headlines, "should I buy" (facts, never a call), safe to trade, tomorrow's news, last / best / worst trades, averages, distance to
+  a price, the day's range, two markets compared, currency strength, central bank rates, US figures, 26 trading words, a size given in pieces, slips
+  of the finger (`mend`, only when the sentence was not understood).
+- **Tasks** (`assets/pet-tasks.js`): Explore's tools (trap spotter, chart twin, two futures, big days, clip, honest odds), structure, zoom, picture,
+  "tell me when London opens", "hide". "Undo that" switches the Explore tools back too.
+- **Tap next**: three whole commands under the newest reply (`next()`); `tests/pet-tasks.test.mjs` proves that each one is understood.
+- Not changed: Astraea's own panel (`/tester`) keeps its planner. No order code anywhere.
+- **The window** (24 Dec 2026, owner: "and the design aswell"; the "third design" block at the end of `assets/companion.css`). Every colour comes from the
+  page's tokens (`--w-*` from `--au-*`), so it is light on a light page and follows the tint, Liquid and Deep water; on Charts Pro it is that page's neutral
+  surface. One header: his face, his name, the page and market he looks at, "Tools & settings" (three dots) and Minimise. Before the first word a greeting in
+  the reader's own hour and the quick commands; afterwards they wait behind the + (`.ac-more`, `data-commands`). His replies are plain text, the reader's are
+  bubbles; the send, stop and + buttons stand inside one round field; "Ready" is not shown (`data-quiet`). A new part of the window takes `--w-*`, never a
+  colour of its own. Astraea's panel (`#hyperionPanel`) keeps its own look.
+  Then ("Continue and better design", "use liquid glass smoke theme from the accounts theme") the window became **smoked glass** (the last block of the
+  stylesheet): the Liquid theme's black, white and grey (`assets/mx-liquid.css`) on every page and in every look, a blurred pane, two smoke textures that drift
+  inside it (`.ac-sky`) and a drop of ink that trails the pointer (`.ac-ink`). A gain is the strong ink and a loss the grey one, always with its sign. The first
+  commands are tiles with a drawing (`ICONS`), under the greeting stand two live facts from `mood()` (`lookAround`, `.ac-glance`; nothing shows when they cannot be
+  read), his face stands beside each reply, and a price sentence is drawn as a card (`priceCard`); the sentence stays for a screen reader and "Copy latest reply".
+- **His skin is moving ink and smoke with sharp eyes** (24 Dec 2026, owner): `INK` in `assets/glass-molecule.js`, a flat shader drawn on the page and in the greeting,
+  on Astraea too (the pets are shared). Smoke is dark on a light page and pale on a dark one, with a trace of the pet's own colour; the eyes blink, follow the pointer,
+  close to slits asleep, turn green on a result and red on a fault. The "Skin" button goes on to the bubbles and the original (`aureum.pet.skin.v2`, so everyone starts
+  on ink once). It is light enough to run without a graphics card; still with reduced motion or "Quiet FX".
