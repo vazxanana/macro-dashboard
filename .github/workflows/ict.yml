@@ -20,13 +20,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # council/ for the shadow 'h1opp' variant (council/engine.mjs msAnalyze); the live A-rule does not need it
           sparse-checkout: |
             ict
             council
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: council-data
           path: data
