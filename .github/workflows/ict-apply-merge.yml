@@ -45,7 +45,7 @@ jobs:
       pull-requests: write   # read the pull request and its files; one comment on a refusal
       actions: write         # read the checks run and its jobs; dispatch ict-replay.yml
     steps:
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
 
