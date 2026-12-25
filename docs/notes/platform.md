@@ -2056,3 +2056,18 @@ Owner: "in profile we can change the background of the whole website, this is on
 - **How clear the glass is**: a slider; the default is clearer than before (about 54 % in place of 64-80 %). **Background**: plain, five ready-made ones, or a picture of one's own, behind every page. The picture stays on the device (IndexedDB `mx-liquid`), as the theme does.
 - **Reading it**: a veil brings the picture's darkest parts (light side) or brightest (dark side) to where the page's ink can be read, the quiet inks are stronger, and picking a picture turns the site to the side that suits it. The worst cases are in `tests/liquid.test.mjs`.
 - Files: `assets/mx-look.js` (`mxLiquid`: values set before the first paint), `assets/mx-liquid-mine.js` (the picture and the controls), the end of `assets/mx-liquid.css`. The chart on X Charts stays solid on purpose. A card's glass uses `--lq-a`; a chart card adds `--lq-more`.
+
+## A trading session with the pet (25 Dec 2026, owner: "do it and publish")
+`assets/companion-session.js`: "start my session", or the button under Mute and End in the live talk. By voice or typed. He only talks: nothing in the file places, sizes, changes or closes a trade.
+- **Start**: gold, yesterday's range, the next dollar news, then the question for the limits ("three trades, stop at two percent, half a percent a trade"; "same as yesterday"; "no limits"). They can be changed at any time.
+- **Before a trade**: "I want to buy gold, stop five dollars, target fifteen" gets the reward against the risk, the size for the account, two reasons against it (`AureumPetDesk.against`) and the count so far. Without a stop he asks for one.
+  In a session "buy gold, stop 5" is enough; outside one it has to be said as an intention. A trade check is spoken to its end, unlike other long answers.
+- **During**: he reads the person's own open trades (`/api/ctrader-link` `live`, or `obsidian-v3-all` for the owner's level), read only. He says once each: a new trade and its number, no stop, a bigger size or a new trade right after a loss, near the stop
+  (80% of the way) or target, closed, 75% and 100% of the loss limit, yesterday's high or low reached, news ten minutes away.
+- **A bot's trade is never the person's**: the stream marks a position that carries a label at the broker (`bot`, `api/_ct-live.js`); the label itself is not sent. Orders from X Charts and by hand carry none.
+- Results are percent of the account at the start, never money, because his words may go to the voice service. Live and demo, and two currencies, are never added together: the worse one is said. The result of a closed trade is the last one
+  seen, so it is "about". An account that could not be read closes nothing.
+- One tab watches (`navigator.locks`; the tab with the talk takes over), so nothing is said twice. The session is kept on the device for 14 hours (`aureum.pet.session.v1:<name>`) and goes on across pages. **A page of the site has to be open.**
+- In a session three quiet minutes do not end the talk: the microphone goes off and he stays. It opens again when he speaks up, or with Unmute. A microphone the person muted stays muted.
+- **End**: "end my session" sums up the day and asks how it felt; the words go into the journal on each of the day's closed trades, below what is already written there.
+- Checks: `tests/companion-session.test.mjs`, `scripts/audit/companion-session.cjs` (CI).

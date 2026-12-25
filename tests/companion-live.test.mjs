@@ -61,6 +61,9 @@ test('the studio voice: only the three, only with its key, and never past the da
   const n = body.text.length; assert.equal(used('2026-12-25'), n); out = { ok: false, status: 402 }; assert.equal((await say('y'.repeat(20))).status, 503); assert.equal(used('2026-12-25'), n, 'a refusal is not counted'); out = Error('slow'); await say('y'.repeat(20)); assert.equal(used('2026-12-25'), n + 20, 'no answer may have been charged'); out = reply;
   assert.ok((await say('z'.repeat(60))).audio); const c = sent.length; assert.equal((await say('z'.repeat(10))).status, 429); assert.equal(sent.length, c, 'the day is over: no call'); now += 864e5; assert.ok((await say('w'.repeat(40))).audio); assert.equal((await say('w'.repeat(40))).status, 429, 'the month'); assert.equal(used('2026-12-26'), 40, 'what the month refused is given back to the day');
 });
+test('a question made of words he just used is not his echo', () => {
+  const said = 'Against it: The 20-day high is only 7 away, a place where price often turns. What is left for gold is small.'; assert.equal(L.echo('What is the gold price?', said), false); assert.equal(L.echo('a place where price often turns', said), true); assert.equal(L.echo('place where the price often turns', said), true);
+});
 test('what is said aloud is read as it is written down', () => {
   const D = require('../assets/pet-desk.js'), T = require('../assets/pet-tasks.js'), ask = (q) => D.parse(q, {}), one = (q) => T.plan(q, {})?.[0];
   for (const [q, k] of [['What is the trend on Eurodollar?', 'eurusd'], ['What is the trend on euro dollar?', 'eurusd'], ['How is pound yen?', 'gbpjpy'], ['Levels for euro yen.', 'eurjpy'], ['What is dollar Swiss doing?', 'usdchf'], ['How is the pound?', 'gbpusd'], ['Price of euro', 'eurusd'], ['How is the yen?', 'usdjpy']]) assert.equal(ask(q)?.market, k, q);
