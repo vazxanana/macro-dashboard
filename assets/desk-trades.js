@@ -198,6 +198,23 @@
     return bars.map(b=>({time:b.time,open:b.open,high:b.high,low:b.low,close:b.close}));
   }
 
+  // X_OFF (25 Dec 2026, owner): these markets left Obsidian X. Their replay trades count nowhere in it; the strategy log keeps them.
+  const X_OFF = ['usdchf','spx500','eurusd','gbpusd','usdcad','audusd'];
+  // The months of a replay that are complete (December 2026 is not): the compounded average, the weakest, and how many reached 8 %.
+  function xMonths(rows) {
+    const days=new Map(), months=new Map();
+    for(const q of rows) if(q.day<'2026-12-01') days.set(q.day,(days.get(q.day)||0)+q.net);
+    for(const [d,n] of days) months.set(d.slice(0,7),(months.get(d.slice(0,7))??1)*(1+n/100));
+    const v=[...months.values()]; if(!v.length) return null;
+    return {n:v.length, avg:(v.reduce((a,b)=>a*b,1)**(1/v.length)-1)*100, low:(Math.min(...v)-1)*100, high:v.filter(x=>x>=1.08).length};
+  }
+  // The deepest fall from a peak between the closes of the days.
+  function xDrawdown(rows) {
+    const days=new Map(); for(const q of rows) days.set(q.day,(days.get(q.day)||0)+q.net);
+    let e=1, top=1, worst=0;
+    for(const d of [...days.keys()].sort()) { e*=1+days.get(d)/100; top=Math.max(top,e); worst=Math.max(worst,1-e/top); }
+    return worst*100;
+  }
   function load(k, silent) {
     var S = st(k), D = root.msData; if (S.state === 'busy') return; S.state = 'busy'; if (!silent) draw(k);
     if (isReplay(k)) {
@@ -205,7 +222,8 @@
       root.msObsidianV4(null, DESKS[k].version).then(j=>{
         if (!j.records || !j.records.length) throw Error();
         S.rows=j.records.map(r=>({...r,day:new Date(r.endT*1000).toISOString().slice(0,10)})).sort((a,b)=>b.t-a.t);
-        S.file={dd:j.intradayDD};
+        if(k==='obsidianx') { S.removed=S.rows.filter(r=>X_OFF.includes(r.market)); S.rows=S.rows.filter(r=>!X_OFF.includes(r.market)); }
+        S.file={dd:k==='obsidianx'?xDrawdown(S.rows):j.intradayDD, months:k==='obsidianx'?xMonths(S.rows):null};
         if(k==='obsidianx'||k==='obsidian5') S.archive=S.rows;
         S.state='done';
         if (S.hist==null) S.hist=true;
@@ -461,16 +479,37 @@
       '<div class="mo-sop-a mo-sop-f">'+market('all','All markets',S.rows.length)+markets.map(m=>market(m,SOP.ALL[m].name,S.rows.filter(r=>r.market===m).length)).join('')+rules+'</div>'+
       '<p class="ms-note mo-sop-st">Returns after modeled costs · Results use equity at the start of the exit day · Monthly totals compound daily.</p>'+
       '<div class="mo-sop-tiles">'+tile(v5?'Trades':'Entries',fN(list.length),v5?fN(list.reduce((n,r)=>n+(r.adds?.length || 0),0))+' reentries':'0 open')+tile('Closed in profit',wins+' of '+fN(list.length),Math.round(100*wins/list.length)+'% of closed')+
-      tile('Net return',pct4(net),S.mk==='all' && S.kind==='all'?'Full portfolio':'Original weights',net>=0?'pos':'neg')+tile('Intraday drawdown',S.file.dd.toFixed(2)+'%',x?'Replay only · through 23 Dec 2026':v5?'Full portfolio · 5 min stress':'Full portfolio · 1 min estimate')+'</div>'+
+      tile('Net return',pct4(net),S.mk==='all' && S.kind==='all'?'Full portfolio':'Original weights',net>=0?'pos':'neg')+tile(x?'Drawdown':'Intraday drawdown',S.file.dd.toFixed(2)+'%',x?'Between daily closes · replay through 23 Dec 2026':v5?'Full portfolio · 5 min stress':'Full portfolio · 1 min estimate')+'</div>'+
       (window.TradeLab ? '<p class="ms-note mo-streak"><b>Is this losing run normal?</b> ' + esc(window.TradeLab.streakLine(window.TradeLab.streak(list.slice().sort((a,b)=>a.endT-b.endT).map(r=>r.net)), v=>v.toFixed(2)+'%')) + '</p>' : '') +
-      (x?'<p class="ms-note"><b>In-sample backtest through 23 Dec 2026</b> · Across 23 complete months, the compounded monthly average was 16.83%. The weakest month returned 6.96% and 21 reached 8%. Rules were selected using this history. December is partial.</p>':'')+
+      (x && S.file.months?'<p class="ms-note"><b>In-sample backtest through 23 Dec 2026</b> · Across '+S.file.months.n+' complete months, the compounded monthly average was '+pct4(S.file.months.avg)+'. The weakest month returned '+pct4(S.file.months.low)+' and '+S.file.months.high+' reached 8%. Rules and markets were selected using this history. Each trade keeps the size it had in the full portfolio. December is partial.</p>':'')+
       SOP.calHTML(list,S,'data-dk-chart',nm,true,true)+
       '<div class="mo-sop-a ov-review"><p class="ms-note" role="status">'+(S.calDay?'Closed on '+esc(S.calDay)+' UTC · '+ledger.length+' trades · '+pct4(days[S.calDay]||0)+'</p><button class="mo-sop-b" type="button" data-ov-clear>Clear date</button>':'All dates · Select a calendar date to review the trades closed that day.</p>')+'</div>'+
       SOP.histOpen(S,ledger.length)+(ledger.length?'<div class="ct-tw"><table class="ct-t mo-t" aria-label="'+title+' trades" ><thead><tr><th>Entry time</th><th>Side</th><th class="n">Entry</th><th class="n">Exit</th><th class="n">'+(x?'Risk / exposure':'Allocation')+' </th><th>Result</th></tr></thead><tbody>'+shown.map(row).join('')+'</tbody></table></div>':'<p>No trades on this date.</p>')+
       (ledger.length>shown.length?'<button type="button" class="mo-sop-b" data-dk-all>Show '+Math.min(100,ledger.length-shown.length)+' more</button>':'')+'</details>'+
-      (x ? '<details class="mo-sop-more"><summary>How Obsidian X was tested</summary><p class="ms-note">NQ ORB risks 0.825% on the first five-minute close above the 09:30–10:00 New York range. Buy at the next minute open, stop at the range low, target 0.75R, exit by 16:30. One entry per session. The model uses fractional contracts and $15 round-trip costs per contract. NQ coverage runs through 23 Dec 2026, with the March contract from 14 Dec. Short sessions are excluded. Original gold adds 957 closed 2026 trades at 0.50% risk each with a $0.30 round-trip cost per ounce. The 184 entries matching V3 in time, direction, price and stop retain V3 sizing and exits. All seven V3 rules use 0.25% risk per trade from Jan 2025 with modeled OANDA costs and annual resets. The Nasdaq swing break is counted once under V3. From Jan 2026, four other rules use archived True Obsidian trades, including the original pauses and costs. Their daily returns are applied to month-opening equity. Exposure represents position value, not stop risk. BTC VWAP is a Nasdaq trade in the source replay. Risk uses equity at the start of the entry month. Each day shows net contributions relative to opening daily equity. Filters retain full portfolio sizing. The simulation allows overlapping signals, charges modeled costs and estimates drawdown from five-minute ranges. Some late 2026 prices are proxies. No orders are placed.</p></details>' : v5 ? '<details class="mo-sop-more"><summary>How True Obsidian was tested</summary><p class="ms-note">The V5 replay combines 15 existing rules with gold and Nasdaq CCI, gold mean reversion, silver false breakouts in both directions and Nasdaq gap reclaims. Only Camarilla adds up to two half-size entries at 0.10% intervals, moving stops to the previous entry.</p><p class="ms-note">Seven V3 rules were replayed on OANDA candles. Each V3 entry risks up to 0.15% of equity before costs, with notional capped at equity. The portfolio halves exposure when the prior session’s hourly gold ADX(14) is below 15. After a day closes at or above +9% for the month, new entries pause until the next month. Open trades keep their exits. Filters show contributions at the original sizes.</p><p class="ms-note">This 2026 simulation uses doubled modeled costs, five-minute high and low estimates and delayed V5 fills. V5 uses proxy prices from 14 November and omits 26–27 November. Data ends 23 December. Peak combined exposure reached 7.25× equity. These dates were also used to select the rules and settings.</p></details>' :
+      (x ? '<details class="mo-sop-more"><summary>How Obsidian X was tested</summary><p class="ms-note">NQ ORB risks 0.825% on the first five-minute close above the 09:30–10:00 New York range. Buy at the next minute open, stop at the range low, target 0.75R, exit by 16:30. One entry per session. The model uses fractional contracts and $15 round-trip costs per contract. NQ coverage runs through 23 Dec 2026, with the March contract from 14 Dec. Short sessions are excluded. Original gold adds 957 closed 2026 trades at 0.50% risk each with a $0.30 round-trip cost per ounce. The 184 entries matching V3 in time, direction, price and stop retain V3 sizing and exits. All seven V3 rules use 0.25% risk per trade from Jan 2025 with modeled OANDA costs and annual resets. The Nasdaq swing break is counted once under V3. From Jan 2026, four other rules use archived True Obsidian trades, including the original pauses and costs. Their daily returns are applied to month-opening equity. Exposure represents position value, not stop risk. BTC VWAP is a Nasdaq trade in the source replay. Risk uses equity at the start of the entry month. Each day shows net contributions relative to opening daily equity. Filters retain full portfolio sizing. The simulation allows overlapping signals, charges modeled costs and measures drawdown between daily closes, so the fall inside a day can be deeper. Some late 2026 prices are proxies. No orders are placed.</p></details>'+xLog(S) : v5 ? '<details class="mo-sop-more"><summary>How True Obsidian was tested</summary><p class="ms-note">The V5 replay combines 15 existing rules with gold and Nasdaq CCI, gold mean reversion, silver false breakouts in both directions and Nasdaq gap reclaims. Only Camarilla adds up to two half-size entries at 0.10% intervals, moving stops to the previous entry.</p><p class="ms-note">Seven V3 rules were replayed on OANDA candles. Each V3 entry risks up to 0.15% of equity before costs, with notional capped at equity. The portfolio halves exposure when the prior session’s hourly gold ADX(14) is below 15. After a day closes at or above +9% for the month, new entries pause until the next month. Open trades keep their exits. Filters show contributions at the original sizes.</p><p class="ms-note">This 2026 simulation uses doubled modeled costs, five-minute high and low estimates and delayed V5 fills. V5 uses proxy prices from 14 November and omits 26–27 November. Data ends 23 December. Peak combined exposure reached 7.25× equity. These dates were also used to select the rules and settings.</p></details>' :
       '<details class="mo-sop-more"><summary>What this is</summary><p class="ms-note">Seven rules across six markets. Up to 50% per market and 100% overall. Timed exits at 15:55 New York time without protective stops. 25 of 34 months were positive. One reached 8%. Full portfolio compounded monthly return was 1.25%.</p></details>');
   }
+
+  // The strategy log (25 Dec 2026, owner: "just keep obsidian X, keep a log of the strategies"): what stood on this page before, and the markets taken
+  // out of X. A line with a record opens it; X itself still reads the Original's, V3's and True Obsidian's paper trades. Versions only, never a rule.
+  const X_LOG = [
+    ['Obsidian X','Now','The one strategy on this page. Six markets removed on 25 Dec 2026.'],
+    ['Original','Feeds X','Paper record still running. Its gold trades count in X.','original'],
+    ['Obsidian V3','Feeds X','Gold and Nasdaq 100, one position at a time, history since 1 Jan 2021. Paper record still running. Its trades count in X.','v3'],
+    ['True Obsidian (V5)','Feeds X','28-rule replay through 23 Dec 2026. Four of its rules count in X.','v5'],
+    ['Evolution','Off this page','How the Original tests changes to itself. Demo only.','evolve'],
+    ['Obsidian V4','Archived 24 Dec 2026','Six markets, seven rules, replay 1 Jan 2024 to 30 Oct 2026: +1.25% a month compounded, 25 of 34 months positive.'],
+    ['Obsidian V2','Archived 24 Dec 2026','Gold and Nasdaq 100, replay 1 Jan 2021 to 18 Dec 2026. V3 replaced it.'],
+  ];
+  function xLog(S) {
+    const cut=X_OFF.map(m=>[m,(S.removed||[]).filter(r=>r.market===m)]).filter(([,l])=>l.length);
+    return '<details class="mo-sop-more" data-x-log'+(S.logOpen?' open':'')+'><summary>Strategy log</summary>'+
+      '<div class="ct-tw"><table class="ct-t ov-log" aria-label="Strategy log"><thead><tr><th>Strategy</th><th>Status</th><th>Record</th></tr></thead><tbody>'+
+      X_LOG.map(([name,status,text,to])=>'<tr><td><b>'+esc(name)+'</b></td><td>'+esc(status)+'</td><td>'+esc(text)+(to?' <a class="mo-sop-b" href="#obsidian/'+to+'" aria-label="Open the record of '+esc(name)+'">Open record</a>':'')+'</td></tr>').join('')+'</tbody></table></div>'+
+      (cut.length?'<p class="ms-note"><b>Markets removed from X on 25 Dec 2026</b> · replay trades through 23 Dec 2026, no longer counted above.</p><div class="ct-tw"><table class="ct-t ov-log" aria-label="Markets removed from Obsidian X"><thead><tr><th>Market</th><th>Trades</th><th>Result, summed</th></tr></thead><tbody>'+
+        cut.map(([m,l])=>{const n=l.reduce((a,r)=>a+r.net,0);return '<tr><td><b>'+esc(SOP.ALL[m].name)+'</b><small>'+esc([...new Set(l.map(r=>r.rule))].join(', '))+'</small></td><td>'+fN(l.length)+' · '+l.filter(r=>r.net>0).length+' in profit</td><td class="'+(n>=0?'pos':'neg')+'">'+pct4(n)+'</td></tr>';}).join('')+'</tbody></table></div>':'')+'</details>';
+  }
+  document.addEventListener('toggle',e=>{ if(e.target.matches && e.target.matches('[data-x-log]')) st('obsidianx').logOpen=e.target.open; },true);
 
   function mountVersions() {
     const host = $('v-obsidian');
@@ -532,6 +571,9 @@
       html:not([data-role="owner"]) :is(#ov-x,#ov-v5,#v-obsidian5,#v-obsidianx),:is(#v-obsidian5,#v-obsidianx)[hidden],html[data-deny~="obsidian"] :is(#v-obsidian5,#v-obsidianx){display:none!important}
       :is(#v-obsidian5,#v-obsidianx) .mo-rp-dlg[open]{display:block!important}
       #v-obsidian .mo-tag{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);font:500 12px/1.4 var(--au-font,var(--sans));letter-spacing:0;color:var(--au-ink-2)}
+      #ov-tabs[hidden],#ov-back[hidden]{display:none!important}
+      #ov-back{margin:12px 0}#ov-back a,.ov-log a{display:inline-flex;align-items:center;min-height:32px;text-decoration:none}@media(pointer:coarse){#ov-back a,.ov-log a{min-height:44px}}
+      .ov-log td{vertical-align:top;white-space:normal;text-align:left}.ov-log small{display:block}
       #ov-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0;border-bottom:1px solid var(--line)}
       #ov-tabs button{font:600 14px var(--au-font);border:none;border-radius:0;padding:11px 9px;color:var(--au-ink-2);background:none;cursor:pointer}
       @media(max-width:640px){#v-obsidian{grid-template-columns:minmax(0,1fr)}:is(#v-obsidian,#v-eg,#v-msnr) .dk-kind{display:grid;min-width:0;max-width:100%}:is(#v-obsidian,#v-eg,#v-msnr) .dk-kind select{min-width:0;max-width:100%}#ov-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;max-width:calc(100vw - 32px)}#ov-tabs button{flex:none;white-space:nowrap}}
@@ -540,6 +582,9 @@
       #ov-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     `;
     const tabs = Array.from(controls.children);
+    // The owner sees Obsidian X alone; the others open from its strategy log, with one way back. A member keeps the two trade lists.
+    const back = document.createElement('p');
+    if(vx) { controls.hidden = true; back.id = 'ov-back'; back.hidden = true; back.innerHTML = '<a class="mo-sop-b" href="#obsidian">Back to Obsidian X</a>'; }
     function select(i){
       const changed = tabs[0].hasAttribute('aria-selected') && tabs[i].getAttribute("aria-selected") !== "true";
       host.classList.toggle('ov-active',i>0);
@@ -547,8 +592,9 @@
       tabs.forEach((tab,j)=>{tab.setAttribute('aria-selected',String(i===j));tab.tabIndex=i===j?0:-1;});
       const replay = v5 && (panels[i-1] === v5 || panels[i-1] === vx);
       if(replay) openReplay(panels[i-1]); else if(evolve && i === panels.length) openEvolve(); else if(i) root.renderEdgeDesk(panels[i-1].id.slice(2));
-      const at = replay ? (panels[i-1] === vx ? '#obsidian/x' : '#obsidian/v5') : evolve && i === panels.length ? '#obsidian/evolve' : '#obsidian';   // the tab has an address of its own
+      const at = replay ? (panels[i-1] === vx ? '#obsidian' : '#obsidian/v5') : evolve && i === panels.length ? '#obsidian/evolve' : i ? '#obsidian/v3' : '#obsidian/original';   // the tab has an address of its own
       if(evolve && /^#obsidian(\/|$)/.test(location.hash) && location.hash !== at) history.replaceState(null,'',location.pathname+location.search+at);
+      back.hidden = !vx || panels[i-1] === vx;
       if(changed) {
         document.dispatchEvent(new Event('ms:obsidian-version'));
         root.dispatchEvent(new Event('resize'));
@@ -569,11 +615,12 @@
     desk.setAttribute('role','tabpanel');
     desk.setAttribute('aria-labelledby','ov-original');
     heading.before(controls);
+    if(vx) heading.before(back);
     desk.after(...panels);
-    const linked = () => vx && location.hash === '#obsidian/x' ? panels.indexOf(vx)+1 : v5 && location.hash === '#obsidian/v5' ? panels.indexOf(v5)+1 :
-      evolve && location.hash === '#obsidian/evolve' ? panels.length : 0;
+    const linked = () => !vx || location.hash === '#obsidian/original' ? 0 : location.hash === '#obsidian/v3' ? 1 : location.hash === '#obsidian/v5' ? panels.indexOf(v5)+1 :
+      location.hash === '#obsidian/evolve' ? panels.length : panels.indexOf(vx)+1;
     select(linked());
-    root.addEventListener('hashchange',()=>{ const i=linked(); if(i && panels[i-1].hidden) select(i); });
+    root.addEventListener('hashchange',()=>{ if(!vx || !/^#obsidian(\/|$)/.test(location.hash)) return; const i=linked(); if(tabs[i].getAttribute('aria-selected') !== 'true') { select(i); root.scrollTo(0,0); } });
   }
   root.renderEdgeDesk = function (k) { if (!DESKS[k]) return; styles(); if (k === 'obsidian') mountVersions(); var S = st(k); if (S.state === 'idle' || S.state === 'failed') load(k); else {draw(k); if(k==='obsidianx'||k==='obsidian5')syncGold(true);} };
   var prev = root.renderMosha; root.renderMosha = function () { returnChart(); if (prev) prev.apply(this, arguments); };
