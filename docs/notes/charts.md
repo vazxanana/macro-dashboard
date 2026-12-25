@@ -1887,7 +1887,7 @@ A member's list, passed on by the owner. All of it is in `assets/charts-pro.js` 
   device's own are kept as the layout "This device, <date>". A phone keeps its own number of charts. Known limit: a drawing changed on
   two devices before either has seen the other stays twice.
 - **Another member on the same browser**: the first member's charts are put aside (`cp-was-<account>`) and never sent to the other account.
-- **Own scripts stay on the device** (the script editor promises it); they are not in the account copy nor in a link.
+- **Own scripts stay on the device** (the script editor promises it; since 25 Dec 2026 but for one the member lets the site watch, "Pine: more published scripts run", part 13); they are not in the account copy nor in a link.
 - **Saved layouts** (toolbar "Layouts", up to 20): markets, timeframes, indicators, colours, sync; drawings belong to the market.
 - **Links** (`/pro?v=<token>`, Tools and the phone's More list): a stored copy of one view, readable by anyone with the link, at most 30 a
   member, deletable. No member name, account, risk or lot size, alert or own script in it. The reader's own charts are neither shown nor
@@ -2347,6 +2347,15 @@ Checked by `tests/pine-script-alerts.test.cjs` and `scripts/audit/charts-pro-scr
   settings or a library is left to the real run. Checked on about 2,780 scripts: no false alarm, 0.6 ms in the middle, 0.3 s at most.
 - **Code keys**: Enter keeps the indent and opens a block after `if`, `for`, `=>` and the like; Ctrl+/ comments lines in and out; Tab and Shift+Tab move selected lines.
 Browser check: `scripts/audit/pine-help.cjs`.
+
+**Part 13: a script's alerts with the page closed** (25 Dec 2026, owner: "Keep improving Pine"). Tools → Alerts on X Charts has a second switch under each script's choices: "Also with this page closed".
+- **The copy**: own scripts stay on the device, so nothing is sent until the member switches this on for one script, market and timeframe; the switch says that the site keeps a private copy of the script,
+  its settings and the libraries it imports. Switched off, or removed from the list "Watched with this page closed", the copy is deleted. A changed script, setting or choice is sent again while the page is open on that chart.
+- **The run** (`api/_script-alerts.js`, table `push_scripts`, called by `api/push.js` `runScripts` on the one-minute timer after everyone's price alerts): once a candle has closed, on the newest 1,500 candles,
+  with the chart's own engine and the same reading of what is new (`assets/cp-script-alerts.js` `of`, `events`). Conditions and `alert()` are read on closed candles; an order filled at the open is told at that open. `request.security` reads the site's own candles.
+- **Limits**: 5 scripts a member, 8 runs a minute for the site, 5-minute candles and up, a step budget (the engine counts steps; a Worker's clock stands still while it works). Five failures in a row switch a script off and tell its member.
+  Only members with a device that takes notifications are worked for. A strategy that depends on more than 1,500 candles can differ from the chart. It never places an order.
+- Not watched by the site: a script on another source than the close, on a higher timeframe of its own, 1-minute and custom timeframes. Tests: `tests/push-scripts.test.mjs`; audit `scripts/audit/charts-pro-scripts-closed.cjs`.
 
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".

@@ -128,7 +128,7 @@
     if(sc.lang==='pine'&&r.strategy)out.strategy=r.strategy;
     if(sc.lang==='pine'&&r.tiles)out.tiles=r.tiles;
     // what the script can tell (assets/cp-script-alerts.js)
-    if (sc.lang === 'pine' && !r.error) { const any = /\balert\s*\(/.test(sc.code.replace(/\/\/.*$/gm, '')) || (r.historicalAlerts || []).some((e) => e.frequency !== 'condition'); if (any || r.alertDefs || r.strategy) out.alerts = { defs: r.alertDefs || [], any, events: r.historicalAlerts || [], orders: r.strategy || null, plots: r.plots }; }
+    if (sc.lang === 'pine' && !r.error && window.CPSA) { const a = window.CPSA.of(r, sc.code); if (a) out.alerts = a; }
     // the numbers as the script asked for them: indicator(format=, precision=)
     if (r.precision != null || r.format) for (const o of out) if (!(o.look && o.look.over)) { o.dp = r.precision; o.fmt = r.format; }
     if (sc.lang === 'pine' && Array.isArray(r.drawings)) out.drawings = window.CPPineDraw&&window.CPPineDraw.rowsOf ? window.CPPineDraw.rowsOf(r, B) : r.drawings;
