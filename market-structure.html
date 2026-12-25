@@ -108,6 +108,8 @@ try { if (localStorage.getItem('mxCtxDesk') === '1') document.documentElement.da
 window.msDeskLoad = (function () { var P = {}; return function (id) {
   id = id || 'ms-desk-scripts'; if (P[id]) return P[id];
   var t = document.getElementById(id), L = t ? [].map.call(t.content.querySelectorAll('script[src], link[href]'), function (e) { return e.getAttribute('src') || e.getAttribute('href'); }) : [];
+  // all asked for at once, then run one by one in order (25 Dec 2026: ten scripts one after another cost ten waits)
+  L.forEach(function (src) { var l = document.createElement('link'); l.rel = 'preload'; l.as = /\.css/.test(src) ? 'style' : 'script'; l.href = src; document.head.appendChild(l); });
   var p = P[id] = L.reduce(function (q, src) { return q.then(function () { return new Promise(function (ok, no) { var css = /\.css/.test(src), e = document.createElement(css ? 'link' : 'script'); if (css) { e.rel = 'stylesheet'; e.href = src; } else e.src = src; e.onload = ok; e.onerror = function () { no(new Error('could not load ' + src)); }; document.head.appendChild(e); }); }); }, Promise.resolve());
   p.catch(function () { P[id] = null; if (id === 'ms-desk-scripts') document.documentElement.dataset.dlfail = '1'; });   // a failed load is tried again at the next desk visit
   return p; }; })();
@@ -10667,6 +10669,8 @@ function msNextSetup(bars, A) {
     if (v === 'journal' && document.documentElement.dataset.role === 'owner') { location.replace('/live#live-journal'); return; }
     if (v === 'journal' && window.msTradeJournal) setTimeout(window.msTradeJournal, 0);   // the trade journal (assets/ms-tj.js)
     // the desks' scripts load at the first desk visit (window.msDeskLoad), then the desk draws itself
+    // Obsidian's trades are asked for while its scripts load (25 Dec 2026): the owner's page is X, a member's the desk file
+    if (v === 'obsidian' && !window.MS_OBS_ASKED) { window.MS_OBS_ASKED = true; if (document.documentElement.dataset.role !== 'owner') window.msData.warm(['obsidian/desk.json']); else if (location.hash === '#obsidian') { window.MS_X_EARLY = fetch('/api/evolve?portfolio=x', { cache: 'no-store' }); window.MS_X_EARLY.catch(() => {}); } }
     if (v === 'mosha' || v === 'eg' || v === 'msnr' || v === 'obsidian') window.msDeskLoad().then(() => { if (v === 'mosha') { if (window.renderMosha) window.renderMosha(); } else if (window.renderEdgeDesk) window.renderEdgeDesk(v); }, () => {});
     if (v === 'bot') window.msDeskLoad('ms-bot-scripts').then(() => { if (window.renderDeskBot) window.renderDeskBot(); }, () => {});   // the paper bot (assets/desk-bot-ui.js)
     if (v === 'users' && window.renderUsers) window.renderUsers();   // guests only get the H4 chart (owner, 6 Nov)
@@ -13351,7 +13355,7 @@ html:not([data-mosha="teach"]) #v-mosha #mo-open, html[data-role="owner"] #v-mos
    "Show all n open trades"; on a phone each is one line */
 #v-mosha .mo-open-c:not([data-all]) .mo-open li:not(.empty):nth-child(n+4) { display: none; }
 /* the live chart's card comes with the desk's scripts (assets/desk-live.js): its room is kept, so nothing below it jumps (23 Dec 2026) */
-@media (min-width: 1100px) { html[data-role="owner"]:not([data-dlfail]) :is(#v-mosha, #v-eg, #v-msnr) .mo-grid:not(:has(> .dl-card))::before { content: "Loading the live chart…"; grid-column: 1 / -1; order: -12; box-sizing: border-box; height: 633px; padding: 16px 18px; border: 1px solid var(--au-line); border-radius: 12px; color: var(--au-ink-3); font: 500 13px/1.4 var(--au-font, var(--sans)); } }
+@media (min-width: 1100px) { html[data-role="owner"]:not([data-dlfail]) :is([id="v-mosha"], #v-eg, #v-msnr) .mo-grid:not(:has(> .dl-card))::before { content: "Loading the live chart…"; grid-column: 1 / -1; order: -12; box-sizing: border-box; height: 633px; padding: 16px 18px; border: 1px solid var(--au-line); border-radius: 12px; color: var(--au-ink-3); font: 500 13px/1.4 var(--au-font, var(--sans)); } }
 #v-mosha .mo-open-more { display: block; width: 100%; min-height: 44px; margin-top: 8px; }
 /* Trade history folds into one dropdown (same day, "and the trades history"); closed by default, the calendar stays in sight */
 #v-mosha .mo-hist { margin-top: 16px; } #v-mosha .mo-hist > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; color: var(--ink); }
@@ -13527,7 +13531,8 @@ html[data-mosha="teach"]:not([data-role="owner"]) #v-mosha #mo-guide { order: -5
 .mo-rp-dlg .mo-rpd-big { font: 600 12.5px var(--sans); min-height: 34px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink-dim); cursor: pointer; flex: none; } .mo-rp-dlg .mo-rpd-big[aria-pressed="true"] { background: var(--panel-hover); color: var(--ink); border-color: var(--line-strong); }
 @media (pointer: coarse) { .mo-rp-dlg .mo-rpd-big { min-height: 44px; } } @media (max-width: 640px) { .mo-rp-dlg .mo-rpd-big { display: none; } .mo-rp-dlg #mo-replay .mo-rp-wrap { height: 56dvh; } }
 /* 17 Dec 2026: the Mosha desk's replay is off (owner: "stop mosha replays") */
-#v-mosha :is(#mo-replay, [data-mo-replay], [data-sop-chart], .mo-rp-dlg) { display: none !important; }
+/* [id=…], not #: assets/desk-trades.js styles() copies this sheet for the other desks by the #, and there the trade charts stay on (25 Dec 2026) */
+[id="v-mosha"] :is(#mo-replay, [data-mo-replay], [data-sop-chart], .mo-rp-dlg) { display: none !important; }
 .mo-rp-dlg .mo-rpd-b { padding: 4px 12px 12px; } .mo-rp-dlg #mo-replay { border: 0; box-shadow: none; margin: 0; padding: 8px 0 0; background: transparent; } .mo-rp-dlg #mo-replay > .ms-k, .mo-rp-dlg :is(#mo-rp-pick, .mo-rp-leg, .mo-rp-leg ~ .ms-note) { display: none !important; }
 @media (pointer: coarse) { .mo-rp-dlg .mo-rpd-ba button, .mo-rp-dlg .mo-rpd-x { min-height: 44px; min-width: 44px; } }
 @media (max-width: 640px) { .mo-rp-dlg { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; border: 0; } .mo-rp-dlg .mo-rpd-h { flex-wrap: wrap; } .mo-rp-dlg .mo-rpd-h b { flex: 1 1 60%; } .mo-rp-dlg .mo-rpd-ba { order: 3; flex: 1 1 100%; } .mo-rp-dlg .mo-rpd-ba button { flex: 1; } }

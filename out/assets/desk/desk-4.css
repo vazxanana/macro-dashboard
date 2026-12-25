@@ -95,7 +95,7 @@ html:not([data-mosha="teach"]) #v-mosha #mo-open, html[data-role="owner"] #v-mos
 
 #v-mosha .mo-open-c:not([data-all]) .mo-open li:not(.empty):nth-child(n+4) { display: none; }
 
-@media (min-width: 1100px) { html[data-role="owner"]:not([data-dlfail]) :is(#v-mosha, #v-eg, #v-msnr) .mo-grid:not(:has(> .dl-card))::before { content: "Loading the live chart…"; grid-column: 1 / -1; order: -12; box-sizing: border-box; height: 633px; padding: 16px 18px; border: 1px solid var(--au-line); border-radius: 12px; color: var(--au-ink-3); font: 500 13px/1.4 var(--au-font, var(--sans)); } }
+@media (min-width: 1100px) { html[data-role="owner"]:not([data-dlfail]) :is([id="v-mosha"], #v-eg, #v-msnr) .mo-grid:not(:has(> .dl-card))::before { content: "Loading the live chart…"; grid-column: 1 / -1; order: -12; box-sizing: border-box; height: 633px; padding: 16px 18px; border: 1px solid var(--au-line); border-radius: 12px; color: var(--au-ink-3); font: 500 13px/1.4 var(--au-font, var(--sans)); } }
 #v-mosha .mo-open-more { display: block; width: 100%; min-height: 44px; margin-top: 8px; }
 
 #v-mosha .mo-hist { margin-top: 16px; } #v-mosha .mo-hist > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; color: var(--ink); }
@@ -271,7 +271,8 @@ html[data-mosha="teach"]:not([data-role="owner"]) #v-mosha #mo-guide { order: -5
 .mo-rp-dlg .mo-rpd-big { font: 600 12.5px var(--sans); min-height: 34px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink-dim); cursor: pointer; flex: none; } .mo-rp-dlg .mo-rpd-big[aria-pressed="true"] { background: var(--panel-hover); color: var(--ink); border-color: var(--line-strong); }
 @media (pointer: coarse) { .mo-rp-dlg .mo-rpd-big { min-height: 44px; } } @media (max-width: 640px) { .mo-rp-dlg .mo-rpd-big { display: none; } .mo-rp-dlg #mo-replay .mo-rp-wrap { height: 56dvh; } }
 
-#v-mosha :is(#mo-replay, [data-mo-replay], [data-sop-chart], .mo-rp-dlg) { display: none !important; }
+
+[id="v-mosha"] :is(#mo-replay, [data-mo-replay], [data-sop-chart], .mo-rp-dlg) { display: none !important; }
 .mo-rp-dlg .mo-rpd-b { padding: 4px 12px 12px; } .mo-rp-dlg #mo-replay { border: 0; box-shadow: none; margin: 0; padding: 8px 0 0; background: transparent; } .mo-rp-dlg #mo-replay > .ms-k, .mo-rp-dlg :is(#mo-rp-pick, .mo-rp-leg, .mo-rp-leg ~ .ms-note) { display: none !important; }
 @media (pointer: coarse) { .mo-rp-dlg .mo-rpd-ba button, .mo-rp-dlg .mo-rpd-x { min-height: 44px; min-width: 44px; } }
 @media (max-width: 640px) { .mo-rp-dlg { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; border: 0; } .mo-rp-dlg .mo-rpd-h { flex-wrap: wrap; } .mo-rp-dlg .mo-rpd-h b { flex: 1 1 60%; } .mo-rp-dlg .mo-rpd-ba { order: 3; flex: 1 1 100%; } .mo-rp-dlg .mo-rpd-ba button { flex: 1; } }

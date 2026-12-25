@@ -1590,3 +1590,15 @@ Improvement 10. `morning.html` (`/morning`, members; `assets/morning.js`, `tests
 of a usual day = the average range of 14 days), the nearest level above and below (yesterday's, this week's, last week's high and low, round numbers), today's high and medium
 impact releases by the reader's clock, open trades (Obsidian paper for those who may see it; the linked cTrader accounts) and headlines. Facts only, no direction. An unread calendar is
 said, never shown as an empty day. Linked from Home, the phone's Home and the menus; `/?signin=morning` returns to it.
+
+## Obsidian: its charts show again, a lighter page, and `macro` may open it (25 Dec 2026)
+Owner: "Unlock obsidian to macro", "in obsidian it's not showing the charts properly", "the page is slow fix it".
+- **Why the charts were gone**: `assets/desk-trades.js` `styles()` copies the Mosha sheet for the other desks by the text `#v-mosha`. Two rules meant for one desk went along: "replay off" (it hid every trade chart
+  window on Obsidian X, True Obsidian, Engulfing and MSNR) and the room kept for a live chart (X has no such chart, so "Loading the live chart" stood there for good). Both now say `[id="v-mosha"]`, which is not
+  copied. **A rule for the Mosha desk alone must be written that way.**
+- **X has a live chart** (`desk-live.js` desk `obsidianx`, `own: true`): its trades come from the list on the page (`MS_EDGE_DESKS.rows`, the last 60 days and the open ones), results in per cent. A rule with no stop price on file shows its
+  entry alone. A trade's own chart runs two hours past the exit.
+- **Lighter**: the desks' ten scripts are asked for at once (they still run in order); X's trades are asked for while the scripts load; the Original's list is no longer loaded and drawn behind X; the minute's check reads an unchanged file
+  no more and draws again for news only; the ring round the profile photo turns under the pointer only (it redrew every page 60 times a second); the live chart and the drawings look for movement five and four times a second at rest, every frame while a hand is on them. The glass pet sleeps between its pictures.
+- **`macro`** sees Obsidian by default (`api/_accounts.js` `OBSIDIAN_ON`): trades only, like every member. The Users page's own switch, once saved, wins.
+- Test: `scripts/obsidian-x-browser.cjs` (CI), `tests/obsidian-macro.test.mjs`.

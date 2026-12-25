@@ -20,7 +20,7 @@ test('the desks: the workspace bar and the live chart keep their room, and give 
   assert.match(s, /localStorage\.getItem\('mxCtxDesk'\) === '1'\) document\.documentElement\.dataset\.mxctxd = '1'/);
   assert.match(js, /if\(canGroup&&deskHost\)try\{localStorage\.setItem\('mxCtxDesk','1'\)/); assert.match(js, /function noDeskBar\(\)\{[^\n]*delete root\.dataset\.mxctxd[^\n]*removeItem\('mxCtxDesk'\)/); assert.match(js, /setTimeout\(noDeskBar,6000\)/);
   assert.match(read('assets/mx-header-refinement.css'), /html\[data-mxctxd\] :is\(#v-ict,#v-mosha,#v-eg,#v-msnr\):not\(:has\(>\.mx-context-nav:not\(\[hidden\]\)\)\)::before/);
-  assert.match(s, /html\[data-role="owner"\]:not\(\[data-dlfail\]\) :is\(#v-mosha, #v-eg, #v-msnr\) \.mo-grid:not\(:has\(> \.dl-card\)\)::before/);
+  assert.match(s, /html\[data-role="owner"\]:not\(\[data-dlfail\]\) :is\(\[id="v-mosha"\], #v-eg, #v-msnr\) \.mo-grid:not\(:has\(> \.dl-card\)\)::before/);
   assert.match(s, /if \(id === 'ms-desk-scripts'\) document\.documentElement\.dataset\.dlfail = '1'/);
   assert.match(read('assets/desk-live.js'), /c\.className = 'dl-card mo-wide'[\s\S]{0,4000}grid\.insertBefore\(c, grid\.firstChild\)/, 'the card is a direct child of the grid, which ends the placeholder');
 });

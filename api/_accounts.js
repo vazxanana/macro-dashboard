@@ -74,6 +74,10 @@ async function storedOwner(env, io = {}) {
   return j;
 }
 async function saveOwner(env, rec) { await require('@vercel/blob').put(OWNER_FILE, JSON.stringify(rec), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json', token: env.BLOB_READ_WRITE_TOKEN }); }
+// Obsidian opened for a member by key (owner, 25 Dec 2026: "Unlock obsidian to macro"): a default, so the Users page's own switch, once
+// saved, wins. Trades only, as for every member (api/_obscut.js).
+const OBSIDIAN_ON = ['macro'];
+const permsFor = (u, P) => { if (P && OBSIDIAN_ON.includes(u) && !(P.perms && typeof P.perms.obsidian === 'boolean')) P.perms = { ...(P.perms || {}), obsidian: true }; return P; };
 // what the page may know about an account: never the hash
 function publicRecord(R) {
   if (!R) return null;
@@ -83,6 +87,6 @@ function publicRecord(R) {
   if (R.perms && typeof R.perms === 'object') out.perms = R.perms; if (R.disabled) out.disabled = true;
   return out;
 }
-const stripHashes = (users) => { const out = {}; for (const [k, u] of Object.entries(users || {})) out[k] = publicRecord(u); return out; };
+const stripHashes = (users) => { const out = {}; for (const [k, u] of Object.entries(users || {})) out[k] = permsFor(k, publicRecord(u)); return out; };
 
-module.exports = { storedOwner, saveOwner, isHash: P.isHash, checkPw: P.check, OWNER_HASH, BUILT_IN, PW_ONLY, KEY_RE, sha, same, builtInUsers, blobUsers, userList, publicRecord, stripHashes };
+module.exports = { storedOwner, saveOwner, isHash: P.isHash, checkPw: P.check, OWNER_HASH, BUILT_IN, PW_ONLY, KEY_RE, sha, same, builtInUsers, blobUsers, userList, permsFor, publicRecord, stripHashes };

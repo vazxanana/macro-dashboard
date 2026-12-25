@@ -32,6 +32,7 @@
    if(!m){
      const pre=document.createElement('pre'),text=document.createElement('code');
      pre.className='pine-syntax-mirror';pre.setAttribute('aria-hidden','true');pre.append(text);area.insertBefore(pre,textarea);
+     if(place){pre.style.setProperty('background','#101217','important');pre.style.setProperty('color','#dde5fa','important');}
      m={pre,text,value:null,layout:''};mirrors.set(textarea,m);
    }
    const css=getComputedStyle(textarea);
