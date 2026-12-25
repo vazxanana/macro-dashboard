@@ -119,3 +119,17 @@ test('Home reads a small copy: the forward trades only, for the same people', as
   for (const who of ['plain', 'none']) assert.equal((await ask('obsidian/home.json', who)).code, 404, who);
   assert.equal((await ask('obsidian/home.json')).code, 401);
 });
+
+test('X\'s small copies: open trades and those closed since its own record ends, for the owner alone (25 Dec 2026)', async () => {
+  const cut = O.NEW_SINCE, row = (id, status, endT) => ({ ...DESK.records[0], id, status, endT }), many = { ...DESK, detail: { a: 1 }, records: [row('old', 'stopped', cut - 1), row('new', 'target', cut), row('run', 'open', null)] };
+  FILES['obsidian/desk.json'] = Buffer.from(JSON.stringify(many));
+  const own = await ask('obsidian/desk-new.json', 'owner'); assert.equal(own.code, 200);
+  assert.deepEqual(JSON.parse(own.body).records.map((r) => r.id), ['new', 'run']); assert.equal(JSON.parse(own.body).at, DESK.at); assert.equal(JSON.parse(own.body).detail, undefined);
+  assert.equal(own.headers['cache-control'], 'private, no-store');
+  const paperStore = { get: async () => new TextEncoder().encode(JSON.stringify({ ...many, v: 3 })).buffer };
+  assert.deepEqual(JSON.parse((await ask('obsidian/v3-new.json', 'owner', paperStore)).body).records.map((r) => r.id), ['new', 'run']);
+  for (const p of Object.keys(O.NEWER)) { assert.equal((await ask(p, 'allowed', paperStore)).code, 404, p); assert.equal((await ask(p, 'plain', paperStore)).code, 404); assert.equal((await ask(p, null, paperStore)).code, 401); }
+  assert.equal(JSON.parse(O.newer(Buffer.from(JSON.stringify({ records: [row('a', 'stopped', 1), row('b', 'stopped', 2)] })))).records.length, 1, 'never empty');
+  assert.match(fs.readFileSync(new URL('../assets/desk-trades.js', import.meta.url), 'utf8'), /const goldCut = Date\.UTC\(2026,11,24\)\/1000;/, 'the page and the server cut at the same day');
+  FILES['obsidian/desk.json'] = Buffer.from(JSON.stringify(DESK));
+});
