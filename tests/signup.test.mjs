@@ -346,7 +346,7 @@ test('a new seat sees Home (its own parts), Charts, ChronosTrade and the Macro d
   assert.match(PAGE, /html\[data-deny~="desk"\] \[data-go="setup"\], html\[data-deny~="desk"\] \[data-go="council"\]/); assert.doesNotMatch(PAGE, /html\[data-deny~="desk"\] \[data-go="home"\]/);
   assert.match(PAGE, /html\[data-deny~="desk"\] :is\(#v-home \.hs-head, #hz-sec, #hz-cards, #v-home \.hs-cols, #hs-more-t/, 'the council parts of Home stay hidden');
   assert.match(PAGE, /<header class="hs-mem"><h1 class="hs-a">Your desk\./);
-  assert.match(fs.readFileSync('api/users.js', 'utf8'), /const PERM_KEYS = \[[^\]]*'desk'(, 'obsidian')?\]/, 'the server keeps the new key');
+  assert.match(fs.readFileSync('api/users.js', 'utf8'), /const PERM_KEYS = \[[^\]]*'desk'(, 'obsidianX')?(, 'obsidian')?\]/, 'the server keeps the new key');
 });
 
 test('the email (19 Nov 2026): a short fallback link that opens the whole address, no disclaimer line in the footer', async () => {
