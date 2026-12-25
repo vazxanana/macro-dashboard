@@ -77,7 +77,10 @@ async function saveOwner(env, rec) { await require('@vercel/blob').put(OWNER_FIL
 // Obsidian opened for a member by key (owner, 25 Dec 2026: "Unlock obsidian to macro"): a default, so the Users page's own switch, once
 // saved, wins. Trades only, as for every member (api/_obscut.js).
 const OBSIDIAN_ON = ['macro'];
-const permsFor = (u, P) => { if (P && OBSIDIAN_ON.includes(u) && !(P.perms && typeof P.perms.obsidian === 'boolean')) P.perms = { ...(P.perms || {}), obsidian: true }; return P; };
+// Obsidian X, its own switch (25 Dec 2026, owner: "Allow Ivan to access obsidian x"): on by default for this key alone; a saved switch wins.
+const OBSIDIAN_X_ON = ['ircaires'];
+const permsFor = (u, P) => { if (P && OBSIDIAN_ON.includes(u) && !(P.perms && typeof P.perms.obsidian === 'boolean')) P.perms = { ...(P.perms || {}), obsidian: true };
+  if (P && OBSIDIAN_X_ON.includes(u) && !(P.perms && typeof P.perms.obsidianX === 'boolean')) P.perms = { ...(P.perms || {}), obsidianX: true }; return P; };
 // what the page may know about an account: never the hash
 function publicRecord(R) {
   if (!R) return null;

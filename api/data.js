@@ -89,7 +89,7 @@ async function handle(req, res, d = {}) {
     if (OWNER_ONLY.test(p) && acct.u !== 'owner') return res.status(404).json({ error: 'not found' });
     // Obsidian (api/_obscut.js): the owner reads every file; a member the owner allows reads the desk file cut to its trades
     const ob = O.scope(p);
-    if (ob && acct.u !== 'owner') { if (ob !== 'desk' || !O.allowed(acct)) return res.status(404).json({ error: 'not found' }); obCut = true; }
+    if (ob && acct.u !== 'owner') { if (!(ob === 'desk' ? O.allowed(acct) : ob === 'x' && O.xAllowed(acct))) return res.status(404).json({ error: 'not found' }); obCut = true; }
     obOwner = acct.u === 'owner';
   }
   const open = guest && !marked;   // publicly cacheable: a guest file asked for without a cookie or a member mark
@@ -108,8 +108,8 @@ async function handle(req, res, d = {}) {
     // not signed in: the cut copy (api/_guestcut.js). A file that does not parse, or a cut that throws, is a 503: never the full file.
     if (cutFile && !member) { try { body = G.cut(p, r.buf, S.secret(env)); } catch (e) { res.setHeader('Cache-Control', 'private, no-store'); return res.status(503).json({ error: 'data not available right now' }); } }
     if (obHome) { try { body = O.home(r.buf, S.secret(env), obOwner); } catch (e) { return res.status(503).json({ error: 'data not available right now' }); } }
-    else if (obCut) { try { body = O.cut(r.buf, S.secret(env)); } catch (e) { return res.status(503).json({ error: 'data not available right now' }); } }   // never the whole file
-    if (small) { try { body = O.newer(r.buf); } catch (e) { return res.status(503).json({ error: 'data not available right now' }); } }
+    else if (obCut) { try { body = O.cut(small ? O.newer(r.buf, from === O.FULL) : r.buf, S.secret(env)); } catch (e) { return res.status(503).json({ error: 'data not available right now' }); } }   // never the whole file
+    else if (small) { try { body = O.newer(r.buf); } catch (e) { return res.status(503).json({ error: 'data not available right now' }); } }
     const ext = (p.split('.').pop() || '').toLowerCase();
     res.setHeader('Content-Type', { json: 'application/json; charset=utf-8', md: 'text/markdown; charset=utf-8', csv: 'text/csv; charset=utf-8', js: 'application/javascript; charset=utf-8' }[ext] || 'text/plain; charset=utf-8');
     if (open) {   // public: the edge serves every guest from one copy for 20 s

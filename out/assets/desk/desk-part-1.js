@@ -5191,7 +5191,7 @@ function msNextSetup(bars, A) {
     }); }
   const uKey = (n) => n.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24);
   // per-member permissions (owner, 8 Nov): what each member can see and do, saved on the user record as `perms`
-  const PERM_LABEL = { obsidian: 'Obsidian: the council\'s trading desk', desk: 'Desk: Home and Council', charts: 'Charts (every market)', desks: 'Desks: Mosha, Engulfing, MSNR', council: 'Council: every tab (off = overview only)', macro: 'Macro desk', ct: 'Demo accounts\' results (labels only)', mcp: 'ChatGPT connector on the profile', ai: 'AI companion: 20 free questions a day' };
+  const PERM_LABEL = { obsidian: 'Obsidian: the council\'s trading desk', obsidianX: 'Obsidian X, trades only (needs Obsidian too)', desk: 'Desk: Home and Council', charts: 'Charts (every market)', desks: 'Desks: Mosha, Engulfing, MSNR', council: 'Council: every tab (off = overview only)', macro: 'Macro desk', ct: 'Demo accounts\' results (labels only)', mcp: 'ChatGPT connector on the profile', ai: 'AI companion: 20 free questions a day' };
   // ICT apply (owner, 10 Nov): the member may apply changes to the ICT edge from the connector without the owner's review.
   // A stored perms.ictApply (true or false) decides; without one the built-in record's default counts (on for Fred, by the
   // owner's decision of 10 Nov; off for everyone else), exactly as api/mcp.js applyFlag.
@@ -5200,7 +5200,7 @@ function msNextSetup(bars, A) {
   // by key (Luxus teaches), else read with the other desks. `own` = only what was set for this member (null = the default).
   const moshaOwn = (u) => (u && u.perms && (u.perms.mosha === false || u.perms.mosha === 'read' || u.perms.mosha === 'teach') ? u.perms.mosha : null);
   const moshaOf = (u, k) => { const own = moshaOwn(u), b = k && window.MS_USERS && window.MS_USERS[k]; return window.msPerms({ ...u, u: k, mosha: (u && u.mosha) || (b && b.mosha) || null, perms: { ...((u && u.perms) || {}), ...(own != null ? { mosha: own } : {}) } }, false).mosha; };
-  const permChips = (u, k) => { const E = window.msPerms(u, false); const on = Object.keys(PERM_LABEL).filter((k) => E[k]).map((k) => PERM_LABEL[k].split(' ')[0].replace(/[:']/g, ''));
+  const permChips = (u, k) => { const E = window.msPerms(u, false); const on = Object.keys(PERM_LABEL).filter((k) => E[k]).map((k) => k === 'obsidianX' ? 'Obsidian X' : PERM_LABEL[k].split(' ')[0].replace(/[:']/g, ''));
     if (E.ict) on.push(E.ict === 'read' ? 'ICT read' : 'ICT desk'); if (E.ict === 'write' && applyOn(u, k)) on.push('ICT apply'); { const m = moshaOf(u, k); if (m && !E.desks) on.push(m === 'teach' ? 'Mosha teacher' : 'Mosha desk'); else if (m === 'teach') on.push('Mosha teacher'); } return on.length ? on.map((t) => `<span class="u-chip">${esc(t)}</span>`).join('') : '<span class="u-chip u-chip-off">Home and open trades only</span>'; };
   function permDialog(k, cur) {
     let d = document.getElementById('ms-perm-dlg');

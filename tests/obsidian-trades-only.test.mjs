@@ -22,7 +22,7 @@ const DESK = { v: 1, desk: 'obsidian', at: '2026-12-05T08:00:00Z', since: '2026-
       entry: 4100, stop: 4090, target: 4120, status: 'target', R: 2, endT: 1796010000, exit: 4120, src: 'live', log: [], marks: [] }] };
 const FILES = { 'obsidian/desk.json': Buffer.from(JSON.stringify(DESK)), 'obsidian/detail/2026-12-04.json': Buffer.from('{"records":[]}'),
   'research/forward/obsidian.json': Buffer.from('{"byKind":{"obsidian-g1":{}}}') };
-const USERS = { allowed: { name: 'Allowed', role: 'viewer', hash: sha('a-pw'), perms: { obsidian: true } },
+const USERS = { allowed: { name: 'Allowed', role: 'viewer', hash: sha('a-pw'), perms: { obsidian: true } }, xmember: { name: 'X', role: 'viewer', hash: sha('x-pw'), perms: { obsidian: true, obsidianX: true } },
   plain: { name: 'Plain', role: 'reviewer', hash: sha('p-pw'), perms: { obsidian: false } }, none: { name: 'None', role: 'viewer', hash: sha('n-pw') } };
 const deps = { builtIns: {}, blobUsers: async () => ({ users: USERS }) };
 function res() { const r = { code: 0, body: null, headers: {} };
@@ -129,6 +129,7 @@ test('X\'s small copies: open trades and those closed since its own record ends,
   const paperStore = { get: async () => new TextEncoder().encode(JSON.stringify({ ...many, v: 3 })).buffer };
   assert.deepEqual(JSON.parse((await ask('obsidian/v3-new.json', 'owner', paperStore)).body).records.map((r) => r.id), ['new', 'run']);
   for (const p of Object.keys(O.NEWER)) { assert.equal((await ask(p, 'allowed', paperStore)).code, 404, p); assert.equal((await ask(p, 'plain', paperStore)).code, 404); assert.equal((await ask(p, null, paperStore)).code, 401); }
+  for (const p of Object.keys(O.NEWER)) { const r = await ask(p, 'xmember', paperStore), t = r.body.toString('utf8'); assert.equal(r.code, 200, p); assert.equal(JSON.parse(t).trades, true); assert.doesNotMatch(t, RULE, p); }   // the X switch: trades only
   assert.equal(JSON.parse(O.newer(Buffer.from(JSON.stringify({ records: [row('a', 'stopped', 1), row('b', 'stopped', 2)] })))).records.length, 1, 'never empty');
   assert.match(fs.readFileSync(new URL('../assets/desk-trades.js', import.meta.url), 'utf8'), /const goldCut = Date\.UTC\(2026,11,24\)\/1000;/, 'the page and the server cut at the same day');
   FILES['obsidian/desk.json'] = Buffer.from(JSON.stringify(DESK));
