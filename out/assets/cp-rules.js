@@ -20,11 +20,11 @@
   const NAMES = {}; function outs(i, p) { if (p) return ofInd(i, FLAT, p).map((q) => q.t); return NAMES[i] = NAMES[i] || outs(i, C.cleanInd([{ t: i, p: {} }])[0].p); }
   const FLAT = Array.from({ length: 3 }, (_, i) => ({ time: i * 60, open: 1, high: 1, low: 1, close: 1, volume: 1 }));
   const tfsOf = (k) => (C.CRYPTO.has(k) ? TFS.filter((t) => t !== '30m') : TFS);   // the coins' feed has no 30-minute candles
-  // a rule as it is kept: { k, tf, all: [{ a, op, b }], every }; null when anything in it cannot be read (nothing is guessed)
+  // a rule as it is kept: { k, tf, all: [{ a, op, b }], every, end? } (end: seconds, the last moment it is watched); null when anything in it cannot be read (nothing is guessed)
   function clean(r) {
     if (!r || typeof r !== 'object' || typeof r.k !== 'string' || !C.BY[r.k] || !tfsOf(r.k).includes(r.tf) || !Array.isArray(r.all) || !r.all.length || r.all.length > MAX_CONDS) return null;
     const all = r.all.map((q) => { const a = operand(q && q.a, false), b = operand(q && q.b, true); return a && b && Object.prototype.hasOwnProperty.call(OPS, q.op) && JSON.stringify(a) !== JSON.stringify(b) ? { a, op: q.op, b } : null; });
-    return all.every(Boolean) ? { k: r.k, tf: r.tf, all, every: r.every === true } : null;
+    return all.every(Boolean) ? { k: r.k, tf: r.tf, all, every: r.every === true, ...(Number.isInteger(r.end) && r.end > 0 && r.end < 4e9 ? { end: r.end } : {}) } : null;
   }
   // what the timer knows of a market with little history: enough candles for the longest length to settle
   function need(r) { let n = 1; for (const q of r.all) for (const x of [q.a, q.b]) if (x.t === 'ind') n = Math.max(n, ...Object.values(x.p).filter(fin)); return Math.min(2600, 5 * n + 120); }

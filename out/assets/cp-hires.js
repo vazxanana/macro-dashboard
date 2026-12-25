@@ -4,9 +4,14 @@
    picture is taken, then puts the screen's own size back in the same step. Nothing is enlarged: candles, lines and text are drawn again. */
 (function (root) {
   'use strict';
+  // an upright phone in the full view draws its 760 px page small (html[data-pup], charts-pro.html): three pixels for one there was four times
+  // what the glass can show, on every canvas. A third more than the glass is kept, so a pinch still opens sharp lines
+  (function () { var P = root.Window && root.Window.prototype, D = Object.getOwnPropertyDescriptor(root, 'devicePixelRatio') || (P && Object.getOwnPropertyDescriptor(P, 'devicePixelRatio')), H = root.document && root.document.documentElement; if (!D || !D.get || !H || !H.dataset || !H.dataset.pview) return;
+    var z = parseFloat(H.style.getPropertyValue('--pz')) || 1; try { Object.defineProperty(root, 'devicePixelRatio', { configurable: true, get: function () { var d = D.get.call(root); return H.dataset.pup === '1' ? Math.max(1, Math.min(d, d / z * 1.3)) : d; }, set: function (v) { Object.defineProperty(root, 'devicePixelRatio', { configurable: true, writable: true, value: v }); } }); } catch (e) {} })();
   var REC = new WeakMap(), RO = root.ResizeObserver, BOX = 'device-pixel-content-box';
-  // a browser that reports fewer pixels than its screen has would draw soft candles: the screen's own ratio wins then
-  function full(cv, s) { var d = root.devicePixelRatio || 1, w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); return s.inlineSize < w * 0.95 && s.blockSize < h * 0.95 ? { inlineSize: w, blockSize: h } : { inlineSize: s.inlineSize, blockSize: s.blockSize }; }
+  // a browser that reports fewer pixels than its screen has would draw soft candles: the screen's own ratio wins then,
+  // and so it does over more pixels than the ratio asks for (the full view, above)
+  function full(cv, s) { var d = root.devicePixelRatio || 1, w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); return (s.inlineSize < w * 0.95 && s.blockSize < h * 0.95) || s.inlineSize > w * 1.05 ? { inlineSize: w, blockSize: h } : { inlineSize: s.inlineSize, blockSize: s.blockSize }; }
   if (RO) {
     var Wrapped = function (cb) {
       var self = new RO(function (entries) { cb.call(self, entries.map(function (e) { var r = REC.get(e.target), t = r && r.cb === cb && e.devicePixelContentBoxSize && e.devicePixelContentBoxSize[0]; if (!t) return e; r.real = full(e.target, t); return { target: e.target, contentRect: e.contentRect, devicePixelContentBoxSize: [r.real] }; }), self); }), observe = self.observe.bind(self);

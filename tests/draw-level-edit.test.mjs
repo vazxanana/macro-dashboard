@@ -66,8 +66,8 @@ test('the Fibonacci targets switch: levels past the second point (15 Dec 2026)',
 });
 test('more chart types: OHLC bars, step line, baseline; the Keys card names the new keys (15 Dec 2026)', () => {
   const pro = fs.readFileSync('assets/charts-pro.js', 'utf8'), core = fs.readFileSync('assets/cp-core.js', 'utf8');
-  assert.match(core, /const TYPES = \['candles', 'hollow', 'heikin', 'bars', 'line', 'step', 'area', 'baseline', 'renko', 'range', 'lbreak', 'kagi', 'pnf'\]/);
-  assert.match(pro, /const OVER = new Set\(\['line', 'area', 'bars', 'step', 'baseline', 'kagi', 'pnf'\]\)/);
+  assert.match(core, /const TYPES = \['candles', 'hollow', 'heikin', 'bars', 'line', 'step', 'area', 'baseline', 'volc', 'hilo', 'renko', 'range', 'lbreak', 'kagi', 'pnf'\]/);
+  assert.match(pro, /const OVER = new Set\(\['line', 'area', 'bars', 'step', 'baseline', 'volc', 'hilo', 'kagi', 'pnf'\]\)/);
   assert.match(pro, /LW\.BarSeries/); assert.match(pro, /LW\.BaselineSeries/); assert.match(pro, /lineType: LW\.LineType \? LW\.LineType\.WithSteps : 1/);
   assert.match(pro, /c\.over\.update\(overData\(c\)\(b\)\)/, 'a live tick updates the bars the same way');
   assert.match(pro, /Alt \+ U S/); assert.match(pro, /Ctrl \+ C \/ V/); assert.match(pro, /Double-click a level/);
@@ -91,7 +91,7 @@ test('drawings remember their last style; the favourites bar moves (15 Dec 2026)
   assert.match(src, /data-fgrip role="button" tabindex="0"/); assert.match(src, /FPK = 'ms-favbar-pos'/); assert.match(src, /e\.target\.closest\('#ms-favbar \[data-fgrip\]'\)\) \{ FPOS = null;/);
 });
 test('undo and redo as buttons in the drawing rail (15 Dec 2026)', () => {
-  assert.match(src, /data-ud title="Undo the last drawing change \(Ctrl\+Z\)" aria-label="Undo" disabled/); assert.match(src, /data-rd title="Redo \(Ctrl\+Y\)" aria-label="Redo" disabled/);
+  assert.match(src, /data-ud title="Undo the last change to a drawing or an indicator \(Ctrl\+Z\)" aria-label="Undo" disabled/); assert.match(src, /data-rd title="Redo \(Ctrl\+Y\)" aria-label="Redo" disabled/);
   assert.match(src, /if \(b\.hasAttribute\('data-ud'\)\) \{ back\(UNDO, REDO\); return; \}/); assert.match(src, /udState\(\); if \(typeof listDraw/, 'a save updates the buttons'); assert.match(src, /paintAll\(\); udState\(\); return true; \}/, 'an undo does too');
 });
 test('pitchfork and price label: three points kept whole, three handles, moved with all three, hit on its lines, the three-step placement (15 Dec 2026)', () => {
@@ -140,7 +140,7 @@ test('an indicator can run on a higher timeframe without looking ahead', async (
 test('the settings dialog of a drawing: every point\'s exact time and price, colour, width, dash; a gear in the style bar, a double-click (15 Dec 2026)', async () => {
   assert.match(src, /data-set title="Settings: the exact date, time and price of each point/); assert.match(src, /b\.hasAttribute\('data-set'\)\) \{ openSettings\(mk, SEL\.i\); return; \}/);
   assert.match(src, /!PRICEF\(d\)\.length\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); SEL = \{ mk: h\.mk, i: h\.i \}; SELC = cx; bar\(\); paintAll\(\); openSettings\(h\.mk, h\.i\)/);
-  assert.match(src, /placeholder="YYYY-MM-DD HH:MM\[:SS\]"/); assert.match(src, /\['ms-dsel', 'ms-tpl', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist', 'ms-favbar', 'ms-dset'\]/);
+  assert.match(src, /placeholder="YYYY-MM-DD HH:MM\[:SS\]"/); assert.match(src, /\['ms-dsel', 'ms-many', 'ms-tpl', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist', 'ms-favbar', 'ms-dset'\]/);
   const {parseT,SETF:setf}=drawingHelpers(src);
   assert.equal(parseT('2026-12-10 08:30'), Date.UTC(2026, 11, 10, 8, 30) / 1000); assert.equal(parseT('2026-12-10T08:30'), Date.UTC(2026, 11, 10, 8, 30) / 1000);
   assert.equal(parseT('2026-12-10 08:30:15'), Date.UTC(2026, 11, 10, 8, 30, 15) / 1000);
