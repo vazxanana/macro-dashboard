@@ -42,7 +42,7 @@ const ready = (env, d) => (on(env.FREE_AI) && !stopped(env) && dbOf(d) ? ROUTES.
 
 // ---- the daily count ----------------------------------------------------------------------------------------------------
 const CREATE = 'CREATE TABLE IF NOT EXISTS free_ai_use (day TEXT NOT NULL, route TEXT NOT NULL, calls INTEGER NOT NULL, units INTEGER NOT NULL, fails INTEGER NOT NULL, last TEXT, PRIMARY KEY(day, route))';
-const BOOK = 'INSERT INTO free_ai_use (day, route, calls, units, fails) VALUES (?1, ?2, 1, ?3, 0) ON CONFLICT(day, route) DO UPDATE SET calls = calls + 1, units = units + ?3 WHERE calls < ?4 AND units + ?3 <= ?5';
+const BOOK = 'INSERT INTO free_ai_use (day, route, calls, units, fails) VALUES (?1, ?2, ?6, ?3, 0) ON CONFLICT(day, route) DO UPDATE SET calls = calls + ?6, units = units + ?3 WHERE (?6 = 0 OR calls < ?4) AND units + ?3 <= ?5';
 const MADE = new WeakMap();
 function table(db) {
   let p = MADE.get(db);
@@ -50,9 +50,9 @@ function table(db) {
   return p;
 }
 const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
-async function book(db, day, r, env, units) {
+async function book(db, day, r, env, units, n = 1) {   // n 0: a sentence of a live talk counts by its units alone, or a long talk would use up the day's number of answers
   const calls = capOf(r, env), top = r.units || 1e9; if (calls < 1 || units > top) return false;
-  await table(db); const x = await db.prepare(BOOK).bind(day, r.id, units, calls, top).run();
+  await table(db); const x = await db.prepare(BOOK).bind(day, r.id, units, calls, top, n).run();
   return !!(x && x.meta && x.meta.changes === 1);
 }
 const settle = (db, day, r, delta, why) => db.prepare('UPDATE free_ai_use SET units = MAX(0, units + ?3), fails = fails + ?4, last = ?5 WHERE day = ?1 AND route = ?2')
@@ -125,18 +125,19 @@ async function ask(req, d = {}) {
 const seeing = (env) => ({ ...env, FREE_AI_CLOUDFLARE_MODEL: env.FREE_AI_CLOUDFLARE_SEE_MODEL });
 // ---- the host's own speech and meaning models (25 Dec 2026): the same daily units, booked the same way before anything is sent ----
 // tool(model setting, units to book, body, d) -> the model's result, or null when it is off, full or failing
-async function tool(setting, est, body, d = {}) {
+async function tool(setting, est, body, d = {}, n = 1) {
   const env = d.env || process.env, r = ROUTES[0], model = modelsOf(r, { [r.model]: env[setting] })[0], db = dbOf(d);
   if (!model || !aiOf(d) || !db || !on(env.FREE_AI) || stopped(env)) return null;
-  const day = dayOf((d.now || Date.now)()), units = Math.max(1, Math.ceil(est)); try { if (!await book(db, day, r, env, units)) return null; } catch (e) { return null; }
-  try { const j = await late(Promise.resolve(aiOf(d).run(model, body)), TRY_MS), n = j && j.usage && j.usage.neurons; await settle(db, day, r, Number.isFinite(+n) && n != null ? Math.ceil(+n) - units : 0, null); return j || null; }
+  const day = dayOf((d.now || Date.now)()), units = Math.max(1, Math.ceil(est)); try { if (!await book(db, day, r, env, units, n)) return null; } catch (e) { return null; }
+  try { const j = await late(Promise.resolve(aiOf(d).run(model, body)), TRY_MS), used = j && j.usage && j.usage.neurons; await settle(db, day, r, Number.isFinite(+used) && used != null ? Math.ceil(+used) - units : 0, null); return j || null; }
   catch (e) { await settle(db, day, r, 0, 'error'); return null; }
 }
 const canHear = (env, d) => !!(on(env.FREE_AI) && !stopped(env) && text(env.FREE_AI_HEAR_MODEL) && aiOf(d) && dbOf(d));
 const canEmbed = (env, d) => !!(on(env.FREE_AI) && !stopped(env) && text(env.FREE_AI_EMBED_MODEL) && aiOf(d) && dbOf(d));
 const canSee = (env, d) => ready(seeing(env), d).some((r) => r.binding);
 // up to a minute of speech (base64) -> the words, or null
-async function hear(audio, hint, d) { const j = await tool('FREE_AI_HEAR_MODEL', 50, { audio, initial_prompt: hint }, d); return j && typeof j.text === 'string' ? j.text.replace(/\s+/g, ' ').trim() : null; }
+// secs: how long it is, when that is known (a live talk's sentence): about 47 units a minute, booked with a margin
+async function hear(audio, hint, d, secs) { const j = await tool('FREE_AI_HEAR_MODEL', secs ? 1 + secs : 50, { audio, initial_prompt: hint }, d, secs ? 0 : 1); return j && typeof j.text === 'string' ? j.text.replace(/\s+/g, ' ').trim() : null; }
 // up to 100 short texts -> one list of numbers each, or null
 async function embed(texts, d) { const j = await tool('FREE_AI_EMBED_MODEL', LLM.estimateTokens(texts.join(' ')) * 1.2 / 1000 + 1, { text: texts }, d); return j && Array.isArray(j.data) && j.data.length === texts.length ? j.data : null; }
 

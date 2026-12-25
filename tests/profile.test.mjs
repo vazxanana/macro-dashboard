@@ -44,3 +44,16 @@ test('a session writes only its own record; removed users, bad images and cross-
   assert.equal((await call({ store }, 'POST', { headers: { cookie: cookie('owner', OWNER) }, body: { photo: JPG } })).code, 200); assert.ok(db.owner);
   assert.equal((await call({ store, deps: { builtIns, blobUsers: async () => { throw new Error('down'); } } }, 'POST', { headers: { cookie: cookie('fred', FRED) }, body: { photo: JPG } })).code, 503, 'fails closed when the list cannot be read');
 });
+
+test('the banner has a record of its own: the everyday answer holds only its time, and each account reads its own', async () => {
+  const { store, db } = mk(), c = cookie('fred', FRED), o = cookie('owner', OWNER), hd = { headers: { cookie: c } };
+  await call({ store }, 'POST', { ...hd, body: { photo: JPG, name: 'Fred' } });
+  const r = await call({ store }, 'POST', { ...hd, body: { banner: JPG } }); assert.equal(r.code, 200);
+  assert.equal(db['banners/fred'].banner, JPG); assert.equal(db.fred.photo, JPG); assert.equal(db.fred.name, 'Fred'); assert.ok(!JSON.stringify({ ...db.fred, photo: '' }).includes('base64'));
+  const g = await call({ store }, 'GET', hd); assert.ok(Date.parse(g.body.banner) > 0);
+  assert.deepEqual((await call({ store }, 'GET', { ...hd, query: { banner: '1' } })).body, { banner: JPG, at: g.body.banner });
+  assert.deepEqual((await call({ store }, 'GET', { query: { banner: '1' }, headers: { cookie: o } })).body, {}, 'another account has none');
+  for (const bad of ['data:text/html;base64,AAAA', 'https://x.test/a.jpg', JPG + '")', 'data:image/jpeg;base64,' + 'A'.repeat(260001), 5]) assert.equal((await call({ store }, 'POST', { ...hd, body: { banner: bad } })).code, 400);
+  assert.equal((await call({ store }, 'POST', { ...hd, body: { banner: null } })).body.banner, undefined);
+  assert.deepEqual((await call({ store }, 'GET', { ...hd, query: { banner: '1' } })).body, {}); assert.equal(db.fred.name, 'Fred');
+});

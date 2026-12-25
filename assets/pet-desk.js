@@ -19,6 +19,10 @@
     var k = p[0], a = k.slice(0, 3).toUpperCase(), b = k.slice(3).toUpperCase(), jpy = b === 'JPY';
     M[k] = [a + '/' + b, k + '|' + a.toLowerCase() + '/' + b.toLowerCase() + '|' + a.toLowerCase() + ' ' + b.toLowerCase() + (p[1] ? '|' + p[1] : ''), jpy ? 3 : 5, jpy ? 0.01 : 0.0001, b, 100000];
   });
+  // pairs as they are said aloud: "euro yen", "pound aussie", and "Eurodollar", which is how speech is written down
+  var SAID = { eur: ['euro'], gbp: ['pound', 'sterling'], usd: ['dollar'], jpy: ['yen'], aud: ['aussie'], nzd: ['kiwi'], cad: ['canadian', 'loonie', 'cad'], chf: ['swiss', 'swissy', 'franc'] };
+  Object.keys(M).forEach(function (k) { var a = SAID[k.slice(0, 3)], b = SAID[k.slice(3)]; if (k.length === 6 && a && b) a.forEach(function (x) { b.forEach(function (y) { M[k][1] += '|' + x + ' ' + y; }); }); });
+  M.eurusd[1] += '|eurodollar|euro-dollar';
   var esc = function (s) { return s.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&'); };
   var WORDS = [];
   Object.keys(M).forEach(function (k) { M[k][1].split('|').filter(Boolean).forEach(function (w) { WORDS.push([w, k]); }); });
@@ -124,7 +128,7 @@
     if ((m = /\b(fed|fomc|ecb|boe|bank of england|boj|bank of japan|rba|boc|bank of canada|snb|rbnz)\b/.exec(q)) && /\b(?:when|next)\b/.test(q) && /\b(?:meeting|decision|meets?|rates?|statement)\b/.test(q)) return { intent: 'news', market: null, period: period, key: { fed: 'fomc', 'bank of england': 'boe', 'bank of japan': 'boj', 'bank of canada': 'boc' }[m[1]] || m[1] };
     if (/^(?:what (?:is|are) (?:the )?)?interest rates?$/.test(q)) return { intent: 'bank', key: 'USD' };
     if (/\b(?:inflation|unemployment|jobless|retail sales|consumer sentiment)\b/.test(q) && !/\bwhen|next|release\b/.test(q)) return { intent: 'econ', key: /inflation/.test(q) ? 'cpi,corecpi,corepce' : /claims/.test(q) ? 'claims' : /unemploy|jobless/.test(q) ? 'unemp,payrolls' : /retail/.test(q) ? 'retail' : 'sentiment' };
-    if (/\b(?:strongest|weakest|strong|weak|strength)\b.*\bcurrenc(?:y|ies)\b|\bcurrency strength\b/.test(q)) return { intent: 'strength' };
+    if (/\b(?:strongest|weakest|strong|weak|strength)\b.*\bcurrenc(?:y|ies)\b|\bcurrency strength\b|\bcurrenc(?:y|ies) (?:is|are|looks?) (?:the )?(?:strongest|weakest|strong|weak)\b|^(?:is|how strong is) the dollar(?: (?:strong|weak|up|down))?(?: today| now)?$/.test(q)) return { intent: 'strength' };
     if (/\b(?:vs\.?|versus|against|compared?)\b/.test(q) && (two = twoIn(q.replace(/^compare /, '')))) return { intent: 'versus', market: two[0], other: two[1] };
     if ((m = /^how (?:far|close|near)\b.*?\b(?:to|from|is) \$?(\d[\d,]*(?:\.\d+)?k?)$/.exec(q)) && here) return { intent: 'gap', market: here, price: num(m[1]) };
     if (/\b(?:volatil\w+|how (?:much|far) (?:does|did|has|can) .*\b(?:move|moved|go)\b|daily range|atr|today'?s range|range today|how (?:busy|quiet|fast))\b/.test(q) && !/\badd\b/.test(q)) return { intent: 'range', market: here || 'xau' };

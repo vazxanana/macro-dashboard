@@ -1641,3 +1641,10 @@ Owner: "give macro the same access as me (owner) everthing available for me shou
 - Email page: macro writes from an address of its own on the site's domain. Replies need a forwarding rule on the account, not made yet.
 - The Users page shows "Full access" for macro in place of the role and the permission boxes.
 - Checks: `tests/full-access.test.mjs`; every page opened as macro at 390 and 1280 px.
+
+## Profile: a banner, and email from one's own address (25 Dec 2026)
+Owner: "On the profile he should be able to change his name, put banner, change photo, choose themes etc and me as well / make an area on profile for him to send emails from his aureum email and forward answers to his email".
+- **Banner**: the name card stands across the top of the Profile with a banner (Add / Change / Remove), the photo over its edge, and buttons for photo and name beside the name. Any member but a viewer may set one. It is cropped to 1500 x 420, one JPEG
+  under 260 KB, in a record of its own (`profiles/banners/<key>.json`): every page reads `/api/profile`, so that answer holds only the time it was set and `?banner=1` gives the picture. `assets/profile-more.js`. Themes and colours were already under Appearance.
+- **Email**: a section of its own for the owner, Fred and accounts with the owner's access, the same form and script as `/email` (`assets/email.js`, `assets/email.css`); the ids must stay the same in both pages. `api/email.js` still decides who may send and from which address.
+- **Answers** are forwarded by Cloudflare Email Routing, on the account and not in this repository. A forwarding rule can only be made once the receiving person has pressed the link Cloudflare emails them.

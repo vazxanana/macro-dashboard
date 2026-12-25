@@ -2442,6 +2442,21 @@ same till reach 99.9%"; owner decision 77). Measured again on the 7,075 publishe
   therefore out of reach; a script never gets made-up data to get past its own stop.
 - Tests: `tests/pine-shelf.test.cjs`; browser: `scripts/audit/pine-shelf.cjs`.
 
+**Part 24: a faster engine** (25 Dec 2026, owner: "Build faster engine"). Same results, two to six times faster on heavy scripts.
+- **How**: in open mode (the editors) the engine prepares each part of the script once, at its first use, as a small function that knows
+  where its names live (`readyName`, `readyBin`, `readyCall`, `readyStep` … in `assets/ms-script.js`), in place of looking everything up on
+  each bar. No code is ever generated or evaluated. What it does not know goes by the full walk (`walk`, `step1`, `call`), which strict mode
+  and scripts that rerun inside a bar still use throughout. A run for `request.security` copies the script's tree instead of reading the
+  text again; adding or removing a matrix row no longer rebuilds the matrix; table cells of such a run are worked out, not built.
+- **Checked**: all 7,075 real scripts through the old and the new engine, every plot, drawing, trade, note and error compared. The only
+  different result is a fault of the old one: inside a library a maths function worked its first input out twice, so
+  `math.max(ta.change(x), 0)` was always zero there. A script that stops for its own reasons stops with the same words.
+- **Step limit**: `budget` in open mode is 700 million steps (was 300), because a step costs less. A script that never ends is still stopped.
+- **Result**: 34 of the 56 scripts that were too slow now finish within the check's 12 seconds: 6,766 of 7,075 on an hourly crypto chart
+  (95.6 %), 6,837 on the chart each asks for (96.6 %). The other 22 do far more work a bar than a page should wait for.
+- Tests: `tests/pine-quick-steps.test.cjs` runs scripts both ways (`plainWalk`) and wants the same answer. **A change to a rule of the
+  language has to be made in the quick step and in the full walk**, with a line in that test.
+
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
 - **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).

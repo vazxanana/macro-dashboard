@@ -2341,8 +2341,9 @@
       throw fail(f+' is not supported',ln);
     }
     // tables, fills between lines and polylines: kept as plain objects; a page draws what it can
+    var PLAIN_CELL=new Set(['table_id','column','row','text','bgcolor','text_color','text_size','text_halign','text_valign','width','height','tooltip','text_font_family','text_formatting']);
     function panel(f,c,a){
-      var parts=f.split('.'),kind=parts[0],op=parts[1];if(inOther&&kind==='table'&&op.startsWith('cell')&&opts.openScripts)return null; // a run for request.security shows no table
+      var parts=f.split('.'),kind=parts[0],op=parts[1];if(inOther&&kind==='table'&&op.startsWith('cell')&&opts.openScripts&&!Object.keys(c.named).some(k=>!PLAIN_CELL.has(k))&&c.args.length<4){for(var z=0;z<c.args.length;z++)a(z);for(var zk in c.named)a(-1,zk);return null;} // a run for request.security shows no table: what the cell says is still worked out, since that can change a list or a count
       var list=drawings[kind],col=v=>v!=null&&okCol(v)?v:null,obj;
       if(op==='new'){
         if(kind==='table')obj={drawing:kind,deleted:false,position:a(0,'position','position.top_right'),cols:a(1,'columns',1),rows:a(2,'rows',1),bgcolor:col(a(3,'bgcolor',null)),framecolor:col(a(4,'frame_color',null)),framewidth:a(5,'frame_width',0),bordercolor:col(a(6,'border_color',null)),borderwidth:a(7,'border_width',0),cells:Object.create(null)};

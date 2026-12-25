@@ -81,7 +81,7 @@
 <script src="/assets/ms-quick.js?v=9172a2d608" defer></script>
 <script src="/assets/ms-paper.js?v=751e1c0b00" defer></script>
 <script src="/assets/ms-vprof.js?v=e68584b92e" defer></script>
-<template id="ms-script-src"><script src="/assets/ms-script.js?v=abcf63e035"></script></template><!-- the engine of the members' own indicators: loaded when one is drawn or edited (23 Dec 2026) -->
+<template id="ms-script-src"><script src="/assets/ms-script.js?v=a89b7aedf2"></script></template><!-- the engine of the members' own indicators: loaded when one is drawn or edited (23 Dec 2026) -->
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-charts-guide.js?v=6b9635c518" defer></script>
 <script src="/assets/ms-journal.js?v=99cc3607f5" defer></script>
@@ -481,7 +481,9 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 <link rel="stylesheet" href="/assets/soft.css?v=741ab27c9d">
 <script src="/assets/mx-steady.js?v=48f728f69a"></script>
-<link rel="stylesheet" href="/assets/desk/desk-3.css?v=731fc0df6b">
+<link rel="stylesheet" href="/assets/email.css?v=e028c57504">
+<script src="assets/profile-more.js?v=9e84672f6c" defer></script>
+<link rel="stylesheet" href="/assets/desk/desk-3.css?v=989eb51083">
 <link rel="stylesheet" id="ms-mosha-css" href="/assets/desk/desk-4.css?v=09940aab43">
 <link rel="stylesheet" href="/assets/desk/desk-5.css?v=30124ca148">
 <!-- app tags: scripts/pwa.mjs -->
@@ -492,15 +494,16 @@ document.addEventListener('DOMContentLoaded', function () {
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=35deb556ce" defer></script>
-<link rel="stylesheet" href="/assets/companion.css?v=4735f5fbc3">
-<script src="/assets/companion-neural.js?v=05ffff5ec0" defer></script>
+<link rel="stylesheet" href="/assets/companion.css?v=c4469ffb91">
+<script src="/assets/companion-neural.js?v=1dcb2cc087" defer></script>
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
-<script src="/assets/companion-avatar.js?v=71c71f8dd4" defer></script>
+<script src="/assets/companion-avatar.js?v=c04c7b5a6e" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
-<script src="/assets/pet-desk.js?v=50ecec38f0" defer></script>
-<script src="/assets/pet-tasks.js?v=8729201047" defer></script>
-<script src="/assets/companion-more.js?v=fe8e4d9443" defer></script>
-<script src="/assets/global-companion.js?v=52c79d6049" defer></script>
+<script src="/assets/pet-desk.js?v=dd206318d5" defer></script>
+<script src="/assets/pet-tasks.js?v=3736179c35" defer></script>
+<script src="/assets/companion-more.js?v=b6f8a51a97" defer></script>
+<script src="/assets/companion-live.js?v=67ac25c719" defer></script>
+<script src="/assets/global-companion.js?v=67a736f499" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
@@ -1609,18 +1612,22 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   <!-- Profile (8 Nov, owner: "make the cTrader accounts a page inside the profile so it is more organised") -->
   <section class="view" id="v-profile" aria-label="Profile" hidden>
     <div class="v-head pf-head"><div><h1 class="h-head">Profile</h1></div></div>
-    <div class="pf-grid">
-      <aside class="pf-side" aria-label="Your account">
         <div class="pf-hero">
+          <div class="pf-ban" id="ms-pf-ban"><div class="pf-ban-a"><button type="button" id="ms-pf-ban-set" hidden>Add a banner</button><button type="button" id="ms-pf-ban-rm" hidden>Remove</button></div></div>
+          <input type="file" id="ms-pf-ban-file" accept="image/*" aria-label="Banner picture" hidden>
           <span class="me-av me-av-lg" id="ms-pf-av" aria-hidden="true"></span>
           <div class="pf-hero-t"><b id="ms-pf-name">—</b><small id="ms-pf-role"></small><small class="pf-user" id="ms-pf-user" hidden></small></div>
+          <button type="button" class="pf-edit" id="ms-pf-photo2" aria-label="Change photo" title="Change photo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
           <button type="button" class="pf-edit" id="ms-pf-edit" aria-label="Change display name" title="Change display name"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
         </div>
+    <div class="pf-grid">
+      <aside class="pf-side" aria-label="Your account">
         <div class="me-today pf-today" id="ms-pf-today"></div>
         <nav class="pf-box pf-list pf-tabs" id="ms-pf-tabs" role="tablist" aria-label="Profile sections" aria-orientation="vertical">
           <button class="pf-row pf-tab" type="button" role="tab" id="ms-pf-tab-acc" data-pf-tab="acc" aria-controls="ms-pf-s-acc" aria-selected="false" tabindex="-1"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/></svg></i><span class="pf-tx"><b>Account</b><small>Name, photo and sign-in</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row pf-tab" type="button" role="tab" id="ms-pf-tab-look" data-pf-tab="look" aria-controls="ms-pf-s-look" aria-selected="false" tabindex="-1"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg></i><span class="pf-tx"><b>Appearance</b><small>Theme, colour and the paper account</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row pf-tab" type="button" role="tab" id="ms-pf-tab-trade" data-pf-tab="trade" aria-controls="ms-pf-mine" aria-selected="false" tabindex="-1"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg></i><span class="pf-tx"><b>Trading</b><small>Your cTrader account</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="pf-row pf-tab" type="button" role="tab" id="ms-pf-tab-mail" data-pf-tab="mail" aria-controls="ms-pf-s-mail" aria-selected="false" tabindex="-1"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v13H3zM3 7l9 7 9-7"/></svg></i><span class="pf-tx"><b>Email</b><small>Write from your Aureum address</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row pf-tab" type="button" role="tab" id="ms-pf-tab-msg" data-pf-tab="msg" aria-controls="ms-pf-s-msg" aria-selected="false" tabindex="-1"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></i><span class="pf-tx"><b>Messages</b><small>Write to the desk</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row pf-tab" type="button" role="tab" id="ms-pf-tab-adm" data-pf-tab="adm" aria-controls="ms-pf-admin" aria-selected="false" tabindex="-1"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i><span class="pf-tx"><b>Administration</b><small>The desk, its accounts and members</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         </nav>
@@ -1704,6 +1711,23 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
           <p class="ms-note" style="margin:0 0 10px">A small program in your own MetaTrader 5 reads your personal address and copies the Obsidian desk's trades, each with the desk's stop, at 0.5% of the account a trade. Your broker login and password never reach this site. The Obsidian rules are candidates, not a proven edge: this is for demo accounts, not trade advice.</p>
           <div><button type="button" class="ct-btn" id="ms-obb-go">Show my Obsidian address</button></div>
           <div class="ct-msg" id="ms-obb-msg" role="status"></div>
+        </div>
+      </section>
+      </div>
+      <div class="pf-grp" id="ms-pf-s-mail" role="tabpanel" aria-labelledby="ms-pf-tab-mail" data-pf-sec="mail">
+      <h2 class="pf-grp-h">Email</h2>
+      <section class="card pf-ct" id="ms-pf-mail" aria-labelledby="ms-pf-mail-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-mail-t">Write an email</h2><div class="ct-sub" id="em-from">Loading…</div></div></div>
+        <div class="pf-ct-b em">
+          <p id="em-in" hidden>Your session ended. What you wrote is kept. <a href="/?signin=email">Sign in again</a></p>
+          <div id="em-w" hidden><form id="em-f" novalidate>
+            <label>To<input id="em-to" type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name@example.com" aria-describedby="em-say em-h"><small id="em-h">Several people: put a comma between the addresses.</small></label>
+            <label>Subject<input id="em-subject" maxlength="150" autocomplete="off" aria-describedby="em-say"></label>
+            <label>Message<textarea id="em-text" maxlength="20000" aria-describedby="em-say"></textarea></label>
+            <label>Your name<input id="em-name" maxlength="40" autocomplete="name" placeholder="Aureum Desk"><small>What people see beside the address.</small></label>
+            <label class="ck"><input id="em-copy" type="checkbox" checked>Send me a copy</label>
+            <div class="go"><button type="submit" class="ms-tbtn pri" id="em-go">Send</button><p id="em-say" role="status"></p></div>
+          </form></div>
         </div>
       </section>
       </div>
@@ -2371,7 +2395,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   <div class="ct-h"><div><h3 id="ms-ct-t">My cTrader account</h3><div class="ct-sub" id="ms-ct-sub">View only</div></div><button type="button" class="tv-x" id="ms-ct-x" aria-label="Close">×</button></div>
   <div class="ct-b" id="ms-ct-b" aria-live="polite"></div>
 </dialog>
-<script src="/assets/desk/desk-part-4.js?v=49c6fd7c35"></script>
+<script src="/assets/desk/desk-part-4.js?v=6ea6bd9d87"></script>
 <script id="ms-fw-js" src="/assets/desk/desk-fw-js.js?v=7bafe6e3dc"></script>
 <script id="ms-wk-js" src="/assets/desk/desk-wk-js.js?v=80ab2beaa8"></script>
 <script>
