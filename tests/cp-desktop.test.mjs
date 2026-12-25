@@ -13,3 +13,9 @@ test('the sizes of a layout fit that layout, and moving a line keeps the whole',
 test('the panel keeps a sensible width, and the new chart types are kept', () => {
   assert.equal(C.normState({ wlw: 400 }).wlw, 400); assert.equal(C.normState({ wlw: 9000 }).wlw, undefined); assert.equal(C.normState({ type: 'volc' }).type, 'volc'); assert.equal(C.normState({ type: 'hilo' }).type, 'hilo');
 });
+test('session breaks: a line where the trading day turns, 17:00 New York in winter and summer, midnight UTC for crypto', () => {
+  const H = (from, n) => Array.from({ length: n }, (_, i) => ({ time: Date.parse(from) / 1000 + i * 3600 })), at = (B, all) => C.dayBreaks(B, 0, B.length - 1, all).map((j) => new Date(B[j].time * 1000).toISOString().slice(0, 13));
+  assert.deepEqual(at(H('2026-12-22T00:00:00Z', 48)), ['2026-12-22T22', '2026-12-23T22']); assert.deepEqual(at(H('2026-07-07T00:00:00Z', 48)), ['2026-07-07T21', '2026-07-08T21']); assert.deepEqual(at(H('2026-12-22T12:00:00Z', 24), true), ['2026-12-23T00']);
+  const week = [...H('2026-12-18T12:00:00Z', 10), ...H('2026-12-20T22:00:00Z', 30)]; assert.deepEqual(at(week), ['2026-12-20T22', '2026-12-21T22'], 'the weekend is one line');
+  assert.equal(C.normState({}).brk, true); assert.equal(C.normState({ brk: false }).brk, false);
+});

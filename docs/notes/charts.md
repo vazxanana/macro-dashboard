@@ -2474,6 +2474,7 @@ Owner: "add the other futures like mnq mgc es etc". The Futures group had NQ and
 - **Chart types**: volume candles and high-low bars (`CPT.MORE`, drawn by `CPT.series`). They keep time candles, so indicators and drawings work as usual.
 - **Timeframes**: with one chart and no favourites the common six stand beside the market; More opens the rest.
 - **Level names** (previous day) are written on the left, clear of the newest candles; in a small chart a name that would touch the readout is left out, its price stays on the scale.
+- **Session breaks** (owner: "add an session breaks - daily divider"): `brk`, on from the start, under the chart type button. `C.dayBreaks` gives the candles that open a trading day (17:00 New York; midnight UTC for crypto); `sessPaint` draws a dashed line there, below the daily timeframe only, and none where days would stand closer than 14 px.
 - **Copy** a price or a whole candle from the right-click menu. Offline is said in the bottom bar.
 - Check: `scripts/audit/charts-pro-desktop.cjs`; pure parts in `tests/cp-desktop.test.mjs`.
 
