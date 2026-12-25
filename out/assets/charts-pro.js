@@ -2641,7 +2641,7 @@
   // signed-in members only (the candle service is the site's own; the page asks who is here before it starts)
   ((window.CP_EARLY && window.CP_EARLY.me) || fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)).then(async (j) => {
     if (j && j.account && window.CPS) { const A = j.account; window.CPS.setWho(A.u === 'owner' && A.role === 'owner' ? 'owner' : A.name || A.u); window.CPS.setAccount?.(A.u, A.name || A.u); }
-    if (j && j.account) { acctMenu(j.account); ACCT_U = String(j.account.u || ''); ACCT_OWN = j.account.role === 'owner'; $('#cp-b-trade').hidden = !canTrade(); }
+    if (j && j.account) { acctMenu(j.account); ACCT_U = String(j.account.u || ''); ACCT_OWN = ACCT_U === 'owner' || j.account.role === 'owner'; $('#cp-b-trade').hidden = !canTrade(); }
     if (j && !j.account) { GUEST = true; document.documentElement.dataset.role = 'public'; try { localStorage.removeItem('ms-acct'); } catch (e) {} const si = $('#cp-b-in'); if (si) si.hidden = false; }
     if (j) { if (VT) await openView(); else if (window.CPSYNC && j.account && ACCT_U) await joinAccount(); const fresh = !ls.get('cp-state'); plusHost(); start(); ideasOn(); if (LIVE) { if (GUEST) { note('Sign in to watch the live room.'); setTimeout(() => signPrompt($('.cp-bar'), 'Live room'), 300); } else need('cp-live', 'CPLive').then((L) => L && L.watch(ideaHost())); } else if (VIEW) viewBar(); else if (GUEST && !POP && window.CPGuest) newHere(fresh); } else { $('#cp-gate-t').textContent = 'The sign-in check could not be reached'; const g = $('#cp-gate'), rt = $('#cp-gate-r'); if (rt) { rt.hidden = false; rt.onclick = () => location.reload(); } g.dataset.ready = '1'; }
   });

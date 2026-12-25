@@ -88,7 +88,7 @@
 <script src="/assets/tj-more.js?v=730f95bd30" defer></script>
 <script src="/assets/trade-lab.js?v=279af1a136" defer></script>
 <script src="/assets/ms-tj.js?v=683c8bc817" defer></script>
-<script src="/assets/desk-guard.js?v=17b3e2d011" defer></script>
+<script src="/assets/desk-guard.js?v=07ef2acb3a" defer></script>
 <script src="/assets/push.js?v=7904bcb498" defer></script>
 <script src="/assets/tester-link.js?v=8f17a89a2c" defer></script>
 <!-- The desks' scripts (Mosha, Engulfing, MSNR: about 500 KB) load only when a desk is opened (3 Dec 2026, cleanup): they wait in a
@@ -194,7 +194,7 @@ window.msFetchUsers = function () {
   document.documentElement.dataset.allow = window.MS_PERM_KEYS.filter(function (k) { return E[k]; }).join(' ');
   if (E.ict) document.documentElement.dataset.ict = '1';   // ICT desk access (a separate edge, owner 6 Nov)
   if (!owner && E.ict === 'read') document.documentElement.dataset.ictRo = '1';   // read-only desk (Orlando)
-  if (E.ct) document.documentElement.dataset.ct = owner ? 'owner' : '1';   // the demo accounts' results on the profile; non-owners see edge labels, never account numbers (8 Nov)
+  if (E.ct) document.documentElement.dataset.ct = window.MS_WHO === 'owner' ? 'owner' : '1';   // the demo accounts' results on the profile; non-owners see edge labels, never account numbers (8 Nov)
   if (E.mcp) document.documentElement.dataset.mcp = '1';
   if (E.mosha) document.documentElement.dataset.mosha = E.mosha;   // the Mosha desk is open to this account ('teach' = may send lessons)
   // owner, 18 Nov 2026: a member whose home is the Macro desk (the "macro" account) lands there, once per browser tab, so the
@@ -491,7 +491,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
-<script src="/assets/desk-chat.js?v=3ea95c5382" defer></script>
+<script src="/assets/desk-chat.js?v=35deb556ce" defer></script>
 <link rel="stylesheet" href="/assets/companion.css?v=4735f5fbc3">
 <script src="/assets/companion-neural.js?v=05ffff5ec0" defer></script>
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
@@ -500,7 +500,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <script src="/assets/pet-desk.js?v=50ecec38f0" defer></script>
 <script src="/assets/pet-tasks.js?v=8729201047" defer></script>
 <script src="/assets/companion-more.js?v=fe8e4d9443" defer></script>
-<script src="/assets/global-companion.js?v=38ba42ad6e" defer></script>
+<script src="/assets/global-companion.js?v=52c79d6049" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
@@ -1817,7 +1817,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
       (function () {
         const R = document.documentElement, c = document.getElementById('ms-pf-live'), b = document.getElementById('ms-lv-b'); if (!c || !b) return;
         const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-        const ok = () => R.dataset.role === 'owner' && !!window.msData && /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname);
+        const ok = () => window.MS_WHO === 'owner' && !!window.msData && /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname);
         const money = (v) => (v == null || !isFinite(v) ? '—' : (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
         const pc = (v) => (v == null || !isFinite(v) ? '—' : (v * 100).toFixed(1) + ' %');
         const rTx = (v) => (v == null || !isFinite(v) ? '' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R');
@@ -1879,7 +1879,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
         document.addEventListener('visibilitychange', () => { if (!document.hidden && !c.hidden && Date.now() - at > 60e3) load(); });
       })();
       </script>
-            <script id="ms-ds-js" src="/assets/desk/desk-ds-js.js?v=994f44a8db"></script>
+            <script id="ms-ds-js" src="/assets/desk/desk-ds-js.js?v=063e1102c3"></script>
       
       <script id="ms-obb-js">
       // Obsidian on MetaTrader 5 (3 Dec 2026): the member's own feed address for mt5/ObsidianBridge.mq5. Display only; nothing is stored.
@@ -2371,7 +2371,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   <div class="ct-h"><div><h3 id="ms-ct-t">My cTrader account</h3><div class="ct-sub" id="ms-ct-sub">View only</div></div><button type="button" class="tv-x" id="ms-ct-x" aria-label="Close">×</button></div>
   <div class="ct-b" id="ms-ct-b" aria-live="polite"></div>
 </dialog>
-<script src="/assets/desk/desk-part-4.js?v=ee839fc3da"></script>
+<script src="/assets/desk/desk-part-4.js?v=49c6fd7c35"></script>
 <script id="ms-fw-js" src="/assets/desk/desk-fw-js.js?v=7bafe6e3dc"></script>
 <script id="ms-wk-js" src="/assets/desk/desk-wk-js.js?v=80ab2beaa8"></script>
 <script>

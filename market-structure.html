@@ -1414,7 +1414,7 @@ window.msFetchUsers = function () {
   document.documentElement.dataset.allow = window.MS_PERM_KEYS.filter(function (k) { return E[k]; }).join(' ');
   if (E.ict) document.documentElement.dataset.ict = '1';   // ICT desk access (a separate edge, owner 6 Nov)
   if (!owner && E.ict === 'read') document.documentElement.dataset.ictRo = '1';   // read-only desk (Orlando)
-  if (E.ct) document.documentElement.dataset.ct = owner ? 'owner' : '1';   // the demo accounts' results on the profile; non-owners see edge labels, never account numbers (8 Nov)
+  if (E.ct) document.documentElement.dataset.ct = window.MS_WHO === 'owner' ? 'owner' : '1';   // the demo accounts' results on the profile; non-owners see edge labels, never account numbers (8 Nov)
   if (E.mcp) document.documentElement.dataset.mcp = '1';
   if (E.mosha) document.documentElement.dataset.mosha = E.mosha;   // the Mosha desk is open to this account ('teach' = may send lessons)
   // owner, 18 Nov 2026: a member whose home is the Macro desk (the "macro" account) lands there, once per browser tab, so the
@@ -5009,7 +5009,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
       (function () {
         const R = document.documentElement, c = document.getElementById('ms-pf-live'), b = document.getElementById('ms-lv-b'); if (!c || !b) return;
         const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-        const ok = () => R.dataset.role === 'owner' && !!window.msData && /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname);
+        const ok = () => window.MS_WHO === 'owner' && !!window.msData && /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname);
         const money = (v) => (v == null || !isFinite(v) ? '—' : (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
         const pc = (v) => (v == null || !isFinite(v) ? '—' : (v * 100).toFixed(1) + ' %');
         const rTx = (v) => (v == null || !isFinite(v) ? '' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R');
@@ -5112,7 +5112,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
       (function () {
         const R = document.documentElement, c = document.getElementById('ms-pf-dset'); if (!c) return;
         const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-        const ok = () => R.dataset.role === 'owner' && /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname);
+        const ok = () => window.MS_WHO === 'owner' && /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname);
         let D = null, loading = false;
         // loads once the card is on screen (the Profile opened), not on every page load
         const sync = () => { c.hidden = !ok(); };
@@ -12813,7 +12813,7 @@ html[data-role="public"] .hdr-sw { display: none; }
 
   function linkForm(msg, ok) {
     const has = !!ls(sessKey());
-    { const t = titleEl(); if (t) t.textContent = document.documentElement.dataset.role === 'owner' ? 'Demo accounts' : 'My cTrader account'; }   // 4 Dec 2026: a member links their own account here
+    { const t = titleEl(); if (t) t.textContent = window.MS_WHO === 'owner' ? 'Demo accounts' : 'My cTrader account'; }   // 4 Dec 2026: a member links their own account here
     body().innerHTML = `<div class="ct-link"><p>Link your own cTrader account to see your balance, live floating P&amp;L, open trades and trade history here. The link is <b>view only</b>: it cannot place, change or close trades, and you can remove it any time.</p>
       ${has ? '' : `<label>Your Aureum Desk password (to confirm it is you)<input type="password" id="ms-ct-pw" autocomplete="current-password"></label>`}
       <div><button type="button" class="ct-btn" id="ms-ct-go">Connect cTrader</button></div><div class="ct-msg${ok ? ' ok' : ''}" id="ms-ct-msg" role="status">${esc(msg || '')}</div>

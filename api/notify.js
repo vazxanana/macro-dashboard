@@ -19,7 +19,7 @@ const activeUsers = (env,d) => d.users ? Promise.resolve(d.users) : (d.userList 
 const member = (users,u) => users && has(users,u) && users[u] && !users[u].disabled && A.isHash(users[u].hash) ? users[u] : null;
 const binding = (name,rec) => createHash('sha256').update('desk-notice-v1\0'+name+'\0'+rec.hash).digest('hex');
 // a notice for the owner alone (api: tellOwner): never in a member's list
-const forOwner = (acct,x) => x.ownerOnly !== true || A.ownerLevel(acct);
+const forOwner = (acct,x) => x.ownerOnly !== true || (!!acct && acct.u === 'owner');
 const publicItem = ({id,at,title,body,link,perm}) => ({id,at,title,body,...(link?{link}:{}),...(perm?{perm}:{})});
 const DAILY_LATE = 3 * 3600e3;   // a report found more than 3 h after its publish time is not announced (a late build never wakes everyone)
 // effective permission of a signed-in account, as the page's msPerms reads it (only macro is used today)

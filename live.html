@@ -122,6 +122,8 @@
 <link rel="stylesheet" href="/assets/soft.css">
 <link rel="stylesheet" href="/assets/mx-hdr.css">
 <style id="live-console-skin">
+/* an account with full access that is not the owner (25 Dec 2026): its own cTrader accounts and journal only */
+html[data-own] :is(.live-order-actions, .live-v3-now, #live-runner-view, #live-existing-account, #live-all-accounts[hidden], #live-setup .live-setup-cards > :not(#v3-live), #v3-demo-preflight, .live-jump a[href="#live-risk"], .live-jump a[href="#live-history"]) { display: none !important; }
 /* Live uses the site's own colours (22 Dec 2026), so it follows the owner's theme and tint; only the roles are named here. */
 .live-console {
   --lc-ink:var(--ink); --lc-muted:var(--ink-dim); --lc-quiet:var(--ink-dim);
@@ -1344,7 +1346,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     if ($('live-all-accounts')) $('live-all-accounts').setAttribute('aria-pressed', String(overviewAll));
     var row = $('live-account-cards'), chosen = overviewAll ? $('live-all-accounts') : overviewButtonByKey.get(option.value);   // a phone's row slides to the chosen account
     if (chosen && row.scrollWidth > row.clientWidth) row.scrollLeft = chosen.offsetLeft - row.offsetLeft - 16;
-    $('live-account-name').textContent = !option.value ? 'Existing runner' :
+    $('live-account-name').textContent = !option.value ? (S.own ? 'Connect your cTrader account' : 'Existing runner') :
       option.dataset.tail ? 'Account ending ' + option.dataset.tail : 'Linked cTrader account';
   }
   drawAccountDirectory();
@@ -1368,7 +1370,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     $('live-linked-content').hidden = true;
     var chip = $('live-account-kind');
     chip.dataset.kind = key ? option.dataset.kind : '';
-    chip.textContent = !key ? 'Real-money runner' : option.dataset.kind === 'demo' ? 'Demo · read only' : 'Live · read only';
+    chip.textContent = !key ? (S.own ? 'Under Accounts & orders' : 'Real-money runner') : option.dataset.kind === 'demo' ? 'Demo · read only' : 'Live · read only';
     if (!key) return;
     var cancel = linkedViewController = new AbortController();
     $('live-linked-status').textContent = 'Loading selected account…';
@@ -1680,6 +1682,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     resetDemoPreflight();
     $('v3-ct-connect').textContent = field.options.length>1 ? 'Manage cTrader connection' : 'Connect with trading access';
     if (v3Record) paintV3Record(); paintV3Switches();
+    if (S.own && !autoAccounts.length && !$('live-overview').hidden) enterLiveArea('#live-setup', false);   // nothing to show yet: the sign-in comes first
   }
 
   var checkingLinks = false;
@@ -1864,7 +1867,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
   var liveAreas = ['live-overview', 'live-setup', 'live-risk', 'live-history', 'live-journal'];
   function showLiveArea(hash) {
     var key = hash === '#v3-live' ? 'live-setup' : String(hash || '').slice(1);
-    if (!liveAreas.includes(key)) key = 'live-overview';
+    if (!liveAreas.includes(key) || (S.own && (key === 'live-risk' || key === 'live-history'))) key = 'live-overview';
     liveAreas.forEach(function (id) {
       var panel = $(id), link = document.querySelector('.live-jump a[href="#' + id + '"]');
       panel.hidden = id !== key;
@@ -1902,7 +1905,21 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
   enterLiveArea(location.hash, false);
   if (window.matchMedia('(max-width:640px)').matches) document.querySelectorAll('.live-fold details').forEach(function (d) { d.open = false; });   // a phone: the first screen is the money and the open trades
 
+  // full access, but not the owner: the page is that person's own cTrader accounts and journal. The bots, the real-money runner and
+  // their settings stay on the owner's accounts, which the server keeps to the owner (api/ctrader-link.js, api/live-settings.js)
+  function me() { return new Promise(function (ok) { if (window.MX_ME || document.readyState === 'complete') ok(); else window.addEventListener('load', ok, { once: true }); }).then(function () { return window.MX_ME || null; }); }
+  function openOwn() {
+    if (!S.own) { S.own = true; document.documentElement.dataset.own = '1';
+      document.querySelector('#live-setup .live-group-head p').textContent = 'Your own cTrader sign-in';
+      document.querySelector('.live-jump a[href="#live-setup"] small').textContent = 'Connect your cTrader';
+      document.querySelector('#v3-live .sub').textContent = 'Sign in to your own cTrader and choose your accounts. You can then see them here and trade your demo accounts from X Charts. Connecting sends no order.';
+      syncAccountDirectory($('live-account-view').options[0]); $('live-account-kind').textContent = 'Under Accounts & orders'; }
+    $('gate').hidden = true; $('app').hidden = false; showJournal(); enterLiveArea(location.hash, false);
+    if (!loadedLinks) { loadedLinks = true; checkV3Account(); }
+    $('when').textContent = 'Updated ' + clock(Date.now());
+  }
   function load() {
+    if (S.own) { openOwn(); return; }
     $('when').textContent = 'Loading…'; var saves = S.saves || 0;
     get('/api/live-settings').then(function (cfg) {
       if (saves !== (S.saves || 0) && S.cfg) cfg.settings = S.cfg.settings;   // read before a save that has landed since: the save is newer
@@ -1913,7 +1930,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
       if (!loadedLinks) { loadedLinks = true; checkV3Account(); refreshV3Switches(); refreshV3Record(); setInterval(function(){if(!document.hidden&&(!$('live-setup').hidden||!$('live-overview').hidden))refreshV3Record();},60000); }
       return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json'), cdata('live/nq.json'), cdata('live/vb.json')]).then(function (r) { S.acct = r[0] || S.acct; S.live = r[1] || S.live; S.nq = r[2] || S.nq; S.vb = r[3] || S.vb;   // a file missed once keeps its last reading
         renderState(); paintPause(); renderJobs(); if (!S.formShown || !/^(Not saved|Saving)/.test($('save-msg').textContent)) { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + clock(Date.now()); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; loadNames(); });
-    }).catch(function (e) {
+    }).catch(function (e) { return e === 403 ? me().then(function (m) { if (m && m.role === 'owner' && m.u !== 'owner') openOwn(); else throw e; }) : Promise.reject(e); }).catch(function (e) {
       // one missed refresh does not take the page away (23 Dec 2026): it stays, and says so; only a lost sign-in closes it
       if (!$('app').hidden && e !== 401 && e !== 403) { $('when').textContent = 'Could not refresh at ' + clock(Date.now()) + '. Trying again in a minute'; return; }
       $('gate').hidden = false; $('app').hidden = true; $('when').textContent = '';
@@ -1923,7 +1940,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
         $('gate-t').textContent = own ? 'The live settings could not be read. Check the connection, then press Refresh.' : 'This page is for the owner of the desk. Your own account settings are on your Profile.';
         $('gate-a').href = own ? '/#home' : '/#profile'; $('gate-a').textContent = own ? 'Go to the desk' : 'Open my Profile'; }); });
   }
-  $('refresh').onclick = function(){ load(); checkV3Account(); refreshV3Switches(); refreshV3Record(); if (!$('live-overview').hidden && !overviewAll && $('live-account-view').value) viewLinkedAccount(true); };
+  $('refresh').onclick = function(){ load(); checkV3Account(); if (!S.own) { refreshV3Switches(); refreshV3Record(); } if (!$('live-overview').hidden && !overviewAll && $('live-account-view').value) viewLinkedAccount(true); };
   $('save').onclick = function () { save(); };
   $('pause').onclick = function () { var on = $('pause').getAttribute('aria-pressed') !== 'true'; var ask = window.msConfirm ? window.msConfirm('No new trade will be sent until you tap again. Open trades keep their stops and close with their records.', { title: 'Pause the live account?', ok: 'Pause', danger: true }) : Promise.resolve(true);
     (on ? ask : Promise.resolve(true)).then(function (y) { if (y) savePause(on); }); };

@@ -130,7 +130,7 @@ test('V3 learns that the account is shared', async () => { const db = d1(); asse
 // the endpoint
 const reply = () => { const r = { headers: {} }; r.setHeader = (k, v) => { r.headers[k] = v; }; r.status = (n) => { r.code = n; return r; }; r.json = (b) => { r.body = b; return r; }; return r; };
 async function ask(B, db, body, { u = 'owner', origin = 'https://x.test', scope = 'trade' } = {}) {
-  const r = reply(), box = LINK._t.seal(ENV, { accessToken: 'tok-private', refreshToken: 'ref-private', exp: Date.now() + 1e7, scope }), get = async (k) => (k === 'obsidian-owner-execution-link-v1' && scope === 'trade' ? { box } : null);
+  const r = reply(), box = LINK._t.seal(ENV, { accessToken: 'tok-private', refreshToken: 'ref-private', exp: Date.now() + 1e7, scope }), get = async (k) => (k === 'obsidian-owner-execution-link-v1' + (u === 'macro' ? ':macro' : '') && scope === 'trade' ? { box } : null);
   const accounts = Object.entries(B.acc).map(([id, a]) => ({ id, login: 'x' + (5000 + +id), live: !!a.live, demoEligible: !a.live }));
   await LINK.handle({ method: 'POST', headers: { host: 'x.test', ...(origin ? { origin } : {}) }, body }, r, { env: ENV, WS: B.WS, demoDb: db, deps: { who: async () => (u ? { u } : null), store: { get, set: async () => {} }, readAccounts: async () => accounts, chartTiming: FAST } });
   return r;
@@ -195,3 +195,12 @@ test('a change is asked for in plain prices, and a stop is never taken off', asy
   assert.equal((await go({ target: null })).code, 200); assert.equal(CT.editOk({ stop: 3990 }), true); assert.equal(B.sent.filter((m) => [T.amend, T.change].includes(m.type)).length, 0);
 });
 test('the module knows the demo server only', () => { const s = fs.readFileSync(new URL('../api/_chart-trade.js', import.meta.url), 'utf8'); assert.doesNotMatch(s, /live\.ctraderapi/); assert.doesNotMatch(s, /\b(label|comment|clientOrderId)\s*:/); });
+test('full access: macro trades its own demo accounts; neither sees or moves the other\'s accounts, trades or master', async () => {
+  const B = broker(), db = d1(), as = (u) => (body) => ask(B, db, body, { u }), own = as('owner'), mac = as('macro'), acc = async (f) => (await f({ action: 'chart-accounts' })).body.accounts.find((a) => a.tail === '5011');
+  const o = await acc(own), m = await acc(mac); assert.notEqual(o.key, m.key);
+  await mac({ action: 'chart-set', account: m.key, on: true, riskBps: 50, dayBps: 300 }); assert.equal((await acc(mac)).on, true); assert.equal((await acc(own)).on, false);
+  assert.equal((await own({ action: 'chart-set', account: m.key, on: true, riskBps: 50, dayBps: 300 })).code, 404);
+  const p = await mac({ action: 'chart-preview', ...BUY }); assert.ok(p.body.ticket); assert.equal((await own({ action: 'chart-send', ticket: p.body.ticket })).code, 400, 'a check belongs to who made it');
+  assert.equal((await mac({ action: 'chart-send', ticket: p.body.ticket })).body.results[0].state, 'open'); assert.equal((await mac({ action: 'chart-book' })).body.trades.length, 1); assert.equal((await own({ action: 'chart-book' })).body.trades.length, 0);
+  await mac({ action: 'chart-master', account: m.key }); assert.ok((await mac({ action: 'chart-accounts' })).body.master); assert.equal((await own({ action: 'chart-accounts' })).body.master, null);
+});

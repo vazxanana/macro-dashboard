@@ -35,9 +35,10 @@ explainer is `MERIDIAN-X.md`; decisions waiting on the owner are in `docs/owner-
    **A second exception, made by the owner on 22 Dec 2026** (item 70, "yes auto up to demo"): `council/evolve.mjs` may move the COUNCIL's
    demo account to a version that leaves some Obsidian trades out, once it passes the fixed test in `council/evolve-rules.mjs`, and take it
    back. It can only skip trades. Real money and members' accounts still need the owner, and so does any change to that test.
-   **A third, made by the owner on 25 Dec 2026** (item 76, "give macro the same access as me (owner)"): the account `macro` sees and does on the
-   site what the owner can (`ownerLevel` in `api/_accounts.js`), the live switches and settings included. It is by account key; adding another
-   account needs the owner. The locks of rules 1 and 2 are the same for it.
+   **A third, made by the owner on 25 Dec 2026** (item 76, "give macro the same access as me (owner)"): the account `macro` has the owner's access
+   to the site (`ownerLevel` in `api/_accounts.js`), by account key; adding another account needs the owner. **Not the owner's trading accounts**
+   ("the demo account should be his not my account , he needs to login ctrader"): macro signs in to its own cTrader and trades its own demo
+   accounts from X Charts; the live account, the bots' switches and their settings answer the owner alone (`acct.u === 'owner'`).
 4. **Backtests run 2020 → now**, pre-registered, net of costs, in sample vs out of sample; never call something an edge without
    n and t. ICT stays a separate edge: never mix it into council systems, filters or reports.
 5. **No paid services** beyond what the owner approved (Cloudflare Workers Paid, and the language-model key of the AI features with

@@ -153,7 +153,7 @@ async function run(env, { db, io, now = Date.now(), send = W.send }) {
   // the desk's notices of the last half hour: V3's trades and the desk's trouble are the owner's, the rest as the bell shows it
   const { allowed } = require('./notify');
   for (const n of (await io.notices().catch(() => null)) || []) { const at = Date.parse(n.at); if (!(at <= now && now - at < 30 * 60e3)) continue;
-    say.push({ id: 'n:' + n.id, kind: n.ownerOnly ? 'trades' : 'desk', to: (u, acct) => (n.ownerOnly ? require('./_accounts.js').ownerLevel(acct) : (!n.recipient || n.recipient === u) && allowed(acct, n.perm)), msg: { title: String(n.title || 'Aureum Desk').slice(0, 90), body: String(n.body || '').slice(0, 220), url: /^\/(?!\/)/.test(n.link || '') ? n.link : '/', tag: 'n-' + n.id } }); }
+    say.push({ id: 'n:' + n.id, kind: n.ownerOnly ? 'trades' : 'desk', to: (u, acct) => (n.ownerOnly ? u === 'owner' : (!n.recipient || n.recipient === u) && allowed(acct, n.perm)), msg: { title: String(n.title || 'Aureum Desk').slice(0, 90), body: String(n.body || '').slice(0, 220), url: /^\/(?!\/)/.test(n.link || '') ? n.link : '/', tag: 'n-' + n.id } }); }
   // a big US release in the next quarter of an hour
   if (min % 5 === 0) { const w = await io.week().catch(() => null), R = ((w && w.days) || []).flatMap((x) => x.releases || []).filter((r) => r.impact === 'high' && r.country === 'USD' && r.t * 1000 > now && r.t * 1000 - now <= 15 * 60e3);
     for (const t of new Set(R.map((r) => r.t))) { const L = R.filter((r) => r.t === t).map((r) => String(r.title).slice(0, 60)), m = Math.round((t * 1000 - now) / 60e3);

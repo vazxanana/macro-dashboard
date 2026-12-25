@@ -78,7 +78,7 @@ async function start(){
  let who;try{if(window.MX_ME)who=await window.MX_ME;else{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;who=(await r.json()).account;}}catch{return;}
  const member=!!who&&!['owner','macro','fred'].includes(who.u);   // a member the owner switched the AI companion on for (25 Dec 2026): questions only, no saved chats
  if(!who||(member&&who.perms?.ai!==true)||!window.AureumCompanionAvatar)return;
- const own=who.role==='owner';   // the owner, or an account with full access (api/_accounts.js)
+ const own=who.u==='owner'||who.role==='owner';   // the owner, or an account with full access (api/_accounts.js)
  const name=who.u==='fred'?'Atassa':who.u==='owner'?'Saturn':'Hyperion',root=element('aside');root.id='aureumCompanion';root.dataset.companion=name.toLowerCase();root.setAttribute('aria-label',name+' workspace companion');
  const pet=element('button','ac-pet');pet.type='button';pet.innerHTML=window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner');pet.setAttribute('aria-label','Open '+name+' assistant');pet.setAttribute('aria-expanded','false');
  const panel=element('section','ac-console');panel.id='ac-console';panel.hidden=true;pet.setAttribute('aria-controls',panel.id);

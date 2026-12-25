@@ -454,22 +454,27 @@ async function writeCouncil(env, file, body, f = fetch) {
 const DEMO_STORE = 'obsidian-demo-test-owner-v1';
 // an account with full access (api/_accounts.js) runs everything on the owner's connection, but only the owner may sign in to cTrader for it:
 // anyone else's sign-in would put their accounts in the place of the owner's
-const OWN_SIGNIN = 'Only the owner can connect cTrader here: it is the owner\'s own cTrader sign-in';
+// 25 Dec 2026 (owner, of macro: "the demo account should be his not my account , he needs to login ctrader"): an account with full access
+// (_accounts.js ownerLevel) signs in to cTrader itself. Its approval, account keys and chart-trading tables are its own; what runs on the
+// owner's accounts (V3, Original, the breakouts, their risk, the demo test, the record) answers the owner alone.
+const NOT_YOURS = 'These run on the owner\'s own accounts';
+const execKey = (u) => (u === 'owner' ? OWNER_EXEC_LINK : OWNER_EXEC_LINK + ':' + u);
+const ownTables = (db, u) => (u === 'owner' || !db ? db : { prepare: (sql) => db.prepare(sql.replace(/\b(chart_accounts|chart_orders|copy_master|copy_left)\b/g, '$1_' + u)) });
 const OWNER_EXEC_LINK = 'obsidian-owner-execution-link-v1';
-async function ownerLiveLink(store, env) {
-  const saved = await store.get(OWNER_EXEC_LINK);
+async function ownerLiveLink(store, env, u = 'owner') {
+  const saved = await store.get(execKey(u));
   if (saved?.box) {
     const grant = unseal(env, saved.box);
     if (!grant?.accessToken || !Number.isSafeInteger(grant.exp) || grant.scope !== 'trade')
       throw new Error('The Live trading link could not be read');
     return grant;
   }
-  return store.get('owner'); // Legacy links still show stats. They never become trade grants.
+  return store.get(u); // Legacy links still show stats. They never become trade grants.
 }
 const DEMO_SIDE = new Map([['buy', 1], ['sell', 2]]);
 const TEST_SYMBOLS = new Set(['BTCUSD', 'EURUSD']);
 const linkedKind = a => a.live === true ? 'live' : a.demoEligible === true ? 'demo' : null;
-const linkedKey = (env, a) => crypto.createHmac('sha256', keyOf(env, 'linked-account')).update('owner:' + linkedKind(a) + ':' + a.id).digest('base64url');
+const linkedKey = (env, a, u = 'owner') => crypto.createHmac('sha256', keyOf(env, 'linked-account')).update(u + ':' + linkedKind(a) + ':' + a.id).digest('base64url');
 // a position's name on the page: the same in the snapshot and the stream, never the broker's own number
 const positionRef = (env, id) => crypto.createHmac('sha256', keyOf(env, 'linked-account')).update('position:' + id).digest('base64url').slice(0, 16);
 function selectableAccounts(accounts) {
@@ -757,7 +762,8 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       const q = req.query || {}, st = verify(env, cookieOf(req));
       res.setHeader('Set-Cookie', `${COOKIE}=; Path=/api/ctrader-link; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
       fromLive = st?.k === 'link' && ['obsidian-live', 'obsidian-execution-link', 'obsidian-demo-test'].includes(st.flow);
-      if (fromLive && ((await signedIn(req))?.u !== 'owner' || st.u !== 'owner' ||
+      const me = fromLive ? await signedIn(req) : null;
+      if (fromLive && (!me || me.u !== st.u || !ACC.ownerLevel(me) || (me.u !== 'owner' && st.flow !== 'obsidian-execution-link') ||
           typeof q.state !== 'string' || !sameKey(q.state, st.state))) return res.redirect(302, page('ct=expired'));
       // 22 Dec 2026: every flow carries its own random `state`, in the cookie and through cTrader's page; the two must match
       if (!st || (st.k !== 'link' && st.k !== 'trade') || typeof st.state !== 'string' || typeof q.state !== 'string' || !sameKey(q.state, st.state) || !(await current(env, deps, st))) return res.redirect(302, page('ct=expired'));
@@ -814,7 +820,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         const accounts = selectableAccounts(all);
         if (!accounts.length || accounts.length !== all.length) return res.redirect(302, page('ct=noaccount'));
         const grant = { ...t, scope:'trade', demoOnly:accounts.every(a => linkedKind(a) === 'demo') };
-        await deps.store.set(OWNER_EXEC_LINK, { box:seal(env, grant) });
+        await deps.store.set(execKey(st.u), { box:seal(env, grant) });
         return res.redirect(302, page('ct=trade-linked'));
       }
       if (fromLive) {
@@ -830,7 +836,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     if (['obsidian-demo-connect', 'obsidian-demo-status', 'obsidian-demo-prepare', 'obsidian-demo-submit'].includes(b.action)) {
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await signedIn(req); if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({ error: 'owner only' });
-      if (b.action === 'obsidian-demo-connect' && who.u !== 'owner') return res.status(403).json({ error: OWN_SIGNIN });
+      if (who.u !== 'owner') return res.status(403).json({ error: NOT_YOURS });
       if (!demoDb && !d.claimDemoTest) return res.status(503).json({ error: 'Demo testing is unavailable' });
       if (!/^[A-Za-z0-9_-]{43}$/.test(typeof b.account === 'string' ? b.account : ''))
         return res.status(400).json({ error: 'Select a demo account already linked on Live' });
@@ -874,9 +880,9 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     if (b.action === 'obsidian-v3-connect') {
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await signedIn(req); if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({ error: 'owner only' });
-      if (who.u !== 'owner') return res.status(403).json({ error: OWN_SIGNIN });
+      const h = who.u === 'owner' ? await SES.ownerHash(deps) : ((await userList(deps))[who.u] || {}).hash; if (!h) return res.status(403).json({ error: 'not allowed' });
       const state = crypto.randomBytes(24).toString('base64url');
-      const flow = sign(env, { k: 'link', flow: 'obsidian-execution-link', state, u: 'owner', f: fpOf(env, await SES.ownerHash(deps)), exp: Date.now() + 15 * 60e3 });
+      const flow = sign(env, { k: 'link', flow: 'obsidian-execution-link', state, u: who.u, f: fpOf(env, h), exp: Date.now() + 15 * 60e3 });
       res.setHeader('Set-Cookie', COOKIE + '=' + encodeURIComponent(flow) + '; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax');
       const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'trading', product: 'web', state });
       return res.status(200).json({ url: 'https://id.ctrader.com/my/settings/openapi/grantingaccess/?' + q });
@@ -885,6 +891,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error:'not allowed' });
       const who = await signedIn(req);
       if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({ error:'owner only' });
+      if (who.u !== 'owner') return res.status(403).json({ error: NOT_YOURS });
       if (typeof b.account !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(b.account)) return res.status(400).json({ error:'Select a linked demo account' });
       const release = liveSlot('owner');
       if (!release) return res.status(429).json({ error:'Too many cTrader requests' });
@@ -912,7 +919,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       const release = liveSlot(who.u); if (!release) return res.status(429).json({ error: 'Too many cTrader requests' });
       try {
         // Read-only broker messages, even when the owner granted trading access.
-        const rec = await ownerLiveLink(deps.store, env);
+        const rec = await ownerLiveLink(deps.store, env, who.u);
         if (!rec || !rec.accessToken) return res.status(200).json({ state: 'not-linked' });
         if (rec.exp && rec.exp <= Date.now()) return res.status(200).json({ state: 'reconnect' });
         try {
@@ -920,7 +927,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
           const selectable = selectableAccounts(accounts);
           return res.status(200).json({ state: 'verified', permission:rec.scope === 'trade' ? 'trade' : 'view', live: selectable.filter((a) => linkedKind(a) === 'live').length,
             demo: selectable.filter((a) => linkedKind(a) === 'demo').length,
-            accounts: selectable.map(a => ({ key:linkedKey(env, a), kind:linkedKind(a), tail:String(a.login||'').replace(/[^0-9]/g,'').slice(-4) || null })) });
+            accounts: selectable.map(a => ({ key:linkedKey(env, a, who.u), kind:linkedKind(a), tail:String(a.login||'').replace(/[^0-9]/g,'').slice(-4) || null })) });
         } catch { return res.status(502).json({ error: 'Could not verify the cTrader connection' }); }
       } catch { return res.status(503).json({ error: 'The cTrader connection could not be read' }); }
       finally { release(); }
@@ -929,6 +936,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error:'not allowed' });
       const who = await signedIn(req);
       if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({ error:'owner only' });
+      if (who.u !== 'owner') return res.status(403).json({ error: NOT_YOURS });
       try {
         const record = d.v3Record ? await d.v3Record() : null;
         return record ? res.status(200).json(record) : res.status(503).json({ error:'V3 record is unavailable' });
@@ -938,6 +946,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error:'not allowed' });
       const who = await signedIn(req);
       if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({ error:'owner only' });
+      if (who.u !== 'owner') return res.status(403).json({ error: NOT_YOURS });
       if (!demoDb) return res.status(503).json({ error:'V3 controls are unavailable' });
       const switches = require('./_obsidian-v3-switches'), original = require('./_obsidian-original-switches'), breakouts = original.breakouts, RK = require('./_obsidian-risk');
       // an account can be turned on only while the V3 market job is running (cloudflare/src/obsidian-v3-feed.mjs)
@@ -1025,10 +1034,10 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       const who = await signedIn(req);
       if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({ error: 'owner only' });
       if (!demoDb) return res.status(503).json({ error: 'Chart trading is unavailable' });
-      const CT = require('./_chart-trade'), CM = require('./_copy-master'), o = { market: b.market, side: b.side, kind: b.kind, entry: b.entry ?? null, stop: b.stop, target: b.target ?? null, px: b.px, ...(b.lots != null ? { lots: b.lots } : {}) };
+      const CT = require('./_chart-trade'), mine = ownTables(demoDb, who.u), CM = require('./_copy-master'), o = { market: b.market, side: b.side, kind: b.kind, entry: b.entry ?? null, stop: b.stop, target: b.target ?? null, px: b.px, ...(b.lots != null ? { lots: b.lots } : {}) };
       if (b.action === 'chart-preview' && !CT.wordsOk(o)) return res.status(400).json({ error: 'Choose a side and a stop. Every trade needs a stop.' });
       const tk = b.action === 'chart-send' ? typeof b.ticket === 'string' && b.ticket.length <= 4000 && verify(env, b.ticket) : null;
-      if (b.action === 'chart-send' && (!tk || tk.k !== 'chart-trade' || tk.u !== 'owner' || !CT.wordsOk(tk.o))) return res.status(400).json({ error: 'The price check is over a minute old. Check the trade again.' });
+      if (b.action === 'chart-send' && (!tk || tk.k !== 'chart-trade' || tk.u !== who.u || !CT.wordsOk(tk.o))) return res.status(400).json({ error: 'The price check is over a minute old. Check the trade again.' });
       if (b.action === 'chart-manage' && (!/^[A-Za-z0-9_-]{16}$/.test(typeof b.trade === 'string' ? b.trade : '') || !['close', 'cancel', 'half', 'breakeven', 'stop', 'edit'].includes(b.act) || (b.act === 'edit' && !CT.editOk(b)) || (b.act === 'stop' && !(typeof b.price === 'number' && Number.isFinite(b.price) && b.price > 0)) || (b.account != null && !CT.keyOk(b.account))))
         return res.status(400).json({ error: 'Choose a trade' });
       if (b.action === 'chart-set' && (!CT.keyOk(b.account) || typeof b.on !== 'boolean' || !CT.between(b.riskBps, CT.LIM.risk) || !CT.between(b.dayBps, CT.LIM.day)))
@@ -1036,38 +1045,38 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (b.action === 'chart-master' && b.account !== null && !CT.keyOk(b.account)) return res.status(400).json({ error: 'Choose an account' });
       const release = liveSlot(who.u); if (!release) return res.status(429).json({ error: 'Too many cTrader requests' });
       try {
-        const rec = await ownerLiveLink(deps.store, env);
+        const rec = await ownerLiveLink(deps.store, env, who.u);
         if (!rec?.accessToken || !(rec.exp > Date.now()) || rec.scope !== 'trade') return res.status(200).json({ state: 'reconnect' });
         secrets.push(rec.accessToken, rec.refreshToken);
-        const head = await CM.get(demoDb), x = { db: demoDb, master: head && head.key, WS, env, token: rec.accessToken, timing: d.chartTiming, timeout: d.chartTimeout };
-        const listed = async () => { const saved = new Map((await CT.list(demoDb)).map(a => [a.key, a]));
-          return selectableAccounts(await (d.readAccounts || readAccounts)(WS, rec.accessToken, env, { resolveUnknown: true })).map(a => { const key = linkedKey(env, a), s = saved.get(key), demo = linkedKind(a) === 'demo';
+        const head = await CM.get(mine), x = { db: mine, master: head && head.key, WS, env, token: rec.accessToken, timing: d.chartTiming, timeout: d.chartTimeout };
+        const listed = async () => { const saved = new Map((await CT.list(mine)).map(a => [a.key, a]));
+          return selectableAccounts(await (d.readAccounts || readAccounts)(WS, rec.accessToken, env, { resolveUnknown: true })).map(a => { const key = linkedKey(env, a, who.u), s = saved.get(key), demo = linkedKind(a) === 'demo';
             return { id: String(a.id), login: String(a.login || '').replace(/[^0-9]/g, ''), key, kind: linkedKind(a), tail: String(a.login || '').replace(/[^0-9]/g, '').slice(-4) || null, on: demo && !!s && s.on, riskBps: s ? s.riskBps : CT.LIM.risk.def, dayBps: s ? s.dayBps : CT.LIM.day.def }; }); };
         // the master (api/_copy-master.js): which account, when the copier last looked, what stops it, and whether a bot is on there
-        const open = async (l) => { const m = await CM.get(demoDb), here = m && l.some(a => a.key === m.key && a.on);
-          return { state: 'ok', limits: CT.LIM, accounts: l.map(({ id, login, ...a }) => a), master: here ? { key: m.key, seen: m.seen, note: m.note, since: m.since, bots: (await CM.botKinds(demoDb, m, env)).size > 0 } : null }; };
+        const open = async (l) => { const m = await CM.get(mine), here = m && l.some(a => a.key === m.key && a.on);
+          return { state: 'ok', limits: CT.LIM, accounts: l.map(({ id, login, ...a }) => a), master: here ? { key: m.key, seen: m.seen, note: m.note, since: m.since, bots: (await CM.botKinds(mine, m, env)).size > 0 } : null }; };
         if (b.action === 'chart-accounts') return res.status(200).json(await open(await listed()));
         if (b.action === 'chart-set') {
           const l = await listed(), a = l.find(y => sameKey(y.key, b.account)); if (!a) return res.status(404).json({ error: 'This account is not linked' });
           if (a.kind !== 'demo') return res.status(403).json({ error: 'Chart trading is for demo accounts only' });
           if (b.on && !a.on) { if (l.filter(y => y.on).length >= CT.LIM.accounts) return res.status(409).json({ error: `At most ${CT.LIM.accounts} accounts` }); await CT.verify(x, a.id); }
-          await CT.set(demoDb, { key: a.key, accountId: a.id, on: b.on, riskBps: b.riskBps, dayBps: b.dayBps, now: Date.now() });
-          if (!b.on && head && sameKey(head.key, a.key)) await CM.clear(demoDb);
+          await CT.set(mine, { key: a.key, accountId: a.id, on: b.on, riskBps: b.riskBps, dayBps: b.dayBps, now: Date.now() });
+          if (!b.on && head && sameKey(head.key, a.key)) await CM.clear(mine);
           return res.status(200).json(await open(l.map(y => (y.key === a.key ? { ...y, on: b.on, riskBps: b.riskBps, dayBps: b.dayBps } : y))));
         }
         if (b.action === 'chart-master') {   // null = no master
-          const l = await listed(); if (b.account === null) { await CM.clear(demoDb); return res.status(200).json(await open(l)); }
+          const l = await listed(); if (b.account === null) { await CM.clear(mine); return res.status(200).json(await open(l)); }
           const a = l.find(y => sameKey(y.key, b.account)); if (!a) return res.status(404).json({ error: 'This account is not linked' });
           if (a.kind !== 'demo') return res.status(403).json({ error: 'Chart trading is for demo accounts only' });
-          if (!a.on) { if (l.filter(y => y.on).length >= CT.LIM.accounts) return res.status(409).json({ error: `At most ${CT.LIM.accounts} accounts` }); await CT.verify(x, a.id); await CT.set(demoDb, { key: a.key, accountId: a.id, on: true, riskBps: a.riskBps, dayBps: a.dayBps, now: Date.now() }); }
-          await CM.choose(demoDb, { key: a.key, accountId: a.id, login: a.login, now: Date.now() });
+          if (!a.on) { if (l.filter(y => y.on).length >= CT.LIM.accounts) return res.status(409).json({ error: `At most ${CT.LIM.accounts} accounts` }); await CT.verify(x, a.id); await CT.set(mine, { key: a.key, accountId: a.id, on: true, riskBps: a.riskBps, dayBps: a.dayBps, now: Date.now() }); }
+          await CM.choose(mine, { key: a.key, accountId: a.id, login: a.login, now: Date.now() });
           return res.status(200).json(await open(l.map(y => (y.key === a.key ? { ...y, on: true } : y))));
         }
         if (b.action === 'chart-preview') { const plans = await CT.preview(x, o), all = plans.filter(p => p.ok).map(p => p.key), ok = !x.master || all.includes(x.master) ? all : [];   // no trade on the master, no copies
-          return res.status(200).json({ state: 'ok', plans, ...(ok.length ? { ticket: sign(env, { k: 'chart-trade', u: 'owner', id: crypto.randomBytes(12).toString('base64url'), o, keys: ok, exp: Date.now() + CT.LIM.ticketMs }) } : {}) }); }
+          return res.status(200).json({ state: 'ok', plans, ...(ok.length ? { ticket: sign(env, { k: 'chart-trade', u: who.u, id: crypto.randomBytes(12).toString('base64url'), o, keys: ok, exp: Date.now() + CT.LIM.ticketMs }) } : {}) }); }
         if (b.action === 'chart-send') return res.status(200).json({ state: 'ok', results: await CT.submit(x, tk.o, tk.id, tk.keys) });
         if (b.action === 'chart-manage') return res.status(200).json({ state: 'ok', results: await CT.manage(x, { ticket: b.trade, act: b.act, price: b.price, key: b.account, entry: b.entry, stop: b.stop, target: b.target }) });
-        return res.status(200).json({ state: 'ok', ...await CT.book(x), missed: [...await CM.left(demoDb, Date.now()), ...await CM.skipped(demoDb, Date.now())].sort((p, q) => q.at - p.at).slice(0, 10) });
+        return res.status(200).json({ state: 'ok', ...await CT.book(x), missed: [...await CM.left(mine, Date.now()), ...await CM.skipped(mine, Date.now())].sort((p, q) => q.at - p.at).slice(0, 10) });
       } catch (e) { return res.status(502).json({ error: e.say || 'cTrader could not be read' }); }
       finally { release(); }
     }
@@ -1079,7 +1088,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (!release) return res.status(429).json({ error: 'Too many live views are open: close another tab' });
       let hb = null;
       try {
-        const rec = await ownerLiveLink(deps.store, env);
+        const rec = await ownerLiveLink(deps.store, env, who.u);
         if (!rec?.accessToken) return res.status(200).json({ state:'not-linked' });
         if (rec.exp && rec.exp <= Date.now()) return res.status(200).json({ state:'reconnect' });
         secrets.push(rec.accessToken, rec.refreshToken);
@@ -1090,7 +1099,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         const out = (t) => { try { res.write(t); } catch (e) { ac.abort(); } };
         hb = setInterval(() => out('event: hb\ndata: 1\n\n'), 15e3);
         // an account leaves here as its page key: no broker account number, no token
-        const clean = (a) => { const x = of.get(String(a.id)); return { key:linkedKey(env, x), kind:linkedKind(x), tail:String(x.login||'').replace(/[^0-9]/g,'').slice(-4)||null,
+        const clean = (a) => { const x = of.get(String(a.id)); return { key:linkedKey(env, x, who.u), kind:linkedKind(x), tail:String(x.login||'').replace(/[^0-9]/g,'').slice(-4)||null,
           currency:a.currency ?? null, balance:a.balance ?? null, floating:a.floating ?? null, equity:a.equity ?? null, today:a.today ?? null, positions:(a.positions || []).map(p => ({ ...p, ref:positionRef(env, p.id), id:undefined })), ...(a.error ? { error:true } : {}) }; };
         await (d.liveStream || liveStream)({ env, WS, accessToken: rec.accessToken, accounts: pick.map(a => ({ ...a, id:String(a.id), live:linkedKind(a) === 'live' })), signal: ac.signal, detail: true,
           life: d.liveLife, emitMs: d.liveEmit || 1000, pnlMs: d.livePnl, write: (o) => out(`data: ${JSON.stringify({ state:'verified', more:listed.length - pick.length, at:o.at, accounts:o.accounts.map(clean) })}\n\n`) });
@@ -1113,12 +1122,12 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       const forJournal = b.action === 'obsidian-v3-journal';
       try {
         // Read-only broker messages. No token writes or cross-account fallback.
-        const rec = await ownerLiveLink(deps.store, env);
+        const rec = await ownerLiveLink(deps.store, env, who.u);
         if (!rec?.accessToken) return res.status(200).json({ state:'not-linked' });
         if (rec.exp && rec.exp <= Date.now()) return res.status(200).json({ state:'reconnect' });
         secrets.push(rec.accessToken, rec.refreshToken);
         const listed = selectableAccounts(await (d.readAccounts || readAccounts)(WS, rec.accessToken, env, { resolveUnknown:true }));
-        const choice = listed.find(a => sameKey(linkedKey(env,a),b.account));
+        const choice = listed.find(a => sameKey(linkedKey(env,a,who.u),b.account));
         if (!choice) return res.status(404).json({ error:'The selected account is no longer linked' });
         const r = await (d.readAccount || readAccount)(env, WS, rec.accessToken, choice, { days:forJournal ? 90 : 30, reportCoverage:true });
         if (forJournal) {
@@ -1280,7 +1289,8 @@ module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
 module.exports.readOwnerV3DemoGrant = readOwnerV3DemoGrant;
 // the copier's approval (api/_copy-master.js, demo server only): the owner's own trade grant, or null
-module.exports.readOwnerTradeToken = async (env = process.env, backend) => { const g = await ownerLiveLink(backend || store(env), env); return g && g.accessToken && g.scope === 'trade' && g.exp > Date.now() ? g.accessToken : null; };
+module.exports.ownTables = ownTables;
+module.exports.readOwnerTradeToken = async (env = process.env, backend, u = 'owner') => { const g = await ownerLiveLink(backend || store(env), env, u); return g && g.accessToken && g.scope === 'trade' && g.exp > Date.now() ? g.accessToken : null; };
 module.exports.readOwnerDemoProbe = readOwnerDemoProbe;
 module.exports._t = { originalKey, settingsKey, v3BalanceNeeded, readOwnerDemoProbe, linkedKey, placeDemoTest, claimDemoTest, liveSlot, LIVE_MAX, readBalance, BALANCE_MAX, liveStream, tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
 

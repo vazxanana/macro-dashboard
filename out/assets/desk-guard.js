@@ -107,7 +107,7 @@ ${!(b.demo || b.live) ? '' : `<details${open ? ' open' : ''}><summary>How to fix
   let link = '', jobs = null;
   const warn = () => drawWarn(jobs || link ? { ...(jobs || { demo: false, live: false, since: null, why: 'approval', keys: [] }), link } : null);
   async function loadWarn() {
-    if (!owner() || !root.msData) return;
+    if (!owner() || root.MS_WHO !== 'owner' || !root.msData) return;   // the council's and the live jobs' connection: the owner's accounts
     const g = (f) => root.msData.json(f).catch(() => null), [health, live, cfg] = await Promise.all([g('health.json'), g('live/account.json'), g('config.json')]);
     if (health) { jobs = broker({ health, live, liveOn: cfg && cfg.live ? !!cfg.live.on : undefined }); warn(); }   // a failed read keeps what is shown
   }

@@ -45,7 +45,7 @@ async function handle(req, res, d = {}) {
     if (req.method === 'POST' && !(d.sameOrigin || S.sameOrigin)(req)) return res.status(403).json({ error: 'not allowed' });
     const acct = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env))))(req);
     if (!acct) return res.status(401).json({ error: 'sign in first' });
-    if (!require('./_accounts.js').ownerLevel(acct)) return res.status(403).json({ error: 'only the owner manages the live account' });
+    if (acct.u !== 'owner') return res.status(403).json({ error: 'only the owner manages the live account' });
     if (req.method === 'GET') {
       const [settings, config] = await Promise.all([LS.PATH, 'config.json'].map(async (p) => OS.strict(d.db, p, () => readFile(p, env, f))));
       return res.status(200).json({ settings: settings || { v: 1 }, live: liveView(config), rules: LS.RULES, markets: LS.MARKETS, limits: LS.LIM, canWrite: !!d.db || !!writeTok(env) });

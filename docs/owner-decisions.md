@@ -1490,10 +1490,12 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
   demo account, each first needs a stop that is tested.
 - **Kept for you**: This week with your decisions, and the old council's trades and systems as a record.
 
-### [x] 76. The macro account has your access (25 Dec 2026)
+### [x] 76. The macro account has your access, on its own cTrader (25 Dec 2026)
 
-- **Status (25 Dec 2026): decided by you, built.** Owner: "give macro the same access as me (owner) everthing available for me should be available for him".
-- **What it means**: macro can add, change and remove users, send notices, place and close trades on your demo accounts from X Charts, and change
-  the Live page's switches and settings, real money included.
-- **What stays yours**: your password, and connecting cTrader on the Live page.
+- **Status (25 Dec 2026): decided by you, built.** Owner: "give macro the same access as me (owner) everthing available for me should be available for him",
+  then "the demo account should be his not my account , he needs to login ctrader".
+- **What it means**: macro can add, change and remove users, send notices and open every part of the site. For trading, macro signs in to its own
+  cTrader on the Live page and trades its own demo accounts from X Charts, with its own master and slaves.
+- **What stays yours**: your cTrader accounts, demo and real; the bots' switches and settings; your password.
+- **Not built**: the bots (V3, Original, breakouts) on macro's accounts.
 - **To take it back**: say so, or remove the account on the Users page.

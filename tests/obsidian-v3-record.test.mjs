@@ -60,7 +60,7 @@ test('every skip reason the desk can give has words on the page, and the record 
   for(const r of ['v3-trade-open','below-minimum-volume','quote-outside-entry-band','demo-connection-unavailable','market-not-on-this-account','account-not-flat'])assert.ok(page.includes(`'${r}':`),r);
   const b=page.slice(page.indexOf('function paintV3Record'),page.indexOf('async function refreshV3Switches'));assert.doesNotMatch(b,/innerHTML/);
   const api=fs.readFileSync(new URL('../api/ctrader-link.js',import.meta.url),'utf8'), a=api.slice(api.indexOf("'obsidian-auto-record'"));
-  assert.match(a.slice(0,700),/sameOrigin[\s\S]+!ACC\.ownerLevel\(who\)[\s\S]+v3Record/);
+  assert.match(a.slice(0,700),/sameOrigin[\s\S]+who\.u !== 'owner'[\s\S]+v3Record/);
 });
 
 test('the check keeps the step that failed; the skipped signal keeps the plain reason; odd words are dropped',async()=>{

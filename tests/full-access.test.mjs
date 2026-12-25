@@ -23,18 +23,31 @@ test('a real session of macro is let in where the owner is; another member is no
   const who = (u) => S.fromRequest({ headers: cookie(u) }, env, deps);
   const m = await who('macro'), n = await who('ana'); assert.equal(m.role, 'owner'); assert.equal(n.role, 'viewer');
   const get = async (file, u, query = {}) => { const r = answer(); await R('../api/' + file).handle({ method: 'GET', headers: {}, query, url: '/x' }, r, { env, who: async () => u, store: { get: async () => [] }, fetch: async () => { throw new Error('offline'); } }).catch(() => {}); return r.code; };
-  for (const f of ['live-settings.js', 'demo-settings.js', 'desk-chat.js', 'desk-facts.js']) { assert.equal(await get(f, n), 403, f); assert.notEqual(await get(f, m), 403, f); }
+  for (const f of ['live-settings.js', 'demo-settings.js']) { assert.equal(await get(f, m), 403, 'the owner\'s own accounts: ' + f); assert.notEqual(await get(f, { u: 'owner' }), 403, f); }
+  for (const f of ['desk-chat.js', 'desk-facts.js']) { assert.equal(await get(f, n), 403, f); assert.notEqual(await get(f, m), 403, f); }
   const list = async (u) => { const r = answer(); await U.handle({ method: 'GET', headers: cookie(u) }, r, { env, deps, load: async () => ({ users }), builtIns: {}, seen: {} }); return Object.keys(r.body.users || {}).sort(); };
   assert.deepEqual(await list('macro'), ['ana', 'macro']); assert.deepEqual(await list('ana'), ['ana']);
 });
 
-test('the cTrader page: macro runs the switches on the owner\'s connection, but cannot put another sign-in in its place', async () => {
-  const { handle } = R('../api/ctrader-link.js'), asked = [];
-  const act = async (action, u, p = {}) => { const r = answer(); await handle({ method: 'POST', headers: { host: 'x.test', origin: 'https://x.test' }, body: { action, ...p } }, r, { env, demoDb: {}, deps: { who: async () => ({ u }), store: { get: async (k) => { asked.push(k); return null; } }, blobUsers: async () => ({ users: {} }), v3Record: async () => ({ ok: 1 }) } }); return r; };
-  assert.equal((await act('obsidian-auto-record', 'macro')).code, 200); assert.equal((await act('obsidian-auto-record', 'fred')).code, 403);
-  assert.equal((await act('obsidian-v3-check', 'macro')).body.state, 'not-linked'); assert.ok(asked.includes('owner') && !asked.includes('macro'), 'the owner\'s connection, never a mix of the two');
-  for (const a of ['obsidian-v3-connect', 'obsidian-demo-connect']) { const r = await act(a, 'macro', { account: 'a'.repeat(43) }); assert.equal(r.code, 403, a); assert.match(r.body.error, /Only the owner can connect/); assert.equal(r.headers['Set-Cookie'], undefined); }
-  assert.equal((await act('obsidian-v3-connect', 'owner')).code, 200);
+test('cTrader: macro signs in for its own accounts; the owner\'s connection, bots and accounts are out of its reach', async () => {
+  const L = R('../api/ctrader-link.js'), users = { macro: { name: 'Macro', role: 'viewer', hash: P.make('a long password 1') } }, saved = new Map([['obsidian-owner-execution-link-v1', { box: L._t.seal(env, { accessToken: 'own-tok', refreshToken: 'r', exp: Date.now() + 1e8, scope: 'trade' }) }]]), asked = [];
+  const deps = (u, more = {}) => ({ who: async () => ({ u }), store: { get: async (k) => { asked.push(k); return saved.get(k) || null; }, set: async (k, v) => { saved.set(k, v); } }, blobUsers: async () => ({ users }), builtIns: {}, ownerHash: 'x'.repeat(64), v3Record: async () => ({ ok: 1 }),
+    readAccounts: async (WS, tok) => (tok === 'own-tok' ? [{ id: '11', login: '5011', live: false, demoEligible: true }] : [{ id: '77', login: '7077', live: false, demoEligible: true }]), ...more });
+  const act = async (action, u, p = {}) => { const r = answer(); await L.handle({ method: 'POST', headers: { host: 'x.test', origin: 'https://x.test' }, body: { action, ...p } }, r, { env, demoDb: {}, deps: deps(u) }); return r; };
+  for (const a of ['obsidian-auto-record', 'obsidian-auto-status', 'obsidian-auto-set', 'obsidian-auto-stop-all', 'obsidian-original-set', 'breakouts-set', 'obsidian-risk-set', 'obsidian-v3-demo-preflight', 'obsidian-demo-connect', 'obsidian-demo-status', 'obsidian-demo-prepare', 'obsidian-demo-submit'])
+    { const r = await act(a, 'macro', { account: 'a'.repeat(43) }); assert.equal(r.code, 403, a); assert.match(r.body.error, /owner's own accounts/, a); }
+  assert.equal((await act('obsidian-auto-record', 'owner')).code, 200);
+  assert.equal((await act('obsidian-v3-check', 'macro')).body.state, 'not-linked', 'the owner being connected gives macro nothing'); assert.ok(!asked.includes('obsidian-owner-execution-link-v1') && !asked.includes('owner'));
+  // the sign-in: macro's own, kept under macro's name, and the owner's stays as it was
+  const go = await act('obsidian-v3-connect', 'macro'); assert.equal(go.code, 200); const url = new URL(go.body.url), cookie = go.headers['Set-Cookie'].split(';')[0], ownerBox = saved.get('obsidian-owner-execution-link-v1');
+  const back = async (u) => { const r = answer(); await L.handle({ method: 'GET', headers: { host: 'x.test', cookie }, query: { code: 'c', state: url.searchParams.get('state') } }, r, { env, deps: deps(u, { tradeCheck: async () => ({ scope: 'trade' }), fetch: async () => ({ ok: true, status: 200, json: async () => ({ accessToken: 'mac-tok', refreshToken: 'mr', expiresIn: 1e6 }) }) }) }); return r.to; };
+  assert.match(await back('owner'), /v3ct=expired/, 'nobody else can finish it'); assert.match(await back('macro'), /v3ct=trade-linked/); assert.equal(saved.get('obsidian-owner-execution-link-v1'), ownerBox);
+  const m = (await act('obsidian-v3-check', 'macro')).body, o = (await act('obsidian-v3-check', 'owner')).body; assert.deepEqual([m.accounts.map((a) => a.tail), o.accounts.map((a) => a.tail)], [['7077'], ['5011']]);
+  assert.equal((await act('obsidian-v3-account', 'macro', { account: o.accounts[0].key })).code, 404, 'the owner\'s account key opens nothing');
+  assert.equal((await act('obsidian-v3-connect', 'fred')).code, 403);
+  // the copier: each on its own approval and its own tables
+  const st = { get: async (k) => saved.get(k) || null }; assert.equal(await L.readOwnerTradeToken(env, st, 'macro'), 'mac-tok'); assert.equal(await L.readOwnerTradeToken(env, st), 'own-tok');
+  const sql = []; const db = { prepare: (q) => (sql.push(q), q) }; assert.equal(L.ownTables(db, 'owner'), db); L.ownTables(db, 'macro').prepare('SELECT * FROM chart_orders, chart_accounts, copy_master, copy_left, obsidian_v3'); assert.equal(sql[0], 'SELECT * FROM chart_orders_macro, chart_accounts_macro, copy_master_macro, copy_left_macro, obsidian_v3');
 });
 
 test('each keeps its own: password, class link, licensed data, email address', async () => {
