@@ -10,7 +10,10 @@
   var D = typeof module !== 'undefined' && module.exports ? require('./pet-desk.js') : root.AureumPetDesk;
   if (!D) return;
   var TF_NAME = { '1m': '1-minute', '5m': '5-minute', '15m': '15-minute', '30m': '30-minute', '1h': '1-hour', '4h': '4-hour', '1d': 'daily', '1w': 'weekly' };
+  // "the one hour chart", as people say it
+  var DIGIT = { one: 1, four: 4, five: 5, fifteen: 15, thirty: 30 }, digits = function (q) { return q.replace(/\b(one|four|five|fifteen|thirty)(?=[ -]?(?:min|hour|hr))/g, function (w) { return DIGIT[w]; }); };
   function frameIn(q) {
+    q = digits(q);
     var m;
     if ((m = /\b(1|5|15|30) ?-?(?:m|min|mins|minute)s?\b/.exec(q)) || (m = /\bm(1|5|15|30)\b/.exec(q))) return m[1] + 'm';
     if ((m = /\b(1|4) ?-?(?:h|hr|hour)s?\b/.exec(q)) || (m = /\bh(1|4)\b/.exec(q))) return m[1] + 'h';
@@ -50,7 +53,7 @@
     left = left.replace(/\b(?:the|a|an|and|with|to|on|onto|from|my|this|it|chart|charts|indicators?|period|length|also|please)\b|[,&]/g, ' ').trim();
     return out.length && !left ? out : null;
   }
-  function framesIn(q) { return (q.match(/\b(?:(?:1|5|15|30) ?-?(?:m|min|mins|minutes?)|m(?:1|5|15|30)|(?:1|4) ?-?(?:h|hr|hours?)|h(?:1|4)|daily|d1|1d|weekly|w1|1w|hourly)\b/g) || []).map(frameIn).filter(function (x, i, a) { return x && a.indexOf(x) === i; }); }
+  function framesIn(q) { return (digits(q).match(/\b(?:(?:1|5|15|30) ?-?(?:m|min|mins|minutes?)|m(?:1|5|15|30)|(?:1|4) ?-?(?:h|hr|hours?)|h(?:1|4)|daily|d1|1d|weekly|w1|1w|hourly)\b/g) || []).map(frameIn).filter(function (x, i, a) { return x && a.indexOf(x) === i; }); }
   function marketsIn(q) { return q.split(/,| and | & | vs\.? | versus | with |\+/).map(function (x) { return D.marketIn(x.trim()); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }); }
   // the tools under Explore on X Charts, by the words people use; the first four are switches, the others open their panel
   var TOOLS = [['traps', /\btraps?(?: ?spotter)?\b|\bwhere (?:are|do) (?:the |all the )?stops\b(?: rest| sit)?/], ['odds', /\bhonest odds\b|\bthe odds\b|^odds$/], ['ghost', /\bghost\b/], ['mood', /\bmood ?light\b/],
@@ -66,6 +69,7 @@
     return null;
   }
   function onChart(q, said, last) {
+    q = q.replace(/^(?:take|turn|switch) (.+) off$/, function (all, x) { return indsIn(x) ? 'remove ' + x : all; });   // "take the RSI off"
     var m, here = D.marketIn(q), L, T0 = tool(q, here); if (T0) { if (T0.chart) { T0.do = 'sight'; delete T0.chart; } return T0; }
     if (/^clear (?:the |my )?charts?$/.test(q)) return { do: 'unind', list: null };
     if ((m = /^(?:add|put|show(?: me)?|turn on|plot|use|apply) (.+)$/.exec(q)) && (L = indsIn(m[1]))) return { do: 'ind', list: L };

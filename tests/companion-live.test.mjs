@@ -61,6 +61,13 @@ test('the studio voice: only the three, only with its key, and never past the da
   const n = body.text.length; assert.equal(used('2026-12-25'), n); out = { ok: false, status: 402 }; assert.equal((await say('y'.repeat(20))).status, 503); assert.equal(used('2026-12-25'), n, 'a refusal is not counted'); out = Error('slow'); await say('y'.repeat(20)); assert.equal(used('2026-12-25'), n + 20, 'no answer may have been charged'); out = reply;
   assert.ok((await say('z'.repeat(60))).audio); const c = sent.length; assert.equal((await say('z'.repeat(10))).status, 429); assert.equal(sent.length, c, 'the day is over: no call'); now += 864e5; assert.ok((await say('w'.repeat(40))).audio); assert.equal((await say('w'.repeat(40))).status, 429, 'the month'); assert.equal(used('2026-12-26'), 40, 'what the month refused is given back to the day');
 });
+test('what is said aloud is read as it is written down', () => {
+  const D = require('../assets/pet-desk.js'), T = require('../assets/pet-tasks.js'), ask = (q) => D.parse(q, {}), one = (q) => T.plan(q, {})?.[0];
+  for (const [q, k] of [['What is the trend on Eurodollar?', 'eurusd'], ['What is the trend on euro dollar?', 'eurusd'], ['How is pound yen?', 'gbpjpy'], ['Levels for euro yen.', 'eurjpy'], ['What is dollar Swiss doing?', 'usdchf'], ['How is the pound?', 'gbpusd'], ['Price of euro', 'eurusd'], ['How is the yen?', 'usdjpy']]) assert.equal(ask(q)?.market, k, q);
+  for (const q of ['Which currency is the strongest?', 'Strongest currency today', 'Is the dollar strong today?']) assert.equal(ask(q)?.intent, 'strength', q);
+  assert.deepEqual(one('Switch to the one hour chart.'), { do: 'chart', market: null, frame: '1h' }); assert.deepEqual(one('Open euro pound on the fifteen minute chart.'), { do: 'chart', market: 'eurgbp', frame: '15m' });
+  assert.deepEqual(one('Take the RSI off.'), one('Remove the RSI.')); assert.equal(one('Take the RSI off.').do, 'unind'); assert.notEqual(one('Take the day off')?.do, 'unind');
+});
 test('every page with the pet has the live talk, before the pet itself', () => {
   for (const f of ['index', 'charts-pro', 'markets', 'macro-desk', 'toolbox']) { const h = fs.readFileSync(`out/${f}.html`, 'utf8'); assert.equal((h.match(/companion-live\.js/g) || []).length, 1, f); assert.ok(h.indexOf('companion-live.js') < h.indexOf('global-companion.js'), f); } assert.ok(fs.existsSync('out/assets/companion-ear.js'));
 });

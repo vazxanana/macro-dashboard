@@ -39,7 +39,7 @@ const jsonOf = (t) => { const s = String(t || ''), a = s.indexOf('{'), b = s.las
 const ADVICE = (t) => BANNED.test(t) || /\b(?:buy|sell|enter|take profit|entry)\b (?:at|here|now|on|when|if)|\b(?:good|great|ideal) (?:entry|buy|sell)|setup to (?:buy|sell)/i.test(t);
 
 // ---- hear ----
-const HINT = 'Trading desk talk: gold, XAUUSD, Nasdaq, NAS100, CPI, NFP, FOMC, stop, R, London open.';
+const HINT = 'Trading desk talk: gold, XAUUSD, euro dollar, pound yen, Nasdaq, NAS100, news, CPI, NFP, FOMC, RSI, EMA 200, stop, R, London open.';
 async function doHear(b, acct, env, d) {
   const audio = typeof b.audio === 'string' ? b.audio : ''; if (audio.length < 400 || audio.length > 1.6e6 || !/^[A-Za-z0-9+/]+={0,2}$/.test(audio)) return { status: 400, error: 'That recording could not be read. Up to a minute works.' };
   if (!F.canHear(env, d)) return { status: 503, error: 'Voice is not switched on yet.' };
