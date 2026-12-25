@@ -2205,3 +2205,253 @@ Server `api/_copy-master.js`, tables `copy_master` and `copy_left`; the copies a
 - **Charts Pro tickets**: the master's order goes first; the slaves follow once it stands. If the master cannot take it, nothing is sent.
 - **Another master, or none**: copies already open stay open with their stops and are no longer followed.
 - **Not yet tried on the real broker.** Tests: `tests/copy-master.test.mjs`, `tests/chart-trade.test.mjs`, `scripts/audit/charts-pro-trade.cjs`.
+
+## Charts Pro: change an open trade or a waiting order (24 Dec 2026)
+Owner: "i mean be able to place limits sl tp modify etc". Placing a limit with its stop and target was there; changing it afterwards was not.
+- **Modify** (Open tab), or drag the SL, TP or a waiting order's entry line on the chart: its fields open, the lines follow, and nothing is sent before Save. It applies to every copy.
+- **Open trade**: the stop only closer to the price (absolute rule 1); the target anywhere past the price, or off. Stop and target go in one message to the broker.
+- **Waiting order**: entry, stop and target move freely, because nothing is open yet; each account is sized again from its own risk and its daily limit is checked. It never stands without a stop.
+- **Close half** closes half of what is open on every copy; with a master the slaves go first, so the copier does not halve them again.
+- **From the cTrader app**: a Charts Pro limit order moved there on the master is moved on the slaves. The copier acts on a changed order or target after two looks that agree.
+- **Orders by hand, like the cTrader app** ("i can place the limits and orders manually like ctrader app"): a waiting order whose entry is beyond the price is a stop order (buy stop / sell stop), otherwise a limit; the ticket says which. It keeps its type when moved. The breakout bot uses stop orders too, and knows its own by the broker's ids or the exact levels of its day.
+- **Lots**: empty = each account by its own risk. Typed = that size on every account, or on the master only when there is one (the slaves keep their own risk). A typed size that risks over 1 % of the balance is refused with the most allowed, and it still counts against the daily limit. It stays as typed when the order is moved.
+- Server `actOn` / `editOrder` in `api/_chart-trade.js`, action `chart-manage` with `act: 'edit'`. Tests as in the two sections above.
+
+## Charts Pro: Pine drawings of width 0, and the editor's error told once (24 Dec 2026)
+Owner (a picture of the editor's error): "fix these". The Pine engine refused a drawing width outside 1-10, so a script whose box or line has width 0 (a common way to hide a border) did not run. `penWidth` in `assets/ms-script.js` now takes 0 (nothing drawn: `cp-pine-draw.js` skips the stroke and keeps a box's fill), na (the default, 1) and anything above 10 (capped at 10); a width that is not a number is still an error. In the editor a Pine error is written once, in the console, with "Go to line N" and "Fix with AI" as two equal small buttons; the line above it only says where the check stopped. The docked editor is dark in both themes, so its buttons no longer take a colour from the page: Save (dark theme) and the buttons under the mouse (light theme) could not be read.
+
+## Pine: more published scripts run (24 Dec 2026)
+24 Dec 2026, owner: "now improve the pine to avoid issues so he can run any code and run any indicator and strategy". Measured first: 2,290
+Pine scripts taken from published packages (kept outside the repository, their licences are their own) and 140 scripts that ship with
+TradingView. Before: 569 of the 2,290 stopped. After: 466 stop, and what is left is broken text (a snippet cut off in the middle, other languages),
+scripts TradingView refuses too, and libraries without their source. Of TradingView's own 140, 137 run, each in about 6 seconds or less on 5,000 candles.
+The three left need open interest, volume data in a form this test feed lacks, or a library whose source is not here (TradingView/ValueAtTime).
+- **Reading**: text between three quote marks and text that wraps onto the next line (`pineText`, before the code is split into lines);
+  several statements after `=>`; `chart.point[]`; `var array<bool>` in v6 (it was read as a bool and refused); every published argument
+  name (`PINE_ARGS`).
+- **Values**: sorting text and objects, a slice that is a window on its list, matrix questions and symmetric eigenvalues, `str.format` with
+  lists, number patterns inside words, dates that roll over, `bars_back` of `time()`, a fractional length counted in whole candles as
+  TradingView does, `Type.copy(x)`. **A date in text without a zone was read in the zone of the member's computer; it is UTC now.** `text += …` gave an empty text.
+- **Strategies**: pyramiding above 100, `trail_offset = 0`, an order of zero or less (skipped, with a note), `use_bar_magnifier` without smaller
+  candles (runs on the chart's candles, with a note).
+- **Libraries of our own**, beside TradingView/ta: TradingView/ZigZag, TradingView/TechnicalRating, PineCoders/VisibleChart, ConditionalAverages, AllTimeHighLow and
+  getSeries. Written from their public names, not copied; a pasted source always wins and a note says ours is in use.
+- **na**: reading a list or an object that is na gives na with a note instead of stopping. TradingView stops there.
+- Unchanged: the future is never shown to match a chart; no feed reads na and is named; the plain engine (no `openScripts`) keeps its refusals.
+- **Values checked against bar-by-bar measurements of TradingView** that another open project documents (read, not copied; we have not measured
+  TradingView ourselves). `ta.swma` had wrong weights (now 1, 2, 2, 1). `ta.ema` starts as the average of its first `length` values, so it, MACD, TSI and
+  Keltner draw later and differ on the first candles. `ta.hma` rounds its last length down. Also changed: `ta.wma`, `ta.highest` / `lowest` over
+  gaps, `ta.percentile_linear_interpolation`, `ta.cross` from equal values, flat `ta.stoch` / `ta.cci` (na), `math.round` of negative halves.
+  `ta.rising` / `falling` stay as the reference manual words them, although those measurements read them as every step in a row.
+- **Pasted code**: chat fences, odd spaces, curly quotes and long dashes outside text are read as the plain characters.
+- **Text, lists and dates, checked the same way**: `str.tostring` prints up to ten decimals, rounds a mask half up and drops the minus of a zero; volume is
+  `1.235K`, percent `0.50%`, a matrix one row a line. `str.format` groups thousands, reads quotes, rounds an exact tie to even and shows `{5}` when there is no
+  sixth value. Missing text is empty text, a missing time is 1 Jan 1970, `z` is the zone's short name (EDT, BST), a missing list position is the start or
+  the end. `%` stays rounded down: the user manual says so, although those measurements read it as cut toward zero.
+- **Strategy statistics**: `strategy.max_runup`, `max_runup_percent`, `max_drawdown_percent`, `avg_trade_percent` (and winning / losing) and
+  `opentrades.capital_held` gave nothing or their own name as text; they are worked out now. A trade's own run-up and drawdown follow the price while it was
+  open (the rest of the exit candle no longer counts) and include its entry fee. An unknown `strategy.` name stops the script; a mistyped option
+  (`size.hug`) runs with a note naming the nearest real one. `list.get(1).price := 9` works.
+Cannot run: invite-only scripts, a library without its source, footprint data. Tests: `tests/pine-any-script.test.cjs`.
+
+**Part 5, checked against the whole current manual** (973 complete example scripts; what still stops is made to stop, a fragment, or needs a
+library whose source is not here).
+- **Pine tiles** (`tile.table`, `tile.chart`; new in Pine in December 2026): the engine hands over plain values (`out.tiles`), `assets/cp-tiles.js`
+  draws them in a panel under the charts (sort, column choice, values under the pointer or by the arrow keys, wheel zoom, Hide). It shows the
+  scripts of the chart in use. While it is open the paper account's row waits behind it. Text is always set as text. The strategy tester page
+  does not show tiles.
+- **A list, map, matrix or object from `request.security` is kept as it stood on its candle** (`asItStood`). Before, every candle was given the
+  one final list, so an early candle showed values of later days. Never hand out the live object again.
+- **A request inside an `if` or a loop** is worked out on every candle of its timeframe (`everyBar`), not only where the block ran. One that
+  uses a variable of the block itself still reads what the block gave.
+- **The past of Pine's own names** (`strategy.closedtrades[1]`, `strategy.position_size[1]`) is filled on every candle, also when it is only
+  read inside an `if`; it read empty there.
+- `str.match` with a repeat inside a repeat runs on a bounded matcher (`steadyMatch`); look-ahead and back references in such a pattern
+  are still refused. `aggressor_side` reads na with a note (it needs single ticks).
+- Tests: `tests/pine-tiles.test.cjs`, `scripts/audit/charts-pro-pine-tiles.cjs`.
+
+**Part 6: three more libraries, `x += if`, speed.**
+- Own versions of `PineCoders/Time`, `TradingView/RelativeValue` and `TradingView/ValueAtTime`, written from their published descriptions, not
+  their code. Where those say nothing: a time before the first candle gives the first value; an average needs all its periods; ValueAtTime's
+  `referenceTime` stands before the two limits (a published script calls it so). `secondsSince` needs live ticks and stays 0 here.
+- `ta.relativeVolume` (library `ta`) ignored its anchor and gave a plain average of the last candles. It now averages the same time of each
+  past period, so TradingView's "Relative Volume at Time" shows other, right values. `adjustRealtime` is still ignored.
+- `text += if …` and `n -= switch …` work. A library may have a method and a function of one name.
+- What kind of name a call uses is read once (`kindOf`), not on every candle: long scripts run about a tenth to a quarter faster.
+- Tests: `tests/pine-own-libraries.test.cjs`.
+
+**Part 7: any open library, eight more of our own, and inputs that keep their past** (owner: "load the most libraries you can").
+- **Any open-source library**: saved on Charts Pro as a Pine script of its own, it serves every script that imports that name
+  (`savedLibraries` in `assets/astraea-htf.js`; the user and version in the import are not compared). Astraea finds the same ones and takes plain
+  sources pasted under Pine library dependencies (the JSON map still works). Order: JSON map, pasted, saved, the site's own version.
+  The demo code at the end of a published library is passed over. Nothing is downloaded from TradingView.
+- **Own versions added**, written from the published descriptions: `TradingView/Strategy` (versions 1-4 keep `when`), `TradingView/RiskMetrics`,
+  `jdehorty/KernelFunctions`, `jdehorty/MLExtensions`, `ZenAndTheArtOfTrading/ZenLibrary`, `PineCoders/Strings`, `PineCoders/lower_tf`,
+  `loxx/loxxexpandedsourcetypes`. Left out because the description does not define them: MLExtensions' `regime_filter`, `backtest`, its table and
+  colours; ZenLibrary's position sizing; loxx's `hab…` prices. A script that reaches one stops and says to add the source.
+  Our reading where the text is silent: a kernel uses the latest candle back to `_startAtBar + 1`; ratios use monthly returns in every version.
+- **Wrong before**: `f(source) => … source[5]` inside an `if` read na when the input had no declared type (regression channels drew nothing).
+- `tickerid(prefix, ticker)` of old scripts works, and `ticker.new` with no exchange prefix (crypto) names the chart's own market.
+- Tests: `tests/pine-more-libraries.test.cjs`; `charts-pro-pine-tiles.cjs` and `astraea-curated-strategy.cjs` check it in the browser.
+
+**Part 8: Renko, line break, Kagi and point & figure requests.** `request.security(ticker.renko(…), …)` and its three sisters read normal
+candles before (with a note), so such scripts gave wrong values. `priceCandles` in `assets/ms-script.js` builds them from the closes.
+- A brick or line stands at the end of the candle that completed it; Kagi lines and point & figure columns count once the price has turned.
+  On a higher timeframe `lookahead_on` is ignored for them.
+- A size from the ATR or a percentage is the one known at that candle. TradingView uses today's for the whole past, so levels differ; with
+  "Traditional" sizes they differ only by where the loaded history starts. The run says so in a note.
+- Not built: such candles as the chart itself. Tests: `tests/pine-price-candles.test.cjs` (hand-counted, and a shorter history gives the same past).
+**Part 9: drawings look as the script asked** (owner: "Keep improving Pine"). `assets/ms-script.js` records how a plot is drawn (`plot.look`: style, shape, character,
+place, size, shift, `histbase`, `linestyle`, `show_last`; editors and testers only, `openScripts`) and `assets/cp-pine-draw.js` paints it.
+- **Shapes and characters**: circles, squares, diamonds, flags, arrows, crosses and triangles were plain boxes; a plotted character sat in a coloured box. Both are
+  drawn as themselves, above, below, at a price, or at the top or bottom of the pane. `plotarrow` arrows grow with their value.
+- **Plot styles**: areas, circles, crosses, broken lines and steps, diamonds, dashed lines, and plots shifted by `offset`. A plot the chart has a series for stays with
+  it; another keeps an unseen series (scale, legend) and is painted (`NATIVE`, `painted`). A member's own line style for that plot wins over the script's.
+- **Fills** with two values and two colours are gradients. `bgcolor` / `barcolor` follow their `offset`.
+- **Text**: merged table cells, vertical place in a cell, bold, italic, monospace, wrapped text in boxes, corner labels, outlined text, and the tooltip of a label or
+  table cell while the pointer is on it (`Layer.tipAt`).
+- **`force_overlay`** and `barcolor` reach the price chart from a script with a pane of its own (rows marked `over`, a second layer on the price series).
+- A line to a time after the last candle keeps its distance in candles; it was dropped. Weekend gaps ahead are not counted.
+As on TradingView, a shape `abovebar` in a script's own pane sits at the candle's price and squeezes that pane's scale.
+Values and trades did not change in the local sample scripts. Checked by `tests/pine-draw-shapes.test.cjs` and `scripts/audit/charts-pro-pine-draw.cjs`.
+
+**Part 10: a script's settings on Astraea, and its own number format** (owner: "Keep improving Pine").
+- **Script settings** under the Pine editor (`#pineInputs`, `readPineInputs` in tester.html): every setting the script declares, as a field, in its groups. Before, a
+  value could only be changed in the code. `AstraeaHTF.scriptInputs` reads them by running the script on twelve made-up candles. The values go with the run (`options.inputs`);
+  the source is not edited. A value stays while the code is edited, as long as that setting keeps its type and default. They are saved with the script (`spec.inputs`,
+  `api/tester.js`) and count in the "results are out of date" check. Timeframe choices with a list keep their own fields.
+- **Optimise Pine inputs** reads the same settings and runs each combination the way Run Pine does (worker, other timeframes, libraries). It used the strict engine
+  on literal numbers before. Yes / no settings and lists can be varied too. Trades with no stop are ranked by net money. Apply sets the settings, not the code. Still the training part only.
+- **Charts Pro**: `indicator(format=, precision=)` sets the numbers on the scale and in the legend; `hline` keeps its style and width, `display.none` hides it;
+  `plotcandle` keeps wick and border colours, `plotbar` draws bars; `input.text_area` is a field.
+Checked by `tests/pine-script-settings.test.cjs` and `scripts/audit/astraea-pine-inputs.cjs`.
+
+**Part 11: a script's own alerts on Charts Pro** (owner: "Keep improving Pine"). `alertcondition()` and `alert()` did nothing on the charts.
+- **Alerts, "From your scripts"**: each script on the chart lists what it can tell: its conditions by name, its `alert()` messages, a strategy's orders. The member switches
+  on the ones they want for that market and timeframe (`S.sal`, 40 at most, saved with the charts' state). The message comes as a line alert's does (toast, sound, title, browser notice).
+- **When** (`assets/cp-script-alerts.js`): a condition and an order at the moving close wait for the candle to close; `alert()` follows its own frequency; each is said once
+  (the keys are kept in `cp-sal-seen`), only for the last two candles, and never for what was there when it was switched on. `{{close}}`, `{{ticker}}`, `{{plot_0}}`,
+  `{{plot("Name")}}` and the others are filled in for conditions, as on TradingView.
+- **Limits, said in the panel**: watched only while the page is open with that market and timeframe on a chart, not sent to the phone, never places an order. Not
+  on Renko-type charts, in a replay, or for a script on a higher timeframe of its own.
+- **Editor**: `log.info` / `warning` / `error` messages show in the console after "Check compatibility" (the last 30).
+Checked by `tests/pine-script-alerts.test.cjs` and `scripts/audit/charts-pro-script-alerts.cjs`.
+
+**Part 12: suggestions and help while typing** (owner: "Keep improving Pine"), in the Charts Pro editor and on Astraea (`assets/pine-help.js`, `assets/pine-help.css`).
+- A list at the caret: Pine functions and values, the script's own variables and functions, and the parameters of the call being written. Up / Down choose, Enter or Tab
+  takes it, Escape closes only the list, Ctrl+Space opens it. Nothing shows inside text or a comment, or for MetaTrader and Python code.
+- A help line under the code: the call the caret is in, the parameter being written underlined, and one sentence on what the function does.
+- **The list holds only what our engine runs**: `tests/pine-help.test.cjs` calls every function (with plain and with named inputs) and reads every value. Add an entry there only when it passes.
+- **Mistakes while typing**: when the typing rests, the first writing mistake shows under the code with its line, and a mistyped name with the one probably meant
+  ("Change to close"). `AstraeaHTF.writingFault` runs the script on 12 made-up candles and speaks only of names, brackets and blocks; what depends on the market, the
+  settings or a library is left to the real run. Checked on about 2,780 scripts: no false alarm, 0.6 ms in the middle, 0.3 s at most.
+- **Code keys**: Enter keeps the indent and opens a block after `if`, `for`, `=>` and the like; Ctrl+/ comments lines in and out; Tab and Shift+Tab move selected lines.
+Browser check: `scripts/audit/pine-help.cjs`.
+
+## Charts Pro: a faster trade panel (24 Dec 2026)
+Owner: "keep improving the trade panel".
+- **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).
+- **Money on the lines**: after the check the ticket's stop and target show what they lose and make on the first account; an open trade's line shows its result. Each trade shows its result as a multiple of what it risked (R).
+- **All open** (two trades or more): the total a currency, and "Close everything" after one question. It closes the trades of this list only, never a bot's.
+- **Phone**: "See chart" folds the panel to one line; it opens again when a trade's line is dragged.
+- **Fixed**: after a part was closed the panel still showed the first size; lots and risk are now those still open.
+
+## Charts Pro: a script's settings as times, colours and ticks (24 Dec 2026)
+A member showed the settings of their own Pine indicator beside the platform it came from ("need changes here to auto detect timezone
+selections and the colour sets"): our window had `0200-0800` and `#f23645` as raw text, and ticks far from their names.
+- `C.fieldOf(input, value)` (`assets/cp-core.js`) picks the field: `input.session` = two 24-hour times, `input.color` = a swatch, `input.bool` =
+  a tick beside its name, `input.time` = a date and time on the chart's clock, `input.timeframe` = a list. A plain `input.string` whose default
+  is a time range, a colour or a time zone gets the same field, because older scripts write them so. Two ranges in one input stay text.
+- The stored value stays Pine's own: `2100-2300:23456` keeps its days, a colour keeps its see-through part. A time that is none puts the old one back.
+- Times are our own text field (9, 930 and 21.30 are read, the arrow keys move 15 minutes): the browser's time field followed the
+  device's language and cut AM / PM off, so 21:00 read 09:00 on a phone.
+- Under a range stands the clock the script reads it on and the same hours on the chart's clock ("New York time, 02:00–04:00 on your
+  clock"). The engine records it when `time()` runs (`out.zones`); one range read on two clocks says nothing. When the hours are not
+  what was meant, the script's own time zone is what to change.
+- `group` is a heading and `tooltip` the hover text (`inline`: next section).
+- Checked by `tests/cp-script-inputs.test.mjs` and `scripts/audit/charts-pro-script-inputs.cjs` (laptop and phone).
+
+## Charts Pro: settings of MetaTrader and Python scripts, and inputs on one row (24 Dec 2026)
+Owner: "keep improving charts pro".
+- **MetaTrader**: a number changed in the settings was stored as text and then ignored; `input group "..."` stopped the whole script. Now numbers count (also those
+  stored as text before), groups are headings, the comment behind an input is its name (as MetaTrader shows it), colours are swatches, the averaging method and
+  the applied price are lists. The stored key is still the variable's name.
+- **Python**: a plain `INPUTS = {"Length": 20, "Line": "#2962ff"}` at the start of a line gives the script settings. The member's values are put over it after the code
+  has loaded (`pyCode` in `assets/cp-scripts.js`), so they are read inside `indicator(bars)`. Numbers, text, True / False; a nested value is left out.
+- **Pine `inline`**: inputs of one inline name stand on one row; an input without a title keeps its name for a screen reader only.
+- **More than 24 changed settings** of one script were dropped without a word when saved: 200 are kept now (`cleanInd`).
+- **Brush**: the line that ends a stroke when the browser takes the pointer away sat on the favourites bar, where it could never work; it is on the chart now.
+- On a laptop a panel no longer shifts 2 px sideways.
+- Checked by the same test and browser check as the section above.
+
+## Charts Pro: alerts on indicators and on conditions together (24 Dec 2026)
+Owner: "do all", on the list of what TradingView has and Charts Pro did not (this is number 2; number 1, alerts with the page closed, already held for level lines).
+- **A rule** (`assets/cp-rules.js`, read by the page and by the server alike): one to three conditions that must hold on the same candle; each compares the price
+  or an indicator's line with a number or another line (is above / below, crosses above / below). Not offered: indicators whose value depends on where the candles
+  start (VWAP, on-balance volume) and members' own scripts, which live in the browser. A Donchian channel here is that of the candles before.
+- **Finished candles only.** Said when it becomes true; one that is already true waits until it ends and comes back. Once, or each time.
+- **Watched by the site**: table `push_rules`, `ruleHits` in `api/push.js`, on the one-minute timer. A market is read just after a candle of the alert's timeframe
+  closes (three tries, again at the next quarter), every finished candle since the last look. To the phone as a price alert (also at night); an open Charts Pro asks
+  once a minute while an alert is on, and says it with the chime. 20 a member, the same on every device.
+- **The form** (Tools, Alerts, New condition alert) starts from the indicators on the chart and says how often the rule came true on the candles in view.
+- Tests: `tests/cp-rules.test.mjs`, `tests/push.test.mjs`, `scripts/audit/charts-pro-condition-alerts.cjs`. Not tested: a real phone, the live candle feed.
+
+## Charts Pro: find markets by indicator and price (24 Dec 2026)
+The screener, number 3 of the owner's "do all" list. Tools, "Find markets…": the condition alert's form (`openCond` with `scan`), asked of all markets, the
+watchlist or one group. Each market's candles are read once at the press of the button, six at a time; `CPR.stand` says whether the conditions hold on its last
+finished candle and for how many candles they have. Sorted by the newest first; a press opens the market on that timeframe, and the last search stays until the
+page is reloaded. A market that could not be read, or has too few candles, is counted and said, never shown as "no". Coins are left out on 30 minutes (no such candles).
+Checked by `tests/cp-rules.test.mjs` and `scripts/audit/charts-pro-condition-alerts.cjs`. Not tested: the live candle feed with all 80 markets at once.
+
+## Charts Pro: Renko, range bars, line break, Kagi, point and figure (24 Dec 2026)
+The owner's "do all" list. Five chart types built from price, not time: `assets/cp-types.js` (pure `build`, plus `series`, which draws Kagi and point and figure).
+- **What they are made of**: the finished candles of the chosen timeframe. A finished brick never changes when candles are added; the last one is still forming and
+  follows the running price. Range bars walk a candle open, low, high, close when it rose and open, high, low, close when it fell: an assumption, there are no ticks.
+- **The box**: the middle true range of the last 300 finished candles, made round, times Small / Normal / Large / Very large (`S.bx`). Measured once a market, timeframe
+  and replay, so neither more history nor a replay's hidden candles change it. A Renko turn takes two boxes, a Kagi turn two, point and figure three.
+- **`shown(c)` is what the chart draws, `raw(c)` the time candles.** Indicators and drawings read the bricks; price alerts (`cx.raw` in `ms-draw.js`), the CSV file, the
+  companion's facts and the mood read the candles. The markup, session shading and the compare line are off on these types. The strategy tester, Explore, market phase and
+  similar moves put the chart back on candles and say so.
+- Checked by `tests/cp-types.test.mjs` and `scripts/audit/charts-pro-price-types.cjs` (1440 and 390 px). Not tested: the live price stream.
+
+## Charts Pro: 31 more built-in indicators (24 Dec 2026)
+The owner's "do all" list. 70 built-in studies now (39 before, 19 of those copied from the Desk). New: SMMA, DEMA, TEMA, VWMA, LSMA, ALMA, envelope, Alligator, pivot points (day,
+week or month before), ROC, momentum, PPO, TRIX, TSI, ultimate oscillator, Chande momentum, Connors RSI, Coppock, KST, relative vigor, Elder ray, vortex, Bollinger %B
+and band width, standard deviation, mass index, accumulation / distribution, Chaikin oscillator, price volume trend, force index, ease of movement.
+All in `assets/cp-core.js` (`X` and `IND`), so condition alerts and "Find markets" offer them too, except those that add up from the first candle (`cum`: pivots, A/D,
+Chaikin, PVT). Volume is the feed's tick volume except for coins. The volume ones say so in their name. The formulas are the published ones; compared by hand-worked values
+in `tests/charts-pro.test.mjs`, not against TradingView's own output.
+
+## Charts Pro: On this chart (one list), Elliott waves, time cycles, callouts and pictures (24 Dec 2026)
+The rest of the owner's "do all" list.
+- **On this chart** (the list button on the drawing rail, Alt+L, the right-click menu): the page's indicators above, the market's drawings below. Every row has an eye, one place
+  up, and remove; a drawing also has its lock. A click on an indicator opens its settings; on a drawing it selects it and brings it into view (a hidden one is shown again).
+  The page gives its indicators through `window.msChartItems` (`list`, `act`); the list itself is `openList` in `assets/ms-draw.js`. A drawing's eye is `hid: true` in the drawing,
+  kept with it; `drawingVisible` answers false for it, so it is not painted and cannot be picked. An alert on a hidden line still works.
+- **Six tools** (61 in all, seven groups; the new group is "Patterns & waves"): Elliott impulse, correction and triangle (`ell5`, `ellabc`, `elltri`: the pattern drawing with other
+  names, no ratios, nothing is detected), time cycles (`cyc`: the same number of candles repeated), callout (`call`: words with a pointer), picture (`img`).
+- **A picture** is made small on the device (560 px at most, 60,000 characters, webp) and kept inside the drawing, three a market, because the account copy holds 900 KB in all.
+  Only png, jpeg and webp data are accepted when drawings are read back (`BT.picOf`); an address or an svg is refused.
+- Check: `scripts/audit/charts-pro-on-this-chart.cjs`. Not built: a volume footprint and TPO (they need tick data we do not have), a public community.
+
+## X Charts on a phone opens in the full view (24 Dec 2026, owner's screenshot of the browser's "Desktop site": "I prefer like this instead the one we have")
+- A touch screen no wider than 600 px on its short side, held upright, gets the page 760 px wide (the viewport tag, set in the head of `charts-pro.html` before the styles), so the toolbar, the
+  drawing rail and the bottom bar show for guests and members alike. On its side the page fits by itself as before. A tablet or a computer is untouched.
+- The price of it was that text and buttons were about half the size of the phone view's (mended 25 Dec, below). So **More, "Phone view"** goes back, and there **More, "Full view"** returns. Kept on the device
+  (localStorage `cp-phone` = `1` for the phone view); the choice loads the page again. `html[data-pview]` says which.
+- In the full view: the watchlist starts closed and closes after a pick, six timeframes stand beside the market when none are starred, and the chat button is not drawn.
+- Checks: `scripts/audit/charts-pro-full-view.cjs`. The older phone checks keep testing the phone view through `scripts/audit/phone-view.cjs`. Not checked on a real phone.
+
+## Charts Pro is now called X Charts (24 Dec 2026)
+The owner chose the name ("rename X Charts"). Everything a reader sees says X Charts: the page, its title and link previews, the installed app, the header link's tip, the companion,
+the emails and messages. Unchanged on purpose: the address `/pro` (links, saved layouts, installed apps), the file names (`charts-pro.*`, `cp-*`), the stored keys, and the older
+notes, which keep the name of their day. The companion still understands "open Charts Pro". An app that is already installed shows the new name once the device refreshes it.
+
+## The full view at a finger's size, and the drawing tools in order (25 Dec 2026, owner: "more phone compatible but keep the quality", "list the tools organised", "ideas from tradingview")
+- The page stays 760 px wide, so the chart keeps its detail. `charts-pro.html` writes how small that is drawn (`--pz` = 760 / the phone's width) and marks the page `html[data-pup]` while it is upright. Under that mark `charts-pro.css` enlarges only what is read or touched with CSS `zoom`; the chart itself is never zoomed, because a zoomed canvas blurs and reads touches in the wrong place. Its numbers are written larger instead (`UP()` in `charts-pro.js`).
+- A media query alone will not do for this: some phones are 760 px wide on their side.
+- Before and after on an iPhone 13, in the phone's own pixels: a drawing tool 17, now 35 to 40; a toolbar button 23 high, now 36.
+- The rail holds All tools, the cursor and the seven families (as on a computer), not 61 loose tools. A family opens the sheet at that family. Tablets and a phone on its side get the families too, as flyouts.
+- One sheet for the full view and the phone view's Draw tab: a search (it also knows words like "buy" and "golden"), a tab for each family, the starred tools and the last six used (`cp-dr-last`, this device only).
+- Every menu is a sheet from the bottom with the page shaded; two or three charts stand above one another; the drawing layer's own bars are pinned by CSS because they place themselves in the small page's pixels. A finger's reach on a drawing grows by `upZ()` in `ms-draw.js`.
+- Not tried on a real iPhone: Safari draws `zoom` by its own rules, and the audit runs in Chromium.

@@ -20,7 +20,7 @@ test('panels catch light on their edges in every theme, with box shadows and a m
   assert.match(soft, /@media \(prefers-reduced-transparency: reduce\), \(forced-colors: active\) \{ :root \{ --cx-edge: 0 0 0 transparent; --cx-rim: none; \} \}/);
 });
 
-test('Charts Pro: lit panels, an edge over the chart grid that takes no clicks, crosshair tags by theme, a watermark that follows the cell', () => {
+test('X Charts: lit panels, an edge over the chart grid that takes no clicks, crosshair tags by theme, a watermark that follows the cell', () => {
   assert.match(proCss, /body\.cp:not\(\[data-focus\]\) \.cp-grid::after \{[^}]*pointer-events: none;/);
   assert.match(pro, /const xhLabel = \(\) => \(isLight\(\) \? '#1f2a44' : '#353b47'\);/);
   assert.match(pro, /LW\.createTextWatermark\(chart\.panes\(\)\[0\]/);

@@ -34,6 +34,6 @@ const candles=Array.from({length:478},(_,i)=>{const close=i<456?400:100+(i-456);
    if(omitLast)assert.equal(actual,'—');else assert.equal(Number(actual),120.75);
    assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);await p.close();
   }
-  console.log('Charts Pro /pro daily VWAP: real Indicators menu enabled UTC daily VWAP; legend reads 120.75 from current UTC day only and displays no value for a final candle without volume, no errors/writes.');
+  console.log('X Charts /pro daily VWAP: real Indicators menu enabled UTC daily VWAP; legend reads 120.75 from current UTC day only and displays no value for a final candle without volume, no errors/writes.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

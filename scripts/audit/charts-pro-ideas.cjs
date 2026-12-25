@@ -1,6 +1,7 @@
-// Explore on Charts Pro, Chart of the Day, the gold chart for other websites and the live room, wide and phone (23 Dec 2026). out/ on $PORT, made-up candles
+// Explore on X Charts, Chart of the Day, the gold chart for other websites and the live room, wide and phone (23 Dec 2026). out/ on $PORT, made-up candles
 // (LIVE_BARS=1 reads the site's own); the live room runs on the real room code (cloudflare/src/live-room.mjs). SHOTS=dir keeps pictures.
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), http = require('node:http'), path = require('node:path');
+require('./phone-view.cjs')(chromium);
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SH = process.env.SHOTS, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 }, now = () => Math.floor(Date.now() / 1000);
 const px = (t) => 3500 + 60 * Math.sin(t / 90000) + 22 * Math.sin(t / 17000) + 7 * Math.sin(t / 4100) + 3 * Math.sin(t / 1300), bars = (sec, a, z) => { const L = []; for (let t = Math.ceil(a / sec) * sec; t < z; t += sec) { const o = px(t), c = px(t + sec), w = 1 + Math.abs(Math.sin(t)) * 2; L.push({ time: t, open: o, high: Math.max(o, c) + w, low: Math.min(o, c) - w, close: c, volume: 100 }); } return L; };
 const OWN = { u: 'owner', name: 'Owner', role: 'owner', perms: {} }, ANN = { u: 'ann', name: 'Ann', role: 'member', perms: {} }; let ROOM = null, seq = 0; const SOCK = new Map();

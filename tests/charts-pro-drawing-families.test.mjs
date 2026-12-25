@@ -7,9 +7,9 @@ const host=fs.readFileSync(new URL('../assets/charts-pro.js',import.meta.url),'u
 const DRAW=fs.readFileSync(new URL('../assets/ms-draw.js',import.meta.url),'utf8');
 const familyBlock=host.slice(host.indexOf('  const DRAW_FAMILIES = ['));
 const codes=[...familyBlock.slice(0,familyBlock.indexOf('];')).matchAll(/tools: \[([^\]]+)\]/g)].flatMap(m=>[...m[1].matchAll(/'([^']+)'/g)].map(t=>t[1]));
-test('six real drawing families expose each of the 55 engine drawing types exactly once',()=>{
-  assert.equal(codes.length,55);
-  assert.equal(new Set(codes).size,55);
+test('seven real drawing families expose each of the 61 engine drawing types exactly once',()=>{
+  assert.equal(codes.length,61);
+  assert.equal(new Set(codes).size,61);
   assert.deepEqual([...codes].sort(),[...BT.DRAW_TYPES].sort());
   // Pick and star delegate to the same drawing and favourite state.
   assert.match(host,/buzz\(\); closePop\(\); src\.click\(\)/);
@@ -267,4 +267,24 @@ test('trend-based Fib Time independently edits anchors, sanitizes styles and pre
   assert.equal(BT.drawingVisible(clean,'2h'),false);assert.equal(BT.drawingVisible(clean,'1h'),true);
   assert.deepEqual(BT.drawNorm(JSON.parse(JSON.stringify([clean]))),[clean]);
   assert.deepEqual(BT.drawNorm([{...clean,p3:undefined}]),[]);
+});
+
+test('24 Dec 2026: Elliott waves, time cycles, a callout and a picture are cleaned, placed, hit and hidden like the rest', () => {
+  const v = (n) => Array.from({ length: n }, (_, i) => [10 + i * 20, 100 + (i % 2) * 20]);
+  for (const [type, n, names] of [['ell5', 6, '012345'], ['ellabc', 4, '0ABC'], ['elltri', 6, '0ABCDE']]) {
+    const d = { type, vertices: v(n) }; assert.deepEqual(BT.drawNorm([d]), [d]); assert.equal(BT.drawNorm([{ type, vertices: v(n - 1) }]).length, 0, type + ' needs every pivot');
+    const g = geom(d); assert.equal(g.patternPivots, names); assert.deepEqual(g.patternRatios, []); assert.equal(BT.drawHit(g, 20, 90), 'body');
+  }
+  const cyc = { type: 'cyc', t1: 100, p1: 1, t2: 150, p2: 1 }, scale = { bars: [], toIndex: (t) => t / 10, toX: (i) => i * 10, visibleFirst: 0, visibleLast: 30 };
+  assert.deepEqual(BT.drawGeom(cyc, (t) => t, (p) => p, 300, 180, scale).timeLevels, [[0, 100], [1, 150], [2, 200], [3, 250], [4, 300]]);
+  assert.deepEqual(BT.drawGeom({ ...cyc, t2: 50 }, (t) => t, (p) => p, 300, 180, scale).timeLevels, [[0, 100], [1, 50], [2, 0]], 'backwards too');
+  assert.deepEqual(BT.drawGeom({ ...cyc, t2: 100 }, (t) => t, (p) => p, 300, 180, scale).timeLevels, []);
+  const call = { type: 'call', t1: 50, p1: 50, t2: 150, p2: 120 };
+  assert.equal(BT.drawNorm([call]).length, 0, 'a callout needs words'); assert.equal(BT.drawNorm([{ ...call, text: ' hi\n you ' }])[0].text, 'hi you');
+  const cg = geom({ ...call, text: 'hello' }); assert.equal(BT.drawHit(cg, 135, 80), 'body'); assert.equal(BT.drawHit(cg, 100, 115), 'body'); assert.equal(BT.drawHit(cg, 250, 20), null);
+  const src = 'data:image/png;base64,iVBORw0KGgo=', img = { type: 'img', t1: 50, p1: 120, t2: 150, p2: 50, src };
+  assert.deepEqual(BT.drawNorm([img]), [img]);
+  for (const bad of ['', 'https://example.com/a.png', 'data:image/svg+xml;base64,AAAA', 'data:image/png;base64,"onerror=', 'data:image/png;base64,' + 'A'.repeat(BT.PIC_MAX)]) assert.equal(BT.drawNorm([{ ...img, src: bad }]).length, 0, bad.slice(0, 30));
+  assert.equal(BT.drawHit(geom(img), 100, 115), 'body'); assert.equal(BT.drawResize(img, 'c22', 170, 40).t2, 170);
+  assert.equal(BT.drawNorm([{ type: 'h', price: 5, hid: true }])[0].hid, true); assert.equal(BT.drawingVisible({ hid: true }, '1h'), false); assert.equal(BT.drawNorm([{ type: 'h', price: 5, hid: 'x' }])[0].hid, undefined);
 });

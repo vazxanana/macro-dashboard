@@ -1749,6 +1749,9 @@ Tests: `tests/typed-numbers.test.mjs`.
   be reached the class opens with a link of its own. As the room is the same each time, `end()` leaves nothing for the next class; a class nobody ended is cleared when the host comes back more than two hours later.
 - **Questions from the class** (owner, 24 Dec 2026: "Yes, start on those two as a draft"): a guest asks (three open ones each), others press "Me too", the most wanted stand first, the host presses "Answered". Only the host is told who asked, and says so on the
   page, so nobody is shy. The mini window shows the first one. In the room's memory only; the summary at the end lists open and answered ones. On a phone the list starts closed, so the chat stays in reach.
+- **From a phone** (24 Dec 2026, after the owner's test between two iPhones got stuck at "Connecting"): no phone or tablet browser shares its screen, so Studio says that and does not offer it (`NOSHARE`; some have the function and refuse only on use). A browser
+  gives its address on the local network only once its microphone is on, so a microphone that comes on, the guest's or the host's, starts a stuck connection again (`retry`). That can help two devices on one Wi-Fi; between two strict networks only a relay does,
+  and there is none. A connection that never begins is now told of after 20 seconds too.
 - **Another window while recording** (same day): the recorder takes the joined picture (`desk()`), so "Switch" only gives the worker another source. While recording the picture keeps its shape (`lock` in `studio-cam.js`): a window of another shape is
   put in the middle at full sharpness, with dark bars, as some players would stretch it. Chrome and Edge; elsewhere the button still waits for the end of the recording. Closing the shared window itself still ends the recording: switch first.
 - **Mute** (one guest, or everyone): the host's browser stops the voice at once, for the class and the recording, and the guest's page turns the microphone off and says so. They can unmute.
@@ -1815,7 +1818,7 @@ Tests: `tests/typed-numbers.test.mjs`.
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the people the host let in and the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 162 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 167 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
 
 ## Studio: nothing typed is lost, and an invitation survives signing in (23 Dec 2026)
@@ -1977,3 +1980,54 @@ Owner: "Do all apart 5 6" (the ten best of a list of 100 improvements). This is 
   Layout shift on a SECOND visit, local copy: Mosha phone 1.04 to 0.10, Engulfing 1.2 to 0.11, MSNR 0.94 to 0.09, Bot 0.49 to 0.10, Home phone 0.25 to 0.06, Home wide 0.19 to 0.01, Macro desk 0.59 to 0.12,
   Astraea 0.43 to 0.00, Markets 0.22 to 0.03, Obsidian phone about 0.3 (its chart's bar). The first visit on a device moves as before.
 - Obsidian's tabs are one sliding row on a phone. Tests: `tests/steady.test.mjs`.
+
+## The owner's email (24 Dec 2026)
+
+Owner: "build the send email page". Mail to the owner's address on the site's domain comes in through Cloudflare Email Routing, which forwards it to the owner's inbox; that is set up on the Cloudflare account, not in this repository. `/email` (`email.html`,
+`assets/email.js`, `api/email.js`) writes from the same address through the Worker's `EMAIL` binding. The owner's account, and Fred's since the same day (owner: "yes"), each from its own address and no other (`FROM` in `api/email.js`), read afresh for every request; same origin; ten people an email and 30 emails an hour for each account at most. One route and one try: the Gmail route of
+`api/signup.js` would show another address, and a second try could send twice. Nothing is stored: "Send me a copy" sends one to the address itself, which the routing brings to the inbox. No files can be attached, and a reply is a new email with its subject typed in.
+The apex records (MX, one DKIM) belong to the routing: do not remove them.
+
+## The AI answers again: a free lane with four services (24 Dec 2026)
+Owner: "fix and improve the AI inside our app, add more free ai api".
+- **What was wrong**: the desk assistant, the structure assistant, the morning summary and the trade review were all off, because they accepted only a paid route approved by exact name and price, and none was set. The companion and
+  Astraea had one free route and nothing behind it. The desk assistant also threw away good answers for one wrong source label.
+- **Now** (`api/_free-ai.js`): Cloudflare's own free daily allowance (no key), then Groq, Ollama Cloud and OpenRouter when they are set up; the next answers when one is full or down. Terms, caps and what was left out: `docs/hosted-ai-policy.md` "The free lane".
+- **The owner's view**: Profile, "AI services" (`assets/ms-ai.js`, `api/ai-status.js`): what is ready, what is left today, a Test button.
+- Every feature was run on 24 Dec 2026 through the lane with the real models: companion talk (English, Portuguese, with memory), a workspace command, two Pine drafts, a Python draft, a rule draft, the trade review: all answered and passed their checks; desk assistant 4 of 4.
+  The morning summary passed its checks but named a yield wrongly, so it stays off (`DAILY_AI=free` turns it on). The edge analyst stays off (decision 47).
+- Who may ask is unchanged: the desk assistant is the owner's; the companion and Astraea are the owner's, Fred's and Macro's. Tests: `tests/free-ai.test.mjs`.
+- **The companion answers market questions from the desk's facts** (same day, owner: "keep improving the AI"). "Ask the desk" had been out of reach on every page, because its button steps aside where the companion is, and its facts held no
+  price, rate or date. Now a question about a market, a central bank or a release (`fromFacts` in `api/_hyperion.js`) gets the latest price on file with its time, policy rates, US and country figures with their month, headlines, and the dated releases of 45 days
+  (`liveText` in `api/_desk-chat.js`), and every figure in the answer must be in them. A sentence or point with a wrong figure is taken out; an instruction to trade refuses the whole answer. When nothing holds up, the facts themselves are shown, never a loose reply.
+  Someone talking about their own day keeps the plain talk. Fred's and Macro's questions go without earlier talk and without the veteran's claims.
+- Astraea's planner acts at once and keeps every setting that was not named, where it used to ask for seven things first.
+- Tried on 24 Dec 2026 with the real models: 14 of 14 questions answered, 2 to 14 seconds. What the checks do not catch: a wrong word about a right figure (one answer called unemployment unchanged when it had eased by 0.1).
+
+## The Christmas email (24 Dec 2026)
+Owner: "Send a email to all aureum users wishing a good Christmas / Show me before send", then "Yes, send". The one-time announcement `announce-christmas-2026` in `api/_announce.js` (a greeting card, no picture but the logo): the Worker's
+timer sends it once to the owner and every active member with an address on file, each on their own, and puts the same words on the bell. Never after 26 Dec 00:00 UTC. The next greeting is another entry with `card: true`.
+
+## The pages rest: what made them slow and lagging (25 Dec 2026)
+Owner: "for some reason the pages look slow and lagging". The server answers in 0.1-0.5 s; the time went in the browser. Measured on the signed-in Desk with the council's real files, processor slowed four times, against the live version:
+- **Unseen animations**: the companion's ink body covers its older drawing (opacity 0), but the drawing's 88 animations kept running on every page. Under the ink and glass skins they are paused now (`assets/companion.css`).
+- **Rules that looked the page up**: `body:has(#v-home)`, `body:not(:has(#v-home))`, `body:has(.top-actions)`, `body:has(#md-gate)` and `.hs-home:has(...) > *` made the browser search, and often restyle, the whole page at each clock tick or price. The
+  Desk's body carries `data-desk` and the Macro desk's `data-macro`; the rules read that, with `:not(#_)` in place to keep their weight. **Never look a fixed page up through `:has()`, and never end a `:has()` rule in `> *`.**
+- **Measuring inside the frame**: the scroll-box fades are measured 120 ms after the frame, once for many changes, and the Desk's hidden chart panes are not measured at all (`msPaneOff`).
+- Home: load work 3.4 s to 1.0 s, idle work 860 to 270 ms a second. Obsidian X: 4.6 s to 1.7 s, 970 to 290. The look was compared on 7 pages, 4 widths, light and dark: no element differs. Tests: `tests/page-lag.test.mjs`.
+
+## The companion: voice, chart pictures, search, the journal coach, members (25 Dec 2026)
+Owner: "do all but dont merge or deploy", to a list of eight improvements. All free, all counted; `docs/hosted-ai-policy.md` "The free lane" says what goes where.
+- **One endpoint**, `api/ai-tools.js`: `hear` (speech to words, put in the box, never sent by itself), `see` (a chart picture described: advice is refused, and on X Charts every price must lie inside the chart's own range), `find` (studies, macro documents and
+  pages by meaning; the list is `out/research/edge/search.json`, made by `scripts/search-list.mjs` at build), `why` (what was published around a candle), `habit` (the journal coach). The page part is `assets/companion-more.js`, on every page. The reader's own journal is searched on the device only.
+- **"Why did it move?"**: X Charts, Tools, then a tap on a candle; or asked of the companion ("why did gold move today"). The dated releases and three days of headlines. The sentence must say "may", must fit the direction of the move (`push` in `readWhy`; a trial had explained a fall in gold with a
+  reason for a rise) and may not guess a release's result.
+- **The journal coach** (Journal, "What costs you money"): the page works out the figures, the AI words them. A group's share is its losing trades against all losing trades.
+- **The nightly test** (`api/_ai-quality.js`, chained on the Worker's 10-minute timer): eight fixed questions after 02:00 UTC with checks in code; the owner is told when fewer than six are right or two more fail than the night before. The score is on the Profile's "AI services" card.
+- **The morning summary is back**: `misnamed` in `api/_daily.js` refuses a figure given to the wrong thing, and a pair read backwards (USD/JPY up is a weaker yen).
+- **Members**: "AI companion" on the Users page (`perms.ai`, off by default), 20 uses a day, page actions and questions only, no saved chats.
+- The microphone is allowed by the site's own pages (`vercel.json`; the browser still asks each time), never by the framed gold chart.
+- A tap on a candle is read from the finger's lift, not the click, which the chart swallows on a phone ("Has this happened before?" had that fault too).
+- Tried on 25 Dec 2026 with the real models: speech in Portuguese, pictures in 4 to 5 s, search, three journal reads, six moves, three morning summaries, the nightly test 8 of 8. Not tried: this computer's own AI, which needs a real Chrome. What the checks do not catch: a wrong word about a right figure.
+  Tests: `tests/ai-tools.test.mjs`.
+- **What the companion may do is asked at its first opening** (`open()` in `assets/companion-more.js`), once a page, not on every page load; a failed read is tried again at the next opening.

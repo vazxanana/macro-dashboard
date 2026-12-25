@@ -1,4 +1,4 @@
-/* Aureum Charts Pro (1 Dec 2026): the page's own sheet. Tokens are assets/mx-page.css's (--au-*); the drawing tools' styles are
+/* X Charts (1 Dec 2026): the page's own sheet. Tokens are assets/mx-page.css's (--au-*); the drawing tools' styles are
    the Desk's own block, copied in at build. No text under 12 px, 44 px controls on touch, nothing loops. */
 html, body.cp { --cp-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
 body.cp { background: var(--au-bg); color: var(--au-ink-1, var(--ink)); font: 13px/1.4 var(--cp-font); font-feature-settings: "tnum"; }
@@ -24,7 +24,7 @@ html:root body .cp-gate .btn.gold { background: var(--au-primary); color: var(--
 .cp :is(button, a, input):focus-visible { outline: 2px solid var(--au-accent); outline-offset: 1px; }
 /* a tool's name and key, at once, beside the rail (1 Dec 2026) */
 .cp-tip { position: fixed; z-index: 90; pointer-events: none; padding: 6px 10px; border: 1px solid var(--au-line); border-radius: 8px; background: var(--au-surface-solid, var(--au-bg)); box-shadow: 0 8px 24px rgba(0, 0, 0, .28); font: 500 12.5px/1.3 var(--cp-font); color: var(--au-ink-1); white-space: nowrap; }
-.cp-tip[hidden] { display: none; } .cp-tip kbd { margin-left: 6px; padding: 1px 5px; border: 1px solid var(--au-line); border-radius: 4px; font: 500 12px var(--cp-font); color: var(--au-ink-2); } .cp-tip small { display: block; margin-top: 2px; font-size: 12px; color: var(--au-ink-3); }
+.cp-tip.pine { max-width: 320px; white-space: pre-line; overflow-wrap: anywhere; } .cp-tip[hidden] { display: none; } .cp-tip kbd { margin-left: 6px; padding: 1px 5px; border: 1px solid var(--au-line); border-radius: 4px; font: 500 12px var(--cp-font); color: var(--au-ink-2); } .cp-tip small { display: block; margin-top: 2px; font-size: 12px; color: var(--au-ink-3); }
 .cp-pop.drawp { width: 380px; } .cp-pop.drawp .g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 4px 6px 8px; }
 .cp-pop.drawp .g button { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 72px; padding: 8px 4px; background: var(--au-surface-2); font-size: 12.5px; text-align: center; }
 .cp-pop.drawp .g svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .cp-pop.drawp .how { margin: 0 6px 8px; }
@@ -719,7 +719,7 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
 @media (max-width: 700px) { .strat table.st.det, .strat table.st.det tbody { display: block; } .strat table.st.det tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; padding: 6px 0; border-bottom: 1px solid var(--au-line, rgba(127, 127, 127, .25)); } .strat table.st.det th { grid-column: 1 / -1; border: 0; padding: 0 0 2px; } .strat table.st.det td { border: 0; padding: 0; }
   .strat table.st.det td:last-child { grid-column: 1 / -1; } }
 
-/* ---- one set of form controls for every panel of Charts Pro (15 Dec 2026, owner: "the boxes, buttons, text fields all need improvement, it looks like basic HTML with no CSS") ----
+/* ---- one set of form controls for every panel of X Charts (15 Dec 2026, owner: "the boxes, buttons, text fields all need improvement, it looks like basic HTML with no CSS") ----
    text and number boxes, menus, switches, radio buttons, colour swatches, sliders and buttons in the popovers, the drawing settings, the style bar, the script editor and the tester
    share one look: a soft filled box with a hairline, one radius, a clear hover and a ring when the keyboard is on it. The ":not(#cpk)" only raises the weight of the rule
    over the older per-panel rules that each styled a box a little differently. */
@@ -781,6 +781,7 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
 .cp-pop.typem > button[data-ty]::before { content: ""; grid-row: 1 / span 2; width: 16px; height: 16px; background: currentColor; opacity: .75; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
 .cp-pop.typem > button[data-ty] small { grid-column: 2; font-size: 12px; font-weight: 400; color: var(--au-ink-3); line-height: 1.3; } .cp-pop.typem > button[data-ty][aria-pressed="true"]::before { opacity: 1; color: var(--au-accent); }
 .cp-pop.typem [data-ty="candles"] { --i: var(--cp-ty-candles); } .cp-pop.typem [data-ty="hollow"] { --i: var(--cp-ty-hollow); } .cp-pop.typem [data-ty="heikin"] { --i: var(--cp-ty-heikin); } .cp-pop.typem [data-ty="bars"] { --i: var(--cp-ty-bars); } .cp-pop.typem [data-ty="line"] { --i: var(--cp-ty-line); } .cp-pop.typem [data-ty="step"] { --i: var(--cp-ty-step); } .cp-pop.typem [data-ty="area"] { --i: var(--cp-ty-area); } .cp-pop.typem [data-ty="baseline"] { --i: var(--cp-ty-baseline); } 
+.cp-pop.typem [data-ty="renko"] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath fill='black' d='M2 12h5v5H2zM7.5 7h5v5h-5zM13 2h5v5h-5z' stroke='none'/%3E%3C/svg%3E"); } .cp-pop.typem [data-ty="range"] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M5 5v10M3 13h2M5 7h2M10 3v10M8 11h2M10 5h2M15 6v10M13 8h2M15 14h2'/%3E%3C/svg%3E"); } .cp-pop.typem [data-ty="lbreak"] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath fill='black' d='M3 9h3v8H3zM8 5h3v4H8zM13 2h3v11h-3z' stroke='none'/%3E%3C/svg%3E"); } .cp-pop.typem [data-ty="kagi"] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M3 16V6h5v7h5V3h4v9'/%3E%3C/svg%3E"); } .cp-pop.typem [data-ty="pnf"] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M3 4l5 5M8 4l-5 5M3 11l5 5M8 11l-5 5'/%3E%3Ccircle cx='14.5' cy='6.5' r='2.6'/%3E%3Ccircle cx='14.5' cy='13.5' r='2.6'/%3E%3C/svg%3E"); }
 
 /* ================= the rest of the panels, in the tester's design (15 Dec 2026, owner: "the same for the rest of the charts") =================
    a header with an icon chip on every panel, on/off choices as switches, the alerts as cards, the keys as keycaps. */
@@ -801,6 +802,7 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
 .cp-pop.alp:not(#cpk) { min-width: 380px; } .alp ul.al { display: grid; gap: 8px; margin: 4px 0 10px !important; }
 .alp ul.al li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--au-line); border-radius: 14px; background: color-mix(in srgb, var(--au-ink-1, #111) 2.5%, var(--au-solid, var(--au-surface-solid, #fff))); box-shadow: 0 1px 2px color-mix(in srgb, #000 5%, transparent); }
 .alp ul.al li.off { opacity: .62; }
+.alp .sal { margin: 4px 0 10px; padding: 8px 12px 10px; border: 1px solid var(--au-line); border-radius: 14px; min-width: 0; } .alp .sal legend { padding: 0 4px; font-size: 13px; font-weight: 650; } .alp .sal .snd { margin: 0; min-height: 30px; } .alp .sal .snd span { overflow-wrap: anywhere; } .alp span.go { cursor: default; } @media (pointer: coarse) { .alp .sal .snd { min-height: 44px; } }
 .alp ul.al .go { display: grid; gap: 2px; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--au-ink-1); text-align: left; cursor: pointer; font: inherit; } .alp ul.al .go b { font-size: 14px; font-weight: 650; } .alp ul.al .go span { font-size: 12.5px; color: var(--au-ink-3); font-variant-numeric: tabular-nums; }
 .alp ul.al em { font-style: normal; font: 600 12px var(--cp-font); padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--buy, #26a269) 16%, transparent); color: var(--buy, #26a269); } .alp ul.al li.off em { background: color-mix(in srgb, var(--au-ink-1, #111) 9%, transparent); color: var(--au-ink-3); }
 .alp ul.al .tg, .alp ul.al .rm { height: 30px; padding: 0 11px; border: 1px solid var(--f-bd, var(--au-line)); border-radius: 9px; background: var(--f-bg, transparent); color: var(--au-ink-1); font: 600 12px var(--cp-font); cursor: pointer; } .alp ul.al .rm { width: 30px; padding: 0; font-size: 16px; } .alp ul.al .tg:hover, .alp ul.al .rm:hover { background: color-mix(in srgb, var(--au-ink-1, #111) 8%, transparent); }
@@ -1010,7 +1012,7 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
 .cp-pop.indp:not(#cpk) .seg2 input:focus-visible + span { outline: 2px solid var(--au-accent, #2962ff); outline-offset: 1px; }
 .cp-pop.indp:not(#cpk) .wd { display: inline-flex; align-items: center; gap: 8px; }
 @media (pointer: coarse) { .cp-pop.indp:not(#cpk) .seg2 span { height: 38px; padding: 0 12px; } }
-/* ================= an app, not a web page (15 Dec 2026, owner: "Charts Pro design improvements too, needs to look like an app not a cheap HTML site") =================
+/* ================= an app, not a web page (15 Dec 2026, owner: "X Charts design improvements too, needs to look like an app not a cheap HTML site") =================
    a badge and a change pill on each watchlist row, the footnote out of sight, the rail's tools as tiles, the toolbar's open menu as an accent tile,
    the time ranges as one segmented switch, depth on the floating bars, a solid backing behind a phone's legend. */
 .cp-wl .go { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 10px; align-items: center; }
@@ -1094,7 +1096,7 @@ body.cp .cp-bar { box-shadow: 0 1px 0 color-mix(in srgb, var(--au-ink-1, #111) 5
 @media (min-width: 701px) and (max-height: 720px) { html:root body.cp .cp-kpi { display: none; } }
 body[data-focus] .cp-kpi { display: none !important; }
 
-/* The handoff design on every part of Charts Pro (16 Dec 2026, owner: "the design of all chart should be as the zip"): light neutral canvas,
+/* The handoff design on every part of X Charts (16 Dec 2026, owner: "the design of all chart should be as the zip"): light neutral canvas,
    white panels, 1 px quiet borders, 12 px panels and 7 px controls, a near-flat shadow, ink text, restrained green and red, teal focus.
    Tokens on the root so the charts (which read them in look()) follow too; the dark theme keeps its colours and takes the flat shape. */
 html:root[data-theme="light"] {
@@ -1116,7 +1118,7 @@ html:root[data-theme="light"] {
   html:root body.cp :focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
 }
 
-/* The design packs on the rest of Charts Pro (16 Dec 2026, owner: "make sure charts pro matches this theme design and effects", the two
+/* The design packs on the rest of X Charts (16 Dec 2026, owner: "make sure charts pro matches this theme design and effects", the two
    financial-dashboard packs): the dark theme takes a neutral dark built from the same palette (near-black canvas, graphite panels, light
    ink, a lighter teal accent, green and red raised for contrast) instead of the old navy; the watchlist badges are neutral, not a hue a
    market; indicator lines take a restrained palette (teal, ink, greys, one blue, one amber); and no part keeps a glass blur on a phone.
@@ -1294,9 +1296,9 @@ html:root:not([data-theme="dark"]) body.cp .ms-favbar .fav-glide { background:#f
 }
 
 
-/* Charts Pro drawing families. These use the shared drawing engine's original
+/* X Charts drawing families. These use the shared drawing engine's original
    controls, rather than separate drawing state or a hidden copy of the chart. */
-#cp-rail [data-draw-family] { display:none; }
+#cp-rail :is([data-draw-family],[data-draw-all]) { display:none; }
 .cp-pop:is(.draw-flyout,.drawp) .cp-draw-list { display:grid; gap:2px; padding:2px 0 4px; }
 .cp-pop:is(.draw-flyout,.drawp) .cp-draw-row { display:grid; grid-template-columns:minmax(0,1fr) 36px; gap:3px; align-items:center; }
 .cp-pop:is(.draw-flyout,.drawp) .cp-draw-pick { display:grid; grid-template-columns:22px minmax(0,1fr) auto; gap:9px; align-items:center; padding:0 8px; text-align:left; min-height:36px; }
@@ -1319,7 +1321,7 @@ html:root:not([data-theme="dark"]) body.cp .ms-favbar .fav-glide { background:#f
   .cp-pop.drawp :is(.cp-draw-pick,.cp-draw-star,.cp-draw-section summary) { min-height:44px; }
   .cp-pop.drawp kbd { display:none; }
 }
-@media (min-width:701px) and (pointer:fine) {
+@media (min-width:701px) {
   #cp-rail[data-draw-families] { width:49px; padding:6px 4px; box-sizing:border-box; }
   :root[data-theme="dark"] #cp-rail[data-draw-families] { background:#101217; }
   :root[data-theme="dark"] .cp-pop.draw-flyout { background:#181b22; border-color:#303540; }
@@ -1359,11 +1361,20 @@ html:root:not([data-theme="dark"]) body.cp .ms-favbar .fav-glide { background:#f
 
 
 /* Compact in-editor output; the rest of the editor remains usable on a phone. */
-.cp-sc .sc-console{flex:none;grid-column:1 / -1;max-height:7rem;overflow:auto;overflow-wrap:anywhere;border:1px solid var(--au-line);border-radius:8px;padding:8px 10px;color:var(--au-ink-2);font-size:12px}
+.cp-sc .sc-console{flex:none;grid-column:1 / -1;max-height:9rem;overflow:auto;overflow-wrap:anywhere;border:1px solid var(--au-line);border-radius:8px;padding:8px 10px;color:var(--au-ink-2);font-size:12px}
 .cp-sc .sc-console p{margin:4px 0}
-.cp-sc .sc-console .bad{color:var(--au-loss,#f23645)}
-.cp-sc .sc-console .go{color:inherit;background:transparent;padding:4px 7px;border:1px solid currentColor;border-radius:6px;cursor:pointer}
-@media (pointer:coarse){.cp-sc :is(.sc-console .go,[data-sc=console]){min-height:44px}}
+.cp-sc .sc-console .bad{color:color-mix(in srgb,var(--au-loss,#f23645) 72%,var(--au-ink-1))}
+.sc-docked .sc-console .bad{color:#ff9aab}
+.sc-docked .sc-console{border-color:#383d4a;color:#bbc1d1}
+.cp-sc .sc-fix{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px}
+/* the editor's error buttons: two quiet equals, not the page's filled main button */
+dialog.cp-sc:not(#cpk):not(#cpk) :is(.msg,.sc-console) button{height:28px;padding:0 10px;border:1px solid var(--au-line);border-radius:7px;background:color-mix(in srgb,var(--au-ink-1) 7%,transparent);color:var(--au-ink-1);font:600 12px/1 var(--cp-font);box-shadow:none;cursor:pointer}
+dialog.cp-sc:not(#cpk):not(#cpk) :is(.msg,.sc-console) button:hover{background:color-mix(in srgb,var(--au-ink-1) 13%,transparent);filter:none}
+/* docked, the editor is dark in both themes: its buttons take no colour from the page's theme */
+dialog.cp-sc.sc-docked:not(#cpk):not(#cpk) :is(.msg,.sc-console) button{border-color:#3a404d;background:#222630;color:#edf0f7}
+dialog.cp-sc.sc-docked:not(#cpk):not(#cpk) button[data-sc=save]{color:#dfe7f6}
+dialog.cp-sc.sc-docked:not(#cpk):not(#cpk) :is(.acts button:not(.pri),.ex,.msg button,.sc-console button):hover{background:#2f3543;border-color:#4a5162;color:#edf0f7}
+@media (pointer:coarse){dialog.cp-sc:not(#cpk):not(#cpk) :is(.msg button,.sc-console button,[data-sc=console]){min-height:44px}}
 
 /* Retracement-specific three-section dialog. Leave positions and extension unchanged. */
 #ms-dset[data-fib-retrace]{width:min(468px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;box-sizing:border-box}
@@ -1472,9 +1483,9 @@ html:root[data-theme="dark"][data-tint="pure"] { --au-bg: #000000 !important; --
 .cp-pop.indp .inav button { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; color: var(--au-ink-2); }
 .cp-pop.indp .inav button small { font-size: 12px; color: var(--au-ink-3); font-variant-numeric: tabular-nums; } .cp-pop.indp .inav button[aria-pressed="true"] { color: var(--au-ink-1); }
 .cp-pop.indp .ai { position: relative; min-width: 0; } 
-.cp-pop.indp:not(#cpk) .ai > [data-add] { display: grid; grid-template-columns: minmax(0, auto) auto; justify-content: start; align-content: center; gap: 3px 8px; width: 100%; height: 100%; min-height: 58px; padding: 9px 40px 9px 12px; border-radius: 12px; } .cp-pop.indp:not(#cpk) .ib .adds .add { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.cp-pop.indp .ai [data-add] small { grid-column: 1 / -1; font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--au-ink-3); white-space: normal; }
-.cp-pop.indp .ai [data-add] em { font: 600 12px/1.2 var(--cp-font); color: var(--au-accent, #2962ff); }
+.cp-pop.indp:not(#cpk) .ai > [data-add] { display: flex; flex-wrap: wrap; align-content: center; align-items: baseline; gap: 3px 8px; width: 100%; height: 100%; min-height: 58px; padding: 9px 40px 9px 12px; border-radius: 12px; } .cp-pop.indp:not(#cpk) .ib .adds .add { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cp-pop.indp .ai [data-add] > span { min-width: 0; white-space: normal; } .cp-pop.indp .ai [data-add] > span:has(+ em) { max-width: calc(100% - 44px); } .cp-pop.indp .ai [data-add] small { flex: 0 0 100%; font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--au-ink-3); white-space: normal; }
+.cp-pop.indp .ai [data-add] em { position: static; font: 600 12px/1.2 var(--cp-font); color: var(--au-accent, #2962ff); }
 .cp-pop.indp:not(#cpk) .ai .fv { position: absolute; right: 4px; top: 5px; width: 32px; min-height: 32px; padding: 0; font-size: 16px; color: var(--au-ink-3); background: transparent !important; box-shadow: none !important; } .cp-pop.indp:not(#cpk) .ai .fv[aria-pressed="true"] { color: var(--au-accent, #2962ff); }
 @media (min-width: 701px) {
   .cp-pop.indp.indw { width: 780px; }
@@ -1664,6 +1675,38 @@ html:root body.cp :is(.cp-il, .cp-ol) > div > span { white-space: nowrap; }
 @media (pointer: coarse) { #cp-pop.indp:not(#cpk):not(#cpl) .acts button { width: 44px; height: 44px; } #cp-pop.indp.ind1:not(#cpk):not(#cpl) .ok :is(select, button) { height: 44px; min-height: 44px; } #cp-pop.indp.ind1:not(#cpk):not(#cpl) .of button { min-height: 44px; } }
 #cp-pop.indp:not(#cpk):not(#cpl) li .set { padding: 0; } #cp-pop.indp.indw:not(#cpk):not(#cpl) :is(.itabs, .acts2) { margin-left: 4px; margin-right: 4px; } #cp-pop.indp.indw:not(#cpk):not(#cpl) .ipane { padding: 0 4px; }
 
+/* a script's own inputs: times, colours, ticks and headings (24 Dec 2026, a member: "auto detect timezone selections and the colour sets") */
+#cp-pop.indp:not(#cpk):not(#cpl) .ipane > .sp { display: grid; grid-template-columns: minmax(0, 1fr) 78px 12px 78px; align-items: center; gap: 4px; min-height: 34px; font-size: 13px; color: var(--au-ink-1); }
+#cp-pop.indp:not(#cpk):not(#cpl) .sp > span { min-width: 0; overflow-wrap: anywhere; } #cp-pop.indp:not(#cpk):not(#cpl) .sp small { display: block; color: var(--au-ink-3); font-size: 12px; line-height: 1.3; } #cp-pop.indp:not(#cpk):not(#cpl) .sp small:empty { display: none; } #cp-pop.indp:not(#cpk):not(#cpl) .sp i { font-style: normal; text-align: center; color: var(--au-ink-3); }
+#cp-pop.indp:not(#cpk):not(#cpl) .sp input { width: 100%; height: 32px; box-sizing: border-box; padding: 0 4px; font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
+#cp-pop.indp:not(#cpk):not(#cpl) .ipane input[type="datetime-local"] { padding: 0 6px; font-size: 12px; }
+#cp-pop.indp:not(#cpk):not(#cpl) .ipane > label.swi input[type="color"] { width: 32px; height: 32px; padding: 0; justify-self: start; }
+@media (pointer: coarse) { #cp-pop.indp:not(#cpk):not(#cpl) .ipane > label.dt:not(.tk) { grid-template-columns: minmax(0, 1fr) 244px; } #cp-pop.indp:not(#cpk):not(#cpl) .ipane > .sp { min-height: 44px; } #cp-pop.indp:not(#cpk):not(#cpl) .sp input { height: 44px; } #cp-pop.indp:not(#cpk):not(#cpl) .ipane > label.swi input[type="color"] { width: 44px; height: 44px; } }
+#cp-pop.indp:not(#cpk):not(#cpl) .ipane > .il { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 12px; min-height: 34px; font-size: 13px; color: var(--au-ink-1); } #cp-pop.indp:not(#cpk):not(#cpl) .il > .tk { min-height: 32px; } #cp-pop.indp:not(#cpk):not(#cpl) .il > label:not(.tk) { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; font-size: 13px; }
+#cp-pop.indp:not(#cpk):not(#cpl) .il > label > :is(input[type="number"], input[type="text"], select) { width: 76px; height: 32px; box-sizing: border-box; font-size: 13px; } #cp-pop.indp:not(#cpk):not(#cpl) .il > label > select { width: auto; max-width: 150px; } #cp-pop.indp:not(#cpk):not(#cpl) .il > label > input[type="datetime-local"] { width: 176px; height: 32px; }
+#cp-pop.indp:not(#cpk):not(#cpl) .il > .swi input[type="color"] { width: 32px; height: 32px; padding: 0; } #cp-pop.indp:not(#cpk):not(#cpl) .il > .sp { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; } #cp-pop.indp:not(#cpk):not(#cpl) .il > .sp > span { display: contents; } #cp-pop.indp:not(#cpk):not(#cpl) .il > .sp input { width: 62px; } #cp-pop.indp:not(#cpk):not(#cpl) .il > .sp small { order: 5; flex: 0 0 100%; contain: inline-size; }
+@media (pointer: coarse) { #cp-pop.indp:not(#cpk):not(#cpl) .il > .tk { min-height: 44px; } #cp-pop.indp:not(#cpk):not(#cpl) .il > label > :is(input[type="number"], input[type="text"], select, input[type="datetime-local"]) { height: 44px; } #cp-pop.indp:not(#cpk):not(#cpl) .il > .swi input[type="color"] { width: 44px; height: 44px; } }
+@media (min-width: 701px) { #cp-pop:not(#cpk):not(#cpl) { overflow-x: hidden; } }   /* the panel's inner shine is 2 px wider than the panel: it let a trackpad shift the whole panel sideways */
+
+/* condition alerts (24 Dec 2026): the button that makes one, their rows, and the form */
+.cp-pop.alp:not(#cpk) .cnew { display: grid; gap: 2px; width: 100%; min-height: 48px; padding: 9px 12px; border: 1px solid var(--au-line); border-radius: 12px; background: color-mix(in srgb, var(--au-accent, #2962ff) 9%, transparent); color: var(--au-ink-1); text-align: left; font: 650 14px var(--cp-font); cursor: pointer; } .cp-pop.alp:not(#cpk) .cnew small { font-weight: 500; font-size: 12.5px; color: var(--au-ink-3); } .cp-pop.alp:not(#cpk) h4 { margin: 12px 0 4px; }
+.alp ul.al.cd li { grid-template-columns: minmax(0, 1fr) auto auto; } .alp ul.al.cd .go { grid-column: 1 / -1; } .alp ul.al.cd .go span { white-space: normal; } .alp ul.al.cd em { justify-self: start; }
+.cp-pop.cnd:not(#cpk) { width: min(440px, calc(100vw - 16px)); max-height: min(86vh, 700px); } .cnd .ctop { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; } .cnd .ctop label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--au-ink-3); }
+.cnd .cq { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 10px 0 0; padding: 10px 12px 12px; border: 1px solid var(--au-line); border-radius: 14px; min-width: 0; } .cnd .cq legend { padding: 0 6px; font-size: 12.5px; font-weight: 650; color: var(--au-ink-3); } .cnd .cq > .rm { position: absolute; right: 10px; top: -24px; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border: 1px solid var(--au-line); border-radius: 9px; background: var(--au-solid, #fff); color: var(--au-ink-1); font-size: 16px; }
+.cnd .cs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .cnd .cs > select { flex: 1 1 130px; } .cnd .cs label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--au-ink-3); }
+.cp-pop.cnd:not(#cpk) :is(select, input[type="number"]) { height: 34px; box-sizing: border-box; min-width: 0; padding: 0 9px; border: 1px solid var(--au-line); border-radius: 9px; background: var(--f-bg, transparent); color: var(--au-ink-1); font: 500 13.5px var(--cp-font); } .cp-pop.cnd:not(#cpk) input[type="number"] { width: 80px; } .cp-pop.cnd:not(#cpk) select option { background: var(--au-solid, #fff); color: var(--au-ink-1); }
+.cnd .cadd, .cnd .cgo button { min-height: 36px; padding: 0 14px; border: 1px solid var(--au-line); border-radius: 10px; background: transparent; color: var(--au-ink-1); font: 600 13px var(--cp-font); cursor: pointer; } .cnd .cadd { margin-top: 10px; } .cnd .cq + .cq { margin-top: 20px; } .cnd .cadd { display: flex; justify-content: center; align-items: center; width: 100%; } .cp-pop.alp:not(#cpk) .rm { display: grid; place-items: center; }
+.cnd .cgo { position: sticky; bottom: -8px; z-index: 3; display: flex; justify-content: flex-end; gap: 8px; margin: 10px -8px 0; padding: 10px 14px; background: var(--au-solid, var(--au-surface-solid, var(--au-bg))); border-top: 1px solid var(--au-line); } .cnd .cgo button { justify-content: center; text-align: center; } .cp-pop.cnd:not(#cpk) .cgo .pri { background: var(--au-ink-1); color: var(--au-solid, #fff); border-color: transparent; } .cnd .cgo .pri[disabled] { opacity: .45; cursor: default; }
+.cnd .cnow { display: grid; gap: 3px; margin: 12px 0 6px; font-size: 13px; line-height: 1.45; color: var(--au-ink-3); } .cnd .cnow b { color: var(--au-ink-1); font-weight: 650; }
+@media (pointer: coarse) { .cp-pop.cnd:not(#cpk) :is(select, input[type="number"], .cadd, .cgo button) { min-height: 44px; } .cnd .cq > .rm { width: 44px; height: 44px; top: -34px; } }
+
+/* the screener's results */
+.scn .cres ul { list-style: none; margin: 6px 0 0; padding: 0; } .cp-pop.scn:not(#cpk) .cres button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; width: 100%; min-height: 44px; padding: 7px 10px; border: 0; border-bottom: 1px solid var(--au-line); border-radius: 0; background: transparent; color: var(--au-ink-1); text-align: left; font: 500 13px var(--cp-font); cursor: pointer; } .cp-pop.scn:not(#cpk) .cres button:hover { background: color-mix(in srgb, var(--au-ink-1, #111) 5%, transparent); }
+.scn .cres small { order: 3; font-size: 12.5px; color: var(--au-ink-3); } .scn .cres span { order: 2; text-align: right; font-variant-numeric: tabular-nums; } .cp-pop.scn:not(#cpk) .cres em { order: 4; padding: 0; background: none; text-align: right; font: 500 12.5px var(--cp-font); color: var(--au-ink-3); }
+.scn .cres { scroll-margin: 70px 0 70px; }
+/* on a phone the sheet has room above and below its content: the title and the buttons cover it, so no line shows through beside them */
+@media (max-width: 700px) { .cp-pop.cnd:not(#cpk) > h3:first-child { top: -22px !important; margin-top: -22px !important; padding-top: 24px !important; } .cp-pop.cnd:not(#cpk) > h3:first-child::after { top: 24px !important; } .cnd .cgo { bottom: calc(-14px - env(safe-area-inset-bottom)); margin-bottom: calc(-14px - env(safe-area-inset-bottom)); padding-bottom: calc(14px + env(safe-area-inset-bottom)); } }
+
 /* the trap spotter, the chart twin and two futures (assets/cp-lens.js, 23 Dec 2026) */
 .cp-ln { z-index: 3; } .cp-ln .rs { stroke: var(--au-accent); stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round; } .cp-ln circle { stroke: var(--au-accent); stroke-width: 1.75; } .cp-ln .bk { fill: var(--au-accent); } .cp-ln .go { fill: var(--au-solid, var(--au-surface)); }
 .cp-ln div button, .cp-ln .fx { border-radius: 7px; background: var(--au-solid, var(--au-surface)); color: var(--au-ink-1); box-shadow: 0 0 0 1px var(--au-accent), 0 1px 5px rgba(0, 0, 0, .14); white-space: nowrap; } .cp-ln div button { height: 20px; padding: 0 8px; } .cp-ln .fx { left: 12px; min-height: 32px; padding: 0 12px; border-radius: 10px; } .cp-ln button:hover { box-shadow: 0 0 0 2px var(--au-accent); }
@@ -1701,8 +1744,99 @@ html:root #ms-dset :is(.pos-footer [data-pos-ok],.ret-fib-footer [data-fib-ok]){
 .cp-trade .ct-hint, .cp-trade .ct-n { margin: 8px 0; color: var(--au-ink-2); font-size: 12.5px; } .cp-trade .bad, .cp-trade .dn { color: var(--sell, #f2576f); } .cp-trade .up { color: var(--buy, #2fbf8f); } .cp-trade em { font-style: normal; font-weight: 650; font-variant-numeric: tabular-nums; } .cp-trade a { color: var(--au-accent); }
 .cp-trade .ct-go { width: 100%; min-height: 42px; background: var(--au-primary, var(--au-accent)); color: var(--au-on-primary, #fff); font-weight: 650; } .cp-trade .ct-go:hover:not(:disabled) { background: var(--au-primary, var(--au-accent)); } .cp-trade .ct-q { width: 100%; margin-top: 4px; color: var(--au-ink-2); }
 .cp-trade .ct-plan li, .cp-trade .ct-t ul li, .cp-trade .ct-d li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--au-line); } .cp-trade li > span { text-align: right; font-variant-numeric: tabular-nums; } .cp-trade .ct-d li > span { text-align: left; } .cp-trade small { display: block; color: var(--au-ink-2); font-size: 12px; font-weight: 500; } .cp-trade .no > span { color: var(--au-ink-2); } .cp-trade .ct-plan ul { margin-bottom: 10px; }
-.cp-trade .ct-t + .ct-t { margin-top: 16px; } .cp-trade .ct-th { display: flex; justify-content: space-between; padding-bottom: 6px; font-size: 14px; } .cp-trade .ct-act { display: flex; gap: 4px; } .cp-trade .ct-act button { flex: 1; padding: 0 6px; background: var(--au-surface-2); }
+.cp-trade :is(.ct-t ul, .ct-plan) li > b { white-space: nowrap; } .cp-trade .ct-t + .ct-t { margin-top: 16px; } .cp-trade .ct-th { display: flex; justify-content: space-between; padding-bottom: 6px; font-size: 14px; } .cp-trade .ct-act { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .cp-trade .ct-ed .ct-f { margin-top: 4px; } .cp-trade .ct-act .ct-save, .cp-trade .ct-act .ct-save:hover:not(:disabled) { background: var(--au-primary, var(--au-accent)); color: var(--au-on-primary, #fff); font-weight: 650; } .cp-trade .ct-act button { flex: 1; padding: 0 6px; background: var(--au-surface-2); }
 .cp-trade .ct-a > li { padding: 8px 0; border-top: 1px solid var(--au-line); } .cp-trade .ct-a label { display: flex; align-items: center; justify-content: space-between; min-height: 36px; color: var(--au-ink-2); } .cp-trade .ct-role { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; } .cp-trade .ct-role > b { white-space: nowrap; } .cp-trade .ct-role .ct-seg { display: inline-flex; margin: 0; } .cp-trade .ct-m { margin-left: 4px; padding: 1px 6px; border-radius: 6px; background: var(--au-surface-2); color: var(--au-ink-2); font: 600 12px/1.4 var(--cp-font); } .cp-trade .ct-a input[type="text"] { width: 64px; margin-right: 6px; }
 html[data-trade-grab] .cp-grid, html[data-trade-grab] .cp-grid * { cursor: ns-resize !important; }
-@media (pointer: coarse) { .cp-trade button { min-height: 44px; } .cp-trade input[type="text"] { height: 44px; font-size: 16px; } }
-@media (max-width: 700px) { .cp-trade, .cp-trade.on-wl { top: auto; right: 0; left: 0; bottom: 0; width: auto; max-height: 56dvh; border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom); } }
+.cp-trade .ct-rs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; } .cp-trade .ct-rs button { background: var(--au-surface-2); } .cp-trade .ct-rs button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--au-accent); font-weight: 650; }
+.cp-trade .ct-st { display: inline-flex; gap: 4px; } .cp-trade .ct-st button { width: 34px; padding: 0; background: var(--au-surface-2); font-size: 17px; } .cp-trade .ct-st input[type="text"] { width: 84px; }
+.cp-trade .ct-r { display: inline; margin-left: 4px; } .cp-trade .ct-sum { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--au-line); } .cp-trade .ct-sum button { flex: none; background: var(--au-surface-2); } .cp-trade .ct-fold { display: none; margin-left: auto; }
+@media (pointer: coarse) { .cp-trade button { min-height: 44px; } .cp-trade .ct-st button { width: 44px; } .cp-trade input[type="text"] { height: 44px; font-size: 16px; } }
+@media (max-width: 700px) { .cp-trade, .cp-trade.on-wl { top: auto; right: 0; left: 0; bottom: 0; width: auto; max-height: 56dvh; border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom); } .cp-trade .ct-fold { display: block; color: var(--au-ink-2); } .cp-trade .ct-fold + .ct-x { margin-left: 0; } .cp-trade.small :is(.ct-tabs, .ct-b) { display: none; } .cp-trade.small header { padding-bottom: 10px; } }
+
+/* Pine tiles (24 Dec 2026, assets/cp-tiles.js): a script's own tables and small charts, in the row under the charts */
+.cp-tl { grid-area: pp; min-width: 0; border-top: 1px solid var(--au-line); background: var(--cp-panel, var(--au-bg)); color: var(--au-ink-1); } .cp-tl[hidden], body[data-focus] .cp-tl { display: none; }
+body[data-tiles="open"] .cp-pp { display: none; } html[data-pp-on] body[data-tiles="shut"] .cp-tl { grid-area: grid; align-self: end; z-index: 5; }
+.cp-tl header { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 6px 0 12px; font-size: 13px; } .cp-tl header span:not(.grow) { color: var(--au-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cp-tl .grow { flex: 1; }
+.cp-tl header select, .cp-tl .tl-tog { height: 28px; border: 1px solid var(--au-line); border-radius: 7px; background: transparent; color: inherit; font: 500 13px var(--cp-font); padding: 0 8px; max-width: 260px; cursor: pointer; } .cp-tl header select option { color: initial; } .cp-tl .tl-tog:hover, .cp-tl summary:hover { background: var(--au-surface-2); }
+.cp-tl .tl-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: min(34vh, 320px); border-top: 1px solid var(--au-line); } .cp-tl article { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 8px 12px 10px; } .cp-tl article + article { border-left: 1px solid var(--au-line); }
+.cp-tl .tl-h { position: relative; padding-right: 84px; } .cp-tl h3 { margin: 0; font: 600 13px/1.4 var(--cp-font); } .cp-tl .tl-h p { margin: 0; font-size: 12px; color: var(--au-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-tl .tl-cols { position: absolute; top: 0; right: 0; font-size: 12px; } .cp-tl summary { list-style: none; padding: 3px 8px; border: 1px solid var(--au-line); border-radius: 7px; cursor: pointer; } .cp-tl summary::-webkit-details-marker { display: none; }
+.cp-tl .tl-cols > div { position: absolute; right: 0; z-index: 3; min-width: 160px; max-height: 190px; overflow: auto; margin-top: 4px; padding: 6px; border: 1px solid var(--au-line); border-radius: 8px; background: var(--au-surface-solid, var(--au-bg)); box-shadow: 0 8px 24px rgba(0, 0, 0, .2); } .cp-tl .tl-cols label { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 6px; }
+.cp-tl .tl-scroll { flex: 1; min-height: 0; overflow: auto; margin-top: 6px; } .cp-tl table { width: 100%; border-collapse: separate; border-spacing: 0; font: 400 13px/1.35 var(--cp-font); font-variant-numeric: tabular-nums; }
+.cp-tl th, .cp-tl td { padding: 5px 10px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--au-line); } .cp-tl .n { text-align: right; } .cp-tl th { position: sticky; top: 0; z-index: 1; background: var(--au-surface-solid, var(--au-bg)); color: var(--au-ink-2); font-weight: 600; font-size: 12px; } .cp-tl .tl-grid :is(th, td) + :is(th, td) { border-left: 1px solid var(--au-line); }
+.cp-tl th button { display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; } .cp-tl th button i { font-style: normal; } .cp-tl .tl-none { margin: 10px; color: var(--au-ink-2); }
+.cp-tl .tl-chart { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 4px; } .cp-tl canvas { flex: 1; min-height: 0; width: 100%; height: 0; touch-action: pan-y; cursor: crosshair; }
+.cp-tl .tl-read { order: -1; display: flex; gap: 2px 12px; flex-wrap: wrap; min-height: 18px; margin: 0; font-size: 12px; color: var(--au-ink-2); font-variant-numeric: tabular-nums; } .cp-tl .tl-read b { font-weight: 600; } .cp-tl .tl-read i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; }
+@media (min-width: 701px) { html:root body.cp[data-tiles]:not([data-focus]) .cp-app .cp-st { margin-top: 0; } }
+.cp-tl :focus-visible { outline: 2px solid var(--au-accent); outline-offset: -2px; }
+@media (min-width: 701px) { .cp-tl { border: 1px solid var(--au-line); border-radius: var(--au-r, 14px); overflow: hidden; box-shadow: var(--au-shadow); } }
+@media (max-width: 700px) { .cp-tl .tl-row { grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: 260px; height: 40vh; overflow: auto; } .cp-tl article + article { border-left: 0; border-top: 1px solid var(--au-line); } .cp-tl header select, .cp-tl .tl-tog, .cp-tl summary { min-height: 44px; } .cp-tl summary { display: grid; align-items: center; } .cp-tl .tl-h:has(.tl-cols) { min-height: 46px; padding-right: 96px; } }
+
+/* "On this chart" (24 Dec 2026): the indicators and the drawings in one list */
+.cp .ms-dlist { width: min(372px, calc(100vw - 24px)); }
+.cp .ms-dlist h4 { display: flex; align-items: center; gap: 6px; margin: 8px 8px 4px; font-size: 13px; font-weight: 650; } .cp .ms-dlist h4 small { font-size: 12px; font-weight: 500; color: var(--au-ink-3); }
+.cp .ms-dlist .dl-ic { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; padding: 0; } .cp .ms-dlist .dl-ic:disabled { opacity: .35; cursor: default; } .cp .ms-dlist .dl-ic[aria-pressed="true"] { color: var(--au-accent, #2962ff); }
+.cp .ms-dlist li { gap: 0; } .cp .ms-dlist li.off .dl-go { opacity: .6; } .cp .ms-dlist .dl-go b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; font-weight: 600; }
+@media (pointer: coarse) { .cp .ms-dlist .dl-ic { min-width: 44px; min-height: 44px; } }
+/* a phone in the full view (24 Dec 2026): the companion stands beside the drawing rail, clear of its "more tools" arrow and of the time scale, and the chat button, as in the phone view, is not drawn over the bottom bar */
+@media (min-width: 701px) { html[data-pview="full"] body.cp #aureumCompanion { left: 72px; } html[data-pview="full"] body.cp #aureumCompanion:not([style*="bottom"]) { bottom: 104px; } html[data-pview="full"] #mx-chat-fab { display: none; } }
+.cx-wl { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .cx-wl li { line-height: 1.45; } .cx-wl .on { font-weight: 600; } .cx-wl time { font-variant-numeric: tabular-nums; opacity: .75; } .cx-wl a { color: inherit; } .cx-wl small { opacity: .75; font-weight: 400; }
+
+/* The sheet of every drawing tool, and the full view of an upright phone at a finger's size (25 Dec 2026, owner: "more phone compatible but keep the
+   quality ... list the tools organised"). The page is drawn 760 px wide there, so --pz (charts-pro.html) is how much to enlarge for real size. */
+.cp-pop.drawp { padding-bottom: 0; }
+.cp-draw-top { position: sticky; top: 0; z-index: 3; margin: 0 -2px; padding: 0 2px 6px; background: var(--au-solid, var(--au-surface-solid, var(--au-bg))); }
+.cp-pop.drawp .cp-draw-find { width: 100%; height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--au-line); border-radius: 10px; background: transparent; color: var(--au-ink-1); font: 500 16px/1 var(--cp-font); }
+.cp-draw-tabs { position: relative; display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; } .cp-draw-tabs::-webkit-scrollbar { display: none; }
+.cp-pop.drawp .cp-draw-tabs button { flex: none; min-height: 40px; padding: 0 12px; border-radius: 999px; background: var(--au-surface-2); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+html:root body.cp #cp-pop.drawp:not(#cpk) .cp-draw-tabs button[aria-pressed="true"] { background: var(--au-ink-1); color: var(--au-solid, var(--au-surface-solid, #fff)); }
+.cp-pop.drawp .cp-draw-section { margin: 0; } .cp-pop.drawp :is(.cp-draw-section, .cp-draw-quick) h4 { display: flex; align-items: center; margin: 12px 6px 4px; font-size: 12.5px; color: var(--au-ink-2); }
+.cp-pop.drawp .cp-draw-body { min-height: 180px; } .cp-pop.drawp .cp-draw-section .cp-draw-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; }
+.cp-pop.drawp .cp-draw-section .cp-draw-pick { font-size: 13.5px; line-height: 1.2; padding: 4px 2px 4px 8px; } .cp-pop.drawp .cp-draw-section .cp-draw-row { grid-template-columns: minmax(0, 1fr) 40px; gap: 0; }
+.cp-pop.drawp .cp-draw-quick > div { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 4px; }
+.cp-pop.drawp .cp-draw-quick button { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px 0 9px; border-radius: 10px; background: var(--au-surface-2); font-size: 13px; }
+.cp-pop.drawp .cp-draw-quick svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.cp-pop.drawp .g.cp-draw-ctl { position: sticky; bottom: 0; z-index: 3; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 8px -2px 0; padding: 6px 2px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--au-line); background: var(--au-solid, var(--au-surface-solid, var(--au-bg))); }
+.cp-pop.drawp .g.cp-draw-ctl button { min-width: 0; min-height: 52px; gap: 4px; padding: 6px 2px; font-size: 12px; line-height: 1.15; background: transparent; } .cp-pop.drawp .cp-draw-ctl button:disabled { opacity: .4; } .cp-pop.drawp .cp-draw-ctl button[aria-pressed="true"] { color: var(--au-accent); }
+@media (max-width: 700px) { #cp-pop.drawp { padding-bottom: 0; } .cp-draw-top { top: -22px; padding-top: 4px; } }
+@media (min-width: 701px) and (pointer: coarse) { #cp-rail[data-draw-families] { width: 54px; } #cp-rail[data-draw-families] #ms-dr-bar > button { width: 44px !important; height: 44px !important; } .cp-pop.draw-flyout :is(.cp-draw-pick, .cp-draw-star) { min-height: 44px; } }
+
+html[data-pup] { --pk: calc(var(--pz, 1.95) * .9); }
+html[data-pup] body.cp :is(.cp-bar, .cp-st) { zoom: calc(var(--pz, 1.95) * .82); }
+html[data-pup] #cp-rail { zoom: calc(var(--pz, 1.95) * .88); }
+html[data-pup] body.cp .cp-bar { padding: 2px 3px; gap: 0; } html[data-pup] body.cp .cp-bar > :is(#cp-b-sym, #cp-b-tf, #cp-px, .sep) { display: none; }   /* the market and its timeframe stand on the chart itself */
+html[data-pup] body.cp .cp-bar .cp-b { padding: 0 6px; font-size: 14px; } html[data-pup] body.cp .cp-bar .cp-acct-b { min-width: 42px; } html[data-pup] body.cp .cp-bar .cp-b.ic { width: 42px; min-width: 42px; padding: 0; }
+html[data-pup] body.cp .cp-st { padding: 1px 4px; gap: 0; } html[data-pup] body.cp .cp-st :is(#cp-st-clock, .cp-st-feed, .cp-st-day) { display: none; } html[data-pup] body.cp .cp-st button { padding: 0 7px; font-size: 12.5px; }
+html[data-pup] #cp-rail[data-draw-families] { width: 44px; padding: 4px 0; } html[data-pup] #cp-rail[data-draw-families] #ms-dr-bar { gap: 1px; }
+html[data-pup] #cp-rail[data-draw-families] #ms-dr-bar > button { width: 40px !important; height: 40px !important; } html[data-pup] #cp-rail[data-draw-families] #ms-dr-bar > [data-draw-all] { display: grid; place-items: center; }
+html[data-pup] #cp-rail[data-draw-families] #ms-dr-bar > :is([data-draw-all], [data-draw-family]) > svg { width: 22px; height: 22px; }
+html[data-pup] .cp-ch { zoom: calc(var(--pz, 1.95) * .78); right: 72px; } html[data-pup] .cp-ch .cp-sym span { display: none; } html[data-pup] .cp-favs { gap: 0; } html[data-pup] .cp-favs button { padding: 0 5px; min-height: 36px; } html[data-pup] .cp-ch .cp-sym, html[data-pup] .cp-ch .cp-tf { padding: 0 7px; } html[data-pup] .cp-ch { gap: 3px; }
+/* every menu is a sheet from the bottom, at real size */
+html[data-pup] body.cp:has(.cp-pop:not([hidden])) .cp-shade { display: block; position: fixed; inset: 0; z-index: 58; background: rgba(0, 0, 0, .38); }
+html[data-pup] body.cp #cp-pop:not(#cpk):not(#cpl) { zoom: var(--pk); left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto; min-width: 0; max-width: none; max-height: 78% !important; box-sizing: border-box; border-radius: 18px 18px 0 0; border-width: 1px 0 0; overscroll-behavior: contain; }
+html[data-pup] body.cp #cp-pop:not(#cpk).drawp { padding-bottom: 0; } html[data-pup] #cp-pop .mk-cols { grid-template-columns: minmax(0, 1fr); } html[data-pup] #cp-pop .mk-c + .mk-c { border-left: 0; padding-left: 0; }
+html[data-pup] body.cp .cp-pal { zoom: var(--pk); } html[data-pup] body.cp .cp-pal-c { width: calc(100% - 16px); max-width: none; }
+html[data-pup] body.cp .cp-wl { zoom: calc(var(--pz, 1.95) * .8); }
+/* the drawing layer's floating parts: pinned at real size (their own place is reckoned in the small page's pixels) */
+html[data-pup] body.cp :is(#ms-dhint, #ms-dsel, #ms-dset, #ms-cmenu, #ms-dlist, #ms-tpl) { zoom: var(--pk); transform: none !important; left: 8px !important; right: 8px !important; width: auto !important; max-width: none !important; box-sizing: border-box; }
+html[data-pup] body.cp #ms-dhint { top: 76px; left: 62px !important; } html[data-pup] body.cp #ms-dhint span { flex: 1; min-width: 0; }
+html[data-pup] body.cp #ms-dsel { top: auto !important; bottom: 60px; justify-content: center; } html[data-pup] body.cp #ms-dsel [data-grip] { display: none; }
+html[data-pup] body.cp :is(#ms-dset, #ms-cmenu, #ms-dlist, #ms-tpl) { top: auto !important; bottom: 8px !important; max-height: 72% !important; overflow: auto; }
+html[data-pup] #ms-toasts, html[data-pup] :is(#cp-note, #ms-dr-note) { font-size: 22px; }
+html[data-pup] .cp-new { zoom: var(--pk); left: 54px; bottom: 58px; }
+html:root[data-pup] body.cp .cp-il { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; } html:root[data-pup] body.cp .cp-il > div { flex: none; gap: 5px; padding: 5px 8px; } html:root[data-pup] body.cp .cp-il > div :is(.eye, .gear) { display: none; }   /* one line of indicators, as the phone view has; Indicators has their settings */
+html[data-pup] body.cp .cp-wl { width: 350px; max-width: calc(100% - 20px); }
+html[data-pup] body.cp .cp-acct-m { zoom: var(--pk); top: 54px; } html[data-pup] body.cp .cp-acct-m :is(a, button) { min-height: 44px; }
+html[data-pup] .cp-rp { zoom: calc(var(--pz, 1.95) * .82); left: 6px; right: auto; transform: none; width: auto; max-width: calc(100% - 12px); box-sizing: border-box; flex-wrap: wrap; bottom: 34px; }
+html[data-pup] body.cp:has(.cp-rp:not([hidden])) .cp-note:not(:empty) { bottom: 330px; } html[data-pup] body.cp:has(.cp-rp:not([hidden])) .cp-note2:not(:empty) { bottom: 430px; }
+html[data-pup] .cp-rps.pick span { font-size: 21px; padding: 8px 14px; }
+html[data-pup] .cp-lvt :is(span, s) { font-size: 19px; line-height: 22px; } html[data-pup] .cp-lvt .lp { height: 31px; font-size: 19px; line-height: 31px; }
+html[data-pup] #ms-dset .ret-fib-levels { grid-template-columns: minmax(0, 1fr); } html[data-pup] body.cp:has(#ms-dsel:not([hidden])) .ms-favbar { visibility: hidden; }
+html[data-pup] .cp-grid:is([data-n="2"], [data-n="3"]) { grid-template: none / minmax(0, 1fr) !important; grid-auto-rows: minmax(0, 1fr); } html[data-pup] .cp-grid:is([data-n="2"], [data-n="3"]) .cp-cell:nth-child(n) { grid-area: auto; }   /* a phone is tall: charts stand above one another */
+html[data-pup] .cp-grid[data-n="4"] :is(.cp-favs, .cp-cd, .cp-lg, .cp-il) { display: none; } html[data-pup] .cp-grid:not([data-n="1"]) .cp-il { display: none; }
+html[data-pup] body.cp dialog[open]:not(#cpk) { zoom: calc(var(--pz, 1.95) * .8); width: calc(100% - 16px); max-width: none; max-height: 94%; }
+html[data-pup] body.cp .cp-trade:not(#cpk) { zoom: var(--pk); top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 60%; border-radius: 16px 16px 0 0; }
+html:root[data-pup] body.cp .ms-favbar { --fav-size: 76px; } html:root[data-pup] body.cp .ms-favbar svg { width: 36px; height: 36px; }
+html[data-pup] .cp-tip { font-size: 21px; }
+html[data-pup] .cp-grid:not([data-n="1"]) .cp-ch :is(.cp-cd, .cp-solo span) { display: none; } html[data-pup] #ms-dset .ret-fib-level { grid-template-columns: 22px minmax(0, 1fr) 44px; }
+html[data-pup][data-pview="full"] body.cp #aureumCompanion { left: calc(var(--pz, 1.95) * .88 * 46px + 14px); } html[data-pup][data-pview="full"] body.cp #aureumCompanion:not([style*="bottom"]) { bottom: 124px; }

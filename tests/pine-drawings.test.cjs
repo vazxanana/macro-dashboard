@@ -13,3 +13,9 @@ test('drawing limits and coordinates are checked; unsupported operations fail ex
  assert.throws(()=>MS.run('pine','indicator("x")\nline.new(bar_index+501,close,bar_index,close)',B),/out of range/);
  assert.throws(()=>MS.run('pine','indicator("x")\nvar l=line.new(0,100,1,101)\nline.unknown(l)\nplot(close)',B),/Unsupported drawing operation/);
 });
+test('a drawing width of 0, na or more than 10 runs: hidden, default and capped (24 Dec 2026)',()=>{
+ const src='//@version=6\nindicator("Widths")\nif barstate.islast\n    box.new(0,110,1,90,border_width=0)\n    line.new(0,100,1,101,width=0)\n    line.new(0,100,1,101,width=na)\n    line.new(0,100,1,101,width=25)\n    line l=line.new(0,100,1,101)\n    line.set_width(l,0)\n    box b=box.new(0,110,1,90)\n    box.set_border_width(b,0)\nplot(close)';
+ const r=MS.run('pine',src,B);
+ assert.deepEqual(r.drawings.filter(d=>d.drawing==='line').map(d=>d.width),[0,1,10,0]);assert.deepEqual(r.drawings.filter(d=>d.drawing==='box').map(d=>d.width),[0,0]);
+ assert.throws(()=>MS.run('pine','indicator("x")\nline.new(0,100,1,101,width="a")\nplot(close)',B),/width must be a number/);
+});

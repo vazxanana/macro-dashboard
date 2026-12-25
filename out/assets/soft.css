@@ -407,7 +407,7 @@ html:root body :is(.ms-live-dot, .g-live i)::after { display: none; }
 }
 /* phones: targets that were too small to hit */
 @media (max-width: 760px) {
-  html:root body:has(.top-actions) header.top .hdr-sw a { min-height: 40px; min-width: 32px; }   /* the Desk; ChronosTrade's phone header is budgeted to the pixel */
+  html:root body[data-desk] header.top .hdr-sw a { min-height: 40px; min-width: 32px; }   /* the Desk; ChronosTrade's phone header is budgeted to the pixel */
   html:root body .st-go { min-height: 40px; }
   html:root body .oc-b { min-height: 40px; }
 }
@@ -1220,11 +1220,11 @@ html:root:root body [role="tablist"] > [role="tab"] { border-radius: 999px; }
 html:root body:not([data-astraea-native]):not(:has(#v-home)) main h1:not(#vlib-doc h1):not(.gate h1) { font-size: clamp(34px, 3.4vw, 48px) !important; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
 /* phones, on the Desk: the place switch is a row of dots; the place you are is a longer white dot, not a white pill */
 @media (max-width: 900px) {
-  html:root:root:root body:has(#v-home) .hdr-sw a:is(.on, [aria-current="page"]) { background: none !important; background-color: transparent !important; box-shadow: none !important; }
-  html:root:root:root body:has(#v-home) .hdr-sw a i { border-radius: 999px !important; }
-  html:root:root:root body:has(#v-home) .hdr-sw a:is(.on, [aria-current="page"]) i { width: 18px; background: var(--hz-on) !important; opacity: 1; box-shadow: none !important; }
+  html:root:root:root body:where([data-desk]):not(#_) .hdr-sw a:is(.on, [aria-current="page"]) { background: none !important; background-color: transparent !important; box-shadow: none !important; }
+  html:root:root:root body:where([data-desk]):not(#_) .hdr-sw a i { border-radius: 999px !important; }
+  html:root:root:root body:where([data-desk]):not(#_) .hdr-sw a:is(.on, [aria-current="page"]) i { width: 18px; background: var(--hz-on) !important; opacity: 1; box-shadow: none !important; }
 }
-html:root[data-theme="light"]:root:root body:has(#v-home) .hdr-sw a:is(.on, [aria-current="page"]) i { background: var(--au-ink) !important; }
+html:root[data-theme="light"]:root:root body:where([data-desk]):not(#_) .hdr-sw a:is(.on, [aria-current="page"]) i { background: var(--au-ink) !important; }
 
 /* The mark and the wordmark (3 Dec 2026, owner: "improve the logo, right now looks too simple"; 5 Dec 2026: "The logo colour must
    match the site", then "The logo let it be plain, without that square"): assets/aureum-mark.svg, the planet inside its ring with no
@@ -1263,7 +1263,7 @@ html:root:root body .ms-toast .ms-toast-more { display: block; margin-top: 4px; 
 
 /* One header on every page (5 Dec 2026, owner: "Make sure all the pages got same design and look"). The Desk's header is the
    model: 60 px high (56 on a phone), its parts from the page's edge with a 16 px gutter (12 on a phone), not inside the side
-   pages' centred 1240 px column, and the page switch in 12.5 px / 600 with 30 px places. Charts Pro keeps its own toolbar. */
+   pages' centred 1240 px column, and the page switch in 12.5 px / 600 with 30 px places. X Charts keeps its own toolbar. */
 html:root:root body header.top { min-height: 60px; height: auto; padding: 0 16px; box-sizing: border-box; }
 /* 22 Dec 2026: mx-hdr.css takes the header's own padding away, so the row inside carries the gutter and the height; without it the mark and the photo stood
    against the screen's edges, and the row 10 px too high, on every side page */
@@ -1277,14 +1277,16 @@ html:root:root body .hdr-sw a { height: 30px; font: 600 12.5px/1 var(--sans); co
 /* the switch in the middle of the bar on every page: the side pages from 1300 px (rule above), ChronosTrade (its switch sits
    straight in the header) from 1300 px, the Desk (a longer switch with its own views) from 1400 px, where both sides keep clear */
 @media (min-width: 1300px) {
-  html:root body:not(:has(#v-home)) header.top > nav.hdr-sw { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; }
+  html:root body:where(:not([data-desk])):not(#_) header.top > nav.hdr-sw { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; }
 }
 @media (min-width: 1400px) {
-  html:root body:has(#v-home) header.top > nav.hdr-sw { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; }
+  html:root body:where([data-desk]):not(#_) header.top > nav.hdr-sw { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; }
 }
+/* data-desk and data-macro stand on the <body> of the Desk and the Macro desk. A rule that looked the page up with body:has(#v-home) made the
+   browser search, and often restyle, the whole page at every small change (25 Dec 2026); :not(#_) keeps the weight the old rule had */
 /* the Macro desk keeps its own literal tokens (a test reads its light blocks); its inks and accent follow the site's here, as on
    the other pages, which take them from mx-page.css */
-html:root:root body:has(#md-gate) { --ink: var(--au-ink); --ink-dim: var(--au-ink-2); --ink-faint: var(--au-ink-3); --accent: var(--au-accent); --accent-soft: color-mix(in srgb, var(--au-accent) 14%, transparent); }
+html:root:root body:where([data-macro]):not(#_) { --ink: var(--au-ink); --ink-dim: var(--au-ink-2); --ink-faint: var(--au-ink-3); --accent: var(--au-accent); --accent-soft: color-mix(in srgb, var(--au-accent) 14%, transparent); }
 /* one page width: on a computer every page's content runs edge to edge with the header's 16 px gutter, as the Desk's, so a
    page's title stands under the mark (it stood 100 px further in, in a centred 1240 px column, on Equinox, Live and Edge lab) */
 @media (min-width: 761px) {
@@ -1293,18 +1295,18 @@ html:root:root body:has(#md-gate) { --ink: var(--au-ink); --ink-dim: var(--au-in
 /* a narrow phone: the side pages' switch shows its four places in full beside a page's one header button (ChronosTrade's
    Help, the Edge lab's refresh), not cut off at the edge */
 @media (max-width: 430px) {
-  html:root:root body:not(:has(#v-home)) header.top { gap: 8px; }
-  html:root:root body:not(:has(#v-home)) .hdr-sw { gap: 0; padding: 3px; }
-  html:root:root body:not(:has(#v-home)) .hdr-sw a { padding: 0 6px; flex: none; }
+  html:root:root body:where(:not([data-desk])):not(#_) header.top { gap: 8px; }
+  html:root:root body:where(:not([data-desk])):not(#_) .hdr-sw { gap: 0; padding: 3px; }
+  html:root:root body:where(:not([data-desk])):not(#_) .hdr-sw a { padding: 0 6px; flex: none; }
   /* 5 Dec 2026: with Inter, ChronosTrade's header ended 6 px past a 390 px screen on CI. The places sit closer, and the switch may
      shrink and scroll inside itself, so the header never pushes the page sideways whatever the font measures. */
-  html:root:root body:not(:has(#v-home)) header.top > nav.hdr-sw { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-  html:root:root body:not(:has(#v-home)) header.top > nav.hdr-sw::-webkit-scrollbar { display: none; }
-  html:root:root body:not(:has(#v-home)) header.top > :not(nav, .sp) { flex-shrink: 0; }
+  html:root:root body:where(:not([data-desk])):not(#_) header.top > nav.hdr-sw { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  html:root:root body:where(:not([data-desk])):not(#_) header.top > nav.hdr-sw::-webkit-scrollbar { display: none; }
+  html:root:root body:where(:not([data-desk])):not(#_) header.top > :not(nav, .sp) { flex-shrink: 0; }
 }
 @media (max-width: 380px) {
-  html:root:root body:not(:has(#v-home)) header.top { gap: 6px; }
-  html:root:root body:not(:has(#v-home)) .hdr-sw a { padding: 0 6px; font-size: 12px; }
+  html:root:root body:where(:not([data-desk])):not(#_) header.top { gap: 6px; }
+  html:root:root body:where(:not([data-desk])):not(#_) .hdr-sw a { padding: 0 6px; font-size: 12px; }
   html:root:root body #hk-btn { min-width: 32px !important; }
 }
 

@@ -1,7 +1,7 @@
-// Aureum Charts Pro: the Desk's chart markups (4 Dec 2026, owner: "the charts and chart pro should be one", chose Charts Pro).
+// X Charts: the Desk's chart markups (4 Dec 2026, owner: "the charts and chart pro should be one", chose X Charts).
 // The Meridian markup (BO, earlier breaks, iBO, Origin, CF, VR, higher-timeframe origins, fresh entry zones, the next setup), the
 // market cycle (ChoCh, pullback / continuation targets, the expected path, the internal range and its entry zones) and the Mosha
-// layer, drawn on a Charts Pro chart. The structure readings are the Desk's own engine (msAnalyze, msInternal, msCycle, msMosha,
+// layer, drawn on an X Charts chart. The structure readings are the Desk's own engine (msAnalyze, msInternal, msCycle, msMosha,
 // msNextSetup …), copied from market-structure.html into the built page (scripts/charts-pro-page.mjs, "@ms-engine"), so there is
 // one source. merItems, the painter (Overlay / paint), moshaNow and cycleNow are the Desk's code with its page globals replaced by
 // this file's context (one market's six timeframes, the show switches, the chart's own colours).
@@ -10,7 +10,7 @@
   'use strict';
   if (typeof window === 'undefined' || typeof msAnalyze !== 'function' || typeof msCycle !== 'function') return;
   const CORE = window.CPC;   // the market's days (tradeDays)
-  const PIVOT = 6, TZ = 0, CAP = 3000;   // TZ 0: Charts Pro keeps candle times in UTC and shifts only what it hands the chart
+  const PIVOT = 6, TZ = 0, CAP = 3000;   // TZ 0: X Charts keeps candle times in UTC and shifts only what it hands the chart
   const TFS = [
     { id: '1d', label: 'D1', sec: 86400, poll: 300 }, { id: '4h', label: 'H4', sec: 14400, poll: 120 }, { id: '1h', label: 'H1', sec: 3600, poll: 60 },
     { id: '15m', label: 'M15', sec: 900, poll: 30 }, { id: '5m', label: 'M5', sec: 300, poll: 20 }, { id: '1m', label: 'M1', sec: 60, poll: 10 },
@@ -327,7 +327,7 @@
   function merItems(bars, A, S, tf, items, f, own) { const n = bars.length; const fmt = f;
     const D = G.show.detail, low = tf.sec <= 900;
     // clean look (13 Nov 2026, owner: "too much labels"): one "BO" word on the last break and one "CF" on the last CF, nothing more
-    const CL = G.show.clean === true;   // Charts Pro: the clean look is a markup switch
+    const CL = G.show.clean === true;   // X Charts: the clean look is a markup switch
     if (low) items.vlines = markerLines(bars, tf, D);
     if (tf.sec <= 3600) { items.days = []; for (let i = 1; i < n; i++) { const a = new Date((bars[i - 1].time - TZ) * 1000), b2 = new Date((bars[i].time - TZ) * 1000); if (a.getDate() !== b2.getDate()) items.days.push(i); } }
     const recent = A.events.slice(D ? -2 : -1), seen = new Set();

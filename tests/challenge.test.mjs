@@ -16,7 +16,8 @@ test('pages: addresses, no inline handlers, and only the embed page may be frame
   assert.equal(at('/challenge'), '/challenge.html'); assert.equal(at('/embed/gold'), FRAMED); for (const f of ['challenge.html', 'embed.html']) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), / on\w+="/);
   const h = new Headers(headersFor(V.headers, new URL('https://x.test/embed/gold'))); framed(h); assert.equal(h.get('x-frame-options'), null); assert.match(h.get('content-security-policy'), /frame-ancestors \*/); assert.match(h.get('content-security-policy'), /connect-src 'self';/); assert.match(headersFor(V.headers, new URL('https://x.test/pro'))['Content-Security-Policy'], /frame-ancestors 'self'/);
   const e = fs.readFileSync('assets/embed.js', 'utf8'); assert.doesNotMatch(e, /localStorage|\/api\/|cookie/); assert.match(e, /credentials: 'omit'/); const w = fs.readFileSync('cloudflare/src/worker.mjs', 'utf8'); assert.equal((w.match(/framed\(res\.headers\)/g) || []).length, 1); assert.match(w, /url\.pathname === FRAMED/);
-  assert.match(headersFor(V.headers, new URL('https://x.test/pro'))['Permissions-Policy'], /microphone=\(self\)/); for (const p of ['/', '/markets', '/embed/gold']) assert.match(headersFor(V.headers, new URL('https://x.test' + p))['Permissions-Policy'], /microphone=\(\)/, p);
+  assert.match(headersFor(V.headers, new URL('https://x.test/pro'))['Permissions-Policy'], /microphone=\(self\)/); for (const p of ['/', '/markets']) assert.match(headersFor(V.headers, new URL('https://x.test' + p))['Permissions-Policy'], /microphone=\(self\)/, p);   // the companion takes a spoken question on every page (25 Dec 2026)
+  assert.match(headersFor(V.headers, new URL('https://x.test/embed/gold'))['Permissions-Policy'], /microphone=\(\)/, 'the page other websites may frame never asks for it');
 });
 
 test('the framed chart carries no app parts; a chart that cannot be read has a Try again button', async () => {

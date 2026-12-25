@@ -96,6 +96,7 @@
 </template>
 <!-- The Evolution tab of the Obsidian desk (22 Dec 2026): the owner’s alone, loaded when it is first opened -->
 <template id="ms-v4-src"><script src="/assets/ms-obsidian-v4.js"></script></template>
+<template id="ms-ai-src"><script src="/assets/ms-ai.js"></script></template>
 <template id="ms-evolve-src"><link rel="stylesheet" href="/assets/ms-evolve.css"><script src="/assets/ms-evolve.js"></script></template>
 <template id="ms-bot-scripts">
 <link rel="stylesheet" href="/assets/desk-bot.css">
@@ -1360,9 +1361,9 @@ window.MS_API = /^https?:$/.test(location.protocol) && !/github\.io$/.test(locat
 //   member reads the Mosha desk when the other desks are open to them (the same rule as api/mosha.js moshaLevel).
 // desk (19 Nov 2026, owner: "The new users will have access to charts chronos and macro only"): Home, Setup and the Council;
 // off for every account approved from a sign-up (api/signup.js NEW_PERMS), which then lands on Charts
-window.MS_PERM_KEYS = ['charts', 'scanner', 'journal', 'desks', 'council', 'macro', 'ct', 'mcp', 'ict', 'mosha', 'desk', 'obsidian'];   // obsidian (4 Dec 2026): the owner decides per member, off unless turned on
-window.MS_PERM_DEFAULTS = { viewer: { charts: false, scanner: false, journal: false, desks: false, council: false, macro: true, ct: false, mcp: false, ict: false, mosha: false, desk: true, obsidian: false },
-  reviewer: { charts: true, scanner: true, journal: true, desks: true, council: true, macro: true, ct: false, mcp: false, ict: false, mosha: false, desk: true, obsidian: false } };
+window.MS_PERM_KEYS = ['charts', 'scanner', 'journal', 'desks', 'council', 'macro', 'ct', 'mcp', 'ict', 'mosha', 'ai', 'desk', 'obsidian'];   // obsidian (4 Dec 2026): the owner decides per member, off unless turned on
+window.MS_PERM_DEFAULTS = { viewer: { charts: false, scanner: false, journal: false, desks: false, council: false, macro: true, ct: false, mcp: false, ict: false, mosha: false, ai: false, desk: true, obsidian: false },
+  reviewer: { charts: true, scanner: true, journal: true, desks: true, council: true, macro: true, ct: false, mcp: false, ict: false, mosha: false, ai: false, desk: true, obsidian: false } };
 window.msPerms = function (R, owner) {
   var E = {}, k, d = window.MS_PERM_DEFAULTS[R && R.role] || window.MS_PERM_DEFAULTS.viewer;
   for (k in d) E[k] = owner ? (k === 'ict' ? 'write' : k === 'mosha' ? 'read' : true) : d[k];   // teaching the Mosha desk is Luxus's alone: the owner reads it
@@ -1417,13 +1418,13 @@ window.msFetchUsers = function () {
   // Desk switch still opens the Desk afterwards; a link to a view (#…) is never redirected; no redirect when storage is unavailable
   if (R && R.home === 'macro' && E.macro && !location.hash) { try { if (!sessionStorage.getItem('ms-landed')) { sessionStorage.setItem('ms-landed', '1'); location.replace('/macro-desk'); } } catch (e) {} }
   var guest = null; try { guest = localStorage.getItem('ms-guest'); } catch (e) {}
-  // Charts Pro's "Sign in" (5 Dec 2026): /?signin=pro opens the sign-in card even after "Continue as guest", and once signed in
-  // (the card reloads the page) the member goes back to Charts Pro
+  // X Charts's "Sign in" (5 Dec 2026): /?signin=pro opens the sign-in card even after "Continue as guest", and once signed in
+  // (the card reloads the page) the member goes back to X Charts
   var toPro = /[?&]signin=pro\b/.test(location.search); if (toPro && (owner || R)) { location.replace('/pro'); return; } if (toPro) guest = null;
   // the Markets page's "Sign in" (10 Dec 2026): the same, back to /markets
   var toMk = /[?&]signin=markets\b/.test(location.search); if (toMk && (owner || R)) { location.replace('/markets'); return; } if (toMk) guest = null;
   // the closed pages' "Sign in" (23 Dec 2026): the same, back to the page that asked; a fixed list, never an address from the link
-  var toPg = { macro: '/macro-desk', chronos: '/backtest', live: '/live', morning: '/morning', studio: '/studio' + ((/[?&]room=([A-Za-z0-9]{6})(?:&|$)/.exec(location.search) || [])[1] || '').replace(/^(?=.)/, '?room=') }[(/[?&]signin=(macro|chronos|live|morning|studio)\b/.exec(location.search) || [])[1]]; if (toPg && (owner || R)) { location.replace(toPg); return; } if (toPg) guest = null;
+  var toPg = { macro: '/macro-desk', chronos: '/backtest', live: '/live', morning: '/morning', email: '/email', studio: '/studio' + ((/[?&]room=([A-Za-z0-9]{6})(?:&|$)/.exec(location.search) || [])[1] || '').replace(/^(?=.)/, '?room=') }[(/[?&]signin=(macro|chronos|live|morning|studio|email)\b/.exec(location.search) || [])[1]]; if (toPg && (owner || R)) { location.replace(toPg); return; } if (toPg) guest = null;
   if (!owner && !R && !guest) document.documentElement.dataset.gate = '1'; if (guest && !owner && !R) document.documentElement.dataset.guest = '1'; })();
 /* ms-data:start */
 // Council data, one request per file (11 Nov 2026, desk load pass). Every reader of council-data on this page asks through
@@ -1494,7 +1495,7 @@ window.msSignOut = function () { try { if (navigator.clearAppBadge) navigator.cl
   var done = function () { location.hash = '#home'; location.reload(); };
   if (window.MS_API) fetch(window.MS_API + 'logout', { method: 'POST', credentials: 'same-origin' }).then(done, done); else done();
 };
-// sign out asked by another page (5 Dec 2026: Charts Pro's account menu links to /?signout=1; that page itself only reads): the
+// sign out asked by another page (5 Dec 2026: X Charts's account menu links to /?signout=1; that page itself only reads): the
 // address loses the flag first, so the reload that follows cannot sign out again
 if (/[?&]signout=1\b/.test(location.search)) { try { history.replaceState(null, '', location.pathname + '#home'); } catch (e) {} window.msSignOut(); }
 document.addEventListener('DOMContentLoaded', function () { var pub = document.documentElement.dataset.mode !== 'admin', a = document.getElementById('ms-admin-link'), w = document.getElementById('ms-who');
@@ -2777,7 +2778,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
 <link rel="stylesheet" href="/assets/soft.css">
 <script src="/assets/mx-steady.js"></script>
 </head>
-<body>
+<body data-desk>
 <div class="gate" id="ms-gate" role="dialog" aria-modal="true" aria-labelledby="ms-gate-t">
   <svg class="gate-bg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
@@ -3553,7 +3554,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
     <a href="/backtest" class="adm bt-nav" title="Backtest lab: replay candles, place trades, journal, prop-firm challenges"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"></path></svg>Backtest</a><a href="#users" data-go="users" class="adm own">Users</a>
     </nav>
     <button type="button" class="hdr-menu" id="ms-hdr-menu" aria-expanded="false" aria-controls="ms-hdr-sw">Sections</button>
-    <nav class="hdr-sw" id="ms-hdr-sw" aria-label="Site sections"><a class="on" href="#home" aria-current="page" aria-label="Desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" aria-label="Charts" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" aria-label="Markets" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a id="ms-macro-btn" href="/macro-desk" aria-label="Macro desk" title="Macro desk: the strategist and the veteran, their debate, the key insights and the source data"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" aria-label="ChronosTrade" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-kyr" data-tester hidden aria-label="Astraea" title="Astraea: test a trading rule on historical candles"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/studio" class="hdr-stu" data-studio hidden aria-label="Studio" title="Studio: live classes, screen sharing and recordings"><i aria-hidden="true"></i><span>Studio</span></a><a href="/live" class="hdr-lv hdr-x adm own" aria-label="Live account" title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="#profile" class="hdr-pf hdr-x" aria-label="Profile" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
+    <nav class="hdr-sw" id="ms-hdr-sw" aria-label="Site sections"><a class="on" href="#home" aria-current="page" aria-label="Desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" aria-label="Charts" title="X Charts: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" aria-label="Markets" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a id="ms-macro-btn" href="/macro-desk" aria-label="Macro desk" title="Macro desk: the strategist and the veteran, their debate, the key insights and the source data"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" aria-label="ChronosTrade" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-kyr" data-tester hidden aria-label="Astraea" title="Astraea: test a trading rule on historical candles"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/studio" class="hdr-stu" data-studio hidden aria-label="Studio" title="Studio: live classes, screen sharing and recordings"><i aria-hidden="true"></i><span>Studio</span></a><a href="/live" class="hdr-lv hdr-x adm own" aria-label="Live account" title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="#profile" class="hdr-pf hdr-x" aria-label="Profile" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
     <a class="ms-botwarn" id="ms-botwarn" href="#council" hidden></a>
     <span class="ms-status"><i class="ms-live-dot" id="ms-live-dot"></i><span id="ms-live-txt">Connecting…</span><span id="ms-live-lag" class="ms-live-lag"></span><span class="upd"> · <span id="ms-updated">—</span></span></span>
     <div class="top-actions">
@@ -3623,7 +3624,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           <div class="me-card"><span class="me-av me-av-lg" id="ms-me-av2" aria-hidden="true"></span><div><b id="ms-me-name2">Guest</b><small id="ms-me-role">Guest</small></div></div>
           <div class="me-today" id="ms-me-today"></div>
           <a role="menuitem" class="me-link" id="ms-me-profile" href="#profile">Profile and demo accounts</a>
-          <a role="menuitem" class="me-link" id="ms-me-pro" href="/pro" title="Charts only, a page of its own: one to four live charts, every market, replay">Charts Pro</a>
+          <a role="menuitem" class="me-link" id="ms-me-pro" href="/pro" title="Charts only, a page of its own: one to four live charts, every market, replay">X Charts</a>
           <button type="button" role="menuitem" id="ms-me-photo">Change photo</button>
           <button type="button" role="menuitem" id="ms-me-rmphoto" hidden>Remove photo</button>
           <button type="button" role="menuitem" id="ms-me-rename">Change display name</button>
@@ -4753,6 +4754,10 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <div class="pf-ct-h"><div><h2 id="ms-pf-dset-t">Demo account settings</h2><div class="ct-sub">Which strategy trades on which demo account, how much it risks, and whether it opens new trades</div></div></div>
         <div class="ct-b pf-ct-b" id="ms-ds-b"><p class="ms-note" style="margin:0">Loading…</p></div>
       </section>
+      <section class="card pf-ct pf-ds" id="ms-pf-ai" aria-labelledby="ms-pf-ai-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-ai-t">AI services</h2><div class="ct-sub">The free services that answer on the site, and what is left of them today</div></div></div>
+        <div class="ct-b pf-ct-b" id="ms-ai-b"><p class="ms-note" style="margin:0">Loading…</p></div>
+      </section>
       <section class="card pf-ct pf-nt" id="ms-pf-nt" aria-labelledby="ms-pf-nt-t" hidden>
         <div class="pf-ct-h"><div><h2 id="ms-pf-nt-t">Send a notification</h2><div class="ct-sub">Notify everyone or one member. The notice appears in their bell and on screen when they next open the desk.</div></div></div>
         <form class="pf-nt-f" id="ms-nt-f"><label>Title<input id="ms-nt-title" maxlength="80" placeholder="e.g. No trading during NFP"></label><label>Message<textarea id="ms-nt-body" maxlength="1000" rows="3" placeholder="What everyone should know"></textarea></label>
@@ -5059,6 +5064,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       .pf-ds .ds-t { display: grid; gap: 6px; }
       .pf-ds .ds-r { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.4fr) 92px 64px; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--au-well, var(--panel-2, transparent)); }
       .pf-ds .ds-r.off .ds-n { opacity: .62; }
+      .pf-ds .ai-r, .pf-ds .ai-r.off { grid-template-columns: minmax(0, 1fr) auto auto; } .pf-ds .ai-r.off .ds-n { opacity: 1; } .pf-ds .ai-st { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); }
       .pf-ds .ds-n b { display: block; font-size: 13px; font-weight: 600; color: var(--au-ink, var(--ink)); }
       .pf-ds .ds-n small { display: block; font-size: 12px; color: var(--au-ink-3, var(--ink-faint)); }
       .pf-ds select, .pf-ds input[type="number"], .pf-ds input[type="text"] { width: 100%; min-height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--au-line, var(--line)); background: var(--au-surface, var(--panel)); color: var(--au-ink, var(--ink)); font: inherit; font-size: 13px; }
@@ -5077,6 +5083,14 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       @media (prefers-reduced-motion: reduce) { .pf-ds .ds-sw::after { transition: none; } }
       </style>
       <script id="ms-ds-js">
+      // AI services (24 Dec 2026): the owner's card; its script (assets/ms-ai.js) comes when the card is on screen
+      (function () {
+        const c = document.getElementById('ms-pf-ai'), src = document.getElementById('ms-ai-src'), R = document.documentElement; if (!c || !src) return;
+        const sync = () => { c.hidden = !(R.dataset.role === 'owner' && /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname)); }; sync();
+        new MutationObserver(sync).observe(R, { attributes: true, attributeFilter: ['data-role'] });
+        if (typeof IntersectionObserver === 'function') { const io = new IntersectionObserver((es) => { if (!es.some((e) => e.isIntersecting)) return; io.disconnect();
+          const s = document.createElement('script'); s.src = src.content.querySelector('script').getAttribute('src'); document.body.appendChild(s); }); io.observe(c); }
+      })();
       // Demo account settings (27 Nov 2026, owner: "In my profile make me available to manage the demo account settings risk, assign
       // strategies etc"). The owner's session only. Reads /api/demo-settings, shows every strategy the demo mirror copies and every
       // demo job with its account, its risk a trade and on / off, and saves the owner's changes (the server checks every field and
@@ -5258,7 +5272,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
 // public / admin mode (see CLAUDE.md): PUB hides every rule, system name and note; the head script sets the mode
 const PUB = document.documentElement.dataset.mode !== 'admin';
 const VIEWER = document.documentElement.dataset.role === 'viewer';   // Orlando (6 Nov): read-only, setups + calendar + active trades only
-// @ms-engine:start (copied into Charts Pro at build: scripts/charts-pro-page.mjs; keep it pure, no DOM, no page globals)
+// @ms-engine:start (copied into X Charts at build: scripts/charts-pro-page.mjs; keep it pure, no DOM, no page globals)
 // ═══ MOSHA STRUCTURE ENGINE (pure functions, no DOM) ═══
 // Closed candles only (12 Nov 2026, owner: "price must close below, if it doesn't close it is not a BO"): how many of `bars`
 // have closed by `now` (unix seconds). `shift` = what was added to the feed's times for display (the panes add TZ). The forming
@@ -5728,7 +5742,7 @@ function msNextSetup(bars, A) {
     if (d < old.length - 1 || nx[old.length - 1].time !== old[old.length - 1].time) return null;
     return nx.slice(Math.min(d, old.length - 1)); };
   const mergeBars = (old, fresh) => { if (!old || !old.length || !fresh || !fresh.length) return fresh; const t0 = fresh[0].time; return old.filter((b) => b.time < t0).concat(fresh).slice(-CAP); };
-  // @ms-inst:start (copied into Charts Pro at build for its paper account: scripts/charts-pro-page.mjs; a plain table)
+  // @ms-inst:start (copied into X Charts at build for its paper account: scripts/charts-pro-page.mjs; a plain table)
   const INSTRUMENTS = {
     xau:    { group: 'Metals', md: 'xau', label: 'XAU/USD', name: 'Gold',     binance: 'PAXGUSDT', kraken: 'PAXGUSD', dec: 1, spot: true, size: 'gold', color: '#c99400' },
     xag:    { group: 'Metals', md: 'xag', label: 'XAG/USD', name: 'Silver',   binance: null, kraken: null, dec: 3, size: 'units', unit: 'oz', color: '#9aa4b2' },
@@ -7945,7 +7959,7 @@ function msNextSetup(bars, A) {
     D.forEach((g) => items.boxes.push({ l1: g.i - 1, l2: n + 3, hi: g.hi, lo: g.lo, kind: 'fvg', fill: 'rgba(242,54,69,0.15)', stroke: 'rgba(242,54,69,0.55)' }));
     U.slice(-2).forEach((g) => items.lines.push({ l1: g.i - 1, l2: Math.min(n + 3, g.i + 8), p: g.hi, color: 'rgba(41,98,255,0.9)', w: 0.01, text: 'FVG +' }));
     D.slice(-2).forEach((g) => items.lines.push({ l1: g.i - 1, l2: Math.min(n + 3, g.i + 8), p: g.lo, color: 'rgba(242,54,69,0.9)', w: 0.01, text: 'FVG −', below: true })); }
-  // @ms-ind:start (copied into Charts Pro at build: scripts/charts-pro-page.mjs; pure: candles in, lines out; TZ is 0 there)
+  // @ms-ind:start (copied into X Charts at build: scripts/charts-pro-page.mjs; pure: candles in, lines out; TZ is 0 there)
   // ─── indicator library (TradingView-style studies, computed here) ───
   const iSMA = (a, n) => { const o = Array(a.length).fill(null); let s = 0; for (let i = 0; i < a.length; i++) { s += a[i]; if (i >= n) s -= a[i - n]; if (i >= n - 1) o[i] = s / n; } return o; };
   const iEMA = (a, n) => { const o = Array(a.length).fill(null), k = 2 / (n + 1); let v = null; for (let i = 0; i < a.length; i++) { v = v == null ? a[i] : a[i] * k + v * (1 - k); if (i >= n - 1) o[i] = v; } return o; };
@@ -9461,7 +9475,7 @@ function msNextSetup(bars, A) {
   // Guest chart (6 Nov, owner): H4 gold candles with one system trade drawn as an entry line, a stop zone and a target zone
   const GV = { chart: null, series: null, ov: null, bars: null, at: 0, off: 0, busy: false };
   // guests see one page (8 Nov, owner): the charts first, the gold trade, results, calendar and invitation under them
-  // 5 Dec 2026: the Desk's Charts view is gone (Charts Pro is the charts): the guest page stands on its own again (#v-guest),
+  // 5 Dec 2026: the Desk's Charts view is gone (X Charts is the charts): the guest page stands on its own again (#v-guest),
   // nothing is moved under the charts
   if (PUB) {
     // "↓ Gold trade and results" (11 Nov 2026): as a plain #g-setup link it changed the address, which the page takes for a new view and
@@ -10447,7 +10461,7 @@ function msNextSetup(bars, A) {
     }); }
   const uKey = (n) => n.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24);
   // per-member permissions (owner, 8 Nov): what each member can see and do, saved on the user record as `perms`
-  const PERM_LABEL = { obsidian: 'Obsidian: the council\'s trading desk', desk: 'Desk: Home and Council', charts: 'Charts (every market)', desks: 'Desks: Mosha, Engulfing, MSNR', council: 'Council: every tab (off = overview only)', macro: 'Macro desk', ct: 'Demo accounts\' results (labels only)', mcp: 'ChatGPT connector on the profile' };
+  const PERM_LABEL = { obsidian: 'Obsidian: the council\'s trading desk', desk: 'Desk: Home and Council', charts: 'Charts (every market)', desks: 'Desks: Mosha, Engulfing, MSNR', council: 'Council: every tab (off = overview only)', macro: 'Macro desk', ct: 'Demo accounts\' results (labels only)', mcp: 'ChatGPT connector on the profile', ai: 'AI companion: 20 free questions a day' };
   // ICT apply (owner, 10 Nov): the member may apply changes to the ICT edge from the connector without the owner's review.
   // A stored perms.ictApply (true or false) decides; without one the built-in record's default counts (on for Fred, by the
   // owner's decision of 10 Nov; off for everyone else), exactly as api/mcp.js applyFlag.
@@ -10569,9 +10583,10 @@ function msNextSetup(bars, A) {
     const wire = () => { const L = [...boxes()].filter((el) => { if (!el.dataset.fadeWired) { el.dataset.fadeWired = '1'; el.addEventListener('scroll', () => upd(el), { passive: true }); } return el.offsetParent; });
       const M = L.map((el) => el.scrollHeight - el.clientHeight - el.scrollTop > 4); L.forEach((el, i) => el.classList.toggle('has-more', M[i])); };
     // perf (8 Nov): every mutation batch used to queue its own frame callback, each reading scrollHeight (a layout) on every box; now one pass per frame
+    // 25 Dec 2026: measured shortly after the frame is drawn, when the layout is ready; measured inside the frame it forced a whole layout for every change while the page loads
     let wq = false; const chOn = () => document.documentElement.dataset.view === 'charts';   // none of these boxes is on the Charts (27 Nov 2026, speed)
     new MutationObserver(() => { if (!chOn()) wire(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-view'] });
-    new MutationObserver((recs) => { if (wq || chOn() || window.msLiveOnly(recs)) return; wq = true; requestAnimationFrame(() => { wq = false; wire(); }); }).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', wire); wire();
+    new MutationObserver((recs) => { if (wq || chOn() || window.msLiveOnly(recs)) return; wq = true; requestAnimationFrame(() => setTimeout(() => { wq = false; wire(); }, 120)); }).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', wire); wire();
     const dot = document.getElementById('ms-live-dot'), txt = document.getElementById('ms-live-txt');
     if (dot && txt) { const name = () => { const t = txt.textContent.trim() || (dot.classList.contains('on') ? 'Live' : dot.classList.contains('poll') ? 'Updating every few seconds' : 'Connecting'); dot.title = t; dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', `Price feed: ${t}`); };
       new MutationObserver(name).observe(txt, { childList: true, characterData: true, subtree: true }); new MutationObserver(name).observe(dot, { attributes: true, attributeFilter: ['class'] }); name(); }
@@ -10639,11 +10654,11 @@ function msNextSetup(bars, A) {
   // hx: the address when the navigation happened. A view transition draws a frame later, and by then the trade router may have
   // put a #trade/<id> entry on top (a pasted trade link): drawn from the address of that moment, the desk behind the sheet went home.
   function showView(hx) {
-    // the charts and Charts Pro are one (5 Dec 2026, owner: "the charts and chart pro should be one"): #charts opens /pro on the
+    // the charts and X Charts are one (5 Dec 2026, owner: "the charts and chart pro should be one"): #charts opens /pro on the
     // same market. The panes below stay in the page, never shown: Home, the header and the scanner read them.
     if ((typeof hx === 'string' ? hx : location.hash).split('/')[0] === '#charts') { const s0 = new URLSearchParams(location.search).get('s'), mk0 = /^[a-z0-9]{2,8}$/.test(s0 || '') ? s0 : (typeof instKey === 'string' ? instKey : ''); location.replace('/pro' + (mk0 ? '?s=' + mk0 : '')); return; }
     const HX = typeof hx === 'string' ? hx : location.hash, [h0, sub] = HX.slice(1).split('/'), h = PUB ? 'guest' : h0 === 'guest' ? 'home' : msDenied(h0) ? 'home' : h0 === 'users' && document.documentElement.dataset.role !== 'owner' ? 'home' : h0 === 'ict' && !document.documentElement.dataset.ict ? 'home' : !h0 && window.MS_ACCT && window.MS_ACCT.home === 'mosha' && !msDenied('mosha') ? 'mosha' : !h0 && document.documentElement.dataset.ict && document.documentElement.dataset.role === 'reviewer' ? 'ict' : h0, v0 = VIEWS.includes(h) ? h : 'home', v = PUB ? 'guest' : !msDenied(v0) ? v0 : !msDenied('home') ? 'home' : !msDenied('charts') ? 'charts' : 'profile';
-    if (v === 'charts') { location.replace('/pro'); return; }   // a seat with the charts and no Home (5 Dec 2026: the charts are Charts Pro)
+    if (v === 'charts') { location.replace('/pro'); return; }   // a seat with the charts and no Home (5 Dec 2026: the charts are X Charts)
     // a view this account may not open (a viewer or a guest on #mosha, #ict, …) is shown as another one: the address says which
     // (QA sweep 11 Nov; replaceState, so no second hashchange and Back does not return to the refused link)
     if (h0 !== v && VIEWS.includes(h0) && location.hash === HX) try { history.replaceState(null, '', location.pathname + location.search + '#' + v); } catch (e) {}
@@ -12961,7 +12976,7 @@ html[data-role="public"] .hdr-sw { display: none; }
         const j = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: sh.length - 1 }[e.key]; if (j == null) return;
         e.preventDefault(); const t = sh[(j + sh.length) % sh.length]; pfTab(t.dataset.pfTab, true); }); } }
     // the sections follow their cards: the owner's cards and the connector open later, by their own scripts
-    if (typeof MutationObserver === 'function') ['ms-pf-acct', 'ms-pf-pw', 'ms-pf-pk', 'ms-pf-push', 'ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-dset', 'ms-pf-tl', 'ms-pf-obb', 'ms-pf-photo', 'ms-pf-rename'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
+    if (typeof MutationObserver === 'function') ['ms-pf-acct', 'ms-pf-pw', 'ms-pf-pk', 'ms-pf-push', 'ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-dset', 'ms-pf-ai', 'ms-pf-tl', 'ms-pf-obb', 'ms-pf-photo', 'ms-pf-rename'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
     new MutationObserver(pfSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-role'] });
     pfSync();
     // the router may have shown the profile before this module was ready (a direct #profile load): render it now
@@ -13621,7 +13636,7 @@ html[data-role="public"] #v-charts::before { content: "Guest view: candles, your
 :is(#v-guest, .g-merged) .g-lede { margin: 0; max-width: 70ch; }
 #v-guest .g-charts { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); font: 600 13px var(--sans); text-decoration: none; }
 #v-guest .g-charts:hover { border-color: var(--line-strong); }
-html[data-role="public"] #ms-mk-btn { display: none; }   /* 5 Dec 2026: a guest's page has no chart to switch; Charts Pro has its own picker */
+html[data-role="public"] #ms-mk-btn { display: none; }   /* 5 Dec 2026: a guest's page has no chart to switch; X Charts has its own picker */
 :is(#v-guest, .g-merged) .g-setup { padding: 14px 16px; margin-bottom: 12px; border-radius: 14px; display: grid; gap: 10px; }
 :is(#v-guest, .g-merged) .g-s-h .chip { width: auto; padding-inline: 10px; }
 html[data-mode="public"] .top > .top-actions { margin-left: auto; }
@@ -14811,17 +14826,17 @@ html[data-motion="off"] .ms-live-dot::after, html[data-motion="off"] .g-live i::
    380 px the buttons are 36 px and the mark 26 px. The actions never shrink; the market name gives way first if a phone is narrower. */
 @media (max-width: 430px) {
   .top-actions #ms-cmdk-btn { display: none !important; }
-  html:root:root body:has(.top-actions) header.top { padding-left: 12px !important; padding-right: 12px !important; }
-  html:root:root body:has(.top-actions) header.top .hdr-sw { padding: 3px; }
-  html:root:root body:has(.top-actions) header.top .hdr-sw a { min-width: 28px; padding-left: 4px !important; padding-right: 4px !important; }
+  html:root:root body[data-desk] header.top { padding-left: 12px !important; padding-right: 12px !important; }
+  html:root:root body[data-desk] header.top .hdr-sw { padding: 3px; }
+  html:root:root body[data-desk] header.top .hdr-sw a { min-width: 28px; padding-left: 4px !important; padding-right: 4px !important; }
   header.top .brand { gap: 8px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
   header.top .top-actions { flex: none; }
 }
-@media (max-width: 350px) { html:root:root body header.top .brand #ms-mk-btn { font-size: 12px !important; padding-right: 13px !important; } html:root:root body:has(.top-actions) header.top .hdr-sw a { min-width: 24px; } }
+@media (max-width: 350px) { html:root:root body header.top .brand #ms-mk-btn { font-size: 12px !important; padding-right: 13px !important; } html:root:root body[data-desk] header.top .hdr-sw a { min-width: 24px; } }
 @media (max-width: 380px) {
-  html:root:root body:has(.top-actions) header.top { padding-left: 10px !important; padding-right: 10px !important; gap: 4px; }
-  html:root:root body:has(.top-actions) header.top .hdr-sw { gap: 1px; }
-  html:root:root body:has(.top-actions) header.top .hdr-sw a { min-width: 26px; }
+  html:root:root body[data-desk] header.top { padding-left: 10px !important; padding-right: 10px !important; gap: 4px; }
+  html:root:root body[data-desk] header.top .hdr-sw { gap: 1px; }
+  html:root:root body[data-desk] header.top .hdr-sw a { min-width: 26px; }
   header.top .brand { gap: 6px; } html:root:root body header.top .brand > .ms-coin { width: 26px !important; height: 26px !important; }
   header.top .top-actions { --tap: 36px; } header.top .top-actions .nt-bell { width: 36px; min-width: 36px; padding-left: 0; padding-right: 0; }
 }
@@ -16288,6 +16303,8 @@ html[data-role="public"] .ms-cn { display: none; }
   function windowAt(i, span, n) { const w = Math.max(20, Math.round(span)), from = Math.max(-5, Math.min(i - Math.round(w * 0.35), n - 5)); return { from, to: from + w }; }
   function dayStart(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '').trim()); if (!m) return null; const t = Date.UTC(+m[1], +m[2] - 1, +m[3]) / 1000; return isFinite(t) ? t : null; }
   window.MS_CN = { findBar, windowAt, dayStart, MODES };
+  // the Desk's own chart panes stand hidden since X Charts (5 Dec 2026): known from the view's name, without asking the browser for a layout
+  window.msPaneOff = (el) => document.documentElement.dataset.view !== 'charts' && !!el.closest('#v-charts');
   function applyMode(cx) { try { const ps = cx.chart.priceScale('right'); if (ps.options().mode !== MODES[mode]) ps.applyOptions({ mode: MODES[mode] }); } catch (e) {} }
   function setMode(m) {
     mode = MODES[m] != null ? m : 'n'; try { localStorage.setItem('ms-scale-mode', mode); } catch (e) {}
@@ -16296,7 +16313,7 @@ html[data-role="public"] .ms-cn { display: none; }
   }
   function paint(o) { o.box.querySelectorAll('[data-cn-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cnMode === mode))); }
   function place(o) {
-    const cx = o.cx, el = cx.el; if (!el.offsetParent) return;
+    const cx = o.cx, el = cx.el; if (window.msPaneOff(el) || !el.offsetParent) return;
     let pw = 60, th = 26; try { pw = cx.chart.priceScale('right').width() || pw; th = cx.chart.timeScale().height() || th; } catch (e) {}
     const par = o.box.offsetParent || el.parentElement, pr = par.getBoundingClientRect(), r = el.getBoundingClientRect();
     o.box.style.right = Math.max(4, pr.right - r.right + pw + 6) + 'px';
@@ -16388,7 +16405,7 @@ html[data-role="public"] .ms-cn { display: none; }
     + '<button type="button" data-sb="auto" title="Fit the price scale of the chart in use">Auto</button>';
   bar.hidden = false; document.documentElement.setAttribute('data-stb', '');
   const list = () => (window.msCharts && window.msCharts.list) || [];
-  const vis = (cx) => cx && cx.el && cx.el.offsetWidth > 0 && cx.el.offsetHeight > 0;
+  const vis = (cx) => cx && cx.el && !window.msPaneOff(cx.el) && cx.el.offsetWidth > 0 && cx.el.offsetHeight > 0;
   function active() {
     const p = document.querySelector('#v-charts .ms-pane.ch-act'); const L = list().filter(vis);
     return (p && L.find((cx) => p.contains(cx.el))) || L[0] || null;
@@ -16514,13 +16531,13 @@ html[data-role="public"] .ms-cn { display: none; }
   // (2) the market's session in the status bar
   let mk = null;
   function bar() {
-    const b = document.getElementById('ms-stb'); if (!b || !b.offsetParent) return;   // a hidden status bar is not drawn
+    const b = document.getElementById('ms-stb'); if (!b || window.msPaneOff(b) || !b.offsetParent) return;   // a hidden status bar is not drawn
     if (!mk) { const sp = b.querySelector('.sb-sp'); if (!sp) return; mk = document.createElement('span'); mk.className = 'sb-mk'; mk.innerHTML = '<i aria-hidden="true"></i><span></span>'; sp.after(mk); }
     const I = cur(); if (!I) { mk.hidden = true; return; } mk.hidden = false;
     const r = sessionText(I.group, Date.now()); mk.className = 'sb-mk' + (r.cls ? ' ' + r.cls : ''); const tx = r.text;
     if (mk.lastChild.textContent !== tx) { mk.lastChild.textContent = tx; mk.title = I.label + ': ' + tx + '. Usual hours on the New York clock; holidays are not shown.'; }
   }
-  function tick() { if (document.hidden) return; if (window.msCharts) window.msCharts.list.forEach(look); bar(); }
+  function tick() { if (document.hidden) return; if (window.msCharts) window.msCharts.list.forEach((cx) => { if (!cx.el || !window.msPaneOff(cx.el)) look(cx); }); bar(); }
   document.addEventListener('ms:chart', (e) => look(e.detail));
   setTimeout(tick, 300); setInterval(tick, 1000);
   window.msChartWait = () => ({ waiting: [...W.values()].filter((o) => !o.box.hidden).length, market: mk ? mk.lastChild.textContent : null });
@@ -17128,13 +17145,13 @@ html[data-role="public"] .hdr-menu { display: none !important; }
   .hdr-menu::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
   .hdr-menu[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
   .hdr-menu:focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
-  html:root:root body:has(.top-actions) header.top > nav.hdr-sw { display: none !important; }
-  html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw { display: grid !important; position: absolute; z-index: 60; top: calc(100% + 6px); left: 12px; right: 12px; margin: 0; padding: 6px; gap: 2px; max-height: 70dvh; overflow: auto; background: var(--au-solid, var(--au-surface)) !important; border: 1px solid var(--au-line) !important; border-radius: 14px !important; box-shadow: 0 16px 40px rgb(0 0 0 / 32%) !important; }
-  html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a:not([hidden]):not(.hz-v) { display: flex !important; align-items: center; justify-content: flex-start; min-height: 44px; height: auto; width: auto; padding: 0 14px !important; font-size: 14px; border-radius: 9px; }
-  html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a, html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a > span { color: var(--au-ink) !important; }
-  html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a.on { background: color-mix(in srgb, var(--au-ink) 10%, transparent) !important; box-shadow: inset 3px 0 var(--au-accent) !important; }
-  html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a > span { display: inline !important; }
-  html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a > i { display: none; }
+  html:root:root body[data-desk] header.top > nav.hdr-sw { display: none !important; }
+  html:root:root body[data-desk] header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw { display: grid !important; position: absolute; z-index: 60; top: calc(100% + 6px); left: 12px; right: 12px; margin: 0; padding: 6px; gap: 2px; max-height: 70dvh; overflow: auto; background: var(--au-solid, var(--au-surface)) !important; border: 1px solid var(--au-line) !important; border-radius: 14px !important; box-shadow: 0 16px 40px rgb(0 0 0 / 32%) !important; }
+  html:root:root body[data-desk] header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a:not([hidden]):not(.hz-v) { display: flex !important; align-items: center; justify-content: flex-start; min-height: 44px; height: auto; width: auto; padding: 0 14px !important; font-size: 14px; border-radius: 9px; }
+  html:root:root body[data-desk] header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a, html:root:root body[data-desk] header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a > span { color: var(--au-ink) !important; }
+  html:root:root body[data-desk] header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a.on { background: color-mix(in srgb, var(--au-ink) 10%, transparent) !important; box-shadow: inset 3px 0 var(--au-accent) !important; }
+  html:root:root body[data-desk] header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a > span { display: inline !important; }
+  html:root:root body[data-desk] header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a > i { display: none; }
   html:root:not([data-role="owner"]) header.top > .hdr-menu + nav.hdr-sw > a.own { display: none !important; }
 }
 .hdr-sw a.hz-v { display: none; }
@@ -17165,7 +17182,7 @@ html:root body #hz-tog button[aria-pressed="true"], html:root body #hz-fl button
 html[data-deny~="charts"] #v-home .hz-hero { grid-template-columns: minmax(0, 1fr); margin-bottom: 10px; }
 /* without the charts the week stands beside the answer, where the gold chart is for the others (23 Dec 2026) */
 @media (min-width: 1100px) { html[data-deny~="charts"]:not([data-role="public"]) #v-home .hs-home:has(> #hs-wk:not([hidden])) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 28px; align-items: start; }
-  html[data-deny~="charts"]:not([data-role="public"]) #v-home .hs-home:has(> #hs-wk:not([hidden])) > * { grid-column: 1 / -1; }
+  html[data-deny~="charts"]:not([data-role="public"]) #v-home .hs-home > * { grid-column: 1 / -1; }
   html[data-deny~="charts"]:not([data-role="public"]) #v-home .hs-home:has(> #hs-wk:not([hidden])) > .hz-hero { grid-column: 1; grid-row: 1; }
   html[data-deny~="charts"]:not([data-role="public"]) #v-home .hs-home:has(> #hs-wk:not([hidden])) > #hs-wk { grid-column: 2; grid-row: 1; margin: 8px 0 0; } }
  html[data-deny~="charts"] #v-home .hz-l { max-width: 780px; }

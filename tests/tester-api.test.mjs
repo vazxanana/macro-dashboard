@@ -290,7 +290,7 @@ test('AI status is authenticated, configuration-only and never returns secrets',
 });
 
 
-test('GET shares only the signed-in account current Pine source with Charts Pro and never writes', async () => {
+test('GET shares only the signed-in account current Pine source with X Charts and never writes', async () => {
   const st=memStore(), source='//@version=5\nstrategy("Shared")\nplot(close)';
   const saved=await run({u:'macro'},'POST',{action:'pineSave',name:'Shared',source},st);
   assert.equal(saved.code,200);

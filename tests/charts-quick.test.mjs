@@ -49,7 +49,7 @@ test('a level from the right-click menu, and arrow keys on the chart', () => {
 test('the drawings list: every drawing of the market, select, lock, delete', () => {
   const d = fs.readFileSync('assets/ms-draw.js', 'utf8'), h = fs.readFileSync('market-structure.html', 'utf8');
   assert.match(d, /window\.msDrawList = openList/);
-  assert.match(d, /data-m="list">Drawings list/);
+  assert.match(d, /data-m="list">On this chart/);
   assert.match(d, /e\.code === 'KeyL'/);
   assert.match(d, /data-rm="\$\{i\}"/);
   assert.match(h, /\.ms-dlist \{/);
@@ -67,7 +67,7 @@ test('hide all drawings (Alt+Shift+H), and the tools\' messages float', () => {
 
 test('the drawing strip has the list and the hide buttons (a phone has no keyboard or right-click)', () => {
   const d = fs.readFileSync('assets/ms-draw.js', 'utf8');
-  assert.match(d, /data-dl title="Drawings list/);
+  assert.match(d, /data-dl title="On this chart: indicators and drawings/);
   assert.match(d, /data-dh aria-pressed="false"/);
   assert.match(d, /b\.hasAttribute\('data-dh'\)\) \{ setHide\(!HIDE\)/);
 });

@@ -516,6 +516,7 @@ html[data-clean="1"] #v-charts :is(#ms-cycle, #ms-adr, #ms-mtf, #ms-cx-tog, .ms-
 .pf-ds .ds-t { display: grid; gap: 6px; }
 .pf-ds .ds-r { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.4fr) 92px 64px; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--au-well, var(--panel-2, transparent)); }
 .pf-ds .ds-r.off .ds-n { opacity: .62; }
+.pf-ds .ai-r, .pf-ds .ai-r.off { grid-template-columns: minmax(0, 1fr) auto auto; } .pf-ds .ai-r.off .ds-n { opacity: 1; } .pf-ds .ai-st { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); }
 .pf-ds .ds-n b { display: block; font-size: 13px; font-weight: 600; color: var(--au-ink, var(--ink)); }
 .pf-ds .ds-n small { display: block; font-size: 12px; color: var(--au-ink-3, var(--ink-faint)); }
 .pf-ds select, .pf-ds input[type="number"], .pf-ds input[type="text"] { width: 100%; min-height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--au-line, var(--line)); background: var(--au-surface, var(--panel)); color: var(--au-ink, var(--ink)); font: inherit; font-size: 13px; }

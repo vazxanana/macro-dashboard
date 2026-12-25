@@ -78,7 +78,7 @@ const rows=Array.from({length:360},(_,i)=>{
    const touch=await setup(390,true),m=touch.p,session=await m.context().newCDPSession(m);
    await m.locator('[data-tab="draw"]').tap();
    const section=m.locator('#cp-pop .cp-draw-section').filter({hasText:'Shapes & arrows'});
-   if(!(await section.evaluate(el=>el.open)))await section.locator('summary').tap();
+   await m.locator('#cp-pop [data-draw-tab]').filter({hasText:'Shapes & arrows'}).tap();
    await section.locator('[data-draw-pick=highlighter]').tap();
    const r=await m.locator('.cp-host').first().boundingBox();
    const send=(type,i)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'||type==='touchCancel'?[]:[{x:r.x+r.width*(.25+i*.025),y:r.y+r.height*(.37+Math.sin(i/2)*.035),id:1}]});
@@ -88,6 +88,6 @@ const rows=Array.from({length:360},(_,i)=>{
    await m.waitForFunction(()=>JSON.parse(localStorage.getItem('ms-dr-xau')||'[]').some(d=>d.type==='highlighter'&&d.vertices.length>=5));
    assert.equal(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    assert.deepEqual(touch.errors,[]);assert.deepEqual(touch.writes,[]);await m.close();
-   console.log('Charts Pro /pro: real press-drag-release Brush and Highlighter, separate stroke width/color/opacity, actual canvas styling, middle hit, exact visibility/reload and mobile touch drawing; no browser errors or API mutations.');
+   console.log('X Charts /pro: real press-drag-release Brush and Highlighter, separate stroke width/color/opacity, actual canvas styling, middle hit, exact visibility/reload and mobile touch drawing; no browser errors or API mutations.');
  } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

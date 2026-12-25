@@ -1,6 +1,7 @@
-// The trap spotter, the chart twin and two futures on Charts Pro, wide and phone, light and dark (23 Dec 2026). out/ on $PORT, made-up candles
+// The trap spotter, the chart twin and two futures on X Charts, wide and phone, light and dark (23 Dec 2026). out/ on $PORT, made-up candles
 // (LIVE_BARS=1 reads the site's own). SHOTS=dir keeps pictures.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
+require('./phone-view.cjs')(chromium);
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SH = process.env.SHOTS, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 }, now = () => Math.floor(Date.now() / 1000);
 const noise = (t) => { const x = Math.sin(t * 12.9898) * 43758.5453; return x - Math.floor(x) - .5; }, px = (t) => 3500 + 60 * Math.sin(t / 90000) + 22 * Math.sin(t / 17000) + 9 * noise(Math.floor(t / 3600));
 const bars = (sec, a, z) => { const L = []; for (let t = Math.ceil(a / sec) * sec; t < z; t += sec) { const o = px(t), c = px(t + sec), w = 3 + 4 * Math.abs(noise(t / 7)); if (sec === 86400) { const H = bars(3600, t, Math.min(t + sec, now())); L.push({ time: t, open: o, high: Math.max(...H.map((x) => x.high)), low: Math.min(...H.map((x) => x.low)), close: c, volume: 100 }); continue; } L.push({ time: t, open: o, high: Math.max(o, c) + w, low: Math.min(o, c) - w, close: c, volume: 100 }); } return L; };

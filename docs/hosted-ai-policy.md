@@ -1,4 +1,30 @@
 # Hosted inference policy
+
+## The free lane (24 Dec 2026)
+Owner, 24 Dec 2026: "fix and improve the AI inside our app, add more free ai api". This replaces the earlier rule that the hosted app never asks a free service; the paid routes below are unchanged and still need their exact approval.
+`api/_free-ai.js` asks, in this order, the free services that are set up. A feature with an approved paid route asks that one first; Astraea's drafts and the companion ask the free lane before the older no-charge route.
+
+| Service | Settings (Worker secrets) | Daily cap here | Its terms, read 24 Dec 2026 |
+|---|---|---|---|
+| Cloudflare (the site's host, no key) | `FREE_AI_CLOUDFLARE_MODEL` | 400 calls and 8,000 units | 10,000 units a day free, charged above that on the paid plan; no training on what is sent, nothing kept after the answer |
+| Groq | `FREE_AI_GROQ_KEY`, `FREE_AI_GROQ_MODEL` | 90 calls | Free plan; inference requests not kept by default (abuse logs up to 30 days, can be switched off under Data Controls) |
+| Ollama Cloud | `FREE_AI_OLLAMA_KEY`, `FREE_AI_OLLAMA_MODEL` | 40 calls | Free starter amount a month; content not stored, never trained on |
+| OpenRouter | `testeropenrouter`, `TESTER_OPENROUTER_FREE_MODEL` | 40 calls | An exact `:free` model, sent with "do not collect" and zero retention |
+
+- `FREE_AI_<NAME>_EFFORT` (low, medium, high): how long a service's models think over a chat answer; low made answers two to three times faster and used about a third less, with the same checks passed (24 Dec 2026).
+- `FREE_AI=on` switches it on; `FREE_AI_<NAME>_CALLS_DAY` changes a cap. `ACADEMY_LLM_STOP`, `TESTER_AI=off` (Astraea, the companion) and each feature's own switch stop it too.
+- Every call is booked in the site's database before it is sent. No database, no call. A failed service is left alone for a minute and the next one is asked.
+- Three further settings, all Cloudflare's own (no key): `FREE_AI_HEAR_MODEL` (speech to words), `FREE_AI_CLOUDFLARE_SEE_MODEL` (chart pictures) and `FREE_AI_EMBED_MODEL` (search by meaning). Without one, that part says it is not switched on; search falls back to matching words.
+- An answer that fails a feature's checks is asked for once more, then refused. Refused free answers are not kept, so the question can be asked again.
+- Sent: what is typed, the desk's public figures and, for the trade review, the council's paper results. Never sent: a member's accounts, balances, trades or journal notes, keys, saved chats or Library files. The owner's current conversation goes with a chat question; Fred's and Macro's only current message, with their tick.
+- **To Cloudflare only, never to another service** (owner, 25 Dec 2026: "do all"): speech, chart pictures, and for the journal coach the names of the groups (a mistake, a setup, a weekday), their counts and their share of the losses in percent. No money amount, balance, account, price or note; the page and the server each cut the rest out.
+- **Members** (25 Dec 2026): the owner's "AI companion" switch on the Users page (`perms.ai`, off by default) opens the companion to a member: 20 uses a day, the free lane only, the current message only. The owner, Fred and Macro have 200 uses a day for the tools of `api/ai-tools.js`.
+- The morning email's summary is written by the free lane again (25 Dec 2026): `misnamed` in `api/_daily.js` now compares what a figure is called, not only the figure. `DAILY_AI=off` stops it, `DAILY_AI=paid` keeps it to an approved paid route.
+- **This computer's own AI** (Chrome's built-in one) may answer small talk when the desk's AI cannot. It runs in the browser and sends nothing; it is downloaded only when the visitor presses the button, and an answer holding any figure is thrown away.
+- **Left out on purpose**: GitHub Models (closed 30 Jul 2026), Mistral (its free mode no longer covers API calls), Cerebras (a one-off trial credit that needs a card), Google's free tier (not allowed in an app offered to users in the UK or EEA), Cohere's trial key (no production use), the Vercel gateway (needs a card), SambaNova (20 calls a day), NVIDIA's developer endpoints (trial use, not production), Hugging Face's inference credits (cents a month), Z.ai (its data terms could not be confirmed).
+- A key is saved either on the Worker (Cloudflare, Settings, Variables and Secrets) or as a GitHub repository secret of the same name, which the next deploy copies over. Never in a chat, a file or a page.
+- To add a service: read its terms on training, retention, UK use and production use, then one line in `ROUTES`.
+
 The server accepts only the exact hosted Gemini, NVIDIA, Requesty and OpenRouter routes in `api/_hosted-ai-policy.js`. Existing inference features keep their authentication, permissions, prompt/source consent, off switches and budgets. Deterministic local tools are not model inference. This policy does not configure a model, load a key or turn on any route.
 
 - Priced routes require the matching supplied provider credential, fixed HTTPS endpoint, exact server-selected model and existing exact metering configuration. The raw provider bindings are `TESTER_GEMINI_API_KEY`, `testernvidia`, `testerrequesty`, and `testeropenrouter`. A generic Academy/feature credential must match its provider binding. It is not itself proof of a subscription, eligible credits, provider balance or an external hard limit.

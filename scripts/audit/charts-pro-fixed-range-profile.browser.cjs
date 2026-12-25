@@ -47,7 +47,7 @@ const rows=Array.from({length:360},(_,i)=>{
      if(mobile){
        await q('[data-tab="draw"]').tap();
        const volume=q('#cp-pop .cp-draw-section').filter({hasText:'Projection & volume'});
-       if(!await volume.evaluate(e=>e.open))await volume.locator('summary').tap();
+       await q('#cp-pop [data-draw-tab]').filter({hasText:'Projection & volume'}).tap();
        await volume.locator('[data-draw-pick=frvp]').tap();
      }else{
        await q('#cp-rail [data-draw-family=forecast]').click();await q('#cp-pop [data-draw-pick=frvp]').click();

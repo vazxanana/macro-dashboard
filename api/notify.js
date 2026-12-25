@@ -109,7 +109,7 @@ async function emailAll(env, d, item) {
 async function announce(env, d, store) {
   const AN = require('./_announce.js'), now = d.now || Date.now(), out = [];
   for (const X of AN.LIST) {
-    if (now >= X.until) continue; const list = await store.get(); if (list.some((x) => x.id === X.id)) continue;
+    if (now >= X.until || now < (X.from || 0)) continue; const list = await store.get(); if (list.some((x) => x.id === X.id)) continue;
     let users; try { users = await (d.users ? Promise.resolve(d.users) : (d.userList || (() => A.userList(S.defaultDeps(env))))()); } catch (e) { out.push({ id: X.id, why: 'member list unreadable' }); continue; }
     const to = addresses(users, env.OWNER_EMAIL || env.GMAIL_USER), send = d.send || require('./signup.js').mailer(env, {});
     if (!send || !to.length) { out.push({ id: X.id, why: 'no mail sender or no address' }); continue; }
@@ -125,7 +125,7 @@ async function tellOwner(env, { title, body, link }, d = {}) {
   try { await store.put(append(await store.get(), { id: at.replace(/\D/g, '').slice(0, 17) + Math.random().toString(36).slice(2, 6), at, title, body, link, ownerOnly: true })); out.bell = true; } catch (e) {}
   try {
     const to = addresses({}, env.OWNER_EMAIL || env.GMAIL_USER)[0], send = to && (d.send || require('./signup.js').mailer(env, {}));
-    if (send) { await send(to, title, `${body}\n\nhttps://aureumdesk.co.uk${link}`, `<p>${esc(body)}</p><p><a href="https://aureumdesk.co.uk${esc(link)}">Open the Live page</a></p>`); out.email = true; }
+    if (send) { await send(to, title, `${body}\n\nhttps://aureumdesk.co.uk${link}`, `<p>${esc(body)}</p><p><a href="https://aureumdesk.co.uk${esc(link)}">${/live/.test(link) ? 'Open the Live page' : 'Open Aureum Desk'}</a></p>`); out.email = true; }
   } catch (e) {}
   return out;
 }

@@ -1,4 +1,4 @@
-// Timeframes of the member's own on Charts Pro (24 Dec 2026): 7m, 45m, 5h, 2d, 3w, 3M are built from the candles the service has.
+// Timeframes of the member's own on X Charts (24 Dec 2026): 7m, 45m, 5h, 2d, 3w, 3M are built from the candles the service has.
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { createRequire } from 'node:module'; import { readFileSync } from 'node:fs';
 const C = createRequire(import.meta.url)('../assets/cp-core.js'), T = (s) => Date.parse(s + 'Z') / 1000;
 const mk = (from, n, sec) => Array.from({ length: n }, (_, i) => ({ time: from + i * sec, open: i, high: i + 2, low: i - 2, close: i + 1, volume: 1 }));

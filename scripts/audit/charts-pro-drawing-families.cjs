@@ -45,7 +45,7 @@ const rows=Array.from({length:360},(_,i)=>{
  try{
    const {p,errors,writes}=await setup(1440);
    const q=s=>p.locator(s),group=k=>q('#cp-rail [data-draw-family="'+k+'"]'),pop=q('#cp-pop'),fav=q('#ms-favbar'),cursor=q('#ms-favbar [data-fav-cursor]');
-   assert.equal(await q('#cp-rail [data-draw-family]:visible').count(),6);
+   assert.equal(await q('#cp-rail [data-draw-family]:visible').count(),7);
    assert.equal(await q('#ms-dr-bar > button[data-dt]:visible').count(),1,'only the cursor remains from individual desktop tools');
    assert.ok((await q('#cp-rail').boundingBox()).width<=52);
    assert.equal(await cursor.getAttribute('aria-expanded'),'false');
@@ -62,12 +62,12 @@ const rows=Array.from({length:360},(_,i)=>{
    await p.keyboard.press('Escape');await pop.waitFor({state:'hidden'});
    assert.ok(await group('lines').evaluate(el=>el===document.activeElement));
    const all=[];
-   for(const k of ['lines','fib','forecast','ranges','shapes','notes']){
+   for(const k of ['lines','fib','forecast','ranges','shapes','waves','notes']){
      await group(k).click();await pop.waitFor();
      all.push(...await pop.locator('[data-draw-pick]').evaluateAll(els=>els.map(e=>e.dataset.drawPick)));
      await p.keyboard.press('Escape');await pop.waitFor({state:'hidden'});
    }
-   assert.equal(all.length,55);assert.equal(new Set(all).size,55);assert.ok(all.includes('fbt')&&all.includes('avp')&&all.includes('pitchfan')&&all.includes('gannbox')&&all.includes('frvp')&&all.includes('xabcd')&&all.includes('abcd'));
+   assert.equal(all.length,61);assert.equal(new Set(all).size,61);assert.ok(all.includes('fbt')&&all.includes('avp')&&all.includes('pitchfan')&&all.includes('gannbox')&&all.includes('frvp')&&all.includes('xabcd')&&all.includes('abcd'));
    await group('lines').click();
    const star=pop.locator('[data-draw-star="ray"]');await star.click();assert.equal(await star.getAttribute('aria-pressed'),'true');
    assert.ok(await pop.isVisible(),'starring does not make a drawing or close the menu');
@@ -346,7 +346,7 @@ const rows=Array.from({length:360},(_,i)=>{
      const pivots=[[.26,.31],[.39,.50],[.52,.34],[.65,.54],[.73,.39]];
      const patterns=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')||'[]').filter(d=>['xabcd','abcd'].includes(d.type)));
      for(const [type,n] of [['xabcd',5],['abcd',4]]){
-       await group('shapes').click();await pop.locator('[data-draw-pick="'+type+'"]').click();
+       await group('waves').click();await pop.locator('[data-draw-pick="'+type+'"]').click();
        for(const [x,y] of pivots.slice(0,n-1))await p.mouse.click(box.x+box.width*x,box.y+box.height*y);
        assert.equal((await patterns()).some(d=>d.type===type),false,'unfinished pattern is not persisted');
        const [x,y]=pivots[n-1];await p.mouse.click(box.x+box.width*x,box.y+box.height*y);
@@ -368,31 +368,31 @@ const rows=Array.from({length:360},(_,i)=>{
      const saved=await patterns();await p.reload();await p.getByRole('region',{name:/1h chart, last price/}).waitFor();assert.deepEqual(await patterns(),saved);
    }
    assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
-   console.log('Charts Pro desktop: all 55 drawings grouped exactly once; real Info Line/Fib/time-zone/regression/angle placements, catalog placements including Pitchfan, Gann Box, XABCD and ABCD, plus persisted style/text/level settings; keyboard, stars, favourites drag, reload, zero app writes/errors.');
+   console.log('X Charts desktop: all 61 drawings grouped exactly once; real Info Line/Fib/time-zone/regression/angle placements, catalog placements including Pitchfan, Gann Box, XABCD and ABCD, plus persisted style/text/level settings; keyboard, stars, favourites drag, reload, zero app writes/errors.');
    await p.close();
    const mobile=await setup(390,true),m=mobile.p;
    await m.locator('[data-tab="draw"]').tap();
    const section=m.locator('#cp-pop .cp-draw-section').filter({hasText:'Ranges & positions'});
-   await section.locator('summary').tap();
+   await m.locator('#cp-pop [data-draw-tab]').filter({hasText:'Ranges & positions'}).tap();
    await section.locator('[data-draw-pick="dr"]').tap();
    assert.equal(await m.evaluate(()=>window.MSDraw.state().tool),'dr');
    await m.locator('[data-tab="draw"]').tap();
    const lines=m.locator('#cp-pop .cp-draw-section').filter({hasText:'Lines & channels'});
-   if(!(await lines.evaluate(el=>el.open)))await lines.locator('summary').tap();
+   await m.locator('#cp-pop [data-draw-tab]').filter({hasText:'Lines & channels'}).tap();
    await lines.locator('[data-draw-pick="info"]').tap();
    assert.equal(await m.evaluate(()=>window.MSDraw.state().tool),'info');
    assert.equal(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    await m.locator('[data-tab="draw"]').tap();
    const shapes=m.locator('#cp-pop .cp-draw-section').filter({hasText:'Shapes & arrows'});
-   if(!(await shapes.evaluate(el=>el.open)))await shapes.locator('summary').tap();
+   await m.locator('#cp-pop [data-draw-tab]').filter({hasText:'Shapes & arrows'}).tap();
    await shapes.locator('[data-draw-pick="circle"]').tap();
    assert.equal(await m.evaluate(()=>window.MSDraw.state().tool),'circle');
    await m.locator('[data-tab="draw"]').tap();
-   if(!(await shapes.evaluate(el=>el.open)))await shapes.locator('summary').tap();
+   await m.locator('#cp-pop [data-draw-tab]').filter({hasText:'Shapes & arrows'}).tap();
    await shapes.locator('[data-draw-pick="curve"]').tap();
    assert.equal(await m.evaluate(()=>window.MSDraw.state().tool),'curve');
    await m.locator('[data-tab="draw"]').tap();
-   if(!(await shapes.evaluate(el=>el.open)))await shapes.locator('summary').tap();
+   await m.locator('#cp-pop [data-draw-tab]').filter({hasText:'Shapes & arrows'}).tap();
    await shapes.locator('[data-draw-pick="doublecurve"]').tap();
    assert.equal(await m.evaluate(()=>window.MSDraw.state().tool),'doublecurve');
    const area=await m.getByRole('region',{name:/1h chart, last price/}).boundingBox();
@@ -401,14 +401,15 @@ const rows=Array.from({length:360},(_,i)=>{
    await m.waitForFunction(()=>JSON.parse(localStorage.getItem('ms-dr-xau')||'[]').some(d=>d.type==='doublecurve'&&Number.isFinite(d.t4)));
    await m.locator('[data-tab="draw"]').tap();
    const gannMenu=m.locator('#cp-pop .cp-draw-section').filter({hasText:'Fibonacci & pitchfork'});
-   if(!(await gannMenu.evaluate(el=>el.open)))await gannMenu.locator('summary').tap();
+   await m.locator('#cp-pop [data-draw-tab]').filter({hasText:'Fibonacci & pitchfork'}).tap();
    await gannMenu.locator('[data-draw-pick="gannbox"]').tap();
    for(const [x,y] of [[.25,.39],[.65,.64]])await m.touchscreen.tap(area.x+area.width*x,area.y+area.height*y);
    await m.waitForFunction(()=>JSON.parse(localStorage.getItem('ms-dr-xau')||'[]').some(d=>d.type==='gannbox'&&d.t2>d.t1&&d.p2<d.p1));
+   const waves=m.locator('#cp-pop .cp-draw-section').filter({hasText:'Patterns & waves'});
    for(const [type,n] of [['xabcd',5],['abcd',4]]){
      await m.locator('[data-tab="draw"]').tap();
-     if(!(await shapes.evaluate(el=>el.open)))await shapes.locator('summary').tap();
-     await shapes.locator('[data-draw-pick="'+type+'"]').tap();
+     await m.locator('#cp-pop [data-draw-tab]').filter({hasText:'Patterns & waves'}).tap();
+     await waves.locator('[data-draw-pick="'+type+'"]').tap();
      for(const [x,y] of [[.20,.50],[.32,.32],[.43,.52],[.53,.34],[.64,.50]].slice(0,n))
        await m.touchscreen.tap(area.x+area.width*x,area.y+area.height*y);
      await m.waitForFunction(([type,n])=>JSON.parse(localStorage.getItem('ms-dr-xau')||'[]').some(d=>d.type===type&&d.vertices.length===n),[type,n]);
@@ -418,13 +419,13 @@ const rows=Array.from({length:360},(_,i)=>{
    assert.deepEqual(mobile.errors,[]);assert.deepEqual(mobile.writes,[]);
    await m.locator('[data-tab="draw"]').tap();
    const fibMobile=m.locator('#cp-pop .cp-draw-section').filter({hasText:'Fibonacci & pitchfork'});
-   if(!(await fibMobile.evaluate(el=>el.open)))await fibMobile.locator('summary').tap();
+   await m.locator('#cp-pop [data-draw-tab]').filter({hasText:'Fibonacci & pitchfork'}).tap();
    await fibMobile.locator('[data-draw-pick="pitchfan"]').tap();
    const touchPlot=await m.locator('.cp-host').first().boundingBox();
    for(const [x,y] of [[.26,.59],[.48,.35],[.60,.50]])await m.touchscreen.tap(touchPlot.x+touchPlot.width*x,touchPlot.y+touchPlot.height*y);
    await m.waitForFunction(()=>JSON.parse(localStorage.getItem('ms-dr-xau')||'[]').some(d=>d.type==='pitchfan'));
    await m.locator('[data-tab="draw"]').tap();
-   if(!(await fibMobile.evaluate(el=>el.open)))await fibMobile.locator('summary').tap();
+   await m.locator('#cp-pop [data-draw-tab]').filter({hasText:'Fibonacci & pitchfork'}).tap();
    await fibMobile.locator('[data-draw-pick="fbt"]').tap();
    assert.equal(await m.evaluate(()=>window.MSDraw.state().tool),'fbt');
    for(const [x,y] of [[.25,.48],[.50,.34],[.61,.62]])await m.touchscreen.tap(touchPlot.x+touchPlot.width*x,touchPlot.y+touchPlot.height*y);
@@ -438,7 +439,7 @@ const rows=Array.from({length:360},(_,i)=>{
    assert.equal(await m.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).filter(d=>d.type==='fbt').length),1);
    assert.equal(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    assert.deepEqual(mobile.errors,[]);assert.deepEqual(mobile.writes,[]);
-   console.log('Charts Pro mobile: named Draw sheet families and valid touch placements for Trend-Based Fib Time, Double Curve, Pitchfan, Gann Box, XABCD and ABCD, no overflow or app writes/errors.');
+   console.log('X Charts mobile: named Draw sheet families and valid touch placements for Trend-Based Fib Time, Double Curve, Pitchfan, Gann Box, XABCD and ABCD, no overflow or app writes/errors.');
    await m.close();
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

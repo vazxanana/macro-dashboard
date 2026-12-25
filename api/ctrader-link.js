@@ -1002,16 +1002,16 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         return res.status(200).json({...await publicState(updated),...(tooSmall?{tooSmall}:{})});
       } catch { return res.status(503).json({error:'Could not verify or save the V3 switch state'}); }
     }
-    if (['chart-accounts', 'chart-set', 'chart-preview', 'chart-send', 'chart-book', 'chart-manage', 'chart-master'].includes(b.action)) {   // trading from Charts Pro (api/_chart-trade.js): the owner, demo accounts only
+    if (['chart-accounts', 'chart-set', 'chart-preview', 'chart-send', 'chart-book', 'chart-manage', 'chart-master'].includes(b.action)) {   // trading from X Charts (api/_chart-trade.js): the owner, demo accounts only
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await signedIn(req);
       if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
       if (!demoDb) return res.status(503).json({ error: 'Chart trading is unavailable' });
-      const CT = require('./_chart-trade'), CM = require('./_copy-master'), o = { market: b.market, side: b.side, kind: b.kind, entry: b.entry ?? null, stop: b.stop, target: b.target ?? null, px: b.px };
+      const CT = require('./_chart-trade'), CM = require('./_copy-master'), o = { market: b.market, side: b.side, kind: b.kind, entry: b.entry ?? null, stop: b.stop, target: b.target ?? null, px: b.px, ...(b.lots != null ? { lots: b.lots } : {}) };
       if (b.action === 'chart-preview' && !CT.wordsOk(o)) return res.status(400).json({ error: 'Choose a side and a stop. Every trade needs a stop.' });
       const tk = b.action === 'chart-send' ? typeof b.ticket === 'string' && b.ticket.length <= 4000 && verify(env, b.ticket) : null;
       if (b.action === 'chart-send' && (!tk || tk.k !== 'chart-trade' || tk.u !== 'owner' || !CT.wordsOk(tk.o))) return res.status(400).json({ error: 'The price check is over a minute old. Check the trade again.' });
-      if (b.action === 'chart-manage' && (!/^[A-Za-z0-9_-]{16}$/.test(typeof b.trade === 'string' ? b.trade : '') || !['close', 'cancel', 'breakeven', 'stop'].includes(b.act) || (b.act === 'stop' && !(typeof b.price === 'number' && Number.isFinite(b.price) && b.price > 0)) || (b.account != null && !CT.keyOk(b.account))))
+      if (b.action === 'chart-manage' && (!/^[A-Za-z0-9_-]{16}$/.test(typeof b.trade === 'string' ? b.trade : '') || !['close', 'cancel', 'half', 'breakeven', 'stop', 'edit'].includes(b.act) || (b.act === 'edit' && !CT.editOk(b)) || (b.act === 'stop' && !(typeof b.price === 'number' && Number.isFinite(b.price) && b.price > 0)) || (b.account != null && !CT.keyOk(b.account))))
         return res.status(400).json({ error: 'Choose a trade' });
       if (b.action === 'chart-set' && (!CT.keyOk(b.account) || typeof b.on !== 'boolean' || !CT.between(b.riskBps, CT.LIM.risk) || !CT.between(b.dayBps, CT.LIM.day)))
         return res.status(400).json({ error: `Risk is ${CT.LIM.risk.min / 100}% to ${CT.LIM.risk.max / 100}% a trade, the daily limit ${CT.LIM.day.min / 100}% to ${CT.LIM.day.max / 100}%` });
@@ -1048,7 +1048,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         if (b.action === 'chart-preview') { const plans = await CT.preview(x, o), all = plans.filter(p => p.ok).map(p => p.key), ok = !x.master || all.includes(x.master) ? all : [];   // no trade on the master, no copies
           return res.status(200).json({ state: 'ok', plans, ...(ok.length ? { ticket: sign(env, { k: 'chart-trade', u: 'owner', id: crypto.randomBytes(12).toString('base64url'), o, keys: ok, exp: Date.now() + CT.LIM.ticketMs }) } : {}) }); }
         if (b.action === 'chart-send') return res.status(200).json({ state: 'ok', results: await CT.submit(x, tk.o, tk.id, tk.keys) });
-        if (b.action === 'chart-manage') return res.status(200).json({ state: 'ok', results: await CT.manage(x, { ticket: b.trade, act: b.act, price: b.price, key: b.account }) });
+        if (b.action === 'chart-manage') return res.status(200).json({ state: 'ok', results: await CT.manage(x, { ticket: b.trade, act: b.act, price: b.price, key: b.account, entry: b.entry, stop: b.stop, target: b.target }) });
         return res.status(200).json({ state: 'ok', ...await CT.book(x), missed: [...await CM.left(demoDb, Date.now()), ...await CM.skipped(demoDb, Date.now())].sort((p, q) => q.at - p.at).slice(0, 10) });
       } catch (e) { return res.status(502).json({ error: e.say || 'cTrader could not be read' }); }
       finally { release(); }

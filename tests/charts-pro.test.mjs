@@ -1,4 +1,4 @@
-// node --test tests/charts-pro.test.mjs: Aureum Charts Pro (/pro), the charts-only app of its own (1 Dec 2026).
+// node --test tests/charts-pro.test.mjs: X Charts (/pro), the charts-only app of its own (1 Dec 2026).
 // The pure part (assets/cp-core.js) against the candle service's own lists and against hand-worked values, and the page's wiring:
 // display only (no order, no POST), one display preference in the browser, the Desk's drawing styles copied in at build.
 import test from 'node:test';
@@ -12,7 +12,7 @@ const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) <= e, `${a} vs ${b}`)
 const B = (cl) => cl.map((c, i) => ({ time: 1796000000 + i * 3600, open: i ? cl[i - 1] : c, high: Math.max(c, i ? cl[i - 1] : c) + 1, low: Math.min(c, i ? cl[i - 1] : c) - 1, close: c, volume: 10 + i }));
 
 test('markets: every market of the candle service, with its decimals and group, each once', () => {
-  assert.deepEqual(C.MARKETS.filter((m) => !C.CRYPTO.has(m.k)).map((m) => [m.k, m.dec, m.group]), O.LIST.map(([k, , dec, g]) => [k, dec, g]));   // crypto: Kraken (charts-pro-tools)
+  assert.deepEqual(C.MARKETS.filter((m) => !C.CRYPTO.has(m.k) && !C.FUTURES.has(m.k)).map((m) => [m.k, m.dec, m.group]), O.LIST.map(([k, , dec, g]) => [k, dec, g]));   // crypto: Kraken (charts-pro-tools)
   assert.equal(new Set(C.MARKETS.map((m) => m.label)).size, C.MARKETS.length, 'labels are unique');
   for (const m of C.MARKETS) { assert.ok(m.name && !/undefined/.test(m.name), m.k); assert.ok(C.GROUPS.some((g) => g[0] === m.group)); }
   assert.equal(C.BY.eurusd.label, 'EUR/USD'); assert.equal(C.BY.xau.label, 'XAU/USD'); assert.equal(C.BY.usdjpy.name, 'US dollar / Yen');
@@ -86,7 +86,7 @@ test('the page: display only, one preference in the browser, the Desk\'s drawing
   const js = rd('assets/charts-pro.js'), core = rd('assets/cp-core.js'), html = rd('charts-pro.html'), built = rd('out/charts-pro.html'), v = JSON.parse(rd('vercel.json'));
   for (const src of [js, core]) { assert.ok(!/\beval\(|new Function\(|method:\s*['"](POST|PUT|DELETE|PATCH)/.test(src)); assert.ok(!/NEW_ORDER|placeOrder|ctrader|\/api\/(?!me\b|tester')/i.test(src), 'no order, broker or other API (21 Dec 2026: a GET of the owner / macro saved tester settings)'); }
   assert.deepEqual([...new Set([...js.matchAll(/fetch\((['`][^'`]*['`])/g)].map((m) => m[1]))].sort(), ["'/api/me'", "'/api/tester'", '`${MD}bars?${src}sym=${k}&tf=${encodeURIComponent(tf)}&${q}`'].sort(), 'it reads /api/me and the candle service, nothing else'); assert.equal((js.match(/fetch\(/g) || []).length, 3);   // 21 Dec 2026: + the owner / macro saved tester settings (GET) assert.match(js, /new EventSource\(`\$\{MD\}stream\?sym=\$\{k\}`\)/);
-  assert.deepEqual([...new Set([...js.matchAll(/ls\.(?:get|set)\('([^']+)'/g)].map((m) => m[1]))], ['cp-state', 'ms-dr-', 'cp-ideas', 'cp-new'], 'one display preference and the Explore switches; the drawings only when a member keeps a copy of a shared view');
+  assert.deepEqual([...new Set([...js.matchAll(/ls\.(?:get|set)\('([^']+)'/g)].map((m) => m[1]))], ['cp-state', 'cp-sal-seen', 'ms-dr-', 'cp-cond-seen', 'cp-dr-last', 'cp-phone', 'cp-ideas', 'cp-new'], 'the display preferences (24 Dec 2026: + the view on a phone) and the Explore switches; the drawings only when a member keeps a copy of a shared view');
   assert.ok(!/localStorage\.(setItem|getItem)\((?!k\b)/.test(js.replace(/const ls = \{[^\n]*\n/, '')), 'storage only through ls');
   assert.match(js, /if \(j\) \{ if \(VT\) await openView\(\);[^\n]*start\(\)/, 'members and guests (limited, step 1d) once the sign-in check answers'); assert.match(js, /function auSolid\(/, 'tokens handed to a canvas are made solid');
   assert.match(js, /window\.msCharts\.add\(\{ id: 'cp' \+ i/, 'the Desk\'s drawing layer draws on these charts'); assert.match(js, /bars: \(\) => shown\(c\)\.map\(tl\(c\)\)/, 'the drawing magnet never sees candles the replay has not reached');
@@ -103,7 +103,7 @@ test('the page: display only, one preference in the browser, the Desk\'s drawing
   assert.ok(!/infinite/.test(css), 'nothing loops');
 });
 
-test('Charts Pro: the phone app (tab bar, sheets, one-tap timeframes, safe areas, install and share)', () => {
+test('X Charts: the phone app (tab bar, sheets, one-tap timeframes, safe areas, install and share)', () => {
   const html = fs.readFileSync(new URL('../charts-pro.html', import.meta.url), 'utf8');
   const css = fs.readFileSync(new URL('../assets/charts-pro.css', import.meta.url), 'utf8');
   const js = fs.readFileSync(new URL('../assets/charts-pro.js', import.meta.url), 'utf8');
@@ -123,7 +123,7 @@ test('Charts Pro: the phone app (tab bar, sheets, one-tap timeframes, safe areas
   assert.match(js, /e\.target\.id !== 'cp-shade'/);   // a tap on the shade closes the sheet and never reaches what is under it
 });
 
-test('Charts Pro: real indicator panes, the Windows app and pop-out windows (1 Dec 2026)', () => {
+test('X Charts: real indicator panes, the Windows app and pop-out windows (1 Dec 2026)', () => {
   const js = fs.readFileSync('assets/charts-pro.js', 'utf8'), css = fs.readFileSync('assets/charts-pro.css', 'utf8'), html = fs.readFileSync('charts-pro.html', 'utf8');
   const m = JSON.parse(fs.readFileSync('pro.webmanifest', 'utf8'));
   assert.match(html, /lightweight-charts-5\.3\.0\.js/); assert.ok(fs.existsSync('assets/lightweight-charts-5.3.0.js'));
@@ -171,7 +171,7 @@ test('colours and chart-only mode are wired: the panel, the buttons, no storage 
   for (const id of ['cp-b-look', 'cp-b-focus', 'cp-focus-x']) assert.match(html, new RegExp(`id="${id}"`));
   assert.match(js, /function openLook\(/); assert.match(js, /function fillsPaint\(/); assert.match(js, /function relook\(/); assert.match(js, /borderUpColor: hide \? X : LK\.bUp/); assert.match(js, /wickDownColor: hide \? X : LK\.wDn/);
   assert.match(css, /body\[data-focus\] \.cp-bar/); assert.match(css, /\.cp-cell\[data-chart="light"\]/);
-  assert.deepEqual([...new Set([...js.matchAll(/ls\.(?:get|set)\('([^']+)'/g)].map((m) => m[1]))], ['cp-state', 'ms-dr-', 'cp-ideas', 'cp-new']);
+  assert.deepEqual([...new Set([...js.matchAll(/ls\.(?:get|set)\('([^']+)'/g)].map((m) => m[1]))], ['cp-state', 'cp-sal-seen', 'ms-dr-', 'cp-cond-seen', 'cp-dr-last', 'cp-phone', 'cp-ideas', 'cp-new']);
 });
 
 test('more studies (1 Dec 2026): every indicator gives finite values, none looks ahead, hide and width are kept', () => {
@@ -257,7 +257,7 @@ test('round 5 (6 Dec 2026): the indicator search on top and pinned, groups that 
   const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
   assert.match(js, /pop\.innerHTML = `<h3>Indicators<\/h3><input type="search" class="find"[^`]*<div class="iw">\$\{nav\(\)\}<div class="ib"><div class="cur"\$\{lib \? ' hidden' : ''\}>/, 'the search comes first, the groups on the left; what is on the charts steps aside while it holds text');
   assert.ok(js.includes("pop.querySelector('.cur').hidden = lib;"), 'typing filters at once');
-  assert.match(js, /<details class="grp" data-g="\$\{on\}"\$\{m \|\| !PHONE\.matches \|\| cat !== 'all' \|\| gOpen\.has\(on\) \? ' open' : ''\}><summary>\$\{h\} <small>\$\{g\.length\}<\/small><\/summary>/, 'groups fold on a phone, open on a desktop and while searching');
+  assert.match(js, /<details class="grp" data-g="\$\{on\}"\$\{m \|\| !\(PHONE\.matches \|\| UP\(\)\) \|\| cat !== 'all' \|\| gOpen\.has\(on\) \? ' open' : ''\}><summary>\$\{h\} <small>\$\{g\.length\}<\/small><\/summary>/, 'groups fold on a phone, open on a desktop and while searching');
   assert.ok(js.includes("if (pop.tg) pop.removeEventListener('toggle', pop.tg, true);"), 'one toggle listener, not one per opening');
   assert.match(css, /#cp-pop\.indp \.find \{ position: sticky; top: -8px;[^}]*background: var\(--au-solid/, 'pinned, on a solid ground');
   assert.ok(css.includes('#cp-pop.indp .find { top: -22px;'), '… under the phone sheet\'s own padding');
@@ -287,7 +287,7 @@ test('round 7 (6 Dec 2026): the phone Markup sheet pins its switch and folds the
   const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
   assert.ok(js.includes('<div class="mk-top"><label class="mk-on">'), 'the switch and its line in one block');
   assert.ok(css.includes('#cp-pop.mk .mk-top { position: sticky; top: -22px;'), '… pinned on top of the phone sheet');
-  assert.ok(js.includes(`<details class="mk-g"\${PHONE.matches ? '' : ' open'}><summary>Meridian layers <small class="mk-n">\${cnt()}</small></summary>`), 'the Meridian layers fold on a phone, open on a desktop');
+  assert.ok(js.includes(`<details class="mk-g"\${PHONE.matches || UP() ? '' : ' open'}><summary>Meridian layers <small class="mk-n">\${cnt()}</small></summary>`), 'the Meridian layers fold on a phone, open on a desktop');
   assert.ok(js.includes("pop.querySelector('.mk-n').textContent = cnt();"), 'the count follows each tick');
   assert.ok(css.includes('@media (min-width: 701px) { .cp-pop.mk details.mk-g > summary { pointer-events: none;'), 'a desktop does not fold them');
   assert.ok(js.includes("else say(c, c.bars.length ? '' : `Loading ${mk(c).label} ${tfOf(c).l}…`, 'wait');"), 'a load waits in a card');
@@ -328,16 +328,16 @@ test('round 9 (6 Dec 2026): the last price never half-hides a scale number on a 
   assert.deepEqual(run.scaleTicks(5, 5, 100), []);
   assert.ok(core.includes('const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS,'), 'exported');
   assert.ok(js.includes('localization: { timeFormatter: (x) => C.crossLabel(trueT(c, x), t.sec) }'), 'the crosshair uses it for the timeframe in use');
-  assert.ok(js.includes("const lpOwn = (c) => !c.shooting && TIGHT.matches && !S.pct && !S.log && !c.over && !c.cmpS && ty(c) !== 'heikin' && !c.replay;"), 'a phone (either way up since round 13), candles on a plain price scale');
+  assert.ok(js.includes("const lpOwn = (c) => !c.shooting && (TIGHT.matches || UP()) && !S.pct && !S.log && !c.over && !c.cmpS && ty(c) !== 'heikin' && !c.replay;"), 'a phone (either way up since round 13), candles on a plain price scale');
   assert.ok(js.includes("c.chart.priceScale('right').applyOptions({ textColor: own ? 'rgba(0, 0, 0, 0)' : LK.faint });") && js.includes('lastValueVisible: own ? false : candleOpts().lastValueVisible'), 'the chart\'s own numbers and label give way, and come back on a wider screen');
-  assert.ok(js.includes('(ly != null && Math.abs(y - ly) < 18) || (c.chY != null && Math.abs(y - c.chY) < 18)) continue;'), 'a number the last price or the crosshair would touch is left out whole');
+  assert.ok(js.includes('(ly != null && Math.abs(y - ly) < 18 * z) || (c.chY != null && Math.abs(y - c.chY) < 18 * z)) continue;'), 'a number the last price or the crosshair would touch is left out whole');
   assert.ok(js.includes('chart.subscribeCrosshairMove((q) => { if (!c.lpOwn) return;'), 'the numbers follow the crosshair');
   assert.ok(css.includes('@media (min-width: 701px) and (max-width: 1279px) { .cp-bar #ms-sa-btn .sa-bl, .cp-bar .cp-acct-b .cp-acct-n, .cp-bar .cp-acct-b svg { display: none; }'), 'a toolbar that fits from 701 px');
 });
 
 test('round 10 (6 Dec 2026): the crosshair price label wins on a phone, the toolbar fits a tablet', () => {
   const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css'), html = rd('charts-pro.html');
-  assert.ok(js.includes('!(c.chY != null && Math.abs(c.chY - ly) < 22)'), 'the last-price tag is left out whole while the crosshair label meets it');
+  assert.ok(js.includes('!(c.chY != null && Math.abs(c.chY - ly) < 22 * z)'), 'the last-price tag is left out whole while the crosshair label meets it');
   assert.ok(html.includes('id="cp-b-more"') && html.includes('aria-label="More" aria-haspopup="menu"'), 'a More button on the toolbar');
   assert.ok(js.includes("$('#cp-b-more').addEventListener('click', (e) => openBarMore(e.currentTarget));") && js.includes('openBarMore = (anchor) => moreMenu(anchor, true)'), 'it opens the menu');
   assert.ok(js.includes("getComputedStyle(e).display === 'none'"), 'the menu lists only the buttons hidden at that width');
@@ -370,7 +370,7 @@ test('round 11 (6 Dec 2026): the phone More sheet and the tablet More menu are o
   }
   for (const id of ['#cp-b-pop', '#cp-b-focus', '#cp-b-fs', '#cp-b-help', '#cp-b-theme', '#cp-b-sync', '#cp-b-rp', '#cp-b-shot', '#cp-b-look', '#cp-lay'])
     assert.ok(acts.some((x) => x.tb === id), id + ', hidden on a tablet, is in the list');
-  assert.deepEqual(acts.filter((x) => x.phone).map((x) => x.k), ['range', 'lay', 'mk', 'ideas', 'type', 'look', 'auto', 'shot', 'link', 'alerts', 'strat', 'sync', 'tz', 'tools', 'log', 'say', 'wake', 'install', 'help', 'desk'], 'the phone keeps its lines, in their order (round 19 adds say; 15 Dec 2026 adds alerts and the strategy tester)');
+  assert.deepEqual(acts.filter((x) => x.phone).map((x) => x.k), ['pview', 'range', 'lay', 'mk', 'ideas', 'type', 'look', 'auto', 'shot', 'link', 'alerts', 'strat', 'sync', 'tz', 'tools', 'log', 'say', 'wake', 'install', 'help', 'desk'], 'the phone keeps its lines, in their order (round 19 adds say; 15 Dec 2026 adds alerts and the strategy tester; 24 Dec 2026 the switch of views)');
   assert.ok(js.includes('const openMore = (anchor) => moreMenu(anchor, false), openBarMore = (anchor) => moreMenu(anchor, true);'), 'both menus draw from it');
   assert.ok(js.includes('x.run(anchor, b);') && js.includes('x.change(e.target);'), 'each action runs its own handler');
   assert.ok(!/\/\/[^\n]*else if \(m === '/.test(js), 'no handler left behind a comment (Colours, Tools and Fit did nothing on a phone)');
@@ -399,7 +399,7 @@ test('round 13 (6 Dec 2026): one price format a market, 32 px buttons with a mou
   assert.equal(C.BY.xau.dec, 3); assert.equal(C.BY.eurusd.dec, 5); assert.equal(C.BY.usdjpy.dec, 3); assert.equal(C.BY.nas100.dec, 1);
   assert.ok(css.includes('@media (min-width: 1280px) and (pointer: fine) {\n  .cp-bar :is(.cp-b, .cp-lay button) { height: 32px; } .cp-bar .cp-b.ic, .cp-bar .cp-lay button { width: 32px; }'), 'a mouse from 1280 px: 32 px buttons');
   assert.ok(js.includes("const TIGHT = matchMedia('(max-width: 700px), (max-height: 500px) and (pointer: coarse)');"), 'a short touch screen counts as a phone for the scale');
-  assert.ok(js.includes('const ph = TIGHT.matches; c.lvT = ph ? [] : null;'), 'the levels tag in the plot there');
+  assert.ok(js.includes('const ph = TIGHT.matches || UP(); c.lvT = ph ? [] : null;'), 'the levels tag in the plot there');
   assert.ok(js.includes("TIGHT.addEventListener('change',"), 'turning the phone redraws the levels');
 });
 
@@ -539,7 +539,7 @@ test('round 20 (6 Dec 2026): the Keys card for a screen reader, replay and the w
   assert.ok(!/\[data-rp="speed"\][^{]*\{[^}]*display: none/.test(r20), 'the speed stays in view');
   assert.ok(js.includes('<button type="button" data-rp="exit" aria-label="Exit replay"><i aria-hidden="true">✕</i><span>Exit replay</span></button>') && js.includes("'Replay: ▶| one candle forward, ◀ back, ▶ plays, 1× sets the pace, ✕ leaves.'"), 'named, and told in buttons on touch');
   // 3. the watchlist on its side lies over the chart and a pick (or a tap beside it) closes it; it opens on the chart
-  assert.ok(js.includes("const SIDE = matchMedia('(min-width: 701px) and (max-height: 520px) and (orientation: landscape) and (pointer: coarse)');") && js.includes('if (PHONE.matches || SIDE.matches) { S.wl = false; save(); bar(); }') && js.includes('|| PHONE.matches || SIDE.matches) S.wl = false;'), 'closes on a pick');
+  assert.ok(js.includes("const SIDE = matchMedia('(min-width: 701px) and (max-height: 520px) and (orientation: landscape) and (pointer: coarse)');") && js.includes('if (PHONE.matches || SIDE.matches || FULLV()) { S.wl = false; save(); bar(); }') && js.includes('|| PHONE.matches || SIDE.matches || FULLV()) S.wl = false;'), 'closes on a pick');
   assert.ok(r20.includes('body.cp .cp-wl { position: fixed;') && r20.includes('width: min(276px, 46vw);') && r20.includes('body.cp[data-wl="1"] .cp-shade { display: block;'), 'an overlay, not a column');
   // 4. line numbers beside the code, scrolled with it; "Go to line N" and a tap on a number select the line
   assert.ok(sc.includes('<div class="code"><pre class="gut" aria-hidden="true"></pre><textarea id="cp-sc-code" rows="14" wrap="off"'), 'a gutter, hidden from a reader');
@@ -561,7 +561,7 @@ test('the strategy tester panel: a setup that folds to one line, a verdict, six 
     assert.ok(css.includes(k), 'the style sheet has ' + k);
 });
 
-test('Charts Pro prepares account Pine strategies on the chart timeframe without guessing point value', () => {
+test('X Charts prepares account Pine strategies on the chart timeframe without guessing point value', () => {
   const M = require('../assets/ms-script.js'), H = require('../assets/astraea-htf.js');
   const candles = Array.from({length: 48}, (_, i) => ({time: i * 900, open: 100 + i, high: 102 + i, low: 99 + i, close: 101 + i}));
   const code = [
@@ -580,7 +580,7 @@ test('Charts Pro prepares account Pine strategies on the chart timeframe without
   assert.match(rd('assets/charts-pro.js'), /C\.runChartStrategy\(window\.MS_SCRIPT, window\.AstraeaHTF/);
 });
 
-test('Charts Pro Pine overlays run confirmed requests and isolate market candle caches', () => {
+test('X Charts Pine overlays run confirmed requests and isolate market candle caches', () => {
   const {runInNewContext}=require('node:vm');
   const code='//@version=6\nindicator("Private fixture", overlay=true)\nplot(request.security(syminfo.tickerid, "60", close[1], lookahead=barmerge.lookahead_on))';
   const w={CPC:C, MS_SCRIPT:require('../assets/ms-script.js'), AstraeaHTF:require('../assets/astraea-htf.js')};
@@ -637,4 +637,16 @@ test('22 Dec 2026, replay: the side it hides is shaded while a start is chosen, 
   const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
   assert.ok(js.includes('function shadePaint(c)') && js.includes('data-rp="pick"') && js.includes("j > R.at"), 'going back never shows a later candle');
   assert.match(css, /\.cp-rps \{[^}]*pointer-events: none/, 'the shade takes no click from the chart');
+});
+test('the second set of indicators (24 Dec 2026): hand-worked values', () => {
+  const mk = (L, v = 1) => L.map((c, i) => ({ time: i * 3600, open: c - 1, high: c + 1, low: c - 1, close: c, volume: v })), out = (k, b, p) => C.IND[k].out(b, { ...Object.fromEntries(C.IND[k].p.map(([a, , d]) => [a, d])), ...p }).map((o) => o.v), up = mk(Array.from({ length: 200 }, (_, i) => 100 + i)), z = 199;
+  // on a straight line an average without delay sits on the price
+  for (const k of ['dema', 'tema', 'lsma']) near(out(k, up)[0][z], 299, 1e-6); near(out('smma', mk([1, 2, 3, 7]), { n: 3 })[0][3], (2 * 2 + 7) / 3); near(out('vwma', [{ ...mk([10])[0], volume: 1 }, { ...mk([10, 20])[1], volume: 3 }], { n: 2 })[0][1], 17.5);
+  near(out('lsma', mk([1, 2, 6]), { n: 3 })[0][2], 5.5); near(out('roc', up, { n: 100 })[0][z], 100 * 100 / 199); near(out('mom', up)[0][z], 10); near(out('cmo', up)[0][z], 100); near(out('cmo', mk([5, 6, 5, 6, 5]), { n: 4 })[0][4], 0); near(out('uo', up)[0][z], 50, 1e-6);
+  near(out('tsi', up)[0][z], 100); near(out('env', mk([100, 100]), { n: 2, k: 2 })[1][1], 102); near(out('bbp', mk([1, 1, 4]), { n: 3, k: 1 })[0][2], (4 - (2 - Math.SQRT2)) / (2 * Math.SQRT2)); near(out('bbw', mk([1, 1, 4]), { n: 3, k: 1 })[0][2], 100 * 2 * Math.SQRT2 / 2); near(out('mass', up)[0][z], 25);
+  const v = out('vortex', up); near(v[0][z], 1.5); near(v[1][z], 0.5); near(out('rvgi', up)[0][z], 0.5); near(out('elder', up)[0][z] - out('elder', up)[1][z], 2); near(out('force', up)[0][z], 1); near(out('eom', up)[0][z], 20000);
+  assert.deepEqual(out('ad', [{ time: 0, open: 1, high: 4, low: 0, close: 3, volume: 10 }])[0], [5]); near(out('pvt', mk([10, 11, 11], 10))[0][2], 1); near(out('cho', mk([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]))[0][10], 0);
+  const c = out('crsi', up)[0][z]; near(c, 200 / 3, 0.01); near(out('gator', up)[2][z], out('smma', up, { n: 5 })[0][z - 3], 1e-6);
+  // yesterday high 12, low 8, close 10: pivot 10, R1 12, S1 8, R2 14, S2 6; nothing on the first day
+  const d = [{ time: 0, open: 9, high: 12, low: 8, close: 10, volume: 1 }, { time: 86400 * 2, open: 10, high: 30, low: 10, close: 20, volume: 1 }], P = out('piv', d); assert.deepEqual(P.map((x) => x[1]), [10, 12, 8, 14, 6]); assert.equal(P[0][0], null);
 });

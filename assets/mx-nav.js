@@ -134,7 +134,7 @@
   'use strict';
   const compact = matchMedia('(max-width: 1100px)');
   const terms = {
-    Desk: 'home dashboard overview', Charts: 'charts pro candlestick indicators',
+    Desk: 'home dashboard overview', Charts: 'x charts charts pro candlestick indicators',
     Markets: 'market assets forex gold indices crypto', Macro: 'macro desk economic rates news',
     ChronosTrade: 'chronos trade replay paper backtest journal',
     Astraea: 'pine editor strategy research backtest', Studio: 'go live session class lecture screen share record recording library students', Live: 'live account positions',
@@ -145,7 +145,7 @@
   const shortcutPaths = new Map([
     ['/', 'desk'], ['/pro', 'charts'], ['/markets', 'markets'],
     ['/macro-desk', 'macro'], ['/backtest', 'replay'], ['/tester', 'astraea'],
-    ['/live', 'live'], ['/toolbox', 'toolbox'], ['/morning', 'morning'], ['/studio', 'studio'],
+    ['/live', 'live'], ['/toolbox', 'toolbox'], ['/morning', 'morning'], ['/studio', 'studio'], ['/email', 'email'],
   ]);
   const shortcutIds = new Set(shortcutPaths.values());
   const pageActions = {
@@ -256,6 +256,7 @@
       });
       // the Toolbox is open to everyone and has no place in the header (22 Dec 2026)
       if (account && account.role !== 'public') result.push({ label: 'Morning page', detail: path === '/morning' ? 'Current page' : 'Page', terms: 'overnight today releases calendar levels open trades start day', href: new URL('/morning', location.href).href, id: 'morning' });
+      if (account && ['owner', 'fred'].includes(account.u)) result.push({ label: 'Write an email', detail: path === '/email' ? 'Current page' : 'Page', terms: 'email mail send message write contact', href: new URL('/email', location.href).href, id: 'email' });   // api/email.js decides again
       result.push({ label: 'Toolbox', detail: path === '/toolbox' ? 'Current page' : 'Page', terms: 'calculator position size lots pip margin risk reward drawdown kelly prop challenge sessions clock', href: new URL('/toolbox', location.href).href, id: 'toolbox' });
       if (!seen.has(new URL('/studio', location.href).href) && !(account && account.role === 'public')) result.push({ label: 'Studio', detail: path === '/studio' ? 'Current page' : 'Page', terms: 'go live session class lecture screen share record recording library students', href: new URL('/studio', location.href).href, id: 'studio' });
       const action = pageActions[path], target = action && document.querySelector(action[0]);

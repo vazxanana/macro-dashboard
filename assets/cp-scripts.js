@@ -1,4 +1,4 @@
-/* Aureum Charts Pro: members' own indicators in Pine Script and MetaTrader code (4 Dec 2026, owner: "the charts and chart pro
+/* X Charts: members' own indicators in Pine Script and MetaTrader code (4 Dec 2026, owner: "the charts and chart pro
    should be one"). The Desk's feature, on Pro: the same interpreter (assets/ms-script.js, window.MS_SCRIPT: parsed and walked
    with a step budget, never eval), the same store in this browser (localStorage "ms-scripts-<member>", twenty scripts subject to browser storage capacity), so a script written on the Desk shows on Pro and the other way round. Display only: a script draws lines,
    it never places, changes or refuses an order, and nothing is sent anywhere.
@@ -32,14 +32,17 @@
     let persisted = false;
     try { localStorage.setItem(key(), JSON.stringify(next)); persisted = true; }
     catch (e) { if (requireDisk) return false; }
-    mem = next; cache.clear(); return persisted;
+    mem = next; cache.clear(); wants.clear(); heavy.clear(); return persisted;
   }
   const get = (id) => list().find((q) => q.id === id) || null;
   // a script's lines on candles B, in Pro's indicator form ({ t, v, hist, dots, dash, col })
   // r = the run of a script on candles with the member's own input values (x.in); the same run lists the inputs the code declares
   const candleIds = new WeakMap(), heavy = new Map(); let nextCandleId = 0;
+  // a library saved as a script of its own serves the scripts that import it
+  const libraries = (code) => /^\s*import\s/m.test(code) && window.AstraeaHTF?.savedLibraries ? window.AstraeaHTF.savedLibraries(code, list().filter((q) => q.lang === 'pine').map((q) => q.code)) : {};
   function run(sc, B, baseSec, options) {
-    if (!window.CPC) throw Error('The Charts Pro runtime is still loading. Try again.');
+    if (sc.lang === 'pine') options = { ...options, librarySources: { ...libraries(sc.code), ...options?.librarySources } };
+    if (!window.CPC) throw Error('The X Charts runtime is still loading. Try again.');
     return window.CPC.runChartStrategy(window.MS_SCRIPT, window.AstraeaHTF, sc, B, baseSec, sc.lang==='pine'?{open:true,rows:rowsFor(sc,B,baseSec,options),...options}:options);
   }
   // The candles a script asks for with request.security (other timeframes, other markets): asked for once per market, timeframe and
@@ -83,32 +86,54 @@
     if (!r) { const t0=Date.now(); try { r = run(sc,B,baseSec,{...context,...(iv?{inputs:iv}:{})}); } catch (e) { r = { plots: [], hlines: [], inputs: [], error: String(e?.message || e) }; } if (cache.size > 40) cache.clear(); cache.set(k, r); if(heavy.size>40)heavy.clear(); heavy.set(hk,{r,mark,ms:Date.now()-t0,at:Date.now()}); }
     return r;
   }
-  const inputs = (B, id, baseSec, context) => { const q = get(id); if (q && q.lang === 'python') return []; const r = res(B,id,null,baseSec,context); return r && r.inputs ? r.inputs : []; };
-  // Python (21 Dec 2026, owner: "Python on Charts Pro"): the script runs in the Python worker (assets/py-run.js), never on this page; the first
+  const inputs = (B, id, baseSec, context) => { const q = get(id); if (q && q.lang === 'python') return pyInputs(q.code); const r = res(B,id,null,baseSec,context); return r && r.inputs ? r.inputs : []; };
+  // the clock each time range of a script was read on (assets/ms-script.js, time() with a session): { '0200-0800': 'America/New_York' }
+  const zones = (B, id, over, baseSec, context) => { const r = res(B, id, over, baseSec, context); return (r && r.zones) || {}; };
+  // Python (21 Dec 2026, owner: "Python on X Charts"): the script runs in the Python worker (assets/py-run.js), never on this page; the first
   // run loads the runtime. calc answers from a cache per candle set (not per tick: a Python line moves on to a new candle, not inside one)
   // and asks the worker in the background; when the answer comes the charts redraw (event "cps-ready"). An error is kept for the editor.
   const PY_EX = ['# bars: list of dicts with time, open, high, low, close (oldest first).', '# Return {"plots": [{"title": ..., "values": [one per candle, None for a gap]}]}.', '# "overlay": False draws in a pane of its own.',
-    'def indicator(bars):', '    closes = [b["close"] for b in bars]', '    def sma(n):', '        return [None if i < n - 1 else sum(closes[i - n + 1:i + 1]) / n for i in range(len(closes))]', '    return {"plots": [{"title": "SMA 20", "values": sma(20)}, {"title": "SMA 50", "values": sma(50)}]}'].join('\n');
+    '# INPUTS are the settings: change them on the chart, read them inside indicator().', 'INPUTS = {"Fast": 20, "Slow": 50, "Fast colour": "#2962ff"}', '',
+    'def indicator(bars):', '    closes = [b["close"] for b in bars]', '    def sma(n):', '        return [None if i < n - 1 else sum(closes[i - n + 1:i + 1]) / n for i in range(len(closes))]', '    return {"plots": [{"title": "Fast", "values": sma(INPUTS["Fast"]), "color": INPUTS["Fast colour"]}, {"title": "Slow", "values": sma(INPUTS["Slow"])}]}'].join('\n');
   let pyGen = 0;   // how many Python answers have landed: part of the chart's indicator signature, so its lines are made again when one lands
+  // A Python script's settings (24 Dec 2026): a plain INPUTS = {"Length": 20, "Line": "#2962ff"} at the start of a line. The member's own values are
+  // put over it after the code has loaded, so the script reads INPUTS["Length"] inside indicator(bars)
+  function pyInputs(code) {
+    const m = /^INPUTS[ \t]*=[ \t]*\{([^{}]*)\}/m.exec(String(code || '')); if (!m) return [];
+    const L = [], re = /(["'])((?:(?!\1)[^\\\n]){1,40})\1\s*:\s*(?:(True|False)|(-?\d+(?:\.\d+)?)|(["'])((?:(?!\5)[^\\\n]){0,256})\5)\s*(?=,|#|$)/g, body = m[1].replace(/[ \t]+$/gm, ''); let q;
+    while ((q = re.exec(body)) && L.length < 200) if (!L.some((x) => x.k === q[2])) L.push({ k: q[2], kind: q[3] ? 'bool' : q[4] ? (q[4].includes('.') ? 'float' : 'int') : 'string', def: q[3] ? q[3] === 'True' : q[4] ? +q[4] : q[6], min: null, max: null, step: null });
+    return L;
+  }
+  function pyCode(code, over) {
+    const own = pyInputs(code).filter((q) => over && typeof over[q.k] === typeof q.def && over[q.k] !== q.def); if (!own.length) return code;
+    return code + '\n\nINPUTS.update({' + own.map((q) => JSON.stringify(q.k) + ': ' + (q.kind === 'bool' ? (over[q.k] ? 'True' : 'False') : JSON.stringify(q.kind === 'int' ? Math.round(over[q.k]) : over[q.k]))).join(', ') + '})\n';
+  }
   const pyCache = new Map(), pyPend = new Set(), pyErr = new Map(), okCol = (c) => (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? c : null);
-  function pyCalc(B, sc) {
-    const k = [sc.id, sc.at, B.length, B[0].time, B[B.length - 1].time].join('|'), got = pyCache.get(k); if (got) return got;
+  function pyCalc(B, sc, over) {
+    const code = pyCode(sc.code, over), k = [sc.id, sc.at, code.slice(sc.code.length), B.length, B[0].time, B[B.length - 1].time].join('|'), got = pyCache.get(k); if (got) return got;
     if (!pyPend.has(k) && window.CPPY) { pyPend.add(k);
       const bars = B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }));
-      window.CPPY.run(sc.code, bars, 'indicator').then((r) => { pyErr.delete(sc.id); if (pyCache.size > 40) pyCache.clear();
+      window.CPPY.run(code, bars, 'indicator').then((r) => { pyErr.delete(sc.id); if (pyCache.size > 40) pyCache.clear();
         pyCache.set(k, r.plots.map((p, i) => ({ t: String(p.title || sc.name).slice(0, 40), v: p.values, hist: p.hist ? 1 : 0, dots: 0, dash: 0, col: okCol(p.color) || (i ? COLS[(i + 3) % COLS.length] : null) }))); })
         .catch((e) => { pyErr.set(sc.id, String((e && e.message) || e)); pyCache.set(k, []); })
         .then(() => { pyPend.delete(k); pyGen++; try { window.dispatchEvent(new CustomEvent('cps-ready', { detail: { id: sc.id } })); } catch (e) {} }); }
     return [];
   }
   function calc(B,id,over,baseSec,context) {
-    { const sc0 = get(id); if (sc0 && sc0.lang === 'python') return B && B.length ? pyCalc(B, sc0) : []; }
+    { const sc0 = get(id); if (sc0 && sc0.lang === 'python') return B && B.length ? pyCalc(B, sc0, over) : []; }
     const r = res(B,id,over,baseSec,context); if (!r) return [];
     if (r.plots.some((p) => p.v.length !== B.length)) return [];
-    const sc = get(id), out = r.plots.filter(p=>!p.hidden).map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, width: sc.lang==='pine'?p.w:undefined,cols: sc.lang==='pine'?p.cols:null,col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
-    (r.hlines || []).forEach((h) => out.push({ t: h.title || 'Level', v: B.map(() => h.price), hist: 0, dots: 0, dash: 1, col: h.color || 'rgba(127,127,127,.7)', dim: 1 }));
+    const sc = get(id), out = r.plots.filter(p=>!p.hidden).map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, width: sc.lang==='pine'?p.w:undefined, plot: p, look: p.look,cols: sc.lang==='pine'?p.cols:null,col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
+    (r.hlines || []).forEach((h) => h.hidden || out.push({ t: h.title || 'Level', v: B.map(() => h.price), hist: 0, dots: 0, dash: h.dash && h.dash !== 'dashed' ? 0 : 1, ...(h.dash ? { look: { k: 'line', dash: h.dash }, width: h.w } : {}), col: h.color || 'rgba(127,127,127,.7)', dim: 1 }));
     if(sc.lang==='pine'&&r.strategy)out.strategy=r.strategy;
+    if(sc.lang==='pine'&&r.tiles)out.tiles=r.tiles;
+    // what the script can tell (assets/cp-script-alerts.js)
+    if (sc.lang === 'pine' && !r.error) { const any = /\balert\s*\(/.test(sc.code.replace(/\/\/.*$/gm, '')) || (r.historicalAlerts || []).some((e) => e.frequency !== 'condition'); if (any || r.alertDefs || r.strategy) out.alerts = { defs: r.alertDefs || [], any, events: r.historicalAlerts || [], orders: r.strategy || null, plots: r.plots }; }
+    // the numbers as the script asked for them: indicator(format=, precision=)
+    if (r.precision != null || r.format) for (const o of out) if (!(o.look && o.look.over)) { o.dp = r.precision; o.fmt = r.format; }
     if (sc.lang === 'pine' && Array.isArray(r.drawings)) out.drawings = window.CPPineDraw&&window.CPPineDraw.rowsOf ? window.CPPineDraw.rowsOf(r, B) : r.drawings;
+    // a plot the chart's own line cannot show is painted (o.row); the line stays, unseen, for the scale and the legend
+    for (const o of out) { if (o.plot && out.drawings) o.row = out.drawings.find((d) => d.plot === o.plot); if (o.row) { o.hist = 0; o.row.col = o.plot.color || o.col || o.row.col; } if (o.look && o.look.last) o.v = o.v.map((q, i) => (i < o.v.length - o.look.last ? null : q)); delete o.plot; }
     return out;
   }
   // the editor: a dialog of its own (name, language, the code, an example, Check, Save)
@@ -126,7 +151,7 @@
       <section class="sc-publish" hidden aria-label="Script publishing"><strong>Publish script</strong><p data-sc-publish-info></p><label data-sc-consent><input type="checkbox"> I understand that anyone with the link can read and copy this code. Revoking the link cannot recall copies.</label><div class="sc-publish-actions"><button type="button" data-sc="publish-now" class="pri" disabled>Publish unlisted</button><button type="button" data-sc="publisher-close">Back to editor</button></div><div class="sc-published" hidden><label>My unlisted links<select data-sc-publications aria-label="My unlisted links"><option value="">No links loaded</option></select></label><p data-sc-list-status role="status"></p><input data-sc-publish-link type="url" aria-label="Published script link" readonly hidden><div class="sc-publish-actions"><button type="button" data-sc="copy-link" hidden>Copy link</button><button type="button" data-sc="revoke" hidden>Revoke selected link</button><button type="button" data-sc="refresh-links">Refresh links</button></div></div><p data-sc-publish-result role="status"></p></section>
       <div class="code"><pre class="gut" aria-hidden="true"></pre><textarea id="cp-sc-code" rows="14" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code" placeholder="//@version=5\nindicator(&quot;My line&quot;, overlay=true)\nplot(ta.ema(close, 20))"></textarea></div>
       <p class="msg" id="cp-sc-msg" role="status" aria-live="polite"></p>
-      <section id="cp-sc-console" class="sc-console" aria-label="Pine Console" hidden><strong>Last Pine compatibility check</strong><p data-sc-diagnostic></p><button class="go" type="button" data-sc="go" hidden></button> <button type="button" data-sc="repair" hidden>Fix with AI</button><p data-sc-repair-status role="status"></p><textarea aria-label="AI repair preview" data-sc-repair-preview rows="10" readonly spellcheck="false" hidden></textarea><div data-sc-repair-actions hidden><button type="button" data-sc="apply-repair">Use proposed draft</button><button type="button" data-sc="discard-repair">Discard proposal</button></div><button type="button" data-sc="undo-repair" hidden>Restore original source</button></section>
+      <section id="cp-sc-console" class="sc-console" aria-label="Pine Console" hidden><strong>Last Pine compatibility check</strong><p data-sc-diagnostic style="white-space:pre-line"></p><div class="sc-fix"><button class="go" type="button" data-sc="go" hidden></button><button type="button" data-sc="repair" hidden>Fix with AI</button></div><p data-sc-repair-status role="status"></p><textarea aria-label="AI repair preview" data-sc-repair-preview rows="10" readonly spellcheck="false" hidden></textarea><div data-sc-repair-actions hidden><button type="button" data-sc="apply-repair">Use proposed draft</button><button type="button" data-sc="discard-repair">Discard proposal</button></div><button type="button" data-sc="undo-repair" hidden>Restore original source</button></section>
       <div class="sc-status"><span data-sc-state></span><span data-sc-cursor></span></div>
       <p class="how">Paste a script from TradingView: Pine v1 to v6 indicators and strategies, with other timeframes, drawings, tables and colours. What needs data this site has no feed for reads na and is named after a check. MetaTrader code runs a subset. The code runs here in your browser with a step budget, never against an order. Private Pine source is kept on this device, subject to your browser's storage capacity. Account saves and publication are separate.</p>
       <div class="acts"><button type="button" data-sc="run">Check compatibility</button><button type="button" data-sc="source">Save source only</button><button type="button" data-sc="download">Download source</button><button type="button" data-sc="import">Open source file</button><input type="file" id="cp-sc-file" accept=".pine,.txt,.py,.mq4,.mq5" aria-label="Source file" hidden><button type="button" data-sc="account" hidden>Save to account library</button><button type="button" class="pri sc-mobile-add" data-sc="add">Add to chart</button></div></form>`;
@@ -236,8 +261,8 @@
       ED.repairUndo=preview;$('[data-sc=undo-repair]').hidden=false;
       msg('Proposed draft loaded. Check compatibility before saving or adding to chart.');code.focus();
     }
-    const msg = (t, bad, line) => { const m = $('#cp-sc-msg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); bad = line || 0;
-      if (line) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.dataset.sc = 'go'; b.dataset.ln = line; b.textContent = 'Go to line ' + line; m.append(' ', b); }
+    const msg = (t, bad, line, plain) => { const m = $('#cp-sc-msg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); bad = line || 0;
+      if (line && !plain) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.dataset.sc = 'go'; b.dataset.ln = line; b.textContent = 'Go to line ' + line; m.append(' ', b); }
       if (gut.bad !== bad) { gut.bad = bad; gut.n = -1; } gut(); };
     // Paint only visible line numbers; the editor always keeps the complete source.
     const gut = () => {
@@ -353,14 +378,16 @@
       return window.CPPY.run($('#cp-sc-code').value, bars, 'indicator').then((r) => { msg(`It runs: ${r.plots.length} line${r.plots.length === 1 ? '' : 's'}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}. It runs in your browser only.`); return r; },
         (e) => { msg(String((e && e.message) || e), true); return null; }); };
     const check = () => {
-      const report=(text,bad,line,error)=>{msg(text,bad,line);if(ED.lang==='pine'){diagnostic(text,bad,line,error);if(bad)toggleConsole(true);}};
+      // a Pine error is told once, in the console: the line above it only says where to look
+      const report=(text,bad,line,error)=>{const pine=ED.lang==='pine',short=pine&&bad;msg(short?`The check stopped${line?' at line '+line:''}. Details below.`:text,bad,line,short);if(pine){diagnostic(text,bad,line,error);if(bad)toggleConsole(true);}};
       if (ED.lang === 'python') { pyCheck(); return null; }
       if (!window.MS_SCRIPT) { report('The indicator engine is still loading. Try again in a moment.', true); return null; }
       if(ED.lang==='pine'&&$('#cp-sc-code').value.length>PINE_EXEC_LIMIT){report('This draft exceeds the current Pine execution budget (1,000,000 characters). You can still save or download the full source.',true);return null;}
       if (!barsOf() || barsOf().length < 5) { report('Open a chart with candles first, then check again.', true); return null; }
+      const logs = (r) => { const L = r.logs || []; if (L.length) { const D = $('[data-sc-diagnostic]'); D.textContent += `\n\nLog, the last ${Math.min(30, L.length)} message${L.length === 1 ? '' : 's'}:\n` + L.slice(-30).map((q) => `${new Date(q.time * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC  ${q.level === 'info' ? '' : q.level + ': '}${q.text}`).join('\n'); toggleConsole(true); } };
       try { const r = run({lang: ED.lang, code: $('#cp-sc-code').value}, barsOf(), secOf(), contextOf()), nl = r.plots.length, nh = r.hlines.length, nd = r.drawings?.length || 0;
-        if (r.strategy) { report(`It runs as a strategy: ${r.strategy.trades.length} trade${r.strategy.trades.length === 1 ? '' : 's'} on these candles. Test it from Tools, Strategy tester.`); return r; }
-        report(`It runs: ${nl} line${nl === 1 ? '' : 's'}${nh ? ` and ${nh} level${nh === 1 ? '' : 's'}` : ''}${nd ? ` · ${nd} drawing${nd === 1 ? '' : 's'}` : ''}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}.${r.notes && r.notes.length ? ' ' + r.notes.join(' ') : ''}`); return r; }
+        if (r.strategy) { report(`It runs as a strategy: ${r.strategy.trades.length} trade${r.strategy.trades.length === 1 ? '' : 's'} on these candles. Test it from Tools, Strategy tester.`); logs(r); return r; }
+        report(`It runs: ${nl} line${nl === 1 ? '' : 's'}${nh ? ` and ${nh} level${nh === 1 ? '' : 's'}` : ''}${nd ? ` · ${nd} drawing${nd === 1 ? '' : 's'}` : ''}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}.${r.notes && r.notes.length ? ' ' + r.notes.join(' ') : ''}${r.alertDefs || (r.historicalAlerts || []).length ? ' It has alerts: switch them on in Alerts once it is on the chart.' : ''}`); logs(r); return r; }
       catch (e) { report('AureumDesk compatibility check: '+String((e && e.message) || e)+'. Save source only preserves your original code.', true, e && e.line, e); if (e && e.line) toLine(e.line);
         return null; } };
     $('#cp-sc-file').addEventListener('change',async (ev)=>{
@@ -444,7 +471,7 @@
         if(!confirm('Save a new private account script named '+name+'? This preserves the source without executing it.'))return;
         t.disabled=true;msg('Saving to your private account…');
         fetch('/api/tester',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pineSave',name,source:code})})
-        .then(async response=>{const data=await response.json();if(!response.ok)throw Error(data.error||'Account save failed.');msg('Saved '+data.revisions[0].name+' v'+data.revisions[0].revision+'. Open Astraea Pine history or refresh Charts Pro strategy library. Compatibility not checked.');})
+        .then(async response=>{const data=await response.json();if(!response.ok)throw Error(data.error||'Account save failed.');msg('Saved '+data.revisions[0].name+' v'+data.revisions[0].revision+'. Open Astraea Pine history or refresh X Charts strategy library. Compatibility not checked.');})
         .catch(e=>msg(e.message,true)).finally(()=>{t.disabled=false;});
         return;
       }
@@ -484,6 +511,7 @@
       ta.setRangeText('    ',a0,b0,'end'); change();
     });
     dlg.addEventListener('input', (ev) => { const ta = ev.target; if (ta && ta.id === 'cp-sc-code' && window.MS_SCRIPT && !ED.id && ED.lang !== 'python' && !/^\s*def\s+\w+\s*\(/m.test(ta.value) && ta.value.length > 40) { const g = window.MS_SCRIPT.guess(ta.value); if (g !== ED.lang) setLang(g); } });
+    if (window.PineHelp && $('#cp-sc-code').after) dlg._help = window.PineHelp.attach($('#cp-sc-code'), $('.code'), () => ED.lang === 'pine', (src) => window.AstraeaHTF?.writingFault?.(src, window.MS_SCRIPT, contextOf()));   // suggestions and the help line (assets/pine-help.js)
     dlg._setLang = setLang; dlg._msg = msg; dlg._resetConsole = () => { toggleConsole(false); diagnostic(''); }; dlg._gut = gut; addEventListener('resize', () => { if (dlg.open) { gut.k = ''; gut(); } });
   }
   function edit(id, bars, done, baseSec, options={}) {
@@ -492,7 +520,7 @@
     const q = id ? get(id) : options.retain ? lastDraft : null;
     ED = { id: q?.id || null, lang: q?.lang || 'pine', bars: bars || [], done, baseSec, context:options.context,modal: !options.anchor, anchor:options.anchor || document.activeElement, dirty:!!q?.dirty };
     dlg.querySelector('#cp-sc-name').value = q?.name || '';
-    const textarea=dlg.querySelector('#cp-sc-code'); textarea.value=q?.code||'';textarea.scrollTop=0;textarea.scrollLeft=0;textarea.setSelectionRange(0,0);
+    const textarea=dlg.querySelector('#cp-sc-code'); textarea.value=q?.code||'';textarea.scrollTop=0;textarea.scrollLeft=0;textarea.setSelectionRange(0,0);dlg._help?.help();
     dlg._setLang(ED.lang);dlg._msg('');dlg._resetConsole();
     dlg.querySelector('#cp-sc-h').textContent = 'Pine Editor';dlg.querySelector('[data-sc=account]').hidden=!['macro','owner','fred'].includes(account);
     dlg.querySelector('.sc-publish').hidden=true;
@@ -534,5 +562,5 @@
     addEventListener('hashchange',()=>void viewPublication());
   }
   const pyError = (id) => pyErr.get(id) || '';
-  window.CPS = { rows, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
+  window.CPS = { rows, libraries, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
 })();

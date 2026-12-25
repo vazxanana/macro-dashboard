@@ -6,7 +6,7 @@ export const wants = (url) => url.pathname === '/charts-pro.html' && TOKEN.test(
 export function head(html, origin, token, share) {
   if (!share || !share.name) return html; const t = esc(share.name + ' · shared chart'), set = (h, prop, v) => h.replace(new RegExp(`(<meta (?:property|name)="${prop}" content=")[^"]*`), (m, a) => a + v);
   let h = html.replace(/<title>[^<]*<\/title>/, () => `<title>${t}</title>`);
-  h = set(h, 'og:title', t); h = set(h, 'og:description', 'Open it live on Aureum Charts Pro. Free, no account needed.'); h = set(h, 'og:url', `${origin}/pro?v=${token}`);
+  h = set(h, 'og:title', t); h = set(h, 'og:description', 'Open it live on X Charts. Free, no account needed.'); h = set(h, 'og:url', `${origin}/pro?v=${token}`);
   if (share.pic) for (const p of ['og:image', 'twitter:image']) h = set(h, p, `${origin}/api/chart-state?v=${token}&#38;pic=1`);
   return set(h, 'og:image:alt', t);
 }

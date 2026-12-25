@@ -1,6 +1,7 @@
 // Two browsers of one member, one of another, and a guest: the charts follow the account, nothing drawn is lost, a link shows one view and
 // changes nothing (22 Dec 2026). Uses out/ served on $PORT, the real handler (api/chart-state.js) with a store in memory, made-up candles.
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), A = require('../../api/chart-state.js');
+require('./phone-view.cjs')(chromium);
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, m = new Map(), store = { get: async (p) => (m.has(p) ? JSON.parse(m.get(p)) : null), put: async (p, v) => { m.set(p, JSON.stringify(v)); }, del: async (p) => { m.delete(p); } };
 const SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
 const bars = (q) => { const s = SEC[q.get('tf')] || 3600, n = 500, t1 = Math.floor(Date.now() / 1000 / s) * s; return Array.from({ length: n }, (_, i) => { const p = 3000 + 40 * Math.sin(i / 9); return { time: t1 - (n - 1 - i) * s, open: p, high: p + 5, low: p - 5, close: p + 2, volume: 100 }; }); };

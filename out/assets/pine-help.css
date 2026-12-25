@@ -1,0 +1,15 @@
+/* Suggestions and the help line of the Pine editors (assets/pine-help.js) */
+.pine-pop { position: fixed; inset: auto; margin: 0; padding: 5px; box-sizing: border-box; width: min(430px, calc(100vw - 16px)); max-height: 236px; overflow: auto; border: 1px solid var(--au-line-strong, var(--au-line, #8885)); border-radius: 10px; background: var(--au-solid, Canvas); color: var(--au-ink-1, var(--au-ink, CanvasText)); box-shadow: 0 12px 32px rgba(10, 14, 28, .28); }
+.pine-pop > div { display: flex; align-items: baseline; gap: 10px; padding: 5px 8px; border-radius: 6px; cursor: pointer; font: 500 13px/1.35 var(--sans, Inter, system-ui, sans-serif); }
+.pine-pop b { flex: none; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 12.5px/1.35 "JetBrains Mono", ui-monospace, monospace; }
+.pine-pop span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--au-ink-2, inherit); }
+.pine-pop > div[aria-selected="true"], .pine-pop > div:hover { background: color-mix(in srgb, var(--au-accent, var(--au-primary, #4a7a80)) 20%, transparent); }
+.pine-sig { margin: 6px 0 0; padding: 0 2px; font: 12px/1.5 "JetBrains Mono", ui-monospace, monospace; color: var(--au-ink-2, inherit); overflow-wrap: anywhere; }
+.pine-sig b { color: var(--au-ink-1, var(--au-ink, inherit)); text-decoration: underline; text-underline-offset: 3px; }
+.pine-sig span { margin-left: 10px; font-family: var(--sans, Inter, system-ui, sans-serif); }
+.sc-docked .pine-sig { flex: none; margin: 0; color: #bbc1d1; } .sc-docked .pine-sig b { color: #fff; }
+@media (pointer: coarse) { .pine-pop > div { min-height: 44px; align-items: center; box-sizing: border-box; } .pine-pop { max-height: 188px; } }
+.pine-err { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0 0; font: 500 12.5px/1.4 var(--sans, Inter, system-ui, sans-serif); color: var(--au-ink-1, var(--au-ink, inherit)); overflow-wrap: anywhere; }
+.pine-err:empty { display: none; } .sc-docked .pine-err { flex: none; margin: 0; color: #f3c2c6; }
+.pine-err button { min-height: 28px; padding: 0 10px; border: 1px solid currentColor; border-radius: 7px; background: transparent; color: inherit; font: 600 12px var(--sans, Inter, system-ui, sans-serif); cursor: pointer; } .pine-err button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (pointer: coarse) { .pine-err button { min-height: 44px; } }

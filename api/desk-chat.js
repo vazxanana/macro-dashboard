@@ -15,6 +15,7 @@
 const crypto = require('node:crypto');
 const S = require('./_session.js');
 const LLM = require('./_academy-llm.js');
+const FREE = require('./_free-ai.js');   // the free services, asked when no paid route is set up or it cannot answer
 const ST = require('./_academy-store.js');
 const M = require('./_desk-chat.js');
 const { readFile } = require('./data.js');
@@ -47,10 +48,15 @@ function errText(ans) {
 }
 async function json(p, env, f) { try { const r = await readFile(p, env, f); return r.ok ? JSON.parse(r.buf.toString('utf8')) : null; } catch (e) { return null; } }
 // the desk's own data for the facts: the news wire and the veteran's gold readings (both optional: a missing file is no facts, not an error)
-async function context(env, f, d, nowMs) {
-  const read = d.read || ((p) => json(p, env, f)), [fc, vet] = await Promise.all([read('macro/forecast.json'), read('macro/veteran.json')]);
+// the headlines filed by market (council/market-news.mjs), each once; the dated releases of the next 45 days (council/events.mjs)
+function filed(n) { const m = n && n.markets && typeof n.markets === 'object' ? n.markets : {}, seen = new Set(); return Object.values(m).flat().filter((r) => r && typeof r.title === 'string' && !seen.has(r.title) && seen.add(r.title)); }
+async function upcoming(nowMs) {
+  try { const E = await import('../council/events.mjs'), CC = { US: 'USD', EU: 'EUR', EZ: 'EUR', JP: 'JPY' }; return E.eventsBetween(nowMs / 1000, nowMs / 1000 + 45 * 86400).map((e) => ({ title: e.title, at: new Date(e.t * 1000).toISOString(), country: CC[e.country] || e.country })); } catch (e) { return []; }
+}
+async function context(env, f, d, nowMs, lite) {   // lite: the panel beside a chart (api/desk-facts.js) needs the first two files only
+  const read = d.read || ((p) => json(p, env, f)), [fc, vet, snapshot, rates, us, world, news, events] = await Promise.all([...['macro/forecast.json', 'macro/veteran.json', 'snapshot.json', 'macro/cbrates.json', 'macro/us-economy.json', 'macro/world.json', 'macro/market-news.json'].map((p, i) => (lite && i > 1 ? null : read(p))), lite ? [] : upcoming(nowMs)]);
   const week = vet && vet.outlook && vet.outlook.week && Array.isArray(vet.outlook.week.list) ? vet.outlook.week.list : [];
-  return { day: dayOf(nowMs), press: Array.isArray(fc && fc.press) ? fc.press : [], claims: week.filter((x) => x && x.asset === 'gold') };
+  return { day: dayOf(nowMs), press: [...(Array.isArray(fc && fc.press) ? fc.press : []), ...filed(news)], live: { snapshot, rates, us, world, events }, claims: week.filter((x) => x && x.asset === 'gold') };
 }
 
 async function handle(req, res, d = {}) {
@@ -63,7 +69,7 @@ async function handle(req, res, d = {}) {
     const acct = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env), { cacheMs: 60e3 })))(req);
     if (!acct) return res.status(401).json({ error: 'sign in first' });
     if (acct.u !== 'owner') return res.status(403).json({ error: 'the desk assistant is for the owner for now' });
-    const lim = perDay(env), C = LLM.config(llmEnv(env)), why = off(env) ? 'switched off (DESKCHAT=off)' : LLM.unavailable(C) || (C.stop ? 'stopped (DESKCHAT_LLM_STOP)' : null);
+    const lim = perDay(env), C = LLM.config(llmEnv(env)), why = off(env) ? 'switched off (DESKCHAT=off)' : FREE.unavailable(llmEnv(env), d) || (C.stop ? 'stopped (DESKCHAT_LLM_STOP)' : null);
     if (req.method === 'GET') {
       const cost = await LLM.status({ env: llmEnv(env), store, now: () => nowMs });
       return res.status(200).json({ enabled: !why, reason: why, perDay: lim, leftToday: Math.max(0, lim - used(acct.u, nowMs)),
@@ -81,9 +87,9 @@ async function handle(req, res, d = {}) {
       : res.status(200).json({ state: 'refused', message: 'The answer to this question did not pass the checks, and it is not asked again.', why: old.refused || [] });
     if (used(acct.u, nowMs) >= lim) return res.status(200).json({ state: 'limit', message: `You have asked ${lim} times today: ask again tomorrow (UTC).` });
     count(acct.u, nowMs);
-    const ask = { system: q.system, prompt: q.prompt, cap: 'feature', maxTokens: LLM.featureCap(env.DESKCHAT_LLM_MAX_TOKENS, MAX_OUT), long: true, cacheSystem: true, schema: q.schema, schemaName: 'desk_answer' };
+    const ask = { system: q.system, prompt: q.prompt, cap: 'feature', maxTokens: LLM.featureCap(env.DESKCHAT_LLM_MAX_TOKENS, MAX_OUT), long: true, cacheSystem: true, schema: q.schema, schemaName: 'desk_answer', brisk: true, check: (t) => M.parseAnswer(t, q) };
     const t0 = clock();
-    let ans = await (d.complete || LLM.complete)(ask, { env: llmEnv(env), store, now: d.now, fetch: d.fetch });
+    let ans = await (d.complete || FREE.complete)(ask, { ...d, env: llmEnv(env), store });
     ans = LLM.cutAtCap(ans, 'DESKCHAT_LLM_MAX_TOKENS');
     return res.status(200).json(await finish(ans, { q, h, acct, store, nowMs, ms: ans && ans.ms ? ans.ms : { first: null, total: clock() - t0 } }));
   } catch (e) { return res.status(e && e.status === 503 ? 503 : 500).json({ error: 'the assistant is unavailable' }); }
@@ -93,9 +99,11 @@ async function finish(ans, { q, h, acct, store, nowMs, ms }) {
   if (ans.skipped === 'budget') { const w = ans.scope === 'day' || ans.scope === 'calls' ? 'daily' : ans.scope === 'month' ? 'monthly' : 'total'; return { state: 'budget', scope: ans.scope, message: `The assistant's ${w} budget is used up.` }; }
   if (ans.skipped) return { state: 'error', message: ans.skipped === 'too-long' ? 'Too much to send in one question.' : 'Nothing to ask.' };
   const billed = !!(ans.error && (ans.usage || ans.costEstimated || ans.costUsd > 0));
-  if (ans.error && !billed) return { state: 'error', message: errText(ans), ms };
+  if (ans.error && !billed) return { state: 'error', message: ans.free ? 'The free AI services are busy or used up for now. Try again in a minute.' : errText(ans), ms };
   if (ans.error && ans.partial != null && !ans.cut) return { state: 'error', message: errText(ans), ms };
   const p = billed ? { ok: false, why: [String(ans.error).slice(0, 160)] } : M.parseAnswer(ans.text, q);
+  // a free answer costs nothing: a refused one is not kept, so the same question may be asked again
+  if (ans.free && !p.ok) return { state: 'refused', message: 'The answer did not pass the checks, so it is not shown. Ask again, or put it another way.', why: p.why, ms };
   const row = { h, u: acct.u, at: new Date(nowMs).toISOString(), provider: ans.provider || null, model: ans.model || null, costUsd: ans.costUsd || 0, ...(p.ok ? { answer: p.answer } : { refused: p.why }) };
   await store.update(ANSWERS, { v: 1, rows: [] }, (D) => ({ v: 1, rows: (Array.isArray(D && D.rows) ? D.rows : []).filter((r) => r && r.h !== h).concat(row).slice(-KEEP) }));
   if (p.ok) return { state: 'ok', answer: p.answer, provider: row.provider, model: row.model, cached: !!ans.cached, ms };

@@ -50,7 +50,7 @@ const routes={'/markets':'markets','/macro-desk':'macro-desk','/':'index','/live
   for(const path of Object.keys(routes)){
    console.log('Checking built shell',path);
    await page.setViewportSize({width:1440,height:860});await visit(path);
-   await page.waitForFunction(()=>getComputedStyle(document.body).getPropertyValue('--mx-edge').trim()!=='');
+   await page.waitForFunction(()=>document.body&&getComputedStyle(document.body).getPropertyValue('--mx-edge').trim()!=='');
    if(path==='/markets')await bar.waitFor();
    if(path==='/'){
     await page.locator('header.top .hdr-sw.hz-on').waitFor({state:'attached'});

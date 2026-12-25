@@ -21,7 +21,7 @@ const { chromium } = require('playwright');
 const { fetchRetry, fetched } = require('./shared.cjs');
 const PORT = process.env.PORT || 8766, H = 'http://127.0.0.1:' + PORT;
 const CDATA = 'https://raw.githubusercontent.com/vazxanana/macro-dashboard/council-data/';
-const PAGES = ['/', '/market-structure.html', '/macro-desk.html', '/backtest.html', '/edge-lab.html', '/offline.html', '/charts-pro.html', '/markets.html', '/toolbox.html', '/morning.html', '/challenge.html', '/studio.html'];
+const PAGES = ['/', '/market-structure.html', '/macro-desk.html', '/backtest.html', '/edge-lab.html', '/offline.html', '/charts-pro.html', '/markets.html', '/toolbox.html', '/morning.html', '/email.html', '/challenge.html', '/studio.html'];
 // Inner views a page only draws when they are opened (the Desk's Council panes run their render functions on first show):
 // as the owner, each is opened by its hash on the loaded page and must not throw either. Council → Systems once threw
 // "sn is not defined" there, unseen by a check that only loaded the page.
@@ -59,7 +59,7 @@ async function wire(ctx, account, seen) {
     if (/^\/api\/sounds$/.test(p)) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"sl":null,"tp":null}' });
     if (/^\/api\//.test(p) || p === '/md/stream') return r.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
     if (p === '/md/bars') { const x = await proxy(MD_ORIGIN + p + u.search); return r.fulfill({ status: x.status, contentType: x.type, body: x.body }); }
-    if (p.startsWith('/cdata/')) { seen.push(p.slice(7)); const x = await proxy(CDATA + p.slice(7)); return r.fulfill({ status: x.status, contentType: /\.json$/.test(p) ? 'application/json' : 'text/plain', body: x.body }); }
+    if (p.startsWith('/cdata/')) { const f = p.slice(7), held = seen.held; seen.push(f); held.push(f); const x = await proxy(CDATA + f); if (x.status !== 200) held.splice(held.indexOf(f), 1); return r.fulfill({ status: x.status, contentType: /\.json$/.test(p) ? 'application/json' : 'text/plain', body: x.body }); }
     // vercel.json rewrites
     const m = /^\/macro-dashboard(\/.*)$/.exec(p); if (m) return r.continue({ url: H + m[1] + u.search });
     return r.continue();
@@ -72,13 +72,14 @@ async function wire(ctx, account, seen) {
   const lines = []; let total = 0;
   // the three runs go side by side (own contexts); each opens its pages one after the other
   await Promise.all(runs.map(async ([label, viewport, account, only], ri) => {
-    const pages = only || PAGES, seen = []; total += pages.length;
+    const pages = only || PAGES, seen = []; seen.held = [];   // held: asked for and not failed; the page asks again after a failed read (msData), which is no double
+    total += pages.length;
     const ctx = await b.newContext({ viewport, serviceWorkers: 'block', isMobile: viewport.width < 500, hasTouch: viewport.width < 500 });
     await wire(ctx, account, seen);
     if (only) await ctx.addInitScript(() => { try { localStorage.setItem('ms-guest', '1'); } catch (e) {} });   // "Continue as guest" was chosen before
     for (const [pi, path] of pages.entries()) {
-      const p = await ctx.newPage(), errs = [], calm = calmer(p); seen.length = 0;
-      p.on('framenavigated', (f) => { if (f === p.mainFrame()) seen.length = 0; });   // a reload (the first /api/me answer signs the owner in) is a new load
+      const p = await ctx.newPage(), errs = [], calm = calmer(p); seen.length = 0; seen.held = [];
+      p.on('framenavigated', (f) => { if (f === p.mainFrame()) { seen.length = 0; seen.held = []; } });   // a reload (the first /api/me answer signs the owner in) is a new load
       p.on('console', msg => {
         if (msg.type() === 'error' && /content security policy/i.test(msg.text()) && /script-src|inline script/i.test(msg.text()))
           errs.push('Script blocked by CSP: ' + msg.text().slice(0, 150));
@@ -89,11 +90,11 @@ async function wire(ctx, account, seen) {
       if (res && !res.ok()) errs.push('HTTP ' + res.status());
       await calm();
       if (DESK.includes(path)) {   // council-data while the Desk loads: one request per file, and guests only the allowlist
-        const twice = [...new Set(seen.filter((f, i) => seen.indexOf(f) !== i))]; if (twice.length) errs.push('council-data requested more than once during load: ' + twice.join(', '));
+        const twice = [...new Set(seen.held.filter((f, i) => seen.held.indexOf(f) !== i))]; if (twice.length) errs.push('council-data requested more than once during load: ' + twice.join(', '));
         const leak = account ? [] : [...new Set(seen.filter((f) => !GUEST_OK.includes(f)))]; if (leak.length) errs.push('not signed in, yet asked for: ' + leak.join(', '));
         if (!seen.includes('trades.json')) errs.push('the Desk did not ask for trades.json (the load check saw nothing)');
         // a guest always lands on the guest page with the desk's gold trade (19 Nov 2026: the router once sent guests to a Home they
-        // cannot see, a blank page). 5 Dec 2026: the Desk's Charts view is gone (Charts Pro is the charts), so the guest page stands alone
+        // cannot see, a blank page). 5 Dec 2026: the Desk's Charts view is gone (X Charts is the charts), so the guest page stands alone
         if (only) { const g = await p.waitForFunction(() => document.documentElement.dataset.view === 'guest' && document.getElementById('v-guest').offsetHeight > 0 && !!document.querySelector('#v-guest #g-setup') && document.querySelector('#v-guest .g-charts').getAttribute('href') === '/pro?s=xau', null, { timeout: 15000 }).then(() => true, () => false);
           if (!g) errs.push('a guest did not land on the guest page (view ' + await p.evaluate(() => document.documentElement.dataset.view).catch(() => '?') + ')'); }
       }
@@ -157,14 +158,15 @@ async function wire(ctx, account, seen) {
         .map((a) => `${a.effect.target.tagName.toLowerCase()}${a.effect.target.className && typeof a.effect.target.className === 'string' ? '.' + a.effect.target.className.trim().split(/\s+/)[0] : ''}${a.effect.pseudoElement || ''} ${a.animationName || ''}`)).catch((e) => { errs.push('animation check could not run: ' + e.message.split('\n')[0]); return []; });
       if (spin.length) errs.push('endless repaint animation: ' + [...new Set(spin)].join(', '));
       // against the set width, not innerWidth: a phone browser zooms out to fit a too-wide page, so innerWidth grows with it
-      const wide = viewport.width < 500 && Math.max(w.sw, w.iw) > viewport.width + 1;
+      // Charts Pro alone sets its own width on a phone, 760 px (the full view, 24 Dec 2026)
+      const setW = viewport.width < 500 && path === '/charts-pro.html' ? 760 : viewport.width, wide = viewport.width < 500 && Math.max(w.sw, w.iw) > setW + 1;
       // name what sticks out (elements past the right edge with no clipping ancestor), so a CI failure says where to look
       if (wide) { const who = await ev(p, calm, (W) => { const out = []; for (const e of document.querySelectorAll('body *')) { const b = e.getBoundingClientRect(); if (!b.width || b.right <= W + 1) continue;
           let a = e.parentElement, cut = false; for (; a && a !== document.documentElement; a = a.parentElement) { const o = getComputedStyle(a); if (o.overflowX !== 'visible' || o.position === 'fixed') { cut = true; break; } }
           if (!cut) out.push((e.id ? '#' + e.id : e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : '')) + ' to ' + Math.round(b.right) + ' px'); }
-        return out.slice(0, 6); }, viewport.width).catch(() => []); if (who.length) errs.push('past the edge: ' + who.join(', ')); }
+        return out.slice(0, 6); }, setW).catch(() => []); if (who.length) errs.push('past the edge: ' + who.join(', ')); }
       const ok = !errs.length && !wide;
-      lines[ri * PAGES.length + pi] = `${ok ? 'PASS' : 'FAIL'}  ${label.padEnd(17)} ${path.padEnd(24)}${wide ? ` sideways scroll: ${Math.max(w.sw, w.iw)} px wide at ${viewport.width} px` : ''}${errs.length ? ' errors: ' + errs.join(' | ') : ''}`;
+      lines[ri * PAGES.length + pi] = `${ok ? 'PASS' : 'FAIL'}  ${label.padEnd(17)} ${path.padEnd(24)}${wide ? ` sideways scroll: ${Math.max(w.sw, w.iw)} px wide at ${setW} px` : ''}${errs.length ? ' errors: ' + errs.join(' | ') : ''}`;
       if (!ok) fails.push(label + ' ' + path);
       await p.close();
     }

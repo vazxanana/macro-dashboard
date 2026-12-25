@@ -154,7 +154,7 @@ test('Academy store: a write by another instance within the same second is seen 
 });
 
 test('the user list: every save is a new file, so a changed password or a removed member is read at once by every instance', async () => {
-  SVC = blobService('blob-fake'); const io = { list: fakeBlob.list, fetch: SVC.fetch }, env = { BLOB_READ_WRITE_TOKEN: 'blob-fake' };
+  SVC = blobService('blob-fake'); const io = { list: fakeBlob.list, fetch: SVC.fetch, readFile: async () => ({ ok: false, status: 404 }) }, env = { BLOB_READ_WRITE_TOKEN: 'blob-fake' };   // no first-run list: it was asked of GitHub over the network, whose 503 failed this test (24 Dec 2026)
   const U = require('../api/users.js'), builtIns = { fred: { name: 'Fred', hash: sha('fred-pw'), role: 'reviewer' } };
   const save = async (users) => { const { out, res } = resOf(); await U.handle({ method: 'POST', headers: {}, body: { users, ownerPw: 'x' } }, res, { env, builtIns, deps: { builtIns, blobUsers: () => A.blobUsers(env, io) }, load: async () => (await A.blobUsers(env, io)) || { users: {} } }); return out; };
   // the owner's session, made with a test secret

@@ -932,3 +932,16 @@ Owner: "Keep adding more connections" (decision 74). Nothing on the site changed
 - **TradeLocker**: `tradelocker/AureumTradeLockerBridge.mjs`, on the owner's computer, demo server only. Rows come without names, so the columns are
   read from `/trade/config`; anything missing there stops it. The instrument's size fields are unconfirmed and a missing one means no trade.
 - `ctrader/CouncilBridge.cs` saves under keys with a dot, which cTrader's library says it does not allow. Left alone: the council opens no new trades.
+
+## V3 starts again by itself after a holiday close (25 Dec 2026)
+On 24 Dec gold and the Nasdaq shut early at different times. V3 starts only when both markets' last candles meet, so the hand-over run refused (`model-prewarm-seed-unverified`) and V3 was off from 22:40 UTC, with the markets shut. They meet again once
+both have reopened, but only GitHub's timer would have started it, and that came about five hours apart that day. The job (`.github/workflows/obsidian-v3-demo.yml`) now waits ten minutes on that one refusal and starts again until it is accepted. No trading
+rule, stop or start check changed; every other stop is still a failed run. Test: `tests/obsidian-v3-restart.test.mjs`.
+
+## The Obsidian page is Obsidian X alone, with a strategy log (25 Dec 2026)
+Owner: "remove these from obsidian X" (USD/CHF, S&P 500, EUR/USD, GBP/USD, USD/CAD, AUD/USD), "just keep obsidian X, keep a log of the strategies". Page only (`assets/desk-trades.js`); no order job, demo switch or live account changed.
+- **Owner**: `#obsidian` opens X with no version tabs. The Original, V3, True Obsidian and Evolution open from X's folded **Strategy log** (`#obsidian/original`, `/v3`, `/v5`, `/evolve`; the way back is one button). Their paper
+  records must keep running: X counts the Original's gold, V3 and four True Obsidian rules (`trackerRows`). V2 and V4 are lines in the log. A member still sees the Original and V3 (X is the owner's alone, `api/evolve.js`).
+- **Six markets** (`X_OFF`) count nowhere in X; the log lists each with its trades, result and rules. The sealed archive is unchanged. The others keep the size they had in the full portfolio.
+- **Figures** are now worked out from the trades shown (`xMonths`, `xDrawdown`), where fixed text stood. Drawdown is between daily closes: the archive's five-minute figure belonged to the full portfolio. Choosing markets on the same history is
+  one more in-sample choice, and the page says so. Test: `scripts/obsidian-x-browser.cjs` (CI).

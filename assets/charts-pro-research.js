@@ -1,4 +1,4 @@
-/* Shared by the Charts Pro evidence panel and its local tests. */
+/* Shared by the X Charts evidence panel and its local tests. */
 (function(host,make){
   const api=make();
   if(typeof module==='object'&&module.exports)module.exports=api;
@@ -32,7 +32,7 @@
     return {count:rows.length,elapsed:closed.length,stillOpen:rows.length-closed.length,
       first:rows[0]?.time??null,last:rows.at(-1)?.time??null,lastElapsed:closed.at(-1)?.time??null,breaks,spacing,gaps};
   }
-  function feedSource(src){return src==='OANDA'||src==='Kraken'?src:null;}
+  function feedSource(src){return src==='CNBC'||src==='OANDA'||src==='Kraken'?src:null;}
   function rowTuples(rows){return rows.map(b=>[b.time,b.open,b.high,b.low,b.close,Number.isFinite(b.volume)?b.volume:null]);}
   async function evidence(rows,frame,now,market,requested,reported,replay){
     const bars=rowTuples(capture(rows,frame,now));

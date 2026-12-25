@@ -29,7 +29,7 @@ test('the live account link is a button of the card header', () => {
 
 // 5 Dec 2026 (owner: "Profile needs more organised"): sections, one shown at a time, picked from a menu (tabs on a phone)
 const SECTIONS = { 'ms-pf-s-acc': ['ms-pf-me', 'ms-pf-pw', 'ms-pf-pk', 'ms-pf-bye'], 'ms-pf-s-look': ['ms-pf-look'], 'ms-pf-mine': ['ms-pf-acct', 'ms-pf-tl', 'ms-pf-obb'],
-  'ms-pf-s-msg': ['ms-pf-msg'], 'ms-pf-admin': ['ms-pf-live', 'ms-pf-dset', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp'] };
+  'ms-pf-s-msg': ['ms-pf-msg'], 'ms-pf-admin': ['ms-pf-live', 'ms-pf-dset', 'ms-pf-ai', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp'] };
 const ORDER = Object.keys(SECTIONS);
 const at = (id) => html.indexOf(`id="${id}"`);
 
@@ -64,7 +64,7 @@ test('one spacing scale in the cards; on a phone the menu is a row of tabs', () 
 test('the phone header keeps the photo on the screen: search waits in the palette up to 430 px, the actions never shrink', () => {
   assert.match(html, /@media \(max-width: 430px\) \{\n  \.top-actions #ms-cmdk-btn \{ display: none !important; \}/);
   assert.match(html, /header\.top \.top-actions \{ flex: none; \}/);
-  assert.match(html, /html:root:root body:has\(\.top-actions\) header\.top \.hdr-sw a \{ min-width: 28px;/);
+  assert.match(html, /html:root:root body\[data-desk\] header\.top \.hdr-sw a \{ min-width: 28px;/);
 });
 
 test('side pages on a phone show the main places and Charts; Live and Profile wait for room', () => {

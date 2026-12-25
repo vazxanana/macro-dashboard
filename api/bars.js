@@ -20,6 +20,7 @@ function synth(A, B) {
 module.exports = async (req, res) => {
   const q = req.query || {};
   { const slow = G.hit('bars', G.ipOf(req), PER_MIN, 60e3); if (slow) { res.setHeader('Retry-After', String(slow)); res.setHeader('Cache-Control', 'no-store'); return res.status(429).json({ error: 'too many requests' }); } }
+  if (q.sym === 'nq' || q.sym === 'gc') return require('./_chart-futures')(q, res, TF[q.tf]?.[1]);
   // src=kraken (7 Nov): the exact candles the council trader reads (Kraken OHLC; gold = PAXG), to compare with OANDA
   if (q.src === 'kraken') {
     const KP = Object.assign(Object.create(null), { xau: 'PAXGUSD', btc: 'XBTUSD', eth: 'ETHUSD', sol: 'SOLUSD', xrp: 'XRPUSD', eurusd: 'EURUSD', gbpusd: 'GBPUSD', audusd: 'AUDUSD', usdcad: 'USDCAD', usdchf: 'USDCHF' }), KI = Object.assign(Object.create(null), { '1m': 1, '5m': 5, '15m': 15, '1h': 60, '4h': 240, '1d': 1440, '1w': 10080 });

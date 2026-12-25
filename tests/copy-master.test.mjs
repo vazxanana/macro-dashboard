@@ -34,6 +34,7 @@ function broker() {
         out(T.exec, { ...f, executionType: 2, order: { orderId: oid } }); if (p.timeInForce !== 1) { A.orders.push({ orderId: oid, orderType: 2, limitPrice: p.limitPrice, stopLoss: p.stopLoss, takeProfit: p.takeProfit, tradeData: td }); return; }
         A.positions.push({ positionId: pid, price: B.ask, stopLoss: p.stopLoss, takeProfit: p.takeProfit, tradeData: td }); A.deals.push({ orderId: oid, positionId: pid }); return out(T.exec, { ...f, executionType: 3, order: { orderId: oid }, position: { positionId: pid } }, false); }
       const pos = A.positions.find((x) => x.positionId === p.positionId);
+      if (t === T.change) { const o = A.orders.find((x) => x.orderId === p.orderId); Object.assign(o, { limitPrice: p.limitPrice, stopLoss: p.stopLoss, takeProfit: p.takeProfit }); o.tradeData = { ...o.tradeData, volume: p.volume }; return out(T.exec, { ...f, executionType: 4 }); }
       if (t === T.cancel) { A.orders = A.orders.filter((x) => x.orderId !== p.orderId); return out(T.exec, { ...f, executionType: 5 }); }
       if (t === T.amend) { pos.stopLoss = p.stopLoss; pos.takeProfit = p.takeProfit; return out(T.exec, { ...f, executionType: 4 }); }
       if (t === T.close) { if (p.volume < pos.tradeData.volume) pos.tradeData.volume -= p.volume; else A.positions = A.positions.filter((x) => x !== pos); A.deals.push({ orderId: B.n++, positionId: p.positionId, closePositionDetail: { grossProfit: 1, moneyDigits: 2 } }); return out(T.exec, { ...f, executionType: 3 }); } } };
@@ -66,14 +67,14 @@ test('two timers at once: one works, nothing is copied twice', async () => {
 test('not copied: from before this master, no stop yet, too far from the entry, a market the charts lack; a stop set later is in time', async () => {
   const { B, db, go } = await desk(); B.hand(11, { at: Date.now() - 60e3 }); const late = B.hand(11, { stop: null, target: null }); B.hand(11, { price: 4005, stop: 3995 }); B.hand(11, { symbol: 42 });
   const r = go(700); await wait(250); assert.equal(B.count(T.order), 0); B.move(11, late, { stopLoss: 3990 }); await until(() => held(B, 12).length === 1, 'after its stop'); await r; assert.equal(B.count(T.order), 2);
-  assert.deepEqual((await CM.left(db, Date.now())).map((x) => x.why), ['This market is not on Charts Pro']);
+  assert.deepEqual((await CM.left(db, Date.now())).map((x) => x.why), ['This market is not on X Charts']);
   assert.match(CM.late('buy', 4000, 3990, 4003), /too far/); assert.equal(CM.late('buy', 4000, 3990, 4002), null); assert.match(CM.late('sell', 4000, 3990, 4000), /losing side/);
 });
 test('while a bot is on at the master, its type of order is left alone; a council account copies limit orders only', async () => {
   let x = await desk(); await SW.set(x.db, { key: K(11), accountId: '11', enabled: true, now: 5 }); x.B.hand(11, { type: 1 }); x.B.hand(11, { type: 2, stop: 3991 }); await x.go(400); assert.equal(held(x.B, 12).length, 1); assert.equal(held(x.B, 12)[0].stopLoss, 3991); assert.match((await CM.left(x.db, Date.now()))[0].why, /bot is on/);
   x = await desk({ login: '10152144' }); for (const type of [1, 3, 5]) x.B.hand(11, { type }); await x.go(400); assert.equal(x.B.count(T.order), 0); assert.deepEqual([...await CM.botKinds(x.db, await CM.get(x.db))].sort(), ['market', 'range', 'stop']);
 });
-test('a Charts Pro ticket goes to the master first, is not copied a second time, and closes with the master', async () => {
+test('an X Charts ticket goes to the master first, is not copied a second time, and closes with the master', async () => {
   const { B, db, go } = await desk(), x = { db, WS: B.WS, env: ENV, token: 't', master: K(11), timing: { tries: 4, gap: 5 }, timeout: 300 }, o = { market: 'xau', side: 'buy', kind: 'now', entry: null, stop: 3990, target: 4020, px: 4000.1 }, r = go(900); await wait(80);
   assert.deepEqual((await CT.submit(x, o, 'ticketticket0001', [11, 12, 13].map(K))).map((y) => y.state), ['open', 'open', 'open']); assert.equal(B.sent.filter((m) => m.t === T.order)[0].p.ctidTraderAccountId, 11); await wait(200); assert.equal(B.count(T.order), 3);
   B.shut(11, held(B, 11)[0]); await until(() => !held(B, 12).length && !held(B, 13).length, 'closed'); await r; assert.equal(B.count(T.order), 3);
@@ -82,6 +83,12 @@ test('a Charts Pro ticket goes to the master first, is not copied a second time,
 test('a waiting order: cancelled on the slaves when it goes on the master', async () => {
   const { B, db, go } = await desk(), x = { db, WS: B.WS, env: ENV, token: 't', master: K(11), timing: { tries: 4, gap: 5 }, timeout: 300 }; await CT.submit(x, { market: 'xau', side: 'buy', kind: 'limit', entry: 3995, stop: 3990, target: null, px: 4000.1 }, 'ticketticket0001', [11, 12].map(K)); assert.equal(B.acc[12].orders.length, 1);
   B.acc[11].orders = []; db.q.exec('UPDATE chart_orders SET at=at-20000 WHERE account_key LIKE \'11%\''); db.q.exec('UPDATE copy_master SET since=since-60000'); await go(1800); assert.equal(B.acc[12].orders.length, 0);
+});
+test('a waiting order moved on the master in the app moves on the slaves, sized again; half closed from the chart is not halved twice', async () => {
+  const { B, db, go } = await desk(), x = { db, WS: B.WS, env: ENV, token: 't', master: K(11), timing: { tries: 4, gap: 5 }, timeout: 300 }, o = { market: 'xau', side: 'buy', kind: 'limit', entry: 3995, stop: 3985, target: null, px: 4000.1 }; await CT.submit(x, o, 'ticketticket0001', [11, 12].map(K));
+  db.q.exec('UPDATE copy_master SET since=since-60000'); Object.assign(B.acc[11].orders[0], { limitPrice: 3990, stopLoss: 3970, takeProfit: 4030 }); await go(500); const s = B.acc[12].orders[0]; assert.deepEqual([s.limitPrice, s.stopLoss, s.takeProfit, s.tradeData.volume], [3990, 3970, 4030, 1200]); assert.equal(B.count(T.change), 1);
+  await CT.submit(x, { ...o, kind: 'now', entry: null, stop: 3990, target: 4020 }, 'ticketticket0002', [11, 12].map(K)); const v = held(B, 12)[0].tradeData.volume, r = go(700); await wait(100); await CT.manage(x, { ticket: 'ticketticket0002', act: 'half' }); await CT.manage(x, { ticket: 'ticketticket0002', act: 'edit', stop: 3994, target: 4040 }); await r;
+  assert.equal(held(B, 12)[0].tradeData.volume, v - Math.floor(v / 200) * 100); assert.deepEqual([11, 12].map((id) => [held(B, id)[0].stopLoss, held(B, id)[0].takeProfit]), [[3994, 4040], [3994, 4040]]);
 });
 test('a slave that refuses, is too small, or is switched off does not hold up the others; another master follows only what is new', async () => {
   const { B, db, go } = await desk(); B.fail.add(12); B.hand(11); await go(300); assert.equal(held(B, 12).length, 0); assert.equal(held(B, 13).length, 1); B.fail.clear(); await go(200); assert.equal(held(B, 12).length, 0, 'never tried again');
@@ -92,6 +99,10 @@ test('a slave that refuses, is too small, or is switched off does not hold up th
 test('a lost connection comes back within the same minute; no approval asks for a reconnect and sends nothing', async () => {
   const { B, db, go } = await desk(), r = go(1200); await wait(100); for (const ws of [...B.socks.keys()]) ws.onclose(); await wait(60); B.hand(11); await r; assert.equal(held(B, 12).length, 1);
   assert.deepEqual(await go(100, { token: async () => null }), { off: true }); assert.match((await CM.get(db)).note, /Reconnect/);
+});
+test('a connection lost in the middle of a read is made again too', async () => {
+  const { B, go } = await desk(), send = B.WS.prototype.send; let cut = 0; B.WS.prototype.send = function (t) { if (JSON.parse(t).payloadType === T.book && !cut++) return this.onclose(); return send.call(this, t); };
+  const r = go(1200); await wait(200); assert.equal(cut > 1, true, 'it reads again'); B.hand(11); await r; assert.equal(held(B, 12).length, 1);
 });
 test('order types are read as the bots read them; the timer runs it; the module knows no live server', () => {
   for (const orderType of [1, 2, 3, 5, 6, 'MARKET', 'LIMIT', 'STOP', 'MARKET_RANGE', 9]) for (const slippageInPoints of [0, 5]) assert.equal(CM.kindOf({ orderType, slippageInPoints }), kindOf({ orderType, slippageInPoints }));

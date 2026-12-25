@@ -25,7 +25,7 @@ node scripts/hoist-styles.mjs out/market-structure.html out/index.html
 node scripts/split-desk.mjs out/index.html out/market-structure.html   # long styles and scripts in files of their own (24 Dec 2026)
 cp edge-lab.html backtest.html macro-desk.html out/
 cp live.html tester.html out/
-cp morning.html out/
+cp morning.html email.html out/
 cp markets.html out/
 cp toolbox.html out/
 cp studio.html out/   # live sessions and recordings (23 Dec 2026)
@@ -34,6 +34,7 @@ cp security.txt out/   # RFC 9116, also at /.well-known/security.txt (rewrite in
 node scripts/charts-pro-page.mjs out   # charts-pro.html (/pro) + the Desk's drawing-tool styles (1 Dec 2026)
 node research/edge/build.mjs out
 node scripts/veteran-index.mjs out
+node scripts/search-list.mjs out   # what the companion searches: studies, macro documents, pages (25 Dec 2026)
 node scripts/self-host-fonts.mjs out
 node scripts/pwa.mjs out
 node scripts/charts-pro-page.mjs out --manifest   # /pro installs as an app of its own

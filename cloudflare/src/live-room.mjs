@@ -1,4 +1,4 @@
-// Charts Pro live room (23 Dec 2026, owner: "Do all"): the owner's chart, watched by signed-in members as it moves, with the owner's voice. One room
+// X Charts live room (23 Dec 2026, owner: "Do all"): the owner's chart, watched by signed-in members as it moves, with the owner's voice. One room
 // for the whole site. Only the owner sends: what the chart shows (`view`), the pointer (`cur`), and sound (binary frames of 8-bit mu-law, 16 kHz).
 // Members only listen: `ear` asks for the sound. The room keeps the last view in memory for people who arrive late, and nothing is stored or
 // recorded. Display only: nothing here touches an order, a broker or the desk's own files.

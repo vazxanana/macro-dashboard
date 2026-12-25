@@ -25,6 +25,8 @@ test('Pine versions stay private, preserve ordinary strategies, reject stale sav
  for(const choices of [{clock:'60'},{other:'120'},['120'],{clock:120},{...Object.fromEntries(Array.from({length:41},(_,i)=>['x'+i,'120']))}])
    assert.equal((await post({...selectable,timeframeInputs:choices})).code,400);
  assert.equal((await post({...selectable,source:selectable.source.replace('clock=','// clock=')})).code,400);
+ const set=await post({...create,name:'with settings',inputs:{Fast:3,Longs:true,Kind:'EMA'}});assert.equal(set.code,200);assert.deepEqual(set.body.revisions[0].spec.inputs,{Fast:3,Longs:true,Kind:'EMA'});
+ for(const inputs of [['a'],{a:null},{a:{}},{a:'x'.repeat(257)},'x'])assert.equal((await post({...create,inputs})).code,400);
  assert.equal((await post({...selectable,source:selectable.source+'\nclock := "120"'})).code,400);
  const atBudget='x'.repeat(96*1024-Buffer.byteLength(JSON.stringify({source:''})));
  const large=await post({...create,name:'large original',source:atBudget});assert.equal(large.code,200);

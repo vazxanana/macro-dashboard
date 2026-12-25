@@ -23,6 +23,7 @@ import { Room, Inbox } from './battle-room.mjs';
 import liveDoor from '../../api/live-room.js';
 import { LiveRoom } from './live-room.mjs';
 import studioDoor from '../../api/studio.js';
+import email from '../../api/email.js';
 import { StudioRoom } from './studio-room.mjs';
 import bridge from '../../api/bridge.js';
 import ctraderLink from '../../api/ctrader-link.js';
@@ -59,7 +60,10 @@ import structureAssistant from '../../api/structure-assistant.js';
 import deskChat from '../../api/desk-chat.js';
 import deskFacts from '../../api/desk-facts.js';
 import tradeReview from '../../api/trade-review.js';
+import aiStatus from '../../api/ai-status.js';
+import freeAi from '../../api/_free-ai.js';
 import tradeJournal from '../../api/trade-journal.js';
+import aiTools from '../../api/ai-tools.js';
 import chartState from '../../api/chart-state.js';
 import copyMaster from '../../api/_copy-master.js';
 import * as sharePreview from './share-preview.mjs';
@@ -71,9 +75,9 @@ import { testerCreditFence } from './tester-credit-fence.mjs';
 import './bundled.mjs';   // the files the bridge downloads read from disk on Node, bundled
 
 export const HANDLERS = {
-  bars, battle, 'live-room': liveDoor, studio: studioDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data,
+  bars, battle, 'live-room': liveDoor, studio: studioDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data, email,
   'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey, password, push,
-  profile, tester, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users,
+  profile, tester, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'ai-status': aiStatus, 'ai-tools': aiTools, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users,
 };
 
 // Cron expression (wrangler.jsonc triggers) -> the path Vercel's cron called.
@@ -84,7 +88,7 @@ export const CRONS = { '*/10 * * * *': '/api/edge-analyst?job=scan' };
 // The watchdog kick (18 Nov 2026, items 15 and 31): when the council or the ICT desk is stale, start watchdog.yml, so the
 // "council stopped" alert no longer waits for GitHub's own timer. First in the chain: it is quick and it matters most.
 // The daily-report notice (19 Nov 2026): posts the day's notice once the 06:30 London reports are in (api/daily.js: the AI summary, the bell notice and the email).
-export const CHAINED = { '*/10 * * * *': ['/api/status?job=watchdog', '/api/daily?job=daily', '/api/notify?job=announce', '/api/trade-review?job=review'] };
+export const CHAINED = { '*/10 * * * *': ['/api/status?job=watchdog', '/api/daily?job=daily', '/api/notify?job=announce', '/api/ai-tools?job=quality', '/api/trade-review?job=review'] };
 
 // Sign-up emails (17 Nov 2026): the handler cannot import the Worker's socket module (Node tests load api/), so it is handed in
 // here; the Email Service binding (env.EMAIL, a `send_email` binding) lives on the Worker's env, not process.env, and is handed
@@ -108,11 +112,11 @@ async function api(name, request, url, env, ctx) {
   if (name === 'og') return Response.redirect(new URL('/icons/og-card.png', url).href, 302);
   const h = Object.hasOwn(HANDLERS, name) ? HANDLERS[name] : null;   // its own list only: /api/constructor is a 404, not Object()
   if (h && await tooFast(name, request, env)) return Response.json({ error: 'Too many attempts. Try again in a minute.' }, { status: 429, headers: { 'retry-after': '60', 'cache-control': 'no-store' } });
+  freeAi.use({ ai: env.AI, db: env.STORE_DB });   // the free AI lane: the host's inference and the database that counts it (api/_free-ai.js)
   if (!h) return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: { 'content-type': 'application/json' } });
-  // The generic Workers AI binding has no proof of paid-only operation. Keep uploads and
-  // deterministic text indexing, but do not hand its inference or conversion API to Astraea.
   if (name === 'ctrader-link') return run((req,res)=>ctraderLink.handle(req,res,{demoDb:env.STORE_DB,deps:v3Readiness(env)}),request,url,ctx);
   if (['live-settings', 'demo-settings', 'member-settings', 'evolve'].includes(name)) return run((req, res) => h.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // saved in the site's database
+  if (name === 'ai-tools') return run((req, res) => aiTools.handle(req, res, { page: async (p) => (await env.ASSETS.fetch(new Request(new URL(p, url.origin)))).json() }), request, url, ctx);   // the search list is one of the site's own files
   if (name === 'push') return run((req, res) => push.handle(req, res, { db: env.STORE_DB }), request, url, ctx);
   if (name === 'data') return run((req, res) => data.handle(req, res, { paperStore: env.BACKUP, paperMore: env.STORE_DB ? (bytes) => withPaper(env.STORE_DB, bytes) : null }), request, url, ctx);
   if(name==='tester')return run((req,res)=>tester.handle(req,res,{creditFence:testerCreditFence(env.STORE_DB),providerKeyDb:env.STORE_DB,providerKeySecret:env.ASTRAEA_KEY_VAULT_SECRET}),request,url,ctx);
@@ -161,7 +165,7 @@ export class BattleRoom extends DurableObject {
     this.room.join(id, who);
     return new Response(null, { status: 101, webSocket: client });
   }
-  // the Charts Pro live room (./live-room.mjs): the owner sends, members watch and listen
+  // the X Charts live room (./live-room.mjs): the owner sends, members watch and listen
   live(who) {
     this.liveRoom ||= new LiveRoom({ send: (id, m) => { const ws = this.socks.get(id); if (ws) try { ws.send(m instanceof ArrayBuffer ? m : JSON.stringify(m)); } catch (e) {} },
       close: (id, code, why) => { const ws = this.socks.get(id); this.socks.delete(id); if (ws) try { ws.close(code, why); } catch (e) {} } });
@@ -228,7 +232,7 @@ async function battleInbox(request, env, url) {
 }
 
 async function dispatch(request, env, ctx) {
-  signup.useMail(env && env.EMAIL);
+  signup.useMail(env && env.EMAIL); email.useMail(env && env.EMAIL);
   battle.useRooms(!!(env && env.BATTLE)); liveDoor.useRooms(!!(env && env.BATTLE)); studioDoor.useRooms(!!(env && env.BATTLE));
   const orig = new URL(request.url);
   if (orig.pathname === '/api/battle-ws') return battleWs(request, env, orig);
@@ -269,7 +273,7 @@ const EVERY_MINUTE = '* * * * *';
 function pushIo(env, ctx) {
   const file = async (p) => { const r = await data.readFile(p, process.env); return r.ok ? JSON.parse(r.buf.toString('utf8')) : null; };
   return {
-    bars: async (k, n) => { const q = push.COIN.includes(k) ? 'src=kraken&' : ''; const r = await handle(new Request(`https://cron.internal/api/bars?${q}sym=${k}&tf=1m&n=${n}`, { headers: { 'user-agent': 'cloudflare-cron' } }), env, ctx); return r.ok ? (await r.json()).bars : null; },
+    bars: async (k, n, tf = '1m') => { const q = push.COIN.includes(k) ? 'src=kraken&' : ''; const r = await handle(new Request(`https://cron.internal/api/bars?${q}sym=${k}&tf=${tf}&n=${n}`, { headers: { 'user-agent': 'cloudflare-cron' } }), env, ctx); return r.ok ? (await r.json()).bars : null; },
     notices: () => notify.blobStore(process.env).get(), week: () => file('macro/week-ahead.json'), health: () => file('health.json'),
     users: () => accounts.userList({ blobUsers: () => accounts.blobUsers(process.env) }), tell: (n) => notify.tellOwner(process.env, n),
   };
