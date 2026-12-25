@@ -1648,3 +1648,12 @@ Owner: "On the profile he should be able to change his name, put banner, change 
   under 260 KB, in a record of its own (`profiles/banners/<key>.json`): every page reads `/api/profile`, so that answer holds only the time it was set and `?banner=1` gives the picture. `assets/profile-more.js`. Themes and colours were already under Appearance.
 - **Email**: a section of its own for the owner, Fred and accounts with the owner's access, the same form and script as `/email` (`assets/email.js`, `assets/email.css`); the ids must stay the same in both pages. `api/email.js` still decides who may send and from which address.
 - **Answers** are forwarded by Cloudflare Email Routing, on the account and not in this repository. A forwarding rule can only be made once the receiving person has pressed the link Cloudflare emails them.
+
+## Obsidian Y is drawn with Obsidian X's parts (25 Dec 2026, owner: "fix obsidian Y design and structure to match X")
+- Y (`cloudflare/src/obsidian-y/page.txt`, `replay.txt`) has X's cards in X's order: live chart, open trades, filters, tiles, losing run, backtest, calendar, history, fold-outs. It uses X's own functions through `MS_EDGE_DESKS.kit`
+  (trade card, trade window, dates, prices) and `MS_MOSHA_SOP` (calendar, history), so a change to X reaches Y.
+- `styles()` in `assets/desk-trades.js` copies the Mosha sheet for `#v-obsidiany` too. Without it Y's calendar and buy/sell labels had no style.
+- Calendar and history sit straight in the card, with no box around them: the site's rules for buttons in a card count on that.
+- What only Y has is in the fold-outs under the history: risk, costs and rules; months, equity and drawdown; how it was tested, with the CSV. Results show in percent, R beside them. The figures did not change.
+- Order flow and Refresh are X's only: Y has no flow data, and it is a finished replay.
+- Check: `scripts/obsidian-x-browser.cjs` compares the two pages' cards, calendar, labels and tiles.

@@ -444,7 +444,7 @@
   // the Mosha desk's styles serve these desks too: its sheet is copied once with the view's id in place of #v-mosha
   function styles() { if ($('ms-dk2-css')) return; var src = $('ms-mosha-css'); if (!src) return; var el = document.createElement('style'); el.id = 'ms-dk2-css';
     // one copy for the desks this page has (5 Dec 2026: a copy per desk, present or not, was 444 KB of styles); :is() of ids keeps the specificity
-    var on = Object.keys(DESKS).filter(function (d) { return isReplay(d) || $('v-' + d); }).map(function (d) { return '#v-' + d; }); if (!on.length) return;
+    var on = Object.keys(DESKS).filter(function (d) { return isReplay(d) || $('v-' + d); }).map(function (d) { return '#v-' + d; }); if (!on.length) return; if (on.indexOf('#v-obsidianx') >= 0) on.push('#v-obsidiany');   // Y is drawn with X's parts, so it needs the same sheet (25 Dec 2026)
     el.textContent = (src.tagName === 'LINK' ? Array.from(src.sheet ? src.sheet.cssRules : [], function (r) { return r.cssText; }).join('\n') : src.textContent).replace(/#v-mosha\b/g, on.length === 1 ? on[0] : ':is(' + on.join(', ') + ')');
     el.textContent += '\n:is(' + Object.keys(DESKS).map(function (d) { return '#v-' + d; }).join(', ') + ') #mo-replay :is(#mo-rp-pick, .mo-rp-leg, .mo-rp-leg ~ .ms-note) { display: none; }';   /* the Mosha examples' picker and legend do not belong to another desk's trade */ document.head.appendChild(el); }
   // Keep the original and the verified paper ledger in separate instances of this desk.
@@ -460,18 +460,20 @@
   const pct4 = n => (n > 0 ? '+' : '') + n.toFixed(2) + '%';
   const price4 = (r,n) => grp(n.toFixed(Math.max(3,SOP.ALL[r.market].dec)));
   async function chart4(r,k) {
+    const D=DESKS[k]||{version:'Y'};
     const dlg = document.createElement('dialog');
     dlg.className = 'mo-rp-dlg';
-    dlg.setAttribute('aria-label','V'+DESKS[k].version+' trade chart');
+    dlg.setAttribute('aria-label',(k==='obsidiany'?'Obsidian Y':'V'+D.version)+' trade chart');
     dlg.innerHTML = '<div class="mo-rpd-h"><b></b><button type="button" class="mo-rpd-x">Close</button></div><p class="ms-note"></p><div style="height:clamp(280px,55dvh,610px)"></div>';
-    dlg.querySelector('b').textContent = nm(r)+' · '+word(r.side)+(r.orb?' · NQ 1 min · ':r.barS===60?' · 1 min · ':' · 5 min · ')+(r.status==='open'?'Open paper trade':pct4(r.net));
+    dlg.querySelector('b').textContent = nm(r)+' · '+word(r.side)+(r.tf?' · '+r.tf+' min · ':r.orb?' · NQ 1 min · ':r.barS===60?' · 1 min · ':' · 5 min · ')+(r.status==='open'?r.bars?'Open at cutoff':'Open paper trade':pct4(r.net));
     const note=dlg.querySelector('p'), slot=dlg.lastElementChild;
     note.style.padding='0 12px';
     note.textContent='Entry '+price4(r,r.entry)+' · '+utc(r.t)+(r.status==='open'?'':' · Exit '+price4(r,r.exit)+' · '+utc(r.endT))+' · UTC'+(r.rule?' · '+r.rule:'')+(r.gap?' · Modeled gap exit':'')+(!r.paperGold && !r.v3 && !r.orb && !r.originalGold && r.rule && r.day>='2026-11-14'?' · Proxy prices':'');
     const trades=st(k).trades;
+    if (r.note) note.append(' · '+r.note);
     if (r.sourceTrue) note.append((trades?' · ':' · True Obsidian · ')+r.weight.toFixed(2)+'% exposure');
     if (r.contract) note.append(' · '+r.contract);
-    if (DESKS[k].version==='X' && !r.sourceTrue && !r.v3) note.append(' · Stop '+price4(r,r.initialStop)+(r.target?' · Target '+price4(r,r.target):'')+(r.be?' · Stop to entry '+utc(r.be)+' UTC':''));
+    if ((D.version==='X' || D.version==='Y') && !r.sourceTrue && !r.v3) note.append(' · Stop '+price4(r,r.initialStop)+(r.target?' · Target '+price4(r,r.target):'')+(r.be?' · Stop to entry '+utc(r.be)+' UTC':''));
     if(r.v3)note.append(' · OANDA · Stop '+price4(r,r.initialStop)+(r.target?' · Target '+price4(r,r.target):'')+(r.shared && !trades?' · Also triggered by Original. Counted once at V3 risk.':'')+(r.endT?' · Exit time is the five-minute candle open.':''));
     for (const e of r.adds || []) {
       const line=document.createElement('div');
@@ -486,7 +488,7 @@
     $('v-'+k).append(dlg);
     dlg.showModal();
     try {
-      const bars=r.paperGold?await goldChart(r):await root.msObsidianV4(r.id, DESKS[k].version);
+      const bars=r.bars?r.bars:r.paperGold?await goldChart(r):await root.msObsidianV4(r.id, DESKS[k].version);
       if (!dlg.open) return;
       slot.replaceChildren();
       const css=getComputedStyle(dlg);
@@ -494,13 +496,13 @@
         timeScale:{timeVisible:true,secondsVisible:false},grid:{vertLines:{visible:false},horzLines:{color:'rgba(128,128,128,0.16)'}}});
       const precision=Math.max(3,SOP.ALL[r.market].dec);
       const candles=chart.addCandlestickSeries({priceFormat:{type:'price',precision,minMove:10**-precision},priceLineVisible:false});
-      candles.setData(r.paperGold?bars:bars.map(([i,open,high,low,close])=>({time:(r.barEnd || r.endT)+(i-77)*(r.barS||(r.orb?60:300)),open,high,low,close})));
+      candles.setData(r.paperGold||r.bars?bars:bars.map(([i,open,high,low,close])=>({time:(r.barEnd || r.endT)+(i-77)*(r.barS||(r.orb?60:300)),open,high,low,close})));
       const buy=r.side>0;
-      candles.setMarkers([{time:r.t,position:buy?'belowBar':'aboveBar',shape:buy?'arrowUp':'arrowDown',color:'#3985e6',text:buy?'Buy':'Sell'},
+      candles.setMarkers([{time:r.marks?.[0] ?? r.t,position:buy?'belowBar':'aboveBar',shape:buy?'arrowUp':'arrowDown',color:'#3985e6',text:buy?'Buy':'Sell'},
         ...(r.adds || []).map(e=>({time:e.t,position:buy?'belowBar':'aboveBar',shape:buy?'arrowUp':'arrowDown',color:'#199887',text:'+50%'})),
-        ...(r.status==='open'?[]:[{time:r.endT,position:buy?'aboveBar':'belowBar',shape:'circle',color:'#d39526',text:r.stopped?'Stop':'Exit'}])]);
+        ...(r.status==='open'?[]:[{time:r.marks?.[1] ?? r.endT,position:buy?'aboveBar':'belowBar',shape:'circle',color:'#d39526',text:r.stopped?'Stop':'Exit'}])]);
       if(r.orb) candles.createPriceLine({price:r.rangeHigh,color:'#a18ce5',lineWidth:1,lineStyle:2,title:'OR high'});
-      if(r.v3 || (DESKS[k].version==='X' && r.initialStop)){
+      if(r.v3 || r.bars || (D.version==='X' && r.initialStop)){
         candles.createPriceLine({price:r.initialStop,color:'#cf5151',lineWidth:1,lineStyle:2,title:'SL'});
         if(r.target) candles.createPriceLine({price:r.target,color:'#199887',lineWidth:1,lineStyle:2,title:'TP'});
       }
@@ -701,7 +703,7 @@
       #ov-tabs button{font:600 14px var(--au-font);border:none;border-radius:0;padding:11px 9px;color:var(--au-ink-2);background:none;cursor:pointer}
       @media(max-width:640px){#v-obsidian{grid-template-columns:minmax(0,1fr)}:is(#v-obsidian,#v-eg,#v-msnr) .dk-kind{display:grid;min-width:0;max-width:100%}:is(#v-obsidian,#v-eg,#v-msnr) .dk-kind select{min-width:0;max-width:100%}#ov-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;max-width:calc(100vw - 32px)}#ov-tabs button{flex:none;white-space:nowrap}}
       #ov-tabs button[aria-selected=true]{color:var(--ink);box-shadow:inset 0 -2px var(--accent)}
-      #v-obsidianx select{max-width:min(68vw,360px)} #v-obsidianx .mo-c-time small{white-space:normal;overflow-wrap:anywhere}
+      :is(#v-obsidianx,#v-obsidiany) select{max-width:min(68vw,360px)} :is(#v-obsidianx,#v-obsidiany) .mo-c-time small{white-space:normal;overflow-wrap:anywhere}
       #ov-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     `;
     const tabs = Array.from(controls.children);
@@ -749,6 +751,6 @@
   root.renderEdgeDesk = function (k) { if (!DESKS[k]) return; styles(); if (k === 'obsidian') { mountVersions(); if ($('v-obsidian').classList.contains('ov-active')) return; }   // another version is on screen: the Original's list is not loaded behind it (25 Dec 2026)
     var S = st(k); if (S.state === 'idle' || S.state === 'failed') load(k); else {draw(k); if(k==='obsidianx'||k==='obsidian5')syncGold(true);} };
   var prev = root.renderMosha; root.renderMosha = function () { returnChart(); if (prev) prev.apply(this, arguments); };
-  root.MS_EDGE_DESKS = { rows: liveRows, chart: function (k, id) { if(k==='obsidiany') return $('v-obsidiany')?.paperChart?.(+id); var S = st(k), r = (S.rows || []).concat(S.gold?.open || []).find(function (x) { return x.id === id; }); if (r) chart4(r, k); }, hist: function (k, v) { if (DESKS[k]) st(k).hist = !!v; }, desks: Object.keys(DESKS), state: function (k) { var S = st(k); return { state: S.state, n: S.rows ? S.rows.length : 0 }; } };
+  root.MS_EDGE_DESKS = { kit: { openCard: openCard, chart: chart4, utc: utc, price: price4, pct: pct4, n: fN }, rows: liveRows, chart: function (k, id) { if(k==='obsidiany') return $('v-obsidiany')?.paperChart?.(+id); var S = st(k), r = (S.rows || []).concat(S.gold?.open || []).find(function (x) { return x.id === id; }); if (r) chart4(r, k); }, hist: function (k, v) { if (DESKS[k]) st(k).hist = !!v; }, desks: Object.keys(DESKS), state: function (k) { var S = st(k); return { state: S.state, n: S.rows ? S.rows.length : 0 }; } };
   var cur = document.documentElement.dataset.view; if (DESKS[cur]) root.renderEdgeDesk(cur);
 })(typeof window !== 'undefined' ? window : globalThis);

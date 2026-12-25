@@ -4,50 +4,40 @@
 #v-obsidiany .y-row small{display:block;color:var(--ink-dim)}
 #v-obsidiany .y-parameters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:0 24px}
 #v-obsidiany .y-parameters input{accent-color:var(--accent);width:16px;height:16px}
-#v-obsidiany .y-controls label{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
-#v-obsidiany .y-controls select{max-width:65vw}
+#v-obsidiany .y-controls label{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 #v-obsidiany .y-nums{font-variant-numeric:tabular-nums}
-#v-obsidiany :is(.mut,.y-nums small){color:var(--ink-dim)}
+#v-obsidiany .mut{color:var(--ink-dim)}
 #y-months{display:grid;grid-template-columns:repeat(auto-fit,minmax(79px,1fr));gap:5px;margin:12px 0}
 #y-months button{display:grid;justify-items:center;gap:4px;padding:7px 2px;font-variant-numeric:tabular-nums}
 #v-obsidiany .y-plot{position:relative;max-width:850px;margin:0 auto}
-#v-obsidiany svg{width:100%;display:block}
+#v-obsidiany .y-plot svg{width:100%;display:block}
 #y-tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;top:0;font-size:12px}
-#v-obsidiany #y-detail[open]{display:block!important;max-height:90vh;overflow:auto;width:min(820px,94vw);padding:16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-#y-detail::backdrop{background:#0008}
 #v-obsidiany .y-between{justify-content:space-between}
-#v-obsidiany .mo-c-time small{overflow-wrap:anywhere;white-space:normal}
 #v-obsidiany .y-chart-scroll{overflow-x:auto}
 #y-graph{min-width:510px}
-#y-notes p{color:var(--ink-dim);font-size:13px;line-height:1.6}
 </style>
 <div class="v-head cx-head"><div><h1 class="h-head">Obsidian Y <span class="mo-tag">Paper replay</span></h1><p class="ms-note">Gold, Nasdaq 100 and EUR/USD · Six rules · 2 Jan – 23 Dec 2026 UTC</p></div></div>
 <div class="mo-grid">
-<div class="card mo-wide mo-open-c"><div class="ms-k"><span>Open at cutoff</span><small>23 Dec 2026 · Historical marks</small></div><div id="y-opened"></div></div>
-<div class="card mo-wide">
+<div class="card mo-wide mo-open-c" data-dk="open"><div class="ms-k"><span>Open paper trades</span><small>At the end of the replay, 23 Dec 2026 · not updated since</small></div><ul class="mo-open" id="y-opened"></ul></div>
+<div class="card mo-wide" data-dk="trades">
 <div class="ms-k"><span>Obsidian Y trades</span><small>Historical replay</small></div>
-<p class="ms-note">Closed trades appear on their UTC exit date. Open positions count toward equity and drawdown only.</p>
-<div class="mo-sop-a mo-sop-f y-controls" id="y-markets"></div>
-<div class="mo-sop-a y-controls" id="y-controls"><label>Risk per entry<select class="mo-sop-b" id=y-risk><option>0.10%</option><option>0.25%</option><option>0.50%</option><option selected>0.55%</option><option>0.75%</option><option>1.00%</option></select></label><label>Trading costs<select class="mo-sop-b" id=y-cost><option value=1>Base</option><option value=2>Double</option></select></label><label>Exposure<select class="mo-sop-b" id=y-limit><option>All rules</option><option>One per market</option></select></label><button style="align-self:end" class="mo-sop-b" id="y-reset">Reset</button></div>
-<p class="ms-note mo-sop-st">Returns after modeled costs · Each entry uses the month’s opening balance · December is partial.</p>
+<div class="mo-sop-a ov-review"><p class="ms-note">Replay through 23 Dec 2026. The calendar shows closed trades by UTC exit date. Open trades appear above.</p></div>
+<div class="mo-sop-a mo-sop-f" id="y-markets"></div>
+<p class="ms-note mo-sop-st" id="y-basis"></p>
 <div class="mo-sop-tiles" id="y-stats"></div>
-<p class="ms-note" id="y-exposure"></p>
+<p class="ms-note mo-streak" id="y-streak"></p>
 <p class="ms-note" id="y-summary"></p>
-<details class="mo-sop-more"><summary>Strategy settings and cost comparison</summary>
-<div class="mo-sop-a y-between"><b>Active rules</b><button class="mo-sop-b" id="y-all"></button></div>
+<span id="y-from" hidden></span><span id="y-to" hidden></span>
+<details class="mo-sop-more" id="y-settings"><summary>Risk, costs and rules</summary>
+<div class="mo-sop-a y-controls" id="y-controls"><label>Risk per entry<select class="mo-sop-b" id="y-risk"><option>0.10%</option><option>0.25%</option><option>0.50%</option><option selected>0.55%</option><option>0.75%</option><option>1.00%</option></select></label><label>Trading costs<select class="mo-sop-b" id="y-cost"><option value="1">Base</option><option value="2">Double</option></select></label><label>Exposure<select class="mo-sop-b" id="y-limit"><option>All rules</option><option>One per market</option></select></label><button type="button" class="mo-sop-b" id="y-reset">Reset</button></div>
+<div class="mo-sop-a y-between"><b>Active rules</b><button type="button" class="mo-sop-b" id="y-all"></button></div>
 <div class="y-parameters" id="y-rules"></div><div class="y-parameters" id="y-checks"></div></details>
-<details class="mo-sop-more"><summary>Equity and drawdown</summary>
-<div class="mo-sop-a"><button class="mo-sop-b" id="y-eq">Equity</button><button class="mo-sop-b" id="y-dd">Drawdown</button></div>
+<details class="mo-sop-more"><summary>Months, equity and drawdown</summary>
+<div id="y-months"></div><p class="ms-note" id="y-exposure"></p>
+<div class="mo-sop-a"><button type="button" class="mo-sop-b" id="y-eq">Equity</button><button type="button" class="mo-sop-b" id="y-dd">Drawdown</button></div>
 <p class="ms-note" id="y-legend"></p><div class="y-chart-scroll"><div class="y-plot"><div id="y-graph"></div><div hidden id="y-tip"></div></div></div></details>
-<div id="y-months"></div>
-<div id="y-calendar"></div>
-<div class="mo-sop-a ov-review"><p class="ms-note" id="y-scope" role="status"></p><button class="mo-sop-b" id="y-year">All dates</button></div>
-<details class="mo-sop-more" id="y-history" open><summary id="y-count">Trade history</summary>
-<div class="ct-tw"><table class="ct-t mo-t" aria-label="Obsidian Y trades"><thead><tr><th>Entry time</th><th>Side</th><th class="n">Entry</th><th class="n">Exit / mark</th><th class="n">Risk</th><th>Result</th></tr></thead><tbody id="y-trades"></tbody></table></div>
-<div class="mo-sop-a"><button class="mo-sop-b" id="y-prev">Previous</button><span class="ms-note" id="y-pages"></span><button class="mo-sop-b" id="y-next">Next</button><button class="mo-sop-b" id="y-download">Export CSV</button></div></details>
-<details class="mo-sop-more" id="y-notes"><summary>Research notes &amp; entry rules</summary><div id="y-guide"></div>
-<p><strong>Selection.</strong> The exit lab screened 590,400 settings with January–June for selection, July–October for validation and November–December for review. The shortlist uses results from those periods. Original exits and revised exits are compared on the same closed fills at base costs. This comparison does not reconstruct the original portfolio’s availability for later signals.</p>
-<p><strong>Accounting.</strong> Starting cash is $100,000. Each entry risks a fraction of its entry month’s opening closed balance before fees. R is the initial stop distance. Modeled round-trip costs per unit are 0.30 for gold, 0.00006 for EUR/USD and 0.0054% of Nasdaq entry. Open marks include those costs. Financing, margin limits and execution uncertainty are excluded. The market limit skips overlapping entries, including the exit minute, in the archived sample.</p>
-<p><strong>Replay.</strong> OANDA minute bars, UTC. Stop takes priority on ambiguous bars. Gap stops use the worse open. Breakeven follows a qualifying five-minute close. Time limit is five days. Drawdown compares the running peak with subsequent lows, combining concurrent minute extremes high first. This estimate can overstate simultaneous movement and cannot recover tick order. Minute-close drawdown uses marks only. The chart samples daily closes and daily worst drawdown. Intermediate marks are rounded to 0.001R. December is incomplete. No annualization or live orders.</p></details>
-<dialog id="y-detail" aria-labelledby="y-title"><div class="mo-sop-a y-between"><b id="y-title"></b><button class="mo-sop-b" id="y-close">Close ×</button></div><div id="y-info"></div></dialog>
+<details class="mo-sop-more" id="y-notes"><summary>How Obsidian Y was tested</summary><div id="y-guide"></div>
+<p class="ms-note"><strong>Selection.</strong> The exit lab screened 590,400 settings with January–June for selection, July–October for validation and November–December for review. The shortlist uses results from those periods. Original exits and revised exits are compared on the same closed fills at base costs. This comparison does not reconstruct the original portfolio’s availability for later signals.</p>
+<p class="ms-note"><strong>Accounting.</strong> Starting cash is $100,000. Each entry risks a fraction of its entry month’s opening closed balance before fees. R is the initial stop distance. Modeled round-trip costs per unit are 0.30 for gold, 0.00006 for EUR/USD and 0.0054% of Nasdaq entry. Open marks include those costs. Financing, margin limits and execution uncertainty are excluded. The market limit skips overlapping entries, including the exit minute, in the archived sample.</p>
+<p class="ms-note"><strong>Replay.</strong> OANDA minute bars, UTC. Stop takes priority on ambiguous bars. Gap stops use the worse open. Breakeven follows a qualifying five-minute close. Time limit is five days. Drawdown compares the running peak with subsequent lows, combining concurrent minute extremes high first. This estimate can overstate simultaneous movement and cannot recover tick order. Minute-close drawdown uses marks only. The chart samples daily closes and daily worst drawdown. Intermediate marks are rounded to 0.001R. December is incomplete. No annualization or live orders.</p><div class="mo-sop-a"><button type="button" class="mo-sop-b" id="y-download">Export the trades as CSV</button></div></details>
 </div></div>
