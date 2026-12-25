@@ -12,7 +12,7 @@ const bars=Array.from({length:180},(_,i)=>({time:t+i*900,open:100+i/10,high:101+
  try{
   async function fixture(account){
    const p=await browser.newPage({viewport:{width:1366,height:950},serviceWorkers:'block'});p.setDefaultTimeout(11000);
-   const audit={runs:0,writes:[],errors:[]};let tester=false;
+   const audit={runs:0,writes:[],errors:[]};
    p.on('pageerror',e=>audit.errors.push(e.message));
    await p.addInitScript(()=>localStorage.setItem('cp-state',JSON.stringify({n:1,cells:[{k:'nas100',tf:'15m'}]})));
    await p.route('**/*',async r=>{
@@ -20,7 +20,6 @@ const bars=Array.from({length:180},(_,i)=>({time:t+i*900,open:100+i/10,high:101+
     if(u.origin!==origin)return r.abort();
     const page=path==='/tester'?'tester.html':path==='/pro'?'charts-pro.html':null;
     if(page){
-     tester=page==='tester.html';
      const html=fs.readFileSync('out/'+page,'utf8');
      return r.fulfill({body:html,headers:{'Content-Security-Policy':scriptPolicy(page,html)},contentType:'text/html'});
     }
@@ -29,7 +28,8 @@ const bars=Array.from({length:180},(_,i)=>({time:t+i*900,open:100+i/10,high:101+
      const body=r.request().postDataJSON();if(body?.action)audit.writes.push(body.action);
      return r.fulfill({json:{strategies:[],chats:[],files:[]}});
     }
-    if(path==='/md/bars'){if(tester)audit.runs++;return r.fulfill({json:{bars}});}
+    // the chart page being left can still ask for a price while the tester opens: only the tester's own requests are a run
+    if(path==='/md/bars'){if(new URL(r.request().frame().url()).pathname==='/tester')audit.runs++;return r.fulfill({json:{bars}});}
     if(/^\/assets\/[\w.-]+$/.test(path)&&fs.existsSync('out'+path))return r.fulfill({path:'out'+path});
     if(path.startsWith('/api/'))return r.fulfill({json:{}});
     return r.fulfill({status:204});

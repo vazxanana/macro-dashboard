@@ -19,8 +19,8 @@ test('the page loads the asset after the desks\' card code, and every desk view 
   }
   // the borrowed replay slot of desk-trades.js stays as it was: the live chart makes its own host
   assert.equal(page.split('<div class="mo-wide" data-dk="chart"></div>').length - 1, 3);   // eg, msnr and Obsidian (the council's desk since 4 Dec 2026)
-  assert.equal(Object.keys(L.DESKS).join(), 'mosha,eg,msnr,lyriac,nq2,obsidianx,obsidian3,obsidian2,obsidian,dom');   // X (25 Dec 2026) reads the list on its page, no file; V2 and V3 live inside the permissioned Obsidian view.
-  assert.deepEqual(Object.values(L.DESKS).map((d) => d.file), ['mosha/desk.json', 'eg/desk.json', 'msnr/desk.json', 'lyriac/desk.json', 'nq2/desk.json', undefined, 'obsidian/v3.json', 'obsidian/v2.json', 'obsidian/desk.json', 'dom/desk.json']);
+  assert.equal(Object.keys(L.DESKS).join(), 'mosha,eg,msnr,lyriac,nq2,obsidiany,obsidianx,obsidian3,obsidian2,obsidian,dom');   // X and Y (25 Dec 2026) read the list on its page, no file; V2 and V3 live inside the permissioned Obsidian view.
+  assert.deepEqual(Object.values(L.DESKS).map((d) => d.file), ['mosha/desk.json', 'eg/desk.json', 'msnr/desk.json', 'lyriac/desk.json', 'nq2/desk.json', undefined, undefined, 'obsidian/v3.json', 'obsidian/v2.json', 'obsidian/desk.json', 'dom/desk.json']);
 });
 
 test('the asset parses, runs in Node without a page, and is display only', () => {

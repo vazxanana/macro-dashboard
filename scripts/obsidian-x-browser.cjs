@@ -56,13 +56,19 @@ const chartOpens=async(p,view)=>{const dot=p.locator(view+' .dl-card .dl-dot:not
     assert.equal(await y.locator('#y-risk').inputValue(),'0.55%');
     assert.match(await y.locator('#y-stats').innerText(),/724\.87%/);
     assert.equal(await x.isVisible(),false);
-    await y.locator('.mo-cal-d.up').first().click();
-    await y.locator('tbody button').first().click();
-    await y.locator('#y-detail[open]').waitFor();
-    await y.locator('#y-close').click();
-    await y.locator('#y-year').click();
+    // Y looks like X (owner, 25 Dec 2026): the same cards in the same order, the same calendar, labels and trade window
+    await chartOpens(p,'#v-obsidiany');
+    const look=v=>p.evaluate(v=>{const q=s=>document.querySelector(v+' '+s),css=(s,...k)=>{const c=getComputedStyle(q(s));return k.map(n=>c[n]);},seen=e=>e.getClientRects().length>0;return {
+      cards:[...q('.mo-grid').children].filter(e=>seen(e)&&e.childElementCount).map(e=>e.className),day:css('.mo-cal-d.up','borderTopColor','borderRadius','borderTopWidth','padding'),empty:css('.mo-cal-d:not(.up,.dn,.today)','borderTopColor','backgroundColor'),tile:css('.mo-sop-tile','backgroundColor','borderRadius'),
+      chip:css('.mo-t .chip','borderRadius','padding','fontSize'),head:q('[data-dk="open"] .ms-k span').textContent,sum:css('[data-hist] summary','fontSize','fontWeight'),order:['.mo-sop-f','.mo-sop-tiles','.mo-streak','.mo-cal','[data-hist]','.mo-sop-more'].map(s=>q('[data-dk="trades"] '+s).getBoundingClientRect().top)};},v);
+    const Y=await look('#v-obsidiany');assert.deepEqual(Y.order,Y.order.slice().sort((a,b2)=>a-b2),'X\'s order');await y.locator('[data-dk="open"] .oc-b').first().waitFor();
+    assert.match(await y.locator('.mo-t tbody tr').first().innerText(),/\d Dec, \d\d:\d\d UTC[\s\S]*(buy|sell)[\s\S]*%[\s\S]*ended/);assert.equal(await y.locator('.mo-t tbody tr').count(),30);await y.locator('#y-more').click();assert.equal(await y.locator('.mo-t tbody tr').count(),130);
+    const totals=await y.locator('#y-stats').innerText();await y.locator('.mo-cal-d.up').first().click();assert.match(await y.locator('#y-scope').innerText(),/Closed on 2026-12-/);assert.ok(await y.locator('.mo-t tbody tr').count()<30);assert.equal(await y.locator('#y-stats').innerText(),totals);await y.locator('#y-year').click();assert.equal(await y.locator('.mo-t tbody tr').count(),30);
+    await y.locator('#y-settings summary').click();await y.locator('#y-cost').selectOption('2');assert.notEqual(await y.locator('#y-stats').innerText(),totals);await y.locator('#y-reset').click();assert.equal(await y.locator('#y-stats').innerText(),totals);
+    assert.doesNotMatch(await y.innerText(),/undefined|NaN/);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no sideways scroll');
+    if(process.env.SHOTS)await y.screenshot({path:process.env.SHOTS+'/y-'+w+'.png'});
     await y.locator('a[href="#obsidian"]').click();
-    await x.locator('.mo-sop-tiles').waitFor();
+    await x.locator('.mo-sop-tiles').waitFor();const X=await look('#v-obsidianx');for(const k of ['cards','day','empty','tile','chip','head','sum'])assert.deepEqual(Y[k],X[k],'Y matches X: '+k);
     const chips=(await x.locator('[data-dk-mk]').allInnerTexts()).join(' | ');assert.doesNotMatch(chips,/USD\/CHF|S&P|EUR\/USD|GBP\/USD|USD\/CAD|AUD\/USD/);assert.match(chips,/All markets \(270\)/);
     assert.doesNotMatch(await x.locator('[data-dk-kind-sel]').innerText(),/Cut rule/);
     const days=new Map();for(const r of records)if(!cutM.includes(r.market)){const d=new Date(r.endT*1000).toISOString().slice(0,10);days.set(d,(days.get(d)||0)+r.net);}
