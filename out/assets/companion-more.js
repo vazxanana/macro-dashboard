@@ -82,7 +82,7 @@ function mount(H){
  }
  // ---- why it moved: the hour of the last day that moved most, and what came out around it ----
  async function why(about){
-  const k=window.AureumPetDesk?.marketIn?.(about)||null;if(!k)return null;
+  const k=window.AureumPetDesk?.marketIn?.(about.toLowerCase())||null;if(!k)return null;
   const bars=(await H.candles(k,'1h',24)||[]).filter(b=>b&&b.open>0&&Number.isFinite(b.close));if(bars.length<3)return {text:'I couldn’t read that market’s candles just now. Try again in a moment.'};
   const b=biggest(bars),pct=100*(b.close/b.open-1),name=window.AureumPetDesk?.called?.(k)||k.toUpperCase(),at=new Date(b.time*1000),hour=at.toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'});
   const j=await call({do:'why',k,label:name,from:b.time,to:b.time+3600,pct});const items=j.items||[];
@@ -92,7 +92,7 @@ function mount(H){
  async function ask(q){
   const m=match(q);if(!m||!can.find)return false;
   if(m.do==='see'){if(!can.see)return false;const shot=own();if(shot)see(shot.canvas,'',shot.chart);else{H.said(q);H.reply('Show me the picture: press the picture button beside the box, or paste one into it.');}return true;}
-  if(m.do==='why'&&!window.AureumPetDesk?.marketIn?.(m.about))return false;
+  if(m.do==='why'&&!window.AureumPetDesk?.marketIn?.(m.about.toLowerCase()))return false;
   H.said(q);H.working(true);say(m.do==='find'?'Searching…':'Looking at what came out…');let r;
   try{r=m.do==='find'?await find(m.q):await why(m.about);}catch(e){r={text:e.message};}
   if(!H.alive())return true;const row=H.reply(r.text);

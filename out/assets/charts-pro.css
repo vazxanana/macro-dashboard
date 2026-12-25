@@ -1298,7 +1298,7 @@ html:root:not([data-theme="dark"]) body.cp .ms-favbar .fav-glide { background:#f
 
 /* X Charts drawing families. These use the shared drawing engine's original
    controls, rather than separate drawing state or a hidden copy of the chart. */
-#cp-rail [data-draw-family] { display:none; }
+#cp-rail :is([data-draw-family],[data-draw-all]) { display:none; }
 .cp-pop:is(.draw-flyout,.drawp) .cp-draw-list { display:grid; gap:2px; padding:2px 0 4px; }
 .cp-pop:is(.draw-flyout,.drawp) .cp-draw-row { display:grid; grid-template-columns:minmax(0,1fr) 36px; gap:3px; align-items:center; }
 .cp-pop:is(.draw-flyout,.drawp) .cp-draw-pick { display:grid; grid-template-columns:22px minmax(0,1fr) auto; gap:9px; align-items:center; padding:0 8px; text-align:left; min-height:36px; }
@@ -1321,7 +1321,7 @@ html:root:not([data-theme="dark"]) body.cp .ms-favbar .fav-glide { background:#f
   .cp-pop.drawp :is(.cp-draw-pick,.cp-draw-star,.cp-draw-section summary) { min-height:44px; }
   .cp-pop.drawp kbd { display:none; }
 }
-@media (min-width:701px) and (pointer:fine) {
+@media (min-width:701px) {
   #cp-rail[data-draw-families] { width:49px; padding:6px 4px; box-sizing:border-box; }
   :root[data-theme="dark"] #cp-rail[data-draw-families] { background:#101217; }
   :root[data-theme="dark"] .cp-pop.draw-flyout { background:#181b22; border-color:#303540; }
@@ -1781,3 +1781,62 @@ body[data-tiles="open"] .cp-pp { display: none; } html[data-pp-on] body[data-til
 /* a phone in the full view (24 Dec 2026): the companion stands beside the drawing rail, clear of its "more tools" arrow and of the time scale, and the chat button, as in the phone view, is not drawn over the bottom bar */
 @media (min-width: 701px) { html[data-pview="full"] body.cp #aureumCompanion { left: 72px; } html[data-pview="full"] body.cp #aureumCompanion:not([style*="bottom"]) { bottom: 104px; } html[data-pview="full"] #mx-chat-fab { display: none; } }
 .cx-wl { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .cx-wl li { line-height: 1.45; } .cx-wl .on { font-weight: 600; } .cx-wl time { font-variant-numeric: tabular-nums; opacity: .75; } .cx-wl a { color: inherit; } .cx-wl small { opacity: .75; font-weight: 400; }
+
+/* The sheet of every drawing tool, and the full view of an upright phone at a finger's size (25 Dec 2026, owner: "more phone compatible but keep the
+   quality ... list the tools organised"). The page is drawn 760 px wide there, so --pz (charts-pro.html) is how much to enlarge for real size. */
+.cp-pop.drawp { padding-bottom: 0; }
+.cp-draw-top { position: sticky; top: 0; z-index: 3; margin: 0 -2px; padding: 0 2px 6px; background: var(--au-solid, var(--au-surface-solid, var(--au-bg))); }
+.cp-pop.drawp .cp-draw-find { width: 100%; height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--au-line); border-radius: 10px; background: transparent; color: var(--au-ink-1); font: 500 16px/1 var(--cp-font); }
+.cp-draw-tabs { position: relative; display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; } .cp-draw-tabs::-webkit-scrollbar { display: none; }
+.cp-pop.drawp .cp-draw-tabs button { flex: none; min-height: 40px; padding: 0 12px; border-radius: 999px; background: var(--au-surface-2); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+html:root body.cp #cp-pop.drawp:not(#cpk) .cp-draw-tabs button[aria-pressed="true"] { background: var(--au-ink-1); color: var(--au-solid, var(--au-surface-solid, #fff)); }
+.cp-pop.drawp .cp-draw-section { margin: 0; } .cp-pop.drawp :is(.cp-draw-section, .cp-draw-quick) h4 { display: flex; align-items: center; margin: 12px 6px 4px; font-size: 12.5px; color: var(--au-ink-2); }
+.cp-pop.drawp .cp-draw-body { min-height: 180px; } .cp-pop.drawp .cp-draw-section .cp-draw-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; }
+.cp-pop.drawp .cp-draw-section .cp-draw-pick { font-size: 13.5px; line-height: 1.2; padding: 4px 2px 4px 8px; } .cp-pop.drawp .cp-draw-section .cp-draw-row { grid-template-columns: minmax(0, 1fr) 40px; gap: 0; }
+.cp-pop.drawp .cp-draw-quick > div { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 4px; }
+.cp-pop.drawp .cp-draw-quick button { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px 0 9px; border-radius: 10px; background: var(--au-surface-2); font-size: 13px; }
+.cp-pop.drawp .cp-draw-quick svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.cp-pop.drawp .g.cp-draw-ctl { position: sticky; bottom: 0; z-index: 3; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 8px -2px 0; padding: 6px 2px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--au-line); background: var(--au-solid, var(--au-surface-solid, var(--au-bg))); }
+.cp-pop.drawp .g.cp-draw-ctl button { min-width: 0; min-height: 52px; gap: 4px; padding: 6px 2px; font-size: 12px; line-height: 1.15; background: transparent; } .cp-pop.drawp .cp-draw-ctl button:disabled { opacity: .4; } .cp-pop.drawp .cp-draw-ctl button[aria-pressed="true"] { color: var(--au-accent); }
+@media (max-width: 700px) { #cp-pop.drawp { padding-bottom: 0; } .cp-draw-top { top: -22px; padding-top: 4px; } }
+@media (min-width: 701px) and (pointer: coarse) { #cp-rail[data-draw-families] { width: 54px; } #cp-rail[data-draw-families] #ms-dr-bar > button { width: 44px !important; height: 44px !important; } .cp-pop.draw-flyout :is(.cp-draw-pick, .cp-draw-star) { min-height: 44px; } }
+
+html[data-pup] { --pk: calc(var(--pz, 1.95) * .9); }
+html[data-pup] body.cp :is(.cp-bar, .cp-st) { zoom: calc(var(--pz, 1.95) * .82); }
+html[data-pup] #cp-rail { zoom: calc(var(--pz, 1.95) * .88); }
+html[data-pup] body.cp .cp-bar { padding: 2px 3px; gap: 0; } html[data-pup] body.cp .cp-bar > :is(#cp-b-sym, #cp-b-tf, #cp-px, .sep) { display: none; }   /* the market and its timeframe stand on the chart itself */
+html[data-pup] body.cp .cp-bar .cp-b { padding: 0 6px; font-size: 14px; } html[data-pup] body.cp .cp-bar .cp-acct-b { min-width: 42px; } html[data-pup] body.cp .cp-bar .cp-b.ic { width: 42px; min-width: 42px; padding: 0; }
+html[data-pup] body.cp .cp-st { padding: 1px 4px; gap: 0; } html[data-pup] body.cp .cp-st :is(#cp-st-clock, .cp-st-feed, .cp-st-day) { display: none; } html[data-pup] body.cp .cp-st button { padding: 0 7px; font-size: 12.5px; }
+html[data-pup] #cp-rail[data-draw-families] { width: 44px; padding: 4px 0; } html[data-pup] #cp-rail[data-draw-families] #ms-dr-bar { gap: 1px; }
+html[data-pup] #cp-rail[data-draw-families] #ms-dr-bar > button { width: 40px !important; height: 40px !important; } html[data-pup] #cp-rail[data-draw-families] #ms-dr-bar > [data-draw-all] { display: grid; place-items: center; }
+html[data-pup] #cp-rail[data-draw-families] #ms-dr-bar > :is([data-draw-all], [data-draw-family]) > svg { width: 22px; height: 22px; }
+html[data-pup] .cp-ch { zoom: calc(var(--pz, 1.95) * .78); right: 72px; } html[data-pup] .cp-ch .cp-sym span { display: none; } html[data-pup] .cp-favs { gap: 0; } html[data-pup] .cp-favs button { padding: 0 5px; min-height: 36px; } html[data-pup] .cp-ch .cp-sym, html[data-pup] .cp-ch .cp-tf { padding: 0 7px; } html[data-pup] .cp-ch { gap: 3px; }
+/* every menu is a sheet from the bottom, at real size */
+html[data-pup] body.cp:has(.cp-pop:not([hidden])) .cp-shade { display: block; position: fixed; inset: 0; z-index: 58; background: rgba(0, 0, 0, .38); }
+html[data-pup] body.cp #cp-pop:not(#cpk):not(#cpl) { zoom: var(--pk); left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto; min-width: 0; max-width: none; max-height: 78% !important; box-sizing: border-box; border-radius: 18px 18px 0 0; border-width: 1px 0 0; overscroll-behavior: contain; }
+html[data-pup] body.cp #cp-pop:not(#cpk).drawp { padding-bottom: 0; } html[data-pup] #cp-pop .mk-cols { grid-template-columns: minmax(0, 1fr); } html[data-pup] #cp-pop .mk-c + .mk-c { border-left: 0; padding-left: 0; }
+html[data-pup] body.cp .cp-pal { zoom: var(--pk); } html[data-pup] body.cp .cp-pal-c { width: calc(100% - 16px); max-width: none; }
+html[data-pup] body.cp .cp-wl { zoom: calc(var(--pz, 1.95) * .8); }
+/* the drawing layer's floating parts: pinned at real size (their own place is reckoned in the small page's pixels) */
+html[data-pup] body.cp :is(#ms-dhint, #ms-dsel, #ms-dset, #ms-cmenu, #ms-dlist, #ms-tpl) { zoom: var(--pk); transform: none !important; left: 8px !important; right: 8px !important; width: auto !important; max-width: none !important; box-sizing: border-box; }
+html[data-pup] body.cp #ms-dhint { top: 76px; left: 62px !important; } html[data-pup] body.cp #ms-dhint span { flex: 1; min-width: 0; }
+html[data-pup] body.cp #ms-dsel { top: auto !important; bottom: 60px; justify-content: center; } html[data-pup] body.cp #ms-dsel [data-grip] { display: none; }
+html[data-pup] body.cp :is(#ms-dset, #ms-cmenu, #ms-dlist, #ms-tpl) { top: auto !important; bottom: 8px !important; max-height: 72% !important; overflow: auto; }
+html[data-pup] #ms-toasts, html[data-pup] :is(#cp-note, #ms-dr-note) { font-size: 22px; }
+html[data-pup] .cp-new { zoom: var(--pk); left: 54px; bottom: 58px; }
+html:root[data-pup] body.cp .cp-il { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; } html:root[data-pup] body.cp .cp-il > div { flex: none; gap: 5px; padding: 5px 8px; } html:root[data-pup] body.cp .cp-il > div :is(.eye, .gear) { display: none; }   /* one line of indicators, as the phone view has; Indicators has their settings */
+html[data-pup] body.cp .cp-wl { width: 350px; max-width: calc(100% - 20px); }
+html[data-pup] body.cp .cp-acct-m { zoom: var(--pk); top: 54px; } html[data-pup] body.cp .cp-acct-m :is(a, button) { min-height: 44px; }
+html[data-pup] .cp-rp { zoom: calc(var(--pz, 1.95) * .82); left: 6px; right: auto; transform: none; width: auto; max-width: calc(100% - 12px); box-sizing: border-box; flex-wrap: wrap; bottom: 34px; }
+html[data-pup] body.cp:has(.cp-rp:not([hidden])) .cp-note:not(:empty) { bottom: 330px; } html[data-pup] body.cp:has(.cp-rp:not([hidden])) .cp-note2:not(:empty) { bottom: 430px; }
+html[data-pup] .cp-rps.pick span { font-size: 21px; padding: 8px 14px; }
+html[data-pup] .cp-lvt :is(span, s) { font-size: 19px; line-height: 22px; } html[data-pup] .cp-lvt .lp { height: 31px; font-size: 19px; line-height: 31px; }
+html[data-pup] #ms-dset .ret-fib-levels { grid-template-columns: minmax(0, 1fr); } html[data-pup] body.cp:has(#ms-dsel:not([hidden])) .ms-favbar { visibility: hidden; }
+html[data-pup] .cp-grid:is([data-n="2"], [data-n="3"]) { grid-template: none / minmax(0, 1fr) !important; grid-auto-rows: minmax(0, 1fr); } html[data-pup] .cp-grid:is([data-n="2"], [data-n="3"]) .cp-cell:nth-child(n) { grid-area: auto; }   /* a phone is tall: charts stand above one another */
+html[data-pup] .cp-grid[data-n="4"] :is(.cp-favs, .cp-cd, .cp-lg, .cp-il) { display: none; } html[data-pup] .cp-grid:not([data-n="1"]) .cp-il { display: none; }
+html[data-pup] body.cp dialog[open]:not(#cpk) { zoom: calc(var(--pz, 1.95) * .8); width: calc(100% - 16px); max-width: none; max-height: 94%; }
+html[data-pup] body.cp .cp-trade:not(#cpk) { zoom: var(--pk); top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 60%; border-radius: 16px 16px 0 0; }
+html:root[data-pup] body.cp .ms-favbar { --fav-size: 76px; } html:root[data-pup] body.cp .ms-favbar svg { width: 36px; height: 36px; }
+html[data-pup] .cp-tip { font-size: 21px; }
+html[data-pup] .cp-grid:not([data-n="1"]) .cp-ch :is(.cp-cd, .cp-solo span) { display: none; } html[data-pup] #ms-dset .ret-fib-level { grid-template-columns: 22px minmax(0, 1fr) 44px; }
+html[data-pup][data-pview="full"] body.cp #aureumCompanion { left: calc(var(--pz, 1.95) * .88 * 46px + 14px); } html[data-pup][data-pview="full"] body.cp #aureumCompanion:not([style*="bottom"]) { bottom: 124px; }
