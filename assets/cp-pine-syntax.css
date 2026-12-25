@@ -42,3 +42,5 @@
   #pineLab .native-code.pine-syntax #pineSource#pineSource { position:relative; }
   #pineLab .native-code.pine-syntax #pineSource::selection { color:transparent;background:rgba(114,150,246,.38); }
 }
+/* code is code at every width: the phone styles gave the field the page's text font, and its line numbers another pitch */
+html:root:root:root body[data-astraea-native] #app #toolWorkArea #pineLab .native-code :is(#pineSource, #pineLineGutter) { font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace!important; line-height:1.65!important; }

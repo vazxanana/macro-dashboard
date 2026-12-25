@@ -4632,6 +4632,7 @@ async function auditSignals(run,bars,options={}){
     var padding=(parseFloat(style.paddingTop)||0)+(parseFloat(style.paddingBottom)||0);
     var measured=(pineEditor.scrollHeight-padding)/pineLines;
     pineLH=pineEditor.scrollHeight>pineEditor.clientHeight&&Math.abs(measured-nominal)<.5?measured:nominal;
+    if(pineGutter.dataset.s!==style.fontSize){pineGutter.dataset.s=style.fontSize;pineGutter.style.setProperty('font-size',style.fontSize,'important');}
     pineWindow=Math.min(120,Math.max(3,Math.ceil(pineEditor.clientHeight/pineLH)+2));
     paintPineGutter();
   }

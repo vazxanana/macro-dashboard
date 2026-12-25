@@ -1421,7 +1421,7 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/astraea-hydrogen.css?v=359346128a">
 <link rel="stylesheet" href="/assets/astraea-glass.css?v=207e8ec9cb">
 <link rel="stylesheet" href="/assets/pine-help.css?v=0c756175ff">
-<link rel="stylesheet" href="/assets/cp-pine-syntax.css?v=76e3a64643">
+<link rel="stylesheet" href="/assets/cp-pine-syntax.css?v=f4ed075cb4">
 <script src="/assets/astraea-private-review.js?v=10ef217bca"></script>
 <script src="/assets/astraea-chart-context.js?v=1e65e8eebc"></script>
 <script src="/assets/astraea-execution-review.js?v=1c2b635699"></script>
@@ -4658,6 +4658,7 @@ async function auditSignals(run,bars,options={}){
     var padding=(parseFloat(style.paddingTop)||0)+(parseFloat(style.paddingBottom)||0);
     var measured=(pineEditor.scrollHeight-padding)/pineLines;
     pineLH=pineEditor.scrollHeight>pineEditor.clientHeight&&Math.abs(measured-nominal)<.5?measured:nominal;
+    if(pineGutter.dataset.s!==style.fontSize){pineGutter.dataset.s=style.fontSize;pineGutter.style.setProperty('font-size',style.fontSize,'important');}
     pineWindow=Math.min(120,Math.max(3,Math.ceil(pineEditor.clientHeight/pineLH)+2));
     paintPineGutter();
   }
