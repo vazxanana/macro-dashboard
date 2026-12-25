@@ -547,7 +547,7 @@
     const line=(label,l)=>{ const sum=l.reduce((a,r)=>a+r.net,0), avg=l.length?sum/l.length:0; return '<tr><td><b>'+label+'</b></td><td class="n">'+fN(l.length)+'</td><td class="n">'+(l.length?Math.round(100*l.filter(r=>r.net>0).length/l.length)+'%':'—')+'</td><td class="n '+(avg>=0?'pos':'neg')+'">'+(l.length?(avg>0?'+':'')+avg.toFixed(3)+'%':'—')+'</td><td class="n '+(sum>=0?'pos':'neg')+'">'+(l.length?pct4(sum):'—')+'</td></tr>'; };
     return '<div class="ov-flow"><div class="ms-k"><span>Order flow on gold</span><small>read to '+utc(S.flowData.start+(S.flowData.n-1)*300)+'</small></div>'+
       '<div class="mo-sop-a mo-sop-f">'+b('all','Every trade',rows.length)+b('with','With the flow',W.length)+b('against','Against the flow',A.length)+'</div>'+
-      '<div class="ct-tw"><table class="ct-t ov-log" aria-label="Gold trades with and against the order flow"><thead><tr><th>Gold trades</th><th class="n">Trades</th><th class="n">In profit</th><th class="n">Average</th><th class="n">Summed</th></tr></thead><tbody>'+line('With',W)+line('Against',A)+'</tbody></table></div>'+
+      '<div class="ct-tw"><table class="ct-t ov-log" aria-label="Gold trades with and against the order flow"><thead><tr><th>Flow</th><th class="n">Trades</th><th class="n">Won</th><th class="n">Average</th><th class="n">Total</th></tr></thead><tbody>'+line('With',W)+line('Against',A)+'</tbody></table></div>'+
       '<p class="ms-note">With the flow = in the hour before the entry, buyers of a gold token traded more than sellers on a buy, or less on a sell. Shown only: X takes the same trades either way. A test on one gold rule since 2020 leaned towards trades with the flow without proving it (t 1.2). Futures order flow is paid data, so the Nasdaq has no reading.'+(none?' '+fN(none)+' gold trades have no reading.':'')+'</p></div>';
   }
 
@@ -646,6 +646,7 @@
       #ov-tabs[hidden],#ov-back[hidden]{display:none!important}
       #ov-back{margin:12px 0}#ov-back a,.ov-log a{display:inline-flex;align-items:center;min-height:32px;text-decoration:none}@media(pointer:coarse){#ov-back a,.ov-log a{min-height:44px}}
       .ov-log td{vertical-align:top;white-space:normal;text-align:left}.ov-log small{display:block}
+      .ov-flow{margin:14px 0}@media(max-width:640px){#v-obsidianx .ov-flow :is(th,td){padding-left:6px;padding-right:6px;font-size:13px}#v-obsidianx .ov-flow table{min-width:0;width:100%}}
       #ov-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0;border-bottom:1px solid var(--line)}
       #ov-tabs button{font:600 14px var(--au-font);border:none;border-radius:0;padding:11px 9px;color:var(--au-ink-2);background:none;cursor:pointer}
       @media(max-width:640px){#v-obsidian{grid-template-columns:minmax(0,1fr)}:is(#v-obsidian,#v-eg,#v-msnr) .dk-kind{display:grid;min-width:0;max-width:100%}:is(#v-obsidian,#v-eg,#v-msnr) .dk-kind select{min-width:0;max-width:100%}#ov-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;max-width:calc(100vw - 32px)}#ov-tabs button{flex:none;white-space:nowrap}}
