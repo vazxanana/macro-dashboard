@@ -2049,3 +2049,18 @@ One tap on Talk (the greeting, or the round button in the field) opens the micro
   secrets on the site, `PET_VOICE_KEY` (a key limited to text to speech) and `PET_VOICE_MODEL` (the service's id of its fast conversation model); without them nothing changes. Characters are counted before each call:
   10,000 a day and 250,000 a month for all three together (`PET_VOICE_DAY`, `PET_VOICE_MONTH`), about half of the plan's credits. A refusal, a spent day or a slow answer falls back to the device's voice for the rest of the
   talk. The spoken words leave for the service, so the talk says so on screen, and one tap goes back to the device's own voice. Members always have the device's voice.
+
+## A trading session with the pet (25 Dec 2026, owner: "do it and publish")
+`assets/companion-session.js`: "start my session", or the button under Mute and End in the live talk. By voice or typed. He only talks: nothing in the file places, sizes, changes or closes a trade.
+- **Start**: gold, yesterday's range, the next dollar news, then the question for the limits ("three trades, stop at two percent, half a percent a trade"; "same as yesterday"; "no limits"). They can be changed at any time.
+- **Before a trade**: "I want to buy gold, stop five dollars, target fifteen" gets the reward against the risk, the size for the account, two reasons against it (`AureumPetDesk.against`) and the count so far. Without a stop he asks for one.
+  In a session "buy gold, stop 5" is enough; outside one it has to be said as an intention. A trade check is spoken to its end, unlike other long answers.
+- **During**: he reads the person's own open trades (`/api/ctrader-link` `live`, or `obsidian-v3-all` for the owner's level), read only. He says once each: a new trade and its number, no stop, a bigger size or a new trade right after a loss, near the stop
+  (80% of the way) or target, closed, 75% and 100% of the loss limit, yesterday's high or low reached, news ten minutes away.
+- **A bot's trade is never the person's**: the stream marks a position that carries a label at the broker (`bot`, `api/_ct-live.js`); the label itself is not sent. Orders from X Charts and by hand carry none.
+- Results are percent of the account at the start, never money, because his words may go to the voice service. Live and demo, and two currencies, are never added together: the worse one is said. The result of a closed trade is the last one
+  seen, so it is "about". An account that could not be read closes nothing.
+- One tab watches (`navigator.locks`; the tab with the talk takes over), so nothing is said twice. The session is kept on the device for 14 hours (`aureum.pet.session.v1:<name>`) and goes on across pages. **A page of the site has to be open.**
+- In a session three quiet minutes do not end the talk: the microphone goes off and he stays. It opens again when he speaks up, or with Unmute. A microphone the person muted stays muted.
+- **End**: "end my session" sums up the day and asks how it felt; the words go into the journal on each of the day's closed trades, below what is already written there.
+- Checks: `tests/companion-session.test.mjs`, `scripts/audit/companion-session.cjs` (CI).

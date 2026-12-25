@@ -61,7 +61,8 @@ function breath(list,max=300){
 // ---- did the microphone only hear the pet itself? most of its words are the ones just said ----
 const words=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z0-9]+/g)||[];
 function echo(heard,said){
- const h=words(heard);if(h.length<3)return false;const s=new Set(words(said));return h.filter(w=>s.has(w)).length/h.length>=.75;
+ const h=words(heard),o=words(said);if(h.length<3)return false;const s=new Set(o),two=new Set(o.map((w,i)=>w+' '+o[i+1]));
+ return h.filter(w=>s.has(w)).length/h.length>=.75&&h.slice(1).filter((w,i)=>two.has(h[i]+' '+w)).length/(h.length-1)>=.5;   // and in his order: a long answer holds most small words
 }
 // ---- the words that steer the talk itself ----
 function command(text){
@@ -112,7 +113,7 @@ const HELLO=['I’m here. What’s on your mind?','Hey. I’m listening.','Go ah
 
 // H: {root,panel,chat,form,hello,name,face(),voice(),ask(q),stop(),busy(),alive(),toggle(on)}
 function mount(H){
- let state='off',ctx=null,stream=null,node=null,lock=null,muted=false,ear=null,frames=[],before=[],length=0,held='',turn=0,said='',left=[],last=[],queue=[],playing=false,hum=0,idle=0,wait=0,fill=0,level=0,own=0,part=0,pending=0,more=0,halves=null,paused=null,saying='',asked='',thought=false,deaf=false,oneWay=false,cutIn=false,loading=0,best=null,bestOff=false,body=null,helloAt=0;
+ let state='off',ctx=null,stream=null,node=null,lock=null,muted=false,dozing=false,ear=null,frames=[],before=[],length=0,held='',turn=0,said='',left=[],last=[],queue=[],playing=false,hum=0,idle=0,wait=0,fill=0,level=0,own=0,part=0,pending=0,more=0,halves=null,paused=null,saying='',asked='',thought=false,deaf=false,oneWay=false,cutIn=false,loading=0,best=null,bestOff=false,body=null,helloAt=0;
  const talk=el('button','ac-talk');talk.type='button';talk.hidden=true;talk.innerHTML=WAVE;talk.append(el('span','','Talk'));talk.title='Talk with '+H.name;talk.setAttribute('aria-label','Start a live talk with '+H.name);
  const first=el('button','ac-talk-first');first.type='button';first.hidden=true;first.innerHTML=WAVE;first.append(el('span','','Talk with '+H.name));
  // the call: a face, one line that says what is happening, what was heard and said, and three plain controls. It stands in the chat, and beside the pet while the chat is closed
@@ -120,17 +121,20 @@ function mount(H){
  const face=el('button','ac-live-face');face.type='button';face.setAttribute('aria-label','Interrupt '+H.name);face.innerHTML=H.face();
  const lines=el('div','ac-live-lines'),line=el('b','ac-live-state'),cap=el('p','ac-live-cap');line.setAttribute('role','status');lines.append(line,cap);
  const mute=el('button','ac-live-mute'),end=el('button','ac-live-end'),again=el('button','ac-live-start','Carry on talking'),chatOpen=el('button','ac-live-open'),keys=el('div','ac-live-keys');for(const b of [mute,end,again,chatOpen])b.type='button';chatOpen.innerHTML=svg('<path d="M5 5h14v10H10l-5 4z"/>');chatOpen.append(el('span','','Chat'));chatOpen.title='Open the chat';again.hidden=true;end.innerHTML=END;end.append(el('span','','End'));keys.append(again,mute,chatOpen,end);
- const note=el('small','ac-live-note',NOTE);const nat=el('button','ac-live-voice');nat.type='button';nat.hidden=true;box.append(face,lines,keys,nat,note);H.form.append(talk);H.hello.append(first);H.root.append(box);
+ const note=el('small','ac-live-note',NOTE);const nat=el('button','ac-live-voice');nat.type='button';nat.hidden=true;const sess=el('button','ac-live-session');sess.type='button';const mine=()=>{const s=H.session;sess.hidden=!s;if(s)sess.textContent=s.on()?'Session: '+s.line()+' · End it':'Start a trading session';};sess.onclick=()=>{const s=H.session;if(!s||H.busy())return;hush();paused=null;H.ask(s.on()?'End my session':'Start my session');};box.append(face,lines,keys,sess,nat,note);H.form.append(talk);H.hello.append(first);H.root.append(box);
  const place=()=>{if(state==='off')return;const open=!H.panel.hidden;box.dataset.small=String(!open);if(open){if(box.parentNode!==H.chat)H.chat.prepend(box);}else if(box.parentNode!==H.root)H.root.append(box);};
  new MutationObserver(place).observe(H.panel,{attributes:true,attributeFilter:['hidden']});
  const NAME={starting:'Opening the microphone…',listening:'Listening',hearing:'I’m hearing you',writing:'Got it…',thinking:'Thinking…',speaking:'Speaking',muted:'Microphone off',waiting:'Talk paused'};
  function set(s,text){
   state=s;H.root.dataset.live=s==='off'?'':s;if(s==='off')delete H.root.dataset.live;H.panel.toggleAttribute('data-live',s!=='off');box.hidden=s==='off';talk.setAttribute('aria-pressed',String(s!=='off'));
   line.textContent=text||NAME[s]||'';again.hidden=s!=='waiting';mute.hidden=s==='waiting'||s==='starting';mute.innerHTML=muted?OFF:MIC;mute.append(el('span','',muted?'Unmute':'Mute'));mute.setAttribute('aria-pressed',String(muted));face.disabled=!['speaking','thinking'].includes(s);
-  body?.look?.();place();
+  mine();body?.look?.();place();
  }
  const on=()=>!['off','waiting'].includes(state),caption=t=>{cap.textContent=t||'';};
- const rest=()=>{if(!on())return;ear?.rest();frames=[];length=0;set(muted?'muted':'listening');clearTimeout(idle);idle=setTimeout(()=>finish('I stopped listening after three quiet minutes.'),IDLE);};
+ const rest=()=>{if(!on())return;ear?.rest();frames=[];length=0;set(muted?'muted':'listening');clearTimeout(idle);idle=setTimeout(()=>{if(H.session?.on())doze();else finish('I stopped listening after three quiet minutes.');},IDLE);}
+ // in a trading session a quiet hour is normal: the microphone goes off, he stays, and it opens again when he speaks up or on a tap
+ const hears=v=>{muted=!v;stream?.getAudioTracks().forEach(t=>{t.enabled=v;});box.style.setProperty('--lv','0');};
+ function doze(){if(dozing||muted||state!=='listening')return;dozing=true;hears(false);clearTimeout(idle);set('muted','With you, microphone off');caption('I speak up when something happens. Tap Unmute to talk.');};
  // ---- speaking ----
  function hush(){turn++;queue=[];playing=false;clearTimeout(wait);clearTimeout(fill);clearTimeout(hum);saying='';best?.quiet();H.voice()?.quiet();}
  // one sentence, by the studio voice while it is there, else by the device's own
@@ -150,7 +154,7 @@ function mount(H){
  function say(list){clearTimeout(hum);queue.push(...list);if(!playing)next();}
  // every answer the chat writes comes through here while the talk is on
  function reply(text){
-  if(!on()||deaf)return;clearTimeout(fill);const all=spoken(text);if(!all.length)return;const b=breath(all);last=b.now;left=b.rest;said=(said+' '+b.now.join(' ')).slice(-900);
+  if(!on()||deaf)return;if(dozing){dozing=false;hears(true);}clearTimeout(fill);const all=spoken(text);if(!all.length)return;const b=H.session?.whole(text)?{now:all,rest:[]}:breath(all);last=b.now;left=b.rest;said=(said+' '+b.now.join(' ')).slice(-900);
   const list=left.length?b.now.concat('The rest is on the screen. Say “go on” to hear it.'):b.now;
   if(state==='hearing'||state==='writing'){paused=(paused||[]).concat(list);return;}   // never over the person: said afterwards, or dropped if they moved on
   say(list);
@@ -174,7 +178,7 @@ function mount(H){
  function decide(over,sure){
   const text=held;clearTimeout(more);
   if(!text){carry();return;}
-  if(echo(text,said)){held='';if(over&&++own>1)oneWay=true;carry();return;}   // it heard itself: after the second time it no longer listens while it speaks (a tap still stops it)
+  if((over||!H.session?.waiting())&&echo(text,said)){held='';if(over&&++own>1)oneWay=true;carry();return;}   // it heard itself: after the second time it no longer listens while it speaks (a tap still stops it)
   if(paused?.length&&nod(text)&&!(paused.length===1&&/\?$/.test(paused[0]))){held='';carry();return;}   // "yeah", "right": they are listening, not taking the word
   if(!sure&&open(text)){set('listening','Go on…');caption('“'+text+'”');more=setTimeout(()=>{if(on()&&held&&!pending&&!ear?.speaking())decide(over,true);},1300);return;}
   held='';note.hidden=true;const added=asked&&(H.busy()||paused)&&thought&&!command(text)?asked+' '+text:text;paused=null;hush();answer(added,turn);
@@ -234,7 +238,7 @@ function mount(H){
  const store=k=>{try{return localStorage.getItem(k);}catch{return null;}};nat.onclick=()=>natural(true);
  // ---- the call ----
  async function start(quietly){
-  if(on()||!H.alive())return;muted=false;oneWay=false;own=0;part++;halves=null;pending=0;paused=null;asked='';thought=deaf=false;held='';said='';left=[];last=[];queue=[];ear=hearer();note.hidden=false;caption('');set('starting');wear();
+  if(on()||!H.alive())return;muted=dozing=false;oneWay=false;own=0;part++;halves=null;pending=0;paused=null;asked='';thought=deaf=false;held='';said='';left=[];last=[];queue=[];ear=hearer();note.hidden=false;caption('');set('starting');wear();
   // the voice has to be woken inside the tap itself, or a phone keeps it silent
   bestOff=false;if(!quietly)H.voice()?.wake?.();if(fine()){best.wake();WAIT.concat('Talk soon.').forEach(t=>best.ahead(t,rate()));}
   try{ctx=new (window.AudioContext||window.webkitAudioContext)();const awake=ctx.resume();
@@ -249,7 +253,7 @@ function mount(H){
    set('off');H.status(e?.name==='NotAllowedError'?'The microphone is blocked. Allow it for this site in your browser, then press Talk again.':e?.name==='NotFoundError'?'I found no microphone on this device.':'The microphone could not be opened. Close other apps that use it and try again.');return;
   }
   navigator.wakeLock?.request?.('screen').then(l=>{if(on())lock=l;else l.release();}).catch(()=>{});
-  natural();if(quietly){rest();return;}
+  H.session?.lead();natural();if(quietly){rest();return;}
   const h=HELLO[helloAt%HELLO.length],first=helloAt++?'':H.greet?.()||'',list=first?spoken(first).concat('What’s on your mind?'):[h];said=list.join(' ');last=list;say(list);
  }
  function close(){stream?.getTracks().forEach(t=>t.stop());stream=null;if(node){node.port.onmessage=null;node.disconnect();node=null;}ctx?.close().catch(()=>{});ctx=null;lock?.release?.().catch(()=>{});lock=null;}
@@ -262,7 +266,7 @@ function mount(H){
   try{body=window.AureumMolecule(face,{ink:H.root.dataset.petSkin==='ink',size:132,zoom:1.24,tint:H.tint?.(),read:()=>({mood:state==='thinking'||state==='writing'?'thinking':state==='hearing'?'curious':state==='muted'||state==='waiting'?'sleeping':'idle',quiet:H.root.dataset.petMotion==='quiet'}),lost:()=>{body=null;face.dataset.drawn='';}});if(body)face.dataset.drawn='yes';}catch{body=null;}
  }
  talk.onclick=first.onclick=()=>{if(on())finish();else start();};again.onclick=()=>start();end.onclick=()=>finish();
- mute.onclick=()=>{muted=!muted;stream?.getAudioTracks().forEach(t=>{t.enabled=!muted;});box.style.setProperty('--lv','0');if(['listening','hearing','muted'].includes(state))rest();else set(state);};
+ mute.onclick=()=>{dozing=false;hears(muted);if(['listening','hearing','muted'].includes(state))rest();else set(state);};
  face.onclick=async()=>{if(!['speaking','thinking'].includes(state))return;hush();asked='';paused=null;if(H.busy())await free();if(on())rest();};
  // Esc stops him, as a tap on his face does; the page's own Esc is left alone the rest of the time
  const esc=e=>{if(e.key==='Escape'&&['speaking','thinking'].includes(state)){e.preventDefault();e.stopImmediatePropagation();face.onclick();}};addEventListener('keydown',esc,true);
@@ -278,7 +282,7 @@ function mount(H){
  return {
   // shown only where it can work: speech is switched on for this account and the browser has a microphone
   offer(can){const ok=!!(can&&can.hear&&navigator.mediaDevices?.getUserMedia&&window.AudioWorkletNode);talk.hidden=first.hidden=!ok;H.form.toggleAttribute('data-talk',ok);H.panel.toggleAttribute('data-talk',ok);if(ok&&can.say&&!best)best=studio(H.root.dataset.companion||'pet',WAIT.concat('Talk soon.','How is this?'));},
-  on,reply,resume,tell(t){if(on()&&['listening','speaking'].includes(state))reply(t);},end:()=>finish(),dispose(){removeEventListener('pagehide',away);removeEventListener('keydown',esc,true);finish();best?.close();box.remove();}
+  on,reply,resume,mine,tell(t){if(on()&&['listening','speaking'].includes(state))reply(t);},end:()=>finish(),dispose(){removeEventListener('pagehide',away);removeEventListener('keydown',esc,true);finish();best?.close();box.remove();}
  };
 }
 root.AureumCompanionLive={mount,...pure};
