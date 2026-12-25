@@ -1,6 +1,6 @@
 # Robustness audit: which edges hold up?
 
-Generated 2026-12-25T11:14:33.164Z by `node research/robustness.mjs <council-data>`. Paper research only: no trading rule, config or tracker was changed. The owner decides on every flag below.
+Generated 2026-12-25T14:01:46.671Z by `node research/robustness.mjs <council-data>`. Paper research only: no trading rule, config or tracker was changed. The owner decides on every flag below.
 
 ## Short answer
 
@@ -58,7 +58,7 @@ Generated 2026-12-25T11:14:33.164Z by `node research/robustness.mjs <council-dat
 | Scalp live rule, 2018-26 HistData | shadow | 14083 | −0.201 (t -14.09) | −0.229 (t -9.00, n 4532) | – | −0.228 to −0.173* | −0.267 / −0.334 | – | N 1112: p 1.000, DSR 0.00 | **not proven** |
 | Swing D1 ADX band 19.4-29.2 | shadow (paper sleeve) | 278 | +0.156 (t 1.65) | +0.290 (t 1.46, n 67) | – | −0.030 to +0.341* | +0.143 / +0.130 | – | N 722: p 1.000, DSR 0.06 | **fragile** |
 | Coach promotions, forward record | Coach rule (proposals to the owner) | 11 | +0.191 (t 0.25) | +1.075 (t 0.70, n 5) | – | −1.064 to +1.883 | +0.139 / +0.087 | 7.6R | N 32: p 1.000, DSR 0.02 | **not proven** |
-| Coach-stats session / D1 / stop toggles | Coach rule changes (applied automatically) | 47 changes | – | – | – | – | – | – | – | **not proven** |
+| Coach-stats session / D1 / stop toggles | Coach rule changes (applied automatically) | 48 changes | – | – | – | – | – | – | – | **not proven** |
 
 `*` normal approximation from a research summary (no trade list in council-data); its IS/OOS columns are that study's own split, not 60/40.
 
@@ -96,7 +96,7 @@ Generated 2026-12-25T11:14:33.164Z by `node research/robustness.mjs <council-dat
 - **Scalp live rule, 2018-26 HistData** (shadow; claim: research/edge/regime baseline (IS 2018-23 / OOS 2024-26 split of that study); source: `research/edge/regime/RESULT.md (summary only)`): **not proven**. out-of-sample −0.229 a trade; CI entirely below 0 (−0.228 to −0.173); −0.334 a trade at 2x costs; fails Bonferroni for N=1112 (needs t 3.92, has -14.09).
 - **Swing D1 ADX band 19.4-29.2** (shadow (paper sleeve); claim: OOS 2024-26 +0.290R a trade over 67 (t 1.46); +0.277 at 1.5x cost; source: `research/edge/regime/proposal.md (summary only)`): **fragile**. out-of-sample t 1.46 < 2; CI includes 0 (−0.030 to +0.341); fails Bonferroni for N=722 (needs t 3.81, has 1.65).
 - **Coach promotions, forward record** (Coach rule (proposals to the owner); claim: promote: n>=100, +0.10R, both halves positive in the 30-day replay; source: `research/backtest-150d-clean.json, walk-forward 30-day look-back / 7-day hold`): **not proven**. only 11 trades (needs 30+). 1 promotions in the walk; the 30-day windows that triggered them showed +0.340R a trade, the next 7 days gave +0.191R.
-- **Coach-stats session / D1 / stop toggles** (Coach rule changes (applied automatically); claim: 47 automatic rule changes; source: `config.json history (coach-stats, coach-backtest)`): **not proven**. median evidence 11.5 trades; 21 of 30 cite fewer than 30; 14 topics changed 2+ times (6 at most). 17 topics, 14 of them changed more than once.
+- **Coach-stats session / D1 / stop toggles** (Coach rule changes (applied automatically); claim: 48 automatic rule changes; source: `config.json history (coach-stats, coach-backtest)`): **not proven**. median evidence 11.5 trades; 21 of 30 cite fewer than 30; 14 topics changed 2+ times (6 at most). 17 topics, 14 of them changed more than once.
 
 ## Method
 
