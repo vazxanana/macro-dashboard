@@ -2031,3 +2031,21 @@ Owner: "do all but dont merge or deploy", to a list of eight improvements. All f
 - Tried on 25 Dec 2026 with the real models: speech in Portuguese, pictures in 4 to 5 s, search, three journal reads, six moves, three morning summaries, the nightly test 8 of 8. Not tried: this computer's own AI, which needs a real Chrome. What the checks do not catch: a wrong word about a right figure.
   Tests: `tests/ai-tools.test.mjs`.
 - **What the companion may do is asked at its first opening** (`open()` in `assets/companion-more.js`), once a page, not on every page load; a failed read is tried again at the next opening.
+
+## Live talk with the pet (25 Dec 2026, owner: "focus on the pet, i want to have live conversation with him")
+One tap on Talk (the greeting, or the round button in the field) opens the microphone and it stays open like a call: `assets/companion-live.js`, `assets/companion-ear.js` (the microphone at 16 kHz).
+- **Ears**: `hearer` finds where a sentence starts and ends on the device (it learns the room's noise). Only finished sentences go out, as WAV, to `/api/ai-tools` `hear` with `live: true`. A sentence costs about 2 of the
+  day's 8,000 free units; it is booked by its length and not as one of the day's AI answers (`_free-ai.js`, `book` n 0).
+  Each person has 80 live sentences a day (the team 400), counted apart from their questions; the site's daily limit in units stands over all of it. A pause for breath that cuts a sentence in two is mended before anything is answered.
+- **Mind**: the pet's usual `ask()`, so the desk's figures, tasks on the charts, alerts and plain talk all work by voice. `aloud` tells the model that its words are read out. After 2.6 s he says he is looking.
+- **Mouth**: the device's own voice or the neural pack (`voice.aloud`), sentence by sentence, never a voice that sends the words elsewhere. `spoken` turns figures into words. Long answers stop after one breath: "go on" says the rest.
+  The host's own voices were left out: at their price about 15 to 30 replies would use up the free day.
+- **Turns**: speak over him, tap his face or press Esc and he stops. A cough, his own echo or a "yeah" (`nod`) does not take the word: he says the cut-off sentence again and goes on. A sentence that plainly
+  has not ended (`open`: "what is the price of") is waited for. What is added while he thinks joins the question. An answer never starts over the person. If the microphone hears him twice, he stops listening while he speaks. "Stop", "say that again", "goodbye" steer the talk. Three quiet minutes end it.
+- With the chat closed the talk goes on in a small bar, so the page stays in view. A command that opens another page carries the talk over; where the browser wants a tap first, the bar asks for it.
+- Needs `FREE_AI_HEAR_MODEL` and the AI companion switched on for the account; without them no button shows. Checks: `tests/companion-live.test.mjs`, `scripts/audit/companion-live.cjs`.
+- "Use a more natural voice" fetches the free neural pack once (120 MB); later talks use it by themselves while it is still stored. "Slower" and "faster" change the pace. A soft tick says a sentence was heard.
+- **Studio voice** (owner: "use eleven labs plugin"): for the owner, Fred and Macro the sentences are spoken by ElevenLabs from the owner's own plan (`api/_pet-voice.js`), one stock voice for each pet. It needs two
+  secrets on the site, `PET_VOICE_KEY` (a key limited to text to speech) and `PET_VOICE_MODEL` (the service's id of its fast conversation model); without them nothing changes. Characters are counted before each call:
+  10,000 a day and 250,000 a month for all three together (`PET_VOICE_DAY`, `PET_VOICE_MONTH`), about half of the plan's credits. A refusal, a spent day or a slow answer falls back to the device's voice for the rest of the
+  talk. The spoken words leave for the service, so the talk says so on screen, and one tap goes back to the device's own voice. Members always have the device's voice.

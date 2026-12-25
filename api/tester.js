@@ -145,7 +145,7 @@ async function handle(req, res, d = {}) {
       const T = require('./ai-tools.js'); if (typeof b.prompt !== 'string' || !b.prompt.trim() || b.prompt.length > 2000) return res.status(400).json({ error: 'Enter a request of up to 2000 characters.' });
       if (!await T.spend(acct, d)) return res.status(429).json({ error: 'Today’s AI questions are used up. They come back at midnight UTC.' });
       try {
-        const p = await require('./_hyperion').plan(b.prompt, env, { ...d, saturnStrictOrigin: true, privateChat: true, talk: { turns: [], now: typeof b.now === 'string' ? b.now : '' }, deskContext: d.deskContext || (() => require('./desk-chat').context(env, d.fetch || fetch, {}, Date.now())) }, undefined, acct);
+        const p = await require('./_hyperion').plan(b.prompt, env, { ...d, saturnStrictOrigin: true, privateChat: true, talk: { turns: [], now: typeof b.now === 'string' ? b.now : '', aloud: b.aloud === true }, deskContext: d.deskContext || (() => require('./desk-chat').context(env, d.fetch || fetch, {}, Date.now())) }, undefined, acct);
         const actions = (p.actions || []).filter((x) => x.type === 'page' && x.route !== '/tester');
         return res.status(200).json({ actions, reply: p.reply || (actions.length ? undefined : 'I can’t do that one from here. Ask me about a market, a release or how something works.'), source: p.source, ...(p.grounded ? { grounded: true } : {}) });
       } catch (e) { return res.status([400, 422, 429, 503].includes(e.status) ? e.status : 503).json({ error: e.message }); }
@@ -188,7 +188,7 @@ async function handle(req, res, d = {}) {
         try {
           const {host,origin}=req.headers||{};
           const saturnStrictOrigin=req.method==='POST'&&typeof host==='string'&&host.length>0&&origin==='https://'+host;
-          return res.status(200).json(await H.plan(b.prompt,env,{...d,saturnStrictOrigin,privateChat:privateFree&&b.allowHostedChat===true,talk:b.talk===true?{turns:b.turns,now:b.now}:null,deskContext:d.deskContext||(()=>require('./desk-chat').context(env,d.fetch||fetch,{},Date.now()))},undefined,acct));
+          return res.status(200).json(await H.plan(b.prompt,env,{...d,saturnStrictOrigin,privateChat:privateFree&&b.allowHostedChat===true,talk:b.talk===true?{turns:b.turns,now:b.now,aloud:b.aloud===true}:null,deskContext:d.deskContext||(()=>require('./desk-chat').context(env,d.fetch||fetch,{},Date.now()))},undefined,acct));
         } catch (e) { return res.status([400,422,429,503].includes(e.status)?e.status:400).json({error:e.message}); }
       }
       if (!['hyperionSave','hyperionUndo'].includes(b.action)) return res.status(400).json({error:'Unsupported Hyperion action'});
