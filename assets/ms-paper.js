@@ -29,6 +29,7 @@
     if (I.size === 'fx') return r2(units / 1e5, 2) + ' lot';
     if (I.size === 'fxquote') return r2(units * entry / 1e5, 2) + ' lot';
     if (I.size === 'cross') { const u2 = window.msQuoteUsd && window.msQuoteUsd(I); return u2 ? r2(units / (1e5 * u2), 2) + ' lot' : 'size once the rate loads'; }   // engine units are dollars a price unit
+    if (I.size === 'futures') return r2(units / I.pv, 2) + ' ' + I.unit;   // contracts: one moves pv dollars a point
     if (I.size === 'gold') return r2(units, 2) + ' oz';
     if (I.quote) { const u2 = window.msQuoteUsd && window.msQuoteUsd(I); if (!u2) return 'size once the rate loads'; units /= u2; }   // priced in another currency
     return r2(units, units < 10 ? 4 : 2) + ' ' + (I.unit || 'units');

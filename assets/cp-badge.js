@@ -17,6 +17,7 @@
     nas100: ['100', 'ix'], spx500: ['500', 'ix'], us30: ['30', 'ix'], us2000: ['2K', 'ix'], de40: ['40', 'ix'], uk100: ['100', 'ix'], eu50: ['50', 'ix'], fr40: ['40', 'ix'], ch20: ['20', 'ix'], nl25: ['25', 'ix'], es35: ['35', 'ix'],
     jp225: ['225', 'ix'], au200: ['200', 'ix'], hk33: ['33', 'ix'], cn50: ['50', 'ix'], sg30: ['30', 'ix'], in50: ['50', 'ix'], btc: ['₿', 'btc'], eth: ['Ξ', 'eth'], sol: ['S', 'eth'], xrp: ['X', 'eth'],
     usb02y: ['2Y', 'bd'], usb05y: ['5Y', 'bd'], usb10y: ['10Y', 'bd'], usb30y: ['30Y', 'bd'], de10yb: ['10Y', 'bd'], uk10yb: ['10Y', 'bd'] };
+  for (const [ks, b] of [['nq mnq', ['100', 'ix']], ['es mes', ['500', 'ix']], ['ym mym', ['30', 'ix']], ['rty m2k', ['2K', 'ix']], ['gc mgc', ['Au', 'gold']], ['si sil', ['Ag', 'silver']], ['hg mhg', ['Cu', 'copper']]]) for (const k of ks.split(' ')) SYM[k] = b;
   const DROP = '<svg viewBox="0 0 20 20" width="16" height="16"><path fill="currentColor" d="M10 2.500c3 4 5 6.3 5 9.200a5 5 0 0 1-10 0c0-2.9 2-5.2 5-9.200z"/></svg>';
   const FLAME = '<svg viewBox="0 0 20 20" width="16" height="16"><path fill="currentColor" d="M10.5 2c.4 3 4.5 4.8 4.5 9.200A5 5 0 0 1 10 17a5 5 0 0 1-5-5.300c0-2 1-3.3 2-4.3.2 1.2.7 1.9 1.4 2.300C8.2 7 9 4 10.5 2z"/></svg>';
   const one = (c) => (F[c] ? `<svg viewBox="0 0 20 20">${F[c]}</svg>` : TX[c] ? `<span style="background:${TX[c][1]}">${TX[c][0]}</span>` : '');
@@ -24,6 +25,7 @@
     k = String(k);
     if (m && m.group === 'fx' && k.length === 6 && one(k.slice(0, 3)) && one(k.slice(3))) return `<i class="bdg fx" aria-hidden="true">${one(k.slice(0, 3))}${one(k.slice(3))}</i>`;
     const s = SYM[k]; if (s) return `<i class="bdg ${s[1]}" aria-hidden="true">${s[0]}</i>`;
+    if (/^m?(cl|ng)$/.test(k)) return `<i class="bdg oil" aria-hidden="true">${/ng$/.test(k) ? FLAME : DROP}</i>`;
     if (m && m.group === 'energy') return `<i class="bdg oil" aria-hidden="true">${k === 'natgas' ? FLAME : DROP}</i>`;
     return `<i class="bdg" aria-hidden="true">${String((m && m.label) || k).replace(/[^A-Za-z0-9]/g, '').slice(0, 2)}</i>`;
   }

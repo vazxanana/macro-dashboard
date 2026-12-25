@@ -2456,6 +2456,14 @@ notes, which keep the name of their day. The companion still understands "open C
 - Every menu is a sheet from the bottom with the page shaded; two or three charts stand above one another; the drawing layer's own bars are pinned by CSS because they place themselves in the small page's pixels. A finger's reach on a drawing grows by `upZ()` in `ms-draw.js`.
 - Not tried on a real iPhone: Safari draws `zoom` by its own rules, and the audit runs in Chromium.
 
+## X Charts: the other futures and the micros (25 Dec 2026)
+Owner: "add the other futures like mnq mgc es etc". The Futures group had NQ and GC; it now has 18 contracts.
+- **List**: `assets/cp-core.js` `FUT` (label, name, decimals, dollars a point, smallest step): NQ MNQ, ES MES, YM MYM, RTY M2K, GC MGC, SI SIL, HG MHG, CL MCL, NG MNG. The feed's symbols are in `api/_chart-futures.js` (`INST`); a test keeps the two equal.
+- **A micro shows its big contract's candles** (same price; the volume is the big contract's too). What differs is the size: the paper account says contracts (`size: 'futures'`, 5 dollars a point = 2.5 MNQ or 0.25 NQ) and the position tool
+  starts with the contract's own dollars a point and tick.
+- Delayed, 1 minute to 1 day, no live stream, as NQ and GC were. Alerts with the site closed do not read them (`api/push.js` knows OANDA and crypto only). The demo accounts cannot trade them.
+- ES, YM and RTY use the symbols the ICT desk reads. SI, HG, CL and NG could not be read before the deploy (the feed refuses the build machine): check them on the live site, and take out any that does not answer.
+
 ## X Charts: the first of the 134 improvements (25 Dec 2026, owner: "go full in on it")
 - **Faster start.** A chart is made when a layout first asks for it (`start()` made four, three of them hidden). In the phone's full view a canvas is drawn at about twice the phone's own pixels instead of
   six (`cp-hires.js`); `/api/me` is read once (`MX_ME`) and a market's daily candles once (`DAYQ`). In the same local test (iPhone size, processor slowed four times) candles came at 1.4 to 1.6 s, before 2.2 to 2.6 s.
