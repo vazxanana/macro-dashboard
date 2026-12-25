@@ -45,7 +45,7 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
   // the owner's profile: send to everyone, list and delete what was sent
   var card = $('ms-pf-nt'); if (!card) return;
-  function own() { card.hidden = window.MS_WHO !== 'owner'; if (card.hidden && reviews) { reviews.open = false; refreshReviews(); } }
+  function own() { card.hidden = document.documentElement.dataset.role !== 'owner'; if (card.hidden && reviews) { reviews.open = false; refreshReviews(); } }
   // one answer shape for send and delete: { ok, st, j }; st 0 = no answer at all. Each failure names its reason.
   function post(body) { return fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, st: r.status, j: j || {} }; }); }).catch(function () { return { ok: false, st: 0, j: {} }; }); }
   function why(x) { return x.st === 401 || x.st === 403 ? 'your owner session has ended. Sign in again, then try once more.' : !x.st ? (navigator.onLine === false ? 'you are offline. Connect and try again.' : 'the server could not be reached. Check your connection and try again.') : x.st >= 500 ? 'the server could not save it (error ' + x.st + '). Try again in a minute.' : (x.j.error || 'error ' + x.st) + '.'; }
@@ -72,25 +72,25 @@
   var reviews = $('ms-review-sent'), reviewList = $('ms-review-sent-list'), reviewStatus = $('ms-review-sent-status'), reviewSeq = 0;
   function refreshReviews() {
     var seq = ++reviewSeq;
-    if (!reviews.open || window.MS_WHO !== 'owner') { reviewList.replaceChildren(); reviewStatus.textContent = ''; return; }
+    if (!reviews.open || document.documentElement.dataset.role !== 'owner') { reviewList.replaceChildren(); reviewStatus.textContent = ''; return; }
     reviewStatus.textContent = 'Loading active reviews…';
     fetch(API + '?handoffs=1', { cache:'no-store', credentials:'same-origin' }).then(function (r) {
       if (!r.ok) throw Error(); return r.json();
     }).then(function (j) {
-      if (seq !== reviewSeq || !reviews.open || window.MS_WHO !== 'owner') return;
+      if (seq !== reviewSeq || !reviews.open || document.documentElement.dataset.role !== 'owner') return;
       var handoffs = Array.isArray(j.handoffs) ? j.handoffs : [];
       reviewStatus.textContent = handoffs.length ? handoffs.length + ' active private ' + (handoffs.length === 1 ? 'review.' : 'reviews.') : 'No active private chart reviews.';
       reviewList.innerHTML = handoffs.map(function (x) { return '<li><div><b>' + esc(x.title) + '</b><small>To ' + esc(x.recipient) + ' · available until ' + esc(when(x.expiresAt)) + '</small></div><button type="button" class="ms-tbtn" data-revoke="' + esc(x.id) + '" aria-label="Revoke review for ' + esc(x.recipient) + '">Revoke</button></li>'; }).join('');
-    }).catch(function () { if (seq === reviewSeq && reviews.open && window.MS_WHO === 'owner') reviewStatus.textContent = 'Could not load active reviews. Close and reopen to retry.'; });
+    }).catch(function () { if (seq === reviewSeq && reviews.open && document.documentElement.dataset.role === 'owner') reviewStatus.textContent = 'Could not load active reviews. Close and reopen to retry.'; });
   }
   reviews.addEventListener('toggle', refreshReviews);
   reviewList.addEventListener('click', async function (e) {
     var button = e.target.closest('button[data-revoke]');
-    if (!button || window.MS_WHO !== 'owner') return;
-    if (!await window.msConfirm('Revoke access to this private chart?', {title:'Revoke review',ok:'Revoke',danger:true}) || window.MS_WHO !== 'owner') return;
+    if (!button || document.documentElement.dataset.role !== 'owner') return;
+    if (!await window.msConfirm('Revoke access to this private chart?', {title:'Revoke review',ok:'Revoke',danger:true}) || document.documentElement.dataset.role !== 'owner') return;
     button.disabled = true;
     var receipt = await post({remove:button.dataset.revoke});
-    if (window.MS_WHO !== 'owner') return;
+    if (document.documentElement.dataset.role !== 'owner') return;
     if (!receipt.ok) { button.disabled = false; reviewStatus.textContent = 'Access was not confirmed revoked: ' + why(receipt); return; }
     await refreshReviews();
     reviews.querySelector('summary').focus();

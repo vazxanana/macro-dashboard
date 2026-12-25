@@ -16,8 +16,8 @@ test('the "macro" account carries home: macro; other members do not, and a store
 
 test('the Desk sends a macro-home member to the Macro desk once per tab, never a link to a view, never without the macro permission', () => {
   const page = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
-  const line = page.split('\n').find((l) => l.includes("R.home === 'macro'"));
+  const line = page.split('\n').find((l) => l.includes("A.home === 'macro'"));
   assert.ok(line, 'the landing line is in the head script');
   assert.match(line, /E\.macro && !location\.hash/); assert.match(line, /sessionStorage\.getItem\('ms-landed'\)/); assert.match(line, /location\.replace\('\/macro-desk'\)/);
-  assert.ok(page.indexOf("R.home === 'macro'") < page.indexOf('<body'), 'before the first paint');
+  assert.ok(page.indexOf("A.home === 'macro'") < page.indexOf('<body'), 'before the first paint');
 });

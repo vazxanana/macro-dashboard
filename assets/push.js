@@ -5,6 +5,7 @@
   'use strict';
   const D = root.document, N = root.navigator || {}, $ = (id) => D.getElementById(id);
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
+  const own = () => { try { const a = JSON.parse(ls('ms-acct') || 'null'); return !!a && a.role === 'owner'; } catch (e) { return false; } };
   const who = () => { try { const a = JSON.parse(ls('ms-acct') || 'null'); return a && a.u ? String(a.u) : null; } catch (e) { return null; } };
   const online = /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname);
   const able = () => !!(N.serviceWorker && root.PushManager && root.Notification && root.isSecureContext);
@@ -66,7 +67,7 @@
     const card = $('ms-pf-push'), box = $('ms-pf-push-l'); if (!card || !box) return; card.hidden = !who() || !online; if (card.hidden) return;
     if (!able()) { box.innerHTML = ''; say(phone && !app ? 'On an iPhone or iPad: tap Share, then Add to Home Screen, open Aureum Desk from there and come back to this card.' : 'This browser cannot receive notifications.'); return; }
     const p = prefs(), f = box.contains(D.activeElement) ? D.activeElement.dataset.push : '';
-    box.innerHTML = row('main', 'This device', isOn ? 'On, also with the site closed' : 'Off', isOn) + (isOn ? KINDS.filter((k) => !k[3] || who() === 'owner').map(([k, t, s]) => row(k, t, s, p[k])).join('') : '');
+    box.innerHTML = row('main', 'This device', isOn ? 'On, also with the site closed' : 'Off', isOn) + (isOn ? KINDS.filter((k) => !k[3] || own()).map(([k, t, s]) => row(k, t, s, p[k])).join('') : '');
     if (f) { const b = box.querySelector(`[data-push="${f}"]`); if (b) b.focus(); } $('ms-pf-push-t').hidden = !isOn;
   }
   async function act(k) {

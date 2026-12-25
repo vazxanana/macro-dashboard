@@ -12,7 +12,7 @@ async function handle(req, res, d = {}) {
     if (a.role === 'public') return res.status(403).json({ error: 'The live room is for members.' });
     if (!(d.rooms != null ? d.rooms : ROOMS)) return res.status(503).json({ error: 'The live room is not open on this site yet.' });
     const wait = G.hit('live-room', a.u, 60, 10 * 60e3, d.now); if (wait) { res.setHeader('Retry-After', String(wait)); return res.status(429).json({ error: 'Too many tries. Wait a minute.' }); }
-    const host = a.u === 'owner'; return res.status(200).json({ ticket: B.ticket(env, { u: a.u, n: a.name || a.u, kind: 'live', host }, d.now), host });
+    const host = require('./_accounts.js').ownerLevel(a); return res.status(200).json({ ticket: B.ticket(env, { u: a.u, n: a.name || a.u, kind: 'live', host }, d.now), host });
   } catch (e) { return res.status(e.status === 503 ? 503 : 500).json({ error: 'The live room is unavailable.' }); }
 }
 module.exports = (req, res) => handle(req, res);

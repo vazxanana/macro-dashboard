@@ -29,7 +29,7 @@ function whoOf(secret, key) {
 }
 // the owner, and a member whose desks permission is on (an explicit perms.desks wins; else reviewers): the Equinox page's rule
 function canUse(acct) {
-  if (!acct) return false; if (acct.u === 'owner') return true;
+  if (!acct) return false; if (require('./_accounts.js').ownerLevel(acct)) return true;
   const p = acct.perms || {}; return typeof p.desks === 'boolean' ? p.desks : acct.role === 'reviewer';
 }
 const num = (x, d) => (Number.isFinite(+x) ? String(+(+x).toFixed(d)) : '');
@@ -63,7 +63,7 @@ function lines(files, nowS, only) {
 const OBS = { fresh: 900, maxFloat: 0.5, keep: 2 * 86400, paperOnly: ['obsidian-l6', 'obsidian-l10', 'obsidian-l11', 'obsidian-l12', 'obsidian-l13'], nasLate: [20, 24], f1Skip: [6],
   markets: ['xau', 'nas100', 'usdcad'] };   // USD/JPY left Obsidian on 3 Dec 2026
 // any member may follow Obsidian on a demo (owner, 2 Dec 2026: every member may connect an account) unless the owner refused them
-const canObs = (acct) => !!acct && (acct.u === 'owner' || !(acct.perms && acct.perms.liveTrade === 'no'));
+const canObs = (acct) => !!acct && (require('./_accounts.js').ownerLevel(acct) || !(acct.perms && acct.perms.liveTrade === 'no'));
 function obsLines(file, settings, nowS) {
   const out = [], seen = new Set(), recs = file && Array.isArray(file.records) ? file.records : [];
   const off = (settings && settings.rules) || {}, paused = !!(settings && settings.paused);

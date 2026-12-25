@@ -13,7 +13,7 @@
       (function () {
         const R = document.documentElement, c = document.getElementById('ms-pf-dset'); if (!c) return;
         const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-        const ok = () => R.dataset.role === 'owner' && /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname);
+        const ok = () => window.MS_WHO === 'owner' && /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname);
         let D = null, loading = false;
         // loads once the card is on screen (the Profile opened), not on every page load
         const sync = () => { c.hidden = !ok(); };

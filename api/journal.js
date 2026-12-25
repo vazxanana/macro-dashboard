@@ -46,7 +46,7 @@ function overLimit(key, nowMs, max) {
   a.push(nowMs); HITS.set(key, a); return false;
 }
 function canUse(acct) {
-  if (!acct) return false; if (acct.u === 'owner') return true;
+  if (!acct) return false; if (require('./_accounts.js').ownerLevel(acct)) return true;
   const p = acct.perms || {}; return typeof p.desks === 'boolean' ? p.desks : acct.role === 'reviewer';
 }
 const own = (acct) => (x) => x && x.u === acct.u;

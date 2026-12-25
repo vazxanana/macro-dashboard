@@ -1073,7 +1073,7 @@
   const mkOn = (k) => (k in mkShow() ? mkShow()[k] : !!(MK && MK.SHOW[k]));
   // ---- guests (5 Dec 2026, step 1d, owner: X Charts "limited" for guests): candles, indicators and drawings are open to
   // everyone; the markups, paper orders, the market phase and the structure assistant show a lock and a sign-in prompt
-  let GUEST = false, ACCT_U = '';   // ACCT_U: the account's key, for the owner / macro tester store
+  let GUEST = false, ACCT_U = '', ACCT_OWN = false;   // ACCT_OWN: the owner, or an account with full access; ACCT_U: the account's key, for the owner / macro tester store
   function signPrompt(anchor, what) {
     openPop(`<h3>${esc(what)}</h3><p class="none">For members of the desk. Sign in to use paper orders, the market phase, the structure assistant and the markup on every market. Candles, indicators, drawings and the markup on gold are open to everyone.</p><a class="cp-in" href="/?signin=pro">Sign in</a>`, anchor, 'menu lock');
   }
@@ -2599,7 +2599,7 @@
   // the account menu (5 Dec 2026, owner: "when i sign in from a normal account and go to charts pro im unable to log off or go to main
   // dashboard"): every signed-in visitor gets the desk, their profile and sign out at the right of the bar, on a phone too. Signing
   // out is the Desk's own (/?signout=1): the server clears the session cookie, the browser forgets the account and its broker keys.
-  const plusHost = () => window.CPP && window.CPP.mount({ C, S, act, shown, tfOf, tzOf, paneH, openPop: (h, a, k) => { openPop(h, a, k); return pop; }, closePop, placePop, keepFocus, note, save, loadHistory, guest: GUEST, view: !!VIEW, user: ACCT_U, repaint: () => CELLS.forEach((c) => { if (c.i < S.n) sessSoon(c); }) });
+  const plusHost = () => window.CPP && window.CPP.mount({ C, S, act, shown, tfOf, tzOf, paneH, openPop: (h, a, k) => { openPop(h, a, k); return pop; }, closePop, placePop, keepFocus, note, save, loadHistory, guest: GUEST, view: !!VIEW, user: ACCT_U, own: ACCT_OWN, repaint: () => CELLS.forEach((c) => { if (c.i < S.n) sessSoon(c); }) });
   // ---- Explore (23 Dec 2026, owner: "Do all"): assets/cp-ideas.js, cp-story.js, cp-live.js and the pet's word reader, each fetched when it is first asked for.
   //      Their addresses are in <template id="cp-more-src"> so that the build versions them ----
   const NEED = {};
@@ -2610,11 +2610,11 @@
   const explore = (anchor) => { onCandles(act()); openPop('<h3>Explore</h3><p>Opening…</p>', anchor, 'menu exp'); ideas().then((I) => { if (I && !pop.hidden) I.open(anchor); }); };
   let IDEA_H = null;
   // ---- trading from the chart (24 Dec 2026): assets/cp-trade.js, the owner only, demo accounts only; the server checks both again (api/_chart-trade.js) ----
-  const canTrade = () => ACCT_U === 'owner' && !VT;
+  const canTrade = () => ACCT_OWN && !VT;
   function trade() { if (!canTrade()) return; need('cp-trade', 'CPTrade').then((T) => { if (T) { T.mount({ C, S, act, shown, note, tf: (c) => tfOf(c).sec, cells: () => CELLS.filter((c) => c.i < S.n) }); T.toggle(); } }); }
   function ideaHost() {
     if (IDEA_H) return IDEA_H; const inLogical = (c, f) => { const ts = c.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (r) ts.setVisibleLogicalRange(f(r)); };
-    return (IDEA_H = { C, S, act, shown, raw, tfOf, tzOf, paneH, bars, note, need, loadHistory, keepFocus, guest: GUEST, view: !!VIEW, user: ACCT_U, closePop, placePop, openPop: (h, a, k) => { openPop(h, a, k); return pop; }, shell: (c) => $('.cp-plot', c.el) || c.el,
+    return (IDEA_H = { C, S, act, shown, raw, tfOf, tzOf, paneH, bars, note, need, loadHistory, keepFocus, guest: GUEST, view: !!VIEW, user: ACCT_U, own: ACCT_OWN, closePop, placePop, openPop: (h, a, k) => { openPop(h, a, k); return pop; }, shell: (c) => $('.cp-plot', c.el) || c.el,
       repaint: () => CELLS.forEach((c) => { if (c.i < S.n) sessSoon(c); }), place: (B, t, sec) => window.CPP.place(B, t, sec), trades: () => window.CPP.mine().then((T) => { window.CPI.mine(T); IDEA_H.repaint(); return T; }),
       past: goPast, leave: (c) => { if (c.replay) rp(c, 'exit'); }, run: (c) => { if (c.replay) { c.replay.speed = 2; rp(c, 'play'); } }, pet: window.AureumPageCompanion.pet, barAfter: (el) => $('.cp-bar').after(el),
       markup: (on) => { if (on && !mkFree(S.cells[S.act].k)) return 'Without an account the structure markup works on gold.'; S.mk.on = on; save(); bar(); mkAll(); return on ? 'The structure is marked: breaks and zones on closed candles.' : 'The markup is off.'; },
@@ -2667,7 +2667,7 @@
   // signed-in members only (the candle service is the site's own; the page asks who is here before it starts)
   ((window.CP_EARLY && window.CP_EARLY.me) || fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)).then(async (j) => {
     if (j && j.account && window.CPS) { const A = j.account; window.CPS.setWho(A.u === 'owner' && A.role === 'owner' ? 'owner' : A.name || A.u); window.CPS.setAccount?.(A.u, A.name || A.u); }
-    if (j && j.account) { acctMenu(j.account); ACCT_U = String(j.account.u || ''); $('#cp-b-trade').hidden = !canTrade(); }
+    if (j && j.account) { acctMenu(j.account); ACCT_U = String(j.account.u || ''); ACCT_OWN = ACCT_U === 'owner' || j.account.role === 'owner'; $('#cp-b-trade').hidden = !canTrade(); }
     if (j && !j.account) { GUEST = true; document.documentElement.dataset.role = 'public'; try { localStorage.removeItem('ms-acct'); } catch (e) {} const si = $('#cp-b-in'); if (si) si.hidden = false; }
     if (j) { if (VT) await openView(); else if (window.CPSYNC && j.account && ACCT_U) await joinAccount(); const fresh = !ls.get('cp-state'); plusHost(); start(); ideasOn(); if (LIVE) { if (GUEST) { note('Sign in to watch the live room.'); setTimeout(() => signPrompt($('.cp-bar'), 'Live room'), 300); } else need('cp-live', 'CPLive').then((L) => L && L.watch(ideaHost())); } else if (VIEW) viewBar(); else if (GUEST && !POP && window.CPGuest) newHere(fresh); } else { $('#cp-gate-t').textContent = 'The sign-in check could not be reached'; const g = $('#cp-gate'), rt = $('#cp-gate-r'); if (rt) { rt.hidden = false; rt.onclick = () => location.reload(); } g.dataset.ready = '1'; }
   });

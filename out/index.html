@@ -88,8 +88,8 @@
 <script src="/assets/tj-more.js?v=730f95bd30" defer></script>
 <script src="/assets/trade-lab.js?v=279af1a136" defer></script>
 <script src="/assets/ms-tj.js?v=683c8bc817" defer></script>
-<script src="/assets/desk-guard.js?v=36d3b94304" defer></script>
-<script src="/assets/push.js?v=8a1d926f23" defer></script>
+<script src="/assets/desk-guard.js?v=07ef2acb3a" defer></script>
+<script src="/assets/push.js?v=b4a9606e51" defer></script>
 <script src="/assets/tester-link.js?v=8f17a89a2c" defer></script>
 <!-- The desks' scripts (Mosha, Engulfing, MSNR: about 500 KB) load only when a desk is opened (3 Dec 2026, cleanup): they wait in a
      template, so the build still stamps their addresses, and window.msDeskLoad() adds them in this order, once. -->
@@ -180,11 +180,11 @@ window.msFetchUsers = function () {
   var A = null; try { A = JSON.parse(localStorage.getItem('ms-acct') || 'null'); } catch (e) {}
   if (!window.MS_API || !A || typeof A !== 'object' || typeof A.u !== 'string') A = null;
   window.MS_ACCT = A;   // drawing only: every data call is checked on the server against the session cookie
-  var owner = !!A && A.u === 'owner' && A.role === 'owner', R = A && !owner && (A.role === 'viewer' || A.role === 'reviewer') ? A : null;
+  var owner = !!A && A.role === 'owner', R = A && !owner && (A.role === 'viewer' || A.role === 'reviewer') ? A : null;
   if (A && !owner && !R) window.MS_ACCT = A = null;
   document.documentElement.dataset.mode = owner || R ? 'admin' : 'public';
   document.documentElement.dataset.role = owner ? 'owner' : R ? R.role : 'public';
-  window.MS_WHO = owner ? 'owner' : R ? R.name : null;
+  window.MS_WHO = owner && A.u === 'owner' ? 'owner' : A ? A.name : null;   // an account with full access (api/_accounts.js FULL_ACCESS) is itself: its own name, charts and scripts
   // Per-member permissions (owner, 8 Nov: "select on members what they can and can't do or see"): role defaults, then the
   // member's own `perms` from the user list. The page gates on html[data-deny~="key"]; existing ict / ct flags follow.
   var E = window.msPerms(R, owner); window.MS_PERMS = E;
@@ -194,12 +194,12 @@ window.msFetchUsers = function () {
   document.documentElement.dataset.allow = window.MS_PERM_KEYS.filter(function (k) { return E[k]; }).join(' ');
   if (E.ict) document.documentElement.dataset.ict = '1';   // ICT desk access (a separate edge, owner 6 Nov)
   if (!owner && E.ict === 'read') document.documentElement.dataset.ictRo = '1';   // read-only desk (Orlando)
-  if (E.ct) document.documentElement.dataset.ct = owner ? 'owner' : '1';   // the demo accounts' results on the profile; non-owners see edge labels, never account numbers (8 Nov)
+  if (E.ct) document.documentElement.dataset.ct = window.MS_WHO === 'owner' ? 'owner' : '1';   // the demo accounts' results on the profile; non-owners see edge labels, never account numbers (8 Nov)
   if (E.mcp) document.documentElement.dataset.mcp = '1';
   if (E.mosha) document.documentElement.dataset.mosha = E.mosha;   // the Mosha desk is open to this account ('teach' = may send lessons)
   // owner, 18 Nov 2026: a member whose home is the Macro desk (the "macro" account) lands there, once per browser tab, so the
   // Desk switch still opens the Desk afterwards; a link to a view (#…) is never redirected; no redirect when storage is unavailable
-  if (R && R.home === 'macro' && E.macro && !location.hash) { try { if (!sessionStorage.getItem('ms-landed')) { sessionStorage.setItem('ms-landed', '1'); location.replace('/macro-desk'); } } catch (e) {} }
+  if (A && A.home === 'macro' && E.macro && !location.hash) { try { if (!sessionStorage.getItem('ms-landed')) { sessionStorage.setItem('ms-landed', '1'); location.replace('/macro-desk'); } } catch (e) {} }
   var guest = null; try { guest = localStorage.getItem('ms-guest'); } catch (e) {}
   // X Charts's "Sign in" (5 Dec 2026): /?signin=pro opens the sign-in card even after "Continue as guest", and once signed in
   // (the card reloads the page) the member goes back to X Charts
@@ -282,7 +282,7 @@ window.msSignOut = function () { try { if (navigator.clearAppBadge) navigator.cl
 // address loses the flag first, so the reload that follows cannot sign out again
 if (/[?&]signout=1\b/.test(location.search)) { try { history.replaceState(null, '', location.pathname + '#home'); } catch (e) {} window.msSignOut(); }
 document.addEventListener('DOMContentLoaded', function () { var pub = document.documentElement.dataset.mode !== 'admin', a = document.getElementById('ms-admin-link'), w = document.getElementById('ms-who');
-  if (w && window.MS_WHO) w.textContent = window.MS_WHO === 'owner' ? 'admin' : document.documentElement.dataset.role === 'viewer' ? `${window.MS_WHO} (viewer: read-only)` : `${window.MS_WHO} (reviewer: read-only, loss reviews)`; if (!a) return;
+  if (w && window.MS_WHO) w.textContent = window.MS_WHO === 'owner' ? 'admin' : document.documentElement.dataset.role === 'owner' ? `${window.MS_WHO} (full access)` : document.documentElement.dataset.role === 'viewer' ? `${window.MS_WHO} (viewer: read-only)` : `${window.MS_WHO} (reviewer: read-only, loss reviews)`; if (!a) return;
   a.textContent = pub ? 'Log in' : `Log out${window.MS_WHO && window.MS_WHO !== 'owner' ? ` (${window.MS_WHO})` : ''}`;
   a.addEventListener('click', function (ev) { ev.preventDefault();
     if (!pub) { window.msSignOut(); return; }
@@ -361,7 +361,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const who = window.MS_WHO || 'guest', key = (k) => `ms-${k}-${String(who).toLowerCase()}`;
   const get = (k) => { try { return localStorage.getItem(key(k)); } catch (e) { return null; } }, put = (k, v) => { try { v == null ? localStorage.removeItem(key(k)) : localStorage.setItem(key(k), v); } catch (e) { alert('This browser could not save it (storage full or blocked).'); } };
   const defName = who === 'guest' ? 'Guest' : who === 'owner' ? 'Admin' : who;
-  const role = who === 'guest' ? 'Guest · public view' : who === 'owner' ? 'Owner · full access' : document.documentElement.dataset.role === 'viewer' ? 'Viewer · Home and open trades' : 'Reviewer · read-only, loss reviews';
+  const role = who === 'guest' ? 'Guest · public view' : who === 'owner' ? 'Owner · full access' : document.documentElement.dataset.role === 'owner' ? 'Full access' : document.documentElement.dataset.role === 'viewer' ? 'Viewer · Home and open trades' : 'Reviewer · read-only, loss reviews';
   // default portrait (graphite look, 17 Nov 2026): a silver bust for named users, a steel-grey one for guests
   const hue = who === 'guest' ? 215 : 216;   // a silver monogram for named users, a steel-grey silhouette for guests (no warm tint)
   const svg = (id) => `<svg viewBox="0 0 40 46" aria-hidden="true"><defs><linearGradient id="avb${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue} 10% 70%)"/><stop offset="1" stop-color="hsl(${hue} 8% 34%)"/></linearGradient><linearGradient id="avf${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".7"/></linearGradient></defs><rect width="40" height="46" fill="url(#avb${id})"/>${who === 'guest' ? `<circle cx="20" cy="17.5" r="7.5" fill="url(#avf${id})"/><path d="M5 46c1.5-9 7.5-14 15-14s13.5 5 15 14z" fill="url(#avf${id})"/>` : `<ellipse cx="20" cy="23" rx="15" ry="17.5" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".8"/><text x="20" y="30.5" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="19" font-weight="650" fill="url(#avf${id})">${esc1((get('name') || defName).trim().charAt(0).toUpperCase())}</text>`}</svg>`;
@@ -491,7 +491,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
-<script src="/assets/desk-chat.js?v=e9d08d2305" defer></script>
+<script src="/assets/desk-chat.js?v=35deb556ce" defer></script>
 <link rel="stylesheet" href="/assets/companion.css?v=4735f5fbc3">
 <script src="/assets/companion-neural.js?v=05ffff5ec0" defer></script>
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
@@ -500,7 +500,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <script src="/assets/pet-desk.js?v=50ecec38f0" defer></script>
 <script src="/assets/pet-tasks.js?v=8729201047" defer></script>
 <script src="/assets/companion-more.js?v=fe8e4d9443" defer></script>
-<script src="/assets/global-companion.js?v=64926e98b9" defer></script>
+<script src="/assets/global-companion.js?v=52c79d6049" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
@@ -1817,7 +1817,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
       (function () {
         const R = document.documentElement, c = document.getElementById('ms-pf-live'), b = document.getElementById('ms-lv-b'); if (!c || !b) return;
         const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-        const ok = () => R.dataset.role === 'owner' && !!window.msData && /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname);
+        const ok = () => window.MS_WHO === 'owner' && !!window.msData && /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname);
         const money = (v) => (v == null || !isFinite(v) ? '—' : (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
         const pc = (v) => (v == null || !isFinite(v) ? '—' : (v * 100).toFixed(1) + ' %');
         const rTx = (v) => (v == null || !isFinite(v) ? '' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R');
@@ -1879,7 +1879,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
         document.addEventListener('visibilitychange', () => { if (!document.hidden && !c.hidden && Date.now() - at > 60e3) load(); });
       })();
       </script>
-            <script id="ms-ds-js" src="/assets/desk/desk-ds-js.js?v=994f44a8db"></script>
+            <script id="ms-ds-js" src="/assets/desk/desk-ds-js.js?v=063e1102c3"></script>
       
       <script id="ms-obb-js">
       // Obsidian on MetaTrader 5 (3 Dec 2026): the member's own feed address for mt5/ObsidianBridge.mq5. Display only; nothing is stored.
@@ -1958,10 +1958,10 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
 </div>
 <script src="/assets/lightweight-charts-4.1.3.js?v=0c146b9bfb"></script>
 <script>window.LightweightCharts || document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>');</script>
-<script src="/assets/desk/desk-part-1.js?v=b971eca44e"></script>
+<script src="/assets/desk/desk-part-1.js?v=3225754fc1"></script>
 <span id="ms-swap-ready" hidden></span>
 <script id="ms-ict-lib" src="/assets/desk/desk-ict-lib.js?v=2358b20e01"></script>
-<script src="/assets/desk/desk-part-2.js?v=3b92cc7b41"></script>
+<script src="/assets/desk/desk-part-2.js?v=78af0a5c96"></script>
 <script id="ms-trv-js" src="/assets/desk/desk-trv-js.js?v=a8c04e0902"></script>
 <script>
 // design polish 5: mark sideways-scrolling rows with which edges hide more (the CSS fades those edges)
@@ -2371,7 +2371,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   <div class="ct-h"><div><h3 id="ms-ct-t">My cTrader account</h3><div class="ct-sub" id="ms-ct-sub">View only</div></div><button type="button" class="tv-x" id="ms-ct-x" aria-label="Close">×</button></div>
   <div class="ct-b" id="ms-ct-b" aria-live="polite"></div>
 </dialog>
-<script src="/assets/desk/desk-part-4.js?v=7f2bed98f5"></script>
+<script src="/assets/desk/desk-part-4.js?v=49c6fd7c35"></script>
 <script id="ms-fw-js" src="/assets/desk/desk-fw-js.js?v=7bafe6e3dc"></script>
 <script id="ms-wk-js" src="/assets/desk/desk-wk-js.js?v=80ab2beaa8"></script>
 <script>
@@ -2381,7 +2381,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   var $ = function (id) { return document.getElementById(id); }, card = $('ms-pf-snd'); if (!card) return;
   var API = /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname) ? '/api/sounds' : null, cur = { tp: null, sl: null }, want = null;
   var DEF = { sl: { name: 'Faaaah (built in)', url: '/assets/sounds/sl.mp3' }, tp: { name: 'Chime (built in)', url: null } };
-  function show() { card.hidden = window.MS_WHO !== 'owner' || !API; ['tp', 'sl'].forEach(function (k) { $('ms-snd-' + k).textContent = cur[k] ? cur[k].name : DEF[k].name; }); }
+  function show() { card.hidden = document.documentElement.dataset.role !== 'owner' || !API; ['tp', 'sl'].forEach(function (k) { $('ms-snd-' + k).textContent = cur[k] ? cur[k].name : DEF[k].name; }); }
   function load() { if (!API) return show(); fetch(API, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) cur = { tp: j.tp, sl: j.sl }; show(); }).catch(show); }
   function chime() { try { var a = new (window.AudioContext || window.webkitAudioContext)(), t = a.currentTime; [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { var o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + i * 0.09); g.gain.exponentialRampToValueAtTime(0.25, t + i * 0.09 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.7); o.connect(g).connect(a.destination); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.75); }); } catch (e) {} }
   function play(k) { var u = cur[k] ? cur[k].data : DEF[k].url; if (u) { try { new Audio(u).play(); } catch (e) {} } else chime(); }
@@ -2405,7 +2405,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   document.addEventListener('DOMContentLoaded', show); show();
 })();
 </script>
-<script src="/assets/desk/desk-part-5.js?v=43f078f246"></script>
+<script src="/assets/desk/desk-part-5.js?v=13d95f6113"></script>
 <!-- Message the desk (1 Dec 2026, owner: "make an option on the profile so they can text me"): a member writes to the owner; the
      owner reads and deletes the messages here. /api/contact; nothing is kept in the browser. -->
 <script id="ms-msg-js">
@@ -2413,7 +2413,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   'use strict';
   var $ = function (id) { return document.getElementById(id); }, card = $('ms-pf-msg'); if (!card) return;
   var API = '/api/contact', esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var owner = function () { return window.MS_WHO === 'owner'; }, inn = function () { return !!window.MS_WHO && document.documentElement.dataset.role !== 'public'; };
+  var owner = function () { return document.documentElement.dataset.role === 'owner'; }, inn = function () { return !!window.MS_WHO && document.documentElement.dataset.role !== 'public'; };
   function post(body) { return fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, st: r.status, j: j }; }); }).catch(function () { return { ok: false, st: 0, j: {} }; }); }
   function why(x) { return x.st === 401 || x.st === 403 ? 'your session has ended. Sign in again, then try once more.' : x.st === 429 ? 'that is a lot of messages. Try again in an hour.' : x.st === 400 && x.j && x.j.error ? x.j.error + '.' : !x.st ? (navigator.onLine === false ? 'you are offline. Connect and try again.' : 'the server could not be reached. Try again.') : 'the server had a problem. Try again in a minute.'; }
   function when(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
@@ -2784,7 +2784,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   window.msToolbar = () => ({ view: grid && grid.dataset.view, tf: tf.textContent, one: one.getAttribute('aria-pressed'), last });
 })();
 </script>
-<script id="ms-ps-js" src="/assets/desk/desk-ps-js.js?v=afa9988d6b"></script>
+<script id="ms-ps-js" src="/assets/desk/desk-ps-js.js?v=9f4bd4cbf3"></script>
 <script id="ms-obs-js">
 // The council is Obsidian (4 Dec 2026): for an account the owner allowed Obsidian, Home's headline (renderToday, the phone's answer)
 // reads Obsidian's FORWARD record (records with src 'live', closed, with an R): never a replay. Read once after the page settles and
@@ -2865,7 +2865,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   // what waits: the week pane's own decisions (owner), the data feeds alone (reviewer), plus unreviewed losses: MS_PS.needs
   function need() {
     var C = window.MS_COUNCIL; if (!C || !C.at) return;
-    var nb = $('ms-cn-n-review'), losses = nb ? parseInt(nb.textContent, 10) || 0 : 0, owner = window.MS_WHO === 'owner';
+    var nb = $('ms-cn-n-review'), losses = nb ? parseInt(nb.textContent, 10) || 0 : 0, owner = document.documentElement.dataset.role === 'owner';
     var L = P.needs(C, owner, losses, Date.now() / 1000);
     if (!L.length && P.unread(C, owner)) { set('hs-need-list', '<li class="hs-none">This could not be checked: the council\'s data did not load. The page keeps trying.</li>'); set('hs-need-n', ''); return; }
     set('hs-need-list', L.length ? L.map(function (t) { t = String(t); return '<li>' + esc(t.charAt(0).toUpperCase() + t.slice(1)) + '</li>'; }).join('') : '<li class="hs-none">' + (owner ? 'Nothing waits on you: no Coach proposal, decaying system or data problem.' : 'Nothing waits on you: no data problem.') + '</li>');

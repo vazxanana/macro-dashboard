@@ -28,7 +28,7 @@ test('the X switch: on for one member by default, a saved switch wins, never wit
   assert.equal(O.xAllowed(acct('ircaires', { obsidian: true })), true);
   assert.equal(O.xAllowed(acct('ircaires', { obsidian: true, obsidianX: false })), false);
   assert.equal(O.xAllowed(acct('ircaires', { obsidian: false })), false);
-  for (const u of ['macro', 'carlos', 'luxus', 'ana']) assert.equal(O.xAllowed(acct(u, { obsidian: true })), false, u);
+  for (const u of ['carlos', 'luxus', 'ana']) assert.equal(O.xAllowed(acct(u, { obsidian: true })), false, u);
   assert.equal(O.xAllowed(acct('ana', { obsidian: true, obsidianX: true })), true);
 });
 const secret = { id: 'x-1', market: 'xau', side: 1, t: 1, endT: 2, entry: 10, exit: 11, initialStop: 9, net: .1, weight: .5, rule: 'Hidden rule', label: 'Hidden rule', orb: true, rangeHigh: 12, overlay: true, v3: true, sourceTrue: true, originalId: 'xau:obsidian-g1-b1', log: ['Hidden rule'] };

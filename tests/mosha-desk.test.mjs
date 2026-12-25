@@ -135,6 +135,6 @@ test('page wiring: a desk next to the others, members only, the form on the serv
   // nothing here is called an edge, and no order code is near it
   assert.ok(!/\bedge\b(?! \()/i.test(sec.replace(/it is not an edge|edge-lab\.html/g, '')), 'no edge claim on the desk');
   assert.ok(!/prompt\(|confirm\(|alert\(/.test(JS.replace(/msConfirm\(/g, '')));
-  assert.ok(!/require\(|import /.test(JS)); assert.deepEqual([...API.matchAll(/require\('([^']+)'\)/g)].map((m) => m[1]), ['./_session.js', '@vercel/blob']);
+  assert.ok(!/require\(|import /.test(JS)); assert.deepEqual([...API.matchAll(/require\('([^']+)'\)/g)].map((m) => m[1]), ['./_session.js', '@vercel/blob', './_accounts.js', './_accounts.js', './_accounts.js']);
   assert.ok(JSON.parse(rd('../vercel.json')).functions['api/mosha.js']);
 });

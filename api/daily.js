@@ -121,7 +121,7 @@ async function handle(req, res, d = {}) {
     return res.status(200).json({ day: rep.day, brief: doc && doc.brief ? doc.brief : null });
   }
   if (q.test === 'email') {
-    if (acct.u !== 'owner') return res.status(403).json({ error: 'owner only' });
+    if (!require('./_accounts.js').ownerLevel(acct)) return res.status(403).json({ error: 'owner only' });
     if (fromElsewhere(req)) return res.status(403).json({ error: 'open this address yourself, not from a link on another site' });
     while (TESTS.length && TESTS[0] < now - 600e3) TESTS.shift(); if (TESTS.length >= 5) return res.status(429).json({ error: 'at most 5 test emails in 10 minutes' });
     const to = q.to ? D.mail(q.to) : D.mail(env.OWNER_EMAIL || env.GMAIL_USER); if (!to) return res.status(400).json({ error: q.to ? 'not an email address' : 'no owner address: pass ?to=' });
@@ -133,7 +133,7 @@ async function handle(req, res, d = {}) {
     return res.status(r.ok ? 200 : 502).json({ sent: r.ok === 1, day: rep.day, ai: !!(br && br.brief), ...(r.why ? { why: r.why } : {}), ...(err ? { tries: err.tries } : {}) });
   }
   if (q.send === 'all') {
-    if (acct.u !== 'owner') return res.status(403).json({ error: 'owner only' });
+    if (!require('./_accounts.js').ownerLevel(acct)) return res.status(403).json({ error: 'owner only' });
     if (fromElsewhere(req)) return res.status(403).json({ error: 'open this address yourself, not from a link on another site' });
     const rep = await latest(env, d).catch(() => null); if (!rep) return res.status(404).json({ error: 'no report yet' });
     if (q.day !== rep.day) return res.status(400).json({ error: `add &day=${rep.day} to confirm which report to send` });

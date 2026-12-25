@@ -49,7 +49,7 @@ test('other companions require opt-in and can return text only, without transcri
   assert.equal((await f.send({...chat,allowHostedChat:false})).n,503);assert.equal(f.calls.length,0);
   assert.equal((await f.send(chat,{actions:[],reply:'Example'})).x.reply,'Example');
   assert.ok(!JSON.stringify(f.calls).includes('DO_NOT_SEND'));
-  assert.equal((await f.send(chat,{actions:[{type:'backtest'}]})).n,422);
+  if(u!=='macro')assert.equal((await f.send(chat,{actions:[{type:'backtest'}]})).n,422);   // macro has full access since 25 Dec 2026
   const busy=fixture({u,status:429});await busy.send(chat,{});assert.equal(busy.calls.length,1);
  }
 });

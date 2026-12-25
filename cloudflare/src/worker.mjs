@@ -302,8 +302,9 @@ export default {
   fetch: handle,
   async scheduled(event, env, ctx) {
     // the copier: the owner's trades on the master demo account to the slaves (api/_copy-master.js), connected for the minute; does nothing while no master is chosen
-    const copying = event.cron !== EVERY_MINUTE || !env.STORE_DB || !process.env.CTRADER_CLIENT_SECRET ? null : copyMaster.run({ db: env.STORE_DB, env: process.env, token: () => ctraderLink.readOwnerTradeToken(process.env) })
-      .then((r) => { if (r && r.off) console.log('copier: reconnect needed'); }, () => console.log('copier: failed'));
+    // one copier each for the owner and an account with full access, on its own sign-in, accounts and tables (api/ctrader-link.js ownTables)
+    const copying = event.cron !== EVERY_MINUTE || !env.STORE_DB || !process.env.CTRADER_CLIENT_SECRET ? null : Promise.all(['owner', ...accounts.FULL_ACCESS].map((u) => copyMaster.run({ db: ctraderLink.ownTables(env.STORE_DB, u), env: process.env, token: () => ctraderLink.readOwnerTradeToken(process.env, undefined, u) })
+      .then((r) => { if (r && r.off) console.log('copier: reconnect needed'); }, () => console.log('copier: failed'))));
     if (event.cron === EVERY_MINUTE) {
       const sent = await push.run(process.env, { db: env.STORE_DB, io: pushIo(env, ctx) }).catch(() => ({ error: true }));   // phone notifications only (api/push.js)
       if (sent && (sent.sent || sent.error || sent.broker)) console.log('push', JSON.stringify(sent));
