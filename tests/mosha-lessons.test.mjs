@@ -164,7 +164,7 @@ test('page wiring: Luxus lands on the Mosha desk, the desk opens on its own, the
 });
 
 test('the endpoint and the assistant\'s script: lessons only, nothing that trades, the key never in a file', () => {
-  assert.ok(!/council\/|ctrader|\/orders?\b|trades\.json/.test(API.replace(/^\/\/.*$/gm, ''))); assert.deepEqual([...API.matchAll(/require\('([^']+)'\)/g)].map((m) => m[1]), ['node:crypto', './_session.js', './_guard.js', './mosha.js', '@vercel/blob']);
+  assert.ok(!/council\/|ctrader|\/orders?\b|trades\.json/.test(API.replace(/^\/\/.*$/gm, ''))); assert.deepEqual([...API.matchAll(/require\('([^']+)'\)/g)].map((m) => m[1]), ['node:crypto', './_session.js', './_guard.js', './mosha.js', '@vercel/blob', './_accounts.js']);
   assert.match(API, /access: 'private'/g); assert.ok(!/access: 'public'/.test(API)); assert.match(API, /allowOverwrite: false, contentType: type/); assert.match(TOOL, /read BOOK\.md first/);
   assert.match(TOOL, /process\.env\.MOSHA_READER_KEY \? \{ Authorization/); assert.ok(!/mr[0-9a-f]{40}/.test(TOOL + API + JS + PAGE), 'no key in a file'); assert.match(TOOL, /GAP = 2500/);
 });
@@ -306,7 +306,7 @@ test('easier for the teacher: no name needed, his turn said at the top, captions
   assert.match(JS, /ev\.ctrlKey \|\| ev\.metaKey/); assert.match(PAGE, /#v-mosha #mo-todo \{ order: -6; \}/);
   // ChronosTrade: the chip after a close, T, the count of answers that wait
   const BT = rd('../backtest.html'); for (const id of ['tchip', 'tchip-go', 'tchip-x', 'tch-n', 'hk-teach']) assert.ok(BT.includes(`id="${id}"`), id);
-  assert.match(BT, /function teachNow\(\) \{ if \(!TEACH \|\|/); assert.match(BT, /\(e\.key === 't' \|\| e\.key === 'T'\)/); assert.match(BT, /l\.state === 'read' && \(me\.u === 'owner' \|\| l\.by === me\.u\)/);
+  assert.match(BT, /function teachNow\(\) \{ if \(!TEACH \|\|/); assert.match(BT, /\(e\.key === 't' \|\| e\.key === 'T'\)/); assert.match(BT, /l\.state === 'read' && \(me\.role === 'owner' \|\| l\.by === me\.u\)/);
   assert.match(BT, /if \(TEACH\) \{ setInterval\(teachSync, 600\)/, 'nothing runs for a member who may not teach'); assert.ok(!/Name it first/.test(BT));
 });
 
@@ -325,7 +325,7 @@ test('the tutorial: five steps in the teacher\'s order, ticked from what he has 
   // the page: the card comes first for a teacher, hides on request (kept per account), and "How to teach" brings it back
   assert.ok(PAGE.includes('<section class="card mo-wide mo-guide" id="mo-guide" aria-label="How to teach the desk" data-tr-aria hidden></section>')); assert.ok(PAGE.includes('id="mo-guide-open" data-tr>How to teach</button>')); assert.match(PAGE, /#v-mosha #mo-guide \{ order: -5; \}/);
   assert.match(JS, /if \(!T\.canTeach \|\| !T\.lessons\) \{ box\.hidden = true; return; \}/, 'never for a reader'); assert.match(JS, /T\.who !== 'owner' && !hid && g\.done < g\.of/); assert.match(JS, /localStorage\.setItem\(GKEY\(\), 'hide'\)/); assert.match(JS, /data-g-go="/); assert.match(JS, /role="progressbar"/);
-  const BT = rd('../backtest.html'); assert.match(BT, /'btLab:teachTip:' \+ me\.u/, 'the hint in ChronosTrade is shown once'); assert.match(BT, /const t = me\.u === 'owner' \? null : lastNew\(\)/);
+  const BT = rd('../backtest.html'); assert.match(BT, /'btLab:teachTip:' \+ me\.u/, 'the hint in ChronosTrade is shown once'); assert.match(BT, /const t = me\.role === 'owner' \? null : lastNew\(\)/);
 });
 
 test('the key the assistant sets for itself: the same narrow door, and the same switch shuts it', async () => {

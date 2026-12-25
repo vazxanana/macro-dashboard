@@ -112,7 +112,7 @@
   }
   function drawNeed() {
     var el = $('ps-need'), C = window.MS_COUNCIL; if (!el || !C || !C.at) return;
-    var nb = $('ms-cn-n-review'), losses = nb ? parseInt(nb.textContent, 10) || 0 : 0, owner = window.MS_WHO === 'owner';
+    var nb = $('ms-cn-n-review'), losses = nb ? parseInt(nb.textContent, 10) || 0 : 0, owner = document.documentElement.dataset.role === 'owner';
     var L = needs(C, owner, losses, Date.now() / 1000), onlyLoss = L.length === 1 && losses > 0;
     if (!L.length && unread(C, owner)) { el.dataset.n = '0'; set('ps-need-t', 'Not checked'); set('ps-need-s', 'The council\'s data did not load. The page keeps trying.'); return; }
     el.dataset.n = String(L.length); el.setAttribute('href', owner ? '#council/week' : '#council/overview');

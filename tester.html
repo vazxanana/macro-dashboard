@@ -1922,7 +1922,7 @@ async function auditSignals(run,bars,options={}){
     $('#out').innerHTML =
       head(IC.res, 'Results', '<button class="ibtn" id="dlRep" type="button" title="Download the report (HTML)" aria-label="Download the report (HTML)">' + IC.dl + '</button>') +
       '<p class="meta">'+esc(r.market+' · '+r.frame+' · '+(ST.RULES[r.spec.rule] || {}).name)+' · <a href="#trades">Jump to trades</a></p>'+
-      ((r.executionCount??a.n)>0?'<p class="meta"><button class="btn small" id="dlReplay" type="button">Download candle replay (HTML)</button> '+(ME?.account?.u==='owner'?'<button class="btn small" id="sendPrivateReview" type="button">Send private chart review</button> ':'')+'<span id="dlReplayStatus" role="status">Offline chart with trade markers. No script source or account balance.</span></p>':'')+
+      ((r.executionCount??a.n)>0?'<p class="meta"><button class="btn small" id="dlReplay" type="button">Download candle replay (HTML)</button> '+(ME?.account?.role==='owner'?'<button class="btn small" id="sendPrivateReview" type="button">Send private chart review</button> ':'')+'<span id="dlReplayStatus" role="status">Offline chart with trade markers. No script source or account balance.</span></p>':'')+
       '<p class="verdict ' + tone[0] + '">' + esc(tone[1]) + '</p><p class="meta">' + esc(r.words[0] || '') + '</p>' +
       '<div class="tf rj" role="group" aria-label="Jump within the results"><button type="button" data-go="top" aria-pressed="true">Summary</button><button type="button" data-go="acc">Equity</button><button type="button" data-go="sides">Long and short</button><button type="button" data-go="stats">Statistics</button><button type="button" data-go="validation">Validation</button><button type="button" data-go="trades">Trades</button></div>' +
       '<div class="res"><div>' + gauge(a.winRate, 'Won ' + (a.winRate == null ? 'no' : Math.round(a.winRate * 100) + '% of') + ' ' + a.n + ' trades') +
@@ -2908,18 +2908,18 @@ async function auditSignals(run,bars,options={}){
   phone.addEventListener('change',applyDesktopLayout);
   function dropSaturnLibrary(){saturnLibraryRequest++;saturnLibraryMount?.dispose();saturnLibraryMount=null;$('#saturnLibraryFiles').replaceChildren();$('#saturnLibraryError').hidden=true;}
   function loadSaturnLibrary(){
-    if(ME?.account?.u!=='owner'||tabNow!=='saturn-library')return;
+    if(ME?.account?.role!=='owner'||tabNow!=='saturn-library')return;
     dropSaturnLibrary();
     const request=saturnLibraryRequest,host=$('#saturnLibraryFiles'),error=$('#saturnLibraryError');
-    const canRead=()=>request===saturnLibraryRequest&&tabNow==='saturn-library'&&ME?.account?.u==='owner';
+    const canRead=()=>request===saturnLibraryRequest&&tabNow==='saturn-library'&&ME?.account?.role==='owner';
     // opened from its link, the page can get here before its deferred scripts: wait for them instead of giving up
     if(!window.AureumCompanionLibrary&&document.readyState!=='complete'){window.addEventListener('load',function(){if(canRead())loadSaturnLibrary();},{once:true});return;}
-    const library=saturnLibraryMount=window.AureumCompanionLibrary?.mountFiles({panel:host,api,name:'Saturn',account:'owner',canRead});
+    const library=saturnLibraryMount=window.AureumCompanionLibrary?.mountFiles({panel:host,api,name:ME.account.u==='owner'?'Saturn':'Hyperion',account:ME.account.u,canRead});
     if(!library){error.hidden=false;error.textContent='The private library did not load. Reload Astraea to try again.';return;}
     library.load().catch(function(e){if(!canRead())return;host.replaceChildren();error.hidden=false;error.textContent=e.status===401||e.status===403?'Sign in again to open your private library.':'The private library could not be loaded. Select Refresh documents to try again.';});
   }
   function athosGo(tab, sub, noScroll){
-    if(TABS.indexOf(tab)<0||(tab==='saturn-library'&&ME?.account?.u!=='owner'))tab='test';
+    if(TABS.indexOf(tab)<0||(tab==='saturn-library'&&ME?.account?.role!=='owner'))tab='test';
     const entering=tab==='saturn-library'&&tabNow!==tab;
     if(entering)saturnLibraryReturn=tabNow;
     if(tabNow==='saturn-library'&&tab!=='saturn-library')dropSaturnLibrary();
@@ -2927,7 +2927,7 @@ async function auditSignals(run,bars,options={}){
     $('#inspectorToggle').hidden=tab!=='test';
     if(tab==='test'&&sub==='setup')setInspector(true);
     updateContext();
-    $('#workspaceView').textContent={test:'Backtest workspace',tools:'Research and development',challenge:'Challenge',saved:'Strategy library','saturn-library':'Saturn Library'}[tab];
+    $('#workspaceView').textContent={test:'Backtest workspace',tools:'Research and development',challenge:'Challenge',saved:'Strategy library','saturn-library':$('#saturnLibraryTitle').textContent}[tab];
     if(tab!==prevTab){G.classList.remove('swap'); void G.offsetWidth; G.classList.add('swap');} prevTab=tab;
     $('#app').dataset.view=tab; G.dataset.sub=subNow;
     document.querySelectorAll('[data-tab]').forEach(function(el){if(el.getAttribute('role')==='tab')return; el.hidden=el.dataset.tab!==tab;});
@@ -3368,7 +3368,7 @@ async function auditSignals(run,bars,options={}){
   }
   window.addEventListener('pagehide',clearAiProviderReadiness);
   aiProviderReadinessButton.addEventListener('click',async function(){
-    if(ME?.account?.u!=='owner'||aiProviderReadinessButton.disabled)return;
+    if(ME?.account?.role!=='owner'||aiProviderReadinessButton.disabled)return;
     clearAiProviderReadiness();
     var request=aiProviderReadinessEpoch;
     aiProviderReadinessButton.disabled=true;
@@ -3381,13 +3381,13 @@ async function auditSignals(run,bars,options={}){
     }
     try{
       var data=await api({action:'aiProviderReadiness'});
-      if(request!==aiProviderReadinessEpoch||ME?.account?.u!=='owner')return;
+      if(request!==aiProviderReadinessEpoch||ME?.account?.role!=='owner')return;
       if(!Array.isArray(data?.checks)||data.checks.length!==2)throw Error('Unexpected provider status');
       $('#aiRequestyConnection').textContent=label(data.checks[0]);$('#aiOpenRouterConnection').textContent=label(data.checks[1]);
       aiProviderReadinessResults.hidden=false;
       aiProviderReadinessStatus.textContent='Connection check complete. Billing and live model output are unverified.';
     }catch(e){
-      if(request!==aiProviderReadinessEpoch||ME?.account?.u!=='owner')return;
+      if(request!==aiProviderReadinessEpoch||ME?.account?.role!=='owner')return;
       aiProviderReadinessStatus.textContent=e.status===429?'A check was recently run. Try again in a minute.':'Provider connections could not be checked. No model request was made.';
     }finally{if(request===aiProviderReadinessEpoch)aiProviderReadinessButton.disabled=false;}
   });
@@ -3652,7 +3652,7 @@ async function auditSignals(run,bars,options={}){
       const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));link.download='pine-closed-fills.csv';
       document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),4000);return;
     }
-    if(e.target.closest('#sendPrivateReview')&&ME?.account?.u==='owner'&&last){
+    if(e.target.closest('#sendPrivateReview')&&ME?.account?.role==='owner'&&last){
       const completed=last;
       window.AstraeaPrivateReview?.prepare(completed,()=>last===completed&&(!completed.key||fingerprint()===completed.key));
       return;
@@ -4603,7 +4603,7 @@ async function auditSignals(run,bars,options={}){
   function gate(me) {
     var u = me && me.account && me.account.u;
     if (u !== 'owner' && u !== 'macro' && u !== 'fred') { $('#gate').textContent = 'This page is for the owner, the macro account and Fred. Sign in with one of them to use Astraea.'; return false; }
-    $('#gate').hidden = true; $('#app').hidden = false; $('#tab-saturn-library').hidden=u!=='owner'; personalKeyPanel.hidden=false; $('#aiProviderReadinessPanel').hidden=u!=='owner'; return true;
+    $('#gate').hidden = true; $('#app').hidden = false; $('#tab-saturn-library').hidden=me.account.role!=='owner'; if(u!=='owner')[$('#tab-saturn-library').lastChild,$('#saturnLibraryTitle').firstChild].forEach(function(n){n.nodeValue='Hyperion Library';}); personalKeyPanel.hidden=false; $('#aiProviderReadinessPanel').hidden=me.account.role!=='owner'; return true;
   }
   if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
   fill(); axisChoices(); pfFill(); updateContext();

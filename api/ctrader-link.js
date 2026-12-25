@@ -452,6 +452,9 @@ async function writeCouncil(env, file, body, f = fetch) {
   throw new Error(`${file} moved while saving`);
 }
 const DEMO_STORE = 'obsidian-demo-test-owner-v1';
+// an account with full access (api/_accounts.js) runs everything on the owner's connection, but only the owner may sign in to cTrader for it:
+// anyone else's sign-in would put their accounts in the place of the owner's
+const OWN_SIGNIN = 'Only the owner can connect cTrader here: it is the owner\'s own cTrader sign-in';
 const OWNER_EXEC_LINK = 'obsidian-owner-execution-link-v1';
 async function ownerLiveLink(store, env) {
   const saved = await store.get(OWNER_EXEC_LINK);
@@ -695,7 +698,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       const u = String(req.query['trade-status']).toLowerCase();
       const me = await (d.who || ((r) => SES.fromRequest(r, env, { blobUsers: deps.blobUsers, ownerHash: deps.ownerHash, ...(deps.builtIns ? { builtIns: deps.builtIns } : {}) })))(req).catch(() => null);
       if (!me) return res.status(401).json({ error: 'sign in first' });
-      if (me.u !== u && me.u !== 'owner') return res.status(404).json({ error: 'unknown' });
+      if (me.u !== u && !ACC.ownerLevel(me)) return res.status(404).json({ error: 'unknown' });
       if (!(await tradeTail(deps, u))) return res.status(404).json({ error: 'unknown' });
       const rec = await deps.store.get('trade-' + u); return res.status(200).json({ approved: !!(rec && rec.box), at: rec && rec.box ? rec.box.at : null });
     }
@@ -826,7 +829,8 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') || {} : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     if (['obsidian-demo-connect', 'obsidian-demo-status', 'obsidian-demo-prepare', 'obsidian-demo-submit'].includes(b.action)) {
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
-      const who = await signedIn(req); if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
+      const who = await signedIn(req); if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({ error: 'owner only' });
+      if (b.action === 'obsidian-demo-connect' && who.u !== 'owner') return res.status(403).json({ error: OWN_SIGNIN });
       if (!demoDb && !d.claimDemoTest) return res.status(503).json({ error: 'Demo testing is unavailable' });
       if (!/^[A-Za-z0-9_-]{43}$/.test(typeof b.account === 'string' ? b.account : ''))
         return res.status(400).json({ error: 'Select a demo account already linked on Live' });
@@ -869,7 +873,8 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     }
     if (b.action === 'obsidian-v3-connect') {
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
-      const who = await signedIn(req); if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
+      const who = await signedIn(req); if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({ error: 'owner only' });
+      if (who.u !== 'owner') return res.status(403).json({ error: OWN_SIGNIN });
       const state = crypto.randomBytes(24).toString('base64url');
       const flow = sign(env, { k: 'link', flow: 'obsidian-execution-link', state, u: 'owner', f: fpOf(env, await SES.ownerHash(deps)), exp: Date.now() + 15 * 60e3 });
       res.setHeader('Set-Cookie', COOKIE + '=' + encodeURIComponent(flow) + '; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax');
@@ -879,7 +884,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     if (b.action === 'obsidian-v3-demo-preflight') {
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error:'not allowed' });
       const who = await signedIn(req);
-      if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error:'owner only' });
+      if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({ error:'owner only' });
       if (typeof b.account !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(b.account)) return res.status(400).json({ error:'Select a linked demo account' });
       const release = liveSlot('owner');
       if (!release) return res.status(429).json({ error:'Too many cTrader requests' });
@@ -903,7 +908,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     if (b.action === 'obsidian-v3-check') {
       if (!SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await (d.who || ((r) => SES.fromRequest(r, env, { blobUsers: deps.blobUsers, ownerHash: deps.ownerHash, ...(deps.builtIns ? { builtIns: deps.builtIns } : {}) })))(req).catch(() => null);
-      if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
+      if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({ error: 'owner only' });
       const release = liveSlot(who.u); if (!release) return res.status(429).json({ error: 'Too many cTrader requests' });
       try {
         // Read-only broker messages, even when the owner granted trading access.
@@ -923,7 +928,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     if (b.action === 'obsidian-auto-record') {   // what V3 did: trades taken, signals skipped and why, the last check
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error:'not allowed' });
       const who = await signedIn(req);
-      if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error:'owner only' });
+      if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({ error:'owner only' });
       try {
         const record = d.v3Record ? await d.v3Record() : null;
         return record ? res.status(200).json(record) : res.status(503).json({ error:'V3 record is unavailable' });
@@ -932,7 +937,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     if (['obsidian-auto-status','obsidian-auto-set','obsidian-auto-stop-all','obsidian-original-set','breakouts-set','obsidian-risk-set'].includes(b.action)) {
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error:'not allowed' });
       const who = await signedIn(req);
-      if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error:'owner only' });
+      if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({ error:'owner only' });
       if (!demoDb) return res.status(503).json({ error:'V3 controls are unavailable' });
       const switches = require('./_obsidian-v3-switches'), original = require('./_obsidian-original-switches'), breakouts = original.breakouts, RK = require('./_obsidian-risk');
       // an account can be turned on only while the V3 market job is running (cloudflare/src/obsidian-v3-feed.mjs)
@@ -1018,7 +1023,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     if (['chart-accounts', 'chart-set', 'chart-preview', 'chart-send', 'chart-book', 'chart-manage', 'chart-master'].includes(b.action)) {   // trading from X Charts (api/_chart-trade.js): the owner, demo accounts only
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await signedIn(req);
-      if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
+      if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({ error: 'owner only' });
       if (!demoDb) return res.status(503).json({ error: 'Chart trading is unavailable' });
       const CT = require('./_chart-trade'), CM = require('./_copy-master'), o = { market: b.market, side: b.side, kind: b.kind, entry: b.entry ?? null, stop: b.stop, target: b.target ?? null, px: b.px, ...(b.lots != null ? { lots: b.lots } : {}) };
       if (b.action === 'chart-preview' && !CT.wordsOk(o)) return res.status(400).json({ error: 'Choose a side and a stop. Every trade needs a stop.' });
@@ -1069,7 +1074,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     if (b.action === 'obsidian-v3-all') {   // every linked account at once, as server-sent events (the Live page's "All accounts"); read messages only
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await signedIn(req);
-      if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
+      if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({ error: 'owner only' });
       const release = liveSlot(who.u);
       if (!release) return res.status(429).json({ error: 'Too many live views are open: close another tab' });
       let hb = null;
@@ -1100,7 +1105,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     if (b.action === 'obsidian-v3-account' || b.action === 'obsidian-v3-journal') {
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await signedIn(req);
-      if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
+      if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({ error: 'owner only' });
       if (typeof b.account !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(b.account))
         return res.status(400).json({ error: 'Select a linked cTrader account' });
       const release = liveSlot(who.u);

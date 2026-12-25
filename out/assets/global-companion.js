@@ -78,6 +78,7 @@ async function start(){
  let who;try{if(window.MX_ME)who=await window.MX_ME;else{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;who=(await r.json()).account;}}catch{return;}
  const member=!!who&&!['owner','macro','fred'].includes(who.u);   // a member the owner switched the AI companion on for (25 Dec 2026): questions only, no saved chats
  if(!who||(member&&who.perms?.ai!==true)||!window.AureumCompanionAvatar)return;
+ const own=who.role==='owner';   // the owner, or an account with full access (api/_accounts.js)
  const name=who.u==='fred'?'Atassa':who.u==='owner'?'Saturn':'Hyperion',root=element('aside');root.id='aureumCompanion';root.dataset.companion=name.toLowerCase();root.setAttribute('aria-label',name+' workspace companion');
  const pet=element('button','ac-pet');pet.type='button';pet.innerHTML=window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner');pet.setAttribute('aria-label','Open '+name+' assistant');pet.setAttribute('aria-expanded','false');
  const panel=element('section','ac-console');panel.id='ac-console';panel.hidden=true;pet.setAttribute('aria-controls',panel.id);
@@ -106,10 +107,10 @@ async function start(){
  localLabel.append(localOnly,document.createTextNode(' On this page only (no planner)'));
  const options=element('details','ac-chat-options'),summary=element('summary','','Tools & settings');
  const conversationTools=element('div','ac-conversation-tools');conversationTools.append(copy,localLabel);summary.title='Tools & settings';options.append(summary,conversationTools);
- const privateChat=element('input');privateChat.type='checkbox';privateChat.checked=member;
+ const privateChat=element('input');privateChat.type='checkbox';privateChat.checked=member||own;
  if(who.u!=='owner'){
   const label=element('label','ac-local-mode');
-  label.append(privateChat,document.createTextNode(' Let the desk’s free AI answer what I can’t (only your current message is sent)'));
+  label.append(privateChat,document.createTextNode(own?' Let the desk’s free AI answer what I can’t (your message and this talk are sent)':' Let the desk’s free AI answer what I can’t (only your current message is sent)'));
   conversationTools.append(label);
  }
  function closeResearchTools(){const research=conversationTools.querySelector('.ac-research[open]');if(research)research.open=false;}
@@ -326,7 +327,7 @@ async function start(){
   try{
    let now='';try{now=await Promise.race([skills?.mood()||'',new Promise(ok=>setTimeout(ok,1500,''))]);}catch{}
    if(disposed||!identityReady)return;
-   const p=await getPlan({action:'hyperionPlan',prompt:q,talk:true,...(who.u==='owner'?{turns:talked}:{}),...(now?{now}:{}),...(privateChat.checked?{allowHostedChat:true}:{}),context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
+   const p=await getPlan({action:'hyperionPlan',prompt:q,talk:true,...(who.u==='owner'||own&&privateChat.checked?{turns:talked}:{}),...(now?{now}:{}),...(privateChat.checked?{allowHostedChat:true}:{}),context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
    if(disposed||!identityReady)return;
    if(!p){lastTask='Stopped planning. No workspace actions were applied.';message('assistant',lastTask,false);offerRecovery(q);status.textContent='Planning stopped';return;}
    if(!Array.isArray(p.actions))throw Error('Invalid plan.');
@@ -411,7 +412,7 @@ async function start(){
   async candles(k,tf,n){try{const r=await fetch('/md/bars?sym='+encodeURIComponent(k)+'&tf='+tf+'&n='+n,{credentials:'same-origin',signal:AbortSignal.timeout(10000)});const j=r.ok?await r.json():null;return Array.isArray(j?.bars)?j.bars:null;}catch{return null;}},
   async price(k){try{const r=await fetch('/md/bars?sym='+encodeURIComponent(k)+'&tf=1m&n=2',{credentials:'same-origin',signal:AbortSignal.timeout(10000)});const j=r.ok?await r.json():null;const v=j?.bars?.at(-1)?.close;return Number.isFinite(v)?v:null;}catch{return null;}},
   async events(){try{const r=await fetch('/cdata/macro/events.json',{credentials:'same-origin',signal:AbortSignal.timeout(10000)});const e=r.ok?await r.json():[];return Array.isArray(e)?e:[];}catch{return [];}},
-  canGo:target=>who.u==='owner'||!/users/.test(target),
+  canGo:target=>own||!/users/.test(target),
   theme(v){if(window.msSetTheme){window.msSetTheme(v);return;}const R=document.documentElement;R.dataset.theme=v;delete R.dataset.themeAuto;try{const p=JSON.parse(localStorage.getItem('msPrefs')||'{}');p.theme=v;localStorage.setItem('msPrefs',JSON.stringify(p));}catch{}},
   look(v){window.mxLook?.set(v);},
   tint(v){localStorage.setItem('mxTint',v);const R=document.documentElement;if(v==='sage')delete R.dataset.tint;else R.dataset.tint=v;if((window.mxLook?.get()||'standard')!=='standard')window.mxLook.set('standard');},

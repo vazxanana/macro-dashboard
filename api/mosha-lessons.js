@@ -263,7 +263,7 @@ async function handle(req, res, d = {}) {
       if (req.method === 'POST' && !(d.sameOrigin || S.sameOrigin)(req)) return res.status(403).json({ error: 'not allowed' });
       acct = await who(req); if (!acct) return res.status(401).json({ error: 'sign in first' });
     }
-    const owner = acct.u === 'owner', level = bot ? 'read' : moshaLevel(acct);
+    const owner = require('./_accounts.js').ownerLevel(acct), level = bot ? 'read' : moshaLevel(acct);
     if (!level) return res.status(403).json({ error: 'the Mosha desk is not open to this account' });
     const teach = !bot && level === 'teach';
 
@@ -283,7 +283,7 @@ async function handle(req, res, d = {}) {
     const book = stored ? stored.filter((x) => x && !x.gone) : SEED.map((x) => ({ ...x }));
     for (const x of SOP) if (!gone.has(x.id) && !book.some((y) => y.id === x.id)) book.push({ ...x });   // the 20 Nov lines join a stored book too
     const saveBook = () => store.putBook(book.concat([...gone].map((id) => ({ id, gone: true }))));
-    if (req.method === 'GET') return res.status(200).json({ lessons: list.slice().sort((a, b) => (a.at < b.at ? 1 : -1)).map(view), book, score: scoreOf(list, book), canTeach: teach, who: acct.u });
+    if (req.method === 'GET') return res.status(200).json({ lessons: list.slice().sort((a, b) => (a.at < b.at ? 1 : -1)).map(view), book, score: scoreOf(list, book), canTeach: teach, who: owner ? 'owner' : acct.u });
 
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     if (!isObj(b)) return res.status(400).json({ error: 'bad request' });

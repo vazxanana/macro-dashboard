@@ -36,7 +36,7 @@ const pick = (v, list, d) => (list.includes(v) ? v : d);
 // other member who may open the desk read it; a stored 'teach' on any other account counts as 'read'.
 const TEACHER = 'luxus';
 function moshaLevel(acct) {
-  if (!acct) return false; if (acct.u === 'owner') return 'read';
+  if (!acct) return false; if (require('./_accounts.js').ownerLevel(acct)) return 'read';
   const P = acct.perms || {}, m = P.mosha === false || P.mosha === 'read' || P.mosha === 'teach' ? P.mosha : acct.mosha === 'teach' || acct.mosha === 'read' ? acct.mosha : null;
   if (m != null) return m === 'teach' && acct.u !== TEACHER ? 'read' : m; const d = typeof P.desks === 'boolean' ? P.desks : acct.role === 'reviewer'; return d ? 'read' : false;
 }
@@ -83,8 +83,8 @@ async function handle(req, res, d = {}) {
     const acct = await who(req); if (!acct) return res.status(401).json({ error: 'sign in first' });
     if (!canRead(acct)) return res.status(403).json({ error: 'the Mosha desk is not open to this account' });
     const list = await store.get();
-    if (req.method === 'GET') return res.status(200).json({ trades: list.slice().sort((a, b) => b.at - a.at), canWrite: acct.u === 'owner' });
-    if (acct.u !== 'owner') return res.status(403).json({ error: 'only the owner writes the Mosha log' });
+    if (req.method === 'GET') return res.status(200).json({ trades: list.slice().sort((a, b) => b.at - a.at), canWrite: require('./_accounts.js').ownerLevel(acct) });
+    if (!require('./_accounts.js').ownerLevel(acct)) return res.status(403).json({ error: 'only the owner writes the Mosha log' });
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'bad request' });
     if (b.remove) { const next = list.filter((x) => x.id !== String(b.remove)); if (next.length === list.length) return res.status(404).json({ error: 'no such trade' }); await store.put(next); return res.status(200).json({ ok: true, removed: 1 }); }

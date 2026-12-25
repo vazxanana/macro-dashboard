@@ -13,7 +13,8 @@ test('macro may open Obsidian, nobody else by default', () => {
 });
 test('the Users page shows the same, and its saved switch wins', () => {
   assert.equal(A.stripHashes({ macro: { name: 'Macro', role: 'viewer', perms: { macro: true } } }).macro.perms.obsidian, true);
-  assert.equal(O.allowed(acct('macro', { obsidian: false })), false);
+  assert.equal(O.allowed(acct('macro', { obsidian: false })), true, 'full access since 25 Dec 2026');
+  assert.equal(O.allowed(acct('ana', { obsidian: false })), false);
 });
 test('styles meant for the Mosha desk alone are not copied to the other desks', () => {
   const css = readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');

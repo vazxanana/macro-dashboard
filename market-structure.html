@@ -1400,11 +1400,11 @@ window.msFetchUsers = function () {
   var A = null; try { A = JSON.parse(localStorage.getItem('ms-acct') || 'null'); } catch (e) {}
   if (!window.MS_API || !A || typeof A !== 'object' || typeof A.u !== 'string') A = null;
   window.MS_ACCT = A;   // drawing only: every data call is checked on the server against the session cookie
-  var owner = !!A && A.u === 'owner' && A.role === 'owner', R = A && !owner && (A.role === 'viewer' || A.role === 'reviewer') ? A : null;
+  var owner = !!A && A.role === 'owner', R = A && !owner && (A.role === 'viewer' || A.role === 'reviewer') ? A : null;
   if (A && !owner && !R) window.MS_ACCT = A = null;
   document.documentElement.dataset.mode = owner || R ? 'admin' : 'public';
   document.documentElement.dataset.role = owner ? 'owner' : R ? R.role : 'public';
-  window.MS_WHO = owner ? 'owner' : R ? R.name : null;
+  window.MS_WHO = owner && A.u === 'owner' ? 'owner' : A ? A.name : null;   // an account with full access (api/_accounts.js FULL_ACCESS) is itself: its own name, charts and scripts
   // Per-member permissions (owner, 8 Nov: "select on members what they can and can't do or see"): role defaults, then the
   // member's own `perms` from the user list. The page gates on html[data-deny~="key"]; existing ict / ct flags follow.
   var E = window.msPerms(R, owner); window.MS_PERMS = E;
@@ -1419,7 +1419,7 @@ window.msFetchUsers = function () {
   if (E.mosha) document.documentElement.dataset.mosha = E.mosha;   // the Mosha desk is open to this account ('teach' = may send lessons)
   // owner, 18 Nov 2026: a member whose home is the Macro desk (the "macro" account) lands there, once per browser tab, so the
   // Desk switch still opens the Desk afterwards; a link to a view (#…) is never redirected; no redirect when storage is unavailable
-  if (R && R.home === 'macro' && E.macro && !location.hash) { try { if (!sessionStorage.getItem('ms-landed')) { sessionStorage.setItem('ms-landed', '1'); location.replace('/macro-desk'); } } catch (e) {} }
+  if (A && A.home === 'macro' && E.macro && !location.hash) { try { if (!sessionStorage.getItem('ms-landed')) { sessionStorage.setItem('ms-landed', '1'); location.replace('/macro-desk'); } } catch (e) {} }
   var guest = null; try { guest = localStorage.getItem('ms-guest'); } catch (e) {}
   // X Charts's "Sign in" (5 Dec 2026): /?signin=pro opens the sign-in card even after "Continue as guest", and once signed in
   // (the card reloads the page) the member goes back to X Charts
@@ -1502,7 +1502,7 @@ window.msSignOut = function () { try { if (navigator.clearAppBadge) navigator.cl
 // address loses the flag first, so the reload that follows cannot sign out again
 if (/[?&]signout=1\b/.test(location.search)) { try { history.replaceState(null, '', location.pathname + '#home'); } catch (e) {} window.msSignOut(); }
 document.addEventListener('DOMContentLoaded', function () { var pub = document.documentElement.dataset.mode !== 'admin', a = document.getElementById('ms-admin-link'), w = document.getElementById('ms-who');
-  if (w && window.MS_WHO) w.textContent = window.MS_WHO === 'owner' ? 'admin' : document.documentElement.dataset.role === 'viewer' ? `${window.MS_WHO} (viewer: read-only)` : `${window.MS_WHO} (reviewer: read-only, loss reviews)`; if (!a) return;
+  if (w && window.MS_WHO) w.textContent = window.MS_WHO === 'owner' ? 'admin' : document.documentElement.dataset.role === 'owner' ? `${window.MS_WHO} (full access)` : document.documentElement.dataset.role === 'viewer' ? `${window.MS_WHO} (viewer: read-only)` : `${window.MS_WHO} (reviewer: read-only, loss reviews)`; if (!a) return;
   a.textContent = pub ? 'Log in' : `Log out${window.MS_WHO && window.MS_WHO !== 'owner' ? ` (${window.MS_WHO})` : ''}`;
   a.addEventListener('click', function (ev) { ev.preventDefault();
     if (!pub) { window.msSignOut(); return; }
@@ -1581,7 +1581,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const who = window.MS_WHO || 'guest', key = (k) => `ms-${k}-${String(who).toLowerCase()}`;
   const get = (k) => { try { return localStorage.getItem(key(k)); } catch (e) { return null; } }, put = (k, v) => { try { v == null ? localStorage.removeItem(key(k)) : localStorage.setItem(key(k), v); } catch (e) { alert('This browser could not save it (storage full or blocked).'); } };
   const defName = who === 'guest' ? 'Guest' : who === 'owner' ? 'Admin' : who;
-  const role = who === 'guest' ? 'Guest · public view' : who === 'owner' ? 'Owner · full access' : document.documentElement.dataset.role === 'viewer' ? 'Viewer · Home and open trades' : 'Reviewer · read-only, loss reviews';
+  const role = who === 'guest' ? 'Guest · public view' : who === 'owner' ? 'Owner · full access' : document.documentElement.dataset.role === 'owner' ? 'Full access' : document.documentElement.dataset.role === 'viewer' ? 'Viewer · Home and open trades' : 'Reviewer · read-only, loss reviews';
   // default portrait (graphite look, 17 Nov 2026): a silver bust for named users, a steel-grey one for guests
   const hue = who === 'guest' ? 215 : 216;   // a silver monogram for named users, a steel-grey silhouette for guests (no warm tint)
   const svg = (id) => `<svg viewBox="0 0 40 46" aria-hidden="true"><defs><linearGradient id="avb${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue} 10% 70%)"/><stop offset="1" stop-color="hsl(${hue} 8% 34%)"/></linearGradient><linearGradient id="avf${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".7"/></linearGradient></defs><rect width="40" height="46" fill="url(#avb${id})"/>${who === 'guest' ? `<circle cx="20" cy="17.5" r="7.5" fill="url(#avf${id})"/><path d="M5 46c1.5-9 7.5-14 15-14s13.5 5 15 14z" fill="url(#avf${id})"/>` : `<ellipse cx="20" cy="23" rx="15" ry="17.5" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".8"/><text x="20" y="30.5" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="19" font-weight="650" fill="url(#avf${id})">${esc1((get('name') || defName).trim().charAt(0).toUpperCase())}</text>`}</svg>`;
@@ -10427,7 +10427,7 @@ function msNextSetup(bars, A) {
       // one line a account: the name cell gets the access in words and a Manage button; the rest opens under it
       const head = (r) => { const td = r.cells[0]; if (!td) return; const k = r.dataset.u, off = r.classList.contains('u-off');
         const sel = r.querySelector('select[data-act="role"]'), role = sel ? (sel.options[sel.selectedIndex] || {}).text || '' : '', chips = r.querySelectorAll('.u-chip:not(.u-chip-off)').length;
-        const sum = off ? 'Removed' : `${role.split(' · ')[0]}${chips ? ` · ${chips} area${chips === 1 ? '' : 's'}` : ''}`;
+        const sum = off ? 'Removed' : r.querySelector('.u-full') ? 'Full access' : `${role.split(' · ')[0]}${chips ? ` · ${chips} area${chips === 1 ? '' : 's'}` : ''}`;
         let h = td.querySelector('.u-head'); if (!h) { h = document.createElement('div'); h.className = 'u-head'; while (td.firstChild) h.appendChild(td.firstChild); td.appendChild(h);
           const sm = document.createElement('span'); sm.className = 'u-sum'; h.appendChild(sm);
           const b = document.createElement('button'); b.type = 'button'; b.className = 'u-exp'; h.appendChild(b);
@@ -10531,7 +10531,7 @@ function msNextSetup(bars, A) {
     const ae = document.activeElement; if (ae && body.contains(ae) && ae.closest('tr')) US.fk = [ae.closest('tr').dataset.u, ae.dataset.act || '']; setTimeout(uRefocus, 0);
     body.innerHTML = keys.map((k) => {
       const u = rem[k] || window.MS_USERS[k], off = !!(rem[k] && rem[k].disabled), src = window.MS_USERS[k] ? (rem[k] ? 'built-in, changed here' : 'built-in') : 'added here';
-      return `<tr class="${off ? 'u-off' : ''}" data-u="${esc(k)}"><td><span class="u-who"><span class="u-av" aria-hidden="true">${esc(String(u.name || k).trim().charAt(0).toUpperCase())}</span><span class="u-nm"><b>${esc(u.name || k)}</b><small class="u-seen">${esc(window.msSeenText(US.seen, k))}</small></span></span>${off ? ' <small>removed</small>' : ''}</td><td>${off ? '—' : `<select data-act="role" aria-label="Access for ${esc(u.name || k)}">${Object.entries(ROLE_NAME).map(([r, l]) => `<option value="${r}"${u.role === r ? ' selected' : ''}>${l}</option>`).join('')}</select><div class="u-perm-row"><span class="u-chips">${permChips(u, k)}</span><button type="button" data-act="perms" class="u-perm-btn">Permissions…</button></div>`}</td><td><small>${esc(src)}</small></td>`
+      return `<tr class="${off ? 'u-off' : ''}" data-u="${esc(k)}"><td><span class="u-who"><span class="u-av" aria-hidden="true">${esc(String(u.name || k).trim().charAt(0).toUpperCase())}</span><span class="u-nm"><b>${esc(u.name || k)}</b><small class="u-seen">${esc(window.msSeenText(US.seen, k))}</small></span></span>${off ? ' <small>removed</small>' : ''}</td><td>${off ? '—' : u.full ? '<span class="u-chips"><span class="chip u-full">Full access, as the owner</span></span>' : `<select data-act="role" aria-label="Access for ${esc(u.name || k)}">${Object.entries(ROLE_NAME).map(([r, l]) => `<option value="${r}"${u.role === r ? ' selected' : ''}>${l}</option>`).join('')}</select><div class="u-perm-row"><span class="u-chips">${permChips(u, k)}</span><button type="button" data-act="perms" class="u-perm-btn">Permissions…</button></div>`}</td><td><small>${esc(src)}</small></td>`
         + `<td class="n u-acts">${off ? '<button type="button" data-act="restore">Restore</button>' : '<button type="button" data-act="pw">New password</button><button type="button" data-act="del" class="u-del">Remove</button>'}</td></tr>`;
     }).join('') || (!US.remote && window.MS_USERS_API ? '<tr><td colspan="4" class="empty">The accounts could not be loaded. <button type="button" class="ct-btn ghost" data-act="u-retry">Try again</button></td></tr>' : '<tr><td colspan="4" class="empty">No users yet.</td></tr>');
     const ur = body.querySelector('[data-act="u-retry"]'); if (ur) ur.onclick = () => renderUsers();
@@ -11027,7 +11027,7 @@ function msNextSetup(bars, A) {
     if ($('v-ict').hidden) return;
     const T = all().slice().sort((a, b) => b.opened - a.opened), C = T.filter((x) => x.closed), O = T.filter((x) => x.status === 'open'), snap = S.snap;
     const OL = O.filter((x) => !x.replay), OR = O.filter((x) => x.replay);
-    $('ict-me').innerHTML = `Desk of <b>${esc(who)}</b>${RO ? ' · read-only' : window.MS_WHO && window.MS_WHO !== 'owner' ? ' · main reviewer and trader' : ''}`;
+    $('ict-me').innerHTML = `Desk of <b>${esc(who)}</b>${RO ? ' · read-only' : window.MS_WHO && document.documentElement.dataset.role !== 'owner' ? ' · main reviewer and trader' : ''}`;
     $('ict-src').querySelectorAll('button').forEach((b) => { const on = b.dataset.s === S.src; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     $('ict-flt').querySelectorAll('button').forEach((b) => { const on = b.dataset.f === S.flt; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     renderCal(T);
@@ -12950,7 +12950,7 @@ html[data-role="public"] .hdr-sw { display: none; }
   const MCP_API = API ? location.origin + '/api/mcp' : null;
   function mcpCard() {
     const c = $('ms-pf-mcp'); if (!c) return;
-    const me = userKey() !== 'owner' ? userKey() : null; if (!me || !document.documentElement.dataset.mcp || !MCP_API) { c.hidden = true; return; }
+    const A0 = window.MS_ACCT || {}, me = userKey() !== 'owner' && (A0.role !== 'owner' || A0.mcp || (A0.perms && A0.perms.mcp)) ? userKey() : null; if (!me || !document.documentElement.dataset.mcp || !MCP_API) { c.hidden = true; return; }
     c.hidden = false; const b = $('ms-pf-mcp-b'); if (b.dataset.ready) return; b.dataset.ready = '1';
     const steps = `<ol><li>In ChatGPT (web): Settings → Apps → Advanced settings → Developer mode on, then Create app.</li><li>Paste the URL above as the MCP server URL; Authentication: <b>None</b>.</li><li>Enable it in a chat and ask "call ict_guide" first, then for example "backtest NQ 2020-now with the stop band 0.3-0.6" or "compare skipping Fridays with the live rule".</li></ol><p class="ms-note" style="margin:10px 0 0">The URL is your key: keep it to yourself. Changes you propose become a draft pull request for the owner; nothing changes live until the owner merges. Paper trading only.</p>`;
     b.innerHTML = `<label>Your Aureum Desk password (to show your connector URL)<input type="password" id="ms-mcp-pw" autocomplete="current-password"></label><div style="margin-top:10px"><button type="button" class="ct-btn" id="ms-mcp-go">Show my connector URL</button></div><div class="ct-msg" id="ms-mcp-msg" role="status"></div>`;
@@ -14665,7 +14665,7 @@ html[data-theme="dark"] #v-home::before, html:not([data-theme="light"]) #v-home:
   var $ = function (id) { return document.getElementById(id); }, card = $('ms-pf-snd'); if (!card) return;
   var API = /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname) ? '/api/sounds' : null, cur = { tp: null, sl: null }, want = null;
   var DEF = { sl: { name: 'Faaaah (built in)', url: '/assets/sounds/sl.mp3' }, tp: { name: 'Chime (built in)', url: null } };
-  function show() { card.hidden = window.MS_WHO !== 'owner' || !API; ['tp', 'sl'].forEach(function (k) { $('ms-snd-' + k).textContent = cur[k] ? cur[k].name : DEF[k].name; }); }
+  function show() { card.hidden = document.documentElement.dataset.role !== 'owner' || !API; ['tp', 'sl'].forEach(function (k) { $('ms-snd-' + k).textContent = cur[k] ? cur[k].name : DEF[k].name; }); }
   function load() { if (!API) return show(); fetch(API, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) cur = { tp: j.tp, sl: j.sl }; show(); }).catch(show); }
   function chime() { try { var a = new (window.AudioContext || window.webkitAudioContext)(), t = a.currentTime; [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { var o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + i * 0.09); g.gain.exponentialRampToValueAtTime(0.25, t + i * 0.09 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.7); o.connect(g).connect(a.destination); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.75); }); } catch (e) {} }
   function play(k) { var u = cur[k] ? cur[k].data : DEF[k].url; if (u) { try { new Audio(u).play(); } catch (e) {} } else chime(); }
@@ -14737,7 +14737,7 @@ html[data-theme="dark"] #v-home::before, html:not([data-theme="light"]) #v-home:
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
   // the owner's profile: send to everyone, list and delete what was sent
   var card = $('ms-pf-nt'); if (!card) return;
-  function own() { card.hidden = window.MS_WHO !== 'owner'; if (card.hidden && reviews) { reviews.open = false; refreshReviews(); } }
+  function own() { card.hidden = document.documentElement.dataset.role !== 'owner'; if (card.hidden && reviews) { reviews.open = false; refreshReviews(); } }
   // one answer shape for send and delete: { ok, st, j }; st 0 = no answer at all. Each failure names its reason.
   function post(body) { return fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, st: r.status, j: j || {} }; }); }).catch(function () { return { ok: false, st: 0, j: {} }; }); }
   function why(x) { return x.st === 401 || x.st === 403 ? 'your owner session has ended. Sign in again, then try once more.' : !x.st ? (navigator.onLine === false ? 'you are offline. Connect and try again.' : 'the server could not be reached. Check your connection and try again.') : x.st >= 500 ? 'the server could not save it (error ' + x.st + '). Try again in a minute.' : (x.j.error || 'error ' + x.st) + '.'; }
@@ -14764,25 +14764,25 @@ html[data-theme="dark"] #v-home::before, html:not([data-theme="light"]) #v-home:
   var reviews = $('ms-review-sent'), reviewList = $('ms-review-sent-list'), reviewStatus = $('ms-review-sent-status'), reviewSeq = 0;
   function refreshReviews() {
     var seq = ++reviewSeq;
-    if (!reviews.open || window.MS_WHO !== 'owner') { reviewList.replaceChildren(); reviewStatus.textContent = ''; return; }
+    if (!reviews.open || document.documentElement.dataset.role !== 'owner') { reviewList.replaceChildren(); reviewStatus.textContent = ''; return; }
     reviewStatus.textContent = 'Loading active reviews…';
     fetch(API + '?handoffs=1', { cache:'no-store', credentials:'same-origin' }).then(function (r) {
       if (!r.ok) throw Error(); return r.json();
     }).then(function (j) {
-      if (seq !== reviewSeq || !reviews.open || window.MS_WHO !== 'owner') return;
+      if (seq !== reviewSeq || !reviews.open || document.documentElement.dataset.role !== 'owner') return;
       var handoffs = Array.isArray(j.handoffs) ? j.handoffs : [];
       reviewStatus.textContent = handoffs.length ? handoffs.length + ' active private ' + (handoffs.length === 1 ? 'review.' : 'reviews.') : 'No active private chart reviews.';
       reviewList.innerHTML = handoffs.map(function (x) { return '<li><div><b>' + esc(x.title) + '</b><small>To ' + esc(x.recipient) + ' · available until ' + esc(when(x.expiresAt)) + '</small></div><button type="button" class="ms-tbtn" data-revoke="' + esc(x.id) + '" aria-label="Revoke review for ' + esc(x.recipient) + '">Revoke</button></li>'; }).join('');
-    }).catch(function () { if (seq === reviewSeq && reviews.open && window.MS_WHO === 'owner') reviewStatus.textContent = 'Could not load active reviews. Close and reopen to retry.'; });
+    }).catch(function () { if (seq === reviewSeq && reviews.open && document.documentElement.dataset.role === 'owner') reviewStatus.textContent = 'Could not load active reviews. Close and reopen to retry.'; });
   }
   reviews.addEventListener('toggle', refreshReviews);
   reviewList.addEventListener('click', async function (e) {
     var button = e.target.closest('button[data-revoke]');
-    if (!button || window.MS_WHO !== 'owner') return;
-    if (!await window.msConfirm('Revoke access to this private chart?', {title:'Revoke review',ok:'Revoke',danger:true}) || window.MS_WHO !== 'owner') return;
+    if (!button || document.documentElement.dataset.role !== 'owner') return;
+    if (!await window.msConfirm('Revoke access to this private chart?', {title:'Revoke review',ok:'Revoke',danger:true}) || document.documentElement.dataset.role !== 'owner') return;
     button.disabled = true;
     var receipt = await post({remove:button.dataset.revoke});
-    if (window.MS_WHO !== 'owner') return;
+    if (document.documentElement.dataset.role !== 'owner') return;
     if (!receipt.ok) { button.disabled = false; reviewStatus.textContent = 'Access was not confirmed revoked: ' + why(receipt); return; }
     await refreshReviews();
     reviews.querySelector('summary').focus();
@@ -14797,7 +14797,7 @@ html[data-theme="dark"] #v-home::before, html:not([data-theme="light"]) #v-home:
   'use strict';
   var $ = function (id) { return document.getElementById(id); }, card = $('ms-pf-msg'); if (!card) return;
   var API = '/api/contact', esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var owner = function () { return window.MS_WHO === 'owner'; }, inn = function () { return !!window.MS_WHO && document.documentElement.dataset.role !== 'public'; };
+  var owner = function () { return document.documentElement.dataset.role === 'owner'; }, inn = function () { return !!window.MS_WHO && document.documentElement.dataset.role !== 'public'; };
   function post(body) { return fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, st: r.status, j: j }; }); }).catch(function () { return { ok: false, st: 0, j: {} }; }); }
   function why(x) { return x.st === 401 || x.st === 403 ? 'your session has ended. Sign in again, then try once more.' : x.st === 429 ? 'that is a lot of messages. Try again in an hour.' : x.st === 400 && x.j && x.j.error ? x.j.error + '.' : !x.st ? (navigator.onLine === false ? 'you are offline. Connect and try again.' : 'the server could not be reached. Try again.') : 'the server had a problem. Try again in a minute.'; }
   function when(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
@@ -16868,7 +16868,7 @@ html[data-role="public"] .ms-cn { display: none; }
   }
   function drawNeed() {
     var el = $('ps-need'), C = window.MS_COUNCIL; if (!el || !C || !C.at) return;
-    var nb = $('ms-cn-n-review'), losses = nb ? parseInt(nb.textContent, 10) || 0 : 0, owner = window.MS_WHO === 'owner';
+    var nb = $('ms-cn-n-review'), losses = nb ? parseInt(nb.textContent, 10) || 0 : 0, owner = document.documentElement.dataset.role === 'owner';
     var L = needs(C, owner, losses, Date.now() / 1000), onlyLoss = L.length === 1 && losses > 0;
     if (!L.length && unread(C, owner)) { el.dataset.n = '0'; set('ps-need-t', 'Not checked'); set('ps-need-s', 'The council\'s data did not load. The page keeps trying.'); return; }
     el.dataset.n = String(L.length); el.setAttribute('href', owner ? '#council/week' : '#council/overview');
@@ -17074,7 +17074,7 @@ html[data-role="public"] .ms-cn { display: none; }
   // what waits: the week pane's own decisions (owner), the data feeds alone (reviewer), plus unreviewed losses: MS_PS.needs
   function need() {
     var C = window.MS_COUNCIL; if (!C || !C.at) return;
-    var nb = $('ms-cn-n-review'), losses = nb ? parseInt(nb.textContent, 10) || 0 : 0, owner = window.MS_WHO === 'owner';
+    var nb = $('ms-cn-n-review'), losses = nb ? parseInt(nb.textContent, 10) || 0 : 0, owner = document.documentElement.dataset.role === 'owner';
     var L = P.needs(C, owner, losses, Date.now() / 1000);
     if (!L.length && P.unread(C, owner)) { set('hs-need-list', '<li class="hs-none">This could not be checked: the council\'s data did not load. The page keeps trying.</li>'); set('hs-need-n', ''); return; }
     set('hs-need-list', L.length ? L.map(function (t) { t = String(t); return '<li>' + esc(t.charAt(0).toUpperCase() + t.slice(1)) + '</li>'; }).join('') : '<li class="hs-none">' + (owner ? 'Nothing waits on you: no Coach proposal, decaying system or data problem.' : 'Nothing waits on you: no data problem.') + '</li>');

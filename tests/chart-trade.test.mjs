@@ -137,7 +137,7 @@ async function ask(B, db, body, { u = 'owner', origin = 'https://x.test', scope 
 }
 test('only the owner, from the site itself; settings are kept to their limits and a live account cannot be switched on', async () => {
   const B = broker(), db = d1();
-  for (const a of ['chart-accounts', 'chart-set', 'chart-preview', 'chart-send', 'chart-book', 'chart-manage', 'chart-master']) { assert.equal((await ask(B, db, { action: a }, { u: 'macro' })).code, 403); assert.equal((await ask(B, db, { action: a }, { u: null })).code, 401); assert.equal((await ask(B, db, { action: a }, { origin: 'https://evil.test' })).code, 403); assert.equal((await ask(B, db, { action: a }, { origin: null })).code, 403); }
+  for (const a of ['chart-accounts', 'chart-set', 'chart-preview', 'chart-send', 'chart-book', 'chart-manage', 'chart-master']) { assert.equal((await ask(B, db, { action: a }, { u: 'fred' })).code, 403); assert.equal((await ask(B, db, { action: a }, { u: null })).code, 401); assert.equal((await ask(B, db, { action: a }, { origin: 'https://evil.test' })).code, 403); assert.equal((await ask(B, db, { action: a }, { origin: null })).code, 403); }
   const l = (await ask(B, db, { action: 'chart-accounts' })).body.accounts; assert.equal(l.length, 4); assert.ok(l.every((a) => !a.on && !('id' in a)));
   const demo = l.find((a) => a.tail === '5011'), live = l.find((a) => a.kind === 'live'), on = (a, o) => ask(B, db, { action: 'chart-set', account: a.key, on: true, riskBps: 50, dayBps: 300, ...o });
   assert.equal((await on(live)).code, 403); assert.equal((await on(demo, { riskBps: 101 })).code, 400); assert.equal((await on(demo, { dayBps: 5000 })).code, 400);

@@ -147,6 +147,6 @@ test('a talk remembers itself for the owner, and nothing else goes out',async()=
  assert.match(b.messages[0].content,/Gold is 3,600/);assert.match(b.messages[0].content,/Never tell them to buy or sell/);assert.doesNotMatch(http[0][1].body,/PRIVATE_HISTORY|FORGED/);
  assert.deepEqual((await (await talk('hello')).json()).source,'ai','a greeting is answered by the talk, not a stock line');
  await talk('run a backtest of my strategy with one more idea please',{turns});assert.doesNotMatch(http.at(-1)[1].body,/I lost twice/,'work keeps the planner and no talk');
- assert.equal(H.talkPrompt('hi',{turns},{u:'macro'}),'hi','another account sends the current message only');
+ assert.equal(H.talkPrompt('hi',{turns},{u:'fred'}),'hi','another account sends the current message only');
  assert.equal(H.decodeTalk('<think>hm</think>Hi there.'),'Hi there.');assert.throws(()=>H.decodeTalk('{"x":1}'),{status:503});assert.throws(()=>H.decodeTalk(''),{status:503});
 });

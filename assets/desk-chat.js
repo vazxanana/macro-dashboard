@@ -60,7 +60,7 @@
     // who is signed in: the shared answer of mx-nav.js when the page has it, else /api/me (never a request to the chat endpoint for others)
     var api = /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname); if (!api) return;
     var me = window.MX_ME || fetch('/api/me', { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return (j && j.account) || null; }, function () { return null; });
-    me.then(function (a) { if (a && a.u === 'owner' && !window.AureumGlobalCompanion) build(); });
+    me.then(function (a) { if (a && a.role === 'owner' && !window.AureumGlobalCompanion) build(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

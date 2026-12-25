@@ -1489,3 +1489,11 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
 - **What stays off that account**: X's four timed rules, because they have no stop price. They start on paper on 1 January. If you want them on the
   demo account, each first needs a stop that is tested.
 - **Kept for you**: This week with your decisions, and the old council's trades and systems as a record.
+
+### [x] 76. The macro account has your access (25 Dec 2026)
+
+- **Status (25 Dec 2026): decided by you, built.** Owner: "give macro the same access as me (owner) everthing available for me should be available for him".
+- **What it means**: macro can add, change and remove users, send notices, place and close trades on your demo accounts from X Charts, and change
+  the Live page's switches and settings, real money included.
+- **What stays yours**: your password, and connecting cTrader on the Live page.
+- **To take it back**: say so, or remove the account on the Users page.

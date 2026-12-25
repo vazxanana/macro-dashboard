@@ -1622,3 +1622,17 @@ Owner: "nice, council will be replaced by Obsidian X" (item 75; the demo account
 - A member without Obsidian no longer sees a system's results on Home: their own parts stay (accounts, journal, week ahead). Nobody gained access.
 - The council's bots keep running: health, the digest, alerts, the Macro desk and the ICT desk use them.
 - Checks: `scripts/obsidian-x-browser.cjs` (phone and laptop, owner and members), `tests/home-obsidian.test.mjs`.
+
+## The macro account has the owner's access (25 Dec 2026)
+Owner: "give macro the same access as me (owner) everthing available for me should be available for him" (item 76).
+- **One rule**: `ownerLevel(acct)` in `api/_accounts.js`: the owner, or an account in `FULL_ACCESS` (`macro`) that is not removed. By the account's key;
+  a stored role `owner` is refused on save and not believed on read. Every owner check in `api/` asks it. `/api/me` answers `role: 'owner'`
+  with `u: 'macro'`, and the pages look at the role. **A new owner-only thing must use `ownerLevel` and `role === 'owner'`, never `u === 'owner'`.**
+- **What macro gained**: Users and sign-ups, the Live page with its switches and settings, trading the owner's demo accounts from X Charts, all of
+  Obsidian, notices, the daily report's switch, ChronosTrade's lesson review, the live room and Studio as host, the companion's memory of the talk.
+- **What stays each person's own**: name, password, passkeys, charts, scripts, chats, the documents library, journal, own cTrader link, Studio link.
+- **What stays the owner's alone**: the owner's password; signing in to cTrader for the desk (another sign-in would replace the owner's accounts); the
+  data whose licence names one user (`api/lse.js`, no page uses it).
+- Email page: macro writes from an address of its own on the site's domain. Replies need a forwarding rule on the account, not made yet.
+- The Users page shows "Full access" for macro in place of the role and the permission boxes.
+- Checks: `tests/full-access.test.mjs`; every page opened as macro at 390 and 1280 px.

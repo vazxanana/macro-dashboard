@@ -51,7 +51,7 @@ async function handle(req, res, d = {}) {
     if (req.method === 'POST' && !(d.sameOrigin || S.sameOrigin)(req)) return res.status(403).json({ error: 'not allowed' });
     const acct = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env))))(req);
     if (!acct) return res.status(401).json({ error: 'sign in first' });
-    if (acct.u !== 'owner') return res.status(403).json({ error: 'only the owner manages the demo accounts' });
+    if (!require('./_accounts.js').ownerLevel(acct)) return res.status(403).json({ error: 'only the owner manages the demo accounts' });
     if (req.method === 'GET') {
       const [settings, config, groups, snaps] = await Promise.all([DS.PATH, 'config.json', 'ctrader/mirror-accounts.json', 'ctrader/accounts.json'].map(async (p) => (p === DS.PATH || p === 'config.json' ? OS.strict(d.db, p, () => readFile(p, env, f)) : json(p, env, f))));
       const C = config || {}, jobs = {}; for (const k of Object.keys(DS.JOBS)) { const c = C[k] && typeof C[k] === 'object' ? C[k] : {}; jobs[k] = { on: k === 'gotobi' ? c.on === true : c.on !== false,   // gotobi is stopped unless switched on (council/gotobi.mjs, 4 Dec 2026)

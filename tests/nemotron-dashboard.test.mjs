@@ -27,7 +27,7 @@ function fixture(state='reserved'){
 }
 test('owner only, no-store, nonce scoped dashboard',async()=>{
  const {call,events}=fixture();
- for(const account of [null,{u:'fred'},{u:'macro'},{u:'viewer'}]){
+ for(const account of [null,{u:'fred'},{u:'viewer'}]){
   for(const method of ['GET','POST'])assert.equal((await call({account,method})).status,account?404:401);
  }
  const page=await call({method:'GET'}),html=await page.text();

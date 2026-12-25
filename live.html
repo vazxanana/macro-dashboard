@@ -1714,12 +1714,13 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     try {
       var r = await fetch('/api/ctrader-link', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'obsidian-v3-connect' }), signal: AbortSignal.timeout(12000) });
+      if (r.status === 403) { var no = await r.json().catch(function () { return {}; }); throw Object.assign(new Error('refused'), { say: no.error }); }
       if (!r.ok) throw new Error('connect failed');
       var url = new URL((await r.json()).url);
       if (url.origin !== 'https://id.ctrader.com' || url.pathname !== '/my/settings/openapi/grantingaccess/' ||
           url.searchParams.get('scope') !== 'trading') throw new Error('unknown link');
       location.assign(url.href);
-    } catch (e) { status.textContent = 'Could not open cTrader authorization. Check that you are signed in and try again.'; }
+    } catch (e) { status.textContent = e.say ? e.say + '.' : 'Could not open cTrader authorization. Check that you are signed in and try again.'; }
     finally { button.disabled = false; }
   };
   var obsChoice = $('live-obs-strategy'), obsRequest = 0;

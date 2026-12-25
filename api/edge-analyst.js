@@ -98,7 +98,7 @@ async function handle(req, res, d = {}) {
     }
     const acct = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env), { cacheMs: 60e3 })))(req);
     if (!acct) return res.status(401).json({ error: 'sign in first' });
-    if (acct.u !== 'owner' && acct.role !== 'reviewer') return res.status(403).json({ error: 'not for this account' });
+    if (!require('./_accounts.js').ownerLevel(acct) && acct.role !== 'reviewer') return res.status(403).json({ error: 'not for this account' });
     const [doc, state, cost] = await Promise.all([store.get(ROWS, { v: 1, rows: [] }), store.get(STATE, null), LLM.status({ env: llmEnv(env), store })]);
     const rows = Array.isArray(doc.rows) ? doc.rows : [];
     return res.status(200).json({ enabled: cost.enabled && isOn(env), reason: cost.reason || (!isOn(env) ? 'switched off (EDGE_ANALYST is not on; stopped by default since 4 Dec 2026)' : null),

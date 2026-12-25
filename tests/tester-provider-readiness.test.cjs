@@ -50,7 +50,7 @@ test('a signed-in exact owner can issue two fixed metadata GETs; output is only 
  assert.equal(calls.length,2,'cooldown sends no additional request');
 });
 
-test('anonymous, Fred, Macro, tampered sessions, missing or cross-site origin and GET cannot call providers',async()=>{
+test('anonymous, Fred, tampered sessions, missing or cross-site origin and GET cannot call providers',async()=>{
  guard._reset();
  let calls=0;
  const mock=async()=>{calls++;throw Error('Readiness should be blocked.');};
@@ -58,7 +58,6 @@ test('anonymous, Fred, Macro, tampered sessions, missing or cross-site origin an
  for(const [options,status] of [
   [{actor:null,body:spoof},401],
   [{actor:'fred',body:spoof},404],
-  [{actor:'macro',body:spoof},404],
   [{headers:{cookie:cookie('owner')+'tampered'},body:spoof},401],
   [{headers:{origin:undefined}},403],
   [{headers:{origin:'https://unrelated.fixture.invalid'}},403],

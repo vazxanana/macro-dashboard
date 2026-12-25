@@ -44,7 +44,7 @@ async function handle(req, res, d = {}) {
   try {
     const acct = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env), { cacheMs: 60e3 })))(req);
     if (!acct) return res.status(401).json({ error: 'sign in first' });
-    if (acct.u !== 'owner') return res.status(403).json({ error: 'the market facts are for the owner for now' });
+    if (!require('./_accounts.js').ownerLevel(acct)) return res.status(403).json({ error: 'the market facts are for the owner for now' });
     const market = pick(req.query && req.query.market, 24).toLowerCase().replace(/[^a-z0-9_-]/g, '');
     const codes = M.OF_MARKET[market] || [];
     const ctx = await chat.context(env, f, d, (d.now || Date.now)(), true);

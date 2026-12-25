@@ -8,7 +8,7 @@ const res = () => { const r = { code: 0, body: null, headers: {} }; r.setHeader 
 const ask = async (body, more = {}, method = 'POST') => { const sent = [], r = res(); await E.handle({ method, headers: {}, body }, r, { env: {}, who: async () => ({ u: 'owner' }), sameOrigin: () => true, binding: { send: async (m) => { sent.push(m); } }, ...more }); return { ...r, sent }; };
 const OK = { to: 'ann@example.com', subject: 'Hello', text: 'One\nTwo' };
 test('the owner alone, from this site alone; nothing is sent for anyone else', async () => {
-  for (const [who, code] of [[null, 401], [{ u: 'macro', role: 'owner' }, 403], [{ u: 'luxus' }, 403], [{ u: 'constructor' }, 403], [{ u: 'Fred' }, 403]]) for (const m of ['GET', 'POST']) { const r = await ask(OK, { who: async () => who }, m); assert.equal(r.code, code); assert.equal(r.sent.length, 0); assert.ok(!JSON.stringify(r.body).includes('@')); }
+  for (const [who, code] of [[null, 401], [{ u: 'ana', role: 'owner' }, 403], [{ u: 'luxus' }, 403], [{ u: 'constructor' }, 403], [{ u: 'Fred' }, 403]]) for (const m of ['GET', 'POST']) { const r = await ask(OK, { who: async () => who }, m); assert.equal(r.code, code); assert.equal(r.sent.length, 0); assert.ok(!JSON.stringify(r.body).includes('@')); }
   const x = await ask(OK, { sameOrigin: () => false }); assert.equal(x.code, 403); assert.equal(x.sent.length, 0); assert.deepEqual((await ask(null, {}, 'GET')).body, { from: FROM, ready: true }); assert.equal((await ask(OK, { binding: null })).code, 503); assert.equal((await ask(OK, {}, 'DELETE')).code, 405);
 });
 test('one email and one copy, from the fixed address whatever is asked', async () => {
