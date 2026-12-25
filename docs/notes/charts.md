@@ -2380,6 +2380,11 @@ Browser check: `scripts/audit/pine-help.cjs`.
 - **Marks** in both editors (`assets/pine-help.js` `marks`, `pair`): the first mistake is underlined where it stands, the caret's line is tinted, and the bracket at the caret shows its partner, in red when it has none. Brackets in text and comments do not count.
 - Checks: `tests/pine-help.test.cjs`, `scripts/audit/pine-keep.cjs`.
 
+**Part 18: Save and the chart** (25 Dec 2026, owner: "Keep improving Pine"). Save on a script that is on the chart did not tell the chart, and a mistake in the saved code made its lines vanish.
+- The code is checked on Save (the caret stays where it is). It runs: the chart is updated at once. It stops: the code is saved all the same, and the chart goes on with the last version that ran (`ran` on the stored script, up to 200,000 characters;
+  `CPS.drawn(id)` is what the chart and the copy for closed-page alerts use, `CPS.get(id)` is the saved code). A save that runs drops `ran`.
+- The main button reads "Update chart" for a script that is on the chart. Python is saved and run again without a check first. Check: `scripts/audit/pine-keep.cjs`.
+
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
 - **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).

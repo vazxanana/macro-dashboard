@@ -544,7 +544,7 @@ test('round 20 (6 Dec 2026): the Keys card for a screen reader, replay and the w
   // 4. line numbers beside the code, scrolled with it; "Go to line N" and a tap on a number select the line
   assert.ok(sc.includes('<div class="code"><pre class="gut" aria-hidden="true"></pre><textarea id="cp-sc-code" rows="14" wrap="off"'), 'a gutter, hidden from a reader');
   assert.ok(sc.includes("$('#cp-sc-code').addEventListener('scroll', gut); $('#cp-sc-code').addEventListener('input', gut);") && /\bg\.scrollTop\s*=\s*ta\.scrollTop;/.test(sc), 'scrolls with the code');
-  assert.ok(sc.includes("b.dataset.sc = 'go'; b.dataset.ln = line; b.textContent = 'Go to line ' + line;") && sc.includes("if (a === 'go') { toLine(+t.dataset.ln); return; }") && /true, e && e\.line(?:, e)?\); if \(e && e\.line\) toLine\(e\.line\);/.test(sc), 'an error line is one tap away');
+  assert.ok(sc.includes("b.dataset.sc = 'go'; b.dataset.ln = line; b.textContent = 'Go to line ' + line;") && sc.includes("if (a === 'go') { toLine(+t.dataset.ln); return; }") && /true, e && e\.line, e\); stop = \{ line: e && e\.line \}; if \(e && e\.line && !stay\) toLine\(e\.line\);/.test(sc), 'an error line is one tap away (Save leaves the caret, 25 Dec 2026)');
   assert.ok(/g\.style\.fontSize\s*=\s*cs\.fontSize;\s*g\.style\.lineHeight\s*=\s*cs\.lineHeight;/.test(sc), 'numbers in step with the code\'s own type');
   assert.ok(r20.includes('.cp-sc .code textarea { display: block;') && r20.includes('white-space: pre;') && r20.includes('dialog.cp-sc .code { flex: 1 1 auto; min-height: 96px; }'), 'no wrapped lines; the phone layout keeps its room');
   for (const m of r20.matchAll(/font-size:\s*([\d.]+)px/g)) assert.ok(+m[1] >= 12, 'no text under 12 px: ' + m[0]);

@@ -83,23 +83,23 @@ const symBars=Array.from({length:220},(_,i)=>({time:Date.parse('2024-03-08T00:00
  await q('#cp-sc-msg').filter({hasText:'Saved privately'}).waitFor();
  assert.equal(await p.evaluate(()=>CPS.list()[0].sourceOnly),true);
  await q('.sc-docked .sc-top-actions [data-sc=add]').click();
- await q('#cp-sc-msg').filter({hasText:'Saved and added'}).waitFor();
+ await q('#cp-sc-msg').filter({hasText:/Saved and (added|updated)/}).waitFor();
  assert.equal(await p.evaluate(()=>CPS.list()[0].sourceOnly),false);
  const drawn='//@version=6\nindicator("Drawing fixture", overlay=true)\nif bar_index == 210\n    line.new(bar_index-2, low, bar_index, high, color=#123456, width=2)\n    box.new(bar_index-2, high, bar_index-1, low, bgcolor=#654321)\n    label.new(bar_index, high, "Pine drawing rendered")';
  const add=q('.sc-docked .sc-top-actions [data-sc=add]');
  await q('#cp-sc-code').fill(drawn);await add.click();
- await q('#cp-sc-msg').filter({hasText:'Saved and added'}).waitFor();
+ await q('#cp-sc-msg').filter({hasText:/Saved and (added|updated)/}).waitFor();
  await p.waitForFunction(()=>{const p=window.pinePainted;return p.lines>0&&p.boxes>0&&p.labels>0;});
  assert.equal(await p.evaluate(()=>CPS.list()[0].code),drawn);
  assert.equal(actions.length,0,'source was not sent to any provider or publish endpoint');
  // Overlay=false uses the indicator's own pane, including drawings without plots.
  await p.evaluate(()=>window.pinePainted={lines:0,boxes:0,labels:0,pane:0,openingLines:0,opening:0,buy:0,sell:0,exit:0});
  await q('#cp-sc-code').fill(drawn.replace('overlay=true','overlay=false').replace('Pine drawing rendered','Pine pane drawing rendered'));await add.click();
- await q('#cp-sc-msg').filter({hasText:'Saved and added'}).waitFor();
+ await q('#cp-sc-msg').filter({hasText:/Saved and (added|updated)/}).waitFor();
  await p.waitForFunction(()=>{const p=window.pinePainted;return p.lines>0&&p.boxes>0&&p.pane>0;});
  await q('#cp-sc-code').fill(openingFixture);
  await add.click();
- await q('#cp-sc-msg').filter({hasText:'Saved and added'}).waitFor();
+ await q('#cp-sc-msg').filter({hasText:/Saved and (added|updated)/}).waitFor();
  await p.waitForFunction(()=>window.pinePainted.opening>0&&window.pinePainted.openingLines>0);
  assert.equal(await p.evaluate(()=>CPS.list()[0].code),openingFixture);
  assert.equal(actions.length,0,'opening-range fixture remains a private local run');
@@ -121,7 +121,7 @@ indicator("Settings fixture", overlay=true)
 mode=input.string("Close","Mode",options=["Close","High"])
 plot(mode=="High"?high:close)`;
  await q('#cp-sc-code').fill(tweak);await add.click();
- await q('#cp-sc-msg').filter({hasText:'Saved and added'}).waitFor();
+ await q('#cp-sc-msg').filter({hasText:/Saved and (added|updated)/}).waitFor();
  await p.evaluate(()=>{const calc=CPS.calc;CPS.calc=(...a)=>{const r=calc(...a);if(a[2]?.Mode==='High')window.pineInputValue=r[0]?.v.at(-1);return r;};});
  await q('#cp-b-ind').click();await q('[data-cat=on]').click();
  await q('#cp-pop .on .hd').filter({hasText:'Dock fixture'}).click();
@@ -129,7 +129,7 @@ plot(mode=="High"?high:close)`;
  await p.waitForFunction(expected=>window.pineInputValue===expected,symBars.at(-1).high);
  await q('#cp-b-ind').click();
  await q('#cp-sc-code').fill(source);await add.click();
- await q('#cp-sc-msg').filter({hasText:'Saved and added'}).waitFor();
+ await q('#cp-sc-msg').filter({hasText:/Saved and (added|updated)/}).waitFor();
  await q('.sc-docked [data-sc=more]').click();await q('.sc-docked [data-sc=publish]').click();
  assert.match(await q('[data-sc-publish-info]').innerText(),/Fixture author.*unlisted/);
  assert.equal(await q('[data-sc=publish-now]').isDisabled(),true);

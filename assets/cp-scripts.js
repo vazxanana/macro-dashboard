@@ -35,6 +35,8 @@
     mem = next; cache.clear(); wants.clear(); heavy.clear(); return persisted;
   }
   const get = (id) => list().find((q) => q.id === id) || null;
+  // what the chart runs: the saved code, or the last one that ran (`ran`) while the saved one stops (saveDraft)
+  const drawn = (id) => { const q = get(id); return q && q.ran ? { ...q, code: q.ran } : q; };
   // a script's lines on candles B, in Pro's indicator form ({ t, v, hist, dots, dash, col })
   // r = the run of a script on candles with the member's own input values (x.in); the same run lists the inputs the code declares
   const candleIds = new WeakMap(), heavy = new Map(); let nextCandleId = 0;
@@ -75,7 +77,7 @@
     return out;
   }
   function res(B, id, over, baseSec, context) {
-    const sc = get(id); if (!sc || sc.lang === 'python' || !window.MS_SCRIPT || !B || !B.length) return null;
+    const sc = drawn(id); if (!sc || sc.lang === 'python' || !window.MS_SCRIPT || !B || !B.length) return null;
     if (!candleIds.has(B)) candleIds.set(B, ++nextCandleId);
     const last = B[B.length - 1], iv = over && Object.keys(over).length ? over : null;
     const k = [id, sc.at, candleIds.get(B), baseSec, feedGen, context?.market, context?.pointValue, context?.mintick, context?.indicatorDisplayDecimals, B.length, B[0].time, last.time, last.open, last.high, last.low, last.close, last.volume, iv ? JSON.stringify(iv) : ''].join('|'); let r = cache.get(k);
@@ -123,7 +125,7 @@
     { const sc0 = get(id); if (sc0 && sc0.lang === 'python') return B && B.length ? pyCalc(B, sc0, over) : []; }
     const r = res(B,id,over,baseSec,context); if (!r) return [];
     if (r.plots.some((p) => p.v.length !== B.length)) return [];
-    const sc = get(id), out = r.plots.filter(p=>!p.hidden).map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, width: sc.lang==='pine'?p.w:undefined, plot: p, look: p.look,cols: sc.lang==='pine'?p.cols:null,col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
+    const sc = drawn(id), out = r.plots.filter(p=>!p.hidden).map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, width: sc.lang==='pine'?p.w:undefined, plot: p, look: p.look,cols: sc.lang==='pine'?p.cols:null,col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
     (r.hlines || []).forEach((h) => h.hidden || out.push({ t: h.title || 'Level', v: B.map(() => h.price), hist: 0, dots: 0, dash: h.dash && h.dash !== 'dashed' ? 0 : 1, ...(h.dash ? { look: { k: 'line', dash: h.dash }, width: h.w } : {}), col: h.color || 'rgba(127,127,127,.7)', dim: 1 }));
     if(sc.lang==='pine'&&r.strategy)out.strategy=r.strategy;
     if(sc.lang==='pine'&&r.tiles)out.tiles=r.tiles;
@@ -290,10 +292,14 @@
     };
     const toLine = (ln) => { const ta = $('#cp-sc-code'), ls = ta.value.split('\n'); ln = Math.max(1, Math.min(ls.length, ln | 0)); let a0 = 0; for (let i = 0; i < ln - 1; i++) a0 += ls[i].length + 1;
       try { ta.focus(); ta.setSelectionRange(a0, a0 + ls[ln - 1].length); const lh = parseFloat(getComputedStyle(ta).lineHeight) || 19; ta.scrollTop = Math.max(0, (ln - 1) * lh - ta.clientHeight / 3); ta.scrollLeft = 0; } catch (e2) {} gut(); };
+    // is this script drawn on the chart beside the editor?
+    const isOn = () => !ED.modal && !!ED.id && !!window.CPS.onChart?.(ED.id);
+    const addName = () => { const b = $('.sc-top-actions [data-sc=add]'), t = isOn() ? 'Update chart' : 'Add to chart'; if (b.textContent !== t) b.textContent = t; };
+    dlg.addEventListener('pointerenter', addName);
     function updateCursor() {
       const ta = $('#cp-sc-code'), pos = ta.selectionStart ?? 0, before = ta.value.slice(0,pos);
       $('[data-sc-cursor]').textContent = 'Ln '+before.split('\n').length+', Col '+(pos-before.lastIndexOf('\n'));
-      $('[data-sc-state]').textContent=ED.dirty?'Unsaved changes':ED.id?'Saved on this device':'New draft'; $('[data-sc-state]').dataset.state=ED.dirty?'dirty':ED.id?'saved':'new';
+      $('[data-sc-state]').textContent=ED.dirty?'Unsaved changes':ED.id?'Saved on this device':'New draft'; $('[data-sc-state]').dataset.state=ED.dirty?'dirty':ED.id?'saved':'new'; addName();
     }
     const change = () => { ED.dirty = true; msg(''); diagnostic(''); updateCursor(); clearTimeout(keepT); keepT = setTimeout(keepDraft, 600); };
     // the unsaved code stays on this device until it is saved (assets/pine-keep.js); one offered and not taken yet is in the History
@@ -394,7 +400,8 @@
       const bars = barsOf().map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }));
       return window.CPPY.run($('#cp-sc-code').value, bars, 'indicator').then((r) => { msg(`It runs: ${r.plots.length} line${r.plots.length === 1 ? '' : 's'}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}. It runs in your browser only.`); return r; },
         (e) => { msg(String((e && e.message) || e), true); return null; }); };
-    const check = () => {
+    let stop = null;   // where the last check stopped: { line }, or null
+    const check = (stay) => { stop = null;
       // a Pine error is told once, in the console: the line above it only says where to look
       const report=(text,bad,line,error)=>{const pine=ED.lang==='pine',short=pine&&bad;msg(short?`The check stopped${line?' at line '+line:''}. Details below.`:text,bad,line,short);if(pine){diagnostic(text,bad,line,error);if(bad)toggleConsole(true);}};
       if (ED.lang === 'python') { pyCheck(); return null; }
@@ -405,7 +412,7 @@
       try { const r = run({lang: ED.lang, code: $('#cp-sc-code').value}, barsOf(), secOf(), contextOf()), nl = r.plots.length, nh = r.hlines.length, nd = r.drawings?.length || 0;
         if (r.strategy) { report(`It runs as a strategy: ${r.strategy.trades.length} trade${r.strategy.trades.length === 1 ? '' : 's'} on these candles. Test it from Tools, Strategy tester.`); logs(r); return r; }
         report(`It runs: ${nl} line${nl === 1 ? '' : 's'}${nh ? ` and ${nh} level${nh === 1 ? '' : 's'}` : ''}${nd ? ` · ${nd} drawing${nd === 1 ? '' : 's'}` : ''}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}.${r.notes && r.notes.length ? ' ' + r.notes.join(' ') : ''}${r.alertDefs || (r.historicalAlerts || []).length ? ' It has alerts: switch them on in Alerts once it is on the chart.' : ''}`); logs(r); return r; }
-      catch (e) { report('AureumDesk compatibility check: '+String((e && e.message) || e)+'. Save keeps your original code.', true, e && e.line, e); if (e && e.line) toLine(e.line);
+      catch (e) { report('AureumDesk compatibility check: '+String((e && e.message) || e)+'. Save keeps your original code.', true, e && e.line, e); stop = { line: e && e.line }; if (e && e.line && !stay) toLine(e.line);
         return null; } };
     $('#cp-sc-file').addEventListener('change',async (ev)=>{
       const input=ev.currentTarget,file=input.files?.[0];input.value='';
@@ -424,7 +431,7 @@
     const MENU = { more: '.sc-more', files: '.sc-files' };
     const menu = (k, on, back) => { const m = $(MENU[k]), b = $(`[data-sc=${k}]`); if (m.hidden === !on) return; if (on) for (const o in MENU) if (o !== k) menu(o, false); if (on && k === 'files') drawFiles(m); m.hidden = !on; b.setAttribute('aria-expanded', String(on)); if (on) (m.querySelector('[aria-current]') || m.querySelector('button')).focus(); else if (back) b.focus(); };
     function drawFiles(m) { const L = list().sort((a, b) => (b.at || 0) - (a.at || 0)), kind = { pine: 'Pine', mql: 'MetaTrader', python: 'Python' };
-      m.innerHTML = `<button type="button" data-new="">New script</button><button type="button" data-new="copy"${$('#cp-sc-code').value.trim() ? '' : ' disabled'}>Make a copy</button><hr>${L.length ? L.map((q) => { const n = q.code.split('\n').length; return `<button type="button" data-file="${esc(q.id)}"${q.id === ED.id ? ' aria-current="true"' : ''}><b>${esc(q.name)}</b><small>${kind[q.lang] || 'Pine'}, ${n} line${n === 1 ? '' : 's'}${q.at && K() ? ', saved ' + K().when(q.at) : ''}</small></button>`; }).join('') : '<p>No saved scripts yet.</p>'}<p>${L.length} of ${MAX} saved on this device.</p>`; }
+      m.innerHTML = `<button type="button" data-new="">New script</button><button type="button" data-new="copy"${$('#cp-sc-code').value.trim() ? '' : ' disabled'}>Make a copy</button><hr>${L.length ? L.map((q) => { const n = q.code.split('\n').length; return `<button type="button" data-file="${esc(q.id)}"${q.id === ED.id ? ' aria-current="true"' : ''}><b>${esc(q.name)}</b><small>${kind[q.lang] || 'Pine'}, ${n} line${n === 1 ? '' : 's'}${q.at && K() ? ', saved ' + K().when(q.at) : ''}${q.ran ? ', the chart keeps an older version' : ''}</small></button>`; }).join('') : '<p>No saved scripts yet.</p>'}<p>${L.length} of ${MAX} saved on this device.</p>`; }
     // another script in the same window: unsaved code stays kept (assets/pine-keep.js) and is offered when its script is opened again
     async function swapTo(id, copy) { const o = ED, name = $('#cp-sc-name').value.trim(), code = $('#cp-sc-code').value, lang = o.lang; if (id && id === o.id) return;
       if (o.dirty && !copy && code.trim() && !K() && !await (window.msConfirm ? window.msConfirm('Your unsaved changes would be lost.', { title: 'Open another script', ok: 'Open it', danger: true }) : Promise.resolve(confirm('Your unsaved changes would be lost. Go on?')))) return; if (ED !== o) return;
@@ -513,7 +520,9 @@
       const state=ED, code=$('#cp-sc-code').value, inputName=$('#cp-sc-name').value.trim(), lang=ED.lang;
       if(!code.trim()){msg('Enter source code to save.',true);return;}
       if(!supportsLocalSource(lang,code)){msg('This language uses a 20,000-character local limit. More, Download source keeps the full draft.',true);return;}
-      let r = null;
+      let r = null, broken = null; const live = !add && isOn();
+      // Save on a script that is on the chart: the chart follows, or keeps the last version that ran
+      if(live && lang!=='python'){ r = check(true); if(!r) broken = stop; }
       if(add){
         control.disabled=true;
         try { r = lang==='python' ? await pyCheck() : check(); }
@@ -525,13 +534,18 @@
       const title=code.match(/\b(?:strategy|indicator|study)\s*\(\s*["']([^"']+)["']/);
       const before=L[k];
       const rec={id,name:(inputName||r?.name||title?.[1]||'Untitled script').slice(0,40),lang,code,osc:r?(!r.overlay&&Boolean(!r.strategy||r.plots.some(p=>!p.hidden)||r.hlines.length||r.drawings?.length)):L[k]?.osc||false,at:Date.now(),sourceOnly:!r};
+      if(broken && before){ const ran=before.ran||before.code; if(ran!==code&&ran.length<=200000) rec.ran=ran; }
       if(k>=0)L[k]=rec;else L.push(rec);
-      if(!save(L,true)){msg('The browser could not save this script. Your draft is still open. Use More, Download source before closing the page.',true);return;}
+      if(!save(L,true)&&!(rec.ran&&delete rec.ran&&save(L,true))){msg('The browser could not save this script. Your draft is still open. Use More, Download source before closing the page.',true);return;}
       if(K()){const from='charts|'+(ED.id||'new');clearTimeout(keepT);dlg.querySelector('.pine-kept')?.remove();void (async()=>{if(before&&before.code!==code)await K().keep(who,'save',{...before,s:id});await K().keep(who,'save',{...rec,s:id});await K().draft(who,from,null);if(!$('.sc-history').hidden)await showHistory(true);})();}
       ED.id=id; ED.dirty=false; updateCursor(); $('#cp-sc-name').value=rec.name;
+      if(live){ const at=broken?.line?` at line ${broken.line}`:'';
+        if(broken){ msg(`Saved. The new code stops${at}, so ${rec.ran?'the chart keeps the last version that ran':'the chart cannot draw it'}.`,true); window.CPS.redraw?.(id); return; }
+        if(r||lang==='python'){ const ok=ED.done?.(rec)!==false; msg(ok?'Saved, and the chart is updated.':'Saved, but there is no room on the chart.',!ok); return; } window.CPS.redraw?.(id); }
       if(!add){msg('Saved privately on this device. Compatibility not checked.');return;}
+      const had=isOn();
       if(ED.done?.(rec)===false){msg('Script saved, but there is no room on the chart.',true);return;}
-      msg(r.strategy?'Saved and added to the charts. Markers are simulated; no live orders.':'Saved and added to the charts.');
+      msg(r.strategy?`Saved and ${had?'updated on':'added to'} the charts. Markers are simulated; no live orders.`:`Saved and ${had?'updated on':'added to'} the charts.`); addName();
       if(ED.modal) close();
     }
     dlg.addEventListener('keydown', (ev) => {
@@ -598,5 +612,5 @@
     addEventListener('hashchange',()=>void viewPublication());
   }
   const pyError = (id) => pyErr.get(id) || '';
-  window.CPS = { rows, libraries, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
+  window.CPS = { rows, libraries, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, drawn, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
 })();

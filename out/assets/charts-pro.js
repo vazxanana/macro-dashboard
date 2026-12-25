@@ -156,6 +156,7 @@
     try { const v = C.dayRange(await bars(k, '1d', 'n=24'), 14, C.CRYPTO.has(k)); DAYS[k] = { at: Date.now(), v }; return v; } catch (e) { return d ? d.v : null; }
   }
   // candles a Pine script asks for with request.security: pages of 1,000 from the same service as the charts
+  if (window.CPS) { window.CPS.onChart = (id) => S.ind.some((x) => x.sid === id && !x.off); window.CPS.redraw = () => { CELLS.forEach((c) => { c.indSig = null; }); redrawAll(); }; }   // for the editor's Save
   if(window.CPS){window.CPS.loadRows=async(k,tf,sec,from,to)=>{
     const starts=[],parts=[];for(let at=from;at<to;at+=sec*1000)starts.push(at);
     const work=async()=>{while(starts.length){const at=starts.shift();parts.push(...await bars(k,tf,'from='+at+'&to='+(Math.min(to,at+sec*1000)-1)));}};
@@ -489,7 +490,7 @@
   let FAR = null, farT = 0; const farOff = {};
   const farOf = (sid, k, tf) => (FAR ? FAR.scripts.find((r) => r.s === sid && r.k === k && r.tf === tf) : null);
   const farOk = (x, m) => !x.src && !x.htf && window.CPR && window.CPR.tfsOf(m.k).includes(m.tf) && window.CPR.SEC[m.tf] >= 300 && (window.CPS.get(x.sid) || {}).lang === 'pine';
-  function farBody(c, x) { const m = S.cells[c.i], sc = window.CPS.get(x.sid), o = chartPineContext(c), v = { code: sc.code, inputs: x.in || {}, libs: window.CPS.libraries(sc.code), tick: o.mintick, point: o.pointValue };
+  function farBody(c, x) { const m = S.cells[c.i], sc = window.CPS.drawn(x.sid), o = chartPineContext(c), v = { code: sc.code, inputs: x.in || {}, libs: window.CPS.libraries(sc.code), tick: o.mintick, point: o.pointValue };
     return { op: 'script', s: x.sid, name: sc.name, k: m.k, tf: m.tf, w: (S.sal || []).filter((q) => q.s === x.sid && q.k === m.k && q.tf === m.tf).map((q) => q.w).slice(0, 12), h: window.CPSA.mark(v), ...v }; }
   const farSend = async (body) => { FAR = await window.MXPush.scripts(body); return FAR; };
   async function farLoad() { if (GUEST || VT || !ACCT_U || !window.MXPush) return; try { await farSend(); } catch (e) { /* the panel leaves the switch out */ } }
