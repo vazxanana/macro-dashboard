@@ -133,12 +133,18 @@
     const k=$('v-obsidianx') && !$('v-obsidianx').hidden?'obsidianx':'obsidian5';
     const S=st(k), v=$('v-'+k);
     if(!S.archive || S.syncing || !v || v.hidden || document.hidden || document.documentElement.dataset.role!=='owner')return;
-    S.syncing=true;
+    S.syncing=true; let same=false;
     try{
-      const get=async path=>root.msData.json(path,{fresh:force?0:15000});
+      // an unchanged file comes back as the very same text: it is not read again (2.4 MB of trades a minute until 25 Dec 2026)
+      const held=S.texts || (S.texts={}), get=async (path,key)=>{
+        const t=await root.msData.text(path,{fresh:force?0:15000});
+        if(t==null)return null;
+        if(held[path]===t && S.sources?.[key])return S.sources[key];
+        const j=JSON.parse(t); held[path]=t; return j;
+      };
       const [original,v3,picks]=await Promise.allSettled([
-        k==='obsidianx'?get('obsidian/desk.json'):null,
-        k==='obsidianx'?get('obsidian/v3.json'):null,
+        k==='obsidianx'?get('obsidian/desk.json','original'):null,
+        k==='obsidianx'?get('obsidian/v3.json','v3'):null,
         fetch('/api/evolve?portfolio=true-picks',{cache:'no-store'}).then(r=>r.ok?r.json():null)
       ]);
       const previous=S.sources||{}, sources={}, unavailable=[];
@@ -157,6 +163,9 @@
       const feed=trackerRows(S.archive,sources.original,sources.v3,sources.picks);
       const last=S.rows.reduce((m,r)=>r.day>m?r.day:m,'').slice(0,7);
       S.gold=feed; S.goldError=unavailable.join(', ');
+      // the page is drawn again for news only; the readings' own times are written each time
+      const sign=JSON.stringify([feed.open,feed.closed.length,feed.closed.reduce((m,r)=>Math.max(m,r.endT),0),feed.closed.reduce((a,r)=>a+(r.net||0),0),S.goldError,sources.picks?.paused,sources.picks?.missing]);
+      same=!force && sign===S.sign; S.sign=sign;
       if(k==='obsidianx'){
         S.rows=S.archive.concat(feed.closed).sort((a,b)=>b.endT-a.endT || b.t-a.t);
         if(!S.calDay && S.calM===last && S.rows[0].day.slice(0,7)>last) S.calM=null;
@@ -164,9 +173,22 @@
     }catch{S.goldError='paper data';}
     finally{S.syncing=false;}
     if(!v.hidden && S.state==='done' && document.documentElement.dataset.role==='owner'){
+      if(same){ const ob=v.querySelector('[data-dk="open"]'); paperPanel(k,S,ob,ob.querySelector('.ms-k small'),ob.querySelector('ul')); return; }
       rememberVisibleHistory(k);
       draw(k);
+      if(k==='obsidianx')document.dispatchEvent(new Event('ms:obsidian-rows'));
     }
+  }
+  // X's trades for the live chart above them (assets/desk-live.js): those of the last 60 days and the open ones. A rule with no stop price on
+  // file (timed exits) shows its entry only.
+  function liveRows(k) {
+    const S=st(k); if(S.state!=='done' || !S.rows)return null;
+    const since=Date.now()/1000-60*86400;
+    return (S.gold?.open||[]).concat(S.rows.filter(r=>r.endT>=since)).map(r=>{
+      const open=r.status==='open', stop=r.initialStop ?? r.stop, risk=Math.abs(r.entry-stop);
+      return {id:r.id,market:r.market,kind:k,label:r.rule||'Obsidian X',side:r.side,t:r.t,endT:open?null:r.endT,entry:r.entry,stop:Number.isFinite(stop)?stop:null,target:r.target??null,exit:r.exit,
+        R:open?null:Number.isFinite(r.net)?r.net:0,res:open?null:pct4(r.net||0),float:open && Number.isFinite(risk) && risk>0?r.float??null:null,log:[],marks:[]};
+    });
   }
   function paperPanel(k,S,ob,on,ol){
     const isX=k==='obsidianx', {original,v3,picks}=S.sources||{};
@@ -190,7 +212,7 @@
     document.addEventListener('visibilitychange',()=>syncGold(true));
   }
   async function goldChart(r) {
-    const until=r.endT || Math.floor(Date.now()/1000);
+    const now=Math.floor(Date.now()/1000), until=r.endT ? Math.min(now,r.endT+7200) : now;   // two hours after the exit, so the end is seen in its place
     const res=await fetch('/md/bars?sym='+encodeURIComponent(r.market)+'&tf=5m&from='+(r.t-7200)+'&to='+(until+300),{cache:'no-store'});
     if(!res.ok)throw Error('Gold candles unavailable');
     const bars=(await res.json()).bars.filter(b=>b.time<=until);
@@ -227,7 +249,7 @@
         if(k==='obsidianx'||k==='obsidian5') S.archive=S.rows;
         S.state='done';
         if (S.hist==null) S.hist=true;
-      }).catch(()=>{ S.state='failed'; }).then(()=>{draw(k);if(k==='obsidianx'||k==='obsidian5')syncGold(true);});
+      }).catch(()=>{ S.state='failed'; }).then(()=>{draw(k);if(k==='obsidianx')document.dispatchEvent(new Event('ms:obsidian-rows'));if(k==='obsidianx'||k==='obsidian5')syncGold(true);});
       return;
     }
     var had = silent && S.rows ? S.rows : null, logs = {}; if (had) had.forEach(function (r) { if (S.open[r.id] && r.log) logs[r.id] = r; });
@@ -586,16 +608,16 @@
     const back = document.createElement('p');
     if(vx) { controls.hidden = true; back.id = 'ov-back'; back.hidden = true; back.innerHTML = '<a class="mo-sop-b" href="#obsidian">Back to Obsidian X</a>'; }
     function select(i){
-      const changed = tabs[0].hasAttribute('aria-selected') && tabs[i].getAttribute("aria-selected") !== "true";
+      const first = !tabs[0].hasAttribute('aria-selected'), changed = !first && tabs[i].getAttribute("aria-selected") !== "true";
       host.classList.toggle('ov-active',i>0);
       panels.forEach((panel,j)=>{panel.hidden = i !== j+1;});
       tabs.forEach((tab,j)=>{tab.setAttribute('aria-selected',String(i===j));tab.tabIndex=i===j?0:-1;});
       const replay = v5 && (panels[i-1] === v5 || panels[i-1] === vx);
-      if(replay) openReplay(panels[i-1]); else if(evolve && i === panels.length) openEvolve(); else if(i) root.renderEdgeDesk(panels[i-1].id.slice(2));
+      if(replay) openReplay(panels[i-1]); else if(evolve && i === panels.length) openEvolve(); else if(i) root.renderEdgeDesk(panels[i-1].id.slice(2)); else if(changed) root.renderEdgeDesk('obsidian');
       const at = replay ? (panels[i-1] === vx ? '#obsidian' : '#obsidian/v5') : evolve && i === panels.length ? '#obsidian/evolve' : i ? '#obsidian/v3' : '#obsidian/original';   // the tab has an address of its own
       if(evolve && /^#obsidian(\/|$)/.test(location.hash) && location.hash !== at) history.replaceState(null,'',location.pathname+location.search+at);
       back.hidden = !vx || panels[i-1] === vx;
-      if(changed) {
+      if(changed || (first && i)) {
         document.dispatchEvent(new Event('ms:obsidian-version'));
         root.dispatchEvent(new Event('resize'));
       }
@@ -622,8 +644,9 @@
     select(linked());
     root.addEventListener('hashchange',()=>{ if(!vx || !/^#obsidian(\/|$)/.test(location.hash)) return; const i=linked(); if(tabs[i].getAttribute('aria-selected') !== 'true') { select(i); root.scrollTo(0,0); } });
   }
-  root.renderEdgeDesk = function (k) { if (!DESKS[k]) return; styles(); if (k === 'obsidian') mountVersions(); var S = st(k); if (S.state === 'idle' || S.state === 'failed') load(k); else {draw(k); if(k==='obsidianx'||k==='obsidian5')syncGold(true);} };
+  root.renderEdgeDesk = function (k) { if (!DESKS[k]) return; styles(); if (k === 'obsidian') { mountVersions(); if ($('v-obsidian').classList.contains('ov-active')) return; }   // another version is on screen: the Original's list is not loaded behind it (25 Dec 2026)
+    var S = st(k); if (S.state === 'idle' || S.state === 'failed') load(k); else {draw(k); if(k==='obsidianx'||k==='obsidian5')syncGold(true);} };
   var prev = root.renderMosha; root.renderMosha = function () { returnChart(); if (prev) prev.apply(this, arguments); };
-  root.MS_EDGE_DESKS = { hist: function (k, v) { if (DESKS[k]) st(k).hist = !!v; }, desks: Object.keys(DESKS), state: function (k) { var S = st(k); return { state: S.state, n: S.rows ? S.rows.length : 0 }; } };
+  root.MS_EDGE_DESKS = { rows: liveRows, chart: function (k, id) { var S = st(k), r = (S.rows || []).concat(S.gold?.open || []).find(function (x) { return x.id === id; }); if (r) chart4(r, k); }, hist: function (k, v) { if (DESKS[k]) st(k).hist = !!v; }, desks: Object.keys(DESKS), state: function (k) { var S = st(k); return { state: S.state, n: S.rows ? S.rows.length : 0 }; } };
   var cur = document.documentElement.dataset.view; if (DESKS[cur]) root.renderEdgeDesk(cur);
 })(typeof window !== 'undefined' ? window : globalThis);

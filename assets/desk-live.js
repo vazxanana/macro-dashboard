@@ -12,7 +12,7 @@
   var SHUT_POLL = 60, REC_EVERY = 90, N_BARS = 500, N_CLOSED = 10, VIEW_BARS = 160, LIST_N = 4;
   var DESKS = { mosha: { file: 'mosha/desk.json', name: 'Mosha', h4: true }, eg: { file: 'eg/desk.json', name: 'Engulfing', h4: true }, msnr: { file: 'msnr/desk.json', name: 'MSNR' },
     // the passing edges' desks (23 Nov 2026)
-    lyriac: { passing: true, file: 'lyriac/desk.json', name: 'Lyriac' }, nq2: { passing: true, file: 'nq2/desk.json', name: 'NQ2' }, obsidian3: { passing: true, file: 'obsidian/v3.json', name: 'Obsidian V3', version: 3 }, obsidian2: { version: 2, passing: true, file: 'obsidian/v2.json', name: 'Obsidian V2' }, obsidian: { passing: true, file: 'obsidian/desk.json', name: 'Obsidian' }, dom: { passing: true, file: 'dom/desk.json', name: 'DOM zone' } };   // h4: the card offers the H4 engulf map
+    lyriac: { passing: true, file: 'lyriac/desk.json', name: 'Lyriac' }, nq2: { passing: true, file: 'nq2/desk.json', name: 'NQ2' }, obsidianx: { own: true, passing: true, version: 'X', name: 'Obsidian X' }, obsidian3: { passing: true, file: 'obsidian/v3.json', name: 'Obsidian V3', version: 3 }, obsidian2: { version: 2, passing: true, file: 'obsidian/v2.json', name: 'Obsidian V2' }, obsidian: { passing: true, file: 'obsidian/desk.json', name: 'Obsidian' }, dom: { passing: true, file: 'dom/desk.json', name: 'DOM zone' } };   // h4: the card offers the H4 engulf map
   // one colour a kind of mark, as the trade chart (assets/mosha-replay.js HUES / hueKey): [light theme, dark theme]
   var HUES = { ef: ['#c62828', '#ff6b6b'], entry: ['#1565c0', '#5aa7ff'], cf: ['#2e7d32', '#5ed08a'], vr: ['#d84315', '#ff9f5a'], bo: ['#6d4c41', '#d7b899'], half: ['#546074', '#a0aabe'],
     d1: ['#6a1b9a', '#c792ea'], h4: ['#b26a00', '#ffc857'], h1: ['#00796b', '#4dd0c4'], m30: ['#ad1457', '#ff7eb6'], m15: ['#ad1457', '#ff7eb6'], m5: ['#00838f', '#5fd3e6'], m1: ['#00838f', '#5fd3e6'], other: ['#5f6b7a', '#9aa3b2'] };
@@ -32,7 +32,7 @@
     while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (times[mid] <= t) lo = mid; else hi = mid; } return times[lo]; }
   // the trades a chart shows: every open record of the market, then the latest closed ones whose life the candles reach
   function pick(records, market, from, to, nClosed) {
-    var mine = (records || []).filter(function (r) { return (r.market || 'xau') === market && isFinite(r.t) && isFinite(r.entry) && isFinite(r.stop); });
+    var mine = (records || []).filter(function (r) { return (r.market || 'xau') === market && isFinite(r.t) && isFinite(r.entry) && isFinite(r.stop); });   // a stop of null = no stop price on file, the entry alone is drawn
     var open = mine.filter(function (r) { return r.R == null && r.t <= to; }).sort(function (a, b) { return b.t - a.t; });
     var closed = mine.filter(function (r) { return r.R != null && r.t <= to && (r.endT || r.t) >= from; }).sort(function (a, b) { return b.t - a.t; }).slice(0, nClosed == null ? N_CLOSED : nClosed);
     return open.concat(closed);
@@ -185,7 +185,8 @@
     } var v = $('v-' + k); return !!(v && !v.hidden && !document.hidden && allowed() && !(k === 'mosha' && teachOnly())); }
   function tfSec(tf) { for (var i = 0; i < TFS.length; i++) if (TFS[i][0] === tf) return TFS[i][2]; return 900; }
   function records(k, force) {
-    var S = st(k), D = root.msData; if (!D || typeof D.json !== 'function') return Promise.resolve();
+    var S = st(k), D = root.msData;
+    if (DESKS[k].own) { var own = root.MS_EDGE_DESKS && root.MS_EDGE_DESKS.rows(k); if (own) S.recs = own; return Promise.resolve(); }   // the list on the page is the chart's source if (!D || typeof D.json !== 'function') return Promise.resolve();
     if (!force && S.recs && Date.now() - S.recAt < REC_EVERY * 1000) return Promise.resolve();
     S.recAt = Date.now();
     return Promise.resolve(D.json(DESKS[k].file)).then(function (j) {
@@ -249,14 +250,14 @@
   function markers(k) {
     var S = st(k); if (!S.series) return; var C = colours(), out = [];
     S.shown.forEach(function (r) { var on = r.id === S.focus, tb = barAt(S.times, r.t); if (tb != null) out.push({ id: r.id + ':e', time: tb, position: r.side > 0 ? 'belowBar' : 'aboveBar', shape: r.side > 0 ? 'arrowUp' : 'arrowDown', color: on ? (r.side > 0 ? C.gain : C.loss) : C.ink3, text: on ? word(r.side) : '', size: on ? 1 : 0.6 });
-      if (r.R != null && r.endT) { var xb = barAt(S.times, r.endT); if (xb != null) out.push({ id: r.id + ':x', time: xb, position: r.side > 0 ? 'aboveBar' : 'belowBar', shape: 'circle', color: on ? (r.R > 0 ? C.gain : r.R < 0 ? C.loss : C.ink3) : C.ink3, text: on ? fR(r.R) : '', size: on ? 1 : 0.5 }); } });
+      if (r.R != null && r.endT) { var xb = barAt(S.times, r.endT); if (xb != null) out.push({ id: r.id + ':x', time: xb, position: r.side > 0 ? 'aboveBar' : 'belowBar', shape: 'circle', color: on ? (r.R > 0 ? C.gain : r.R < 0 ? C.loss : C.ink3) : C.ink3, text: on ? r.res || fR(r.R) : '', size: on ? 1 : 0.5 }); } });
     out.sort(function (a, b) { return a.time - b.time; }); S.series.setMarkers(out);
   }
   function list(k) {
     var S = st(k), c = host(k); if (!c) return; var ul = c.querySelector('.dl-list'), f = fmtD(S.mk);
     if (!S.shown.length) { ul.innerHTML = '<li class="dl-empty" style="cursor:default"><small>' + (S.recs && !S.bars.length && S.err ? 'The trades show once the candles can be read.' : S.recs ? 'No trade of this desk on ' + esc(nameOf(S.mk)) + ' in the candles shown. A higher timeframe reaches further back.' : 'Reading the desk\'s trades…') + '</small></li>'; return; }
     var rows = S.all ? S.shown : S.shown.slice(0, LIST_N); if (!S.all && S.focus && !rows.some(function (r) { return r.id === S.focus; })) rows = rows.concat(S.shown.filter(function (r) { return r.id === S.focus; }));
-    ul.innerHTML = rows.map(function (r) { var res = r.R == null ? '<b>Open</b>' + (r['float'] != null ? ' · ' + fR(r['float']) + ' at the last reading' : '') : '<b class="' + (r.R > 0 ? 'pos' : r.R < 0 ? 'neg' : '') + '">' + fR(r.R) + '</b>';
+    ul.innerHTML = rows.map(function (r) { var res = r.R == null ? '<b>Open</b>' + (r['float'] != null ? ' · ' + fR(r['float']) + ' at the last reading' : '') : '<b class="' + (r.R > 0 ? 'pos' : r.R < 0 ? 'neg' : '') + '">' + esc(r.res || fR(r.R)) + '</b>';
       // the row is clicked anywhere; for the keyboard and a screen reader its name is a button of its own, next to Chart (not around it)
       return '<li data-dl-focus="' + esc(r.id) + '"' + (S.focus === r.id ? ' class="on"' : '') + '><span class="chip ' + word(r.side) + '">' + word(r.side) + '</span>' +
         '<button type="button" class="dl-l dl-sel" data-dl-focus="' + esc(r.id) + '" aria-pressed="' + (S.focus === r.id) + '">' + esc(r.tradesOnly ? nameOf(r.market || S.mk) : SOP() && SOP().label ? SOP().label(r) : r.label || r.kind) + ' <small>' + utc(r.t) + ' · entry ' + f(r.entry) + '</small></button><span class="dl-r"><span>' + res + '</span><button type="button" class="dl-b" data-dl-open="' + esc(r.id) + '">Chart</button></span></li>'; }).join('') +
@@ -274,7 +275,7 @@
     var map = DESKS[k].h4 && S.h4on ? S.h4map : []; if (!S.shown.length && !map.length) return; x.save(); x.beginPath(); x.rect(0, 0, pw, ph); x.clip();
     var C = colours(), sec = tfSec(S.tf), right = S.times[S.times.length - 1] + sec * 4, f = fmtD(S.mk), labels = [];
     var X = function (t) { var l = logicalOf(S.times, sec, t), v = l == null ? null : l2x(ts, l); return v == null ? null : Math.max(-2, Math.min(pw + 2, v)); };
-    var Y = function (p) { var v = S.series.priceToCoordinate(p); return v == null ? null : v; };
+    var Y = function (p) { if (p == null) return null; var v = S.series.priceToCoordinate(p); return v == null ? null : v; };
     // the H4 engulf map under the trades: boxes from the zone's base candle to the right edge, named at the right
     map.forEach(function (z) { var x0 = X(Math.max(z.a, S.times[0] - sec)), yt = Y(z.top), yb = Y(z.bot); if (x0 == null || yt == null || yb == null || x0 > pw) return;
       var top = Math.min(yt, yb), h = Math.max(1, Math.abs(yb - yt)); if (top > ph || top + h < 0) return; var col = hue(z, C);
@@ -322,7 +323,7 @@
       if (!onScreen(k)) return; var last = S.bars.length ? S.bars[S.bars.length - 1].time : 0, shut = last && Date.now() / 1000 - last > tfSec(S.tf) + 900;
       S.timer = setTimeout(function () { cycle(k, false); }, (shut ? Math.max(SHUT_POLL, POLL[S.tf]) : POLL[S.tf]) * 1000); });
   }
-  function reset(k) { var S = st(k); S.gen++; S.bars = []; S.times = []; S.h4 = []; S.h4At = 0; S.h4map = []; S.shown = []; S.focus = null; S.all = false; S.msg = 'Reading the candles…'; if (S.series) { S.series.setData([]); S.series.setMarkers([]); } status(k); list(k); cycle(k, true); }
+  function reset(k) { var S = st(k); S.gen++; S.bars = []; S.times = []; S.h4 = []; S.h4At = 0; S.h4map = []; S.shown = []; S.focus = null; S.picked = false; S.all = false; S.msg = 'Reading the candles…'; if (S.series) { S.series.setData([]); S.series.setMarkers([]); } status(k); list(k); cycle(k, true); }
   function start(k) { if (!DESKS[k] || !allowed()) return; styles(); if (!host(k)) return; var S = st(k); status(k); if (!build(k)) { setTimeout(function () { start(k); }, 800); return; } if (S.timer) return; cycle(k, !S.bars.length); }
   document.addEventListener('change', function (e) { var s = e.target && e.target.closest && e.target.closest('[data-dl-mk]'); if (!s) return; var c = s.closest('.dl-card'), k = c && c.getAttribute('data-dl'); if (!k) return; st(k).mk = s.value; reset(k); });
   document.addEventListener('click', function (e) {
@@ -332,10 +333,10 @@
     if (b.hasAttribute('data-dl-all')) { S.all = true; list(k); return; }
     if (b.hasAttribute('data-dl-open')) { e.stopPropagation(); var id = b.getAttribute('data-dl-open'), r = S.shown.filter(function (x) { return x.id === id; })[0]; if (r) openTrade(k, r); return; }
     var kb = b.classList.contains('dl-sel') && document.activeElement === b;
-    S.focus = b.getAttribute('data-dl-focus'); markers(k); list(k); frame(k); S.series.applyOptions({}); S.key = ''; paint(k);
+    S.focus = b.getAttribute('data-dl-focus'); S.picked = true; markers(k); list(k); frame(k); S.series.applyOptions({}); S.key = ''; paint(k);
     if (kb) { var nb = c.querySelector('.dl-sel[data-dl-focus="' + (window.CSS && CSS.escape ? CSS.escape(S.focus) : S.focus) + '"]'); if (nb) nb.focus(); }   // the redrawn list keeps the keyboard's place
   });
-  function openTrade(k, r) { var SO = SOP(); if (!SO) return; var mk = r.market || 'xau', fP = fmtOf(mk);
+  function openTrade(k, r) { if (DESKS[k].own) { root.MS_EDGE_DESKS.chart(k, r.id); return; } var SO = SOP(); if (!SO) return; var mk = r.market || 'xau', fP = fmtOf(mk);
     SO.withDetail(S0(k).detail, r).then(function (r) {
       var T = { replayed: true, name: (r.label || r.kind) + ' · ' + nameOf(mk), marks: r.marks || [], steps: (r.log || []).filter(function (x) { return x.t; }), id: r.id, market: mk, side: word(r.side), at: r.t, entry: +fP(r.entry), stop: +fP(r.stop), target: r.target == null ? null : +fP(r.target), status: r.R != null ? 'closed' : 'open', exit: r.exit != null ? +fP(r.exit) : null, exitAt: r.endT, R: r.R, how: r.status };
       if (typeof root.msMoshaReplayDialog === 'function') root.msMoshaReplayDialog(T, $('v-' + k)); }); }
@@ -350,6 +351,9 @@
     Object.keys(DESKS).forEach(function (k) { var v = $('v-' + k); if (v) mo.observe(v, { attributes: true, attributeFilter: ['hidden'] }); });
     mo.observe(H, { attributes: true, attributeFilter: ['data-theme', 'class'] }); }
   document.addEventListener('ms:obsidian-version', look);
+  // X's list was read or changed: its trades go on the candles already there (no second loop of reads)
+  document.addEventListener('ms:obsidian-rows', function () { var k = 'obsidianx', S = st(k); if (!onScreen(k) || !S.chart) { look(); return; } var was = S.focus; if (!S.picked) S.focus = null;   // the newest trade, unless one was chosen by hand
+    records(k).then(function () { pickers(k); return trades(k); }).then(function () { markers(k); list(k); if (S.focus !== was) frame(k); S.key = ''; paint(k); }); });
   document.addEventListener('visibilitychange', look);
   if (root.matchMedia) { var mq = root.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', restyle); }
   look();

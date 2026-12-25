@@ -9,8 +9,9 @@ html:root body header.top :is(.mx-me .me-av,#ms-me-av){
 html:root body header.top :is(.mx-me .me-av,#ms-me-av)::before{
  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
  background:conic-gradient(#6963db,#b1e8ff,#edf1ff,#8260e9,#384f9a,#6963db);
- animation:mxAuraOrbit 7s linear infinite;
+ animation:mxAuraOrbit 7s linear infinite paused;   /* turns under the pointer only: turning all day drew every page 60 times a second (25 Dec 2026) */
 }
+html:root body header.top :is(.mx-me:hover .me-av,.mx-me:focus-within .me-av,#ms-me>summary:hover #ms-me-av,#ms-me>summary:focus-visible #ms-me-av)::before{animation-play-state:running}
 html:root body header.top :is(.mx-me .me-av,#ms-me-av)>*{position:relative;z-index:1}
 html:root body header.top :is(.mx-me:hover .me-av,#ms-me>summary:hover #ms-me-av){
  box-shadow:0 0 0 2px #c5afff88,0 0 13px #aa8affbb,0 0 24px #65caff66!important;
