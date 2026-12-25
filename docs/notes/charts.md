@@ -2400,6 +2400,28 @@ Browser check: `scripts/audit/pine-help.cjs`.
   X Charts' More menu has "Test in Astraea" for the accounts that may open it (`hand` / `take`: read once, same member, two minutes; `/tester#pine-from-charts`).
 - Two faults: with two tabs open, a save in one put its old list back over the other's (now the list is read anew on `storage`); a script that was only saved went on the price when shown from the list (`CPS.paneOf` asks the script).
 
+**Part 22: what stops real scripts most often** (25 Dec 2026, owner: "find out the most missing stuff for the pine editor, to avoid
+errors when reading a indicator or strategy"). 7,075 published scripts from a public, openly licensed collection were run through the
+engine on this machine (none of them is in the repository). Before: 5,823 ran, 1,252 stopped. The ranking, by scripts stopped: a
+library whose source is not here 619; `type` used as a name 109; a list read outside its end 88; too slow 33; `for int i` 24; a
+number as the entry direction 19; `time()` with "W" or a loose session about 40; lower-timeframe tuples 15; `financial()` 14.
+- **The worst one was silent**: a line such as `//*****` counted as the start of a block to skip, so the rest of the script was
+  passed over and the script "ran" with nothing drawn. 136 of the scripts have such a line. A `/*` after `//` is now plain comment text.
+- **Now accepted** (open mode, as TradingView does): the names and loops above; `+1 =>` and branches ending in a comma; methods on a
+  literal, a colour, na or another library's type, and a method of a built-in's name that calls that built-in; `[a, b] = f()` as a
+  function's last line; numbers for a bool and fractions for an int in calls; loose sessions (spaces, 2400, days alone), free text gives
+  na and a note; lengths of 0 or na read na and long ones wait for candles; long option lists; fee and size types as text; a capital
+  of 0 becomes 10,000 with a note; version 4 `financial()` / `earnings()` are na and named.
+- **Symbols**: the crypto candles name themselves `KRAKEN:BTCUSD` (they are Kraken's); a bare name in a symbol input splits at ":"
+  into nothing and the name, because the exchange is not known.
+- **The site's own libraries** gained `regime_filter` (MLExtensions), `leftBarIndex` / `rightBarIndex` (VisibleChart) and
+  `totalForTimeWhen` (ConditionalAverages), written from their descriptions.
+- **After**: 6,267 of the 7,075 run (82 % before, 89 % now), and 43 that ran but drew nothing now draw. With the sources of the open
+  libraries they import it would be 6,603 (93 %). Of the 5,823 that ran before, five no longer finish: four take longer than the
+  12-second limit of the check (two of them were already at 9.7 s, one was silently empty) and one now reaches its own stop message.
+- **Left**: scripts that import a library nobody added (still the main cause), scripts that stop themselves (wrong timeframe or
+  market), text cut off or damaged in the collection. Tests: `tests/pine-real-scripts.test.cjs`.
+
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
 - **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).

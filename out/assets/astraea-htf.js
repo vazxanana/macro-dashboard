@@ -446,6 +446,8 @@ function marketOf(name){
   return key||({'tvc:gold':'xau','tvc:silver':'xag','tvc:platinum':'xpt','tvc:palladium':'xpd'})[q]||null;
 }
 function syminfoOf(market){
+  const coin=/^(btc|eth|sol|xrp)(?:[_-]?usd)?$/i.exec(String(market||'')); // the site's crypto candles are Kraken's
+  if(coin){const base=coin[1].toUpperCase(),ticker=base+'USD';return {ticker,tickerid:'KRAKEN:'+ticker,main_tickerid:'KRAKEN:'+ticker,prefix:'KRAKEN',root:ticker,currency:'USD',basecurrency:base,description:base+' / USD',type:'crypto',timezone:'Etc/UTC'};}
   const row=MARKETS.find(m=>m[0]===market),id=row?row[1]:String(market||'').toUpperCase();
   if(!row||id.includes('*'))return {ticker:id.replace(/\W/g,'')||'CHART',tickerid:id.replace(/\W/g,'')||'CHART',prefix:'',timezone:'Etc/UTC',type:row?'cfd':'crypto'};
   const [base,quote]=id.split('_'),ticker=base+quote,fx=/^[A-Z]{3}$/.test(base)&&!/^X[A-Z]{2}$/.test(base);
@@ -809,6 +811,8 @@ export bars() =>
     if barIsVisible()
         count += 1
     count
+export leftBarIndex() => ta.valuewhen(barIsVisible() and not nz(barIsVisible()[1]), bar_index, 0)
+export rightBarIndex() => ta.valuewhen(barIsVisible(), bar_index, 0)
 export highBarTime() =>
     var float top = na
     var int at = na
@@ -889,6 +893,18 @@ export avgWhen(series float source, series bool condition) =>
         total += source
         count += 1
     count > 0 ? total / count : na
+export totalForTimeWhen(series float source, simple int ms, series bool condition = true, simple int minBars = 1) =>
+    var array<float> kept = array.new_float()
+    var array<int> times = array.new_int()
+    var float total = 0.0
+    if condition and not na(source)
+        array.push(kept, source)
+        array.push(times, time)
+        total += source
+    while array.size(kept) > minBars and array.size(kept) > 0 and time - array.get(times, 0) >= ms
+        total -= array.shift(kept)
+        array.shift(times)
+    total
 export avgWhenLast(series float source, series bool condition, simple int count) =>
     var array<float> kept = array.new_float()
     if condition
@@ -1333,6 +1349,19 @@ export filter_volatility(simple int minLength, simple int maxLength, series bool
     float recent = ta.atr(minLength)
     float usual = ta.atr(maxLength)
     useVolatilityFilter ? recent > usual : true
+export regime_filter(series float src, series float threshold, series bool useRegimeFilter) =>
+    // a line that follows the price faster the more it moves against its range; the filter passes while its slope is not far below usual
+    float drift = 0.0
+    drift := 0.2 * (src - nz(src[1], src)) + 0.8 * nz(drift[1])
+    float span = 0.0
+    span := 0.1 * (high - low) + 0.8 * nz(span[1])
+    float ratio = span == 0 ? 0.0 : math.abs(drift / span)
+    float gain = (-math.pow(ratio, 2) + math.sqrt(math.pow(ratio, 4) + 16 * math.pow(ratio, 2))) / 8
+    float line = src
+    line := gain * src + (1 - gain) * nz(line[1], src)
+    float slope = math.abs(line - nz(line[1], line))
+    float usual = ta.ema(slope, 200)
+    useRegimeFilter ? (slope - usual) / usual >= threshold : true
 `;
 const ZEN_LIBRARY=`//@version=6
 library("ZenLibrary")

@@ -53,7 +53,7 @@
       if (c === '/' && src[i + 1] === '*') { while (i < n && !(src[i] === '*' && src[i + 1] === '/')) { if (src[i] === '\n') ln++; i++; } i += 2; continue; }
       if (c === '"' || c === "'") { var j = i + 1, s = ''; while (j < n && src[j] !== c) { if (src[j] === '\\') { j++; if (pine && (src[j] === 'n' || src[j] === 't')) { s += src[j] === 'n' ? '\n' : '\t'; j++; continue; } } if (src[j] !== undefined) s += src[j]; j++; } out.push({ t: 'str', v: s, ln: ln }); i = j + 1; continue; }
       if (pine && c === '#' && /^#[0-9a-fA-F]{6}/.test(src.slice(i, i + 7))) { var h = /^#[0-9a-fA-F]{6,8}/.exec(src.slice(i, i + 9))[0]; out.push({ t: 'col', v: h.toLowerCase(), ln: ln }); i += h.length; continue; }
-      var m = /^(\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+)/.exec(src.slice(i, i + 40));
+      var m = /^(\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+)/.exec(src.slice(i, i + 400));
       if (m) { out.push({ t: 'num', v: +m[1], ln: ln, intLiteral: pine && /^\d+$/.test(m[1]) && Number.isSafeInteger(+m[1]) }); i += m[1].length; continue; }
       m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i, i + 80));
       if (m) { out.push({ t: 'id', v: m[0], ln: ln }); i += m[0].length; continue; }
@@ -121,7 +121,7 @@
     for (var i = 0; i < raw.length; i++) {
       var txt = raw[i], ln = i + 1; if (/^\s*\/\/@/.test(txt)) continue;
       var ind = 0, k = 0; while (k < txt.length && (txt[k] === ' ' || txt[k] === '\t')) { ind += txt[k] === '\t' ? 4 : 1; k++; }
-      var toks = lex(txt, ln, true); if (!toks.length) { var cm = txt.indexOf('/*'); if (cm >= 0 && txt.indexOf('*/', cm) < 0) while (i + 1 < raw.length && raw[++i].indexOf('*/') < 0); continue; }
+      var toks = lex(txt, ln, true); if (!toks.length) { var cm = txt.indexOf('/*'), note = txt.indexOf('//'); if (cm >= 0 && (note < 0 || note > cm) && txt.indexOf('*/', cm) < 0) while (i + 1 < raw.length && raw[++i].indexOf('*/') < 0); continue; }
       var depth = function (T) { var d = 0; T.forEach(function (t) { if (t.t === 'op') { if (t.v === '(' || t.v === '[') d++; else if (t.v === ')' || t.v === ']') d--; } }); return d; };
       while (depth(toks) > 0 && i + 1 < raw.length) { i++; toks = toks.concat(lex(raw[i], i + 1, true)); }
       // A wrapped line: this one ends on an operator, the next begins with one, or the next is indented by a width that is not a
@@ -131,8 +131,9 @@
         if (nx >= raw.length) break;
         var w = /^[ \t]*/.exec(raw[nx])[0], wid = 0; for (var q = 0; q < w.length; q++) wid += w[q] === '\t' ? 4 : 1;
         var tail = toks[toks.length - 1], open = tail.t === 'op' ? /^(?:[-+*\/%<>?:,=]|==|!=|<=|>=|:=|[-+*\/%]=)$/.test(tail.v) : tail.t === 'id' && /^(?:and|or|not)$/.test(tail.v);
-        var lead = /^\s*(?:[?:+*\/%<>,)]|==|!=|(?:and|or)\b)/.test(raw[nx]) && !/^\s*\/\//.test(raw[nx]);
-        if (!(wid > ind && wid % 4) && !(open && wid > 0) && !(lead && wid > ind)) break;
+        var lead = /^\s*(?:[?:+*\/%<>,)]|==|!=|(?:and|or)\b)/.test(raw[nx]) && !/^\s*\/\//.test(raw[nx]) && !/^\s*[-+]\s*[\d.]+\s*=>/.test(raw[nx]);
+        if (tail.v === ',' && tail.t === 'op' && /=>/.test(raw[nx]) && toks.some(function (t) { return t.t === 'op' && t.v === '=>'; })) break;
+        if (!(wid > ind && wid % 4) && !(open && wid > 0 && !(tail.v === ',' && tail.t === 'op' && wid <= ind)) && !(lead && wid > ind)) break;
         i = nx; toks = toks.concat(lex(raw[i], i + 1, true));
         while (depth(toks) > 0 && i + 1 < raw.length) { i++; toks = toks.concat(lex(raw[i], i + 1, true)); }
       }
@@ -151,6 +152,7 @@
         }
         part.push(t);
       });
+      while(parts.length>1&&!parts[parts.length-1].length)parts.pop();
       // cond => a := 1, b := 2 and f() => x = 1, x + 1: what stands after the arrow is a block of its own
       var arrow = -1, dp = 0, nest = 0; parts[0].forEach(function (t, at) { if (t.t !== 'op' || arrow >= 0) return; if (t.v === '(' || t.v === '[') dp++; else if (t.v === ')' || t.v === ']') dp--; else if (t.v === '=>' && !dp) arrow = at; });
       if (arrow >= 0 && arrow < parts[0].length - 1 && parts[0][arrow + 1].v !== 'for' && (parts.length > 1 || topAssign(parts[0].slice(arrow + 1)) >= 0)) {
@@ -196,6 +198,7 @@
             else if(a.k==='field'||a.k==='idx'&&a.parenthesized)a=node({k:'field',a,field:t.v});
             else if(a.k==='call')a=node({k:'field',a,field:t.v});
             else if(a.k==='idx')throw fail('Wrap an object history reference in parentheses before reading its field: (object[1]).field',ln);
+            else if(['lit','bin','neg','tern','not','and','or'].includes(a.k))a=node({k:'field',a,field:t.v}); // (5 * 100).log(), 'USDT'.data()
             else throw fail('Unexpected "."',ln);
             continue;
           }
@@ -233,12 +236,13 @@
           return {k:'forin',vars:vars,source:P(T.slice(inAt+1)).expr(),body:[],ln:ln};
         }
         var to=T.findIndex(t=>t.t==='id'&&t.v==='to'),by=T.findIndex(t=>t.t==='id'&&t.v==='by');
+        if(eq===3&&T[1].t==='id'&&/^(?:int|float)$/.test(T[1].v)){T=[T[0]].concat(T.slice(2));eq--;to--;if(by>=0)by--;}
         if(eq!==2||T[1].t!=='id'||to<=eq+1)throw fail('for needs "for i = a to b"',ln);
         return {k:'for',v:T[1].v,a:P(T.slice(eq+1,to)).expr(),b:P(T.slice(to+1,by<0?T.length:by)).expr(),s:by<0?null:P(T.slice(by+1)).expr(),body:[],ln:ln};
       }
       if (first.t === 'id' && first.v === 'while') return { k: 'while', c: P(T.slice(1)).expr(), body: [], ln: ln };
       if (first.t === 'id' && first.v === 'switch') return {k:'switch',selector:T.length>1?P(T.slice(1)).expr():null,arms:[],ln:ln};
-      if(first.t==='id'&&first.v==='type'){if(T.length!==2||T[1].t!=='id')throw fail('Expected type name',ln);return {k:'type',name:T[1].v,fields:[],ln:ln};}
+      if(first.t==='id'&&first.v==='type'&&!(T[1]&&T[1].t==='op')){if(T.length!==2||T[1].t!=='id')throw fail('Expected type name',ln);return {k:'type',name:T[1].v,fields:[],ln:ln};}
       if(first.t==='id'&&first.v==='enum'){if(T.length!==2||T[1].t!=='id')throw fail('Expected enum name',ln);return {k:'enum',name:T[1].v,members:[],ln:ln};}
       var exportedMethod=allowExportedMethods&&L.ind===0&&first.v==='export'&&T[1]?.v==='method';
       if(exportedMethod){T=T.slice(1);first=T[0];}
@@ -254,7 +258,7 @@
           for(var token of args){if(token.v===','&&!depth&&!angle){groups.push(part);part=[];continue;}part.push(token);if(token.v==='('||token.v==='[')depth++;else if(token.v===')'||token.v===']')depth--;else if(!depth&&token.v==='<'&&part.some(t=>['array','map','matrix'].includes(t.v))&&!part.some(t=>t.v==='='))angle++;else if(!depth&&token.v==='>'&&angle)angle--;}
           if(part.length)groups.push(part);var parameters=groups.map(function(group){var eq=topAssign(group),lhs=eq<0?group:group.slice(0,eq),name=lhs[lhs.length-1];if(!name||name.t!=='id'||lhs.some(t=>t.t!=='id'&&!['<','>',',','.'].includes(t.v)))throw fail('Invalid function parameter',ln);var type=lhs.slice(0,-1).map(t=>t.v).filter(v=>!['series','simple','const','input'].includes(v)).join('');return {name:name.v,type:type||null,defaultValue:eq<0?null:P(group.slice(eq+1)).expr()};});
           if(new Set(parameters.map(p=>p.name)).size!==parameters.length)throw fail('Duplicate parameter name',ln);
-          if(method&&(!parameters.length||!parameters[0].type||parameters[0].defaultValue))throw fail('Method requires an explicitly typed receiver',ln);
+          if(method&&(!parameters.length||!parameters[0].type))throw fail('Method requires an explicitly typed receiver',ln);
           return {k:'fn',name:L0[0].v,params:parameters.map(p=>p.name),parameters,methodType:method?parameters[0].type:null,exportedMethod,e:R.length?P(R).expr():null,body:[],ln:ln};
         }
         if(version>=6&&R[0]?.t==='id'&&R[0].v==='once')throw fail('once cannot return a value',ln);
@@ -264,6 +268,9 @@
             if(op!=='='||L0[L0.length-1].v!==']'||L0.length<3||!L0.slice(1,-1).every((t,i)=>i%2===0?t.t==='id':t.v===','))throw fail('Invalid conditional tuple declaration',ln);
             target={names:L0.filter(t=>t.t==='id').map(t=>t.v),op:op};
           }else{
+            var typed=op==='='&&L0.length>3&&L0[L0.length-1].t==='id'&&L0[L0.length-2].t!=='op'||op==='='&&L0.length>3&&L0[L0.length-2].v==='>';
+            if(op==='='&&L0.length>=4&&typed)L0=L0.filter((t,i)=>i===L0.length-1||/^(?:var|varip)$/.test(t.v));
+            else if(op!=='='&&L0.length>=3&&L0.length%2===1&&L0.every((t,i)=>i%2?t.v==='.':t.t==='id'))L0=[{t:'id',v:L0.map(t=>t.v).join(''),ln:ln}];
             if(L0.some(t=>t.t!=='id')||!['=',':='].includes(op)&&!(L0.length===1&&['+=','-=','*=','/=','%='].includes(op)))throw fail('Invalid conditional assignment',ln);
             target={name:L0[L0.length-1].v,op:op,isVarip:L0.some(t=>t.v==='varip'),isVar:L0.some(t=>t.v==='var'||t.v==='varip'),isBool:L0.some(t=>t.v==='bool')};
           }
@@ -301,6 +308,7 @@
             var line=lines[pos++],ft=line.toks,eq=topAssign(ft),lhs=eq<0?ft:ft.slice(0,eq),varip=lhs[0]?.v==='varip';
             if(varip)lhs=lhs.slice(1);
             if(lhs.length>2){while(lhs.length>2&&/^(?:series|simple|const)$/.test(lhs[0].v))lhs=lhs.slice(1);if(lhs.slice(0,-1).every(t=>t.t==='id'||['<','>',',','.'].includes(t.v))&&lhs.at(-1).t==='id')lhs=[{t:'id',v:lhs.slice(0,-1).map(t=>t.v).join('')},lhs.at(-1)];}
+            if(lhs.length===1&&eq>0)lhs=[{t:'id',v:''},lhs[0]]; // active = false: the value says what it is
             if(lhs.length!==2||lhs.some(t=>t.t!=='id')||s.fields.some(f=>f.name===lhs[1].v))throw fail('Expected unique typed field',line.ln);
             if(varip&&!['int','float','bool','string','color'].includes(lhs[0].v))throw fail('varip object fields currently require a scalar type',line.ln);
             if(varip)s.varipFields[lhs[1].v]=lhs[0].v;
@@ -817,6 +825,8 @@
         const methodVisibility=new Map();
         for(const m of moduleMethods){
           if(BUILTIN_RECEIVER.test(m.methodType)){if(m.exportedMethod&&!local.has(m.name)&&!constants.has(m.name)){m.libraryCallable=namespace+m.name;namedMethods.set(m.name,{name:m.libraryCallable,isType:false});}continue;}
+          if(openRun&&m.methodType.includes('.')){m.libraryCallable=namespace+m.name;if(!local.has(m.name)&&!constants.has(m.name))namedMethods.set(m.name,{name:m.libraryCallable,isType:false});continue;} // a method for another library's type
+          if(openRun&&ownedObjects.has(m.methodType)&&m.exportedMethod&&!publicTypes.has(m.methodType))publicTypes.add(m.methodType);
           if(m.exportedMethod?!publicTypes.has(m.methodType):!ownedObjects.has(m.methodType))throw fail('Private library methods currently require a library-owned object receiver; exported methods need an exported receiver: '+m.name,m.ln);
           const key=m.methodType+'.'+m.name;
           if(methodVisibility.has(key)&&methodVisibility.get(key)!==m.exportedMethod)
@@ -831,7 +841,7 @@
       function resolveName(name,node){
         const parts=name.split('.'),root=parts[0];
         if(local.has(root))return [local.get(root),...parts.slice(1)].join('.');
-        if(aliases.has(root)){
+        if(aliases.has(root)&&parts.length>1){ // the alias alone is a variable of the same name
           const exp=aliases.get(root).get(parts[1]);
           if(!exp&&PINE_SPACES.has(root))return name; // an alias may share a built-in namespace: the library adds to it
           // The site's own version of a library may lack a function. The script stops only if it gets there.
@@ -1025,7 +1035,7 @@
         format = {offset:(offset[1]==='-'?-1:1)*(hr*60+min)*60000};
       } else if (zone==='UTC'||zone==='GMT'||zone==='Etc/UTC'||zone==='UTC0'||zone==='GMT0') format={offset:0};
       else {
-        if (!/^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)+$/.test(zone)&&!(opts.openScripts&&/^[A-Z][A-Z0-9]{2,7}$/.test(zone))) throw fail('Invalid Pine IANA timezone: '+zone, ln);
+        if (!/^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)+$/.test(zone)&&!(opts.openScripts&&/^[A-Z][A-Za-z0-9]{2,14}$/.test(zone))) throw fail('Invalid Pine IANA timezone: '+zone, ln);
         try {
           format = {fmt:new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',weekday:'short'})};
         } catch (_) { throw fail('Invalid Pine IANA timezone: '+zone, ln); }
@@ -1070,8 +1080,9 @@
         values=values.map(Math.trunc);var rolled=new Date(0);rolled.setUTCFullYear(values[0],values[1]-1,values[2]);rolled.setUTCHours(values[3],values[4],values[5]);
         if(isNum(+rolled))values=[rolled.getUTCFullYear(),rolled.getUTCMonth()+1,rolled.getUTCDate(),rolled.getUTCHours(),rolled.getUTCMinutes(),rolled.getUTCSeconds()];
       }
-      if (!values.every(Number.isInteger)||values[0]<100||values[0]>9999||values[1]<1||values[1]>12||values[2]<1||values[2]>31||values[3]<0||values[3]>23||values[4]<0||values[4]>59||values[5]<0||values[5]>59) throw fail('Invalid timestamp components',ln);
+      if (!values.every(Number.isInteger)||values[0]<(opts.openScripts?-9999:100)||values[0]>9999||values[1]<1||values[1]>12||values[2]<1||values[2]>31||values[3]<0||values[3]>23||values[4]<0||values[4]>59||values[5]<0||values[5]>59) throw fail('Invalid timestamp components',ln);
       var wall=Date.UTC(values[0],values[1]-1,values[2],values[3],values[4],values[5]);
+      if(values[0]<100){var early=new Date(0);early.setUTCFullYear(values[0],values[1]-1,values[2]);early.setUTCHours(values[3],values[4],values[5]);return +early;}
       if (new Date(wall).getUTCDate()!==values[2]) throw fail('Invalid timestamp date',ln);
       var tz=timezone(zone,ln);
       if (!tz.fmt) return wall-tz.offset;
@@ -1094,6 +1105,7 @@
       cache.set(key,value);return value;
     }
     function timeSession(value,ln){
+      if(opts.openScripts&&typeof value==='string'){value=value.replace(/\s+/g,'');if(/^(?:session\.)?(?:regular|extended)$/.test(value)||value==='')value='0000-0000';if(value[0]===':')value='0000-0000'+value;value=value.replace(/2400/g,'0000');}
       if(typeof value!=='string'||value.length>256)throw fail('Session must be a Pine session string',ln);
       if(sessionSpecs.has(value))return sessionSpecs.get(value);
       var spec=/^([0-9]{4}-[0-9]{4}(?:,[0-9]{4}-[0-9]{4})*)(?::([1-7]+))?$/.exec(value==='24x7'?'0000-0000':value);
@@ -1123,10 +1135,13 @@
       var from=bar-(back||0),here=back?B[from]?B[from].time:from<0?null:B[n-1].time+(from-n+1)*baseSec:B[bar].time;if(here===null)return null;
       if(opts.openScripts&&session==null){var fr=timeframeOf(frame==null?'':frame,ln);if(fr.sec===baseSec&&!fr.months){here-=(frames||0)*baseSec;return here*1000+(end?baseSec*1000:0);}var b0=bucketStart(here,fr);for(var k=0;k<Math.min(500,Math.abs(frames||0));k++)b0=frames>0?bucketStart(b0-1,fr):bucketEnd(b0,fr);return (end?bucketEnd(b0,fr):b0)*1000;}
       var now=here*1000,z=zone==null?(opts.timezone||'UTC'):zone;
-      var daily=frame==='D'||frame==='1D',sec=daily?86400:timeframeSeconds(frame==null?'':frame,ln);
+      var daily=frame==='D'||frame==='1D',sec=daily?86400:opts.openScripts?timeframeOf(frame==null?'':frame,ln).sec:timeframeSeconds(frame==null?'':frame,ln);
       if(!Number.isFinite(sec)||sec<=0)throw fail('Unsupported time() timeframe',ln);
       // Time() supports intraday and one-day approximations on raw OHLCV.
       // Higher period exchange calendars need trusted metadata beyond this feed.
+      if(opts.openScripts&&session!=null&&!daily&&frame!=null&&frame!==''&&(sec>86400||!Number.isFinite(sec))){ // a week, a month: its opening time, while the candle is in the session
+        return pineTime('',session,zone,end,ln,back)===null?null:pineTime(frame,null,zone,end,ln,back,frames);
+      }
       if(!daily&&frame!=null&&frame!==''&&/[DW]$/.test(frame))throw fail('Unsupported time() timeframe: '+frame,ln);
       var span=sec*1000;
       if(session==null&&!daily&&sec===baseSec)return now+(end?span:0);
@@ -1140,7 +1155,7 @@
         var bucket=start+Math.floor((now-start)/span)*span;
         return end?Math.min(bucket+span,finish):bucket;
       }
-      var declared=timeSession(session,ln);
+      var declared;try{declared=timeSession(session,ln);}catch(e){if(!opts.openScripts||typeof session!=='string')throw e;noteOnce('session:'+session,'"'+session.slice(0,40)+'" is not a session such as 0930-1600, so time() reads na for it.');return null;}
       // which clock these times were read on, for the settings; '' when one range was read on two clocks
       var clocks=out.zones||(out.zones={}),hours=session.split(':')[0];if(clocks[hours]!==z)clocks[hours]=hours in clocks?'':z;
       for(var [a,b] of declared.ranges){
@@ -1196,9 +1211,9 @@
     var SERIES = { open: 1, high: 1, low: 1, close: 1, volume: 1, hl2: 1, hlc3: 1, ohlc4: 1, hlcc4: 1, time: 1, bar_index: 1 };
     calendarFields.forEach(name=>{SERIES[name]=1;});
     if(opts.externalSeries)Object.keys(opts.externalSeries).forEach(function(k){if(!/^astraea_htf_(?:[0-9]|[1-3][0-9])$/.test(k)||!Array.isArray(opts.externalSeries[k])||opts.externalSeries[k].length!==n||opts.externalSeries[k].some(function(v){return Array.isArray(v)?v.length>10000||v.some(x=>x!==null&&!isNum(x)):v!==null&&!isNum(v);}))throw fail('Invalid closed higher timeframe series');SERIES[k]=1;});
-    function windowLength(len){if(opts.openScripts&&isNum(len))len=Math.trunc(len);if(!Number.isInteger(len)||len<1||len>5000)throw fail('Indicator length must be an integer from 1 to 5000');return len;}
+    function windowLength(len){if(opts.openScripts){if(isNum(len))len=Math.trunc(len);if(!isNum(len)||len<1){noteOnce('length','A length is 0 or na on some candles; the study reads na there.');return 1e6;}if(len>5000)return Math.min(len,1e6);}if(!Number.isInteger(len)||len<1||len>5000)throw fail('Indicator length must be an integer from 1 to 5000');return len;}
     // Bound work done inside rolling calculations, not only interpreted AST steps.
-    function chargeWindow(len){windowLength(len);steps+=len;if(steps>BUDGET)throw fail('The script takes too long to run');return len;}
+    function chargeWindow(len){steps+=Math.min(windowLength(len),n);if(steps>BUDGET)throw fail('The script takes too long to run');return len;}
     // incremental studies, one state per call site
     var T = {
       win: function (st,v,len,fixed) {
@@ -1287,7 +1302,9 @@
     // ── strategies: strategy.entry / exit / close and friends are recorded and filled by the shared broker (makeBroker, above), one candle at a time
     var BR = makeBroker(B, opts), MT = BR.MT;
     BR.v6=!!(versionMatch&&+versionMatch[1]>=6);
-    function dirOf(v) { return v === 'strategy.long' || v === true || v === 'long' ? 1 : v === 'strategy.short' || v === false || v === 'short' ? -1 : 0; }
+    // commission_type = "percent" is the text behind strategy.commission.percent
+    function pineSetting(v,head){return opts.openScripts&&typeof v==='string'&&!v.startsWith('strategy.')?head+v:v;}
+    function dirOf(v) { return v === 'strategy.long' || v === true || v === 'long' || opts.openScripts && isNum(v) && v !== 0 ? 1 : v === 'strategy.short' || v === false || v === 'short' || opts.openScripts && v === 0 ? -1 : 0; }
     function tradeField(name,index,node){
       var parts=name.split('.'),closed=parts[0]==='closedtrades',field=parts[1],list=closed?BR.trades:BR.lots;
       if(!['entry_id','entry_comment','entry_price','entry_bar_index','entry_time','size','profit','profit_percent','commission'].concat(['max_runup','max_drawdown','max_runup_percent','max_drawdown_percent'],closed?['exit_id','exit_comment','exit_price','exit_bar_index','exit_time']:[]).includes(field))throw fail('Unsupported trade inspection function strategy.'+name,node.ln);
@@ -1685,6 +1702,7 @@
         case 'pivothigh': case 'pivotlow': {
           var explicit=optionalSource(c,['leftbars','rightbars'],name);
           var left=a(explicit?1:0,'leftbars'),right=a(explicit?2:1,'rightbars');
+          if(opts.openScripts){if(left==null||right==null)return null;left=Math.trunc(left);right=Math.trunc(right);}
           if(!Number.isInteger(left)||left<0||!Number.isInteger(right)||right<0)throw fail('Pivot strengths must be non-negative integers',node.ln);
           var width=chargeWindow(left+right+1), highPivot=name==='pivothigh';
           var samples=T.pushHistory(st,explicit?num(a(0,'source')):highPivot?b.high:b.low);
@@ -1888,6 +1906,7 @@
         if(!pineInputPrices.includes(ref))return def; // local custom source: no chart selector
         def=ref;
       }
+      if(opts.openScripts){if(kind==='bool'&&(isNum(def)||def==null))def=!!def;if((kind==='int'||kind==='float')&&def==null)return def;}
       if(text&&typeof def!=='string'||kind==='bool'&&typeof def!=='boolean'||['int','float'].includes(kind)&&!isNum(def))
         throw fail('Invalid default value for '+f,c.ln);
       if(!text&&!source&&!['int','float','bool'].includes(kind))return def;
@@ -1895,8 +1914,8 @@
         var ttl=a(1,'title',null),key=typeof ttl==='string'&&ttl?ttl.slice(0,40):(kind==='timeframe'&&c.inputName?c.inputName:'Input '+(out.inputs.length+1));
         while(out.inputs.some(q=>q.k===key))key+=' ';
         var opt=source?pineInputPrices:c.named.options?a(-1,'options'):(c.args[2]?.k==='tuple'?a(2):null);
-        var acceptable=v=>text?typeof v==='string'&&v.length<=256:source?pineInputPrices.includes(v):isNum(v);
-        if(opt!=null&&(!Array.isArray(opt)||opt.length<1||opt.length>64||!opt.every(acceptable)||!opt.includes(def)))
+        var acceptable=v=>text?typeof v==='string'&&v.length<=(opts.openScripts?4096:256):source?pineInputPrices.includes(v):isNum(v);
+        if(opt!=null&&(!Array.isArray(opt)||opt.length<1||opt.length>(opts.openScripts?2000:64)||!opt.every(acceptable)||!opt.includes(def)))
           throw fail('Invalid choices for '+f+'; options must contain the default value',c.ln);
         var mn=c.named.minval?a(-1,'minval'):null,mx=c.named.maxval?a(-1,'maxval'):null,st=c.named.step?a(-1,'step'):null;
         c._ik=key;
@@ -1910,9 +1929,10 @@
       if(kind==='bool')return typeof ov==='boolean'?ov:def;
       if(text){
         var v=typeof ov==='string'&&ov.length<=256&&(!it.options||it.options.includes(ov))?ov:def;
-        if(kind==='session'&&v!=='')timeSession(v,c.ln);
+        if(kind==='symbol')symbolTexts.add(v);
+        if(kind==='session'&&v!==''&&!opts.openScripts)timeSession(v,c.ln);
         if(kind==='color'&&!okCol(v))throw fail('Invalid input color',c.ln);
-        if(kind==='timeframe'&&v!==''&&!/^(?:[1-9]\d{0,3}[ST]?|(?:[1-9]\d{0,2})?[DWM])$/.test(v))throw fail('Invalid Pine timeframe input',c.ln);
+        if(kind==='timeframe'&&v!==''&&!(it.options&&it.options.includes(v))&&!/^(?:[1-9]\d{0,3}[ST]?|(?:[1-9]\d{0,2})?[DWM])$/.test(v))throw fail('Invalid Pine timeframe input',c.ln);
         return v;
       }
       if(!isNum(ov)||it.options&&!it.options.includes(ov))return def;
@@ -1928,7 +1948,7 @@
       const scalar=v=>{if(v!==null&&!['number','string','boolean'].includes(typeof v)&&(updatesByBar||!(v&&(v.udt||v.enumType||v.drawing))))throw fail('Unsupported collection value',c.ln);return v;};
       const charge=n=>{steps+=n;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);};
       const kind=f.split('.')[0],op=f.split('.')[1];
-      if(kind==='array'&&(op==='from'||/^new(?:_|$)/.test(op))){let v=op==='from'?c.args.map((_,i)=>scalar(a(i))):Array(integer(a(0,'size',0),0,limit)).fill(scalar(a(1,'initial_value',op==='new_bool'&&c.pineVersion>=6?false:null)));if(v.length>limit)throw fail('Collection size limit exceeded',c.ln);charge(v.length);return {collection:'array',v};}
+      if(kind==='array'&&(op==='from'||/^new(?:_|$)/.test(op))){let v=op==='from'?c.args.map((_,i)=>scalar(a(i))):Array(integer(a(0,'size',0)??(open?0:null),0,limit)).fill(scalar(a(1,'initial_value',op==='new_bool'&&c.pineVersion>=6?false:null)));if(v.length>limit)throw fail('Collection size limit exceeded',c.ln);charge(v.length);return {collection:'array',v};}
       if(kind==='map'&&/^new(?:_|$)/.test(op))return {collection:'map',v:new Map()};
       if(kind==='matrix'&&/^new(?:_|$)/.test(op)){let rows=integer(a(0,'rows',0),0,limit),cols=integer(a(1,'columns',0),0,limit);if(rows*cols>limit)throw fail('Matrix size limit exceeded',c.ln);charge(rows*cols);return {collection:'matrix',rows,cols,v:Array(rows*cols).fill(scalar(a(2,'initial_value',null)))};}
       const q=a(0,op==='covariance'||['put_all','sum','diff','mult'].includes(op)&&kind!=='array'?'id1':'id');
@@ -2242,6 +2262,7 @@
           case 'concat':{const o=a(1,'id2');if(!o||o.collection!=='matrix')throw fail('Expected second matrix reference',c.ln);if(v.length&&o.cols!==q.cols)throw fail('Matrix columns must match',c.ln);put(grid().concat(Array.from({length:o.rows},(_,i)=>o.v.slice(i*o.cols,(i+1)*o.cols))));return q;}
           case 'sort':{const col=integer(a(1,'column',0),0,Math.max(0,q.cols-1)),dir=a(2,'order','order.ascending')==='order.descending'?-1:1;charge(v.length*8);return put(grid().sort((x,y)=>x[col]===null?1:y[col]===null?-1:dir*(x[col]-y[col])));}
         }
+        if(opts.openScripts&&(op==='get'||op==='set')&&(a(1)==null||a(2)==null)){noteOnce('naindex','A list was read at an index that is na on some candles; those reads give na.');return null;}
         const ix=()=>integer(a(1),0,q.rows-1)*q.cols+integer(a(2),0,q.cols-1);switch(op){case 'rows':return q.rows;case 'columns':return q.cols;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(3));return null;case 'fill':{charge(v.length);const value=scalar(a(1)),r0=integer(a(2,'from_row',0),0,q.rows),r1=integer(a(3,'to_row',q.rows),r0,q.rows),c0=integer(a(4,'from_column',0),0,q.cols),c1=integer(a(5,'to_column',q.cols),c0,q.cols);for(let i=r0;i<r1;i++)v.fill(value,i*q.cols+c0,i*q.cols+c1);return null;}case 'copy':charge(v.length);return {...q,v:v.slice()};}}
       throw fail(f+' is not supported',c.ln);
     }
@@ -2261,7 +2282,7 @@
       if(op==='new'){
         if(kind==='table')obj={drawing:kind,deleted:false,position:a(0,'position','position.top_right'),cols:a(1,'columns',1),rows:a(2,'rows',1),bgcolor:col(a(3,'bgcolor',null)),framecolor:col(a(4,'frame_color',null)),framewidth:a(5,'frame_width',0),bordercolor:col(a(6,'border_color',null)),borderwidth:a(7,'border_width',0),cells:Object.create(null)};
         else if(kind==='linefill')obj={drawing:kind,deleted:false,line1:a(0,'line1'),line2:a(1,'line2'),color:col(a(2,'color',null))};
-        else{var pts=a(0,'points');if(!pts||pts.collection!=='array')throw fail('polyline.new needs an array of chart points',c.ln);var byTime=a(3,'xloc','xloc.bar_index')==='xloc.bar_time';steps+=pts.v.length;obj={drawing:kind,deleted:false,points:pts.v.filter(point).map(q=>({x:byTime?q.fields.time:q.fields.index,y:q.fields.price})),curved:a(1,'curved',false)===true,closed:a(2,'closed',false)===true,xloc:byTime?'xloc.bar_time':'xloc.bar_index',color:col(a(4,'line_color','#2962ff')),fill:col(a(5,'fill_color',null)),style:a(6,'line_style','line.style_solid'),width:a(7,'line_width',1)};}
+        else{var pts=a(0,'points');if(!pts&&opts.openScripts)return null;if(!pts||pts.collection!=='array')throw fail('polyline.new needs an array of chart points',c.ln);var byTime=a(3,'xloc','xloc.bar_index')==='xloc.bar_time';steps+=pts.v.length;obj={drawing:kind,deleted:false,points:pts.v.filter(point).map(q=>({x:byTime?q.fields.time:q.fields.index,y:q.fields.price})),curved:a(1,'curved',false)===true,closed:a(2,'closed',false)===true,xloc:byTime?'xloc.bar_time':'xloc.bar_index',color:col(a(4,'line_color','#2962ff')),fill:col(a(5,'fill_color',null)),style:a(6,'line_style','line.style_solid'),width:a(7,'line_width',1)};}
         if(kind!=='linefill'&&opts.openScripts&&a(-1,'force_overlay',false)===true)obj.over=true;
         obj.id=++drawingSerial;list.push(obj);if(list.length>(kind==='table'?64:500)){var old=list.shift();old.deleted=true;}return obj;
       }
@@ -2376,7 +2397,7 @@
       var color=v=>{if(v==null)return null;if(!okCol(v))throw fail('Invalid drawing color',c.ln);return v;};
       var xMode=v=>{if(!['xloc.bar_index','xloc.bar_time'].includes(v))throw fail('Unsupported drawing xloc',c.ln);return v;};
       var yMode=v=>{if(!['yloc.price','yloc.abovebar','yloc.belowbar'].includes(v))throw fail('Unsupported label yloc',c.ln);return v;};
-      var size=v=>{if(Number.isSafeInteger(v)&&v>=1&&v<=100||['size.auto','size.tiny','size.small','size.normal','size.large','size.huge'].includes(v))return v;throw fail('Unsupported Pine label size',c.ln);};
+      var size=v=>{if(Number.isSafeInteger(v)&&v>=1&&v<=100||['size.auto','size.tiny','size.small','size.normal','size.large','size.huge'].includes(v))return v;if(opts.openScripts){var plain='size.'+String(v??'normal').toLowerCase();if(['size.auto','size.tiny','size.small','size.normal','size.large','size.huge'].includes(plain))return plain;return 'size.normal';}throw fail('Unsupported Pine label size',c.ln);};
       var align=v=>{if(!['text.align_left','text.align_center','text.align_right'].includes(v))throw fail('Unsupported Pine label text alignment',c.ln);return v;};
       // a width of 0 hides the line or the box's border; na means the default, and a wide one is capped where the painter caps it
       var penWidth=v=>{if(v==null||v!==v)return 1;if(!isNum(v))throw fail('Drawing width must be a number',c.ln);return Math.max(0,Math.min(10,Math.trunc(v)));};
@@ -2432,6 +2453,12 @@
       if(enabled){if(!env.boolBindings)env.boolBindings=Object.create(null);env.boolBindings[name]=true;}
       else if(env.boolBindings)delete env.boolBindings[name];
     }
+    // what TradingView turns by itself: a number into a bool (before v6), a fraction into an int, a value that is not a number into na
+    function asType(value,type,version){
+      if(!opts.openScripts||typeof value!=='number'||!type)return value;
+      if(!Number.isFinite(value)&&(type==='float'||type==='int'||type==='bool'))return null;
+      return type==='bool'&&!(version>=6)?value!==0:type==='int'?Math.trunc(value):value;
+    }
     function typeMatches(value,type){if(!type||value===null)return true;if(type==='int')return Number.isInteger(value);if(type==='float')return isNum(value);if(type==='bool')return typeof value==='boolean';if(type==='string'||type==='color')return typeof value==='string';if(/^(array|map|matrix)(?:<.*>)?$/.test(type))return !!value&&value.collection===type.split('<')[0];return !!value&&(value.udt===type||value.enumType===type||value.drawing===type)||/^(?:array|map|matrix|line|label|box|table|linefill|polyline|chart\.point)\b/.test(type)&&value===false;}
     const parameterHistories=new Map(),localHistories=new Map(),localHistoryNames=new Set();
     // Bind histories at declaration time, not the first time a branch
@@ -2468,11 +2495,13 @@
       while(low<high){const mid=(low+high)>>>1;if(bars[mid]<=target)low=mid+1;else high=mid;}
       return low>0?values[low-1]:null;
     }
+    // method get(map<string,color> m, string key) => m.get(key): inside a method of a built-in's name, that name is the built-in
+    var symbolTexts=new Set(),running=[];function builtinInside(list,host,name){return opts.openScripts&&host&&(host.collection||host.drawing)&&running.length&&PINE_OBJECT.test(name)&&list.some(q=>running.includes(q));}
     function invoke(fn,c,env,receiver,values){
       if(!c.statementCall&&!fn.e&&fn.body.at(-1)?.k==='once')throw fail('A function ending in once cannot return a value',c.ln);
       var loc={v:Object.create(null),up:null},shift=receiver===undefined?0:1,params=fn.parameters||fn.params.map(name=>({name,type:null,defaultValue:null})),keep=path;
       if(c.args.length>params.length-shift||Object.keys(c.named).some(k=>!params.slice(shift).some(p=>p.name===k)))throw fail('Invalid arguments for '+fn.name,c.ln);
-      params.forEach(function(p,i){var j=i-shift,value;if(j<0)value=receiver;else if(c.args[j]!==undefined){if(c.named[p.name]!==undefined)throw fail('Duplicate argument '+p.name,c.ln);value=values?values.pos[j]:ev(c.args[j],env);}else if(c.named[p.name]!==undefined)value=values?values.named[p.name]:ev(c.named[p.name],env);else if(p.defaultValue)value=ev(p.defaultValue,loc);else throw fail('Missing argument '+p.name,c.ln);if(!typeMatches(value,p.type))throw fail('Argument '+p.name+' requires '+p.type,c.ln);if(fn.pineVersion>=6&&p.type==='bool'){strictBool(value,c.ln);boolBinding(loc,p.name,true);}loc.v[p.name]=value;});
+      params.forEach(function(p,i){var j=i-shift,value;if(j<0)value=receiver;else if(c.args[j]!==undefined){if(c.named[p.name]!==undefined)throw fail('Duplicate argument '+p.name,c.ln);value=values?values.pos[j]:ev(c.args[j],env);}else if(c.named[p.name]!==undefined)value=values?values.named[p.name]:ev(c.named[p.name],env);else if(p.defaultValue)value=ev(p.defaultValue,loc);else throw fail('Missing argument '+p.name,c.ln);value=asType(value,p.type,fn.pineVersion);if(!typeMatches(value,p.type))throw fail('Argument '+p.name+' requires '+p.type,c.ln);if(fn.pineVersion>=6&&p.type==='bool'){strictBool(value,c.ln);boolBinding(loc,p.name,true);}loc.v[p.name]=value;});
       path=keep+'/'+c.id;
       if(fn.historyParameterNames?.length){
         loc.paramHistory=Object.create(null);
@@ -2490,13 +2519,13 @@
           loc.paramHistory[name]=history;
         }
       }
-      try{return fn.e?ev(fn.e,loc):run(fn.body,loc,true);}finally{path=keep;}
+      running.push(fn);try{return fn.e?ev(fn.e,loc):run(fn.body,loc,true);}finally{running.pop();path=keep;}
     }
     function registerOverload(registry,key,fn){
       var list=registry[key]||(registry[key]=[]);if(list.includes(fn))return;
       var signature=f=>f.parameters.map(p=>p.type||'?').join(',');
-      if(list.some(f=>signature(f)===signature(fn)))throw fail('Duplicate overload signature: '+fn.name,fn.ln);
-      if(list.length>=32)throw fail('Too many overloads for '+fn.name,fn.ln);list.push(fn);
+      if(list.some(f=>signature(f)===signature(fn))){if(opts.openScripts)return;}if(list.some(f=>signature(f)===signature(fn)))throw fail('Duplicate overload signature: '+fn.name,fn.ln);
+      if(list.length>=(opts.openScripts?256:32))throw fail('Too many overloads for '+fn.name,fn.ln);list.push(fn);
     }
     var FLOATS=/^(?:open|high|low|close|hl2|hlc3|ohlc4|hlcc4|math\.pi|math\.e|syminfo\.mintick)$/,FLOAT_CALL=/^(?:input\.float|input\.price|float|ta\.(?!barssince|highestbars|lowestbars|cross|rising|falling|valuewhen|change|cum|highest$|lowest$|max|min|mode|range|median|bb$|kc$|macd|dmi|supertrend|vwap|pivot_point)\w+|math\.(?:sqrt|log|log10|exp|avg|sin|cos|tan|atan|acos|asin|todegrees|toradians|random|round_to_mintick))$/;
     function readsFloat(x){
@@ -2521,6 +2550,10 @@
         if(ok)candidates.push({fn,score});
       }
       candidates.sort((a,b)=>b.score-a.score);
+      if(!candidates.length&&opts.openScripts)for(var fn of list){ // the same again with what TradingView turns by itself
+        var ps=fn.parameters.slice(shift);if(values.pos.length>ps.length||Object.keys(values.named).some(k=>!ps.some(p=>p.name===k)))continue;
+        if(ps.every((p,i)=>{var has=i<values.pos.length||Object.prototype.hasOwnProperty.call(values.named,p.name),v=i<values.pos.length?values.pos[i]:values.named[p.name];return has?typeMatches(asType(v,p.type,fn.pineVersion),p.type):!!p.defaultValue;})&&(!shift||typeMatches(receiver,fn.parameters[0].type)))candidates.push({fn,score:0});
+      }
       if(!candidates.length)throw fail('No matching overload for '+list[0].name,c.ln);
       if(candidates.length>1&&candidates[0].score===candidates[1].score&&!opts.openScripts)throw fail('Ambiguous overload for '+list[0].name,c.ln);
       var chosen=candidates[0].fn,state=S(c,'/overload');
@@ -2534,12 +2567,13 @@
       if(host===null||host===undefined||host===false){
         // na has no drawing to change: published scripts call x.delete() on it every candle
         if(/^(?:delete|set_|cell|merge_cells|clear|get_|copy)/.test(name))return null;
-        for(var key in methods)if(key.endsWith('.'+name))return overload(methods[key],c,env,null);
+        var able=[];for(var key in methods)if(key.endsWith('.'+name))methods[key].forEach(q=>{if(!able.includes(q))able.push(q);});
+        if(able.length)return overload(able,c,env,null);
         if(opts.openScripts){noteOnce('nahost','The script calls .'+name+'() on a value that is na on some candles; those calls give na.');return null;}
         throw fail('Cannot call .'+name+'() on an empty (na) value',c.ln);
       }
       var kind=host.udt||host.enumType||host.collection||host.drawing||(typeof host==='string'?'string':typeof host==='boolean'?'bool':Number.isInteger(host)?'int':'float'),fn=methods[kind+'.'+name]||(kind==='int'&&methods['float.'+name]);
-      if(fn)return overload(fn,c,env,host);
+      if(fn&&!builtinInside(fn,host,name))return overload(fn,c,env,host);
       var shifted=function(i,nm,d){return i===0?host:i<0?a(i,nm,d):a(i-1,nm,d);};
       if(host.drawing)return drawing(host.drawing+'.'+name,c,shifted);
       if(host.collection)return collection(host.collection+'.'+name,c,shifted);
@@ -2812,7 +2846,7 @@
           if(!opts.openScripts)return MISSING; // the plain runner has no candles of other timeframes to give
           return requestSecurity(c,a,f==='request.security_lower_tf',env);
         case 'request.currency_rate':var rateFrom=a(0,'from'),rateTo=a(1,'to');if(rateFrom===rateTo||(opts.openScripts&&(rateFrom===''||rateTo==='')))return 1;noteOnce('rate','Exchange rates are not requested here, so request.currency_rate reads na.');return null;
-        case 'request.financial':case 'request.economic':case 'request.dividends':case 'request.earnings':case 'request.splits':case 'request.quandl':case 'request.seed':case 'request.footprint':
+        case 'request.financial':case 'request.economic':case 'request.dividends':case 'request.earnings':case 'request.splits':case 'request.quandl':case 'request.seed':case 'request.footprint':case 'financial':case 'earnings':case 'dividends':case 'splits':case 'quandl':
           noteOnce('facts','No company or economic figures are available here, so '+f+' reads na.');var shape=f==='request.seed'?c.args[2]||c.named.expression:null;return shape&&shape.k==='tuple'?shape.items.map(()=>null):null;
         case 'syminfo.prefix':case 'syminfo.ticker':{var full=a(0,'symbol');if(typeof full!=='string')return null;var cut=full.indexOf(':');return f==='syminfo.prefix'?cut<0?'':full.slice(0,cut):full.slice(cut+1);}
         case 'ticker.new':case 'tickerid':{var exchange=a(0,'prefix');return (exchange?exchange+':':'')+a(1,'ticker');}case 'ticker.modify':case 'ticker.standard':return a(0,f==='ticker.modify'?'tickerid':'symbol',lookup('syminfo.tickerid',null,c));
@@ -2950,14 +2984,14 @@
       if(f==='astraea_htf_array'){var row=a(0);if(!Array.isArray(row))throw fail('Missing lower timeframe data',c.ln);steps+=row.length;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);return {collection:'array',v:row.slice()};}
       if(how.mark)return drawing(f,c,a);
       if(how.list)return collection(f,c,a);
-      if(how.pair){
+      if(how.pair&&!(opts.openScripts&&f.endsWith('.new')&&types[f.slice(0,-4)])){
         var method=f.split('.'),receiver;for(var e=env;e;e=e.up)if(Object.prototype.hasOwnProperty.call(e.v,method[0])){receiver=e.v[method[0]];break;}
         if(receiver===undefined&&Object.prototype.hasOwnProperty.call(G,method[0]))receiver=G[method[0]].v;
-        if(receiver||receiver===false||receiver===0||receiver===''){var receiverType=receiver.udt||receiver.enumType||receiver.collection||(typeof receiver==='string'?'string':typeof receiver==='boolean'?'bool':Number.isInteger(receiver)?'int':'float');var methodKey=receiverType+'.'+method[1],methodFn=(c.libraryMethodScope&&methods[c.libraryMethodScope+':'+methodKey])||methods[methodKey];if(methodFn)return overload(methodFn,c,env,receiver);}
+        if(receiver||receiver===false||receiver===0||receiver===''){var receiverType=receiver.udt||receiver.enumType||receiver.collection||(typeof receiver==='string'?'string':typeof receiver==='boolean'?'bool':Number.isInteger(receiver)?'int':'float');var methodKey=receiverType+'.'+method[1],methodFn=(c.libraryMethodScope&&methods[c.libraryMethodScope+':'+methodKey])||methods[methodKey];if(methodFn&&!builtinInside(methodFn,receiver,method[1]))return overload(methodFn,c,env,receiver);}
         if(receiver&&receiver.drawing)return drawing(receiver.drawing+'.'+method[1],c,function(i,nm,d){return i===0?receiver:a(i-1,nm,d);});
         if(receiver&&receiver.collection)return collection(receiver.collection+'.'+method[1],c,function(i,nm,d){return i===0?receiver:a(i-1,nm,d);});
       }
-      if(f&&f.endsWith('.new')&&types[f.slice(0,-4)]){var type=types[f.slice(0,-4)],fields=Object.create(null);if(c.args.length>type.fields.length||Object.keys(c.named).some(k=>!type.fields.some(x=>x.name===k)))throw fail('Unknown constructor argument',c.ln);for(var i=0;i<type.fields.length;i++){var field=type.fields[i];var fv=a(i,field.name,field.e?ev(field.e,env):type.pineVersion>=6&&field.type==='bool'?false:null);if(type.pineVersion>=6&&field.type==='bool')strictBool(fv,c.ln);if(!typeMatches(fv,field.type))throw fail('Field '+field.name+' requires '+field.type,c.ln);fields[field.name]=fv;}return {udt:type.name,fields};}
+      if(f&&f.endsWith('.new')&&types[f.slice(0,-4)]){var type=types[f.slice(0,-4)],fields=Object.create(null);if(c.args.length>type.fields.length||Object.keys(c.named).some(k=>!type.fields.some(x=>x.name===k)))throw fail('Unknown constructor argument',c.ln);for(var i=0;i<type.fields.length;i++){var field=type.fields[i];var fv=a(i,field.name,field.e?ev(field.e,env):type.pineVersion>=6&&field.type==='bool'?false:null);if(type.pineVersion>=6&&field.type==='bool')strictBool(fv,c.ln);fv=asType(fv,field.type,type.pineVersion);if(!typeMatches(fv,field.type))throw fail('Field '+field.name+' requires '+field.type,c.ln);fields[field.name]=fv;}return {udt:type.name,fields};}
       if(f&&f.endsWith('.copy')){if(types[f.slice(0,-5)]){var original=a(0,'object');if(original===null)return null;if(original?.udt)return {udt:original.udt,fields:Object.assign(Object.create(null),original.fields)};}var obj=lookup(f.slice(0,-5),env,c);if(obj&&obj.udt)return {udt:obj.udt,fields:Object.assign(Object.create(null),obj.fields)};}
       if (f == null) throw fail('This cannot be called', c.ln);
       if (fns[f]) return overload(fns[f],c,env);
@@ -3010,7 +3044,7 @@
               if(everyTick!==true)throw fail('Explicit strategy replay requires calc_on_every_tick=true',c.ln);
               if(BR.recalc||BR.processOnClose||BR.magnifier||BR.verifyTicks)throw fail('Explicit strategy updates do not yet support fill recalculation, close processing, Bar Magnifier or limit verification',c.ln);
               out.notes.push('Market orders on supplied realtime observations fill at the next supplied price. Timestamps are chart-bar times.');
-            }else if(everyTick===true)out.notes.push('calc_on_every_tick has no effect on historical bars. No ordered realtime observations were supplied.'); var marginDefault=opts.versionedMarginDefaults===true&&BR.v6?100:0,ml=setup('margin_long',marginDefault),ms=setup('margin_short',marginDefault);if(!isNum(ml)||!isNum(ms)||ml<0||ms<0)throw fail('Invalid margin percentage',c.ln);if(BR.recalc&&(ml||ms))throw fail('Margin simulation with calc_on_order_fills is unsupported',c.ln);if(replayStrategy&&(ml||ms))throw fail('Margin simulation is unsupported in explicit strategy replay',c.ln);if((ml||ms)&&(!(opts.pointValue>0)||!(opts.quantityStep>0)))throw fail('Margin requires verified point value and minimum quantity increment',c.ln);BR.marginLong=ml;BR.marginShort=ms;var fee=setup('commission_value',0),ft=setup('commission_type','strategy.commission.percent'),slip=setup('slippage',0);if(!isNum(fee)||fee<0||!Number.isInteger(slip)||slip<0)throw fail('Invalid commission or slippage',c.ln);if(fee&&(!['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(ft)||!(opts.pointValue>0)))throw fail('Commission requires a supported type and verified contract point value',c.ln);if(slip&&!(opts.mintick>0))throw fail('Set verified minimum tick size for script slippage',c.ln);BR.fee=fee;BR.feeType=ft;BR.slipTicks=slip;var qt=setup('default_qty_type','strategy.fixed');if(!['strategy.fixed','strategy.cash','strategy.percent_of_equity'].includes(qt))throw fail('Unsupported default quantity type',c.ln);if(qt!=='strategy.fixed'&&!(opts.pointValue>0))throw fail('Cash and equity sizing require verified contract point value',c.ln);BR.qtyType=qt;} if(bar===0){var ic=setup('initial_capital',10000),dq=setup('default_qty_value',1);if(!isNum(ic)||ic<=0||!isNum(dq)||dq<=0)throw fail('Strategy initial capital and default quantity must be positive',c.ln);BR.cap=ic;BR.qty=dq;} } return null; }
+            }else if(everyTick===true)out.notes.push('calc_on_every_tick has no effect on historical bars. No ordered realtime observations were supplied.'); var marginDefault=opts.versionedMarginDefaults===true&&BR.v6?100:0,ml=setup('margin_long',marginDefault),ms=setup('margin_short',marginDefault);if(!isNum(ml)||!isNum(ms)||ml<0||ms<0)throw fail('Invalid margin percentage',c.ln);if(BR.recalc&&(ml||ms))throw fail('Margin simulation with calc_on_order_fills is unsupported',c.ln);if(replayStrategy&&(ml||ms))throw fail('Margin simulation is unsupported in explicit strategy replay',c.ln);if((ml||ms)&&(!(opts.pointValue>0)||!(opts.quantityStep>0)))throw fail('Margin requires verified point value and minimum quantity increment',c.ln);BR.marginLong=ml;BR.marginShort=ms;var fee=setup('commission_value',0),ft=pineSetting(setup('commission_type','strategy.commission.percent'),'strategy.commission.'),slip=setup('slippage',0);if(!isNum(fee)||fee<0||!Number.isInteger(slip)||slip<0)throw fail('Invalid commission or slippage',c.ln);if(fee&&(!['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(ft)||!(opts.pointValue>0)))throw fail('Commission requires a supported type and verified contract point value',c.ln);if(slip&&!(opts.mintick>0))throw fail('Set verified minimum tick size for script slippage',c.ln);BR.fee=fee;BR.feeType=ft;BR.slipTicks=slip;var qt=pineSetting(setup('default_qty_type','strategy.fixed'),'strategy.');if(!['strategy.fixed','strategy.cash','strategy.percent_of_equity'].includes(qt))throw fail('Unsupported default quantity type',c.ln);if(qt!=='strategy.fixed'&&!(opts.pointValue>0))throw fail('Cash and equity sizing require verified contract point value',c.ln);BR.qtyType=qt;} if(bar===0){var ic=setup('initial_capital',10000),dq=setup('default_qty_value',1);if(opts.openScripts){if(ic===0){ic=10000;out.notes.push('The script sets a capital of 0; 10,000 is used.');}if(dq===0)dq=1e-9;}if(!isNum(ic)||ic<=0||!isNum(dq)||dq<=0)throw fail('Strategy initial capital and default quantity must be positive',c.ln);BR.cap=ic;BR.qty=dq;} } return null; }
         case 'input': case 'input.int': case 'input.float': case 'input.bool': case 'input.string': case 'input.source': case 'input.color': case 'input.price': case 'input.time': case 'input.timeframe': case 'input.session': case 'input.symbol': return pineInput(f, c, a);
         case 'nz': { var v1 = a(0,'source'); if(c.pineVersion>=6&&typeof v1==='boolean')throw fail('nz() does not accept bool in Pine v6',c.ln); return v1 == null || (typeof v1 === 'number' && !isFinite(v1)) ? a(1, 'replacement', 0) : v1; }
         case 'na': { var v2 = a(0,'x'); if(c.pineVersion>=6&&typeof v2==='boolean')throw fail('na() does not accept bool in Pine v6',c.ln); return v2 == null || (typeof v2 === 'number' && isNaN(v2)); }
@@ -3047,6 +3081,7 @@
             if(pattern==='format.percent')return numeric(v,'0.##')+'%';
             if(pattern==='format.volume'){var big=Math.abs(v),unit=big>=1e12?[1e12,'T']:big>=1e9?[1e9,'B']:big>=1e6?[1e6,'M']:big>=1e3?[1e3,'K']:[1,''];return numeric(v/unit[0],'#.###')+(unit[1]&&' '+unit[1]);}
             if(pattern==='format.price'||pattern==='format.inherit')return numeric(v,'#.########');
+            if(opts.openScripts&&pattern==null)pattern='#.##########';
             if(typeof pattern!=='string'||pattern.length>80||! /^(?=[#0,]*[#0])[#0,]+(?:\.[#0]{1,12})?%?$/.test(pattern))throw fail('Unsupported numeric formatting pattern: '+String(pattern),c.ln);
             var pct=pattern.endsWith('%');if(pct){v*=100;pattern=pattern.slice(0,-1);}
             if(!Number.isFinite(v)||Math.abs(v)>=1e21)throw fail('Numeric formatting value out of range',c.ln);
@@ -3061,7 +3096,8 @@
           if(value&&value.collection==='matrix'){steps+=value.v.length;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);var rows=[];for(var k=0;k<value.rows;k++)rows.push('['+value.v.slice(k*value.cols,(k+1)*value.cols).map(scalar).join(', ')+']');return opts.openScripts?rows.join('\n'):'['+rows.join(', ')+']';}
           return scalar(value);
         }
-        case 'str.split': {var str=a(0,'string'),sep=a(1,'separator');if(opts.openScripts){str??='';sep??='';}if(typeof str!=='string'||typeof sep!=='string')throw fail('Invalid str.split arguments',c.ln);var pieces=str===''?['']:str.split(sep,10001);if(pieces.length>10000)throw fail('Collection size limit exceeded',c.ln);steps+=pieces.length;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);return {collection:'array',v:pieces};}
+        case 'str.split': {var str=a(0,'string'),sep=a(1,'separator');if(opts.openScripts){str??='';sep??='';if(sep===':'&&symbolTexts.has(str)&&!str.includes(':'))str=':'+str;} // a symbol input reads EXCHANGE:NAME on TradingView; the exchange is not known here, the name is
+         if(typeof str!=='string'||typeof sep!=='string')throw fail('Invalid str.split arguments',c.ln);var pieces=str===''?['']:str.split(sep,10001);if(pieces.length>10000)throw fail('Collection size limit exceeded',c.ln);steps+=pieces.length;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);return {collection:'array',v:pieces};}
         case 'str.repeat': {var str=a(0,'source'),count=a(1,'repeat');if(typeof str!=='string'||!Number.isInteger(count)||count<0||count>1000000||str.length*count>1000000)throw fail('Invalid repeat or string size limit exceeded',c.ln);var between=a(2,'separator','');return between&&typeof between==='string'&&count>1?Array(count).fill(str).join(between):str.repeat(count);}
         case 'str.format': {var pattern=a(0,'formatString');if(typeof pattern!=='string'||pattern.length>100000)throw fail('Invalid format string',c.ln);if(opts.openScripts||/[{}]/.test(pattern.replace(/\{\d+\}/g,''))){var said=formatText(pattern,k=>{if(k+1>=c.args.length){if(opts.openScripts)return noArgument;throw fail('Missing str.format argument',c.ln);}return a(k+1);},c.ln);if(said.length>1000000)throw fail('String size limit exceeded',c.ln);return said;}var outStr=pattern.replace(/\{(\d+)\}/g,(_,k)=>{var idx=+k+1;if(idx>=c.args.length)throw fail('Missing str.format argument',c.ln);var v=a(idx);if(v==null)return 'NaN';if(v.enumType)return v.title;if(v.collection&&opts.openScripts)return formatText('{0}',()=>v,c.ln);if(typeof v==='string'||typeof v==='boolean'||isNum(v))return String(v);throw fail('Unsupported str.format argument',c.ln);});if(outStr.length>1000000)throw fail('String size limit exceeded',c.ln);return outStr;}
         case 'str.length': {var str=a(0);if(str===null&&opts.openScripts)return 0;return typeof str==='string'?str.length:null;}
@@ -3221,6 +3257,11 @@
       if(!opts.strictChartSyntax||!PINE_IGNORED[f]){var extra=moreCall(f,c,env,a);if(extra!==MISSING)return extra;}
       if (PINE_IGNORED[f] || /^(strategy|label|line|box|table|array|matrix|map|str|request|ticker|alert|log)\./.test(f)) { if (opts.strictChartSyntax||/^(request|array|matrix|map)\./.test(f)) throw fail(f + ' is not supported', c.ln); ignored[f.split('.')[0]] = 1; return null; }
       if(opts.openScripts&&f.indexOf('.')>0){var owner;try{owner=lookup(f.slice(0,f.lastIndexOf('.')),env,c);}catch(_){owner=undefined;}if(owner===null)return onReceiver(null,f.slice(f.lastIndexOf('.')+1),c,env,a);}
+      if(f&&!f.includes('.')){var plainMethod=[];for(var mk in methods)if(mk.endsWith('.'+f))methods[mk].forEach(q=>{if(!plainMethod.includes(q))plainMethod.push(q);});if(plainMethod.length)return overload(plainMethod,c,env);} // a method called as a function: show(box, 1)
+      if(opts.openScripts&&f.includes('.')){ // css.lighter(20), close.calc(5), level.state(): the script's own method on a colour, a number or na
+        var dot=f.lastIndexOf('.'),own=f.slice(dot+1),fits=[];for(var key in methods)if(key.endsWith('.'+own))methods[key].forEach(q=>{if(!fits.includes(q))fits.push(q);});
+        if(fits.length)return overload(fits,c,env,lookup(f.slice(0,dot),env,c));
+      }
       throw fail('Unknown function "' + f + '"', c.ln);
     }
     function ev(x, env) {
@@ -3346,7 +3387,7 @@
             writeObjectField(holder,s.field,made,s.ln);last=made;break;
           }
           case 'set': { var cur = s.op === ':=' ? null : lookup(s.name, env, s), r = ev(s.e, env), nv = s.op === ':=' ? r : s.op === '+=' && (typeof cur === 'string' || typeof r === 'string') ? pineBinary('+', cur, r) : !isNum(cur) || !isNum(r) ? null : s.op === '+=' ? cur + r : s.op === '-=' ? cur - r : s.op === '*=' ? cur * r : s.op === '%=' ? pineModulo(cur,r) : r === 0 ? null : cur / r; setVar(s.name, nv, env, s.ln,s.libraryConstWrite); last = nv; break; }
-          case 'tup': { var tv = ev(s.e, env); if (opts.openScripts && tv == null) tv = s.names.map(function () { return null; }); if (!Array.isArray(tv)) throw fail('The right side does not return several values', s.ln); s.names.forEach(function (nm, q) { if (env) env.v[nm] = checkVaripReplay(env.persistent?.[nm]?.replayVarip,tv[q],s.ln); else { var g=G[nm]||(G[nm]={v:null,hist:[]});g.v=checkVaripReplay(g.isVarip,tv[q]===undefined?null:tv[q],s.ln); } }); break; }
+          case 'tup': { var tv = ev(s.e, env); if (opts.openScripts && tv == null) tv = s.names.map(function () { return null; }); if (opts.openScripts && tv && tv.collection === 'array') { var rowsIn = tv.v; tv = s.names.map(function (_, q) { return { collection: 'array', v: rowsIn.map(function (z) { return Array.isArray(z) ? z[q] : null; }) }; }); } if (!Array.isArray(tv)) throw fail('The right side does not return several values', s.ln); last = tv; s.names.forEach(function (nm, q) { if (env) env.v[nm] = checkVaripReplay(env.persistent?.[nm]?.replayVarip,tv[q],s.ln); else { var g=G[nm]||(G[nm]={v:null,hist:[]});g.v=checkVaripReplay(g.isVarip,tv[q]===undefined?null:tv[q],s.ln); } }); break; }
           case 'if': { if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var node = s, done = false, result=null; while (node && !done) { if (node.k === 'block') { result = run(node.body, { v: Object.create(null), up: env }); done = true; } else if (ev(node.c, env)) { result = run(node.body, { v: Object.create(null), up: env }); done = true; } else node = node.els; } last=conditionalAssign(s.target,result,env,s.ln,s);break; }
           case 'once': {
             var onceState=S(s,'/once');
@@ -3799,7 +3840,7 @@
         if (x.length === N) return map.map(function (i, j) { return i < 0 || once && !first[j] ? null : x[i]; });
         return x.map(function (q) { return spread(q, once); });
       };
-      ['plots', 'backgrounds', 'barColors', 'fills', 'candles'].forEach(function (k) { if (r[k]) r[k] = spread(r[k], e.gaps && k !== 'plots'); });
+      ['plots', 'backgrounds', 'barColors', 'fills', 'candles'].forEach(function (k) { if (r[k]) r[k] = Array.isArray(r[k]) && r[k].some(function (q) { return q && typeof q === 'object'; }) ? r[k].map(function (q) { return spread(q, e.gaps && k !== 'plots'); }) : spread(r[k], e.gaps && k !== 'plots'); }); // as many plots as candles is not a row of candles
       r.historicalAlerts = (r.historicalAlerts || []).map(function (q) { var j = map.findIndex(function (i, k) { return i === q.bar && first[k]; }); return j < 0 ? null : Object.assign({}, q, { bar: j, time: B[j].time * 1000 }); }).filter(Boolean);
       if (r.drawings && r.drawings.length) { r.drawings = []; r.notes.push('Lines, boxes and labels are left out when a script sets its own timeframe, as on TradingView.'); }
       r.linefills = r.polylines = undefined;
@@ -3830,7 +3871,7 @@
   function safeCol(c) { return typeof c === 'string' && SAFE_COL.test(c.trim()) ? c.trim() : null; }
   function cleanOut(r) {
     (r.plots || []).forEach(function (p) { p.color = safeCol(p.color); if (p.cols) p.cols = p.cols.map(function (c) { return c == null ? c : safeCol(c); }); });
-    (r.hlines || []).forEach(function (h) { h.color = safeCol(h.color); });
+    (r.hlines || []).forEach(function (h) { if (h) h.color = safeCol(h.color); });
     if(r.overRows){r.backgroundsOver=Object.keys(r.backgrounds||{}).map(id=>r.overRows[id]===true);delete r.overRows;}
     ['backgrounds','barColors'].forEach(k=>{if(r[k])r[k]=Object.values(r[k]).map(row=>row.map(c=>c==null?null:safeCol(c)));});
     (r.fills||[]).forEach(f=>{f.color=safeCol(f.color);if(f.grad)f.grad.forEach(g=>{if(g){g[2]=g[2]&&safeCol(g[2]);g[3]=g[3]&&safeCol(g[3]);}});f.cols=f.cols.map(c=>c==null?null:safeCol(c));});(r.candles||[]).forEach(f=>{for(const k of ['cols','wickcolor','bordercolor'])if(f[k])f[k]=f[k].map(c=>c==null?null:safeCol(c));});
