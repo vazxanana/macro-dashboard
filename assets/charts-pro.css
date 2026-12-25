@@ -1265,11 +1265,6 @@ html:root:not([data-theme="dark"]) body.cp .ms-favbar .fav-glide { background:#f
 .cp-sc .sc-publish input:not([type=checkbox]) { box-sizing: border-box; width: 100%; color: #edf0f7; background: #191c24; }
 .cp-sc .sc-status { display: flex; justify-content: space-between; gap: 6px; color: var(--au-ink-2); font: 12px/1.35 ui-monospace, monospace; }
 .cp-sc.sc-public-view pre { background: #171922; color: #e6e9f2; border-radius: 8px; margin: 0; padding: 15px; overflow: auto; max-height: 60vh; }
-.cp-sc .sc-mobile-add { display: none; }
-@media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
-  .cp-sc .sc-top-actions :is([data-sc=add], [data-sc=publish]) { display: none; }
-  .cp-sc .sc-mobile-add { display: block; }
-}
 @media (min-width: 1000px) and (pointer: fine) {
   body.cp .cp-app:has(> .sc-docked[open]) > .cp-wl { display: none; }
   body.cp .cp-app > dialog.cp-sc.sc-docked[open] {

@@ -2092,7 +2092,7 @@
       if (window.CPS?.isOpen()) window.CPS.requestClose();
       else openInd(e.currentTarget, null, true);
     });
-    $('#cp-b-ind').addEventListener('click', (e) => openInd(e.currentTarget));
+    $('#cp-b-ind').addEventListener('click', (e) => { if (!pop.hidden && pop.anchor === e.currentTarget && pop.classList.contains('indp')) closePop(); else openInd(e.currentTarget); });   // pressed again, it closes
     const mb = $('#cp-b-mk'); if (mb) { if (!MK) mb.hidden = true; mb.addEventListener('click', (e) => openMk(e.currentTarget)); }
     setInterval(() => { if (S.mk.on && !document.hidden) [...new Set(S.cells.slice(0, S.n).map((x) => x.k))].forEach((k) => MK && mkFree(k) && MK.want(k, mkShow())); }, 10e3);
     $('#cp-b-look').addEventListener('click', (e) => openLook(e.currentTarget));

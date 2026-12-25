@@ -2369,6 +2369,12 @@ Browser check: `scripts/audit/pine-help.cjs`.
 - A script deleted in X Charts is also taken off the site's watch list with its copy there (part 13).
 - Checks: `tests/pine-keep.test.cjs`, audit `scripts/audit/pine-keep.cjs`.
 
+**Part 16: the editor's look** (25 Dec 2026, owner: "Improve the design of pine editor"). `assets/cp-pine-editor.css` (loaded last; the dialog carries `sc-ed`) holds the whole look of the X Charts editor.
+- One header row (the script's name, the language switch, close), one toolbar (Add to chart in the member's colour, Save, Check, Find, History, More), the code, one status bar (Console, saved or not, the caret). The examples, open / download, the account library and publishing are in the More menu. "Save source only" did the same as Save and is gone.
+- Dark in both themes at every width, so the code colours show on a phone too. A phone has the actions at the foot, 44 px, at real size on the 760 px page (`data-pup`).
+- The Indicators button closes its list when pressed again (it opened it anew, over the editor's toolbar).
+- `data-sc` names are unchanged; `[data-sc=console]` holds text only (its label is rewritten).
+
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
 - **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).

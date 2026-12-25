@@ -909,7 +909,7 @@
       if(loading.has(id))throw fail('Circular library dependency: '+id);
       if(modules.size+loading.size>=16)throw fail('At most 16 library dependencies per run');
       const source=librarySources&&Object.prototype.hasOwnProperty.call(librarySources,id)?librarySources[id]:null;
-      if(typeof source!=='string'||!source.trim())throw fail('Library import '+id+(openRun?' needs that library’s source. Open its page on TradingView, copy the text under Source code and add it once: on X Charts save it as a Pine script of its own (Save source only), in Astraea paste it under Pine library dependencies.':' requires its exact version source. Add it to Pine library dependencies.'));
+      if(typeof source!=='string'||!source.trim())throw fail('Library import '+id+(openRun?' needs that library’s source. Open its page on TradingView, copy the text under Source code and add it once: on X Charts save it as a Pine script of its own (Save), in Astraea paste it under Pine library dependencies.':' requires its exact version source. Add it to Pine library dependencies.'));
       total+=source.length;if(total>500000)throw fail('Library dependencies exceed 500,000 characters');
       loading.add(id);const exp=parseModule(source,id);loading.delete(id);modules.set(id,exp);return exp;
     }

@@ -40,10 +40,10 @@ const bars=Array.from({length:220},(_,i)=>({time:1700000000+i*3600,open:100+i/10
   await q('#cp-grid canvas').first().waitFor();await q('#cp-b-pine').click();
   await q('#cp-sc-name').fill('Fixture snapshot');await q('#cp-sc-code').fill(code);
   assert.equal(await q('.sc-docked').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(16, 18, 23)');
-  assert.equal(await q('#cp-sc-h').evaluate(e=>getComputedStyle(e).color),'rgb(241, 244, 251)');
+  assert.equal(await q('#cp-sc-name').evaluate(e=>getComputedStyle(e).color),'rgb(236, 239, 247)');
   assert.deepEqual(await q('.pine-syntax-mirror .tok-call').allTextContents(),['indicator','plot','ta.sma']);
   assert.equal(await q('#cp-sc-code').inputValue(),code);
-  await q('[data-sc=publish]').click();
+  await q('[data-sc=more]').click();await q('[data-sc=publish]').click();
   assert.equal(writes.length,0);assert.equal(await q('[data-sc=publish-now]').isDisabled(),true);
   await q('[data-sc-consent] input').check();await q('[data-sc=publish-now]').click();
   await q('[data-sc-publish-link]').waitFor();

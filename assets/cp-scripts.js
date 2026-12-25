@@ -144,19 +144,20 @@
   const secOf = () => typeof ED.baseSec === 'function' ? ED.baseSec() : ED.baseSec;
   const contextOf = () => typeof ED.context === 'function' ? ED.context() : ED.context;
   function build() {
-    dlg = document.createElement('dialog'); dlg.className = 'cp-sc'; dlg.setAttribute('aria-labelledby', 'cp-sc-h');
-    dlg.innerHTML = `<form method="dialog" class="cp-sc-c"><div class="cp-sc-top"><div><small>Pine workspace</small><h3 id="cp-sc-h">Pine Editor</h3></div><button type="button" class="x" data-sc="x" aria-label="Close">×</button></div>
-      <label class="nm">Script title<input id="cp-sc-name" maxlength="40" placeholder="My indicator"></label>
-      <div class="lrow"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine Script</button><button type="button" data-lang="mql" aria-pressed="false">MetaTrader (MQL4 / MQL5)</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><span class="exs"><button type="button" class="ex" data-sc="ex">Load an example</button><button type="button" class="ex" data-sc="exs">Strategy example</button></span><button type="button" class="ex" data-sc="history" aria-expanded="false" aria-controls="cp-sc-history">History</button></div>
-      <div class="sc-top-actions"><button type="button" data-sc="save">Save</button><button type="button" data-sc="add" class="pri">Add to chart</button><button type="button" data-sc="publish">Publish script</button><button type="button" data-sc="console" aria-expanded="false" aria-controls="cp-sc-console">Console</button><button type="button" data-sc="find" title="Ctrl+F">Find</button></div>
+    dlg = document.createElement('dialog'); dlg.className = 'cp-sc sc-ed'; dlg.setAttribute('aria-labelledby', 'cp-sc-h');
+    dlg.innerHTML = `<form method="dialog" class="cp-sc-c"><h3 id="cp-sc-h" class="cp-sr">Pine Editor</h3>
+      <div class="cp-sc-top"><label class="nm"><span class="cp-sr">Script title</span><input id="cp-sc-name" maxlength="40" placeholder="Untitled script" autocomplete="off"></label>
+      <div class="lrow"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine</button><button type="button" data-lang="mql" aria-pressed="false" title="MetaTrader (MQL4 / MQL5)">MetaTrader</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div></div><button type="button" class="x" data-sc="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+      <div class="acts sc-top-actions"><button type="button" data-sc="add" class="pri">Add to chart</button><button type="button" data-sc="save" title="Ctrl+S">Save</button><button type="button" data-sc="run" title="Check compatibility: does this script run here?">Check</button><span class="gap"></span><button type="button" class="ic" data-sc="find" title="Find and replace (Ctrl+F)" aria-label="Find and replace"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 14a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM12.6 12.6L17 17"/></svg><span>Find</span></button><button type="button" class="ic" data-sc="history" title="Earlier versions and deleted scripts" aria-label="History" aria-expanded="false" aria-controls="cp-sc-history"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10a6.5 6.5 0 1 0 2-4.7L3.5 7.2M3.5 3.5v3.7h3.7M10 6.5V10l2.6 1.6"/></svg><span>History</span></button><button type="button" class="ic" data-sc="more" title="More" aria-label="More" aria-expanded="false" aria-controls="cp-sc-more"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h.01M10 10h.01M15.5 10h.01"/></svg></button>
+        <div class="sc-more" id="cp-sc-more" hidden><button type="button" data-sc="ex">Load an example</button><button type="button" data-sc="exs">Strategy example</button><hr><button type="button" data-sc="import">Open source file</button><button type="button" data-sc="download">Download source</button><button type="button" data-sc="account" hidden>Save to account library</button><hr><button type="button" data-sc="publish">Publish script</button><button type="button" data-sc="about">About this editor</button></div></div>
+      <input type="file" id="cp-sc-file" accept=".pine,.txt,.py,.mq4,.mq5" aria-label="Source file" hidden>
       <section class="sc-publish" hidden aria-label="Script publishing"><strong>Publish script</strong><p data-sc-publish-info></p><label data-sc-consent><input type="checkbox"> I understand that anyone with the link can read and copy this code. Revoking the link cannot recall copies.</label><div class="sc-publish-actions"><button type="button" data-sc="publish-now" class="pri" disabled>Publish unlisted</button><button type="button" data-sc="publisher-close">Back to editor</button></div><div class="sc-published" hidden><label>My unlisted links<select data-sc-publications aria-label="My unlisted links"><option value="">No links loaded</option></select></label><p data-sc-list-status role="status"></p><input data-sc-publish-link type="url" aria-label="Published script link" readonly hidden><div class="sc-publish-actions"><button type="button" data-sc="copy-link" hidden>Copy link</button><button type="button" data-sc="revoke" hidden>Revoke selected link</button><button type="button" data-sc="refresh-links">Refresh links</button></div></div><p data-sc-publish-result role="status"></p></section>
       <div class="code"><pre class="gut" aria-hidden="true"></pre><textarea id="cp-sc-code" rows="14" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code" placeholder="//@version=5\nindicator(&quot;My line&quot;, overlay=true)\nplot(ta.ema(close, 20))"></textarea></div>
       <section class="sc-history" id="cp-sc-history" aria-label="Earlier versions" hidden></section>
       <p class="msg" id="cp-sc-msg" role="status" aria-live="polite"></p>
       <section id="cp-sc-console" class="sc-console" aria-label="Pine Console" hidden><strong>Last Pine compatibility check</strong><p data-sc-diagnostic style="white-space:pre-line"></p><div class="sc-fix"><button class="go" type="button" data-sc="go" hidden></button><button type="button" data-sc="repair" hidden>Fix with AI</button></div><p data-sc-repair-status role="status"></p><textarea aria-label="AI repair preview" data-sc-repair-preview rows="10" readonly spellcheck="false" hidden></textarea><div data-sc-repair-actions hidden><button type="button" data-sc="apply-repair">Use proposed draft</button><button type="button" data-sc="discard-repair">Discard proposal</button></div><button type="button" data-sc="undo-repair" hidden>Restore original source</button></section>
-      <div class="sc-status"><span data-sc-state></span><span data-sc-cursor></span></div>
-      <p class="how">Paste a script from TradingView: Pine v1 to v6 indicators and strategies, with other timeframes, drawings, tables and colours. What needs data this site has no feed for reads na and is named after a check. MetaTrader code runs a subset. The code runs here in your browser with a step budget, never against an order. Private Pine source is kept on this device (the site gets a copy only of a script you let it watch with this page closed), subject to your browser's storage capacity. Account saves and publication are separate.</p>
-      <div class="acts"><button type="button" data-sc="run">Check compatibility</button><button type="button" data-sc="source">Save source only</button><button type="button" data-sc="download">Download source</button><button type="button" data-sc="import">Open source file</button><input type="file" id="cp-sc-file" accept=".pine,.txt,.py,.mq4,.mq5" aria-label="Source file" hidden><button type="button" data-sc="account" hidden>Save to account library</button><button type="button" class="pri sc-mobile-add" data-sc="add">Add to chart</button></div></form>`;
+      <div class="sc-status"><button type="button" data-sc="console" aria-expanded="false" aria-controls="cp-sc-console">Console</button><span data-sc-state></span><span data-sc-cursor></span></div>
+      <p class="how" hidden>Paste a script from TradingView: Pine v1 to v6 indicators and strategies, with other timeframes, drawings, tables and colours. What needs data this site has no feed for reads na and is named after a check. MetaTrader code runs a subset. The code runs here in your browser with a step budget, never against an order. Private Pine source is kept on this device (the site gets a copy only of a script you let it watch with this page closed), subject to your browser's storage capacity. Account saves and publication are separate.</p></form>`;
     document.body.appendChild(dlg);
     function layout() {
       const dock = desk?.matches && !ED.modal;
@@ -207,7 +208,7 @@
       // The engine may echo user source. Keep only this draft's last check in
       // memory and render it as bounded text, never as HTML or account logs.
       const printable=typeof text==='string'?text:'';
-      panel.textContent=printable?printable.slice(0,1000)+(printable.length>1000?'…':''):'No result for this draft. Select Check compatibility or Add to chart.';
+      panel.textContent=printable?printable.slice(0,1000)+(printable.length>1000?'…':''):'No result for this draft. Press Check or Add to chart.';
       panel.classList.toggle('bad',Boolean(bad));
       toggle.textContent=bad?'Console (error)':'Console';
       const valid=Number.isSafeInteger(line)&&line>=1&&line<=$('#cp-sc-code').value.split('\n').length;
@@ -225,7 +226,7 @@
       const current=()=>ED===session&&session.pineFailure===failure&&dlg.open&&actor===account&&personal===who&&code.value===failure.source&&!controller.signal.aborted;
       try{
         if(failure.source.length>MANAGED_SOURCE_LIMIT){
-          status.textContent='Hosted AI repairs accept up to 20,000 characters. This full source was not sent or changed. Use Download source to keep it.';return;
+          status.textContent='Hosted AI repairs accept up to 20,000 characters. This full source was not sent or changed. Use More, Download source to keep it.';return;
         }
         const pinKind=/^\s*strategy\s*\(/m.test(failure.source)?'strategy':'indicator';
         status.textContent='Checking whether a hosted code-repair provider is configured…';
@@ -258,11 +259,11 @@
     function applyPineRepair(){
       const preview=ED.repairProposal,code=$('#cp-sc-code');
       if(!preview||!dlg.open||ED.lang!=='pine'||preview.actor!==account||preview.personal!==who||code.value!==preview.original){
-        hideRepairPreview();$('[data-sc-repair-status]').textContent='The editor changed. Check compatibility again before requesting another fix.';return;
+        hideRepairPreview();$('[data-sc-repair-status]').textContent='The editor changed. Press Check again before requesting another fix.';return;
       }
       code.value=preview.code;change();
       ED.repairUndo=preview;$('[data-sc=undo-repair]').hidden=false;
-      msg('Proposed draft loaded. Check compatibility before saving or adding to chart.');code.focus();
+      msg('Proposed draft loaded. Press Check before saving or adding to chart.');code.focus();
     }
     const msg = (t, bad, line, plain) => { const m = $('#cp-sc-msg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); bad = line || 0;
       if (line && !plain) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.dataset.sc = 'go'; b.dataset.ln = line; b.textContent = 'Go to line ' + line; m.append(' ', b); }
@@ -285,14 +286,14 @@
       const k=cs.fontSize+cs.lineHeight+cs.paddingTop+String(n).length;
       if(gut.k!==k){gut.k=k;g.style.fontSize=cs.fontSize;g.style.lineHeight=cs.lineHeight;g.style.paddingTop=cs.paddingTop;g.style.minWidth=Math.max(2,String(n).length)+'ch';ta.style.paddingLeft=(g.offsetWidth+10)+'px';}
       g.scrollTop=ta.scrollTop;
-      window.CPPineSyntax?.sync(ta,ED.lang==='pine'&&dlg.classList.contains('sc-docked'));
+      window.CPPineSyntax?.sync(ta,ED.lang==='pine');
     };
     const toLine = (ln) => { const ta = $('#cp-sc-code'), ls = ta.value.split('\n'); ln = Math.max(1, Math.min(ls.length, ln | 0)); let a0 = 0; for (let i = 0; i < ln - 1; i++) a0 += ls[i].length + 1;
       try { ta.focus(); ta.setSelectionRange(a0, a0 + ls[ln - 1].length); const lh = parseFloat(getComputedStyle(ta).lineHeight) || 19; ta.scrollTop = Math.max(0, (ln - 1) * lh - ta.clientHeight / 3); ta.scrollLeft = 0; } catch (e2) {} gut(); };
     function updateCursor() {
       const ta = $('#cp-sc-code'), pos = ta.selectionStart ?? 0, before = ta.value.slice(0,pos);
-      $('[data-sc-cursor]').textContent = 'Ln '+before.split('\n').length+', Col '+(pos-before.lastIndexOf('\n'))+'  ·  '+(ED.lang==='pine'?'Pine Script':ED.lang==='python'?'Python':'MetaTrader');
-      $('[data-sc-state]').textContent=(ED.dirty?'Unsaved changes':ED.id?'Saved locally':'New draft')+'  ·  Private';
+      $('[data-sc-cursor]').textContent = 'Ln '+before.split('\n').length+', Col '+(pos-before.lastIndexOf('\n'));
+      $('[data-sc-state]').textContent=ED.dirty?'Unsaved changes':ED.id?'Saved on this device':'New draft'; $('[data-sc-state]').dataset.state=ED.dirty?'dirty':ED.id?'saved':'new';
     }
     const change = () => { ED.dirty = true; msg(''); diagnostic(''); updateCursor(); clearTimeout(keepT); keepT = setTimeout(keepDraft, 600); };
     // the unsaved code stays on this device until it is saved (assets/pine-keep.js); one offered and not taken yet is in the History
@@ -404,7 +405,7 @@
       try { const r = run({lang: ED.lang, code: $('#cp-sc-code').value}, barsOf(), secOf(), contextOf()), nl = r.plots.length, nh = r.hlines.length, nd = r.drawings?.length || 0;
         if (r.strategy) { report(`It runs as a strategy: ${r.strategy.trades.length} trade${r.strategy.trades.length === 1 ? '' : 's'} on these candles. Test it from Tools, Strategy tester.`); logs(r); return r; }
         report(`It runs: ${nl} line${nl === 1 ? '' : 's'}${nh ? ` and ${nh} level${nh === 1 ? '' : 's'}` : ''}${nd ? ` · ${nd} drawing${nd === 1 ? '' : 's'}` : ''}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}.${r.notes && r.notes.length ? ' ' + r.notes.join(' ') : ''}${r.alertDefs || (r.historicalAlerts || []).length ? ' It has alerts: switch them on in Alerts once it is on the chart.' : ''}`); logs(r); return r; }
-      catch (e) { report('AureumDesk compatibility check: '+String((e && e.message) || e)+'. Save source only preserves your original code.', true, e && e.line, e); if (e && e.line) toLine(e.line);
+      catch (e) { report('AureumDesk compatibility check: '+String((e && e.message) || e)+'. Save keeps your original code.', true, e && e.line, e); if (e && e.line) toLine(e.line);
         return null; } };
     $('#cp-sc-file').addEventListener('change',async (ev)=>{
       const input=ev.currentTarget,file=input.files?.[0];input.value='';
@@ -419,7 +420,13 @@
         editor.value=code;editor.scrollTop=0;change();msg('Full source opened locally. Nothing was sent or executed.');
       }catch{msg('The browser could not open this file. The original remains intact.',true);}
     });
+    const more = (on, back) => { const m = $('.sc-more'); if (m.hidden === !on) return; m.hidden = !on; $('[data-sc=more]').setAttribute('aria-expanded', String(on)); if (on) m.querySelector('button').focus(); else if (back) $('[data-sc=more]').focus(); };
+    document.addEventListener('pointerdown', (ev) => { if (!ev.target.closest?.('.sc-more, [data-sc=more]')) more(false); });
+    $('.sc-more').addEventListener('keydown', (ev) => { const L = [...$('.sc-more').querySelectorAll('button:not([hidden])')], i = L.indexOf(document.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: L.length - 1 }[ev.key];
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); more(false, true); } else if (to !== undefined) { ev.preventDefault(); L[(to + L.length) % L.length].focus(); } else if (ev.key === 'Tab') more(false, true); });
     dlg.addEventListener('click', (ev) => { const t = ev.target.closest('button'); if (!t) return;
+      if (t.dataset.sc === 'more') { more($('.sc-more').hidden, true); return; } if (t.closest('.sc-more')) more(false, true);
+      if (t.dataset.sc === 'about') { $('.how').hidden = !$('.how').hidden; return; }
       if (t.dataset.lang) { setLang(t.dataset.lang); change(); return; }
       const a = t.dataset.sc; if (a === 'x') { close(); return; }
       if (a === 'console') { toggleConsole($('#cp-sc-console').hidden); return; }
@@ -434,7 +441,7 @@
           consent.checked=false;$('[data-sc=publish-now]').disabled=true;
           $('[data-sc=publisher-close]').focus();
         }
-        else $('[data-sc=publish]').focus();
+        else $('[data-sc=more]').focus();
         return;
       }
       if(a==='refresh-links'){void refreshPublications();return;}
@@ -496,7 +503,7 @@
     async function saveDraft(add, control) {
       const state=ED, code=$('#cp-sc-code').value, inputName=$('#cp-sc-name').value.trim(), lang=ED.lang;
       if(!code.trim()){msg('Enter source code to save.',true);return;}
-      if(!supportsLocalSource(lang,code)){msg('This language uses a 20,000-character local limit. Download Source preserves the full draft.',true);return;}
+      if(!supportsLocalSource(lang,code)){msg('This language uses a 20,000-character local limit. More, Download source keeps the full draft.',true);return;}
       let r = null;
       if(add){
         control.disabled=true;
@@ -510,7 +517,7 @@
       const before=L[k];
       const rec={id,name:(inputName||r?.name||title?.[1]||'Untitled script').slice(0,40),lang,code,osc:r?(!r.overlay&&Boolean(!r.strategy||r.plots.some(p=>!p.hidden)||r.hlines.length||r.drawings?.length)):L[k]?.osc||false,at:Date.now(),sourceOnly:!r};
       if(k>=0)L[k]=rec;else L.push(rec);
-      if(!save(L,true)){msg('The browser could not save this script. Your draft is still open. Use Download source before closing the page.',true);return;}
+      if(!save(L,true)){msg('The browser could not save this script. Your draft is still open. Use More, Download source before closing the page.',true);return;}
       if(K()){const from='charts|'+(ED.id||'new');clearTimeout(keepT);dlg.querySelector('.pine-kept')?.remove();void (async()=>{if(before&&before.code!==code)await K().keep(who,'save',{...before,s:id});await K().keep(who,'save',{...rec,s:id});await K().draft(who,from,null);if(!$('.sc-history').hidden)await showHistory(true);})();}
       ED.id=id; ED.dirty=false; updateCursor(); $('#cp-sc-name').value=rec.name;
       if(!add){msg('Saved privately on this device. Compatibility not checked.');return;}
@@ -520,7 +527,7 @@
     }
     dlg.addEventListener('keydown', (ev) => {
       const ta=ev.target;
-      if(ev.key==='Escape'&&!ED.modal){ev.stopPropagation();ev.preventDefault();if(!$('.sc-publish').hidden){$('.sc-publish').hidden=true;$('[data-sc=publish]').focus();}else close();return;}
+      if(ev.key==='Escape'&&!ED.modal){ev.stopPropagation();ev.preventDefault();if(!$('.sc-publish').hidden){$('.sc-publish').hidden=true;$('[data-sc=more]').focus();}else close();return;}
       if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='s'){
         ev.preventDefault();ev.stopPropagation();void saveDraft(false,$('[data-sc=save]'));return;
       }
