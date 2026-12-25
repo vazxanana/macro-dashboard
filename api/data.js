@@ -95,20 +95,21 @@ async function handle(req, res, d = {}) {
   const open = guest && !marked;   // publicly cacheable: a guest file asked for without a cookie or a member mark
   try {
     // This export includes private strategy notes. Only read it after the session and desk checks above.
-    let r;
-    if (p === 'obsidian/v3.json') {
+    let r; const small = Object.hasOwn(O.NEWER, p), from = small ? O.NEWER[p] : p;
+    if (from === 'obsidian/v3.json') {
       let bytes = await d.paperStore?.get('obsidian-v3-043c34464cc5', 'arrayBuffer');
       if (!bytes) return res.status(503).json({ error: 'paper history unavailable' });
       // the trades since that history (council/obsidian-v3-paper.mjs); when they cannot be read, the history alone
       if (d.paperMore) try { bytes = await d.paperMore(bytes); } catch (e) { console.error('v3 page: newer trades unavailable'); }
       r = { ok: true, buf: Buffer.from(bytes) };
-    } else r = await readFile(obHome ? O.FULL : p, env, d.fetch || fetch);
+    } else r = await readFile(obHome ? O.FULL : from, env, d.fetch || fetch);
     if (!r.ok) { res.setHeader('Cache-Control', open ? 's-maxage=15' : 'private, no-store'); return res.status(r.status === 404 ? 404 : 502).json({ error: `GitHub ${r.status}` }); }
     let body = r.buf;
     // not signed in: the cut copy (api/_guestcut.js). A file that does not parse, or a cut that throws, is a 503: never the full file.
     if (cutFile && !member) { try { body = G.cut(p, r.buf, S.secret(env)); } catch (e) { res.setHeader('Cache-Control', 'private, no-store'); return res.status(503).json({ error: 'data not available right now' }); } }
     if (obHome) { try { body = O.home(r.buf, S.secret(env), obOwner); } catch (e) { return res.status(503).json({ error: 'data not available right now' }); } }
     else if (obCut) { try { body = O.cut(r.buf, S.secret(env)); } catch (e) { return res.status(503).json({ error: 'data not available right now' }); } }   // never the whole file
+    if (small) { try { body = O.newer(r.buf); } catch (e) { return res.status(503).json({ error: 'data not available right now' }); } }
     const ext = (p.split('.').pop() || '').toLowerCase();
     res.setHeader('Content-Type', { json: 'application/json; charset=utf-8', md: 'text/markdown; charset=utf-8', csv: 'text/csv; charset=utf-8', js: 'application/javascript; charset=utf-8' }[ext] || 'text/plain; charset=utf-8');
     if (open) {   // public: the edge serves every guest from one copy for 20 s

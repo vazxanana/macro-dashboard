@@ -938,6 +938,9 @@ On 24 Dec gold and the Nasdaq shut early at different times. V3 starts only when
 both have reopened, but only GitHub's timer would have started it, and that came about five hours apart that day. The job (`.github/workflows/obsidian-v3-demo.yml`) now waits ten minutes on that one refusal and starts again until it is accepted. No trading
 rule, stop or start check changed; every other stop is still a failed run. Test: `tests/obsidian-v3-restart.test.mjs`.
 
+Same day, 01:08 UTC: one refused price read (OANDA 401 on the S&P 500 days) ended a run before that check and broke the chain for 40 minutes. `scripts/daily-cache.mjs` took every OANDA 4xx as final; only 400 and 404 (an unknown
+market) are now, the others are asked again, four tries in about 9 seconds. Test: `tests/obsidian-v3-daily-context.test.mjs`.
+
 ## The Obsidian page is Obsidian X alone, with a strategy log (25 Dec 2026)
 Owner: "remove these from obsidian X" (USD/CHF, S&P 500, EUR/USD, GBP/USD, USD/CAD, AUD/USD), "just keep obsidian X, keep a log of the strategies". Page only (`assets/desk-trades.js`); no order job, demo switch or live account changed.
 - **Owner**: `#obsidian` opens X with no version tabs. The Original, V3, True Obsidian and Evolution open from X's folded **Strategy log** (`#obsidian/original`, `/v3`, `/v5`, `/evolve`; the way back is one button). Their paper
