@@ -129,6 +129,7 @@ const code=n=>header+pad.repeat(Math.floor((n-header.length)/pad.length))+' '.re
   await q('#pineFile').setInputFiles({name:'larger-than-old-import-ceiling.pine',mimeType:'text/plain',buffer:Buffer.from(largerFile)});
   await p.waitForFunction(n=>document.querySelector('#pineSource').value.length===n,largerFile.length);
   assert.equal(await sameSource(largerFile),true);
+  await q('#pineMore').click();
   const [download]=await Promise.all([p.waitForEvent('download'),q('#pineDownload').click()]);
   assert.ok(fs.readFileSync(await download.path(),'utf8')===largerFile,'download retains exact full text');
   assert.deepEqual(errors,[]);

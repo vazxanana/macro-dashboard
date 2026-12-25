@@ -2390,6 +2390,11 @@ Browser check: `scripts/audit/pine-help.cjs`.
   marked while the chart draws an older version (part 18), because the numbers belong to that version.
 - **Python on Save**: saved at once with the last version kept in `ran`; that one is dropped when the new code has run. When Python itself did not start, the code is not blamed. Check: `scripts/audit/pine-keep.cjs`.
 
+**Part 20: Astraea's editor in the same look** (25 Dec 2026, owner: "Keep improving Pine"). The actions stood above and below the code, and Run was off the screen on a laptop.
+- One frame (`.editor-shell.pe`, `assets/astraea-pine-editor.css`, loaded last): a toolbar (Run Pine, Save, Library, Find, Go to line, a menu with the examples and files), the code, and a status bar (lines, caret, messages). Dark in every look of the page.
+  All ids are unchanged; the examples, Open a file and Download are inside `#pineMenu` (press `#pineMore` first). The long introduction is folded in part.
+- Checks: `scripts/audit/pine-keep.cjs` (the menu by keyboard, the caret), `astraea-long-editor.cjs`.
+
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
 - **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).
@@ -2497,3 +2502,11 @@ notes, which keep the name of their day. The companion still understands "open C
 - One sheet for the full view and the phone view's Draw tab: a search (it also knows words like "buy" and "golden"), a tab for each family, the starred tools and the last six used (`cp-dr-last`, this device only).
 - Every menu is a sheet from the bottom with the page shaded; two or three charts stand above one another; the drawing layer's own bars are pinned by CSS because they place themselves in the small page's pixels. A finger's reach on a drawing grows by `upZ()` in `ms-draw.js`.
 - Not tried on a real iPhone: Safari draws `zoom` by its own rules, and the audit runs in Chromium.
+
+## X Charts: the other futures and the micros (25 Dec 2026)
+Owner: "add the other futures like mnq mgc es etc". The Futures group had NQ and GC; it now has 18 contracts.
+- **List**: `assets/cp-core.js` `FUT` (label, name, decimals, dollars a point, smallest step): NQ MNQ, ES MES, YM MYM, RTY M2K, GC MGC, SI SIL, HG MHG, CL MCL, NG MNG. The feed's symbols are in `api/_chart-futures.js` (`INST`); a test keeps the two equal.
+- **A micro shows its big contract's candles** (same price; the volume is the big contract's too). What differs is the size: the paper account says contracts (`size: 'futures'`, 5 dollars a point = 2.5 MNQ or 0.25 NQ) and the position tool
+  starts with the contract's own dollars a point and tick.
+- Delayed, 1 minute to 1 day, no live stream, as NQ and GC were. Alerts with the site closed do not read them (`api/push.js` knows OANDA and crypto only). The demo accounts cannot trade them.
+- ES, YM and RTY use the symbols the ICT desk reads. SI, HG, CL and NG could not be read before the deploy (the feed refuses the build machine): check them on the live site, and take out any that does not answer.

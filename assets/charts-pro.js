@@ -249,7 +249,7 @@
       positionContract: () => {
         const market = mk(c), k = market.k;
         const quote = C.quoteOf(k);
-        return {quoteCurrency:quote, tick:10 ** -market.dec, rateTo:(ccy)=>rateOf(quote,ccy)};
+        const F=C.FUT[k]; return {quoteCurrency:quote, tick:F?F[4]:10 ** -market.dec, ...(F?{pointValue:F[3]}:{}), rateTo:(ccy)=>rateOf(quote,ccy)};
       }, fmt: (v) => C.fmtPx(v, mk(c).dec), paneH: () => paneH(c), visible: () => i < S.n && !!host.offsetParent });
     return c;
   }
