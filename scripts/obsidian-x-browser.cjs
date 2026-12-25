@@ -62,4 +62,11 @@ const chartOpens=async(p,view)=>{const dot=p.locator(view+' .dl-card .dl-dot:not
     if(process.env.SHOTS){await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:process.env.SHOTS+'/x-'+w+'.png'});}
     await p.goto(o+'/#obsidian/x');await p.reload();await x.locator('.mo-sop-tiles').waitFor();
   }
+  // Obsidian X took the council's place (25 Dec 2026): no Council in any menu, its old links open Obsidian; the owner keeps the week and the record
+  const view=v=>p.waitForFunction(q=>document.documentElement.dataset.view===q,v),x=role!=='member';
+  assert.equal(await p.locator('[data-go="council"],[data-hs="council"]').count(),0);
+  for(const l of ['#council','#council/calendar']){await p.evaluate(q=>{location.hash=q;},l);await p.waitForFunction(()=>location.hash.startsWith('#obsidian'));await view('obsidian');}
+  await p.evaluate(()=>{location.hash='#council/week';});if(role==='owner'){await view('council');assert.match(await p.locator('#v-council h1').first().innerText(),/old council/);await p.waitForTimeout(400);if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/week-'+w+'.png'});await p.evaluate(()=>{location.hash='#council/systems';});await p.waitForTimeout(200);await view('council');}else{await p.waitForTimeout(200);await view('obsidian');}
+  await p.evaluate(()=>{location.hash='#home';});await view('home');await p.waitForTimeout(600);assert.match(await p.locator('[data-go="obsidian"]').first().evaluate(e=>[...e.childNodes].filter(n=>n.nodeType===3||getComputedStyle(n).display!=='none').map(n=>n.textContent).join('').trim()),x?/^Obsidian X$/:/^Obsidian$/);
+  if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/home-'+role+'-'+w+'.png'});
   assert.deepEqual(errors,[]);console.log('Obsidian X alone passed:',role,w);await p.close();s.closeAllConnections();s.close();}}finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1);});

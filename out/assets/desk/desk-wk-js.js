@@ -261,7 +261,7 @@
     // 23 Dec 2026: what the council trades since 4 Dec is Obsidian: its forward record leads for an account that may see it (null otherwise);
     // the shadow book, stopped on 3 Dec, gives up its tile and stays in "Paper P&L by system"
     var ob = obsWeek(W.MS_OBS_CLOSED, B.from, B.to);
-    $('ms-wk-tiles').innerHTML = (ob ? tile('Obsidian, before costs', ob.R, ob.n ? plural(ob.n, 'trade') + ' · ' + wl(ob) : 'no closed trades', true) : '') + tile(ob ? 'Older council systems, after costs' : 'Live book, after costs', t1.n ? t1.net : 0, t1.n ? plural(t1.n, 'trade') + ' · ' + wl(t1) + ' · before costs ' + fR(t1.R) : 'no closed trades', true)
+    $('ms-wk-tiles').innerHTML = (ob ? tile('Obsidian X, before costs', ob.R, ob.n ? plural(ob.n, 'trade') + ' · ' + wl(ob) : 'no closed trades', true) : '') + tile(ob ? 'Older council systems, after costs' : 'Live book, after costs', t1.n ? t1.net : 0, t1.n ? plural(t1.n, 'trade') + ' · ' + wl(t1) + ' · before costs ' + fR(t1.R) : 'no closed trades', true)
       + tile('ICT desk A-setups, after costs', t2.n ? t2.net : 0, t2.n ? plural(t2.n, 'trade') + ' · ' + wl(t2) + (t2.rp ? ' · ' + (t2.rp === t2.n ? 'desk replay' : t2.rp + ' replay') : '') : 'no closed trades', true)
       + (ob ? '' : tile('Shadow book, after costs', t3.n ? t3.net : 0, t3.n ? plural(t3.n, 'trade') + ' · ' + wl(t3) : 'no closed trades', true))
       + tile('Rule changes', String(nR.length), nR.length ? 'you ' + cnt.you + ' · Coach ' + cnt.coach + (cnt.fix ? ' · fixes ' + cnt.fix : '') : 'none this week', false);

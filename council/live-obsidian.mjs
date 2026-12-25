@@ -22,6 +22,7 @@
 // years the search read, never tested edges.
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { PT, scrubber, orderStep, amendStep, pendingStep, cancelStep, relative, lostMatch, oldMark, dealLinks, UNSURE } from './ctrader-mirror.mjs';
 import { kindOf, openersOf, isNetted } from './order-kind.mjs';
@@ -40,6 +41,7 @@ export function newsEvents(dir, now) {
 }
 import { volumeOf, connect as gotobiConnect } from './gotobi.mjs';
 import { readConfig } from './owner-config.mjs';
+import { siteGet } from './site-get.mjs';
 import { writeAtomic } from './jsonio.mjs';
 import { sendAlerts } from './alerts.mjs';
 
@@ -79,7 +81,7 @@ export const f1Late = (r) => r.kind === 'obsidian-f1' && F1_SKIP_HOURS.includes(
 export const MEMBER_RISK = 0.005;
 export const memberRisk = (r = null) => { const k = r > 0 && r <= MEMBER_RISK ? r : MEMBER_RISK; return { risk: k, goldRisk: k, goldMin: false, riskBy: undefined }; };   // r = config.json liveMembers.<member>.risk, the owner's lower risk for one member
 export function candidates(records, now, done = new Set(), from = 0, skip = []) {
-  return (records || []).filter((r) => r && r.status === 'open' && !PAPER_ONLY.includes(r.kind) && !lateNas(r) && !f1Late(r) && r.t >= from && !skip.includes(marketOf(r)) && !done.has(r.id) && SYMBOL[marketOf(r)] && +r.entry > 0 && +r.stop > 0
+  return (records || []).filter((r) => r && r.status === 'open' && !PAPER_ONLY.includes(r.kind) && (r.v3 || (!lateNas(r) && !f1Late(r))) && r.t >= from && !skip.includes(marketOf(r)) && !done.has(r.id) && SYMBOL[marketOf(r)] && +r.entry > 0 && +r.stop > 0
     && (r.side > 0 ? r.stop < r.entry : r.stop > r.entry) && now - r.t >= 0 && now - r.t <= OBS.fresh && now - (r.first || 0) <= OBS.fresh
     && !(Math.abs(+r.float || 0) > OBS.maxFloat) && !(r.target != null && (r.side > 0 ? r.target <= r.entry : r.target >= r.entry)));
 }
@@ -265,7 +267,24 @@ export function councilConfig(cfg, env = {}) {
   const cap = (v) => Math.min(COUNCIL.maxRisk, Math.max(0.0005, +v)), R = memberRisk(k);
   if (+C.goldRisk > 0) R.goldRisk = cap(C.goldRisk);
   if (C.riskBy && typeof C.riskBy === 'object') { const by = {}; for (const [m, v] of Object.entries(C.riskBy)) if (m !== 'xau' && +v > 0) by[m] = cap(v); if (Object.keys(by).length) R.riskBy = by; }
-  return { only: 'obsidian', account, tail: account, from, skip: [], rulesOff: (!B.off && B.rulesOff) || [], paused: false, dayStop: 0.2, ...R };
+  return { only: 'obsidian', book: C.book === 'original' ? 'original' : 'x', account, tail: account, from, skip: [], rulesOff: (!B.off && B.rulesOff) || [], paused: false, dayStop: 0.2, ...R };
+}
+// Obsidian X replaces the council (25 Dec 2026, owner: "council will be replaced by Obsidian X", chose "Page and demo account"; decision 75).
+// The council's demo account opens X's trades only: the Original's three gold rules (from the desk file) and V3's trades (from the site,
+// v3Rows below), each at X's own size and never above the share the owner set for its market (councilConfig). X's four timed rules have
+// no stop price, so they are never sent (rule 1). Trades the account already held run to their own exit. `book: 'original'` goes back.
+export const X = { gold: ['obsidian-g1', 'obsidian-g2', 'obsidian-g3'], goldRisk: 0.005, v3Risk: 0.0025, v3Age: 480 };   // v3Age: V3 is read at each 5-minute opening
+export function xBook(records, v3, now, deskStale = false) {
+  const V = v3 && Array.isArray(v3.rows) && now - v3.through <= X.v3Age ? v3.rows.map((r) => ({ ...r, v3: true, first: r.first || r.t, xRisk: X.v3Risk })) : [];
+  const same = (a, b) => a.market === marketOf(b) && a.t === b.t && a.side === b.side && Math.abs(a.entry - b.entry) < 0.001 && Math.abs(a.stop - b.stop) < 0.001;
+  const gold = deskStale ? [] : (records || []).filter((r) => r && X.gold.includes(r.kind) && marketOf(r) === 'xau' && !V.some((x) => same(x, r))).map((r) => ({ ...r, xRisk: X.goldRisk }));
+  return [...V, ...gold];   // a trade both follow counts once, at V3's size, as on X's page
+}
+// V3's recent trades and the accounts V3 already trades, from the site (api/ctrader-link.js ?x-book). Unreadable = null: no new V3 trade this pass.
+export const xKey = (env) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|x-book`).digest('hex');
+export async function v3Rows(env, get = fetch) {
+  if (!env.CTRADER_CLIENT_SECRET) return null;
+  try { const r = await siteGet(env, '/api/ctrader-link?x-book=1', xKey(env), get); if (!r.ok) return null; const j = await r.json(); return Number.isFinite(j.through) && Array.isArray(j.rows) && Array.isArray(j.v3On) ? j : null; } catch (e) { return null; }
 }
 // Obsidian Original on a demo account the owner switched on (22 Dec 2026, the Live page): the same candidates, rule switches, stops,
 // targets and share (0.5 %) as the council's demo account, from the moment it was switched on. Off: no new trade, the open ones are
@@ -276,7 +295,7 @@ export function originalConfig(cfg, o) {
 }
 const busy = (dir, ref, now) => { try { const T = JSON.parse(fs.readFileSync(path.join(dir, 'live', ref, 'obsidian.json'), 'utf8')).trades || [];
   return T.some((t) => t.status === 'open' || t.status === 'sending' || (t.status === 'error' && t.unsure) || needsNet(t, now)); } catch (e) { return fs.existsSync(path.join(dir, 'live', ref, 'obsidian.json')); } };
-export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = null, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), who = null, tail = null, approvedAt = null, demo = false, sub: subName = null, testWant = null, notify = defaultNotify, council = false, original = null } = {}) {
+export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Math.floor(Date.now() / 1000), connect = null, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), who = null, tail = null, approvedAt = null, demo = false, sub: subName = null, testWant = null, notify = defaultNotify, council = false, original = null, v3 = null } = {}) {
   const cfg = readConfig(dir); let L = original ? originalConfig(cfg, original) : council ? councilConfig(cfg, env) : liveConfig(cfg);
   if (L.off) return { skipped: 'off', why: L.off };
   if (council) { who = '_council'; connect = connect || gotobiConnect; }
@@ -293,21 +312,21 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   try { J = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if (fs.existsSync(file)) return { error: true, why: 'live/obsidian.json does not parse: nothing done' }; }
   if (!Array.isArray(J.trades)) J.trades = [];
   let desk = null; try { desk = JSON.parse(fs.readFileSync(path.join(dir, 'obsidian', 'desk.json'), 'utf8')); } catch (e) {}
-  const recs = (desk && desk.records) || [], byId = new Map(recs.map((r) => [r.id, r]));
+  const x = !!(council && L.book === 'x'), recs = (desk && desk.records) || [], byId = new Map([...recs, ...((x && v3 && v3.rows) || [])].map((r) => [r.id, r]));
   const done = new Set(J.trades.map((t) => t.id)), deskAt = desk && Date.parse(desk.at) / 1000, stale = !(deskAt > 0) || now - deskAt > OBS.deskAge;
-  const all = original && !original.on ? [] : candidates(recs, now, done, L.from || 0, L.skip || []), open = J.trades.filter((t) => t.status === 'open');
+  const all = original && !original.on ? [] : candidates(x ? xBook(recs, v3, now, stale) : recs, now, done, L.from || 0, L.skip || []), open = J.trades.filter((t) => t.status === 'open');
   // paused or a rule off: recorded as seen once (never sent later), no connection needed. A stale desk file (the tracker did not
   // run): nothing new is sent until it is fresh again (the record is tried on a later pass while it is still fresh)
   // the version in force (council/evolve.mjs, 22 Dec 2026, owner: "yes auto up to demo"): the COUNCIL's demo account alone leaves out what it
-  // leaves out. It can only skip a trade; a file that is missing or does not read skips nothing.
-  let version = null; if (council && (cfg.evolve || {}).on !== false) { try { version = JSON.parse(fs.readFileSync(path.join(dir, 'obsidian', 'evolve', 'state.json'), 'utf8')).champion || null; } catch (e) {}
+  // leaves out. It can only skip a trade; a file that is missing or does not read skips nothing. With X on the account (25 Dec 2026) no version applies.
+  let version = null; if (council && !x && (cfg.evolve || {}).on !== false) { try { version = JSON.parse(fs.readFileSync(path.join(dir, 'obsidian', 'evolve', 'state.json'), 'utf8')).champion || null; } catch (e) {}
     if (version && cfg.evolve && cfg.evolve.back === version.v) version = null; }   // the owner took it back: the desk as it was, from this pass on
   const off = (r) => (L.paused ? 'paused (the Live account page)' : (L.rulesOff || []).includes(String(r.kind).replace('obsidian-', '')) ? 'this rule is off (the Live account page)'
     : (L.memberOff || []).includes(String(r.kind).replace('obsidian-', '')) ? 'this rule is off (your own account settings)'
     : version ? skipFor(version, r, recs)
     : news ? `news: no new trade around ${news.title} (your own account settings)` : null);
   const fresh = [], seen = [];
-  for (const r of all) { const w = off(r); if (w) seen.push({ id: r.id, kind: r.kind, market: marketOf(r), side: r.side, seenAt: new Date(now * 1000).toISOString(), status: 'skip', why: w }); else if (!stale) fresh.push(r); }
+  for (const r of all) { const w = off(r); if (w) seen.push({ id: r.id, kind: r.kind, market: marketOf(r), side: r.side, seenAt: new Date(now * 1000).toISOString(), status: 'skip', why: w }); else if (r.v3 || !stale) fresh.push(r); }
   if (seen.length) { J.trades.push(...seen); fs.mkdirSync(path.dirname(file), { recursive: true }); writeAtomic(file, JSON.stringify(J, null, 1)); }
   // a record whose order went out but whose answer was lost ('sending' / 'error') is looked for at the broker on the next passes
   const unsure = J.trades.some((t) => (t.status === 'sending' || t.status === 'error') && !t.positionId && now - Date.parse(t.seenAt || 0) / 1000 < 86400);
@@ -416,6 +435,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         const mk = marketOf(r), rec = { id: r.id, kind: r.kind, market: mk, side: r.side, deskEntry: r.entry, deskStop: r.stop, deskTarget: r.target, seenAt: iso() };
         J.trades.push(rec); dirty = true;
         if (!gate.ok) { Object.assign(rec, { status: 'skip', why: gate.why }); did.push(`${r.id} skipped (${gate.halted ? 'stop line' : 'gate'})`); continue; }
+        if (r.v3 && v3.v3On.map(String).includes(String(ctid))) { Object.assign(rec, { status: 'skip', why: 'V3 trades this account itself (the Live page): not sent twice' }); did.push(`${r.id} skipped (V3 is on here)`); continue; }
         if (sameSide(J.trades, mk, r.side)) { Object.assign(rec, { status: 'skip', why: `a live ${r.side > 0 ? 'buy' : 'sell'} is already open on this market: one position a market and side` }); did.push(`${r.id} skipped (one a side)`); continue; }
         const run = losingRun(J.trades, now, mk);
         if (run >= RUN_N) { Object.assign(rec, { status: 'skip', why: `${run} losing trades in a row on this market today: no new trade on it until tomorrow (UTC)` }); did.push(`${r.id} skipped (losing run)`); continue; }
@@ -423,7 +443,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         const sym = symbolOf(names, mk);
         if (!sym) { Object.assign(rec, { status: 'skip', why: SYMBOL[mk] + ' is not offered on this account' }); continue; }
         const I = info[mk] || (info[mk] = ((await s.send(PT.SYMBOL_BY_ID_REQ, { ctidTraderAccountId: ctid, symbolId: [sym.symbolId] }, PT.SYMBOL_BY_ID_RES)).symbol || [])[0] || {});
-        const digits = Number.isFinite(+I.digits) ? +I.digits : 2, dist = Math.abs(r.entry - r.stop), per = usdPer(mk, dist, r.entry), risk = (L.riskBy && L.riskBy[mk]) || (mk === 'xau' ? L.goldRisk : L.risk);
+        const digits = Number.isFinite(+I.digits) ? +I.digits : 2, dist = Math.abs(r.entry - r.stop), per = usdPer(mk, dist, r.entry), share = (L.riskBy && L.riskBy[mk]) || (mk === 'xau' ? L.goldRisk : L.risk), risk = r.xRisk ? Math.min(share, r.xRisk) : share;
         const min = +I.minVolume || +I.stepVolume || 0; let volume = mk === 'xau' && L.goldMin ? min : volumeOf(I, balance * risk / per);   // goldMin: always the smallest gold volume
         if (!volume) volume = min > 0 ? min : null;   // every trade (owner): the smallest volume when the share is under it
         const riskUsd = volume ? (volume / 100) * per : Infinity;
@@ -463,7 +483,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const one = (who, tail, approvedAt = null, demo = false, sub = null, testWant = null) => { const tag = 'live obsidian' + (who ? ` (${sub || who}${demo ? ', demo' : ''})` : '');
     return step({ dir, who, tail, approvedAt, demo, sub, testWant }).then((r) => { if (r.did && r.did.length) console.log(tag + ': ' + r.did.join(', ')); else if (r.why) console.log(tag + ': ' + r.why); }).catch((e) => { console.log(tag + ': ' + sc(String((e && e.message) || e)).slice(0, 200)); process.exitCode = 1; }); };
   (async () => {
-    if (arg === 'council') return step({ dir, council: true }).then((r) => { const tag = 'council obsidian (demo)'; if (r.did && r.did.length) console.log(tag + ': ' + r.did.join(', ')); else if (r.why) console.log(tag + ': ' + r.why); }).catch((e) => { console.log('council obsidian (demo): ' + sc(String((e && e.message) || e)).slice(0, 200)); process.exitCode = 1; });
+    if (arg === 'council') return step({ dir, council: true, v3: councilConfig(readConfig(dir), process.env).book === 'x' ? await v3Rows(process.env) : null }).then((r) => { const tag = 'council obsidian (demo)'; if (r.did && r.did.length) console.log(tag + ': ' + r.did.join(', ')); else if (r.why) console.log(tag + ': ' + r.why); }).catch((e) => { console.log('council obsidian (demo): ' + sc(String((e && e.message) || e)).slice(0, 200)); process.exitCode = 1; });
     if (arg === 'original') {   // the owner's demo accounts switched on on the Live page, at the same time: each has its own files and connection
       const list = await fetchOriginal(process.env); if (!list) { console.log('original obsidian (demo): ' + (fetchOriginal.why || 'no list')); return; }
       await Promise.all(list.map((o) => step({ dir, original: o }).then((r) => { if (r.did && r.did.length) console.log(`original obsidian (demo ${o.ref.slice(-4)}): ` + r.did.join(', ')); else if (r.why && r.skipped !== 'off') console.log(`original obsidian (demo ${o.ref.slice(-4)}): ` + r.why); })

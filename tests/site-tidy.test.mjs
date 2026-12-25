@@ -7,10 +7,11 @@ const src = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 test('a side page lists the Desk\'s places a member may open, in the Desk\'s order', () => {
   const s = src('assets/mx-nav.js'), a = s.indexOf('  function placesFor(me) {'), b = s.indexOf('  window.mxPlaces = placesFor;');
   const names = (me) => new Function(s.slice(a, b) + '; return placesFor;')()(me).map((x) => x[1]).join(' ');
-  assert.equal(names({ u: 'owner', role: 'owner' }), 'Home Obsidian Journal Users');
+  assert.equal(names({ u: 'owner', role: 'owner' }), 'Home Obsidian X Journal Users');
   assert.equal(names({ u: 'a', role: 'reviewer', perms: { obsidian: true } }), 'Home Obsidian Journal');
-  assert.equal(names({ u: 'a', role: 'reviewer' }), 'Home Council Journal Desks');
-  assert.equal(names({ u: 'a', role: 'viewer' }), 'Home Council Journal');
+  assert.equal(names({ u: 'a', role: 'viewer', perms: { obsidian: true, obsidianX: true } }), 'Home Obsidian X Journal');
+  assert.equal(names({ u: 'a', role: 'reviewer' }), 'Home Journal Desks');
+  assert.equal(names({ u: 'a', role: 'viewer' }), 'Home Journal');
   assert.equal(names({ u: 'a', role: 'viewer', perms: { desk: false } }), 'Home Journal');
   assert.equal(names(null), ''); assert.equal(names({ role: 'public' }), '');
 });

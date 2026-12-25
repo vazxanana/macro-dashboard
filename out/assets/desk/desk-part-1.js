@@ -4194,7 +4194,7 @@ function msNextSetup(bars, A) {
       const G2 = [...groups.entries()].map(([g, L]) => { const flN = L.filter((i) => i.fl != null); return { x: L[0].x, n: L.length, sh: L.filter((i) => i.x.shadow).length, fl: flN.length ? flN.reduce((a, i) => a + i.fl, 0) : null, id: L[0].x.id }; })
         .sort((a, b) => Math.abs(b.fl || 0) - Math.abs(a.fl || 0));
       hl.innerHTML = G2.length ? G2.slice(0, 7).map((g) => `<li data-tid="${esc(g.id)}" tabindex="0" title="${g.n > 1 ? 'Open the first of these trades on a chart' : 'Show this trade on a chart'}"><span class="chip ${g.x.side}">${g.x.side.toUpperCase()}</span><b>${esc(g.x.label)}</b><span class="h-act-n">${[g.n > 1 ? `${g.n} trades` : PUB ? '' : esc(g.x.name || ''), g.sh ? (g.sh === g.n ? 'shadow' : g.sh + ' shadow') : ''].filter(Boolean).join(' · ')}</span><span class="h-act-r ${g.fl == null ? '' : g.fl >= 0 ? 'pos' : 'neg'}">${g.fl == null ? 'waiting' : fR(g.fl)}</span></li>`).join('')
-        + (G2.length > 7 ? `<li class="h-act-more"><a href="#council/overview">${G2.length - 7} more in the council</a></li>` : '')
+        + (G2.length > 7 ? `<li class="h-act-more"><a href="#council/overview">${G2.length - 7} more</a></li>` : '')
         : '<li class="empty">No open positions right now.</li>';
     }
     renderToday();
@@ -5191,7 +5191,7 @@ function msNextSetup(bars, A) {
     }); }
   const uKey = (n) => n.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24);
   // per-member permissions (owner, 8 Nov): what each member can see and do, saved on the user record as `perms`
-  const PERM_LABEL = { obsidian: 'Obsidian: the council\'s trading desk', obsidianX: 'Obsidian X, trades only (needs Obsidian too)', desk: 'Desk: Home and Council', charts: 'Charts (every market)', desks: 'Desks: Mosha, Engulfing, MSNR', council: 'Council: every tab (off = overview only)', macro: 'Macro desk', ct: 'Demo accounts\' results (labels only)', mcp: 'ChatGPT connector on the profile', ai: 'AI companion: 20 free questions a day' };
+  const PERM_LABEL = { obsidian: 'Obsidian: the Original and V3 (off = Home without its results)', obsidianX: 'Obsidian X, trades only (needs Obsidian too)', desk: 'Desk: Home and Council', charts: 'Charts (every market)', desks: 'Desks: Mosha, Engulfing, MSNR', council: 'Council: every tab (off = overview only)', macro: 'Macro desk', ct: 'Demo accounts\' results (labels only)', mcp: 'ChatGPT connector on the profile', ai: 'AI companion: 20 free questions a day' };
   // ICT apply (owner, 10 Nov): the member may apply changes to the ICT edge from the connector without the owner's review.
   // A stored perms.ictApply (true or false) decides; without one the built-in record's default counts (on for Fred, by the
   // owner's decision of 10 Nov; off for everyone else), exactly as api/mcp.js applyFlag.
@@ -5387,6 +5387,12 @@ function msNextSetup(bars, A) {
     // the charts and X Charts are one (5 Dec 2026, owner: "the charts and chart pro should be one"): #charts opens /pro on the
     // same market. The panes below stay in the page, never shown: Home, the header and the scanner read them.
     if ((typeof hx === 'string' ? hx : location.hash).split('/')[0] === '#charts') { const s0 = new URLSearchParams(location.search).get('s'), mk0 = /^[a-z0-9]{2,8}$/.test(s0 || '') ? s0 : (typeof instKey === 'string' ? instKey : ''); location.replace('/pro' + (mk0 ? '?s=' + mk0 : '')); return; }
+    // Obsidian X replaced the council (25 Dec 2026, decision 75): an old council link opens Obsidian, or Home without it. The owner keeps the
+    // week with its decisions and, from the strategy log, the old systems and trades
+    { const [a, b] = (typeof hx === 'string' ? hx : location.hash).slice(1).split('/');
+      if (a === 'council' && !PUB && !(document.documentElement.dataset.role === 'owner' && (['week', 'systems'].includes(b) || (b && document.documentElement.dataset.view === 'council')))) {
+        const to = msDenied('obsidian') ? '#home' : '#obsidian'; if (/^#council/.test(location.hash)) try { history.replaceState(null, '', location.pathname + location.search + to); } catch (e) {}
+        showView(to); return; } }
     const HX = typeof hx === 'string' ? hx : location.hash, [h0, sub] = HX.slice(1).split('/'), h = PUB ? 'guest' : h0 === 'guest' ? 'home' : msDenied(h0) ? 'home' : h0 === 'users' && document.documentElement.dataset.role !== 'owner' ? 'home' : h0 === 'ict' && !document.documentElement.dataset.ict ? 'home' : !h0 && window.MS_ACCT && window.MS_ACCT.home === 'mosha' && !msDenied('mosha') ? 'mosha' : !h0 && document.documentElement.dataset.ict && document.documentElement.dataset.role === 'reviewer' ? 'ict' : h0, v0 = VIEWS.includes(h) ? h : 'home', v = PUB ? 'guest' : !msDenied(v0) ? v0 : !msDenied('home') ? 'home' : !msDenied('charts') ? 'charts' : 'profile';
     if (v === 'charts') { location.replace('/pro'); return; }   // a seat with the charts and no Home (5 Dec 2026: the charts are X Charts)
     // a view this account may not open (a viewer or a guest on #mosha, #ict, …) is shown as another one: the address says which
@@ -5455,7 +5461,8 @@ function msNextSetup(bars, A) {
       set('h-sbar', sessTimeline());
       const now = Date.now() / 1000, nx = NEWS.filter((x) => x.rel && x.t > now - 900).slice(0, 2);
       set('h-news', nx.length ? nx.map((x) => `${esc(x.cur)} ${esc(x.title)} · <b>${x.t > now ? 'in ' + dur(x.t - now) : 'just out'}</b>`).join('<br>') : 'No high-impact news this week.');
-      if (COUNCIL.trades) { const cl = sysTrades().filter((x) => !x.shadow && (x.status === 'win' || x.status === 'loss' || x.status === 'be')), cr = cl.reduce((a, x) => a + x.R, 0); const sp = fwdSplit(cl); set('h-council', cl.length ? `${sp.fwd.n ? rTxt(sp.fwd.R) : '—'} <small>${sp.fwd.n} forward paper trade${sp.fwd.n === 1 ? '' : 's'}${sp.rp.n ? ` · backtest replay ${rTxt(sp.rp.R, 1)} over ${sp.rp.n}` : ''}</small>` : `${COUNCIL.trades.filter((x) => !x.shadow && (x.status === 'open' || x.status === 'pending')).length} open trades`); }
+      if (window.MS_OBS_CLOSED) { const O = window.MS_OBS_CLOSED, r = O.reduce((a, x) => a + x.R, 0); set('h-council', O.length ? `${rTxt(r)} <small>${O.length} closed paper trade${O.length === 1 ? '' : 's'}, before costs</small>` : 'No closed trade yet'); }
+      else if (COUNCIL.trades) { const cl = sysTrades().filter((x) => !x.shadow && (x.status === 'win' || x.status === 'loss' || x.status === 'be')), cr = cl.reduce((a, x) => a + x.R, 0); const sp = fwdSplit(cl); set('h-council', cl.length ? `${sp.fwd.n ? rTxt(sp.fwd.R) : '—'} <small>${sp.fwd.n} forward paper trade${sp.fwd.n === 1 ? '' : 's'}${sp.rp.n ? ` · backtest replay ${rTxt(sp.rp.R, 1)} over ${sp.rp.n}` : ''}</small>` : `${COUNCIL.trades.filter((x) => !x.shadow && (x.status === 'open' || x.status === 'pending')).length} open trades`); }
       if (G.bt) set('h-bt', `${G.bt.wr == null ? '—' : Math.round(G.bt.wr * 100) + '%'} win · ${G.bt.R >= 0 ? '+' : ''}${(+G.bt.R).toFixed(1)}R${G.bt.at ? ` <small>${new Date(G.bt.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small>` : ''}`);
       const warn = document.getElementById('ms-news-warn'), hw = document.getElementById('h-warn');
       if (warn && hw) { if (hw.hidden !== warn.hidden) hw.hidden = warn.hidden; set('h-warn', warn.innerHTML); }

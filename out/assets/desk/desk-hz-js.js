@@ -84,7 +84,7 @@
       if (one && isFinite(+x.stop)) pills.push('Stop ' + px(x.stop, d)); if (one && isFinite(tg) && tg > 0) pills.push('Target ' + px(tg, d)); if (plan > 0 && typeof g.fl === 'number' && g.fl > 0) pills.push(Math.round(Math.min(1, g.fl / plan) * 100) + '% of the way');
       if (!one) pills.push('Each with its own stop');
       return '<a class="hz-t" href="' + (x.obs ? '#obsidian' : '#trade/' + encodeURIComponent(g.id)) + '"><svg class="hz-sp" data-m="' + esc(x.market) + '" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"></svg>'
-        + '<span class="hz-top"><span class="hz-side">' + (x.side === 'sell' ? 'Sell' : 'Buy') + '</span><span class="hz-tt"><b>' + esc(x.label) + '</b><small>' + (g.sh ? 'Shadow record' : x.obs ? 'Obsidian' : 'Our trade') + (g.n > 1 ? ', ' + g.n + ' entries' : since(x)) + '</small></span>'
+        + '<span class="hz-top"><span class="hz-side">' + (x.side === 'sell' ? 'Sell' : 'Buy') + '</span><span class="hz-tt"><b>' + esc(x.label) + '</b><small>' + (g.sh ? 'Shadow record' : x.obs ? 'Obsidian' + ((window.MS_PERMS || {}).obsidianX ? ' X' : '') : 'Our trade') + (g.n > 1 ? ', ' + g.n + ' entries' : since(x)) + '</small></span>'
         + (g.fl == null ? '<span class="hz-r hz-w">waiting</span>' : '<span class="hz-r ' + (g.fl > 0.004 ? 'pos' : g.fl < -0.004 ? 'neg' : '') + '">' + P.rT(g.fl) + '</span>') + '</span>'
         + '<span class="hz-b">' + pills.map(function (t) { return '<i>' + esc(t) + '</i>'; }).join('') + '</span></a>'; }).join('');
     spark(box);
@@ -108,7 +108,7 @@
   var sw = document.querySelector('header nav.hdr-sw'), desk = sw && sw.firstElementChild;
   if (sw && desk && !sw.querySelector('.hz-v')) {
     desk.classList.add('hz-desk');
-    [['home', '#home', 'Home', ''], ['charts', '/pro', 'Charts', ''], ['obsidian', '#obsidian', 'Obsidian', ''], ['council', '#council', 'Council', 'obs-not'], ['journal', '#journal', 'Journal', 'adm'], ['desks', '#ict', 'Desks', 'dsk'], ['users', '#users', 'Users', 'adm own']].forEach(function (v) {
+    [['home', '#home', 'Home', ''], ['charts', '/pro', 'Charts', ''], ['obsidian', '#obsidian', 'Obsidian' + ((window.MS_PERMS || {}).obsidianX ? ' X' : ''), ''], ['journal', '#journal', 'Journal', 'adm'], ['desks', '#ict', 'Desks', 'dsk'], ['users', '#users', 'Users', 'adm own']].forEach(function (v) {
       var a = document.createElement('a'); a.href = v[1]; a.className = ('hz-v ' + v[3]).trim(); a.dataset.hz = v[0]; if (v[0] === 'desks') { a.setAttribute('data-desks', ''); a.id = 'hz-nav-desks'; a.title = 'The desks: ICT, Mosha, Engulfing, MSNR'; } a.innerHTML = '<span>' + v[2] + '</span>'; sw.insertBefore(a, desk); });
     // 4 Dec 2026: a thin line between the Desk's own views and the other pages (Equinox, Macro, ChronosTrade, Live, Profile)
     var sep = document.createElement('span'); sep.className = 'hz-sep'; sep.setAttribute('aria-hidden', 'true'); sw.insertBefore(sep, desk);
@@ -129,7 +129,7 @@
     wk = document.createElement('h1'); wk.className = 'hs-a'; wk.id = 'hz-wk'; h1.parentNode.insertBefore(wk, h1.nextSibling);
     // HZ_ALT (6 Dec 2026): the other period in one line under the answer, so today and the week read at one glance
     var alt = document.createElement('p'); alt.className = 'hz-alt'; alt.id = 'hz-alt'; alt.setAttribute('aria-live', 'polite'); wk.parentNode.insertBefore(alt, wk.nextSibling);
-    var mg = document.createElement('div'); mg.className = 'hz-msg'; mg.innerHTML = '<span class="hz-av" aria-hidden="true"></span><div class="hz-mh"><b>Council</b><span class="hz-dn adm" id="hz-dn" hidden></span></div><div class="hz-mb"><p class="hz-mt" id="hz-mt"></p></div>';
+    var mg = document.createElement('div'); mg.className = 'hz-msg'; mg.innerHTML = '<span class="hz-av" aria-hidden="true"></span><div class="hz-mh"><b>' + ((window.MS_PERMS || {}).obsidianX ? 'Obsidian X' : 'Obsidian') + '</b><span class="hz-dn adm" id="hz-dn" hidden></span></div><div class="hz-mb"><p class="hz-mt" id="hz-mt"></p></div>';
     wk.parentNode.insertBefore(mg, $('hz-alt') ? $('hz-alt').nextSibling : wk.nextSibling);
     var mh = mg.querySelector('.hz-mh'), mb = mg.querySelector('.hz-mb'); if ($('hs-date')) mh.appendChild($('hs-date')); ['hs-s', 'hs-fwd', 'hs-pp'].forEach(function (id) { var e = $(id); if (e) mb.appendChild(e); });
     var per = function () { [].forEach.call(tg0.querySelectorAll('button'), function (o) { o.setAttribute('aria-pressed', String(o.dataset.p === PER)); }); h1.hidden = PER === 'w'; wk.hidden = PER !== 'w'; week(); };
