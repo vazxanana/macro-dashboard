@@ -137,6 +137,7 @@
     return out;
   }
   // the editor: a dialog of its own (name, language, the code, an example, Check, Save)
+  const K = () => window.PineKeep || null; let keepT = 0;
   let dlg = null, lastDraft = null, ED = { id: null, lang: 'pine', bars: [], done: null };
   const desk = typeof matchMedia==='function' ? matchMedia('(min-width: 1000px) and (pointer: fine)') : null;
   const barsOf = () => typeof ED.bars === 'function' ? ED.bars() : ED.bars;
@@ -146,10 +147,11 @@
     dlg = document.createElement('dialog'); dlg.className = 'cp-sc'; dlg.setAttribute('aria-labelledby', 'cp-sc-h');
     dlg.innerHTML = `<form method="dialog" class="cp-sc-c"><div class="cp-sc-top"><div><small>Pine workspace</small><h3 id="cp-sc-h">Pine Editor</h3></div><button type="button" class="x" data-sc="x" aria-label="Close">×</button></div>
       <label class="nm">Script title<input id="cp-sc-name" maxlength="40" placeholder="My indicator"></label>
-      <div class="lrow"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine Script</button><button type="button" data-lang="mql" aria-pressed="false">MetaTrader (MQL4 / MQL5)</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><span class="exs"><button type="button" class="ex" data-sc="ex">Load an example</button><button type="button" class="ex" data-sc="exs">Strategy example</button></span></div>
+      <div class="lrow"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine Script</button><button type="button" data-lang="mql" aria-pressed="false">MetaTrader (MQL4 / MQL5)</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><span class="exs"><button type="button" class="ex" data-sc="ex">Load an example</button><button type="button" class="ex" data-sc="exs">Strategy example</button><button type="button" class="ex" data-sc="history" aria-expanded="false" aria-controls="cp-sc-history">History</button></span></div>
       <div class="sc-top-actions"><button type="button" data-sc="save">Save</button><button type="button" data-sc="add" class="pri">Add to chart</button><button type="button" data-sc="publish">Publish script</button><button type="button" data-sc="console" aria-expanded="false" aria-controls="cp-sc-console">Console</button><button type="button" data-sc="find" title="Ctrl+F">Find</button></div>
       <section class="sc-publish" hidden aria-label="Script publishing"><strong>Publish script</strong><p data-sc-publish-info></p><label data-sc-consent><input type="checkbox"> I understand that anyone with the link can read and copy this code. Revoking the link cannot recall copies.</label><div class="sc-publish-actions"><button type="button" data-sc="publish-now" class="pri" disabled>Publish unlisted</button><button type="button" data-sc="publisher-close">Back to editor</button></div><div class="sc-published" hidden><label>My unlisted links<select data-sc-publications aria-label="My unlisted links"><option value="">No links loaded</option></select></label><p data-sc-list-status role="status"></p><input data-sc-publish-link type="url" aria-label="Published script link" readonly hidden><div class="sc-publish-actions"><button type="button" data-sc="copy-link" hidden>Copy link</button><button type="button" data-sc="revoke" hidden>Revoke selected link</button><button type="button" data-sc="refresh-links">Refresh links</button></div></div><p data-sc-publish-result role="status"></p></section>
       <div class="code"><pre class="gut" aria-hidden="true"></pre><textarea id="cp-sc-code" rows="14" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code" placeholder="//@version=5\nindicator(&quot;My line&quot;, overlay=true)\nplot(ta.ema(close, 20))"></textarea></div>
+      <section class="sc-history" id="cp-sc-history" aria-label="Earlier versions" hidden></section>
       <p class="msg" id="cp-sc-msg" role="status" aria-live="polite"></p>
       <section id="cp-sc-console" class="sc-console" aria-label="Pine Console" hidden><strong>Last Pine compatibility check</strong><p data-sc-diagnostic style="white-space:pre-line"></p><div class="sc-fix"><button class="go" type="button" data-sc="go" hidden></button><button type="button" data-sc="repair" hidden>Fix with AI</button></div><p data-sc-repair-status role="status"></p><textarea aria-label="AI repair preview" data-sc-repair-preview rows="10" readonly spellcheck="false" hidden></textarea><div data-sc-repair-actions hidden><button type="button" data-sc="apply-repair">Use proposed draft</button><button type="button" data-sc="discard-repair">Discard proposal</button></div><button type="button" data-sc="undo-repair" hidden>Restore original source</button></section>
       <div class="sc-status"><span data-sc-state></span><span data-sc-cursor></span></div>
@@ -169,6 +171,7 @@
       if (!dlg.open) return;
       resetRepair();
       lastDraft = {id:ED.id,lang:ED.lang,name:$('#cp-sc-name').value,code:$('#cp-sc-code').value,dirty:!!ED.dirty};
+      clearTimeout(keepT); keepDraft();
       dlg.close();
       $('#cp-sc-code').blur(); document.getElementById('cp-b-pine')?.setAttribute('aria-expanded','false');
       if(ED.anchor?.isConnected&&!ED.anchor.hidden) ED.anchor.focus();
@@ -291,7 +294,20 @@
       $('[data-sc-cursor]').textContent = 'Ln '+before.split('\n').length+', Col '+(pos-before.lastIndexOf('\n'))+'  ·  '+(ED.lang==='pine'?'Pine Script':ED.lang==='python'?'Python':'MetaTrader');
       $('[data-sc-state]').textContent=(ED.dirty?'Unsaved changes':ED.id?'Saved locally':'New draft')+'  ·  Private';
     }
-    const change = () => { ED.dirty = true; msg(''); diagnostic(''); updateCursor(); };
+    const change = () => { ED.dirty = true; msg(''); diagnostic(''); updateCursor(); clearTimeout(keepT); keepT = setTimeout(keepDraft, 600); };
+    // the unsaved code stays on this device until it is saved (assets/pine-keep.js); one offered and not taken yet is in the History
+    function keepDraft() { if (!K() || !ED.dirty) return; void K().draft(who, 'charts|' + (ED.id || 'new'), { s: ED.id || 'new', name: $('#cp-sc-name').value.trim(), lang: ED.lang, code: $('#cp-sc-code').value }); }
+    addEventListener('pagehide', () => { if (dlg.open) keepDraft(); });
+    // puts kept code in the editor, as an unsaved change; what stood there unsaved goes into the History first
+    async function bring(v, id) { const now = $('#cp-sc-code').value; if (ED.dirty && now.trim() && now !== v.code) await K().keep(who, 'draft', { s: ED.id || 'new', name: $('#cp-sc-name').value.trim(), lang: ED.lang, code: now }); if (id !== undefined) ED.id = id; $('#cp-sc-code').value = v.code; if (v.name) $('#cp-sc-name').value = v.name; setLang(v.lang || 'pine'); change(); gut(); msg('Brought back as an unsaved change. Save keeps it.'); showHistory(false); $('#cp-sc-code').focus(); }
+    dlg._offer = async (open, any) => { dlg.querySelector('.pine-kept')?.remove(); if (!K() || ED.dirty) return; const state = ED, d = any ? await K().lastDraft(who, 'charts|') : await K().readDraft(who, 'charts|' + (open || 'new')); if (!d || state !== ED || !dlg.open || d.code === $('#cp-sc-code').value) return; const live = d.s !== 'new' && get(d.s); if (live && live.code === d.code) { void K().draft(who, d.place, null); return; }
+      if (ED.dirty) { void K().keep(who, 'draft', d); return; } void K().keep(who, 'draft', d); K().notice($('.code'), d, (q) => bring(q, live ? d.s : null), () => { if (!ED.dirty) void K().draft(who, d.place, null); }); };
+    async function showHistory(on) { const el = $('.sc-history'), b = $('[data-sc=history]'); el.hidden = !on; b.setAttribute('aria-expanded', String(on)); if (!on) return; el.textContent = 'Reading…'; const state = ED, L = await K().list(who); if (state !== ED || el.hidden) return;
+      const now = $('#cp-sc-code').value, s = ED.id || 'new', live = new Set(list().map((q) => q.id)), KIND = { save: 'Saved', draft: 'Not saved', deleted: 'Deleted' }, seen = new Set(), gone = L.filter((v) => v.s !== 'new' && !live.has(v.s) && !seen.has(v.s) && seen.add(v.s)), mine = L.filter((v) => v.s === s);
+      const row = (v, del) => { const d = K().delta(now, v.code), n = v.code.split('\n').length; return `<li><span>${esc(del ? v.name || 'Untitled script' : KIND[v.kind] + ' ' + K().when(v.at))}<small>${del ? 'Deleted ' + K().when(v.at) + ', ' : ''}${n} line${n === 1 ? '' : 's'}${del ? '' : v.code === now ? ', the same as the editor' : `, ${d.add} added and ${d.cut} removed against the editor`}</small></span>${!del && v.code === now ? '' : `<button type="button" data-hb="${v.key}">Bring back</button>`}${del ? `<button type="button" data-hx="${esc(v.s)}">Delete for good</button>` : ''}</li>`; };
+      el.innerHTML = `<h4>Versions of this script</h4>${mine.length ? `<ul>${mine.map((v) => row(v)).join('')}</ul>` : '<p>None yet: each save from now on is kept here.</p>'}${gone.length ? `<h4>Deleted scripts</h4><ul>${gone.map((v) => row(v, true)).join('')}</ul>` : ''}<p>The last ${K().EACH} of each script, on this device only. A deleted script stays 30 days.</p>`;
+      el.onclick = (e) => { const x = e.target.closest('button'); if (!x) return; if (x.dataset.hx) { void K().forget(who, x.dataset.hx).then(() => showHistory(true)); return; } const v = L.find((q) => String(q.key) === x.dataset.hb); if (v) void bring(v, live.has(v.s) ? undefined : null); }; }
+    if (K()) $('[data-sc=history]').addEventListener('click', () => void showHistory($('.sc-history').hidden)); else $('[data-sc=history]').hidden = true; dlg._history = showHistory;
     dlg._cursor=updateCursor;
     ['select','keyup','click'].forEach(ev=>$('#cp-sc-code').addEventListener(ev,updateCursor));
     $('#cp-sc-name').addEventListener('input',change);
@@ -491,9 +507,11 @@
       const L=list().slice(),id=ED.id||'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k=L.findIndex(x=>x.id===id);
       if(k<0&&L.length>=MAX){msg('Script library full. Delete one first.',true);return;}
       const title=code.match(/\b(?:strategy|indicator|study)\s*\(\s*["']([^"']+)["']/);
+      const before=L[k];
       const rec={id,name:(inputName||r?.name||title?.[1]||'Untitled script').slice(0,40),lang,code,osc:r?(!r.overlay&&Boolean(!r.strategy||r.plots.some(p=>!p.hidden)||r.hlines.length||r.drawings?.length)):L[k]?.osc||false,at:Date.now(),sourceOnly:!r};
       if(k>=0)L[k]=rec;else L.push(rec);
       if(!save(L,true)){msg('The browser could not save this script. Your draft is still open. Use Download source before closing the page.',true);return;}
+      if(K()){const from='charts|'+(ED.id||'new');clearTimeout(keepT);dlg.querySelector('.pine-kept')?.remove();void (async()=>{if(before&&before.code!==code)await K().keep(who,'save',{...before,s:id});await K().keep(who,'save',{...rec,s:id});await K().draft(who,from,null);if(!$('.sc-history').hidden)await showHistory(true);})();}
       ED.id=id; ED.dirty=false; updateCursor(); $('#cp-sc-name').value=rec.name;
       if(!add){msg('Saved privately on this device. Compatibility not checked.');return;}
       if(ED.done?.(rec)===false){msg('Script saved, but there is no room on the chart.',true);return;}
@@ -532,8 +550,9 @@
     document.getElementById('cp-b-pine')?.setAttribute('aria-expanded','true');
     dlg._open(); dlg._fit(); dlg._gut.k='';dlg._gut();dlg._cursor();
     if (!matchMedia('(pointer: coarse)').matches) textarea.focus();
+    void dlg._history(false); void dlg._offer(ED.id, !id && options.retain && !q);
   }
-  function del(id) { save(list().filter((x) => x.id !== id)); }
+  function del(id) { const q = get(id); if (q && K()) void K().keep(who, 'deleted', { ...q, s: id, at: Date.now() }).then(() => K().draft(who, 'charts|' + id, null)); save(list().filter((x) => x.id !== id)); }
   let viewer=null, openedHash='';
   async function viewPublication(){
     const match=/^#pine-published=([omf]\.[A-Za-z0-9_-]{24}\.[A-Za-z0-9_-]{22})$/.exec(location.hash);

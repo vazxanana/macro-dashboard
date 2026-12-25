@@ -493,6 +493,8 @@
     return { op: 'script', s: x.sid, name: sc.name, k: m.k, tf: m.tf, w: (S.sal || []).filter((q) => q.s === x.sid && q.k === m.k && q.tf === m.tf).map((q) => q.w).slice(0, 12), h: window.CPSA.mark(v), ...v }; }
   const farSend = async (body) => { FAR = await window.MXPush.scripts(body); return FAR; };
   async function farLoad() { if (GUEST || VT || !ACCT_U || !window.MXPush) return; try { await farSend(); } catch (e) { /* the panel leaves the switch out */ } }
+  // a deleted script is not watched any more, and the site's copy goes with it
+  async function farGone(sid) { if (!FAR) await farLoad(); for (const r of FAR ? FAR.scripts.filter((x) => x.s === sid) : []) await farSend({ op: 'script-off', id: r.id }).catch((e) => note(e.message)); }
   // sent when it differs from what the site has; the same version is not tried twice
   function farCheck(c) { if (!FAR || !FAR.scripts.length) return; const m = S.cells[c.i], now = Date.now(); if (now - farT < 3000 || !FAR.scripts.some((r) => r.k === m.k && r.tf === m.tf)) return; farT = now;
     for (const r of FAR.scripts) { if (r.k !== m.k || r.tf !== m.tf) continue; const x = S.ind.find((y) => y.sid === r.s); if (!x || !farOk(x, m)) continue; const b = farBody(c, x), sig = b.h + b.w.join('|'); if (!b.w.length || (b.h === r.h && b.w.join('|') === r.w.join('|')) || farOff[r.id] === sig) continue; farOff[r.id] = sig; farSend(b).catch((e) => note(e.message)); return; } }
@@ -1178,7 +1180,7 @@
         const error = window.CPS.error(B,q.id,null,tfOf(CELLS[S.act]).sec,chartPineContext(CELLS[S.act]));
         if (error) note(error); else scShow(q);
       } }
-      else if (dl) { const q = window.CPS.get(dl.dataset.scdel); if (q && (window.msConfirm ? await window.msConfirm(`Delete "${q.name}"? Its code is removed from this device.`, { title: 'Delete this indicator', ok: 'Delete', danger: true }) : confirm(`Delete "${q.name}"?`))) { window.CPS.del(q.id); S.ind = S.ind.filter((x) => x.sid !== q.id); apply(); paint(); } }
+      else if (dl) { const q = window.CPS.get(dl.dataset.scdel); if (q && (window.msConfirm ? await window.msConfirm(`Delete "${q.name}"? ${window.PineKeep ? 'The Pine Editor\'s History keeps its code on this device for 30 days.' : 'Its code is removed from this device.'}`, { title: 'Delete this indicator', ok: 'Delete', danger: true }) : confirm(`Delete "${q.name}"?`))) { window.CPS.del(q.id); farGone(q.id); S.ind = S.ind.filter((x) => x.sid !== q.id); apply(); paint(); } }
       return true; };
     // a new one starts from the member's own default when there is one; "Reset settings" goes back to the indicator's own
     const fresh = (t) => (S.indDef[t] ? JSON.parse(JSON.stringify(S.indDef[t])) : { t, p: {} });

@@ -1383,6 +1383,7 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/astraea-pine-run-client.js"></script>
 <script src="/assets/cp-pine-draw.js"></script>
 <script src="/assets/pine-help.js"></script>
+<script src="/assets/pine-keep.js"></script>
 <script src="/assets/cp-pine-syntax.js"></script>
 <template id="pineRunWorkerAsset" data-worker-src="/assets/astraea-pine-run-worker.js"></template>
 <script src="/assets/cp-strategy.js"></script>
@@ -2313,6 +2314,7 @@ async function auditSignals(run,bars,options={}){
       if(!body.name.trim()||!body.source.trim()){message.textContent='Enter a name and Pine source first.';return;}
       if(update)Object.assign(body,editing);
       request(body,function(data){
+        if(window.pineSaved)window.pineSaved(body.source);
         list(data.scripts,data.id);fill(data.revisions);
         var r=rows[0];name.value=r.name;
         editing={id:data.id,expectedRevision:r.revision};
@@ -4605,7 +4607,7 @@ async function auditSignals(run,bars,options={}){
   function gate(me) {
     var u = me && me.account && me.account.u;
     if (u !== 'owner' && u !== 'macro' && u !== 'fred') { $('#gate').textContent = 'This page is for the owner, the macro account and Fred. Sign in with one of them to use Astraea.'; return false; }
-    $('#gate').hidden = true; $('#app').hidden = false; $('#tab-saturn-library').hidden=u!=='owner'; personalKeyPanel.hidden=false; $('#aiProviderReadinessPanel').hidden=u!=='owner'; return true;
+    $('#gate').hidden = true; $('#app').hidden = false; $('#tab-saturn-library').hidden=u!=='owner'; personalKeyPanel.hidden=false; keepPine(u); $('#aiProviderReadinessPanel').hidden=u!=='owner'; return true;
   }
   if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
   fill(); axisChoices(); pfFill(); updateContext();
@@ -4645,6 +4647,19 @@ async function auditSignals(run,bars,options={}){
     var digits=String(lines).length;
     pineGutter.parentElement.style.gridTemplateColumns=digits>=5?(digits*8+16)+'px minmax(0,1fr)':'';
     sizePineGutter();
+  }
+  // code typed here and not saved stays on this device (assets/pine-keep.js): offered after a reload, or when an example or a file took its place
+  function keepPine(who){
+    var K=window.PineKeep,box=null,typed=null,timer=0;if(!K||keepPine.on)return;keepPine.on=true;
+    function store(){clearTimeout(timer);if(typed)void K.draft(who,'astraea',typed);}
+    function offer(d){if(box)box.remove();box=K.notice(pineEditor.closest('.editor-shell'),d,function(q){box=null;setPine(q.code);typed={name:'',lang:'pine',code:q.code};store();},function(){box=null;if(!typed)void K.draft(who,'astraea',null);});}
+    pineEditor.addEventListener('input',function(e){
+      if(e instanceof CustomEvent){if(typed&&typed.code!==pineEditor.value){store();offer({...typed,at:typed.at||Date.now()});typed=null;}return;}
+      typed={name:'',lang:'pine',code:pineEditor.value,at:Date.now()};clearTimeout(timer);timer=setTimeout(store,600);
+    });
+    addEventListener('pagehide',store);
+    window.pineSaved=function(source){if(typed&&typed.code===source){clearTimeout(timer);typed=null;void K.draft(who,'astraea',null);}};
+    void K.readDraft(who,'astraea').then(function(d){if(d&&!typed&&d.code!==pineEditor.value)offer(d);});
   }
   if(pineHelp)$('#pineFind').onclick=function(){pineHelp.find();};else $('#pineFind').hidden=true;
   function paintPineCode(){if(window.CPPineSyntax&&pineEditor.clientWidth)window.CPPineSyntax.sync(pineEditor,true,true);}

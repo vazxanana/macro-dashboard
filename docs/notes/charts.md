@@ -2363,6 +2363,12 @@ Browser check: `scripts/audit/pine-help.cjs`.
 - **Colours on Astraea**: as in X Charts, on a dark ground in every look, up to 20,000 characters (longer code stays plain). Its looks colour every field with `!important`, so `sync(…, place)` clears the field's own ink inline.
 - Checks: `tests/pine-help.test.cjs`, audit `scripts/audit/pine-help.cjs` (both editors).
 
+**Part 15: a script is not lost** (25 Dec 2026, owner: "Keep improving"). `assets/pine-keep.js`, on this device only (IndexedDB `aureum-pine`, apart for each member; nothing is sent).
+- **Unsaved code**: a reload used to lose it in both editors. It is kept while typing (600 ms after the last key) and offered at the next opening: "Bring it back" or "Discard". On Astraea also when an example, a file or a library script took its place.
+- **History** in the X Charts editor: the last 20 saves of each script with the lines added and removed against the editor; "Bring back" is an unsaved change until Save. Deleted scripts stay there 30 days ("Delete for good" removes them at once). At most 200 versions a member.
+- A script deleted in X Charts is also taken off the site's watch list with its copy there (part 13).
+- Checks: `tests/pine-keep.test.cjs`, audit `scripts/audit/pine-keep.cjs`.
+
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
 - **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).
