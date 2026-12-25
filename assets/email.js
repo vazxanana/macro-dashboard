@@ -22,7 +22,7 @@
     var r = null, j = null; try { r = await fetch('/api/email', { credentials: 'same-origin', cache: 'no-store' }); j = await r.json(); } catch (e) {}
     if (r && r.status === 401) { signIn(); return; }
     if (!r || !r.ok || !j) { $('from').textContent = r && r.status === 403 ? 'This page is for people with an address at Aureum Desk. Your account has none.' : 'The page cannot be reached now. Load it again in a moment.'; return; }
-    $('from').textContent = 'It is sent from ' + j.from + '. Answers come to your inbox.'; $('w').hidden = false; $('name').value = store('localStorage', function (s) { return s.getItem('email-name'); }) || '';
+    $('from').textContent = 'It is sent from ' + j.from + '. Answers are forwarded to your own inbox.'; $('w').hidden = false; $('name').value = store('localStorage', function (s) { return s.getItem('email-name'); }) || '';
     var d = store('sessionStorage', function (s) { return JSON.parse(s.getItem('email-draft') || 'null'); }) || {}; KEYS.forEach(function (k) { if (typeof d[k] === 'string') $(k).value = d[k]; });
     if (!j.ready) { $('go').disabled = true; say('Email cannot be sent from this site now.', true); }
   })();

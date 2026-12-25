@@ -1313,6 +1313,19 @@ border: 1px solid color-mix(in srgb, var(--au-accent, #9db4d3) 35%, transparent)
 
 #v-profile .pf-side, #v-profile .pf-main { grid-template-columns: minmax(0, 1fr); }
 #v-profile .pf-hero { min-width: 0; }
+
+#v-profile .pf-hero { flex-wrap: wrap; overflow: hidden; padding: 0 20px 18px; margin-bottom: 24px; }
+#v-profile .pf-ban { position: relative; flex: 0 0 calc(100% + 40px); height: clamp(120px, 17vw, 220px); margin: 0 -20px; background: linear-gradient(120deg, color-mix(in srgb, var(--au-accent, #9db4d3) 55%, var(--au-surface-2, #20242c)), color-mix(in srgb, var(--au-accent, #9db4d3) 12%, var(--au-surface-2, #20242c))) center / cover no-repeat; }
+#v-profile .pf-ban-a { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 8px; }
+#v-profile .pf-ban-a button { min-height: 44px; padding: 0 16px; border: 1px solid rgba(255,255,255,.28); border-radius: 12px; background: rgba(16,19,25,.82); color: #fff; font: 600 14px var(--sans); cursor: pointer; }
+#v-profile .pf-ban-a button:hover { background: rgba(16,19,25,.95); } #v-profile .pf-ban-a button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#v-profile .pf-ban-a button:disabled { opacity: .7; cursor: progress; }
+#v-profile .pf-hero .me-av { position: relative; width: 92px; height: 92px; margin-top: -46px; align-self: flex-start; }
+#v-profile .pf-hero-t { flex: 1 1 0; }
+@media (max-width: 600px) {   
+#v-profile .pf-hero-t { order: 3; flex: 0 0 100%; } #v-profile #ms-pf-photo2 { margin-left: auto; }
+#v-profile .pf-ban-a { top: 10px; bottom: auto; right: 10px; }
+}
 #v-profile .pf-hero-t b { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 #v-profile .pf-hero-t small, #v-profile .pf-tx small, #v-profile .pf-tx b { overflow-wrap: anywhere; }
 

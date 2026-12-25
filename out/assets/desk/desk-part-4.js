@@ -146,7 +146,8 @@
     cp('ms-me-av2', 'ms-pf-av'); cp('ms-me-name2', 'ms-pf-name'); cp('ms-me-role', 'ms-pf-role'); cp('ms-me-today', 'ms-pf-today');
     { const pu = document.getElementById('ms-pf-user'), A0 = window.MS_ACCT; if (pu) { const un = A0 && A0.u ? (A0.u === 'owner' ? 'owner' : A0.u) : ''; pu.textContent = un ? 'Username: ' + un + ' · you sign in with it or your email' : ''; pu.hidden = !un; } }   // 18 Nov 2026: usernames sign in
     ['photo', 'rename'].forEach((k) => { const b = $('ms-pf-' + k); if (b) b.hidden = !$('ms-me-' + k); });
-    if ($('ms-pf-edit')) $('ms-pf-edit').hidden = !$('ms-me-rename');
+    if ($('ms-pf-edit')) $('ms-pf-edit').hidden = !$('ms-me-rename'); if ($('ms-pf-photo2')) $('ms-pf-photo2').hidden = !$('ms-me-photo');
+    if (window.msPfMore) window.msPfMore();   // the banner and the email form (assets/profile-more.js)
     pfSync();
     load(true);
     mcpCard();
@@ -183,7 +184,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     const b = $('ms-me-ct'); if (b) b.addEventListener('click', () => { const me = $('ms-me'); if (me) me.open = false; location.hash = '#profile'; setTimeout(() => window.msProfileCard && msProfileCard('ms-pf-acct'), 80); });
     const pl = $('ms-me-profile'); if (pl) pl.addEventListener('click', () => { const me = $('ms-me'); if (me) me.open = false; });
-    ['photo', 'rename', 'edit'].forEach((k) => { const b2 = $('ms-pf-' + k); if (b2) b2.addEventListener('click', () => { const src = $('ms-me-' + (k === 'edit' ? 'rename' : k)); if (src) src.click(); setTimeout(() => window.msProfile && msProfile(), 400); }); });
+    ['photo', 'photo2', 'rename', 'edit'].forEach((k) => { const b2 = $('ms-pf-' + k); if (b2) b2.addEventListener('click', () => { const src = $('ms-me-' + (k === 'edit' ? 'rename' : k === 'photo2' ? 'photo' : k)); if (src) src.click(); setTimeout(() => window.msProfile && msProfile(), 400); }); });
     // the site's colour (Haze look): kept on this device, read before the first paint by the tag scripts/pwa.mjs adds
     { const box = $('ms-pf-tint'), H = document.documentElement, mark = () => box && box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String((H.dataset.tint || 'sage') === b.dataset.tint)));
       // the second theme (22 Dec 2026): assets/mx-look.js keeps the choice and loads the page again
@@ -205,7 +206,7 @@
         const j = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: sh.length - 1 }[e.key]; if (j == null) return;
         e.preventDefault(); const t = sh[(j + sh.length) % sh.length]; pfTab(t.dataset.pfTab, true); }); } }
     // the sections follow their cards: the owner's cards and the connector open later, by their own scripts
-    if (typeof MutationObserver === 'function') ['ms-pf-acct', 'ms-pf-pw', 'ms-pf-pk', 'ms-pf-push', 'ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-dset', 'ms-pf-ai', 'ms-pf-tl', 'ms-pf-obb', 'ms-pf-photo', 'ms-pf-rename'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
+    if (typeof MutationObserver === 'function') ['ms-pf-acct', 'ms-pf-pw', 'ms-pf-pk', 'ms-pf-push', 'ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-dset', 'ms-pf-ai', 'ms-pf-tl', 'ms-pf-obb', 'ms-pf-photo', 'ms-pf-rename', 'ms-pf-mail'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
     new MutationObserver(pfSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-role'] });
     pfSync();
     // the router may have shown the profile before this module was ready (a direct #profile load): render it now
