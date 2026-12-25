@@ -10,7 +10,9 @@
   (function () { try { if (!matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) > 600) return;
     var full = true, m = document.querySelector('meta[name="viewport"]'), fit = m.content, o = screen.orientation; try { full = localStorage.getItem('cp-phone') !== '1'; } catch (e) {}
     document.documentElement.dataset.pview = full ? 'full' : 'phone'; if (!full) return;
-    var set = function () { m.content = (o && o.type ? /^portrait/.test(o.type) : matchMedia('(orientation: portrait)').matches) ? 'width=760, viewport-fit=cover' : fit; };
+    var R = document.documentElement, z = 760 / Math.min(screen.width, screen.height);   /* --pz: how much smaller than real size the 760 px page is drawn; html[data-pup] sizes what a finger touches by it */
+    if (R.style) R.style.setProperty('--pz', z.toFixed(3));
+    var set = function () { var up = o && o.type ? /^portrait/.test(o.type) : matchMedia('(orientation: portrait)').matches; m.content = up ? 'width=760, viewport-fit=cover' : fit; if (up) R.dataset.pup = '1'; else delete R.dataset.pup; };
     set(); if (o && o.addEventListener) o.addEventListener('change', set); else window.addEventListener('orientationchange', set); } catch (e) {} })();
 </script>
 <meta name="robots" content="noindex, nofollow">

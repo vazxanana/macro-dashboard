@@ -2437,7 +2437,7 @@ The rest of the owner's "do all" list.
 ## X Charts on a phone opens in the full view (24 Dec 2026, owner's screenshot of the browser's "Desktop site": "I prefer like this instead the one we have")
 - A touch screen no wider than 600 px on its short side, held upright, gets the page 760 px wide (the viewport tag, set in the head of `charts-pro.html` before the styles), so the toolbar, the
   drawing rail and the bottom bar show for guests and members alike. On its side the page fits by itself as before. A tablet or a computer is untouched.
-- The price of it: text and buttons are about half the size of the phone view's. So **More, "Phone view"** goes back, and there **More, "Full view"** returns. Kept on the device
+- The price of it was that text and buttons were about half the size of the phone view's (mended 25 Dec, below). So **More, "Phone view"** goes back, and there **More, "Full view"** returns. Kept on the device
   (localStorage `cp-phone` = `1` for the phone view); the choice loads the page again. `html[data-pview]` says which.
 - In the full view: the watchlist starts closed and closes after a pick, six timeframes stand beside the market when none are starred, and the chat button is not drawn.
 - Checks: `scripts/audit/charts-pro-full-view.cjs`. The older phone checks keep testing the phone view through `scripts/audit/phone-view.cjs`. Not checked on a real phone.
@@ -2446,3 +2446,12 @@ The rest of the owner's "do all" list.
 The owner chose the name ("rename X Charts"). Everything a reader sees says X Charts: the page, its title and link previews, the installed app, the header link's tip, the companion,
 the emails and messages. Unchanged on purpose: the address `/pro` (links, saved layouts, installed apps), the file names (`charts-pro.*`, `cp-*`), the stored keys, and the older
 notes, which keep the name of their day. The companion still understands "open Charts Pro". An app that is already installed shows the new name once the device refreshes it.
+
+## The full view at a finger's size, and the drawing tools in order (25 Dec 2026, owner: "more phone compatible but keep the quality", "list the tools organised", "ideas from tradingview")
+- The page stays 760 px wide, so the chart keeps its detail. `charts-pro.html` writes how small that is drawn (`--pz` = 760 / the phone's width) and marks the page `html[data-pup]` while it is upright. Under that mark `charts-pro.css` enlarges only what is read or touched with CSS `zoom`; the chart itself is never zoomed, because a zoomed canvas blurs and reads touches in the wrong place. Its numbers are written larger instead (`UP()` in `charts-pro.js`).
+- A media query alone will not do for this: some phones are 760 px wide on their side.
+- Before and after on an iPhone 13, in the phone's own pixels: a drawing tool 17, now 35 to 40; a toolbar button 23 high, now 36.
+- The rail holds All tools, the cursor and the seven families (as on a computer), not 61 loose tools. A family opens the sheet at that family. Tablets and a phone on its side get the families too, as flyouts.
+- One sheet for the full view and the phone view's Draw tab: a search (it also knows words like "buy" and "golden"), a tab for each family, the starred tools and the last six used (`cp-dr-last`, this device only).
+- Every menu is a sheet from the bottom with the page shaded; two or three charts stand above one another; the drawing layer's own bars are pinned by CSS because they place themselves in the small page's pixels. A finger's reach on a drawing grows by `upZ()` in `ms-draw.js`.
+- Not tried on a real iPhone: Safari draws `zoom` by its own rules, and the audit runs in Chromium.

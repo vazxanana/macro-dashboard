@@ -624,13 +624,13 @@
       else if (g.type === 'r') { x.fillStyle = fcol + '22'; const rx = Math.min(g.x1, g.x2), ry = Math.min(g.y1, g.y2), rw = Math.abs(g.x2 - g.x1), rh = Math.abs(g.y2 - g.y1); x.fillRect(rx, ry, rw, rh); x.strokeRect(rx, ry, rw, rh); }
       else { x.beginPath(); x.moveTo(g.xs ?? g.x1, g.ys ?? g.y1); x.lineTo(g.xe ?? g.x2, g.ye ?? g.y2); x.stroke(); }
       x.setLineDash([]);
-      if (d.type === 'h' || d.type === 'hr') { const lab = cx.fmt(d.type === 'h' ? d.price : d.p1); x.font = '600 12px Inter, system-ui, sans-serif'; const tw = x.measureText(lab).width + 10; x.fillStyle = col; x.fillRect(W - tw - 2, g.y1 - 9, tw, 18); x.fillStyle = '#fff'; x.fillText(lab, W - tw + 3, g.y1 + 4); }
-      if (d.alert && (d.type === 'h' || d.type === 'hr' || d.type === 't')) { x.font = '600 12px Inter, system-ui, sans-serif'; const s = 'Alert', aw = x.measureText(s).width + 10, pw = d.type === 't' ? 0 : x.measureText(cx.fmt(d.type === 'h' ? d.price : d.p1)).width + 10;
+      if (d.type === 'h' || d.type === 'hr') { const lab = cx.fmt(d.type === 'h' ? d.price : d.p1); const z = upZ(); x.font = `600 ${12 * z}px Inter, system-ui, sans-serif`; const tw = x.measureText(lab).width + 10; x.fillStyle = col; x.fillRect(W - tw - 2, g.y1 - 9 * z, tw, 18 * z); x.fillStyle = '#fff'; x.fillText(lab, W - tw + 3, g.y1 + 4 * z); }
+      if (d.alert && (d.type === 'h' || d.type === 'hr' || d.type === 't')) { const z = upZ(); x.font = `600 ${12 * z}px Inter, system-ui, sans-serif`; const s = 'Alert', aw = x.measureText(s).width + 10, pw = d.type === 't' ? 0 : x.measureText(cx.fmt(d.type === 'h' ? d.price : d.p1)).width + 10;
         const ax = d.type === 't' ? Math.min(W - aw - 2, Math.max(g.x1, g.x2) + 6) : W - pw - aw - 6, ay = d.type === 't' ? (g.x2 >= g.x1 ? g.y2 : g.y1) : g.y1;
-        x.fillStyle = css('--panel') || '#fff'; x.fillRect(ax, ay - 9, aw, 18); x.strokeStyle = col; x.lineWidth = 1; x.strokeRect(ax + 0.5, ay - 8.5, aw - 1, 17); x.fillStyle = col; x.textBaseline = 'middle'; x.fillText(s, ax + 5, ay); x.textBaseline = 'alphabetic'; }
+        x.fillStyle = css('--panel') || '#fff'; x.fillRect(ax, ay - 9 * z, aw, 18 * z); x.strokeStyle = col; x.lineWidth = 1; x.strokeRect(ax + 0.5, ay - 9 * z + .5, aw - 1, 18 * z - 1); x.fillStyle = col; x.textBaseline = 'middle'; x.fillText(s, ax + 5, ay); x.textBaseline = 'alphabetic'; }
       if ((d.lbl || i === -1) && (d.type === 't' || d.type === 'r' || (i === -1 && (d.type === 'a' || d.type === 'f' || d.type === 'c' || d.type === 'p')))) { const v = view(cx), dd = toChart(d, cx.TZ), nb = BT().barsBetween(v.bars, v.n, v.sec, dd.t1, dd.t2), ang = d.type === 't' && i !== -1 ? Math.atan2(-(g.y2 - g.y1), g.x2 - g.x1) * 180 / Math.PI : null, s = BT().drawInfo(d, nb, ang, cx.dec());
         x.font = '600 12px Inter, system-ui, sans-serif'; const tw = x.measureText(s).width + 10, lx = Math.max(g.x1, g.x2) + 6, ly = Math.min(g.y1, g.y2) - 6; x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(lx, ly - 14, tw, 18); x.fillStyle = '#fff'; x.fillText(s, lx + 5, ly); }
-      if (sel || hov) for (const [, px, py] of g.pts) { x.beginPath(); x.arc(px, py, sel ? 5 : 4, 0, Math.PI * 2); x.fillStyle = sel ? col : css('--panel') || '#fff'; x.fill(); x.strokeStyle = col; x.lineWidth = 1.5; x.stroke(); }
+      if (sel || hov) for (const [, px, py] of g.pts) { x.beginPath(); x.arc(px, py, (sel ? 5 : 4) * upZ(), 0, Math.PI * 2); x.fillStyle = sel ? col : css('--panel') || '#fff'; x.fill(); x.strokeStyle = col; x.lineWidth = 1.5; x.stroke(); }
       if (d.lock && sel) { x.font = '12px system-ui'; x.fillStyle = col; x.fillText('🔒', g.x1 + 6, g.y1 - 6); } }
     if (TOOL && cx.ring) { x.beginPath(); x.arc(cx.ring.x, cx.ring.y, 4, 0, Math.PI * 2); x.strokeStyle = css('--accent') || '#2962ff'; x.lineWidth = 1.5; x.stroke(); }
     x.restore(); positionAxis(x,cx,w,H,axis); }
@@ -642,7 +642,9 @@
       if (k !== cx.k || source!==cx.profilePaintSource) { cx.profilePaintSource=source; cx.k = k; paint(cx); favs(); } } requestAnimationFrame(watch); })();
 
   // ---- what is under the pointer ----
-  function hitAt(cx, xp, yp) { const mk = mkOf(cx), L = load(mk), touch = matchMedia('(pointer: coarse)').matches, hT = touch ? 22 : 9, tol = touch ? 12 : 8;
+  // X Charts on an upright phone draws the page at about half size (html[data-pup], charts-pro.html): a finger's reach and the prices written on lines grow to match
+  const upZ = () => (document.documentElement.dataset.pup === '1' ? 1.6 : 1);
+  function hitAt(cx, xp, yp) { const mk = mkOf(cx), L = load(mk), touch = matchMedia('(pointer: coarse)').matches, hT = touch ? 22 * upZ() : 9, tol = touch ? 12 * upZ() : 8;
     if (HIDE) return null; const order = L.map((d, i) => i).reverse(); if (SEL && SEL.mk === mk) order.unshift(SEL.i);
     for (const i of order) { const d = L[i]; if (!d) continue; const part = BT().drawHit(geo(cx, d), xp, yp, tol, hT); if (part) return { mk, i, part }; } return null; }
 
