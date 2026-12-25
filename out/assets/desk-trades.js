@@ -634,6 +634,7 @@
       vx = v3.cloneNode(true);
       vx.id = 'v-obsidianx';
       vx.setAttribute('aria-labelledby','ov-x');
+      vx.insertAdjacentHTML('afterbegin','<nav class="desk-sw own" aria-label="Obsidian"><a href="#obsidian" aria-current="page">X</a><a href="/y">Y</a></nav>');
       vx.querySelector('h1').innerHTML='Obsidian X <span class="mo-tag">Gold paper tracker</span>';
       vx.querySelector('.ms-note').textContent='Original gold, V3 and four True picks update every minute while visible · Paper only';
       panels.push(vx);

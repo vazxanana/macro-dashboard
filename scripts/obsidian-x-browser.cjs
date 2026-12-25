@@ -32,7 +32,8 @@ const chartOpens=async(p,view)=>{const dot=p.locator(view+' .dl-card .dl-dot:not
   if(role==='member'){await p.locator('#ov-tabs').waitFor();assert.deepEqual(await p.locator('#ov-tabs button').allInnerTexts(),['Original','Obsidian V3']);assert.equal(await p.locator('#v-obsidianx,#ov-back,[data-x-log]').count(),0);await chartOpens(p,'#ov-desk');}
   else if(role==='memberx'){   // Obsidian X beside the other two, open first, trades only
     const x=p.locator('#v-obsidianx');await x.locator('.mo-sop-tiles').waitFor();assert.deepEqual(await p.locator('#ov-tabs button').allInnerTexts(),['Original','Obsidian V3','X']);assert.equal(await p.locator('#ov-x').getAttribute('aria-selected'),'true');assert.equal(await shown('#ov-tabs'),true);
-    await x.locator('[data-dk="open"] li button').waitFor();assert.equal(await x.locator('.ov-flow').count(),0);assert.ok(!asked.includes('memberx'));await chartOpens(p,'#v-obsidianx');
+    await x.locator('[data-dk="open"] li button').waitFor();assert.equal(await x.locator('.ov-flow').count(),0);assert.ok(!asked.includes('memberx'));assert.equal(await x.locator('.desk-sw a[href="#obsidian"] + a[href="/y"]').isVisible(),false);
+    await chartOpens(p,'#v-obsidianx');
     assert.equal(await p.locator('#v-obsidianx [data-dk-kind-sel],#v-obsidianx [data-x-log],#v-obsidianx [data-dk-log],#ov-back,#ov-v5,#ov-evolve').count(),0);
     assert.doesNotMatch(await x.innerText(),/(Kept|Cut|Secret) rule|Secret|Original gold|Original ·|counted once|True|ORB|overlay|undefined|NaN/);assert.match(await x.locator('[data-dk-mk="all"]').innerText(),/\(270\)/);
     await x.locator('[data-dk="open"] li button').click();const d=p.locator('#v-obsidianx dialog[open]').last();await d.waitFor();assert.doesNotMatch(await d.innerText(),/Secret|True|undefined|NaN/);await p.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(q=>q.close()));
@@ -40,7 +41,7 @@ const chartOpens=async(p,view)=>{const dot=p.locator(view+' .dl-card .dl-dot:not
     await p.locator('#ov-original').click();await p.locator('#ov-desk [data-dk="trades"] .mo-sop-tiles').waitFor();assert.equal(await x.isVisible(),false);await p.locator('#ov-x').click();await x.locator('.mo-sop-tiles').waitFor();
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no sideways scroll');}
   else{
-    const x=p.locator('#v-obsidianx');await x.locator('.mo-sop-tiles').waitFor();await chartOpens(p,'#v-obsidianx');
+    const x=p.locator('#v-obsidianx');await x.locator('.mo-sop-tiles').waitFor();assert.equal(await x.locator('.desk-sw a[href="#obsidian"] + a[href="/y"]').isVisible(),true);await chartOpens(p,'#v-obsidianx');
     assert.equal(await shown('#ov-tabs'),false);assert.equal(await shown('#ov-desk'),false);assert.equal(await shown('#ov-back'),false);assert.equal(await hash(),'#obsidian');
     const chips=(await x.locator('[data-dk-mk]').allInnerTexts()).join(' | ');assert.doesNotMatch(chips,/USD\/CHF|S&P|EUR\/USD|GBP\/USD|USD\/CAD|AUD\/USD/);assert.match(chips,/All markets \(270\)/);
     assert.doesNotMatch(await x.locator('[data-dk-kind-sel]').innerText(),/Cut rule/);
@@ -69,5 +70,8 @@ const chartOpens=async(p,view)=>{const dot=p.locator(view+' .dl-card .dl-dot:not
   await p.evaluate(()=>{location.hash='#council/week';});if(role==='owner'){await view('council');assert.match(await p.locator('#v-council h1').first().innerText(),/old council/);await p.waitForTimeout(400);if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/week-'+w+'.png'});await p.evaluate(()=>{location.hash='#council/systems';});await p.waitForTimeout(200);await view('council');}else{await p.waitForTimeout(200);await view('obsidian');}
   await p.evaluate(()=>{location.hash='#home';});await view('home');await p.waitForTimeout(600);assert.match(await p.locator('[data-go="obsidian"]').first().evaluate(e=>[...e.childNodes].filter(n=>n.nodeType===3||getComputedStyle(n).display!=='none').map(n=>n.textContent).join('').trim()),x?/^X$/:/^Obsidian$/);
   assert.equal(await p.locator('#hs-go a[href="/y"]').evaluate(e=>getComputedStyle(e).display!=='none'),role==='owner');
+  const yLinks=p.locator('.desk-sw a[data-dsw="y"][href="/y"]');
+  assert.equal(await yLinks.count(),5);
+  assert.equal(await yLinks.evaluateAll(links=>links.every(a=>getComputedStyle(a).display!=='none')),role==='owner');
   if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/home-'+role+'-'+w+'.png'});
   assert.deepEqual(errors,[]);console.log('Obsidian X alone passed:',role,w);await p.close();s.closeAllConnections();s.close();}}finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1);});
