@@ -955,3 +955,12 @@ Owner: "Allow Ivan to access obsidian x". The "Obsidian" switch on the Users pag
 - **What that member gets**: a third tab, open first, with X's trades, calendar, open trades and charts. No rule names, no source of a trade, no strategy log. The cut is made on the server: `xTrades` for the archive and the
   picks (`api/evolve.js`), `cut` for `obsidian/desk-new.json` (X's three gold rules only) and `v3-new.json`. Everything else in `api/evolve.js` stays the owner's.
 - Tests: `tests/obsidian-x.test.mjs`, `scripts/obsidian-x-browser.cjs` (role `memberx`).
+
+## Order flow beside Obsidian X's gold trades (25 Dec 2026)
+Owner: "add the orderflow to obsidian X". Shown, not acted on: X takes the same trades with the same sizes and stops, because the study (`research/edge/order-flow`) found no order flow rule that pays and a filter that leans the right way without
+proving it (with minus against: t 1.2 since 2024, on one gold rule). Making X skip trades against the flow is a rule change and waits for the owner.
+- **Data**: `council/gold-flow.mjs`, each round of the loop, writes `obsidian/flow.json`: for each 5-minute step, who led the hour before it in PAXG/USDT (keyless public candles). History from 1 Dec 2024 is
+  `council/gold-flow-seed.json`, from the study's files. A written step never changes; a failed read writes nothing. No order job reads it (tested).
+- **Page** (owner only, `assets/desk-trades.js` `flowOf`, `flowCard`): each gold trade says "with the flow" or "against the flow", a small table compares the two, and three buttons show every trade, those with or those against. Nasdaq trades have no reading
+  (futures flow is paid data). Members do not get the file.
+- Tests: `tests/gold-flow.test.mjs`, `scripts/obsidian-x-browser.cjs`.
