@@ -90,7 +90,7 @@ test('endpoint: the owner only, same origin, every field checked, written to cou
 test('page: the owner\'s Profile card and row, saving only what changed', () => {
   const h = rd('market-structure.html');
   assert.ok(h.indexOf('id="ms-pf-dset"') > h.indexOf('id="ms-pf-admin"')); assert.match(h, /<section class="card pf-ct pf-ds" id="ms-pf-dset"[^>]*hidden>/);
-  assert.match(h, /const ok = \(\) => R\.dataset\.role === 'owner'/);
+  assert.match(h, /const ok = \(\) => window\.MS_WHO === 'owner' &&/);
   const i = h.indexOf('function changes(now, was, prev) {'), j = h.indexOf('\n        window.msDemoSettingsChanges', i);
   const changes = new Function(h.slice(i, j) + '; return changes;')();
   const was = { books: { eqx: { account: '10152144', risk: 0.01, on: true }, bfade: { account: '10152145', risk: 0.05, on: true } }, jobs: { vb: { account: '', risk: 0.01, on: true } } };

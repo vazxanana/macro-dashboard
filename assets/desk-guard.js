@@ -66,7 +66,7 @@
   const D = root.document; if (!D || !D.getElementById('v-home')) return;
 
   const $ = (id) => D.getElementById(id), esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const owner = () => (root.MS_ACCT && root.MS_ACCT.u) === 'owner' && D.documentElement.dataset.role !== 'public';
+  const owner = () => (root.MS_ACCT && root.MS_ACCT.role) === 'owner' && D.documentElement.dataset.role !== 'public';
   const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   const money = (v, c, sign) => { if (v == null || !isFinite(v)) return 'not known'; if (Math.abs(v) < 0.005) v = 0; const n = Math.abs(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), S = { USD: '$', GBP: '£', EUR: '€' }[c]; return (v < 0 ? '−' : sign && v > 0 ? '+' : '') + (S ? S + n : n + (c ? ' ' + c : '')); };
   const when = (t) => new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -107,7 +107,7 @@ ${!(b.demo || b.live) ? '' : `<details${open ? ' open' : ''}><summary>How to fix
   let link = '', jobs = null;
   const warn = () => drawWarn(jobs || link ? { ...(jobs || { demo: false, live: false, since: null, why: 'approval', keys: [] }), link } : null);
   async function loadWarn() {
-    if (!owner() || !root.msData) return;
+    if (!owner() || root.MS_WHO !== 'owner' || !root.msData) return;   // the council's and the live jobs' connection: the owner's accounts
     const g = (f) => root.msData.json(f).catch(() => null), [health, live, cfg] = await Promise.all([g('health.json'), g('live/account.json'), g('config.json')]);
     if (health) { jobs = broker({ health, live, liveOn: cfg && cfg.live ? !!cfg.live.on : undefined }); warn(); }   // a failed read keeps what is shown
   }

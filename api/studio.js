@@ -9,10 +9,10 @@ const crypto = require('node:crypto');
 const nameOf = (v) => (typeof v === 'string' ? v : '').normalize('NFC').replace(/[\p{C}<>()[\]]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 24).trim();
 // the network, as a mark that cannot be turned back into an address: someone the host removed does not return under another name
 const netOf = (env, ip) => crypto.createHmac('sha256', B.key(env) || '').update('studio-net|' + ip).digest('base64url').slice(0, 16);
-const LINK = 'studio/link.json';
+const linkOf = (u) => (u === 'owner' ? 'studio/link.json' : `studio/link-${u}.json`);   // each host has a link of their own (25 Dec 2026: an account with full access hosts too)
 // reads ask the store's origin, never the CDN copy, which keeps an overwritten file for up to a minute (as api/profile.js)
 const fresh = (url) => { const u = new URL(url); u.searchParams.set('cache', '0'); return u.toString(); };
-function blobStore(env, io = {}) {
+function blobStore(env, io = {}, LINK = linkOf('owner')) {
   const B = () => io.blob || require('@vercel/blob'), F = io.fetch || fetch, token = env.BLOB_READ_WRITE_TOKEN;
   return {
     async get() { const { blobs } = await B().list({ prefix: LINK, token }), b = blobs.find((x) => x.pathname === LINK); if (!b) return null;
@@ -35,7 +35,7 @@ async function handle(req, res, d = {}) {
     if (!(d.rooms != null ? d.rooms : ROOMS)) return res.status(503).json({ error: 'Live sessions are not open on this site yet.' });
     const ip = G.ipOf(req), wait = G.hit('studio', a ? a.u : 'ip:' + ip, 60, 10 * 60e3, d.now); if (wait) { res.setHeader('Retry-After', String(wait)); return res.status(429).json({ error: 'Too many tries. Wait a minute.' }); }
     let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = null; } }
-    const host = !!a && a.u === 'owner', given = b && typeof b === 'object' ? b.code : null, store = d.store || (env.BLOB_READ_WRITE_TOKEN ? blobStore(env) : null);
+    const host = require('./_accounts.js').ownerLevel(a), given = b && typeof b === 'object' ? b.code : null, store = d.store || (env.BLOB_READ_WRITE_TOKEN ? blobStore(env, {}, linkOf(host ? a.u : 'owner')) : null);
     if (b && typeof b === 'object' && b.link) {
       if (!host) return res.status(403).json({ error: 'not allowed' }); if (!store) return res.status(503).json({ error: 'The link cannot be kept now.' });
       try { return res.status(200).json({ code: await mine(store, b.link === 'new') }); } catch (e) { return res.status(503).json({ error: 'The link cannot be kept now.' }); }

@@ -38,7 +38,7 @@ function account(u, R) {
   const P = A.permsFor(u, A.publicRecord(R)), B = A.BUILT_IN[u];
   if (B) { if (B.mosha && !P.mosha) P.mosha = B.mosha; if (B.home && !P.home) P.home = B.home; }   // built-in defaults by key: a stored copy of the record (a new password) does not lose them
   if (u === 'macro' && !P.home) P.home = 'macro';   // owner, 18 Nov 2026: the "macro" account's first page is the Macro desk
-  return { u, ...P, name: P.name || u };
+  return { u, ...P, name: P.name || u, role: A.ownerLevel({ u, ...P }) ? 'owner' : P.role === 'owner' ? 'viewer' : P.role };
 }
 function issue(env, u, h, acct, now = Date.now()) {
   const key = secret(env); if (!key) throw Object.assign(new Error('sessions are not set up'), { status: 503 });
@@ -117,7 +117,7 @@ async function fromRequest(req, env, deps, opts = {}) {
   return current(env, deps, tok);
 }
 // the owner's session: for owner-only calls that also take the owner password
-async function isOwnerSession(req, env = process.env) { const tok = verify(env, cookieOf(req)); return !!(tok && tok.u === 'owner' && (await current(env, defaultDeps(env), tok))); }
+async function isOwnerSession(req, env = process.env) { const tok = verify(env, cookieOf(req)); return !!(tok && A.ownerLevel(tok) && A.ownerLevel(await current(env, defaultDeps(env), tok))); }
 // the keyed fingerprint of a password hash, as a session carries it (api/passkey.js keeps it on each passkey, 17 Nov 2026)
 const fingerprint = (env, h) => { const key = secret(env); return key ? fpOf(key, h) : null; };
 const defaultDeps = (env) => ({ blobUsers: () => A.blobUsers(env), ...(env.BLOB_READ_WRITE_TOKEN ? { ownerHash: () => A.storedOwner(env) } : {}) });

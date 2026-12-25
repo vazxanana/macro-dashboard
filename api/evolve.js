@@ -24,7 +24,7 @@ async function handle(req, res, d = {}) {
     const acct = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env))))(req);
     if (!acct) return res.status(401).json({ error: 'sign in first' });
     // Obsidian X read by a member the owner switched on (25 Dec 2026): its archive and picks as trades only (api/_obscut.js), nothing else here
-    const member = acct.u !== 'owner', xRead = req.method === 'GET' && ['x', 'true-picks'].includes(req.query?.portfolio);
+    const member = !require('./_accounts.js').ownerLevel(acct), xRead = req.method === 'GET' && ['x', 'true-picks'].includes(req.query?.portfolio);
     if (member && !(xRead && O.xAllowed(acct))) return res.status(404).json({ error: 'not found' });
     if (req.query?.portfolio === 'true-picks') {
       if (req.method !== 'GET') return res.status(405).json({error:'GET only'});

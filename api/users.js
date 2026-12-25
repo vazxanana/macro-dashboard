@@ -81,7 +81,7 @@ async function handle(req, res, d = {}) {
     if (req.method === 'GET') {
       const acct = await S.fromRequest(req, env, deps); if (!acct) return res.status(401).json({ error: 'sign in first' });
       const data = await load();
-      if (acct.u === 'owner') { const seen = await SEEN.read(env, d.seen || {});   // when each account was last on the site (owner only; null = unreadable)
+      if (require('./_accounts.js').ownerLevel(acct)) { const seen = await SEEN.read(env, d.seen || {});   // when each account was last on the site (owner only; null = unreadable)
         return res.status(200).json({ users: A.stripHashes(data.users), builtins: A.stripHashes(d.builtIns || A.builtInUsers()), updated: data.updated || null, seen }); }
       const { u, ...own } = acct; return res.status(200).json({ users: { [u]: own } });
     }
@@ -89,7 +89,7 @@ async function handle(req, res, d = {}) {
     if (!S.sameOrigin(req)) return res.status(403).json({ error: 'Owner password not accepted' });
     let b; try { b = typeof req.body === 'string' ? (JSON.parse(req.body || '{}') || {}) : (req.body || {}); } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     // the owner's session, else the owner password (counted against the shared password-guess limit, api/_guard.js)
-    const acct = await S.fromRequest(req, env, deps).catch(() => null); let owner = !!acct && acct.u === 'owner';
+    const acct = await S.fromRequest(req, env, deps).catch(() => null); let owner = !!acct && require('./_accounts.js').ownerLevel(acct);
     if (!owner && b.ownerPw) { const secs = G.wait(req); if (secs) return G.tooMany(res, secs); owner = await isOwner(b.ownerPw, deps); if (!owner) G.failed(req); }
     if (!owner) return res.status(403).json({ error: 'Owner password not accepted' });
     const cur = await load(), j = withHashes(b.users, (cur && cur.users) || {}, d.builtIns || A.builtInUsers()); if (j.error) return res.status(400).json({ error: j.error });

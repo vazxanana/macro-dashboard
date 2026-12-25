@@ -90,6 +90,13 @@ function publicRecord(R) {
   if (R.perms && typeof R.perms === 'object') out.perms = R.perms; if (R.disabled) out.disabled = true;
   return out;
 }
-const stripHashes = (users) => { const out = {}; for (const [k, u] of Object.entries(users || {})) out[k] = permsFor(k, publicRecord(u)); return out; };
+const stripHashes = (users) => { const out = {}; for (const [k, u] of Object.entries(users || {})) { out[k] = permsFor(k, publicRecord(u)); if (out[k] && FULL_ACCESS.includes(k)) out[k].full = true; } return out; };
 
-module.exports = { storedOwner, saveOwner, isHash: P.isHash, checkPw: P.check, OWNER_HASH, BUILT_IN, PW_ONLY, KEY_RE, sha, same, builtInUsers, blobUsers, userList, permsFor, publicRecord, stripHashes };
+// Full access (25 Dec 2026, owner: "give macro the same access as me (owner) everthing available for me should be available for him"): what the
+// owner may see and do, these accounts may too. Decided HERE by the account's key, never by a stored role (api/users.js refuses the role "owner").
+// Each keeps its own sign-in, chats, journal, charts and cTrader link. Not shared: the owner's password, the owner's own cTrader sign-in
+// (api/ctrader-link.js) and the data licensed to the owner alone (api/lse.js).
+const FULL_ACCESS = ['macro'];
+const ownerLevel = (acct) => !!acct && (acct.u === 'owner' || (FULL_ACCESS.includes(acct.u) && !acct.disabled));
+
+module.exports = { FULL_ACCESS, ownerLevel, storedOwner, saveOwner, isHash: P.isHash, checkPw: P.check, OWNER_HASH, BUILT_IN, PW_ONLY, KEY_RE, sha, same, builtInUsers, blobUsers, userList, permsFor, publicRecord, stripHashes };

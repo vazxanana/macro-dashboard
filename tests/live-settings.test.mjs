@@ -327,7 +327,7 @@ test('Live shows one area, respects history and cTrader return, and preserves un
   const fields=Object.fromEntries([...ids,'app','v3-live','ct-form'].map(id=>[id,{hidden:false,focus(){this.focused=true},scrollIntoView(){this.scrolled=true}}]));
   fields['ct-form'].value='unsaved draft';
   const links=Object.fromEntries(ids.map(id=>[id,{attrs:{},setAttribute(name,val){this.attrs[name]=val},removeAttribute(name){delete this.attrs[name]}}]));
-  const f=new Function('$','document',code+';return {showLiveArea,enterLiveArea};')(id=>fields[id],
+  const S={},f=new Function('S','$','document',code+';return {showLiveArea,enterLiveArea};')(S,id=>fields[id],
     {querySelector:q=>links[q.match(/#(live-[a-z]+)/)[1]]});
   const active=()=>ids.filter(id=>!fields[id].hidden);
   f.showLiveArea(''); assert.deepEqual(active(),['live-overview']);
@@ -336,6 +336,7 @@ test('Live shows one area, respects history and cTrader return, and preserves un
   assert.equal(links['live-setup'].attrs['aria-current'],'location'); assert.deepEqual(links['live-risk'].attrs,{});
   f.showLiveArea('#live-history'); assert.deepEqual(active(),['live-history']);
   f.showLiveArea('#live-risk'); assert.equal(fields['ct-form'].value,'unsaved draft');
+  S.own=true; for (const h of ['#live-risk','#live-history']) { f.showLiveArea(h); assert.deepEqual(active(),['live-overview'],'full access, not the owner: '+h+' is the owner\'s account'); } S.own=false; f.showLiveArea('#live-risk');
   f.showLiveArea('#invalid'); assert.deepEqual(active(),['live-overview']);
 });
 

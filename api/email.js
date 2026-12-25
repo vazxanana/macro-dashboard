@@ -6,7 +6,7 @@
 // One route only, the Worker's Email Service binding: a second way (Gmail) would show another address, and a second try could send it twice.
 // Nothing is kept or logged here: the copy in the sender's inbox is the record.
 const S = require('./_session.js'), G = require('./_guard.js'), U = require('./users.js');
-const FROM = new Map([['owner', 'xvaz@aureumdesk.co.uk'], ['fred', 'fred@aureumdesk.co.uk']]), MAX_TO = 10, MAX_TEXT = 20000;
+const FROM = new Map([['owner', 'xvaz@aureumdesk.co.uk'], ['fred', 'fred@aureumdesk.co.uk'], ['macro', 'macro@aureumdesk.co.uk']]), MAX_TO = 10, MAX_TEXT = 20000;
 let BINDING = null;   // set per request by the Worker
 const line = (v, n) => (typeof v === 'string' ? v : '').normalize('NFC').replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, n).trim();   // one line: nothing can add a header
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

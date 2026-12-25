@@ -889,14 +889,14 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
-<script src="/assets/desk-chat.js?v=e9d08d2305" defer></script>
+<script src="/assets/desk-chat.js?v=35deb556ce" defer></script>
 <script src="/assets/companion-neural.js?v=05ffff5ec0" defer></script>
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
 <script src="/assets/pet-desk.js?v=50ecec38f0" defer></script>
 <script src="/assets/pet-tasks.js?v=8729201047" defer></script>
 <script src="/assets/companion-more.js?v=fe8e4d9443" defer></script>
-<script src="/assets/global-companion.js?v=64926e98b9" defer></script>
+<script src="/assets/global-companion.js?v=52c79d6049" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
@@ -1948,7 +1948,7 @@ async function auditSignals(run,bars,options={}){
     $('#out').innerHTML =
       head(IC.res, 'Results', '<button class="ibtn" id="dlRep" type="button" title="Download the report (HTML)" aria-label="Download the report (HTML)">' + IC.dl + '</button>') +
       '<p class="meta">'+esc(r.market+' · '+r.frame+' · '+(ST.RULES[r.spec.rule] || {}).name)+' · <a href="#trades">Jump to trades</a></p>'+
-      ((r.executionCount??a.n)>0?'<p class="meta"><button class="btn small" id="dlReplay" type="button">Download candle replay (HTML)</button> '+(ME?.account?.u==='owner'?'<button class="btn small" id="sendPrivateReview" type="button">Send private chart review</button> ':'')+'<span id="dlReplayStatus" role="status">Offline chart with trade markers. No script source or account balance.</span></p>':'')+
+      ((r.executionCount??a.n)>0?'<p class="meta"><button class="btn small" id="dlReplay" type="button">Download candle replay (HTML)</button> '+(ownerSeat(ME?.account)?'<button class="btn small" id="sendPrivateReview" type="button">Send private chart review</button> ':'')+'<span id="dlReplayStatus" role="status">Offline chart with trade markers. No script source or account balance.</span></p>':'')+
       '<p class="verdict ' + tone[0] + '">' + esc(tone[1]) + '</p><p class="meta">' + esc(r.words[0] || '') + '</p>' +
       '<div class="tf rj" role="group" aria-label="Jump within the results"><button type="button" data-go="top" aria-pressed="true">Summary</button><button type="button" data-go="acc">Equity</button><button type="button" data-go="sides">Long and short</button><button type="button" data-go="stats">Statistics</button><button type="button" data-go="validation">Validation</button><button type="button" data-go="trades">Trades</button></div>' +
       '<div class="res"><div>' + gauge(a.winRate, 'Won ' + (a.winRate == null ? 'no' : Math.round(a.winRate * 100) + '% of') + ' ' + a.n + ' trades') +
@@ -2934,18 +2934,18 @@ async function auditSignals(run,bars,options={}){
   phone.addEventListener('change',applyDesktopLayout);
   function dropSaturnLibrary(){saturnLibraryRequest++;saturnLibraryMount?.dispose();saturnLibraryMount=null;$('#saturnLibraryFiles').replaceChildren();$('#saturnLibraryError').hidden=true;}
   function loadSaturnLibrary(){
-    if(ME?.account?.u!=='owner'||tabNow!=='saturn-library')return;
+    if(!ownerSeat(ME?.account)||tabNow!=='saturn-library')return;
     dropSaturnLibrary();
     const request=saturnLibraryRequest,host=$('#saturnLibraryFiles'),error=$('#saturnLibraryError');
-    const canRead=()=>request===saturnLibraryRequest&&tabNow==='saturn-library'&&ME?.account?.u==='owner';
+    const canRead=()=>request===saturnLibraryRequest&&tabNow==='saturn-library'&&ownerSeat(ME?.account);
     // opened from its link, the page can get here before its deferred scripts: wait for them instead of giving up
     if(!window.AureumCompanionLibrary&&document.readyState!=='complete'){window.addEventListener('load',function(){if(canRead())loadSaturnLibrary();},{once:true});return;}
-    const library=saturnLibraryMount=window.AureumCompanionLibrary?.mountFiles({panel:host,api,name:'Saturn',account:'owner',canRead});
+    const library=saturnLibraryMount=window.AureumCompanionLibrary?.mountFiles({panel:host,api,name:ME.account.u==='owner'?'Saturn':'Hyperion',account:ME.account.u,canRead});
     if(!library){error.hidden=false;error.textContent='The private library did not load. Reload Astraea to try again.';return;}
     library.load().catch(function(e){if(!canRead())return;host.replaceChildren();error.hidden=false;error.textContent=e.status===401||e.status===403?'Sign in again to open your private library.':'The private library could not be loaded. Select Refresh documents to try again.';});
   }
   function athosGo(tab, sub, noScroll){
-    if(TABS.indexOf(tab)<0||(tab==='saturn-library'&&ME?.account?.u!=='owner'))tab='test';
+    if(TABS.indexOf(tab)<0||(tab==='saturn-library'&&!ownerSeat(ME?.account)))tab='test';
     const entering=tab==='saturn-library'&&tabNow!==tab;
     if(entering)saturnLibraryReturn=tabNow;
     if(tabNow==='saturn-library'&&tab!=='saturn-library')dropSaturnLibrary();
@@ -2953,7 +2953,7 @@ async function auditSignals(run,bars,options={}){
     $('#inspectorToggle').hidden=tab!=='test';
     if(tab==='test'&&sub==='setup')setInspector(true);
     updateContext();
-    $('#workspaceView').textContent={test:'Backtest workspace',tools:'Research and development',challenge:'Challenge',saved:'Strategy library','saturn-library':'Saturn Library'}[tab];
+    $('#workspaceView').textContent={test:'Backtest workspace',tools:'Research and development',challenge:'Challenge',saved:'Strategy library','saturn-library':$('#saturnLibraryTitle').textContent}[tab];
     if(tab!==prevTab){G.classList.remove('swap'); void G.offsetWidth; G.classList.add('swap');} prevTab=tab;
     $('#app').dataset.view=tab; G.dataset.sub=subNow;
     document.querySelectorAll('[data-tab]').forEach(function(el){if(el.getAttribute('role')==='tab')return; el.hidden=el.dataset.tab!==tab;});
@@ -3394,7 +3394,7 @@ async function auditSignals(run,bars,options={}){
   }
   window.addEventListener('pagehide',clearAiProviderReadiness);
   aiProviderReadinessButton.addEventListener('click',async function(){
-    if(ME?.account?.u!=='owner'||aiProviderReadinessButton.disabled)return;
+    if(!ownerSeat(ME?.account)||aiProviderReadinessButton.disabled)return;
     clearAiProviderReadiness();
     var request=aiProviderReadinessEpoch;
     aiProviderReadinessButton.disabled=true;
@@ -3407,13 +3407,13 @@ async function auditSignals(run,bars,options={}){
     }
     try{
       var data=await api({action:'aiProviderReadiness'});
-      if(request!==aiProviderReadinessEpoch||ME?.account?.u!=='owner')return;
+      if(request!==aiProviderReadinessEpoch||!ownerSeat(ME?.account))return;
       if(!Array.isArray(data?.checks)||data.checks.length!==2)throw Error('Unexpected provider status');
       $('#aiRequestyConnection').textContent=label(data.checks[0]);$('#aiOpenRouterConnection').textContent=label(data.checks[1]);
       aiProviderReadinessResults.hidden=false;
       aiProviderReadinessStatus.textContent='Connection check complete. Billing and live model output are unverified.';
     }catch(e){
-      if(request!==aiProviderReadinessEpoch||ME?.account?.u!=='owner')return;
+      if(request!==aiProviderReadinessEpoch||!ownerSeat(ME?.account))return;
       aiProviderReadinessStatus.textContent=e.status===429?'A check was recently run. Try again in a minute.':'Provider connections could not be checked. No model request was made.';
     }finally{if(request===aiProviderReadinessEpoch)aiProviderReadinessButton.disabled=false;}
   });
@@ -3678,7 +3678,7 @@ async function auditSignals(run,bars,options={}){
       const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));link.download='pine-closed-fills.csv';
       document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),4000);return;
     }
-    if(e.target.closest('#sendPrivateReview')&&ME?.account?.u==='owner'&&last){
+    if(e.target.closest('#sendPrivateReview')&&ownerSeat(ME?.account)&&last){
       const completed=last;
       window.AstraeaPrivateReview?.prepare(completed,()=>last===completed&&(!completed.key||fingerprint()===completed.key));
       return;
@@ -4626,10 +4626,12 @@ async function auditSignals(run,bars,options={}){
       section.hidden=true;message.textContent='Applied '+mk.textContent+' · '+tf.textContent+' to the current setup. Start the backtest when ready.';market.focus();
     };
   }
+  // the owner, or an account with full access (api/_accounts.js ownerLevel; /api/me says role 'owner')
+  function ownerSeat(a) { return !!a && (a.u === 'owner' || a.role === 'owner'); }
   function gate(me) {
     var u = me && me.account && me.account.u;
     if (u !== 'owner' && u !== 'macro' && u !== 'fred') { $('#gate').textContent = 'This page is for the owner, the macro account and Fred. Sign in with one of them to use Astraea.'; return false; }
-    $('#gate').hidden = true; $('#app').hidden = false; $('#tab-saturn-library').hidden=u!=='owner'; personalKeyPanel.hidden=false; $('#aiProviderReadinessPanel').hidden=u!=='owner'; return true;
+    $('#gate').hidden = true; $('#app').hidden = false; $('#tab-saturn-library').hidden=!ownerSeat(me.account); if(u!=='owner')[$('#tab-saturn-library').lastChild,$('#saturnLibraryTitle').firstChild].forEach(function(n){n.nodeValue='Hyperion Library';}); personalKeyPanel.hidden=false; $('#aiProviderReadinessPanel').hidden=!ownerSeat(me.account); return true;
   }
   if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
   fill(); axisChoices(); pfFill(); updateContext();

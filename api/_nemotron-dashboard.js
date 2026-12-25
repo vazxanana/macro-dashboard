@@ -5,7 +5,7 @@ const modes=new Set(['chat','pine-indicator','pine-strategy','python-strategy','
 async function handle(req,res,account,b,env,d){
  const fail=(n,error)=>res.status(n).json({error});
  res.setHeader('Cache-Control','private, no-store');
- if(account?.u!=='owner')return fail(404,'Not found.');
+ if(!require('./_accounts.js').ownerLevel(account))return fail(404,'Not found.');
  if(req.method==='GET'){
   const nonce=randomBytes(18).toString('base64');
   res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");

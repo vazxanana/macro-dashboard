@@ -28,7 +28,7 @@ test('wiring: me and login touch after a valid account; only the owner\'s users 
   const me = fs.readFileSync(new URL('../api/me.js', import.meta.url), 'utf8'), login = fs.readFileSync(new URL('../api/login.js', import.meta.url), 'utf8'), users = fs.readFileSync(new URL('../api/users.js', import.meta.url), 'utf8');
   assert.ok(me.indexOf('SEEN.touch(') > me.indexOf('if (!acct)'), 'only a checked account is marked');
   assert.ok(login.indexOf('SEEN.touch(') > login.indexOf('if (!who)'));
-  assert.match(users, /if \(acct\.u === 'owner'\) \{ const seen = await SEEN\.read/);
+  assert.match(users, /if \(require\('\.\/_accounts\.js'\)\.ownerLevel\(acct\)\) \{ const seen = await SEEN\.read/);
   const page = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
   const fn = new Function('window', page.slice(page.indexOf('window.msSeenText = function'), page.indexOf('window.msFetchUsers = function')) + '; return window.msSeenText;')({});
   const now = Date.parse('2026-11-20T12:00:00Z');

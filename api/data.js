@@ -89,8 +89,8 @@ async function handle(req, res, d = {}) {
     if (OWNER_ONLY.test(p) && acct.u !== 'owner') return res.status(404).json({ error: 'not found' });
     // Obsidian (api/_obscut.js): the owner reads every file; a member the owner allows reads the desk file cut to its trades
     const ob = O.scope(p);
-    if (ob && acct.u !== 'owner') { if (!(ob === 'desk' ? O.allowed(acct) : ob === 'x' && O.xAllowed(acct))) return res.status(404).json({ error: 'not found' }); obCut = true; }
-    obOwner = acct.u === 'owner';
+    if (ob && !require('./_accounts.js').ownerLevel(acct)) { if (!(ob === 'desk' ? O.allowed(acct) : ob === 'x' && O.xAllowed(acct))) return res.status(404).json({ error: 'not found' }); obCut = true; }
+    obOwner = require('./_accounts.js').ownerLevel(acct);
   }
   const open = guest && !marked;   // publicly cacheable: a guest file asked for without a cookie or a member mark
   try {

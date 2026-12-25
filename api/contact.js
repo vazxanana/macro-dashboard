@@ -33,7 +33,7 @@ async function handle(req, res, d = {}) {
     if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ error: 'GET or POST' });
     if (req.method === 'POST' && !(d.sameOrigin || S.sameOrigin)(req)) return res.status(403).json({ error: 'not allowed' });
     const acct = await who(req); if (!acct) return res.status(401).json({ error: 'sign in first' });
-    const owner = acct.u === 'owner';
+    const owner = require('./_accounts.js').ownerLevel(acct);
     if (req.method === 'GET') { if (!owner) return res.status(200).json({ canSend: true }); const list = await store.get(); return res.status(200).json({ items: list.slice().reverse() }); }
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     b = b && typeof b === 'object' && !Array.isArray(b) ? b : {};
