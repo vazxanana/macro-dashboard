@@ -99,7 +99,7 @@
 <script src="/assets/mosha-systems.js?v=be18b8922d"></script>
 <script src="/assets/mosha-sop.js?v=4fb229fc6c"></script>
 <script src="/assets/mosha-replay.js?v=30dc95c48b"></script>
-<script src="/assets/desk-trades.js?v=3b21209189"></script>
+<script src="/assets/desk-trades.js?v=ef4d3bb4bf"></script>
 <script src="/assets/desk-live.js?v=9ec18547a8"></script>
 <script src="/assets/mosha-i18n.js?v=22ed49dcd7"></script>
 <script src="/assets/mosha-tutor.js?v=62df4f0315"></script>
@@ -108,7 +108,7 @@
 <!-- The Evolution tab of the Obsidian desk (22 Dec 2026): the owner’s alone, loaded when it is first opened -->
 <template id="ms-v4-src"><script src="/assets/ms-obsidian-v4.js?v=6a53aeb349"></script></template>
 <template id="ms-ai-src"><script src="/assets/ms-ai.js?v=96c7939a50"></script></template>
-<template id="ms-evolve-src"><link rel="stylesheet" href="/assets/ms-evolve.css?v=946db9fea3"><script src="/assets/ms-evolve.js?v=3affc6fc48"></script></template>
+<template id="ms-evolve-src"><link rel="stylesheet" href="/assets/ms-evolve.css?v=946db9fea3"><script src="/assets/ms-evolve.js?v=1712c1f4ec"></script></template>
 <template id="ms-bot-scripts">
 <link rel="stylesheet" href="/assets/desk-bot.css?v=2a4ff6b5b1">
 <script src="/assets/desk-bot.js?v=6fd2fe95c1"></script>
@@ -188,6 +188,7 @@ window.msFetchUsers = function () {
   // Per-member permissions (owner, 8 Nov: "select on members what they can and can't do or see"): role defaults, then the
   // member's own `perms` from the user list. The page gates on html[data-deny~="key"]; existing ict / ct flags follow.
   var E = window.msPerms(R, owner); window.MS_PERMS = E;
+  if (R && !E.obsidian) E.desk = false;   // 25 Dec 2026: the council's part of Home is Obsidian now; without it a member's Home is their own parts (html[data-deny~="desk"])
   document.documentElement.dataset.deny = window.MS_PERM_KEYS.filter(function (k) { return !E[k]; }).join(' ');
   window.MS_OBS_WAIT = !!(owner || R) && !!E.obsidian;   // Home's figures are Obsidian's for this account: no answer until they are read (#ms-obs-js)
   document.documentElement.dataset.allow = window.MS_PERM_KEYS.filter(function (k) { return E[k]; }).join(' ');
@@ -435,7 +436,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 })();
 </script>
-<link rel="stylesheet" href="/assets/desk/desk-2.css?v=68358bbb04">
+<link rel="stylesheet" href="/assets/desk/desk-2.css?v=01ee4f2eab">
 <script>try{if(localStorage.getItem('msMotion')==='off')document.documentElement.dataset.motion='off'}catch(e){}</script>
 <!-- 17 Nov 2026: no analytics loader (removed with the Vercel project); msTrack stays as a no-op for its callers -->
 <script>window.msTrack = function () {};</script>
@@ -497,7 +498,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <script src="/assets/companion-avatar.js?v=71c71f8dd4" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
 <script src="/assets/pet-desk.js?v=50ecec38f0" defer></script>
-<script src="/assets/pet-tasks.js?v=c64e262e95" defer></script>
+<script src="/assets/pet-tasks.js?v=8729201047" defer></script>
 <script src="/assets/companion-more.js?v=fe8e4d9443" defer></script>
 <script src="/assets/global-companion.js?v=64926e98b9" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
@@ -819,7 +820,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
     <div class="brand"><i class="ms-coin" aria-hidden="true"></i><span class="wm hdr-wm"><b>Aureum</b><small>Desk</small></span><div><details class="mk" id="ms-mk"><summary class="inst" id="ms-mk-btn" title="Market (click to change)">XAU/USD</summary><div class="mk-pop"><label class="sr" for="ms-mk-q">Search markets</label><input id="ms-mk-q" type="search" placeholder="Search markets…" autocomplete="off"><ul class="mk-list" id="ms-mk-list"></ul></div></details><select id="ms-inst" class="inst" hidden aria-hidden="true" tabindex="-1"><option>XAU/USD · Gold</option></select><span id="ms-inst-name">Gold · Mosha structure</span></div></div>
     <div class="px"><b id="ms-hdr-price">—</b><span id="ms-hdr-chg" class="hdr-chg"></span><span id="ms-hdr-spr" class="hdr-spr" hidden></span></div>
     <nav class="tabs" aria-label="Sections">
-      <a href="#home" data-go="home">Home</a><a href="/pro" data-go="charts">Charts</a><a href="#ict" class="dsk" data-desks>Desks</a><a href="#obsidian" data-go="obsidian">Obsidian</a><a href="#council" data-go="council" class="obs-not">Council</a><a href="#journal" data-go="journal" class="adm">Journal</a>
+      <a href="#home" data-go="home">Home</a><a href="/pro" data-go="charts">Charts</a><a href="#ict" class="dsk" data-desks>Desks</a><a href="#obsidian" data-go="obsidian">Obsidian<span class="obx-n"> X</span></a><a href="#journal" data-go="journal" class="adm">Journal</a>
     <a href="/backtest" class="adm bt-nav" title="Backtest lab: replay candles, place trades, journal, prop-firm challenges"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"></path></svg>Backtest</a><a href="#users" data-go="users" class="adm own">Users</a>
     </nav>
     <button type="button" class="hdr-menu" id="ms-hdr-menu" aria-expanded="false" aria-controls="ms-hdr-sw">Sections</button>
@@ -958,7 +959,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
           <ul class="hs-list" id="hs-need-list"><li class="hs-none">Checking what waits on you…</li></ul>
           <a class="hs-link" id="hs-need-go" href="#council/week">Open this week</a></section>
       </div>
-      <nav class="hs-go" id="hs-go" aria-label="Places"><a href="/pro" data-hs="charts">Charts</a><a href="/markets" data-hs="markets">Markets</a><a href="#obsidian" data-hs="obsidian">Obsidian</a><a href="#council" data-hs="council" class="obs-not">Council</a><a href="#ict" class="dsk" data-desks data-hs="desks">Desks</a><a href="#journal" data-hs="journal" class="adm">Journal</a><a href="/macro-desk" data-hs="macro">Macro desk</a><a href="/backtest" data-hs="ct">ChronosTrade</a><a href="/tester" data-hs="tester" data-tester hidden>Astraea</a><a href="/studio" data-hs="studio" data-studio hidden>Studio</a></nav>
+      <nav class="hs-go" id="hs-go" aria-label="Places"><a href="/pro" data-hs="charts">Charts</a><a href="/markets" data-hs="markets">Markets</a><a href="#obsidian" data-hs="obsidian">Obsidian<span class="obx-n"> X</span></a><a href="#ict" class="dsk" data-desks data-hs="desks">Desks</a><a href="#journal" data-hs="journal" class="adm">Journal</a><a href="/macro-desk" data-hs="macro">Macro desk</a><a href="/backtest" data-hs="ct">ChronosTrade</a><a href="/tester" data-hs="tester" data-tester hidden>Astraea</a><a href="/studio" data-hs="studio" data-studio hidden>Studio</a></nav>
       <button type="button" class="hs-more-t" id="hs-more-t" aria-expanded="false" aria-controls="hs-more-b"><span>More on the desk</span><small id="hs-more-s">Results by day, week and month, the markets, setup now, sessions, possible trades and the sections</small></button>
     </div>
     <div class="hs-more-b" id="hs-more-b">
@@ -1019,11 +1020,11 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
       </a>
       <button type="button" class="ps-only ps-fold" data-ps-for="go" aria-expanded="false"><span>Sections</span><span class="ps-f-s" id="ps-s-go">the other pages of the Desk</span></button>
       <nav class="h-go" aria-label="Go to" data-ps="go">
-      <a class="tile tile-s h-go-i h-go-council" href="#council"><i class="h-go-ico" aria-hidden="true"></i>
-        <span class="tile-k">AI council</span>
+      <a class="tile tile-s h-go-i h-go-council" href="#obsidian" data-hs="obsidian"><i class="h-go-ico" aria-hidden="true"></i>
+        <span class="tile-k">Obsidian<span class="obx-n"> X</span></span>
         <span class="tile-big" id="h-council">Starting up</span>
-        <span class="tile-sub"><span class="adm">Analyst maps the week, Trader paper-trades every Ready setup, Coach reviews each day and tunes the rules.</span><span class="pubonly">Every trade the system placed, with its result.</span></span>
-        <span class="tile-go">Open council</span>
+        <span class="tile-sub">Every paper trade with its entry, stop and result.</span>
+        <span class="tile-go">See its trades</span>
       </a>
       <a class="tile tile-s h-go-i h-go-charts" href="/pro"><i class="h-go-ico" aria-hidden="true"></i>
         <span class="tile-k">Charts</span>
@@ -1059,7 +1060,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
       </div>
     </div>
     <div class="card" id="ms-c-here-card" hidden>
-      <div class="ms-k">Council on this market <a href="#council" class="c-link">Open council</a></div>
+      <div class="ms-k">Older council trades on this market</div>
       <div id="ms-c-here" class="c-here-list"></div>
     </div>
     <div class="card">
@@ -1142,7 +1143,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   <!-- ─── Council ─── -->
   <section class="view" id="v-council" aria-label="Council" hidden>
     <div class="c-head">
-      <div><h1 class="h-head">Council</h1><p class="ms-note" id="ms-c-status">Loading council data…</p></div>
+      <div><h1 class="h-head">This week and the old council</h1><p class="ms-note">Obsidian X replaced the council on 25 Dec 2026. Your decisions and the week stay here; the council's trades and systems are kept as a record. <a href="#obsidian">Open Obsidian X</a></p><p class="ms-note" id="ms-c-status">Loading council data…</p></div>
     </div>
     <nav class="c-nav" id="ms-c-nav" role="tablist" aria-label="Council sections"><button type="button" role="tab" class="" id="ms-cn-overview" data-pane="overview" aria-controls="ms-cp-overview" aria-selected="true">Overview<span class="c-nav-n" id="ms-cn-n-overview"></span></button><button type="button" role="tab" class="" id="ms-cn-trades" data-pane="trades" aria-controls="ms-cp-trades" aria-selected="false">Trades<span class="c-nav-n" id="ms-cn-n-trades"></span></button><button type="button" role="tab" class="adm" id="ms-cn-systems" data-pane="systems" aria-controls="ms-cp-systems" aria-selected="false">Systems<span class="c-nav-n" id="ms-cn-n-systems"></span></button><button type="button" role="tab" class="adm" id="ms-cn-week" data-pane="week" aria-controls="ms-cp-week" aria-selected="false">This week<span class="c-nav-n" id="ms-cn-n-week"></span></button></nav>
     <div class="c-grid c-pane c-pane-overview" id="ms-cp-overview" role="tabpanel" aria-labelledby="ms-cn-overview" data-pane="overview">
@@ -1919,7 +1920,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
     <a href="#home" data-go="home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg>Home</a>
     <a href="/pro" data-go="charts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 4v16M17 4v16M4 8h6v8H4zM14 6h6v6h-6z"></path></svg>Charts</a>
     <a href="#ict" id="ms-nav-desks" class="dsk" data-desks><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16M6 15l4-5 3 3 5-7"></path><path d="M15 6h3v3"></path></svg>Desks</a>
-    <a href="#obsidian" data-go="obsidian"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2 4 8l8 14 8-14z"></path><path d="M4 8h16M12 2v20"></path></svg>Obsidian</a><a href="#council" data-go="council" class="obs-not"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="9" r="3"></circle><circle cx="16" cy="9" r="3"></circle><path d="M3 20c0-3 2.5-5 5-5s5 2 5 5M11 20c0-3 2.5-5 5-5s5 2 5 5"></path></svg>Council</a>
+    <a href="#obsidian" data-go="obsidian"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2 4 8l8 14 8-14z"></path><path d="M4 8h16M12 2v20"></path></svg><span>Obsidian<span class="obx-n"> X</span></span></a>
     <a href="#journal" data-go="journal" class="adm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"></path><path d="M5 17a3 3 0 013-3h11M9 8h6"></path></svg>Journal</a>
     <a href="#users" data-go="users" class="adm own"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"></path><path d="M17 8v6M14 11h6"></path></svg><span>Users</span></a>
     <button type="button" class="btab-more-btn" id="ms-more-btn" popovertarget="ms-more" aria-controls="ms-more" aria-expanded="false" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"></rect><rect x="14" y="4" width="6" height="6" rx="1.5"></rect><rect x="4" y="14" width="6" height="6" rx="1.5"></rect><rect x="14" y="14" width="6" height="6" rx="1.5"></rect></svg><span>More</span></button>
@@ -1957,7 +1958,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
 </div>
 <script src="/assets/lightweight-charts-4.1.3.js?v=0c146b9bfb"></script>
 <script>window.LightweightCharts || document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>');</script>
-<script src="/assets/desk/desk-part-1.js?v=b3764dbd6a"></script>
+<script src="/assets/desk/desk-part-1.js?v=b971eca44e"></script>
 <span id="ms-swap-ready" hidden></span>
 <script id="ms-ict-lib" src="/assets/desk/desk-ict-lib.js?v=2358b20e01"></script>
 <script src="/assets/desk/desk-part-2.js?v=3b92cc7b41"></script>
@@ -2020,7 +2021,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
     out.push({ g: 'Pages', t: 'Toolbox: trading calculators', d: '/toolbox', run: () => { location.href = '/toolbox'; } });
     out.push({ g: 'Pages', t: 'Studio: live sessions and recordings', d: '/studio', run: () => { location.href = '/studio'; } });
     if (has('council')) [['overview', 'Active trades & calendar'], ['trades', 'Trades'], ['systems', 'Systems']].forEach(([k, t]) => {
-      if (document.getElementById('ms-cn-' + k) && shown(document.getElementById('ms-cn-' + k))) out.push({ g: 'Council', t, d: 'council/' + k, run: () => { location.hash = 'council/' + k; } }); });
+      if (document.documentElement.dataset.role === 'owner' && document.getElementById('ms-cn-' + k) && shown(document.getElementById('ms-cn-' + k))) out.push({ g: 'Old council', t, d: 'council/' + k, run: () => { location.hash = 'council/' + k; } }); });
     const sel = document.getElementById('ms-inst');
     if (sel && document.getElementById('ms-mk-btn') && shown(document.getElementById('ms-mk-btn'))) [...sel.options].forEach((o) => out.push({ g: 'Markets', t: o.textContent.trim(), d: o.selected ? 'current' : (o.parentElement.label || ''), run: () => { if (!o.selected) location.href = '?s=' + o.value + location.hash; } }));
     const tb = document.getElementById('ms-theme');
@@ -2176,7 +2177,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
 <script>
 // Council calendar jump: section-bar "Calendar" button and #council/calendar deep link open Overview and scroll to the calendar
 (function () {
-  function go() { var ov = document.getElementById('ms-cn-overview'); if (ov && ov.getAttribute('aria-selected') !== 'true') ov.click();
+  function go() { if (document.documentElement.dataset.view !== 'council' || !/^#council(\/(calendar|overview))?$/.test(location.hash)) return; var ov = document.getElementById('ms-cn-overview'); if (ov && ov.getAttribute('aria-selected') !== 'true') ov.click();
     setTimeout(function () { var c = document.querySelector('#ms-cp-overview .c-cal'); if (!c || !c.offsetParent) return;
       var rm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off';
       c.scrollIntoView({ behavior: rm ? 'auto' : 'smooth', block: 'start' }); c.classList.add('cal-hl'); setTimeout(function () { c.classList.remove('cal-hl'); }, 1400);
@@ -2372,7 +2373,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
 </dialog>
 <script src="/assets/desk/desk-part-4.js?v=7f2bed98f5"></script>
 <script id="ms-fw-js" src="/assets/desk/desk-fw-js.js?v=7bafe6e3dc"></script>
-<script id="ms-wk-js" src="/assets/desk/desk-wk-js.js?v=4366ccd485"></script>
+<script id="ms-wk-js" src="/assets/desk/desk-wk-js.js?v=80ab2beaa8"></script>
 <script>
 // ChronosTrade sounds on the owner's profile (owner, 9 Nov: "I'm the only one who can choose the sounds for SL and TP, on my profile"):
 // stored on the server (/api/sounds), played for everyone in the backtest lab; saving needs the owner password
@@ -2783,7 +2784,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   window.msToolbar = () => ({ view: grid && grid.dataset.view, tf: tf.textContent, one: one.getAttribute('aria-pressed'), last });
 })();
 </script>
-<script id="ms-ps-js" src="/assets/desk/desk-ps-js.js?v=dcea7135ab"></script>
+<script id="ms-ps-js" src="/assets/desk/desk-ps-js.js?v=afa9988d6b"></script>
 <script id="ms-obs-js">
 // The council is Obsidian (4 Dec 2026): for an account the owner allowed Obsidian, Home's headline (renderToday, the phone's answer)
 // reads Obsidian's FORWARD record (records with src 'live', closed, with an R): never a replay. Read once after the page settles and
@@ -2796,7 +2797,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
     .map(function (r) { var R = +r.R; return { id: r.id, k: r.kind, market: null, R: R, closed: +r.endT, status: F[r.status] || (R > 0 ? 'win' : R < 0 ? 'loss' : 'be') }; }); };
   // the same closed trades as calendar rows: market, side and prices, never the rule
   window.msObsCal = function (recs) { return window.msObsClosed(recs).map(function (c) { var r = recs.find(function (x) { return x && x.id === c.id; }), m = mk(r);
-    return { id: c.id, obs: true, market: m === 'nas100' ? 'nq' : m, label: LAB[m] || m.toUpperCase(), name: 'Obsidian', side: r.side < 0 ? 'sell' : 'buy', entry: r.entry, stop: r.stop, t1: r.target, dec: m === 'usdcad' ? 5 : 2, opened: +r.t, closed: c.closed, status: c.status, R: c.R }; }); };
+    return { id: c.id, obs: true, market: m === 'nas100' ? 'nq' : m, label: LAB[m] || m.toUpperCase(), name: isX() ? 'Obsidian X' : 'Obsidian', side: r.side < 0 ? 'sell' : 'buy', entry: r.entry, stop: r.stop, t1: r.target, dec: m === 'usdcad' ? 5 : 2, opened: +r.t, closed: c.closed, status: c.status, R: c.R }; }); };
   // its open trades, in the shape of MS_LIVE's items; the floating result is the desk's own, refreshed with the file every few minutes
   var LAB = { xau: 'XAU/USD', nas100: 'NAS100', usdcad: 'USD/CAD' };
   function mk(r) { var id = String(r.id || ''), k = id.indexOf(':'); return r.market || (k > 0 ? id.slice(0, k) : 'xau'); }
@@ -2804,13 +2805,23 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
     .map(function (r) { var m = mk(r);
       return { x: { id: r.id, obs: true, market: m, label: LAB[m] || m.toUpperCase(), side: r.side < 0 ? 'sell' : 'buy', entry: +r.entry, stop: +r.stop, t1: r.target != null ? +r.target : null, opened: +r.t, status: 'open' }, fl: r.float != null && isFinite(+r.float) ? +r.float : 0 }; })
     .sort(function (a, b) { return b.x.opened - a.x.opened; }); };
+  // Obsidian X (25 Dec 2026, it replaced the council): its own trades since its record starts, from the two small files its page reads. A gold trade
+  // both files hold counts once. One file missing = not read: never half a list. Its timed trades carry no stop and are on its page only.
+  var X0 = Date.UTC(2026, 11, 24) / 1000, XG = ['obsidian-g1', 'obsidian-g2', 'obsidian-g3'];
+  function isX() { return H.dataset.role === 'owner' || (' ' + (H.dataset.deny || '') + ' ').indexOf(' obsidianX ') < 0; }
+  window.msObsX = function (gold, v3) {
+    var keep = function (r) { return r && r.id && (r.status === 'open' ? r.t >= X0 - 7 * 86400 : r.endT >= X0); }, V = v3.records.filter(function (r) { return keep(r) && (r.market === 'xau' || r.market === 'nas100'); });
+    var G = gold.records.filter(function (r) { return keep(r) && mk(r) === 'xau' && (gold.trades || XG.indexOf(r.kind) >= 0) && !V.some(function (v) { return v.market === 'xau' && v.t === r.t && v.side === r.side && Math.abs(v.entry - r.entry) < 0.001 && Math.abs(v.stop - r.stop) < 0.001; }); });
+    return V.concat(G).map(function (r) { return Object.assign({}, r, { src: 'live' }); }); };
+  function readX() { return Promise.all(['obsidian/desk-new.json', 'obsidian/v3-new.json'].map(function (p) { return window.msData.json(p); }))
+    .then(function (a) { return a.every(function (f) { return f && Array.isArray(f.records); }) ? { records: window.msObsX(a[0], a[1]) } : null; }).catch(function () { return null; }); }
   // Home draws again as soon as the file is in, or without it when it cannot be read
   function done() { window.MS_OBS_WAIT = false; try { document.dispatchEvent(new CustomEvent('ms:obs')); } catch (e) {} try { if (window.msRenderToday) window.msRenderToday(); if (window.MS_LIVE) document.dispatchEvent(new CustomEvent('ms:live')); } catch (e) {} }
   function load() { if (!ok()) { window.MS_OBS_CLOSED = null; window.MS_OBS_OPEN = null; window.MS_OBS_CAL = null; window.MS_OBS_LOST = false; done(); return; }
-    window.msData.json('obsidian/home.json').catch(function () { return null; }).then(function (d) { if (!d || !Array.isArray(d.records)) { if (!window.MS_OBS_CLOSED) { window.MS_OBS_LOST = true; setTimeout(load, 45e3); done(); } return; }
+    (isX() ? readX() : window.msData.json('obsidian/home.json').catch(function () { return null; })).then(function (d) { if (!d || !Array.isArray(d.records)) { if (!window.MS_OBS_CLOSED) { window.MS_OBS_LOST = true; setTimeout(load, 45e3); done(); } return; }
       window.MS_OBS_LOST = false;
       window.MS_OBS_CLOSED = window.msObsClosed(d.records); window.MS_OBS_OPEN = window.msObsOpen(d.records); window.MS_OBS_CAL = window.msObsCal(d.records); done();
-      var f = document.querySelector('#hs-s .hs-f'); if (f) f.textContent = 'Obsidian\'s forward paper record, before costs. Backtest replays are not counted here.'; }); }
+      var f = document.querySelector('#hs-s .hs-f'); if (f) f.textContent = (isX() ? 'Obsidian X\'s paper record since 24 Dec, before costs.' : 'Obsidian\'s forward paper record, before costs.') + ' Backtest replays are not counted here.'; }); }
   setTimeout(load, /^#?(home|council.*)?$/.test(location.hash) ? 0 : 1500); setTimeout(function () { if (window.MS_OBS_WAIT) done(); }, 15e3);   // a file that never comes does not hold Home
   setInterval(function () { if (!document.hidden) load(); }, 4 * 60e3);
 })();
@@ -2884,7 +2895,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   setTimeout(function () { mirror(); need(); }, 2500);
 })();
 </script>
-<script id="ms-hz-js" src="/assets/desk/desk-hz-js.js?v=01409f8f44"></script>
+<script id="ms-hz-js" src="/assets/desk/desk-hz-js.js?v=591204948a"></script>
 <script id="ms-desk-js">
 // Desk polish (9 Nov): the phone Context fold on Charts and the council status line's one-line fold
 (function () {

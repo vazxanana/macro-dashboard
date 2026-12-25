@@ -964,3 +964,18 @@ proving it (with minus against: t 1.2 since 2024, on one gold rule). Making X sk
 - **Page** (owner only, `assets/desk-trades.js` `flowOf`, `flowCard`): each gold trade says "with the flow" or "against the flow", a small table compares the two, and three buttons show every trade, those with or those against. Nasdaq trades have no reading
   (futures flow is paid data). Members do not get the file.
 - Tests: `tests/gold-flow.test.mjs`, `scripts/obsidian-x-browser.cjs`.
+
+## Obsidian X replaces the council, on the page and on its demo account (25 Dec 2026)
+Owner: "nice, council will be replaced by Obsidian X"; chose "Page and demo account" (docs/owner-decisions.md item 75).
+- **The demo account**: `node council/live-obsidian.mjs data council` opens X's trades only (`xBook`): the Original's three gold rules from
+  `obsidian/desk.json` at 0.5 % and V3's trades at 0.25 %, never above the owner's share for that market (`councilConfig`). A trade both follow is
+  sent once, at V3's size. Demo only, one position a market and side, every order with its stop, no marks: all unchanged.
+- **V3's trades** come from the site: `GET /api/ctrader-link?x-book=1`, key `xKey` (the loop only). It answers the trades of the last seven days, the
+  time they were read to and the accounts V3 trades itself (an account V3 trades is not sent the same trade twice). No answer, or one older than
+  8 minutes, opens nothing from V3 and closes nothing. V3 is read at each 5-minute opening, so its trades reach this account up to a few minutes
+  after V3's own order; one older than 15 minutes is skipped.
+- **Not sent**: X's four timed rules. They have no stop price, and every trade has a stop (rule 1). They stay on X's page as paper.
+- **Trades already open** when the book changed run to their own exit, as before.
+- **Evolution** applies to nothing on this account now: its versions are about the Original's rules. It goes on testing on paper.
+- **Way back**: `councilObsidian.book: 'original'` in config.json. Live, members' and the Original's own demo accounts are unchanged.
+- **The page**: `docs/notes/desk.md` "Obsidian X took the council's place". Tests: `tests/council-obsidian.test.mjs`.

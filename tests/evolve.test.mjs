@@ -103,14 +103,14 @@ async function sees(cfg, opt, state = champ) {
   const f = path.join(dir, opt.council ? 'live/_council/obsidian.json' : opt.who ? `live/${opt.who}/obsidian.json` : 'live/obsidian.json'); const J = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : { trades: [] };
   return { asked, r, skip: J.trades.find((t) => t.status === 'skip') };
 }
-const CO = { councilObsidian: { on: true, from, risk: 0.005 } };
+const CO = { councilObsidian: { on: true, from, risk: 0.005, book: 'original' } };   // with Obsidian X on the account (25 Dec 2026) no version applies
 test('reach: council demo only, and only ever a skip', async () => {
   const c = await sees(CO, { council: true }); assert.equal(c.asked, 0); assert.match(c.skip.why, /left out by version 1\.1/);
   for (const state of ['{broken', { champion: { v: '9', skips: [{ rule: 'f1', dim: 'stop', val: 'none' }] } }, { champion: null }, { ...champ, champion: { v: '1.1', skips: [] } }]) { const x = await sees(CO, { council: true }, state); assert.equal(x.asked, 1); assert.ok(!x.skip); }
   const off = await sees({ ...CO, evolve: { on: false } }, { council: true }); assert.equal(off.asked, 1);
   const live = await sees({ live: { on: true, only: 'obsidian', account: '*7653', from } }, {}); assert.ok(!live.skip); assert.equal(live.asked, 1, JSON.stringify(live.r));
   const orig = await sees({}, { original: { ref: 'original-abc123', on: true, at: NOW - 3600 } }); assert.ok(!orig.skip); assert.equal(orig.asked, 1, JSON.stringify(orig.r));   // the unchanged desk on a demo account
-  const src = read('council/live-obsidian.mjs'); assert.equal(src.match(/evolve', 'state\.json/g).length, 1); assert.match(src, /if \(council && \(cfg\.evolve \|\| \{\}\)\.on !== false\)/);
+  const src = read('council/live-obsidian.mjs'); assert.equal(src.match(/evolve', 'state\.json/g).length, 1); assert.match(src, /if \(council && !x && \(cfg\.evolve \|\| \{\}\)\.on !== false\)/);
 });
 test('no member reads the evolution files', () => {
   const O = createRequire(import.meta.url)('../api/_obscut.js');

@@ -24,8 +24,9 @@ One sign-in. The switch at the top of every page reads **Desk | Macro | ChronosT
 **Inside the Desk**
 - **Home**: today's result, open positions, the setup now.
 - **Charts**: opens X Charts (below). The Desk's own Charts view was merged into it on 5 Dec 2026.
-- **Council**: the council's trades (open and closed), its systems with the Coach's live rules, and a weekly report,
-  with a link to the Macro desk. (The Review and Research tabs were removed on 3 Dec 2026.)
+- **Obsidian X** (since 25 Dec 2026, in the council's place): its trades, open and closed, and a log of the older strategies. The council's demo
+  account follows it: gold and Nasdaq 100 trades with a stop, demo only. You still have **This week** (the week and your decisions) and the old council's
+  trades and systems as a record.
 - **Desks**: ICT, Mosha, Engulfing and MSNR (the Gold playbook, Crypto and NQ SDV desks were removed on 17 Nov 2026, the
   Setup and Scanner views and the LIT desk on 3 Dec 2026).
 - **Profile**: your photo and name, the demo accounts' results, the ChatGPT connector (if you have it) and, for the owner,
@@ -37,7 +38,7 @@ One sign-in. The switch at the top of every page reads **Desk | Macro | ChronosT
   Pine Script / MetaTrader indicators, drawings and replay. Members also get the Desk's markups (Meridian, Mosha, the market cycle,
   or ICT), the council's trades on the chart, news and levels, the paper trading account, the market phase and the structure
   assistant.
-- **Obsidian** (on the Desk, `#obsidian`): the council's desk, its trades only, for the members the owner switches on. The Equinox page was removed on 5 Dec 2026.
+- **Obsidian** (on the Desk, `#obsidian`): trades only, for the members the owner switches on (Obsidian X has its own switch). The Equinox page was removed on 5 Dec 2026.
 - **Live account** (`/live`, owner only): the live bot's settings, state and results.
 - **Edge lab**: every research study with its verdict.
 - `/macro` opens the Macro desk. `/veteran/` opens its Library tab (the veteran's library).

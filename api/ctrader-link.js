@@ -419,6 +419,7 @@ const sameKey = (got, want) => got.length === want.length && crypto.timingSafeEq
 const boxKey = (env, u) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|trade-box|${u}`).digest('hex');
 const settingsKey = (env) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|owner-settings`).digest('hex');
 const originalKey = (env) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|trade-original`).digest('hex');
+const xKey = (env) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|x-book`).digest('hex');
 const councilKey = (env) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|meridian-ctrader-tokens-v1`).digest();
 function councilSeal(obj, env) {
   const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', councilKey(env), iv);
@@ -722,6 +723,18 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (!sameKey(String(req.headers['x-box-key'] || ''), settingsKey(env))) return res.status(403).json({ error: 'not allowed' });
       if (!demoDb) return res.status(503).json({ error: 'settings unavailable' });
       return res.status(200).json({ settings: await require('./_owner-store').list(demoDb) });
+    }
+    // the loop collects V3's recent paper trades for the council's demo account, which follows Obsidian X (25 Dec 2026, council/live-obsidian.mjs
+    // v3Rows), and the accounts V3 trades by itself, so no trade is sent twice to one account. Reads only.
+    if (req.method === 'GET' && (req.query || {})['x-book'] != null) {
+      if (!sameKey(String(req.headers['x-box-key'] || ''), xKey(env))) return res.status(403).json({ error: 'not allowed' });
+      if (!demoDb) return res.status(503).json({ error: 'trades unavailable' });
+      const v3 = require('./_obsidian-v3-switches'); await v3.ensure(demoDb);
+      const all = (await demoDb.prepare('SELECT id,t,doc FROM obsidian_v3_paper').all()).results || [], through = all.find((r) => r.id === 'through')?.t;
+      if (!through) return res.status(503).json({ error: 'trades unavailable' });
+      const rows = all.filter((r) => r.id !== 'through').map((r) => JSON.parse(r.doc)).filter((r) => r.status === 'open' || r.endT >= through - 7 * 86400)
+        .map((r) => Object.fromEntries(['id', 'kind', 'market', 'side', 't', 'until', 'entry', 'stop', 'target', 'status', 'R', 'endT', 'exit', 'float'].filter((k) => r[k] !== undefined).map((k) => [k, r[k]])));
+      return res.status(200).json({ through, rows, v3On: (await v3.state(demoDb)).enabled.map((a) => String(a.accountId)) });
     }
     // the loop asks which of the owner's DEMO accounts trade Obsidian Original (Live page switches). Demo accounts only: a live one is
     // never stored (obsidian-original-set). The approval goes out sealed with the council's key and without its refresh token, so

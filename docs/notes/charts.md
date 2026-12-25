@@ -2536,4 +2536,4 @@ Owner: "add the other futures like mnq mgc es etc". The Futures group had NQ and
 - **A micro shows its big contract's candles** (same price; the volume is the big contract's too). What differs is the size: the paper account says contracts (`size: 'futures'`, 5 dollars a point = 2.5 MNQ or 0.25 NQ) and the position tool
   starts with the contract's own dollars a point and tick.
 - Delayed, 1 minute to 1 day, no live stream, as NQ and GC were. Alerts with the site closed do not read them (`api/push.js` knows OANDA and crypto only). The demo accounts cannot trade them.
-- ES, YM and RTY use the symbols the ICT desk reads. SI, HG, CL and NG could not be read before the deploy (the feed refuses the build machine): check them on the live site, and take out any that does not answer.
+- ES, YM and RTY use the symbols the ICT desk reads. SI, HG, CL and NG could not be read before the deploy (the feed refuses the build machine); checked on the live site on 25 Dec 2026, all four answer.

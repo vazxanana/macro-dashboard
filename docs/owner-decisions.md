@@ -1480,3 +1480,12 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
   first bridge covers it.
 - **Loss limits tested (24 Dec 2026)**: owner: "Test the loss limits". FAIL (`research/edge/obsidian-prop-limits`): on 2020-2024 a $50,000 futures
   account passed 21 % of the time, no better than luck, and 4 % got through both stages. **Recommendation: do not buy a bundle for this bot.**
+
+### [x] 75. Obsidian X replaces the council (25 Dec 2026)
+
+- **Status (25 Dec 2026): decided by you, built.** Owner: "nice, council will be replaced by Obsidian X", then "Page and demo account".
+- **What changes**: the Council page leaves the menu and X takes its place, also on Home. The council's demo account opens X's trades instead of the
+  Original's, demo only, every trade with a stop. Trades already open run to their own exit.
+- **What stays off that account**: X's four timed rules, because they have no stop price. They start on paper on 1 January. If you want them on the
+  demo account, each first needs a stop that is tested.
+- **Kept for you**: This week with your decisions, and the old council's trades and systems as a record.
