@@ -308,7 +308,7 @@ function mountVoice(root,panel,badge){
  function change(){enabled=false;auditioned='';stop();}
  function refresh(){
   const old=select.value;
-  const rank=v=>/neural|natural|premium|enhanced|studio/i.test(v.name)?0:1;
+  const rank=v=>/neural|natural|premium|enhanced|studio/i.test(v.name)?0:/^(?:Daniel|Samantha|Kate|Serena|Karen|Moira|Arthur|Martha|Alex)\b|Siri|Microsoft|English/i.test(v.name)?1:/^(?:Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Eddy|Flo|Fred|Good News|Grand|Jester|Junior|Kathy|Organ|Ralph|Reed|Rocko|Sandy|Shelley|Superstar|Trinoids|Whisper|Wobble|Zarvox)/i.test(v.name)?3:2;
   voices=(native?synth.getVoices():[]).filter(v=>v.localService===true&&v.voiceURI&&/^en(?:-|_|$)/i.test(v.lang))
    .sort((a,b)=>rank(a)-rank(b)||Number(b.lang==='en-GB')-Number(a.lang==='en-GB'));
   if(neural?.ready())voices.unshift(...neural.styles.map(([id,name,lang])=>({name:name+' · Neural',lang,voiceURI:'kokoro:'+id})));
@@ -367,8 +367,22 @@ function mountVoice(root,panel,badge){
  document.addEventListener('visibilitychange',visibility);
  window.addEventListener('pagehide',reset);sync();
  let suggestion;
- return {reply,stop,reset,ready:()=>enabled&&!!auditioned&&select.value===auditioned,busy:()=>!!active||!!scheduled,say:value=>{if(enabled)speak(value);},suggest(value){if(enabled&&!active&&!scheduled){speak(value);suggestion=active;}},stopSuggestion(){if(active&&active===suggestion)stop();suggestion=null;},dispose(){
-  packGeneration++;neural?.dispose();reset();observer.disconnect();synth?.removeEventListener?.('voiceschanged',refresh);
+ // the live talk (assets/companion-live.js) speaks sentence by sentence with the chosen or best voice of this device, chat open or not. done(false) = no sound came
+ let loud=null,loudTimer;
+ function quiet(){clearTimeout(loudTimer);const was=loud;loud=null;if(was)was.neural?neural.stop():synth.cancel();}
+ function aloud(value,done){
+  stop();quiet();if(!value)return false;if(!select.value)refresh();
+  const id=neuralId(),token=loud={neural:!!(id&&neural?.ready())},end=ok=>{if(loud!==token)return;loud=null;clearTimeout(loudTimer);done(ok);};
+  if(token.neural){loudTimer=setTimeout(()=>{neural.stop();end(false);},60000);neural.say(value,id,Number(pace.value),()=>end(true),()=>{refresh();end(false);});return true;}
+  const all=native?synth.getVoices():[],voice=all.find(v=>v.voiceURI===select.value&&v.localService===true)||null;
+  if(!native||(all.length&&!voice)){loud=null;return false;}   // never a voice that sends the words elsewhere
+  const u=token.u=new SpeechSynthesisUtterance(value);if(voice)u.voice=voice;u.lang=voice?.lang||'en-GB';u.rate=Number(pace.value);u.onend=()=>end(true);u.onerror=()=>end(false);
+  loudTimer=setTimeout(()=>{synth.cancel();end(false);},4000+value.length*110);
+  try{synth.speak(u);}catch{loud=null;clearTimeout(loudTimer);return false;}return true;
+ }
+ function wake(){if(neural?.ready())neural.wake();else if(native)try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u);}catch{}}
+ return {aloud,quiet,wake,reply,stop,reset,ready:()=>enabled&&!!auditioned&&select.value===auditioned,busy:()=>!!active||!!scheduled,say:value=>{if(enabled)speak(value);},suggest(value){if(enabled&&!active&&!scheduled){speak(value);suggestion=active;}},stopSuggestion(){if(active&&active===suggestion)stop();suggestion=null;},dispose(){
+  quiet();packGeneration++;neural?.dispose();reset();observer.disconnect();synth?.removeEventListener?.('voiceschanged',refresh);
   document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',reset);
  }};
 }

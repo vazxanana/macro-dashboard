@@ -888,3 +888,57 @@ html body #aureumCompanion #ac-console{
 #aureumCompanion #ac-console .ac-local-ai{display:grid;gap:4px}
 #aureumCompanion #ac-console .ac-local-ai small{font-size:12px;color:var(--w-ink2);line-height:1.4}
 #aureumCompanion #ac-console .ac-chat-view>form textarea::placeholder{white-space:nowrap}
+/* ---- live talk (25 Dec 2026, assets/companion-live.js): his face, one line, what was heard and said, and plain controls. In the chat, or a small bar where the pet stands while the chat is closed ---- */
+#aureumCompanion .ac-live{--lv:0;box-sizing:border-box;display:grid;color:var(--w-ink);pointer-events:auto}
+#aureumCompanion :is(.ac-live,.ac-talk,.ac-talk-first)[hidden]{display:none!important}
+#aureumCompanion .ac-live svg,#aureumCompanion :is(.ac-talk,.ac-talk-first) svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#aureumCompanion .ac-live .ac-live-face{position:relative;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;cursor:pointer}
+#aureumCompanion .ac-live .ac-live-face:disabled{cursor:default;opacity:1}
+#aureumCompanion .ac-live .ac-live-face>svg{width:78%;height:78%;fill:initial;stroke:none;stroke-width:initial}
+#aureumCompanion .ac-live .ac-live-face[data-drawn=yes]>svg{display:none}
+#aureumCompanion .ac-live .ac-live-face canvas{width:100%;height:100%;pointer-events:none}
+#aureumCompanion .ac-live .ac-live-face::before{content:'';position:absolute;inset:6%;border-radius:50%;border:2px solid var(--w-ink);opacity:calc(.12 + var(--lv)*.5);scale:calc(.92 + var(--lv)*.2);pointer-events:none}
+#aureumCompanion .ac-live-lines{display:grid;gap:3px;min-width:0}
+#aureumCompanion .ac-live-state{font-size:15px;font-weight:650;line-height:1.3}
+#aureumCompanion .ac-live-cap{margin:0;font-size:13.5px;line-height:1.45;color:var(--w-ink2);overflow-wrap:anywhere}
+#aureumCompanion .ac-live-keys{display:flex;gap:8px}
+#aureumCompanion .ac-live .ac-live-keys button:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--w-soft2);color:var(--w-ink);font:600 13.5px/1 inherit;font-family:inherit;box-shadow:none;cursor:pointer}
+#aureumCompanion#aureumCompanion .ac-live .ac-live-keys button:is(.ac-live-end,.ac-live-start):not([hidden]){background:var(--w-ink);color:var(--w-bg)}
+#aureumCompanion#aureumCompanion .ac-live .ac-live-keys button.ac-live-mute[aria-pressed=true]:not([hidden]){background:color-mix(in srgb,#c43c3c 16%,var(--w-bg));color:var(--w-ink)}
+#aureumCompanion .ac-live button:focus-visible{outline:2px solid var(--w-acc);outline-offset:2px}
+/* in the chat */
+#aureumCompanion #ac-console .ac-live[data-small=false]{flex:none;justify-items:center;gap:10px;padding:4px 14px 12px;text-align:center}
+#aureumCompanion #ac-console .ac-live[data-small=false] .ac-live-face{width:132px;height:132px;margin-bottom:-6px}
+#aureumCompanion #ac-console .ac-live[data-small=false] .ac-live-cap{min-height:3.9em;max-height:5.8em;overflow:auto}
+#aureumCompanion .ac-live[data-small=false] .ac-live-open{display:none!important}
+#aureumCompanion #ac-console[data-live] :is(.ac-hello,.ac-chat-view>form,.ac-chat-view>.ac-shortcuts,.ac-chat-feedback,.ac-insight,.ac-vault-tabs){display:none!important}
+#aureumCompanion #ac-console#ac-console[data-live] .ac-transcript-wrap{flex:1!important;height:auto!important;min-height:0;border-top:1px solid var(--w-line)}
+/* beside the page */
+#aureumCompanion>.ac-live{grid-template-columns:58px minmax(0,1fr);gap:4px 10px;align-items:center;width:min(330px,calc(100vw - 28px));padding:10px 12px;border-radius:22px;background:var(--w-bg);box-shadow:0 0 0 1px var(--w-line),0 18px 44px -14px rgba(5,8,18,.45)}
+#aureumCompanion>.ac-live .ac-live-face{width:58px;height:58px}
+#aureumCompanion>.ac-live .ac-live-cap{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px}
+#aureumCompanion>.ac-live .ac-live-keys{grid-column:1/-1;gap:6px}
+#aureumCompanion>.ac-live .ac-live-keys button:not([hidden]){flex:1;padding:0 8px;min-height:40px}
+#aureumCompanion[data-live]:has(>.ac-live) .ac-pet{display:none}
+@media(pointer:coarse){#aureumCompanion>.ac-live .ac-live-keys button:not([hidden]){min-height:44px}}
+@media(prefers-reduced-motion:no-preference){
+ #aureumCompanion:not([data-pet-motion=quiet])[data-live=speaking] .ac-live-face::before{animation:ac-says .62s ease-in-out infinite alternate}
+ #aureumCompanion:not([data-pet-motion=quiet]):is([data-live=thinking],[data-live=writing]) .ac-live-face::before{animation:ac-muses 1.3s ease-in-out infinite alternate}
+}
+@keyframes ac-says{from{scale:.93;opacity:.3}to{scale:1.06;opacity:.75}}
+@keyframes ac-muses{from{scale:.9;opacity:.12}to{scale:.96;opacity:.4}}
+@media(max-height:680px){#aureumCompanion #ac-console .ac-live[data-small=false] .ac-live-face{width:84px;height:84px}#aureumCompanion #ac-console .ac-live[data-small=false] .ac-live-cap{min-height:0;max-height:3em}}
+/* the two ways in */
+#aureumCompanion #ac-console .ac-hello .ac-talk-first{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:12px;padding:0 20px;border:0;border-radius:999px;background:var(--w-ink);color:var(--w-bg);font-size:14px;font-weight:650;cursor:pointer}
+#aureumCompanion #ac-console .ac-chat-view>form[data-talk] .ac-mic{display:none}
+#aureumCompanion #ac-console .ac-chat-view>form .ac-talk{display:grid;place-items:center;background:var(--w-ink);color:var(--w-bg)}
+#aureumCompanion #ac-console .ac-chat-view>form .ac-talk span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#aureumCompanion #ac-console .ac-chat-view>form:not(:has(textarea:placeholder-shown)) .ac-talk{display:none}
+#aureumCompanion #ac-console .ac-chat-view>form[data-talk]:has(textarea:placeholder-shown) button[type=submit]{display:none}
+#aureumCompanion#aureumCompanion #ac-console .ac-live .ac-live-keys button:is(.ac-live-end,.ac-live-start):not([hidden]){background:var(--w-ink);color:var(--w-bg)}
+#aureumCompanion .ac-live-note{font-size:12px;line-height:1.4;color:var(--w-ink2)}
+#aureumCompanion :is(.ac-live-note[hidden],.ac-live[data-small=true] .ac-live-note){display:none}
+#aureumCompanion #ac-console#ac-console[data-talk][data-empty][data-empty] .ac-transcript-wrap{flex:none;height:auto;max-height:none}
+#aureumCompanion #ac-console#ac-console[data-talk] .ac-self{width:98px;height:98px;margin:-8px 0 -2px}
+#aureumCompanion #ac-console#ac-console[data-talk][data-empty] .ac-chat-view>.ac-shortcuts{align-content:start;padding-top:10px}
+@media(max-height:680px){#aureumCompanion #ac-console#ac-console[data-talk] :is(.ac-self,.ac-hello .ac-talk-first){display:none}}

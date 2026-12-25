@@ -119,7 +119,7 @@ function create(){
    if(current===job)worker.postMessage({type:'say',id:job.id,parts:phrases(text),voice,speed});
   }catch{if(current===job)fail();}
  }
- return {styles,install,say,stop,dispose,ready:()=>ready,cached:()=>cached,remove:async()=>{dispose();await caches.delete(cacheName);}};
+ return {styles,install,say,stop,wake(){ctx=ctx||new AudioContext();ctx.resume().catch(()=>{});},dispose,ready:()=>ready,cached:()=>cached,remove:async()=>{dispose();await caches.delete(cacheName);}};
 }
 if(typeof Worker==='function'&&typeof AudioContext==='function'&&window.crypto?.subtle)window.AureumNeural=Object.freeze({create});
 })();
