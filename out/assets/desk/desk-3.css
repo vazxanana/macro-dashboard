@@ -1262,6 +1262,16 @@ html[data-role="public"] .hdr-sw { display: none; }
 #v-profile .pf-looks small { font-weight: 400; font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); }
 #v-profile .pf-looks button[aria-checked="true"] { outline: 2px solid var(--au-ink, var(--ink)); outline-offset: 2px; }
 #v-profile .pf-looks button:focus-visible { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: 2px; }
+#v-profile .lq-set { display: grid; gap: 18px; padding: 8px 10px 16px 64px; } @media (max-width: 900px) { #v-profile .lq-set { padding-left: 10px; } }
+#v-profile .lq-set fieldset { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0; padding: 0; border: 0; min-width: 0; } #v-profile .lq-set legend { padding: 0 0 8px; font-weight: 500; }
+#v-profile .lq-set small { flex: 0 0 100%; font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); }
+#v-profile .lq-set .lq-dot { position: relative; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--au-line-strong, var(--line)); background: var(--sw) center / cover; cursor: pointer; }
+#v-profile .lq-set .lq-dot input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+#v-profile .lq-set .lq-bgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; flex: 0 0 100%; }
+#v-profile .lq-set .lq-bgt { display: grid; gap: 6px; padding: 5px 5px 8px; min-height: 44px; border-radius: 14px; border: 1px solid var(--au-line-strong, var(--line)); background: transparent; color: var(--au-ink, var(--ink)); font: 500 13px var(--sans); cursor: pointer; }
+#v-profile .lq-set .lq-bgt i { display: block; height: 62px; border-radius: 10px; background: var(--sw) center / cover; }
+#v-profile .lq-set [aria-checked="true"] { outline: 2px solid var(--au-ink, var(--ink)); outline-offset: 2px; } #v-profile .lq-set :is(button, label):is(:focus-visible, :focus-within) { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: 2px; }
+#v-profile .lq-set input[type="range"] { flex: 1 1 220px; max-width: 420px; min-height: 44px; accent-color: var(--au-ink, var(--ink)); }
 #v-profile .pf-pk .pf-in { padding-bottom: 0; } #v-profile .pf-pk-a { padding-top: 4px; } #v-profile .pf-pk-a small:empty { display: none; }
 @media (max-width: 900px) {
 #v-profile .pf-main { gap: 24px; }
