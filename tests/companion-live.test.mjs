@@ -9,7 +9,7 @@ const run = (ear, list, over) => { const out = []; let t = 0; for (const [rms, m
 
 test('a sentence starts with a voice and ends after a pause; a breath inside it does not cut it', () => {
   const e = run(L.hearer(), [[0.002, 1000], [0.08, 900], [0.002, 400], [0.07, 700], [0.002, 1200]]);
-  assert.deepEqual(e.map((x) => x[0]), ['start', 'end']); assert.ok(e[0][1] >= 1000 && e[0][1] <= 1150); assert.ok(e[1][1] >= 3700 && e[1][1] <= 3800);
+  assert.deepEqual(e.map((x) => x[0]), ['start', 'end']); assert.ok(e[0][1] >= 1000 && e[0][1] <= 1150); assert.ok(e[1][1] >= 3560 && e[1][1] <= 3660);
 });
 test('silence, a steady fan and a click are not a voice', () => {
   assert.deepEqual(run(L.hearer(), [[0.001, 3000]]), []); assert.deepEqual(run(L.hearer(), [[0.009, 6000], [0.012, 6000]]), []); assert.deepEqual(run(L.hearer(), [[0.002, 1000], [0.3, 60], [0.002, 1000]]), []);
@@ -25,6 +25,11 @@ test('figures are read out as a person says them', () => {
   assert.equal(s('Gold is 3,637.0, up 0.55% on the previous day’s close.'), 'Gold is 3637, up 0.55 percent on the previous day’s close.'); assert.equal(s('Today (UTC): +1.00R on 2 closed trades, 1 won'), 'Today, U T C: plus 1 R on 2 closed trades, 1 won.');
   assert.match(s('Buy Gold at 3,600.0, stop 3,590.5 · −0.50R'), /3600, stop 3590\.5, minus 0\.5 R/); assert.match(s('London: open, closes in 3h 20m'), /3 hours 20 minutes/); assert.match(s('EUR/USD on M15'), /euro dollar on 15 minute/); assert.equal(s('CPI in 1 h'), 'CPI in 1 hour.');
   assert.match(s('Levels:\n• First one\n• Second: 10–12'), /^Levels\. First one\. Second: 10, 12\.$/); assert.doesNotMatch(s('See [the page](https://x.invalid/a) or https://x.invalid'), /http|invalid/); assert.equal(s('Lost 10.50 of 100,000'), 'Lost 10.5 of 100000.'); assert.deepEqual(L.spoken(' \n• '), []);
+});
+test('a "yeah" is not a question, and an unfinished sentence is waited for', () => {
+  for (const t of ['Yeah.', 'Mm-hmm.', 'OK, cool', 'Right, I see.', 'Hmm']) assert.equal(L.nod(t), true, t); for (const t of ['Yes, and silver?', 'Stop', 'What about gold?', '']) assert.equal(L.nod(t), false, t);
+  for (const t of ['What is the price of', 'I think gold is,', 'Open the chart and...', 'and what about the']) assert.equal(L.open(t), true, t); for (const t of ['What is the gold price?', 'Open gold.', 'Which one is it for?', 'so', 'How are you']) assert.equal(L.open(t), false, t);
+  assert.equal(L.command('Speak a bit slower please'), 'slow'); assert.equal(L.command('Faster!'), 'fast'); assert.equal(L.command('is gold moving faster today'), null);
 });
 test('a long answer is said in one breath, the rest waits for “go on”', () => {
   const b = L.breath(['One.', 'Two.', 'Three.', 'Four.', 'Five.']); assert.equal(b.now.length, 4); assert.deepEqual(b.rest, ['Five.']); assert.equal(L.breath(['x'.repeat(900), 'y']).now.length, 1); assert.deepEqual(L.breath([]), { now: [], rest: [] });

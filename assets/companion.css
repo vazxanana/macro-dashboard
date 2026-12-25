@@ -942,3 +942,5 @@ html body #aureumCompanion #ac-console{
 #aureumCompanion #ac-console#ac-console[data-talk] .ac-self{width:98px;height:98px;margin:-8px 0 -2px}
 #aureumCompanion #ac-console#ac-console[data-talk][data-empty] .ac-chat-view>.ac-shortcuts{align-content:start;padding-top:10px}
 @media(max-height:680px){#aureumCompanion #ac-console#ac-console[data-talk] :is(.ac-self,.ac-hello .ac-talk-first){display:none}}
+#aureumCompanion .ac-live button.ac-live-voice{min-height:44px;padding:0 14px;border:0;background:none;color:var(--w-ink2);font:500 12.5px/1.3 inherit;font-family:inherit;cursor:pointer}
+#aureumCompanion :is(.ac-live-voice[hidden],.ac-live[data-small=true] .ac-live-voice){display:none}

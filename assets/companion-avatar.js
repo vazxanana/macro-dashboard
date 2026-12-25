@@ -381,7 +381,9 @@ function mountVoice(root,panel,badge){
   try{synth.speak(u);}catch{loud=null;clearTimeout(loudTimer);return false;}return true;
  }
  function wake(){if(neural?.ready())neural.wake();else if(native)try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u);}catch{}}
- return {aloud,quiet,wake,reply,stop,reset,ready:()=>enabled&&!!auditioned&&select.value===auditioned,busy:()=>!!active||!!scheduled,say:value=>{if(enabled)speak(value);},suggest(value){if(enabled&&!active&&!scheduled){speak(value);suggestion=active;}},stopSuggestion(){if(active&&active===suggestion)stop();suggestion=null;},dispose(){
+ const natural=neural&&{state:()=>({ready:neural.ready(),busy:packBusy,text:note.textContent}),saved:()=>neural.saved(),load(){neural.wake();pack.click();}};
+ const step=d=>{const i=pace.selectedIndex+d;if(i<0||i>=pace.options.length)return false;pace.selectedIndex=i;return true;};
+ return {aloud,quiet,wake,natural,pace:step,reply,stop,reset,ready:()=>enabled&&!!auditioned&&select.value===auditioned,busy:()=>!!active||!!scheduled,say:value=>{if(enabled)speak(value);},suggest(value){if(enabled&&!active&&!scheduled){speak(value);suggestion=active;}},stopSuggestion(){if(active&&active===suggestion)stop();suggestion=null;},dispose(){
   quiet();packGeneration++;neural?.dispose();reset();observer.disconnect();synth?.removeEventListener?.('voiceschanged',refresh);
   document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',reset);
  }};

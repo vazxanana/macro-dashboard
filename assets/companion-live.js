@@ -20,7 +20,7 @@ function hearer(){
     return null;
    }
    if(rms>Math.max(.009,floor*2.2)){voiced++;quiet=0;}else quiet++;
-   if(quiet*FRAME>=750){on=false;run=0;return 'end';}
+   if(quiet*FRAME>=600){on=false;run=0;return 'end';}
    return null;
   },
   voiced:()=>voiced*FRAME,speaking:()=>on,floor:()=>floor,
@@ -70,19 +70,25 @@ function command(text){
  if(/^(?:stop|shut up|be quiet|quiet|enough|wait|hold on|cancel|never ?mind|para|chega|espera)$/.test(t))return 'hush';
  if(/^(?:repeat(?: that)?|say (?:that|it) again|again|what did you say|pardon|sorry what|repete|outra vez)$/.test(t))return 'again';
  if(/^(?:go on|carry on|continue|more|tell me more|and the rest|the rest|keep going|continua|mais)$/.test(t))return 'more';
+ if(/^(?:(?:speak |talk |go |a (?:bit|little) )*(?:slower|slow down|more slowly))(?: please)?$/.test(t))return 'slow';
+ if(/^(?:(?:speak |talk |go |a (?:bit|little) )*(?:faster|speed up|quicker))(?: please)?$/.test(t))return 'fast';
  return null;
 }
-const pure={hearer,wav,spoken,breath,echo,command};
+// ---- a word that only says "I'm with you" ----
+const nod=t=>/^(?:yeah|yes|yep|yup|ok|okay|right|sure|m+h*m*|mhm|uh|huh|aha|ah|oh|hm+|i see|got it|cool|nice|wow|great|good|sim|pois|claro|ta|certo)(?: (?:yeah|yes|yep|yup|ok|okay|right|sure|m+h*m*|mhm|uh|huh|aha|ah|oh|hm+|i see|got it|cool|nice|wow|great|good|sim|pois|claro|ta|certo))*$/.test(words(t).join(' '));
+// ---- a sentence that is plainly not finished: it stops on a joining word, or trails off ----
+const open=t=>/(?:,|…|\.\.\.|-)$/.test(String(t).trim())||/ (?:and|but|or|so|because|if|when|the|a|an|my|to|of|for|with|on|at|in|from|about|than|then|is|are|was|what|how|um|uh|e|mas|ou|de|para|com|que)$/.test(' '+words(t).join(' '))&&!/\?\s*$/.test(t)&&words(t).length>1;
+const pure={hearer,wav,spoken,breath,echo,command,nod,open};
 if(typeof module==='object'&&module.exports){module.exports=pure;return;}
 
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 const svg=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';
 const WAVE=svg('<path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/>'),MIC=svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),OFF=svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16"/>'),END=svg('<path d="M6 6l12 12M18 6L6 18"/>');
-const HELLO=['I’m here. What’s on your mind?','Hey. I’m listening.','Go ahead, I’m all ears.'],WAIT=['One moment.','Let me look.','Give me a second.'],KEY='aureum.pet.live.v1',IDLE=180000,LONGEST=28000;
+const HELLO=['I’m here. What’s on your mind?','Hey. I’m listening.','Go ahead, I’m all ears.'],WAIT=['One moment.','Let me look.','Give me a second.'],KEY='aureum.pet.live.v1',VOICE='aureum.pet.voice.natural.v1',IDLE=180000,LONGEST=28000;
 
 // H: {root,panel,chat,form,hello,name,face(),voice(),ask(q),stop(),busy(),alive(),toggle(on)}
 function mount(H){
- let state='off',ctx=null,stream=null,node=null,lock=null,muted=false,ear=null,frames=[],before=[],length=0,held='',turn=0,said='',left=[],last=[],queue=[],playing=false,hum=0,idle=0,wait=0,fill=0,level=0,own=0,part=0,halves=null,oneWay=false,cutIn=false,body=null,helloAt=0;
+ let state='off',ctx=null,stream=null,node=null,lock=null,muted=false,ear=null,frames=[],before=[],length=0,held='',turn=0,said='',left=[],last=[],queue=[],playing=false,hum=0,idle=0,wait=0,fill=0,level=0,own=0,part=0,pending=0,more=0,halves=null,paused=null,saying='',asked='',thought=false,deaf=false,oneWay=false,cutIn=false,loading=0,body=null,helloAt=0;
  const talk=el('button','ac-talk');talk.type='button';talk.hidden=true;talk.innerHTML=WAVE;talk.append(el('span','','Talk'));talk.title='Talk with '+H.name;talk.setAttribute('aria-label','Start a live talk with '+H.name);
  const first=el('button','ac-talk-first');first.type='button';first.hidden=true;first.innerHTML=WAVE;first.append(el('span','','Talk with '+H.name));
  // the call: a face, one line that says what is happening, what was heard and said, and three plain controls. It stands in the chat, and beside the pet while the chat is closed
@@ -90,7 +96,7 @@ function mount(H){
  const face=el('button','ac-live-face');face.type='button';face.setAttribute('aria-label','Interrupt '+H.name);face.innerHTML=H.face();
  const lines=el('div','ac-live-lines'),line=el('b','ac-live-state'),cap=el('p','ac-live-cap');line.setAttribute('role','status');lines.append(line,cap);
  const mute=el('button','ac-live-mute'),end=el('button','ac-live-end'),again=el('button','ac-live-start','Carry on talking'),chatOpen=el('button','ac-live-open'),keys=el('div','ac-live-keys');for(const b of [mute,end,again,chatOpen])b.type='button';chatOpen.innerHTML=svg('<path d="M5 5h14v10H10l-5 4z"/>');chatOpen.append(el('span','','Chat'));chatOpen.title='Open the chat';again.hidden=true;end.innerHTML=END;end.append(el('span','','End'));keys.append(again,mute,chatOpen,end);
- const note=el('small','ac-live-note','Your finished sentences go to the site’s own host to be written down. No recording is kept.');box.append(face,lines,keys,note);H.form.append(talk);H.hello.append(first);H.root.append(box);
+ const note=el('small','ac-live-note','Your finished sentences go to the site’s own host to be written down. No recording is kept.');const nat=el('button','ac-live-voice');nat.type='button';nat.hidden=true;box.append(face,lines,keys,nat,note);H.form.append(talk);H.hello.append(first);H.root.append(box);
  const place=()=>{if(state==='off')return;const open=!H.panel.hidden;box.dataset.small=String(!open);if(open){if(box.parentNode!==H.chat)H.chat.prepend(box);}else if(box.parentNode!==H.root)H.root.append(box);};
  new MutationObserver(place).observe(H.panel,{attributes:true,attributeFilter:['hidden']});
  const NAME={starting:'Opening the microphone…',listening:'Listening',hearing:'I’m hearing you',writing:'Got it…',thinking:'Thinking…',speaking:'Speaking',muted:'Microphone off',waiting:'Talk paused'};
@@ -102,20 +108,22 @@ function mount(H){
  const on=()=>!['off','waiting'].includes(state),caption=t=>{cap.textContent=t||'';};
  const rest=()=>{if(!on())return;ear?.rest();frames=[];length=0;set(muted?'muted':'listening');clearTimeout(idle);idle=setTimeout(()=>finish('I stopped listening after three quiet minutes.'),IDLE);};
  // ---- speaking ----
- function hush(){turn++;queue=[];playing=false;clearTimeout(wait);clearTimeout(fill);clearTimeout(hum);H.voice()?.quiet();}
+ function hush(){turn++;queue=[];playing=false;clearTimeout(wait);clearTimeout(fill);clearTimeout(hum);saying='';H.voice()?.quiet();}
  function next(){
   if(!on())return;const t=queue.shift();
-  if(!t){playing=false;if(H.busy())set('thinking');else if(state==='speaking'){const mine=turn;hum=setTimeout(()=>{if(mine===turn&&state==='speaking')rest();},260);}return;}
+  if(!t){playing=false;saying='';if(H.busy())set('thinking');else if(state==='speaking'){const mine=turn;hum=setTimeout(()=>{if(mine===turn&&state==='speaking')rest();},260);}return;}
   if(state!=='speaking'){ear?.rest();ear?.newVoice();frames=[];set('speaking');}
-  const mine=turn;playing=true;caption(t);
+  const mine=turn;playing=true;saying=t;caption(t);
   const silent=why=>{line.textContent=why;wait=setTimeout(()=>{if(mine===turn)next();},1200+t.length*35);};
   if(!H.voice()?.aloud(t,ok=>{if(mine!==turn)return;if(ok===false)silent('No sound from this browser. Read along');else next();}))silent('No voice on this device. Read along');
  }
  function say(list){clearTimeout(hum);queue.push(...list);if(!playing)next();}
  // every answer the chat writes comes through here while the talk is on
  function reply(text){
-  if(!on())return;clearTimeout(fill);const all=spoken(text);if(!all.length)return;const b=breath(all);last=b.now;left=b.rest;said=(said+' '+b.now.join(' ')).slice(-900);
-  say(left.length?b.now.concat('The rest is on the screen. Say “go on” to hear it.'):b.now);
+  if(!on()||deaf)return;clearTimeout(fill);const all=spoken(text);if(!all.length)return;const b=breath(all);last=b.now;left=b.rest;said=(said+' '+b.now.join(' ')).slice(-900);
+  const list=left.length?b.now.concat('The rest is on the screen. Say “go on” to hear it.'):b.now;
+  if(state==='hearing'||state==='writing'){paused=(paused||[]).concat(list);return;}   // never over the person: said afterwards, or dropped if they moved on
+  say(list);
  }
  // ---- hearing: a pause for breath cuts a sentence in two; the halves are put together before anything is answered ----
  async function write(sound){
@@ -126,42 +134,71 @@ function mount(H){
   }catch{return {note:'The connection dropped for a moment. Say it again.'};}
  }
  async function heard(sound,over){
-  const mine=++part,before=halves,now=write(sound);set('writing');clearTimeout(idle);
-  halves=(async()=>{await before;const r=await now;if(r.text)held=(held+' '+r.text).trim();return r;})();const r=await halves;
+  const mine=++part,before=halves,now=write(sound);pending++;set('writing');clearTimeout(idle);
+  halves=(async()=>{await before;const r=await now;pending--;if(r.text)held=(held+' '+r.text).trim();return r;})();const r=await halves;
   if(!on()||mine!==part||ear?.speaking())return;   // a later half, or one being spoken now, carries it on
-  const text=held;held='';
-  if(r.end){finish(r.note);return;}if(r.note&&!text){caption(r.note);rest();return;}
-  if(!text){rest();return;}
-  if(echo(text,said)){if(over&&++own>1)oneWay=true;rest();return;}   // it heard itself: after the second time it no longer listens while it speaks (a tap still stops it)
-  note.hidden=true;answer(text,turn);
+  if(r.end){finish(r.note);return;}if(r.note&&!held){if(paused||H.busy())carry();else rest();caption(r.note);return;}
+  decide(over);
  }
+ // all that was said is written down: answer it, wait for its end, or go on as if nothing had been said
+ function decide(over,sure){
+  const text=held;clearTimeout(more);
+  if(!text){carry();return;}
+  if(echo(text,said)){held='';if(over&&++own>1)oneWay=true;carry();return;}   // it heard itself: after the second time it no longer listens while it speaks (a tap still stops it)
+  if(paused?.length&&nod(text)&&!(paused.length===1&&/\?$/.test(paused[0]))){held='';carry();return;}   // "yeah", "right": they are listening, not taking the word
+  if(!sure&&open(text)){set('listening','Go on…');caption('“'+text+'”');more=setTimeout(()=>{if(on()&&held&&!pending&&!ear?.speaking())decide(over,true);},1300);return;}
+  held='';note.hidden=true;const added=asked&&(H.busy()||paused)&&thought&&!command(text)?asked+' '+text:text;paused=null;hush();answer(added,turn);
+ }
+ // back to what was going on before the sound: the rest of an answer, the thinking, or listening
+ function carry(){const p=paused;paused=null;if(!on())return;if(p?.length){set(H.busy()?'thinking':'listening');say(p);}else if(H.busy())set('thinking');else rest();}
+ // the chat answers one question at a time: the one under way is stopped, and what it says about being stopped is not spoken
+ async function free(){if(!H.busy())return;deaf=true;H.stop();for(let i=0;i<160&&H.busy();i++)await new Promise(ok=>setTimeout(ok,50));deaf=false;}
  async function answer(text,mine){
-  const c=command(text);caption('“'+text+'”');
+  const c=command(text);caption('“'+text+'”');asked='';
   if(c==='end'){finish('',['Talk soon.']);return;}
+  if(c){await free();if(!on()||mine!==turn)return;}
   if(c==='hush'){rest();return;}
   if(c==='again'){if(last.length)say(last);else rest();return;}
+  if(c==='slow'||c==='fast'){say([H.voice()?.pace?.(c==='fast'?1:-1)?(c==='fast'?'Okay, a little faster.':'Okay, a little slower.'):'That is as '+(c==='fast'?'fast':'slow')+' as I go.']);return;}
   if(c==='more'&&left.length){const b=breath(left);last=b.now;left=b.rest;said=b.now.join(' ');say(b.now);return;}
-  said='';set('thinking');
+  said='';asked=text;set('thinking');
   fill=setTimeout(()=>{if(mine===turn&&state==='thinking'){const w=WAIT[turn%WAIT.length];said+=' '+w;say([w]);}},2600);
-  try{if(H.busy())H.stop();await H.ask(text);}catch{}
-  clearTimeout(fill);if(on()&&mine===turn&&state==='thinking'&&!queue.length)rest();
+  await free();if(!on()||mine!==turn)return;
+  try{await H.ask(text);}catch{}
+  if(mine===turn){clearTimeout(fill);if(!paused)asked='';}if(on()&&state==='thinking'&&!H.busy()&&!playing&&!queue.length)rest();
  }
+ // a soft tick: "I have it", for when the eyes are on the chart
+ function tick(){try{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.frequency.setValueAtTime(620,t);o.frequency.exponentialRampToValueAtTime(880,t+.07);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.035,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.1);}catch{}}
  function frame({data}){
   if(!on()||muted)return;level+=(Math.min(1,data.rms*9)-level)*.35;if(state!=='speaking')box.style.setProperty('--lv',level.toFixed(2));
-  const over=state==='speaking';if(state==='thinking'||state==='starting'||(over&&oneWay)){before=[];return;}
+  const over=state==='speaking';if(state==='starting'||(over&&oneWay)){before=[];return;}
   before.push(data.pcm);if(before.length>18)before.shift();
   const e=ear.push(data.rms,over);
   if(e==='start'){
-   if(over)hush();   // cut in: the pet stops at once
-   frames=before.slice();length=frames.length*FRAME;clearTimeout(idle);cutIn=over;set('hearing');return;
+   clearTimeout(more);clearTimeout(idle);
+   if(over){const keep=[saying,...queue].filter(Boolean);hush();paused=keep;thought=H.busy();}   // cut in: the pet stops at once, and keeps the rest in case it was only a cough
+   else if(state==='thinking')thought=true;   // they add to the question while it is looked up
+   frames=before.slice();length=frames.length*FRAME;cutIn=over;set('hearing');return;
   }
   if(!ear.speaking()&&e!=='end')return;
   frames.push(data.pcm);length+=FRAME;
-  if(e==='end'||length>=LONGEST){const f=frames,ms=ear.voiced();frames=[];length=0;ear.rest();if(ms<200){if(halves&&held)heard(wav(f),false);else rest();return;}heard(wav(f),cutIn);}
+  if(e==='end'||length>=LONGEST){
+   const f=frames,ms=ear.voiced();frames=[];length=0;ear.rest();
+   if(ms<200){if(pending)set('writing');else if(held)decide(cutIn);else carry();return;}   // a click or a cough
+   if(e==='end')tick();heard(wav(f),cutIn);
+  }
  }
+ // ---- a more natural voice: the free pack, fetched once when asked for and used by itself from then on ----
+ async function natural(asks){
+  const v=H.voice()?.natural;clearInterval(loading);if(!v)return;
+  const look=()=>{const s=v.state();nat.hidden=s.ready;nat.textContent=s.busy?s.text+' · Cancel':'Use a more natural voice · free, 120 MB once';return s;};
+  if(asks){v.load();if(!look().busy)return;}else if(!look().ready&&!v.state().busy&&store(VOICE)==='1'&&await v.saved()&&on())v.load();
+  if(look().busy)loading=setInterval(()=>{const s=look();if(s.busy)return;clearInterval(loading);if(s.ready){try{localStorage.setItem(VOICE,'1');}catch{}if(asks&&on()&&state==='listening')say(['This is my new voice. Better?']);}},400);
+ }
+ const store=k=>{try{return localStorage.getItem(k);}catch{return null;}};nat.onclick=()=>natural(true);
  // ---- the call ----
  async function start(quietly){
-  if(on()||!H.alive())return;muted=false;oneWay=false;own=0;part++;halves=null;held='';said='';left=[];last=[];queue=[];ear=hearer();note.hidden=false;caption('');set('starting');wear();
+  if(on()||!H.alive())return;muted=false;oneWay=false;own=0;part++;halves=null;pending=0;paused=null;asked='';thought=deaf=false;held='';said='';left=[];last=[];queue=[];ear=hearer();note.hidden=false;caption('');set('starting');wear();
   // the voice has to be woken inside the tap itself, or a phone keeps it silent
   if(!quietly)H.voice()?.wake?.();
   try{ctx=new (window.AudioContext||window.webkitAudioContext)();const awake=ctx.resume();
@@ -177,11 +214,11 @@ function mount(H){
   }
   navigator.wakeLock?.request?.('screen').then(l=>{if(on())lock=l;else l.release();}).catch(()=>{});
   if(quietly){rest();return;}
-  const h=HELLO[helloAt++%HELLO.length];said=h;last=[h];say([h]);
+  const h=HELLO[helloAt%HELLO.length],first=helloAt++?'':H.greet?.()||'',list=first?spoken(first).concat('What’s on your mind?'):[h];said=list.join(' ');last=list;say(list);natural();
  }
  function close(){stream?.getTracks().forEach(t=>t.stop());stream=null;if(node){node.port.onmessage=null;node.disconnect();node=null;}ctx?.close().catch(()=>{});ctx=null;lock?.release?.().catch(()=>{});lock=null;}
  function finish(why,words){
-  if(state==='off')return;hush();part++;close();clearTimeout(idle);muted=false;held='';frames=[];set('off');body?.stop();body=null;caption('');try{sessionStorage.removeItem(KEY);}catch{}
+  if(state==='off')return;hush();part++;clearTimeout(more);clearInterval(loading);paused=null;close();clearTimeout(idle);muted=false;held='';frames=[];set('off');body?.stop();body=null;caption('');try{sessionStorage.removeItem(KEY);}catch{}
   if(words)H.voice()?.aloud(words[0],()=>{});H.status(why||'Ready');if(!H.panel.hidden)(talk.hidden?H.form:talk).focus?.({preventScroll:true});
  }
  function wear(){   // the same body as the pet's, larger; its drawn body stays where this one cannot be drawn
@@ -190,7 +227,9 @@ function mount(H){
  }
  talk.onclick=first.onclick=()=>{if(on())finish();else start();};again.onclick=()=>start();end.onclick=()=>finish();
  mute.onclick=()=>{muted=!muted;stream?.getAudioTracks().forEach(t=>{t.enabled=!muted;});box.style.setProperty('--lv','0');if(['listening','hearing','muted'].includes(state))rest();else set(state);};
- face.onclick=()=>{if(state==='speaking'){hush();rest();}else if(state==='thinking'){hush();H.stop();rest();}};
+ face.onclick=async()=>{if(!['speaking','thinking'].includes(state))return;hush();asked='';paused=null;if(H.busy())await free();if(on())rest();};
+ // Esc stops him, as a tap on his face does; the page's own Esc is left alone the rest of the time
+ const esc=e=>{if(e.key==='Escape'&&['speaking','thinking'].includes(state)){e.preventDefault();e.stopImmediatePropagation();face.onclick();}};addEventListener('keydown',esc,true);
  chatOpen.onclick=()=>H.toggle(true);
  // a command may open another page: the talk goes on there when the browser lets it, else one tap brings it back
  const away=()=>{if(on())try{sessionStorage.setItem(KEY,String(Date.now()));}catch{}hush();close();};addEventListener('pagehide',away);
@@ -203,7 +242,7 @@ function mount(H){
  return {
   // shown only where it can work: speech is switched on for this account and the browser has a microphone
   offer(can){const ok=!!(can&&can.hear&&navigator.mediaDevices?.getUserMedia&&window.AudioWorkletNode);talk.hidden=first.hidden=!ok;H.form.toggleAttribute('data-talk',ok);H.panel.toggleAttribute('data-talk',ok);},
-  on,reply,resume,tell(t){if(on()&&['listening','speaking'].includes(state))reply(t);},end:()=>finish(),dispose(){removeEventListener('pagehide',away);finish();box.remove();}
+  on,reply,resume,tell(t){if(on()&&['listening','speaking'].includes(state))reply(t);},end:()=>finish(),dispose(){removeEventListener('pagehide',away);removeEventListener('keydown',esc,true);finish();box.remove();}
  };
 }
 root.AureumCompanionLive={mount,...pure};

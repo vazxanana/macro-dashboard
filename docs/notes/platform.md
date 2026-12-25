@@ -2040,6 +2040,8 @@ One tap on Talk (the greeting, or the round button in the field) opens the micro
 - **Mind**: the pet's usual `ask()`, so the desk's figures, tasks on the charts, alerts and plain talk all work by voice. `aloud` tells the model that its words are read out. After 2.6 s he says he is looking.
 - **Mouth**: the device's own voice or the neural pack (`voice.aloud`), sentence by sentence, never a voice that sends the words elsewhere. `spoken` turns figures into words. Long answers stop after one breath: "go on" says the rest.
   The host's own voices were left out: at their price about 15 to 30 replies would use up the free day.
-- **Turns**: speak over him or tap his face and he stops. If the microphone hears him twice, he stops listening while he speaks. "Stop", "say that again", "goodbye" steer the talk. Three quiet minutes end it.
+- **Turns**: speak over him, tap his face or press Esc and he stops. A cough, his own echo or a "yeah" (`nod`) does not take the word: he says the cut-off sentence again and goes on. A sentence that plainly
+  has not ended (`open`: "what is the price of") is waited for. What is added while he thinks joins the question. An answer never starts over the person. If the microphone hears him twice, he stops listening while he speaks. "Stop", "say that again", "goodbye" steer the talk. Three quiet minutes end it.
 - With the chat closed the talk goes on in a small bar, so the page stays in view. A command that opens another page carries the talk over; where the browser wants a tap first, the bar asks for it.
 - Needs `FREE_AI_HEAR_MODEL` and the AI companion switched on for the account; without them no button shows. Checks: `tests/companion-live.test.mjs`, `scripts/audit/companion-live.cjs`.
+- "Use a more natural voice" fetches the free neural pack once (120 MB); later talks use it by themselves while it is still stored. "Slower" and "faster" change the pace. A soft tick says a sentence was heard.
