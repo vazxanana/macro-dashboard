@@ -1,6 +1,26 @@
 {
- "at": "2026-12-25T08:48:03.009Z",
+ "at": "2026-12-25T09:21:46.519Z",
  "markets": {
+  "nq": {
+   "label": "Nasdaq 100",
+   "short": "NQ",
+   "src": "cnbc @ND.1",
+   "price": 28277,
+   "at": 1798135200,
+   "lastSignal": {
+    "side": "buy",
+    "at": 1797390000,
+    "entry": 26122,
+    "grade": "A-"
+   },
+   "pdh": 28389.5,
+   "pdl": 28057.75,
+   "open": 0,
+   "d1Roll": {
+    "day": "2026-12-14",
+    "spread": 303.366
+   }
+  },
   "es": {
    "label": "S&P 500",
    "short": "ES",
@@ -79,9 +99,7 @@
    "d1Roll": null
   }
  },
- "errors": {
-  "nq": "Yahoo NQ=F 60m unreachable"
- },
+ "errors": {},
  "model": {
   "piv": 3,
   "look": 96,
