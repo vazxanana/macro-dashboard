@@ -310,6 +310,31 @@
     rows.forEach(function (r) { var L = by[r.kind]; if (!r.label || !L || L.length < 2) return; var f = L.filter(function (x) { return x.length > r.label.length && x.indexOf(r.label) === 0; }).sort(function (a, b) { return b.length - a.length; })[0]; if (f) r.label = f; });
     return rows; }
   // DESK_KEY (6 Dec 2026): a desk's shorthands in plain words, one line under its heading
+  // MSNR only. Recompute from the unadjusted records, independent of the cost toggle.
+  function msnrSessions(rows) {
+    const closed = rows.filter(r => r.R != null && Number.isFinite(r.R));
+    const cells = [['msnr-main','12–16 UTC','6R'],['msnr-other','Other hours','3R']].map(([kind,label,target]) => {
+      const trades = closed.filter(r => r.kind === kind);
+      const priced = SOP.costed(trades, true, 'msnr');
+      const gross = trades.reduce((s,r) => s+r.R,0);
+      const valid = trades.length && priced.every(r => Number.isFinite(r.costR) && r.costR > 0);
+      const fee = priced.reduce((s,r) => s+r.costR,0);
+      const num = n => '<td class="n">' + (valid ? fR(n) : '—') + '</td>';
+      return '<tr><th scope="row">'+label+'</th><td>'+target+'</td><td class="n">'+fN(trades.length)+'</td>'+
+        num(gross-fee)+num(gross-2*fee)+num((gross-fee)/trades.length)+'</tr>';
+    });
+    return '<section class="msnr-study" aria-label="Scalp session comparison">'+
+      '<div class="ms-k"><span>Scalp sessions</span><small>Closed trades · after costs</small></div>'+
+      '<div class="ct-tw" style="overflow-x:auto"><table class="ct-t mo-t" aria-label="MSNR scalp results by trigger time"><thead><tr>'+
+      '<th>Trigger</th><th>Target</th><th class="n">Closed</th><th class="n">Net</th><th class="n">2× costs</th><th class="n">Net / trade</th>'+
+      '</tr></thead><tbody>'+cells.join('')+'</tbody></table></div>'+
+      '<p class="ms-note">Both scalp rules follow the market and source filters. This comparison always deducts costs. Trigger time is the start of the five-minute candle. Targets also differ.</p>'+
+      '<details><summary style="cursor:pointer">2026 replay · 31,680 settings across 11 markets</summary>'+
+      '<p class="ms-note">Independent session replays through 23 December. Of 18 first-half selections, only gold outside 12–16 UTC passed both later checks. No change to paper entries.</p>'+
+      '<p class="ms-note">Gold · 1R target, no break-even. Use the wider of the original stop and twice the average range of 14 completed M5 bars. Trade with the H1 EMA50 and H4 EMA20. Net +15.98R on 93 trades, +12.97R at double costs. A five-minute delay with double costs lost 2.21R in November–23 December.</p>'+
+      '<p class="ms-note">Exploratory only · EUR/USD shorts outside the window at 7R with the same wider stop, S&amp;P 500 outside at 1R with a 1.5× stop, fee cap of 0.08R on the original stop and break-even after a +0.5R close, plus Nasdaq inside at 5R with a 1.25× stop. Combined +132.67R on 241 trades, with 13.25R estimated intrabar drawdown. Selected after reviewing the full period.</p>'+
+      '<p class="ms-note">Fixed study, independent of the filters above. The test reused 2026 data. Figures are simulated risk multiples.</p></details></section>';
+  }
   function draw(k) {
     var S = st(k), D = DESKS[k], view = $('v-' + k); if (!view) return;
     var ob = view.querySelector('[data-dk="open"]'), tb = view.querySelector('[data-dk="trades"]'); if (!ob || !tb) return;
@@ -353,6 +378,9 @@
       (isPaper(k) ? '<p class="ms-note mo-sop-st">' + (S.file.updates ? 'Updates by itself while the markets are open · last reading ' + at + '.' : 'Closed paper trades through 18 Dec 2026.') + ' Toggle After costs to compare with the V' + D.version + ' backtest.</p>' : '<p class="ms-note mo-sop-st">Recorded by the tracker in the council loop, about every 35 minutes' + (at ? ' · last run ' + at : '') + (S.file.since ? ' · trades since ' + SOP.day(S.file.since) : '') + '. Live = the tracker recorded it within an hour of its entry; Replay = worked out afterwards from the same closed candles.</p>') +
       '<div class="mo-sop-tiles">' + tile('Entries', fN(sm.n), fN(sm.open) + ' open') + tile('Closed in profit', sm.closed ? fN(sm.wins) + ' of ' + fN(sm.closed) : '—', sm.closed ? Math.round(100 * sm.wins / sm.closed) + '% of closed' : 'none closed') +
       tile('Total, ' + SOP.costsWord(), sm.closed ? fR(sm.total) : '—', sm.closed ? fR(sm.mean) + ' a trade' : 'none closed', sm.total > 0 ? 'pos' : sm.total < 0 ? 'neg' : '') + tile('Can it be judged?', nRp ? 'No' : sm.closed < SOP.MIN_JUDGE ? 'Too few' : 'Not a test', nRp ? fN(nRp) + ' of these are replay, worked out afterwards; only Live counts' : sm.closed < SOP.MIN_JUDGE ? sm.closed + ' of ' + SOP.MIN_JUDGE + ' closed' : (sm.t == null ? 'a paper record' : 't-score ' + (sm.t < 0 ? '−' : '') + Math.abs(sm.t).toFixed(2) + ' · ' + (Math.abs(sm.t) < 2 ? 'not clear of zero' : sm.t > 0 ? 'clearly positive' : 'clearly negative') + ', a paper record')) + '</div>' +
+      (k === 'msnr' ? msnrSessions(S.rows.filter(r =>
+        (S.src === 'both' || (r.src === 'live') === (S.src === 'live')) &&
+        (S.mk === 'all' || mks.indexOf(S.mk) < 0 || mk(r) === S.mk))) : '') +
       (window.TradeLab ? '<p class="ms-note mo-streak"><b>Is this losing run normal?</b> ' + esc(window.TradeLab.streakLine(window.TradeLab.streak(list.filter(function (r) { return r.R != null; }).sort(function (a, b) { return (a.endT || a.t) - (b.endT || b.t); }).map(function (r) { return r.R; })))) + '</p>' : '') +
       (paper ? cal + scope : '') + SOP.histOpen(S, ledger.length) + (shown.length ? '<div class="ct-tw"><table class="ct-t mo-t" aria-label="' + esc(D.title) + '"><thead><tr><th>Entry time</th><th>Side</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Target</th><th>' + (S.trades ? 'Result' : 'Result and log') + '</th></tr></thead><tbody>' + shown.map(function (r) { return rowHTML(S, r, k); }).join('') + '</tbody></table></div>' +
         (ledger.length > shown.length ? '<p class="ms-note"><button type="button" class="mo-sop-b" data-dk-all>Show ' + Math.min(100, ledger.length - shown.length) + ' more</button> <span class="mo-sop-cnt">' + shown.length + ' of ' + ledger.length + ' shown</span></p>' : '') : '<div class="ct-empty">' + (day ? 'No trade closed on this UTC date in the current filters.' : 'No trade to show.') + '</div>') + '</details>' + (paper ? '' : cal) +
