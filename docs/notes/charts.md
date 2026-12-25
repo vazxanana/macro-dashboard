@@ -2357,6 +2357,12 @@ Browser check: `scripts/audit/pine-help.cjs`.
   Only members with a device that takes notifications are worked for. A strategy that depends on more than 1,500 candles can differ from the chart. It never places an order.
 - Not watched by the site: a script on another source than the close, on a higher timeframe of its own, 1-minute and custom timeframes. Tests: `tests/push-scripts.test.mjs`; audit `scripts/audit/charts-pro-scripts-closed.cjs`.
 
+**Part 14: find and replace, and code colours on Astraea** (25 Dec 2026, owner: "keep improving"), for both Pine editors (`assets/pine-help.js`, `assets/cp-pine-syntax.js`).
+- **Find**: Ctrl+F or the Find button; Enter and Shift+Enter (or F3) go to the next and the previous place, which is marked in the code. "Aa" matches capital letters, "Whole word" skips `my_len` for `len`.
+- **Replace**: Ctrl+H; one place or all. One Ctrl+Z takes "Replace all" back. F2 on a name opens it ready to be renamed (capital letters and whole words on). Names inside text and comments are changed too.
+- **Colours on Astraea**: as in X Charts, on a dark ground in every look, up to 20,000 characters (longer code stays plain). Its looks colour every field with `!important`, so `sync(…, place)` clears the field's own ink inline.
+- Checks: `tests/pine-help.test.cjs`, audit `scripts/audit/pine-help.cjs` (both editors).
+
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
 - **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).

@@ -34,3 +34,11 @@
   html body.cp #cp-app .sc-docked :is(.sc-status,.sc-eyebrow) { color:#a5afc3; }
   html body.cp #cp-app .sc-docked :is(.code,.gut) { border-radius:4px; }
 }
+
+/* Astraea's editor: the code lies on the same dark ground as in X Charts, in every look, so the colours stay readable over the glass */
+@media (forced-colors:none) {
+  #pineLab .native-code.pine-syntax { position:relative; }
+  #pineLab .native-code.pine-syntax .pine-syntax-mirror { display:block;position:absolute;overflow:hidden;margin:0;border:0;border-radius:8px;box-sizing:border-box;background:#101217;white-space:pre;pointer-events:none;color:#dde5fa; }
+  #pineLab .native-code.pine-syntax #pineSource#pineSource { position:relative; }
+  #pineLab .native-code.pine-syntax #pineSource::selection { color:transparent;background:rgba(114,150,246,.38); }
+}
