@@ -2462,4 +2462,34 @@ Owner: "add the other futures like mnq mgc es etc". The Futures group had NQ and
 - **A micro shows its big contract's candles** (same price; the volume is the big contract's too). What differs is the size: the paper account says contracts (`size: 'futures'`, 5 dollars a point = 2.5 MNQ or 0.25 NQ) and the position tool
   starts with the contract's own dollars a point and tick.
 - Delayed, 1 minute to 1 day, no live stream, as NQ and GC were. Alerts with the site closed do not read them (`api/push.js` knows OANDA and crypto only). The demo accounts cannot trade them.
+- ES, YM and RTY use the symbols the ICT desk reads. SI, HG, CL and NG could not be read before the deploy (the feed refuses the build machine): check them on the live site, and take out any that does not answer.
+
+## X Charts on a computer (25 Dec 2026, owner: "want more improvements on desktop site not phone")
+
+- **Toolbar**: `fitBar` moves the least used buttons (`STEP`) into More only when the bar runs past its end, at any width.
+- **Bottom bar**: the chat button stands at its end and has its own room; the day's range is short, with the rest in its title.
+- **Side panel**: the tabs belong to the page (`#cp-side`); `assets/cp-fund.js` adds Facts to them and listens to `cp:side`. Data (`dataPaint`) lists every value of the candle under the pointer, the pointer's price and its distance from the last price. The panel's width is dragged (`wlw`, 240 to 560 px). Data shows with a mouse from 1101 px.
+- **Watchlist row menu** (right-click): open here, open in one more chart, a flag, a note (`wf`), to the top, remove. `wf` stays with the member: a shared link never carries it, a saved layout never replaces it. Alt + up and down step through the list.
+- **Layouts**: the lines between charts are dragged (`gs`, by layout id); a double-click makes them even. Only with a mouse.
+- **Chart types**: volume candles and high-low bars (`CPT.MORE`, drawn by `CPT.series`). They keep time candles, so indicators and drawings work as usual.
+- **Timeframes**: with one chart and no favourites the common six stand beside the market; More opens the rest.
+- **Level names** (previous day) are written on the left, clear of the newest candles; in a small chart a name that would touch the readout is left out, its price stays on the scale.
+- **Session breaks** (owner: "add an session breaks - daily divider"): `brk`, on from the start, under the chart type button. `C.dayBreaks` gives the candles that open a trading day (17:00 New York; midnight UTC for crypto); `sessPaint` draws a dashed line there, below the daily timeframe only, and none where days would stand closer than 14 px.
+- **Copy** a price or a whole candle from the right-click menu. Offline is said in the bottom bar.
+- Check: `scripts/audit/charts-pro-desktop.cjs`; pure parts in `tests/cp-desktop.test.mjs`.
+
+## X Charts: the first of the 134 improvements (25 Dec 2026, owner: "go full in on it")
+- **Faster start.** A chart is made when a layout first asks for it (`start()` made four, three of them hidden). In the phone's full view a canvas is drawn at about twice the phone's own pixels instead of
+  six (`cp-hires.js`); `/api/me` is read once (`MX_ME`) and a market's daily candles once (`DAYQ`). In the same local test (iPhone size, processor slowed four times) candles came at 1.4 to 1.6 s, before 2.2 to 2.6 s.
+- **Phone.** The companion leaves the screen while a sheet, panel or dialog is open. Text is 12 px or more and buttons are larger; the timeframe button says "All timeframes" when the current one is among the favourites. Every row of Tools has its icon.
+- **Several watchlists.** `S.wls = { a, l: [{ n, k }] }`, made only when a second list is asked for or the first is renamed; `S.watch` stays the open list everywhere else, and `save()` copies it back. Ten lists of forty
+  markets. The column heads sort by name and by the day's change (`S.wsort`, own order untouched; a change of order by price waits for the minute's read and for the hand to leave the list). Edit shows a handle: finger, mouse,
+  or the arrow keys. A saved layout no longer brings back an older watchlist when there are several; a shared link never carries the lists.
+- **Several drawings at once** (`MULTI` in `ms-draw.js`): Ctrl or Cmd and a click, or "Select" in "On this chart" (also in the right-click menu). They move, take a colour, are dashed, hidden, locked and deleted together, one undo step each. Locked ones stay put.
+- **Undo takes back indicator changes** too: `MSDraw.step(key, before)` puts a page's own change in the drawing tools' list, `MSDraw.own[key]` puts it back. Changes within a second are one step. Opening a layout starts from there and is not a step.
+- **A condition alert can end** (`end` in the rule, seconds): the candle that closes after it is not said, and the alert is off. On again takes the date away. **History**: table `push_log`, 90 days, the last 100 shown, the member's own only; line alerts that
+  fired on this device are listed among them. A line's own alert has no end date. A price level is written there only when a device takes notifications, because only then does the site watch it.
+- **Keyboard and screen reader**: a link at the top goes to the chart, the page has a heading, the toolbar is a toolbar inside the header, and several contrasts were raised.
+- Checks: `scripts/audit/charts-pro-lists-select-undo.cjs`, `tests/push.test.mjs`, `tests/cp-latest-reorder.test.mjs`. Not tried on a real phone.
+
 - ES, YM and RTY use the symbols the ICT desk reads. SI, HG, CL and NG could not be read before the deploy (the feed refuses the build machine); checked on the live site on 25 Dec 2026, all four answer.

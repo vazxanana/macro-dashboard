@@ -45,6 +45,7 @@
   (function () { try {
     var s = JSON.parse(localStorage.getItem('cp-state') || 'null') || {}, n = [1, 2, 3, 4].indexOf(s.n) >= 0 ? s.n : 1, c = s.cells || [], j = function (r) { return r.ok ? r.json() : null; }, z = function () { return null; };
     var E = window.CP_EARLY = { me: fetch('/api/me', { credentials: 'same-origin' }).then(j).catch(z), bars: {} };
+    window.MX_ME = E.me.then(function (x) { return (x && x.account) || null; });   /* the same answer for the companion and the facts panel, as assets/mx-nav.js gives it on the other pages */
     for (var i = 0; i < n; i++) { var k = (c[i] && c[i].k) || ['xau', 'nas100', 'eurusd', 'usdjpy'][i], t = (c[i] && c[i].tf) || (i ? '15m' : '1h');
       if (/^[a-z0-9]{2,8}$/.test(k) && /^(5s|10s|15s|30s|1m|2m|5m|10m|15m|30m|1h|2h|3h|4h|6h|8h|12h|1d|1w|1M)$/.test(t) && ['btc', 'eth', 'sol', 'xrp'].indexOf(k) < 0 && !E.bars[k + '|' + t]) E.bars[k + '|' + t] = fetch('/md/bars?sym=' + k + '&tf=' + encodeURIComponent(t) + '&n=500').then(j).catch(z); }
   } catch (e) {} })();
@@ -64,7 +65,8 @@
      Display only: no order, no broker. Signed-in members only. -->
 <div class="cp-gate" id="cp-gate"><div class="cp-gate-c"><i class="ms-coin" aria-hidden="true"></i><h1 id="cp-gate-t">X Charts</h1><p>Live charts from the desk.</p><div class="cp-gate-a"><button type="button" class="btn" id="cp-gate-r" hidden>Try again</button><a class="btn gold" href="/">Open the desk</a></div></div></div>
 <div class="cp-app" id="cp-app" hidden>
-  <header class="cp-bar" role="toolbar" aria-label="Charts">
+  <h1 class="cp-sr">X Charts</h1><a class="cp-skip" id="cp-skip" href="#cp-grid">Go to the chart</a>
+  <header class="cp-hd"><div class="cp-bar" role="toolbar" aria-label="Charts">
     <a class="cp-brand" href="/#home" title="Back to the desk" aria-label="Back to the desk"><i class="ms-coin" aria-hidden="true"></i><span>X Charts</span></a>
     <span class="sep"></span>
     <button type="button" class="cp-b strong" id="cp-b-sym" title="Market of the chart in use (or just type its name)">XAU/USD</button>
@@ -100,7 +102,7 @@
     <button type="button" class="cp-b ic" id="cp-b-fs" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="14" height="11" rx="1.5"/><path d="M7 8.5v-1h1.5M13 11.5v1h-1.5"/></svg></button>
     <button type="button" class="cp-b ic" id="cp-b-help" title="Keys and tips" aria-label="Keys and tips">?</button>
     <button type="button" class="cp-b ic" id="cp-b-more" title="More: the buttons the toolbar has no room for" aria-label="More" aria-haspopup="menu"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="currentColor"><circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15.5" cy="10" r="1.5"/></svg></button>
-  </header>
+  </div></header>
   <div class="cp-cycle" id="cp-cycle" hidden aria-live="off"></div>
   <section class="cp-kpi" id="cp-kpi" aria-label="Market summary"></section>
   <div class="cp-tfs" id="cp-tfs" role="group" aria-label="Timeframe"></div>
@@ -109,10 +111,13 @@
   <main class="cp-grid" id="cp-grid" data-n="1"></main>
   <section id="ms-pp" class="cp-pp" aria-label="Paper trading account" hidden></section>
   <aside class="cp-wl" id="cp-wl" aria-label="Watchlist">
-    <div class="cp-wl-h"><b>Watchlist</b><button type="button" id="cp-wl-add" title="Add the market of the chart in use">+ Add this market</button></div>
-    <div class="cp-wl-c"><span>Market</span><span>Last</span><span title="Against the previous day's close">Day</span></div>
+    <div class="cp-wl-grip" id="cp-wl-grip" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width of the side panel" title="Drag for a wider or narrower panel; double-click for the usual width"></div>
+    <div class="fx-tabs" id="cp-side" role="group" aria-label="Side panel"><button type="button" data-t="wl" aria-pressed="true">Watchlist</button><button type="button" data-t="dt" aria-pressed="false">Data</button></div>
+    <div class="cp-wl-h"><select id="cp-wl-pick" aria-label="Which watchlist"><option>Watchlist</option></select><span class="r"><button type="button" id="cp-wl-ed" aria-pressed="false" title="Change the order">Edit</button><button type="button" id="cp-wl-add" title="Add the market of the chart in use" aria-label="Add the market of the chart in use">+ Add</button></span></div>
+    <div class="cp-wl-c"><button type="button" id="cp-wl-az">Market</button><span>Last</span><button type="button" id="cp-wl-ch">Day</button></div>
     <ul id="cp-wl-list"></ul>
     <p class="cp-wl-n">Last price and the change against the previous day's close. A row opens that market on the chart in use.</p>
+    <div class="cp-dt" id="cp-dt" hidden></div>
   </aside>
   <footer class="cp-st">
     <span class="cp-ranges" id="cp-ranges" role="group" aria-label="Time range"><button type="button" data-d="1" aria-pressed="false">1D</button><button type="button" data-d="5" aria-pressed="false">5D</button><button type="button" data-d="30" aria-pressed="false">1M</button><button type="button" data-d="90" aria-pressed="false">3M</button><button type="button" data-d="180" aria-pressed="false">6M</button><button type="button" data-d="365" aria-pressed="false">1Y</button><button type="button" data-d="0" aria-pressed="false">All</button></span>
@@ -120,7 +125,7 @@
     <span class="grow"></span>
     <span class="cp-st-feed" id="cp-st-feed" role="status"></span>
     <button type="button" class="cp-st-clock" id="cp-st-clock" aria-haspopup="dialog" title="Time zone of the charts"></button>
-    <button type="button" id="cp-b-pine" aria-expanded="false" title="Open the Pine Script editor">Pine Editor</button>
+    <button type="button" id="cp-b-pine" aria-expanded="false" title="Open the Pine Script editor">Pine<span class="x"> Editor</span></button>
     <button type="button" id="cp-b-pct" aria-pressed="false" title="Percent price scale: each candle against the first one in view">%</button>
     <button type="button" id="cp-b-log" aria-pressed="false" title="Logarithmic price scale">Log</button>
     <button type="button" id="cp-b-auto" title="Fit the price scale and go to the latest candle">Auto</button>

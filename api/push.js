@@ -22,6 +22,8 @@ const TABLES = ['CREATE TABLE IF NOT EXISTS push_subs (id TEXT PRIMARY KEY, u TE
   'CREATE TABLE IF NOT EXISTS push_alerts (id TEXT PRIMARY KEY, u TEXT NOT NULL, own TEXT NOT NULL, k TEXT NOT NULL, d TEXT NOT NULL, p REAL NOT NULL, c INTEGER NOT NULL)',
   // c: candles closed up to here were read; live: still watching; fired / px: when it last came true, and the close of that candle
   'CREATE TABLE IF NOT EXISTS push_rules (id TEXT PRIMARY KEY, u TEXT NOT NULL, r TEXT NOT NULL, at INTEGER NOT NULL, c INTEGER NOT NULL, live INTEGER NOT NULL DEFAULT 1, fired INTEGER NOT NULL DEFAULT 0, px REAL NOT NULL DEFAULT 0)',
+  // what came true (25 Dec 2026): the member's own history of alerts, kept 90 days
+  'CREATE TABLE IF NOT EXISTS push_log (id TEXT PRIMARY KEY, u TEXT NOT NULL, k TEXT NOT NULL, w TEXT NOT NULL, p REAL NOT NULL, at INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS push_sent (id TEXT PRIMARY KEY, at INTEGER NOT NULL)', 'CREATE TABLE IF NOT EXISTS push_state (k TEXT PRIMARY KEY, v TEXT NOT NULL)'];
 const READY = new WeakSet();
 async function ensure(db) { if (READY.has(db)) return; for (const t of TABLES) await db.prepare(t).run(); READY.add(db); }
@@ -53,6 +55,8 @@ function cleanAlerts(list, u, own, now) {
 }
 const reads = (k) => Object.hasOwn(SYM, k) || COIN.includes(k);
 const rulesOf = async (db, u) => (await rows(db.prepare('SELECT id,r,live,fired,px FROM push_rules WHERE u=? ORDER BY at DESC, id').bind(u))).map((x) => ({ id: x.id, ...JSON.parse(x.r), on: !!x.live, fired: x.fired, px: x.px }));
+const logOf = async (db, u) => (await rows(db.prepare('SELECT k,w,p,at FROM push_log WHERE u=? ORDER BY at DESC, id LIMIT 100').bind(u)));
+const keepLog = (db, m) => (m.log ? db.prepare('INSERT INTO push_log(id,u,k,w,p,at) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING').bind(sha(m.log.u + '|' + m.id), m.log.u, m.log.k, m.log.w, m.log.p, m.log.at).run() : null);
 async function handle(req, res, d = {}) {
   const env = d.env || process.env, now = d.now || Date.now(), db = d.db; res.setHeader('Cache-Control', 'private, no-store');
   if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ error: 'GET or POST' });
@@ -64,6 +68,7 @@ async function handle(req, res, d = {}) {
   try {
     await ensure(db);
     if (req.method === 'GET' && req.query && req.query.rules) return res.status(200).json({ rules: await rulesOf(db, acct.u) });
+    if (req.method === 'GET' && req.query && req.query.log) return res.status(200).json({ log: await logOf(db, acct.u) });
     if (req.method === 'GET') return res.status(200).json({ key: (await keys(db, env)).pub, max: MAX });
     if (b.op === 'on') {
       const sub = W.goodSub(b.sub || {}); if (!sub) return res.status(400).json({ error: 'This browser cannot receive notifications' });
@@ -81,11 +86,17 @@ async function handle(req, res, d = {}) {
     }
     if (b.op === 'rule') {
       const r = R.clean(b.rule); if (!r || !reads(r.k)) return res.status(400).json({ error: 'This alert could not be read' });
+      if (r.end && r.end <= now / 1000) return res.status(400).json({ error: 'Choose an end date that is still to come' });
       const j = JSON.stringify(r), id = sha([acct.u, 'rule', j].join('\0')), have = await db.prepare('SELECT count(*) n FROM push_rules WHERE u=? AND id<>?').bind(acct.u, id).first(); if (have && have.n >= R.MAX_RULES) return res.status(409).json({ error: `${R.MAX_RULES} condition alerts at most: remove one first` });
       await db.prepare('INSERT INTO push_rules(id,u,r,at,c) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET c=excluded.c,live=1').bind(id, acct.u, j, now, Math.floor(now / 1000)).run();
       return res.status(200).json({ ok: true, id, rules: await rulesOf(db, acct.u) });
     }
-    if (b.op === 'rule-on') { await db.prepare('UPDATE push_rules SET live=?,c=? WHERE id=? AND u=?').bind(b.on ? 1 : 0, Math.floor(now / 1000), String(b.id || ''), acct.u).run(); return res.status(200).json({ ok: true, rules: await rulesOf(db, acct.u) }); }
+    if (b.op === 'log-clear') { await db.prepare('DELETE FROM push_log WHERE u=?').bind(acct.u).run(); return res.status(200).json({ ok: true, log: [] }); }
+    if (b.op === 'rule-on') {
+      // on again after its end date: the date has done its work and goes
+      const old = b.on ? await db.prepare('SELECT r FROM push_rules WHERE id=? AND u=?').bind(String(b.id || ''), acct.u).first() : null, r = old && JSON.parse(old.r);
+      if (r && r.end && r.end <= now / 1000) { delete r.end; await db.prepare('UPDATE push_rules SET r=? WHERE id=? AND u=?').bind(JSON.stringify(r), String(b.id), acct.u).run(); }
+      await db.prepare('UPDATE push_rules SET live=?,c=? WHERE id=? AND u=?').bind(b.on ? 1 : 0, Math.floor(now / 1000), String(b.id || ''), acct.u).run(); return res.status(200).json({ ok: true, rules: await rulesOf(db, acct.u) }); }
     if (b.op === 'rule-off') { await db.prepare('DELETE FROM push_rules WHERE id=? AND u=?').bind(String(b.id || ''), acct.u).run(); return res.status(200).json({ ok: true, rules: await rulesOf(db, acct.u) }); }
     if (b.op === 'alerts') {
       if (!['markets', 'lines'].includes(b.src) || !/^[a-z0-9]{8,40}$/.test(String(b.dev || ''))) return res.status(400).json({ error: 'bad request' });
@@ -115,9 +126,9 @@ async function ruleHits(db, io, now) {
   await Promise.all([...by.values()].slice(0, 40).map(async (L) => {
     const { k, tf } = L[0].r, behind = Math.ceil((now / 1000 - Math.min(...L.map((x) => x.c))) / R.SEC[tf]), bars = await io.bars(k, Math.min(4900, Math.max(...L.map((x) => R.need(x.r))) + behind), tf).catch(() => null), done = R.closed(bars || [], tf, now / 1000); if (!done.length) return;
     const upTo = done[done.length - 1].time + R.SEC[tf];
-    for (const x of L) { if (upTo <= x.c) continue; const H = R.hits(x.r, done, x.c, now / 1000), h = H[H.length - 1];
-      const keep = () => (h ? db.prepare('UPDATE push_rules SET c=?,fired=?,px=?,live=? WHERE id=?').bind(upTo, h.t, h.close, x.r.every ? 1 : 0, x.id) : db.prepare('UPDATE push_rules SET c=? WHERE id=?').bind(upTo, x.id)).run();
-      if (!h) await keep(); else out.push({ id: `rule:${x.id}:${h.t}`, kind: 'prices', keep, to: (u) => u === x.u, msg: { title: `${nameOf(k)}, ${tf.replace('1d', 'daily')}: your alert`, body: `${R.words(x.r)}. Closed at ${priceOf(k, h.close)}.`.slice(0, 220), url: '/pro?s=' + k, tag: 'rule-' + x.id } }); }
+    for (const x of L) { if (upTo <= x.c) continue; const H = R.hits(x.r, done, x.c, now / 1000).filter((q) => !x.r.end || q.t <= x.r.end), h = H[H.length - 1], over = !!x.r.end && upTo >= x.r.end;
+      const keep = () => (h ? db.prepare('UPDATE push_rules SET c=?,fired=?,px=?,live=? WHERE id=?').bind(upTo, h.t, h.close, x.r.every && !over ? 1 : 0, x.id) : db.prepare('UPDATE push_rules SET c=?,live=? WHERE id=?').bind(upTo, over ? 0 : 1, x.id)).run();
+      if (!h) await keep(); else out.push({ id: `rule:${x.id}:${h.t}`, kind: 'prices', keep, log: { u: x.u, k, w: `${R.words(x.r)}, ${tf.replace('1d', 'daily')}`.slice(0, 220), p: h.close, at: h.t }, to: (u) => u === x.u, msg: { title: `${nameOf(k)}, ${tf.replace('1d', 'daily')}: your alert`, body: `${R.words(x.r)}. Closed at ${priceOf(k, h.close)}.`.slice(0, 220), url: '/pro?s=' + k, tag: 'rule-' + x.id } }); }
   }));
   return out;
 }
@@ -126,7 +137,7 @@ async function run(env, { db, io, now = Date.now(), send = W.send }) {
   if (!db) return null; await ensure(db);
   const min = new Date(now).getUTCMinutes(), out = { sent: 0 };
   if (min % 10 === 5) out.broker = await broker(db, io, now).catch(() => 'error');   // told in the bell and by email too, so before "nobody listens"
-  const subs = (await rows(db.prepare('SELECT id,u,sub,prefs,fails FROM push_subs'))).map((s) => ({ ...s, sub: JSON.parse(s.sub), prefs: JSON.parse(s.prefs) })), ruled = await ruleHits(db, io, now).catch(() => []); if (!subs.length) { for (const m of ruled) await m.keep(); return out.broker ? out : null; }
+  const subs = (await rows(db.prepare('SELECT id,u,sub,prefs,fails FROM push_subs'))).map((s) => ({ ...s, sub: JSON.parse(s.sub), prefs: JSON.parse(s.prefs) })), ruled = await ruleHits(db, io, now).catch(() => []); if (!subs.length) { for (const m of ruled) { await m.keep(); await keepLog(db, m); } return out.broker ? out : null; }
   const say = [...ruled];   // { id, kind, to(u), msg }
   // price alerts
   const alerts = await rows(db.prepare('SELECT a.id,a.u,a.k,a.d,a.p,a.c FROM push_alerts a WHERE a.u IN (SELECT u FROM push_subs)')), by = new Map(); for (const a of alerts) by.set(a.k, [...(by.get(a.k) || []), a]);
@@ -136,7 +147,7 @@ async function run(env, { db, io, now = Date.now(), send = W.send }) {
     for (const a of L) {
       if (!reached(a, bars)) { if (last.time > a.c) await db.prepare('UPDATE push_alerts SET c=? WHERE id=?').bind(last.time, a.id).run(); continue; }
       const same = [a.u, a.k, a.p].join('|');
-      say.push({ id: 'px:' + a.id, alert: a.id, quietly: seen.has(same), kind: 'prices', to: (u) => u === a.u, msg: { title: `${nameOf(k)} reached ${priceOf(k, a.p)}`, body: `Your price alert. Now ${priceOf(k, last.close)}.`, url: '/pro?s=' + k, tag: 'px-' + a.id } }); seen.add(same);
+      say.push({ id: 'px:' + a.id, alert: a.id, quietly: seen.has(same), log: seen.has(same) ? null : { u: a.u, k, w: 'Reached ' + priceOf(k, a.p), p: last.close, at: Math.floor(now / 1000) }, kind: 'prices', to: (u) => u === a.u, msg: { title: `${nameOf(k)} reached ${priceOf(k, a.p)}`, body: `Your price alert. Now ${priceOf(k, last.close)}.`, url: '/pro?s=' + k, tag: 'px-' + a.id } }); seen.add(same);
     }
   }));
   // the desk's notices of the last half hour: V3's trades and the desk's trouble are the owner's, the rest as the bell shows it
@@ -150,16 +161,16 @@ async function run(env, { db, io, now = Date.now(), send = W.send }) {
   if (!say.length) return out.broker ? out : null;
   const users = await io.users().catch(() => null), key = await keys(db, env); if (!users) return out;   // the member list is not readable: nothing goes to an account that cannot be checked; all of it is found again next minute
   const live = (u) => (u === 'owner' ? { u } : users[u] && !users[u].disabled ? { u, ...users[u] } : null);
-  for (const u of new Set(subs.map((s) => s.u))) if (!live(u)) { await db.prepare('DELETE FROM push_subs WHERE u=?').bind(u).run(); await db.prepare('DELETE FROM push_alerts WHERE u=?').bind(u).run(); await db.prepare('DELETE FROM push_rules WHERE u=?').bind(u).run(); }
+  for (const u of new Set(subs.map((s) => s.u))) if (!live(u)) { await db.prepare('DELETE FROM push_subs WHERE u=?').bind(u).run(); await db.prepare('DELETE FROM push_alerts WHERE u=?').bind(u).run(); await db.prepare('DELETE FROM push_rules WHERE u=?').bind(u).run(); await db.prepare('DELETE FROM push_log WHERE u=?').bind(u).run(); }
   for (const m of say) {
-    if (m.keep) await m.keep();
+    if (m.keep) await m.keep(); await keepLog(db, m);
     const first = await db.prepare('INSERT INTO push_sent(id,at) VALUES(?,?) ON CONFLICT(id) DO NOTHING').bind(m.id, now).run(); if (m.alert) await db.prepare('DELETE FROM push_alerts WHERE id=?').bind(m.alert).run(); if (!first.meta || !first.meta.changes || m.quietly) continue;   // once, also across two timers
     await Promise.all(subs.filter((s) => live(s.u) && m.to(s.u, live(s.u)) && wants(s.prefs, m.kind, now)).map(async (s) => {
       const how = await send(s.sub, m.msg, key, { now, fetch: io.fetch, urgent: m.kind !== 'desk', ttl: m.kind === 'news' ? 900 : 6 * 3600 }); if (how === 'sent') out.sent++;
       if (how === 'gone' || (how === 'failed' && s.fails >= 30)) await db.prepare('DELETE FROM push_subs WHERE id=?').bind(s.id).run(); else if ((how === 'failed') !== (s.fails === 0) || how === 'failed') await db.prepare('UPDATE push_subs SET fails=? WHERE id=?').bind(how === 'failed' ? s.fails + 1 : 0, s.id).run();
     }));
   }
-  if (min === 0) await db.prepare('DELETE FROM push_sent WHERE at<?').bind(now - 30 * 86400e3).run();
+  if (min === 0) { await db.prepare('DELETE FROM push_sent WHERE at<?').bind(now - 30 * 86400e3).run(); await db.prepare('DELETE FROM push_log WHERE at<?').bind(Math.floor(now / 1000) - 90 * 86400).run(); }
   return out;
 }
 // the council's cTrader jobs stopped, or are back: the owner is told once each

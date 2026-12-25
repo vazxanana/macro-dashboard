@@ -77,7 +77,7 @@ test('full screen takes the whole Charts view, so the layout, split and tools st
   assert.match(css, /#v-charts:fullscreen(?:, #v-charts\.ch-fake-fs\))? \.ms-grid4 \{ flex: 1 1 0; min-height: 0; grid-auto-rows: minmax\(0, 1fr\);/);
   // 20 Nov 2026 (bug hunt): the floating parts are also MADE inside the full-screen element, the page's own full screen counts,
   // and each chart's timeframe menu and the toasts move too (tests/desk-bughunt.test.mjs)
-  assert.match(fs.readFileSync('assets/ms-draw.js', 'utf8'), /const fsMove = \(\) => \{ const host = fsHost\(\); for \(const id of \['ms-dsel', 'ms-tpl', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist', 'ms-favbar', 'ms-dset'\]\)/);
+  assert.match(fs.readFileSync('assets/ms-draw.js', 'utf8'), /const fsMove = \(\) => \{ const host = fsHost\(\); for \(const id of \['ms-dsel', 'ms-many', 'ms-tpl', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist', 'ms-favbar', 'ms-dset'\]\)/);
 });
 
 test('volume profile: a histogram of the candles in view, split into buying and selling, with POC and a 70 % value area', async () => {

@@ -521,6 +521,10 @@
   // the last complete trading day, and last week's trading days: a five-day market's week opens on Sunday evening, crypto's on Monday
   const prevDay = (days, now, all) => tradeDays(days, all).filter((b) => b.time < Math.floor(now / 86400) * 86400).pop() || null;
   const prevWeek = (days, now, all) => { const o = all ? 3 : 4, wk = (t) => Math.floor((Math.floor(t / 86400) + o) / 7), w = wk(now) - 1; return tradeDays(days, all).filter((b) => wk(b.time) === w); };
+  // session breaks (25 Dec 2026): the candles of B from a to z that open a new trading day. The day turns at 17:00 New York, as forex, metals and indices do; at midnight UTC for crypto
+  const NYOFF = new Map(), nyOff = (t) => { const d = Math.floor(t / 86400); if (!NYOFF.has(d)) { if (NYOFF.size > 20000) NYOFF.clear(); NYOFF.set(d, zoneOffset('America/New_York', d * 86400 + 43200)); } return NYOFF.get(d); };
+  const tradeDay = (t, all) => Math.floor((all ? t : t + nyOff(t) + 7 * 3600) / 86400);
+  function dayBreaks(B, a, z, all) { const o = []; for (let j = Math.max(1, a); j <= z && j < B.length; j++) if (tradeDay(B[j].time, all) !== tradeDay(B[j - 1].time, all)) o.push(j); return o; }
   function dayRange(days, n = 14, all = false) {
     const D = tradeDays(days, all);
     if (D.length < 3) return null; const last = D[D.length - 1], prev = D.slice(-1 - n, -1); if (!prev.length) return null;
@@ -566,10 +570,10 @@
   // what the charts of a layout share: each its own switch. A layout saved before the switches had one "Sync" for the last three
   const SYN_KEYS = ['k', 'tf', 'cross', 'time', 'range', 'type'], SYN_DEF = { k: false, tf: false, cross: true, time: true, range: true, type: true };
   function cleanSyn(v, old) { const o = { ...SYN_DEF }; if (old === false) o.cross = o.time = o.range = false; if (v && typeof v === 'object') for (const k of SYN_KEYS) if (typeof v[k] === 'boolean') o[k] = v[k]; return o; }
-  const DEF = { n: 1, act: 0, lay: '1x1', syn: { ...SYN_DEF }, tz: '', favInd: [], indDef: {}, type: 'candles', vol: true, sess: false, lvl: true, wl: true, log: false, pct: false, ba: false, say: false, asnd: true, lg: true, wm: true, inv: false, xn: true, xt: false, favTf: [], myTf: [],
+  const DEF = { n: 1, act: 0, lay: '1x1', syn: { ...SYN_DEF }, tz: '', favInd: [], indDef: {}, type: 'candles', vol: true, sess: false, brk: true, lvl: true, wl: true, log: false, pct: false, ba: false, say: false, asnd: true, lg: true, wm: true, inv: false, xn: true, xt: false, favTf: [], myTf: [],
     cells: [{ k: 'xau', tf: '1h' }, { k: 'nas100', tf: '15m' }, { k: 'eurusd', tf: '15m' }, { k: 'usdjpy', tf: '15m' }, { k: 'gbpusd', tf: '15m' }, { k: 'xag', tf: '1h' }, { k: 'spx500', tf: '15m' }, { k: 'audusd', tf: '15m' }, { k: 'usdcad', tf: '15m' }],
     ind: [{ t: 'ema', p: { n: 20 } }, { t: 'ema', p: { n: 50 } }], watch: ['xau', 'xag', 'nas100', 'spx500', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'usdcad', 'wtico'] };
-  const TYPES = ['candles', 'hollow', 'heikin', 'bars', 'line', 'step', 'area', 'baseline', 'renko', 'range', 'lbreak', 'kagi', 'pnf'];   // bars (OHLC), step line and baseline added 15 Dec 2026; the last five are built from price (cp-types.js, 24 Dec 2026)
+  const TYPES = ['candles', 'hollow', 'heikin', 'bars', 'line', 'step', 'area', 'baseline', 'volc', 'hilo', 'renko', 'range', 'lbreak', 'kagi', 'pnf'];   // bars (OHLC), step line and baseline added 15 Dec 2026; the last five are built from price (cp-types.js, 24 Dec 2026)
   // the Desk's chart markups (assets/cp-markup.js): on / off and the Desk's switches, each a boolean (4 Dec 2026)
   const MK_KEYS = ['bo', 'hist', 'ibos', 'origin', 'cf', 'vr', 'htf', 'zones', 'cycle', 'mosha', 'next', 'detail', 'clean', 'ict', 'sess', 'news', 'kl', 'piv', 'ct'];
   function cleanMk(m) { const o = { on: false, show: {} }; if (!m || typeof m !== 'object') return o; o.on = m.on === true;
@@ -587,6 +591,26 @@
     delta: ['vol', 'Buying less selling, estimated from the candle'], cvd: ['vol', 'The estimated delta added up over the day'], rvol: ['vol', 'Volume against its usual level'], cmf: ['vol', 'Volume weighted by where the close sits'],
     er: ['trend', 'How straight the price travelled: 1 is a line, 0 is noise'], vhf: ['trend', 'High in a trend, low when the price goes nowhere'], kalman: ['trend', 'A smooth line that learns from each close'], garch: ['vola', 'The usual size of the next candle, wider after a shock'] };
   const INDUSABLE = (k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(IND, k) && !IND[k].mine;
+  // several watchlists (25 Dec 2026): { a: the open one, l: [{ n: name, k: markets }] }. S.watch is always the open list; null until there is a second one
+  const MAX_LISTS = 10, MAX_WATCH = 40, WSORT = ['az', 'za', 'up', 'dn'];
+  function cleanLists(r) {
+    if (!r || typeof r !== 'object' || !Array.isArray(r.l)) return null;
+    const l = r.l.slice(0, MAX_LISTS).filter((x) => x && Array.isArray(x.k)).map((x, i) => ({ n: String(x.n == null ? '' : x.n).replace(/\s+/g, ' ').trim().slice(0, 24) || 'List ' + (i + 1), k: [...new Set(x.k.filter((k) => BY[k]))].slice(0, MAX_WATCH) }));
+    return l.length ? { a: Number.isInteger(r.a) && r.a >= 0 && r.a < l.length ? r.a : 0, l } : null;
+  }
+  // the open list in the order asked for; chg(k): the day's change in percent, or null where it is not known yet (those stand last)
+  function sortWatch(L, how, chg) {
+    if (!WSORT.includes(how)) return L.slice(); const name = (k) => String((BY[k] || {}).label || k);
+    if (how === 'az' || how === 'za') return L.slice().sort((a, b) => name(a).localeCompare(name(b), 'en') * (how === 'az' ? 1 : -1));
+    return L.map((k) => [k, chg(k)]).sort((a, b) => (fin(b[1]) - fin(a[1])) || (fin(a[1]) ? (a[1] - b[1]) * (how === 'up' ? -1 : 1) : 0)).map((x) => x[0]);
+  }
+  // a market's flag and note in the watchlist (25 Dec 2026): { k: { c: 1 to 6, n: words } }
+  function cleanFlags(r) { const o = {}; if (!r || typeof r !== 'object') return o; for (const k of Object.keys(r).slice(0, 400)) { const x = r[k]; if (!BY[k] || !x || typeof x !== 'object') continue; const c = Number.isInteger(x.c) && x.c >= 1 && x.c <= 6 ? x.c : 0, n = String(x.n == null ? '' : x.n).replace(/\s+/g, ' ').trim().slice(0, 140); if (c || n) o[k] = { ...(c ? { c } : {}), ...(n ? { n } : {}) }; } return o; }
+  // the rows and columns of a layout as the member dragged them: { layout: { c: [shares], r: [shares] } }, only where they fit that layout
+  const tracks = (t) => (String(t || '1fr').match(/[\d.]+(?=fr)/g) || ['1']).map(Number);
+  function cleanSizes(r) { const o = {}; if (!r || typeof r !== 'object') return o; for (const id of Object.keys(r).slice(0, 40)) { const L = layOf(id), x = r[id]; if (!L || !x) continue; const ok = (v, t) => Array.isArray(v) && v.length === tracks(t).length && v.every((n) => Number.isFinite(n) && n >= 0.1 && n <= 20) ? v.slice() : null, c = ok(x.c, L.c), w = ok(x.r, L.r); if (c || w) o[L.id] = { ...(c ? { c } : {}), ...(w ? { r: w } : {}) }; } return o; }
+  // the line between track i and the next, moved by d (a share of all the tracks): the two beside it change, each keeps a tenth of them
+  function moveTrack(T, i, d) { const sum = T.reduce((a, b) => a + b, 0), two = T[i] + T[i + 1], least = Math.min(two / 2, sum * 0.12), a = Math.max(least, Math.min(two - least, T[i] + d * sum)); const o = T.slice(); o[i] = +a.toFixed(4); o[i + 1] = +(two - a).toFixed(4); return o; }
   function normState(raw) {
     const r = raw && typeof raw === 'object' ? raw : {}, s = JSON.parse(JSON.stringify(DEF));
     { const L = layOf(r.lay); if (L && (r.n == null || L.n === r.n)) { s.lay = L.id; s.n = L.n; } else if (layFor(r.n)) { s.n = r.n; s.lay = layFor(r.n); } }
@@ -596,7 +620,7 @@
     if (Array.isArray(r.cells)) r.cells.slice(0, MAX_CHARTS).forEach((c, i) => { if (c && BY[c.k]) s.cells[i].k = c.k; if (c && TF[c.tf]) s.cells[i].tf = c.tf; if (c && TYPES.includes(c.type)) s.cells[i].type = c.type; });
     s.cells.forEach((c) => { if (!tfOk(c.k, c.tf)) c.tf = '1h'; });
     if (Number.isInteger(r.act) && r.act >= 0 && r.act < s.n) s.act = r.act;
-    for (const k of ['vol', 'sess', 'lvl', 'wl', 'log', 'pct', 'ba', 'say', 'asnd', 'lg', 'wm', 'inv', 'xn', 'xt']) if (typeof r[k] === 'boolean') s[k] = r[k];   // lg: the open / high / low / close readout, wm: the market's name behind the candles (15 Dec 2026)
+    for (const k of ['vol', 'sess', 'brk', 'lvl', 'wl', 'log', 'pct', 'ba', 'say', 'asnd', 'lg', 'wm', 'inv', 'xn', 'xt']) if (typeof r[k] === 'boolean') s[k] = r[k];   // lg: the open / high / low / close readout, wm: the market's name behind the candles (15 Dec 2026)
     if (Array.isArray(r.myTf)) s.myTf = [...new Set(r.myTf.filter((t) => TF[t] && TF[t].own))].slice(0, MY_TF);   // the member's own timeframes
     if (Array.isArray(r.favTf)) s.favTf = [...new Set(r.favTf.filter((t) => TF[t]))].slice(0, 8);   // favourite timeframes   // say: the price read out (round 19)
     if (s.log && s.pct) s.pct = false;   // one price-scale mode
@@ -606,7 +630,9 @@
     if (r.theme === 'light' || r.theme === 'dark' || r.theme === 'midnight') s.theme = r.theme;
     if (Array.isArray(r.ind)) s.ind = cleanInd(r.ind);
     s.col = cleanCol(r.col); s.sets = cleanSets(r.sets);
-    if (Array.isArray(r.watch)) { const w = [...new Set(r.watch.filter((k) => BY[k]))].slice(0, 40); if (w.length) s.watch = w; }
+    if (Array.isArray(r.watch)) { const w = [...new Set(r.watch.filter((k) => BY[k]))].slice(0, MAX_WATCH); if (w.length) s.watch = w; }
+    { const w = cleanLists(r.wls); if (w) { s.wls = w; s.watch = w.l[w.a].k.slice(); } if (WSORT.includes(r.wsort)) s.wsort = r.wsort; }
+    { const f = cleanFlags(r.wf), z = cleanSizes(r.gs); if (Object.keys(f).length) s.wf = f; if (Object.keys(z).length) s.gs = z; if (Number.isFinite(r.wlw) && r.wlw >= 240 && r.wlw <= 560) s.wlw = Math.round(r.wlw); }
     s.mk = cleanMk(r.mk);
     if (Array.isArray(r.sal) && typeof window !== 'undefined' && window.CPSA) s.sal = window.CPSA.clean(r.sal);   // the scripts' alerts switched on
     return s;
@@ -776,7 +802,7 @@
       metric('Account return',a.account?.returnFraction,b.account?.returnFraction,'pct',sameAccount)
     ] };
   }
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, FUT, since, sesParts, sesJoin, clock24, clockStep, colParts, fieldOf, onClock, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, FUTURES, tfOk, yearOf, tfId, tfWhy, tfEnd, baseTf, ownSpan, ownBars, MY_TF, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, SCRIPT_N, scriptSpan, spread, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs, quoteOf, usdLeg, instOf, tradeDays, prevDay, prevWeek };
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, FUT, since, sesParts, sesJoin, clock24, clockStep, colParts, fieldOf, onClock, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, FUTURES, tfOk, yearOf, tfId, tfWhy, tfEnd, baseTf, ownSpan, ownBars, MY_TF, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, SCRIPT_N, scriptSpan, spread, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs, quoteOf, usdLeg, instOf, tradeDays, prevDay, prevWeek, MAX_LISTS, MAX_WATCH, cleanLists, sortWatch, cleanFlags, cleanSizes, tracks, moveTrack, tradeDay, dayBreaks };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

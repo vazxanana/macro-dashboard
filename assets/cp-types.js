@@ -4,6 +4,8 @@
 (function (root) {
   'use strict';
   const NAMES = { renko: ['Renko', 'Bricks of one size, a new one each time price moves that far'], range: ['Range bars', 'Every bar has the same height'], lbreak: ['Line break', 'A new line when the close passes the last three'], kagi: ['Kagi', 'One line that turns when price turns far enough'], pnf: ['Point and figure', 'Columns of X (up) and O (down)'] };
+  // two more ways to draw the same time candles (25 Dec 2026)
+  const MORE = { volc: ['Volume candles', 'A wider candle for a busier one'], hilo: ['High-low bars', 'Only the range, with its two prices when zoomed in'] };
   const IDS = Object.keys(NAMES), SIZES = [0.5, 1, 2, 4];
   // a round number near v: 1, 2, 2.5 or 5 times a power of ten, never finer than the market's own last decimal
   function round(v, dec) { const least = +Math.pow(10, -dec).toFixed(dec); if (!(v > least)) return least; const m = Math.pow(10, Math.floor(Math.log10(v) + 1e-9)); let best = m; for (const q of [1, 2, 2.5, 5, 10]) if (Math.abs(q * m - v) < Math.abs(best - v)) best = q * m; const r = +(Math.round(best / least) * least).toFixed(dec); return r > 0 ? r : least; }
@@ -56,7 +58,14 @@
     let D = null;
     const draw = (target, y) => target.useBitmapCoordinateSpace(({ context: x, horizontalPixelRatio: hr, verticalPixelRatio: vr }) => {
       if (!D || !D.visibleRange) return; const { from, to } = D.visibleRange, L = look(), Y = (v) => { const q = y(v); return q == null ? null : q * vr; }; x.save(); x.lineCap = 'butt';
+      let most = 0; if (type === 'volc') for (let i = from; i < to; i++) most = Math.max(most, (D.bars[i].originalData || {}).volume || 0);
       for (let i = from; i < to; i++) { const b = D.bars[i], d = b.originalData, X = b.x * hr; if (!d || d.open == null) continue;
+        if (type === 'volc' || type === 'hilo') {
+          const up = d.close >= d.open, yh = Y(d.high), yl = Y(d.low); if (yh == null || yl == null) continue; x.fillStyle = up ? L.up : L.dn;
+          if (type === 'volc') { const w = Math.max(1, Math.round(D.barSpacing * 0.92 * hr * (most ? Math.max(0.12, (d.volume || 0) / most) : 0.6))), a = Y(Math.max(d.open, d.close)), z = Y(Math.min(d.open, d.close)), k = Math.max(1, Math.round(hr)); x.fillRect(Math.round(X - k / 2), yh, k, Math.max(1, yl - yh)); x.fillRect(Math.round(X - w / 2), a, w, Math.max(1, z - a)); }
+          else { const w = Math.max(1, Math.round(D.barSpacing * 0.5 * hr)); x.fillRect(Math.round(X - w / 2), yh, w, Math.max(1, yl - yh)); if (D.barSpacing >= 62) { x.font = `500 ${Math.round(12 * vr)}px Inter, system-ui, sans-serif`; x.textAlign = 'center'; x.fillStyle = L.ink; x.fillText(L.fmt(d.high), X, yh - 5 * vr); x.fillText(L.fmt(d.low), X, yl + 14 * vr); } }
+          continue;
+        }
         if (type === 'kagi') {
           const end = d.end != null ? d.end : d.close, y0 = Y(d.open), y1 = Y(end), yc = d.cut != null ? Y(d.cut) : null; if (y0 == null || y1 == null) continue;
           const ink = (on) => { x.strokeStyle = on ? L.up : L.dn; x.lineWidth = Math.max(1, Math.round((on ? 3 : 1.4) * hr)); }, line = (a, z, on) => { ink(on); x.beginPath(); x.moveTo(X, a); x.lineTo(X, z); x.stroke(); };
@@ -71,6 +80,6 @@
       x.restore(); });
     return { renderer: () => ({ draw }), update: (d) => { D = d; }, priceValueBuilder: (d) => [d.high, d.low, d.close], isWhitespace: (d) => d.open == null, defaultOptions: () => ({ color: '#888', lastValueVisible: true, priceLineVisible: true }), destroy() {} };
   }
-  const api = { NAMES, IDS, SIZES, round, boxOf, build, series };
+  const api = { NAMES, MORE, IDS, SIZES, round, boxOf, build, series };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPT = api;
 })(typeof window !== 'undefined' ? window : globalThis);
