@@ -2781,6 +2781,8 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
 </script>
 <link rel="stylesheet" href="/assets/soft.css">
 <script src="/assets/mx-steady.js"></script>
+<link rel="stylesheet" href="/assets/email.css">
+<script src="assets/profile-more.js" defer></script>
 </head>
 <body data-desk>
 <div class="gate" id="ms-gate" role="dialog" aria-modal="true" aria-labelledby="ms-gate-t">
@@ -4651,18 +4653,22 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   <!-- Profile (8 Nov, owner: "make the cTrader accounts a page inside the profile so it is more organised") -->
   <section class="view" id="v-profile" aria-label="Profile" hidden>
     <div class="v-head pf-head"><div><h1 class="h-head">Profile</h1></div></div>
-    <div class="pf-grid">
-      <aside class="pf-side" aria-label="Your account">
         <div class="pf-hero">
+          <div class="pf-ban" id="ms-pf-ban"><div class="pf-ban-a"><button type="button" id="ms-pf-ban-set" hidden>Add a banner</button><button type="button" id="ms-pf-ban-rm" hidden>Remove</button></div></div>
+          <input type="file" id="ms-pf-ban-file" accept="image/*" aria-label="Banner picture" hidden>
           <span class="me-av me-av-lg" id="ms-pf-av" aria-hidden="true"></span>
           <div class="pf-hero-t"><b id="ms-pf-name">—</b><small id="ms-pf-role"></small><small class="pf-user" id="ms-pf-user" hidden></small></div>
+          <button type="button" class="pf-edit" id="ms-pf-photo2" aria-label="Change photo" title="Change photo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
           <button type="button" class="pf-edit" id="ms-pf-edit" aria-label="Change display name" title="Change display name"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
         </div>
+    <div class="pf-grid">
+      <aside class="pf-side" aria-label="Your account">
         <div class="me-today pf-today" id="ms-pf-today"></div>
         <nav class="pf-box pf-list pf-tabs" id="ms-pf-tabs" role="tablist" aria-label="Profile sections" aria-orientation="vertical">
           <button class="pf-row pf-tab" type="button" role="tab" id="ms-pf-tab-acc" data-pf-tab="acc" aria-controls="ms-pf-s-acc" aria-selected="false" tabindex="-1"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/></svg></i><span class="pf-tx"><b>Account</b><small>Name, photo and sign-in</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row pf-tab" type="button" role="tab" id="ms-pf-tab-look" data-pf-tab="look" aria-controls="ms-pf-s-look" aria-selected="false" tabindex="-1"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg></i><span class="pf-tx"><b>Appearance</b><small>Theme, colour and the paper account</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row pf-tab" type="button" role="tab" id="ms-pf-tab-trade" data-pf-tab="trade" aria-controls="ms-pf-mine" aria-selected="false" tabindex="-1"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg></i><span class="pf-tx"><b>Trading</b><small>Your cTrader account</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="pf-row pf-tab" type="button" role="tab" id="ms-pf-tab-mail" data-pf-tab="mail" aria-controls="ms-pf-s-mail" aria-selected="false" tabindex="-1"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v13H3zM3 7l9 7 9-7"/></svg></i><span class="pf-tx"><b>Email</b><small>Write from your Aureum address</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row pf-tab" type="button" role="tab" id="ms-pf-tab-msg" data-pf-tab="msg" aria-controls="ms-pf-s-msg" aria-selected="false" tabindex="-1"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></i><span class="pf-tx"><b>Messages</b><small>Write to the desk</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row pf-tab" type="button" role="tab" id="ms-pf-tab-adm" data-pf-tab="adm" aria-controls="ms-pf-admin" aria-selected="false" tabindex="-1"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i><span class="pf-tx"><b>Administration</b><small>The desk, its accounts and members</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         </nav>
@@ -4746,6 +4752,23 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
           <p class="ms-note" style="margin:0 0 10px">A small program in your own MetaTrader 5 reads your personal address and copies the Obsidian desk's trades, each with the desk's stop, at 0.5% of the account a trade. Your broker login and password never reach this site. The Obsidian rules are candidates, not a proven edge: this is for demo accounts, not trade advice.</p>
           <div><button type="button" class="ct-btn" id="ms-obb-go">Show my Obsidian address</button></div>
           <div class="ct-msg" id="ms-obb-msg" role="status"></div>
+        </div>
+      </section>
+      </div>
+      <div class="pf-grp" id="ms-pf-s-mail" role="tabpanel" aria-labelledby="ms-pf-tab-mail" data-pf-sec="mail">
+      <h2 class="pf-grp-h">Email</h2>
+      <section class="card pf-ct" id="ms-pf-mail" aria-labelledby="ms-pf-mail-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-mail-t">Write an email</h2><div class="ct-sub" id="em-from">Loading…</div></div></div>
+        <div class="pf-ct-b em">
+          <p id="em-in" hidden>Your session ended. What you wrote is kept. <a href="/?signin=email">Sign in again</a></p>
+          <div id="em-w" hidden><form id="em-f" novalidate>
+            <label>To<input id="em-to" type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name@example.com" aria-describedby="em-say em-h"><small id="em-h">Several people: put a comma between the addresses.</small></label>
+            <label>Subject<input id="em-subject" maxlength="150" autocomplete="off" aria-describedby="em-say"></label>
+            <label>Message<textarea id="em-text" maxlength="20000" aria-describedby="em-say"></textarea></label>
+            <label>Your name<input id="em-name" maxlength="40" autocomplete="name" placeholder="Aureum Desk"><small>What people see beside the address.</small></label>
+            <label class="ck"><input id="em-copy" type="checkbox" checked>Send me a copy</label>
+            <div class="go"><button type="submit" class="ms-tbtn pri" id="em-go">Send</button><p id="em-say" role="status"></p></div>
+          </form></div>
         </div>
       </section>
       </div>
@@ -12940,7 +12963,8 @@ html[data-role="public"] .hdr-sw { display: none; }
     cp('ms-me-av2', 'ms-pf-av'); cp('ms-me-name2', 'ms-pf-name'); cp('ms-me-role', 'ms-pf-role'); cp('ms-me-today', 'ms-pf-today');
     { const pu = document.getElementById('ms-pf-user'), A0 = window.MS_ACCT; if (pu) { const un = A0 && A0.u ? (A0.u === 'owner' ? 'owner' : A0.u) : ''; pu.textContent = un ? 'Username: ' + un + ' · you sign in with it or your email' : ''; pu.hidden = !un; } }   // 18 Nov 2026: usernames sign in
     ['photo', 'rename'].forEach((k) => { const b = $('ms-pf-' + k); if (b) b.hidden = !$('ms-me-' + k); });
-    if ($('ms-pf-edit')) $('ms-pf-edit').hidden = !$('ms-me-rename');
+    if ($('ms-pf-edit')) $('ms-pf-edit').hidden = !$('ms-me-rename'); if ($('ms-pf-photo2')) $('ms-pf-photo2').hidden = !$('ms-me-photo');
+    if (window.msPfMore) window.msPfMore();   // the banner and the email form (assets/profile-more.js)
     pfSync();
     load(true);
     mcpCard();
@@ -12977,7 +13001,7 @@ html[data-role="public"] .hdr-sw { display: none; }
   document.addEventListener('DOMContentLoaded', () => {
     const b = $('ms-me-ct'); if (b) b.addEventListener('click', () => { const me = $('ms-me'); if (me) me.open = false; location.hash = '#profile'; setTimeout(() => window.msProfileCard && msProfileCard('ms-pf-acct'), 80); });
     const pl = $('ms-me-profile'); if (pl) pl.addEventListener('click', () => { const me = $('ms-me'); if (me) me.open = false; });
-    ['photo', 'rename', 'edit'].forEach((k) => { const b2 = $('ms-pf-' + k); if (b2) b2.addEventListener('click', () => { const src = $('ms-me-' + (k === 'edit' ? 'rename' : k)); if (src) src.click(); setTimeout(() => window.msProfile && msProfile(), 400); }); });
+    ['photo', 'photo2', 'rename', 'edit'].forEach((k) => { const b2 = $('ms-pf-' + k); if (b2) b2.addEventListener('click', () => { const src = $('ms-me-' + (k === 'edit' ? 'rename' : k === 'photo2' ? 'photo' : k)); if (src) src.click(); setTimeout(() => window.msProfile && msProfile(), 400); }); });
     // the site's colour (Haze look): kept on this device, read before the first paint by the tag scripts/pwa.mjs adds
     { const box = $('ms-pf-tint'), H = document.documentElement, mark = () => box && box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String((H.dataset.tint || 'sage') === b.dataset.tint)));
       // the second theme (22 Dec 2026): assets/mx-look.js keeps the choice and loads the page again
@@ -12999,7 +13023,7 @@ html[data-role="public"] .hdr-sw { display: none; }
         const j = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: sh.length - 1 }[e.key]; if (j == null) return;
         e.preventDefault(); const t = sh[(j + sh.length) % sh.length]; pfTab(t.dataset.pfTab, true); }); } }
     // the sections follow their cards: the owner's cards and the connector open later, by their own scripts
-    if (typeof MutationObserver === 'function') ['ms-pf-acct', 'ms-pf-pw', 'ms-pf-pk', 'ms-pf-push', 'ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-dset', 'ms-pf-ai', 'ms-pf-tl', 'ms-pf-obb', 'ms-pf-photo', 'ms-pf-rename'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
+    if (typeof MutationObserver === 'function') ['ms-pf-acct', 'ms-pf-pw', 'ms-pf-pk', 'ms-pf-push', 'ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-dset', 'ms-pf-ai', 'ms-pf-tl', 'ms-pf-obb', 'ms-pf-photo', 'ms-pf-rename', 'ms-pf-mail'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
     new MutationObserver(pfSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-role'] });
     pfSync();
     // the router may have shown the profile before this module was ready (a direct #profile load): render it now
@@ -13136,6 +13160,19 @@ html[data-role="public"] .hdr-sw { display: none; }
    took the hero's unwrapped width (636 px on a 390 px screen), which also pushed the section tabs off the edge */
 #v-profile .pf-side, #v-profile .pf-main { grid-template-columns: minmax(0, 1fr); }
 #v-profile .pf-hero { min-width: 0; }
+/* the banner (25 Dec 2026): the top of the name card, the photo over its edge */
+#v-profile .pf-hero { flex-wrap: wrap; overflow: hidden; padding: 0 20px 18px; margin-bottom: 24px; }
+#v-profile .pf-ban { position: relative; flex: 0 0 calc(100% + 40px); height: clamp(120px, 17vw, 220px); margin: 0 -20px; background: linear-gradient(120deg, color-mix(in srgb, var(--au-accent, #9db4d3) 55%, var(--au-surface-2, #20242c)), color-mix(in srgb, var(--au-accent, #9db4d3) 12%, var(--au-surface-2, #20242c))) center / cover no-repeat; }
+#v-profile .pf-ban-a { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 8px; }
+#v-profile .pf-ban-a button { min-height: 44px; padding: 0 16px; border: 1px solid rgba(255,255,255,.28); border-radius: 12px; background: rgba(16,19,25,.82); color: #fff; font: 600 14px var(--sans); cursor: pointer; }
+#v-profile .pf-ban-a button:hover { background: rgba(16,19,25,.95); } #v-profile .pf-ban-a button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#v-profile .pf-ban-a button:disabled { opacity: .7; cursor: progress; }
+#v-profile .pf-hero .me-av { position: relative; width: 92px; height: 92px; margin-top: -46px; align-self: flex-start; }
+#v-profile .pf-hero-t { flex: 1 1 0; }
+@media (max-width: 600px) {   /* photo and buttons on one line, the name under them at full width */
+  #v-profile .pf-hero-t { order: 3; flex: 0 0 100%; } #v-profile #ms-pf-photo2 { margin-left: auto; }
+  #v-profile .pf-ban-a { top: 10px; bottom: auto; right: 10px; }
+}
 #v-profile .pf-hero-t b { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 #v-profile .pf-hero-t small, #v-profile .pf-tx small, #v-profile .pf-tx b { overflow-wrap: anywhere; }
 /* on a phone the section tabs sit two a row instead of hiding the last one ("Messages", the owner's "Admin") off the edge */

@@ -29,7 +29,7 @@ test('the live account link is a button of the card header', () => {
 
 // 5 Dec 2026 (owner: "Profile needs more organised"): sections, one shown at a time, picked from a menu (tabs on a phone)
 const SECTIONS = { 'ms-pf-s-acc': ['ms-pf-me', 'ms-pf-pw', 'ms-pf-pk', 'ms-pf-bye'], 'ms-pf-s-look': ['ms-pf-look'], 'ms-pf-mine': ['ms-pf-acct', 'ms-pf-tl', 'ms-pf-obb'],
-  'ms-pf-s-msg': ['ms-pf-msg'], 'ms-pf-admin': ['ms-pf-live', 'ms-pf-dset', 'ms-pf-ai', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp'] };
+  'ms-pf-s-mail': ['ms-pf-mail'], 'ms-pf-s-msg': ['ms-pf-msg'], 'ms-pf-admin': ['ms-pf-live', 'ms-pf-dset', 'ms-pf-ai', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp'] };
 const ORDER = Object.keys(SECTIONS);
 const at = (id) => html.indexOf(`id="${id}"`);
 

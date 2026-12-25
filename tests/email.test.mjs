@@ -35,3 +35,9 @@ test('the page has its address, its sign-in return, no inline handler, and tells
   const h = fs.readFileSync('email.html', 'utf8'), j = fs.readFileSync('assets/email.js', 'utf8'); assert.doesNotMatch(h, / on\w+="/); assert.ok(!(h + j).includes(FROM)); assert.ok(JSON.parse(fs.readFileSync('vercel.json', 'utf8')).rewrites.some((r) => r.source === '/email' && r.destination === '/email.html')); assert.match(fs.readFileSync('scripts/build.sh', 'utf8'), /email\.html/);
   assert.match(fs.readFileSync('market-structure.html', 'utf8'), /email: '\/email'/);
 });
+
+test('the Profile has the same form as the page, for accounts with an address', () => {
+  const p = fs.readFileSync('email.html', 'utf8'), h = fs.readFileSync('market-structure.html', 'utf8'), ids = (s) => [...new Set(s.match(/id="em-\w+"/g))].sort();
+  assert.deepEqual(ids(h), ids(p)); for (const s of [p, h]) assert.match(s, /assets\/email\.css/); assert.ok(!h.includes('macro@aureumdesk'));
+  assert.match(h, /id="ms-pf-mail"[^>]* hidden>/); assert.match(fs.readFileSync('assets/profile-more.js', 'utf8'), /a\.role === 'owner' \|\| a\.u === 'fred'/);
+});
