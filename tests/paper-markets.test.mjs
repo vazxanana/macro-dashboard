@@ -19,6 +19,8 @@ test('the quote currency is the one of the candle service', () => {
 test('sizes risk the money asked for', () => {
   // 100 dollars over 0.0020 of EUR/NZD: 50,000 dollars a price unit; one lot moves 100,000 NZD = 60,000 dollars
   assert.equal(size(C.instOf('eurnzd'), 50000, 1.95), '0.83 lot'); assert.equal(size(C.instOf('de40'), 11, 24000), '10 units'); assert.equal(size(C.instOf('natgas'), 1000, 3.2), '1000 MMBtu'); assert.equal(size(C.instOf('usdmxn'), 1000, 18), '0.18 lot');
+  // 100 dollars over 20 points of the Nasdaq: 5 dollars a point = 2.5 MNQ or a quarter of an NQ
+  assert.equal(size(C.instOf('mnq'), 5, 28000), '2.5 MNQ'); assert.equal(size(C.instOf('nq'), 5, 28000), '0.25 NQ'); assert.equal(size(C.instOf('mgc'), 20, 3650), '2 MGC');
   const keep = rates.nzdusd; delete rates.nzdusd; assert.equal(size(C.instOf('eurnzd'), 50000, 1.95), 'size once the rate loads'); rates.nzdusd = keep;
 });
 test('X Charts hands the account every market and a dollar rate', () => { assert.match(pro, /window\.msQuoteUsd = \(I\) =>/); assert.match(pro, /\(window\.MS_INST \|\| \{\}\)\[m\.k\] \|\| C\.instOf\(m\.k\)/); });

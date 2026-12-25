@@ -5,8 +5,13 @@ function stamp(t) {
 }
 // Same delayed front contracts as ict/tracker.mjs. Never substitute cash or spot.
 // Bound each read, including paged history. Fold unsupported intervals from finer candles.
+// The contracts X Charts offers (assets/cp-core.js FUT; a test keeps the two lists equal). A micro has the price of its big contract, and
+// the feed carries the big ones, so a micro reads those candles: the answer's inst says which.
+const INST = { nq: '@ND.1', es: '@SP.1', ym: '@DJ.1', rty: '@TFS.1', gc: '@GC.1', si: '@SI.1', hg: '@HG.1', cl: '@CL.1', ng: '@NG.1' };
+const MICRO = { mnq: 'nq', mes: 'es', mym: 'ym', m2k: 'rty', mgc: 'gc', sil: 'si', mhg: 'hg', mcl: 'cl', mng: 'ng' };
+const instOf = (k) => { const b = Object.hasOwn(MICRO, k) ? MICRO[k] : k; return Object.hasOwn(INST, b) ? INST[b] : null; };
 module.exports = async function futures(q, res, sec) {
-  const inst = q.sym === 'nq' ? '@ND.1' : '@GC.1';
+  const inst = instOf(String(q.sym));
   const now = Math.floor(Date.now()/1000);
   const end = Math.min(now, Number(q.to ?? now));
   const count = Math.min(5000, Number(q.n ?? 500));
@@ -52,3 +57,4 @@ module.exports = async function futures(q, res, sec) {
     return res.status(502).json({error:'Delayed futures candles unavailable'});
   }
 };
+Object.assign(module.exports, { INST, MICRO, instOf });
