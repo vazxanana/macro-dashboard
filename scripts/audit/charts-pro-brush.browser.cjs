@@ -78,7 +78,7 @@ const rows=Array.from({length:360},(_,i)=>{
    const touch=await setup(390,true),m=touch.p,session=await m.context().newCDPSession(m);
    await m.locator('[data-tab="draw"]').tap();
    const section=m.locator('#cp-pop .cp-draw-section').filter({hasText:'Shapes & arrows'});
-   if(!(await section.evaluate(el=>el.open)))await section.locator('summary').tap();
+   await m.locator('#cp-pop [data-draw-tab]').filter({hasText:'Shapes & arrows'}).tap();
    await section.locator('[data-draw-pick=highlighter]').tap();
    const r=await m.locator('.cp-host').first().boundingBox();
    const send=(type,i)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'||type==='touchCancel'?[]:[{x:r.x+r.width*(.25+i*.025),y:r.y+r.height*(.37+Math.sin(i/2)*.035),id:1}]});
