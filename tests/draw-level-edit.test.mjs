@@ -66,8 +66,8 @@ test('the Fibonacci targets switch: levels past the second point (15 Dec 2026)',
 });
 test('more chart types: OHLC bars, step line, baseline; the Keys card names the new keys (15 Dec 2026)', () => {
   const pro = fs.readFileSync('assets/charts-pro.js', 'utf8'), core = fs.readFileSync('assets/cp-core.js', 'utf8');
-  assert.match(core, /const TYPES = \['candles', 'hollow', 'heikin', 'bars', 'line', 'step', 'area', 'baseline', 'renko', 'range', 'lbreak', 'kagi', 'pnf'\]/);
-  assert.match(pro, /const OVER = new Set\(\['line', 'area', 'bars', 'step', 'baseline', 'kagi', 'pnf'\]\)/);
+  assert.match(core, /const TYPES = \['candles', 'hollow', 'heikin', 'bars', 'line', 'step', 'area', 'baseline', 'volc', 'hilo', 'renko', 'range', 'lbreak', 'kagi', 'pnf'\]/);
+  assert.match(pro, /const OVER = new Set\(\['line', 'area', 'bars', 'step', 'baseline', 'volc', 'hilo', 'kagi', 'pnf'\]\)/);
   assert.match(pro, /LW\.BarSeries/); assert.match(pro, /LW\.BaselineSeries/); assert.match(pro, /lineType: LW\.LineType \? LW\.LineType\.WithSteps : 1/);
   assert.match(pro, /c\.over\.update\(overData\(c\)\(b\)\)/, 'a live tick updates the bars the same way');
   assert.match(pro, /Alt \+ U S/); assert.match(pro, /Ctrl \+ C \/ V/); assert.match(pro, /Double-click a level/);

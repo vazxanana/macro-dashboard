@@ -111,10 +111,13 @@
   <main class="cp-grid" id="cp-grid" data-n="1"></main>
   <section id="ms-pp" class="cp-pp" aria-label="Paper trading account" hidden></section>
   <aside class="cp-wl" id="cp-wl" aria-label="Watchlist">
+    <div class="cp-wl-grip" id="cp-wl-grip" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width of the side panel" title="Drag for a wider or narrower panel; double-click for the usual width"></div>
+    <div class="fx-tabs" id="cp-side" role="group" aria-label="Side panel"><button type="button" data-t="wl" aria-pressed="true">Watchlist</button><button type="button" data-t="dt" aria-pressed="false">Data</button></div>
     <div class="cp-wl-h"><select id="cp-wl-pick" aria-label="Which watchlist"><option>Watchlist</option></select><span class="r"><button type="button" id="cp-wl-ed" aria-pressed="false" title="Change the order">Edit</button><button type="button" id="cp-wl-add" title="Add the market of the chart in use" aria-label="Add the market of the chart in use">+ Add</button></span></div>
     <div class="cp-wl-c"><button type="button" id="cp-wl-az">Market</button><span>Last</span><button type="button" id="cp-wl-ch">Day</button></div>
     <ul id="cp-wl-list"></ul>
     <p class="cp-wl-n">Last price and the change against the previous day's close. A row opens that market on the chart in use.</p>
+    <div class="cp-dt" id="cp-dt" hidden></div>
   </aside>
   <footer class="cp-st">
     <span class="cp-ranges" id="cp-ranges" role="group" aria-label="Time range"><button type="button" data-d="1" aria-pressed="false">1D</button><button type="button" data-d="5" aria-pressed="false">5D</button><button type="button" data-d="30" aria-pressed="false">1M</button><button type="button" data-d="90" aria-pressed="false">3M</button><button type="button" data-d="180" aria-pressed="false">6M</button><button type="button" data-d="365" aria-pressed="false">1Y</button><button type="button" data-d="0" aria-pressed="false">All</button></span>

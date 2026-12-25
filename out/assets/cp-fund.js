@@ -64,21 +64,21 @@
     var b = el('button', 'fx-try', 'Try again'); b.type = 'button'; b.addEventListener('click', load); box.appendChild(b);
   }
   function toggle(on) {
-    shown = on; wl.classList.toggle('fx-on', on); tabs.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String((b.dataset.t === 'fx') === on)); });
+    shown = on;
     box.hidden = !on; if (on) load();
   }
   function build() {
-    wl = document.getElementById('cp-wl'); if (!wl || wl.querySelector('.fx-tabs')) return;
+    wl = document.getElementById('cp-wl'); if (!wl || wl.querySelector('.fx-box')) return;
     var css = el('style'); css.textContent =
-      '.fx-tabs{display:flex;gap:4px;padding:8px 10px 0}.fx-tabs button{flex:1;min-height:32px;border:1px solid var(--au-line);border-radius:8px;background:transparent;color:var(--au-ink-2);font:500 12px/1 var(--cp-font);cursor:pointer}' +
-      '.fx-tabs button[aria-pressed="true"]{background:color-mix(in srgb,var(--au-accent) 14%,transparent);color:var(--au-ink-1);border-color:var(--au-accent)}' +
       '.fx-try{min-height:32px;padding:0 12px;border:1px solid var(--au-line);border-radius:8px;background:transparent;color:var(--au-ink-1);font:500 12px/1 var(--cp-font);cursor:pointer}.fx-box{flex:1 1 auto;overflow-y:auto;padding:8px 12px 72px;font-size:13px;line-height:1.45;color:var(--au-ink-1)}.cp-wl.fx-on>.cp-wl-h,.cp-wl.fx-on>.cp-wl-c,.cp-wl.fx-on>ul,.cp-wl.fx-on>.cp-wl-n{display:none}' +
       '.fx-c{margin-bottom:10px}.fx-c summary{cursor:pointer;min-height:32px;display:flex;align-items:center;gap:4px}.fx-s h4{margin:10px 0 3px;font-size:12px;font-weight:600;color:var(--au-ink-2)}.fx-s ul{margin:0;padding:0;list-style:none}.fx-s li{margin:0 0 4px;padding-left:12px;position:relative}.fx-s li::before{content:\'\';position:absolute;left:2px;top:.6em;width:4px;height:4px;border-radius:50%;background:var(--au-ink-3)}.fx-s p,.fx-b{margin:0 0 4px}.fx-n{margin:6px 0;font-size:12px;color:var(--au-ink-3)}';
     document.head.appendChild(css);
-    tabs = el('div', 'fx-tabs'); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Side panel');
-    [['wl', 'Watchlist'], ['fx', 'Facts']].forEach(function (t) { var b = el('button', '', t[1]); b.type = 'button'; b.dataset.t = t[0]; b.setAttribute('aria-pressed', String(t[0] === 'wl')); b.addEventListener('click', function () { toggle(t[0] === 'fx'); }); tabs.appendChild(b); });
+    // the page's own tabs (assets/charts-pro.js, 25 Dec 2026) take one more; 'cp:side' says which one is open
+    tabs = wl.querySelector('.fx-tabs'); if (!tabs) return;
+    var b = el('button', '', 'Facts'); b.type = 'button'; b.dataset.t = 'fx'; b.setAttribute('aria-pressed', 'false'); tabs.appendChild(b); tabs.hidden = false;
+    document.addEventListener('cp:side', function (e) { toggle(e.detail === 'fx'); });
     box = el('div', 'fx-box'); box.hidden = true; box.setAttribute('aria-live', 'polite');
-    wl.insertBefore(tabs, wl.firstChild); wl.appendChild(box);
+    wl.appendChild(box);
     var li = wl.querySelector('li.cur[data-k]'); if (li && !cur) cur = li.dataset.k;   // the first market may have been drawn before this script ran
   }
   document.addEventListener('cp:market', function (e) { var k = e.detail && e.detail.k; if (k && k !== cur) { cur = k; load(); } });

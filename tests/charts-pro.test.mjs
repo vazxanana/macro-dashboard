@@ -307,9 +307,9 @@ test('round 8 (6 Dec 2026): the time axis names the day, and a phone\'s level ta
   for (let d = 0; d < 7; d++) assert.ok(run(Date.UTC(2026, 11, 14 + d) / 1000, 2).length <= 10, 'every day label fits the spacing the axis is told');
   assert.ok(core.includes('const TICK_CHARS = 10;') && /const api = \{ noStream, tickLabel, [^}]*TICK_CHARS,/.test(core), 'exported');
   assert.ok(js.includes('tickMarkFormatter: (t, type) => C.tickLabel(c && type > 2 ? trueT(c, t) : t, type), tickMarkMaxCharacterLength: C.TICK_CHARS'), 'the axis uses it and spaces its labels for it');
-  assert.ok(js.includes('axisLabelVisible: !ph') && js.includes("title: ph ? '' : title"), 'on a phone the level line keeps no scale label');
+  assert.ok(js.includes('axisLabelVisible: !ph') && js.includes("title: '' })); c.lvT.push({ price, t: ph ? short : title });"), 'on a phone the level line keeps no scale label');
   assert.ok(js.includes("add(d.prevHigh, 'Prev day high', 'Prev high'); add(d.prevLow, 'Prev day low', 'Prev low'); add(d.open, 'Day open', 'Open');"), 'short words, not letters');
-  assert.ok(js.includes('function tagPaint(c)') && js.includes('right:${ps + 4}px') && js.includes('if (top < last) top = r.y + 2;'), 'the tag sits left of the scale, above its line or below when two would touch');
+  assert.ok(js.includes('function tagPaint(c)') && js.includes('`right:${ps + 4}px`') && js.includes('if (top < last) top = r.y + 2;'), 'the tag sits left of the scale, above its line or below when two would touch');
   assert.ok(js.includes('<div class="cp-lvt" aria-hidden="true"></div>') && css.includes('.cp-lvt { grid-area: 1 / 1; position: relative; z-index: 2; pointer-events: none;'), 'a layer over the chart that never takes a touch');
   assert.ok(/if \(c\.lvT[^)]*\) tagPaint\(c\);/.test(js) && /if \(c\.plus \|\| c\.idea \|\| c\.fills \|\| c\.lvT[^)]*\) sessSoon\(c\);/.test(js), 'the tags follow a tick and a drag of the scale');
   assert.ok(js.includes("CELLS.forEach((c) => { if (c && c.bars.length) levels(c); });"), 'turning a tablet or resizing across 700 px redraws the levels the right way');
@@ -399,7 +399,7 @@ test('round 13 (6 Dec 2026): one price format a market, 32 px buttons with a mou
   assert.equal(C.BY.xau.dec, 3); assert.equal(C.BY.eurusd.dec, 5); assert.equal(C.BY.usdjpy.dec, 3); assert.equal(C.BY.nas100.dec, 1);
   assert.ok(css.includes('@media (min-width: 1280px) and (pointer: fine) {\n  .cp-bar :is(.cp-b, .cp-lay button) { height: 32px; } .cp-bar .cp-b.ic, .cp-bar .cp-lay button { width: 32px; }'), 'a mouse from 1280 px: 32 px buttons');
   assert.ok(js.includes("const TIGHT = matchMedia('(max-width: 700px), (max-height: 500px) and (pointer: coarse)');"), 'a short touch screen counts as a phone for the scale');
-  assert.ok(js.includes('const ph = TIGHT.matches || UP(); c.lvT = ph ? [] : null;'), 'the levels tag in the plot there');
+  assert.ok(js.includes('const ph = TIGHT.matches || UP(); c.lvT = [];'), 'the levels tag in the plot there');
   assert.ok(js.includes("TIGHT.addEventListener('change',"), 'turning the phone redraws the levels');
 });
 

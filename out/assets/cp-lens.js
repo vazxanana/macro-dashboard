@@ -111,9 +111,9 @@
     if (!H) return; const on = c.i < H.S.n && !H.view, f = c.fut && c.fut.id === idOf(c) ? c.fut : (c.fut = null); if (!c.lens && !(on && (TRAP || f))) return;
     const d = layer(c), ts = c.chart.timeScale(), W = Math.max(0, c.host.clientWidth - c.chart.priceScale('right').width()), PH = H.paneH(c), r = ts.getVisibleLogicalRange(), [svg, box, chip] = d.children; d.style.width = W + 'px'; svg.setAttribute('width', W); svg.setAttribute('height', Math.max(0, PH));
     const Y = (p) => c.series.priceToCoordinate(p), X = (i) => ts.logicalToCoordinate(i), T = on && TRAP && r ? read(c) : null, L = []; let s = '';
-    if (T) {
+    if (T) {   // in a narrow chart no label goes under the readout at the top, where it could not be pressed (25 Dec 2026)
       for (const e of T.ev) { if (e.back == null || e.i < r.from || e.i > r.to) continue; const x = X(e.i), y = Y(e.p); if (x == null || y == null || y < 0 || y > PH) continue; const g = e.back >= 0; s += `<circle class="${g ? 'bk' : 'go'}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/>`; }
-      const Q = T.rest.map((q) => ({ ...q, y: Y(q.p) })).filter((q) => q.y != null && q.y > 10 && q.y < PH - 10).sort((a, b) => Math.abs(T.B[T.B.length - 1].close - a.p) - Math.abs(T.B[T.B.length - 1].close - b.p));
+      const Q = T.rest.map((q) => ({ ...q, y: Y(q.p) })).filter((q) => q.y != null && q.y > (W < 700 ? Math.max(10, (c.mBot || 0) + 12) : 10) && q.y < PH - 10).sort((a, b) => Math.abs(T.B[T.B.length - 1].close - a.p) - Math.abs(T.B[T.B.length - 1].close - b.p));
       for (const q of Q) { if (L.length >= 8) break; if (L.some((v) => Math.abs(v.y - q.y) < 22)) continue; L.push(q); const x = Math.max(0, X(Math.max(q.from, Math.ceil(r.from))) || 0); s += `<line class="rs" x1="${x.toFixed(1)}" x2="${Math.max(x, W - (W < 420 ? 136 : 100) - 8).toFixed(1)}" y1="${q.y.toFixed(1)}" y2="${q.y.toFixed(1)}"/>`; }
     }
     if (on && f && r) {

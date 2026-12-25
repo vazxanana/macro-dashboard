@@ -569,7 +569,7 @@
   const DEF = { n: 1, act: 0, lay: '1x1', syn: { ...SYN_DEF }, tz: '', favInd: [], indDef: {}, type: 'candles', vol: true, sess: false, lvl: true, wl: true, log: false, pct: false, ba: false, say: false, asnd: true, lg: true, wm: true, inv: false, xn: true, xt: false, favTf: [], myTf: [],
     cells: [{ k: 'xau', tf: '1h' }, { k: 'nas100', tf: '15m' }, { k: 'eurusd', tf: '15m' }, { k: 'usdjpy', tf: '15m' }, { k: 'gbpusd', tf: '15m' }, { k: 'xag', tf: '1h' }, { k: 'spx500', tf: '15m' }, { k: 'audusd', tf: '15m' }, { k: 'usdcad', tf: '15m' }],
     ind: [{ t: 'ema', p: { n: 20 } }, { t: 'ema', p: { n: 50 } }], watch: ['xau', 'xag', 'nas100', 'spx500', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'usdcad', 'wtico'] };
-  const TYPES = ['candles', 'hollow', 'heikin', 'bars', 'line', 'step', 'area', 'baseline', 'renko', 'range', 'lbreak', 'kagi', 'pnf'];   // bars (OHLC), step line and baseline added 15 Dec 2026; the last five are built from price (cp-types.js, 24 Dec 2026)
+  const TYPES = ['candles', 'hollow', 'heikin', 'bars', 'line', 'step', 'area', 'baseline', 'volc', 'hilo', 'renko', 'range', 'lbreak', 'kagi', 'pnf'];   // bars (OHLC), step line and baseline added 15 Dec 2026; the last five are built from price (cp-types.js, 24 Dec 2026)
   // the Desk's chart markups (assets/cp-markup.js): on / off and the Desk's switches, each a boolean (4 Dec 2026)
   const MK_KEYS = ['bo', 'hist', 'ibos', 'origin', 'cf', 'vr', 'htf', 'zones', 'cycle', 'mosha', 'next', 'detail', 'clean', 'ict', 'sess', 'news', 'kl', 'piv', 'ct'];
   function cleanMk(m) { const o = { on: false, show: {} }; if (!m || typeof m !== 'object') return o; o.on = m.on === true;
@@ -600,6 +600,13 @@
     if (how === 'az' || how === 'za') return L.slice().sort((a, b) => name(a).localeCompare(name(b), 'en') * (how === 'az' ? 1 : -1));
     return L.map((k) => [k, chg(k)]).sort((a, b) => (fin(b[1]) - fin(a[1])) || (fin(a[1]) ? (a[1] - b[1]) * (how === 'up' ? -1 : 1) : 0)).map((x) => x[0]);
   }
+  // a market's flag and note in the watchlist (25 Dec 2026): { k: { c: 1 to 6, n: words } }
+  function cleanFlags(r) { const o = {}; if (!r || typeof r !== 'object') return o; for (const k of Object.keys(r).slice(0, 400)) { const x = r[k]; if (!BY[k] || !x || typeof x !== 'object') continue; const c = Number.isInteger(x.c) && x.c >= 1 && x.c <= 6 ? x.c : 0, n = String(x.n == null ? '' : x.n).replace(/\s+/g, ' ').trim().slice(0, 140); if (c || n) o[k] = { ...(c ? { c } : {}), ...(n ? { n } : {}) }; } return o; }
+  // the rows and columns of a layout as the member dragged them: { layout: { c: [shares], r: [shares] } }, only where they fit that layout
+  const tracks = (t) => (String(t || '1fr').match(/[\d.]+(?=fr)/g) || ['1']).map(Number);
+  function cleanSizes(r) { const o = {}; if (!r || typeof r !== 'object') return o; for (const id of Object.keys(r).slice(0, 40)) { const L = layOf(id), x = r[id]; if (!L || !x) continue; const ok = (v, t) => Array.isArray(v) && v.length === tracks(t).length && v.every((n) => Number.isFinite(n) && n >= 0.1 && n <= 20) ? v.slice() : null, c = ok(x.c, L.c), w = ok(x.r, L.r); if (c || w) o[L.id] = { ...(c ? { c } : {}), ...(w ? { r: w } : {}) }; } return o; }
+  // the line between track i and the next, moved by d (a share of all the tracks): the two beside it change, each keeps a tenth of them
+  function moveTrack(T, i, d) { const sum = T.reduce((a, b) => a + b, 0), two = T[i] + T[i + 1], least = Math.min(two / 2, sum * 0.12), a = Math.max(least, Math.min(two - least, T[i] + d * sum)); const o = T.slice(); o[i] = +a.toFixed(4); o[i + 1] = +(two - a).toFixed(4); return o; }
   function normState(raw) {
     const r = raw && typeof raw === 'object' ? raw : {}, s = JSON.parse(JSON.stringify(DEF));
     { const L = layOf(r.lay); if (L && (r.n == null || L.n === r.n)) { s.lay = L.id; s.n = L.n; } else if (layFor(r.n)) { s.n = r.n; s.lay = layFor(r.n); } }
@@ -621,6 +628,7 @@
     s.col = cleanCol(r.col); s.sets = cleanSets(r.sets);
     if (Array.isArray(r.watch)) { const w = [...new Set(r.watch.filter((k) => BY[k]))].slice(0, MAX_WATCH); if (w.length) s.watch = w; }
     { const w = cleanLists(r.wls); if (w) { s.wls = w; s.watch = w.l[w.a].k.slice(); } if (WSORT.includes(r.wsort)) s.wsort = r.wsort; }
+    { const f = cleanFlags(r.wf), z = cleanSizes(r.gs); if (Object.keys(f).length) s.wf = f; if (Object.keys(z).length) s.gs = z; if (Number.isFinite(r.wlw) && r.wlw >= 240 && r.wlw <= 560) s.wlw = Math.round(r.wlw); }
     s.mk = cleanMk(r.mk);
     if (Array.isArray(r.sal) && typeof window !== 'undefined' && window.CPSA) s.sal = window.CPSA.clean(r.sal);   // the scripts' alerts switched on
     return s;
@@ -790,7 +798,7 @@
       metric('Account return',a.account?.returnFraction,b.account?.returnFraction,'pct',sameAccount)
     ] };
   }
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, FUT, since, sesParts, sesJoin, clock24, clockStep, colParts, fieldOf, onClock, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, FUTURES, tfOk, yearOf, tfId, tfWhy, tfEnd, baseTf, ownSpan, ownBars, MY_TF, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, SCRIPT_N, scriptSpan, spread, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs, quoteOf, usdLeg, instOf, tradeDays, prevDay, prevWeek, MAX_LISTS, MAX_WATCH, cleanLists, sortWatch };
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, FUT, since, sesParts, sesJoin, clock24, clockStep, colParts, fieldOf, onClock, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, FUTURES, tfOk, yearOf, tfId, tfWhy, tfEnd, baseTf, ownSpan, ownBars, MY_TF, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, SCRIPT_N, scriptSpan, spread, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs, quoteOf, usdLeg, instOf, tradeDays, prevDay, prevWeek, MAX_LISTS, MAX_WATCH, cleanLists, sortWatch, cleanFlags, cleanSizes, tracks, moveTrack };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

@@ -282,7 +282,7 @@
     .sa { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 78dvh; border-radius: 14px 14px 0 0; border-bottom: 0; }
   }
 </style>
-<link rel="stylesheet" href="/assets/charts-pro.css?v=4d1be511b2">
+<link rel="stylesheet" href="/assets/charts-pro.css?v=6b2ea0b0e4">
 <link rel="stylesheet" href="/assets/cp-pine-syntax.css?v=d1d7836322">
 <link rel="stylesheet" href="/assets/pine-help.css?v=e4590dbf68">
 <link rel="stylesheet" href="/assets/soft.css?v=741ab27c9d">
@@ -367,10 +367,13 @@
   <main class="cp-grid" id="cp-grid" data-n="1"></main>
   <section id="ms-pp" class="cp-pp" aria-label="Paper trading account" hidden></section>
   <aside class="cp-wl" id="cp-wl" aria-label="Watchlist">
+    <div class="cp-wl-grip" id="cp-wl-grip" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width of the side panel" title="Drag for a wider or narrower panel; double-click for the usual width"></div>
+    <div class="fx-tabs" id="cp-side" role="group" aria-label="Side panel"><button type="button" data-t="wl" aria-pressed="true">Watchlist</button><button type="button" data-t="dt" aria-pressed="false">Data</button></div>
     <div class="cp-wl-h"><select id="cp-wl-pick" aria-label="Which watchlist"><option>Watchlist</option></select><span class="r"><button type="button" id="cp-wl-ed" aria-pressed="false" title="Change the order">Edit</button><button type="button" id="cp-wl-add" title="Add the market of the chart in use" aria-label="Add the market of the chart in use">+ Add</button></span></div>
     <div class="cp-wl-c"><button type="button" id="cp-wl-az">Market</button><span>Last</span><button type="button" id="cp-wl-ch">Day</button></div>
     <ul id="cp-wl-list"></ul>
     <p class="cp-wl-n">Last price and the change against the previous day's close. A row opens that market on the chart in use.</p>
+    <div class="cp-dt" id="cp-dt" hidden></div>
   </aside>
   <footer class="cp-st">
     <span class="cp-ranges" id="cp-ranges" role="group" aria-label="Time range"><button type="button" data-d="1" aria-pressed="false">1D</button><button type="button" data-d="5" aria-pressed="false">5D</button><button type="button" data-d="30" aria-pressed="false">1M</button><button type="button" data-d="90" aria-pressed="false">3M</button><button type="button" data-d="180" aria-pressed="false">6M</button><button type="button" data-d="365" aria-pressed="false">1Y</button><button type="button" data-d="0" aria-pressed="false">All</button></span>
@@ -406,7 +409,7 @@
 <script src="/assets/ms-num.js?v=9147523925" defer></script>
 <script src="/assets/backtest-engine.js?v=dcd21907d8" defer></script>
 <script src="/assets/trade-lab.js?v=279af1a136" defer></script>
-<script src="/assets/ms-draw.js?v=88d0fe1138" defer></script>
+<script src="/assets/ms-draw.js?v=41e64b2581" defer></script>
 <script src="/assets/push.js?v=519bfedd87" defer></script>
 <script id="ms-engine">
 // @ms-engine:start (copied into X Charts at build: scripts/charts-pro-page.mjs; keep it pure, no DOM, no page globals)
@@ -1010,8 +1013,8 @@ window.MS_INST = (function () { 'use strict';
 <script src="/assets/pine-help.js?v=ed1bd09942" defer></script>
 <script src="/assets/cp-scripts.js?v=6dc9b6befe" defer></script>
 <script src="/assets/py-run.js?v=04afa316e4" data-py-runtime defer></script>
-<script src="/assets/cp-core.js?v=61e38f7b9c" defer></script>
-<script src="/assets/cp-types.js?v=5744cf8cc8" defer></script>
+<script src="/assets/cp-core.js?v=86745b81a0" defer></script>
+<script src="/assets/cp-types.js?v=854aff9df7" defer></script>
 <script src="/assets/cp-rules.js?v=7ad7482239" defer></script>
 <script src="/assets/cp-script-alerts.js?v=8bfaabfa95" defer></script>
 <script src="/assets/cp-badge.js?v=7385b5625a" defer></script>
@@ -1020,15 +1023,15 @@ window.MS_INST = (function () { 'use strict';
 <script src="/assets/astraea-chart-context.js?v=1e65e8eebc" defer></script>
 <script src="/assets/cp-sync.js?v=240bd08e0f" defer></script>
 <script src="/assets/cp-plus.js?v=675334c2d5" defer></script>
-<script src="/assets/cp-fund.js?v=fa1c7f011c" defer></script>
+<script src="/assets/cp-fund.js?v=a62f374407" defer></script>
 <script src="/assets/ms-vprof.js?v=e68584b92e" defer></script>
 <script src="/assets/cp-markup.js?v=fe537d897e" defer></script>
 <script src="/assets/cp-strategy.js?v=301144c3cb" defer></script>
 <script src="/assets/cp-robust.js?v=799b60e838" defer></script>
 <script src="/assets/cp-disk.js?v=c32caee817" defer></script>
 <script src="/assets/cp-picture.js?v=6eec66098c" defer></script>
-<template id="cp-more-src"><script src="/assets/cp-ideas.js?v=8dff3de297"></script><script src="/assets/cp-lens.js?v=2db23c47f4"></script><script src="/assets/cp-story.js?v=39dc0b9dc5"></script><script src="/assets/cp-live.js?v=929adcf313"></script><script src="/assets/cp-trade.js?v=963e6a9a8e"></script><script src="/assets/pet-desk.js?v=50ecec38f0"></script><script src="/assets/pet-tasks.js?v=c64e262e95"></script></template>
-<script src="/assets/charts-pro.js?v=ee10499347" defer></script>
+<template id="cp-more-src"><script src="/assets/cp-ideas.js?v=8dff3de297"></script><script src="/assets/cp-lens.js?v=ba6f9dbe9f"></script><script src="/assets/cp-story.js?v=39dc0b9dc5"></script><script src="/assets/cp-live.js?v=929adcf313"></script><script src="/assets/cp-trade.js?v=963e6a9a8e"></script><script src="/assets/pet-desk.js?v=50ecec38f0"></script><script src="/assets/pet-tasks.js?v=c64e262e95"></script></template>
+<script src="/assets/charts-pro.js?v=f4340d73d6" defer></script>
 <script src="/assets/ms-paper.js?v=751e1c0b00" defer></script>
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-struct-assistant.js?v=86ea84fe55" defer></script>

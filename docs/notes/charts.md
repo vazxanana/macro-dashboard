@@ -2464,6 +2464,19 @@ Owner: "add the other futures like mnq mgc es etc". The Futures group had NQ and
 - Delayed, 1 minute to 1 day, no live stream, as NQ and GC were. Alerts with the site closed do not read them (`api/push.js` knows OANDA and crypto only). The demo accounts cannot trade them.
 - ES, YM and RTY use the symbols the ICT desk reads. SI, HG, CL and NG could not be read before the deploy (the feed refuses the build machine): check them on the live site, and take out any that does not answer.
 
+## X Charts on a computer (25 Dec 2026, owner: "want more improvements on desktop site not phone")
+
+- **Toolbar**: `fitBar` moves the least used buttons (`STEP`) into More only when the bar runs past its end, at any width.
+- **Bottom bar**: the chat button stands at its end and has its own room; the day's range is short, with the rest in its title.
+- **Side panel**: the tabs belong to the page (`#cp-side`); `assets/cp-fund.js` adds Facts to them and listens to `cp:side`. Data (`dataPaint`) lists every value of the candle under the pointer, the pointer's price and its distance from the last price. The panel's width is dragged (`wlw`, 240 to 560 px). Data shows with a mouse from 1101 px.
+- **Watchlist row menu** (right-click): open here, open in one more chart, a flag, a note (`wf`), to the top, remove. `wf` stays with the member: a shared link never carries it, a saved layout never replaces it. Alt + up and down step through the list.
+- **Layouts**: the lines between charts are dragged (`gs`, by layout id); a double-click makes them even. Only with a mouse.
+- **Chart types**: volume candles and high-low bars (`CPT.MORE`, drawn by `CPT.series`). They keep time candles, so indicators and drawings work as usual.
+- **Timeframes**: with one chart and no favourites the common six stand beside the market; More opens the rest.
+- **Level names** (previous day) are written on the left, clear of the newest candles; in a small chart a name that would touch the readout is left out, its price stays on the scale.
+- **Copy** a price or a whole candle from the right-click menu. Offline is said in the bottom bar.
+- Check: `scripts/audit/charts-pro-desktop.cjs`; pure parts in `tests/cp-desktop.test.mjs`.
+
 ## X Charts: the first of the 134 improvements (25 Dec 2026, owner: "go full in on it")
 - **Faster start.** A chart is made when a layout first asks for it (`start()` made four, three of them hidden). In the phone's full view a canvas is drawn at about twice the phone's own pixels instead of
   six (`cp-hires.js`); `/api/me` is read once (`MX_ME`) and a market's daily candles once (`DAYQ`). In the same local test (iPhone size, processor slowed four times) candles came at 1.4 to 1.6 s, before 2.2 to 2.6 s.
