@@ -35,3 +35,13 @@ with minus against, net R a trade, Welch t.
 
 Nothing is tuned after the run. A pass is a candidate for a forward paper record by the owner's decision; no live rule, size or stop changes.
 Bitcoin is here because its flow is the best free one, not because the desk trades it.
+
+## Amendment 1 (25 Dec 2026, after download trouble, before any signal, trade or result was computed)
+
+Dukascopy answers only a few files a minute, so its ~7,000 minute files cannot be read. Changed for that reason only:
+- **Prices** of gold and the Nasdaq come from the desk's own feed (OANDA mid, 5 minutes) for all their tests. Round-trip cost: $0.60 for gold (as in
+  the breakout studies), 2 points for the Nasdaq; double costs double it.
+- **GQ and NQ flow** come from Dukascopy's hour files (one a month and side). Their candles become 1 hour: the score looks back 480 hours, ATR is 14
+  hours, S3's window stays 16 candles, trades still end after 4 hours. The filter F-GQ reads the last full hour before the fill.
+- If those files cannot be read, GQ and NQ are reported as **not tested**; the count for Holm stays 14 (stricter, never easier).
+- Bitcoin and the gold token (BT, GP) are unchanged apart from the gold price source.
