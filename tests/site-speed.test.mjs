@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { rewrite } from '../cloudflare/src/routes.mjs';
 
@@ -33,10 +34,19 @@ test('the worker\'s own offline answer (when the offline page is not cached) rea
 });
 
 test('out/: every local link, script, stylesheet, icon and font of the built pages and manifests exists', () => {
-  const OUT = new URL('../out/', import.meta.url).pathname, V = JSON.parse(rd('vercel.json'));
+  const OUT = fileURLToPath(new URL('../out/', import.meta.url)), V = JSON.parse(rd('vercel.json'));
   const files = [];
   (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (!/^(veteran|research|data)$/.test(e.name)) walk(p); } else if (/\.(html|webmanifest|css)$/.test(e.name) || e.name === 'manifest.json') files.push(p); } })(OUT);
   const exists = (pathname) => {
+    // Y is served by the Worker after an owner check, outside out/.
+    if (pathname === '/y') {
+      const worker = rd('cloudflare/src/worker.mjs');
+      return worker.includes("['/y','/y/replay.js','/y/book.json'].includes(orig.pathname)") &&
+        worker.includes("account?.role !== 'owner'") &&
+        rd('cloudflare/src/obsidian-y/page.txt').includes('src="/y/replay.js"') &&
+        rd('cloudflare/src/obsidian-y/replay.txt').includes("fetch('/y/book.json'") &&
+        fs.existsSync(new URL('../cloudflare/src/obsidian-y/book.bin', import.meta.url));
+    }
     const u = rewrite(V.rewrites, new URL(pathname, 'https://x/'));
     if (/^\/(api|cdata|md)(\/|$)/.test(u.pathname)) return true;
     let p = decodeURIComponent(u.pathname); if (p.endsWith('/')) p += 'index.html';
