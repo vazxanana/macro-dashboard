@@ -324,7 +324,7 @@ async function liveStream({ env, WS, accessToken, accounts, write, signal, life 
     if (st.ccy === undefined) { const a = await st.s.send(PT.ASSET_LIST_REQ, { ctidTraderAccountId: st.ctid }).catch(() => ({})); st.ccy = ((a.asset || []).find((x) => String(x.assetId) === String(trader.depositAssetId)) || {}).name || null; }
     const rc = await st.s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: st.ctid }), old = new Map(st.positions.map((p) => [p.id, p]));
     st.positions = (rc.position || []).map((p) => { const t = p.tradeData || {}, id = String(p.positionId), units = t.volume != null ? +t.volume / 100 : null;
-      const pos = { id, symbolId: String(t.symbolId), dir: sideOf(t.tradeSide) === 'buy' ? 1 : -1, entry: p.price != null ? +p.price : null, units, ...(detail ? { sl: p.stopLoss ?? null, tp: p.takeProfit ?? null, openedAt: t.openTimestamp ? new Date(+t.openTimestamp).toISOString() : null } : {}) };
+      const pos = { id, symbolId: String(t.symbolId), dir: sideOf(t.tradeSide) === 'buy' ? 1 : -1, entry: p.price != null ? +p.price : null, units, ...(detail ? { sl: p.stopLoss ?? null, tp: p.takeProfit ?? null, openedAt: t.openTimestamp ? new Date(+t.openTimestamp).toISOString() : null, bot: !!t.label } : {}) };
       const o = old.get(id); return o && o.units === units ? { ...o, ...pos } : pos; });
     const want = [...new Set(st.positions.map((p) => p.symbolId))].filter((x) => !st.subscribed.has(x));
     if (want.length) { await st.s.send(PT.SUBSCRIBE_SPOTS_REQ, { ctidTraderAccountId: st.ctid, symbolId: want.map(Number) }).then(() => want.forEach((x) => st.subscribed.add(x)), () => {}); }   // one that failed is asked again at the next reading
