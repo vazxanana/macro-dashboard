@@ -220,6 +220,7 @@
     $('.cp-tf', el).addEventListener('click', (e) => openTf(i, e.currentTarget));
     const openLg = (e) => { const eye = e.target.closest('[data-lgeye]'); if (eye) { e.stopPropagation(); const x = S.ind[+eye.dataset.lgeye]; if (!x) return; if (x.off) delete x.off; else x.off = true;
         save(); CELLS.forEach((cc) => { if (cc.i < S.n && cc.bars.length) { inds(cc); legend(cc, null); } }); return; }   // the eye hides or shows the line, and nothing else
+      const bad = e.target.closest('[data-lgbad]'), br = bad && c.rows.find((q) => S.ind.indexOf(q.x) === +bad.dataset.lgbad); if (br) { e.stopPropagation(); setAct(i); openInd($('#cp-b-pine'), null, { sid: br.x.sid, stopped: br.bad }); return; }
       const r = e.target.closest('[data-ind]'); if (r && !GUEST_NO_IND) { setAct(i); openInd($('.cp-ch', el), +r.dataset.ind); } };   // one click or tap on an indicator's line in the legend opens its settings (a double-click was the only way, and a touch screen has none)
     $('.cp-il', el).addEventListener('click', openLg); $('.cp-ol', el).addEventListener('click', openLg);   // a double-click on an indicator's legend line opens its settings (15 Dec 2026)
     $('.cp-favs', el).addEventListener('click', (e) => { const b = e.target.closest('[data-ftf]'); if (b) setTf(i, b.dataset.ftf); });
@@ -415,7 +416,7 @@
   const srcBars = (B, s) => (s && s !== 'close' ? B.map((b) => ({ ...b, close: s === 'open' ? b.open : s === 'high' ? b.high : s === 'low' ? b.low : s === 'hl2' ? (b.high + b.low) / 2 : s === 'hlc3' ? (b.high + b.low + b.close) / 3 : (b.open + b.high + b.low + b.close) / 4 })) : B);
   const tfHide = (x, c) => C.hiddenOn(x).includes(C.visOf(tfOf(c).sec));
   // worked out on a higher timeframe: the candles are folded, the indicator runs on those, each candle reads the last whole bucket
-  const htfOuts = (d, B, sec, x) => { const R = C.resample(B, sec); return d.out(srcBars(R.bars, x.src), x.p, x, sec).map((o) => ({ ...o, v: C.htfValues(o.v, R.up) })); };
+  const htfOuts = (d, B, sec, x) => { const R = C.resample(B, sec); const L = d.out(srcBars(R.bars, x.src), x.p, x, sec), r = L.map((o) => ({ ...o, v: C.htfValues(o.v, R.up) })); r.error = L.error; return r; };
   function clearPineLayers(c) {
     if (!c.pineLayers) return;
     for (const {series,layer} of c.pineLayers.values()) series.detachPrimitive(layer);
@@ -528,13 +529,13 @@
     const osc = S.ind.filter((x) => !x.off && !tfHide(x, c) && C.IND[x.t].on === 'osc').slice(0, 4), make = !c.indMeta, meta = make ? [] : c.indMeta;
     let col = 0, band = 0, n = 0; const cache = [], L = B.length - 1, up = alpha(hexOf(LK.up), 0.55), dn = alpha(hexOf(LK.dn), 0.55);
     for (const x of S.ind) {
-      const d = C.IND[x.t], isOsc = d.on === 'osc';
+      const d = C.IND[x.t], bad = (d.mine && customOuts.get(x)?.error) || '', isOsc = d.on === 'osc' && !bad;   // a script that stopped has no pane: its name and the reason stand on the price
       if (x.off || tfHide(x, c)) { col += d.out([], x.p, x).filter((o) => !o.dim).length; continue; }   // hidden: its default colours stay its own
       if (isOsc && !osc.includes(x)) continue;
       // on a tick only the last value is needed: it is worked out from the newest candles (C.tailOf), and the full arrays of the last
       // whole compute are kept and patched, so twelve thousand candles are not recomputed four times a second
       const hs = x.htf && C.HTF[x.htf] > tfOf(c).sec ? C.HTF[x.htf] : 0, tn = !d.mine && !hs && lastOnly && c.indCache ? C.tailOf(x) : null, T = tn && B.length > tn ? B.slice(B.length - tn) : B, part = T !== B;
-      const pane = isOsc ? 1 + band : 0, outs = d.mine ? customOuts.get(x) : hs ? htfOuts(d, B, hs, x) : d.out(srcBars(T, x.src), x.p, x, tfOf(c).sec), row = { name: indName(x) + (hs ? ' · ' + ({ h1: '1H', h4: '4H', d1: '1D', w1: '1W' })[x.htf] : ''), vals: [], pane, x, d }; let oi = 0, seenM = null, anchor = null;
+      const pane = isOsc ? 1 + band : 0, outs = d.mine ? customOuts.get(x) : hs ? htfOuts(d, B, hs, x) : d.out(srcBars(T, x.src), x.p, x, tfOf(c).sec), row = { name: indName(x) + (hs ? ' · ' + ({ h1: '1H', h4: '4H', d1: '1D', w1: '1W' })[x.htf] : ''), vals: [], pane, x, d, bad }; let oi = 0, seenM = null, anchor = null;
       const startSeries=n;
       // An oscillator consisting only of drawing objects still needs a
       // pane with its own scale. The carrier has no visible line or legend.
@@ -625,6 +626,7 @@
     const ins = r.d.mine || x.noi ? [] : inputsOf(x); return base + (ins.length ? ' ' + ins.join(' ') : ''); }
   const shortNum = (n) => { const a = Math.abs(n), k = a >= 1e9 ? [1e9, 'B'] : a >= 1e6 ? [1e6, 'M'] : a >= 1e3 ? [1e3, 'K'] : [1, '']; return +(n / k[0]).toFixed(2) + k[1]; };
   const rowVal = (v, j, f) => (v.v[j] == null ? '—' : v.fmt === 'volume' ? shortNum(v.v[j]) : v.fmt === 'percent' ? v.v[j].toFixed(v.dp ?? 2) + '%' : v.dp != null ? v.v[j].toFixed(v.dp) : v.osc ? v.v[j].toFixed(Math.abs(v.v[j]) < 10 ? 3 : 2) : f(v.v[j]));
+  const badBtn = (r) => { if (!r.bad) return ''; const n = window.CPS.lineOf(r.bad); return `<button type="button" class="bad" data-lgbad="${S.ind.indexOf(r.x)}" title="${esc(r.bad)}" aria-label="${esc(r.name)} stopped: ${esc(r.bad)}. Open its code">Stopped${n ? ', line ' + n : ''}</button>`; };
   function legend(c, time) {
     const B = shown(c), el = c.lgEl || (c.lgEl = $('.cp-lg', c.el)), il = c.ilEl || (c.ilEl = $('.cp-il', c.el)); if (time !== undefined) c.lgT = time;
     if (!B.length) { if (c.lgK) { el.textContent = ''; il.innerHTML = ''; c.lgK = c.ilK = ''; } return; }
@@ -632,7 +634,7 @@
     const b = B[j], p = j ? B[j - 1].close : b.open, ch = b.close - p, dec = mk(c).dec, f = (v) => C.fmtPx(v, dec), cls = ch >= 0 ? 'up' : 'dn';
     const h = `<span>O <b>${f(b.open)}</b></span><span>H <b>${f(b.high)}</b></span><span>L <b>${f(b.low)}</b></span><span>C <b>${f(b.close)}</b></span><span class="${cls}">${ch >= 0 ? '+' : '−'}${f(Math.abs(ch))} (${ch >= 0 ? '+' : '−'}${Math.abs(p ? ch / p * 100 : 0).toFixed(2)}%)</span>`;
     if (h !== c.lgK) { c.lgK = h; el.innerHTML = h; }
-    const h2 = c.rows.filter((r) => !r.pane).map((r) => `<div data-ind="${S.ind.indexOf(r.x)}" title="Settings of this indicator"><span>${esc(rowName(r))}</span>${rowSeen(r).map((v) => `<b style="--c:${esc(v.color)}">${rowVal(v, j, f)}</b>`).join('')}<i class="gear" aria-hidden="true"></i><button type="button" class="eye" data-lgeye="${S.ind.indexOf(r.x)}" title="Hide this line" aria-label="Hide ${esc(r.name.replace(/ \(.*/, ''))}"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.4"/></svg></button></div>`).join('');
+    const h2 = c.rows.filter((r) => !r.pane).map((r) => `<div data-ind="${S.ind.indexOf(r.x)}" title="Settings of this indicator"><span>${esc(rowName(r))}</span>${rowSeen(r).map((v) => `<b style="--c:${esc(v.color)}">${rowVal(v, j, f)}</b>`).join('')}${badBtn(r)}<i class="gear" aria-hidden="true"></i><button type="button" class="eye" data-lgeye="${S.ind.indexOf(r.x)}" title="Hide this line" aria-label="Hide ${esc(r.name.replace(/ \(.*/, ''))}"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.4"/></svg></button></div>`).join('');
     // the hidden lines stay in the legend, faded, with a crossed eye to bring them back (21 Dec 2026, the owner's video: chips with an eye)
     const shortName = (x) => { const d = C.IND[x.t]; if (d.mine) return indName(x); const ps = (d.p || []).map(([k, , def]) => (x.p && x.p[k] != null ? x.p[k] : def)); return x.t.toUpperCase() + (ps.length ? ' ' + ps.join(' ') : ''); };   // as the shown lines read: EMA 20
     const hid = S.ind.map((x, k) => ({ x, k })).filter((o) => o.x.off && C.IND[o.x.t]).map((o) => `<div class="off" data-ind="${o.k}" title="Settings of this indicator"><span>${esc(shortName(o.x))}</span><button type="button" class="eye" data-lgeye="${o.k}" title="Show this line" aria-label="Show ${esc(shortName(o.x))}"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><path d="M3 17L17 3"/></svg></button></div>`).join('');
@@ -1171,7 +1173,7 @@
     };
     if (editor) {
       closePop();
-      window.CPS?.edit(null, () => shown(CELLS[S.act]) || [], scShow, () => tfOf(CELLS[S.act]).sec, {retain:true,anchor,context:()=>chartPineContext(CELLS[S.act])});
+      window.CPS?.edit(editor.sid || null, () => shown(CELLS[S.act]) || [], scShow, () => tfOf(CELLS[S.act]).sec, {retain:!editor.sid,stopped:editor.stopped,anchor,context:()=>chartPineContext(CELLS[S.act])});
       return;
     }
     const scClick = async (e) => { const n = e.target.closest('[data-scnew]'), ed = e.target.closest('[data-sced]'), ad = e.target.closest('[data-scadd]'), dl = e.target.closest('[data-scdel]'); if (!window.CPS || !(n || ed || ad || dl)) return false;

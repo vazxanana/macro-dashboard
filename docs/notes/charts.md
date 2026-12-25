@@ -2383,7 +2383,12 @@ Browser check: `scripts/audit/pine-help.cjs`.
 **Part 18: Save and the chart** (25 Dec 2026, owner: "Keep improving Pine"). Save on a script that is on the chart did not tell the chart, and a mistake in the saved code made its lines vanish.
 - The code is checked on Save (the caret stays where it is). It runs: the chart is updated at once. It stops: the code is saved all the same, and the chart goes on with the last version that ran (`ran` on the stored script, up to 200,000 characters;
   `CPS.drawn(id)` is what the chart and the copy for closed-page alerts use, `CPS.get(id)` is the saved code). A save that runs drops `ran`.
-- The main button reads "Update chart" for a script that is on the chart. Python is saved and run again without a check first. Check: `scripts/audit/pine-keep.cjs`.
+- The main button reads "Update chart" for a script that is on the chart. Python: part 19. Check: `scripts/audit/pine-keep.cjs`.
+
+**Part 19: a script that stops says so on the chart** (25 Dec 2026, owner: "Keep improving Pine"). A script that stopped on a chart (another market, a longer history) lost its lines without a word; one with its own pane vanished, name and all.
+- `CPS.calc` returns an empty list with `error`; `inds` gives such a script a row on the price with `bad`, and the legend draws a red "Stopped, line 4" button (the reason in its title). A press opens the code, marks the line and says why. No line is
+  marked while the chart draws an older version (part 18), because the numbers belong to that version.
+- **Python on Save**: saved at once with the last version kept in `ran`; that one is dropped when the new code has run. When Python itself did not start, the code is not blamed. Check: `scripts/audit/pine-keep.cjs`.
 
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".

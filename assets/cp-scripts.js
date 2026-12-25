@@ -88,7 +88,7 @@
     if (!r) { const t0=Date.now(); try { r = run(sc,B,baseSec,{...context,...(iv?{inputs:iv}:{})}); } catch (e) { r = { plots: [], hlines: [], inputs: [], error: String(e?.message || e) }; } if (cache.size > 40) cache.clear(); cache.set(k, r); if(heavy.size>40)heavy.clear(); heavy.set(hk,{r,mark,ms:Date.now()-t0,at:Date.now()}); }
     return r;
   }
-  const inputs = (B, id, baseSec, context) => { const q = get(id); if (q && q.lang === 'python') return pyInputs(q.code); const r = res(B,id,null,baseSec,context); return r && r.inputs ? r.inputs : []; };
+  const inputs = (B, id, baseSec, context) => { const q = drawn(id); if (q && q.lang === 'python') return pyInputs(q.code); const r = res(B,id,null,baseSec,context); return r && r.inputs ? r.inputs : []; };
   // the clock each time range of a script was read on (assets/ms-script.js, time() with a session): { '0200-0800': 'America/New_York' }
   const zones = (B, id, over, baseSec, context) => { const r = res(B, id, over, baseSec, context); return (r && r.zones) || {}; };
   // Python (21 Dec 2026, owner: "Python on X Charts"): the script runs in the Python worker (assets/py-run.js), never on this page; the first
@@ -117,13 +117,14 @@
       const bars = B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }));
       window.CPPY.run(code, bars, 'indicator').then((r) => { pyErr.delete(sc.id); if (pyCache.size > 40) pyCache.clear();
         pyCache.set(k, r.plots.map((p, i) => ({ t: String(p.title || sc.name).slice(0, 40), v: p.values, hist: p.hist ? 1 : 0, dots: 0, dash: 0, col: okCol(p.color) || (i ? COLS[(i + 3) % COLS.length] : null) }))); })
-        .catch((e) => { pyErr.set(sc.id, String((e && e.message) || e)); pyCache.set(k, []); })
+        .catch((e) => { const error = String((e && e.message) || e); pyErr.set(sc.id, error); pyCache.set(k, Object.assign([], { error })); })
         .then(() => { pyPend.delete(k); pyGen++; try { window.dispatchEvent(new CustomEvent('cps-ready', { detail: { id: sc.id } })); } catch (e) {} }); }
     return [];
   }
   function calc(B,id,over,baseSec,context) {
-    { const sc0 = get(id); if (sc0 && sc0.lang === 'python') return B && B.length ? pyCalc(B, sc0, over) : []; }
+    { const sc0 = drawn(id); if (sc0 && sc0.lang === 'python') return B && B.length ? pyCalc(B, sc0, over) : []; }
     const r = res(B,id,over,baseSec,context); if (!r) return [];
+    if (r.error) return Object.assign([], { error: r.error });   // the chart says so beside the script's name
     if (r.plots.some((p) => p.v.length !== B.length)) return [];
     const sc = drawn(id), out = r.plots.filter(p=>!p.hidden).map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, width: sc.lang==='pine'?p.w:undefined, plot: p, look: p.look,cols: sc.lang==='pine'?p.cols:null,col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
     (r.hlines || []).forEach((h) => h.hidden || out.push({ t: h.title || 'Level', v: B.map(() => h.price), hist: 0, dots: 0, dash: h.dash && h.dash !== 'dashed' ? 0 : 1, ...(h.dash ? { look: { k: 'line', dash: h.dash }, width: h.w } : {}), col: h.color || 'rgba(127,127,127,.7)', dim: 1 }));
@@ -290,6 +291,7 @@
       g.scrollTop=ta.scrollTop;
       window.CPPineSyntax?.sync(ta,ED.lang==='pine');
     };
+    dlg._line = (n) => toLine(n);
     const toLine = (ln) => { const ta = $('#cp-sc-code'), ls = ta.value.split('\n'); ln = Math.max(1, Math.min(ls.length, ln | 0)); let a0 = 0; for (let i = 0; i < ln - 1; i++) a0 += ls[i].length + 1;
       try { ta.focus(); ta.setSelectionRange(a0, a0 + ls[ln - 1].length); const lh = parseFloat(getComputedStyle(ta).lineHeight) || 19; ta.scrollTop = Math.max(0, (ln - 1) * lh - ta.clientHeight / 3); ta.scrollLeft = 0; } catch (e2) {} gut(); };
     // is this script drawn on the chart beside the editor?
@@ -394,13 +396,13 @@
       }catch(e){if(ED===session)result.textContent=String(e.message||e);}
       finally{if(ED===session){session.publishing=false;renderPublications(links.value);publish.disabled=!consent.checked;}}
     };
-    const pyCheck = () => { if (!window.CPPY) { msg('The Python runner did not load. Reload the page.', true); return Promise.resolve(null); }
+    let stop = null;   // where the last check stopped: { line }, or null
+    const pyCheck = () => { stop = null; if (!window.CPPY) { msg('The Python runner did not load. Reload the page.', true); return Promise.resolve(null); }
       if (!barsOf() || barsOf().length < 5) { msg('Open a chart with candles first, then check again.', true); return Promise.resolve(null); }
       msg('Running it in Python… the first run loads the runtime (about 10 MB).');
       const bars = barsOf().map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }));
       return window.CPPY.run($('#cp-sc-code').value, bars, 'indicator').then((r) => { msg(`It runs: ${r.plots.length} line${r.plots.length === 1 ? '' : 's'}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}. It runs in your browser only.`); return r; },
-        (e) => { msg(String((e && e.message) || e), true); return null; }); };
-    let stop = null;   // where the last check stopped: { line }, or null
+        (e) => { const text = String((e && e.message) || e); stop = { line: lineOf(text), text, runner: /^(?:The Python (?:worker|runtime|queue)|Python cancelled)/.test(text) }; msg(text, true, stop.line); return null; }); };
     const check = (stay) => { stop = null;
       // a Pine error is told once, in the console: the line above it only says where to look
       const report=(text,bad,line,error)=>{const pine=ED.lang==='pine',short=pine&&bad;msg(short?`The check stopped${line?' at line '+line:''}. Details below.`:text,bad,line,short);if(pine){diagnostic(text,bad,line,error);if(bad)toggleConsole(true);}};
@@ -534,14 +536,19 @@
       const title=code.match(/\b(?:strategy|indicator|study)\s*\(\s*["']([^"']+)["']/);
       const before=L[k];
       const rec={id,name:(inputName||r?.name||title?.[1]||'Untitled script').slice(0,40),lang,code,osc:r?(!r.overlay&&Boolean(!r.strategy||r.plots.some(p=>!p.hidden)||r.hlines.length||r.drawings?.length)):L[k]?.osc||false,at:Date.now(),sourceOnly:!r};
-      if(broken && before){ const ran=before.ran||before.code; if(ran!==code&&ran.length<=200000) rec.ran=ran; }
+      if((broken || live && lang==='python') && before && before.lang===lang){ const ran=before.ran||before.code; if(ran!==code&&ran.length<=200000) rec.ran=ran; }
       if(k>=0)L[k]=rec;else L.push(rec);
       if(!save(L,true)&&!(rec.ran&&delete rec.ran&&save(L,true))){msg('The browser could not save this script. Your draft is still open. Use More, Download source before closing the page.',true);return;}
       if(K()){const from='charts|'+(ED.id||'new');clearTimeout(keepT);dlg.querySelector('.pine-kept')?.remove();void (async()=>{if(before&&before.code!==code)await K().keep(who,'save',{...before,s:id});await K().keep(who,'save',{...rec,s:id});await K().draft(who,from,null);if(!$('.sc-history').hidden)await showHistory(true);})();}
       ED.id=id; ED.dirty=false; updateCursor(); $('#cp-sc-name').value=rec.name;
+      if(live && lang==='python'){   // saved at once; the chart keeps the last version until this one has run
+        const r2=await pyCheck(), bad=!r2&&stop&&!stop.runner?stop:null, now=get(id), here=state===ED&&dlg.open; if(!now||now.at!==rec.at)return;
+        if(bad&&now.ran){ if(here)msg(`Saved. The new code stops${bad.line?` at line ${bad.line}`:''}, so the chart keeps the last version that ran. ${bad.text}`,true,bad.line); return; }
+        const {ran,...rest}=now, next={...rest,osc:r2?!r2.overlay:now.osc,sourceOnly:!r2,at:Date.now()}; save(list().map(q=>q.id===id?next:q));
+        const ok=state.done?.(next)!==false; if(r2&&here)msg(ok?'Saved, and the chart is updated.':'Saved, but there is no room on the chart.',!ok); return; }
       if(live){ const at=broken?.line?` at line ${broken.line}`:'';
         if(broken){ msg(`Saved. The new code stops${at}, so ${rec.ran?'the chart keeps the last version that ran':'the chart cannot draw it'}.`,true); window.CPS.redraw?.(id); return; }
-        if(r||lang==='python'){ const ok=ED.done?.(rec)!==false; msg(ok?'Saved, and the chart is updated.':'Saved, but there is no room on the chart.',!ok); return; } window.CPS.redraw?.(id); }
+        if(r){ const ok=ED.done?.(rec)!==false; msg(ok?'Saved, and the chart is updated.':'Saved, but there is no room on the chart.',!ok); return; } window.CPS.redraw?.(id); }
       if(!add){msg('Saved privately on this device. Compatibility not checked.');return;}
       const had=isOn();
       if(ED.done?.(rec)===false){msg('Script saved, but there is no room on the chart.',true);return;}
@@ -563,8 +570,12 @@
     if (dlg._help) $('[data-sc=find]').addEventListener('click', () => dlg._help.find()); else $('[data-sc=find]').hidden = true;
     dlg._setLang = setLang; dlg._msg = msg; dlg._resetConsole = () => { toggleConsole(false); diagnostic(''); }; dlg._gut = gut; addEventListener('resize', () => { if (dlg.open) { gut.k = ''; gut(); } });
   }
+  const lineOf = (text) => { const m = [...String(text).matchAll(/\bline (\d+)/g)].pop(); return m ? +m[1] : 0; };
+  // opened from a script that stopped on the chart: what it said, and the caret on the line (the chart may draw an older version: no line then)
+  function stopped(text) { const n = drawn(ED.id)?.ran ? 0 : lineOf(text); dlg._msg('On this chart the script stops: ' + text, true, n); if (n) dlg._line(n); }
   function edit(id, bars, done, baseSec, options={}) {
     if (!dlg) build();
+    if (options.stopped && dlg.open && ED.id === id) { stopped(options.stopped); return; }
     if(dlg.open) dlg._close();
     const q = id ? get(id) : options.retain ? lastDraft : null;
     ED = { id: q?.id || null, lang: q?.lang || 'pine', bars: bars || [], done, baseSec, context:options.context,modal: !options.anchor, anchor:options.anchor || document.activeElement, dirty:!!q?.dirty };
@@ -580,6 +591,7 @@
     document.getElementById('cp-b-pine')?.setAttribute('aria-expanded','true');
     dlg._open(); dlg._fit(); dlg._gut.k='';dlg._gut();dlg._cursor();
     if (!matchMedia('(pointer: coarse)').matches) textarea.focus();
+    if (options.stopped) stopped(options.stopped);
     void dlg._history(false); void dlg._offer(ED.id, !id && options.retain && !q);
   }
   function del(id) { const q = get(id); if (q && K()) void K().keep(who, 'deleted', { ...q, s: id, at: Date.now() }).then(() => K().draft(who, 'charts|' + id, null)); save(list().filter((x) => x.id !== id)); }
@@ -612,5 +624,5 @@
     addEventListener('hashchange',()=>void viewPublication());
   }
   const pyError = (id) => pyErr.get(id) || '';
-  window.CPS = { rows, libraries, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, drawn, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
+  window.CPS = { rows, libraries, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, drawn, lineOf, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
 })();

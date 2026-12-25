@@ -1835,3 +1835,7 @@ html:root[data-pup] body.cp .ms-favbar { --fav-size: 76px; } html:root[data-pup]
 html[data-pup] .cp-tip { font-size: 21px; }
 html[data-pup] .cp-grid:not([data-n="1"]) .cp-ch :is(.cp-cd, .cp-solo span) { display: none; } html[data-pup] #ms-dset .ret-fib-level { grid-template-columns: 22px minmax(0, 1fr) 44px; }
 html[data-pup][data-pview="full"] body.cp #aureumCompanion { left: calc(var(--pz, 1.95) * .88 * 46px + 14px); } html[data-pup][data-pview="full"] body.cp #aureumCompanion:not([style*="bottom"]) { bottom: 124px; }
+/* a script that stopped on this chart (25 Dec 2026): the reason beside its name, a press opens the code */
+html:root body.cp .cp-il .bad { flex: none; min-height: 24px; padding: 0 8px; border: 0; border-radius: 6px; background: color-mix(in srgb, #d3383f 16%, var(--au-bg)); color: color-mix(in oklab, #d3383f 60%, var(--au-ink-1)); font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap; cursor: pointer; }
+html:root body.cp .cp-il .bad:hover { background: color-mix(in srgb, #d3383f 26%, var(--au-bg)); }
+@media (pointer: coarse) { html:root body.cp .cp-il .bad { min-height: 32px; } }
