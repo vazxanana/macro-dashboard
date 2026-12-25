@@ -636,10 +636,10 @@
     x.restore(); positionAxis(x,cx,w,H,axis); }
   const paintAll = () => CX.forEach(paint);
   // repaint when a chart's scales move (scroll, zoom, a new candle that rescales, a resize): a cheap key per chart each frame
-  (function watch() { for (const cx of CX) { if (!cx.visible()) { cx.k = ''; continue; } let k = ''; const interval=cx.interval?.(); if(cx.drawInterval!==interval){cx.drawInterval=interval;if(LISTCX===cx)listDraw();} try { const r = cx.chart.timeScale().getVisibleLogicalRange(), B = cx.bars() || [], ref = B.length ? B[B.length - 1].close : 0;
+  (function watch() { let on = false; for (const cx of CX) { if (!cx.visible()) { cx.k = ''; continue; } on = true; let k = ''; const interval=cx.interval?.(); if(cx.drawInterval!==interval){cx.drawInterval=interval;if(LISTCX===cx)listDraw();} try { const r = cx.chart.timeScale().getVisibleLogicalRange(), B = cx.bars() || [], ref = B.length ? B[B.length - 1].close : 0;
         k = [r && r.from.toFixed(3), r && r.to.toFixed(3), Y(cx, ref), Y(cx, ref * 1.01), cx.el.clientWidth, cx.el.clientHeight, B.length, B.at(-1)?.time, B.at(-1)?.open, B.at(-1)?.high, B.at(-1)?.low, B.at(-1)?.volume, cx.sec(), cx.volumeKind?.(), interval].join('|'); } catch (e) {}
       const source=cx.profileSource?.().bars;
-      if (k !== cx.k || source!==cx.profilePaintSource) { cx.profilePaintSource=source; cx.k = k; paint(cx); favs(); } } requestAnimationFrame(watch); })();
+      if (k !== cx.k || source!==cx.profilePaintSource) { cx.profilePaintSource=source; cx.k = k; paint(cx); favs(); } } if (on) requestAnimationFrame(watch); else setTimeout(watch, 250); })();   // no chart on screen: four looks a second, not sixty (25 Dec 2026)
 
   // ---- what is under the pointer ----
   // X Charts on an upright phone draws the page at about half size (html[data-pup], charts-pro.html): a finger's reach and the prices written on lines grow to match

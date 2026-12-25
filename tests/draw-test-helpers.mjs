@@ -9,7 +9,7 @@ export function drawingHelpers(source) {
   const window = { BT };
   const document = { readyState:'loading', addEventListener() {} };
   runInNewContext(source.slice(0,end.index)+'\nwindow.testHooks={parseT,SETF,aligned};\n'+end[0],{
-    window,document,addEventListener(){},setInterval(){},requestAnimationFrame(){},
+    window,document,addEventListener(){},setInterval(){},setTimeout(){},requestAnimationFrame(){},
   });
   return window.testHooks;
 }

@@ -5396,6 +5396,8 @@ function msNextSetup(bars, A) {
     if (v === 'journal' && document.documentElement.dataset.role === 'owner') { location.replace('/live#live-journal'); return; }
     if (v === 'journal' && window.msTradeJournal) setTimeout(window.msTradeJournal, 0);   // the trade journal (assets/ms-tj.js)
     // the desks' scripts load at the first desk visit (window.msDeskLoad), then the desk draws itself
+    // Obsidian's trades are asked for while its scripts load (25 Dec 2026): the owner's page is X, a member's the desk file
+    if (v === 'obsidian' && !window.MS_OBS_ASKED) { window.MS_OBS_ASKED = true; if (document.documentElement.dataset.role !== 'owner') window.msData.warm(['obsidian/desk.json']); else if (location.hash === '#obsidian') { window.MS_X_EARLY = fetch('/api/evolve?portfolio=x', { cache: 'no-store' }); window.MS_X_EARLY.catch(() => {}); } }
     if (v === 'mosha' || v === 'eg' || v === 'msnr' || v === 'obsidian') window.msDeskLoad().then(() => { if (v === 'mosha') { if (window.renderMosha) window.renderMosha(); } else if (window.renderEdgeDesk) window.renderEdgeDesk(v); }, () => {});
     if (v === 'bot') window.msDeskLoad('ms-bot-scripts').then(() => { if (window.renderDeskBot) window.renderDeskBot(); }, () => {});   // the paper bot (assets/desk-bot-ui.js)
     if (v === 'users' && window.renderUsers) window.renderUsers();   // guests only get the H4 chart (owner, 6 Nov)
