@@ -1489,3 +1489,13 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
 - **What stays off that account**: X's four timed rules, because they have no stop price. They start on paper on 1 January. If you want them on the
   demo account, each first needs a stop that is tested.
 - **Kept for you**: This week with your decisions, and the old council's trades and systems as a record.
+
+### [x] 76. The open-source Pine libraries ship with the site (25 Dec 2026)
+
+- **Status (25 Dec 2026): decided by you, built.** Owner: "Add the libraries".
+- **What it is**: 631 libraries their authors published on TradingView under the Mozilla Public License 2.0, unchanged, in `pine-lib/`, each with its
+  licence header and author line. A script that imports one gets it by itself; nobody has to paste a source any more.
+- **What stays out**: libraries under a non-commercial licence, and libraries nobody put in the open collection. For those the message still says
+  whose page to copy the source from.
+- **Good to know**: the collection holds one version of each library, usually the newest. A script written for an older version can ask for something
+  that is no longer in it; the message then names it.

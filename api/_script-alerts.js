@@ -7,7 +7,7 @@
 const crypto = require('node:crypto');
 const C = require('../assets/cp-core.js'), R = require('../assets/cp-rules.js'), A = require('../assets/cp-script-alerts.js');
 const M = require('../assets/ms-script.js'), H = require('../assets/astraea-htf.js');
-const MAX = 5, RUNS = 8, BARS = 1500, WORK = 2e7, TRIES = 5, CODE = 80000, LIBS = 200000, CHOICES = 12;
+const MAX = 5, RUNS = 8, BARS = 1500, WORK = 2e7, TRIES = 5, CODE = 80000, LIBS = 400000, CHOICES = 12;
 const TABLE = 'CREATE TABLE IF NOT EXISTS push_scripts (id TEXT PRIMARY KEY, u TEXT NOT NULL, r TEXT NOT NULL, at INTEGER NOT NULL, c INTEGER NOT NULL, live INTEGER NOT NULL DEFAULT 1, tries INTEGER NOT NULL DEFAULT 0, fired INTEGER NOT NULL DEFAULT 0, said TEXT NOT NULL DEFAULT \'\', err TEXT NOT NULL DEFAULT \'\')';
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex').slice(0, 32), str = (v, n) => typeof v === 'string' && v.length > 0 && v.length <= n;
 const rows = async (q) => ((await q.all()) || {}).results || [];
@@ -19,7 +19,7 @@ function clean(b) {
   if (!Array.isArray(b.w) || !b.w.length || b.w.length > CHOICES || !b.w.every((w) => str(w, 90))) return null;
   const inputs = {}, libs = {}; let size = 0;
   for (const [k, v] of Object.entries(b.inputs && typeof b.inputs === 'object' ? b.inputs : {})) { if (k.length > 80 || !plain(v) || k === '__proto__') return null; inputs[k] = v; } if (JSON.stringify(inputs).length > 20000) return null;
-  for (const [k, v] of Object.entries(b.libs && typeof b.libs === 'object' ? b.libs : {})) { if (!/^[\w-]+\/\w+\/\d+$/.test(k) || typeof v !== 'string' || (size += v.length) > LIBS) return null; libs[k] = v; } if (Object.keys(libs).length > 16) return null;
+  for (const [k, v] of Object.entries(b.libs && typeof b.libs === 'object' ? b.libs : {})) { if (!/^[\w-]+\/\w+\/\d+$/.test(k) || typeof v !== 'string' || (size += v.length) > LIBS) return null; libs[k] = v; } if (Object.keys(libs).length > 40) return null;
   const num = (v) => (+v > 0 && +v < 1e9 ? +v : undefined);
   return { s: b.s, name: String(b.name || 'My script').replace(/\s+/g, ' ').slice(0, 60), k: b.k, tf: b.tf, w: [...new Set(b.w)], h: b.h, code: b.code, inputs, libs, tick: num(b.tick), point: num(b.point) };
 }

@@ -3,7 +3,7 @@
 # out/ (cloudflare/wrangler.jsonc assets); nothing builds it on deploy.
 set -e
 mkdir -p out
-cp -r market-structure.html manifest.json app.webmanifest pro.webmanifest sw.js offline.html 404.html icon-192.png icon-512.png icons robots.txt assets out/
+cp -r market-structure.html manifest.json app.webmanifest pro.webmanifest sw.js offline.html 404.html icon-192.png icon-512.png icons robots.txt assets pine-lib out/
 # Pine draft validation uses a single immutable Worker. Bundle its exact
 # interpreter and candle adapter so a deployed worker has no late-load imports.
 {

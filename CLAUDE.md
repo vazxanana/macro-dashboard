@@ -49,6 +49,7 @@ explainer is `MERIDIAN-X.md`; decisions waiting on the owner are in `docs/owner-
 | `macro-desk.html` (`/macro-desk`) | Macro desk: veteran glance, event playbook, score / levels charts, briefing, calls, COT |
 | `backtest.html` (`/backtest`) | ChronosTrade replay lab; engine `assets/backtest-engine.js`, review charts `assets/bt-review.js`, effects `assets/bt-fx.js` |
 | `charts-pro.html` (`/pro`) | X Charts (named Charts Pro until 24 Dec 2026; older notes use that name): THE charts, members and guests (`docs/notes/charts.md`); `assets/cp-core.js`, `cp-rules.js` (condition alerts, also read by `api/push.js`), `charts-pro.js`, `charts-pro.css`, `cp-markup.js`, `cp-scripts.js`, `cp-sync.js` (the account copy, `api/chart-state.js`), `cp-plus.js` (news, trades, similar moves), `cp-ideas.js` + `cp-lens.js` (Explore), `cp-hires.js` + `cp-picture.js` (the picture of a chart), `cp-disk.js` (candles kept on the device), `cp-trade.js` (the owner's demo trades from the chart, `api/_chart-trade.js`); the Desk's engine, indicator library, instrument table and two style blocks are copied in at build (`scripts/charts-pro-page.mjs`) |
+| `pine-lib/` | 631 open-source Pine libraries (Mozilla Public License 2.0, never edited), fetched by `assets/pine-shelf.js` when a script imports one; owner decision 76 |
 | `markets.html` (`/markets`) | Markets: pick a currency or market, see price, chart, levels, history, the council's read; `assets/markets.js` (`docs/notes/desk.md` "Markets") |
 | `toolbox.html` (`/toolbox`) | Toolbox: 15 trading calculators, open to everyone; `assets/toolbox.js` (`docs/notes/platform.md` "Fifty additions") |
 | `studio.html` (`/studio`) | Studio: live sessions (screen, voice, invited members) and recordings by category, kept on the device; `assets/studio.js`, `api/studio.js`, `cloudflare/src/studio-room.mjs` (`docs/notes/platform.md` "Studio") |
@@ -99,7 +100,7 @@ map and the standing instructions.
 
 **Owner-facing docs** (11 Nov 2026: both re-checked against the code): `MERIDIAN-X.md` is the plain-English explainer;
 `docs/owner-decisions.md` opens with "What needs you now" and every item carries a dated status line. Item numbers are stable
-(1-75 today; add new ones at the end, never renumber), because this file, the studies and the tests cite them.
+(1-76 today; add new ones at the end, never renumber), because this file, the studies and the tests cite them.
 
 ## Where the notes are (3 Dec 2026)
 | File | What | Sections |

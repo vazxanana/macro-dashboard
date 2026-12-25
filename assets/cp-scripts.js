@@ -44,6 +44,9 @@
   const candleIds = new WeakMap(), heavy = new Map(); let nextCandleId = 0;
   // a library saved as a script of its own serves the scripts that import it
   const libraries = (code) => /^\s*import\s/m.test(code) && window.AstraeaHTF?.savedLibraries ? window.AstraeaHTF.savedLibraries(code, list().filter((q) => q.lang === 'pine').map((q) => q.code)) : {};
+  // the site's shelf of open-source libraries (assets/pine-shelf.js): waited for before a run that cannot be made again, else the charts redraw when one lands
+  const stock = async (code) => { try { await window.PineShelf?.stock(code, list().filter((q) => q.lang === 'pine').map((q) => q.code)); } catch (e) {} };
+  if (typeof addEventListener === 'function') addEventListener('pine-shelf', () => { feedGen++; cache.clear(); wants.clear(); heavy.clear(); try { window.dispatchEvent(new CustomEvent('cps-ready', { detail: {} })); } catch (x) {} });
   function run(sc, B, baseSec, options) {
     if (sc.lang === 'pine') options = { ...options, librarySources: { ...libraries(sc.code), ...options?.librarySources } };
     if (!window.CPC) throw Error('The X Charts runtime is still loading. Try again.');
@@ -506,7 +509,7 @@
         const link=document.createElement('a');link.href=url;link.download=name+({pine:'.pine',python:'.py',mql:'.mq5'}[ED.lang]||'.txt');
         link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);msg('Full source downloaded. Nothing was sent to the server.');return;
       }
-      if (a === 'run') { check(); return; }
+      if (a === 'run') { if (ED.lang !== 'pine') { check(); return; } const state = ED; void stock($('#cp-sc-code').value).then(() => { if (ED === state && dlg.open) check(); }); return; }
       if(a==='astraea'){
         const code=$('#cp-sc-code').value; if(ED.lang!=='pine'||!code.trim()){msg('Astraea tests Pine scripts. Write or open one first.',true);return;}
         if(!K()?.hand(who,{id:ED.id||'',name:$('#cp-sc-name').value.trim(),code})){msg('The browser has no room to hand the script over. Use More, Download source, then Open a file in Astraea.',true);return;}
@@ -532,6 +535,7 @@
       const state=ED, code=$('#cp-sc-code').value, inputName=$('#cp-sc-name').value.trim(), lang=ED.lang;
       if(!code.trim()){msg('Enter source code to save.',true);return;}
       if(!supportsLocalSource(lang,code)){msg('This language uses a 20,000-character local limit. More, Download source keeps the full draft.',true);return;}
+      if(lang==='pine'){await stock(code);if(state!==ED||!dlg.open||code!==$('#cp-sc-code').value)return;}
       let r = null, broken = null; const live = !add && isOn();
       // Save on a script that is on the chart: the chart follows, or keeps the last version that ran
       if(live && lang!=='python'){ r = check(true); if(!r) broken = stop; }
@@ -634,5 +638,5 @@
     addEventListener('hashchange',()=>void viewPublication());
   }
   const pyError = (id) => pyErr.get(id) || '';
-  window.CPS = { rows, libraries, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, drawn, paneOf, lineOf, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
+  window.CPS = { rows, libraries, stock, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, drawn, paneOf, lineOf, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
 })();
