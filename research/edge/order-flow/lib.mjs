@@ -3,19 +3,20 @@
 export const M5 = 300, M15 = 900, LOOK = 1920, Z = 2, DIV = 16, HOLD = 48;
 const mid = (r, k) => (r[1 + k] + r[5 + k]) / 2;
 
-/** 15-minute candles (mid) with net flow; `last` = index of the candle's last 5-minute row. A candle needs its three rows. */
-export function m15(rows, flow) {
+/** 15-minute candles (mid) with net flow; `last` = index of the candle's last 5-minute row. A candle needs all its rows.
+ *  step 3600 = hour candles, whose flow map holds one entry an hour, at its start (Amendment 1). */
+export function m15(rows, flow, step = M15) {
   const out = []; let c = null;
   rows.forEach((r, i) => {
-    const t = r[0] - (r[0] % M15), f = flow ? flow.get(r[0]) : [r[9], r[10]];
+    const t = r[0] - (r[0] % step), f = flow ? flow.get(r[0]) : [r[9], r[10]];
     if (!c || c.t !== t) { c = { t, o: mid(r, 0), h: -Infinity, l: Infinity, c: 0, net: 0, n: 0, vol: 0 }; out.push(c); }
     c.h = Math.max(c.h, mid(r, 1)); c.l = Math.min(c.l, mid(r, 2)); c.c = mid(r, 3); c.n++; c.last = i;
     if (f) { c.net += f[0] - f[1]; c.vol += f[0] + f[1]; }
   });
-  return out.filter((x) => x.n === 3);
+  return out.filter((x) => x.n === step / M5);
 }
 /** Adds atr (this candle included) and z (against the LOOK candles before it, never itself). Candles with no flow have z null. */
-export function mark(cs) {
+export function mark(cs, LOOK = 1920) {
   let s = 0, q = 0, tr = 0; const trs = [];
   cs.forEach((c, i) => {
     const p = cs[i - 1], x = p ? Math.max(c.h, p.c) - Math.min(c.l, p.c) : c.h - c.l;
@@ -24,6 +25,11 @@ export function mark(cs) {
     s += c.net; q += c.net * c.net; if (i >= LOOK) { const o = cs[i - LOOK].net; s -= o; q -= o * o; }
   });
   return cs;
+}
+/** Hour flow from one market's Dukascopy hour files: [[bytes, month start], ...] per side, already unpacked. */
+export function hourFlow(bid, ask) {
+  const read = (list) => { const m = new Map(); for (const [b, base] of list) for (let o = 0; o + 24 <= b.length; o += 24) { const v = b.readFloatBE(o + 20); if (v > 0) m.set(base + b.readInt32BE(o), v); } return m; };
+  const A = read(ask), out = new Map(); for (const [t, v] of read(bid)) if (A.has(t)) out.set(t, [v, A.get(t)]); return out;
 }
 /** Side of signal S1 / S2 / S3 at candle i: 1, -1 or 0. */
 export function signal(cs, i, kind) {

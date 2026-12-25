@@ -1,6 +1,7 @@
 // node --test tests/order-flow.test.mjs: the order flow study's pieces on made-up candles.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { m15, mark, signal, trade, flowBefore, LOOK } from '../research/edge/order-flow/lib.mjs';
 const row = (t, o, h, l, c, buy = 1, sell = 1, sp = 0) => [t, o, h, l, c, o + sp, h + sp, l + sp, c + sp, buy, sell];
 
@@ -25,4 +26,9 @@ test('a trade buys the ask and sells the bid; the stop comes first; a gap fills 
 test('the hour before a fill never includes the fill candle', () => {
   const f = new Map(Array.from({ length: 13 }, (_, i) => [i * 300, i === 12 ? [99, 0] : [1, 2]]));
   assert.equal(flowBefore(f, 3600), -12); assert.equal(flowBefore(f, 1200), null);
+});
+test('the result page carries the figures of result.json and says what was not tested', () => {
+  const rd = (f) => fs.readFileSync(new URL('../research/edge/order-flow/' + f, import.meta.url), 'utf8'), R = JSON.parse(rd('result.json')), md = rd('RESULT.md');
+  assert.equal(R.passed.length, 0); assert.deepEqual(R.untested, ['GQ', 'NQ']); assert.match(md, /Verdict: FAIL, 0 of 14/); assert.match(md, /Not tested: the quote-size flow of gold and the Nasdaq/);
+  for (const x of Object.values(R.tests)) { assert.equal(x.pass, false); for (const n of [x.OOS.n, x.OOS.with?.n].filter(Boolean)) assert.ok(md.includes(String(n))); }
 });

@@ -1448,3 +1448,8 @@ Five of the rules can be tried on the Desk's bot page, whose own three textbook 
 
 ## Obsidian under prop firm loss limits: FAIL (24 Dec 2026)
 Owner: "Test the loss limits" (decision 74). `research/edge/obsidian-prop-limits`: the desk replayed 2020 to now under a $50,000 futures evaluation (+$3,000, $2,000 end-of-day trailing) and FTMO (10 % / 5 %), with the bridges' own behaviour. **FAIL**: on 2020-2024 -0.087R a trade after costs (n 19,908, monthly t -5.33); at $250 a trade 21 % of accounts passed, no better than luck, and 4 % got through both stages. 2025-26 looks good (49 %) only because the rules were chosen on it. `sim.mjs` (tested) can take any desk's trade list. The four bridge guides say so now.
+
+## Order flow on gold and Bitcoin: no signal pays its costs (25 Dec 2026, owner: "Try using orderflow")
+`research/edge/order-flow` (pre-registered): real market buys against sells, from a gold token and the Bitcoin perpetual on Binance, 2020 to now. Follow, absorption and divergence: **0 pass**.
+Following Bitcoin flow is right slightly more than chance in both periods, but costs are 3-4 times larger. As a filter on the gold breakout, trades with the last hour's flow did better in both periods
+(+0.094R, +0.138R; t 0.9, 1.2): not proven, mostly 2025. The Nasdaq and gold's quote sizes were NOT tested (the source is too slow to read); real futures flow is paid data.
