@@ -28,8 +28,14 @@
     if (!j.on) list.insertBefore(el('p', 'ms-note', 'The free AI services are switched off.'), list.firstChild);
     else if (!j.counted) list.insertBefore(el('p', 'ms-note', 'The daily count could not be read, so nothing is sent until it can.'), list.firstChild);
   }
+  // the nightly test (25 Dec 2026, api/_ai-quality.js): how many of the fixed questions were answered right
+  function test(q) {
+    if (!q) return el('p', 'ms-note', 'The nightly test has not finished a run yet. It asks eight fixed questions after 02:00 UTC and checks the answers.');
+    var t = 'Nightly test, ' + new Date(q.day + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ': ' + q.good + ' of ' + q.of + ' right' + (q.before == null ? '' : ' (' + q.before + ' the time before)') + '.';
+    return el('p', 'ms-note', t + (q.failed && q.failed.length ? ' Not right: ' + q.failed.map(function (f) { return f.name + ' (' + f.why + ')'; }).join('; ') + '.' : ''));
+  }
   function load() {
-    get().then(function (j) { box.textContent = ''; draw(j); box.appendChild(list); box.appendChild(msg);
+    get().then(function (j) { box.textContent = ''; draw(j); box.appendChild(list); box.appendChild(msg); box.appendChild(test(j.quality));
       box.appendChild(el('p', 'ms-note', 'Asked from the top down: when one is full or down, the next one answers. They are used by the companion, the desk assistant, the structure assistant, Astraea’s drafts and the trade review. They get what you type and the desk’s public figures and paper results, never your own accounts, balances or passwords.')); },
     function (e) { box.textContent = ''; box.appendChild(el('p', 'ms-note', e.message)); var b = el('button', 'ms-tbtn', 'Try again'); b.type = 'button'; b.addEventListener('click', load); box.appendChild(b); });
   }

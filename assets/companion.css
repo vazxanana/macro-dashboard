@@ -872,3 +872,18 @@ html body #aureumCompanion #ac-console{
 }
 /* no see-through for who asked the device for none */
 @media(prefers-reduced-transparency:reduce){html body #aureumCompanion #ac-console{background:var(--w-bg);-webkit-backdrop-filter:none;backdrop-filter:none}#aureumCompanion #ac-console .ac-sky{display:none}}
+
+/* speak, show a picture, search results (25 Dec 2026, assets/companion-more.js) */
+#aureumCompanion #ac-console .ac-chat-view>form :is(.ac-mic,.ac-pic){background:transparent;color:var(--w-ink2)}
+#aureumCompanion #ac-console .ac-chat-view>form :is(.ac-mic,.ac-pic)::before{content:'';width:18px;height:18px;background:currentColor;mask:var(--ac-i) 50%/contain no-repeat}
+#aureumCompanion #ac-console .ac-mic{--ac-i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E")}
+#aureumCompanion #ac-console .ac-pic{--ac-i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='3'/%3E%3Cpath d='m4 17 5-5 4 4 3-3 4 4'/%3E%3Ccircle cx='15.5' cy='8.5' r='1.3'/%3E%3C/svg%3E")}
+#aureumCompanion #ac-console .ac-chat-view>form .ac-mic[aria-pressed=true]{background:var(--w-acc);color:var(--w-on)}
+#aureumCompanion #ac-console .ac-chat-view>form :is(.ac-mic,.ac-pic):disabled{opacity:.45}
+#aureumCompanion #ac-console .ac-links{display:grid;gap:4px;margin-top:8px}
+#aureumCompanion #ac-console .ac-links>*{display:grid;gap:2px;padding:8px 10px;border-radius:12px;background:var(--w-soft);color:var(--w-ink);text-decoration:none}
+#aureumCompanion #ac-console .ac-links a:is(:hover,:focus-visible){background:var(--w-soft2)}
+#aureumCompanion #ac-console .ac-links b{font-size:13px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+#aureumCompanion #ac-console .ac-links small{font-size:12px;color:var(--w-ink2)}
+#aureumCompanion #ac-console .ac-local-ai{display:grid;gap:4px}
+#aureumCompanion #ac-console .ac-local-ai small{font-size:12px;color:var(--w-ink2);line-height:1.4}

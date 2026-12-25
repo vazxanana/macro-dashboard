@@ -50,9 +50,9 @@ async function latest(env, d) {
 // the AI summary for a report: stored once per day (a refused billed answer too, so it is never paid twice)
 async function brief(rep, env, store, d, fresh = false) {
   const K = `brief-${rep.day}.json`, have = await store.get(K, null); if (have && !fresh) return have;
-  // the free services write it only with DAILY_AI=free: read against the report on 24 Dec 2026, a free summary named one yield wrongly, and
-  // this text goes to every member by email (the check compares figures, not what they are called)
-  const C = LLM.config(llmEnv(env)), free = /^free$/i.test(String(env.DAILY_AI || '')); if ((free ? FREE.unavailable(llmEnv(env), d) : LLM.unavailable(C)) || C.stop || off(env.DAILY_AI)) return null;
+  // the free services write it again since 25 Dec 2026: the check now reads what each figure is called as well (api/_daily.js misnamed).
+  // DAILY_AI=off stops it, DAILY_AI=paid keeps it to a paid route
+  const C = LLM.config(llmEnv(env)), free = !/^paid$/i.test(String(env.DAILY_AI || '')); if ((free ? FREE.unavailable(llmEnv(env), d) : LLM.unavailable(C)) || C.stop || off(env.DAILY_AI)) return null;
   const q = D.briefRequest(rep);
   const ans = LLM.cutAtCap(await (d.complete || (free ? FREE.complete : LLM.complete))({ system: q.system, prompt: q.prompt, cap: 'feature', maxTokens: LLM.featureCap(env.DAILY_LLM_MAX_TOKENS, MAX_OUT), long: true, slow: true, check: (t) => D.parseBrief(t, rep) }, { ...d, env: llmEnv(env), store }), 'DAILY_LLM_MAX_TOKENS');
   const billed = !!(ans && ans.available && ans.error && (ans.usage || ans.costEstimated || ans.costUsd > 0));

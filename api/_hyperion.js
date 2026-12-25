@@ -37,7 +37,7 @@ function validateAction(a){
  throw Error('Unsupported action');
 }
 function validatePlan(p){if(!Array.isArray(p)||!p.length||p.length>MAX_ACTIONS)throw Error('Invalid plan');return p.map(validateAction);}
-function authorize(acct){return !!acct&&['macro','owner','fred'].includes(acct.u);}
+function authorize(acct){return !!acct&&(['macro','owner','fred'].includes(acct.u)||!!acct.perms&&acct.perms.ai===true);}   // perms.ai: a member the owner switched the companion on for (25 Dec 2026)
 function parseLocal(prompt){
  if(typeof prompt!=='string'||prompt.length>2000)return null;
  const t=prompt.trim().toLowerCase();let m;

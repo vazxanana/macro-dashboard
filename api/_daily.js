@@ -39,6 +39,38 @@ function briefRequest(rep) {
   return { system: SYSTEM, prompt: `Report for ${dayLabel(rep)} (London).\n\n=== WORLD ECONOMY ===\n${facts(rep.world)}\n\n=== MARKETS ===\n${facts(rep.markets)}` };
 }
 const NUM = /\d[\d,]*(?:\.\d+)?/g, norm = (x) => x.replace(/,/g, '').replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1');
+// 25 Dec 2026: a figure must also carry its own name. A free summary had passed the figure check while calling the real yield "the 10-year yield".
+// For each figure of the summary, the nearest thing named in its sentence must be named on a line of the report that holds that figure.
+const THINGS = { real: /\breal (?:10-ye?a?r )?(?:yields?|rates?)|interest after inflation|after[- ]inflation/, vix: /\bvix\b|fear gauge/, 'two-year': /\b(?:2|two)-ye?a?r/, 'ten-year': /\b(?:10|ten)-ye?a?r/, gold: /\bgold\b/, silver: /\bsilver\b/, nasdaq: /\bnasdaq/, 'S&P': /s&p/,
+  euro: /\beur\/usd|\bthe euro\b(?!-)/, yen: /usd\/jpy|\byen\b/, sterling: /gbp\/usd|\bsterling\b|\bpound\b/, aussie: /aud\/usd|\baussie\b|australian dollar/, loonie: /usd\/cad|canadian dollar/, franc: /usd\/chf|\bfranc\b/, dollar: /dollar index|broad dollar|\bthe dollar\b/,
+  oil: /\boil\b|\bbrent\b|\bwti\b/, jobless: /unemployment|jobless/, gdp: /\bgdp|gdpnow|economic growth/, cpi: /\bcpi\b|consumer prices/, pce: /\bpce\b/ };
+const TENOR = /\b(?:\d+|two|ten|thirty)-(?:year|yr|month|day|week)\b/gi;
+const flat = (t) => String(t).replace(/[\u2010-\u2012]/g, '-');   // the models write "10‑year" with a hyphen of their own
+// a pair's direction is not its second currency's: USD/JPY up is a weaker yen
+const QUOTED = [['usd/jpy', 'yen'], ['usd/cad', 'canadian dollar'], ['usd/chf', 'franc']], UPS = 'higher|stronger|firmer|up|rising|rises|rose|strengthen\\w*|gain\\w*', DOWNS = 'lower|weaker|softer|down|falling|falls|fell|weaken\\w*|drop\\w*|slid\\w*';
+function backwards(s) {
+  const t = s.toLowerCase(); for (const [p, c] of QUOTED) { const i = t.indexOf(p); if (i < 0) continue; const after = t.slice(i + p.length, i + p.length + 40), own = new RegExp(`\\b${c}\\b(?: is| has| was| also| again| much| slightly| a little){0,3} (${UPS}|${DOWNS})\\b`).exec(t), pair = new RegExp(`\\b(${UPS}|${DOWNS})\\b`).exec(after); if (!own || !pair || own.index === i) continue;
+    const up = (w) => new RegExp(`^(?:${UPS})$`).test(w); if (up(own[1]) === up(pair[1])) return `${p.toUpperCase()} ${up(pair[1]) ? 'up is a weaker' : 'down is a stronger'} ${c}`; }
+  return null;
+}
+const things = (t) => { const L = [], x = t.toLowerCase(); for (const [k, re] of Object.entries(THINGS)) for (const m of x.matchAll(new RegExp(re.source, 'g'))) L.push({ k, a: m.index, b: m.index + m[0].length }); return L; };
+function misnamed(text, rep) {
+  text = flat(text);
+  const lines = facts(rep.world).concat('\n', facts(rep.markets)).split('\n').flatMap((l) => l.split(/ · |; /).map((x, i) => { const own = things(x); return { t: x, n: new Set(own.length ? own.map((o) => o.k) : things(l).map((o) => o.k)) }; }));
+  for (const s of String(text).split(/(?<=[.!?;])\s+/)) {
+    const wrong = backwards(s); if (wrong) return wrong;
+    const bare = s.replace(TENOR, (m) => m.replace(/\d/g, '#')), T = things(s); if (!T.length) continue; let last = 0;
+    for (const m of bare.matchAll(NUM)) { const from = last; last = m.index + m[0].length;
+      const v = norm(m[0]); if (+v <= 10 && Number.isInteger(+v)) continue;
+      const at = lines.filter((l) => (l.t.replace(TENOR, '').match(NUM) || []).some((x) => norm(x) === v)), named = at.filter((l) => l.n.size); if (!named.length) continue;
+      const before = T.filter((o) => o.b <= m.index).sort((a, b) => b.b - a.b)[0], after = T.filter((o) => o.a > m.index).sort((a, b) => a.a - b.a)[0], near = before || after;
+      const fresh = near === before && T.some((o) => o.a >= from && o.b <= m.index);   // names said since the figure before belong to this one
+      const close = T.filter((o) => (!fresh || o.a >= from) && (near === before ? near.b - o.b : o.a - near.a) <= 34 && (near === before ? o.b <= m.index : o.a > m.index)).map((o) => o.k);   // "the 10-year real yield" is two names in one
+      if (!named.some((l) => close.some((k) => l.n.has(k)) && !(l.n.has('real') && !close.includes('real') && close.some((k) => /-year/.test(k))))) return `${m[0]} is given to "${near.k}", the report gives it to "${[...named[0].n].join(', ')}"`;
+    }
+  }
+  return null;
+}
 const BANNED = /\b(you should|we recommend|i recommend|consider (buying|selling)|go (long|short)|buy now|sell now|stop[- ]?loss|\bstops? (at|below|above|beyond)|guarantee|guaranteed|proven|tested edge|risk[- ]free|certain to|will (rise|fall|rally|drop|climb|decline|go up|go down|break))/i;
 // { ok, brief: { world, markets } } or { ok: false, why }
 function parseBrief(text, rep) {
@@ -54,6 +86,7 @@ function parseBrief(text, rep) {
   for (const [k, v] of texts) { if (BANNED.test(v) || /\b(AI|language model|the report)\b/.test(v)) return { ok: false, why: `${k}: advice, stops, a claim of certainty or talk of itself` }; }
   const have = new Set(((briefRequest(rep).prompt.match(NUM)) || []).map(norm));
   for (const [k, v] of texts) for (const n of v.match(NUM) || []) { const x = norm(n); if (!have.has(x) && !(+x <= 10 && Number.isInteger(+x))) return { ok: false, why: `${k}: the figure ${n} is not in the report` }; }
+  for (const [k, v] of texts) { const w = misnamed(v, rep); if (w) return { ok: false, why: `${k}: ${w}` }; }
   return { ok: true, brief: out };
 }
 
@@ -176,4 +209,4 @@ function emailOf(rep, brief, o = {}) {
   return { subject, text, html };
 }
 
-module.exports = { recipients, briefRequest, parseBrief, emailOf, glance, agenda, todayNotes, glossary, MAX_TO, SYSTEM, mail };
+module.exports = { BANNED, misnamed, recipients, briefRequest, parseBrief, emailOf, glance, agenda, todayNotes, glossary, MAX_TO, SYSTEM, mail };

@@ -282,6 +282,7 @@ html[data-deny~="macro"] #hs-wk .wk-go { display: none; }
 .tj-card { display: flex; flex-direction: column; gap: 12px; width: 100%; box-sizing: border-box; text-align: left; padding: 16px; border-radius: 16px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); box-shadow: var(--au-shadow, none); color: var(--au-ink, var(--ink)); font: 13.5px/1.4 var(--au-font, var(--sans)); cursor: pointer; min-width: 0; font-variant-numeric: tabular-nums; }
 .tj-cost { padding: 18px; margin: 0 0 18px; border-radius: 16px; border: 1px solid var(--hz-edge, var(--line)); background: var(--au-surface, var(--panel)); } .tj-cost h2 { margin: 0 0 4px; font-size: 16px; } .tj-cost-s { margin: 0; font-size: 13px; color: var(--au-ink-2, var(--ink-dim)); }
 .tj-cost ul { list-style: none; margin: 14px 0 10px; padding: 0; display: grid; gap: 2px; } .tj-cost li { display: grid; grid-template-columns: 104px minmax(110px, 1fr) minmax(60px, 1.2fr) auto; gap: 2px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--au-line-soft, var(--line)); font-size: 14px; }
+.tj-coach:not(:empty) { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--hz-edge, var(--line)); } .tj-coach h3 { margin: 0 0 6px; font-size: 14px; } .tj-coach p { margin: 0 0 10px; line-height: 1.55; max-width: 68ch; }
 .tj-cd { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); } .tj-cost li strong { text-align: right; font-variant-numeric: tabular-nums; } .tj-cost li small { grid-column: 2 / -1; font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); } .tj-cb { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--au-ink, #888) 9%, transparent); } .tj-cb i { display: block; height: 100%; width: var(--w); border-radius: 3px; background: var(--au-ink-2, var(--ink-dim)); }
 @media (max-width: 640px) { .tj-cost li { grid-template-columns: minmax(0, 1fr) auto; } .tj-cd, .tj-cb, .tj-cost li small { grid-column: 1 / -1; } .tj-cb { order: 1; } .tj-cost li small { order: 2; } }
 .tj-drop { position: relative; display: grid; place-items: center; gap: 4px; padding: 26px 16px; margin: 14px 0; border: 1.5px dashed var(--au-line-strong, var(--line)); border-radius: 14px; text-align: center; cursor: pointer; font-size: 14px; color: var(--au-ink-2, var(--ink-dim)); } .tj-drop b { color: var(--au-ink, var(--ink)); } .tj-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } .tj-drop.on, .tj-drop:hover { background: color-mix(in srgb, var(--au-ink, #888) 5%, transparent); } .tj-drop:focus-within { outline: 2px solid var(--au-accent, var(--accent)); outline-offset: 2px; }
@@ -910,7 +911,30 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     box.innerHTML = `<h2 id="tj-cost-t">What costs you money</h2><p class="tj-cost-s">${L.length ? `Groups of your ${C.n} counted trades that lost in total, the dearest first; groups under ${root.tjMore.FEW} trades come last. One trade can stand in several.` : `No group of your ${C.n} counted trades lost money in total.`}</p>
       ${show.length ? `<ul>${show.map((g) => `<li><span class="tj-cd">${g.dim}</span><b>${esc(g.k)}</b><span class="tj-cb tj-amt" aria-hidden="true"><i style="--w: ${Math.max(3, Math.round(Math.abs(g.net) / top * 100))}%"></i></span><strong class="tj-amt">${money(g.net, ccy, true)}</strong><small>${g.n} trade${g.n === 1 ? '' : 's'} · ${g.wins}W / ${g.losses}L · <span class="tj-amt">${money(g.exp, ccy, true)}</span> each${g.few ? ' · too few to judge' : ''}</small></li>`).join('')}</ul>` : ''}
       ${L.length > 5 ? `<button type="button" class="tj-soft" data-cost aria-expanded="${!!J.costAll}">${J.costAll ? 'Show the top 5' : `Show all ${Math.min(40, L.length)}`}</button>` : ''}
-      <p class="tj-cost-s">What happened, not a rule for next time: a group can lose by chance, most of all a small one.</p>`;
+      <p class="tj-cost-s">What happened, not a rule for next time: a group can lose by chance, most of all a small one.</p><div class="tj-coach" id="tj-coach"></div>`;
+    drawCoach(pool, ccy, C);
+  }
+  // ── this week's word from the coach (25 Dec 2026): the page picks the costliest habit and works out its figures; the AI only puts them in words
+  // (api/ai-tools.js `habit`). It gets group names, counts and shares of the losses: no money amount, balance, account, price or note.
+  const weekOf = (t) => { const d = new Date(t); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.toLocaleDateString('en-CA'); };
+  function coachFacts(pool, ccy, C) {
+    const R = pool.filter((x) => x && x.net != null && Number.isFinite(+x.net) && (x.ccy || '') === (ccy || '')), lost = R.reduce((a, x) => a + Math.max(0, -x.net), 0), big = C.losing.filter((g) => !g.few), mine = big.filter((g) => ['Mistake', 'Plan', 'Mood'].includes(g.dim)), top = mine[0] || big[0]; if (!top || !lost) return null;
+    const f = (g) => ({ kind: g.dim, name: g.k, n: g.n, wins: g.wins, share: Math.round(100 * Math.abs(g.net) / lost) }), W = R.filter((x) => Date.now() - Date.parse(x.closedAt) < 7 * 864e5);
+    return { trades: C.n, top: f(top), others: big.filter((g) => g !== top).slice(0, 3).map(f), week: { n: W.length, wins: W.filter((x) => +x.net > 0).length } };
+  }
+  let AI_OK = null;
+  function drawCoach(pool, ccy, C) {
+    const box = $('tj-coach'); if (!box) return;
+    if (AI_OK === null) { AI_OK = false; Promise.resolve(root.MX_ME).then((a) => { AI_OK = !!a && (['owner', 'fred', 'macro'].includes(a.u) || !!(a.perms && a.perms.ai === true)); if (AI_OK) { const c = $('tj-coach'); if (c) drawCoach(pool, ccy, C); } }).catch(() => {}); }
+    const facts = AI_OK && coachFacts(pool, ccy, C); if (!facts) { box.innerHTML = ''; return; }
+    const key = 'ms-tj-coach', id = weekOf(Date.now()) + JSON.stringify(facts.top); let kept = null; try { kept = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+    const has = kept && kept.id === id && typeof kept.text === 'string';
+    box.innerHTML = `<h3>Your coach this week</h3>${has ? `<p>${esc(kept.text)}</p>` : `<p class="tj-cost-s">A few sentences on your costliest habit. It sends the names of these groups, how many trades and wins each had, and their share of your losses to the site's own AI. No money amounts, balances or notes.</p>`}<button type="button" class="tj-soft">${has ? 'Say it again' : 'Ask the coach'}</button><p class="tj-cost-s" role="status"></p>`;
+    const b = box.querySelector('button'), st = box.querySelector('[role=status]');
+    b.addEventListener('click', async () => { b.disabled = true; st.textContent = 'Reading the groups…';
+      try { const r = await fetch('/api/ai-tools', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: 'habit', facts }), signal: AbortSignal.timeout(60000) }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'The coach could not answer just now.');
+        try { localStorage.setItem(key, JSON.stringify({ id, text: j.text })); } catch (e) {} if ($('tj-coach') === box) { drawCoach(pool, ccy, C); if (!has) box.querySelector('p').textContent = j.text; box.querySelector('button').focus(); } }
+      catch (e) { b.disabled = false; st.textContent = e.name === 'TimeoutError' ? 'That took too long. Try again.' : e.message; } });
   }
 
   // ── a broker's history file (24 Dec 2026): read here on the device, shown first, saved only when the member says so

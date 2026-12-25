@@ -125,7 +125,7 @@ async function tellOwner(env, { title, body, link }, d = {}) {
   try { await store.put(append(await store.get(), { id: at.replace(/\D/g, '').slice(0, 17) + Math.random().toString(36).slice(2, 6), at, title, body, link, ownerOnly: true })); out.bell = true; } catch (e) {}
   try {
     const to = addresses({}, env.OWNER_EMAIL || env.GMAIL_USER)[0], send = to && (d.send || require('./signup.js').mailer(env, {}));
-    if (send) { await send(to, title, `${body}\n\nhttps://aureumdesk.co.uk${link}`, `<p>${esc(body)}</p><p><a href="https://aureumdesk.co.uk${esc(link)}">Open the Live page</a></p>`); out.email = true; }
+    if (send) { await send(to, title, `${body}\n\nhttps://aureumdesk.co.uk${link}`, `<p>${esc(body)}</p><p><a href="https://aureumdesk.co.uk${esc(link)}">${/live/.test(link) ? 'Open the Live page' : 'Open Aureum Desk'}</a></p>`); out.email = true; }
   } catch (e) {}
   return out;
 }

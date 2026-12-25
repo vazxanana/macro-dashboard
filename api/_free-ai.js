@@ -65,7 +65,7 @@ const COOL = new Map();   // route + model -> when it may be asked again, in thi
 const fail = (why, status) => Object.assign(new Error(why), { why, status: status || null });
 function late(p, ms) { let t; return Promise.race([p, new Promise((ok, no) => { t = setTimeout(() => no(fail('no answer in time')), ms); })]).finally(() => clearTimeout(t)); }
 async function call(r, model, q, env, d, ms) {
-  const body = { max_tokens: q.maxOut, messages: [...(q.system ? [{ role: 'system', content: q.system }] : []), { role: 'user', content: q.prompt }], ...(q.json ? { response_format: { type: 'json_object' } } : {}), ...(q.effort ? { reasoning_effort: q.effort } : {}), ...(r.body || {}) };
+  const body = { max_tokens: q.maxOut, messages: [...(q.system ? [{ role: 'system', content: q.system }] : []), { role: 'user', content: q.image ? [{ type: 'text', text: q.prompt }, { type: 'image_url', image_url: { url: q.image } }] : q.prompt }], ...(q.json && !q.image ? { response_format: { type: 'json_object' } } : {}), ...(q.effort ? { reasoning_effort: q.effort } : {}), ...(q.image ? { chat_template_kwargs: { enable_thinking: false } } : {}), ...(r.body || {}) };
   let j;
   if (r.binding) {
     try { j = await late(Promise.resolve(aiOf(d).run(model, body)), ms); } catch (e) { throw e && e.why ? e : fail('the service refused the request', 503); }
@@ -86,17 +86,19 @@ async function call(r, model, q, env, d, ms) {
 
 // ask(req, d) -> the adapter's own answer shape (free: true, costUsd: 0), or { available: false, reason } when the lane is off.
 // req.check(text) -> { ok, why? }: an answer that fails the feature's checks is asked for once more from the next service, told what was wrong
+// req.only: '<service>' = that service or nothing (a member's own figures or picture never travel down the list)
+// req.image: a picture as a data address; it goes to the host's own picture model only (FREE_AI_CLOUDFLARE_SEE_MODEL)
 async function ask(req, d = {}) {
-  const env = d.env || process.env, list = ready(env, d); if (!list.length) return { available: false, reason: 'no free AI service is switched on' };
+  const env = d.env || process.env, image = text(req && req.image), only = image ? 'cloudflare' : req && req.only, list = ready(image ? seeing(env) : env, d).filter((r) => !only || r.id === only); if (!list.length) return { available: false, reason: 'no free AI service is switched on' };
   const system = text(req && req.system), prompt = text(req && req.prompt); if (!prompt) return { available: true, skipped: 'empty' };
   if (system.length + prompt.length > LLM.PROMPT_MAX_LONG) return { available: true, skipped: 'too-long', limitChars: LLM.PROMPT_MAX_LONG };
   const db = dbOf(d), clock = d.now || Date.now, t0 = Date.now(), maxOut = Math.max(16, Math.min(8000, Math.round(+(req.maxTokens) || 700)));
   const tried = []; let last = null, note = '', full = 0, picks = 0;
-  for (const r of list) for (const model of modelsOf(r, env)) {
+  for (const r of list) for (const model of modelsOf(r, image ? seeing(env) : env)) {
     const left = (req.slow ? 2 * SLOW_MS : ALL_MS) - (Date.now() - t0), k = r.id + '|' + model; if (left < 4000 || picks >= 5) break;
     if (COOL.get(k) > Date.now()) { tried.push({ id: r.id, why: 'resting after an error' }); continue; }
-    const q = { system, prompt: prompt + note, maxOut, json: req.json === undefined ? /\bJSON\b/.test(system) : !!req.json, effort: req.brisk ? effortOf(r, env) : '' };
-    const day = dayOf(clock()), est = r.units ? Math.ceil((LLM.estimateTokens(system + q.prompt) + maxOut) * r.perK / 1000) : 0;
+    const q = { system, prompt: prompt + note, image, maxOut, json: req.json === undefined ? /\bJSON\b/.test(system) : !!req.json, effort: req.brisk || image ? effortOf(r, env) : '' };
+    const day = dayOf(clock()), est = r.units ? Math.ceil((LLM.estimateTokens(system + q.prompt) + (image ? 2000 : 0) + maxOut) * r.perK / 1000) : 0;
     let ok = false; try { ok = await book(db, day, r, env, est); } catch (e) { return last || { available: true, error: 'the count of free AI calls could not be read; nothing was sent', status: 503, guardUnavailable: true }; }
     if (!ok) { full++; tried.push({ id: r.id, why: 'today’s free allowance is used' }); break; }
     picks++;
@@ -119,6 +121,24 @@ async function ask(req, d = {}) {
   if (full && full === tried.length) return { available: true, free: true, skipped: 'budget', scope: 'day' };
   return { available: true, free: true, error: 'no free AI service answered', status: tried.some((x) => x.status === 429) ? 429 : 503, tried };
 }
+
+const seeing = (env) => ({ ...env, FREE_AI_CLOUDFLARE_MODEL: env.FREE_AI_CLOUDFLARE_SEE_MODEL });
+// ---- the host's own speech and meaning models (25 Dec 2026): the same daily units, booked the same way before anything is sent ----
+// tool(model setting, units to book, body, d) -> the model's result, or null when it is off, full or failing
+async function tool(setting, est, body, d = {}) {
+  const env = d.env || process.env, r = ROUTES[0], model = modelsOf(r, { [r.model]: env[setting] })[0], db = dbOf(d);
+  if (!model || !aiOf(d) || !db || !on(env.FREE_AI) || stopped(env)) return null;
+  const day = dayOf((d.now || Date.now)()), units = Math.max(1, Math.ceil(est)); try { if (!await book(db, day, r, env, units)) return null; } catch (e) { return null; }
+  try { const j = await late(Promise.resolve(aiOf(d).run(model, body)), TRY_MS), n = j && j.usage && j.usage.neurons; await settle(db, day, r, Number.isFinite(+n) && n != null ? Math.ceil(+n) - units : 0, null); return j || null; }
+  catch (e) { await settle(db, day, r, 0, 'error'); return null; }
+}
+const canHear = (env, d) => !!(on(env.FREE_AI) && !stopped(env) && text(env.FREE_AI_HEAR_MODEL) && aiOf(d) && dbOf(d));
+const canEmbed = (env, d) => !!(on(env.FREE_AI) && !stopped(env) && text(env.FREE_AI_EMBED_MODEL) && aiOf(d) && dbOf(d));
+const canSee = (env, d) => ready(seeing(env), d).some((r) => r.binding);
+// up to a minute of speech (base64) -> the words, or null
+async function hear(audio, hint, d) { const j = await tool('FREE_AI_HEAR_MODEL', 50, { audio, initial_prompt: hint }, d); return j && typeof j.text === 'string' ? j.text.replace(/\s+/g, ' ').trim() : null; }
+// up to 100 short texts -> one list of numbers each, or null
+async function embed(texts, d) { const j = await tool('FREE_AI_EMBED_MODEL', LLM.estimateTokens(texts.join(' ')) * 1.2 / 1000 + 1, { text: texts }, d); return j && Array.isArray(j.data) && j.data.length === texts.length ? j.data : null; }
 
 // ---- the paid route first, then the free lane: what the features call ------------------------------------------------------
 // why no AI can answer, or null
@@ -153,4 +173,4 @@ async function probe(id, env, d = {}) {
     return ok ? { ok: true, ms: Date.now() - t0 } : { ok: false, why: 'an unusable answer' };
   } catch (e) { await settle(db, day, r, 0, e.why || 'error'); return { ok: false, why: e.why || 'error' }; }
 }
-module.exports = { ROUTES, use, ready, ask, complete, stream, unavailable, status, probe, _cool: COOL };
+module.exports = { hear, embed, canEmbed, canHear, canSee, dbOf, dayOf, ROUTES, use, ready, ask, complete, stream, unavailable, status, probe, _cool: COOL };

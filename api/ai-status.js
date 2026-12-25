@@ -13,7 +13,7 @@ async function handle(req, res, d = {}) {
     const acct = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env), { cacheMs: 60e3 })))(req);
     if (!acct) return res.status(401).json({ error: 'sign in first' });
     if (acct.u !== 'owner') return res.status(403).json({ error: 'owner only' });
-    if (req.method === 'GET') return res.status(200).json(await F.status(env, d));
+    if (req.method === 'GET') return res.status(200).json({ ...await F.status(env, d), quality: await require('./_ai-quality.js').latest(d) });
     let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b.slice(0, 500) || '{}'); } catch (e) { return res.status(400).json({ error: 'bad JSON' }); } }
     const id = b && typeof b.test === 'string' ? b.test : ''; if (!F.ROUTES.some((r) => r.id === id)) return res.status(400).json({ error: 'no such service' });
     const wait = G.hit('ai-status-test', id, 1, 10e3); if (wait) { res.setHeader('Retry-After', String(wait)); return res.status(429).json({ error: 'Just tested. Try again in a few seconds.' }); }
