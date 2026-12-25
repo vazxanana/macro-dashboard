@@ -42,4 +42,14 @@ function home(buf, secret, owner) {
   const records = j.records.filter((r) => r && r.src === 'live').map((r) => { const o = { id: r.id, kind: 'obsidian' }; for (const k of HOME_KEEP) if (r[k] !== undefined) o[k] = r[k]; return o; });
   return Buffer.from(JSON.stringify({ v: j.v, desk: 'obsidian', at: j.at, trades: true, records }));
 }
-module.exports = { scope, allowed, cut, home, KEEP, HOME, FULL };
+// Obsidian X's small copies of the two paper records (25 Dec 2026): it draws the open trades and those closed since its own record ends, so
+// the years before are not sent (1.1 MB on every visit). The owner's alone (scope: 'owner'). Never empty: the newest row stays, so "no news"
+// is not read as a file that failed. NEW_SINCE is goldCut of assets/desk-trades.js.
+const NEWER = { 'obsidian/desk-new.json': FULL, 'obsidian/v3-new.json': 'obsidian/v3.json' }, NEW_SINCE = Date.UTC(2026, 11, 24) / 1000;
+function newer(buf) {
+  const { detail, ...j } = JSON.parse(Buffer.from(buf).toString('utf8'));
+  if (!Array.isArray(j.records)) throw new Error('not a desk file');
+  const rows = j.records.filter((r) => r && (r.status === 'open' || r.endT >= NEW_SINCE));
+  return Buffer.from(JSON.stringify({ ...j, records: rows.length ? rows : j.records.slice(-1) }));
+}
+module.exports = { NEWER, NEW_SINCE, newer, scope, allowed, cut, home, KEEP, HOME, FULL };

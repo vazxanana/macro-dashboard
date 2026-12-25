@@ -137,14 +137,14 @@
     try{
       // an unchanged file comes back as the very same text: it is not read again (2.4 MB of trades a minute until 25 Dec 2026)
       const held=S.texts || (S.texts={}), get=async (path,key)=>{
-        const t=await root.msData.text(path,{fresh:force?0:15000});
+        const t=await root.msData.text(path,{fresh:force && S.sources?0:15000});
         if(t==null)return null;
         if(held[path]===t && S.sources?.[key])return S.sources[key];
         const j=JSON.parse(t); held[path]=t; return j;
       };
       const [original,v3,picks]=await Promise.allSettled([
-        k==='obsidianx'?get('obsidian/desk.json','original'):null,
-        k==='obsidianx'?get('obsidian/v3.json','v3'):null,
+        k==='obsidianx'?get('obsidian/desk-new.json','original'):null,
+        k==='obsidianx'?get('obsidian/v3-new.json','v3'):null,
         fetch('/api/evolve?portfolio=true-picks',{cache:'no-store'}).then(r=>r.ok?r.json():null)
       ]);
       const previous=S.sources||{}, sources={}, unavailable=[];
@@ -237,6 +237,8 @@
     for(const d of [...days.keys()].sort()) { e*=1+days.get(d)/100; top=Math.max(top,e); worst=Math.max(worst,1-e/top); }
     return worst*100;
   }
+  // the first list is on screen: the rest of the page may load now (window.msQuiet)
+  function shown() { document.dispatchEvent(new Event('ms:desk-shown')); }
   function load(k, silent) {
     var S = st(k), D = root.msData; if (S.state === 'busy') return; S.state = 'busy'; if (!silent) draw(k);
     if (isReplay(k)) {
@@ -249,14 +251,14 @@
         if(k==='obsidianx'||k==='obsidian5') S.archive=S.rows;
         S.state='done';
         if (S.hist==null) S.hist=true;
-      }).catch(()=>{ S.state='failed'; }).then(()=>{draw(k);if(k==='obsidianx')document.dispatchEvent(new Event('ms:obsidian-rows'));if(k==='obsidianx'||k==='obsidian5')syncGold(true);});
+      }).catch(()=>{ S.state='failed'; }).then(()=>{draw(k);if(k==='obsidianx')document.dispatchEvent(new Event('ms:obsidian-rows'));if(k==='obsidianx'||k==='obsidian5')syncGold(true);shown();});
       return;
     }
     var had = silent && S.rows ? S.rows : null, logs = {}; if (had) had.forEach(function (r) { if (S.open[r.id] && r.log) logs[r.id] = r; });
     Promise.resolve(D && D.json ? D.json(DESKS[k].file) : null).then(function (j) {
       if (j && (!isPaper(k) || j.v === DESKS[k].version) && Array.isArray(j.records)) { S.trades = j.trades === true; S.rows = fullLabels((S.trades ? j.records.map(tradeOnly) : j.records).filter(function (r) { return !GONE[r.kind] && (k !== 'dom' || r.market === 'xau'); }).sort(function (a, b) { return b.t - a.t; })); S.file = { at: j.at, since: j.since, detail: j.detail || null, updates: j.updates === true }; S.state = 'done'; } else S.state = 'failed';
     }, function () { S.state = 'failed'; }).then(function () {
-      if (!had) { draw(k); return; }
+      if (!had) { draw(k); shown(); return; }
       if (S.state === 'failed') { S.state = 'done'; return; }   // the list on screen stays
       S.rows.forEach(function (r) { var o = logs[r.id]; if (o && !r.log) { r.log = o.log; r.marks = r.marks && r.marks.length ? r.marks : o.marks; } });
       SOP.kept($('v-' + k), function () { rememberVisibleHistory(k); draw(k); });

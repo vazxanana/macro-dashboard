@@ -2494,6 +2494,7 @@ function msNextSetup(bars, A) {
     // 11 Nov: under the first-load sign-in card nothing below is seen, and leaving the card always reloads the page (sign-in,
     // Continue as guest), so no candles, streams or scans start until the card is gone
     if (window.msBootGate) await window.msBootGate;
+    if (window.msQuiet) await window.msQuiet;   // Obsidian's trades first
     // market switch (26 Nov 2026): candles the page before read for this market in the last 20 s are used once, so the charts
     // are drawn at the first paint; a timeframe without them is fetched as always, and the usual polling and ticks follow
     let stash = null;
@@ -5339,7 +5340,7 @@ function msNextSetup(bars, A) {
   document.addEventListener('click', (ev) => { if (ev.target.closest('#ms-c-more')) { window.CLIM = (window.CLIM || 60) + 60; renderCouncil(); } });
   
   const sysEl = document.getElementById('ms-c-sys'); if (sysEl) sysEl.addEventListener('change', () => { renderCouncil(); renderHome(); });
-  if (document.getElementById('v-council')) { councilReady = window.msBootGate ? window.msBootGate.then(loadCouncil) : loadCouncil(); setInterval(loadCouncil, 5 * 60e3); }
+  if (document.getElementById('v-council')) { councilReady = window.msBootGate ? window.msBootGate.then(loadCouncil) : window.msQuiet ? window.msQuiet.then(loadCouncil) : loadCouncil(); setInterval(loadCouncil, 5 * 60e3); }
 
   // ─── Sections: a home page of cards, each section on its own page ───
   const VIEWS = ['home', 'charts', 'council', 'guest', 'users', 'ict', 'profile', 'eg', 'msnr', 'bot', 'mosha', 'obsidian', 'journal'];
@@ -5396,8 +5397,7 @@ function msNextSetup(bars, A) {
     if (v === 'journal' && document.documentElement.dataset.role === 'owner') { location.replace('/live#live-journal'); return; }
     if (v === 'journal' && window.msTradeJournal) setTimeout(window.msTradeJournal, 0);   // the trade journal (assets/ms-tj.js)
     // the desks' scripts load at the first desk visit (window.msDeskLoad), then the desk draws itself
-    // Obsidian's trades are asked for while its scripts load (25 Dec 2026): the owner's page is X, a member's the desk file
-    if (v === 'obsidian' && !window.MS_OBS_ASKED) { window.MS_OBS_ASKED = true; if (document.documentElement.dataset.role !== 'owner') window.msData.warm(['obsidian/desk.json']); else if (location.hash === '#obsidian') { window.MS_X_EARLY = fetch('/api/evolve?portfolio=x', { cache: 'no-store' }); window.MS_X_EARLY.catch(() => {}); } }
+    if (v === 'obsidian') window.msObsAsk(location.hash);
     if (v === 'mosha' || v === 'eg' || v === 'msnr' || v === 'obsidian') window.msDeskLoad().then(() => { if (v === 'mosha') { if (window.renderMosha) window.renderMosha(); } else if (window.renderEdgeDesk) window.renderEdgeDesk(v); }, () => {});
     if (v === 'bot') window.msDeskLoad('ms-bot-scripts').then(() => { if (window.renderDeskBot) window.renderDeskBot(); }, () => {});   // the paper bot (assets/desk-bot-ui.js)
     if (v === 'users' && window.renderUsers) window.renderUsers();   // guests only get the H4 chart (owner, 6 Nov)

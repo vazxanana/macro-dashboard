@@ -99,7 +99,7 @@
 <script src="/assets/mosha-systems.js?v=be18b8922d"></script>
 <script src="/assets/mosha-sop.js?v=4fb229fc6c"></script>
 <script src="/assets/mosha-replay.js?v=30dc95c48b"></script>
-<script src="/assets/desk-trades.js?v=752f963816"></script>
+<script src="/assets/desk-trades.js?v=f74a017922"></script>
 <script src="/assets/desk-live.js?v=9ec18547a8"></script>
 <script src="/assets/mosha-i18n.js?v=22ed49dcd7"></script>
 <script src="/assets/mosha-tutor.js?v=62df4f0315"></script>
@@ -800,7 +800,17 @@ document.addEventListener('DOMContentLoaded', function () {
 // Desk load (11 Nov): the data the first screen shows is asked for here, while the rest of the page is still arriving, and after
 // the styles of the first paint (in the head it competed with them): the sign-in card's proof line; the home strip and the open
 // positions. The council's loader further down picks these same requests up (window.msData: one request per file).
-window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trades.json', 'snapshot.json', 'research/replay-2w.json', 'research.json']);
+// Opened on Obsidian (25 Dec 2026): its trades come first, and what Home, the Council and the hidden charts read (about 1 MB) waits until they are on
+// screen, another view is opened, or 2.5 seconds have gone. null anywhere else.
+window.msQuiet = (function () { var R = document.documentElement;
+  if (window.msBootGate || location.hash !== '#obsidian' || !(R.dataset.role === 'owner' || (window.MS_PERMS || {}).obsidian)) return null;
+  return new Promise(function (ok) { var go = function () { window.msQuiet = null; ok(); }; document.addEventListener('ms:desk-shown', go, { once: true }); addEventListener('hashchange', go, { once: true }); setTimeout(go, 2500); }); })();
+// Obsidian's trades are asked for once, before its scripts are in: the owner's page is X (its archive and the newest paper trades), a member's the desk file
+window.msObsAsk = function (hash) { if (window.MS_OBS_ASKED) return; window.MS_OBS_ASKED = true;
+  if (document.documentElement.dataset.role !== 'owner') window.msData.warm(['obsidian/desk.json']);
+  else if (hash === '#obsidian') { window.MS_X_EARLY = fetch('/api/evolve?portfolio=x', { cache: 'no-store' }); window.MS_X_EARLY.catch(function () {}); window.msData.warm(['obsidian/desk-new.json', 'obsidian/v3-new.json']); } };
+if (window.msQuiet) window.msObsAsk('#obsidian');
+if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trades.json', 'snapshot.json', 'research/replay-2w.json', 'research.json']);
 </script>
 <a class="skip" href="#ms-main-start">Skip to content</a>
 <div class="ms-live app" id="ms-live" data-chart="dark">
@@ -1947,7 +1957,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
 </div>
 <script src="/assets/lightweight-charts-4.1.3.js?v=0c146b9bfb"></script>
 <script>window.LightweightCharts || document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>');</script>
-<script src="/assets/desk/desk-part-1.js?v=11a3926e48"></script>
+<script src="/assets/desk/desk-part-1.js?v=b146a6d57a"></script>
 <span id="ms-swap-ready" hidden></span>
 <script id="ms-ict-lib" src="/assets/desk/desk-ict-lib.js?v=2358b20e01"></script>
 <script src="/assets/desk/desk-part-2.js?v=3b92cc7b41"></script>

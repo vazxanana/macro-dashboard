@@ -137,7 +137,7 @@ test('page: under the first-load sign-in card the app sleeps, and the card never
   assert.match(PAGE, /window\.msBootGate = \(function \(\) \{ var R = document\.documentElement; if \(!R\.dataset\.gate/);
   assert.match(PAGE, /async function boot\(\) \{\n(\s*\/\/[^\n]*\n)*\s*if \(window\.msBootGate\) await window\.msBootGate;/);
   assert.match(PAGE, /if \(!document\.getElementById\('v-council'\) \|\| window\.msBootGate\) return;/);
-  assert.match(PAGE, /councilReady = window\.msBootGate \? window\.msBootGate\.then\(loadCouncil\) : loadCouncil\(\)/);
+  assert.match(PAGE, /councilReady = window\.msBootGate \? window\.msBootGate\.then\(loadCouncil\) : window\.msQuiet \? window\.msQuiet\.then\(loadCouncil\) : loadCouncil\(\)/);
   assert.match(PAGE, /if \(!MD\.base \|\| MD\.on === false \|\| window\.msBootGate\) return Promise\.resolve\(\{\}\);/);
   // leaving that card always reloads: the close button and Escape only work for a visitor who already chose the guest view
   assert.match(PAGE, /html\[data-gate\]\[data-guest\] \.gate-x \{ display: inline-block; \}/);
@@ -145,6 +145,15 @@ test('page: under the first-load sign-in card the app sleeps, and the card never
   const proof = PAGE.slice(PAGE.indexOf('function proof() {'), PAGE.indexOf('sess(); px(); proof();'));
   assert.ok(!/replay\.json|ictProof/.test(proof), 'no backtest record on the sign-in card (23 Dec 2026)');
   assert.ok(PAGE.indexOf('// Login 2: caps-lock hint') < PAGE.indexOf('id="ms-live"'), 'the card\'s script sits under the card, not at the end of the page');
+});
+
+test('page: opened on Obsidian, its trades load before Home, the Council and the hidden charts, and never hold them back for long (25 Dec 2026)', async () => {
+  const src = PAGE.slice(PAGE.indexOf('window.msQuiet = (function () {'), PAGE.indexOf('// Obsidian\'s trades are asked for once'));
+  const run = (hash, role, perms, gate) => { const L = {}, T = [], w = { msBootGate: gate || null, MS_PERMS: perms };
+    new Function('window', 'location', 'document', 'addEventListener', 'setTimeout', src)(w, { hash }, { documentElement: { dataset: { role } }, addEventListener: (k, f) => { L[k] = f; } }, (k, f) => { L[k] = f; }, (f, ms) => T.push([f, ms])); return { w, L, T }; };
+  for (const a of [['#home', 'owner'], ['', 'owner'], ['#obsidian', 'public'], ['#obsidian', 'viewer', {}], ['#obsidian', 'owner', {}, Promise.resolve()]]) assert.equal(run(...a).w.msQuiet, null, a.join());
+  for (const end of ['ms:desk-shown', 'hashchange', 'time']) { const r = run('#obsidian', end === 'time' ? 'viewer' : 'owner', { obsidian: true }), p = r.w.msQuiet; assert.ok(p, end); assert.equal(r.T[0][1], 2500); (end === 'time' ? r.T[0][0] : r.L[end])(); await p; assert.equal(r.w.msQuiet, null); }
+  assert.match(PAGE, /if \(window\.msQuiet\) await window\.msQuiet;/); assert.match(PAGE, /if \(!window\.msQuiet\) window\.msData\.warm\(/);
 });
 
 test('page: the first screen holds its place', () => {

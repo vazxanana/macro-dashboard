@@ -1602,3 +1602,11 @@ Owner: "Unlock obsidian to macro", "in obsidian it's not showing the charts prop
   no more and draws again for news only; the ring round the profile photo turns under the pointer only (it redrew every page 60 times a second); the live chart and the drawings look for movement five and four times a second at rest, every frame while a hand is on them. The glass pet sleeps between its pictures.
 - **`macro`** sees Obsidian by default (`api/_accounts.js` `OBSIDIAN_ON`): trades only, like every member. The Users page's own switch, once saved, wins.
 - Test: `scripts/obsidian-x-browser.cjs` (CI), `tests/obsidian-macro.test.mjs`.
+
+## Obsidian opens faster on a computer (25 Dec 2026)
+Owner: "make it load faster on the pc". Measured as a member who is already signed in (90 ms away, 1.5 MB/s), not as a first visit, which signs in and loads twice.
+- **X is sent its newest trades only**: `/cdata/obsidian/desk-new.json` and `/cdata/obsidian/v3-new.json` (`api/_obscut.js` `newer`, the owner's alone) hold the open trades and those closed since X's own record ends: 2 KB in place of
+  1.1 MB. X threw the rest away on arrival. Its first day (`NEW_SINCE`) is `goldCut` of `assets/desk-trades.js`; a test holds the two together.
+- **Obsidian first**: on `#obsidian` its trades are asked for as the page starts (`msObsAsk`), and Home's, the Council's and the hidden charts' files wait for `window.msQuiet`: the first list on screen (`ms:desk-shown`), another view
+  opened, or 2.5 seconds.
+- Test: `tests/desk-load.test.mjs`, `tests/obsidian-trades-only.test.mjs`.
