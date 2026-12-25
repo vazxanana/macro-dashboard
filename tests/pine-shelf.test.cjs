@@ -51,3 +51,8 @@ test('the site’s own versions of enhanced_ta, arraymethods, _matrix and the fi
   assert.deepEqual(v('import HeWhoMustNotBeNamed/_matrix/5 as ma\nvar m = matrix.new<float>()\nma.unshift(m, array.from(1.0, 2.0), 4)\nplot(m.rows())'),[4]);
   const r=run('//@version=5\nindicator("t")\nimport RicardoSantos/DebugConsole/2 as console\n[T, C] = console.init(5)\nconsole.queue_one(C, "hello")\nconsole.update(T, C)\nplot(array.size(C))');assert.equal(r.plots[0].v.at(-1),5);
 });
+test('a script’s own push for one kind of list leaves the built-in one for other calls',()=>{
+  const v=c=>run('//@version=5\nindicator("t")\n'+c).plots.map(p=>p.v.at(-1));
+  assert.deepEqual(v('import HeWhoMustNotBeNamed/arraymethods/1\nvar q = array.new<line>()\nif barstate.isfirst\n    q.push(line.new(1, 2, 3, 4))\nplot(q.size())'),[1]);
+  assert.deepEqual(v('method push(array<float> this, float a, int most) =>\n    this.unshift(a + most)\nvar q = array.new<float>()\nif barstate.isfirst\n    q.push(5.0)\n    q.push(1.0, 2)\nplot(q.size())\nplot(q.first())\nplot(q.last())'),[2,3,5]);
+});

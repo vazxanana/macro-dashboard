@@ -1910,7 +1910,7 @@
       if(/^(font|chart|adjustment|settlement_as_close|backadjustment|earnings|dividends|splits)\./.test(name))return name;
       if(!opts.strictNames){
         // versions 1 to 4 wrote many names without their namespace
-        if(pineVer<5&&/^(?:sma|ema|tr|obv|accdist|pvt)$/.test(name)&&name!=='sma'&&name!=='ema')return name==='tr'?trueRange(false):volumeStudy(name,bar);
+        if(pineVer<5&&/^(?:sma|ema|tr|obv|accdist|pvt|nvi|pvi|iii|wvad|wad)$/.test(name)&&name!=='sma'&&name!=='ema')return name==='tr'?trueRange(false):volumeStudy(name,bar);
         if(pineVer<5){
           var sym={tickerid:'syminfo.tickerid',ticker:'syminfo.ticker',period:'timeframe.period',interval:'timeframe.multiplier',isintraday:'timeframe.isintraday',isdaily:'timeframe.isdaily',isweekly:'timeframe.isweekly',ismonthly:'timeframe.ismonthly',isdwm:'timeframe.isdwm',n:'bar_index'}[name];
           if(sym)return lookup(sym,null,node);
@@ -2609,6 +2609,12 @@
       if(!candidates.every(q=>q.score===candidates[0].score)||candidates.length===1)state.fn=chosen;return invoke(chosen,c,env,receiver,values);
     }
     var PINE_OBJECT=/^(?:set|get|delete|copy|cell|merge_cells|clear|push|pop|shift|unshift|size|remove|insert|put|contains|keys|values|cell_set|(?:set|get|cell_set)_\w+)$/;
+    // a script's own push(array<line>, line, int) does not take the place of the built-in one for q.push(x) or for a list of another type
+    function builtinFits(list,host,name,c){
+      if(!opts.openScripts||!host||!(host.collection||host.drawing)||!PINE_OBJECT.test(name))return false;
+      var names=Object.keys(c.named),given=c.args.length+names.length;
+      return !list.some(fn=>{var rest=fn.parameters.slice(1);return given<=rest.length&&names.every(k=>rest.some(p=>p.name===k))&&rest.every((p,i)=>i<c.args.length||names.includes(p.name)||p.defaultValue)&&typeMatches(host,fn.parameters[0].type);});
+    }
     function onReceiver(host,name,c,env,a){
       if(host===false&&methods['bool.'+name])return overload(methods['bool.'+name],c,env,host);
       if(host===null||host===undefined||host===false){
@@ -2620,7 +2626,7 @@
         throw fail('Cannot call .'+name+'() on an empty (na) value',c.ln);
       }
       var kind=host.udt||host.enumType||host.collection||host.drawing||(typeof host==='string'?'string':typeof host==='boolean'?'bool':Number.isInteger(host)?'int':'float'),fn=(opts.openScripts&&kind==='string'&&/^#[0-9a-f]{6}/i.test(host)&&methods['color.'+name])||methods[kind+'.'+name]||(kind==='int'&&methods['float.'+name]);
-      if(fn&&!builtinInside(fn,host,name))return overload(fn,c,env,host);
+      if(fn&&!builtinInside(fn,host,name)&&!builtinFits(fn,host,name,c))return overload(fn,c,env,host);
       var shifted=function(i,nm,d){return i===0?host:i<0?a(i,nm,d):a(i-1,nm,d);};
       if(host.drawing)return drawing(host.drawing+'.'+name,c,shifted);
       if(host.collection)return collection(host.collection+'.'+name,c,shifted);
@@ -2923,7 +2929,7 @@
         if(f==='offset')return T.prev(S(c),num(a(0,'source')),a(1,'offset'))
         if(f==='random')return moreCall('math.random',c,env,a);
         if(f==='tonumber')return callAs('str.tonumber',c,env);
-        if(/^(alma|percentile_nearest_rank|percentile_linear_interpolation|percentrank|cog|bbw|kc|kcw|dmi|wpr|median|mode|range|sar|tsi|obv|accdist|pvt|rci)$/.test(f))return ta(f,c,env,c);
+        if(/^(alma|percentile_nearest_rank|percentile_linear_interpolation|percentrank|cog|bbw|kc|kcw|dmi|wpr|median|mode|range|sar|tsi|obv|accdist|pvt|nvi|pvi|iii|wvad|wad|rci)$/.test(f))return ta(f,c,env,c);
         if(/^(avg|sum|sin|cos|tan|asin|acos|atan|log10|todegrees|toradians|round_to_mintick)$/.test(f))return callAs('math.'+f,c,env);
       }
       if(f==='math.random'){var rs=S(c),lo=num(a(0,'min',0))??0,hi=num(a(1,'max',1))??1,seed=num(a(2,'seed',null));if(rs.r==null)rs.r=((seed??(c.id*7919+17))|0)>>>0;rs.r=(rs.r+0x6D2B79F5)>>>0;var z=rs.r;z=Math.imul(z^z>>>15,z|1);z^=z+Math.imul(z^z>>>7,z|61);noteOnce('random','math.random gives a repeatable sequence here, not TradingView’s.');return lo+(hi-lo)*(((z^z>>>14)>>>0)/4294967296);}
@@ -3079,7 +3085,7 @@
       if(how.pair&&!(opts.openScripts&&f.endsWith('.new')&&types[f.slice(0,-4)])){
         var method=f.split('.'),receiver;for(var e=env;e;e=e.up)if(Object.prototype.hasOwnProperty.call(e.v,method[0])){receiver=e.v[method[0]];break;}
         if(receiver===undefined&&Object.prototype.hasOwnProperty.call(G,method[0]))receiver=G[method[0]].v;
-        if(receiver||receiver===false||receiver===0||receiver===''){var receiverType=receiver.udt||receiver.enumType||receiver.collection||(typeof receiver==='string'?'string':typeof receiver==='boolean'?'bool':Number.isInteger(receiver)?'int':'float');var methodKey=receiverType+'.'+method[1],methodFn=(c.libraryMethodScope&&methods[c.libraryMethodScope+':'+methodKey])||methods[methodKey];if(methodFn&&!builtinInside(methodFn,receiver,method[1]))return overload(methodFn,c,env,receiver);}
+        if(receiver||receiver===false||receiver===0||receiver===''){var receiverType=receiver.udt||receiver.enumType||receiver.collection||(typeof receiver==='string'?'string':typeof receiver==='boolean'?'bool':Number.isInteger(receiver)?'int':'float');var methodKey=receiverType+'.'+method[1],methodFn=(c.libraryMethodScope&&methods[c.libraryMethodScope+':'+methodKey])||methods[methodKey];if(methodFn&&!builtinInside(methodFn,receiver,method[1])&&!builtinFits(methodFn,receiver,method[1],c))return overload(methodFn,c,env,receiver);}
         if(receiver&&receiver.drawing)return drawing(receiver.drawing+'.'+method[1],c,function(i,nm,d){return i===0?receiver:a(i-1,nm,d);});
         if(receiver&&receiver.collection&&!(opts.openScripts&&/^(?:str|input|math|request|ta|color)$/.test(method[0])&&/^(?:to\w+|format\w*|split|length|contains|substring|replace\w*|repeat|upper|lower|trim|pos|match|startswith|endswith|int|float|bool|string|source|timeframe|session|symbol|color|time|price|text_area|enum|new|rgb|r|g|b|t|from_gradient|security\w*|round\w*|pow|sqrt|log\w*|exp|floor|ceil|sign|[sehrw]ma|rsi|atr|change|cross\w*|highest\w*|lowest\w*)$/.test(method[1])))return collection(receiver.collection+'.'+method[1],c,function(i,nm,d){return i===0?receiver:a(i-1,nm,d);});
       }

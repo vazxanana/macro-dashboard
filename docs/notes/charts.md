@@ -2422,6 +2422,26 @@ number as the entry direction 19; `time()` with "W" or a loose session about 40;
 - **Left**: scripts that import a library nobody added (still the main cause), scripts that stop themselves (wrong timeframe or
   market), text cut off or damaged in the collection. Tests: `tests/pine-real-scripts.test.cjs`.
 
+**Part 23: the open-source libraries, and what else stopped real scripts** (25 Dec 2026, owner: "Add the libraries", then "keep doing the
+same till reach 99.9%"; owner decision 77). Measured again on the 7,075 published scripts of part 22.
+- **Libraries**: `pine-lib/` holds 631 libraries under the Mozilla Public License 2.0, unchanged (never edit them; `pine-lib/README.md`).
+  `assets/pine-shelf.js` (`PineShelf`) fetches the list once and a library only when a script imports it; the Check, Save, the chart, the
+  tester and Astraea wait for it. The result names the libraries used. A script watched by the site may carry 400,000 characters of
+  libraries, 40 of them.
+- **Our own versions** of four libraries nobody put in the collection, written from what scripts pass to them and read back
+  (`enhanced_ta` with `ta`, `arraymethods`, `_matrix`, the first `DebugConsole`): their finer rules, such as the sticky bands, may differ.
+- **Now accepted** (open mode): text over several lines, long names, `method` and `switch` as names, several imports on a line, `for var`,
+  `? :` over lines, a library's own top-level values inside its functions, a function and a method of one name, a method on a typed na, a
+  script's own `push` beside the built-in one, `pvi` / `nvi` in version 4.
+- **Faster**: plain calls, name look-up, arithmetic and `break` / `continue` cost less; `BUDGET` is unchanged.
+- **Result**: 6,732 of the 7,075 run on an hourly crypto chart (95.2 %; 89 % after part 22, 82 % before it), and 71 more run on the chart they
+  ask for, mostly daily (6,803, 96.2 %). Of the 343 that stop on the hourly chart, 126 miss a library, 56 are too slow for the check's
+  12 seconds, 71 want another chart and 90 stop for reasons of their own.
+- **Left**: libraries whose source is not in the collection, scripts that stop themselves (they want a daily chart, another market, a typed
+  'agree', open interest), scripts too slow for a page, and scripts written for an older version of a library. 99.9 % on one chart is
+  therefore out of reach; a script never gets made-up data to get past its own stop.
+- Tests: `tests/pine-shelf.test.cjs`; browser: `scripts/audit/pine-shelf.cjs`.
+
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
 - **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).
