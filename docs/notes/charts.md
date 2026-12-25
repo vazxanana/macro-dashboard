@@ -2491,3 +2491,5 @@ Owner: "add the other futures like mnq mgc es etc". The Futures group had NQ and
   fired on this device are listed among them. A line's own alert has no end date. A price level is written there only when a device takes notifications, because only then does the site watch it.
 - **Keyboard and screen reader**: a link at the top goes to the chart, the page has a heading, the toolbar is a toolbar inside the header, and several contrasts were raised.
 - Checks: `scripts/audit/charts-pro-lists-select-undo.cjs`, `tests/push.test.mjs`, `tests/cp-latest-reorder.test.mjs`. Not tried on a real phone.
+
+- ES, YM and RTY use the symbols the ICT desk reads. SI, HG, CL and NG could not be read before the deploy (the feed refuses the build machine); checked on the live site on 25 Dec 2026, all four answer.

@@ -1610,3 +1610,15 @@ Owner: "make it load faster on the pc". Measured as a member who is already sign
 - **Obsidian first**: on `#obsidian` its trades are asked for as the page starts (`msObsAsk`), and Home's, the Council's and the hidden charts' files wait for `window.msQuiet`: the first list on screen (`ms:desk-shown`), another view
   opened, or 2.5 seconds.
 - Test: `tests/desk-load.test.mjs`, `tests/obsidian-trades-only.test.mjs`.
+
+## Obsidian X took the council's place (25 Dec 2026)
+Owner: "nice, council will be replaced by Obsidian X" (item 75; the demo account: `docs/notes/equinox-live.md`).
+- The Council left every menu. The Obsidian entry reads "Obsidian X" for an account with that switch, "Obsidian" with the Original and V3 only.
+- `#council`, `#council/overview`, `#council/trades` and `#council/calendar` open Obsidian (Home without it). **The owner keeps** `#council/week` (the
+  week and "Decisions waiting") and `#council/systems`, from there the old trades too; X's strategy log links to it.
+- Home reads X for the owner and members with X (`window.msObsX`): `desk-new.json` (the gold rules) and `v3-new.json`, a shared trade once, from 24 Dec 2026,
+  before costs. One of the two files missing = "could not be loaded", never half a list. X's timed trades are on its page only. A member with
+  Obsidian and without X keeps the Original's figures (`obsidian/home.json`).
+- A member without Obsidian no longer sees a system's results on Home: their own parts stay (accounts, journal, week ahead). Nobody gained access.
+- The council's bots keep running: health, the digest, alerts, the Macro desk and the ICT desk use them.
+- Checks: `scripts/obsidian-x-browser.cjs` (phone and laptop, owner and members), `tests/home-obsidian.test.mjs`.

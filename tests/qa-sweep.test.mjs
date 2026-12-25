@@ -479,7 +479,7 @@ test('Home strip says "before costs" and the week pane\'s tiles say "after costs
   assert.match(deskHtml, /`\$\{S\.n\} system trade\$\{S\.n === 1 \? '' : 's'\}, before costs\$\{S\.on/, 'Home Today / week / month sublines name their basis');
   assert.match(deskHtml, /'This week': 'Closed since Monday, in R, before costs \(the This week pane counts after costs\)'/);
   for (const l of ['ICT desk A-setups', 'Shadow book']) assert.match(deskHtml, new RegExp(`tile\\('${l}, after costs',`), l);
-  assert.match(deskHtml, /tile\(ob \? 'Older council systems, after costs' : 'Live book, after costs',/); assert.match(deskHtml, /tile\('Obsidian, before costs',/);   // 23 Dec 2026
+  assert.match(deskHtml, /tile\(ob \? 'Older council systems, after costs' : 'Live book, after costs',/); assert.match(deskHtml, /tile\('Obsidian X, before costs',/);   // 23 Dec 2026
   assert.doesNotMatch(deskHtml, /tile\('[^']*, net',/, 'a week tile said only "net"');
   assert.match(deskHtml, /wl\(t1\) \+ ' · before costs ' \+ fR\(t1\.R\)/, 'the gross figure under the live book is "before costs"');
 });
@@ -721,7 +721,7 @@ test('simple phone view 2: Charts puts the rarely used rows behind "More", and a
 test('simple phone view 2: the smoke test checks what each view leads with on the phone', () => {
   const smoke = src('scripts/audit/smoke.cjs');
   for (const t of ['Trades does not lead with the forward record', '"Which systems trade live" is not first', 'This week does not lead with its sentence']) assert.ok(smoke.includes(t), t);
-  assert.match(smoke, /const INNER = \{ '\/market-structure\.html': \['#council\/overview'/);   // #charts opens X Charts since 5 Dec 2026
+  assert.match(smoke, /const INNER = \{ '\/market-structure\.html': \['#council\/week', '#council\/overview'/);   // #charts opens X Charts since 5 Dec 2026
 });
 
 // ---- Open items of the 11 Nov sweep, done 12 Nov 2026 (branch desk-open-qa) ----

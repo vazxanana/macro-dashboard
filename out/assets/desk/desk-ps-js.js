@@ -90,7 +90,7 @@
     var S = stopped();
     // 6 Dec 2026 (round 12): when Home's figures are Obsidian's forward record (#ms-obs-js), the phone says so too; it called them
     // "the council's own systems" while the laptop hero, on the same figures, said Obsidian
-    set('ps-a', a.head); set('ps-a-s', a.sub + '<span class="ps-a-f">' + (window.MS_OBS_CLOSED ? 'Obsidian\'s forward paper record, before costs.' : S.cob ? 'Forward paper record of the council\'s own systems, before costs: no new trade since ' + S.cob + ', when the council moved to the Obsidian desk.' : 'Forward paper record, main systems, before costs.') + '</span>');
+    set('ps-a', a.head); set('ps-a-s', a.sub + '<span class="ps-a-f">' + (window.MS_OBS_CLOSED ? 'Obsidian' + ((window.MS_PERMS || {}).obsidianX ? ' X' : '') + '\'s forward paper record, before costs.' : S.cob ? 'Forward paper record of the council\'s own systems, before costs: no new trade since ' + S.cob + ', when the council moved to the Obsidian desk.' : 'Forward paper record, main systems, before costs.') + '</span>');
     var W = T.W, M = T.M; if (W && M) set('ps-s-today', 'week ' + rT(W.R) + ' · month ' + rT(M.R));
     sums();
   }

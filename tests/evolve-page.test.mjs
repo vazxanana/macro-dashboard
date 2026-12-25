@@ -44,7 +44,7 @@ test('the page: figures in words, names escaped, no empty promise of a verdict',
   S.running = [{ ...skip, idea: '<img src=x>', start: NOW / 1000, at: new Date(NOW).toISOString(), suggestedBy: { n: 20, mean: -0.4 } }]; S.champion = { v: '1.1', skips: [skip] };
   const h2 = P.page({ S, T: [{ t: NOW / 1000, market: 'xau', side: 'buy', rule: '<b>', session: 'asia' }], logged: 1, C: { canWrite: true, on: true } }, {}, NOW);
   assert.doesNotMatch(h2, /<img|<b>,/); assert.match(h2, /data-ev="back"/); assert.match(h2, /No verdict before 17 Jan/); assert.doesNotMatch(h2, /undefined|NaN/);
-  assert.match(P.page({ S, T: [], logged: 1, C: { canWrite: true, on: true, back: '1.1' } }, {}, NOW), /already trades the desk as it was/);
+  assert.match(P.page({ S, T: [], logged: 1, C: { canWrite: true, on: true, back: '1.1' } }, {}, NOW), /Going back\. The history updates at the next check/);
   assert.match(P.status({ ...S0(), on: false }, NOW), /^Paused\./); assert.match(P.status({ ...S0(), at: new Date(NOW - 9 * 3600e3).toISOString() }, NOW), /something is holding it up/);
   assert.deepEqual(P.months(Date.UTC(2027, 0, 5)), ['2027-01', '2026-12']);
 });

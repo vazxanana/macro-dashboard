@@ -22,13 +22,13 @@
   function loop(S, logged) {
     var died = S.graveyard.filter(function (g) { return g.from !== 'study'; }).length, tried = 0, k; for (k in S.learn) tried += S.learn[k].tried || 0;
     var N = [['Log', logged, 'trades with the market around them'], ['Suggest', S.running.length + tried, 'ideas from where it loses'], ['Test', S.running.length, 'of ' + S.limits.slots + ' places, on new trades only'],
-      ['Pass', S.versions.filter(function (v) { return v.test; }).length, died ? many(died, 'idea') + ' buried on the way' : 'none has been read yet'], ['In force', S.champion.v, 'on the council’s demo account']];
+      ['Pass', S.versions.filter(function (v) { return v.test; }).length, died ? many(died, 'idea') + ' buried on the way' : 'none has been read yet'], ['In force', S.champion.v, 'on paper: the demo account follows Obsidian X']];
     return '<ol class="ev-loop' + (S.on === false ? ' ev-off' : '') + '">' + N.map(function (n, i) { return '<li><b>' + esc(n[1]) + '</b><span>' + n[0] + '</span><small>' + esc(n[2]) + '</small></li>'; }).join('') + '</ol><p class="ev-back"><span>Every new result goes back into the log</span></p>';
   }
   function status(S, now) {
     if (S.on === false) return 'Paused. Nothing is suggested, tested or left out. The log goes on.';
     var late = now - Date.parse(S.at) > 3 * 3600e3;
-    return (S.champion.skips.length ? 'Version ' + S.champion.v + ' leaves out ' + many(S.champion.skips.length, 'kind') + ' of trade on demo.' : 'The desk trades every rule as it is.') + ' ' + (S.running.length ? many(S.running.length, 'idea') + ' being tested.' : 'No idea is being tested.') + ' Checked ' + ago(S.at, now) + (late ? '. It should check about every 35 minutes, so something is holding it up' : '') + '.';
+    return (S.champion.skips.length ? 'Version ' + S.champion.v + ' leaves out ' + many(S.champion.skips.length, 'kind') + ' of trade, on paper.' : 'The desk trades every rule as it is.') + ' ' + (S.running.length ? many(S.running.length, 'idea') + ' being tested.' : 'No idea is being tested.') + ' Checked ' + ago(S.at, now) + (late ? '. It should check about every 35 minutes, so something is holding it up' : '') + '.';
   }
   function tests(S, now) {
     if (!S.running.length) return '<p class="ev-none">' + (S.on === false ? 'Paused: no test runs.' : 'No idea is bad enough and common enough to test right now. It looks again at each check.') + '</p>';
@@ -40,9 +40,9 @@
   }
   function versions(S, C) {
     var L = S.versions.slice().reverse(), can = S.champion.skips.length > 0, waiting = C && C.back === S.champion.v && can;
-    return '<ol class="ev-vers">' + L.map(function (v) { var on = v.state === 'in force', t = v.test; return '<li' + (on ? ' class="on"' : '') + '><b>' + esc(v.v) + '</b><div><p>' + esc(cap(v.change)) + '</p><small>' + day(v.at) + (on ? ', in force on demo' : ', kept for rollback') +
+    return '<ol class="ev-vers">' + L.map(function (v) { var on = v.state === 'in force', t = v.test; return '<li' + (on ? ' class="on"' : '') + '><b>' + esc(v.v) + '</b><div><p>' + esc(cap(v.change)) + '</p><small>' + day(v.at) + (on ? ', in force on paper' : ', kept for rollback') +
       (t ? '. Saved ' + num(t.saved) + 'R a trade over ' + t.n + ' new trades, t ' + num(t.t, 1).replace('+', '') : '') + '</small></div></li>'; }).join('') + '</ol>' +
-      (waiting ? '<p class="ev-none" role="status">Going back: the demo account already trades the desk as it was. The history updates at the ' + (S.on === false ? 'first check after you resume' : 'next check') + '.</p>' : can ? '<button type="button" class="ms-tbtn" data-ev="back">Go back one version</button>' : '<p class="ev-none">Nothing to go back to yet. The first version that passes will show here with a button to undo it.</p>');
+      (waiting ? '<p class="ev-none" role="status">Going back. The history updates at the ' + (S.on === false ? 'first check after you resume' : 'next check') + '.</p>' : can ? '<button type="button" class="ms-tbtn" data-ev="back">Go back one version</button>' : '<p class="ev-none">Nothing to go back to yet. The first version that passes will show here with a button to undo it.</p>');
   }
   // ── where the money goes: mean result a trade by group, on one shared scale ──
   function money(S, mk) {
@@ -110,7 +110,7 @@
     if (b.dataset.evMk) { ui.mk = b.dataset.evMk; draw(); return; }
     var k = b.dataset.ev; if (k === 'more') { ui.all = true; draw(); } else if (k === 'retry') refresh(); else if (k === 'resume') save({ on: true }, b);
     else if (k === 'pause') save({ on: false }, b);
-    else if (k === 'back') ask({ title: 'Go back one version?', text: 'The demo account trades the kind of trade version ' + D.S.champion.v + ' leaves out again. The idea goes to the graveyard and is not tried again.', ok: 'Go back' }).then(function (y) { if (y) save({ back: D.S.champion.v }, b); }); }
+    else if (k === 'back') ask({ title: 'Go back one version?', text: 'The kind of trade version ' + D.S.champion.v + ' leaves out counts again. The idea goes to the graveyard and is not tried again.', ok: 'Go back' }).then(function (y) { if (y) save({ back: D.S.champion.v }, b); }); }
   root.renderEvolve = function (el) { if (el !== host) { host = el; host.addEventListener('click', click); }
     refresh(); clearInterval(timer); timer = setInterval(function () { if (host && !host.hidden && host.getClientRects().length && !document.hidden) refresh(); }, 120000); };
   root.MS_EVOLVE = { page: page, status: status, months: months };

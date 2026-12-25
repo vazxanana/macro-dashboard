@@ -555,10 +555,11 @@
   // out of X. A line with a record opens it; X itself still reads the Original's, V3's and True Obsidian's paper trades. Versions only, never a rule.
   const X_LOG = [
     ['Obsidian X','Now','The one strategy on this page. Six markets removed on 25 Dec 2026.'],
+    ['The council','Replaced 25 Dec 2026','X took its place on this site and on its demo account. Its trades and systems are kept as a record.','../council/systems'],
     ['Original','Feeds X','Paper record still running. Its gold trades count in X.','original'],
     ['Obsidian V3','Feeds X','Gold and Nasdaq 100, one position at a time, history since 1 Jan 2021. Paper record still running. Its trades count in X.','v3'],
     ['True Obsidian (V5)','Feeds X','28-rule replay through 23 Dec 2026. Four of its rules count in X.','v5'],
-    ['Evolution','Off this page','How the Original tests changes to itself. Demo only.','evolve'],
+    ['Evolution','Off this page','How the Original tests changes to itself. On paper: the demo account follows X.','evolve'],
     ['Obsidian V4','Archived 24 Dec 2026','Six markets, seven rules, replay 1 Jan 2024 to 30 Oct 2026: +1.25% a month compounded, 25 of 34 months positive.'],
     ['Obsidian V2','Archived 24 Dec 2026','Gold and Nasdaq 100, replay 1 Jan 2021 to 18 Dec 2026. V3 replaced it.'],
   ];
@@ -566,7 +567,7 @@
     const cut=X_OFF.map(m=>[m,(S.removed||[]).filter(r=>r.market===m)]).filter(([,l])=>l.length);
     return '<details class="mo-sop-more" data-x-log'+(S.logOpen?' open':'')+'><summary>Strategy log</summary>'+
       '<div class="ct-tw"><table class="ct-t ov-log" aria-label="Strategy log"><thead><tr><th>Strategy</th><th>Status</th><th>Record</th></tr></thead><tbody>'+
-      X_LOG.map(([name,status,text,to])=>'<tr><td><b>'+esc(name)+'</b></td><td>'+esc(status)+'</td><td>'+esc(text)+(to?' <a class="mo-sop-b" href="#obsidian/'+to+'" aria-label="Open the record of '+esc(name)+'">Open record</a>':'')+'</td></tr>').join('')+'</tbody></table></div>'+
+      X_LOG.map(([name,status,text,to])=>'<tr><td><b>'+esc(name)+'</b></td><td>'+esc(status)+'</td><td>'+esc(text)+(to?' <a class="mo-sop-b" href="#'+(to.indexOf('../')?'obsidian/'+to:to.slice(3))+'" aria-label="Open the record of '+esc(name)+'">Open record</a>':'')+'</td></tr>').join('')+'</tbody></table></div>'+
       (cut.length?'<p class="ms-note"><b>Markets removed from X on 25 Dec 2026</b> · replay trades through 23 Dec 2026, no longer counted above.</p><div class="ct-tw"><table class="ct-t ov-log" aria-label="Markets removed from Obsidian X"><thead><tr><th>Market</th><th>Trades</th><th>Result, summed</th></tr></thead><tbody>'+
         cut.map(([m,l])=>{const n=l.reduce((a,r)=>a+r.net,0);return '<tr><td><b>'+esc(SOP.ALL[m].name)+'</b><small>'+esc([...new Set(l.map(r=>r.rule))].join(', '))+'</small></td><td>'+fN(l.length)+' · '+l.filter(r=>r.net>0).length+' in profit</td><td class="'+(n>=0?'pos':'neg')+'">'+pct4(n)+'</td></tr>';}).join('')+'</tbody></table></div>':'')+'</details>';
   }
@@ -611,7 +612,7 @@
       controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-evolve" aria-controls="v-obsidian-evolve">Evolution</button>');
       evolve = document.createElement('section');
       evolve.id = 'v-obsidian-evolve'; evolve.hidden = true; evolve.setAttribute('role','tabpanel'); evolve.setAttribute('aria-labelledby','ov-evolve');
-      evolve.innerHTML = '<div class="v-head cx-head"><div><h1 class="h-head">Evolution <span class="mo-tag">Demo only</span></h1><p class="ms-note">How the original Obsidian tests changes to itself. It can only leave trades out. Stops, real money and members’ accounts are out of its reach.</p></div></div><div class="ev-body"><p class="ms-note">Loading…</p></div>';
+      evolve.innerHTML = '<div class="v-head cx-head"><div><h1 class="h-head">Evolution <span class="mo-tag">Paper only</span></h1><p class="ms-note">How the original Obsidian tests changes to itself. It can only leave trades out. Stops, real money and members’ accounts are out of its reach.</p></div></div><div class="ev-body"><p class="ms-note">Loading…</p></div>';
       panels.push(evolve);
     }
     // a member with the X switch: X is a third list beside the other two, and the one that opens first
