@@ -5,6 +5,8 @@ const cutM=['usdchf','spx500','eurusd','gbpusd','usdcad','audusd'],keep=['xau','
 for(let i=0;i<360;i++){const t=Date.UTC(2025,0,2,12)/1000+i*2*86400,off=i%4===3;records.push({id:'x-'+i,market:off?cutM[(i>>2)%6]:keep[i%2],rule:off?'Cut rule':'Kept rule',side:1,t,endT:t+3600,entry:2000,exit:2010,initialStop:1990,net:off?-5:i%5?0.4:-0.5,weight:.5,overlay:false});}
 const trade={id:'o1',kind:'g1',market:'xau',side:1,t:Date.UTC(2026,11,15,12)/1000,entry:2000,stop:1990,r0:10,target:2020,exit:2020,status:'tp',R:2,endT:Date.UTC(2026,11,15,13)/1000,src:'replay',marks:[],log:[]};
 const pick={rule:'Secret pick',market:'xau',t:Date.UTC(2026,11,24,12)/1000,side:1,entry:2000,weight:100,id:'true-xau-1-Secret',sourceTrue:true,status:'open',exit:null,endT:null,net:null,floatPct:.1};
+// order flow: buyers in every hour but those of a third of the days, so both sides exist; every trade here is a buy
+const asked=[],fs0=Date.UTC(2025,0,1)/1000,fn=760*288,fb=Buffer.alloc(Math.ceil(fn/4));for(let i=0;i<fn;i++)fb[i>>2]|=(Math.floor(i/288)%3?1:2)<<(2*(i&3));const flow={v:1,start:fs0,n:fn,codes:fb.toString('base64')};
 const server=role=>http.createServer((q,r)=>{const u=new URL(q.url,'http://x'),p=u.pathname,send=(b,t='application/json',c=200)=>{r.writeHead(c,{'content-type':t,'cache-control':'no-store'});r.end(typeof b==='string'||Buffer.isBuffer(b)?b:JSON.stringify(b));},at=new Date().toISOString();
   if(p==='/api/me')return send({signedIn:true,user:role==='owner'?'owner':'m',account:role==='owner'?{u:'owner',name:'Owner',role:'owner'}:{u:'m',name:'M',role:'viewer',perms:{desks:true,charts:true,obsidian:true,...(role==='memberx'?{obsidianX:true}:{})}}});
   if(p==='/api/evolve'&&role==='owner'){const k=u.searchParams.get('portfolio');if(u.searchParams.get('chart'))return send({candles:zlib.gzipSync(JSON.stringify(Array.from({length:90},(_,i)=>[i,2000,2004,1996,2001]))).toString('base64')});return send(k==='true-picks'?{at,records:[]}:k?{intradayDD:9,records:k==='x'?records:records.slice(0,20)}:{settings:{on:true},canWrite:false});}
@@ -12,6 +14,7 @@ const server=role=>http.createServer((q,r)=>{const u=new URL(q.url,'http://x'),p
   if(role==='memberx'){const cut=f=>send(O.cut(Buffer.from(JSON.stringify(f)),'k')),q1=u.searchParams.get('portfolio');
     if(p==='/api/evolve'&&['x','true-picks'].includes(q1)){if(u.searchParams.get('chart'))return send({candles:zlib.gzipSync(JSON.stringify(Array.from({length:90},(_,i)=>[i,2000,2004,1996,2001]))).toString('base64')});return send({at,trades:true,records:q1==='x'?O.xTrades(records,'k',true):O.xTrades([pick],'k')});}
     if(p==='/cdata/obsidian/v3-new.json')return cut({v:3,at,records:[{...trade,id:'v1',kind:'obsidian-g1',label:'Secret rule'}]});if(/^\/cdata\/obsidian\/desk(-new)?\.json$/.test(p))return cut({at,records:[{...trade,kind:'obsidian-g1',label:'Secret rule'}]});}
+  if(p==='/cdata/obsidian/flow.json'){asked.push(role);return role==='owner'?send(flow):send({error:'not found'},undefined,404);}
   if(p==='/cdata/obsidian/v3-new.json')return send({v:3,at,records:[{...trade,id:'v1'}]});if(p==='/cdata/obsidian/desk-new.json')return send({at,records:[trade]});if(p==='/cdata/obsidian/desk.json')return send({at,records:[trade]});
   if(p==='/md/bars'){const S=({'5m':300,'15m':900})[u.searchParams.get('tf')]||3600,to=+u.searchParams.get('to')||Date.UTC(2026,11,15,18)/1000,n=300;return send({bars:Array.from({length:n},(_,i)=>({time:Math.floor(to/S)*S-(n-1-i)*S,open:2000,high:2004,low:1996,close:2001}))});}
   if(/^\/(api|cdata|md)\//.test(p))return send({error:'off'},undefined,404);
@@ -29,7 +32,7 @@ const chartOpens=async(p,view)=>{const dot=p.locator(view+' .dl-card .dl-dot:not
   if(role==='member'){await p.locator('#ov-tabs').waitFor();assert.deepEqual(await p.locator('#ov-tabs button').allInnerTexts(),['Original','Obsidian V3']);assert.equal(await p.locator('#v-obsidianx,#ov-back,[data-x-log]').count(),0);await chartOpens(p,'#ov-desk');}
   else if(role==='memberx'){   // Obsidian X beside the other two, open first, trades only
     const x=p.locator('#v-obsidianx');await x.locator('.mo-sop-tiles').waitFor();assert.deepEqual(await p.locator('#ov-tabs button').allInnerTexts(),['Original','Obsidian V3','Obsidian X']);assert.equal(await p.locator('#ov-x').getAttribute('aria-selected'),'true');assert.equal(await shown('#ov-tabs'),true);
-    await x.locator('[data-dk="open"] li button').waitFor();await chartOpens(p,'#v-obsidianx');
+    await x.locator('[data-dk="open"] li button').waitFor();assert.equal(await x.locator('.ov-flow').count(),0);assert.ok(!asked.includes('memberx'));await chartOpens(p,'#v-obsidianx');
     assert.equal(await p.locator('#v-obsidianx [data-dk-kind-sel],#v-obsidianx [data-x-log],#v-obsidianx [data-dk-log],#ov-back,#ov-v5,#ov-evolve').count(),0);
     assert.doesNotMatch(await x.innerText(),/(Kept|Cut|Secret) rule|Secret|Original gold|Original ·|counted once|True|ORB|overlay|undefined|NaN/);assert.match(await x.locator('[data-dk-mk="all"]').innerText(),/\(270\)/);
     await x.locator('[data-dk="open"] li button').click();const d=p.locator('#v-obsidianx dialog[open]').last();await d.waitFor();assert.doesNotMatch(await d.innerText(),/Secret|True|undefined|NaN/);await p.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(q=>q.close()));
@@ -44,6 +47,11 @@ const chartOpens=async(p,view)=>{const dot=p.locator(view+' .dl-card .dl-dot:not
     const days=new Map();for(const r of records)if(!cutM.includes(r.market)){const d=new Date(r.endT*1000).toISOString().slice(0,10);days.set(d,(days.get(d)||0)+r.net);}
     let e=1,top=1,dd=0;for(const d of [...days.keys()].sort()){e*=1+days.get(d)/100;top=Math.max(top,e);dd=Math.max(dd,1-e/top);}
     const tiles=await x.locator('.mo-sop-tiles').innerText();assert.ok(tiles.includes('+'+((e-1)*100).toFixed(2)+'%'),tiles);assert.ok(tiles.includes((dd*100).toFixed(2)+'%'),tiles);
+    const gold=records.filter(r=>r.market==='xau'),wf=gold.filter(r=>Math.floor((r.t-fs0)/86400)%3).length,fb2=k=>x.locator('[data-x-flow="'+k+'"]');
+    await fb2('with').waitFor();assert.match(await fb2('with').innerText(),new RegExp('\\('+wf+'\\)'));assert.match(await fb2('against').innerText(),new RegExp('\\('+(gold.length-wf)+'\\)'));
+    await fb2('with').click();assert.equal(await fb2('with').getAttribute('aria-pressed'),'true');assert.ok((await x.locator('.mo-sop-tiles').innerText()).replace(/\s+/g,' ').includes(String(wf)));assert.doesNotMatch(await x.locator('[data-dk="trades"] tbody').last().innerText().catch(()=>''),/against the flow/);
+    if(process.env.SHOTS)await x.locator('.ov-flow').screenshot({path:process.env.SHOTS+'/flow-'+w+'.png'});if(w<700)assert.ok((await fb2('all').boundingBox()).height>=44,'tap size');assert.ok(await x.locator('.ov-flow .ct-tw').evaluate(n=>n.scrollWidth<=n.clientWidth+1),'the whole table shows');
+    await fb2('all').click();assert.equal(await x.locator('.mo-sop-tiles').innerText(),tiles,'every trade again: the same figures');
     const log=x.locator('[data-x-log]');await log.locator('summary').click();const text=await log.innerText();for(const n of ['Obsidian X','Original','Obsidian V3','True Obsidian (V5)','Evolution','Obsidian V4','Obsidian V2','USD/CHF','S&P 500','EUR/USD','GBP/USD','USD/CAD','AUD/USD'])assert.ok(text.includes(n),n);
     assert.match(text,/15 · 0 in profit/);if(process.env.SHOTS)await log.screenshot({path:process.env.SHOTS+'/log-'+w+'.png'});
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no sideways scroll');

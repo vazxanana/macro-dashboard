@@ -145,11 +145,13 @@
         if(held[path]===t && S.sources?.[key])return S.sources[key];
         const j=JSON.parse(t); held[path]=t; return j;
       };
-      const [original,v3,picks]=await Promise.allSettled([
+      const [original,v3,picks,flow]=await Promise.allSettled([
         k==='obsidianx'?get('obsidian/desk-new.json','original'):null,
         k==='obsidianx'?get('obsidian/v3-new.json','v3'):null,
-        fetch('/api/evolve?portfolio=true-picks',{cache:'no-store'}).then(r=>r.ok?r.json():null)
+        fetch('/api/evolve?portfolio=true-picks',{cache:'no-store'}).then(r=>r.ok?r.json():null),
+        k==='obsidianx' && document.documentElement.dataset.role==='owner'?root.msData.text('obsidian/flow.json',{fresh:15000}):null
       ]);
+      if(flow.value && flow.value!==S.flowText){ const F=flowRead(JSON.parse(flow.value)); if(F){S.flowText=flow.value; S.flowData=F;} }
       const previous=S.sources||{}, sources={}, unavailable=[];
       for(const [key,result] of Object.entries({original,v3,picks})){
         if(k==='obsidian5' && key!=='picks')continue;
@@ -167,7 +169,7 @@
       const last=S.rows.reduce((m,r)=>r.day>m?r.day:m,'').slice(0,7);
       S.gold=feed; S.goldError=unavailable.join(', ');
       // the page is drawn again for news only; the readings' own times are written each time
-      const sign=JSON.stringify([feed.open,feed.closed.length,feed.closed.reduce((m,r)=>Math.max(m,r.endT),0),feed.closed.reduce((a,r)=>a+(r.net||0),0),S.goldError,sources.picks?.paused,sources.picks?.missing]);
+      const sign=JSON.stringify([feed.open,feed.closed.length,feed.closed.reduce((m,r)=>Math.max(m,r.endT),0),feed.closed.reduce((a,r)=>a+(r.net||0),0),S.goldError,sources.picks?.paused,sources.picks?.missing,S.flowData?.n]);
       same=!force && sign===S.sign; S.sign=sign;
       if(k==='obsidianx'){
         S.rows=S.archive.concat(feed.closed).sort((a,b)=>b.endT-a.endT || b.t-a.t);
@@ -204,8 +206,8 @@
     if(S.trades)text.splice(0,text.length,S.goldError?'Some paper trades could not be read. They are asked for again every minute.':'Last reading '+stamp(original));
     on.textContent=text.join(' · ');
     const cards=(S.gold?.open||[]).map(r=>r.sourceTrue?
-      '<li><button type="button" class="mo-sop-b" data-dk-chart="'+esc(r.id)+'">'+(r.rule?esc(r.rule)+' · ':'')+esc(nm(r))+' · '+word(r.side)+' at '+price4(r,r.entry)+' · '+utc(r.t)+' · '+pct4(r.floatPct)+'</button></li>':
-      openCard({...r,label:r.rule+(r.shared?' · shared with Original':''),src:null,tradesOnly:S.trades},k));
+      '<li><button type="button" class="mo-sop-b" data-dk-chart="'+esc(r.id)+'">'+(r.rule?esc(r.rule)+' · ':'')+esc(nm(r))+(isX?flowTag(S.flowData,r):'')+' · '+word(r.side)+' at '+price4(r,r.entry)+' · '+utc(r.t)+' · '+pct4(r.floatPct)+'</button></li>':
+      openCard({...r,label:r.rule+(r.shared?' · shared with Original':'')+(isX?flowTag(S.flowData,r):''),src:null,tradesOnly:S.trades},k));
     if(!isX)for(const r of (S.gold?.closed||[]).slice().reverse().slice(0,10)){
       cards.push('<li><button type="button" class="mo-sop-b" data-dk-chart="'+esc(r.id)+'">'+esc(r.rule)+' · '+utc(r.endT)+' · '+pct4(r.net)+'</button></li>');
     }
@@ -380,6 +382,8 @@
   document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('[data-dk-chart][role="button"]')) { e.preventDefault(); e.target.click(); } });
   document.addEventListener('click', function (e) {
     if(e.target.closest?.('[data-x-refresh]')){syncGold(true);return;}
+    const fl=e.target.closest?.('[data-x-flow]');
+    if(fl){ const S=st('obsidianx'), k=fl.getAttribute('data-x-flow'); rememberVisibleHistory('obsidianx'); S.flow=k; S.calDay=null; S.all=false; draw('obsidianx'); $('v-obsidianx').querySelector('[data-x-flow="'+k+'"]')?.focus(); return; }
     var b = e.target && e.target.closest ? e.target.closest('[data-cal-m], [data-cal-day], [data-ov-clear], [data-dk-log], [data-dk-chart], [data-dk-kind], [data-dk-mk], [data-dk-src], [data-dk-run], [data-dk-costs], [data-dk-all]') : null; if (!b) return; var k = deskOf(b); if (!k) return; var S = st(k);
     if (b.hasAttribute('data-cal-m')) { if (b.getAttribute('data-cal-m')) { S.calM = b.getAttribute('data-cal-m'); S.calDay = null; if (isPaper(k)) { rememberVisibleHistory(k); S.all = false; } draw(k); } return; }
     if (b.hasAttribute('data-cal-day') || (isPaper(k) && b.hasAttribute('data-ov-clear'))) {
@@ -486,7 +490,8 @@
     const x=version==='X', v5=version===5 || x;
     const title=x?'Obsidian X':version===5?'True Obsidian':'Obsidian V'+version;
     const byMarket=S.rows.filter(r=>S.mk==='all'||r.market===S.mk);
-    const list=byMarket.filter(r=>S.kind==='all'||r.rule===S.kind||(x ? (S.kind==='@gold'?r.overlay:S.kind==='@true'?r.sourceTrue:S.kind==='@v3'?r.v3:S.kind==='@originalGold'?r.originalGold:S.kind==='@base'&&!r.originalGold&&!r.overlay&&!r.orb&&!r.sourceTrue&&!r.v3) : v5 && (S.kind==='@v3'?r.v3:S.kind==='@v5'&&!r.v3)));
+    const every=byMarket.filter(r=>S.kind==='all'||r.rule===S.kind||(x ? (S.kind==='@gold'?r.overlay:S.kind==='@true'?r.sourceTrue:S.kind==='@v3'?r.v3:S.kind==='@originalGold'?r.originalGold:S.kind==='@base'&&!r.originalGold&&!r.overlay&&!r.orb&&!r.sourceTrue&&!r.v3) : v5 && (S.kind==='@v3'?r.v3:S.kind==='@v5'&&!r.v3)));
+    const flowOn=x && S.flowData && (S.flow==='with' || S.flow==='against') && every.some(r=>flowOf(S.flowData,r)===S.flow), list=flowOn?every.filter(r=>flowOf(S.flowData,r)===S.flow):every;
     const rules=v5 && !S.trades ? '<label>Rule <select class="mo-sop-b" data-dk-kind-sel><option value="all">Every rule</option>'+
       (x ? [['@base','Improved Portfolio B'],['@gold','Gold overlay'],['@true','True Obsidian picks'],['@v3','Full Obsidian V3'],['@originalGold','Original gold']] : [['@v5','V5 rules'],['@v3','V3 rules']]).filter(([id])=>byMarket.some(r=>x ? (id==='@true'?r.sourceTrue:id==='@v3'?r.v3:id==='@originalGold'?r.originalGold:!r.originalGold && !r.v3 && !r.sourceTrue && !r.orb && r.overlay===(id==='@gold')) : !!r.v3===(id==='@v3'))).map(([id,label])=>'<option value="'+id+'"'+(S.kind===id?' selected':'')+'>'+label+'</option>').join('')+
       [...new Set(byMarket.map(r=>r.rule))].sort().map(rule=>'<option'+(S.kind===rule?' selected':'')+'>'+esc(rule)+'</option>').join('')+'</select></label>' : '';
@@ -499,7 +504,7 @@
     const tile=(label,value,sub,cls='')=>'<div class="mo-sop-tile"><small>'+label+'</small><b class="'+cls+'">'+value+'</b><span>'+sub+'</span></div>';
     const market=(m,label,n)=>'<button type="button" class="mo-sop-b" data-dk-mk="'+esc(m)+'" aria-pressed="'+(S.mk===m)+'">'+esc(label)+' ('+fN(n)+')</button>';
     const markets=[...new Set(S.rows.map(r=>r.market))];
-    const row=r=>'<tr><td class="mo-c-time"><span class="mo-when">'+utc(r.t)+'</span><small>'+esc(nm(r))+(v5 && r.rule?' · '+esc(r.rule):'')+'</small></td>'+
+    const row=r=>'<tr><td class="mo-c-time"><span class="mo-when">'+utc(r.t)+'</span><small>'+esc(nm(r))+(v5 && r.rule?' · '+esc(r.rule):'')+(x?flowTag(S.flowData,r):'')+'</small></td>'+
       '<td class="mo-c-side"><span class="chip '+word(r.side)+'">'+word(r.side)+'</span> <small class="mo-sop-src">'+(r.shared && !S.trades?'V3 + Original · counted once':r.paperGold?'paper':'replay')+'</small></td>'+
       '<td class="n" data-l="Entry">'+price4(r,r.entry)+(r.adds || []).map(e=>'<small>+50% at '+price4(r,e.entry)+'</small>').join('')+'</td><td class="n" data-l="Exit">'+price4(r,r.exit)+'</td><td class="n" data-l="Allocation">'+r.weight.toFixed(r.orb?3:2)+'%'+(r.sourceTrue?'<small>Exposure</small>':'')+(r.adds?.length?x?'<small>Add risk '+r.peakRisk.toFixed(2)+'%</small>':'<small>Peak '+(r.weight*(1+r.adds.length/2)).toFixed(2)+'%</small>':'')+'</td>'+
       '<td class="mo-c-res"><div class="mo-ex"><b class="'+(r.net>=0?'pos':'neg')+'">'+pct4(r.net)+'</b> · '+(r.exitType==='BE'?'Entry stop':r.exitType==='stopped'?'Stop loss':r.exitType==='target'?'Target':r.stopped?'Trailing stop':r.gap?'Modeled gap exit':r.rule==='BTC VWAP'?'VWAP or time exit':'Timed exit')+'<small>'+(r.v3?'exit candle ':r.stopped?'stop candle ':'ended ')+utc(r.endT)+'</small></div>'+
@@ -509,7 +514,8 @@
       '<div class="mo-sop-a mo-sop-f">'+market('all','All markets',S.rows.length)+markets.map(m=>market(m,SOP.ALL[m].name,S.rows.filter(r=>r.market===m).length)).join('')+rules+'</div>'+
       '<p class="ms-note mo-sop-st">Returns after modeled costs · Results use equity at the start of the exit day · Monthly totals compound daily.</p>'+
       '<div class="mo-sop-tiles">'+tile(v5?'Trades':'Entries',fN(list.length),v5?fN(list.reduce((n,r)=>n+(r.adds?.length || 0),0))+' reentries':'0 open')+tile('Closed in profit',wins+' of '+fN(list.length),Math.round(100*wins/list.length)+'% of closed')+
-      tile('Net return',pct4(net),S.mk==='all' && S.kind==='all'?'Full portfolio':'Original weights',net>=0?'pos':'neg')+tile(x?'Drawdown':'Intraday drawdown',S.file.dd.toFixed(2)+'%',x?'Between daily closes · replay through 23 Dec 2026':v5?'Full portfolio · 5 min stress':'Full portfolio · 1 min estimate')+'</div>'+
+      tile('Net return',pct4(net),S.mk==='all' && S.kind==='all' && !flowOn?'Full portfolio':'Original weights',net>=0?'pos':'neg')+tile(x?'Drawdown':'Intraday drawdown',S.file.dd.toFixed(2)+'%',x?'Between daily closes · replay through 23 Dec 2026':v5?'Full portfolio · 5 min stress':'Full portfolio · 1 min estimate')+'</div>'+
+      (x ? flowCard(S,every) : '') +
       (window.TradeLab ? '<p class="ms-note mo-streak"><b>Is this losing run normal?</b> ' + esc(window.TradeLab.streakLine(window.TradeLab.streak(list.slice().sort((a,b)=>a.endT-b.endT).map(r=>r.net)), v=>v.toFixed(2)+'%')) + '</p>' : '') +
       (x && S.file.months?'<p class="ms-note"><b>In-sample backtest through 23 Dec 2026</b> · Across '+S.file.months.n+' complete months, the compounded monthly average was '+pct4(S.file.months.avg)+'. The weakest month returned '+pct4(S.file.months.low)+' and '+S.file.months.high+' reached 8%. Rules and markets were selected using this history. Each trade keeps the size it had in the full portfolio. December is partial.</p>':'')+
       SOP.calHTML(list,S,'data-dk-chart',nm,true,true)+
@@ -518,6 +524,31 @@
       (ledger.length>shown.length?'<button type="button" class="mo-sop-b" data-dk-all>Show '+Math.min(100,ledger.length-shown.length)+' more</button>':'')+'</details>'+
       (S.trades ? '' : x ? '<details class="mo-sop-more"><summary>How Obsidian X was tested</summary><p class="ms-note">NQ ORB risks 0.825% on the first five-minute close above the 09:30–10:00 New York range. Buy at the next minute open, stop at the range low, target 0.75R, exit by 16:30. One entry per session. The model uses fractional contracts and $15 round-trip costs per contract. NQ coverage runs through 23 Dec 2026, with the March contract from 14 Dec. Short sessions are excluded. Original gold adds 957 closed 2026 trades at 0.50% risk each with a $0.30 round-trip cost per ounce. The 184 entries matching V3 in time, direction, price and stop retain V3 sizing and exits. All seven V3 rules use 0.25% risk per trade from Jan 2025 with modeled OANDA costs and annual resets. The Nasdaq swing break is counted once under V3. From Jan 2026, four other rules use archived True Obsidian trades, including the original pauses and costs. Their daily returns are applied to month-opening equity. Exposure represents position value, not stop risk. BTC VWAP is a Nasdaq trade in the source replay. Risk uses equity at the start of the entry month. Each day shows net contributions relative to opening daily equity. Filters retain full portfolio sizing. The simulation allows overlapping signals, charges modeled costs and measures drawdown between daily closes, so the fall inside a day can be deeper. Some late 2026 prices are proxies. No orders are placed.</p></details>'+xLog(S) : v5 ? '<details class="mo-sop-more"><summary>How True Obsidian was tested</summary><p class="ms-note">The V5 replay combines 15 existing rules with gold and Nasdaq CCI, gold mean reversion, silver false breakouts in both directions and Nasdaq gap reclaims. Only Camarilla adds up to two half-size entries at 0.10% intervals, moving stops to the previous entry.</p><p class="ms-note">Seven V3 rules were replayed on OANDA candles. Each V3 entry risks up to 0.15% of equity before costs, with notional capped at equity. The portfolio halves exposure when the prior session’s hourly gold ADX(14) is below 15. After a day closes at or above +9% for the month, new entries pause until the next month. Open trades keep their exits. Filters show contributions at the original sizes.</p><p class="ms-note">This 2026 simulation uses doubled modeled costs, five-minute high and low estimates and delayed V5 fills. V5 uses proxy prices from 14 November and omits 26–27 November. Data ends 23 December. Peak combined exposure reached 7.25× equity. These dates were also used to select the rules and settings.</p></details>' :
       '<details class="mo-sop-more"><summary>What this is</summary><p class="ms-note">Seven rules across six markets. Up to 50% per market and 100% overall. Timed exits at 15:55 New York time without protective stops. 25 of 34 months were positive. One reached 8%. Full portfolio compounded monthly return was 1.25%.</p></details>');
+  }
+
+  // Order flow (25 Dec 2026, owner: "add the orderflow to obsidian X"): council/gold-flow.mjs keeps who was buying or selling a gold token over the hour
+  // before each 5-minute step. A gold trade is with that flow or against it. Shown only: X's trades, sizes and stops are the same with or without it.
+  function flowRead(j) {
+    if(!j || j.v!==1 || !(j.start>0) || !(j.n>0) || typeof j.codes!=='string') return null;
+    try { const b=root.atob(j.codes); return b.length===Math.ceil(j.n/4) ? {start:j.start,n:j.n,b} : null; } catch { return null; }
+  }
+  function flowOf(F,r) {
+    if(!F || r.market!=='xau') return null;
+    const i=Math.floor((r.t-F.start)/300); if(!(i>=0 && i<F.n)) return null;
+    const c=(F.b.charCodeAt(i>>2)>>(2*(i&3)))&3;
+    return c ? ((c===1)===(r.side>0)?'with':'against') : null;
+  }
+  const flowTag=(F,r)=>{ const f=flowOf(F,r); return f ? ' · '+(f==='with'?'with the flow':'against the flow') : ''; };
+  function flowCard(S,rows) {
+    if(!S.flowData) return '';
+    const gold=rows.filter(r=>r.market==='xau'); if(!gold.length) return '';
+    const part=k=>gold.filter(r=>flowOf(S.flowData,r)===k), W=part('with'), A=part('against'), none=gold.length-W.length-A.length;
+    const b=(k,label,n)=>'<button type="button" class="mo-sop-b" data-x-flow="'+k+'" aria-pressed="'+((S.flow||'all')===k)+'">'+label+' ('+fN(n)+')</button>';
+    const line=(label,l)=>{ const sum=l.reduce((a,r)=>a+r.net,0), avg=l.length?sum/l.length:0; return '<tr><td><b>'+label+'</b></td><td class="n">'+fN(l.length)+'</td><td class="n">'+(l.length?Math.round(100*l.filter(r=>r.net>0).length/l.length)+'%':'—')+'</td><td class="n '+(avg>=0?'pos':'neg')+'">'+(l.length?(avg>0?'+':'')+avg.toFixed(3)+'%':'—')+'</td><td class="n '+(sum>=0?'pos':'neg')+'">'+(l.length?pct4(sum):'—')+'</td></tr>'; };
+    return '<div class="ov-flow"><div class="ms-k"><span>Order flow on gold</span><small>read to '+utc(S.flowData.start+(S.flowData.n-1)*300)+'</small></div>'+
+      '<div class="mo-sop-a mo-sop-f">'+b('all','Every trade',rows.length)+b('with','With the flow',W.length)+b('against','Against the flow',A.length)+'</div>'+
+      '<div class="ct-tw"><table class="ct-t ov-log" aria-label="Gold trades with and against the order flow"><thead><tr><th>Flow</th><th class="n">Trades</th><th class="n">Won</th><th class="n">Average</th><th class="n">Total</th></tr></thead><tbody>'+line('With',W)+line('Against',A)+'</tbody></table></div>'+
+      '<p class="ms-note">With the flow = in the hour before the entry, buyers of a gold token traded more than sellers on a buy, or less on a sell. Shown only: X takes the same trades either way. A test on one gold rule since 2020 leaned towards trades with the flow without proving it (t 1.2). Futures order flow is paid data, so the Nasdaq has no reading.'+(none?' '+fN(none)+' gold trades have no reading.':'')+'</p></div>';
   }
 
   // The strategy log (25 Dec 2026, owner: "just keep obsidian X, keep a log of the strategies"): what stood on this page before, and the markets taken
@@ -615,6 +646,7 @@
       #ov-tabs[hidden],#ov-back[hidden]{display:none!important}
       #ov-back{margin:12px 0}#ov-back a,.ov-log a{display:inline-flex;align-items:center;min-height:32px;text-decoration:none}@media(pointer:coarse){#ov-back a,.ov-log a{min-height:44px}}
       .ov-log td{vertical-align:top;white-space:normal;text-align:left}.ov-log small{display:block}
+      .ov-flow{margin:14px 0}@media(max-width:640px){#v-obsidianx .ov-flow :is(th,td){padding-left:6px;padding-right:6px;font-size:13px}#v-obsidianx .ov-flow table{min-width:0;width:100%}}
       #ov-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0;border-bottom:1px solid var(--line)}
       #ov-tabs button{font:600 14px var(--au-font);border:none;border-radius:0;padding:11px 9px;color:var(--au-ink-2);background:none;cursor:pointer}
       @media(max-width:640px){#v-obsidian{grid-template-columns:minmax(0,1fr)}:is(#v-obsidian,#v-eg,#v-msnr) .dk-kind{display:grid;min-width:0;max-width:100%}:is(#v-obsidian,#v-eg,#v-msnr) .dk-kind select{min-width:0;max-width:100%}#ov-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;max-width:calc(100vw - 32px)}#ov-tabs button{flex:none;white-space:nowrap}}
