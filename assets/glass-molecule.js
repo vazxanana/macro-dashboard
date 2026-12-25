@@ -71,7 +71,8 @@
     var t0 = performance.now(); paint(0, true); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); slow = performance.now() - t0 > 22;
     c.addEventListener('webglcontextlost', function () { stop(); if (opt.lost) opt.lost(); });
     function calm() { return slow || still.matches || read().quiet; }
-    function tick(t) { if (dead || !seen || document.hidden || calm()) { run = false; return; } if (t - last > (now.v < .5 ? 110 : 41)) { paint(Math.min(.12, (t - last) / 1000)); last = t; } requestAnimationFrame(tick); }
+    function tick(t) { if (dead || !seen || document.hidden || calm()) { run = false; return; } var gap = now.v < .5 ? 110 : 41; if (t - last > gap - 15) { paint(Math.min(.12, (t - last) / 1000)); last = t; }
+      setTimeout(function () { requestAnimationFrame(tick); }, gap - performance.now() % gap); }   // sleeps between its pictures, two pets on one beat (one frame for both): asking for every frame kept the whole page drawing (25 Dec 2026)
     function go() { if (!run && !dead) { run = true; last = performance.now(); requestAnimationFrame(tick); } }
     function look() { if (!dead && calm()) paint(0, true); go(); }   // a still pet changes its face and light with its mood, without moving
     var io = root.IntersectionObserver && new IntersectionObserver(function (e) { seen = e[e.length - 1].isIntersecting; if (seen) go(); }); if (io) io.observe(c); document.addEventListener('visibilitychange', go);

@@ -1599,6 +1599,6 @@ Owner: "Unlock obsidian to macro", "in obsidian it's not showing the charts prop
 - **X has a live chart** (`desk-live.js` desk `obsidianx`, `own: true`): its trades come from the list on the page (`MS_EDGE_DESKS.rows`, the last 60 days and the open ones), results in per cent. A rule with no stop price on file shows its
   entry alone. A trade's own chart runs two hours past the exit.
 - **Lighter**: the desks' ten scripts are asked for at once (they still run in order); X's trades are asked for while the scripts load; the Original's list is no longer loaded and drawn behind X; the minute's check reads an unchanged file
-  no more and draws again for news only; the ring round the profile photo turns under the pointer only (it redrew every page 60 times a second).
+  no more and draws again for news only; the ring round the profile photo turns under the pointer only (it redrew every page 60 times a second); the live chart and the drawings look for movement five and four times a second at rest, every frame while a hand is on them. The glass pet sleeps between its pictures.
 - **`macro`** sees Obsidian by default (`api/_accounts.js` `OBSIDIAN_ON`): trades only, like every member. The Users page's own switch, once saved, wins.
 - Test: `scripts/obsidian-x-browser.cjs` (CI), `tests/obsidian-macro.test.mjs`.

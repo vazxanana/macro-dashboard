@@ -315,7 +315,10 @@
   function watch(k) { var S = st(k); if (S.raf) return;
     var step = function () { S.raf = 0; if (!onScreen(k) || !S.chart) return; var ts = S.chart.timeScale(), r = ts.getVisibleLogicalRange(), p = S.bars.length ? S.series.priceToCoordinate(S.bars[S.bars.length - 1].close) : 0, w = S.cv && S.cv.parentNode;
       var key = (r ? r.from.toFixed(2) + ',' + r.to.toFixed(2) : '') + '|' + (p == null ? '' : p.toFixed(1)) + '|' + (w ? w.clientWidth + 'x' + w.clientHeight : '') + '|' + S.shown.length + '|' + S.focus;
-      if (key !== S.key) { S.key = key; paint(k); } S.raf = requestAnimationFrame(step); };
+      if (key !== S.key) { S.key = key; S.moved = Date.now(); paint(k); }
+      // every frame while the chart moves or a pointer is on it, five looks a second at rest (25 Dec 2026)
+      S.raf = Date.now() - Math.max(S.moved || 0, S.hand || 0) < 1500 ? requestAnimationFrame(step) : setTimeout(step, 200); };
+    var w0 = S.cv && S.cv.parentNode; if (w0 && !w0.dataset.hand) { w0.dataset.hand = '1'; ['pointerdown', 'pointermove', 'wheel', 'touchmove'].forEach(function (t) { w0.addEventListener(t, function () { S.hand = Date.now(); }, { passive: true, capture: true }); }); }
     S.raf = requestAnimationFrame(step); }
   function cycle(k, full) {
     var S = st(k); clearTimeout(S.timer); S.timer = 0; if (!onScreen(k) || !build(k)) return;
