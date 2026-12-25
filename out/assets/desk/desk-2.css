@@ -32,10 +32,11 @@ html[data-gate][data-guest] .gate-x { display: inline-block; }
 @media (prefers-reduced-motion: reduce) { .gate input, .gate-go, .gate-guest { transition: none; } }
 html[data-role="viewer"] .own, html[data-role="viewer"] .adm-x,
 html[data-deny~="charts"] [data-go="charts"], html[data-deny~="scanner"] [data-go="scanner"],
-html[data-deny~="desk"] [data-go="setup"], html[data-deny~="desk"] [data-go="council"],
+html[data-deny~="desk"] [data-go="setup"],
 html[data-deny~="desk"] [data-desks], html[data-deny~="desk"] [data-go="scanner"],
 html[data-deny~="obsidian"] [data-go="obsidian"], html[data-deny~="obsidian"] [data-hs="obsidian"], html[data-deny~="obsidian"] [data-hz="obsidian"], html[data-deny~="obsidian"] .obs-only,
-html:not([data-deny~="obsidian"]) .obs-not,
+a[data-go="obsidian"] { white-space: nowrap; }
+html:not([data-deny~="obsidian"]) .obs-not, html[data-deny~="obsidianX"] .obx-n,
 html[data-role="viewer"] .h-side, html[data-role="viewer"] .h-quick a:not([href="#council/overview"]),
 html[data-deny~="council"] #ms-cn-trades, html[data-deny~="council"] #ms-cn-systems,
 html[data-deny~="council"] #ms-cp-trades, html[data-deny~="council"] #ms-cp-systems,

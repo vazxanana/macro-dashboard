@@ -22,7 +22,7 @@
   var minutes = function (n, unit) { return +n * (/^d/.test(unit) ? 1440 : /^h/.test(unit) ? 60 : 1); };
   var PLACES = { journal: ['/#journal', 'your journal'], obsidian: ['/#obsidian', 'Obsidian'], profile: ['/#profile', 'your profile'], settings: ['/#profile', 'your profile'],
     calendar: ['/#council/calendar', 'the calendar'], 'this week': ['/#council/week', 'This week'], 'all trades': ['/#council/trades', 'all trades'], 'trade history': ['/#council/trades', 'all trades'],
-    council: ['/#council', 'the council'], 'my trades': ['/#journal', 'your journal'], challenge: ['/challenge', 'the Chart of the Day'], users: ['/#users', 'the Users page'] };
+    council: ['/#obsidian', 'Obsidian, which replaced the council'], 'my trades': ['/#journal', 'your journal'], challenge: ['/challenge', 'the Chart of the Day'], users: ['/#users', 'the Users page'] };
   var TINTS = /^(?:set |change |make )?(?:the )?(?:site |accent )?(?:colou?r|tint)(?: to| it)? (sage|gold|blue|lilac|rose|red|pure black|pitch black|black|teal|copper|olive|plum|indigo|slate)$|^(?:make (?:it|the site) )(sage|gold|blue|lilac|rose|red|pure black|pitch black|black|teal|copper|olive|plum|indigo|slate)$/;
 
   // an expression of numbers and + - * / ( ), read without eval

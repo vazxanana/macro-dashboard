@@ -343,7 +343,7 @@ test('a new seat sees Home (its own parts), Charts, ChronosTrade and the Macro d
   // 6 Dec 2026 (owner: "when a normal user login he goes to the charts and he's not able to go to the home/desk"): Home is open
   // to every member; without the desk permission it shows the member's own parts, not the council's
   assert.match(PAGE, /const VIEW_PERM = \{[^}]*ict: 'ict', council: 'desk'(, obsidian: 'obsidian')? \}/); assert.doesNotMatch(PAGE, /home: 'desk'/);
-  assert.match(PAGE, /html\[data-deny~="desk"\] \[data-go="setup"\], html\[data-deny~="desk"\] \[data-go="council"\]/); assert.doesNotMatch(PAGE, /html\[data-deny~="desk"\] \[data-go="home"\]/);
+  assert.match(PAGE, /html\[data-deny~="desk"\] \[data-go="setup"\],/); assert.doesNotMatch(PAGE, /data-go="council"/, 'no Council in any menu (25 Dec 2026)'); assert.doesNotMatch(PAGE, /html\[data-deny~="desk"\] \[data-go="home"\]/);
   assert.match(PAGE, /html\[data-deny~="desk"\] :is\(#v-home \.hs-head, #hz-sec, #hz-cards, #v-home \.hs-cols, #hs-more-t/, 'the council parts of Home stay hidden');
   assert.match(PAGE, /<header class="hs-mem"><h1 class="hs-a">Your desk\./);
   assert.match(fs.readFileSync('api/users.js', 'utf8'), /const PERM_KEYS = \[[^\]]*'desk'(, 'obsidianX')?(, 'obsidian')?\]/, 'the server keeps the new key');

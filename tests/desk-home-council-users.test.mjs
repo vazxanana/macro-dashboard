@@ -8,7 +8,7 @@ import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
 
 test('Home: the phone names Obsidian when the figures are Obsidian\'s; plain headline; one percent style; an all-shadow count says so', () => {
-  assert.match(html, /set\('ps-a-s', a\.sub \+ '<span class="ps-a-f">' \+ \(window\.MS_OBS_CLOSED \? 'Obsidian\\'s forward paper record, before costs\.' : S\.cob \?/);
+  assert.match(html, /set\('ps-a-s', a\.sub \+ '<span class="ps-a-f">' \+ \(window\.MS_OBS_CLOSED \? 'Obsidian' \+ \(\(window\.MS_PERMS \|\| \{\}\)\.obsidianX \? ' X' : ''\) \+ '\\'s forward paper record, before costs\.' : S\.cob \?/);
   assert.match(html, /'waiting for the hourly turn \(H1 VR\)', 'waiting for the pullback into the H4 zone', 'waiting for the hourly confirmation \(H1 CF\)'/);
   assert.doesNotMatch(html, /'waiting for the H1 VR'/);
   assert.match(html, /Math\.abs\(ch\)\.toFixed\(2\) \+ '% ' \+ \(\{ '15m': 'over 6 trading hours'[^\n]*\+ '<\/span>' \+ \(!LIVE\(\) \? '' : x \? \(goldTrades\(\)\.length > 1/);
