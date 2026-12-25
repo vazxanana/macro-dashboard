@@ -1478,3 +1478,5 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
 - **And two more (24 Dec 2026)**: owner: "Keep adding more connections". Added `ctrader/ObsidianBridge.cs` (a cBot for cTrader accounts, FTMO among
   them) and `tradelocker/AureumTradeLockerBridge.mjs` (DNA Funded among them). Both refuse live accounts. FTMO Futures runs on NinjaTrader, so the
   first bridge covers it.
+- **Loss limits tested (24 Dec 2026)**: owner: "Test the loss limits". FAIL (`research/edge/obsidian-prop-limits`): on 2020-2024 a $50,000 futures
+  account passed 21 % of the time, no better than luck, and 4 % got through both stages. **Recommendation: do not buy a bundle for this bot.**
