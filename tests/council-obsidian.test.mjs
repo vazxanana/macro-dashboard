@@ -105,7 +105,7 @@ test('Obsidian is a permission the owner sets per member, off by default; the De
   assert.match(ms, /obsidian: 'obsidian' \};/);
   assert.match(ms, /<section class="view adm" id="v-obsidian" aria-label="Obsidian" hidden>/);
   assert.match(ms, /html\[data-deny~="obsidian"\] \[data-go="obsidian"\]/);
-  assert.match(ms, /<a href="#obsidian" data-go="obsidian">Obsidian<span class="obx-n"> X<\/span><\/a>/); assert.doesNotMatch(ms, /data-go="council"/);
+  assert.match(ms, /<a href="#obsidian" data-go="obsidian"><span class="ob-standard">Obsidian<\/span><span class="obx-n">X<\/span><\/a><a href="\/y" class="own" data-go="y">Y<\/a>/); assert.doesNotMatch(ms, /data-go="council"/);
 });
 
 test('Home\'s headline reads Obsidian\'s forward record only (never a replay) for an allowed account', async () => {

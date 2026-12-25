@@ -108,7 +108,7 @@
   var sw = document.querySelector('header nav.hdr-sw'), desk = sw && sw.firstElementChild;
   if (sw && desk && !sw.querySelector('.hz-v')) {
     desk.classList.add('hz-desk');
-    [['home', '#home', 'Home', ''], ['charts', '/pro', 'Charts', ''], ['obsidian', '#obsidian', 'Obsidian' + ((window.MS_PERMS || {}).obsidianX ? ' X' : ''), ''], ['journal', '#journal', 'Journal', 'adm'], ['desks', '#ict', 'Desks', 'dsk'], ['users', '#users', 'Users', 'adm own']].forEach(function (v) {
+    [['home', '#home', 'Home', ''], ['charts', '/pro', 'Charts', ''], ['obsidian', '#obsidian', document.documentElement.dataset.role === 'owner' || (window.MS_PERMS || {}).obsidianX ? 'X' : 'Obsidian', ''], ['y', '/y', 'Y', 'own'], ['journal', '#journal', 'Journal', 'adm'], ['desks', '#ict', 'Desks', 'dsk'], ['users', '#users', 'Users', 'adm own']].forEach(function (v) {
       var a = document.createElement('a'); a.href = v[1]; a.className = ('hz-v ' + v[3]).trim(); a.dataset.hz = v[0]; if (v[0] === 'desks') { a.setAttribute('data-desks', ''); a.id = 'hz-nav-desks'; a.title = 'The desks: ICT, Mosha, Engulfing, MSNR'; } a.innerHTML = '<span>' + v[2] + '</span>'; sw.insertBefore(a, desk); });
     // 4 Dec 2026: a thin line between the Desk's own views and the other pages (Equinox, Macro, ChronosTrade, Live, Profile)
     var sep = document.createElement('span'); sep.className = 'hz-sep'; sep.setAttribute('aria-hidden', 'true'); sw.insertBefore(sep, desk);

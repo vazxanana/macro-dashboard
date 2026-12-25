@@ -2,6 +2,9 @@
 // - out/ (the committed build) is served as static assets, with vercel.json's rewrites and headers.
 // - /api/<name> runs the unchanged handler api/<name>.js through ./adapter.mjs.
 // - Scheduled jobs call the same handlers as Vercel's crons did, with the cron secret.
+import yPage from './obsidian-y/page.txt';
+import yScript from './obsidian-y/replay.txt';
+import yBook from './obsidian-y/book.bin';
 import pages from './page-scripts.json';
 import { pagePolicy, FRAMED, framed } from './page-policy.mjs';
 import { isPythonWorker, PYTHON_WORKER_CSP } from './python-worker-policy.mjs';
@@ -242,6 +245,23 @@ async function dispatch(request, env, ctx) {
   if (orig.pathname === '/api/battle-inbox') return battleInbox(request, env, orig);
   if (request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'OPTIONS' && !orig.pathname.startsWith('/api/'))
     return new Response('Method not allowed', { status: 405 });
+  // Keep Y and its archived fills outside the public assets. Recheck the owner on every request.
+  if (['/y','/y/replay.js','/y/book.json'].includes(orig.pathname)) {
+    const headers = new Headers(SECURITY);
+    headers.set('Cache-Control', 'private, no-store');
+    headers.set('Content-Security-Policy', pagePolicy(SECURITY['Content-Security-Policy'], {}, '/y', 200));
+    const check = await api('me', new Request(new URL('/api/me', orig), {headers:request.headers}), orig, env, ctx);
+    if (!check.ok) return new Response(null, {status:503, headers});
+    if ((await check.json()).account?.role !== 'owner') {
+      if (orig.pathname === '/y') headers.set('Location', '/#home');
+      return new Response(null, {status:orig.pathname === '/y' ? 302 : 403, headers});
+    }
+    const data = orig.pathname === '/y/book.json';
+    const page = orig.pathname === '/y';
+    headers.set('Content-Type', (data ? 'application/json' : page ? 'text/html' : 'text/javascript') + '; charset=utf-8');
+    const body = data ? new Response(yBook).body.pipeThrough(new DecompressionStream('gzip')) : page ? yPage : yScript;
+    return new Response(request.method === 'HEAD' ? null : body, {headers});
+  }
   const url = rewrite(vercel.rewrites, orig);
   const m = /^\/api\/([a-z-]+)(?:\.m?js)?$/.exec(url.pathname);
   const shared = !m && request.method === 'GET' && sharePreview.wants(url);   // a shared chart: its own title and picture in the head

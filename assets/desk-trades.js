@@ -630,7 +630,7 @@
       v5.querySelector('h1').innerHTML='True Obsidian <span class="mo-tag">V5 + V3 · Paper replay</span>';
       v5.querySelector('.ms-note').textContent='28-rule replay through 23 Dec 2026 · Monthly pause at +9% · The separate paper panel follows the four X picks only';
       panels.push(v5);
-      controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-x" aria-controls="v-obsidianx">Obsidian X</button>');
+      controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-x" aria-controls="v-obsidianx">X</button>');
       vx = v3.cloneNode(true);
       vx.id = 'v-obsidianx';
       vx.setAttribute('aria-labelledby','ov-x');
@@ -646,7 +646,7 @@
     // a member with the X switch: X is a third list beside the other two, and the one that opens first
     const memberX = !evolve && mayX() && !!$('ms-v4-src');
     if (memberX) {
-      controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-x" aria-controls="v-obsidianx">Obsidian X</button>');
+      controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-x" aria-controls="v-obsidianx">X</button>');
       vx = v3.cloneNode(true);
       vx.id = 'v-obsidianx';
       vx.setAttribute('aria-labelledby','ov-x');
