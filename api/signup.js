@@ -175,7 +175,7 @@ async function handle(req, res, d = {}) {
     // ---- the owner's approval list ----
     if (req.method === 'GET' && q.list) {
       const acct = await S.fromRequest(req, env, deps); if (!acct) return res.status(401).json({ error: 'sign in first' });
-      if (acct.u !== 'owner') return res.status(403).json({ error: 'only the owner approves seats' });
+      if (!require('./_accounts.js').ownerLevel(acct)) return res.status(403).json({ error: 'only the owner approves seats' });
       const items = live(await store.get(PENDING)).filter((p) => p.verified).map((p) => ({ id: p.id, name: p.name, username: p.username || null, email: p.email, at: new Date(p.at).toISOString(), verifiedAt: new Date(p.verifiedAt || p.at).toISOString() }));
       return res.status(200).json({ items });
     }
@@ -185,7 +185,7 @@ async function handle(req, res, d = {}) {
 
     // ---- approve / refuse (owner) ----
     if (b.approve != null || b.refuse != null) {
-      const acct = await S.fromRequest(req, env, deps); if (!acct || acct.u !== 'owner') return res.status(403).json({ error: 'only the owner approves seats' });
+      const acct = await S.fromRequest(req, env, deps); if (!acct || !require('./_accounts.js').ownerLevel(acct)) return res.status(403).json({ error: 'only the owner approves seats' });
       const id = String(b.approve != null ? b.approve : b.refuse), list = live(await store.get(PENDING)), x = list.find((p) => p.id === id && p.verified);
       if (!x) return res.status(404).json({ error: 'That request is no longer waiting.' });
       const rest = list.filter((p) => p !== x);

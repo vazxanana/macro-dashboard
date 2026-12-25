@@ -68,7 +68,7 @@ async function handle(req, res, d = {}) {
   try {
     const acct = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env), { cacheMs: 60e3 })))(req);
     if (!acct) return res.status(401).json({ error: 'sign in first' });
-    if (acct.u !== 'owner') return res.status(403).json({ error: 'the desk assistant is for the owner for now' });
+    if (!require('./_accounts.js').ownerLevel(acct)) return res.status(403).json({ error: 'the desk assistant is for the owner for now' });
     const lim = perDay(env), C = LLM.config(llmEnv(env)), why = off(env) ? 'switched off (DESKCHAT=off)' : FREE.unavailable(llmEnv(env), d) || (C.stop ? 'stopped (DESKCHAT_LLM_STOP)' : null);
     if (req.method === 'GET') {
       const cost = await LLM.status({ env: llmEnv(env), store, now: () => nowMs });

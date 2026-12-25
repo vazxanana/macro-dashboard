@@ -64,7 +64,7 @@ async function check(endpoint,env,fetcher){
  finally{clearTimeout(timer);controller.abort();}
 }
 async function handle(req,res,env,verifiedAccount,{providerReadinessFetch=globalThis.fetch}={}){
- if(verifiedAccount?.u!=='owner')return res.status(404).json({error:'not found'});
+ if(!require('./_accounts.js').ownerLevel(verifiedAccount))return res.status(404).json({error:'not found'});
  // Existing tester POSTs allow omitted Origin for legacy clients; this owner
  // diagnostics action is browser-initiated and requires an exact HTTPS origin.
  const {origin,host}=req.headers||{};

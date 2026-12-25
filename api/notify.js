@@ -19,11 +19,11 @@ const activeUsers = (env,d) => d.users ? Promise.resolve(d.users) : (d.userList 
 const member = (users,u) => users && has(users,u) && users[u] && !users[u].disabled && A.isHash(users[u].hash) ? users[u] : null;
 const binding = (name,rec) => createHash('sha256').update('desk-notice-v1\0'+name+'\0'+rec.hash).digest('hex');
 // a notice for the owner alone (api: tellOwner): never in a member's list
-const forOwner = (acct,x) => x.ownerOnly !== true || acct.u === 'owner';
+const forOwner = (acct,x) => x.ownerOnly !== true || (!!acct && acct.u === 'owner');
 const publicItem = ({id,at,title,body,link,perm}) => ({id,at,title,body,...(link?{link}:{}),...(perm?{perm}:{})});
 const DAILY_LATE = 3 * 3600e3;   // a report found more than 3 h after its publish time is not announced (a late build never wakes everyone)
 // effective permission of a signed-in account, as the page's msPerms reads it (only macro is used today)
-function allowed(acct, perm) { if (!perm) return true; if (!acct) return false; if (acct.u === 'owner') return true;
+function allowed(acct, perm) { if (!perm) return true; if (!acct) return false; if (A.ownerLevel(acct)) return true;
   const P = acct.perms && typeof acct.perms === 'object' ? acct.perms : {}; return P[perm] !== false; }
 // the notice for the latest daily report, or null when none is due
 function dailyNotice(file, list, now) {
@@ -163,14 +163,14 @@ async function handle(req, res, d = {}) {
         return res.status(200).json({ replay:item.replay, expiresAt:new Date(item.replayExpires).toISOString() });
       }
       if (params.get('handoffs') === '1') {
-        if (acct.u !== 'owner' || (!d.who && !await S.fromRequest(req,env,S.defaultDeps(env)))) return res.status(403).json({ error:'not available' });
+        if (!A.ownerLevel(acct) || (!d.who && !await S.fromRequest(req,env,S.defaultDeps(env)))) return res.status(403).json({ error:'not available' });
         return res.status(200).json({ handoffs:list.filter(x=>alive(x,now)).slice(-REPLAY_LIMIT).reverse().map(x=>({
           id:x.id, at:x.at, title:x.title, recipient:x.recipient, expiresAt:new Date(x.replayExpires).toISOString()
         })) });
       }
       return res.status(200).json({ items: list.filter(visible).slice(-SHOW).reverse().map(publicItem) });
     }
-    if (acct.u !== 'owner') return res.status(403).json({ error: 'only the owner sends notifications' });
+    if (!A.ownerLevel(acct)) return res.status(403).json({ error: 'only the owner sends notifications' });
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     b = b || {};
     if (b.remove) { const next = list.filter((x) => x.id !== String(b.remove)); await store.put(next); return res.status(200).json({ ok: true, removed: list.length - next.length }); }

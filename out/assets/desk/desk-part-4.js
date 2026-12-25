@@ -19,7 +19,7 @@
 
   function linkForm(msg, ok) {
     const has = !!ls(sessKey());
-    { const t = titleEl(); if (t) t.textContent = document.documentElement.dataset.role === 'owner' ? 'Demo accounts' : 'My cTrader account'; }   // 4 Dec 2026: a member links their own account here
+    { const t = titleEl(); if (t) t.textContent = window.MS_WHO === 'owner' ? 'Demo accounts' : 'My cTrader account'; }   // 4 Dec 2026: a member links their own account here
     body().innerHTML = `<div class="ct-link"><p>Link your own cTrader account to see your balance, live floating P&amp;L, open trades and trade history here. The link is <b>view only</b>: it cannot place, change or close trades, and you can remove it any time.</p>
       ${has ? '' : `<label>Your Aureum Desk password (to confirm it is you)<input type="password" id="ms-ct-pw" autocomplete="current-password"></label>`}
       <div><button type="button" class="ct-btn" id="ms-ct-go">Connect cTrader</button></div><div class="ct-msg${ok ? ' ok' : ''}" id="ms-ct-msg" role="status">${esc(msg || '')}</div>
@@ -156,7 +156,7 @@
   const MCP_API = API ? location.origin + '/api/mcp' : null;
   function mcpCard() {
     const c = $('ms-pf-mcp'); if (!c) return;
-    const me = userKey() !== 'owner' ? userKey() : null; if (!me || !document.documentElement.dataset.mcp || !MCP_API) { c.hidden = true; return; }
+    const A0 = window.MS_ACCT || {}, me = userKey() !== 'owner' && (A0.role !== 'owner' || A0.mcp || (A0.perms && A0.perms.mcp)) ? userKey() : null; if (!me || !document.documentElement.dataset.mcp || !MCP_API) { c.hidden = true; return; }
     c.hidden = false; const b = $('ms-pf-mcp-b'); if (b.dataset.ready) return; b.dataset.ready = '1';
     const steps = `<ol><li>In ChatGPT (web): Settings → Apps → Advanced settings → Developer mode on, then Create app.</li><li>Paste the URL above as the MCP server URL; Authentication: <b>None</b>.</li><li>Enable it in a chat and ask "call ict_guide" first, then for example "backtest NQ 2020-now with the stop band 0.3-0.6" or "compare skipping Fridays with the live rule".</li></ol><p class="ms-note" style="margin:10px 0 0">The URL is your key: keep it to yourself. Changes you propose become a draft pull request for the owner; nothing changes live until the owner merges. Paper trading only.</p>`;
     b.innerHTML = `<label>Your Aureum Desk password (to show your connector URL)<input type="password" id="ms-mcp-pw" autocomplete="current-password"></label><div style="margin-top:10px"><button type="button" class="ct-btn" id="ms-mcp-go">Show my connector URL</button></div><div class="ct-msg" id="ms-mcp-msg" role="status"></div>`;

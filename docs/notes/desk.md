@@ -1622,3 +1622,22 @@ Owner: "nice, council will be replaced by Obsidian X" (item 75; the demo account
 - A member without Obsidian no longer sees a system's results on Home: their own parts stay (accounts, journal, week ahead). Nobody gained access.
 - The council's bots keep running: health, the digest, alerts, the Macro desk and the ICT desk use them.
 - Checks: `scripts/obsidian-x-browser.cjs` (phone and laptop, owner and members), `tests/home-obsidian.test.mjs`.
+
+## The macro account has the owner's access (25 Dec 2026)
+Owner: "give macro the same access as me (owner) everthing available for me should be available for him" (item 76).
+- **One rule**: `ownerLevel(acct)` in `api/_accounts.js`: the owner, or an account in `FULL_ACCESS` (`macro`) that is not removed. By the account's key;
+  a stored role `owner` is refused on save and not believed on read. Every owner check in `api/` asks it. `/api/me` answers `role: 'owner'`
+  with `u: 'macro'`, and the pages look at the role. **A new owner-only part of the site uses `ownerLevel` and `role === 'owner'`; anything on the owner's trading accounts uses `u === 'owner'`.**
+- **What macro gained**: Users and sign-ups, all of Obsidian, sending notices, the daily report's switch, ChronosTrade's lesson review, the live room
+  and Studio as host, Facts and the companion with its memory of the talk, trading from X Charts, the Live page (its own accounts and Journal).
+- **Trading accounts are each person's own** (owner, the same day: "the demo account should be his not my account , he needs to login ctrader").
+  macro connects its own cTrader on the Live page; `api/ctrader-link.js` keeps that approval under `execKey(u)`, makes account keys per person
+  (`linkedKey`) and gives chart trading and the copier tables of their own (`ownTables`: `chart_orders_macro` …). The Worker runs one copier each.
+- **The owner's alone** (`u === 'owner'`, server side): V3, Original and breakout switches, their risk and record, the demo test, `/api/live-settings`,
+  `/api/demo-settings`, the `live/`, `owner/` and `ctrader/` files, notices about the owner's trades, the owner's password, `api/lse.js`.
+  Not built: the bots on macro's own accounts (their runners use the owner's approval).
+- The Live page for macro (`html[data-own]`, `openOwn`) shows Overview, Accounts & orders (the sign-in) and Journal; without a connection it opens on the sign-in.
+- **Each person's own as before**: name, password, passkeys, charts, scripts, chats, the documents library, journal, Studio link.
+- Email page: macro writes from an address of its own on the site's domain. Replies need a forwarding rule on the account, not made yet.
+- The Users page shows "Full access" for macro in place of the role and the permission boxes.
+- Checks: `tests/full-access.test.mjs`; every page opened as macro at 390 and 1280 px.

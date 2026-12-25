@@ -111,8 +111,8 @@ async function finish(ans, { q, h, acct, store, nowMs, ms }) {
   if (ans.skipped === 'budget') { const w = ans.scope === 'day' || ans.scope === 'calls' ? 'daily' : ans.scope === 'month' ? 'monthly' : 'total'; return { state: 'budget', scope: ans.scope, message: `The assistant's ${w} budget is used up.` }; }
   if (ans.skipped) return { state: 'error', message: ans.skipped === 'too-long' ? 'Too much to send in one question.' : 'Nothing to ask.' };
   const billed = !!(ans.error && (ans.usage || ans.costEstimated || ans.costUsd > 0));
-  if (ans.error && !billed) return { state: 'error', message: ans.free ? 'The free AI services are busy or used up for now. Try again in a minute.' : errText(ans, acct.u === 'owner'), ms };
-  if (ans.error && ans.partial != null && !ans.cut) return { state: 'error', message: errText(ans, acct.u === 'owner'), ms };
+  if (ans.error && !billed) return { state: 'error', message: ans.free ? 'The free AI services are busy or used up for now. Try again in a minute.' : errText(ans, require('./_accounts.js').ownerLevel(acct)), ms };
+  if (ans.error && ans.partial != null && !ans.cut) return { state: 'error', message: errText(ans, require('./_accounts.js').ownerLevel(acct)), ms };
   const p = billed ? { ok: false, why: [String(ans.error).slice(0, 160)] } : M.parseAnswer(ans.text, q);
   // a free answer costs nothing: a refused one is not kept, so the same question may be asked again
   if (ans.free && !p.ok) return { state: 'refused', message: 'The answer did not pass the checks, so it is not shown. Ask again, or put it another way.', why: p.why, ms };

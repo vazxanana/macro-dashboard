@@ -59,7 +59,7 @@ test('simpler Home: the script reuses MS_PS, fetches nothing, keeps ours and sha
   const P = { answer: (T) => ({ head: 'Today: +0.40R', sub: 'This week +0.40R.' }), openRows: (items) => items, rowHTML: (g) => `<li>${g.x.label}${g.sh ? ' shadow' : ''}</li>`, needs: () => ['make scalp live'], rT: (v) => v.toFixed(2) + 'R' };
   const w = { MS_PS: P, MS_TODAY: { D: {}, W: {} }, MS_WHO: 'owner', MS_COUNCIL: { at: 1 },
     MS_LIVE: { items: [{ x: { label: 'XAU/USD' }, sh: false, n: 1 }, { x: { label: 'EUR/USD' }, sh: true, n: 2 }] }, FLOAT: { open: 1, sh: 2, liveTot: 0.5, tot: 1.5 } };
-  vm.runInNewContext(JS, { window: w, document: { getElementById: (k) => ids[k] || null, addEventListener() {} }, setTimeout() {}, MutationObserver: undefined, Date, String, Math, parseInt, Object, Event: class {} });
+  vm.runInNewContext(JS, { window: w, document: { documentElement: { dataset: { role: 'owner' } }, getElementById: (k) => ids[k] || null, addEventListener() {} }, setTimeout() {}, MutationObserver: undefined, Date, String, Math, parseInt, Object, Event: class {} });
   assert.equal(ids['hs-a'].innerHTML, 'Today: +0.40R');
   assert.equal(ids['hs-o-list'].innerHTML, '<li>XAU/USD</li>', 'ours only in the first list');
   assert.equal(ids['hs-sh-list'].innerHTML, '<li>EUR/USD</li>', 'the shadow rows in their own list');

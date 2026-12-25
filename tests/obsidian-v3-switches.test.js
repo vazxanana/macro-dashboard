@@ -58,7 +58,7 @@ test('control endpoint is owner-only; live and demo require confirmation and rac
   const s=await act('obsidian-auto-status');
   assert.deepEqual(s.body,{epoch:0,stopped:true,enabled:[],available:false,original:[],breakouts:[],risk:{},riskLimits:{min:5,max:50},riskDefaults:{v3:25,original:50,breakouts:25}});
   assert.equal((await act('obsidian-auto-stop-all',{},'https://elsewhere.test')).code,403);
-  user='macro';assert.equal((await act('obsidian-auto-stop-all')).code,403);user=null;
+  user='fred';assert.equal((await act('obsidian-auto-stop-all')).code,403);user=null;
   assert.equal((await act('obsidian-auto-status')).code,401);user='owner';
   verifier=async x=>{verifies++;return {ready:true,key:x.key,kind:x.kind,riskBps:25};};
   assert.equal((await act('obsidian-auto-set',payload(b,0,'DEMO'))).code,400);assert.equal(verifies,0);
@@ -94,12 +94,12 @@ test('Original and the breakouts: demo accounts only, beside V3 or not, Stop All
   const on=(a,epoch,x={})=>act('obsidian-original-set',{account:a.key,kind:a.kind,enabled:true,epoch,confirmation:'DEMO',...x});
   assert.equal((await on(liveAcc,0)).code,400);assert.equal((await on(liveAcc,0,{kind:'demo'})).code,404);   // a live account called demo
   assert.equal((await on(demoAcc,0,{confirmation:null})).code,400);
-  user='macro';assert.equal((await on(demoAcc,0)).code,403);user='owner';
+  user='fred';assert.equal((await on(demoAcc,0)).code,403);user='owner';
   grant={...grant,scope:'accounts'};assert.equal((await on(demoAcc,0)).code,409);grant={...grant,scope:'trade'};
   let r=await on(demoAcc,0);assert.equal(r.code,200);assert.equal(r.body.original[0].on,true);assert.doesNotMatch(JSON.stringify(r.body),/"77"|7777/);
   // the breakouts on the same account: the same steps, their own list, and both are told that they share it
   assert.equal((await act('breakouts-set',{account:liveAcc.key,kind:'live',enabled:true,epoch:0,confirmation:'DEMO'})).code,400);
-  user='macro';assert.equal((await act('breakouts-set',{account:demoAcc.key,kind:'demo',enabled:true,epoch:0,confirmation:'DEMO'})).code,403);user='owner';
+  user='fred';assert.equal((await act('breakouts-set',{account:demoAcc.key,kind:'demo',enabled:true,epoch:0,confirmation:'DEMO'})).code,403);user='owner';
   assert.equal((await act('breakouts-set',{account:demoAcc.key,kind:'demo',enabled:true,epoch:0,confirmation:'DEMO'})).body.breakouts[0].on,true);
   const get=k=>send({method:'GET',headers:{'x-box-key':k},query:{'trade-original':'1'}});
   assert.equal((await get('wrong')).code,403);

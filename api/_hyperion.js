@@ -78,7 +78,7 @@ async function plan(prompt,env,deps={},_context,account){
  }
  // The hosted chat route receives only the current owner prompt. In
  // particular it never receives saved chats, context/history, or documents.
- const privateReply=account?.u!=='owner'&&deps.privateChat===true;
+ const privateReply=!require('./_accounts.js').ownerLevel(account)&&deps.privateChat===true;
  const groundedSystem=privateReply?'Answer the current research question briefly. Return only JSON with an empty actions array and a reply string up to 2000 characters. Never claim to have performed an action.':saturnSystem();
  const a=await require('./_saturn-free-chat').complete({system:groundedSystem,prompt:prompt.trim(),check:t=>({ok:decodeSaturn(t).source!=='fallback',why:'not the JSON object asked for'})},env,deps,account);
  const result=decodeSaturn(a.text);
@@ -99,7 +99,7 @@ async function fromFacts(prompt,env,deps,account){
  if(typeof deps.deskContext!=='function'||prompt.length>D.LIM.question||SELF.test(prompt.replace(/\b(?:can|could|should|do|must|may) i\b/gi,''))||!(K.aboutQuestion(prompt).length||ABOUT.test(prompt)))return null;
  let facts=null;
  try{
-  const ctx=await deps.deskContext();facts=ctx;if(account?.u!=='owner')ctx.claims=[];if(typeof deps.talk.now==='string'&&deps.talk.now.trim())ctx.live={...ctx.live,page:deps.talk.now};
+  const ctx=await deps.deskContext();facts=ctx;if(!require('./_accounts.js').ownerLevel(account))ctx.claims=[];if(typeof deps.talk.now==='string'&&deps.talk.now.trim())ctx.live={...ctx.live,page:deps.talk.now};
   const q=D.buildRequest({question:prompt,turns:talkTurns(deps.talk,account)},ctx);
   const a=await require('./_saturn-free-chat').complete({system:q.system,prompt:q.prompt,maxTokens:2500,check:t=>D.parseAnswer(t,q)},env,deps,account),v=D.parseAnswer(a.text,q);
   if(v.ok)return {actions:[],reply:v.answer.answer,source:'ai',grounded:true};
@@ -109,7 +109,7 @@ async function fromFacts(prompt,env,deps,account){
  return lines.length?{actions:[],reply:'I couldn’t put that into words I can stand behind, so here is what the desk holds: '+lines.slice(0,6).join('. ')+'.',source:'desk-facts',grounded:true}:null;
 }
 function talkTurns(talk,account){
- if(account?.u!=='owner'||!Array.isArray(talk?.turns))return [];
+ if(!require('./_accounts.js').ownerLevel(account)||!Array.isArray(talk?.turns))return [];
  return talk.turns.slice(-10).filter(x=>x&&['user','pet'].includes(x.role)&&typeof x.text==='string'&&x.text.trim()).map(x=>({role:x.role,text:x.text.trim().replace(/\s+/g,' ').slice(0,500)}));
 }
 function talkPrompt(prompt,talk,account){

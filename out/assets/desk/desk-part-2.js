@@ -113,7 +113,7 @@
     if ($('v-ict').hidden) return;
     const T = all().slice().sort((a, b) => b.opened - a.opened), C = T.filter((x) => x.closed), O = T.filter((x) => x.status === 'open'), snap = S.snap;
     const OL = O.filter((x) => !x.replay), OR = O.filter((x) => x.replay);
-    $('ict-me').innerHTML = `Desk of <b>${esc(who)}</b>${RO ? ' · read-only' : window.MS_WHO && window.MS_WHO !== 'owner' ? ' · main reviewer and trader' : ''}`;
+    $('ict-me').innerHTML = `Desk of <b>${esc(who)}</b>${RO ? ' · read-only' : window.MS_WHO && document.documentElement.dataset.role !== 'owner' ? ' · main reviewer and trader' : ''}`;
     $('ict-src').querySelectorAll('button').forEach((b) => { const on = b.dataset.s === S.src; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     $('ict-flt').querySelectorAll('button').forEach((b) => { const on = b.dataset.f === S.flt; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     renderCal(T);

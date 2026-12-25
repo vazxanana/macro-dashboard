@@ -74,7 +74,7 @@ async function handle(req, res, d = {}) {
     }
     const acct = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env), { cacheMs: 60e3 })))(req);
     if (!acct) return res.status(401).json({ error: 'sign in first' });
-    if (acct.u !== 'owner' && acct.role !== 'reviewer') return res.status(403).json({ error: 'not for this account' });
+    if (!require('./_accounts.js').ownerLevel(acct) && acct.role !== 'reviewer') return res.status(403).json({ error: 'not for this account' });
     const [doc, cost] = await Promise.all([store.get(LATEST, null), LLM.status({ env: llmEnv(env), store })]);
     return res.status(200).json({ enabled: !FREE.unavailable(llmEnv(env), d) && !off(env), reason: FREE.unavailable(llmEnv(env), d) || (off(env) ? 'switched off (TRADE_REVIEW=off)' : null),
       cost: { today: cost.today.usd, month: cost.month.usd, total: cost.total.usd, budgets: cost.budgets }, ai: doc });
