@@ -58,15 +58,21 @@
   const load = (mk) => { if (!ST[mk]) { let a = []; try { a = JSON.parse(ls.get(KEY(mk)) || '[]'); } catch (e) {} ST[mk] = BT() ? BT().drawNorm(a) : []; } return ST[mk]; };
   // undo / redo (27 Nov 2026): every save keeps the market's previous saved drawings; memory only, 100 steps, cleared on a reload
   const SAVED = {}, UNDO = [], REDO = [];
+  let MULTI = null;   // several drawings of one market in hand (25 Dec 2026): { mk, cx, s: Set of the drawings }
   const savedOf = (mk) => (mk in SAVED ? SAVED[mk] : (SAVED[mk] = ls.get(KEY(mk)) || '[]'));
   const save = (mk) => { const now = JSON.stringify(ST[mk] || []), prev = savedOf(mk); if (prev !== now) { UNDO.push([mk, prev]); if (UNDO.length > 100) UNDO.shift(); REDO.length = 0; } SAVED[mk] = now; ls.set(KEY(mk), now); udState(); try { document.dispatchEvent(new CustomEvent('ms:lines')); } catch (e) {} if (typeof listDraw === 'function') try { listDraw(); } catch (e) {} };
   // the account's copy moved (assets/cp-sync.js): the markets named are read again; the undo steps of an older copy go
-  api.reload = (mks) => { for (const mk of mks) { delete ST[mk]; delete SAVED[mk]; } UNDO.length = REDO.length = 0; SEL = HOV = GES = null;
+  api.reload = (mks) => { for (const mk of mks) { delete ST[mk]; delete SAVED[mk]; } UNDO.length = REDO.length = 0; SEL = HOV = GES = MULTI = null;
     try { STY = JSON.parse(ls.get(STYK) || '{}') || {}; FAV = (JSON.parse(ls.get(FAVK) || '[]') || []).filter((k) => typeof k === 'string' && NAME[k]); } catch (e) {} readTpl(); if (document.getElementById('ms-dr-bar')) { favMark(); favs(); } bar(); paintAll(); udState(); if (typeof listDraw === 'function') try { listDraw(); } catch (e) {} };
   api.saved = (mk) => load(mk).slice();
-  api.unselect = () => { SEL = HOV = null; bar(); paintAll(); };
+  api.unselect = () => { SEL = HOV = MULTI = null; bar(); paintAll(); };
   api.view = (draws) => { VIEW = {}; for (const mk of Object.keys(draws || {})) VIEW[KEY(mk)] = JSON.stringify(Array.isArray(draws[mk]) ? draws[mk] : []); };
-  function back(from, to) { const it = from.pop(); if (!it) { note(from === UNDO ? 'Nothing to undo.' : 'Nothing to redo.'); return false; } const [mk, s] = it; to.push([mk, savedOf(mk)]);
+  // the page's own changes in the same undo list (25 Dec 2026: the indicators of X Charts). own[key] = { get: () => text now, set: (text) => void }; a run of changes within a second is one step
+  api.own = {}; let STEPT = 0, STEPK = '';
+  api.step = (key, prev) => { const now = Date.now(), run = STEPK === key && now - STEPT < 1000 && UNDO.length && UNDO[UNDO.length - 1][0] === key; STEPT = now; STEPK = key; REDO.length = 0; if (!run) { UNDO.push([key, prev]); if (UNDO.length > 100) UNDO.shift(); } udState(); };
+  function back(from, to) { const it = from.pop(); if (!it) { note(from === UNDO ? 'Nothing to undo.' : 'Nothing to redo.'); return false; } const [mk, s] = it; STEPK = ''; MULTI = null;
+    if (api.own[mk]) { const h = api.own[mk]; to.push([mk, h.get()]); h.set(s); bar(); paintAll(); udState(); return true; }
+    to.push([mk, savedOf(mk)]);
     let a = []; try { a = JSON.parse(s); } catch (e) {} ST[mk] = BT() ? BT().drawNorm(a) : a; SAVED[mk] = s; ls.set(KEY(mk), s); SEL = null; HOV = null; GES = null; bar(); paintAll(); udState(); return true; }
   const udState = () => { const u = document.querySelector('#ms-dr-bar [data-ud]'), r = document.querySelector('#ms-dr-bar [data-rd]'); if (u) u.disabled = !UNDO.length; if (r) r.disabled = !REDO.length; };   // undo / redo as buttons (15 Dec 2026): a phone has no Ctrl+Z
   let HIDE = false;   // "Hide drawings" (27 Nov 2026): memory only, a new tool or a new drawing shows them again
@@ -427,7 +433,7 @@
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h); if (!cx.visible()) return;
     const mk = mkOf(cx), L = load(mk), { W, H } = size(cx); x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
     const axis=[]; const edit=FIB_EDIT||POS_EDIT; const list = HIDE ? [] : L.map((d, i) => [edit?.original===d&&edit.mk===mk&&edit.i===i?edit.draft:d, i]); if (DRAFT && DRAFT.mk === mk) list.push([DRAFT.d, -1]);
-    for (const [d, i] of list) { const g = geo(cx, d); if (!g) continue; const sel = SEL && SEL.mk === mk && SEL.i === i, hov = HOV && HOV.mk === mk && HOV.i === i, col = colOf(d), fcol = HEX.test(d.fc || '') ? d.fc : col;
+    for (const [d, i] of list) { const g = geo(cx, d); if (!g) continue; const sel = (SEL && SEL.mk === mk && SEL.i === i) || (MULTI && MULTI.mk === mk && MULTI.s.has(d)), hov = HOV && HOV.mk === mk && HOV.i === i, col = colOf(d), fcol = HEX.test(d.fc || '') ? d.fc : col;
       x.strokeStyle = col; x.lineWidth = (d.w || 1) + (hov && !sel ? 0.5 : 0); x.setLineDash(d.ls === 'dash' ? [6, 4] : []);
       if(special(g.type))paintCatalog(x,cx,d,g,col,fcol,W,H);
       else if(g.type==='fbt'){
@@ -733,7 +739,35 @@
     try{if(g.cx.el.hasPointerCapture(g.id))g.cx.el.releasePointerCapture(g.id);}catch(e){}
     if(!cancelled&&draft?.d.vertices.length>=2)commit(draft.mk,draft.d);else {hint();paint(g.cx);}
   }
-  function down(cx, ev) { if(FIB_EDIT||POS_EDIT)return; if (LASTCX !== cx) { LASTCX = cx; if (TOOL) hint(); } if (!BT() || ev.button === 2 || (ev.shiftKey && !(TOOL && DRAFT)) || !cx.visible()) return; let a = pt(cx, ev); if (a.t == null || a.p == null) return;
+  // ---- several drawings at once (25 Dec 2026): Ctrl and a click on the chart, or "Select" in the list. They move, take a colour, hide, lock and go together, as one undo step
+  const picked = () => (MULTI ? load(MULTI.mk).filter((d) => MULTI.s.has(d)) : []);
+  function pick(cx, mk, d) { if (!d) return; if (!MULTI || MULTI.mk !== mk) { const one = SEL && SEL.mk === mk ? load(mk)[SEL.i] : null; MULTI = { mk, cx, s: new Set(one ? [one] : []) }; }
+    SEL = null; MULTI.cx = cx; if (MULTI.s.has(d)) MULTI.s.delete(d); else MULTI.s.add(d); if (!MULTI.s.size) MULTI = null; bar(); paintAll(); listDraw(); }
+  // one drawing moved by so many pixels; a volume profile stands on candles, so its times go to the nearest one
+  function slid(cx, d0, dx, dy) {
+    if (d0.type === 'frvp' || d0.type === 'avp') { const at = (t) => { const x = X(cx, t + cx.TZ), b = fin(x) ? avpBar(cx, x + dx) : null; return b ? b.time - cx.TZ : null; }, t1 = at(d0.t1), t2 = d0.type === 'frvp' ? at(d0.t2) : 0; return t1 == null || t2 == null ? null : { ...d0, t1, ...(d0.type === 'frvp' ? { t2 } : {}) }; }
+    const fT = (t) => { const x = X(cx, t), r = x == null ? null : T(cx, x + dx); return r == null ? t : r; }, fP = (p) => { const y = Y(cx, p), r = y == null ? null : P(cx, y + dy); return r == null ? p : r; };
+    return toUTC(BT().drawMove(toChart(d0, cx.TZ), fT, fP), cx.TZ); }
+  function manyBar() { let el = document.getElementById('ms-many'); const L = picked(); if (!L.length || (LPICK && LIST && !LIST.hidden)) { if (el) el.hidden = true; return; }   // the open list has its own buttons
+    if (!el) { el = document.createElement('div'); el.id = 'ms-many'; el.className = 'ms-dsel ms-many'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Selected drawings'); el.addEventListener('pointerdown', (e) => e.stopPropagation()); el.addEventListener('click', manyAct); el.addEventListener('change', (e) => { if (e.target.matches('[data-mcc]') && HEX.test(e.target.value)) manyDo((d) => { if (BT().strokeTool(d.type)) delete d.shapeStyle?.lineColor; delete d.col; d.cc = e.target.value.toLowerCase(); }); }); }
+    if (el.parentNode !== fsHost()) fsHost().appendChild(el);
+    const f = el.contains(document.activeElement) ? [...document.activeElement.attributes].find((q) => /^data-m/.test(q.name)) : null, free = L.some((d) => !d.lock), dis = free ? '' : ' disabled', NM = { draw: 'Accent', up: 'Green', dn: 'Red', gold: 'Gold', ink: 'Ink' };
+    el.innerHTML = `<b role="status">${L.length} selected</b><span class="sep"></span>` + CHIP.map((c) => `<button type="button" class="dc" data-mcol="${c}" title="${NM[c]}" aria-label="${NM[c]}" style="--c:${COLS[c].startsWith('--') ? `var(${COLS[c]})` : COLS[c]}"${dis}><i></i></button>`).join('')
+      + `<label class="dc dcc" title="Choose any colour"><input type="color" data-mcc aria-label="Choose any colour" value="#2962ff"${dis}></label><span class="sep"></span>`
+      + `<button type="button" data-mls${dis}>Dashed</button><button type="button" data-mhd>Hide</button><button type="button" data-mlk>${free ? 'Lock' : 'Unlock'}</button><button type="button" class="del" data-mdel${dis}>Delete</button><button type="button" data-mx>Done</button>`;
+    el.hidden = false; const r = MULTI.cx && MULTI.cx.el.getBoundingClientRect(); const ys = L.flatMap((d) => { const g = geo(MULTI.cx, d); return g ? [g.y1, g.y2, g.yt, g.yb, g.ys] : []; }).filter(fin); placeBar(el, MULTI.cx, ys.length ? { y1: Math.min(...ys), y2: Math.max(...ys) } : null, r); if (f) { const b = el.querySelector(`[${f.name}="${f.value}"]`); if (b) b.focus({ preventScroll: true }); } }
+  function manyDo(fn, locked) { const L = picked().filter((d) => locked || !d.lock); if (!L.length) return; for (const d of L) { fn(d); d.editedAt = Math.floor(Date.now() / 1000); } save(MULTI.mk); bar(); paintAll(); listDraw(); }
+  function manyGone() { if (!MULTI) return; const mk = MULTI.mk, L = load(mk), out = L.filter((d) => MULTI.s.has(d) && !d.lock), stay = MULTI.s.size - out.length; if (!out.length) { note('Locked: unlock them first.'); return; }
+    ST[mk] = L.filter((d) => !out.includes(d)); MULTI = null; HOV = null; save(mk); bar(); paintAll(); listDraw(); note(`${out.length} drawing${out.length === 1 ? '' : 's'} deleted${stay ? `, ${stay} locked and kept` : ''}. Undo brings ${out.length === 1 ? 'it' : 'them'} back.`); }
+  function manyAct(e) { const b = e.target.closest('button'); if (!b || !MULTI) return; const L = picked();
+    if (b.dataset.mcol) manyDo((d) => { if (BT().strokeTool(d.type)) delete d.shapeStyle?.lineColor; delete d.cc; if (b.dataset.mcol === 'draw') delete d.col; else d.col = b.dataset.mcol; });
+    else if (b.hasAttribute('data-mls')) { const dash = (d) => (BT().strokeTool(d.type) ? d.shapeStyle?.line || d.ls : d.ls) === 'dash', on = !L.filter((d) => !d.lock).every(dash); manyDo((d) => { if (BT().strokeTool(d.type)) d.shapeStyle = { ...d.shapeStyle, line: on ? 'dash' : 'solid' }; else if (on) d.ls = 'dash'; else delete d.ls; }); }
+    else if (b.hasAttribute('data-mhd')) { const n = L.length; for (const d of L) d.hid = true; const mk = MULTI.mk; MULTI = null; HOV = null; save(mk); bar(); paintAll(); listDraw(); note(`${n} hidden. The list "On this chart" shows them again.`); }
+    else if (b.hasAttribute('data-mlk')) { const on = L.some((d) => !d.lock); manyDo((d) => { if (on) d.lock = true; else delete d.lock; }, true); }
+    else if (b.hasAttribute('data-mdel')) manyGone();
+    else if (b.hasAttribute('data-mx')) { MULTI = null; LPICK = false; bar(); paintAll(); listDraw(); } }
+
+  function down(cx, ev) { if(FIB_EDIT||POS_EDIT)return; if (LASTCX !== cx) { LASTCX = cx; if (TOOL) hint(); } if (!BT() || ev.button === 2 || (ev.shiftKey && !(TOOL && DRAFT)) || (ev.ctrlKey && /Mac/.test(navigator.platform || '')) || !cx.visible()) return; let a = pt(cx, ev); if (a.t == null || a.p == null) return;
     { const sz = size(cx); if (a.x > sz.W || a.y > sz.H) return; }   // 17 Dec 2026: a press on the price or time scale is the chart's (rescale), never a drawing's
     if(TOOL==='frvp'){
       const b=avpBar(cx,a.x);
@@ -776,7 +810,10 @@
         if (P3(dd.type)) { dd.t3 = a.t - cx.TZ; dd.p3 = a.p; return commit(DRAFT.mk, dd); }
         dd.t2 = a.t - cx.TZ; dd.p2 = a.p; return commit(DRAFT.mk, dd); }
       place(cx, a); if (DRAFT && !P3(DRAFT.d.type)) { GES = { cx, kind: 'draft', x0: a.x, y0: a.y }; lock(cx, true); } return; }
-    const h = hitAt(cx, a.x, a.y); if (!h) { if (SEL) { SEL = null; bar(); paintAll(); } return; }
+    const h = hitAt(cx, a.x, a.y); if (!h) { if (SEL || MULTI) { SEL = null; MULTI = null; bar(); paintAll(); listDraw(); } return; }
+    if (ev.ctrlKey || ev.metaKey) { ev.preventDefault(); ev.stopPropagation(); pick(cx, h.mk, load(h.mk)[h.i]); return; }   // Ctrl (or Cmd) and a click: one more drawing in hand, or one fewer
+    if (MULTI && MULTI.mk === h.mk && MULTI.s.has(load(h.mk)[h.i])) { ev.preventDefault(); ev.stopPropagation(); const L = load(h.mk); GES = { cx, kind: 'many', a, was: L.map((d, i) => [i, d]).filter(([, d]) => MULTI.s.has(d) && !d.lock).map(([i, d]) => [i, { ...d }]) }; lock(cx, true); return; }
+    MULTI = null;
     ev.preventDefault(); ev.stopPropagation(); SEL = { mk: h.mk, i: h.i }; SELC = cx; bar(); const d = load(h.mk)[h.i];
     if (!d.lock) { GES = { cx, kind: h.part === 'body' ? 'move' : 'size', part: h.part, d0: { ...d }, a }; lock(cx, true); } paintAll(); }
   function move(cx, ev) { if (!BT()) return;
@@ -794,6 +831,8 @@
     if (GES && ev.pointerType === 'mouse' && ev.buttons === 0) up(GES.cx);
     let a = pt(cx, ev);
     if (TOOL) { if (HINTCX !== cx && !DRAFT) { LASTCX = cx; hint(); } cx.ring = a.t != null && a.p != null ? { x: X(cx, a.t), y: Y(cx, a.p) } : null; if (DRAFT && DRAFT.cx === cx && a.t != null) { const dd = DRAFT.d; if(dd.type==='info'&&GES&&GES.kind==='draft'&&Math.hypot(a.x-GES.x0,a.y-GES.y0)>6)GES.dragged=true; if (!P3(dd.type)||(special(dd.type)&&DRAFT.stage===1)) a = aligned(cx, dd, a, ev); if(dd.type==='doublecurve'){const stage=DRAFT.stage;dd['t'+(stage+1)]=a.t-cx.TZ;dd['p'+(stage+1)]=a.p;if(stage===1){dd.t3=dd.t4=dd.t2;dd.p3=dd.p4=dd.p2;}} else if (P3(dd.type)) { if (DRAFT.stage === 1) { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } dd.t3 = a.t - cx.TZ; dd.p3 = a.p; } else { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } } paint(cx); return; }
+    if (GES && GES.cx === cx && GES.kind === 'many') { ev.preventDefault(); if (!MULTI || a.t == null) return; const L = load(MULTI.mk), dx = a.x - GES.a.x, dy = a.y - GES.a.y; if (!GES.moved && Math.hypot(dx, dy) < 3) return; GES.moved = true;
+      for (const [i, d0] of GES.was) { const d = slid(cx, d0, dx, dy); if (!d || !L[i]) continue; d.editedAt = Math.floor(Date.now() / 1000); delete d.fired; MULTI.s.delete(L[i]); L[i] = d; MULTI.s.add(d); } paintAll(); return; }
     if (GES && GES.cx === cx) { ev.preventDefault(); const L = load(mkOf(cx)), i = SEL && SEL.i; if (i == null || !L[i] || a.t == null) return;
       if(GES.d0.type==='frvp'){
         const d=GES.d0;
@@ -820,6 +859,7 @@
     const h = hitAt(cx, a.x, a.y), was = HOV ? HOV.mk + ':' + HOV.i : ''; HOV = h ? { mk: h.mk, i: h.i } : null; cx.el.dataset.dcur = h ? (load(h.mk)[h.i].lock ? 'lock' : h.part === 'body' ? 'move' : 'size') : '';
     if ((HOV ? HOV.mk + ':' + HOV.i : '') !== was) paintAll(); }
   function up(cx) { if (!GES || GES.cx !== cx) return; const g = GES; GES = null; lock(cx, false);
+    if (g.kind === 'many') { if (g.moved && MULTI) save(MULTI.mk); bar(); return; }
     if (g.kind === 'draft') { const d = DRAFT && DRAFT.d; if (d && (d.type==='info'?g.dragged:(Math.abs(X(cx, d.t2 + cx.TZ) - g.x0) > 6 || Math.abs(Y(cx, d.p2) - g.y0) > 6))) commit(DRAFT.mk, d); return; }   // press and drag = done; a click waits for the second click
     save(mkOf(cx)); bar(); }
 
@@ -839,7 +879,7 @@
     host.innerHTML = Object.keys(NAME).filter((k)=>(!special(k)&&!['ray','extended','pr','dr','fe','angle','ft','fbt','reg','info','avp','frvp','cyc','call','img'].includes(k))||document.body.classList.contains('cp')).map((k) => `<button type="button" data-dt="${k}" aria-pressed="${k === ''}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('') + `<button type="button" class="dr-mag" data-mag aria-pressed="false" title="Magnet: off (Alt+M)" aria-label="Magnet">${svg('mag')}<small></small></button>`
       + `<button type="button" data-dl title="On this chart: indicators and drawings (Alt+L)" aria-label="On this chart"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button>`
       + `<button type="button" data-dh aria-pressed="false" title="Hide all drawings (Alt+Shift+H)" aria-label="Hide all drawings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="dh-x" d="M4 4l16 16"/></svg></button>`
-      + `<button type="button" data-ud title="Undo the last drawing change (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>`
+      + `<button type="button" data-ud title="Undo the last change to a drawing or an indicator (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>`
       + `<button type="button" data-rd title="Redo (Ctrl+Y)" aria-label="Redo" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>`;
     host.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.hasAttribute('data-draw-family')) return; if (b.dataset.held) { delete b.dataset.held; return; } if (b.hasAttribute('data-mag')) { setMag((MAG + 1) % 3); return; } if (b.hasAttribute('data-dl')) { if (LIST && !LIST.hidden) LIST.hidden = true; else openList(); return; } if (b.hasAttribute('data-dh')) { setHide(!HIDE); return; } if (b.hasAttribute('data-ud')) { back(UNDO, REDO); return; } if (b.hasAttribute('data-rd')) { back(REDO, UNDO); return; } const t = b.dataset.dt; setTool(t && TOOL !== t ? t : null); });
     host.addEventListener('dblclick', (e) => { const b = e.target.closest('button[data-dt]'); if (b && b.dataset.dt) setTool(b.dataset.dt, true); });
@@ -1022,7 +1062,7 @@
   const priceStr = (d, k) => (k && fin(d[k]) ? (+d[k]).toFixed(decOf()) : '');
   const parsePrice = (v, near) => { const n = window.msNum(v, near); return Number.isFinite(n) && n > 0 ? n : null; };
   let BOPEN = null, BOPENFOR = '';   // which colour palette the style bar has open (line or fill)
-  function bar() { let el = document.getElementById('ms-dsel'); if (!SEL) { if (el) el.hidden = true; return; } const L = load(SEL.mk), d = L[SEL.i]; if (!d) { SEL = null; if (el) el.hidden = true; return; }
+  function bar() { if (MULTI && (SEL || TOOL || !picked().length)) MULTI = null; manyBar(); let el = document.getElementById('ms-dsel'); if (!SEL) { if (el) el.hidden = true; return; } const L = load(SEL.mk), d = L[SEL.i]; if (!d) { SEL = null; if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('div'); el.id = 'ms-dsel'; el.className = 'ms-dsel'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Selected drawing'); fsHost().appendChild(el); el.addEventListener('click', selAct); el.addEventListener('pointerdown', (e) => e.stopPropagation()); el.addEventListener('input', selIn); el.addEventListener('change', selIn); el.addEventListener('keydown', (e) => { if (e.target.matches && e.target.matches('input[data-px]')) { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } else if (e.key === 'Escape') { e.target.value = priceStr(load(SEL.mk)[SEL.i] || {}, e.target.dataset.px); e.target.blur(); } } }); }
     const on = (b) => (b ? ' aria-pressed="true"' : ' aria-pressed="false"');
     const bkey = SEL.mk + ':' + SEL.i; if (BOPENFOR !== bkey) { BOPEN = null; BOPENFOR = bkey; }
@@ -1757,7 +1797,7 @@
     const last = [...L.keys()].reverse().find((i) => !L[i].lock);
     m.innerHTML = `<button type="button" role="menuitem" data-m="reset">Reset chart view</button>` + (h ? `<button type="button" role="menuitem" data-m="del">Delete this drawing</button>` : '')
       + `<button type="button" role="menuitem" data-m="last"${last == null ? ' disabled' : ''}>Remove the last drawing</button><button type="button" role="menuitem" data-m="all"${L.length ? '' : ' disabled'}>Delete all drawings</button>`
-      + `<button type="button" role="menuitem" data-m="dup"${SEL ? '' : ' disabled'}>Duplicate the selected drawing</button><button type="button" role="menuitem" data-m="hide">${HIDE ? 'Show drawings' : 'Hide drawings'} <kbd>Alt+Shift+H</kbd></button><button type="button" role="menuitem" data-m="list">On this chart <kbd>Alt+L</kbd></button><button type="button" role="menuitem" data-m="tpl">Templates and sets…</button><button type="button" role="menuitem" data-m="undo"${UNDO.length ? '' : ' disabled'}>Undo <kbd>Ctrl+Z</kbd></button><button type="button" role="menuitem" data-m="redo"${REDO.length ? '' : ' disabled'}>Redo <kbd>Ctrl+Y</kbd></button>`
+      + `<button type="button" role="menuitem" data-m="dup"${SEL ? '' : ' disabled'}>Duplicate the selected drawing</button><button type="button" role="menuitem" data-m="hide">${HIDE ? 'Show drawings' : 'Hide drawings'} <kbd>Alt+Shift+H</kbd></button><button type="button" role="menuitem" data-m="list">On this chart <kbd>Alt+L</kbd></button>${L.length > 1 ? '<button type="button" role="menuitem" data-m="many">Select several drawings</button>' : ''}<button type="button" role="menuitem" data-m="tpl">Templates and sets…</button><button type="button" role="menuitem" data-m="undo"${UNDO.length ? '' : ' disabled'}>Undo <kbd>Ctrl+Z</kbd></button><button type="button" role="menuitem" data-m="redo"${REDO.length ? '' : ' disabled'}>Redo <kbd>Ctrl+Y</kbd></button>`
       + (() => { let p = null; try { p = cx.series.coordinateToPrice(yp); } catch (x) {} if (!(p > 0)) return ''; menu.lv = p; const t = cx.fmt ? cx.fmt(p) : p.toFixed(2);   // a level from the menu (27 Nov 2026)
         return `<hr class="cm-sep"><button type="button" role="menuitem" data-m="hl">Horizontal line at ${t}</button><button type="button" role="menuitem" data-m="al">Alert at ${t}</button>`; })()
       + (() => { let p = null; try { p = cx.series.coordinateToPrice(yp); } catch (x) {} if (!(p > 0) || !window.msPaperDraftAt || !window.msPaperMarket || window.msPaperMarket() !== mk) return '';   // paper orders from the chart (19 Nov 2026)
@@ -1770,7 +1810,7 @@
       if (k === 'last' && last != null) remove(mk, last);
       if ((k === 'hl' || k === 'al') && menu.lv > 0) { LASTCX = cx; const d = { type: 'h', price: menu.lv }; if (k === 'al') d.alert = true; commit(mk, d);
         if (k === 'al') { note('Alert on: you are told when price crosses this line while this page is open. A level line also reaches your phone when notifications are on (Profile).'); try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} } }
-      if (k === 'dup') dupSel(); if (k === 'list') openList(cx); if (k === 'tpl') { LASTCX = cx; openTpl(null); } if (k === 'hide') setHide(!HIDE);
+      if (k === 'dup') dupSel(); if (k === 'list') openList(cx); if (k === 'many') { openList(cx); LPICK = true; listDraw(); } if (k === 'tpl') { LASTCX = cx; openTpl(null); } if (k === 'hide') setHide(!HIDE);
       if (k === 'undo') back(UNDO, REDO); if (k === 'redo') back(REDO, UNDO);
       if (k === 'all') { const ok = window.msConfirm ? await window.msConfirm(`Delete all ${L.filter((d) => !d.lock).length} drawings on this market? Locked ones stay.`, { title: 'Delete all drawings', ok: 'Delete all', danger: true }) : confirm('Delete all drawings?');
         if (ok) { ST[mk] = L.filter((d) => d.lock); save(mk); SEL = null; bar(); paintAll(); } } };
@@ -1781,6 +1821,8 @@
     if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyH') { e.preventDefault(); setHide(!HIDE); return; }
     if (e.altKey && !e.ctrlKey && !e.metaKey) { const t = { KeyT: 't', KeyH: 'h', KeyJ: 'hr', KeyV: 'v', KeyR: 'r', KeyO: 'o', KeyF: 'f', KeyA: 'a', KeyX: 'x', KeyC: 'c', KeyG: 'm', KeyW: 'w', KeyP: 'p', KeyB: 'b', KeyU: 'lp', KeyS: 'sp', KeyY: 'pf', KeyZ: 'pl', KeyK: 'cl', KeyN: 'tri' }[e.code]; if (t) { e.preventDefault(); setTool(TOOL === t ? null : t); return; } if (e.code === 'KeyM') { e.preventDefault(); setMag((MAG + 1) % 3); return; } if (e.code === 'KeyL') { e.preventDefault(); if (LIST && !LIST.hidden) LIST.hidden = true; else openList(); return; } }
     if ((e.key==='Escape'||e.key==='Enter')&&finishVertices()){e.preventDefault();return;}
+    if (e.key === 'Escape' && MULTI) { if (GES && GES.kind === 'many') { const L = load(MULTI.mk); for (const [i, d] of GES.was) L[i] = d; lock(GES.cx, false); GES = null; } MULTI = null; bar(); paintAll(); listDraw(); return; }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && MULTI && !e.ctrlKey && !e.metaKey) { e.preventDefault(); manyGone(); return; }
     if (e.key === 'Escape' && (TOOL || SEL || GES)) { if (GES) { if (SEL && GES.d0) load(SEL.mk)[SEL.i] = GES.d0; GES.cx && lock(GES.cx, false); GES = null; } setTool(null); SEL = null; bar(); paintAll(); }
     if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && SEL && !TOOL && !e.ctrlKey && !e.metaKey && !e.altKey) { const L = load(SEL.mk), d = L[SEL.i]; if (d && !d.lock && PRICEF(d).length) { e.preventDefault(); const st = Math.pow(10, -decOf()) * (e.shiftKey ? 10 : 1) * (e.key === 'ArrowUp' ? 1 : -1);
       for (const [k] of PRICEF(d)) if (fin(d[k]) && d[k] + st > 0) d[k] = +(d[k] + st).toFixed(decOf() + 2); d.editedAt = Math.floor(Date.now() / 1000); delete d.fired; save(SEL.mk); bar(); paintAll(); return; } }   // arrow keys nudge a level by one tick, Shift by ten (15 Dec 2026)
@@ -1792,7 +1834,7 @@
   // ---- the drawings list (27 Nov 2026): every drawing of the market on the chart, newest first; a row selects it and brings it into
   // view, with its eye, one place up, lock and delete. Since 24 Dec 2026 the page's indicators stand above them (window.msChartItems). Opened from the right-click menu or Alt+L. Nothing new is stored.
   const NAMES = {fbt:'Trend-Based Fib Time',frvp:'Fixed Range Volume Profile',fibchannel:'Fib Channel',avp:'Anchored Volume Profile',cyc:'Time cycles',call:'Callout',img:'Picture',...Object.fromEntries(Object.entries(CATALOG).map(([k,[name]])=>[k,name])),info:'Info line',ft:'Fibonacci time zones',reg:'Regression trend',fe:'Trend-based Fibonacci extension',angle:'Trend angle',ray:'Trend ray',extended:'Extended line',pr:'Price range',dr:'Date range', cl: 'Cross line', tri: 'Triangle', h: 'Horizontal line', hr: 'Horizontal ray', v: 'Vertical line', t: 'Trend line', r: 'Box', o: 'Ellipse', f: 'Fibonacci', a: 'Arrow', x: 'Text', c: 'Channel', m: 'Price range', w: 'Anchored VWAP', p: 'Measured move', b: 'ATR band', lp: 'Long position', sp: 'Short position', pf: 'Pitchfork', pl: 'Price label' };
-  let LIST = null, LISTCX = null;
+  let LIST = null, LISTCX = null, LPICK = false;   // LPICK: the list's rows are ticked, not opened
   const fmtP = (cx, p) => (p > 0 ? (cx && cx.fmt ? cx.fmt(p) : (+p).toFixed(2)) : '');
   const fmtT = (t) => { if (!(t > 0)) return ''; const d = new Date(t * 1000); return d.getUTCDate() + ' ' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getUTCMonth()] + ', ' + d.toISOString().slice(11, 16) + ' UTC'; };
   // Security pass (10 Dec 2026): a text drawing's words are the member's own typing: escaped before they go into the list's markup
@@ -1803,6 +1845,7 @@
   function rowsOf(cx) { const mk = mkOf(cx), L = load(mk);
     return L.map((d, i) => ({ i, d })).reverse().map(({ i, d }) => { const filtered = !d.hid && !onInterval(cx,d), nm = esc(NAMES[d.type] || d.type), pr = d.type === 'h' || d.type === 'b' ? d.price : d.p1 ?? d.vertices?.[0]?.[1], t = d.t1 ?? d.vertices?.[0]?.[0], what = d.type === 'x' || d.type === 'call' ? '“' + esc(String(d.text || '').slice(0, 24)) + '”' : fmtP(cx, pr);
       const sub = [what, t ? fmtT(t) : '', d.alert ? 'alert' : '', d.hid ? 'hidden' : filtered ? 'Hidden on this timeframe' : ''].filter(Boolean).join(' · ');
+      if (LPICK) { const on = !!(MULTI && MULTI.mk === mk && MULTI.s.has(d)); return `<li class="pk${on ? ' on' : ''}${d.hid ? ' off' : ''}"><label><input type="checkbox" data-pk="${i}"${on ? ' checked' : ''}><span class="dl-go"><b>${nm}</b><span>${sub}</span></span></label></li>`; }
       return `<li class="${SEL && SEL.mk === mk && SEL.i === i ? 'on' : ''}${d.hid ? ' off' : ''}"><button type="button" class="dl-go" data-i="${i}"><b>${esc(NAMES[d.type] || d.type)}</b><span>${sub}</span></button>`
         + lb('data-hd', i, d.hid ? 'off' : 'eye', (d.hid ? 'Show ' : 'Hide ') + nm, ` aria-pressed="${!!d.hid}"`)
         + lb('data-up', i, 'up', 'Bring forward: ' + nm, i === L.length - 1 ? ' disabled' : '')
@@ -1813,8 +1856,9 @@
     + lb('data-ne', x.i, x.off ? 'off' : 'eye', (x.off ? 'Show ' : 'Hide ') + nm, ` aria-pressed="${!!x.off}"`) + lb('data-nu', x.i, 'up', 'Move up: ' + nm, x.i ? '' : ' disabled') + lb('data-nr', x.i, 'rm', 'Remove ' + nm) + '</li>'; }).join(''); }
   function listDraw() { if (!LIST || LIST.hidden || !LISTCX) return; const n = load(mkOf(LISTCX)).length, I = itemsOf(), at = LIST.scrollTop, f = LIST.contains(document.activeElement) ? document.activeElement : null, key = f && [...f.attributes].find((q) => /^data-/.test(q.name));
     LIST.innerHTML = `<div class="dl-h"><b>On this chart</b><span>${String(mkOf(LISTCX)).toUpperCase()}</span><button type="button" class="dl-ic" data-x title="Close" aria-label="Close">${lic('rm')}</button></div>`
-      + (I ? `<h4>Indicators <small>${I.length}</small></h4>` + (I.length ? `<ul>${indRows(I)}</ul>` : '<p class="dl-e">No indicators yet.</p>') + `<h4>Drawings <small>${n}</small></h4>` : '')
-      + (n ? `<ul>${rowsOf(LISTCX)}</ul>` : '<p class="dl-e">No drawings on this market yet. Pick a tool on the left (or Alt+T, Alt+H, …) and draw.</p>');
+      + (I ? `<h4>Indicators <small>${I.length}</small></h4>` + (I.length ? `<ul>${indRows(I)}</ul>` : '<p class="dl-e">No indicators yet.</p>') + `<div class="dl-hh"><h4>Drawings <small>${n}</small></h4>${n > 1 ? `<span class="dl-m">${LPICK ? '<button type="button" data-pall>All</button>' : ''}<button type="button" data-psel aria-pressed="${LPICK}">${LPICK ? 'Done' : 'Select'}</button></span>` : ''}</div>` : '')
+      + (n ? `<ul>${rowsOf(LISTCX)}</ul>` : '<p class="dl-e">No drawings on this market yet. Pick a tool on the left (or Alt+T, Alt+H, …) and draw.</p>')
+      + (LPICK && n ? `<div class="dl-f"><b>${picked().length} selected</b><button type="button" data-pstyle${picked().length ? '' : ' disabled'}>Move or recolour</button><button type="button" class="del" data-pdel${picked().length ? '' : ' disabled'}>Delete</button></div>` : '');
     LIST.scrollTop = at; if (key) { const b = LIST.querySelector(`[${key.name}="${key.value}"]`); if (b && !b.disabled) b.focus({ preventScroll: true }); else (LIST.querySelector('[data-x]')).focus({ preventScroll: true }); } }
   function focusOn(cx, d) { const c = toChart(d, cx.TZ), t = c.t1 ?? c.vertices?.[0]?.[0] ?? null; if (!t) return; const v = view(cx), lg = BT().tfLogical(v.bars, v.n, v.sec, t); if (lg == null) return;
     const ts = cx.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (!r || (lg > r.from + 2 && lg < r.to - 2)) return; const w = r.to - r.from; ts.setVisibleLogicalRange({ from: lg - w / 2, to: lg + w / 2 }); }
@@ -1822,15 +1866,20 @@
     if (!LIST) { LIST = document.createElement('div'); LIST.id = 'ms-dlist'; LIST.className = 'ms-dlist'; LIST.setAttribute('role', 'dialog'); LIST.setAttribute('aria-label', 'On this chart: indicators and drawings');
       LIST.addEventListener('pointerdown', (e) => e.stopPropagation());
       LIST.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const mk = mkOf(LISTCX), L = load(mk);
-        if (b.hasAttribute('data-x')) { LIST.hidden = true; return; }
+        if (b.hasAttribute('data-x')) { LIST.hidden = true; LPICK = false; bar(); return; }
+        if (b.hasAttribute('data-psel')) { LPICK = !LPICK; SEL = null; if (!LPICK) MULTI = null; bar(); paintAll(); listDraw(); return; }
+        if (b.hasAttribute('data-pall')) { const all = L.filter((d) => !d.hid); MULTI = MULTI && MULTI.s.size >= all.length ? null : { mk, cx: LISTCX, s: new Set(all) }; SEL = null; bar(); paintAll(); listDraw(); return; }
+        if (b.hasAttribute('data-pstyle')) { LIST.hidden = true; LPICK = false; bar(); note('Drag one of them and they all move. The bar changes their colour.'); return; }
+        if (b.hasAttribute('data-pdel')) { manyGone(); return; }
         const I = window.msChartItems; for (const [k, act] of [['ne', 'eye'], ['nu', 'up'], ['nr', 'remove'], ['n', 'open']]) if (b.dataset[k] != null) { if (act === 'open') LIST.hidden = true; if (I) I.act(LISTCX, act, +b.dataset[k]); listDraw(); return; }
         if (b.dataset.hd != null) { const i = +b.dataset.hd, d = L[i]; if (d) { if (d.hid) delete d.hid; else { d.hid = true; if (SEL && SEL.mk === mk && SEL.i === i) SEL = null; HOV = null; } save(mk); bar(); paintAll(); } listDraw(); return; }
         if (b.dataset.up != null) { const i = +b.dataset.up; if (L[i] && L[i + 1]) { [L[i], L[i + 1]] = [L[i + 1], L[i]]; if (SEL && SEL.mk === mk) SEL.i = SEL.i === i ? i + 1 : SEL.i === i + 1 ? i : SEL.i; HOV = null; save(mk); bar(); paintAll(); } listDraw(); return; }
         if (b.dataset.rm != null) { remove(mk, +b.dataset.rm); listDraw(); return; }
         if (b.dataset.lk != null) { const d = L[+b.dataset.lk]; if (d) { if (d.lock) delete d.lock; else d.lock = true; save(mk); bar(); paintAll(); } listDraw(); return; }
         if (b.dataset.i != null) { const i = +b.dataset.i; if (!L[i]) return; if (L[i].hid) { delete L[i].hid; save(mk); } SEL = { mk, i }; SELC = LISTCX; if(!onInterval(LISTCX,L[i])){LIST.hidden=true;bar();openSettings(mk,i);return;} focusOn(LISTCX, L[i]); paintAll(); bar(); listDraw(); } });
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && LIST && !LIST.hidden) LIST.hidden = true; }); }
-    if (LIST.parentNode !== fsHost()) fsHost().appendChild(LIST); LIST.hidden = false; listDraw(); }
+      LIST.addEventListener('change', (e) => { if (e.target.dataset.pk != null) pick(LISTCX, mkOf(LISTCX), load(mkOf(LISTCX))[+e.target.dataset.pk]); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && LIST && !LIST.hidden) { LIST.hidden = true; LPICK = false; bar(); } }); }
+    if (LIST.parentNode !== fsHost()) fsHost().appendChild(LIST); LIST.hidden = false; LPICK = false; listDraw(); }
   // a level from the price scale's menu (X Charts): a horizontal line, with an alert when asked
   window.msDrawLevel = (cx, price, alert) => { if (!BT() || !(price > 0)) return; LASTCX = cx; const d = { type: 'h', price }; if (alert) d.alert = true; commit(mkOf(cx), d);
     if (alert) { note('Alert on: you are told when price crosses this line while this page is open. A level line also reaches your phone when notifications are on (Profile).'); try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} } };
@@ -1870,7 +1919,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', strip); else strip();
   // a full-screen element hides everything outside it: the style bar and the menu move into it, and back (18 Nov 2026)
   // 20 Nov 2026: each chart's timeframe menu and the page's toasts (a line alert) move with them
-  const fsMove = () => { const host = fsHost(); for (const id of ['ms-dsel', 'ms-tpl', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist', 'ms-favbar', 'ms-dset']) { const el = document.getElementById(id); if (el && el.parentNode !== host) host.appendChild(el); } hint(); favs(); setTimeout(paintAll, 120); };
+  const fsMove = () => { const host = fsHost(); for (const id of ['ms-dsel', 'ms-many', 'ms-tpl', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist', 'ms-favbar', 'ms-dset']) { const el = document.getElementById(id); if (el && el.parentNode !== host) host.appendChild(el); } hint(); favs(); setTimeout(paintAll, 120); };
   document.addEventListener('fullscreenchange', fsMove); document.addEventListener('ms:fs', fsMove);
   // ---- line alerts (19 Nov 2026): a horizontal line, ray or trend line marked "Alert" tells you once when the live price crosses
   // it while the page is open (a note on the page, and a browser notification when allowed); then the alert switches itself off.

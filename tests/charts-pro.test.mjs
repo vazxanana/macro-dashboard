@@ -133,7 +133,7 @@ test('X Charts: real indicator panes, the Windows app and pop-out windows (1 Dec
   assert.deepEqual(m.display_override, ['window-controls-overlay', 'standalone']); assert.equal(m.shortcuts.length, 4); for (const s of m.shortcuts) assert.match(s.url, /^\/pro\?s=[a-z0-9]+$/);
   assert.match(css, /@media \(display-mode: window-controls-overlay\)/); assert.match(css, /app-region: drag/); assert.match(css, /titlebar-area-x/);
   for (const id of ['cp-b-install', 'cp-b-pop', 'cp-b-theme']) assert.ok(html.includes('id="' + id + '"'), id);
-  assert.match(js, /const save = \(\) => \{ if \(!POP && !VT\) \{ ls\.set\('cp-state'/, 'a pop-out window or a shared view never writes the saved layout');
+  assert.match(js, /const store = \(\) => \{ if \(!POP && !VT\) \{ ls\.set\('cp-state'/, 'a pop-out window or a shared view never writes the saved layout');
   assert.equal(C.normState({ theme: 'light' }).theme, 'light'); assert.equal(C.normState({ theme: '<x>' }).theme, undefined);
 });
 

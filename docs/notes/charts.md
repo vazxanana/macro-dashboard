@@ -2455,3 +2455,17 @@ notes, which keep the name of their day. The companion still understands "open C
 - One sheet for the full view and the phone view's Draw tab: a search (it also knows words like "buy" and "golden"), a tab for each family, the starred tools and the last six used (`cp-dr-last`, this device only).
 - Every menu is a sheet from the bottom with the page shaded; two or three charts stand above one another; the drawing layer's own bars are pinned by CSS because they place themselves in the small page's pixels. A finger's reach on a drawing grows by `upZ()` in `ms-draw.js`.
 - Not tried on a real iPhone: Safari draws `zoom` by its own rules, and the audit runs in Chromium.
+
+## X Charts: the first of the 134 improvements (25 Dec 2026, owner: "go full in on it")
+- **Faster start.** A chart is made when a layout first asks for it (`start()` made four, three of them hidden). In the phone's full view a canvas is drawn at about twice the phone's own pixels instead of
+  six (`cp-hires.js`); `/api/me` is read once (`MX_ME`) and a market's daily candles once (`DAYQ`). In the same local test (iPhone size, processor slowed four times) candles came at 1.4 to 1.6 s, before 2.2 to 2.6 s.
+- **Phone.** The companion leaves the screen while a sheet, panel or dialog is open. Text is 12 px or more and buttons are larger; the timeframe button says "All timeframes" when the current one is among the favourites. Every row of Tools has its icon.
+- **Several watchlists.** `S.wls = { a, l: [{ n, k }] }`, made only when a second list is asked for or the first is renamed; `S.watch` stays the open list everywhere else, and `save()` copies it back. Ten lists of forty
+  markets. The column heads sort by name and by the day's change (`S.wsort`, own order untouched; a change of order by price waits for the minute's read and for the hand to leave the list). Edit shows a handle: finger, mouse,
+  or the arrow keys. A saved layout no longer brings back an older watchlist when there are several; a shared link never carries the lists.
+- **Several drawings at once** (`MULTI` in `ms-draw.js`): Ctrl or Cmd and a click, or "Select" in "On this chart" (also in the right-click menu). They move, take a colour, are dashed, hidden, locked and deleted together, one undo step each. Locked ones stay put.
+- **Undo takes back indicator changes** too: `MSDraw.step(key, before)` puts a page's own change in the drawing tools' list, `MSDraw.own[key]` puts it back. Changes within a second are one step. Opening a layout starts from there and is not a step.
+- **A condition alert can end** (`end` in the rule, seconds): the candle that closes after it is not said, and the alert is off. On again takes the date away. **History**: table `push_log`, 90 days, the last 100 shown, the member's own only; line alerts that
+  fired on this device are listed among them. A line's own alert has no end date. A price level is written there only when a device takes notifications, because only then does the site watch it.
+- **Keyboard and screen reader**: a link at the top goes to the chart, the page has a heading, the toolbar is a toolbar inside the header, and several contrasts were raised.
+- Checks: `scripts/audit/charts-pro-lists-select-undo.cjs`, `tests/push.test.mjs`, `tests/cp-latest-reorder.test.mjs`. Not tried on a real phone.

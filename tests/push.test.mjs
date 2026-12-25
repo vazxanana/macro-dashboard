@@ -93,3 +93,15 @@ test('condition alerts: finished candles only, once or each time, on every devic
   assert.deepEqual((await go(db, { bars: feed(bars([90, 110, 90, 110, 120, 90, 130], H - 3600)) }, at(6))).got.length, 1, 'again');
   for (let i = 0; i < 25; i++) await call(db, 'bob', { op: 'rule', rule: { ...rule, all: [{ a: { t: 'px' }, op: 'up', b: { t: 'num', v: i + 1 } }] } }); assert.equal(db.raw.prepare("SELECT count(*) n FROM push_rules WHERE u='bob'").get().n, 20);
 });
+
+test('an alert ends on its day, comes back without the date, and the history keeps what came true', async () => {
+  const db = d1(), H = T - (T % 3600), at = (h, m = 1) => (H + h * 3600 + m * 60) * 1000, rule = { k: 'xau', tf: '1h', every: true, all: [{ a: { t: 'px' }, op: 'up', b: { t: 'num', v: 100 } }] };
+  const bars = (closes, from) => closes.map((c, i) => ({ time: from + i * 3600, open: c, high: c, low: c, close: c })), get = async (q, u = 'ann') => { const S0 = S.fromRequest; S.fromRequest = async () => ({ u }); let j; try { await P.handle({ method: 'GET', headers: {}, query: { [q]: '1' } }, { setHeader() {}, status() { return this; }, json(x) { j = x; } }, { env, db, now: NOW }); } finally { S.fromRequest = S0; } return j[q]; };
+  assert.equal((await call(db, 'ann', { op: 'rule', rule: { ...rule, end: H - 60 } }, { now: at(0) })).code, 400, 'a day gone by');
+  const end = H + 2 * 3600, id = (await call(db, 'ann', { op: 'rule', rule: { ...rule, end } }, { now: at(0) })).j.id; let r = (await get('rules'))[0]; assert.deepEqual([r.on, r.end], [true, end]);
+  // it crosses in the first hour (said) and again in the third (after the end: not said), and then it is off
+  await go(db, { bars: async () => bars([90, 110], H - 3600) }, at(1)); assert.deepEqual((await get('log')).map((x) => [x.k, x.p, x.at]), [['xau', 110, H + 3600]]); assert.equal((await get('rules'))[0].on, true);
+  await go(db, { bars: async () => bars([90, 110, 90, 110], H - 3600) }, at(3)); r = (await get('rules'))[0]; assert.deepEqual([r.on, r.fired], [false, H + 3600]); assert.equal((await get('log')).length, 1);
+  r = (await call(db, 'ann', { op: 'rule-on', id, on: true }, { now: at(4) })).j.rules[0]; assert.deepEqual([r.on, r.end], [true, undefined], 'on again: the old date is gone');
+  assert.deepEqual(await get('log', 'bob'), [], 'nobody else reads it'); assert.deepEqual((await call(db, 'bob', { op: 'log-clear' })).j.log, []); assert.equal((await get('log')).length, 1); await call(db, 'ann', { op: 'log-clear' }); assert.equal((await get('log')).length, 0);
+});
