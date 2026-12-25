@@ -6,6 +6,7 @@
 // Both controls only ever make the demo account trade the desk as it was. Neither can promote, propose or change the test.
 'use strict';
 const S = require('./_session.js');
+const O = require('./_obscut.js');
 const { readFile } = require('./data.js');
 const { writeSettings, writeTok } = require('./live-settings.js');
 const OS = require('./_owner-store.js');
@@ -22,11 +23,14 @@ async function handle(req, res, d = {}) {
     if (req.method === 'POST' && !(d.sameOrigin || S.sameOrigin)(req)) return res.status(403).json({ error: 'not allowed' });
     const acct = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env))))(req);
     if (!acct) return res.status(401).json({ error: 'sign in first' });
-    if (acct.u !== 'owner') return res.status(404).json({ error: 'not found' });
+    // Obsidian X read by a member the owner switched on (25 Dec 2026): its archive and picks as trades only (api/_obscut.js), nothing else here
+    const member = acct.u !== 'owner', xRead = req.method === 'GET' && ['x', 'true-picks'].includes(req.query?.portfolio);
+    if (member && !(xRead && O.xAllowed(acct))) return res.status(404).json({ error: 'not found' });
     if (req.query?.portfolio === 'true-picks') {
       if (req.method !== 'GET') return res.status(405).json({error:'GET only'});
       const {track} = require('./_true-picks.js');
-      return res.status(200).json(await track({db:d.db, env, fetcher:f}));
+      const picks = await (d.track || track)({db:d.db, env, fetcher:f});
+      return res.status(200).json(member ? { ...picks, trades: true, records: O.xTrades(picks.records, S.secret(env)) } : picks);
     }
     // Historical simulation only. This endpoint never changes the trading desk.
     const x = req.query?.portfolio === 'x';
@@ -40,6 +44,7 @@ async function handle(req, res, d = {}) {
         if (typeof id !== 'string' || !(x ? /^x-\d+$/ : v5 ? /^v5-\d+$/ : /^v4-\d+$/).test(id) || !archive.charts[id]) return res.status(404).json({ error: 'Chart unavailable' });
         return res.status(200).json({ candles: archive.charts[id] });
       }
+      if (member) return res.status(200).json({ trades: true, records: O.xTrades(archive.records, S.secret(env), true) });
       if (x || v5) return res.status(200).json({ intradayDD: archive.intradayDD, records: archive.records });
       return res.status(200).json({ ...summary, records: archive.records });
     }

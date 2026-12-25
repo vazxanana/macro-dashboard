@@ -1363,9 +1363,9 @@ window.MS_API = /^https?:$/.test(location.protocol) && !/github\.io$/.test(locat
 //   member reads the Mosha desk when the other desks are open to them (the same rule as api/mosha.js moshaLevel).
 // desk (19 Nov 2026, owner: "The new users will have access to charts chronos and macro only"): Home, Setup and the Council;
 // off for every account approved from a sign-up (api/signup.js NEW_PERMS), which then lands on Charts
-window.MS_PERM_KEYS = ['charts', 'scanner', 'journal', 'desks', 'council', 'macro', 'ct', 'mcp', 'ict', 'mosha', 'ai', 'desk', 'obsidian'];   // obsidian (4 Dec 2026): the owner decides per member, off unless turned on
-window.MS_PERM_DEFAULTS = { viewer: { charts: false, scanner: false, journal: false, desks: false, council: false, macro: true, ct: false, mcp: false, ict: false, mosha: false, ai: false, desk: true, obsidian: false },
-  reviewer: { charts: true, scanner: true, journal: true, desks: true, council: true, macro: true, ct: false, mcp: false, ict: false, mosha: false, ai: false, desk: true, obsidian: false } };
+window.MS_PERM_KEYS = ['charts', 'scanner', 'journal', 'desks', 'council', 'macro', 'ct', 'mcp', 'ict', 'mosha', 'ai', 'desk', 'obsidianX', 'obsidian'];   // obsidian (4 Dec 2026): the owner decides per member, off unless turned on
+window.MS_PERM_DEFAULTS = { viewer: { charts: false, scanner: false, journal: false, desks: false, council: false, macro: true, ct: false, mcp: false, ict: false, mosha: false, ai: false, obsidianX: false, desk: true, obsidian: false },
+  reviewer: { charts: true, scanner: true, journal: true, desks: true, council: true, macro: true, ct: false, mcp: false, ict: false, mosha: false, ai: false, obsidianX: false, desk: true, obsidian: false } };
 window.msPerms = function (R, owner) {
   var E = {}, k, d = window.MS_PERM_DEFAULTS[R && R.role] || window.MS_PERM_DEFAULTS.viewer;
   for (k in d) E[k] = owner ? (k === 'ict' ? 'write' : k === 'mosha' ? 'read' : true) : d[k];   // teaching the Mosha desk is Luxus's alone: the owner reads it
@@ -3548,9 +3548,9 @@ html[data-motion="off"] .go-lock { display: none; } html[data-motion="off"] .go-
 window.msQuiet = (function () { var R = document.documentElement;
   if (window.msBootGate || location.hash !== '#obsidian' || !(R.dataset.role === 'owner' || (window.MS_PERMS || {}).obsidian)) return null;
   return new Promise(function (ok) { var go = function () { window.msQuiet = null; ok(); }; document.addEventListener('ms:desk-shown', go, { once: true }); addEventListener('hashchange', go, { once: true }); setTimeout(go, 2500); }); })();
-// Obsidian's trades are asked for once, before its scripts are in: the owner's page is X (its archive and the newest paper trades), a member's the desk file
+// Obsidian's trades are asked for once, before its scripts are in: the owner's page, and that of a member with the X switch, is X (its archive and the newest paper trades), a member's the desk file
 window.msObsAsk = function (hash) { if (window.MS_OBS_ASKED) return; window.MS_OBS_ASKED = true;
-  if (document.documentElement.dataset.role !== 'owner') window.msData.warm(['obsidian/desk.json']);
+  if (document.documentElement.dataset.role !== 'owner' && !(window.MS_PERMS || {}).obsidianX) window.msData.warm(['obsidian/desk.json']);
   else if (hash === '#obsidian') { window.MS_X_EARLY = fetch('/api/evolve?portfolio=x', { cache: 'no-store' }); window.MS_X_EARLY.catch(function () {}); window.msData.warm(['obsidian/desk-new.json', 'obsidian/v3-new.json']); } };
 if (window.msQuiet) window.msObsAsk('#obsidian');
 if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trades.json', 'snapshot.json', 'research/replay-2w.json', 'research.json']);
@@ -10474,7 +10474,7 @@ function msNextSetup(bars, A) {
     }); }
   const uKey = (n) => n.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24);
   // per-member permissions (owner, 8 Nov): what each member can see and do, saved on the user record as `perms`
-  const PERM_LABEL = { obsidian: 'Obsidian: the council\'s trading desk', desk: 'Desk: Home and Council', charts: 'Charts (every market)', desks: 'Desks: Mosha, Engulfing, MSNR', council: 'Council: every tab (off = overview only)', macro: 'Macro desk', ct: 'Demo accounts\' results (labels only)', mcp: 'ChatGPT connector on the profile', ai: 'AI companion: 20 free questions a day' };
+  const PERM_LABEL = { obsidian: 'Obsidian: the council\'s trading desk', obsidianX: 'Obsidian X, trades only (needs Obsidian too)', desk: 'Desk: Home and Council', charts: 'Charts (every market)', desks: 'Desks: Mosha, Engulfing, MSNR', council: 'Council: every tab (off = overview only)', macro: 'Macro desk', ct: 'Demo accounts\' results (labels only)', mcp: 'ChatGPT connector on the profile', ai: 'AI companion: 20 free questions a day' };
   // ICT apply (owner, 10 Nov): the member may apply changes to the ICT edge from the connector without the owner's review.
   // A stored perms.ictApply (true or false) decides; without one the built-in record's default counts (on for Fred, by the
   // owner's decision of 10 Nov; off for everyone else), exactly as api/mcp.js applyFlag.
@@ -10483,7 +10483,7 @@ function msNextSetup(bars, A) {
   // by key (Luxus teaches), else read with the other desks. `own` = only what was set for this member (null = the default).
   const moshaOwn = (u) => (u && u.perms && (u.perms.mosha === false || u.perms.mosha === 'read' || u.perms.mosha === 'teach') ? u.perms.mosha : null);
   const moshaOf = (u, k) => { const own = moshaOwn(u), b = k && window.MS_USERS && window.MS_USERS[k]; return window.msPerms({ ...u, u: k, mosha: (u && u.mosha) || (b && b.mosha) || null, perms: { ...((u && u.perms) || {}), ...(own != null ? { mosha: own } : {}) } }, false).mosha; };
-  const permChips = (u, k) => { const E = window.msPerms(u, false); const on = Object.keys(PERM_LABEL).filter((k) => E[k]).map((k) => PERM_LABEL[k].split(' ')[0].replace(/[:']/g, ''));
+  const permChips = (u, k) => { const E = window.msPerms(u, false); const on = Object.keys(PERM_LABEL).filter((k) => E[k]).map((k) => k === 'obsidianX' ? 'Obsidian X' : PERM_LABEL[k].split(' ')[0].replace(/[:']/g, ''));
     if (E.ict) on.push(E.ict === 'read' ? 'ICT read' : 'ICT desk'); if (E.ict === 'write' && applyOn(u, k)) on.push('ICT apply'); { const m = moshaOf(u, k); if (m && !E.desks) on.push(m === 'teach' ? 'Mosha teacher' : 'Mosha desk'); else if (m === 'teach') on.push('Mosha teacher'); } return on.length ? on.map((t) => `<span class="u-chip">${esc(t)}</span>`).join('') : '<span class="u-chip u-chip-off">Home and open trades only</span>'; };
   function permDialog(k, cur) {
     let d = document.getElementById('ms-perm-dlg');

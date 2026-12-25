@@ -944,7 +944,14 @@ market) are now, the others are asked again, four tries in about 9 seconds. Test
 ## The Obsidian page is Obsidian X alone, with a strategy log (25 Dec 2026)
 Owner: "remove these from obsidian X" (USD/CHF, S&P 500, EUR/USD, GBP/USD, USD/CAD, AUD/USD), "just keep obsidian X, keep a log of the strategies". Page only (`assets/desk-trades.js`); no order job, demo switch or live account changed.
 - **Owner**: `#obsidian` opens X with no version tabs. The Original, V3, True Obsidian and Evolution open from X's folded **Strategy log** (`#obsidian/original`, `/v3`, `/v5`, `/evolve`; the way back is one button). Their paper
-  records must keep running: X counts the Original's gold, V3 and four True Obsidian rules (`trackerRows`). V2 and V4 are lines in the log. A member still sees the Original and V3 (X is the owner's alone, `api/evolve.js`).
+  records must keep running: X counts the Original's gold, V3 and four True Obsidian rules (`trackerRows`). V2 and V4 are lines in the log. A member still sees the Original and V3 (X has a switch of its own: "Obsidian X for a member").
 - **Six markets** (`X_OFF`) count nowhere in X; the log lists each with its trades, result and rules. The sealed archive is unchanged. The others keep the size they had in the full portfolio.
 - **Figures** are now worked out from the trades shown (`xMonths`, `xDrawdown`), where fixed text stood. Drawdown is between daily closes: the archive's five-minute figure belonged to the full portfolio. Choosing markets on the same history is
   one more in-sample choice, and the page says so. Test: `scripts/obsidian-x-browser.cjs` (CI).
+
+## Obsidian X for a member, by its own switch (25 Dec 2026)
+Owner: "Allow Ivan to access obsidian x". The "Obsidian" switch on the Users page opens the Original and V3 only; X was the owner's alone.
+- **Switch**: "Obsidian X, trades only" on the Users page (`perms.obsidianX`, needs `obsidian` too). Off for everyone; on by default for one key (`OBSIDIAN_X_ON`, `api/_accounts.js`), and a saved switch wins.
+- **What that member gets**: a third tab, open first, with X's trades, calendar, open trades and charts. No rule names, no source of a trade, no strategy log. The cut is made on the server: `xTrades` for the archive and the
+  picks (`api/evolve.js`), `cut` for `obsidian/desk-new.json` (X's three gold rules only) and `v3-new.json`. Everything else in `api/evolve.js` stays the owner's.
+- Tests: `tests/obsidian-x.test.mjs`, `scripts/obsidian-x-browser.cjs` (role `memberx`).
