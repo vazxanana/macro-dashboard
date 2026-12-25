@@ -932,3 +932,8 @@ Owner: "Keep adding more connections" (decision 74). Nothing on the site changed
 - **TradeLocker**: `tradelocker/AureumTradeLockerBridge.mjs`, on the owner's computer, demo server only. Rows come without names, so the columns are
   read from `/trade/config`; anything missing there stops it. The instrument's size fields are unconfirmed and a missing one means no trade.
 - `ctrader/CouncilBridge.cs` saves under keys with a dot, which cTrader's library says it does not allow. Left alone: the council opens no new trades.
+
+## V3 starts again by itself after a holiday close (25 Dec 2026)
+On 24 Dec gold and the Nasdaq shut early at different times. V3 starts only when both markets' last candles meet, so the hand-over run refused (`model-prewarm-seed-unverified`) and V3 was off from 22:40 UTC, with the markets shut. They meet again once
+both have reopened, but only GitHub's timer would have started it, and that came about five hours apart that day. The job (`.github/workflows/obsidian-v3-demo.yml`) now waits ten minutes on that one refusal and starts again until it is accepted. No trading
+rule, stop or start check changed; every other stop is still a failed run. Test: `tests/obsidian-v3-restart.test.mjs`.

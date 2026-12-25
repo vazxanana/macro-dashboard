@@ -2778,7 +2778,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
 <link rel="stylesheet" href="/assets/soft.css">
 <script src="/assets/mx-steady.js"></script>
 </head>
-<body>
+<body data-desk>
 <div class="gate" id="ms-gate" role="dialog" aria-modal="true" aria-labelledby="ms-gate-t">
   <svg class="gate-bg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
@@ -10583,9 +10583,10 @@ function msNextSetup(bars, A) {
     const wire = () => { const L = [...boxes()].filter((el) => { if (!el.dataset.fadeWired) { el.dataset.fadeWired = '1'; el.addEventListener('scroll', () => upd(el), { passive: true }); } return el.offsetParent; });
       const M = L.map((el) => el.scrollHeight - el.clientHeight - el.scrollTop > 4); L.forEach((el, i) => el.classList.toggle('has-more', M[i])); };
     // perf (8 Nov): every mutation batch used to queue its own frame callback, each reading scrollHeight (a layout) on every box; now one pass per frame
+    // 25 Dec 2026: measured shortly after the frame is drawn, when the layout is ready; measured inside the frame it forced a whole layout for every change while the page loads
     let wq = false; const chOn = () => document.documentElement.dataset.view === 'charts';   // none of these boxes is on the Charts (27 Nov 2026, speed)
     new MutationObserver(() => { if (!chOn()) wire(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-view'] });
-    new MutationObserver((recs) => { if (wq || chOn() || window.msLiveOnly(recs)) return; wq = true; requestAnimationFrame(() => { wq = false; wire(); }); }).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', wire); wire();
+    new MutationObserver((recs) => { if (wq || chOn() || window.msLiveOnly(recs)) return; wq = true; requestAnimationFrame(() => setTimeout(() => { wq = false; wire(); }, 120)); }).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', wire); wire();
     const dot = document.getElementById('ms-live-dot'), txt = document.getElementById('ms-live-txt');
     if (dot && txt) { const name = () => { const t = txt.textContent.trim() || (dot.classList.contains('on') ? 'Live' : dot.classList.contains('poll') ? 'Updating every few seconds' : 'Connecting'); dot.title = t; dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', `Price feed: ${t}`); };
       new MutationObserver(name).observe(txt, { childList: true, characterData: true, subtree: true }); new MutationObserver(name).observe(dot, { attributes: true, attributeFilter: ['class'] }); name(); }
@@ -14825,17 +14826,17 @@ html[data-motion="off"] .ms-live-dot::after, html[data-motion="off"] .g-live i::
    380 px the buttons are 36 px and the mark 26 px. The actions never shrink; the market name gives way first if a phone is narrower. */
 @media (max-width: 430px) {
   .top-actions #ms-cmdk-btn { display: none !important; }
-  html:root:root body:has(.top-actions) header.top { padding-left: 12px !important; padding-right: 12px !important; }
-  html:root:root body:has(.top-actions) header.top .hdr-sw { padding: 3px; }
-  html:root:root body:has(.top-actions) header.top .hdr-sw a { min-width: 28px; padding-left: 4px !important; padding-right: 4px !important; }
+  html:root:root body[data-desk] header.top { padding-left: 12px !important; padding-right: 12px !important; }
+  html:root:root body[data-desk] header.top .hdr-sw { padding: 3px; }
+  html:root:root body[data-desk] header.top .hdr-sw a { min-width: 28px; padding-left: 4px !important; padding-right: 4px !important; }
   header.top .brand { gap: 8px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
   header.top .top-actions { flex: none; }
 }
-@media (max-width: 350px) { html:root:root body header.top .brand #ms-mk-btn { font-size: 12px !important; padding-right: 13px !important; } html:root:root body:has(.top-actions) header.top .hdr-sw a { min-width: 24px; } }
+@media (max-width: 350px) { html:root:root body header.top .brand #ms-mk-btn { font-size: 12px !important; padding-right: 13px !important; } html:root:root body[data-desk] header.top .hdr-sw a { min-width: 24px; } }
 @media (max-width: 380px) {
-  html:root:root body:has(.top-actions) header.top { padding-left: 10px !important; padding-right: 10px !important; gap: 4px; }
-  html:root:root body:has(.top-actions) header.top .hdr-sw { gap: 1px; }
-  html:root:root body:has(.top-actions) header.top .hdr-sw a { min-width: 26px; }
+  html:root:root body[data-desk] header.top { padding-left: 10px !important; padding-right: 10px !important; gap: 4px; }
+  html:root:root body[data-desk] header.top .hdr-sw { gap: 1px; }
+  html:root:root body[data-desk] header.top .hdr-sw a { min-width: 26px; }
   header.top .brand { gap: 6px; } html:root:root body header.top .brand > .ms-coin { width: 26px !important; height: 26px !important; }
   header.top .top-actions { --tap: 36px; } header.top .top-actions .nt-bell { width: 36px; min-width: 36px; padding-left: 0; padding-right: 0; }
 }
@@ -16302,6 +16303,8 @@ html[data-role="public"] .ms-cn { display: none; }
   function windowAt(i, span, n) { const w = Math.max(20, Math.round(span)), from = Math.max(-5, Math.min(i - Math.round(w * 0.35), n - 5)); return { from, to: from + w }; }
   function dayStart(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '').trim()); if (!m) return null; const t = Date.UTC(+m[1], +m[2] - 1, +m[3]) / 1000; return isFinite(t) ? t : null; }
   window.MS_CN = { findBar, windowAt, dayStart, MODES };
+  // the Desk's own chart panes stand hidden since X Charts (5 Dec 2026): known from the view's name, without asking the browser for a layout
+  window.msPaneOff = (el) => document.documentElement.dataset.view !== 'charts' && !!el.closest('#v-charts');
   function applyMode(cx) { try { const ps = cx.chart.priceScale('right'); if (ps.options().mode !== MODES[mode]) ps.applyOptions({ mode: MODES[mode] }); } catch (e) {} }
   function setMode(m) {
     mode = MODES[m] != null ? m : 'n'; try { localStorage.setItem('ms-scale-mode', mode); } catch (e) {}
@@ -16310,7 +16313,7 @@ html[data-role="public"] .ms-cn { display: none; }
   }
   function paint(o) { o.box.querySelectorAll('[data-cn-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cnMode === mode))); }
   function place(o) {
-    const cx = o.cx, el = cx.el; if (!el.offsetParent) return;
+    const cx = o.cx, el = cx.el; if (window.msPaneOff(el) || !el.offsetParent) return;
     let pw = 60, th = 26; try { pw = cx.chart.priceScale('right').width() || pw; th = cx.chart.timeScale().height() || th; } catch (e) {}
     const par = o.box.offsetParent || el.parentElement, pr = par.getBoundingClientRect(), r = el.getBoundingClientRect();
     o.box.style.right = Math.max(4, pr.right - r.right + pw + 6) + 'px';
@@ -16402,7 +16405,7 @@ html[data-role="public"] .ms-cn { display: none; }
     + '<button type="button" data-sb="auto" title="Fit the price scale of the chart in use">Auto</button>';
   bar.hidden = false; document.documentElement.setAttribute('data-stb', '');
   const list = () => (window.msCharts && window.msCharts.list) || [];
-  const vis = (cx) => cx && cx.el && cx.el.offsetWidth > 0 && cx.el.offsetHeight > 0;
+  const vis = (cx) => cx && cx.el && !window.msPaneOff(cx.el) && cx.el.offsetWidth > 0 && cx.el.offsetHeight > 0;
   function active() {
     const p = document.querySelector('#v-charts .ms-pane.ch-act'); const L = list().filter(vis);
     return (p && L.find((cx) => p.contains(cx.el))) || L[0] || null;
@@ -16528,13 +16531,13 @@ html[data-role="public"] .ms-cn { display: none; }
   // (2) the market's session in the status bar
   let mk = null;
   function bar() {
-    const b = document.getElementById('ms-stb'); if (!b || !b.offsetParent) return;   // a hidden status bar is not drawn
+    const b = document.getElementById('ms-stb'); if (!b || window.msPaneOff(b) || !b.offsetParent) return;   // a hidden status bar is not drawn
     if (!mk) { const sp = b.querySelector('.sb-sp'); if (!sp) return; mk = document.createElement('span'); mk.className = 'sb-mk'; mk.innerHTML = '<i aria-hidden="true"></i><span></span>'; sp.after(mk); }
     const I = cur(); if (!I) { mk.hidden = true; return; } mk.hidden = false;
     const r = sessionText(I.group, Date.now()); mk.className = 'sb-mk' + (r.cls ? ' ' + r.cls : ''); const tx = r.text;
     if (mk.lastChild.textContent !== tx) { mk.lastChild.textContent = tx; mk.title = I.label + ': ' + tx + '. Usual hours on the New York clock; holidays are not shown.'; }
   }
-  function tick() { if (document.hidden) return; if (window.msCharts) window.msCharts.list.forEach(look); bar(); }
+  function tick() { if (document.hidden) return; if (window.msCharts) window.msCharts.list.forEach((cx) => { if (!cx.el || !window.msPaneOff(cx.el)) look(cx); }); bar(); }
   document.addEventListener('ms:chart', (e) => look(e.detail));
   setTimeout(tick, 300); setInterval(tick, 1000);
   window.msChartWait = () => ({ waiting: [...W.values()].filter((o) => !o.box.hidden).length, market: mk ? mk.lastChild.textContent : null });
@@ -17142,13 +17145,13 @@ html[data-role="public"] .hdr-menu { display: none !important; }
   .hdr-menu::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
   .hdr-menu[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
   .hdr-menu:focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
-  html:root:root body:has(.top-actions) header.top > nav.hdr-sw { display: none !important; }
-  html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw { display: grid !important; position: absolute; z-index: 60; top: calc(100% + 6px); left: 12px; right: 12px; margin: 0; padding: 6px; gap: 2px; max-height: 70dvh; overflow: auto; background: var(--au-solid, var(--au-surface)) !important; border: 1px solid var(--au-line) !important; border-radius: 14px !important; box-shadow: 0 16px 40px rgb(0 0 0 / 32%) !important; }
-  html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a:not([hidden]):not(.hz-v) { display: flex !important; align-items: center; justify-content: flex-start; min-height: 44px; height: auto; width: auto; padding: 0 14px !important; font-size: 14px; border-radius: 9px; }
-  html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a, html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a > span { color: var(--au-ink) !important; }
-  html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a.on { background: color-mix(in srgb, var(--au-ink) 10%, transparent) !important; box-shadow: inset 3px 0 var(--au-accent) !important; }
-  html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a > span { display: inline !important; }
-  html:root:root body:has(.top-actions) header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a > i { display: none; }
+  html:root:root body[data-desk] header.top > nav.hdr-sw { display: none !important; }
+  html:root:root body[data-desk] header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw { display: grid !important; position: absolute; z-index: 60; top: calc(100% + 6px); left: 12px; right: 12px; margin: 0; padding: 6px; gap: 2px; max-height: 70dvh; overflow: auto; background: var(--au-solid, var(--au-surface)) !important; border: 1px solid var(--au-line) !important; border-radius: 14px !important; box-shadow: 0 16px 40px rgb(0 0 0 / 32%) !important; }
+  html:root:root body[data-desk] header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a:not([hidden]):not(.hz-v) { display: flex !important; align-items: center; justify-content: flex-start; min-height: 44px; height: auto; width: auto; padding: 0 14px !important; font-size: 14px; border-radius: 9px; }
+  html:root:root body[data-desk] header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a, html:root:root body[data-desk] header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a > span { color: var(--au-ink) !important; }
+  html:root:root body[data-desk] header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a.on { background: color-mix(in srgb, var(--au-ink) 10%, transparent) !important; box-shadow: inset 3px 0 var(--au-accent) !important; }
+  html:root:root body[data-desk] header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a > span { display: inline !important; }
+  html:root:root body[data-desk] header.top > .hdr-menu[aria-expanded="true"] + nav.hdr-sw > a > i { display: none; }
   html:root:not([data-role="owner"]) header.top > .hdr-menu + nav.hdr-sw > a.own { display: none !important; }
 }
 .hdr-sw a.hz-v { display: none; }
@@ -17179,7 +17182,7 @@ html:root body #hz-tog button[aria-pressed="true"], html:root body #hz-fl button
 html[data-deny~="charts"] #v-home .hz-hero { grid-template-columns: minmax(0, 1fr); margin-bottom: 10px; }
 /* without the charts the week stands beside the answer, where the gold chart is for the others (23 Dec 2026) */
 @media (min-width: 1100px) { html[data-deny~="charts"]:not([data-role="public"]) #v-home .hs-home:has(> #hs-wk:not([hidden])) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 28px; align-items: start; }
-  html[data-deny~="charts"]:not([data-role="public"]) #v-home .hs-home:has(> #hs-wk:not([hidden])) > * { grid-column: 1 / -1; }
+  html[data-deny~="charts"]:not([data-role="public"]) #v-home .hs-home > * { grid-column: 1 / -1; }
   html[data-deny~="charts"]:not([data-role="public"]) #v-home .hs-home:has(> #hs-wk:not([hidden])) > .hz-hero { grid-column: 1; grid-row: 1; }
   html[data-deny~="charts"]:not([data-role="public"]) #v-home .hs-home:has(> #hs-wk:not([hidden])) > #hs-wk { grid-column: 2; grid-row: 1; margin: 8px 0 0; } }
  html[data-deny~="charts"] #v-home .hz-l { max-width: 780px; }
