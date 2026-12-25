@@ -262,6 +262,8 @@ jobs:
             # read by the site, the digest and the week pane. Every 3rd round, before the digest's round; a new study merged
             # while this run is up is also written at once by research-ledger.yml. Read only; never fails the round.
             if [ $((i % 3)) -eq 2 ]; then timeout 60 node council/research-ledger.mjs data || echo "Research ledger round $i failed"; fi
+            # Order flow beside Obsidian X's gold trades (25 Dec 2026, council/gold-flow.mjs): one small file, public candles, no order. Never fails the round.
+            timeout 60 node council/gold-flow.mjs data || echo "Order flow round $i failed"
             # Evolution (22 Dec 2026): logs the market state of each Obsidian trade, tests one change at a time on new trades only and
             # moves the council's DEMO account to a version that passes (council/evolve.mjs). Sends no order. Never fails the round.
             if [ $((i % 3)) -eq 0 ]; then timeout 60 node council/evolve.mjs data || echo "Evolution round $i failed"; fi
