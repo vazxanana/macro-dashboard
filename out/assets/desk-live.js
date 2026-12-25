@@ -12,7 +12,7 @@
   var SHUT_POLL = 60, REC_EVERY = 90, N_BARS = 500, N_CLOSED = 10, VIEW_BARS = 160, LIST_N = 4;
   var DESKS = { mosha: { file: 'mosha/desk.json', name: 'Mosha', h4: true }, eg: { file: 'eg/desk.json', name: 'Engulfing', h4: true }, msnr: { file: 'msnr/desk.json', name: 'MSNR' },
     // the passing edges' desks (23 Nov 2026)
-    lyriac: { passing: true, file: 'lyriac/desk.json', name: 'Lyriac' }, nq2: { passing: true, file: 'nq2/desk.json', name: 'NQ2' }, obsidianx: { own: true, passing: true, version: 'X', name: 'Obsidian X' }, obsidian3: { passing: true, file: 'obsidian/v3.json', name: 'Obsidian V3', version: 3 }, obsidian2: { version: 2, passing: true, file: 'obsidian/v2.json', name: 'Obsidian V2' }, obsidian: { passing: true, file: 'obsidian/desk.json', name: 'Obsidian' }, dom: { passing: true, file: 'dom/desk.json', name: 'DOM zone' } };   // h4: the card offers the H4 engulf map
+    lyriac: { passing: true, file: 'lyriac/desk.json', name: 'Lyriac' }, nq2: { passing: true, file: 'nq2/desk.json', name: 'NQ2' }, obsidiany: { own: true, passing: true, version: 'Y', name: 'Obsidian Y' }, obsidianx: { own: true, passing: true, version: 'X', name: 'Obsidian X' }, obsidian3: { passing: true, file: 'obsidian/v3.json', name: 'Obsidian V3', version: 3 }, obsidian2: { version: 2, passing: true, file: 'obsidian/v2.json', name: 'Obsidian V2' }, obsidian: { passing: true, file: 'obsidian/desk.json', name: 'Obsidian' }, dom: { passing: true, file: 'dom/desk.json', name: 'DOM zone' } };   // h4: the card offers the H4 engulf map
   // one colour a kind of mark, as the trade chart (assets/mosha-replay.js HUES / hueKey): [light theme, dark theme]
   var HUES = { ef: ['#c62828', '#ff6b6b'], entry: ['#1565c0', '#5aa7ff'], cf: ['#2e7d32', '#5ed08a'], vr: ['#d84315', '#ff9f5a'], bo: ['#6d4c41', '#d7b899'], half: ['#546074', '#a0aabe'],
     d1: ['#6a1b9a', '#c792ea'], h4: ['#b26a00', '#ffc857'], h1: ['#00796b', '#4dd0c4'], m30: ['#ad1457', '#ff7eb6'], m15: ['#ad1457', '#ff7eb6'], m5: ['#00838f', '#5fd3e6'], m1: ['#00838f', '#5fd3e6'], other: ['#5f6b7a', '#9aa3b2'] };
@@ -202,7 +202,7 @@
   }
   function pickers(k) {
     var S = st(k), c = host(k); if (!c) return; var SO = SOP(), order = SO ? Object.keys(SO.ALL) : null;
-    var mks = marketsOf(S.recs, k === 'mosha' && SO ? SO.MOSHA : order); if (!mks.length) mks = ['xau'];
+    var mks = k === 'obsidiany' ? ['xau','nas100','eurusd'] : marketsOf(S.recs, k === 'mosha' && SO ? SO.MOSHA : order); if (!mks.length) mks = ['xau'];
     if (!S.mk || mks.indexOf(S.mk) < 0) S.mk = mks.indexOf('xau') >= 0 ? 'xau' : mks[0];
     var sel = c.querySelector('[data-dl-mk]'), html = mks.map(function (m) { return '<option value="' + esc(m) + '"' + (m === S.mk ? ' selected' : '') + '>' + esc(nameOf(m)) + '</option>'; }).join('');
     if (sel.innerHTML !== html) sel.innerHTML = html;
@@ -355,7 +355,7 @@
     mo.observe(H, { attributes: true, attributeFilter: ['data-theme', 'class'] }); }
   document.addEventListener('ms:obsidian-version', look);
   // X's list was read or changed: its trades go on the candles already there (no second loop of reads)
-  document.addEventListener('ms:obsidian-rows', function () { var k = 'obsidianx', S = st(k); if (!onScreen(k) || !S.chart) { look(); return; } var was = S.focus; if (!S.picked) S.focus = null;   // the newest trade, unless one was chosen by hand
+  document.addEventListener('ms:obsidian-rows', function (e) { var k = e.detail === 'obsidiany' ? 'obsidiany' : 'obsidianx', S = st(k); if (!onScreen(k) || !S.chart) { look(); return; } var was = S.focus; if (!S.picked) S.focus = null;   // the newest trade, unless one was chosen by hand
     records(k).then(function () { pickers(k); return trades(k); }).then(function () { markers(k); list(k); if (S.focus !== was) frame(k); S.key = ''; paint(k); }); });
   document.addEventListener('visibilitychange', look);
   if (root.matchMedia) { var mq = root.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', restyle); }

@@ -1,4 +1,4 @@
-// The Obsidian page is Obsidian X alone (25 Dec 2026): six markets gone, the others in a strategy log that opens their records. Offline, made-up trades.
+// The owner's Obsidian switch opens X or Y. Offline fixtures for X and the packaged replay for Y.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib'),O=require('../api/_obscut.js');
 const OUT=path.join(__dirname,'../out'),T={html:'text/html',js:'text/javascript',css:'text/css',json:'application/json',svg:'image/svg+xml',woff2:'font/woff2',png:'image/png'};
 const cutM=['usdchf','spx500','eurusd','gbpusd','usdcad','audusd'],keep=['xau','nas100','btcusd'],records=[];
@@ -8,6 +8,12 @@ const pick={rule:'Secret pick',market:'xau',t:Date.UTC(2026,11,24,12)/1000,side:
 // order flow: buyers in every hour but those of a third of the days, so both sides exist; every trade here is a buy
 const asked=[],fs0=Date.UTC(2025,0,1)/1000,fn=760*288,fb=Buffer.alloc(Math.ceil(fn/4));for(let i=0;i<fn;i++)fb[i>>2]|=(Math.floor(i/288)%3?1:2)<<(2*(i&3));const flow={v:1,start:fs0,n:fn,codes:fb.toString('base64')};
 const server=role=>http.createServer((q,r)=>{const u=new URL(q.url,'http://x'),p=u.pathname,send=(b,t='application/json',c=200)=>{r.writeHead(c,{'content-type':t,'cache-control':'no-store'});r.end(typeof b==='string'||Buffer.isBuffer(b)?b:JSON.stringify(b));},at=new Date().toISOString();
+  if(role==='owner' && (p==='/y'||p.startsWith('/y/'))){
+    const file=f=>fs.readFileSync(path.join(__dirname,'../cloudflare/src/obsidian-y',f));
+    if(p==='/y/replay.js')return send(file('replay.txt'),'text/javascript; charset=utf-8');
+    if(p==='/y/book.json')return send(zlib.gunzipSync(file('book.bin')));
+    return send(file('page.txt'),'text/plain; charset=utf-8');
+  }
   if(p==='/api/me')return send({signedIn:true,user:role==='owner'?'owner':'m',account:role==='owner'?{u:'owner',name:'Owner',role:'owner'}:{u:'m',name:'M',role:'viewer',perms:{desks:true,charts:true,obsidian:true,...(role==='memberx'?{obsidianX:true}:{})}}});
   if(p==='/api/evolve'&&role==='owner'){const k=u.searchParams.get('portfolio');if(u.searchParams.get('chart'))return send({candles:zlib.gzipSync(JSON.stringify(Array.from({length:90},(_,i)=>[i,2000,2004,1996,2001]))).toString('base64')});return send(k==='true-picks'?{at,records:[]}:k?{intradayDD:9,records:k==='x'?records:records.slice(0,20)}:{settings:{on:true},canWrite:false});}
   // a member with the X switch gets what the server really sends them: the cut files, no rule in them
@@ -32,7 +38,7 @@ const chartOpens=async(p,view)=>{const dot=p.locator(view+' .dl-card .dl-dot:not
   if(role==='member'){await p.locator('#ov-tabs').waitFor();assert.deepEqual(await p.locator('#ov-tabs button').allInnerTexts(),['Original','Obsidian V3']);assert.equal(await p.locator('#v-obsidianx,#ov-back,[data-x-log]').count(),0);await chartOpens(p,'#ov-desk');}
   else if(role==='memberx'){   // Obsidian X beside the other two, open first, trades only
     const x=p.locator('#v-obsidianx');await x.locator('.mo-sop-tiles').waitFor();assert.deepEqual(await p.locator('#ov-tabs button').allInnerTexts(),['Original','Obsidian V3','X']);assert.equal(await p.locator('#ov-x').getAttribute('aria-selected'),'true');assert.equal(await shown('#ov-tabs'),true);
-    await x.locator('[data-dk="open"] li button').waitFor();assert.equal(await x.locator('.ov-flow').count(),0);assert.ok(!asked.includes('memberx'));assert.equal(await x.locator('.desk-sw a[href="#obsidian"] + a[href="/y"]').isVisible(),false);
+    await x.locator('[data-dk="open"] li button').waitFor();assert.equal(await x.locator('.ov-flow').count(),0);assert.ok(!asked.includes('memberx'));assert.equal(await x.locator('.desk-sw a[href="#obsidian"] + a[href="#obsidian/y"]').isVisible(),false);
     await chartOpens(p,'#v-obsidianx');
     assert.equal(await p.locator('#v-obsidianx [data-dk-kind-sel],#v-obsidianx [data-x-log],#v-obsidianx [data-dk-log],#ov-back,#ov-v5,#ov-evolve').count(),0);
     assert.doesNotMatch(await x.innerText(),/(Kept|Cut|Secret) rule|Secret|Original gold|Original ·|counted once|True|ORB|overlay|undefined|NaN/);assert.match(await x.locator('[data-dk-mk="all"]').innerText(),/\(270\)/);
@@ -41,8 +47,22 @@ const chartOpens=async(p,view)=>{const dot=p.locator(view+' .dl-card .dl-dot:not
     await p.locator('#ov-original').click();await p.locator('#ov-desk [data-dk="trades"] .mo-sop-tiles').waitFor();assert.equal(await x.isVisible(),false);await p.locator('#ov-x').click();await x.locator('.mo-sop-tiles').waitFor();
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no sideways scroll');}
   else{
-    const x=p.locator('#v-obsidianx');await x.locator('.mo-sop-tiles').waitFor();assert.equal(await x.locator('.desk-sw a[href="#obsidian"] + a[href="/y"]').isVisible(),true);await chartOpens(p,'#v-obsidianx');
+    const x=p.locator('#v-obsidianx');await x.locator('.mo-sop-tiles').waitFor();assert.equal(await x.locator('.desk-sw a[href="#obsidian"] + a[href="#obsidian/y"]').isVisible(),true);await chartOpens(p,'#v-obsidianx');
     assert.equal(await shown('#ov-tabs'),false);assert.equal(await shown('#ov-desk'),false);assert.equal(await shown('#ov-back'),false);assert.equal(await hash(),'#obsidian');
+    await x.locator('a[href="#obsidian/y"]').click();
+    const y=p.locator('#v-obsidiany');
+    await y.locator('.mo-cal-d.up').first().waitFor();
+    await y.locator('[data-dl="obsidiany"] canvas').first().waitFor();
+    assert.equal(await y.locator('#y-risk').inputValue(),'0.55%');
+    assert.match(await y.locator('#y-stats').innerText(),/724\.87%/);
+    assert.equal(await x.isVisible(),false);
+    await y.locator('.mo-cal-d.up').first().click();
+    await y.locator('tbody button').first().click();
+    await y.locator('#y-detail[open]').waitFor();
+    await y.locator('#y-close').click();
+    await y.locator('#y-year').click();
+    await y.locator('a[href="#obsidian"]').click();
+    await x.locator('.mo-sop-tiles').waitFor();
     const chips=(await x.locator('[data-dk-mk]').allInnerTexts()).join(' | ');assert.doesNotMatch(chips,/USD\/CHF|S&P|EUR\/USD|GBP\/USD|USD\/CAD|AUD\/USD/);assert.match(chips,/All markets \(270\)/);
     assert.doesNotMatch(await x.locator('[data-dk-kind-sel]').innerText(),/Cut rule/);
     const days=new Map();for(const r of records)if(!cutM.includes(r.market)){const d=new Date(r.endT*1000).toISOString().slice(0,10);days.set(d,(days.get(d)||0)+r.net);}
@@ -68,10 +88,7 @@ const chartOpens=async(p,view)=>{const dot=p.locator(view+' .dl-card .dl-dot:not
   assert.equal(await p.locator('[data-go="council"],[data-hs="council"]').count(),0);
   for(const l of ['#council','#council/calendar']){await p.evaluate(q=>{location.hash=q;},l);await p.waitForFunction(()=>location.hash.startsWith('#obsidian'));await view('obsidian');}
   await p.evaluate(()=>{location.hash='#council/week';});if(role==='owner'){await view('council');assert.match(await p.locator('#v-council h1').first().innerText(),/old council/);await p.waitForTimeout(400);if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/week-'+w+'.png'});await p.evaluate(()=>{location.hash='#council/systems';});await p.waitForTimeout(200);await view('council');}else{await p.waitForTimeout(200);await view('obsidian');}
-  await p.evaluate(()=>{location.hash='#home';});await view('home');await p.waitForTimeout(600);assert.match(await p.locator('[data-go="obsidian"]').first().evaluate(e=>[...e.childNodes].filter(n=>n.nodeType===3||getComputedStyle(n).display!=='none').map(n=>n.textContent).join('').trim()),x?/^X$/:/^Obsidian$/);
-  assert.equal(await p.locator('#hs-go a[href="/y"]').evaluate(e=>getComputedStyle(e).display!=='none'),role==='owner');
-  const yLinks=p.locator('.desk-sw a[data-dsw="y"][href="/y"]');
-  assert.equal(await yLinks.count(),5);
-  assert.equal(await yLinks.evaluateAll(links=>links.every(a=>getComputedStyle(a).display!=='none')),role==='owner');
+  await p.evaluate(()=>{location.hash='#home';});await view('home');await p.waitForTimeout(600);assert.match(await p.locator('[data-go="obsidian"]').first().evaluate(e=>[...e.childNodes].filter(n=>n.nodeType===3||getComputedStyle(n).display!=='none').map(n=>n.textContent).join('').trim()),/^Obsidian$/);
+  assert.equal(await p.locator('header a[href="#obsidian/y"],#hs-go a[href="#obsidian/y"],[data-go="y"],[data-hz="y"]').count(),0);
   if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/home-'+role+'-'+w+'.png'});
-  assert.deepEqual(errors,[]);console.log('Obsidian X alone passed:',role,w);await p.close();s.closeAllConnections();s.close();}}finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1);});
+  assert.deepEqual(errors,[]);console.log('Obsidian navigation passed:',role,w);await p.close();s.closeAllConnections();s.close();}}finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1);});

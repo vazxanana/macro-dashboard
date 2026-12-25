@@ -38,15 +38,6 @@ test('out/: every local link, script, stylesheet, icon and font of the built pag
   const files = [];
   (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (!/^(veteran|research|data)$/.test(e.name)) walk(p); } else if (/\.(html|webmanifest|css)$/.test(e.name) || e.name === 'manifest.json') files.push(p); } })(OUT);
   const exists = (pathname) => {
-    // Y is served by the Worker after an owner check, outside out/.
-    if (pathname === '/y') {
-      const worker = rd('cloudflare/src/worker.mjs');
-      return worker.includes("['/y','/y/replay.js','/y/book.json'].includes(orig.pathname)") &&
-        worker.includes("account?.role !== 'owner'") &&
-        rd('cloudflare/src/obsidian-y/page.txt').includes('src="/y/replay.js"') &&
-        rd('cloudflare/src/obsidian-y/replay.txt').includes("fetch('/y/book.json'") &&
-        fs.existsSync(new URL('../cloudflare/src/obsidian-y/book.bin', import.meta.url));
-    }
     const u = rewrite(V.rewrites, new URL(pathname, 'https://x/'));
     if (/^\/(api|cdata|md)(\/|$)/.test(u.pathname)) return true;
     let p = decodeURIComponent(u.pathname); if (p.endsWith('/')) p += 'index.html';
@@ -93,4 +84,15 @@ test('keyboard focus: fields carry the accent ring, and the dark sign-in card us
   const gate = css.match(/html:root:root body #ms-gate \{([^}]+)\}/);
   assert.ok(gate, 'the dark sign-in card takes the dark look\'s tokens in both looks');
   for (const t of ['accent', 'primary', 'on-primary', 'line-strong', 'ink']) assert.match(gate[1], new RegExp(`--au-${t}: var\\(--hzD-${t}\\)`));
+});
+
+test('Y stays inside Obsidian and its replay files are served by the owner route', () => {
+  const worker = rd('cloudflare/src/worker.mjs');
+  assert.ok(worker.includes("['/y','/y/replay.js','/y/book.json'].includes(orig.pathname)"));
+  assert.ok(worker.includes("account?.role !== 'owner'"));
+  assert.ok(worker.includes("headers.set('Location', '/#obsidian/y')"));
+  assert.ok(rd('assets/desk-trades.js').includes("js.src = '/y/replay.js'"));
+  assert.ok(rd('cloudflare/src/obsidian-y/replay.txt').includes("['/y?panel=1','/y/book.json']"));
+  assert.ok(fs.existsSync(new URL('../cloudflare/src/obsidian-y/book.bin', import.meta.url)));
+  assert.doesNotMatch(rd('market-structure.html'), /href="(?:\/y|#obsidian\/y)"|data-go="y"/);
 });

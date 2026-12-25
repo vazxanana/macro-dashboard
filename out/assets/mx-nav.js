@@ -17,8 +17,7 @@
     var has = function (k, d) { return own || (P[k] != null ? !!P[k] : d); };
     var obs = has('obsidian', false), desk = has('desk', true), ict = has('ict', !!me.ict), desks = has('desks', rev);
     var L = [['/#home', 'Home']];
-    if (obs) L.push(['/#obsidian', own || P.obsidianX ? 'X' : 'Obsidian']);   // it replaced the council (25 Dec 2026)
-    if (own) L.push(['/y', 'Y']);
+    if (obs) L.push(['/#obsidian', 'Obsidian']);   // it replaced the council (25 Dec 2026)
     L.push(['/#journal', 'Journal']);
     if (!obs && desk && (ict || desks)) L.push([ict ? '/#ict' : '/#mosha', 'Desks']);
     if (own) L.push(['/#users', 'Users']);

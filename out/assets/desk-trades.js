@@ -187,6 +187,7 @@
   // X's trades for the live chart above them (assets/desk-live.js): those of the last 60 days and the open ones. A rule with no stop price on
   // file (timed exits) shows its entry only.
   function liveRows(k) {
+    if(k==='obsidiany') return $('v-obsidiany')?.paperRows || [];
     const S=st(k); if(S.state!=='done' || !S.rows)return null;
     const since=Date.now()/1000-60*86400;
     return (S.gold?.open||[]).concat(S.rows.filter(r=>r.endT>=since)).map(r=>{
@@ -621,7 +622,15 @@
         '<div class="card mo-wide" data-dk="trades"></div><div class="mo-wide" data-dk="chart"></div></div>';
     const panels = [v3];
     // Evolution (22 Dec 2026): the owner's tab, how the desk tests changes to itself. Its script and sheet load when it is first opened.
-    let evolve = null, v5 = null, vx = null;
+    let evolve = null, v5 = null, vx = null, vy = null;
+    function openY() {
+      if (vy.dataset.loading) return;
+      vy.dataset.loading = '1';
+      const js = document.createElement('script');
+      js.src = '/y/replay.js';
+      js.onerror = () => { delete vy.dataset.loading; vy.querySelector('p').textContent = 'Y could not load. Reopen this desk to retry.'; };
+      document.head.append(js);
+    }
     if (document.documentElement.dataset.role === 'owner' && $('ms-evolve-src')) {
       controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-v5" aria-controls="v-obsidian5">True Obsidian</button>');
       v5 = v3.cloneNode(true);
@@ -634,10 +643,21 @@
       vx = v3.cloneNode(true);
       vx.id = 'v-obsidianx';
       vx.setAttribute('aria-labelledby','ov-x');
-      vx.insertAdjacentHTML('afterbegin','<nav class="desk-sw own" aria-label="Obsidian"><a href="#obsidian" aria-current="page">X</a><a href="/y">Y</a></nav>');
+      vx.insertAdjacentHTML('afterbegin','<nav class="desk-sw own" aria-label="Obsidian"><a href="#obsidian" aria-current="page">X</a><a href="#obsidian/y">Y</a></nav>');
       vx.querySelector('h1').innerHTML='Obsidian X <span class="mo-tag">Gold paper tracker</span>';
       vx.querySelector('.ms-note').textContent='Original gold, V3 and four True picks update every minute while visible · Paper only';
       panels.push(vx);
+      controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-y" aria-controls="v-obsidiany">Y</button>');
+      vy = document.createElement('section');
+      vy.id = 'v-obsidiany';
+      vy.className = 'own';
+      vy.hidden = true;
+      vy.setAttribute('role','tabpanel');
+      vy.setAttribute('aria-labelledby','ov-y');
+      vy.innerHTML = '<p class="ms-note">Loading Y paper replay…</p>';
+      vy.insertAdjacentHTML('afterbegin','<nav class="desk-sw own" aria-label="Obsidian"><a href="#obsidian">X</a><a href="#obsidian/y" aria-current="page">Y</a></nav>');
+      panels.push(vy);
+
       controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-evolve" aria-controls="v-obsidian-evolve">Evolution</button>');
       evolve = document.createElement('section');
       evolve.id = 'v-obsidian-evolve'; evolve.hidden = true; evolve.setAttribute('role','tabpanel'); evolve.setAttribute('aria-labelledby','ov-evolve');
@@ -662,16 +682,16 @@
       evolveReady.then(() => root.renderEvolve(evolve), () => { evolveReady = null; evolve.querySelector('.ev-body').textContent = 'This page could not load. Open the tab again to retry.'; }); };
     const style = document.createElement('style');
     style.textContent = `
-      #v-obsidian.ov-active > :is(.mo-grid,.v-head),:is(#v-obsidian3,#v-obsidian5,#v-obsidianx)[hidden],
-      html[data-role="public"] :is(#ov-tabs,:is(#v-obsidian3,#v-obsidian5,#v-obsidianx)),html[data-deny~="obsidian"] :is(#ov-tabs,:is(#v-obsidian3,#v-obsidian5,#v-obsidianx)){display:none!important}
+      #v-obsidian.ov-active > :is(.mo-grid,.v-head),:is(#v-obsidian3,#v-obsidian5,#v-obsidianx,#v-obsidiany)[hidden],
+      html[data-role="public"] :is(#ov-tabs,:is(#v-obsidian3,#v-obsidian5,#v-obsidianx,#v-obsidiany)),html[data-deny~="obsidian"] :is(#ov-tabs,:is(#v-obsidian3,#v-obsidian5,#v-obsidianx,#v-obsidiany)){display:none!important}
       /* The copied Mosha sheet hides replay on its own desk. Restore only Obsidian. */
       #v-obsidian #mo-rp-dlg[open],#v-obsidian #mo-rp-dlg[open] #mo-replay{display:block!important}
-      :is(#v-obsidian3,#v-obsidian5,#v-obsidianx){display:grid;min-width:0;gap:14px}
-      :is(#v-obsidian3,#v-obsidian5,#v-obsidianx) .ov-review{justify-content:space-between;margin:9px 0}
-      :is(#v-obsidian3,#v-obsidian5,#v-obsidianx) .ov-review p{margin:0}
-      :is(#v-obsidian3,#v-obsidian5,#v-obsidianx) label.ov-month{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0}
-      html:not([data-role="owner"]) :is(#ov-v5,#v-obsidian5),html[data-deny~="obsidianX"] :is(#ov-x,#v-obsidianx),:is(#v-obsidian5,#v-obsidianx)[hidden],html[data-deny~="obsidian"] :is(#v-obsidian5,#v-obsidianx){display:none!important}
-      :is(#v-obsidian5,#v-obsidianx) .mo-rp-dlg[open]{display:block!important}
+      :is(#v-obsidian3,#v-obsidian5,#v-obsidianx,#v-obsidiany){display:grid;min-width:0;gap:14px}
+      :is(#v-obsidian3,#v-obsidian5,#v-obsidianx,#v-obsidiany) .ov-review{justify-content:space-between;margin:9px 0}
+      :is(#v-obsidian3,#v-obsidian5,#v-obsidianx,#v-obsidiany) .ov-review p{margin:0}
+      :is(#v-obsidian3,#v-obsidian5,#v-obsidianx,#v-obsidiany) label.ov-month{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0}
+      html:not([data-role="owner"]) :is(#ov-v5,#v-obsidian5),html[data-deny~="obsidianX"] :is(#ov-x,#v-obsidianx),:is(#v-obsidian5,#v-obsidianx,#v-obsidiany)[hidden],html[data-deny~="obsidian"] :is(#v-obsidian5,#v-obsidianx,#v-obsidiany){display:none!important}
+      :is(#v-obsidian5,#v-obsidianx,#v-obsidiany) .mo-rp-dlg[open]{display:block!important}
       #v-obsidian .mo-tag{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);font:500 12px/1.4 var(--au-font,var(--sans));letter-spacing:0;color:var(--au-ink-2)}
       #ov-tabs[hidden],#ov-back[hidden]{display:none!important}
       #ov-back{margin:12px 0}#ov-back a,.ov-log a{display:inline-flex;align-items:center;min-height:32px;text-decoration:none}@media(pointer:coarse){#ov-back a,.ov-log a{min-height:44px}}
@@ -694,10 +714,11 @@
       panels.forEach((panel,j)=>{panel.hidden = i !== j+1;});
       tabs.forEach((tab,j)=>{tab.setAttribute('aria-selected',String(i===j));tab.tabIndex=i===j?0:-1;});
       const replay = i>0 && (panels[i-1] === v5 || panels[i-1] === vx);
-      if(replay) openReplay(panels[i-1]); else if(evolve && i === panels.length) openEvolve(); else if(i) root.renderEdgeDesk(panels[i-1].id.slice(2)); else if(changed) root.renderEdgeDesk('obsidian');
-      const at = replay ? (panels[i-1] === vx ? '#obsidian' : '#obsidian/v5') : evolve && i === panels.length ? '#obsidian/evolve' : i ? '#obsidian/v3' : '#obsidian/original';   // the tab has an address of its own
+      const isY = vy && panels[i-1] === vy;
+      if(isY) openY(); else if(replay) openReplay(panels[i-1]); else if(evolve && i === panels.length) openEvolve(); else if(i) root.renderEdgeDesk(panels[i-1].id.slice(2)); else if(changed) root.renderEdgeDesk('obsidian');
+      const at = isY ? '#obsidian/y' : replay ? (panels[i-1] === vx ? '#obsidian' : '#obsidian/v5') : evolve && i === panels.length ? '#obsidian/evolve' : i ? '#obsidian/v3' : '#obsidian/original';   // the tab has an address of its own
       if(evolve && /^#obsidian(\/|$)/.test(location.hash) && location.hash !== at) history.replaceState(null,'',location.pathname+location.search+at);
-      back.hidden = !vx || memberX || panels[i-1] === vx;
+      back.hidden = !vx || memberX || isY || panels[i-1] === vx;
       if(changed || (first && i)) {
         document.dispatchEvent(new Event('ms:obsidian-version'));
         root.dispatchEvent(new Event('resize'));
@@ -721,13 +742,13 @@
     if(vx && !memberX) heading.before(back);
     desk.after(...panels);
     const linked = () => !vx || location.hash === '#obsidian/original' ? 0 : location.hash === '#obsidian/v3' ? 1 : location.hash === '#obsidian/v5' ? panels.indexOf(v5)+1 :
-      location.hash === '#obsidian/evolve' ? panels.length : panels.indexOf(vx)+1;
+      vy && location.hash === '#obsidian/y' ? panels.indexOf(vy)+1 : location.hash === '#obsidian/evolve' ? panels.length : panels.indexOf(vx)+1;
     select(linked());
     root.addEventListener('hashchange',()=>{ if(!vx || memberX || !/^#obsidian(\/|$)/.test(location.hash)) return; const i=linked(); if(tabs[i].getAttribute('aria-selected') !== 'true') { select(i); root.scrollTo(0,0); } });
   }
   root.renderEdgeDesk = function (k) { if (!DESKS[k]) return; styles(); if (k === 'obsidian') { mountVersions(); if ($('v-obsidian').classList.contains('ov-active')) return; }   // another version is on screen: the Original's list is not loaded behind it (25 Dec 2026)
     var S = st(k); if (S.state === 'idle' || S.state === 'failed') load(k); else {draw(k); if(k==='obsidianx'||k==='obsidian5')syncGold(true);} };
   var prev = root.renderMosha; root.renderMosha = function () { returnChart(); if (prev) prev.apply(this, arguments); };
-  root.MS_EDGE_DESKS = { rows: liveRows, chart: function (k, id) { var S = st(k), r = (S.rows || []).concat(S.gold?.open || []).find(function (x) { return x.id === id; }); if (r) chart4(r, k); }, hist: function (k, v) { if (DESKS[k]) st(k).hist = !!v; }, desks: Object.keys(DESKS), state: function (k) { var S = st(k); return { state: S.state, n: S.rows ? S.rows.length : 0 }; } };
+  root.MS_EDGE_DESKS = { rows: liveRows, chart: function (k, id) { if(k==='obsidiany') return $('v-obsidiany')?.paperChart?.(+id); var S = st(k), r = (S.rows || []).concat(S.gold?.open || []).find(function (x) { return x.id === id; }); if (r) chart4(r, k); }, hist: function (k, v) { if (DESKS[k]) st(k).hist = !!v; }, desks: Object.keys(DESKS), state: function (k) { var S = st(k); return { state: S.state, n: S.rows ? S.rows.length : 0 }; } };
   var cur = document.documentElement.dataset.view; if (DESKS[cur]) root.renderEdgeDesk(cur);
 })(typeof window !== 'undefined' ? window : globalThis);

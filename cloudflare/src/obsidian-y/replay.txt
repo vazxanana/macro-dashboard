@@ -1,21 +1,31 @@
-
+(() => {
+const panel=document.getElementById('v-obsidiany');
 async function startReplay(){
-const response=await fetch('/y/book.json',{cache:'no-store'});
+const [layout,response]=await Promise.all(['/y?panel=1','/y/book.json'].map(url=>fetch(url,{cache:'no-store'})));
+if(!layout.ok || layout.redirected) throw Error('Y unavailable');
+panel.querySelector('p').remove();
+panel.insertAdjacentHTML('beforeend',await layout.text());
 if(!response.ok) throw Error('Replay unavailable');
 const rows=await response.json();
-const $=id=>document.getElementById(id),names=['Gold · G2','Gold · G3','EUR/USD · H4 short','Nasdaq · V3 L8','Gold · DOM','Nasdaq · V3 L9'],market=[0,0,1,2,0,2],targets=[8,5,6,7,3,3],stops=[1.5,1,.75,1.25,1,.75],be=[1,2,0,0,0,2],desc=['M5 swing break from 01–04 UTC with two bars on each side and elevated ATR. Original stop is 3 ATR.','M30 engulfing limit on Wednesday–Friday with elevated ATR. Pullback of 0.25 ATR, valid for six bars. Original stop is 2 ATR.','H4 bearish engulfing close below the opposing candle extreme and SMA20. Sell at the zone edge.','M5 swing break inside a failed M30 zone. Exclude the 09 UTC hour.','H1 dominant zone return from 12–16 UTC. Prior M5 body at least the mean range of 14 bars.','M5 return to an engulfing zone up to 48 bars old, aligned with the 200-period average from 02–05 UTC.'],month='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),start=1767225600,N=514080;
-const date=t=>new Date(t*1000),stamp=t=>date(t).toISOString().slice(5,16).replace('T',' '),mo=t=>date(t).getUTCMonth(),sign=x=>x>0?'+':'',fmt=x=>sign(x)+x.toFixed(2),pct=x=>fmt(x)+'%',color=x=>x<0?'neg':x>0?'pos':'mut',usd=x=>x.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}),sum=(a,f)=>a.reduce((s,r)=>s+f(r),0),pair=(a,b)=>'<div class=row><span class=mut>'+a+'</span><span class=mono>'+b+'</span></div>',settings=i=>targets[i]+'R · '+stops[i]+'× · '+(be[i]?'BE +'+be[i]+'R':'No BE');
+const $=id=>panel.querySelector('#y-'+id),names=['Gold · G2','Gold · G3','EUR/USD · H4 short','Nasdaq · V3 L8','Gold · DOM','Nasdaq · V3 L9'],market=[0,0,1,2,0,2],targets=[8,5,6,7,3,3],stops=[1.5,1,.75,1.25,1,.75],be=[1,2,0,0,0,2],desc=['M5 swing break from 01–04 UTC with two bars on each side and elevated ATR. Original stop is 3 ATR.','M30 engulfing limit on Wednesday–Friday with elevated ATR. Pullback of 0.25 ATR, valid for six bars. Original stop is 2 ATR.','H4 bearish engulfing close below the opposing candle extreme and SMA20. Sell at the zone edge.','M5 swing break inside a failed M30 zone. Exclude the 09 UTC hour.','H1 dominant zone return from 12–16 UTC. Prior M5 body at least the mean range of 14 bars.','M5 return to an engulfing zone up to 48 bars old, aligned with the 200-period average from 02–05 UTC.'],month='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),start=1767225600,N=514080;
+const date=t=>new Date(t*1000),stamp=t=>date(t).toISOString().slice(5,16).replace('T',' '),mo=t=>date(t).getUTCMonth(),sign=x=>x>0?'+':'',fmt=x=>sign(x)+x.toFixed(2),pct=x=>fmt(x)+'%',color=x=>x<0?'neg':x>0?'pos':'mut',usd=x=>x.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}),sum=(a,f)=>a.reduce((s,r)=>s+f(r),0),pair=(a,b)=>'<div class=y-row><span class=mut>'+a+'</span><span class=y-nums>'+b+'</span></div>',settings=i=>targets[i]+'R · '+stops[i]+'× · '+(be[i]?'BE +'+be[i]+'R':'No BE');
 let active=names.map(()=>true),used=[],monthly=[],series=[],draw=false,m=-1,day=0,page=0,list=[];
+let selected=-1,calRows=[];
+const priceOf=(r,v)=>v.toFixed(r.rule===2?6:3);
+const sideOf=r=>'<span class="chip '+(r.side>0?'buy':'sell')+'">'+(r.side>0?'Buy':'Sell')+'</span>';
+const chartOf=r=>'<button type="button" class="mo-sop-b" data-trade="'+r.i+'">Chart</button>';
 rows.forEach(r=>{let b=atob(r.path),a=new Uint8Array(b.length);for(let j=0;j<b.length;j++)a[j]=b.charCodeAt(j);r.v=new Int16Array(a.buffer);delete r.path});
 const ordered=rows.slice().sort((a,b)=>a.t-b.t||a.i-b.i);
-$('filter').innerHTML='<option value="-1">All rules</option>'+names.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('');
+$('markets').innerHTML=['All markets','Gold','EUR/USD','Nasdaq 100'].map((n,k)=>'<button class="mo-sop-b" data-market="'+(k-1)+'">'+n+' ('+rows.filter(r=>k===0||market[r.rule]===k-1).length+')</button>').join('')+'<label>Rule <select class="mo-sop-b" id="y-filter"><option value="-1">Every rule</option>'+names.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')+'</select></label>';
 $('guide').innerHTML=names.map((n,i)=>'<p><strong>'+n+' · '+settings(i)+'</strong><br>'+desc[i]+'</p>').join('');
 function replay(){
 let [hi,lo,cl,flow,count]=Array.from({length:5},()=>new Float64Array(N)),cash=100000,units=parseFloat($('risk').value)/100,cost=+$('cost').value,busy=[],over=0,max=0,profits=month.map(()=>0);
+for(const b of $('markets').querySelectorAll('button'))b.setAttribute('aria-pressed',String(+b.dataset.market===selected));
+for(const o of $('filter').options)o.hidden=selected>=0&&+o.value>=0&&market[+o.value]!==selected;
 used=[];monthly=[];series=[];
 for(let j=0;j<12;j++){
 for(let r of ordered){
-let i=r.rule,s=market[i];if(!active[i]||mo(r.t)!=j||$('limit').selectedIndex&&r.t<=busy[s])continue;
+let i=r.rule,s=market[i];if((selected>=0&&s!==selected)||(+$('filter').value>=0&&+$('filter').value!==i)||!active[i]||mo(r.t)!=j||$('limit').selectedIndex&&r.t<=busy[s])continue;
 busy[s]=r.end;used.push(r);let a=(r.t-start)/60,b=(r.end-start)/60,f=r.fee*cost,u=cash*units;
 r.net=r.gross-f;r.pnl=u*r.net;if(count[a])over++;
 for(let k=a,l=0;k<=b;k++){hi[k]+=(r.v[l++]/1000-f)*u;lo[k]+=(r.v[l++]/1000-f)*u;cl[k]+=k===b?r.pnl:(r.v[l++]/1000-f)*u;max=Math.max(max,++count[k])}
@@ -27,24 +37,43 @@ for(let k=0;k<N;k++){
 peak=Math.max(peak,bal+hi[k]);d=Math.max(d,100*(1-(bal+lo[k])/peak));worst=Math.max(worst,d);e=bal+cl[k];cp=Math.max(cp,e);md=Math.max(md,100*(1-e/cp));bal+=flow[k];
 if(k%1440==1439){series.push([e,bal,d,start+k*60]);d=0}}
 const closed=used.filter(r=>r.reason!='Open'),open=used.filter(r=>r.reason=='Open'),wins=closed.filter(r=>r.net>0).length;
-$('stats').innerHTML=[['Equity return',pct(e/1000-100),usd(e)+' incl. open marks',color(e-100000)],['Closed return',pct(cash/1000-100),usd(cash)+' balance',color(cash-100000)],['Intrabar DD',worst.toFixed(2)+'%',md.toFixed(2)+'% at minute close','neg'],['Months ≥ 8%',monthly.slice(0,11).filter(x=>x>=8).length+' / 11','December excluded','gold'],['Closed trades',closed.length,(closed.length?(100*wins/closed.length).toFixed(1)+'% wins':'—')+' · '+open.length+' open','']].map(([a,b,c,z])=>'<article><span class=mut>'+a+'</span><div class="num '+z+'">'+b+'</div><small>'+c+'</small></article>').join('');
+const tile=(name,value,note,c='')=>'<div class="mo-sop-tile"><small>'+name+'</small><b class="'+c+'">'+value+'</b><span>'+note+'</span></div>';
+$('stats').innerHTML=tile('Trades',used.length,closed.length+' closed · '+open.length+' open')+
+tile('Closed in profit',wins+' of '+closed.length,closed.length?(100*wins/closed.length).toFixed(1)+'% of closed':'No closed trades')+
+tile('Net return',pct(cash/1000-100),usd(cash)+' closed balance',color(cash-100000))+
+tile('Drawdown',worst.toFixed(2)+'%','Intrabar estimate · '+md.toFixed(2)+'% at minute close');
+$('summary').textContent='Equity including open marks '+usd(e)+' ('+pct(e/1000-100)+') · '+monthly.slice(0,11).filter(x=>x>=8).length+' of 11 complete months reached 8%. These six rules were selected using this history.';
+let balance=100000,anchor=balance,lastDay=-1;
+calRows=closed.sort((a,b)=>a.end-b.end).map(r=>{
+ const d=Math.floor(r.end/86400);
+ if(d!==lastDay){lastDay=d;anchor=balance}
+ balance+=r.pnl;
+ return {endT:r.end,net:100*r.pnl/anchor};
+});
 $('exposure').textContent=max+' simultaneous positions at peak · '+over+' of '+used.length+' entries overlapped another trade';
-$('rules').innerHTML=names.map((n,i)=>{let x=sum(closed.filter(r=>r.rule==i),r=>r.net);return '<div class=row><input type=checkbox id=c'+i+' '+(active[i]?'checked':'')+' data-rule="'+i+'"><label for=c'+i+'>'+n+'<small>'+settings(i)+'</small></label><span class="mono '+color(x)+'">'+(active[i]?fmt(x)+'R':'—')+'</span></div>'}).join('');
+$('rules').innerHTML=names.map((n,i)=>{let x=sum(closed.filter(r=>r.rule==i),r=>r.net);return '<div class=y-row><input type=checkbox id=y-c'+i+' '+(active[i]?'checked':'')+' data-rule="'+i+'"><label for=y-c'+i+'>'+n+'<small>'+settings(i)+'</small></label><span class="y-nums '+color(x)+'">'+(active[i]?fmt(x)+'R':'—')+'</span></div>'}).join('');
 $('all').textContent=active.every(Boolean)?'Clear all':'Enable all';
 $('checks').innerHTML=pair('Original exits · base',fmt(sum(closed,r=>r.orig))+'R')+pair('Y exits · base',fmt(sum(closed,r=>r.gross-r.fee))+'R')+pair('Y exits · double costs',fmt(sum(closed,r=>r.gross-2*r.fee))+'R')+pair('Floating P&L',usd(sum(open,r=>r.pnl)));
-$('opened').innerHTML=open.map(r=>'<button class=thin data-trade="'+r.i+'">'+names[r.rule]+' '+fmt(r.net)+'R ↗</button>').join(' ')||'None';
+$('opened').innerHTML=open.map(r=>'<div class="y-row"><span>'+sideOf(r)+' <b>'+names[r.rule]+'</b> · '+stamp(r.t)+' UTC</span><span>Entry '+priceOf(r,r.price)+' · Mark '+priceOf(r,r.price+r.side*r.gross*r.risk)+'</span><b class="'+color(r.net)+'">'+fmt(r.net)+'R · '+usd(r.pnl)+'</b>'+chartOf(r)+'</div>').join('')||'<p class="ms-note">No open trades for this selection.</p>';
+panel.paperChart=showTrade;
+panel.paperRows=closed.map(r=>({
+ id:String(r.i),market:['xau','eurusd','nas100'][market[r.rule]],kind:'obsidiany',label:names[r.rule],
+ side:r.side,t:r.t,endT:r.end,entry:r.price,stop:r.price-r.risk*r.side,target:r.price+targets[r.rule]*r.risk*r.side,
+ exit:r.price+r.gross*r.side*r.risk,R:r.net,res:fmt(r.net)+'R',log:[],marks:[]
+}));
+document.dispatchEvent(new CustomEvent('ms:obsidian-rows',{detail:'obsidiany'}));
 plot(draw);choose(m,day)
 }
 const svg=(s,h)=>'<svg viewBox="0 0 720 '+h+'" font-family="monospace" font-size="12" fill="#99abbe">'+s+'</svg>',line=(x,y,X,Y,c='#263442')=>'<path d="M'+x+' '+y+'L'+X+' '+Y+'" stroke="'+c+'"/>',txt=(x,y,t,c='#99abbe')=>'<text x="'+x+'" y="'+y+'" fill="'+c+'">'+t+'</text>';
 function plot(mode){
-draw=mode;$('eq').classList.toggle('on',!draw);$('dd').classList.toggle('on',draw);
+draw=mode;$('eq').setAttribute('aria-pressed',String(!draw));$('dd').setAttribute('aria-pressed',String(draw));
 $('legend').innerHTML=draw?'<span class=neg>Daily maximum intrabar drawdown</span>':'<span class=pos>● Equity</span> &nbsp; <span class=gold>● Balance</span> &nbsp; USD';
 let values=series.flatMap(r=>draw?[-r[2]]:r.slice(0,2)),min=Math.min(...values,draw?0:100000),top=Math.max(...values,draw?0:100000);if(top==min)min-=draw?1:1000;
 let X=i=>55+i*653/(series.length-1),Y=v=>18+270*(top-v)/(top-min),s='';
 for(let i=0;i<6;i++){let v=min+i*(top-min)/5;s+=line(55,Y(v),708,Y(v))+txt(0,Y(v)+4,draw?v.toFixed(1)+'%':(v/1000).toFixed(1)+'k')}
 month.forEach((n,i)=>s+=txt(X((Date.UTC(2026,i,1)/1000-start)/86400),313,n));
 let path=k=>series.map((r,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(draw?-r[2]:r[k]).toFixed(2)).join(''),c=draw?'#fd918e':'#61e2bf';
-s+='<defs><linearGradient id=g x2="0" y2="1"><stop stop-color="'+c+'" stop-opacity=".24"/><stop offset="1" stop-color="'+c+'" stop-opacity=".01"/></linearGradient></defs><path fill="url(#g)" d="'+path(0)+'L708 288H55Z"/><path d="'+path(0)+'" fill="none" stroke="'+c+'" stroke-width="2"/>';
+s+='<defs><linearGradient id=y-gradient x2="0" y2="1"><stop stop-color="'+c+'" stop-opacity=".24"/><stop offset="1" stop-color="'+c+'" stop-opacity=".01"/></linearGradient></defs><path fill="url(#y-gradient)" d="'+path(0)+'L708 288H55Z"/><path d="'+path(0)+'" fill="none" stroke="'+c+'" stroke-width="2"/>';
 if(!draw)s+='<path d="'+path(1)+'" stroke="#edc884" stroke-dasharray="3 4" fill="none"/>';
 $('graph').innerHTML=svg(s,332);
 $('graph').onpointermove=ev=>{let b=$('graph').getBoundingClientRect(),x=ev.clientX-b.left,r=series[Math.max(0,Math.min(series.length-1,Math.round((x/b.width*720-55)/653*(series.length-1))))];$('tip').hidden=false;$('tip').style.left=Math.max(0,Math.min(x,b.width-180))+'px';$('tip').innerHTML=stamp(r[3]).slice(0,5)+' UTC<br>Equity '+usd(r[0])+'<br>Cash '+usd(r[1])+'<br>DD '+r[2].toFixed(2)+'%'};
@@ -52,19 +81,29 @@ $('graph').onpointerleave=()=>$('tip').hidden=true
 }
 function choose(j,z=0){
 m=j;day=z;page=0;let a=m<0?11:m;
-$('months').innerHTML=monthly.map((v,i)=>'<button data-month="'+i+'" class="'+(i==m?'on':'')+'"><small>'+month[i]+(i==11?'*':'')+'</small><span class="'+color(v)+'">'+pct(v)+'</span></button>').join('');
-$('monthName').textContent=month[a]+' 2026'+(a==11?' · partial':'');
-let s='Mo Tu We Th Fr Sa Su'.split(' ').map(n=>'<span class=mut>'+n+'</span>').join('')+'<div></div>'.repeat((new Date(Date.UTC(2026,a,1)).getUTCDay()+6)%7);
-for(let i=1;i<=new Date(Date.UTC(2026,a+1,0)).getUTCDate();i++){
-let t=Date.UTC(2026,a,i)/1000,rs=used.filter(r=>r.reason!='Open'&&r.end>=t&&r.end<t+86400),v=sum(rs,r=>r.pnl);
-s+='<button '+(a==11&&i>23||a==0&&i==1?'disabled style="opacity:.3"':'')+' title="'+rs.length+' closed trades" class="'+(v>0?'up':v<0?'down':'')+(day==i?' on':'')+'" data-month="'+a+'" data-day="'+(day==i?0:i)+'"><small>'+i+'</small><span class="'+color(v)+'">'+(rs.length?sign(v)+Math.round(v):'·')+'</span></button>'}
-$('days').innerHTML=s;journal()
+$('months').innerHTML=monthly.map((v,i)=>'<button class="mo-sop-b" data-month="'+i+'" aria-pressed="'+(i===m)+'"><small>'+month[i]+(i===11?'*':'')+'</small><span class="'+color(v)+'">'+pct(v)+'</span></button>').join('');
+const ym='2026-'+String(a+1).padStart(2,'0');
+const state={calM:ym,calDay:day?ym+'-'+String(day).padStart(2,'0'):null};
+$('calendar').innerHTML=window.MS_MOSHA_SOP.calHTML(calRows,state,'data-trade',null,true,true)
+ .replaceAll('data-cal-m=', 'data-y-m=').replaceAll('data-cal-day=', 'data-y-day=').replaceAll('data-ov-month','data-y-jump') || '<p class="ms-note">No closed trades for this selection.</p>';
+journal();
+
+
+
+
+
+
 }
 function journal(){
 list=used.filter(r=>(+$('filter').value<0||r.rule==+$('filter').value)&&(m<0||mo(r.end)==m)&&(!day||date(r.end).getUTCDate()==day&&r.reason!='Open')).sort((a,b)=>b.end-a.end);
 let total=Math.max(1,Math.ceil(list.length/12));page=Math.max(0,Math.min(page,total-1));
-$('scope').textContent=(m<0?'All dates':month[m]+' '+(day||''))+' · '+list.length+' records by '+(day?'exit':'exit or mark')+' · Select a trade to review candles';
-$('trades').innerHTML=list.slice(page*12,page*12+12).map(r=>'<tr data-trade="'+r.i+'">'+[stamp(r.t),names[r.rule],r.side>0?'Buy':'Sell',r.price,stamp(r.end),r.reason,fmt(r.net),usd(r.pnl),'<button class=thin>View ↗</button>'].map((x,i)=>'<td class="'+(i==6||i==7?color(r.pnl):'')+'">'+x+'</td>').join('')+'</tr>').join('')||'<tr><td colspan=9>No matching trades</td></tr>';
+$('scope').textContent=(m<0?'All dates':month[m]+' '+(day||''))+' · Select a calendar date to review closed trades.';
+$('count').textContent='Trade history ('+list.length+')';
+$('trades').innerHTML=list.slice(page*12,page*12+12).map(r=>
+ '<tr><td class="mo-c-time"><span class="mo-when">'+stamp(r.t)+'</span><small>'+names[r.rule]+'</small></td>'+
+ '<td class="mo-c-side">'+sideOf(r)+' <small class="mo-sop-src">replay</small></td>'+
+ '<td class="n" data-l="Entry">'+priceOf(r,r.price)+'</td><td class="n" data-l="Exit / mark">'+priceOf(r,r.price+r.side*r.risk*r.gross)+'</td>'+
+ '<td class="n" data-l="Risk">'+$('risk').value+'</td><td class="mo-c-res"><div class="mo-ex"><b class="'+color(r.net)+'">'+fmt(r.net)+'R · '+usd(r.pnl)+'</b> · '+r.reason+'<small>'+stamp(r.end)+' UTC</small></div><div class="mo-sop-a">'+chartOf(r)+'</div></td></tr>').join('')||'<tr><td colspan="6">No matching trades</td></tr>';
 $('pages').textContent=(page+1)+' / '+total;$('pages').textContent=(page+1)+' / '+total;$('prev').disabled=!page;$('next').disabled=page+1>=total
 }
 function showTrade(i){
@@ -78,8 +117,8 @@ $('title').textContent=names[r.rule]+' · '+(r.side>0?'Long':'Short')+' · '+fmt
 $('info').innerHTML='<p>'+desc[r.rule]+' '+settings(r.rule)+'</p>'+svg(s,335)+'<small>'+r.interval+' min candles · UTC · Vertical line marks entry bar · White dot marks exit or cutoff</small>'+pair('Entry '+stamp(r.t),price(r.price))+pair(r.reason+' '+stamp(r.end),price(p))+pair('Breakeven activated',r.be?stamp(r.be):'—')+pair('Net after costs',usd(r.pnl));$('detail').showModal()
 }
 $('download').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([['rule,entryUTC,endUTC,side,entry,initialStop,target,exitOrMark,status,netR,netUSD,riskPct,costMultiple,onePerMarket',...list.map(r=>[names[r.rule],date(r.t).toISOString(),date(r.end).toISOString(),r.side,r.price,r.price-r.side*r.risk,r.price+r.side*r.risk*targets[r.rule],r.price+r.side*r.risk*r.gross,r.reason,r.net,r.pnl,parseFloat($('risk').value),$('cost').value,$('limit').selectedIndex].join(','))].join('\r\n')],{type:'text/csv'}));a.download='Obsidian-Y.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
-$('prev').onclick=()=>{page--;journal()};$('next').onclick=()=>{page++;journal()};$('filter').onchange=()=>{page=0;journal()};$('controls').onchange=replay;$('all').onclick=()=>{active.fill(!active.every(Boolean));replay()};
-function resetDesk(){active.fill(true);$('risk').value='0.55%';$('cost').selectedIndex=$('limit').selectedIndex=$('filter').selectedIndex=0;m=-1;day=0;draw=false;replay()}
+$('prev').onclick=()=>{page--;journal()};$('next').onclick=()=>{page++;journal()};$('filter').onchange=()=>{choose(-1);replay()};$('controls').onchange=replay;$('all').onclick=()=>{active.fill(!active.every(Boolean));replay()};
+function resetDesk(){selected=-1;active.fill(true);$('risk').value='0.55%';$('cost').selectedIndex=$('limit').selectedIndex=$('filter').selectedIndex=0;m=-1;day=0;draw=false;replay()}
 
 $('reset').onclick=resetDesk;
 $('eq').onclick=()=>plot(false);
@@ -87,7 +126,15 @@ $('dd').onclick=()=>plot(true);
 $('year').onclick=()=>choose(-1);
 $('close').onclick=()=>$('detail').close();
 $('rules').onchange=e=>{active[+e.target.dataset.rule]=e.target.checked; replay()};
-document.addEventListener('click',e=>{
+$('calendar').onchange=e=>{if(e.target.hasAttribute('data-y-jump'))choose(+e.target.value.slice(5)-1)};
+panel.addEventListener('click',e=>{
+ const button=e.target.closest('button');
+ if(button){
+  const d=button.dataset;
+  if(d.yM)return choose(+d.yM.slice(5)-1);
+  if(d.yDay){const value=+d.yDay.slice(-2);$('history').open=true;return choose(+d.yDay.slice(5,7)-1,day===value?0:value)}
+  if(d.market!==undefined){selected=+d.market;$('filter').value='-1';m=-1;day=0;return replay()}
+ }
  const el=e.target.closest('[data-month],[data-trade]');
  if(!el)return;
  if(el.hasAttribute('data-trade')) showTrade(+el.dataset.trade);
@@ -95,4 +142,5 @@ document.addEventListener('click',e=>{
 });
 replay();
 }
-startReplay().catch(()=>{document.getElementById('stats').textContent='Replay unavailable. Return home to check your sign-in and retry.'});
+startReplay().catch(()=>{delete panel.dataset.loading;panel.querySelectorAll(':scope > :not(nav)').forEach(el=>el.remove());panel.insertAdjacentHTML('beforeend','<p class="ms-note">Replay unavailable. <a href="#obsidian">Return to X</a> and open Y to retry.</p>')});
+})();

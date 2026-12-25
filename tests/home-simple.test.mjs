@@ -24,7 +24,7 @@ test('simpler Home: the answer, the two columns, the places and one closed discl
   assert.match(HOME, /<section class="hs-card hs-need adm" aria-labelledby="hs-n-k">/, 'what waits is gated like the phone\'s #ps-need');
   assert.match(CSS, /html\[data-role="viewer"\] #v-home \.hs-need \{ display: none; \}/, 'and hidden for viewers');
   const go = HOME.match(/<nav class="hs-go" id="hs-go" aria-label="Places">([^]*?)<\/nav>/)[1];
-  assert.deepEqual([...go.replace('<span class="ob-standard">Obsidian</span><span class="obx-n">X</span>', 'X').matchAll(/>([^<]+)<\/a>/g)].map((m) => m[1]), ['Charts', 'Markets', 'X', 'Y', 'Desks', 'Journal', 'Macro desk', 'ChronosTrade', 'Astraea', 'Studio']);   // Astraea: the strategy tester's link, shown only to the owner and the macro account (17 Dec 2026)   // Markets: 10 Dec 2026   // Obsidian is the council's desk since 4 Dec 2026; the council left on 25 Dec 2026
+  assert.deepEqual([...go.matchAll(/>([^<]+)<\/a>/g)].map((m) => m[1]), ['Charts', 'Markets', 'Obsidian', 'Desks', 'Journal', 'Macro desk', 'ChronosTrade', 'Astraea', 'Studio']);   // Astraea: the strategy tester's link, shown only to the owner and the macro account (17 Dec 2026)   // Markets: 10 Dec 2026   // Obsidian is the council's desk since 4 Dec 2026; the council left on 25 Dec 2026
   assert.match(go, /class="dsk" data-desks/, 'Desks keeps the desks gate and the last-desk link');
   assert.match(CSS, /html\[data-deny~="charts"\] #v-home \.hs-go \[data-hs="charts"\], html\[data-deny~="macro"\] #v-home \.hs-go \[data-hs="macro"\] \{ display: none; \}/);
   // one disclosure, closed, and everything Home had is inside it (folded, not removed)

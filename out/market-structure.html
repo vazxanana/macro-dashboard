@@ -99,8 +99,8 @@
 <script src="/assets/mosha-systems.js?v=be18b8922d"></script>
 <script src="/assets/mosha-sop.js?v=4fb229fc6c"></script>
 <script src="/assets/mosha-replay.js?v=30dc95c48b"></script>
-<script src="/assets/desk-trades.js?v=cabda155b8"></script>
-<script src="/assets/desk-live.js?v=9ec18547a8"></script>
+<script src="/assets/desk-trades.js?v=9384c05c08"></script>
+<script src="/assets/desk-live.js?v=39ba97cec1"></script>
 <script src="/assets/mosha-i18n.js?v=22ed49dcd7"></script>
 <script src="/assets/mosha-tutor.js?v=62df4f0315"></script>
 <script src="/assets/mosha-teach.js?v=9625d0b5e5"></script>
@@ -436,7 +436,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 })();
 </script>
-<link rel="stylesheet" href="/assets/desk/desk-2.css?v=7131767f76">
+<link rel="stylesheet" href="/assets/desk/desk-2.css?v=0c80a1d10c">
 <script>try{if(localStorage.getItem('msMotion')==='off')document.documentElement.dataset.motion='off'}catch(e){}</script>
 <!-- 17 Nov 2026: no analytics loader (removed with the Vercel project); msTrack stays as a no-op for its callers -->
 <script>window.msTrack = function () {};</script>
@@ -824,7 +824,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
     <div class="brand"><i class="ms-coin" aria-hidden="true"></i><span class="wm hdr-wm"><b>Aureum</b><small>Desk</small></span><div><details class="mk" id="ms-mk"><summary class="inst" id="ms-mk-btn" title="Market (click to change)">XAU/USD</summary><div class="mk-pop"><label class="sr" for="ms-mk-q">Search markets</label><input id="ms-mk-q" type="search" placeholder="Search markets…" autocomplete="off"><ul class="mk-list" id="ms-mk-list"></ul></div></details><select id="ms-inst" class="inst" hidden aria-hidden="true" tabindex="-1"><option>XAU/USD · Gold</option></select><span id="ms-inst-name">Gold · Mosha structure</span></div></div>
     <div class="px"><b id="ms-hdr-price">—</b><span id="ms-hdr-chg" class="hdr-chg"></span><span id="ms-hdr-spr" class="hdr-spr" hidden></span></div>
     <nav class="tabs" aria-label="Sections">
-      <a href="#home" data-go="home">Home</a><a href="/pro" data-go="charts">Charts</a><a href="#ict" class="dsk" data-desks>Desks</a><a href="#obsidian" data-go="obsidian"><span class="ob-standard">Obsidian</span><span class="obx-n">X</span></a><a href="/y" class="own" data-go="y">Y</a><a href="#journal" data-go="journal" class="adm">Journal</a>
+      <a href="#home" data-go="home">Home</a><a href="/pro" data-go="charts">Charts</a><a href="#ict" class="dsk" data-desks>Desks</a><a href="#obsidian" data-go="obsidian">Obsidian</a><a href="#journal" data-go="journal" class="adm">Journal</a>
     <a href="/backtest" class="adm bt-nav" title="Backtest lab: replay candles, place trades, journal, prop-firm challenges"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"></path></svg>Backtest</a><a href="#users" data-go="users" class="adm own">Users</a>
     </nav>
     <button type="button" class="hdr-menu" id="ms-hdr-menu" aria-expanded="false" aria-controls="ms-hdr-sw">Sections</button>
@@ -963,7 +963,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
           <ul class="hs-list" id="hs-need-list"><li class="hs-none">Checking what waits on you…</li></ul>
           <a class="hs-link" id="hs-need-go" href="#council/week">Open this week</a></section>
       </div>
-      <nav class="hs-go" id="hs-go" aria-label="Places"><a href="/pro" data-hs="charts">Charts</a><a href="/markets" data-hs="markets">Markets</a><a href="#obsidian" data-hs="obsidian"><span class="ob-standard">Obsidian</span><span class="obx-n">X</span></a><a href="/y" class="own">Y</a><a href="#ict" class="dsk" data-desks data-hs="desks">Desks</a><a href="#journal" data-hs="journal" class="adm">Journal</a><a href="/macro-desk" data-hs="macro">Macro desk</a><a href="/backtest" data-hs="ct">ChronosTrade</a><a href="/tester" data-hs="tester" data-tester hidden>Astraea</a><a href="/studio" data-hs="studio" data-studio hidden>Studio</a></nav>
+      <nav class="hs-go" id="hs-go" aria-label="Places"><a href="/pro" data-hs="charts">Charts</a><a href="/markets" data-hs="markets">Markets</a><a href="#obsidian" data-hs="obsidian">Obsidian</a><a href="#ict" class="dsk" data-desks data-hs="desks">Desks</a><a href="#journal" data-hs="journal" class="adm">Journal</a><a href="/macro-desk" data-hs="macro">Macro desk</a><a href="/backtest" data-hs="ct">ChronosTrade</a><a href="/tester" data-hs="tester" data-tester hidden>Astraea</a><a href="/studio" data-hs="studio" data-studio hidden>Studio</a></nav>
       <button type="button" class="hs-more-t" id="hs-more-t" aria-expanded="false" aria-controls="hs-more-b"><span>More on the desk</span><small id="hs-more-s">Results by day, week and month, the markets, setup now, sessions, possible trades and the sections</small></button>
     </div>
     <div class="hs-more-b" id="hs-more-b">
@@ -1025,7 +1025,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
       <button type="button" class="ps-only ps-fold" data-ps-for="go" aria-expanded="false"><span>Sections</span><span class="ps-f-s" id="ps-s-go">the other pages of the Desk</span></button>
       <nav class="h-go" aria-label="Go to" data-ps="go">
       <a class="tile tile-s h-go-i h-go-council" href="#obsidian" data-hs="obsidian"><i class="h-go-ico" aria-hidden="true"></i>
-        <span class="tile-k"><span class="ob-standard">Obsidian</span><span class="obx-n">X</span></span>
+        <span class="tile-k">Obsidian</span>
         <span class="tile-big" id="h-council">Starting up</span>
         <span class="tile-sub">Every paper trade with its entry, stop and result.</span>
         <span class="tile-go">See its trades</span>
@@ -1350,7 +1350,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
     </div>
   </section>
   <section class="view ictx" id="v-ict" aria-label="ICT desk" hidden>
-    <nav class="desk-sw" aria-label="Desk"><a href="#obsidian" data-dsw="obsidian" class="own">X</a><a href="/y" data-dsw="y" class="own">Y</a><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a><a href="#bot" data-dsw="bot" class="adm">Bot</a></nav>
+    <nav class="desk-sw" aria-label="Desk"><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a><a href="#bot" data-dsw="bot" class="adm">Bot</a></nav>
     <div class="v-head ict-head">
       <div class="ict-title"><h1 class="h-head">ICT desk <span class="ict-tag">Paper desk</span></h1><p class="dk-ans" id="ict-ans" aria-live="polite">Loading the desk…</p><p class="ms-note">US index futures and gold · H1 iFVG reversal (sweep → inversion → trail from +2R). A separate edge from the council. <span id="ict-run"></span></p></div>
       <div class="ict-hr"><div class="ict-me" id="ict-me"></div>
@@ -1455,7 +1455,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   <!-- Mosha desk (10 Nov, owner: "And a place to mosha"): the owner's own Mosha trades, written down with their stop and measured.
        Five pre-registered studies found no fixed rule of it that makes money, so the desk measures the owner's selection instead. -->
   <section class="view adm" id="v-mosha" aria-label="Mosha desk" hidden>
-    <nav class="desk-sw" aria-label="Desk"><a href="#obsidian" data-dsw="obsidian" class="own">X</a><a href="/y" data-dsw="y" class="own">Y</a><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a><a href="#bot" data-dsw="bot" class="adm">Bot</a></nav>
+    <nav class="desk-sw" aria-label="Desk"><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a><a href="#bot" data-dsw="bot" class="adm">Bot</a></nav>
     <div class="v-head cx-head">
       <div><h1 class="h-head">Mosha desk <span class="mo-tag mo-own">Your own trades</span><span class="mo-tag mo-tch" data-tr>You teach here</span><span class="mo-tag mo-rdr">Read only</span></h1>
         <p class="ms-note mo-own">Your Mosha trading, measured the only way left: the trades you choose, written down with their stop while they are still open. Tested as fixed rules it is not an edge (five studies, below), so this desk counts what the rules cannot see, your selection. A log only: nothing here places, copies or changes a trade.</p>
@@ -1572,7 +1572,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   </section>
   <!-- Engulfing desk (21 Nov 2026): stored paper trades with an Open now panel, drawn by assets/desk-trades.js -->
   <section class="view adm" id="v-eg" aria-label="Engulfing desk" hidden>
-    <nav class="desk-sw" aria-label="Desk"><a href="#obsidian" data-dsw="obsidian" class="own">X</a><a href="/y" data-dsw="y" class="own">Y</a><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a><a href="#bot" data-dsw="bot" class="adm">Bot</a></nav>
+    <nav class="desk-sw" aria-label="Desk"><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a><a href="#bot" data-dsw="bot" class="adm">Bot</a></nav>
     <div class="v-head cx-head"><div><h1 class="h-head">Engulfing desk <span class="mo-tag">Paper record</span></h1>
       <p class="ms-note">What the engulf rule marks on the D1, H4 and H1 candles of five markets, kept as paper trades by the desk's tracker. A record to study: nothing here places, copies or changes a trade, and it is not a tested rule.</p></div></div>
     <div class="mo-grid">
@@ -1583,7 +1583,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   </section>
   <!-- MSNR desk (21 Nov 2026): stored paper trades with an Open now panel, drawn by assets/desk-trades.js -->
   <section class="view adm" id="v-msnr" aria-label="MSNR desk" hidden>
-    <nav class="desk-sw" aria-label="Desk"><a href="#obsidian" data-dsw="obsidian" class="own">X</a><a href="/y" data-dsw="y" class="own">Y</a><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a><a href="#bot" data-dsw="bot" class="adm">Bot</a></nav>
+    <nav class="desk-sw" aria-label="Desk"><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a><a href="#bot" data-dsw="bot" class="adm">Bot</a></nav>
     <div class="v-head cx-head"><div><h1 class="h-head">MSNR desk <span class="mo-tag">Paper record</span></h1>
       <p class="ms-note">Two readings of the Malaysian support and resistance method, kept as paper trades by the desk's tracker: the direction call in front of an engulf entry on eleven markets, and the gold plan with a Daily level rejection, H4 zones and a 30-pip stop. A record to study: nothing here places, copies or changes a trade, and the desk's own study of the first reading failed after costs.</p></div></div>
     <div class="mo-grid">
@@ -1594,7 +1594,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   </section>
   <!-- the desk bot (22 Dec 2026, owner: "See how this bot is made and replicate and add to the desk"): assets/desk-bot-ui.js draws #db-root -->
   <section class="view adm" id="v-bot" aria-label="Desk bot" hidden>
-    <nav class="desk-sw" aria-label="Desk"><a href="#obsidian" data-dsw="obsidian" class="own">X</a><a href="/y" data-dsw="y" class="own">Y</a><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a><a href="#bot" data-dsw="bot" class="adm">Bot</a></nav>
+    <nav class="desk-sw" aria-label="Desk"><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a><a href="#bot" data-dsw="bot" class="adm">Bot</a></nav>
     <div class="v-head cx-head"><div><h1 class="h-head">Desk bot <span class="mo-tag">Paper only</span></h1>
       <p class="ms-note">A trading bot that runs by itself on 4-hour candles: three plain strategies, a stop on every trade, and pauses when it is losing. It cannot send an order.</p></div></div>
     <div id="db-root"><p class="ct-empty">Loading the bot…</p></div>
@@ -1946,8 +1946,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
     <a href="#home" data-go="home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg>Home</a>
     <a href="/pro" data-go="charts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 4v16M17 4v16M4 8h6v8H4zM14 6h6v6h-6z"></path></svg>Charts</a>
     <a href="#ict" id="ms-nav-desks" class="dsk" data-desks><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16M6 15l4-5 3 3 5-7"></path><path d="M15 6h3v3"></path></svg>Desks</a>
-    <a href="#obsidian" data-go="obsidian"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2 4 8l8 14 8-14z"></path><path d="M4 8h16M12 2v20"></path></svg><span><span class="ob-standard">Obsidian</span><span class="obx-n">X</span></span></a>
-    <a href="/y" class="own" data-go="y"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 3l8 10 8-10M12 13v8"/></svg><span>Y</span></a>
+    <a href="#obsidian" data-go="obsidian"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2 4 8l8 14 8-14z"></path><path d="M4 8h16M12 2v20"></path></svg><span>Obsidian</span></a>
     <a href="#journal" data-go="journal" class="adm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"></path><path d="M5 17a3 3 0 013-3h11M9 8h6"></path></svg>Journal</a>
     <a href="#users" data-go="users" class="adm own"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"></path><path d="M17 8v6M14 11h6"></path></svg><span>Users</span></a>
     <button type="button" class="btab-more-btn" id="ms-more-btn" popovertarget="ms-more" aria-controls="ms-more" aria-expanded="false" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"></rect><rect x="14" y="4" width="6" height="6" rx="1.5"></rect><rect x="4" y="14" width="6" height="6" rx="1.5"></rect><rect x="14" y="14" width="6" height="6" rx="1.5"></rect></svg><span>More</span></button>
@@ -2334,7 +2333,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   // ── bottom bar: keep the four most used sections this account can open, the rest go into More ──
   var nav = document.querySelector('nav.btab'), btn = document.getElementById('ms-more-btn'), sheet = document.getElementById('ms-more'), list = document.getElementById('ms-more-list');
   if (nav && btn && sheet && list) {
-    var PRI = ['home', 'charts', 'obsidian', 'y', 'council', 'ict', 'users'];
+    var PRI = ['home', 'charts', 'obsidian', 'council', 'ict', 'users'];
     var links = [].slice.call(nav.querySelectorAll(':scope > a[data-go]'));
     var canPop = typeof sheet.showPopover === 'function';
     if (!canPop) { sheet.removeAttribute('popover'); sheet.hidden = true; btn.removeAttribute('popovertarget'); }
@@ -2922,7 +2921,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
   setTimeout(function () { mirror(); need(); }, 2500);
 })();
 </script>
-<script id="ms-hz-js" src="/assets/desk/desk-hz-js.js?v=549fd727c9"></script>
+<script id="ms-hz-js" src="/assets/desk/desk-hz-js.js?v=d4951ebb96"></script>
 <script id="ms-desk-js">
 // Desk polish (9 Nov): the phone Context fold on Charts and the council status line's one-line fold
 (function () {

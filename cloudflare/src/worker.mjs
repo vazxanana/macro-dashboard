@@ -258,7 +258,11 @@ async function dispatch(request, env, ctx) {
     }
     const data = orig.pathname === '/y/book.json';
     const page = orig.pathname === '/y';
-    headers.set('Content-Type', (data ? 'application/json' : page ? 'text/html' : 'text/javascript') + '; charset=utf-8');
+    if (page && orig.searchParams.get('panel') !== '1') {
+      headers.set('Location', '/#obsidian/y');
+      return new Response(null, {status:302, headers});
+    }
+    headers.set('Content-Type', (data ? 'application/json' : page ? 'text/plain' : 'text/javascript') + '; charset=utf-8');
     const body = data ? new Response(yBook).body.pipeThrough(new DecompressionStream('gzip')) : page ? yPage : yScript;
     return new Response(request.method === 'HEAD' ? null : body, {headers});
   }
