@@ -116,7 +116,7 @@ function mount(H){
  }
  // asked when the companion is first opened, not on every page load; a failed read is tried again at the next opening
  let asked=null;
- function open(){return asked||(asked=fetch('/api/ai-tools',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(8000)}).then(r=>r.ok?r.json():{}).then(j=>{if(!H.alive())return;can=j||{};mic.hidden=!(can.hear&&navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);pic.hidden=!can.see;}).catch(()=>{asked=null;}));}
+ function open(){return asked||(asked=fetch('/api/ai-tools',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(8000)}).then(r=>r.ok?r.json():{}).then(j=>{if(!H.alive())return;can=j||{};mic.hidden=!(can.hear&&navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);pic.hidden=!can.see;H.can?.(can);}).catch(()=>{asked=null;}));}
  localRow();
  return {ask,open,fallback,stop(){drop();removeEventListener('pagehide',drop);}};
 }
