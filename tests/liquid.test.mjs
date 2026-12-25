@@ -78,3 +78,19 @@ test('Astraea, the Studio and the Toolbox wear Liquid while it is on, and look a
   const box = read('toolbox.html'), names = new Set([...box.matchAll(/var\((--tb-[a-z0-9]+),/g)].map((x) => x[1]));
   for (const side of ['[data-glass] {', '[data-glass][data-theme="light"] {']) { const b = sets.slice(sets.indexOf(side)).split('}')[0]; for (const n of names) assert.ok(b.includes(n + ':'), `${n} is set on ${side}`); }
 });
+
+test('one\'s own Liquid: the accent, the glass and a picture leave the text readable, and nothing changes until something is chosen', () => {
+  const r = run('liquid', 'light'), V = r.ctx.window.mxLiquid.vars, num = (s) => s.match(/[\d.]+/g).map(Number);
+  const lum = (c) => { const a = c.map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * a[0] + .7152 * a[1] + .0722 * a[2]; };
+  const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); }, over = (top, a, under) => under.map((v) => top * a + v * (1 - a));
+  assert.deepEqual(Object.keys(V({}, false)), ['--lq-a']); for (const bad of ['red', '#12', 5, '#2f6bff;x']) assert.deepEqual(Object.keys(V({ ink: bad }, true)), ['--lq-a']);
+  for (const dark of [false, true]) for (const ink of ['#2f6bff', '#c08a1e', '#ffff00', '#000000', '#ffffff', '#d6446f']) {
+    const v = V({ ink }, dark); assert.ok(cr(num(v['--au-accent']), dark ? [28, 29, 31] : [228, 230, 231]) >= 4.5, ink); assert.ok(cr(num(v['--lq-fill']), num(v['--lq-fill-ink'])) >= 4.3, ink + ' button');
+  }
+  // the hardest pictures (all black, all white, both) with the clearest glass: the quiet inks on a card, and on the picture itself
+  for (const [lo, hi] of [[0, 0], [0, 255], [255, 255], [60, 120]]) for (const dark of [false, true]) {
+    const v = V({ bg: 'own', lo, hi, glass: 100 }, dark), p = over(dark ? 0 : 255, +v['--lq-veil'], [dark ? hi : lo, dark ? hi : lo, dark ? hi : lo]), card = over(dark ? 17 : 250, +v['--lq-a'] - .04, p);
+    assert.ok(cr(dark ? [203, 205, 208] : [48, 50, 54], card) >= 4.5, `card ${lo} ${hi} ${dark}`); assert.ok(cr(dark ? [220, 221, 223] : [36, 38, 40], p) >= 4.4, `page ${lo} ${hi} ${dark}`);
+  }
+  assert.ok(+V({}, false)['--lq-a'] < .64, 'clearer than it was'); const m = read('assets/mx-liquid-mine.js'); assert.doesNotMatch(m, /fetch\(/, 'the picture never leaves the device'); assert.match(read('market-structure.html'), /id="ms-pf-liq" hidden/);
+});

@@ -2050,6 +2050,13 @@ One tap on Talk (the greeting, or the round button in the field) opens the micro
   10,000 a day and 250,000 a month for all three together (`PET_VOICE_DAY`, `PET_VOICE_MONTH`), about half of the plan's credits. A refusal, a spent day or a slow answer falls back to the device's voice for the rest of the
   talk. The spoken words leave for the service, so the talk says so on screen, and one tap goes back to the device's own voice. Members always have the device's voice.
 
+## Liquid made one's own: colour, clearer glass, a background picture (25 Dec 2026)
+Owner: "in profile we can change the background of the whole website, this is only available when choosing liquid ink because its transparent, if u can make liquid ink more transparent / and able to change its colors". Profile, Appearance, while Liquid is on:
+- **Colour** (eight, or any): the ink, the smoke, the glass's tint, the filled buttons and the accent. Gains and losses stay ink and grey. The accent is moved towards black or white until it is 4.5 : 1.
+- **How clear the glass is**: a slider; the default is clearer than before (about 54 % in place of 64-80 %). **Background**: plain, five ready-made ones, or a picture of one's own, behind every page. The picture stays on the device (IndexedDB `mx-liquid`), as the theme does.
+- **Reading it**: a veil brings the picture's darkest parts (light side) or brightest (dark side) to where the page's ink can be read, the quiet inks are stronger, and picking a picture turns the site to the side that suits it. The worst cases are in `tests/liquid.test.mjs`.
+- Files: `assets/mx-look.js` (`mxLiquid`: values set before the first paint), `assets/mx-liquid-mine.js` (the picture and the controls), the end of `assets/mx-liquid.css`. The chart on X Charts stays solid on purpose. A card's glass uses `--lq-a`; a chart card adds `--lq-more`.
+
 ## A trading session with the pet (25 Dec 2026, owner: "do it and publish")
 `assets/companion-session.js`: "start my session", or the button under Mute and End in the live talk. By voice or typed. He only talks: nothing in the file places, sizes, changes or closes a trade.
 - **Start**: gold, yesterday's range, the next dollar news, then the question for the limits ("three trades, stop at two percent, half a percent a trade"; "same as yesterday"; "no limits"). They can be changed at any time.
