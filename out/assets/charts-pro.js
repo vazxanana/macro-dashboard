@@ -1181,7 +1181,7 @@
       if (n) { closePop(); window.CPS.edit(null, () => shown(CELLS[S.act]) || [], scShow, () => tfOf(CELLS[S.act]).sec, {anchor,context:()=>chartPineContext(CELLS[S.act])}); } else if (ed) { closePop(); window.CPS.edit(ed.dataset.sced, () => shown(CELLS[S.act]) || [], scShow, () => tfOf(CELLS[S.act]).sec, {anchor,context:()=>chartPineContext(CELLS[S.act])}); }
       else if (ad) { const q = window.CPS.get(ad.dataset.scadd); if (q) {
         const error = window.CPS.error(B,q.id,null,tfOf(CELLS[S.act]).sec,chartPineContext(CELLS[S.act]));
-        if (error) note(error); else scShow(q);
+        if (error) note(error); else scShow({ ...q, osc: window.CPS.paneOf(B, q.id, tfOf(CELLS[S.act]).sec, chartPineContext(CELLS[S.act])) });
       } }
       else if (dl) { const q = window.CPS.get(dl.dataset.scdel); if (q && (window.msConfirm ? await window.msConfirm(`Delete "${q.name}"? ${window.PineKeep ? 'The Pine Editor\'s History keeps its code on this device for 30 days.' : 'Its code is removed from this device.'}`, { title: 'Delete this indicator', ok: 'Delete', danger: true }) : confirm(`Delete "${q.name}"?`))) { window.CPS.del(q.id); farGone(q.id); S.ind = S.ind.filter((x) => x.sid !== q.id); apply(); paint(); } }
       return true; };

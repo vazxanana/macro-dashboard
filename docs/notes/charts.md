@@ -2395,6 +2395,11 @@ Browser check: `scripts/audit/pine-help.cjs`.
   All ids are unchanged; the examples, Open a file and Download are inside `#pineMenu` (press `#pineMore` first). The long introduction is folded in part.
 - Checks: `scripts/audit/pine-keep.cjs` (the menu by keyboard, the caret), `astraea-long-editor.cjs`.
 
+**Part 21: one set of scripts for both editors** (25 Dec 2026, owner: "Keep improving Pine").
+- Astraea's menu lists the Pine scripts saved in X Charts (same browser, same member: localStorage `ms-scripts-<member>`), opens one, and saves back under it or as a new one (`PineKeep.shelf`, `shelve`; the replaced code is kept as a version).
+  X Charts' More menu has "Test in Astraea" for the accounts that may open it (`hand` / `take`: read once, same member, two minutes; `/tester#pine-from-charts`).
+- Two faults: with two tabs open, a save in one put its old list back over the other's (now the list is read anew on `storage`); a script that was only saved went on the price when shown from the list (`CPS.paneOf` asks the script).
+
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
 - **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).

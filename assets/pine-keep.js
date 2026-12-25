@@ -35,5 +35,20 @@
     const D = host.ownerDocument, el = D.createElement('div'), t = D.createElement('span'), a = D.createElement('button'), b = D.createElement('button'); el.className = 'pine-kept'; el.setAttribute('role', 'status'); a.type = b.type = 'button';
     t.textContent = `Unsaved code from ${when(rec.at)} is kept${rec.name ? `: ${rec.name}` : ''}.`; a.textContent = 'Bring it back'; b.textContent = 'Discard'; a.onclick = () => { el.remove(); back(rec); }; b.onclick = () => { el.remove(); drop(rec); }; el.append(t, a, b); host.before(el); return el;
   }
-  return { prune, delta, when, draft, readDraft, lastDraft, list, keep, forget, notice, EACH, ALL, GONE };
+  // X Charts' saved scripts, for Astraea (same browser, same member; X Charts keeps them in localStorage "ms-scripts-<member>", twenty at most)
+  const MAX = 20, shelfKey = (who) => 'ms-scripts-' + who, HAND = 'aureum-pine-hand', disk = () => { try { return root.localStorage; } catch { return null; } };
+  const memberOf = (a) => (a.u === 'owner' && a.role === 'owner' ? 'owner' : a.name || a.u);
+  const shelfAll = (who, store = disk()) => { try { const L = JSON.parse(store.getItem(shelfKey(who)) || '[]'); return Array.isArray(L) ? L.filter((q) => q && typeof q.id === 'string' && typeof q.code === 'string') : []; } catch { return []; } };
+  const shelf = (who, store) => shelfAll(who, store).filter((q) => q.lang === 'pine').sort((a, b) => (b.at || 0) - (a.at || 0));
+  // save under `id` when that script is still there, else as a new one: { rec, made } or { why: 'full' | 'room' }. The code it replaces is kept as a version
+  async function shelve(who, { id: s, name, code }, store = disk()) {
+    const L = shelfAll(who, store), k = L.findIndex((q) => q.id === s && q.lang === 'pine'), before = L[k]; if (!before && L.length >= MAX) return { why: 'full' };
+    const { ran, ...old } = before || { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: (name || 'Untitled script').slice(0, 40), lang: 'pine', osc: false }, rec = { ...old, code, at: Date.now(), sourceOnly: true };
+    if (before) L[k] = rec; else L.push(rec); try { store.setItem(shelfKey(who), JSON.stringify(L)); } catch { return { why: 'room' }; }
+    if (before && before.code !== code) await keep(who, 'save', { ...before, s: rec.id }); await keep(who, 'save', { ...rec, s: rec.id }); return { rec, made: !before };
+  }
+  // code handed from X Charts to the Astraea tab it opens: read once, by the same member, within two minutes
+  const hand = (who, rec, store = disk()) => { try { store.setItem(HAND, JSON.stringify({ ...rec, who, at: Date.now() })); return true; } catch { return false; } };
+  const take = (who, store = disk()) => { try { const q = JSON.parse(store.getItem(HAND)); store.removeItem(HAND); return q && q.who === who && Date.now() - q.at < 12e4 && typeof q.code === 'string' ? q : null; } catch { return null; } };
+  return { memberOf, shelf, shelve, hand, take, prune, delta, when, draft, readDraft, lastDraft, list, keep, forget, notice, EACH, ALL, GONE };
 }));

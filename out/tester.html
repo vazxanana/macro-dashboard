@@ -1195,7 +1195,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <details hidden data-tool-pane class="work-section" id="pineLab"><summary>Pine editor · Indicators and strategies</summary>
     <p class="meta">Paste a script from TradingView and run it: indicators and strategies in Pine v1 to v6, on up to 5,000 candles from Setup. Entries and exits are simulated.</p>
     <details class="pe-about"><summary>What runs here, and what does not</summary><p class="meta">Other timeframes and markets asked for with request.security load by themselves, and only closed candles are read. What this site has no feed for (company figures, unlisted symbols) reads na and is named in the result. Invite-only scripts cannot run without their source; a script that imports a library other than TradingView/ta needs that library's source below.</p></details>
-    <div class="editor-shell pe"><div class="editor-toolbar pe-bar" role="group" aria-label="Pine editor actions"><button type="button" id="pineRun" class="btn pri" title="Ctrl+Enter">Run Pine</button><button type="button" id="pineCancelRun" class="btn" hidden>Cancel Pine test</button><button type="button" id="openPineRunResults" class="btn desktop-pine-results" hidden>View Pine results</button><button type="button" id="pineQuickSave" class="btn" title="Save to my library">Save</button><button type="button" id="pineQuickOpen" class="btn" title="Open my library">Library</button><span class="pe-gap"></span><button type="button" class="btn pe-ic" id="pineFind" title="Find and replace (Ctrl+F)" aria-label="Find and replace"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg><span>Find</span></button><button type="button" class="btn" id="pineGoToggle" aria-expanded="false" aria-controls="pineGoForm">Go to line</button><button type="button" class="btn pe-ic" id="pineMore" title="Examples and files" aria-label="Examples and files" aria-expanded="false" aria-controls="pineMenu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h.01M10 10h.01M15.5 10h.01"/></svg></button><div class="pe-menu" id="pineMenu" hidden><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><hr><label class="pe-file">Open a file<input type="file" id="pineFile" accept=".pine,.txt" aria-label="Open a local script"></label><button type="button" id="pineDownload">Download .pine</button></div></div>
+    <div class="editor-shell pe"><div class="editor-toolbar pe-bar" role="group" aria-label="Pine editor actions"><button type="button" id="pineRun" class="btn pri" title="Ctrl+Enter">Run Pine</button><button type="button" id="pineCancelRun" class="btn" hidden>Cancel Pine test</button><button type="button" id="openPineRunResults" class="btn desktop-pine-results" hidden>View Pine results</button><button type="button" id="pineQuickSave" class="btn" title="Save to my library">Save</button><button type="button" id="pineQuickOpen" class="btn" title="Open my library">Library</button><span class="pe-gap"></span><button type="button" class="btn pe-ic" id="pineFind" title="Find and replace (Ctrl+F)" aria-label="Find and replace"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg><span>Find</span></button><button type="button" class="btn" id="pineGoToggle" aria-expanded="false" aria-controls="pineGoForm">Go to line</button><button type="button" class="btn pe-ic" id="pineMore" title="Examples and files" aria-label="Examples and files" aria-expanded="false" aria-controls="pineMenu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h.01M10 10h.01M15.5 10h.01"/></svg></button><div class="pe-menu" id="pineMenu" hidden><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><hr><label class="pe-file">Open a file<input type="file" id="pineFile" accept=".pine,.txt" aria-label="Open a local script"></label><button type="button" id="pineDownload">Download .pine</button><div id="pineShelf" hidden><hr><h5>X Charts</h5><button type="button" id="pineShelve">Save to X Charts</button><div id="pineShelfList" role="group" aria-label="Scripts saved in X Charts"></div></div></div></div>
     <form id="pineGoForm" class="pe-go" hidden novalidate>
       <label for="pineGoInput">Line number</label><input id="pineGoInput" type="text" inputmode="numeric" autocomplete="off" size="8" aria-describedby="pineGoMessage">
       <button type="submit">Go</button><button type="button" id="pineGoCancel">Cancel</button>
@@ -1409,7 +1409,7 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/astraea-pine-run-client.js?v=b107e7720e"></script>
 <script src="/assets/cp-pine-draw.js?v=e2581759a0"></script>
 <script src="/assets/pine-help.js?v=81a562cacd"></script>
-<script src="/assets/pine-keep.js?v=d801d9db5f"></script>
+<script src="/assets/pine-keep.js?v=b5623a731f"></script>
 <script src="/assets/cp-pine-syntax.js?v=3eb920f3ad"></script>
 <template id="pineRunWorkerAsset" data-worker-src="/assets/astraea-pine-run-worker.js?v=81073df8e7"></template>
 <script src="/assets/cp-strategy.js?v=301144c3cb"></script>
@@ -1423,7 +1423,7 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/astraea-glass.css?v=207e8ec9cb">
 <link rel="stylesheet" href="/assets/pine-help.css?v=fc2754b80f">
 <link rel="stylesheet" href="/assets/cp-pine-syntax.css?v=fd8bfa140c">
-<link rel="stylesheet" href="/assets/astraea-pine-editor.css?v=aed945c2ab">
+<link rel="stylesheet" href="/assets/astraea-pine-editor.css?v=c4b146c72d">
 <script src="/assets/astraea-private-review.js?v=10ef217bca"></script>
 <script src="/assets/astraea-chart-context.js?v=1e65e8eebc"></script>
 <script src="/assets/astraea-execution-review.js?v=1c2b635699"></script>
@@ -4634,7 +4634,7 @@ async function auditSignals(run,bars,options={}){
   function gate(me) {
     var u = me && me.account && me.account.u;
     if (u !== 'owner' && u !== 'macro' && u !== 'fred') { $('#gate').textContent = 'This page is for the owner, the macro account and Fred. Sign in with one of them to use Astraea.'; return false; }
-    $('#gate').hidden = true; $('#app').hidden = false; $('#tab-saturn-library').hidden=u!=='owner'; personalKeyPanel.hidden=false; keepPine(u); $('#aiProviderReadinessPanel').hidden=u!=='owner'; return true;
+    $('#gate').hidden = true; $('#app').hidden = false; $('#tab-saturn-library').hidden=u!=='owner'; personalKeyPanel.hidden=false; keepPine(u); shelfPine(me.account); $('#aiProviderReadinessPanel').hidden=u!=='owner'; return true;
   }
   if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
   fill(); axisChoices(); pfFill(); updateContext();
@@ -4688,6 +4688,27 @@ async function auditSignals(run,bars,options={}){
     window.pineSaved=function(source){if(typed&&typed.code===source){clearTimeout(timer);typed=null;void K.draft(who,'astraea',null);}};
     void K.readDraft(who,'astraea').then(function(d){if(d&&!typed&&d.code!==pineEditor.value)offer(d);});
   }
+  // the scripts saved in X Charts (this browser, this member): opened here, and saved back under the same one
+  var drawShelf=null;
+  function shelfPine(account){
+    var K=window.PineKeep;if(!K||shelfPine.on)return;shelfPine.on=true;
+    var who=K.memberOf(account),from=null,ours=false,put=$('#pineShelve'),box=$('#pineShelfList'),status=$('#pineQuickStatus');$('#pineShelf').hidden=false;
+    function open(q){ours=true;setPine(q.code);ours=false;from=q.id?{id:q.id,name:q.name}:null;status.textContent='Opened from X Charts'+(q.name?': '+q.name:'')+'.';}
+    pineEditor.addEventListener('input',function(e){if(e instanceof CustomEvent&&!ours)from=null;});
+    drawShelf=function(){
+      var L=K.shelf(who),held=from&&L.find(function(q){return q.id===from.id;});if(!held)from=null;
+      put.textContent=held?'Update “'+held.name+'” in X Charts':'Save to X Charts';put.disabled=!pineEditor.value.trim();
+      box.replaceChildren.apply(box,L.map(function(q){var b=document.createElement('button');b.type='button';b.textContent=q.name||'Untitled script';b.title='Open '+b.textContent;if(held&&q.id===held.id)b.setAttribute('aria-current','true');b.onclick=function(){open(q);};return b;}));
+    };
+    put.onclick=async function(){
+      var source=pineEditor.value,title=/\b(?:strategy|indicator|study)\s*\(\s*(?:title\s*=\s*)?["']([^"']+)["']/.exec(source);
+      var r=await K.shelve(who,{id:from&&from.id,name:title?title[1]:'',code:source});
+      if(!r.rec){status.textContent=r.why==='full'?'X Charts holds 20 scripts and is full. Delete one there first.':'The browser has no room to save this script. Download it instead.';return;}
+      from={id:r.rec.id,name:r.rec.name};window.pineSaved(source);status.textContent=(r.made?'Saved to X Charts as ':'Updated in X Charts: ')+r.rec.name+'.';
+    };
+    function arrive(){if(location.hash!=='#pine-from-charts')return;openTool('pineLab',true);var q=K.take(who);if(q)open(q);else status.textContent='Nothing to open. Press Test in Astraea again in X Charts.';}
+    arrive();addEventListener('hashchange',arrive);
+  }
   if(pineHelp)$('#pineFind').onclick=function(){pineHelp.find();};else $('#pineFind').hidden=true;
   function paintPineCode(){if(window.CPPineSyntax&&pineEditor.clientWidth)window.CPPineSyntax.sync(pineEditor,true,true);}
   if(window.ResizeObserver)new ResizeObserver(paintPineCode).observe(pineEditor);
@@ -4719,13 +4740,13 @@ async function auditSignals(run,bars,options={}){
   }
   // the menu with the examples and files, and where the caret stands
   var pineMore=$('#pineMore'),pineMenu=$('#pineMenu');
-  function showPineMenu(open,back){if(pineMenu.hidden===!open)return;pineMenu.hidden=!open;pineMore.setAttribute('aria-expanded',String(open));if(open)pineMenu.querySelector('button').focus();else if(back)pineMore.focus();}
+  function showPineMenu(open,back){if(pineMenu.hidden===!open)return;if(open&&drawShelf)drawShelf();pineMenu.hidden=!open;pineMore.setAttribute('aria-expanded',String(open));if(open)pineMenu.querySelector('button').focus();else if(back)pineMore.focus();}
   pineMore.addEventListener('click',function(){showPineMenu(pineMenu.hidden,true);});
   pineMenu.addEventListener('click',function(e){if(e.target.closest('button'))showPineMenu(false,true);});
   $('#pineFile').addEventListener('change',function(){showPineMenu(false,true);});
   document.addEventListener('pointerdown',function(e){if(!e.target.closest('#pineMenu,#pineMore'))showPineMenu(false,false);});
   pineMenu.addEventListener('keydown',function(e){
-    var L=[...pineMenu.querySelectorAll('button,input')],i=L.indexOf(document.activeElement);
+    var L=[...pineMenu.querySelectorAll('button:not(:disabled),input')],i=L.indexOf(document.activeElement);
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();showPineMenu(false,true);}
     else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();L[(i+(e.key==='ArrowDown'?1:L.length-1))%L.length].focus();}
     else if(e.key==='Tab')showPineMenu(false,true);

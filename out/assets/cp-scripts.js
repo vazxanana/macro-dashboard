@@ -34,6 +34,8 @@
     catch (e) { if (requireDisk) return false; }
     mem = next; cache.clear(); wants.clear(); heavy.clear(); return persisted;
   }
+  // another tab saved a script (X Charts again, or Astraea): read the list anew, or the next save here would put the old one back
+  if (typeof addEventListener === 'function') addEventListener('storage', (e) => { if (e.key !== key() && e.key !== null) return; mem = null; cache.clear(); wants.clear(); heavy.clear(); try { window.dispatchEvent(new CustomEvent('cps-ready', { detail: {} })); } catch (x) {} });
   const get = (id) => list().find((q) => q.id === id) || null;
   // what the chart runs: the saved code, or the last one that ran (`ran`) while the saved one stops (saveDraft)
   const drawn = (id) => { const q = get(id); return q && q.ran ? { ...q, code: q.ran } : q; };
@@ -121,6 +123,9 @@
         .then(() => { pyPend.delete(k); pyGen++; try { window.dispatchEvent(new CustomEvent('cps-ready', { detail: { id: sc.id } })); } catch (e) {} }); }
     return [];
   }
+  // own pane or on the price, as the script itself says (a script saved without a run does not know yet)
+  const paneOf = (B, id, baseSec, context) => { const r = res(B, id, null, baseSec, context), q = get(id); return r && !r.error ? oscOf(r) : !!(q && q.osc); };
+  const oscOf = (r) => !r.overlay && Boolean(!r.strategy || r.plots.some((p) => !p.hidden) || r.hlines.length || r.drawings?.length);
   function calc(B,id,over,baseSec,context) {
     { const sc0 = drawn(id); if (sc0 && sc0.lang === 'python') return B && B.length ? pyCalc(B, sc0, over) : []; }
     const r = res(B,id,over,baseSec,context); if (!r) return [];
@@ -152,7 +157,7 @@
       <div class="cp-sc-top"><label class="nm"><span class="cp-sr">Script title</span><input id="cp-sc-name" maxlength="40" placeholder="Untitled script" autocomplete="off"></label><button type="button" class="ic" data-sc="files" title="My scripts: open another, start a new one" aria-label="My scripts" aria-expanded="false" aria-controls="cp-sc-files"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 8l4.5 4.5L14.5 8"/></svg></button><div class="sc-files" id="cp-sc-files" hidden></div>
       <div class="lrow"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine</button><button type="button" data-lang="mql" aria-pressed="false" title="MetaTrader (MQL4 / MQL5)">MetaTrader</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div></div><button type="button" class="x" data-sc="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
       <div class="acts sc-top-actions"><button type="button" data-sc="add" class="pri">Add to chart</button><button type="button" data-sc="save" title="Ctrl+S">Save</button><button type="button" data-sc="run" title="Check compatibility: does this script run here?">Check</button><span class="gap"></span><button type="button" class="ic" data-sc="find" title="Find and replace (Ctrl+F)" aria-label="Find and replace"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 14a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM12.6 12.6L17 17"/></svg><span>Find</span></button><button type="button" class="ic" data-sc="history" title="Earlier versions and deleted scripts" aria-label="History" aria-expanded="false" aria-controls="cp-sc-history"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10a6.5 6.5 0 1 0 2-4.7L3.5 7.2M3.5 3.5v3.7h3.7M10 6.5V10l2.6 1.6"/></svg><span>History</span></button><button type="button" class="ic" data-sc="more" title="More" aria-label="More" aria-expanded="false" aria-controls="cp-sc-more"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h.01M10 10h.01M15.5 10h.01"/></svg></button>
-        <div class="sc-more" id="cp-sc-more" hidden><button type="button" data-sc="ex">Load an example</button><button type="button" data-sc="exs">Strategy example</button><hr><button type="button" data-sc="import">Open source file</button><button type="button" data-sc="download">Download source</button><button type="button" data-sc="account" hidden>Save to account library</button><hr><button type="button" data-sc="publish">Publish script</button><button type="button" data-sc="about">About this editor</button></div></div>
+        <div class="sc-more" id="cp-sc-more" hidden><button type="button" data-sc="ex">Load an example</button><button type="button" data-sc="exs">Strategy example</button><hr><button type="button" data-sc="import">Open source file</button><button type="button" data-sc="download">Download source</button><button type="button" data-sc="account" hidden>Save to account library</button><button type="button" data-sc="astraea" hidden>Test in Astraea</button><hr><button type="button" data-sc="publish">Publish script</button><button type="button" data-sc="about">About this editor</button></div></div>
       <input type="file" id="cp-sc-file" accept=".pine,.txt,.py,.mq4,.mq5" aria-label="Source file" hidden>
       <section class="sc-publish" hidden aria-label="Script publishing"><strong>Publish script</strong><p data-sc-publish-info></p><label data-sc-consent><input type="checkbox"> I understand that anyone with the link can read and copy this code. Revoking the link cannot recall copies.</label><div class="sc-publish-actions"><button type="button" data-sc="publish-now" class="pri" disabled>Publish unlisted</button><button type="button" data-sc="publisher-close">Back to editor</button></div><div class="sc-published" hidden><label>My unlisted links<select data-sc-publications aria-label="My unlisted links"><option value="">No links loaded</option></select></label><p data-sc-list-status role="status"></p><input data-sc-publish-link type="url" aria-label="Published script link" readonly hidden><div class="sc-publish-actions"><button type="button" data-sc="copy-link" hidden>Copy link</button><button type="button" data-sc="revoke" hidden>Revoke selected link</button><button type="button" data-sc="refresh-links">Refresh links</button></div></div><p data-sc-publish-result role="status"></p></section>
       <div class="code"><pre class="gut" aria-hidden="true"></pre><textarea id="cp-sc-code" rows="14" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code" placeholder="//@version=5\nindicator(&quot;My line&quot;, overlay=true)\nplot(ta.ema(close, 20))"></textarea></div>
@@ -502,6 +507,11 @@
         link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);msg('Full source downloaded. Nothing was sent to the server.');return;
       }
       if (a === 'run') { check(); return; }
+      if(a==='astraea'){
+        const code=$('#cp-sc-code').value; if(ED.lang!=='pine'||!code.trim()){msg('Astraea tests Pine scripts. Write or open one first.',true);return;}
+        if(!K()?.hand(who,{id:ED.id||'',name:$('#cp-sc-name').value.trim(),code})){msg('The browser has no room to hand the script over. Use More, Download source, then Open a file in Astraea.',true);return;}
+        window.open('/tester#pine-from-charts','_blank','noopener'); msg('Opened in Astraea, in a new tab. This copy stays as it is.'); return;
+      }
       if(a==='account'){
         if(!['macro','owner','fred'].includes(account)||ED.lang!=='pine')return;
         const code=$('#cp-sc-code').value;
@@ -535,7 +545,7 @@
       if(k<0&&L.length>=MAX){msg('Script library full. Delete one first.',true);return;}
       const title=code.match(/\b(?:strategy|indicator|study)\s*\(\s*["']([^"']+)["']/);
       const before=L[k];
-      const rec={id,name:(inputName||r?.name||title?.[1]||'Untitled script').slice(0,40),lang,code,osc:r?(!r.overlay&&Boolean(!r.strategy||r.plots.some(p=>!p.hidden)||r.hlines.length||r.drawings?.length)):L[k]?.osc||false,at:Date.now(),sourceOnly:!r};
+      const rec={id,name:(inputName||r?.name||title?.[1]||'Untitled script').slice(0,40),lang,code,osc:r?oscOf(r):L[k]?.osc||false,at:Date.now(),sourceOnly:!r};
       if((broken || live && lang==='python') && before && before.lang===lang){ const ran=before.ran||before.code; if(ran!==code&&ran.length<=200000) rec.ran=ran; }
       if(k>=0)L[k]=rec;else L.push(rec);
       if(!save(L,true)&&!(rec.ran&&delete rec.ran&&save(L,true))){msg('The browser could not save this script. Your draft is still open. Use More, Download source before closing the page.',true);return;}
@@ -582,7 +592,7 @@
     dlg.querySelector('#cp-sc-name').value = q?.name || '';
     const textarea=dlg.querySelector('#cp-sc-code'); textarea.value=q?.code||'';textarea.scrollTop=0;textarea.scrollLeft=0;textarea.setSelectionRange(0,0);dlg._help?.help();
     dlg._setLang(ED.lang);dlg._msg('');dlg._resetConsole();
-    dlg.querySelector('#cp-sc-h').textContent = 'Pine Editor';dlg.querySelector('[data-sc=account]').hidden=!['macro','owner','fred'].includes(account);
+    dlg.querySelector('#cp-sc-h').textContent = 'Pine Editor';for(const b of ['account','astraea'])dlg.querySelector(`[data-sc=${b}]`).hidden=!['macro','owner','fred'].includes(account);
     dlg.querySelector('.sc-publish').hidden=true;
     dlg.querySelector('[data-sc-publish-result]').textContent='';
     dlg.querySelector('[data-sc-publish-link]').hidden=true;
@@ -624,5 +634,5 @@
     addEventListener('hashchange',()=>void viewPublication());
   }
   const pyError = (id) => pyErr.get(id) || '';
-  window.CPS = { rows, libraries, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, drawn, lineOf, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
+  window.CPS = { rows, libraries, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, drawn, paneOf, lineOf, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
 })();
