@@ -1,6 +1,6 @@
 // Alerts of a script on Charts Pro (24 Dec 2026, owner: "Keep improving Pine"). A script says what it can tell with alertcondition(), alert() and, for a
 // strategy, its orders; the member switches on the ones they want for one market and timeframe. This file only decides what is new: the page
-// (assets/charts-pro.js) runs the script, keeps the choices and says the message. Nothing is ordered here and nothing leaves the page.
+// (assets/charts-pro.js) runs the script, keeps the choices and says the message. Nothing is ordered here.
 // A condition and an order are read on a finished candle; alert() follows the script's own frequency. An event older than the last two candles is history.
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.CPSA = make(); }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
@@ -41,5 +41,9 @@
   function fresh(list, seen) { const had = new Set(seen || []), add = list.filter((e) => !had.has(e.key)); return { add, seen: [...(seen || []), ...add.map((e) => e.key)].slice(-60) }; }
   const idOf = (x) => [x.s, x.k, x.tf, x.w].join('|');
   function clean(raw) { const out = [], had = new Set(); for (const x of Array.isArray(raw) ? raw : []) { if (!x || out.length >= MAX || [x.s, x.k, x.tf, x.w].some((v) => typeof v !== 'string' || !v || v.length > 90)) continue; const q = { s: x.s, k: x.k, tf: x.tf, w: x.w }, id = idOf(q); if (!had.has(id)) { had.add(id); out.push(q); } } return out; }
-  return { choices, events, fresh, fill, clean, idOf, ANY, ORD, MAX };
+  // what a run of a script can tell (r = the engine's answer); null when it has nothing to say. The chart and the site's timer (api/_script-alerts.js) both read it here
+  function of(r, code) { const any = /\balert\s*\(/.test(String(code).replace(/\/\/.*$/gm, '')) || (r.historicalAlerts || []).some((e) => e.frequency !== 'condition'); return any || r.alertDefs || r.strategy ? { defs: r.alertDefs || [], any, events: r.historicalAlerts || [], orders: r.strategy || null, plots: r.plots } : null; }
+  // a short mark of what the site was given, so a changed script or setting is sent again
+  const mark = (v) => { let a = 5381, b = 52711; for (const c of JSON.stringify(v)) { const x = c.charCodeAt(0); a = (a * 33 ^ x) >>> 0; b = (b * 31 + x) >>> 0; } return a.toString(36) + b.toString(36); };
+  return { mark, of, choices, events, fresh, fill, clean, idOf, ANY, ORD, MAX };
 }));

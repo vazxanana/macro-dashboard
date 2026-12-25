@@ -1172,7 +1172,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
               </dl>
               <p class="meta" id="aiProviderReadinessStatus" role="status"></p>
             </details>
-            <template id="aiPinePreflightAsset" data-worker-src="/assets/astraea-pine-preflight-worker.js?v=f192be4d11"></template>
+            <template id="aiPinePreflightAsset" data-worker-src="/assets/astraea-pine-preflight-worker.js?v=853fd7a091"></template>
             <textarea id="aiCodePreview" rows="10" readonly hidden aria-label="AI code preview" spellcheck="false"></textarea>
             <div class="code-generation-actions"><button class="btn" type="button" id="aiDownload" hidden>Download draft</button><button class="btn" type="button" id="aiApply" hidden>Apply to editor</button><button class="btn" type="button" id="aiVerify" hidden>Independent review</button><button class="btn" type="button" id="aiPineCheck" hidden>Test Pine draft</button><button class="btn" type="button" id="aiPineRepair" hidden>Repair and retest once</button></div><p class="meta" id="aiPineCheckStatus" role="status"></p>
           </details>
@@ -1195,17 +1195,17 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
         </div>
           </details>
 <details hidden data-tool-pane class="work-section" id="pineLab"><summary>Pine editor · Indicators and strategies</summary>
-    <p class="meta">Paste a script from TradingView and run it: indicators and strategies in Pine v1 to v6, on up to 5,000 candles from Setup. Other timeframes and markets asked for with request.security load by themselves, and only closed candles are read. What this site has no feed for (company figures, unlisted symbols) reads na and is named in the result. Invite-only scripts cannot run without their source; a script that imports a library other than TradingView/ta needs that library's source below. Entries and exits are simulated.</p>
-    <div class="deskLinks"><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><button type="button" id="pineDownload">Download .pine</button><button type="button" id="pineGoToggle" aria-expanded="false" aria-controls="pineGoForm">Go to line</button></div>
-    <form id="pineGoForm" class="deskLinks" hidden novalidate>
+    <p class="meta">Paste a script from TradingView and run it: indicators and strategies in Pine v1 to v6, on up to 5,000 candles from Setup. Entries and exits are simulated.</p>
+    <details class="pe-about"><summary>What runs here, and what does not</summary><p class="meta">Other timeframes and markets asked for with request.security load by themselves, and only closed candles are read. What this site has no feed for (company figures, unlisted symbols) reads na and is named in the result. Invite-only scripts cannot run without their source; more than 600 open-source libraries load by themselves when a script imports them; any other library needs its source below.</p></details>
+    <div class="editor-shell pe"><div class="editor-toolbar pe-bar" role="group" aria-label="Pine editor actions"><button type="button" id="pineRun" class="btn pri" title="Ctrl+Enter">Run Pine</button><button type="button" id="pineCancelRun" class="btn" hidden>Cancel Pine test</button><button type="button" id="openPineRunResults" class="btn desktop-pine-results" hidden>View Pine results</button><button type="button" id="pineQuickSave" class="btn" title="Save to my library">Save</button><button type="button" id="pineQuickOpen" class="btn" title="Open my library">Library</button><span class="pe-gap"></span><button type="button" class="btn pe-ic" id="pineFind" title="Find and replace (Ctrl+F)" aria-label="Find and replace"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg><span>Find</span></button><button type="button" class="btn" id="pineGoToggle" aria-expanded="false" aria-controls="pineGoForm">Go to line</button><button type="button" class="btn pe-ic" id="pineMore" title="Examples and files" aria-label="Examples and files" aria-expanded="false" aria-controls="pineMenu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h.01M10 10h.01M15.5 10h.01"/></svg></button><div class="pe-menu" id="pineMenu" hidden><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><hr><label class="pe-file">Open a file<input type="file" id="pineFile" accept=".pine,.txt" aria-label="Open a local script"></label><button type="button" id="pineDownload">Download .pine</button><div id="pineShelf" hidden><hr><h5>X Charts</h5><button type="button" id="pineShelve">Save to X Charts</button><div id="pineShelfList" role="group" aria-label="Scripts saved in X Charts"></div></div></div></div>
+    <form id="pineGoForm" class="pe-go" hidden novalidate>
       <label for="pineGoInput">Line number</label><input id="pineGoInput" type="text" inputmode="numeric" autocomplete="off" size="8" aria-describedby="pineGoMessage">
       <button type="submit">Go</button><button type="button" id="pineGoCancel">Cancel</button>
-    </form><p id="pineGoMessage" class="meta" role="status"></p>
-    <label class="fl">Open a local script<input type="file" id="pineFile" accept=".pine,.txt"></label>
-    <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Pine v1 to v6 · up to 1,000,000 characters</span><span class="editor-lines" id="pineLineCount" aria-live="off">1 line</span></div><div class="native-code"><pre class="line-gutter" id="pineLineGutter" aria-hidden="true">1</pre><textarea aria-label="Pine source" id="pineSource" spellcheck="false" wrap="off" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div></div>
+    </form>
+    <div class="native-code"><pre class="line-gutter" id="pineLineGutter" aria-hidden="true">1</pre><textarea aria-label="Pine source" id="pineSource" spellcheck="false" wrap="off" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div><div class="pe-status"><span class="editor-lines" id="pineLineCount" aria-live="off">1 line</span><span id="pineCaret"></span><p id="pineGoMessage" role="status"></p><p id="pineQuickStatus" role="status"></p></div></div>
+    <p id="pineSourceSize" class="meta">Private account saves use a 96 KiB encoded-size budget. Larger sources remain in the editor and can be downloaded.</p>
     <div id="pineTimeframeFields" class="setup-group" aria-label="Pine timeframe inputs" hidden></div>
     <details id="pineInputs" class="pine-inputs" hidden open><summary>Script settings <span class="meta" id="pineInputsNote"></span></summary><div id="pineInputFields"></div><p class="meta">The source stays as written; these values are used when you run it. Dates are in UTC.</p><button type="button" class="btn small" id="pineInputsReset" disabled>Back to the script's own values</button></details>
-    <div class="deskLinks"><button type="button" id="pineRun" class="btn pri">Run Pine</button><button type="button" id="pineCancelRun" class="btn" hidden>Cancel Pine test</button><button type="button" id="openPineRunResults" class="btn desktop-pine-results" hidden>View Pine results</button><button type="button" id="pineQuickSave" class="btn">Save to my library</button><button type="button" id="pineQuickOpen" class="btn">Open library</button></div><p id="pineQuickStatus" class="meta" role="status"></p><p id="pineSourceSize" class="meta">Private account saves use a 96 KiB encoded-size budget. Larger sources remain in the editor and can be downloaded.</p>
     <div class="setup-group"><label class="fl"><span>Execution assumptions</span><select id="pineExecutionMode"><option value="script">Script first · no automatic risk overrides</option><option value="manual">Manual ATR fallback and risk model</option></select></label><label class="fl"><span>Historical order fills</span><select id="pineHistoricalPath"><option value="conservative">Conservative · stop first</option><option value="tradingview-ohlc">TradingView-style · inferred OHLC path</option></select></label><p class="meta">TradingView-style replay checks the open, the nearer extreme, the other extreme and the close. Equal distances use the low first. Bar Magnifier applies this sequence inside each lower candle. These paths are estimates. For calc_on_order_fills, select Script first and TradingView-style. Fill calculations can see the final candle values, which may bias results.</p><label class="fl"><span>Verified contract point value (optional)</span><input type="number" id="pinePointValue" min="0.00000001" step="any" placeholder="Broker contract specification"></label><label class="fl"><span>Historical Bar Magnifier interval</span><select id="pineMagnifierSec"><option value="0">Off · chart OHLC</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option></select></label><label class="fl"><span>Verified quantity increment (margin)</span><input id="pineQuantityStep" type="number" min="0.00000001" step="any" placeholder="Broker lot increment"></label><label class="fl"><span>End-of-run and margin assumptions</span><select id="pineReferenceRules"><option value="legacy">Legacy · close positions at end; omitted margin 0%</option><option value="reference">Reference · keep positions open; use Pine version defaults</option></select></label><p class="meta">Reference requires Script first. Omitted margins use 0% in v5 and 100% in v6. Set verified point value and quantity increment for margin. Open P/L is shown separately from the closed-trade curve.</p><label class="fl"><span>Verified minimum tick size</span><input id="pineTickSize" type="number" min="0.00000001" step="any" placeholder="Required for declared slippage"></label><p class="meta">Script-first mode permits orders without an initial stop. R-based metrics are unavailable for those executions. Unsupported execution settings block simulation rather than being silently replaced. Account returns require verified contract metadata.</p></div><details class="setup-group"><summary>Pine library dependencies</summary><p class="meta">Provide exact-version library source as JSON keyed by author/library/version. Use source you have permission to use. Pine v6 exported constants can be read as alias.CONSTANT. Paste library sources one after another, or as the JSON map. Libraries saved as scripts on X Charts are found by themselves. Astraea does not download dependencies; they stay in this editor session.</p><textarea id="pineLibraryDependencies" aria-label="Version-pinned Pine library sources" rows="5" spellcheck="false" placeholder='{"Author/Library/1":"//@version=6\nlibrary(... )\nexport ..."}'></textarea></details><p id="pineInfo" role="status" class="meta"></p><div class="deskLinks"><button type="button" id="pineErrorLine" hidden>Go to error line</button></div>
 <details class="work-section" id="pineTune">
   <summary>Optimise Pine inputs</summary>
@@ -1406,12 +1406,15 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/astraea-quant-workspaces.css?v=321a7c5c76">
 <link rel="stylesheet" href="/assets/astraea-quant-challenge.css?v=76d08b905c">
 <script src="/assets/astraea-appearance.js?v=2d29fe6759" defer></script>
-<script src="/assets/ms-script.js?v=c40dd43bb1"></script>
-<script src="/assets/astraea-htf.js?v=709ac8155a"></script>
+<script src="/assets/ms-script.js?v=a89b7aedf2"></script>
+<script src="/assets/astraea-htf.js?v=c523f09986"></script>
+<script src="/assets/pine-shelf.js?v=d4699d8b06"></script>
 <script src="/assets/astraea-pine-run-client.js?v=b107e7720e"></script>
 <script src="/assets/cp-pine-draw.js?v=e2581759a0"></script>
-<script src="/assets/pine-help.js?v=ed1bd09942"></script>
-<template id="pineRunWorkerAsset" data-worker-src="/assets/astraea-pine-run-worker.js?v=ec6c02e31b"></template>
+<script src="/assets/pine-help.js?v=81a562cacd"></script>
+<script src="/assets/pine-keep.js?v=b5623a731f"></script>
+<script src="/assets/cp-pine-syntax.js?v=3eb920f3ad"></script>
+<template id="pineRunWorkerAsset" data-worker-src="/assets/astraea-pine-run-worker.js?v=3490939931"></template>
 <script src="/assets/cp-strategy.js?v=301144c3cb"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
 <script src="/assets/astraea-run-report.js?v=50f84f8755"></script>
@@ -1421,7 +1424,9 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/astraea-private-review.css?v=63b3cdf024">
 <link rel="stylesheet" href="/assets/astraea-hydrogen.css?v=359346128a">
 <link rel="stylesheet" href="/assets/astraea-glass.css?v=207e8ec9cb">
-<link rel="stylesheet" href="/assets/pine-help.css?v=e4590dbf68">
+<link rel="stylesheet" href="/assets/pine-help.css?v=fc2754b80f">
+<link rel="stylesheet" href="/assets/cp-pine-syntax.css?v=fd8bfa140c">
+<link rel="stylesheet" href="/assets/astraea-pine-editor.css?v=c4b146c72d">
 <script src="/assets/astraea-private-review.js?v=10ef217bca"></script>
 <script src="/assets/astraea-chart-context.js?v=1e65e8eebc"></script>
 <script src="/assets/astraea-execution-review.js?v=1c2b635699"></script>
@@ -2121,6 +2126,7 @@ async function auditSignals(run,bars,options={}){
     if(q.options&&!q.options.includes(v))return false;
     return q.kind==='bool'?typeof v==='boolean':q.kind==='int'||q.kind==='float'?typeof v==='number'&&Number.isFinite(v):typeof v==='string'&&v.length<=256;
   }
+  function pinePasted(){var input=$('#pineLibraryDependencies').value.trim();return input&&input[0]!=='{'?input.split(/(?=^[ \t]*\/\/[ \t]*@version\s*=)/m):[];}
   function readPineInputs(){
     clearTimeout(pineInputTimer);pineInputTimer=0;
     var given=pineInputWanted,before=new Map(pineInputSpecs.map(function(q){return [q.k,pineInputIdentity(q)];})),old=given||pineInputOverrides,specs=[];pineInputWanted=undefined;
@@ -2167,7 +2173,9 @@ async function auditSignals(run,bars,options={}){
   function pineExecutionOptions(){var p=Number($('#pinePointValue').value),t=Number($('#pineTickSize').value),q=Number($('#pineQuantityStep').value),mag=Number($('#pineMagnifierSec').value);return {scriptFirst:$('#pineExecutionMode').value==='script',executionModel:$('#pineHistoricalPath').value,reference:$('#pineReferenceRules').value==='reference',pointValue:Number.isFinite(p)&&p>0?p:undefined,mintick:Number.isFinite(t)&&t>0?t:undefined,quantityStep:Number.isFinite(q)&&q>0?q:undefined,magnifierSec:mag>0?mag:undefined,librarySources:readPineDependencies(),timeframeInputs:{...pineTimeframeOverrides},...(Object.keys(pineInputOverrides).length?{inputs:{...pineInputOverrides}}:{})};}
   // Libraries: the exact-version JSON map, or simply the sources pasted one after another; and those saved as scripts on X Charts
   function chartLibraries(){try{var a=ME?.account,who=!a?'guest':a.u==='owner'&&a.role==='owner'?'owner':a.name||a.u,rows=JSON.parse(localStorage.getItem('ms-scripts-'+who)||'[]');return rows.filter(function(q){return q&&q.lang==='pine'&&typeof q.code==='string';}).map(function(q){return q.code;});}catch(e){return [];}}
-  function readPineDependencies(){var input=$('#pineLibraryDependencies').value.trim(),pasted=input&&input[0]!=='{'?input.split(/(?=^[ \t]*\/\/[ \t]*@version\s*=)/m):[],found=window.AstraeaHTF.savedLibraries(pineText.value,pasted.concat(chartLibraries()));if(!input||/^[ \t]*library[ \t]*\(/m.test(input)&&input[0]!=='{')return found;try{var parsed=JSON.parse(input);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||Object.values(parsed).some(v=>typeof v!=='string'))throw Error('Invalid dependency map');return parsed;}catch(e){return {__invalidDependencyJSON:input};}}
+  // the site's open-source libraries (assets/pine-shelf.js): one that lands changes what the settings and the check can read
+  window.addEventListener('pine-shelf',function(){pineText.dispatchEvent(new CustomEvent('pine-libraries'));readPineInputs();});
+  function readPineDependencies(){var input=$('#pineLibraryDependencies').value.trim(),pasted=pinePasted(),found=window.AstraeaHTF.savedLibraries(pineText.value,pasted.concat(chartLibraries()));if(!input||/^[ \t]*library[ \t]*\(/m.test(input)&&input[0]!=='{')return found;try{var parsed=JSON.parse(input);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||Object.values(parsed).some(v=>typeof v!=='string'))throw Error('Invalid dependency map');return parsed;}catch(e){return {__invalidDependencyJSON:input};}}
   function syncExecutionEngine(){var pine=$('#executionEngine').value==='pine',strict=pine&&pineExecutionOptions().scriptFirst;$('#pineSetupNote').hidden=$('#openPineFromSetup').hidden=!pine;$('#rule').closest('label').hidden=pine;$('#params').hidden=pine||isPy();$('#pybox').hidden=pine||!isPy();$('#what').hidden=pine;$('#setup [data-section=exits]').hidden=strict;$('#setup [data-section=risk]').hidden=strict;$('#pineSetupNote').textContent=strict?'Script-controlled orders. Manual risk and exit assumptions are off.':'Pine source with explicit manual fallback and risk assumptions.';$('#run').textContent=pine?'Run Pine strategy':'Run the test';$('#terminalRun').textContent=pine?'Run Pine':'Run test';updateContext();syncWhatIf();updateStale();}
   $('#executionEngine').onchange=syncExecutionEngine;$('#pineExecutionMode').onchange=syncExecutionEngine;$('#pineHistoricalPath').onchange=$('#pineReferenceRules').onchange=updateStale;$('#openPineFromSetup').onclick=function(){openTool('pineLab');};
   function setPine(code,timeframes=null,inputs=null){pineText.value=code;pineText.dispatchEvent(new CustomEvent('input',{detail:{timeframes,inputs}}));pineInfo.textContent='';$('#pinePlots').replaceChildren();}
@@ -2211,6 +2219,7 @@ async function auditSignals(run,bars,options={}){
     return data;
   }
   async function runHistoricalPine(reviewStillCurrent){
+    if(window.PineShelf)await window.PineShelf.stock(pineText.value,pinePasted().concat(chartLibraries()));
     var controller=null;
     if($('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled){pineInfo.textContent='Wait for the current test to finish.';return {ok:false,error:pineInfo.textContent};}
     function checkReview(){if(controller?.signal.aborted)throw Error('Pine test cancelled.');if(reviewStillCurrent&&!reviewStillCurrent())throw Error('Reviewed test cancelled or its source, account or settings changed. Review again.');}
@@ -2339,6 +2348,7 @@ async function auditSignals(run,bars,options={}){
       if(!body.name.trim()||!body.source.trim()){message.textContent='Enter a name and Pine source first.';return;}
       if(update)Object.assign(body,editing);
       request(body,function(data){
+        if(window.pineSaved)window.pineSaved(body.source);
         list(data.scripts,data.id);fill(data.revisions);
         var r=rows[0];name.value=r.name;
         editing={id:data.id,expectedRevision:r.revision};
@@ -4633,11 +4643,11 @@ async function auditSignals(run,bars,options={}){
   function gate(me) {
     var u = me && me.account && me.account.u;
     if (u !== 'owner' && u !== 'macro' && u !== 'fred') { $('#gate').textContent = 'This page is for the owner, the macro account and Fred. Sign in with one of them to use Astraea.'; return false; }
-    $('#gate').hidden = true; $('#app').hidden = false; $('#tab-saturn-library').hidden=!ownerSeat(me.account); if(u!=='owner')[$('#tab-saturn-library').lastChild,$('#saturnLibraryTitle').firstChild].forEach(function(n){n.nodeValue='Hyperion Library';}); personalKeyPanel.hidden=false; $('#aiProviderReadinessPanel').hidden=!ownerSeat(me.account); return true;
+    $('#gate').hidden = true; $('#app').hidden = false; $('#tab-saturn-library').hidden=!ownerSeat(me.account); if(u!=='owner')[$('#tab-saturn-library').lastChild,$('#saturnLibraryTitle').firstChild].forEach(function(n){n.nodeValue='Hyperion Library';}); personalKeyPanel.hidden=false; keepPine(u); shelfPine(me.account); $('#aiProviderReadinessPanel').hidden=!ownerSeat(me.account); return true;
   }
   if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
   fill(); axisChoices(); pfFill(); updateContext();
-  if(window.PineHelp)window.PineHelp.attach($('#pineSource'),$('#pineSource').parentElement,function(){return true;},function(src){return window.AstraeaHTF.writingFault(src,window.MS_SCRIPT,{market:$('#mkt').value,librarySources:readPineDependencies()});});
+  var pineHelp=window.PineHelp&&window.PineHelp.attach($('#pineSource'),$('#pineSource').parentElement,function(){return true;},function(src){return window.AstraeaHTF.writingFault(src,window.MS_SCRIPT,{market:$('#mkt').value,librarySources:readPineDependencies()});});
   var pineEditor=$('#pineSource'),pineGutter=$('#pineLineGutter'),pineCount=$('#pineLineCount'),pineSize=$('#pineSourceSize');
   var pineRows=document.createElement('span'),pineLines=1,pineLH=20,pineWindow=25,pineLastWindow='';
   pineRows.style.display='block';
@@ -4650,6 +4660,7 @@ async function auditSignals(run,bars,options={}){
       pineRows.textContent=rows.join('\n');
     }
     pineRows.style.transform='translateY('+Math.max(-pineLH,first*pineLH-pineEditor.scrollTop)+'px)';
+    paintPineCode();
   }
   function sizePineGutter(){
     var style=getComputedStyle(pineEditor),nominal=parseFloat(style.lineHeight)||20;
@@ -4659,6 +4670,7 @@ async function auditSignals(run,bars,options={}){
     var padding=(parseFloat(style.paddingTop)||0)+(parseFloat(style.paddingBottom)||0);
     var measured=(pineEditor.scrollHeight-padding)/pineLines;
     pineLH=pineEditor.scrollHeight>pineEditor.clientHeight&&Math.abs(measured-nominal)<.5?measured:nominal;
+    if(pineGutter.dataset.s!==style.fontSize){pineGutter.dataset.s=style.fontSize;pineGutter.style.setProperty('font-size',style.fontSize,'important');}
     pineWindow=Math.min(120,Math.max(3,Math.ceil(pineEditor.clientHeight/pineLH)+2));
     paintPineGutter();
   }
@@ -4672,6 +4684,43 @@ async function auditSignals(run,bars,options={}){
     pineGutter.parentElement.style.gridTemplateColumns=digits>=5?(digits*8+16)+'px minmax(0,1fr)':'';
     sizePineGutter();
   }
+  // code typed here and not saved stays on this device (assets/pine-keep.js): offered after a reload, or when an example or a file took its place
+  function keepPine(who){
+    var K=window.PineKeep,box=null,typed=null,timer=0;if(!K||keepPine.on)return;keepPine.on=true;
+    function store(){clearTimeout(timer);if(typed)void K.draft(who,'astraea',typed);}
+    function offer(d){if(box)box.remove();box=K.notice(pineEditor.closest('.editor-shell'),d,function(q){box=null;setPine(q.code);typed={name:'',lang:'pine',code:q.code};store();},function(){box=null;if(!typed)void K.draft(who,'astraea',null);});}
+    pineEditor.addEventListener('input',function(e){
+      if(e instanceof CustomEvent){if(typed&&typed.code!==pineEditor.value){store();offer({...typed,at:typed.at||Date.now()});typed=null;}return;}
+      typed={name:'',lang:'pine',code:pineEditor.value,at:Date.now()};clearTimeout(timer);timer=setTimeout(store,600);
+    });
+    addEventListener('pagehide',store);
+    window.pineSaved=function(source){if(typed&&typed.code===source){clearTimeout(timer);typed=null;void K.draft(who,'astraea',null);}};
+    void K.readDraft(who,'astraea').then(function(d){if(d&&!typed&&d.code!==pineEditor.value)offer(d);});
+  }
+  // the scripts saved in X Charts (this browser, this member): opened here, and saved back under the same one
+  var drawShelf=null;
+  function shelfPine(account){
+    var K=window.PineKeep;if(!K||shelfPine.on)return;shelfPine.on=true;
+    var who=K.memberOf(account),from=null,ours=false,put=$('#pineShelve'),box=$('#pineShelfList'),status=$('#pineQuickStatus');$('#pineShelf').hidden=false;
+    function open(q){ours=true;setPine(q.code);ours=false;from=q.id?{id:q.id,name:q.name}:null;status.textContent='Opened from X Charts'+(q.name?': '+q.name:'')+'.';}
+    pineEditor.addEventListener('input',function(e){if(e instanceof CustomEvent&&!ours)from=null;});
+    drawShelf=function(){
+      var L=K.shelf(who),held=from&&L.find(function(q){return q.id===from.id;});if(!held)from=null;
+      put.textContent=held?'Update “'+held.name+'” in X Charts':'Save to X Charts';put.disabled=!pineEditor.value.trim();
+      box.replaceChildren.apply(box,L.map(function(q){var b=document.createElement('button');b.type='button';b.textContent=q.name||'Untitled script';b.title='Open '+b.textContent;if(held&&q.id===held.id)b.setAttribute('aria-current','true');b.onclick=function(){open(q);};return b;}));
+    };
+    put.onclick=async function(){
+      var source=pineEditor.value,title=/\b(?:strategy|indicator|study)\s*\(\s*(?:title\s*=\s*)?["']([^"']+)["']/.exec(source);
+      var r=await K.shelve(who,{id:from&&from.id,name:title?title[1]:'',code:source});
+      if(!r.rec){status.textContent=r.why==='full'?'X Charts holds 20 scripts and is full. Delete one there first.':'The browser has no room to save this script. Download it instead.';return;}
+      from={id:r.rec.id,name:r.rec.name};window.pineSaved(source);status.textContent=(r.made?'Saved to X Charts as ':'Updated in X Charts: ')+r.rec.name+'.';
+    };
+    function arrive(){if(location.hash!=='#pine-from-charts')return;openTool('pineLab',true);var q=K.take(who);if(q)open(q);else status.textContent='Nothing to open. Press Test in Astraea again in X Charts.';}
+    arrive();addEventListener('hashchange',arrive);
+  }
+  if(pineHelp)$('#pineFind').onclick=function(){pineHelp.find();};else $('#pineFind').hidden=true;
+  function paintPineCode(){if(window.CPPineSyntax&&pineEditor.clientWidth)window.CPPineSyntax.sync(pineEditor,true,true);}
+  if(window.ResizeObserver)new ResizeObserver(paintPineCode).observe(pineEditor);
   var pineGoToggle=$('#pineGoToggle'),pineGoForm=$('#pineGoForm'),pineGoInput=$('#pineGoInput'),pineGoMessage=$('#pineGoMessage'),pineErrorButton=$('#pineErrorLine');
   function setPineErrorLine(line){
     pineErrorButton.hidden=!Number.isSafeInteger(line)||line<1||line>pineLines;
@@ -4698,6 +4747,21 @@ async function auditSignals(run,bars,options={}){
     pineGoMessage.textContent='Moved to line '+line+'.';
     return true;
   }
+  // the menu with the examples and files, and where the caret stands
+  var pineMore=$('#pineMore'),pineMenu=$('#pineMenu');
+  function showPineMenu(open,back){if(pineMenu.hidden===!open)return;if(open&&drawShelf)drawShelf();pineMenu.hidden=!open;pineMore.setAttribute('aria-expanded',String(open));if(open)pineMenu.querySelector('button').focus();else if(back)pineMore.focus();}
+  pineMore.addEventListener('click',function(){showPineMenu(pineMenu.hidden,true);});
+  pineMenu.addEventListener('click',function(e){if(e.target.closest('button'))showPineMenu(false,true);});
+  $('#pineFile').addEventListener('change',function(){showPineMenu(false,true);});
+  document.addEventListener('pointerdown',function(e){if(!e.target.closest('#pineMenu,#pineMore'))showPineMenu(false,false);});
+  pineMenu.addEventListener('keydown',function(e){
+    var L=[...pineMenu.querySelectorAll('button:not(:disabled),input')],i=L.indexOf(document.activeElement);
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();showPineMenu(false,true);}
+    else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();L[(i+(e.key==='ArrowDown'?1:L.length-1))%L.length].focus();}
+    else if(e.key==='Tab')showPineMenu(false,true);
+  });
+  function paintPineCaret(){var at=pineEditor.selectionStart,before=pineEditor.value.slice(0,at);$('#pineCaret').textContent='Ln '+before.split('\n').length+', Col '+(at-before.lastIndexOf('\n'));}
+  document.addEventListener('selectionchange',function(){if(document.activeElement===pineEditor)paintPineCaret();});
   pineGoToggle.addEventListener('click',function(){showPineGo(pineGoForm.hidden,false);});
   $('#pineGoCancel').addEventListener('click',function(){showPineGo(false,true);});
   pineGoForm.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();showPineGo(false,true);}});

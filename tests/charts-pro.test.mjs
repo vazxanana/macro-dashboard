@@ -94,7 +94,7 @@ test('the page: display only, one preference in the browser, the Desk\'s drawing
   assert.match(js, /if \(c\.indSig !== sig\)/, 'indicator lines are made once per setting, not on every tick'); assert.match(js, /rafQ = requestAnimationFrame/, 'ticks are painted once a frame'); assert.match(js, /CACHE\.size > 60/, 'a bounded memory of candles');
   assert.match(html, /<!-- @charts-pro:draw-css -->/); assert.match(built, /<style id="ms-dr-css">/); assert.ok(!built.includes('@charts-pro:draw-css'));
   assert.match(built, /<link rel="manifest" href="\/pro\.webmanifest">/); assert.ok(!/fonts\.googleapis/.test(built), 'fonts are served from the site');
-  for (const a of ['ms-dialog.js', 'backtest-engine.js', 'ms-draw.js', 'cp-core.js', 'charts-pro.js', 'lightweight-charts-5.3.0.js']) assert.match(built, new RegExp('/assets/' + a.replace(/\./g, '\\.') + '\\?v='), a);
+  for (const a of ['ms-dialog.js', 'backtest-engine.js', 'ms-draw.js', 'cp-core.js', 'charts-pro.js', 'lightweight-charts-5.3.0.js']) assert.ok(built.includes('/assets/' + a + '?v='), a);
   for (const id of ['ms-dr-bar', 'ms-dr-note', 'ms-toasts', 'cp-grid', 'cp-pop', 'cp-pal', 'cp-wl-list', 'cp-st-day']) assert.match(html, new RegExp('id="' + id + '"'), id);
   assert.ok(v.rewrites.some((r) => r.source === '/pro' && r.destination === '/charts-pro.html')); assert.ok(v.headers.some((h) => h.source === '/pro.webmanifest'));
   const m = JSON.parse(rd('pro.webmanifest')); assert.equal(m.start_url, '/pro'); assert.equal(m.id, '/pro'); assert.notEqual(m.id, JSON.parse(rd('app.webmanifest')).id);
@@ -506,7 +506,7 @@ test('round 18 (6 Dec 2026): the range in use, the script editor on a phone, arr
 test('round 19 (6 Dec 2026): the editor\'s example and Save, a compact draw strip, synced ranges, the chart for a screen reader', async () => {
   const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css'), html = rd('charts-pro.html'), sc = rd('assets/cp-scripts.js');
   // 1. the example left the Language group; 6. it asks before replacing code of one's own
-  assert.ok(sc.includes('<div class="lrow"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine Script</button><button type="button" data-lang="mql" aria-pressed="false">MetaTrader (MQL4 / MQL5)</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><span class="exs"><button type="button" class="ex" data-sc="ex">Load an example</button><button type="button" class="ex" data-sc="exs">Strategy example</button></span></div>'), 'its own place on the row (15 Dec 2026: a Strategy example button beside it)');
+  assert.ok(sc.includes('<div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine</button>') && /id="cp-sc-more" hidden><button type="button" data-sc="ex">Load an example<\/button><button type="button" data-sc="exs">Strategy example<\/button>/.test(sc), 'the examples are in the More menu, not a language (25 Dec 2026)');
   assert.ok(sc.includes("if (!cur || cur === PY_EX.trim() || Object.values(ex).some((x) => String(x).trim() === cur)) { put(); return; }") && sc.includes("'Replace your code with the example? Your code is not kept.'"), 'own code is not wiped without asking');
   // 2. Save in the accent
   assert.ok(css.includes('html:root:root:root body dialog.cp-sc .acts .pri:not(#hz-a):not(#hz-b):not(:disabled) {') && css.includes('background: var(--au-accent) !important;'), 'no white pill');
@@ -544,7 +544,7 @@ test('round 20 (6 Dec 2026): the Keys card for a screen reader, replay and the w
   // 4. line numbers beside the code, scrolled with it; "Go to line N" and a tap on a number select the line
   assert.ok(sc.includes('<div class="code"><pre class="gut" aria-hidden="true"></pre><textarea id="cp-sc-code" rows="14" wrap="off"'), 'a gutter, hidden from a reader');
   assert.ok(sc.includes("$('#cp-sc-code').addEventListener('scroll', gut); $('#cp-sc-code').addEventListener('input', gut);") && /\bg\.scrollTop\s*=\s*ta\.scrollTop;/.test(sc), 'scrolls with the code');
-  assert.ok(sc.includes("b.dataset.sc = 'go'; b.dataset.ln = line; b.textContent = 'Go to line ' + line;") && sc.includes("if (a === 'go') { toLine(+t.dataset.ln); return; }") && /true, e && e\.line(?:, e)?\); if \(e && e\.line\) toLine\(e\.line\);/.test(sc), 'an error line is one tap away');
+  assert.ok(sc.includes("b.dataset.sc = 'go'; b.dataset.ln = line; b.textContent = 'Go to line ' + line;") && sc.includes("if (a === 'go') { toLine(+t.dataset.ln); return; }") && /true, e && e\.line, e\); stop = \{ line: e && e\.line \}; if \(e && e\.line && !stay\) toLine\(e\.line\);/.test(sc), 'an error line is one tap away (Save leaves the caret, 25 Dec 2026)');
   assert.ok(/g\.style\.fontSize\s*=\s*cs\.fontSize;\s*g\.style\.lineHeight\s*=\s*cs\.lineHeight;/.test(sc), 'numbers in step with the code\'s own type');
   assert.ok(r20.includes('.cp-sc .code textarea { display: block;') && r20.includes('white-space: pre;') && r20.includes('dialog.cp-sc .code { flex: 1 1 auto; min-height: 96px; }'), 'no wrapped lines; the phone layout keeps its room');
   for (const m of r20.matchAll(/font-size:\s*([\d.]+)px/g)) assert.ok(+m[1] >= 12, 'no text under 12 px: ' + m[0]);

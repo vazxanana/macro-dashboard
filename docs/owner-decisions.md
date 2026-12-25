@@ -1499,3 +1499,13 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
 - **What stays yours**: your cTrader accounts, demo and real; the bots' switches and settings; your password.
 - **Not built**: the bots (V3, Original, breakouts) on macro's accounts.
 - **To take it back**: say so, or remove the account on the Users page.
+
+### [x] 77. The open-source Pine libraries ship with the site (25 Dec 2026)
+
+- **Status (25 Dec 2026): decided by you, built.** Owner: "Add the libraries".
+- **What it is**: 631 libraries their authors published on TradingView under the Mozilla Public License 2.0, unchanged, in `pine-lib/`, each with its
+  licence header and author line. A script that imports one gets it by itself; nobody has to paste a source any more.
+- **What stays out**: libraries under a non-commercial licence, and libraries nobody put in the open collection. For those the message still says
+  whose page to copy the source from.
+- **Good to know**: the collection holds one version of each library, usually the newest. A script written for an older version can ask for something
+  that is no longer in it; the message then names it.

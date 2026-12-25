@@ -165,6 +165,7 @@
     return (DAYQ[k] = (async () => { try { const v = C.dayRange(await bars(k, '1d', 'n=24'), 14, C.CRYPTO.has(k)); DAYS[k] = { at: Date.now(), v }; return v; } catch (e) { return d ? d.v : null; } finally { delete DAYQ[k]; } })());
   }
   // candles a Pine script asks for with request.security: pages of 1,000 from the same service as the charts
+  if (window.CPS) { window.CPS.onChart = (id) => S.ind.some((x) => x.sid === id && !x.off); window.CPS.redraw = () => { CELLS.forEach((c) => { c.indSig = null; }); redrawAll(); }; }   // for the editor's Save
   if(window.CPS){window.CPS.loadRows=async(k,tf,sec,from,to)=>{
     const starts=[],parts=[];for(let at=from;at<to;at+=sec*1000)starts.push(at);
     const work=async()=>{while(starts.length){const at=starts.shift();parts.push(...await bars(k,tf,'from='+at+'&to='+(Math.min(to,at+sec*1000)-1)));}};
@@ -229,6 +230,7 @@
     $('.cp-tf', el).addEventListener('click', (e) => openTf(i, e.currentTarget));
     const openLg = (e) => { const eye = e.target.closest('[data-lgeye]'); if (eye) { e.stopPropagation(); const x = S.ind[+eye.dataset.lgeye]; if (!x) return; if (x.off) delete x.off; else x.off = true;
         save(); CELLS.forEach((cc) => { if (cc.i < S.n && cc.bars.length) { inds(cc); legend(cc, null); } }); return; }   // the eye hides or shows the line, and nothing else
+      const bad = e.target.closest('[data-lgbad]'), br = bad && c.rows.find((q) => S.ind.indexOf(q.x) === +bad.dataset.lgbad); if (br) { e.stopPropagation(); setAct(i); openInd($('#cp-b-pine'), null, { sid: br.x.sid, stopped: br.bad }); return; }
       const r = e.target.closest('[data-ind]'); if (r && !GUEST_NO_IND) { setAct(i); openInd($('.cp-ch', el), +r.dataset.ind); } };   // one click or tap on an indicator's line in the legend opens its settings (a double-click was the only way, and a touch screen has none)
     $('.cp-il', el).addEventListener('click', openLg); $('.cp-ol', el).addEventListener('click', openLg);   // a double-click on an indicator's legend line opens its settings (15 Dec 2026)
     $('.cp-favs', el).addEventListener('click', (e) => { const b = e.target.closest('[data-ftf]'); if (b) setTf(i, b.dataset.ftf); });
@@ -427,7 +429,7 @@
   const srcBars = (B, s) => (s && s !== 'close' ? B.map((b) => ({ ...b, close: s === 'open' ? b.open : s === 'high' ? b.high : s === 'low' ? b.low : s === 'hl2' ? (b.high + b.low) / 2 : s === 'hlc3' ? (b.high + b.low + b.close) / 3 : (b.open + b.high + b.low + b.close) / 4 })) : B);
   const tfHide = (x, c) => C.hiddenOn(x).includes(C.visOf(tfOf(c).sec));
   // worked out on a higher timeframe: the candles are folded, the indicator runs on those, each candle reads the last whole bucket
-  const htfOuts = (d, B, sec, x) => { const R = C.resample(B, sec); return d.out(srcBars(R.bars, x.src), x.p, x, sec).map((o) => ({ ...o, v: C.htfValues(o.v, R.up) })); };
+  const htfOuts = (d, B, sec, x) => { const R = C.resample(B, sec); const L = d.out(srcBars(R.bars, x.src), x.p, x, sec), r = L.map((o) => ({ ...o, v: C.htfValues(o.v, R.up) })); r.error = L.error; return r; };
   function clearPineLayers(c) {
     if (!c.pineLayers) return;
     for (const {series,layer} of c.pineLayers.values()) series.detachPrimitive(layer);
@@ -490,21 +492,36 @@
   // the script's answer on the newest candles: the chart's own when it is there, else worked out (the script is hidden, or the view is far back)
   const salRun = (c, x, outs) => { const B = shown(c), last = B[B.length - 1]; if (outs && outs.alerts && !(c.win && c.win.t1)) return { a: outs.alerts, B: outs.bars || B }; const T = B.length > C.SCRIPT_N ? B.slice(-C.SCRIPT_N) : B, o = last ? C.IND[x.t].out(srcBars(T, x.src), x.p, x, tfOf(c).sec, chartPineContext(c)) : []; return { a: o.alerts, B: T }; };
   function scriptAlerts(c, outs) {
-    if (!window.CPSA || c.replay || c.past || c.stale || built(c)) return; const L = salOf(c); if (!L.length || shown(c).length < 5) return;
+    if (!window.CPSA || c.replay || c.past || c.stale || built(c)) return; const L = salOf(c); if (!L.length || shown(c).length < 5) return; farCheck(c);
     const Z = salSeen(), ctx = salCtx(c), got = new Map(); let news = false;
     for (const q of L) { const x = S.ind.find((y) => y.sid === q.s); if (x.htf) continue; if (!got.has(x)) got.set(x, salRun(c, x, outs.get(x))); const g = got.get(x); if (!g.a) continue;
       const id = window.CPSA.idOf(q), first = !Z[id], r = window.CPSA.fresh(window.CPSA.events(q.w, g.a, g.B, tfOf(c).sec, ctx), Z[id]); if (!first && !r.add.length) continue; Z[id] = r.seen; news = true;
       if (!first) for (const e of r.add.slice(-3)) if (window.msAlertSay) window.msAlertSay(`${C.labelOf(q.k)} ${ctx.interval}: ${e.text}`, indName(x)); }
     if (news) { for (const id of Object.keys(Z)) if (!(S.sal || []).some((q) => window.CPSA.idOf(q) === id)) delete Z[id]; ls.set('cp-sal-seen', JSON.stringify(Z)); }
   }
+  // the same with this page closed (25 Dec 2026): the member lets the site keep a private copy of one script for one market and timeframe, and its timer
+  // (api/_script-alerts.js) works it out. FAR = what the site has; a changed script, setting or choice is sent again while the page is open
+  let FAR = null, farT = 0; const farOff = {};
+  const farOf = (sid, k, tf) => (FAR ? FAR.scripts.find((r) => r.s === sid && r.k === k && r.tf === tf) : null);
+  const farOk = (x, m) => !x.src && !x.htf && window.CPR && window.CPR.tfsOf(m.k).includes(m.tf) && window.CPR.SEC[m.tf] >= 300 && (window.CPS.get(x.sid) || {}).lang === 'pine';
+  function farBody(c, x) { const m = S.cells[c.i], sc = window.CPS.drawn(x.sid), o = chartPineContext(c), v = { code: sc.code, inputs: x.in || {}, libs: window.CPS.libraries(sc.code), tick: o.mintick, point: o.pointValue };
+    return { op: 'script', s: x.sid, name: sc.name, k: m.k, tf: m.tf, w: (S.sal || []).filter((q) => q.s === x.sid && q.k === m.k && q.tf === m.tf).map((q) => q.w).slice(0, 12), h: window.CPSA.mark(v), ...v }; }
+  const farSend = async (body) => { FAR = await window.MXPush.scripts(body); return FAR; };
+  async function farLoad() { if (GUEST || VT || !ACCT_U || !window.MXPush) return; try { await farSend(); } catch (e) { /* the panel leaves the switch out */ } }
+  // a deleted script is not watched any more, and the site's copy goes with it
+  async function farGone(sid) { if (!FAR) await farLoad(); for (const r of FAR ? FAR.scripts.filter((x) => x.s === sid) : []) await farSend({ op: 'script-off', id: r.id }).catch((e) => note(e.message)); }
+  // sent when it differs from what the site has; the same version is not tried twice
+  function farCheck(c) { if (!FAR || !FAR.scripts.length) return; const m = S.cells[c.i], now = Date.now(); if (now - farT < 3000 || !FAR.scripts.some((r) => r.k === m.k && r.tf === m.tf)) return; farT = now;
+    for (const r of FAR.scripts) { if (r.k !== m.k || r.tf !== m.tf) continue; const x = S.ind.find((y) => y.sid === r.s); if (!x || !farOk(x, m)) continue; const b = farBody(c, x), sig = b.h + b.w.join('|'); if (!b.w.length || (b.h === r.h && b.w.join('|') === r.w.join('|')) || farOff[r.id] === sig) continue; farOff[r.id] = sig; farSend(b).catch((e) => note(e.message)); return; } }
+  const farRows = () => (!FAR || !FAR.scripts.length ? '' : `<h4>Watched with this page closed</h4><ul class="al">${FAR.scripts.map((r) => `<li${r.on ? '' : ' class="off"'}><span class="go"><b>${esc(C.labelOf(r.k))} ${C.TF[r.tf] ? C.TF[r.tf].l : ''}</b><span>${esc(r.name)}: ${esc(r.w.map((w) => w.replace(/^c:/, '')).join(', '))}</span><span>${r.err ? `${r.on ? 'Last time it did not run: ' : 'Stopped: '}${esc(r.err)}` : r.fired ? `Last ${esc(new Date(r.fired * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}: ${esc(r.said)}` : 'Nothing said yet'}</span></span><button type="button" class="rm" data-frm="${esc(r.id)}" aria-label="Stop watching ${esc(r.name)} and delete the site's copy">×</button></li>`).join('')}</ul>${FAR.devices ? '' : '<p class="fine">No phone or browser of yours takes notifications yet: turn them on in your <a href="/#profile">Profile</a> on that device.</p>'}`);
   // the list in the Alerts panel: what each script on the charts can tell, for the market and timeframe in use; then the ones switched on elsewhere
   function salRows() {
     if (GUEST || VT || !window.CPSA) return ''; const c = act(), m = S.cells[c.i], done = new Set(), B = shown(c); let out = '';
     if (B.length >= 5 && !built(c)) for (const x of S.ind) { if (!x.sid || done.has(x.sid) || x.htf || !C.IND[x.t].mine) continue; done.add(x.sid); const L = window.CPSA.choices(salRun(c, x, null).a); if (!L.length) continue;
-      out += `<fieldset class="sal"><legend>${esc(indName(x))}</legend>${L.map((q) => { const on = (S.sal || []).some((y) => y.s === x.sid && y.k === m.k && y.tf === m.tf && y.w === q.w); return `<label class="snd"><input type="checkbox" data-sal="${esc(JSON.stringify({ s: x.sid, k: m.k, tf: m.tf, w: q.w }))}"${on ? ' checked' : ''}> <span>${esc(q.label)}</span></label>`; }).join('')}</fieldset>`; }
-    const away = (S.sal || []).filter((q) => q.k !== m.k || q.tf !== m.tf || !done.has(q.s)); if (!out && !away.length) return '';
+      out += `<fieldset class="sal"><legend>${esc(indName(x))}</legend>${L.map((q) => { const on = (S.sal || []).some((y) => y.s === x.sid && y.k === m.k && y.tf === m.tf && y.w === q.w); return `<label class="snd"><input type="checkbox" data-sal="${esc(JSON.stringify({ s: x.sid, k: m.k, tf: m.tf, w: q.w }))}"${on ? ' checked' : ''}> <span>${esc(q.label)}</span></label>`; }).join('')}${FAR && farOk(x, m) ? `<label class="snd far"><input type="checkbox" data-far="${esc(x.sid)}"${farOf(x.sid, m.k, m.tf) ? ' checked' : ''}> <span>Also with this page closed<small>The site keeps a private copy of this script and its settings, and tells your phone</small></span></label>` : ''}</fieldset>`; }
+    const away = (S.sal || []).filter((q) => q.k !== m.k || q.tf !== m.tf || !done.has(q.s)); if (!out && !away.length && !farRows()) return '';
     const nm = (q) => { const x = S.ind.find((y) => y.sid === q.s), sc = window.CPS && window.CPS.get(q.s); return x ? indName(x) : sc ? sc.name : 'A script no longer here'; };
-    return `<h4>From your scripts, on ${esc(C.labelOf(m.k))} ${C.TF[m.tf].l}</h4>${out || '<p class="none">No script on this chart has alerts of its own.</p>'}${away.length ? `<ul class="al">${away.map((q) => `<li><span class="go"><b>${esc(C.labelOf(q.k))} ${C.TF[q.tf] ? C.TF[q.tf].l : ''}</b><span>${esc(nm(q))}: ${esc(q.w.replace(/^c:/, ''))}</span></span><button type="button" class="rm" data-srm="${esc(window.CPSA.idOf(q))}" aria-label="Remove this alert">×</button></li>`).join('')}</ul>` : ''}<p class="fine">Watched while this page is open with that market and timeframe on a chart; not sent to your phone. A condition and an order are read when a candle has closed. An alert never places an order.</p>`;
+    return `<h4>From your scripts, on ${esc(C.labelOf(m.k))} ${C.TF[m.tf].l}</h4>${out || '<p class="none">No script on this chart has alerts of its own.</p>'}${away.length ? `<ul class="al">${away.map((q) => `<li><span class="go"><b>${esc(C.labelOf(q.k))} ${C.TF[q.tf] ? C.TF[q.tf].l : ''}</b><span>${esc(nm(q))}: ${esc(q.w.replace(/^c:/, ''))}</span></span><button type="button" class="rm" data-srm="${esc(window.CPSA.idOf(q))}" aria-label="Remove this alert">×</button></li>`).join('')}</ul>` : ''}${farRows()}<p class="fine">Watched while this page is open with that market and timeframe on a chart${FAR ? '; with it closed only where you switch that on, from 5 minutes up. The site reads the newest 1,500 candles once a candle has closed' : '; not sent to your phone'}. A condition and an order are read when a candle has closed. An alert never places an order.</p>`;
   }
   function inds(c, lastOnly) {
     const B = shown(c), customOuts = new Map(), W = B.length >= 5 && ownScript(c) ? scriptBars(c, B) : null;
@@ -525,13 +542,13 @@
     const osc = S.ind.filter((x) => !x.off && !tfHide(x, c) && C.IND[x.t].on === 'osc').slice(0, 4), make = !c.indMeta, meta = make ? [] : c.indMeta;
     let col = 0, band = 0, n = 0; const cache = [], L = B.length - 1, up = alpha(hexOf(LK.up), 0.55), dn = alpha(hexOf(LK.dn), 0.55);
     for (const x of S.ind) {
-      const d = C.IND[x.t], isOsc = d.on === 'osc';
+      const d = C.IND[x.t], bad = (d.mine && customOuts.get(x)?.error) || '', isOsc = d.on === 'osc' && !bad;   // a script that stopped has no pane: its name and the reason stand on the price
       if (x.off || tfHide(x, c)) { col += d.out([], x.p, x).filter((o) => !o.dim).length; continue; }   // hidden: its default colours stay its own
       if (isOsc && !osc.includes(x)) continue;
       // on a tick only the last value is needed: it is worked out from the newest candles (C.tailOf), and the full arrays of the last
       // whole compute are kept and patched, so twelve thousand candles are not recomputed four times a second
       const hs = x.htf && C.HTF[x.htf] > tfOf(c).sec ? C.HTF[x.htf] : 0, tn = !d.mine && !hs && lastOnly && c.indCache ? C.tailOf(x) : null, T = tn && B.length > tn ? B.slice(B.length - tn) : B, part = T !== B;
-      const pane = isOsc ? 1 + band : 0, outs = d.mine ? customOuts.get(x) : hs ? htfOuts(d, B, hs, x) : d.out(srcBars(T, x.src), x.p, x, tfOf(c).sec), row = { name: indName(x) + (hs ? ' · ' + ({ h1: '1H', h4: '4H', d1: '1D', w1: '1W' })[x.htf] : ''), vals: [], pane, x, d }; let oi = 0, seenM = null, anchor = null;
+      const pane = isOsc ? 1 + band : 0, outs = d.mine ? customOuts.get(x) : hs ? htfOuts(d, B, hs, x) : d.out(srcBars(T, x.src), x.p, x, tfOf(c).sec), row = { name: indName(x) + (hs ? ' · ' + ({ h1: '1H', h4: '4H', d1: '1D', w1: '1W' })[x.htf] : ''), vals: [], pane, x, d, bad }; let oi = 0, seenM = null, anchor = null;
       const startSeries=n;
       // An oscillator consisting only of drawing objects still needs a
       // pane with its own scale. The carrier has no visible line or legend.
@@ -623,6 +640,7 @@
     const ins = r.d.mine || x.noi ? [] : inputsOf(x); return base + (ins.length ? ' ' + ins.join(' ') : ''); }
   const shortNum = (n) => { const a = Math.abs(n), k = a >= 1e9 ? [1e9, 'B'] : a >= 1e6 ? [1e6, 'M'] : a >= 1e3 ? [1e3, 'K'] : [1, '']; return +(n / k[0]).toFixed(2) + k[1]; };
   const rowVal = (v, j, f) => (v.v[j] == null ? '—' : v.fmt === 'volume' ? shortNum(v.v[j]) : v.fmt === 'percent' ? v.v[j].toFixed(v.dp ?? 2) + '%' : v.dp != null ? v.v[j].toFixed(v.dp) : v.osc ? v.v[j].toFixed(Math.abs(v.v[j]) < 10 ? 3 : 2) : f(v.v[j]));
+  const badBtn = (r) => { if (!r.bad) return ''; const n = window.CPS.lineOf(r.bad); return `<button type="button" class="bad" data-lgbad="${S.ind.indexOf(r.x)}" title="${esc(r.bad)}" aria-label="${esc(r.name)} stopped: ${esc(r.bad)}. Open its code">Stopped${n ? ', line ' + n : ''}</button>`; };
   function legend(c, time) {
     dataSoon();
     const B = shown(c), el = c.lgEl || (c.lgEl = $('.cp-lg', c.el)), il = c.ilEl || (c.ilEl = $('.cp-il', c.el)); if (time !== undefined) c.lgT = time;
@@ -631,7 +649,7 @@
     const b = B[j], p = j ? B[j - 1].close : b.open, ch = b.close - p, dec = mk(c).dec, f = (v) => C.fmtPx(v, dec), cls = ch >= 0 ? 'up' : 'dn';
     const h = `<span>O <b>${f(b.open)}</b></span><span>H <b>${f(b.high)}</b></span><span>L <b>${f(b.low)}</b></span><span>C <b>${f(b.close)}</b></span><span class="${cls}">${ch >= 0 ? '+' : '−'}${f(Math.abs(ch))} (${ch >= 0 ? '+' : '−'}${Math.abs(p ? ch / p * 100 : 0).toFixed(2)}%)</span>`;
     if (h !== c.lgK) { c.lgK = h; el.innerHTML = h; }
-    const h2 = c.rows.filter((r) => !r.pane).map((r) => `<div data-ind="${S.ind.indexOf(r.x)}" title="Settings of this indicator"><span>${esc(rowName(r))}</span>${rowSeen(r).map((v) => `<b style="--c:${esc(v.color)}">${rowVal(v, j, f)}</b>`).join('')}<i class="gear" aria-hidden="true"></i><button type="button" class="eye" data-lgeye="${S.ind.indexOf(r.x)}" title="Hide this line" aria-label="Hide ${esc(r.name.replace(/ \(.*/, ''))}"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.4"/></svg></button></div>`).join('');
+    const h2 = c.rows.filter((r) => !r.pane).map((r) => `<div data-ind="${S.ind.indexOf(r.x)}" title="Settings of this indicator"><span>${esc(rowName(r))}</span>${rowSeen(r).map((v) => `<b style="--c:${esc(v.color)}">${rowVal(v, j, f)}</b>`).join('')}${badBtn(r)}<i class="gear" aria-hidden="true"></i><button type="button" class="eye" data-lgeye="${S.ind.indexOf(r.x)}" title="Hide this line" aria-label="Hide ${esc(r.name.replace(/ \(.*/, ''))}"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.4"/></svg></button></div>`).join('');
     // the hidden lines stay in the legend, faded, with a crossed eye to bring them back (21 Dec 2026, the owner's video: chips with an eye)
     const shortName = (x) => { const d = C.IND[x.t]; if (d.mine) return indName(x); const ps = (d.p || []).map(([k, , def]) => (x.p && x.p[k] != null ? x.p[k] : def)); return x.t.toUpperCase() + (ps.length ? ' ' + ps.join(' ') : ''); };   // as the shown lines read: EMA 20
     const hid = S.ind.map((x, k) => ({ x, k })).filter((o) => o.x.off && C.IND[o.x.t]).map((o) => `<div class="off" data-ind="${o.k}" title="Settings of this indicator"><span>${esc(shortName(o.x))}</span><button type="button" class="eye" data-lgeye="${o.k}" title="Show this line" aria-label="Show ${esc(shortName(o.x))}"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><path d="M3 17L17 3"/></svg></button></div>`).join('');
@@ -1172,7 +1190,7 @@
     };
     if (editor) {
       closePop();
-      window.CPS?.edit(null, () => shown(CELLS[S.act]) || [], scShow, () => tfOf(CELLS[S.act]).sec, {retain:true,anchor,context:()=>chartPineContext(CELLS[S.act])});
+      window.CPS?.edit(editor.sid || null, () => shown(CELLS[S.act]) || [], scShow, () => tfOf(CELLS[S.act]).sec, {retain:!editor.sid,stopped:editor.stopped,anchor,context:()=>chartPineContext(CELLS[S.act])});
       return;
     }
     const scClick = async (e) => { const n = e.target.closest('[data-scnew]'), ed = e.target.closest('[data-sced]'), ad = e.target.closest('[data-scadd]'), dl = e.target.closest('[data-scdel]'); if (!window.CPS || !(n || ed || ad || dl)) return false;
@@ -1180,9 +1198,9 @@
       if (n) { closePop(); window.CPS.edit(null, () => shown(CELLS[S.act]) || [], scShow, () => tfOf(CELLS[S.act]).sec, {anchor,context:()=>chartPineContext(CELLS[S.act])}); } else if (ed) { closePop(); window.CPS.edit(ed.dataset.sced, () => shown(CELLS[S.act]) || [], scShow, () => tfOf(CELLS[S.act]).sec, {anchor,context:()=>chartPineContext(CELLS[S.act])}); }
       else if (ad) { const q = window.CPS.get(ad.dataset.scadd); if (q) {
         const error = window.CPS.error(B,q.id,null,tfOf(CELLS[S.act]).sec,chartPineContext(CELLS[S.act]));
-        if (error) note(error); else scShow(q);
+        if (error) note(error); else scShow({ ...q, osc: window.CPS.paneOf(B, q.id, tfOf(CELLS[S.act]).sec, chartPineContext(CELLS[S.act])) });
       } }
-      else if (dl) { const q = window.CPS.get(dl.dataset.scdel); if (q && (window.msConfirm ? await window.msConfirm(`Delete "${q.name}"? Its code is removed from this device.`, { title: 'Delete this indicator', ok: 'Delete', danger: true }) : confirm(`Delete "${q.name}"?`))) { window.CPS.del(q.id); S.ind = S.ind.filter((x) => x.sid !== q.id); apply(); paint(); } }
+      else if (dl) { const q = window.CPS.get(dl.dataset.scdel); if (q && (window.msConfirm ? await window.msConfirm(`Delete "${q.name}"? ${window.PineKeep ? 'The Pine Editor\'s History keeps its code on this device for 30 days.' : 'Its code is removed from this device.'}`, { title: 'Delete this indicator', ok: 'Delete', danger: true }) : confirm(`Delete "${q.name}"?`))) { window.CPS.del(q.id); farGone(q.id); S.ind = S.ind.filter((x) => x.sid !== q.id); apply(); paint(); } }
       return true; };
     // a new one starts from the member's own default when there is one; "Reset settings" goes back to the indicator's own
     const fresh = (t) => (S.indDef[t] ? JSON.parse(JSON.stringify(S.indDef[t])) : { t, p: {} });
@@ -1511,12 +1529,19 @@
         return `<li${a.on ? '' : ' class="off"'}><button type="button" class="go" data-go="${esc(a.mk)}" title="Open this market on the chart in use"><b>${esc(C.labelOf(a.mk))}</b><span>${NM[a.type] || 'Line'}${a.price != null ? ' at ' + C.fmtPx(a.price, dec) : ''}</span></button><em>${a.on ? 'On' : 'Fired ' + day(a.fired)}</em><button type="button" class="tg" data-mk="${esc(a.mk)}" data-i="${a.i}" data-on="${a.on ? 0 : 1}" aria-label="${a.on ? 'Turn this alert off (the line stays on the chart)' : 'Switch this alert on again'}">${a.on ? 'Turn off' : 'On again'}</button><button type="button" class="rm" data-mk="${esc(a.mk)}" data-i="${a.i}" aria-label="Delete this alert and its line"${a.lock ? ' disabled' : ''}>×</button></li>`; }).join('')}</ul>`; };
     const sndOn = () => S.asnd !== false;
     const paint = () => { pop.innerHTML = `<h3>Alerts</h3><button type="button" class="cnew" data-cnew>New condition alert<small>${GUEST ? 'Sign in to use it' : 'On an indicator, a price, or up to three together'}</small></button>${GUEST ? '' : condRows()}${salRows()}${GUEST ? '' : '<button type="button" class="cnew" data-clog>History<small>What came true in the last 90 days</small></button>'}<h4>On your lines</h4>${rows()}<label class="snd"><input type="checkbox" data-snd ${sndOn() ? 'checked' : ''}> <b>Play a sound</b></label><p class="fine">A condition alert is watched by the site, and so is a level line: both reach your phone with this page closed once notifications are on in your <a href="/#profile">Profile</a>. A sloped line is only watched while this page is open and the market is on a chart.</p>`; };
-    openPop('', anchor, 'menu alp'); paint(); if (!GUEST) condLoad().then(() => { if (!pop.hidden && pop.querySelector('[data-cnew]')) keepFocus(paint); });
+    openPop('', anchor, 'menu alp'); paint(); if (!GUEST) Promise.all([condLoad(), farLoad()]).then(() => { if (!pop.hidden && pop.querySelector('[data-cnew]')) keepFocus(paint); });
+    // the site's copy follows the switches of the chart in use; the last choice off takes the copy away
+    const farPaint = () => { if (!pop.hidden && pop.querySelector('[data-cnew]')) keepFocus(paint); };
+    const farSet = (sid, on) => { const c = act(), m = S.cells[c.i], x = S.ind.find((y) => y.sid === sid), r = farOf(sid, m.k, m.tf); if (!x || (on === undefined && !r)) return; const b = farBody(c, x);
+      if (on && !b.w.length) { note('Switch on what it should tell first.'); farPaint(); return; } if (on === false && !r) return;
+      farSend(on === false || !b.w.length ? { op: 'script-off', id: r.id } : b).then(farPaint, (err) => { note(err.message); farPaint(); }); };
     pop.onchange = (e) => { if (e.target.dataset && e.target.dataset.sal) { const q = JSON.parse(e.target.dataset.sal), id = window.CPSA.idOf(q), rest = (S.sal || []).filter((y) => window.CPSA.idOf(y) !== id);
         if (e.target.checked && rest.length >= window.CPSA.MAX) { e.target.checked = false; note(`${window.CPSA.MAX} script alerts at most: switch one off first.`); return; }
-        delete salSeen()[id]; S.sal = e.target.checked ? [...rest, q] : rest; save(); if (e.target.checked) { CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) inds(c); }); if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); } return; }
+        delete salSeen()[id]; S.sal = e.target.checked ? [...rest, q] : rest; save(); if (e.target.checked) { CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) inds(c); }); if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); } farSet(q.s); return; }
+      if (e.target.dataset && e.target.dataset.far) { farSet(e.target.dataset.far, e.target.checked); return; }
       if (e.target.hasAttribute && e.target.hasAttribute('data-snd')) { S.asnd = e.target.checked; window.msAlertSnd = S.asnd; save(); } };
-    pop.onclick = (e) => { const sr = e.target.closest('[data-srm]'); if (sr) { S.sal = (S.sal || []).filter((y) => window.CPSA.idOf(y) !== sr.dataset.srm); save(); keepFocus(paint); return; }
+    pop.onclick = (e) => { const fr = e.target.closest('[data-frm]'); if (fr) { farSend({ op: 'script-off', id: fr.dataset.frm }).then(farPaint, (err) => note(err.message)); return; }
+      const sr = e.target.closest('[data-srm]'); if (sr) { S.sal = (S.sal || []).filter((y) => window.CPSA.idOf(y) !== sr.dataset.srm); save(); keepFocus(paint); return; }
       if (e.target.closest('[data-clog]')) { openLog(anchor); return; }
       const cn = e.target.closest('[data-cnew]'), co = e.target.closest('[data-con]'), cr = e.target.closest('[data-crm]');
       if (cn) { if (GUEST) signPrompt(anchor, 'Condition alerts'); else openCond(anchor); return; }
@@ -1826,7 +1851,7 @@
             UI.mode===modeAtStart&&UI.script===scriptId&&effectiveSource()===sc.code&&pinePointValues[key]===point&&chartPineTicks[key]===tickSize&&JSON.stringify(STRAT)===setup&&
             !pop.hidden&&pop.classList.contains('strat')&&pop.chartBacktest===runHistorical&&(pop.querySelector('[data-u="magnifier"]')?.value||'')===selected;
           const options={atrN:14,stopK:STRAT.stopK,maxBars:STRAT.maxBars,mintick:sc.lang==='pine'?tickSize:Math.pow(10,-mk(c).dec),pointValue:point};
-          if(sc.lang==='pine'){Object.assign(options,{market:runMarket,open:true,librarySources:window.CPS?.libraries?.(sc.code)});if(window.CPS?.rows){options.rows=await window.CPS.rows(sc,B,base,options);if(!current())return null;}}
+          if(sc.lang==='pine'){await window.CPS?.stock?.(sc.code);if(!current())return null;Object.assign(options,{market:runMarket,open:true,librarySources:window.CPS?.libraries?.(sc.code)});if(window.CPS?.rows){options.rows=await window.CPS.rows(sc,B,base,options);if(!current())return null;}}
           Object.assign(evidence, {language: sc.lang, minTick: options.mintick, pointValue: point});
           if(selected){
             if(!frame||sc.lang!=='pine')throw Error('Choose a supported lower timeframe for this Pine strategy.');
@@ -1842,6 +1867,7 @@
         } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'sig') { const sc = window.CPS && window.CPS.get(UI.sig); if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your indicators first, or write one.' }; paint(); return; }
         evidence.language = sc.lang; const placed = S.ind.find((x) => x.sid === sc.id && x.in), over = placed ? placed.in : null; sid = 'sig:' + sc.id + ':' + sc.at + ':' + JSON.stringify(over) + '|';
         try { if (sc.lang === 'python') { if (!window.CPPY) throw new Error('The Python runner did not load. Reload the page.'); const go2 = pop.querySelector('[data-run]'); if (go2) go2.textContent = 'Running your Python…'; const sg2 = await window.CPPY.run(sc.code, B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))); r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg2); r.sigs = sg2; r.name = sc.name; } else {
+          if (sc.lang === 'pine') await window.CPS.stock?.(sc.code);
           const sigOpt = sc.lang === 'pine' ? { open: true, market: runMarket, librarySources: window.CPS.libraries?.(sc.code), ...(over ? { inputs: over } : {}) } : over ? { inputs: over } : undefined; if (sigOpt?.open && window.CPS?.rows) sigOpt.rows = await window.CPS.rows(sc, B, tfOf(c).sec, sigOpt);
           const res = C.runChartStrategy(window.MS_SCRIPT, window.AstraeaHTF, sc, B, tfOf(c).sec, sigOpt), sg = ST.signalsOf(B, res.plots), sec0 = tfOf(c).sec; r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg); r.sigs = sg; if (Object.keys(sigOpt?.rows || {}).length) r.noAgain = 'not available for an indicator that reads another timeframe.'; else r.again = (b) => ST.signalsOf(b, C.runChartStrategy(window.MS_SCRIPT, window.AstraeaHTF, sc, b, sec0, sigOpt).plots); r.name = sc.name; if (!r.error && !r.trades.length && !sg.some(Boolean)) r.error = 'This indicator draws no buy or sell shape on these candles (a plotshape under or over a candle, or a plot titled buy / sell). Add one, then run again.'; } } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'saved') { const q = (SAVED || []).find((x) => x.id === UI.saved); if (!q) { last = { error: 'Pick a saved strategy, or save one on the tester page first.' }; paint(); return; } sid = 'saved:' + q.id + ':' + q.at + '|';
         try { const sp0 = q.spec || {}; if (sp0.rule === 'py') { evidence.language = 'python'; if (!window.CPPY) throw new Error('The Python runner did not load. Reload the page.'); const sg3 = await window.CPPY.run(sp0.py || '', B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))); r = ST.run(B, Object.assign({}, sp0, { rule: 'signals' }), sg3); r.sigs = sg3; } else r = ST.run(B, sp0); r.name = q.name; } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else r = ST.run(B, STRAT);
@@ -2197,7 +2223,7 @@
       if (window.CPS?.isOpen()) window.CPS.requestClose();
       else openInd(e.currentTarget, null, true);
     });
-    $('#cp-b-ind').addEventListener('click', (e) => openInd(e.currentTarget));
+    $('#cp-b-ind').addEventListener('click', (e) => { if (!pop.hidden && pop.anchor === e.currentTarget && pop.classList.contains('indp')) closePop(); else openInd(e.currentTarget); });   // pressed again, it closes
     const mb = $('#cp-b-mk'); if (mb) { if (!MK) mb.hidden = true; mb.addEventListener('click', (e) => openMk(e.currentTarget)); }
     setInterval(() => { if (S.mk.on && !document.hidden) [...new Set(S.cells.slice(0, S.n).map((x) => x.k))].forEach((k) => MK && mkFree(k) && MK.want(k, mkShow())); }, 10e3);
     $('#cp-b-look').addEventListener('click', (e) => openLook(e.currentTarget));
@@ -2327,7 +2353,7 @@
       m1: () => (PP.k === window.msPaperHost.key ? tz(PP.m1) : []), atr: () => (PP.k === window.msPaperHost.key ? tz(PP.m15) : []),
       // (k, from, to): one window of the catch-up, marked whole (an empty window is a closed market); a failed read answers null
       since: async (k, from, to) => { try { const b = await bars(k, '1m', `from=${Math.floor(from)}&to=${Math.ceil(to || Date.now() / 1000)}`); b.whole = true; return b; } catch (e) { return null; } } };
-    window.msAlertSnd = S.asnd !== false; ppFeed(); setInterval(ppFeed, 2000); setTimeout(condLoad, 5000); setInterval(() => { if (CONDS === false || (CONDS && CONDS.some((r) => r.on))) condLoad(); }, 60e3);
+    window.msAlertSnd = S.asnd !== false; ppFeed(); setInterval(ppFeed, 2000); setTimeout(condLoad, 5000); setTimeout(() => { if ((S.sal || []).length) farLoad(); }, 6000); setInterval(() => { if (CONDS === false || (CONDS && CONDS.some((r) => r.on))) condLoad(); }, 60e3);
     document.addEventListener('ms:paper', ppFeed);
     document.dispatchEvent(new Event('ms:paperhost'));
   }

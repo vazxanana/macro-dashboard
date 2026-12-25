@@ -48,3 +48,17 @@ test('code keys: comment, indent, and a new line that keeps or opens the block',
   assert.equal(key(P.newline,'if close > open|'),'if close > open\n    |');assert.equal(key(P.newline,'    x = 1|'),'    x = 1\n    |');assert.equal(key(P.newline,'f(a) =>|'),'f(a) =>\n    |');assert.equal(key(P.newline,'x = if a|'),'x = if a\n    |');
   assert.equal(key(P.newline,'x = 1|'),'x = 1\n|');assert.equal(key(P.newline,'// if this|'),'// if this\n|');assert.equal(key(P.newline,'else|'),'else\n    |');assert.equal(key(P.newline,'iffy = 2|'),'iffy = 2\n|');
 });
+
+test('find and replace: letters, whole words, special signs, one edit for all', () => {
+  const s = 'len = 5\nLen2 = len + my_len\nplot(len[1])';
+  assert.deepEqual(P.finds(s, 'len').length, 5); assert.deepEqual(P.finds(s, 'len', { cs: true }).length, 4); assert.deepEqual(P.finds(s, 'len', { cs: true, word: true }).map((x) => x[0]), [0, 15, 33]);
+  assert.deepEqual(P.finds(s, 'len[1]'), [[33, 39]]); assert.deepEqual(P.finds(s, ''), []); assert.deepEqual(P.finds('a.b axb', 'a.b'), [[0, 3]]);
+  const L = P.finds(s, 'len', { cs: true, word: true }), q = P.swap(s, L, 'n$1'); assert.equal(s.slice(0, q.from) + q.put + s.slice(q.to), 'n$1 = 5\nLen2 = n$1 + my_len\nplot(n$1[1])'); assert.equal(P.swap(s, [], 'x'), null);
+  assert.equal(P.nameAt(s, 16), 'len'); assert.equal(P.nameAt(s, 7), ''); assert.equal(P.nameAt(s, 6), '');
+});
+
+test('the bracket at the caret and its partner; brackets in text and comments do not count',()=>{
+  const s='a = f(b[1], ")") // (';
+  assert.deepEqual(P.pair(s,6),[5,s.indexOf(')',14)]);assert.deepEqual(P.pair(s,8),[7,9]);assert.deepEqual(P.pair(s,10),[9,7]);
+  assert.equal(P.pair(s,s.length),null);assert.equal(P.pair(s,0),null);assert.deepEqual(P.pair('f(a',2),[1]);assert.deepEqual(P.pair('f(a]',4),[3]);
+});

@@ -34,12 +34,19 @@
     catch (e) { if (requireDisk) return false; }
     mem = next; cache.clear(); wants.clear(); heavy.clear(); return persisted;
   }
+  // another tab saved a script (X Charts again, or Astraea): read the list anew, or the next save here would put the old one back
+  if (typeof addEventListener === 'function') addEventListener('storage', (e) => { if (e.key !== key() && e.key !== null) return; mem = null; cache.clear(); wants.clear(); heavy.clear(); try { window.dispatchEvent(new CustomEvent('cps-ready', { detail: {} })); } catch (x) {} });
   const get = (id) => list().find((q) => q.id === id) || null;
+  // what the chart runs: the saved code, or the last one that ran (`ran`) while the saved one stops (saveDraft)
+  const drawn = (id) => { const q = get(id); return q && q.ran ? { ...q, code: q.ran } : q; };
   // a script's lines on candles B, in Pro's indicator form ({ t, v, hist, dots, dash, col })
   // r = the run of a script on candles with the member's own input values (x.in); the same run lists the inputs the code declares
   const candleIds = new WeakMap(), heavy = new Map(); let nextCandleId = 0;
   // a library saved as a script of its own serves the scripts that import it
   const libraries = (code) => /^\s*import\s/m.test(code) && window.AstraeaHTF?.savedLibraries ? window.AstraeaHTF.savedLibraries(code, list().filter((q) => q.lang === 'pine').map((q) => q.code)) : {};
+  // the site's shelf of open-source libraries (assets/pine-shelf.js): waited for before a run that cannot be made again, else the charts redraw when one lands
+  const stock = async (code) => { try { await window.PineShelf?.stock(code, list().filter((q) => q.lang === 'pine').map((q) => q.code)); } catch (e) {} };
+  if (typeof addEventListener === 'function') addEventListener('pine-shelf', () => { feedGen++; cache.clear(); wants.clear(); heavy.clear(); try { window.dispatchEvent(new CustomEvent('cps-ready', { detail: {} })); } catch (x) {} });
   function run(sc, B, baseSec, options) {
     if (sc.lang === 'pine') options = { ...options, librarySources: { ...libraries(sc.code), ...options?.librarySources } };
     if (!window.CPC) throw Error('The X Charts runtime is still loading. Try again.');
@@ -75,7 +82,7 @@
     return out;
   }
   function res(B, id, over, baseSec, context) {
-    const sc = get(id); if (!sc || sc.lang === 'python' || !window.MS_SCRIPT || !B || !B.length) return null;
+    const sc = drawn(id); if (!sc || sc.lang === 'python' || !window.MS_SCRIPT || !B || !B.length) return null;
     if (!candleIds.has(B)) candleIds.set(B, ++nextCandleId);
     const last = B[B.length - 1], iv = over && Object.keys(over).length ? over : null;
     const k = [id, sc.at, candleIds.get(B), baseSec, feedGen, context?.market, context?.pointValue, context?.mintick, context?.indicatorDisplayDecimals, B.length, B[0].time, last.time, last.open, last.high, last.low, last.close, last.volume, iv ? JSON.stringify(iv) : ''].join('|'); let r = cache.get(k);
@@ -86,7 +93,7 @@
     if (!r) { const t0=Date.now(); try { r = run(sc,B,baseSec,{...context,...(iv?{inputs:iv}:{})}); } catch (e) { r = { plots: [], hlines: [], inputs: [], error: String(e?.message || e) }; } if (cache.size > 40) cache.clear(); cache.set(k, r); if(heavy.size>40)heavy.clear(); heavy.set(hk,{r,mark,ms:Date.now()-t0,at:Date.now()}); }
     return r;
   }
-  const inputs = (B, id, baseSec, context) => { const q = get(id); if (q && q.lang === 'python') return pyInputs(q.code); const r = res(B,id,null,baseSec,context); return r && r.inputs ? r.inputs : []; };
+  const inputs = (B, id, baseSec, context) => { const q = drawn(id); if (q && q.lang === 'python') return pyInputs(q.code); const r = res(B,id,null,baseSec,context); return r && r.inputs ? r.inputs : []; };
   // the clock each time range of a script was read on (assets/ms-script.js, time() with a session): { '0200-0800': 'America/New_York' }
   const zones = (B, id, over, baseSec, context) => { const r = res(B, id, over, baseSec, context); return (r && r.zones) || {}; };
   // Python (21 Dec 2026, owner: "Python on X Charts"): the script runs in the Python worker (assets/py-run.js), never on this page; the first
@@ -115,20 +122,24 @@
       const bars = B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }));
       window.CPPY.run(code, bars, 'indicator').then((r) => { pyErr.delete(sc.id); if (pyCache.size > 40) pyCache.clear();
         pyCache.set(k, r.plots.map((p, i) => ({ t: String(p.title || sc.name).slice(0, 40), v: p.values, hist: p.hist ? 1 : 0, dots: 0, dash: 0, col: okCol(p.color) || (i ? COLS[(i + 3) % COLS.length] : null) }))); })
-        .catch((e) => { pyErr.set(sc.id, String((e && e.message) || e)); pyCache.set(k, []); })
+        .catch((e) => { const error = String((e && e.message) || e); pyErr.set(sc.id, error); pyCache.set(k, Object.assign([], { error })); })
         .then(() => { pyPend.delete(k); pyGen++; try { window.dispatchEvent(new CustomEvent('cps-ready', { detail: { id: sc.id } })); } catch (e) {} }); }
     return [];
   }
+  // own pane or on the price, as the script itself says (a script saved without a run does not know yet)
+  const paneOf = (B, id, baseSec, context) => { const r = res(B, id, null, baseSec, context), q = get(id); return r && !r.error ? oscOf(r) : !!(q && q.osc); };
+  const oscOf = (r) => !r.overlay && Boolean(!r.strategy || r.plots.some((p) => !p.hidden) || r.hlines.length || r.drawings?.length);
   function calc(B,id,over,baseSec,context) {
-    { const sc0 = get(id); if (sc0 && sc0.lang === 'python') return B && B.length ? pyCalc(B, sc0, over) : []; }
+    { const sc0 = drawn(id); if (sc0 && sc0.lang === 'python') return B && B.length ? pyCalc(B, sc0, over) : []; }
     const r = res(B,id,over,baseSec,context); if (!r) return [];
+    if (r.error) return Object.assign([], { error: r.error });   // the chart says so beside the script's name
     if (r.plots.some((p) => p.v.length !== B.length)) return [];
-    const sc = get(id), out = r.plots.filter(p=>!p.hidden).map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, width: sc.lang==='pine'?p.w:undefined, plot: p, look: p.look,cols: sc.lang==='pine'?p.cols:null,col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
+    const sc = drawn(id), out = r.plots.filter(p=>!p.hidden).map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, width: sc.lang==='pine'?p.w:undefined, plot: p, look: p.look,cols: sc.lang==='pine'?p.cols:null,col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
     (r.hlines || []).forEach((h) => h.hidden || out.push({ t: h.title || 'Level', v: B.map(() => h.price), hist: 0, dots: 0, dash: h.dash && h.dash !== 'dashed' ? 0 : 1, ...(h.dash ? { look: { k: 'line', dash: h.dash }, width: h.w } : {}), col: h.color || 'rgba(127,127,127,.7)', dim: 1 }));
     if(sc.lang==='pine'&&r.strategy)out.strategy=r.strategy;
     if(sc.lang==='pine'&&r.tiles)out.tiles=r.tiles;
     // what the script can tell (assets/cp-script-alerts.js)
-    if (sc.lang === 'pine' && !r.error) { const any = /\balert\s*\(/.test(sc.code.replace(/\/\/.*$/gm, '')) || (r.historicalAlerts || []).some((e) => e.frequency !== 'condition'); if (any || r.alertDefs || r.strategy) out.alerts = { defs: r.alertDefs || [], any, events: r.historicalAlerts || [], orders: r.strategy || null, plots: r.plots }; }
+    if (sc.lang === 'pine' && !r.error && window.CPSA) { const a = window.CPSA.of(r, sc.code); if (a) out.alerts = a; }
     // the numbers as the script asked for them: indicator(format=, precision=)
     if (r.precision != null || r.format) for (const o of out) if (!(o.look && o.look.over)) { o.dp = r.precision; o.fmt = r.format; }
     if (sc.lang === 'pine' && Array.isArray(r.drawings)) out.drawings = window.CPPineDraw&&window.CPPineDraw.rowsOf ? window.CPPineDraw.rowsOf(r, B) : r.drawings;
@@ -137,24 +148,27 @@
     return out;
   }
   // the editor: a dialog of its own (name, language, the code, an example, Check, Save)
+  const K = () => window.PineKeep || null; let keepT = 0;
   let dlg = null, lastDraft = null, ED = { id: null, lang: 'pine', bars: [], done: null };
   const desk = typeof matchMedia==='function' ? matchMedia('(min-width: 1000px) and (pointer: fine)') : null;
   const barsOf = () => typeof ED.bars === 'function' ? ED.bars() : ED.bars;
   const secOf = () => typeof ED.baseSec === 'function' ? ED.baseSec() : ED.baseSec;
   const contextOf = () => typeof ED.context === 'function' ? ED.context() : ED.context;
   function build() {
-    dlg = document.createElement('dialog'); dlg.className = 'cp-sc'; dlg.setAttribute('aria-labelledby', 'cp-sc-h');
-    dlg.innerHTML = `<form method="dialog" class="cp-sc-c"><div class="cp-sc-top"><div><small>Pine workspace</small><h3 id="cp-sc-h">Pine Editor</h3></div><button type="button" class="x" data-sc="x" aria-label="Close">×</button></div>
-      <label class="nm">Script title<input id="cp-sc-name" maxlength="40" placeholder="My indicator"></label>
-      <div class="lrow"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine Script</button><button type="button" data-lang="mql" aria-pressed="false">MetaTrader (MQL4 / MQL5)</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><span class="exs"><button type="button" class="ex" data-sc="ex">Load an example</button><button type="button" class="ex" data-sc="exs">Strategy example</button></span></div>
-      <div class="sc-top-actions"><button type="button" data-sc="save">Save</button><button type="button" data-sc="add" class="pri">Add to chart</button><button type="button" data-sc="publish">Publish script</button><button type="button" data-sc="console" aria-expanded="false" aria-controls="cp-sc-console">Console</button></div>
+    dlg = document.createElement('dialog'); dlg.className = 'cp-sc sc-ed'; dlg.setAttribute('aria-labelledby', 'cp-sc-h');
+    dlg.innerHTML = `<form method="dialog" class="cp-sc-c"><h3 id="cp-sc-h" class="cp-sr">Pine Editor</h3>
+      <div class="cp-sc-top"><label class="nm"><span class="cp-sr">Script title</span><input id="cp-sc-name" maxlength="40" placeholder="Untitled script" autocomplete="off"></label><button type="button" class="ic" data-sc="files" title="My scripts: open another, start a new one" aria-label="My scripts" aria-expanded="false" aria-controls="cp-sc-files"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 8l4.5 4.5L14.5 8"/></svg></button><div class="sc-files" id="cp-sc-files" hidden></div>
+      <div class="lrow"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine</button><button type="button" data-lang="mql" aria-pressed="false" title="MetaTrader (MQL4 / MQL5)">MetaTrader</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div></div><button type="button" class="x" data-sc="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+      <div class="acts sc-top-actions"><button type="button" data-sc="add" class="pri">Add to chart</button><button type="button" data-sc="save" title="Ctrl+S">Save</button><button type="button" data-sc="run" title="Check compatibility: does this script run here?">Check</button><span class="gap"></span><button type="button" class="ic" data-sc="find" title="Find and replace (Ctrl+F)" aria-label="Find and replace"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 14a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM12.6 12.6L17 17"/></svg><span>Find</span></button><button type="button" class="ic" data-sc="history" title="Earlier versions and deleted scripts" aria-label="History" aria-expanded="false" aria-controls="cp-sc-history"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10a6.5 6.5 0 1 0 2-4.7L3.5 7.2M3.5 3.5v3.7h3.7M10 6.5V10l2.6 1.6"/></svg><span>History</span></button><button type="button" class="ic" data-sc="more" title="More" aria-label="More" aria-expanded="false" aria-controls="cp-sc-more"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h.01M10 10h.01M15.5 10h.01"/></svg></button>
+        <div class="sc-more" id="cp-sc-more" hidden><button type="button" data-sc="ex">Load an example</button><button type="button" data-sc="exs">Strategy example</button><hr><button type="button" data-sc="import">Open source file</button><button type="button" data-sc="download">Download source</button><button type="button" data-sc="account" hidden>Save to account library</button><button type="button" data-sc="astraea" hidden>Test in Astraea</button><hr><button type="button" data-sc="publish">Publish script</button><button type="button" data-sc="about">About this editor</button></div></div>
+      <input type="file" id="cp-sc-file" accept=".pine,.txt,.py,.mq4,.mq5" aria-label="Source file" hidden>
       <section class="sc-publish" hidden aria-label="Script publishing"><strong>Publish script</strong><p data-sc-publish-info></p><label data-sc-consent><input type="checkbox"> I understand that anyone with the link can read and copy this code. Revoking the link cannot recall copies.</label><div class="sc-publish-actions"><button type="button" data-sc="publish-now" class="pri" disabled>Publish unlisted</button><button type="button" data-sc="publisher-close">Back to editor</button></div><div class="sc-published" hidden><label>My unlisted links<select data-sc-publications aria-label="My unlisted links"><option value="">No links loaded</option></select></label><p data-sc-list-status role="status"></p><input data-sc-publish-link type="url" aria-label="Published script link" readonly hidden><div class="sc-publish-actions"><button type="button" data-sc="copy-link" hidden>Copy link</button><button type="button" data-sc="revoke" hidden>Revoke selected link</button><button type="button" data-sc="refresh-links">Refresh links</button></div></div><p data-sc-publish-result role="status"></p></section>
       <div class="code"><pre class="gut" aria-hidden="true"></pre><textarea id="cp-sc-code" rows="14" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code" placeholder="//@version=5\nindicator(&quot;My line&quot;, overlay=true)\nplot(ta.ema(close, 20))"></textarea></div>
+      <section class="sc-history" id="cp-sc-history" aria-label="Earlier versions" hidden></section>
       <p class="msg" id="cp-sc-msg" role="status" aria-live="polite"></p>
       <section id="cp-sc-console" class="sc-console" aria-label="Pine Console" hidden><strong>Last Pine compatibility check</strong><p data-sc-diagnostic style="white-space:pre-line"></p><div class="sc-fix"><button class="go" type="button" data-sc="go" hidden></button><button type="button" data-sc="repair" hidden>Fix with AI</button></div><p data-sc-repair-status role="status"></p><textarea aria-label="AI repair preview" data-sc-repair-preview rows="10" readonly spellcheck="false" hidden></textarea><div data-sc-repair-actions hidden><button type="button" data-sc="apply-repair">Use proposed draft</button><button type="button" data-sc="discard-repair">Discard proposal</button></div><button type="button" data-sc="undo-repair" hidden>Restore original source</button></section>
-      <div class="sc-status"><span data-sc-state></span><span data-sc-cursor></span></div>
-      <p class="how">Paste a script from TradingView: Pine v1 to v6 indicators and strategies, with other timeframes, drawings, tables and colours. What needs data this site has no feed for reads na and is named after a check. MetaTrader code runs a subset. The code runs here in your browser with a step budget, never against an order. Private Pine source is kept on this device, subject to your browser's storage capacity. Account saves and publication are separate.</p>
-      <div class="acts"><button type="button" data-sc="run">Check compatibility</button><button type="button" data-sc="source">Save source only</button><button type="button" data-sc="download">Download source</button><button type="button" data-sc="import">Open source file</button><input type="file" id="cp-sc-file" accept=".pine,.txt,.py,.mq4,.mq5" aria-label="Source file" hidden><button type="button" data-sc="account" hidden>Save to account library</button><button type="button" class="pri sc-mobile-add" data-sc="add">Add to chart</button></div></form>`;
+      <div class="sc-status"><button type="button" data-sc="console" aria-expanded="false" aria-controls="cp-sc-console">Console</button><span data-sc-state></span><span data-sc-cursor></span></div>
+      <p class="how" hidden>Paste a script from TradingView: Pine v1 to v6 indicators and strategies, with other timeframes, drawings, tables and colours. What needs data this site has no feed for reads na and is named after a check. MetaTrader code runs a subset. The code runs here in your browser with a step budget, never against an order. Private Pine source is kept on this device (the site gets a copy only of a script you let it watch with this page closed), subject to your browser's storage capacity. Account saves and publication are separate.</p></form>`;
     document.body.appendChild(dlg);
     function layout() {
       const dock = desk?.matches && !ED.modal;
@@ -169,6 +183,7 @@
       if (!dlg.open) return;
       resetRepair();
       lastDraft = {id:ED.id,lang:ED.lang,name:$('#cp-sc-name').value,code:$('#cp-sc-code').value,dirty:!!ED.dirty};
+      clearTimeout(keepT); keepDraft();
       dlg.close();
       $('#cp-sc-code').blur(); document.getElementById('cp-b-pine')?.setAttribute('aria-expanded','false');
       if(ED.anchor?.isConnected&&!ED.anchor.hidden) ED.anchor.focus();
@@ -204,7 +219,7 @@
       // The engine may echo user source. Keep only this draft's last check in
       // memory and render it as bounded text, never as HTML or account logs.
       const printable=typeof text==='string'?text:'';
-      panel.textContent=printable?printable.slice(0,1000)+(printable.length>1000?'…':''):'No result for this draft. Select Check compatibility or Add to chart.';
+      panel.textContent=printable?printable.slice(0,1000)+(printable.length>1000?'…':''):'No result for this draft. Press Check or Add to chart.';
       panel.classList.toggle('bad',Boolean(bad));
       toggle.textContent=bad?'Console (error)':'Console';
       const valid=Number.isSafeInteger(line)&&line>=1&&line<=$('#cp-sc-code').value.split('\n').length;
@@ -222,7 +237,7 @@
       const current=()=>ED===session&&session.pineFailure===failure&&dlg.open&&actor===account&&personal===who&&code.value===failure.source&&!controller.signal.aborted;
       try{
         if(failure.source.length>MANAGED_SOURCE_LIMIT){
-          status.textContent='Hosted AI repairs accept up to 20,000 characters. This full source was not sent or changed. Use Download source to keep it.';return;
+          status.textContent='Hosted AI repairs accept up to 20,000 characters. This full source was not sent or changed. Use More, Download source to keep it.';return;
         }
         const pinKind=/^\s*strategy\s*\(/m.test(failure.source)?'strategy':'indicator';
         status.textContent='Checking whether a hosted code-repair provider is configured…';
@@ -255,11 +270,11 @@
     function applyPineRepair(){
       const preview=ED.repairProposal,code=$('#cp-sc-code');
       if(!preview||!dlg.open||ED.lang!=='pine'||preview.actor!==account||preview.personal!==who||code.value!==preview.original){
-        hideRepairPreview();$('[data-sc-repair-status]').textContent='The editor changed. Check compatibility again before requesting another fix.';return;
+        hideRepairPreview();$('[data-sc-repair-status]').textContent='The editor changed. Press Check again before requesting another fix.';return;
       }
       code.value=preview.code;change();
       ED.repairUndo=preview;$('[data-sc=undo-repair]').hidden=false;
-      msg('Proposed draft loaded. Check compatibility before saving or adding to chart.');code.focus();
+      msg('Proposed draft loaded. Press Check before saving or adding to chart.');code.focus();
     }
     const msg = (t, bad, line, plain) => { const m = $('#cp-sc-msg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); bad = line || 0;
       if (line && !plain) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.dataset.sc = 'go'; b.dataset.ln = line; b.textContent = 'Go to line ' + line; m.append(' ', b); }
@@ -282,16 +297,34 @@
       const k=cs.fontSize+cs.lineHeight+cs.paddingTop+String(n).length;
       if(gut.k!==k){gut.k=k;g.style.fontSize=cs.fontSize;g.style.lineHeight=cs.lineHeight;g.style.paddingTop=cs.paddingTop;g.style.minWidth=Math.max(2,String(n).length)+'ch';ta.style.paddingLeft=(g.offsetWidth+10)+'px';}
       g.scrollTop=ta.scrollTop;
-      window.CPPineSyntax?.sync(ta,ED.lang==='pine'&&dlg.classList.contains('sc-docked'));
+      window.CPPineSyntax?.sync(ta,ED.lang==='pine');
     };
+    dlg._line = (n) => toLine(n);
     const toLine = (ln) => { const ta = $('#cp-sc-code'), ls = ta.value.split('\n'); ln = Math.max(1, Math.min(ls.length, ln | 0)); let a0 = 0; for (let i = 0; i < ln - 1; i++) a0 += ls[i].length + 1;
       try { ta.focus(); ta.setSelectionRange(a0, a0 + ls[ln - 1].length); const lh = parseFloat(getComputedStyle(ta).lineHeight) || 19; ta.scrollTop = Math.max(0, (ln - 1) * lh - ta.clientHeight / 3); ta.scrollLeft = 0; } catch (e2) {} gut(); };
+    // is this script drawn on the chart beside the editor?
+    const isOn = () => !ED.modal && !!ED.id && !!window.CPS.onChart?.(ED.id);
+    const addName = () => { const b = $('.sc-top-actions [data-sc=add]'), t = isOn() ? 'Update chart' : 'Add to chart'; if (b.textContent !== t) b.textContent = t; };
+    dlg.addEventListener('pointerenter', addName);
     function updateCursor() {
       const ta = $('#cp-sc-code'), pos = ta.selectionStart ?? 0, before = ta.value.slice(0,pos);
-      $('[data-sc-cursor]').textContent = 'Ln '+before.split('\n').length+', Col '+(pos-before.lastIndexOf('\n'))+'  ·  '+(ED.lang==='pine'?'Pine Script':ED.lang==='python'?'Python':'MetaTrader');
-      $('[data-sc-state]').textContent=(ED.dirty?'Unsaved changes':ED.id?'Saved locally':'New draft')+'  ·  Private';
+      $('[data-sc-cursor]').textContent = 'Ln '+before.split('\n').length+', Col '+(pos-before.lastIndexOf('\n'));
+      $('[data-sc-state]').textContent=ED.dirty?'Unsaved changes':ED.id?'Saved on this device':'New draft'; $('[data-sc-state]').dataset.state=ED.dirty?'dirty':ED.id?'saved':'new'; addName();
     }
-    const change = () => { ED.dirty = true; msg(''); diagnostic(''); updateCursor(); };
+    const change = () => { ED.dirty = true; msg(''); diagnostic(''); updateCursor(); clearTimeout(keepT); keepT = setTimeout(keepDraft, 600); };
+    // the unsaved code stays on this device until it is saved (assets/pine-keep.js); one offered and not taken yet is in the History
+    function keepDraft() { if (!K() || !ED.dirty) return; void K().draft(who, 'charts|' + (ED.id || 'new'), { s: ED.id || 'new', name: $('#cp-sc-name').value.trim(), lang: ED.lang, code: $('#cp-sc-code').value }); }
+    addEventListener('pagehide', () => { if (dlg.open) keepDraft(); });
+    // puts kept code in the editor, as an unsaved change; what stood there unsaved goes into the History first
+    async function bring(v, id) { const now = $('#cp-sc-code').value; if (ED.dirty && now.trim() && now !== v.code) await K().keep(who, 'draft', { s: ED.id || 'new', name: $('#cp-sc-name').value.trim(), lang: ED.lang, code: now }); if (id !== undefined) ED.id = id; $('#cp-sc-code').value = v.code; if (v.name) $('#cp-sc-name').value = v.name; setLang(v.lang || 'pine'); change(); gut(); msg('Brought back as an unsaved change. Save keeps it.'); showHistory(false); $('#cp-sc-code').focus(); }
+    dlg._offer = async (open, any) => { dlg.querySelector('.pine-kept')?.remove(); if (!K() || ED.dirty) return; const state = ED, d = any ? await K().lastDraft(who, 'charts|') : await K().readDraft(who, 'charts|' + (open || 'new')); if (!d || state !== ED || !dlg.open || d.code === $('#cp-sc-code').value) return; const live = d.s !== 'new' && get(d.s); if (live && live.code === d.code) { void K().draft(who, d.place, null); return; }
+      if (ED.dirty) { void K().keep(who, 'draft', d); return; } void K().keep(who, 'draft', d); K().notice($('.code'), d, (q) => bring(q, live ? d.s : null), () => { if (!ED.dirty) void K().draft(who, d.place, null); }); };
+    async function showHistory(on) { const el = $('.sc-history'), b = $('[data-sc=history]'); el.hidden = !on; b.setAttribute('aria-expanded', String(on)); if (!on) return; el.textContent = 'Reading…'; const state = ED, L = await K().list(who); if (state !== ED || el.hidden) return;
+      const now = $('#cp-sc-code').value, s = ED.id || 'new', live = new Set(list().map((q) => q.id)), KIND = { save: 'Saved', draft: 'Not saved', deleted: 'Deleted' }, seen = new Set(), gone = L.filter((v) => v.s !== 'new' && !live.has(v.s) && !seen.has(v.s) && seen.add(v.s)), mine = L.filter((v) => v.s === s);
+      const row = (v, del) => { const d = K().delta(now, v.code), n = v.code.split('\n').length; return `<li><span>${esc(del ? v.name || 'Untitled script' : KIND[v.kind] + ' ' + K().when(v.at))}<small>${del ? 'Deleted ' + K().when(v.at) + ', ' : ''}${n} line${n === 1 ? '' : 's'}${del ? '' : v.code === now ? ', the same as the editor' : `, ${d.add} added and ${d.cut} removed against the editor`}</small></span>${!del && v.code === now ? '' : `<button type="button" data-hb="${v.key}">Bring back</button>`}${del ? `<button type="button" data-hx="${esc(v.s)}">Delete for good</button>` : ''}</li>`; };
+      el.innerHTML = `<h4>Versions of this script</h4>${mine.length ? `<ul>${mine.map((v) => row(v)).join('')}</ul>` : '<p>None yet: each save from now on is kept here.</p>'}${gone.length ? `<h4>Deleted scripts</h4><ul>${gone.map((v) => row(v, true)).join('')}</ul>` : ''}<p>The last ${K().EACH} of each script, on this device only. A deleted script stays 30 days.</p>`;
+      el.onclick = (e) => { const x = e.target.closest('button'); if (!x) return; if (x.dataset.hx) { void K().forget(who, x.dataset.hx).then(() => showHistory(true)); return; } const v = L.find((q) => String(q.key) === x.dataset.hb); if (v) void bring(v, live.has(v.s) ? undefined : null); }; }
+    if (K()) $('[data-sc=history]').addEventListener('click', () => void showHistory($('.sc-history').hidden)); else $('[data-sc=history]').hidden = true; dlg._history = showHistory;
     dlg._cursor=updateCursor;
     ['select','keyup','click'].forEach(ev=>$('#cp-sc-code').addEventListener(ev,updateCursor));
     $('#cp-sc-name').addEventListener('input',change);
@@ -371,13 +404,14 @@
       }catch(e){if(ED===session)result.textContent=String(e.message||e);}
       finally{if(ED===session){session.publishing=false;renderPublications(links.value);publish.disabled=!consent.checked;}}
     };
-    const pyCheck = () => { if (!window.CPPY) { msg('The Python runner did not load. Reload the page.', true); return Promise.resolve(null); }
+    let stop = null;   // where the last check stopped: { line }, or null
+    const pyCheck = () => { stop = null; if (!window.CPPY) { msg('The Python runner did not load. Reload the page.', true); return Promise.resolve(null); }
       if (!barsOf() || barsOf().length < 5) { msg('Open a chart with candles first, then check again.', true); return Promise.resolve(null); }
       msg('Running it in Python… the first run loads the runtime (about 10 MB).');
       const bars = barsOf().map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }));
       return window.CPPY.run($('#cp-sc-code').value, bars, 'indicator').then((r) => { msg(`It runs: ${r.plots.length} line${r.plots.length === 1 ? '' : 's'}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}. It runs in your browser only.`); return r; },
-        (e) => { msg(String((e && e.message) || e), true); return null; }); };
-    const check = () => {
+        (e) => { const text = String((e && e.message) || e); stop = { line: lineOf(text), text, runner: /^(?:The Python (?:worker|runtime|queue)|Python cancelled)/.test(text) }; msg(text, true, stop.line); return null; }); };
+    const check = (stay) => { stop = null;
       // a Pine error is told once, in the console: the line above it only says where to look
       const report=(text,bad,line,error)=>{const pine=ED.lang==='pine',short=pine&&bad;msg(short?`The check stopped${line?' at line '+line:''}. Details below.`:text,bad,line,short);if(pine){diagnostic(text,bad,line,error);if(bad)toggleConsole(true);}};
       if (ED.lang === 'python') { pyCheck(); return null; }
@@ -388,7 +422,7 @@
       try { const r = run({lang: ED.lang, code: $('#cp-sc-code').value}, barsOf(), secOf(), contextOf()), nl = r.plots.length, nh = r.hlines.length, nd = r.drawings?.length || 0;
         if (r.strategy) { report(`It runs as a strategy: ${r.strategy.trades.length} trade${r.strategy.trades.length === 1 ? '' : 's'} on these candles. Test it from Tools, Strategy tester.`); logs(r); return r; }
         report(`It runs: ${nl} line${nl === 1 ? '' : 's'}${nh ? ` and ${nh} level${nh === 1 ? '' : 's'}` : ''}${nd ? ` · ${nd} drawing${nd === 1 ? '' : 's'}` : ''}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}.${r.notes && r.notes.length ? ' ' + r.notes.join(' ') : ''}${r.alertDefs || (r.historicalAlerts || []).length ? ' It has alerts: switch them on in Alerts once it is on the chart.' : ''}`); logs(r); return r; }
-      catch (e) { report('AureumDesk compatibility check: '+String((e && e.message) || e)+'. Save source only preserves your original code.', true, e && e.line, e); if (e && e.line) toLine(e.line);
+      catch (e) { report('AureumDesk compatibility check: '+String((e && e.message) || e)+'. Save keeps your original code.', true, e && e.line, e); stop = { line: e && e.line }; if (e && e.line && !stay) toLine(e.line);
         return null; } };
     $('#cp-sc-file').addEventListener('change',async (ev)=>{
       const input=ev.currentTarget,file=input.files?.[0];input.value='';
@@ -403,7 +437,22 @@
         editor.value=code;editor.scrollTop=0;change();msg('Full source opened locally. Nothing was sent or executed.');
       }catch{msg('The browser could not open this file. The original remains intact.',true);}
     });
+    // the two menus: More, and My scripts (drawn when it opens)
+    const MENU = { more: '.sc-more', files: '.sc-files' };
+    const menu = (k, on, back) => { const m = $(MENU[k]), b = $(`[data-sc=${k}]`); if (m.hidden === !on) return; if (on) for (const o in MENU) if (o !== k) menu(o, false); if (on && k === 'files') drawFiles(m); m.hidden = !on; b.setAttribute('aria-expanded', String(on)); if (on) (m.querySelector('[aria-current]') || m.querySelector('button')).focus(); else if (back) b.focus(); };
+    function drawFiles(m) { const L = list().sort((a, b) => (b.at || 0) - (a.at || 0)), kind = { pine: 'Pine', mql: 'MetaTrader', python: 'Python' };
+      m.innerHTML = `<button type="button" data-new="">New script</button><button type="button" data-new="copy"${$('#cp-sc-code').value.trim() ? '' : ' disabled'}>Make a copy</button><hr>${L.length ? L.map((q) => { const n = q.code.split('\n').length; return `<button type="button" data-file="${esc(q.id)}"${q.id === ED.id ? ' aria-current="true"' : ''}><b>${esc(q.name)}</b><small>${kind[q.lang] || 'Pine'}, ${n} line${n === 1 ? '' : 's'}${q.at && K() ? ', saved ' + K().when(q.at) : ''}${q.ran ? ', the chart keeps an older version' : ''}</small></button>`; }).join('') : '<p>No saved scripts yet.</p>'}<p>${L.length} of ${MAX} saved on this device.</p>`; }
+    // another script in the same window: unsaved code stays kept (assets/pine-keep.js) and is offered when its script is opened again
+    async function swapTo(id, copy) { const o = ED, name = $('#cp-sc-name').value.trim(), code = $('#cp-sc-code').value, lang = o.lang; if (id && id === o.id) return;
+      if (o.dirty && !copy && code.trim() && !K() && !await (window.msConfirm ? window.msConfirm('Your unsaved changes would be lost.', { title: 'Open another script', ok: 'Open it', danger: true }) : Promise.resolve(confirm('Your unsaved changes would be lost. Go on?')))) return; if (ED !== o) return;
+      edit(id || null, o.bars, o.done, o.baseSec, { context: o.context, anchor: o.modal ? null : o.anchor }); if (copy) { $('#cp-sc-name').value = `${(name || 'Untitled script').slice(0, 35)} copy`; $('#cp-sc-code').value = code; setLang(lang); change(); gut(); dlg._help?.help(); } }
+    document.addEventListener('pointerdown', (ev) => { for (const k in MENU) if (!ev.target.closest?.(`${MENU[k]}, [data-sc=${k}]`)) menu(k, false); });
+    for (const k in MENU) $(MENU[k]).addEventListener('keydown', (ev) => { const L = [...$(MENU[k]).querySelectorAll('button:not([hidden], :disabled)')], i = L.indexOf(document.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: L.length - 1 }[ev.key];
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); menu(k, false, true); } else if (to !== undefined) { ev.preventDefault(); L[(to + L.length) % L.length].focus(); } else if (ev.key === 'Tab') menu(k, false, true); });
     dlg.addEventListener('click', (ev) => { const t = ev.target.closest('button'); if (!t) return;
+      if (MENU[t.dataset.sc]) { menu(t.dataset.sc, $(MENU[t.dataset.sc]).hidden, true); return; } if (t.closest('.sc-more')) menu('more', false, true);
+      if (t.closest('.sc-files')) { menu('files', false, true); void swapTo(t.dataset.file, t.dataset.new === 'copy'); return; }
+      if (t.dataset.sc === 'about') { $('.how').hidden = !$('.how').hidden; return; }
       if (t.dataset.lang) { setLang(t.dataset.lang); change(); return; }
       const a = t.dataset.sc; if (a === 'x') { close(); return; }
       if (a === 'console') { toggleConsole($('#cp-sc-console').hidden); return; }
@@ -418,7 +467,7 @@
           consent.checked=false;$('[data-sc=publish-now]').disabled=true;
           $('[data-sc=publisher-close]').focus();
         }
-        else $('[data-sc=publish]').focus();
+        else $('[data-sc=more]').focus();
         return;
       }
       if(a==='refresh-links'){void refreshPublications();return;}
@@ -460,7 +509,12 @@
         const link=document.createElement('a');link.href=url;link.download=name+({pine:'.pine',python:'.py',mql:'.mq5'}[ED.lang]||'.txt');
         link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);msg('Full source downloaded. Nothing was sent to the server.');return;
       }
-      if (a === 'run') { check(); return; }
+      if (a === 'run') { if (ED.lang !== 'pine') { check(); return; } const state = ED; void stock($('#cp-sc-code').value).then(() => { if (ED === state && dlg.open) check(); }); return; }
+      if(a==='astraea'){
+        const code=$('#cp-sc-code').value; if(ED.lang!=='pine'||!code.trim()){msg('Astraea tests Pine scripts. Write or open one first.',true);return;}
+        if(!K()?.hand(who,{id:ED.id||'',name:$('#cp-sc-name').value.trim(),code})){msg('The browser has no room to hand the script over. Use More, Download source, then Open a file in Astraea.',true);return;}
+        window.open('/tester#pine-from-charts','_blank','noopener'); msg('Opened in Astraea, in a new tab. This copy stays as it is.'); return;
+      }
       if(a==='account'){
         if(!['macro','owner','fred'].includes(account)||ED.lang!=='pine')return;
         const code=$('#cp-sc-code').value;
@@ -480,8 +534,11 @@
     async function saveDraft(add, control) {
       const state=ED, code=$('#cp-sc-code').value, inputName=$('#cp-sc-name').value.trim(), lang=ED.lang;
       if(!code.trim()){msg('Enter source code to save.',true);return;}
-      if(!supportsLocalSource(lang,code)){msg('This language uses a 20,000-character local limit. Download Source preserves the full draft.',true);return;}
-      let r = null;
+      if(!supportsLocalSource(lang,code)){msg('This language uses a 20,000-character local limit. More, Download source keeps the full draft.',true);return;}
+      if(lang==='pine'){await stock(code);if(state!==ED||!dlg.open||code!==$('#cp-sc-code').value)return;}
+      let r = null, broken = null; const live = !add && isOn();
+      // Save on a script that is on the chart: the chart follows, or keeps the last version that ran
+      if(live && lang!=='python'){ r = check(true); if(!r) broken = stop; }
       if(add){
         control.disabled=true;
         try { r = lang==='python' ? await pyCheck() : check(); }
@@ -491,18 +548,30 @@
       const L=list().slice(),id=ED.id||'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k=L.findIndex(x=>x.id===id);
       if(k<0&&L.length>=MAX){msg('Script library full. Delete one first.',true);return;}
       const title=code.match(/\b(?:strategy|indicator|study)\s*\(\s*["']([^"']+)["']/);
-      const rec={id,name:(inputName||r?.name||title?.[1]||'Untitled script').slice(0,40),lang,code,osc:r?(!r.overlay&&Boolean(!r.strategy||r.plots.some(p=>!p.hidden)||r.hlines.length||r.drawings?.length)):L[k]?.osc||false,at:Date.now(),sourceOnly:!r};
+      const before=L[k];
+      const rec={id,name:(inputName||r?.name||title?.[1]||'Untitled script').slice(0,40),lang,code,osc:r?oscOf(r):L[k]?.osc||false,at:Date.now(),sourceOnly:!r};
+      if((broken || live && lang==='python') && before && before.lang===lang){ const ran=before.ran||before.code; if(ran!==code&&ran.length<=200000) rec.ran=ran; }
       if(k>=0)L[k]=rec;else L.push(rec);
-      if(!save(L,true)){msg('The browser could not save this script. Your draft is still open. Use Download source before closing the page.',true);return;}
+      if(!save(L,true)&&!(rec.ran&&delete rec.ran&&save(L,true))){msg('The browser could not save this script. Your draft is still open. Use More, Download source before closing the page.',true);return;}
+      if(K()){const from='charts|'+(ED.id||'new');clearTimeout(keepT);dlg.querySelector('.pine-kept')?.remove();void (async()=>{if(before&&before.code!==code)await K().keep(who,'save',{...before,s:id});await K().keep(who,'save',{...rec,s:id});await K().draft(who,from,null);if(!$('.sc-history').hidden)await showHistory(true);})();}
       ED.id=id; ED.dirty=false; updateCursor(); $('#cp-sc-name').value=rec.name;
+      if(live && lang==='python'){   // saved at once; the chart keeps the last version until this one has run
+        const r2=await pyCheck(), bad=!r2&&stop&&!stop.runner?stop:null, now=get(id), here=state===ED&&dlg.open; if(!now||now.at!==rec.at)return;
+        if(bad&&now.ran){ if(here)msg(`Saved. The new code stops${bad.line?` at line ${bad.line}`:''}, so the chart keeps the last version that ran. ${bad.text}`,true,bad.line); return; }
+        const {ran,...rest}=now, next={...rest,osc:r2?!r2.overlay:now.osc,sourceOnly:!r2,at:Date.now()}; save(list().map(q=>q.id===id?next:q));
+        const ok=state.done?.(next)!==false; if(r2&&here)msg(ok?'Saved, and the chart is updated.':'Saved, but there is no room on the chart.',!ok); return; }
+      if(live){ const at=broken?.line?` at line ${broken.line}`:'';
+        if(broken){ msg(`Saved. The new code stops${at}, so ${rec.ran?'the chart keeps the last version that ran':'the chart cannot draw it'}.`,true); window.CPS.redraw?.(id); return; }
+        if(r){ const ok=ED.done?.(rec)!==false; msg(ok?'Saved, and the chart is updated.':'Saved, but there is no room on the chart.',!ok); return; } window.CPS.redraw?.(id); }
       if(!add){msg('Saved privately on this device. Compatibility not checked.');return;}
+      const had=isOn();
       if(ED.done?.(rec)===false){msg('Script saved, but there is no room on the chart.',true);return;}
-      msg(r.strategy?'Saved and added to the charts. Markers are simulated; no live orders.':'Saved and added to the charts.');
+      msg(r.strategy?`Saved and ${had?'updated on':'added to'} the charts. Markers are simulated; no live orders.`:`Saved and ${had?'updated on':'added to'} the charts.`); addName();
       if(ED.modal) close();
     }
     dlg.addEventListener('keydown', (ev) => {
       const ta=ev.target;
-      if(ev.key==='Escape'&&!ED.modal){ev.stopPropagation();ev.preventDefault();if(!$('.sc-publish').hidden){$('.sc-publish').hidden=true;$('[data-sc=publish]').focus();}else close();return;}
+      if(ev.key==='Escape'&&!ED.modal){ev.stopPropagation();ev.preventDefault();if(!$('.sc-publish').hidden){$('.sc-publish').hidden=true;$('[data-sc=more]').focus();}else close();return;}
       if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='s'){
         ev.preventDefault();ev.stopPropagation();void saveDraft(false,$('[data-sc=save]'));return;
       }
@@ -512,17 +581,22 @@
     });
     dlg.addEventListener('input', (ev) => { const ta = ev.target; if (ta && ta.id === 'cp-sc-code' && window.MS_SCRIPT && !ED.id && ED.lang !== 'python' && !/^\s*def\s+\w+\s*\(/m.test(ta.value) && ta.value.length > 40) { const g = window.MS_SCRIPT.guess(ta.value); if (g !== ED.lang) setLang(g); } });
     if (window.PineHelp && $('#cp-sc-code').after) dlg._help = window.PineHelp.attach($('#cp-sc-code'), $('.code'), () => ED.lang === 'pine', (src) => window.AstraeaHTF?.writingFault?.(src, window.MS_SCRIPT, contextOf()));   // suggestions and the help line (assets/pine-help.js)
+    if (dlg._help) $('[data-sc=find]').addEventListener('click', () => dlg._help.find()); else $('[data-sc=find]').hidden = true;
     dlg._setLang = setLang; dlg._msg = msg; dlg._resetConsole = () => { toggleConsole(false); diagnostic(''); }; dlg._gut = gut; addEventListener('resize', () => { if (dlg.open) { gut.k = ''; gut(); } });
   }
+  const lineOf = (text) => { const m = [...String(text).matchAll(/\bline (\d+)/g)].pop(); return m ? +m[1] : 0; };
+  // opened from a script that stopped on the chart: what it said, and the caret on the line (the chart may draw an older version: no line then)
+  function stopped(text) { const n = drawn(ED.id)?.ran ? 0 : lineOf(text); dlg._msg('On this chart the script stops: ' + text, true, n); if (n) dlg._line(n); }
   function edit(id, bars, done, baseSec, options={}) {
     if (!dlg) build();
+    if (options.stopped && dlg.open && ED.id === id) { stopped(options.stopped); return; }
     if(dlg.open) dlg._close();
     const q = id ? get(id) : options.retain ? lastDraft : null;
     ED = { id: q?.id || null, lang: q?.lang || 'pine', bars: bars || [], done, baseSec, context:options.context,modal: !options.anchor, anchor:options.anchor || document.activeElement, dirty:!!q?.dirty };
     dlg.querySelector('#cp-sc-name').value = q?.name || '';
     const textarea=dlg.querySelector('#cp-sc-code'); textarea.value=q?.code||'';textarea.scrollTop=0;textarea.scrollLeft=0;textarea.setSelectionRange(0,0);dlg._help?.help();
     dlg._setLang(ED.lang);dlg._msg('');dlg._resetConsole();
-    dlg.querySelector('#cp-sc-h').textContent = 'Pine Editor';dlg.querySelector('[data-sc=account]').hidden=!['macro','owner','fred'].includes(account);
+    dlg.querySelector('#cp-sc-h').textContent = 'Pine Editor';for(const b of ['account','astraea'])dlg.querySelector(`[data-sc=${b}]`).hidden=!['macro','owner','fred'].includes(account);
     dlg.querySelector('.sc-publish').hidden=true;
     dlg.querySelector('[data-sc-publish-result]').textContent='';
     dlg.querySelector('[data-sc-publish-link]').hidden=true;
@@ -531,8 +605,10 @@
     document.getElementById('cp-b-pine')?.setAttribute('aria-expanded','true');
     dlg._open(); dlg._fit(); dlg._gut.k='';dlg._gut();dlg._cursor();
     if (!matchMedia('(pointer: coarse)').matches) textarea.focus();
+    if (options.stopped) stopped(options.stopped);
+    void dlg._history(false); void dlg._offer(ED.id, !id && options.retain && !q);
   }
-  function del(id) { save(list().filter((x) => x.id !== id)); }
+  function del(id) { const q = get(id); if (q && K()) void K().keep(who, 'deleted', { ...q, s: id, at: Date.now() }).then(() => K().draft(who, 'charts|' + id, null)); save(list().filter((x) => x.id !== id)); }
   let viewer=null, openedHash='';
   async function viewPublication(){
     const match=/^#pine-published=([omf]\.[A-Za-z0-9_-]{24}\.[A-Za-z0-9_-]{22})$/.exec(location.hash);
@@ -562,5 +638,5 @@
     addEventListener('hashchange',()=>void viewPublication());
   }
   const pyError = (id) => pyErr.get(id) || '';
-  window.CPS = { rows, libraries, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
+  window.CPS = { rows, libraries, stock, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, drawn, paneOf, lineOf, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, zones, pyInputs, pyCode, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
 })();

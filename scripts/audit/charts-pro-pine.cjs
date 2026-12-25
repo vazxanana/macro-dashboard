@@ -76,7 +76,7 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
   await p.getByRole('button',{name:'Minimise',exact:true}).click();
   await p.locator('#cp-b-ind').click(); await p.locator('[data-scnew]').click();
   await p.getByRole('textbox',{name:'Code',exact:true}).fill(indicator);
-  await p.getByRole('button',{name:'Check compatibility'}).click();
+  await p.getByRole('button',{name:'Check',exact:true}).click();
   assert.match(await p.locator('#cp-sc-msg').textContent(),/It runs: 2 lines/);
   await p.getByRole('button',{name:'Add to chart',exact:true}).click();
   await p.locator('.cp-il').getByText(/Confirmed hourly test/).first().waitFor();
@@ -112,12 +112,12 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
   await p.locator('#cp-sc-msg').getByText('Full source opened locally.',{exact:false}).waitFor();
   assert.equal(await p.getByRole('textbox',{name:'Code',exact:true}).evaluate(e=>e.value.length),oversized.length);
   assert.ok(await p.locator('dialog.cp-sc .gut span').count()<160,'large editor keeps a bounded gutter');
-  await p.getByRole('button',{name:'Check compatibility',exact:true}).click();
+  await p.getByRole('button',{name:'Check',exact:true}).click();
   assert.match(await p.locator('#cp-sc-msg').textContent(),/The check stopped\. Details below\./);
   assert.match(await p.locator('#cp-sc-console [data-sc-diagnostic]').textContent(),/exceeds the current Pine execution budget/);
-  await p.getByRole('button',{name:'Save source only',exact:true}).click();
+  await p.getByRole('button',{name:'Save',exact:true}).click();
   assert.match(await p.locator('#cp-sc-msg').textContent(),/Saved privately on this device/);
-  const [download]=await Promise.all([p.waitForEvent('download'),p.getByRole('button',{name:'Download source',exact:true}).click()]);
+  await p.getByRole('button',{name:'More',exact:true}).last().click();const [download]=await Promise.all([p.waitForEvent('download'),p.getByRole('button',{name:'Download source',exact:true}).click()]);
   assert.equal(download.suggestedFilename(),'Long-private-Pine-fixture.pine');
   assert.equal(await fs.readFile(await download.path(),'utf8'),oversized);
   await p.reload();await p.getByRole('region',{name:/15m chart, last price/}).waitFor();
@@ -127,7 +127,7 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
   assert.deepEqual(errors,[]);
   console.log('PASS more than one million characters preserved privately through reload and byte-exact download; execution guard is separate.');
   await p.getByRole('textbox',{name:'Code',exact:true}).fill(badPine);
-  const compatibility=p.getByRole('button',{name:'Check compatibility',exact:true});
+  const compatibility=p.getByRole('button',{name:'Check',exact:true});
   const aiFix=p.getByRole('button',{name:'Fix with AI',exact:true});
   const repairStatus=p.locator('[data-sc-repair-status]');
   const repairPreview=p.getByRole('textbox',{name:'AI repair preview'});

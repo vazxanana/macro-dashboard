@@ -42,7 +42,7 @@ const candles=Array.from({length:360},(_,i)=>{const close=100+Math.sin(i/8)*4+i/
    await p.waitForFunction(t=>JSON.parse(localStorage.getItem('ms-dr-xau')||'[]').some(d=>d.type===t),type);
   }
   await place('lp',.43);
-  await p.waitForFunction(()=>window.__positionPaint.some(r=>r.label.startsWith('Long ·')));
+  await p.waitForFunction(()=>window.__positionPaint?.some(r=>r.label.startsWith('Long ·')));
   const [long]=await read();assert.ok(long.p2>long.p1&&long.sl<long.p1);
   await q('#ms-dsel').getByRole('button',{name:'Settings',exact:true}).click();
   await q('#ms-dset').getByRole('tab',{name:'Style',exact:true}).click();
@@ -52,19 +52,19 @@ const candles=Array.from({length:360},(_,i)=>{const close=100+Math.sin(i/8)*4+i/
   await q('[data-posstyle="compact"]').check();
   await q('[data-posstyle="priceLabels"]').selectOption('always');
   await q('[data-posstyle="stats"]').selectOption('active');
-  const verifyAxis=()=>p.waitForFunction(minX=>window.__positionPaint.some(r=>r.ink==='#ffee77'&&r.x>minX&&/^[0-9.,]+$/.test(r.label)),plot.width-100);
+  const verifyAxis=()=>p.waitForFunction(minX=>window.__positionPaint?.some(r=>r.ink==='#ffee77'&&r.x>minX&&/^[0-9.,]+$/.test(r.label)),plot.width-100);
   await verifyAxis();
-  await p.waitForFunction(()=>window.__positionPaint.some(r=>r.label.startsWith('TP ')&&r.ink==='#ffee77'));
+  await p.waitForFunction(()=>window.__positionPaint?.some(r=>r.label.startsWith('TP ')&&r.ink==='#ffee77'));
   await p.evaluate(()=>{window.__positionPaint.length=0;});
   await q('[data-posstyle="info:targetPercent"]').uncheck();
-  await p.waitForFunction(()=>window.__positionPaint.some(r=>r.label.startsWith('TP ')&&!r.label.includes('%')));
-  assert.equal(await p.evaluate(()=>window.__positionPaint.some(r=>r.label.startsWith('TP ')&&!r.label.includes('%'))),true);
+  await p.waitForFunction(()=>window.__positionPaint?.some(r=>r.label.startsWith('TP ')&&!r.label.includes('%')));
+  assert.equal(await p.evaluate(()=>window.__positionPaint?.some(r=>r.label.startsWith('TP ')&&!r.label.includes('%'))),true);
   const opacity=q('[data-posstyle="targetOpacity"]');await opacity.fill('37');await opacity.press('Tab');
   await q('#ms-dset [data-pos-ok]').click();
   await p.evaluate(()=>{window.__positionPaint.length=0;});
   await p.mouse.click(plot.x+plot.width*.18,plot.y+plot.height*.20);
   await verifyAxis();
-  assert.equal(await p.evaluate(()=>window.__positionPaint.some(r=>r.label.startsWith('TP '))),false,'selected-only stats disappear after deselection; axis labels stay');
+  assert.equal(await p.evaluate(()=>window.__positionPaint?.some(r=>r.label.startsWith('TP '))),false,'selected-only stats disappear after deselection; axis labels stay');
   await p.mouse.click(plot.x+plot.width*.44,plot.y+plot.height*.46);
   await q('#ms-dsel').getByRole('button',{name:'Settings',exact:true}).click();
   await q('#ms-dset').getByRole('tab',{name:'Visibility',exact:true}).click();
@@ -90,7 +90,7 @@ const candles=Array.from({length:360},(_,i)=>{const close=100+Math.sin(i/8)*4+i/
   await p.reload();await p.getByRole('region',{name:/1h chart, last price/}).waitFor();
   const CP=require('../../assets/cp-core.js');
   const expected=[['Long',edge.close-longEntry],['Short',shortEntry-edge.close]].map(([name,offset])=>[name,CP.fmtPx(offset,CP.BY.xau.dec)]);
-  await p.waitForFunction(labels=>labels.every(([name,offset])=>window.__positionPaint.some(r=>r.label.startsWith(name+' ·')&&r.label.includes('Price reference: '+offset+' (no simulated fill)'))),expected).catch(async e=>{console.error(expected,await p.evaluate(()=>window.__positionPaint?.slice(-28)));throw e;});
+  await p.waitForFunction(labels=>labels.every(([name,offset])=>window.__positionPaint?.some(r=>r.label.startsWith(name+' ·')&&r.label.includes('Price reference: '+offset+' (no simulated fill)'))),expected).catch(async e=>{console.error(expected,await p.evaluate(()=>window.__positionPaint?.slice(-28)));throw e;});
   assert.deepEqual(await read(),seeded,'display reference must not modify the drawings');
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
   console.log('X Charts built /pro: Long and Short placed on correct sides, position-specific canvas styles and right-axis price markers verified, selected-only stats, hidden hours non-interactive, reload persistence, Long/Short no-fill reference from the drawn right-edge close, zero app writes/errors.');

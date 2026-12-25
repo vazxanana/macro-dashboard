@@ -308,6 +308,8 @@ export default {
     if (event.cron === EVERY_MINUTE) {
       const sent = await push.run(process.env, { db: env.STORE_DB, io: pushIo(env, ctx) }).catch(() => ({ error: true }));   // phone notifications only (api/push.js)
       if (sent && (sent.sent || sent.error || sent.broker)) console.log('push', JSON.stringify(sent));
+      const told = await push.runScripts(process.env, { db: env.STORE_DB, io: pushIo(env, ctx) }).catch(() => ({ error: true }));   // the members' own scripts, last
+      if (told && (told.sent || told.error)) console.log('scripts', JSON.stringify(told));
       await copying; return;
     }
     const path = CRONS[event.cron];

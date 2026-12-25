@@ -20,15 +20,19 @@
    return out;
  }
  const mirrors=new WeakMap();
- function sync(textarea,enabled){
+ // place: the mirror stands on the textarea's own box (Astraea, where line numbers share the row)
+ function sync(textarea,enabled,place){
    if(!textarea)return;
    let m=mirrors.get(textarea);
    const area=textarea.parentElement;
    enabled=enabled&&textarea.value.length<=20000&&textarea.value.length>0;
+   // Astraea's looks colour every field with !important: only an inline !important lets the mirror through
+   if(place){const see=enabled&&!matchMedia('(forced-colors:active)').matches;for(const [k,v] of [['color','transparent'],['-webkit-text-fill-color','transparent'],['background','transparent'],['caret-color','#f1f5ff']])if(see)textarea.style.setProperty(k,v,'important');else textarea.style.removeProperty(k);}
    if(!enabled){area.classList.remove('pine-syntax');return;}
    if(!m){
      const pre=document.createElement('pre'),text=document.createElement('code');
      pre.className='pine-syntax-mirror';pre.setAttribute('aria-hidden','true');pre.append(text);area.insertBefore(pre,textarea);
+     if(place){pre.style.setProperty('background','#101217','important');pre.style.setProperty('color','#dde5fa','important');}
      m={pre,text,value:null,layout:''};mirrors.set(textarea,m);
    }
    const css=getComputedStyle(textarea);
@@ -44,6 +48,7 @@
      if(m.value.endsWith('\n'))f.append(document.createTextNode(' '));
      m.text.replaceChildren(f);
    }
+   if(place){const b=[textarea.offsetLeft,textarea.offsetTop,textarea.clientWidth,textarea.clientHeight].join('|');if(m.box!==b){m.box=b;const q=m.pre.style;q.left=textarea.offsetLeft+'px';q.top=textarea.offsetTop+'px';q.width=textarea.clientWidth+'px';q.height=textarea.clientHeight+'px';}}
    m.text.style.transform='translate('+(-textarea.scrollLeft)+'px,'+(-textarea.scrollTop)+'px)';
    area.classList.add('pine-syntax');
  }

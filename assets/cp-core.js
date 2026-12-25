@@ -698,7 +698,7 @@
   function spread(outs, w, n, bars) {
     if (w[0] === 0 && w[1] === n) return outs;
     const pad = (v) => { if (!v) return v; const o = new Array(n).fill(null); for (let i = 0; i < v.length; i++) o[w[0] + i] = v[i]; return o; }, r = outs.map((o) => ({ ...o, v: pad(o.v), cols: pad(o.cols) }));
-    r.drawings = outs.drawings; r.strategy = outs.strategy; r.tiles = outs.tiles; r.alerts = outs.alerts; r.bars = bars; r.before = w[0]; return r;
+    r.drawings = outs.drawings; r.strategy = outs.strategy; r.tiles = outs.tiles; r.alerts = outs.alerts; r.error = outs.error; r.bars = bars; r.before = w[0]; return r;
   }
   // Pure simulated marker adapter for the Add-to-chart path. Keep
   // stopless and open trades; drop legacy end-of-history force closes.

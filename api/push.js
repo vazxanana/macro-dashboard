@@ -6,8 +6,10 @@
 //   POST { op: 'test', endpoint }         one test message to this device, at most one every 20 s
 //   GET  ?rules=1                         -> { rules } the member's condition alerts (assets/cp-rules.js), on every device
 //   POST { op: 'rule', rule } a new one    { op: 'rule-on', id, on }    { op: 'rule-off', id } gone
+//   GET  ?scripts=1                       -> { scripts, devices, max } the scripts the site watches for this member (api/_script-alerts.js), without their code
+//   POST { op: 'script', s, k, tf, w, code, … } one on, or changed    { op: 'script-off', id } gone, its copy too
 //   POST { op: 'alerts', src, dev, list } this browser's price alerts of one page (src markets | lines), replacing what it sent before
-// Kept in the site's database (D1): push_subs (address and keys of the device), push_alerts, push_rules, push_sent (said once), push_state (the site's key, sealed).
+// Kept in the site's database (D1): push_subs (address and keys of the device), push_alerts, push_rules, push_scripts, push_sent (said once), push_state (the site's key, sealed).
 // No order code; a message holds no balance and no account number.
 'use strict';
 const crypto = require('node:crypto');
@@ -16,6 +18,7 @@ const A = require('./_accounts');
 const W = require('./_webpush');
 const { SYM, DEC } = require('./_oanda');
 const R = require('../assets/cp-rules.js');
+const X = require('./_script-alerts');
 const KINDS = ['prices', 'trades', 'news', 'desk'], COIN = ['btc', 'eth', 'sol', 'xrp'], MAX = 6, MAX_ALERTS = 40;
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex').slice(0, 32);
 const TABLES = ['CREATE TABLE IF NOT EXISTS push_subs (id TEXT PRIMARY KEY, u TEXT NOT NULL, sub TEXT NOT NULL, prefs TEXT NOT NULL, at INTEGER NOT NULL, fails INTEGER NOT NULL DEFAULT 0, tested INTEGER NOT NULL DEFAULT 0)',
@@ -24,7 +27,7 @@ const TABLES = ['CREATE TABLE IF NOT EXISTS push_subs (id TEXT PRIMARY KEY, u TE
   'CREATE TABLE IF NOT EXISTS push_rules (id TEXT PRIMARY KEY, u TEXT NOT NULL, r TEXT NOT NULL, at INTEGER NOT NULL, c INTEGER NOT NULL, live INTEGER NOT NULL DEFAULT 1, fired INTEGER NOT NULL DEFAULT 0, px REAL NOT NULL DEFAULT 0)',
   // what came true (25 Dec 2026): the member's own history of alerts, kept 90 days
   'CREATE TABLE IF NOT EXISTS push_log (id TEXT PRIMARY KEY, u TEXT NOT NULL, k TEXT NOT NULL, w TEXT NOT NULL, p REAL NOT NULL, at INTEGER NOT NULL)',
-  'CREATE TABLE IF NOT EXISTS push_sent (id TEXT PRIMARY KEY, at INTEGER NOT NULL)', 'CREATE TABLE IF NOT EXISTS push_state (k TEXT PRIMARY KEY, v TEXT NOT NULL)'];
+  'CREATE TABLE IF NOT EXISTS push_sent (id TEXT PRIMARY KEY, at INTEGER NOT NULL)', 'CREATE TABLE IF NOT EXISTS push_state (k TEXT PRIMARY KEY, v TEXT NOT NULL)', X.TABLE];
 const READY = new WeakSet();
 async function ensure(db) { if (READY.has(db)) return; for (const t of TABLES) await db.prepare(t).run(); READY.add(db); }
 const rows = async (q) => ((await q.all()) || {}).results || [];
@@ -55,6 +58,7 @@ function cleanAlerts(list, u, own, now) {
 }
 const reads = (k) => Object.hasOwn(SYM, k) || COIN.includes(k);
 const rulesOf = async (db, u) => (await rows(db.prepare('SELECT id,r,live,fired,px FROM push_rules WHERE u=? ORDER BY at DESC, id').bind(u))).map((x) => ({ id: x.id, ...JSON.parse(x.r), on: !!x.live, fired: x.fired, px: x.px }));
+const scriptsOf = async (db, u) => ({ scripts: await X.list(db, u), devices: ((await db.prepare('SELECT count(*) n FROM push_subs WHERE u=?').bind(u).first()) || {}).n || 0, max: X.MAX });
 const logOf = async (db, u) => (await rows(db.prepare('SELECT k,w,p,at FROM push_log WHERE u=? ORDER BY at DESC, id LIMIT 100').bind(u)));
 const keepLog = (db, m) => (m.log ? db.prepare('INSERT INTO push_log(id,u,k,w,p,at) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING').bind(sha(m.log.u + '|' + m.id), m.log.u, m.log.k, m.log.w, m.log.p, m.log.at).run() : null);
 async function handle(req, res, d = {}) {
@@ -68,6 +72,7 @@ async function handle(req, res, d = {}) {
   try {
     await ensure(db);
     if (req.method === 'GET' && req.query && req.query.rules) return res.status(200).json({ rules: await rulesOf(db, acct.u) });
+    if (req.method === 'GET' && req.query && req.query.scripts) return res.status(200).json(await scriptsOf(db, acct.u));
     if (req.method === 'GET' && req.query && req.query.log) return res.status(200).json({ log: await logOf(db, acct.u) });
     if (req.method === 'GET') return res.status(200).json({ key: (await keys(db, env)).pub, max: MAX });
     if (b.op === 'on') {
@@ -98,6 +103,8 @@ async function handle(req, res, d = {}) {
       if (r && r.end && r.end <= now / 1000) { delete r.end; await db.prepare('UPDATE push_rules SET r=? WHERE id=? AND u=?').bind(JSON.stringify(r), String(b.id), acct.u).run(); }
       await db.prepare('UPDATE push_rules SET live=?,c=? WHERE id=? AND u=?').bind(b.on ? 1 : 0, Math.floor(now / 1000), String(b.id || ''), acct.u).run(); return res.status(200).json({ ok: true, rules: await rulesOf(db, acct.u) }); }
     if (b.op === 'rule-off') { await db.prepare('DELETE FROM push_rules WHERE id=? AND u=?').bind(String(b.id || ''), acct.u).run(); return res.status(200).json({ ok: true, rules: await rulesOf(db, acct.u) }); }
+    if (b.op === 'script') { const x = await X.put(db, acct.u, b, now); return x.error ? res.status(x.code).json({ error: x.error }) : res.status(200).json({ ok: true, ...await scriptsOf(db, acct.u) }); }
+    if (b.op === 'script-off') { await db.prepare('DELETE FROM push_scripts WHERE id=? AND u=?').bind(String(b.id || ''), acct.u).run(); return res.status(200).json({ ok: true, ...await scriptsOf(db, acct.u) }); }
     if (b.op === 'alerts') {
       if (!['markets', 'lines'].includes(b.src) || !/^[a-z0-9]{8,40}$/.test(String(b.dev || ''))) return res.status(400).json({ error: 'bad request' });
       const own = b.src + ':' + b.dev, list = cleanAlerts(b.list, acct.u, own, now), had = new Map((await rows(db.prepare('SELECT id,c FROM push_alerts WHERE u=? AND own=?').bind(acct.u, own))).map((x) => [x.id, x.c]));
@@ -132,12 +139,34 @@ async function ruleHits(db, io, now) {
   }));
   return out;
 }
+const subsOf = async (db) => (await rows(db.prepare('SELECT id,u,sub,prefs,fails FROM push_subs'))).map((s) => ({ ...s, sub: JSON.parse(s.sub), prefs: JSON.parse(s.prefs) }));
+// sends each message to its own people's devices, once; false = the member list could not be read and nothing was sent
+async function deliver(db, env, { say, subs, io, now, send, out }) {
+  const users = await io.users().catch(() => null), key = await keys(db, env); if (!users) return false;   // the member list is not readable: nothing goes to an account that cannot be checked; all of it is found again next minute
+  const live = (u) => (u === 'owner' ? { u } : users[u] && !users[u].disabled ? { u, ...users[u] } : null);
+  for (const u of new Set(subs.map((s) => s.u))) if (!live(u)) { await db.prepare('DELETE FROM push_subs WHERE u=?').bind(u).run(); await db.prepare('DELETE FROM push_alerts WHERE u=?').bind(u).run(); await db.prepare('DELETE FROM push_rules WHERE u=?').bind(u).run(); await db.prepare('DELETE FROM push_log WHERE u=?').bind(u).run(); await db.prepare('DELETE FROM push_scripts WHERE u=?').bind(u).run(); }
+  for (const m of say) {
+    if (m.keep) await m.keep(); await keepLog(db, m);
+    const first = await db.prepare('INSERT INTO push_sent(id,at) VALUES(?,?) ON CONFLICT(id) DO NOTHING').bind(m.id, now).run(); if (m.alert) await db.prepare('DELETE FROM push_alerts WHERE id=?').bind(m.alert).run(); if (!first.meta || !first.meta.changes || m.quietly) continue;   // once, also across two timers
+    await Promise.all(subs.filter((s) => live(s.u) && m.to(s.u, live(s.u)) && wants(s.prefs, m.kind, now)).map(async (s) => {
+      const how = await send(s.sub, m.msg, key, { now, fetch: io.fetch, urgent: m.kind !== 'desk', ttl: m.kind === 'news' ? 900 : 6 * 3600 }); if (how === 'sent') out.sent++;
+      if (how === 'gone' || (how === 'failed' && s.fails >= 30)) await db.prepare('DELETE FROM push_subs WHERE id=?').bind(s.id).run(); else if ((how === 'failed') !== (s.fails === 0) || how === 'failed') await db.prepare('UPDATE push_subs SET fails=? WHERE id=?').bind(how === 'failed' ? s.fails + 1 : 0, s.id).run();
+    }));
+  }
+  return true;
+}
+// the members' own scripts, after everything else has gone out: a heavy script never holds up a price alert
+async function runScripts(env, { db, io, now = Date.now(), send = W.send }) {
+  if (!db) return null; await ensure(db); const users = await io.users().catch(() => null); if (!users) return null;   // nobody could be told: looked at again next minute, nothing skipped
+  io = { ...io, users: async () => users }; const { say, runs } = await X.run(db, io, now, { due: dueNow, nameOf }), out = { runs, sent: 0 };
+  if (say.length) await deliver(db, env, { say, subs: await subsOf(db), io, now, send, out }); return runs ? out : null;
+}
 // io: bars(k, n, tf = '1m') -> candles, notices() -> [...], week() -> week-ahead.json, health() -> health.json, users() -> member list, tell(notice), send
 async function run(env, { db, io, now = Date.now(), send = W.send }) {
   if (!db) return null; await ensure(db);
   const min = new Date(now).getUTCMinutes(), out = { sent: 0 };
   if (min % 10 === 5) out.broker = await broker(db, io, now).catch(() => 'error');   // told in the bell and by email too, so before "nobody listens"
-  const subs = (await rows(db.prepare('SELECT id,u,sub,prefs,fails FROM push_subs'))).map((s) => ({ ...s, sub: JSON.parse(s.sub), prefs: JSON.parse(s.prefs) })), ruled = await ruleHits(db, io, now).catch(() => []); if (!subs.length) { for (const m of ruled) { await m.keep(); await keepLog(db, m); } return out.broker ? out : null; }
+  const subs = await subsOf(db), ruled = await ruleHits(db, io, now).catch(() => []); if (!subs.length) { for (const m of ruled) { await m.keep(); await keepLog(db, m); } return out.broker ? out : null; }
   const say = [...ruled];   // { id, kind, to(u), msg }
   // price alerts
   const alerts = await rows(db.prepare('SELECT a.id,a.u,a.k,a.d,a.p,a.c FROM push_alerts a WHERE a.u IN (SELECT u FROM push_subs)')), by = new Map(); for (const a of alerts) by.set(a.k, [...(by.get(a.k) || []), a]);
@@ -159,17 +188,7 @@ async function run(env, { db, io, now = Date.now(), send = W.send }) {
     for (const t of new Set(R.map((r) => r.t))) { const L = R.filter((r) => r.t === t).map((r) => String(r.title).slice(0, 60)), m = Math.round((t * 1000 - now) / 60e3);
       say.push({ id: 'news:' + t, kind: 'news', to: (u, acct) => allowed(acct, 'macro'), msg: { title: `US news in ${m} minutes`, body: `${L.slice(0, 3).join(', ')}. Prices can jump and spreads widen.`, url: '/macro-desk', tag: 'news-' + t } }); } }
   if (!say.length) return out.broker ? out : null;
-  const users = await io.users().catch(() => null), key = await keys(db, env); if (!users) return out;   // the member list is not readable: nothing goes to an account that cannot be checked; all of it is found again next minute
-  const live = (u) => (u === 'owner' ? { u } : users[u] && !users[u].disabled ? { u, ...users[u] } : null);
-  for (const u of new Set(subs.map((s) => s.u))) if (!live(u)) { await db.prepare('DELETE FROM push_subs WHERE u=?').bind(u).run(); await db.prepare('DELETE FROM push_alerts WHERE u=?').bind(u).run(); await db.prepare('DELETE FROM push_rules WHERE u=?').bind(u).run(); await db.prepare('DELETE FROM push_log WHERE u=?').bind(u).run(); }
-  for (const m of say) {
-    if (m.keep) await m.keep(); await keepLog(db, m);
-    const first = await db.prepare('INSERT INTO push_sent(id,at) VALUES(?,?) ON CONFLICT(id) DO NOTHING').bind(m.id, now).run(); if (m.alert) await db.prepare('DELETE FROM push_alerts WHERE id=?').bind(m.alert).run(); if (!first.meta || !first.meta.changes || m.quietly) continue;   // once, also across two timers
-    await Promise.all(subs.filter((s) => live(s.u) && m.to(s.u, live(s.u)) && wants(s.prefs, m.kind, now)).map(async (s) => {
-      const how = await send(s.sub, m.msg, key, { now, fetch: io.fetch, urgent: m.kind !== 'desk', ttl: m.kind === 'news' ? 900 : 6 * 3600 }); if (how === 'sent') out.sent++;
-      if (how === 'gone' || (how === 'failed' && s.fails >= 30)) await db.prepare('DELETE FROM push_subs WHERE id=?').bind(s.id).run(); else if ((how === 'failed') !== (s.fails === 0) || how === 'failed') await db.prepare('UPDATE push_subs SET fails=? WHERE id=?').bind(how === 'failed' ? s.fails + 1 : 0, s.id).run();
-    }));
-  }
+  if (!await deliver(db, env, { say, subs, io, now, send, out })) return out;
   if (min === 0) { await db.prepare('DELETE FROM push_sent WHERE at<?').bind(now - 30 * 86400e3).run(); await db.prepare('DELETE FROM push_log WHERE at<?').bind(Math.floor(now / 1000) - 90 * 86400).run(); }
   return out;
 }
@@ -183,4 +202,4 @@ async function broker(db, io, now) {
   return b ? 'stopped' : 'back';
 }
 module.exports = (req, res) => handle(req, res);
-Object.assign(module.exports, { handle, run, reached, cleanAlerts, cleanPrefs, wants, night, ensure, COIN });
+Object.assign(module.exports, { handle, run, runScripts, reached, cleanAlerts, cleanPrefs, wants, night, ensure, COIN });

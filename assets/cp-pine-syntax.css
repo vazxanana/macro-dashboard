@@ -1,10 +1,10 @@
 /* Do not change the editable source, scrolling, selection or keyboard handling. */
 .pine-syntax-mirror { display:none; }
 @media (forced-colors:none) {
-  .sc-docked .pine-syntax .pine-syntax-mirror { display:block;position:absolute;inset:0;overflow:hidden;margin:0;border:0;background:none;white-space:pre;pointer-events:none;color:#dde5fa; }
+  .sc-ed .pine-syntax .pine-syntax-mirror { display:block;position:absolute;inset:0;overflow:hidden;margin:0;border:0;background:none;white-space:pre;pointer-events:none;color:#dde5fa; }
   .pine-syntax-mirror code { display:block;width:max-content;font:inherit;letter-spacing:inherit;background:none;color:inherit; }
-  .sc-docked .pine-syntax textarea { position:relative;color:transparent;caret-color:#f1f5ff; }
-  .sc-docked .pine-syntax textarea::selection {color:transparent;background:rgba(114,150,246,.38);}
+  .sc-ed .pine-syntax textarea { position:relative;color:transparent;caret-color:#f1f5ff; }
+  .sc-ed .pine-syntax textarea::selection {color:transparent;background:rgba(114,150,246,.38);}
   .pine-syntax .tok-directive { color:#b8a8fa; }
   .pine-syntax .tok-comment { color:#929caf; }
   .pine-syntax .tok-string { color:#a7d8a7; }
@@ -15,22 +15,12 @@
   .pine-syntax .tok-constant { color:#91debd; }
 }
 
-/* Trading-terminal editor chrome is separate from the candle theme. */
-@media (min-width:1000px) and (pointer:fine) and (forced-colors:none) {
-  html body.cp #cp-app > dialog.cp-sc.sc-docked[open] {
-    --soft-glass:#101217; --au-shadow-pop:none; --cx-edge:0 0 transparent; --f-panel:#101217; --f-well:#171b23; --f-ink:#eceff7; --f-muted:#b5bfd3;
-    --au-ink-1:#eceff7; --au-ink-2:#b5bfd3; --au-ink-3:#a0aabe;
-    --au-well:#171b23; --au-line:#313845; --au-line-strong:#475063; --au-accent:#a9bcff;
-    color-scheme:dark; color:#eceff7; background:#101217; border-color:#343a47; box-shadow:none;
-  }
-  html body.cp #cp-app .sc-docked [id="cp-sc-h"] { color:#f1f4fb; }
-  html body.cp #cp-app .sc-docked .cp-sc-top { padding-bottom:8px; border-bottom:1px solid #333a47; }
-  html body.cp #cp-app .sc-docked .nm input { background:#181c25; color:#ecf0fa; border-color:#3c4455; }
-  html body.cp #cp-app .sc-docked :is(.lang button,.ex,.acts button,[data-sc=save],[data-sc=publish]) {
-    background:#202631; color:#dfe7f6; border:1px solid #424c60; border-radius:6px;
-  }
-  html body.cp #cp-app .sc-docked .lang [aria-pressed="true"] { background:#283754; color:#e6eeff; border-color:#7892d1; }
-  html body.cp #cp-app .sc-docked [data-sc=add] { background:#b4c5ff; color:#172140; border-color:#b4c5ff; border-radius:6px; }
-  html body.cp #cp-app .sc-docked :is(.sc-status,.sc-eyebrow) { color:#a5afc3; }
-  html body.cp #cp-app .sc-docked :is(.code,.gut) { border-radius:4px; }
+/* Astraea's editor: the code lies on the same dark ground as in X Charts, in every look, so the colours stay readable over the glass */
+@media (forced-colors:none) {
+  #pineLab .native-code.pine-syntax { position:relative; }
+  #pineLab .native-code.pine-syntax .pine-syntax-mirror { display:block;position:absolute;overflow:hidden;margin:0;border:0;border-radius:8px;box-sizing:border-box;background:#101217;white-space:pre;pointer-events:none;color:#dde5fa; }
+  #pineLab .native-code.pine-syntax #pineSource#pineSource { position:relative; }
+  #pineLab .native-code.pine-syntax #pineSource::selection { color:transparent;background:rgba(114,150,246,.38); }
 }
+/* code is code at every width: the phone styles gave the field the page's text font, and its line numbers another pitch */
+html:root:root:root body[data-astraea-native] #app #toolWorkArea #pineLab .native-code :is(#pineSource, #pineLineGutter) { font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace!important; line-height:1.65!important; }

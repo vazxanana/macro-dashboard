@@ -1,6 +1,6 @@
 /* Charts that follow the account (22 Dec 2026, owner: "Do all apart from the alert"). The charts keep working from this browser's own
    storage; this module keeps a copy of it on the account (api/chart-state.js) so another device opens the same charts: the layout, the
-   indicators and colours, the saved layouts, the drawings of every market, and templates. The member's own scripts stay on the device,
+   indicators and colours, the saved layouts, the drawings of every market, and templates. The member's own scripts stay on the device (but for one they let the site watch: api/_script-alerts.js),
    as the script editor says.
    One rule: nothing a member drew is lost. Each value has a number on the server. A value changed here only is sent; changed there only
    is taken; changed on both sides is merged (drawings of both, the newer of a named thing) and sent. Display only: no order, no account.

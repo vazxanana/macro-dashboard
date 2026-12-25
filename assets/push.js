@@ -51,7 +51,12 @@
     const r = await fetch('/api/push' + (body ? '' : '?rules=1'), { method: body ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) });
     const j = await r.json().catch(() => ({})); if (!r.ok || !Array.isArray(j.rules)) throw new Error(j.error || 'The alerts could not be reached. Try again.'); return j.rules;
   }
-  root.MXPush = { sync, on, off, lines, rules, log };
+  // the scripts the site watches with X Charts closed (api/_script-alerts.js): { scripts, devices, max }
+  async function scripts(body) {
+    const r = await fetch('/api/push' + (body ? '' : '?scripts=1'), { method: body ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) });
+    const j = await r.json().catch(() => ({})); if (!r.ok || !Array.isArray(j.scripts)) throw new Error(j.error || 'The site could not be reached. Try again.'); return j;
+  }
+  root.MXPush = { sync, on, off, lines, rules, scripts, log };
 
   // ---- the card on the Profile ----
   const phone = /iPhone|iPad|iPod/.test(N.userAgent || '') || (N.platform === 'MacIntel' && N.maxTouchPoints > 1), app = N.standalone === true || (root.matchMedia && root.matchMedia('(display-mode: standalone)').matches);

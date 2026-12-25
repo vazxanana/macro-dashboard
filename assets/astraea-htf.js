@@ -446,6 +446,8 @@ function marketOf(name){
   return key||({'tvc:gold':'xau','tvc:silver':'xag','tvc:platinum':'xpt','tvc:palladium':'xpd'})[q]||null;
 }
 function syminfoOf(market){
+  const coin=/^(btc|eth|sol|xrp)(?:[_-]?usd)?$/i.exec(String(market||'')); // the site's crypto candles are Kraken's
+  if(coin){const base=coin[1].toUpperCase(),ticker=base+'USD';return {ticker,tickerid:'KRAKEN:'+ticker,main_tickerid:'KRAKEN:'+ticker,prefix:'KRAKEN',root:ticker,currency:'USD',basecurrency:base,description:base+' / USD',type:'crypto',timezone:'Etc/UTC'};}
   const row=MARKETS.find(m=>m[0]===market),id=row?row[1]:String(market||'').toUpperCase();
   if(!row||id.includes('*'))return {ticker:id.replace(/\W/g,'')||'CHART',tickerid:id.replace(/\W/g,'')||'CHART',prefix:'',timezone:'Etc/UTC',type:row?'cfd':'crypto'};
   const [base,quote]=id.split('_'),ticker=base+quote,fx=/^[A-Z]{3}$/.test(base)&&!/^X[A-Z]{2}$/.test(base);
@@ -540,6 +542,8 @@ export aroon(simple int length) =>
     float up = 100 * (ta.highestbars(high, length + 1) + length) / length
     float dn = 100 * (ta.lowestbars(low, length + 1) + length) / length
     [up, dn]
+export allTimeHigh(series float src = high) => ta.max(src)
+export allTimeLow(series float src = low) => ta.min(src)
 export changePercent(series float newValue, series float oldValue) => (newValue - oldValue) / math.abs(oldValue) * 100
 export coppock(float source, simple int longLength, simple int shortLength, simple int smoothLength) => ta.wma(ta.roc(source, longLength) + ta.roc(source, shortLength), smoothLength)
 export dm(simple int length) =>
@@ -809,6 +813,8 @@ export bars() =>
     if barIsVisible()
         count += 1
     count
+export leftBarIndex() => ta.valuewhen(barIsVisible() and not nz(barIsVisible()[1]), bar_index, 0)
+export rightBarIndex() => ta.valuewhen(barIsVisible(), bar_index, 0)
 export highBarTime() =>
     var float top = na
     var int at = na
@@ -889,6 +895,18 @@ export avgWhen(series float source, series bool condition) =>
         total += source
         count += 1
     count > 0 ? total / count : na
+export totalForTimeWhen(series float source, simple int ms, series bool condition = true, simple int minBars = 1) =>
+    var array<float> kept = array.new_float()
+    var array<int> times = array.new_int()
+    var float total = 0.0
+    if condition and not na(source)
+        array.push(kept, source)
+        array.push(times, time)
+        total += source
+    while array.size(kept) > minBars and array.size(kept) > 0 and time - array.get(times, 0) >= ms
+        total -= array.shift(kept)
+        array.shift(times)
+    total
 export avgWhenLast(series float source, series bool condition, simple int count) =>
     var array<float> kept = array.new_float()
     if condition
@@ -1333,6 +1351,19 @@ export filter_volatility(simple int minLength, simple int maxLength, series bool
     float recent = ta.atr(minLength)
     float usual = ta.atr(maxLength)
     useVolatilityFilter ? recent > usual : true
+export regime_filter(series float src, series float threshold, series bool useRegimeFilter) =>
+    // a line that follows the price faster the more it moves against its range; the filter passes while its slope is not far below usual
+    float drift = 0.0
+    drift := 0.2 * (src - nz(src[1], src)) + 0.8 * nz(drift[1])
+    float span = 0.0
+    span := 0.1 * (high - low) + 0.8 * nz(span[1])
+    float ratio = span == 0 ? 0.0 : math.abs(drift / span)
+    float gain = (-math.pow(ratio, 2) + math.sqrt(math.pow(ratio, 4) + 16 * math.pow(ratio, 2))) / 8
+    float line = src
+    line := gain * src + (1 - gain) * nz(line[1], src)
+    float slope = math.abs(line - nz(line[1], line))
+    float usual = ta.ema(slope, 200)
+    useRegimeFilter ? (slope - usual) / usual >= threshold : true
 `;
 const ZEN_LIBRARY=`//@version=6
 library("ZenLibrary")
@@ -1542,29 +1573,412 @@ export ltfStats(array<float> intrabarValues) =>
     [inside, covered, covered > 0 ? total / float(covered) : float(na)]
 `;
 // Looked up with the version first ('TradingView/Strategy/3'), then without
-const OWN_LIBRARIES={'TradingView/Strategy':strategyLibrary(false),'TradingView/Strategy/1':strategyLibrary(true),'TradingView/Strategy/2':strategyLibrary(true),'TradingView/Strategy/3':strategyLibrary(true),'TradingView/Strategy/4':strategyLibrary(true),
+// The first versions of RicardoSantos/DebugConsole kept a table and a plain list of texts; the published code is a later one with a type of its own.
+const CONSOLE_LIBRARY=`//@version=5
+library("DebugConsole")
+export init(int _size = 20) =>
+    table _t = table.new(position.bottom_right, 1, 1, bgcolor = #000000, frame_color = #787b86, frame_width = 1)
+    array<string> _q = array.new<string>(_size, '')
+    [_t, _q]
+export queue(array<string> _q, string _new_line) =>
+    array.push(_q, _new_line)
+    if array.size(_q) > 0
+        array.shift(_q)
+export queue_one(array<string> _q, string _new_line) =>
+    if barstate.isfirst
+        array.push(_q, _new_line)
+        array.shift(_q)
+export queue_one_intrabar(array<string> _q, string _new_line) =>
+    if barstate.islast
+        array.push(_q, _new_line)
+        array.shift(_q)
+export update(table _t, array<string> _q) =>
+    if barstate.islast
+        table.cell(_t, 0, 0, array.join(_q, '\\n'), text_color = #b2b5be, text_halign = text.align_left, text_size = size.small)
+`;
+// Libraries whose source is not here: our own code, written from what scripts pass to them and read back.
+const ENHANCED_LIBRARY=`//@version=5
+library("enhanced_ta")
+export ma(float source, simple string maType, simple int length) =>
+    switch maType
+        "ema" => ta.ema(source, length)
+        "hma" => ta.hma(source, length)
+        "rma" => ta.rma(source, length)
+        "wma" => ta.wma(source, length)
+        "vwma" => ta.vwma(source, length)
+        "swma" => ta.swma(source)
+        "linreg" => ta.linreg(source, length, 0)
+        "median" => ta.median(source, length)
+        "mom" => ta.mom(source, length)
+        "high" => ta.highest(source, length)
+        "low" => ta.lowest(source, length)
+        "medianHigh" => ta.median(ta.highest(source, length), length)
+        "medianLow" => ta.median(ta.lowest(source, length), length)
+        "percentrank" => ta.percentrank(source, length)
+        => ta.sma(source, length)
+held(float value, bool move, bool sticky) =>
+    var float kept = na
+    kept := not sticky or move or na(kept) ? value : kept
+    kept
+export atr(simple string maType, simple int length) => ma(ta.tr(true), maType, length)
+export atrpercent(simple string maType, simple int length) => 100 * atr(maType, length) / close
+export bb(float source = close, simple string maType = "sma", simple int length = 20, float multiplier = 2.0, simple bool sticky = false) =>
+    float middle = ma(source, maType, length)
+    float wide = multiplier * ta.stdev(source, length)
+    bool move = ta.crossover(high, nz(middle[1] + wide[1], high)) or ta.crossunder(low, nz(middle[1] - wide[1], low)) or high > middle + wide or low < middle - wide
+    [held(middle, move, sticky), held(middle + wide, move, sticky), held(middle - wide, move, sticky)]
+export bbw(float source = close, simple string maType = "sma", simple int length = 20, float multiplier = 2.0, simple bool sticky = false) =>
+    [m, u, l] = bb(source, maType, length, multiplier, sticky)
+    (u - l) * 100 / m
+export bpercentb(float source = close, simple string maType = "sma", simple int length = 20, float multiplier = 2.0, simple bool sticky = false) =>
+    [m, u, l] = bb(source, maType, length, multiplier, sticky)
+    100 * (source - l) / (u - l)
+export kc(float source = close, simple string maType = "ema", simple int length = 20, float multiplier = 2.0, simple bool useTrueRange = true, simple bool sticky = false) =>
+    float middle = ma(source, maType, length)
+    float wide = multiplier * ma(useTrueRange ? ta.tr(true) : high - low, maType, length)
+    bool move = high > middle + wide or low < middle - wide
+    [held(middle, move, sticky), held(middle + wide, move, sticky), held(middle - wide, move, sticky)]
+export kcw(float source = close, simple string maType = "ema", simple int length = 20, float multiplier = 2.0, simple bool useTrueRange = true, simple bool sticky = false) =>
+    [m, u, l] = kc(source, maType, length, multiplier, useTrueRange, sticky)
+    (u - l) * 100 / m
+export kpercentk(float source = close, simple string maType = "ema", simple int length = 20, float multiplier = 2.0, simple bool useTrueRange = true, simple bool sticky = false) =>
+    [m, u, l] = kc(source, maType, length, multiplier, useTrueRange, sticky)
+    100 * (source - l) / (u - l)
+export dc(simple int length = 20, simple bool useAlternateSource = false, float alternateSource = close, simple bool sticky = false) =>
+    float u = ta.highest(useAlternateSource ? alternateSource : high, length)
+    float l = ta.lowest(useAlternateSource ? alternateSource : low, length)
+    bool move = high >= u or low <= l
+    float hu = held(u, move, sticky)
+    float hl = held(l, move, sticky)
+    [(hu + hl) / 2, hu, hl]
+export dcw(simple int length = 20, simple bool useAlternateSource = false, float alternateSource = close, simple bool sticky = false) =>
+    [m, u, l] = dc(length, useAlternateSource, alternateSource, sticky)
+    (u - l) * 100 / m
+export dpercentd(simple int length = 20, simple bool useAlternateSource = false, float alternateSource = close, simple bool sticky = false) =>
+    [m, u, l] = dc(length, useAlternateSource, alternateSource, sticky)
+    100 * ((useAlternateSource ? alternateSource : close) - l) / (u - l)
+export oscillatorRange(float source, simple string method = "highlow", simple int highlowLength = 50, simple int length = 14, simple bool sticky = false) =>
+    float u = ta.highest(source, highlowLength)
+    float l = ta.lowest(source, highlowLength)
+    float over = method == "highlow" ? u - (u - l) * 0.2 : ma(u, method, length)
+    float under = method == "highlow" ? l + (u - l) * 0.2 : ma(l, method, length)
+    bool move = source > over or source < under
+    [held(over, move, sticky), held(under, move, sticky)]
+export oscillator(simple string type = "rsi", simple int length = 14, simple int shortLength = 13, simple int longLength = 25, float source = close, float highSource = high, float lowSource = low, simple string method = "highlow", simple int highlowLength = 50, simple bool sticky = false) =>
+    float osc = switch type
+        "cci" => ta.cci(source, length)
+        "cmo" => ta.cmo(source, length)
+        "cog" => ta.cog(source, length)
+        "mfi" => ta.mfi(source, length)
+        "roc" => ta.roc(source, length)
+        "stoch" => ta.stoch(source, highSource, lowSource, length)
+        "tsi" => ta.tsi(source, shortLength, longLength)
+        "wpr" => ta.wpr(length)
+        "bop" => ta.sma((close - open) / (high - low), length)
+        => ta.rsi(source, length)
+    [over, under] = oscillatorRange(osc, method, highlowLength, length, sticky)
+    [osc, over, under]
+export multibands(simple string bandType = "bb", float source = close, simple string maType = "sma", simple int length = 60, simple bool useTrueRange = false, simple bool sticky = false, simple int numberOfBands = 7, simple float multiplierStart = 0.5, simple float multiplierStep = 0.5) =>
+    float middle = ma(source, maType, length)
+    float unit = bandType == "kc" ? ma(useTrueRange ? ta.tr(true) : high - low, maType, length) : ta.stdev(source, length)
+    array<float> bands = array.new<float>()
+    for i = numberOfBands - 1 to 0
+        array.push(bands, middle + unit * (multiplierStart + i * multiplierStep))
+    array.push(bands, middle)
+    for i = 0 to numberOfBands - 1
+        array.push(bands, middle - unit * (multiplierStart + i * multiplierStep))
+    bands
+`;
+const LISTS_LIBRARY=`//@version=5
+library("arraymethods")
+export method push(array<int> this, int item, int maxItems) =>
+    this.push(item)
+    while this.size() > maxItems
+        int gone = this.shift()
+        gone := na
+    this
+export method unshift(array<int> this, int item, int maxItems) =>
+    this.unshift(item)
+    while this.size() > maxItems
+        int gone = this.pop()
+        gone := na
+    this
+export method flush(array<int> this) =>
+    this.clear()
+    this
+export method push(array<float> this, float item, int maxItems) =>
+    this.push(item)
+    while this.size() > maxItems
+        float gone = this.shift()
+        gone := na
+    this
+export method unshift(array<float> this, float item, int maxItems) =>
+    this.unshift(item)
+    while this.size() > maxItems
+        float gone = this.pop()
+        gone := na
+    this
+export method flush(array<float> this) =>
+    this.clear()
+    this
+export method push(array<bool> this, bool item, int maxItems) =>
+    this.push(item)
+    while this.size() > maxItems
+        bool gone = this.shift()
+        gone := na
+    this
+export method unshift(array<bool> this, bool item, int maxItems) =>
+    this.unshift(item)
+    while this.size() > maxItems
+        bool gone = this.pop()
+        gone := na
+    this
+export method flush(array<bool> this) =>
+    this.clear()
+    this
+export method push(array<string> this, string item, int maxItems) =>
+    this.push(item)
+    while this.size() > maxItems
+        string gone = this.shift()
+        gone := na
+    this
+export method unshift(array<string> this, string item, int maxItems) =>
+    this.unshift(item)
+    while this.size() > maxItems
+        string gone = this.pop()
+        gone := na
+    this
+export method flush(array<string> this) =>
+    this.clear()
+    this
+export method push(array<color> this, color item, int maxItems) =>
+    this.push(item)
+    while this.size() > maxItems
+        color gone = this.shift()
+        gone := na
+    this
+export method unshift(array<color> this, color item, int maxItems) =>
+    this.unshift(item)
+    while this.size() > maxItems
+        color gone = this.pop()
+        gone := na
+    this
+export method flush(array<color> this) =>
+    this.clear()
+    this
+export method push(array<line> this, line item, int maxItems) =>
+    this.push(item)
+    while this.size() > maxItems
+        line gone = this.shift()
+        gone.delete()
+    this
+export method unshift(array<line> this, line item, int maxItems) =>
+    this.unshift(item)
+    while this.size() > maxItems
+        line gone = this.pop()
+        gone.delete()
+    this
+export method flush(array<line> this) =>
+    for item in this
+        item.delete()
+    this.clear()
+    this
+export method push(array<label> this, label item, int maxItems) =>
+    this.push(item)
+    while this.size() > maxItems
+        label gone = this.shift()
+        gone.delete()
+    this
+export method unshift(array<label> this, label item, int maxItems) =>
+    this.unshift(item)
+    while this.size() > maxItems
+        label gone = this.pop()
+        gone.delete()
+    this
+export method flush(array<label> this) =>
+    for item in this
+        item.delete()
+    this.clear()
+    this
+export method push(array<box> this, box item, int maxItems) =>
+    this.push(item)
+    while this.size() > maxItems
+        box gone = this.shift()
+        gone.delete()
+    this
+export method unshift(array<box> this, box item, int maxItems) =>
+    this.unshift(item)
+    while this.size() > maxItems
+        box gone = this.pop()
+        gone.delete()
+    this
+export method flush(array<box> this) =>
+    for item in this
+        item.delete()
+    this.clear()
+    this
+export method push(array<linefill> this, linefill item, int maxItems) =>
+    this.push(item)
+    while this.size() > maxItems
+        linefill gone = this.shift()
+        gone.delete()
+    this
+export method unshift(array<linefill> this, linefill item, int maxItems) =>
+    this.unshift(item)
+    while this.size() > maxItems
+        linefill gone = this.pop()
+        gone.delete()
+    this
+export method flush(array<linefill> this) =>
+    for item in this
+        item.delete()
+    this.clear()
+    this
+export method push(array<table> this, table item, int maxItems) =>
+    this.push(item)
+    while this.size() > maxItems
+        table gone = this.shift()
+        gone.delete()
+    this
+export method unshift(array<table> this, table item, int maxItems) =>
+    this.unshift(item)
+    while this.size() > maxItems
+        table gone = this.pop()
+        gone.delete()
+    this
+export method flush(array<table> this) =>
+    for item in this
+        item.delete()
+    this.clear()
+    this
+`;
+const ROWS_LIBRARY=`//@version=5
+library("_matrix")
+export method clear(matrix<int> id) =>
+    while id.rows() > 0
+        id.remove_row(0)
+    id
+export method push(matrix<int> id, array<int> arr, int maxItems = 0) =>
+    id.add_row(id.rows(), arr)
+    while maxItems > 0 and id.rows() > maxItems
+        id.remove_row(0)
+    id
+export method unshift(matrix<int> id, array<int> arr, int maxItems = 0) =>
+    id.add_row(0, arr)
+    while maxItems > 0 and id.rows() > maxItems
+        id.remove_row(id.rows() - 1)
+    id
+export method pop(matrix<int> id) => id.remove_row(id.rows() - 1)
+export method shift(matrix<int> id) => id.remove_row(0)
+export method clear(matrix<float> id) =>
+    while id.rows() > 0
+        id.remove_row(0)
+    id
+export method push(matrix<float> id, array<float> arr, int maxItems = 0) =>
+    id.add_row(id.rows(), arr)
+    while maxItems > 0 and id.rows() > maxItems
+        id.remove_row(0)
+    id
+export method unshift(matrix<float> id, array<float> arr, int maxItems = 0) =>
+    id.add_row(0, arr)
+    while maxItems > 0 and id.rows() > maxItems
+        id.remove_row(id.rows() - 1)
+    id
+export method pop(matrix<float> id) => id.remove_row(id.rows() - 1)
+export method shift(matrix<float> id) => id.remove_row(0)
+export method clear(matrix<bool> id) =>
+    while id.rows() > 0
+        id.remove_row(0)
+    id
+export method push(matrix<bool> id, array<bool> arr, int maxItems = 0) =>
+    id.add_row(id.rows(), arr)
+    while maxItems > 0 and id.rows() > maxItems
+        id.remove_row(0)
+    id
+export method unshift(matrix<bool> id, array<bool> arr, int maxItems = 0) =>
+    id.add_row(0, arr)
+    while maxItems > 0 and id.rows() > maxItems
+        id.remove_row(id.rows() - 1)
+    id
+export method pop(matrix<bool> id) => id.remove_row(id.rows() - 1)
+export method shift(matrix<bool> id) => id.remove_row(0)
+export method clear(matrix<string> id) =>
+    while id.rows() > 0
+        id.remove_row(0)
+    id
+export method push(matrix<string> id, array<string> arr, int maxItems = 0) =>
+    id.add_row(id.rows(), arr)
+    while maxItems > 0 and id.rows() > maxItems
+        id.remove_row(0)
+    id
+export method unshift(matrix<string> id, array<string> arr, int maxItems = 0) =>
+    id.add_row(0, arr)
+    while maxItems > 0 and id.rows() > maxItems
+        id.remove_row(id.rows() - 1)
+    id
+export method pop(matrix<string> id) => id.remove_row(id.rows() - 1)
+export method shift(matrix<string> id) => id.remove_row(0)
+export method clear(matrix<color> id) =>
+    while id.rows() > 0
+        id.remove_row(0)
+    id
+export method push(matrix<color> id, array<color> arr, int maxItems = 0) =>
+    id.add_row(id.rows(), arr)
+    while maxItems > 0 and id.rows() > maxItems
+        id.remove_row(0)
+    id
+export method unshift(matrix<color> id, array<color> arr, int maxItems = 0) =>
+    id.add_row(0, arr)
+    while maxItems > 0 and id.rows() > maxItems
+        id.remove_row(id.rows() - 1)
+    id
+export method pop(matrix<color> id) => id.remove_row(id.rows() - 1)
+export method shift(matrix<color> id) => id.remove_row(0)
+`;
+const OWN_LIBRARIES={'HeWhoMustNotBeNamed/enhanced_ta':ENHANCED_LIBRARY,'HeWhoMustNotBeNamed/ta':ENHANCED_LIBRARY,'HeWhoMustNotBeNamed/arraymethods':LISTS_LIBRARY,'HeWhoMustNotBeNamed/_matrix':ROWS_LIBRARY,'RicardoSantos/DebugConsole':CONSOLE_LIBRARY,'TradingView/Strategy':strategyLibrary(false),'TradingView/Strategy/1':strategyLibrary(true),'TradingView/Strategy/2':strategyLibrary(true),'TradingView/Strategy/3':strategyLibrary(true),'TradingView/Strategy/4':strategyLibrary(true),
   'TradingView/RiskMetrics':RISK_LIBRARY,'jdehorty/KernelFunctions':KERNEL_LIBRARY,'jdehorty/MLExtensions':LEARNING_LIBRARY,'ZenAndTheArtOfTrading/ZenLibrary':ZEN_LIBRARY,'PineCoders/Strings':STRINGS_LIBRARY,'loxx/loxxexpandedsourcetypes':SOURCES_LIBRARY,
   'PineCoders/lower_tf':lowerLibrary(5),'PineCoders/lower_tf/1':lowerLibrary(1),'PineCoders/lower_tf/2':lowerLibrary(2),'PineCoders/lower_tf/3':lowerLibrary(3),
   'PineCoders/Time':TIME_LIBRARY,'TradingView/RelativeValue':RELATIVE_LIBRARY,'TradingView/ValueAtTime':AT_TIME_LIBRARY,'TradingView/ta':TA_LIBRARY,'TradingView/ZigZag':ZIGZAG_LIBRARY,'PineCoders/VisibleChart':VISIBLE_LIBRARY,'PineCoders/ConditionalAverages':AVERAGES_LIBRARY,'PineCoders/AllTimeHighLow':ALLTIME_LIBRARY,'PineCoders/getSeries':SERIES_LIBRARY,'TradingView/TechnicalRating':RATING_LIBRARY};
 // Libraries the member keeps as scripts of their own: 'import someone/Name/3' finds a saved source that declares library("Name").
-// sources is a list of Pine texts. What those libraries import themselves is looked up the same way.
-function savedLibraries(source,sources){
-  const byName=new Map(),out={},queue=[source];
-  for(const text of sources||[]){if(typeof text!=='string')continue;const head=/^[ \t]*library[ \t]*\([ \t\n]*(?:title[ \t]*=[ \t]*)?(["'])([^"'\n]+)\1/m.exec(text);if(head&&!byName.has(head[2]))byName.set(head[2],text);}
-  if(!byName.size)return out;
-  while(queue.length)for(const m of queue.pop().matchAll(/^\s*import\s+(\w[\w-]*\/(\w+)\/\d+)\b/gm))if(byName.has(m[2])&&!Object.hasOwn(out,m[1])&&Object.keys(out).length<16){out[m[1]]=byName.get(m[2]);queue.push(out[m[1]]);}
-  return out;
+// sources is a list of Pine texts. What those libraries import themselves is looked up the same way. shelf (assets/pine-shelf.js) holds the
+// open-source libraries the site ships, by 'author/name' in lower case: used when no saved source fits and the site has no version of its own that does.
+const IMPORT=/^\s*import\s+(([A-Za-z_][\w-]*\/([A-Za-z_]\w*))\/\d+)\b(?:[ \t]+as[ \t]+([A-Za-z_]\w*))?/gm;
+// Does the site's own version have everything the code asks of it? (names read as alias.name)
+function ownCovers(code,id,name,short,alias){
+  const own=Object.hasOwn(OWN_LIBRARIES,name)&&(OWN_LIBRARIES[id]||OWN_LIBRARIES[name]);if(!own)return false;
+  const has=new Set([...own.matchAll(/^export\s+(?:(?:method|type|enum|const\s+\w+)\s+)?([A-Za-z_]\w*)/gm)].map(m=>m[1]));
+  const bare=code.replace(/\/\/[^\n]*/g,'');
+  for(const m of bare.matchAll(new RegExp('(?<![\\w.])'+(alias||short)+'\\s*\\.\\s*([A-Za-z_]\\w*)','g')))if(!has.has(m[1]))return false;
+  return true;
 }
+function lookLibraries(source,sources,shelf){
+  const byName=new Map(),out={},missing=[],queue=[source];
+  for(const text of sources||[]){if(typeof text!=='string')continue;const head=/^[ \t]*library[ \t]*\([ \t\n]*(?:title[ \t]*=[ \t]*)?(["'])([^"'\n]+)\1/m.exec(text);if(head&&!byName.has(head[2]))byName.set(head[2],text);}
+  while(queue.length){const code=queue.pop();for(const m of code.matchAll(IMPORT)){
+    const [,id,name,short,alias]=m;if(Object.hasOwn(out,id)||Object.keys(out).length>=MOST_LIBRARIES)continue;
+    if(byName.has(short))out[id]=byName.get(short);
+    else if(ownCovers(code,id,name,short,alias))continue;
+    else {const text=shelf?.get(name.toLowerCase());if(typeof text!=='string'){missing.push(name);continue;}out[id]=text;}
+    queue.push(out[id]);
+  }}
+  return {sources:out,missing:[...new Set(missing)]};
+}
+const MOST_LIBRARIES=60;
+// Without a shelf of its own the caller gets what the page has fetched so far (PineShelf); what is still missing is asked for in the background.
+const savedLibraries=(source,sources,shelf)=>{const site=shelf?null:globalThis.PineShelf,got=lookLibraries(source,sources,shelf||site?.map);if(site&&got.missing.length)void site.want(got.missing);return got.sources;};
 function withLibraries(source,given){
-  const out={...(given||{})};
-  const own=[];
-  for(const m of source.matchAll(/^\s*import\s+((\w+\/\w+)\/\d+)\b/gm))if(typeof out[m[1]]!=='string'&&Object.hasOwn(OWN_LIBRARIES,m[2])){out[m[1]]=OWN_LIBRARIES[m[1]]||OWN_LIBRARIES[m[2]];if(!own.includes(m[2]))own.push(m[2]);}
+  const out={...(given||{})},own=[],seen=new Set(),queue=[source];
+  while(queue.length)for(const m of queue.pop().matchAll(IMPORT)){
+    const [,id,name]=m;if(seen.has(id))continue;seen.add(id);
+    if(typeof out[id]!=='string'&&Object.hasOwn(OWN_LIBRARIES,name)){out[id]=OWN_LIBRARIES[id]||OWN_LIBRARIES[name];if(!own.includes(name))own.push(name);}
+    if(typeof out[id]==='string')queue.push(out[id]);
+  }
   return {sources:out,own};
 }
 function openOptions(source,bars,baseSec,options){
   const libs=withLibraries(source,options?.librarySources),o=contract(bars,{...options,librarySources:libs.sources}),sym=o.syminfo||syminfoOf(o.market),inputs={...(o.inputs||{})};
   if(o.timeframeInputs)try{for(const spec of inputTimeframes(source)){const label=spec.title?.slice(0,40)||spec.name;if(Object.hasOwn(o.timeframeInputs,spec.name)&&!Object.hasOwn(inputs,label))inputs[label]=o.timeframeInputs[spec.name];}}catch(_){/* a script the field reader cannot follow has no fields to carry over */}
-  return {...o,ownLibrary:libs.own,inputs,syminfo:sym,timezone:o.timezone||sym.timezone,baseSec,marketOf,openScripts:true,strictChartSyntax:false,budget:o.budget||3e8};
+  return {...o,ownLibrary:libs.own,inputs,syminfo:sym,timezone:o.timezone||sym.timezone,baseSec,marketOf,openScripts:true,strictChartSyntax:false,budget:o.budget||7e8};
 }
 // The settings a script declares (input.int(…), …), read by running it on a few made-up candles; a script that stops later still lists the ones above.
 function scriptInputs(source,parser,options){
@@ -1617,9 +2031,11 @@ function runScript(source,bars,parser,baseSec,rows,options){
   const notes=result.notes||(result.notes=[]);
   if(result.strategy&&o.assumed.length)notes.push('Contract used: '+o.assumed.join(', ')+', as TradingView has for spot and CFD symbols; amounts are in '+(o.syminfo.currency||'the quote currency')+'.');
   if(o.ownLibrary.length)notes.push(o.ownLibrary.join(' and ')+(o.ownLibrary.length>1?' run':' runs')+' from this site’s own version of '+(o.ownLibrary.length>1?'those libraries':'that library')+'. To use the original, save its source from TradingView as a Pine script of its own.');
+  const shelf=[...new Set(Object.values(options?.librarySources||{}).map(text=>/\n\/\/ @shelf (\S+)$/.exec(text)?.[1]).filter(Boolean))];
+  if(shelf.length)notes.push('Open-source '+(shelf.length>1?'libraries':'library')+' used: '+shelf.join(', ')+' (their authors’ published code, Mozilla Public License 2.0). It is the newest code this site has, whatever version number the script asks for.');
   if(o.ownLibrary.includes('PineCoders/VisibleChart')||/\bchart\s*\.\s*(?:left|right)_visible_bar_time\b/.test(source))notes.push('The visible chart is read as all the candles loaded here, not the part on the screen.');
   if(o.timezone==='America/New_York'&&/\b(?:hour|minute|dayofweek|dayofmonth|session|time\s*\(|timestamp)\b/.test(source))notes.push('Hours and sessions without a timezone are read in New York time, the exchange time TradingView gives these symbols.');
   return result;
 }
-var api={prepare,requirements,savedLibraries,scriptInputs,writingFault,openRequirements,runScript,loadRequests,marketOf,syminfoOf,resolveMarket,inputTimeframes};if(typeof module==='object'&&module.exports)module.exports=api;else root.AstraeaHTF=api;
+var api={prepare,requirements,savedLibraries,lookLibraries,scriptInputs,writingFault,openRequirements,runScript,loadRequests,marketOf,syminfoOf,resolveMarket,inputTimeframes};if(typeof module==='object'&&module.exports)module.exports=api;else root.AstraeaHTF=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

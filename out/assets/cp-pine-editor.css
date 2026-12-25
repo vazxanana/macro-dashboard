@@ -1,0 +1,61 @@
+/* The X Charts Pine editor's look (25 Dec 2026, owner: "Improve the design of pine editor"): one header row, one toolbar, the code, one status bar. The panel
+   is dark in both themes, because the code colours are made for that ground; its one strong button takes the member's own colour. The long first selector
+   outranks the site's shared button and field styles (soft.css, charts-pro.css). */
+html:root:root:root:root:root:root body dialog.cp-sc.sc-ed[open]:not(#e1):not(#e2):not(#e3) {
+  --e0: #101217; --e1: #171a21; --e2: #20242d; --e3: #2a2f3a; --el: #2a2f3a; --el2: #3b4250; --i1: #eceff7; --i2: #b5bfd3; --i3: #98a3b8; --ea: color-mix(in oklab, var(--au-accent, #8ea6ff) 45%, #e9efff);
+  --au-ink-1: var(--i1); --au-ink-2: var(--i2); --au-ink-3: var(--i3); --au-line: var(--el); --au-line-strong: var(--el2); --au-well: var(--e1); --f-panel: var(--e0); --soft-glass: var(--e0); --au-loss: #ff9aab;
+  color-scheme: dark; padding: 0; overflow: clip; background: var(--e0); color: var(--i1); border: 1px solid var(--el2); box-shadow: none; backdrop-filter: none;
+  &:not(.sc-docked) { box-shadow: 0 24px 70px rgba(4, 8, 18, .5); }
+  .cp-sc-c { --au-accent: var(--ea); box-sizing: border-box; display: flex; flex-direction: column; gap: 0; height: 100%; padding: 0; container-type: inline-size; }
+  &:not(.sc-docked) .cp-sc-c { height: min(720px, calc(100dvh - 34px)); }
+  button { box-sizing: border-box; height: 30px; min-height: 0; margin: 0; padding: 0 11px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--i2); box-shadow: none; font: 550 12.5px/1 var(--cp-font); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color .12s, color .12s; }
+  button:hover { background: var(--e2); color: var(--i1); filter: none; } button:active { transform: none; background: var(--e3); } button[aria-expanded="true"] { background: var(--e3); color: var(--i1); }
+  button:focus-visible { outline: 2px solid var(--ea); outline-offset: -1px; } button:disabled { opacity: .5; cursor: default; }
+  svg { display: block; flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } [data-sc=more] svg { stroke-width: 2.6; }
+  /* the name is a title you can type in, the languages one switch */
+  .cp-sc-top { flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin: 0; padding: 9px 8px 9px 8px; border: 0; }
+  .nm { display: block; flex: 1 1 130px; min-width: 0; } .nm input { box-sizing: border-box; width: 100%; height: 32px; padding: 0 8px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--i1); font: 650 15px/1 var(--cp-font); text-overflow: ellipsis; box-shadow: none; }
+  .nm input:hover { background: var(--e1); } .nm input:focus { outline: none !important; background: var(--e1); border-color: var(--ea); box-shadow: none !important; } .nm input::placeholder { color: var(--i3); opacity: 1; }
+  .lrow { flex: none; display: flex; } .lang { display: flex; flex-wrap: nowrap; gap: 0; padding: 2px; border-radius: 8px; background: var(--e2); }
+  .lang button { height: 26px; padding: 0 9px; border: 0; border-radius: 6px; font-size: 12px; } .lang button[aria-pressed="true"]:not(#hz-a):not(#hz-b) { background: var(--e0) !important; color: var(--i1) !important; box-shadow: none !important; border: 0 !important; }
+  .x { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; }
+  .acts { position: relative; flex: none; display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 4px; margin: 0; padding: 0 12px 10px; border: 0; background: none; } .acts .gap { flex: 1; }
+  .acts .pri:not(#hz-a):not(#hz-b):not(:disabled) { background: var(--ea) !important; color: #101828 !important; border-radius: 7px !important; font-weight: 650; padding: 0 14px; margin-right: 4px; } .acts .pri:hover { filter: brightness(1.07); }
+  .acts [data-sc=save] { background: var(--e2); color: var(--i1); } .acts [data-sc=save]:hover { background: var(--e3); }
+  .acts .ic { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; }
+  .sc-more { position: absolute; z-index: 5; right: 12px; top: 34px; display: grid; min-width: 210px; padding: 5px; border: 1px solid var(--el2); border-radius: 11px; background: var(--e1); box-shadow: 0 14px 34px rgba(0, 0, 0, .5); } .sc-more button { width: 100%; height: 34px; padding: 0 10px; text-align: left; color: var(--i1); font-weight: 500; } .sc-more hr { width: auto; height: 1px; margin: 4px 6px; border: 0; background: var(--el); }
+  .code textarea { outline: none !important; box-shadow: none !important; border-radius: 0 !important; }
+  .code { position: relative; flex: 1 1 140px; min-height: 90px; border: 0; border-top: 1px solid var(--el); border-bottom: 1px solid var(--el); border-radius: 0; background: var(--e0); box-shadow: none; }
+  .code textarea { box-sizing: border-box; height: 100%; min-height: 0; padding-top: 12px; resize: none; background: transparent; border: 0; box-shadow: none; outline: none; } .code:not(.pine-syntax) textarea { color: #dde5fa; } .code textarea::placeholder { color: #8d97ab; opacity: 1; } .code textarea::-webkit-resizer { display: none; }
+  .gut { padding-top: 12px; background: var(--e0); border: 0; border-radius: 0; color: #7f8aa0; } .gut .bad { color: #ff9aab; }
+  .cp-sc-top { position: relative; } .cp-sc-top .ic { flex: none; display: grid; place-items: center; width: 28px; padding: 0; margin-left: -4px; }
+  .sc-files { position: absolute; z-index: 6; left: 8px; top: 44px; box-sizing: border-box; width: min(340px, calc(100% - 16px)); max-height: min(380px, 60vh); padding: 5px; overflow: auto; border: 1px solid var(--el2); border-radius: 11px; background: var(--e1); box-shadow: 0 14px 34px rgba(0, 0, 0, .5); }
+  .sc-files button { display: block; width: 100%; height: auto; min-height: 34px; padding: 7px 10px; text-align: left; color: var(--i1); font-weight: 500; line-height: 1.35; } .sc-files button[aria-current] { background: var(--e3); } .sc-files :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; } .sc-files b { font-weight: 600; } .sc-files small { font-size: 12px; font-weight: 500; color: var(--i3); } .sc-files p { margin: 6px 10px; color: var(--i3); font: 500 12px/1.4 var(--cp-font); } .sc-files hr { height: 1px; margin: 4px 6px; border: 0; background: var(--el); }
+  /* what opens under the code */
+  :is(.sc-history, .sc-console, .sc-publish, .how) { flex: none; box-sizing: border-box; max-height: 42%; margin: 0; padding: 10px 14px; overflow: auto; border: 0; border-bottom: 1px solid var(--el); border-radius: 0; background: var(--e1); color: var(--i2); font: 500 12.5px/1.5 var(--cp-font); overflow-wrap: anywhere; } .how { display: block; } [hidden] { display: none !important; }
+  :is(.sc-history h4, .sc-console strong, .sc-publish strong) { color: var(--i1); font-weight: 650; } .sc-history li { border-color: var(--el); } .sc-history li > span { color: var(--i1); } .sc-history :is(p, small) { color: var(--i3); }
+  :is(.sc-history, .sc-console, .sc-publish, .pine-kept, .msg) button { height: 28px; background: var(--e3); color: var(--i1); font-size: 12px; } :is(.sc-history, .sc-console, .sc-publish, .pine-kept, .msg) button:hover:not(:disabled) { background: var(--el2); }
+  :is(.sc-publish .pri, .pine-kept button:first-of-type):not(#hz-a):not(#hz-b) { background: var(--ea) !important; color: #101828 !important; }
+  .sc-publish :is(input:not([type=checkbox]), select) { background: var(--e0); border: 1px solid var(--el2); color: var(--i1); }
+  .pine-kept { flex: none; margin: 0; padding: 8px 12px; border: 0; border-top: 1px solid var(--el); border-radius: 0; background: var(--e1); color: var(--i1); }
+  .msg { flex: none; min-height: 0; max-height: 24%; margin: 0; padding: 8px 14px; overflow: auto; border-bottom: 1px solid var(--el); color: var(--i2); font: 500 12.5px/1.45 var(--cp-font); } .msg:empty { display: none; } .msg.bad { color: #ff9aab; }
+  .sc-status { flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 5px 12px 5px 6px; color: var(--i3); font: 500 12px/1.3 var(--cp-font); } .sc-status button { height: 26px; padding: 0 9px; font-size: 12px; } .sc-status [data-sc-cursor] { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  [data-sc-state] { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; } [data-sc-state]::before { content: ""; width: 7px; height: 7px; border: 1.5px solid var(--i3); box-sizing: border-box; border-radius: 50%; } [data-sc-state][data-state=dirty] { color: #f2c98a; } [data-sc-state][data-state=dirty]::before { border: 0; background: #f2c98a; } [data-sc-state][data-state=saved]::before { border: 0; background: #7fcfa4; }
+  @container (max-width: 455px) { .acts .ic span { display: none; } }
+  @container (max-width: 400px) { .acts { gap: 2px; } .acts > button { padding: 0 9px; } .acts .pri:not(#hz-a):not(#hz-b):not(:disabled) { padding: 0 11px; margin-right: 2px; } .acts .ic { padding: 0 7px; } .cp-sc-top { flex-wrap: wrap; } .nm { order: 0; } .x { order: 1; } .lrow { order: 2; flex: 1 0 100%; } .lang { flex: 1; } .lang button { flex: 1; } }
+}
+/* a phone, or any touch screen: 44 px targets, the actions within the thumb's reach at the foot, their menu opening upwards */
+@media (pointer: coarse), (max-width: 700px) {
+  html:root:root:root:root:root:root body dialog.cp-sc.sc-ed[open]:not(#e1):not(#e2):not(#e3):not(#e4) {
+    button, .nm input, .x { height: 44px; min-height: 44px; } .x, .acts .ic, .cp-sc-top .ic { min-width: 44px; justify-content: center; } .sc-files { top: 56px; } .nm input { font-size: 16px; } .lang button { height: 40px; min-height: 40px; }
+    .acts { order: 9; position: relative; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); border-top: 1px solid var(--el); } .acts > button { flex: none; } .sc-more { top: auto; bottom: calc(100% - 4px); }
+  }
+}
+@media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
+  html:root:root:root:root:root:root body dialog.cp-sc.sc-ed[open]:not(#e1):not(#e2):not(#e3):not(#e4) { border: 0; .cp-sc-c { height: 100%; padding: env(safe-area-inset-top) 0 0; } }
+}
+@media (max-height: 500px) and (pointer: coarse) {
+  html:root:root:root:root:root:root body dialog.cp-sc.sc-ed[open]:not(#e1):not(#e2):not(#e3):not(#e4) { .cp-sc-top { padding: 4px 8px; } .acts { padding: 4px 12px; } .sc-status { display: none; } }
+}
+/* upright, X Charts draws a 760 px page on a phone (--pz: how much smaller than real size): the editor is the whole screen at real size, above the keyboard */
+html[data-pup]:root:root:root:root:root:root body.cp dialog.cp-sc.sc-ed[open]:not(#e1):not(#e2):not(#e3):not(#e4) { zoom: var(--pz, 1.95); inset: 0; top: calc(var(--cp-vvt, 0px) / var(--pz, 1.95)); bottom: auto; width: auto; max-width: none; height: calc(var(--cp-vvh, 100dvh) / var(--pz, 1.95)); max-height: none; margin: 0; border: 0; border-radius: 0; .cp-sc-c { height: 100%; } }

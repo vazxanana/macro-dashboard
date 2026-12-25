@@ -813,7 +813,7 @@ html:root:root:root:root:root:root:root:root:root:root:root body #cp-csw .tabs >
 .cp-pop.alp:not(#cpk) { min-width: 380px; } .alp ul.al { display: grid; gap: 8px; margin: 4px 0 10px !important; }
 .alp ul.al li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--au-line); border-radius: 14px; background: color-mix(in srgb, var(--au-ink-1, #111) 2.5%, var(--au-solid, var(--au-surface-solid, #fff))); box-shadow: 0 1px 2px color-mix(in srgb, #000 5%, transparent); }
 .alp ul.al li.off { opacity: .62; }
-.alp .sal { margin: 4px 0 10px; padding: 8px 12px 10px; border: 1px solid var(--au-line); border-radius: 14px; min-width: 0; } .alp .sal legend { padding: 0 4px; font-size: 13px; font-weight: 650; } .alp .sal .snd { margin: 0; min-height: 30px; } .alp .sal .snd span { overflow-wrap: anywhere; } .alp span.go { cursor: default; } @media (pointer: coarse) { .alp .sal .snd { min-height: 44px; } }
+.alp .sal { margin: 4px 0 10px; padding: 8px 12px 10px; border: 1px solid var(--au-line); border-radius: 14px; min-width: 0; } .alp .sal legend { padding: 0 4px; font-size: 13px; font-weight: 650; } .alp .sal .snd { margin: 0; min-height: 30px; } .alp .sal .snd span { overflow-wrap: anywhere; } .alp .sal .far { padding-block: 9px; } .alp .sal .far small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.4; opacity: .8; } .alp span.go { cursor: default; } @media (pointer: coarse) { .alp .sal .snd { min-height: 44px; } }
 .alp ul.al .go { display: grid; gap: 2px; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--au-ink-1); text-align: left; cursor: pointer; font: inherit; } .alp ul.al .go b { font-size: 14px; font-weight: 650; } .alp ul.al .go span { font-size: 12.5px; color: var(--au-ink-3); font-variant-numeric: tabular-nums; }
 .alp ul.al em { font-style: normal; font: 600 12px var(--cp-font); padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--buy, #26a269) 16%, transparent); color: var(--buy, #26a269); } .alp ul.al li.off em { background: color-mix(in srgb, var(--au-ink-1, #111) 9%, transparent); color: var(--au-ink-3); }
 .alp ul.al .tg, .alp ul.al .rm { height: 30px; padding: 0 11px; border: 1px solid var(--f-bd, var(--au-line)); border-radius: 9px; background: var(--f-bg, transparent); color: var(--au-ink-1); font: 600 12px var(--cp-font); cursor: pointer; } .alp ul.al .rm { width: 30px; padding: 0; font-size: 16px; } .alp ul.al .tg:hover, .alp ul.al .rm:hover { background: color-mix(in srgb, var(--au-ink-1, #111) 8%, transparent); }
@@ -1276,11 +1276,6 @@ html:root:not([data-theme="dark"]) body.cp .ms-favbar .fav-glide { background:#f
 .cp-sc .sc-publish input:not([type=checkbox]) { box-sizing: border-box; width: 100%; color: #edf0f7; background: #191c24; }
 .cp-sc .sc-status { display: flex; justify-content: space-between; gap: 6px; color: var(--au-ink-2); font: 12px/1.35 ui-monospace, monospace; }
 .cp-sc.sc-public-view pre { background: #171922; color: #e6e9f2; border-radius: 8px; margin: 0; padding: 15px; overflow: auto; max-height: 60vh; }
-.cp-sc .sc-mobile-add { display: none; }
-@media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
-  .cp-sc .sc-top-actions :is([data-sc=add], [data-sc=publish]) { display: none; }
-  .cp-sc .sc-mobile-add { display: block; }
-}
 @media (min-width: 1000px) and (pointer: fine) {
   body.cp .cp-app:has(> .sc-docked[open]) > .cp-wl { display: none; }
   body.cp .cp-app > dialog.cp-sc.sc-docked[open] {
@@ -1855,6 +1850,10 @@ html:root[data-pup] body.cp .ms-favbar { --fav-size: 76px; } html:root[data-pup]
 html[data-pup] .cp-tip { font-size: 21px; }
 html[data-pup] .cp-grid:not([data-n="1"]) .cp-ch :is(.cp-cd, .cp-solo span) { display: none; } html[data-pup] #ms-dset .ret-fib-level { grid-template-columns: 22px minmax(0, 1fr) 44px; }
 html[data-pup][data-pview="full"] body.cp #aureumCompanion { left: calc(var(--pz, 1.95) * .88 * 46px + 14px); } html[data-pup][data-pview="full"] body.cp #aureumCompanion:not([style*="bottom"]) { bottom: 124px; }
+/* a script that stopped on this chart (25 Dec 2026): the reason beside its name, a press opens the code */
+html:root body.cp .cp-il .bad { flex: none; min-height: 24px; padding: 0 8px; border: 0; border-radius: 6px; background: color-mix(in srgb, #d3383f 16%, var(--au-bg)); color: color-mix(in oklab, #d3383f 60%, var(--au-ink-1)); font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap; cursor: pointer; }
+html:root body.cp .cp-il .bad:hover { background: color-mix(in srgb, #d3383f 26%, var(--au-bg)); }
+@media (pointer: coarse) { html:root body.cp .cp-il .bad { min-height: 32px; } }
 html[data-pup] .cp-msg.mcard { zoom: var(--pk); }
 html[data-pup] .cp-x .nf { zoom: var(--pk); height: 26px; min-width: 28px; }
 

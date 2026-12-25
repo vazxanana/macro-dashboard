@@ -307,7 +307,7 @@ assert.equal(await q('#aureumCompanion').count(),0);
  }
 await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await tool('pineLab');
- await q('#pineStrategy').click();
+ await q('#pineMore').click();await q('#pineStrategy').click();
  const quickSource=await q('#pineSource').inputValue();
  page.once('dialog',d=>d.accept('Shared Pine '+width));
  await q('#pineQuickSave').click();
@@ -320,7 +320,7 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  assert.equal(await q('#pineSource').isVisible(),true);
  await q('#pineRun').click();
  await q('#pineInfo').filter({hasText:/closed executions?/}).waitFor();
- await q('#pineRSI').click();await q('#pineRun').click();
+ await q('#pineMore').click();await q('#pineRSI').click();await q('#pineRun').click();
  await q('#pineInfo').filter({hasText:'strategy results unchanged'}).waitFor();
  assert.match(await q('#pinePlots').innerText(),/RSI/);
  await tool('ideaPanel');await q('#idea').fill('make a indicator that mark up break of structure on pine');await q('#draft').click();

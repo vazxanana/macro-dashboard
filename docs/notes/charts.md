@@ -1887,7 +1887,7 @@ A member's list, passed on by the owner. All of it is in `assets/charts-pro.js` 
   device's own are kept as the layout "This device, <date>". A phone keeps its own number of charts. Known limit: a drawing changed on
   two devices before either has seen the other stays twice.
 - **Another member on the same browser**: the first member's charts are put aside (`cp-was-<account>`) and never sent to the other account.
-- **Own scripts stay on the device** (the script editor promises it); they are not in the account copy nor in a link.
+- **Own scripts stay on the device** (the script editor promises it; since 25 Dec 2026 but for one the member lets the site watch, "Pine: more published scripts run", part 13); they are not in the account copy nor in a link.
 - **Saved layouts** (toolbar "Layouts", up to 20): markets, timeframes, indicators, colours, sync; drawings belong to the market.
 - **Links** (`/pro?v=<token>`, Tools and the phone's More list): a stored copy of one view, readable by anyone with the link, at most 30 a
   member, deletable. No member name, account, risk or lot size, alert or own script in it. The reader's own charts are neither shown nor
@@ -2347,6 +2347,115 @@ Checked by `tests/pine-script-alerts.test.cjs` and `scripts/audit/charts-pro-scr
   settings or a library is left to the real run. Checked on about 2,780 scripts: no false alarm, 0.6 ms in the middle, 0.3 s at most.
 - **Code keys**: Enter keeps the indent and opens a block after `if`, `for`, `=>` and the like; Ctrl+/ comments lines in and out; Tab and Shift+Tab move selected lines.
 Browser check: `scripts/audit/pine-help.cjs`.
+
+**Part 13: a script's alerts with the page closed** (25 Dec 2026, owner: "Keep improving Pine"). Tools → Alerts on X Charts has a second switch under each script's choices: "Also with this page closed".
+- **The copy**: own scripts stay on the device, so nothing is sent until the member switches this on for one script, market and timeframe; the switch says that the site keeps a private copy of the script,
+  its settings and the libraries it imports. Switched off, or removed from the list "Watched with this page closed", the copy is deleted. A changed script, setting or choice is sent again while the page is open on that chart.
+- **The run** (`api/_script-alerts.js`, table `push_scripts`, called by `api/push.js` `runScripts` on the one-minute timer after everyone's price alerts): once a candle has closed, on the newest 1,500 candles,
+  with the chart's own engine and the same reading of what is new (`assets/cp-script-alerts.js` `of`, `events`). Conditions and `alert()` are read on closed candles; an order filled at the open is told at that open. `request.security` reads the site's own candles.
+- **Limits**: 5 scripts a member, 8 runs a minute for the site, 5-minute candles and up, a step budget (the engine counts steps; a Worker's clock stands still while it works). Five failures in a row switch a script off and tell its member.
+  Only members with a device that takes notifications are worked for. A strategy that depends on more than 1,500 candles can differ from the chart. It never places an order.
+- Not watched by the site: a script on another source than the close, on a higher timeframe of its own, 1-minute and custom timeframes. Tests: `tests/push-scripts.test.mjs`; audit `scripts/audit/charts-pro-scripts-closed.cjs`.
+
+**Part 14: find and replace, and code colours on Astraea** (25 Dec 2026, owner: "keep improving"), for both Pine editors (`assets/pine-help.js`, `assets/cp-pine-syntax.js`).
+- **Find**: Ctrl+F or the Find button; Enter and Shift+Enter (or F3) go to the next and the previous place, which is marked in the code. "Aa" matches capital letters, "Whole word" skips `my_len` for `len`.
+- **Replace**: Ctrl+H; one place or all. One Ctrl+Z takes "Replace all" back. F2 on a name opens it ready to be renamed (capital letters and whole words on). Names inside text and comments are changed too.
+- **Colours on Astraea**: as in X Charts, on a dark ground in every look, up to 20,000 characters (longer code stays plain). Its looks colour every field with `!important`, so `sync(…, place)` clears the field's own ink inline.
+- Checks: `tests/pine-help.test.cjs`, audit `scripts/audit/pine-help.cjs` (both editors).
+
+**Part 15: a script is not lost** (25 Dec 2026, owner: "Keep improving"). `assets/pine-keep.js`, on this device only (IndexedDB `aureum-pine`, apart for each member; nothing is sent).
+- **Unsaved code**: a reload used to lose it in both editors. It is kept while typing (600 ms after the last key) and offered at the next opening: "Bring it back" or "Discard". On Astraea also when an example, a file or a library script took its place.
+- **History** in the X Charts editor: the last 20 saves of each script with the lines added and removed against the editor; "Bring back" is an unsaved change until Save. Deleted scripts stay there 30 days ("Delete for good" removes them at once). At most 200 versions a member.
+- A script deleted in X Charts is also taken off the site's watch list with its copy there (part 13).
+- Checks: `tests/pine-keep.test.cjs`, audit `scripts/audit/pine-keep.cjs`.
+
+**Part 16: the editor's look** (25 Dec 2026, owner: "Improve the design of pine editor"). `assets/cp-pine-editor.css` (loaded last; the dialog carries `sc-ed`) holds the whole look of the X Charts editor.
+- One header row (the script's name, the language switch, close), one toolbar (Add to chart in the member's colour, Save, Check, Find, History, More), the code, one status bar (Console, saved or not, the caret). The examples, open / download, the account library and publishing are in the More menu. "Save source only" did the same as Save and is gone.
+- Dark in both themes at every width, so the code colours show on a phone too. A phone has the actions at the foot, 44 px, at real size on the 760 px page (`data-pup`).
+- The Indicators button closes its list when pressed again (it opened it anew, over the editor's toolbar).
+- `data-sc` names are unchanged; `[data-sc=console]` holds text only (its label is rewritten).
+
+**Part 17: scripts from the editor, and marks in the code** (25 Dec 2026, owner: "Keep improving Pine").
+- **My scripts** (the arrow beside the name, X Charts): open another saved script, start a new one, make a copy. Before, that went through the Indicators list. Unsaved code of the script left is kept (part 15) and offered when it is opened again.
+- **Marks** in both editors (`assets/pine-help.js` `marks`, `pair`): the first mistake is underlined where it stands, the caret's line is tinted, and the bracket at the caret shows its partner, in red when it has none. Brackets in text and comments do not count.
+- Checks: `tests/pine-help.test.cjs`, `scripts/audit/pine-keep.cjs`.
+
+**Part 18: Save and the chart** (25 Dec 2026, owner: "Keep improving Pine"). Save on a script that is on the chart did not tell the chart, and a mistake in the saved code made its lines vanish.
+- The code is checked on Save (the caret stays where it is). It runs: the chart is updated at once. It stops: the code is saved all the same, and the chart goes on with the last version that ran (`ran` on the stored script, up to 200,000 characters;
+  `CPS.drawn(id)` is what the chart and the copy for closed-page alerts use, `CPS.get(id)` is the saved code). A save that runs drops `ran`.
+- The main button reads "Update chart" for a script that is on the chart. Python: part 19. Check: `scripts/audit/pine-keep.cjs`.
+
+**Part 19: a script that stops says so on the chart** (25 Dec 2026, owner: "Keep improving Pine"). A script that stopped on a chart (another market, a longer history) lost its lines without a word; one with its own pane vanished, name and all.
+- `CPS.calc` returns an empty list with `error`; `inds` gives such a script a row on the price with `bad`, and the legend draws a red "Stopped, line 4" button (the reason in its title). A press opens the code, marks the line and says why. No line is
+  marked while the chart draws an older version (part 18), because the numbers belong to that version.
+- **Python on Save**: saved at once with the last version kept in `ran`; that one is dropped when the new code has run. When Python itself did not start, the code is not blamed. Check: `scripts/audit/pine-keep.cjs`.
+
+**Part 20: Astraea's editor in the same look** (25 Dec 2026, owner: "Keep improving Pine"). The actions stood above and below the code, and Run was off the screen on a laptop.
+- One frame (`.editor-shell.pe`, `assets/astraea-pine-editor.css`, loaded last): a toolbar (Run Pine, Save, Library, Find, Go to line, a menu with the examples and files), the code, and a status bar (lines, caret, messages). Dark in every look of the page.
+  All ids are unchanged; the examples, Open a file and Download are inside `#pineMenu` (press `#pineMore` first). The long introduction is folded in part.
+- Checks: `scripts/audit/pine-keep.cjs` (the menu by keyboard, the caret), `astraea-long-editor.cjs`.
+
+**Part 21: one set of scripts for both editors** (25 Dec 2026, owner: "Keep improving Pine").
+- Astraea's menu lists the Pine scripts saved in X Charts (same browser, same member: localStorage `ms-scripts-<member>`), opens one, and saves back under it or as a new one (`PineKeep.shelf`, `shelve`; the replaced code is kept as a version).
+  X Charts' More menu has "Test in Astraea" for the accounts that may open it (`hand` / `take`: read once, same member, two minutes; `/tester#pine-from-charts`).
+- Two faults: with two tabs open, a save in one put its old list back over the other's (now the list is read anew on `storage`); a script that was only saved went on the price when shown from the list (`CPS.paneOf` asks the script).
+
+**Part 22: what stops real scripts most often** (25 Dec 2026, owner: "find out the most missing stuff for the pine editor, to avoid
+errors when reading a indicator or strategy"). 7,075 published scripts from a public, openly licensed collection were run through the
+engine on this machine (none of them is in the repository). Before: 5,823 ran, 1,252 stopped. The ranking, by scripts stopped: a
+library whose source is not here 619; `type` used as a name 109; a list read outside its end 88; too slow 33; `for int i` 24; a
+number as the entry direction 19; `time()` with "W" or a loose session about 40; lower-timeframe tuples 15; `financial()` 14.
+- **The worst one was silent**: a line such as `//*****` counted as the start of a block to skip, so the rest of the script was
+  passed over and the script "ran" with nothing drawn. 136 of the scripts have such a line. A `/*` after `//` is now plain comment text.
+- **Now accepted** (open mode, as TradingView does): the names and loops above; `+1 =>` and branches ending in a comma; methods on a
+  literal, a colour, na or another library's type, and a method of a built-in's name that calls that built-in; `[a, b] = f()` as a
+  function's last line; numbers for a bool and fractions for an int in calls; loose sessions (spaces, 2400, days alone), free text gives
+  na and a note; lengths of 0 or na read na and long ones wait for candles; long option lists; fee and size types as text; a capital
+  of 0 becomes 10,000 with a note; version 4 `financial()` / `earnings()` are na and named.
+- **Symbols**: the crypto candles name themselves `KRAKEN:BTCUSD` (they are Kraken's); a bare name in a symbol input splits at ":"
+  into nothing and the name, because the exchange is not known.
+- **The site's own libraries** gained `regime_filter` (MLExtensions), `leftBarIndex` / `rightBarIndex` (VisibleChart) and
+  `totalForTimeWhen` (ConditionalAverages), written from their descriptions.
+- **After**: 6,267 of the 7,075 run (82 % before, 89 % now), and 43 that ran but drew nothing now draw. With the sources of the open
+  libraries they import it would be 6,603 (93 %). Of the 5,823 that ran before, five no longer finish: four take longer than the
+  12-second limit of the check (two of them were already at 9.7 s, one was silently empty) and one now reaches its own stop message.
+- **Left**: scripts that import a library nobody added (still the main cause), scripts that stop themselves (wrong timeframe or
+  market), text cut off or damaged in the collection. Tests: `tests/pine-real-scripts.test.cjs`.
+
+**Part 23: the open-source libraries, and what else stopped real scripts** (25 Dec 2026, owner: "Add the libraries", then "keep doing the
+same till reach 99.9%"; owner decision 77). Measured again on the 7,075 published scripts of part 22.
+- **Libraries**: `pine-lib/` holds 631 libraries under the Mozilla Public License 2.0, unchanged (never edit them; `pine-lib/README.md`).
+  `assets/pine-shelf.js` (`PineShelf`) fetches the list once and a library only when a script imports it; the Check, Save, the chart, the
+  tester and Astraea wait for it. The result names the libraries used. A script watched by the site may carry 400,000 characters of
+  libraries, 40 of them.
+- **Our own versions** of four libraries nobody put in the collection, written from what scripts pass to them and read back
+  (`enhanced_ta` with `ta`, `arraymethods`, `_matrix`, the first `DebugConsole`): their finer rules, such as the sticky bands, may differ.
+- **Now accepted** (open mode): text over several lines, long names, `method` and `switch` as names, several imports on a line, `for var`,
+  `? :` over lines, a library's own top-level values inside its functions, a function and a method of one name, a method on a typed na, a
+  script's own `push` beside the built-in one, `pvi` / `nvi` in version 4.
+- **Faster**: plain calls, name look-up, arithmetic and `break` / `continue` cost less; `BUDGET` is unchanged.
+- **Result**: 6,732 of the 7,075 run on an hourly crypto chart (95.2 %; 89 % after part 22, 82 % before it), and 71 more run on the chart they
+  ask for, mostly daily (6,803, 96.2 %). Of the 343 that stop on the hourly chart, 126 miss a library, 56 are too slow for the check's
+  12 seconds, 71 want another chart and 90 stop for reasons of their own.
+- **Left**: libraries whose source is not in the collection, scripts that stop themselves (they want a daily chart, another market, a typed
+  'agree', open interest), scripts too slow for a page, and scripts written for an older version of a library. 99.9 % on one chart is
+  therefore out of reach; a script never gets made-up data to get past its own stop.
+- Tests: `tests/pine-shelf.test.cjs`; browser: `scripts/audit/pine-shelf.cjs`.
+
+**Part 24: a faster engine** (25 Dec 2026, owner: "Build faster engine"). Same results, two to six times faster on heavy scripts.
+- **How**: in open mode (the editors) the engine prepares each part of the script once, at its first use, as a small function that knows
+  where its names live (`readyName`, `readyBin`, `readyCall`, `readyStep` … in `assets/ms-script.js`), in place of looking everything up on
+  each bar. No code is ever generated or evaluated. What it does not know goes by the full walk (`walk`, `step1`, `call`), which strict mode
+  and scripts that rerun inside a bar still use throughout. A run for `request.security` copies the script's tree instead of reading the
+  text again; adding or removing a matrix row no longer rebuilds the matrix; table cells of such a run are worked out, not built.
+- **Checked**: all 7,075 real scripts through the old and the new engine, every plot, drawing, trade, note and error compared. The only
+  different result is a fault of the old one: inside a library a maths function worked its first input out twice, so
+  `math.max(ta.change(x), 0)` was always zero there. A script that stops for its own reasons stops with the same words.
+- **Step limit**: `budget` in open mode is 700 million steps (was 300), because a step costs less. A script that never ends is still stopped.
+- **Result**: 34 of the 56 scripts that were too slow now finish within the check's 12 seconds: 6,766 of 7,075 on an hourly crypto chart
+  (95.6 %), 6,837 on the chart each asks for (96.6 %). The other 22 do far more work a bar than a page should wait for.
+- Tests: `tests/pine-quick-steps.test.cjs` runs scripts both ways (`plainWalk`) and wants the same answer. **A change to a rule of the
+  language has to be made in the quick step and in the full walk**, with a line in that test.
 
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
