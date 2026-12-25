@@ -1,5 +1,5 @@
 {
- "at": "2026-12-25T07:42:56.584Z",
+ "at": "2026-12-25T08:16:28.316Z",
  "markets": {
   "nq": {
    "label": "Nasdaq 100",
@@ -61,6 +61,26 @@
     "spread": 423.12
    }
   },
+  "rty": {
+   "label": "Russell 2000",
+   "short": "RTY",
+   "src": "cnbc @TFS.1",
+   "price": 2720.4,
+   "at": 1798135200,
+   "lastSignal": {
+    "side": "sell",
+    "at": 1798113600,
+    "entry": 2714.3,
+    "grade": "A"
+   },
+   "pdh": 2728.2,
+   "pdl": 2706.7,
+   "open": 0,
+   "d1Roll": {
+    "day": "2026-12-14",
+    "spread": 22.4986
+   }
+  },
   "gc": {
    "label": "Gold",
    "short": "GC",
@@ -79,9 +99,7 @@
    "d1Roll": null
   }
  },
- "errors": {
-  "rty": "Yahoo RTY=F 60m unreachable"
- },
+ "errors": {},
  "model": {
   "piv": 3,
   "look": 96,
