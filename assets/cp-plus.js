@@ -184,11 +184,8 @@
   }
   // ---- "Why did it move?" (25 Dec 2026): one candle, and what was published around it (api/ai-tools.js). A link in time, never called the cause ----
   function pickWhy() {
-    const c = H.act(); if (H.guest) return; H.note('Tap the candle you want explained. Esc stops.'); let from = null;
-    const down = (e) => { from = [e.clientX, e.clientY]; }, stop = () => { c.host.removeEventListener('pointerdown', down, true); c.host.removeEventListener('click', hit, true); c.xPick = null; };
-    const hit = (e) => { if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 6) return; const B = H.shown(c), i = c.chart.timeScale().coordinateToLogical(e.clientX - c.host.getBoundingClientRect().left), b = i == null ? null : B[Math.round(i)]; if (!b) return;
-      const x = e.clientX, y = e.clientY; stop(); setTimeout(() => showWhy(c, B, Math.round(i), x, y), 0); };
-    if (c.xPick) c.xPick(); c.xPick = stop; c.host.addEventListener('pointerdown', down, true); c.host.addEventListener('click', hit, true);
+    const c = H.act(); if (H.guest) return; H.note('Tap the candle you want explained.' + (matchMedia('(hover: hover)').matches ? ' Esc stops.' : ''));
+    const stop = tapOn(c, (i, B, x, y) => { stop(); setTimeout(() => showWhy(c, B, i, x, y), 80); });
   }
   async function showWhy(c, B, i, x, y) {
     const b = B[i], k = H.S.cells[c.i].k, sec = H.tfOf(c).sec, to = b.time + sec, pct = 100 * (b.close / b.open - 1), prev = B.slice(Math.max(0, i - 50), i).map((q) => q.high - q.low), usual = prev.length >= 20 ? prev.reduce((a, v) => a + v, 0) / prev.length : 0, size = usual ? (b.high - b.low) / usual : null;
@@ -199,15 +196,19 @@
     else if (c.replay && to > nowOf(c)) html = '<p role="status">That candle has not closed in the replay yet.</p>';
     else { let j = null; try { const r = await fetch('/api/ai-tools', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: 'why', k, label: H.C.labelOf(k), from: b.time, to, pct }), signal: AbortSignal.timeout(60000) }); j = await r.json().catch(() => null); if (!r.ok) j = { error: j && j.error }; } catch (e) { j = null; }
       const L = (j && j.items) || [];
-      html = !j || j.error ? `<p role="status">${esc((j && j.error) || 'That could not be read just now. Try again in a minute.')}</p>` : `${j.text ? `<div class="cx-v" role="status"><b>What may have moved it</b><span>${esc(j.text)}</span></div>` : ''}${L.length ? `<h4>What came out around it</h4><ul class="cx-wl">${L.map((q, n) => `<li${(j.picks || []).includes(n + 1) ? ' class="on"' : ''}><time>${when(q.t, c).slice(-5)}</time> ${q.url ? `<a href="${esc(q.url)}" target="_blank" rel="noopener noreferrer">${esc(q.text)}</a>` : esc(q.text)} <small>${q.kind === 'release' ? 'Release' : esc(q.src || 'Headline')}</small></li>`).join('')}</ul>` : '<p role="status">No release or headline on file around this candle.</p>'}${j.covered === false ? '<p class="cx-w">Headlines are kept for three days, so for this candle only the dated releases could be checked.</p>' : ''}<p class="cx-f">Things that happened at the same time. That does not prove a cause.</p>`; }
+      html = !j || j.error ? `<p role="status">${esc((j && j.error) || 'That could not be read just now. Try again in a minute.')}</p>` : `${j.text ? `<div class="cx-v" role="status"><b>What may have moved it</b><span>${esc(j.text)}</span></div>` : ''}${L.length ? `<h4>What came out around it</h4><ul class="cx-wl">${L.map((q, n) => `<li${(j.picks || []).includes(n + 1) ? ' class="on"' : ''}><time>${when(q.t, c).slice(-5)}</time> ${q.url ? `<a href="${esc(q.url)}" target="_blank" rel="noopener noreferrer">${esc(q.text)}</a>` : esc(q.text)} <small>${q.kind === 'release' ? 'Release' : esc(q.src || 'Headline')}</small></li>`).join('')}</ul>` : '<p role="status">No release or headline on file around this candle.</p>'}${j.covered === false ? '<p class="cx-w">Headlines are kept for three days, so for this candle only the dated releases could be checked.</p>' : ''}${L.length ? '<p class="cx-f">Things that happened at the same time. That does not prove a cause.</p>' : ''}`; }
     if (pop.hidden || !pop.classList.contains('cx-why')) return; pop.innerHTML = head + html; H.placePop();
   }
   // two candles chosen on the chart. The page's own clicks are read: the chart library drops a second click made within half a second
+  // a tap on a candle: pointerup, not click, because the chart swallows a finger's click (25 Dec 2026)
+  function tapOn(c, fn) {
+    let from = null; const down = (e) => { from = e.isPrimary === false ? null : [e.clientX, e.clientY, Date.now()]; };
+    const up = (e) => { const f = from; from = null; if (!f || e.button > 0 || Date.now() - f[2] > 700 || Math.hypot(e.clientX - f[0], e.clientY - f[1]) > 8) return; const B = H.shown(c), i = c.chart.timeScale().coordinateToLogical(e.clientX - c.host.getBoundingClientRect().left); if (i == null || !B[Math.round(i)]) return; fn(Math.round(i), B, e.clientX, e.clientY); };
+    const stop = () => { c.host.removeEventListener('pointerdown', down, true); c.host.removeEventListener('pointerup', up, true); c.xPick = null; };
+    if (c.xPick) c.xPick(); c.xPick = stop; c.host.addEventListener('pointerdown', down, true); c.host.addEventListener('pointerup', up, true); return stop;
+  }
   function pickTwo(c, done) {
-    const T = []; let from = null; const down = (e) => { from = [e.clientX, e.clientY]; }, stop = () => { c.host.removeEventListener('pointerdown', down, true); c.host.removeEventListener('click', hit, true); c.xPick = null; };
-    const hit = (e) => { if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 6) return; const B = H.shown(c), i = c.chart.timeScale().coordinateToLogical(e.clientX - c.host.getBoundingClientRect().left); if (i == null || !B[Math.round(i)]) return; const t = B[Math.round(i)].time; if (t === T[0]) return;
-      T.push(t); if (T.length < 2) { H.note('Now its last candle.'); return; } stop(); T.sort((x, y) => x - y); setTimeout(() => done(T), 0); };
-    if (c.xPick) c.xPick(); c.xPick = stop; c.host.addEventListener('pointerdown', down, true); c.host.addEventListener('click', hit, true);
+    const T = [], stop = tapOn(c, (i, B) => { const t = B[i].time; if (t === T[0]) return; T.push(t); if (T.length < 2) { H.note('Now its last candle.'); return; } stop(); T.sort((x, y) => x - y); setTimeout(() => done(T), 80); });
   }
   // ---- the walk-forward check: the tester's own worker, so the page stays smooth ----
   function walk(bars, spec) {

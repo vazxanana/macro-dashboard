@@ -88,7 +88,7 @@ export const CRONS = { '*/10 * * * *': '/api/edge-analyst?job=scan' };
 // The watchdog kick (18 Nov 2026, items 15 and 31): when the council or the ICT desk is stale, start watchdog.yml, so the
 // "council stopped" alert no longer waits for GitHub's own timer. First in the chain: it is quick and it matters most.
 // The daily-report notice (19 Nov 2026): posts the day's notice once the 06:30 London reports are in (api/daily.js: the AI summary, the bell notice and the email).
-export const CHAINED = { '*/10 * * * *': ['/api/status?job=watchdog', '/api/daily?job=daily', '/api/notify?job=announce', '/api/trade-review?job=review', '/api/ai-tools?job=quality'] };
+export const CHAINED = { '*/10 * * * *': ['/api/status?job=watchdog', '/api/daily?job=daily', '/api/notify?job=announce', '/api/ai-tools?job=quality', '/api/trade-review?job=review'] };
 
 // Sign-up emails (17 Nov 2026): the handler cannot import the Worker's socket module (Node tests load api/), so it is handed in
 // here; the Email Service binding (env.EMAIL, a `send_email` binding) lives on the Worker's env, not process.env, and is handed

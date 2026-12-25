@@ -59,7 +59,7 @@ function misnamed(text, rep) {
   const lines = facts(rep.world).concat('\n', facts(rep.markets)).split('\n').flatMap((l) => l.split(/ · |; /).map((x, i) => { const own = things(x); return { t: x, n: new Set(own.length ? own.map((o) => o.k) : things(l).map((o) => o.k)) }; }));
   for (const s of String(text).split(/(?<=[.!?;])\s+/)) {
     const wrong = backwards(s); if (wrong) return wrong;
-    const bare = s.replace(TENOR, (m) => m.replace(/\d/g, '#')), T = things(s); if (!T.length) continue; let last = 0;
+    const bare = s.replace(/\b\d{1,2}:\d{2}\b/g, (x) => ' '.repeat(x.length)).replace(TENOR, (m) => m.replace(/\d/g, '#')), T = things(s); if (!T.length) continue; let last = 0;
     for (const m of bare.matchAll(NUM)) { const from = last; last = m.index + m[0].length;
       const v = norm(m[0]); if (+v <= 10 && Number.isInteger(+v)) continue;
       const at = lines.filter((l) => (l.t.replace(TENOR, '').match(NUM) || []).some((x) => norm(x) === v)), named = at.filter((l) => l.n.size); if (!named.length) continue;

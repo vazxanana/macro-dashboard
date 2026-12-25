@@ -1361,9 +1361,9 @@ window.MS_API = /^https?:$/.test(location.protocol) && !/github\.io$/.test(locat
 //   member reads the Mosha desk when the other desks are open to them (the same rule as api/mosha.js moshaLevel).
 // desk (19 Nov 2026, owner: "The new users will have access to charts chronos and macro only"): Home, Setup and the Council;
 // off for every account approved from a sign-up (api/signup.js NEW_PERMS), which then lands on Charts
-window.MS_PERM_KEYS = ['charts', 'scanner', 'journal', 'desks', 'council', 'macro', 'ct', 'mcp', 'ict', 'mosha', 'desk', 'ai', 'obsidian'];   // obsidian (4 Dec 2026): the owner decides per member, off unless turned on
-window.MS_PERM_DEFAULTS = { viewer: { charts: false, scanner: false, journal: false, desks: false, council: false, macro: true, ct: false, mcp: false, ict: false, mosha: false, desk: true, ai: false, obsidian: false },
-  reviewer: { charts: true, scanner: true, journal: true, desks: true, council: true, macro: true, ct: false, mcp: false, ict: false, mosha: false, desk: true, ai: false, obsidian: false } };
+window.MS_PERM_KEYS = ['charts', 'scanner', 'journal', 'desks', 'council', 'macro', 'ct', 'mcp', 'ict', 'mosha', 'ai', 'desk', 'obsidian'];   // obsidian (4 Dec 2026): the owner decides per member, off unless turned on
+window.MS_PERM_DEFAULTS = { viewer: { charts: false, scanner: false, journal: false, desks: false, council: false, macro: true, ct: false, mcp: false, ict: false, mosha: false, ai: false, desk: true, obsidian: false },
+  reviewer: { charts: true, scanner: true, journal: true, desks: true, council: true, macro: true, ct: false, mcp: false, ict: false, mosha: false, ai: false, desk: true, obsidian: false } };
 window.msPerms = function (R, owner) {
   var E = {}, k, d = window.MS_PERM_DEFAULTS[R && R.role] || window.MS_PERM_DEFAULTS.viewer;
   for (k in d) E[k] = owner ? (k === 'ict' ? 'write' : k === 'mosha' ? 'read' : true) : d[k];   // teaching the Mosha desk is Luxus's alone: the owner reads it

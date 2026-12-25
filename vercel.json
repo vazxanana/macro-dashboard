@@ -148,6 +148,15 @@
       ]
     },
     {
+      "source": "/(embed/gold|embed.html)",
+      "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=()"
+        }
+      ]
+    },
+    {
       "source": "/(studio|studio.html)",
       "headers": [
         {

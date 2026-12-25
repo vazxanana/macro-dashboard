@@ -3,14 +3,15 @@
    companion; the server (api/ai-tools.js) checks the account again and counts every use. Nothing here places, changes or closes a trade. */
 (function(root){
 'use strict';
-const FIND=/^(?:please )?(?:(?:find|search(?: for)?|look for|look up|procur[ae]r?|encontr[ae]r?)(?: me)? (?:(?:the|a|an|any|my|o|a|um|uma|os|as) )?(?:(?:stud(?:y|ies)|documents?|docs?|notes?|pages?|research|estudos?|documentos?|notas?|p[áa]ginas?)(?: (?:about|on|for|with|sobre|de))? )?|search the desk(?: for)? )(.{2,200})$/i;
+const FIND=/^(?:please )?(?:search the desk(?: for)?|(?:find|search(?: for)?|look for|look up|procur[ae]r?|encontr[ae]r?)(?: me)? (?:(?:the|a|an|any|my|o|a|um|uma|os|as) )?(?:stud(?:y|ies)|documents?|docs?|notes?|pages?|research|estudos?|documentos?|notas?|p[áa]ginas?)(?: (?:about|on|for|with|sobre|de))?|search(?: for)?|look up) (.{2,200})$/i;
 const NOTFIND=/^(?:find|search|look)\b.*\b(?:markets?|setups?|levels?|trades?|entr(?:y|ies))\b.*\b(?:where|with|above|below|now)\b/i;
 const LOOK=/^(?:please )?(?:look at|read|describe|what do you see (?:on|in)|v[êe]|olha para|descreve) (?:this |my |the |o |este |meu )*(?:chart|picture|gr[áa]fico|imagem)[?!. ]*$/i;
 const WHY=/^(?:why (?:did|is|has|was)|what (?:moved|made)|porque(?: é que)?|por que) (?:the |o |a )?(.+?) (?:just )?(?:move|moved|moving|rise|rising|risen|rose|fall|falling|fallen|fell|drop|dropped|dropping|jump|jumped|spike|spiked|up|down|subiu|desceu|caiu|mexeu|a subir|a descer|a cair)\b.*$/i;
+const MOVED=/^what (?:just )?(?:moved|pushed|drove) (?:the )?(.+?)(?: (?:up|down|higher|lower|today|just now))*[?!. ]*$/i;
 const plain=(t)=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function match(q){
  const t=String(q||'').trim();if(LOOK.test(t))return {do:'see'};
- const w=WHY.exec(t);if(w)return {do:'why',about:w[1].replace(/ (?:price|prices)$/i,'')};
+ const w=WHY.exec(t)||MOVED.exec(t);if(w)return {do:'why',about:w[1].replace(/ (?:price|prices)$/i,'')};
  const f=!NOTFIND.test(t)&&FIND.exec(t);return f?{do:'find',q:f[1].replace(/[?!. ]+$/,'')}:null;
 }
 // the reader's own journal is searched here, on the device: its words are never sent
@@ -47,7 +48,7 @@ function mount(H){
   if(rec){rec.stop();return;}if(H.busy())return;
   let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true});}catch{say('The microphone is blocked. Allow it for this site in your browser, then try again.');return;}
   const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t)),parts=[];
-  try{rec=new MediaRecorder(stream,{...(type?{mimeType:type}:{}),audioBitsPerSecond:24000});}catch{stream.getTracks().forEach(t=>t.stop());say('This browser cannot record sound.');return;}
+  try{rec=new MediaRecorder(stream,{...(type?{mimeType:type}:{}),audioBitsPerSecond:48000});}catch{stream.getTracks().forEach(t=>t.stop());say('This browser cannot record sound.');return;}
   rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
   rec.onstop=async()=>{
    stream.getTracks().forEach(t=>t.stop());const kept=!rec.dropped;rec=null;micOff();if(!kept||!H.alive())return;
@@ -65,7 +66,7 @@ function mount(H){
   try{const j=await call({do:'see',image:await shrink(source),question:question||'',...(chart?{chart}:{})});if(!H.alive())return;
    const head=[j.market,j.timeframe].filter(Boolean).join(', ');
    H.reply((head?head+(j.direction!=='unclear'?': '+(j.direction==='sideways'?'going sideways':'leaning '+j.direction)+' on this picture':'')+'.\n':'')+j.seen.map(x=>'• '+x).join('\n')+(j.unsure?'\nNot sure about: '+j.unsure:'')+'\n'+(j.measured?'A description, not advice. Prices were checked against the chart’s own range.':'A description, not advice. Prices are read from the picture and can be misread: check them on the chart.'));
-  }catch(e){if(H.alive())H.reply(e.message);}finally{if(H.alive()){say('Ready');H.working(false);}}
+  }catch(e){if(H.alive())H.reply(e.message);}finally{if(H.alive()){say('Ready');H.working(false);H.latest();}}
  }
  const own=()=>window.AureumPageCompanion?.picture?.()||null;
  function choose(){file.value='';file.click();}
@@ -97,7 +98,7 @@ function mount(H){
   try{r=m.do==='find'?await find(m.q):await why(m.about);}catch(e){r={text:e.message};}
   if(!H.alive())return true;const row=H.reply(r.text);
   if(r.links?.length&&row){const box=el('div','ac-links');for(const x of r.links){const a=el(x.url?'a':'div');if(x.url){a.href=x.url;if(/^https:/.test(x.url)){a.target='_blank';a.rel='noopener noreferrer';}}a.append(el('b','',x.label),el('small','',x.note));box.append(a);}row.append(box);H.latest();}
-  say('Ready');H.working(false);return true;
+  say('Ready');H.working(false);H.latest();return true;
  }
  // ---- this computer's own AI (Chrome's built-in one): plain talk only, when the desk's AI cannot answer. Nothing leaves the computer ----
  const LM=()=>(typeof LanguageModel!=='undefined'?LanguageModel:null),OPT={expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]};

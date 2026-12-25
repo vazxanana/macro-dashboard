@@ -884,6 +884,7 @@ html body #aureumCompanion #ac-console{
 #aureumCompanion #ac-console .ac-links>*{display:grid;gap:2px;padding:8px 10px;border-radius:12px;background:var(--w-soft);color:var(--w-ink);text-decoration:none}
 #aureumCompanion #ac-console .ac-links a:is(:hover,:focus-visible){background:var(--w-soft2)}
 #aureumCompanion #ac-console .ac-links b{font-size:13px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
-#aureumCompanion #ac-console .ac-links small{font-size:12px;color:var(--w-ink2)}
+#aureumCompanion #ac-console .ac-message .ac-links small{position:static;width:auto;height:auto;clip-path:none;font-size:12px;font-weight:400;letter-spacing:0;color:var(--w-ink2)}
 #aureumCompanion #ac-console .ac-local-ai{display:grid;gap:4px}
 #aureumCompanion #ac-console .ac-local-ai small{font-size:12px;color:var(--w-ink2);line-height:1.4}
+#aureumCompanion #ac-console .ac-chat-view>form textarea::placeholder{white-space:nowrap}

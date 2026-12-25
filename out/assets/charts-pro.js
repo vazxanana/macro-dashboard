@@ -2414,7 +2414,7 @@
     picture(){
       const c=CELLS[S.act],x=S.cells[S.act];if(!c||!x)return null;const B=shown(c),r=B.length?c.chart.timeScale().getVisibleLogicalRange():null;if(!r)return null;
       const V=B.slice(Math.max(0,Math.floor(r.from)),Math.max(1,Math.ceil(r.to)+1));if(V.length<5)return null;
-      let canvas=null;try{canvas=photo(c,1);}catch{}if(!(canvas instanceof HTMLCanvasElement))return null;
+      let canvas=null;try{canvas=photo(c,1).cv;}catch{}if(!(canvas instanceof HTMLCanvasElement))return null;
       return {canvas,chart:{market:C.labelOf(x.k),tf:tfOf(c).l,hi:Math.max(...V.map(b=>b.high)),lo:Math.min(...V.map(b=>b.low)),last:V[V.length-1].close}};
     },
     readReport(topic){return ['candles','backtest'].includes(topic)&&CELLS[S.act]?companionChartReport(topic,CELLS[S.act]):null;},

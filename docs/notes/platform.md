@@ -2015,3 +2015,18 @@ Owner: "for some reason the pages look slow and lagging". The server answers in 
   Desk's body carries `data-desk` and the Macro desk's `data-macro`; the rules read that, with `:not(#_)` in place to keep their weight. **Never look a fixed page up through `:has()`, and never end a `:has()` rule in `> *`.**
 - **Measuring inside the frame**: the scroll-box fades are measured 120 ms after the frame, once for many changes, and the Desk's hidden chart panes are not measured at all (`msPaneOff`).
 - Home: load work 3.4 s to 1.0 s, idle work 860 to 270 ms a second. Obsidian X: 4.6 s to 1.7 s, 970 to 290. The look was compared on 7 pages, 4 widths, light and dark: no element differs. Tests: `tests/page-lag.test.mjs`.
+
+## The companion: voice, chart pictures, search, the journal coach, members (25 Dec 2026)
+Owner: "do all but dont merge or deploy", to a list of eight improvements. All free, all counted; `docs/hosted-ai-policy.md` "The free lane" says what goes where.
+- **One endpoint**, `api/ai-tools.js`: `hear` (speech to words, put in the box, never sent by itself), `see` (a chart picture described: advice is refused, and on X Charts every price must lie inside the chart's own range), `find` (studies, macro documents and
+  pages by meaning; the list is `out/research/edge/search.json`, made by `scripts/search-list.mjs` at build), `why` (what was published around a candle), `habit` (the journal coach). The page part is `assets/companion-more.js`, on every page. The reader's own journal is searched on the device only.
+- **"Why did it move?"**: X Charts, Tools, then a tap on a candle; or asked of the companion ("why did gold move today"). The dated releases and three days of headlines. The sentence must say "may", must fit the direction of the move (`push` in `readWhy`; a trial had explained a fall in gold with a
+  reason for a rise) and may not guess a release's result.
+- **The journal coach** (Journal, "What costs you money"): the page works out the figures, the AI words them. A group's share is its losing trades against all losing trades.
+- **The nightly test** (`api/_ai-quality.js`, chained on the Worker's 10-minute timer): eight fixed questions after 02:00 UTC with checks in code; the owner is told when fewer than six are right or two more fail than the night before. The score is on the Profile's "AI services" card.
+- **The morning summary is back**: `misnamed` in `api/_daily.js` refuses a figure given to the wrong thing, and a pair read backwards (USD/JPY up is a weaker yen).
+- **Members**: "AI companion" on the Users page (`perms.ai`, off by default), 20 uses a day, page actions and questions only, no saved chats.
+- The microphone is allowed by the site's own pages (`vercel.json`; the browser still asks each time), never by the framed gold chart.
+- A tap on a candle is read from the finger's lift, not the click, which the chart swallows on a phone ("Has this happened before?" had that fault too).
+- Tried on 25 Dec 2026 with the real models: speech in Portuguese, pictures in 4 to 5 s, search, three journal reads, six moves, three morning summaries, the nightly test 8 of 8. Not tried: this computer's own AI, which needs a real Chrome. What the checks do not catch: a wrong word about a right figure.
+  Tests: `tests/ai-tools.test.mjs`.

@@ -918,14 +918,14 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   // (api/ai-tools.js `habit`). It gets group names, counts and shares of the losses: no money amount, balance, account, price or note.
   const weekOf = (t) => { const d = new Date(t); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.toLocaleDateString('en-CA'); };
   function coachFacts(pool, ccy, C) {
-    const R = pool.filter((x) => x && x.net != null && Number.isFinite(+x.net) && (x.ccy || '') === (ccy || '')), lost = R.reduce((a, x) => a + Math.max(0, -x.net), 0), big = C.losing.filter((g) => !g.few), mine = big.filter((g) => ['Mistake', 'Plan', 'Mood'].includes(g.dim)), top = mine[0] || big[0]; if (!top || !lost) return null;
-    const f = (g) => ({ kind: g.dim, name: g.k, n: g.n, wins: g.wins, share: Math.round(100 * Math.abs(g.net) / lost) }), W = R.filter((x) => Date.now() - Date.parse(x.closedAt) < 7 * 864e5);
+    const R = pool.filter((x) => x && x.net != null && Number.isFinite(+x.net) && (x.ccy || '') === (ccy || '')), lost = R.reduce((a, x) => a + Math.max(0, -x.net), 0), big = C.losing.filter((g) => !g.few), mine = big.filter((g) => ['Mistake', 'Plan', 'Mood'].includes(g.dim) && g.k !== 'Followed my plan'), top = mine[0] || big[0]; if (!top || !lost) return null;
+    const f = (g) => ({ kind: g.dim, name: g.k, n: g.n, wins: g.wins, share: Math.round(100 * g.lost / lost) }), W = R.filter((x) => Date.now() - Date.parse(x.closedAt) < 7 * 864e5);
     return { trades: C.n, top: f(top), others: big.filter((g) => g !== top).slice(0, 3).map(f), week: { n: W.length, wins: W.filter((x) => +x.net > 0).length } };
   }
   let AI_OK = null;
   function drawCoach(pool, ccy, C) {
     const box = $('tj-coach'); if (!box) return;
-    if (AI_OK === null) { AI_OK = false; Promise.resolve(root.MX_ME).then((a) => { AI_OK = !!a && (['owner', 'fred', 'macro'].includes(a.u) || !!(a.perms && a.perms.ai === true)); if (AI_OK) { const c = $('tj-coach'); if (c) drawCoach(pool, ccy, C); } }).catch(() => {}); }
+    if (AI_OK === null) { AI_OK = false; Promise.resolve(root.MX_ME || fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => j && j.account)).then((a) => { AI_OK = !!a && (['owner', 'fred', 'macro'].includes(a.u) || !!(a.perms && a.perms.ai === true)); if (AI_OK) { const c = $('tj-coach'); if (c) drawCoach(pool, ccy, C); } }).catch(() => {}); }
     const facts = AI_OK && coachFacts(pool, ccy, C); if (!facts) { box.innerHTML = ''; return; }
     const key = 'ms-tj-coach', id = weekOf(Date.now()) + JSON.stringify(facts.top); let kept = null; try { kept = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
     const has = kept && kept.id === id && typeof kept.text === 'string';
