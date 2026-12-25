@@ -2030,3 +2030,4 @@ Owner: "do all but dont merge or deploy", to a list of eight improvements. All f
 - A tap on a candle is read from the finger's lift, not the click, which the chart swallows on a phone ("Has this happened before?" had that fault too).
 - Tried on 25 Dec 2026 with the real models: speech in Portuguese, pictures in 4 to 5 s, search, three journal reads, six moves, three morning summaries, the nightly test 8 of 8. Not tried: this computer's own AI, which needs a real Chrome. What the checks do not catch: a wrong word about a right figure.
   Tests: `tests/ai-tools.test.mjs`.
+- **What the companion may do is asked at its first opening** (`open()` in `assets/companion-more.js`), once a page, not on every page load; a failed read is tried again at the next opening.

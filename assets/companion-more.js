@@ -91,7 +91,7 @@ function mount(H){
    links:items.slice(0,5).map((x,i)=>({label:x.text,note:(x.kind==='release'?'Release':x.src||'Headline')+' · '+new Date(x.t*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+((j.picks||[]).includes(i+1)?' · may relate':''),url:x.url}))};
  }
  async function ask(q){
-  const m=match(q);if(!m||!can.find)return false;
+  const m=match(q);if(!m)return false;await open();if(!can.find)return false;
   if(m.do==='see'){if(!can.see)return false;const shot=own();if(shot)see(shot.canvas,'',shot.chart);else{H.said(q);H.reply('Show me the picture: press the picture button beside the box, or paste one into it.');}return true;}
   if(m.do==='why'&&!window.AureumPetDesk?.marketIn?.(m.about.toLowerCase()))return false;
   H.said(q);H.working(true);say(m.do==='find'?'Searching…':'Looking at what came out…');let r;
@@ -114,9 +114,11 @@ function mount(H){
   b.type='button';b.disabled=a==='available';b.onclick=async()=>{b.disabled=true;n.textContent='Downloading. You can keep working; leave this page open.';try{const s=await LM().create({...OPT,monitor(m){m.addEventListener('downloadprogress',e=>{n.textContent='Downloading: '+Math.round(e.loaded*100)+'%';});}});s.destroy();b.textContent='This computer’s AI is ready as a backup';n.textContent='It answers small talk when the desk’s AI is resting.';}catch{b.disabled=false;n.textContent='It could not be set up. The computer may not have enough free space or memory.';}};
   local.append(b,n);H.tools.append(local);
  }
- fetch('/api/ai-tools',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():{}).then(j=>{if(!H.alive())return;can=j||{};mic.hidden=!(can.hear&&navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);pic.hidden=!can.see;}).catch(()=>{});
+ // asked when the companion is first opened, not on every page load; a failed read is tried again at the next opening
+ let asked=null;
+ function open(){return asked||(asked=fetch('/api/ai-tools',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(8000)}).then(r=>r.ok?r.json():{}).then(j=>{if(!H.alive())return;can=j||{};mic.hidden=!(can.hear&&navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);pic.hidden=!can.see;}).catch(()=>{asked=null;}));}
  localRow();
- return {ask,fallback,stop(){drop();removeEventListener('pagehide',drop);}};
+ return {ask,open,fallback,stop(){drop();removeEventListener('pagehide',drop);}};
 }
 root.AureumCompanionMore={mount,...pure};
 })(typeof window!=='undefined'?window:globalThis);
