@@ -182,12 +182,33 @@
       else if (D.i) { const q = res.hits[+D.i]; H.closePop(); c.chart.timeScale().setVisibleLogicalRange({ from: q.i - res.L, to: q.end + res.h + res.L }); H.note('From ' + when(B0[q.i].time, c) + ', and what came after.'); } };
     openSimilar.set = (T) => { pick = T; draw(); go(); };
   }
+  // ---- "Why did it move?" (25 Dec 2026): one candle, and what was published around it (api/ai-tools.js). A link in time, never called the cause ----
+  function pickWhy() {
+    const c = H.act(); if (H.guest) return; H.note('Tap the candle you want explained.' + (matchMedia('(hover: hover)').matches ? ' Esc stops.' : ''));
+    const stop = tapOn(c, (i, B, x, y) => { stop(); setTimeout(() => showWhy(c, B, i, x, y), 80); });
+  }
+  async function showWhy(c, B, i, x, y) {
+    const b = B[i], k = H.S.cells[c.i].k, sec = H.tfOf(c).sec, to = b.time + sec, pct = 100 * (b.close / b.open - 1), prev = B.slice(Math.max(0, i - 50), i).map((q) => q.high - q.low), usual = prev.length >= 20 ? prev.reduce((a, v) => a + v, 0) / prev.length : 0, size = usual ? (b.high - b.low) / usual : null;
+    const at = { getBoundingClientRect: () => ({ left: x, right: x, top: y, bottom: y, width: 0, height: 0, x, y }), contains: () => false, setAttribute() {}, removeAttribute() {}, focus() {}, isConnected: true, closest: () => null };
+    const head = `<h3>Why did it move?</h3><p class="cx-w">${esc(H.C.labelOf(k))}, ${esc(H.tfOf(c).l)} candle of ${when(b.time, c)}</p><p><b class="${cls(pct)}">${sg(pct)}%</b> from open to close${size == null ? '' : `, ${size.toFixed(1)} times the size of a usual candle here`}.</p>`;
+    const pop = H.openPop(head + '<p role="status">Looking at what came out…</p>', at, 'cx-pop cx-why'); pop.setAttribute('aria-label', 'Why did it move');
+    let html; if (sec > 7 * 86400) html = '<p role="status">This works on candles up to a week. Pick a smaller timeframe.</p>';
+    else if (c.replay && to > nowOf(c)) html = '<p role="status">That candle has not closed in the replay yet.</p>';
+    else { let j = null; try { const r = await fetch('/api/ai-tools', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: 'why', k, label: H.C.labelOf(k), from: b.time, to, pct }), signal: AbortSignal.timeout(60000) }); j = await r.json().catch(() => null); if (!r.ok) j = { error: j && j.error }; } catch (e) { j = null; }
+      const L = (j && j.items) || [];
+      html = !j || j.error ? `<p role="status">${esc((j && j.error) || 'That could not be read just now. Try again in a minute.')}</p>` : `${j.text ? `<div class="cx-v" role="status"><b>What may have moved it</b><span>${esc(j.text)}</span></div>` : ''}${L.length ? `<h4>What came out around it</h4><ul class="cx-wl">${L.map((q, n) => `<li${(j.picks || []).includes(n + 1) ? ' class="on"' : ''}><time>${when(q.t, c).slice(-5)}</time> ${q.url ? `<a href="${esc(q.url)}" target="_blank" rel="noopener noreferrer">${esc(q.text)}</a>` : esc(q.text)} <small>${q.kind === 'release' ? 'Release' : esc(q.src || 'Headline')}</small></li>`).join('')}</ul>` : '<p role="status">No release or headline on file around this candle.</p>'}${j.covered === false ? '<p class="cx-w">Headlines are kept for three days, so for this candle only the dated releases could be checked.</p>' : ''}${L.length ? '<p class="cx-f">Things that happened at the same time. That does not prove a cause.</p>' : ''}`; }
+    if (pop.hidden || !pop.classList.contains('cx-why')) return; pop.innerHTML = head + html; H.placePop();
+  }
   // two candles chosen on the chart. The page's own clicks are read: the chart library drops a second click made within half a second
+  // a tap on a candle: pointerup, not click, because the chart swallows a finger's click (25 Dec 2026)
+  function tapOn(c, fn) {
+    let from = null; const down = (e) => { from = e.isPrimary === false ? null : [e.clientX, e.clientY, Date.now()]; };
+    const up = (e) => { const f = from; from = null; if (!f || e.button > 0 || Date.now() - f[2] > 700 || Math.hypot(e.clientX - f[0], e.clientY - f[1]) > 8) return; const B = H.shown(c), i = c.chart.timeScale().coordinateToLogical(e.clientX - c.host.getBoundingClientRect().left); if (i == null || !B[Math.round(i)]) return; fn(Math.round(i), B, e.clientX, e.clientY); };
+    const stop = () => { c.host.removeEventListener('pointerdown', down, true); c.host.removeEventListener('pointerup', up, true); c.xPick = null; };
+    if (c.xPick) c.xPick(); c.xPick = stop; c.host.addEventListener('pointerdown', down, true); c.host.addEventListener('pointerup', up, true); return stop;
+  }
   function pickTwo(c, done) {
-    const T = []; let from = null; const down = (e) => { from = [e.clientX, e.clientY]; }, stop = () => { c.host.removeEventListener('pointerdown', down, true); c.host.removeEventListener('click', hit, true); c.xPick = null; };
-    const hit = (e) => { if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 6) return; const B = H.shown(c), i = c.chart.timeScale().coordinateToLogical(e.clientX - c.host.getBoundingClientRect().left); if (i == null || !B[Math.round(i)]) return; const t = B[Math.round(i)].time; if (t === T[0]) return;
-      T.push(t); if (T.length < 2) { H.note('Now its last candle.'); return; } stop(); T.sort((x, y) => x - y); setTimeout(() => done(T), 0); };
-    if (c.xPick) c.xPick(); c.xPick = stop; c.host.addEventListener('pointerdown', down, true); c.host.addEventListener('click', hit, true);
+    const T = [], stop = tapOn(c, (i, B) => { const t = B[i].time; if (t === T[0]) return; T.push(t); if (T.length < 2) { H.note('Now its last candle.'); return; } stop(); T.sort((x, y) => x - y); setTimeout(() => done(T), 80); });
   }
   // ---- the walk-forward check: the tester's own worker, so the page stays smooth ----
   function walk(bars, spec) {
@@ -199,5 +220,5 @@
     const head = !done.length ? ['neutral', 'No setting paid on the training part', 'There was nothing to carry forward, so there is no result.'] : s.n < 30 ? ['warn', 'Too few trades to judge', 'Load more candles or use a lower timeframe.'] : good ? ['good', 'It kept paying on candles it had not seen', 'This is the hardest check here. Follow it on paper before you trust it.'] : s.mean > 0 ? ['neutral', 'Slightly up, but it could be luck', 'The average on unseen candles is not clear of nought.'] : ['bad', 'It stopped paying on candles it had not seen', 'The good settings were fitted to the past.'];
     return `<section class="st-card" data-walkcard><h4 class="gh first">Walk forward</h4><div class="cx-v ${head[0]}" role="status"><b>${head[1]}</b><span>${head[2]}</span></div><table class="st cmp"><thead><tr><th>Unseen part</th><th>Best before</th><th>Trades</th><th>Avg R</th></tr></thead><tbody>${w.folds.map((f) => `<tr><th scope="row">${when(B[f.start].time).slice(5, 16)} to ${when(B[Math.max(0, f.end - 1)].time).slice(5, 16)}</th><td>${f.pick ? `${f.pick.targetR}R, stop ${f.pick.stopK}` : 'none paid'}</td><td>${f.validation ? f.validation.n : '–'}</td><td class="${f.validation ? cls(f.validation.mean) : ''}">${f.validation && f.validation.n ? sg(f.validation.mean) : '–'}</td></tr>`).join('')}</tbody></table><p class="meta">${done.length ? `${s.n} trades on unseen candles, ${sg(s.mean)}R on average, t ${sg(s.t, 1)}. ${w.efficiency == null ? '' : `It kept ${Math.round(100 * w.efficiency)}% of what it made in training. `}` : ''}Three times over, the stop and target are chosen on the earlier candles only and then traded on the next ones. The newest part of the candles stays untouched.</p></section>`;
   }
-  root.CPP = Object.assign({ mount(h) { H = h; }, paint, mine: () => (H && !H.guest && !H.view ? loadTrades().then((x) => x.list) : Promise.resolve([])), openTrades, openSimilar, walk, walkView, stopPick(c) { if (c.xPick) { c.xPick(); return true; } return false; } }, pure);
+  root.CPP = Object.assign({ mount(h) { H = h; }, paint, mine: () => (H && !H.guest && !H.view ? loadTrades().then((x) => x.list) : Promise.resolve([])), openTrades, openSimilar, pickWhy, walk, walkView, stopPick(c) { if (c.xPick) { c.xPick(); return true; } return false; } }, pure);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -174,10 +174,10 @@
   const MISTAKES = ['moved my stop', 'chased the entry', 'too big', 'too early', 'too late', 'closed too soon', 'held too long', 'against my plan', 'revenge trade', 'traded the news'];
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], FEW = 10;
   const hh = (h) => String(h % 24).padStart(2, '0') + ':00';
-  // the groups of the trades with a result in one currency: { dim, k, n, net, wins, losses, exp, few }, the dearest first, groups under FEW trades after the others. One trade can stand in several
+  // the groups of the trades with a result in one currency: { dim, k, n, net, lost (its losing trades alone), wins, losses, exp, few }, the dearest first, groups under FEW trades after the others. One trade can stand in several
   function costs(rows, ccy) {
     const R = (rows || []).filter((x) => x && x.net != null && Number.isFinite(+x.net) && (x.ccy || '') === (ccy || '')), at = (x) => new Date(x.closedAt), M = new Map();
-    const add = (dim, k, x) => { if (!k) return; const id = dim + '\0' + k, g = M.get(id) || { dim, k, n: 0, net: 0, wins: 0, losses: 0 }; g.n++; g.net = r2(g.net + +x.net); if (+x.net > 0) g.wins++; else if (+x.net < 0) g.losses++; M.set(id, g); };
+    const add = (dim, k, x) => { if (!k) return; const id = dim + '\0' + k, g = M.get(id) || { dim, k, n: 0, net: 0, lost: 0, wins: 0, losses: 0 }; g.n++; g.net = r2(g.net + +x.net); if (+x.net > 0) g.wins++; else if (+x.net < 0) { g.losses++; g.lost = r2(g.lost - x.net); } M.set(id, g); };
     for (const x of R) { const d = at(x), ok = isFinite(d);
       add('Market', x.symbol, x); add('Setup', (x.setup || '').trim(), x); add('Side', x.side === 'buy' ? 'Long' : x.side === 'sell' ? 'Short' : '', x);
       if (ok) { add('Closing hour', `${hh(d.getHours())} to ${hh(d.getHours() + 1)}`, x); add('Weekday', DAYS[d.getDay()], x); }

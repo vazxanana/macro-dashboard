@@ -139,6 +139,17 @@ async function handle(req, res, d = {}) {
     if(b.action==='pinePublicationRead')return await publication.read(b,env,store,res);
     const acct = d.account !== undefined ? d.account : await S.fromRequest(req, env, deps);
     if (!acct) return res.status(401).json({ error: 'sign in first' });
+    // a member the owner switched the companion on for (perms.ai, 25 Dec 2026): questions only, counted per day; nothing else in this file is theirs
+    if (!ALLOWED.has(acct.u) && acct.perms && acct.perms.ai === true && req.method === 'POST' && b.action === 'hyperionPlan') {
+      if (b.allowHostedChat !== true) return res.status(400).json({ error: 'Turn on “Let the desk’s free AI answer what I can’t” first.' });
+      const T = require('./ai-tools.js'); if (typeof b.prompt !== 'string' || !b.prompt.trim() || b.prompt.length > 2000) return res.status(400).json({ error: 'Enter a request of up to 2000 characters.' });
+      if (!await T.spend(acct, d)) return res.status(429).json({ error: 'Today’s AI questions are used up. They come back at midnight UTC.' });
+      try {
+        const p = await require('./_hyperion').plan(b.prompt, env, { ...d, saturnStrictOrigin: true, privateChat: true, talk: { turns: [], now: typeof b.now === 'string' ? b.now : '' }, deskContext: d.deskContext || (() => require('./desk-chat').context(env, d.fetch || fetch, {}, Date.now())) }, undefined, acct);
+        const actions = (p.actions || []).filter((x) => x.type === 'page' && x.route !== '/tester');
+        return res.status(200).json({ actions, reply: p.reply || (actions.length ? undefined : 'I can’t do that one from here. Ask me about a market, a release or how something works.'), source: p.source, ...(p.grounded ? { grounded: true } : {}) });
+      } catch (e) { return res.status([400, 422, 429, 503].includes(e.status) ? e.status : 503).json({ error: e.message }); }
+    }
     if (!ALLOWED.has(acct.u)) return res.status(404).json({ error: 'not found' });
     if(req.query?.dev==='nemotron'||b.action==='nemotronDev')
       return await require('./_nemotron-dashboard').handle(req,res,acct,b,env,d);

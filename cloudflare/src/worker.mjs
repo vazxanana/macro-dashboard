@@ -63,6 +63,7 @@ import tradeReview from '../../api/trade-review.js';
 import aiStatus from '../../api/ai-status.js';
 import freeAi from '../../api/_free-ai.js';
 import tradeJournal from '../../api/trade-journal.js';
+import aiTools from '../../api/ai-tools.js';
 import chartState from '../../api/chart-state.js';
 import copyMaster from '../../api/_copy-master.js';
 import * as sharePreview from './share-preview.mjs';
@@ -76,7 +77,7 @@ import './bundled.mjs';   // the files the bridge downloads read from disk on No
 export const HANDLERS = {
   bars, battle, 'live-room': liveDoor, studio: studioDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data, email,
   'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey, password, push,
-  profile, tester, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'ai-status': aiStatus, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users,
+  profile, tester, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'ai-status': aiStatus, 'ai-tools': aiTools, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users,
 };
 
 // Cron expression (wrangler.jsonc triggers) -> the path Vercel's cron called.
@@ -87,7 +88,7 @@ export const CRONS = { '*/10 * * * *': '/api/edge-analyst?job=scan' };
 // The watchdog kick (18 Nov 2026, items 15 and 31): when the council or the ICT desk is stale, start watchdog.yml, so the
 // "council stopped" alert no longer waits for GitHub's own timer. First in the chain: it is quick and it matters most.
 // The daily-report notice (19 Nov 2026): posts the day's notice once the 06:30 London reports are in (api/daily.js: the AI summary, the bell notice and the email).
-export const CHAINED = { '*/10 * * * *': ['/api/status?job=watchdog', '/api/daily?job=daily', '/api/notify?job=announce', '/api/trade-review?job=review'] };
+export const CHAINED = { '*/10 * * * *': ['/api/status?job=watchdog', '/api/daily?job=daily', '/api/notify?job=announce', '/api/ai-tools?job=quality', '/api/trade-review?job=review'] };
 
 // Sign-up emails (17 Nov 2026): the handler cannot import the Worker's socket module (Node tests load api/), so it is handed in
 // here; the Email Service binding (env.EMAIL, a `send_email` binding) lives on the Worker's env, not process.env, and is handed
@@ -115,6 +116,7 @@ async function api(name, request, url, env, ctx) {
   if (!h) return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: { 'content-type': 'application/json' } });
   if (name === 'ctrader-link') return run((req,res)=>ctraderLink.handle(req,res,{demoDb:env.STORE_DB,deps:v3Readiness(env)}),request,url,ctx);
   if (['live-settings', 'demo-settings', 'member-settings', 'evolve'].includes(name)) return run((req, res) => h.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // saved in the site's database
+  if (name === 'ai-tools') return run((req, res) => aiTools.handle(req, res, { page: async (p) => (await env.ASSETS.fetch(new Request(new URL(p, url.origin)))).json() }), request, url, ctx);   // the search list is one of the site's own files
   if (name === 'push') return run((req, res) => push.handle(req, res, { db: env.STORE_DB }), request, url, ctx);
   if (name === 'data') return run((req, res) => data.handle(req, res, { paperStore: env.BACKUP, paperMore: env.STORE_DB ? (bytes) => withPaper(env.STORE_DB, bytes) : null }), request, url, ctx);
   if(name==='tester')return run((req,res)=>tester.handle(req,res,{creditFence:testerCreditFence(env.STORE_DB),providerKeyDb:env.STORE_DB,providerKeySecret:env.ASTRAEA_KEY_VAULT_SECRET}),request,url,ctx);

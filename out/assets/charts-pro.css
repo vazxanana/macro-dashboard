@@ -1780,6 +1780,7 @@ body[data-tiles="open"] .cp-pp { display: none; } html[data-pp-on] body[data-til
 @media (pointer: coarse) { .cp .ms-dlist .dl-ic { min-width: 44px; min-height: 44px; } }
 /* a phone in the full view (24 Dec 2026): the companion stands beside the drawing rail, clear of its "more tools" arrow and of the time scale, and the chat button, as in the phone view, is not drawn over the bottom bar */
 @media (min-width: 701px) { html[data-pview="full"] body.cp #aureumCompanion { left: 72px; } html[data-pview="full"] body.cp #aureumCompanion:not([style*="bottom"]) { bottom: 104px; } html[data-pview="full"] #mx-chat-fab { display: none; } }
+.cx-wl { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .cx-wl li { line-height: 1.45; } .cx-wl .on { font-weight: 600; } .cx-wl time { font-variant-numeric: tabular-nums; opacity: .75; } .cx-wl a { color: inherit; } .cx-wl small { opacity: .75; font-weight: 400; }
 
 /* The sheet of every drawing tool, and the full view of an upright phone at a finger's size (25 Dec 2026, owner: "more phone compatible but keep the
    quality ... list the tools organised"). The page is drawn 760 px wide there, so --pz (charts-pro.html) is how much to enlarge for real size. */
