@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T11:06:08.092Z",
+ "at": "2026-12-25T09:34:40.575Z",
  "bar": {
   "minN": 30,
   "oosT": 2,
@@ -420,14 +420,14 @@
    "source": "ict/replay.json trades",
    "fitFrom": "2023-01-01",
    "family": "ict",
-   "n": 890,
-   "mean": 0.1245,
-   "sd": 1.5491,
-   "t": 2.3969,
-   "wr": 0.3809,
-   "sum": 110.7671,
-   "skew": 1.9419,
-   "kurt": 9.7669,
+   "n": 891,
+   "mean": 0.1259,
+   "sd": 1.5488,
+   "t": 2.4262,
+   "wr": 0.3816,
+   "sum": 112.1658,
+   "skew": 1.9387,
+   "kurt": 9.7564,
    "maxDD": 38.1654,
    "from": "2025-08-01",
    "to": "2026-12-23",
@@ -443,69 +443,71 @@
     "maxDD": 24.6242
    },
    "oos": {
-    "n": 356,
-    "mean": 0.1369,
-    "sd": 1.5101,
-    "t": 1.7106,
-    "wr": 0.3736,
-    "sum": 48.7375,
-    "skew": 1.5411,
-    "kurt": 5.2012,
+    "n": 357,
+    "mean": 0.1404,
+    "sd": 1.5094,
+    "t": 1.758,
+    "wr": 0.3754,
+    "sum": 50.1363,
+    "skew": 1.5334,
+    "kurt": 5.1824,
     "maxDD": 16.5725
    },
    "boot": {
-    "lo": 0.0246,
-    "hi": 0.2306,
-    "pLE0": 0.0074
+    "lo": 0.0257,
+    "hi": 0.231,
+    "pLE0": 0.005
    },
    "cost": {
     "x0": {
-     "mean": 0.1511,
-     "t": 2.91,
-     "sum": 134.45
+     "mean": 0.1525,
+     "t": 2.9396,
+     "sum": 135.87
     },
     "x1": {
-     "mean": 0.1245,
-     "t": 2.3969,
-     "sum": 110.7671
+     "mean": 0.1259,
+     "t": 2.4262,
+     "sum": 112.1658
     },
     "x1.5": {
-     "mean": 0.1112,
-     "t": 2.1402,
-     "sum": 98.9256
+     "mean": 0.1126,
+     "t": 2.1694,
+     "sum": 100.3137
     },
     "x2": {
-     "mean": 0.0978,
-     "t": 1.8835,
-     "sum": 87.0841
+     "mean": 0.0993,
+     "t": 1.9125,
+     "sum": 88.4617
     }
    },
    "mc": {
-    "dd50": 24.5371,
-    "dd95": 38.1751,
+    "dd50": 24.3554,
+    "dd95": 37.5722,
     "ddActual": 38.1654
    },
    "mt": {
     "N": 363,
     "bonf": {
-     "p": 0.0083,
+     "p": 0.0076,
      "pAdj": 1,
      "tReq": 3.6373
     },
-    "sr": 0.0803,
-    "sr0": 0.0991,
-    "dsr": 0.273
+    "sr": 0.0813,
+    "sr0": 0.099,
+    "dsr": 0.2835
    },
    "untouched": {
     "n": 0,
     "mean": null,
     "t": null
    },
-   "warn": [],
+   "warn": [
+    "the real drawdown (38.2R) is worse than 95% of reshuffles: losses cluster"
+   ],
    "verdict": "fragile",
    "why": [
-    "out-of-sample t 1.71 < 2",
-    "fails Bonferroni for N=363 (needs t 3.64, has 2.40)",
+    "out-of-sample t 1.76 < 2",
+    "fails Bonferroni for N=363 (needs t 3.64, has 2.43)",
     "no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before)"
    ]
   },
@@ -3039,12 +3041,12 @@
    "system": "Meridian",
    "status": "Coach rule changes (applied automatically)",
    "name": "Coach-stats session / D1 / stop toggles",
-   "claim": "46 automatic rule changes",
+   "claim": "47 automatic rule changes",
    "source": "config.json history (coach-stats, coach-backtest)",
    "family": "coach",
-   "n": 46,
+   "n": 47,
    "toggles": {
-    "n": 46,
+    "n": 47,
     "withN": 30,
     "medianN": 11.5,
     "underThirty": 21,
@@ -3061,7 +3063,7 @@
  ],
  "sources": {
   "ict/replay.json": {
-   "at": "2026-12-24T00:11:50.001Z",
+   "at": "2026-12-24T14:23:03.302Z",
    "from": "2025-08-01"
   },
   "research/replay-2w.json": {

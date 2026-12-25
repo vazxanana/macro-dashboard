@@ -1,6 +1,6 @@
 # Robustness audit: which edges hold up?
 
-Generated 2026-12-24T11:06:08.092Z by `node research/robustness.mjs <council-data>`. Paper research only: no trading rule, config or tracker was changed. The owner decides on every flag below.
+Generated 2026-12-25T09:34:40.575Z by `node research/robustness.mjs <council-data>`. Paper research only: no trading rule, config or tracker was changed. The owner decides on every flag below.
 
 ## Short answer
 
@@ -25,7 +25,7 @@ Generated 2026-12-24T11:06:08.092Z by `node research/robustness.mjs <council-dat
 | ICT A-setups, no Friday variant | shadow (paper variant) | 228 | +0.205 (t 2.02) | +0.087 (t 0.56, n 92) | none (fit 2023+) | +0.009 to +0.405 | +0.196 / +0.187 | 18.8R | N 64: p 1.000, DSR 0.34 | **fragile** |
 | ICT A-setups, H1 structure opposed variant | shadow (paper variant) | 192 | +0.167 (t 1.54) | +0.131 (t 0.73, n 77) | none (fit 2023+) | −0.042 to +0.389 | +0.157 / +0.147 | 19.4R | N 102: p 1.000, DSR 0.14 | **fragile** |
 | ICT dip-buy NQ/ES | shadow (paper, NQ/ES) | 81 | +0.367 (t 2.02) | +0.292 (t 0.94, n 33) | none (fit 2018+) | +0.022 to +0.730 | +0.361 / +0.354 | 11.7R | N 86: p 1.000, DSR 0.30 | **fragile** |
-| ICT all graded signals | reference (every graded signal) | 890 | +0.124 (t 2.40) | +0.137 (t 1.71, n 356) | none (fit 2023+) | +0.025 to +0.231 | +0.111 / +0.098 | 38.2R | N 363: p 1.000, DSR 0.27 | **fragile** |
+| ICT all graded signals | reference (every graded signal) | 891 | +0.126 (t 2.43) | +0.140 (t 1.76, n 357) | none (fit 2023+) | +0.026 to +0.231 | +0.113 / +0.099 | 37.6R | N 363: p 1.000, DSR 0.28 | **fragile** |
 | ICT A-setups NQ, 2018-26 rebuild | long-history check of the live A rule | 404 | +0.133 (t 1.68) | +0.271 (t 1.96, n 162) | +0.045 (n 249, before 2023) | −0.018 to +0.293 | +0.127 / +0.121 | 29.3R | N 363: p 1.000, DSR 0.08 | **fragile** |
 | ICT A-setups GC, 2018-26 rebuild | long-history check of the live A rule | 530 | +0.208 (t 2.95) | +0.335 (t 2.62, n 212) | −0.016 (n 78, before 2019) | +0.070 to +0.351 | +0.192 / +0.177 | 26.8R | N 363: p 0.580, DSR 0.50 | **fragile** |
 | ICT A-setups, 2008-17 untouched (OANDA cash, 4 markets) | long-history check of the live A rule | 4021 | +0.034 (t 1.50) | −0.013 (t -0.45, n 2235) | – | −0.010 to +0.079* | +0.004 / −0.026 | – | N 363: p 1.000, DSR 0.07 | **not proven** |
@@ -58,7 +58,7 @@ Generated 2026-12-24T11:06:08.092Z by `node research/robustness.mjs <council-dat
 | Scalp live rule, 2018-26 HistData | shadow | 14083 | −0.201 (t -14.09) | −0.229 (t -9.00, n 4532) | – | −0.228 to −0.173* | −0.267 / −0.334 | – | N 1112: p 1.000, DSR 0.00 | **not proven** |
 | Swing D1 ADX band 19.4-29.2 | shadow (paper sleeve) | 278 | +0.156 (t 1.65) | +0.290 (t 1.46, n 67) | – | −0.030 to +0.341* | +0.143 / +0.130 | – | N 722: p 1.000, DSR 0.06 | **fragile** |
 | Coach promotions, forward record | Coach rule (proposals to the owner) | 11 | +0.191 (t 0.25) | +1.075 (t 0.70, n 5) | – | −1.064 to +1.883 | +0.139 / +0.087 | 7.6R | N 32: p 1.000, DSR 0.02 | **not proven** |
-| Coach-stats session / D1 / stop toggles | Coach rule changes (applied automatically) | 46 changes | – | – | – | – | – | – | – | **not proven** |
+| Coach-stats session / D1 / stop toggles | Coach rule changes (applied automatically) | 47 changes | – | – | – | – | – | – | – | **not proven** |
 
 `*` normal approximation from a research summary (no trade list in council-data); its IS/OOS columns are that study's own split, not 60/40.
 
@@ -68,7 +68,7 @@ Generated 2026-12-24T11:06:08.092Z by `node research/robustness.mjs <council-dat
 - **ICT A-setups, no Friday variant** (shadow (paper variant); claim: +0.223R a trade over 228 (before costs); source: `ict/replay.json shadowByVariant.nofri`): **fragile**. out-of-sample t 0.56 < 2; fails Bonferroni for N=64 (needs t 3.16, has 2.02); no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before). The A-setups it drops: 79 trades at +0.183R (t 1.12). Note: decay: in-sample +0.285 vs out-of-sample +0.087 a trade.
 - **ICT A-setups, H1 structure opposed variant** (shadow (paper variant); claim: +0.187R a trade over 192 (before costs); source: `ict/replay.json shadowByVariant.h1opp`): **fragile**. out-of-sample t 0.73 < 2; CI includes 0 (−0.042 to +0.389); fails Bonferroni for N=102 (needs t 3.30, has 1.54); no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before). The A-setups it drops: 109 trades at +0.262R (t 1.74).
 - **ICT dip-buy NQ/ES** (shadow (paper, NQ/ES); claim: +0.381R a trade over 81 (before costs); source: `ict/replay.json shadow (variant dip)`): **fragile**. out-of-sample t 0.94 < 2; fails Bonferroni for N=86 (needs t 3.25, has 2.02); no untouched sample: the rule was chosen on data from 2018-01-01 on (0 trades before).
-- **ICT all graded signals** (reference (every graded signal); claim: reference: what the A filter is selected from; source: `ict/replay.json trades`): **fragile**. out-of-sample t 1.71 < 2; fails Bonferroni for N=363 (needs t 3.64, has 2.40); no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before).
+- **ICT all graded signals** (reference (every graded signal); claim: reference: what the A filter is selected from; source: `ict/replay.json trades`): **fragile**. out-of-sample t 1.76 < 2; fails Bonferroni for N=363 (needs t 3.64, has 2.43); no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before). Note: the real drawdown (38.2R) is worse than 95% of reshuffles: losses cluster.
 - **ICT A-setups NQ, 2018-26 rebuild** (long-history check of the live A rule; claim: same rule on 8 years of HistData (earlier rebuild audit); source: `research/edge/robustness/out/ict.json nq`): **fragile**. out-of-sample t 1.96 < 2; CI includes 0 (−0.017 to +0.293); fails Bonferroni for N=363 (needs t 3.64, has 1.68).
 - **ICT A-setups GC, 2018-26 rebuild** (long-history check of the live A rule; claim: same rule on 8 years of HistData (earlier rebuild audit); source: `research/edge/robustness/out/ict.json gc`): **fragile**. fails Bonferroni for N=363 (needs t 3.64, has 2.95); untouched period before 2019-01-01: −0.016 a trade over 78.
 - **ICT A-setups, 2008-17 untouched (OANDA cash, 4 markets)** (long-history check of the live A rule; claim: pre-registered test #526: 2008-17 −0.013R a trade (n 2235, t -0.45) vs 2018-26 +0.093R (n 1786); verdict FAILS; source: `research/edge/ict-oos-2008/result.json (summary only)`): **not proven**. out-of-sample −0.013 a trade; CI includes 0 (−0.010 to +0.079); −0.026 a trade at 2x costs; fails Bonferroni for N=363 (needs t 3.64, has 1.50).
@@ -96,7 +96,7 @@ Generated 2026-12-24T11:06:08.092Z by `node research/robustness.mjs <council-dat
 - **Scalp live rule, 2018-26 HistData** (shadow; claim: research/edge/regime baseline (IS 2018-23 / OOS 2024-26 split of that study); source: `research/edge/regime/RESULT.md (summary only)`): **not proven**. out-of-sample −0.229 a trade; CI entirely below 0 (−0.228 to −0.173); −0.334 a trade at 2x costs; fails Bonferroni for N=1112 (needs t 3.92, has -14.09).
 - **Swing D1 ADX band 19.4-29.2** (shadow (paper sleeve); claim: OOS 2024-26 +0.290R a trade over 67 (t 1.46); +0.277 at 1.5x cost; source: `research/edge/regime/proposal.md (summary only)`): **fragile**. out-of-sample t 1.46 < 2; CI includes 0 (−0.030 to +0.341); fails Bonferroni for N=722 (needs t 3.81, has 1.65).
 - **Coach promotions, forward record** (Coach rule (proposals to the owner); claim: promote: n>=100, +0.10R, both halves positive in the 30-day replay; source: `research/backtest-150d-clean.json, walk-forward 30-day look-back / 7-day hold`): **not proven**. only 11 trades (needs 30+). 1 promotions in the walk; the 30-day windows that triggered them showed +0.340R a trade, the next 7 days gave +0.191R.
-- **Coach-stats session / D1 / stop toggles** (Coach rule changes (applied automatically); claim: 46 automatic rule changes; source: `config.json history (coach-stats, coach-backtest)`): **not proven**. median evidence 11.5 trades; 21 of 30 cite fewer than 30; 14 topics changed 2+ times (6 at most). 17 topics, 14 of them changed more than once.
+- **Coach-stats session / D1 / stop toggles** (Coach rule changes (applied automatically); claim: 47 automatic rule changes; source: `config.json history (coach-stats, coach-backtest)`): **not proven**. median evidence 11.5 trades; 21 of 30 cite fewer than 30; 14 topics changed 2+ times (6 at most). 17 topics, 14 of them changed more than once.
 
 ## Method
 
@@ -119,7 +119,7 @@ Generated 2026-12-24T11:06:08.092Z by `node research/robustness.mjs <council-dat
 
 ## Data
 
-- `ict/replay.json`: at 2026-12-24T00:11:50.001Z, from 2025-08-01
+- `ict/replay.json`: at 2026-12-24T14:23:03.302Z, from 2025-08-01
 - `research/replay-2w.json`: from 2022-12-27, to 2026-11-03
 - `backtest.json`: at 2026-12-24T11:05:26.419Z, from 2026-11-24T10:38:00.000Z, to 2026-12-24T10:38:00.000Z, days 30
 - `research/backtest-150d.json`: at 2026-11-02T21:57:46.797Z, from 2026-06-05T21:54:00.000Z, to 2026-11-02T21:54:00.000Z, days 150
