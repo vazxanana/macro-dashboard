@@ -1,0 +1,36 @@
+// The Obsidian page is Obsidian X alone (25 Dec 2026): six markets gone, the others in a strategy log that opens their records. Offline, made-up trades.
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const OUT=path.join(__dirname,'../out'),T={html:'text/html',js:'text/javascript',css:'text/css',json:'application/json',svg:'image/svg+xml',woff2:'font/woff2',png:'image/png'};
+const cutM=['usdchf','spx500','eurusd','gbpusd','usdcad','audusd'],keep=['xau','nas100','btcusd'],records=[];
+for(let i=0;i<360;i++){const t=Date.UTC(2025,0,2,12)/1000+i*2*86400,off=i%4===3;records.push({id:'x-'+i,market:off?cutM[(i>>2)%6]:keep[i%2],rule:off?'Cut rule':'Kept rule',side:1,t,endT:t+3600,entry:2000,exit:2010,initialStop:1990,net:off?-5:i%5?0.4:-0.5,weight:.5,overlay:false});}
+const trade={id:'o1',kind:'g1',market:'xau',side:1,t:Date.UTC(2026,11,15,12)/1000,entry:2000,stop:1990,r0:10,target:2020,exit:2020,status:'tp',R:2,endT:Date.UTC(2026,11,15,13)/1000,src:'replay',marks:[],log:[]};
+const server=role=>http.createServer((q,r)=>{const u=new URL(q.url,'http://x'),p=u.pathname,send=(b,t='application/json',c=200)=>{r.writeHead(c,{'content-type':t,'cache-control':'no-store'});r.end(typeof b==='string'||Buffer.isBuffer(b)?b:JSON.stringify(b));},at=new Date().toISOString();
+  if(p==='/api/me')return send({signedIn:true,user:role==='owner'?'owner':'m',account:role==='owner'?{u:'owner',name:'Owner',role:'owner'}:{u:'m',name:'M',role:'viewer',perms:{desks:true,charts:true,obsidian:true}}});
+  if(p==='/api/evolve'&&role==='owner'){const k=u.searchParams.get('portfolio');return send(k==='true-picks'?{at,records:[]}:k?{intradayDD:9,records:k==='x'?records:records.slice(0,20)}:{settings:{on:true},canWrite:false});}
+  if(p==='/cdata/obsidian/v3.json')return send({v:3,at,records:[{...trade,id:'v1'}]});if(p==='/cdata/obsidian/desk.json')return send({at,records:[trade]});
+  if(/^\/(api|cdata|md)\//.test(p))return send({error:'off'},undefined,404);
+  let f=path.join(OUT,p==='/'?'market-structure.html':p);if(!fs.existsSync(f))f+='.html';if(!fs.existsSync(f)||fs.statSync(f).isDirectory())return send('','text/plain',404);send(fs.readFileSync(f),T[f.split('.').pop()]||'application/octet-stream');});
+(async()=>{const b=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{});try{for(const [w,role] of [[390,'owner'],[1280,'owner'],[1280,'member']]){
+  const s=server(role);await new Promise(k=>s.listen(0,k));const o='http://127.0.0.1:'+s.address().port,p=await b.newPage({viewport:{width:w,height:860},hasTouch:w<700}),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(20000);
+  await p.route(u=>u.origin!==o,r=>r.abort());await p.addInitScript(()=>{try{localStorage.setItem('ms-welcome','1');}catch{}});await p.goto(o+'/#obsidian');
+  const hash=()=>p.evaluate(()=>location.hash),shown=id=>p.locator(id).isVisible();
+  if(role==='member'){await p.locator('#ov-tabs').waitFor();assert.deepEqual(await p.locator('#ov-tabs button').allInnerTexts(),['Original','Obsidian V3']);assert.equal(await p.locator('#v-obsidianx,#ov-back,[data-x-log]').count(),0);}
+  else{
+    const x=p.locator('#v-obsidianx');await x.locator('.mo-sop-tiles').waitFor();
+    assert.equal(await shown('#ov-tabs'),false);assert.equal(await shown('#ov-desk'),false);assert.equal(await shown('#ov-back'),false);assert.equal(await hash(),'#obsidian');
+    const chips=(await x.locator('[data-dk-mk]').allInnerTexts()).join(' | ');assert.doesNotMatch(chips,/USD\/CHF|S&P|EUR\/USD|GBP\/USD|USD\/CAD|AUD\/USD/);assert.match(chips,/All markets \(270\)/);
+    assert.doesNotMatch(await x.locator('[data-dk-kind-sel]').innerText(),/Cut rule/);
+    const days=new Map();for(const r of records)if(!cutM.includes(r.market)){const d=new Date(r.endT*1000).toISOString().slice(0,10);days.set(d,(days.get(d)||0)+r.net);}
+    let e=1,top=1,dd=0;for(const d of [...days.keys()].sort()){e*=1+days.get(d)/100;top=Math.max(top,e);dd=Math.max(dd,1-e/top);}
+    const tiles=await x.locator('.mo-sop-tiles').innerText();assert.ok(tiles.includes('+'+((e-1)*100).toFixed(2)+'%'),tiles);assert.ok(tiles.includes((dd*100).toFixed(2)+'%'),tiles);
+    const log=x.locator('[data-x-log]');await log.locator('summary').click();const text=await log.innerText();for(const n of ['Obsidian X','Original','Obsidian V3','True Obsidian (V5)','Evolution','Obsidian V4','Obsidian V2','USD/CHF','S&P 500','EUR/USD','GBP/USD','USD/CAD','AUD/USD'])assert.ok(text.includes(n),n);
+    assert.match(text,/15 · 0 in profit/);if(process.env.SHOTS)await log.screenshot({path:process.env.SHOTS+'/log-'+w+'.png'});
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no sideways scroll');
+    for(const [to,id] of [['original','#ov-desk'],['v3','#v-obsidian3'],['v5','#v-obsidian5'],['evolve','#v-obsidian-evolve']]){
+      await log.locator('a[href="#obsidian/'+to+'"]').click();await p.locator(id).waitFor();assert.equal(await hash(),'#obsidian/'+to);assert.equal(await shown('#v-obsidianx'),false);
+      if(w<700)assert.ok((await p.locator('#ov-back a').boundingBox()).height>=44);
+      await p.locator('#ov-back a').click();await x.waitFor();assert.equal(await shown(id),false);assert.equal(await hash(),'#obsidian');assert.equal(await log.evaluate(n=>n.open),true);}
+    if(process.env.SHOTS){await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:process.env.SHOTS+'/x-'+w+'.png'});}
+    await p.goto(o+'/#obsidian/x');await p.reload();await x.locator('.mo-sop-tiles').waitFor();
+  }
+  assert.deepEqual(errors,[]);console.log('Obsidian X alone passed:',role,w);await p.close();s.closeAllConnections();s.close();}}finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1);});

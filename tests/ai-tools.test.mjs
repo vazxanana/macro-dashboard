@@ -81,3 +81,11 @@ test('pages: the script is on every page before the companion, the search list i
   const L = JSON.parse(fs.readFileSync('out/research/edge/search.json', 'utf8')); assert.ok(L.length > 800); assert.ok(L.every((x) => x.id && x.title && /^\/[^/]/.test(x.url))); assert.equal(new Set(L.map((x) => x.id)).size, L.length); assert.ok(!L.some((x) => /obsidian/i.test(x.id) && x.kind === 'page'));
   const j = fs.readFileSync('assets/ms-tj.js', 'utf8'), i = j.indexOf('function coachFacts'), f = j.slice(i, j.indexOf('let AI_OK', i)); assert.doesNotMatch(f, /balance|\.note|\.account|\bprice/); assert.match(f, /share: Math\.round/);
 });
+test('a member asks an ordinary question: the free lane only, the current message only, never another action', async () => {
+  const tester = require('../api/tester.js'), s = setup(() => say('{"reply":"Two losses hurt. What happened on the second one?"}'), { SATURN_FREE_CHAT: 'on' }), me = member();
+  const ask = async (body, acct = me, origin = 'https://aureumdesk.co.uk') => { let out; const r = { setHeader() {}, status(c) { this.c = c; return this; }, json(b) { out = { code: this.c, ...b }; return this; }, end() { return this; } }; await tester.handle({ method: 'POST', headers: { host: 'aureumdesk.co.uk', origin }, query: {}, body }, r, { ...s.d, sameOrigin: undefined, account: acct, deskContext: async () => ({}) }); return out; };
+  const talk = { action: 'hyperionPlan', prompt: 'I lost twice today and feel bad about it', talk: true, allowHostedChat: true, turns: [{ role: 'user', text: 'PRIVATE_TURN' }], context: 'PRIVATE_HISTORY' };
+  const r = await ask(talk); assert.equal(r.code, 200, r.error); assert.match(r.reply, /Two losses hurt/); assert.doesNotMatch(JSON.stringify(s.sent), /PRIVATE_/); assert.ok(s.sent.every((x) => x[0] === 'words-model'));
+  assert.equal((await ask({ ...talk, allowHostedChat: undefined })).code, 400); const n = s.sent.length; assert.equal((await ask(talk, member({ ai: false }))).code, 404); assert.equal((await ask({ ...talk, action: 'generate' })).code, 404); assert.equal((await ask(talk, me, 'https://evil.example')).code, 403); assert.equal(s.sent.length, n);
+  for (let i = 0; i < 20; i++) await T.spend(me, s.d); assert.equal((await ask(talk)).code, 429); assert.equal(s.sent.length, n);
+});

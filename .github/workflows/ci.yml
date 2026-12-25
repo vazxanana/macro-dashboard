@@ -189,6 +189,7 @@ jobs:
         run: |
           node scripts/contextual-navigation-smoke.cjs
           node scripts/obsidian-view-smoke.cjs
+          node scripts/obsidian-x-browser.cjs
           node scripts/workspace-navigation-smoke.cjs
           node scripts/audit/shared-sections.cjs
           node scripts/audit/chronos-entry.cjs
