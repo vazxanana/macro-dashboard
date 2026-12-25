@@ -78,17 +78,41 @@ function command(text){
 const nod=t=>/^(?:yeah|yes|yep|yup|ok|okay|right|sure|m+h*m*|mhm|uh|huh|aha|ah|oh|hm+|i see|got it|cool|nice|wow|great|good|sim|pois|claro|ta|certo)(?: (?:yeah|yes|yep|yup|ok|okay|right|sure|m+h*m*|mhm|uh|huh|aha|ah|oh|hm+|i see|got it|cool|nice|wow|great|good|sim|pois|claro|ta|certo))*$/.test(words(t).join(' '));
 // ---- a sentence that is plainly not finished: it stops on a joining word, or trails off ----
 const open=t=>/(?:,|…|\.\.\.|-)$/.test(String(t).trim())||/ (?:and|but|or|so|because|if|when|the|a|an|my|to|of|for|with|on|at|in|from|about|than|then|is|are|was|what|how|um|uh|e|mas|ou|de|para|com|que)$/.test(' '+words(t).join(' '))&&!/\?\s*$/.test(t)&&words(t).length>1;
+// ---- the studio voice: sentences spoken by the site's voice service (api/_pet-voice.js), for the owner, Fred and Macro. The next sentence is fetched while this one is
+// said; the few lines he says every day are kept on the device. done(null) = it could not: the device's own voice takes over for the rest of the talk ----
+function studio(who,kept){
+ let ctx,src=null,gen=0,timer=0;const got=new Map(),BOX='aureum-pet-voice-v1';
+ async function load(text,rate){
+  const url='/pet-voice/'+who+'/'+rate+'/'+encodeURIComponent(text);let box=null;
+  if(kept.includes(text))try{box=await caches.open(BOX);const hit=await box.match(url);if(hit)return await hit.arrayBuffer();}catch{box=null;}
+  const r=await fetch('/api/ai-tools',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({do:'say',text,pace:rate}),signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error('refused');
+  const raw=atob((await r.json()).audio),b=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)b[i]=raw.charCodeAt(i);
+  if(box)box.put(url,new Response(b.slice())).catch(()=>{});return b.buffer;
+ }
+ function get(text,rate){const k=rate+'|'+text;let p=got.get(k);if(!p){p=load(text,rate);got.set(k,p);p.catch(()=>got.delete(k));if(got.size>14)got.delete(got.keys().next().value);}return p;}
+ return {
+  wake(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume().catch(()=>{});}catch{}},
+  ahead(text,rate){if(text&&text.length<=400)get(text,rate).catch(()=>{});},
+  speak(text,rate,done){
+   const mine=++gen,end=ok=>{if(mine!==gen)return;gen++;src=null;clearTimeout(timer);done(ok);};this.wake();
+   get(text,rate).then(b=>ctx.decodeAudioData(b.slice(0))).then(sound=>{
+    if(mine!==gen)return;if(ctx.state!=='running')throw Error('asleep');src=ctx.createBufferSource();src.buffer=sound;src.connect(ctx.destination);src.onended=()=>end(true);src.start();timer=setTimeout(()=>end(true),sound.duration*1000+2500);
+   }).catch(()=>end(null));
+  },
+  quiet(){gen++;clearTimeout(timer);if(src){src.onended=null;try{src.stop();}catch{}src=null;}},close(){this.quiet();ctx?.close().catch(()=>{});ctx=null;got.clear();}
+ };
+}
 const pure={hearer,wav,spoken,breath,echo,command,nod,open};
 if(typeof module==='object'&&module.exports){module.exports=pure;return;}
 
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 const svg=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';
 const WAVE=svg('<path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/>'),MIC=svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),OFF=svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16"/>'),END=svg('<path d="M6 6l12 12M18 6L6 18"/>');
-const HELLO=['I’m here. What’s on your mind?','Hey. I’m listening.','Go ahead, I’m all ears.'],WAIT=['One moment.','Let me look.','Give me a second.'],KEY='aureum.pet.live.v1',VOICE='aureum.pet.voice.natural.v1',IDLE=180000,LONGEST=28000;
+const HELLO=['I’m here. What’s on your mind?','Hey. I’m listening.','Go ahead, I’m all ears.'],WAIT=['One moment.','Let me look.','Give me a second.'],KEY='aureum.pet.live.v1',VOICE='aureum.pet.voice.natural.v1',OWN='aureum.pet.voice.own.v1',NOTE='Your finished sentences go to the site’s own host to be written down. No recording is kept.',IDLE=180000,LONGEST=28000;
 
 // H: {root,panel,chat,form,hello,name,face(),voice(),ask(q),stop(),busy(),alive(),toggle(on)}
 function mount(H){
- let state='off',ctx=null,stream=null,node=null,lock=null,muted=false,ear=null,frames=[],before=[],length=0,held='',turn=0,said='',left=[],last=[],queue=[],playing=false,hum=0,idle=0,wait=0,fill=0,level=0,own=0,part=0,pending=0,more=0,halves=null,paused=null,saying='',asked='',thought=false,deaf=false,oneWay=false,cutIn=false,loading=0,body=null,helloAt=0;
+ let state='off',ctx=null,stream=null,node=null,lock=null,muted=false,ear=null,frames=[],before=[],length=0,held='',turn=0,said='',left=[],last=[],queue=[],playing=false,hum=0,idle=0,wait=0,fill=0,level=0,own=0,part=0,pending=0,more=0,halves=null,paused=null,saying='',asked='',thought=false,deaf=false,oneWay=false,cutIn=false,loading=0,best=null,bestOff=false,body=null,helloAt=0;
  const talk=el('button','ac-talk');talk.type='button';talk.hidden=true;talk.innerHTML=WAVE;talk.append(el('span','','Talk'));talk.title='Talk with '+H.name;talk.setAttribute('aria-label','Start a live talk with '+H.name);
  const first=el('button','ac-talk-first');first.type='button';first.hidden=true;first.innerHTML=WAVE;first.append(el('span','','Talk with '+H.name));
  // the call: a face, one line that says what is happening, what was heard and said, and three plain controls. It stands in the chat, and beside the pet while the chat is closed
@@ -96,7 +120,7 @@ function mount(H){
  const face=el('button','ac-live-face');face.type='button';face.setAttribute('aria-label','Interrupt '+H.name);face.innerHTML=H.face();
  const lines=el('div','ac-live-lines'),line=el('b','ac-live-state'),cap=el('p','ac-live-cap');line.setAttribute('role','status');lines.append(line,cap);
  const mute=el('button','ac-live-mute'),end=el('button','ac-live-end'),again=el('button','ac-live-start','Carry on talking'),chatOpen=el('button','ac-live-open'),keys=el('div','ac-live-keys');for(const b of [mute,end,again,chatOpen])b.type='button';chatOpen.innerHTML=svg('<path d="M5 5h14v10H10l-5 4z"/>');chatOpen.append(el('span','','Chat'));chatOpen.title='Open the chat';again.hidden=true;end.innerHTML=END;end.append(el('span','','End'));keys.append(again,mute,chatOpen,end);
- const note=el('small','ac-live-note','Your finished sentences go to the site’s own host to be written down. No recording is kept.');const nat=el('button','ac-live-voice');nat.type='button';nat.hidden=true;box.append(face,lines,keys,nat,note);H.form.append(talk);H.hello.append(first);H.root.append(box);
+ const note=el('small','ac-live-note',NOTE);const nat=el('button','ac-live-voice');nat.type='button';nat.hidden=true;box.append(face,lines,keys,nat,note);H.form.append(talk);H.hello.append(first);H.root.append(box);
  const place=()=>{if(state==='off')return;const open=!H.panel.hidden;box.dataset.small=String(!open);if(open){if(box.parentNode!==H.chat)H.chat.prepend(box);}else if(box.parentNode!==H.root)H.root.append(box);};
  new MutationObserver(place).observe(H.panel,{attributes:true,attributeFilter:['hidden']});
  const NAME={starting:'Opening the microphone…',listening:'Listening',hearing:'I’m hearing you',writing:'Got it…',thinking:'Thinking…',speaking:'Speaking',muted:'Microphone off',waiting:'Talk paused'};
@@ -108,14 +132,20 @@ function mount(H){
  const on=()=>!['off','waiting'].includes(state),caption=t=>{cap.textContent=t||'';};
  const rest=()=>{if(!on())return;ear?.rest();frames=[];length=0;set(muted?'muted':'listening');clearTimeout(idle);idle=setTimeout(()=>finish('I stopped listening after three quiet minutes.'),IDLE);};
  // ---- speaking ----
- function hush(){turn++;queue=[];playing=false;clearTimeout(wait);clearTimeout(fill);clearTimeout(hum);saying='';H.voice()?.quiet();}
+ function hush(){turn++;queue=[];playing=false;clearTimeout(wait);clearTimeout(fill);clearTimeout(hum);saying='';best?.quiet();H.voice()?.quiet();}
+ // one sentence, by the studio voice while it is there, else by the device's own
+ const rate=()=>H.voice()?.rate?.()||1,fine=()=>best&&!bestOff&&store(OWN)!=='1';
+ function out(t,done){
+  if(!fine())return H.voice()?.aloud(t,done);
+  best.ahead(queue[0],rate());best.speak(t,rate(),ok=>{if(ok!==null){done(ok);return;}bestOff=true;natural();if(!H.voice()?.aloud(t,done))done(false);});return true;
+ }
  function next(){
   if(!on())return;const t=queue.shift();
   if(!t){playing=false;saying='';if(H.busy())set('thinking');else if(state==='speaking'){const mine=turn;hum=setTimeout(()=>{if(mine===turn&&state==='speaking')rest();},260);}return;}
   if(state!=='speaking'){ear?.rest();ear?.newVoice();frames=[];set('speaking');}
   const mine=turn;playing=true;saying=t;caption(t);
   const silent=why=>{line.textContent=why;wait=setTimeout(()=>{if(mine===turn)next();},1200+t.length*35);};
-  if(!H.voice()?.aloud(t,ok=>{if(mine!==turn)return;if(ok===false)silent('No sound from this browser. Read along');else next();}))silent('No voice on this device. Read along');
+  if(!out(t,ok=>{if(mine!==turn)return;if(ok===false)silent('No sound from this browser. Read along');else next();}))silent('No voice on this device. Read along');
  }
  function say(list){clearTimeout(hum);queue.push(...list);if(!playing)next();}
  // every answer the chat writes comes through here while the talk is on
@@ -190,7 +220,13 @@ function mount(H){
  }
  // ---- a more natural voice: the free pack, fetched once when asked for and used by itself from then on ----
  async function natural(asks){
-  const v=H.voice()?.natural;clearInterval(loading);if(!v)return;
+  clearInterval(loading);
+  // whose voice it is, in plain sight, and the way back to the device's own
+  if(best&&!bestOff){
+   if(asks){hush();try{localStorage.setItem(OWN,fine()?'1':'0');}catch{}if(fine())best.wake();}
+   nat.hidden=false;nat.textContent=fine()?'Voice by ElevenLabs · use this device’s instead':'Use the ElevenLabs voice';note.textContent=NOTE+(fine()?' His spoken answers are turned into sound by ElevenLabs, which keeps them in its history.':'');if(asks&&on())say(['How is this?']);return;
+  }
+  note.textContent=NOTE;const v=H.voice()?.natural;if(!v){nat.hidden=true;return;}
   const look=()=>{const s=v.state();nat.hidden=s.ready;nat.textContent=s.busy?s.text+' · Cancel':'Use a more natural voice · free, 120 MB once';return s;};
   if(asks){v.load();if(!look().busy)return;}else if(!look().ready&&!v.state().busy&&store(VOICE)==='1'&&await v.saved()&&on())v.load();
   if(look().busy)loading=setInterval(()=>{const s=look();if(s.busy)return;clearInterval(loading);if(s.ready){try{localStorage.setItem(VOICE,'1');}catch{}if(asks&&on()&&state==='listening')say(['This is my new voice. Better?']);}},400);
@@ -200,7 +236,7 @@ function mount(H){
  async function start(quietly){
   if(on()||!H.alive())return;muted=false;oneWay=false;own=0;part++;halves=null;pending=0;paused=null;asked='';thought=deaf=false;held='';said='';left=[];last=[];queue=[];ear=hearer();note.hidden=false;caption('');set('starting');wear();
   // the voice has to be woken inside the tap itself, or a phone keeps it silent
-  if(!quietly)H.voice()?.wake?.();
+  bestOff=false;if(!quietly)H.voice()?.wake?.();if(fine()){best.wake();WAIT.concat('Talk soon.').forEach(t=>best.ahead(t,rate()));}
   try{ctx=new (window.AudioContext||window.webkitAudioContext)();const awake=ctx.resume();
    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});await Promise.race([awake,new Promise(ok=>setTimeout(ok,600))]);
    if(state!=='starting'){close();return;}
@@ -213,13 +249,13 @@ function mount(H){
    set('off');H.status(e?.name==='NotAllowedError'?'The microphone is blocked. Allow it for this site in your browser, then press Talk again.':e?.name==='NotFoundError'?'I found no microphone on this device.':'The microphone could not be opened. Close other apps that use it and try again.');return;
   }
   navigator.wakeLock?.request?.('screen').then(l=>{if(on())lock=l;else l.release();}).catch(()=>{});
-  if(quietly){rest();return;}
-  const h=HELLO[helloAt%HELLO.length],first=helloAt++?'':H.greet?.()||'',list=first?spoken(first).concat('What’s on your mind?'):[h];said=list.join(' ');last=list;say(list);natural();
+  natural();if(quietly){rest();return;}
+  const h=HELLO[helloAt%HELLO.length],first=helloAt++?'':H.greet?.()||'',list=first?spoken(first).concat('What’s on your mind?'):[h];said=list.join(' ');last=list;say(list);
  }
  function close(){stream?.getTracks().forEach(t=>t.stop());stream=null;if(node){node.port.onmessage=null;node.disconnect();node=null;}ctx?.close().catch(()=>{});ctx=null;lock?.release?.().catch(()=>{});lock=null;}
  function finish(why,words){
   if(state==='off')return;hush();part++;clearTimeout(more);clearInterval(loading);paused=null;close();clearTimeout(idle);muted=false;held='';frames=[];set('off');body?.stop();body=null;caption('');try{sessionStorage.removeItem(KEY);}catch{}
-  if(words)H.voice()?.aloud(words[0],()=>{});H.status(why||'Ready');if(!H.panel.hidden)(talk.hidden?H.form:talk).focus?.({preventScroll:true});
+  if(words)out(words[0],()=>{});H.status(why||'Ready');if(!H.panel.hidden)(talk.hidden?H.form:talk).focus?.({preventScroll:true});
  }
  function wear(){   // the same body as the pet's, larger; its drawn body stays where this one cannot be drawn
   if(body||H.root.dataset.petSkin===undefined||!window.AureumMolecule)return;
@@ -241,8 +277,8 @@ function mount(H){
  }
  return {
   // shown only where it can work: speech is switched on for this account and the browser has a microphone
-  offer(can){const ok=!!(can&&can.hear&&navigator.mediaDevices?.getUserMedia&&window.AudioWorkletNode);talk.hidden=first.hidden=!ok;H.form.toggleAttribute('data-talk',ok);H.panel.toggleAttribute('data-talk',ok);},
-  on,reply,resume,tell(t){if(on()&&['listening','speaking'].includes(state))reply(t);},end:()=>finish(),dispose(){removeEventListener('pagehide',away);removeEventListener('keydown',esc,true);finish();box.remove();}
+  offer(can){const ok=!!(can&&can.hear&&navigator.mediaDevices?.getUserMedia&&window.AudioWorkletNode);talk.hidden=first.hidden=!ok;H.form.toggleAttribute('data-talk',ok);H.panel.toggleAttribute('data-talk',ok);if(ok&&can.say&&!best)best=studio(H.root.dataset.companion||'pet',WAIT.concat('Talk soon.','How is this?'));},
+  on,reply,resume,tell(t){if(on()&&['listening','speaking'].includes(state))reply(t);},end:()=>finish(),dispose(){removeEventListener('pagehide',away);removeEventListener('keydown',esc,true);finish();best?.close();box.remove();}
  };
 }
 root.AureumCompanionLive={mount,...pure};

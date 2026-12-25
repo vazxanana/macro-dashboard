@@ -159,10 +159,12 @@ jobs:
           W_ACADEMY_LLM_USD_PER_MTOK_OUT: ${{ secrets.ACADEMY_LLM_USD_PER_MTOK_OUT }}
           W_FREE_AI_GROQ_KEY: ${{ secrets.FREE_AI_GROQ_KEY }}
           W_FREE_AI_OLLAMA_KEY: ${{ secrets.FREE_AI_OLLAMA_KEY }}
+          W_PET_VOICE_KEY: ${{ secrets.PET_VOICE_KEY }}
+          W_PET_VOICE_MODEL: ${{ secrets.PET_VOICE_MODEL }}
         run: |
           set +x
           for n in OANDA_TOKEN OANDA_ENV SESSION_SECRET CRON_SECRET BLOB_READ_WRITE_TOKEN CTRADER_LINK_KEY CTRADER_CLIENT_ID CTRADER_CLIENT_SECRET GH_TOKEN GH_READ_TOKEN GH_DISPATCH_TOKEN \
-                   ACADEMY_LLM_KEY ACADEMY_LLM_URL ACADEMY_LLM_MODEL ACADEMY_LLM_FORMAT ACADEMY_LLM_USD_PER_MTOK_IN ACADEMY_LLM_USD_PER_MTOK_OUT FREE_AI_GROQ_KEY FREE_AI_OLLAMA_KEY; do
+                   ACADEMY_LLM_KEY ACADEMY_LLM_URL ACADEMY_LLM_MODEL ACADEMY_LLM_FORMAT ACADEMY_LLM_USD_PER_MTOK_IN ACADEMY_LLM_USD_PER_MTOK_OUT FREE_AI_GROQ_KEY FREE_AI_OLLAMA_KEY PET_VOICE_KEY PET_VOICE_MODEL; do
             v="$(printenv "W_$n" || true)"
             if [ -z "$v" ]; then echo "skip  $n (no repository secret)"; continue; fi
             if printf '%s' "$v" | npx wrangler secret put "$n" >/dev/null 2>&1; then echo "set   $n"; else echo "::warning::could not set $n on the Worker"; fi

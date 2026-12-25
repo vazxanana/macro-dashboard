@@ -168,11 +168,11 @@ async function handle(req, res, d = {}) {
   if (req.method === 'POST' && !(d.sameOrigin || S.sameOrigin)(req)) return res.status(403).json({ error: 'not allowed' });
   let acct; try { acct = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env), { cacheMs: 60e3 })))(req); } catch (e) { return res.status(503).json({ error: 'sign-in check unavailable' }); }
   if (!acct) return res.status(401).json({ error: 'sign in first' });
-  if (req.method === 'GET') { const m = may(acct); return res.status(200).json({ ask: m && F.ready(env, d).length > 0, hear: m && F.canHear(env, d), see: m && F.canSee(env, d), find: m, left: m ? await left(acct, d) : 0 }); }
+  if (req.method === 'GET') { const m = may(acct); return res.status(200).json({ ask: m && F.ready(env, d).length > 0, hear: m && F.canHear(env, d), see: m && F.canSee(env, d), say: m && require('./_pet-voice.js').can(acct, env, d), find: m, left: m ? await left(acct, d) : 0 }); }
   let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b || '{}'); } catch (e) { return res.status(400).json({ error: 'bad JSON' }); } }
-  const does = { hear: doHear, see: doSee, find: doFind, habit: doHabit, why: doWhy }, f = b && typeof b === 'object' && Object.hasOwn(does, b.do) ? does[b.do] : null; if (!f) return res.status(400).json({ error: 'nothing asked' });
+  const does = { say: require('./_pet-voice.js').say, hear: doHear, see: doSee, find: doFind, habit: doHabit, why: doWhy }, f = b && typeof b === 'object' && Object.hasOwn(does, b.do) ? does[b.do] : null; if (!f) return res.status(400).json({ error: 'nothing asked' });
   if (b.do !== 'why' && !may(acct)) return res.status(403).json({ error: 'The AI companion is off for this account.' });
-  const spokenTo = b.do === 'hear' && b.live === true, wait = spokenTo ? G.hit('ai-live', acct.u, 24, 60e3) : G.hit('ai-tools', acct.u, 12, 60e3); if (wait) { res.setHeader('Retry-After', String(wait)); return res.status(429).json({ error: 'A moment, please. Try again in a minute.' }); }
+  const spokenTo = b.do === 'hear' && b.live === true, wait = spokenTo ? G.hit('ai-live', acct.u, 24, 60e3) : b.do === 'say' ? G.hit('pet-voice', acct.u, 60, 60e3) : G.hit('ai-tools', acct.u, 12, 60e3); if (wait) { res.setHeader('Retry-After', String(wait)); return res.status(429).json({ error: 'A moment, please. Try again in a minute.' }); }
   try { const r = await f(b, acct, env, d, now); if (r.error) return res.status(r.status || 503).json({ error: r.error }); return res.status(200).json(r); } catch (e) { return res.status(503).json({ error: DOWN.error }); }
 }
 module.exports = (req, res) => handle(req, res);

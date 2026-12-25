@@ -2045,3 +2045,7 @@ One tap on Talk (the greeting, or the round button in the field) opens the micro
 - With the chat closed the talk goes on in a small bar, so the page stays in view. A command that opens another page carries the talk over; where the browser wants a tap first, the bar asks for it.
 - Needs `FREE_AI_HEAR_MODEL` and the AI companion switched on for the account; without them no button shows. Checks: `tests/companion-live.test.mjs`, `scripts/audit/companion-live.cjs`.
 - "Use a more natural voice" fetches the free neural pack once (120 MB); later talks use it by themselves while it is still stored. "Slower" and "faster" change the pace. A soft tick says a sentence was heard.
+- **Studio voice** (owner: "use eleven labs plugin"): for the owner, Fred and Macro the sentences are spoken by ElevenLabs from the owner's own plan (`api/_pet-voice.js`), one stock voice for each pet. It needs two
+  secrets on the site, `PET_VOICE_KEY` (a key limited to text to speech) and `PET_VOICE_MODEL` (the service's id of its fast conversation model); without them nothing changes. Characters are counted before each call:
+  10,000 a day and 250,000 a month for all three together (`PET_VOICE_DAY`, `PET_VOICE_MONTH`), about half of the plan's credits. A refusal, a spent day or a slow answer falls back to the device's voice for the rest of the
+  talk. The spoken words leave for the service, so the talk says so on screen, and one tap goes back to the device's own voice. Members always have the device's voice.
