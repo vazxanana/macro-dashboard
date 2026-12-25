@@ -2375,6 +2375,11 @@ Browser check: `scripts/audit/pine-help.cjs`.
 - The Indicators button closes its list when pressed again (it opened it anew, over the editor's toolbar).
 - `data-sc` names are unchanged; `[data-sc=console]` holds text only (its label is rewritten).
 
+**Part 17: scripts from the editor, and marks in the code** (25 Dec 2026, owner: "Keep improving Pine").
+- **My scripts** (the arrow beside the name, X Charts): open another saved script, start a new one, make a copy. Before, that went through the Indicators list. Unsaved code of the script left is kept (part 15) and offered when it is opened again.
+- **Marks** in both editors (`assets/pine-help.js` `marks`, `pair`): the first mistake is underlined where it stands, the caret's line is tinted, and the bracket at the caret shows its partner, in red when it has none. Brackets in text and comments do not count.
+- Checks: `tests/pine-help.test.cjs`, `scripts/audit/pine-keep.cjs`.
+
 ## Charts Pro: a faster trade panel (24 Dec 2026)
 Owner: "keep improving the trade panel".
 - **Target at 1R, 2R, 3R or none** in one tap; a chosen multiple follows the entry and the stop until a target is typed or dragged. **Lots** have − and + (0.01).

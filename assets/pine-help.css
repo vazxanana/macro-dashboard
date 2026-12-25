@@ -30,3 +30,7 @@
 .sc-history h4 { margin: 4px 0; font: inherit; font-weight: 650; } .sc-history p { margin: 4px 0; color: var(--au-ink-2, inherit); } .sc-history ul { margin: 0; padding: 0; list-style: none; } .sc-history li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 0; border-top: 1px solid var(--au-line, #8883); } .sc-history li span { flex: 1 1 170px; min-width: 0; overflow-wrap: anywhere; } .sc-history small { display: block; font-size: 12px; color: var(--au-ink-2, inherit); }
 .sc-docked .sc-history { max-height: 176px; color: #dfe7f6; border-color: #3c4455; } .sc-docked .sc-history :is(p, small) { color: #b5bfd3; }
 @media (pointer: coarse) { :is(.pine-kept, .sc-history) button { min-height: 44px; } }
+/* the caret's line, the brackets it stands at, the mistake */
+:is(.pine-row, .pine-pair, .pine-bad) { position: absolute; z-index: 2; box-sizing: border-box; pointer-events: none; } :is(.pine-row, .pine-pair, .pine-bad)[hidden] { display: none; }
+.pine-row { background: rgba(150, 172, 220, .09); border-radius: 3px; } .pine-pair { border: 1px solid #8fb3ff; border-radius: 3px; background: rgba(143, 179, 255, .16); } .pine-pair.alone { border-color: #ff8c9b; background: rgba(255, 110, 130, .2); }
+.pine-bad { background: repeat-x left bottom / 6px 4px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='4'%3E%3Cpath d='M0 3Q1.5 0 3 2T6 3' fill='none' stroke='%23ff7285' stroke-width='1.2'/%3E%3C/svg%3E"); }
