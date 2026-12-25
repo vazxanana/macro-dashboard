@@ -10,6 +10,8 @@
   var R = document.documentElement, W = window, still = W.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
   function off() { try { return localStorage.getItem('mxInk') === 'off'; } catch (e) { return false; } }
   function dark() { return R.dataset.theme === 'dark' || R.dataset.theme === 'midnight'; }
+  // the member's own colour (assets/mx-look.js), lighter on the dark side; without one the ink is black, or near white
+  function shade(d) { var h = W.mxLiquid && W.mxLiquid.get().ink; if (!/^#[0-9a-f]{6}$/i.test(h || '')) return d ? [.93, .94, .95] : [.02, .02, .02]; return [1, 3, 5].map(function (i) { var v = parseInt(h.slice(i, i + 2), 16) / 255; return d ? v + (1 - v) * .35 : v; }); }
   var box, cv, word, ink = null;
 
   // a cloud texture: a few octaves of smooth noise, dense in the middle of each wisp and clear between them
@@ -92,7 +94,7 @@
       draw(P.grad, vel.b, { px: s, q: pr.a, vel: vel.a }); vel.swap();
       var vp = [1 / (S * Math.max(1, asp)), 1 / (S * Math.max(1, 1 / asp))];
       draw(P.advect, vel.b, { t: vel.a, vel: vel.a, dt: dt, k: 1.5, vp: vp }); vel.swap(); draw(P.advect, dye.b, { t: dye.a, vel: vel.a, dt: dt, k: 1.55, vp: vp }); dye.swap();
-      var d = dark(); draw(P.show, null, { t: dye.a, c: d ? [.93, .94, .95] : [.02, .02, .02], top: d ? .55 : .9 });
+      var d = dark(); draw(P.show, null, { t: dye.a, c: shade(d), top: d ? .55 : .9 });
       if (now < until) raf = requestAnimationFrame(frame); else { clear(); last = 0; here = false; }
     }
     function clear() { [vel.a, vel.b, dye.a, dye.b, pr.a, pr.b].forEach(function (q) { gl.bindFramebuffer(gl.FRAMEBUFFER, q.f); gl.viewport(0, 0, q.w, q.h); gl.clear(gl.COLOR_BUFFER_BIT); }); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clear(gl.COLOR_BUFFER_BIT); }

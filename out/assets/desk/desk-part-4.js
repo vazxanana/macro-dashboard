@@ -190,7 +190,7 @@
       // the second theme (22 Dec 2026): assets/mx-look.js keeps the choice and loads the page again
       { const lk = $('ms-pf-lk'); if (lk && window.mxLook) { const cur = window.mxLook.get(); lk.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mxLook === cur)));
           lk.addEventListener('click', (e) => { const b = e.target.closest('button[data-mx-look]'); if (b) window.mxLook.set(b.dataset.mxLook); });
-          const ink = $('ms-pf-ink'), ic = ink && ink.querySelector('input'); if (ink && cur === 'liquid') { ink.hidden = false; try { ic.checked = localStorage.getItem('mxInk') !== 'off'; } catch (e) {} ic.addEventListener('change', () => { if (window.mxInk) window.mxInk.set(ic.checked); }); } } }
+          const ink = $('ms-pf-ink'), ic = ink && ink.querySelector('input'); if (ink && cur === 'liquid') { ink.hidden = false; if (box) box.hidden = true;   /* the colours of the standard look: Liquid has its own below */ try { ic.checked = localStorage.getItem('mxInk') !== 'off'; } catch (e) {} ic.addEventListener('change', () => { if (window.mxInk) window.mxInk.set(ic.checked); }); } } }
       if (box) { mark(); box.addEventListener('click', (e) => { const b = e.target.closest('button[data-tint]'); if (!b) return; const t = b.dataset.tint;
         if (t === 'sage') delete H.dataset.tint; else H.dataset.tint = t;
         try { localStorage.setItem('mxTint', t); } catch (err) {}
