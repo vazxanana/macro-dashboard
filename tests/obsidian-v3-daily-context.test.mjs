@@ -27,3 +27,17 @@ test('Friday\'s stored rows get the days since; a day still open is left out; a 
   store(); globalThis.fetch = async () => ({ ok: false, status: 400, json: async () => ({ error: 'no' }) });
   assert.equal((await refresh(dir, 'nas100', 'http://x/md/bars', now)).status, 'error'); assert.equal(last(), fri);
 });
+
+test('a refusal that passes is asked again; an unknown market is not; one that stays keeps the stored rows', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'v3r-')), file = path.join(dir, 'spx500.json'), was = globalThis.fetch, wait = globalThis.setTimeout; let n = 0;
+  t.after(() => { globalThis.fetch = was; globalThis.setTimeout = wait; fs.rmSync(dir, { recursive: true, force: true }); });
+  globalThis.setTimeout = (f, ms, ...a) => wait(f, ms > 1000 && ms < 10000 ? 1 : ms, ...a);
+  const day = Date.UTC(2026, 11, 18) / 1000, now = day + 7 * DAY, store = () => { n = 0; fs.writeFileSync(file, JSON.stringify({ rows: [[day, 1, 2, 1, 2, 5]] })); };
+  const no = (error) => ({ ok: false, status: 502, json: async () => ({ error }) }), yes = { ok: true, json: async () => ({ bars: [{ time: day + 6 * DAY, open: 1, high: 2, low: 1, close: 2 }] }) };
+  store(); globalThis.fetch = async () => (++n < 3 ? no('OANDA 401: Insufficient authorization') : yes);
+  assert.equal((await refresh(dir, 'spx500', 'http://x/md/bars', now)).status, 'ok'); assert.equal(n, 3); assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).rows.at(-1)[0], day + 6 * DAY);
+  store(); globalThis.fetch = async () => { n++; return no('OANDA 401: Insufficient authorization'); };
+  assert.equal((await refresh(dir, 'spx500', 'http://x/md/bars', now)).status, 'error'); assert.equal(n, 4); assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).rows.length, 1);
+  store(); globalThis.fetch = async () => { n++; return no('OANDA 400: Invalid instrument'); };
+  assert.equal((await refresh(dir, 'spx500', 'http://x/md/bars', now)).status, 'error'); assert.equal(n, 1);
+});

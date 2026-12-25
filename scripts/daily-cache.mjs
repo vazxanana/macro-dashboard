@@ -38,9 +38,9 @@ async function get(url, tries = 4) {
       if (r.ok) return j;
       last = `${r.status} ${j.error || ''}`.trim();
       if (r.status === 400) throw new Error(last);           // unknown sym / bad range: no point retrying
-      if (r.status === 502 && /OANDA 4\d\d/.test(last)) throw new Error(last);   // OANDA rejects the instrument
-    } catch (e) { if (/^(400|502) /.test(e.message)) throw e; last = e.message; }
-    await sleep(1500 * (k + 1));
+      if (r.status === 502 && /OANDA 40[04]\b/.test(last)) throw new Error(last);   // OANDA rejects the instrument; a 401, 403 or 429 can pass (25 Dec 2026), so it is asked again
+    } catch (e) { if (/^400( |$)|^502 .*OANDA 40[04]\b/.test(e.message)) throw e; last = e.message; }
+    if (k < tries - 1) await sleep(1500 * (k + 1));
   }
   throw new Error(last || 'fetch failed');
 }
