@@ -56,7 +56,8 @@ const cents = (n, d) => (n == null || !Number.isFinite(n) ? null : +n.toFixed(d)
 // the positions and today's closed result of one account, as the page shows them
 function detailOf(st) {
   return { today: st.today || null, positions: (st.positions || []).map((p) => { const spot = st.spots.get(String(p.symbolId));
-    return { id: p.id, symbol: p.symbol || null, side: p.dir > 0 ? 'buy' : 'sell', entry: p.entry, sl: p.sl ?? null, tp: p.tp ?? null, openedAt: p.openedAt || null,
+    return { id: p.id, symbol: p.symbol || null, side: p.dir > 0 ? 'buy' : 'sell', entry: p.entry, sl: p.sl ?? null, tp: p.tp ?? null, openedAt: p.openedAt || null, units: p.units ?? null, ...(p.bot ? { bot: true } : {}),   // bot: opened by a program (it carries a label), not by hand
+     
       price: closeOf(p.dir, spot), pnl: cents(positionPnl(p, spot), st.md), atStop: cents(atStop(p), st.md) }; }) };
 }
 // today's closing deals: how many, and their net result; null when the broker's answer is missing or cut short
