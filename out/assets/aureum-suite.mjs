@@ -1,7 +1,7 @@
 import {bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel} from './aureum-research.mjs'
 
 const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI'}
-const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro']
+const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy']
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—'
@@ -211,6 +211,7 @@ function start(member){
    case 'privacy':$('#mask').showModal();return
    case 'reveal':$('#mask').close();return
    case 'unfocus':focusUntil=0;tickFocus();return
+   case 'lesson':lesson(i);return
    case 'tour':tour(0);return
    case 'step':tour(i);return
    case 'finish':$('#guide').close();navigate(1);return
@@ -662,6 +663,89 @@ function start(member){
     ${stocks.length?table(['Series','As of','Unit','Level','Weekly change','Vs five-year average'],stocks.map(v=>[esc(v.label),esc(v.date),esc(v.unit),fmt(v.v),signed(v.ch1,''),signed(v.vsAvg,'')])):unavailable}</section>`
  }
 
+ const lessons=[
+  {title:'Read a candle',topic:'Price action',text:'A candle records the open, high, low and close over one interval. The body spans the open and close. The two wicks reach the high and low. A candle alone cannot tell you which extreme came first.',ask:'A candle opened at 100, reached 110 and 95, and closed at 106. How long is its upper wick?',options:['4','6','15'],answer:0,why:'Subtract the higher of open and close from the high. Here that is 110 − 106.'},
+  {title:'Measure a drawdown',topic:'Risk',text:'Track the highest equity reached so far. Drawdown is the percentage decline from that high. Closed-trade measurements miss losses inside a trade.',ask:'A paper account rose from 100 to 120 and then fell to 90. What is the drawdown?',options:['10%','25%','30%'],answer:1,why:'The decline is 30 from a peak of 120. The initial balance is not the denominator.'},
+  {title:'Read a release',topic:'Events',text:'Compare the published figure with the forecast in the same units. A release can be above expectations while falling from the previous period. Revised values may differ from what was first reported.',ask:'Annual CPI is 3.0%, forecast 2.8% and previous 3.2%. What is the surprise?',options:['−0.2 pp','0.2 pp','3.0 pp'],answer:1,why:'Actual minus forecast equals 0.2 percentage points. The previous value answers a different question.'},
+  {title:'Avoid look-ahead',topic:'Research',text:'A test can use only information available at the decision time. If a signal depends on a closing price, simulate a later executable price. Preserve distinct evaluation periods.',ask:'When can you first simulate an entry after a confirmed closing crossover in a bar-based test?',options:['At that bar’s open','At that bar’s low','At the next available open'],answer:2,why:'The signal did not exist at the earlier prices. Include costs and account for gaps.'},
+  {title:'Read relationships',topic:'Research',text:'Correlations compare changes over matching time periods. An estimate near −1 describes opposite moves in that sample. Relationships can change quickly.',ask:'Two markets had a correlation of −0.9. Which conclusion follows?',options:['They often moved oppositely in that sample','Their next moves must be opposite','The hedge has no risk'],answer:0,why:'Correlation describes an observed sample. It does not guarantee a future result.'}
+ ]
+ const paths={essentials:[0,1,2],research:[0,3,4],complete:[0,1,2,3,4]}
+ const tracks={essentials:'Trading basics',research:'Research foundations',complete:'Complete course'}
+ const path=()=>paths[Object.hasOwn(paths,state.track)?state.track:'essentials']
+ const passed=()=>cleanIds(state.passed).filter(i=>lessons[i])
+ const certified=()=>path().every(i=>passed().includes(i))
+ function academy(){
+  const complete=path().filter(i=>passed().includes(i)).length
+  main.innerHTML=`<h1>Academy</h1><section class="hero"><span class="tag">Private progress · this device</span><h1>${complete} / ${path().length} lessons complete</h1><p>Work through a learning path, then practise on a chart with the future hidden.</p></section>
+    ${form('path',choice('track','Learning path',tracks,state.track||'essentials'),'Choose path')}
+    <div class="grid"><div>${path().map(i=>`<section class="row"><div class="grow"><small>${lessons[i].topic}</small><h2>${lessons[i].title}</h2></div>${button('lesson:'+i,passed().includes(i)?'✓ Review':'Start')}</section>`).join('')}
+    <section><h2>Completion record</h2><p>Complete the selected path to download a personal record. This is an informal course certificate without professional accreditation.</p>
+    ${certified()?button('certificate','Download certificate','primary'):''}</section></div>
+    <div><section><h2>Chart exam and simulation</h2><p>Identify the last candle and make a paper decision before the next ten bars are revealed. Repeated attempts reuse prices.</p>${form('practice',menu()+number('fees','Round trip bps',3,0,100,.1),'Start exercise')}</section>
+    <section><h2>Practice badges</h2>${badges()}</section>
+    <section><h2>Recent exercises</h2>${table(['Market','Read','Paper choice','Net'],(state.exercises||[]).slice(0,10).map(x=>[esc(x.k),x.pass?'✓':'Retry',esc(x.side),signed(x.net)]))}</section></div></div>`
+   $('#path').onsubmit=e=>{e.preventDefault();state.track=new FormData(e.target).get('track');save();academy()}
+   $('#practice').onsubmit=e=>{e.preventDefault();const data=new FormData(e.target);exercise(data.get('symbol'),data.get('tf'),+data.get('fees'))}
+   const cert=$('[data-act=certificate]')
+   if(cert)cert.onclick=()=>{
+    const text='Aureum Desk · Certificate of completion\n\n'+(member.name||member.u)+'\n'+tracks[state.track||'essentials']+'\n\n'+path().map(i=>'✓ '+lessons[i].title).join('\n')+'\n\nGenerated '+new Date().toISOString()+'\nLocal, self-paced learning only. No accreditation or verification of trading skills.'
+    downloadFile('aureum-learning.txt','text/plain',text)
+   }
+ }
+ function badges(){
+  const list=[['First lesson',passed().length>0],['Full syllabus',passed().length===lessons.length],['Chart reader',state.exercises?.some(t=>t.pass)],['Five exercises',state.exercises?.length>=5]]
+  return '<div class="tilegrid">'+list.map(([n,v])=>`<article class="${v?'pos':''}"><b>${v?'✦':'○'} ${n}</b><small>${v?'Earned':'In progress'}</small></article>`).join('')+'</div>'
+ }
+ function lesson(i){
+  const l=lessons[i]
+  main.innerHTML=`<div class="row">${button('page:12','← Academy')}<small>${l.topic}</small></div>
+    <section><h1>${l.title}</h1><p class="prose">${l.text}</p><h2>${l.ask}</h2><div class="tools">${l.options.map((t,j)=>button('answer:'+j,t)).join('')}</div><output aria-live="polite"></output></section>`
+  root.querySelectorAll('[data-act^="answer:"]').forEach(b=>b.onclick=()=>{
+   const ok=b.dataset.act==='answer:'+l.answer
+   if(ok){state.passed=[...new Set([...passed(),i])];save()}
+   $('main output').innerHTML=`<p class="notice">${ok?'Correct.':'Try again.'} ${l.why}</p>${ok?button('page:12','Back to course'):''}`
+  })
+ }
+ async function exercise(k,tf,fees){
+  const id=++revision
+  main.innerHTML='<h1>Chart exam</h1><p>Preparing a historical window…</p>'
+  const data=await load(k,tf)
+  if(id!==revision||!dlg.open)return
+  if(data.length<70){main.innerHTML=empty+button('page:12','Back to Academy');return}
+  const index=50+Math.floor(Math.random()*(data.length-60)),last=data[index-1]
+  const candles=data.slice(index-50,index),next=data.slice(index,index+10)
+  main.innerHTML=`<div class="row">${button('page:12','← Academy')}<h2>${markets[k]} · ${tf}</h2></div>
+   <section><h2>Chart exam</h2><p>50 closed candles ending with the bar starting ${utc(last.time)} UTC. Classify the last close relative to its own open.</p>${candleView(candles)}
+   <p>Open ${fmt(last.open,6)} · High ${fmt(last.high,6)} · Low ${fmt(last.low,6)} · Close ${fmt(last.close,6)}</p>
+   ${form('exam',choice('read','Last candle',{'':'Choose',up:'Higher',down:'Lower',flat:'Equal'},'')+choice('side','Paper trade',{wait:'Wait',long:'Long',short:'Short'},'wait')+choice('mood','Check-in',{calm:'Calm',rushed:'Rushed',unsure:'Unsure',fomo:'FOMO'},'calm'),'Reveal outcome')}
+   <p>Simulates one unit at the next open and closes at the tenth subsequent close, deducting ${fmt(fees)} bps of entry notional. No leverage. Waiting incurs no cost.</p></section><div id="feedback"></div>`
+  $('#exam select').required=true
+  $('#exam').onsubmit=e=>{
+    e.preventDefault()
+    const v=Object.fromEntries(new FormData(e.target))
+    const pass=v.read===(last.close>last.open?'up':last.close<last.open?'down':'flat')
+    const side=v.side==='long'?1:v.side==='short'?-1:0
+    const net=side?100*side*(next.at(-1).close/next[0].open-1)-fees/100:0
+    state.exercises=[{k,tf,pass,side:v.side,net,mood:v.mood,at:last.time},...(state.exercises||[])].slice(0,50)
+    save()
+    e.target.remove()
+    $('#feedback').innerHTML=`<section><h2>${pass?'Correct candle reading':'Review the last open and close'} · ${signed(net)}</h2>
+     <p>${esc(v.side)} · ${esc(v.mood)} · ${side?'Entry '+fmt(next[0].open,5)+' → exit '+fmt(next.at(-1).close,5):'No trade'}. This is one historical observation.</p>${candleView([...candles,...next],50)}
+    <p>The vertical line separates the decision from the following ten bars. Chart reading is scored independently of profitability.</p>${button('page:12','Continue learning')}</section>`
+    $('#feedback').scrollIntoView({block:'nearest'})
+  }
+ }
+ function candleView(c,split=0){
+  const low=Math.min(...c.map(t=>t.low)),high=Math.max(...c.map(t=>t.high)),dx=800/c.length
+  const y=p=>205-195*(p-low)/(high-low||1)
+  const marks=c.map((t,i)=>{
+    const colour=t.close>=t.open?'var(--good)':'var(--bad)'
+    return `<g transform="translate(${(i+.5)*dx} 0)"><title>${utc(t.time)} · ${fmt(t.close,5)}</title><line y1="${y(t.low)}" y2="${y(t.high)}" stroke="${colour}" stroke-width="1.4"/><rect fill="${colour}" width="${dx*.65}" x="${-dx*.325}" y="${Math.min(y(t.open),y(t.close))}" height="${Math.max(1,Math.abs(y(t.open)-y(t.close)))}"/></g>`
+  }).join('')
+  return `<svg viewBox="0 0 800 215" width="100%" role="img" aria-label="${c.length} historical candles">${marks}${split?`<path d="M${split*dx},0v215" stroke="var(--accent)" stroke-dasharray="3 4"/>`:''}</svg>`
+ }
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -669,6 +753,7 @@ function start(member){
   const fresh=()=>token===revision&&dlg.open
   const k=state.symbol,tf=state.tf
   main.innerHTML='<h1>'+tabs[page]+'</h1><p role="status">Reading closed candles…</p><div class="loading"></div><div class="loading"></div>'
+  if(page===12){academy();return}
   if(page===11){await macro(fresh);return}
   if(page===10){funds();return}
   if(page===9){await pulse(fresh);return}

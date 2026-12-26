@@ -173,3 +173,4 @@ body.detached .plot{height:42vh}
 :host([ambient]) #widgets{max-width:1500px;margin:auto}
 @media(min-width:1040px){:host([ambient]) #widgets{grid-template-columns:repeat(2,minmax(0,1fr))}:host([ambient]) [data-widget=quotes]{grid-column:1/-1}:host([ambient]) .hero{min-height:194px}}
 @media(max-width:600px){#workspace-tools .grow{width:100%}#workspace-tools label{font-size:0;gap:0}#workspace-tools button{padding:7px 6px}#workspace-tools select{max-width:88px}#mini{right:3vw}.grip{min-height:36px}}
+main .prose{font-size:calc(17px * var(--scale));line-height:1.7;max-width:65ch}

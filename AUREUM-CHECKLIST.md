@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 144 of 302 tracked capabilities.
+Completed 153 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -224,7 +224,7 @@ Completed 144 of 302 tracked capabilities.
 - [x] Mistake cost
 - [x] Historical risk sensitivity
 - [x] What If and Mirror
-- [ ] Check-in
+- [x] Check-in
 - [x] Discipline score
 - [x] Overconfidence
 - [x] FOMO
@@ -286,20 +286,20 @@ Completed 144 of 302 tracked capabilities.
 - [x] Vault library
 - [x] Vault retrieval with citations
 - [x] Studio recordings library
-- [ ] Interactive courses
-- [ ] Historical exercises
-- [ ] Chart exams
-- [ ] Trading simulations
-- [ ] Personal learning paths
-- [ ] Course tracking
-- [ ] Certificates
+- [x] Interactive courses
+- [x] Historical exercises
+- [x] Chart exams
+- [x] Trading simulations
+- [x] Personal learning paths
+- [x] Course tracking
+- [x] Certificates
 - [ ] AI tutor
 - [ ] Masterclasses
 - [ ] Private Passport card
 
 ## Members and operations
 
-- [ ] Achievement badges
+- [x] Achievement badges
 - [ ] Private challenges
 - [ ] Opt-in sentiment
 - [ ] Team workspaces
@@ -357,3 +357,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Accounts aggregates imported paper transactions only. FX is member supplied and cash balances exclude open positions. The CSV is a record export for bookkeeping, with no tax calculation. Tested with two currencies, withdrawals, fees, duplicate IDs and mismatched cash.
 - The overview supports weekday widget placement, four trading presets, and a two-minute ambient refresh while visible. The mini chart is draggable, resizable and detachable. Browser checks exercised the popup, a right-click menu, hover chart and pasted XAU/USD alias. No clipboard access outside paste events.
 - Macro uses existing cache, economy, inventories and COT feeds. Tested with a known linear model, the saved Treasury fixture and controlled positioning data. The gold model is a descriptive estimate. Existing X Charts positions, passkeys, Studio library and permission-scoped Saturn context, local chart answers, indexed retrieval and source attribution were verified using their offline tests. No real sessions or paid calls were used.
+- Academy has three paths across five introductory lessons. Exercises hide ten following candles until the member submits a reading, paper choice and mood check-in. Local certificates are informal completion records. Mobile and desktop checks covered scoring, export and saved course progress.
