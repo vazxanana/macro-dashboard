@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 286 of 302 tracked capabilities.
+Completed 287 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -177,7 +177,7 @@ Completed 286 of 302 tracked capabilities.
 - [x] Screenshot studio
 - [x] Chart bookmarks
 - [x] Drawing timelines
-- [ ] Time Machine and full desk replay
+- [x] Time Machine and full desk replay
 - [x] Black Box consent and decision snapshots
 
 ## Research and Obsidian
@@ -387,3 +387,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Inputs compares pasted statement editions and accepts nine financial CSV schemas. Tested exact manual arithmetic for each on both viewports. External provider entries remain open until validated on the corresponding real data.
 - Tool-specific tips and empty state guidance. Tested recovery generation with current password and session, replacement, expiry, revocation and single-use redemption with synthetic users and local SQLite. Browser fixtures checked clearing displayed codes and exclusion from local storage. Production credentials untouched.
 - Owner aggregate imports have a regional coordinate plot, cohort conversion rates and reconciled subscription balances. Sample checks for small-group rejection, 66.67 percent activation and viewer exclusion passed. Awaiting actual aggregates for coverage.
+- Aureum Black provides synchronized historical prices. Optional tab-only walkthrough recording adds chapters for desk navigation and local playback for up to five minutes. Simulated browser video tested playback and erasure on both viewports. Other pages do not reconstruct unrecorded historical sessions.

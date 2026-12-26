@@ -1,7 +1,7 @@
 import {breed,forwardResult,bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel,compareRules,portfolios,executionHeader,auditFills,portfolioRisk,dependencies} from './aureum-research.mjs'
 
 const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI',us30:'Dow 30',us2000:'Russell 2000',uk100:'FTSE 100',de40:'DAX 40',xpt:'Platinum',xcu:'Copper',xaueur:'Gold (EUR)',usb10y:'US 10Y bond',btc:'Bitcoin',eth:'Ether'}
-const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision','Mission Control','Equities','Community','Circles','Study','Activity','Aureum Black','Inputs']
+const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision','Mission Control','Equities','Community','Circles','Study','Activity','Aureum Black','Inputs','Replay']
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—'
@@ -264,7 +264,7 @@ function start(member){
    case 'move':{const n=ids.indexOf(i);if(n<1)return;ids.splice(n,1);ids.splice(n-1,0,i);state.order=ids;break}
    case 'recall':for(const prop of snapshotFields)state[prop]=state.layouts[i].values[prop];break
    case 'drop':if(!confirm('Delete this saved layout?'))return;state.layouts.splice(i,1);break
-   case 'privacy':clearRecovery();closeQuote();cancelSpeech();$('#mask').showModal();return
+   case 'privacy':endCapture();clearRecovery();closeQuote();cancelSpeech();$('#mask').showModal();return
    case 'reveal':$('#mask').close();return
    case 'unfocus':focusUntil=0;tickFocus();return
    case 'lesson':search.value='';lesson(i);return
@@ -325,6 +325,8 @@ function start(member){
  setInterval(()=>{if(dlg.open&&(state.auto||state.session))appearance()},60000)
 
  function navigate(i){
+  if(capture&&i===23)endCapture()
+  else if(capture&&i!==26&&markers.length<100)markers.push({page:i,sec:(window.performance.now()-startedAt)/1000})
   if($('#ledger'))journalText=$('#ledger').value
   search.value=''
   if(i!==0)ambientMode(false)
@@ -2395,7 +2397,7 @@ function start(member){
 
  async function lockSession(){
    if(!confirm('Sign out and clear unsaved work on this page?'))return
-   closeQuote();cancelSpeech()
+   endCapture(true);clearFilm();closeQuote();cancelSpeech()
    try{
     const r=await deskRequest('/api/logout',{})
     if(!r.ok)throw Error()
@@ -2597,6 +2599,76 @@ function start(member){
   return grouped(['Date','Series','Total · '+label],rs=>[rs.length,fmt(sum(rs,value))])+detail([label],x=>[fmt(value(x))])
  }
 
+ let capture=null,film=null,filmURL='',markers=[],startedAt=0,requesting=false
+ const stopCapture=document.createElement('button')
+ stopCapture.hidden=true;stopCapture.textContent='■ Stop';stopCapture.setAttribute('aria-label','Stop tab recording')
+ $('header').insertBefore(stopCapture,search)
+ stopCapture.onclick=()=>endCapture()
+ function endCapture(discard=false){
+  if(!capture)return
+  const job=capture
+  if(discard)job.discard=true
+  if(job.rec.state!=='inactive')job.rec.stop()
+  job.stream.getTracks().forEach(t=>t.stop())
+  stopCapture.hidden=true
+ }
+ function clearFilm(){
+  if(filmURL)URL.revokeObjectURL(filmURL)
+  filmURL='';film=null;markers=[]
+ }
+ window.addEventListener('pagehide',()=>{endCapture(true);clearFilm()})
+ function replayCentre(message=''){
+   main.innerHTML=`<h1>Session replay</h1><section><h2>Record a desk walkthrough</h2>
+    <p>Choose this browser tab only. The recording includes everything visible in the chosen tab, including personal information. Close private content first. No sound is captured. Recording stops after five minutes or about 60 MB. Closing the command centre leaves recording active so you can use other desk pages. Use the browser sharing control or return here to stop.</p>
+    <p>Playback stays in this tab until erased, replaced or reloaded. Page navigation that reloads the tab discards the recording. Opening Activity or the privacy mask stops recording. For historical price replay use Aureum Black.</p>
+    <div class="tools">${button('page:24','Historical prices')}${capture?button('finishFilm','Stop recording'):button('startFilm','Choose tab and record')}</div>
+    <output id="filmStatus" role="status">${esc(message)}</output></section><div id="screening"></div>`
+   const status=$('#filmStatus')
+   if(capture){$('[data-act=finishFilm]').onclick=()=>endCapture();return}
+   const start=$('[data-act=startFilm]')
+   if(!navigator.mediaDevices?.getDisplayMedia||!window.MediaRecorder){
+    start.disabled=true;status.textContent='Tab recording is unavailable in this browser. Historical price replay is still available.'
+   }
+   if(film){
+    $('#screening').innerHTML=`<section><h2>Recorded walkthrough</h2><video controls playsinline muted aria-label="Private desk replay" style="width:100%;max-height:50vh"></video>
+    <div class="tools">${markers.map((m,i)=>button('seekFilm:'+i,fmt(m.sec,1)+'s · '+tabs[m.page])).join('')}</div>
+    <p>${fmt(film.size/1048576,1)} MB · stored in memory</p>${button('eraseFilm','Erase recording')}</section>`
+    const video=$('#screening video')
+    video.src=filmURL
+    markers.forEach((m,i)=>{$('[data-act="seekFilm:'+i+'"]').onclick=()=>{video.currentTime=m.sec;video.play().catch(()=>{})}})
+    $('[data-act=eraseFilm]').onclick=()=>{video.pause();clearFilm();replayCentre('Recording erased.')}
+   }
+   start.onclick=async()=>{
+    if(requesting||capture||film&&!confirm('Replace the current recording?'))return
+    requesting=true;start.disabled=true
+    let stream
+    try{
+     stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser',frameRate:{max:15}},audio:false,preferCurrentTab:true,selfBrowserSurface:'include',surfaceSwitching:'exclude',monitorTypeSurfaces:'exclude'})
+     const track=stream.getVideoTracks()[0]
+     if(!track||track.getSettings().displaySurface!=='browser'||!status.isConnected||!dlg.open||$('#mask').open)throw Error()
+     const rec=new MediaRecorder(stream,{videoBitsPerSecond:1400000}),parts=[]
+     const job={rec,stream,discard:false}
+     let bytes=0
+     rec.ondataavailable=e=>{if(e.data.size){parts.push(e.data);bytes+=e.data.size;if(bytes>=60*1048576&&capture===job)endCapture()}}
+     rec.onerror=()=>{if(capture===job)endCapture(true)}
+     rec.onstop=()=>{
+      clearTimeout(job.timeout)
+      stream.getTracks().forEach(t=>t.stop())
+      if(capture!==job)return
+      capture=null;stopCapture.hidden=true
+      if(!job.discard&&parts.length){film=new Blob(parts,{type:rec.mimeType||parts[0].type});filmURL=URL.createObjectURL(film)}
+      if(page===26&&dlg.open)replayCentre(film?'Ready for playback.':'Recording discarded.')
+     }
+     track.onended=()=>{if(capture===job)endCapture()}
+     rec.start(1000)
+     clearFilm();capture=job;startedAt=window.performance.now();stopCapture.hidden=false
+     job.timeout=setTimeout(()=>{if(capture===job)endCapture()},300000)
+     replayCentre('Recording this selection. Open a tool to add a chapter.')
+    }catch{stream?.getTracks().forEach(t=>t.stop());status.textContent='Recording did not start. Choose a supported browser tab.';start.disabled=false}
+    finally{requesting=false}
+   }
+ }
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -2605,6 +2677,7 @@ function start(member){
   const fresh=()=>token===revision&&dlg.open
   const k=state.symbol,tf=state.tf
   main.innerHTML='<h1>'+tabs[page]+'</h1><p role="status">Reading closed candles…</p><div class="loading"></div><div class="loading"></div>'
+  if(page===26){replayCentre();return}
   if(page===25){references();return}
   if(page===24){await black(fresh);return}
   if(page===23){await activity();return}

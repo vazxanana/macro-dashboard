@@ -473,6 +473,29 @@ def check(browser, width, member):
     assert 'FAKE-RECOVERY-FIXTURE' not in page.evaluate('JSON.stringify(localStorage)')
     click('[data-act=hideCodes]')
     assert not find('#codeStatus').inner_text()
+    page.evaluate('''()=>{
+      navigator.mediaDevices.getDisplayMedia=async opts=>{
+        if(opts.audio!==false)throw Error('unexpected audio')
+        const c=document.createElement('canvas'),g=c.getContext('2d')
+        const stream=c.captureStream(10),t=stream.getVideoTracks()[0]
+        t.getSettings=()=>({displaySurface:'browser'})
+        const id=setInterval(()=>{g.fillStyle='red';g.fillRect(0,0,Date.now()%200,90);if(t.readyState==='ended')clearInterval(id)},80)
+        return stream
+      }
+    }''')
+    tool(26)
+    click('[data-act=startFilm]')
+    find('[data-act=finishFilm]').wait_for()
+    tool(18)
+    find('#breadth').wait_for()
+    page.wait_for_timeout(550)
+    tool(26)
+    click('[data-act=finishFilm]')
+    find('#screening video').wait_for()
+    click('[data-act="seekFilm:0"]')
+    page.wait_for_function("document.querySelector('au-suite').shadowRoot.querySelector('video').videoWidth>0")
+    click('[data-act=eraseFilm]')
+    assert not find('#screening video').count()
     tool(18)
     find('#breadth').wait_for()
     assert 'Journal' in find('main').inner_text()
