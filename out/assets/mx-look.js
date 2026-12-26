@@ -30,10 +30,10 @@
   function css(c, a) { return a == null ? 'rgb(' + c.join(', ') + ')' : 'rgba(' + c.join(', ') + ', ' + a + ')'; }
   function liquid(o, dark) {
     var v = {}, g = typeof o.glass === 'number' && o.glass >= 0 && o.glass <= 100 ? o.glass / 100 : .75, end = dark ? [255, 255, 255] : [5, 5, 5], pic = typeof o.bg === 'string' && !!o.bg;
-    v['--lq-a'] = ((dark ? .85 : .90) - (dark ? .42 : .48) * g).toFixed(3);
-    if (pic) { var lo = +o.lo || 0, hi = o.hi == null ? 255 : +o.hi || 0; v['--lq-veil'] = Math.min(.8, Math.max(.1, dark ? 1 - 92 / Math.max(1, hi) : (146 - lo) / Math.max(1, 255 - lo))).toFixed(3); }
+    v['--lq-a'] = (.70 - .62 * g).toFixed(3);
+    if (pic) { var lo = +o.lo || 0, hi = o.hi == null ? 255 : +o.hi || 0; v['--lq-veil'] = Math.min(.8, Math.max(0, dark ? 1 - 104 / Math.max(1, hi) : (130 - lo) / Math.max(1, 255 - lo))).toFixed(3); }
     if (/^#[0-9a-f]{6}$/i.test(o.ink || '')) {
-      var c = rgb(o.ink), t = c, on = pic ? (dark ? [70, 71, 73] : [196, 197, 198]) : dark ? [28, 29, 31] : [228, 230, 231], k = 0, w = [255, 255, 255], b = [5, 5, 5], fi = cr(c, w) >= 4.5 || cr(c, w) >= cr(c, b) ? w : b;
+      var c = rgb(o.ink), t = c, u = pic ? (dark ? (+o.hi || 0) * (1 - v['--lq-veil']) : (+o.lo || 0) * (1 - v['--lq-veil']) + 255 * v['--lq-veil']) : 0, on = pic ? [u, u, u] : dark ? [28, 29, 31] : [228, 230, 231], k = 0, w = [255, 255, 255], b = [5, 5, 5], fi = cr(c, w) >= 4.5 || cr(c, w) >= cr(c, b) ? w : b;
       while (cr(t, on) < 4.6 && k < 1) { k += .05; t = mix(c, end, k); }
       ['--au-accent', '--accent', '--accent-ink', '--hz-accent', '--gold-ink', dark ? '--hzD-accent' : '--hzL-accent'].forEach(function (n) { v[n] = css(t); });
       v['--lq-fill'] = v['--au-primary'] = css(c); v['--lq-fill-ink'] = v['--au-on-primary'] = css(fi); v['--accent-bg'] = css(c, dark ? .24 : .13);
