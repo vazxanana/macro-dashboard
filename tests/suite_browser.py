@@ -31,8 +31,10 @@ def intercept(route, member, requests):
         tf = parse_qs(url.query)['tf'][0]
         step = {'1m':60,'15m':900,'1h':3600,'4h':14400,'1d':86400}[tf]
         closes = [100 + math.sin(i/4) for i in range(501)]
-        return route.fulfill(json={'bars':[dict(time=NOW-(500-i)*step,open=a,close=b,high=max(a,b)+.1,low=min(a,b)-.1,volume=i+1)
+        return route.fulfill(json={'bars':[dict(time=NOW-(500-i)*step+(12*step if "from" in parse_qs(url.query) and int(parse_qs(url.query)["from"][0])>=NOW else 0),open=a,close=b,high=max(a,b)+.1,low=min(a,b)-.1,volume=i+1)
             for i,(a,b) in enumerate(zip(closes,closes[1:]))]})
+    if path == 'cdata/macro/market-news.json':
+        return route.fulfill(json={'markets':{'xau':[dict(at=NOW-12000,title='Fixture',link='https://desk.test/fixture')]}})
     if path == 'cdata/macro/cache.json':
         return route.fulfill(json={'cal':[dict(at=NOW-12000,country='USD',impact='High',actual='2.5%',forecast='2%',title='CPI')]})
     if path == 'cdata/macro/us-economy.json':
@@ -46,6 +48,9 @@ def check(browser, width, member):
     errors, requests = [], []
     page.on('pageerror',lambda err:errors.append(str(err)))
     page.route('**/*',lambda route:intercept(route,member,requests))
+    page.add_init_script('''Object.defineProperty(window,"speechSynthesis",{value:{
+        getVoices:()=>[{localService:true,lang:'en-US'}],speak:x=>window.brief=x.text,cancel:()=>window.brief=null}})
+        window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}''')
     page.goto(ORIGIN)
     if not member or member['role']=='public':
         assert page.locator('au-suite').count()==0
@@ -64,7 +69,10 @@ def check(browser, width, member):
     find('#calendarBox [data-at], #calendarBox h2').wait_for()
     fit()
     assert ('cdata/obsidian/home.json' in requests)==(member['role']=='owner')
+    page.get_by_text('Read briefing',exact=True).click()
+    assert 'Aureum morning briefing' in page.evaluate('window.brief')
     tool(1)
+    assert page.evaluate('window.brief') is None
     find('#scan select[name=filter]').select_option('z')
     click('#scan button')
     tool(3)
@@ -91,9 +99,21 @@ def check(browser, width, member):
     click('#whatif button')
     assert '1 of 2' in find('#analysis').inner_text()
     fit()
+    find('#ledger').fill('utc,symbol,strategy,r,minutes,rule\n'+'\n'.join(f'2026-0{1+i//20}-{1+i%20:02d}T15:00Z,Gold,PrivateTag,-1,10,yes' for i in range(40)))
+    click('[data-act=import]')
+    assert find('#heat').locator('article').count()==2
+    for text in ['Trader DNA','Strategy DNA','Review for retirement','Gold · 40/40']:
+        assert text in find('#analysis').inner_text(),text
+    fit()
     tool(9)
     find('[data-act="event:0"]').wait_for()
     assert '0.500 pp' in find('main').inner_text()
+    click('[data-act="impact:0"]')
+    page.get_by_text('News impact ·').wait_for()
+    assert '×' in page.get_by_text('News impact ·').inner_text()
+    click('[data-act="event:0"]')
+    find('#reaction table').wait_for()
+    assert find('#reaction').locator('tbody tr').count()==3
     tool(10)
     click('[data-act=demoFunds]')
     assert '15,732.80' in find('#accounts').inner_text()
@@ -111,6 +131,49 @@ def check(browser, width, member):
     find('#fills').fill(find('main pre').inner_text())
     click('#exposure button')
     assert 'Risk budget' in find('#exposureResult').inner_text()
+    tool(16)
+    click('[data-act=showChart]')
+    find('#progress').filter(has_text='UTC').wait_for()
+    box=find('#pad').bounding_box()
+    page.mouse.move(box['x']+30,box['y']+40)
+    page.mouse.down()
+    page.mouse.move(box['x']+120,box['y']+75,steps=6)
+    page.mouse.up()
+    assert find('#timeline').input_value()=='1'
+    click('[data-act=undo]')
+    assert find('#timeline').input_value()=='0'
+    click('[data-act=redo]')
+    assert find('#timeline').input_value()=='1'
+    with page.expect_download() as png:
+        click('[data-act=saveBoard]')
+    assert png.value.path().read_bytes()[1:4]==b'PNG'
+    fit()
+    tool(17)
+    find('#decision [name=tf]').select_option('1h')
+    find('#decision textarea').fill('PrivateForecast')
+    click('#decision button')
+    assert not find('#decisionList').inner_text()
+    find('#decision [name=consent]').check()
+    click('#decision button')
+    find('#decisionList svg').wait_for()
+    assert 'PrivateForecast' not in page.evaluate('JSON.stringify(localStorage)')
+    click('[data-act=reviewDecision]')
+    find('#afterStatus').filter(has_text='0 of 10').wait_for()
+    page.evaluate('()=>{const n=Date.now();Date.now=()=>n+12*3600000}')
+    click('[data-act=reviewDecision]')
+    find('[data-act=afterSvg]').wait_for()
+    assert 'Brier score' in find('#decisionList').inner_text()
+    for name in ['beforeSvg','afterSvg','saveDecision']:
+        with page.expect_download() as record:
+            click('[data-act='+name+']')
+        data=record.value.path().read_text(encoding='utf8')
+        if name=='saveDecision':
+            assert len(json.loads(data)['after'])==10
+        else:
+            assert '<svg' in data and 'var(' not in data
+    fit()
+    click('[data-act=clearDecision]')
+    assert not find('#decisionList').inner_text()
     tool(8)
     click('[data-act="star:1"]')
     find('#dock button').wait_for()
