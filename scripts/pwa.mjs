@@ -71,6 +71,9 @@ export function injectHead(html) {
   if (html.includes('id="v-profile"') && !head.includes('/assets/mx-profile-glass.css')) {
     add.push('<link rel="stylesheet" href="/assets/mx-profile-glass.css">');
   }
+  if (html.includes('id="ms-u-body"') && !head.includes('/assets/owner-photos.js')) {
+    add.push('<script defer src="/assets/owner-photos.js"></script>');
+  }
   return head + (add.length ? `<!-- app tags: scripts/pwa.mjs -->\n${add.join('\n')}\n` : '') + html.slice(end);
 }
 
