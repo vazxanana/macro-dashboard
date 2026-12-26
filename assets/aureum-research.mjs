@@ -213,3 +213,34 @@ export function openings(c,hour){
  }
  return rows
 }
+
+export function surprise(actual,forecast){
+ const read=x=>String(x??'').trim().replace(/,/g,'').match(/^([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*(%|K|M|B|T)?$/i)
+ const a=read(actual),f=read(forecast)
+ if(!a||!f||a[2]?.toUpperCase()!==f[2]?.toUpperCase())return null
+ return {value:Number(a[1])-Number(f[1]),unit:a[2]==='%'?'pp':a[2]||''}
+}
+// Require all intervening minute bars. Never substitute a later price for a missing window.
+export function eventMoves(history,at){
+ const m=new Map(history.map(b=>[b.time,b.close]))
+ const base=m.get(at-60),out={}
+ let contiguous=Number.isFinite(base)
+ for(let i=1;i<=60;i++){
+   const close=m.get(at+(i-1)*60)
+   contiguous=contiguous&&Number.isFinite(close)
+   if([1,5,15,30,60].includes(i))out[i]=contiguous?100*(close/base-1):null
+ }
+ return out
+}
+export function fxStrength(data,period=24){
+ const pairs=Object.entries(data).filter(([sym,c])=>/^(eurusd|gbpusd|usdjpy|audusd|usdcad)$/.test(sym)&&c.length>period)
+ if(pairs.length<2)return []
+ const maps=pairs.map(([,rows])=>new Map(rows.map(b=>[b.time,b.close])))
+ const times=[...maps[0].keys()].filter(t=>maps.every(m=>m.has(t)))
+ const start=times.at(-period-1),end=times.at(-1)
+ if(start==null)return []
+ const base=pairs.map(([k],i)=>({name:k.replace('usd','').toUpperCase(),v:(k.startsWith('usd')?-1:1)*100*Math.log(maps[i].get(end)/maps[i].get(start))}))
+ base.push({name:'USD',v:0})
+ const centre=mean(base.map(x=>x.v))
+ return base.map(x=>({...x,v:x.v-centre,start,end})).sort((a,b)=>b.v-a.v)
+}

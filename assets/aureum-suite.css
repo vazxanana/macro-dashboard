@@ -141,3 +141,6 @@ main strong{font-size:clamp(18px,calc(23px * var(--scale)),30px)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(prefers-reduced-motion:no-preference){main>section,main>.grid{animation:appear .22s ease-out}}
 @media(max-width:540px){.sortline{grid-template-columns:minmax(0,1fr) 65px 54px 30px}header{gap:6px}header button{padding:8px}header b{touch-action:pan-y}#dock{padding-bottom:max(12px,env(safe-area-inset-bottom))}.looks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.network{display:block;max-width:660px;width:100%;margin-inline:auto}
+.headline{display:grid;gap:4px}
+.headline b{font-weight:550}

@@ -58,3 +58,24 @@ test('opening range rejects incomplete windows',()=>{
  assert.equal(openings(t,14).length,1)
  assert.equal(openings(t.slice(0,4),14).length,0)
 })
+import {fxStrength,surprise,eventMoves} from '../assets/aureum-research.mjs'
+test('macro surprises require consistent units and actual observations',()=>{
+ assert.equal(surprise('','0.1%'),null)
+ assert.equal(surprise('1M','500K'),null)
+ assert.deepEqual(surprise('3%','2.5%'),{value:.5,unit:'pp'})
+})
+test('event reactions require a continuous minute sample including prior close',()=>{
+ const t=rows.slice(0,61).map((b,i)=>({...b,time:60*i}))
+ assert.ok(Number.isFinite(eventMoves(t,60)[60]))
+ const gap=eventMoves(t.filter((_,i)=>i!==5),60)
+ assert.equal(gap[15],null)
+ assert.ok(Number.isFinite(gap[1]))
+ assert.equal(eventMoves(t.slice(1),60)[1],null)
+})
+test('currency baskets use inverse quote direction and a common timestamp',()=>{
+ const data=rows.map((r,i)=>({...r,close:100+i}))
+ const fx=fxStrength({eurusd:data,usdjpy:data.slice(1,-1)})
+ assert.deepEqual(fx.map(x=>x.name),['EUR','USD','JPY'])
+ assert.equal(fx[0].end,data.at(-2).time)
+ assert.equal(fx[0].v,-fx.at(-1).v)
+})

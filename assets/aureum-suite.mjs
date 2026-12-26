@@ -1,7 +1,7 @@
-import {bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,parseLedger,replay,walk,aligned,performance,evaluation,openings} from './aureum-research.mjs'
+import {bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,parseLedger,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength} from './aureum-research.mjs'
 
 const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI'}
-const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings']
+const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse']
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—'
@@ -64,6 +64,7 @@ function start(member){
  const recent=(c,tf)=>c.length?utc(c.at(-1).time)+' UTC'+(Date.now()/1000-c.at(-1).time>3*steps[tf]?' · delayed or closed':''):'Unavailable'
  const menu=()=>choice('symbol','Instrument',markets,state.symbol)+choice('tf','Interval',{'15m':'15 min','1h':'Hourly','4h':'4 hours','1d':'Daily'},state.tf)
  const clock=()=>{
+   root.querySelectorAll('[data-at]').forEach(el=>el.textContent=countdown(+el.dataset.at))
    const now=new Date()
    $('time').textContent=now.toISOString().slice(11,19)+' UTC'
    if($('#sessions'))$('#sessions').innerHTML=metrics([['Tokyo','Asia/Tokyo',9,18],['London','Europe/London',8,17],['New York','America/New_York',8,17]].map(([name,zone,open,end])=>{
@@ -282,6 +283,117 @@ function start(member){
   pill.querySelector('span').textContent=state.pin?markets[state.symbol]:'Desk'
  }
  updatePrefs()
+ const feeds=new Map()
+ const paperAccess=member.role==='owner'||member.perms?.obsidian===true
+ async function feed(path){
+  const old=feeds.get(path)
+  if(old&&Date.now()-old.time<60000)return old.value
+  try{
+   const r=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(10000)})
+   if(!r.ok)return null
+   const value=await r.json()
+   if(!value||value.ok===false)return null
+   feeds.set(path,{time:Date.now(),value})
+   return value
+  }catch{return null}
+ }
+ const timeOf=t=>typeof t==='number'?t>1e11?t/1000:t:Date.parse(t)/1000
+ let schedule=[],activeEvent=null
+ const cleanCal=c=>Array.isArray(c?.cal)?c.cal.filter(e=>e&&Number.isFinite(e.at)&&e.at>1e9&&e.at<1e11&&typeof e.title==='string').sort((a,b)=>a.at-b.at):[]
+ const important=e=>/^high$/i.test(e.impact)
+ const upcoming=()=>schedule.filter(e=>important(e)&&e.at>=Date.now()/1000).slice(0,5)
+ const eventBtn=e=>button('event:'+schedule.indexOf(e),(e.country||'')+' '+e.title)
+ const countdown=at=>{
+   const secs=Math.ceil(at-Date.now()/1000)
+   return secs>0?Math.floor(secs/3600)+'h '+Math.floor(secs%3600/60)+'m '+secs%60+'s':'Released or due'
+ }
+ function eventList(list){
+  return table(['UTC','Release','Time left'],list.map(e=>[utc(e.at),eventBtn(e),`<span data-at="${e.at}">${countdown(e.at)}</span>`]))
+ }
+ function paperBlock(p){
+   if(!paperAccess)return ''
+   if(!Array.isArray(p?.records))return '<section><h2>Obsidian · paper</h2><p>Paper positions unavailable.</p></section>'
+   const opened=p.records.filter(r=>r?.status==='open')
+   return `<section><div class="row"><h2 class="grow">Obsidian · paper positions</h2><a href="/#obsidian">Open desk ↗</a></div>${opened.length?table(['Market','Side','Entry','Stop','Target','Floating R'],opened.map(r=>[esc(String(r.market||'—').toUpperCase()),r.side>0?'Long':r.side<0?'Short':'—',fmt(r.entry,5),fmt(r.stop,5),r.target>0?fmt(r.target,5):'—',signed(r.float,'R')])):'<p>No open paper positions.</p>'}</section>`
+ }
+ async function overviewFeeds(fresh){
+  const [cal,paper]=await Promise.all([feed('/cdata/macro/cache.json'),paperAccess?feed('/cdata/obsidian/home.json'):null])
+  if(!fresh()||!$('#calendarBox'))return
+  schedule=cleanCal(cal)
+  $('#calendarBox').innerHTML=`<section><div class="row"><h2 class="grow">High-impact calendar</h2>${button('page:9','Pulse ↗')}</div>${upcoming().length?eventList(upcoming()):'<p>'+(Array.isArray(cal?.cal)?'No upcoming high-impact releases in the feed.':'Calendar unavailable.')+'</p>'}</section>`+paperBlock(paper)
+ }
+ function releaseTable(list){
+  return table(['UTC','Release','Previous','Forecast','Actual','Actual − forecast'],list.map(e=>{
+   const released=e.at<=Date.now()/1000
+   const diff=released?surprise(e.actual,e.forecast):null
+   return [utc(e.at),eventBtn(e),esc(e.previous??'—'),esc(e.forecast??'—'),released?esc(e.actual??'—'):'Pending',diff?fmt(diff.value,3)+' '+esc(diff.unit):'—']
+  }))
+ }
+ async function pulse(fresh){
+   const [cal,news]=await Promise.all([feed('/cdata/macro/cache.json'),feed('/cdata/macro/market-news.json')])
+   if(!fresh())return
+   schedule=cleanCal(cal)
+   const now=Date.now()/1000,headlines=new Map()
+   for(const arr of Object.values(news?.markets||{})){
+    if(!Array.isArray(arr))continue
+    for(const item of arr){
+     const when=timeOf(item?.at)
+     if(!item?.title||!/^https:\/\//i.test(item.link)||!(when<=now&&when>now-36*3600))continue
+     headlines.set(item.link,{...item,when})
+    }
+   }
+   const recent=[...headlines.values()].sort((a,b)=>b.when-a.when).slice(0,24)
+   const past=schedule.filter(e=>e.at<=now&&important(e)).reverse().slice(0,20)
+   const next=upcoming()
+   const banks=schedule.filter(e=>/rate decision|policy statement|monetary policy|cash rate|bank rate|funds rate|refinancing rate/i.test(e.title))
+   const inflation=schedule.filter(e=>/CPI|inflation|consumer price/i.test(e.title))
+   main.innerHTML=`<div class="row"><h1 class="grow">Pulse</h1>${button('refresh','Refresh')}</div><p>Calendar and news from the desk · checked ${utc(now)} UTC. Select a release to compare market moves.</p>
+    <section><h2>High-impact events</h2>${next.length?eventList(next):'<p>'+(Array.isArray(cal?.cal)?'No upcoming releases in the current window.':'Calendar unavailable.')+'</p>'}</section>
+    <section><h2>Recent surprises</h2><p>Only matching units are compared. Percentage differences are percentage points. Figures reflect the current feed, including revisions.</p>${releaseTable(past)}</section>
+    <section><h2>Headlines · past 36 hours</h2>${recent.map(n=>`<a class="headline" href="${esc(n.link)}" target="_blank" rel="noopener noreferrer"><small>${utc(n.when)} UTC · ${esc(n.src||'Source')}</small><b>${esc(n.title)} ↗</b></a>`).join('')||'<p>'+(news?.markets?'No recent headlines.':'News unavailable.')+'</p>'}</section>
+    <section><h2>Central bank events</h2>${releaseTable(banks)}</section><section><h2>Inflation releases</h2><p>Compare only matching periods and definitions.</p>${releaseTable(inflation)}</section>`
+ }
+ async function warRoom(e){
+   if(!e)return
+   const token=++revision
+   activeEvent=e
+   main.scrollTop=0
+   main.innerHTML=`<div class="row"><h1 class="grow">Event replay</h1>${button('page:9','All releases')}${button('retryEvent','Refresh prices')}</div><section class="hero"><span class="tag">${utc(e.at)} UTC · ${esc(e.country)}</span><h1>${esc(e.title)}</h1><p data-at="${e.at}">${countdown(e.at)}</p></section>${releaseTable([e])}<section><h2>Price reactions</h2><p>Each return starts from the last one-minute close before the release. Gaps, unfinished minutes and unavailable data stay blank. Coincidence does not establish a cause.</p><div id="reaction" role="status">Loading…</div></section>`
+   const host=$('#reaction')
+   if(e.at>Date.now()/1000){host.textContent='Waiting for the release. Refresh after publication.';return}
+   const row=await Promise.all(['xau','nas100','eurusd'].map(async sym=>{
+    const url='/md/bars?sym='+sym+'&tf=1m&from='+(e.at-600)+'&to='+Math.min(e.at+3660,Math.floor(Date.now()/1000))
+    const history=bars((await feed(url))?.bars,60).filter(b=>b.time>=e.at-600&&b.time<e.at+3600)
+    const moves=eventMoves(history,e.at)
+    return [marketBtn(sym),...Object.values(moves).map(v=>signed(v)),plot(history.map(c=>c.close),true)]
+   }))
+   if(revision===token)host.innerHTML=table(['Instrument','1m','5m','15m','30m','60m','−10 to +60'],row)
+ }
+ function network(names,data,tf){
+   const nodes=names.map((k,i)=>({k,x:310+220*Math.sin(2*Math.PI*i/names.length),y:193-150*Math.cos(2*Math.PI*i/names.length)}))
+   const lines=[],alerts=[]
+   for(const [i,a] of nodes.entries())for(const b of nodes.slice(i+1)){
+    const {r,n}=corr(data[a.k],data[b.k],steps[tf])
+    if(r===null||Math.abs(r)<.3)continue
+    if(Math.abs(r)>=.8)alerts.push([marketBtn(a.k),marketBtn(b.k),signed(r,''),n])
+    lines.push(`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="var(--${r<0?'bad':'good'})" stroke-width="${Math.abs(r)*6}" stroke-dasharray="${r<0?'6 5':'none'}"><title>${markets[a.k]} × ${markets[b.k]} · ${fmt(r)}</title></line>`)
+   }
+   const links=nodes.map(({k,x,y})=>`<g transform="translate(${x},${y})"><rect x="-53" y="-16" width="106" height="32" rx="16" fill="var(--ds-popup)" stroke="var(--ds-edge)"/><text x="0" y="5" text-anchor="middle" fill="var(--ds-text)" font-size="14">${markets[k]}</text></g>`)
+   return `<section><h2>Universe · watchlist links</h2><p>Line width tracks correlation magnitude from 0.30. Dashed lines are negative. Use the matrix above for exact values.</p><svg class="network" viewBox="0 0 620 386" role="img" aria-label="Watchlist correlation network">${lines.join('')}${links.join('')}</svg></section>
+    <section><h2>Correlation warnings</h2><p>Absolute correlations of 0.80 or more in this sample. Watchlist relationships do not measure position exposure.</p>${table(['Market','Related market','Correlation','Pairs'],alerts)}</section>`
+ }
+ async function strength(fresh){
+   const pairs=['eurusd','gbpusd','audusd','usdjpy','usdcad'],series={}
+   for(const sym of pairs){
+    if(!fresh())return
+    series[sym]=await load(sym,'1h')
+   }
+   if(!fresh()||!$('#strength'))return
+   const fx=fxStrength(series)
+   $('#strength').innerHTML='<h2>Currency strength</h2>'+(fx.length?`<p>${utc(fx[0].start)} – ${utc(fx[0].end)} UTC · log change in percent relative to the available currency basket, over 24 aligned hourly observations.</p>
+    <div class="tilegrid">${fx.map(r=>`<article class="${r.v>0?'pos':'neg'}"><small>${r.name}</small><b>${signed(r.v)}</b></article>`).join('')}</div>`:'<p>Insufficient aligned FX history.</p>')
+ }
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -289,6 +401,7 @@ function start(member){
   const fresh=()=>token===revision&&dlg.open
   const k=state.symbol,tf=state.tf
   main.innerHTML='<h1>'+tabs[page]+'</h1><p role="status">Reading closed candles…</p><div class="loading"></div><div class="loading"></div>'
+  if(page===9){await pulse(fresh);return}
   if(page===0||page===1||page===3){
    const watch=state.watch
    const data={}
@@ -304,6 +417,8 @@ function start(member){
       const {n,r}=corr(data[s],data[y],steps[tf])
       return `<span title="${n} matched returns">${r===null?'—':signed(r,'')}</span>`
     })]))}${names.length<2?'Choose at least two instruments in Radar.':''}</section>`
+    main.insertAdjacentHTML('beforeend',(names.length>1?network(names,data,tf):'')+'<section id="strength">Comparing hourly closes…</section>')
+    strength(fresh)
     return
    }
    const rows=ranked.filter(r=>page===0||state.filter==='any'||(state.filter==='z'?Math.abs(r.z??0)>=state.threshold:state.filter==='rsi'?r.rsi<=state.threshold:r.regime===state.filter))
@@ -312,6 +427,7 @@ function start(member){
     `<h1>Radar</h1><section><h2>Watchlist</h2><div class="row">${Object.keys(markets).map(sym=>`<button data-act="watch:${sym}" aria-pressed="${watch.includes(sym)}">${markets[sym]}</button>`).join('')}</div>
     ${form('scan',choice('tf','Interval',stepsLabels,tf)+choice('filter','Condition',{any:'All instruments',z:'Absolute z ≥',rsi:'RSI ≤',Uptrend:'Uptrend',Downtrend:'Downtrend',Range:'Range'},state.filter)+number('threshold','Threshold',state.threshold,0,100,.1)+choice('rank','Rank by',{vol:'Volatility',change:'Absolute move',z:'Absolute z'},state.rank),'Scan')}</section>`
    main.innerHTML=header+`<section><div class="row"><h2 class="grow">${page===0?'Market pulse':rows.length+' matches'}</h2>${button('refresh','Refresh')}${button(page===0?'page:1':'page:3',page===0?'Edit watchlist':'Relationships')}</div>${list}<p>${watch.filter(s=>!measure(data[s])).map(s=>markets[s]+' unavailable. ').join('')}Last close vs previous close. Volatility and z use 49 prior returns. ¹Simple 14-bar RSI on percentage moves. Trend compares the 12/48 average spread with volatility. Values refresh on request.</p></section>`
+   if(page===0){main.insertAdjacentHTML('beforeend','<div id="calendarBox"></div>');overviewFeeds(fresh)}
    clock()
    return
   }
@@ -471,7 +587,9 @@ function start(member){
     case 'page':navigate(+k);break
     case 'close':dlg.close();break
     case 'symbol':state.symbol=k;save();updatePrefs();navigate(2);break
-    case 'refresh':cache.clear();render();break
+    case 'refresh':cache.clear();feeds.clear();render();break
+    case 'event':warRoom(schedule[+k]);break
+    case 'retryEvent':feeds.clear();warRoom(activeEvent);break
     case 'watch':state.watch=state.watch.includes(k)?state.watch.filter(x=>x!==k):[...state.watch,k];save();render();break
     case 'remove':if(confirm('Delete this note from the browser?')){state.notes.splice(+k,1);save();render()}break
     case 'import':try{journalText=$('#ledger').value;ledger=parseLedger(journalText);if(!ledger.length)throw Error('Add at least one trade.');journal()}catch(err){ledger=[];$('#analysis').replaceChildren();$('#error').textContent=err.message}break

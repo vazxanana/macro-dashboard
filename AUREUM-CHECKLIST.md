@@ -4,15 +4,15 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 80 of 302 tracked capabilities.
+Completed 91 of 302 tracked capabilities.
 
 ## Home and navigation
 
 - [x] Personal greeting and briefing
 - [ ] Account equity and daily P&L
-- [ ] Upcoming high-impact events
+- [x] Upcoming high-impact events
 - [ ] AI sentiment
-- [ ] Obsidian activity
+- [x] Obsidian activity
 - [x] Session countdowns
 - [ ] Positions and recent trades
 - [ ] Drag-and-drop dashboard
@@ -91,7 +91,7 @@ Completed 80 of 302 tracked capabilities.
 
 ## Markets and Pulse
 
-- [ ] Pulse feed
+- [x] Pulse feed
 - [ ] Smart notifications
 - [x] Custom watchlist
 - [x] Smart ranking
@@ -99,26 +99,26 @@ Completed 80 of 302 tracked capabilities.
 - [x] Market regime
 - [x] Volatility radar
 - [x] Anomaly scanner
-- [ ] Currency strength heatmap
+- [x] Currency strength heatmap
 - [x] Multi-timeframe bias
 - [x] Cross-asset correlations
-- [ ] Correlation warnings
-- [ ] Universe network
+- [x] Correlation warnings
+- [x] Universe network
 - [ ] Liquidity map
 - [x] Session statistics
 - [x] Month weekday and hour seasonality
 - [x] Historical pattern matching
 - [ ] Market breadth
 - [ ] COT positioning
-- [ ] Economic surprises
+- [x] Economic surprises
 - [ ] Why markets moved
 - [ ] Bull and bear scenarios
-- [ ] Economic event replay
+- [x] Economic event replay
 - [ ] War Room
 - [ ] Global asset matrix
 - [ ] Yield curves
-- [ ] Central bank tracker
-- [ ] Inflation comparisons
+- [x] Central bank tracker
+- [x] Inflation comparisons
 - [ ] Rate expectations
 - [ ] Earnings terminal
 - [ ] ETF flows
@@ -148,7 +148,7 @@ Completed 80 of 302 tracked capabilities.
 - [x] Gold seasonality
 - [x] Gold silver ratio
 - [ ] COMEX positioning
-- [ ] Gold event studies
+- [x] Gold event studies
 - [x] Gold session matrix
 
 ## Nasdaq
@@ -352,3 +352,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Risk calculators use manual inputs. Notebook source links are supplied by the member and the notes are device-local.
 - Tested with simulated data at 1440, 1300, 414 and 390 pixel widths and across Dark, Deep Water, Light and Liquid Glass. The chart transparency hotfix is separate.
 - Workspace settings apply inside the private command centre. Tab order, custom opening shortcut, pinned dock, history, snapshots, focus timer, screen shield, guided tour, scheduled looks and accessibility controls were exercised at 390 and 1440 px. The shield is visual only. The opening shortcut is selectable from three bindings.
+- Pulse uses the desk calendar, headlines and permitted Obsidian paper positions. Browser tests on desktop and mobile used local fixtures, including a known 60-minute return, missing candles, headline link validation, correlation warnings and aligned FX baskets. Central bank and inflation views cover the calendar window only.
