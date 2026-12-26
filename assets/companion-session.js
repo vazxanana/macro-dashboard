@@ -57,7 +57,7 @@ function score(S){
  const G={};for(const p of [...Object.values(S.open),...S.closed]){if(!p.mine&&!p.closedAt&&p.base==null)continue;const a=S.acc[p.acc];if(!a||!(a.bal>0))continue;const g=G[(a.live?'live ':'demo ')+a.ccy]=G[(a.live?'live ':'demo ')+a.ccy]||{net:0,acc:new Set(),live:a.live};g.net+=p.net!=null?p.net:p.pnl!=null?p.pnl-(p.base||0)+(p.part||0):0;g.acc.add(p.acc);}
  const L=Object.values(G).map(g=>({live:g.live,pct:g.net/[...g.acc].reduce((s,x)=>s+S.acc[x].bal,0)*100})).sort((a,b)=>a.pct-b.pct);return L[0]||null;
 }
-function watch(S,accounts,now){
+function watch(S,accounts,now,onOverLimit,onReentry){
  const out=[],tell=(id,t)=>{if(S.told[id])return;S.told[id]=now;out.push(t);},cap=S.plan.trades,seen=new Set();
  for(const a of accounts||[]){
   if(!a||a.error||!Array.isArray(a.positions))continue;const A=String(a.id??a.key),known=S.acc[A];seen.add(A);
@@ -65,7 +65,11 @@ function watch(S,accounts,now){
   const here=new Set();
   for(const p of a.positions){
    if(p.bot)continue;const id=A+'|'+(p.id??p.ref);here.add(id);let o=S.open[id];
-   if(!o){const mine=!!known||Date.parse(p.openedAt)>=S.at-2000;o=S.open[id]={acc:A,id:p.id??null,symbol:p.symbol,side:p.side,openedAt:p.openedAt||new Date(now).toISOString(),seen:now,mine,base:mine?0:null};if(mine)S.n++,o.no=S.n;}
+   if(!o){const mine=!!known||Date.parse(p.openedAt)>=S.at-2000;o=S.open[id]={acc:A,id:p.id??null,symbol:p.symbol,side:p.side,openedAt:p.openedAt||new Date(now).toISOString(),seen:now,mine,base:mine?0:null};if(mine){
+     o.no=++S.n;
+     if(cap&&o.no>cap&&o.id!=null&&Date.parse(p.openedAt)>=S.at&&Date.parse(p.openedAt)<=now)
+       onOverLimit?.(o.no,cap);
+    }}
    delete o.gone;o.symbol=p.symbol||o.symbol;o.entry=p.entry;o.sl=p.sl;o.tp=p.tp;
    if(p.units>0&&o.units>p.units*1.0001&&o.pnl!=null){const cut=o.pnl*(1-p.units/o.units);o.part=(o.part||0)+cut;if(o.base)o.base*=p.units/o.units;}
    if(p.units>0)o.units=p.units;if(p.pnl!=null){if(o.base==null)o.base=p.pnl;o.pnl=p.pnl;}if(p.atStop!=null){o.atStop=p.atStop;if(o.risk==null&&p.atStop<0)o.risk=-p.atStop;}
@@ -75,7 +79,13 @@ function watch(S,accounts,now){
     o.said=true;const L=[(o.side==='sell'?'You sold ':'You bought ')+n+'.'],lost=S.closed.filter(x=>x.net<0).pop(),soon=lost&&Date.parse(o.openedAt)-lost.closedAt<10*6e4;
     if(cap&&o.no>cap)L.push('That is trade '+o.no+'. You said '+cap+' at most today.');else if(cap)L.push('Trade '+o.no+' of '+cap+'.');
     if(S.told.loss)L.push('You are past your loss limit for today.');
-    if(soon&&lost.risk&&o.risk>lost.risk*1.3)L.push('It is bigger than the one you just lost. That is how a bad day grows.');else if(soon)L.push('It came right after a loss. Is this your plan, or winning it back?');
+    if(onReentry){
+      const opened=Date.parse(p.openedAt);
+      const prior=S.closed.filter(x=>x.mine&&x.acc===A&&x.id!=null&&x.closedAt<=opened).pop();
+      if(o.id!=null&&opened>=S.at&&opened<=now&&now-opened<10*6e4&&prior&&prior.net<0&&opened-prior.closedAt<10*6e4){
+        const prompt=onReentry();if(prompt)L.push(prompt);
+      }
+    }else if(soon&&lost.risk&&o.risk>lost.risk*1.3)L.push('It is bigger than the one you just lost. That is how a bad day grows.');else if(soon)L.push('It came right after a loss. Is this your plan, or winning it back?');
     if(o.sl==null)L.push('It has no stop. Set one now.');else if(o.risk&&S.acc[A]){const r=o.risk/S.acc[A].bal*100;L.push('It risks '+pc(r).slice(5)+'.'+(S.plan.risk&&r>S.plan.risk*1.25?' You said '+pc(S.plan.risk).slice(5)+' a trade.':''));}
     out.push(L.join(' '));
    }
@@ -145,7 +155,7 @@ function mount(H){
  const load=()=>{const s=get(KEY);return s&&s.on&&s.plan&&s.open&&Date.now()-s.at<LIFE?s:null;},linked=()=>{try{return localStorage.getItem(CT);}catch{return null;}};
  let ask=null,ctl=null,lead=false,gone=false,every=0,held=null,looked=0,reach='',recent=null,hint=false,beat=0,full='';   // ask: what the last sentence of his waits for
  const say=L=>L.forEach(t=>H.say(t));
- function take(list){const S=load();if(!S)return;const now=Date.now();if(now-looked<1000)return;looked=now;const L=watch(S,list,now);put(KEY,S);H.change();say(L);}
+ function take(list){const S=load();if(!S)return;const now=Date.now();if(now-looked<1000)return;looked=now;const L=watch(S,list,now,H.onOverLimit,H.onReentry);put(KEY,S);H.change();say(L);}
  // the live figures: the stream ends by itself after some minutes and is opened again; a failure waits longer each time
  async function feed(){
   let wait=1500;

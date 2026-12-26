@@ -195,3 +195,31 @@ test('an alert touched between two looks is told once, from the candles since it
   assert.match(hit[0].text, /Gold was at or above 3,650\.0 at .* \(now 3,600\.0\)/); assert.equal(w.alerts().length, 0);
   await say('alert me when gold reaches 3650', w); assert.deepEqual(await T.tick(later({ candles: async () => null }), true), []); assert.equal(w.alerts().length, 1);
 });
+
+test('session openings work for remind and wake, including city aliases', async () => {
+  for (const [q, city] of [['remind me when London opens', 'London'], ['wake me at the New York session open', 'New York'], ['ping me once Tokyo starts', 'Asia']]) {
+    const w = world();
+    await say(q, w);
+    assert.equal(w.load().reminders[0].at, D.opens(city, NOW));
+  }
+});
+test('before needs a lead time and never silently schedules at the open', async () => {
+  const w = world();
+  assert.match((await say('alert me before London opens', w)).text, /How early/);
+  assert.deepEqual(w.load(), {});
+});
+test('a quarter of an hour is fifteen minutes', async () => {
+  const w = world();
+  await say('remind me in a quarter of an hour to stretch', w);
+  assert.deepEqual(w.load().reminders, [{ at: NOW + 900000, text: 'stretch' }]);
+});
+test('ambiguous cancellation lists choices and preserves all reminders', async () => {
+  const w = world();
+  await say('remind me in 5 minutes to stretch', w);
+  await say('remind me in 10 minutes to journal', w);
+  const before = w.load();
+  assert.match((await say('cancel reminder', w)).text, /Which reminder[\s\S]*stretch[\s\S]*journal/);
+  assert.deepEqual(w.load(), before);
+  await say('cancel all reminders', w);
+  assert.deepEqual(w.load().reminders, []);
+});
