@@ -27,7 +27,9 @@ function start(member){
  const root=host.attachShadow({mode:'open'})
  root.innerHTML=`<link rel="stylesheet" href="/assets/aureum-suite.css">
  <button id="pill" aria-haspopup="dialog" aria-label="Open Aureum command centre"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="16" cy="16" r="9"/><ellipse cx="16" cy="16" rx="16" ry="4" transform="rotate(-25 16 16)"/></svg><span>Desk</span><small>Ctrl K</small></button>
- <dialog aria-label="Aureum command centre"><header><b>Aureum Desk</b><time></time><input type="search" placeholder="Find a market or tool" aria-label="Search tools and markets"><button aria-label="Close" data-act="close">✕</button></header><nav aria-label="Desk tools"></nav><main></main></dialog>`
+ <dialog aria-label="Aureum command centre"><header><b>Aureum Desk</b><time></time><button id="timer" data-act="unfocus" hidden></button><button data-act="privacy" aria-label="Privacy mask" title="Privacy mask">◉</button><input type="search" placeholder="Find a market or tool" aria-label="Search tools and markets"><button aria-label="Close" data-act="close">✕</button></header><nav aria-label="Desk tools"></nav><main></main><footer id="dock" hidden></footer></dialog>
+ <dialog id="mask" aria-label="Privacy mask"><article><h1>Desk hidden</h1><p>This screen shield is for privacy. It does not sign you out or lock your account.</p><button data-act="reveal">Reveal desk</button></article></dialog>
+ <dialog id="guide" aria-label="Feature tour"><article></article><button data-act="skip">Skip tour</button></dialog>`
  const $=s=>root.querySelector(s),main=$('main'),dlg=$('dialog'),search=$('input'),pill=$('#pill')
  const key='auSuite.1:'+member.u
  let saved={}
@@ -73,27 +75,199 @@ function start(member){
     return [name+' · '+local.hour+':'+local.minute+' · '+(active?'closes in':'opens in'),Math.floor(left/60)+'h '+left%60+'m']
    }))
  }
+ // The command centre keeps per-member preferences, never trade data, in layouts.
+ const looks={
+  original:['Follow desk'],oled:['OLED Black','#000000','#080808','#f2f2f2'],
+  platinum:['Obsidian platinum','#08090c','#16191e','#cbd4e1'],
+  gold:['Imperial Gold','#110e0a','#231e17','#ffd18d'],
+  titanium:['Titanium','#151a21','#292f39','#dce9fb'],
+  nebula:['Nebula','#140f23','#261f37','#d7afff'],
+  emerald:['Emerald','#061714','#102924','#95ebc5'],
+  arctic:['Arctic','#e3eef5','#f8fbff','#165781'],
+  tokyo:['Midnight Tokyo','#080e27','#111e40','#ff9dd1'],
+  mono:['Monochrome','#101010','#202020','#f3f3f3'],
+  aurora:['Aurora','#06151e','#112739','#86eddc']
+ }
+ const labels=Object.fromEntries(Object.entries(looks).map(([id,v])=>[id,v[0]]))
+ const keys=tabs.map((_,i)=>i)
+ const cleanIds=v=>Array.isArray(v)?[...new Set(v.filter(i=>keys.includes(i)))]:[]
+ const order=()=>[...new Set([...cleanIds(state.order),...keys])]
+ const visible=()=>order().filter(i=>i===8||!cleanIds(state.hidden).includes(i))
+ const historyKey=key+':history'
+ let recentTabs=[]
+ try{recentTabs=cleanIds(JSON.parse(sessionStorage.getItem(historyKey)))}catch{}
+ const snapshotFields=['order','hidden','favourites','start','symbol','watch','tf','rank','group','filter','threshold','skin','compact','mono','scale','palette','accent','pin','reduce','contrast','glass','colour','auto','day','night','session','wallpaperMode']
+ const settings=()=>Object.fromEntries(snapshotFields.map(k=>[k,state[k]]))
+ const saveHistory=i=>{
+  recentTabs=[i,...recentTabs.filter(n=>n!==i)].slice(0,8)
+  try{sessionStorage.setItem(historyKey,JSON.stringify(recentTabs))}catch{}
+ }
+ const dest=state.start==='recent'?recentTabs[0]:Number(state.start)
+ if(visible().includes(dest))page=dest
+ function navBar(){
+   const fav=cleanIds(state.favourites).filter(k=>visible().includes(k))
+   $('nav').innerHTML=visible().map(k=>`<button data-act="page:${k}" aria-pressed="${k===page}">${tabs[k]}</button>`).join('')
+   $('nav [aria-pressed=true]')?.scrollIntoView({inline:'nearest',block:'nearest'})
+   $('#dock').innerHTML=fav.map(k=>button('page:'+k,'★ '+tabs[k])).join('')
+   $('#dock').hidden=!fav.length
+ }
+ const zoneHour=(zone,date)=>Number(new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',hourCycle:'h23'}).format(date))
+ function appearance(){
+  const d=new Date(),h=d.getHours()
+  let id=state.auto?(h>=7&&h<19?state.day:state.night):state.skin
+  if(!Object.hasOwn(looks,id))id='original'
+  const [,base,panel,accent]=looks[id]
+  const light=id==='arctic'||(!base&&document.documentElement.dataset.theme==='light')
+  const val=(k,v)=>v?host.style.setProperty('--'+k,v):host.style.removeProperty('--'+k)
+  const fg=light?'#101820':'#f5f8fb',bg=light?'#ffffff':'#000000'
+  const tint=light?'#133763':'#e0ebff'
+  const contrast=state.contrast
+  host.dataset.look=id
+  host.dataset.mode=light?'day':'night'
+  host.toggleAttribute('still',!!state.reduce)
+  host.toggleAttribute('strong',!!contrast)
+  host.toggleAttribute('safe',!!state.colour)
+  const choice=state.palette
+  const pick=state.session?(zoneHour('America/New_York',d)>=8&&zoneHour('America/New_York',d)<17?'coral':zoneHour('Europe/London',d)>=8&&zoneHour('Europe/London',d)<17?'blue':'jade'):choice
+  const accents={blue:['#a7d4ff','#10518c'],jade:['#95e6c9','#006344'],coral:['#ffada4','#a62d29'],amber:['#f4d6a6','#804713']}
+  const chosen=Object.hasOwn(accents,pick)?accents[pick][Number(light)]:accent
+  val('accent',contrast?fg:chosen)
+  val('ds-canvas',contrast?bg:base)
+  val('ds-text',contrast||base?fg:null)
+  val('ds-secondary',contrast?fg:base?light?'#445669':'#bec9d9':null)
+  val('ds-panel',contrast?bg:panel)
+  val('ds-popup',contrast?bg:panel)
+  val('ds-tile',contrast?bg:base?tint+'11':null)
+  val('ds-line',contrast?fg:base?tint+'30':null)
+  val('ds-button',contrast?fg:chosen)
+  val('ds-on',contrast?bg:chosen?light?'#ffffff':'#0c1019':null)
+  val('ds-tint',chosen?chosen+'18':null)
+  val('ds-edge',contrast?fg:chosen?chosen+'8a':null)
+  host.style.setProperty('--glass-level',String([65,80,95].includes(state.glass)?state.glass:95)+'%')
+  host.style.setProperty('--scale',[90,100,110,120].includes(state.scale)?String(state.scale/100):'1')
+  host.toggleAttribute('tinted',!!state.glass&&!contrast)
+  const logo=$('#pill small')
+  logo.textContent='Ctrl '+(state.hotkey||'K')
+ }
+ function preferences(){
+  const toggle=(id,name)=>choice(id,name,{0:'Off',1:'On'},+!!state[id])
+  const options=(id,title,def)=>choice(id,title,labels,state[id]||def)
+  const listed=order().map((i,n)=>`<div class="sortline"><b>${tabs[i]}</b>
+   ${button('star:'+i,cleanIds(state.favourites).includes(i)?'★ Pinned':'☆ Pin')}
+   ${i===8?'<small>Always visible</small>':button('hide:'+i,visible().includes(i)?'Hide':'Show')}
+   <button aria-label="Move ${tabs[i]} up" data-act="move:${i}" ${n?'':'disabled'}>↑</button></div>`).join('')
+  return `<div class="row"><h1 class="grow">Your workspace</h1>${button('tour','Take a tour')}</div>
+  <section><h2>Appearance</h2><p>These choices personalise the command centre on this device. Follow desk uses your Profile theme.</p>
+  <form id="prefs">
+  <div class="looks">${Object.entries(looks).map(([k,[name,base,panel,accent]])=>`<label><input type="radio" name="skin" value="${k}" ${(state.skin||'original')===k?'checked':''}><span style="--sample:${base||'var(--ds-canvas)'};--tone:${panel||'var(--ds-tile)'};--ink:${accent||'var(--accent)'}"><i></i></span>${name}</label>`).join('')}</div>
+  <div class="tools">${choice('palette','Accent',{default:'From theme',blue:'Sky',jade:'Jade',coral:'Coral',amber:'Amber'},state.palette)}
+  ${choice('glass','Glass opacity',{0:'From theme',65:'65%',80:'80%',95:'95%'},state.glass)}
+  ${choice('compact','Spacing',{0:'Comfortable',1:'Compact'},+!!state.compact)}
+  ${choice('mono','Typeface',{0:'System',1:'Monospace'},+!!state.mono)}
+  ${choice('scale','Text size',{90:'90%',100:'100%',110:'110%',120:'120%'},state.scale||100)}
+  ${toggle('contrast','High contrast')}${toggle('reduce','Reduce motion')}${toggle('colour','Blue / orange with arrows')}</div>
+  <div class="tools">${toggle('auto','Scheduled themes')}${options('day','07:00 local','arctic')}${options('night','19:00 local','oled')}${toggle('session','Session accents')}</div>
+  <p>When enabled, the schedule overrides the selected theme. Accents use New York coral from 08–17 local, then London blue from 08–17 local, otherwise Tokyo jade.</p>
+  <div class="tools">${choice('start','Open on',{...Object.fromEntries(visible().map(i=>[i,tabs[i]])),recent:'Last tab'},state.start||0)}
+  ${choice('hotkey','Ctrl / ⌘ shortcut',{K:'K',J:'J',U:'U'},state.hotkey||'K')}
+  ${choice('pin','Launcher',{0:'Desk',1:'Instrument'},+!!state.pin)}
+  <button class="primary">Save preferences</button></div></form></section>
+  <div class="grid"><section><h2>Tool order and dock</h2><p>Alt + 1–9 opens a visible tool by position. Swipe across the top title on mobile. Hidden tools remain searchable.</p>${listed}</section>
+  <div><section><h2>Saved layouts</h2><p>Save the current look, watchlist, interval and navigation. Apply preferences before saving. Trade data and notes stay separate.</p>
+  ${form('snapshot','<label>Name<input name="title" required maxlength="32" placeholder="Morning desk"></label>','Save layout')}
+  ${(state.layouts||[]).map((v,i)=>`<div class="row"><b class="grow">${esc(v.title)}</b>${button('recall:'+i,'Restore')}${button('drop:'+i,'Delete')}</div>`).join('')}
+  </section><section><h2>Recent tools</h2><div class="tools">${recentTabs.filter(i=>i!==8).map(i=>button('page:'+i,tabs[i])).join('')||'Visit another tool to start your history.'}</div></section>
+  <section><h2>Focus timer</h2>${form('focus',number('minutes','Minutes',25,1,180),'Start focus')}<p>Expands the current workspace and hides the dock. Escape exits focus. The timer ends silently.</p></section></div></div>`
+ }
+ function prefsSubmit(id,v){
+  if(id==='prefs'){
+    for(const k of ['compact','mono','pin','contrast','reduce','colour','auto','session'])state[k]=v[k]==='1'
+    for(const k of ['skin','palette','start','day','night','hotkey'])state[k]=v[k]
+    for(const k of ['scale','glass'])state[k]=Number(v[k])
+  }else if(id==='snapshot'){
+    if(!v.title.trim())return
+    if(state.layouts?.length>=10){alert('Delete a layout before adding another.');return}
+    state.layouts=[{title:v.title.trim(),values:settings()},...(state.layouts||[])]
+  }else if(id==='focus'){
+    focusUntil=Date.now()+Number(v.minutes)*60000
+    tickFocus();navigate(visible().find(i=>i!==8)??8);return
+  }else return
+  save();updatePrefs();navBar();render()
+ }
+ function workspaceAction(action,k){
+  const i=Number(k),ids=order()
+  const toggle=(a,x)=>a.includes(x)?a.filter(y=>x!==y):[...a,x]
+  switch(action){
+   case 'star':state.favourites=toggle(cleanIds(state.favourites),i);break
+   case 'hide':if(i!==8)state.hidden=toggle(cleanIds(state.hidden),i);break
+   case 'move':{const n=ids.indexOf(i);if(n<1)return;ids.splice(n,1);ids.splice(n-1,0,i);state.order=ids;break}
+   case 'recall':for(const prop of snapshotFields)state[prop]=state.layouts[i].values[prop];break
+   case 'drop':if(!confirm('Delete this saved layout?'))return;state.layouts.splice(i,1);break
+   case 'privacy':$('#mask').showModal();return
+   case 'reveal':$('#mask').close();return
+   case 'unfocus':focusUntil=0;tickFocus();return
+   case 'tour':tour(0);return
+   case 'step':tour(i);return
+   case 'finish':$('#guide').close();navigate(1);return
+   default:return
+  }
+  const scroll=main.scrollTop
+  save();updatePrefs();navBar();render();main.scrollTop=scroll
+ }
+ let focusUntil=0
+ function tickFocus(){
+   const remaining=Math.ceil((focusUntil-Date.now())/1000)
+   host.toggleAttribute('focus',remaining>0)
+   $('#timer').hidden=remaining<=0
+   if(remaining>0)$('#timer').textContent='End focus · '+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')
+ }
+ function tour(i){
+   const slides=[['Welcome to your desk','Open the command centre from the floating button or your keyboard shortcut. Press Escape to return to the desk.'],['Choose a watchlist','In Radar, tap instruments to add or remove them. Scan closed bars and open an instrument to compare intervals.'],['Test a rule','Strategy Lab simulates EMA entries. Compare second-half results and fees before drawing conclusions. No orders are placed.'],['Review your journal','Paste six-column CSV rows to compare results. Trades stay in memory. Saving notes and workspace layouts uses this browser.']]
+   const [title,text]=slides[i]
+   $('#guide article').innerHTML=`<small>${i+1} / ${slides.length}</small><h1>${title}</h1><p>${text}</p><div class="tools">${i?button('step:'+(i-1),'Back'):''}${i===slides.length-1?button('finish','Choose instruments','primary'):button('step:'+(i+1),'Next','primary')}</div>`
+   if(!$('#guide').open)$('#guide').showModal()
+ }
+ dlg.addEventListener('cancel',e=>{if(focusUntil>Date.now()){e.preventDefault();focusUntil=0;tickFocus()}})
+ document.addEventListener('keydown',e=>{
+   if(dlg.open&&!$('#guide').open&&!$('#mask').open&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&/^[1-9]$/.test(e.key)){
+    const i=visible()[Number(e.key)-1]
+    if(i!==undefined){e.preventDefault();e.stopPropagation();navigate(i)}
+   }
+ },true)
+ let touch
+ $('header').addEventListener('touchstart',e=>{touch=e.touches.length===1&&!e.target.closest('input,button')?e.touches[0]:null},{passive:true})
+ $('header').addEventListener('touchend',e=>{
+  if(!touch)return
+  const end=e.changedTouches[0],dx=end.clientX-touch.clientX,dy=end.clientY-touch.clientY
+  touch=null
+  if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*2)return
+  const ids=visible(),i=ids.indexOf(page)+(dx<0?1:-1)
+  if(ids[i]!==undefined)navigate(ids[i])
+ },{passive:true})
+ setInterval(()=>{if(dlg.open&&(state.auto||state.session))appearance()},60000)
+
  function navigate(i){
   if($('#ledger'))journalText=$('#ledger').value
   search.value=''
   page=i
-  $('nav').innerHTML=tabs.map((t,k)=>`<button data-act="page:${k}" aria-pressed="${k===page}">${t}</button>`).join('')
-  $('nav [aria-pressed=true]').scrollIntoView({inline:'nearest',block:'nearest'})
+  saveHistory(i)
+  navBar()
   main.scrollTop=0
   render()
  }
- const open=()=>{if(!dlg.open)dlg.showModal();navigate(page);clock()}
+ const open=()=>{if(!dlg.open)dlg.showModal();appearance();navigate(page);clock();tickFocus()}
  pill.onclick=open
  dlg.onclose=()=>{revision++;if($('#ledger'))journalText=$('#ledger').value}
  document.addEventListener('keydown',e=>{
-   if(e.defaultPrevented||e.repeat||e.isComposing||e.altKey||e.shiftKey||(!e.ctrlKey&&!e.metaKey)||e.code!=='KeyK'||document.querySelector('dialog[open]'))return
+   if(e.defaultPrevented||e.repeat||e.isComposing||e.altKey||e.shiftKey||(!e.ctrlKey&&!e.metaKey)||e.code!=='Key'+(state.hotkey||'K')||$('#mask').open||$('#guide').open||document.querySelector('dialog[open]'))return
    if(!dlg.open&&e.target.closest?.('input,select,textarea,[contenteditable=true]'))return
    e.preventDefault();e.stopPropagation()
    if(!dlg.open)open()
    search.focus();search.select()
  },true)
- setInterval(()=>{if(dlg.open&&!document.hidden)clock()},1000)
+ setInterval(()=>{if(dlg.open&&!document.hidden){clock();tickFocus()}},1000)
  search.oninput=()=>{
+   if($('#ledger'))journalText=$('#ledger').value
    const q=search.value.trim().toLowerCase()
    if(!q){navigate(page);return}
    revision++
@@ -102,6 +276,7 @@ function start(member){
  }
  search.onkeydown=e=>{if(e.key==='Enter'&&search.value)main.querySelector('button')?.click()}
  function updatePrefs(){
+  appearance()
   host.style.setProperty('--pad',state.compact?'12px':'19px')
   host.style.fontFamily=state.mono?'ui-monospace,monospace':'system-ui,sans-serif'
   pill.querySelector('span').textContent=state.pin?markets[state.symbol]:'Desk'
@@ -217,7 +392,7 @@ function start(member){
    ${(state.notes||[]).map((n,i)=>`<section><div class="row"><h2 class="grow">${esc(n.title)}</h2>${button('remove:'+i,'Delete')}</div><small>${esc(n.when)}</small><pre>${esc(n.body)}</pre>${n.source.startsWith('https://')?`<a rel="noopener noreferrer" target="_blank" href="${esc(n.source)}">Open source ↗</a>`:''}</section>`).join('')}`
    return
   }
-  main.innerHTML=`<h1>Command centre preferences</h1><section>${form('prefs',choice('compact','Spacing',{0:'Comfortable',1:'Compact'},+!!state.compact)+choice('mono','Typeface',{0:'System',1:'Monospace'},+!!state.mono)+choice('pin','Launcher',{0:'Desk',1:'Instrument'},+!!state.pin),'Save preferences')}<p>Saved to this member profile on this device. Press Ctrl K or ⌘ K to search and Escape to close.</p></section>`
+  main.innerHTML=preferences()
  }
 
  const stepsLabels={'1h':'Hourly','4h':'4 hours','1d':'Daily','15m':'15 min'}
@@ -283,7 +458,7 @@ function start(member){
      break
     }
     case 'note':state.notes=[{...v,when:new Date().toISOString()},...state.notes||[]];save();render();break
-    case 'prefs':for(const k of ['compact','mono','pin'])state[k]=v[k]==='1';save();updatePrefs();render();break
+    default:prefsSubmit(f.id,v)
    }
  })
  root.addEventListener('click',e=>{
@@ -291,6 +466,8 @@ function start(member){
   if(!a)return
   const [action,k]=a.split(':')
   switch(action){
+    case 'skip':$('#guide').close();break
+    default:workspaceAction(action,k);break
     case 'page':navigate(+k);break
     case 'close':dlg.close();break
     case 'symbol':state.symbol=k;save();updatePrefs();navigate(2);break

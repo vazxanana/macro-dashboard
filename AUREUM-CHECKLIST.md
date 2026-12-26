@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 46 of 302 tracked capabilities.
+Completed 80 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -21,73 +21,73 @@ Completed 46 of 302 tracked capabilities.
 - [x] Command centre
 - [x] Ctrl K palette
 - [ ] Universal search
-- [ ] Keyboard navigation shortcuts
-- [ ] Custom key bindings
-- [ ] Favourite dock
+- [x] Keyboard navigation shortcuts
+- [x] Custom key bindings
+- [x] Favourite dock
 - [ ] Smart sidebar
 - [ ] Compact mini terminal
 - [ ] Floating windows
 - [ ] Multi-monitor detach
 - [ ] Split screen
 - [ ] Persistent workspace tabs
-- [ ] Workspace snapshots
+- [x] Workspace snapshots
 - [ ] Trading mode layouts
-- [ ] Workspace history
+- [x] Workspace history
 - [ ] Resizable panels
 - [ ] Context menus
 - [ ] Hover mini charts
 - [ ] Instrument linking
 - [ ] Picture in picture
 - [ ] Smart clipboard
-- [ ] Focus mode with timer
-- [ ] Privacy mask
-- [ ] Personal navigation order and visibility
+- [x] Focus mode with timer
+- [x] Privacy mask
+- [x] Personal navigation order and visibility
 - [ ] Day-specific home layouts
-- [ ] Startup destination
-- [ ] Mobile gestures
+- [x] Startup destination
+- [x] Mobile gestures
 - [ ] Dynamic favicon
 - [ ] Ambient display
 - [ ] Personal onboarding
-- [ ] Feature tour
-- [ ] Theme-aware mobile navigation
+- [x] Feature tour
+- [x] Theme-aware mobile navigation
 
 ## Design
 
-- [ ] Dynamic backgrounds
+- [x] Dynamic backgrounds
 - [ ] Glass refraction
 - [ ] Magnetic buttons
 - [ ] Cursor borders
 - [ ] Dynamic shadows
 - [ ] Animated theme change
-- [ ] Page transitions
+- [x] Page transitions
 - [ ] Animated financial figures
 - [x] Skeleton states
 - [ ] Consistent empty states and tips
-- [ ] Density controls
-- [ ] Custom accents
+- [x] Density controls
+- [x] Custom accents
 - [ ] Wallpaper upload
-- [ ] Glass intensity
-- [ ] Typography controls
-- [ ] High contrast
-- [ ] Reduced motion
-- [ ] Colour vision support
-- [ ] Text scaling
-- [ ] Time-based themes
+- [x] Glass intensity
+- [x] Typography controls
+- [x] High contrast
+- [x] Reduced motion
+- [x] Colour vision support
+- [x] Text scaling
+- [x] Time-based themes
 - [ ] Session accents
 - [ ] Sound profiles
 - [ ] Animated Saturn login
 - [ ] Animated profile banner
-- [ ] OLED Black
-- [ ] Obsidian platinum
-- [ ] Imperial Gold
-- [ ] Titanium
-- [ ] Nebula
-- [ ] Emerald
-- [ ] Arctic
-- [ ] Midnight Tokyo
-- [ ] Monochrome
-- [ ] Aurora
-- [ ] Member appearance presets
+- [x] OLED Black
+- [x] Obsidian platinum
+- [x] Imperial Gold
+- [x] Titanium
+- [x] Nebula
+- [x] Emerald
+- [x] Arctic
+- [x] Midnight Tokyo
+- [x] Monochrome
+- [x] Aurora
+- [x] Member appearance presets
 
 ## Markets and Pulse
 
@@ -351,3 +351,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Journal features use a pasted six-column closed-trade CSV, including symbols and strategies for rankings. Close time determines hourly groups. Discipline is the share marked compliant. No broker or Obsidian account is read. Monte Carlo scenarios resample from that ledger. Only realised drawdowns are measured.
 - Risk calculators use manual inputs. Notebook source links are supplied by the member and the notes are device-local.
 - Tested with simulated data at 1440, 1300, 414 and 390 pixel widths and across Dark, Deep Water, Light and Liquid Glass. The chart transparency hotfix is separate.
+- Workspace settings apply inside the private command centre. Tab order, custom opening shortcut, pinned dock, history, snapshots, focus timer, screen shield, guided tour, scheduled looks and accessibility controls were exercised at 390 and 1440 px. The shield is visual only. The opening shortcut is selectable from three bindings.
