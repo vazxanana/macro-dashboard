@@ -94,6 +94,7 @@ function start(member){
  const cleanIds=v=>Array.isArray(v)?[...new Set(v.filter(i=>keys.includes(i)))]:[]
  const order=()=>[...new Set([...cleanIds(state.order),...keys])]
  const visible=()=>order().filter(i=>i===8||!cleanIds(state.hidden).includes(i))
+ const trialKey='auForward.1:'+member.u
  const historyKey=key+':history'
  let recentTabs=[]
  try{recentTabs=cleanIds(JSON.parse(sessionStorage.getItem(historyKey)))}catch{}
@@ -915,15 +916,15 @@ function start(member){
    if(!state.usage)delete state.visits
    save();passport()
   }
-  $('[data-act=exportProfile]').onclick=()=>downloadFile('aureum-personal.json','application/json',JSON.stringify({exported:new Date().toISOString(),scope:'Local Aureum command centre',state,recentTabs},null,2))
+  $('[data-act=exportProfile]').onclick=()=>downloadFile('aureum-personal.json','application/json',JSON.stringify({exported:new Date().toISOString(),scope:'Local Aureum command centre',state,recentTabs,forwardTrial:readTrial()},null,2))
   $('[data-act=clearHistory]').onclick=()=>{
    recentTabs=[]
    try{sessionStorage.removeItem(historyKey)}catch{}
    passport()
   }
   $('[data-act=resetProfile]').onclick=()=>{
-   if(!confirm('Erase all local command centre preferences, lessons, notes and usage counts for this profile? Reloading will also clear any pasted statements and trades.'))return
-   try{localStorage.removeItem(key);sessionStorage.removeItem(historyKey);location.reload()}catch{alert('Could not clear local data. Check browser storage settings.')}
+   if(!confirm('Erase all local command centre preferences, forward test, lessons, notes and usage counts for this profile? Reloading will also clear any pasted statements and trades.'))return
+   try{localStorage.removeItem(trialKey);localStorage.removeItem(key);sessionStorage.removeItem(historyKey);location.reload()}catch{alert('Could not clear local data. Check browser storage settings.')}
   }
   $('[data-act=health]').onclick=async e=>{
    const dest=$('#readings'),trigger=e.currentTarget
@@ -1151,7 +1152,7 @@ function start(member){
   wrapper.after(panel)
   panel.innerHTML=`<h2>Strategy genetics</h2><p>Cross the four leading EMA rules and vary stops, targets and breakeven settings over three rounds. The first 60% selects by net minus close drawdown with at least five trades. The last 40% is reused history and may be biased.</p>
   ${button('breed','Search combinations')}<div id="lineage"></div>
-  <h2>Forward paper test</h2><p>Freeze the current form’s tested rule for 100 consecutive future bars. Only the final result is revealed. Missing intervals, including weekend closures, invalidate this continuous sample. Check after 100 and before 500 bars. A reload clears this tab’s test. Other tools can still display prices.</p>
+  <h2>Forward paper test</h2><p>Freeze the current form’s tested rule for 100 consecutive future bars. Only the final result is revealed. Missing intervals, including weekend closures, invalidate this continuous sample. Check after 100 and before 500 bars. Freezing saves the rule and warm-up prices in this browser for this profile. Erasing profile data removes the lock. Other tools can still display prices.</p>
   <div id="trial"></div>`
   panel.querySelector('[data-act=breed]').onclick=()=>{
     const r=breed(c,p)
@@ -1159,13 +1160,16 @@ function start(member){
   }
   const out=$('#trial')
   const show=()=>{
-    const d=trial
+    const d=readTrial()
     if(!d){
      out.innerHTML=button('freeze','Freeze tested rule')
      out.querySelector('button').onclick=()=>{
-       if(trial)return show()
+       if(readTrial())return show()
        const step=steps[tf]
-       trial={p:{...p},history:c.slice(),symbol,tf,start:(Math.floor(Date.now()/1000/step)+1)*step}
+       const start=(Math.floor(Date.now()/1000/step)+1)*step
+       if(c.at(-1).time!==start-step*2){out.textContent='Last closed bar is stale. Refresh when trading resumes.';return}
+       try{localStorage.setItem(trialKey,JSON.stringify({p:{...p},history:c.slice(),symbol,tf,start}))}
+       catch{out.textContent='Browser storage unavailable. Rule was not frozen.';return}
        show()
      }
      return
@@ -1173,19 +1177,41 @@ function start(member){
     const r=d.result
     out.innerHTML=`<p>Locked · ${markets[d.symbol]} · ${d.tf} · starts ${utc(d.start)} UTC · EMA ${d.p.fast}/${d.p.slow} · ${d.p.target}R · stop ${d.p.stop} ATR · BE ${d.p.be}R · ${d.p.fee} bp · ${d.p.risk}% risk · side ${d.p.side} · window ${d.p.window}</p>
     ${r?.gap?'<p>Invalid sample · missing bars.</p>':r?.stats?`<p>Ended ${utc(r.end)} UTC · ${r.rows.length} trades · net ${signed(r.stats.net)} · close DD ${pct(r.stats.dd)}</p>`:button('checkTrial','Check forward sample')}<output role="status"></output>`
+    if(r?.stats||r?.gap){
+      out.insertAdjacentHTML('beforeend',button('newTrial','Release completed test'))
+      out.querySelector('[data-act=newTrial]').onclick=()=>{
+        if(readTrial()?.start===d.start&&confirm('Clear this finished result and allow another future test?'))localStorage.removeItem(trialKey)
+        show()
+      }
+      return
+    }
     const check=out.querySelector('button')
     if(check)check.onclick=async()=>{
       check.disabled=true
       cache.delete(d.symbol+d.tf)
       const bars=await load(d.symbol,d.tf)
       const result=forwardResult(d,bars,steps[d.tf],Date.now()/1000)
-      if(result.stats||result.gap){d.result=result;if(out.isConnected)show()}
+      if(result.stats||result.gap){
+        if(readTrial()?.start!==d.start)return show()
+        d.result=result
+        try{localStorage.setItem(trialKey,JSON.stringify(d));show()}
+        catch{check.disabled=false;out.querySelector('output').textContent='Unable to save the result.'}
+      }
       else{out.querySelector('output').textContent=result.count+' of 100 future bars received';check.disabled=false}
     }
   }
   show()
  }
- let trial=null
+ function readTrial(){
+   try{
+    const d=JSON.parse(localStorage.getItem(trialKey))
+    if(!d||!Object.hasOwn(markets,d.symbol)||typeof d.symbol!=='string'||!Object.hasOwn(steps,d.tf)||typeof d.tf!=='string'||!Number.isSafeInteger(d.start)||d.start<1e9||d.start>1e11)return null
+    if(!['fast','slow','stop','target','fee','be','risk','side'].every(k=>Number.isFinite(d.p[k]))||!['all','0','1','2'].includes(d.p.window))return null
+    if(!Array.isArray(d.history)||d.history.length>500||d.history.length<51)return null
+    if(d.result?.stats&&(!Array.isArray(d.result.rows)||!Number.isFinite(d.result.end)))return null
+    return d
+   }catch{return null}
+ }
 
  function research(out,c,p){
    const wrapper=document.createElement('section')

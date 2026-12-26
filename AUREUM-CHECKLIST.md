@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 233 of 302 tracked capabilities.
+Completed 234 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -206,7 +206,7 @@ Completed 233 of 302 tracked capabilities.
 - [x] Strategy fingerprints
 - [x] Retirement review
 - [x] Walk-forward lab
-- [ ] Untouched holdout protection
+- [x] Untouched holdout protection
 - [x] Parameter stability
 - [x] Execution stress
 - [x] Liquidity restrictions
@@ -370,3 +370,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Radar uses aligned watchlist bars. Pulse merges overlapping 15-minute event buffers. Macro compares common-date US and euro area two-year yields and one- versus three-month volatility. Checked on owner desktop and viewer mobile.
 - Verified native Chromium picture-in-picture quote and privacy closure, plus secondary window fallback and dismissal.
 - Tested three selection rounds and invariance to later prices. Forward paper preview withholds 100 future bars in memory and rejects gaps. Persistent holdout protection remains open.
+- Forward test now persists the rule and warm-up in browser storage by member. Verified reload lock, exact sample boundary and gaps. Scope is this browser profile. Clearing local data removes it, and other tools still display prices.
