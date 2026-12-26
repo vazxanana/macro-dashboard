@@ -1975,6 +1975,16 @@
   }
   // ---- drawing tools made easy (1 Dec 2026): on a phone the Draw tab opens a sheet of NAMED tools (it was a row of 16 bare icons);
   // with a mouse a tool's name and key show at once beside the rail. Each entry presses the drawing layer's own button.
+  // Give each family its own stable silhouette even when its first tool changes.
+  const familyGlyphs = {
+    lines: 'M5.5 16.5l11-10M6 18.2a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 1 1 4.4 0M21 5a2.2 2.2 0 1 1-4.4 0A2.2 2.2 0 1 1 21 5',
+    fib: 'M3 4h18M3 9h13M3 13h17M3 19h18M4 19l4-4m3-3 3-3m3-3 2-2',
+    forecast: 'M3 19l6-8 4 4 8-11m-6 0h6v6M3 5h3m-3 4h1m13 10h4',
+    ranges: 'M6 3v18m-3-15 3-3 3 3M3 18l3 3 3-3M12 4h9v16h-9zM12 12h9',
+    shapes: 'M3 3h12v12H3zM10 15a5.5 5.5 0 1 0 5-5',
+    waves: 'M2 17l5-12 5 14 5-11 5 7M6 5h2m3 14h2m3-11h2',
+    notes: 'M4 8V4h16v4M12 4v16m-4 0h8'
+  };
   const DRAW_FAMILIES = [
     { id: 'lines', name: 'Lines & channels', tools: ['t','ray','extended','angle','info','h','hr','v','cl','c','reg','flat','disjoint'] },
     { id: 'fib', name: 'Fibonacci & pitchfork', tools: ['f','fe','fibchannel','ft','fbt','gannfan','gannbox','pitchfan','pf','pfi','pfs','pfm'] },
@@ -2056,7 +2066,7 @@
       const b=document.createElement('button');
       b.type='button'; b.dataset.drawFamily=group.id; b.title=group.name; b.setAttribute('aria-label',group.name);
       b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-controls','cp-pop'); b.setAttribute('aria-expanded','false');
-      b.innerHTML=first.querySelector('svg').outerHTML+'<i aria-hidden="true"></i>';
+      b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="'+familyGlyphs[group.id]+'"/></svg><i aria-hidden="true"></i>';
       b.addEventListener('click',()=>{
         if (!pop.hidden && pop.anchor===b) { closePop(); return; }
         if (UP()) { openDraw(b, group.id); b.setAttribute('aria-expanded','true'); return; }
