@@ -1,7 +1,7 @@
 import {bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel} from './aureum-research.mjs'
 
 const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI'}
-const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy']
+const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member']
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—'
@@ -100,6 +100,10 @@ function start(member){
  const snapshotFields=['mode','home','order','hidden','favourites','start','symbol','watch','tf','rank','group','filter','threshold','skin','compact','mono','scale','palette','accent','pin','reduce','contrast','glass','colour','auto','day','night','session','wallpaperMode']
  const settings=()=>Object.fromEntries(snapshotFields.map(k=>[k,state[k]]))
  const saveHistory=i=>{
+  if(state.usage){
+    state.visits={...state.visits,[i]:Number(state.visits?.[i]||0)+1}
+    save()
+  }
   recentTabs=[i,...recentTabs.filter(n=>n!==i)].slice(0,8)
   try{sessionStorage.setItem(historyKey,JSON.stringify(recentTabs))}catch{}
  }
@@ -157,7 +161,7 @@ function start(member){
    ${button('star:'+i,cleanIds(state.favourites).includes(i)?'★ Pinned':'☆ Pin')}
    ${i===8?'<small>Always visible</small>':button('hide:'+i,visible().includes(i)?'Hide':'Show')}
    <button aria-label="Move ${tabs[i]} up" data-act="move:${i}" ${n?'':'disabled'}>↑</button></div>`).join('')
-  return `<div class="row"><h1 class="grow">Your workspace</h1>${button('tour','Take a tour')}</div>
+  return `<div class="row"><h1 class="grow">Your workspace</h1>${button('page:13','Member centre')}${button('tour','Take a tour')}</div>
   <section><h2>Appearance</h2><p>These choices personalise the command centre on this device. Follow desk uses your Profile theme.</p>
   <form id="prefs">
   <div class="looks">${Object.entries(looks).map(([k,[name,base,panel,accent]])=>`<label><input type="radio" name="skin" value="${k}" ${(state.skin||'original')===k?'checked':''}><span style="--sample:${base||'var(--ds-canvas)'};--tone:${panel||'var(--ds-tile)'};--ink:${accent||'var(--accent)'}"><i></i></span>${name}</label>`).join('')}</div>
@@ -746,6 +750,74 @@ function start(member){
   return `<svg viewBox="0 0 800 215" width="100%" role="img" aria-label="${c.length} historical candles">${marks}${split?`<path d="M${split*dx},0v215" stroke="var(--accent)" stroke-dasharray="3 4"/>`:''}</svg>`
  }
 
+ function passport(){
+  const history=Object.entries(state.visits||{}).filter(([k])=>Object.hasOwn(tabs,k)).sort((a,b)=>b[1]-a[1])
+  const menuNames=Object.fromEntries(Object.keys(markets).map(k=>[k,markets[k]]))
+  const startOptions={intraday:'Intraday · hourly',scalp:'Scalping · 15 min',swing:'Swing · daily',research:'Research · 4 hours'}
+  main.innerHTML=`<h1>Member centre</h1>
+    <div class="grid"><div>
+    <section class="hero passport"><span class="tag">Aureum · private passport</span>
+      <h1>${esc(member.name||member.u)}</h1><small>${esc(member.role)} · ${esc(markets[state.symbol])} · ${esc(state.tf)}</small>
+      <p>${passed().length} of ${lessons.length} lessons · ${state.exercises?.length||0} recent exercises</p>
+    </section>
+    <section><h2>Set up your workspace</h2><p>These choices personalise the watchlist, study path and today’s layout. You can change each later.</p>
+    ${form('setup',choice('nature','Trading style',startOptions,state.mode?.[day()]||'intraday')+choice('instrument','Primary market',menuNames,state.symbol)+choice('track','Learning path',tracks,state.track||'essentials')+choice('first','Startup',{0:'Overview',1:'Radar',4:'Strategy Lab',12:'Academy'},state.start),'Apply setup')}</section>
+    <section><h2>Study milestones</h2>${badges()}<div class="tools">${button('page:12','Continue learning')}${button('tour','Take a tour')}</div></section>
+    <section><h2>Release notes</h2><p>Private branch preview. Overview now supports weekday layouts, mini charts and a watchlist. Pulse shows calendar and headline coverage. Strategy Lab supports paper EMA tests, and Academy hides the next ten bars during a chart exercise.</p>
+    <p>Paper accounts can load a sample for an interactive walkthrough. It is stored in memory until you clear it or reload.</p>${button('page:10','Open sample tools')}</section></div>
+    <div>
+    <section><h2>Privacy on this device</h2><p>This panel covers the command centre in this browser only. It does not erase server accounts, broker data, saved Profile settings or activity on other devices.</p>
+    ${table(['Stored locally','Count'],[['Notes',state.notes?.length||0],['Layouts',state.layouts?.length||0],['Exercise records',state.exercises?.length||0],['Bookmarked charts',state.bookmarks?.length||0],['Tracked tool opens',history.reduce((n,[,v])=>n+v,0)]])}
+    <p>Statement and trade CSVs are held in memory. They are omitted from exports. The JSON export includes notes, watchlist, preferences and practice records. Keep it private.</p>
+    <div class="tools">${button('exportProfile','Export local data','primary')}${button('privacy','Hide desk')}${button('clearHistory','Clear recent tools')}${button('resetProfile','Erase local suite data')}</div></section>
+    <section><h2>Local usage report</h2><p>Optional counts of command centre visits on this browser. They stay on this device. Turning this off erases the counts.</p>
+    ${form('usage',choice('count','Count visits',{0:'Off',1:'On'},+!!state.usage),'Update')}
+    ${history.length?table(['Tool','Opens'],history.map(([k,n])=>[button('page:'+k,tabs[k]),Number(n)])):''}</section>
+    <section><h2>Data availability</h2><p>Check response times for the current instrument and shared macro feeds. This makes read-only requests on demand.</p>
+    ${button('health','Check feeds')}<div id="readings" role="status"></div></section>
+    </div></div>`
+  $('#setup').onsubmit=e=>{
+   e.preventDefault()
+   const {instrument,nature,track,first}=Object.fromEntries(new FormData(e.target))
+   state.symbol=instrument;state.track=track;state.start=first
+   state.watch=[...new Set([instrument,...state.watch])]
+   state.tf=modes[nature][0]
+   state.home={...state.home,[day()]:modes[nature][1]}
+   state.mode={...state.mode,[day()]:nature}
+   state.hidden=cleanIds(state.hidden).filter(i=>i!==+first)
+   save();updatePrefs();navigate(+first)
+  }
+  $('#usage').onsubmit=e=>{
+   e.preventDefault()
+   state.usage=new FormData(e.target).get('count')==='1'
+   if(!state.usage)delete state.visits
+   save();passport()
+  }
+  $('[data-act=exportProfile]').onclick=()=>downloadFile('aureum-personal.json','application/json',JSON.stringify({exported:new Date().toISOString(),scope:'Local Aureum command centre',state,recentTabs},null,2))
+  $('[data-act=clearHistory]').onclick=()=>{
+   recentTabs=[]
+   try{sessionStorage.removeItem(historyKey)}catch{}
+   passport()
+  }
+  $('[data-act=resetProfile]').onclick=()=>{
+   if(!confirm('Erase all local command centre preferences, lessons, notes and usage counts for this profile? Reloading will also clear any pasted statements and trades.'))return
+   try{localStorage.removeItem(key);sessionStorage.removeItem(historyKey);location.reload()}catch{alert('Could not clear local data. Check browser storage settings.')}
+  }
+  $('[data-act=health]').onclick=async e=>{
+   const dest=$('#readings'),trigger=e.currentTarget
+   trigger.disabled=true;dest.textContent='Checking…'
+   const definitions=[['Bars','/md/bars?sym='+state.symbol+'&tf=1h&n=3',j=>j?.bars?.length>0],['Calendar','/cdata/macro/cache.json',j=>Array.isArray(j?.cal)],['Headlines','/cdata/macro/market-news.json',j=>j?.markets&&typeof j.markets==='object']]
+   const data=await Promise.all(definitions.map(async ([name,url,check])=>{
+    const start=Date.now()
+    feeds.delete(url)
+    const j=await feed(url)
+    return [name,check(j)?'Responding':'Unavailable',Date.now()-start+' ms']
+   }))
+   dest.innerHTML=table(['Source','Status','Round trip'],data)
+   trigger.disabled=false
+  }
+ }
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -753,6 +825,7 @@ function start(member){
   const fresh=()=>token===revision&&dlg.open
   const k=state.symbol,tf=state.tf
   main.innerHTML='<h1>'+tabs[page]+'</h1><p role="status">Reading closed candles…</p><div class="loading"></div><div class="loading"></div>'
+  if(page===13){passport();return}
   if(page===12){academy();return}
   if(page===11){await macro(fresh);return}
   if(page===10){funds();return}

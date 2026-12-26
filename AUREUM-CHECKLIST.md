@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 153 of 302 tracked capabilities.
+Completed 162 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -47,7 +47,7 @@ Completed 153 of 302 tracked capabilities.
 - [x] Mobile gestures
 - [ ] Dynamic favicon
 - [x] Ambient display
-- [ ] Personal onboarding
+- [x] Personal onboarding
 - [x] Feature tour
 - [x] Theme-aware mobile navigation
 
@@ -295,7 +295,7 @@ Completed 153 of 302 tracked capabilities.
 - [x] Certificates
 - [ ] AI tutor
 - [ ] Masterclasses
-- [ ] Private Passport card
+- [x] Private Passport card
 
 ## Members and operations
 
@@ -316,29 +316,29 @@ Completed 153 of 302 tracked capabilities.
 - [ ] Membership centre
 - [ ] Aureum Black workspace
 - [ ] Visitor map
-- [ ] Feature analytics
+- [x] Feature analytics
 - [ ] Conversion funnel
 - [ ] Subscription analytics
 - [ ] Permission preview
 - [ ] Feature flags
 - [ ] Maintenance centre
-- [ ] API health
+- [x] API health
 - [ ] Announcement builder
 - [ ] Audit log
 - [x] Passkeys
 - [ ] Device management
 - [ ] Login history
 - [ ] Security notifications
-- [ ] Privacy dashboard
-- [ ] Personal data export
+- [x] Privacy dashboard
+- [x] Personal data export
 - [ ] Recovery codes
 - [ ] Session lock
 - [ ] Permission history
-- [ ] Member demo
+- [x] Member demo
 - [ ] Member feedback
-- [ ] Release notes
+- [x] Release notes
 - [ ] Member surveys
-- [ ] Usage report
+- [x] Usage report
 - [ ] Cancellation feedback
 
 ## Verification scope
@@ -358,3 +358,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - The overview supports weekday widget placement, four trading presets, and a two-minute ambient refresh while visible. The mini chart is draggable, resizable and detachable. Browser checks exercised the popup, a right-click menu, hover chart and pasted XAU/USD alias. No clipboard access outside paste events.
 - Macro uses existing cache, economy, inventories and COT feeds. Tested with a known linear model, the saved Treasury fixture and controlled positioning data. The gold model is a descriptive estimate. Existing X Charts positions, passkeys, Studio library and permission-scoped Saturn context, local chart answers, indexed retrieval and source attribution were verified using their offline tests. No real sessions or paid calls were used.
 - Academy has three paths across five introductory lessons. Exercises hide ten following candles until the member submits a reading, paper choice and mood check-in. Local certificates are informal completion records. Mobile and desktop checks covered scoring, export and saved course progress.
+- Member centre covers the command centre in this browser only. Local analytics require opt-in and count tool visits, with no server tracking. Export and deletion cover the local suite profile. Feed checks report availability on demand. Sample account flow, custom onboarding, export and deletion were exercised in isolated browsers.
