@@ -4,14 +4,14 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 264 of 302 tracked capabilities.
+Completed 271 of 302 tracked capabilities.
 
 ## Home and navigation
 
 - [x] Personal greeting and briefing
 - [x] Account equity and daily P&L
 - [x] Upcoming high-impact events
-- [ ] AI sentiment
+- [x] AI sentiment
 - [x] Obsidian activity
 - [x] Session countdowns
 - [x] Positions and recent trades
@@ -111,7 +111,7 @@ Completed 264 of 302 tracked capabilities.
 - [x] Market breadth
 - [x] COT positioning
 - [x] Economic surprises
-- [ ] Why markets moved
+- [x] Why markets moved
 - [x] Bull and bear scenarios
 - [x] Economic event replay
 - [x] War Room
@@ -273,16 +273,16 @@ Completed 264 of 302 tracked capabilities.
 ## Saturn and learning
 
 - [x] Page-aware Saturn
-- [ ] Voice conversation
+- [x] Voice conversation
 - [x] Spoken morning brief
 - [x] Research notebook with sources
 - [x] Chart interpretation
 - [x] Economic translator
-- [ ] Debate
+- [x] Debate
 - [x] Forecast scoring
-- [ ] Controlled memory
+- [x] Controlled memory
 - [x] Trade debrief
-- [ ] Weekly AI review
+- [x] Weekly AI review
 - [x] Vault library
 - [x] Vault retrieval with citations
 - [x] Studio recordings library
@@ -293,7 +293,7 @@ Completed 264 of 302 tracked capabilities.
 - [x] Personal learning paths
 - [x] Course tracking
 - [x] Certificates
-- [ ] AI tutor
+- [x] AI tutor
 - [x] Masterclasses
 - [x] Private Passport card
 
@@ -381,3 +381,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Equities uses local daily CSVs and user-defined index weights. Tested 19 files across 1,915 shared dates on owner desktop and viewer mobile, concentration and custom contribution arithmetic, invalid weights and invalid closes. Magnificent Seven has 6 of 7 historical files. No claim of official Nasdaq weights or coverage.
 - Local SQLite and offline browser checks cover voluntary responses, withdrawal, duplicate replacement, owner inbox and aggregated paper benchmarks. Digest hides groups below five accounts. Aggregate views omit names, storage associates submissions with accounts. No production writes or messages.
 - Circle membership is fixed by handles at creation. Owners see all circles. Tested circle separation, revision conflicts, whiteboard copy and share, mentoring posts and helpful marks, probability entries and owner-settled rounds with a deadline. Browser fixtures and local SQLite only.
+- Study uses existing permission, per-member limits and free Cloudflare route. Offline fixtures exercised headline tone, learning, competing arguments, weekly aggregates, consent, goals removal and existing closed-candle evidence. Simulated microphone browser audit passed. Live model quality and service availability unverified.

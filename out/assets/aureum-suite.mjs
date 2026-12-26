@@ -1,7 +1,7 @@
 import {breed,forwardResult,bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel,compareRules,portfolios,executionHeader,auditFills,portfolioRisk,dependencies} from './aureum-research.mjs'
 
 const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI',us30:'Dow 30',us2000:'Russell 2000',uk100:'FTSE 100',de40:'DAX 40',xpt:'Platinum',xcu:'Copper',xaueur:'Gold (EUR)',usb10y:'US 10Y bond',btc:'Bitcoin',eth:'Ether'}
-const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision','Mission Control','Equities','Community','Circles']
+const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision','Mission Control','Equities','Community','Circles','Study']
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—'
@@ -2105,6 +2105,79 @@ function start(member){
   send()
  }
 
+ function studyDesk(){
+   const enabled=['owner','fred','macro'].includes(member.u)||member.perms?.ai===true
+   main.innerHTML=`<h1>Study room</h1><p>Review closed candles and nearby events. AI commentary may be wrong. Check original sources before drawing conclusions.</p>
+    <section><h2>Why markets moved</h2>${form('reason',menu(),'Find nearby events')}<p>Uses the most recent closed candle. If enabled for your account, the free assistant may summarise public events and the candle move. Timing cannot establish causation.</p><div id="nearby"></div></section>
+    ${enabled?`<section><h2>Study memory</h2><p>Optional learning preferences for this browser profile. No automatic chat history. Omit personal details. Saved text is included only when you choose it in a preview.</p>
+    ${form('remember','<label>Learning goals<textarea maxlength="350" name="goals">'+esc(state.goals||'')+'</textarea></label>','Save locally')}${button('forgetGoals','Forget goals')}<output id="rememberStatus"></output></section>
+    <section><h2>AI study tools</h2>${form('prepareStudy',choice('mode','Activity',{tutor:'AI tutor',debate:'Debate a hypothesis',weekly:'Weekly paper review',sentiment:'Headline sentiment'},'tutor')+
+    '<label>Question or hypothesis for tutor and debate<textarea maxlength="1200" name="question"></textarea></label><label class="agree"><input type="checkbox" name="goals">Include saved goals</label>','Prepare preview')}
+    <div id="studyPreview"></div><output role="status" id="answer"></output></section>`:'<p>AI study features are disabled for this account.</p>'}`
+   const ask=async body=>{
+    const r=await fetch('/api/ai-tools',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',signal:AbortSignal.timeout(45000),body:JSON.stringify(body)})
+    const data=await r.json()
+    if(!r.ok||data.ok===false)throw Error(data.error||'Assistant unavailable.')
+    return data
+   }
+   const nearby=$('#nearby')
+   let job=0
+   $('#reason').onsubmit=async e=>{
+    e.preventDefault()
+    const token=++job,{symbol:k,tf}=Object.fromEntries(new FormData(e.target))
+    nearby.textContent='Reading closed prices…'
+    const bar=(await load(k,tf)).at(-1)
+    if(!nearby.isConnected||job!==token)return
+    if(!bar){nearby.innerHTML=empty;return}
+    const pct=100*(bar.close/bar.open-1)
+    try{
+     const r=await ask({do:'why',k,label:markets[k],from:bar.time,to:bar.time+steps[tf],pct})
+     if(token!==job)return
+     nearby.innerHTML=`<p>${markets[k]} · ${utc(bar.time)} UTC · ${signed(pct)}</p><p>${esc(r.text||'No model explanation available.')}</p>`+
+      (r.items?.length?table(['UTC','Event or headline'],r.items.map(x=>[utc(x.t),esc(x.text)])):'<p>No related observations found in the feed window.</p>')
+    }catch(err){if(token===job)nearby.textContent=err.message}
+   }
+   if(!enabled)return
+   const preview=$('#studyPreview'),answer=$('#answer')
+   let revision=0
+   const reset=()=>{revision++;preview.replaceChildren();answer.textContent=''}
+   $('#remember').onsubmit=e=>{
+     e.preventDefault();reset();state.goals=e.target.elements.goals.value.trim();save();$('#rememberStatus').textContent='Updated for this profile.'
+   }
+   $('[data-act=forgetGoals]').onclick=()=>{reset();delete state.goals;save();$('#remember textarea').value='';$('#rememberStatus').textContent='Goals removed.'}
+   $('#prepareStudy').oninput=reset
+   $('#prepareStudy').onsubmit=async e=>{
+    e.preventDefault();reset()
+    const {mode,question,goals}=Object.fromEntries(new FormData(e.target)),token=revision
+    let context=question.trim()
+    if(mode==='weekly'){
+      if(!ledger.length){answer.textContent='Import closed paper trades in Journal first.';return}
+      const end=new Date(ledger.at(-1).time)
+      end.setUTCHours(0,0,0,0)
+      end.setUTCDate(end.getUTCDate()+7-(end.getUTCDay()+6)%7)
+      const rows=ledger.filter(t=>t.time>=end.getTime()-7*86400000&&t.time<end.getTime())
+      context=`Most recent observed Monday–Sunday UTC week, possibly partial. Imported paper trades from ${rows[0].utc} to ${rows.at(-1).utc}. Count ${rows.length}. Winners ${rows.filter(t=>t.r>0).length}. Net R ${fmt(rows.reduce((a,t)=>a+t.r,0))}. Rule exceptions ${rows.filter(t=>t.rule==='no').length}.`
+    }else if(mode==='sentiment'){
+      const news=await feed('/cdata/macro/market-news.json')
+      if(revision!==token||!preview.isConnected)return
+      const now=Date.now()/1000
+      const headlines=Object.values(news?.markets||{}).flat().filter(n=>typeof n?.title==='string'&&timeOf(n.at)>now-36*3600&&timeOf(n.at)<=now).sort((a,b)=>timeOf(b.at)-timeOf(a.at))
+      if(!headlines.length){answer.textContent='No recent headlines to analyse.';return}
+      context=markets[state.symbol]+' · desk headlines within 36 hours, newest first\n'+[...new Set(headlines.map(h=>h.title))].slice(0,8).map((t,i)=>(i+1)+'. '+t.slice(0,260)).join('\n')
+    }
+    if(!context){answer.textContent='Enter a question or hypothesis.';return}
+    if(goals&&state.goals)context+='\nStudy preferences · '+state.goals
+    preview.innerHTML=`<h3>Request preview</h3><pre>${esc(context)}</pre><p>Send this text for the selected activity to the existing free desk model on Cloudflare. Uses one daily question.</p>${button('sendStudy','Send preview to AI')}`
+    preview.querySelector('button').onclick=async ev=>{
+     ev.target.disabled=true;answer.textContent='Waiting for the desk model…'
+     try{
+      const data=await ask({do:'study',mode,context,consent:true})
+      if(token===revision)answer.textContent=data.text||'No answer available.'
+     }catch(err){if(token===revision)answer.textContent=err.message}
+    }
+   }
+ }
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -2113,6 +2186,7 @@ function start(member){
   const fresh=()=>token===revision&&dlg.open
   const k=state.symbol,tf=state.tf
   main.innerHTML='<h1>'+tabs[page]+'</h1><p role="status">Reading closed candles…</p><div class="loading"></div><div class="loading"></div>'
+  if(page===22){studyDesk();return}
   if(page===21){circles();return}
   if(page===20){community();return}
   if(page===19){equityDesk();return}

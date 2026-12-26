@@ -347,6 +347,38 @@ def check(browser, width, member):
     page.once('dialog',lambda dialog:dialog.accept())
     click('[data-act=copyBoard]')
     assert find('#timeline').input_value()=='1'
+    study_calls=[]
+    def assistant(route):
+        q=route.request.post_data_json
+        study_calls.append(q)
+        if q['do']=='why':
+            return route.fulfill(json={'items':[dict(t=NOW-3600,text='Fixture release')]})
+        route.fulfill(json=dict(text='Fixture answer for '+q['mode']))
+    page.route('**/api/ai-tools',assistant)
+    tool(22)
+    click('#reason button')
+    find('#nearby table').wait_for()
+    if member['role']=='owner':
+        find('#remember textarea').fill('Short examples')
+        click('#remember button')
+        for mode in ['weekly','sentiment','debate','tutor']:
+            find('#prepareStudy [name=mode]').select_option(mode)
+            find('#prepareStudy textarea').fill('Discuss paper trading')
+            find('#prepareStudy [name=goals]').check()
+            click('#prepareStudy button')
+            find('[data-act=sendStudy]').wait_for()
+            preview=find('#studyPreview pre').inner_text()
+            assert 'Short examples' in preview and 'PrivateTag' not in preview
+            if mode=='weekly':
+                assert 'Net R' in preview
+            click('[data-act=sendStudy]')
+            find('#answer').filter(has_text='Fixture answer for '+mode).wait_for()
+            assert study_calls[-1]['context']==preview
+        click('[data-act=forgetGoals]')
+        assert 'Short examples' not in page.evaluate('JSON.stringify(localStorage)')
+    else:
+        assert find('#prepareStudy').count()==0
+    fit()
     tool(18)
     find('#breadth').wait_for()
     assert 'Journal' in find('main').inner_text()
@@ -417,6 +449,6 @@ if __name__=='__main__':
         browser=p.chromium.launch()
         check(browser,1440,None)
         check(browser,390,dict(ACCOUNT,role='public'))
-        check(browser,1440,dict(ACCOUNT,role='owner'))
+        check(browser,1440,dict(ACCOUNT,role='owner',u='owner'))
         check(browser,390,ACCOUNT)
         browser.close()
