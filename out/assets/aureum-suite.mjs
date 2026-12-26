@@ -1284,6 +1284,50 @@ function start(member){
    pick.onchange=select
    select()
  }
+ function exchange(kind){
+   const watch=kind==='watchlist',panel=document.createElement('section')
+   panel.innerHTML=`<h2>${watch?'Shared watchlists':'Member research'}</h2>
+    <p>Exchange a file manually. ${watch?'Only instrument codes and the interval are included. Import adds symbols and applies the interval.':'Export one note, including the source link. Imported notes are unverified. Review the source before relying on a claim.'} Files stay on this device until you share them.</p>
+    <div class="tools">${watch?button('exportWatch','Download watchlist'):''}<label>Preview file<input type="file" accept=".json,application/json" id="exchange"></label></div>
+    <div id="fileReview" role="status"></div>`
+   main.append(panel)
+   if(watch)$('[data-act=exportWatch]').onclick=()=>{
+     if(!state.watch.length){$('#fileReview').textContent='Add a market in Radar first.';return}
+     downloadFile('aureum-watchlist.json','application/json',JSON.stringify({kind,version:1,watch:state.watch,tf:state.tf}))
+   }
+   else main.querySelectorAll('[data-act^="shareNote:"]').forEach((b,i)=>b.onclick=()=>{
+     const {title,body,source}=state.notes[i]
+     downloadFile('aureum-research.json','application/json',JSON.stringify({kind,version:1,title,body,source}))
+   })
+   const input=$('#exchange'),review=$('#fileReview')
+   input.onchange=async()=>{
+    const file=input.files[0]
+    review.replaceChildren()
+    if(!file)return
+    try{
+      if(file.size>32000)throw Error()
+      const v=JSON.parse(await file.text())
+      if(!review.isConnected||input.files[0]!==file)return
+      if(v?.kind!==kind||v.version!==1)throw Error()
+      let apply
+      if(watch){
+        if(!Array.isArray(v.watch)||!v.watch.length||v.watch.length>Object.keys(markets).length||v.watch.some(k=>typeof k!=='string'||!Object.hasOwn(markets,k))||typeof v.tf!=='string'||!Object.hasOwn(steps,v.tf))throw Error()
+        review.textContent=v.tf+' · '+v.watch.map(k=>markets[k]).join(', ')
+        apply=()=>{state.watch=[...new Set([...state.watch,...v.watch])];state.tf=v.tf}
+      }else{
+        const {title,body,source}=v
+        if([title,body,source].some(s=>typeof s!=='string'||!s.trim())||title.length>90||body.length>4000||source.length>2048||!source.startsWith('https://'))throw Error()
+        const url=new URL(source)
+        if(url.username||url.password||url.protocol!=='https:')throw Error()
+        review.innerHTML=`<h3>${esc(title)}</h3><pre>${esc(body)}</pre><p>${esc(url.href)}</p>`
+        apply=()=>{state.notes=[{title,body,source:url.href,when:'Imported · '+new Date().toISOString()},...state.notes||[]]}
+      }
+      review.insertAdjacentHTML('beforeend',button('acceptImport',watch?'Merge watchlist':'Save imported note'))
+      review.querySelector('button').onclick=()=>{apply();save();updatePrefs();render()}
+    }catch{if(input.files[0]===file)review.textContent='Choose a valid Aureum '+kind+' file up to 32 KB.'}
+   }
+ }
+
  function savedViews(){
   return (state.bookmarks||[]).map((b,i)=>`<section><div class="row"><h2 class="grow">${esc(markets[b.symbol])} · ${esc(b.tf)} · ${utc(+b.t.start)}</h2>${button('forgetChart:'+i,'Remove')}</div>
   ${candleView(b.c,b.c.findIndex(t=>t.time===b.t.start))}
@@ -1890,6 +1934,7 @@ function start(member){
     `<h1>Radar</h1><section><h2>Watchlist</h2><div class="row">${Object.keys(markets).map(sym=>`<button data-act="watch:${sym}" aria-pressed="${watch.includes(sym)}">${markets[sym]}</button>`).join('')}</div>
     ${form('scan',choice('tf','Interval',stepsLabels,tf)+choice('filter','Condition',{any:'All instruments',z:'Absolute z ≥',rsi:'RSI ≤',Uptrend:'Uptrend',Downtrend:'Downtrend',Range:'Range'},state.filter)+number('threshold','Threshold',state.threshold,0,100,.1)+choice('rank','Rank by',{vol:'Volatility',change:'Absolute move',z:'Absolute z'},state.rank),'Scan')}</section>`
    main.innerHTML=header+`<section><div class="row"><h2 class="grow">${page===0?'Market pulse':rows.length+' matches'}</h2>${button('refresh','Refresh')}${button(page===0?'page:1':'page:3',page===0?'Edit watchlist':'Relationships')}</div>${list}<p>${watch.filter(s=>!measure(data[s])).map(s=>markets[s]+' unavailable. ').join('')}Last close vs previous close. Volatility and z use 49 prior returns. ¹Simple 14-bar RSI on percentage moves. Trend compares the 12/48 average spread with volatility. Values refresh on request.</p></section>`
+   if(page===1)exchange('watchlist')
    if(page===1)main.insertAdjacentHTML("beforeend",breadth(ranked,data,tf,watch))
    if(page===0){main.insertAdjacentHTML('beforeend','<div id="calendarBox"></div>');dashboard();overviewFeeds(fresh);speakBrief(ranked)}
    clock()
@@ -1977,7 +2022,8 @@ function start(member){
   if(page===7){
    main.innerHTML=`<h1>Research notebook</h1>${savedViews()}<p>Saved to this browser for this profile. Anyone with access to browser storage could read notes. Keep personal and account data out.</p>
    <section><form id="note"><div class="tools"><label class="grow">Title<input required name="title" maxlength="90"></label><label class="grow">Source URL<input name="source" type="url" pattern="https://.+" required></label></div><textarea aria-label="Note" name="body" required maxlength="4000" placeholder="What did you observe?"></textarea><button class="primary">Save note</button></form></section>
-   ${(state.notes||[]).map((n,i)=>`<section><div class="row"><h2 class="grow">${esc(n.title)}</h2>${button('remove:'+i,'Delete')}</div><small>${esc(n.when)}</small><pre>${esc(n.body)}</pre>${n.source.startsWith('https://')?`<a rel="noopener noreferrer" target="_blank" href="${esc(n.source)}">Open source ↗</a>`:''}</section>`).join('')}`
+   ${(state.notes||[]).map((n,i)=>`<section><div class="row"><h2 class="grow">${esc(n.title)}</h2>${button('shareNote:'+i,'Download note')}${button('remove:'+i,'Delete')}</div><small>${esc(n.when)}</small><pre>${esc(n.body)}</pre>${n.source.startsWith('https://')?`<a rel="noopener noreferrer" target="_blank" href="${esc(n.source)}">Open source ↗</a>`:''}</section>`).join('')}`
+   exchange('research')
    return
   }
   main.innerHTML=preferences()

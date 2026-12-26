@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 246 of 302 tracked capabilities.
+Completed 248 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -304,9 +304,9 @@ Completed 246 of 302 tracked capabilities.
 - [ ] Opt-in sentiment
 - [ ] Team workspaces
 - [ ] Private circles
-- [ ] Shared watchlists
+- [x] Shared watchlists
 - [ ] Anonymous benchmarking
-- [ ] Member research
+- [x] Member research
 - [ ] Forecast competitions
 - [ ] Chart collaboration
 - [x] Studio whiteboard
@@ -377,3 +377,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Verified Mission Control quotes, journal and breadth, geopolitical headline matching, and a changed release actual after refresh. The first reading is scoped to a tab.
 - Refraction is limited to the decorative orbit banner under liquid glass or explicit transparency. Tested the active effect and clean dark default on desktop and mobile.
 - Two self-paced Academy cases on cost stress and drawdown reconstruction. Both were completed on owner and viewer fixtures, including retry and explanation paths.
+- Manual member file exchange only. Tested preview, symbol merge, research note round-trip, unknown market rejection, unsafe link rejection and escaped text on desktop and mobile. No automatic publishing or recipient delivery.

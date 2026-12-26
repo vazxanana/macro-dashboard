@@ -106,6 +106,17 @@ def check(browser, width, member):
     find('#scan select[name=filter]').select_option('z')
     click('#scan button')
     assert 'Above 20-bar mean' in find('#breadth').inner_text()
+    def upload(v):
+        find('#exchange').set_input_files(dict(name='sample.json',mimeType='application/json',buffer=json.dumps(v).encode()))
+    with page.expect_download() as watch:
+        click('[data-act=exportWatch]')
+    symbols=json.loads(watch.value.path().read_bytes())
+    assert set(symbols)=={'kind','version','watch','tf'}
+    upload(dict(symbols,watch=['invalid']))
+    find('#fileReview').filter(has_text='valid Aureum').wait_for()
+    upload(dict(symbols,watch=['spx500']))
+    click('[data-act=acceptImport]')
+    find('#breadth').filter(has_text='S&P 500').wait_for()
     tool(3)
     find('#strength article').wait_for()
     assert find('.network').locator('line').count()>0
@@ -136,6 +147,16 @@ def check(browser, width, member):
     tool(7)
     find('main svg').wait_for()
     click('[data-act="forgetChart:0"]')
+    note=dict(kind='research',version=1,title='Paper review',body='<b>Notes</b>',source='https://desk.test/article')
+    upload(dict(note,source='javascript:void(0)'))
+    find('#fileReview').filter(has_text='valid Aureum').wait_for()
+    upload(note)
+    find('[data-act=acceptImport]').wait_for()
+    assert find('#fileReview b').count()==0
+    click('[data-act=acceptImport]')
+    with page.expect_download() as exported:
+        click('[data-act="shareNote:0"]')
+    assert json.loads(exported.value.path().read_bytes())==note
     tool(5)
     find('#ledger').fill('utc,symbol,strategy,r,minutes,rule\n2026-01-01T15:00Z,Gold,PrivateTag,1,30,yes\n2026-01-02T15:00Z,Gold,PrivateTag,-1,10,no')
     click('[data-act=import]')
