@@ -342,6 +342,22 @@ function start(member){
  function eventList(list){
   return table(['UTC','Release','Time left'],list.map(e=>[utc(e.at),eventBtn(e),`<span data-at="${e.at}">${countdown(e.at)}</span>`]))
  }
+ function deskPerformance(){
+   if(member.role!=='owner')return ''
+   const read=window.MS_EDGE_DESKS?.rows
+   const now=Date.now()/1000
+   const sets=['obsidianx','obsidiany'].map(k=>{
+     const rows=typeof read==='function'?read(k):null
+     const closed=(Array.isArray(rows)?rows:[]).filter(t=>Number.isFinite(t.R)&&t.endT>=now-60*86400&&t.endT<=now).sort((a,b)=>a.endT-b.endT)
+     const name=k==='obsidianx'?'X':'Y'
+     if(!closed.length)return [name,'No loaded closes','—','—','—','—','—']
+     const values=closed.map(t=>t.R)
+     return [name,utc(closed[0].endT),utc(closed.at(-1).endT),closed.length,pct(100*values.filter(v=>v>0).length/closed.length),signed(mean(values)),signed(Math.min(...values))]
+   })
+   return `<section id="xy"><h2>Obsidian X and Y · paper performance</h2><p>Loaded closes from the last 60 days, including historical replay. Open each version on the main desk and refresh to populate its row. Values use each version’s reported trade percentages. Sizing differs. No portfolio return or intraday drawdown is inferred.</p>
+    ${table(['Desk','First UTC','Last UTC','Closes','Wins','Mean per trade','Worst trade'],sets)}${button('refresh','Refresh')}</section>`
+ }
+
  function paperBlock(p){
    if(!paperAccess)return ''
    if(!Array.isArray(p?.records))return '<section><h2>Obsidian · paper</h2><p>Paper positions unavailable.</p></section>'
@@ -352,7 +368,7 @@ function start(member){
   const [cal,paper]=await Promise.all([feed('/cdata/macro/cache.json'),paperAccess?feed('/cdata/obsidian/home.json'):null])
   if(!fresh()||!$('#calendarBox'))return
   schedule=cleanCal(cal)
-  $('#calendarBox').innerHTML=`<section><div class="row"><h2 class="grow">High-impact calendar</h2>${button('page:9','Pulse ↗')}</div>${upcoming().length?eventList(upcoming()):'<p>'+(Array.isArray(cal?.cal)?'No upcoming high-impact releases in the feed.':'Calendar unavailable.')+'</p>'}</section>`+paperBlock(paper)
+  $('#calendarBox').innerHTML=`<section><div class="row"><h2 class="grow">High-impact calendar</h2>${button('page:9','Pulse ↗')}</div>${upcoming().length?eventList(upcoming()):'<p>'+(Array.isArray(cal?.cal)?'No upcoming high-impact releases in the feed.':'Calendar unavailable.')+'</p>'}</section>`+paperBlock(paper)+deskPerformance()
  }
  function releaseTable(list){
   return table(['UTC','Release','Previous','Forecast','Actual','Actual − forecast'],list.map(e=>{

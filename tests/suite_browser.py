@@ -51,6 +51,9 @@ def check(browser, width, member):
     page.add_init_script('''Object.defineProperty(window,"speechSynthesis",{value:{
         getVoices:()=>[{localService:true,lang:'en-US'}],speak:x=>window.brief=x.text,cancel:()=>window.brief=null}})
         window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}''')
+    page.add_init_script('''window.MS_EDGE_DESKS={rows:k=>[
+        {endT:Date.now()/1000-500,R:k==='obsidianx'?1.26:-0.55},
+        {endT:Date.now()/1000-70*86400,R:61},{endT:null,R:null}]}''')
     page.goto(ORIGIN)
     if not member or member['role']=='public':
         assert page.locator('au-suite').count()==0
@@ -69,6 +72,11 @@ def check(browser, width, member):
     find('#calendarBox [data-at], #calendarBox h2').wait_for()
     fit()
     assert ('cdata/obsidian/home.json' in requests)==(member['role']=='owner')
+    if member['role']=='owner':
+        xy=find('#xy').inner_text()
+        assert '1.26%' in xy and '-0.55%' in xy and '61.00%' not in xy
+    else:
+        assert find('#xy').count()==0
     page.get_by_text('Read briefing',exact=True).click()
     assert 'Aureum morning briefing' in page.evaluate('window.brief')
     click('#workspace-tools [data-act=mini]')
