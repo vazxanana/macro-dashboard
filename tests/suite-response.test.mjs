@@ -5,7 +5,7 @@ import api from '../api/suite-response.js'
 
 export function mockStore(){
  const sqlite=new DatabaseSync(':memory:')
- return {prepare(sql){
+ return {async batch(statements){return statements.map(s=>s.run())},prepare(sql){
   const stmt=sqlite.prepare(sql)
   let a=[]
   return {bind(...args){a=args;return this},first:()=>stmt.get(...a),run:()=>({meta:stmt.run(...a)}),all:()=>({results:stmt.all(...a)})}
@@ -99,4 +99,32 @@ test('private activity limits, policy history and enforced maintenance',async()=
  acct.role='viewer'
  assert.equal((await call(null,circles)).code,503)
  assert.equal((await call(null,api)).code,503)
+})
+
+import login from '../api/login.js'
+import session from '../api/_session.js'
+import passwords from '../api/_password.js'
+test('recovery is opt-in, password-confirmed, single-use, rotated and time limited',async()=>{
+ const db=mockStore()
+ const env={SESSION_SECRET:'test-only-local-session-key-1234567'}
+ const password='local fixture credential only'
+ const member={name:'Trial',role:'viewer',hash:passwords.make(password)}
+ const deps={builtIns:{trial:member},blobUsers:async()=>({users:{}})}
+ const cookie=session.COOKIE+'='+session.issue(env,'trial',member.hash,session.account('trial',member))
+ const call=async(pw,manage,auth=true,now=Date.now())=>{
+  const headers={host:'desk.test',origin:'https://desk.test',cookie:auth?cookie:''}
+  const res={setHeader(){},status(code){this.code=code;return this},json(x){return {code:this.code,...x}}}
+  return login.handle({method:'POST',headers,body:{password:pw,id:'trial',manage}},res,{db,env,deps,now,seen:{get:async()=>({}),put:async()=>{}}})
+ }
+ assert.equal((await call(password,'generate',false)).code,403)
+ assert.equal((await call('wrong','generate')).code,401)
+ const first=await call(password,'generate')
+ assert.equal(first.codes.length,8)
+ const second=await call(password,'generate')
+ assert.equal((await call(first.codes[0])).code,401)
+ assert.equal((await call(second.codes[0],undefined,false)).account.u,'trial')
+ assert.equal((await call(second.codes[0])).code,401)
+ assert.equal((await call(second.codes[1],undefined,false,second.expiry+1)).code,401)
+ await call(password,'revoke')
+ assert.equal((await call(second.codes[2])).code,401)
 })

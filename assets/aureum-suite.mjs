@@ -9,7 +9,7 @@ const signed=(n,end='%')=>`<span class="${n>0?'pos':n<0?'neg':''}">${fmt(n)}${Nu
 const utc=t=>new Date(t*1000).toISOString().slice(0,16).replace('T',' ')
 const metric=(k,v)=>`<div class="metric"><small>${k}</small><strong>${v}</strong></div>`
 const metrics=rows=>'<div class="metrics">'+rows.map(x=>metric(...x)).join('')+'</div>'
-const table=(cols,rows)=>`<div class="scroll"><table><thead><tr>${cols.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')}</tbody></table>${rows.length?'':'<p>No matching observations.</p>'}</div>`
+const table=(cols,rows)=>`<div class="scroll"><table><thead><tr>${cols.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')}</tbody></table>${rows.length?'':'<p class="notice">No matching observations. Check the available dates and filters or open Tips.</p>'}</div>`
 const button=(id,text,cls='')=>`<button type="button" class="${cls}" data-act="${esc(id)}">${esc(text)}</button>`
 const choice=(id,label,opts,v)=>`<label>${label}<select name="${id}">${Object.entries(opts).map(([k,t])=>`<option value="${esc(k)}" ${String(v)===k?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`
 const number=(id,label,v,min,max,step=1)=>`<label>${label}<input required type="number" name="${id}" value="${v}" min="${min}" max="${max}" step="${step}"></label>`
@@ -116,10 +116,49 @@ function start(member){
  }
  const dest=state.start==='recent'?recentTabs[0]:Number(state.start)
  if(visible().includes(dest))page=dest
+ const tips=[
+  'Use Radar to choose instruments, then drag the handles here to rearrange widgets.',
+  'Choose a few instruments and widen your filter if the scan has no matches.',
+  'Try a longer interval when the selected market lacks recent bars.',
+  'Choose two markets on Radar. Comparisons require matching close times.',
+  'Start with the faster EMA below the slower EMA. Save a version before comparing settings.',
+  'Paste trades with the header shown. Use UTC and include costs in each R result.',
+  'Enter paper limits first. Drawdown measured at closes can miss intraday losses.',
+  'Add an HTTPS source and a short note. Remove private details before sharing a file.',
+  'If a tool disappears, check the hidden tools list. Settings stays available.',
+  'Choose a release for its price response. Refresh after a release to check for changed values.',
+  'Each account starts with an opening balance. Load the sample to inspect the format.',
+  'Read each series date. A missing observation is excluded from aligned comparisons.',
+  'Choose a lesson or practise reading a chart before revealing future candles.',
+  'Export your browser profile before clearing preferences. Pasted trade records are excluded.',
+  'Compare instruments over the same dates. Select a different interval if no dates overlap.',
+  'Use underlying units and a protective stop on the correct side of the fill.',
+  'Load a chart or draw on the board. The timeline controls which strokes appear in exports.',
+  'Capture a paper plan with consent. The review requires ten later closed candles.',
+  'Radar sets the market list. Add a paper statement in Accounts to see its equity here.',
+  'Name each CSV after its ticker. The monitor compares dates present in every file.',
+  'Choose a category, read the sharing notice and submit only if you agree. Withdraw from Your responses.',
+  'Open a circle assigned to your handle. Refresh before sharing a board or entering a forecast.',
+  'Check the exact preview before sending a question. Weekly review needs a Journal import.',
+  'Review sign-ins and manage registered passkeys. Recovery codes appear only once.',
+  'Move the replay clock to an earlier bar and press Play. Only this workspace follows the clock.',
+  'Copy the column headings exactly. Keep dates and units consistent across rows.'
+ ]
+ function showTip(){
+   const help=document.createElement('dialog')
+   help.className='suiteTip'
+   help.setAttribute('aria-label','Tool tip')
+   help.innerHTML=`<article><h2>${tabs[page]}</h2><p>${tips[page]}</p><button type="button">Got it</button></article>`
+   root.append(help);help.onclose=()=>help.remove()
+   help.querySelector('button').onclick=()=>help.close();help.showModal()
+ }
+
  function navBar(){
    pinned();sidebar(false);quick.hidden=true
    const fav=cleanIds(state.favourites).filter(k=>visible().includes(k))
    $('nav').innerHTML=visible().map(k=>`<button data-act="page:${k}" aria-pressed="${k===page}">${tabs[k]}</button>`).join('')
+   $('nav').insertAdjacentHTML('beforeend','<button type="button" id="tipButton">Tips</button>')
+   $('#tipButton').onclick=showTip
    $('nav [aria-pressed=true]')?.scrollIntoView({inline:'nearest',block:'nearest'})
    $('#dock').innerHTML=fav.map(k=>button('page:'+k,'★ '+tabs[k])).join('')
    $('#dock').hidden=!fav.length
@@ -225,7 +264,7 @@ function start(member){
    case 'move':{const n=ids.indexOf(i);if(n<1)return;ids.splice(n,1);ids.splice(n-1,0,i);state.order=ids;break}
    case 'recall':for(const prop of snapshotFields)state[prop]=state.layouts[i].values[prop];break
    case 'drop':if(!confirm('Delete this saved layout?'))return;state.layouts.splice(i,1);break
-   case 'privacy':closeQuote();cancelSpeech();$('#mask').showModal();return
+   case 'privacy':clearRecovery();closeQuote();cancelSpeech();$('#mask').showModal();return
    case 'reveal':$('#mask').close();return
    case 'unfocus':focusUntil=0;tickFocus();return
    case 'lesson':search.value='';lesson(i);return
@@ -812,7 +851,7 @@ function start(member){
    const [cache,cot,us,inventory,hard]=await Promise.all(['cache','cot','us-economy','inventories','hard-data'].map(k=>feed('/cdata/macro/'+k+'.json')))
    if(!fresh())return
    const fred=key=>(cache?.fred?.[key]||[]).filter(r=>Array.isArray(r)&&Number.isFinite(r[1])&&/^\d{4}-\d\d-\d\d$/.test(r[0])).sort((a,b)=>a[0].localeCompare(b[0]))
-   const unavailable='<p>Unavailable in the current feed.</p>'
+   const unavailable='<p class="notice">Unavailable in the current feed. Refresh to check again.</p>'
    const curve=us?.curve
    const positions=Array.isArray(cot?.markets)?cot.markets.filter(m=>m&&!m.missing):[]
    const positionTable=rows=>rows.length?table(['Contract','Reported group','As of','Net','Weekly change','Share long'],rows.map(m=>[esc(m.name),esc(m.who||'—'),esc(m.asOf||'—'),fmt(m.net,0),signed(m.chg1,''),pct(m.longShare)])):unavailable
@@ -2237,6 +2276,7 @@ function start(member){
       <h3>Maintenance audit log</h3><p>Latest 100 control updates.</p>${table(['UTC','Owner','Member panel','Circles','Notice'],audit.map(a=>[utc(a.stamp/1000),esc(a.who),a.community?'On':'Off',a.circles?'On':'Off',esc(a.notice)]))}</section>`:''}`
    $('[data-act=lockNow]').onclick=lockSession
    if(unseen.length)$('[data-act=reviewLogins]').onclick=()=>{state.reviewedLogin=logins[0].id;save();activity()}
+   clearRecovery=recoveryPanel(dest)
    const devices=$('#devices')
    const update=async body=>{
     devices.textContent='Checking devices…'
@@ -2262,6 +2302,55 @@ function start(member){
      if(confirm('Apply these controls for all members?'))activity({version:rules.version,community:v.community==='1',circles:v.circles==='1',notice:v.notice})
    }
  }
+ function recoveryPanel(dest){
+   const section=document.createElement('section')
+   dest.append(section)
+   section.innerHTML=`<h2>One-time recovery codes</h2>
+   <p>Generate eight codes valid for 180 days. This replaces any remaining codes. Keep them private and offline. To use one, enter your handle and a single code in the password field at login. Changing the password invalidates the set.</p>
+   <form id="recoverySet" class="tools" autocomplete="off">
+    <label>Current password<input type="password" required name="current" autocomplete="current-password" maxlength="200"></label>
+    <button class="primary" type="submit" value="generate">Replace codes</button><button type="submit" value="revoke">Revoke all</button>
+   </form><div role="status" id="codeStatus"></div>`
+   const f=section.querySelector('form'),area=section.querySelector('#codeStatus')
+   let generation=0
+   function clear(){
+     generation++;f.reset();area.replaceChildren()
+   }
+   const cancel=()=>{
+     clear()
+     dlg.removeEventListener('close',cancel)
+     document.removeEventListener('visibilitychange',hidden)
+     observer.disconnect()
+   }
+   const hidden=()=>{if(document.hidden)clear()}
+   const observer=new MutationObserver(()=>{if(!section.isConnected)cancel()})
+   observer.observe(main,{childList:true})
+   document.addEventListener('visibilitychange',hidden)
+   dlg.addEventListener('close',cancel)
+   f.onsubmit=async e=>{
+    e.preventDefault();e.stopPropagation()
+    const manage=e.submitter?.value
+    if(!manage||!confirm(manage==='generate'?'Replace all existing recovery codes?':'Revoke all recovery codes?'))return
+    const password=f.elements.current.value
+    clear()
+    const ticket=generation
+    for(const b of f.querySelectorAll('button'))b.disabled=true
+    try{
+     const result=await deskRequest('/api/login',{manage,id:member.u,password})
+     if(!section.isConnected||ticket!==generation||!dlg.open||document.hidden)return
+     if(!Array.isArray(result.codes))throw Error()
+     if(manage==='revoke'){area.textContent='Codes revoked.';return}
+     area.innerHTML='<p>Shown once. This view clears in two minutes or when you leave.</p><pre></pre>'+button('hideCodes','Hide now')
+     area.querySelector('pre').textContent=result.codes.join('\n')
+     area.querySelector('button').onclick=clear
+     setTimeout(()=>{if(ticket===generation)clear()},120000)
+    }catch{if(ticket===generation)area.textContent='Change unconfirmed. Verify your password and try again.'}
+    finally{for(const b of f.querySelectorAll('button'))b.disabled=false}
+   }
+   return clear
+ }
+ let clearRecovery=()=>{}
+
  async function lockSession(){
    if(!confirm('Sign out and clear unsaved work on this page?'))return
    closeQuote();cancelSpeech()
@@ -2636,7 +2725,7 @@ function start(member){
    const options=form('whatif',number('risk','Risk %',jf.risk,.01,5,.01)+choice('hour','Close UTC',{all:'All',0:'00–07',1:'08–15',2:'16–23'},jf.hour)+choice('skip','Exclude day',{none:'None',...Object.fromEntries(days.map(d=>[d,d]))},jf.skip)+choice('rule','Rules',{all:'Any',yes:'Followed'},jf.rule)+number('cap','Losses/day · 0 off',jf.cap,0,50),'Compare')
    const a=$('#analysis')
    a.innerHTML=options
-   if(!filtered.length){a.innerHTML+='<p>No trades match.</p>';return}
+   if(!filtered.length){a.innerHTML+='<p class="notice">No trades match. Broaden the journal filters or open Tips.</p>';return}
    const sim=simulate(filtered,jf.risk),miss=filtered.filter(t=>t.rule==='no'),wins=filtered.filter(t=>t.r>0).map(t=>t.r)
    const tail=filtered.map(t=>t.r).sort((a,b)=>a-b).slice(0,Math.ceil(filtered.length*.05))
    a.innerHTML+=`<section><h2>${filtered.length} of ${ledger.length} trades · ${filtered[0].utc} to ${filtered.at(-1).utc}</h2>
@@ -2714,6 +2803,8 @@ function start(member){
  })
 }
 async function boot(){
+ const login=document.querySelector('label[for="ms-gate-p"]')
+ if(login&&login.textContent.trim()==='Password')login.textContent='Password or recovery code'
  await window.mxLookReady
  const member=await (window.MX_ME||window.MS_ACCT)
  start(member)

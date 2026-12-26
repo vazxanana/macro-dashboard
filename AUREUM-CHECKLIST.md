@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 284 of 302 tracked capabilities.
+Completed 286 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -62,7 +62,7 @@ Completed 284 of 302 tracked capabilities.
 - [x] Page transitions
 - [x] Animated financial figures
 - [x] Skeleton states
-- [ ] Consistent empty states and tips
+- [x] Consistent empty states and tips
 - [x] Density controls
 - [x] Custom accents
 - [x] Wallpaper upload
@@ -331,7 +331,7 @@ Completed 284 of 302 tracked capabilities.
 - [x] Security notifications
 - [x] Privacy dashboard
 - [x] Personal data export
-- [ ] Recovery codes
+- [x] Recovery codes
 - [x] Session lock
 - [x] Permission history
 - [x] Member demo
@@ -385,3 +385,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Activity and local database tests cover owner-only flags and maintenance history for Circles and Community, registered passkey management, browser sign-out lock, sign-in notifications and permission differences observed at successful sign-ins. Up to 30 successful records per handle. No active device inventory or guarantee of capturing changes between logins.
 - Black replays closed watchlist bars, paper EMA variants and journal history on one clock. Globe shows financial centre proxies. Imported observed or forward paper ledger comparisons match by month, symbol and strategy. Desktop and mobile tests verified time limits, shadow controls and a known return gap. Full desk replay remains open.
 - Inputs compares pasted statement editions and accepts nine financial CSV schemas. Tested exact manual arithmetic for each on both viewports. External provider entries remain open until validated on the corresponding real data.
+- Tool-specific tips and empty state guidance. Tested recovery generation with current password and session, replacement, expiry, revocation and single-use redemption with synthetic users and local SQLite. Browser fixtures checked clearing displayed codes and exclusion from local storage. Production credentials untouched.
