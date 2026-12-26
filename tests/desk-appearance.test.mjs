@@ -23,3 +23,11 @@ test('private pages get the shared theme once and the public landing page stays 
     }
   } finally { rmSync(dir, {recursive:true,force:true}); }
 });
+
+test('X Charts candle and indicator overlays never receive the shared panel fill or blur', () => {
+  for (const file of ['assets/mx-site-theme.css','out/assets/mx-site-theme.css']) {
+    const css = readFileSync(file, 'utf8');
+    assert.doesNotMatch(css, /\.cp-(?:x|il)\b/);
+    assert.match(css, /\.cp-bar\b/);
+  }
+});

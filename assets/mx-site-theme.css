@@ -34,7 +34,8 @@ html[data-desk-skin=deep]{
   background:var(--ds-canvas) fixed!important;color:var(--ds-text)!important
  }
  html[data-desk-skin]:not([data-gate]){
-  & body :is(header.top,.cp-bar,.cp-st,.cp-wl,.cp-il,.cp-x,.btab,.st-seg,.mx-context-nav,.live-jump,.toc,.tb-strip,.tb-side,.at,.sess-top,.terminal-nav-foot){
+  /* The X Charts axes and indicator overlays sit over the candles and must stay clear. */
+  & body :is(header.top,.cp-bar,.cp-st,.cp-wl,.btab,.st-seg,.mx-context-nav,.live-jump,.toc,.tb-strip,.tb-side,.at,.sess-top,.terminal-nav-foot){
    background:var(--ds-panel)!important;border-color:var(--ds-line)!important;box-shadow:var(--ds-shadow)!important;
    -webkit-backdrop-filter:var(--ds-blur)!important;backdrop-filter:var(--ds-blur)!important
   }
