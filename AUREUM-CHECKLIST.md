@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 279 of 302 tracked capabilities.
+Completed 283 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -134,7 +134,7 @@ Completed 279 of 302 tracked capabilities.
 - [x] Bond auctions
 - [ ] Capital rotation
 - [x] Geopolitical timeline
-- [ ] Financial globe
+- [x] Financial globe
 - [x] Explainable intelligence scores
 
 ## Gold
@@ -183,7 +183,7 @@ Completed 279 of 302 tracked capabilities.
 ## Research and Obsidian
 
 - [x] X and Y performance
-- [ ] Live versus backtest
+- [x] Live versus backtest
 - [x] Monthly heatmap
 - [x] Drawdown recovery
 - [x] Strategy attribution
@@ -198,7 +198,7 @@ Completed 279 of 302 tracked capabilities.
 - [x] Degradation warnings
 - [x] Risk budgets
 - [x] Execution quality
-- [ ] Shadow trading
+- [x] Shadow trading
 - [x] Evaluation rules simulator
 - [x] Edge discovery
 - [x] Visual strategy builder
@@ -314,7 +314,7 @@ Completed 279 of 302 tracked capabilities.
 - [x] Reputation
 - [x] Community digest
 - [x] Membership centre
-- [ ] Aureum Black workspace
+- [x] Aureum Black workspace
 - [ ] Visitor map
 - [x] Feature analytics
 - [ ] Conversion funnel
@@ -383,3 +383,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Circle membership is fixed by handles at creation. Owners see all circles. Tested circle separation, revision conflicts, whiteboard copy and share, mentoring posts and helpful marks, probability entries and owner-settled rounds with a deadline. Browser fixtures and local SQLite only.
 - Study uses existing permission, per-member limits and free Cloudflare route. Offline fixtures exercised headline tone, learning, competing arguments, weekly aggregates, consent, goals removal and existing closed-candle evidence. Simulated microphone browser audit passed. Live model quality and service availability unverified.
 - Activity and local database tests cover owner-only flags and maintenance history for Circles and Community, registered passkey management, browser sign-out lock, sign-in notifications and permission differences observed at successful sign-ins. Up to 30 successful records per handle. No active device inventory or guarantee of capturing changes between logins.
+- Black replays closed watchlist bars, paper EMA variants and journal history on one clock. Globe shows financial centre proxies. Imported observed or forward paper ledger comparisons match by month, symbol and strategy. Desktop and mobile tests verified time limits, shadow controls and a known return gap. Full desk replay remains open.

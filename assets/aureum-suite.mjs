@@ -1,7 +1,7 @@
 import {breed,forwardResult,bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel,compareRules,portfolios,executionHeader,auditFills,portfolioRisk,dependencies} from './aureum-research.mjs'
 
 const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI',us30:'Dow 30',us2000:'Russell 2000',uk100:'FTSE 100',de40:'DAX 40',xpt:'Platinum',xcu:'Copper',xaueur:'Gold (EUR)',usb10y:'US 10Y bond',btc:'Bitcoin',eth:'Ether'}
-const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision','Mission Control','Equities','Community','Circles','Study','Activity']
+const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision','Mission Control','Equities','Community','Circles','Study','Activity','Aureum Black']
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—'
@@ -2273,6 +2273,108 @@ function start(member){
    location.replace('/?signout=1')
  }
 
+ async function black(fresh){
+   const names=state.watch.slice(0,8),tf=state.tf,data={}
+   if(!names.length){main.innerHTML='<p class="notice">Add markets in Radar to begin.</p>'+button('page:1','Choose markets');return}
+   for(let i=0;i<names.length;i+=3){
+     await Promise.all(names.slice(i,i+3).map(async k=>data[k]=await load(k,tf)))
+     if(!fresh())return
+   }
+   const available=names.filter(k=>data[k].length>=60)
+   if(!available.length){main.innerHTML=empty+button('page:1','Edit watchlist');return}
+   main.innerHTML=`<div id="black"><div class="row"><h1 class="grow">Aureum Black</h1>${button('page:1','Radar')}${button('refresh','Refresh')}</div>
+    <p>${tf} · first eight watchlist markets with up to 500 closed bars each. No live execution. ${names.filter(k=>!available.includes(k)).map(k=>markets[k]+' unavailable.').join(' ')}</p>
+    <div class="tools">${choice('focus','Replay clock',Object.fromEntries(available.map(k=>[k,markets[k]])),available[0])}
+    ${button('earlier','Previous')}${button('runClock','Play')}${button('later','Next')}${button('latest','Last close')}</div>
+    <label>Time Machine<input type="range" min="51" id="asof"></label><output id="asofLabel"></output>
+    <div id="blackViews"></div>
+    <section><h2>Paper shadow</h2><p>Replay the current Strategy Lab rule and a shadow variant on the same focus bars. Both start flat after 50 bars. Open positions are marked as exits at the replay boundary. Advancing recalculates those marks. Costs and risk follow the tested rule.</p>
+    <div class="tools">${number('shadowTarget','Shadow target R',3,1,8,.5)}${number('shadowStop','Shadow ATR stop',1,.1,10,.1)}</div><div id="shadowStats"></div></section>
+    <section><h2>Financial globe</h2><p>Rotate the grid to compare financial centres. Points represent selected market proxies and their last closed move at the replay clock. Centre labels indicate geographic references only.</p>
+    <label>Central longitude<input id="spin" type="range" min="-180" max="180" value="0"></label><div class="grid" id="globe"></div></section></div>`
+   const frame=$('#asof'),focus=$('[name=focus]'),run=$('[data-act=runClock]'),spin=$('#spin')
+   const p={...strategy}
+   let timer=null,cutoff,views
+   function stop(){clearInterval(timer);timer=null;run.textContent='Play'}
+   function shadow(){
+     const inputs=[$('[name=shadowStop]'),$('[name=shadowTarget]')]
+     const panel=$('#shadowStats')
+     if(inputs.some(el=>!el.checkValidity())||p.fast>=p.slow){panel.textContent='Check the rule parameters.';return}
+     const [stop,target]=inputs.map(el=>+el.value)
+     const rows=[p,{...p,stop,target}].map((rule,i)=>{
+      const trades=replay(views[focus.value],rule,50)
+      const r=drawdowns(trades,rule.risk)
+      return [i?'Shadow':'Base',rule.stop,rule.target,trades.length,trades.length?signed(r.net):'—',trades.length?pct(r.dd):'—',trades.length?trades.at(-1).reason:'—']
+     })
+     panel.innerHTML=`<p>EMA ${p.fast} / ${p.slow} · ${p.fee} bp · ${pct(p.risk)} risk · close-based DD</p>${table(['Rule','ATR','Target R','Trades','Net','DD','Last exit'],rows)}`
+   }
+   function globe(){
+    const cities=[['New York',41,-74,'nas100'],['Chicago',42,-88,'spx500'],['London',51,0,'uk100'],['Frankfurt',50,9,'de40'],['Tokyo',36,140,'usdjpy'],['Sydney',-34,151,'audusd'],['Toronto',44,-79,'usdcad']]
+    const rad=Math.PI/180
+    const points=cities.filter(c=>views[c[3]]?.length>1)
+    const grid=Array.from({length:11},(_,i)=>(i+1)*15-90).map(deg=>`<ellipse cx="160" cy="160" rx="${145*Math.abs(Math.sin(deg*rad))}" ry="145"/><path d="M${160-145*Math.cos(deg*rad)},${160-145*Math.sin(deg*rad)}h${290*Math.cos(deg*rad)}"/>`).join('')
+    const pins=points.map(([,lat,lon,k],i)=>{
+     const x=(lon-Number(spin.value))*rad
+     if(Math.cos(x)<0)return ''
+     const a=views[k],up=a.at(-1).close>=a.at(-2).close
+     return `<g transform="translate(${160+145*Math.cos(lat*rad)*Math.sin(x)} ${160-145*Math.sin(lat*rad)})"><circle r="7" fill="${up?'#8be2bc':'#ff9b94'}"/><text text-anchor="middle" y="3" font-size="9" fill="#121315">${i+1}</text></g>`
+    }).join('')
+    $('#globe').innerHTML=`<svg role="img" aria-label="Market centre globe" width="100%" viewBox="0 0 320 320"><circle cx="160" cy="160" r="145" stroke="#847657" fill="#101620"/><g stroke="#857656" opacity=".34" fill="none">${grid}</g>${pins}</svg>`+(points.length?table(['Centre','Proxy','Move'],points.map(([name,,,k],i)=>{
+      const a=views[k]
+      return [(i+1)+' · '+name,markets[k],signed(100*(a.at(-1).close/a.at(-2).close-1))]
+    })):'<p>Add a regional index or FX pair in Radar.</p>')
+   }
+   function paint(){
+    if(!frame.isConnected||!fresh()){stop();return}
+    const k=focus.value,t=steps[tf]
+    cutoff=data[k][+frame.value-1].time+t
+    views=Object.fromEntries(available.map(sym=>[sym,data[sym].filter(b=>b.time+t<=cutoff)]))
+    $('#asofLabel').textContent=utc(cutoff)+' UTC · '+frame.value+' / '+frame.max+' focus bars'
+    const cards=available.map(sym=>{
+      const c=views[sym],m=measure(c)
+      return `<section><h2>${markets[sym]}</h2>${m?`<p>${fmt(m.last.close,5)} · ${signed(m.change)} · ${m.regime}</p>${candleView(c.slice(-45))}<small>Closed ${utc(m.last.time+t)} UTC · RSI ${fmt(m.rsi,1)}</small>`:'<p>Waiting for 51 closed bars.</p>'}</section>`
+    }).join('')
+    const history=ledger.filter(x=>x.time<=cutoff*1000)
+    $('#blackViews').innerHTML=`<div class="grid">${cards}</div><section><h2>Journal at this time</h2>${history.length?table(['UTC','Market','Result'],history.slice(-5).reverse().map(t=>[esc(t.utc),esc(t.symbol),signed(t.r,'R')])):'<p>No imported trades closed by this time.</p>'}</section>`
+    shadow();globe()
+    if(frame.value===frame.max)stop()
+   }
+   function reset(){stop();frame.max=data[focus.value].length;frame.value=frame.max;paint()}
+   focus.onchange=reset;frame.oninput=paint;spin.oninput=globe
+   $('[name=shadowStop]').oninput=$('[name=shadowTarget]').oninput=shadow
+   $('[data-act=earlier]').onclick=()=>{stop();frame.stepDown();paint()}
+   $('[data-act=later]').onclick=()=>{stop();frame.stepUp();paint()}
+   $('[data-act=latest]').onclick=reset
+   run.onclick=()=>{
+    if(timer){stop();return}
+    if(frame.value===frame.max)frame.value=51
+    paint();run.textContent='Pause'
+    timer=setInterval(()=>{if(!fresh()||document.hidden||!frame.isConnected){stop();return}frame.stepUp();paint()},1000)
+   }
+   reset()
+ }
+
+ function compareLedger(panel){
+  panel.insertAdjacentHTML('beforeend',`<section><h2>Live versus backtest</h2><p>Journal imports above represent observed fills or forward paper results. Paste backtest closes below using the same CSV format and net cost assumptions. Only common calendar months, symbols and strategies are paired. Counts may differ. No broker connection.</p>
+   ${form('backtestLedger',choice('source','Observed sample',{paper:'Forward paper',live:'Recorded live fills'},'paper')+'<label>Backtest CSV<textarea required name="simulation"></textarea></label>','Compare histories')}<div id="differences"></div></section>`)
+  const f=$('#backtestLedger'),dest=$('#differences')
+  f.oninput=()=>dest.replaceChildren()
+  f.onsubmit=e=>{
+   e.preventDefault()
+   try{
+    const v=Object.fromEntries(new FormData(f)),sim=reviewLedger(v.simulation)
+    const key=t=>[t.utc.slice(0,7),t.symbol,t.strategy].join(' · ')
+    const obs=groups(ledger,key,t=>t.r),ref=new Map(groups(sim,key,t=>t.r).map(x=>[x.name,x]))
+    const shared=obs.filter(x=>ref.has(x.name))
+    dest.innerHTML=`<p>${obs.length-shared.length} observed groups and ${ref.size-shared.length} backtest groups excluded. Partial periods may differ. Uses all imported rows before journal filters.</p>`+
+     (shared.length?table(['Month · Symbol · Strategy',v.source==='live'?'Live trades':'Paper trades','Test trades','Observed mean','Test mean','Gap'],shared.map(g=>{
+      const t=ref.get(g.name)
+      return [esc(g.name),g.n,t.n,signed(g.avg,'R'),signed(t.avg,'R'),signed(g.avg-t.avg,'R')]
+     })):'<p>No common groups. Check dates, symbols and strategy labels.</p>')
+   }catch(error){dest.textContent=error.message}
+  }
+ }
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -2281,6 +2383,7 @@ function start(member){
   const fresh=()=>token===revision&&dlg.open
   const k=state.symbol,tf=state.tf
   main.innerHTML='<h1>'+tabs[page]+'</h1><p role="status">Reading closed candles…</p><div class="loading"></div><div class="loading"></div>'
+  if(page===24){await black(fresh);return}
   if(page===23){await activity();return}
   if(page===22){studyDesk();return}
   if(page===21){circles();return}
@@ -2457,6 +2560,7 @@ function start(member){
    safetyLab(a,filtered,jf.risk)
    monthlySummary(a,filtered,jf.risk)
    debrief(a,filtered)
+   compareLedger(a)
    const formLimits=$('#limits')
    limitsReport(filtered,jf.risk,formLimits)
    formLimits.onsubmit=e=>{e.preventDefault();limitsReport(filtered,jf.risk,formLimits)}
