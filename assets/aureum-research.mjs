@@ -373,3 +373,24 @@ export function recordsCSV(report){
  const fields=['utc','account','broker','id','currency','type','value','fee','carry','rate','close','diff','converted']
  return [fields.slice(0,-1).join(',')+',converted_'+report.base,...report.entries.map(row=>fields.map(key=>row[key]).join(','))].join('\r\n')
 }
+
+// Descriptive relationship only. Fit prior matched closes and reserve the latest pair.
+export function goldModel(cache){
+ const yields=new Map((cache?.fred?.DFII10||[]).filter(r=>Array.isArray(r)&&Number.isFinite(r[1])))
+ const pairs=new Map()
+ for(const row of cache?.daily?.days?.xau||[]){
+  if(!Array.isArray(row)||!Number.isFinite(row[0])||row[0]<=0||row[0]>=1e11||!Number.isFinite(row[4])||row[4]<=0)continue
+  const date=new Date(row[0]*1000).toISOString().slice(0,10)
+  if(yields.has(date))pairs.set(date,{date,gold:row[4],real:yields.get(date)})
+ }
+ const both=[...pairs.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(-121)
+ if(both.length<31)return null
+ const current=both.pop(),past=both.at(-1)
+ const x=mean(both.map(r=>r.real)),y=mean(both.map(r=>r.gold))
+ const variance=both.reduce((s,r)=>s+(r.real-x)**2,0)
+ if(variance<1e-10)return null
+ const beta=both.reduce((s,r)=>s+(r.real-x)*(r.gold-y),0)/variance
+ const fitted=y+(current.real-x)*beta
+ const residual=sd(both.map(r=>r.gold-y-beta*(r.real-x)))
+ return {current,past,n:both.length,from:both[0].date,beta,fitted,difference:current.gold-fitted,residual,change:100*(current.gold/past.gold-1),bp:100*(current.real-past.real)}
+}

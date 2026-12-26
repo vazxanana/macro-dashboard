@@ -1,7 +1,7 @@
-import {bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV} from './aureum-research.mjs'
+import {bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel} from './aureum-research.mjs'
 
 const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI'}
-const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts']
+const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro']
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—'
@@ -628,6 +628,40 @@ function start(member){
    if(match||typeof alias==='string'){e.preventDefault();search.value=markets[match||alias];search.oninput()}
  })
 
+ async function macro(fresh){
+   const [cache,cot,us,inventory]=await Promise.all(['cache','cot','us-economy','inventories'].map(k=>feed('/cdata/macro/'+k+'.json')))
+   if(!fresh())return
+   const fred=key=>(cache?.fred?.[key]||[]).filter(r=>Array.isArray(r)&&Number.isFinite(r[1])&&/^\d{4}-\d\d-\d\d$/.test(r[0])).sort((a,b)=>a[0].localeCompare(b[0]))
+   const unavailable='<p>Unavailable in the current feed.</p>'
+   const curve=us?.curve
+   const positions=Array.isArray(cot?.markets)?cot.markets.filter(m=>m&&!m.missing):[]
+   const positionTable=rows=>rows.length?table(['Contract','Reported group','As of','Net','Weekly change','Share long'],rows.map(m=>[esc(m.name),esc(m.who||'—'),esc(m.asOf||'—'),fmt(m.net,0),signed(m.chg1,''),pct(m.longShare)])):unavailable
+   const stocks=Object.values(inventory?.series||{}).filter(x=>x&&x.date)
+   const credit=fred('BAMLH0A0HYM2')
+   const gs=goldModel(cache)
+   const trend=(code,name,unit)=>{
+     const s=fred(code).slice(-90)
+     if(!s.length)return ''
+     return `<section><h2>${name}</h2><small>${code} · ${s.at(-1)[0]}</small><strong>${fmt(s.at(-1)[1])} ${unit}</strong>${plot(s.map(r=>r[1]))}<p>${s.length} observations from ${s[0][0]}</p></section>`
+   }
+   main.innerHTML=`<div class="row"><h1 class="grow">Macro monitor</h1>${button('refresh','Refresh')}</div>
+    <p>Desk snapshots · dates can differ by series. Data may be revised or delayed. Missing readings are left blank.</p>
+    <section><h2>US Treasury yield curve</h2>
+    ${Array.isArray(curve?.t)&&curve.now?.y?table(['Maturity',...['now','m1','y1'].map(key=>esc(curve[key]?.date||'—')),'One month · bp'],curve.t.map((name,i)=>{
+      const values=['now','m1','y1'].map(key=>curve[key]?.y?.[i])
+      return [esc(name),...values.map(pct),values.slice(0,2).every(Number.isFinite)?signed((values[0]-values[1])*100,''):'—']
+    })):unavailable}</section>
+    <div class="grid">${credit.length?trend('BAMLH0A0HYM2','US high-yield credit spread','%'):'<section><h2>US credit spread</h2>'+unavailable+'</section>'}
+    ${trend('DFII10','US 10-year real yield','%')}${trend('VIXCLS','VIX','points')}${trend('VXVCLS','Three-month volatility','points')}</div>
+    <section><h2>Gold · real yield model</h2>${gs?`<p>${gs.current.date} · daily gold and 10-year real yield. Changes since ${gs.past.date}.</p>
+    ${metrics([['Gold',fmt(gs.current.gold)],['One observation',signed(gs.change)],['Real yield',pct(gs.current.real)],['Yield move',signed(gs.bp,' bp')],['Model value',fmt(gs.fitted)],['Price − model',signed(gs.difference,' USD')],['Fit residual SD',fmt(gs.residual)]])}
+    <p>Linear regression on ${gs.n} earlier matched observations from ${gs.from}, excluding the last close. Estimated slope ${fmt(gs.beta)} USD per yield percentage point. Descriptive only. Price levels can trend together and the relationship can break down.</p>`:unavailable}
+    <h3>Precious metals · COMEX positioning</h3>${positionTable(positions.filter(m=>/gold|silver/i.test(m.name)))}</section>
+    <section><h2>Commitments of Traders</h2><p>Net futures contracts by reported group. Reporting dates precede publication.</p>${positionTable(positions)}</section>
+    <section><h2>US energy inventories</h2><p>Weekly EIA figures and changes in the reported units.</p>
+    ${stocks.length?table(['Series','As of','Unit','Level','Weekly change','Vs five-year average'],stocks.map(v=>[esc(v.label),esc(v.date),esc(v.unit),fmt(v.v),signed(v.ch1,''),signed(v.vsAvg,'')])):unavailable}</section>`
+ }
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -635,6 +669,7 @@ function start(member){
   const fresh=()=>token===revision&&dlg.open
   const k=state.symbol,tf=state.tf
   main.innerHTML='<h1>'+tabs[page]+'</h1><p role="status">Reading closed candles…</p><div class="loading"></div><div class="loading"></div>'
+  if(page===11){await macro(fresh);return}
   if(page===10){funds();return}
   if(page===9){await pulse(fresh);return}
   if(page===0||page===1||page===3){

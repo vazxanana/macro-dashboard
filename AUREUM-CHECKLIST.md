@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 130 of 302 tracked capabilities.
+Completed 144 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -109,21 +109,21 @@ Completed 130 of 302 tracked capabilities.
 - [x] Month weekday and hour seasonality
 - [x] Historical pattern matching
 - [ ] Market breadth
-- [ ] COT positioning
+- [x] COT positioning
 - [x] Economic surprises
 - [ ] Why markets moved
 - [ ] Bull and bear scenarios
 - [x] Economic event replay
 - [ ] War Room
 - [ ] Global asset matrix
-- [ ] Yield curves
+- [x] Yield curves
 - [x] Central bank tracker
 - [x] Inflation comparisons
 - [ ] Rate expectations
 - [ ] Earnings terminal
 - [ ] ETF flows
-- [ ] Credit spreads
-- [ ] Commodity inventories
+- [x] Credit spreads
+- [x] Commodity inventories
 - [ ] Economic divergence
 - [ ] News impact scoring
 - [ ] Central bank statement comparisons
@@ -140,14 +140,14 @@ Completed 130 of 302 tracked capabilities.
 ## Gold
 
 - [ ] Gold workspace
-- [ ] Fair value models
-- [ ] Real yield divergence
+- [x] Fair value models
+- [x] Real yield divergence
 - [ ] Central bank purchases
 - [ ] Gold ETF holdings
 - [ ] Shanghai premium
 - [x] Gold seasonality
 - [x] Gold silver ratio
-- [ ] COMEX positioning
+- [x] COMEX positioning
 - [x] Gold event studies
 - [x] Gold session matrix
 
@@ -173,7 +173,7 @@ Completed 130 of 302 tracked capabilities.
 - [ ] Event markers
 - [ ] Chart trade annotation
 - [ ] Individual trade replay
-- [ ] Position visualiser
+- [x] Position visualiser
 - [ ] Screenshot studio
 - [ ] Chart bookmarks
 - [ ] Drawing timelines
@@ -272,20 +272,20 @@ Completed 130 of 302 tracked capabilities.
 
 ## Saturn and learning
 
-- [ ] Page-aware Saturn
+- [x] Page-aware Saturn
 - [ ] Voice conversation
 - [ ] Spoken morning brief
 - [x] Research notebook with sources
-- [ ] Chart interpretation
+- [x] Chart interpretation
 - [ ] Economic translator
 - [ ] Debate
 - [ ] Forecast scoring
 - [ ] Controlled memory
 - [ ] Trade debrief
 - [ ] Weekly AI review
-- [ ] Vault library
-- [ ] Vault retrieval with citations
-- [ ] Studio recordings library
+- [x] Vault library
+- [x] Vault retrieval with citations
+- [x] Studio recordings library
 - [ ] Interactive courses
 - [ ] Historical exercises
 - [ ] Chart exams
@@ -325,7 +325,7 @@ Completed 130 of 302 tracked capabilities.
 - [ ] API health
 - [ ] Announcement builder
 - [ ] Audit log
-- [ ] Passkeys
+- [x] Passkeys
 - [ ] Device management
 - [ ] Login history
 - [ ] Security notifications
@@ -356,3 +356,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Extended journal supports optional recorded mood, confidence, MAE, MFE and delay. FOMO is self-reported. Rapid exceptions after losses, win calibration and adherence by daily sequence are review indicators only. Guardian limits and cooldowns are retrospective flags on submitted closes. No execution controls. Stability reuses the first half of the data.
 - Accounts aggregates imported paper transactions only. FX is member supplied and cash balances exclude open positions. The CSV is a record export for bookkeeping, with no tax calculation. Tested with two currencies, withdrawals, fees, duplicate IDs and mismatched cash.
 - The overview supports weekday widget placement, four trading presets, and a two-minute ambient refresh while visible. The mini chart is draggable, resizable and detachable. Browser checks exercised the popup, a right-click menu, hover chart and pasted XAU/USD alias. No clipboard access outside paste events.
+- Macro uses existing cache, economy, inventories and COT feeds. Tested with a known linear model, the saved Treasury fixture and controlled positioning data. The gold model is a descriptive estimate. Existing X Charts positions, passkeys, Studio library and permission-scoped Saturn context, local chart answers, indexed retrieval and source attribution were verified using their offline tests. No real sessions or paid calls were used.
