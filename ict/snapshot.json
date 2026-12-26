@@ -1,5 +1,5 @@
 {
- "at": "2026-12-26T08:24:08.255Z",
+ "at": "2026-12-26T08:50:07.828Z",
  "markets": {
   "nq": {
    "label": "Nasdaq 100",
@@ -19,6 +19,26 @@
    "d1Roll": {
     "day": "2026-12-14",
     "spread": 303.366
+   }
+  },
+  "es": {
+   "label": "S&P 500",
+   "short": "ES",
+   "src": "cnbc @SP.1",
+   "price": 7496.5,
+   "at": 1798135200,
+   "lastSignal": {
+    "side": "sell",
+    "at": 1798074000,
+    "entry": 7443.25,
+    "grade": "A-"
+   },
+   "pdh": 7499.75,
+   "pdl": 7440,
+   "open": 0,
+   "d1Roll": {
+    "day": "2026-12-14",
+    "spread": 68.08
    }
   },
   "ym": {
@@ -79,9 +99,7 @@
    "d1Roll": null
   }
  },
- "errors": {
-  "es": "Yahoo ES=F 60m unreachable"
- },
+ "errors": {},
  "model": {
   "piv": 3,
   "look": 96,
