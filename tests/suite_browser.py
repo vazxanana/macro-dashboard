@@ -482,6 +482,33 @@ def check(browser, width, member):
         find('#ownerStats textarea').fill(head+'\nNorth,40,-70,2,1,1,10,3,1,12,120')
         click('#ownerStats button')
         assert 'Check regional' in find('#metricsReport').inner_text()
+        for mode,header,row,bad,expect in [
+            ('map','region,latitude,longitude,visitors','North,40,-70,100','North,91,-70,100','Visitor map'),
+            ('subscriptions','starting,added,lost,ending,mrr_usd','10,2,1,11,110.25','10,2,1,9,110.25','110.25'),
+            ('funnel','visitors,registered,activated','100,30,20','100,30,31','66.67%')
+        ]:
+            find('#ownerMode').select_option(mode)
+            assert not find('#metricsReport').inner_text() and not find('#ownerStats textarea').input_value()
+            assert find('#ownerHeader').inner_text()==header
+            find('#ownerFile').set_input_files(dict(name='counts.csv',mimeType='text/csv',buffer=(header+'\r\n'+row).encode()))
+            find('#ownerStats [name=period]').fill('Example period')
+            find('#ownerStats textarea:not(:placeholder-shown)').wait_for()
+            assert row in find('#ownerStats textarea').input_value()
+            click('#ownerStats button')
+            result=find('#metricsReport').inner_text()
+            assert expect in result, result
+            assert ('MRR USD' in result)==(mode=='subscriptions')
+            assert ('Conversion funnel' in result)==(mode=='funnel')
+            assert find('#metricsReport circle').count()==int(mode=='map')
+            find('#ownerStats textarea').fill(header+'\n'+bad)
+            click('#ownerStats button')
+            assert 'Check' in find('#metricsReport').inner_text()
+        find('#ownerStats textarea').fill('visitors,registered,activated\n0,0,0')
+        click('#ownerStats button')
+        assert '—' in find('#metricsReport').inner_text()
+        click('[data-act=eraseAnalytics]')
+        assert not find('#metricsReport').inner_text() and not find('#ownerStats textarea').input_value()
+
     else:
         assert not find('#ownerStats').count()
     click('#tipButton')
