@@ -1,6 +1,6 @@
 // Phone notifications with the site closed (24 Dec 2026, owner: "build them all"; it was number 3 of the best ten). A signed-in member turns them on
 // for a device on the Profile; the Worker's one-minute timer (`run`) sends. Kinds a member can switch: prices (their own price alerts), trades (V3's trades
-// and a stopped broker, owner), news (a big US release in the next quarter of an hour), desk (messages and daily reports). Quiet at night holds everything but prices.
+// and a stopped broker, owner), risk (a trade with no stop or too big, the daily loss limit: api/_bot-guard.js), news (a big US release in the next quarter of an hour), desk (messages and daily reports). Quiet at night holds everything but prices and risk.
 //   GET                                   -> { key, max }  the site's public key for pushManager.subscribe
 //   POST { op: 'on', sub, prefs, tz }     this device on (or its choices changed)      { op: 'off', endpoint }
 //   POST { op: 'test', endpoint }         one test message to this device, at most one every 20 s
@@ -19,7 +19,7 @@ const W = require('./_webpush');
 const { SYM, DEC } = require('./_oanda');
 const R = require('../assets/cp-rules.js');
 const X = require('./_script-alerts');
-const KINDS = ['prices', 'trades', 'news', 'desk'], COIN = ['btc', 'eth', 'sol', 'xrp'], MAX = 6, MAX_ALERTS = 40;
+const KINDS = ['prices', 'trades', 'risk', 'news', 'desk'], COIN = ['btc', 'eth', 'sol', 'xrp'], MAX = 6, MAX_ALERTS = 40;
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex').slice(0, 32);
 const TABLES = ['CREATE TABLE IF NOT EXISTS push_subs (id TEXT PRIMARY KEY, u TEXT NOT NULL, sub TEXT NOT NULL, prefs TEXT NOT NULL, at INTEGER NOT NULL, fails INTEGER NOT NULL DEFAULT 0, tested INTEGER NOT NULL DEFAULT 0)',
   'CREATE TABLE IF NOT EXISTS push_alerts (id TEXT PRIMARY KEY, u TEXT NOT NULL, own TEXT NOT NULL, k TEXT NOT NULL, d TEXT NOT NULL, p REAL NOT NULL, c INTEGER NOT NULL)',
@@ -47,7 +47,7 @@ async function keys(db, env) {
 const zone = (tz) => { try { return typeof tz === 'string' && tz.length < 60 && new Intl.DateTimeFormat('en-GB', { timeZone: tz }) && tz; } catch (e) { return false; } };
 const cleanPrefs = (p, tz) => ({ ...Object.fromEntries(KINDS.map((k) => [k, !p || p[k] !== false])), quiet: !p || p.quiet !== false, tz: zone(tz) || 'Europe/London' });
 const night = (tz, now) => { const h = +new Date(now).toLocaleString('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }); return h >= 22 || h < 7; };
-const wants = (prefs, kind, now) => prefs[kind] !== false && !(prefs.quiet && kind !== 'prices' && night(prefs.tz || 'Europe/London', now));
+const wants = (prefs, kind, now) => prefs[kind] !== false && !(prefs.quiet && !['prices', 'risk'].includes(kind) && night(prefs.tz || 'Europe/London', now));
 
 const bodyOf = (req) => { try { const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body; return b && typeof b === 'object' && !Array.isArray(b) ? b : null; } catch (e) { return null; } };
 function cleanAlerts(list, u, own, now) {
@@ -182,7 +182,7 @@ async function run(env, { db, io, now = Date.now(), send = W.send }) {
   // the desk's notices of the last half hour: V3's trades and the desk's trouble are the owner's, the rest as the bell shows it
   const { allowed } = require('./notify');
   for (const n of (await io.notices().catch(() => null)) || []) { const at = Date.parse(n.at); if (!(at <= now && now - at < 30 * 60e3)) continue;
-    say.push({ id: 'n:' + n.id, kind: n.ownerOnly ? 'trades' : 'desk', to: (u, acct) => (n.ownerOnly ? u === 'owner' : (!n.recipient || n.recipient === u) && allowed(acct, n.perm)), msg: { title: String(n.title || 'Aureum Desk').slice(0, 90), body: String(n.body || '').slice(0, 220), url: /^\/(?!\/)/.test(n.link || '') ? n.link : '/', tag: 'n-' + n.id } }); }
+    say.push({ id: 'n:' + n.id, kind: n.risk ? 'risk' : n.ownerOnly ? 'trades' : 'desk', to: (u, acct) => (n.ownerOnly ? u === 'owner' : (!n.recipient || n.recipient === u) && allowed(acct, n.perm)), msg: { title: String(n.title || 'Aureum Desk').slice(0, 90), body: String(n.body || '').slice(0, 220), url: /^\/(?!\/)/.test(n.link || '') ? n.link : '/', tag: 'n-' + n.id } }); }
   // a big US release in the next quarter of an hour
   if (min % 5 === 0) { const w = await io.week().catch(() => null), R = ((w && w.days) || []).flatMap((x) => x.releases || []).filter((r) => r.impact === 'high' && r.country === 'USD' && r.t * 1000 > now && r.t * 1000 - now <= 15 * 60e3);
     for (const t of new Set(R.map((r) => r.t))) { const L = R.filter((r) => r.t === t).map((r) => String(r.title).slice(0, 60)), m = Math.round((t * 1000 - now) / 60e3);
@@ -202,4 +202,6 @@ async function broker(db, io, now) {
   return b ? 'stopped' : 'back';
 }
 module.exports = (req, res) => handle(req, res);
-Object.assign(module.exports, { handle, run, runScripts, reached, cleanAlerts, cleanPrefs, wants, night, ensure, COIN });
+// one message to one person's devices now (api/_bot-guard.js, for an account that has no bell of the owner's)
+async function toOne(env, { db, io, u, id, msg, kind = 'risk', now = Date.now(), send = W.send }) { if (!db) return null; await ensure(db); const out = { sent: 0 }; await deliver(db, env, { say: [{ id, kind, to: (x) => x === u, msg }], subs: await subsOf(db), io, now, send, out }); return out; }
+Object.assign(module.exports, { handle, run, runScripts, toOne, reached, cleanAlerts, cleanPrefs, wants, night, ensure, COIN });

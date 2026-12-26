@@ -120,9 +120,9 @@ async function announce(env, d, store) {
   return out;
 }
 // The site's own word to the owner (22 Dec 2026: V3 stopped / is back): on the bell, and by email when a sender is set up.
-async function tellOwner(env, { title, body, link }, d = {}) {
+async function tellOwner(env, { title, body, link, risk }, d = {}) {
   const store = d.store || blobStore(env), at = new Date(d.now ?? Date.now()).toISOString(), out = { bell: false, email: false };
-  try { await store.put(append(await store.get(), { id: at.replace(/\D/g, '').slice(0, 17) + Math.random().toString(36).slice(2, 6), at, title, body, link, ownerOnly: true })); out.bell = true; } catch (e) {}
+  try { await store.put(append(await store.get(), { id: at.replace(/\D/g, '').slice(0, 17) + Math.random().toString(36).slice(2, 6), at, title, body, link, ownerOnly: true, ...(risk ? { risk: true } : {}) })); out.bell = true; } catch (e) {}
   try {
     const to = addresses({}, env.OWNER_EMAIL || env.GMAIL_USER)[0], send = to && (d.send || require('./signup.js').mailer(env, {}));
     if (send) { await send(to, title, `${body}\n\nhttps://aureumdesk.co.uk${link}`, `<p>${esc(body)}</p><p><a href="https://aureumdesk.co.uk${esc(link)}">${/live/.test(link) ? 'Open the Live page' : 'Open Aureum Desk'}</a></p>`); out.email = true; }

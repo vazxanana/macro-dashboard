@@ -979,3 +979,18 @@ Owner: "nice, council will be replaced by Obsidian X"; chose "Page and demo acco
 - **Evolution** applies to nothing on this account now: its versions are about the Original's rules. It goes on testing on paper.
 - **Way back**: `councilObsidian.book: 'original'` in config.json. Live, members' and the Original's own demo accounts are unchanged.
 - **The page**: `docs/notes/desk.md` "Obsidian X took the council's place". Tests: `tests/council-obsidian.test.mjs`.
+
+## Risky trades, a daily loss limit and a Sunday message for the demo bots (26 Dec 2026, owner: "do all")
+`api/_bot-guard.js`, run by the Worker's every-minute timer at minutes 3, 8, 13… (two minutes before V3's next look): one read-only pass over every linked account
+(`readGuard` in `api/ctrader-link.js`, the Live page's "All accounts" reading, closed once each trade has its figures).
+- **Alert**: an open trade with no stop for over 90 seconds, or whose stop would lose more than the set share of the balance (default 2 %), once a trade, by bell,
+  email and phone (push kind `risk`, which also passes quiet hours). For the owner and for an account with full access (its own accounts, by phone).
+  The message holds no balance or account number.
+- **Daily loss limit** (the owner's, demo accounts only, off until set): lost today = closed today plus open now, against the UTC day's first balance. Past it the
+  account is held (`guard_held`) until midnight UTC, also when it recovers. V3 (`readHeld` in the order desk), Original, the breakouts (`held` in the
+  site's list; resting orders are cancelled) and the council's X account (`held` in `?x-book`) open nothing new. Nothing is closed, no stop is moved, real money
+  is not touched. A figure that was not read holds nothing; V3 also sends nothing when the limit itself cannot be read.
+  It is looked at every five minutes, so a fast loss can pass the limit before the bots stop.
+- **Sunday message** (`api/_bot-week.js`, from 17:00 London, once): for each bot the week's money after costs, the costs, the trades, and whether the last 90 days sit in the
+  range its tests leave open (90 % band, from 30 trades). A trade belongs to a bot by its position number, so trades by hand are not counted.
+- The settings are the "Safety" card of the Live page's Accounts & orders. Tests: `tests/bot-guard.test.mjs`.

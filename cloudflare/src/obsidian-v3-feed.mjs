@@ -9,6 +9,7 @@ import { otherOn } from '../../api/_obsidian-original-switches.js';
 import { makeCtraderDemoTransport, makeCtraderDemoKeeper, brokerContract } from '../../council/obsidian-v3-ctrader-transport.mjs';
 import { savePaper } from '../../council/obsidian-v3-paper.mjs';
 import { readRecord, watchJob, newEvents } from '../../council/obsidian-v3-record.mjs';
+import guard from '../../api/_bot-guard.js';
 import notify from '../../api/notify.js';
 import { makeOrderDesk, prepareStore, beat, jobAlive, DEFAULT_RISK_BPS } from '../../council/obsidian-v3-order-desk.mjs';
 
@@ -19,6 +20,7 @@ export function orderDesk({ db, env, WS = globalThis.WebSocket, clock = Date.now
   return makeOrderDesk({ db, clock,
     readState: async () => { await switches.ensure(db); return switches.state(db); },
     readControl: (a) => switches.readArm(db, a),
+    readHeld: (a) => guard.isHeld(db, a.key, clock()),
     openDemo: makeCtraderDemoTransport({ WS, env, clock, readGrant, readShared: (a) => otherOn(db, a.key),
       readContract: async ({ accountId, symbolId, name, terms }) => brokerContract(await terms(), { accountId, symbolId, name, at: clock() }) }),
     openKeeper: makeCtraderDemoKeeper({ WS, env, clock, readGrant }) });

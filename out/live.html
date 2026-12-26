@@ -735,6 +735,15 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
         <p id="v3-record-empty" class="sub">Loading V3’s trades…</p>
         <ul id="v3-record" class="v3-record" aria-labelledby="v3-record-t"></ul>
       </section>
+      <section class="card" id="guard-card" aria-labelledby="guard-t" hidden>
+        <div class="live-card-head"><h3 id="guard-t">Safety</h3><span class="live-chip">Alerts</span></div>
+        <form id="guard-form" class="v3-risk">
+          <label for="guard-big">Tell me when a trade can lose more than (% of the balance)<input id="guard-big" type="text" inputmode="decimal" autocomplete="off" placeholder="Off"></label>
+          <label for="guard-brake" id="guard-brake-l">Stop my demo bots for the day after a loss of (%)<input id="guard-brake" type="text" inputmode="decimal" autocomplete="off" placeholder="Off"></label>
+          <div class="v3-risk-acts"><button class="btn" type="submit" id="guard-save">Save</button><span class="v3-risk-msg" id="guard-msg" role="status"></span></div>
+        </form>
+        <p class="sub" id="guard-note"></p>
+      </section>
       <section id="v3-live" class="card" aria-labelledby="v3-live-t">
         <div class="live-card-head"><h3 id="v3-live-t">Connected accounts</h3><span class="live-chip">cTrader</span></div>
         <p class="sub">Connect to cTrader with permission to read account data and place orders. Choose only the accounts you want to authorize. Connecting does not turn on Obsidian or send an order.</p>
@@ -1588,6 +1597,25 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     $('v3-now-last').textContent = !v3Record ? '' : !r ? 'No signal yet.' : 'Last: ' + (r.market === 'xau' ? 'Gold' : 'Nasdaq 100') + ' ' + (r.side === 'buy' ? 'buy' : 'sell') + ', ' +
       ({ open: 'open', closed: 'closed' + (r.net == null ? '' : ' ' + twoSigned(r.net)), checking: 'checking', 'not-filled': 'not filled', skipped: 'skipped' }[r.state] || 'unknown') + ' · ' + v3Time(r.at);
   }
+  // Safety (26 Dec 2026): the alert for risky trades and the demo bots' daily loss limit, kept and checked by the site (api/_bot-guard.js)
+  async function guardCall(action, params) {
+    var r=await fetch('/api/ctrader-link',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:action,...params})}), d=await r.json();
+    if(!r.ok||!d.limits)throw Error(d.error||'Could not be read'); return d;
+  }
+  function paintGuard(d){
+    $('guard-card').hidden=false;$('guard-big').value=d.bigBps?d.bigBps/100:'';$('guard-brake').value=d.brakeBps?d.brakeBps/100:'';$('guard-brake-l').hidden=!d.brake;
+    var held=d.held.map(function(h){var a=autoAccounts.find(function(x){return x.key===h.key;});return (a&&a.tail?'…'+a.tail:'one account')+' (down '+(h.lostBps/100).toFixed(1)+'%)';}), mins=d.looked?Math.max(0,Math.round((Date.now()-d.looked)/60000)):null;
+    $('guard-note').textContent=(held.length?'Stopped until midnight UTC: '+held.join(', ')+'. ':'')+'A trade with no stop is always reported while the alert is on. Leave a box empty to turn it off.'+
+      (d.brake?' The daily limit counts everything on the account. It stops V3, Original, the breakouts and the council’s demo account; open trades keep their stops, and real money has its own daily stop.':'')+(mins==null?' Not checked yet.':' Checked every 5 minutes, last '+(mins<1?'just now.':mins+' min ago.'));
+  }
+  async function loadGuard(){try{paintGuard(await guardCall('guard-get',{}));}catch(e){}}
+  $('guard-form').addEventListener('submit',async function(e){
+    e.preventDefault();var msg=$('guard-msg'), read=function(id){var t=$(id).value.trim();return t===''?0:Math.round(window.msNum(t)*100);}, b={bigBps:read('guard-big'),brakeBps:read('guard-brake')};
+    if(!Number.isFinite(b.bigBps)||!Number.isFinite(b.brakeBps)){msg.textContent='Type a number, or leave the box empty.';msg.dataset.bad='true';return;}
+    $('guard-save').disabled=true;msg.dataset.bad='false';msg.textContent='Saving…';
+    try{paintGuard(await guardCall('guard-set',b));msg.textContent='Saved';}catch(x){msg.textContent='Not saved: '+x.message;msg.dataset.bad='true';}
+    $('guard-save').disabled=false;
+  });
   async function v3SwitchCall(action, params) {
     var r=await fetch('/api/ctrader-link',{method:'POST',credentials:'same-origin',
       headers:{'Content-Type':'application/json'},body:JSON.stringify({action:action,...params})});
@@ -1609,7 +1637,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     'below-minimum-volume':'The account is too small for the broker’s smallest size','quote-outside-entry-band':'The price had moved too far, or the spread was too wide',
     'account-not-flat':'This market already had a position or order','broker-confirmation-window-too-short':'It was too late to send the order safely',
     'invalid-protection':'The broker does not accept a stop or target that close','invalid-sizing':'The size could not be worked out for this account',
-    'stale-signal':'The signal came before the account was turned on','control-changed':'The switch changed during the check','disarmed':'The switch was off'};
+    'stale-signal':'The signal came before the account was turned on','control-changed':'The switch changed during the check','disarmed':'The switch was off','daily-loss-limit':'Your daily loss limit was reached: nothing new until midnight UTC'};
   // the connection check also names the step that failed (council/obsidian-v3-ctrader-transport.mjs)
   function v3Why(r){
     var p=String(r||'').split(':'), step=p[1], code=p[2];
@@ -1955,7 +1983,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
       document.querySelector('#v3-live .sub').textContent = 'Sign in to your own cTrader and choose your accounts. You can then see them here and trade your demo accounts from X Charts. Connecting sends no order.';
       syncAccountDirectory($('live-account-view').options[0]); $('live-account-kind').textContent = 'Under Accounts & orders'; }
     $('gate').hidden = true; $('app').hidden = false; showJournal(); enterLiveArea(location.hash, false);
-    if (!loadedLinks) { loadedLinks = true; checkV3Account(); }
+    if (!loadedLinks) { loadedLinks = true; checkV3Account(); loadGuard(); }
     $('when').textContent = 'Updated ' + clock(Date.now());
   }
   function load() {
@@ -1967,7 +1995,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
       showJournal();
       if (location.hash === '#v3-live' && !loadedLinks) enterLiveArea(location.hash, true);
       if (!obsRequest) selectObsidian(false);
-      if (!loadedLinks) { loadedLinks = true; checkV3Account(); refreshV3Switches(); refreshV3Record(); setInterval(function(){if(!document.hidden&&(!$('live-setup').hidden||!$('live-overview').hidden))refreshV3Record();},60000); }
+      if (!loadedLinks) { loadedLinks = true; checkV3Account(); Promise.resolve(refreshV3Switches()).then(loadGuard); refreshV3Record(); setInterval(function(){if(!document.hidden&&(!$('live-setup').hidden||!$('live-overview').hidden))refreshV3Record();},60000); }
       return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json'), cdata('live/nq.json'), cdata('live/vb.json')]).then(function (r) { S.acct = r[0] || S.acct; S.live = r[1] || S.live; S.nq = r[2] || S.nq; S.vb = r[3] || S.vb;   // a file missed once keeps its last reading
         renderState(); paintPause(); renderJobs(); if (!S.formShown || !/^(Not saved|Saving)/.test($('save-msg').textContent)) { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + clock(Date.now()); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; loadNames(); });
     }).catch(function (e) { return e === 403 ? me().then(function (m) { if (m && m.role === 'owner' && m.u !== 'owner') openOwn(); else throw e; }) : Promise.reject(e); }).catch(function (e) {
@@ -1980,7 +2008,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
         $('gate-t').textContent = own ? 'The live settings could not be read. Check the connection, then press Refresh.' : 'This page is for the owner of the desk. Your own account settings are on your Profile.';
         $('gate-a').href = own ? '/#home' : '/#profile'; $('gate-a').textContent = own ? 'Go to the desk' : 'Open my Profile'; }); });
   }
-  $('refresh').onclick = function(){ load(); checkV3Account(); if (!S.own) { refreshV3Switches(); refreshV3Record(); } if (!$('live-overview').hidden && !overviewAll && $('live-account-view').value) viewLinkedAccount(true); };
+  $('refresh').onclick = function(){ load(); checkV3Account(); if (!S.own) { Promise.resolve(refreshV3Switches()).then(loadGuard); refreshV3Record(); } if (!$('live-overview').hidden && !overviewAll && $('live-account-view').value) viewLinkedAccount(true); };
   $('save').onclick = function () { save(); };
   $('pause').onclick = function () { var on = $('pause').getAttribute('aria-pressed') !== 'true'; var ask = window.msConfirm ? window.msConfirm('No new trade will be sent until you tap again. Open trades keep their stops and close with their records.', { title: 'Pause the live account?', ok: 'Pause', danger: true }) : Promise.resolve(true);
     (on ? ask : Promise.resolve(true)).then(function (y) { if (y) savePause(on); }); };

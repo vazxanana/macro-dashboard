@@ -69,6 +69,8 @@ import tradeJournal from '../../api/trade-journal.js';
 import aiTools from '../../api/ai-tools.js';
 import chartState from '../../api/chart-state.js';
 import copyMaster from '../../api/_copy-master.js';
+import botGuard from '../../api/_bot-guard.js';
+import botWeek from '../../api/_bot-week.js';
 import * as sharePreview from './share-preview.mjs';
 import users from '../../api/users.js';
 import { connect } from 'cloudflare:sockets';
@@ -303,11 +305,17 @@ async function dispatch(request, env, ctx) {
   return res;
 }
 
+// the risky-trade alert and the daily loss limit, for the owner and an account with full access (api/_bot-guard.js)
+const guard = (env, ctx) => Promise.all(['owner', ...accounts.FULL_ACCESS].map(async (u) => {
+  const db = env.STORE_DB, one = (n) => push.toOne(process.env, { db, io: pushIo(env, ctx), u, id: `risk:${u}:${Date.now()}:${n.title}`, msg: { ...n, url: n.link, tag: 'risk' } });
+  const r = await botGuard.run({ db, u, read: () => ctraderLink.readGuard({ env: process.env, u }), tell: (n) => (u === 'owner' ? notify.tellOwner(process.env, { ...n, risk: true }) : one(n)) }).catch(() => ({ error: true }));
+  if (r && (r.told || r.held || r.error)) console.log('guard', JSON.stringify(r));
+}));
 // what the phone notifications read (api/push.js `run`): candles through the site's own reader, the desk's notices, two council files, the member list
 const EVERY_MINUTE = '* * * * *';
 function pushIo(env, ctx) {
   const file = async (p) => { const r = await data.readFile(p, process.env); return r.ok ? JSON.parse(r.buf.toString('utf8')) : null; };
-  return {
+  return { file,
     bars: async (k, n, tf = '1m') => { const q = push.COIN.includes(k) ? 'src=kraken&' : ''; const r = await handle(new Request(`https://cron.internal/api/bars?${q}sym=${k}&tf=${tf}&n=${n}`, { headers: { 'user-agent': 'cloudflare-cron' } }), env, ctx); return r.ok ? (await r.json()).bars : null; },
     notices: () => notify.blobStore(process.env).get(), week: () => file('macro/week-ahead.json'), health: () => file('health.json'),
     users: () => accounts.userList({ blobUsers: () => accounts.blobUsers(process.env) }), tell: (n) => notify.tellOwner(process.env, n),
@@ -338,6 +346,7 @@ export default {
   async scheduled(event, env, ctx) {
     // the copier: the owner's trades on the master demo account to the slaves (api/_copy-master.js), connected for the minute; does nothing while no master is chosen
     // one copier each for the owner and an account with full access, on its own sign-in, accounts and tables (api/ctrader-link.js ownTables)
+    const guarding = event.cron === EVERY_MINUTE && env.STORE_DB && process.env.CTRADER_CLIENT_SECRET && new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 5 === 3 ? guard(env, ctx) : null;   // two minutes before V3's next look at the markets
     const copying = event.cron !== EVERY_MINUTE || !env.STORE_DB || !process.env.CTRADER_CLIENT_SECRET ? null : Promise.all(['owner', ...accounts.FULL_ACCESS].map((u) => copyMaster.run({ db: ctraderLink.ownTables(env.STORE_DB, u), env: process.env, token: () => ctraderLink.readOwnerTradeToken(process.env, undefined, u) })
       .then((r) => { if (r && r.off) console.log('copier: reconnect needed'); }, () => console.log('copier: failed'))));
     if (event.cron === EVERY_MINUTE) {
@@ -345,7 +354,7 @@ export default {
       if (sent && (sent.sent || sent.error || sent.broker)) console.log('push', JSON.stringify(sent));
       const told = await push.runScripts(process.env, { db: env.STORE_DB, io: pushIo(env, ctx) }).catch(() => ({ error: true }));   // the members' own scripts, last
       if (told && (told.sent || told.error)) console.log('scripts', JSON.stringify(told));
-      await copying; return;
+      await guarding; await copying; return;
     }
     const path = CRONS[event.cron];
     if (!path) return;
@@ -365,6 +374,8 @@ export default {
     signup.useMail(env && env.EMAIL);
     const wp = await weeklyPassword.run(process.env).catch(() => ({ error: true }));   // Sundays from 09:00 London
     if (wp) console.log('weekly password', JSON.stringify(wp));
+    const bw = await botWeek.run({ db: env.STORE_DB, file: pushIo(env, ctx).file, read: (days) => ctraderLink.readBotHistory({ env: process.env, days }), tell: (n) => notify.tellOwner(process.env, n) }).catch(() => ({ error: true }));   // Sundays from 17:00 London
+    if (bw) console.log('bots this week', JSON.stringify(bw));
     const news = await v3News(env).catch(() => 'error');
     if (news) console.log('v3 news', news);
     const sm = await storeMirror(env, { cron: event.cron }).catch((e) => ({ error: String(e && e.message || e) }));
