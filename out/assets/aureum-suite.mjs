@@ -217,7 +217,7 @@ function start(member){
    case 'move':{const n=ids.indexOf(i);if(n<1)return;ids.splice(n,1);ids.splice(n-1,0,i);state.order=ids;break}
    case 'recall':for(const prop of snapshotFields)state[prop]=state.layouts[i].values[prop];break
    case 'drop':if(!confirm('Delete this saved layout?'))return;state.layouts.splice(i,1);break
-   case 'privacy':$('#mask').showModal();return
+   case 'privacy':cancelSpeech();$('#mask').showModal();return
    case 'reveal':$('#mask').close();return
    case 'unfocus':focusUntil=0;tickFocus();return
    case 'lesson':lesson(i);return
@@ -369,16 +369,17 @@ function start(member){
     <section><h2>High-impact events</h2>${next.length?eventList(next):'<p>'+(Array.isArray(cal?.cal)?'No upcoming releases in the current window.':'Calendar unavailable.')+'</p>'}</section>
     <section><h2>Recent surprises</h2><p>Only matching units are compared. Percentage differences are percentage points. Figures reflect the current feed, including revisions.</p>${releaseTable(past)}</section>
     <section><h2>Headlines · past 36 hours</h2>${recent.map(n=>`<a class="headline" href="${esc(n.link)}" target="_blank" rel="noopener noreferrer"><small>${utc(n.when)} UTC · ${esc(n.src||'Source')}</small><b>${esc(n.title)} ↗</b></a>`).join('')||'<p>'+(news?.markets?'No recent headlines.':'News unavailable.')+'</p>'}</section>
-    <section><h2>Central bank events</h2>${releaseTable(banks)}</section><section><h2>Inflation releases</h2><p>Compare only matching periods and definitions.</p>${releaseTable(inflation)}</section>`
+    <section><h2>Central bank events</h2>${releaseTable(banks)}</section><section><h2>Inflation releases</h2><p>Compare only matching periods and definitions.</p>${releaseTable(inflation)}</section>${calendarExplanation()}`
+   explain();newsButtons(recent)
  }
  async function warRoom(e){
    if(!e)return
    const token=++revision
    activeEvent=e
    main.scrollTop=0
-   main.innerHTML=`<div class="row"><h1 class="grow">Event replay</h1>${button('page:9','All releases')}${button('retryEvent','Refresh prices')}</div><section class="hero"><span class="tag">${utc(e.at)} UTC · ${esc(e.country)}</span><h1>${esc(e.title)}</h1><p data-at="${e.at}">${countdown(e.at)}</p></section>${releaseTable([e])}<section><h2>Price reactions</h2><p>Each return starts from the last one-minute close before the release. Gaps, unfinished minutes and unavailable data stay blank. Coincidence does not establish a cause.</p><div id="reaction" role="status">Loading…</div></section>`
+   main.innerHTML=`<div class="row"><h1 class="grow">War Room · event replay</h1>${button('page:9','All releases')}${button('retryEvent','Refresh prices')}</div><section class="hero"><span class="tag">${utc(e.at)} UTC · ${esc(e.country)}</span><h1>${esc(e.title)}</h1><p data-at="${e.at}">${countdown(e.at)}</p></section>${releaseTable([e])}<section><h2>Price reactions</h2><p>Each return starts from the last one-minute close before the release. Gaps, unfinished minutes and unavailable data stay blank. Coincidence does not establish a cause.</p><div id="reaction" role="status">Loading…</div></section>`
    const host=$('#reaction')
-   if(e.at>Date.now()/1000){host.textContent='Waiting for the release. Refresh after publication.';return}
+   if(e.at>Date.now()/1000){host.textContent='Waiting for the release. This view checks every minute while open.';return}
    const row=await Promise.all(['xau','nas100','eurusd'].map(async sym=>{
     const url='/md/bars?sym='+sym+'&tf=1m&from='+(e.at-600)+'&to='+Math.min(e.at+3660,Math.floor(Date.now()/1000))
     const history=bars((await feed(url))?.bars,60).filter(b=>b.time>=e.at-600&&b.time<e.at+3600)
@@ -642,7 +643,7 @@ function start(member){
  })
 
  async function macro(fresh){
-   const [cache,cot,us,inventory]=await Promise.all(['cache','cot','us-economy','inventories'].map(k=>feed('/cdata/macro/'+k+'.json')))
+   const [cache,cot,us,inventory,hard]=await Promise.all(['cache','cot','us-economy','inventories','hard-data'].map(k=>feed('/cdata/macro/'+k+'.json')))
    if(!fresh())return
    const fred=key=>(cache?.fred?.[key]||[]).filter(r=>Array.isArray(r)&&Number.isFinite(r[1])&&/^\d{4}-\d\d-\d\d$/.test(r[0])).sort((a,b)=>a[0].localeCompare(b[0]))
    const unavailable='<p>Unavailable in the current feed.</p>'
@@ -659,7 +660,7 @@ function start(member){
    }
    main.innerHTML=`<div class="row"><h1 class="grow">Macro monitor</h1>${button('refresh','Refresh')}</div>
     <p>Desk snapshots · dates can differ by series. Data may be revised or delayed. Missing readings are left blank.</p>
-    <section><h2>US Treasury yield curve</h2>
+    ${ratesBlock(hard)}<section><h2>US Treasury yield curve</h2>
     ${Array.isArray(curve?.t)&&curve.now?.y?table(['Maturity',...['now','m1','y1'].map(key=>esc(curve[key]?.date||'—')),'One month · bp'],curve.t.map((name,i)=>{
       const values=['now','m1','y1'].map(key=>curve[key]?.y?.[i])
       return [esc(name),...values.map(pct),values.slice(0,2).every(Number.isFinite)?signed((values[0]-values[1])*100,''):'—']
@@ -1093,9 +1094,90 @@ function start(member){
   run()
  }
 
+ function ratesBlock(hard){
+  const auctions=hard?.auctions?.list,results=hard?.auctionResults?.list
+  const odds=hard?.odds
+  const next=odds?.line&&Date.parse(odds.meeting+'T19:00:00Z')>Date.now()
+  const usable=Array.isArray(auctions)?auctions.filter(t=>t?.day).sort((a,b)=>a.day.localeCompare(b.day)):[]
+  const report=Array.isArray(results)?results.filter(t=>t?.text):[]
+  return `<section><h2>Rate expectations</h2><p>${next?esc(odds.line):'No current meeting odds available.'}</p><small>Prediction market prices in the desk snapshot · ${esc(hard?.at||'no timestamp')}. These can be stale or incomplete.</small></section>
+   <section><h2>Treasury auctions</h2>${table(['Auction date','Term','Type','USD billions','Reopening'],usable.map(t=>[esc(t.day),esc(t.term),esc(t.type),fmt(t.amount),t.reopening?'Yes':'No']))}
+   <h3>Reported demand</h3>${report.map(t=>`<p>${esc(t.day)} · ${esc(t.text)}</p>`).join('')||'<p>No results in this snapshot.</p>'}</section>`
+ }
+ function speakBrief(rows){
+   if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return
+   const b=document.createElement('button')
+   b.type='button';b.textContent='Read briefing'
+   const voices=speechSynthesis
+   let reading=null
+   const stop=()=>{if(reading){voices.cancel();reading=null;b.textContent='Read briefing'}}
+   b.onclick=()=>{
+    if(reading){stop();return}
+    const voice=voices.getVoices().find(v=>v.localService&&v.lang.startsWith('en'))
+    if(!voice){b.textContent='English device voice unavailable';return}
+    const next=upcoming()[0]
+    const text='Aureum morning briefing. Last closed bars. '+rows.map(r=>markets[r.sym]+' '+(r.change<0?'down ':'up ')+fmt(Math.abs(r.change))+' percent.').join(' ')+(next?'Next high impact event. '+next.title+' at '+utc(next.at)+' UTC.':'')
+    reading=new SpeechSynthesisUtterance(text)
+    reading.voice=voice
+    reading.onend=reading.onerror=()=>{reading=null;b.textContent='Read briefing'}
+    b.textContent='Stop reading'
+    voices.speak(reading)
+   }
+   main.querySelector('#workspace-tools').append(b)
+   dlg.addEventListener('close',stop,{once:true})
+   $('#mask').addEventListener('close',stop,{once:true})
+   cancelSpeech=stop
+ }
+ let cancelSpeech=()=>{}
+ function calendarExplanation(){
+   return `<section><h2>Economic translator</h2>${choice('glossary','Read about',{cpi:'CPI',rate:'Policy rates',employment:'Payrolls',gdp:'GDP',pmi:'PMI',revision:'Revisions'},'cpi')}<p class="prose" id="gloss"></p></section>`
+ }
+ function explain(){
+   const terms={
+    cpi:'CPI tracks changes in the price of a consumer basket. Check whether the number compares a month or a year. A slower positive rate still indicates higher prices.',
+    rate:'A policy rate is the rate or target range set by a central bank. A move of 25 basis points equals 0.25 percentage points. A decision and the accompanying guidance can convey different information.',
+    employment:'Nonfarm payrolls estimate the monthly change in US payroll jobs outside farming. Counts refer to jobs. Revisions can change how the latest release compares with earlier months.',
+    gdp:'Gross domestic product measures output over a period. Real GDP adjusts for inflation. Annualised quarterly growth and year-on-year growth cover different comparisons.',
+    pmi:'A purchasing managers’ index summarises survey responses. A value over 50 typically indicates expansion compared with the prior period, even when the index has fallen.',
+    revision:'Earlier values can change as more data arrives. Use the first published figure for a historical release simulation when available. This desk snapshot may include later revisions.'
+   }
+   const select=$('[name=glossary]')
+   select.onchange=()=>{$('#gloss').textContent=terms[select.value]}
+   select.onchange()
+ }
+ function newsButtons(headlines){
+  main.querySelectorAll('.headline').forEach((link,i)=>{
+   const n=headlines[i]
+   const div=document.createElement('div')
+   div.innerHTML=button('impact:'+i,'Price reaction')
+   link.after(div)
+   div.querySelector('button').onclick=async e=>{
+    e.currentTarget.disabled=true
+    const at=Math.ceil(n.when/60)*60
+    const url='/md/bars?sym='+state.symbol+'&tf=1m&from='+(at-120)+'&to='+Math.min(at+3660,Math.floor(Date.now()/1000))
+    const c=bars((await feed(url))?.bars,60)
+    const response=eventMoves(c,at)
+    div.innerHTML=`<p>${markets[state.symbol]} · from the last close at the next full minute (${utc(at)} UTC). These moves may have other causes. A blank means the window is incomplete.</p>${table(['1m','5m','15m','30m','60m'],[Object.values(response).map(m=>signed(m))])}`
+   }
+  })
+ }
+ function eventPreview(){
+   if(!activeEvent||!dlg.open||!$('#reaction')||document.hidden||Date.now()/1000>activeEvent.at+3700)return
+   const current=activeEvent
+   feeds.delete('/cdata/macro/cache.json')
+   feed('/cdata/macro/cache.json').then(cache=>{
+    if(activeEvent!==current||!dlg.open||!$('#reaction'))return
+    const updated=cleanCal(cache).find(x=>x.at===current.at&&x.title===current.title&&x.country===current.country)
+    if(updated)schedule=schedule.map(e=>e===current?updated:e)
+    warRoom(updated||current)
+   })
+ }
+ setInterval(eventPreview,61000)
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
+  cancelSpeech()
   const token=++revision
   const fresh=()=>token===revision&&dlg.open
   const k=state.symbol,tf=state.tf
@@ -1131,7 +1213,7 @@ function start(member){
     `<h1>Radar</h1><section><h2>Watchlist</h2><div class="row">${Object.keys(markets).map(sym=>`<button data-act="watch:${sym}" aria-pressed="${watch.includes(sym)}">${markets[sym]}</button>`).join('')}</div>
     ${form('scan',choice('tf','Interval',stepsLabels,tf)+choice('filter','Condition',{any:'All instruments',z:'Absolute z ≥',rsi:'RSI ≤',Uptrend:'Uptrend',Downtrend:'Downtrend',Range:'Range'},state.filter)+number('threshold','Threshold',state.threshold,0,100,.1)+choice('rank','Rank by',{vol:'Volatility',change:'Absolute move',z:'Absolute z'},state.rank),'Scan')}</section>`
    main.innerHTML=header+`<section><div class="row"><h2 class="grow">${page===0?'Market pulse':rows.length+' matches'}</h2>${button('refresh','Refresh')}${button(page===0?'page:1':'page:3',page===0?'Edit watchlist':'Relationships')}</div>${list}<p>${watch.filter(s=>!measure(data[s])).map(s=>markets[s]+' unavailable. ').join('')}Last close vs previous close. Volatility and z use 49 prior returns. ¹Simple 14-bar RSI on percentage moves. Trend compares the 12/48 average spread with volatility. Values refresh on request.</p></section>`
-   if(page===0){main.insertAdjacentHTML('beforeend','<div id="calendarBox"></div>');dashboard();overviewFeeds(fresh)}
+   if(page===0){main.insertAdjacentHTML('beforeend','<div id="calendarBox"></div>');dashboard();overviewFeeds(fresh);speakBrief(ranked)}
    clock()
    return
   }

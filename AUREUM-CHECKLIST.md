@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 191 of 302 tracked capabilities.
+Completed 194 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -119,7 +119,7 @@ Completed 191 of 302 tracked capabilities.
 - [x] Yield curves
 - [x] Central bank tracker
 - [x] Inflation comparisons
-- [ ] Rate expectations
+- [x] Rate expectations
 - [ ] Earnings terminal
 - [ ] ETF flows
 - [x] Credit spreads
@@ -131,7 +131,7 @@ Completed 191 of 302 tracked capabilities.
 - [ ] Global liquidity
 - [ ] Options positioning
 - [ ] Futures curves
-- [ ] Bond auctions
+- [x] Bond auctions
 - [ ] Capital rotation
 - [ ] Geopolitical timeline
 - [ ] Financial globe
@@ -277,7 +277,7 @@ Completed 191 of 302 tracked capabilities.
 - [ ] Spoken morning brief
 - [x] Research notebook with sources
 - [x] Chart interpretation
-- [ ] Economic translator
+- [x] Economic translator
 - [ ] Debate
 - [ ] Forecast scoring
 - [ ] Controlled memory
@@ -361,3 +361,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Member centre covers the command centre in this browser only. Local analytics require opt-in and count tool visits, with no server tracking. Export and deletion cover the local suite profile. Feed checks report availability on demand. Sample account flow, custom onboarding, export and deletion were exercised in isolated browsers.
 - Appearance checks covered motion opt-out on the login artwork, Profile orbit animation, member wallpaper upload and removal, focus-timer sound selection and session accent selection. Dynamic effects stay in the suite, apart from the two decorative illustrations. X Charts overlays were rechecked across all four base themes.
 - Compare includes selectable baskets and adjustable two-panel price charts. Session volume is a closing-price bin approximation. Replay uses closed simulated trades, chart bookmarks and markers for dated calendar events. Strategy Lab compares distinct trade histories, parameter versions and separate portfolio sleeves selected on the earlier sample. Journal loss simulations include a configurable threshold.
+- Macro reads existing auction schedules and the next Fed meeting odds when current. Pulse includes an economic glossary. Tested with local response fixtures and the existing hard-data tests.
