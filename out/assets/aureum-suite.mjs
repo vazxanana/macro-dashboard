@@ -1,7 +1,7 @@
 import {breed,forwardResult,bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel,compareRules,portfolios,executionHeader,auditFills,portfolioRisk,dependencies} from './aureum-research.mjs'
 
 const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI',us30:'Dow 30',us2000:'Russell 2000',uk100:'FTSE 100',de40:'DAX 40',xpt:'Platinum',xcu:'Copper',xaueur:'Gold (EUR)',usb10y:'US 10Y bond',btc:'Bitcoin',eth:'Ether'}
-const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision','Mission Control','Equities','Community','Circles','Study','Activity','Aureum Black']
+const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision','Mission Control','Equities','Community','Circles','Study','Activity','Aureum Black','Inputs']
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—'
@@ -2375,6 +2375,97 @@ function start(member){
   }
  }
 
+ const filespec={
+  earnings:['Earnings terminal','date,ticker,actual_eps,expected_eps,prior_close,first_close','Enter comparable EPS figures and the last close before and first close after each release.'],
+  etf:['ETF flows and rotation','date,fund,net_flow_usd','Use signed daily net creations in USD. Changes in fund value include price effects and cannot substitute for net flows.'],
+  gold:['Gold ETF holdings','date,fund,tonnes','Enter reported physical tonnes for each fund.'],
+  reserves:['Central bank purchases','date,bank,net_tonnes','Use reported net transactions for matching periods. Reserve valuation changes are excluded.'],
+  liquidity:['Global liquidity','date,bank,assets_local_millions,usd_per_local','Enter aligned central bank total assets in millions and matching USD conversion rates. The sum covers only supplied banks.'],
+  futures:['Futures curves','date,root,expiry,settlement','Use matching instruments, units and settlement dates. Expiry is YYYY-MM-DD.'],
+  options:['Options positioning','date,root,expiry,strike,call_oi,put_oi','Use matching contract multipliers. Open interest cannot identify who is long or short.'],
+  shanghai:['Shanghai premium','date,fix,shanghai_cny_gram,usd_cny,spot_usd_oz','Use matched times and purity. Enter CNY per USD and USD per troy ounce.'],
+  breadth:['Nasdaq breadth','date,ticker,prior_close,close','Supply all members of your chosen Nasdaq universe for each observation. Only submitted rows are counted.']
+ }
+ function references(){
+  main.innerHTML=`<h1>Research inputs</h1><p>Paste existing records for analysis in this tab. The desk cannot confirm coverage, adjustments or publication times. No sample values are used to fill gaps.</p>
+   <section>${choice('sourceType','Dataset',Object.fromEntries(Object.entries(filespec).map(([k,v])=>[k,v[0]])),'earnings')}
+   <p id="fileNote"></p><pre id="fileHeader"></pre>
+   ${form('dataset','<label>Source or edition<input name="source" required maxlength="120"></label><label>Plain CSV · dates in YYYY-MM-DD<textarea required name="rows" maxlength="400000"></textarea></label>','Run analysis')}
+   ${button('resetDataset','Clear records')}<div id="findings" role="status"></div></section>
+   <section><h2>Central bank statement comparison</h2><p>Paste two editions from the same bank. Sentence differences are literal after whitespace and case normalization. Changed wording appears under both removed and added.</p>
+   ${form('statements',['Earlier','Later'].map((label,i)=>'<label>'+label+' date<input required name="date'+i+'" type="date"></label><label>'+label+' statement<textarea required maxlength="30000" name="text'+i+'"></textarea></label>').join(''),'Compare wording')}
+   ${button('clearStatements','Clear statements')}<div id="wording"></div></section>`
+  const picker=$('[name=sourceType]'),out=$('#findings'),formEl=$('#dataset')
+  const reset=()=>{
+    out.replaceChildren()
+    const [,head,hint]=filespec[picker.value]
+    $('#fileHeader').textContent=head;$('#fileNote').textContent=hint
+    formEl.elements.rows.placeholder=head
+  }
+  picker.onchange=reset;formEl.oninput=()=>out.replaceChildren();reset()
+  $('[data-act=resetDataset]').onclick=()=>{formEl.reset();reset()}
+  formEl.onsubmit=e=>{
+   e.preventDefault()
+   const key=picker.value,[name,header]=filespec[key],v=Object.fromEntries(new FormData(formEl))
+   const date=x=>/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x
+   try{
+    const lines=v.rows.trim().split(/\r?\n/),n=header.split(',').length,seen=new Set(),curve=['futures','options'].includes(key)
+    if(lines.shift()!==header||!v.source.trim()||!lines.length||lines.length>3000)throw Error('Include a source, exact headings and 1–3,000 rows.')
+    const records=lines.map((line,i)=>{
+     const cols=line.split(',').map(s=>s.trim()),[d,k,expiry]=cols
+     const nums=cols.slice(curve?3:2).map(Number)
+     const id=cols.slice(0,key==='options'?4:curve?3:2).join('|').toUpperCase()
+     const bad=key==='options'?nums[0]<=0||nums.slice(1).some(x=>x<0||!Number.isInteger(x)):key==='gold'?nums[0]<0:key==='earnings'?nums.slice(2).some(x=>x<=0):['shanghai','liquidity','breadth'].includes(key)&&nums.some(x=>x<=0)
+     if(cols.length!==n||!date(d)||d>new Date().toISOString().slice(0,10)||!k||k.length>45||cols.includes('')||seen.has(id)||nums.some(x=>!Number.isFinite(x)||Math.abs(x)>1e16)||bad||curve&&(!date(expiry)||expiry<d))throw Error('Check row '+(i+2)+' for invalid units, dates or duplicates.')
+     seen.add(id)
+     return {d,k:k.toUpperCase(),expiry,nums}
+    }).sort((a,b)=>a.d.localeCompare(b.d)||a.k.localeCompare(b.k)||(curve?a.expiry.localeCompare(b.expiry):0)||a.nums[0]-b.nums[0])
+    out.innerHTML=`<h3>${name}</h3><p>${esc(v.source)} · ${records.length} rows · ${records[0].d} to ${records.at(-1).d} · imported</p>`+datasetReport(key,records)
+   }catch(error){out.textContent=error.message}
+  }
+  const f=$('#statements'),dest=$('#wording')
+  f.oninput=()=>dest.replaceChildren()
+  $('[data-act=clearStatements]').onclick=()=>{f.reset();dest.replaceChildren()}
+  f.onsubmit=e=>{
+   e.preventDefault()
+   const {date0,date1,text0,text1}=Object.fromEntries(new FormData(f))
+   if(date0>=date1||!text0.trim()||!text1.trim()){dest.textContent='Supply text and two dates in chronological order.';return}
+   const parse=s=>new Map(s.trim().split(/(?<=[.!?])\s+|\n+/).map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean).map(x=>[x.toLowerCase(),x]))
+   const a=parse(text0),b=parse(text1)
+   const diff=(x,y)=>[...x].filter(([key])=>!y.has(key)).map(([,s])=>'<p>'+esc(s)+'</p>').join('')||'<p>None</p>'
+   dest.innerHTML=`<div class="grid"><div><h3>Removed · ${esc(date0)}</h3>${diff(a,b)}</div><div><h3>Added · ${esc(date1)}</h3>${diff(b,a)}</div></div>`
+  }
+ }
+ function datasetReport(key,records){
+  const buckets=new Map()
+  for(const r of records){
+   const id=r.d+(['futures','options'].includes(key)?' · '+r.k:'')+(key==='options'?' · '+r.expiry:'')
+   if(!buckets.has(id))buckets.set(id,[])
+   buckets.get(id).push(r)
+  }
+  const sum=(rows,fn)=>rows.reduce((s,r)=>s+fn(r.nums),0)
+  const grouped=(head,fn)=>table(head,[...buckets].map(([d,rs])=>[esc(d),...fn(rs)]))
+  const detail=(head,fn)=>table(['Date','Series',...head],records.map(r=>[r.d,esc(r.k),...fn(r.nums)]))
+  if(key==='earnings')return '<p>EPS surprise in currency units. Close-to-close impact can include unrelated news.</p>'+detail(['EPS','Consensus','Surprise','Move'],([a,b,c,d])=>[fmt(a),fmt(b),signed(a-b,''),signed(100*(d/c-1))])
+  if(key==='breadth')return grouped(['Date','Loaded','Advances','Declines','Unchanged','Net advances'],rs=>{
+    const a=rs.filter(r=>r.nums[1]>r.nums[0]).length,b=rs.filter(r=>r.nums[1]<r.nums[0]).length
+    return [rs.length,a,b,rs.length-a-b,a-b]
+  })
+  if(key==='shanghai')return detail(['Converted USD/oz','Spot USD/oz','Premium USD','Premium %'],([a,b,c])=>[fmt(a*31.1034768/b),fmt(c),signed(a*31.1034768/b-c,''),signed(100*(a*31.1034768/b/c-1))])
+  if(key==='options')return grouped(['Date · root · expiry','Calls','Puts','Put/call','Largest combined OI strike'],rs=>{
+    const a=sum(rs,x=>x[1]),b=sum(rs,x=>x[2])
+    return [a,b,a?fmt(b/a):'—',fmt(rs.reduce((a,b)=>a.nums[1]+a.nums[2]>=b.nums[1]+b.nums[2]?a:b).nums[0])]
+  })+detail(['Strike','Calls','Puts'],([a,b,c])=>[fmt(a),b,c])
+  if(key==='futures')return table(['Date · root','Expiry','Settlement','Next minus current'],[...buckets].flatMap(([d,rs])=>rs.map((t,i)=>[esc(d),t.expiry,fmt(t.nums[0],5),i+1<rs.length?signed(rs[i+1].nums[0]-t.nums[0],''):'—'])))
+  if(key==='etf')return '<p>Capital rotation compares largest inflows and outflows. A direct transfer between funds cannot be inferred.</p>'+grouped(['Date','Net USD','Largest inflow','Largest outflow'],rs=>{
+   const sorted=[...rs].sort((a,b)=>b.nums[0]-a.nums[0])
+   return [signed(sum(rs,x=>x[0]),''),sorted[0].nums[0]>0?esc(sorted[0].k):'—',sorted.at(-1).nums[0]<0?esc(sorted.at(-1).k):'—']
+  })+detail(['Net USD'],([a])=>[signed(a,'')])
+  const value=key==='liquidity'?x=>x[0]*x[1]:x=>x[0]
+  const label=key==='liquidity'?'USD millions':key==='gold'?'Tonnes':'Net tonnes'
+  return grouped(['Date','Series','Total · '+label],rs=>[rs.length,fmt(sum(rs,value))])+detail([label],x=>[fmt(value(x))])
+ }
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -2383,6 +2474,7 @@ function start(member){
   const fresh=()=>token===revision&&dlg.open
   const k=state.symbol,tf=state.tf
   main.innerHTML='<h1>'+tabs[page]+'</h1><p role="status">Reading closed candles…</p><div class="loading"></div><div class="loading"></div>'
+  if(page===25){references();return}
   if(page===24){await black(fresh);return}
   if(page===23){await activity();return}
   if(page===22){studyDesk();return}

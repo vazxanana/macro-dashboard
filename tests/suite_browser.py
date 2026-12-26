@@ -403,6 +403,33 @@ def check(browser, width, member):
     page.once('dialog',lambda dialog:dialog.accept())
     click('[data-act="removeKey:0"]')
     find('#devices').filter(has_text='No registered').wait_for()
+    tool(25)
+    for k,data,expected in [
+        ('earnings','ACME,2,1.8,100,103','3.00%'),
+        ('etf','East,-100\n2026-01-03,West,20','-80.00'),
+        ('gold','Gold,210','210.00'),
+        ('reserves','Bank,-40','-40.00'),
+        ('liquidity','Bank,100,1.1','110.00'),
+        ('futures','CL,2026-02-20,60\n2026-01-03,CL,2026-03-20,61.5','1.50'),
+        ('options','SPX,2026-02-20,6000,400,300','0.75'),
+        ('shanghai','AM,700,7,3100','10.35'),
+        ('breadth','A,100,110\n2026-01-03,B,100,105','2')]:
+        find('[name=sourceType]').select_option(k)
+        find('#dataset [name=source]').fill('Paper sample')
+        header=find('#fileHeader').inner_text()
+        find('#dataset textarea').fill(header+'\n2026-01-03,'+data)
+        click('#dataset button')
+        assert expected in find('#findings').inner_text(),(k,find('#findings').inner_text())
+    find('#dataset textarea').fill(header+'\n2026-02-30,A,100,110')
+    click('#dataset button')
+    assert 'Check row' in find('#findings').inner_text()
+    for i,word in enumerate(['earlier','later']):
+        find(f'[name=date{i}]').fill(f'2026-01-0{i+1}')
+        find(f'[name=text{i}]').fill('Unchanged. New wording '+word+'.')
+    click('#statements button')
+    assert 'Unchanged' not in find('#wording').inner_text()
+    assert 'New wording later' in find('#wording').inner_text()
+    fit()
     tool(24)
     find('#globe svg').wait_for()
     find('#asof').press('Home')

@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 283 of 302 tracked capabilities.
+Completed 284 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -126,7 +126,7 @@ Completed 283 of 302 tracked capabilities.
 - [x] Commodity inventories
 - [x] Economic divergence
 - [x] News impact scoring
-- [ ] Central bank statement comparisons
+- [x] Central bank statement comparisons
 - [x] Release revisions
 - [ ] Global liquidity
 - [ ] Options positioning
@@ -384,3 +384,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Study uses existing permission, per-member limits and free Cloudflare route. Offline fixtures exercised headline tone, learning, competing arguments, weekly aggregates, consent, goals removal and existing closed-candle evidence. Simulated microphone browser audit passed. Live model quality and service availability unverified.
 - Activity and local database tests cover owner-only flags and maintenance history for Circles and Community, registered passkey management, browser sign-out lock, sign-in notifications and permission differences observed at successful sign-ins. Up to 30 successful records per handle. No active device inventory or guarantee of capturing changes between logins.
 - Black replays closed watchlist bars, paper EMA variants and journal history on one clock. Globe shows financial centre proxies. Imported observed or forward paper ledger comparisons match by month, symbol and strategy. Desktop and mobile tests verified time limits, shadow controls and a known return gap. Full desk replay remains open.
+- Inputs compares pasted statement editions and accepts nine financial CSV schemas. Tested exact manual arithmetic for each on both viewports. External provider entries remain open until validated on the corresponding real data.
