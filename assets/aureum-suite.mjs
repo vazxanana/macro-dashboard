@@ -389,7 +389,7 @@ function start(member){
    if(!e)return
    const token=++revision
    activeEvent=e
-   main.scrollTop=0
+   const position=$('#reaction')?main.scrollTop:0
    main.innerHTML=`<div class="row"><h1 class="grow">War Room · event replay</h1>${button('page:9','All releases')}${button('retryEvent','Refresh prices')}</div><section class="hero"><span class="tag">${utc(e.at)} UTC · ${esc(e.country)}</span><h1>${esc(e.title)}</h1><p data-at="${e.at}">${countdown(e.at)}</p></section>${releaseTable([e])}<section><h2>Price reactions</h2><p>Each return starts from the last one-minute close before the release. Gaps, unfinished minutes and unavailable data stay blank. Coincidence does not establish a cause.</p><div id="reaction" role="status">Loading…</div></section>`
    const host=$('#reaction')
    if(e.at>Date.now()/1000){host.textContent='Waiting for the release. This view checks every minute while open.';return}
@@ -399,7 +399,7 @@ function start(member){
     const moves=eventMoves(history,e.at)
     return [marketBtn(sym),...Object.values(moves).map(v=>signed(v)),plot(history.map(c=>c.close),true)]
    }))
-   if(revision===token)host.innerHTML=table(['Instrument','1m','5m','15m','30m','60m','−10 to +60'],row)
+   if(revision===token){host.innerHTML=table(['Instrument','1m','5m','15m','30m','60m','−10 to +60'],row);main.scrollTop=position}
  }
  function network(names,data,tf){
    const nodes=names.map((k,i)=>({k,x:310+220*Math.sin(2*Math.PI*i/names.length),y:193-150*Math.cos(2*Math.PI*i/names.length)}))
@@ -1167,10 +1167,12 @@ function start(member){
    div.querySelector('button').onclick=async e=>{
     e.currentTarget.disabled=true
     const at=Math.ceil(n.when/60)*60
-    const url='/md/bars?sym='+state.symbol+'&tf=1m&from='+(at-120)+'&to='+Math.min(at+3660,Math.floor(Date.now()/1000))
+    const url='/md/bars?sym='+state.symbol+'&tf=1m&from='+(at-3660)+'&to='+Math.min(at+3660,Math.floor(Date.now()/1000))
     const c=bars((await feed(url))?.bars,60)
     const response=eventMoves(c,at)
-    div.innerHTML=`<p>${markets[state.symbol]} · from the last close at the next full minute (${utc(at)} UTC). These moves may have other causes. A blank means the window is incomplete.</p>${table(['1m','5m','15m','30m','60m'],[Object.values(response).map(m=>signed(m))])}`
+    const baseline=Array.from({length:12},(_,i)=>eventMoves(c,at-(i+1)*300)[5]).filter(Number.isFinite).map(Math.abs)
+    const score=baseline.length===12&&Number.isFinite(response[5])&&mean(baseline)>0?Math.abs(response[5])/mean(baseline):null
+    div.innerHTML=`<p>News impact · ${score===null?"Insufficient history":fmt(score)+"×"} · absolute five-minute move versus the mean absolute move over twelve preceding five-minute blocks.</p><p>${markets[state.symbol]} · from the last close at the next full minute (${utc(at)} UTC). These moves may have other causes. A blank means the window is incomplete.</p>${table(['1m','5m','15m','30m','60m'],[Object.values(response).map(m=>signed(m))])}`
    }
   })
  }
@@ -1749,6 +1751,35 @@ async function boot(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true})
 else boot()
 
+function journalProfiles(rows,risk){
+ const grouped=new Map()
+ for(const t of rows){
+   if(!grouped.has(t.strategy))grouped.set(t.strategy,[])
+   grouped.get(t.strategy).push(t)
+ }
+ const modal=(ts,key)=>{
+   const g=groups(ts,key,t=>t.r).sort((a,b)=>b.n-a.n)[0]
+   return esc(g.name)+' · '+g.n+'/'+ts.length
+ }
+ const profiles=[],retire=[]
+ for(const [name,ts] of grouped){
+   const average=a=>mean(a.map(t=>t.r))
+   const sample=ts.filter(t=>t.mood)
+   const later=ts.slice(-20),earlier=ts.slice(-40,-20)
+   const worst=drawdowns(ts,risk).dd
+   profiles.push([esc(name),modal(ts,t=>t.symbol),modal(ts,t=>t.utc.slice(11,13)+' UTC'),signed(average(ts),'R'),pct(worst),...['mae','mfe'].map(k=>sample.length?fmt(mean(sample.map(t=>t[k])))+'R':'—')])
+   const eligible=earlier.length===20
+   retire.push([esc(name),eligible?signed(average(earlier),'R'):'—',later.length===20?signed(average(later),'R'):'—',!eligible?'Need 40 closes':average(later)<0&&average(earlier)<0?'Review for retirement':average(later)<0?'Watch recent losses':'No flag'])
+ }
+ const heat=performance(rows,risk).months
+ const peak=Math.max(.01,...heat.map(t=>Math.abs(t.net)))
+ const cells=heat.map(t=>`<article style="background:color-mix(in srgb,var(--${t.net<0?'bad':'good'}) ${Math.round(50*Math.abs(t.net)/peak)}%,var(--ds-panel))"><small>${esc(t.date)}</small><b>${signed(t.net)}</b><small>${t.n} closes</small></article>`).join('')
+ return `<section><h2>Monthly heatmap</h2><p>Intensity scales to the largest absolute monthly return in this filter. Months may be partial. Missing months are omitted.</p><div class="tilegrid" id="heat">${cells}</div></section>
+ <section><h2>Strategy DNA</h2><p>Most frequent instrument and close hour, mean net return, drawdown from closes and average excursions from extended records.</p>${table(['Strategy','Instrument','Close hour','Mean','Close DD','MAE','MFE'],profiles)}
+ <h3>Retirement review</h3><p>Two consecutive blocks of 20 closes with negative average R trigger a review. This flag never changes a strategy.</p>${table(['Strategy','Prior 20','Last 20','Review'],retire)}</section>`
+}
+
+
 function report(rows,risk){
  const stats=performance(rows,risk)
  const tiles=(values,field)=>'<div class="tilegrid">'+values.map(t=>{
@@ -1757,7 +1788,7 @@ function report(rows,risk){
  }).join('')+'</div>'
  return `<section><h2>Strategy leaderboard</h2><p>Ranked by contribution to portfolio return in percentage points. Net and drawdown use each strategy on its own. Recent change compares the last ten trades with the ten before those in mean R. Profit factor requires losses.</p>
  ${table(['Strategy','Count','Contribution','Net','Close DD','Profit factor','Recent change'],stats.ranks.map(t=>[esc(t.name),t.n,signed(t.contribution,' pp'),signed(t.net),pct(t.dd),fmt(t.pf),signed(t.recent,'R')]))}</section>
- <section><h2>Monthly returns</h2><p>Only submitted trades. Months may be partial. Empty periods are omitted.</p>${tiles(stats.months,'net')}</section>
+ ${journalProfiles(rows,risk)}
  <section><details><summary>Drawdown calendar · deepest close below the prior peak each UTC day</summary>${tiles(stats.days,'dd')}</details>
  <details><summary>Consistency calendar · percentage of trades following the plan</summary>${tiles(stats.days,'ok')}</details></section>
  <section><h2>Paper evaluation</h2><p>First limit or target reached on filtered closes. Daily losses are relative to the UTC day’s start, total loss and target to the initial balance. A count breach occurs on the first excess trade. Intratrade losses are unknown.</p>

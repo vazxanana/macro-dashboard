@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 216 of 302 tracked capabilities.
+Completed 223 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -114,7 +114,7 @@ Completed 216 of 302 tracked capabilities.
 - [ ] Why markets moved
 - [x] Bull and bear scenarios
 - [x] Economic event replay
-- [ ] War Room
+- [x] War Room
 - [x] Global asset matrix
 - [x] Yield curves
 - [x] Central bank tracker
@@ -125,7 +125,7 @@ Completed 216 of 302 tracked capabilities.
 - [x] Credit spreads
 - [x] Commodity inventories
 - [ ] Economic divergence
-- [ ] News impact scoring
+- [x] News impact scoring
 - [ ] Central bank statement comparisons
 - [ ] Release revisions
 - [ ] Global liquidity
@@ -184,7 +184,7 @@ Completed 216 of 302 tracked capabilities.
 
 - [ ] X and Y performance
 - [ ] Live versus backtest
-- [ ] Monthly heatmap
+- [x] Monthly heatmap
 - [x] Drawdown recovery
 - [x] Strategy attribution
 - [x] Exposure by instrument
@@ -192,7 +192,7 @@ Completed 216 of 302 tracked capabilities.
 - [x] Losing streaks
 - [x] Strategy health
 - [x] Leaderboard
-- [ ] Strategy DNA
+- [x] Strategy DNA
 - [x] Portfolio optimiser
 - [x] Drawdown simulator
 - [x] Degradation warnings
@@ -204,7 +204,7 @@ Completed 216 of 302 tracked capabilities.
 - [x] Visual strategy builder
 - [ ] Strategy genetics
 - [x] Strategy fingerprints
-- [ ] Retirement review
+- [x] Retirement review
 - [x] Walk-forward lab
 - [ ] Untouched holdout protection
 - [x] Parameter stability
@@ -216,7 +216,7 @@ Completed 216 of 302 tracked capabilities.
 
 ## Journal and psychology
 
-- [ ] Trader DNA
+- [x] Trader DNA
 - [x] Best hours
 - [x] Strongest instruments
 - [x] Emotional patterns
@@ -274,7 +274,7 @@ Completed 216 of 302 tracked capabilities.
 
 - [x] Page-aware Saturn
 - [ ] Voice conversation
-- [ ] Spoken morning brief
+- [x] Spoken morning brief
 - [x] Research notebook with sources
 - [x] Chart interpretation
 - [x] Economic translator
@@ -365,3 +365,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - The launcher expands on hover or context-menu input. Opt-in alerts and the favicon check the current symbol and upcoming events every two minutes while the page is visible. Search covers suite tools, markets, lessons, local notes, and loaded events and trades. Pinned tabs reopen tools with saved preferences, without saving sensitive form contents.
 - Paper fills show quote spreads, slippage, latency, capacity, FX legs, stop budgets and signed exposure correlations. This is a local import, with no streaming broker quotes. Journal Wrapped is a downloadable monthly or annual text summary of supplied closes. Existing X Charts picture export and historical practice challenge were checked using their offline tests.
 - Desktop owner and mobile viewer tested drawing on a chart, timeline, PNG export and consent-gated local plans with ten later closed bars, Brier scoring and before/after SVG chart captures. Whiteboard sharing uses existing Studio screen sharing.
+- Tested two negative blocks of 20 closes, journal profiles, heatmap intensity, three-market event replay, headline reaction versus twelve previous windows and local briefing start and cancellation (simulated device voice).
