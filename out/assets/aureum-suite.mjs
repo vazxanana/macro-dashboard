@@ -26,6 +26,12 @@ function start(member){
  document.body.append(host)
  const root=host.attachShadow({mode:'open'})
  root.innerHTML=`<link rel="stylesheet" href="/assets/aureum-suite.css">
+ <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+  <filter id="orbitRefraction" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+   <feTurbulence type="fractalNoise" baseFrequency=".006 .013" numOctaves="2" seed="4" result="surface"/>
+   <feDisplacementMap in="SourceGraphic" in2="surface" scale="24" xChannelSelector="R" yChannelSelector="B"/>
+  </filter>
+ </defs></svg>
  <button id="pill" aria-haspopup="dialog" aria-label="Open Aureum command centre"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="16" cy="16" r="9"/><ellipse cx="16" cy="16" rx="16" ry="4" transform="rotate(-25 16 16)"/></svg><span>Desk</span><small>Ctrl K</small></button>
  <dialog aria-label="Aureum command centre"><header><b>Aureum Desk</b><time></time><small id="timerNote" role="status" hidden>Focus complete</small><button data-act="mini" aria-label="Mini terminal" title="Mini terminal">⌁</button><button id="timer" data-act="unfocus" hidden></button><button data-act="privacy" aria-label="Privacy mask" title="Privacy mask">◉</button><input type="search" placeholder="Find a market or tool" aria-label="Search tools and markets"><button aria-label="Close" data-act="close">✕</button></header><nav aria-label="Desk tools"></nav><main></main><footer id="dock" hidden></footer></dialog>
  <dialog id="mask" aria-label="Privacy mask"><article><h1>Desk hidden</h1><p>This screen shield is for privacy. It does not sign you out or lock your account.</p><button data-act="reveal">Reveal desk</button></article></dialog>

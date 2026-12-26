@@ -207,3 +207,17 @@ input[type=range]{padding:0;accent-color:var(--accent)}
 @media(max-width:740px){#island{bottom:calc(115px + env(safe-area-inset-bottom))}header{gap:5px}header button{font-size:12px;padding:6px 7px}#related{top:48px}}
 @media(prefers-reduced-motion:no-preference){#island:not([hidden]){animation:peek .24s ease-out}@keyframes peek{from{opacity:0;transform:translate(-50%,12px) scale(.95)}}}
 #pad{display:block;touch-action:none;width:100%;aspect-ratio:1440/780;cursor:crosshair;border-radius:12px}.agree{display:flex;align-items:center;gap:10px;max-width:600px}.agree input{flex:none;width:20px;height:20px}
+
+/* Confine the refraction to decorative artwork, outside chart and text layers. */
+:host-context([data-desk-skin="glass"]) .hero,
+:host([tinted]:not([strong])) .hero{position:relative;isolation:isolate;overflow:hidden}
+:host-context([data-desk-skin="glass"]) .hero::before,
+:host([tinted]:not([strong])) .hero::before{
+ content:"";position:absolute;pointer-events:none;z-index:-1;inset:0;
+ background:linear-gradient(104deg,transparent 57%,#e4efff18 69%,#e4efff46 70%,transparent 70.4%),url(/assets/profile-orbit.svg) 64% center/cover;
+ mask-image:linear-gradient(90deg,transparent 48%,black 76%);
+ filter:url("#orbitRefraction")
+}
+:host([strong]) .hero::before{display:none!important}
+@media(forced-colors:active){.hero::before{display:none}}
+

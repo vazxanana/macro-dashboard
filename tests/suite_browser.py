@@ -71,6 +71,11 @@ def check(browser, width, member):
     click('#pill')
     find('#calendarBox [data-at], #calendarBox h2').wait_for()
     fit()
+    lens="el=>getComputedStyle(el,'::before').filter"
+    assert find('.hero').evaluate(lens)=='none'
+    page.evaluate("document.documentElement.dataset.deskSkin='glass'")
+    assert 'orbitRefraction' in find('.hero').evaluate(lens)
+    page.evaluate("document.documentElement.dataset.deskSkin='dark'")
     assert ('cdata/obsidian/home.json' in requests)==(member['role']=='owner')
     if member['role']=='owner':
         xy=find('#xy').inner_text()
