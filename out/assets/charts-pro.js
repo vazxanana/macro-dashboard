@@ -2171,6 +2171,7 @@
     { k: 'pop', tb: '#cp-b-pop', tbLabel: 'Open the chart in a window of its own', run: tapBar('#cp-b-pop') },
     { k: 'focus', tb: '#cp-b-focus', tbLabel: 'Chart only: hide the bars', run: tapBar('#cp-b-focus') },
     { k: 'fs', tb: '#cp-b-fs', tbLabel: 'Full screen', run: tapBar('#cp-b-fs') },
+    { k: 'updates', tab: () => 'Update centre', phone: 'Update centre', run: () => { closePop(); document.getElementById('pl-open')?.click(); } },
     { k: 'keys', tb: '#cp-b-help', tbLabel: 'Keys and tips', run: tapBar('#cp-b-help') },
     { k: 'log', kind: 'check', phone: 'Logarithmic price scale', on: () => S.log, change: () => $('#cp-b-log').click() },
     { k: 'say', kind: 'check', phone: 'Read the price aloud each minute (screen reader)', tb: '#cp-b-help', tbLabel: 'Read the price aloud each minute (screen reader)', on: () => !!S.say,

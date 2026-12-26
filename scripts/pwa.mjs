@@ -91,7 +91,7 @@ const walk = (d) => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }
 // Hash of what the site serves. Data files (research/edge/*.json, veteran/*) are left out: their timestamps change every build.
 export function siteVersion(out, swSource) {
   const rel = (f) => path.relative(out, f).split(path.sep).join('/');
-  const files = walk(out).filter((f) => { const r = rel(f); return r !== 'sw.js' && (/\.html$/.test(r) || /^(assets|icons)\//.test(r) || /^(app\.webmanifest|manifest\.json|apple-touch-icon\.png)$/.test(r)); }).sort();
+  const files = walk(out).filter((f) => { const r = rel(f); return r !== 'sw.js' && (/\.html$/.test(r) || /^(assets|icons)\//.test(r) || /^(app\.webmanifest|pro\.webmanifest|manifest\.json|apple-touch-icon\.png)$/.test(r)); }).sort();
   const h = crypto.createHash('sha256').update(swSource);
   for (const f of files) h.update(rel(f) + '\0').update(fs.readFileSync(f)).update('\0');
   return h.digest('hex').slice(0, 12);
@@ -103,9 +103,32 @@ export function buildWorker(swSource, version, kill) {
   return swSource.replace(a, `const VERSION = '${version}';`).replace(b, `const KILL = ${kill ? 'true' : 'false'};`);
 }
 
-// stamp out/sw.js only (build.sh runs this after charts-app.mjs, so the version hashes the charts.html it writes)
+// Only private app pages receive the build stamp and launch experience.
+function privatePages(out, fn) {
+  for (const file of walk(out)) {
+    const rel = path.relative(out, file);
+    if (!file.endsWith('.html') || rel.split(path.sep)[0] === 'welcome' || NO_APP.test(rel)) continue;
+    const html = fs.readFileSync(file, 'utf8');
+    const next = fn(html, rel);
+    if (next !== html) fs.writeFileSync(file, next);
+  }
+}
+
 export function stampOnly(out, env = process.env) {
-  out = path.resolve(out); const src = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), kill = env.MX_SW_KILL === '1', version = siteVersion(out, src);
+  // Reset the embedded build number before hashing, including on repeated builds.
+  out = path.resolve(out);
+  privatePages(out, (html, rel) => {
+    if (!html.includes('/assets/pwa.js')) return html;
+    if (html.includes('data-polaris-build=')) return html.replace(/data-polaris-build="[^"]*"/, 'data-polaris-build=""');
+    const charts = rel === 'charts-pro.html';
+    const name = charts ? 'X Charts' : 'Aureum Desk';
+    const mark = charts ? 'x-charts-silver' : 'aureum-gold';
+    const launch = '<div id="pl-launch" class="pl-sky" aria-hidden="true" hidden><div class="pl-orbit"><img alt="" width="92" height="92" src="/assets/polaris/'+mark+'.svg"></div><strong>'+name+'</strong><span></span></div>';
+    return html.replace(/<\/head>/i, '<link rel="stylesheet" href="/assets/polaris-centre.css"><script defer data-polaris-build="" src="/assets/polaris-centre.js"></script></head>')
+      .replace(/<body\b[^>]*>/i, body => body + launch + '<script>(function(){try{var k="pl-launch-'+mark+'";if(self===top&&!sessionStorage.getItem(k)){var l=document.getElementById("pl-launch");l.hidden=false;setTimeout(function(){l.hidden=true},1800);sessionStorage.setItem(k,"1")}}catch(e){}})()</script>');
+  });
+  const src = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), kill = env.MX_SW_KILL === '1', version = siteVersion(out, src);
+  privatePages(out, html => html.replace('data-polaris-build=""', 'data-polaris-build="'+version+'"'));
   fs.writeFileSync(path.join(out, 'sw.js'), buildWorker(src, version, kill)); return { version, kill };
 }
 export function run(out, env = process.env) {

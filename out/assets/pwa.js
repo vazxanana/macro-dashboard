@@ -16,7 +16,8 @@
   }
   var had = !!sw.controller, updated = false, hiddenAt = 0, checked = Date.now(), reg = null;
   // A new worker takes over as soon as it is installed (skipWaiting + clients.claim in sw.js); pages are never cached, so the
-  // next page load is the new deploy. An open page keeps running; it reloads only at a quiet moment: back after 10+ minutes away
+  // The centre lets people choose when to reload. On pages without it, the old fallback still applies.
+  // An open page keeps running; it reloads only at a quiet moment: back after 10+ minutes away
   // with nothing in hand (an installed app can stay open for days). In hand = a dialog that blocks the page (ChronosTrade's
   // first-steps card is a dialog too, but it blocks nothing and stays up until dismissed: it must not hold the update back for
   // good), the cursor in a field, or text typed into a box and not sent yet. A skipped reload is tried again at the next return.
@@ -32,7 +33,7 @@
   function check() { if (reg && Date.now() - checked > 15 * 60e3) { checked = Date.now(); reg.update().catch(function () {}); } }
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
-    if (updated && hiddenAt && Date.now() - hiddenAt > 10 * 60e3 && !busy()) { location.reload(); return; }
+    if (!document.getElementById?.("pl-open") && updated && hiddenAt && Date.now() - hiddenAt > 10 * 60e3 && !busy()) { location.reload(); return; }
     check();
   });
   setInterval(function () { if (document.visibilityState === 'visible') check(); }, 30 * 60e3);

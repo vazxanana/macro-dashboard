@@ -259,6 +259,8 @@
       if (account && ['owner', 'fred'].includes(account.u)) result.push({ label: 'Write an email', detail: path === '/email' ? 'Current page' : 'Page', terms: 'email mail send message write contact', href: new URL('/email', location.href).href, id: 'email' });   // api/email.js decides again
       result.push({ label: 'Toolbox', detail: path === '/toolbox' ? 'Current page' : 'Page', terms: 'calculator position size lots pip margin risk reward drawdown kelly prop challenge sessions clock', href: new URL('/toolbox', location.href).href, id: 'toolbox' });
       if (!seen.has(new URL('/studio', location.href).href) && !(account && account.role === 'public')) result.push({ label: 'Studio', detail: path === '/studio' ? 'Current page' : 'Page', terms: 'go live session class lecture screen share record recording library students', href: new URL('/studio', location.href).href, id: 'studio' });
+      const updates = document.getElementById('pl-open');
+      if (updates) result.push({label:'Update centre',detail:'App',terms:'version release update polaris',target:updates});
       const action = pageActions[path], target = action && document.querySelector(action[0]);
       if (available(target, true)) result.push({ label: action[1], detail:'On this page', terms: action[2], target });
       return result;
@@ -286,7 +288,7 @@
           if (!options().some(o => item.href ? o.href === item.href : o.target === item.target)) {
             e.preventDefault(); render(); query.focus(); return;
           }
-          if (item.target) { restore = false; dialog.close(); item.target.focus(); }
+          if (item.target) { restore = false; dialog.close(); item.target.focus(); if (item.target.id === "pl-open") item.target.click(); }
         });
         if (storageKey && item.id) {
           const pin = document.createElement('button');
