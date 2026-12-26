@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 226 of 302 tracked capabilities.
+Completed 230 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -108,7 +108,7 @@ Completed 226 of 302 tracked capabilities.
 - [x] Session statistics
 - [x] Month weekday and hour seasonality
 - [x] Historical pattern matching
-- [ ] Market breadth
+- [x] Market breadth
 - [x] COT positioning
 - [x] Economic surprises
 - [ ] Why markets moved
@@ -124,7 +124,7 @@ Completed 226 of 302 tracked capabilities.
 - [ ] ETF flows
 - [x] Credit spreads
 - [x] Commodity inventories
-- [ ] Economic divergence
+- [x] Economic divergence
 - [x] News impact scoring
 - [ ] Central bank statement comparisons
 - [ ] Release revisions
@@ -163,7 +163,7 @@ Completed 226 of 302 tracked capabilities.
 - [x] Gap statistics
 - [x] Opening range explorer
 - [ ] Technology rotation
-- [ ] Volatility term structure
+- [x] Volatility term structure
 
 ## Charts and replay
 
@@ -254,7 +254,7 @@ Completed 226 of 302 tracked capabilities.
 - [x] Portfolio shocks
 - [x] Margin calculator
 - [x] Spread monitor
-- [ ] Risk calendar
+- [x] Risk calendar
 - [x] Drawdown calendar
 - [x] Recovery calculator
 - [x] Trade dependency
@@ -367,3 +367,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Desktop owner and mobile viewer tested drawing on a chart, timeline, PNG export and consent-gated local plans with ten later closed bars, Brier scoring and before/after SVG chart captures. Whiteboard sharing uses existing Studio screen sharing.
 - Tested two negative blocks of 20 closes, journal profiles, heatmap intensity, three-market event replay, headline reaction versus twelve previous windows and local briefing start and cancellation (simulated device voice).
 - Paper account overview tested on both viewports with statement balances, signed linear units and prior floating P&L. Confirmed invalid alias rejection, daily P&L, cash checks and clearing.
+- Radar uses aligned watchlist bars. Pulse merges overlapping 15-minute event buffers. Macro compares common-date US and euro area two-year yields and one- versus three-month volatility. Checked on owner desktop and viewer mobile.

@@ -380,7 +380,7 @@ function start(member){
    const inflation=schedule.filter(e=>/CPI|inflation|consumer price/i.test(e.title))
    main.innerHTML=`<div class="row"><h1 class="grow">Pulse</h1>${button('refresh','Refresh')}</div><p>Calendar and news from the desk · checked ${utc(now)} UTC. Select a release to compare market moves.</p>
     <section><h2>High-impact events</h2>${next.length?eventList(next):'<p>'+(Array.isArray(cal?.cal)?'No upcoming releases in the current window.':'Calendar unavailable.')+'</p>'}</section>
-    <section><h2>Recent surprises</h2><p>Only matching units are compared. Percentage differences are percentage points. Figures reflect the current feed, including revisions.</p>${releaseTable(past)}</section>
+    ${eventRisk(now)}<section><h2>Recent surprises</h2><p>Only matching units are compared. Percentage differences are percentage points. Figures reflect the current feed, including revisions.</p>${releaseTable(past)}</section>
     <section><h2>Headlines · past 36 hours</h2>${recent.map(n=>`<a class="headline" href="${esc(n.link)}" target="_blank" rel="noopener noreferrer"><small>${utc(n.when)} UTC · ${esc(n.src||'Source')}</small><b>${esc(n.title)} ↗</b></a>`).join('')||'<p>'+(news?.markets?'No recent headlines.':'News unavailable.')+'</p>'}</section>
     <section><h2>Central bank events</h2>${releaseTable(banks)}</section><section><h2>Inflation releases</h2><p>Compare only matching periods and definitions.</p>${releaseTable(inflation)}</section>${calendarExplanation()}`
    explain();newsButtons(recent)
@@ -696,6 +696,38 @@ function start(member){
    if(match||typeof alias==='string'){e.preventDefault();search.value=markets[match||alias];search.oninput()}
  })
 
+ function spreads(fred){
+  function compare(title,a,b,scale,unit,labels){
+   const other=new Map(fred(b))
+   const history=fred(a).filter(([d])=>other.has(d)).slice(-90).map(([d,v])=>[d,v,other.get(d),(v-other.get(d))*scale])
+   if(!history.length)return `<section><h2>${title}</h2><p>No common dates for ${a} and ${b}.</p></section>`
+   const [date,x,y,v]=history.at(-1)
+   return `<section><h2>${title}</h2><small>${date} · ${history.length} aligned observations</small>
+   ${metrics([[a,fmt(x)],[b,fmt(y)],['Difference',signed(v,unit)]])}
+   ${plot(history.map(r=>r[3]))}<p>${v===0?'Equal levels':labels[v>0?0:1]}. Spread is ${a} minus ${b}.</p></section>`
+  }
+  return '<div class="grid">'+compare('Volatility term structure','VXVCLS','VIXCLS',1,' points',['Three-month volatility above one-month','Three-month volatility below one-month'])+compare('Economic divergence · two-year yields','DGS2','ECB2Y',100,' bp',['US yield above euro area','Euro area yield above US'])+'</div>'
+ }
+ function breadth(ranked,data,tf,watch){
+   const aligned=groups(ranked,r=>r.last.time,r=>r.change).sort((a,b)=>b.n-a.n||b.name-a.name)[0]
+   if(!aligned)return '<section><h2>Market breadth</h2><p>Choose instruments with price history.</p></section>'
+   const batch=ranked.filter(r=>r.last.time===aligned.name)
+   const n=batch.length
+   const above=batch.filter(r=>r.last.close>mean(data[r.sym].slice(-20).map(t=>t.close))).length
+   return `<section id="breadth"><h2>Market breadth · watchlist</h2><p>${n} of ${watch.length} selected instruments on the most common final ${tf} bar, starting ${utc(aligned.name)} UTC. Includes all filter results and excludes unmatched timestamps.</p>
+    ${metrics([['Advanced',batch.filter(r=>r.change>0).length],['Declined',batch.filter(r=>r.change<0).length],['Flat',batch.filter(r=>r.change===0).length],['Above 20-bar mean',pct(100*above/n)],['Equal-weight move',signed(aligned.avg)]])}
+    <p>${batch.map(r=>markets[r.sym]).join(' · ')}</p></section>`
+ }
+ function eventRisk(now){
+   const windows=[]
+   for(const e of schedule.filter(e=>important(e)&&e.at+900>=now&&e.at<now+7*86400)){
+    const last=windows.at(-1)
+    if(last&&last.end>=e.at-900){last.end=e.at+900;last.events.push(e)}
+    else windows.push({start:e.at-900,end:e.at+900,events:[e]})
+   }
+   return `<section id="eventRisk"><h2>Risk calendar · next seven days</h2><p>High-impact releases with 15 minutes on either side, overlapping windows combined. Calendar coverage may be partial.</p>${windows.length?table(['Start UTC','End UTC','Releases','Status'],windows.map(w=>[utc(w.start),utc(w.end),w.events.map(e=>esc(e.country)+' · '+esc(e.title)).join('<br>'),w.start<=now?'In window':w.events.length>1?'Cluster':'Upcoming'])):'<p>No high-impact windows available.</p>'}</section>`
+ }
+
  async function macro(fresh){
    const [cache,cot,us,inventory,hard]=await Promise.all(['cache','cot','us-economy','inventories','hard-data'].map(k=>feed('/cdata/macro/'+k+'.json')))
    if(!fresh())return
@@ -714,7 +746,7 @@ function start(member){
    }
    main.innerHTML=`<div class="row"><h1 class="grow">Macro monitor</h1>${button('refresh','Refresh')}</div>
     <p>Desk snapshots · dates can differ by series. Data may be revised or delayed. Missing readings are left blank.</p>
-    ${ratesBlock(hard)}<section><h2>US Treasury yield curve</h2>
+    ${spreads(fred)}${ratesBlock(hard)}<section><h2>US Treasury yield curve</h2>
     ${Array.isArray(curve?.t)&&curve.now?.y?table(['Maturity',...['now','m1','y1'].map(key=>esc(curve[key]?.date||'—')),'One month · bp'],curve.t.map((name,i)=>{
       const values=['now','m1','y1'].map(key=>curve[key]?.y?.[i])
       return [esc(name),...values.map(pct),values.slice(0,2).every(Number.isFinite)?signed((values[0]-values[1])*100,''):'—']
@@ -1592,6 +1624,7 @@ function start(member){
     `<h1>Radar</h1><section><h2>Watchlist</h2><div class="row">${Object.keys(markets).map(sym=>`<button data-act="watch:${sym}" aria-pressed="${watch.includes(sym)}">${markets[sym]}</button>`).join('')}</div>
     ${form('scan',choice('tf','Interval',stepsLabels,tf)+choice('filter','Condition',{any:'All instruments',z:'Absolute z ≥',rsi:'RSI ≤',Uptrend:'Uptrend',Downtrend:'Downtrend',Range:'Range'},state.filter)+number('threshold','Threshold',state.threshold,0,100,.1)+choice('rank','Rank by',{vol:'Volatility',change:'Absolute move',z:'Absolute z'},state.rank),'Scan')}</section>`
    main.innerHTML=header+`<section><div class="row"><h2 class="grow">${page===0?'Market pulse':rows.length+' matches'}</h2>${button('refresh','Refresh')}${button(page===0?'page:1':'page:3',page===0?'Edit watchlist':'Relationships')}</div>${list}<p>${watch.filter(s=>!measure(data[s])).map(s=>markets[s]+' unavailable. ').join('')}Last close vs previous close. Volatility and z use 49 prior returns. ¹Simple 14-bar RSI on percentage moves. Trend compares the 12/48 average spread with volatility. Values refresh on request.</p></section>`
+   if(page===1)main.insertAdjacentHTML("beforeend",breadth(ranked,data,tf,watch))
    if(page===0){main.insertAdjacentHTML('beforeend','<div id="calendarBox"></div>');dashboard();overviewFeeds(fresh);speakBrief(ranked)}
    clock()
    return

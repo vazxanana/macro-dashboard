@@ -36,7 +36,7 @@ def intercept(route, member, requests):
     if path == 'cdata/macro/market-news.json':
         return route.fulfill(json={'markets':{'xau':[dict(at=NOW-12000,title='Fixture',link='https://desk.test/fixture')]}})
     if path == 'cdata/macro/cache.json':
-        return route.fulfill(json={'cal':[dict(at=NOW-12000,country='USD',impact='High',actual='2.5%',forecast='2%',title='CPI')]})
+        return route.fulfill(json={'fred':{name:[['2026-01-02',v],['2026-01-03',v+0.1]] for name,v in [('DGS2',4),('ECB2Y',2),('VXVCLS',20),('VIXCLS',18)]},'cal':[dict(at=NOW-12000,country='USD',impact='High',actual='2.5%',forecast='2%',title='CPI'),*[dict(at=NOW+i,country='USD',impact='High',title='Jobs') for i in (7200,7500)]]})
     if path == 'cdata/macro/us-economy.json':
         return route.fulfill(path=str(OUT.parent / 'tests/fixtures/us-economy.json'),content_type='application/json')
     return route.fulfill(json={'ok':False})
@@ -75,6 +75,7 @@ def check(browser, width, member):
     assert page.evaluate('window.brief') is None
     find('#scan select[name=filter]').select_option('z')
     click('#scan button')
+    assert 'Above 20-bar mean' in find('#breadth').inner_text()
     tool(3)
     find('#strength article').wait_for()
     assert find('.network').locator('line').count()>0
@@ -108,6 +109,7 @@ def check(browser, width, member):
     tool(9)
     find('[data-act="event:0"]').wait_for()
     assert '0.500 pp' in find('main').inner_text()
+    assert 'Cluster' in find('#eventRisk').inner_text()
     click('[data-act="impact:0"]')
     page.get_by_text('News impact ·').wait_for()
     assert '×' in page.get_by_text('News impact ·').inner_text()
@@ -137,6 +139,8 @@ def check(browser, width, member):
     tool(11)
     find('main table').wait_for()
     assert '4.31%' in find('main').inner_text()
+    assert '200.00 bp' in find('main').inner_text()
+    assert '2.00 points' in find('main').inner_text()
     tool(12)
     click('[data-act="lesson:0"]')
     click('[data-act="answer:0"]')
