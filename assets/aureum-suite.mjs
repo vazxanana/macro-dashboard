@@ -27,7 +27,7 @@ function start(member){
  const root=host.attachShadow({mode:'open'})
  root.innerHTML=`<link rel="stylesheet" href="/assets/aureum-suite.css">
  <button id="pill" aria-haspopup="dialog" aria-label="Open Aureum command centre"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="16" cy="16" r="9"/><ellipse cx="16" cy="16" rx="16" ry="4" transform="rotate(-25 16 16)"/></svg><span>Desk</span><small>Ctrl K</small></button>
- <dialog aria-label="Aureum command centre"><header><b>Aureum Desk</b><time></time><button id="timer" data-act="unfocus" hidden></button><button data-act="privacy" aria-label="Privacy mask" title="Privacy mask">◉</button><input type="search" placeholder="Find a market or tool" aria-label="Search tools and markets"><button aria-label="Close" data-act="close">✕</button></header><nav aria-label="Desk tools"></nav><main></main><footer id="dock" hidden></footer></dialog>
+ <dialog aria-label="Aureum command centre"><header><b>Aureum Desk</b><time></time><button data-act="mini" aria-label="Mini terminal" title="Mini terminal">⌁</button><button id="timer" data-act="unfocus" hidden></button><button data-act="privacy" aria-label="Privacy mask" title="Privacy mask">◉</button><input type="search" placeholder="Find a market or tool" aria-label="Search tools and markets"><button aria-label="Close" data-act="close">✕</button></header><nav aria-label="Desk tools"></nav><main></main><footer id="dock" hidden></footer></dialog>
  <dialog id="mask" aria-label="Privacy mask"><article><h1>Desk hidden</h1><p>This screen shield is for privacy. It does not sign you out or lock your account.</p><button data-act="reveal">Reveal desk</button></article></dialog>
  <dialog id="guide" aria-label="Feature tour"><article></article><button data-act="skip">Skip tour</button></dialog>`
  const $=s=>root.querySelector(s),main=$('main'),dlg=$('dialog'),search=$('input'),pill=$('#pill')
@@ -97,7 +97,7 @@ function start(member){
  const historyKey=key+':history'
  let recentTabs=[]
  try{recentTabs=cleanIds(JSON.parse(sessionStorage.getItem(historyKey)))}catch{}
- const snapshotFields=['order','hidden','favourites','start','symbol','watch','tf','rank','group','filter','threshold','skin','compact','mono','scale','palette','accent','pin','reduce','contrast','glass','colour','auto','day','night','session','wallpaperMode']
+ const snapshotFields=['mode','home','order','hidden','favourites','start','symbol','watch','tf','rank','group','filter','threshold','skin','compact','mono','scale','palette','accent','pin','reduce','contrast','glass','colour','auto','day','night','session','wallpaperMode']
  const settings=()=>Object.fromEntries(snapshotFields.map(k=>[k,state[k]]))
  const saveHistory=i=>{
   recentTabs=[i,...recentTabs.filter(n=>n!==i)].slice(0,8)
@@ -199,6 +199,10 @@ function start(member){
   const i=Number(k),ids=order()
   const toggle=(a,x)=>a.includes(x)?a.filter(y=>x!==y):[...a,x]
   switch(action){
+   case 'resetHome':state.home={...state.home,[day()]:layoutKeys};state.mode={...state.mode,[day()]:'custom'};break
+   case 'mini':drawMini(k||state.symbol);return
+   case 'ambient':ambientMode(!ambient);return
+   case 'dismiss':mini.hidden=true;return
    case 'star':state.favourites=toggle(cleanIds(state.favourites),i);break
    case 'hide':if(i!==8)state.hidden=toggle(cleanIds(state.hidden),i);break
    case 'move':{const n=ids.indexOf(i);if(n<1)return;ids.splice(n,1);ids.splice(n-1,0,i);state.order=ids;break}
@@ -250,6 +254,7 @@ function start(member){
  function navigate(i){
   if($('#ledger'))journalText=$('#ledger').value
   search.value=''
+  if(i!==0)ambientMode(false)
   page=i
   saveHistory(i)
   navBar()
@@ -453,6 +458,176 @@ function start(member){
    }
  }
 
+ const day=()=>new Date().getDay()
+ const layoutKeys=['welcome','session','quotes','calendar']
+ const modes={scalp:['15m',['quotes','session','calendar','welcome']],intraday:['1h',['session','calendar','quotes','welcome']],swing:['1d',['calendar','quotes','welcome','session']],research:['4h',layoutKeys]}
+ let ambient=false,dragKey=null,miniToken=0
+ function currentLayout(){
+   const list=state.home?.[day()]||layoutKeys
+   return Array.isArray(list)&&list.length===4&&layoutKeys.every(k=>list.includes(k))?list:layoutKeys
+ }
+ function reorder(from,to){
+   const list=currentLayout().slice()
+   if(!list.includes(from)||!list.includes(to))return
+   list.splice(list.indexOf(from),1)
+   list.splice(currentLayout().indexOf(to),0,from)
+   state.home={...state.home,[day()]:list}
+   save()
+   list.forEach(id=>$('#widgets').append($('[data-widget='+id+']')))
+ }
+ function dashboard(){
+   const sections=[...main.children]
+   const panel=document.createElement('div')
+   panel.id='widgets'
+   const row=document.createElement('div')
+   row.id='workspace-tools'
+   row.className='row'
+   row.innerHTML=`<small class="grow">${new Date().toLocaleDateString('en-GB',{weekday:'long'})} layout · drag handles to reorder</small>
+    ${choice('mode','Mode',{custom:'Personal',scalp:'Scalping',intraday:'Intraday',swing:'Swing',research:'Research'},state.mode?.[day()]||'custom')}
+    ${button('ambient','Ambient')}${button('mini','Mini terminal')}${button('resetHome','Reset')}`
+   main.append(row,panel)
+   const content={welcome:[sections[0]],session:sections.slice(1,3),quotes:[sections[3]],calendar:[sections[4]]}
+   for(const key of currentLayout()){
+    const widget=document.createElement('div')
+    widget.dataset.widget=key
+    widget.innerHTML=`<button class="handle" draggable="true" aria-label="Move ${key} widget" title="Drag, or press up and down">⠿</button>`
+    widget.append(...content[key])
+    panel.append(widget)
+    const h=widget.firstChild
+    h.ondragstart=e=>{dragKey=key;e.dataTransfer.setData('text/plain',key)}
+    h.ondragend=()=>{dragKey=null}
+    h.onkeydown=e=>{
+     if(!['ArrowDown','ArrowUp'].includes(e.key))return
+     e.preventDefault()
+     const a=currentLayout()
+     reorder(key,a[a.indexOf(key)+(e.key==='ArrowDown'?1:-1)])
+     h.focus()
+    }
+    h.onclick=()=>{const list=currentLayout();reorder(key,list[(list.indexOf(key)+1)%4])}
+    widget.ondragover=e=>{if(dragKey)e.preventDefault()}
+    widget.ondrop=e=>{e.preventDefault();reorder(dragKey,key);dragKey=null}
+   }
+   row.querySelector('select').onchange=e=>{
+    const mode=e.target.value
+    if(!Object.hasOwn(modes,mode))return
+    state.tf=modes[mode][0]
+    state.home={...state.home,[day()]:modes[mode][1]}
+    state.mode={...state.mode,[day()]:mode}
+    save();render()
+   }
+   const restore=main.querySelector('[data-act=ambient]')
+   restore.textContent=ambient?'Exit ambient':'Ambient'
+   if(ambient)main.scrollTop=0
+ }
+ function ambientMode(value){
+   ambient=value
+   host.toggleAttribute('ambient',ambient)
+   const b=$('[data-act=ambient]')
+   if(b)b.textContent=ambient?'Exit ambient':'Ambient'
+ }
+ setInterval(()=>{if(ambient&&dlg.open&&!document.hidden&&page===0&&!search.value)render()},120000)
+ dlg.addEventListener('cancel',e=>{if(ambient){e.preventDefault();ambientMode(false)}})
+ dlg.addEventListener('close',()=>ambientMode(false))
+ const mini=document.createElement('aside')
+ mini.id='mini';mini.hidden=true
+ dlg.append(mini)
+ async function drawMini(symbol=state.symbol){
+   const token=++miniToken
+   mini.hidden=false
+   mini.innerHTML=`<div class="row grip"><b class="grow">Mini terminal</b>${button('detach','↗') }${button('dismiss','✕')}</div>
+    <div class="tools">${choice('miniSymbol','Instrument',markets,symbol)}${choice('miniTf','Interval',stepsLabels,state.tf)}</div>
+    <div class="miniPrice">Reading bars…</div><div class="tools">${button('linkSymbol','Link to desk','primary')}${button('miniReload','Refresh')}</div>`
+   const sel=mini.querySelector('[name=miniSymbol]'),tf=mini.querySelector('[name=miniTf]')
+   const price=mini.querySelector('.miniPrice')
+   let attempt=0
+   async function quote(){
+     const run=++attempt,k=sel.value,t=tf.value
+     price.textContent='Reading bars…'
+     const c=await load(k,t)
+     if(token!==miniToken||run!==attempt)return
+     const m=measure(c)
+     price.innerHTML=m?`<strong>${fmt(m.last.close,m.last.close<10?5:2)} ${signed(m.change)}</strong>${plot(c.slice(-90).map(b=>b.close))}<small>Closed · ${recent(c,t)}</small>`:empty
+   }
+   sel.onchange=tf.onchange=quote
+   mini.querySelector('[data-act=miniReload]').onclick=()=>{cache.delete(sel.value+tf.value);quote()}
+   mini.querySelector('[data-act=linkSymbol]').onclick=()=>{
+     state.symbol=sel.value;state.tf=tf.value;save();updatePrefs()
+     mini.hidden=true;navigate(page===4?4:2)
+   }
+   const handle=mini.querySelector('.grip')
+   handle.onpointerdown=e=>{
+     if(e.target.closest('button'))return
+     const rect=mini.getBoundingClientRect(),offset=dlg.getBoundingClientRect()
+     handle.setPointerCapture(e.pointerId)
+     handle.onpointermove=p=>{
+       const x=rect.left-offset.left+p.clientX-e.clientX,y=rect.top-offset.top+p.clientY-e.clientY
+       mini.style.left=Math.max(0,Math.min(dlg.clientWidth-mini.offsetWidth,x))+'px'
+       mini.style.top=Math.max(0,Math.min(dlg.clientHeight-mini.offsetHeight,y))+'px'
+     }
+   }
+   handle.onlostpointercapture=()=>{handle.onpointermove=null}
+   mini.querySelector('[data-act=detach]').onclick=()=>{
+     const pop=window.open('','_blank','popup,width=500,height=490')
+     if(!pop){price.textContent='Pop-up blocked. Allow this site to open a window.';return}
+     pop.document.title='Aureum · '+markets[sel.value]
+     const link=pop.document.createElement('link')
+     link.rel='stylesheet';link.href='/assets/aureum-suite.css';pop.document.head.append(link)
+     pop.document.body.className='detached'
+     const copy=()=>{if(!pop.closed)pop.document.body.innerHTML='<h2>'+markets[sel.value]+' · '+tf.value+'</h2>'+price.innerHTML+'<p>Linked to the original mini terminal. Closed candles only.</p>'}
+     copy()
+     const observer=new MutationObserver(copy)
+     observer.observe(price,{childList:true})
+     const stop=()=>{observer.disconnect();if(!pop.closed)pop.close()}
+     window.addEventListener('pagehide',stop,{once:true})
+     dlg.addEventListener('close',stop,{once:true})
+     pop.addEventListener('pagehide',()=>observer.disconnect(),{once:true})
+   }
+   await quote()
+ }
+ const hover=document.createElement('div')
+ hover.id='previewQuote';hover.hidden=true;dlg.append(hover)
+ let hoverToken=0
+ function hidePreview(){hoverToken++;hover.hidden=true}
+ root.addEventListener('pointerover',e=>{
+   const el=e.target.closest('[data-act^="symbol:"]')
+   if(!el||e.pointerType!=='mouse')return
+   const k=el.dataset.act.split(':')[1],token=++hoverToken
+   el.addEventListener('pointerleave',hidePreview,{once:true})
+   setTimeout(async()=>{
+    if(token!==hoverToken)return
+    const c=await load(k,state.tf)
+    if(token!==hoverToken||!c.length||!el.isConnected)return
+    const rect=el.getBoundingClientRect(),box=dlg.getBoundingClientRect()
+    hover.innerHTML='<b>'+markets[k]+' · '+state.tf+'</b>'+plot(c.slice(-60).map(t=>t.close))+'<small>'+recent(c,state.tf)+'</small>'
+    hover.style.left=Math.max(0,Math.min(dlg.clientWidth-262,rect.right-box.left+5))+'px'
+    hover.style.top=Math.max(0,Math.min(dlg.clientHeight-204,rect.top-box.top))+'px'
+    hover.hidden=false
+   },400)
+ })
+ const menuBox=document.createElement('div')
+ menuBox.id='context';menuBox.hidden=true;dlg.append(menuBox)
+ root.addEventListener('contextmenu',e=>{
+   const el=e.target.closest('[data-act^="symbol:"]')
+   if(!el)return
+   e.preventDefault();hidePreview()
+   const k=el.dataset.act.split(':')[1],box=dlg.getBoundingClientRect()
+   menuBox.innerHTML=`<b>${markets[k]}</b>${button('mini:'+k,'Preview here')}${button('symbol:'+k,'Open market')}${button('watch:'+k,state.watch.includes(k)?'Remove from watchlist':'Add to watchlist')}`
+   menuBox.hidden=false
+   menuBox.style.left=Math.max(2,Math.min(dlg.clientWidth-219,e.clientX-box.left))+'px'
+   menuBox.style.top=Math.max(2,Math.min(dlg.clientHeight-211,e.clientY-box.top))+'px'
+   menuBox.querySelector('button').focus()
+ })
+ root.addEventListener('click',()=>{menuBox.hidden=true;hidePreview()})
+ main.addEventListener('scroll',()=>{menuBox.hidden=true;hidePreview()})
+ dlg.addEventListener('cancel',e=>{if(!menuBox.hidden||!mini.hidden){e.preventDefault();menuBox.hidden=true;mini.hidden=true}})
+ dlg.addEventListener('close',()=>{mini.hidden=true;menuBox.hidden=true;hidePreview()})
+ search.addEventListener('paste',e=>{
+   const text=e.clipboardData.getData('text').trim().toLowerCase().replace(/[/ _-]/g,'')
+   const match=Object.keys(markets).find(k=>k===text||markets[k].toLowerCase().replace(/[/ _-]/g,'')===text)
+   const alias=({xauusd:'xau',xagusd:'xag',us100:'nas100',sp500:'spx500'})[text]
+   if(match||typeof alias==='string'){e.preventDefault();search.value=markets[match||alias];search.oninput()}
+ })
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -487,7 +662,7 @@ function start(member){
     `<h1>Radar</h1><section><h2>Watchlist</h2><div class="row">${Object.keys(markets).map(sym=>`<button data-act="watch:${sym}" aria-pressed="${watch.includes(sym)}">${markets[sym]}</button>`).join('')}</div>
     ${form('scan',choice('tf','Interval',stepsLabels,tf)+choice('filter','Condition',{any:'All instruments',z:'Absolute z ≥',rsi:'RSI ≤',Uptrend:'Uptrend',Downtrend:'Downtrend',Range:'Range'},state.filter)+number('threshold','Threshold',state.threshold,0,100,.1)+choice('rank','Rank by',{vol:'Volatility',change:'Absolute move',z:'Absolute z'},state.rank),'Scan')}</section>`
    main.innerHTML=header+`<section><div class="row"><h2 class="grow">${page===0?'Market pulse':rows.length+' matches'}</h2>${button('refresh','Refresh')}${button(page===0?'page:1':'page:3',page===0?'Edit watchlist':'Relationships')}</div>${list}<p>${watch.filter(s=>!measure(data[s])).map(s=>markets[s]+' unavailable. ').join('')}Last close vs previous close. Volatility and z use 49 prior returns. ¹Simple 14-bar RSI on percentage moves. Trend compares the 12/48 average spread with volatility. Values refresh on request.</p></section>`
-   if(page===0){main.insertAdjacentHTML('beforeend','<div id="calendarBox"></div>');overviewFeeds(fresh)}
+   if(page===0){main.insertAdjacentHTML('beforeend','<div id="calendarBox"></div>');dashboard();overviewFeeds(fresh)}
    clock()
    return
   }

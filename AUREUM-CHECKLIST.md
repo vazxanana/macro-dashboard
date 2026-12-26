@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 119 of 302 tracked capabilities.
+Completed 130 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -15,7 +15,7 @@ Completed 119 of 302 tracked capabilities.
 - [x] Obsidian activity
 - [x] Session countdowns
 - [ ] Positions and recent trades
-- [ ] Drag-and-drop dashboard
+- [x] Drag-and-drop dashboard
 - [ ] Dynamic Island
 - [ ] Mission Control
 - [x] Command centre
@@ -25,28 +25,28 @@ Completed 119 of 302 tracked capabilities.
 - [x] Custom key bindings
 - [x] Favourite dock
 - [ ] Smart sidebar
-- [ ] Compact mini terminal
-- [ ] Floating windows
-- [ ] Multi-monitor detach
+- [x] Compact mini terminal
+- [x] Floating windows
+- [x] Multi-monitor detach
 - [ ] Split screen
 - [ ] Persistent workspace tabs
 - [x] Workspace snapshots
-- [ ] Trading mode layouts
+- [x] Trading mode layouts
 - [x] Workspace history
 - [ ] Resizable panels
-- [ ] Context menus
-- [ ] Hover mini charts
-- [ ] Instrument linking
+- [x] Context menus
+- [x] Hover mini charts
+- [x] Instrument linking
 - [ ] Picture in picture
-- [ ] Smart clipboard
+- [x] Smart clipboard
 - [x] Focus mode with timer
 - [x] Privacy mask
 - [x] Personal navigation order and visibility
-- [ ] Day-specific home layouts
+- [x] Day-specific home layouts
 - [x] Startup destination
 - [x] Mobile gestures
 - [ ] Dynamic favicon
-- [ ] Ambient display
+- [x] Ambient display
 - [ ] Personal onboarding
 - [x] Feature tour
 - [x] Theme-aware mobile navigation
@@ -355,3 +355,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Pulse uses the desk calendar, headlines and permitted Obsidian paper positions. Browser tests on desktop and mobile used local fixtures, including a known 60-minute return, missing candles, headline link validation, correlation warnings and aligned FX baskets. Central bank and inflation views cover the calendar window only.
 - Extended journal supports optional recorded mood, confidence, MAE, MFE and delay. FOMO is self-reported. Rapid exceptions after losses, win calibration and adherence by daily sequence are review indicators only. Guardian limits and cooldowns are retrospective flags on submitted closes. No execution controls. Stability reuses the first half of the data.
 - Accounts aggregates imported paper transactions only. FX is member supplied and cash balances exclude open positions. The CSV is a record export for bookkeeping, with no tax calculation. Tested with two currencies, withdrawals, fees, duplicate IDs and mismatched cash.
+- The overview supports weekday widget placement, four trading presets, and a two-minute ambient refresh while visible. The mini chart is draggable, resizable and detachable. Browser checks exercised the popup, a right-click menu, hover chart and pasted XAU/USD alias. No clipboard access outside paste events.

@@ -144,3 +144,32 @@ main strong{font-size:clamp(18px,calc(23px * var(--scale)),30px)}
 .network{display:block;max-width:660px;width:100%;margin-inline:auto}
 .headline{display:grid;gap:4px}
 .headline b{font-weight:550}
+
+#workspace-tools{gap:8px;margin-bottom:12px}
+#workspace-tools button,#workspace-tools select{font-size:12px;padding:6px 10px}
+#workspace-tools label{display:flex;align-items:center;gap:7px}
+#widgets{display:grid;gap:13px;grid-template-columns:minmax(0,1fr)}
+#widgets section,#widgets .metrics{margin-top:0}
+#widgets [data-widget=session]{padding-right:30px}
+#widgets [data-widget=session] small{display:block;margin-top:5px}
+#calendarBox{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,385px),1fr));gap:12px}
+[data-widget]{position:relative;min-width:0}
+.handle{position:absolute;top:7px;right:5px;padding:4px;z-index:3;width:23px;cursor:grab;color:var(--ds-secondary);font-size:14px;border:0;background:var(--ds-tile)}
+[data-widget=quotes] section>.row,[data-widget=calendar] section>.row{padding-right:18px}
+#mini,#context,#previewQuote{position:absolute;z-index:9;top:80px;right:15px;width:min(368px,92vw);border:1px solid var(--ds-edge);border-radius:18px;box-shadow:0 14px 70px #0006;background:var(--ds-popup);padding:16px}
+#mini{resize:both;overflow:auto;min-width:min(300px,88vw);min-height:230px;max-width:100%;max-height:82%}
+#mini button{font-size:12px;padding:7px 11px}
+.grip{cursor:move;touch-action:none;user-select:none}
+.miniPrice{padding-top:13px}
+#mini .plot{height:clamp(85px,15vh,165px)}
+#context{width:210px;display:grid;gap:6px;font-size:13px}
+#previewQuote{width:260px;pointer-events:none;font-size:13px}
+body.detached{color:#fafafa;background:#121721;font:15px system-ui;padding:16px;--accent:#ffd89a;--good:#78dfbe;--bad:#ffb895;--ds-secondary:#c5cde0}
+body.detached .plot{height:42vh}
+:host([ambient]) dialog:first-of-type{height:100dvh;width:100vw;border-radius:0}
+:host([ambient]) :is(nav,header,#dock,.handle,#workspace-tools>:not([data-act=ambient])){display:none}
+:host([ambient]) dialog:first-of-type{grid-template-rows:1fr}
+:host([ambient]) [data-act=ambient]{position:fixed;right:25px;top:25px;z-index:6;background:var(--ds-popup)}
+:host([ambient]) #widgets{max-width:1500px;margin:auto}
+@media(min-width:1040px){:host([ambient]) #widgets{grid-template-columns:repeat(2,minmax(0,1fr))}:host([ambient]) [data-widget=quotes]{grid-column:1/-1}:host([ambient]) .hero{min-height:194px}}
+@media(max-width:600px){#workspace-tools .grow{width:100%}#workspace-tools label{font-size:0;gap:0}#workspace-tools button{padding:7px 6px}#workspace-tools select{max-width:88px}#mini{right:3vw}.grip{min-height:36px}}
