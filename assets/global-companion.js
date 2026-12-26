@@ -160,11 +160,29 @@ async function start(){
     if(event.key==='Escape'){
      event.preventDefault();event.stopPropagation();
      const expanded=contexts.filter(d=>d.open);
-     if(expanded.length){for(const d of expanded)d.open=false;return;}
+     if(expanded.length){
+      const owner=contexts.findIndex(d=>d.open&&d.contains(event.target));
+      for(const d of expanded)d.open=false;
+      if(owner>=0)articles[owner].focus({preventScroll:true});
+      return;
+     }
      reader.reset();return;
     }
-    if(!['PageDown','PageUp'].includes(event.key)||!articles.length)return;
     const index=articles.findIndex(a=>a.contains(event.target));
+    if(index>=0&&event.key==='Enter'&&event.target===articles[index]){
+     event.preventDefault();event.stopPropagation();
+     if(!event.repeat)contexts[index].open=!contexts[index].open;
+     return;
+    }
+    if(!['PageDown','PageUp'].includes(event.key)||!articles.length)return;
+    if(articles.length===1&&index===0){
+     const label=event.key==='PageDown'?'Next passage':'Previous passage';
+     const option=data.controls?.find(c=>c.label===label);
+     if(!option||event.repeat)return;
+     event.preventDefault();event.stopPropagation();option.run();
+     if(!reading.hidden&&identityReady&&!disposed&&!document.hidden&&!panel.hidden)reading.querySelector?.('article')?.focus();
+     return;
+    }
     const next=articles[index+(event.key==='PageDown'?1:-1)];
     if(!next)return;
     event.preventDefault();event.stopPropagation();next.focus();
@@ -191,13 +209,35 @@ async function start(){
    for(const row of data.rows){
     const article=element('article','ac-vault-file'),details=element('details'),body=element('p');
     article.tabIndex=-1;articles.push(article);contexts.push(details);
+    const index=articles.length-1;
+    const action=(label,run)=>{
+     const button=element('button','',label);button.type='button';
+     button.onclick=()=>{
+      if(!reading.contains(article)||reading.hidden||!identityReady||disposed||document.hidden||panel.hidden)return;
+      run();
+     };
+     article.append(button);
+    };
     const start=row.quoteOffset-row.offset;
+    let highlight;
     if(Number.isInteger(start)&&start>=0&&row.quote&&row.excerpt.slice(start,start+row.quote.length)===row.quote){
-     body.append(row.excerpt.slice(0,start),element('mark','',row.quote),row.excerpt.slice(start+row.quote.length));
+     highlight=element('mark','',row.quote);highlight.tabIndex=-1;
+     body.append(row.excerpt.slice(0,start),highlight,row.excerpt.slice(start+row.quote.length));
     }else body.textContent=row.excerpt;
     details.append(element('summary','',row.clipped?'View context (first 1,400 characters)':'View context'),body);
     article.append(element('small','',row.file+' • passage starts at character '+row.quoteOffset+(row.partial?' • partial match':'')),element('p','',row.quote),details);
-    if(row.comparison)article.append(element('strong','',row.comparison));
+    if(highlight)action('Locate passage',()=>{details.open=true;highlight.focus();});
+    if(data.rows.length>1)action('Only this context',()=>{
+     for(const context of contexts)context.open=context===details;
+     details.children[0].focus();
+    });
+    if(row.comparison){
+     article.append(element('strong','',row.comparison));
+     if(index>0)action('Compare contexts',()=>{
+      for(const [i,context] of contexts.entries())context.open=i===0||i===index;
+      articles[0].focus();
+     });
+    }
     if(row.missing?.length)article.append(element('small','','Missing search terms — '+row.missing.join(', ')));
     if(row.also?.length)article.append(element('small','','Same passage also found in '+row.also.join(' · ')));
     reading.append(article);
@@ -211,6 +251,28 @@ async function start(){
  refreshGreeting();
  function resetConversation(){reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
  stop.onclick=()=>planning?.abort();
+ async function prepareTalk(q){
+  const controller=new AbortController();
+  planning=controller;stop.hidden=false;
+  let timer;
+  const interrupted=new Promise(resolve=>controller.signal.addEventListener('abort',()=>resolve(''),{once:true}));
+  const optional=Promise.race([
+   Promise.resolve().then(()=>skills?.mood()||'').catch(()=>''),
+   new Promise(resolve=>{timer=setTimeout(()=>resolve(''),180);}),interrupted
+  ]);
+  try{
+   const firstSaved=await vault?.begin(q);
+   const now=await optional;
+   if(controller.signal.aborted||disposed||!identityReady)return null;
+   return {firstSaved,now};
+  }catch(error){
+   if(controller.signal.aborted||disposed||!identityReady)return null;
+   throw error;
+  }finally{
+   clearTimeout(timer);
+   if(planning===controller){planning=null;stop.hidden=true;}
+  }
+ }
  async function getPlan(payload){
   const controller=new AbortController();planning=controller;stop.hidden=false;
   let timedOut=false;
@@ -418,6 +480,20 @@ async function start(){
   };
   button.onclick=cancel;pendingDeparture=cancel;
   if(doc?.hidden)return stop('Stayed here because the page was in the background.');
+  watch('contextmenu',event=>{
+   if(event.isTrusted&&!paused)hold.onclick();
+  });
+  watch('wheel',event=>{
+   if(paused||!event.isTrusted||!(event.deltaX||event.deltaY))return;
+   const control=event.composedPath?.()[0]||event.target;
+   if(control?.matches?.('canvas'))hold.onclick();
+  });
+  watch('dragstart',event=>{
+   if(event.isTrusted)stop('Stayed here while you drag an item.');
+  });
+  watch('reset',event=>{
+   if(event.isTrusted)stop('Stayed here so you can review the reset form.');
+  });
   watch('dragenter',event=>{
    if(event.isTrusted&&Array.from(event.dataTransfer?.types||[]).includes('Files'))
     stop('Stayed here to let you finish dropping files.');
@@ -437,6 +513,13 @@ async function start(){
   });
   watch('pointercancel',()=>{if(pressing&&!paused)cancel();});
   watch('keydown',event=>{
+   if(!paused&&event.isTrusted&&!event.isComposing&&!event.altKey&&!event.metaKey&&!event.ctrlKey&&
+      /^(?:Arrow(?:Left|Right|Up|Down)|PageUp|PageDown|Home|End)$/.test(event.key)){
+    const control=event.composedPath?.()[0]||event.target;
+    if(control?.matches?.('canvas,input[type="range"],[role="slider"],[role="scrollbar"]')){
+     hold.onclick();return;
+    }
+   }
    if(event.key==='Tab'&&event.isTrusted&&!event.isComposing&&!event.defaultPrevented&&!event.altKey&&!event.metaKey&&!event.ctrlKey){
     if(!paused)hold.onclick();
     return;
@@ -470,7 +553,7 @@ async function start(){
    if(target?.matches?.('input[type="file"]')||target?.closest?.('label')?.control?.type==='file'){
     stop('Stayed here while you choose files.');return;
    }
-   const link=event.target?.closest?.('a[href]');
+   const link=target?.closest?.('a[href]')||event.composedPath?.().find(node=>node?.matches?.('a[href]'))||event.target?.closest?.('a[href]');
    if(link&&!link.hasAttribute('download')&&(!link.target||link.target.toLowerCase()==='_self'))cancel();
   });
   watch('input',event=>{
@@ -493,6 +576,48 @@ async function start(){
  function siteChoices(text){
   const q=text.trim().toLowerCase().replace(/^please +/,'').replace(/[?!. ]+$/,'').replace(/\s+/g,' ');
   const currentPath=({'/charts':'/pro','/charts-pro.html':'/pro','/markets.html':'/markets','/macro':'/macro-desk','/macro-desk.html':'/macro-desk','/live.html':'/live','/toolbox.html':'/toolbox','/backtest.html':'/backtest','/index.html':'/','/market-structure.html':'/equinox'})[location.pathname]||location.pathname;
+  const ranked=/^(open|preview) (nearest available site link|immediate (?:next|previous) site link|available site link number ([1-9]\d?)|first available site link with ([1-9]\d?) fallbacks?) in (.+)$/.exec(q);
+  const counted=/^(open|preview) site link (.+?) if (at least|exactly) ([1-9]\d?) of (.+?) are available$/.exec(q);
+  if(ranked||counted){
+   if(disposed||!identityReady||busy)return true;
+   const request=ranked||counted,labels=request[5].split(/, *(?:and )?| and /);
+   if(counted)labels.unshift(counted[2]);
+   const paths=labels.map(k=>Object.hasOwn(navigation,k)?navigation[k]:null);
+   if(paths.length>12||paths.length<2||new Set(paths).size!==paths.length||paths.some(p=>!destinations.has(p))){
+    status.textContent='Choose 2 to 12 distinct known site links. Stayed here.';return true;
+   }
+   const index=paths.indexOf(currentPath);
+   const choose=()=>{
+    try{
+     const allowed=paths.map(p=>petWorld.canGo(p)&&linkAllows(p));
+     if(counted){
+      const count=allowed.slice(1).filter(Boolean).length,n=Number(counted[4]);
+      if(allowed[0]&&(counted[3]==='exactly'?count===n:count>=n))return paths[0];
+      return;
+     }
+     const available=paths.filter((_,i)=>allowed[i]);
+     if(ranked[3])return available[Number(ranked[3])-1];
+     if(ranked[4])return available.length>Number(ranked[4])?available[0]:undefined;
+     if(index<0)return;
+     if(ranked[2].startsWith('immediate')){
+      const i=index+(ranked[2].includes('next')?1:-1);
+      return allowed[i]?paths[i]:undefined;
+     }
+     for(let gap=1;gap<paths.length;gap++){
+      const left=allowed[index-gap],right=allowed[index+gap];
+      if(left&&right)return 'tie';
+      if(left||right)return paths[left?index-gap:index+gap];
+     }
+    }catch{}
+   };
+   const target=choose();
+   if(target==='tie')status.textContent='Two links are equally close. Choose next or previous. Stayed here.';
+   else if(!target)status.textContent='No site link meets those conditions. Check the list and current page. Stayed here.';
+   else if(request[1]==='preview'){
+    input.value='';status.textContent='Selected site link • '+labels[paths.indexOf(target)]+'. No page change.';
+   }else openSiteLink(target,()=>choose()===target);
+   return true;
+  }
   const relative=/^(open|preview) (next|previous) available site link in (.+)$/.exec(q);
   const fallback=/^(open|preview) site link (.+?) only if (.+?) (?:is|are) unavailable$/.exec(q);
   const dependency=fallback?[q,fallback[1],fallback[2],'only if unavailable',fallback[3]]:/^(open|preview) site link (.+?) (if available with any of|if available with) (.+)$/.exec(q);
@@ -589,10 +714,10 @@ async function start(){
   status.textContent='Opening '+(pages[target]||'the selected page')+'…';
   queueDeparture(target,location.href,null,true,ready);
  }
- async function doSteps(steps,before=''){
+ async function doSteps(steps,before='',voiceCheck=null){
   const source=location.href;carriedRequest=null;
   let done=null;
-  try{done=await window.AureumPetTasks.run(steps,petWorld);}catch{}finally{refreshCancel?.remove();refreshCancel=null;}
+  try{done=await (voiceCheck?window.AureumPetTasks.runVoicePreview(steps,petWorld,voiceCheck):window.AureumPetTasks.run(steps,petWorld));}catch{}finally{refreshCancel?.remove();refreshCancel=null;}
   if(disposed||!identityReady)return;
   const chartHint=done?.ok&&brain?.observe?.(steps,done);
   const previewMarkets=new Set(window.AureumPetTasks.appliedCharts?.(done)?.map(x=>x.market)||[]);
@@ -1493,7 +1618,7 @@ async function start(){
   if(!failed&&!log.lastElementChild?.textContent.includes(line))message('assistant',line,false);
   offer(window.AureumPetDesk.next(seen()&&{market:seen().market}));
  }
- async function ask(q){
+ async function ask(q,voiceCheck=null){
   if(busy||!q.trim()||disposed||!identityReady)return;q=q.trim();moods?.voice?.stop();clearBacktest();
   pendingDeparture?.();
   const handoff=chartPage&&/^(review|resume|cancel|pause|help with|explain step \d+ in|check readiness of|check target for|restore target for|undo edit to|redo edit to|compare edits to|inspect changes in|revert step \d+ in|bookmark edits to|restore bookmark in|preview undo in|preview bookmark in|restore step \d+ from bookmark in|(?:undo|redo) \d+ edits to|review omitted steps in|reset edits to|map steps in|audit risks in|review view changes in|keep current zoom in|simplify switches in|limit zoom runs to \d+ in|trace save at step \d+ in|skip save at step \d+ in|keep (?:first|last) save per layout in|stop before layout load in|review drawings in|set marks at step \d+ to (?:daily|weekly|both) in|deduplicate levels in|skip drawing at step \d+ in|review replay in|exclude readings during replay in|set replay at step \d+ to \d+ days? ago in|check panel coverage in|transpose grid at step \d+ in|deduplicate panels at step \d+ in|keep only [a-z0-9 /.-]{1,40} panels at step \d+ in|pin current market at step \d+ in|sort panels by interval at step \d+ in|set [a-z0-9 /.-]{1,40} panel to \d+[mhdw] at step \d+ in|review panels in|change panel \d+ market to [a-z0-9 /.-]{1,40} at step \d+ in|append panel [a-z0-9 /.-]{1,40} \d+[mhdw] at step \d+ in|align panels to \d+[mhdw] at step \d+ in|cross markets and intervals at step \d+ in|swap panels \d+ and \d+ at step \d+ in|drop panel \d+ at step \d+ in|set panel \d+ to \d+[mhdw] at step \d+ in|review indicators in|find indicator conflicts in|skip indicator step \d+ in|protect existing indicators in|(?:match readings to panels|order readings by panels|keep panel markets|keep shared readings) at step \d+ in|check reading coverage in|lead with [a-z0-9 /.-]{1,40} readings in|alternate markets in|review readings in|skip reading at step \d+ in|restore original reading \d+ in|group readings by market in|deduplicate readings in|(?:prioritize|skip) (?:news|price|trend|levels) readings in|limit readings per market to \d+ in|remove screenshots from|stop before outputs in|stop before removals in|stop after step \d+ in|remove saves from|remove readings from|keep charts only in) chart handoff[.!?]*$/i.exec(q);
@@ -1559,7 +1684,7 @@ async function start(){
   const steps=!focus&&!answer&&!idea&&!denied&&!target&&!info&&tasks?.plan(q,seen());
   if(steps){
    clearRecovery();message('user',q,false);input.value='';working(true);status.textContent='Doing it…';
-   await doSteps(steps);
+   await doSteps(steps,'',voiceCheck);
    return;
   }
   const deskAsk=!answer&&!idea&&!denied&&!target&&!info&&(focus?.ask||skills?.parse(q,seen()));
@@ -1594,15 +1719,28 @@ async function start(){
    // A display-only answer must not wait for, create, or get appended to a saved chat.
    clearRecovery();message('user',q,false);message('assistant',local,false);input.value='';status.textContent='Ready';moods?.outcome('success');return;
   }
-  working(true);let firstSaved=false;
-  try{firstSaved=await vault?.begin(q);if(disposed||!identityReady){working(false);return;}}catch(e){if(small){clearRecovery();message('user',q,false);input.value='';plain();working(false);return;}status.textContent='Could not open private chat. Your draft is still here. '+e.message;working(false);offerHelp(false);input.focus({preventScroll:true});return;}
+  working(true);let firstSaved=false,talkInput;
+  const speaking=!!live?.on();
+  try{
+   if(speaking){
+    talkInput=await prepareTalk(q);
+    if(!talkInput){
+     if(!disposed&&identityReady)status.textContent='Stopped before planning. No page actions requested.';
+     working(false);return;
+    }
+    firstSaved=talkInput.firstSaved;
+   }else firstSaved=await vault?.begin(q);
+   if(disposed||!identityReady){working(false);return;}
+  }catch(e){
+   if(disposed||!identityReady){working(false);return;}
+   if(small){clearRecovery();message('user',q,false);input.value='';plain();working(false);return;}if(speaking&&live?.on())live.reply('I could not open the chat. No page action was requested.');status.textContent='Could not open private chat. Your draft is still here. '+e.message;working(false);offerHelp(false);input.focus({preventScroll:true});return;}
   const exactRetry=restoredPrompt&&q===failedPrompt;
   const recent=(exactRetry&&history.at(-1)?.role==='user'&&history.at(-1)?.text===q.slice(0,600)?history.slice(0,-1):history).slice(-6);
   clearRecovery();if(!exactRetry)message('user',q,true,!firstSaved);input.value='';
   status.textContent='Planning…';
   let planReady=false;
   try{
-   let now='';try{now=await Promise.race([skills?.mood()||'',new Promise(ok=>setTimeout(ok,1500,''))]);}catch{}
+   let now=talkInput?.now||'';if(!speaking)try{now=await Promise.race([skills?.mood()||'',new Promise(ok=>setTimeout(ok,1500,''))]);}catch{}
    if(disposed||!identityReady)return;
    const p=await getPlan({action:'hyperionPlan',prompt:q,talk:true,...(live?.on()?{aloud:true}:{}),...(who.u==='owner'||own&&privateChat.checked?{turns:talked}:{}),...(now?{now}:{}),...(privateChat.checked?{allowHostedChat:true}:{}),context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
    if(disposed||!identityReady)return;
@@ -1723,7 +1861,7 @@ async function start(){
  session=window.AureumCompanionSession?.mount({u:who.u,own,candles:petWorld.candles,price:petWorld.price,events:petWorld.events,memory:petWorld.load,
   onReentry:brain?()=>!disposed&&identityReady&&!document.hidden&&!busy&&!input.value.trim()&&!session?.waiting()&&!live?.on()?brain.checkIn?.():'':undefined,
   onOverLimit:(n,cap)=>{if(!disposed&&identityReady)brain?.overLimit?.(n,cap);},change:()=>live?.mine(),say:speakUp})||null;
- live=window.AureumCompanionLive?.mount({session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,ask:q=>{vault?.showChat();return ask(q);},stop:()=>planning?.abort(),busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
+ live=window.AureumCompanionLive?.mount({onChart:()=>chartPage,chartState:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,ask:(q,check)=>{vault?.showChat();return ask(q,check);},stop:()=>planning?.abort(),busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
  live?.resume();setTimeout(()=>{if(!handoffGeneration)carryOn();},300);
  // he speaks up by himself: in the talk when it is open, else in the chat and beside the pet
  function speakUp(t){

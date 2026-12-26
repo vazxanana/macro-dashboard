@@ -939,14 +939,120 @@
     a = a || D.parse(text, known ? { intent: 'price', market: memory.market } : null); if (!a) return null;
     return { do: 'ask', ask: a, market: a.market || null };
   }
+  const spokenPeriods=new Map();
+  {
+    const small='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+    const tens='zero ten twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+    const two=n=>n<20?small[n]:tens[Math.floor(n/10)]+(n%10?' '+small[n%10]:'');
+    for(let n=1;n<100;n++)spokenPeriods.set(two(n),n);
+    for(let h=1;h<=9;h++)spokenPeriods.set(small[h]+' hundred',100*h);
+  }
+  function spokenStudyPlan(text,last){
+    if(typeof text!=='string'||text.length>240||!/^(?:please )?(?:add|show|open) /i.test(text))return null;
+    let q=text.toLowerCase().replace(/^please /,'').replace(/[.!?]$/,'').replace(/\s+/g,' ')
+      .replace(/\b([eswh])\.? ?m\.? ?a\b\.?/g,'$1ma').replace(/\br\.? ?s\.? ?i\b\.?/g,'rsi').replace(/\ba\.? ?t\.? ?r\b\.?/g,'atr');
+    const match=/^(add |(?:show|open) (?:gold|silver|bitcoin|oil) (?:on (?:the )?)?(?:(?:one|four) hour|(?:one|five|fifteen|thirty) minute|1m|5m|15m|30m|1h|4h)(?: chart)? with )((?:ema|sma|wma|hma|rsi|atr) .+?)( to (?:gold|silver|bitcoin|oil) (?:1m|5m|15m|30m|1h|4h))?$/.exec(q);
+    if(!match||match[3]&&match[1]!=='add ')return null;
+    const body=match[2].replace(/([a-z])-([a-z])/g,'$1 $2');
+    if(/\bhundred and (?!ema |sma |wma |hma |rsi |atr )/.test(body))return [{do:'indIssue'}];
+    const words=body.split(/(, (?:and )?| and | from | to | every | at | each$| respectively$)/);
+    let changed=q!==text.toLowerCase().replace(/[.!?]$/,'');
+    for(let i=0;i<words.length;i+=2){
+      if(!words[i]&&i===words.length-1)continue;
+      const [,family='',period]=/^((?:ema|sma|wma|hma|rsi|atr) )?(.*)$/.exec(words[i]);
+      if(/^(?:ema|sma|wma|hma|rsi|atr)$/.test(period)||/^[1-9]\d{0,2}$/.test(period))continue;
+      const n=spokenPeriods.get(period);
+      if(!n)return null;
+      changed=true;words[i]=family+n;
+    }
+    if(!changed)return null;
+    const steps=parsePlan(match[1]+words.join('')+(match[3]||''),last,false);
+    if(!steps)return null;
+    const flat=steps.flatMap(s=>s.do==='chartBundle'?s.steps:[s]);
+    if(flat.length!==(match[1]==='add '?1:2)||flat.at(-1).do!=='ind'||flat.length===2&&flat[0].do!=='chart')return null;
+    return flat;
+  }
+  function chartCorrection(text,nested){
+    if(typeof text!=='string'||text.length>240||!/^(?:please )?(?:show|open) /i.test(text))return null;
+    const q=text.toLowerCase().replace(/^(?:please )?(?:show|open) /,'').replace(/[.!?]$/,'').replace(/, */g,' ').replace(/\s+/g,' ');
+    if(!/^(?:gold|silver|bitcoin|oil|eurusd|gbpusd)\b/.test(q))return null;
+    const issue=reason=>[{do:'gridIssue',reason}];
+    if(/\bor\b/.test(q))return issue('choice');
+    if(/\b(?:not|except|instead of|without(?! (?:marks|trend|news)\b))\b/.test(q))return issue('excluded');
+    const parts=q.split(/ (?:actually|correction|(?:no )?make that) /);
+    if(parts.length===1)return null;
+    if(nested||parts.length!==2)return issue('correction');
+    const [base,fix]=parts;
+    const original=/^(gold|silver|bitcoin|oil|eurusd|gbpusd) (?:on (?:the )?)?(.+?)(?: chart)?(?: with (.+))?$/.exec(base);
+    if(!original)return issue('correction');
+    const interval=value=>({
+      'one minute':'1m','five minutes':'5m','fifteen minutes':'15m','thirty minutes':'30m',
+      'one hour':'1h','four hours':'4h'
+    })[value]||(/^(?:1m|5m|15m|30m|1h|4h)$/.test(value)?value:null);
+    const study=value=>{
+      const m=/^(ema|sma|wma|hma|rsi|atr) (.+)$/.exec(value);
+      if(!m)return null;
+      const n=/^[1-9]\d{0,2}$/.test(m[2])?Number(m[2]):spokenPeriods.get(m[2].replace('-',' '));
+      return n?{t:m[1],n}:null;
+    };
+    const chart={do:'chart',market:symbol(original[1]),frame:interval(original[2])};
+    if(!chart.market||typeof chart.frame!=='string')return issue('correction');
+    const list=original[3]?original[3].split(' and ').map(study):[];
+    if(list.some(x=>!x)||list.length>8)return issue('correction');
+    const market=/^(gold|silver|bitcoin|oil|eurusd|gbpusd)(?: (.+))?$/.exec(fix);
+    const replace=/^replace (.+?) with (.+)$/.exec(fix);
+    const only=/^keep only (ema|sma|wma|hma|rsi|atr)$/.exec(fix);
+    const scale=/^(.+?) keeping study spans$/.exec(fix);
+    const unique=()=>new Set(list.map(safeStudyLabel)).size===list.length;
+    if(!unique())return issue('correction');
+    if(replace||fix.startsWith('skip ')){
+      const old=study(replace?replace[1]:fix.slice(5));
+      const index=list.findIndex(item=>item.t===old?.t&&item.n===old.n);
+      if(index<0)return issue('correction');
+      if(replace){
+        const next=study(replace[2]);
+        if(!next||safeStudyLabel(next)===safeStudyLabel(old))return issue('correction');
+        list[index]=next;
+      }else list.splice(index,1);
+    }else if(only){
+      const keep=list.filter(item=>item.t===only[1]);
+      if(!keep.length||keep.length===list.length)return issue('correction');
+      list.splice(0,list.length,...keep);
+    }else if(fix.startsWith('also add ')){
+      const extra=study(fix.slice(9));
+      if(!extra||list.length>=8)return issue('correction');
+      list.push(extra);
+    }else if(scale){
+      const minutes={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240};
+      const next=interval(scale[1]);
+      if(!list.length||typeof next!=='string'||next===chart.frame)return issue('correction');
+      for(const item of list){
+        item.n=item.n*minutes[chart.frame]/minutes[next];
+        if(!safeStudyLabel(item))return issue('correction');
+      }
+      chart.frame=next;
+    }else if(market){
+      chart.market=symbol(market[1]);
+      if(market[2])chart.frame=interval(market[2]);
+      if(!chart.market||typeof chart.frame!=='string')return issue('correction');
+    }else if(typeof interval(fix)==='string')chart.frame=interval(fix);
+    else{
+      const replacement=study(fix);
+      const matches=list.filter(item=>item.t===replacement?.t);
+      if(matches.length!==1)return issue('correction');
+      matches[0].n=replacement.n;
+    }
+    if(!unique())return issue('correction');
+    return [{do:'setupPreview',action:'preview',steps:[chart,...(list.length?[{do:'ind',list}]:[])]}];
+  }
   function plan(text,last,nested=false){
-    const steps=parsePlan(text,last,nested);
+    const steps=chartCorrection(text,nested)||(!nested&&spokenStudyPlan(text,last))||parsePlan(text,last,nested);
     return steps?steps.flatMap(s=>s.do==='chartBundle'?s.steps:[s]):null;
   }
   function studyComparison(text,last,nested,selection){
     const issue=[{do:'previewIssue'}];
     if(nested||text.length>300)return issue;
-    const m=/^preview comparison studies: (.+?) using (.+?)( and return)?$/.exec(text);
+    const m=/^preview comparison studies(?::| for) (.+?) using (.+?)( and return)?$/.exec(text);
     if(!m)return issue;
     const grid=comparisonGrid('compare '+m[1],last);
     if(grid?.do!=='charts'||grid.list.length<2||grid.list.some(p=>!p.k||!p.tf))return issue;
@@ -954,8 +1060,30 @@
     const groups=grid.list.map(()=>[]);
     let fallback=null;
     for(const rule of rules){
-      const [body,target,...extra]=rule.split(' for ');
+      const [raw,target,...extra]=rule.split(' for ');
+      const body=raw.replace(/\b([eswh])\.? ?m\.? ?a\b\.?/g,'$1ma').replace(/\br\.? ?s\.? ?i\b\.?/g,'rsi').replace(/\ba\.? ?t\.? ?r\b\.?/g,'atr')
+        .replace(/^(ema|sma|wma|hma|rsi|atr) ([a-z-]+(?: [a-z]+)?)(?= matching panel | doubling | alternating |$)/,
+          (full,t,n)=>spokenPeriods.has(n.replace('-',' '))?t+' '+spokenPeriods.get(n.replace('-',' ')):full);
       if(extra.length||scoped&&!target)return issue;
+      const pattern=/^(ema|sma|wma|hma|rsi|atr) ([1-9]\d{0,2}) (matching panel ([1-4]|one|two|three|four) span|doubling by interval|alternating with ([a-z0-9-]+(?: [a-z]+)?) by panel)$/.exec(body);
+      if(pattern){
+        if(target&&target!=='all')return issue;
+        const minutes={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240};
+        const ref=grid.list[(Number(pattern[4])||spokenPeriods.get(pattern[4]))-1];
+        const other=pattern[5]?.replace('-',' ');
+        const second=/^[1-9]\d{0,2}$/.test(other)?Number(other):spokenPeriods.get(other);
+        const periods=[...new Set(grid.list.map(p=>minutes[p.tf]))].sort((a,b)=>a-b);
+        if(pattern[5]&&(!second||second===Number(pattern[2])))return issue;
+        if(!pattern[5]&&(periods.includes(undefined)||(!pattern[4]&&periods.length<2)))return issue;
+        for(const [i,p] of grid.list.entries()){
+          const base=Number(pattern[2]);
+          const n=pattern[4]?base*minutes[ref?.tf]/minutes[p.tf]:pattern[5]?(i%2?second:base):base*2**periods.indexOf(minutes[p.tf]);
+          const item={t:pattern[1],n};
+          if(!safeStudyLabel(item))return issue;
+          groups[i].push(item);
+        }
+        continue;
+      }
       const ramp=/^(ema|sma|wma|hma|rsi|atr) from (\d{1,3}) to (\d{1,3}) across charts$/.exec(body);
       if(ramp){
         const first=Number(ramp[2]),last=Number(ramp[3]),gap=(last-first)/(groups.length-1);
@@ -1015,6 +1143,19 @@
       const numbered=/^panels? (\d+(?:(?:, | and )\d+)*)$/.exec(selector||'');
       const ids=numbered?.[1].match(/\d+/g).map(Number);
       if(ids&&(new Set(ids).size!==ids.length||ids.some(id=>!groups[id-1])))return issue;
+      const relative=/^panels (shorter|longer) than panel ([1-4]|one|two|three|four)$/.exec(selector||'');
+      if(relative||selector==='markets with multiple intervals'){
+        const ref=relative&&grid.list[(Number(relative[2])||spokenPeriods.get(relative[2]))-1];
+        if(relative&&(!ref||grid.list.some(p=>!intervalOrder.includes(p.tf))))return issue;
+        const hits=grid.list.map(p=>{
+          if(!relative)return new Set(grid.list.filter(x=>x.k===p.k).map(x=>x.tf)).size>1;
+          const diff=intervalOrder.indexOf(p.tf)-intervalOrder.indexOf(ref.tf);
+          return relative[1]==='shorter'?diff<0:diff>0;
+        });
+        if(!hits.some(Boolean)||except&&hits.every(Boolean))return issue;
+        hits.forEach((hit,i)=>{if(hit!==!!except)groups[i].push(...list);});
+        continue;
+      }
       if(selector==='last panel selection'||selector==='last selected markets'){
         if(!selection?.length||selection.some(x=>!grid.list.some(p=>p.k===x.k&&p.tf===x.tf)))return issue;
         const hits=grid.list.map(p=>selection.some(x=>x.k===p.k&&(selector==='last selected markets'||p.tf===x.tf)));
@@ -1061,12 +1202,28 @@
     if(missing.length)return [{do:'previewIssue',missingStudies:missing,incomplete:steps}];
     return [{do:'setupPreview',action:'preview',steps}];
   }
+  const replayMonths='january february march april may june july august september october november december'.split(' ');
+  function spokenReplayDates(value){
+    const format=(year,month,day)=>{
+      const index=replayMonths.indexOf(month);
+      if(index<0)return value;
+      const ym=year+'-'+String(index+1).padStart(2,'0');
+      return day?ym+'-'+day.padStart(2,'0'):ym;
+    };
+    const shared=/^([a-z]+) (\d{1,2}(?:(?:, (?:and )?| and )\d{1,2}){1,3}),? (\d{4})$/.exec(value);
+    if(shared&&replayMonths.includes(shared[1]))return shared[2].match(/\d+/g).map(day=>format(shared[3],shared[1],day)).join(' and ');
+    return value.replace(/\b([a-z]+) (\d{1,2}),? (\d{4})\b/g,(s,m,d,y)=>replayMonths.includes(m)?format(y,m,d):s)
+      .replace(/\b(\d{1,2}) ([a-z]+) (\d{4})\b/g,(s,d,m,y)=>replayMonths.includes(m)?format(y,m,d):s)
+      .replace(/\b([a-z]+) (\d{4})\b/g,(s,m,y)=>replayMonths.includes(m)?format(y,m):s)
+      .replace(/\b(two|three|four)(?= (?:weekly|monthly|dates|months|quarters|mondays|tuesdays|wednesdays|thursdays|fridays)\b)/g,n=>spokenPeriods.get(n));
+  }
   function calendarReplayPlan(text,nested){
     const issue=[{do:'previewIssue'}];
     if(nested||text.length>220)return issue;
     const m=/^preview replay series for (.+?) on (.+?)( respectively| by chart| by date)?(?: using (.+))?$/.exec(text);
     if(!m)return issue;
-    const charts=m[1].split(' vs ').map(chartTarget);
+    m[2]=spokenReplayDates(m[2]);
+    const charts=m[1].split(/ vs | versus /).map(q=>chartTarget(q.replace(/\b(one|four) hours?$/,(_,n)=>spokenPeriods.get(n)+'h').replace(/\b(one|five|fifteen|thirty) minutes?$/,(_,n)=>spokenPeriods.get(n)+'m')));
     if(charts.length>4||charts.some(c=>!c?.market||!c.frame)||new Set(charts.map(c=>c.market+' '+c.frame)).size!==charts.length)return issue;
     const mode=m[3]?.trim();
     if(mode&&charts.length<2)return issue;
@@ -1078,8 +1235,36 @@
     const anchored=/^([234]) monthly dates from (\d{4}-\d\d-\d\d)$/.exec(m[2]);
     const stride=/^([234]) dates every ([1-9]\d?) weekdays? from (\d{4}-\d\d-\d\d)$/.exec(m[2]);
     const centered=/^(\d{4}-\d\d-\d\d) and ([1-9]\d?) weekdays? either side$/.exec(m[2]);
+    const edges=/^first and last weekdays of (\d{4})-(0[1-9]|1[0-2])$/.exec(m[2]);
+    const quarterStart=/^quarter starts from (\d{4}) q([1-4]) for ([234]) quarters$/.exec(m[2]);
+    const scheduled=/^([234]) (mondays|tuesdays|wednesdays|thursdays|fridays) after (\d{4}-\d\d-\d\d)$/.exec(m[2]);
+    const backward=/^([234]) weekly dates ending (\d{4}-\d\d-\d\d)$/.exec(m[2]);
+    const weekEdges=/^monday and friday of the week of (\d{4}-\d\d-\d\d)$/.exec(m[2]);
     let dates;
-    if(boundary||quarter){
+    if(edges||quarterStart){
+      const year=Number((edges||quarterStart)[1]);
+      if(year<1000||year>9998)return issue;
+      const iso=(m,d)=>new Date(Date.UTC(year,m,d)).toISOString().slice(0,10);
+      if(edges){
+        const month=Number(edges[2]);
+        dates=['weekday on or after '+iso(month-1,1),'weekday on or before '+iso(month,0)];
+      }else dates=Array.from({length:Number(quarterStart[3])},(_,i)=>iso((Number(quarterStart[2])-1+i)*3,1));
+    }else if(scheduled||backward||weekEdges){
+      const ref=(scheduled||backward||weekEdges).at(-1),day=new Date(ref+'T00:00:00Z');
+      if(!Number.isFinite(day.getTime())||day.toISOString().slice(0,10)!==ref)return issue;
+      const offset=n=>new Date(day.getTime()+n*86400000).toISOString().slice(0,10);
+      if(scheduled){
+        const target='sundays mondays tuesdays wednesdays thursdays fridays'.split(' ').indexOf(scheduled[2]);
+        const gap=(target-day.getUTCDay()+7)%7||7;
+        dates=Array.from({length:Number(scheduled[1])},(_,i)=>offset(gap+7*i));
+      }else if(backward){
+        const count=Number(backward[1]);
+        dates=Array.from({length:count},(_,i)=>offset((i-count+1)*7));
+      }else{
+        const monday=-((day.getUTCDay()+6)%7);
+        dates=[offset(monday),offset(monday+4)];
+      }
+    }else if(boundary||quarter){
       const year=Number(boundary?boundary[2]:quarter[1]);
       if(year<1000||year>9998)return issue;
       dates=Array.from({length:Number(boundary?boundary[4]:quarter[3])},(_,i)=>{
@@ -1120,9 +1305,22 @@
     if(pairs.length<2||pairs.length>4)return issue;
     const assigned=pairs.map(()=>[]);
     if(m[4]){
+      const times=pairs.map(x=>Date.parse(x.date+'T00:00:00Z')+(x.offset||0)*86400000);
+      if(times.some(t=>!Number.isFinite(t)))return issue;
+      const timeline=[...new Set(times)].sort((a,b)=>a-b);
       let fallback;
       for(const rule of m[4].split(' plus ')){
-        const [body,target,...extra]=rule.split(' for ');
+        const [raw,target,...extra]=(rule.includes(' for ')?rule:rule.replace(/^(.*?) (before|after|on|in) (?=[a-z]+ \d|\d{4}-)/,'$1 for $2 ')).split(' for ');
+        if(extra.length)return issue;
+        const body=raw.replace(/\b([eswh])\.? ?m\.? ?a\b\.?/g,'$1ma').replace(/\br\.? ?s\.? ?i\b\.?/g,'rsi').replace(/\ba\.? ?t\.? ?r\b\.?/g,'atr')
+          .replace(/^(ema|sma|wma|hma|atr|rsi) ([a-z-]+(?: [a-z]+)?)$/, (full,type,n)=>spokenPeriods.has(n.replace('-',' '))?type+' '+spokenPeriods.get(n.replace('-',' ')):full);
+        const ramp=/^(ema|sma|wma|hma|atr|rsi) from ([1-9]\d{0,2}) to ([1-9]\d{0,2}) by date$/.exec(body);
+        if(ramp){
+          const base=Number(ramp[2]),step=(Number(ramp[3])-base)/(timeline.length-1);
+          if(target||!step||!Number.isInteger(step))return issue;
+          times.forEach((t,i)=>assigned[i].push({t:ramp[1],n:base+step*timeline.indexOf(t)}));
+          continue;
+        }
         const list=indsIn(body);
         if(extra.length||!list?.length||list.length>8||!list.every(safeStudyLabel))return issue;
         if(target==='remaining replays'){
@@ -1138,8 +1336,25 @@
         const parity=/^(odd|even) replays$/.exec(selector||'');
         const named=/^(market|interval) (.+)$/.exec(selector||'');
         if(span&&(Number(span[1])>=Number(span[2])||Number(span[2])>pairs.length))return issue;
-        if(target!==undefined&&target!=='all'&&!ref&&!cell&&!span&&!parity&&!named)return issue;
+        const calendar=selector&&spokenReplayDates(selector);
+        const event=/^(before|after|on) (\d{4}-\d\d-\d\d)$/.exec(calendar||'');
+        const when=event&&Date.parse(event[2]+'T00:00:00Z');
+        if(event&&(!Number.isFinite(when)||new Date(when).toISOString().slice(0,10)!==event[2]))return issue;
+        const month=/^in (\d{4}-\d\d)$/.exec(calendar||'');
+        const weekday=['sundays','mondays','tuesdays','wednesdays','thursdays','fridays','saturdays'].indexOf(selector);
+        const edge=selector==='chronological endpoints';
+        const gap=/^starts after gaps of at least ([1-9]\d{0,2}) days?$/.exec(selector||'');
+        if(target!==undefined&&target!=='all'&&!ref&&!cell&&!span&&!parity&&!named&&!event&&!month&&weekday<0&&!edge&&!gap)return issue;
         const selected=pairs.map((x,i)=>{
+          const t=times[i];
+          if(event)return event[1]==='before'?t<when:event[1]==='after'?t>when:t===when;
+          if(month)return new Date(t).toISOString().slice(0,7)===month[1];
+          if(weekday>=0)return new Date(t).getUTCDay()===weekday;
+          if(edge)return t===timeline[0]||t===timeline.at(-1);
+          if(gap){
+            const previous=timeline[timeline.indexOf(t)-1];
+            return previous!==undefined&&t-previous>=Number(gap[1])*86400000;
+          }
           const ci=charts.findIndex(c=>x.market===c.market&&x.frame===c.frame);
           const di=mode==='respectively'?i:mode==='by chart'?i%starts.length:Math.floor(i/charts.length);
           if(ref)return Number(ref[2])===1+({chart:ci,date:di,replay:i})[ref[1]];
@@ -1178,6 +1393,11 @@
       const targets=namedPick[1].split(/, *(?:and )?| and /);
       if(nested||targets.length>12||!targets.every(k=>Object.hasOwn(PLACES,k)))return [{do:'pageCheck',action:'invalid',clearChoice:true}];
       return [{do:'pageCheck',action:'previewPick',targets}];
+    }
+    const pickPolicy=/^(?:require ([1-9]\d?) of page picks ([1-9]\d?(?: and [1-9]\d?)+) before leaving|simulate page picks ([1-9]\d?(?: and [1-9]\d?)+) unavailable|move page pick ([1-9]\d?) (before|after) ([1-9]\d?) in preview|(pin page pick destination|unlock page pick availability|audit page pick failures))$/.exec(String(text||'').trim().toLowerCase().replace(/[.!?]+$/,''));
+    if(pickPolicy){
+      const [,n,group,absent,moving,position,anchor,op]=pickPolicy;
+      return nested?[{do:'pageCheck',action:'invalid'}]:[{do:'pageCheck',action:moving?'editPick':'checkPick',mode:position||(group?'quorum':absent?'outage':op.split(' ')[0]),number:Number(n||moving||0),anchor:Number(anchor||0),ids:(group||absent)?.split(' and ').map(Number)}];
     }
     const revise=/^(clear page pick requirements|compare page pick edits|lock page pick availability|require page picks (\d+(?: and \d+)+) before leaving|simulate page pick (\d+) unavailable|replace page pick (\d+) with (\d+) in preview)$/.exec(String(text||'').trim().toLowerCase().replace(/[.!?]+$/,''));
     if(revise){
@@ -1321,7 +1541,13 @@
     }
     const control=/^(show briefing progress|cancel briefing refresh)[.!?]*$/i.exec(String(text||'').trim());
     if(control)return nested?[{do:'briefingIssue'}]:[{do:'briefingRead',action:/^show/i.test(control[1])?'progress':'cancel'}];
-    const refreshPlan=/^(preview briefing refresh|apply refresh plan until failure|apply next refresh batch|order refresh oldest first|group refresh by reading|review refresh plan|cancel refresh plan|apply refresh plan|prioritize missing refreshes|keep refresh items? (\d+(?:(?:, *(?:and )?| and )\d+)*)|undo refresh plan edit|redo refresh plan edit|reset refresh plan|show omitted refresh items|restore omitted missing readings|interleave refresh markets|show refresh batches|apply next (\d+) refresh items?|prioritize oldest successful readings|skip successful refreshes under (\d+) seconds?|keep comparable refreshes|apply refresh plan one at a time until failure|apply refresh plan until availability changes|apply refresh plan for (\d+) seconds?|requeue failed refresh items|skip repeated failures under (\d+) seconds?)[.!?]*$/.exec(String(text||'').trim().toLowerCase());
+    const pauseRefresh=/^apply refresh plan until (a reading recovers|a reading becomes unavailable|a whole batch fails|(\d+) readings? fail|a batch takes over (\d+) seconds?)[.!?]*$/.exec(String(text||'').trim().toLowerCase());
+    if(pauseRefresh){
+      const [,stop,failures,seconds]=pauseRefresh;
+      if(nested||failures&&!(Number(failures)>=1&&Number(failures)<=16)||seconds&&!(Number(seconds)>=1&&Number(seconds)<=120))return [{do:'briefingIssue'}];
+      return [{do:'briefingRead',action:'plan',mode:'apply refresh plan until '+stop,stop,failures:Number(failures||0),slow:Number(seconds||0)}];
+    }
+    const refreshPlan=/^(show refresh market coverage|keep refresh markets with gaps|keep refresh peers of missing readings|restore refresh market coverage|restore refresh reading coverage|apply refresh plan if markets match|preview briefing refresh|apply refresh plan until failure|apply next refresh batch|order refresh oldest first|group refresh by reading|review refresh plan|cancel refresh plan|apply refresh plan|prioritize missing refreshes|keep refresh items? (\d+(?:(?:, *(?:and )?| and )\d+)*)|undo refresh plan edit|redo refresh plan edit|reset refresh plan|show omitted refresh items|restore omitted missing readings|interleave refresh markets|show refresh batches|apply next (\d+) refresh items?|prioritize oldest successful readings|skip successful refreshes under (\d+) seconds?|keep comparable refreshes|apply refresh plan one at a time until failure|apply refresh plan until availability changes|apply refresh plan for (\d+) seconds?|requeue failed refresh items|skip repeated failures under (\d+) seconds?)[.!?]*$/.exec(String(text||'').trim().toLowerCase());
     if(refreshPlan)return nested?[{do:'briefingIssue'}]:[{do:'briefingRead',action:'plan',mode:refreshPlan[1],budget:refreshPlan[5]&&Number(refreshPlan[5]),cooldown:refreshPlan[6]&&Number(refreshPlan[6]),limit:refreshPlan[3]&&Number(refreshPlan[3]),age:refreshPlan[4]&&Number(refreshPlan[4]),numbers:refreshPlan[2]?.match(/\d+/g).map(Number)}];
     const spacing=/^(show briefing time gaps|refresh briefing gaps over (\d+) seconds?|retry never successful readings|retry first failures)(?: for (.+?))?[.!?]*$/.exec(String(text||'').trim().toLowerCase());
     if(spacing){
@@ -1343,8 +1569,18 @@
       if(nested||markets.length>4||markets.some(k=>!k)||new Set(markets).size!==markets.length)return [{do:'briefingIssue'}];
       return [{do:'briefingRead',action:briefing[1].toLowerCase().split(' ')[0],intent:briefing[2]?.toLowerCase(),markets}];
     }
-    const levelReview=/^(compare pending alert levels|refresh pending alert levels|show pending alert directions|show pending alert gaps|show pending alert distances from [\d.]+|balance pending alerts around [\d.]+|space pending alert levels by [\d.]+|skip alert pair \d+|prioritize alert pair \d+|apply next alert pair)[.!?]*$/.exec(String(text||'').trim().toLowerCase());
+    const levelReview=/^(show alert pair spans|order alert pairs by balance|keep alert pairs within width [\d.]+|apply next alert pair if (?:symmetric|width at most [\d.]+|prices are [\d.]+ and [\d.]+)|show alert drawing coverage|restore omitted alert levels|order pending alerts by distance from [\d.]+|exclude pending alerts between [\d.]+ and [\d.]+|audit pending alert pairs|regroup pending alert pairs|compare pending alert levels|refresh pending alert levels|show pending alert directions|show pending alert gaps|show pending alert distances from [\d.]+|balance pending alerts around [\d.]+|space pending alert levels by [\d.]+|skip alert pair \d+|prioritize alert pair \d+|apply next alert pair)[.!?]*$/.exec(String(text||'').trim().toLowerCase());
     if(levelReview)return nested?[{do:'previewIssue'}]:[{do:'setupPreview',action:'alertReview',mode:levelReview[1]}];
+    const alertPattern=/^preview (?:my )?(?:(upper|lower) )?alert levels on (.+?) (tightest group of|aligned to tick|gaps of at least|runs spaced by|inside edges of|ladder from) ([\d.]+)(?: (and|every) ([\d.]+))?$/.exec(String(text||'').trim().toLowerCase());
+    if(alertPattern){
+      const [,side,target,kind,x,join,y]=alertPattern,dest=chartTarget(target),args=y?[x,y]:[x];
+      const method=({'tightest group of':'tightest','aligned to tick':'tick','gaps of at least':'gapEdges','runs spaced by':'runs','inside edges of':'inner','ladder from':'ladder'})[kind];
+      if(nested||!dest?.market||args.some(n=>n.length>18||!priceUnits(n)||priceUnits(n)>BigInt(Number.MAX_SAFE_INTEGER))||
+        join!==(method==='inner'?'and':method==='ladder'?'every':undefined)||
+        method==='tightest'&&(!/^\d+$/.test(x)||Number(x)<2||Number(x)>16)||method==='inner'&&priceUnits(x)>=priceUnits(y))
+        return [{do:'alertIssue',preview:true}];
+      return [{do:'setupPreview',action:'alertLevels',selection:{method,args},market:dest.market,frame:dest.frame,dir:side?(side==='upper'?'a':'b'):null}];
+    }
     const focusLevels=/^preview (?:my )?alert levels on (.+?) (median prices|densest band of ([\d.]+)|symmetric about ([\d.]+)|directional bracket around ([\d.]+))$/i.exec(String(text||'').trim());
     if(focusLevels){
       const dest=chartTarget(focusLevels[1].toLowerCase()),args=focusLevels.slice(3).filter(Boolean);
@@ -1381,11 +1617,30 @@
       return [{do:'setupPreview',action:'alertLevels',selection,market:dest.market,frame:dest.frame,dir:levels[1]?(levels[1].toLowerCase()==='upper'?'a':'b'):null}];
     }
     const pointText=String(text||'').trim().replace(/[.!?]+$/,'').replace(/\s+/g,' ');
+    const guardedPoint=/^(?:please )?(?:save distinct chart checkpoint (.+)|restore chart checkpoint (.+?) if (no drafts are pending|current is saved|redo is protected|current matches (.+)|under (\d+) minutes? old))$/i.exec(pointText);
+    if(guardedPoint){
+      const [,unique,target,condition,other,minutes]=guardedPoint,label=unique||target;
+      if(nested||[label,other].filter(Boolean).some(v=>!/^[\p{L}\p{N}][\p{L}\p{N} _-]{0,29}$/u.test(v)||SPLIT.test(v)||/\bif\b/i.test(v))||
+        minutes&&!(Number(minutes)>=1&&Number(minutes)<=30))return [{do:'checkpointIssue'}];
+      return [{do:'chartCheckpoint',action:unique?'save':'restore',distinct:!!unique,label,condition:condition?.toLowerCase(),other,minutes:Number(minutes||0)}];
+    }
     const manage=/^(preview checkpoint cleanup|consolidate duplicate chart checkpoints|check checkpoint coverage in (\d+) minutes?|swap chart checkpoint names (.+) with (.+))$/i.exec(pointText);
     if(manage){
       const [,mode,span,label='',other='']=manage;
       if(nested||span&&!(Number(span)>=1&&Number(span)<=30)||label&&[label,other].some(v=>!/^[\p{L}\p{N}][\p{L}\p{N} _-]{0,29}$/u.test(v)||SPLIT.test(v)||/\bwith\b/i.test(v)))return [{do:'checkpointIssue'}];
       return [{do:'chartCheckpoint',action:span?'forecast':label?'swapNames':mode.toLowerCase().startsWith('preview')?'cleanupPreview':'consolidate',label,other,minutes:Number(span||0)}];
+    }
+    const pointRoute=/^(?:(trace route to|return via history to) chart checkpoint (.+)|trace changes between chart checkpoints (.+?) and (.+))$/i.exec(pointText);
+    if(pointRoute){
+      const [,op,target,a,b]=pointRoute;
+      if(nested||[target||a,b].filter(Boolean).some(v=>!/^[\p{L}\p{N}][\p{L}\p{N} _-]{0,29}$/u.test(v)||SPLIT.test(v)))return [{do:'checkpointIssue'}];
+      return [{do:'chartCheckpoint',action:b?'between':op.toLowerCase().startsWith('trace')?'trace':'returnHistory',label:target||a,other:b}];
+    }
+    const priorBranch=/^(audit chart undo protection|protect chart undo as (.+))$/i.exec(pointText);
+    if(priorBranch){
+      const label=priorBranch[2]||'';
+      if(nested||label&&(!/^[\p{L}\p{N}][\p{L}\p{N} _-]{0,27}$/u.test(label)||SPLIT.test(label)))return [{do:'checkpointIssue'}];
+      return [{do:'chartCheckpoint',action:label?'protect':'auditRedo',prior:true,label}];
     }
     const branch=/^(audit chart redo protection|protect chart redo as (.+))$/i.exec(pointText);
     if(branch){
@@ -1438,6 +1693,17 @@
       if(nested||label&&(!/^[\p{L}\p{N}][\p{L}\p{N} _-]{0,27}$/u.test(label)||SPLIT.test(label)))return [{do:'historyIssue'}];
       return [{do:'chartHistory',action:risk[5]?'warnings':risk[2]?'forecast':risk[3]?'cover':'clearRedo',count:Number(risk[2]||risk[3]),label,enabled:risk[5]?.toLowerCase()==='enable'}];
     }
+    if(/^show chart history breakdown$/i.test(pointText))return nested?[{do:'historyIssue'}]:[{do:'chartHistory',action:'breakdown'}];
+    const targetedTravel=/^(preview )?(undo|redo) through (indicators|drawings|views|charts|tools|replays|layouts|restores) (?:occurrence ([1-5])|without crossing (indicators|drawings|views|charts|tools|replays|layouts|restores))$/.exec(pointText.toLowerCase());
+    if(targetedTravel){
+      const [,preview,action,category,n,barrier]=targetedTravel;
+      return nested||category===barrier?[{do:'historyIssue'}]:[{do:'chartHistory',action,category,occurrence:Number(n||1),barrier,preview:!!preview,guard:true}];
+    }
+    const limitedTravel=/^(undo|redo) ([1-5]) chart changes? (if target is saved|without crossing checkpoints|if only (indicators|drawings|views|charts|tools|replays|layouts|restores))$/.exec(pointText.toLowerCase());
+    if(limitedTravel){
+      const [,action,count,limit,only]=limitedTravel;
+      return nested?[{do:'historyIssue'}]:[{do:'chartHistory',action,count:Number(count),limit,only,guard:true}];
+    }
     const categoryTravel=/^(?:find (indicators|drawings|views|charts|tools|replays|layouts|restores) in chart changes|(preview )?(undo|redo) (through|until) (indicators|drawings|views|charts|tools|replays|layouts|restores))$/.exec(pointText.toLowerCase());
     if(categoryTravel){
       const [,search,preview,direction,mode,category]=categoryTravel;
@@ -1454,35 +1720,39 @@
     const history=/^(?:(undo|redo) (?:(\d+|all) )?chart changes?|(show|clear) chart undo history)[.!]?$/i.exec(String(text||'').trim());
     if(history)return [{do:nested?'historyIssue':'chartHistory',action:(history[1]||history[3]).toLowerCase(),count:/^all$/i.test(history[2])?null:Number(history[2]||1)}];
     const levelCheck=String(text||'').trim().toLowerCase().replace(/[!?]$/,'');
-    if(levelInspection.test(levelCheck)||levelGate.test(levelCheck))return nested?[{do:'previewIssue'}]:[{do:'setupPreview',action:'boundary',mode:levelCheck}];
-    const gatedReplay=/^apply next replay if (weekday|later date|same date different market|studies match last on this chart|chart is (.+?)|studies are (.+?))[.!?]?$/i.exec(String(text||'').trim());
+    if(panelReview.test(levelCheck)||studyGridGate.test(levelCheck)||studyGridRead.test(levelCheck)||studyComparisonRead.test(levelCheck)||studyRead.test(levelCheck)||levelInspection.test(levelCheck)||levelGate.test(levelCheck))return nested?[{do:'previewIssue'}]:[{do:'setupPreview',action:'boundary',mode:levelCheck}];
+    const gatedReplay=/^apply next replay if (date covers every chart|same studies across this date|market untouched on this date|at least \d+ days? after last on this chart|between \d{4}-\d\d-\d\d and \d{4}-\d\d-\d\d|weekday|later date|same date different market|studies match last on this chart|chart is (.+?)|studies are (.+?))[.!?]?$/i.exec(String(text||'').trim());
     if(gatedReplay){
       const mode=gatedReplay[1].toLowerCase();
       if(nested||mode.length>160)return [{do:'previewIssue'}];
       return [{do:'setupPreview',action:'boundary',mode:'apply next replay if '+mode}];
     }
-    const boundary=/^(preview guarded chart setup|apply chart setup if no warnings|apply chart setup before first warning|preview next chart group|show completed chart steps|trace chart targets|audit layout sequence|check chart setup|show comparison progress|apply next comparison|skip comparison view \d+|order comparison views \d+(?:(?:, *(?:and )?| and )\d+)+|undo comparison edit|preview return to original comparison|audit replay chronology|audit replay study spans|audit replay chart switches|audit replay study coverage|compare replay studies by date|audit replay coverage|audit replay weekends|compare next replay|audit replay consistency|show replay progress|check replay grid|show replay date gaps|compare replay studies|preview next replay|apply next replay if studies match|apply next replay if dated \d{4}-\d\d-\d\d|apply next replay|apply next chart group|apply chart setup before loading a layout|apply chart setup before removals|apply chart setup before leaving|apply chart setup before switching charts)[.!?]?$/i.exec(String(text||'').trim());
+    const boundary=/^(preview guarded chart setup|apply chart setup if no warnings|apply chart setup before first warning|preview next chart group|show completed chart steps|trace chart targets|audit layout sequence|check chart setup|show comparison progress|apply next comparison|skip comparison view \d+|order comparison views \d+(?:(?:, *(?:and )?| and )\d+)+|undo comparison edit|preview return to original comparison|audit replay hindsight|audit replay market overlap|find matched replay dates|audit replay study workload|audit replay study confounds|audit replay chronology|audit replay study spans|audit replay chart switches|audit replay study coverage|compare replay studies by date|audit replay coverage|audit replay weekends|compare next replay|audit replay consistency|show replay progress|check replay grid|show replay date gaps|compare replay studies|preview next replay|apply next replay if studies match|apply next replay if dated \d{4}-\d\d-\d\d|apply next replay|apply next chart group|apply chart setup before loading a layout|apply chart setup before removals|apply chart setup before leaving|apply chart setup before switching charts)[.!?]?$/i.exec(String(text||'').trim());
     if(boundary)return nested?[{do:'previewIssue'}]:[{do:'setupPreview',action:'boundary',mode:boundary[1].toLowerCase()}];
     const stage=/^apply (next chart step|chart setup through step (\d+)|chart setup before saving)[.!]?$/i.exec(String(text||'').trim());
     if(stage)return nested?[{do:'previewIssue'}]:[{do:'setupPreview',action:'stage',count:stage[2]?Number(stage[2]):/saving$/i.test(stage[1])?null:1}];
     const reuse=/^(?:preview )?(?:the )?same (?:chart )?(setup|studies) (?:on|for) (.+?)[.!?]*$/i.exec(String(text||'').trim());
     if(reuse)return nested?[{do:'previewIssue'}]:[{do:'setupPreview',action:'reuse',studies:reuse[1].toLowerCase()==='studies',target:reuse[2].toLowerCase()}];
-    const retryOptions=/^(discard unfinished chart steps|check chart recovery|summarize unfinished chart steps|preview unfinished chart steps (without saves|without view changes|before saving|before adding indicators|through step (\d+)))[.!?]?$/i.exec(String(text||'').trim());
+    const revisitRecovery=/^(show recovery exclusions|return to unfinished chart steps|restore full recovery preview|apply recovery if nothing excluded)[.!?]?$/i.exec(pointText);
+    if(revisitRecovery)return nested?[{do:'previewIssue'}]:[{do:'setupPreview',action:'revisitRecovery',mode:revisitRecovery[1].toLowerCase()}];
+    const retryPick=/^preview unfinished chart steps numbered (\d+(?: and \d+)*)$/i.exec(pointText);
+    if(retryPick)return nested?[{do:'previewIssue'}]:[{do:'setupPreview',action:'retryOptions',mode:'numbered',count:null,ids:retryPick[1].split(' and ').map(Number)}];
+    const retryOptions=/^(explain unfinished chart steps|audit chart recovery warnings|preview failed chart actions only|preview unfinished (?:indicators|drawings|tools|views) only|discard unfinished chart steps|check chart recovery|summarize unfinished chart steps|preview unfinished chart steps (without saves|without view changes|before saving|before adding indicators|through step (\d+)))[.!?]?$/i.exec(String(text||'').trim());
     if(retryOptions)return nested?[{do:'previewIssue'}]:[{do:'setupPreview',action:'retryOptions',mode:retryOptions[1].toLowerCase(),count:retryOptions[3]?Number(retryOptions[3]):null}];
     if(!nested&&/^inspect unfinished chart steps[.!]?$/i.test(String(text||'').trim()))return [{do:'setupPreview',action:'inspectRetry'}];
     if(!nested&&/^preview unfinished chart steps[.!]?$/i.test(String(text||'').trim()))return [{do:'setupPreview',action:'recover'}];
     const edit=/^edit (?:the )?chart setup\b[: ]*(.*)$/i.exec(String(text||'').trim());
     if(edit){
       if(nested||edit[1].length>300)return [{do:'previewIssue'}];
-      if(/^(?:complete level symmetry|keep level pairs|bisect largest|merge levels|space levels|round levels|scale levels|fit levels|fill level gaps|bracket levels|shift levels|change level|keep levels|sort levels|subdivide levels|extend levels|mirror levels|snap levels|keep nearest(?! replay)) /i.test(edit[1]))
+      if(/^(?:complete level symmetry|keep level pairs|bisect largest|merge levels|space levels|round levels|scale levels|fit levels|fill level gaps|bracket levels|shift levels|change level|keep levels|sort levels|subdivide levels|extend levels|mirror levels|snap levels|keep nearest(?! replay| period per family| panel per market)) /i.test(edit[1]))
         return [{do:'setupPreview',action:'prices',command:edit[1].toLowerCase()}];
-      if(replayExitEdit.test(edit[1])||replayCalendarEdit.test(edit[1])||/^(?:move step \d+ (?:before|after) step \d+|remove steps \d+ through \d+|merge studies|keep first layout saves|preserve new chart marks|remove layout saves|simplify switches|deduplicate marks|remove repeated switch settings|limit zoom runs to \d+|deduplicate levels|deduplicate studies|drop superseded zooms|skip removals|keep final layout saves|sort replays (?:oldest|newest) first|skip next replay|keep replays for .+|give replays \d+ days? lead time|set replay intervals to .+|expand replay across (?:markets|intervals) .+|add to replay \d+ .+|order replays .+|match studies to replay \d+|unify replay studies|complete replay grid|keep shared replay dates|group replays by chart|keep latest replay per chart|keep replays between \d{4}-\d{2}-\d{2} and \d{4}-\d{2}-\d{2}|keep shared replay studies|keep unique replay studies|use majority replay studies|match (?:ema|sma|wma|hma|rsi|atr) periods to replay \d+|swap studies between replays \d+ and \d+|move studies from replay \d+ to replay \d+|drop (?:ema|sma|wma|hma|rsi|atr) from all replays|clear studies from replay \d+|add to each replay .+)$/i.test(edit[1]))
+      if(studyGridEdit.test(edit[1])||studyTransfer.test(edit[1])||replayExitEdit.test(edit[1])||replayHistoryEdit.test(edit[1])||replayStudyEdit.test(edit[1])||replayCalendarEdit.test(edit[1])||/^(?:move step \d+ (?:before|after) step \d+|remove steps \d+ through \d+|merge studies|keep first layout saves|preserve new chart marks|remove layout saves|simplify switches|deduplicate marks|remove repeated switch settings|limit zoom runs to \d+|deduplicate levels|deduplicate studies|drop superseded zooms|skip removals|keep final layout saves|sort replays (?:oldest|newest) first|skip next replay|keep replays for .+|give replays \d+ days? lead time|set replay intervals to .+|expand replay across (?:markets|intervals) .+|add to replay \d+ .+|order replays .+|match studies to replay \d+|unify replay studies|complete replay grid|keep shared replay dates|group replays by chart|keep latest replay per chart|keep replays between \d{4}-\d{2}-\d{2} and \d{4}-\d{2}-\d{2}|keep shared replay studies|keep unique replay studies|use majority replay studies|match (?:ema|sma|wma|hma|rsi|atr) periods to replay \d+|swap studies between replays \d+ and \d+|move studies from replay \d+ to replay \d+|drop (?:ema|sma|wma|hma|rsi|atr) from all replays|clear studies from replay \d+|add to each replay .+)$/i.test(edit[1]))
         return [{do:'setupPreview',action:'sequence',command:edit[1].toLowerCase()}];
       const replayEdit=/^(?:step (\d+): )?((?:shift replay|retarget replay|start replay from|align replay to) .+)$/i.exec(edit[1]);
       if(replayEdit)return [{do:'setupPreview',action:'replayEdit',index:replayEdit[1]?Number(replayEdit[1])-1:null,command:replayEdit[2].toLowerCase()}];
-      const study=/^(?:step (\d+): )?((?:add study|drop study|change study|convert all|pair periods for|keep shared periods for|sort studies by period|subdivide periods for|swap periods for|extend periods for|space periods for|multiply periods for|scale periods for|trim periods for|fill periods for|match periods for|set periods for|shift periods for|copy periods from|keep studies|drop all studies|keep study periods between|retime studies to) .+|split studies|keep study endpoints per family|keep periods shared by all families|interleave study families|group studies by period)$/i.exec(edit[1]);
+      const study=/^(?:step (\d+): )?((?:add study|drop study|change study|convert all|pair periods for|keep shared periods for|sort studies by period|subdivide periods for|swap periods for|extend periods for|space periods for|multiply periods for|scale periods for|trim periods for|fill periods for|match periods for|set periods for|shift periods for|copy periods from|keep studies|drop all studies|keep study periods between|keep nearest period per family to|keep periods in at least|keep families containing period|retime studies to) .+|complete study period grid|keep exclusive study periods|split studies|keep study endpoints per family|keep periods shared by all families|interleave study families|group studies by period)$/i.exec(edit[1]);
       if(study)return [{do:'setupPreview',action:'studies',index:study[1]?Number(study[1])-1:null,command:study[2].toLowerCase()}];
-      const grid=/^(?:step (\d+): )?((?:add panel|remove panel|swap panels|change panel|set all panels to|replace market|replace interval|keep only|copy panel|group panels by|move panel|bracket panel|shift all intervals|assign panel intervals|insert panel|keep panels in order) .+)$/i.exec(edit[1]);
+      const grid=/^(?:step (\d+): )?((?:add panel|remove panel|swap panels|change panel|set all panels to|replace market|replace interval|keep only|copy panel|group panels by|move panel|bracket panel|shift all intervals|assign panel intervals|insert panel|keep panels in order|assign panel markets|anchor intervals at panel|bound panel intervals between|fill panel gaps for|keep nearest panel per market to|spread panel intervals from) .+)$/i.exec(edit[1]);
       if(grid)return [{do:'setupPreview',action:'panels',index:grid[1]?Number(grid[1])-1:null,command:grid[2].toLowerCase()}];
       const m=/^(replace step (\d+) with|insert before step (\d+):?|append:?) (.+)$/i.exec(edit[1]);
       const remove=/^remove step (\d+)$/i.exec(edit[1]);
@@ -2244,6 +2514,46 @@
       case 'replay':return s.off?'Exit replay':'Replay from '+(s.date||(!s.days?'today':s.days===1?'yesterday':s.days+' days ago'))+target;
     }
   }
+  const studyRead=/^(show missing study periods|show study period coverage|show study period gaps|compare pending (ema|sma|wma|hma|atr|rsi) and (ema|sma|wma|hma|atr|rsi) periods|show study lookback times|find closest study periods)(?: in step ([1-9]\d?))?$/;
+  function inspectStudyStep(steps,mode){
+    const [,op,left,right,position]=studyRead.exec(mode);
+    const fail=text=>({ok:false,go:null,text:text+' Preview unchanged.'});
+    const options=steps.filter(s=>s.do==='ind');
+    if(!position&&options.length>1)return fail('Choose an indicator addition by ending with “in step N”.');
+    const step=position?steps[Number(position)-1]:options[0];
+    if(step?.do!=='ind'||!step.list?.length||step.list.some(v=>!safeStudyLabel(v)||!Number.isInteger(v.n)||!/^(ema|sma|wma|hma|atr|rsi)$/.test(v.t)))return fail('Choose a step adding studies with explicit periods.');
+    const list=step.list,types=[...new Set(list.map(v=>v.t))];
+    const periods=[...new Set(list.map(v=>v.n))].sort((a,b)=>a-b);
+    const has=(t,n)=>list.some(v=>v.t===t&&v.n===n);
+    const show=items=>items.join(', ')||'none';
+    let rows=[];
+    if(op==='show missing study periods'){
+      rows=types.map(t=>t.toUpperCase()+' missing • '+show(periods.filter(n=>!has(t,n))));
+      const total=types.length*periods.length;
+      rows.push('Complete grid • '+total+' studies'+(total>8?' (exceeds limit of 8)':''));
+    }else if(op==='show study period coverage'){
+      rows=periods.map(n=>n+' • '+show(types.filter(t=>has(t,n)).map(t=>t.toUpperCase())));
+    }else if(op==='show study period gaps'){
+      for(const t of types){
+        const ns=periods.filter(n=>has(t,n));
+        rows.push(t.toUpperCase()+' • '+show(ns.slice(1).map((n,i)=>ns[i]+' to '+n+' (+'+(n-ns[i])+')')));
+      }
+    }else if(left){
+      if(left===right||!types.includes(left)||!types.includes(right))return fail('Choose two different families present in that step.');
+      rows=['Shared • '+show(periods.filter(n=>has(left,n)&&has(right,n)))];
+      for(const [a,b] of [[left,right],[right,left]])rows.push(a.toUpperCase()+' only • '+show(periods.filter(n=>has(a,n)&&!has(b,n))));
+    }else if(op==='show study lookback times'){
+      const minutes={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240}[step.frame];
+      if(!minutes)return fail('Include an explicit intraday interval on the study step.');
+      rows=list.map(v=>safeStudyLabel(v)+' • '+v.n*minutes+' min');
+      rows.push('Nominal bar durations only. Session gaps and indicator warmup are excluded.');
+    }else{
+      if(periods.length<2)return fail('Choose two or more distinct periods.');
+      const gaps=periods.slice(1).map((n,i)=>n-periods[i]),min=Math.min(...gaps);
+      gaps.forEach((g,i)=>{if(g===min)rows.push(periods[i]+' and '+periods[i+1]+' • '+g+' bars apart');});
+    }
+    return {ok:true,go:null,text:'Pending step '+(steps.indexOf(step)+1)+'\n'+rows.join('\n')};
+  }
   const levelGate=/^apply levels if (count is \d+|minimum gap is at least [\d.]+|aligned to [\d.]+|between [\d.]+ and [\d.]+|symmetric around [\d.]+|bracketing [\d.]+)$/;
   function checkLevelGate(units,command){
     const sorted=units.slice().sort((a,b)=>a===b?0:a<b?-1:1);
@@ -2442,7 +2752,9 @@
     const missing=s=>[...pairs].filter(([key])=>!seen.has(s.date+':'+key)).map(([,g])=>g);
     return {dates,pairs,missing};
   }
-  const replayCalendarEdit=/^(?:anchor first replay to \d{4}-\d\d-\d\d|keep replay neighbors around \d{4}-\d\d-\d\d|keep last replay per chart per (?:week|month)|match replay studies by date to chart [1-4]|keep replays on weekday of \d{4}-\d\d-\d\d|roll weekend replays (?:backward|forward)|give replays \d+ weekdays? lead time|match earliest replay studies per chart|keep nearest replay per chart to \d{4}-\d\d-\d\d|interleave replays by chart|keep replay endpoints per chart|keep replays on (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekdays|weekends)|space replays at least \d+ days? apart)$/i;
+  const replayHistoryEdit=/^(?:copy last replay studies to next|restore last replay studies per chart|finish last replay date first|prioritize least sampled replay charts|skip visited replay markets by date|add last chart to next replay date)$/i;
+  const replayStudyEdit=/^(?:group replays by study set|keep replays containing (?:ema|sma|wma|hma|rsi|atr) [1-9]\d{0,2}|fill missing replay (?:ema|sma|wma|hma|rsi|atr) [1-9]\d{0,2}|replace replay (?:ema|sma|wma|hma|rsi|atr) [1-9]\d{0,2} with (?:ema|sma|wma|hma|rsi|atr) [1-9]\d{0,2}|set replay (?:ema|sma|wma|hma|rsi|atr) span to [1-9]\d{0,5} minutes)$/i;
+  const replayCalendarEdit=/^(?:keep incomplete replay dates|rank replay dates by coverage|keep replay dates covering at least \d+ charts|keep replay charts with at least \d+ dates|keep widest replay gap per chart|keep monthly replay nearest day \d+|anchor first replay to \d{4}-\d\d-\d\d|keep replay neighbors around \d{4}-\d\d-\d\d|keep last replay per chart per (?:week|month)|match replay studies by date to chart [1-4]|keep replays on weekday of \d{4}-\d\d-\d\d|roll weekend replays (?:backward|forward)|give replays \d+ weekdays? lead time|match earliest replay studies per chart|keep nearest replay per chart to \d{4}-\d\d-\d\d|interleave replays by chart|keep replay endpoints per chart|keep replays on (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekdays|weekends)|space replays at least \d+ days? apart)$/i;
   function replaySeries(steps){
       const exitFirst=steps[0]?.do==='replay'&&steps[0].off;
       if(exitFirst)steps=steps.slice(1);
@@ -2464,10 +2776,102 @@
     return s.do==='chart'||s.do==='charts'||s.do==='layout'&&!s.save||
       s.do!=='replay'&&ONCHART.test(s.do)&&!!(s.market||s.frame);
   }
+  const studyGridGate=/^apply studies if (sets match|nominal lookbacks match|every chart includes (?:ema|sma|wma|hma|atr|rsi) [1-9]\d{0,2}|at most [1-9]\d? additions total|at most [1-8] per chart|all charts use (?:1m|5m|15m|30m|1h|4h))$/;
+  function checkStudyGrid(steps,labels,condition){
+    const sameSets=sets=>sets.every(set=>same([...set].sort(),[...sets[0]].sort()));
+    const minutes={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240};
+    let pass=false;
+    if(condition==='sets match')pass=sameSets(labels);
+    else if(condition==='nominal lookbacks match'){
+      pass=steps.every(s=>minutes[s.frame])&&sameSets(steps.map(s=>s.list.map(v=>v.t+':'+v.n*minutes[s.frame])));
+    }else if(condition.startsWith('every chart includes ')){
+      const target=condition.slice('every chart includes '.length).toUpperCase();
+      pass=labels.every(list=>list.includes(target));
+    }else if(condition.startsWith('all charts use '))pass=steps.every(s=>s.frame===condition.split(' ').at(-1));
+    else if(condition.startsWith('at most ')){
+      const limit=Number(condition.split(' ')[2]);
+      pass=condition.endsWith('total')?labels.flat().length<=limit:labels.every(list=>list.length<=limit);
+    }
+    return pass?{passed:true}:{error:'Pending additions failed the condition “'+condition+'”.'};
+  }
+  const studyGridRead=/^(?:audit study coverage across charts|find study outliers across charts)$/;
+  const studyGridEdit=/^(?:keep common studies across charts|use majority studies across charts|fill missing studies across charts|align all lookbacks to step ([1-9]\d?))$/i;
+  function alignStudyGrid(steps,command){
+    if(steps.length<2||new Set(steps.map(s=>s.market+'/'+s.frame)).size!==steps.length||
+      steps.some(s=>s.do!=='ind'||!s.market||!s.frame||!s.list?.length||s.list.some(v=>!safeStudyLabel(v)||!Number.isInteger(v.n)||!/^(ema|sma|wma|hma|atr|rsi)$/.test(v.t))))
+      return {error:'Preview additions with explicit periods on at least two distinct market and interval pairs. Use one step per chart.'};
+    const labels=steps.map(s=>s.list.map(safeStudyLabel)),all=new Map();
+    if(studyGridGate.test(command))return checkStudyGrid(steps,labels,studyGridGate.exec(command)[1]);
+    for(const s of steps)for(const v of s.list)all.set(safeStudyLabel(v),v);
+    const coverage=label=>labels.flatMap((list,i)=>list.includes(label)?[i+1]:[]);
+    if(command==='audit study coverage across charts')
+      return {text:[...all.keys()].map(label=>label+' • steps '+coverage(label).join(', ')).join('\n')};
+    if(command==='find study outliers across charts'){
+      const keys=labels.map(list=>list.slice().sort().join('|'));
+      const majority=keys.find(k=>keys.filter(x=>x===k).length>steps.length/2);
+      if(!majority)return {text:'No indicator set has a strict majority.'};
+      const reference=labels[keys.indexOf(majority)];
+      const minus=(a,b)=>a.filter(x=>!b.includes(x)).join(', ')||'none';
+      const rows=labels.flatMap((list,i)=>keys[i]===majority?[]:['Step '+(i+1)+' • missing '+minus(reference,list)+' • extra '+minus(list,reference)]);
+      return {text:rows.join('\n')||'All indicator sets match.'};
+    }
+    const anchor=Number(studyGridEdit.exec(command)[1]);
+    if(anchor){
+      const base=steps[anchor-1],minutes={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240};
+      if(!base||steps.some(s=>!minutes[s.frame]))return {error:'Choose an existing step and supported intraday intervals.'};
+      for(const [i,s] of steps.entries()){
+        s.list=base.list.map(v=>({...v,n:v.n*minutes[base.frame]/minutes[s.frame]}));
+        if(!s.list.every(safeStudyLabel))return {error:'Step '+(i+1)+' needs a fractional or oversized period. No charts changed.'};
+      }
+    }else{
+      const threshold=command.startsWith('keep')?steps.length:command.startsWith('use')?Math.floor(steps.length/2)+1:1;
+      const wanted=[...all.keys()].filter(k=>coverage(k).length>=threshold);
+      if(!wanted.length||wanted.length>8)return {error:'The shared setup must contain one to eight studies.'};
+      for(const [i,s] of steps.entries()){
+        s.list=s.list.filter(v=>wanted.includes(safeStudyLabel(v))).concat(wanted.filter(k=>!labels[i].includes(k)).map(k=>({...all.get(k)})));
+      }
+    }
+    if(same(labels,steps.map(s=>s.list.map(safeStudyLabel))))return {error:'The pending charts already match that request.'};
+    return {steps};
+  }
+  const studyComparisonRead=/^(compare studies|compare nominal lookbacks|preview lookback conversion) from step ([1-9]\d?) to step ([1-9]\d?)$/;
+  const studyTransfer=/^(add missing equivalent lookbacks|keep equivalent lookbacks|exclude equivalent lookbacks|copy studies|add missing studies|copy equivalent lookbacks|keep matching studies|exclude matching studies|swap studies) from step ([1-9]\d?) to step ([1-9]\d?)$/i;
+  function transferStudies(steps,match){
+    const [,op,a,b]=match,from=steps[Number(a)-1],to=steps[Number(b)-1];
+    if(a===b||steps.some(s=>s.do!=='ind'||!s.market||!s.frame)||!from||!to||
+      [from,to].some(s=>!s.list?.length||s.list.some(v=>!safeStudyLabel(v)||!Number.isInteger(v.n)||!/^(ema|sma|wma|hma|atr|rsi)$/.test(v.t))))
+      return {error:'Choose two different additions with explicit periods in a studies-only preview. Name the market and interval on each step.'};
+    const original=to.list;
+    const contains=(list,v)=>list.some(x=>x.t===v.t&&x.n===v.n);
+    const minutes={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240};
+    const timed=op.includes('lookback');
+    if(timed&&(!minutes[from.frame]||!minutes[to.frame]||from.frame===to.frame))return {error:'Choose two different supported intraday intervals.'};
+    const converted=timed?from.list.map(v=>({...v,n:v.n*minutes[from.frame]/minutes[to.frame]})):from.list;
+    if(op==='preview lookback conversion'){
+      const rows=converted.map((v,i)=>safeStudyLabel(from.list[i])+' → '+(safeStudyLabel(v)||(v.n>999?'above 999':'fractional period')));
+      return {text:'Nominal conversion • '+from.frame+' to '+to.frame+'\n'+rows.join('\n')};
+    }
+    if(timed&&!converted.every(safeStudyLabel))return {error:'Converted periods must be whole numbers from 1 to 999.'};
+    if(op.startsWith('compare ')){
+      const labels=list=>list.map(safeStudyLabel).join(', ')||'none';
+      return {text:(timed?'Nominal equivalents in '+to.frame:'Exact periods')+'\nShared • '+labels(converted.filter(v=>contains(original,v)))+
+        '\nMissing from step '+b+' • '+labels(converted.filter(v=>!contains(original,v)))+
+        '\nOnly in step '+b+' • '+labels(original.filter(v=>!contains(converted,v)))};
+    }
+    if(op==='copy studies')to.list=structuredClone(from.list);
+    else if(op==='swap studies')[from.list,to.list]=[to.list,from.list];
+    else if(op.startsWith('add missing '))to.list=original.concat(structuredClone(converted.filter(v=>!contains(original,v))));
+    else if(op==='copy equivalent lookbacks')to.list=converted;
+    else to.list=original.filter(v=>contains(converted,v)===op.startsWith('keep '));
+    if(!to.list.length||to.list.length>8||same(original,to.list))return {error:'The destination must change and retain one to eight studies.'};
+    return {steps};
+  }
   function reviseSequence(source,command,completed=[]){
     const invalid={error:'Check the step numbers and keep edits within one chart. No eligible change found.'};
     const fixed=s=>s.market||s.frame||s.fromAlert||s.continuation||['chart','charts','go','layout','replay'].includes(s.do);
     let steps=structuredClone(source),m;
+    if(studyGridEdit.test(command))return alignStudyGrid(steps,command);
+    if((m=studyTransfer.exec(command)))return transferStudies(steps,m);
     if(replayExitEdit.test(command)){
       if(!completed)return {error:'Earlier replay steps unavailable.'};
       const prior=completed.findLast(s=>s.do==='replay');
@@ -2611,7 +3015,7 @@
       const list=indsIn(m[1]);
       if(!list||list.length>8)return invalid;
       steps=steps.flatMap(s=>s.do==='replay'&&!s.off?[s,{do:'ind',list:structuredClone(list)}]:[s]);
-    }else if(replayCalendarEdit.test(command)||/^(?:sort replays|skip next replay|keep replays for|give replays|set replay intervals|expand replay across|add to replay |order replays |match studies to replay |unify replay studies|complete replay grid|keep shared replay dates|group replays by chart|keep latest replay per chart|keep replays between \d{4}-\d{2}-\d{2} and \d{4}-\d{2}-\d{2}|keep shared replay studies|keep unique replay studies|use majority replay studies|match (?:ema|sma|wma|hma|rsi|atr) periods to replay \d+|swap studies between replays \d+ and \d+|move studies from replay |drop \w+ from all replays|clear studies from replay )/.test(command)){
+    }else if(replayHistoryEdit.test(command)||replayStudyEdit.test(command)||replayCalendarEdit.test(command)||/^(?:sort replays|skip next replay|keep replays for|give replays|set replay intervals|expand replay across|add to replay |order replays |match studies to replay |unify replay studies|complete replay grid|keep shared replay dates|group replays by chart|keep latest replay per chart|keep replays between \d{4}-\d{2}-\d{2} and \d{4}-\d{2}-\d{2}|keep shared replay studies|keep unique replay studies|use majority replay studies|match (?:ema|sma|wma|hma|rsi|atr) periods to replay \d+|swap studies between replays \d+ and \d+|move studies from replay |drop \w+ from all replays|clear studies from replay )/.test(command)){
       const series=replaySeries(steps);
       if(!series)return invalid;
       const {groups,exitFirst}=series;
@@ -2619,11 +3023,128 @@
       const identity=v=>v.t+':'+(v.n??'default');
       const distinct=values=>[...new Map(values.map(v=>[identity(v),v])).values()];
       const setStudies=(g,list)=>g.splice(1,g.length-1,...(list.length?[{do:'ind',list:structuredClone(list)}]:[]));
-      if(replayCalendarEdit.test(command)||/^(complete replay grid|keep shared replay dates|group replays by chart|keep latest replay per chart|keep replays between )/.test(command)){
+      if(replayHistoryEdit.test(command)){
+        const history=completed&&replaySeries(completed);
+        if(!history||!replaySeries([...completed,...steps])||[...history.groups,...groups].some(([s])=>!s.date))
+          return {error:'Finish a dated replay group in this series first.'};
+        const past=history.groups,last=past.at(-1),ref=last[0];
+        const key=s=>s.market+':'+s.frame;
+        const studies=g=>distinct(additions(g));
+        if(command.startsWith('copy last')){
+          const list=studies(last);
+          if(!list.length||list.length>8)return {error:'The last replay needs one to eight study additions.'};
+          setStudies(groups[0],list);
+        }else if(command.startsWith('restore last')){
+          const recent=new Map(past.map(g=>[key(g[0]),g]));
+          let matched=false;
+          for(const g of groups){
+            const prior=recent.get(key(g[0]));
+            if(!prior)continue;
+            const list=studies(prior);
+            if(!list.length||list.length>8)return {error:'A matching prior chart has no usable study set.'};
+            setStudies(g,list);matched=true;
+          }
+          if(!matched)return {error:'No pending chart matches an earlier start.'};
+        }else if(command.startsWith('finish last')){
+          if(!groups.some(([s])=>s.date===ref.date))return {error:'Nothing remains on the last started date.'};
+          groups.sort(([a],[b])=>Number(b.date===ref.date)-Number(a.date===ref.date));
+        }else if(command.startsWith('prioritize least')){
+          const counts=new Map();
+          for(const [s] of past)counts.set(key(s),(counts.get(key(s))||0)+1);
+          groups.sort(([a],[b])=>(counts.get(key(a))||0)-(counts.get(key(b))||0));
+        }else if(command.startsWith('skip visited')){
+          const remaining=groups.filter(([s])=>!past.some(([p])=>s.market===p.market&&s.date===p.date));
+          if(!remaining.length)return {error:'Every pending market and date was already started.'};
+          groups.splice(0,groups.length,...remaining);
+        }else{
+          const target=groups[0][0];
+          if([...past,...groups].some(([s])=>s.date===target.date&&key(s)===key(ref)))
+            return {error:'The last chart already has a start on the next date.'};
+          const list=studies(last);
+          if(list.length>8||steps.length+2+Number(!!list.length)>16)return {error:'Adding that chart exceeds the setup limits.'};
+          const extra=[{do:'replay',market:ref.market,frame:ref.frame,days:target.days,date:target.date}];
+          setStudies(extra,list);
+          groups.splice(1,0,extra);
+        }
+      }else if(replayStudyEdit.test(command)){
+        if(groups.length<2)return invalid;
+        const words=command.split(' ');
+        if(command==='group replays by study set'){
+          const buckets=new Map();
+          for(const g of groups){
+            const key=distinct(additions(g)).map(identity).sort().join('|');
+            if(!buckets.has(key))buckets.set(key,[]);
+            buckets.get(key).push(g);
+          }
+          groups.splice(0,groups.length,...[...buckets.values()].flat());
+        }else if(command.startsWith('keep replays containing')){
+          const selected=groups.filter(g=>additions(g).some(v=>v.t===words[3]&&v.n===Number(words[4])));
+          if(!selected.length)return {error:'No replay includes that indicator and period.'};
+          groups.splice(0,groups.length,...selected);
+        }else{
+          const fill=words[0]==='fill',span=words[0]==='set',family=words[fill?3:2];
+          const minutes={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240};
+          let changed=false;
+          for(const g of groups){
+            const list=additions(g),matches=v=>v.t===family&&(span||fill||v.n===Number(words[3]));
+            if(fill===list.some(matches))continue;
+            let item;
+            if(span){
+              const n=Number(words[5])/minutes[g[0].frame];
+              if(!Number.isInteger(n)||n<1||n>999||list.filter(matches).length!==1)
+                return {error:'Each affected chart needs one matching indicator and a whole period from 1 to 999 on a supported intraday interval.'};
+              item={t:family,n};
+            }else item=fill?{t:family,n:Number(words[4])}:{t:words[5],n:Number(words[6])};
+            if(!fill&&list.some(v=>!matches(v)&&identity(v)===identity(item)))return {error:'Replacement would duplicate a queued study.'};
+            const updated=fill?[...list,item]:list.map(v=>matches(v)?item:v);
+            if(updated.length>8)return {error:'More than eight study additions on one replay.'};
+            if(!same(list.map(identity),updated.map(identity))){setStudies(g,updated);changed=true;}
+          }
+          if(!changed)return {error:'No study additions need that change.'};
+        }
+      }else if(replayCalendarEdit.test(command)||/^(complete replay grid|keep shared replay dates|group replays by chart|keep latest replay per chart|keep replays between )/.test(command)){
         if(groups.length<2||groups.some(([s])=>!s.date))return invalid;
         const {dates,pairs,missing}=replayGrid(groups);
         const charts=[...pairs.values()].map(([p])=>groups.filter(([s])=>s.market===p.market&&s.frame===p.frame));
-        if(/^(?:anchor first replay to |keep replay neighbors around |keep replays on weekday of )/.test(command)){
+        if(/^(?:keep incomplete replay dates|rank replay dates by coverage|keep replay dates covering |keep replay charts with )/.test(command)){
+          const minimum=Number(command.match(/\d+/)?.[0]??1);
+          if(!Number.isSafeInteger(minimum)||minimum<1)return invalid;
+          const coverage=([s])=>charts.length-missing(s).length;
+          let selected;
+          if(command.startsWith('rank')){
+            const order=[...dates.values()].sort((a,b)=>coverage([b])-coverage([a])||b.days-a.days);
+            selected=order.flatMap(d=>groups.filter(([s])=>s.date===d.date));
+          }else if(command.startsWith('keep replay charts')){
+            const eligible=new Set(charts.filter(rows=>new Set(rows.map(([s])=>s.date)).size>=minimum).flat());
+            selected=groups.filter(g=>eligible.has(g));
+          }else selected=groups.filter(g=>command.startsWith('keep incomplete')?coverage(g)<charts.length:coverage(g)>=minimum);
+          if(!selected.length)return {error:'No starts meet that coverage requirement. Your replay preview is unchanged.'};
+          groups.splice(0,groups.length,...selected);
+        }else if(command.startsWith('keep widest replay')||command.startsWith('keep monthly replay')){
+          const keep=new Set();
+          for(const rows of charts){
+            if(command.startsWith('keep widest')){
+              const days=[...new Set(rows.map(([s])=>s.days))].sort((a,b)=>a-b);
+              if(days.length<2)return {error:'Each chart needs two distinct replay dates to compare gaps.'};
+              const gaps=days.slice(1).map((d,i)=>d-days[i]),max=Math.max(...gaps);
+              if(gaps.indexOf(max)!==gaps.lastIndexOf(max))return {error:'Multiple gaps are equally wide. Narrow the replay dates first.'};
+              const i=gaps.indexOf(max);
+              for(const g of rows)if([days[i],days[i+1]].includes(g[0].days))keep.add(g);
+            }else{
+              const day=Number(command.split(' ').at(-1));
+              if(day<1||day>31)return invalid;
+              for(const month of new Set(rows.map(([s])=>s.date.slice(0,7)))){
+                const starts=rows.filter(([s])=>s.date.startsWith(month));
+                const distance=([s])=>Math.abs(Number(s.date.slice(-2))-day);
+                const best=Math.min(...starts.map(distance));
+                const near=starts.filter(g=>distance(g)===best);
+                if(new Set(near.map(([s])=>s.date)).size>1)return {error:'Two dates are equally close in '+month+'. Choose another day.'};
+                for(const g of near)keep.add(g);
+              }
+            }
+          }
+          groups.splice(0,groups.length,...groups.filter(g=>keep.has(g)));
+        }else if(/^(?:anchor first replay to |keep replay neighbors around |keep replays on weekday of )/.test(command)){
           const date=command.slice(-10),stamp=Date.parse(date+'T00:00:00Z');
           if(!Number.isFinite(stamp)||new Date(stamp).toISOString().slice(0,10)!==date)return invalid;
           if(command.startsWith('anchor')){
@@ -2954,7 +3475,7 @@
       if(source.market||source.frame)return {error:'Open the target chart in a separate step before splitting studies.'};
       return {action:'replace',index,steps:list.map(v=>({do:source.do,list:[v]}))};
     }
-    if(/^(?:keep study periods between |keep study endpoints per family$|keep periods shared by all families$|interleave study families$|group studies by period$|retime studies to )/.test(command)){
+    if(/^(?:complete study period grid$|keep exclusive study periods$|keep nearest period per family to |keep periods in at least |keep families containing period |keep study periods between |keep study endpoints per family$|keep periods shared by all families$|interleave study families$|group studies by period$|retime studies to )/.test(command)){
       if(source.do!=='ind'||list.some(v=>!safeStudyLabel(v)||!Number.isInteger(v.n)||!/^(ema|sma|wma|hma|atr|rsi)$/.test(v.t)))return invalid;
       const families=[...new Set(list.map(v=>v.t))].map(t=>list.filter(v=>v.t===t));
       let updated;
@@ -2962,6 +3483,29 @@
         const a=Number(m[1]),b=Number(m[2]);
         if(!a||a>b)return invalid;
         updated=list.filter(v=>v.n>=a&&v.n<=b);
+      }else if(command==='complete study period grid'){
+        const periods=[...new Set(list.map(v=>v.n))];
+        if(periods.length*families.length>8)return {error:'The full grid exceeds eight studies. Narrow the selection first.'};
+        updated=list.slice();
+        for(const group of families)for(const n of periods)
+          if(!group.some(v=>v.n===n))updated.push({t:group[0].t,n});
+      }else if(command==='keep exclusive study periods'||(m=/^keep periods in at least ([2-6]) families$/.exec(command))){
+        if(families.length<2)return invalid;
+        updated=list.filter(v=>{
+          const count=families.filter(group=>group.some(x=>x.n===v.n)).length;
+          return m?count>=Number(m[1]):count===1;
+        });
+      }else if((m=/^keep families containing period ([1-9]\d{0,2})$/.exec(command))){
+        const selected=new Set(list.filter(v=>v.n===Number(m[1])).map(v=>v.t));
+        updated=list.filter(v=>selected.has(v.t));
+      }else if((m=/^keep nearest period per family to ([1-9]\d{0,2})$/.exec(command))){
+        const distance=v=>Math.abs(v.n-Number(m[1])),selected=new Set();
+        for(const group of families){
+          const best=Math.min(...group.map(distance)),matches=group.filter(v=>distance(v)===best);
+          if(matches.length!==1)return {error:'Two '+group[0].t.toUpperCase()+' periods are equally close. Choose a different reference.'};
+          selected.add(matches[0]);
+        }
+        updated=list.filter(v=>selected.has(v));
       }else if(command==='keep study endpoints per family'){
         updated=list.filter(v=>{
           const periods=list.filter(x=>x.t===v.t).map(x=>x.n);
@@ -3105,9 +3649,46 @@
     if(list.some(p=>!p.k))return {error:'Name the market for each panel before editing this comparison.'};
     let m;
     const invalid={error:'Check the panel numbers and use a supported market or timeframe.'};
-    if(/^(?:move panel|bracket panel|shift all intervals|assign panel intervals|insert panel|keep panels in order) /.test(command)&&index!==steps.length-1)
+    if(/^(?:move panel|bracket panel|shift all intervals|assign panel intervals|insert panel|keep panels in order|assign panel markets|anchor intervals at panel|bound panel intervals between|fill panel gaps for|keep nearest panel per market to|spread panel intervals from) /.test(command)&&index!==steps.length-1)
       return {error:'Choose a final chart step so later actions cannot be redirected.'};
-    if((m=/^move panel ([1-4]) (before|after) panel ([1-4])$/.exec(command))){
+    const rank=p=>intervalOrder.indexOf(p.tf);
+    if((m=/^assign panel markets (.+) respectively$/.exec(command))){
+      const markets=m[1].split(/, *(?:and )?| and /).map(t=>symbol(t));
+      if(markets.length!==list.length||markets.some(k=>!k)||list.some(p=>rank(p)<0))return invalid;
+      list.forEach((p,i)=>p.k=markets[i]);
+    }else if((m=/^anchor intervals at panel ([1-4]) on (.+)$/.exec(command))){
+      const anchor=list[m[1]-1],target=intervalOrder.indexOf(frame(m[2]));
+      if(!anchor||target<0||list.some(p=>rank(p)<0))return invalid;
+      const shift=target-rank(anchor);
+      if(list.some(p=>!intervalOrder[rank(p)+shift]))return invalid;
+      for(const p of list)p.tf=intervalOrder[rank(p)+shift];
+    }else if((m=/^bound panel intervals between (.+) and (.+)$/.exec(command))){
+      const lo=intervalOrder.indexOf(frame(m[1])),hi=intervalOrder.indexOf(frame(m[2]));
+      if(lo<0||lo>=hi||list.some(p=>rank(p)<0))return invalid;
+      for(const p of list)p.tf=intervalOrder[Math.max(lo,Math.min(hi,rank(p)))];
+    }else if((m=/^fill panel gaps for (.+)$/.exec(command))){
+      const k=symbol(m[1]),ranks=list.filter(p=>p.k===k).map(rank);
+      if(!k||ranks.length<2||ranks.includes(-1))return invalid;
+      for(let i=Math.min(...ranks)+1;i<Math.max(...ranks);i++){
+        if(ranks.includes(i))continue;
+        if(list.length===4)return invalid;
+        list.push({k,tf:intervalOrder[i]});
+      }
+    }else if((m=/^keep nearest panel per market to (.+)$/.exec(command))){
+      const target=intervalOrder.indexOf(frame(m[1])),chosen=[];
+      if(target<0||list.some(p=>rank(p)<0))return invalid;
+      for(const k of new Set(list.map(p=>p.k))){
+        const group=list.filter(p=>p.k===k),distance=p=>Math.abs(rank(p)-target);
+        const best=Math.min(...group.map(distance)),matches=group.filter(p=>distance(p)===best);
+        if(matches.length!==1)return {error:'Two intervals are equally close. Choose an explicit interval.'};
+        chosen.push(matches[0]);
+      }
+      list.splice(0,list.length,...chosen);
+    }else if((m=/^spread panel intervals from (.+) to (.+)$/.exec(command))){
+      const a=intervalOrder.indexOf(frame(m[1])),b=intervalOrder.indexOf(frame(m[2]));
+      if(a<0||b<0||a===b||list.length<2||(b-a)%(list.length-1))return invalid;
+      list.forEach((p,i)=>p.tf=intervalOrder[a+i*(b-a)/(list.length-1)]);
+    }else if((m=/^move panel ([1-4]) (before|after) panel ([1-4])$/.exec(command))){
       const a=list[m[1]-1],b=list[m[3]-1];
       if(!a||!b||a===b)return invalid;
       list.splice(list.indexOf(a),1);
@@ -3176,6 +3757,7 @@
       const tf=frame(m[1]);if(!tf)return invalid;
       for(const p of list)p.tf=tf;
     }else return invalid;
+    if(/^(?:assign panel markets|anchor intervals|bound panel intervals|fill panel gaps|keep nearest panel|spread panel intervals) /.test(command)&&same(source.list||[{k:source.market,tf:source.frame}],list))return {error:'The comparison already matches that edit.'};
     if(new Set(list.map(p=>p.k+':'+p.tf)).size!==list.length)return {error:'That would create duplicate panels.'};
     const market=list[0].k;
     const revised=list.length===1?{do:'chart',market,frame:list[0].tf}:{do:'charts',market,list};
@@ -3272,8 +3854,77 @@
     if(!warnings.length)return '';
     return '\nCheck before applying — '+warnings.slice(0,2).join(' ')+(warnings.length>2?' Say “check chart setup” for all '+warnings.length+' warnings.':'');
   }
+  const panelReview=/^(?:show pending panel (?:shift limits|interval gaps|bar ratios)|apply panels if (?:count is [2-4]|markets are distinct|grid is complete|panel [1-4] is [a-z0-9 ]+|intervals between (?:1m|5m|15m|30m|1h|4h|1d|1w) and (?:1m|5m|15m|30m|1h|4h|1d|1w)))$/;
+  function reviewPanelGrid(previous,mode){
+    const [step]=previous.steps,panels=step?.list;
+    if(previous.historySource||previous.alertSource||previous.tour||previous.steps.length!==1||step?.do!=='charts'||
+      !Array.isArray(panels)||panels.length<2||panels.length>4||panels.some(p=>!p.k||!intervalOrder.includes(p.tf))||
+      new Set(panels.map(p=>p.k+':'+p.tf)).size!==panels.length)
+      return {error:'Preview one comparison with distinct, explicit market and interval pairs.'};
+    const markets=[...new Set(panels.map(p=>p.k))],ranks=panels.map(p=>intervalOrder.indexOf(p.tf));
+    if(mode.endsWith('shift limits'))return {text:'Supported interval shifts • up to '+Math.min(...ranks)+' lower or '+(intervalOrder.length-1-Math.max(...ranks))+' higher.'};
+    if(mode.endsWith('interval gaps')){
+      let count=0;
+      const lines=markets.map(k=>{
+        const present=panels.filter(p=>p.k===k).map(p=>intervalOrder.indexOf(p.tf));
+        const missing=intervalOrder.filter((_,i)=>i>Math.min(...present)&&i<Math.max(...present)&&!present.includes(i));
+        count+=missing.length;
+        return D.called(k)+' • '+(missing.join(', ')||'no internal gaps');
+      });
+      return {text:lines.join('\n')+'\nAdditional panels needed • '+count+(count+panels.length>4?' (exceeds four panels)':'')};
+    }
+    if(mode.endsWith('bar ratios')){
+      const minutes={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240};
+      if(panels.some(p=>!minutes[p.tf]))return {error:'Use explicit intraday intervals for nominal bar ratios.'};
+      const gcd=(a,b)=>b?gcd(b,a%b):a;
+      const base=minutes[panels[0].tf];
+      return {text:'Nominal bar durations relative to panel 1\n'+panels.map((p,i)=>{
+        const n=minutes[p.tf],div=gcd(n,base);
+        return 'Panel '+(i+1)+' • '+n/div+':'+base/div;
+      }).join('\n')};
+    }
+    const condition=mode.slice('apply panels if '.length);
+    let pass=false,m;
+    if(condition==='markets are distinct')pass=markets.length===panels.length;
+    else if(condition==='grid is complete')pass=markets.length*new Set(ranks).size===panels.length;
+    else if((m=/^count is ([2-4])$/.exec(condition)))pass=panels.length===Number(m[1]);
+    else if((m=/^panel ([1-4]) is (.+) (1m|5m|15m|30m|1h|4h|1d|1w)$/.exec(condition))){
+      const p=panels[Number(m[1])-1];
+      pass=!!p&&p.tf===m[3]&&p.k===symbol(m[2]);
+    }else if((m=/^intervals between (\S+) and (\S+)$/.exec(condition))){
+      const a=intervalOrder.indexOf(m[1]),b=intervalOrder.indexOf(m[2]);
+      pass=a>=0&&ranks.every(i=>i>=a&&i<=b);
+    }
+    return pass?{passed:true}:{error:'Panel condition not met. Check the pending comparison.'};
+  }
   function previewBoundary(previous,mode,env){
     const steps=previous.steps;
+    if(panelReview.test(mode)){
+      const check=reviewPanelGrid(previous,mode);
+      if(check.passed)return previewBoundary(previous,'apply chart setup if no warnings',env);
+      PREVIEWS.set(env,previous);
+      return {ok:!check.error,go:null,text:(check.error||check.text)+' Preview unchanged.'};
+    }
+    if(studyGridGate.test(mode)){
+      const check=previous.historySource||previous.alertSource||previous.tour?{error:'Use a manual study preview.'}:alignStudyGrid(steps,mode);
+      if(check.passed)return previewBoundary(previous,'apply chart setup if no warnings',env);
+      PREVIEWS.set(env,previous);
+      return {ok:false,go:null,text:check.error+' Preview unchanged.'};
+    }
+    if(studyGridRead.test(mode)){
+      PREVIEWS.set(env,previous);
+      const result=alignStudyGrid(steps,mode);
+      return {ok:!result.error,go:null,text:result.error||result.text};
+    }
+    if(studyComparisonRead.test(mode)){
+      PREVIEWS.set(env,previous);
+      const result=transferStudies(structuredClone(steps),studyComparisonRead.exec(mode));
+      return {ok:!result.error,go:null,text:result.error||result.text};
+    }
+    if(studyRead.test(mode)){
+      PREVIEWS.set(env,previous);
+      return inspectStudyStep(steps,mode);
+    }
     if(levelGate.test(mode)){
       const manual=!previous.historySource&&!previous.alertSource&&!previous.tour&&steps.every(s=>s.do==='level');
       const check=manual?revisePrices(steps,mode):{error:'Preview only manual levels for this check.'};
@@ -3648,7 +4299,7 @@
       PREVIEWS.delete(env);
       return applyStage(previous,1,env);
     }
-    if(['audit replay chronology','audit replay study spans','audit replay chart switches','audit replay study coverage','compare replay studies by date','audit replay coverage','audit replay weekends','compare next replay','audit replay consistency'].includes(mode)){
+    if(['audit replay hindsight','audit replay market overlap','find matched replay dates','audit replay study workload','audit replay study confounds','audit replay chronology','audit replay study spans','audit replay chart switches','audit replay study coverage','compare replay studies by date','audit replay coverage','audit replay weekends','compare next replay','audit replay consistency'].includes(mode)){
       PREVIEWS.set(env,previous);
       const fail=text=>({ok:false,go:null,text}),reply=lines=>({ok:true,go:null,text:lines.join('\n')});
       if(!previous.completed)return fail('Earlier replay steps unavailable.');
@@ -3658,6 +4309,71 @@
       const label=s=>name(s.market)+' '+s.frame;
       const topics=g=>new Set(g.slice(1).flatMap(s=>s.list.map(studyLabel)));
       const position=i=>i<done?'Started '+(i+1):'Pending '+(i-done+1);
+      if(mode==='audit replay hindsight'){
+        const latest=new Map(),lines=[];
+        groups.forEach(([s],i)=>{
+          const peak=latest.get(s.market);
+          if(peak&&s.date<peak.s.date)lines.push(position(i)+' • '+label(s)+' '+s.date+' follows '+position(peak.i)+' '+peak.s.frame+' '+peak.s.date+' on the same market.');
+          if(!peak||s.date>peak.s.date)latest.set(s.market,{s,i});
+        });
+        return reply(lines.length?[...lines,'Earlier dates may be influenced by later observations. Review the order before starting.']:['No return to earlier dates on the same market in this sequence.']);
+      }
+      if(mode==='audit replay market overlap'){
+        const visits=new Map(),lines=[];
+        groups.forEach(([s],i)=>{
+          const k=s.market+':'+s.date;
+          if(!visits.has(k))visits.set(k,[]);
+          visits.get(k).push({s,i});
+        });
+        for(const rows of visits.values()){
+          const {s}=rows[0];
+          if(new Set(rows.map(x=>x.s.frame)).size>1)lines.push(name(s.market)+' '+s.date+' • '+rows.map(x=>x.s.frame+' '+position(x.i)).join(', '));
+        }
+        return reply(lines.length?[...lines,'Multiple intervals share a market date. Count them as one market date when measuring coverage.']:['No same-market date spans multiple intervals.']);
+      }
+      if(mode==='find matched replay dates'){
+        const lines=[];
+        for(const {date} of replayGrid(groups).dates.values()){
+          const sets=new Map();
+          groups.forEach((g,i)=>{
+            if(g[0].date!==date)return;
+            const key=[...topics(g)].sort().join(', ');
+            if(!key)return;
+            if(!sets.has(key))sets.set(key,[]);
+            sets.get(key).push(i);
+          });
+          for(const [key,indices] of sets){
+            if(replayGrid(indices.map(i=>groups[i])).pairs.size<2)continue;
+            lines.push(date+' • '+key+' • '+indices.map(i=>position(i)+' '+label(groups[i][0])).join(', '));
+          }
+        }
+        return reply(lines.length?[...lines,'Matches use requested study sets only. Equal periods can span different durations.']:['No date has two distinct charts with matching nonempty study sets.']);
+      }
+      if(mode==='audit replay study workload'){
+        const totals=new Map();
+        groups.forEach((g,i)=>{
+          const k=label(g[0]);
+          if(!totals.has(k))totals.set(k,{started:0,pending:0,peak:0});
+          const t=totals.get(k),n=g.slice(1).reduce((sum,s)=>sum+s.list.length,0);
+          t[i<done?'started':'pending']+=n;t.peak=Math.max(t.peak,n);
+        });
+        return reply(['Requested additions by replay group, excluding existing overlays.',...[...totals].sort((a,b)=>b[1].pending-a[1].pending).map(([k,t])=>k+' • additions in started groups '+t.started+' • additions in pending groups '+t.pending+' • peak per start '+t.peak)]);
+      }
+      if(mode==='audit replay study confounds'){
+        const lines=[],charts=replayGrid(groups).pairs;
+        if(charts.size<2)return fail('Choose at least two charts to check for chart-specific study assignments.');
+        for(const study of new Set(groups.flatMap(g=>[...topics(g)]))){
+          const withStudy=[],without=[];
+          for(const [p] of charts.values()){
+            const rows=groups.filter(([s])=>s.market===p.market&&s.frame===p.frame);
+            const n=rows.filter(g=>topics(g).has(study)).length;
+            if(n===rows.length)withStudy.push(label(p));
+            if(!n)without.push(label(p));
+          }
+          if(withStudy.length&&without.length)lines.push(study+' • always on '+withStudy.join(', ')+' • absent on '+without.join(', '));
+        }
+        return reply(lines.length?[...lines,'Chart and study settings vary together. A difference cannot be attributed to the study alone.']:['No always-versus-never split in the requested studies across charts.']);
+      }
       if(mode==='audit replay chronology'){
         const last=new Map(),lines=[];
         groups.forEach(([s],i)=>{
@@ -3903,6 +4619,35 @@
       }
       if(mode.startsWith('apply next replay if dated ')&&start.date!==mode.slice(-10))
         return keep('Next replay date • '+(start.date||'unconfirmed')+'.');
+      const condition=mode.slice('apply next replay if '.length);
+      if(condition.startsWith('between ')){
+        const [lo,hi]=condition.slice(8).split(' and ');
+        if(![lo,hi].every(d=>Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d)||lo>hi)
+          return keep('Use a valid calendar range, earlier date first.');
+        if(!start.date||start.date<lo||start.date>hi)return keep('The replay has no confirmed date within that range.');
+      }
+      if(['date covers every chart','same studies across this date','market untouched on this date'].includes(condition)||condition.startsWith('at least ')){
+        const series=previous.completed&&replaySeries([...previous.completed,...steps]);
+        if(!series||series.groups.some(([s])=>!s.date))return keep('Use a dated replay series with a known start history.');
+        const prior=previous.completed.filter(s=>s.do==='replay'&&!s.off);
+        if(condition==='date covers every chart'){
+          const {missing}=replayGrid(series.groups);
+          if(missing(start).length)return keep('This date is missing a chart in the series. Say “audit replay coverage”.');
+        }else if(condition==='same studies across this date'){
+          const rows=series.groups.filter(([s])=>s.date===start.date);
+          const lists=rows.map(g=>g.slice(1).flatMap(s=>s.list.map(safeStudyLabel)).sort());
+          if(replayGrid(rows).pairs.size<2||!lists[0].length||lists[0].includes(null)||lists.some(list=>!same(list,lists[0])))
+            return keep('At least two charts must share identical study additions on that date.');
+        }else if(condition==='market untouched on this date'){
+          if(prior.some(s=>s.date===start.date&&s.market===start.market))
+            return keep('This series already started that market on this date.');
+        }else{
+          const days=Number(condition.split(' ')[2]);
+          const last=prior.filter(s=>s.market===start.market&&s.frame===start.frame).at(-1);
+          if(!last||!Number.isSafeInteger(days)||days<1||Date.parse(start.date)-Date.parse(last.date)<days*86400000)
+            return keep('The last replay on that chart is missing or the forward calendar gap is too short.');
+        }
+      }
       if(mode==='apply next replay if weekday'){
         const day=new Date(start.date+'T00:00:00Z').getUTCDay();
         if(!(day>=1&&day<=5))return keep('The next replay has no verified Monday through Friday date.');
@@ -4030,6 +4775,34 @@
       const levels=prices.map(p=>priceUnits(p.toFixed(8)));
       if(levels.some((n,i)=>!n||n>BigInt(Number.MAX_SAFE_INTEGER)||Number(n)/1e8!==prices[i]))return [];
       const [a,b]=pick.args.map(priceUnits);
+      if(pick.method==='tightest'){
+        const n=Number(pick.args[0]);
+        if(prices.length<n)return [];
+        let best=0;
+        for(let i=1;i+n<=levels.length;i++)
+          if(levels[i+n-1]-levels[i]<levels[best+n-1]-levels[best])best=i;
+        return prices.slice(best,best+n);
+      }
+      if(pick.method==='tick')return prices.filter((_,i)=>levels[i]%a===0n);
+      if(pick.method==='gapEdges')return prices.filter((_,i)=>
+        i>0&&levels[i]-levels[i-1]>=a||i+1<levels.length&&levels[i+1]-levels[i]>=a);
+      if(pick.method==='runs'){
+        const keep=new Set();
+        for(let i=2;i<levels.length;i++)if(levels[i]-levels[i-1]===a&&levels[i-1]-levels[i-2]===a)
+          for(let j=i-2;j<=i;j++)keep.add(j);
+        return prices.filter((_,i)=>keep.has(i));
+      }
+      if(pick.method==='inner'){
+        const inside=prices.filter((_,i)=>levels[i]>a&&levels[i]<b);
+        return inside.length>=2?[inside[0],inside.at(-1)]:[];
+      }
+      if(pick.method==='ladder'){
+        const start=levels.indexOf(a);
+        if(start<0)return [];
+        const lookup=new Map(levels.map((v,i)=>[v,prices[i]])),out=[];
+        for(let v=a;lookup.has(v);v+=b)out.push(lookup.get(v));
+        return out.length>=2?out:[];
+      }
       if(pick.method==='median'&&prices.length){
         const mid=Math.floor(prices.length/2);
         return prices.slice(prices.length%2?mid:mid-1,mid+1);
@@ -4141,9 +4914,74 @@
   function canVisit(env,to){
     try{return Object.hasOwn(PLACES,to)&&env.canGo?.(PLACES[to][0])===true;}catch(e){return false;}
   }
+  const VOICE_CHECKS=new WeakMap();
+  function runVoicePreview(steps,env,check){
+    if(typeof check!=='function'||steps?.length!==1||steps[0]?.do!=='setupPreview'||steps[0].action!=='preview')
+      return {ok:false,go:null,text:'Expected one guarded voice preview.'};
+    VOICE_CHECKS.set(steps[0],check);
+    return run(steps,env);
+  }
   function setupPreview(request,env){
     const fail=text=>({ok:false,go:null,text});
     const previous=PREVIEWS.get(env),action=request.action;
+    const voiceCheck=action==='preview'?VOICE_CHECKS.get(request):VOICE_CHECKS.get(previous);
+    if(voiceCheck&&action!=='cancel'){
+      let valid=false;
+      try{valid=voiceCheck()===true;}catch{}
+      if(!valid){
+        PREVIEWS.delete(env);
+        return fail('Voice setup conditions changed or the call ended. Nothing applied. Request a fresh preview.');
+      }
+      if(!['preview','review','apply'].includes(action))
+        return fail('This verified voice setup requires full approval. Cancel it before editing or applying only part.');
+    }
+    const recoverySeconds=(pending,now)=>{
+      const midnight=new Date(now);midnight.setHours(24,0,0,0);
+      return Math.ceil((Math.min(+midnight,pending.at+120000)-now)/1000);
+    };
+    const queueRecovery=(pending,selected)=>{
+      const chosen=new Set(selected);
+      const excluded=pending.steps.flatMap((s,i)=>chosen.has(s)?[]:[i]);
+      const result=setupPreview({action:'preview',steps:structuredClone(selected)},env);
+      if(!result.ok){UNFINISHED.set(env,pending);return result;}
+      const staged=PREVIEWS.get(env);
+      if(!staged)return fail('No recovery steps available.');
+      staged.recovery={pending,excluded};
+      if(excluded.length){
+        result.text+='\nExcluded from recovery • '+excluded.length+'. Say “apply chart setup” to run only the previewed actions.';
+        staged.text=result.text;
+      }
+      return result;
+    };
+    if(action==='revisitRecovery'){
+      const recovery=previous?.recovery;
+      if(!recovery)return fail('Choose an unedited recovery preview first.');
+      const {pending,excluded}=recovery,now=env.now();
+      let snapshot;
+      try{if(env.onDesk?.())snapshot=env.snap();}catch{}
+      if(!snapshot||!same(snapshot,pending.snap)||now<previous.at||now<pending.at||recoverySeconds(pending,now)<=0){
+        PREVIEWS.delete(env);return fail('The chart changed or the original recovery expired. Request a fresh setup.');
+      }
+      const answer=text=>({ok:true,go:null,text});
+      if(request.mode==='show recovery exclusions')
+        return answer(excluded.map(i=>(i+1)+'. '+setupLine(pending.steps[i])+' • '+pending.reasons[i]).join('\n')||'No recovery steps excluded.');
+      if(request.mode==='return to unfinished chart steps'){
+        PREVIEWS.delete(env);UNFINISHED.set(env,pending);
+        return answer('Original recovery available for '+recoverySeconds(pending,now)+' seconds. No setup queued.');
+      }
+      if(request.mode==='restore full recovery preview'){
+        if(!excluded.length)return fail('All unfinished steps are already included.');
+        const result=queueRecovery(pending,pending.steps);
+        if(result.ok){
+          const full=PREVIEWS.get(env);
+          full.at=previous.at;
+          full.text=result.text=result.text.replace('within two minutes','before the original preview expires');
+        }
+        return result;
+      }
+      if(excluded.length)return fail('Some recovery steps are excluded. Nothing applied.');
+      return setupPreview({action:'apply'},env);
+    }
     if(action==='retryOptions'){
       const pending=UNFINISHED.get(env),now=env.now();
       const answer=text=>({ok:true,go:null,text});
@@ -4159,6 +4997,12 @@
       if(!snapshot)return fail('Chart state unavailable. Return to the loaded chart before checking recovery.');
       if(!same(snapshot,pending.snap))return fail('The chart changed after the failure. Request a fresh setup.');
       const saves=pending.steps.filter(s=>s.do==='layout'&&s.save).length;
+      if(request.mode==='explain unfinished chart steps')
+        return answer(pending.steps.map((s,i)=>(i+1)+'. '+setupLine(s)+' • '+pending.reasons[i]).join('\n')+'\nNothing queued.');
+      if(request.mode==='audit chart recovery warnings'){
+        const warnings=setupWarnings(pending.steps);
+        return answer((warnings.join('\n')||'No setup warnings detected in unfinished steps.')+'\nRecovery kept. Nothing queued.');
+      }
       if(request.mode==='check chart recovery')return answer('Chart matches • '+pending.steps.length+' unfinished action'+(pending.steps.length===1?'':'s')+' • '+saves+' layout save'+(saves===1?'':'s')+'. Nothing applied.');
       if(request.mode.startsWith('summarize')){
         const groups={chart:'chart switches',charts:'comparisons',ind:'indicator additions',level:'levels',mark:'marks',sight:'view changes',tool:'tool changes',layout:'layout saves',replay:'replays'};
@@ -4167,11 +5011,27 @@
           const key=groups[step.do];
           counts.set(key,(counts.get(key)||0)+1);
         }
-        const seconds=Math.ceil((120000-now+pending.at)/1000);
+        const seconds=recoverySeconds(pending,now);
         return answer([...counts].map(([k,v])=>k+' • '+v).join('\n')+'\n'+seconds+(seconds===1?' second left.':' seconds left.'));
       }
       let selected;
-      if(request.count!==null){
+      if(request.mode==='numbered'){
+        const ids=request.ids;
+        if(ids.some((n,i)=>!Number.isSafeInteger(n)||n<1||n>pending.steps.length||i&&n<=ids[i-1])||
+          pending.steps.some(s=>s.market||s.frame||s.continuation||!['ind','level','mark','tool','layout'].includes(s.do))||
+          ids.some(n=>pending.steps[n-1].do==='layout'))
+          return fail('Choose independent additions in original order without saves. Recovery kept.');
+        selected=ids.map(n=>pending.steps[n-1]);
+      }else if(request.mode==='preview failed chart actions only'){
+        selected=pending.steps.filter((_,i)=>pending.reasons[i]==='failed');
+        if(!selected.length)return fail('No failed actions available. Recovery kept.');
+      }else if(request.mode.endsWith(' only')){
+        const types={indicators:['ind'],drawings:['mark','level'],views:['sight'],tools:['tool']}[request.mode.split(' ')[2]];
+        if(!types||pending.steps.some(s=>s.market||s.frame||s.continuation||['charts','chart','replay'].includes(s.do)))
+          return fail('A chart target is required. Preview all unfinished steps instead.');
+        selected=pending.steps.filter(s=>types.includes(s.do));
+        if(!selected.length)return fail('No matching unfinished actions. Recovery kept.');
+      }else if(request.count!==null){
         if(!Number.isSafeInteger(request.count)||request.count<1||request.count>pending.steps.length)
           return fail('Choose a step from 1 through '+pending.steps.length+'. Recovery kept.');
         selected=pending.steps.slice(0,request.count);
@@ -4189,11 +5049,7 @@
         selected=pending.steps.filter(s=>s.do!=='layout'||!s.save);
         if(!selected.length)return fail('Only layout saves remain. Recovery kept.');
       }
-      const result=setupPreview({action:'preview',steps:structuredClone(selected)},env);
-      if(!result.ok){UNFINISHED.set(env,pending);return result;}
-      const omitted=pending.steps.length-selected.length;
-      if(omitted)result.text+='\nExcluded from recovery • '+omitted+'. Say “apply chart setup” to run only the previewed actions.';
-      return result;
+      return queueRecovery(pending,selected);
     }
     if(action!=='review'&&action!=='recover'&&action!=='inspectRetry')PREVIEWS.delete(env);
     if(action==='alertLevels'){
@@ -4214,8 +5070,8 @@
       const now=env.now();
       if(!pending||!snap||!same(pending.snap,snap)||now<pending.at||now-pending.at>=120000||new Date(now).toDateString()!==new Date(pending.at).toDateString())
         return fail('No unfinished steps are safe to retry on this chart. Request a fresh setup.');
-      if(action==='inspectRetry')return {ok:true,go:null,text:pending.steps.map((s,i)=>(i+1)+'. '+setupLine(s)).join('\n')+'\n'+Math.ceil((120000-now+pending.at)/1000)+' seconds left to preview. Nothing queued.'};
-      return setupPreview({action:'preview',steps:pending.steps},env);
+      if(action==='inspectRetry')return {ok:true,go:null,text:pending.steps.map((s,i)=>(i+1)+'. '+setupLine(s)).join('\n')+'\n'+recoverySeconds(pending,now)+' seconds left to preview. Nothing queued.'};
+      return queueRecovery(pending,pending.steps);
     }
     if(action==='preview')PREP_DRAFTS.delete(env);
     if(action==='cancel'||action==='preview')UNFINISHED.delete(env);
@@ -4265,6 +5121,30 @@
           }).join('\n'));
         }
         const pivot=filter.selection?.method==='sides'?Number(filter.selection.args[1]):filter.selection?.pivot;
+        if(request.mode.startsWith('apply next alert pair if ')||request.mode==='show alert pair spans'||request.mode==='order alert pairs by balance'||request.mode.startsWith('keep alert pairs within width ')){
+          const ref=pivot&&priceUnits(pivot.toFixed(8)),pending=previous.steps.map(s=>s.price);
+          const exact=p=>{const u=priceUnits(p.toFixed(8));return u&&u<=BigInt(Number.MAX_SAFE_INTEGER)&&Number(u)/1e8===p?u:null;};
+          if(!ref||exact(pivot)!==ref||pending.length%2||pending.some((p,i)=>!exact(p)||prices.indexOf(p)%2!==i%2||i%2&&prices.indexOf(p)!==prices.indexOf(pending[i-1])+1))
+            return fail('Choose intact original alert pairs with exact prices.');
+          const pairs=[];
+          for(let i=0;i<pending.length;i+=2){
+            const lo=exact(pending[i]),hi=exact(pending[i+1]),diff=lo+hi-2n*ref;
+            if(lo>=ref||hi<=ref)return fail('Choose original pairs around the preview reference.');
+            pairs.push({prices:pending.slice(i,i+2),lo,hi,width:hi-lo,offset:diff<0n?-diff:diff});
+          }
+          const fmt=u=>String(u/PRICE_SCALE)+('.'+String(u%PRICE_SCALE).padStart(8,'0')).replace(/0+$/,'').replace(/\.$/,'');
+          if(request.mode==='show alert pair spans')return reply(pairs.map((p,i)=>(i+1)+'. '+p.prices.join(' / ')+' • width '+fmt(p.width)+' • below '+fmt(ref-p.lo)+' • above '+fmt(p.hi-ref)).join('\n'));
+          const args=(request.mode.match(/[\d.]+/g)||[]).map(n=>n.length<=18&&priceUnits(n));
+          if(args.some(n=>!n||n>BigInt(Number.MAX_SAFE_INTEGER)))return fail('Choose positive prices with up to eight decimal places.');
+          if(request.mode.startsWith('apply ')){
+            const first=pairs[0];
+            const pass=request.mode.endsWith('symmetric')?first.offset===0n:args.length===1?first.width<=args[0]:first.lo===args[0]&&first.hi===args[1];
+            if(!pass)return fail('The next alert pair does not meet that condition. Preview unchanged.');
+            PREVIEWS.delete(env);return applyStage(previous,2,env);
+          }
+          const selected=request.mode.startsWith('order ')?pairs.sort((a,b)=>a.offset===b.offset?0:a.offset<b.offset?-1:1):pairs.filter(p=>p.width<=args[0]);
+          request={...request,pairPrices:selected.flatMap(p=>p.prices)};
+        }
         if(request.mode!=='apply next alert pair'){
           const pending=previous.steps.map(s=>s.price);
           const units=p=>priceUnits(p.toFixed(8));
@@ -4279,7 +5159,39 @@
               return revised[i]+' → '+p+' • '+amount.replace(/0+$/,'').replace(/\.$/,'');
             }).join('\n'));
           }
-          if(request.mode.startsWith('show pending alert distances')||request.mode.startsWith('balance ')){
+          const omitted=prices.filter(p=>!drawn.has(p)&&!pending.includes(p));
+          if(request.mode==='show alert drawing coverage'){
+            const describe=rows=>rows.join(', ')||'none';
+            return reply('Drawn in this setup • '+describe([...drawn])+'\nPending • '+describe(pending)+'\nOmitted • '+describe(omitted));
+          }
+          if(request.pairPrices)revised=request.pairPrices;
+          else if(request.mode==='restore omitted alert levels'){
+            if(!omitted.length||pending.length+omitted.length+done.length>16)return fail('No omitted levels fit this setup.');
+            revised.push(...omitted);
+          }else if(request.mode.startsWith('order pending alerts by distance from ')){
+            const raw=request.mode.split(' ').at(-1),ref=raw.length<=18&&priceUnits(raw);
+            if(!ref||ref>BigInt(Number.MAX_SAFE_INTEGER))return fail('Choose a valid positive reference price.');
+            const distance=p=>units(p)>ref?units(p)-ref:ref-units(p);
+            revised.sort((a,b)=>distance(a)===distance(b)?0:distance(a)<distance(b)?-1:1);
+          }else if(request.mode.startsWith('exclude pending alerts between ')){
+            const [lo,hi]=request.mode.match(/[\d.]+/g).map(v=>v.length<=18&&priceUnits(v));
+            if(!lo||!hi||lo>hi||hi>BigInt(Number.MAX_SAFE_INTEGER))return fail('Choose an ascending positive price range.');
+            revised=pending.filter(p=>units(p)<lo||units(p)>hi);
+          }else if(request.mode.endsWith('pending alert pairs')){
+            if(!pivot||prices.length%2)return fail('Start with a balanced alert pair preview.');
+            const pairs=[],lines=[];
+            for(let i=0;i<prices.length;i+=2){
+              const pair=prices.slice(i,i+2),indices=pair.map(p=>pending.indexOf(p));
+              if(indices.every(n=>n<0))continue;
+              const intact=indices[0]>=0&&indices[0]%2===0&&indices[1]===indices[0]+1;
+              const partial=indices.includes(-1);
+              lines.push(pair.join(' / ')+' • '+(partial?'one side pending':intact?'intact':'out of order'));
+              pairs.push({pair,partial,first:Math.min(...indices.filter(n=>n>=0))});
+            }
+            if(request.mode.startsWith('audit'))return reply(lines.join('\n')||'No pending pairs.');
+            if(pairs.some(x=>x.partial))return fail('A side is missing. No levels added or moved.');
+            revised=pairs.sort((a,b)=>a.first-b.first).flatMap(x=>x.pair);
+          }else if(request.mode.startsWith('show pending alert distances')||request.mode.startsWith('balance ')){
             const raw=request.mode.split(' ').at(-1),ref=raw.length<=18&&priceUnits(raw);
             if(!ref||ref>BigInt(Number.MAX_SAFE_INTEGER))return fail('Use a positive reference price with up to eight decimal places.');
             if(request.mode.startsWith('show ')){
@@ -4327,6 +5239,22 @@
         return fail('That destination is no longer available. Nothing was applied.');
       if(action==='boundary')return previewBoundary(previous,request.mode,env);
       if(action==='stage')return applyStage(previous,request.count,env);
+      if(action==='apply'&&voiceCheck){
+        // Chart selection and visible indicators may legitimately change during this run.
+        // Continue checking the call, page, goal and original deadline between actions.
+        const live=()=>{
+          try{
+            const time=env.now();
+            return time>=previous.at&&time-previous.at<120000&&voiceCheck('running')===true;
+          }catch{return false;}
+        };
+        if(!live())return fail('Voice approval expired. Nothing applied.');
+        return run(previous.steps,env,true,null,live).then(result=>{
+          if(!live())return fail('Voice approval ended during execution. Check the chart before retrying. Some actions may have run.');
+          if(!result.ok)return {...result,text:result.text+'\nVoice setup incomplete. Check the chart and request a new preview.'};
+          return result;
+        });
+      }
       if(action==='apply')return previous.tour||previous.staged||historySource?applyStage(previous,previous.steps.length,env):run(previous.steps,env,!!previous.alertSource,previous.alertSource);
       if(action==='review')return {ok:true,go:null,text:previous.text};
       if(previous.tour){
@@ -4336,10 +5264,10 @@
     }
     if(action==='prices'||action==='sequence'){
       if(request.command.startsWith('expand replay across ')&&!historySource)return fail('Start with a recorded replay preview for one chart.');
-      const replayBatchEdit=action==='sequence'&&(replayCalendarEdit.test(request.command)||/^(complete replay grid|keep shared replay|group replays by chart|keep latest replay per chart|keep replays between |unify replay studies|keep unique replay studies|use majority replay studies|match (?:ema|sma|wma|hma|rsi|atr) periods to replay \d+|swap studies between replays \d+ and \d+|move studies from replay |drop [a-z]+ from all replays)/.test(request.command))&&replaySeries(previous.steps);
+      const replayBatchEdit=action==='sequence'&&(replayHistoryEdit.test(request.command)||replayStudyEdit.test(request.command)||replayCalendarEdit.test(request.command)||/^(complete replay grid|keep shared replay|group replays by chart|keep latest replay per chart|keep replays between |unify replay studies|keep unique replay studies|use majority replay studies|match (?:ema|sma|wma|hma|rsi|atr) periods to replay \d+|swap studies between replays \d+ and \d+|move studies from replay |drop [a-z]+ from all replays)/.test(request.command))&&replaySeries(previous.steps);
       const editCommand=request.command,exitEdit=action==='sequence'&&replayExitEdit.test(request.command);
       request=action==='prices'?revisePrices(previous.steps,request.command):reviseSequence(previous.steps,request.command,previous.completed);
-      if(request.error&&['preserve new chart marks','keep first layout saves'].includes(editCommand)){
+      if(request.error&&(studyGridEdit.test(editCommand)||studyTransfer.test(editCommand)||['preserve new chart marks','keep first layout saves'].includes(editCommand))){
         PREVIEWS.set(env,previous);return fail(request.error+' Previous preview kept.');
       }
       if(request.error&&(replayBatchEdit||exitEdit)){
@@ -4418,6 +5346,7 @@
     const at=editing?previous.at:now;
     const text=(request.tour?'Review one view at a time with “apply next comparison”.\n':'Preview only. No changes made.\n')+steps.map((s,i)=>(i+1)+'. '+setupLine(s)).join('\n')+'\nSay “'+(request.tour?'apply next comparison':'apply chart setup')+'” '+(editing?'before the original preview expires':'within two minutes')+' or “cancel chart setup”.'+warningSummary(steps);
     PREVIEWS.set(env,{at,tour:request.tour,historySource,completed:editing?previous.completed:[],alertSource:editing?previous.alertSource:null,staged:editing&&!!previous.staged,snap:structuredClone(snap),steps:structuredClone(steps),text,original:original||structuredClone(steps),past,future});
+    if(voiceCheck)VOICE_CHECKS.set(PREVIEWS.get(env),voiceCheck);
     return {ok:true,go:null,text};
   }
   const CHART_HISTORY=new WeakMap();
@@ -4470,6 +5399,15 @@
       if(!env.onDesk?.()||!same(env.snap(),h.states[h.cursor]))return reply(false,'The chart changed outside this history. I left it alone.');
     }catch(e){return reply(false,'Cannot verify the chart right now.');}
     const counts=()=>h.cursor+' available to undo, '+(h.states.length-1-h.cursor)+' to redo.';
+    if(s.action==='breakdown'){
+      const describe=entries=>{
+        const counts=new Map();
+        for(const e of entries)for(const kind of new Set(e.kinds))counts.set(kind,(counts.get(kind)||0)+1);
+        return [...counts].map(([k,n])=>k+' '+n).join(', ')||'none';
+      };
+      return reply(true,'Undo • '+describe(h.entries.slice(0,h.cursor))+'\nRedo • '+describe(h.entries.slice(h.cursor))+
+        '\nMixed requests count once in each category. Incomplete requests • '+h.entries.filter(e=>e.partial).length);
+    }
     if(s.action==='timeline'){
       const rows=h.entries.map((entry,i)=>(i<h.cursor?'Undo '+(h.cursor-i):'Redo '+(i-h.cursor+1))+' • '+entry.kinds.join(' + ')+(entry.partial?' • incomplete request':''));
       return reply(true,'Chart requests, oldest first. Categories include requested steps.\n'+rows.join('\n'));
@@ -4483,8 +5421,11 @@
       }
       const undo=s.action==='undo';
       const path=undo?h.entries.slice(0,h.cursor).reverse():h.entries.slice(h.cursor);
-      const index=path.findIndex(e=>e.kinds.includes(s.category));
-      if(index<0)return reply(false,'No '+s.category+' change in that direction.');
+      const indices=path.flatMap((e,i)=>e.kinds.includes(s.category)?[i]:[]);
+      const index=indices[(s.occurrence||1)-1];
+      if(index===undefined)return reply(false,s.occurrence?'Requested occurrence unavailable. Chart unchanged.':'No '+s.category+' change in that direction.');
+      if(s.barrier&&path.slice(0,index+1).some(e=>e.kinds.includes(s.barrier)))
+        return reply(false,'Stopped at '+s.barrier+'. Chart unchanged.');
       const count=index+Number(!s.exclusive);
       if(!count)return reply(false,'Already at that boundary. Chart unchanged.');
       const selected=path.slice(0,count);
@@ -4573,6 +5514,15 @@
     if(s.count===null)s={...s,count:s.action==='undo'?h.cursor:h.states.length-1-h.cursor};
     const next=h.cursor+(s.action==='undo'?-s.count:s.count);
     if(!Number.isInteger(s.count)||s.count<1||next<0||next>=h.states.length)return reply(false,counts());
+    if(s.limit){
+      const lo=Math.min(h.cursor,next),hi=Math.max(h.cursor,next);
+      if(s.only&&h.entries.slice(lo,hi).some(e=>e.partial||e.kinds.length!==1||e.kinds[0]!==s.only))
+        return reply(false,'The selected changes are not all complete '+s.only+' requests. Chart unchanged.');
+      if(s.limit==='if target is saved'&&!protectedAt(next))return reply(false,'No active checkpoint at the destination. Chart unchanged.');
+      if(s.limit==='without crossing checkpoints'){
+        for(let i=lo+1;i<hi;i++)if(protectedAt(i))return reply(false,'An intermediate checkpoint would be crossed. Chart unchanged.');
+      }
+    }
     if(s.preview||s.guard){
       const {pending,temporary}=chartWork(env);
       const affected=[...pending];
@@ -4667,8 +5617,8 @@
     if(s.action==='protect'||s.action==='auditRedo'){
       const h=chartHistory(env);
       if(!h||!same(current,h.states[h.cursor]))return reply(false,'No matching chart history on this page.');
-      const future=h.states.slice(h.cursor+1),missing=[],rows=[];
-      if(!future.length)return reply(false,'No redo states to protect.');
+      const future=s.prior?h.states.slice(0,h.cursor).reverse():h.states.slice(h.cursor+1),missing=[],rows=[];
+      if(!future.length)return reply(false,s.prior?'No undo states to protect.':'No redo states to protect.');
       for(const [i,snap] of future.entries()){
         const saved=[...points.values()].find(p=>same(p.snap,snap));
         let index=missing.findIndex(p=>same(p.snap,snap));
@@ -4676,7 +5626,7 @@
           index=missing.length;
           missing.push({snap,label:s.label+' '+(i+1),at:now});
         }
-        rows.push('Redo '+(i+1)+' • '+(saved?saved.label:s.action==='protect'?missing[index].label:'unprotected'));
+        rows.push((s.prior?'Undo ':'Redo ')+(i+1)+' • '+(saved?saved.label:s.action==='protect'?missing[index].label:'unprotected'));
       }
       const available=4-points.size;
       if(s.action==='auditRedo')return reply(true,rows.join('\n')+'\nNew slots needed: '+missing.length+' • free: '+available);
@@ -4705,6 +5655,8 @@
         return reply(false,'That chart state is unavailable. Check the chart undo history.');
       current=structuredClone(h.states[h.cursor+s.offset]);
     }
+    if(s.distinct&&[...points.values()].some(p=>same(current,p.snap)))
+      return reply(false,'This chart already has a matching checkpoint. No slot used.');
     if(creating||s.action==='replace'){
       points.set(key,{label:s.label,at:now,snap:current});
       return reply(true,'Chart checkpoint “'+s.label+'” saved for 30 minutes on this page.');
@@ -4714,6 +5666,44 @@
       const h=chartHistory(env);
       return h&&same(current,h.states[h.cursor])?h:null;
     };
+    if(['trace','returnHistory','between'].includes(s.action)){
+      const h=activeHistory();
+      if(!h)return reply(false,'No matching chart history on this page.');
+      const positions=p=>h.states.flatMap((snap,i)=>p&&same(p.snap,snap)?[i]:[]);
+      let start=h.cursor,finish;
+      if(s.action==='between'){
+        const a=positions(saved),b=positions(points.get(s.other.toLowerCase()));
+        if(a.length!==1||b.length!==1||a[0]===b[0])return reply(false,'Choose two distinct checkpoints with unique positions in this history.');
+        start=a[0];finish=b[0];
+      }else{
+        const options=positions(saved).sort((a,b)=>Math.abs(a-start)-Math.abs(b-start));
+        if(!options.length)return reply(false,'Checkpoint outside retained history. Chart unchanged.');
+        if(options[0]===start)return reply(true,'The chart already matches. No history movement needed.');
+        if(options.length>1&&Math.abs(options[0]-start)===Math.abs(options[1]-start))
+          return reply(false,'Two equally short routes. Choose undo or redo to the checkpoint.');
+        finish=options[0];
+      }
+      const action=finish<start?'undo':'redo',count=Math.abs(finish-start);
+      if(s.action==='returnHistory')return restoreChartHistory({action,count,guard:true},env);
+      const entries=h.entries.slice(Math.min(start,finish),Math.max(start,finish));
+      if(action==='undo')entries.reverse();
+      const lines=entries.map((e,i)=>(i+1)+'. '+e.kinds.join(' + ')+(e.partial?' • incomplete request':''));
+      return reply(true,(s.action==='between'?'Between checkpoints':'From current chart')+' • '+action+' '+count+'\n'+lines.join('\n')+'\nRequested categories only. Chart unchanged.');
+    }
+    if(s.action==='restore'&&s.condition){
+      const has=snapshot=>[...points.values()].some(p=>same(snapshot,p.snap));
+      if(s.condition==='no drafts are pending'){
+        if(chartWork(env).pending.length)return reply(false,'Pending chart work. Review it before restoring.');
+      }else if(s.condition==='current is saved'){
+        if(!has(current))return reply(false,'Save the current chart as a checkpoint first.');
+      }else if(s.condition==='redo is protected'){
+        const h=activeHistory();
+        if(!h||!h.states.slice(h.cursor+1).every(has))return reply(false,'Cannot verify protection for every redo state. Nothing changed.');
+      }else if(s.other){
+        const source=points.get(s.other.toLowerCase());
+        if(!source||!same(current,source.snap))return reply(false,'The current chart does not match the required checkpoint.');
+      }else if(!s.minutes||now-saved.at>=s.minutes*60000)return reply(false,'The checkpoint is outside the requested age limit.');
+    }
     if(s.action==='preview'){
       if(matches)return reply(true,'The chart already matches. Nothing would change.');
       const h=activeHistory(),loss=h?h.states.length-1-h.cursor:0;
@@ -5210,16 +6200,45 @@
       if(s.mode==='cancel refresh plan'){
         REFRESH_PLANS.delete(saved);return reply(true,'Refresh plan cancelled. Briefing shortcuts retained.');
       }
+      const readingKey=x=>x.intent+':'+(x.period||'');
+      const plannedMarkets=[...new Set(plan.items.map(x=>x.market))];
+      if(s.mode==='show refresh market coverage'){
+        const rows=plannedMarkets.map(k=>{
+          const items=plan.items.filter(x=>x.market===k);
+          return name(k)+' • '+items.length+' selected • '+items.filter(x=>x.missing).length+' missing • '+plan.original.filter(x=>x.market===k&&!plan.items.includes(x)).length+' omitted';
+        });
+        for(const k of new Set(plan.original.map(x=>x.market)))if(!plannedMarkets.includes(k))rows.push(name(k)+' • omitted entirely');
+        return reply(true,rows.join('\n')+'\nNo readings requested.');
+      }
+      if(s.mode==='apply refresh plan if markets match'){
+        const keys=k=>plan.items.filter(x=>x.market===k).map(readingKey).sort();
+        const first=keys(plannedMarkets[0]);
+        if(plannedMarkets.length<2||!plannedMarkets.every(k=>same(first,keys(k))))
+          return reply(false,'Select at least two markets with identical reading types and periods. Plan unchanged.');
+      }
       if(s.mode.startsWith('apply refresh plan')||s.mode==='apply next refresh batch'||s.limit!==undefined){
         if(s.budget!==undefined&&(!Number.isInteger(s.budget)||s.budget<1||s.budget>120))return reply(false,'Choose a refresh budget from 1 to 120 seconds.');
         if(s.limit!==undefined&&(!Number.isSafeInteger(s.limit)||s.limit<1||s.limit>plan.items.length))
           return reply(false,'Choose a request count from 1 through '+plan.items.length+'. Plan unchanged.');
+        if(s.failures>plan.items.length)return reply(false,'The failure threshold exceeds the pending request count. Plan unchanged.');
         activePlan=plan;
         REFRESH_PLANS.delete(saved);
         chosen=plan.items.slice(0,s.limit??(s.mode==='apply next refresh batch'?2:plan.items.length));
       }else{
         let next;
-        if(s.numbers){
+        if(s.mode==='keep refresh markets with gaps'||s.mode==='keep refresh peers of missing readings'){
+          const byMarket=s.mode==='keep refresh markets with gaps';
+          const key=byMarket?x=>x.market:readingKey;
+          const gaps=new Set(plan.items.filter(x=>x.missing).map(key));
+          next=plan.items.filter(x=>gaps.has(key(x)));
+          if(!next.length)return reply(false,'No missing readings in this selection. Plan unchanged.');
+        }else if(s.mode==='restore refresh market coverage'||s.mode==='restore refresh reading coverage'){
+          const key=s.mode==='restore refresh market coverage'?x=>x.market:readingKey;
+          const chosenKeys=new Set(plan.items.map(key));
+          const additions=plan.original.filter(x=>!plan.items.includes(x)&&chosenKeys.has(key(x)));
+          if(!additions.length)return reply(false,'No omitted readings for that selection. Plan unchanged.');
+          next=plan.items.concat(additions);
+        }else if(s.numbers){
           next=s.numbers.map(n=>plan.items[n-1]);
           if(!next.length||next.some(x=>!x)||new Set(next).size!==next.length)return reply(false,'Choose distinct current refresh item numbers.');
         }else if(s.mode==='order refresh oldest first'){
@@ -5345,7 +6364,7 @@
     const lines=[],w=checked(env),pending={...saved},updates=[];
     BRIEFINGS.set(env,pending);
     let bad=0;
-    const width=s.mode==='apply refresh plan one at a time until failure'?1:2;
+    const width=s.failures||s.mode==='apply refresh plan one at a time until failure'?1:2;
     for(let i=0;i<chosen.length;i+=width){
       if(activePlan&&i>0&&(env.now()-activePlan.at>=120000||env.now()<activePlan.at)){
         lines.push('Refresh plan expired before the next batch. No further requests sent.');
@@ -5354,7 +6373,7 @@
       if(activePlan&&s.budget&&i>0&&env.now()-now>=s.budget*1000){
         chosen=chosen.slice(0,i);lines.push('Time budget reached after the last batch.');break;
       }
-      const pair=chosen.slice(i,i+width);
+      const pair=chosen.slice(i,i+width),batchStart=env.now();
       let cancel;
       const cancelled=new Promise(resolve=>{cancel=()=>resolve(null);});
       pending.refresh={signature,failures:bad,plan:activePlan,done:i,total:chosen.length,current:pair.map(x=>name(x.market)+' '+x.intent),cancel};
@@ -5382,8 +6401,18 @@
         BRIEFINGS.delete(env);return reply(false,'The chart changed during the briefing. Prepare a fresh one.');
       }
       results.forEach((r,j)=>{updates.push([pair[j],r.missing,r.checkedAt]);if(r.missing)bad++;lines.push(r.text);});
+      let reason='';
+      if(s.stop==='a reading recovers'&&results.some((r,j)=>pair[j].missing&&!r.missing))reason='an unavailable reading recovered';
+      if(s.stop==='a reading becomes unavailable'&&results.some((r,j)=>!pair[j].missing&&r.missing))reason='a previously available reading became unavailable';
+      if(s.stop==='a whole batch fails'&&results.every(r=>r.missing))reason='every reading in a batch failed';
+      if(s.failures&&bad>=s.failures)reason='the missing reading limit was reached';
+      if(s.slow&&env.now()-batchStart>s.slow*1000)reason='a batch exceeded the requested duration';
+      if(reason&&i+width<chosen.length){
+        lines.push('Paused because '+reason+'.');
+        chosen=chosen.slice(0,i+width);break;
+      }
       const changed=s.mode==='apply refresh plan until availability changes'&&results.some((r,j)=>pair[j].missing!==r.missing);
-      if((changed||bad&&(width===1||s.mode==='apply refresh plan until failure'))&&i+width<chosen.length){
+      if((changed||bad&&(s.mode==='apply refresh plan one at a time until failure'||s.mode==='apply refresh plan until failure'))&&i+width<chosen.length){
         chosen=chosen.slice(0,i+width);
         lines.push(changed?'Paused after availability changed.':width===1?'Paused at the first missing reading.':'Paused after a batch with missing results.');
         break;
@@ -5521,6 +6550,8 @@
         const blockers=(draft,available=k=>canVisit(env,k))=>{
           const issues=[];
           for(const k of draft.required||[])if(!available(k))issues.push('Required page unavailable • '+k);
+          if(draft.pin&&draft.choices.find(available)!==draft.pin)issues.push('Pinned destination required • '+draft.pin);
+          if(draft.quorum&&draft.quorum.keys.filter(available).length<draft.quorum.n)issues.push('Insufficient available pages in required group.');
           if(draft.lock?.some(([k,state])=>available(k)!==state))issues.push('Locked page availability changed.');
           if(draft.minimum&&draft.choices.filter(available).length<=draft.minimum)issues.push('Need '+draft.minimum+' available fallback(s).');
           return issues;
@@ -5536,6 +6567,30 @@
             });
             return reply(true,lines.join('\n'));
           }
+          if(mode==='pin'){
+            if(!draft.key||draft.choices.find(k=>canVisit(env,k))!==draft.key)return reply(false,'Refresh page pick preview before pinning.');
+            draft.pin=draft.key;
+          }
+          if(mode==='unlock')delete draft.lock;
+          if(mode==='quorum'||mode==='outage'){
+            const keys=steps[0].ids.map(n=>saved.keys[n-1]);
+            if(keys.some(k=>!k)||new Set(keys).size!==keys.length||number>keys.length){
+              if(mode==='quorum')draft.key=null;
+              return reply(false,'Choose distinct numbered pages and a count within the group.');
+            }
+            if(mode==='quorum')draft.quorum={keys,n:number};
+          }
+          if(mode==='audit'||mode==='outage'){
+            const work=draft.guard?chartWork(env):null;
+            const scenario=absent=>{
+              const available=k=>!absent.includes(k)&&canVisit(env,k);
+              const first=draft.choices.find(available),issues=blockers(draft,available);
+              if(work)issues.push(...work.pending,...work.temporary);
+              return 'Without '+absent.join(', ')+' • '+(first||'no destination')+(issues.length?' • blocked by '+issues.join(', '):first&&first!==draft.key?' • refresh required':'');
+            };
+            const cases=mode==='audit'?saved.keys.filter(k=>canVisit(env,k)).map(k=>[k]):[steps[0].ids.map(n=>saved.keys[n-1])];
+            return reply(true,(cases.map(scenario).join('\n')||'No available pages to simulate.')+'\nPreview unchanged.');
+          }
           if(mode==='simulate'){
             const absent=saved.keys[number-1];
             if(!absent)return reply(false,'Choose a numbered page.');
@@ -5549,7 +6604,7 @@
             return reply(true,'Without '+absent+' • '+(first||'no destination')+(issues.length?' • blocked by '+issues.join(', '):'')+'. Preview unchanged.');
           }
           if(mode==='lock')draft.lock=draft.choices.map(k=>[k,canVisit(env,k)]);
-          if(mode==='clear'){delete draft.lock;delete draft.required;delete draft.minimum;}
+          if(mode==='clear'){delete draft.lock;delete draft.required;delete draft.minimum;delete draft.pin;delete draft.quorum;}
           if(mode==='require'){
             const keys=steps[0].ids.map(n=>saved.keys[n-1]);
             if(keys.length>12||keys.some(k=>!k)||new Set(keys).size!==keys.length){
@@ -5582,7 +6637,7 @@
           }
           const end=new Date(at);end.setHours(24,0,0,0);
           const seconds=Math.ceil((Math.min(+end,saved.at+120000)-at)/1000);
-          return reply(true,[draft.key||'No selection',seconds+' seconds left',draft.lock?'Availability locked':'',draft.required?'Required pages • '+draft.required.join(', '):'',draft.minimum?'Required fallbacks • '+draft.minimum:'',issues.length?'Blocked • '+issues.join(', '):'Ready for confirmation.'].filter(Boolean).join('\n'));
+          return reply(true,[draft.key||'No selection',seconds+' seconds left',draft.lock?'Availability locked':'',draft.pin?'Pinned destination • '+draft.pin:'',draft.quorum?'Need '+draft.quorum.n+' of '+draft.quorum.keys.join(', '):'',draft.required?'Required pages • '+draft.required.join(', '):'',draft.minimum?'Required fallbacks • '+draft.minimum:'',issues.length?'Blocked • '+issues.join(', '):'Ready for confirmation.'].filter(Boolean).join('\n'));
         }
         if(action==='editPick'){
           const draft=saved.preview;
@@ -5606,6 +6661,10 @@
             const rest=before.filter(k=>k!==entry);
             if(mode==='remove')next=rest;
             if(mode==='promote')next=[entry,...rest];
+            if(mode==='before'||mode==='after'){
+              const i=rest.indexOf(saved.keys[steps[0].anchor-1]);
+              if(i>=0){next=rest;next.splice(i+Number(mode==='after'),0,entry);}
+            }
           }
           if(!next?.length||same(next,before)){
             draft.key=null;
@@ -5781,6 +6840,9 @@
     if(steps.some(s=>s.do==='seriesIssue'))return {ok:false,go:null,text:'Use matching period counts or an exact range with up to eight studies. Check the target chart. No changes made.'};
     if(steps.some(s=>s.do==='indIssue'))return {ok:false,go:null,text:'Specify one market or timeframe for the indicator, for example “add RSI to gold 15m”. No changes made.'};
     const invalid=steps.find(s=>s.do==='gridIssue');
+    if(invalid?.reason==='choice')return {ok:false,go:null,text:'Choose one chart or explicitly ask to compare both. No changes made.'};
+    if(invalid?.reason==='excluded')return {ok:false,go:null,text:'Please name only the chart and studies you want to keep. No changes made.'};
+    if(invalid?.reason==='correction')return {ok:false,go:null,text:'Please repeat the corrected market, interval and studies together. No changes made.'};
     if(invalid?.reason==='ambiguousPanel')return {ok:false,go:null,text:'More than one panel matches. Choose panel '+invalid.positions.join(' or ')+'. No changes made.'};
     if(invalid?.reason==='reference')return {ok:false,go:null,text:'Choose a numbered panel from the preceding comparison with an explicit market. No changes made.'};
     if(invalid?.reason==='readingLimit')return {ok:false,go:null,text:'Choose a shorter comparison with at most 16 actions and readings. No changes made.'};
@@ -5830,7 +6892,7 @@
       return selectionProblem(state,verified.list)||(verified.index&&verified.index!==state.activeChart?'Active panel changed during the request.':
         verified.frame&&verified.frame!==state.frame?'Chart interval changed during the request.':'');
     };
-    const retry=[],briefed=[];
+    const retry=[],retryReasons=[],briefed=[];
     const briefingRun=here&&!staged&&steps.some(s=>s.do==='ask'&&s.requiresChart)?{at:env.now()}:null;
     const readingsOnly=briefingRun&&steps.every(s=>s.do==='ask'&&s.requiresChart);
     if(readingsOnly){
@@ -5880,7 +6942,7 @@
       }
       if(handoffCheck)w.verifyHandoffSelection=()=>handoffCheck(i,'selected');
       if(incomplete&&s.do==='tool'&&s.k==='picture'){bad++;lines.push('Skipped screenshot because the setup is incomplete.');continue;}
-      if(zoomBlocked&&s.do==='sight'&&s.k==='zoom'){if(recoverable)retry.push(s);bad++;lines.push('Skipped zoom after a failed zoom step.');continue;}
+      if(zoomBlocked&&s.do==='sight'&&s.k==='zoom'){if(recoverable){retry.push(s);retryReasons.push('skipped after zoom failure');}bad++;lines.push('Skipped zoom after a failed zoom step.');continue;}
       zoomBlocked=false;
       if(staged&&bad){bad++;lines.push('Skipped step '+(i+1)+' after the earlier failure.');continue;}
       if(historySource&&i>0&&!historySource()){bad++;lines.push('The source records changed or the preview expired. Remaining actions stopped.');continue;}
@@ -5893,7 +6955,7 @@
           lines.push('Replay exit was skipped after a failed step. Check the chart before continuing.');
           recoverable=false;go=null;after=null;break;
         }
-        if(recoverable)retry.push(s);
+        if(recoverable){retry.push(s);retryReasons.push(s.do==='layout'?'save skipped after incomplete setup':'skipped because target unavailable');}
         lines.push(s.do==='layout'?'Skipped layout save because the setup is incomplete.':'Skipped '+({ind:'adding indicators',unind:'removing indicators',level:'level',mark:'marking levels',unmark:'removing marks',tool:'drawing tool',sight:'chart view',replay:'replay'}[s.do]||'chart edit')+' because the requested chart did not open.');
         continue;
       }
@@ -5982,7 +7044,7 @@
       if(recoverable&&ONCHART.test(s.do)&&!r.ok){
         try{
           if(!beforeStep||!same(beforeStep,env.snap())||!retryableChartStep(s))recoverable=false;
-          else retry.push(s);
+          else{retry.push(s);retryReasons.push('failed');}
         }catch(e){recoverable=false;}
       }
       if(briefingRun&&!readingsOnly&&ONCHART.test(s.do))briefingRun.snap=null;
@@ -6038,7 +7100,7 @@
     }
     if(recoverable&&retry.length&&afterDesk&&!go&&retry.every(s=>retryableChartStep(s)||(s.do==='layout'&&s.save))){
       try{
-        UNFINISHED.set(env,{snap:structuredClone(afterDesk),steps:structuredClone(retry),at:env.now()});
+        UNFINISHED.set(env,{snap:structuredClone(afterDesk),steps:structuredClone(retry),reasons:retryReasons,at:env.now()});
         lines.push('Say “preview unfinished chart steps” within two minutes to review '+retry.length+' unfinished chart action'+(retry.length===1?'':'s')+'.');
       }catch(e){}
     }
@@ -6538,7 +7600,7 @@
       while(n<30&&set.has(i--))n++;
       return n;
     };
-    const historyStamp=v=>JSON.stringify([day(),v.excluded,v.charts.map(r=>[r.day,r.market,r.frame])]);
+    const historyStamp=v=>JSON.stringify([day(),v.on,v.excluded,v.charts.map(r=>[r.day,r.market,r.frame])]);
     function recordedPrep(list,stamp,intent){
       const body=list.map(p=>p.k+' '+p.tf).join(' and ')+(intent?' reading '+intent:'');
       const request={do:'prepDraft',action:'preview',body,historyBound:true};
@@ -7711,7 +8773,8 @@
         goalTip=null;p.skipGoalTips=d;
         return write('Chart goal check-ins skipped for today.');
       }
-      if(q==='review chart check-in'||q==='dismiss chart check-in'||q==='review check-in coverage'||(m=/^preview check-in (progress|contrast|weekday progress|alongside (.+)) for goal (\d+)$/.exec(q))){
+      const visitReview=/^review check-in (runs|weekday coverage|progress gaps|off-chart logs) for goal (\d+)$/.exec(q);
+      if(visitReview||q==='review chart check-in'||q==='dismiss chart check-in'||q==='review check-in coverage'||(m=/^preview check-in (progress|contrast|weekday progress|resumption|longest break|alongside (.+)) for goal (\d+)$/.exec(q))){
         const tip=goalTip,names=currentVisitGoals(v,tip);
         const report=text=>({private:true,text});
         if(!names.length){goalTip=null;return report('No current chart check-in.');}
@@ -7734,11 +8797,40 @@
             return 'Goal '+g.i+' • progress recorded on '+count+' of '+days.size+' earlier chart days';
           }).join('\n')+'\nMissing logs do not establish outcomes.');
         }
-        const goal=choices.find(g=>g.i===Number(m[3]));
+        const goal=choices.find(g=>g.i===Number(visitReview?visitReview[2]:m[3]));
         if(!goal)return report('Choose a goal from the current check-in.');
         const matches=visits.filter(r=>goal.days.includes(r.day));
+        const gaps=matches.slice(1).map((older,i)=>({older,newer:matches[i],span:matches[i].day-older.day})).filter(g=>g.span>0).sort((a,b)=>b.span-a.span);
+        if(visitReview){
+          const prefix='Goal '+goal.i+' • ';
+          if(!visits.length)return report('No earlier chart visits recorded in the recent window.');
+          if(visitReview[1]==='runs'){
+            let run=0,best=0;
+            for(const r of visits){run=goal.days.includes(r.day)?run+1:0;best=Math.max(best,run);}
+            const firstMissing=visits.findIndex(r=>!goal.days.includes(r.day));
+            return report(prefix+'consecutive chart days with logs • latest '+(firstMissing<0?visits.length:firstMissing)+' • longest '+best+'. Calendar days without a visit are skipped.');
+          }
+          if(visitReview[1]==='weekday coverage'){
+            const sameDay=visits.filter(r=>(d-r.day)%7===0);
+            if(!sameDay.length)return report('No earlier visits on this weekday and chart.');
+            return report(prefix+'progress logged on '+sameDay.filter(r=>goal.days.includes(r.day)).length+' of '+sameDay.length+' earlier visits on this weekday.');
+          }
+          if(visitReview[1]==='off-chart logs'){
+            const days=goal.days.filter(t=>recent(t)&&t<d&&!visits.some(r=>r.day===t)).sort((a,b)=>b-a);
+            return report(prefix+'progress dates without a matching chart record • '+(days.map(t=>date(t)).join(', ')||'none')+'. Records may be incomplete.');
+          }
+          if(!gaps.length)return report('Need two earlier chart days with progress logged.');
+          return report(prefix+'calendar days between chart progress logs • '+gaps.map(g=>date(g.older.day)+' to '+date(g.newer.day)+' ('+g.span+')').join(', '));
+        }
         let rows=matches.slice(0,3);
-        if(m[1]==='contrast'){
+        if(m[1]==='resumption'){
+          const i=visits.findIndex((r,i)=>visits[i+1]&&goal.days.includes(r.day)&&!goal.days.includes(visits[i+1].day));
+          if(i<0)return report('No progress log immediately following an earlier chart visit without a log.');
+          rows=[visits[i+1],visits[i]];
+        }else if(m[1]==='longest break'){
+          if(!gaps.length)return report('Need two earlier chart days with progress logged.');
+          rows=[gaps[0].older,gaps[0].newer];
+        }else if(m[1]==='contrast'){
           const other=visits.find(r=>!goal.days.includes(r.day));
           if(!other||!matches.length)return report('Need earlier chart dates with and without progress logged.');
           rows=[other,matches[0]].sort((a,b)=>a.day-b.day);
@@ -7852,7 +8944,8 @@
         chartTip=selected;selected.reviewed=true;
         return {private:true,text:'Panel '+selected.panel+' • '+selected.action};
       }
-      if(/^(dismiss chart reminder|review chart reminder spacing|preview chart reminder (?:longest run|largest gap|interval contrast .+|progress contrast for goal \d+)|review chart reminder intervals|preview chart reminder alongside .+|review chart reminder goals|preview chart reminder progress for goal \d+|compare chart reminder weeks|preview chart reminder exceptions|review chart reminder|explain chart reminder|this chart reminder helped|this chart reminder did not help|mute reminders for this chart|preview chart reminder replays|preview chart reminder contrast)$/.test(q)){
+      const visitRun=/^(review chart reminder (?:visit runs|return lengths|latest sequence)|preview chart reminder (?:latest sequence|longest visit run|most intervening visits|isolated match|repeat starts|follow-up contrast))$/.test(q);
+      if(visitRun||/^(dismiss chart reminder|review chart reminder spacing|preview chart reminder (?:longest run|largest gap|interval contrast .+|progress contrast for goal \d+)|review chart reminder intervals|preview chart reminder alongside .+|review chart reminder goals|preview chart reminder progress for goal \d+|compare chart reminder weeks|preview chart reminder exceptions|review chart reminder|explain chart reminder|this chart reminder helped|this chart reminder did not help|mute reminders for this chart|preview chart reminder replays|preview chart reminder contrast)$/.test(q)){
         const tip=chartTip;
         const match=tip&&tip.today===d&&now()>=tip.at&&now()-tip.at<120000&&chartReminder(v,tip.market,tip.frame);
         if(!match||match.rule.text!==tip.label||match.rule.action!==tip.action||!v.charts.some(r=>r.day===d&&r.market===tip.market&&r.frame===tip.frame)){
@@ -7863,6 +8956,54 @@
           return {private:true,text:'Reminder dismissed. Future reminders and saved ratings are unchanged.'};
         }
         const dates=[...match.shared].sort((a,b)=>a-b);
+        let runRows;
+        if(visitRun){
+          const hits=new Set(dates),runs=[],returns=[];
+          const visits=v.charts.filter(r=>r.market===tip.market&&r.frame===tip.frame&&r.day<d&&r.day>d-30).sort((a,b)=>a.day-b.day);
+          for(const [i,row] of visits.entries()){
+            if(!hits.has(row.day))continue;
+            const prev=runs.at(-1);
+            if(prev&&prev.end===i-1)prev.end=i;
+            else{
+              if(prev)returns.push({start:prev.end,end:i,between:i-prev.end-1});
+              runs.push({start:i,end:i});
+            }
+          }
+          const report=text=>({private:true,text:text+'\nOnly recorded visits count. Missing logs do not establish outcomes.'});
+          const latest=runs.at(-1),length=r=>r.end-r.start+1;
+          const before=latest.start>0,after=latest.end+1<visits.length;
+          if(q==='review chart reminder visit runs')return report('Matching visits per run, oldest first • '+runs.map(length).join(', '));
+          if(q==='review chart reminder return lengths')return report(returns.length?'Intervening visits without a matching log • '+returns.map(r=>r.between).join(', '):'No separate matching runs.');
+          if(q==='review chart reminder latest sequence')return report('Latest matching run • '+date(visits[latest.start].day)+' to '+date(visits[latest.end].day)+'\nPrior visit • '+(before?date(visits[latest.start-1].day):'unavailable')+'\nNext visit • '+(after?date(visits[latest.end+1].day):'unavailable'));
+          let indices;
+          if(q.endsWith('isolated match')){
+            const isolated=runs.findLast(r=>length(r)===1&&r.start>0&&r.end+1<visits.length);
+            if(!isolated)return report('Need a single matching visit with a recorded nonmatching visit on each side.');
+            indices=[isolated.start-1,isolated.start,isolated.start+1];
+          }else if(q.endsWith('repeat starts')){
+            const repeated=runs.filter(r=>length(r)>1).slice(-2);
+            if(repeated.length<2)return report('Need two separate groups of repeated matches.');
+            indices=repeated.flatMap(r=>[r.start,r.start+1]);
+          }else if(q.endsWith('follow-up contrast')){
+            const closed=runs.filter(r=>r.end+1<visits.length);
+            const single=closed.findLast(r=>length(r)===1),multiple=closed.findLast(r=>length(r)>1);
+            if(!single||!multiple)return report('Need later visits after both a single match and repeated matches.');
+            indices=[single,multiple].sort((a,b)=>a.end-b.end).flatMap(r=>[r.end,r.end+1]);
+          }else if(q.endsWith('latest sequence')){
+            indices=[latest.start,latest.end];
+            if(before)indices.unshift(latest.start-1);
+            if(after)indices.push(latest.end+1);
+          }else if(q.endsWith('longest visit run')){
+            const best=runs.reduce((a,b)=>length(a)>length(b)?a:b);
+            if(length(best)<2)return report('No consecutive matching chart visits.');
+            indices=[best.start,best.end];
+          }else{
+            if(!returns.length)return report('No intervening visits between matching runs.');
+            const best=returns.reduce((a,b)=>a.between>b.between?a:b);
+            indices=[best.start,best.start+1,best.end-1,best.end];
+          }
+          runRows=[...new Set(indices)].map(i=>visits[i]);
+        }
         let start=0,longest=[0,0],gap=1;
         for(let i=1;i<dates.length;i++){
           if(dates[i]-dates[i-1]>1)start=i;
@@ -7919,7 +9060,8 @@
           const hits=new Set(match.shared);
           let rows=records.filter(r=>hits.has(r.day)).slice(0,3);
           let goal;
-          if(q.endsWith('longest run')||q.endsWith('largest gap')){
+          if(runRows)rows=runRows;
+          else if(q.endsWith('longest run')||q.endsWith('largest gap')){
             const run=q.endsWith('longest run');
             if(run?longest[0]===longest[1]:dates[gap]-dates[gap-1]<2)return result('No qualifying pair of matching dates. No replay queued.');
             rows=(run?longest:[gap-1,gap]).map(i=>records.find(r=>r.day===dates[i]));
@@ -8184,6 +9326,39 @@
           chartPicks=null;return result('Show a fresh chart list before choosing numbers.');
         }
         if((m=/^chart picks page (\d+)$/.exec(q)))return picksPage(Number(m[1]));
+        const pairRead=/^(compare|preview) chart picks (\d+) and (\d+) (by week|by next day|on shared dates|on separate dates|on consecutive dates|on first and last shared dates)$/.exec(q);
+        if(pairRead){
+          const [,verb,left,right,mode]=pairRead,ids=[Number(left)-1,Number(right)-1];
+          if(!v.on||ids[0]===ids[1]||ids.some(i=>!chartPicks.shown.has(i))||mode.startsWith('by ')!==(verb==='compare'))
+            return result('Choose two different displayed picks with learning enabled. Use compare for reports and preview for replays.');
+          const [a,b]=ids.map(i=>chartPicks.rows[i]);
+          const prior=row=>[...row.days].filter(t=>t<d).sort((x,y)=>y-x);
+          const A=prior(a),B=prior(b),shared=A.filter(t=>b.days.has(t));
+          if(mode==='by week'){
+            const count=(days,end)=>days.filter(t=>t<end&&t>=end-7).length;
+            return result('Recorded days • pick '+left+' / pick '+right+'\n'+[0,1,2,3].map(i=>{
+              const end=d-i*7;
+              return date(end-7)+' to '+date(end-1)+' • '+count(A,end)+' / '+count(B,end);
+            }).join('\n'));
+          }
+          const forward=A.filter(t=>t+1<d&&b.days.has(t+1)),reverse=B.filter(t=>t+1<d&&a.days.has(t+1));
+          if(mode==='by next day')return result('Consecutive calendar dates before today\n'+left+' then '+right+' • '+forward.length+'\n'+right+' then '+left+' • '+reverse.length+'\nRecords alone do not establish a cause.');
+          const find=(pick,t)=>v.charts.find(r=>r.day===t&&r.market===pick.k&&r.frame===pick.tf);
+          let records;
+          if(mode==='on separate dates'){
+            const t=A.find(n=>!b.days.has(n)),u=B.find(n=>!a.days.has(n));
+            if(t!=null&&u!=null)records=[find(a,t),find(b,u)];
+          }else if(mode==='on consecutive dates'){
+            if(forward.length)records=[find(a,forward[0]),find(b,forward[0]+1)];
+          }else{
+            const days=mode==='on shared dates'?shared.slice(0,2):shared.length>=2?[shared.at(-1),shared[0]]:[];
+            records=days.flatMap(t=>[find(a,t),find(b,t)]);
+          }
+          if(!records?.length||records.some(r=>!r))return result('Not enough earlier matching dates in this selection. No replay queued.');
+          const plan=historyReplay(records),request=plan.steps[0],verify=HISTORY_SOURCES.get(request),stamp=chartPicks.stamp;
+          HISTORY_SOURCES.set(request,()=>historyStamp(loadLessons())===stamp&&verify());
+          return plan;
+        }
         const detail=/^explain chart pick (\d+)$/.exec(q);
         const overlap=/^compare chart picks (\d+) and (\d+) by day$/.exec(q);
         if(detail||overlap){
@@ -8223,7 +9398,7 @@
         chartPicks=null;
         return {steps:[list.length===1?{do:'chart',fromHistory:true,market:list[0].k,frame:list[0].tf} :{do:'charts',list,market:list[0].k,fromHistory:true}]};
       }
-      if((m=/^(show|open|preview) my (frequent charts|recent charts|frequent timeframes for (.+)|frequent markets on (.+)|previous chart day|unvisited frequent charts|usual charts for this weekday|charts paired with (.+)|charts used on each of the last (\d+) active days|new recurring charts|returning charts today|steady charts)$/.exec(q))){
+      if((m=/^(show|open|preview) my (frequent charts|recent charts|frequent timeframes for (.+)|frequent markets on (.+)|previous chart day|unvisited frequent charts|usual charts for this weekday|charts paired with (.+)|charts used on each of the last (\d+) active days|new recurring charts|returning charts today|steady charts|increasing chart use|decreasing chart use|recurring solo charts|recurring multi-interval charts|recurring cross-market charts|unvisited weekday charts)$/.exec(q))){
         chartPicks=null;
         const mode=m[2],market=m[3]&&symbol(m[3]),tf=m[4]&&frame(m[4]);
         const recent=mode==='recent charts',previous=mode==='previous chart day',weekday=mode==='usual charts for this weekday',unvisited=mode==='unvisited frequent charts';
@@ -8231,6 +9406,21 @@
         if(m[4]&&!tf)return result('Choose one supported interval.');
         const eligible=v.charts.filter(r=>!v.excluded?.includes(r.market));
         const span=Number(m[6]),fresh=mode==='new recurring charts',returning=mode==='returning charts today',steady=mode==='steady charts';
+        const patterns={
+          'increasing chart use':'At least two more recorded days in the latest seven full days than the previous seven',
+          'decreasing chart use':'At least two fewer recorded days in the latest seven full days than the previous seven',
+          'recurring solo charts':'Only eligible chart on at least two recorded days',
+          'recurring multi-interval charts':'Same market at another interval on at least two shared days',
+          'recurring cross-market charts':'Another market at this interval on at least two shared days',
+          'unvisited weekday charts':'Recorded on this weekday at least twice but absent today'
+        };
+        const patternLabel=patterns[mode];
+        if(patternLabel&&!v.on)return result('Enable habit learning to use these chart patterns.');
+        const byDay=new Map();
+        if(patternLabel)for(const r of eligible){
+          if(!byDay.has(r.day))byDay.set(r.day,[]);
+          byDay.get(r.day).push(r);
+        }
         const active=m[6]?[...new Set(eligible.map(r=>r.day))].sort((a,b)=>b-a).slice(0,span):[];
         if(m[6]&&(span<2||span>30||active.length<span))return result('Choose 2 to 30 active days supported by the available chart history.');
         const anchor=m[5]&&chartTarget(m[5]);
@@ -8242,6 +9432,11 @@
         for(const r of eligible){
           if((market&&market!==r.market)||(tf&&tf!==r.frame))continue;
           if(previous&&r.day!==prior)continue;
+          if(mode==='recurring solo charts'&&byDay.get(r.day).length!==1)continue;
+          if(mode==='recurring multi-interval charts'&&!byDay.get(r.day).some(x=>x.market===r.market&&x.frame!==r.frame))continue;
+          if(mode==='recurring cross-market charts'&&!byDay.get(r.day).some(x=>x.market!==r.market&&x.frame===r.frame))continue;
+          if(mode==='unvisited weekday charts'&&((d-r.day)%7!==0||r.day===d||byDay.get(d)?.some(x=>x.market===r.market&&x.frame===r.frame)))continue;
+          if((mode==='increasing chart use'||mode==='decreasing chart use')&&(r.day>=d||r.day<d-14))continue;
           if(weekday&&(r.day===d||(d-r.day)%7!==0))continue;
           if(anchor&&(isAnchor(r)||!shared.has(r.day)))continue;
           const key=r.market+':'+r.frame;
@@ -8249,6 +9444,10 @@
           counts.get(key).days.add(r.day);
         }
         const matchHistory=x=>{
+          if(mode==='increasing chart use'||mode==='decreasing chart use'){
+            const current=[...x.days].filter(t=>t>=d-7).length,prior=x.days.size-current;
+            return mode==='increasing chart use'?current-prior>=2:prior-current>=2;
+          }
           if(span)return active.every(day=>x.days.has(day));
           if(fresh)return Math.min(...x.days)>=d-6;
           if(returning)return x.days.has(d)&&![...x.days].some(day=>day<d&&day>=d-7);
@@ -8261,7 +9460,7 @@
         };
         const rows=[...counts.values()].filter(x=>(recent||previous||x.days.size>=2)&&(!unvisited||!x.days.has(d))&&matchHistory(x))
           .sort((a,b)=>(recent?0:b.days.size-a.days.size)||Math.max(...b.days)-Math.max(...a.days));
-        const pattern=span?'Recorded on each of the last '+span+' active days':fresh?'First recorded within seven days and repeated':returning?'Recorded today after seven or more absent days':steady?'Recorded on at least two days in each of the last two seven-day windows':null;
+        const pattern=patternLabel||(span?'Recorded on each of the last '+span+' active days':fresh?'First recorded within seven days and repeated':returning?'Recorded today after seven or more absent days':steady?'Recorded on at least two days in each of the last two seven-day windows':null);
         if(pattern&&!rows.length)return result('No matching chart history. '+pattern+'.');
         if(!rows.length)return result(previous?'No previous chart day recorded.':recent?'No eligible chart history.':unvisited?'No recurring charts without a record today.':'No matching charts recorded on at least two distinct days.');
         const limit=anchor?3:4;
@@ -9658,8 +10857,9 @@
       };
       if(rows.length>1&&current&&!current.automatic){
         const id=seq,at=clock();
-        let revision=0;
-        const show=(subset=rows,mode='',index=-1)=>{
+        const reviewed=new Set();
+        let revision=0,pinned=null;
+        const show=(subset=rows,mode='',index=-1,pair=null)=>{
           const controls=[],version=++revision;
           const control=(label,action)=>controls.push({label,run:()=>{
             if(version!==revision||view!==displayId||id!==seq||current!==last)return;
@@ -9677,13 +10877,43 @@
             filter('Unclipped excerpts',r=>!r.clipped);
             if(rows.some(r=>r.comparison))control('Compare differences',()=>show(rows.filter((r,i)=>!i||r.comparison),'Compare differences'));
           }
-          if(index<0&&subset.length>1)control('Read one at a time',()=>show(subset,mode,0));
-          if(index>0)control('Previous passage',()=>show(subset,mode,index-1));
-          if(index>=0&&index+1<subset.length)control('Next passage',()=>show(subset,mode,index+1));
-          if(index>=0&&mode)control('Return to selection',()=>show(subset,mode));
-          if(mode||index>=0)control('All results',()=>show());
-          const suffix=(mode?' • '+mode:'')+(index>=0?' • Passage '+(index+1)+' of '+subset.length:'');
-          paint({...data,status:status+suffix,rows:index<0?subset:[subset[index]],controls});
+          const reading=index>=0?subset[index]:null;
+          if(pair){
+            control('Back to passage',()=>show(subset,mode,index));
+          }else if(reading){
+            const marked=reviewed.has(reading);
+            control(marked?'Mark unread':'Mark reviewed',()=>{
+              if(marked)reviewed.delete(reading);else reviewed.add(reading);
+              if(marked&&mode==='Reviewed passages'){
+                const remaining=rows.filter(r=>reviewed.has(r));
+                return remaining.length?show(remaining,mode):show();
+              }
+              show(subset,mode,index);
+            });
+            if(!pinned)control('Pin passage',()=>{pinned=reading;show(subset,mode,index);});
+            if(pinned&&pinned!==reading)control('Compare with pin',()=>show(subset,mode,index,pinned));
+            if(reading.comparison&&pinned!==rows[0])control('Show original comparison',()=>show(subset,mode,index,rows[0]));
+            if(index>0)control('Previous passage',()=>show(subset,mode,index-1));
+            if(index+1<subset.length)control('Next passage',()=>show(subset,mode,index+1));
+            if(mode)control('Return to selection',()=>show(subset,mode));
+          }else{
+            if(subset.length>1)control('Read one at a time',()=>show(subset,mode,0));
+            if(reviewed.size&&reviewed.size<rows.length)
+              control('Next unread',()=>show(rows,'',rows.findIndex(r=>!reviewed.has(r))));
+            if(reviewed.size&&reviewed.size<rows.length&&mode!=='Reviewed passages')
+              control('Reviewed passages',()=>show(rows.filter(r=>reviewed.has(r)),'Reviewed passages'));
+          }
+          if(pinned&&!pair){
+            if(pinned!==reading)control('Go to pin',()=>show(rows,'',rows.indexOf(pinned)));
+            control('Unpin',()=>{pinned=null;show(subset,mode,index);});
+          }
+          if(mode||reading)control('All results',()=>show());
+          const suffix=(mode?' • '+mode:'')+(pair?' • Comparing passages':reading?' • Passage '+(index+1)+' of '+subset.length:'')+
+            (reviewed.size?' • Reviewed '+reviewed.size+' of '+rows.length:'')+(pinned?' • Pinned result '+(rows.indexOf(pinned)+1):'');
+          const visible=pair?[pair,reading]:reading?[reading]:subset;
+          // Difference annotations refer only to the original top result.
+          const displayed=visible.map(r=>r.comparison&&visible[0]!==rows[0]?{...r,comparison:undefined}:r);
+          paint({...data,status:status+suffix,rows:displayed,controls});
         };
         return show();
       }
@@ -10062,6 +11292,26 @@
       const omitNeg=s=>s.replace(/\b(?:do not|don['’]t|never|not|no)\s+/g,'').trim();
       const single=(s,re)=>s.match(re)?.length===1;
       const differs=(a,b,re)=>a!==b&&single(a,re)&&single(b,re)&&a.replace(re,'#')===b.replace(re,'#');
+      // Compare only a single changed field inside otherwise identical wording.
+      const fields=[
+        ['Indicator period',/\b(ema|sma|wma|hma|atr|rsi)\s+([1-9]\d{0,2})\b(?![./,]\d)/g],
+        ['Chart interval',/\b(1m|5m|15m|30m|1h|4h|1d|1w)\s+(chart|timeframe)\b/g],
+        ['Price level',/\b(price|level|support|resistance)\s+(?:at\s+)?(\d+(?:\.\d+)?)\b(?![.,]\d|%)/g],
+        ['Direction',/\b(bullish|bearish)\b/g],
+        ['Bar count',/\b([1-9]\d*)\s+(bars|candles)\b/g],
+        ['Clock time',/\b((?:[01]\d|2[0-3]):[0-5]\d)\s+(utc|gmt)\b/g]
+      ];
+      function changedField(a,b){
+        for(const [label,re] of fields){
+          const x=[...a.matchAll(re)],y=[...b.matchAll(re)];
+          if(x.length!==1||y.length!==1)continue;
+          const i=label==='Indicator period'||label==='Price level'?2:1;
+          const left=x[0][i],right=y[0][i];
+          if(left===right||Number(left)===Number(right))continue;
+          const mask=(s,m)=>s.slice(0,m.index)+m[0].replace(m[i],'#')+s.slice(m.index+m[0].length);
+          if(mask(a,x[0])===mask(b,y[0]))return label+' differs from the first passage. Check both source contexts.';
+        }
+      }
       const seenText=new Set(sorted.map(r=>r.normalized));
       const comparisons=[];
       function compare(row){
@@ -10071,6 +11321,7 @@
         if(differs(base,value,pct))note='Percentage differs from the first passage. Check the context of both figures.';
         else if(negative.test(base)!==negative.test(value)&&omitNeg(base)===omitNeg(value))note='Negation differs from the first passage. Check both instructions.';
         else if(differs(base,value,bound)&&limits(base).length===1&&limits(value).length===1&&limits(base)[0]!==limits(value)[0])note='Threshold wording differs from the first passage. Check which condition applies.';
+        if(!note)note=changedField(base,value);
         if(note){row.comparison=note;comparisons.push(row);}
       }
       for(const row of sorted)compare(row);
@@ -10593,7 +11844,7 @@
       matches:shown.ready!==false&&market===target.market&&(!target.frame||tf===target.frame),
       step:{do:'chart',market:target.market,frame:target.frame||null}};
   }
-  var api = Object.freeze({ guardHandoff, handoffTarget, handoffMarket, handoffIssue, validHandoffFrame:tf=>typeof tf==='string'&&Object.hasOwn(TF_NAME,tf), studyLabel:safeStudyLabel, sourceReader, appliedCharts, brain: brain, plan: plan, run: run, inds: indsIn, tick: tick, fill: fill, sum: sum });
+  var api = Object.freeze({ runVoicePreview, guardHandoff, handoffTarget, handoffMarket, handoffIssue, validHandoffFrame:tf=>typeof tf==='string'&&Object.hasOwn(TF_NAME,tf), studyLabel:safeStudyLabel, sourceReader, appliedCharts, brain: brain, plan: plan, run: run, inds: indsIn, tick: tick, fill: fill, sum: sum });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AureumPetTasks = api;
 })(typeof window !== 'undefined' ? window : this);
