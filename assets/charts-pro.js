@@ -2248,6 +2248,40 @@
     $('#cp-b-pop').addEventListener('click', popOut); $('#cp-b-theme').addEventListener('click', theme);
     $('#cp-b-install').addEventListener('click', () => { if (installEv) { const ev = installEv; installEv = null; instBtn(); ev.prompt(); } }); instBtn();
     $('#cp-b-fs').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); });
+    // Desktop tools live in the header. The chart keeps its full height until ranges are requested.
+    const dockButton=(id,label,icon,text,run)=>{
+      const btn=document.createElement('button');
+      btn.type='button'; btn.className='cp-b cp-dock'; btn.id=id; btn.title=label; btn.setAttribute('aria-label',label);
+      btn.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icon+'"/></svg>'+(text?'<span>'+text+'</span>':'');
+      btn.addEventListener('click',()=>{closePop();run(btn);});
+      $('#cp-b-wl').before(btn);
+      return btn;
+    };
+    const railSwitch=dockButton('cp-rail-switch','Drawing toolbar','M3 3h18v18H3zM9 3v18M6 7h.1M6 11h.1M6 15h.1','',()=>showRail(document.body.hasAttribute('data-rail-off')));
+    const stripSwitch=dockButton('cp-strip-switch','Time ranges, session clock and scale controls','M4 5h16v15H4zM8 3v4m8-4v4M4 10h16M8 15h8','Ranges',()=>showStrip(!document.body.hasAttribute('data-strip')));
+    railSwitch.setAttribute('aria-controls','cp-rail');
+    $('.cp-st').id='cp-status-strip';stripSwitch.setAttribute('aria-controls','cp-status-strip');
+    function showRail(on){
+      document.body.toggleAttribute('data-rail-off',!on);
+      railSwitch.setAttribute('aria-pressed',String(on));
+      ls.set('cp-draw-rail',on?'show':'hide');
+    }
+    function showStrip(on){
+      document.body.toggleAttribute('data-strip',on);
+      stripSwitch.setAttribute('aria-expanded',String(on));
+      ls.set('cp-range-strip',on?'show':'hide');
+    }
+    showRail(ls.get('cp-draw-rail')!=='hide');
+    showStrip(ls.get('cp-range-strip')==='show');
+    const feedLabel=document.createElement('span');
+    feedLabel.id='cp-feed-label';
+    $('#cp-st-feed').before(feedLabel);
+    const moveFeed=()=>{
+      const f=$('#cp-st-feed');
+      if (innerWidth>=1280 && !document.documentElement.hasAttribute('data-pup')) railSwitch.before(f);
+      else feedLabel.after(f);
+    };
+    moveFeed(); addEventListener('resize',()=>{if(($('#cp-st-feed').parentNode===$('.cp-bar'))!==(innerWidth>=1280&&!document.documentElement.hasAttribute('data-pup')))moveFeed();});
     $('#cp-b-wl').addEventListener('click', () => { S.wl = !S.wl; save(); bar(); if (S.wl) wlQuotes(); });
     $('#cp-b-log').addEventListener('click', () => { S.log = !S.log; if (S.log) S.pct = false; save(); applyMode(); bar(); });
     $('#cp-b-pct').addEventListener('click', () => { S.pct = !S.pct; if (S.pct) S.log = false; save(); applyMode(); bar(); });
@@ -2369,7 +2403,7 @@
   }
   function start() {
     $('#cp-gate').hidden = true; $('#cp-app').hidden = false;
-    if ((innerWidth < 1100 && !ls.get('cp-state')) || PHONE.matches || SIDE.matches || FULLV()) S.wl = false;   // a narrow screen (or a phone on its side, round 20) opens on the chart; the watchlist is one tap away
+    if (!ls.get('cp-state') || PHONE.matches || SIDE.matches || FULLV()) S.wl = false;   // a narrow screen (or a phone on its side, round 20) opens on the chart; the watchlist is one tap away
     window.msCharts = window.msCharts || { list: [], add(cx) { this.list.push(cx); document.dispatchEvent(new CustomEvent('ms:chart', { detail: cx })); } };
     // /pro?s=<market> (the Desk's Charts links, 5 Dec 2026): the chart in use opens on that market
     { let q = null; try { q = new URLSearchParams(location.search).get('s'); } catch (e) {} if (q && C.BY[q]) { const cl = S.cells[S.act]; cl.k = q; if (!C.tfOk(q, cl.tf)) cl.tf = '1h'; delete cl.cmp; save(); } }
@@ -2673,6 +2707,20 @@
       if (k === 'mk') { goldMk(); return; } if (k === 'ind') { openInd(PHONE.matches ? document.querySelector('#cp-tabs [data-tab="ind"]') : $('#cp-b-ind')); return; }
       const c = act(); if (c.replay) return; const B = CR.capture(c.bars, tfOf(c), Date.now() / 1000), back = Math.max(8, Math.min(60, Math.round(86400 / tfOf(c).sec))); if (B.length < 40) { note('The candles are still loading. Try again in a moment.'); return; }
       if (c.pick) setPick(c, false); startReplay(c, B[Math.max(21, B.length - 1 - back)].time); bar(); } });
+    const card=$('.cp-new');
+    if(card){
+      const tips=document.createElement('button');
+      tips.type='button';tips.className='cp-b cp-dock';tips.textContent='Tips';
+      tips.setAttribute('aria-label','Show starter tips');
+      const setTips=(on)=>{card.toggleAttribute('data-tucked',!on);tips.setAttribute('aria-expanded',String(on));};
+      setTips(false);
+      tips.onclick=()=>{closePop();setTips(card.hasAttribute('data-tucked'));};
+      card.addEventListener('click',()=>{if(!card.isConnected)tips.remove();else setTips(false);});
+      $('#cp-b-in').before(tips);
+      const watch=new MutationObserver(()=>{if(!card.isConnected){tips.remove();watch.disconnect();}});
+      watch.observe(document.body,{childList:true});
+    }
+
   }
   // signed-in members only (the candle service is the site's own; the page asks who is here before it starts)
   ((window.CP_EARLY && window.CP_EARLY.me) || fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)).then(async (j) => {

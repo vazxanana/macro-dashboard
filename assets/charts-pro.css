@@ -1979,3 +1979,36 @@ html[data-pup] body.cp dialog.cp-sc[open] .acts { flex-wrap: wrap; justify-conte
   #cp-rail[data-draw-families] #ms-dr-bar > [data-dt="lp"]:not([aria-pressed="true"]) {color:var(--au-up,#16966e)}
   #cp-rail[data-draw-families] #ms-dr-bar > [data-dt="sp"]:not([aria-pressed="true"]) {color:var(--au-down,#d4525e)}
 }
+
+/* A single continuous workspace. Desktop drawers do not reserve closed rows. */
+#cp-app .cp-dock, #cp-feed-label, #cp-app .cp-desk-launch {display:none}
+@media (min-width:701px) {
+ html:not([data-pup]) body.cp #cp-app {padding:0;gap:0; background:var(--au-surface)}
+ html:not([data-pup]) body.cp #cp-app > :is(.cp-grid,.cp-wl,.cp-rail,.cp-st,.cp-cycle),
+ html:not([data-pup]) body.cp #cp-app .cp-bar {border-radius:0;box-shadow:none;margin:0;border:0}
+ html:not([data-pup]) body.cp #cp-app .cp-bar {padding:3px 7px;border-bottom:1px solid var(--au-line);gap:2px}
+ html:not([data-pup]) body.cp #cp-app .cp-grid::after {display:none}
+ html:not([data-pup]) body.cp #cp-app .cp-rail {border-right:1px solid var(--au-line);padding:5px 2px}
+ html:not([data-pup]) body.cp #cp-app .cp-wl {border-left:1px solid var(--au-line)}
+ html:not([data-pup]) body.cp #cp-app .cp-st {border-top:1px solid var(--au-line)}
+ html:not([data-pup]) body.cp:not([data-strip]) #cp-app .cp-st,
+ html:not([data-pup]) body.cp[data-rail-off] #cp-app .cp-rail {display:none}
+ html:not([data-pup]) body.cp #cp-app .cp-dock,
+ html:not([data-pup]) body.cp #cp-app .cp-desk-launch {display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:32px;padding-inline:7px;flex:none}
+ html:not([data-pup]) body.cp #cp-app .cp-dock[aria-expanded="true"] {background:var(--au-surface-2);color:var(--au-ink-1)}
+ html:not([data-pup]) body.cp #cp-app .cp-bar .cp-st-feed {display:flex;align-items:center;gap:6px;padding-inline:8px;font-size:11px;white-space:nowrap;color:var(--au-ink-2)}
+ html:not([data-pup]) body.cp #cp-app .cp-bar .cp-st-feed i {flex:none}
+ html:not([data-pup]) body.cp #cp-app .cp-dock svg {flex:none}
+ html:not([data-pup]) body.cp .cp-new.pill {bottom:12px;left:58px}
+ html:not([data-pup]) body.cp[data-strip] .cp-new.pill {bottom:54px}
+}
+@media(min-width:701px) and (max-width:1399px){
+ #cp-app .cp-dock span {display:none}
+}
+@media(min-width:701px) and (pointer:coarse){
+ html:not([data-pup]) body.cp #cp-app .cp-bar .cp-dock {min-width:44px;min-height:44px}
+}
+
+@media(min-width:701px) {
+ html:not([data-pup]) body.cp .cp-new[data-tucked] {display:none}
+}

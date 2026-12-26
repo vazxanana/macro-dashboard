@@ -338,6 +338,21 @@ function start(member){
  }
  const open=()=>{quick.hidden=true;if(!dlg.open)dlg.showModal();appearance();navigate(page);clock();tickFocus();if(page!==23)deskRequest("/api/suite-ops").then(showBadge).catch(()=>{})}
  pill.onclick=open
+ // Keep the command centre off the chart canvas. The phone keeps its floating shortcut.
+ const chartAccount=document.querySelector('body.cp #cp-acct')
+ if(chartAccount){
+  const launch=document.createElement('button')
+  launch.type='button'
+  launch.className='cp-b cp-desk-launch'
+  launch.title='Open Aureum Desk (Ctrl K)'
+  launch.setAttribute('aria-haspopup','dialog')
+  launch.textContent='Desk'
+  launch.onclick=open
+  chartAccount.before(launch)
+  const adapt=()=>{pill.style.display=launch.getClientRects().length?'none':''}
+  new ResizeObserver(adapt).observe(launch)
+  adapt()
+ }
  dlg.onclose=()=>{revision++;if($('#ledger'))journalText=$('#ledger').value}
  document.addEventListener('keydown',e=>{
    if(e.defaultPrevented||e.repeat||e.isComposing||e.altKey||e.shiftKey||(!e.ctrlKey&&!e.metaKey)||e.code!=='Key'+(state.hotkey||'K')||$('#mask').open||$('#guide').open||document.querySelector('dialog[open]'))return
