@@ -1,0 +1,353 @@
+# Aureum private suite
+
+Branch only. A check requires a working member flow and verification. Repeated proposals share one entry. Existing features need verification too.
+
+Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
+
+Completed 46 of 302 tracked capabilities.
+
+## Home and navigation
+
+- [x] Personal greeting and briefing
+- [ ] Account equity and daily P&L
+- [ ] Upcoming high-impact events
+- [ ] AI sentiment
+- [ ] Obsidian activity
+- [x] Session countdowns
+- [ ] Positions and recent trades
+- [ ] Drag-and-drop dashboard
+- [ ] Dynamic Island
+- [ ] Mission Control
+- [x] Command centre
+- [x] Ctrl K palette
+- [ ] Universal search
+- [ ] Keyboard navigation shortcuts
+- [ ] Custom key bindings
+- [ ] Favourite dock
+- [ ] Smart sidebar
+- [ ] Compact mini terminal
+- [ ] Floating windows
+- [ ] Multi-monitor detach
+- [ ] Split screen
+- [ ] Persistent workspace tabs
+- [ ] Workspace snapshots
+- [ ] Trading mode layouts
+- [ ] Workspace history
+- [ ] Resizable panels
+- [ ] Context menus
+- [ ] Hover mini charts
+- [ ] Instrument linking
+- [ ] Picture in picture
+- [ ] Smart clipboard
+- [ ] Focus mode with timer
+- [ ] Privacy mask
+- [ ] Personal navigation order and visibility
+- [ ] Day-specific home layouts
+- [ ] Startup destination
+- [ ] Mobile gestures
+- [ ] Dynamic favicon
+- [ ] Ambient display
+- [ ] Personal onboarding
+- [ ] Feature tour
+- [ ] Theme-aware mobile navigation
+
+## Design
+
+- [ ] Dynamic backgrounds
+- [ ] Glass refraction
+- [ ] Magnetic buttons
+- [ ] Cursor borders
+- [ ] Dynamic shadows
+- [ ] Animated theme change
+- [ ] Page transitions
+- [ ] Animated financial figures
+- [x] Skeleton states
+- [ ] Consistent empty states and tips
+- [ ] Density controls
+- [ ] Custom accents
+- [ ] Wallpaper upload
+- [ ] Glass intensity
+- [ ] Typography controls
+- [ ] High contrast
+- [ ] Reduced motion
+- [ ] Colour vision support
+- [ ] Text scaling
+- [ ] Time-based themes
+- [ ] Session accents
+- [ ] Sound profiles
+- [ ] Animated Saturn login
+- [ ] Animated profile banner
+- [ ] OLED Black
+- [ ] Obsidian platinum
+- [ ] Imperial Gold
+- [ ] Titanium
+- [ ] Nebula
+- [ ] Emerald
+- [ ] Arctic
+- [ ] Midnight Tokyo
+- [ ] Monochrome
+- [ ] Aurora
+- [ ] Member appearance presets
+
+## Markets and Pulse
+
+- [ ] Pulse feed
+- [ ] Smart notifications
+- [x] Custom watchlist
+- [x] Smart ranking
+- [x] Radar conditions
+- [x] Market regime
+- [x] Volatility radar
+- [x] Anomaly scanner
+- [ ] Currency strength heatmap
+- [x] Multi-timeframe bias
+- [x] Cross-asset correlations
+- [ ] Correlation warnings
+- [ ] Universe network
+- [ ] Liquidity map
+- [x] Session statistics
+- [x] Month weekday and hour seasonality
+- [x] Historical pattern matching
+- [ ] Market breadth
+- [ ] COT positioning
+- [ ] Economic surprises
+- [ ] Why markets moved
+- [ ] Bull and bear scenarios
+- [ ] Economic event replay
+- [ ] War Room
+- [ ] Global asset matrix
+- [ ] Yield curves
+- [ ] Central bank tracker
+- [ ] Inflation comparisons
+- [ ] Rate expectations
+- [ ] Earnings terminal
+- [ ] ETF flows
+- [ ] Credit spreads
+- [ ] Commodity inventories
+- [ ] Economic divergence
+- [ ] News impact scoring
+- [ ] Central bank statement comparisons
+- [ ] Release revisions
+- [ ] Global liquidity
+- [ ] Options positioning
+- [ ] Futures curves
+- [ ] Bond auctions
+- [ ] Capital rotation
+- [ ] Geopolitical timeline
+- [ ] Financial globe
+- [ ] Explainable intelligence scores
+
+## Gold
+
+- [ ] Gold workspace
+- [ ] Fair value models
+- [ ] Real yield divergence
+- [ ] Central bank purchases
+- [ ] Gold ETF holdings
+- [ ] Shanghai premium
+- [x] Gold seasonality
+- [x] Gold silver ratio
+- [ ] COMEX positioning
+- [ ] Gold event studies
+- [x] Gold session matrix
+
+## Nasdaq
+
+- [ ] Nasdaq workspace
+- [ ] Magnificent Seven monitor
+- [ ] Index contribution
+- [ ] Semiconductors
+- [ ] Earnings impact
+- [ ] Nasdaq breadth
+- [ ] Concentration
+- [x] Gap statistics
+- [x] Opening range explorer
+- [ ] Technology rotation
+- [ ] Volatility term structure
+
+## Charts and replay
+
+- [x] Candle anatomy
+- [ ] Session volume profiles
+- [ ] Historical overlays
+- [ ] Event markers
+- [ ] Chart trade annotation
+- [ ] Individual trade replay
+- [ ] Position visualiser
+- [ ] Screenshot studio
+- [ ] Chart bookmarks
+- [ ] Drawing timelines
+- [ ] Time Machine and full desk replay
+- [ ] Black Box consent and decision snapshots
+
+## Research and Obsidian
+
+- [ ] X and Y performance
+- [ ] Live versus backtest
+- [ ] Monthly heatmap
+- [ ] Drawdown recovery
+- [x] Strategy attribution
+- [ ] Exposure by instrument
+- [x] Monte Carlo paths
+- [x] Losing streaks
+- [ ] Strategy health
+- [x] Leaderboard
+- [ ] Strategy DNA
+- [ ] Portfolio optimiser
+- [ ] Drawdown simulator
+- [ ] Degradation warnings
+- [ ] Risk budgets
+- [ ] Execution quality
+- [ ] Shadow trading
+- [x] Evaluation rules simulator
+- [ ] Edge discovery
+- [x] Visual strategy builder
+- [ ] Strategy genetics
+- [ ] Strategy fingerprints
+- [ ] Retirement review
+- [x] Walk-forward lab
+- [ ] Untouched holdout protection
+- [ ] Parameter stability
+- [x] Execution stress
+- [ ] Liquidity restrictions
+- [ ] Strategy version tree
+- [ ] Champion versus challenger
+- [x] Reproducible research exports
+
+## Journal and psychology
+
+- [ ] Trader DNA
+- [x] Best hours
+- [x] Strongest instruments
+- [ ] Emotional patterns
+- [ ] Revenge indicators
+- [ ] Mistake cost
+- [x] Historical risk sensitivity
+- [ ] What If and Mirror
+- [ ] Check-in
+- [x] Discipline score
+- [ ] Overconfidence
+- [ ] FOMO
+- [ ] Decision fatigue
+- [x] Performance after losses
+- [ ] Behaviour recommendations
+- [ ] Entry efficiency
+- [ ] Exit efficiency
+- [ ] MAE and MFE
+- [x] Duration analysis
+- [x] Profit dependency
+- [x] Consistency calendar
+- [ ] Before and after screenshots
+- [ ] Playbook scores
+- [x] Scenario ranges
+- [ ] Wrapped report
+
+## Guardian and accounts
+
+- [ ] Daily loss warnings
+- [ ] Overtrading detection
+- [ ] Excess correlated exposure
+- [ ] Cooldowns
+- [ ] Risk limits
+- [ ] Risk of ruin scenarios
+- [ ] Currency and asset matrix
+- [x] Portfolio shocks
+- [x] Margin calculator
+- [ ] Spread monitor
+- [ ] Risk calendar
+- [x] Drawdown calendar
+- [x] Recovery calculator
+- [ ] Trade dependency
+- [x] Tail risk
+- [ ] Account aggregation
+- [ ] Broker comparison
+- [ ] Withdrawal tracker
+- [ ] Capital milestones
+- [ ] Base currency conversion
+- [ ] Fee breakdown
+- [ ] Reconciliation
+- [ ] Tax records export
+- [ ] Funding history
+- [ ] Account health
+
+## Saturn and learning
+
+- [ ] Page-aware Saturn
+- [ ] Voice conversation
+- [ ] Spoken morning brief
+- [x] Research notebook with sources
+- [ ] Chart interpretation
+- [ ] Economic translator
+- [ ] Debate
+- [ ] Forecast scoring
+- [ ] Controlled memory
+- [ ] Trade debrief
+- [ ] Weekly AI review
+- [ ] Vault library
+- [ ] Vault retrieval with citations
+- [ ] Studio recordings library
+- [ ] Interactive courses
+- [ ] Historical exercises
+- [ ] Chart exams
+- [ ] Trading simulations
+- [ ] Personal learning paths
+- [ ] Course tracking
+- [ ] Certificates
+- [ ] AI tutor
+- [ ] Masterclasses
+- [ ] Private Passport card
+
+## Members and operations
+
+- [ ] Achievement badges
+- [ ] Private challenges
+- [ ] Opt-in sentiment
+- [ ] Team workspaces
+- [ ] Private circles
+- [ ] Shared watchlists
+- [ ] Anonymous benchmarking
+- [ ] Member research
+- [ ] Forecast competitions
+- [ ] Chart collaboration
+- [ ] Studio whiteboard
+- [ ] Mentorship
+- [ ] Reputation
+- [ ] Community digest
+- [ ] Membership centre
+- [ ] Aureum Black workspace
+- [ ] Visitor map
+- [ ] Feature analytics
+- [ ] Conversion funnel
+- [ ] Subscription analytics
+- [ ] Permission preview
+- [ ] Feature flags
+- [ ] Maintenance centre
+- [ ] API health
+- [ ] Announcement builder
+- [ ] Audit log
+- [ ] Passkeys
+- [ ] Device management
+- [ ] Login history
+- [ ] Security notifications
+- [ ] Privacy dashboard
+- [ ] Personal data export
+- [ ] Recovery codes
+- [ ] Session lock
+- [ ] Permission history
+- [ ] Member demo
+- [ ] Member feedback
+- [ ] Release notes
+- [ ] Member surveys
+- [ ] Usage report
+- [ ] Cancellation feedback
+
+## Verification scope
+
+Checked entries refer to the private command centre preview. Open Desk or press Ctrl K. Public pages and real trading are excluded.
+
+- Overview and Radar use the latest available closed bars, with manual refresh. Trend compares 12 and 48 bar averages. Anomaly ranking uses absolute z scores. The local preview serves sample candles.
+- Markets uses up to 500 bars per interval. Period means describe available data only. Session windows are fixed UTC buckets. The Nasdaq opening hour is user-selected.
+- Strategy Lab is a visual EMA cross form with ATR stops, fixed targets, break-even and time filters. Exported JSON includes the bars and parameters. Walk-forward selection is limited to targets. Reusing periods introduces selection bias.
+- Journal features use a pasted six-column closed-trade CSV, including symbols and strategies for rankings. Close time determines hourly groups. Discipline is the share marked compliant. No broker or Obsidian account is read. Monte Carlo scenarios resample from that ledger. Only realised drawdowns are measured.
+- Risk calculators use manual inputs. Notebook source links are supplied by the member and the notes are device-local.
+- Tested with simulated data at 1440, 1300, 414 and 390 pixel widths and across Dark, Deep Water, Light and Liquid Glass. The chart transparency hotfix is separate.

@@ -82,6 +82,7 @@ export function injectHead(html) {
   }
   if (!head.includes('/assets/mx-site-theme.css')) add.push('<link rel="stylesheet" href="/assets/mx-site-theme.css">');
   if (!head.includes('/assets/mx-site-theme.js')) add.push('<script defer src="/assets/mx-site-theme.js"></script>');
+  if (!head.includes('/assets/aureum-suite.mjs')) add.push('<script type="module" src="/assets/aureum-suite.mjs"></script>');
   return head + (add.length ? `<!-- app tags: scripts/pwa.mjs -->\n${add.join('\n')}\n` : '') + html.slice(end);
 }
 

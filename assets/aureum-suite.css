@@ -1,0 +1,89 @@
+/* Isolated styles for the member command centre. */
+:host{font:14px/1.52 system-ui,sans-serif;color:var(--ds-text);--accent:var(--ds-highlight);--good:#68d7b2;--bad:#ff998f;--pad:19px}
+:host-context([data-theme=light]){--good:#067252;--bad:#ab291c}
+*{box-sizing:border-box}
+button,input,select,textarea,a{font:inherit;color:inherit}
+button,select,input,textarea,a{border-radius:11px;border:1px solid var(--ds-line);background:var(--ds-tile);padding:9px 13px;min-width:0}
+button,a,select{cursor:pointer;text-decoration:none}
+button:hover,a:hover,button[aria-pressed=true],a:focus-visible{border-color:var(--ds-edge);color:var(--accent);background:var(--ds-tint)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent)}
+select option{background:var(--ds-popup)}
+button.primary,button.primary:hover{background:var(--ds-button);color:var(--ds-on);font-weight:650}
+#pill{display:flex;align-items:center;gap:9px;border-radius:50px;position:fixed;bottom:19px;left:50%;transform:translateX(-50%);z-index:1190;padding:9px 17px;box-shadow:0 5px 23px #0004,inset 0 1px #fff2;background:var(--ds-popup);font-size:12px;font-weight:600;border-color:var(--ds-edge)}
+#pill svg,.logo{color:var(--accent);width:24px;height:24px}
+#pill span{white-space:nowrap}
+dialog{background:var(--ds-canvas);color:inherit;padding:0;width:min(1220px,96vw);max-width:none;height:min(860px,94dvh);max-height:none;border-radius:var(--ds-radius);border:1px solid var(--ds-line);box-shadow:0 22px 85px #0007;overflow:hidden}
+dialog::backdrop{background:#070a11a3;backdrop-filter:blur(9px)}
+dialog[open]{display:grid;grid-template-rows:auto auto 1fr}
+header,nav,.row,.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,nav{padding:14px 25px;border-bottom:1px solid var(--ds-line)}
+header{background:var(--ds-panel)}
+header b{font-size:17px;letter-spacing:-.05em;margin-right:auto}
+header input{width:min(32vw,345px);border-radius:40px}
+nav{flex-wrap:nowrap;overflow:auto;padding-block:9px;gap:4px;scrollbar-width:thin}
+nav button{white-space:nowrap;background:transparent;border-color:transparent;font-size:13px;font-weight:550;padding:8px 13px;border-radius:40px}
+main{overflow:auto;overscroll-behavior:contain;padding:24px;scrollbar-width:thin}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(24px,3vw,36px);font-weight:540;letter-spacing:-.055em;line-height:1.24}
+h2{font-size:17px;letter-spacing:-.035em;font-weight:600}
+h3{font-size:14px}
+small,p,label,th,summary{font-size:12px;color:var(--ds-secondary)}
+summary{cursor:pointer}
+label{display:grid;gap:5px;min-width:92px}
+label input,label select{font-size:14px;color:var(--ds-text);width:100%}
+label input[type=number]{max-width:128px}
+main>:first-child{margin-top:0}
+section,.box{border:1px solid var(--ds-line);background:var(--ds-panel);border-radius:var(--ds-radius);box-shadow:var(--ds-shadow);padding:var(--pad);margin-top:14px;min-width:0}
+section>*+*,.box>*+*{margin-top:12px}
+.grid,.metrics{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr));align-items:start}
+.metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr));gap:9px;margin-top:14px}
+.metric{padding:13px 15px;background:var(--ds-tile);border:1px solid var(--ds-line);border-radius:16px;overflow-wrap:anywhere}
+strong{display:block;font-size:clamp(19px,2vw,26px);letter-spacing:-.05em;font-weight:530;line-height:1.35}
+strong,td,time{font-variant-numeric:tabular-nums}
+.accent,.tag{color:var(--accent)}
+.tag{letter-spacing:.14em;font-size:10px;font-weight:650;text-transform:uppercase}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.hero{padding:26px;background:linear-gradient(95deg,#101724 2%,#101724a6 46%,transparent 85%),url(/assets/profile-orbit.svg) 64% center/cover,#222e48;color:white;min-height:168px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px}
+.hero small,.hero p{color:#d5deed;max-width:470px}.hero .tag{color:#f4d7a5}
+.hero>*+*{margin:0}
+.grow{margin-right:auto}
+.tools{align-items:flex-end;margin-top:15px}
+.scroll{overflow:auto;max-height:390px;scrollbar-width:thin}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:right;padding:10px 9px;border-bottom:1px solid var(--ds-line);white-space:nowrap}
+th{font-weight:500;position:sticky;top:0;background:var(--ds-popup);z-index:1}
+th:first-child,td:first-child{text-align:left}
+td button{padding:4px 9px}
+.plot{width:100%;height:112px;display:block;color:var(--accent)}
+.spark{display:block;width:95px;height:30px;color:var(--accent)}
+textarea{width:100%;min-height:105px;resize:vertical;font:13px/1.6 ui-monospace,monospace}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+.notice{padding:13px 16px;border:1px solid var(--ds-edge);border-radius:12px;color:var(--accent);background:var(--ds-tint);margin-top:12px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){
+ dialog[open]{animation:appear .24s ease-out}
+ @keyframes appear{from{opacity:.35;transform:translateY(9px) scale(.99)}}
+ button,a{transition:border-color .16s,background-color .16s,transform .16s}
+ button:active{transform:scale(.98)}
+}
+@media(max-width:740px){
+ :host{--pad:13px}
+ dialog{height:100dvh;width:100vw;border-radius:0}
+ header,nav,main{padding:12px}header{padding-top:max(12px,env(safe-area-inset-top))}
+ header b{font-size:15px}header time,#pill small{display:none}
+ header input{order:4;width:100%}
+ .hero{padding:19px}.hero p{max-width:75%}
+ #pill{bottom:calc(72px + env(safe-area-inset-bottom));padding:6px 12px}
+ main{padding-bottom:68px}
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .metric{padding:10px}
+ label input[type=number]{max-width:104px}
+}
+nav button{flex:none}
+@media(max-width:740px){.scroll td:first-child,.scroll th:first-child{position:sticky;left:0;background:var(--ds-popup);z-index:2}.scroll th:first-child{z-index:3}}
+.tilegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:7px}
+.tilegrid article{padding:12px;border-radius:12px;background:var(--ds-tile);border:1px solid var(--ds-line)}
+.tilegrid article.pos{background:color-mix(in srgb,var(--good) 11%,transparent)}
+.tilegrid article.neg{background:color-mix(in srgb,var(--bad) 11%,transparent)}
+.tilegrid b{display:block}
+@media(prefers-reduced-motion:no-preference){.loading{background:linear-gradient(95deg,var(--ds-tile) 15%,var(--ds-tint) 50%,var(--ds-tile) 85%);background-size:200% 100%;animation:load 1.6s linear infinite;border-radius:15px;height:110px;margin-top:15px}@keyframes load{to{background-position:-200% 0}}}

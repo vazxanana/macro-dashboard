@@ -1,0 +1,60 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {bars,corr,measure,recovery,simulate,drawdowns,replay,walk,season,similar,parseLedger} from '../assets/aureum-research.mjs'
+const rows=Array.from({length:500},(_,i)=>{
+ const open=100+Math.sin(i/4),close=100+Math.sin((i+1)/4)
+ return {time:1700000000+3600*i,open,close,high:Math.max(open,close)+.25,low:Math.min(open,close)-.25}
+})
+const settings={fast:3,slow:8,window:'all',side:0,stop:1,target:2,be:0,risk:1,fee:0}
+test('closed candles, validation, duplicate times and no future observations',()=>{
+ assert.deepEqual(bars([...rows,null,{...rows[0],low:-2},rows[0]],3600,rows[2].time),rows.slice(0,2))
+ assert.equal(measure(rows.slice(0,49)),null)
+ assert.equal(measure(rows).last,rows.at(-1))
+ assert.equal(season(rows,'hour').length,24)
+ assert.ok(similar(rows).every(x=>x.time<=rows.at(-16).time))
+})
+test('correlation uses aligned consecutive returns',()=>{
+ assert.ok(corr(rows,rows).r>.999)
+ assert.equal(corr(rows,rows.slice(0,19)).r,null)
+ assert.equal(corr(rows,rows.filter((_,i)=>i%2)).n,0)
+})
+test('replay uses next open, stops first, costs and bounded folds',()=>{
+ const trades=replay(rows,settings)
+ assert.ok(trades.length>10)
+ const i=rows.findIndex(x=>x.time===trades[0].start)
+ const xs=rows.slice(0,i+1)
+ xs[i]={...xs[i],high:200,low:1}
+ assert.equal(replay(xs,settings)[0].reason,'Stop')
+ assert.ok(replay(xs,{...settings,fee:2})[0].r < -1)
+ assert.equal(replay(xs,settings)[0].entry,rows[i].open)
+ const folds=walk(rows,settings)
+ assert.equal(folds.length,4)
+ assert.ok(folds.every(f=>f.rows.length&&f.rows.every(t=>t.start>=rows[f.start].time&&t.time<=rows[f.end-1].time)))
+ assert.deepEqual(folds[0],walk(rows.map((b,j)=>j>=313?{...b,close:30}:b),settings)[0])
+})
+test('closed drawdowns, bootstraps, recovery and ledger parsing',()=>{
+ const t=parseLedger('utc,symbol,strategy,r,minutes,rule\n2026-01-01T02:00Z,xau,A,-1,10,no\n2026-01-01T01:00Z,xau,B,-1,20,yes')
+ assert.equal(t[0].strategy,'B')
+ assert.throws(()=>parseLedger('utc,symbol,strategy,r,minutes,rule\n2026-02-30T00:00Z,xau,A,2,5,yes'))
+ assert.equal(drawdowns(t,10).longest,2)
+ assert.ok(Math.abs(drawdowns(t,10).dd-19)<1e-8)
+ assert.equal(simulate(t,1).ruin,100)
+ assert.equal(recovery(20),25)
+ assert.equal(recovery(100),null)
+})
+import {performance,evaluation,openings} from '../assets/aureum-research.mjs'
+test('evaluation stops at first breach and attribution matches compounded return',()=>{
+ const t=parseLedger('utc,symbol,strategy,r,minutes,rule\n2026-01-01T15:00Z,Gold,A,1,45,yes\n2026-01-01T16:00Z,Silver,B,-2,60,no\n2026-02-01T16:00Z,Silver,B,3,60,no')
+ const p=performance(t,1)
+ assert.ok(Math.abs(p.ranks.reduce((x,y)=>x+y.contribution,0)-drawdowns(t,1).net)<1e-8)
+ assert.equal(p.days[0].ok,1)
+ assert.equal(p.months.length,2)
+ assert.ok(Math.abs(p.months[1].net-3)<1e-6)
+ assert.equal(evaluation(t,{risk:1,daily:1,total:10,count:5,target:8}).reason,'Daily loss limit')
+ assert.equal(evaluation(t,{risk:1,daily:5,total:10,count:1,target:8}).trade,2)
+})
+test('opening range rejects incomplete windows',()=>{
+ const t=rows.slice(0,5).map((b,i)=>({...b,time:Date.UTC(2026,0,2,14+i)/1000}))
+ assert.equal(openings(t,14).length,1)
+ assert.equal(openings(t.slice(0,4),14).length,0)
+})

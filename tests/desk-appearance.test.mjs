@@ -19,6 +19,7 @@ test('private pages get the shared theme once and the public landing page stays 
     for (const name of ['index','studio','markets']) {
       const page = readFileSync(join(dir,name+'.html'),'utf8');
       for (const ext of ['css','js']) assert.equal(page.split('/assets/mx-site-theme.'+ext).length, 2);
+      assert.equal(page.split('/assets/aureum-suite.mjs').length, 2);
       assert.equal(page.includes('/assets/mx-markets-glass.css'), name==='markets');
     }
   } finally { rmSync(dir, {recursive:true,force:true}); }
