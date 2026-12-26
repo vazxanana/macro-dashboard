@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 237 of 302 tracked capabilities.
+Completed 240 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -313,17 +313,17 @@ Completed 237 of 302 tracked capabilities.
 - [ ] Mentorship
 - [ ] Reputation
 - [ ] Community digest
-- [ ] Membership centre
+- [x] Membership centre
 - [ ] Aureum Black workspace
 - [ ] Visitor map
 - [x] Feature analytics
 - [ ] Conversion funnel
 - [ ] Subscription analytics
-- [ ] Permission preview
+- [x] Permission preview
 - [ ] Feature flags
 - [ ] Maintenance centre
 - [x] API health
-- [ ] Announcement builder
+- [x] Announcement builder
 - [ ] Audit log
 - [x] Passkeys
 - [ ] Device management
@@ -372,3 +372,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Tested three selection rounds and invariance to later prices. Forward paper preview withholds 100 future bars in memory and rejects gaps. Persistent holdout protection remains open.
 - Forward test now persists the rule and warm-up in browser storage by member. Verified reload lock, exact sample boundary and gaps. Scope is this browser profile. Clearing local data removes it, and other tools still display prices.
 - Tested filtered per-trade debrief, 90 percent quote coverage, and 0.90 USD adverse execution on the supported size. The liquidity map uses imported quote sizes grouped by instrument and hour.
+- Member centre shows current navigation and a read-only owner menu preview. Owner announcement drafts download as plain text without delivery. Checked viewer exclusions, role defaults, overrides, safe preview text and draft download.

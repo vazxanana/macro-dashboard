@@ -873,6 +873,46 @@ function start(member){
   return `<svg viewBox="0 0 800 215" width="100%" role="img" aria-label="${c.length} historical candles">${marks}${releases}${trades}${split?`<path d="M${split*dx},0v215" stroke="var(--accent)" stroke-dasharray="3 4"/>`:''}</svg>`
  }
 
+ function accessCentre(){
+  const host=$('#membership')
+  const links=m=>{
+    if(typeof window.mxPlaces==='function')return window.mxPlaces(m).map(x=>x[1])
+    const p=m.perms||{},owner=m.role==='owner',has=(k,d)=>owner||!!(p[k]??d)
+    const obs=has('obsidian',false),desk=has('desk',true),other=has('ict',m.ict)||has('desks',m.role==='reviewer')
+    return ['Home',...(obs?['Obsidian']:[]),'Journal',...(!obs&&desk&&other?['Desks']:[]),...(owner?['Users']:[])]
+  }
+  host.innerHTML=`<h2>Membership centre</h2><p>Signed in as ${esc(member.u)} · ${esc(member.role)}</p>
+   <small>Desk navigation</small><p id="places">${links(member).map(esc).join(' · ')}</p>
+   <p>These are menu entries. Each page checks access separately. The member tools below control this browser’s setup, study records and data.</p>
+   <div class="tools">${button('page:8','Desk preferences')}${button('page:12','Study path')}</div>`
+  if(member.role!=='owner')return
+  host.insertAdjacentHTML('beforeend',`<h3>Permission preview</h3><p>Simulate the desk menu without changing a member or opening their pages.</p>
+    <div id="simulateAccess" class="tools">${choice('role','Role',{viewer:'Viewer',reviewer:'Reviewer',owner:'Owner'},'viewer')}
+    ${['desk','desks','ict','obsidian'].map(k=>choice(k,k,{default:'Default',yes:'Allow',no:'Hide'},'default')).join('')}</div>
+    <p aria-live="polite" id="menuPreview"></p>`)
+  const controls=$('#simulateAccess')
+  controls.onchange=()=>{
+   const m={role:controls.querySelector('[name=role]').value,perms:{}}
+   for(const s of controls.querySelectorAll('select'))if(s.name!=='role'&&s.value!=='default')m.perms[s.name]=s.value==='yes'
+   $('#menuPreview').textContent=links(m).join(' · ')
+  }
+  controls.onchange()
+  const draft=document.createElement('section')
+  host.after(draft)
+  draft.innerHTML=`<h2>Announcement builder</h2><p>Owner draft only. Download a copy before leaving this tool. No message is published or sent.</p>
+    ${form('announcement',choice('audience','Audience',{all:'All members',reviewer:'Reviewers',viewer:'Viewers'},'all')+
+    choice('topic','Category',{news:'Desk news',maintenance:'Maintenance',learning:'Academy'},'news')+
+    '<label>Headline<input required name="subject" maxlength="100"></label><label>Message<textarea required name="body" maxlength="2000"></textarea></label>','Download draft')}
+    <h3>Preview</h3><pre id="draftText"></pre>`
+  const formEl=$('#announcement')
+  const update=()=>{
+    const f=formEl.elements
+    $('#draftText').textContent=[f.topic.selectedOptions[0].text+' · '+f.audience.selectedOptions[0].text,f.subject.value,f.body.value].join('\n\n')
+  }
+  formEl.oninput=update;update()
+  formEl.onsubmit=e=>{e.preventDefault();update();downloadFile('announcement-draft.txt','text/plain',$('#draftText').textContent)}
+ }
+
  function passport(){
   const history=Object.entries(state.visits||{}).filter(([k])=>Object.hasOwn(tabs,k)).sort((a,b)=>b[1]-a[1])
   const menuNames=Object.fromEntries(Object.keys(markets).map(k=>[k,markets[k]]))
@@ -883,7 +923,7 @@ function start(member){
       <h1>${esc(member.name||member.u)}</h1><small>${esc(member.role)} · ${esc(markets[state.symbol])} · ${esc(state.tf)}</small>
       <p>${passed().length} of ${lessons.length} lessons · ${state.exercises?.length||0} recent exercises</p>
     </section>
-    <section><h2>Set up your workspace</h2><p>These choices personalise the watchlist, study path and today’s layout. You can change each later.</p>
+    <section id="membership"></section><section><h2>Set up your workspace</h2><p>These choices personalise the watchlist, study path and today’s layout. You can change each later.</p>
     ${form('setup',choice('nature','Trading style',startOptions,state.mode?.[day()]||'intraday')+choice('instrument','Primary market',menuNames,state.symbol)+choice('track','Learning path',tracks,state.track||'essentials')+choice('first','Startup',{0:'Overview',1:'Radar',4:'Strategy Lab',12:'Academy'},state.start),'Apply setup')}</section>
     <section><h2>Study milestones</h2>${badges()}<div class="tools">${button('page:12','Continue learning')}${button('tour','Take a tour')}</div></section>
     <section><h2>Release notes</h2><p>Private branch preview. Overview now supports weekday layouts, mini charts and a watchlist. Pulse shows calendar and headline coverage. Strategy Lab supports paper EMA tests, and Academy hides the next ten bars during a chart exercise.</p>
@@ -899,6 +939,7 @@ function start(member){
     <section><h2>Data availability</h2><p>Check response times for the current instrument and shared macro feeds. This makes read-only requests on demand.</p>
     ${button('health','Check feeds')}<div id="readings" role="status"></div></section>
     </div></div>`
+  accessCentre()
   $('#setup').onsubmit=e=>{
    e.preventDefault()
    const {instrument,nature,track,first}=Object.fromEntries(new FormData(e.target))

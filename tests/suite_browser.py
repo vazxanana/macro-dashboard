@@ -238,6 +238,25 @@ def check(browser, width, member):
     find('#mask[open]').wait_for()
     click('[data-act=reveal]')
     tool(13)
+    assert 'Journal' in find('#places').inner_text()
+    if member['role']=='owner':
+        assert 'Users' in find('#places').inner_text()
+        assert 'Users' not in find('#menuPreview').inner_text()
+        find('#simulateAccess [name=role]').select_option('reviewer')
+        assert 'Desks' in find('#menuPreview').inner_text()
+        find('#simulateAccess [name=obsidian]').select_option('yes')
+        assert 'Obsidian' in find('#menuPreview').inner_text()
+        assert 'Desks' not in find('#menuPreview').inner_text()
+        find('#announcement [name=subject]').fill('Preview')
+        find('#announcement textarea').fill('<i>Private draft</i>')
+        assert find('#draftText i').count()==0
+        with page.expect_download() as draft:
+            click('#announcement button')
+        assert 'Private draft' in draft.value.path().read_text()
+    else:
+        assert find('#announcement').count()==0
+        assert find('#simulateAccess').count()==0
+    fit()
     with page.expect_download() as d:
         click('[data-act=exportProfile]')
     body = d.value.path().read_text(encoding='utf8')
