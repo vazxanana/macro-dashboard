@@ -8,7 +8,7 @@ export function mockStore(){
  return {prepare(sql){
   const stmt=sqlite.prepare(sql)
   let a=[]
-  return {bind(...args){a=args;return this},run:()=>stmt.run(...a),all:()=>({results:stmt.all(...a)})}
+  return {bind(...args){a=args;return this},first:()=>stmt.get(...a),run:()=>({meta:stmt.run(...a)}),all:()=>({results:stmt.all(...a)})}
  }}
 }
 test('member consent, isolation, aggregate threshold, withdrawal and owner-only feedback',async()=>{
@@ -36,4 +36,41 @@ test('member consent, isolation, aggregate threshold, withdrawal and owner-only 
   assert.equal((await request('v4',{...vote,action:'remove'})).groups.length,0)
  }
  assert.equal((await request('a',{...survey,action:'remove'})).mine.length,0)
+})
+
+import circles from '../api/suite-circle.js'
+test('circle scopes, concurrent edits, roles, votes, hidden predictions and deadlines',async t=>{
+ const db=mockStore()
+ t.mock.timers.enable({apis:['Date'],now:1800000000000})
+ async function call(u,body){
+  const res={setHeader(){},status(code){this.code=code;return this},json(x){return {code:this.code,...x}}}
+  return circles.handle({method:body?'POST':'GET',body},res,{db,who:()=>({u,role:u==='owner'?'owner':'viewer'}),sameOrigin:()=>true})
+ }
+ const create={action:'create',title:'Review',members:['alex','jo']}
+ assert.equal((await call('alex',create)).code,403)
+ const {rooms:[{id}]}=await call('owner',create)
+ assert.equal((await call('al')).rooms.length,0)
+ assert.equal((await call('al',{id,action:'read'})).code,404)
+ const note={id,action:'post',category:'Mentor question',note:'Review?',revision:1}
+ const first=await call('alex',note)
+ assert.equal(first.posts[0].by,'alex')
+ assert.equal((await call('jo',note)).code,409)
+ const vote={id,action:'helpful',post:first.posts[0].id,revision:2}
+ assert.equal((await call('alex',vote)).code,400)
+ assert.equal((await call('jo',vote)).posts[0].count,1)
+ assert.equal((await call('jo',{id,revision:3,action:'board',board:{}})).code,400)
+ assert.equal((await call('jo',{id,revision:3,action:'board',board:{strokes:[],caption:'Test',background:null}})).board.by,'jo')
+ const round={id,revision:4,action:'round',question:'Up?',deadline:Date.now()+1000}
+ assert.equal((await call('jo',round)).code,400)
+ assert.equal((await call('owner',round)).revision,5)
+ const pick={id,revision:5,action:'predict',prob:75}
+ assert.equal((await call('jo',pick)).round.picks[0].prob,75)
+ assert.equal((await call('owner',{id,action:'read'})).round.picks.length,0)
+ const settle={id,revision:6,action:'settle',outcome:true,source:'Paper close'}
+ assert.equal((await call('owner',settle)).code,400)
+ t.mock.timers.tick(1001)
+ assert.equal((await call('alex',{...pick,revision:6})).code,400)
+ assert.equal((await call('owner',settle)).round.picks[0].prob,75)
+ assert.equal((await call('jo',{id,revision:7,action:'delete'})).code,400)
+ assert.equal((await call('owner',{id,revision:7,action:'delete'})).rooms.length,0)
 })

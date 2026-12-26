@@ -309,6 +309,44 @@ def check(browser, width, member):
     fit()
     click('[data-act=clearEquity]')
     assert not find('#weights').count()
+    room=dict(title='Paper group',id='g',members=['fixture','tester'],revision=1,posts=[dict(id='p',by='tester',at=NOW*1000,note='<b>Paper thesis</b>',category='Research',count=0,voted=False)],board=None,round=dict(question='Up?',deadline=(NOW+7200)*1000,picks=[],settled=False))
+    def circle(route):
+        if route.request.method=='GET':
+            return route.fulfill(json={'rooms':[room]})
+        v=route.request.post_data_json
+        if v['action']=='post':
+            room['posts'].insert(0,dict(id='q',by='fixture',at=NOW*1000,note=v['note'],category=v['category'],count=0,voted=False))
+        if v['action']=='helpful':
+            room['posts'][0].update(count=1,voted=True)
+        if v['action']=='predict':
+            room['round']['picks']=[dict(by='fixture',prob=v['prob'])]
+        if v['action']=='board':
+            room['board']=dict(v['board'],by='fixture',at=NOW*1000)
+        room['revision']+=1
+        route.fulfill(json=room)
+    page.route('**/api/suite-circle',circle)
+    tool(21)
+    click('[data-act="room:0"]')
+    find('#roomPost').wait_for()
+    assert bool(find('[data-act=roomDelete]').count())==(member['role']=='owner')
+    assert not find('#circle pre b').count()
+    click('[data-act="helpful:0"]')
+    find('#circle').filter(has_text='Undo helpful').wait_for()
+    find('#roomPost [name=category]').select_option('Mentor question')
+    find('#roomPost textarea').fill('Review close')
+    click('#roomPost button')
+    find('#circle pre').filter(has_text='Review close').wait_for()
+    find('#predict input').fill('62')
+    click('#predict button')
+    find('#predict button').filter(has_text='Update').wait_for()
+    assert room['round']['picks'][0]['prob']==62
+    fit()
+    page.once('dialog',lambda dialog:dialog.accept())
+    click('[data-act=publishBoard]')
+    find('[data-act=copyBoard]').wait_for()
+    page.once('dialog',lambda dialog:dialog.accept())
+    click('[data-act=copyBoard]')
+    assert find('#timeline').input_value()=='1'
     tool(18)
     find('#breadth').wait_for()
     assert 'Journal' in find('main').inner_text()

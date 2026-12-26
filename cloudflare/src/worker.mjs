@@ -45,6 +45,7 @@ import journal from '../../api/journal.js';
 import demoSettings from '../../api/demo-settings.js';
 import liveSettings from '../../api/live-settings.js';
 import evolve from '../../api/evolve.js';
+import suiteCircle from '../../api/suite-circle.js';
 import suiteResponse from '../../api/suite-response.js';
 import memberSettings from '../../api/member-settings.js';
 import notify from '../../api/notify.js';
@@ -79,7 +80,7 @@ import { testerCreditFence } from './tester-credit-fence.mjs';
 import './bundled.mjs';   // the files the bridge downloads read from disk on Node, bundled
 
 export const HANDLERS = {
-  'suite-response': suiteResponse,
+  'suite-circle': suiteCircle, 'suite-response': suiteResponse,
   bars, battle, 'live-room': liveDoor, studio: studioDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data, email,
   'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey, password, push,
   profile, tester, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'ai-status': aiStatus, 'ai-tools': aiTools, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users,
@@ -120,7 +121,7 @@ async function api(name, request, url, env, ctx) {
   freeAi.use({ ai: env.AI, db: env.STORE_DB });   // the free AI lane: the host's inference and the database that counts it (api/_free-ai.js)
   if (!h) return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: { 'content-type': 'application/json' } });
   if (name === 'ctrader-link') return run((req,res)=>ctraderLink.handle(req,res,{demoDb:env.STORE_DB,deps:v3Readiness(env)}),request,url,ctx);
-  if (['live-settings', 'demo-settings', 'member-settings', 'evolve', 'suite-response'].includes(name)) return run((req, res) => h.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // saved in the site's database
+  if (['live-settings', 'demo-settings', 'member-settings', 'evolve', 'suite-response', 'suite-circle'].includes(name)) return run((req, res) => h.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // saved in the site's database
   if (name === 'ai-tools') return run((req, res) => aiTools.handle(req, res, { page: async (p) => (await env.ASSETS.fetch(new Request(new URL(p, url.origin)))).json() }), request, url, ctx);   // the search list is one of the site's own files
   if (name === 'push') return run((req, res) => push.handle(req, res, { db: env.STORE_DB }), request, url, ctx);
   if (name === 'data') return run((req, res) => data.handle(req, res, { paperStore: env.BACKUP, paperMore: env.STORE_DB ? (bytes) => withPaper(env.STORE_DB, bytes) : null }), request, url, ctx);

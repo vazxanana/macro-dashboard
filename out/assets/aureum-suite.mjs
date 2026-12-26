@@ -1,7 +1,7 @@
 import {breed,forwardResult,bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel,compareRules,portfolios,executionHeader,auditFills,portfolioRisk,dependencies} from './aureum-research.mjs'
 
 const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI',us30:'Dow 30',us2000:'Russell 2000',uk100:'FTSE 100',de40:'DAX 40',xpt:'Platinum',xcu:'Copper',xaueur:'Gold (EUR)',usb10y:'US 10Y bond',btc:'Bitcoin',eth:'Ether'}
-const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision','Mission Control','Equities','Community']
+const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision','Mission Control','Equities','Community','Circles']
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—'
@@ -2021,6 +2021,90 @@ function start(member){
   picker.onchange();refresh()
  }
 
+ function circles(){
+  const owner=member.role==='owner'
+  main.innerHTML=`<h1>Private circles</h1><p>Named contributions are visible to the circle and desk owners. Use paper examples and omit personal details. Refresh to see updates.</p>
+   <div id="roomList"></div><p role="status" id="roomStatus"></p><div id="circle"></div>`
+  const list=$('#roomList'),area=$('#circle'),status=$('#roomStatus')
+  let pending=false,current=null
+  async function send(action,fields={}){
+    if(pending)return
+    pending=true;status.textContent='Checking workspace…'
+    try{
+     const res=await fetch('/api/suite-circle',{method:action?'POST':'GET',credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000),...(action?{headers:{'Content-Type':'application/json'},body:JSON.stringify({id:current?.id,revision:current?.revision,action,...fields})}:{})})
+     const data=await res.json()
+     if(!area.isConnected)return
+     if(!res.ok)throw Error(data.error||'Workspace unavailable')
+     status.textContent=''
+     if(Array.isArray(data.rooms))renderList(data.rooms)
+     else if(data.id)renderRoom(data)
+     else throw Error('Workspace unavailable')
+    }catch(error){status.textContent=error.message}
+    finally{pending=false}
+  }
+  function bind(id,fn){
+    const f=$('#'+id)
+    if(f)f.onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(f)))}
+  }
+  function renderList(rooms){
+    current=null
+    area.replaceChildren()
+    list.innerHTML=`<div class="tools">${rooms.map((r,i)=>button('room:'+i,r.title)).join('')||'<p>No circles assigned.</p>'}${button('reloadRooms','Refresh list')}</div>
+     ${owner?`<details><summary>Create a private circle</summary><p>Enter verified member handles, separated by commas. Membership is fixed. Owners can delete the circle and its posts.</p>
+     ${form('createRoom','<label>Circle title<input required maxlength="60" name="title"></label><label>Member handles<input required name="members" maxlength="500"></label>','Create circle')}</details>`:''}`
+    rooms.forEach((room,i)=>$('[data-act="room:'+i+'"]').onclick=()=>send('read',{id:room.id}))
+    $('[data-act=reloadRooms]').onclick=()=>send()
+    bind('createRoom',v=>send('create',{title:v.title,members:v.members.toLowerCase().split(',').map(s=>s.trim())}))
+  }
+  function renderRoom(r){
+    current=r
+    const reputation=new Map()
+    r.posts.forEach(p=>reputation.set(p.by,(reputation.get(p.by)||0)+p.count))
+    const q=r.round,closed=q&&Date.now()>=q.deadline
+    const scores=q?.settled?q.picks.map(p=>[p.by,p.prob,(p.prob/100-Number(q.outcome))**2]).sort((a,b)=>a[2]-b[2]):[]
+    const results=q?.settled?`<p>Owner result · ${q.outcome?'Yes':'No'} · ${esc(q.source)}. Lowest squared error wins.</p>${table(['Member','Probability','Brier score'],scores.map(([u,p,s])=>[esc(u),pct(p),fmt(s,4)]))}`:''
+    area.innerHTML=`<section><div class="row"><h2 class="grow">${esc(r.title)}</h2>${button('roomReload','Refresh circle')}${owner?button('roomDelete','Delete circle'):''}</div>
+    <p>${r.members.map(esc).join(' · ')} · revision ${r.revision}</p>
+    <h3>Team whiteboard</h3><p>${r.board?'Last shared by '+esc(r.board.by)+' · '+utc(r.board.at/1000)+' UTC':'No board shared.'} Open a copy to annotate it. Sharing replaces the group copy with the current Whiteboard tab, including any price snapshot.</p>
+    <div class="tools">${button('page:16','Whiteboard')}${r.board?button('copyBoard','Open shared copy'):''}${button('publishBoard','Share current board')}${r.board&&owner?button('removeBoard','Remove board'):''}</div></section>
+    <section><h2>Forecast competition</h2><p>Named paper forecasts. Enter the probability of a Yes outcome before the deadline. The owner records the result manually. Other entries stay hidden until settlement.</p>
+    ${q?`<h3>${esc(q.question)}</h3><p>Deadline ${utc(q.deadline/1000)} UTC</p>${results}`:''}
+    ${q&&!q.settled&&!closed?form('predict',number('prob','Probability of Yes %',q.picks[0]?.prob??50,0,100),q.picks.length?'Update forecast':'Enter forecast'):''}
+    ${q&&!q.settled&&closed?owner?form('settle',choice('outcome','Outcome',{yes:'Yes',no:'No'},'yes')+'<label>Source and observation<input name="source" required maxlength="180"></label>','Settle round'):'<p>Waiting for the owner to settle.</p>':''}
+    ${owner&&(!q||q.settled)?form('round','<label>Yes/no question with reference and observation time<input name="question" required maxlength="180"></label><label>Deadline UTC<input type="datetime-local" name="deadline" required></label>',q?'Replace finished round':'Start round'):''}</section>
+    <section><h2>Research and mentorship</h2><p>Ask a mentor or leave a review. Include the member handle and topic in your response. Helpful marks count once per other member per current post.</p>
+    ${form('roomPost',choice('category','Type',{'Research':'Research','Mentor question':'Mentor question','Review':'Review'},'Research')+'<label>Message<textarea required maxlength="800" name="note"></textarea></label>','Post to circle')}
+    ${r.posts.map((p,i)=>`<article><small>${esc(p.category)} · ${esc(p.by)} · ${utc(p.at/1000)} UTC</small><pre>${esc(p.note)}</pre>${p.by!==member.u?button('helpful:'+i,(p.voted?'Undo helpful':'Helpful')+' · '+p.count):''}${owner||member.u===p.by?button('removePost:'+i,'Remove'):''}</article>`).join('')}
+    <h3>Circle reputation</h3>${table(['Contributor','Helpful marks'],[...reputation].sort((a,b)=>b[1]-a[1]).map(([u,n])=>[esc(u),n]))}</section>`
+    const on=(id,fn)=>{const el=area.querySelector('[data-act="'+id+'"]');if(el)el.onclick=fn}
+    on('roomReload',()=>send('read'))
+    on('roomDelete',()=>{if(confirm('Delete this circle including its posts, round and board?'))send('delete')})
+    on('copyBoard',()=>{
+      if(boardData.strokes.length&&!confirm('Replace the local drawing with this shared copy?'))return
+      Object.assign(boardData,{strokes:r.board.strokes,pointer:r.board.strokes.length,background:r.board.background,caption:r.board.caption})
+      navigate(16)
+    })
+    on('removeBoard',()=>{if(confirm('Remove the shared copy?'))send('board',{board:null})})
+    on('publishBoard',()=>{
+      const {strokes,pointer,caption,background}=boardData
+      if(!pointer&&!background){status.textContent='Draw or load a chart first.';return}
+      if(!confirm('Replace the shared board in '+r.title+' with your current whiteboard?'))return
+      const board={caption,background,strokes:strokes.slice(0,pointer).map(s=>({tone:s.tone,width:s.width,pts:s.pts.map(pair=>pair.map(Math.round))}))}
+      if(JSON.stringify(board).length>110000||pointer>200){status.textContent='Board too large. Move the timeline back and try again.';return}
+      send('board',{board})
+    })
+    bind('roomPost',v=>send('post',v))
+    bind('predict',v=>send('predict',{prob:+v.prob}))
+    bind('settle',v=>{if(confirm('Publish the final result to this circle?'))send('settle',{source:v.source,outcome:v.outcome==='yes'})})
+    bind('round',v=>{if(!q||confirm('Replace the previous results?'))send('round',{question:v.question,deadline:Date.parse(v.deadline+'Z')})})
+    r.posts.forEach((p,i)=>{
+      on('helpful:'+i,()=>send('helpful',{post:p.id}))
+      on('removePost:'+i,()=>{if(confirm('Remove this contribution?'))send('remove',{post:p.id})})
+    })
+  }
+  send()
+ }
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -2029,6 +2113,7 @@ function start(member){
   const fresh=()=>token===revision&&dlg.open
   const k=state.symbol,tf=state.tf
   main.innerHTML='<h1>'+tabs[page]+'</h1><p role="status">Reading closed candles…</p><div class="loading"></div><div class="loading"></div>'
+  if(page===21){circles();return}
   if(page===20){community();return}
   if(page===19){equityDesk();return}
   if(page===16){board();return}
