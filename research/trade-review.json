@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-25T23:18:05.000Z",
+ "at": "2026-12-26T00:18:40.000Z",
  "rule": "proposals only: nothing here changes a rule, a size, a stop, a filter or config.json; the owner decides (absolute rule 3). ICT is a separate edge and is not read.",
  "inSample": "In sample: found by looking at these same trades, so it proves nothing until a pre-registered test on other data confirms it.",
  "windows": {
@@ -60,9 +60,9 @@
   },
   "shadow": {
    "d30": {
-    "n": 74,
-    "net": 46.97,
-    "gross": 48.58
+    "n": 71,
+    "net": 47.73,
+    "gross": 49.17
    },
    "all": {
     "n": 1131,
@@ -8139,32 +8139,32 @@
      }
     },
     "d30": {
-     "n": 11,
-     "wins": 5,
+     "n": 9,
+     "wins": 3,
      "losses": 6,
      "flat": 0,
-     "winRate": 0.455,
-     "days": 8,
+     "winRate": 0.333,
+     "days": 7,
      "gross": {
-      "sum": -4.38,
-      "mean": -0.398,
-      "t": -1.88
+      "sum": -4.79,
+      "mean": -0.532,
+      "t": -2.25
      },
      "net": {
-      "sum": -4.71,
-      "mean": -0.428,
-      "t": -2.01,
+      "sum": -5.07,
+      "mean": -0.563,
+      "t": -2.37,
       "byDay": {
-       "days": 6,
-       "t": -1.45,
-       "p": 0.208
+       "days": 5,
+       "t": -1.92,
+       "p": 0.127
       }
      },
      "cost": {
-      "known": 11,
-      "sum": 0.33,
-      "perTrade": 0.03,
-      "shareOfGrossWins": 0.204
+      "known": 9,
+      "sum": 0.28,
+      "perTrade": 0.031,
+      "shareOfGrossWins": 0.231
      }
     },
     "all": {
@@ -8520,7 +8520,7 @@
    "expect": null,
    "flags": [],
    "review": {
-    "head": "Retrace swing (shadow, no longer recorded since the shadow cut of 12 Nov): 29 closed, 52% won, −5.48R before costs, −6.18R after (t −1.55, by day t −1.22 over 19 days); last 30 days −4.71R on 11, last 7 days 0.00R on 0.",
+    "head": "Retrace swing (shadow, no longer recorded since the shadow cut of 12 Nov): 29 closed, 52% won, −5.48R before costs, −6.18R after (t −1.55, by day t −1.22 over 19 days); last 30 days −5.07R on 9, last 7 days 0.00R on 0.",
     "working": [
      "target exits +6.20R on 17"
     ],
@@ -8733,32 +8733,32 @@
      }
     },
     "d30": {
-     "n": 11,
+     "n": 10,
      "wins": 7,
-     "losses": 4,
+     "losses": 3,
      "flat": 0,
-     "winRate": 0.636,
+     "winRate": 0.7,
      "days": 6,
      "gross": {
-      "sum": 8.72,
-      "mean": 0.793,
-      "t": 1.82
+      "sum": 9.72,
+      "mean": 0.972,
+      "t": 2.21
      },
      "net": {
-      "sum": 8.51,
-      "mean": 0.774,
-      "t": 1.76,
+      "sum": 9.63,
+      "mean": 0.963,
+      "t": 2.2,
       "byDay": {
        "days": 6,
-       "t": 1.18,
-       "p": 0.29
+       "t": 1.33,
+       "p": 0.24
       }
      },
      "cost": {
-      "known": 11,
-      "sum": 0.21,
-      "perTrade": 0.019,
-      "shareOfGrossWins": 0.017
+      "known": 10,
+      "sum": 0.09,
+      "perTrade": 0.009,
+      "shareOfGrossWins": 0.007
      }
     },
     "all": {
@@ -9153,7 +9153,7 @@
     "swing|shadow|exit-runs"
    ],
    "review": {
-    "head": "Swing (shadow, no longer recorded since the shadow cut of 12 Nov): 28 closed, 61% won, +31.01R before costs, +30.35R after (t 2.34, by day t 1.91 over 15 days); last 30 days +8.51R on 11, last 7 days 0.00R on 0.",
+    "head": "Swing (shadow, no longer recorded since the shadow cut of 12 Nov): 28 closed, 61% won, +31.01R before costs, +30.35R after (t 2.34, by day t 1.91 over 15 days); last 30 days +9.63R on 10, last 7 days 0.00R on 0.",
     "working": [
      "after costs +30.35R on 28 trades (+1.08R a trade, t 2.34)",
      "target exits +41.68R on 17"
@@ -15175,5 +15175,5 @@
    }
   ]
  },
- "hash": "342b0ef20589bc9c"
+ "hash": "3cf152613cf47bba"
 }
