@@ -18,7 +18,7 @@ Session now: **london**.
 | BTC/USD | down (Kraken) | no (not live) | READY buy | 39 trades, 18% won, −0.39R a trade |
 | ETH/USD | down (Kraken) | no (not live) | READY buy | 23 trades, 17% won, −0.58R a trade |
 | SOL/USD | down (Kraken) | no (not live) | READY buy | 33 trades, 24% won, −0.21R a trade |
-| XRP/USD | down (Kraken) | no (not live) | IN ORIGIN buy | 48 trades, 10% won, −0.72R a trade |
+| XRP/USD | down (Kraken) | no (not live) | READY buy | 48 trades, 10% won, −0.72R a trade |
 | EUR/USD | down (OANDA) | no (not live) | READY buy | 47 trades, 17% won, −0.59R a trade |
 | GBP/USD | down (OANDA) | no (not live) | READY buy | 25 trades, 12% won, −0.73R a trade |
 | AUD/USD | down (OANDA) | no (not live, rule skips AUD/USD) | IN ORIGIN buy | 24 trades, 21% won, −0.52R a trade |
