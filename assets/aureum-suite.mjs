@@ -1,4 +1,4 @@
-import {bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,parseLedger,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength} from './aureum-research.mjs'
+import {bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength} from './aureum-research.mjs'
 
 const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI'}
 const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse']
@@ -491,6 +491,7 @@ function start(member){
      <div class="grid"><section><h2>Target sensitivity · first half</h2>${table(['Target','Trades','Net','Drawdown'],Array.from({length:8},(_,i)=>perf(i+1+'R',replay(c,{...p,target:i+1},0,mid))))}</section>
      <section><h2>Walk-forward</h2><p>Each fold chooses the highest net 1–8R target on prior data with at least five trades. Blank folds have too few observations. Small samples and repeated selection bias results.</p>${table(['Start UTC · selected target','Trades','Net','Drawdown'],folds.map(f=>perf(utc(c[f.start].time)+' · '+(f.target?f.target+'R':'—'),f.rows)))}</section></div>
      <section><h2>Second-half paper trades</h2>${table(['Entry UTC','Side','Entry','Exit','Reason','Net R'],test.map(t=>[utc(t.start),t.d>0?'Long':'Short',fmt(t.entry,5),fmt(t.exit,5),t.reason,signed(t.r,'R')]))}</section>`
+     out.insertAdjacentHTML('beforeend',stableTable(c,p))
     }catch(err){out.textContent=err.message}
    }
    return
@@ -516,7 +517,8 @@ function start(member){
  function journal(){
    main.innerHTML=`<h1>Journal · What if?</h1><p>Paste closed trades in UTC. R must include all costs. The ledger stays in memory and clears on reload. Use plain comma-separated fields without quotes.</p>
    <section><h2>Trade history</h2><pre>utc,symbol,strategy,r,minutes,rule
-2026-01-02T15:30Z,XAU,A,-1,30,yes</pre><textarea id="ledger" aria-label="Trade CSV" placeholder="Paste CSV with headings here">${esc(journalText)}</textarea><div class="row">${button('import','Analyse','primary')}${button('clear','Clear ledger')}</div><p id="error" role="alert"></p></section><div id="analysis"></div>`
+2026-01-02T15:30Z,XAU,A,-1,30,yes</pre><details><summary>Extended format for behaviour and excursions</summary><pre>utc,symbol,strategy,r,minutes,rule,mood,confidence,mae,mfe,entrydelay
+2026-01-02T15:30Z,XAU,A,-1,30,yes,calm,60,1,0.4,2</pre><p>Use mood labels such as calm or fomo. Confidence is your expected win probability from 0 to 100. Enter MAE and MFE as positive magnitudes in R, then entry delay in minutes.</p></details><textarea id="ledger"  aria-label="Trade CSV" placeholder="Paste CSV with headings here">${esc(journalText)}</textarea><div class="row">${button('import','Analyse','primary')}${button('clear','Clear ledger')}</div><p id="error" role="alert"></p></section><div id="analysis"></div>`
    if(!ledger.length)return
    const counts=new Map()
    const filtered=ledger.filter(t=>{
@@ -546,6 +548,10 @@ function start(member){
     <div class="grid">${buckets('Instruments',t=>t.symbol)}${buckets('Strategy contribution',t=>t.strategy)}${buckets('Hour closed UTC',t=>t.utc.slice(11,13))}${buckets('Duration',t=>t.minutes<15?'Under 15m':t.minutes<60?'15–59m':t.minutes<240?'1–4h':'4h+') }${buckets('Month · observed trades',t=>t.utc.slice(0,7))}
     <section><h2>Risk sensitivity</h2>${table(['Risk','Net','Close drawdown'],[.1,.25,.5,.55,.75,1,1.5,2].map(v=>{const q=drawdowns(filtered,v);return [pct(v),signed(q.net),pct(q.dd)]}))}</section></div>`
    a.insertAdjacentHTML('beforeend',report(filtered,jf.risk))
+   a.insertAdjacentHTML('beforeend',reviewPanel(filtered,jf.risk))
+   const formLimits=$('#limits')
+   limitsReport(filtered,jf.risk,formLimits)
+   formLimits.onsubmit=e=>{e.preventDefault();limitsReport(filtered,jf.risk,formLimits)}
    $('#evaluation').onsubmit=e=>{
     e.preventDefault()
     const args=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,Number(v)]))
@@ -592,7 +598,7 @@ function start(member){
     case 'retryEvent':feeds.clear();warRoom(activeEvent);break
     case 'watch':state.watch=state.watch.includes(k)?state.watch.filter(x=>x!==k):[...state.watch,k];save();render();break
     case 'remove':if(confirm('Delete this note from the browser?')){state.notes.splice(+k,1);save();render()}break
-    case 'import':try{journalText=$('#ledger').value;ledger=parseLedger(journalText);if(!ledger.length)throw Error('Add at least one trade.');journal()}catch(err){ledger=[];$('#analysis').replaceChildren();$('#error').textContent=err.message}break
+    case 'import':try{journalText=$('#ledger').value;ledger=reviewLedger(journalText);if(!ledger.length)throw Error('Add at least one trade.');journal()}catch(err){ledger=[];$('#analysis').replaceChildren();$('#error').textContent=err.message}break
     case 'clear':ledger=[];journalText='';journal();break
     case 'export':if(results){
      const a=document.createElement('a')
@@ -630,4 +636,55 @@ function openingReport(c,hour){
  return `<h2>Nasdaq · first hour range</h2><p>Select the first hour in UTC. This compares the four following hourly bars on the same UTC day. A fixed UTC window does not adjust for exchange daylight saving.</p>
  ${form('opening',number('hour','UTC start',hour,0,19),'Compare')}
  ${table(['Day','Range','Broke high','Broke low','4h move'],list.reverse().map(x=>[x.date,pct(x.range),x.above?'Yes':'No',x.below?'Yes':'No',signed(x.move)]))}`
+}
+
+function reviewPanel(rows,risk){
+ const b=behaviour(rows,risk)
+ const sample=rows.filter(t=>t.mood)
+ const planned=rows.filter(t=>t.rule==='yes')
+ const rank=groups(rows,t=>t.strategy,t=>t.r).sort((a,b)=>b.avg-a.avg)
+ const ruleStats=(name,fn)=>`<h3>${name}</h3>${table(['Group','Trades','Plan adherence','Mean R'],groups(b.tagged,fn,t=>t.r).map(g=>{
+   const subset=b.tagged.filter(t=>fn(t)===g.name)
+   return [esc(g.name),g.n,pct(100*subset.filter(t=>t.rule==='yes').length/g.n),signed(g.avg,'R')]
+ }))}`
+ const strategies=rank.map(g=>{
+   const ts=rows.filter(t=>t.strategy===g.name)
+   const w=ts.slice(-10),prev=ts.slice(-20,-10)
+   const delta=prev.length===10?mean(w.map(t=>t.r))-mean(prev.map(t=>t.r)):null
+   return [esc(g.name),ts.length,pct(g.positive),fmt(mean(ts.map(t=>t.minutes)),1),pct(100*ts.filter(t=>t.rule==='yes').length/g.n),delta===null?'Need 20 closes':delta<=-.5?'Review · '+fmt(delta)+'R':'Change '+fmt(delta)+'R']
+ })
+ const riskControls=form('limits',number('daily','Loss / day %',3,.1,100,.1)+number('stop','Drawdown %',10,.1,100,.1)+number('cap','Trades / day',4,1,5000)+number('cooldown','Cooldown minutes',30,0,1440),'Review limits')
+ const latest=rows.at(-1)
+ const suggestions=[]
+ if(b.fast.length)suggestions.push('Compare the off-plan entries within 15 minutes of a loss with your original checklist.')
+ if(b.off.length)suggestions.push('Review the '+b.off.length+' exceptions to your rules before changing your playbook.')
+ if(b.calibration>10)suggestions.push('Compare recorded confidence with win frequency by setup. Check whether your estimates were recorded before the trade.')
+ if(!suggestions.length)suggestions.push('Keep recording rule adherence and compare the next sample independently.')
+ const episode=recoveryPeriods(rows,risk)
+ return `<section><h2>Mirror · planned trades only</h2><p>Applies the current filters, then excludes trades marked “no”. The difference is a historical comparison, not the cost caused by a decision. R is net of costs.</p>
+ ${metrics([['Plan trades',planned.length],['Exceptions',b.off.length],['Exception net',signed(b.offR,'R')],['Plan-only net',signed(b.mirrored.net)],['Plan minus sample',signed(b.difference,' pp')]])}
+ ${plot(b.mirrored.path)}
+ <h3>Trader DNA · journal patterns</h3>
+ <p>Top average in this sample: ${esc(rank[0].name)} · ${fmt(rank[0].avg)}R over ${rank[0].n} trades. Last observed close ${esc(latest.utc)}. Small groups can be misleading.</p>
+ ${ruleStats('Close order within UTC day',t=>t.order<=2?'1–2':t.order<=5?'3–5':'6+')}
+ <p>Rule breaks after many trades can prompt a fatigue review. They do not establish fatigue. ${b.fast.length} off-plan entries occurred within 15 minutes of a losing close, using duration to infer entry time. This flags sequences for review, not intent.</p>
+ ${sample.length?`${ruleStats('Self-reported state',t=>t.mood)}
+ ${metrics([['FOMO labels',sample.filter(t=>t.mood==='fomo').length],['Confidence − win rate',signed(b.calibration,' pp')],['Mean adverse excursion',fmt(mean(sample.map(t=>t.mae)))+'R'],['Mean favourable excursion',fmt(mean(sample.map(t=>t.mfe)))+'R'],['Mean entry delay',fmt(mean(sample.map(t=>t.entrydelay)))+' min'],['Winning R / MFE',pct(mean(sample.filter(t=>t.mfe>0&&t.r>0).map(t=>100*t.r/t.mfe)))]])}
+ <p>Excursions and entry delays are imported observations. Confidence measures expected win probability. The capture figure averages positive net R divided by positive favourable excursion on winners.</p>`:'<p>Extended CSV adds self-reported mood, confidence and excursion analysis.</p>'}
+ <h3>Review prompts</h3>${suggestions.map(t=>'<p>'+t+'</p>').join('')}</section>
+ <section><h2>Playbook and strategy health</h2><p>Review flag when mean R for the latest ten closes falls at least 0.50 below the preceding ten. This rule is descriptive and can fire by chance.</p>
+ ${table(['Strategy','Trades','Wins','Mean min','On plan','Recent change'],strategies)}</section>
+ <section><h2>Recovery periods</h2><p>Trade closes below the previous high through the first close back at or above it. Open periods include losses to date.</p>
+ ${table(['First decline','Trough','Drawdown','Recovered','Closes'],episode.map(t=>[t.start,t.low,pct(t.max),t.end||'Open',t.n]))}</section>
+ <section><h2>Guardian · historical limits</h2><p>Uses the filtered sample and the selected risk. Daily loss starts at the first balance each UTC day, drawdown at the running peak. Counts by close time. The cooldown starts after any loss. Overlapping entries are excluded from cooldown warnings. No orders are blocked.</p>
+ ${riskControls}<output id="warningList"></output></section>`
+}
+function limitsReport(rows,risk,f){
+ const v=Object.fromEntries([...new FormData(f)].map(([k,n])=>[k,Number(n)]))
+ const warnings=limits(rows,{risk,...v})
+ f.nextElementSibling.innerHTML=warnings.length?table(['Close','Market','Flag','Drawdown'],warnings.map(t=>[t.utc,t.symbol,esc(t.reason.join(' · ')),pct(t.dd)])):'<p>No limits triggered in these closes.</p>'
+}
+function stableTable(c,p){
+ return `<section><h2>Parameter stability</h2><p>First half only. Stop distances at 80%, 100% and 120% of your setting, with adjacent targets. Floor 0.5R. Each cell is a reused sample.</p>
+ ${table(['Stop × ATR','Target R','Trades','Net','Close DD'],stability(c,p).map(t=>[fmt(t.stop),fmt(t.target),t.n,t.n?signed(t.net):'—',t.n?pct(t.dd):'—']))}</section>`
 }

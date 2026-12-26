@@ -79,3 +79,19 @@ test('currency baskets use inverse quote direction and a common timestamp',()=>{
  assert.equal(fx[0].end,data.at(-2).time)
  assert.equal(fx[0].v,-fx.at(-1).v)
 })
+import {reviewLedger,limits,recoveryPeriods,behaviour,stability} from '../assets/aureum-research.mjs'
+test('historical limits, day rollover and return to prior high',()=>{
+ const trades=reviewLedger('utc,symbol,strategy,r,minutes,rule\n2026-01-01T15:00Z,Gold,A,-1,45,yes\n2026-01-01T15:20Z,Silver,B,-2,10,no\n2026-01-02T16:00Z,Silver,B,4,60,yes')
+ assert.equal(behaviour(trades,1).fast.length,1)
+ const events=limits(trades,{risk:1,daily:1,stop:2,cap:1,cooldown:15})
+ assert.deepEqual(events.map(e=>e.reason),[['Daily loss'],['Drawdown limit','Excess trades','Inside cooldown']])
+ assert.equal(recoveryPeriods(trades,1)[0].end,trades[2].utc)
+ assert.equal(recoveryPeriods(trades.slice(0,2),1)[0].end,undefined)
+ assert.equal(stability(rows,settings).length,9)
+})
+test('self-report parsing validates limits, confidence and sign',()=>{
+ const head='utc,symbol,strategy,r,minutes,rule,mood,confidence,mae,mfe,entrydelay\n2026-01-01T15:00Z,Gold,A,-1,45,yes,calm,'
+ assert.throws(()=>reviewLedger(head+'101,1,1,0'))
+ assert.throws(()=>reviewLedger(head+'90,-1,1,0'))
+ assert.equal(behaviour(reviewLedger(head+'60,1,1,0'),1).calibration,60)
+})

@@ -244,3 +244,84 @@ export function fxStrength(data,period=24){
  const centre=mean(base.map(x=>x.v))
  return base.map(x=>({...x,v:x.v-centre,start,end})).sort((a,b)=>b.v-a.v)
 }
+
+export function reviewLedger(text){
+ const rows=text.trim().split(/\r?\n/)
+ const basic='utc,symbol,strategy,r,minutes,rule'
+ if(rows[0]?.trim().toLowerCase()===basic)return parseLedger(text)
+ if(rows.shift()?.trim().toLowerCase()!==basic+',mood,confidence,mae,mfe,entrydelay')throw Error('Use the basic or extended headings shown.')
+ if(rows.length>5000)throw Error('Limit the import to 5,000 trades.')
+ return rows.map((line,i)=>{
+  const a=line.split(',').map(v=>v.trim())
+  const [mood,confidence,mae,mfe,entrydelay]=a.slice(6)
+  if(a.length!==11||!/^[a-z -]{1,28}$/i.test(mood)||[confidence,mae,mfe,entrydelay].some(s=>!s||!Number.isFinite(+s)||+s<0)||+confidence>100)throw Error('Check mood, confidence, excursions and delay in row '+(i+2))
+  const t=parseLedger(basic+'\n'+a.slice(0,6).join(','))[0]
+  return {...t,mood:mood.toLowerCase(),confidence:+confidence,mae:+mae,mfe:+mfe,entrydelay:+entrydelay}
+ }).sort((a,b)=>a.time-b.time)
+}
+export function recoveryPeriods(rows,risk){
+ const path=drawdowns(rows,risk).path,periods=[]
+ let top=100,episode=null
+ for(const [i,t] of rows.entries()){
+  const v=path[i+1]
+  if(v>=top){
+   if(episode){episode.end=t.utc;episode.n=i-episode.i+1;periods.push(episode);episode=null}
+   top=v
+  }else{
+   if(!episode)episode={i,start:t.utc,low:t.utc,max:0}
+   const dd=100*(1-v/top)
+   if(dd>episode.max){episode.max=dd;episode.low=t.utc}
+  }
+ }
+ if(episode)periods.push({...episode,n:rows.length-episode.i})
+ return periods
+}
+export function limits(rows,{risk,daily,cap,cooldown,stop}){
+ const path=drawdowns(rows,risk).path
+ const warnings=[]
+ let day='',opens=0,dayStart=100,next=0,hit=false,peak=100,maxed=false
+ for(const [i,t] of rows.entries()){
+  const date=t.utc.slice(0,10),v=path[i+1]
+  if(date!==day){day=date;opens=0;dayStart=path[i];hit=false}
+  opens++
+  const reason=[]
+  const dd=100*(1-v/peak)
+  if(!hit&&v<=dayStart*(1-daily/100)){reason.push('Daily loss');hit=true}
+  if(!maxed&&dd>=stop-1e-9){reason.push('Drawdown limit');maxed=true}
+  if(v>=peak){peak=v;maxed=false}
+  if(opens>cap)reason.push('Excess trades')
+  const entered=t.time-t.minutes*60000
+  if(next&&entered>=next&&entered<next+cooldown*60000)reason.push('Inside cooldown')
+  if(t.r<0)next=t.time
+  if(reason.length)warnings.push({i,reason,dd,utc:t.utc,symbol:t.symbol})
+ }
+ return warnings
+}
+export function behaviour(rows,risk){
+ const planned=rows.filter(t=>t.rule==='yes')
+ const result=drawdowns(rows,risk)
+ const off=rows.filter(t=>t.rule==='no')
+ const byDay=new Map()
+ const tagged=rows.map((t,i)=>{
+   const key=t.utc.slice(0,10)
+   const order=(byDay.get(key)||0)+1
+   byDay.set(key,order)
+   const elapsed=i?(t.time-rows[i-1].time)/60000-t.minutes:-1
+   const fast=i>0&&rows[i-1].r<0&&elapsed>=0&&elapsed<=15&&t.rule==='no'
+   return {...t,order,fast}
+ })
+ const labelled=rows.filter(t=>t.mood)
+ const wins=labelled.filter(t=>t.r>0)
+ const calibration=labelled.length?mean(labelled.map(t=>t.confidence))-100*wins.length/labelled.length:null
+ return {planned,off,tagged,calibration,fast:tagged.filter(t=>t.fast),mirrored:drawdowns(planned,risk),
+  difference:drawdowns(planned,risk).net-result.net,offR:off.reduce((v,t)=>v+t.r,0)}
+}
+export function stability(c,p){
+ const mid=Math.floor(c.length/2)
+ const stops=[.8,1,1.2].map(m=>m*p.stop)
+ return stops.flatMap(stop=>[-1,0,1].map(delta=>{
+  const target=Math.max(.5,p.target+delta)
+  const rows=replay(c,{...p,stop,target},0,mid)
+  return {target,stop,n:rows.length,...drawdowns(rows,p.risk)}
+ }))
+}

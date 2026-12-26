@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 91 of 302 tracked capabilities.
+Completed 110 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -185,17 +185,17 @@ Completed 91 of 302 tracked capabilities.
 - [ ] X and Y performance
 - [ ] Live versus backtest
 - [ ] Monthly heatmap
-- [ ] Drawdown recovery
+- [x] Drawdown recovery
 - [x] Strategy attribution
 - [ ] Exposure by instrument
 - [x] Monte Carlo paths
 - [x] Losing streaks
-- [ ] Strategy health
+- [x] Strategy health
 - [x] Leaderboard
 - [ ] Strategy DNA
 - [ ] Portfolio optimiser
 - [ ] Drawdown simulator
-- [ ] Degradation warnings
+- [x] Degradation warnings
 - [ ] Risk budgets
 - [ ] Execution quality
 - [ ] Shadow trading
@@ -207,7 +207,7 @@ Completed 91 of 302 tracked capabilities.
 - [ ] Retirement review
 - [x] Walk-forward lab
 - [ ] Untouched holdout protection
-- [ ] Parameter stability
+- [x] Parameter stability
 - [x] Execution stress
 - [ ] Liquidity restrictions
 - [ ] Strategy version tree
@@ -219,36 +219,36 @@ Completed 91 of 302 tracked capabilities.
 - [ ] Trader DNA
 - [x] Best hours
 - [x] Strongest instruments
-- [ ] Emotional patterns
-- [ ] Revenge indicators
-- [ ] Mistake cost
+- [x] Emotional patterns
+- [x] Revenge indicators
+- [x] Mistake cost
 - [x] Historical risk sensitivity
-- [ ] What If and Mirror
+- [x] What If and Mirror
 - [ ] Check-in
 - [x] Discipline score
-- [ ] Overconfidence
-- [ ] FOMO
-- [ ] Decision fatigue
+- [x] Overconfidence
+- [x] FOMO
+- [x] Decision fatigue
 - [x] Performance after losses
-- [ ] Behaviour recommendations
+- [x] Behaviour recommendations
 - [ ] Entry efficiency
-- [ ] Exit efficiency
-- [ ] MAE and MFE
+- [x] Exit efficiency
+- [x] MAE and MFE
 - [x] Duration analysis
 - [x] Profit dependency
 - [x] Consistency calendar
 - [ ] Before and after screenshots
-- [ ] Playbook scores
+- [x] Playbook scores
 - [x] Scenario ranges
 - [ ] Wrapped report
 
 ## Guardian and accounts
 
-- [ ] Daily loss warnings
-- [ ] Overtrading detection
+- [x] Daily loss warnings
+- [x] Overtrading detection
 - [ ] Excess correlated exposure
-- [ ] Cooldowns
-- [ ] Risk limits
+- [x] Cooldowns
+- [x] Risk limits
 - [ ] Risk of ruin scenarios
 - [ ] Currency and asset matrix
 - [x] Portfolio shocks
@@ -353,3 +353,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Tested with simulated data at 1440, 1300, 414 and 390 pixel widths and across Dark, Deep Water, Light and Liquid Glass. The chart transparency hotfix is separate.
 - Workspace settings apply inside the private command centre. Tab order, custom opening shortcut, pinned dock, history, snapshots, focus timer, screen shield, guided tour, scheduled looks and accessibility controls were exercised at 390 and 1440 px. The shield is visual only. The opening shortcut is selectable from three bindings.
 - Pulse uses the desk calendar, headlines and permitted Obsidian paper positions. Browser tests on desktop and mobile used local fixtures, including a known 60-minute return, missing candles, headline link validation, correlation warnings and aligned FX baskets. Central bank and inflation views cover the calendar window only.
+- Extended journal supports optional recorded mood, confidence, MAE, MFE and delay. FOMO is self-reported. Rapid exceptions after losses, win calibration and adherence by daily sequence are review indicators only. Guardian limits and cooldowns are retrospective flags on submitted closes. No execution controls. Stability reuses the first half of the data.
