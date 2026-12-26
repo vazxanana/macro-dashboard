@@ -196,6 +196,17 @@ def check(browser, width, member):
     assert '200.00 bp' in find('main').inner_text()
     assert '2.00 points' in find('main').inner_text()
     tool(12)
+    for i,answers in enumerate([['0.2','0.08','-0.04'],['10','20','25']]):
+        click(f'[data-act="workshop:{i}"]')
+        find('#solve input').fill('999')
+        click('#solve button')
+        assert 'Try again' in find('#case').inner_text()
+        for n,answer in enumerate(answers):
+            find('#solve input').fill(answer)
+            click('#solve button')
+            if n<2:
+                click('[data-act=nextStep]')
+        assert 'Case complete' in find('#case').inner_text()
     click('[data-act="lesson:0"]')
     click('[data-act="answer:0"]')
     assert 'Correct' in find('main output').inner_text()

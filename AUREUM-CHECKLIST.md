@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 245 of 302 tracked capabilities.
+Completed 246 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -294,7 +294,7 @@ Completed 245 of 302 tracked capabilities.
 - [x] Course tracking
 - [x] Certificates
 - [ ] AI tutor
-- [ ] Masterclasses
+- [x] Masterclasses
 - [x] Private Passport card
 
 ## Members and operations
@@ -376,3 +376,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Owner comparison reads existing X and Y chart rows only after their desks load. Tested exclusion of stale and open records, mean and worst trade percentages, and viewer exclusion. No changes to either strategy.
 - Verified Mission Control quotes, journal and breadth, geopolitical headline matching, and a changed release actual after refresh. The first reading is scoped to a tab.
 - Refraction is limited to the decorative orbit banner under liquid glass or explicit transparency. Tested the active effect and clean dark default on desktop and mobile.
+- Two self-paced Academy cases on cost stress and drawdown reconstruction. Both were completed on owner and viewer fixtures, including retry and explanation paths.

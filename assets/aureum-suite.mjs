@@ -854,6 +854,45 @@ function start(member){
  const path=()=>paths[Object.hasOwn(paths,state.track)?state.track:'essentials']
  const passed=()=>cleanIds(state.passed).filter(i=>lessons[i])
  const certified=()=>path().every(i=>passed().includes(i))
+ function workshops(){
+   const classes=[
+    {name:'Stress a strategy',intro:'A small trading cost can reverse a positive gross result. Test the effect on an entire sample before changing the rules.',steps:[
+     ['A hypothetical strategy has 100 trades. Forty winners earn 2R each and sixty lose 1R each. What is the average gross result in R?',.2,'The winners add 80R and losses remove 60R. Divide the remaining 20R by 100.'],
+     ['Each round trip costs 0.12R. What is the average net result in R?',.08,'Subtract the 0.12R cost from every trade, including losses.'],
+     ['Double the round-trip cost. What is the new average net result in R?',-.04,'The cost rises to 0.24R per trade. That exceeds the gross advantage by 0.04R.']],
+     finish:'Repeat with your own trades. Keep a separate record of commissions, spread and slippage to avoid charging for a cost twice. Compare an untouched sample before changing any parameters.',tool:4},
+    {name:'Reconstruct a drawdown',intro:'Two paper accounts can close at the same balance and experience different losses. Reconstruct the path from the last peak.',steps:[
+     ['Equity peaked at 12,000. Closed balances then reached 10,800. What percentage was lost from the peak? Enter a positive number.',10,'Divide 1,200 by the 12,000 peak and multiply by 100.'],
+     ['An intraday snapshot showed 9,600 while the position was open. What was the observed drawdown percentage from the same peak?',20,'The loss was 2,400 from 12,000. A deeper loss could have occurred between snapshots.'],
+     ['From 9,600, what percentage gain would restore the 12,000 peak?',25,'The 2,400 recovery is measured against the lower balance of 9,600.']],
+     finish:'Compare the worst close and worst intraday observation separately. State how often equity was sampled and identify missing intervals before drawing conclusions.',tool:6}
+   ]
+   main.insertAdjacentHTML('beforeend',`<section id="workshops"><h2>Self-paced masterclasses</h2><p>Work through a paper case in three steps. Enter numbers without unit symbols.</p>
+    <div class="tools">${classes.map((c,i)=>button('workshop:'+i,(state.cases?.includes(i)?'✓ ':'')+c.name)).join('')}</div><div id="case"></div></section>`)
+   const out=$('#case')
+   function step(i,n){
+    const c=classes[i],[prompt,answer,why]=c.steps[n]
+    out.innerHTML=`<h3>${c.name} · ${n+1}/3</h3><p>${c.intro}</p><p>${prompt}</p>${form('solve','<label>Answer<input type="number" step="any" required name="value"></label>','Check')}<div role="status"></div>`
+    const f=$('#solve'),result=f.nextElementSibling
+    f.onsubmit=e=>{
+      e.preventDefault()
+      const ok=Math.abs(+new FormData(f).get('value')-answer)<.00001
+      result.innerHTML=`<p>${ok?'Correct.':'Try again.'} ${why}</p>`
+      if(!ok)return
+      f.remove()
+      if(n<2){
+       result.insertAdjacentHTML('beforeend',button('nextStep','Next step'))
+       result.querySelector('button').onclick=()=>step(i,n+1)
+      }else{
+       state.cases=[...new Set([...(state.cases||[]),i])];save()
+       result.insertAdjacentHTML('beforeend',`<h3>Case complete</h3><p>${c.finish}</p>${button('page:'+c.tool,'Open '+tabs[c.tool])}`)
+       $('[data-act="workshop:'+i+'"]').textContent='✓ '+c.name
+      }
+    }
+   }
+   classes.forEach((_,i)=>$('[data-act="workshop:'+i+'"]').onclick=()=>step(i,0))
+ }
+
  function academy(){
   const complete=path().filter(i=>passed().includes(i)).length
   main.innerHTML=`<h1>Academy</h1><section class="hero"><span class="tag">Private progress · this device</span><h1>${complete} / ${path().length} lessons complete</h1><p>Work through a learning path, then practise on a chart with the future hidden.</p></section>
@@ -864,6 +903,7 @@ function start(member){
     <div><section><h2>Chart exam and simulation</h2><p>Identify the last candle and make a paper decision before the next ten bars are revealed. Repeated attempts reuse prices.</p>${form('practice',menu()+number('fees','Round trip bps',3,0,100,.1),'Start exercise')}</section>
     <section><h2>Practice badges</h2>${badges()}</section>
     <section><h2>Recent exercises</h2>${table(['Market','Read','Paper choice','Net'],(state.exercises||[]).slice(0,10).map(x=>[esc(x.k),x.pass?'✓':'Retry',esc(x.side),signed(x.net)]))}</section></div></div>`
+   workshops()
    $('#path').onsubmit=e=>{e.preventDefault();state.track=new FormData(e.target).get('track');save();academy()}
    $('#practice').onsubmit=e=>{e.preventDefault();const data=new FormData(e.target);exercise(data.get('symbol'),data.get('tf'),+data.get('fees'))}
    const cert=$('[data-act=certificate]')
