@@ -21,6 +21,9 @@ try{
  for(const [name,dir] of [['aureum','icons'],['x-charts','icons/charts']]){
   for(const [size,key,file] of [[512,'app','icon-512'],[192,'app','icon-192'],[512,'square','maskable-512'],[192,'square','maskable-192'],[180,'square','apple-touch-icon'],[96,'mono','badge-96'],[32,'small','favicon-32'],[16,'small','favicon-16']]){
    await render(dir+'/'+file+'.png',size,size,'<img src="'+svg(name+'-'+key)+'">')
+   if(!file.startsWith('favicon') && !(name==='x-charts' && key==='mono')){
+    fs.copyFileSync(path.join(root,dir,file+'.png'),path.join(root,dir,'polaris-v1-'+file+'.png'))
+   }
   }
  }
  for(const size of [192,512])fs.copyFileSync(path.join(root,'icons/maskable-'+size+'.png'),path.join(root,'icon-'+size+'.png'))

@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ICON = '/icons/apple-touch-icon.png';
+const ICON = '/icons/polaris-v1-apple-touch-icon.png';
 // [find in <head>, tag, replace an existing one?]
 const TAGS = [
   [/<link\b[^>]*\bhref=["'][^"']*\/assets\/mx-header-refinement\.css[^"']*["'][^>]*>/i, '<link rel="stylesheet" href="/assets/mx-header-refinement.css">', false],

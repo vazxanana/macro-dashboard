@@ -43,3 +43,14 @@ test('icons and the card exist at their sizes; the app colour is the graphite --
   assert.match(read('scripts/pwa.mjs'), /<meta name="theme-color" content="#121315">/);
   assert.match(read('docs/design/aureum-theme.md'), /`--au-bg` \| `#121315`/);
 });
+
+test('Existing Desk and Charts installs get fresh Polaris URLs including shortcuts',()=>{
+ for(const [file,id] of [['app.webmanifest','/'],['pro.webmanifest','/pro'],['manifest.json',undefined]]){
+  const manifest=JSON.parse(read(file))
+  assert.equal(manifest.id,id)
+  for(const {src} of [...manifest.icons,...(manifest.shortcuts||[]).flatMap(item=>item.icons)]){
+   assert.match(src,/\/polaris-v1-/)
+   assert.deepEqual(fs.readFileSync(path.join(ROOT,src)),fs.readFileSync(path.join(ROOT,src.replace('polaris-v1-',''))))
+  }
+ }
+})

@@ -8,7 +8,7 @@
 // - The build (scripts/pwa.mjs) writes VERSION (hash of everything served), so every deploy is a new worker; it takes over at once
 //   (skipWaiting + clients.claim) and deletes the caches of older versions. KILL (build env MX_SW_KILL=1) turns every fetch
 //   rule off and deletes the caches.
-const VERSION = 'd02ef6b55c95';
+const VERSION = '73bc48677e0f';
 const KILL = false;
 const SHELL = 'mx-shell-' + VERSION;
 const ASSETS = 'mx-assets-' + VERSION;
@@ -112,7 +112,7 @@ self.addEventListener('fetch', (e) => {
 // Phone notifications (24 Dec 2026, api/push.js). The message is ours (encrypted to this device by the site); a tap opens a page of this site only.
 self.addEventListener('push', (e) => {
   let m = {}; try { m = e.data ? e.data.json() : {}; } catch (err) { /* shown with the plain title */ }
-  e.waitUntil(self.registration.showNotification(String(m.title || 'Aureum Desk').slice(0, 100), { body: String(m.body || '').slice(0, 300), tag: String(m.tag || 'desk'), icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: String(m.url || '/') } }));
+  e.waitUntil(self.registration.showNotification(String(m.title || 'Aureum Desk').slice(0, 100), { body: String(m.body || '').slice(0, 300), tag: String(m.tag || 'desk'), icon: '/icons/polaris-v1-icon-192.png', badge: '/icons/polaris-v1-icon-192.png', data: { url: String(m.url || '/') } }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

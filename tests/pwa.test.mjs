@@ -182,7 +182,7 @@ test('injectHead: adds the missing app tags once, normalises manifest and Apple 
   assert.doesNotMatch(t, /manifest\.json/);
   assert.match(t, /<meta name="theme-color" content="#030607">/, 'a page keeps its own theme colour');
   assert.equal((t.match(/theme-color/g) || []).length, 1);
-  assert.match(t, /<link rel="apple-touch-icon" href="\/icons\/apple-touch-icon\.png">/);
+  assert.match(t, /<link rel="apple-touch-icon" href="\/icons\/polaris-v1-apple-touch-icon\.png">/);
   for (const re of [/apple-mobile-web-app-capable" content="yes"/, /name="mobile-web-app-capable" content="yes"/, /apple-mobile-web-app-title" content="Aureum Desk"/,
     /apple-mobile-web-app-status-bar-style" content="black"/, /<script src="\/assets\/pwa\.js" defer><\/script>/]) assert.match(t, re);
   assert.ok(t.indexOf('pwa.js') < t.indexOf('</head>'));
@@ -222,7 +222,7 @@ test('built site: every page carries the app tags; the worker is stamped and not
     const head = fs.readFileSync(path.join(out, p), 'utf8').split(/<\/head>/i)[0];
     assert.match(head, /<link rel="manifest" href="\/app\.webmanifest">/, p);
     assert.match(head, /<script src="\/assets\/pwa\.js\?v=[0-9a-f]{10}" defer><\/script>/, p);
-    assert.match(head, /apple-touch-icon" href="\/icons\/apple-touch-icon\.png"/, p);
+    assert.match(head, /apple-touch-icon" href="\/icons\/polaris-v1-apple-touch-icon\.png"/, p);
   }
   const sw = fs.readFileSync(path.join(out, 'sw.js'), 'utf8');
   assert.match(sw, /^const VERSION = '[0-9a-f]{12}';$/m);
@@ -366,7 +366,7 @@ test('built site: only desk pages have private suite tags and each app tag exact
     const rel = path.relative(out, f), head = fs.readFileSync(f, 'utf8').split(/<\/head>/i)[0];
     for (const re of once) assert.equal((head.match(re) || []).length, 1, `${rel}: ${re.source}`);
     assert.match(head, rel === 'charts-pro.html' ? /<link rel="manifest" href="\/pro\.webmanifest">/ : /<link rel="manifest" href="\/app\.webmanifest">/, rel);   // /pro installs as an app of its own
-    assert.match(head, rel === 'charts-pro.html' ? /<link rel="apple-touch-icon" href="\/icons\/charts\/apple-touch-icon\.png">/ : /<link rel="apple-touch-icon" href="\/icons\/apple-touch-icon\.png">/, rel);
+    assert.match(head, rel === 'charts-pro.html' ? /<link rel="apple-touch-icon" href="\/icons\/charts\/polaris-v1-apple-touch-icon\.png">/ : /<link rel="apple-touch-icon" href="\/icons\/polaris-v1-apple-touch-icon\.png">/, rel);
     // one theme colour, or one per colour scheme
     const themes = head.match(/<meta\b[^>]*\bname=["']theme-color["'][^>]*>/gi) || [];
     assert.ok(themes.length === 1 || (themes.length === 2 && themes.every((t) => /\bmedia=/.test(t))), `${rel}: theme-color x${themes.length}`);
