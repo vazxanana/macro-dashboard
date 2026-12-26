@@ -101,44 +101,7 @@ get('earth.json').then(j=>{land=j;paint()});
 const markets={xau:['Gold','XAU/USD',2,'◆','#e5bc6c'],nas100:['Nasdaq 100','NAS100',2,'▥','#80bfff'],xag:['Silver','XAG/USD',3,'◇','#c7cdd5'],eurusd:['EUR/USD','EUR/USD',5,'€','#90a6fd'],btc:['Bitcoin','BTC/USD',2,'₿','#f8a344'],spx500:['S&P 500','SPX500',2],gbpusd:['GBP/USD','GBP/USD',5],usdjpy:['USD/JPY','USD/JPY',3],audusd:['AUD/USD','AUD/USD',5],usdcad:['USD/CAD','USD/CAD',5],usdchf:['USD/CHF','USD/CHF',5],nzdusd:['NZD/USD','NZD/USD',5]};
 let data={},hist=[],selected='xau',period=120,heatPeriod=24;
 const number=(n,d=2)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}),percent=n=>(n>0?'+':'')+n.toFixed(2)+'%',tone=n=>n<0?'down':'up',keys=()=>Object.keys(markets).filter(k=>data[k]?.length),last=k=>data[k].at(-1)[1],move=(k,n=24)=>100*(last(k)/(data[k].at(-n-1)||data[k][0])[1]-1),money=(k,n)=>number(n,markets[k][2]),dateStr=t=>new Date(t*1000).toLocaleString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' UTC';
-function spark(k){let a=data[k].slice(-42).map(b=>b[1]),min=Math.min(...a),max=Math.max(...a);return '<svg viewBox="0 0 84 29" aria-hidden="true"><polyline points="'+a.map((v,i)=>i*2+','+(26-23*(v-min)/(max-min||1))).join(' ')+'" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.4"/></svg>'}
-function series(a,w,h,right,el,id,col){
- let v=a.map(x=>x[1]),min=Math.min(...v),max=Math.max(...v),X=i=>6+i*(w-right-6)/(a.length-1),Y=n=>15+(h-45)*(max-n)/(max-min||1);
- const path=v.map((n,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(n).toFixed(1)).join(' ');
- let s='<defs><linearGradient id="'+id+'" x1="0" x2="0" y1="0" y2="1"><stop stop-color="'+col+'" stop-opacity=".32"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs>';
- const label=(x,y,t,align='start')=>'<text fill="var(--mut)" font-family="Inter" font-size="'+(innerWidth<650?17:12)+'" text-anchor="'+align+'" x="'+x+'" y="'+y+'">'+t+'</text>';
- for(let i=0;i<5;i++){let n=min+(max-min)*i/4;s+='<path stroke="var(--line)" d="M6 '+Y(n)+'H'+(w-right)+'"/>'+label(w-1,Y(n)+4,id!=='qfill'?number(n,0)+'%':money(selected,n),'end')}
- for(let i=0;i<5;i++){let j=Math.round(i*(a.length-1)/4);s+=label(X(j),h-5,a[j][0],i===0?'start':i===4?'end':'middle')}
- el.innerHTML=s+'<path d="'+path+'V'+(h-26)+'H6Z" fill="url(#'+id+')"/><path d="'+path+'" stroke="'+col+'" stroke-width="2.2" fill="none" stroke-linejoin="round"/><circle cx="'+X(v.length-1)+'" cy="'+Y(v.at(-1))+'" r="4" fill="'+col+'"/><path id="'+id+'hover" stroke="var(--mut)" stroke-dasharray="3 3" />';
-}
-function chart(){
- const k=selected,a=data[k].slice(-period-1),n=move(k,period);
- $('symbol').value=k;$('price').innerHTML='<b>'+money(k,last(k))+'</b><span class="'+tone(n)+'">'+percent(n)+'</span>';
- series(a.map(([t,v])=>[new Date(t*1000).toLocaleString('en-GB',period===24?{hour:'2-digit',minute:'2-digit',timeZone:'UTC'}:{month:'short',day:'numeric',timeZone:'UTC'}),v]),700,255,100,$('line'),'qfill','var(--accent)');
- $('feed').innerHTML='<span>'+'Simulation'+' · Hourly bars</span><span>Last bar '+dateStr(a.at(-1)[0])+'</span>';
- $('line').onpointermove=e=>{let b=$('line').getBoundingClientRect(),x=e.clientX-b.left,j=Math.max(0,Math.min(a.length-1,Math.round((x/b.width*700-6)/594*(a.length-1))));$('qfillhover').setAttribute('d','M'+(6+594*j/(a.length-1))+' 5V225');$('tip').hidden=false;$('tip').style.left=Math.min(x,b.width-155)+'px';$('tip').innerHTML=dateStr(a[j][0])+'<br>'+money(k,a[j][1])};
- $('line').onpointerleave=()=>{$('tip').hidden=true;$('qfillhover').removeAttribute('d')};
-}
-function heat(){
- $('heat').innerHTML=keys().map(k=>{let n=move(k,heatPeriod);return '<button data-market="'+k+'" style="--tint:color-mix(in srgb,var(--'+tone(n)+') '+Math.min(38,8+Math.abs(n)*8)+'%,var(--card))">'+markets[k][0]+'<b class="'+tone(n)+'">'+percent(n)+'</b></button>'}).join('')
-}
-function render(){
- if(!keys().includes(selected))selected=keys()[0];
- $('symbol').innerHTML=keys().map(k=>'<option value="'+k+'">'+markets[k][0]+'</option>').join('');
- $('ticker').innerHTML=keys().slice(0,5).map(k=>{let [name,sym,d,icon,color]=markets[k],n=move(k);return '<button class="quote" data-market="'+k+'" title="'+dateStr(data[k].at(-1)[0])+' · 24 bars"><span><label><span class="symbol" style="--metal:'+color+'">'+icon+'</span>'+name+'</label><b>'+money(k,last(k))+'</b></span><span class="'+tone(n)+'">'+spark(k)+'<small>'+(n>=0?'↗ ':'↘ ')+percent(n)+'</small></span></button>'}).join('');
- chart();heat();
- let up=keys().filter(k=>move(k)>.1).length,dn=keys().filter(k=>move(k)<-.1).length,flat=keys().length-up-dn;
- $('mood').innerHTML='<div class="row"><span class="'+(up>dn?'up':dn>up?'down':'')+'">'+(up>dn?'Bullish':up<dn?'Bearish':'Neutral')+' breadth</span><span class="fine" style="margin:0">'+keys().length+' markets</span></div><div class="bar">'+[up,flat,dn].map((n,i)=>n?'<i style="flex:'+n+';background:var(--'+['up','mut','down'][i]+')"></i>':'').join('')+'</div><div class="row fine"><span>'+up+' rising</span><span>'+flat+' flat</span><span>'+dn+' falling</span></div>';
- const fx=[['USD',1],...keys().filter(k=>k.length===6&&k.includes('usd')).map(k=>[k.replace('usd','').toUpperCase(),(1+move(k)/100)**(k.startsWith('usd')?-1:1)])];
- const avg=fx.reduce((s,x)=>s+Math.log(x[1]),0)/fx.length;fx.forEach(x=>x[1]=100*(Math.log(x[1])-avg));fx.sort((a,b)=>b[1]-a[1]);
- $('strength').innerHTML=fx.map(([cc,n])=>'<div><div class="row">'+cc+'<span class="'+tone(n)+'">'+percent(n)+'</span></div><div class="track"><i style="width:'+Math.min(100,50+50*n/Math.max(.001,...fx.map(x=>Math.abs(x[1]))))+'%"></i></div></div>').join('');
- briefing();
-}
-$('symbol').onchange=e=>{selected=e.target.value;chart()};
-function tabs(id,fn){els('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('active')));$(id).onclick=e=>{const chosen=e.target.closest('button');if(!chosen)return;let a=els('#'+id+' button');a.forEach(b=>{b.classList.toggle('active',b===chosen);b.setAttribute('aria-pressed',b===chosen)});fn(a.indexOf(chosen))}}
-tabs('ranges',i=>{period=[24,120,720][i];chart()});tabs('heatTabs',i=>{heatPeriod=[24,120,720][i];heat()});
-async function update(){try{const fresh=await get('sample.json');if(fresh.xau?.length){data=fresh;render()}}catch{if(!data.xau)$('ticker').textContent='Quotes unavailable. Please reload to retry.'}}
-update();
+get('sample.json').then(x=>{data={xau:x.xau}}).catch(()=>{});
 const calendar=[['2027-01-05T15:00Z','Job openings','US job openings and hiring data for November 2026.'],['2027-01-08T13:30Z','Employment report','US payrolls, unemployment and earnings for December 2026.'],['2027-01-13T13:30Z','Consumer inflation','December change in the US Consumer Price Index.'],['2027-01-14T13:30Z','Producer inflation','December change in prices received by US producers.'],['2027-01-27T00:00Z','Federal Reserve meeting','Second day of the scheduled 26–27 January FOMC meeting. Dates remain tentative.']];
 let utc=true;
 function events(){
@@ -146,21 +109,10 @@ function events(){
  $('events').innerHTML=calendar.map(([t,n],i)=>{let d=new Date(t),opts={timeZone:utc||i===4?'UTC':undefined};return '<button class="event" data-event="'+i+'"><time>'+d.toLocaleDateString('en-GB',{...opts,day:'2-digit',month:'short'})+'</time><span>'+n+'</span><small>'+(i===4?'Day 2':d.toLocaleTimeString('en-GB',{...opts,hour:'2-digit',minute:'2-digit'}))+' ↗</small></button>'}).join('')
 }
 events();$('zone').onclick=()=>{utc=!utc;events()};
-let note='';
-function briefing(){
- const editorial='<p>Fictional hourly prices for practice. No live data.</p>';
- let a=keys().slice(0,5).sort((a,b)=>move(b)-move(a)),leader=a[0],lag=a.at(-1),gain=a.filter(k=>move(k)>0).length;
- const title=gain===a.length?'All five markets rise, led by '+markets[leader][0]:gain===0?markets[lag][0]+' leads a broad decline':markets[leader][0]+' leads a mixed session';
- const copy=markets[leader][0]+' moved '+percent(move(leader))+' over its last 24 hourly bars. '+markets[lag][0]+' trailed the group at '+percent(move(lag))+'.';
- $('asof').textContent=new Date(Math.max(...a.map(k=>data[k].at(-1)[0]))*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
- $('briefing').innerHTML='<h4>'+title+'</h4><p>'+copy+'</p><p class="fine">Simulated price summary · Sessions can close at different times.</p>';
- note='<h2>Sample briefing</h2>'+editorial+'<h3>Illustrative moves</h3><p>'+copy+'</p><div class="mini">'+a.map(k=>'<div class="row"><span>'+markets[k][0]+'<br><small class="fine">'+dateStr(data[k].at(-1)[0])+'</small></span><b class="'+tone(move(k))+'">'+percent(move(k))+'</b></div>').join('')+'</div><p>The gap between the strongest and weakest move was '+(move(leader)-move(lag)).toFixed(2)+' percentage points. Markets use different trading hours, so their measurement windows can differ.</p><p class="fine">Calculated from hourly closes. This preview uses a rules-based summary.</p>';
-}
-$('readNote').onclick=()=>modal(note);
 const modules=[
  ['Position sizing','Estimate the risk of a hypothetical trade.','Choose an account value, risk percentage and stop distance. Review the estimated size before recording your practice trade.','calc'],
  ['Astraea','See how a trading idea behaves on sample prices.','Try a simple moving average on gold. Change the lookback to see how often the latest closes sit above their trailing average.','average'],
- ['Markets','Compare currencies, metals, indices and Bitcoin.','Pick an instrument on the heatmap to see its price chart. Switch between one day, one trading week and a longer history.','markets'],
+ ['Markets','Compare currencies, metals, indices and Bitcoin.','Switch between the five markets above the chart and compare their price history.','markets'],
  ['Macro Desk','Follow the events behind the next trading session.','Review scheduled economic releases in UTC or your local time. Open any event for its reporting period and source.','intelligence'],
  ['ChronosTrade','Review trade outcomes and keep a trading journal.','Try a journal entry here. Entries stay in this browser tab and disappear on reload.','journal'],
  ['Charts','Inspect price history across multiple timeframes.','Select a symbol and range, then point at the chart to inspect individual hourly closes.','markets']
@@ -190,7 +142,7 @@ function tour(i=0){
  if(i===0)a.innerHTML='<div class="row">Example account <b>$10,000</b></div><div class="row">Risk at 0.5% <b>$50</b></div>';
  else if(i===3)a.innerHTML=calendar.slice(0,3).map(([t,n])=>'<div class="row">'+n+'<span class="fine">'+dateStr(Date.parse(t)/1000)+'</span></div>').join('');
  else if(i===4)a.innerHTML='<span class="badge">Example journal</span><div class="row">Gold · London <b class="up">+1.5R</b></div><p>Waited for the candle to close before entering. Review the exit next time.</p>';
- else a.innerHTML=keys().slice(0,3).map(k=>'<div class="row">'+markets[k][0]+' <span class="'+tone(move(k))+'">'+spark(k)+'</span>'+money(k,last(k))+'</div>').join('')
+ else a.innerHTML='<p>Choose a symbol on the TradingView chart to inspect prices. Quotes may be delayed.</p>';
 }
 const journal=[];
 function openTool(k){
@@ -199,7 +151,7 @@ function openTool(k){
  if($(k)&&['markets','intelligence','support','platform','academy'].includes(k))return jump(k);
  if(k==='tour')return tour();
  if(k==='tools')modal('<h2>Trading tools</h2>'+btn('support','Help centre')+btn('calc','Position size calculator')+btn('sessions','Market sessions')+btn('average','Moving average lab')+btn('journal','Practice journal')+btn('intelligence','Economic calendar'));
- if(k==='sources')modal('<h2>Data and sources</h2><p>Charts, heatmaps, moving averages and summaries use fictional hourly prices. These are practice examples, not live quotes. City clocks use your device time. The illustrative calendar links to the US Bureau of Labor Statistics and Federal Reserve. Globe geography uses Natural Earth.</p>');
+ if(k==='sources')modal('<h2>Data and sources</h2><p>TradingView supplies the prices, chart and currency heatmap. Availability and delays depend on the instrument. The moving-average lab uses fictional prices for practice. City clocks use your device time. The illustrative calendar links to the US Bureau of Labor Statistics and Federal Reserve. Globe geography uses Natural Earth.</p>');
  if(k==='sessions'){
  modal('<h2>Market sessions</h2>'+clocks.map(([name,z,lon,lat,start,end])=>{
  const day=new Date().toLocaleDateString('en-US',{timeZone:z,weekday:'short'}),hr=parseInt(local(z)),inside=day!=='Sat'&&day!=='Sun'&&hr>=start&&hr<end;
@@ -211,12 +163,12 @@ function openTool(k){
 
 
  if(k==='average'){
- modal('<h2>Moving average lab</h2><p>Gold · Hourly closes · 100 recent observations</p><label>Lookback <select id="look"><option>10</option><option selected>20</option><option>50</option></select></label><div class="mini" id="avg"></div><p class="fine">Each average uses the preceding bars, excluding the current close. This describes price history, not trade returns.</p>');
+ modal('<h2>Moving average lab</h2><p>Practice only · 100 simulated gold prices</p><label>Lookback <select id="look"><option>10</option><option selected>20</option><option>50</option></select></label><div class="mini" id="avg"></div><p class="fine">Each average uses the preceding bars, excluding the current close. This describes price history, not trade returns.</p>');
  const test=()=>{let n=+$('look').value,a=data.xau.map(b=>b[1]),hits=0,avg;for(let i=a.length-100;i<a.length;i++){avg=a.slice(i-n,i).reduce((a,b)=>a+b,0)/n;if(a[i]>avg)hits++}$('avg').innerHTML='<div class="big">'+hits+' / 100</div>closes above the average<p>Last average '+number(avg)+' · Latest close '+number(a.at(-1))+'</p>'};
  $('look').onchange=test;if(data.xau)test()
  }
  if(k==='journal'){
- modal('<h2>Practice journal</h2><form id="entry"><label>Market<select id="instrument">'+keys().map(k=>'<option>'+markets[k][0]+'</option>').join('')+'</select></label><label>Outcome in R<input type="number" id="outcome" step="0.01" required value="1"></label><label style="grid-column:1/-1">Review note<input maxlength="180" id="note" placeholder="What would you change?"></label><button class="cta small">Add entry</button></form><div id="entries"></div><p class="fine">Session only. Reloading deletes these practice entries.</p>');
+ modal('<h2>Practice journal</h2><form id="entry"><label>Market<select id="instrument">'+Object.keys(markets).map(k=>'<option>'+markets[k][0]+'</option>').join('')+'</select></label><label>Outcome in R<input type="number" id="outcome" step="0.01" required value="1"></label><label style="grid-column:1/-1">Review note<input maxlength="180" id="note" placeholder="What would you change?"></label><button class="cta small">Add entry</button></form><div id="entries"></div><p class="fine">Session only. Reloading deletes these practice entries.</p>');
  const list=()=>{$('entries').replaceChildren();journal.forEach(t=>{let div=document.createElement('div');div.className='mini';div.textContent=t;$('entries').prepend(div)})};list();$('entry').onsubmit=e=>{e.preventDefault();journal.push($('instrument').value+' · '+$('outcome').value+'R · '+$('note').value);$('note').value='';list()}
  }
  if(k==='calc'){
@@ -246,3 +198,8 @@ function activeSection(){
 }
 window.addEventListener('scroll',activeSection,{passive:true});activeSection();
 
+
+function marketWidgets(){
+ for(const f of document.querySelectorAll('[data-feed]'))f.src='/welcome/'+(light()?'light':'dark')+'-'+f.dataset.feed+'.html'
+}
+marketWidgets();$('theme').addEventListener('click',marketWidgets);

@@ -343,3 +343,5 @@ dialog::backdrop{background:#03061165;backdrop-filter:blur(10px)}
 .still *,.still *::before,.still *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 @media(prefers-reduced-transparency:reduce){.panel,.tile,header,dialog,.outline,.tape,.tabs,#rotate,.planet .pin{background:var(--solid);backdrop-filter:none}.stream{display:none}}
 @media(prefers-reduced-motion:reduce){#rotate #motion,#orbitLights{display:none!important}}
+
+iframe[data-feed]{color-scheme:normal;border-radius:14px}.marketLabel{scroll-margin-top:25px} .tape:has([data-feed]){overflow:hidden}
