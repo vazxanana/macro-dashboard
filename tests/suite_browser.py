@@ -258,6 +258,28 @@ def check(browser, width, member):
         click('[data-act=saveBoard]')
     assert png.value.path().read_bytes()[1:4]==b'PNG'
     fit()
+    tool(19)
+    def stock(k,last):
+        return dict(name=k+'.csv',mimeType='text/csv',buffer=('date,open,high,low,close,volume\n2026-01-02,100,100,100,100,0\n2026-01-05,100,110,90,'+str(last)+',0').encode())
+    find('#equities').set_input_files([stock('NVDA',110),stock('MSFT',95)])
+    find('#contributions table').wait_for()
+    assert '15.00 pp' in find('#stockReport').inner_text()
+    find('#weights textarea').fill('NVDA,60\nMSFT,40')
+    click('#weights button')
+    assert '4.00%' in find('#contributions').inner_text() and '0.5200' in find('#contributions').inner_text()
+    find('#weights textarea').fill('MSFT,30')
+    click('#weights button')
+    assert '100%' in find('#contributions').inner_text()
+    find('#equities').set_input_files([stock('NVDA',0)])
+    find('#stockStatus').filter(has_text='retained').wait_for()
+    import os
+    if os.getenv('AUREUM_STOCK_TEST'):
+        find('#equities').set_input_files([str(f) for f in Path(os.environ['AUREUM_STOCK_TEST']).resolve().glob('*.csv')])
+        find('#stockStatus').filter(has_text='Loaded 19').wait_for(timeout=16000)
+        print(find('#stockReport').inner_text()[:460],flush=True)
+    fit()
+    click('[data-act=clearEquity]')
+    assert not find('#weights').count()
     tool(18)
     find('#breadth').wait_for()
     assert 'Journal' in find('main').inner_text()

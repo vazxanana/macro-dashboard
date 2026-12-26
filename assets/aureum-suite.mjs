@@ -1,7 +1,7 @@
 import {breed,forwardResult,bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel,compareRules,portfolios,executionHeader,auditFills,portfolioRisk,dependencies} from './aureum-research.mjs'
 
 const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI',us30:'Dow 30',us2000:'Russell 2000',uk100:'FTSE 100',de40:'DAX 40',xpt:'Platinum',xcu:'Copper',xaueur:'Gold (EUR)',usb10y:'US 10Y bond',btc:'Bitcoin',eth:'Ether'}
-const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision','Mission Control']
+const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision','Mission Control','Equities']
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—'
@@ -1891,6 +1891,85 @@ function start(member){
   }
  }
 
+ const stockSets={
+  'Magnificent Seven':['AAPL','AMZN','GOOG','META','MSFT','NVDA','TSLA'],
+  'Semiconductors and equipment':['NVDA','TSM','QCOM','LRCX','AMD','AVGO','INTC','ASML','MU'],
+  'Software':['MSFT','ADBE','CRM','ORCL','INTU','SAP']
+ }
+ let stocks=new Map()
+ function equityDesk(){
+   main.innerHTML=`<h1>Equity monitor</h1><p>Historical daily closes from your files. Select one CSV per ticker, named like AAPL.csv. Files stay in this tab. The last row must represent a completed session. Use consistent adjustment conventions.</p>
+   <section><pre>date,open,high,low,close,volume</pre><div class="tools"><label>Replace basket<input id="equities" type="file" accept=".csv" multiple></label>${button('clearEquity','Clear')}</div><output id="stockStatus" role="status"></output></section>
+   <div id="stockReport"></div>`
+   const dest=$('#stockReport'),status=$('#stockStatus'),input=$('#equities')
+   let job=0
+   $('[data-act=clearEquity]').onclick=()=>{job++;stocks.clear();input.value='';status.textContent='';draw()}
+   input.onchange=async()=>{
+    const ticket=++job,files=[...input.files]
+    if(!files.length)return
+    status.textContent='Reading files…'
+    try{
+     if(files.length>150||files.reduce((s,f)=>s+f.size,0)>64000000)throw Error('Choose up to 150 files and 64 MB in total.')
+     const next=new Map()
+     for(const file of files){
+       const ticker=file.name.replace(/\.csv$/i,'').toUpperCase()
+       if(!/^[A-Z][A-Z0-9.-]{0,11}$/.test(ticker)||next.has(ticker))throw Error('Use a unique ticker for each filename.')
+       const lines=(await file.text()).trim().split(/\r?\n/)
+       if(!input.isConnected||job!==ticket)return
+       if(lines.shift()?.trim().toLowerCase()!=='date,open,high,low,close,volume')throw Error('Check the headings for '+ticker)
+       const prices=new Map()
+       for(const line of lines){
+        const cols=line.split(','),date=cols[0],close=+cols[4]
+        if(cols.length!==6||!/^\d{4}-\d\d-\d\d$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||date>new Date().toISOString().slice(0,10)||prices.has(date)||!Number.isFinite(close)||close<=0)throw Error('Check close or date for '+ticker+' on '+date.slice(0,20))
+        prices.set(date,close)
+       }
+       if(prices.size<2)throw Error('Need at least two closes for '+ticker)
+       next.set(ticker,prices)
+     }
+     if(!dates(next).length)throw Error('No common trading dates. Check the files.')
+     stocks=next;status.textContent='Loaded '+stocks.size+' instruments.';draw()
+    }catch(e){if(job===ticket)status.textContent=e.message+' Previous basket retained.'}
+   }
+   function dates(m){return [...m.values().next().value.keys()].filter(d=>[...m.values()].every(x=>x.has(d))).sort()}
+   function draw(){
+    if(!stocks.size){dest.innerHTML='<p class="notice">Select daily files to compare returns, sector leadership and concentration.</p>';return}
+    const calendar=dates(stocks),last=calendar.at(-1),list=[...stocks.keys()].sort()
+    if(calendar.length<2){dest.textContent='Need two shared dates.';return}
+    const change=(k,n)=>calendar.length<=n?null:100*(stocks.get(k).get(last)/stocks.get(k).get(calendar.at(-1-n))-1)
+    const group=(keys,n)=>calendar.length<=n?null:mean(keys.filter(k=>stocks.has(k)).map(k=>change(k,n)))
+    const sectors=Object.entries(stockSets)
+    const coverage=sectors.map(([name,keys])=>{
+      const present=keys.filter(k=>stocks.has(k)),absent=keys.filter(k=>!stocks.has(k))
+      return `<section><h2>${name} · ${present.length}/${keys.length}</h2><p>Missing · ${absent.join(', ')||'None'}</p>${table(['Ticker','Close','1 session','5 sessions','20 sessions'],present.map(k=>[k,fmt(stocks.get(k).get(last)),...[1,5,20].map(n=>signed(change(k,n)))]))}</section>`
+    }).join('')
+    dest.innerHTML=`<section><h2>${list.length} stocks · ${last}</h2><p>${calendar.length} shared dates since ${calendar[0]}. Sessions count only common closes. Coverage reflects your files. Returns exclude any distributions absent from source prices.</p>
+     ${metrics([['Advanced',list.filter(k=>change(k,1)>0).length],['Declined',list.filter(k=>change(k,1)<0).length],['Flat',list.filter(k=>change(k,1)===0).length]])}</section>
+     <section><h2>Technology rotation</h2><p>Equal-weight price returns for loaded members only. A positive spread means semiconductor shares led software.</p>${table(['Sessions','Chips','Software','Spread'],[1,5,20,60].map(n=>{
+       const a=group(sectors[1][1],n),b=group(sectors[2][1],n)
+       return [n,signed(a),signed(b),signed(a===null||b===null?null:a-b,' pp')]
+     }))}</section>${coverage}
+     <section><h2>Paper index · contribution and concentration</h2><p>Set starting weights for the last common session. Blank uses equal weights. Custom weights must cover the entire basket and sum to 100%. This is a user-defined basket.</p>
+     ${form('weights','<label>Weights in percent, one ticker per line<textarea name="weights" placeholder="AAPL,60&#10;MSFT,40"></textarea></label>','Calculate')}<div id="contributions"></div></section>`
+    const f=$('#weights'),out=$('#contributions')
+    f.onsubmit=e=>{
+     e.preventDefault()
+     const raw=f.elements.weights.value.trim(),w=new Map()
+     if(raw)for(const row of raw.split(/\r?\n/)){
+       const [symbol,v,...extra]=row.toUpperCase().split(',').map(s=>s.trim())
+       if(extra.length||w.has(symbol)||!stocks.has(symbol)||!(+v>0&&+v<=100)){out.textContent='Check tickers and positive weights.';return}
+       w.set(symbol,+v)
+     }
+     else for(const k of list)w.set(k,100/list.length)
+     if(w.size!==list.length||Math.abs([...w.values()].reduce((s,v)=>s+v,0)-100)>.0001){out.textContent='Include every ticker once with weights totalling 100%.';return}
+     const sorted=[...w].sort((a,b)=>b[1]-a[1]),hhi=sorted.reduce((s,[,v])=>s+(v/100)**2,0)
+     const moves=sorted.map(([k,v])=>v*change(k,1)/100)
+     out.innerHTML=metrics([['Paper return',signed(moves.reduce((a,b)=>a+b,0))],['Largest weight',pct(sorted[0][1])],['HHI (0–1)',fmt(hhi,4)],['Effective holdings',fmt(1/hhi)]])+table(['Ticker','Weight','Return','Contribution'],sorted.map(([k,v],i)=>[k,pct(v),signed(change(k,1)),signed(moves[i],' pp')]))
+    }
+    f.requestSubmit()
+   }
+   draw()
+ }
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -1899,6 +1978,7 @@ function start(member){
   const fresh=()=>token===revision&&dlg.open
   const k=state.symbol,tf=state.tf
   main.innerHTML='<h1>'+tabs[page]+'</h1><p role="status">Reading closed candles…</p><div class="loading"></div><div class="loading"></div>'
+  if(page===19){equityDesk();return}
   if(page===16){board();return}
   if(page===17){decision();return}
   if(page===15){execution();return}

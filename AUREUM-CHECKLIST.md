@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 248 of 302 tracked capabilities.
+Completed 252 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -155,14 +155,14 @@ Completed 248 of 302 tracked capabilities.
 
 - [x] Nasdaq workspace
 - [ ] Magnificent Seven monitor
-- [ ] Index contribution
-- [ ] Semiconductors
+- [x] Index contribution
+- [x] Semiconductors
 - [ ] Earnings impact
 - [ ] Nasdaq breadth
-- [ ] Concentration
+- [x] Concentration
 - [x] Gap statistics
 - [x] Opening range explorer
-- [ ] Technology rotation
+- [x] Technology rotation
 - [x] Volatility term structure
 
 ## Charts and replay
@@ -378,3 +378,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Refraction is limited to the decorative orbit banner under liquid glass or explicit transparency. Tested the active effect and clean dark default on desktop and mobile.
 - Two self-paced Academy cases on cost stress and drawdown reconstruction. Both were completed on owner and viewer fixtures, including retry and explanation paths.
 - Manual member file exchange only. Tested preview, symbol merge, research note round-trip, unknown market rejection, unsafe link rejection and escaped text on desktop and mobile. No automatic publishing or recipient delivery.
+- Equities uses local daily CSVs and user-defined index weights. Tested 19 files across 1,915 shared dates on owner desktop and viewer mobile, concentration and custom contribution arithmetic, invalid weights and invalid closes. Magnificent Seven has 6 of 7 historical files. No claim of official Nasdaq weights or coverage.
