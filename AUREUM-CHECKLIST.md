@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 211 of 302 tracked capabilities.
+Completed 216 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -176,9 +176,9 @@ Completed 211 of 302 tracked capabilities.
 - [x] Position visualiser
 - [x] Screenshot studio
 - [x] Chart bookmarks
-- [ ] Drawing timelines
+- [x] Drawing timelines
 - [ ] Time Machine and full desk replay
-- [ ] Black Box consent and decision snapshots
+- [x] Black Box consent and decision snapshots
 
 ## Research and Obsidian
 
@@ -237,7 +237,7 @@ Completed 211 of 302 tracked capabilities.
 - [x] Duration analysis
 - [x] Profit dependency
 - [x] Consistency calendar
-- [ ] Before and after screenshots
+- [x] Before and after screenshots
 - [x] Playbook scores
 - [x] Scenario ranges
 - [x] Wrapped report
@@ -279,7 +279,7 @@ Completed 211 of 302 tracked capabilities.
 - [x] Chart interpretation
 - [x] Economic translator
 - [ ] Debate
-- [ ] Forecast scoring
+- [x] Forecast scoring
 - [ ] Controlled memory
 - [ ] Trade debrief
 - [ ] Weekly AI review
@@ -309,7 +309,7 @@ Completed 211 of 302 tracked capabilities.
 - [ ] Member research
 - [ ] Forecast competitions
 - [ ] Chart collaboration
-- [ ] Studio whiteboard
+- [x] Studio whiteboard
 - [ ] Mentorship
 - [ ] Reputation
 - [ ] Community digest
@@ -364,3 +364,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Macro reads existing auction schedules and the next Fed meeting odds when current. Pulse includes an economic glossary. Tested with local response fixtures and the existing hard-data tests.
 - The launcher expands on hover or context-menu input. Opt-in alerts and the favicon check the current symbol and upcoming events every two minutes while the page is visible. Search covers suite tools, markets, lessons, local notes, and loaded events and trades. Pinned tabs reopen tools with saved preferences, without saving sensitive form contents.
 - Paper fills show quote spreads, slippage, latency, capacity, FX legs, stop budgets and signed exposure correlations. This is a local import, with no streaming broker quotes. Journal Wrapped is a downloadable monthly or annual text summary of supplied closes. Existing X Charts picture export and historical practice challenge were checked using their offline tests.
+- Desktop owner and mobile viewer tested drawing on a chart, timeline, PNG export and consent-gated local plans with ten later closed bars, Brier scoring and before/after SVG chart captures. Whiteboard sharing uses existing Studio screen sharing.

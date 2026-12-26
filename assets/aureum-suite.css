@@ -206,3 +206,4 @@ input[type=range]{padding:0;accent-color:var(--accent)}
 :host([ambient]) dialog:first-of-type[open]{grid-template-rows:1fr}
 @media(max-width:740px){#island{bottom:calc(115px + env(safe-area-inset-bottom))}header{gap:5px}header button{font-size:12px;padding:6px 7px}#related{top:48px}}
 @media(prefers-reduced-motion:no-preference){#island:not([hidden]){animation:peek .24s ease-out}@keyframes peek{from{opacity:0;transform:translate(-50%,12px) scale(.95)}}}
+#pad{display:block;touch-action:none;width:100%;aspect-ratio:1440/780;cursor:crosshair;border-radius:12px}.agree{display:flex;align-items:center;gap:10px;max-width:600px}.agree input{flex:none;width:20px;height:20px}

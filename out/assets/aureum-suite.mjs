@@ -1,7 +1,7 @@
 import {bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel,compareRules,portfolios,executionHeader,auditFills,portfolioRisk,dependencies} from './aureum-research.mjs'
 
 const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI',us30:'Dow 30',us2000:'Russell 2000',uk100:'FTSE 100',de40:'DAX 40',xpt:'Platinum',xcu:'Copper',xaueur:'Gold (EUR)',usb10y:'US 10Y bond',btc:'Bitcoin',eth:'Ether'}
-const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure']
+const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision']
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—'
@@ -1380,6 +1380,133 @@ function start(member){
    select.onchange()
  }
 
+ const boardData={strokes:[],pointer:0,background:null,caption:'',tone:'white',width:3}
+ function board(){
+   const s=boardData
+   main.innerHTML=`<div class="row"><h1 class="grow">Studio whiteboard</h1>${button('showChart','Load selected chart')}${button('whiteBoard','Blank board')}</div>
+   <section><p>Draw on the board or a snapshot of closed bars. Use Studio’s screen sharing to present it. Strokes stay in this tab and are never broadcast automatically.</p>
+   <div class="tools">${choice('tone','Pen',{white:'Chalk',gold:'Gold',cyan:'Cyan',coral:'Coral'},s.tone)}
+   ${choice('weight','Thickness',{2:'Fine',3:'Normal',6:'Bold',12:'Marker'},s.width)}
+   ${button('undo','Undo')}${button('redo','Redo')}${button('saveBoard','Export PNG')}</div>
+   <canvas id="pad" width="1440" height="780" aria-label="Drawing board"></canvas>
+   <label>Drawing timeline<input id="timeline" type="range" min="0" max="0" value="0"></label><output id="progress"></output></section>`
+   const pad=$('#pad'),g=pad.getContext('2d'),slider=$('#timeline')
+   const tones={white:'#f8fafc',gold:'#efc280',cyan:'#67dcee',coral:'#ff8775'}
+   let active=null
+   function paint(){
+    g.fillStyle='#111824';g.fillRect(0,0,1440,780)
+    g.strokeStyle='#29313e';g.lineWidth=1
+    for(let i=40;i<1440;i+=40){g.beginPath();g.moveTo(i,70);g.lineTo(i,780);g.stroke()}
+    for(let i=80;i<780;i+=40){g.beginPath();g.moveTo(0,i);g.lineTo(1440,i);g.stroke()}
+    g.fillStyle=tones.gold;g.font='500 26px system-ui'
+    g.fillText('Aureum Desk   /   '+(s.caption||'Studio'),28,43)
+    if(s.background){
+      const bars=s.background,min=Math.min(...bars.map(t=>t.low)),max=Math.max(...bars.map(t=>t.high)),y=x=>710-570*(x-min)/(max-min||1)
+      bars.forEach((bar,i)=>{
+       const x=40+1250*i/bars.length
+       g.strokeStyle=g.fillStyle=bar.close>=bar.open?'#6bd8b5':'#fd9388'
+       g.lineWidth=2;g.beginPath();g.moveTo(x,y(bar.high));g.lineTo(x,y(bar.low));g.stroke()
+       g.fillRect(x-5,y(Math.max(bar.open,bar.close)),10,Math.max(2,Math.abs(y(bar.open)-y(bar.close))))
+      })
+      g.font='20px system-ui';g.fillStyle=tones.white
+      g.fillText(fmt(max,5),1300,145);g.fillText(fmt(min,5),1300,715)
+    }
+    for(const line of s.strokes.slice(0,s.pointer)){
+      g.lineWidth=line.width;g.lineJoin='round';g.lineCap='round';g.strokeStyle=tones[line.tone]
+      g.beginPath();g.moveTo(...line.pts[0])
+      for(const pt of line.pts)g.lineTo(...pt)
+      g.stroke()
+    }
+    slider.max=String(s.strokes.length);slider.value=String(s.pointer)
+    $('#progress').textContent=(s.caption?s.caption+' · ':'')+s.pointer+' of '+s.strokes.length+' strokes'
+   }
+   const point=e=>{const r=pad.getBoundingClientRect();return [(e.clientX-r.left)/r.width*1440,(e.clientY-r.top)/r.height*780]}
+   pad.onpointerdown=e=>{
+    if(active||e.button!==0||s.pointer>=500)return
+    pad.setPointerCapture(e.pointerId)
+    active={id:e.pointerId,width:s.width,tone:s.tone,pts:[point(e)]}
+    s.strokes=s.strokes.slice(0,s.pointer);s.strokes.push(active);s.pointer++;paint()
+   }
+   pad.onpointermove=e=>{if(active&&active.id===e.pointerId&&active.pts.length<3000){active.pts.push(point(e));paint()}}
+   pad.onlostpointercapture=()=>{active=null}
+   slider.oninput=()=>{s.pointer=Number(slider.value);paint()}
+   $('[name=tone]').onchange=e=>{s.tone=e.target.value}
+   $('[name=weight]').onchange=e=>{s.width=+e.target.value}
+   $('[data-act=undo]').onclick=()=>{s.pointer=Math.max(0,s.pointer-1);paint()}
+   $('[data-act=redo]').onclick=()=>{s.pointer=Math.min(s.strokes.length,s.pointer+1);paint()}
+   const replace=()=>!s.strokes.length||confirm('Clear the existing strokes?')
+   $('[data-act=whiteBoard]').onclick=()=>{if(replace()){Object.assign(s,{strokes:[],pointer:0,background:null,caption:''});paint()}}
+   $('[data-act=showChart]').onclick=async()=>{
+    const k=state.symbol,t=state.tf,c=await load(k,t)
+    if(!pad.isConnected)return
+    if(!c.length){$('#progress').textContent='Chart unavailable.';return}
+    if(!replace())return
+    Object.assign(s,{strokes:[],pointer:0,background:c.slice(-90),caption:markets[k]+' · '+t+' · '+recent(c,t)})
+    paint()
+   }
+   $('[data-act=saveBoard]').onclick=()=>{
+    const a=document.createElement('a');a.download='aureum-whiteboard.png';a.href=pad.toDataURL();a.click()
+   }
+   paint()
+ }
+ let decisionDraft=null,afterImage=null
+ function decision(){
+  main.innerHTML=`<h1>Decision journal</h1><p>Manual paper snapshots in this tab only. Capture a plan before reviewing later candles. No account activity is recorded automatically.</p>
+  <section><h2>Before entry</h2>${form('decision',menu()+choice('side','Hypothesis',{up:'Higher',down:'Lower'},'up')+number('confidence','Confidence %',60,0,100)+number('risk','Risk %',.55,.01,5,.01)+
+    '<textarea aria-label="Paper plan" name="plan" required maxlength="1500" placeholder="Entry trigger, invalidation and exit plan"></textarea><label class="agree"><input name="consent" type="checkbox" required> Keep a local snapshot of this plan, closed candles, readings and upcoming event titles until reload.</label>','Capture plan')}
+  <output id="captureStatus" role="status"></output></section>
+  <div id="decisionList"></div>`
+  const out=$('#decisionList')
+  const view=()=>{
+   if(!decisionDraft){out.replaceChildren();return}
+   const d=decisionDraft
+   const end=afterImage?.at(-1)
+   const actual=end?end.close-d.before.at(-1).close:null
+   const score=actual===null||!actual?null:(d.confidence/100-Number((actual>0)===(d.side==='up')))**2
+   out.innerHTML=`<section><h2>${markets[d.symbol]} · ${d.tf}</h2><p>Captured ${esc(d.captured)} · ${d.side} · ${d.confidence}% confidence · ${d.risk}% paper risk</p><pre>${esc(d.plan)}</pre>
+   <p>Last closed bar ${utc(d.before.at(-1).time)} UTC · ${d.regime} · RSI ${fmt(d.rsi)} · volatility ${pct(d.vol)}</p>
+   <p>Calendar at capture · ${d.events.map(e=>utc(e.at)+' '+esc(e.title)).join(' / ')||'No upcoming high-impact readings available'}</p>
+   <div class="grid"><div><h3>Before</h3>${candleView(d.before)}</div><div><h3>After ten closes</h3>${end?candleView([...d.before.slice(-40),...afterImage],40):'<p>Awaiting ten bars starting after capture. A partial candle at capture is excluded.</p>'}</div></div>
+   ${end?`<p>Price difference ${signed(actual,'')} · Brier score ${fmt(score,4)}. Zero is perfect, one is the largest possible squared error on one forecast. Flat moves are omitted.</p>`:''}
+   <div class="tools">${button('reviewDecision','Check outcome')}${button('beforeSvg','Before SVG')}${end?button('afterSvg','After SVG'):''}${button('saveDecision','Export record')}${button('clearDecision','Delete')}</div>
+   <output id="afterStatus"></output></section>`
+   const saveImage=(index,name)=>{
+    const svg=out.querySelectorAll('svg')[index].cloneNode(true)
+    svg.setAttribute('xmlns','http://www.w3.org/2000/svg')
+    svg.setAttribute('width','800');svg.setAttribute('height','215')
+    svg.insertAdjacentHTML('afterbegin','<rect width="800" height="215" fill="#111824"/>')
+    downloadFile('aureum-'+d.symbol+'-'+d.tf+'-'+name+'.svg','image/svg+xml',svg.outerHTML.replaceAll('var(--good)','#6bd8b5').replaceAll('var(--bad)','#fd9388').replaceAll('var(--accent)','#efc280'))
+   }
+   $('[data-act=beforeSvg]').onclick=()=>saveImage(0,'before')
+   if(end)$('[data-act=afterSvg]').onclick=()=>saveImage(1,'after')
+   $('[data-act=clearDecision]').onclick=()=>{decisionDraft=null;afterImage=null;$('#decision').reset();view()}
+   $('[data-act=saveDecision]').onclick=()=>downloadFile('aureum-decision.json','application/json',JSON.stringify({...d,after:afterImage,score}))
+   $('[data-act=reviewDecision]').onclick=async()=>{
+    const {symbol:k,tf:t}=d
+    cache.delete(k+t)
+    const url='/md/bars?'+(['eth','btc'].includes(k)?'src=kraken&':'')+'sym='+k+'&tf='+t+'&from='+Math.ceil(Date.parse(d.captured)/1000)+'&to='+Math.floor(Date.now()/1000)
+    const rows=bars((await feed(url))?.bars,steps[t]).filter(b=>b.time*1000>=Date.parse(d.captured))
+    if(!out.isConnected||d!==decisionDraft)return
+    if(rows.length<10){$('#afterStatus').textContent=rows.length+' of 10 later bars available.';return}
+    afterImage=rows.slice(0,10);view()
+   }
+  }
+  view()
+  $('#decision').onsubmit=async e=>{
+   e.preventDefault()
+   if(decisionDraft&&!confirm('Replace the existing snapshot?'))return
+   const form=e.target,v=Object.fromEntries(new FormData(form))
+   const [c,cal]=await Promise.all([load(v.symbol,v.tf),feed('/cdata/macro/cache.json')])
+   if(!form.isConnected)return
+   const m=measure(c)
+   if(!m){$('#captureStatus').textContent='Insufficient closed price history.';return}
+   const now=Date.now()
+   decisionDraft={...v,confidence:+v.confidence,risk:+v.risk,captured:new Date(now).toISOString(),before:c.slice(-50),regime:m.regime,vol:m.vol,rsi:m.rsi,
+    events:cleanCal(cal).filter(e=>important(e)&&e.at*1000>now).slice(0,4).map(({at,title})=>({at,title}))}
+   afterImage=null;form.reset();view()
+  }
+ }
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -1388,6 +1515,8 @@ function start(member){
   const fresh=()=>token===revision&&dlg.open
   const k=state.symbol,tf=state.tf
   main.innerHTML='<h1>'+tabs[page]+'</h1><p role="status">Reading closed candles…</p><div class="loading"></div><div class="loading"></div>'
+  if(page===16){board();return}
+  if(page===17){decision();return}
   if(page===15){execution();return}
   if(page===14){await matrix(fresh);return}
   if(page===13){passport();return}
