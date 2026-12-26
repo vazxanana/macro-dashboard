@@ -121,3 +121,16 @@ html:root body header.top .brand .au-desk-name + small[hidden]{display:none!impo
   padding-inline:6px!important;gap:5px!important;font-size:12px!important;min-width:0!important;width:74px!important
  }
 }
+
+#ms-pf-look #ms-pf-theme[hidden]{display:none!important}
+#ms-pf-look .au-modes{
+ display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:14px 12px;
+ border-bottom:1px solid var(--dg-edge,var(--au-line));font-size:14px
+}
+#ms-pf-look .au-modes b{margin-right:auto}
+#ms-pf-look .au-modes button{
+ border:1px solid var(--dg-edge,var(--au-line));color:inherit;background:transparent;
+ font:inherit;font-weight:550;min-height:42px;padding:6px 18px;border-radius:999px;cursor:pointer
+}
+#ms-pf-look .au-modes button[aria-pressed=true]{background:var(--dg-gold,var(--au-ink));color:var(--au-bg);box-shadow:var(--dg-glow)}
+#ms-pf-look .au-modes button:focus-visible{outline:2px solid currentColor;outline-offset:3px}

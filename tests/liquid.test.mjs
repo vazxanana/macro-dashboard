@@ -12,8 +12,9 @@ test('every style rule of Liquid needs data-look="liquid"', () => {
   const sel = [...css.matchAll(/(?:^|\})\s*([^{}]+)\{/g)].map((m) => m[1].trim()); assert.ok(sel.length > 10);
   for (const s of sel) assert.match(s, /^html[^ ,]*\[data-look="liquid"\]/, s);
 });
-function run(saved, theme = 'light', glass, account = {u:'member',role:'viewer'}) {
+function run(saved, theme = 'light', glass, account = {u:'member',role:'viewer'}, stored = theme) {
   const store = new Map(saved ? [['mxLook', saved]] : []), R = { dataset: { theme, ...(glass ? { glass: '' } : {}) }, style: {} }, fonts = [];
+  if (stored) store.set('msPrefs', JSON.stringify({theme:stored}));
   const ctx = { document: { documentElement: R, querySelector: () => null, fonts: { add: (f) => fonts.push(f) } }, location: { reload: () => { ctx.reloaded = 1; } }, addEventListener: () => {},
     localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) }, window: {MS_ACCT:account} };
   ctx.FontFace = ctx.window.FontFace = function (n) { this.n = n; }; vm.runInNewContext(read('assets/mx-look.js'), ctx);
@@ -23,9 +24,9 @@ test('Liquid keeps the reader\'s light or dark, and loads only its own typeface'
   for (const t of ['light', 'dark']) { const r = run('liquid', t); assert.equal(r.R.dataset.look, 'liquid'); assert.equal(r.R.dataset.theme, t); assert.ok(r.fonts.length === 2 && r.fonts.every((f) => f.n === 'DM Sans')); }
   assert.equal(run('liquid', 'dark', true).R.dataset.look, 'liquid', 'the pages made of glass wear Liquid too while it is on'); assert.equal(run('standard', 'dark', true).R.dataset.look, 'deep', 'and their own look without it');
 });
-test('picking Liquid opens it on its light side and keeps the other settings', () => {
+test('picking Liquid preserves dark mode and keeps the other settings', () => {
   const r = run('standard', 'dark'); r.store.set('msPrefs', '{"theme":"dark","x":1}'); r.look.set('liquid');
-  assert.equal(r.look.get(), 'liquid'); assert.deepEqual(JSON.parse(r.store.get('msPrefs')), { theme: 'light', x: 1 }); assert.ok(r.ctx.reloaded);
+  assert.equal(r.look.get(), 'liquid'); assert.deepEqual(JSON.parse(r.store.get('msPrefs')), { theme: 'dark', x: 1 }); assert.ok(r.ctx.reloaded);
   r.look.set('standard'); assert.equal(r.store.get('mxLook:member'), 'standard');
 });
 test('the text colours of Liquid are readable on its cards, light and dark', () => {
@@ -110,4 +111,13 @@ test('Liquid defaults only for accounts, with an explicit per-member opt out', (
     assert.equal(r.store.get('mxLook'),'liquid');
   }
   assert.equal(run('deep').look.get(),'deep');
+});
+
+test('members start dark even on light devices, without changing guest mode', () => {
+  for (const role of ['owner','reviewer','viewer']) {
+    const account = {u:'demo',role};
+    assert.equal(run(null,'light',false,account,null).R.dataset.theme,'dark');
+    for (const t of ['dark','light','midnight','pro']) assert.equal(run(null,'light',false,account,t).R.dataset.theme,t);
+  }
+  assert.equal(run(null,'light',false,null,null).R.dataset.theme,'light');
 });

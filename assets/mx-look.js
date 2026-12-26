@@ -29,10 +29,39 @@ function apply(account) {
     return 'liquid';
   }
   function keep(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
-  // Liquid opens on its light side, the one it was made from; the reader's own switch turns it dark afterwards
-  function light() { try { var p = JSON.parse(localStorage.getItem('msPrefs') || '{}') || {}; p.theme = 'light'; localStorage.setItem('msPrefs', JSON.stringify(p)); } catch (e) {} }
+  // The old device-wide preference belongs to the first member who uses this device.
+  // Keep msPrefs in sync for chart code that reads it at startup.
+  var modeKey = 'mxMode:' + account.u;
+  function validMode(v) { return ['dark','light','midnight','pro'].includes(v); }
+  function loadMode() {
+    var mode = 'dark';
+    try {
+      var prefs = JSON.parse(localStorage.getItem('msPrefs') || '{}') || {};
+      var choice = localStorage.getItem(modeKey);
+      if (validMode(choice)) mode = choice;
+      else if (!localStorage.getItem('mxModeMigrated') && validMode(prefs.theme)) mode = prefs.theme;
+      localStorage.setItem('mxModeMigrated', '1');
+      localStorage.setItem(modeKey, mode);
+      if (validMode(prefs.theme) && prefs.theme !== mode) {
+        prefs.theme = mode;
+        localStorage.setItem('msPrefs', JSON.stringify(prefs));
+      }
+    } catch (e) {}
+    R.dataset.theme = mode;
+    delete R.dataset.themeAuto;
+    if (R.style) R.style.colorScheme = mode === 'light' ? 'light' : 'dark';
+  }
+  loadMode();
+  if (typeof MutationObserver === 'function') new MutationObserver(function () {
+    var mode = R.dataset.theme;
+    if (!validMode(mode)) return;
+    R.style.colorScheme = mode === 'light' ? 'light' : 'dark';
+    // Deep water imposes dark while active. Keep the member's underlying choice.
+    if (R.dataset.look === 'deep' && mode !== 'light') return;
+    try { localStorage.setItem(modeKey, mode); } catch (e) {}
+  }).observe(R, { attributes: true, attributeFilter: ['data-theme'] });
   // the pages read their colours once, so a switch loads the page again
-  window.mxLook = { get: saved, set: function (v) { if (!['standard','liquid','deep'].includes(v) || v === saved()) return; keep(v); if (v === 'liquid') light(); location.reload(); } };
+  window.mxLook = { get: saved, set: function (v) { if (!['standard','liquid','deep'].includes(v) || v === saved()) return; keep(v); location.reload(); } };
   var own = R.dataset.glass !== undefined;   // a page made in this look (the Toolbox: <html data-glass>) wears it unless Liquid is on
   if (saved() === 'standard' && !own) return;
   // each theme's typeface (OFL, self-hosted), fetched only when the theme is on
