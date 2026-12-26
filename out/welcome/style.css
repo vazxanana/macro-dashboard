@@ -345,3 +345,62 @@ dialog::backdrop{background:#03061165;backdrop-filter:blur(10px)}
 @media(prefers-reduced-motion:reduce){#rotate #motion,#orbitLights{display:none!important}}
 
 iframe[data-feed]{color-scheme:normal;border-radius:14px}.marketLabel{scroll-margin-top:25px} .tape:has([data-feed]){overflow:hidden}
+
+#topbar{--header:66px;top:14px;z-index:30;border-radius:40px}
+#topbar>.wrap{width:100%;padding:0 16px 0 25px;display:grid;grid-template-columns:1fr auto 1fr;gap:12px}
+#topbar .logo{justify-self:start;gap:8px;font-size:22px}
+#topbar .actions{justify-self:end;gap:12px}
+#topbar #theme,#topbar #hamb{border:none;padding:0;width:38px;height:38px;border-radius:50%;color:var(--mut)}
+#topbar #theme:hover,#topbar #hamb:hover{background:var(--raised);color:var(--text)}
+#topbar .signin{display:flex;align-items:center;gap:13px;padding:0 20px;height:40px;font-weight:590;font-size:13px}
+#topbar #navigation{position:relative;display:flex;align-items:center;gap:3px;padding:0;margin:0;background:none;border:0;box-shadow:none;backdrop-filter:none}
+#topbar #navigation:before{display:none}
+#topbar #navigation :is(a,button){display:flex;align-items:center;text-align:left;padding:0 15px;font:500 13.5px/1.25 Inter,sans-serif;letter-spacing:-.015em;white-space:nowrap;gap:7px;border:0;height:38px;color:var(--mut);background:none;box-shadow:none;border-radius:22px;position:relative}
+#topbar #navigation :is(a,button):is(:hover,.active,[aria-expanded=true]){color:var(--text)}
+#topbar #navigation :is(a,button):hover{background:var(--raised)}
+.navLens{position:absolute;left:0;top:0;height:38px;pointer-events:none;border-radius:24px;background:linear-gradient(135deg,#ffffff15,#ffffff04),var(--raised);box-shadow:inset 0 1px 1px var(--glint),inset 0 -1px 1px var(--edge),0 3px 12px #0001;transition:transform .42s var(--ease),width .42s var(--ease)}
+.light .navLens{background:#ffffffca}
+.navGroup{position:relative}
+.navTrigger svg{transition:transform .3s var(--ease)}
+.navTrigger[aria-expanded=true] svg{transform:rotate(180deg);color:var(--gold)}
+#topbar #navigation .navGroup:last-child .navTrigger{color:var(--gold)}
+.navSheet[hidden]{display:none}
+.navSheet,#topbar #navigation.open{background:linear-gradient(135deg,#ffffff09,transparent 62%),color-mix(in srgb,var(--solid) 96%,transparent);border:1px solid var(--rim);box-shadow:inset 0 1px var(--edge),0 20px 56px #0004,0 2px 5px #0001;border-radius:24px;backdrop-filter:blur(32px) saturate(150%)}
+.navSheet{position:absolute;padding:8px;width:294px;top:calc(100% + 23px);right:-20px;transform-origin:80% 0}
+#topbar #navigation .navSheet :is(a,button){height:auto;min-height:63px;padding:10px;gap:13px;border-radius:16px;color:var(--text);width:100%;font-size:14px;font-weight:550}
+#topbar #navigation .navSheet :is(a,button):is(.active,:hover,:focus-visible){background:var(--raised)}
+.navSheet small{font:430 12px/1.35 Inter,sans-serif;color:var(--mut);display:block;margin-top:4px;white-space:normal}
+.navSheet i{flex:none;display:grid;place-items:center;width:39px;height:39px;background:color-mix(in srgb,var(--gold) 8%,transparent);color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 17%,transparent);border-radius:13px}
+.navSheet :is(button,a)>svg{margin-left:auto;color:var(--mut);transition:transform .2s}
+.navSheet :is(button,a):hover>svg{transform:translateX(3px);color:var(--gold)}
+#calendar,#markets,#academy,#support,#platform{scroll-margin-top:28px}
+@keyframes navOpen{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){.navSheet:not([hidden]),#topbar #navigation.open{animation:navOpen .27s var(--ease)}}
+@media(min-width:981px) and (max-width:1180px){#topbar #navigation :is(a,button){font-size:13px;padding:0 10px}#topbar .actions{gap:5px}#topbar .logo{font-size:20px}#topbar>.wrap{padding:0 14px 0 18px;gap:7px}#topbar .signin{padding:0 14px}#topbar #navigation{gap:0}}
+@media(max-width:980px){
+ #topbar{--header:56px;top:9px;margin-top:10px;width:95%}
+ #topbar>.wrap{grid-template-columns:1fr auto;padding:0 9px 0 15px;gap:4px}
+ #topbar .logo{font-size:18px;gap:6px}
+ #topbar .actions{gap:6px!important}
+ #topbar #hamb{display:grid;align-content:center;justify-content:center;gap:5px}
+ #hamb i{background:currentColor;height:1.6px;width:17px;display:block;border-radius:3px;transition:transform .2s}
+ #hamb[aria-expanded=true] i:first-child{transform:translateY(3.3px) rotate(45deg)}
+ #hamb[aria-expanded=true] i:last-child{transform:translateY(-3.3px) rotate(-45deg)}
+ #topbar .signin{font-size:12px;height:35px;gap:6px;padding:0 13px}
+ #topbar #navigation{display:none}
+ #topbar #navigation.open{display:flex;position:absolute;top:calc(100% + 9px);right:0;left:auto;width:min(100%,390px);flex-direction:column;padding:11px;align-items:stretch;max-height:calc(100dvh - 98px);overflow:auto;overscroll-behavior:contain}
+ .navLens{display:none}
+ #topbar #navigation.open :is(a,button){font-size:15px;height:45px;width:100%;padding:0 15px;justify-content:space-between;border-radius:14px;color:var(--text)}
+ #topbar #navigation.open .active{background:var(--raised);color:var(--gold)}
+ #topbar #navigation.open>a.active:after{content:'';height:6px;width:6px;border-radius:50%;background:var(--gold)}
+ #topbar .navSheet{position:static;border:0;background:none;box-shadow:none;width:auto;padding:1px 0;backdrop-filter:none}
+ #topbar #navigation.open .navSheet :is(a,button){min-height:55px;padding:7px 12px;justify-content:flex-start;font-size:14px}
+ #topbar #navigation.open .navSheet i{height:34px;width:34px}
+}
+@media(max-width:370px){#topbar .logo{font-size:16px}#topbar .actions{gap:3px!important}#topbar .signin{padding:0 10px}#topbar #theme,#topbar #hamb{width:32px}#topbar .signin svg{display:none}}
+/* Blur the bar separately so the flyouts can sample the page behind it. */
+#topbar{backdrop-filter:none;-webkit-backdrop-filter:none}
+#topbar:after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;backdrop-filter:blur(28px) saturate(145%);-webkit-backdrop-filter:blur(28px) saturate(145%)}
+#topbar .navSheet,#topbar #navigation.open{background:linear-gradient(135deg,#ffffff0d,transparent 65%),color-mix(in srgb,var(--solid) 86%,transparent);backdrop-filter:blur(32px) saturate(140%);-webkit-backdrop-filter:blur(32px) saturate(140%)}
+@media(max-width:980px){#topbar #navigation.open .navSheet{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce){#topbar .navSheet,#topbar #navigation.open,#topbar{background:var(--solid)}}
