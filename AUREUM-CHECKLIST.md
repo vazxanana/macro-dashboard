@@ -411,4 +411,3 @@ The local import tools passed known-value checks. The remaining 15 checks need a
 The council-data listing and the data-producing scripts were checked. Implied volatility does not measure open interest. US liquidity alone cannot establish global coverage. A watchlist cannot establish Nasdaq constituent breadth. The existing presence record contains account handles and timestamps only. The private release adds no public tracking.
 
 The isolated build passed 266 automated checks. Desktop and mobile browser checks used local fixtures. The recording test used a simulated video stream. No real model prompts, account changes, broker orders or production data writes were used for verification.
-
