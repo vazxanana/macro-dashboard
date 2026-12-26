@@ -28,6 +28,10 @@ async function handle(req,res,d={}){
   if(!acct?.u||!['owner','viewer','reviewer'].includes(acct.role))return fail(403,'Sign in as a member')
   const db=d.db,owner=acct.role==='owner'
   if(!db)return fail(503,'Activity unavailable')
+  if(req.query?.analytics==='1'){
+   if(!owner||req.method!=='GET')return fail(403,'Owner only')
+   return res.status(200).json(await require('./_desk-analytics.js').report(db,d.deps||session.defaultDeps(env)))
+  }
   let rules=await policy(db)
   if(req.method==='POST'){
    if(!owner)return fail(403,'Owner only')

@@ -385,6 +385,8 @@ def check(browser, width, member):
     fit()
     ops=dict(logins=[dict(id=2,stamp=NOW*1000,method='Passkey',access=dict(role='viewer',ai=True)),dict(id=1,stamp=(NOW-600)*1000,method='Password',access=dict(role='viewer',ai=False))],rules=dict(version=0,circles=True,community=True,notice='Maintenance window'),audit=[])
     page.route('**/api/suite-ops*',lambda route:route.fulfill(json=ops))
+    live=dict(now=NOW*1000,since=(NOW-29*86400)*1000,visits=dict(total=24,regions=[dict(region='EU',hits=21)]),funnel=dict(requests=40,verified=30,approved=15),members=dict(viewers=9,reviewers=2),billing=None)
+    page.route('**/api/suite-ops?analytics=1',lambda route:route.fulfill(json=live))
     keys=[dict(id='mock',name='Test phone',at='2026-01-01',used=None)]
     def device(route):
         if route.request.method=='POST':
@@ -475,6 +477,14 @@ def check(browser, width, member):
     find('#recoverySet').wait_for()
     if member['role']=='owner':
         head='region,latitude,longitude,visitors,registered,activated,starting,added,lost,ending,mrr_usd'
+        find('#liveAnalytics path[data-land][d]').wait_for(state='attached')
+        report=find('#liveAnalytics').inner_text()
+        assert 'Europe' in report and '37.50%' in report and 'Paid plans are closed' in report,report
+        live.update(visits=dict(total=1,regions=[]),funnel=None,members=None)
+        click('[data-act=updateMetrics]')
+        find('#liveAnalytics [data-live]:has-text("No continent")').wait_for()
+        assert 'Europe' not in find('#liveAnalytics').inner_text()
+        click('#manualAnalytics summary')
         assert 'No reports loaded' in find('#ownerEmpty').inner_text()
         assert not find('#metricsReport').inner_text()
         find('#ownerStats [name=period]').fill('Paper sample')
@@ -525,7 +535,7 @@ def check(browser, width, member):
         assert not find('#metricsReport').inner_text() and not find('#ownerStats textarea').input_value()
 
     else:
-        assert not find('#ownerStats,#ownerEmpty,#ownerFile,[data-act=ownerTemplate]').count()
+        assert not find('#liveAnalytics,#ownerStats,#ownerEmpty,#ownerFile,[data-act=ownerTemplate]').count()
     click('#tipButton')
     assert 'passkeys' in find('.suiteTip').inner_text()
     click('.suiteTip button')

@@ -128,3 +128,43 @@ test('recovery is opt-in, password-confirmed, single-use, rotated and time limit
  await call(password,'revoke')
  assert.equal((await call(second.codes[2])).code,401)
 })
+
+import analytics from '../api/_desk-analytics.js'
+test('owner analytics aggregates visits, isolates cohorts, hides small groups and never infers billing',async()=>{
+ const db=mockStore(),now=Date.now(),day=86400000
+ const deps={builtIns:{old:{role:'viewer'},one:{role:'reviewer'}},blobUsers:async()=>({users:{old:{disabled:true},two:{role:'viewer'}}})}
+ for(let i=0;i<12;i++)await analytics.visit(db,'EU',now)
+ await analytics.visit(db,'AS',now)
+ await analytics.visit(db,'unexpected',now)
+ await analytics.visit(db,'EU',now-31*day)
+ const a={at:now-day},b={at:now}
+ await analytics.stage(db,a,1,a.at)
+ await analytics.stage(db,b,1,now)
+ await analytics.stage(db,a,2,now)
+ await analytics.stage(db,a,3,now)
+ await analytics.stage(db,a,2,now)
+ await analytics.stage(db,{at:now},3,now)
+ const report=await analytics.report(db,deps,now)
+ assert.equal(report.visits.total,14)
+ assert.equal(report.visits.regions.length,1)
+ assert.equal(report.visits.regions[0].hits,12)
+ assert.equal(report.visits.regions[0].region,'EU')
+ assert.deepEqual({...report.funnel},{requests:2,verified:1,approved:1})
+ assert.deepEqual(report.members,{viewers:1,reviewers:1})
+ assert.equal(report.billing,null)
+ const call=role=>ops.handle({method:'GET',query:{analytics:'1'}},{setHeader(){},status(code){this.code=code;return this},json(value){return {code:this.code,value}}},{db,deps,who:()=>role?{u:role,role}:null})
+ for(const role of [null,'reviewer','viewer'])assert.equal((await call(role)).code,403)
+ assert.equal((await call('owner')).code,200)
+ const later=await analytics.report(db,{builtIns:{},blobUsers:async()=>{throw Error()}},now+31*day)
+ assert.equal(later.members,null)
+ assert.equal(later.visits.total,0)
+ assert.equal(later.funnel.requests,0)
+})
+
+test('private entry visits exclude welcome assets, previews, opted-out and failed requests',()=>{
+ const eligible=(path,headers={},status=200)=>analytics.countEntry({method:'GET',headers:new Headers({'sec-fetch-dest':'document',...headers})},path,status)
+ assert.equal(eligible('/market-structure.html'),true)
+ for(const path of ['/welcome/index.html','/welcome/','/welcome/earth.json','/api/signup'])assert.equal(eligible(path),false)
+ for(const headers of [{dnt:'1'},{'sec-gpc':'1'},{'sec-fetch-dest':'iframe'},{'sec-purpose':'prefetch'}])assert.equal(eligible('/market-structure.html',headers),false)
+ assert.equal(eligible('/index.html',{},503),false)
+})

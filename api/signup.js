@@ -167,6 +167,7 @@ async function handle(req, res, d = {}) {
       const list = live(await store.get(PENDING)), th = sha(t), x = list.find((p) => !p.verified && p.tokenHash && A.same(p.tokenHash, th));
       if (!x || !(x.exp > now)) return go('expired');
       x.verified = true; x.verifiedAt = now; delete x.tokenHash; await store.put(PENDING, list);
+      await require('./_desk-analytics.js').stage(d.db,x,2,now);
       console.log('[signup] an email was confirmed');
       const owner = env.OWNER_EMAIL || env.GMAIL_USER;   // a plain variable; the owner's address is never in the repository
       if (send && owner) await send(owner, 'A new sign-up is waiting for your approval', `${one(x.name, 24)} confirmed their email and is waiting for a seat.\nApprove or refuse it on the Users page of the desk.`).catch(() => {});
@@ -200,6 +201,7 @@ async function handle(req, res, d = {}) {
       const clean = U.clean(stored); if (!clean) return res.status(500).json({ error: 'The account list could not be saved.' });
       await saveUsers({ users: clean, updated: new Date(now).toISOString(), note: `approved a sign-up: ${one(x.name, 24)}` });
       await store.put(PENDING, rest);
+      await require('./_desk-analytics.js').stage(d.db,x,3,now);
       console.log(`[signup] approved a sign-up as ${role}`);
       let emailed = false;
       if (send) emailed = await send(x.email, 'Your seat at Aureum Desk is ready', `Hello ${one(x.name, 24)},\n\nThe owner approved your seat. Sign in on https://aureumdesk.co.uk with your username "${k}" (or this email) and the password you chose.\n\nAureum Desk · paper trading, not financial advice`,
@@ -272,6 +274,7 @@ async function handle(req, res, d = {}) {
       await send(email, 'Confirm your email address · Aureum Desk', `Hello ${name},\n\nThank you for signing up to Aureum Desk. Confirm your email address with this link (it works once and expires in 24 hours):\n${link}\n\nThen the owner approves your seat, and you sign in with the password you chose.\nIf you did not sign up, ignore this email.`,
         html([`Hello ${name},`, 'Thank you for signing up to Aureum Desk. Please confirm that this is your email address to continue.', 'Once confirmed, your request goes to the desk owner for approval. We will email you as soon as your seat is ready, and you sign in with the password you chose.'], link, 'Confirm email address', { title: 'Confirm your email address', note: 'This link works once and expires in 24 hours. If you did not create an account, you can safely ignore this email.' }));
     } catch (e) { console.log('[signup] a confirmation email could not be sent:', (e && e.tries ? e.tries : [redact(e)]).join(' | ')); return res.status(502).json({ error: 'The email could not be sent. Try again in a few minutes.' }); }   // 20 Nov 2026 review: no provider text for a visitor (the tries are in the log and, for the owner, in /api/daily?test=email)
+    await require('./_desk-analytics.js').stage(d.db,rec,1,now);
     list.push(rec); await store.put(PENDING, list);
     return res.status(200).json({ ok: true, message: SENT, watch });
   } catch (e) { console.error('[signup] failed'); return res.status(e.status === 503 ? 503 : 500).json({ error: 'Account storage is not available right now. Try again in a minute.' }); }

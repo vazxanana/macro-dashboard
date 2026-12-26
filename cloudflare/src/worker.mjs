@@ -45,6 +45,7 @@ import journal from '../../api/journal.js';
 import demoSettings from '../../api/demo-settings.js';
 import liveSettings from '../../api/live-settings.js';
 import evolve from '../../api/evolve.js';
+import deskAnalytics from '../../api/_desk-analytics.js';
 import suiteOps from '../../api/suite-ops.js';
 import suiteCircle from '../../api/suite-circle.js';
 import suiteResponse from '../../api/suite-response.js';
@@ -122,7 +123,7 @@ async function api(name, request, url, env, ctx) {
   freeAi.use({ ai: env.AI, db: env.STORE_DB });   // the free AI lane: the host's inference and the database that counts it (api/_free-ai.js)
   if (!h) return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: { 'content-type': 'application/json' } });
   if (name === 'ctrader-link') return run((req,res)=>ctraderLink.handle(req,res,{demoDb:env.STORE_DB,deps:v3Readiness(env)}),request,url,ctx);
-  if (['live-settings', 'demo-settings', 'member-settings', 'evolve', 'suite-response', 'suite-circle', 'suite-ops', 'login', 'passkey'].includes(name)) return run((req, res) => h.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // saved in the site's database
+  if (['live-settings', 'demo-settings', 'member-settings', 'evolve', 'suite-response', 'suite-circle', 'suite-ops', 'login', 'passkey', 'signup'].includes(name)) return run((req, res) => h.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // saved in the site's database
   if (name === 'ai-tools') return run((req, res) => aiTools.handle(req, res, { page: async (p) => (await env.ASSETS.fetch(new Request(new URL(p, url.origin)))).json() }), request, url, ctx);   // the search list is one of the site's own files
   if (name === 'push') return run((req, res) => push.handle(req, res, { db: env.STORE_DB }), request, url, ctx);
   if (name === 'data') return run((req, res) => data.handle(req, res, { paperStore: env.BACKUP, paperMore: env.STORE_DB ? (bytes) => withPaper(env.STORE_DB, bytes) : null }), request, url, ctx);
@@ -278,6 +279,10 @@ async function dispatch(request, env, ctx) {
   const shared = !m && request.method === 'GET' && sharePreview.wants(url);   // a shared chart: its own title and picture in the head
   if (shared) { const h = new Headers(request.headers); h.delete('if-none-match'); h.delete('if-modified-since'); request = new Request(request, { headers: h }); }
   let res = m ? await api(m[1], request, url, env, ctx) : await asset(request, url, env);
+  // Private entry pages only. No visitor identifiers or request headers enter the report.
+  if (!publicHome && !shared && env.STORE_DB && ctx?.waitUntil && deskAnalytics.countEntry(request,url.pathname,res.status)) {
+    ctx.waitUntil(deskAnalytics.visit(env.STORE_DB, request.cf?.continent));
+  }
   if (shared && res.status === 200) res = await sharePreview.preview(res, new URL(url.pathname + url.search, orig.origin), (t) => chartState.blobStore(process.env).get(`chart-share/${t}.json`));
   // Static files take vercel.json's headers on the address asked for; functions keep their own and
   // get the site-wide security headers, as on Vercel.
