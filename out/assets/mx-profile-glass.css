@@ -1,0 +1,104 @@
+/* Profile surfaces follow the member's active glass palette. */
+html[data-look=liquid] #v-profile {
+ --pf-sheen:linear-gradient(118deg,#ffffff0f,transparent 40%,#ffffff05 80%,#ffffff0d);
+ --pf-film:rgb(17 22 32 / calc(.44 + var(--lq-a,.23)));
+ --pf-hair:#edf3ff21;
+ --pf-text:#c1c9d7;
+ --pf-tint:#f5d09415;
+ --pf-choose:linear-gradient(104deg,#f6d5a132,#dab37611);
+ --pf-line:#f4cf9370;
+ max-width:1392px;margin-inline:auto;
+}
+html[data-look=liquid][data-theme=light] #v-profile{
+ --pf-film:rgb(255 255 255 / calc(.36 + var(--lq-a,.23)));
+ --pf-hair:#58718a31;--pf-text:#475368;--pf-tint:#ba771918;
+ --pf-choose:linear-gradient(108deg,#fff3dfdd,#f2d6aa63);--pf-line:#a46c2c85
+}
+html[data-look=liquid] #v-profile#v-profile .pf-head h1{font-size:clamp(27px,2.2vw,34px);letter-spacing:-.045em;font-weight:560}
+html[data-look=liquid] #v-profile#v-profile :is(.pf-hero,.pf-tabs,.pf-main .card,.pf-today:not(:empty)){
+ background:var(--pf-sheen),var(--pf-film)!important;
+ border:1px solid var(--dg-edge)!important;border-radius:24px!important;
+ box-shadow:var(--dg-glow)!important;backdrop-filter:blur(26px) saturate(143%)!important
+}
+html[data-look=liquid] #v-profile#v-profile .pf-hero{margin-bottom:22px;row-gap:14px}
+html[data-look=liquid] #v-profile#v-profile .pf-ban{
+ height:clamp(138px,12.8vw,190px);
+ background-color:#0a0e19!important;
+ background-image:url(/assets/profile-orbit.svg),url(/assets/desk-silk.svg),radial-gradient(ellipse at 69% 10%,#4e576c,#151d2d 50%,#090c13);
+ background-position:50% 50%,center,center;background-size:cover,100% 160%,cover;
+ border-bottom:1px solid #ffdfb34a;
+}
+html[data-look=liquid] #v-profile#v-profile .pf-ban-a{right:18px;bottom:16px}
+html[data-look=liquid] #v-profile#v-profile .pf-ban-a button{
+ border-radius:40px;background:#0f16226e;backdrop-filter:blur(20px);font-weight:520;font-size:13px;
+ box-shadow:inset 0 1px #ffffff20;min-height:40px
+}
+html[data-look=liquid] #v-profile #ms-pf-av{border:2px solid #fae2b5cc!important;box-shadow:0 0 0 5px #11172591,0 10px 27px #0004,inset 0 0 20px #fff2!important}
+html[data-look=liquid] #v-profile #ms-pf-name{font-size:23px!important;letter-spacing:-.035em!important;font-weight:590!important}
+html[data-look=liquid] #v-profile #ms-pf-role{color:var(--dg-gold)!important;font-weight:540}
+html[data-look=liquid] #v-profile#v-profile :is(.pf-edit,.pf-ic){background:var(--pf-tint)!important;border:1px solid var(--pf-hair)!important;color:var(--dg-gold)!important}
+html[data-look=liquid] #v-profile#v-profile :is(.pf-user,.ct-sub,.pf-tx small,.pf-looks small,.pw-form small){color:var(--pf-text)!important}
+html[data-look=liquid] #v-profile#v-profile .pf-tabs{padding:8px!important}
+html[data-look=liquid] #v-profile#v-profile .pf-tab{border:1px solid transparent!important;border-radius:17px!important;box-shadow:none!important;background:transparent!important}
+html[data-look=liquid] #v-profile#v-profile :is(.pf-tab[aria-selected=true],.pf-looks button[aria-checked=true],.au-modes button[aria-pressed=true]){
+ background:var(--pf-choose)!important;border:1px solid var(--pf-line)!important;color:var(--dg-gold)!important;box-shadow:inset 0 1px #fff2,0 5px 15px #00000009!important
+}
+html[data-look=liquid] #v-profile#v-profile .pf-tab[aria-selected=true] :is(b,.pf-chev){color:var(--dg-gold)!important}
+html[data-look=liquid] #v-profile#v-profile .pf-tab[aria-selected=true] .pf-ic{color:#231704!important;background:linear-gradient(145deg,#ffefce,#d1a772)!important}
+html[data-look=liquid] #v-profile#v-profile .pf-grp-h{color:var(--dg-gold)!important;letter-spacing:.135em;font-size:12px;text-transform:uppercase}
+html[data-look=liquid] #v-profile#v-profile .pf-ct-h h2{font-size:19px!important;font-weight:580!important;letter-spacing:-.025em!important}
+html[data-look=liquid] #v-profile#v-profile :is(.pf-ct-h,.pf-row,.au-modes){border-color:var(--pf-hair)!important}
+html[data-look=liquid] #v-profile#v-profile :is(.pf-looks button,.pw-form input,.au-modes button){
+ background:#879abb0c!important;color:inherit;border:1px solid var(--pf-hair)!important
+}
+html[data-look=liquid] #v-profile#v-profile .pf-looks{padding:18px 12px!important;gap:12px}
+html[data-look=liquid] #v-profile#v-profile .pf-looks button{flex:1 1 168px;min-height:82px;padding:12px!important}
+html[data-look=liquid] #v-profile#v-profile .pf-looks button[aria-checked=true]:not(:focus-visible){outline:none!important}
+html[data-look=liquid] #v-profile#v-profile .pf-looks [data-mx-look=liquid] i{background:radial-gradient(circle at 25% 16%,#fff5dd,#c79f6f 20%,#434552 45%,#0c101e 75%,#eed19a)!important}
+html[data-look=liquid] #v-profile#v-profile :is(button,input,select,a):focus-visible{outline:2px solid var(--dg-gold)!important;outline-offset:2px!important}
+@media(hover:hover){
+ html[data-look=liquid] #v-profile#v-profile :is(.pf-edit,.pf-row,.pf-looks button,.au-modes button,.pf-ban-a button):hover{background-color:var(--pf-tint)!important;border-color:var(--pf-line)!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ html[data-look=liquid]:not([data-au-still]) #v-profile .pf-grp.pf-cur{animation:pf-arrive .45s var(--dg-ease)}
+ html[data-look=liquid]:not([data-au-still]) #v-profile :is(.pf-edit,.pf-tab,.pf-ic,.au-modes button,.pf-looks button){transition:background-color .32s,border-color .32s,box-shadow .32s,transform .32s var(--dg-ease)}
+ html[data-look=liquid]:not([data-au-still]) #v-profile .pf-edit:hover{transform:translateY(-2px)}
+}
+@keyframes pf-arrive{from{opacity:.35;translate:0 6px}to{opacity:1;translate:none}}
+@media(max-width:900px){
+ html[data-look=liquid] #v-profile#v-profile .pf-tab{min-height:42px;padding:6px 4px!important}
+ html[data-look=liquid] #v-profile#v-profile .pf-tabs{gap:4px!important}
+ html[data-look=liquid] #v-profile#v-profile .pf-grp{gap:14px}
+}
+@media(max-width:600px){
+ html[data-look=liquid] #v-profile#v-profile .pf-ban{height:126px;background-position:63% 50%,center,center}
+ html[data-look=liquid] #v-profile#v-profile .pf-ban-a{top:10px;right:10px;bottom:auto;gap:4px}
+ html[data-look=liquid] #v-profile#v-profile .pf-ban-a button{padding:0 12px;font-size:12px}
+ html[data-look=liquid] #v-profile#v-profile .pf-hero{margin-bottom:8px;row-gap:8px}
+ html[data-look=liquid] #v-profile#v-profile #ms-pf-av{width:76px;height:76px;margin-top:-34px}
+ html[data-look=liquid] #v-profile#v-profile .pf-looks{padding:14px 0!important}
+ html[data-look=liquid] #v-profile#v-profile .pf-looks button{min-height:68px}
+}
+@media(prefers-reduced-transparency:reduce){
+ html[data-look=liquid] #v-profile#v-profile{--pf-film:var(--au-solid)}
+}
+html[data-look=liquid] #v-profile#v-profile{width:100%!important;max-width:1360px!important;box-sizing:border-box}
+html[data-look=liquid] #v-profile#v-profile #ms-pf-tabs .pf-tab[aria-selected=true],
+html[data-look=liquid] #v-profile#v-profile #ms-pf-look .au-modes button[aria-pressed=true]{
+ background:var(--pf-choose)!important;border:1px solid var(--pf-line)!important;color:var(--dg-gold)!important;box-shadow:inset 0 1px #fff2!important
+}
+html[data-look=liquid] #v-profile#v-profile #ms-pf-tabs .pf-tab[aria-selected=true] .pf-tx b{color:var(--dg-gold)!important}
+html[data-look=liquid] #v-profile#v-profile #ms-pf-tabs .pf-tab[aria-selected=true] .pf-tx small{color:var(--pf-text)!important}
+html[data-look=liquid] #v-profile#v-profile .pf-side{top:88px}
+@media(max-width:600px){
+ html[data-look=liquid] #v-profile#v-profile .pf-head{margin-block:0 12px!important;padding-block:0!important}
+ html[data-look=liquid] #v-profile#v-profile .pf-grid{gap:14px!important}
+ html[data-look=liquid] #v-profile#v-profile .pf-hero{margin-bottom:14px!important}
+ html[data-look=liquid] #v-profile#v-profile .pf-side{gap:0!important}
+}
+@media(max-width:600px){
+ html[data-look=liquid] #v-profile #ms-pf-tabs .pf-tab:nth-child(odd of .pf-tab:not([hidden])):nth-last-child(1 of .pf-tab:not([hidden])){grid-column:1/-1!important}
+ html[data-look=liquid] #v-profile #ms-pf-ban[style*="background-image"]{background-position:center!important}
+}
+html[data-look=liquid] #v-profile#v-profile .pw-form input:not([type=hidden]){border-radius:14px!important;min-height:44px}
+html[data-look=liquid] #v-profile#v-profile .pw-act button.pri{border-radius:99px;background:linear-gradient(110deg,#f7e4c5,#e2bc89)!important;color:#251b0f!important;border:1px solid #f7d19d!important}

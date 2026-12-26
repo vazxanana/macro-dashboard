@@ -68,6 +68,9 @@ export function injectHead(html) {
   for (const [re, tag, replace] of TAGS) {
     if (re.test(head)) { if (replace) head = head.replace(re, tag); } else add.push(tag);
   }
+  if (html.includes('id="v-profile"') && !head.includes('/assets/mx-profile-glass.css')) {
+    add.push('<link rel="stylesheet" href="/assets/mx-profile-glass.css">');
+  }
   return head + (add.length ? `<!-- app tags: scripts/pwa.mjs -->\n${add.join('\n')}\n` : '') + html.slice(end);
 }
 
