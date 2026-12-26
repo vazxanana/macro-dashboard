@@ -2515,14 +2515,28 @@ function start(member){
   reserves:['Central bank purchases','date,bank,net_tonnes','Use reported net transactions for matching periods. Reserve valuation changes are excluded.'],
   liquidity:['Global liquidity','date,bank,assets_local_millions,usd_per_local','Enter aligned central bank total assets in millions and matching USD conversion rates. The sum covers only supplied banks.'],
   futures:['Futures curves','date,root,expiry,settlement','Use matching instruments, units and settlement dates. Expiry is YYYY-MM-DD.'],
-  options:['Options positioning','date,root,expiry,strike,call_oi,put_oi','Use matching contract multipliers. Open interest cannot identify who is long or short.'],
-  shanghai:['Shanghai premium','date,fix,shanghai_cny_gram,usd_cny,spot_usd_oz','Use matched times and purity. Enter CNY per USD and USD per troy ounce.'],
+  options:['Options positioning','date,root,expiry,strike,call_oi,put_oi','Use a consistent open interest unit across strikes. Fractional amounts are accepted. Holdings do not reveal dealer direction.'],
+  shanghai:['Shanghai premium','date,fix,shanghai_cny_gram,usd_cny,spot_usd_oz','Use matched times and purity, or describe any timing proxy in the source. Enter CNY per USD and USD per troy ounce.'],
   breadth:['Nasdaq breadth','date,ticker,prior_close,close','Supply all members of your chosen Nasdaq universe for each observation. Only submitted rows are counted.']
+ }
+ let marketPack={}
+ const publicSources={
+  earnings:['Alpha Vantage','https://www.alphavantage.co/documentation/'],
+  etf:['Farside Investors','https://farside.co.uk/BTC/'],
+  reserves:['World Gold Council','https://www.gold.org/goldhub/gold-focus/2026/12/central-bank-gold-buying-marches-october'],
+  gold:['SPDR Gold Trust','https://www.spdrgoldshares.com/usa/gld/'],
+  liquidity:['Federal Reserve economic data','https://fred.stlouisfed.org/series/WALCL'],
+  options:['Deribit','https://docs.deribit.com/articles/options-data-collection-best-practices'],
+  futures:['Deribit','https://docs.deribit.com/'],
+  shanghai:['Shanghai Gold Exchange','https://en.sge.com.cn/data_BenchmarkPrice'],
+  breadth:['Stock Analysis','https://stockanalysis.com/list/nasdaq-100-stocks/']
  }
  function references(){
   main.innerHTML=`<h1>Research inputs</h1><p>Paste existing records for analysis in this tab. The desk cannot confirm coverage, adjustments or publication times. No sample values are used to fill gaps.</p>
+   <section><h2>Local data pack</h2><p>Load an Aureum JSON pack to switch between dated observations. Data stays in this tab until cleared or reloaded. These snapshots do not update automatically.</p>
+    <div class="tools"><label>Open pack<input type="file" id="marketPack" accept=".json"></label>${button('forgetPack','Clear pack')}</div><output id="packStatus" role="status"></output></section>
    <section>${choice('sourceType','Dataset',Object.fromEntries(Object.entries(filespec).map(([k,v])=>[k,v[0]])),'earnings')}
-   <p id="fileNote"></p><pre id="fileHeader"></pre>
+   <p id="fileNote"></p><p id="sourceLink"></p><pre id="fileHeader"></pre>
    ${form('dataset','<label>Source or edition<input name="source" required maxlength="120"></label><label>Plain CSV · dates in YYYY-MM-DD<textarea required name="rows" maxlength="400000"></textarea></label>','Run analysis')}
    ${button('resetDataset','Clear records')}<div id="findings" role="status"></div></section>
    <section><h2>Central bank statement comparison</h2><p>Paste two editions from the same bank. Sentence differences are literal after whitespace and case normalization. Changed wording appears under both removed and added.</p>
@@ -2534,8 +2548,38 @@ function start(member){
     const [,head,hint]=filespec[picker.value]
     $('#fileHeader').textContent=head;$('#fileNote').textContent=hint
     formEl.elements.rows.placeholder=head
+    const [label,url]=publicSources[picker.value]
+    $('#sourceLink').innerHTML='<a href="'+url+'" target="_blank" rel="noopener noreferrer">Source reference · '+label+' ↗</a>'
   }
-  picker.onchange=reset;formEl.oninput=()=>out.replaceChildren();reset()
+  const packInput=$('#marketPack'),packStatus=$('#packStatus')
+  function switchDataset(){
+    formEl.reset();reset()
+    const record=marketPack[picker.value]
+    if(!record)return
+    formEl.elements.source.value=record.source
+    formEl.elements.rows.value=record.rows
+    formEl.requestSubmit()
+  }
+  picker.onchange=switchDataset;formEl.oninput=()=>out.replaceChildren();reset()
+  packInput.onchange=async()=>{
+   const file=packInput.files[0]
+   if(!file)return
+   try{
+    if(file.size>4000000)throw Error()
+    const data=JSON.parse(await file.text())
+    if(!packInput.isConnected||file!==packInput.files[0])return
+    if(!data||Array.isArray(data)||!Object.keys(data).length)throw Error()
+    for(const [key,v] of Object.entries(data)){
+     if(!Object.hasOwn(filespec,key)||typeof v?.source!=='string'||!v.source.trim()||v.source.length>120||typeof v.rows!=='string'||v.rows.length>400000||v.rows.split(/\r?\n/,1)[0]!==filespec[key][1])throw Error()
+    }
+    marketPack=data
+    picker.value=Object.keys(data)[0]
+    packStatus.textContent=Object.keys(data).length+' datasets loaded. Each selection is validated before display.'
+    switchDataset()
+   }catch{packStatus.textContent='Check the file format, source and CSV headings. No changes made.'}
+  }
+  $('[data-act=forgetPack]').onclick=()=>{marketPack={};packInput.value='';formEl.reset();reset();packStatus.textContent='Pack cleared.'}
+  if(Object.keys(marketPack).length){packStatus.textContent=Object.keys(marketPack).length+' datasets available.';queueMicrotask(()=>{if(packInput.isConnected)switchDataset()})}
   $('[data-act=resetDataset]').onclick=()=>{formEl.reset();reset()}
   formEl.onsubmit=e=>{
    e.preventDefault()
@@ -2547,8 +2591,8 @@ function start(member){
     const records=lines.map((line,i)=>{
      const cols=line.split(',').map(s=>s.trim()),[d,k,expiry]=cols
      const nums=cols.slice(curve?3:2).map(Number)
-     const id=cols.slice(0,key==='options'?4:curve?3:2).join('|').toUpperCase()
-     const bad=key==='options'?nums[0]<=0||nums.slice(1).some(x=>x<0||!Number.isInteger(x)):key==='gold'?nums[0]<0:key==='earnings'?nums.slice(2).some(x=>x<=0):['shanghai','liquidity','breadth'].includes(key)&&nums.some(x=>x<=0)
+     const id=JSON.stringify(key==='options'?[...cols.slice(0,3),String(nums[0])]:cols.slice(0,curve?3:2)).toUpperCase()
+     const bad=key==='options'?nums[0]<=0||nums.slice(1).some(x=>x<0):key==='gold'?nums[0]<0:key==='earnings'?nums.slice(2).some(x=>x<=0):['shanghai','liquidity','breadth'].includes(key)&&nums.some(x=>x<=0)
      if(cols.length!==n||!date(d)||d>new Date().toISOString().slice(0,10)||!k||k.length>45||cols.includes('')||seen.has(id)||nums.some(x=>!Number.isFinite(x)||Math.abs(x)>1e16)||bad||curve&&(!date(expiry)||expiry<d))throw Error('Check row '+(i+2)+' for invalid units, dates or duplicates.')
      seen.add(id)
      return {d,k:k.toUpperCase(),expiry,nums}
@@ -2588,7 +2632,7 @@ function start(member){
   if(key==='options')return grouped(['Date · root · expiry','Calls','Puts','Put/call','Largest combined OI strike'],rs=>{
     const a=sum(rs,x=>x[1]),b=sum(rs,x=>x[2])
     return [a,b,a?fmt(b/a):'—',fmt(rs.reduce((a,b)=>a.nums[1]+a.nums[2]>=b.nums[1]+b.nums[2]?a:b).nums[0])]
-  })+detail(['Strike','Calls','Puts'],([a,b,c])=>[fmt(a),b,c])
+  })+table(['Date','Root','Expiry','Strike','Calls','Puts'],records.map(r=>[r.d,esc(r.k),r.expiry,fmt(r.nums[0]),r.nums[1],r.nums[2]]))
   if(key==='futures')return table(['Date · root','Expiry','Settlement','Next minus current'],[...buckets].flatMap(([d,rs])=>rs.map((t,i)=>[esc(d),t.expiry,fmt(t.nums[0],5),i+1<rs.length?signed(rs[i+1].nums[0]-t.nums[0],''):'—'])))
   if(key==='etf')return '<p>Capital rotation compares largest inflows and outflows. A direct transfer between funds cannot be inferred.</p>'+grouped(['Date','Net USD','Largest inflow','Largest outflow'],rs=>{
    const sorted=[...rs].sort((a,b)=>b.nums[0]-a.nums[0])

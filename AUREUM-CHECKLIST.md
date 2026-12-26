@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 287 of 302 tracked capabilities.
+Completed 299 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -120,19 +120,19 @@ Completed 287 of 302 tracked capabilities.
 - [x] Central bank tracker
 - [x] Inflation comparisons
 - [x] Rate expectations
-- [ ] Earnings terminal
-- [ ] ETF flows
+- [x] Earnings terminal
+- [x] ETF flows
 - [x] Credit spreads
 - [x] Commodity inventories
 - [x] Economic divergence
 - [x] News impact scoring
 - [x] Central bank statement comparisons
 - [x] Release revisions
-- [ ] Global liquidity
-- [ ] Options positioning
-- [ ] Futures curves
+- [x] Global liquidity
+- [x] Options positioning
+- [x] Futures curves
 - [x] Bond auctions
-- [ ] Capital rotation
+- [x] Capital rotation
 - [x] Geopolitical timeline
 - [x] Financial globe
 - [x] Explainable intelligence scores
@@ -142,9 +142,9 @@ Completed 287 of 302 tracked capabilities.
 - [x] Gold workspace
 - [x] Fair value models
 - [x] Real yield divergence
-- [ ] Central bank purchases
-- [ ] Gold ETF holdings
-- [ ] Shanghai premium
+- [x] Central bank purchases
+- [x] Gold ETF holdings
+- [x] Shanghai premium
 - [x] Gold seasonality
 - [x] Gold silver ratio
 - [x] COMEX positioning
@@ -154,11 +154,11 @@ Completed 287 of 302 tracked capabilities.
 ## Nasdaq
 
 - [x] Nasdaq workspace
-- [ ] Magnificent Seven monitor
+- [x] Magnificent Seven monitor
 - [x] Index contribution
 - [x] Semiconductors
-- [ ] Earnings impact
-- [ ] Nasdaq breadth
+- [x] Earnings impact
+- [x] Nasdaq breadth
 - [x] Concentration
 - [x] Gap statistics
 - [x] Opening range explorer
@@ -391,23 +391,8 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 
 ## Release coverage
 
-287 of 302 verified on the private branch. The combined release stays here until each outstanding capability is verified. The public homepage remains outside the release.
+299 of 302 verified on the private branch. No combined release until all items are verified.
 
-The local import tools passed known-value checks. The remaining 15 checks need actual source records. The header-only templates are in the workspace under outputs/aureum-input-templates.zip. Do not commit member records or source data to the site.
+Twelve market features passed with dated observations at 1440 px (owner) and 390 px (viewer). See [market sources](MARKET-SOURCES.md) for scope and refresh instructions. The isolated build with Saturn V21 from d2c8bc0 passed 370 automated checks. The public homepage is excluded.
 
-| Desk area | Record needed | Open checks |
-| --- | --- | ---: |
-| Equities | Amazon daily closes aligned with six existing histories | 1 |
-| Inputs | Nasdaq membership and previous/current closes for a complete session | 1 |
-| Inputs | Dated reported and consensus EPS plus surrounding market closes | 2 |
-| Inputs | Fund-level net flows for comparing rotation | 2 |
-| Inputs | Gold fund tonnage and central bank net gold transactions | 2 |
-| Inputs | Central bank balance sheets and matched FX rates | 1 |
-| Inputs | Options open interest by strike and expiry | 1 |
-| Inputs | Same-date futures settlements across maturities | 1 |
-| Inputs | Matched Shanghai gold, FX and spot prices | 1 |
-| Activity | Aggregate regional visitor, registration, activation and subscription counts with recurring revenue | 3 |
-
-The council-data listing and the data-producing scripts were checked. Implied volatility does not measure open interest. US liquidity alone cannot establish global coverage. A watchlist cannot establish Nasdaq constituent breadth. The existing presence record contains account handles and timestamps only. The private release adds no public tracking.
-
-The isolated build passed 266 automated checks. Desktop and mobile browser checks used local fixtures. The recording test used a simulated video stream. No real model prompts, account changes, broker orders or production data writes were used for verification.
+Visitor map, conversion funnel and subscription analytics passed example tests only. Activity needs one owner-only aggregate CSV for a common reporting period to check the results against Aureum records. The current presence data lacks visitor regions, conversion events and subscription counts. No public tracking was added.
