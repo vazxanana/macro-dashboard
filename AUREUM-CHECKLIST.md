@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 230 of 302 tracked capabilities.
+Completed 231 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -37,7 +37,7 @@ Completed 230 of 302 tracked capabilities.
 - [x] Context menus
 - [x] Hover mini charts
 - [x] Instrument linking
-- [ ] Picture in picture
+- [x] Picture in picture
 - [x] Smart clipboard
 - [x] Focus mode with timer
 - [x] Privacy mask
@@ -368,3 +368,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Tested two negative blocks of 20 closes, journal profiles, heatmap intensity, three-market event replay, headline reaction versus twelve previous windows and local briefing start and cancellation (simulated device voice).
 - Paper account overview tested on both viewports with statement balances, signed linear units and prior floating P&L. Confirmed invalid alias rejection, daily P&L, cash checks and clearing.
 - Radar uses aligned watchlist bars. Pulse merges overlapping 15-minute event buffers. Macro compares common-date US and euro area two-year yields and one- versus three-month volatility. Checked on owner desktop and viewer mobile.
+- Verified native Chromium picture-in-picture quote and privacy closure, plus secondary window fallback and dismissal.

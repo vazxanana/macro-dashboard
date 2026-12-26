@@ -212,13 +212,13 @@ function start(member){
    case 'resetHome':state.home={...state.home,[day()]:layoutKeys};state.mode={...state.mode,[day()]:'custom'};break
    case 'mini':drawMini(k||state.symbol);return
    case 'ambient':ambientMode(!ambient);return
-   case 'dismiss':mini.hidden=true;return
+   case 'dismiss':closeQuote();mini.hidden=true;return
    case 'star':state.favourites=toggle(cleanIds(state.favourites),i);break
    case 'hide':if(i!==8)state.hidden=toggle(cleanIds(state.hidden),i);break
    case 'move':{const n=ids.indexOf(i);if(n<1)return;ids.splice(n,1);ids.splice(n-1,0,i);state.order=ids;break}
    case 'recall':for(const prop of snapshotFields)state[prop]=state.layouts[i].values[prop];break
    case 'drop':if(!confirm('Delete this saved layout?'))return;state.layouts.splice(i,1);break
-   case 'privacy':cancelSpeech();$('#mask').showModal();return
+   case 'privacy':closeQuote();cancelSpeech();$('#mask').showModal();return
    case 'reveal':$('#mask').close();return
    case 'unfocus':focusUntil=0;tickFocus();return
    case 'lesson':search.value='';lesson(i);return
@@ -528,6 +528,7 @@ function start(member){
  const day=()=>new Date().getDay()
  const layoutKeys=['welcome','session','quotes','calendar']
  const modes={scalp:['15m',['quotes','session','calendar','welcome']],intraday:['1h',['session','calendar','quotes','welcome']],swing:['1d',['calendar','quotes','welcome','session']],research:['4h',layoutKeys]}
+ let closeQuote=()=>{}
  let ambient=false,dragKey=null,miniToken=0
  function currentLayout(){
    const list=state.home?.[day()]||layoutKeys
@@ -600,9 +601,10 @@ function start(member){
  mini.id='mini';mini.hidden=true
  dlg.append(mini)
  async function drawMini(symbol=state.symbol){
+   closeQuote()
    const token=++miniToken
    mini.hidden=false
-   mini.innerHTML=`<div class="row grip"><b class="grow">Mini terminal</b>${button('detach','↗') }${button('dismiss','✕')}</div>
+   mini.innerHTML=`<div class="row grip"><b class="grow">Mini terminal</b>${window.documentPictureInPicture?button('pip','PiP'):''}${button('detach','↗') }${button('dismiss','✕')}</div>
     <div class="tools">${choice('miniSymbol','Instrument',markets,symbol)}${choice('miniTf','Interval',stepsLabels,state.tf)}</div>
     <div class="miniPrice">Reading bars…</div><div class="tools">${button('linkSymbol','Link to desk','primary')}${button('miniReload','Refresh')}</div>`
    const sel=mini.querySelector('[name=miniSymbol]'),tf=mini.querySelector('[name=miniTf]')
@@ -620,7 +622,7 @@ function start(member){
    mini.querySelector('[data-act=miniReload]').onclick=()=>{cache.delete(sel.value+tf.value);quote()}
    mini.querySelector('[data-act=linkSymbol]').onclick=()=>{
      state.symbol=sel.value;state.tf=tf.value;save();updatePrefs()
-     mini.hidden=true;navigate(page===4?4:2)
+     closeQuote();mini.hidden=true;navigate(page===4?4:2)
    }
    const handle=mini.querySelector('.grip')
    handle.onpointerdown=e=>{
@@ -634,22 +636,37 @@ function start(member){
      }
    }
    handle.onlostpointercapture=()=>{handle.onpointermove=null}
-   mini.querySelector('[data-act=detach]').onclick=()=>{
-     const pop=window.open('','_blank','popup,width=500,height=490')
+   const openQuote=async floating=>{
+     closeQuote()
+     let pop
+     try{
+      pop=floating?await window.documentPictureInPicture.requestWindow({width:420,height:340}):window.open('','_blank','popup,width=500,height=490')
+     }catch{price.textContent='Floating window unavailable. Try the pop-out arrow.';return}
+     if(!dlg.open||mini.hidden||token!==miniToken||$('#mask').open){pop?.close();return}
      if(!pop){price.textContent='Pop-up blocked. Allow this site to open a window.';return}
      pop.document.title='Aureum · '+markets[sel.value]
      const link=pop.document.createElement('link')
-     link.rel='stylesheet';link.href='/assets/aureum-suite.css';pop.document.head.append(link)
+     link.rel='stylesheet';link.href=new URL('/assets/aureum-suite.css',location.href).href;pop.document.head.append(link)
      pop.document.body.className='detached'
      const copy=()=>{if(!pop.closed)pop.document.body.innerHTML='<h2>'+markets[sel.value]+' · '+tf.value+'</h2>'+price.innerHTML+'<p>Linked to the original mini terminal. Closed candles only.</p>'}
      copy()
      const observer=new MutationObserver(copy)
      observer.observe(price,{childList:true})
-     const stop=()=>{observer.disconnect();if(!pop.closed)pop.close()}
+     const dispose=()=>{
+       observer.disconnect()
+       window.removeEventListener('pagehide',stop)
+       dlg.removeEventListener('close',stop)
+       if(closeQuote===stop)closeQuote=()=>{}
+     }
+     const stop=()=>{dispose();if(!pop.closed)pop.close()}
+     closeQuote=stop
      window.addEventListener('pagehide',stop,{once:true})
      dlg.addEventListener('close',stop,{once:true})
-     pop.addEventListener('pagehide',()=>observer.disconnect(),{once:true})
+     pop.addEventListener('pagehide',dispose,{once:true})
    }
+   mini.querySelector('[data-act=detach]').onclick=()=>openQuote(false)
+   const pip=mini.querySelector('[data-act=pip]')
+   if(pip){pip.title='Picture in picture';pip.onclick=()=>openQuote(true)}
    await quote()
  }
  const hover=document.createElement('div')

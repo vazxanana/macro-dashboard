@@ -71,6 +71,23 @@ def check(browser, width, member):
     assert ('cdata/obsidian/home.json' in requests)==(member['role']=='owner')
     page.get_by_text('Read briefing',exact=True).click()
     assert 'Aureum morning briefing' in page.evaluate('window.brief')
+    click('#workspace-tools [data-act=mini]')
+    find('.miniPrice strong').wait_for()
+    if width==1440:
+        if find('[data-act=pip]').count():
+            click('[data-act=pip]')
+            page.wait_for_function('documentPictureInPicture.window?.document.querySelector("strong")')
+            click('header [data-act=privacy]')
+            page.wait_for_function('!documentPictureInPicture.window')
+            click('[data-act=reveal]')
+            print('Native picture in picture passed')
+        with page.expect_popup() as popup:
+            click('[data-act=detach]')
+        popup.value.locator('strong').wait_for()
+        with popup.value.expect_event('close'):
+            click('[data-act=dismiss]')
+    else:
+        click('[data-act=dismiss]')
     tool(1)
     assert page.evaluate('window.brief') is None
     find('#scan select[name=filter]').select_option('z')
