@@ -1,4 +1,4 @@
-if(location.hash && !['#home','#markets','#platform','#intelligence','#calendar','#news','#academy','#support','#legal','#demo'].includes(location.hash))location.replace('/market-structure.html'+location.search+location.hash);
+if(location.hash && !['#home','#markets','#platform','#intelligence','#calendar','#news','#academy','#subscriptions','#support','#legal','#demo'].includes(location.hash))location.replace('/market-structure.html'+location.search+location.hash);
 'use strict';
 const $=id=>document.getElementById(id),els=s=>Array.from(document.querySelectorAll(s)),light=()=>document.documentElement.classList.contains('light');
 const clocks=[['New York','America/New_York',-74,40.7,8,17],['London','Europe/London',-.1,51.5,8,17],['Tokyo','Asia/Tokyo',139.7,35.7,9,18],['Sydney','Australia/Sydney',151,-33.9,8,17],['Dubai','Asia/Dubai',55.27,25.2,8,17],['Singapore','Asia/Singapore',103.8,1.35,9,18]];
@@ -135,7 +135,7 @@ const journal=[];
 function openTool(k){
  if(k==='login'){location.assign('/market-structure.html');return}
 
- if($(k)&&['markets','intelligence','calendar','news','support','platform','academy'].includes(k))return jump(k);
+ if($(k)&&['markets','intelligence','calendar','news','support','platform','academy','subscriptions'].includes(k))return jump(k);
  if(k==='tour')return tour();
  if(k==='tools')modal('<h2>Trading tools</h2>'+btn('support','Help centre')+btn('calc','Position size calculator')+btn('sessions','Market sessions')+btn('average','Moving average lab')+btn('journal','Practice journal')+btn('calendar','Economic calendar')+btn('news','Market news'));
  if(k==='sources')modal('<h2>Data and sources</h2><p>TradingView supplies the prices, chart and currency heatmap. Availability and delays depend on the instrument. The moving-average lab uses fictional prices for practice. City clocks use your device time. TradingView also supplies the economic calendar and market headlines. Release times can change and data can be revised. Globe geography uses Natural Earth.</p>');
@@ -227,7 +227,7 @@ new IntersectionObserver(checkNews).observe(newsFrame);
  function track(){
   id=0;
   let current='#home';
-  for(const name of ['markets','intelligence','calendar','news','platform','academy','support']){
+  for(const name of ['markets','intelligence','calendar','news','platform','academy','subscriptions','support']){
    if($(name).getBoundingClientRect().top<=Math.min(innerHeight*.32,230))current='#'+name;
   }
   if(current==='#intelligence')current='#calendar';

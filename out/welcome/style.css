@@ -404,3 +404,13 @@ iframe[data-feed]{color-scheme:normal;border-radius:14px}.marketLabel{scroll-mar
 #topbar .navSheet,#topbar #navigation.open{background:linear-gradient(135deg,#ffffff0d,transparent 65%),color-mix(in srgb,var(--solid) 86%,transparent);backdrop-filter:blur(32px) saturate(140%);-webkit-backdrop-filter:blur(32px) saturate(140%)}
 @media(max-width:980px){#topbar #navigation.open .navSheet{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(prefers-reduced-transparency:reduce){#topbar .navSheet,#topbar #navigation.open,#topbar{background:var(--solid)}}
+#subscriptions>p{max-width:68ch;line-height:1.6;color:var(--mut)}
+#plans .plan{min-width:0;cursor:default}
+#plans .plan button:disabled{pointer-events:none;color:var(--mut);background:transparent;border-color:var(--line);opacity:1}
+#plans .plan .row{flex-wrap:wrap;gap:6px}
+#plans .plan ul{padding-left:0}
+#plans .plan p{flex:1 0 auto}
+#plans .plan li{align-items:baseline}
+#plans .plan li:before{content:"✓"}
+#subscriptions>.bill{margin-top:18px}
+@media(min-width:761px){#plans{grid-template-columns:repeat(3,minmax(0,1fr))}#plans .plan ul{flex:1 0 15em}#plans .plan p{flex:0 0 auto;min-height:5em}}

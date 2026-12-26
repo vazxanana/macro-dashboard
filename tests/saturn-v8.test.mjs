@@ -255,3 +255,360 @@ test('other-tab completion, expiry and topic replacement cancel stale reading of
   assert.equal(offer.valid(),false);
  }
 });
+function simulatedCharts(){
+ const actions=[];
+ const env={load:()=>({}),alerts:()=>[],now:Date.now,onDesk:()=>true,snap:()=>JSON.stringify(actions),desk:async s=>{actions.push(s);return 'OK';}};
+ return {actions,run:q=>T.run(T.plan(q),env)};
+}
+test('an explicit two-by-two comparison opens all four panels before studies and layout save',async()=>{
+ const f=simulatedCharts();const r=await f.run('compare gold and silver each on 15m and 1h then add RSI then save layout as Morning');
+ assert.ok(r.ok);assert.deepEqual(f.actions.map(s=>s.do),['charts','ind','layout']);
+ assert.deepEqual(f.actions[0].list.map(t=>t.k+t.tf),['xau15m','xau1h','xag15m','xag1h']);
+ assert.equal(f.actions[2].name,'Morning');
+});
+test('shared intervals on separately specified instruments stay in their original positions',async()=>{
+ const f=simulatedCharts();await f.run('compare gold 15m, silver 15m and EURUSD 1h');
+ assert.deepEqual(f.actions[0].list.map(t=>t.k+t.tf),['xau15m','xag15m','eurusd1h']);
+});
+test('oversized comparisons stop dependent edits without silently dropping panels',async()=>{
+ const f=simulatedCharts();const r=await f.run('compare gold and silver each on 1m, 5m and 1h then add RSI');
+ assert.equal(r.ok,false);assert.match(r.text,/four charts/);assert.equal(f.actions.length,0);
+});
+test('duplicate panels and ambiguous intervals stop the entire page request',async()=>{
+ for(const q of ['compare gold 15m and gold 15m','compare gold 15m and silver 2h','compare gold 15m, silver and EURUSD 1h']){
+  const f=simulatedCharts();const r=await f.run(q+' then save layout as London');assert.equal(r.ok,false,q);assert.equal(f.actions.length,0);
+ }
+});
+function failingPage(fail){
+ const calls=[];
+ function act(s){calls.push(s.do);if(fail===s.do)throw Error('offline');return 'OK';}
+ const env={load:()=>({}),alerts:()=>[],now:Date.now,onDesk:()=>true,snap:()=>JSON.stringify(calls),chart:()=>act({do:'chart'}),desk:act};
+ return {calls,run:q=>T.run(T.plan(q),env)};
+}
+test('failed chart selection protects the previously active panel',async()=>{
+ const f=failingPage('chart');const r=await f.run('open gold 15m then add RSI then mark yesterday');
+ assert.deepEqual(f.calls,['chart']);assert.match(r.text,/0 of 3 done/);assert.equal(r.ok,false);
+});
+test('a failed grid or missing saved layout blocks replay and saving',async()=>{
+ for(const [command,kind] of [['compare gold 15m and silver 1h','charts'],['load layout London','layout']]){
+  const f=failingPage(kind);const r=await f.run(command+' then start replay then save layout as Backup');
+  assert.deepEqual(f.calls,[kind]);assert.match(r.text,/Skipped layout save/);assert.match(r.text,/Skipped replay/);
+ }
+});
+test('failed studies allow independent marks but protect saved layouts',async()=>{
+ const f=failingPage('ind');const r=await f.run('add RSI then mark yesterday then save layout as London');
+ assert.deepEqual(f.calls,['ind','mark']);assert.match(r.text,/1 of 3 done/);
+});
+test('a fresh successful chart selection resumes chart actions after failure',async()=>{
+ const f=failingPage('charts');const r=await f.run('compare gold 15m and silver 1h then add RSI then open gold 5m then mark yesterday then save layout as London');
+ assert.deepEqual(f.calls,['charts','chart','mark','layout']);assert.match(r.text,/3 of 5 done/);
+});
+test('unknown setup steps prevent partial grid or layout changes',async()=>{
+ for(const q of ['compare gold 15m and silver 1h then add mystery then mark yesterday','add RSI then add mystery then save layout as London']){
+  const f=simulatedCharts();const r=await f.run(q);assert.equal(r.ok,false,q);assert.match(r.text,/mystery/);assert.deepEqual(f.actions,[]);
+ }
+});
+test('respectively pairs two ordered lists and rejects unequal lists',async()=>{
+ const f=simulatedCharts();await f.run('compare gold, silver and EURUSD on 15m, 1h and 4h respectively');
+ assert.deepEqual(f.actions[0].list.map(t=>t.k+t.tf),['xau15m','xag1h','eurusd4h']);
+ assert.equal((await f.run('compare gold and silver on 15m, 1h and 4h respectively')).ok,false);
+ assert.equal(f.actions.length,1);
+});
+test('uneven groups keep extra timeframes attached to their own markets',async()=>{
+ const f=simulatedCharts();await f.run('compare gold on 5m and 15m vs silver on 1h and 4h');
+ assert.deepEqual(f.actions[0].list.map(t=>t.k+t.tf),['xau5m','xau15m','xag1h','xag4h']);
+});
+test('spelled intervals work in mixed panel comparisons',async()=>{
+ const f=simulatedCharts();await f.run('compare gold 15 minutes and silver 1 hour');
+ assert.deepEqual(f.actions[0].list.map(t=>t.k+t.tf),['xau15m','xag1h']);
+});
+test('implicit grids cannot silently discard panels',async()=>{
+ for(const q of ['gold on 1m, 5m, 15m, 30m and 1h','compare gold on 1m, 5m, 15m, 30m and 1h']){
+  const f=simulatedCharts();assert.match((await f.run(q)).text,/four charts/);assert.equal(f.actions.length,0);
+ }
+});
+test('unresolved comparison targets block dependent edits even if no interval is supported',async()=>{
+ for(const q of ['compare gold and unknown on 1h','compare gold 2h and silver 6h','compare gold 15m and silver','compare gold, silver and EURUSD both on 1h']){
+  const f=simulatedCharts();assert.equal((await f.run(q+' then add RSI')).ok,false,q);assert.equal(f.actions.length,0);
+ }
+});
+function undoPage(){
+ const f={mem:{},alerts:[],chart:'start'};
+ const env={load:()=>structuredClone(f.mem),alerts:()=>structuredClone(f.alerts),save:m=>{f.mem=m},saveAlerts:a=>{f.alerts=a},
+ now:Date.now,onDesk:()=>true,snap:()=>f.chart,desk:s=>{f.chart=s.do;return 'OK'},undesk:v=>{f.chart=v}};
+ return Object.assign(f,{env,run:q=>T.run(T.plan(q),env)});
+}
+test('chart undo never rewrites unrelated notes or price alerts',async()=>{
+ const f=undoPage();await f.run('add RSI');f.mem.notes=['later'];f.alerts=[{id:7}];
+ assert.ok((await f.run('undo')).ok);assert.equal(f.chart,'start');assert.deepEqual(f.mem.notes,['later']);assert.equal(f.alerts[0].id,7);
+});
+test('newer manual chart edits protect the entire mixed task from stale undo',async()=>{
+ const f=undoPage();await f.run('add RSI then remind me in 10 minutes to look');f.chart='manual';
+ assert.equal((await f.run('undo')).ok,false);assert.equal(f.chart,'manual');assert.equal(f.mem.reminders.length,1);
+});
+test('later changes to saved reminders are preserved across stale undo',async()=>{
+ const f=undoPage();await f.run('remind me in 10 minutes to look');f.mem.reminders.push({text:'new'});
+ assert.equal((await f.run('undo')).ok,false);assert.equal(f.mem.reminders.length,2);
+});
+test('separate active pages have independent repeat and undo histories',async()=>{
+ const a=undoPage(),b=undoPage();await a.run('add RSI');await b.run('mark yesterday');
+ await a.run('again');assert.equal(a.chart,'ind');await b.run('undo');await a.run('undo');assert.equal(a.chart,'start');assert.equal(b.chart,'start');
+});
+test('a silent restore failure is reported and undo can be retried',async()=>{
+ const f=undoPage();await f.run('add RSI');const restore=f.env.undesk;f.env.undesk=()=>{};
+ assert.equal((await f.run('undo')).ok,false);f.env.undesk=restore;assert.ok((await f.run('undo')).ok);assert.equal(f.chart,'start');
+});
+test('snapshot loss after a chart action returns a warning instead of aborting the reply',async()=>{
+ const f=undoPage();f.env.snap=()=>{if(f.chart!=='start')throw Error();return f.chart};
+ const r=await f.run('add RSI');assert.equal(r.ok,false);assert.match(r.text,/undo is unavailable/);
+});
+test('select a named market and interval before applying a bundle of studies',async()=>{
+ const f=simulatedCharts();await f.run('add EMA 50 and 200 to gold 15m then mark yesterday');
+ assert.deepEqual(f.actions.map(a=>a.do),['charts','ind','mark']);
+ assert.deepEqual(f.actions[0].list,[{k:'xau',tf:'15m'}]);assert.deepEqual(f.actions[1].list.map(a=>a.n),[50,200]);
+});
+test('targeted removal selects the requested chart before removing the study',async()=>{
+ const f=simulatedCharts();await f.run('remove RSI 14 from silver');
+ assert.deepEqual(f.actions[0].list,[{k:'xag',tf:null}]);assert.equal(f.actions[1].do,'unind');assert.equal(f.actions[1].list[0].n,14);
+});
+test('an interval-only study request keeps the current instrument',async()=>{
+ const f=simulatedCharts();await f.run('add RSI on 4h');
+ assert.deepEqual(f.actions[0].list,[{k:null,tf:'4h'}]);assert.equal(f.actions[1].do,'ind');
+});
+test('slash period ladders work on either side of a study',async()=>{
+ for(const q of ['add 20/50/200 EMA','add EMA 20/50/200']){
+  const f=simulatedCharts();await f.run(q);assert.deepEqual(f.actions[0].list.map(x=>x.n),[20,50,200]);
+ }
+});
+test('exact duplicates collapse without dropping different lengths',async()=>{
+ const f=simulatedCharts();await f.run('add EMA 20 and EMA 20 and EMA 50');
+ assert.deepEqual(f.actions[0].list.map(x=>x.n),[20,50]);
+});
+test('zero period blocks the entire setup before chart mutation',async()=>{
+ const f=simulatedCharts();const r=await f.run('mark yesterday then add RSI 0 then save layout as NY');
+ assert.match(r.text,/positive/);assert.deepEqual(f.actions,[]);
+});
+test('unresolved indicator destinations never fall back to the active panel',async()=>{
+ for(const q of ['add RSI to gold 2h','add RSI to gold and silver','remove RSI from unknown']){
+  const f=simulatedCharts();const r=await f.run('mark yesterday then '+q);assert.equal(r.ok,false);assert.deepEqual(f.actions,[]);
+ }
+});
+test('price ladders switch chart once and retain decimal precision',async()=>{
+ const f=simulatedCharts();await f.run('draw levels at 1.0234, 1.0350 and 1.0450 on EURUSD 15m then add RSI');
+ assert.deepEqual(f.actions.map(x=>x.do),['charts','level','level','level','ind']);
+ assert.deepEqual(f.actions[0].list,[{k:'eurusd',tf:'15m'}]);
+ assert.deepEqual(f.actions.slice(1,4).map(x=>x.price),[1.0234,1.035,1.045]);
+});
+test('equivalent level prices are drawn only once',async()=>{
+ const f=simulatedCharts();await f.run('draw lines at $3,600 and 3.6k and 3650');
+ assert.deepEqual(f.actions.map(x=>x.price),[3600,3650]);
+});
+test('single lines and period marks honor explicit chart intervals',async()=>{
+ for(const q of ['draw a line on gold 1h at 3600','mark yesterday on gold 1h']){
+  const f=simulatedCharts();await f.run(q);assert.deepEqual(f.actions[0].list,[{k:'xau',tf:'1h'}]);
+ }
+});
+test('bad annotation targets never change an unrelated market',async()=>{
+ for(const q of ['mark yesterday on unknown','draw a line at 3600 on gold 2h','draw levels at 300 and 400 on gold and silver']){
+  const f=simulatedCharts();assert.equal((await f.run(q+' then add RSI')).ok,false);assert.equal(f.actions.length,0);
+ }
+});
+test('invalid or zero prices stop the entire ladder before edits',async()=>{
+ for(const q of ['draw levels at 3500 and bad','draw a line at 0','draw levels at 100 and 0']){
+  const f=simulatedCharts();assert.equal((await f.run('add RSI then '+q)).ok,false);assert.equal(f.actions.length,0);
+ }
+});
+test('oversized expanded tasks never execute a truncated ladder',async()=>{
+ const f=simulatedCharts();const r=await f.run('draw levels at '+Array.from({length:16},(_,i)=>i+1).join(', ')+' then save layout as London');
+ assert.match(r.text,/16 steps/);assert.deepEqual(f.actions,[]);
+});
+test('single levels retain decimal comma and thousands parsing',()=>{
+ assert.equal(T.plan('draw a line at 3,5')[0].price,3.5);
+ assert.equal(T.plan('draw a line at 3,600')[0].price,3600);
+});
+test('chart preview shows the expanded setup without touching the desk or repeat history',async()=>{
+ const f=undoPage();await f.run('mark yesterday');
+ const r=await f.run('preview chart setup: compare gold and silver each on 15m and 1h then add RSI 14 then save layout as Morning');
+ assert.match(r.text,/Gold 15m.*Gold 1h.*Silver 15m.*Silver 1h/);assert.match(r.text,/2\. Add RSI 14\n3\. Save layout Morning/);
+ assert.equal(f.chart,'mark');await f.run('again');assert.equal(f.chart,'mark');
+});
+test('review retrieves the same pending steps only on their original page',async()=>{
+ const a=simulatedCharts(),b=simulatedCharts();const r=await a.run('preview chart setup: draw levels at 100 and 200 then add EMA 50');
+ assert.match(r.text,/1\. Draw level 100\n2\. Draw level 200/);
+ assert.equal((await a.run('review chart setup')).text,r.text);
+ assert.equal((await b.run('apply chart setup')).ok,false);assert.deepEqual(b.actions,[]);
+});
+test('apply executes exactly once, with the whole setup covered by undo',async()=>{
+ const f=undoPage();await f.run('preview chart setup: add RSI then mark yesterday');
+ assert.equal(f.chart,'start');assert.ok((await f.run('apply chart setup')).ok);assert.equal(f.chart,'mark');
+ assert.equal((await f.run('apply chart setup')).ok,false);await f.run('undo');assert.equal(f.chart,'start');
+});
+test('cancellation and rejected replacement discard pending setups',async()=>{
+ for(const command of ['cancel chart setup','preview chart setup: add RSI then buy gold','preview chart setup: add RSI 0','preview chart setup: remind me in 5 minutes to look']){
+  const f=simulatedCharts();await f.run('preview chart setup: remove all indicators');await f.run(command);
+  assert.equal((await f.run('apply chart setup')).ok,false);assert.deepEqual(f.actions,[]);
+ }
+});
+test('expired and changed chart previews cannot run and review does not extend the clock',async()=>{
+ for(const change of [true,false]){
+  const f=undoPage();let time=1;f.env.now=()=>time;
+  await f.run('preview chart setup: remove all indicators');time+=119999;assert.ok((await f.run('review chart setup')).ok);
+  if(change)f.chart='manual';else time++;
+  assert.equal((await f.run('apply chart setup')).ok,false);assert.equal(f.chart,change?'manual':'start');
+ }
+});
+test('excess commands never silently replace a preview with a shorter setup',async()=>{
+ const f=simulatedCharts();await f.run('preview chart setup: remove all indicators');
+ assert.equal((await f.run('preview chart setup: '+Array(11).fill('add RSI').join(' then '))).ok,false);
+ assert.equal((await f.run('apply chart setup')).ok,false);assert.deepEqual(f.actions,[]);
+});
+test('replace one preview step with a different study without editing the live chart',async()=>{
+ const f=simulatedCharts();await f.run('preview chart setup: add RSI then mark yesterday');
+ const r=await f.run('edit chart setup: replace step 1 with add EMA 20/50');
+ assert.match(r.text,/1\. Add EMA 20, EMA 50/);assert.deepEqual(f.actions,[]);
+ await f.run('apply chart setup');assert.deepEqual(f.actions.map(x=>x.do),['ind','mark']);assert.equal(f.actions[0].list[0].t,'ema');
+});
+test('insert steps before a pending save and renumber the expanded setup',async()=>{
+ const f=simulatedCharts();await f.run('preview chart setup: add RSI then save layout as NY');
+ const r=await f.run('edit chart setup: insert before step 2: draw levels at 3500 and 3550');
+ assert.match(r.text,/4\. Save layout NY/);await f.run('apply chart setup');
+ assert.deepEqual(f.actions.map(x=>x.do),['ind','level','level','layout']);
+});
+test('append a chain to a pending setup without restarting the expiration clock',async()=>{
+ const f=undoPage();let time=100;f.env.now=()=>time;
+ await f.run('preview chart setup: add RSI');time+=119999;
+ const r=await f.run('edit chart setup: append mark yesterday then save layout as NY');
+ assert.match(r.text,/3\. Save layout NY/);time++;assert.equal((await f.run('apply chart setup')).ok,false);assert.equal(f.chart,'start');
+});
+test('remove a preview step and cancel automatically when none remain',async()=>{
+ const f=simulatedCharts();await f.run('preview chart setup: add RSI then mark yesterday');
+ const r=await f.run('edit chart setup: remove step 1');assert.match(r.text,/1\. Mark/);
+ await f.run('edit chart setup: remove step 1');assert.equal((await f.run('apply chart setup')).ok,false);assert.deepEqual(f.actions,[]);
+});
+test('undo a preview edit independently from undoing an actual chart change',async()=>{
+ const f=undoPage();await f.run('mark yesterday');await f.run('preview chart setup: add RSI');
+ await f.run('edit chart setup: append remove all indicators');const r=await f.run('edit chart setup: undo');
+ assert.match(r.text,/Add RSI/);assert.doesNotMatch(r.text,/Remove all/);assert.equal(f.chart,'mark');
+ await f.run('undo');assert.equal(f.chart,'start');
+});
+test('invalid edits cannot queue non-chart actions or execute stale instructions',async()=>{
+ for(const edit of ['remove step 0','replace step 2 with add RSI','append buy gold','append add RSI 0','append remind me in 10 minutes to look','append apply chart setup']){
+  const f=simulatedCharts();await f.run('preview chart setup: mark yesterday');
+  assert.equal((await f.run('edit chart setup: '+edit)).ok,false,edit);
+  assert.equal((await f.run('apply chart setup')).ok,false);assert.deepEqual(f.actions,[]);
+ }
+});
+test('editing the first targeted level keeps subsequent levels on their original chart',async()=>{
+ const f=simulatedCharts();await f.run('preview chart setup: draw levels at 3500 and 3550 on gold 15m');
+ const r=await f.run('edit chart setup: replace step 1 with add RSI to silver 1h');
+ assert.match(r.text,/3550 on Gold 15m/);await f.run('apply chart setup');
+ assert.deepEqual(f.actions.filter(x=>x.do==='charts').map(x=>x.list[0].k),['xag','xau']);
+ assert.equal(f.actions.at(-1).price,3550);
+});
+function replayPage(){
+ const f=undoPage();f.actions=[];f.env.desk=s=>{f.actions.push(s);return 'OK';};
+ f.env.now=()=>new Date(2026,11,26,10).getTime();return f;
+}
+test('replay from a local calendar date selects market and interval first',async()=>{
+ const f=replayPage();await f.run('start replay on gold 15m from 2026-12-20 then add RSI');
+ assert.deepEqual(f.actions.map(s=>s.do),['charts','replay','ind']);assert.equal(f.actions[1].days,6);
+ assert.deepEqual(f.actions[0].list,[{k:'xau',tf:'15m'}]);
+});
+test('last weekday resolves to the previous occurrence including a full week back',async()=>{
+ const f=replayPage();await f.run('replay last Saturday on silver 1h');await f.run('start replay from last Monday');
+ assert.deepEqual(f.actions.filter(s=>s.do==='replay').map(s=>s.days),[7,5]);
+});
+test('spoken replay durations do not silently default to yesterday',async()=>{
+ const f=replayPage();await f.run('start a replay from three weeks ago');await f.run('replay five days ago');
+ assert.deepEqual(f.actions.map(s=>s.days),[21,5]);
+});
+test('invalid replay dates, conflicting starts and excessive durations block earlier edits',async()=>{
+ for(const start of ['2026-02-30','2027-01-01','yesterday and today','1000 days ago','2 hours ago','-2 days ago']){
+  const f=replayPage();const r=await f.run('add RSI then start replay from '+start);
+  assert.equal(r.ok,false,start);assert.deepEqual(f.actions,[]);
+ }
+});
+test('ambiguous replay markets and unsupported intervals cannot start a replay',async()=>{
+ for(const q of ['replay gold and silver yesterday','replay unknown today','start replay on gold 2h from yesterday']){
+  const f=replayPage();assert.equal((await f.run(q)).ok,false,q);assert.deepEqual(f.actions,[]);
+ }
+});
+test('midnight invalidates a replay preview even within two minutes',async()=>{
+ const f=replayPage();let now=new Date(2026,11,26,23,59,50).getTime();f.env.now=()=>now;
+ assert.ok((await f.run('preview chart setup: start replay from today')).ok);
+ now+=20000;assert.equal((await f.run('apply chart setup')).ok,false);assert.deepEqual(f.actions,[]);
+});
+test('copy a routine as an independent variant',async()=>{
+ const f=undoPage();await f.run('save routine london: add RSI');
+ assert.ok((await f.run('copy routine london as afternoon')).ok);
+ await f.run('replace routine afternoon: mark yesterday');
+ assert.deepEqual(f.mem.routines,{london:'add RSI',afternoon:'mark yesterday'});
+});
+test('rename a routine without overwriting another, with undo',async()=>{
+ const f=undoPage();await f.run('save routine london: add RSI');await f.run('save routine other: add EMA');
+ assert.equal((await f.run('rename routine london to other')).ok,false);
+ await f.run('rename routine london to morning');assert.equal(f.mem.routines.morning,'add RSI');assert.ok(!f.mem.routines.london);
+ await f.run('undo');assert.equal(f.mem.routines.london,'add RSI');
+});
+test('reusing a name requires explicit replacement',async()=>{
+ const f=undoPage();await f.run('save routine london: add RSI');
+ assert.equal((await f.run('save routine london: mark yesterday')).ok,false);assert.equal(f.mem.routines.london,'add RSI');
+ assert.ok((await f.run('replace routine london: mark yesterday')).ok);assert.equal(f.mem.routines.london,'mark yesterday');
+ assert.equal((await f.run('replace routine absent: add EMA')).ok,false);
+});
+test('preview a chart routine, edit this run only, and keep the original',async()=>{
+ const f=undoPage();await f.run('save routine london: add RSI then mark yesterday');
+ const r=await f.run('preview chart setup: run london routine');assert.match(r.text,/1\. Add RSI/);assert.equal(f.chart,'start');
+ await f.run('edit chart setup: remove step 2');await f.run('apply chart setup');assert.equal(f.chart,'ind');
+ await f.run('run london routine');assert.equal(f.chart,'mark');
+});
+test('refuse oversized and forbidden saved routines and report expanded level counts',async()=>{
+ const f=undoPage();
+ for(const body of ['buy gold','undo','add RSI then buy gold',Array(11).fill('add RSI').join(' then '),'draw levels at '+Array.from({length:17},(_,i)=>i+1).join(', ')]){
+  assert.equal((await f.run('save routine bad: '+body)).ok,false,body);
+ }
+ assert.match((await f.run('save routine good: draw levels at 100 and 200 then add RSI')).text,/3 steps/);
+});
+test('a missing or outdated routine blocks dependent chart changes',async()=>{
+ const f=undoPage();f.mem.routines={old:'buy gold'};
+ for(const key of ['missing','old']){
+  const r=await f.run('run '+key+' routine then mark yesterday');assert.equal(r.ok,false);assert.equal(f.chart,'start');
+ }
+});
+test('a malformed routine definition never executes its trailing commands',async()=>{
+ for(const body of ['x'.repeat(290),'name with too many words to fit into thirty characters']){
+  const f=simulatedCharts();const r=await f.run('save routine '+body+': add EMA then add RSI then mark yesterday');
+  assert.equal(r.ok,false);assert.deepEqual(f.actions,[]);
+ }
+});
+test('reject competing navigation destinations before changing or queuing anything',async()=>{
+ const f=undoPage();f.env.canGo=()=>true;
+ assert.equal((await f.run('open journal then open settings')).go,null);
+ f.env.onDesk=()=>false;let queued=false;f.env.carry=()=>{queued=true;return true;};
+ const r=await f.run('add RSI then open journal');assert.equal(r.ok,false);assert.equal(r.go,null);assert.equal(queued,false);
+});
+test('check account access before changing the chart for a restricted destination',async()=>{
+ const f=undoPage();f.env.canGo=route=>route!=='/#users';
+ const r=await f.run('mark yesterday then open users');assert.equal(r.ok,false);assert.equal(f.chart,'start');assert.equal(r.go,null);
+});
+test('do not edit the current chart when asked to leave it first',async()=>{
+ const f=undoPage();f.env.canGo=()=>true;const r=await f.run('open journal then add RSI');
+ assert.equal(r.ok,false);assert.equal(f.chart,'start');assert.equal(r.go,null);
+});
+test('stay to inspect failed chart tasks and leave after successful edits',async()=>{
+ const f=undoPage();f.env.canGo=()=>true;const desk=f.env.desk;f.env.desk=()=>{throw Error()};
+ const r=await f.run('add RSI then open journal');assert.equal(r.go,null);assert.match(r.text,/Stayed here/);
+ f.env.desk=desk;assert.equal((await f.run('add RSI then open journal')).go,'/#journal');
+});
+test('a failed handoff cancels navigation even with a market-specific chart URL',async()=>{
+ const f=undoPage();f.env.onDesk=()=>false;f.env.chart=()=>null;f.env.carry=()=>false;
+ const r=await f.run('open gold 15m then add RSI');assert.equal(r.ok,false);assert.equal(r.go,null);assert.doesNotMatch(r.text,/Opening the/);
+});
+test('unknown markets never default to the active chart in a single-panel request',async()=>{
+ const f=undoPage();f.env.chart=()=>{f.chart='wrong';return 'OK'};
+ assert.match((await f.run('open unknown 15m then add RSI')).text,/identify/);assert.equal(f.chart,'start');
+ assert.equal(T.plan('switch to 1h')[0].do,'chart');
+});
+test('unsupported single-chart intervals stop dependent edits and list valid options',async()=>{
+ const f=undoPage();const r=await f.run('open gold 2h then add RSI');assert.equal(r.ok,false);assert.match(r.text,/1h, 4h/);assert.equal(f.chart,'start');
+});
