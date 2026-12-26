@@ -34,7 +34,7 @@ def intercept(route, member, requests):
         return route.fulfill(json={'bars':[dict(time=NOW-(500-i)*step+(12*step if "from" in parse_qs(url.query) and int(parse_qs(url.query)["from"][0])>=NOW else 0),open=a,close=b,high=max(a,b)+.1,low=min(a,b)-.1,volume=i+1)
             for i,(a,b) in enumerate(zip(closes,closes[1:]))]})
     if path == 'cdata/macro/market-news.json':
-        return route.fulfill(json={'markets':{'xau':[dict(at=NOW-12000,title='Fixture',link='https://desk.test/fixture')]}})
+        return route.fulfill(json={'markets':{'xau':[dict(at=NOW-12000,title='Fixture tariff statement',link='https://desk.test/fixture')]}})
     if path == 'cdata/macro/cache.json':
         return route.fulfill(json={'fred':{name:[['2026-01-02',v],['2026-01-03',v+0.1]] for name,v in [('DGS2',4),('ECB2Y',2),('VXVCLS',20),('VIXCLS',18)]},'cal':[dict(at=NOW-12000,country='USD',impact='High',actual='2.5%',forecast='2%',title='CPI'),*[dict(at=NOW+i,country='USD',impact='High',title='Jobs') for i in (7200,7500)]]})
     if path == 'cdata/macro/us-economy.json':
@@ -151,6 +151,11 @@ def check(browser, width, member):
     find('[data-act="event:0"]').wait_for()
     assert '0.500 pp' in find('main').inner_text()
     assert 'Cluster' in find('#eventRisk').inner_text()
+    assert 'Trade' in find('#geo').inner_text()
+    page.route('**/cdata/macro/cache.json',lambda route:route.fulfill(json={'cal':[dict(at=NOW-12000,country='USD',impact='High',actual='3.5%',forecast='2%',title='CPI')]}))
+    click('main [data-act=refresh]')
+    find('#revisionLog table').wait_for()
+    assert '3.5%' in find('#revisionLog').inner_text()
     click('[data-act="impact:0"]')
     page.get_by_text('News impact ·').wait_for()
     assert '×' in page.get_by_text('News impact ·').inner_text()
@@ -177,6 +182,9 @@ def check(browser, width, member):
     tool(0)
     find('#workspace-tools').wait_for()
     assert find('#paperSnapshot').count()==0
+    page.unroute('**/cdata/macro/cache.json')
+    click('main [data-act=refresh]')
+    find('#workspace-tools').wait_for()
     tool(11)
     find('main table').wait_for()
     assert '4.31%' in find('main').inner_text()
@@ -212,6 +220,10 @@ def check(browser, width, member):
     with page.expect_download() as png:
         click('[data-act=saveBoard]')
     assert png.value.path().read_bytes()[1:4]==b'PNG'
+    fit()
+    tool(18)
+    find('#breadth').wait_for()
+    assert 'Journal' in find('main').inner_text()
     fit()
     tool(17)
     find('#decision [name=tf]').select_option('1h')

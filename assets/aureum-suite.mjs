@@ -1,7 +1,7 @@
 import {breed,forwardResult,bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel,compareRules,portfolios,executionHeader,auditFills,portfolioRisk,dependencies} from './aureum-research.mjs'
 
 const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI',us30:'Dow 30',us2000:'Russell 2000',uk100:'FTSE 100',de40:'DAX 40',xpt:'Platinum',xcu:'Copper',xaueur:'Gold (EUR)',usb10y:'US 10Y bond',btc:'Bitcoin',eth:'Ether'}
-const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision']
+const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision','Mission Control']
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—'
@@ -377,6 +377,46 @@ function start(member){
    return [utc(e.at),eventBtn(e),esc(e.previous??'—'),esc(e.forecast??'—'),released?esc(e.actual??'—'):'Pending',diff?fmt(diff.value,3)+' '+esc(diff.unit):'—']
   }))
  }
+ async function mission(fresh,data,ranked,tf){
+   const cal=await feed('/cdata/macro/cache.json')
+   if(!fresh())return
+   schedule=cleanCal(cal)
+   const next=upcoming()[0],last=schedule.filter(e=>important(e)&&e.at<Date.now()/1000).at(-1)
+   const unavailable=state.watch.filter(s=>!ranked.some(r=>r.sym===s))
+   const cards=ranked.map(r=>`<section><div class="row">${marketBtn(r.sym)}<strong>${signed(r.change)}</strong></div>
+    <p>${fmt(r.last.close,5)} · ${r.regime} · RSI ${fmt(r.rsi,1)}</p>${plot(data[r.sym].slice(-50).map(t=>t.close))}
+    <small>${recent(data[r.sym],tf)}</small></section>`).join('')
+   main.innerHTML=`<div class="row"><h1 class="grow">Mission Control</h1>${button('refresh','Refresh') }${button('page:1','Edit watchlist')}</div>
+    <p>${tf} · last closed bars · checked ${utc(Date.now()/1000)} UTC. Refresh to update prices.</p>
+    <div id="sessions"></div><small>Indicative weekday sessions without holiday adjustments.</small>
+    <section><h2>Release watch</h2>${next?`${eventBtn(next)} <strong data-at="${next.at}"></strong>`:'<p>No upcoming high-impact event available.</p>'}
+    ${last?`<p>Previous · ${utc(last.at)} UTC ${eventBtn(last)}</p>`:''}</section>
+    ${unavailable.length?`<p class="notice">No usable bars for ${unavailable.map(s=>esc(markets[s])).join(', ')}. Refresh or try another interval in Radar.</p>`:''}
+    <div class="grid">${cards}</div>${breadth(ranked,data,tf,state.watch)}
+    ${snapshot||`<section><p>Use paper statements and open positions to monitor account risk here.</p>${button('page:10','Paper accounts')}</section>`}
+    ${ledger.length?`<section><h2>Journal · latest five closes</h2>${table(['UTC','Symbol','Net','Plan'],ledger.slice(-5).reverse().map(t=>[esc(t.utc),esc(t.symbol),signed(t.r,'R'),esc(t.rule)]))}</section>`:''}`
+   clock()
+ }
+ function geopolitics(items){
+   const topics=[['Trade',/tariff|export ban|trade war|sanction|trade deal/i],['Conflict',/ceasefire|military|missile|invasion|conflict|airstrike|blockade|\bwar\b/i],['Diplomacy',/summit|peace talks|diploma|treaty|negotiation/i],['Politics',/election|referendum|government shutdown|coalition/i]]
+   const events=items.map(n=>[n,topics.find(([,re])=>re.test(n.title))?.[0]]).filter(([,category])=>category)
+   return `<section id="geo"><h2>Geopolitical timeline</h2><p>Keyword matches in the past 36 hours of desk headlines. Times are publication times. Check each source for context.</p>
+   ${events.length?events.map(([n,category])=>`<a class="headline" href="${esc(n.link)}" target="_blank" rel="noopener noreferrer"><small>${utc(n.when)} UTC · ${category}</small><b>${esc(n.title)} ↗</b></a>`).join(''):'<p>No matching headlines available.</p>'}</section>`
+ }
+ const initialReleases=new Map()
+ function revisions(events){
+   const changes=[]
+   for(const e of events){
+     if(e.actual==null||!String(e.actual).trim())continue
+     const key=JSON.stringify([e.country,e.title,e.at])
+     const current=String(e.actual).trim()
+     if(!initialReleases.has(key))initialReleases.set(key,current)
+     else if(initialReleases.get(key)!==current)changes.push([utc(e.at),esc(e.title),esc(initialReleases.get(key)),esc(current)])
+   }
+   return `<section id="revisionLog"><h2>Release revisions</h2><p>Actual values compared with the first reading observed in Pulse in this tab. Includes formatting changes and feed corrections. Earlier revisions are unknown.</p>
+    ${changes.length?table(['Release UTC','Event','First seen','Current'],changes):'<p>No changes observed. Refresh after the next update.</p>'}</section>`
+ }
+
  async function pulse(fresh){
    const [cal,news]=await Promise.all([feed('/cdata/macro/cache.json'),feed('/cdata/macro/market-news.json')])
    if(!fresh())return
@@ -399,7 +439,7 @@ function start(member){
     <section><h2>High-impact events</h2>${next.length?eventList(next):'<p>'+(Array.isArray(cal?.cal)?'No upcoming releases in the current window.':'Calendar unavailable.')+'</p>'}</section>
     ${eventRisk(now)}<section><h2>Recent surprises</h2><p>Only matching units are compared. Percentage differences are percentage points. Figures reflect the current feed, including revisions.</p>${releaseTable(past)}</section>
     <section><h2>Headlines · past 36 hours</h2>${recent.map(n=>`<a class="headline" href="${esc(n.link)}" target="_blank" rel="noopener noreferrer"><small>${utc(n.when)} UTC · ${esc(n.src||'Source')}</small><b>${esc(n.title)} ↗</b></a>`).join('')||'<p>'+(news?.markets?'No recent headlines.':'News unavailable.')+'</p>'}</section>
-    <section><h2>Central bank events</h2>${releaseTable(banks)}</section><section><h2>Inflation releases</h2><p>Compare only matching periods and definitions.</p>${releaseTable(inflation)}</section>${calendarExplanation()}`
+    ${geopolitics(recent)}${revisions(schedule)}<section><h2>Central bank events</h2>${releaseTable(banks)}</section><section><h2>Inflation releases</h2><p>Compare only matching periods and definitions.</p>${releaseTable(inflation)}</section>${calendarExplanation()}`
    explain();newsButtons(recent)
  }
  async function warRoom(e){
@@ -1374,7 +1414,7 @@ function start(member){
    select.onchange()
  }
  function newsButtons(headlines){
-  main.querySelectorAll('.headline').forEach((link,i)=>{
+  main.querySelectorAll('.headline:not(#geo .headline)').forEach((link,i)=>{
    const n=headlines[i]
    const div=document.createElement('div')
    div.innerHTML=button('impact:'+i,'Price reaction')
@@ -1778,7 +1818,7 @@ function start(member){
   if(page===11){await macro(fresh);return}
   if(page===10){funds();return}
   if(page===9){await pulse(fresh);return}
-  if(page===0||page===1||page===3){
+  if(page===0||page===1||page===3||page===18){
    const watch=state.watch
    const data={}
    for(let i=0;i<watch.length;i+=3){
@@ -1787,6 +1827,7 @@ function start(member){
    }
    const ranked=watch.map(sym=>({sym,...measure(data[sym])})).filter(x=>x.last)
    ranked.sort((a,b)=>Math.abs(b[state.rank])-Math.abs(a[state.rank]))
+   if(page===18){await mission(fresh,data,ranked,tf);return}
    if(page===3){
     const names=ranked.map(r=>r.sym)
     main.innerHTML=`<h1>Relationships</h1><p>${tf} · Pearson correlation of matched, consecutive log returns. Minimum 20 pairs. Hover over a cell for its sample size.</p><section>${table(['Instrument',...names.map(s=>markets[s])],names.map(s=>[marketBtn(s),...names.map(y=>{
