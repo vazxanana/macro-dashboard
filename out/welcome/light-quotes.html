@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8">
 <script id="mx-net">(function(){var F=window.fetch;if(!F||!window.AbortController)return;window.fetch=function(u,o){var own=false;try{if(typeof u==="string"&&!(o&&(o.signal||o.body||(o.method&&o.method!=="GET")))){var a=new URL(u,location.href);own=a.origin===location.origin&&/^\/(cdata\/|md\/bars$|api\/(me|status|profile|notify)$)/.test(a.pathname)}}catch(e){}if(!own)return F.apply(this,arguments);var c=new AbortController(),stop=function(){c.abort()},t=setTimeout(stop,3e4);return F.call(window,u,Object.assign({},o,{signal:c.signal})).then(function(r){clearTimeout(t);setTimeout(stop,9e4);return r},function(e){clearTimeout(t);throw e})}})()</script><meta name="viewport" content="width=device-width,initial-scale=1"><style>body,html{height:100%;margin:0;background:#fbfaf8}a{font:12px sans-serif;color:#8994aa;text-decoration:none}</style><!-- app tags: scripts/pwa.mjs -->
-<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=b40606d5c6">
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=1422a474e3">
 <script src="/assets/mx-header-refinement.js?v=3da35887db" defer></script>
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#121315">
