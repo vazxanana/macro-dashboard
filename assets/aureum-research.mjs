@@ -325,3 +325,51 @@ export function stability(c,p){
   return {target,stop,n:rows.length,...drawdowns(rows,p.risk)}
  }))
 }
+
+export const fundsHeader='utc,account,broker,id,currency,fx,type,amount,commission,swap,balance'
+export function statement(text,base){
+ const lines=text.trim().split(/\r?\n/)
+ if(!/^[A-Z]{3}$/.test(base)||lines.shift()?.trim()!==fundsHeader||!lines.length||lines.length>5000)throw Error('Use the exact headings and 1–5,000 records with a three-letter reporting currency.')
+ const seen=new Set(),accounts=new Map(),brokers=new Map(),entries=[],path=[0]
+ let trading=0,capital=0,inflow=0,outflow=0,commission=0,swap=0
+ for(const [i,line] of lines.entries()){
+  const a=line.split(',').map(s=>s.trim())
+  const [utc,account,broker,id,currency,rate,type,amt,fee,carry,close]=a
+  const fail=t=>{throw Error('Line '+(i+2)+' · '+t)}
+  if(a.length!==11||![account,broker,id].every(s=>/^[a-zA-Z0-9][\w .-]{0,39}$/.test(s))||!/^[A-Z]{3}$/.test(currency))fail('Use alphanumeric aliases and a three-letter currency.')
+  if(!/^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(utc)||!Number.isFinite(Date.parse(utc))||new Date(utc).toISOString().slice(0,16)!==utc.slice(0,16)||i&&utc<entries.at(-1).utc)fail('Use chronological UTC timestamps.')
+  if(![rate,amt,fee,carry,close].every(x=>/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(x)&&Math.abs(+x)<=1e12)||+rate<=0||currency===base&&+rate!==1||+fee<0)fail('Check numeric fields. FX must be positive and 1 for the reporting currency.')
+  if(!['opening','deposit','withdrawal','trade'].includes(type)||type!=='trade'&&(+fee||+carry||+amt<0))fail('Enter positive funding amounts, zero funding costs and signed gross trade P&L.')
+  const ref=account+'#'+id
+  if(seen.has(ref))fail('Duplicate transaction ID for '+account)
+  seen.add(ref)
+  const acct=accounts.get(account)||{account,broker,currency,close:0,net:0,mismatch:0}
+  if(acct.broker!==broker||acct.currency!==currency)fail('An alias cannot change broker or currency.')
+  if(accounts.has(account)===(type==='opening'))fail('Start each account with exactly one opening row.')
+  const trade=type==='trade',value=type==='withdrawal'?-Number(amt):Number(amt),net=value-fee+Number(carry)
+  const diff=Number(close)-(acct.close+net),converted=net*rate
+  if(Math.abs(diff)>.005)acct.mismatch++
+  Object.assign(acct,{utc,close:+close,fx:+rate})
+  accounts.set(account,acct)
+  const br=brokers.get(broker)||{broker,n:0,gross:0,fees:0,swap:0,net:0}
+  if(trade){
+    trading+=converted;acct.net+=converted
+    br.n++;br.gross+=value*rate;br.fees+=fee*rate;br.swap+=carry*rate;br.net+=converted
+    commission+=fee*rate;swap+=carry*rate
+  }else{
+    capital+=converted
+    if(type==='withdrawal')outflow-=converted
+    if(type==='deposit')inflow+=converted
+  }
+  brokers.set(broker,br)
+  path.push(trading)
+  entries.push({utc,account,broker,id,currency,type,value,fee:+fee,carry:+carry,rate:+rate,close:+close,diff,converted})
+ }
+ const totals=[...accounts.values()]
+ const balance=totals.reduce((n,a)=>n+a.close*a.fx,0)
+ return {accounts:totals,brokers:[...brokers.values()],balance,entries,path,trading,capital,inflow,outflow,commission,swap,base}
+}
+export function recordsCSV(report){
+ const fields=['utc','account','broker','id','currency','type','value','fee','carry','rate','close','diff','converted']
+ return [fields.slice(0,-1).join(',')+',converted_'+report.base,...report.entries.map(row=>fields.map(key=>row[key]).join(','))].join('\r\n')
+}

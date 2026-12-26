@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 110 of 302 tracked capabilities.
+Completed 119 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -259,15 +259,15 @@ Completed 110 of 302 tracked capabilities.
 - [x] Recovery calculator
 - [ ] Trade dependency
 - [x] Tail risk
-- [ ] Account aggregation
-- [ ] Broker comparison
-- [ ] Withdrawal tracker
-- [ ] Capital milestones
-- [ ] Base currency conversion
-- [ ] Fee breakdown
-- [ ] Reconciliation
-- [ ] Tax records export
-- [ ] Funding history
+- [x] Account aggregation
+- [x] Broker comparison
+- [x] Withdrawal tracker
+- [x] Capital milestones
+- [x] Base currency conversion
+- [x] Fee breakdown
+- [x] Reconciliation
+- [x] Tax records export
+- [x] Funding history
 - [ ] Account health
 
 ## Saturn and learning
@@ -354,3 +354,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Workspace settings apply inside the private command centre. Tab order, custom opening shortcut, pinned dock, history, snapshots, focus timer, screen shield, guided tour, scheduled looks and accessibility controls were exercised at 390 and 1440 px. The shield is visual only. The opening shortcut is selectable from three bindings.
 - Pulse uses the desk calendar, headlines and permitted Obsidian paper positions. Browser tests on desktop and mobile used local fixtures, including a known 60-minute return, missing candles, headline link validation, correlation warnings and aligned FX baskets. Central bank and inflation views cover the calendar window only.
 - Extended journal supports optional recorded mood, confidence, MAE, MFE and delay. FOMO is self-reported. Rapid exceptions after losses, win calibration and adherence by daily sequence are review indicators only. Guardian limits and cooldowns are retrospective flags on submitted closes. No execution controls. Stability reuses the first half of the data.
+- Accounts aggregates imported paper transactions only. FX is member supplied and cash balances exclude open positions. The CSV is a record export for bookkeeping, with no tax calculation. Tested with two currencies, withdrawals, fees, duplicate IDs and mismatched cash.

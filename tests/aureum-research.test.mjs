@@ -95,3 +95,17 @@ test('self-report parsing validates limits, confidence and sign',()=>{
  assert.throws(()=>reviewLedger(head+'90,-1,1,0'))
  assert.equal(behaviour(reviewLedger(head+'60,1,1,0'),1).calibration,60)
 })
+import {fundsHeader,statement,recordsCSV} from '../assets/aureum-research.mjs'
+test('paper records isolate trading from withdrawals, flag mismatches and reject duplicate identifiers',()=>{
+ const open=fundsHeader+'\n2026-01-01T15:00Z,A,Test,1,GBP,1.3,opening,100,0,0,100'
+ const trade='\n2026-01-01T16:00Z,A,Test,2,GBP,1.2,trade,20,5,-1,114'
+ const withdraw='\n2026-01-01T16:00Z,A,Test,3,GBP,1.2,withdrawal,10,0,0,105'
+ const r=statement(open+trade+withdraw,'USD')
+ assert.equal(r.outflow,12)
+ assert.equal(r.trading,16.8)
+ assert.equal(r.accounts[0].mismatch,1)
+ assert.equal(recordsCSV(r).split('\n').length,4)
+ assert.throws(()=>statement(open+trade+trade,'USD'),/Duplicate/)
+ assert.throws(()=>statement(open.replace('Test','=x'),'USD'))
+ assert.throws(()=>statement(open,'GBP'))
+})

@@ -1,7 +1,7 @@
-import {bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength} from './aureum-research.mjs'
+import {bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV} from './aureum-research.mjs'
 
 const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI'}
-const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse']
+const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts']
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—'
@@ -394,6 +394,65 @@ function start(member){
     <div class="tilegrid">${fx.map(r=>`<article class="${r.v>0?'pos':'neg'}"><small>${r.name}</small><b>${signed(r.v)}</b></article>`).join('')}</div>`:'<p>Insufficient aligned FX history.</p>')
  }
 
+ const exampleFunds=fundsHeader+'\n'+[
+  '2026-01-01T00:00Z,Paper1,Atlas,1,USD,1,opening,10000,0,0,10000',
+  '2026-01-01T00:00Z,Paper2,Lumen,1,EUR,1.10,opening,5000,0,0,5000',
+  '2026-01-02T12:30Z,Paper1,Atlas,2,USD,1,trade,120,4,-1,10115',
+  '2026-01-02T12:35Z,Paper2,Lumen,2,EUR,1.10,trade,-50,3,1,4948',
+  '2026-01-03T11:00Z,Paper1,Atlas,3,USD,1,withdrawal,100,0,0,10015',
+  '2026-01-04T11:00Z,Paper2,Lumen,3,EUR,1.10,deposit,250,0,0,5198'].join('\n')
+ let fundText='',reportBase='USD',milestone=20000
+ function downloadFile(name,type,body){
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(new Blob([body],{type}))
+   a.download=name
+   a.click()
+   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ }
+ function funds(){
+   main.innerHTML=`<h1>Paper accounts</h1><p>Local statement analysis · no broker connection. Use aliases only. Closing the browser tab or refreshing clears your records.</p>
+   <section><h2>Import a statement</h2>
+   <details><summary>Format and conversion rules</summary><pre>${fundsHeader}</pre>
+   <p>Sort by UTC. First row for each alias must be opening. Then use deposit or withdrawal with a positive amount, or trade with signed gross P&amp;L, nonnegative commission and signed swap. Balance is the observed closing cash balance after that transaction. Use zero costs for funding. Each account needs unique transaction IDs.</p>
+   <p>Enter FX as units of the reporting currency per source currency unit for each transaction, including 1 when identical. When changing reporting currency you must also replace the FX rates. Entries are never sent to the server.</p></details>
+   <textarea id="funds" aria-label="Paper statement CSV" placeholder="${fundsHeader}">${esc(fundText)}</textarea>
+   <div class="row">${button('demoFunds','Load sample')}${button('clearFunds','Clear')}</div>
+   ${form('reportFunds',`<label>Reporting currency<input name="base" required maxlength="3" pattern="[A-Z]{3}" value="${esc(reportBase)}"></label>`+number('goal','Capital target',milestone,1,1e12,.01),'Build report')}
+   </section><div id="accounts"></div>`
+   const t=$('#funds'),out=$('#accounts')
+   const reset=()=>{fundText=t.value;out.replaceChildren()}
+   t.oninput=reset
+   $('[data-act=demoFunds]').onclick=()=>{
+    if(t.value.trim()&&!confirm('Replace the pasted statement with sample data?'))return
+    t.value=exampleFunds;reportBase='USD';$('#reportFunds [name=base]').value='USD';reset();$('#reportFunds').requestSubmit()
+   }
+   $('[data-act=clearFunds]').onclick=()=>{t.value='';reset()}
+   $('#reportFunds').oninput=reset
+   $('#reportFunds').onsubmit=e=>{
+    e.preventDefault()
+    const v=new FormData(e.target)
+    milestone=Number(v.get('goal'));reportBase=v.get('base')
+    try{
+     const r=statement(t.value,reportBase)
+     const errors=r.entries.filter(x=>Math.abs(x.diff)>.005)
+     const flows=r.entries.filter(x=>x.type!=='trade')
+     out.innerHTML=`<section><div class="row"><h2 class="grow">${r.base} · ${r.accounts.length} accounts</h2>${button('downloadFunds','Export records')}</div>
+       <p>${t.value===exampleFunds?'Sample • ':''}${r.entries[0].utc} to ${r.entries.at(-1).utc} · values use your supplied rates. No open trade equity is included.</p>
+       ${errors.length?'<p class="notice">Check '+errors.length+' balance discrepancies below before using this report.</p>':''}
+       ${metrics([['Closing cash',fmt(r.balance)],['Trading net',signed(r.trading,'')],['Deposits',fmt(r.inflow)],['Withdrawals',fmt(r.outflow)],['Commission',fmt(r.commission)],['Swap',signed(r.swap,'')],['Target reached',pct(r.balance/milestone*100)],['Remaining',fmt(Math.max(0,milestone-r.balance))]])}
+       <h3>Trading P&amp;L excluding deposits and withdrawals</h3>${plot(r.path)}
+       <p>Balances use the last supplied rate per account. Flows use rates at transaction time. FX movement and any balance discrepancies can make these differ.</p></section>
+       <section><h2>Accounts</h2>${table(['Alias','Last UTC','Source cash','Rate','Converted','Mismatches'],r.accounts.map(x=>[esc(x.account),x.utc,fmt(x.close)+' '+x.currency,fmt(x.fx,5),fmt(x.close*x.fx),x.mismatch]))}</section>
+       <section><h2>Broker comparison</h2>${table(['Broker','Trades','Gross','Commission','Swap','Net','Cost / trade'],r.brokers.map(x=>[esc(x.broker),x.n,signed(x.gross,''),fmt(x.fees),signed(x.swap,''),signed(x.net,''),x.n?fmt((x.fees-x.swap)/x.n):'—']))}</section>
+       <section><h2>Funding history</h2>${table(['UTC','Alias','Type','Source','Converted'],flows.map(x=>[x.utc,esc(x.account),x.type,fmt(x.value)+' '+x.currency,signed(x.converted,'')]))}</section>
+       <section><h2>Reconciliation</h2><p>Checks closing balances against prior cash plus the signed transaction and costs. Flags differences over 0.005 source currency units. Cannot detect an omitted transaction that leaves no balance difference.</p>
+       ${errors.length?table(['Alias','ID','UTC','Difference'],errors.map(x=>[esc(x.account),esc(x.id),x.utc,fmt(x.diff,4)+' '+x.currency])):'<p>All entered balances match.</p>'}
+       <p>CSV exports are bookkeeping records only. No tax liability is calculated.</p></section>`
+     $('[data-act=downloadFunds]').onclick=()=>downloadFile('paper-records-'+r.base+'.csv','text/csv',recordsCSV(r))
+    }catch(error){out.textContent=error.message}
+   }
+ }
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -401,6 +460,7 @@ function start(member){
   const fresh=()=>token===revision&&dlg.open
   const k=state.symbol,tf=state.tf
   main.innerHTML='<h1>'+tabs[page]+'</h1><p role="status">Reading closed candles…</p><div class="loading"></div><div class="loading"></div>'
+  if(page===10){funds();return}
   if(page===9){await pulse(fresh);return}
   if(page===0||page===1||page===3){
    const watch=state.watch
