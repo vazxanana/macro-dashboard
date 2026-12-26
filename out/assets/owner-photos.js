@@ -4,6 +4,7 @@
   if (!list) return;
   const endpoint = window.MS_API + 'profile';
   const dialog = document.createElement('dialog');
+  dialog.className = 'owner-photo-dialog';
   dialog.setAttribute('aria-labelledby','photo-title');
   dialog.style.cssText = 'width:min(390px,92vw);margin:auto;padding:24px;border-radius:24px;border:1px solid var(--dg-edge,#8886);background:var(--au-solid,#161920);color:var(--au-ink,#fff);box-shadow:0 22px 90px #0007;text-align:center';
   dialog.innerHTML = '<h2 id="photo-title" style="font-size:20px;margin:0 0 16px"></h2><img hidden alt="Profile photo" width="140" height="140" style="object-fit:cover;border-radius:50%;border:2px solid var(--dg-gold,#c59e60)"><p role="status" style="margin:12px 0"></p><input type="file" hidden accept="image/png,image/jpeg,image/webp"><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button type="button" class="ct-btn ghost">Cancel</button><button type="button" class="ct-btn ghost">Choose photo</button><button type="button" class="ct-btn">Save photo</button></div>';
@@ -40,6 +41,7 @@
       const data = await request(target);
       if (id !== revision) return;
       preview(data.photo);
+      remember(target, data.photo);
       status.textContent = data.photo ? 'Current photo' : 'No profile photo yet';
       controls(false);
     } catch (err) { if (id === revision) status.textContent = err.message; }
@@ -77,14 +79,72 @@
       await request(key,draft);
       const stored = await request(key);
       if (stored.photo !== draft) throw new Error('Could not verify the saved photo. Reopen to check.');
+      remember(key, stored.photo);
       status.textContent = 'Photo saved for ' + key;
       cancel.textContent = 'Done'; draft = null;
     } catch (e) { status.textContent = e.message; }
     finally { busy = false; controls(false); }
   };
-  function render() {
+  // Only request visible portraits. Avoid retaining profile images in browser storage.
+  const heading = document.querySelector('#v-users .v-head .ms-note');
+  if (heading) heading.textContent = 'Manage accounts and access. Changes apply immediately on every device.';
+  const cache = new Map(), pending = new Set(), queue = [];
+  let active = 0;
+  function paint(row, photo) {
+    const avatar = row.querySelector('.u-av');
+    if (!avatar) return;
+    avatar.querySelector('img')?.remove();
+    if (!photo || !/^data:image\/(jpeg|png);base64,/.test(photo)) return;
+    const image = new Image();
+    image.alt = '';
+    image.className = 'u-portrait';
+    image.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover';
+    avatar.style.position = 'relative';
+    image.onerror = () => image.remove();
+    image.src = photo;
+    avatar.append(image);
+  }
+  function remember(target, photo) {
+    cache.set(target,{photo, at:Date.now()});
     for (const row of list.querySelectorAll('tr[data-u]:not(.u-off)')) {
-      if (row.dataset.u === 'owner' || row.querySelector('.owner-photo')) continue;
+      if (row.dataset.u === target) paint(row,photo);
+    }
+  }
+  function drain() {
+    while (active < 3 && queue.length) {
+      const row = queue.shift(), target = row.dataset.u;
+      if (!row.isConnected || !row.offsetWidth || pending.has(target)) continue;
+      const old = cache.get(target);
+      if (old && Date.now() - old.at < 120000) continue;
+      pending.add(target);
+      active++;
+      request(target).then(data => {
+        if (cache.get(target) === old) remember(target,data.photo);
+      }).catch(() => { /* Initials stay visible if the photo cannot load. */ })
+        .finally(() => { active--; pending.delete(target); drain(); });
+    }
+  }
+  const visible = new IntersectionObserver(entries => {
+    for (const item of entries) if (item.isIntersecting) queue.push(item.target);
+    drain();
+  },{rootMargin:'100px 0px'});
+  const tools = document.querySelector('#ms-u-acc-card .u-tools');
+  if (tools) {
+    const columns = document.createElement('div');
+    columns.className = 'u-columns';
+    columns.hidden = true;
+    columns.setAttribute('aria-hidden','true');
+    columns.innerHTML = '<span>Member</span><span>Access</span><span>Last seen</span><span>Actions</span>';
+    tools.after(columns);
+  }
+  function render() {
+    visible.disconnect();
+    for (const row of list.querySelectorAll('tr[data-u]:not(.u-off)')) {
+      if (row.dataset.u === 'owner') continue;
+      visible.observe(row);
+      if (row.querySelector('.owner-photo')) continue;
+      const cached = cache.get(row.dataset.u);
+      if (cached) paint(row,cached.photo);
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'owner-photo'; btn.textContent = 'Edit photo';
       btn.setAttribute('aria-label','Edit photo for ' + row.dataset.u);

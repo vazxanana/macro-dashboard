@@ -27,27 +27,31 @@
   function modePicker() {
     const legacy = document.getElementById('ms-pf-theme');
     if (!legacy || !window.MS_ACCT) return;
-    const group = document.createElement('div');
-    group.className = 'au-modes';
-    group.setAttribute('role','group');
-    group.setAttribute('aria-label','Colour mode');
-    group.innerHTML = '<b>Colour mode</b><button type="button" data-mode-choice="dark">Dark</button><button type="button" data-mode-choice="light">Light</button>';
-    const buttons = group.querySelectorAll('button');
-    function sync() {
-      const light = root.dataset.theme === 'light';
-      buttons.forEach(button => button.setAttribute('aria-pressed',String((button.dataset.modeChoice === 'light') === light)));
-    }
-    group.addEventListener('click', event => {
-      const mode = event.target.closest('button')?.dataset.modeChoice;
-      if (!mode || root.dataset.theme === mode) return;
-      if (window.msSetTheme) window.msSetTheme(mode);
-      else legacy.click();
-      sync();
-    });
+    const picker = document.getElementById('ms-pf-lk');
+    const dark = picker?.querySelector('[data-mx-look="standard"]');
+    if (!dark || !window.mxLook.solid) return;
     legacy.hidden = true;
-    legacy.before(group);
+    const light = dark.cloneNode(true);
+    dark.after(light);
+    for (const btn of [dark,light]) {
+      const isDark = btn === dark;
+      btn.removeAttribute('data-mx-look');
+      btn.dataset.solid = isDark ? 'dark' : 'light';
+      btn.querySelector('span').textContent = isDark ? 'Dark' : 'Light';
+      btn.querySelector('small').textContent = isDark ? 'Solid dark panels' : 'Solid light panels';
+      btn.querySelector('i').style.setProperty('--sw',isDark ? 'linear-gradient(135deg,#333945,#0b0d11)' : 'linear-gradient(135deg,#fff,#cbd7ea)');
+      btn.addEventListener('click',() => window.mxLook.solid(btn.dataset.solid));
+    }
+    const sync = () => {
+      for (const btn of [dark,light]) {
+        const mode = root.dataset.theme === 'light' ? 'light' : 'dark';
+        const checked = window.mxLook.get() === 'standard' && btn.dataset.solid === mode;
+        if (btn.getAttribute('aria-checked') !== String(checked)) btn.setAttribute('aria-checked',String(checked));
+      }
+    };
     sync();
     new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-theme']});
+    new MutationObserver(sync).observe(picker,{attributes:true,subtree:true,attributeFilter:['aria-checked']});
   }
   function finish() {
     if (!window.mxLook) return;

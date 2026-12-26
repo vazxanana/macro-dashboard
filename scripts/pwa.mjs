@@ -74,6 +74,9 @@ export function injectHead(html) {
   if (html.includes('id="ms-u-body"') && !head.includes('/assets/owner-photos.js')) {
     add.push('<script defer src="/assets/owner-photos.js"></script>');
   }
+  if (html.includes('id="ms-u-body"') && !head.includes('/assets/owner-users.css')) {
+    add.push('<link rel="stylesheet" href="/assets/owner-users.css">');
+  }
   return head + (add.length ? `<!-- app tags: scripts/pwa.mjs -->\n${add.join('\n')}\n` : '') + html.slice(end);
 }
 

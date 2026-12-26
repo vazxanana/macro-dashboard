@@ -24,9 +24,9 @@ function apply(account) {
   function saved() {
     try {
       var v = localStorage.getItem(KEY);
-      if (v === 'deep' || v === 'standard') return v;
+      if (v === 'deep' || v === 'liquid') return v;
     } catch (e) {}
-    return 'liquid';
+    return 'standard';
   }
   function keep(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
   // The old device-wide preference belongs to the first member who uses this device.
@@ -60,10 +60,22 @@ function apply(account) {
     if (R.dataset.look === 'deep' && mode !== 'light') return;
     try { localStorage.setItem(modeKey, mode); } catch (e) {}
   }).observe(R, { attributes: true, attributeFilter: ['data-theme'] });
+  // Standard uses solid surfaces. Set its colour and look together before the next paint.
+  function chooseSolid(mode) {
+    if (mode !== 'light' && mode !== 'dark') return;
+    keep('standard');
+    try {
+      localStorage.setItem(modeKey, mode);
+      var prefs = JSON.parse(localStorage.getItem('msPrefs') || '{}') || {};
+      prefs.theme = mode;
+      localStorage.setItem('msPrefs', JSON.stringify(prefs));
+    } catch (e) {}
+    location.reload();
+  }
   // the pages read their colours once, so a switch loads the page again
-  window.mxLook = { get: saved, set: function (v) { if (!['standard','liquid','deep'].includes(v) || v === saved()) return; keep(v); location.reload(); } };
+  window.mxLook = { solid: chooseSolid, get: saved, set: function (v) { if (!['standard','liquid','deep'].includes(v) || v === saved()) return; keep(v); location.reload(); } };
   var own = R.dataset.glass !== undefined;   // a page made in this look (the Toolbox: <html data-glass>) wears it unless Liquid is on
-  if (saved() === 'standard' && !own) return;
+  if (saved() === 'standard') return;
   // each theme's typeface (OFL, self-hosted), fetched only when the theme is on
   function face(name, weight, ext, latin) {
     if (!window.FontFace || !document.fonts) return;

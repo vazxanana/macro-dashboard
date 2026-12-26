@@ -22,7 +22,7 @@ function run(saved, theme = 'light', glass, account = {u:'member',role:'viewer'}
 }
 test('Liquid keeps the reader\'s light or dark, and loads only its own typeface', () => {
   for (const t of ['light', 'dark']) { const r = run('liquid', t); assert.equal(r.R.dataset.look, 'liquid'); assert.equal(r.R.dataset.theme, t); assert.ok(r.fonts.length === 2 && r.fonts.every((f) => f.n === 'DM Sans')); }
-  assert.equal(run('liquid', 'dark', true).R.dataset.look, 'liquid', 'the pages made of glass wear Liquid too while it is on'); assert.equal(run('standard', 'dark', true).R.dataset.look, 'deep', 'and their own look without it');
+  assert.equal(run('liquid', 'dark', true).R.dataset.look, 'liquid', 'the pages made of glass wear Liquid too while it is on'); assert.equal(run('standard', 'dark', true).R.dataset.look, undefined, 'solid dark is separate from Deep water');
 });
 test('picking Liquid preserves dark mode and keeps the other settings', () => {
   const r = run('standard', 'dark'); r.store.set('msPrefs', '{"theme":"dark","x":1}'); r.look.set('liquid');
@@ -96,11 +96,15 @@ test('one\'s own Liquid: the accent, the glass and a picture leave the text read
   assert.ok(+V({}, false)['--lq-a'] < .3, 'clear glass'); const m = read('assets/mx-liquid-mine.js'); assert.doesNotMatch(m, /fetch\(/, 'the picture never leaves the device'); assert.match(read('market-structure.html'), /id="ms-pf-liq" hidden/);
 });
 
-test('Liquid defaults only for accounts, with an explicit per-member opt out', () => {
+test('Solid dark defaults for members and Liquid Glass is a separate saved choice', () => {
   for (const role of ['viewer','reviewer','owner']) {
     const r = run(null,'dark',false,{u:'alex',role});
-    assert.equal(r.R.dataset.look,'liquid');
-    r.look.set('standard');
+    assert.equal(r.R.dataset.look,undefined);
+    assert.equal(r.look.get(),'standard');
+    r.look.set('liquid');
+    assert.equal(r.store.get('mxLook:alex'),'liquid');
+    r.look.solid('dark');
+    assert.equal(r.store.get('mxMode:alex'),'dark');
     assert.equal(r.store.get('mxLook:alex'),'standard');
     assert.equal(r.look.get(),'standard');
   }
