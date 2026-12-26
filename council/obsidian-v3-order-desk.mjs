@@ -53,7 +53,7 @@ export async function jobAlive(db,now){
   }catch{return false;}
 }
 
-export function makeOrderDesk({db,openDemo,openKeeper,readState,readControl,clock=Date.now}){
+export function makeOrderDesk({db,openDemo,openKeeper,readState,readControl,readHeld=async()=>false,clock=Date.now}){
   if(!db||![openDemo,openKeeper,readState,readControl,clock].every(x=>typeof x==='function'))throw Error('order desk dependencies missing');
   let store=null;const journalOf=()=>store??=prepareStore(db);
   const armed=async()=>{
@@ -69,6 +69,8 @@ export function makeOrderDesk({db,openDemo,openKeeper,readState,readControl,cloc
     const selection={key:account.key,kind:'demo',accountId:account.accountId,owned:true};
     const settings=()=>readControl(selection), arm=await settings();
     if(!same(arm,arm))return {fail:block('disarmed')};
+    // the owner's daily loss limit (api/_bot-guard.js): an account past it opens nothing more that day. Not readable = held
+    if(await readHeld(account).catch(()=>true))return {fail:block('daily-loss-limit')};
     let ctx;
     try{
       ctx=await openDemo({key:account.key,accountId:account.accountId,host:DEMO_HOST,

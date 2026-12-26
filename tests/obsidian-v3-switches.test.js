@@ -6,7 +6,7 @@ const demo='D'.repeat(43),live='L'.repeat(43),now=1797800000000;
 function db(t){
   const sqlite=new DatabaseSync(':memory:');t.after(()=>sqlite.close());
   return {prepare(sql){const s=sqlite.prepare(sql);const run=(...x)=>({meta:{changes:s.run(...x).changes}});
-    return {run,bind:(...x)=>({run:()=>run(...x),first:()=>s.get(...x)}),all:()=>({results:s.all()})};}};
+    return {run,bind:(...x)=>({run:()=>run(...x),first:()=>s.get(...x),all:()=>({results:s.all(...x)})}),all:()=>({results:s.all()})};}};
 }
 test('independent demo and live settings, plus immediate master stop, are bound to account and kind',async t=>{
   const d=db(t);await sw.ensure(d);

@@ -321,7 +321,8 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   // leaves out. It can only skip a trade; a file that is missing or does not read skips nothing. With X on the account (25 Dec 2026) no version applies.
   let version = null; if (council && !x && (cfg.evolve || {}).on !== false) { try { version = JSON.parse(fs.readFileSync(path.join(dir, 'obsidian', 'evolve', 'state.json'), 'utf8')).champion || null; } catch (e) {}
     if (version && cfg.evolve && cfg.evolve.back === version.v) version = null; }   // the owner took it back: the desk as it was, from this pass on
-  const off = (r) => (L.paused ? 'paused (the Live account page)' : (L.rulesOff || []).includes(String(r.kind).replace('obsidian-', '')) ? 'this rule is off (the Live account page)'
+  const HELD = 'past your daily loss limit: no new trade on this account until tomorrow (UTC)';   // the owner's limit, kept by the site (api/_bot-guard.js); open trades are looked after as ever
+  const off = (r) => (original && original.held ? HELD : L.paused ? 'paused (the Live account page)' : (L.rulesOff || []).includes(String(r.kind).replace('obsidian-', '')) ? 'this rule is off (the Live account page)'
     : (L.memberOff || []).includes(String(r.kind).replace('obsidian-', '')) ? 'this rule is off (your own account settings)'
     : version ? skipFor(version, r, recs)
     : news ? `news: no new trade around ${news.title} (your own account settings)` : null);
@@ -436,6 +437,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         J.trades.push(rec); dirty = true;
         if (!gate.ok) { Object.assign(rec, { status: 'skip', why: gate.why }); did.push(`${r.id} skipped (${gate.halted ? 'stop line' : 'gate'})`); continue; }
         if (r.v3 && v3.v3On.map(String).includes(String(ctid))) { Object.assign(rec, { status: 'skip', why: 'V3 trades this account itself (the Live page): not sent twice' }); did.push(`${r.id} skipped (V3 is on here)`); continue; }
+        if (council && v3 && (v3.held || []).map(String).includes(String(ctid))) { Object.assign(rec, { status: 'skip', why: HELD }); did.push(`${r.id} skipped (daily limit)`); continue; }
         if (sameSide(J.trades, mk, r.side)) { Object.assign(rec, { status: 'skip', why: `a live ${r.side > 0 ? 'buy' : 'sell'} is already open on this market: one position a market and side` }); did.push(`${r.id} skipped (one a side)`); continue; }
         const run = losingRun(J.trades, now, mk);
         if (run >= RUN_N) { Object.assign(rec, { status: 'skip', why: `${run} losing trades in a row on this market today: no new trade on it until tomorrow (UTC)` }); did.push(`${r.id} skipped (losing run)`); continue; }
