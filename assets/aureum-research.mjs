@@ -84,12 +84,12 @@ export function drawdowns(trades,risk){
   }
   return {net:equity-100,dd,longest,recovery,path}
 }
-export function simulate(ts,risk,seed=127){
+export function simulate(ts,risk,seed=127,threshold=50){
   if(!ts.length)return null
   const next=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
   const sims=Array.from({length:500},()=>drawdowns(Array.from({length:100},()=>ts[Math.floor(next()*ts.length)]),risk))
   const net=sims.map(x=>x.net).sort((a,b)=>a-b)
-  return {q05:net[24],q50:net[249],q95:net[474],ruin:sims.filter(x=>x.dd>=50).length/5,breach:sims.filter(x=>x.dd>=10).length/5}
+  return {q05:net[24],q50:net[249],q95:net[474],ruin:sims.filter(x=>x.dd>=threshold).length/5,breach:sims.filter(x=>x.dd>=10).length/5}
 }
 export function recovery(loss){
   return loss>=0&&loss<100?100*loss/(100-loss):null
@@ -393,4 +393,66 @@ export function goldModel(cache){
  const fitted=y+(current.real-x)*beta
  const residual=sd(both.map(r=>r.gold-y-beta*(r.real-x)))
  return {current,past,n:both.length,from:both[0].date,beta,fitted,difference:current.gold-fitted,residual,change:100*(current.gold/past.gold-1),bp:100*(current.real-past.real)}
+}
+
+// Candidate selection sees training bars only. Each strategy may have one position at a time.
+export function compareRules(c,p){
+ const mid=Math.floor(c.length/2),train=c.slice(0,mid)
+ const options=[],seen=new Set()
+ for(const fast of new Set([p.fast,6,12,24]))for(const slow of new Set([p.slow,20,48,90]))for(const target of new Set([p.target,1,2,3,4])){
+   if(fast>=slow)continue
+   const params={...p,fast,slow,target}
+   const runs=replay(train,params)
+   const sig=runs.map(t=>[t.start,t.d,t.time,t.r.toFixed(6)].join(':')).join('|')
+   if(seen.has(sig))continue
+   seen.add(sig)
+   const stats=drawdowns(runs,p.risk)
+   const score=stats.net-Math.max(0,stats.dd)
+   options.push({params,n:runs.length,score,net:stats.net,dd:stats.dd})
+ }
+ const valid=options.filter(t=>t.n>=5).sort((a,b)=>b.score-a.score)
+ const contender=valid.find(x=>x!==options[0])
+ const chosen=[options[0],contender].filter(Boolean)
+ const evaluated=chosen.map(x=>{
+  const rows=replay(c,x.params,mid)
+  return {...x,rows,test:drawdowns(rows,p.risk),long:rows.filter(t=>t.d===1).length}
+ })
+ const compare=contender?similarity(evaluated[0].rows,evaluated[1].rows):null
+ return {evaluated,unique:options.length,valid:valid.length,compare,mid}
+}
+export function similarity(a,b){
+ const keys=t=>t.map(x=>x.start+'/'+x.d)
+ const x=new Set(keys(a)),y=new Set(keys(b))
+ const shared=[...x].filter(k=>y.has(k)).length
+ const union=new Set([...x,...y]).size
+ return union?shared/union*100:null
+}
+// Mix two independent sleeves, with separate capital and no rebalancing.
+export function allocation(a,b,risk){
+ const stream=(a,b)=>{
+   const events=[...a.map(t=>({...t,i:0})),...b.map(t=>({...t,i:1}))].sort((a,b)=>a.time-b.time)
+   const series=new Map(),v=[1,1]
+   for(const e of events){v[e.i]*=Math.max(0,1+e.r*risk/100);series.set(e.time,[...v])}
+   return [...series.values()]
+ }
+ const xs=stream(a,b)
+ if(!a.length||!b.length)return []
+ return Array.from({length:11},(_,i)=>{
+  const share=i/10
+  let peak=1,dd=0,value=1
+  for(const [x,y] of xs){
+   value=share*x+(1-share)*y
+   peak=Math.max(peak,value)
+   dd=Math.max(dd,100*(1-value/peak))
+  }
+  return {share:100*share,dd,net:(value-1)*100}
+ })
+}
+export function portfolios(c,p,set){
+ if(set.evaluated.length!==2)return null
+ const train=set.evaluated.map(x=>replay(c,x.params,0,set.mid))
+ const before=allocation(train[0],train[1],p.risk)
+ const after=allocation(set.evaluated[0].rows,set.evaluated[1].rows,p.risk)
+ const selected=before.reduce((best,x,i)=>x.net-x.dd>before[best].net-before[best].dd?i:best,0)
+ return {before,after,selected}
 }

@@ -185,3 +185,8 @@ main .prose{font-size:calc(17px * var(--scale));line-height:1.7;max-width:65ch}
  :host(:not([still])) :is(section,.metric){position:relative}
  :host(:not([still])) :is(section,.metric):hover:after{content:'';pointer-events:none;position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:radial-gradient(150px at var(--near,50% 0),var(--accent),transparent);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude}
 }
+#split{display:grid;grid-template-columns:minmax(0,var(--ratio,50%)) minmax(0,1fr);gap:9px}
+#split>div{background:var(--ds-tile);padding:14px;border-radius:15px}
+#split svg,#overlay svg,#paperFrame svg{display:block;max-height:315px;margin-block:12px}
+input[type=range]{padding:0;accent-color:var(--accent)}
+@media(max-width:600px){#split{display:block}#split>div{margin-top:8px}label:has(#ratio){display:none}}

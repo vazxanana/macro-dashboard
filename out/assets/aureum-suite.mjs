@@ -1,7 +1,7 @@
-import {bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel} from './aureum-research.mjs'
+import {bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel,compareRules,portfolios} from './aureum-research.mjs'
 
-const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI'}
-const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member']
+const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI',us30:'Dow 30',us2000:'Russell 2000',uk100:'FTSE 100',de40:'DAX 40',xpt:'Platinum',xcu:'Copper',xaueur:'Gold (EUR)',usb10y:'US 10Y bond',btc:'Bitcoin',eth:'Ether'}
+const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare']
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—'
@@ -51,7 +51,7 @@ function start(member){
    if(pending.has(id))return pending.get(id)
    const job=(async()=>{
     try{
-     const res=await fetch('/md/bars?sym='+encodeURIComponent(k)+'&tf='+tf+'&n=500',{cache:'no-store',signal:AbortSignal.timeout(12000)})
+     const res=await fetch('/md/bars?'+(['btc','eth'].includes(k)?'src=kraken&':'')+'sym='+encodeURIComponent(k)+'&tf='+tf+'&n=500',{cache:'no-store',signal:AbortSignal.timeout(12000)})
      if(!res.ok)return []
      const c=bars((await res.json()).bars,steps[tf]).slice(-500)
      if(c.length)cache.set(id,{when:Date.now(),c})
@@ -221,6 +221,8 @@ function start(member){
    case 'reveal':$('#mask').close();return
    case 'unfocus':focusUntil=0;tickFocus();return
    case 'lesson':lesson(i);return
+   case 'basket':state.basket=k;state.symbol=baskets[k][0];state.compare=baskets[k][1];save();updatePrefs();render();return
+   case 'forgetChart':state.bookmarks.splice(i,1);save();render();return
    case 'tour':tour(0);return
    case 'step':tour(i);return
    case 'finish':$('#guide').close();navigate(1);return
@@ -746,14 +748,24 @@ function start(member){
     $('#feedback').scrollIntoView({block:'nearest'})
   }
  }
- function candleView(c,split=0){
+ function candleView(c,split=0,events=[],step=0,trade=null){
   const low=Math.min(...c.map(t=>t.low)),high=Math.max(...c.map(t=>t.high)),dx=800/c.length
   const y=p=>205-195*(p-low)/(high-low||1)
   const marks=c.map((t,i)=>{
     const colour=t.close>=t.open?'var(--good)':'var(--bad)'
     return `<g transform="translate(${(i+.5)*dx} 0)"><title>${utc(t.time)} · ${fmt(t.close,5)}</title><line y1="${y(t.low)}" y2="${y(t.high)}" stroke="${colour}" stroke-width="1.4"/><rect fill="${colour}" width="${dx*.65}" x="${-dx*.325}" y="${Math.min(y(t.open),y(t.close))}" height="${Math.max(1,Math.abs(y(t.open)-y(t.close)))}"/></g>`
   }).join('')
-  return `<svg viewBox="0 0 800 215" width="100%" role="img" aria-label="${c.length} historical candles">${marks}${split?`<path d="M${split*dx},0v215" stroke="var(--accent)" stroke-dasharray="3 4"/>`:''}</svg>`
+  const releases=events.map(e=>{
+    const i=c.findIndex(b=>e.at>=b.time&&e.at<b.time+step)
+    return i<0?'':`<g transform="translate(${(i+.5)*dx} 0)"><title>${esc(e.title)} · ${utc(e.at)} UTC</title><path d="M0 5V210" stroke="var(--accent)" stroke-dasharray="2 3"/><circle cy="6" r="5" fill="var(--accent)"/></g>`
+  }).join('')
+  const trades=trade?[['Entry',trade.start,trade.entry],['Exit',trade.time,trade.exit]].map(([name,at,level])=>{
+    const i=c.findIndex(t=>t.time===at)
+    if(i<0)return ''
+    const x=(i+.5)*dx
+    return `<g fill="var(--ds-text)"><circle cx="${x}" cy="${y(level)}" r="4"/><text text-anchor="end" x="${x-5}" y="${Math.max(14,y(level)-7)}" font-size="12">${name}</text></g>`
+  }).join(''):''
+  return `<svg viewBox="0 0 800 215" width="100%" role="img" aria-label="${c.length} historical candles">${marks}${releases}${trades}${split?`<path d="M${split*dx},0v215" stroke="var(--accent)" stroke-dasharray="3 4"/>`:''}</svg>`
  }
 
  function passport(){
@@ -910,6 +922,177 @@ function start(member){
    }
  }
 
+ const baskets={
+   global:['xau','nas100','spx500','de40','eurusd','usdjpy','usb10y','wtico','btc','eth'],
+   gold:['xau','xag','xpt','xcu','xaueur','eurusd','usdjpy','usb10y'],
+   nasdaq:['nas100','spx500','us2000','us30','de40','uk100','usb10y']
+ }
+ const basketNames={global:'Global markets',gold:'Gold desk',nasdaq:'Nasdaq desk'}
+ const splitSymbol=()=>Object.hasOwn(markets,state.compare)?state.compare:'spx500'
+ async function matrix(fresh){
+   const mode=Object.hasOwn(baskets,state.basket)?state.basket:'global'
+   const symbols=baskets[mode]
+   const time=state.tf,rows=[]
+   main.innerHTML=`<div class="row"><h1 class="grow">${basketNames[mode]}</h1>${button('refresh','Refresh')}</div>
+    <div class="tools">${Object.entries(basketNames).map(([id,t])=>button('basket:'+id,t,id===mode?'primary':'')).join('')}</div>
+    <section><div class="row"><h2 class="grow">Market matrix · ${time}</h2>${button('page:11','Macro monitor')}</div><p>Closed bars. Different market hours mean the latest readings can be from different dates. Bond quotes are price changes, not yields.</p><div id="matrix" role="status">Loading…</div></section>
+    <section><h2>Compare markets</h2>
+    ${form('compare',menu()+choice('second','Compare with',markets,splitSymbol()),'Compare')}
+    <label>Panel split<input type="range" aria-label="Panel split" min="30" max="70" value="${Number(state.ratio)||50}" id="ratio"></label>
+    <div id="split"></div><div id="overlay"></div></section><div id="insights"></div>`
+   $('#compare').onsubmit=e=>{
+    e.preventDefault()
+    const v=Object.fromEntries(new FormData(e.target))
+    state.symbol=v.symbol;state.tf=v.tf;state.compare=v.second;save();updatePrefs();render()
+   }
+   const resize=()=>$('#split').style.setProperty('--ratio',$('#ratio').value+'%')
+   $('#ratio').oninput=resize
+   $('#ratio').onchange=e=>{state.ratio=+e.target.value;save()}
+   resize()
+   const series={}
+   for(let i=0;i<symbols.length;i+=3){
+     await Promise.all(symbols.slice(i,i+3).map(async s=>{series[s]=await load(s,time)}))
+     if(!fresh())return
+   }
+   for(const k of symbols){
+    const c=series[k],m=measure(c)
+    rows.push([marketBtn(k),m?fmt(m.last.close,m.last.close<10?5:2):'—',signed(m?.change),m?signed((m.last.close/c.at(-21).close-1)*100):'—',m?.regime||'—',plot(c.slice(-48).map(x=>x.close),true),recent(c,time)])
+   }
+   $('#matrix').innerHTML=table(['Instrument','Price','1 bar','20 bars','Regime','48 closes','Start UTC'],rows)
+   const left=state.symbol,right=splitSymbol()
+   const [a,b]=await Promise.all([load(left,time),load(right,time)])
+   if(!fresh())return
+   $('#split').innerHTML=[[left,a],[right,b]].map(([k,c])=>`<div><h2>${markets[k]}</h2>${c.length?candleView(c.slice(-56)):empty}<small>${recent(c,time)}</small></div>`).join('')
+   const alignedSet=aligned(a,b).slice(-96)
+   $('#overlay').innerHTML=`<h2>Relative performance</h2>${compareLines(alignedSet,left,right)}`
+   const subject=mode==='global'?state.symbol:symbols[0],c=series[subject]||a
+   if(c.length<51){$('#insights').innerHTML=empty;return}
+   const m=measure(c)
+   const sample=c.slice(-21,-1),lo=Math.min(...sample.map(b=>b.low)),hi=Math.max(...sample.map(b=>b.high))
+   const score=Math.round(100*c.slice(-20).filter(b=>b.close>b.open).length/20)
+   $('#insights').innerHTML=`<section><h2>${markets[subject]} · scenarios</h2>
+     ${metrics([['Prior 20 high',fmt(hi,5)],['Prior 20 low',fmt(lo,5)],['Positive candles',score+' / 100']])}
+     <p>The score is the percentage of the latest 20 candles closing above their own open. It is not a probability of a profitable trade.</p>
+     <div class="grid"><div class="box"><h3>Upside test</h3><p>${m.last.close>hi?'Latest close is above the prior range.':'A close above '+fmt(hi,5)+' would exceed the prior range.'} A move back inside would weaken that interpretation.</p></div>
+     <div class="box"><h3>Downside test</h3><p>${m.last.close<lo?'Latest close is below the prior range.':'A close below '+fmt(lo,5)+' would cross the lower boundary.'} A recovery inside the range would weaken that interpretation.</p></div></div>
+     <div class="tools">${marketBtn(subject)}${button('page:9','Event studies')}${button('page:3','Cross-market links')}</div>
+     </section><section><h2>Session volume profile · ${markets[subject]}</h2>${volumeView(c,time)}</section>`
+ }
+ function compareLines(z,k,l){
+   if(z.length<2)return '<p>Not enough matching bar times for an overlay.</p>'
+   const first=z[0]
+   const data=['x','y'].map(key=>z.map(r=>100*(r[key]/first[key]-1)))
+   const min=Math.min(...data.flat()),max=Math.max(...data.flat())
+   return `<p>${utc(first.time)} through ${utc(z.at(-1).time)} UTC · ${z.length} matching bars. Percentage changes since the first matched close.</p>
+   <svg viewBox="0 0 700 180" width="100%" role="img" aria-label="Relative closing price changes">${data.map((vals,i)=>`<polyline fill="none" stroke="${i?'var(--ds-text)':'var(--accent)'}" stroke-dasharray="${i?'6 4':'none'}" stroke-width="2" points="${vals.map((v,n)=>n*700/(vals.length-1)+','+(170-(v-min)*160/(max-min||1))).join(' ')}"/>`).join('')}</svg>
+   <p>Solid · ${markets[k]} ${signed(data[0].at(-1))} &nbsp; Dashed · ${markets[l]} ${signed(data[1].at(-1))}</p>`
+ }
+ function volumeView(c,tf){
+   if(steps[tf]>=86400)return '<p>Choose an intraday interval.</p>'
+   const end=c.at(-1)
+   const group=c.filter(t=>Math.floor(t.time/28800)===Math.floor(end.time/28800))
+   if(group.length<2||!group.every(b=>Number.isFinite(b.volume)&&b.volume>=0))return '<p>At least two volume observations in the current UTC block are required.</p>'
+   const lo=Math.min(...group.map(t=>t.low)),hi=Math.max(...group.map(t=>t.high))
+   const size=(hi-lo)/8
+   const counts=Array(8).fill(0)
+   for(const b of group)counts[Math.min(7,Math.floor((b.close-lo)/(size||1)))]+=b.volume
+   const total=counts.reduce((a,b)=>a+b,0)
+   if(!total||!size)return '<p>No reported volume or price range.</p>'
+   return `<p>${utc(group[0].time)} – ${utc(end.time)} UTC bar starts. Assigns each candle’s reported volume to its closing-price bin within this eight-hour block. Volume may be tick counts. This is an approximation.</p>
+   ${table(['Price band','Volume','Share'],counts.map((v,i)=>[fmt(lo+i*size,5)+' – '+fmt(lo+(i+1)*size,5),fmt(v,1),pct(100*v/total)]).reverse())}`
+ }
+ function paperReplay(out,trades,c){
+   if(!trades.length)return
+   const box=document.createElement('section')
+   out.append(box)
+   box.innerHTML=`<h2>Trade replay</h2>${choice('trade','Choose a paper entry',Object.fromEntries(trades.map((t,i)=>[i,utc(t.start)+' · '+(t.d===1?'Long':'Short')])),0)}<div id="paperFrame"></div>`
+   const pick=box.querySelector('select')
+   function select(){
+    const t=trades[+pick.value],start=c.findIndex(b=>b.time===t.start),end=c.findIndex(b=>b.time===t.time)
+    const length=end-start+1
+    const frame=box.querySelector('#paperFrame')
+    frame.innerHTML=`<label>Visible bars after entry<input type="range" min="0" max="${length}" value="0"></label><div id="paperStage"></div><div class="tools">${button('prevTrade','Previous bar')}${button('nextTrade','Next bar')}${button('bookmark','Save entry')}</div>`
+    const range=frame.querySelector('input')
+    function show(){
+     const n=Number(range.value)
+     const candles=c.slice(Math.max(0,start-40),start+n)
+       const from=Math.max(0,start-40)
+     const markers=schedule.filter(e=>important(e)&&e.at>=candles[0].time&&e.at<candles.at(-1).time+steps[results.tf])
+     const annotated=candleView(candles,start-from,markers,steps[results.tf],n===length?t:{...t,time:null})
+     const endInfo=n===length?` · Exit ${fmt(t.exit,5)} · ${t.reason} · ${signed(t.r,'R')}`:''
+     frame.querySelector('#paperStage').innerHTML=`<h3>${markets[results.symbol]} · ${n}/${length} bars</h3>${annotated}
+       <p>Entry line · ${utc(t.start)} UTC · ${fmt(t.entry,5)}${endInfo}</p>
+       <p>Visible event markers · ${markers.map(e=>utc(e.at)+' '+esc(e.title)).join(' • ')||'None in the loaded calendar.'}</p>`
+    }
+    range.oninput=show
+    frame.querySelector('[data-act=nextTrade]').onclick=()=>{range.stepUp();show()}
+    frame.querySelector('[data-act=prevTrade]').onclick=()=>{range.stepDown();show()}
+    frame.querySelector('[data-act=bookmark]').onclick=e=>{
+     const mark={symbol:results.symbol,tf:results.tf,t,c:c.slice(Math.max(0,start-40),end+1).map(({time,open,high,low,close})=>({time,open,high,low,close}))}
+     state.bookmarks=[mark,...state.bookmarks||[]].slice(0,12);save();e.currentTarget.textContent='Saved to Notebook'
+    }
+    show()
+   }
+   pick.onchange=select
+   select()
+ }
+ function savedViews(){
+  return (state.bookmarks||[]).map((b,i)=>`<section><div class="row"><h2 class="grow">${esc(markets[b.symbol])} · ${esc(b.tf)} · ${utc(+b.t.start)}</h2>${button('forgetChart:'+i,'Remove')}</div>
+  ${candleView(b.c,b.c.findIndex(t=>t.time===b.t.start))}
+  <p>Entry line · ${fmt(b.t.entry,5)} · exit ${fmt(b.t.exit,5)} · ${signed(b.t.r,'R')}</p></section>`).join('')
+ }
+
+ function research(out,c,p){
+   const wrapper=document.createElement('section')
+   out.append(wrapper)
+   wrapper.innerHTML=`<h2>Champion vs challenger</h2>
+    <p>Search EMA periods and 1–4R targets alongside your settings. Only the first half selects a challenger, ranked by net return minus drawdown in percentage points. Identical training trade histories are grouped. A minimum of five training trades is a screen, not evidence of reliability.</p>
+    <div class="tools">${button('discover','Compare rules','primary')}${button('saveRule','Save rule version')}</div>
+    <div id="vers"></div><div id="challenger"></div>`
+   const store=wrapper.querySelector('#vers')
+   const versions=()=>{
+     const saved=state.versions||[]
+     store.innerHTML=saved.length?table(['Version','Parent','Symbol','Interval','Fast / slow','Target','Stop ATR',''],saved.map(x=>[x.id,x.parent||'—',esc(x.k),esc(x.tf),fmt(x.p.fast,0)+' / '+fmt(x.p.slow,0),fmt(x.p.target)+'R',fmt(x.p.stop),button('rule:'+x.id,'Load')])):'<p>Saved rules include the parameters and parent version. Export the full run to keep its original candles.</p>'
+     store.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+       const x=saved.find(y=>y.id===+b.dataset.act.split(':')[1])
+       if(!x)return
+       state.symbol=x.k;state.tf=x.tf;state.parent=x.id;strategy={...x.p};save();updatePrefs();navigate(4)
+     })
+   }
+   versions()
+   wrapper.querySelector('[data-act=saveRule]').onclick=()=>{
+    const list=state.versions||[]
+    if(list.length>=100){alert('This device has 100 saved versions. Export your profile before resetting it.');return}
+    const id=list.length+1
+    state.versions=[...list,{id,parent:state.parent||null,k:results.symbol,tf:results.tf,p:{...p}}]
+    state.parent=id;save();versions()
+   }
+   wrapper.querySelector('[data-act=discover]').onclick=()=>{
+     const set=compareRules(c,p),opt=portfolios(c,p,set),panel=wrapper.querySelector('#challenger')
+     results.comparison=set;results.portfolios=opt
+     panel.innerHTML=`<p>${set.unique} distinct training histories · ${set.valid} passed the count screen. ${set.evaluated.length<2?'No eligible alternative.':''} Selection and repeated use of the same evaluation bars introduce bias.</p>
+     ${table(['Rule','EMA','Target','Training trades','Training net','Training DD','Test trades','Test long','Test net','Test DD'],set.evaluated.map((r,i)=>[i?'Challenger':'Original',r.params.fast+' / '+r.params.slow,r.params.target+'R',r.n,r.n?signed(r.net):'—',r.n?pct(r.dd):'—',r.rows.length,r.long,r.rows.length?signed(r.test.net):'—',r.rows.length?pct(r.test.dd):'—']))}
+     <p>Entry overlap · ${pct(set.compare)}. Share of distinct second-half timestamps and directions appearing in both rule sets.</p>
+     ${opt?.before.length?`<h3>Allocation test</h3><p>Two separately compounded sleeves at ${pct(p.risk)} risk per trade within each sleeve. No rebalancing. The star marks the best first-half score, including the two single-strategy options. Close-based drawdown omits open losses.</p>
+     ${table(['Original share','Challenger share','Train net','Train DD','Test net','Test DD'],opt.before.map((t,i)=>[(i===opt.selected?'★ ':'')+fmt(t.share,0)+'%',fmt(100-t.share,0)+'%',signed(t.net),pct(t.dd),signed(opt.after[i]?.net),pct(opt.after[i]?.dd)]))}`:'<p>Both rules need trading observations for allocation analysis.</p>'}`
+   }
+ }
+ function safetyLab(target,data,risk){
+  const formEl=document.createElement('section')
+  target.append(formEl)
+  formEl.innerHTML=`<h2>Loss scenarios</h2>
+    ${form('lossLab',number('risk','Trade risk %',risk,.01,10,.01)+number('loss','Loss size R',1,.1,10,.1)+number('series','Losses in a row',6,1,100)+number('limit','Ruin threshold %',50,1,100,.1),'Simulate losses')}
+    <div class="lossResult"></div>`
+  const run=()=>{
+   const v=Object.fromEntries(new FormData(formEl.querySelector('form')))
+   const s=drawdowns(Array.from({length:+v.series},()=>({r:-v.loss})),+v.risk)
+   const paths=simulate(data,+v.risk,127,+v.limit)
+   formEl.querySelector('.lossResult').innerHTML=metrics([['Streak drawdown',pct(s.dd)],['Needed to recover',pct(recovery(s.dd))],['Threshold reached',pct(paths.ruin)]])+plot(s.path)+`<p>The line assumes ${v.series} consecutive losses of ${v.loss}R. Separately, ${pct(paths.ruin)} of 500 resampled 100-trade paths hit at least ${v.limit}% peak-to-trough loss. This sample cannot describe unseen shocks.</p>`
+  }
+  formEl.querySelector('form').onsubmit=e=>{e.preventDefault();run()}
+  run()
+ }
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -917,6 +1100,7 @@ function start(member){
   const fresh=()=>token===revision&&dlg.open
   const k=state.symbol,tf=state.tf
   main.innerHTML='<h1>'+tabs[page]+'</h1><p role="status">Reading closed candles…</p><div class="loading"></div><div class="loading"></div>'
+  if(page===14){await matrix(fresh);return}
   if(page===13){passport();return}
   if(page===12){academy();return}
   if(page===11){await macro(fresh);return}
@@ -958,6 +1142,9 @@ function start(member){
    main.innerHTML=`<h1>${page===2?markets[k]:'Strategy Lab'}</h1>${form('interval',menu(),'Load')}<p>${c.length} closed bars · ${c.length?utc(c[0].time)+' to ':''}${recent(c,tf)} · bar starts</p>`
    if(!m){main.innerHTML+=empty;return}
    if(page===2){
+    const macroFeed=await feed('/cdata/macro/cache.json')
+    if(!fresh())return
+    schedule=cleanCal(macroFeed)
     const price=n=>fmt(n,m.last.close<10?5:3)
     main.innerHTML+=`<section><h2>${m.regime} · ${price(m.last.close)} ${signed(m.change)}</h2>${plot(c.map(b=>b.close))}${metrics([['Body',price(m.body)],['Upper wick',price(m.upper)],['Lower wick',price(m.lower)],['Opening gap',signed(m.gap)]])}</section>
      <section id="bias">Reading intervals…</section>
@@ -987,6 +1174,8 @@ function start(member){
     }
     return
    }
+   schedule=cleanCal(await feed('/cdata/macro/cache.json'))
+   if(!fresh())return
    const p=strategy
    main.innerHTML+=`<section><h2>EMA crossover · paper only</h2>
    ${form('strategy',number('fast','Fast EMA',p.fast,2,250)+number('slow','Slow EMA',p.slow,3,300)+number('stop','Stop × ATR',p.stop,.1,10,.1)+number('target','Target R',p.target,1,8,.5)+number('be','Break-even R · 0 off',p.be,0,8,.5)+number('fee','Round trip bps',p.fee,0,500,.1)+number('risk','Risk %',p.risk,.01,5,.01)+choice('side','Direction',{0:'Both',1:'Long','-1':'Short'},p.side)+choice('window','Entry UTC',{all:'All',0:'00–07',1:'08–15',2:'16–23'},p.window),'Run paper test')}
@@ -1011,6 +1200,8 @@ function start(member){
      <div class="grid"><section><h2>Target sensitivity · first half</h2>${table(['Target','Trades','Net','Drawdown'],Array.from({length:8},(_,i)=>perf(i+1+'R',replay(c,{...p,target:i+1},0,mid))))}</section>
      <section><h2>Walk-forward</h2><p>Each fold chooses the highest net 1–8R target on prior data with at least five trades. Blank folds have too few observations. Small samples and repeated selection bias results.</p>${table(['Start UTC · selected target','Trades','Net','Drawdown'],folds.map(f=>perf(utc(c[f.start].time)+' · '+(f.target?f.target+'R':'—'),f.rows)))}</section></div>
      <section><h2>Second-half paper trades</h2>${table(['Entry UTC','Side','Entry','Exit','Reason','Net R'],test.map(t=>[utc(t.start),t.d>0?'Long':'Short',fmt(t.entry,5),fmt(t.exit,5),t.reason,signed(t.r,'R')]))}</section>`
+     research(out,c,p)
+     paperReplay(out,test,c)
      out.insertAdjacentHTML('beforeend',stableTable(c,p))
     }catch(err){out.textContent=err.message}
    }
@@ -1024,7 +1215,7 @@ function start(member){
    return
   }
   if(page===7){
-   main.innerHTML=`<h1>Research notebook</h1><p>Saved to this browser for this profile. Anyone with access to browser storage could read notes. Keep personal and account data out.</p>
+   main.innerHTML=`<h1>Research notebook</h1>${savedViews()}<p>Saved to this browser for this profile. Anyone with access to browser storage could read notes. Keep personal and account data out.</p>
    <section><form id="note"><div class="tools"><label class="grow">Title<input required name="title" maxlength="90"></label><label class="grow">Source URL<input name="source" type="url" pattern="https://.+" required></label></div><textarea aria-label="Note" name="body" required maxlength="4000" placeholder="What did you observe?"></textarea><button class="primary">Save note</button></form></section>
    ${(state.notes||[]).map((n,i)=>`<section><div class="row"><h2 class="grow">${esc(n.title)}</h2>${button('remove:'+i,'Delete')}</div><small>${esc(n.when)}</small><pre>${esc(n.body)}</pre>${n.source.startsWith('https://')?`<a rel="noopener noreferrer" target="_blank" href="${esc(n.source)}">Open source ↗</a>`:''}</section>`).join('')}`
    return
@@ -1070,6 +1261,7 @@ function start(member){
     <section><h2>Risk sensitivity</h2>${table(['Risk','Net','Close drawdown'],[.1,.25,.5,.55,.75,1,1.5,2].map(v=>{const q=drawdowns(filtered,v);return [pct(v),signed(q.net),pct(q.dd)]}))}</section></div>`
    a.insertAdjacentHTML('beforeend',report(filtered,jf.risk))
    a.insertAdjacentHTML('beforeend',reviewPanel(filtered,jf.risk))
+   safetyLab(a,filtered,jf.risk)
    const formLimits=$('#limits')
    limitsReport(filtered,jf.risk,formLimits)
    formLimits.onsubmit=e=>{e.preventDefault();limitsReport(filtered,jf.risk,formLimits)}

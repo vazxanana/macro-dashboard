@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 172 of 302 tracked capabilities.
+Completed 191 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -28,12 +28,12 @@ Completed 172 of 302 tracked capabilities.
 - [x] Compact mini terminal
 - [x] Floating windows
 - [x] Multi-monitor detach
-- [ ] Split screen
+- [x] Split screen
 - [ ] Persistent workspace tabs
 - [x] Workspace snapshots
 - [x] Trading mode layouts
 - [x] Workspace history
-- [ ] Resizable panels
+- [x] Resizable panels
 - [x] Context menus
 - [x] Hover mini charts
 - [x] Instrument linking
@@ -112,10 +112,10 @@ Completed 172 of 302 tracked capabilities.
 - [x] COT positioning
 - [x] Economic surprises
 - [ ] Why markets moved
-- [ ] Bull and bear scenarios
+- [x] Bull and bear scenarios
 - [x] Economic event replay
 - [ ] War Room
-- [ ] Global asset matrix
+- [x] Global asset matrix
 - [x] Yield curves
 - [x] Central bank tracker
 - [x] Inflation comparisons
@@ -135,11 +135,11 @@ Completed 172 of 302 tracked capabilities.
 - [ ] Capital rotation
 - [ ] Geopolitical timeline
 - [ ] Financial globe
-- [ ] Explainable intelligence scores
+- [x] Explainable intelligence scores
 
 ## Gold
 
-- [ ] Gold workspace
+- [x] Gold workspace
 - [x] Fair value models
 - [x] Real yield divergence
 - [ ] Central bank purchases
@@ -153,7 +153,7 @@ Completed 172 of 302 tracked capabilities.
 
 ## Nasdaq
 
-- [ ] Nasdaq workspace
+- [x] Nasdaq workspace
 - [ ] Magnificent Seven monitor
 - [ ] Index contribution
 - [ ] Semiconductors
@@ -168,14 +168,14 @@ Completed 172 of 302 tracked capabilities.
 ## Charts and replay
 
 - [x] Candle anatomy
-- [ ] Session volume profiles
-- [ ] Historical overlays
-- [ ] Event markers
-- [ ] Chart trade annotation
-- [ ] Individual trade replay
+- [x] Session volume profiles
+- [x] Historical overlays
+- [x] Event markers
+- [x] Chart trade annotation
+- [x] Individual trade replay
 - [x] Position visualiser
 - [ ] Screenshot studio
-- [ ] Chart bookmarks
+- [x] Chart bookmarks
 - [ ] Drawing timelines
 - [ ] Time Machine and full desk replay
 - [ ] Black Box consent and decision snapshots
@@ -193,8 +193,8 @@ Completed 172 of 302 tracked capabilities.
 - [x] Strategy health
 - [x] Leaderboard
 - [ ] Strategy DNA
-- [ ] Portfolio optimiser
-- [ ] Drawdown simulator
+- [x] Portfolio optimiser
+- [x] Drawdown simulator
 - [x] Degradation warnings
 - [ ] Risk budgets
 - [ ] Execution quality
@@ -203,15 +203,15 @@ Completed 172 of 302 tracked capabilities.
 - [ ] Edge discovery
 - [x] Visual strategy builder
 - [ ] Strategy genetics
-- [ ] Strategy fingerprints
+- [x] Strategy fingerprints
 - [ ] Retirement review
 - [x] Walk-forward lab
 - [ ] Untouched holdout protection
 - [x] Parameter stability
 - [x] Execution stress
 - [ ] Liquidity restrictions
-- [ ] Strategy version tree
-- [ ] Champion versus challenger
+- [x] Strategy version tree
+- [x] Champion versus challenger
 - [x] Reproducible research exports
 
 ## Journal and psychology
@@ -249,7 +249,7 @@ Completed 172 of 302 tracked capabilities.
 - [ ] Excess correlated exposure
 - [x] Cooldowns
 - [x] Risk limits
-- [ ] Risk of ruin scenarios
+- [x] Risk of ruin scenarios
 - [ ] Currency and asset matrix
 - [x] Portfolio shocks
 - [x] Margin calculator
@@ -360,3 +360,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Academy has three paths across five introductory lessons. Exercises hide ten following candles until the member submits a reading, paper choice and mood check-in. Local certificates are informal completion records. Mobile and desktop checks covered scoring, export and saved course progress.
 - Member centre covers the command centre in this browser only. Local analytics require opt-in and count tool visits, with no server tracking. Export and deletion cover the local suite profile. Feed checks report availability on demand. Sample account flow, custom onboarding, export and deletion were exercised in isolated browsers.
 - Appearance checks covered motion opt-out on the login artwork, Profile orbit animation, member wallpaper upload and removal, focus-timer sound selection and session accent selection. Dynamic effects stay in the suite, apart from the two decorative illustrations. X Charts overlays were rechecked across all four base themes.
+- Compare includes selectable baskets and adjustable two-panel price charts. Session volume is a closing-price bin approximation. Replay uses closed simulated trades, chart bookmarks and markers for dated calendar events. Strategy Lab compares distinct trade histories, parameter versions and separate portfolio sleeves selected on the earlier sample. Journal loss simulations include a configurable threshold.

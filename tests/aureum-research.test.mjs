@@ -109,3 +109,21 @@ test('paper records isolate trading from withdrawals, flag mismatches and reject
  assert.throws(()=>statement(open.replace('Test','=x'),'USD'))
  assert.throws(()=>statement(open,'GBP'))
 })
+import {compareRules,portfolios,allocation,similarity,goldModel} from '../assets/aureum-research.mjs'
+test('selection ignores second-half prices and allocations respect separate sleeves',()=>{
+ const x=compareRules(rows,settings)
+ const y=compareRules(rows.map((t,i)=>i<250?t:{...t,open:85,high:90,low:80,close:88}),settings)
+ assert.equal(x.evaluated.length,2)
+ assert.deepEqual(x.evaluated.map(t=>t.params),y.evaluated.map(t=>t.params))
+ const p=portfolios(rows,settings,x)
+ assert.equal(p.before.length,11)
+ assert.equal(p.selected,portfolios(rows,settings,y).selected)
+ const samples=allocation([{time:1,r:1}],[{time:1,r:-1}],1)
+ assert.equal(samples[5].dd,0)
+ assert.equal(samples[5].net,0)
+ assert.equal(similarity([{start:1,d:1}],[{start:1,d:-1}]),0)
+})
+test('gold model rejects a constant independent series',()=>{
+ const days=Array.from({length:35},(_,i)=>1700000000+86400*i)
+ assert.equal(goldModel({fred:{DFII10:days.map(t=>[new Date(t*1000).toISOString().slice(0,10),2])},daily:{days:{xau:days.map(t=>[t,0,0,0,100])}}}),null)
+})
