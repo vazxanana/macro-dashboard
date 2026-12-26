@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-26T00:18:19.000Z",
+ "at": "2026-12-26T01:04:11.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-26T00:17:20.000Z",
+ "strategistAt": "2026-12-26T01:03:31.000Z",
  "shock": {
   "shock": "Hawkish policy shock",
   "clues": [
@@ -198,7 +198,7 @@
   "skillVsBase": 0.009,
   "hit": 0.333,
   "note": "3 resolved: too few to judge calibration (20 weekly forecasts is the minimum the playbook asks for)",
-  "issuedNow": "xau-4w-2026-12-26",
+  "issuedNow": null,
   "lastProbability": 0.523
  },
  "scoreboard": {
@@ -1337,7 +1337,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 47% on average, came true 38%."
  },
  "briefing": {
-  "at": "2026-12-26T00:18:19.000Z",
+  "at": "2026-12-26T01:04:11.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -3522,7 +3522,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-26 00:18 UTC. Shock: Hawkish policy shock (medium). Consensus with the strategist: AUCTION · 2 agree, 4 qualify, 0 disagree; qualified: Direction for gold, Real yields, US dollar, Inflation and the next release. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Fails if 10Y TIPS real yield above 3.01% (+15 bp from 2.86%) turns the real-rate channel against gold; DXY above 107.7 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3823: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 3 resolved, Brier 0.2739 vs base 0.2764. Scoreboard over 3 resolved weeks: veteran 38% vs strategist 63% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 51%, t 0.71 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 0.93 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%) | 2. Dollar firmer over 4 weeks (DXY 106.11, +2.24%) | 3. Gold below its 10-week average (−4.9%); Gold Macro Score −0.49 (AUCTION) | H1 (49%): If gold holds above $3,600 (round number), it closes at or above $3,682 (20-day average) by 2026-12-31 before any close below $3,600 | H2 (38%): Gold's daily closes stay between $3,568 (last week's low) and $3,690 (last week's high) every day through 2026-12-31 | H3 (53%): DXY closes 2027-01-21 below 106.11 (the 2026-12-24 close) At a glance: This week: the macro leans against gold (52% chance it is higher by 21 Jan, base 56%). No major release is scheduled this week. Watch $3,682 above and $3,600 below. Levels as of the 24 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).",
+ "brief": "Macro veteran, 2026-12-26 01:04 UTC. Shock: Hawkish policy shock (medium). Consensus with the strategist: AUCTION · 2 agree, 4 qualify, 0 disagree; qualified: Direction for gold, Real yields, US dollar, Inflation and the next release. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Fails if 10Y TIPS real yield above 3.01% (+15 bp from 2.86%) turns the real-rate channel against gold; DXY above 107.7 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3823: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 3 resolved, Brier 0.2739 vs base 0.2764. Scoreboard over 3 resolved weeks: veteran 38% vs strategist 63% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 51%, t 0.71 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 0.93 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%) | 2. Dollar firmer over 4 weeks (DXY 106.11, +2.24%) | 3. Gold below its 10-week average (−4.9%); Gold Macro Score −0.49 (AUCTION) | H1 (49%): If gold holds above $3,600 (round number), it closes at or above $3,682 (20-day average) by 2026-12-31 before any close below $3,600 | H2 (38%): Gold's daily closes stay between $3,568 (last week's low) and $3,690 (last week's high) every day through 2026-12-31 | H3 (53%): DXY closes 2027-01-21 below 106.11 (the 2026-12-24 close) At a glance: This week: the macro leans against gold (52% chance it is higher by 21 Jan, base 56%). No major release is scheduled this week. Watch $3,682 above and $3,600 below. Levels as of the 24 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
