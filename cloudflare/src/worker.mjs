@@ -289,7 +289,7 @@ async function dispatch(request, env, ctx) {
     const key = 'Content-Security-Policy';
     res.headers.set(key, pagePolicy(SECURITY[key], pages, url.pathname, res.status));
     // Only public quote wrappers may frame TradingView. No scripts run in the wrappers.
-    if (/^\/welcome\/(dark|light)-(quotes|chart|fx|calendar)\.html$/.test(url.pathname) && (res.status === 200 || res.status === 304)) {
+    if (/^\/welcome\/(dark|light)-(quotes|chart|fx|calendar|news)\.html$/.test(url.pathname) && (res.status === 200 || res.status === 304)) {
       res.headers.set(key, "default-src 'none'; style-src 'unsafe-inline'; frame-src https://www.tradingview-widget.com; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");
     }
   }

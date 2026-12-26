@@ -1,4 +1,4 @@
-if(location.hash && !['#home','#markets','#platform','#intelligence','#calendar','#academy','#support','#legal','#demo'].includes(location.hash))location.replace('/market-structure.html'+location.search+location.hash);
+if(location.hash && !['#home','#markets','#platform','#intelligence','#calendar','#news','#academy','#support','#legal','#demo'].includes(location.hash))location.replace('/market-structure.html'+location.search+location.hash);
 'use strict';
 const $=id=>document.getElementById(id),els=s=>Array.from(document.querySelectorAll(s)),light=()=>document.documentElement.classList.contains('light');
 const clocks=[['New York','America/New_York',-74,40.7,8,17],['London','Europe/London',-.1,51.5,8,17],['Tokyo','Asia/Tokyo',139.7,35.7,9,18],['Sydney','Australia/Sydney',151,-33.9,8,17],['Dubai','Asia/Dubai',55.27,25.2,8,17],['Singapore','Asia/Singapore',103.8,1.35,9,18]];
@@ -141,10 +141,10 @@ const journal=[];
 function openTool(k){
  if(k==='login'){location.assign('/market-structure.html');return}
 
- if($(k)&&['markets','intelligence','calendar','support','platform','academy'].includes(k))return jump(k);
+ if($(k)&&['markets','intelligence','calendar','news','support','platform','academy'].includes(k))return jump(k);
  if(k==='tour')return tour();
- if(k==='tools')modal('<h2>Trading tools</h2>'+btn('support','Help centre')+btn('calc','Position size calculator')+btn('sessions','Market sessions')+btn('average','Moving average lab')+btn('journal','Practice journal')+btn('calendar','Economic calendar'));
- if(k==='sources')modal('<h2>Data and sources</h2><p>TradingView supplies the prices, chart and currency heatmap. Availability and delays depend on the instrument. The moving-average lab uses fictional prices for practice. City clocks use your device time. TradingView also supplies the economic calendar. Release times can change and data can be revised. Globe geography uses Natural Earth.</p>');
+ if(k==='tools')modal('<h2>Trading tools</h2>'+btn('support','Help centre')+btn('calc','Position size calculator')+btn('sessions','Market sessions')+btn('average','Moving average lab')+btn('journal','Practice journal')+btn('calendar','Economic calendar')+btn('news','Market news'));
+ if(k==='sources')modal('<h2>Data and sources</h2><p>TradingView supplies the prices, chart and currency heatmap. Availability and delays depend on the instrument. The moving-average lab uses fictional prices for practice. City clocks use your device time. TradingView also supplies the economic calendar and market headlines. Release times can change and data can be revised. Globe geography uses Natural Earth.</p>');
  if(k==='sessions'){
  modal('<h2>Market sessions</h2>'+clocks.map(([name,z,lon,lat,start,end])=>{
  const day=new Date().toLocaleDateString('en-US',{timeZone:z,weekday:'short'}),hr=parseInt(local(z)),inside=day!=='Sat'&&day!=='Sun'&&hr>=start&&hr<end;
@@ -196,3 +196,20 @@ function marketWidgets(){
  for(const f of document.querySelectorAll('[data-feed]'))f.src='/welcome/'+(light()?'light':'dark')+'-'+f.dataset.feed+'.html'
 }
 marketWidgets();$('theme').addEventListener('click',marketWidgets);
+
+const newsFrame=$('newsFeed');
+let newsUpdated=Date.now();
+function refreshNews(){
+ newsUpdated=Date.now();
+ newsFrame.src=newsFrame.src;
+}
+$('refreshNews').onclick=refreshNews;
+newsFrame.addEventListener('load',()=>{newsUpdated=Date.now()});
+function checkNews(){
+ if(document.hidden||Date.now()-newsUpdated<300000||document.activeElement===newsFrame)return;
+ const pos=newsFrame.getBoundingClientRect();
+ if(pos.bottom>0 && pos.top<innerHeight)refreshNews()
+}
+setInterval(checkNews,30000);
+document.addEventListener('visibilitychange',checkNews);
+new IntersectionObserver(checkNews).observe(newsFrame);
