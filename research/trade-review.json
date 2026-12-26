@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-26T02:05:53.000Z",
+ "at": "2026-12-26T02:25:33.000Z",
  "rule": "proposals only: nothing here changes a rule, a size, a stop, a filter or config.json; the owner decides (absolute rule 3). ICT is a separate edge and is not read.",
  "inSample": "In sample: found by looking at these same trades, so it proves nothing until a pre-registered test on other data confirms it.",
  "windows": {
@@ -60,9 +60,9 @@
   },
   "shadow": {
    "d30": {
-    "n": 70,
-    "net": 48.74,
-    "gross": 50.17
+    "n": 69,
+    "net": 44.94,
+    "gross": 46.35
    },
    "all": {
     "n": 1131,
@@ -5251,32 +5251,32 @@
      }
     },
     "d30": {
-     "n": 27,
-     "wins": 5,
+     "n": 26,
+     "wins": 4,
      "losses": 22,
      "flat": 0,
-     "winRate": 0.185,
+     "winRate": 0.154,
      "days": 6,
      "gross": {
-      "sum": -9.04,
-      "mean": -0.335,
-      "t": -1.18
+      "sum": -12.86,
+      "mean": -0.495,
+      "t": -2.04
      },
      "net": {
-      "sum": -9.67,
-      "mean": -0.358,
-      "t": -1.27,
+      "sum": -13.47,
+      "mean": -0.518,
+      "t": -2.14,
       "byDay": {
        "days": 6,
-       "t": -0.79,
-       "p": 0.466
+       "t": -1.5,
+       "p": 0.194
       }
      },
      "cost": {
-      "known": 27,
-      "sum": 0.63,
+      "known": 26,
+      "sum": 0.61,
       "perTrade": 0.023,
-      "shareOfGrossWins": 0.049
+      "shareOfGrossWins": 0.067
      }
     },
     "all": {
@@ -5662,7 +5662,7 @@
     "m30m1|shadow|strong-side:sell"
    ],
    "review": {
-    "head": "M30 → M1 scalp (shadow, no longer recorded since the shadow cut of 12 Nov): 97 closed, 33% won, +10.53R before costs, +8.09R after (t 0.48, by day t 0.29 over 19 days); last 30 days −9.67R on 27, last 7 days 0.00R on 0.",
+    "head": "M30 → M1 scalp (shadow, no longer recorded since the shadow cut of 12 Nov): 97 closed, 33% won, +10.53R before costs, +8.09R after (t 0.48, by day t 0.29 over 19 days); last 30 days −13.47R on 26, last 7 days 0.00R on 0.",
     "working": [
      "after costs +8.09R on 97 trades (+0.08R a trade, t 0.48)",
      "target exits +75.20R on 32",
@@ -15175,5 +15175,5 @@
    }
   ]
  },
- "hash": "aecccdc56be452b5"
+ "hash": "79b8d6d820fbf534"
 }
