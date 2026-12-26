@@ -510,3 +510,46 @@ export function dependencies(records){
  }
  return pairs
 }
+
+export function breed(c,p){
+ const split=Math.floor(c.length*.6),seen=new Set(),pool=[],log=[]
+ function add(params){
+   if(params.fast>=params.slow||params.fast<2)return
+   const id=[params.fast,params.slow,params.stop,params.target,params.be].join('/')
+   if(seen.has(id))return
+   seen.add(id)
+   const rows=replay(c,params,0,split)
+   if(rows.length<5)return
+   const stats=drawdowns(rows,p.risk)
+   pool.push({params,n:rows.length,score:stats.net-stats.dd})
+ }
+ for(const fast of [p.fast,4,9,20])for(const slow of [p.slow,21,50,90])for(const target of [p.target,1,3])add({...p,fast,slow,target})
+ for(let g=0;g<3;g++){
+  const parents=pool.sort((a,b)=>b.score-a.score).slice(0,4)
+  if(parents.length<2)break
+  for(const a of parents)for(const b of parents){
+   if(a===b)continue
+   add({...a.params,slow:b.params.slow,target:b.params.target,stop:[1,1.5,2][g]})
+   add({...a.params,fast:Math.max(2,a.params.fast+[1,-2,3][g]),target:b.params.target,be:[1,0,1.5][g]})
+  }
+  pool.sort((a,b)=>b.score-a.score)
+  log.push({tried:seen.size,...pool[0]})
+ }
+ const winner=log.at(-1)
+ if(!winner)return {log,split}
+ const test=replay(c,winner.params,split)
+ return {log,split,test,stats:drawdowns(test,p.risk),stress:drawdowns(replay(c,{...winner.params,fee:winner.params.fee*2},split),p.risk)}
+}
+
+export function forwardResult(trial,bars,step,now){
+ const start=trial.start
+ const future=bars.filter(x=>x.time>=start&&x.time+step<=now)
+ if(future.length<100)return {count:future.length}
+ const sample=future.slice(0,100)
+ if(sample[0].time!==start||sample.some((x,i)=>i&&x.time!==sample[i-1].time+step))return {gap:true}
+ const {p,history}=trial
+ const bridge=bars.filter(b=>b.time>history.at(-1).time&&b.time<start)
+ if(bridge.length!==1||bridge[0].time!==start-step||history.at(-1).time!==start-2*step)return {gap:true}
+ const rows=replay(history.concat(bridge,sample),p,history.length+1)
+ return {count:100,end:sample.at(-1).time+step,rows,stats:drawdowns(rows,p.risk)}
+}

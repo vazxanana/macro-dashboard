@@ -1,4 +1,4 @@
-import {bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel,compareRules,portfolios,executionHeader,auditFills,portfolioRisk,dependencies} from './aureum-research.mjs'
+import {breed,forwardResult,bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel,compareRules,portfolios,executionHeader,auditFills,portfolioRisk,dependencies} from './aureum-research.mjs'
 
 const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI',us30:'Dow 30',us2000:'Russell 2000',uk100:'FTSE 100',de40:'DAX 40',xpt:'Platinum',xcu:'Copper',xaueur:'Gold (EUR)',usb10y:'US 10Y bond',btc:'Bitcoin',eth:'Ether'}
 const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision']
@@ -1146,9 +1146,51 @@ function start(member){
   <p>Entry line · ${fmt(b.t.entry,5)} · exit ${fmt(b.t.exit,5)} · ${signed(b.t.r,'R')}</p></section>`).join('')
  }
 
+ function evolution(wrapper,c,p,symbol,tf){
+  const panel=document.createElement('section')
+  wrapper.after(panel)
+  panel.innerHTML=`<h2>Strategy genetics</h2><p>Cross the four leading EMA rules and vary stops, targets and breakeven settings over three rounds. The first 60% selects by net minus close drawdown with at least five trades. The last 40% is reused history and may be biased.</p>
+  ${button('breed','Search combinations')}<div id="lineage"></div>
+  <h2>Forward paper test</h2><p>Freeze the current form’s tested rule for 100 consecutive future bars. Only the final result is revealed. Missing intervals, including weekend closures, invalidate this continuous sample. Check after 100 and before 500 bars. A reload clears this tab’s test. Other tools can still display prices.</p>
+  <div id="trial"></div>`
+  panel.querySelector('[data-act=breed]').onclick=()=>{
+    const r=breed(c,p)
+    $('#lineage').innerHTML=r.log.length?table(['Round','Tried','EMA','Stop ATR','Target R','BE R','Trades','Score'],r.log.map(({params:q,tried,n,score},i)=>[i+1,tried,q.fast+' / '+q.slow,q.stop,q.target,q.be,n,fmt(score)]))+`<p>Later sample from ${utc(c[r.split].time)} UTC · ${r.test.length} trades · net ${signed(r.stats.net)} · close DD ${pct(r.stats.dd)} · double cost net ${signed(r.stress.net)}</p>`:'<p>Need two eligible parents. Try a longer sample.</p>'
+  }
+  const out=$('#trial')
+  const show=()=>{
+    const d=trial
+    if(!d){
+     out.innerHTML=button('freeze','Freeze tested rule')
+     out.querySelector('button').onclick=()=>{
+       if(trial)return show()
+       const step=steps[tf]
+       trial={p:{...p},history:c.slice(),symbol,tf,start:(Math.floor(Date.now()/1000/step)+1)*step}
+       show()
+     }
+     return
+    }
+    const r=d.result
+    out.innerHTML=`<p>Locked · ${markets[d.symbol]} · ${d.tf} · starts ${utc(d.start)} UTC · EMA ${d.p.fast}/${d.p.slow} · ${d.p.target}R · stop ${d.p.stop} ATR · BE ${d.p.be}R · ${d.p.fee} bp · ${d.p.risk}% risk · side ${d.p.side} · window ${d.p.window}</p>
+    ${r?.gap?'<p>Invalid sample · missing bars.</p>':r?.stats?`<p>Ended ${utc(r.end)} UTC · ${r.rows.length} trades · net ${signed(r.stats.net)} · close DD ${pct(r.stats.dd)}</p>`:button('checkTrial','Check forward sample')}<output role="status"></output>`
+    const check=out.querySelector('button')
+    if(check)check.onclick=async()=>{
+      check.disabled=true
+      cache.delete(d.symbol+d.tf)
+      const bars=await load(d.symbol,d.tf)
+      const result=forwardResult(d,bars,steps[d.tf],Date.now()/1000)
+      if(result.stats||result.gap){d.result=result;if(out.isConnected)show()}
+      else{out.querySelector('output').textContent=result.count+' of 100 future bars received';check.disabled=false}
+    }
+  }
+  show()
+ }
+ let trial=null
+
  function research(out,c,p){
    const wrapper=document.createElement('section')
    out.append(wrapper)
+   evolution(wrapper,c,p,results.symbol,results.tf)
    wrapper.innerHTML=`<h2>Champion vs challenger</h2>
     <p>Search EMA periods and 1–4R targets alongside your settings. Only the first half selects a challenger, ranked by net return minus drawdown in percentage points. Identical training trade histories are grouped. A minimum of five training trades is a screen, not evidence of reliability.</p>
     <div class="tools">${button('discover','Compare rules','primary')}${button('saveRule','Save rule version')}</div>

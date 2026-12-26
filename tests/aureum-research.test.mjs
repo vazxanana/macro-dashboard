@@ -145,3 +145,21 @@ test('strategy dependency only counts overlapping days',()=>{
  assert.equal(x.bothLost,0)
  assert.ok(x.correlation<-.9999)
 })
+
+import {breed,forwardResult} from '../assets/aureum-research.mjs'
+test('evolution never selects with later sample prices',()=>{
+ const a=breed(rows,settings)
+ assert.equal(a.log.length,3)
+ const b=breed(rows.map((x,i)=>i<a.split?x:{...x,high:x.high+30}),settings)
+ assert.deepEqual(a.log,b.log)
+ assert.ok(a.log.every(r=>r.n>=5))
+})
+test('forward rules release exactly 100 complete consecutive bars and refuse gaps',()=>{
+ const trial={p:settings,history:rows.slice(0,199),start:rows[200].time}
+ const at=i=>rows[i].time
+ assert.deepEqual(forwardResult(trial,rows,3600,at(299)),{count:99})
+ const result=forwardResult(trial,rows,3600,at(300))
+ assert.deepEqual(result.rows,replay(rows,settings,200,300))
+ assert.deepEqual(result,forwardResult(trial,rows,3600,at(400)))
+ assert.deepEqual(forwardResult(trial,rows.filter((_,i)=>i!==205),3600,at(400)),{gap:true})
+})
