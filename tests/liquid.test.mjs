@@ -1,4 +1,4 @@
-// The "Liquid" theme and the Journal in its layout (23 Dec 2026): opt-in, the other looks untouched; the journal's sums on made-up trades.
+// The "Liquid" theme and the Journal in its layout (23 Dec 2026): account default, the other looks untouched; the journal's sums on made-up trades.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -12,10 +12,10 @@ test('every style rule of Liquid needs data-look="liquid"', () => {
   const sel = [...css.matchAll(/(?:^|\})\s*([^{}]+)\{/g)].map((m) => m[1].trim()); assert.ok(sel.length > 10);
   for (const s of sel) assert.match(s, /^html[^ ,]*\[data-look="liquid"\]/, s);
 });
-function run(saved, theme = 'light', glass) {
+function run(saved, theme = 'light', glass, account = {u:'member',role:'viewer'}) {
   const store = new Map(saved ? [['mxLook', saved]] : []), R = { dataset: { theme, ...(glass ? { glass: '' } : {}) }, style: {} }, fonts = [];
   const ctx = { document: { documentElement: R, querySelector: () => null, fonts: { add: (f) => fonts.push(f) } }, location: { reload: () => { ctx.reloaded = 1; } }, addEventListener: () => {},
-    localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) }, window: {} };
+    localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) }, window: {MS_ACCT:account} };
   ctx.FontFace = ctx.window.FontFace = function (n) { this.n = n; }; vm.runInNewContext(read('assets/mx-look.js'), ctx);
   return { R, store, look: ctx.window.mxLook, fonts, ctx };
 }
@@ -24,9 +24,9 @@ test('Liquid keeps the reader\'s light or dark, and loads only its own typeface'
   assert.equal(run('liquid', 'dark', true).R.dataset.look, 'liquid', 'the pages made of glass wear Liquid too while it is on'); assert.equal(run('standard', 'dark', true).R.dataset.look, 'deep', 'and their own look without it');
 });
 test('picking Liquid opens it on its light side and keeps the other settings', () => {
-  const r = run(null, 'dark'); r.store.set('msPrefs', '{"theme":"dark","x":1}'); r.look.set('liquid');
+  const r = run('standard', 'dark'); r.store.set('msPrefs', '{"theme":"dark","x":1}'); r.look.set('liquid');
   assert.equal(r.look.get(), 'liquid'); assert.deepEqual(JSON.parse(r.store.get('msPrefs')), { theme: 'light', x: 1 }); assert.ok(r.ctx.reloaded);
-  r.look.set('standard'); assert.equal(r.store.has('mxLook'), false);
+  r.look.set('standard'); assert.equal(r.store.get('mxLook:member'), 'standard');
 });
 test('the text colours of Liquid are readable on its cards, light and dark', () => {
   const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
@@ -93,4 +93,21 @@ test('one\'s own Liquid: the accent, the glass and a picture leave the text read
     assert.ok(cr(dark ? [233, 234, 236] : [22, 24, 26], card) >= 4.5, `card ${lo} ${hi} ${dark}`); assert.ok(cr(dark ? [233, 234, 236] : [22, 24, 26], p) >= 4.4, `page ${lo} ${hi} ${dark}`);
   }
   assert.ok(+V({}, false)['--lq-a'] < .3, 'clear glass'); const m = read('assets/mx-liquid-mine.js'); assert.doesNotMatch(m, /fetch\(/, 'the picture never leaves the device'); assert.match(read('market-structure.html'), /id="ms-pf-liq" hidden/);
+});
+
+test('Liquid defaults only for accounts, with an explicit per-member opt out', () => {
+  for (const role of ['viewer','reviewer','owner']) {
+    const r = run(null,'dark',false,{u:'alex',role});
+    assert.equal(r.R.dataset.look,'liquid');
+    r.look.set('standard');
+    assert.equal(r.store.get('mxLook:alex'),'standard');
+    assert.equal(r.look.get(),'standard');
+  }
+  for (const guest of [null,{u:'guest',role:'public'}]) {
+    const r = run('liquid','light',false,guest);
+    assert.equal(r.look,undefined);
+    assert.equal(r.R.dataset.look,undefined);
+    assert.equal(r.store.get('mxLook'),'liquid');
+  }
+  assert.equal(run('deep').look.get(),'deep');
 });

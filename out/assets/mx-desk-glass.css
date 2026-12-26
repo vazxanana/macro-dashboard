@@ -87,3 +87,37 @@ html[data-look=liquid] body :is(#g-now,#g-ahead,#g-proof,#live-journal div:has(>
 }
 html[data-look=liquid] body :is(#g-now,#g-ahead,#g-proof) .grp-n{color:var(--dg-gold);border-color:currentColor}
 html[data-look=liquid] body #live-journal-t{color:var(--dg-gold)}
+
+html:root body header.top .brand .au-desk-name{white-space:nowrap;letter-spacing:-.045em}
+html:root body header.top .brand .au-desk-name + small[hidden]{display:none!important}
+@media(min-width:1180px){
+ html:root body header.top .mx-logo .wm-a.au-desk-name,
+ html:root:not([data-view="charts"]) body[data-desk]:not([data-astraea-native]) header.top:has(#ms-hdr-sw) .brand .hdr-wm:has(.au-desk-name){display:inline-flex!important;flex-shrink:0}
+ html:root body header.top .brand .au-desk-name{font-size:clamp(16px,1.4vw,21px)!important;font-weight:620!important}
+}
+@media(min-width:1180px) and (max-width:1359px){
+ html:root body header.top nav#ms-hdr-sw.hdr-sw.hz-on > a{padding-inline:7px!important}
+}
+@media(max-width:1179px){
+ html:root:not([data-view="charts"]) body:not([data-astraea-native]) header.top .brand :is(.hdr-wm:has(.au-desk-name),.wm-a.au-desk-name){
+  display:inline-flex!important;flex:none!important;align-items:center;visibility:visible!important;opacity:1!important
+ }
+ html:root body header.top .brand .au-desk-name{font-size:15px!important;font-weight:620!important;line-height:1.05!important}
+}
+@media(max-width:540px){
+ html:root body header.top .brand:has(.au-desk-name) :is(.ms-coin,img){display:none!important}
+ html:root body header.top .brand:has(.au-desk-name){min-width:50px!important;width:50px!important;gap:0!important}
+ html:root body header.top .brand :is(.hdr-wm:has(.au-desk-name),.au-desk-name){max-width:51px!important;white-space:normal!important;text-align:left!important;font-size:13px!important;line-height:1.08!important}
+}
+@media(max-width:1179px){
+ html:root body header.top .brand.mx-logo .wm-a.au-desk-name{
+  position:static!important;clip:auto!important;clip-path:none!important;width:auto!important;height:auto!important;
+  overflow:visible!important;margin:0!important;padding:0!important
+ }
+ html:root body header.top .brand.mx-logo:has(.au-desk-name){width:auto!important;overflow:visible!important}
+}
+@media(max-width:359px){
+ html:root body[data-desk] header.top:has(#ms-hdr-sw) button#ms-hdr-menu.hdr-menu{
+  padding-inline:6px!important;gap:5px!important;font-size:12px!important;min-width:0!important;width:74px!important
+ }
+}

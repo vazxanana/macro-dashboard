@@ -24,15 +24,32 @@
   }
   unify();
   if (nav) new MutationObserver(unify).observe(nav,{childList:true});
-  if (root.dataset.look !== 'liquid') return;
-  const sky = document.createElement('div');
-  sky.className = 'au-desk-sky';
-  sky.setAttribute('aria-hidden','true');
-  document.body.prepend(sky);
-  function motion() {
-    try { root.toggleAttribute('data-au-still',localStorage.mxInk === 'off'); } catch {}
+  function finish() {
+    if (!window.mxLook) return;
+    const name = document.querySelector('header.top .brand .hdr-wm b,header.top .mx-logo .wm-a');
+    if (name) {
+      name.textContent = 'Aureum Desk';
+      name.classList.add('au-desk-name');
+      const suffix = name.parentElement.querySelector('small');
+      if (suffix && suffix.textContent.trim() === 'Desk') suffix.hidden = true;
+    }
+    const option = document.querySelector('#ms-pf-lk [data-mx-look="liquid"] span');
+    if (option) option.textContent = 'Liquid Glass';
+    if (root.dataset.look === 'liquid') addSky();
   }
-  motion();
-  window.addEventListener('storage',motion);
-  document.addEventListener('change',()=>requestAnimationFrame(motion));
+  if (window.mxLookReady) window.mxLookReady.then(finish);
+  else finish();
+  function addSky() {
+    if (document.querySelector('.au-desk-sky')) return;
+    const sky = document.createElement('div');
+    sky.className = 'au-desk-sky';
+    sky.setAttribute('aria-hidden','true');
+    document.body.prepend(sky);
+    function motion() {
+      try { root.toggleAttribute('data-au-still',localStorage.mxInk === 'off'); } catch {}
+    }
+    motion();
+    window.addEventListener('storage',motion);
+    document.addEventListener('change',()=>requestAnimationFrame(motion));
+  }
 })();
