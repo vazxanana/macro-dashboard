@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 234 of 302 tracked capabilities.
+Completed 237 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -104,7 +104,7 @@ Completed 234 of 302 tracked capabilities.
 - [x] Cross-asset correlations
 - [x] Correlation warnings
 - [x] Universe network
-- [ ] Liquidity map
+- [x] Liquidity map
 - [x] Session statistics
 - [x] Month weekday and hour seasonality
 - [x] Historical pattern matching
@@ -231,7 +231,7 @@ Completed 234 of 302 tracked capabilities.
 - [x] Decision fatigue
 - [x] Performance after losses
 - [x] Behaviour recommendations
-- [ ] Entry efficiency
+- [x] Entry efficiency
 - [x] Exit efficiency
 - [x] MAE and MFE
 - [x] Duration analysis
@@ -281,7 +281,7 @@ Completed 234 of 302 tracked capabilities.
 - [ ] Debate
 - [x] Forecast scoring
 - [ ] Controlled memory
-- [ ] Trade debrief
+- [x] Trade debrief
 - [ ] Weekly AI review
 - [x] Vault library
 - [x] Vault retrieval with citations
@@ -371,3 +371,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Verified native Chromium picture-in-picture quote and privacy closure, plus secondary window fallback and dismissal.
 - Tested three selection rounds and invariance to later prices. Forward paper preview withholds 100 future bars in memory and rejects gaps. Persistent holdout protection remains open.
 - Forward test now persists the rule and warm-up in browser storage by member. Verified reload lock, exact sample boundary and gaps. Scope is this browser profile. Clearing local data removes it, and other tools still display prices.
+- Tested filtered per-trade debrief, 90 percent quote coverage, and 0.90 USD adverse execution on the supported size. The liquidity map uses imported quote sizes grouped by instrument and hour.

@@ -132,6 +132,9 @@ def check(browser, width, member):
     fit()
     find('#ledger').fill('utc,symbol,strategy,r,minutes,rule\n'+'\n'.join(f'2026-0{1+i//20}-{1+i%20:02d}T15:00Z,Gold,PrivateTag,-1,10,yes' for i in range(40)))
     click('[data-act=import]')
+    assert '39.00' in find('#reviewTrade').inner_text() or '39' in find('#reviewTrade').inner_text()
+    find('#debrief select').select_option('0')
+    assert 'Previous mean' in find('#reviewTrade').inner_text()
     assert find('#heat').locator('article').count()==2
     for text in ['Trader DNA','Strategy DNA','Review for retirement','Gold · 40/40']:
         assert text in find('#analysis').inner_text(),text
@@ -182,6 +185,9 @@ def check(browser, width, member):
     find('#fills').fill(find('main pre').inner_text())
     click('#exposure button')
     assert 'Risk budget' in find('#exposureResult').inner_text()
+    assert '90.00%' in find('#liquidity').inner_text()
+    assert '-0.90' in find('#exposureResult').inner_text()
+    fit()
     tool(16)
     click('[data-act=showChart]')
     find('#progress').filter(has_text='UTC').wait_for()

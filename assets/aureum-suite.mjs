@@ -1467,6 +1467,43 @@ function start(member){
  }
 
  let fillText='',lastFills=[]
+ function depthMap(rows){
+   const blocks=new Map()
+   for(const t of rows){
+     const group=t.symbol+' · '+t.utc.slice(11,13)+' UTC'
+     if(!blocks.has(group))blocks.set(group,[])
+     blocks.get(group).push(t)
+   }
+   return `<section><h2>Liquidity map · quoted size</h2><p>Imported fills by instrument and UTC hour across all submitted dates. Coverage caps each quote at order size. These snapshots cannot show the full order book.</p>
+   <div class="tilegrid" id="liquidity">${[...blocks.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([label,b])=>{
+     const wanted=b.reduce((a,t)=>a+t.units,0),gap=b.reduce((a,t)=>a+t.unfilled,0)
+     const coverage=Math.max(0,100*(1-gap/wanted))
+     return `<article><small>${esc(label)}</small><b>${pct(coverage)}</b><meter min="0" max="100" value="${coverage}" aria-label="Quoted coverage"></meter>
+      <small>${b.length} quotes · ${fmt(mean(b.map(t=>t.spread)))} bp mean spread</small></article>`
+   }).join('')}</div>
+   <h3>Entry efficiency</h3><p>Compare each fill with the executable side of its quote. A positive price improvement saved money. The comparison uses only units available at that price.</p>
+   ${table(['UTC','Instrument','Quoted units used','Reference','Fill','Improvement USD','At quote or better'],rows.map(t=>{
+    const n=Math.min(t.units,t.depth)
+    return [t.utc,esc(t.symbol),fmt(n),fmt(t.ref,6),fmt(t.fill,6),n?signed(-t.slipCash*n/t.units,''):'—',n?t.slippage<=0?'Yes':'No':'—']
+   }))}</section>`
+ }
+ function debrief(panel,rows){
+   panel.insertAdjacentHTML('beforeend',`<section id="debrief"><h2>Trade debrief</h2>
+    ${choice('tradeIndex','Close',Object.fromEntries(rows.map((t,i)=>[i,'#'+(i+1)+' · '+t.utc+' · '+t.symbol])),rows.length-1)}
+    <div id="reviewTrade"></div></section>`)
+   const select=$('#debrief select')
+   const show=()=>{
+    const i=+select.value,t=rows[i],prior=rows.slice(0,i).filter(x=>x.strategy===t.strategy)
+    const m=mean(prior.map(x=>x.r)),extended=!!t.mood
+    $('#reviewTrade').innerHTML=`<p>${esc(t.strategy)} · ${esc(t.symbol)} · ${t.minutes} minutes · ${t.rule==='yes'?'On plan':'Rule exception'}</p>
+     ${metrics([['Trade',signed(t.r,'R')],['Earlier closes',prior.length],['Previous mean',signed(m,'R')],['Difference',signed(prior.length?t.r-m:null,'R')]])}
+     ${extended?`<p>${esc(t.mood)} · ${pct(t.confidence)} confidence · ${fmt(t.entrydelay)} min delay · MAE ${fmt(t.mae)}R · MFE ${fmt(t.mfe)}R</p>`:''}
+     <p>${t.rule==='no'?'Which condition was missed, and how could you check it before entry?':t.r<0?'Was the loss within your planned risk, including costs?':'Which part of the setup could you recognise again before entry?'}</p>
+     <small>Based on the current filter and previous rows for this strategy. Automated checklist only.</small>`
+   }
+   select.onchange=show;show()
+ }
+
  function execution(){
    main.innerHTML=`<h1>Exposure and execution</h1>
    <section><h2>Paper fills</h2>
@@ -1494,7 +1531,7 @@ function start(member){
      ${table(['Asset','Net USD','Gross USD','Stop risk USD','Share of risk'],book.symbols.map(r=>[esc(r.k.toUpperCase()),signed(r.net,''),fmt(r.gross),fmt(r.risk),pct(100*r.risk/book.risk)]))}
      <h3>FX legs · USD equivalent</h3><p>Recognised FX pairs only. Each leg is valued at the supplied fill and conversion rate.</p>
      ${table(['Currency','Signed exposure USD'],book.currencies.map(([k,v])=>[k.toUpperCase(),signed(v,'')]))}</section>
-     <section><h2>Execution quality</h2><p>Spread is relative to the mid. Slippage is measured from the executable quote. Positive slippage cost means a worse fill. This is a snapshot of the imported records.</p>
+     ${depthMap(rows)}<section><h2>Execution quality</h2><p>Spread is relative to the mid. Slippage is measured from the executable quote. Positive slippage cost means a worse fill. This is a snapshot of the imported records.</p>
      ${metrics([['Mean latency',fmt(mean(rows.map(t=>t.latency)),0)+' ms'],['Slippage USD',fmt(rows.reduce((s,t)=>s+t.slipCash,0))],['Wide quotes',rows.filter(t=>t.spread>opts.warn).length],['Size constrained',missing.length]])}
      ${table(['Asset','Side','Spread bps','Slippage bps','Slippage USD','Latency ms','Unfilled units'],rows.map(t=>[esc(t.symbol),t.side,fmt(t.spread)+(t.spread>opts.warn?' · wide':''),fmt(t.slippage),fmt(t.slipCash),fmt(t.latency,0),fmt(t.unfilled)]))}
      <p>Unfilled units assume a hard cap at the supplied available quantity. The risk budget above uses the full position.</p></section>
@@ -1842,6 +1879,7 @@ function start(member){
    a.insertAdjacentHTML('beforeend',reviewPanel(filtered,jf.risk))
    safetyLab(a,filtered,jf.risk)
    monthlySummary(a,filtered,jf.risk)
+   debrief(a,filtered)
    const formLimits=$('#limits')
    limitsReport(filtered,jf.risk,formLimits)
    formLimits.onsubmit=e=>{e.preventDefault();limitsReport(filtered,jf.risk,formLimits)}
