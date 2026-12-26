@@ -15,7 +15,7 @@ window.tourControls=i=>{
 
 const faq=[
  ['How do I sign in?','Use Sign in or Open the desk to reach the existing Aureum sign-in screen.'],
- ['Are the charts live?','No. The public charts use simulated hourly prices for practice. Market clocks use local time zones.'],
+ ['Are the charts live?','TradingView supplies real market data. Some instruments can be delayed or closed. Market clocks use local time zones.'],
  ['Can I save a journal entry?','Entries stay in memory in this tab and clear when you reload.'],
  ['Does this page place trades?','No. Calculator outputs and chart examples are for education only.']
 ];
