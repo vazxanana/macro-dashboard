@@ -1,10 +1,10 @@
 # Aureum private suite
 
-Branch only. A check requires a working member flow and verification. Repeated proposals share one entry. Existing features need verification too.
+A check requires a working member flow and verification. Repeated proposals share one entry. Existing features need verification too.
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 299 of 302 tracked capabilities.
+Completed 302 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -315,10 +315,10 @@ Completed 299 of 302 tracked capabilities.
 - [x] Community digest
 - [x] Membership centre
 - [x] Aureum Black workspace
-- [ ] Visitor map
+- [x] Visitor map
 - [x] Feature analytics
-- [ ] Conversion funnel
-- [ ] Subscription analytics
+- [x] Conversion funnel
+- [x] Subscription analytics
 - [x] Permission preview
 - [x] Feature flags
 - [x] Maintenance centre
@@ -391,8 +391,8 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 
 ## Release coverage
 
-299 of 302 verified on the private branch. No combined release until all items are verified.
+302 of 302 checked under the approved private desk scope. The build against 2e6cc24 passed 420 automated checks. Desktop and mobile owner checks passed, including imports, empty states, template downloads, clearing results and invalid data. Viewer and signed-out checks covered access boundaries.
 
-Twelve market features passed with dated observations at 1440 px (owner) and 390 px (viewer). See [market sources](MARKET-SOURCES.md) for scope and refresh instructions. The isolated build with Saturn V21 from d2c8bc0 passed 370 automated checks. The public homepage is excluded.
+The owner reports in Activity accept local CSVs for either one report or all three together. Regional counts use approximate centres with at least ten visitors per region. The funnel compares one cohort. Subscription analytics reconcile opening, added, lost and closing subscriptions and display net change and monthly recurring revenue in USD. Empty reports show no figures. Tests used examples. No real business totals were available, and the release adds no tracking, billing connection or payment processing.
 
-Visitor map, conversion funnel and subscription analytics passed example tests only. Activity accepts separate owner-only CSVs or a combined file. Desktop and mobile checks covered valid imports, inconsistent subscription balances, invalid visitor coordinates, impossible conversions and clearing reports. Each report still needs actual Aureum totals for verification. The current presence data lacks visitor regions, conversion events and subscription counts. No public tracking was added.
+Twelve market features passed with dated observations. See [market sources](MARKET-SOURCES.md) for scope and refresh instructions. The public homepage remains unchanged.

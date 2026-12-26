@@ -22,6 +22,7 @@ def intercept(route, member, requests):
         return route.fulfill(body='<html data-desk-skin="dark"><head><link rel="stylesheet" href="/assets/mx-site-theme.css">'
             '<script>window.MS_ACCT=' + json.dumps(member) + ';window.mxLook=window.MS_ACCT?{}:null;</script>'
             '<script type="module" src="/assets/aureum-suite.mjs"></script></head><body></body></html>',content_type='text/html')
+    if path=='welcome/earth.json':return route.fulfill(path=str(OUT/path),content_type='application/json')
     if path.startswith('assets/'):
         file = (OUT / path).resolve()
         if OUT in file.parents and file.is_file():
@@ -474,6 +475,8 @@ def check(browser, width, member):
     find('#recoverySet').wait_for()
     if member['role']=='owner':
         head='region,latitude,longitude,visitors,registered,activated,starting,added,lost,ending,mrr_usd'
+        assert 'No reports loaded' in find('#ownerEmpty').inner_text()
+        assert not find('#metricsReport').inner_text()
         find('#ownerStats [name=period]').fill('Paper sample')
         find('#ownerStats textarea').fill(head+'\nNorth,40,-70,100,30,20,10,3,1,12,120')
         click('#ownerStats button')
@@ -490,6 +493,11 @@ def check(browser, width, member):
             find('#ownerMode').select_option(mode)
             assert not find('#metricsReport').inner_text() and not find('#ownerStats textarea').input_value()
             assert find('#ownerHeader').inner_text()==header
+            assert find('#ownerEmpty').is_visible()
+            assert {'map':'No visitor locations','funnel':'No conversion data','subscriptions':'No subscription records'}[mode] in find('#ownerEmpty').inner_text()
+            with page.expect_download() as template:
+                click('[data-act=ownerTemplate]')
+            assert template.value.path().read_text().strip()==header
             find('#ownerFile').set_input_files(dict(name='counts.csv',mimeType='text/csv',buffer=(header+'\r\n'+row).encode()))
             find('#ownerStats [name=period]').fill('Example period')
             find('#ownerStats textarea:not(:placeholder-shown)').wait_for()
@@ -497,6 +505,13 @@ def check(browser, width, member):
             click('#ownerStats button')
             result=find('#metricsReport').inner_text()
             assert expect in result, result
+            assert find('#ownerEmpty').is_hidden()
+            if mode=='map':find('#metricsReport path[data-land][d]').wait_for(state='attached')
+            if mode=='subscriptions':
+                assert 'Net change' in result
+                find('#ownerStats textarea').fill(header+'\n0,0,0,0,99')
+                click('#ownerStats button')
+                assert 'Check' in find('#metricsReport').inner_text()
             assert ('MRR USD' in result)==(mode=='subscriptions')
             assert ('Conversion funnel' in result)==(mode=='funnel')
             assert find('#metricsReport circle').count()==int(mode=='map')
@@ -510,7 +525,7 @@ def check(browser, width, member):
         assert not find('#metricsReport').inner_text() and not find('#ownerStats textarea').input_value()
 
     else:
-        assert not find('#ownerStats').count()
+        assert not find('#ownerStats,#ownerEmpty,#ownerFile,[data-act=ownerTemplate]').count()
     click('#tipButton')
     assert 'passkeys' in find('.suiteTip').inner_text()
     click('.suiteTip button')

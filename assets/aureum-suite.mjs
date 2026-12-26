@@ -2315,14 +2315,29 @@ function start(member){
   box.innerHTML=`<h2>Owner analytics</h2><p>Choose one report or combine all three. Files stay in this tab. Use one reporting period and aggregate counts only. Exclude identifiers, IP addresses and device locations.</p>
    <label>Report<select id="ownerMode"><option value="all">All reports by region</option><option value="map">Visitor map</option><option value="funnel">Conversion funnel</option><option value="subscriptions">Subscriptions</option></select></label>
    <p id="ownerHint"></p><pre id="ownerHeader"></pre>
+   <p id="ownerEmpty" role="status"></p>
+   <button type="button" data-act="ownerTemplate">Download CSV template</button>
    <label>Open CSV<input type="file" id="ownerFile" accept=".csv,text/csv"></label>
    ${form('ownerStats','<label>Period and source<input name="period" required maxlength="100"></label><label>Aggregates<textarea name="csv" required maxlength="45000"></textarea></label>','Review aggregates')}
    ${button('eraseAnalytics','Clear report')}<div id="metricsReport" role="status"></div>`
   dest.append(box)
   const f=$('#ownerStats'),out=$('#metricsReport'),mode=$('#ownerMode'),file=$('#ownerFile')
+  const empty=$('#ownerEmpty')
+  const notices={
+   all:'No reports loaded. Import combined regional counts or choose a single report. No visitor tracking or billing feed is connected.',
+   map:'No visitor locations loaded. Import regional counts to draw the map.',
+   funnel:'No conversion data loaded. Import counts from one visitor cohort to calculate conversion rates.',
+   subscriptions:'No subscription records loaded. Paid plans are closed. Subscription totals and revenue are unavailable until you import a report.'
+  }
+  $('[data-act=ownerTemplate]').onclick=()=>downloadFile('aureum-'+mode.value+'.csv','text/csv',headers[mode.value]+'\r\n')
+  function resetResult(){
+   out.replaceChildren()
+   empty.hidden=false
+   empty.textContent=notices[mode.value]
+  }
   let revision=0
   function clear(){
-   revision++;f.reset();file.value='';out.replaceChildren()
+   revision++;f.reset();file.value='';resetResult()
    $('#ownerHeader').textContent=headers[mode.value]
    $('#ownerHint').textContent=[
     ['map','all'].includes(mode.value)?'Use one row per distinct region, with a region centre and at least ten visitors.':'Use one row for the whole period.',
@@ -2333,11 +2348,11 @@ function start(member){
   mode.onchange=clear
   $('[data-act=eraseAnalytics]').onclick=clear
   clear()
-  f.oninput=e=>{out.replaceChildren();if(e.target===f.elements.csv){revision++;file.value=''}}
+  f.oninput=e=>{resetResult();if(e.target===f.elements.csv){revision++;file.value=''}}
   file.onchange=async()=>{
    const selected=file.files[0],id=++revision
    if(!selected)return
-   f.elements.csv.value='';out.replaceChildren()
+   f.elements.csv.value='';resetResult()
    try{
     if(selected.size>180000)throw Error()
     const text=await selected.text()
@@ -2348,6 +2363,7 @@ function start(member){
   }
   f.onsubmit=e=>{
    e.preventDefault()
+   resetResult()
    const {period,csv}=Object.fromEntries(new FormData(f)),lines=csv.trim().split(/\r?\n/),seen=new Set()
    const map=mode.value==='all'||mode.value==='map',funnel=mode.value==='all'||mode.value==='funnel',billing=mode.value==='all'||mode.value==='subscriptions'
    const header=headers[mode.value],keys=header.split(',')
@@ -2363,7 +2379,7 @@ function start(member){
      if(keys[j]==='mrr_usd')return !/^\d+(?:\.\d{1,2})?$/.test(v)||Number(v)>1e12
      return !/^\d+$/.test(v)||Number(v)>1e9
     })
-    if(invalid||(map&&(Math.abs(lat)>90||Math.abs(lon)>180||visitors<10))||(funnel&&(registered>visitors||activated>registered))||(billing&&start+added-lost!==end)){
+    if(invalid||(map&&(Math.abs(lat)>90||Math.abs(lon)>180||visitors<10))||(funnel&&(registered>visitors||activated>registered))||(billing&&(start+added-lost!==end||(!end&&mrr>0)))){
      out.textContent=map?'Check regional row '+(i+2)+' for invalid coordinates, duplicates, small groups or inconsistent totals.':'Check the counts and totals for this period.';return
     }
     if(map)seen.add(region.toUpperCase())
@@ -2378,15 +2394,23 @@ function start(member){
    html+=`<h3>Visitor map</h3><p>Regional centres on a latitude and longitude grid. Larger markers indicate more visitors. Counts can overlap visually near borders.</p>
     <svg role="img" aria-label="Regional visitor counts" viewBox="-20 -20 760 400" width="100%">
     <defs><pattern id="coord" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#364059"/></pattern></defs>
-    <rect width="720" height="360" fill="#111925"/><rect width="720" height="360" fill="url(#coord)"/>
+    <rect width="720" height="360" fill="#111925"/><rect width="720" height="360" fill="url(#coord)"/><path data-land fill="none" stroke="#65839a" stroke-width="2.3" stroke-linecap="round" opacity=".65"/>
     <path d="M360 0V360 M0 180H720" stroke="#9ba6bc" stroke-dasharray="3 5"/>${pins}
     <g fill="currentColor" text-anchor="middle" font-size="12"><text x="360" y="-4">90° N</text><text x="360" y="376">90° S</text><text x="20" y="376">180° W</text><text x="700" y="376">180° E</text></g></svg>
     ${mode.value==='map'?table(['Region','Visitors'],rows.map(r=>[esc(r.region),r.visitors])):''}`
    }
    if(funnel)html+=`<h3>Conversion funnel</h3>${metrics([['Visitors',total('visitors')],['Registrations',total('registered')],['Activated',total('activated')],['Registered / visitors',rate('registered','visitors')],['Activated / registered',rate('activated','registered')],['Activated / visitors',rate('activated','visitors')]])}`
-   if(billing)html+=`<h3>Subscriptions</h3>${metrics([['Opening',total('start')],['New',total('added')],['Lost',total('lost')],['Ending',total('end')],['MRR USD',fmt(total('mrr'))]])}`
+   if(billing)html+=`<h3>Subscriptions</h3>${metrics([['Opening',total('start')],['New',total('added')],['Lost',total('lost')],['Ending',total('end')],['Net change',total('end')-total('start')],['MRR USD',fmt(total('mrr'))]])}`
    if(mode.value==='all')html+=`${table(['Region','Visitors','Registered','Activated','Subscriptions','MRR USD'],rows.map(r=>[esc(r.region),r.visitors,r.registered,r.activated,r.end,fmt(r.mrr)]))}`
+   empty.hidden=true
    out.innerHTML=html
+   const land=out.querySelector('[data-land]')
+   if(land)fetch('/welcome/earth.json',{credentials:'omit'}).then(r=>r.ok?r.json():null).then(points=>{
+    if(!land.isConnected||!Array.isArray(points)||points.length%2||!points.every(Number.isFinite))return
+    const dots=[]
+    for(let i=0;i<points.length;i+=2)dots.push('M'+((points[i]+180)*2).toFixed(1)+' '+((90-points[i+1])*2).toFixed(1)+'h.1')
+    land.setAttribute('d',dots.join(''))
+   }).catch(()=>{}) // The coordinate grid and table work offline.
   }
  }
 
