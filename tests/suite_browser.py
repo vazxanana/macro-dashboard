@@ -258,6 +258,35 @@ def check(browser, width, member):
         click('[data-act=saveBoard]')
     assert png.value.path().read_bytes()[1:4]==b'PNG'
     fit()
+    saved=[]
+    def responses(route):
+        if route.request.method=='POST':
+            v=route.request.post_data_json
+            if v['action']=='save':
+                assert v['consent']
+                saved.append(dict(v,changed=NOW*1000))
+            else:
+                saved.clear()
+        route.fulfill(json=dict(mine=saved,groups=[dict(topic='benchmark',market='xau',n=5,positive=3,negative=1,average=.2)],inbox=saved))
+    page.route('**/api/suite-response',responses)
+    tool(20)
+    find('[data-act=syncResponses]').wait_for()
+    for topic in ['feedback','survey','cancellation','sentiment','benchmark']:
+        find('[name=topic]').select_option(topic)
+        if find('#respond textarea').count():
+            find('#respond textarea').fill('<b>Test</b>')
+        click('#respond button')
+        assert not saved
+        find('#respond [name=consent]').check()
+        click('#respond button')
+        find('[data-act="withdraw:0"]').wait_for()
+        assert saved[0]['topic']==topic
+        assert '0.20R' in find('#responses').inner_text()
+        assert bool(find('#ownerInbox').count())==(member['role']=='owner')
+        assert not find('#responses td b').count()
+        fit()
+        click('[data-act="withdraw:0"]')
+        find('#responseStatus').filter(has_text='withdrawn').wait_for()
     tool(19)
     def stock(k,last):
         return dict(name=k+'.csv',mimeType='text/csv',buffer=('date,open,high,low,close,volume\n2026-01-02,100,100,100,100,0\n2026-01-05,100,110,90,'+str(last)+',0').encode())

@@ -1,7 +1,7 @@
 import {breed,forwardResult,bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel,compareRules,portfolios,executionHeader,auditFills,portfolioRisk,dependencies} from './aureum-research.mjs'
 
 const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI',us30:'Dow 30',us2000:'Russell 2000',uk100:'FTSE 100',de40:'DAX 40',xpt:'Platinum',xcu:'Copper',xaueur:'Gold (EUR)',usb10y:'US 10Y bond',btc:'Bitcoin',eth:'Ether'}
-const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision','Mission Control','Equities']
+const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision','Mission Control','Equities','Community']
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—'
@@ -1970,6 +1970,57 @@ function start(member){
    draw()
  }
 
+ function community(){
+  const titles={feedback:'Member feedback',survey:'Desk survey',cancellation:'Reasons for leaving',sentiment:'Market sentiment',benchmark:'Paper benchmark'}
+  const instruments=Object.fromEntries(['xau','xag','nas100','spx500','eurusd','btc'].map(k=>[k,markets[k]]))
+  main.innerHTML=`<h1>Member panel</h1><p>Participation is voluntary. Each submission replaces your previous response for that category and market. You can withdraw it below.</p>
+   <section>${choice('topic','Response',titles,'feedback')}<div id="responseFields"></div><p id="responseStatus" role="status"></p></section>
+   <div id="responses"></div>`
+  const picker=$('[name=topic]'),fields=$('#responseFields'),status=$('#responseStatus'),out=$('#responses')
+  let pending=false
+  const refresh=async payload=>{
+   if(pending)return
+   pending=true;status.textContent='Checking responses…'
+   const controls=main.querySelectorAll('button,select,input,textarea')
+   controls.forEach(x=>x.disabled=true)
+   try{
+    const res=await fetch('/api/suite-response',{method:payload?'POST':'GET',credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000),...(payload?{headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{})})
+    if(!res.ok)throw Error()
+    const {mine,groups,inbox}=await res.json()
+    if(!Array.isArray(mine)||!Array.isArray(groups))throw Error()
+    if(!out.isConnected)return
+    if(payload)fields.querySelector('form').reset()
+    status.textContent=payload?(payload.action==='save'?'Response saved.':'Response withdrawn.'):'Up to date.'
+    out.innerHTML=`<section><div class="row"><h2 class="grow">Your responses</h2>${button('syncResponses','Refresh')}</div>
+     ${mine.length?table(['Category','Market','Response','Updated UTC',''],mine.map((r,i)=>[esc(titles[r.topic]),esc(instruments[r.market]||'—'),esc((r.topic==='survey'?r.score+'/5 · ':'')+(r.note||r.score)),utc(r.changed/1000),button('withdraw:'+i,'Withdraw')])):'<p>No submissions from this profile.</p>'}
+     </section><section><h2>Community digest</h2><p>At least five accounts per group. Sentiment covers the latest 24 hours. Benchmarks use self-reported mean net R for the last 20 closed paper trades, submitted within seven days. Groups may cover different trading periods.</p>
+     ${groups.length?table(['Market','Group','Members','Positive','Flat','Negative','Mean'],groups.map(g=>[esc(instruments[g.market]),esc(titles[g.topic]),g.n,g.positive,g.n-g.positive-g.negative,g.negative,signed(g.average,g.topic==='benchmark'?'R':'')])):'<p>No group has reached five active submissions.</p>'}</section>
+     ${member.role==='owner'&&Array.isArray(inbox)?`<section id="ownerInbox"><h2>Owner inbox</h2><p>Latest 100 comments from the past 90 days. Account names are omitted.</p>
+     ${table(['Category','Rating','Comment','Updated UTC'],inbox.map(r=>[esc(titles[r.topic]),r.topic==='survey'?fmt(r.score,0)+'/5':'—',esc(r.note),utc(r.changed/1000)]))}</section>`:''}`
+    $('[data-act=syncResponses]').onclick=()=>refresh()
+    mine.forEach(({topic,market},i)=>{out.querySelector('[data-act="withdraw:'+i+'"]').onclick=()=>refresh({action:'remove',topic,market})})
+   }catch{
+    status.textContent='Unable to confirm responses. Refresh before resubmitting.'
+    out.innerHTML=button('syncResponses','Refresh')
+    out.querySelector('button').onclick=()=>refresh()
+   }finally{pending=false;controls.forEach(x=>x.disabled=false)}
+  }
+  picker.onchange=()=>{
+   const topic=picker.value,group=['benchmark','sentiment'].includes(topic)
+   const prompts={feedback:'What would improve the desk?',survey:'Which feature most influenced your rating?',cancellation:'Why would you leave? Feedback only. This does not cancel anything.'}
+   const input=group?choice('market','Instrument',instruments,'xau')+(topic==='sentiment'?choice('score','View for the next 24 hours',{'-1':'Lower',0:'Flat',1:'Higher'},0):number('score','Mean net R · last 20 paper closes',0,-100,100,.001)):
+    (topic==='survey'?choice('score','How useful was the desk this week?',{1:'1 · Poor',2:'2',3:'3',4:'4',5:'5 · Excellent'},3):'')+'<label>'+prompts[topic]+'<textarea name="note" required maxlength="600"></textarea></label>'
+   fields.innerHTML=`<p>${group?'Members see totals without account names. Small groups may still be identifiable.':'The owner can read these comments. Omit personal and financial details.'} Responses are linked to your account in storage until replaced or withdrawn.</p>${form('respond',input+'<label class="agree"><input required type="checkbox" name="consent">I agree to save and share this response as described.</label>','Submit response')}`
+   $('#respond').onsubmit=e=>{
+    e.preventDefault()
+    const v=Object.fromEntries(new FormData(e.target))
+    if(!group&&!v.note.trim()){status.textContent='Add a comment first.';return}
+    refresh({action:'save',topic,consent:v.consent==='on',market:v.market||'',score:+(v.score||0),note:v.note||''})
+   }
+  }
+  picker.onchange();refresh()
+ }
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -1978,6 +2029,7 @@ function start(member){
   const fresh=()=>token===revision&&dlg.open
   const k=state.symbol,tf=state.tf
   main.innerHTML='<h1>'+tabs[page]+'</h1><p role="status">Reading closed candles…</p><div class="loading"></div><div class="loading"></div>'
+  if(page===20){community();return}
   if(page===19){equityDesk();return}
   if(page===16){board();return}
   if(page===17){decision();return}

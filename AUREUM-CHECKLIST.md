@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 252 of 302 tracked capabilities.
+Completed 258 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -301,18 +301,18 @@ Completed 252 of 302 tracked capabilities.
 
 - [x] Achievement badges
 - [x] Private challenges
-- [ ] Opt-in sentiment
+- [x] Opt-in sentiment
 - [ ] Team workspaces
 - [ ] Private circles
 - [x] Shared watchlists
-- [ ] Anonymous benchmarking
+- [x] Anonymous benchmarking
 - [x] Member research
 - [ ] Forecast competitions
 - [ ] Chart collaboration
 - [x] Studio whiteboard
 - [ ] Mentorship
 - [ ] Reputation
-- [ ] Community digest
+- [x] Community digest
 - [x] Membership centre
 - [ ] Aureum Black workspace
 - [ ] Visitor map
@@ -335,11 +335,11 @@ Completed 252 of 302 tracked capabilities.
 - [ ] Session lock
 - [ ] Permission history
 - [x] Member demo
-- [ ] Member feedback
+- [x] Member feedback
 - [x] Release notes
-- [ ] Member surveys
+- [x] Member surveys
 - [x] Usage report
-- [ ] Cancellation feedback
+- [x] Cancellation feedback
 
 ## Verification scope
 
@@ -379,3 +379,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Two self-paced Academy cases on cost stress and drawdown reconstruction. Both were completed on owner and viewer fixtures, including retry and explanation paths.
 - Manual member file exchange only. Tested preview, symbol merge, research note round-trip, unknown market rejection, unsafe link rejection and escaped text on desktop and mobile. No automatic publishing or recipient delivery.
 - Equities uses local daily CSVs and user-defined index weights. Tested 19 files across 1,915 shared dates on owner desktop and viewer mobile, concentration and custom contribution arithmetic, invalid weights and invalid closes. Magnificent Seven has 6 of 7 historical files. No claim of official Nasdaq weights or coverage.
+- Local SQLite and offline browser checks cover voluntary responses, withdrawal, duplicate replacement, owner inbox and aggregated paper benchmarks. Digest hides groups below five accounts. Aggregate views omit names, storage associates submissions with accounts. No production writes or messages.
