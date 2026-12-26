@@ -4,17 +4,17 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 223 of 302 tracked capabilities.
+Completed 226 of 302 tracked capabilities.
 
 ## Home and navigation
 
 - [x] Personal greeting and briefing
-- [ ] Account equity and daily P&L
+- [x] Account equity and daily P&L
 - [x] Upcoming high-impact events
 - [ ] AI sentiment
 - [x] Obsidian activity
 - [x] Session countdowns
-- [ ] Positions and recent trades
+- [x] Positions and recent trades
 - [x] Drag-and-drop dashboard
 - [x] Dynamic Island
 - [ ] Mission Control
@@ -268,7 +268,7 @@ Completed 223 of 302 tracked capabilities.
 - [x] Reconciliation
 - [x] Tax records export
 - [x] Funding history
-- [ ] Account health
+- [x] Account health
 
 ## Saturn and learning
 
@@ -366,3 +366,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Paper fills show quote spreads, slippage, latency, capacity, FX legs, stop budgets and signed exposure correlations. This is a local import, with no streaming broker quotes. Journal Wrapped is a downloadable monthly or annual text summary of supplied closes. Existing X Charts picture export and historical practice challenge were checked using their offline tests.
 - Desktop owner and mobile viewer tested drawing on a chart, timeline, PNG export and consent-gated local plans with ten later closed bars, Brier scoring and before/after SVG chart captures. Whiteboard sharing uses existing Studio screen sharing.
 - Tested two negative blocks of 20 closes, journal profiles, heatmap intensity, three-market event replay, headline reaction versus twelve previous windows and local briefing start and cancellation (simulated device voice).
+- Paper account overview tested on both viewports with statement balances, signed linear units and prior floating P&L. Confirmed invalid alias rejection, daily P&L, cash checks and clearing.

@@ -441,6 +441,45 @@ function start(member){
    a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  }
+ let snapshot=null
+ const positionHeader='alias,symbol,signed_units,entry,mark,fx'
+ function valuation(r,raw,overnight){
+  const lines=raw.trim().split(/\r?\n/)
+  if(lines.shift()!==positionHeader||lines.length>300)throw Error('Use the supplied position headings and up to 300 rows.')
+  const open=lines.map((line,i)=>{
+   const [alias,symbol,units,entry,mark,fx,...rest]=line.split(',').map(x=>x.trim())
+   if(rest.length||!r.accounts.some(x=>x.account===alias)||!/^[a-z0-9./_-]{1,18}$/i.test(symbol||'')||![units,entry,mark,fx].every(v=>Number.isFinite(+v)&&Math.abs(+v)<=1e12)||!+units||Math.min(+entry,+mark,+fx)<=0)throw Error('Check alias, instrument and prices on line '+(i+2))
+   return {alias,symbol,units:+units,mark:+mark,pnl:(mark-entry)*units*fx}
+  })
+  const date=r.entries.at(-1).utc.slice(0,10)
+  const trades=r.entries.filter(x=>x.type==='trade')
+  const daily=trades.filter(x=>x.utc.startsWith(date)).reduce((a,t)=>a+t.converted,0)
+  const floating=open.reduce((a,t)=>a+t.pnl,0)
+  const health=r.accounts.map(a=>{
+   const equity=a.close*a.fx+open.filter(t=>t.alias===a.account).reduce((s,t)=>s+t.pnl,0)
+   return [esc(a.account),fmt(equity),a.mismatch?'Check balances':equity<=0?'Nonpositive equity':a.utc.slice(0,10)!==date?'Earlier cash record':'Balances reconcile']
+  })
+  return `<section id="paperSnapshot"><h2>Paper equity · ${r.base}</h2>
+   <p>${fundText===exampleFunds?'Sample · ':''}${date} UTC · manually marked at the last statement entry. Daily P&amp;L includes closed net plus the change in floating P&amp;L. Funding and cash FX revaluation are excluded.</p>
+   ${metrics([['Equity',fmt(r.balance+floating)],['Daily P&L',signed(daily+floating-overnight,'')],['Closed today',signed(daily,'')],['Floating',signed(floating,'')]])}
+   <h3>Account health</h3>${table(['Alias','Equity','Cash check'],health)}
+   <h3>Open positions</h3>${open.length?table(['Alias','Symbol','Units','Mark','Floating'],open.map(t=>[esc(t.alias),esc(t.symbol),fmt(t.units),fmt(t.mark,5),signed(t.pnl,'')])):'<p>No open positions entered.</p>'}
+   <h3>Recent trades</h3>${trades.length?table(['UTC','Alias','ID','Net'],trades.slice(-6).reverse().map(t=>[t.utc,esc(t.account),esc(t.id),signed(t.converted,'')])):'<p>No closed trades in this statement.</p>'}</section>`
+ }
+ function markPositions(out,r){
+   out.insertAdjacentHTML('beforeend',`<section><h2>Mark paper positions</h2><p>Enter the open positions at the final statement timestamp. Use signed underlying units for linear instruments, and reporting currency per quote currency unit. Leave just the headings if flat. This replaces the overview snapshot until reload or a statement edit.</p>
+   ${form('markPositions','<textarea aria-label="Open positions" name="positions" required>'+positionHeader+'</textarea>'+number('overnight','Floating P&L at previous UTC close',0,-1e12,1e12,.01),'Update overview')}<output role="status"></output></section><div id="valuation"></div>`)
+   const f=$('#markPositions')
+   f.oninput=()=>{snapshot=null;$('#valuation').replaceChildren();f.nextElementSibling.textContent=''}
+   f.onsubmit=e=>{
+    e.preventDefault()
+    f.oninput()
+    const data=new FormData(f)
+    try{snapshot=valuation(r,data.get('positions'),+data.get('overnight'));$('#valuation').innerHTML=snapshot}
+    catch(err){f.nextElementSibling.textContent=err.message}
+   }
+ }
+
  function funds(){
    main.innerHTML=`<h1>Paper accounts</h1><p>Local statement analysis · no broker connection. Use aliases only. Closing the browser tab or refreshing clears your records.</p>
    <section><h2>Import a statement</h2>
@@ -452,7 +491,7 @@ function start(member){
    ${form('reportFunds',`<label>Reporting currency<input name="base" required maxlength="3" pattern="[A-Z]{3}" value="${esc(reportBase)}"></label>`+number('goal','Capital target',milestone,1,1e12,.01),'Build report')}
    </section><div id="accounts"></div>`
    const t=$('#funds'),out=$('#accounts')
-   const reset=()=>{fundText=t.value;out.replaceChildren()}
+   const reset=()=>{snapshot=null;fundText=t.value;out.replaceChildren()}
    t.oninput=reset
    $('[data-act=demoFunds]').onclick=()=>{
     if(t.value.trim()&&!confirm('Replace the pasted statement with sample data?'))return
@@ -465,7 +504,7 @@ function start(member){
     const v=new FormData(e.target)
     milestone=Number(v.get('goal'));reportBase=v.get('base')
     try{
-     const r=statement(t.value,reportBase)
+     snapshot=null;const r=statement(t.value,reportBase)
      const errors=r.entries.filter(x=>Math.abs(x.diff)>.005)
      const flows=r.entries.filter(x=>x.type!=='trade')
      out.innerHTML=`<section><div class="row"><h2 class="grow">${r.base} · ${r.accounts.length} accounts</h2>${button('downloadFunds','Export records')}</div>
@@ -480,6 +519,7 @@ function start(member){
        <section><h2>Reconciliation</h2><p>Checks closing balances against prior cash plus the signed transaction and costs. Flags differences over 0.005 source currency units. Cannot detect an omitted transaction that leaves no balance difference.</p>
        ${errors.length?table(['Alias','ID','UTC','Difference'],errors.map(x=>[esc(x.account),esc(x.id),x.utc,fmt(x.diff,4)+' '+x.currency])):'<p>All entered balances match.</p>'}
        <p>CSV exports are bookkeeping records only. No tax liability is calculated.</p></section>`
+     markPositions(out,r)
      $('[data-act=downloadFunds]').onclick=()=>downloadFile('paper-records-'+r.base+'.csv','text/csv',recordsCSV(r))
     }catch(error){out.textContent=error.message}
    }
@@ -513,6 +553,7 @@ function start(member){
     ${choice('mode','Mode',{custom:'Personal',scalp:'Scalping',intraday:'Intraday',swing:'Swing',research:'Research'},state.mode?.[day()]||'custom')}
     ${button('ambient','Ambient')}${button('mini','Mini terminal')}${button('resetHome','Reset')}`
    main.append(row,panel)
+   if(snapshot)row.insertAdjacentHTML("afterend",snapshot)
    const content={welcome:[sections[0]],session:sections.slice(1,3),quotes:[sections[3]],calendar:[sections[4]]}
    for(const key of currentLayout()){
     const widget=document.createElement('div')
