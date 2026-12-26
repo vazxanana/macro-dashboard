@@ -266,7 +266,10 @@ async function dispatch(request, env, ctx) {
     const body = data ? new Response(yBook).body.pipeThrough(new DecompressionStream('gzip')) : page ? yPage : yScript;
     return new Response(request.method === 'HEAD' ? null : body, {headers});
   }
-  const url = rewrite(vercel.rewrites, orig);
+  // Keep desk deep links, auth callbacks and existing sessions on the original entry point.
+  const home = orig.pathname === '/' && !orig.search && (request.method === 'GET' || request.method === 'HEAD');
+  const publicHome = home && !/(?:^|;\s*)ms_session=[^;]+/.test(request.headers.get('cookie') || '');
+  const url = publicHome ? new URL('/welcome/index.html', orig) : rewrite(vercel.rewrites, orig);
   const m = /^\/api\/([a-z-]+)(?:\.m?js)?$/.exec(url.pathname);
   const shared = !m && request.method === 'GET' && sharePreview.wants(url);   // a shared chart: its own title and picture in the head
   if (shared) { const h = new Headers(request.headers); h.delete('if-none-match'); h.delete('if-modified-since'); request = new Request(request, { headers: h }); }
@@ -278,6 +281,10 @@ async function dispatch(request, env, ctx) {
   if (res.status === 101 || res.webSocket) return res;
   res = new Response(res.body, res);
   for (const [k, v] of Object.entries(extra)) if ((!m || !res.headers.has(k)) && !(shared && k.toLowerCase() === 'cache-control')) res.headers.set(k, v);
+  if (home) {
+    res.headers.set('Cache-Control', 'private, no-store');
+    res.headers.append('Vary', 'Cookie');
+  }
   if (!m && (res.status === 304 || /^text\/html\b/i.test(res.headers.get('content-type') || ''))) {
     const key = 'Content-Security-Policy';
     res.headers.set(key, pagePolicy(SECURITY[key], pages, url.pathname, res.status));
