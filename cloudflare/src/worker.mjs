@@ -281,7 +281,7 @@ async function dispatch(request, env, ctx) {
   let res = m ? await api(m[1], request, url, env, ctx) : await asset(request, url, env);
   // Private entry pages only. No visitor identifiers or request headers enter the report.
   if (!publicHome && !shared && env.STORE_DB && ctx?.waitUntil && deskAnalytics.countEntry(request,url.pathname,res.status)) {
-    ctx.waitUntil(deskAnalytics.visit(env.STORE_DB, request.cf?.continent));
+    ctx.waitUntil(deskAnalytics.visit(env.STORE_DB, request.cf?.country));
   }
   if (shared && res.status === 200) res = await sharePreview.preview(res, new URL(url.pathname + url.search, orig.origin), (t) => chartState.blobStore(process.env).get(`chart-share/${t}.json`));
   // Static files take vercel.json's headers on the address asked for; functions keep their own and

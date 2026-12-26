@@ -4,10 +4,11 @@ const DAY=86400000
 const visits='CREATE TABLE IF NOT EXISTS desk_visits(day INTEGER,region TEXT,hits INTEGER NOT NULL,PRIMARY KEY(day,region))'
 const stages='CREATE TABLE IF NOT EXISTS desk_funnel(id INTEGER PRIMARY KEY AUTOINCREMENT,day INTEGER NOT NULL,stage INTEGER NOT NULL)'
 const day=now=>Math.floor(now/DAY)
-async function visit(db,continent,now=Date.now()){
+async function visit(db,country,now=Date.now()){
  if(!db)return
  try{
-  const region=['AF','AS','EU','NA','SA','OC','AN'].includes(continent)?continent:'unknown'
+  // Namespace country codes to avoid treating old AS, AF, NA and SA totals as countries.
+  const region=typeof country==='string'&&/^[A-Z]{2}$/.test(country)&&country!=='XX'?'country:'+country:'unknown'
   await db.prepare(visits).run()
   await db.prepare('INSERT INTO desk_visits VALUES(?,?,1) ON CONFLICT(day,region) DO UPDATE SET hits=hits+1').bind(day(now),region).run()
   await db.prepare('DELETE FROM desk_visits WHERE day<?').bind(day(now)-29).run()
@@ -34,7 +35,7 @@ async function report(db,deps,now=Date.now()){
    await db.prepare(visits).run()
    await db.prepare('DELETE FROM desk_visits WHERE day<?').bind(since).run()
    const rows=(await db.prepare('SELECT region,sum(hits) AS hits FROM desk_visits WHERE day BETWEEN ? AND ? GROUP BY region ORDER BY hits DESC').bind(since,until).all()).results
-   data.visits={total:rows.reduce((a,r)=>a+r.hits,0),regions:rows.filter(r=>r.region!=='unknown'&&r.hits>=10)}
+   data.visits={total:rows.reduce((a,r)=>a+r.hits,0),regions:rows.filter(r=>r.region.startsWith('country:')&&r.hits>=10).map(r=>({region:r.region.slice(8),hits:r.hits}))}
   })(),
   (async()=>{
    await db.prepare(stages).run()
@@ -54,4 +55,12 @@ function countEntry(request,path,status){
   &&h.get('sec-fetch-dest')==='document'&&!h.get('purpose')&&!h.get('sec-purpose')
   &&h.get('dnt')!=='1'&&h.get('sec-gpc')!=='1'&&[200,304].includes(status)
 }
-module.exports={visit,stage,report,countEntry}
+// No account, location or visit history is stored with these short-lived tab tokens.
+async function presence(db,tab,leaving=false,now=Date.now()){
+ await db.prepare('CREATE TABLE IF NOT EXISTS desk_online(tab TEXT PRIMARY KEY,seen INTEGER NOT NULL)').run()
+ await db.prepare('DELETE FROM desk_online WHERE seen<=?').bind(now-90000).run()
+ if(!tab)return (await db.prepare('SELECT count(*) AS active FROM desk_online WHERE seen>?').bind(now-90000).first()).active
+ if(leaving)await db.prepare('DELETE FROM desk_online WHERE tab=?').bind(tab).run()
+ else await db.prepare('INSERT INTO desk_online VALUES(?,?) ON CONFLICT(tab) DO UPDATE SET seen=max(seen,excluded.seen)').bind(tab,now).run()
+}
+module.exports={visit,stage,report,countEntry,presence}

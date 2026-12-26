@@ -23,11 +23,25 @@ async function handle(req,res,d={}){
  try{
   if(!['GET','POST'].includes(req.method))return fail(405,'Unsupported method')
   if(req.method==='POST'&&!(d.sameOrigin||session.sameOrigin)(req))return fail(403,'Request rejected')
+  if(req.query?.pulse==='1'){
+   const h=req.headers||{}
+   if(req.method!=='POST'||!h.origin||h['sec-fetch-site']!=='same-origin'||h.dnt==='1'||h['sec-gpc']==='1')return fail(403,'Request rejected')
+   const b=req.body
+   if(typeof b?.tab!=='string'||!/^[a-f0-9]{32}$/.test(b.tab)||typeof b.leave!=='boolean')return fail(400,'Invalid tab')
+   const guard=require('./_guard.js')
+   if(guard.hit('desk-pulse',guard.ipOf(req),240,60000))return fail(429,'Too many updates')
+   await require('./_desk-analytics.js').presence(d.db,b.tab,b.leave)
+   return res.status(200).json({ok:true})
+  }
   const env=d.env||process.env
   const acct=await (d.who||((r)=>session.fromRequest(r,env,session.defaultDeps(env))))(req)
   if(!acct?.u||!['owner','viewer','reviewer'].includes(acct.role))return fail(403,'Sign in as a member')
   const db=d.db,owner=acct.role==='owner'
   if(!db)return fail(503,'Activity unavailable')
+  if(req.query?.online==='1'){
+   if(!owner||req.method!=='GET')return fail(403,'Owner only')
+   return res.status(200).json({active:await require('./_desk-analytics.js').presence(db)})
+  }
   if(req.query?.analytics==='1'){
    if(!owner||req.method!=='GET')return fail(403,'Owner only')
    return res.status(200).json(await require('./_desk-analytics.js').report(db,d.deps||session.defaultDeps(env)))

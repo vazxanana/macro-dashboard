@@ -133,10 +133,10 @@ import analytics from '../api/_desk-analytics.js'
 test('owner analytics aggregates visits, isolates cohorts, hides small groups and never infers billing',async()=>{
  const db=mockStore(),now=Date.now(),day=86400000
  const deps={builtIns:{old:{role:'viewer'},one:{role:'reviewer'}},blobUsers:async()=>({users:{old:{disabled:true},two:{role:'viewer'}}})}
- for(let i=0;i<12;i++)await analytics.visit(db,'EU',now)
+ for(let i=0;i<12;i++)await analytics.visit(db,'PT',now)
  await analytics.visit(db,'AS',now)
  await analytics.visit(db,'unexpected',now)
- await analytics.visit(db,'EU',now-31*day)
+ await analytics.visit(db,'PT',now-31*day)
  const a={at:now-day},b={at:now}
  await analytics.stage(db,a,1,a.at)
  await analytics.stage(db,b,1,now)
@@ -144,11 +144,12 @@ test('owner analytics aggregates visits, isolates cohorts, hides small groups an
  await analytics.stage(db,a,3,now)
  await analytics.stage(db,a,2,now)
  await analytics.stage(db,{at:now},3,now)
+ await db.prepare("INSERT INTO desk_visits VALUES(?,'NA',24)").bind(Math.floor(now/day)).run()
  const report=await analytics.report(db,deps,now)
- assert.equal(report.visits.total,14)
+ assert.equal(report.visits.total,38)
  assert.equal(report.visits.regions.length,1)
  assert.equal(report.visits.regions[0].hits,12)
- assert.equal(report.visits.regions[0].region,'EU')
+ assert.equal(report.visits.regions[0].region,'PT')
  assert.deepEqual({...report.funnel},{requests:2,verified:1,approved:1})
  assert.deepEqual(report.members,{viewers:1,reviewers:1})
  assert.equal(report.billing,null)
@@ -167,4 +168,23 @@ test('private entry visits exclude welcome assets, previews, opted-out and faile
  for(const path of ['/welcome/index.html','/welcome/','/welcome/earth.json','/api/signup'])assert.equal(eligible(path),false)
  for(const headers of [{dnt:'1'},{'sec-gpc':'1'},{'sec-fetch-dest':'iframe'},{'sec-purpose':'prefetch'}])assert.equal(eligible('/market-structure.html',headers),false)
  assert.equal(eligible('/index.html',{},503),false)
+})
+
+test('visible tab reports count once, expire after 90 seconds and are owner readable only',async()=>{
+ const db=mockStore(),now=Date.now(),a='a'.repeat(32),b='b'.repeat(32)
+ await analytics.presence(db,a,false,now)
+ await analytics.presence(db,a,false,now+30000)
+ await analytics.presence(db,b,false,now)
+ assert.equal(await analytics.presence(db,null,false,now+89999),2)
+ assert.equal(await analytics.presence(db,null,false,now+90000),1)
+ assert.equal(await analytics.presence(db,null,false,now+120000),0)
+ const request=(role,body,headers={})=>ops.handle({method:body?'POST':'GET',headers:{origin:'https://desk.test',host:'desk.test','sec-fetch-site':'same-origin',...headers},body,query:body?{pulse:'1'}:{online:'1'}},{setHeader(){},status(code){this.code=code;return this},json(value){return {code:this.code,value}}},{db,who:()=>role?{u:role,role}:null})
+ const pulse={tab:a,leave:false}
+ for(const headers of [{origin:'https://elsewhere.test'},{'sec-fetch-site':'cross-site'},{dnt:'1'},{'sec-gpc':'1'}])assert.equal((await request(null,pulse,headers)).code,403)
+ assert.equal((await request(null,{tab:'bad',leave:false})).code,400)
+ assert.deepEqual((await request(null,pulse)).value,{ok:true})
+ for(const role of [null,'viewer','reviewer'])assert.equal((await request(role)).code,403)
+ assert.deepEqual((await request('owner')).value,{active:1})
+ await request(null,{...pulse,leave:true})
+ assert.deepEqual((await request('owner')).value,{active:0})
 })
