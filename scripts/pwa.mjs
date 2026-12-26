@@ -14,7 +14,9 @@ const ICON = '/icons/apple-touch-icon.png';
 // [find in <head>, tag, replace an existing one?]
 const TAGS = [
   [/<link\b[^>]*\bhref=["'][^"']*\/assets\/mx-header-refinement\.css[^"']*["'][^>]*>/i, '<link rel="stylesheet" href="/assets/mx-header-refinement.css">', false],
+  [/<link\b[^>]*\bhref=["'][^"']*\/assets\/mx-desk-glass\.css[^"']*["'][^>]*>/i, '<link rel="stylesheet" href="/assets/mx-desk-glass.css">', false],
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/mx-header-refinement\.js[^"']*["'][^>]*>/i, '<script src="/assets/mx-header-refinement.js" defer></script>', false],
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/mx-desk-glass\.js[^"']*["'][^>]*>/i, '<script src="/assets/mx-desk-glass.js" defer></script>', false],
   [/<link\b[^>]*\brel=["']manifest["'][^>]*>/i, '<link rel="manifest" href="/app.webmanifest">', true],
   [/<meta\b[^>]*\bname=["']theme-color["'][^>]*>/i, '<meta name="theme-color" content="#121315">', false],
   [/<link\b[^>]*\brel=["']apple-touch-icon["'][^>]*>/i, `<link rel="apple-touch-icon" href="${ICON}">`, true],
@@ -95,7 +97,7 @@ export function run(out, env = process.env) {
   out = path.resolve(out);
   let pages = 0;
   for (const f of walk(out)) {
-    if (!/\.html$/.test(f) || NO_APP.test(path.relative(out, f))) continue;
+    if (!/\.html$/.test(f) || path.relative(out, f).split(path.sep)[0] === 'welcome' || NO_APP.test(path.relative(out, f))) continue;
     const s = fs.readFileSync(f, 'utf8'), t = injectHead(s);
     if (t !== s) { fs.writeFileSync(f, t); pages++; }
   }
