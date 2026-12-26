@@ -110,6 +110,7 @@ function start(member){
  const dest=state.start==='recent'?recentTabs[0]:Number(state.start)
  if(visible().includes(dest))page=dest
  function navBar(){
+   pinned();sidebar(false);quick.hidden=true
    const fav=cleanIds(state.favourites).filter(k=>visible().includes(k))
    $('nav').innerHTML=visible().map(k=>`<button data-act="page:${k}" aria-pressed="${k===page}">${tabs[k]}</button>`).join('')
    $('nav [aria-pressed=true]')?.scrollIntoView({inline:'nearest',block:'nearest'})
@@ -220,9 +221,22 @@ function start(member){
    case 'privacy':cancelSpeech();$('#mask').showModal();return
    case 'reveal':$('#mask').close();return
    case 'unfocus':focusUntil=0;tickFocus();return
-   case 'lesson':lesson(i);return
+   case 'lesson':search.value='';lesson(i);return
    case 'basket':state.basket=k;state.symbol=baskets[k][0];state.compare=baskets[k][1];save();updatePrefs();render();return
    case 'forgetChart':state.bookmarks.splice(i,1);save();render();return
+   case 'pinTab':storeTab(page);return
+   case 'unpin':storeTab(i,true);return
+   case 'hideRail':sidebar(false);return
+   case 'closePeek':quick.hidden=true;return
+   case 'quick':quick.hidden=true;page=i;open();return
+   case 'note':navigate(7);root.querySelectorAll('main pre')[i]?.scrollIntoView({block:'center'});return
+   case 'trade':{
+    const t=ledger[i]
+    if(!t)return
+    search.value=''
+    main.innerHTML='<h1>'+esc(t.symbol)+' · '+esc(t.strategy)+'</h1>'+metrics([['Close UTC',t.utc],['Net',signed(t.r,'R')],['Minutes',t.minutes],['Rules',t.rule]])+button('page:5','Open Journal')
+    return
+   }
    case 'tour':tour(0);return
    case 'step':tour(i);return
    case 'finish':$('#guide').close();navigate(1);return
@@ -274,7 +288,7 @@ function start(member){
   main.scrollTop=0
   render()
  }
- const open=()=>{if(!dlg.open)dlg.showModal();appearance();navigate(page);clock();tickFocus()}
+ const open=()=>{quick.hidden=true;if(!dlg.open)dlg.showModal();appearance();navigate(page);clock();tickFocus()}
  pill.onclick=open
  dlg.onclose=()=>{revision++;if($('#ledger'))journalText=$('#ledger').value}
  document.addEventListener('keydown',e=>{
@@ -290,8 +304,7 @@ function start(member){
    const q=search.value.trim().toLowerCase()
    if(!q){navigate(page);return}
    revision++
-   const links=[...tabs.map((t,i)=>[t,'page:'+i]),...Object.entries(markets).map(([k,t])=>[t+' · '+k,'symbol:'+k])]
-   main.innerHTML='<h2>Search results</h2><div class="tools">'+(links.filter(([t])=>t.toLowerCase().includes(q)).map(([t,a])=>button(a,t)).join('')||'No tools or markets found.')+'</div>'
+   findAll(q)
  }
  search.onkeydown=e=>{if(e.key==='Enter'&&search.value)main.querySelector('button')?.click()}
  function updatePrefs(){
@@ -1174,6 +1187,125 @@ function start(member){
  }
  setInterval(eventPreview,61000)
 
+ // In-app alerts are opt-in and use only the loaded account's chosen market.
+ let alertFeed=[],lastAlert='',alertWork=false
+ const rail=document.createElement('aside')
+ rail.id='related';rail.hidden=true;dlg.append(rail)
+ const shortcut=document.createElement('button')
+ shortcut.textContent='Tools'
+ shortcut.className='shortcuts'
+ shortcut.type='button'
+ shortcut.setAttribute('aria-controls','related')
+ shortcut.setAttribute('aria-expanded','false')
+ $('header time').after(shortcut)
+ function sidebar(opened){
+   rail.hidden=!opened
+   shortcut.setAttribute('aria-expanded',String(opened))
+   if(!opened)return
+   const tools=({0:[1,9,10],1:[2,3,14],2:[14,4,11],3:[14,1,6],4:[5,7,12],5:[6,10,4],6:[5,3,10],7:[12,4,13],9:[11,14,2],11:[9,2,14],12:[4,5,7]})[page]||[0,8,13]
+   rail.innerHTML=`<h2>From ${tabs[page]}</h2>${tools.filter(i=>visible().includes(i)).map(i=>button('page:'+i,tabs[i])).join('')}${button('mini','Mini terminal')}${button('pinTab','Keep this tab')}<small>Recent tools</small>${recentTabs.filter(i=>i!==page).slice(0,4).map(i=>button('page:'+i,tabs[i])).join('')}${button('hideRail','Close tools')}`
+ }
+ shortcut.onclick=()=>sidebar(rail.hidden)
+ const pinBar=document.createElement('div')
+ pinBar.className='tabstrip';$('nav').after(pinBar)
+ function pinned(){
+  const list=cleanIds(state.tabs)
+  pinBar.hidden=!list.length
+  host.toggleAttribute('pinned',!!list.length)
+  pinBar.innerHTML=list.map(i=>`<div>${button('page:'+i,tabs[i],i===page?'primary':'')}<button data-act="unpin:${i}" aria-label="Close ${tabs[i]} tab">×</button></div>`).join('')
+ }
+ function storeTab(i,remove=false){
+   const ids=cleanIds(state.tabs).filter(k=>k!==i)
+   if(!remove)ids.push(i)
+   state.tabs=ids;save();pinned();sidebar(false)
+ }
+
+ let favicon=null
+ function setBadge(n){
+   favicon?.remove();favicon=null
+   if(!n||!state.alerts)return
+   const cvs=document.createElement('canvas');cvs.width=cvs.height=64
+   const pen=cvs.getContext('2d')
+   pen.fillStyle='#171e2b';pen.beginPath();pen.arc(32,32,31,0,7);pen.fill()
+   pen.fillStyle='#efca8f';pen.font='bold 36px system-ui';pen.textAlign='center';pen.fillText(String(Math.min(9,n)),32,45)
+   favicon=document.createElement('link')
+   favicon.rel='icon';favicon.href=cvs.toDataURL('image/png')
+   document.head.append(favicon)
+ }
+ function statusPill(){
+   const note=pill.querySelector('span')
+   note.textContent=alertFeed.length?alertFeed.length+' desk alerts':state.pin?markets[state.symbol]:'Desk'
+   pill.toggleAttribute('data-updates',alertFeed.length>0)
+   setBadge(alertFeed.length)
+   for(const el of root.querySelectorAll('.alertList'))el.innerHTML=alertFeed.map(t=>'<div class="notice">'+esc(t)+'</div>').join('')
+ }
+ async function checkAlerts(){
+   if(!state.alerts||alertWork||document.hidden||$('#mask').open)return
+   alertWork=true
+   try{
+    const k=state.symbol,tf=state.tf
+    const [cal,c]=await Promise.all([feed('/cdata/macro/cache.json'),load(k,tf)])
+    if(!state.alerts||k!==state.symbol||tf!==state.tf)return
+    const now=Date.now()/1000
+    const messages=cleanCal(cal).filter(e=>important(e)&&e.at>now&&e.at<=now+state.ahead*60).slice(0,3).map(e=>utc(e.at)+' UTC · '+e.country+' '+e.title)
+    const m=measure(c)
+    if(m&&now-m.last.time<steps[tf]*3&&Math.abs(m.change)>=state.move)messages.push(markets[k]+' · '+tf+' close moved '+pct(m.change)+' · '+utc(m.last.time)+' UTC')
+    const signature=messages.join('|')
+    if(signature&&signature!==lastAlert&&!$('#mask').open)announce()
+    lastAlert=signature
+    alertFeed=messages
+    statusPill()
+   }finally{alertWork=false}
+ }
+ function alertSettings(){
+   const card=document.createElement('section')
+   card.innerHTML=`<h2>In-app alerts</h2><p>Checks for upcoming high-impact events and large moves in the selected market while the desk is visible. Updates every two minutes. You can disable checks at any time. No messages leave the desk.</p>
+   ${form('alarm',choice('alerts','Checks',{0:'Off',1:'On'},+!!state.alerts)+number('ahead','Minutes ahead',state.ahead||30,1,240)+number('move','Move %',state.move||1,.01,100,.01),'Save alerts')}
+   <div class="alertList"></div>`
+   main.append(card)
+   card.querySelector('form').onsubmit=e=>{
+    e.preventDefault()
+    const v=Object.fromEntries(new FormData(e.target))
+    state.alerts=v.alerts==='1';state.ahead=+v.ahead;state.move=+v.move;save()
+    alertFeed=[];lastAlert='';statusPill();checkAlerts()
+   }
+   statusPill()
+ }
+ if(state.alerts)checkAlerts()
+ setInterval(checkAlerts,120000)
+ const quick=document.createElement('aside')
+ quick.id='island';quick.hidden=true
+ root.append(quick)
+ let peekTimer
+ async function popup(){
+   if(dlg.open||$('#mask').open||document.hidden)return
+   quick.hidden=false
+   quick.innerHTML=`<div class="row"><b class="grow">${markets[state.symbol]} · ${state.tf}</b>${button('closePeek','✕')}</div><div id="latest">Checking closed bars…</div><div class="alertList"></div>
+    <div class="row">${button('quick:0','Overview')}${button('quick:9','Pulse')}${button('quick:8','Settings')}</div>`
+   statusPill()
+   const k=state.symbol,t=state.tf,box=$('#latest')
+   const c=await load(k,t),m=measure(c)
+   box.innerHTML=m?`<strong>${fmt(m.last.close,m.last.close<10?5:2)} ${signed(m.change)}</strong>${plot(c.slice(-42).map(b=>b.close))}<small>Closed bar · ${recent(c,t)}</small>`:empty
+ }
+ pill.onpointerenter=e=>{if(e.pointerType==='mouse')peekTimer=setTimeout(popup,500)}
+ pill.onpointerleave=()=>{clearTimeout(peekTimer);peekTimer=setTimeout(()=>{if(!quick.matches(':hover'))quick.hidden=true},350)}
+ quick.onpointerenter=()=>clearTimeout(peekTimer)
+ quick.onpointerleave=()=>{quick.hidden=true}
+ pill.oncontextmenu=e=>{e.preventDefault();popup()}
+ pill.addEventListener('click',()=>{clearTimeout(peekTimer);quick.hidden=true})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)quick.hidden=true})
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){quick.hidden=true;sidebar(false)}})
+ dlg.addEventListener('close',()=>{sidebar(false);statusPill()})
+ function findAll(q){
+  const list=[...tabs.map((t,i)=>[t,'page:'+i]),...Object.entries(markets).map(([k,t])=>[t+' · '+k,'symbol:'+k]),
+   ...lessons.map((l,i)=>[l.title,'lesson:'+i]),...(state.notes||[]).map((n,i)=>['Note · '+n.title,'note:'+i,n.body]),
+   ...ledger.map((t,i)=>[t.symbol+' · '+t.strategy+' · '+t.utc+' · '+fmt(t.r)+'R','trade:'+i]),
+   ...schedule.map((e,i)=>[e.country+' · '+e.title+' · '+utc(e.at),'event:'+i])]
+  const words=q.split(/\s+/)
+  const hits=list.filter(([title,,terms])=>words.every(word=>(title+' '+(terms||'')).toLowerCase().includes(word)))
+  main.innerHTML=`<h2>${hits.length} matches</h2><small>Tools, markets, courses, notes and loaded trades and events · showing up to 60</small><div class="tools">${hits.slice(0,60).map(([title,act])=>button(act,title)).join('')||'No matches. Try a symbol, strategy or title.'}</div>`
+ }
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -1303,7 +1435,7 @@ function start(member){
    return
   }
   main.innerHTML=preferences()
-  wallOptions()
+  wallOptions();alertSettings()
  }
 
  const stepsLabels={'1h':'Hourly','4h':'4 hours','1d':'Daily','15m':'15 min'}

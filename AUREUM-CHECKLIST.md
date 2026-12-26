@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 194 of 302 tracked capabilities.
+Completed 200 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -16,20 +16,20 @@ Completed 194 of 302 tracked capabilities.
 - [x] Session countdowns
 - [ ] Positions and recent trades
 - [x] Drag-and-drop dashboard
-- [ ] Dynamic Island
+- [x] Dynamic Island
 - [ ] Mission Control
 - [x] Command centre
 - [x] Ctrl K palette
-- [ ] Universal search
+- [x] Universal search
 - [x] Keyboard navigation shortcuts
 - [x] Custom key bindings
 - [x] Favourite dock
-- [ ] Smart sidebar
+- [x] Smart sidebar
 - [x] Compact mini terminal
 - [x] Floating windows
 - [x] Multi-monitor detach
 - [x] Split screen
-- [ ] Persistent workspace tabs
+- [x] Persistent workspace tabs
 - [x] Workspace snapshots
 - [x] Trading mode layouts
 - [x] Workspace history
@@ -45,7 +45,7 @@ Completed 194 of 302 tracked capabilities.
 - [x] Day-specific home layouts
 - [x] Startup destination
 - [x] Mobile gestures
-- [ ] Dynamic favicon
+- [x] Dynamic favicon
 - [x] Ambient display
 - [x] Personal onboarding
 - [x] Feature tour
@@ -92,7 +92,7 @@ Completed 194 of 302 tracked capabilities.
 ## Markets and Pulse
 
 - [x] Pulse feed
-- [ ] Smart notifications
+- [x] Smart notifications
 - [x] Custom watchlist
 - [x] Smart ranking
 - [x] Radar conditions
@@ -362,3 +362,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Appearance checks covered motion opt-out on the login artwork, Profile orbit animation, member wallpaper upload and removal, focus-timer sound selection and session accent selection. Dynamic effects stay in the suite, apart from the two decorative illustrations. X Charts overlays were rechecked across all four base themes.
 - Compare includes selectable baskets and adjustable two-panel price charts. Session volume is a closing-price bin approximation. Replay uses closed simulated trades, chart bookmarks and markers for dated calendar events. Strategy Lab compares distinct trade histories, parameter versions and separate portfolio sleeves selected on the earlier sample. Journal loss simulations include a configurable threshold.
 - Macro reads existing auction schedules and the next Fed meeting odds when current. Pulse includes an economic glossary. Tested with local response fixtures and the existing hard-data tests.
+- The launcher expands on hover or context-menu input. Opt-in alerts and the favicon check the current symbol and upcoming events every two minutes while the page is visible. Search covers suite tools, markets, lessons, local notes, and loaded events and trades. Pinned tabs reopen tools with saved preferences, without saving sensitive form contents.
