@@ -1,4 +1,4 @@
-if(location.hash && !['#home','#markets','#platform','#intelligence','#academy','#support','#legal','#demo'].includes(location.hash))location.replace('/market-structure.html'+location.search+location.hash);
+if(location.hash && !['#home','#markets','#platform','#intelligence','#calendar','#academy','#support','#legal','#demo'].includes(location.hash))location.replace('/market-structure.html'+location.search+location.hash);
 'use strict';
 const $=id=>document.getElementById(id),els=s=>Array.from(document.querySelectorAll(s)),light=()=>document.documentElement.classList.contains('light');
 const clocks=[['New York','America/New_York',-74,40.7,8,17],['London','Europe/London',-.1,51.5,8,17],['Tokyo','Asia/Tokyo',139.7,35.7,9,18],['Sydney','Australia/Sydney',151,-33.9,8,17],['Dubai','Asia/Dubai',55.27,25.2,8,17],['Singapore','Asia/Singapore',103.8,1.35,9,18]];
@@ -102,18 +102,11 @@ const markets={xau:['Gold','XAU/USD',2,'◆','#e5bc6c'],nas100:['Nasdaq 100','NA
 let data={},hist=[],selected='xau',period=120,heatPeriod=24;
 const number=(n,d=2)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}),percent=n=>(n>0?'+':'')+n.toFixed(2)+'%',tone=n=>n<0?'down':'up',keys=()=>Object.keys(markets).filter(k=>data[k]?.length),last=k=>data[k].at(-1)[1],move=(k,n=24)=>100*(last(k)/(data[k].at(-n-1)||data[k][0])[1]-1),money=(k,n)=>number(n,markets[k][2]),dateStr=t=>new Date(t*1000).toLocaleString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' UTC';
 get('sample.json').then(x=>{data={xau:x.xau}}).catch(()=>{});
-const calendar=[['2027-01-05T15:00Z','Job openings','US job openings and hiring data for November 2026.'],['2027-01-08T13:30Z','Employment report','US payrolls, unemployment and earnings for December 2026.'],['2027-01-13T13:30Z','Consumer inflation','December change in the US Consumer Price Index.'],['2027-01-14T13:30Z','Producer inflation','December change in prices received by US producers.'],['2027-01-27T00:00Z','Federal Reserve meeting','Second day of the scheduled 26–27 January FOMC meeting. Dates remain tentative.']];
-let utc=true;
-function events(){
- $('zone').textContent=(utc?'UTC':'Local time')+' ⇄';
- $('events').innerHTML=calendar.map(([t,n],i)=>{let d=new Date(t),opts={timeZone:utc||i===4?'UTC':undefined};return '<button class="event" data-event="'+i+'"><time>'+d.toLocaleDateString('en-GB',{...opts,day:'2-digit',month:'short'})+'</time><span>'+n+'</span><small>'+(i===4?'Day 2':d.toLocaleTimeString('en-GB',{...opts,hour:'2-digit',minute:'2-digit'}))+' ↗</small></button>'}).join('')
-}
-events();$('zone').onclick=()=>{utc=!utc;events()};
 const modules=[
  ['Position sizing','Estimate the risk of a hypothetical trade.','Choose an account value, risk percentage and stop distance. Review the estimated size before recording your practice trade.','calc'],
  ['Astraea','See how a trading idea behaves on sample prices.','Try a simple moving average on gold. Change the lookback to see how often the latest closes sit above their trailing average.','average'],
  ['Markets','Compare currencies, metals, indices and Bitcoin.','Switch between the five markets above the chart and compare their price history.','markets'],
- ['Macro Desk','Follow the events behind the next trading session.','Review scheduled economic releases in UTC or your local time. Open any event for its reporting period and source.','intelligence'],
+ ['Macro Desk','Follow the events behind the next trading session.','Check upcoming economic releases and compare reported values with the previous reading and forecast where available.','calendar'],
  ['ChronosTrade','Review trade outcomes and keep a trading journal.','Try a journal entry here. Entries stay in this browser tab and disappear on reload.','journal'],
  ['Charts','Inspect price history across multiple timeframes.','Select a symbol and range, then point at the chart to inspect individual hourly closes.','markets']
 ];
@@ -140,7 +133,7 @@ function tour(i=0){
  modal('<h2>'+n+'</h2><p>'+p+'</p><div id="sample" class="mini"></div>'+btn(k,k==='average'?'Try moving averages':k==='journal'?'Try a journal entry':'Explore '+n)+'<div class="row"><button data-tour="'+(i+5)%6+'">← Previous</button><span class="fine">'+(i+1)+' / 6</span><button data-tour="'+(i+1)%6+'">Next →</button></div>');
  window.tourControls?.(i);let a=$('sample');
  if(i===0)a.innerHTML='<div class="row">Example account <b>$10,000</b></div><div class="row">Risk at 0.5% <b>$50</b></div>';
- else if(i===3)a.innerHTML=calendar.slice(0,3).map(([t,n])=>'<div class="row">'+n+'<span class="fine">'+dateStr(Date.parse(t)/1000)+'</span></div>').join('');
+ else if(i===3)a.innerHTML='<p>Open the economic calendar to check scheduled events. Use the full calendar link for more countries and dates.</p>';
  else if(i===4)a.innerHTML='<span class="badge">Example journal</span><div class="row">Gold · London <b class="up">+1.5R</b></div><p>Waited for the candle to close before entering. Review the exit next time.</p>';
  else a.innerHTML='<p>Choose a symbol on the TradingView chart to inspect prices. Quotes may be delayed.</p>';
 }
@@ -148,10 +141,10 @@ const journal=[];
 function openTool(k){
  if(k==='login'){location.assign('/market-structure.html');return}
 
- if($(k)&&['markets','intelligence','support','platform','academy'].includes(k))return jump(k);
+ if($(k)&&['markets','intelligence','calendar','support','platform','academy'].includes(k))return jump(k);
  if(k==='tour')return tour();
- if(k==='tools')modal('<h2>Trading tools</h2>'+btn('support','Help centre')+btn('calc','Position size calculator')+btn('sessions','Market sessions')+btn('average','Moving average lab')+btn('journal','Practice journal')+btn('intelligence','Economic calendar'));
- if(k==='sources')modal('<h2>Data and sources</h2><p>TradingView supplies the prices, chart and currency heatmap. Availability and delays depend on the instrument. The moving-average lab uses fictional prices for practice. City clocks use your device time. The illustrative calendar links to the US Bureau of Labor Statistics and Federal Reserve. Globe geography uses Natural Earth.</p>');
+ if(k==='tools')modal('<h2>Trading tools</h2>'+btn('support','Help centre')+btn('calc','Position size calculator')+btn('sessions','Market sessions')+btn('average','Moving average lab')+btn('journal','Practice journal')+btn('calendar','Economic calendar'));
+ if(k==='sources')modal('<h2>Data and sources</h2><p>TradingView supplies the prices, chart and currency heatmap. Availability and delays depend on the instrument. The moving-average lab uses fictional prices for practice. City clocks use your device time. TradingView also supplies the economic calendar. Release times can change and data can be revised. Globe geography uses Natural Earth.</p>');
  if(k==='sessions'){
  modal('<h2>Market sessions</h2>'+clocks.map(([name,z,lon,lat,start,end])=>{
  const day=new Date().toLocaleDateString('en-US',{timeZone:z,weekday:'short'}),hr=parseInt(local(z)),inside=day!=='Sat'&&day!=='Sun'&&hr>=start&&hr<end;
@@ -184,7 +177,7 @@ document.addEventListener('click',e=>{
  if(d.open)openTool(d.open);
  if(d.tour!==undefined)tour(+d.tour);
  if(d.market){selected=d.market;chart();jump('markets')}
- if(d.event!==undefined){let [date,note,desc]=calendar[+d.event];modal('<h2>'+note+'</h2><p>'+desc+'</p><div class="mini">'+(+d.event===4?'26–27 January 2027':dateStr(Date.parse(date)/1000)+' · 2027')+'</div><p>Confirm the schedule with the <a href="'+(+d.event===4?'https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm':'https://www.bls.gov/schedule/2027/01_sched.htm')+'" target="_blank" rel="noopener">official calendar ↗</a>.</p>')}
+
 
 });
 
