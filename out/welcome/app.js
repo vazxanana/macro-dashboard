@@ -16,12 +16,6 @@ function theme(mode){
 }
 theme(false);
 $('theme').onclick=()=>{theme(!light());paint()};
-$('navigation').append(document.querySelector('.signin').cloneNode(true));
-function menu(b){$('navigation').classList.toggle('open',b);$('hamb').setAttribute('aria-expanded',b);$('hamb').textContent=b?'×':'☰'}
-$('hamb').onclick=()=>menu(!$('navigation').classList.contains('open'));
-$('navigation').onclick=()=>menu(false);
-document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
-document.addEventListener('click',e=>{if(!e.target.closest('header'))menu(false)});
 const earth=$('globe'),g=earth.getContext('2d'),rad=Math.PI/180;
 let land=[],yaw=9,tilt=27,drag=null;
 const pins=clocks.map(([name,zone,lon,lat])=>{
@@ -182,16 +176,6 @@ document.addEventListener('click',e=>{
 });
 
 
-const navLinks=els('#navigation a');
-function activeSection(){
- let active=navLinks[0];
- for(const link of navLinks)if(document.querySelector(link.hash).getBoundingClientRect().top<=125)active=link;
- if(innerHeight+scrollY>=document.documentElement.scrollHeight-3)active=navLinks.at(-1);
- navLinks.forEach(a=>{a.classList.toggle('active',a===active);if(a===active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
-}
-window.addEventListener('scroll',activeSection,{passive:true});activeSection();
-
-
 function marketWidgets(){
  for(const f of document.querySelectorAll('[data-feed]'))f.src='/welcome/'+(light()?'light':'dark')+'-'+f.dataset.feed+'.html'
 }
@@ -213,3 +197,83 @@ function checkNews(){
 setInterval(checkNews,30000);
 document.addEventListener('visibilitychange',checkNews);
 new IntersectionObserver(checkNews).observe(newsFrame);
+
+(()=>{
+ const bar=$('topbar'), nav=$('navigation'), hamburger=$('hamb'), compact=matchMedia('(max-width: 980px)');
+ const triggers=els('#navigation .navTrigger'), links=els('#navigation a[href^="#"]');
+ const lens=document.createElement('span');
+ lens.className='navLens';lens.setAttribute('aria-hidden','true');nav.prepend(lens);
+ const panel=t=>$(t.getAttribute('aria-controls'));
+ let open=null,active=null,id=0;
+ function highlight(){
+  if(compact.matches||!active)return;
+  const item=open||active;
+  const x=item.getBoundingClientRect().left-nav.getBoundingClientRect().left;
+  lens.style.width=item.offsetWidth+'px';lens.style.transform='translateX('+x+'px)';
+ }
+ function choose(t){
+  open=t;
+  triggers.forEach(b=>{
+   b.setAttribute('aria-expanded',String(b===t));panel(b).hidden=b!==t;
+  });highlight()
+ }
+ function mobile(value){
+  choose(null);
+  nav.classList.toggle('open',value);
+  hamburger.setAttribute('aria-expanded',String(value));
+  hamburger.setAttribute('aria-label',value?'Close navigation':'Open navigation');
+ }
+ function close(){if(open||nav.classList.contains('open'))mobile(false)}
+ function track(){
+  id=0;
+  let current='#home';
+  for(const name of ['markets','intelligence','calendar','news','platform','academy','support']){
+   if($(name).getBoundingClientRect().top<=Math.min(innerHeight*.32,230))current='#'+name;
+  }
+  if(current==='#intelligence')current='#calendar';
+  if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)current='#support';
+  for(const a of links){
+   const match=a.hash===current;
+   a.classList.toggle('active',match);
+   if(match){active=a.closest('.navGroup')?.querySelector('.navTrigger')||a;a.setAttribute('aria-current','location')}
+   else a.removeAttribute('aria-current')
+  }
+  triggers[0].classList.toggle('active',active===triggers[0]);
+  highlight()
+ }
+ function queue(){if(!id)id=requestAnimationFrame(track)}
+ triggers.forEach(t=>t.onclick=()=>choose(t===open?null:t));
+ hamburger.onclick=()=>{mobile(!nav.classList.contains('open'));if(nav.classList.contains('open'))nav.querySelector('a').focus({preventScroll:true})};
+ bar.addEventListener('click',e=>{
+  const el=e.target.closest('button,a');
+  if(!el||el===hamburger||el.classList.contains('navTrigger'))return;
+  if(el.hasAttribute('data-open'))(compact.matches?hamburger:open)?.focus({preventScroll:true});
+  close()
+ });
+ document.addEventListener('pointerdown',e=>{if(!bar.contains(e.target))close()});
+ document.addEventListener('focusin',e=>{
+  if(!bar.contains(e.target))close();
+  else if(open&&!open.parentElement.contains(e.target))choose(null)
+ });
+ window.addEventListener('blur',close);
+ bar.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+   if(open){const prev=open;choose(null);prev.focus()}
+   else if(compact.matches){close();hamburger.focus()}
+   return
+  }
+  if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+  const trigger=e.target.closest('.navTrigger');
+  if(trigger)choose(trigger);
+  if(!open)return;
+  e.preventDefault();
+  const items=Array.from(panel(open).querySelectorAll('a,button'));
+  const i=items.indexOf(document.activeElement);
+  items[(i<0?(e.key==='ArrowDown'?0:items.length-1):(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length)].focus()
+ });
+ compact.addEventListener('change',()=>{mobile(false);queue()});
+ window.addEventListener('resize',queue);
+ window.addEventListener('scroll',queue,{passive:true});
+ window.addEventListener('hashchange',queue);
+ document.fonts.ready.then(queue);track()
+})();
