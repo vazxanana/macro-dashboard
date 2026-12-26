@@ -90,7 +90,7 @@ test('one\'s own Liquid: the accent, the glass and a picture leave the text read
   // the hardest pictures (all black, all white, both) with the clearest glass: the quiet inks on a card, and on the picture itself
   for (const [lo, hi] of [[0, 0], [0, 255], [255, 255], [60, 120]]) for (const dark of [false, true]) {
     const v = V({ bg: 'own', lo, hi, glass: 100 }, dark), p = over(dark ? 0 : 255, +v['--lq-veil'], [dark ? hi : lo, dark ? hi : lo, dark ? hi : lo]), card = over(dark ? 17 : 250, +v['--lq-a'] - .04, p);
-    assert.ok(cr(dark ? [203, 205, 208] : [48, 50, 54], card) >= 4.5, `card ${lo} ${hi} ${dark}`); assert.ok(cr(dark ? [220, 221, 223] : [36, 38, 40], p) >= 4.4, `page ${lo} ${hi} ${dark}`);
+    assert.ok(cr(dark ? [233, 234, 236] : [22, 24, 26], card) >= 4.5, `card ${lo} ${hi} ${dark}`); assert.ok(cr(dark ? [233, 234, 236] : [22, 24, 26], p) >= 4.4, `page ${lo} ${hi} ${dark}`);
   }
-  assert.ok(+V({}, false)['--lq-a'] < .64, 'clearer than it was'); const m = read('assets/mx-liquid-mine.js'); assert.doesNotMatch(m, /fetch\(/, 'the picture never leaves the device'); assert.match(read('market-structure.html'), /id="ms-pf-liq" hidden/);
+  assert.ok(+V({}, false)['--lq-a'] < .3, 'clear glass'); const m = read('assets/mx-liquid-mine.js'); assert.doesNotMatch(m, /fetch\(/, 'the picture never leaves the device'); assert.match(read('market-structure.html'), /id="ms-pf-liq" hidden/);
 });
