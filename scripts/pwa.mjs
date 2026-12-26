@@ -38,7 +38,7 @@ const TAGS = [
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/companion-live\.js[^"']*["'][^>]*>/i, '<script src="/assets/companion-live.js" defer></script>', false],   // live talk (25 Dec 2026)
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/companion-session\.js[^"']*["'][^>]*>/i, '<script src="/assets/companion-session.js" defer></script>', false],   // a trading session with the pet (25 Dec 2026)
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/global-companion\.js[^"']*["'][^>]*>/i, '<script src="/assets/global-companion.js" defer></script>', false],
-  // Haze look: the reader's colour (Profile → Colour) is on <html> before the first paint; blue when the reader has not chosen; sage needs no attribute
+  // Haze look: the reader's colour (Profile â†’ Colour) is on <html> before the first paint; blue when the reader has not chosen; sage needs no attribute
   [/<script\b[^>]*\bid=["']mx-tint["'][^>]*>/i, '<script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>', false],
   // light mode is the main one (owner, 3 Dec 2026: "the main one will be the white one"): a reader with no saved theme starts in
   // light, whatever the device says; a saved choice (Desk, Profile or a page's own switch) wins
@@ -77,6 +77,11 @@ export function injectHead(html) {
   if (html.includes('id="ms-u-body"') && !head.includes('/assets/owner-users.css')) {
     add.push('<link rel="stylesheet" href="/assets/owner-users.css">');
   }
+  if (html.includes('id="mk-grid"') && !head.includes('/assets/mx-markets-glass.css')) {
+    add.push('<link rel="stylesheet" href="/assets/mx-markets-glass.css">');
+  }
+  if (!head.includes('/assets/mx-site-theme.css')) add.push('<link rel="stylesheet" href="/assets/mx-site-theme.css">');
+  if (!head.includes('/assets/mx-site-theme.js')) add.push('<script defer src="/assets/mx-site-theme.js"></script>');
   return head + (add.length ? `<!-- app tags: scripts/pwa.mjs -->\n${add.join('\n')}\n` : '') + html.slice(end);
 }
 

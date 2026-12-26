@@ -1,0 +1,183 @@
+/* Markets — signed-in workspace only. The glass layer is opt-in. */
+html[data-signed="in"] .app:has(#mk-grid){
+ --market-panel:#16191f;
+ --market-fill:#20242b;
+ --market-high:#1e232c;
+ --market-rule:#ffffff19;
+ --market-label:#b9c3d3;
+ --market-fg:#f7f8fb;
+ --market-accent:#eed1a2;
+ --market-warm:#edbf7812;
+ --market-edge:#f1cb895c;
+ --market-active:linear-gradient(112deg,#f7e4c7,#dcba87);
+ --market-shadow:0 16px 38px -26px #000b;
+ --market-blur:none;
+ --market-above:#76d9b5;
+ --market-below:#fa9698;
+ --market-motion:cubic-bezier(.19,1,.22,1);
+}
+html[data-signed="in"][data-theme=light] .app:has(#mk-grid){
+ --market-panel:#fff;--market-high:#f6f7fc;--market-fill:#f3f5f9;
+ --market-rule:#39557826;--market-label:#536178;--market-fg:#181d27;
+ --market-accent:#81521c;--market-edge:#ad702952;--market-warm:#b87c2112;
+ --market-shadow:0 16px 38px -24px #344f7040;
+ --market-above:#117450;--market-below:#b63549;
+}
+html[data-signed="in"][data-look=liquid] .app:has(#mk-grid){
+ --market-panel:linear-gradient(127deg,#ffffff0e,transparent 45%,#ffffff07),rgb(16 21 31 / calc(.42 + var(--lq-a,.235)));
+ --market-high:#181e2af5;--market-rule:#e1eaff25;--market-fill:#a7bde40d;
+ --market-shadow:var(--dg-glow);--market-blur:blur(24px) saturate(145%);
+}
+html[data-signed="in"][data-look=liquid][data-theme=light] .app:has(#mk-grid){
+ --market-panel:linear-gradient(127deg,#ffffff47,transparent 55%,#ffffff16),#ffffff90;
+ --market-high:#f4f7fcfa;--market-rule:#39557826;--market-fill:#ffffff63;
+}
+html[data-signed="in"] .app:has(#mk-grid) {
+ & :is(#side,#main .card,#main .mk-tabs,#main .mx-context-nav){
+  background:var(--market-panel)!important;
+  border:1px solid var(--market-rule)!important;
+  box-shadow:var(--market-shadow)!important;
+  border-radius:23px!important;
+  -webkit-backdrop-filter:var(--market-blur)!important;backdrop-filter:var(--market-blur)!important
+ }
+ & #side{padding:14px 10px 10px!important;scrollbar-width:thin;scrollbar-color:var(--market-rule) transparent}
+ & #side .side-h{font-size:17px!important;font-weight:600;letter-spacing:-.025em}
+ & #side .search {border-radius:18px!important;padding-inline:13px!important}
+ & #list{scrollbar-width:thin;scrollbar-color:var(--market-rule) transparent}
+ & #list .grp{color:var(--market-accent)!important;letter-spacing:.13em!important;font-size:10px!important;font-weight:650!important;padding-block:17px 8px}
+ & #list button.mk{
+  background:transparent!important;box-shadow:none!important;border-radius:15px!important;
+  border:1px solid transparent!important;min-height:54px;padding:7px 9px!important;gap:11px!important
+ }
+ & #list button.mk[aria-current=true]{
+  border-color:var(--market-edge)!important;background:var(--market-warm)!important;
+  box-shadow:inset 0 1px #ffffff10!important
+ }
+ & #list button.mk[aria-current=true] b{color:var(--market-accent)!important}
+ & #list .badge,& #main .h-ico{
+  background:var(--market-fill)!important;border:1px solid var(--market-rule)!important;
+  color:var(--market-accent)!important;font-weight:600!important
+ }
+ & #list .badge{width:34px;height:34px;font-size:11px!important}
+ & #list button.mk[aria-current=true] .badge,& #main #m-badge{
+  background:var(--market-active)!important;color:#352310!important;border-color:#fff0d6aa!important;
+  box-shadow:inset 0 1px #fff8,0 4px 15px -7px #eec58a66!important
+ }
+ & #main #m-badge{width:50px;height:50px;border-radius:50%!important;font-size:14px!important}
+ & #main #m-name{font-size:23px!important;letter-spacing:-.04em!important;font-weight:590!important}
+ & #main .topbar h1{font-size:clamp(30px,3vw,41px)!important;font-weight:560!important;letter-spacing:-.045em!important}
+ & #main :is(.topbar p,.sub,.note,.muted,.ends,.quote small,.now-s),& #side :is(small,.mk small){color:var(--market-label)!important}
+ & #main :is(.mk-tools,.al-row,.mon-controls){gap:9px}
+ & #main :is(.seg,.mk-tabs,.mx-context-nav){border-radius:99px!important;padding:4px!important;gap:3px!important}
+ & #main :is(.seg,.mk-tabs,.mx-context-nav) :is(button,a){
+  border-radius:99px!important;border:1px solid transparent!important;box-shadow:none!important;
+  background:transparent!important;color:var(--market-label)!important;font-weight:550!important
+ }
+ & #main :is(.seg,.mk-tabs,.mx-context-nav) :is(button,a):is([aria-pressed=true],[aria-selected=true],[aria-current=page],.on){
+  background:var(--market-active)!important;color:#251b0e!important;border-color:#f0cb9380!important;
+  box-shadow:inset 0 1px #fff6,0 6px 16px -10px #d7a55b88!important
+ }
+ & #main :is(.seg,.quote .inner,.leg,.factors li,.mon-controls input,.rk-in input,.al-row input,.btn,.cmd-open,.star,select,.pan-grid button),& #side :is(.search,#picker){
+  background-color:var(--market-fill)!important;border:1px solid var(--market-rule)!important;
+  color:var(--market-fg)!important;box-shadow:inset 0 1px #ffffff04!important
+ }
+ & #main :is(.btn,.cmd-open,.pan-grid button),& #side #picker{border-radius:99px!important}
+ & #main :is(.quote .inner,.factors li,.leg){border-radius:15px!important}
+ & #main select option{background:var(--market-high);color:var(--market-fg)}
+ & #main :is(.card-head h2,.side-h){font-size:17px!important;font-weight:590!important;letter-spacing:-.022em}
+ & #main :is(.c-hero,.c-read){padding:clamp(16px,1.6vw,24px)!important}
+ & #main .big{margin:18px 0 14px;gap:12px;align-items:center;flex-wrap:wrap}
+ & #main #m-px{font-size:clamp(32px,3.15vw,48px)!important;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+ & #main .chg{font-size:14px!important;font-weight:590!important;border:1px solid currentColor;border-radius:99px;padding:5px 9px}
+ & #main .chg:empty{display:none}
+ & #main :is(.up,.factors .p){color:var(--market-above)!important}
+ & #main :is(.down,.factors .n){color:var(--market-below)!important}
+ & #main #m-range .fill{background:linear-gradient(90deg,#a5885c73,var(--market-accent))!important}
+ & #main #m-range .pin{background:var(--market-accent)!important;box-shadow:0 0 0 4px var(--market-warm)!important}
+ & #main #m-glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ & #main .quote .inner{min-width:0;padding:11px 12px}
+ & #main .quote b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ & #main .rk-box summary{font-weight:540;color:var(--market-accent)!important}
+ & #main .gauge{--up:var(--market-above);--down:var(--market-below);--wash-2:var(--market-accent)}
+ & #main .verdict{padding:10px 0 14px;gap:18px;align-items:center}
+ & #main .lean{letter-spacing:-.04em;font-weight:570}
+ & #main #rd-f{display:grid;gap:8px}
+ & #main #rd-f li{padding:11px 13px;gap:12px}
+ & #main #rd-f li i{width:26px;height:26px;background:var(--market-fill)!important;flex:none}
+ & #main #rd-f li i:is(.n,.p){background:color-mix(in srgb,currentColor 10%,transparent)!important}
+ & #main .chart-box{border-radius:16px;overflow:hidden;background:var(--market-fill);border:1px solid var(--market-rule)}
+ & #main .mon-wrap{border:1px solid var(--market-rule);border-radius:16px;scrollbar-width:thin}
+ & #main .mon :is(td,th){border-color:var(--market-rule)!important}
+ & #main .mon :is(thead th,tbody th,td:first-child){background:var(--market-high)!important}
+ & #main .mon thead th{color:var(--market-accent)!important}
+ & #main .mon tbody td{padding-block:12px}
+ & #main #mk-pan .card{border-radius:22px!important}
+ & #main #mk-pan .card svg{color:var(--market-accent)}
+ & :is(button,a,input,summary,select):focus-visible{outline:2px solid var(--market-accent)!important;outline-offset:2px}
+}
+html[data-signed=in][data-look=liquid] #main #mk-grid .c-hero{
+ background:radial-gradient(ellipse at 100% 0%,#dbb4731b,transparent 48%),var(--market-panel)!important
+}
+@media(hover:hover){
+ html[data-signed=in] .app:has(#mk-grid) :is(#list button.mk,#main .seg button,#main .mk-tabs button,#main .btn,#main .star,#main .factors li,#main .mon tbody tr):hover{
+  background-color:var(--market-warm)!important;border-color:var(--market-edge)!important
+ }
+}
+@media(prefers-reduced-motion:no-preference){
+ html[data-signed=in]:not([data-au-still]) .app:has(#mk-grid) :is(.mk,.seg button,.btn,.star,.factors li,.mk-tabs button,.badge){transition:background-color .28s,border-color .28s,color .28s,box-shadow .28s}
+ html[data-signed=in]:not([data-au-still]) #main :is(#mk-pan,#mk-mon,#mk-grid,#mk-grid .card[data-t]){animation:mk-arrive .42s var(--market-motion)}
+}
+@keyframes mk-arrive{from{opacity:.4;translate:0 7px}to{opacity:1;translate:none}}
+@media(max-width:650px){
+ html[data-signed=in] .app:has(#mk-grid){
+  & #main .mk-tools{width:100%;gap:7px}
+  & #main .mk-mode button{min-height:38px!important;padding-inline:5px!important}
+  & #main .topbar{gap:13px}
+  & #main .quote{gap:6px}
+  & #main .quote .inner{padding:9px!important}
+  & #main .mk-tabs{padding:4px!important;border-radius:18px!important;overflow-x:auto}
+  & #main .mk-tabs button{font-size:12px!important;padding-inline:9px!important}
+  & #main #m-badge{width:42px;height:42px}
+  & #main .seg button{min-height:36px}
+ }
+}
+@media(prefers-reduced-transparency:reduce){
+ html[data-signed=in] .app:has(#mk-grid){--market-panel:var(--au-solid)!important;--market-blur:none!important}
+}
+/* Keep selected controls legible over both the standard and Liquid palettes. */
+html[data-signed=in] #main#main :is(.seg,.mk-tabs) button:is([aria-selected=true],[aria-pressed=true]){
+ background:var(--market-active)!important;color:#251b0e!important;border:1px solid #f0cb9380!important;
+ box-shadow:inset 0 1px #fff7,0 6px 16px -10px #d7a55b88!important
+}
+html[data-signed=in] #side#side .search input{
+ background:transparent!important;box-shadow:none!important;border:none!important;color:var(--market-fg)!important
+}
+html[data-signed=in] #side#side .search input::placeholder{color:var(--market-label)!important}
+html[data-signed=in] #main #mk-pan .pl,html[data-signed=in] #main #rd-g{
+ --down:var(--market-below)!important;--up:var(--market-above)!important;--wash-2:var(--market-accent)!important
+}
+html[data-signed=in] #main #mk-pan .pl{filter:drop-shadow(0 6px 7px #8998af22)}
+html[data-signed=in] #main #mk-grid .star[aria-pressed=true]{color:var(--market-accent)!important;border-color:var(--market-edge)!important}
+html[data-signed=in] #main #mk-grid .c-chart .chart-box{background:color-mix(in srgb,var(--market-high) 74%,transparent)!important}
+html[data-signed=in] #main #mk-grid .c-chart .legend{padding-top:8px}
+html[data-signed=in] #main #mk-grid .card-head{row-gap:10px}
+@media(max-width:420px){
+ html[data-signed=in] #main #mk-grid .quote:not(.glance){grid-template-columns:repeat(2,minmax(0,1fr))}
+ html[data-signed=in] #main #mk-grid .quote:not(.glance) .inner:first-child{grid-column:1/-1}
+ html[data-signed=in] #main #mk-grid .glance{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html[data-signed=in] #main #mk-grid .mk-tabs button{font-size:11.5px!important;padding-inline:7px!important}
+}
+@layer marketsSelection{
+ html[data-signed=in] #main :is(.seg,.mk-tabs) button:is([aria-selected=true],[aria-pressed=true]){
+  background:var(--market-active)!important;color:#251b0e!important;
+  box-shadow:inset 0 1px #fff7,0 6px 16px -10px #d7a55b88!important
+ }
+}
+@media(max-width:650px){
+ html[data-signed=in] #main #mk-mon .seg{max-width:100%;flex-wrap:wrap;justify-content:flex-start;border-radius:18px!important}
+ html[data-signed=in] #main #mk-mon .seg button{flex:1 0 auto;min-width:0}
+ html[data-signed=in] #main #mk-mon{padding:14px!important}
+ html[data-signed=in] #main #mk-mon .mon-controls{margin-inline:0!important}
+ html[data-signed=in] #main #mk-mon .mon-controls>*{max-width:100%}
+ html[data-signed=in] #main #mk-grid .seg{max-width:100%;flex-wrap:wrap}
+}

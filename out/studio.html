@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="dark light">
-<title>Studio · Aureum Desk</title>
+<title>Studio Â· Aureum Desk</title>
 <meta name="description" content="Go live with your screen, invite members, and record lectures, study notes and backtesting sessions.">
 <link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg?v=3ca586dd42">
 <style>@font-face{font-family:'Inter';font-style:normal;font-weight:300 800;font-display:swap;src:url(/assets/fonts/inter-cyrillic-ext-fccca918.woff2?v=fccca918fe) format('woff2');unicode-range:U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F}
@@ -186,15 +186,21 @@
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
 <link rel="stylesheet" href="/assets/mx-liquid.css?v=1337c58c63">
 <script src="/assets/mx-look.js?v=997b4d4f98"></script>
+<!-- app tags: scripts/pwa.mjs -->
+<link rel="stylesheet" href="/assets/mx-site-theme.css?v=9e53709555">
+<script defer src="/assets/mx-site-theme.js?v=0440222c77"></script>
 </head>
 <body data-astraea-native data-astraea-mode="glass">
 <script>
-  // the look is Astraea's: Smoked glass, or Hydrogen glass where that was chosen in Astraea's Appearance (key and version: assets/astraea-appearance.js). Each needs its own light or dark ground, so the
-  // page holds that whatever the Profile says and leaves the saved choice alone
-  (function () {
+  // Members follow Profile. Keep the standalone Astraea preference for everyone else.
+  (function followAppearance() {
     var R = document.documentElement, light = false;
+    if (window.mxLookReady && document.readyState === 'loading') {
+      window.mxLookReady.then(followAppearance);
+      return;
+    }
     // Liquid, the site theme: its own light or dark side, on the same two glass looks in black, white and grey (assets/mx-liquid.css)
-    if (R.dataset.look === 'liquid') { var side = function () { var m = R.dataset.theme === 'light' ? 'hydrogen' : 'glass'; if (document.body.dataset.astraeaMode !== m) document.body.dataset.astraeaMode = m; }; side(); new MutationObserver(side).observe(R, { attributes: true, attributeFilter: ['data-theme'] }); return; }
+    if (window.mxLook || R.dataset.look === 'liquid') { var side = function () { var m = R.dataset.theme === 'light' ? 'hydrogen' : 'glass'; if (document.body.dataset.astraeaMode !== m) document.body.dataset.astraeaMode = m; }; side(); new MutationObserver(side).observe(R, { attributes: true, attributeFilter: ['data-theme'] }); return; }
     try { var a = JSON.parse(localStorage.getItem('astraea.appearance.v1') || 'null'); light = !!a && a.v === 3 && a.mode === 'hydrogen'; } catch (e) {}
     var theme = light ? 'light' : 'dark'; document.body.dataset.astraeaMode = light ? 'hydrogen' : 'glass';
     function hold() { if (light ? R.dataset.look !== undefined : R.dataset.look !== 'deep') { if (light) delete R.dataset.look; else R.dataset.look = 'deep'; } if (R.dataset.theme !== theme) R.dataset.theme = theme; if (R.style.colorScheme !== theme) R.style.colorScheme = theme; }

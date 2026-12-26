@@ -1526,7 +1526,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (got === want) { if (A && MS_HASH0 && MS_HASH0 !== '#guest' && /^#(guest|home)?$/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search + MS_HASH0); } catch (e) {} } location.reload(); }
   }).catch(function () {});
 });
-// Sign-in card (6 Nov): first screen for anyone not signed in; "Continue as guest" opens the public view and is remembered
+// Sign-in card (6 Nov): first screen for anyone not signed in; "Continue as guest" returns to the public homepage
 function msGate(show) {
   var g = document.getElementById('ms-gate'); if (!g) return;
   if (show) { if (!document.documentElement.dataset.gate) msGate.from = document.activeElement; document.documentElement.dataset.gate = '1'; if (window.msGateRefresh) window.msGateRefresh(); setTimeout(function () { var u = document.getElementById('ms-gate-p'); if (u) u.focus(); }, 30); }
@@ -1571,7 +1571,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (r.status >= 500) { fail('Sign-in is unavailable right now (the server could not check accounts). Try again in a minute.'); return; }
     var capsEl = document.getElementById('ms-gate-caps'), capsOn = !!capsEl && !capsEl.hidden;   // the likeliest reason is said in the error itself (the hint and the error share one row)
     window.msTrack && msTrack('Sign in', { result: 'wrong' }); fail(capsOn ? 'Those details were not accepted. Caps Lock is on: turn it off and try again.' : (uid ? 'That email or username and password do not match. Check them and try again.' : 'Password not accepted. Add your email or username above and try again.'), true); });
-  if (gb) gb.addEventListener('click', function () { window.msTrack && msTrack('Guest'); var was = document.documentElement.dataset.mode === 'public' && localStorage.getItem('ms-guest'); try { localStorage.setItem('ms-guest', '1'); } catch (e) {} if (was) msGate(false); else location.reload(); });
+  if (gb) gb.addEventListener('click', function () {
+    if (window.msTrack) window.msTrack('Guest');
+    try { localStorage.removeItem('ms-guest'); } catch (e) {}
+    location.assign('/');
+  });
   if (x) x.addEventListener('click', function () { msGate(false); });
   document.addEventListener('keydown', function (ev) { var guest = null; try { guest = localStorage.getItem('ms-guest'); } catch (e) {} if (ev.key === 'Escape' && document.documentElement.dataset.gate && guest) msGate(false); });
 });
@@ -2834,7 +2838,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
       <div class="gate-pk" id="ms-gate-pk" hidden><button type="button" class="gate-pkb" id="ms-gate-pkb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1"/><path d="M9 16c1.6 1.2 4.4 1.2 6 0"/></svg><span>Use Face ID or fingerprint</span></button></div>
     </form>
     <div class="gate-or"><span>or look around first</span></div>
-    <button type="button" class="gate-guest" id="ms-gate-guest"><span>Continue as guest</span><small>Live gold chart, the trade and results</small></button>
+    <button type="button" class="gate-guest" id="ms-gate-guest"><span>Continue as guest</span><small>Explore the public homepage</small></button>
     <p class="gate-links"><button type="button" class="gate-lk" id="ms-gate-su" aria-controls="ms-gp-su">Create an account</button><button type="button" class="gate-lk" id="ms-gate-fg" aria-controls="ms-gp-fg">Forgot password?</button></p>
     <p class="gate-note"><b>Want a seat at the desk?</b> Create an account and confirm your email: the owner approves every seat.</p>
     <!-- signed in (18 Nov 2026): the padlock opens, turns into a check, then the desk opens (msGateWelcome; display only) -->
