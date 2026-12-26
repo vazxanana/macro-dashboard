@@ -456,3 +456,57 @@ export function portfolios(c,p,set){
  const selected=before.reduce((best,x,i)=>x.net-x.dd>before[best].net-before[best].dd?i:best,0)
  return {before,after,selected}
 }
+
+export const executionHeader='utc,symbol,side,units,quote_to_usd,bid,ask,fill,stop,latency_ms,available_units'
+export function auditFills(text){
+ const lines=text.trim().split(/\r?\n/)
+ if(lines.shift()?.trim()!==executionHeader||!lines.length||lines.length>500)throw Error('Use the exact headings and 1–500 rows.')
+ return lines.map((line,i)=>{
+  const parts=line.split(',').map(s=>s.trim())
+  const [utc,symbol,side]=parts
+  const nums=parts.slice(3).map(x=>x===''?NaN:Number(x))
+  const [units,fx,bid,ask,fill,stop,latency,depth]=nums
+  const sign=side==='buy'?1:-1
+  if(parts.length!==11||!/^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(utc)||!Number.isFinite(Date.parse(utc))||new Date(utc).toISOString().slice(0,16)!==utc.slice(0,16)||!/^[a-zA-Z0-9]{2,12}$/.test(symbol)||!['buy','sell'].includes(side)||nums.some(x=>!Number.isFinite(x)||x<0||x>1e12)||Math.min(units,fx,bid,fill,stop)<=0||ask<bid||(fill-stop)*sign<=0)throw Error('Check row '+(i+2)+' including time, symbol, prices and stop direction.')
+  const ref=sign>0?ask:bid,notional=units*fill*fx
+  return {utc,symbol:symbol.toLowerCase(),side,sign,units,fx,bid,ask,ref,fill,stop,latency,depth,
+   spread:(ask-bid)*20000/(ask+bid),slippage:sign*(fill/ref-1)*10000,slipCash:(fill-ref)*sign*units*fx,
+   notional:sign*notional,risk:Math.abs(fill-stop)*units*fx,unfilled:Math.max(0,units-depth)}
+ })
+}
+export function portfolioRisk(rows,equity){
+ const symbols=new Map(),currencies=new Map()
+ const add=(obj,k,v)=>obj.set(k,(obj.get(k)||0)+v)
+ let risk=0,gross=0
+ for(const t of rows){
+  const r=symbols.get(t.symbol)||{k:t.symbol,risk:0,net:0,gross:0}
+  r.net+=t.notional;r.gross+=Math.abs(t.notional);r.risk+=t.risk
+  symbols.set(t.symbol,r)
+  if(/^(?:eur|gbp|usd|cad|aud|jpy|nzd|chf){2}$/.test(t.symbol)){
+   add(currencies,t.symbol.slice(0,3),t.notional)
+   add(currencies,t.symbol.slice(3),-t.notional)
+  }
+  risk+=t.risk;gross+=Math.abs(t.notional)
+ }
+ return {symbols:[...symbols.values()],currencies:[...currencies.entries()],risk,gross,usage:risk/equity*100}
+}
+export function dependencies(records){
+ const byDay=new Map()
+ for(const t of records){
+  const d=t.utc.slice(0,10)
+  if(!byDay.has(d))byDay.set(d,new Map())
+  const day=byDay.get(d)
+  day.set(t.strategy,(day.get(t.strategy)||0)+t.r)
+ }
+ const strategies=[...new Set(records.map(t=>t.strategy))].slice(0,20)
+ const pairs=[]
+ for(let i=0;i<strategies.length;i++)for(const b of strategies.slice(i+1)){
+  const a=strategies[i],days=[...byDay.values()].filter(d=>d.has(a)&&d.has(b))
+  if(!days.length)continue
+  const x=days.map(d=>d.get(a)),y=days.map(d=>d.get(b)),mx=mean(x),my=mean(y)
+  const den=sd(x)*sd(y)*(days.length-1)
+  const correlation=den&&days.length>=10?x.reduce((s,v,j)=>s+(v-mx)*(y[j]-my),0)/den:null
+  pairs.push({a,b,n:days.length,correlation,bothLost:days.filter(d=>d.get(a)<0&&d.get(b)<0).length})
+ }
+ return pairs
+}

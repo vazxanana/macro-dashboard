@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 200 of 302 tracked capabilities.
+Completed 211 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -174,7 +174,7 @@ Completed 200 of 302 tracked capabilities.
 - [x] Chart trade annotation
 - [x] Individual trade replay
 - [x] Position visualiser
-- [ ] Screenshot studio
+- [x] Screenshot studio
 - [x] Chart bookmarks
 - [ ] Drawing timelines
 - [ ] Time Machine and full desk replay
@@ -187,7 +187,7 @@ Completed 200 of 302 tracked capabilities.
 - [ ] Monthly heatmap
 - [x] Drawdown recovery
 - [x] Strategy attribution
-- [ ] Exposure by instrument
+- [x] Exposure by instrument
 - [x] Monte Carlo paths
 - [x] Losing streaks
 - [x] Strategy health
@@ -196,8 +196,8 @@ Completed 200 of 302 tracked capabilities.
 - [x] Portfolio optimiser
 - [x] Drawdown simulator
 - [x] Degradation warnings
-- [ ] Risk budgets
-- [ ] Execution quality
+- [x] Risk budgets
+- [x] Execution quality
 - [ ] Shadow trading
 - [x] Evaluation rules simulator
 - [ ] Edge discovery
@@ -209,7 +209,7 @@ Completed 200 of 302 tracked capabilities.
 - [ ] Untouched holdout protection
 - [x] Parameter stability
 - [x] Execution stress
-- [ ] Liquidity restrictions
+- [x] Liquidity restrictions
 - [x] Strategy version tree
 - [x] Champion versus challenger
 - [x] Reproducible research exports
@@ -240,24 +240,24 @@ Completed 200 of 302 tracked capabilities.
 - [ ] Before and after screenshots
 - [x] Playbook scores
 - [x] Scenario ranges
-- [ ] Wrapped report
+- [x] Wrapped report
 
 ## Guardian and accounts
 
 - [x] Daily loss warnings
 - [x] Overtrading detection
-- [ ] Excess correlated exposure
+- [x] Excess correlated exposure
 - [x] Cooldowns
 - [x] Risk limits
 - [x] Risk of ruin scenarios
-- [ ] Currency and asset matrix
+- [x] Currency and asset matrix
 - [x] Portfolio shocks
 - [x] Margin calculator
-- [ ] Spread monitor
+- [x] Spread monitor
 - [ ] Risk calendar
 - [x] Drawdown calendar
 - [x] Recovery calculator
-- [ ] Trade dependency
+- [x] Trade dependency
 - [x] Tail risk
 - [x] Account aggregation
 - [x] Broker comparison
@@ -300,7 +300,7 @@ Completed 200 of 302 tracked capabilities.
 ## Members and operations
 
 - [x] Achievement badges
-- [ ] Private challenges
+- [x] Private challenges
 - [ ] Opt-in sentiment
 - [ ] Team workspaces
 - [ ] Private circles
@@ -363,3 +363,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Compare includes selectable baskets and adjustable two-panel price charts. Session volume is a closing-price bin approximation. Replay uses closed simulated trades, chart bookmarks and markers for dated calendar events. Strategy Lab compares distinct trade histories, parameter versions and separate portfolio sleeves selected on the earlier sample. Journal loss simulations include a configurable threshold.
 - Macro reads existing auction schedules and the next Fed meeting odds when current. Pulse includes an economic glossary. Tested with local response fixtures and the existing hard-data tests.
 - The launcher expands on hover or context-menu input. Opt-in alerts and the favicon check the current symbol and upcoming events every two minutes while the page is visible. Search covers suite tools, markets, lessons, local notes, and loaded events and trades. Pinned tabs reopen tools with saved preferences, without saving sensitive form contents.
+- Paper fills show quote spreads, slippage, latency, capacity, FX legs, stop budgets and signed exposure correlations. This is a local import, with no streaming broker quotes. Journal Wrapped is a downloadable monthly or annual text summary of supplied closes. Existing X Charts picture export and historical practice challenge were checked using their offline tests.

@@ -127,3 +127,21 @@ test('gold model rejects a constant independent series',()=>{
  const days=Array.from({length:35},(_,i)=>1700000000+86400*i)
  assert.equal(goldModel({fred:{DFII10:days.map(t=>[new Date(t*1000).toISOString().slice(0,10),2])},daily:{days:{xau:days.map(t=>[t,0,0,0,100])}}}),null)
 })
+import {executionHeader,auditFills,portfolioRisk,dependencies} from '../assets/aureum-research.mjs'
+test('paper fill direction, executable price, signed legs and risk',()=>{
+ const csv=executionHeader+'\n2026-01-01T10:00Z,eurusd,sell,10000,1,1.20,1.21,1.19,1.22,50,3000'
+ const rows=auditFills(csv)
+ assert.equal(rows[0].unfilled,7000)
+ assert.ok(Math.abs(rows[0].slipCash-100)<1e-8)
+ const b=portfolioRisk(rows,10000)
+ assert.ok(Math.abs(b.usage-3)<1e-8)
+ assert.deepEqual(b.currencies,[['eur',-11900],['usd',11900]])
+ assert.throws(()=>auditFills(csv.replace('1.22','1.18')))
+})
+test('strategy dependency only counts overlapping days',()=>{
+ const rows=Array.from({length:12},(_,i)=>['A','B'].map((strategy,k)=>({utc:'2026-01-'+String(i+1).padStart(2,'0'),strategy,r:(i-5)*(k?-1:1)}))).flat()
+ const [x]=dependencies(rows.slice(1))
+ assert.equal(x.n,11)
+ assert.equal(x.bothLost,0)
+ assert.ok(x.correlation<-.9999)
+})

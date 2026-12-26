@@ -1,7 +1,7 @@
-import {bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel,compareRules,portfolios} from './aureum-research.mjs'
+import {bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel,compareRules,portfolios,executionHeader,auditFills,portfolioRisk,dependencies} from './aureum-research.mjs'
 
 const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI',us30:'Dow 30',us2000:'Russell 2000',uk100:'FTSE 100',de40:'DAX 40',xpt:'Platinum',xcu:'Copper',xaueur:'Gold (EUR)',usb10y:'US 10Y bond',btc:'Bitcoin',eth:'Ether'}
-const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare']
+const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure']
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—'
@@ -1306,6 +1306,80 @@ function start(member){
   main.innerHTML=`<h2>${hits.length} matches</h2><small>Tools, markets, courses, notes and loaded trades and events · showing up to 60</small><div class="tools">${hits.slice(0,60).map(([title,act])=>button(act,title)).join('')||'No matches. Try a symbol, strategy or title.'}</div>`
  }
 
+ let fillText='',lastFills=[]
+ function execution(){
+   main.innerHTML=`<h1>Exposure and execution</h1>
+   <section><h2>Paper fills</h2>
+    <p>Paste a set of positions assumed open together. Use underlying units, including any contract multiplier. Use buy or sell, an FX conversion from quote currency to USD, executable bid and ask, actual fill, stop, latency in milliseconds and available size at the quoted price. Use the same unit convention for available size. Data stays in memory.</p>
+    <pre>${executionHeader}
+2026-01-05T12:00Z,eurusd,buy,10000,1,1.10,1.1001,1.1002,1.095,80,9000</pre>
+    <textarea id="fills" aria-label="Paper fills">${esc(fillText)}</textarea>
+    ${form('exposure',number('equity','Equity USD',10000,1,1e10,.01)+number('limit','Risk budget %',2,.01,100,.01)+number('warn','Spread limit bps',2,0,500,.1)+number('corr','Correlation limit',.8,.1,1,.01),'Analyse positions')}
+    <div class="tools">${button('eraseFills','Clear')}</div></section><div id="exposureResult"></div>`
+   const output=$('#exposureResult')
+   let job=0
+   const reset=()=>{job++;fillText=$('#fills').value;lastFills=[];output.replaceChildren()}
+   $('#fills').oninput=reset
+   $('#exposure').oninput=reset
+   $('[data-act=eraseFills]').onclick=()=>{$('#fills').value='';reset()}
+   $('#exposure').onsubmit=async e=>{
+    e.preventDefault()
+    const id=++job
+    const opts=Object.fromEntries(new FormData(e.target))
+    try{lastFills=auditFills(fillText)}catch(error){output.textContent=error.message;return}
+    const rows=lastFills,book=portfolioRisk(rows,+opts.equity),missing=rows.filter(r=>r.unfilled>0)
+    output.innerHTML=`<section><h2>Risk budget</h2>
+     ${metrics([['Gross USD',fmt(book.gross)],['Risk to stops USD',fmt(book.risk)],['Risk / equity',pct(book.usage)],['Budget USD',fmt(opts.equity*opts.limit/100)]])}
+     <p class="notice">${book.usage>opts.limit?'Over budget':'Within budget'} at the specified stop prices. Gaps, fees and simultaneous slippage can increase the loss.</p>
+     ${table(['Asset','Net USD','Gross USD','Stop risk USD','Share of risk'],book.symbols.map(r=>[esc(r.k.toUpperCase()),signed(r.net,''),fmt(r.gross),fmt(r.risk),pct(100*r.risk/book.risk)]))}
+     <h3>FX legs · USD equivalent</h3><p>Recognised FX pairs only. Each leg is valued at the supplied fill and conversion rate.</p>
+     ${table(['Currency','Signed exposure USD'],book.currencies.map(([k,v])=>[k.toUpperCase(),signed(v,'')]))}</section>
+     <section><h2>Execution quality</h2><p>Spread is relative to the mid. Slippage is measured from the executable quote. Positive slippage cost means a worse fill. This is a snapshot of the imported records.</p>
+     ${metrics([['Mean latency',fmt(mean(rows.map(t=>t.latency)),0)+' ms'],['Slippage USD',fmt(rows.reduce((s,t)=>s+t.slipCash,0))],['Wide quotes',rows.filter(t=>t.spread>opts.warn).length],['Size constrained',missing.length]])}
+     ${table(['Asset','Side','Spread bps','Slippage bps','Slippage USD','Latency ms','Unfilled units'],rows.map(t=>[esc(t.symbol),t.side,fmt(t.spread)+(t.spread>opts.warn?' · wide':''),fmt(t.slippage),fmt(t.slipCash),fmt(t.latency,0),fmt(t.unfilled)]))}
+     <p>Unfilled units assume a hard cap at the supplied available quantity. The risk budget above uses the full position.</p></section>
+     <section><h2>Overlapping exposure</h2><p>Latest aligned hourly closes for supported symbols. Net position signs adjust the return correlation. A high positive result means the positions tended to move together. These observations may differ from the dates of imported fills.</p><div id="overlaps">Checking…</div></section>`
+    const supported=book.symbols.filter(r=>Object.hasOwn(markets,r.k)&&r.net)
+    const basket={}
+    for(const r of supported){
+      if(id!==job||!output.isConnected)return
+      basket[r.k]=await load(r.k,'1h')
+    }
+    if(id!==job||!output.isConnected)return
+    const comparisons=[]
+    for(let i=0;i<supported.length;i++)for(const y of supported.slice(i+1)){
+      const x=supported[i],{r,n}=corr(basket[x.k],basket[y.k])
+      const overlap=r===null?null:r*Math.sign(x.net)*Math.sign(y.net)
+      comparisons.push([esc(x.k),esc(y.k),n,fmt(overlap),overlap===null?'No estimate':overlap>=opts.corr?'Over limit':'Below limit'])
+    }
+    $('#overlaps').innerHTML=table(['First','Second','Pairs','Signed correlation','Review'],comparisons)
+   }
+ }
+ function monthlySummary(target,rows,risk){
+   const days=performance(rows,risk).days
+   const months=performance(rows,risk).months
+   const block=document.createElement('section')
+   target.append(block)
+   const sliced=dependencies(rows)
+   block.innerHTML=`<h2>Journal Wrapped</h2>
+   <p>Select an observed month or year. Only imported, filtered closes are included. Partial periods are never annualised.</p>
+   ${choice('period','Period',Object.fromEntries([...new Set(months.flatMap(x=>[x.date.slice(0,4),x.date]))].map(x=>[x,x])),months.at(-1).date)}<div id="recap"></div>
+   <h3>Trade dependency · entire filtered sample</h3><p>First 20 strategies. Compares summed R on shared active UTC days only. Correlation requires ten matched days and variation in both series.</p>
+   ${table(['Strategy','Other','Days','Both lost','Correlation'],sliced.map(x=>[esc(x.a),esc(x.b),x.n,x.bothLost,fmt(x.correlation)]))}`
+   const select=block.querySelector('select')
+   select.onchange=()=>{
+    const period=select.value
+    const ts=rows.filter(t=>t.utc.startsWith(period)),ds=days.filter(t=>t.date.startsWith(period))
+    const s=drawdowns(ts,risk)
+    const lines=['Aureum Desk · Journal Wrapped · '+period,'Paper scenario · '+fmt(risk)+'% risk per trade','Observed closes '+ts[0].utc+' to '+ts.at(-1).utc,ts.length+' trades · '+ds.length+' active days','Net '+pct(s.net)+' · close drawdown '+pct(s.dd),'Longest losing streak '+s.longest,'On-plan trades '+ts.filter(t=>t.rule==='yes').length,'Only supplied observations. No annualisation.']
+    const recap=block.querySelector('#recap')
+    recap.innerHTML=`<section class="hero"><span class="tag">Journal Wrapped</span><h1>${period} · ${pct(s.net)}</h1>${lines.slice(1,7).map(t=>'<p>'+esc(t)+'</p>').join('')}</section>${plot(s.path)}
+     <div class="tools">${button('reportDownload','Download summary')}</div>`
+    recap.querySelector('button').onclick=()=>downloadFile('journal-'+period+'.txt','text/plain',lines.join('\n'))
+   }
+   select.onchange()
+ }
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -1314,6 +1388,7 @@ function start(member){
   const fresh=()=>token===revision&&dlg.open
   const k=state.symbol,tf=state.tf
   main.innerHTML='<h1>'+tabs[page]+'</h1><p role="status">Reading closed candles…</p><div class="loading"></div><div class="loading"></div>'
+  if(page===15){execution();return}
   if(page===14){await matrix(fresh);return}
   if(page===13){passport();return}
   if(page===12){academy();return}
@@ -1476,6 +1551,7 @@ function start(member){
    a.insertAdjacentHTML('beforeend',report(filtered,jf.risk))
    a.insertAdjacentHTML('beforeend',reviewPanel(filtered,jf.risk))
    safetyLab(a,filtered,jf.risk)
+   monthlySummary(a,filtered,jf.risk)
    const formLimits=$('#limits')
    limitsReport(filtered,jf.risk,formLimits)
    formLimits.onsubmit=e=>{e.preventDefault();limitsReport(filtered,jf.risk,formLimits)}
