@@ -139,3 +139,13 @@ html[data-desk-skin=deep]{
  }
  @keyframes deskRise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
 }
+
+/* Confine motion to the decorative artwork. */
+@media(prefers-reduced-motion:no-preference){
+ html[data-desk-skin][data-gate]:not([data-au-still]) #ms-gate .gate-side::before,
+ html[data-desk-skin]:not([data-au-still]) #v-profile .pf-ban:not([style*="background-image"])::before{
+  animation:auOrbitLight 16s ease-in-out infinite alternate
+ }
+ @keyframes auOrbitLight{from{filter:brightness(.94)}to{filter:brightness(1.13) saturate(1.14)}}
+}
+

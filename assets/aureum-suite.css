@@ -174,3 +174,14 @@ body.detached .plot{height:42vh}
 @media(min-width:1040px){:host([ambient]) #widgets{grid-template-columns:repeat(2,minmax(0,1fr))}:host([ambient]) [data-widget=quotes]{grid-column:1/-1}:host([ambient]) .hero{min-height:194px}}
 @media(max-width:600px){#workspace-tools .grow{width:100%}#workspace-tools label{font-size:0;gap:0}#workspace-tools button{padding:7px 6px}#workspace-tools select{max-width:88px}#mini{right:3vw}.grip{min-height:36px}}
 main .prose{font-size:calc(17px * var(--scale));line-height:1.7;max-width:65ch}
+
+:host([wall]) dialog:first-of-type{animation:none!important}
+:host([wall]) :is(#workspace-tools,.tools:not(section *),main>h1,main>p,main>.row:not(section *)){background:var(--ds-popup);padding:12px;border-radius:14px}
+:host([wall]) #sessions .metric{background:var(--ds-popup)}
+#picture{max-width:100%;width:280px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ :host(:not([still])) button.primary{transition:translate .16s ease-out}
+ :host(:not([still])) :is(section,.metric):hover{box-shadow:var(--shade,0px 6px) 24px -10px #0005,inset 0 1px 0 #fff1}
+ :host(:not([still])) :is(section,.metric){position:relative}
+ :host(:not([still])) :is(section,.metric):hover:after{content:'';pointer-events:none;position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:radial-gradient(150px at var(--near,50% 0),var(--accent),transparent);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude}
+}

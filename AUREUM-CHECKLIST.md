@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 162 of 302 tracked capabilities.
+Completed 172 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -55,17 +55,17 @@ Completed 162 of 302 tracked capabilities.
 
 - [x] Dynamic backgrounds
 - [ ] Glass refraction
-- [ ] Magnetic buttons
-- [ ] Cursor borders
-- [ ] Dynamic shadows
-- [ ] Animated theme change
+- [x] Magnetic buttons
+- [x] Cursor borders
+- [x] Dynamic shadows
+- [x] Animated theme change
 - [x] Page transitions
-- [ ] Animated financial figures
+- [x] Animated financial figures
 - [x] Skeleton states
 - [ ] Consistent empty states and tips
 - [x] Density controls
 - [x] Custom accents
-- [ ] Wallpaper upload
+- [x] Wallpaper upload
 - [x] Glass intensity
 - [x] Typography controls
 - [x] High contrast
@@ -73,10 +73,10 @@ Completed 162 of 302 tracked capabilities.
 - [x] Colour vision support
 - [x] Text scaling
 - [x] Time-based themes
-- [ ] Session accents
-- [ ] Sound profiles
-- [ ] Animated Saturn login
-- [ ] Animated profile banner
+- [x] Session accents
+- [x] Sound profiles
+- [x] Animated Saturn login
+- [x] Animated profile banner
 - [x] OLED Black
 - [x] Obsidian platinum
 - [x] Imperial Gold
@@ -359,3 +359,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Macro uses existing cache, economy, inventories and COT feeds. Tested with a known linear model, the saved Treasury fixture and controlled positioning data. The gold model is a descriptive estimate. Existing X Charts positions, passkeys, Studio library and permission-scoped Saturn context, local chart answers, indexed retrieval and source attribution were verified using their offline tests. No real sessions or paid calls were used.
 - Academy has three paths across five introductory lessons. Exercises hide ten following candles until the member submits a reading, paper choice and mood check-in. Local certificates are informal completion records. Mobile and desktop checks covered scoring, export and saved course progress.
 - Member centre covers the command centre in this browser only. Local analytics require opt-in and count tool visits, with no server tracking. Export and deletion cover the local suite profile. Feed checks report availability on demand. Sample account flow, custom onboarding, export and deletion were exercised in isolated browsers.
+- Appearance checks covered motion opt-out on the login artwork, Profile orbit animation, member wallpaper upload and removal, focus-timer sound selection and session accent selection. Dynamic effects stay in the suite, apart from the two decorative illustrations. X Charts overlays were rechecked across all four base themes.

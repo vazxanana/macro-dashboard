@@ -27,7 +27,7 @@ function start(member){
  const root=host.attachShadow({mode:'open'})
  root.innerHTML=`<link rel="stylesheet" href="/assets/aureum-suite.css">
  <button id="pill" aria-haspopup="dialog" aria-label="Open Aureum command centre"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="16" cy="16" r="9"/><ellipse cx="16" cy="16" rx="16" ry="4" transform="rotate(-25 16 16)"/></svg><span>Desk</span><small>Ctrl K</small></button>
- <dialog aria-label="Aureum command centre"><header><b>Aureum Desk</b><time></time><button data-act="mini" aria-label="Mini terminal" title="Mini terminal">⌁</button><button id="timer" data-act="unfocus" hidden></button><button data-act="privacy" aria-label="Privacy mask" title="Privacy mask">◉</button><input type="search" placeholder="Find a market or tool" aria-label="Search tools and markets"><button aria-label="Close" data-act="close">✕</button></header><nav aria-label="Desk tools"></nav><main></main><footer id="dock" hidden></footer></dialog>
+ <dialog aria-label="Aureum command centre"><header><b>Aureum Desk</b><time></time><small id="timerNote" role="status" hidden>Focus complete</small><button data-act="mini" aria-label="Mini terminal" title="Mini terminal">⌁</button><button id="timer" data-act="unfocus" hidden></button><button data-act="privacy" aria-label="Privacy mask" title="Privacy mask">◉</button><input type="search" placeholder="Find a market or tool" aria-label="Search tools and markets"><button aria-label="Close" data-act="close">✕</button></header><nav aria-label="Desk tools"></nav><main></main><footer id="dock" hidden></footer></dialog>
  <dialog id="mask" aria-label="Privacy mask"><article><h1>Desk hidden</h1><p>This screen shield is for privacy. It does not sign you out or lock your account.</p><button data-act="reveal">Reveal desk</button></article></dialog>
  <dialog id="guide" aria-label="Feature tour"><article></article><button data-act="skip">Skip tour</button></dialog>`
  const $=s=>root.querySelector(s),main=$('main'),dlg=$('dialog'),search=$('input'),pill=$('#pill')
@@ -151,6 +151,7 @@ function start(member){
   host.style.setProperty('--glass-level',String([65,80,95].includes(state.glass)?state.glass:95)+'%')
   host.style.setProperty('--scale',[90,100,110,120].includes(state.scale)?String(state.scale/100):'1')
   host.toggleAttribute('tinted',!!state.glass&&!contrast)
+  wallpaper()
   const logo=$('#pill small')
   logo.textContent='Ctrl '+(state.hotkey||'K')
  }
@@ -173,31 +174,35 @@ function start(member){
   ${toggle('contrast','High contrast')}${toggle('reduce','Reduce motion')}${toggle('colour','Blue / orange with arrows')}</div>
   <div class="tools">${toggle('auto','Scheduled themes')}${options('day','07:00 local','arctic')}${options('night','19:00 local','oled')}${toggle('session','Session accents')}</div>
   <p>When enabled, the schedule overrides the selected theme. Accents use New York coral from 08–17 local, then London blue from 08–17 local, otherwise Tokyo jade.</p>
-  <div class="tools">${choice('start','Open on',{...Object.fromEntries(visible().map(i=>[i,tabs[i]])),recent:'Last tab'},state.start||0)}
+  <div class="tools">${choice('sound','Timer sound',{off:'Silent',soft:'Soft',clear:'Clear'},state.sound||'off')}${choice('start','Open on',{...Object.fromEntries(visible().map(i=>[i,tabs[i]])),recent:'Last tab'},state.start||0)}
   ${choice('hotkey','Ctrl / ⌘ shortcut',{K:'K',J:'J',U:'U'},state.hotkey||'K')}
   ${choice('pin','Launcher',{0:'Desk',1:'Instrument'},+!!state.pin)}
   <button class="primary">Save preferences</button></div></form></section>
+  <section><h2>Wallpaper</h2><p>Saved in this browser. High contrast hides the picture. Use an image you own.</p><div class="tools"><input type="file" aria-label="Wallpaper image" id="picture" accept="image/png,image/jpeg,image/webp"><button id="noPicture">Remove picture</button></div><p role="status" id="fileStatus"></p></section>
   <div class="grid"><section><h2>Tool order and dock</h2><p>Alt + 1–9 opens a visible tool by position. Swipe across the top title on mobile. Hidden tools remain searchable.</p>${listed}</section>
   <div><section><h2>Saved layouts</h2><p>Save the current look, watchlist, interval and navigation. Apply preferences before saving. Trade data and notes stay separate.</p>
   ${form('snapshot','<label>Name<input name="title" required maxlength="32" placeholder="Morning desk"></label>','Save layout')}
   ${(state.layouts||[]).map((v,i)=>`<div class="row"><b class="grow">${esc(v.title)}</b>${button('recall:'+i,'Restore')}${button('drop:'+i,'Delete')}</div>`).join('')}
   </section><section><h2>Recent tools</h2><div class="tools">${recentTabs.filter(i=>i!==8).map(i=>button('page:'+i,tabs[i])).join('')||'Visit another tool to start your history.'}</div></section>
-  <section><h2>Focus timer</h2>${form('focus',number('minutes','Minutes',25,1,180),'Start focus')}<p>Expands the current workspace and hides the dock. Escape exits focus. The timer ends silently.</p></section></div></div>`
+  <section><h2>Focus timer</h2>${form('focus',number('minutes','Minutes',25,1,180),'Start focus')}<p>Expands the current workspace and hides the dock. Escape exits focus. Choose the timer sound in Appearance.</p></section></div></div>`
  }
  function prefsSubmit(id,v){
   if(id==='prefs'){
     for(const k of ['compact','mono','pin','contrast','reduce','colour','auto','session'])state[k]=v[k]==='1'
-    for(const k of ['skin','palette','start','day','night','hotkey'])state[k]=v[k]
+    for(const k of ['sound','skin','palette','start','day','night','hotkey'])state[k]=v[k]
     for(const k of ['scale','glass'])state[k]=Number(v[k])
   }else if(id==='snapshot'){
     if(!v.title.trim())return
     if(state.layouts?.length>=10){alert('Delete a layout before adding another.');return}
     state.layouts=[{title:v.title.trim(),values:settings()},...(state.layouts||[])]
   }else if(id==='focus'){
-    focusUntil=Date.now()+Number(v.minutes)*60000
+    $('#timerNote').hidden=true;focusUntil=Date.now()+Number(v.minutes)*60000
     tickFocus();navigate(visible().find(i=>i!==8)??8);return
   }else return
-  save();updatePrefs();navBar();render()
+  save()
+  const apply=()=>{updatePrefs();navBar();render()}
+  if(document.startViewTransition&&!state.reduce&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(apply)
+  else apply()
  }
  function workspaceAction(action,k){
   const i=Number(k),ids=order()
@@ -226,6 +231,7 @@ function start(member){
  }
  let focusUntil=0
  function tickFocus(){
+   timerAlerts()
    const remaining=Math.ceil((focusUntil-Date.now())/1000)
    host.toggleAttribute('focus',remaining>0)
    $('#timer').hidden=remaining<=0
@@ -818,6 +824,92 @@ function start(member){
   }
  }
 
+ function effects(){
+  const media=matchMedia('(prefers-reduced-motion: reduce)')
+  const motion=()=>!media.matches&&!state.reduce&&!document.documentElement.hasAttribute('data-au-still')
+  let prev=null
+  const clean=()=>{if(prev){prev.style.removeProperty('translate');prev=null}}
+  root.addEventListener('pointermove',e=>{
+   if(e.pointerType!=='mouse'||!motion())return
+   const target=e.target.closest('button.primary')
+   if(prev!==target)clean()
+   if(target){
+    const rect=target.getBoundingClientRect()
+    target.style.translate=(e.clientX-rect.left-rect.width/2)*.05+'px '+(e.clientY-rect.top-rect.height/2)*.1+'px'
+    prev=target
+   }
+   const tile=e.target.closest('section,.metric')
+   if(tile){
+    const r=tile.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top
+    tile.style.setProperty('--near',x+'px '+y+'px')
+    tile.style.setProperty('--shade',((.5-x/Math.max(1,r.width))*8)+'px '+(9-y/Math.max(1,r.height)*5)+'px')
+   }
+  })
+  root.addEventListener('pointerout',e=>{if(e.target===prev)clean()})
+  const observe=new MutationObserver(changes=>{
+   if(!motion())return
+   for(const change of changes)for(const node of change.addedNodes){
+    if(node.nodeType!==1)continue
+    for(const n of node.querySelectorAll('.metric strong'))n.animate([{opacity:.45,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:230,easing:'ease-out'})
+   }
+  })
+  observe.observe(main,{subtree:true,childList:true})
+ }
+ effects()
+ function wallpaper(){
+   const src=state.wall
+   if(typeof src==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(src)&&!state.contrast){
+    dlg.style.backgroundImage='linear-gradient(#090e18ad,#090e18b8),url("'+src+'")'
+    dlg.style.backgroundSize='cover'
+    dlg.style.backgroundPosition='center'
+    host.setAttribute('wall','')
+   }else{
+    dlg.style.removeProperty('background-image');dlg.style.removeProperty('background-size');dlg.style.removeProperty('background-position')
+    host.removeAttribute('wall')
+   }
+ }
+ function wallOptions(){
+   const picker=$('#picture')
+   const msg=$('#fileStatus')
+   picker.onchange=async()=>{
+    const file=picker.files[0]
+    if(!file)return
+    let image
+    try{
+     if(file.size>6000000||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Choose a JPEG, PNG or WebP under 6 MB.')
+     image=await createImageBitmap(file)
+     const ratio=Math.min(1,1440/Math.max(image.width,image.height))
+     const surface=document.createElement('canvas')
+     surface.width=Math.max(1,Math.round(image.width*ratio))
+     surface.height=Math.max(1,Math.round(image.height*ratio))
+     surface.getContext('2d').drawImage(image,0,0,surface.width,surface.height)
+     const wall=surface.toDataURL('image/jpeg',.76)
+     localStorage.setItem(key,JSON.stringify({...state,wall}));state.wall=wall
+     wallpaper();msg.textContent=state.contrast?'Saved. Disable high contrast to display.':'Wallpaper saved on this device.'
+    }catch(error){msg.textContent=error.message||'Could not save the image.'}finally{image?.close();picker.value=''}
+   }
+   $('#noPicture').onclick=()=>{delete state.wall;save();wallpaper();msg.textContent='Wallpaper removed.'}
+ }
+ function announce(t){
+   if(!state.sound||state.sound==='off'||document.hidden||$('#mask').open||!window.AudioContext)return
+   try{
+    const ctx=new AudioContext(),osc=ctx.createOscillator(),gain=ctx.createGain()
+    osc.frequency.value=state.sound==='soft'?440:760
+    gain.gain.setValueAtTime(.045,ctx.currentTime)
+    gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.25)
+    osc.connect(gain).connect(ctx.destination)
+    osc.onended=()=>ctx.close()
+    osc.start();osc.stop(ctx.currentTime+.26)
+   }catch{}
+ }
+ function timerAlerts(){
+   const seconds=focusUntil-Date.now()
+   if(focusUntil&&seconds<=0){
+    focusUntil=0
+    if(!$('#mask').open){announce();$('#timerNote').hidden=false;setTimeout(()=>{$('#timerNote').hidden=true},6000)}
+   }
+ }
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -938,6 +1030,7 @@ function start(member){
    return
   }
   main.innerHTML=preferences()
+  wallOptions()
  }
 
  const stepsLabels={'1h':'Hourly','4h':'4 hours','1d':'Daily','15m':'15 min'}
