@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // X Charts, build step (scripts/build.sh, after pwa.mjs). Usage: node scripts/charts-pro-page.mjs out
 // out/charts-pro.html = charts-pro.html with (1) the Desk's drawing-tool styles (#ms-dr-css of market-structure.html) copied in,
 // so the drawing layer (assets/ms-draw.js) has one source of styles, and (2) its own manifest (/pro.webmanifest), so /pro
@@ -44,7 +45,7 @@ export function manifest(html) {
   if (n !== 2) throw new Error(`charts-pro: expected 2 head changes, made ${n}`);
   return html;
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
   const out = path.resolve(process.argv[2] || 'out'), f = path.join(out, 'charts-pro.html');
   if (process.argv[3] === '--manifest') { fs.writeFileSync(f, manifest(fs.readFileSync(f, 'utf8'))); console.log('charts-pro: manifest'); }
   else { fs.writeFileSync(f, page(fs.readFileSync('charts-pro.html', 'utf8'), fs.readFileSync('market-structure.html', 'utf8'))); console.log('charts-pro: page built'); }

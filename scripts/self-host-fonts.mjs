@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // Self-hosted fonts for the built pages (9 Nov 2026, site-wide load performance). Runs in scripts/build.sh before stamp-assets.mjs;
 // the source pages keep their Google Fonts links (GitHub Pages and local previews still work). Usage: node scripts/self-host-fonts.mjs out
 // Every <link rel="stylesheet" href="https://fonts.googleapis.com/css2?..."> in out/ becomes an inline <style> with the same @font-face
@@ -8,7 +9,7 @@
 // is not vendored keeps its Google link, with a warning: add it to COMBOS in scripts/fonts-vendor.mjs and re-run that.
 import fs from 'node:fs';
 import path from 'node:path';
-const root = path.dirname(path.dirname(new URL(import.meta.url).pathname));
+const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const FONTS = JSON.parse(fs.readFileSync(path.join(root, 'assets/fonts/fonts.json'), 'utf8'));
 
 // family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@500;600 -> [['Figtree', 400, 600], ['JetBrains Mono', 500, 600]]
@@ -47,7 +48,7 @@ export function selfHostFonts(html, fonts = FONTS) {
   return { html: t, done, kept };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const out = process.argv[2] || 'out';
   const pages = [];
   (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== 'assets') walk(p); } else if (/\.html$/.test(e.name)) pages.push(p); } })(out);

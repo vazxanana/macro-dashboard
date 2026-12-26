@@ -344,10 +344,21 @@ test('?sw-reset: unregisters, deletes every cache, drops the flag from the addre
   assert.deepEqual(later.s.posted, [], 'an ordinary load posts nothing');
 });
 
-test('built site: every page has each app tag exactly once, and every manifest shortcut and icon is a built file', () => {
+test('built site: only desk pages have private suite tags and each app tag exactly once, and every manifest shortcut and icon is a built file', () => {
   const out = path.join(ROOT, 'out');
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (e.name === 'assets' ? [] : walk(path.join(d, e.name))) : /\.html$/.test(e.name) ? [path.join(d, e.name)] : []);
-  const pages = walk(out).filter((f) => !/^(offline|404|embed)\.html$/.test(path.relative(out, f)));   // self-contained: no app tags (6 Dec 2026: the not-found page too; 23 Dec: the framed chart)
+  const all = walk(out);
+  const publicFile = (f) => path.relative(out,f).split(path.sep)[0] === 'welcome';
+  const publicPages = all.filter(publicFile);
+  assert.ok(publicPages.length > 0, 'public pages included in boundary check');
+  for (const f of publicPages) {
+    assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /aureum-suite\.mjs|mx-site-theme\.js/i, f);
+  }
+  const pages = all.filter((f) => !publicFile(f) && !/^(offline|404|embed)\.html$/.test(path.relative(out, f)));   // self-contained: no app tags (6 Dec 2026: the not-found page too; 23 Dec: the framed chart)
+  for (const f of pages) {
+    const tags = fs.readFileSync(f, 'utf8').match(/<script[^>]+src=["']\/assets\/aureum-suite\.mjs(?:\?v=[a-f0-9]+)?["'][^>]*>/gi) || [];
+    assert.equal(tags.length, 1, f);
+  }
   assert.ok(pages.length >= 8, 'pages found: ' + pages.length);   // 8 since the /macro landing went (17 Nov 2026)
   const once = [/<link\b[^>]*\brel=["']manifest["'][^>]*>/gi, /<link\b[^>]*\brel=["']apple-touch-icon["'][^>]*>/gi, /<meta\b[^>]*\bname=["']apple-mobile-web-app-capable["'][^>]*>/gi, /<meta\b[^>]*\bname=["']mobile-web-app-capable["'][^>]*>/gi,
     /<meta\b[^>]*\bname=["']apple-mobile-web-app-title["'][^>]*>/gi, /<meta\b[^>]*\bname=["']apple-mobile-web-app-status-bar-style["'][^>]*>/gi, /<script\b[^>]*\bsrc=["'][^"']*\/assets\/pwa\.js[^"']*["'][^>]*>/gi];
@@ -387,5 +398,5 @@ test('static routes (23 Dec 2026): only pages and versioned assets reach the wor
   assert.equal(at(ORIGIN + '/pro', 'navigate'), 'fetch-event');
   if (has) for (const [u, want] of [['/assets/a.js?v=0123456789', 'fetch-event'], ['/assets/a.js', 'network'], ['/cdata/macro/events.json', 'network'], ['/api/me', 'network'], ['/md/bars?sym=xau', 'network'], ['/icons/icon-192.png', 'network']]) assert.equal(at(ORIGIN + u, 'cors'), want, u);
   if (has) assert.equal(at('https://example.com/x.js', 'no-cors'), 'network');
-  assert.match(sw, /addEventListener\('install', \(e\) => \{\n  direct\(e\);/); assert.match(sw, /if \(KILL \|\| typeof e\.addRoutes !== 'function'\) return;/);
+  assert.match(sw, /addEventListener\('install', \(e\) => \{\r?\n  direct\(e\);/); assert.match(sw, /if \(KILL \|\| typeof e\.addRoutes !== 'function'\) return;/);
 });

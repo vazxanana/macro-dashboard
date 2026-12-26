@@ -388,3 +388,27 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Tool-specific tips and empty state guidance. Tested recovery generation with current password and session, replacement, expiry, revocation and single-use redemption with synthetic users and local SQLite. Browser fixtures checked clearing displayed codes and exclusion from local storage. Production credentials untouched.
 - Owner aggregate imports have a regional coordinate plot, cohort conversion rates and reconciled subscription balances. Sample checks for small-group rejection, 66.67 percent activation and viewer exclusion passed. Awaiting actual aggregates for coverage.
 - Aureum Black provides synchronized historical prices. Optional tab-only walkthrough recording adds chapters for desk navigation and local playback for up to five minutes. Simulated browser video tested playback and erasure on both viewports. Other pages do not reconstruct unrecorded historical sessions.
+
+## Release coverage
+
+287 of 302 verified on the private branch. The combined release stays here until each outstanding capability is verified. The public homepage remains outside the release.
+
+The local import tools passed known-value checks. The remaining 15 checks need actual source records. The header-only templates are in the workspace under outputs/aureum-input-templates.zip. Do not commit member records or source data to the site.
+
+| Desk area | Record needed | Open checks |
+| --- | --- | ---: |
+| Equities | Amazon daily closes aligned with six existing histories | 1 |
+| Inputs | Nasdaq membership and previous/current closes for a complete session | 1 |
+| Inputs | Dated reported and consensus EPS plus surrounding market closes | 2 |
+| Inputs | Fund-level net flows for comparing rotation | 2 |
+| Inputs | Gold fund tonnage and central bank net gold transactions | 2 |
+| Inputs | Central bank balance sheets and matched FX rates | 1 |
+| Inputs | Options open interest by strike and expiry | 1 |
+| Inputs | Same-date futures settlements across maturities | 1 |
+| Inputs | Matched Shanghai gold, FX and spot prices | 1 |
+| Activity | Aggregate regional visitor, registration, activation and subscription counts with recurring revenue | 3 |
+
+The council-data listing and the data-producing scripts were checked. Implied volatility does not measure open interest. US liquidity alone cannot establish global coverage. A watchlist cannot establish Nasdaq constituent breadth. The existing presence record contains account handles and timestamps only. The private release adds no public tracking.
+
+The isolated build passed 266 automated checks. Desktop and mobile browser checks used local fixtures. The recording test used a simulated video stream. No real model prompts, account changes, broker orders or production data writes were used for verification.
+
