@@ -8,10 +8,10 @@
 <meta name="color-scheme" content="dark light">
 <title>Astraea</title>
 <meta name="description" content="The strategy tester: test an indicator rule on candles, after costs and slippage, and save it to your account.">
-<link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg?v=3ca586dd42">
+<link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg?v=7c418f858a">
 <link rel="stylesheet" href="/assets/mx-page.css?v=ffbf3f5e1c">
 <style>.hdr-sw{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}.hdr-sw a{display:inline-flex;align-items:center;height:30px;padding:0 13px;border-radius:999px;text-decoration:none;color:var(--ink-dim);font:600 13px/1 var(--sans)}.hdr-sw a.on{color:var(--ink);background:var(--panel-raised)}</style>
-<link rel="stylesheet" href="/assets/aureum-mark.css?v=a4c4a6bc44">
+<link rel="stylesheet" href="/assets/aureum-mark.css?v=e43c84a3c7">
 <script>(function () { try { var p = JSON.parse(localStorage.getItem('msPrefs') || 'null'); if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark'; } catch (e) {} })();</script>
 <style id="lab-css">
   /* The lab's look (21 Dec 2026, the owner's reference image): soft grey, one dark slate accent, round icon chips, large radii,
@@ -908,13 +908,13 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <script src="/assets/mx-look.js?v=997b4d4f98"></script>
 <link rel="stylesheet" href="/assets/mx-site-theme.css?v=e53e112ce4">
 <script defer src="/assets/mx-site-theme.js?v=0440222c77"></script>
-<script type="module" src="/assets/aureum-suite.mjs?v=1ba0e7f12c"></script>
+<script type="module" src="/assets/aureum-suite.mjs?v=8a143d0dbe"></script>
 </head>
 <body class="lab" data-astraea-native data-astraea-mode="glass">
 <div class="frame">
 <header class="top">
   <div class="wrap">
-    <a class="brand mx-logo" href="/#home" title="Back to the desk" aria-label="Aureum Desk: back to the desk"><img src="/assets/aureum-mark.svg?v=3ca586dd42" alt="" width="28" height="28"><span class="wm-a">Aureum</span></a>
+    <a class="brand mx-logo" href="/#home" title="Back to the desk" aria-label="Aureum Desk: back to the desk"><img src="/assets/aureum-mark.svg?v=7c418f858a" alt="" width="28" height="28"><span class="wm-a">Aureum</span></a>
     <nav class="hdr-sw" data-mx-members hidden aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="X Charts: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-tst hdr-x on" aria-current="page" data-tester hidden title="Astraea: build a rule, test it on historical candles (owner and macro accounts)"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/studio" class="hdr-stu" data-mx-members data-studio hidden title="Studio: live classes, screen sharing and recordings"><i aria-hidden="true"></i><span>Studio</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a></nav>
     <div class="check"><a class="mx-me" href="/#profile" title="Your profile and accounts" aria-label="Your profile and accounts" data-mx-members hidden><span class="me-hi"><small></small><b></b></span><span class="me-av"><span aria-hidden="true"></span></span></a></div>
   </div>
@@ -931,7 +931,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
       <li><i>4</i><b>Read the verdict</b><small>Trades, n and t before you trust a number</small></li>
     </ol>
     <div class="at" id="athosTabs">
-      <button class="sidebar-toggle btn small" id="sidebarToggle" type="button" aria-expanded="true" aria-controls="athosTabs" title="Toggle workspace navigation">◧</button><div class="terminal-brand"><img src="/assets/aureum-mark.svg?v=3ca586dd42" alt="" width="30" height="30"><div><b>ASTRAEA</b><small>Quant research</small></div></div><p class="at-label">Workspace</p>
+      <button class="sidebar-toggle btn small" id="sidebarToggle" type="button" aria-expanded="true" aria-controls="athosTabs" title="Toggle workspace navigation">◧</button><div class="terminal-brand"><img src="/assets/aureum-mark.svg?v=7c418f858a" alt="" width="30" height="30"><div><b>ASTRAEA</b><small>Quant research</small></div></div><p class="at-label">Workspace</p>
       <div class="at-main" role="tablist" aria-label="Astraea sections">
         <button type="button" role="tab" id="tab-test" data-tab="test" aria-controls="athosGrid" aria-selected="true"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Backtest</button>
         <button type="button" role="tab" id="tab-tools" data-tab="tools" aria-controls="athosGrid" aria-selected="false" tabindex="-1"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg>Research</button>
@@ -1399,7 +1399,7 @@ plot(ta.sma(close, 21))</textarea>
   <div id="privateReviewFrameSlot"></div>
   <div class="review-buttons"><button id="privateReviewViewClose" type="button" autofocus>Close</button></div>
 </dialog>
-<link rel="stylesheet" href="/assets/soft.css?v=741ab27c9d">
+<link rel="stylesheet" href="/assets/soft.css?v=f11db38653">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=d9f2cac967">
 <link rel="stylesheet" href="/assets/astraea-workbench.css?v=ad8e56b4f1">
 <link rel="stylesheet" href="/assets/astraea-terminal.css?v=b8d5d0cc27">

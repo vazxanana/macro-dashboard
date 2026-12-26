@@ -366,7 +366,7 @@ test('built site: only desk pages have private suite tags and each app tag exact
     const rel = path.relative(out, f), head = fs.readFileSync(f, 'utf8').split(/<\/head>/i)[0];
     for (const re of once) assert.equal((head.match(re) || []).length, 1, `${rel}: ${re.source}`);
     assert.match(head, rel === 'charts-pro.html' ? /<link rel="manifest" href="\/pro\.webmanifest">/ : /<link rel="manifest" href="\/app\.webmanifest">/, rel);   // /pro installs as an app of its own
-    assert.match(head, /<link rel="apple-touch-icon" href="\/icons\/apple-touch-icon\.png">/, rel);
+    assert.match(head, rel === 'charts-pro.html' ? /<link rel="apple-touch-icon" href="\/icons\/charts\/apple-touch-icon\.png">/ : /<link rel="apple-touch-icon" href="\/icons\/apple-touch-icon\.png">/, rel);
     // one theme colour, or one per colour scheme
     const themes = head.match(/<meta\b[^>]*\bname=["']theme-color["'][^>]*>/gi) || [];
     assert.ok(themes.length === 1 || (themes.length === 2 && themes.every((t) => /\bmedia=/.test(t))), `${rel}: theme-color x${themes.length}`);

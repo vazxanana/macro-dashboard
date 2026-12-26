@@ -40,6 +40,7 @@ export function page(src, ms) {
   return src.replace(P, () => drawCss(ms) + '\n' + styleOf(ms, 'ms-pp-css') + '\n' + styleOf(ms, 'ms-sa-css')).replace(E, () => engine(ms) + '\n' + indLib(ms) + '\n' + instLib(ms));
 }
 export function manifest(html) {
+  html = html.replace('/icons/apple-touch-icon.png', '/icons/charts/apple-touch-icon.png');
   let n = 0; html = html.replace(/<link\b[^>]*\brel=["']manifest["'][^>]*>/i, () => { n++; return '<link rel="manifest" href="/pro.webmanifest">'; })
     .replace(/<meta\b[^>]*\bname=["']apple-mobile-web-app-title["'][^>]*>/i, () => { n++; return '<meta name="apple-mobile-web-app-title" content="X Charts">'; });
   if (n !== 2) throw new Error(`charts-pro: expected 2 head changes, made ${n}`);
