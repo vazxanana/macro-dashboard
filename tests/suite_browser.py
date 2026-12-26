@@ -450,6 +450,18 @@ def check(browser, width, member):
     page.route('**/api/login',lambda route:route.fulfill(json={'codes':['FAKE-RECOVERY-FIXTURE']}))
     tool(23)
     find('#recoverySet').wait_for()
+    if member['role']=='owner':
+        head='region,latitude,longitude,visitors,registered,activated,starting,added,lost,ending,mrr_usd'
+        find('#ownerStats [name=period]').fill('Paper sample')
+        find('#ownerStats textarea').fill(head+'\nNorth,40,-70,100,30,20,10,3,1,12,120')
+        click('#ownerStats button')
+        assert '66.67%' in find('#metricsReport').inner_text()
+        assert find('#metricsReport circle').count()==1
+        find('#ownerStats textarea').fill(head+'\nNorth,40,-70,2,1,1,10,3,1,12,120')
+        click('#ownerStats button')
+        assert 'Check regional' in find('#metricsReport').inner_text()
+    else:
+        assert not find('#ownerStats').count()
     click('#tipButton')
     assert 'passkeys' in find('.suiteTip').inner_text()
     click('.suiteTip button')

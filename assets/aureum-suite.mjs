@@ -2276,6 +2276,7 @@ function start(member){
       <h3>Maintenance audit log</h3><p>Latest 100 control updates.</p>${table(['UTC','Owner','Member panel','Circles','Notice'],audit.map(a=>[utc(a.stamp/1000),esc(a.who),a.community?'On':'Off',a.circles?'On':'Off',esc(a.notice)]))}</section>`:''}`
    $('[data-act=lockNow]').onclick=lockSession
    if(unseen.length)$('[data-act=reviewLogins]').onclick=()=>{state.reviewedLogin=logins[0].id;save();activity()}
+   ownerAnalytics(dest)
    clearRecovery=recoveryPanel(dest)
    const devices=$('#devices')
    const update=async body=>{
@@ -2302,6 +2303,47 @@ function start(member){
      if(confirm('Apply these controls for all members?'))activity({version:rules.version,community:v.community==='1',circles:v.circles==='1',notice:v.notice})
    }
  }
+ function ownerAnalytics(dest){
+  if(member.role!=='owner')return
+  const head='region,latitude,longitude,visitors,registered,activated,starting,added,lost,ending,mrr_usd'
+  const box=document.createElement('section')
+  box.innerHTML=`<h2>Owner analytics</h2><p>Local aggregate report for one period. Enter one row per region with a region centre. Use mutually exclusive groups, with at least ten visitors per row. Do not enter member identifiers, IP addresses or device locations.</p>
+   <pre>${head}</pre><p>Registered and activated counts must be subsets of the same visitor cohort. Starting, added, lost and ending counts refer to subscriptions. MRR is end-of-period monthly recurring revenue in USD. This report never changes billing.</p>
+   ${form('ownerStats','<label>Period and source<input name="period" required maxlength="100"></label><label>Aggregates<textarea name="csv" required maxlength="45000"></textarea></label>','Review aggregates')}
+   ${button('eraseAnalytics','Clear report')}<div id="metricsReport" role="status"></div>`
+  dest.append(box)
+  const f=$('#ownerStats'),out=$('#metricsReport')
+  f.oninput=()=>out.replaceChildren()
+  $('[data-act=eraseAnalytics]').onclick=()=>{f.reset();out.replaceChildren()}
+  f.onsubmit=e=>{
+   e.preventDefault()
+   const {period,csv}=Object.fromEntries(new FormData(f)),lines=csv.trim().split(/\r?\n/),seen=new Set()
+   if(lines.shift()!==head||!lines.length||lines.length>250||!period.trim()){out.textContent='Provide a source, period, exact header and 1–250 regional rows.';return}
+   const rows=[]
+   for(const [i,line] of lines.entries()){
+    const [region,...rest]=line.split(',').map(s=>s.trim())
+    const values=rest.map(Number),[lat,lon,visitors,registered,activated,start,added,lost,end,mrr]=values
+    if(!region||region.length>50||seen.has(region.toUpperCase())||values.length!==10||rest.includes('')||values.some(x=>!Number.isFinite(x))||Math.abs(lat)>90||Math.abs(lon)>180||values.slice(2,9).some(x=>!Number.isInteger(x)||x<0||x>1e9)||visitors<10||registered>visitors||activated>registered||start+added-lost!==end||mrr<0||mrr>1e12){
+      out.textContent='Check regional row '+(i+2)+' for invalid coordinates, duplicates, small groups or inconsistent totals.';return
+    }
+    seen.add(region.toUpperCase());rows.push({region,lat,lon,visitors,registered,activated,start,added,lost,end,mrr})
+   }
+   const total=key=>rows.reduce((s,t)=>s+t[key],0)
+   const max=Math.max(...rows.map(t=>t.visitors))
+   const pins=rows.map(({region,lat,lon,visitors})=>`<circle cx="${(lon+180)*2}" cy="${(90-lat)*2}" r="${3+16*Math.sqrt(visitors/max)}" fill="#ecc481" stroke="#fff" opacity=".8"><title>${esc(region)} · ${visitors}</title></circle>`).join('')
+   const rate=(a,b)=>total(b)?pct(total(a)/total(b)*100):'—'
+   out.innerHTML=`<h3>${esc(period)}</h3><h3>Visitor map</h3><p>Regional centres on a latitude and longitude grid. Larger markers indicate more visitors. Counts can overlap visually near borders.</p>
+    <svg role="img" aria-label="Regional visitor counts" viewBox="-20 -20 760 400" width="100%">
+    <defs><pattern id="coord" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#364059"/></pattern></defs>
+    <rect width="720" height="360" fill="#111925"/><rect width="720" height="360" fill="url(#coord)"/>
+    <path d="M360 0V360 M0 180H720" stroke="#9ba6bc" stroke-dasharray="3 5"/>${pins}
+    <g fill="currentColor" text-anchor="middle" font-size="12"><text x="360" y="-4">90° N</text><text x="360" y="376">90° S</text><text x="20" y="376">180° W</text><text x="700" y="376">180° E</text></g></svg>
+    ${table(['Region','Visitors','Registered','Activated','Subscriptions','MRR USD'],rows.map(r=>[esc(r.region),r.visitors,r.registered,r.activated,r.end,fmt(r.mrr)]))}
+    <h3>Conversion funnel</h3>${metrics([['Visitors',total('visitors')],['Registrations',total('registered')],['Activated',total('activated')],['Registered / visits',rate('registered','visitors')],['Activated / registered',rate('activated','registered')],['Activated / visits',rate('activated','visitors')]])}
+    <h3>Subscriptions</h3>${metrics([['Opening',total('start')],['New',total('added')],['Lost',total('lost')],['Ending',total('end')],['MRR USD',fmt(total('mrr'))]])}`
+  }
+ }
+
  function recoveryPanel(dest){
    const section=document.createElement('section')
    dest.append(section)
