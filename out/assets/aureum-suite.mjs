@@ -1,7 +1,7 @@
 import {breed,forwardResult,bars,mean,groups,corr,measure,season,similar,drawdowns,simulate,recovery,reviewLedger,limits,behaviour,recoveryPeriods,stability,replay,walk,aligned,performance,evaluation,openings,surprise,eventMoves,fxStrength,fundsHeader,statement,recordsCSV,goldModel,compareRules,portfolios,executionHeader,auditFills,portfolioRisk,dependencies} from './aureum-research.mjs'
 
 const markets={xau:'Gold',xag:'Silver',nas100:'Nasdaq 100',spx500:'S&P 500',eurusd:'EUR/USD',gbpusd:'GBP/USD',usdjpy:'USD/JPY',audusd:'AUD/USD',usdcad:'USD/CAD',wtico:'WTI',us30:'Dow 30',us2000:'Russell 2000',uk100:'FTSE 100',de40:'DAX 40',xpt:'Platinum',xcu:'Copper',xaueur:'Gold (EUR)',usb10y:'US 10Y bond',btc:'Bitcoin',eth:'Ether'}
-const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision','Mission Control','Equities','Community','Circles','Study']
+const tabs=['Overview','Radar','Markets','Relationships','Strategy Lab','Journal','Risk','Notebook','Settings','Pulse','Accounts','Macro','Academy','Member','Compare','Exposure','Whiteboard','Decision','Mission Control','Equities','Community','Circles','Study','Activity']
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—'
@@ -295,7 +295,7 @@ function start(member){
   main.scrollTop=0
   render()
  }
- const open=()=>{quick.hidden=true;if(!dlg.open)dlg.showModal();appearance();navigate(page);clock();tickFocus()}
+ const open=()=>{quick.hidden=true;if(!dlg.open)dlg.showModal();appearance();navigate(page);clock();tickFocus();if(page!==23)deskRequest("/api/suite-ops").then(showBadge).catch(()=>{})}
  pill.onclick=open
  dlg.onclose=()=>{revision++;if($('#ledger'))journalText=$('#ledger').value}
  document.addEventListener('keydown',e=>{
@@ -2178,6 +2178,101 @@ function start(member){
    }
  }
 
+ let settingsVersion=0
+ const activityBadge=document.createElement('button')
+ activityBadge.hidden=true
+ activityBadge.onclick=()=>navigate(23)
+ $('header').insertBefore(activityBadge,search)
+ async function deskRequest(path,payload){
+  const res=await fetch(path,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000),...(payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{})})
+  const data=await res.json()
+  if(!res.ok)throw Error(data.error||'Unavailable')
+  return data
+ }
+ function showBadge(data){
+  if(!data.rules||!Array.isArray(data.logins)||data.rules.version<settingsVersion)return
+  settingsVersion=data.rules.version
+  const unseen=data.logins.filter(x=>x.id>(state.reviewedLogin||0)).length
+  const message=[unseen?unseen+' unreviewed sign-ins':'',data.rules.notice].filter(Boolean).join(' · ')
+  activityBadge.hidden=!message
+  activityBadge.textContent=unseen?'● '+unseen:'Info'
+  activityBadge.title=message
+  activityBadge.setAttribute('aria-label',message||'Activity')
+ }
+ async function activity(payload){
+   const dest=document.createElement('div')
+   main.replaceChildren(dest)
+   dest.innerHTML='<h1>Account activity</h1><p role="status">Reading sign-ins…</p>'
+   let data
+   try{
+    data=await deskRequest('/api/suite-ops?detail=1',payload)
+    if(!Array.isArray(data.logins)||!data.rules)throw Error('Activity unavailable')
+   }catch(err){
+    dest.innerHTML='<h1>Account activity</h1><p class="notice">'+esc(err.message)+'</p>'+button('refresh','Refresh')+button('lockNow','Lock by signing out')
+    dest.querySelector('[data-act=lockNow]').onclick=lockSession
+    return
+   }
+   if(!dest.isConnected)return
+   showBadge(data)
+   const {rules,logins,audit}=data
+   const unseen=logins.filter(l=>l.id>(state.reviewedLogin||0))
+   const changes=[]
+   for(let i=0;i<logins.length-1;i++){
+     const a=logins[i],b=logins[i+1]
+     for(const k of new Set([...Object.keys(a.access),...Object.keys(b.access)]))if(a.access[k]!==b.access[k])changes.push([utc(a.stamp/1000),esc(k),esc(b.access[k]??'Default'),esc(a.access[k]??'Default')])
+   }
+   dest.innerHTML=`<div class="row"><h1 class="grow">Account activity</h1>${button('refresh','Refresh')}${button('lockNow','Lock by signing out')}</div>
+    <p>Locking signs out this browser and clears unsaved work on this page.</p>
+    ${rules.notice?'<p class="notice">'+esc(rules.notice)+'</p>':''}
+    <section><h2>Sign-in notifications</h2><p>${unseen.length} unreviewed successful sign-ins on this profile. If you do not recognise one, contact the desk owner.</p>
+     ${unseen.length?button('reviewLogins','Mark reviewed on this browser'):''}
+     <p>Up to 30 successful password and passkey sign-ins recorded since activity logging began. Service interruptions can leave gaps.</p>
+     ${table(['UTC','Method','Role'],logins.map(l=>[utc(l.stamp/1000),esc(l.method),esc(l.access.role)]))}
+     <h3>Permission history</h3><p>Changes observed between recorded sign-ins. Dates show when a difference was first observed. Overrides may differ from effective access.</p>
+     ${changes.length?table(['Observed UTC','Setting','Earlier','Later'],changes):'<p>No differences observed.</p>'}</section>
+    <section><h2>Registered passkey devices</h2><p>Passkeys can sync across devices. Removing one prevents future sign-in with that credential. Existing sessions remain open.</p>
+     ${button('listDevices','Load devices')}<div id="devices"></div></section>
+    ${member.role==='owner'&&Array.isArray(audit)?`<section><h2>Maintenance centre</h2><p>Pausing a service suspends reading and writing for everyone, including owners. A notice appears under Activity. Leaving the notice blank clears it.</p>
+      ${form('ops',choice('community','Member panel',{1:'Available',0:'Paused'},+rules.community)+choice('circles','Private circles',{1:'Available',0:'Paused'},+rules.circles)+'<label>Notice<textarea name="notice" maxlength="240">'+esc(rules.notice)+'</textarea></label>','Apply changes')}
+      <h3>Maintenance audit log</h3><p>Latest 100 control updates.</p>${table(['UTC','Owner','Member panel','Circles','Notice'],audit.map(a=>[utc(a.stamp/1000),esc(a.who),a.community?'On':'Off',a.circles?'On':'Off',esc(a.notice)]))}</section>`:''}`
+   $('[data-act=lockNow]').onclick=lockSession
+   if(unseen.length)$('[data-act=reviewLogins]').onclick=()=>{state.reviewedLogin=logins[0].id;save();activity()}
+   const devices=$('#devices')
+   const update=async body=>{
+    devices.textContent='Checking devices…'
+    try{
+     const d=await deskRequest('/api/passkey',body)
+     if(!Array.isArray(d.passkeys))throw Error('Devices unavailable.')
+     devices.innerHTML=d.passkeys.length?table(['Device','Registered','Last used','Actions'],d.passkeys.map((p,i)=>[esc(p.name),esc(p.at?.slice(0,10)),esc(p.used?.slice(0,10)||'—'),button('renameKey:'+i,'Rename')+button('removeKey:'+i,'Remove')])):'<p>No registered devices.</p>'
+     d.passkeys.forEach(({id,name},i)=>{
+      devices.querySelector('[data-act="renameKey:'+i+'"]').onclick=()=>{
+       const label=prompt('Device label',name)?.trim()
+       if(label)update({op:'rename',name:label,id})
+      }
+      devices.querySelector('[data-act="removeKey:'+i+'"]').onclick=()=>{
+       if(confirm('Remove '+name+'? Confirm you have another way to sign in.'))update({op:'remove',id})
+      }
+     })
+    }catch(err){devices.textContent=err.message}
+   }
+   $('[data-act=listDevices]').onclick=()=>update()
+   if($('#ops'))$('#ops').onsubmit=e=>{
+     e.preventDefault()
+     const v=Object.fromEntries(new FormData(e.target))
+     if(confirm('Apply these controls for all members?'))activity({version:rules.version,community:v.community==='1',circles:v.circles==='1',notice:v.notice})
+   }
+ }
+ async function lockSession(){
+   if(!confirm('Sign out and clear unsaved work on this page?'))return
+   closeQuote();cancelSpeech()
+   try{
+    const r=await deskRequest('/api/logout',{})
+    if(!r.ok)throw Error()
+   }catch{alert('Sign-out could not be confirmed. Your session may still be active.');return}
+   try{localStorage.removeItem('ms-acct');localStorage.removeItem('ms-guest');sessionStorage.removeItem('ms-own-pw');window.msForgetCt?.()}catch{}
+   location.replace('/?signout=1')
+ }
+
  const empty='<p class="notice">Candle history is unavailable or too short. Refresh to try again.</p>'
  const describe=rows=>table(['Group','Count','Mean return','Positive'],rows.map(r=>[esc(r.name),r.n,signed(r.avg),pct(r.positive)]))
  async function render(){
@@ -2186,6 +2281,7 @@ function start(member){
   const fresh=()=>token===revision&&dlg.open
   const k=state.symbol,tf=state.tf
   main.innerHTML='<h1>'+tabs[page]+'</h1><p role="status">Reading closed candles…</p><div class="loading"></div><div class="loading"></div>'
+  if(page===23){await activity();return}
   if(page===22){studyDesk();return}
   if(page===21){circles();return}
   if(page===20){community();return}

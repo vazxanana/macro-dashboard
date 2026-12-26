@@ -81,6 +81,7 @@ async function handle(req, res, d = {}) {
         if (c.fp !== S.fingerprint(env, who.h)) return no('password-changed');
         c.counter = ad.counter; c.used = new Date(now).toISOString(); db.seen[ch.n] = ch.exp; await store.put(db);
         res.setHeader('Set-Cookie', S.setCookie(S.issue(env, c.u, who.h, who.account, now)));
+        await require('./suite-ops.js').recordLogin(d.db, who.account, 'Passkey', d.now || Date.now());
         return res.status(200).json({ account: who.account });
       });
     }

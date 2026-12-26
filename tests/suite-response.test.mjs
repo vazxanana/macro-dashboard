@@ -74,3 +74,29 @@ test('circle scopes, concurrent edits, roles, votes, hidden predictions and dead
  assert.equal((await call('jo',{id,revision:7,action:'delete'})).code,400)
  assert.equal((await call('owner',{id,revision:7,action:'delete'})).rooms.length,0)
 })
+
+import ops from '../api/suite-ops.js'
+test('private activity limits, policy history and enforced maintenance',async()=>{
+ const db=mockStore()
+ const acct={u:'viewer',role:'viewer',perms:{desk:true,note:'do not log'}}
+ const options={db,who:()=>acct,sameOrigin:()=>true}
+ const call=async(body,handler=ops)=>{
+   const res={setHeader(){},status(code){this.code=code;return this},json(x){return {code:this.code,...x}}}
+   return handler.handle({method:body?'POST':'GET',body,query:{detail:'1'}},res,options)
+ }
+ for(let i=0;i<32;i++)await ops.recordLogin(db,acct,'Password',i)
+ await ops.recordLogin(db,{u:'other',role:'viewer'},'Passkey',100)
+ const v=await call()
+ assert.equal(v.logins.length,30)
+ assert.equal(v.logins[0].stamp,31)
+ assert.deepEqual(v.logins[0].access,{role:'viewer',desk:true})
+ const policy={notice:'Pause',community:false,circles:false,version:0}
+ assert.equal((await call(policy)).code,403)
+ assert.equal(v.audit,undefined)
+ acct.role='owner'
+ assert.equal((await call(policy)).audit[0].notice,'Pause')
+ assert.equal((await call(policy)).code,409)
+ acct.role='viewer'
+ assert.equal((await call(null,circles)).code,503)
+ assert.equal((await call(null,api)).code,503)
+})

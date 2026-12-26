@@ -379,6 +379,27 @@ def check(browser, width, member):
     else:
         assert find('#prepareStudy').count()==0
     fit()
+    ops=dict(logins=[dict(id=2,stamp=NOW*1000,method='Passkey',access=dict(role='viewer',ai=True)),dict(id=1,stamp=(NOW-600)*1000,method='Password',access=dict(role='viewer',ai=False))],rules=dict(version=0,circles=True,community=True,notice='Maintenance window'),audit=[])
+    page.route('**/api/suite-ops*',lambda route:route.fulfill(json=ops))
+    keys=[dict(id='mock',name='Test phone',at='2026-01-01',used=None)]
+    def device(route):
+        if route.request.method=='POST':
+            assert route.request.post_data_json['id']=='mock'
+            keys.clear()
+        route.fulfill(json=dict(passkeys=keys))
+    page.route('**/api/passkey',device)
+    tool(23)
+    find('[data-act=reviewLogins]').wait_for()
+    assert 'Maintenance window' in find('main').inner_text() and 'false' in find('main').inner_text()
+    assert bool(find('#ops').count())==(member['role']=='owner')
+    click('[data-act=reviewLogins]')
+    find('main').filter(has_text='0 unreviewed').wait_for()
+    click('[data-act=listDevices]')
+    find('#devices table').wait_for()
+    fit()
+    page.once('dialog',lambda dialog:dialog.accept())
+    click('[data-act="removeKey:0"]')
+    find('#devices').filter(has_text='No registered').wait_for()
     tool(18)
     find('#breadth').wait_for()
     assert 'Journal' in find('main').inner_text()
@@ -439,6 +460,11 @@ def check(browser, width, member):
         click('[data-act=exportProfile]')
     body = d.value.path().read_text(encoding='utf8')
     assert 'PrivateTag' not in body and 'Paper1' not in body
+    tool(23)
+    page.route('**/api/logout',lambda route:route.fulfill(json={'ok':True}))
+    page.once('dialog',lambda dialog:dialog.accept())
+    click('[data-act=lockNow]')
+    page.wait_for_url('**/?signout=1')
     assert not errors,errors
     print('Passed',width,member['role'],flush=True)
     page.close()

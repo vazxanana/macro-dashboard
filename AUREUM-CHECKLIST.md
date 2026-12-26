@@ -4,7 +4,7 @@ Branch only. A check requires a working member flow and verification. Repeated p
 
 Public profiles, public status, public roadmap, public demo, marketplaces, referrals, email campaigns, billing changes, paid data, and live execution are excluded. Provider-dependent work stays open where existing data is insufficient.
 
-Completed 271 of 302 tracked capabilities.
+Completed 279 of 302 tracked capabilities.
 
 ## Home and navigation
 
@@ -320,20 +320,20 @@ Completed 271 of 302 tracked capabilities.
 - [ ] Conversion funnel
 - [ ] Subscription analytics
 - [x] Permission preview
-- [ ] Feature flags
-- [ ] Maintenance centre
+- [x] Feature flags
+- [x] Maintenance centre
 - [x] API health
 - [x] Announcement builder
-- [ ] Audit log
+- [x] Audit log
 - [x] Passkeys
-- [ ] Device management
-- [ ] Login history
-- [ ] Security notifications
+- [x] Device management
+- [x] Login history
+- [x] Security notifications
 - [x] Privacy dashboard
 - [x] Personal data export
 - [ ] Recovery codes
-- [ ] Session lock
-- [ ] Permission history
+- [x] Session lock
+- [x] Permission history
 - [x] Member demo
 - [x] Member feedback
 - [x] Release notes
@@ -382,3 +382,4 @@ Checked entries refer to the private command centre preview. Open Desk or press 
 - Local SQLite and offline browser checks cover voluntary responses, withdrawal, duplicate replacement, owner inbox and aggregated paper benchmarks. Digest hides groups below five accounts. Aggregate views omit names, storage associates submissions with accounts. No production writes or messages.
 - Circle membership is fixed by handles at creation. Owners see all circles. Tested circle separation, revision conflicts, whiteboard copy and share, mentoring posts and helpful marks, probability entries and owner-settled rounds with a deadline. Browser fixtures and local SQLite only.
 - Study uses existing permission, per-member limits and free Cloudflare route. Offline fixtures exercised headline tone, learning, competing arguments, weekly aggregates, consent, goals removal and existing closed-candle evidence. Simulated microphone browser audit passed. Live model quality and service availability unverified.
+- Activity and local database tests cover owner-only flags and maintenance history for Circles and Community, registered passkey management, browser sign-out lock, sign-in notifications and permission differences observed at successful sign-ins. Up to 30 successful records per handle. No active device inventory or guarantee of capturing changes between logins.

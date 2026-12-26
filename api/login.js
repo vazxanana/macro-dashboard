@@ -18,6 +18,7 @@ async function handle(req, res, d = {}) {
     const who = await S.login(deps, b && typeof b.password === 'string' ? b.password : '', b && typeof b.id === 'string' ? b.id : '');
     if (!who) { G.failed(req, d.now); return res.status(401).json({ error: 'Password not accepted' }); }
     res.setHeader('Set-Cookie', S.setCookie(S.issue(env, who.u, who.h, who.account, d.now)));
+    await require('./suite-ops.js').recordLogin(d.db, who.account, 'Password', d.now || Date.now());
     await SEEN.touch(env, who.u, d.now || Date.now(), d.seen || {});   // last seen (20 Nov 2026); never fails the sign-in
     return res.status(200).json({ account: who.account });
   } catch (e) { return res.status(503).json({ error: 'Sign-in is not available right now' }); }

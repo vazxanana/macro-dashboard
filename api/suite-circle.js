@@ -19,6 +19,7 @@ async function handle(req,res,d={}){
   const user=await (d.who||((r)=>session.fromRequest(r,env,session.defaultDeps(env))))(req)
   if(!['owner','reviewer','viewer'].includes(user?.role)||!/^[a-z0-9-]{1,24}$/.test(user.u))return fail(403,'Sign in as a member')
   const db=d.db,owner=user.role==='owner',u=user.u,now=Date.now()
+  if(db&&!(await require('./suite-ops.js').policy(db)).circles)return fail(503,'Paused for maintenance.')
   if(!db)return fail(503,'Workspace unavailable')
   const stmt=(sql,...args)=>db.prepare(sql).bind(...args)
   await db.prepare(table).run()

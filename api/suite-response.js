@@ -17,6 +17,7 @@ async function handle(req,res,deps={}){
   const user=await (deps.who||((r)=>session.fromRequest(r,env,session.defaultDeps(env))))(req)
   if(!user?.u||!['viewer','reviewer','owner'].includes(user.role))return fail(403,'Sign in as a member')
   const db=deps.db
+  if(db&&!(await require('./suite-ops.js').policy(db)).community)return fail(503,'Paused for maintenance.')
   if(!db)return fail(503,'Response storage unavailable')
   const now=Date.now()
   let b
