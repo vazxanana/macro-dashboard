@@ -147,3 +147,10 @@ test('Changing later candles cannot change training selection or trade overlap',
   assert.ok(first.check.stress.total<=first.check.base.total);
   assert.equal(tournament(hBars.slice(0,100),0),null);
 });
+
+import {workspaceGroups} from '../assets/aureum-twin.mjs';
+test('One workspace reaches each of the 21 tools exactly once',()=>{
+  const routes=workspaceGroups.flatMap(([, ...ids])=>ids.map(String));
+  const expected=Array.from({length:21},(_,i)=>i<15?String(i):'v'+(i-15));
+  assert.deepEqual(routes.sort(),expected.sort());
+});

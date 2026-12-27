@@ -276,7 +276,10 @@ const note=t=>`<p class="note">${t}</p>`;
 const table=(headers,rows)=>`<div class="scroll"><table><thead><tr>${headers.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
 // Twin research • prices are closed bars, timestamps in seconds.
 const researchNames=['Oracle','Shadow accounts','Edge decay','Trade autopsy','Market DNA','Profitability map','Invisible risk','No-trade engine','Behaviour','Evolution lab','Trade quality','Blind academy','Profit dependency','Contradictions','Scientist'];
-const groups=[['Predict',0,4],['Analyse',10,13],['Protect',6,2,8],['Improve',1,3,5,7,12],['Research',9,14],['Train',11]];
+export const workspaceGroups=[
+  ['Scenarios',0,'v2','v3',4,7],['Trade review',10,'v4',6,13],
+  ['Journal','v0',1,3,'v1',5,8,12],['Research',2,'v5',9,14],['Practice',11]
+];
 const escapeText=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const block=t=>Math.floor(hour(t)/6);
 const bandName=i=>['00–06','06–12','12–18','18–24'][i];
@@ -427,7 +430,12 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
   frame.innerHTML=`<header><img width="34" height="34" alt=""><strong>Aureum <em>Twin</em></strong>
   <small class="pill">${demo?'Historical demo':'Paper research'}</small>
   <button class="exit" aria-label="Close Twin">×</button></header>
-  <nav aria-label="Twin views">${tabs.map((name,i)=>`<button data-tab="${i}">${name}</button>`).join('')}</nav>
+  <nav aria-label="Twin workspace">
+    <button data-route="home">Overview</button>
+    <select id="research" aria-label="All Twin tools"><option value="home">All 21 tools</option>
+    ${workspaceGroups.map(([name,...ids])=>'<optgroup label="'+name+'">'+ids.map(id=>'<option value="'+id+'">'+(typeof id==='number'?researchNames[id]:tabs[+id.slice(1)])+'</option>').join('')+'</optgroup>').join('')}
+    </select>
+  </nav>
   <main><div class="intro"><div><h1></h1><p></p></div><div id="tools"></div></div>
   <div id="output" aria-live="polite"></div>
   <footer>${demo?'Simulated journal decisions · Historical prices from local 2026 files · No real account':'Read-only analysis · No orders or account changes'} · UTC · Past observations do not predict results.</footer></main>`;
@@ -557,7 +565,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     if(id!==epoch)return;
     const b=candles(data,3600);
     if(b.length<80){problem='Fewer than 80 complete hourly bars are available. Select another market or retry.';hourly.delete(k);return;}
-    hourly.set(k,b);validations.clear();cache.clear();candidate=0;selected=null;
+    delete cross[k];hourly.set(k,b);validations.clear();cache.clear();candidate=0;selected=null;
   });
   function parallelView(){
     const list=memo('paired',()=>parallel(trades,history,cost));
@@ -669,11 +677,6 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
   const personalTools=[1,2,3,5,8,11,12,14];
   const needBars=()=>!personalTools.includes(tool)||tool===11;
   const chartSignal=(kind,data)=>chart?.dispatchEvent(new CustomEvent('twin-view',{detail:{kind,data,market}}));
-  const menu=document.createElement('div');
-  menu.className='research';
-  menu.innerHTML='<label>Intelligence<select id="research" aria-label="Intelligence tools"><option value="">Explore 15 tools</option>'+
-    groups.map(([label,...ids])=>'<optgroup label="'+label+'">'+ids.map(id=>'<option value="'+id+'">'+researchNames[id]+'</option>').join('')+'</optgroup>').join('')+'</select></label>';
-  $('nav').after(menu);
   const action=(k,label)=>'<button data-lab="'+k+'">'+label+'</button>';
   const select=(id,options,current)=>'<select id="'+id+'" aria-label="'+id+'">'+options.map(([v,label])=>'<option value="'+escapeText(v)+'" '+(String(v)===String(current)?'selected':'')+'>'+escapeText(label)+'</option>').join('')+'</select>';
   const panel=(name,body)=>'<article><h2>'+name+'</h2>'+body+'</article>';
@@ -721,7 +724,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     if(id!==epoch)return;
     cross=loaded;events=calendar;cache.clear();validations.clear();result=null;
     for(const [k,b] of Object.entries(loaded))hourly.set(k,b);
-    if(!loaded[market]&&needBars())problem='The selected market could not refresh. Any previous snapshot is labelled below.';
+    if(!loaded[market]&&(tab===7||needBars()))problem='The selected market could not refresh. Any previous snapshot is labelled below.';
   });
   function openResearch(){
     if(fetching)cancelRead();
@@ -1036,12 +1039,79 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     return panel('Evidence checklist · '+score+'/100',note(available.length+' of '+rows.length+' inputs. Equal weights on observed checks. This score is not a win probability.')+table(['Check','Result'],rows.map(([k,v])=>[k,v==null?'Unknown':v?'Pass':'Miss']))+assumptions);
   }
 
+  function overview(){
+    const b=hourly.get(market),last=b?.at(-1),now=Date.now()/1000;
+    const link=(id,name)=>'<button class="jump" data-route="'+id+'">'+name+' <span aria-hidden="true">↗</span></button>';
+    const section=(label,body,links)=>'<article class="brief"><h2>'+label+'</h2>'+body+'<div class="links">'+links+'</div></article>';
+    $('h1').textContent=market?assets[market][0]:'Choose a market';
+    $('.intro p').textContent=last?'1h closes · '+utc(last.time+3600)+' UTC'+(now-last.time>10800?' · Historical or delayed':''):'Closed hourly prices · Paper research';
+    tools.innerHTML='<select id="market" aria-label="Market">'+options()+'</select>'+action('context','Refresh all markets')+
+      '<div class="assumptions">'+riskOptions()+select('cost',[0,.025,.05,.1,.2].map(x=>[x,x+'R cost']),cost)+'</div>';
+    if(fetching){
+      for(const el of tools.querySelectorAll('select,button'))el.disabled=true;
+      output.innerHTML='<article><span id="read-status" role="status">Reading available data…</span> '+action('cancel','Cancel')+'</article>';
+      return;
+    }
+    let html=problem?note(problem):'';
+    if(!market)html+=note('Unsupported chart. Choose a market above to compare.');
+    else if(!last)html+=note('Refresh to load the latest available closed bars.')+action('refresh','Retry this market');
+    else {
+      const matches=memo('oracle-'+market,()=>echoes(b,6).filter(m=>contextAt(b,m.i).range>0));
+      const paths=pathsFor(b,matches),hits=paths.filter(p=>p.reason==='Target').length;
+      const outcomes=paths.map(p=>net(p,cost)),wait=pathsFor(b,matches,3).map(p=>net(p,cost));
+      const lines=fan(matches),series=[4,2,0].map(k=>({values:lines.map(v=>v[k])}));
+      const ready=paths.length&&contextAt(b,b.length-1).range>0;
+      if(overlay&&ready&&follow)chartSignal('oracle',{at:last.time+3600,anchor:last.close,levels:series});
+      html+=section('Six-hour scenarios',ready?
+        metrics(card('Target first',hits+' / '+paths.length,'Similar windows'),card('Enter now',signed(mean(outcomes)),'Mean after cost'),card('Wait 1h',signed(mean(wait)),'Mean after cost'))+
+        graph(series,'%')+note('90th, median and 10th percentile price changes · skipping scores 0R. Stop first on ambiguous bars. Small samples can mislead.')+
+        (chart&&follow?action('overlay',overlay?'Hide chart paths':'Show on chart'):''):
+        note('No comparable windows with complete data.'),
+        link(0,'Oracle')+link(7,'No-trade')+link(10,'Quality'));
+    }
+    const keys=Object.keys(cross),next=events.find(t=>t>=now);
+    const legs=keys.filter(k=>basket[k]);
+    const exposure=legs.length?fmt(sum(legs.map(k=>Math.abs(basket[k]))))+'× gross':'No basket';
+    let peers='Load markets to check for divergences and upcoming releases.';
+    if(last&&cross[market]){
+      const comparisons=keys.filter(k=>k!==market).map(k=>{
+        const s=aligned([b,cross[k]]);
+        if(s.length<65||s.at(-1).t!==last.time)return null;
+        const w=s.slice(-61,-1),r=correlation(w.map(t=>t.values[0]),w.map(t=>t.values[1]));
+        return finite(r)?Math.abs(r)>=.25&&s.at(-1).values[0]*s.at(-1).values[1]*r<0:null;
+      }).filter(v=>v!==null);
+      peers=(comparisons.length?comparisons.filter(Boolean).length+' of '+comparisons.length+' peers diverged in the latest shared hour.':'No comparable peers.')+
+        (next?' Next listed high-impact release '+utc(next)+' UTC.':' No upcoming release in available data.');
+    }
+    html+=section('Market risk · '+exposure,note(peers),link(6,'Basket')+link(13,'Contradictions')+link(4,'Market DNA'));
+    const cohort=trades.filter(t=>t.key===market&&t.side===side);
+    const r=expectancy(cohort,cost),drift=decay(cohort.map(t=>t.r-cost));
+    html+=section('Your journal',journal?
+      metrics(card('Same side',r.n,'This market'),card('Mean',signed(r.avg),'Per trade'),card('Closed DD',r.n?fmt(r.dd)+'R':'—','Equal risk'))+
+      note((drift?drift.flag?'Recent deterioration warning.':'No clear deterioration across the last two windows.':'Need 40 matching trades to assess deterioration.')+' '+trades.length+' of '+total+' entries eligible across the journal.'):
+      note('Read your journal to compare this setup with your own history. No account changes.'),
+      action('journal',journal?'Refresh journal':'Read journal')+link(1,'Shadow')+link(3,'Autopsy')+link(5,'Map'));
+    html+=section('Experiments',note(memory.trials.length+' frozen studies · '+memory.drills.length+' blind cases · '+memory.logs.length+' forward decisions. '+(saved?'Saved in this browser.':'Session only.')),
+      link(14,'Scientist')+link(9,'Evolution lab')+link(11,'Blind academy'));
+    output.innerHTML=html;
+  }
+  function navigate(id){
+    overlay=false;
+    $('#research').focus({preventScroll:true});
+    if(id==='home')return switchTab(7);
+    if(id.startsWith('v'))return switchTab(+id.slice(1));
+    tool=+id;return openResearch();
+  }
+
   function draw() {
     chartSignal('off');
-    $('#research').value=tab===6?String(tool):'';
+    $('#research').value=tab===7?'home':tab===6?String(tool):'v'+tab;
+    $('nav button').setAttribute('aria-pressed',String(tab===7));
+    frame.classList.toggle('overview',tab===7);
+    if(tab===7)return overview();
 
     const personal=[0,1,4].includes(tab);
-    for(const button of shadow.querySelectorAll('nav button')) button.setAttribute('aria-pressed',String(+button.dataset.tab===tab));
+
     if(tab===6)return researchView();
     $('h1').textContent=tabs[tab];
     $('.intro p').textContent=intros[tab];
@@ -1079,7 +1149,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     if(btn.classList.contains('exit')){reset();host.close();return;}
     const d=btn.dataset;
     if(d.lab)return researchAction(d.lab);
-    if(d.tab!==undefined)return switchTab(+d.tab);
+    if(d.route!==undefined)return navigate(d.route);
     if(d.action==='cancel'){cancelRead();draw();$('nav [aria-pressed=true]')?.focus();return;}
     if(fetching)return;
     if(d.action==='journal')return readJournal();
@@ -1100,10 +1170,9 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
   frame.onchange=e=>{
     const el=e.target;
     if(el.id==='research'){
-      if(el.value==='')return switchTab(0);
-      tool=+el.value;return openResearch();
+      return navigate(el.value);
     }
-    if(tab===6){
+    if(tab===6||tab===7){
       if(el.id==='why')return;
       if(el.id==='trade')pick=+el.value;
       if(el.id==='setup')setup=el.value;
@@ -1147,8 +1216,8 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     }else host.showModal();
     host.scrollTop=0;
     shadow.querySelector('nav button').focus({preventScroll:true});
-    tab=0;planned=false;
+    tab=7;planned=false;overlay=false;
     if(demo){await readJournal();if(host.open && journal)await readHistory();}
-    else draw();
+    if(host.open)switchTab(7);
   };
 }
