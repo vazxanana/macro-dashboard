@@ -57,7 +57,7 @@
   }
  ],
  "decay": {
-  "at": "2026-12-26T18:01:10.000Z",
+  "at": "2026-12-27T00:00:03.000Z",
   "v": 1,
   "baseAt": "2026-11-11T22:19:46.138Z",
   "financing": {
@@ -545,10 +545,10 @@
   ],
   "decaying": [],
   "watch": [],
-  "slot": "2026-12-26T18"
+  "slot": "2026-12-27T00"
  },
  "book": {
-  "at": "2026-12-26T18:01:10.000Z",
+  "at": "2026-12-27T00:00:03.000Z",
   "v": 1,
   "label": "paper comparison, no live change",
   "from": "2026-11-04",
@@ -912,10 +912,10 @@
     "cumProp": 36.393
    }
   ],
-  "slot": "2026-12-26T18"
+  "slot": "2026-12-27T00"
  },
  "expect": {
-  "at": "2026-12-26T18:01:10.000Z",
+  "at": "2026-12-27T00:00:03.000Z",
   "v": 1,
   "baseAt": "2026-11-12T09:34:49.973Z",
   "rule": "expectations only: nothing here changes a rule, a size or a filter; the owner decides",
@@ -1637,10 +1637,10 @@
    }
   ],
   "out": [],
-  "slot": "2026-12-26T18"
+  "slot": "2026-12-27T00"
  },
  "forward": {
-  "at": "2026-12-26T18:01:10.000Z",
+  "at": "2026-12-27T00:00:03.000Z",
   "v": 1,
   "label": "protocol adopted by the owner, 12 Nov 2026 (decision 43)",
   "decision": 43,
@@ -1684,7 +1684,7 @@
    "ddMarked": 1,
    "firstAt": 1794491160,
    "lastAt": 1794491160,
-   "months": 1.47,
+   "months": 1.48,
    "from": "2026-11-12",
    "path": [
     [
@@ -1694,10 +1694,10 @@
    ]
   },
   "band": {
-   "months": 1.4702524906837022,
-   "p5": -1.79,
-   "p50": 0.29,
-   "p95": 4.21,
+   "months": 1.478440565822496,
+   "p5": -1.8,
+   "p50": 0.3,
+   "p95": 4.24,
    "clamp": false,
    "where": "inside",
    "show": 12
@@ -2263,7 +2263,7 @@
   "alerts": [
    "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 54 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
   ],
-  "slot": "2026-12-26T18"
+  "slot": "2026-12-27T00"
  },
  "ledger": [
   {
@@ -3566,10 +3566,10 @@
     "deltaR": 0,
     "shrunk": 0,
     "pPos": 0.5,
-    "days": 21.75,
+    "days": 22,
     "status": "running",
     "why": "trade the overlap session (challenger) vs skip the overlap session (champion): 0 of 20 disagreeing forward signals so far, challenger +0.00R against the champion.",
-    "at": "2026-12-26T18:01:10.000Z"
+    "at": "2026-12-27T00:00:03.000Z"
    },
    "d30": {
     "due": "2027-01-04T00:01:18.000Z"
@@ -3704,10 +3704,10 @@
    }
   }
  ],
- "ledgerSlot": "2026-12-26T18",
+ "ledgerSlot": "2026-12-27T00",
  "ledgerSince": "2026-11-07T20:36:23.000Z",
- "date": "2026-12-26",
- "at": "2026-12-26T00:02:20.000Z",
+ "date": "2026-12-27",
+ "at": "2026-12-27T00:00:03.000Z",
  "stats": {
   "replica": {
    "n": 7,
@@ -3725,10 +3725,10 @@
   "exp": null
  },
  "lessons": {
-  "n": 81,
-  "losses": 40,
-  "system": 17,
-  "market": 23,
+  "n": 76,
+  "losses": 38,
+  "system": 16,
+  "market": 22,
   "byCause": {
    "retrace-fail": {
     "n": 5,
@@ -3740,13 +3740,13 @@
     "shadow": 4
    },
    "leftmoney": {
-    "n": 19,
-    "R": 59.9,
+    "n": 18,
+    "R": 56.08,
     "verdict": "system",
     "title": "Target left money on the table",
     "lesson": "Consider holding part of the position for the next target.",
     "live": 0,
-    "shadow": 19
+    "shadow": 18
    },
    "gaveback": {
     "n": 7,
@@ -3758,22 +3758,22 @@
     "shadow": 7
    },
    "clean": {
-    "n": 21,
-    "R": 36.48,
+    "n": 19,
+    "R": 36.07,
     "verdict": "market",
     "title": "Clean win",
     "lesson": "The setup worked as designed.",
     "live": 3,
-    "shadow": 18
+    "shadow": 16
    },
    "news": {
-    "n": 5,
-    "R": -4.46,
+    "n": 4,
+    "R": -3.46,
     "verdict": "market",
     "title": "News spike",
     "lesson": "Avoid holding scalps and intraday trades through high-impact news: check the calendar before entering.",
     "live": 1,
-    "shadow": 4
+    "shadow": 3
    },
    "normal": {
     "n": 8,
@@ -3785,13 +3785,13 @@
     "shadow": 7
    },
    "against": {
-    "n": 6,
-    "R": -6,
+    "n": 5,
+    "R": -5,
     "verdict": "system",
     "title": "Against the D1 trend",
     "lesson": "Favour trades with the D1 trend, or demand more reward:risk against it.",
     "live": 0,
-    "shadow": 6
+    "shadow": 5
    },
    "late": {
     "n": 1,
@@ -3831,14 +3831,13 @@
    }
   },
   "top": [
-   "Target left money on the table (19×): Consider holding part of the position for the next target.",
+   "Target left money on the table (18×): Consider holding part of the position for the next target.",
    "Gave back the profit (7×): Move the stop to break-even or take a partial at +1R.",
-   "Against the D1 trend (6×): Favour trades with the D1 trend, or demand more reward:risk against it."
+   "Against the D1 trend (5×): Favour trades with the D1 trend, or demand more reward:risk against it."
   ]
  },
- "fslot": "2026-12-26T18",
+ "fslot": "2026-12-27T00",
  "notes": [
   "No change today: not enough evidence to move a rule."
- ],
- "proposalsBt": "2026-12-26T10:43:25.843Z"
+ ]
 }
