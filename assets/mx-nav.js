@@ -261,6 +261,8 @@
       if (!seen.has(new URL('/studio', location.href).href) && !(account && account.role === 'public')) result.push({ label: 'Studio', detail: path === '/studio' ? 'Current page' : 'Page', terms: 'go live session class lecture screen share record recording library students', href: new URL('/studio', location.href).href, id: 'studio' });
       const updates = document.getElementById('pl-open');
       if (updates) result.push({label:'Update centre',detail:'App',terms:'version release update polaris',target:updates});
+      const twin = document.getElementById('pl-twin');
+      if (twin) result.push({label:'Aureum Twin',detail:'Paper research',terms:'parallel dna echo futures guardian evolution',target:twin});
       const action = pageActions[path], target = action && document.querySelector(action[0]);
       if (available(target, true)) result.push({ label: action[1], detail:'On this page', terms: action[2], target });
       return result;
@@ -288,7 +290,7 @@
           if (!options().some(o => item.href ? o.href === item.href : o.target === item.target)) {
             e.preventDefault(); render(); query.focus(); return;
           }
-          if (item.target) { restore = false; dialog.close(); item.target.focus(); if (item.target.id === "pl-open") item.target.click(); }
+          if (item.target) { restore = false; dialog.close(); item.target.focus(); if (item.target.id === "pl-open" || item.target.id === "pl-twin") item.target.click(); }
         });
         if (storageKey && item.id) {
           const pin = document.createElement('button');

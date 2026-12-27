@@ -49,6 +49,7 @@
       </details>
     </section>
     <div class="pl-rail">
+      <button type="button" id="pl-twin">Aureum Twin <span>Paper lab ↗</span></button>
       <button type="button" id="pl-brief">Market brief <span aria-hidden="true">↗</span></button>
       <a id="pl-switch" href="${target}" target="_blank" rel="noopener" aria-label="Open ${other} in a new tab">
         <img src="/assets/polaris/${otherMark}.svg" width="30" height="30" alt="">
@@ -93,6 +94,25 @@
       }
     };
   }
+  const twin = $('#pl-twin');
+  let showTwin;
+  twin.onclick = async () => {
+    if (twin.disabled) return;
+    const direct = !panel.open;
+    twin.disabled = true;
+    try {
+      if (!/^\/assets\/aureum-twin\.mjs\?v=[a-f0-9]{10}$/.test(config.twinSrc) ||
+          !/^\/assets\/aureum-twin\.css\?v=[a-f0-9]{10}$/.test(config.twinHref)) throw Error();
+      if (!showTwin) {
+        const module = await import(config.twinSrc);
+        showTwin = module.mountTwin({styleURL:config.twinHref,icon});
+      }
+      if (direct || panel.open) await showTwin();
+    } catch {
+      twin.textContent = 'Retry Aureum Twin';
+      if (direct && !panel.open) panel.showModal();
+    } finally { twin.disabled = false; }
+  };
   const motion = $('#pl-motion');
   const motionKey = 'pl-skip-' + (charts ? 'x-charts-silver' : 'aureum-gold');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
