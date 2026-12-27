@@ -59,6 +59,14 @@ export const NO_APP = /^(offline|404|embed)\.html$/;
 export const NET = '<script id="mx-net">(function(){var F=window.fetch;if(!F||!window.AbortController)return;window.fetch=function(u,o){var own=false;try{if(typeof u==="string"&&!(o&&(o.signal||o.body||(o.method&&o.method!=="GET")))){var a=new URL(u,location.href);own=a.origin===location.origin&&/^\\/(cdata\\/|md\\/bars$|api\\/(me|status|profile|notify)$)/.test(a.pathname)}}catch(e){}if(!own)return F.apply(this,arguments);var c=new AbortController(),stop=function(){c.abort()},t=setTimeout(stop,3e4);return F.call(window,u,Object.assign({},o,{signal:c.signal})).then(function(r){clearTimeout(t);setTimeout(stop,9e4);return r},function(e){clearTimeout(t);throw e})}})()</script>';
 
 // Returns the page with the app tags in its head; unchanged when there is no </head> or nothing is missing. Idempotent.
+// Leave X Charts' on-demand scripts and the tester's own assistant intact.
+// The version stamper also stamps inert script URLs inside these templates.
+export function deferCompanion(html) {
+  if (html.includes('data-companion-module')) return html;
+  return html.replace(/<head\b[^>]*>[\s\S]*?<\/head>/i, head =>
+    head.replace(/<script src="\/assets\/(pet-tasks|companion-live|companion-session|companion-more)\.js" defer><\/script>/g,
+      (tag, name) => '<template data-companion-module="' + name + '">' + tag + '</template>'));
+}
 export function injectHead(html) {
   const end = html.search(/<\/head>/i);
   if (end < 0) return html;
@@ -136,7 +144,7 @@ export function run(out, env = process.env) {
   let pages = 0;
   for (const f of walk(out)) {
     if (!/\.html$/.test(f) || path.relative(out, f).split(path.sep)[0] === 'welcome' || NO_APP.test(path.relative(out, f))) continue;
-    const s = fs.readFileSync(f, 'utf8'), t = injectHead(s);
+    const s = fs.readFileSync(f, 'utf8'), t = deferCompanion(injectHead(s));
     if (t !== s) { fs.writeFileSync(f, t); pages++; }
   }
   // iOS asks for /apple-touch-icon.png on its own when a page has no link

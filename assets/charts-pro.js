@@ -132,12 +132,24 @@
     if (need > 5000 && B.length) { const first = B[0].time, more = Math.min(PAGE * 3, need - 5000); B = C.merge((await span(first - Math.ceil(more * bs * 1.4), first)).B, B); }
     return C.ownBars(B, tf, k).slice(1);
   }
+  const pendingBars=new Map();
   async function bars(k, tf, q) {
     if (tf === '1Y') return C.yearOf(await bars(k, '1M', String(q).replace(/\bn=(\d+)/, (m, n) => 'n=' + Math.min(5000, Math.max(24, +n * 12 + 12)))));
     if (!C.tfOk(k, tf)) return [];   // a crypto market on a timeframe Kraken does not have
     if (C.TF[tf] && C.TF[tf].own) return ownRead(k, tf, String(q));
     const src = C.CRYPTO.has(k) ? 'src=kraken&' : '';   // crypto: Kraken's candles through the same service (720 a read)
-    const r = await fetch(`${MD}bars?${src}sym=${k}&tf=${encodeURIComponent(tf)}&${q}`); if (!r.ok) throw new Error('candles ' + r.status); return recordFeed(k,tf,await r.json()); }
+    const key=JSON.stringify([src,k,tf,q]);
+    let request=pendingBars.get(key);
+    if(!request){
+      request=fetch(`${MD}bars?${src}sym=${k}&tf=${encodeURIComponent(tf)}&${q}`).then(r=>{if(!r.ok)throw new Error('candles '+r.status);return r.json();})
+        .then(json=>recordFeed(k,tf,json)).finally(()=>pendingBars.delete(key));
+      pendingBars.set(key,request);
+      return request;
+    }
+    // Other panes may update their forming candle independently.
+    const shared=await request;
+    return Object.assign(shared.map(row=>({...row})),shared.past?{past:shared.past}:{});
+  }
   // Published TradingView chart-interval bands (time-based only, descending). A
   // shared interval does not establish parity or imply the feed has full history.
   const MAGNIFIER_REFERENCE = 'https://www.tradingview.com/support/solutions/43000669285-what-is-bar-magnifier-backtesting-mode/';
@@ -325,7 +337,20 @@
   }
   // speed: the first candles are asked for by the page head before any script runs (window.CP_EARLY), a market or timeframe seen
   // this visit is drawn at once from memory and then refreshed, and a watchlist row is read ahead while the pointer rests on it
-  const CACHE = new Map(), keep = (key, B) => { if (!B || !B.length || B.past) return; CACHE.delete(key); CACHE.set(key, B.length > 12000 ? B.slice(-12000) : B); if (CACHE.size > 60) CACHE.delete(CACHE.keys().next().value); };
+  // Bound the warm cache separately from active chart history and saved disk data.
+  const CACHE = new Map(), barBudget = matchMedia('(max-width: 700px)').matches ? 36000 : 96000;
+  function keep(key,B){
+    if (!B || !B.length || B.past) return;
+    CACHE.delete(key);
+    CACHE.set(key,B.slice(-12000));
+    let size=0;
+    for (const rows of CACHE.values()) size+=rows.length;
+    while (CACHE.size > 60 || size > barBudget) {
+      const oldest=CACHE.keys().next().value;
+      size-=CACHE.get(oldest).length;
+      CACHE.delete(oldest);
+    }
+  }
   function first(k, tf) {
     const E = window.CP_EARLY, key = k + '|' + tf, p = E && E.bars && E.bars[key]; if (!p) return bars(k, tf, 'n=500');
     delete E.bars[key]; return p.then((j) => (j ? recordFeed(k,tf,j) : bars(k, tf, 'n=500')));
@@ -414,6 +439,11 @@
   function sessSoon(c) { if (c.sessQ) return; c.sessQ = requestAnimationFrame(() => { c.sessQ = 0; sessPaint(c); }); }
   function sessPaint(c) {
     tagPaint(c); if (window.CPP) window.CPP.paint(c); if (window.CPI) window.CPI.paint(c); if (window.CPLens) window.CPLens.paint(c); if (c.replay || c.pick || !c.rps.hidden) shadePaint(c);
+    const sec=tfOf(c).sec;
+    if(!c.fills && (!(S.brk&&sec<86400||S.sess&&sec<=3600)||built(c))){
+      if(c.sessCv.width)c.sessCv.width=c.sessCv.height=0;
+      return;
+    }
     const cv = c.sessCv, w = c.host.clientWidth, h = c.host.clientHeight, dpr = Math.max(1, window.devicePixelRatio || 1); if (!w || !h) return;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
@@ -725,6 +755,8 @@
   const watched = (c) => { const a = window.msLineAlerts && window.msLineAlerts()[S.cells[c.i].k]; if (!(a && a.on || salOf(c).length) || Date.now() - Math.max(c.okAt || 0, c.lookAt || 0) < 55e3) return false; c.lookAt = Date.now(); return true; };   // a failed look waits a minute too
   async function poll(c) {
     if (c.i >= S.n || (document.hidden && !watched(c)) || !c.bars.length || c.stale || c.past) return; const key = c.key;
+    if(c.polling===key)return;
+    c.polling=key;
     try {
       if (C.FUTURES.has(S.cells[c.i].k) && Date.now() - c.okAt < 30000) return;
       const now = Date.now(), n = C.since(c.okAt, now, tfOf(c).sec); if (!n) { load(c); return; }
@@ -734,7 +766,7 @@
       const use = live ? B.filter((b) => b.time < lastT || b.time > lastT) : B; if (!use.length) return;
       const n0 = c.bars.length; c.bars = C.merge(c.bars, use);
       if (c.replay) return; if (c.bars.length !== n0) draw(c); else paint(c); cmpPoll(c, n);
-    } catch (e) { /* the next poll tries again */ }
+    } catch (e) { /* the next poll tries again */ } finally { if(c.polling===key)c.polling=null; }
   }
   // ---- sync between charts: the chart under the pointer leads ----
   function crossSync(c, p) {
@@ -829,7 +861,10 @@
   let twinLayer, twinTimer;
   $('#cp-app').addEventListener('twin-view',({detail:v})=>{
     clearInterval(twinTimer);
-    twinLayer?.remove();
+    if(twinLayer){
+      twinLayer.width=twinLayer.height=0;
+      twinLayer.remove();twinLayer=null;
+    }
     if(!v||!['map','oracle','ghost'].includes(v.kind))return;
     const canvas=document.createElement('canvas');
     twinLayer=canvas;
@@ -837,6 +872,7 @@
     canvas.style.cssText='position:absolute;top:0;left:0;pointer-events:none;z-index:3;background:transparent';
     let previous='';
     function paintTwin(){
+      if(document.hidden)return;
       const c=act();
       if(!c||S.cells[c.i].k!==v.market||c.replay||c.past||built(c)||!document.getElementById('au-twin')?.open){
         canvas.remove();previous='';return;

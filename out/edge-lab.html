@@ -348,11 +348,11 @@
 <script src="/assets/companion-avatar.js?v=92758141b9" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
 <script src="/assets/pet-desk.js?v=7d849421d5" defer></script>
-<script src="/assets/pet-tasks.js?v=8ed17b9e34" defer></script>
-<script src="/assets/companion-more.js?v=b6f8a51a97" defer></script>
-<script src="/assets/companion-live.js?v=67917d84ee" defer></script>
-<script src="/assets/companion-session.js?v=af10dc25f2" defer></script>
-<script src="/assets/global-companion.js?v=30a80cc7d3" defer></script>
+<template data-companion-module="pet-tasks"><script src="/assets/pet-tasks.js?v=8ed17b9e34" defer></script></template>
+<template data-companion-module="companion-more"><script src="/assets/companion-more.js?v=b6f8a51a97" defer></script></template>
+<template data-companion-module="companion-live"><script src="/assets/companion-live.js?v=67917d84ee" defer></script></template>
+<template data-companion-module="companion-session"><script src="/assets/companion-session.js?v=af10dc25f2" defer></script></template>
+<script src="/assets/global-companion.js?v=3625f8b835" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
@@ -361,7 +361,7 @@
 <link rel="stylesheet" href="/assets/mx-site-theme.css?v=e53e112ce4">
 <script defer src="/assets/mx-site-theme.js?v=0440222c77"></script>
 <script type="module" src="/assets/aureum-suite.mjs?v=619f4b3cb7"></script>
-<link rel="stylesheet" href="/assets/polaris-centre.css?v=b7a445b10c"><script defer data-polaris-build="b35c557a4098" data-twin-src="/assets/aureum-twin.mjs?v=60149ae46d" data-twin-href="/assets/aureum-twin.css?v=4358a17301" data-href="/assets/polaris-brief.css?v=d3ef0c50e0" data-src="/assets/polaris-brief.js?v=afd73c57f9" src="/assets/polaris-centre.js?v=ed3e9df646"></script></head>
+<link rel="stylesheet" href="/assets/polaris-centre.css?v=b7a445b10c"><script defer data-polaris-build="a8ff9a95c175" data-twin-src="/assets/aureum-twin.mjs?v=f39cba0f73" data-twin-href="/assets/aureum-twin.css?v=4358a17301" data-href="/assets/polaris-brief.css?v=d3ef0c50e0" data-src="/assets/polaris-brief.js?v=afd73c57f9" src="/assets/polaris-centre.js?v=ed3e9df646"></script></head>
 <body><div id="pl-launch" class="pl-sky" aria-hidden="true" hidden><div class="pl-orbit"><img alt="" width="92" height="92" src="/assets/polaris/aureum-gold.svg?v=3f1b10ffad"></div><strong>Aureum Desk</strong><span></span></div><script>(function(){try{var k="pl-launch-aureum-gold";if(self===top&&!sessionStorage.getItem(k)&&localStorage.getItem("pl-skip-aureum-gold")!=="1"){var l=document.getElementById("pl-launch");var dismiss=function(){l.hidden=true;removeEventListener("keydown",dismiss,true)};l.hidden=false;addEventListener("keydown",dismiss,true);setTimeout(dismiss,1800);sessionStorage.setItem(k,"1")}}catch(e){}})()</script>
 <a class="skip" href="#groups">Skip to the studies</a>
 <header class="top">
@@ -670,8 +670,9 @@
     return '<span class="lbl">' + label + '</span><span class="io"><span class="is" title="In sample">' + fmtR(is && is.exp) + '</span><span class="arr" aria-label="to">→</span><span class="oos" title="Out of sample">' + fmtR(oos && oos.exp) + '</span></span>';
   }
 
-  function rowHTML(topic, rec, i) {
+  function rowHTML(topic, rec, i, indexOnly) {
     var name = nameOf(topic), h3 = '<h3 title="' + esc('Study ' + topic) + '">' + esc(name) + '</h3>';
+    if (indexOnly && (!rec || rec.status === 'missing' || rec.status === 'error')) return h3;
     var open = (rec && rec.open) ? ' open' : '';
     if (!rec || rec.status === 'missing') {
       return '<article class="row running" style="--i:' + i + '" data-topic="' + esc(topic) + '">' +
@@ -682,10 +683,12 @@
     }
     // a finished study with a RESULT.md but no result.json table (9 Nov): its verdict line, not "Running"
     if (rec.status === 'report') {
+      var reportText = '<div class="c-study">' + h3 + (rec.built ? '<p class="meta">Built ' + esc(plainDates(rec.built)) + '</p>' : '') +
+        (rec.headline ? '<p class="rule hl" title="' + esc(plainDates(tidy(rec.headline))) + '"><em>Verdict:</em> ' + esc(plainDates(tidy(rec.headline))) + '</p>' : '') + '</div>';
+      if (indexOnly) return reportText;
       var rv = /^(pass|fail)$/.test(rec.verdict) ? rec.verdict : 'inc';
       return '<article class="row" style="--i:' + i + '" data-topic="' + esc(topic) + '">' +
-        '<div class="c-study">' + h3 + (rec.built ? '<p class="meta">Built ' + esc(plainDates(rec.built)) + '</p>' : '') +
-        (rec.headline ? '<p class="rule hl" title="' + esc(plainDates(tidy(rec.headline))) + '"><em>Verdict:</em> ' + esc(plainDates(tidy(rec.headline))) + '</p>' : '') + '</div>' +
+        reportText +
         '<div class="c-verdict">' + BADGE[rv] + '</div>' +
         '<div class="waiting">Written report only, no results table</div>' +
         '<div class="c-rep"><button class="linkbtn" type="button" data-rep="' + esc(topic) + '">Report' + CHEV.replace('<svg', '<svg width="11" height="11"') + '</button></div></article>';
@@ -711,6 +714,9 @@
     var meta = [sys, isFinite(tried) ? fmtN(tried) + ' variants tried' : (a.cands.length ? a.cands.length + ' candidates' : ''), rec.built ? 'built ' + esc(plainDates(rec.built)) : ''].filter(Boolean).join(' · ');
     var hlText = plainDates(tidy(rec.headline));
     var headline = hlText ? '<p class="rule hl" title="' + esc(hlText) + '"><em>Verdict:</em> ' + esc(hlText) + '</p>' : '';
+    var studyText = '<div class="c-study">' + h3 + (meta ? '<p class="meta" title="' + esc(meta.replace(/<[^>]+>/g, '')) + '">' + meta + '</p>' : '') +
+      headline + (b && b.rule ? '<p class="rule" title="' + esc(b.rule) + '"><em>Best:</em> ' + esc(ruleWords(b.rule)) + '</p>' : '') + '</div>';
+    if (indexOnly) return studyText;
     var bestStats = b || { is: base.is, oos: base.oos };
     var oosB = bestStats.oos || {}, baseOos = num(base.oos && base.oos.exp), bestOos = num(oosB.exp);
     var delta = b && isFinite(baseOos) && isFinite(bestOos) ? bestOos - baseOos : NaN;
@@ -735,8 +741,7 @@
     more += (open ? rec.more : '') + '</details>';
 
     return '<article class="row" style="--i:' + i + '" data-topic="' + esc(topic) + '">' +
-      '<div class="c-study">' + h3 + (meta ? '<p class="meta" title="' + esc(meta.replace(/<[^>]+>/g, '')) + '">' + meta + '</p>' : '') +
-      headline + (b && b.rule ? '<p class="rule" title="' + esc(b.rule) + '"><em>Best:</em> ' + esc(ruleWords(b.rule)) + '</p>' : '') + '</div>' +
+      studyText +
       '<div class="c-verdict">' + BADGE[a.verdict] + '</div>' +
       '<div class="c-base">' + ioCell(base, 'Baseline IS → OOS') + (baseSet.length > 1 ? '<span class="sub">Baseline ' + esc(baseKey) + ' of ' + baseSet.length + '</span>' : '') + '</div>' +
       '<div class="c-best">' + (b ? '<span class="lbl">Best candidate IS vs OOS</span>' + (ioBars(b, base) || ioCell(b, '')) + tLine(b) + deltaHTML : '<span class="lbl">Best candidate</span><span class="dash">–</span>' + deltaHTML) + '</div>' +
@@ -746,10 +751,33 @@
       '<div class="c-rep">' + (rec.report !== false ? '<button class="linkbtn" type="button" data-rep="' + esc(topic) + '">Report' + CHEV.replace('<svg', '<svg width="11" height="11"') + '</button>' : '<button class="linkbtn" type="button" disabled>No report</button>') + '</div>' +
       more + '</article>';
   }
-  function fillMore(d) { if (d.children.length > 1) return; var r = d.closest('.row[data-topic]'), rec = r && state.studies[r.dataset.topic]; if (rec && rec.more) d.insertAdjacentHTML('beforeend', rec.more); }
+  function fillMore(d) { if (d.children.length > 1) return; var r = d.closest('.row[data-topic]'), rec = r && state.studies[r.dataset.topic]; if (rec && rec.data && !rec.more) rowHTML(r.dataset.topic, rec, r.dataset.i); if (rec && rec.more) d.insertAdjacentHTML('beforeend', rec.more); }
   document.addEventListener('toggle', function (e) { if (e.target.matches && e.target.matches('details.more') && e.target.open) fillMore(e.target); }, true);
 
   var STEP = 30, LIMIT = {}, RANK = { pass: 0, run: 1, inc: 2, fail: 3 };
+  // Keep one searchable shell per study. Only the displayed rows need charts,
+  // result cells, and candidate tables. Forward readings update their own row.
+  function rowShell(t, i) {
+    if (/-forward$/.test(t)) return rowHTML(t, state.studies[t], i);
+    return '<article class="row" data-topic="' + esc(t) + '" data-pending style="--i:' + i + '"></article>';
+  }
+  function showStudy(r) {
+    if (!r.hasAttribute('data-pending')) return;
+    var t = r.dataset.topic, temp = document.createElement('template');
+    temp.innerHTML = rowHTML(t, state.studies[t], r.dataset.i);
+    var row = temp.content.firstElementChild;
+    r.className = row.className;
+    r.replaceChildren(...row.childNodes);
+    r.removeAttribute('data-pending');
+  }
+  function releaseStudy(r) {
+    if (r.hasAttribute('data-pending') || /-forward$/.test(r.dataset.topic) || r.classList.contains('hit')) return;
+    var rec = state.studies[r.dataset.topic], details = r.querySelector('details.more');
+    if (rec) { if (details) rec.open = details.open; delete rec.more; }
+    r.replaceChildren();
+    r.setAttribute('data-pending', '');
+  }
+
   function render() {
     var topics = KNOWN.map(function (k) { return k[0]; });
     Object.keys(state.studies).sort().forEach(function (t) { if (topics.indexOf(t) < 0) topics.push(t); });
@@ -782,7 +810,7 @@
       var list = groups[g[0]]; if (!list.length) return '';
       var landed = list.filter(function (t) { var r = state.studies[t]; return r && r.status !== 'missing'; }).length;
       return '<section class="group" aria-labelledby="g-' + g[0] + '"><div class="group-h"><h2 id="g-' + g[0] + '">' + g[1] + '</h2><p>' + g[2] + ' · ' + landed + ' of ' + list.length + ' in<span class="g-shown"></span></p></div>' +
-        '<div class="table">' + cols + list.map(function (t) { return rowHTML(t, state.studies[t], gi++); }).join('') + '</div><div class="g-more" hidden><button class="linkbtn" type="button" data-more="' + STEP + '"></button><button class="linkbtn" type="button" data-more="all"></button><span></span></div></section>';
+        '<div class="table">' + cols + list.map(function (t) { return rowShell(t, gi++); }).join('') + '</div><div class="g-more" hidden><button class="linkbtn" type="button" data-more="' + STEP + '"></button><button class="linkbtn" type="button" data-more="all"></button><span></span></div></section>';
     }).join('');
     $('groups').innerHTML = html;
     if (state.rendered) document.querySelectorAll('.row').forEach(function (r) { r.style.animation = 'none'; });
@@ -908,6 +936,7 @@
     if (linked.topic !== t) linked = { topic: t, scrolled: false };
     var row = document.querySelector('.row[data-topic="' + t + '"]'); if (!row) return;
     if (row.hidden) clearFilter();
+    showStudy(row);
     row.removeAttribute('data-far');
     document.querySelectorAll('.row.hit').forEach(function (r) { if (r !== row) r.classList.remove('hit'); });
     row.classList.add('hit');
@@ -923,14 +952,16 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { forwardCard(window.MX_ME); });
   else forwardCard(window.MX_ME);
 
-  // filter, search and order (17 Nov 2026). Display only: rowHTML builds every row from the same data; a filter hides rows and an
-  // order moves them, nothing is recomputed. The state lives in this page view only.
+  // Search and sort the full index even when most study bodies are absent.
   var F = { q: '', v: '', sort: '', market: '', group: '' };
   // 23 Dec 2026: a group shows its first 30 studies, passes first; a button shows more. The search and the filters read every study.
   function page() {
     document.querySelectorAll('#groups .group').forEach(function (g) {
       var list = [].slice.call(g.querySelectorAll('.table > .row[data-topic]')).filter(function (r) { return !r.hidden; }), key = g.getAttribute('aria-labelledby'), max = LIMIT[key] || STEP;
-      list.forEach(function (r, i) { r.toggleAttribute('data-far', i >= max); });
+      list.forEach(function (r, i) {
+        r.toggleAttribute('data-far', i >= max);
+        if (i < max) showStudy(r); else releaseStudy(r);
+      });
       var left = list.length - max, box = g.querySelector('.g-more'); box.hidden = left <= 0; if (left <= 0) return;
       var b = box.querySelectorAll('button'); b[0].textContent = 'Show ' + Math.min(STEP, left) + ' more'; b[1].textContent = 'Show all ' + list.length; b[1].hidden = left <= STEP;
       box.querySelector('span').textContent = max + ' of ' + list.length + ' on the page';
@@ -967,8 +998,10 @@
     return analyse(rec.data, rec).verdict;
   }
   function decorate() {
+    var searchText = document.createElement('div');
     document.querySelectorAll('#groups .row[data-topic]').forEach(function (r, i) {
       var t = r.dataset.topic, rec = state.studies[t], st = r.querySelector('.c-study');
+      if (!st) { searchText.innerHTML = rowHTML(t, rec, i, true); st = searchText; }
       r.dataset.v = rowVerdict(rec); r.dataset.i = i; r.dataset.built = (rec && rec.built) || '';
       r.dataset.name = nameOf(t).toLowerCase();
       r.dataset.group = groupOf(t, rec && rec.data);
@@ -996,7 +1029,7 @@
       var on = words.every(function (w) { return r.dataset.q.indexOf(w) >= 0; }) &&
         (!F.v || r.dataset.v === F.v) && (!F.group || r.dataset.group === F.group) &&
         (!F.market || r.dataset.market.split(' ').indexOf(F.market) >= 0);
-      r.hidden = !on; if (on) shown++;
+      r.hidden = !on; if (on) shown++; else releaseStudy(r);
     });
     document.querySelectorAll('#flt-v [data-v]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === F.v)); if (b.dataset.v === 'run') b.hidden = !run; });
     var on = !!(words.length || F.v || F.market || F.group);
@@ -1027,12 +1060,13 @@
   // downloads (~7 MB); the per-study path below stays as the fallback for a copy without it
   function fromLab(lab) {
     if (!lab || !Array.isArray(lab.topics)) throw new Error('no lab.json');
-    state.index = { generated: lab.generated, topics: lab.topics };
+    state.index = { generated: lab.generated };
+    var previous = state.studies; state.studies = Object.create(null);
     setMarkets(lab.markets);
     var seen = {};
     lab.topics.forEach(function (e) {
       if (!e || !e.topic) return;
-      var prev = state.studies[e.topic] || {}; seen[e.topic] = true;
+      var prev = previous[e.topic] || {}; seen[e.topic] = true;
       if (!e.result) state.studies[e.topic] = { status: e.report ? 'report' : 'missing', report: e.report, open: prev.open, verdict: e.verdict, headline: e.headline, built: e.built };
       else if (e.valid === false) state.studies[e.topic] = { status: 'error', report: e.report, open: prev.open, verdict: e.verdict, headline: e.headline, built: e.built };
       else state.studies[e.topic] = { status: 'ok', data: e.data && typeof e.data === 'object' ? e.data : {}, report: e.report, open: prev.open, verdict: e.verdict, headline: e.headline, built: e.built };
@@ -1049,7 +1083,7 @@
     $('refresh').setAttribute('aria-busy', 'true');
     getJSON(BASE + 'lab.json').then(fromLab).catch(function (e) { if (absent(e)) return loadEach(); throw e; }).then(function () {
       tries = 0;
-      var sig = JSON.stringify(Object.keys(state.studies).sort().map(function (k) { var s = state.studies[k]; return [k, s.status, s.data, s.report]; }));
+      var sig = JSON.stringify(Object.keys(state.studies).sort().map(function (k) { var s = state.studies[k]; return [k, s.status, s.data, s.report, s.built, s.title, s.headline, s.verdict]; }));
       if (sig !== state.sig) { state.sig = sig; render(); }
       $('banner').innerHTML = '';
       $('when').textContent = 'Checked ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });

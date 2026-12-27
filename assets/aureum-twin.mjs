@@ -1496,6 +1496,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     clearInterval(liveTimer);liveRun++;
     for(const c of liveControllers)c.abort();
     liveControllers=[];liveData=null;liveCalc=null;
+    liveTimer=null;
   }
   function openLive(){
     if(fetching)cancelRead();
@@ -1641,6 +1642,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
       current.checks=[];current.checking=true;
       const step=()=>{
         if(current!==liveCalc||tab!==8||!host.open)return;
+        if(document.hidden){setTimeout(step,1000);return;}
         const item=work.next();
         if(item.done){current.checking=false;renderLive();return;}
         current.checks.push(item.value);

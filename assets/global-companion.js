@@ -73,11 +73,29 @@ async function api(body,signal){
  }catch(e){if(controller?.signal.aborted)throw Error('Private workspace request timed out. Check the saved conversation before sending again.');throw e;}
  finally{clearTimeout(timeout);}
 }
+// Optional assistant code is only requested after the existing account check.
+// The page supplies fingerprinted URLs. Restrict execution to these local modules.
+async function loadCompanionModules(){
+ const expected=['pet-tasks','companion-more','companion-live','companion-session'];
+ await Promise.all(expected.map(name=>{
+  const tag=document.head.querySelector('template[data-companion-module="'+name+'"]');
+  const src=tag?.content.querySelector('script')?.getAttribute('src');
+  if(!src||src.split('?')[0]!=='/assets/'+name+'.js'||!/^([^?]+)(?:\?v=[a-f0-9]{10})?$/.test(src))return;
+  if(name==='pet-tasks'&&window.AureumPetTasks)return;
+  return new Promise(done=>{
+   const script=document.createElement('script');
+   script.async=false;script.onload=script.onerror=done;
+   script.src=src;document.head.append(script);
+  });
+ }));
+}
 async function start(){
  if(document.getElementById('aureumCompanion')||document.getElementById('hyperionPanel'))return;
  let who;try{if(window.MX_ME)who=await window.MX_ME;else{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;who=(await r.json()).account;}}catch{return;}
  const member=!!who&&!['owner','macro','fred'].includes(who.u);   // a member the owner switched the AI companion on for (25 Dec 2026): questions only, no saved chats
  if(!who||(member&&who.perms?.ai!==true)||!window.AureumCompanionAvatar)return;
+ await loadCompanionModules();
+ if(document.getElementById('aureumCompanion')||document.getElementById('hyperionPanel'))return;
  const own=who.u==='owner'||who.role==='owner';   // the owner, or an account with full access (api/_accounts.js)
  const name=who.u==='fred'?'Atassa':who.u==='owner'?'Saturn':'Hyperion',root=element('aside');root.id='aureumCompanion';root.dataset.companion=name.toLowerCase();root.setAttribute('aria-label',name+' workspace companion');
  const pet=element('button','ac-pet');pet.type='button';pet.innerHTML=window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner');pet.setAttribute('aria-label','Open '+name+' assistant');pet.setAttribute('aria-expanded','false');
