@@ -368,6 +368,20 @@ export function quoteActivity(ticks){
   }
   return {up,down,share:up+down>=10?100*up/(up+down):null};
 }
+// Sign the chart feed's activity by completed minute direction. Flat bars stay neutral.
+export function minutePressure(rows,n,now){
+  const w=rows.slice(-n),end=w.at(-1)?.time+60;
+  if(!finite(now)||w.length!==n||end>now||now-end>65)return null;
+  let up=0,down=0,total=0;
+  for(const [i,b] of w.entries()){
+    if(b.time!==end-(n-i)*60||b.complete===false||!finite(b.volume)||b.volume<0)return null;
+    if(b.close>b.open)up+=b.volume;
+    if(b.close<b.open)down+=b.volume;
+    total+=b.volume;
+  }
+  return total?{up,down,total,pressure:100*(up-down)/total}:null;
+}
+
 export function quoteState(q,now){
   if(!q||![q.t,q.b,q.a].every(finite)||q.b<=0||q.a<q.b)return {status:'No usable quote'};
   const age=now-q.t;
@@ -1580,7 +1594,14 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
       (warnings.length?'<ul class="watch">'+warnings.map(x=>'<li>'+x+'</li>').join('')+'</ul>':note('No flags in the available checks. This does not establish safety.'))+
       table(['5m','15m','60m'],[signs])+
       note('15m high '+px(hi)+' · low '+px(lo)+' · Spread median '+(tapeData.length>=10?px(typical):'collecting')+' across '+tapeData.length+' recent quotes. '+(room?'Paper risk remaining '+usd(room.remaining)+'.':'')));
-    set($('#decision'),decision+panel('Quote activity · 60s',
+    const pressure=[5,15,60].map(m=>{
+      const r=minutePressure(d.rows,m,now);
+      return r?[m+'m',fmt(r.up,0),fmt(r.down,0),fmt(r.pressure,1)+'%']:[m+'m','—','—','—'];
+    });
+    const flow=panel('Order flow · estimate',
+      table(['Window','Up','Down','Net'],pressure)+
+      note((/oanda/i.test(d.src)?'OANDA price updates':'Feed volume')+' grouped by completed 1m candle direction. Net = (up − down) / total, including flat bars. Gaps or missing activity show —. This cannot identify executed buys, sells or order book depth. Excluded from odds.'));
+    set($('#decision'),decision+flow+panel('Quote activity · 60s',
       metrics(card('Upticks',activity.up),card('Downticks',activity.down),card('Up share',finite(activity.share)?fmt(activity.share,0)+'%':'—'))+
       note((demo?'No tick history in replay. ':activity.share==null?'Waiting for ten midpoint changes. ':'')+'Observed quote changes only. The feed contains no executed volume or book depth. Excluded from direction estimates.')));
 

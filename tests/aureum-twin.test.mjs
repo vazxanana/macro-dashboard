@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {twinMarket,normalise,candles,stats,replay,parallel,dna,review,echoes,fan,calibration,evolution} from '../assets/aureum-twin.mjs';
+import {minutePressure,twinMarket,normalise,candles,stats,replay,parallel,dna,review,echoes,fan,calibration,evolution} from '../assets/aureum-twin.mjs';
 const start=1750000020;
 const trade={at:start,end:start+1800,entry:100,stop:99,side:1,risk:1,r:1.5,key:'xau'};
 const bar=(i,low,high,open=100,close=100)=>({time:start+i*60,low,high,open,close});
@@ -233,4 +233,15 @@ test('Quote activity counts observed changes, discards duplicates and gaps, and 
   const samples=Array.from({length:11},(_,t)=>({t,mid:100+t}));
   assert.deepEqual(quoteActivity(samples),{up:10,down:0,share:100});
   assert.deepEqual(quoteActivity([{t:1,mid:1},{t:1,mid:2},{t:19,mid:1},{t:20,mid:1}]),{up:0,down:0,share:null});
+});
+
+test('Minute pressure includes neutral activity and rejects gaps, stale and incomplete windows',()=>{
+  const rows=[101,99,100].map((c,i)=>({...bar(i,98,102,100,c),volume:[6,2,2][i]}));
+  const now=start+180;
+  assert.deepEqual(minutePressure(rows,3,now),{up:6,down:2,total:10,pressure:40});
+  for(const t of [now-1,now+66])assert.equal(minutePressure(rows,3,t),null);
+  for(const patch of [{time:start+1},{volume:null},{volume:-1},{complete:false}]){
+    assert.equal(minutePressure([{...rows[0],...patch},...rows.slice(1)],3,now),null);
+  }
+  assert.equal(minutePressure(rows.map(b=>({...b,volume:0})),3,now),null);
 });

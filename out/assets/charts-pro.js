@@ -400,7 +400,7 @@
   function margins(c, look) {
     if (look) { const e = $('.cp-ch', c.el), a = e && e.getBoundingClientRect(), b = c.host.getBoundingClientRect(), h = paneH(c); c.mBot = a && a.height ? a.bottom - b.top : 0; c.mTop = a && a.height && h > 120 ? Math.min(0.26, Math.max(0.08, (a.bottom - b.top + 6) / h)) : 0.08; }
     const phoneRoom=phoneCanvas()&&S.n===1&&c.host.clientHeight>400&&!c.shooting;
-    const top = c.shooting ? 0.06 : phoneRoom ? .23 : PHONE.matches && S.n===1 ? .19 : c.mTop || 0.08, bottom = S.vol ? 0.14 : phoneRoom ? .15 : 0.06, k = top.toFixed(2) + bottom; if (k === c.mKey) return; c.mKey = k; c.series.priceScale().applyOptions({ scaleMargins: { top, bottom } });
+    const top = c.shooting ? 0.06 : phoneRoom ? .13 : PHONE.matches && S.n===1 ? .19 : c.mTop || 0.08, bottom = S.vol ? 0.14 : phoneRoom ? .15 : 0.06, k = top.toFixed(2) + bottom; if (k === c.mKey) return; c.mKey = k; c.series.priceScale().applyOptions({ scaleMargins: { top, bottom } });
   }
   // session shading: soft bands behind the candles (the chart's own background is see-through), intraday charts only
   const SESS = { asia: [120, 144, 255], london: [255, 190, 90], ny: [90, 200, 160] }, SESS_N = { asia: 'Asia', london: 'London', ny: 'New York' };
@@ -2319,7 +2319,9 @@
     $('#cp-csw').addEventListener('click', (e) => { if (e.target.closest('[data-one]')) { buzz(); solo(S.act); return; } const b = e.target.closest('[data-i]'); if (!b) return; buzz(); setAct(+b.dataset.i); sizeCells(); });
     $('#cp-tfs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; buzz(); if (b.dataset.all) openTf(S.act, b); else setTf(S.act, b.dataset.tf); });
     const phoneDock=$('#cp-tabs');
-    $('.cp-bar').insertAdjacentHTML('beforeend','<small id="cp-mobile-status"></small><div id="cp-mobile-range" role="img" hidden><span></span><i></i><span></span></div>');
+    $('.cp-bar').insertAdjacentHTML('beforeend','<small id="cp-mobile-status"></small><button type="button" id="cp-range-toggle" aria-label="Candle range" aria-controls="cp-mobile-range" aria-expanded="false"></button><div id="cp-mobile-range" role="img" hidden><span></span><i></i><span></span></div>');
+    const toggle=$('#cp-range-toggle');
+    toggle.onclick=()=>toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'));
     phoneDock.insertAdjacentHTML('afterbegin','<button type="button" data-tab="interval" aria-label="Timeframe"><b id="cp-mobile-tf"></b><span>Interval</span></button><button type="button" data-tab="twin" aria-label="Aureum Twin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8c1.7 6.9 3.3 8.5 10.2 10.2-6.9 1.7-8.5 3.3-10.2 10.2C10.3 15.3 8.7 13.7 1.8 12 8.7 10.3 10.3 8.7 12 1.8Z" fill="currentColor" stroke="none"/></svg><span>Twin</span></button>');
     phoneDock.querySelectorAll('button').forEach(btn=>{
       const label=btn.querySelector('span');
