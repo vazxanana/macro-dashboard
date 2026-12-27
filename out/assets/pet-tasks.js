@@ -1045,7 +1045,1759 @@
     if(!unique())return issue('correction');
     return [{do:'setupPreview',action:'preview',steps:[chart,...(list.length?[{do:'ind',list}]:[])]}];
   }
+  function explainStudyMapping(reference,view,tolerance){
+    const valid=chart=>typeof chart?.market==='string'&&Object.hasOwn(D.markets,chart.market)&&
+      typeof chart.frame==='string'&&Object.hasOwn(TF_NAME,chart.frame)&&
+      ['ema','sma','wma','hma'].every(t=>Array.isArray(chart.families?.[t])&&
+        chart.families[t].every(n=>Number.isInteger(n)&&n>=2&&n<=500));
+    if(!valid(reference)||!valid(view))return null;
+    const steps=transferTargets(reference,view,tolerance);
+    if(!steps?.length)return null;
+    const minutes=frame=>parseInt(frame,10)*({m:1,h:60,d:1440,w:10080})[frame.at(-1)];
+    const label=chart=>name(chart.market)+' '+chart.frame;
+    const details=steps.map(({t,n,from,existing,error})=>{
+      const source=from*minutes(reference.frame),target=n*minutes(view.frame),type=t.toUpperCase();
+      const difference=target===source?'exact duration':Number(error.toFixed(2))+' percent '+(target>source?'longer':'shorter');
+      return type+' '+from+' spans '+source+' minutes. '+(existing?'Keep ':'Add ')+type+' '+n+
+        ' for '+target+' minutes, '+difference+'.';
+    });
+    return 'From '+label(reference)+' to '+label(view)+'. '+details.join(' ');
+  }
+  function reviseDestinations(targets,text){
+    if(!Array.isArray(targets)||!targets.length||targets.length>4||typeof text!=='string')return null;
+    const q=digits(text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,''));
+    const edit=/^(?:replace (.+?) with (.+)|change (.+?) to (.+)|drop (.+)|include (.+))$/.exec(q);
+    if(!edit)return null;
+    const parse=s=>chartTarget(s.replace(' at ',' on '));
+    const same=(a,b)=>a.market===b.market&&a.frame===b.frame;
+    const next=[];
+    for(const target of targets){
+      const {market,frame:tf=null}=target||{};
+      if(typeof market!=='string'||!Object.hasOwn(D.markets,market)||
+        (tf!==null&&(typeof tf!=='string'||!Object.hasOwn(TF_NAME,tf))))return null;
+      const item={market,frame:tf};
+      if(next.some(x=>same(x,item)))return null;
+      next.push(item);
+    }
+    if(edit[6]){
+      const item=parse(edit[6]);
+      if(!item?.market||!item.frame||next.length===4||next.some(x=>same(x,item)))return null;
+      next.push(item);
+    }else{
+      const source=parse(edit[1]||edit[3]||edit[5]);
+      if(!source?.market)return null;
+      const matches=next.filter(x=>x.market===source.market&&(!source.frame||source.frame===x.frame));
+      if(matches.length!==1)return null;
+      const index=next.indexOf(matches[0]);
+      if(edit[5]){
+        if(next.length===1)return null;
+        next.splice(index,1);
+      }else{
+        const item=edit[2]?parse(edit[2]):{market:source.market,frame:frame(edit[4])};
+        if(!item?.market||!item.frame||next.some(x=>same(x,item)))return null;
+        next[index]=item;
+      }
+    }
+    return next;
+  }
+  function studyCheckpoint(route,now){
+    const {reference,targets,tolerance,limit,index,at,spent,receipts,ledger=[],deferred=[]}=route||{};
+    if(!route||route.busy||route.parent||route.reversed||route.added!==0||
+      !Number.isFinite(now)||!Number.isFinite(at)||at<0||now<at||now-at>=600000||
+      !Number.isInteger(limit)||limit<0||limit>8||!Number.isInteger(spent)||spent<0||spent>limit||
+      !Number.isFinite(tolerance)||tolerance<0||tolerance>25||
+      !Array.isArray(targets)||!Number.isInteger(index)||index<0||index>=targets.length||
+      !Array.isArray(receipts)||receipts.length!==index||!Array.isArray(ledger)||!Array.isArray(deferred)||
+      !routeLessonKey(reference,targets.concat(deferred)))return null;
+    const pair=({market,frame})=>({market,frame});
+    const families={};
+    let periods=0;
+    for(const t of ['ema','sma','wma','hma']){
+      const values=reference.families?.[t];
+      if(!Array.isArray(values)||values.length>11)return null;
+      families[t]=[];
+      for(const n of values){
+        if(!Number.isInteger(n)||n<2||n>500||n<=families[t].at(-1))return null;
+        families[t].push(n);
+        periods++;
+      }
+    }
+    if(!periods||periods>11)return null;
+    const history=[];
+    let total=0;
+    for(let i=0;i<index;i++){
+      const r=receipts[i];
+      if(r?.market!==targets[i].market||r.frame!==targets[i].frame||
+        !Number.isFinite(r.tolerance)||r.tolerance<tolerance||r.tolerance>25||
+        !Number.isInteger(r.added)||r.added<0||!Number.isInteger(r.kept)||r.kept<0||r.added+r.kept!==periods)return null;
+      total+=r.added;
+      history.push({...pair(r),tolerance:r.tolerance,added:r.added,kept:r.kept});
+    }
+    if(total!==spent||ledger.length&&!reverseRouteSteps(ledger))return null;
+    const edits=[];
+    for(const entry of ledger){
+      const receipt=history.find(r=>r.market===entry.market&&r.frame===entry.frame);
+      if(!receipt||entry.list.length>receipt.added)return null;
+      edits.push({...pair(entry),before:entry.before,after:entry.after,list:entry.list.map(({t,n})=>({t,n}))});
+    }
+    return structuredClone({reference:{...pair(reference),families},targets:targets.map(pair),tolerance,limit,index,at,spent,
+      added:0,receipts:history,ledger:edits,...(route.goalLinks?{goalLinks:route.goalLinks,goalHistory:route.goalHistory}:{}),...(route.omitted?.length?{omitted:route.omitted.map(({t,n})=>({t,n}))}:{}),deferred:deferred.map(pair),inline:!!route.inline,pausedAt:now});
+  }
+  function partialRouteEntry(step,actual,delta){
+    const {done,remaining}=delta||{};
+    if(!Array.isArray(done)||!done.length||!Array.isArray(remaining)||!remaining.length||
+      !Array.isArray(step?.list)||done.length+remaining.length!==step.list.length||!reverseRouteSteps([step]))return null;
+    const {market,frame,before}=step;
+    if(actual?.market!==market||actual.frame!==frame||actual.key!==actual.panel+actual.fingerprint)return null;
+    const pending=step.list.slice();
+    for(const item of [...done,...remaining]){
+      const index=pending.findIndex(x=>x.t===item?.t&&x.n===item.n);
+      if(index<0)return null;
+      pending.splice(index,1);
+    }
+    const entry={market,frame,before,after:actual.key,list:done.map(({t,n})=>({t,n}))};
+    return reverseRouteSteps([entry])?entry:null;
+  }
+  function reverseRouteSteps(ledger){
+    if(!Array.isArray(ledger)||!ledger.length||ledger.length>4)return null;
+    const seen=new Set(),reversed=[];
+    let total=0;
+    for(const entry of ledger){
+      const {market,frame,before,after,list}=entry||{};
+      if(typeof before!=='string'||!Array.isArray(list)||!list.length||list.length>8-total)return null;
+      const panel=/^\[(?:1|null),(?:1|null)\]/.exec(before)?.[0];
+      if(!panel)return null;
+      let parsed;
+      try{parsed=JSON.parse(before.slice(panel.length));}catch{return null;}
+      if(!Array.isArray(parsed)||!Array.isArray(parsed[2]))return null;
+      const state={ready:true,market,frame,indicators:parsed[2]};
+      const original=bridgeSnapshot(state);
+      if(!original||original.market!==market||original.frame!==frame||before!==panel+original.fingerprint)return null;
+      const id=market+' '+frame;
+      if(seen.has(id))return null;
+      seen.add(id);
+      const clean=[];
+      for(const step of list){
+        const {t,n}=step||{};
+        if(!['ema','sma','wma','hma'].includes(t)||!Number.isInteger(n)||n<2||n>500)return null;
+        const label=t+' '+n;
+        if(state.indicators.includes(label))return null;
+        state.indicators.push(label);
+        clean.push({t,n});
+      }
+      const expected=bridgeSnapshot(state);
+      if(!expected||after!==panel+expected.fingerprint)return null;
+      total+=clean.length;
+      reversed.push({market,frame,before:after,after:before,list:clean});
+    }
+    return reversed.reverse();
+  }
+  function pairedReading(shared,files,lengths){
+    if(!Array.isArray(shared)||!shared.length||!Array.isArray(files)||!Array.isArray(lengths)||
+      files.length!==lengths.length||files.length<2||files.length>12)return [];
+    const labels=files.map(file=>typeof file==='string'?file.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' '):'');
+    const matched=[];
+    for(const item of shared){
+      if(!Array.isArray(item?.rows))return [];
+      const byFile=new Map();
+      for(const row of item.rows){
+        if(!Number.isInteger(row)||row<1||row>files.length)return [];
+        const label=labels[row-1];
+        if(!label)continue;
+        if(!byFile.has(label))byFile.set(label,new Set());
+        byFile.get(label).add(row);
+      }
+      if(byFile.size<2)return [];
+      // Two distinct files are covered exactly when every file has a selected row outside it.
+      const rows=[...byFile.values()].flatMap(group=>[...group]);
+      for(const group of byFile.values())matched.push({rows:rows.filter(row=>!group.has(row))});
+    }
+    return minimalStudyReading({matched},lengths);
+  }
+  function minimalStudyReading(coverage,lengths){
+    if(!Array.isArray(coverage?.matched)||!coverage.matched.length||
+      !Array.isArray(lengths)||!lengths.length||lengths.length>12)return [];
+    for(const size of lengths)if(!Number.isSafeInteger(size)||size<0)return [];
+    // Give earlier passages the higher bits. Descending masks break equal
+    // cost ties in favor of the earliest differing passage.
+    const bit=row=>1<<(lengths.length-row);
+    const required=[];
+    for(const item of coverage.matched){
+      if(!Array.isArray(item?.rows))return [];
+      let choices=0;
+      for(const row of item.rows){
+        if(!Number.isInteger(row)||row<1||row>lengths.length)return [];
+        choices|=bit(row);
+      }
+      if(!choices)return [];
+      required.push(choices);
+    }
+    let best=[],size=Infinity;
+    for(let mask=(1<<lengths.length)-1;mask>0;mask--){
+      if(!required.every(choices=>choices&mask))continue;
+      const rows=[];
+      let total=0;
+      for(let i=0;i<lengths.length;i++)if(mask&bit(i+1)){
+        rows.push(i+1);
+        total+=lengths[i];
+      }
+      if(!best.length||rows.length<best.length||(rows.length===best.length&&total<size)){
+        best=rows;
+        size=total;
+      }
+    }
+    return best;
+  }
+  function explicitStudyMentions(text){
+    if(typeof text!=='string'||text.length>4000)return [];
+    const result=[],seen=new Set();
+    const mention=/(?<![\p{L}\p{M}\p{N}_])([eEsSwWhH][mM][aA]) +([1-9]\d{0,2})(?![\p{L}\p{M}\p{N}_])/gu;
+    const units=/^(?:%|％|‰|°|(?:percent(?:age)?|ms|s|secs?|seconds?|m|mins?|minutes?|h|hrs?|hours?|d|days?|w|wks?|weeks?|months?|years?|bars?|candles?|periods?|ticks?|pips?|points?|pts?|bps|usd|eur|dollars?|units?)\b)/i;
+    for(const match of text.matchAll(mention)){
+      const t=match[1].toLowerCase(),n=Number(match[2]);
+      if(n<2||n>500||seen.has(t+n))continue;
+      const tail=text.slice(match.index+match[0].length);
+      if(/^[.,]\d/.test(tail)||/^\s*(?:[-‐‑‒–—−~…]|\.\.+|to\b|through\b)\s*(?:\d|(?:ema|sma|wma|hma) +\d)/i.test(tail)||
+        /^\s*\/\s*\d/.test(tail)||/\d\s*(?:[-‐‑‒–—−~…]|\.\.+|to\b|through\b)\s*$/i.test(text.slice(0,match.index))||
+        units.test(tail.trimStart().replace(/^[-‑]\s*/,'')))continue;
+      seen.add(t+n);
+      result.push({t,n});
+      if(result.length===32)break;
+    }
+    return result;
+  }
+  function omittedCosts(fit,views,limit){
+    if(!Array.isArray(fit?.omitted)||!fit.omitted.length||!Array.isArray(views)||!views.length)return [];
+    const occupied=views.map(view=>{
+      const base=transferTargets(fit.reference,view,0);
+      return base?view.state.indicators.length+base.filter(step=>!step.existing).length:null;
+    });
+    return fit.omitted.map(({t,n})=>{
+      const single={frame:fit.reference.frame,families:{ema:[],sma:[],wma:[],hma:[],[t]:[n]}};
+      const space=[],incompatible=[];
+      let extra=0;
+      views.forEach((view,i)=>{
+        const steps=transferTargets(single,view,0);
+        if(occupied[i]===null||!steps){incompatible.push(i);return;}
+        if(steps[0].existing)return;
+        extra++;
+        if(occupied[i]>=11)space.push(i);
+      });
+      return {t,n,extra,shortfall:Math.max(0,fit.cost+extra-limit),space,incompatible};
+    });
+  }
+  function balancedCoverage(reference,views,limit,minCharts=1,minStudies=1){
+    if(!Array.isArray(views)||views.length>4||!Number.isInteger(minCharts)||minCharts<1||minCharts>views.length||
+      !Number.isInteger(minStudies)||minStudies<1||minStudies>11)return null;
+    let best=null;
+    // Higher bits represent earlier stops so exact ties retain route order.
+    for(let mask=(1<<views.length)-1;mask>0;mask--){
+      const indices=[];
+      for(let i=0;i<views.length;i++)if(mask&(1<<(views.length-i-1)))indices.push(i);
+      if(indices.length<minCharts)continue;
+      const fit=studyFit(reference,indices.map(i=>views[i]),limit);
+      if(!fit||fit.kept.length<minStudies)continue;
+      const score=indices.length*fit.kept.length;
+      if(!best||score>best.score||score===best.score&&
+        (indices.length>best.indices.length||indices.length===best.indices.length&&fit.cost<best.fit.cost))
+        best={indices,fit,score};
+    }
+    return best;
+  }
+  function studyFit(reference,views,limit,required=null){
+    if(!Array.isArray(views)||!views.length||views.length>4||!Number.isInteger(limit)||limit<0)return null;
+    const types=['ema','sma','wma','hma'],periods=[],room=[];
+    for(const view of views){
+      if(!Array.isArray(view?.state?.indicators)||view.state.indicators.length>11||
+        !types.every(t=>Array.isArray(view.families?.[t])))return null;
+      room.push(11-view.state.indicators.length);
+    }
+    for(const t of types){
+      const values=reference?.families?.[t];
+      if(!Array.isArray(values)||values.length+periods.length>11||new Set(values).size!==values.length)return null;
+      for(const n of values){
+        if(!Number.isInteger(n)||n<2||n>500)return null;
+        periods.push({t,n});
+      }
+    }
+    const must=required===null?-1:periods.findIndex(p=>p.t===required.t&&p.n===required.n);
+    if(!periods.length||(required!==null&&must<0))return null;
+    // Exact duration mapping is injective within each family. Price each
+    // period once per stop and reuse those costs across all candidate sets.
+    const costs=periods.map(({t,n})=>{
+      const single={frame:reference.frame,families:{ema:[],sma:[],wma:[],hma:[],[t]:[n]}};
+      return views.map(view=>{
+        const match=transferTargets(single,view,0);
+        return match?Number(!match[0].existing):Infinity;
+      });
+    });
+    let best=null;
+    function search(i,left,cost,kept){
+      if(best&&kept.length+periods.length-i<best.kept.length)return;
+      if(i===periods.length){
+        if(kept.length&&(!best||kept.length>best.kept.length||kept.length===best.kept.length&&cost<best.cost))
+          best={kept,cost};
+        return;
+      }
+      // Include first to retain the earliest source periods on equal cost.
+      const next=left.map((slots,j)=>slots-costs[i][j]);
+      const total=cost+costs[i].reduce((sum,n)=>sum+n,0);
+      if(total<=limit&&next.every(n=>n>=0))search(i+1,next,total,[...kept,periods[i]]);
+      if(i!==must)search(i+1,left,cost,kept);
+    }
+    search(0,room,0,[]);
+    if(!best)return null;
+    const families={ema:[],sma:[],wma:[],hma:[]};
+    for(const {t,n} of best.kept)families[t].push(n);
+    return {reference:{market:reference.market,frame:reference.frame,families},...best,omitted:periods.filter(p=>!best.kept.includes(p))};
+  }
+  function pausedBudget(reference,rows,views,tolerance,remaining){
+    const repair=rows.reduce((sum,row)=>sum+row.list.length,0);
+    const blocked=rows.some(row=>row.blocked);
+    const plans=routeFrontier(reference,views,tolerance);
+    const exact=plans.find(plan=>plan.tolerance===tolerance)??null;
+    const affordable=blocked?null:plans.find(plan=>plan.cost+repair<=remaining)??null;
+    return {repair,exact,affordable,blocked};
+  }
+  function visitOrder(steps,startFrame,mode,market){
+    if(!Array.isArray(steps)||steps.length<1||steps.length>4||
+      !['switches','light','first','last'].includes(mode)||!intervalOrder.includes(startFrame))return null;
+    for(const step of steps){
+      if(typeof step?.market!=='string'||!step.market.trim()||!intervalOrder.includes(step.frame)||
+        !Array.isArray(step.additions))return null;
+    }
+    const indices=steps.map((_,i)=>i);
+    if(mode==='light')return indices.sort((a,b)=>steps[a].additions.length-steps[b].additions.length);
+    const endpoint=mode==='first'?0:mode==='last'?steps.length-1:null;
+    const matches=indices.filter(i=>steps[i].market===market);
+    if(endpoint!==null&&matches.length!==1)return null;
+    // At most 24 permutations. Visiting indices in order keeps the earliest
+    // original sequence when several routes need the same number of switches.
+    let best=null,minimum=Infinity;
+    function visit(order,frame,count){
+      if(count>=minimum)return;
+      if(order.length===steps.length){
+        best=order;minimum=count;return;
+      }
+      for(const i of indices){
+        if(order.includes(i))continue;
+        if(endpoint!==null&&(order.length===endpoint)!==(i===matches[0]))continue;
+        visit([...order,i],steps[i].frame,count+Number(frame!==steps[i].frame));
+      }
+    }
+    visit([],startFrame,0);
+    return best;
+  }
+  function combinationFrontier(reference,rows,views,required=[]){
+    const points=[];
+    let previous=null;
+    for(let limit=0;limit<=8;limit++){
+      const choices=combineRoutines(reference,rows,views,limit,required);
+      const best=choices[0];
+      if(!best)continue;
+      if(!previous||previous.slots.length!==best.slots.length||previous.targets.length!==best.targets.length){
+        points.push({limit,choices});
+        previous=best;
+      }
+      if(best.slots.length===rows.length)break;
+    }
+    return points;
+  }
+  function combineRoutines(reference,rows,views,limit,required=[]){
+    if(!Array.isArray(rows)||rows.length<2||rows.length>4||!Array.isArray(views)||
+      !Number.isInteger(limit)||limit<0||limit>8||!Array.isArray(required)||new Set(required).size!==required.length)return [];
+    const types=['ema','sma','wma','hma'];
+    if(!types.every(t=>Array.isArray(reference?.families?.[t]))||!types.some(t=>reference.families[t].length))return [];
+    const slots=new Set(),costs=new Map(),eligible=[];
+    const key=x=>x.market+' '+x.frame;
+    for(const row of rows){
+      const {slot,adapted}=row||{};
+      if(!Number.isInteger(slot)||slot<1||slot>4||slots.has(slot)||!routeLessonKey(reference,adapted?.targets)||
+        !Number.isInteger(adapted.limit)||adapted.limit<0||adapted.limit>8)return [];
+      slots.add(slot);
+      let cost=0;
+      for(const target of adapted.targets){
+        const id=key(target);
+        if(!costs.has(id)){
+          const matches=views.filter(v=>v&&v.market===target.market&&v.frame===target.frame);
+          const audit=matches.length===1&&types.every(t=>Array.isArray(matches[0].families?.[t]))?
+            routeAuditStop(reference,matches[0],0):null;
+          costs.set(id,!audit||audit.blocked?Infinity:audit.list.length);
+        }
+        cost+=costs.get(id);
+      }
+      if(cost<=adapted.limit&&cost<=limit)eligible.push({slot,targets:adapted.targets,cost});
+    }
+    const best=[];
+    const rank=(a,b)=>b.slots.length-a.slots.length||b.targets.length-a.targets.length||a.plan.cost-b.plan.cost;
+    for(let mask=1;mask<(1<<eligible.length);mask++){
+      const group=eligible.filter((_,i)=>mask&(1<<i));
+      if(group.length<2||!required.every(slot=>group.some(r=>r.slot===slot)))continue;
+      const unique=new Map();
+      for(const row of group)for(const target of row.targets)unique.set(key(target),{market:target.market,frame:target.frame});
+      if(unique.size>4)continue;
+      const counts=Array.from(unique.keys(),id=>costs.get(id)),cost=counts.reduce((a,b)=>a+b,0);
+      if(cost>limit)continue;
+      const option={slots:group.map(r=>r.slot),targets:[...unique.values()],plan:{tolerance:0,cost,counts},
+        saved:group.reduce((sum,r)=>sum+r.cost,0)-cost};
+      const order=best.length?rank(option,best[0]):-1;
+      if(order<0)best.length=0;
+      if(order<=0)best.push(option);
+    }
+    return best;
+  }
+  function fragileStops(events,now){
+    if(!Array.isArray(events)||!Number.isFinite(now))return [];
+    const failures=new Map();
+    for(const event of events){
+      const {market,frame,at,ok}=event||{};
+      if(typeof market!=='string'||!Object.hasOwn(D.markets,market)||!intervalOrder.includes(frame)||
+        typeof ok!=='boolean'||!Number.isFinite(at)||at<0||at>now||now-at>=600000)continue;
+      const id=market+' '+frame;
+      if(ok)failures.delete(id);
+      else failures.set(id,{market,frame,at,count:(failures.get(id)?.count||0)+1});
+    }
+    return [...failures.values()].filter(row=>row.count>=2)
+      .sort((a,b)=>b.count-a.count||b.at-a.at)
+      .map(({market,frame,count})=>({market,frame,count}));
+  }
+  function partialRoutines(ranked,views,failed){
+    const ready=[],blocked=[],remaining=[];
+    const same=(a,b)=>a?.market===b.market&&a.frame===b.frame;
+    for(const item of ranked){
+      const targets=item.adapted.targets;
+      if(targets.some(target=>same(failed,target)))blocked.push(item.slot);
+      else if(targets.every(target=>views.some(view=>same(view,target))))ready.push(item);
+      else remaining.push(item);
+    }
+    return {ready,blocked,remaining};
+  }
+  function auditGoalVisits(reference,stops,visits,views){
+    if(!Array.isArray(views)||!remainingGoals(stops,visits,reference))return null;
+    const types=['ema','sma','wma','hma'];
+    if(!types.every(t=>Array.isArray(reference.families?.[t]))||!types.some(t=>reference.families[t].length))return null;
+    const matched=[],changed=[],blocked=[];
+    for(const {market,frame} of visits){
+      const same=chart=>chart?.market===market&&chart.frame===frame;
+      const snapshots=views.filter(same);
+      if(snapshots.length!==1)return null;
+      const view=snapshots[0];
+      if(!Array.isArray(view.state?.indicators)||!types.every(t=>Array.isArray(view.families?.[t])))return null;
+      const {matches,urgent}=stops.find(same);
+      const audit=routeAuditStop(reference,view,0);
+      const group=audit.blocked?blocked:audit.matched?matched:changed;
+      group.push({market,frame,matches,urgent,list:audit.list});
+    }
+    return {matched,changed,blocked};
+  }
+  function remainingGoals(stops,receipts,source){
+    const valid=chart=>typeof chart?.market==='string'&&Object.hasOwn(D.markets,chart.market)&&intervalOrder.includes(chart.frame);
+    const key=chart=>chart.market+' '+chart.frame;
+    if(!valid(source)||!Array.isArray(stops)||stops.length>10||!Array.isArray(receipts)||receipts.length>stops.length)return null;
+    const visited=new Set(),seen=new Set([key(source)]),remaining=[];
+    for(const receipt of receipts){
+      if(!valid(receipt)||visited.has(key(receipt)))return null;
+      visited.add(key(receipt));
+    }
+    let covered=0,due=0,total=0,totalDue=0;
+    for(const stop of stops){
+      if(!valid(stop)||seen.has(key(stop)))return null;
+      const {market,frame,matches,urgent}=stop;
+      if(!Number.isSafeInteger(matches)||matches<1||!Number.isSafeInteger(urgent)||urgent<0||urgent>matches)return null;
+      seen.add(key(stop));
+      total+=matches;
+      totalDue+=urgent;
+      if(!Number.isSafeInteger(total))return null;
+      if(visited.delete(key(stop))){covered+=matches;due+=urgent;}
+      else remaining.push({market,frame,matches,urgent});
+    }
+    return visited.size?null:{remaining,covered,due,total,totalDue};
+  }
+  function optimizeGoals(reference,stops,views,limit,required=null){
+    if(!Array.isArray(stops)||!stops.length||stops.length>10||!Array.isArray(views)||
+      !Number.isInteger(limit)||limit<0||limit>8||
+      (required!==null&&(!Number.isInteger(required)||required<0||required>=stops.length)))return [];
+    const types=['ema','sma','wma','hma'];
+    if(!types.every(t=>Array.isArray(reference?.families?.[t]))||!types.some(t=>reference.families[t].length))return [];
+    const costs=[],seen=new Set(),best=[];
+    for(const stop of stops){
+      const {market,frame,matches,urgent}=stop||{};
+      if(typeof market!=='string'||!Object.hasOwn(D.markets,market)||!intervalOrder.includes(frame)||
+        !Number.isSafeInteger(matches)||matches<1||!Number.isSafeInteger(urgent)||urgent<0||urgent>matches)return [];
+      const id=market+' '+frame;
+      if(seen.has(id))return [];
+      seen.add(id);
+      const charts=views.filter(v=>v?.market===market&&v.frame===frame);
+      const audit=charts.length===1&&types.every(t=>Array.isArray(charts[0].families?.[t]))?
+        routeAuditStop(reference,charts[0],0):null;
+      costs.push(!audit||audit.blocked?Infinity:audit.list.length);
+    }
+    const rank=(a,b)=>b.urgent-a.urgent||b.matches-a.matches||a.plan.cost-b.plan.cost||a.indices.length-b.indices.length;
+    function visit(start,indices,urgent,matches,cost){
+      if(indices.length&&(required===null||indices.includes(required))){
+        const choice={indices,urgent,matches,plan:{cost,tolerance:0,counts:indices.map(i=>costs[i])}};
+        const order=best.length?rank(choice,best[0]):-1;
+        if(order<0)best.length=0;
+        if(order<=0)best.push(choice);
+      }
+      if(indices.length===4)return;
+      for(let i=start;i<stops.length;i++){
+        if(cost+costs[i]>limit)continue;
+        visit(i+1,[...indices,i],urgent+stops[i].urgent,matches+stops[i].matches,cost+costs[i]);
+      }
+    }
+    visit(0,[],0,0,0);
+    return best;
+  }
+  function goalReturnState(ticket,view,now){
+    const {origin,destination,at}=ticket||{};
+    if(!origin||!destination||!Number.isFinite(at)||!Number.isFinite(now)||now<at||now-at>=600000)return 'expired';
+    if(!view||!view.panel||!view.market||!view.frame)return 'away';
+    const matches=chart=>chart.panel===view.panel&&chart.market===view.market&&chart.frame===view.frame;
+    if(matches(origin))return 'home';
+    if(!matches(destination))return 'away';
+    return destination.key&&destination.key===view.key?'ready':'changed';
+  }
+  function dueRecoveryBudget(route,requested){
+    const {limit,spent,index,targets,receipts,failed}=route||{};
+    if(failed||!Number.isInteger(requested)||requested<1||requested>8||
+      !Number.isInteger(limit)||limit<1||limit>8||!Number.isInteger(spent)||spent<0||spent>limit||
+      !Array.isArray(targets)||targets.length>4||!Number.isInteger(index)||index<0||index>=targets.length||
+      !Array.isArray(receipts)||receipts.length!==index)return null;
+    const remaining=limit-spent;
+    return {spent,remaining,allowed:Math.min(remaining,requested)};
+  }
+  function verifyDueOutcome(source,views,stops,bounds){
+    const {minGoals,minPeriods}=bounds||{};
+    if(!Array.isArray(views)||!views.length||!Array.isArray(stops)||!Number.isSafeInteger(minGoals)||minGoals<0||
+      !Number.isSafeInteger(minPeriods)||minPeriods<0)return null;
+    const eligible=new Map();
+    for(const stop of stops){
+      if(typeof stop?.market!=='string'||!stop.market||typeof stop.frame!=='string'||!stop.frame||
+        !Number.isSafeInteger(stop.matches)||stop.matches<1)return null;
+      const key=JSON.stringify([stop.market,stop.frame]);
+      if(eligible.has(key))return null;
+      eligible.set(key,stop.matches);
+    }
+    let goals=0;
+    for(const view of views){
+      if(typeof view?.market!=='string'||typeof view.frame!=='string')return null;
+      const key=JSON.stringify([view.market,view.frame]);
+      if(!eligible.has(key))return null;
+      goals+=eligible.get(key);
+      eligible.delete(key);
+    }
+    const report=durationCoverage(source,views);
+    if(!report||!Number.isSafeInteger(goals))return null;
+    const shared=report.shared.length,missingGoals=Math.max(0,minGoals-goals),missingPeriods=Math.max(0,minPeriods-shared);
+    return {goals,shared,missingGoals,missingPeriods,met:!missingGoals&&!missingPeriods};
+  }
+  function solveFallbacks(source,views,stops,limit,minGoals,minPeriods,reserve=0,requiredMarkets=[]){
+    let byGoals=null,byPeriods=null;
+    if(!Number.isInteger(limit)||limit<0||limit>8||!Number.isSafeInteger(minGoals)||minGoals<0||
+      !Number.isSafeInteger(minPeriods)||minPeriods<0)return {byGoals,byPeriods};
+    for(let size=2;size<=4;size++){
+      for(const row of dueGroupOptions(source,views,stops,size,limit,reserve,requiredMarkets)){
+        if(row.goals>=minGoals&&(!byGoals||
+          (row.count-byGoals.count||byGoals.cost-row.cost||row.goals-byGoals.goals)>0))byGoals=row;
+        if(row.count>=minPeriods&&(!byPeriods||
+          (row.goals-byPeriods.goals||byPeriods.cost-row.cost||row.count-byPeriods.count)>0))byPeriods=row;
+      }
+    }
+    return {byGoals,byPeriods};
+  }
+  function reserveFrontier(source,views,stops,limit,minGoals,minPeriods){
+    const points=[];
+    for(let reserve=0;reserve<=10;reserve++){
+      const result=solveDueGoal(source,views,stops,limit,minGoals,minPeriods,reserve);
+      if(!result.groups.length)break;
+      const cost=result.minimum;
+      if(points.at(-1)?.cost===cost)points.at(-1).reserve=reserve;
+      else points.push({cost,reserve});
+    }
+    return points;
+  }
+  function maximumDueReserve(source,views,stops,limit,minGoals,minPeriods,ceiling=10,requiredMarkets=[]){
+    if(!Number.isInteger(ceiling)||ceiling<0||ceiling>10)return null;
+    let low=0,high=ceiling,best=null;
+    while(low<=high){
+      const reserve=Math.floor((low+high)/2);
+      const result=solveDueGoal(source,views,stops,limit,minGoals,minPeriods,reserve,requiredMarkets);
+      if(result.groups.length){
+        best={reserve,result};
+        low=reserve+1;
+      }else high=reserve-1;
+    }
+    return best;
+  }
+  function solveDueGoal(source,views,stops,limit,minGoals,minPeriods,reserve=0,requiredMarkets=[]){
+    const groups=[];
+    let minimum=null;
+    if(!Number.isInteger(limit)||limit<0||limit>8)return {groups,minimum};
+    for(let size=2;size<=4;size++){
+      const options=dueGroupOptions(source,views,stops,size,8,reserve,requiredMarkets);
+      const result=constrainedDueGroups(options,minGoals,minPeriods);
+      if(!result)continue;
+      for(const row of result.matches){
+        if(minimum===null||row.cost<minimum)minimum=row.cost;
+        if(row.cost>limit)continue;
+        const first=groups[0];
+        const rank=first?first.cost-row.cost||row.goals-first.goals||row.count-first.count||first.indices.length-size:1;
+        if(rank>0)groups.length=0;
+        if(rank>=0)groups.push(row);
+      }
+    }
+    return {groups,minimum};
+  }
+  function groupRescue(source,views,stops,size,limit,constraints){
+    if(!Number.isInteger(size)||size<2||size>4||!Number.isInteger(limit)||limit<0||limit>8||!constraints)return [];
+    const choices=[];
+    for(const n of [size,...[2,3,4].filter(k=>k!==size)]){
+      const options=dueGroupOptions(source,views,stops,n,8);
+      const result=constrainedDueGroups(options,constraints.minGoals,constraints.minPeriods);
+      if(!result?.matches.length)continue;
+      const minimum=result.matches.reduce((cost,row)=>Math.min(cost,row.cost),8);
+      const extra=Math.max(0,minimum-limit),delta=Math.abs(size-n);
+      if(!extra&&!delta)return [];
+      choices.push({size:n,limit:limit+extra,extra,delta});
+    }
+    return choices.filter(a=>!choices.some(b=>b.extra<=a.extra&&b.delta<=a.delta&&(b.extra<a.extra||b.delta<a.delta)))
+      .sort((a,b)=>a.extra-b.extra||a.delta-b.delta||a.size-b.size);
+  }
+  function constrainedDueGroups(options,minGoals,minPeriods){
+    if(!Array.isArray(options)||!Number.isSafeInteger(minGoals)||minGoals<0||
+      !Number.isSafeInteger(minPeriods)||minPeriods<0)return null;
+    const matches=[];
+    let goalsAtPeriods=0,periodsAtGoals=0;
+    for(const option of options){
+      const {indices,count,goals,cost}=option||{};
+      if(!Array.isArray(indices)||indices.length<2||indices.length>4||new Set(indices).size!==indices.length||
+        !Number.isInteger(count)||count<1||count>11||!Number.isSafeInteger(goals)||goals<1||
+        !Number.isInteger(cost)||cost<0||cost>8)return null;
+      for(const i of indices)if(!Number.isInteger(i)||i<0||i>=10)return null;
+      if(count>=minPeriods)goalsAtPeriods=Math.max(goalsAtPeriods,goals);
+      if(goals>=minGoals)periodsAtGoals=Math.max(periodsAtGoals,count);
+      if(count>=minPeriods&&goals>=minGoals)matches.push(option);
+    }
+    return {matches,goalsAtPeriods,periodsAtGoals};
+  }
+  function groupDrift(previous,current){
+    function members(snapshot){
+      const {views,groups}=snapshot||{};
+      if(!Array.isArray(views)||!Array.isArray(groups))return null;
+      for(const view of views)if(typeof view?.key!=='string'||!view.key)return null;
+      const ids=new Set();
+      for(const group of groups){
+        const {indices,count,cost,goals}=group||{};
+        if(!Array.isArray(indices)||!indices.length||!Number.isSafeInteger(count)||count<1||
+          !Number.isSafeInteger(cost)||cost<0||!Number.isSafeInteger(goals)||goals<1)return null;
+        for(const i of indices)if(!Number.isInteger(i)||i<0||i>=views.length)return null;
+        const id=indices.slice().sort((a,b)=>a-b).join(',');
+        if(ids.has(id)||new Set(indices).size!==indices.length)return null;
+        ids.add(id);
+      }
+      return ids;
+    }
+    const old=members(previous),next=members(current);
+    if(!old||!next||previous.views.length!==current.views.length)return null;
+    const changed=[];
+    previous.views.forEach((view,i)=>{if(view.key!==current.views[i].key)changed.push(i);});
+    let retained=0;
+    for(const id of old)if(next.has(id))retained++;
+    return {changed,retained,previous:old.size,current:next.size,
+      before:previous.groups[0]?.count??0,after:current.groups[0]?.count??0};
+  }
+  function suggestGroupContext(events,source,available,now){
+    if(!Array.isArray(events)||!source?.market||!source.frame||!Number.isInteger(available)||available<2)return null;
+    let best=null,tied=false;
+    for(let size=2;size<=Math.min(4,available);size++)for(let limit=1;limit<=8;limit++){
+      const context=JSON.stringify([source.market,source.frame,size,limit]);
+      const learned=learnedGroupPriority(events,context,now);
+      if(!learned)continue;
+      const rank=best?learned.count-best.count||best.total-learned.total:1;
+      if(rank>0){best={size,limit,...learned};tied=false;}
+      else if(!rank)tied=true;
+    }
+    return tied?null:best;
+  }
+  function matchingSpaceEvents(events,origin,stops,now){
+    if(!Array.isArray(events)||!Number.isFinite(now))return [];
+    return events.filter(event=>{
+      if(!Number.isFinite(event?.at)||event.at>now||now-event.at>=1800000||
+        !Number.isInteger(event.reserve)||event.reserve<0||event.reserve>10||
+        !Number.isInteger(event.limit)||event.limit<1||event.limit>8)return false;
+      const key=spaceContextKey(origin,stops,event.minGoals,event.minPeriods);
+      return !!key&&event.context===key;
+    });
+  }
+  function suggestSpaceGoal(events,origin,stops,now){
+    const contexts=new Map();
+    for(const event of matchingSpaceEvents(events,origin,stops,now)){
+      const key=event.context;
+      if(!contexts.has(key))contexts.set(key,[]);
+      const votes=contexts.get(key);
+      votes.push(event);
+      if(votes.length>5)votes.shift();
+    }
+    let suggestion=null;
+    for(const [context,votes] of contexts){
+      const usual=usualSpaceReserve(votes,context,now);
+      if(!usual)continue;
+      if(suggestion)return null;
+      const {minGoals,minPeriods}=votes[0],{reserve}=usual;
+      const limit=Math.min(...votes.filter(v=>v.reserve===reserve).map(v=>v.limit));
+      suggestion={minGoals,minPeriods,reserve,limit};
+    }
+    return suggestion;
+  }
+  function usualSpaceReserve(events,context,now){
+    if(!Array.isArray(events)||typeof context!=='string'||!context||!Number.isFinite(now))return null;
+    const valid=n=>Number.isInteger(n)&&n>=0&&n<=10;
+    const counts=new Map();
+    let total=0;
+    for(let i=events.length-1;i>=0&&total<5;i--){
+      const event=events[i];
+      if(event?.context!==context||!valid(event.reserve)||!Number.isFinite(event.at)||event.at>now||now-event.at>=1800000)continue;
+      counts.set(event.reserve,(counts.get(event.reserve)||0)+1);
+      total++;
+    }
+    for(const [reserve,count] of counts)if(count>=2&&count*2>total)return {reserve,count,total};
+    return null;
+  }
+  function learnedSpaceChoice(events,context,now,points){
+    if(!Array.isArray(points)||points.length<2)return null;
+    const usual=usualSpaceReserve(events,context,now);
+    if(!usual)return null;
+    let index=-1;
+    for(let i=0;i<points.length;i++){
+      const point=points[i];
+      if(!Number.isInteger(point?.reserve)||point.reserve<0||point.reserve>10||
+        !Number.isInteger(point.cost)||point.cost<0||point.cost>8)return null;
+      if(point.reserve>=usual.reserve&&(index<0||point.cost<points[index].cost))index=i;
+    }
+    return index<0?null:{index,...usual};
+  }
+  function learnedGroupPriority(events,context,now){
+    if(!Array.isArray(events)||typeof context!=='string'||!context||!Number.isFinite(now))return null;
+    const counts=new Map();
+    let total=0;
+    for(let i=events.length-1;i>=0&&total<5;i--){
+      const event=events[i];
+      if(event?.context!==context||!Number.isFinite(event.at)||event.at>now||now-event.at>=1800000||
+        !['goals','coverage','edits'].includes(event.priority))continue;
+      counts.set(event.priority,(counts.get(event.priority)||0)+1);
+      total++;
+    }
+    for(const [priority,count] of counts)if(count>=2&&count*2>total)return {priority,count,total};
+    return null;
+  }
+  function reservedSpaces(views,reserve=0){
+    if(!Array.isArray(views)||!views.length||!Number.isInteger(reserve)||reserve<0||reserve>11)return null;
+    const spaces=[];
+    for(const view of views){
+      const indicators=view?.state?.indicators;
+      if(!Array.isArray(indicators)||indicators.length+reserve>11)return null;
+      spaces.push(11-indicators.length-reserve);
+    }
+    return spaces;
+  }
+  function resolveMarketConflict(request,market,include){
+    if(typeof include!=='boolean'||typeof market!=='string'||!request||Array.isArray(request)||
+      !Array.isArray(request.excluded)||!Array.isArray(request.requiredMarkets))return null;
+    const check=requiredMarketCheck([],request.requiredMarkets,request.excluded);
+    if(!check?.conflicts.includes(market))return null;
+    const next={...request,requiredMarkets:request.requiredMarkets.slice(),excluded:request.excluded.slice()};
+    const field=include?'excluded':'requiredMarkets';
+    next[field]=next[field].filter(id=>id!==market);
+    if(!next[field].length)delete next[field];
+    return next;
+  }
+  function jointReplacementSets(required,missing,choices){
+    if(!Array.isArray(required)||required.length>4||!Array.isArray(missing)||missing.length<2||missing.length>required.length||
+      !Array.isArray(choices)||choices.length<missing.length||choices.length>10)return [];
+    const valid=id=>typeof id==='string'&&Object.hasOwn(D.markets,id);
+    const candidates=Array.from(choices,choice=>choice?.market);
+    for(const ids of [required,missing,candidates]){
+      if(new Set(ids).size!==ids.length)return [];
+      for(const id of ids)if(!valid(id))return [];
+    }
+    if(missing.some(id=>!required.includes(id))||candidates.some(id=>required.includes(id)))return [];
+    const sets=[];
+    function choose(start,selected){
+      if(selected.length===missing.length){sets.push(selected);return;}
+      for(let i=start;i<=candidates.length-missing.length+selected.length;i++)choose(i+1,[...selected,candidates[i]]);
+    }
+    choose(0,[]);
+    return sets;
+  }
+  function replacementBudgetGap(limit,rank){
+    if(!Number.isInteger(limit)||limit<0||limit>=8||typeof rank!=='function')return null;
+    let low=limit+1,high=8,best=null;
+    while(low<=high){
+      const minimum=Math.floor((low+high)/2);
+      const rows=rank(minimum);
+      if(!Array.isArray(rows))return null;
+      if(rows.length){
+        best={limit,minimum,rows};
+        high=minimum-1;
+      }else low=minimum+1;
+    }
+    return best;
+  }
+  function rankJointReplacements(origin,views,stops,request,missing,choices){
+    const {requiredMarkets,minGoals,minPeriods,maximizeReserve}=request;
+    const sets=jointReplacementSets(requiredMarkets,missing,choices);
+    if(!sets.length)return [];
+    const retained=requiredMarkets.filter(m=>!missing.includes(m));
+    const best=new Map(),limit=request.limit??8;
+    const compare=(a,b)=>b.reserve-a.reserve||a.cost-b.cost||b.goals-a.goals||b.count-a.count;
+    // Score each group once per reserve across all compatible sets.
+    for(let reserve=maximizeReserve?11-minPeriods:request.reserve??0;reserve>=0;reserve--){
+      for(let size=requiredMarkets.length;size<=4;size++){
+        for(const row of dueGroupOptions(origin,views,stops,size,limit,reserve,retained)){
+          const {goals,count,cost}=row;
+          if(goals<minGoals||count<minPeriods)continue;
+          const available=new Set(row.indices.map(i=>stops[i].market));
+          for(const markets of sets){
+            if(!markets.every(m=>available.has(m)))continue;
+            const candidate={markets,goals,count,cost,reserve};
+            if(!best.has(markets)||compare(candidate,best.get(markets))<0)best.set(markets,candidate);
+          }
+        }
+      }
+      if(!maximizeReserve||best.size>=4)break;
+    }
+    return [...best.values()].sort(compare).slice(0,4);
+  }
+  function rankReplacements(origin,views,stops,request,market,choices){
+    const {requiredMarkets,excluded=[],minGoals,minPeriods,maximizeReserve=false}=request||{};
+    const limit=request?.limit??8,reserve=request?.reserve??0;
+    const check=requiredMarketCheck(stops,requiredMarkets,excluded);
+    if(!check||check.conflicts.length||!check.missing.includes(market)||!Array.isArray(views)||views.length!==stops.length||
+      !Array.isArray(choices)||choices.length>10||typeof maximizeReserve!=='boolean'||
+      !Number.isInteger(limit)||limit<0||limit>8||!Number.isInteger(reserve)||reserve<0||reserve>10||
+      !Number.isInteger(minGoals)||minGoals<1||minGoals>10||!Number.isInteger(minPeriods)||minPeriods<1||minPeriods>11)return [];
+    const eligible=[],charts=[],seen=new Set();
+    for(let i=0;i<stops.length;i++){
+      const stop=stops[i],view=views[i],key=stop.market+' '+stop.frame;
+      if(view?.market!==stop.market||view.frame!==stop.frame||seen.has(key)||
+        !Number.isInteger(stop.matches)||stop.matches<1||stop.matches>10)return [];
+      seen.add(key);
+      if(!excluded.includes(stop.market)){eligible.push(stop);charts.push(view);}
+    }
+    const ranked=[],blocked=new Set([...requiredMarkets,...excluded]);
+    for(const choice of choices){
+      const id=choice?.market;
+      if(blocked.has(id)||!eligible.some(stop=>stop.market===id))continue;
+      blocked.add(id);
+      const required=requiredMarkets.map(m=>m===market?id:m);
+      const optimum=maximizeReserve?maximumDueReserve(origin,charts,eligible,limit,minGoals,minPeriods,10,required):null;
+      const result=maximizeReserve?optimum?.result:solveDueGoal(origin,charts,eligible,limit,minGoals,minPeriods,reserve,required);
+      const best=result?.groups[0];
+      if(best)ranked.push({market:id,cost:best.cost,reserve:optimum?.reserve??reserve,goals:best.goals,count:best.count});
+    }
+    return ranked.sort((a,b)=>b.reserve-a.reserve||a.cost-b.cost||b.goals-a.goals||b.count-a.count);
+  }
+  function substituteMarkets(origin,stops,request){
+    const {minPeriods,reserve=0,requiredMarkets=[],excluded=[]}=request||{};
+    const valid=market=>typeof market==='string'&&Object.hasOwn(D.markets,market);
+    if(!valid(origin?.market)||!Array.isArray(stops)||stops.length>10||
+      !Number.isInteger(reserve)||reserve<0||reserve>10||!Number.isInteger(minPeriods)||minPeriods<1||minPeriods>11-reserve)return [];
+    for(const ids of [requiredMarkets,excluded]){
+      if(!Array.isArray(ids)||ids.length>4||new Set(ids).size!==ids.length)return [];
+      for(const market of ids)if(!valid(market))return [];
+    }
+    const blocked=new Set([...requiredMarkets,...excluded]),ranked=[];
+    const families={ema:[],sma:[],wma:[],hma:[]};
+    for(const stop of stops){
+      const {market,frame,matches}=stop||{};
+      if(!valid(market)||!intervalOrder.includes(frame)||!Number.isSafeInteger(matches)||matches<1||matches>10)return [];
+      if(blocked.has(market)||(market===origin.market&&frame===origin.frame))continue;
+      const report=durationCoverage(origin,[{frame,families}]);
+      if(!report)return [];
+      const count=Math.min(11-reserve,report.rows[0].missing.length);
+      if(count>=minPeriods)ranked.push({market,frame,count,matches});
+    }
+    ranked.sort((a,b)=>b.count-a.count||b.matches-a.matches||Number(b.frame===origin.frame)-Number(a.frame===origin.frame));
+    return ranked.filter((row,i)=>ranked.findIndex(other=>other.market===row.market)===i);
+  }
+  function requiredMarketCheck(stops,required,excluded=[]){
+    const valid=market=>typeof market==='string'&&Object.hasOwn(D.markets,market);
+    if(!Array.isArray(stops)||stops.length>10||!Array.isArray(required)||!required.length||!Array.isArray(excluded))return null;
+    for(const list of [required,excluded]){
+      if(list.length>4||new Set(list).size!==list.length)return null;
+      for(const market of list)if(!valid(market))return null;
+    }
+    const present=new Set();
+    for(const stop of stops){
+      if(!valid(stop?.market)||!intervalOrder.includes(stop.frame))return null;
+      present.add(stop.market);
+    }
+    return {missing:required.filter(market=>!present.has(market)),conflicts:required.filter(market=>excluded.includes(market))};
+  }
+  function surveyExpansionValid(saved,origin,signature,now){
+    const {at,key,views,indices,total}=saved||{};
+    if(!Number.isFinite(at)||!Number.isFinite(now)||now<at||now-at>=30000||
+      typeof key!=='string'||!key||key!==origin?.key||typeof signature!=='string'||signature!==saved.signature||
+      !Number.isInteger(total)||total<3||total>10||!Array.isArray(views)||views.length<2||views.length>=total||
+      !Array.isArray(indices)||indices.length!==views.length||new Set(indices).size!==indices.length)return false;
+    let stops;
+    try{stops=JSON.parse(signature);}catch{return false;}
+    if(!Array.isArray(stops)||stops.length!==total||JSON.stringify(stops)!==signature)return false;
+    for(const stop of stops)if(typeof stop?.market!=='string'||!stop.market||typeof stop.frame!=='string'||!stop.frame)return false;
+    for(let i=0;i<indices.length;i++){
+      const index=indices[i],view=views[i];
+      if(!Number.isInteger(index)||index<0||index>=total||view?.market!==stops[index].market||view.frame!==stops[index].frame)return false;
+    }
+    return true;
+  }
+  function firstFeasibleGroup(origin,views,stops,request){
+    const {mode,minGoals,minPeriods,reserve=0,requiredMarkets=[],excluded=[]}=request||{};
+    const limit=request?.limit??8;
+    if(mode!=='solveDue'||request.maximizeReserve||request.compareReserve||request.usualReserve||request.replacements||
+      !Array.isArray(views)||views.length<2||!Array.isArray(stops)||stops.length>10||views.length>stops.length||
+      !Number.isInteger(minGoals)||minGoals<1||minGoals>10||!Number.isInteger(minPeriods)||minPeriods<1||minPeriods>11||
+      !Number.isInteger(reserve)||reserve<0||reserve>10||!Number.isInteger(limit)||limit<0||limit>8)return false;
+    const valid=id=>typeof id==='string'&&Object.hasOwn(D.markets,id);
+    if(!valid(origin?.market))return false;
+    for(const list of [requiredMarkets,excluded]){
+      if(!Array.isArray(list)||list.length>4||new Set(list).size!==list.length)return false;
+      for(const id of list)if(!valid(id))return false;
+    }
+    const prefix=stops.slice(0,views.length),seen=new Set([origin.market+' '+origin.frame]);
+    for(let i=0;i<views.length;i++){
+      const stop=prefix[i],view=views[i];
+      if(!valid(stop?.market)||excluded.includes(stop.market)||view?.market!==stop.market||view.frame!==stop.frame||
+        !Number.isInteger(stop.matches)||stop.matches<1||stop.matches>10||!Array.isArray(view.state?.indicators))return false;
+      const key=stop.market+' '+stop.frame;
+      if(seen.has(key))return false;
+      seen.add(key);
+    }
+    if(!durationCoverage(origin,views))return false;
+    return solveDueGoal(origin,views,prefix,limit,minGoals,minPeriods,reserve,requiredMarkets).groups.length>0;
+  }
+  function safeSurveySkip(request,origin,stop,stops){
+    if(!origin?.market||!stop?.market||stop.market===origin.market||!Array.isArray(stops)||stops.length>10||
+      !stops.some(t=>t?.market===stop.market&&t.frame===stop.frame))return null;
+    const skip=skipDueMarket(request,stop.market);
+    if(!skip)return null;
+    const kept=[],seen=new Set();
+    for(const t of stops){
+      if(!Number.isInteger(t?.matches)||t.matches<1||t.matches>10||typeof t.market!=='string'||!Object.hasOwn(D.markets,t.market)||
+        !intervalOrder.includes(t.frame))return null;
+      const key=t.market+' '+t.frame;
+      if(seen.has(key))return null;
+      seen.add(key);
+      if(!skip.excluded.includes(t.market))kept.push(t);
+    }
+    if(kept.length<2||kept.reduce((n,t)=>n+t.matches,0)<skip.minGoals||
+      skip.requiredMarkets?.some(id=>!kept.some(t=>t.market===id)))return null;
+    if(skip.replacements){
+      const {original,missing}=skip.replacements;
+      if(!Array.isArray(original?.requiredMarkets)||original.requiredMarkets.includes(stop.market)||
+        !Array.isArray(missing)||!missing.length||missing.some(id=>!original.requiredMarkets.includes(id)))return null;
+      original.excluded=skip.excluded.slice();
+      skip.replacements.choices=substituteMarkets(origin,kept,original);
+      if(skip.replacements.choices.length<missing.length)return null;
+    }
+    return skip;
+  }
+  function skipDueMarket(request,market){
+    const {mode,indices,minGoals,minPeriods,limit,reserve=0,requiredMarkets=[],excluded=[]}=request||{};
+    if(mode!=='solveDue'||indices!=null||!Number.isInteger(minGoals)||minGoals<1||minGoals>10||
+      !Number.isInteger(minPeriods)||minPeriods<1||minPeriods>11||
+      (limit!=null&&(!Number.isInteger(limit)||limit<1||limit>8))||
+      !Number.isInteger(reserve)||reserve<0||reserve>10)return null;
+    for(const list of [requiredMarkets,excluded]){
+      if(!Array.isArray(list)||list.length>4||new Set(list).size!==list.length)return null;
+      for(const id of list)if(typeof id!=='string'||!Object.hasOwn(D.markets,id))return null;
+    }
+    if(typeof market!=='string'||!Object.hasOwn(D.markets,market)||excluded.length>=4||excluded.includes(market)||
+      requiredMarkets.includes(market)||requiredMarkets.some(id=>excluded.includes(id)))return null;
+    return {...structuredClone(request),excluded:[...excluded,market]};
+  }
+  function goalMarketScope(stops,excluded){
+    const valid=market=>typeof market==='string'&&Object.hasOwn(D.markets,market);
+    if(!Array.isArray(stops)||stops.length>10||!Array.isArray(excluded)||!excluded.length||excluded.length>4)return null;
+    const blocked=new Set(excluded);
+    if(blocked.size!==excluded.length)return null;
+    for(const market of blocked)if(!valid(market))return null;
+    const indices=[];
+    for(let i=0;i<stops.length;i++){
+      const stop=stops[i];
+      if(!valid(stop?.market)||!intervalOrder.includes(stop.frame))return null;
+      if(!blocked.has(stop.market))indices.push(i);
+    }
+    return {indices,skipped:stops.length-indices.length};
+  }
+  function dueGroupOptions(source,views,stops,size,limit,reserve=0,requiredMarkets=[]){
+    if(!Array.isArray(views)||views.length>10||!Array.isArray(stops)||views.length!==stops.length||
+      !Number.isInteger(size)||size<2||size>4||size>views.length||!Number.isInteger(limit)||limit<0)return [];
+    const options=[];
+    function search(start,indices,goals){
+      if(indices.length<size){
+        for(let i=start;i<=views.length-size+indices.length;i++){
+          const matches=stops[i]?.matches;
+          if(Number.isSafeInteger(matches)&&matches>0)search(i+1,[...indices,i],goals+matches);
+        }
+        return;
+      }
+      if(!requiredMarkets.every(m=>indices.some(i=>stops[i].market===m)))return;
+      const selected=indices.map(i=>views[i]),report=durationCoverage(source,selected);
+      if(!report)return;
+      const spaces=reservedSpaces(selected,reserve);
+      if(!spaces)return;
+      const costs=[0];
+      sharedStudyPlan(report,spaces,limit,costs);
+      for(let added=costs.length-1;added>=0;added--){
+        const count=report.shared.length+added;
+        if(count)options.push({indices,count,goals,cost:costs[added]});
+      }
+    }
+    search(0,[],0);
+    return options;
+  }
+  function rankDueGroups(options,priority='coverage'){
+    if(!Array.isArray(options)||!['coverage','goals','edits'].includes(priority))return [];
+    const best=[];
+    for(const option of options){
+      const first=best[0];
+      if(!first){best.push(option);continue;}
+      const count=option.count-first.count,goals=option.goals-first.goals,edits=first.cost-option.cost;
+      const rank=priority==='goals'?goals||count||edits:priority==='edits'?edits||count||goals:count||goals||edits;
+      if(rank>0)best.length=0;
+      if(rank>=0)best.push(option);
+    }
+    return best;
+  }
+  function bestDueGroups(source,views,stops,size,limit){
+    return rankDueGroups(dueGroupOptions(source,views,stops,size,limit),'coverage');
+  }
+  function dueScope(stops,size){
+    if(!Array.isArray(stops)||!Number.isInteger(size)||size<1||size>4||size>stops.length)return null;
+    const ranked=Array.from(stops.keys());
+    if(ranked.some(i=>!Number.isSafeInteger(stops[i]?.matches)||stops[i].matches<1))return null;
+    ranked.sort((i,j)=>stops[j].matches-stops[i].matches);
+    const cutoff=stops[ranked[size-1]].matches;
+    if(size===ranked.length||stops[ranked[size]].matches!==cutoff)return {fixed:ranked.slice(0,size),tied:[],needed:0};
+    const fixed=ranked.filter(i=>stops[i].matches>cutoff);
+    return {fixed,tied:ranked.filter(i=>stops[i].matches===cutoff),needed:size-fixed.length};
+  }
+  function dueDialoguePlan(stops,source,slots){
+    if(!Array.isArray(stops)||!stops.length||stops.length>4)return {need:'targets'};
+    const mixed=stops.some(stop=>stop.frame!==source.frame);
+    const {basis,limit}=slots||{};
+    if(mixed&&basis==='period')return {need:'interval'};
+    if(!Number.isInteger(limit)||limit<1||limit>8)return {need:'budget'};
+    return {mode:mixed||basis==='duration'?'duration':'shared',limit};
+  }
+  function dueResumeState(ticket,view,signature,now){
+    const {at,last,target}=ticket||{};
+    if(!Number.isFinite(at)||!Number.isFinite(now)||now<at||now-at>=30000||ticket.signature!==signature)return 'expired';
+    if(!view?.panel||view.panel!==last?.panel||!target?.market||!target.frame)return 'blocked';
+    if(last.key&&last.key===view.key)return 'retry';
+    return view.market===target.market&&view.frame===target.frame?'arrived':'blocked';
+  }
+  function pairedDurationFit(reference,views,limit){
+    if(!Array.isArray(views)||!views.length||!Number.isInteger(limit)||limit<0)return null;
+    const types=['ema','sma','wma','hma'];
+    const valid=chart=>types.every(t=>Array.isArray(chart?.families?.[t])&&
+      chart.families[t].every(n=>Number.isInteger(n)&&n>=2&&n<=500));
+    if(!valid(reference)||types.reduce((sum,t)=>sum+reference.families[t].length,0)!==2||
+      views.some(v=>!valid(v)||!Array.isArray(v.state?.indicators)))return null;
+    const families={};
+    for(const t of types){
+      const periods=reference.families[t];
+      if(new Set(periods).size!==periods.length)return null;
+      families[t]=periods.slice().sort((a,b)=>a-b);
+    }
+    const source={frame:reference.frame,families};
+    const price=points=>{
+      const tolerance=points/100,rows=[];
+      let cost=0;
+      for(const view of views){
+        const steps=transferTargets(source,view,tolerance);
+        if(!steps)return null;
+        const additions=steps.filter(step=>!step.existing).length;
+        cost+=additions;
+        if(cost>limit||view.state.indicators.length+additions>11)return null;
+        rows.push({market:view.market,frame:view.frame,steps});
+      }
+      return {tolerance,cost,rows};
+    };
+    const exact=price(0);
+    if(exact)return exact;
+    let low=1,high=2500,best=price(high);
+    if(!best)return null;
+    while(low<high){
+      const mid=Math.floor((low+high)/2),plan=price(mid);
+      if(plan){high=mid;best=plan;}
+      else low=mid+1;
+    }
+    return best;
+  }
+  function nearestDuration(source,views,label){
+    const minutes={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440,'1w':10080};
+    const match=typeof label==='string'&&/^(EMA|SMA|WMA|HMA) ([1-9]\d{0,2})$/.exec(label);
+    if(!match||!Array.isArray(views)||!views.length||!Object.hasOwn(minutes,source?.frame))return null;
+    const t=match[1].toLowerCase(),n=Number(match[2]);
+    if(n<2||n>500||!Array.isArray(source.families?.[t])||!source.families[t].includes(n))return null;
+    const duration=n*minutes[source.frame],options=[];
+    let worst=0;
+    for(const view of views){
+      const frame=view?.frame,studies=view?.families?.[t],indicators=view?.state?.indicators;
+      if(!Object.hasOwn(minutes,frame)||!Array.isArray(studies)||!Array.isArray(indicators)||indicators.length>11)return null;
+      const candidates=[];
+      for(let period=2;period<=500;period++){
+        const gap=Math.abs(period*minutes[frame]-duration);
+        if(gap*4>duration)continue;
+        const existing=studies.includes(period);
+        if(existing||indicators.length<11)candidates.push({period,existing,gap});
+      }
+      if(!candidates.length)return null;
+      worst=Math.max(worst,Math.min(...candidates.map(c=>c.gap)));
+      options.push(candidates);
+    }
+    // Round up once, then allow reuse within that same displayed tolerance.
+    const points=Math.ceil(worst*10000/duration);
+    const rows=options.map((candidates,i)=>{
+      const {market,frame}=views[i];
+      const {period,existing}=candidates.filter(c=>c.gap*10000<=points*duration)
+        .sort((a,b)=>Number(b.existing)-Number(a.existing)||a.gap-b.gap||a.period-b.period)[0];
+      return {market,frame,period,existing};
+    });
+    return {tolerance:points/100,rows};
+  }
+  function requiredDurationPlans(report,spaces,limit,label){
+    if(!Array.isArray(report?.rows)||!Array.isArray(spaces)||spaces.length!==report.rows.length||
+      !Number.isInteger(limit)||limit<1||report.excluded?.includes(label))return [];
+    if(report.shared?.includes(label))return sharedStudyPlan(report,spaces,limit);
+    const order=new Set(),rows=[],left=[];
+    let required=0;
+    for(let i=0;i<spaces.length;i++){
+      const missing=report.rows[i]?.missing;
+      if(!Array.isArray(missing)||!Number.isInteger(spaces[i]))return [];
+      for(const item of missing){
+        const match=typeof item==='string'&&/^(?:EMA|SMA|WMA|HMA) ([1-9]\d{0,2})$/.exec(item);
+        if(!match||Number(match[1])<2||Number(match[1])>500)return [];
+        order.add(item);
+      }
+      const reserve=Number(missing.includes(label));
+      if(spaces[i]<reserve)return [];
+      required+=reserve;
+      left.push(spaces[i]-reserve);
+      rows.push({missing:missing.filter(item=>item!==label)});
+    }
+    if(!required||required>limit||order.size>11)return [];
+    const plans=sharedStudyPlan({rows},left,limit-required);
+    if(!plans.length)return [{labels:[label],cost:required}];
+    return plans.map(plan=>({labels:[...order].filter(item=>item===label||plan.labels.includes(item)),cost:required+plan.cost}));
+  }
+  function goalRepairOptions(report,spaces,missingPeriods){
+    if(!Number.isInteger(missingPeriods)||missingPeriods<1||missingPeriods>8||
+      !Array.isArray(spaces)||!spaces.length||spaces.length>4||spaces.some(n=>!Number.isInteger(n)||n<0||n>11)||
+      !Array.isArray(report?.rows)||report.rows.length!==spaces.length)return null;
+    for(let limit=missingPeriods;limit<=8;limit++){
+      const plans=sharedStudyPlan(report,spaces,limit);
+      if(plans.length&&plans[0].labels.length>=missingPeriods)return {cost:plans[0].cost,choices:plans.length,plans};
+    }
+    return null;
+  }
+  function durationBudgets(report,spaces){
+    const points=[];
+    let previous=0;
+    for(let limit=1;limit<=8;limit++){
+      const plans=sharedStudyPlan(report,spaces,limit);
+      const count=plans[0]?.labels.length||0;
+      if(count<=previous)continue;
+      points.push({limit,cost:plans[0].cost,count,choices:plans.length});
+      previous=count;
+    }
+    return points;
+  }
+  function durationCoverage(source,views){
+    const minutes={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440,'1w':10080};
+    const types=['ema','sma','wma','hma'];
+    const valid=chart=>typeof chart?.frame==='string'&&Object.hasOwn(minutes,chart.frame)&&
+      types.every(t=>Array.isArray(chart.families?.[t])&&chart.families[t].every(n=>Number.isInteger(n)&&n>=2&&n<=500));
+    if(!valid(source)||!Array.isArray(views)||!views.length||!views.every(valid))return null;
+    const rows=views.map(()=>({missing:[]})),shared=[],excluded=[];
+    let total=0;
+    for(const t of types)for(const n of new Set(source.families[t])){
+      total++;
+      const label=t.toUpperCase()+' '+n,duration=n*minutes[source.frame];
+      const targets=views.map(view=>duration/minutes[view.frame]);
+      if(targets.some(period=>!Number.isInteger(period)||period<2||period>500)){
+        excluded.push(label);
+        continue;
+      }
+      let common=true;
+      targets.forEach((period,i)=>{
+        if(views[i].families[t].includes(period))return;
+        common=false;
+        rows[i].missing.push(label);
+      });
+      if(common)shared.push(label);
+    }
+    return {rows,shared,excluded,total};
+  }
+  function sharedStudyPlan(report,spaces,limit,minimumCosts=null){
+    if(!Array.isArray(report?.rows)||!Array.isArray(spaces)||report.rows.length!==spaces.length||
+      !Number.isInteger(limit)||limit<1)return [];
+    const needs=new Map();
+    for(let i=0;i<spaces.length;i++){
+      const row=report.rows[i];
+      if(!Number.isInteger(spaces[i])||spaces[i]<0||!Array.isArray(row?.missing))return [];
+      for(const label of new Set(row.missing)){
+        const match=typeof label==='string'&&/^(?:EMA|SMA|WMA|HMA) ([1-9]\d{0,2})$/.exec(label);
+        if(!match||Number(match[1])<2||Number(match[1])>500)return [];
+        if(!needs.has(label))needs.set(label,[]);
+        if(needs.size>11)return [];
+        needs.get(label).push(i);
+      }
+    }
+    const entries=[...needs],best=[],left=spaces.slice();
+    function search(start,labels,cost){
+      if(labels.length){
+        if(minimumCosts)minimumCosts[labels.length]=Math.min(minimumCosts[labels.length]??Infinity,cost);
+        const first=best[0];
+        const rank=first?labels.length-first.labels.length||first.cost-cost:1;
+        if(rank>0)best.length=0;
+        if(rank>=0)best.push({labels,cost});
+      }
+      for(let i=start;i<entries.length;i++){
+        const [label,charts]=entries[i];
+        if(cost+charts.length>limit||charts.some(j=>left[j]===0))continue;
+        for(const j of charts)left[j]--;
+        search(i+1,[...labels,label],cost+charts.length);
+        for(const j of charts)left[j]++;
+      }
+    }
+    search(0,[],0);
+    return best;
+  }
+  function chartStudyCoverage(source,views){
+    if(!Array.isArray(views)||!views.length)return null;
+    const labels=chart=>{
+      if(typeof chart?.market!=='string'||!Object.hasOwn(D.markets,chart.market)||
+        !intervalOrder.includes(chart.frame)||!chart.families||typeof chart.families!=='object'||Array.isArray(chart.families))return null;
+      const result=new Set();
+      for(const t of ['ema','sma','wma','hma']){
+        const values=chart.families[t];
+        if(!Array.isArray(values))return null;
+        for(const n of values){
+          if(!Number.isInteger(n)||n<2||n>500)return null;
+          result.add(t.toUpperCase()+' '+n);
+        }
+      }
+      return result;
+    };
+    const base=labels(source);
+    if(!base?.size)return null;
+    let shared=[...base];
+    const rows=[];
+    for(const view of views){
+      const current=labels(view);
+      if(!current)return null;
+      shared=shared.filter(label=>current.has(label));
+      rows.push({market:view.market,frame:view.frame,missing:[...base].filter(label=>!current.has(label)),
+        extra:[...current].filter(label=>!base.has(label))});
+    }
+    return {total:base.size,shared,rows};
+  }
+  function goalFailureState(origin,target,after){
+    if(!origin||!target||!after)return 'unavailable';
+    if(after.panel!==origin.panel)return 'panel';
+    if(after.market===target.market&&after.frame===target.frame)return 'arrived';
+    if(after.key===origin.key)return 'unchanged';
+    if(after.market===origin.market&&after.frame===origin.frame)return 'edited';
+    return after.market===target.market?'interval':'diverted';
+  }
+  function goalPreferences(rows,today){
+    if(!Array.isArray(rows)||!Number.isInteger(today))return [];
+    const valid=(market,frame)=>typeof market==='string'&&Object.hasOwn(D.markets,market)&&
+      typeof frame==='string'&&Object.hasOwn(TF_NAME,frame);
+    const seen=new Set(),result=[];
+    for(let i=rows.length-1;i>=0&&result.length<10;i--){
+      const {market,frame,target,interval,day}=rows[i]||{};
+      if(!valid(market,frame)||!valid(target,interval)||(market===target&&frame===interval)||
+        !Number.isInteger(day)||day>today||today-day>=30)continue;
+      const key=market+' '+frame;
+      if(seen.has(key))continue;
+      seen.add(key);
+      result.push({market,frame,target,interval,day});
+    }
+    return result.reverse();
+  }
+  function goalHabit(stops,source,charts,today){
+    if(!Array.isArray(stops)||stops.length<2||!Array.isArray(charts)||!Number.isInteger(today))return null;
+    const key=x=>typeof x?.market==='string'&&typeof x.frame==='string'?x.market+':'+x.frame:null;
+    const origin=key(source),candidates=stops.map(key);
+    if(!origin||candidates.includes(null)||new Set(candidates).size!==stops.length||
+      stops.some(s=>s.matches!==stops[0].matches||s.urgent!==stops[0].urgent))return null;
+    const days=new Map();
+    for(const chart of charts){
+      const id=key(chart);
+      if(!id||!Number.isInteger(chart.day)||chart.day>=today||chart.day<today-28)continue;
+      if(!days.has(chart.day))days.set(chart.day,new Set());
+      days.get(chart.day).add(id);
+    }
+    const counts=stops.map(()=>0);
+    let total=0;
+    for(const visits of days.values()){
+      const order=[...visits],i=order.indexOf(origin);
+      if(i<0||i+1>=order.length)continue;
+      total++;
+      const next=candidates.indexOf(order[i+1]);
+      if(next>=0)counts[next]++;
+    }
+    const index=counts.findIndex(count=>count>=3&&count>total/2);
+    return index<0?null:{index,days:counts[index],total};
+  }
+  function nextGoalStops(goals,source,todayVisits){
+    if(!Array.isArray(goals)||!Array.isArray(todayVisits))return [];
+    const actionable=goals.filter(g=>g?.readiness?.state==='ready'&&g.readiness.urgent===true)
+      .map(({market,frame})=>({market,frame,urgent:true}));
+    const stops=goalDestinations(actionable,source,true).filter(stop=>
+      !todayVisits.some(visit=>visit?.market===stop.market&&visit.frame===stop.frame));
+    return stops.filter(stop=>stop.matches===stops[0].matches);
+  }
+  function goalReadiness(g,today){
+    const valid=step=>typeof step?.text==='string'&&step.text.length<=160&&step.text.trim()&&!/[\x00-\x1f]/.test(step.text);
+    const items=Array.isArray(g?.milestones)?g.milestones.filter(valid).slice(0,15):[];
+    const open=items.filter(step=>!Number.isInteger(step.completed));
+    const ready=open.filter(step=>!step.block);
+    const state=items.length&&!open.length?'finished':open.length&&!ready.length?'blocked':'ready';
+    const due=item=>Number.isInteger(today)&&Number.isInteger(item?.due)&&item.due<=today;
+    const stepDue=ready.some(due);
+    return {state,urgent:state==='ready'&&(stepDue||due(g)),stepDue};
+  }
+  function goalDestinations(goals,source,dueOnly){
+    if(!Array.isArray(goals))return [];
+    const stops=new Map();
+    for(const goal of goals){
+      const {market,frame,urgent}=goal||{};
+      if(typeof market!=='string'||!Object.hasOwn(D.markets,market)||!intervalOrder.includes(frame)||
+        typeof urgent!=='boolean'||(dueOnly&&!urgent)||(source?.market===market&&source.frame===frame))continue;
+      const key=market+' '+frame;
+      if(!stops.has(key))stops.set(key,{market,frame,matches:0,urgent:0});
+      const item=stops.get(key);
+      item.matches++;
+      if(urgent)item.urgent++;
+    }
+    return [...stops.values()].sort((a,b)=>b.urgent-a.urgent||b.matches-a.matches);
+  }
+  function goalRoutineChoices(rows,goals){
+    if(!Array.isArray(rows)||!Array.isArray(goals))return [];
+    const choices=[];
+    for(const row of rows){
+      if(!row?.plan||!Array.isArray(row.adapted?.targets)||row.plan.cost>row.adapted.limit)continue;
+      let matches=0,urgent=0;
+      for(const goal of goals){
+        if(!goal||!row.adapted.targets.some(t=>t.market===goal.market&&t.frame===goal.frame))continue;
+        matches++;
+        if(goal.urgent===true)urgent++;
+      }
+      if(matches)choices.push({...row,matches,urgent});
+    }
+    return choices.sort((a,b)=>b.urgent-a.urgent||b.matches-a.matches||
+      a.plan.tolerance-b.plan.tolerance||a.plan.cost-b.plan.cost);
+  }
+  function routineCosts(reference,ranked,views){
+    const charts=new Map();
+    for(const view of views){
+      const key=view.market+' '+view.frame;
+      charts.set(key,charts.has(key)?null:view);
+    }
+    const priced=ranked.map(item=>{
+      const {targets,tolerance,limit}=item.adapted;
+      const ordered=targets.map(t=>charts.get(t.market+' '+t.frame));
+      const plans=ordered.every(Boolean)?routeFrontier(reference,ordered,tolerance):[];
+      const plan=plans.find(p=>p.cost<=limit)??null;
+      return {...item,plan,minimum:plans.at(-1)?.cost??null};
+    });
+    return priced.sort((a,b)=>{
+      if(!a.plan||!b.plan)return Number(!!b.plan)-Number(!!a.plan);
+      return a.plan.tolerance-b.plan.tolerance||a.plan.cost-b.plan.cost;
+    });
+  }
+  function rankRoutines(slots,view,now){
+    const types=['ema','sma','wma','hma'];
+    if(!Number.isFinite(now)||typeof slots?.entries!=='function'||
+      !types.every(t=>Array.isArray(view?.families?.[t]))||!types.some(t=>view.families[t].length))return [];
+    const recent=at=>Number.isFinite(at)&&at<=now&&now-at<1800000;
+    const ranked=[];
+    for(const [slot,entry] of slots.entries()){
+      if(!Number.isInteger(slot)||slot<1||!recent(entry?.at))continue;
+      const adapted=adaptPattern(entry.pattern,view);
+      if(!adapted||referenceFeasibility(view,adapted.targets,adapted.tolerance).blocked.length)continue;
+      const source=entry.pattern.source;
+      const affinity=Number(source.market===view.market)+Number(source.frame===view.frame);
+      const uses=Array.isArray(entry.uses)?entry.uses.filter(use=>recent(use?.at)&&
+        use.market===view.market&&use.frame===view.frame).length:0;
+      ranked.push({slot,adapted,uses,affinity});
+    }
+    return ranked.sort((a,b)=>b.uses-a.uses||b.affinity-a.affinity||a.slot-b.slot);
+  }
+  function adaptPattern(pattern,view){
+    const {source,targets,limit,tolerance}=pattern||{};
+    if(!routeLessonKey(source,targets)||!Number.isInteger(limit)||limit<0||limit>8||
+      !Number.isFinite(tolerance)||tolerance<0||tolerance>25||
+      typeof view?.market!=='string'||!Object.hasOwn(D.markets,view.market)||!intervalOrder.includes(view.frame))return null;
+    const minutes={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440,'1w':10080};
+    const adapted=[];
+    for(const target of targets){
+      const market=target.market===source.market?view.market:target.market===view.market?source.market:target.market;
+      // Compare integer products so fractional ratios never round to a nearby frame.
+      const frame=intervalOrder.find(tf=>minutes[tf]*minutes[source.frame]===minutes[target.frame]*minutes[view.frame]);
+      if(!frame||(market===view.market&&frame===view.frame))return null;
+      adapted.push({market,frame});
+    }
+    return {targets:adapted,limit,tolerance};
+  }
+  function suggestFrames(reference,targets,mode){
+    if(!['faster','slower','closest'].includes(mode)||!Array.isArray(targets)||!targets.length||targets.length>4||
+      typeof reference?.market!=='string'||!Object.hasOwn(D.markets,reference.market)||
+      typeof reference.frame!=='string'||!Object.hasOwn(TF_NAME,reference.frame))return null;
+    const families={ema:[],sma:[],wma:[],hma:[]};
+    if(!Object.keys(families).every(t=>Array.isArray(reference.families?.[t])))return null;
+    const minutes={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440,'1w':10080};
+    const start=minutes[reference.frame],used=new Set([reference.market+' '+reference.frame]);
+    const result=[];
+    // Reserve explicit choices first, even when they follow an unresolved chart.
+    for(const target of targets){
+      const {market,frame}=target||{};
+      if(typeof market!=='string'||!Object.hasOwn(D.markets,market)||
+        (frame!==null&&(typeof frame!=='string'||!Object.hasOwn(TF_NAME,frame))))return null;
+      const id=market+' '+frame;
+      if(used.has(id))return null;
+      used.add(id);
+      result.push({market,frame});
+    }
+    const distance=tf=>Math.max(minutes[tf]/start,start/minutes[tf]);
+    const candidates=intervalOrder.filter(tf=>mode==='closest'||(mode==='faster'?minutes[tf]<start:minutes[tf]>start))
+      .sort((a,b)=>distance(a)-distance(b));
+    const fits=new Map();
+    for(const target of result){
+      if(target.frame!==null)continue;
+      const choice=candidates.find(tf=>{
+        if(used.has(target.market+' '+tf))return false;
+        if(!fits.has(tf))fits.set(tf,!!transferTargets(reference,{frame:tf,families},0));
+        return fits.get(tf);
+      });
+      if(!choice)return null;
+      target.frame=choice;
+      used.add(target.market+' '+choice);
+    }
+    return result;
+  }
+  function contextualGoal(text){
+    if(typeof text!=='string')return null;
+    const compound=/^(match these studies on .+?)(?:,? and |, )(maximize exact coverage.*)$/i.exec(text.trim());
+    if(compound){
+      const balance=balanceIntent(compound[2]),goal=contextualTargets(compound[1]);
+      return balance&&goal?{...goal,balance}:null;
+    }
+    const directive=/^(match these studies on .+?) using (faster|slower|closest) intervals( with up to \d+ additions?)?[.!?]?$/i.exec(text.trim());
+    if(!directive)return contextualTargets(text);
+    const goal=contextualTargets(directive[1]+(directive[3]||''));
+    return goal&&goal.targets.some(t=>!t.frame)?{...goal,direction:directive[2].toLowerCase()}:null;
+  }
+  function contextualTargets(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const match=/^match these studies on (.+?)(?: with up to (\d+) additions?)?$/.exec(q);
+    if(!match)return null;
+    const limit=Number(match[2]??8);
+    const pairs=digits(match[1]).split(/ *, *(?:and )?| and | & /);
+    if(!Number.isSafeInteger(limit)||pairs.length>4)return null;
+    const targets=[];
+    for(const pair of pairs){
+      const target=chartTarget(pair.replace(' at ',' on '));
+      if(!target?.market||targets.some(x=>x.market===target.market&&x.frame===target.frame))return null;
+      targets.push(target);
+    }
+    return {targets,limit};
+  }
+  function routeSubsets(reference,views,tolerance,limit,required=null){
+    if(!Array.isArray(views)||views.length<1||views.length>4||!Number.isInteger(limit)||limit<0||limit>8||
+      (required!==null&&(!Number.isInteger(required)||required<0||required>=views.length)))return [];
+    const choices=[];
+    for(let mask=1;mask<(1<<views.length);mask++){
+      if(required!==null&&!(mask&(1<<required)))continue;
+      const indices=[];
+      for(let i=0;i<views.length;i++)if(mask&(1<<i))indices.push(i);
+      const plans=routeFrontier(reference,indices.map(i=>views[i]),tolerance);
+      const plan=plans.find(p=>p.cost<=limit);
+      if(plan)choices.push({indices,plan});
+    }
+    return choices.sort((a,b)=>b.indices.length-a.indices.length||a.plan.tolerance-b.plan.tolerance||
+      a.plan.cost-b.plan.cost||a.indices.join('').localeCompare(b.indices.join('')));
+  }
+  function routeLessonKey(reference,targets){
+    if(!Array.isArray(targets)||targets.length<1||targets.length>4)return null;
+    const pair=chart=>{
+      const {market,frame}=chart||{};
+      return typeof market==='string'&&Object.hasOwn(D.markets,market)&&
+        typeof frame==='string'&&Object.hasOwn(TF_NAME,frame)?{market,frame}:null;
+    };
+    const source=pair(reference),stops=[];
+    if(!source)return null;
+    for(const target of targets){
+      const stop=pair(target);
+      if(!stop||stops.some(x=>x.market===stop.market&&x.frame===stop.frame))return null;
+      stops.push(stop);
+    }
+    return JSON.stringify({source,targets:stops});
+  }
+  function routePattern(route){
+    const {reference,targets,receipts,limit,tolerance,index,spent}=route||{};
+    const validTarget=x=>typeof x?.market==='string'&&Object.hasOwn(D.markets,x.market)&&
+      typeof x.frame==='string'&&Object.hasOwn(TF_NAME,x.frame);
+    if(!validTarget(reference)||!Array.isArray(targets)||!Array.isArray(receipts)||
+      !targets.length||targets.length>4||index!==targets.length||receipts.length!==index||
+      !Number.isInteger(limit)||limit<0||limit>8||!Number.isInteger(spent)||spent<0||spent>limit||
+      !Number.isFinite(tolerance)||tolerance<0||tolerance>25)return null;
+    const source={market:reference.market,frame:reference.frame},stops=[];
+    let total=0;
+    for(let i=0;i<index;i++){
+      const target=targets[i],r=receipts[i];
+      if(!validTarget(target)||r?.market!==target.market||r.frame!==target.frame||
+        stops.some(x=>x.market===target.market&&x.frame===target.frame)||
+        !Number.isFinite(r.tolerance)||r.tolerance<tolerance||r.tolerance>25||
+        !Number.isInteger(r.added)||r.added<0||!Number.isInteger(r.kept)||r.kept<0||
+        r.added+r.kept<1||r.added+r.kept>11)return null;
+      total+=r.added;
+      stops.push({market:target.market,frame:target.frame});
+    }
+    if(total!==spent)return null;
+    const template={source,targets:stops,limit,tolerance};
+    return {...template,key:JSON.stringify(template)};
+  }
+  function routeAuditStop(reference,view,tolerance){
+    const indicators=view?.state?.indicators;
+    const steps=Array.isArray(indicators)&&reference?.families&&view.families&&transferTargets(reference,view,tolerance);
+    if(!steps)return {matched:false,list:[],kept:0,blocked:true};
+    const list=steps.filter(step=>!step.existing).map(({t,n})=>({t,n}));
+    const blocked=indicators.length+list.length>11;
+    return {matched:!blocked&&!list.length,list,kept:steps.length-list.length,blocked};
+  }
+  function compileRouteSteps(route){
+    const {index,targets,reference,limit,spent,survey}=route||{};
+    const {selected,views}=survey||{};
+    if(!Array.isArray(targets)||targets.length>4||!Number.isInteger(index)||index<0||index>=targets.length||
+      !Array.isArray(views)||!Array.isArray(selected?.counts)||selected.counts.length!==targets.length-index||
+      !Number.isInteger(limit)||limit>8||!Number.isInteger(spent)||spent<0||spent>limit||
+      !Number.isInteger(selected.cost)||selected.cost<0||selected.cost>limit-spent||
+      (survey.index!=null&&survey.index!==index)||(survey.spent!=null&&survey.spent!==spent))return null;
+    const types=['ema','sma','wma','hma'];
+    if(!types.every(t=>Array.isArray(reference?.families?.[t])))return null;
+    const result=[],seen=new Set();
+    let cost=0;
+    for(let i=index;i<targets.length;i++){
+      const view=views[i],{market,frame}=targets[i]||{},indicators=view?.state?.indicators;
+      if(!view||!Array.isArray(indicators)||view.market!==market||view.frame!==frame||
+        typeof view.panel!=='string'||seen.has(market+' '+frame))return null;
+      seen.add(market+' '+frame);
+      const state={ready:true,market,frame,indicators};
+      const before=bridgeSnapshot(state);
+      if(!before||before.market!==market||before.frame!==frame||view.key!==view.panel+before.fingerprint||
+        !types.every(t=>Array.isArray(view.families?.[t])&&before.families[t].join()===view.families[t].join()))return null;
+      const steps=transferTargets(reference,before,selected.tolerance);
+      if(!steps)return null;
+      const list=steps.filter(step=>!step.existing).map(({t,n})=>({t,n}));
+      if(list.length!==selected.counts[i-index])return null;
+      const expected=bridgeSnapshot({...state,indicators:[...indicators,...list.map(s=>s.t+' '+s.n)]});
+      if(!expected)return null;
+      cost+=list.length;
+      result.push({market,frame,before:view.key,after:view.panel+expected.fingerprint,list,kept:steps.length-list.length});
+    }
+    return cost===selected.cost?result:null;
+  }
+  function routeFrontier(reference,views,tolerance){
+    if(!views.length||!Number.isFinite(tolerance)||tolerance<0||tolerance>25)return [];
+    const evaluate=percent=>{
+      const counts=[];
+      let cost=0;
+      for(const view of views){
+        const steps=transferTargets(reference,view,percent);
+        if(!steps)return null;
+        const count=steps.reduce((n,step)=>n+Number(!step.existing),0);
+        cost+=count;
+        if(cost>8||view.state.indicators.length+count>11)return null;
+        counts.push(count);
+      }
+      return {tolerance:percent,cost,counts};
+    };
+    const initial=evaluate(tolerance),plans=initial?[initial]:[];
+    if(initial?.cost===0||tolerance===25)return plans;
+    const cheapest=evaluate(25);
+    if(!cheapest)return [];
+    // Increasing tolerance can only reduce the minimum edits at each stop.
+    // Find each cost drop, skipping budgets crossed at the same threshold.
+    let prior=initial?.cost??9,low=Math.floor(tolerance*100)+1;
+    while(prior>cheapest.cost){
+      let high=2500,next=cheapest;
+      while(low<high){
+        const mid=Math.floor((low+high)/2),candidate=evaluate(mid/100);
+        if(candidate&&candidate.cost<prior){high=mid;next=candidate;}
+        else low=mid+1;
+      }
+      plans.push(next);
+      prior=next.cost;
+      low=high+1;
+    }
+    return plans;
+  }
+  function referenceFeasibility(reference,targets,tolerance){
+    const blocked=[],families={ema:[],sma:[],wma:[],hma:[]};
+    const frames=new Map();
+    targets.forEach(({market,frame},index)=>{
+      if(!frames.has(frame)){
+        const view={market,frame,families};
+        frames.set(frame,transferTargets(reference,view,tolerance)?null:view);
+      }
+      if(frames.get(frame))blocked.push(index);
+    });
+    if(!blocked.length)return {blocked,minimum:tolerance};
+    const failures=[...frames.values()].filter(Boolean);
+    const fits=points=>failures.every(view=>transferTargets(reference,view,points/100));
+    if(!fits(2500))return {blocked,minimum:null};
+    // Relaxing tolerance preserves feasible assignments. Search in hundredths of a percent.
+    let low=0,high=2500;
+    while(low<high){
+      const mid=Math.floor((low+high)/2);
+      if(fits(mid))high=mid;
+      else low=mid+1;
+    }
+    return {blocked,minimum:low/100};
+  }
+  function transferTargets(source,view,tolerance){
+    const minutes={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440,'1w':10080};
+    const start=minutes[source?.frame],target=minutes[view?.frame];
+    if(!Number.isFinite(start)||!Number.isFinite(target)||!Number.isFinite(tolerance)||tolerance<0||tolerance>25)return null;
+    const result=[];
+    for(const t of ['ema','sma','wma','hma']){
+      const periods=source.families[t],present=new Set(view.families[t]);
+      if(!periods.length)continue;
+      // Prefix n holds the best assignment ending at or below n. Extending
+      // prefix n-1 keeps targets strictly increasing without a greedy choice.
+      let prefix=Array(501).fill({adds:0,cost:0});
+      for(const from of periods){
+        const next=[],duration=from*start;
+        let best=null;
+        for(let n=2;n<=500;n++){
+          const prev=prefix[n-1],error=100*Math.abs(n*target-duration)/duration;
+          if(prev&&error<=tolerance){
+            const existing=present.has(n),adds=prev.adds+Number(!existing),cost=prev.cost+error;
+            if(!best||adds<best.adds||(adds===best.adds&&cost<best.cost))
+              best={adds,cost,prev,step:{t,n,from,existing,error}};
+          }
+          next[n]=best;
+        }
+        if(!best)return null;
+        prefix=next;
+      }
+      const family=[];
+      for(let node=prefix[500];node.step;node=node.prev)family.push(node.step);
+      result.push(...family.reverse());
+    }
+    return result;
+  }
+  function bridgePeriods(periods,ratio){
+    if(!Array.isArray(periods)||!Number.isFinite(ratio)||ratio<1.1||ratio>4)return null;
+    const additions=[];
+    for(let i=0;i<periods.length;i++){
+      const end=periods[i],start=periods[i-1];
+      if(!Number.isInteger(end)||end<2||end>500||(i&&end<=start))return null;
+      if(!i||end/start<=ratio)continue;
+      // Each gap is independent. At equal length the sum of log ratios is fixed,
+      // so minimizing squared log ratios minimizes the variance in spacing.
+      const paths=[];
+      paths[start]={length:0,cost:0};
+      for(let to=start+1;to<=end;to++){
+        for(let from=to-1;from>=start&&to/from<=ratio;from--){
+          const length=paths[from].length+1;
+          if(paths[to]&&length>paths[to].length)continue;
+          const cost=paths[from].cost+Math.log(to/from)**2;
+          if(!paths[to]||length<paths[to].length||cost<paths[to].cost)paths[to]={length,cost,from};
+        }
+        if(!paths[to])return null;
+      }
+      const gap=[];
+      for(let n=paths[end].from;n>start;n=paths[n].from)gap.push(n);
+      additions.push(...gap.reverse());
+    }
+    return additions;
+  }
   function plan(text,last,nested=false){
+    if(!nested){
+      if(/^compare unaffected routines[.!?]?$/i.test(String(text).trim()))return [{do:'routinePricing',slot:null,avoid:true}];
+      const back=goalReturnIntent(text);
+      if(back)return [{do:'goalReturn',...back}];
+      const dialogue=dueDialogueIntent(text);
+      if(dialogue?.mode==='dialogue')return [{do:'nextGoal',...dialogue}];
+      const drawing=chartDrawingRoute(text);
+      if(drawing)return [drawing];
+      const next=recoverOutcomeIntent(text)||dueOutcomeIntent(text)||expandSurveyIntent(text)||firstFeasibleIntent(text)||adaptiveSurveyIntent(text)||skipDueIntent(text)||replacementBudgetIntent(text)||liveReplacementIntent(text)||substituteMarketIntent(text)||marketConflictIntent(text)||requiredMarketsIntent(text)||avoidMarketsIntent(text)||spaceCorrectionIntent(text)||spaceOfferIntent(text)||usualReserveIntent(text)||spaceLearningIntent(text)||compareReserveIntent(text)||maximizeReserveIntent(text)||reserveDueIntent(text)||solveDueIntent(text)||groupRefreshIntent(text)||proactiveGroupIntent(text)||groupLearningIntent(text)||bestDueIntent(text)||dueResumeIntent(text)||pairedDurationIntent(text)||nearestDurationIntent(text)||requiredDurationIntent(text)||durationBudgetIntent(text)||durationIntent(text)||sharedStudyIntent(text)||coverageIntent(text)||goalFailureIntent(text)||goalPreferenceIntent(text)||goalHabitIntent(text)||nextGoalIntent(text);
+      if(next)return [{do:'nextGoal',...next}];
+      const remaining=visitAuditIntent(text)||remainingIntent(text);
+      if(remaining)return [{do:'remainingGoals',...remaining}];
+      const matchGoals=readinessIntent(text)||optimizeIntent(text)||goalMatchIntent(text);
+      if(matchGoals)return [{do:'goalMatch',...matchGoals}];
+      const goalChoice=goalRoutineIntent(text);
+      if(goalChoice)return [{do:'routinePricing',slot:goalChoice.mode==='compare'?null:-2,goalChoice}];
+      const resumeScan=resumeScanIntent(text);
+      if(resumeScan)return [{do:'resumeScan',action:resumeScan}];
+      const frontier=frontierIntent(text);
+      if(frontier)return [{do:'routinePricing',slot:-1,combination:frontier}];
+      const surveyFirst=/^survey and combine routines /i.test(String(text).trim());
+      const combination=combineIntent(surveyFirst?String(text).trim().slice(11):text);
+      if(combination)return [{do:'routinePricing',slot:-1,combination,surveyFirst}];
+      const pricing=/^(compare live routines|preview best match|preview priced routine ([1-4]))[.!?]?$/i.exec(String(text).trim());
+      if(pricing)return [{do:'routinePricing',slot:pricing[2]?Number(pricing[2]):/^compare/i.test(pricing[1])?null:0}];
+      const recipe=recommendIntent(text)||recipeIntent(text);
+      if(recipe)return [{do:'routeRoutine',...recipe}];
+      const reason=routeReasonIntent(text);
+      if(reason)return reason;
+      const contextual=contextualGoal(text);
+      if(contextual)return [{do:'contextRoute',...contextual}];
+      const restore=/^restore full coverage with up to ([0-8]) additions?[.!?]?$/i.exec(String(text).trim());
+      const subset=restore?{action:'restoreAll',limit:Number(restore[1])}:balanceIntent(text)||omittedIntent(text)||studyFitIntent(text)||subsetIntent(text)||(/^compare coverage options[.!?]?$/i.test(String(text).trim())?{action:'coverage'}:null);
+      if(subset)return [{do:'routeSubset',...subset}];
+      const lesson=/^(learn from route failures|review route lessons|forget route lessons|preview adjustment)[.!?]?$/i.exec(String(text).trim());
+      if(lesson)return [{do:'routeLesson',action:lesson[1].toLowerCase()}];
+      const routeMemory=/^(learn|forget|review) my route habits[.!?]?$/i.exec(String(text).trim());
+      if(routeMemory)return [{do:'routeHabit',action:routeMemory[1].toLowerCase()}];
+      if(/^preview my usual route[.!?]?$/i.test(String(text).trim()))return [{do:'routeHabit',action:'usual'}];
+      const learnedChoice=/^preview learned route ([1-3])[.!?]?$/i.exec(String(text).trim());
+      if(learnedChoice)return [{do:'routeHabit',action:'choose',index:Number(learnedChoice[1])-1}];
+      if(/^survey and preview my study reference on /i.test(String(text).trim())){
+        const full=referenceRouteIntent(text.trim().replace(/^survey and preview my study reference on /i,'carry my study reference to '));
+        return full?[{do:'studyRoute',...full,automatic:true}]:[{do:'previewIssue'}];
+      }
+      const route=referenceRouteIntent(text);
+      if(route)return [{do:'studyRoute',...route}];
+      const surveyChoice=/^(use recommendation|minimize changes|approve repairs|audit route)[.!?]?$/i.exec(String(text).trim());
+      if(surveyChoice)return [{do:'studyRoute',command:surveyChoice[1].toLowerCase()}];
+      const checkpointCommand=/^(pause study route|review paused route|resume study route|diagnose paused route|open changed stop|discard paused route)[.!?]?$/i.exec(String(text).trim());
+      if(checkpointCommand)return [{do:'pausedStudy',command:checkpointCommand[1].toLowerCase()}];
+      const undoRoute=/^(preview route reversal|approve reversal)[.!?]?$/i.exec(String(text).trim());
+      if(undoRoute)return [{do:'studyRoute',command:undoRoute[1].toLowerCase()}];
+      if(/^approve route and verify my chart goal[.!?]?$/i.test(String(text).trim()))
+        return [{do:'studyRoute',command:'approve',verifyGoal:true}];
+      const routeCommand=/^(continue|review|cancel|survey|preview|approve) (?:study )?route[.!?]?$/i.exec(String(text).trim());
+      if(routeCommand)return [{do:'studyRoute',command:routeCommand[1].toLowerCase()}];
+      const transfer=transferIntent(text);
+      if(transfer)return [{do:'studyReference',...transfer}];
+      if(/^preview alternative[.!?]?$/i.test(String(text).trim()))return [{do:'studyReference',action:'accept'}];
+      const habit=/^(learn|forget) my spacing habits[.!?]?$/i.exec(String(text).trim());
+      if(habit)return [{do:'spacingHabit',learn:habit[1].toLowerCase()==='learn'}];
+      if(/^preview usual spacing[.!?]?$/i.test(String(text).trim()))return [{do:'bridgeGoal',usual:true}];
+      const goal=bridgeIntent(text);
+      if(goal)return [{do:'bridgeGoal',...goal}];
+      if(/^preview compromise[.!?]?$/i.test(String(text).trim()))return [{do:'bridgeGoal',accept:true}];
+    }
     const steps=chartCorrection(text,nested)||(!nested&&spokenStudyPlan(text,last))||parsePlan(text,last,nested);
     return steps?steps.flatMap(s=>s.do==='chartBundle'?s.steps:[s]):null;
   }
@@ -1913,7 +3665,7 @@
       case 'go': { var p = PLACES[s.to]; return canVisit(env,s.to) ? { text: 'Opening ' + p[1] + '.', go: p[0] } : { ok:false,text: 'That page isn’t available to this account.' }; }
       case 'chart': {
         var here = await env.chart(s.market, s.frame);
-        if (here) return { text: here };
+        if (here) return { text: here+(env.spacingHint?.(s)||"") };
         var k = s.market || 'xau';
         return { text: 'Opening the ' + (s.frame ? TF_NAME[s.frame] + ' ' : '') + name(k) + ' chart.', go: '/pro?s=' + k + (s.frame ? '&tf=' + s.frame : '') };
       }
@@ -1981,6 +3733,7 @@
   var wait = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); };
   function checked(env) {
     var w = Object.create(env);
+    w.spacingHint=s=>bridgeHint(env,s)+(proactiveGroupHint(env,s)||routineHint(env,s)||routeHint(env,s));
     w.save = function (m) { env.save(m); if (!same(env.load(), m)) throw Error('kept'); };
     w.saveAlerts = function (a) {
       const current=env.alerts();
@@ -4915,15 +6668,6700 @@
     try{return Object.hasOwn(PLACES,to)&&env.canGo?.(PLACES[to][0])===true;}catch(e){return false;}
   }
   const VOICE_CHECKS=new WeakMap();
+  function referenceRouteIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const route=/^carry my study reference to (.+?)(?: within (\d+(?:\.\d+)?)(?: percent| ?%))?(?: with up to (\d+) additions?)?$/.exec(q);
+    if(!route)return null;
+    const tolerance=Number(route[2]??0),limit=Number(route[3]??8);
+    if(tolerance>25||!Number.isSafeInteger(limit))return null;
+    const pairs=digits(route[1]).split(/ *, *(?:and )?| and | & /);
+    if(pairs.length>4)return null;
+    const targets=[];
+    for(const pair of pairs){
+      const target=chartTarget(pair.replace(' at ',' on '));
+      if(!target?.market||!target.frame||targets.some(x=>x.market===target.market&&x.frame===target.frame))return null;
+      targets.push(target);
+    }
+    return {targets,tolerance,limit};
+  }
+  function transferIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='remember this chart as my study reference')return {action:'save'};
+    if(q==='forget my study reference')return {action:'forget'};
+    const match=/^match (?:this chart to )?my study reference(?: for (ema|sma|wma|hma))?(?: within (\d+(?:\.\d+)?)(?: percent| ?%))?(?: with up to (\d+) additions?)?$/.exec(q);
+    if(!match)return null;
+    const intent={action:'match',tolerance:Number(match[2]??0),limit:Number(match[3]??8)};
+    if(match[1])intent.family=match[1];
+    return intent;
+  }
+  function bridgeIntent(q){
+    if(typeof q!=='string')return null;
+    const text=q.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const budget=/ with (?:up to|at most|no more than) (\d+) additions?$/.exec(text);
+    const request=budget?text.slice(0,budget.index):text;
+    const match=/^(?:fill (?:the )?gaps (?:between|in)|space) (?:my |the )?(moving averages|(?:ema|sma|wma|hma)(?: periods|s)?)(?: (?:so no (?:step|gap) exceeds|at most|no more than) (\d+(?:\.\d+)?)\s*(?:x|×|times)(?: apart)?)?$/.exec(request);
+    if(!match)return null;
+    return {family:match[1]==='moving averages'?null:match[1].slice(0,3),ratio:Number(match[2]??2),limit:Number(budget?.[1]??8)};
+  }
   function runVoicePreview(steps,env,check){
     if(typeof check!=='function'||steps?.length!==1||steps[0]?.do!=='setupPreview'||steps[0].action!=='preview')
       return {ok:false,go:null,text:'Expected one guarded voice preview.'};
     VOICE_CHECKS.set(steps[0],check);
     return run(steps,env);
   }
+  function bridgeSnapshot(state){
+    try{
+      if(state?.ready!==true)return null;
+      const {market:rawMarket,frame:rawFrame,indicators}=state;
+      if(typeof rawMarket!=='string'||typeof rawFrame!=='string'||!Array.isArray(indicators)||indicators.length>11)return null;
+      const market=symbol(rawMarket.trim().toLowerCase()),tf=frame(rawFrame.trim().toLowerCase());
+      if(!market||!tf)return null;
+      const families={ema:[],sma:[],wma:[],hma:[]},labels=[];
+      for(const raw of indicators){
+        if(typeof raw!=='string'||raw.length>=25)return null;
+        const label=raw.trim().toLowerCase();
+        if(!label||/[\x00-\x1f]/.test(raw))return null;
+        const average=/^(ema|sma|wma|hma) ([1-9]\d{0,2})$/.exec(label);
+        if(average){
+          const periods=families[average[1]],period=Number(average[2]);
+          if(period<2||period>500)return null;
+          if(!periods.includes(period))periods.push(period);
+        }else if(/^(?:ema|sma|wma|hma)|\b(?:ema|sma|wma|hma)\b|moving average/.test(label))return null;
+        labels.push(label);
+      }
+      for(const periods of Object.values(families))periods.sort((a,b)=>a-b);
+      return {market,frame:tf,families,fingerprint:JSON.stringify([market,tf,labels.sort()])};
+    }catch{return null;}
+  }
+  const BRIDGE_CHOICES=new WeakMap();
+  function routeTradeoffs(reference,views,selected){
+    const plans=routeFrontier(reference,views,0);
+    const additions=n=>n+' addition'+(n===1?'':'s');
+    const describe=p=>p.tolerance+'% tolerance, '+additions(p.cost)+'.';
+    const lines=[(selected.tolerance===0?'Current exact match, ':'Current plan, ')+describe(selected)];
+    if(selected.tolerance>0){
+      const exact=plans.find(p=>p.tolerance===0);
+      if(exact)lines.push('Exact match, '+describe(exact));
+      else{
+        const matches=views.map(view=>transferTargets(reference,view,0));
+        if(matches.some(steps=>!steps))lines.push('Exact durations cannot be matched on every interval.');
+        else{
+          const count=matches.flat().filter(step=>!step.existing).length;
+          lines.push('Exact matching needs '+additions(count)+' and exceeds the route or chart capacity.');
+        }
+      }
+      const stricter=plans.filter(p=>p.tolerance<selected.tolerance).at(-1);
+      if(stricter&&stricter!==exact)lines.push('Next stricter plan, '+describe(stricter));
+      if(!stricter)lines.push('No stricter plan fits.');
+    }
+    const cheaper=plans.find(p=>p.tolerance>selected.tolerance&&p.cost<selected.cost);
+    lines.push(cheaper?'Next cheaper plan, '+describe(cheaper):'No cheaper plan through 25% tolerance.');
+    return lines.join(' ');
+  }
+  function reviseStudyScope(reference,text){
+    if(typeof text!=='string'||!reference?.families)return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const command=/^(only match|leave out) (.+)$/.exec(q);
+    if(!command)return null;
+    const selected=new Map();
+    for(const part of command[2].split(/ *, *(?:and )?| and | & /)){
+      const item=/^(ema|sma|wma|hma)(?: ([1-9]\d{0,2}))?$/.exec(part);
+      if(!item)return null;
+      const family=item[1],period=item[2]?Number(item[2]):null;
+      const available=reference.families[family];
+      if(!Array.isArray(available)||!available.length||period!==null&&!available.includes(period))return null;
+      const periods=selected.get(family)||new Set();
+      if(periods.has(null)||periods.has(period)||period===null&&periods.size)return null;
+      periods.add(period);
+      selected.set(family,periods);
+    }
+    const keep=command[1]==='only match',families={};
+    let before=0,after=0;
+    for(const family of ['ema','sma','wma','hma']){
+      const available=reference.families[family],selectedPeriods=selected.get(family);
+      if(!Array.isArray(available))return null;
+      families[family]=available.filter(n=>{
+        const matches=selectedPeriods?.has(null)||selectedPeriods?.has(n);
+        return keep?matches:!matches;
+      });
+      before+=available.length;
+      after+=families[family].length;
+    }
+    return after&&after<before?{...reference,families}:null;
+  }
+  function describeStudyCheckpoint(checkpoint,now){
+    const {reference,targets,index,limit,spent,at}=checkpoint;
+    const label=chart=>name(chart.market)+' '+chart.frame;
+    const remaining=targets.slice(index).map(label);
+    const seconds=Math.floor((at+600000-now)/1000);
+    const expiry=now<at||now>=at+600000?'Checkpoint expired.':seconds===0?'Expires in less than one second.':
+      'Expires in '+seconds+' second'+(seconds===1?'':'s')+'.';
+    return 'Paused route from '+label(reference)+'. Completed '+index+' of '+targets.length+' stops. Remaining, '+
+      (remaining.join(', ')||'none')+'. Available additions, '+Math.max(0,limit-spent)+'. '+expiry;
+  }
+  function describeReversal(steps){
+    const total=steps.reduce((sum,step)=>sum+step.list.length,0);
+    if(!total)return 'No route additions to remove. Earlier indicators stay in place.';
+    const stops=steps.filter(step=>step.list.length).map(({market,frame,list})=>
+      name(market)+' '+frame+', remove '+list.map(safeStudyLabel).join(', ')+'.');
+    return ['Reversal preview, '+total+' removal'+(total===1?'':'s')+' total.',...stops,'Earlier indicators stay in place.'].join(' ');
+  }
+  function studyReadingGroups(coverage){
+    const rowsFor=items=>{
+      const groups=new Map();
+      for(const item of Array.isArray(items)?items:[]){
+        if(!['ema','sma','wma','hma'].includes(item?.t)||!Number.isInteger(item.n)||item.n<2||item.n>500)continue;
+        const key=item.t+' '+item.n;
+        if(!groups.has(key))groups.set(key,{t:item.t,n:item.n,rows:new Set()});
+        const group=groups.get(key);
+        for(const row of Array.isArray(item.rows)?item.rows:[])if(Number.isSafeInteger(row)&&row>0)group.rows.add(row);
+      }
+      return [...groups.values()];
+    };
+    const matched=rowsFor(coverage?.matched),other=rowsFor(coverage?.other);
+    const together=new Set(),mixed=new Set(),exclusive=new Set();
+    if(matched.length>=2)for(const row of matched[0].rows){
+      if(matched.every(m=>m.rows.has(row)))together.add(row);
+    }
+    for(const match of matched){
+      const alternatives=other.filter(a=>a.t===match.t&&a.n!==match.n);
+      for(const row of match.rows){
+        if(match.rows.size===1)exclusive.add(row);
+        if(alternatives.some(a=>a.rows.has(row)))mixed.add(row);
+      }
+    }
+    const sorted=rows=>[...rows].sort((a,b)=>a-b);
+    return {together:sorted(together),mixed:sorted(mixed),exclusive:sorted(exclusive)};
+  }
+  function sourceSpread(coverage,files){
+    const shared=[],single=[],divergent=new Set();
+    const names=Array.isArray(files)?files.map(s=>typeof s==='string'?s.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase():''):[];
+    const label=row=>names[row-1];
+    const clean=items=>{
+      const result=[];
+      for(const item of Array.isArray(items)?items:[]){
+        const {t,n,rows}=item||{};
+        if(!['ema','sma','wma','hma'].includes(t)||!Number.isInteger(n)||n<2||n>500||!Array.isArray(rows))continue;
+        const valid=[...new Set(rows.filter(row=>Number.isInteger(row)&&row>=1&&row<=names.length&&label(row)))];
+        if(valid.length)result.push({t,n,rows:valid});
+      }
+      return result;
+    };
+    const other=clean(coverage?.other);
+    for(const match of clean(coverage?.matched)){
+      const count=new Set(match.rows.map(label)).size;
+      (count>1?shared:single).push({...match,count});
+      for(const alternative of other){
+        if(match.t!==alternative.t||match.n===alternative.n)continue;
+        for(const a of match.rows)for(const b of alternative.rows)if(label(a)!==label(b)){
+          divergent.add(a);
+          divergent.add(b);
+        }
+      }
+    }
+    return {shared,single,divergent:[...divergent].sort((a,b)=>a-b)};
+  }
+  function studyCoverage(families,mentions){
+    const matched=[],unseen=[],other=[];
+    const valid=n=>Number.isInteger(n)&&n>=2&&n<=500;
+    const snippets=Array.isArray(mentions)?mentions:[];
+    for(const t of ['ema','sma','wma','hma']){
+      if(!Array.isArray(families?.[t]))continue;
+      const visible=new Set(families[t].filter(valid));
+      if(!visible.size)continue;
+      const evidence=new Map();
+      snippets.forEach((items,i)=>{
+        if(!Array.isArray(items))return;
+        for(const item of items){
+          if(item?.t!==t||!valid(item.n))continue;
+          if(!evidence.has(item.n))evidence.set(item.n,new Set());
+          evidence.get(item.n).add(i+1);
+        }
+      });
+      for(const n of visible){
+        if(evidence.has(n))matched.push({t,n,rows:[...evidence.get(n)]});
+        else unseen.push({t,n});
+      }
+      for(const [n,rows] of evidence)if(!visible.has(n))other.push({t,n,rows:[...rows]});
+    }
+    return {matched,unseen,other};
+  }
+  function frameSuggestionSummary(reference,targets,proposed){
+    const markets=new Map();
+    targets.forEach((target,i)=>{
+      if(target.frame)return;
+      const frame=proposed[i]?.frame;
+      if(!Object.hasOwn(TF_NAME,frame))return;
+      if(!markets.has(frame))markets.set(frame,[]);
+      markets.get(frame).push(name(target.market));
+    });
+    const lines=[];
+    for(const [frame,labels] of markets){
+      const steps=transferTargets(reference,{frame,families:{ema:[],sma:[],wma:[],hma:[]}},0);
+      const label=labels.join(' and ')+' at '+frame;
+      if(!steps?.length){
+        lines.push(label+' has no exact study mapping.');
+        continue;
+      }
+      const periods=steps.map(step=>safeStudyLabel(step)).join(', ');
+      lines.push('Suggested '+label+'. '+periods+' would preserve each source study duration exactly.');
+    }
+    return lines.join(' ');
+  }
+  function pausedTradeoff(budget,remaining){
+    const {repair,exact,affordable,blocked}=budget;
+    if(blocked)return 'At least one earlier stop cannot be repaired as planned. A combined estimate is unavailable.';
+    const lines=['Addition budget remaining, '+remaining+'. Repairs needed, '+repair+'.'];
+    if(exact){
+      const total=repair+exact.cost;
+      lines.push('At '+exact.tolerance+' percent tolerance, remaining stops need '+exact.cost+' more. Total, '+total+'.');
+      lines.push(total>remaining?'Short by '+(total-remaining)+'.':'Budget left after completion, '+(remaining-total)+'.');
+    }else{
+      lines.push('No plan available at the current tolerance.');
+      if(repair>remaining)lines.push('Repairs alone exceed the budget by '+(repair-remaining)+'.');
+    }
+    if(affordable&&affordable.tolerance!==exact?.tolerance&&repair+affordable.cost<=remaining)
+      lines.push('At '+affordable.tolerance+' percent tolerance, '+affordable.cost+' for remaining stops plus repairs would fit. Total, '+(repair+affordable.cost)+'.');
+    else if(!exact||repair+exact.cost>remaining)lines.push('No affordable alternative found.');
+    return lines.join(' ');
+  }
+  function omittedIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='why were studies omitted')return {action:'omitted'};
+    if(q==='review deferred studies')return {action:'reviewStudies'};
+    const resume=/^resume deferred studies with up to ([0-8]) additions?$/.exec(q);
+    return resume?{action:'resumeStudies',limit:Number(resume[1])}:null;
+  }
+  function balanceIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const match=/^maximize exact coverage(?: across at least ([1-4]) charts?)?(?: with at least ([1-9]|1[01]) stud(?:y|ies))?$/.exec(q);
+    return match?{action:'balance',minCharts:Number(match[1]??1),minStudies:Number(match[2]??1)}:null;
+  }
+  function studyFitIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const match=/^fit as many studies as possible(?: keeping (ema|sma|wma|hma) ([1-9]\d{0,2}))?$/.exec(q);
+    if(!match)return null;
+    if(!match[1])return {action:'studies',required:null};
+    const n=Number(match[2]);
+    return n>=2&&n<=500?{action:'studies',required:{t:match[1],n}}:null;
+  }
+  function frontierIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const match=/^(?:compare combination budgets|preview minimum for ([2-4]) routines)(?: keeping routine ([1-4]))?$/.exec(q);
+    return match?{minimum:Number(match[1]??0),required:match[2]?[Number(match[2])]:[]}:null;
+  }
+  function combineIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const preview=/^preview combination ([1-6])$/.exec(q);
+    if(preview)return {choice:Number(preview[1])};
+    const combine=/^combine routines with up to ([0-8]) additions?(?: keeping (?:routine ([1-4])|routines ([1-4]) and ([1-4])))?$/.exec(q);
+    if(!combine)return null;
+    const required=combine.slice(2).filter(Boolean).map(Number);
+    return new Set(required).size===required.length?{limit:Number(combine[1]),required}:null;
+  }
+  function resumeScanIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='retry routine comparison')return 'retry';
+    if(q==='skip unavailable routines')return 'skip';
+    if(q==='return to comparison source')return 'return';
+    return null;
+  }
+  function prioritizeChecks(stops,issues){
+    const pending=stops.slice(),first=[];
+    for(const issue of issues){
+      const index=pending.findIndex(stop=>stop.market===issue.market&&stop.frame===issue.frame);
+      if(index>=0)first.push(...pending.splice(index,1));
+    }
+    return first.concat(pending);
+  }
+  function visitAuditIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='audit goal chart visits')return {audit:true};
+    const repair=/^repair goal chart visits with up to ([0-8]) additions?$/.exec(q);
+    return repair?{audit:true,limit:Number(repair[1])}:null;
+  }
+  function remainingIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='review goal chart coverage')return {review:true};
+    const resume=/^continue remaining goal charts with up to ([0-8]) additions?$/.exec(q);
+    return resume?{limit:Number(resume[1])}:null;
+  }
+  function optimizeIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const budget=/^prioritize my goal charts with up to ([0-8]) additions?$/.exec(q);
+    if(budget)return {optimize:true,limit:Number(budget[1])};
+    const chart=/^prioritize goal chart ([1-9]|10)$/.exec(q);
+    return chart?{optimize:true,required:Number(chart[1])-1}:null;
+  }
+  function recoverOutcomeIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const recover=/^recover my chart goal with up to ([1-8]|one|two|three|four|five|six|seven|eight) additions?$/.exec(q);
+    if(!recover)return null;
+    const limit=Number(recover[1])||['one','two','three','four','five','six','seven','eight'].indexOf(recover[1])+1;
+    return {mode:'recoverOutcome',limit};
+  }
+  function dueOutcomeIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='verify my chart goal')return {mode:'verifyOutcome'};
+    const repair=/^repair my chart goal with up to ([1-8]|one|two|three|four|five|six|seven|eight) additions?$/.exec(q);
+    if(!repair)return null;
+    const limit=Number(repair[1])||['one','two','three','four','five','six','seven','eight'].indexOf(repair[1])+1;
+    return {mode:'repairOutcome',limit};
+  }
+  function solveFallbackIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='use the feasible reserve')return {mode:'acceptReserve'};
+    if(q==='keep the goal minimum')return {mode:'keepGoals'};
+    if(q==='keep the duration minimum')return {mode:'keepPeriods'};
+    const raise=/^raise the limit to ([1-8]|one|two|three|four|five|six|seven|eight) additions?$/.exec(q);
+    if(!raise)return null;
+    const limit=Number(raise[1])||['one','two','three','four','five','six','seven','eight'].indexOf(raise[1])+1;
+    return {mode:'raiseLimit',limit};
+  }
+  function usualReserveIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const match=/^(.+[a-z]) keeping my usual space$/.exec(q);
+    if(!match)return null;
+    const request=solveDueIntent(match[1]);
+    return request?{...request,usualReserve:true}:null;
+  }
+  function spaceCorrectionIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='review chart space learning here')return {mode:'reviewSpace'};
+    if(q==='undo last chart space choice here')return {mode:'undoSpace'};
+    return null;
+  }
+  function spaceOfferIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='suggest my usual chart goals')return {mode:'autoSpace'};
+    if(q==='stop suggesting my usual chart goals')return {mode:'stopSpace'};
+    if(q==='preview suggested chart goal')return {mode:'acceptSpace'};
+    if(q==='skip suggested chart goal')return {mode:'skipSpace'};
+    return null;
+  }
+  function spaceLearningIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='learn my chart space choices')return {mode:'learnSpace'};
+    if(q==='forget my chart space choices')return {mode:'forgetSpace'};
+    if(q==='use my usual space')return {mode:'usualSpace'};
+    return null;
+  }
+  function compareReserveIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ');
+    const prefix='compare free space to ';
+    if(q.startsWith(prefix)){
+      const request=solveDueIntent(q.slice(prefix.length));
+      return request?{...request,compareReserve:true}:null;
+    }
+    const pick=/^use space option ([1-9]|one|two|three|four|five|six|seven|eight|nine)[.!?]?$/.exec(q);
+    if(!pick)return null;
+    const number=Number(pick[1])||['one','two','three','four','five','six','seven','eight','nine'].indexOf(pick[1])+1;
+    return {mode:'spacePick',index:number-1};
+  }
+  function maximizeReserveIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const match=/^(.+[a-z]) leaving as many slots free as possible$/.exec(q);
+    if(!match)return null;
+    const request=solveDueIntent(match[1]);
+    return request?{...request,maximizeReserve:true}:null;
+  }
+  function reserveDueIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const match=/^(.+[a-z]) leaving ([1-9]|one|two|three|four|five|six|seven|eight|nine) slots? free$/.exec(q);
+    if(!match)return null;
+    const request=solveDueIntent(match[1]);
+    if(!request)return null;
+    const reserve=Number(match[2])||['one','two','three','four','five','six','seven','eight','nine'].indexOf(match[2])+1;
+    return {...request,reserve};
+  }
+  function replacementBudgetIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='compare with the minimum replacement budget')return {mode:'minimumReplacement'};
+    const match=/^compare replacements with up to ([1-8]|one|two|three|four|five|six|seven|eight) additions?$/.exec(q);
+    if(!match)return null;
+    const limit=Number(match[1])||['one','two','three','four','five','six','seven','eight'].indexOf(match[1])+1;
+    return {mode:'reviseReplacement',limit};
+  }
+  function expandSurveyIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    return q==='check the remaining charts for a cheaper plan'?{mode:'expandSurvey'}:null;
+  }
+  const DRAW_PENDING=new WeakMap(),DRAW_STACK=new WeakMap();
+  function midpointPath(bars,n){
+    const points=[],window=bars.slice(-600-n+1);
+    // Sliding extrema keep redraw work linear even for a 300-candle study.
+    const highs=[],lows=[];
+    let h=0,l=0,lastBad=-1;
+    for(let i=0;i<window.length;i++){
+      const {high,low,open,close,time}=window[i]||{};
+      if(!Number.isSafeInteger(time)||time<=0||time>253402300799||i&&time<=window[i-1]?.time||
+         ![open,close,high,low].every(p=>Number.isFinite(p)&&p>0)||high<Math.max(open,close)||low>Math.min(open,close)){
+        lastBad=i;
+      }else{
+        while(h<highs.length&&highs[h]<=i-n)h++;
+        while(l<lows.length&&lows[l]<=i-n)l++;
+        while(highs.length>h&&window[highs.at(-1)].high<=high)highs.pop();
+        while(lows.length>l&&window[lows.at(-1)].low>=low)lows.pop();
+        highs.push(i);lows.push(i);
+      }
+      if(i<n-1)continue;
+      if(lastBad>i-n){points.push(null);continue;}
+      const bottom=window[lows[l]].low,top=window[highs[h]].high;
+      points.push([time,bottom+(top-bottom)/2,top,bottom]);
+    }
+    return points;
+  }
+  function studyGeometry(kind,bars,count){
+    if(['zones','supply','demand'].includes(kind)){
+      const found=supplyDemandZones(bars,count);
+      if(!found)return null;
+      const supply=kind!=='demand'&&found.supply,demand=kind!=='supply'&&found.demand;
+      return supply||demand?{supply,demand}:null;
+    }
+    if(kind==='fibExtension')return fibonacciExtensions(bars,count);
+    if(kind==='fib')return retracementLevels(bars,count);
+    if(kind==='sr'){
+      if(!drawingGeometry('range',bars,count))return null;
+      const close=bars.at(-1).close;
+      let high=Infinity,low=-Infinity;
+      for(let i=bars.length-count+2;i<bars.length-2;i++){
+        const b=bars[i],near=[bars[i-2],bars[i-1],bars[i+1],bars[i+2]];
+        if(b.high>close&&b.high<high&&near.every(n=>n.high<b.high))high=b.high;
+        if(b.low<close&&b.low>low&&near.every(n=>n.low>b.low))low=b.low;
+      }
+      return Number.isFinite(high)&&Number.isFinite(low)?{from:bars.at(-count).time,to:bars.at(-1).time,high,low}:null;
+    }
+    return drawingGeometry(kind==='mid'||kind==='channel'?'range':kind,bars,count);
+  }
+  function chartLayer(cx,request,g,valid){
+    if(request.kind==='presetBundle'){
+      const renderers=g.parts.map(item=>chartLayer(cx,item.request,item.geometry,valid).paneViews()[0].renderer());
+      const renderer={draw(target){for(const child of renderers)child.draw(target);}};
+      const views=[{renderer:()=>renderer}];
+      return {paneViews:()=>views};
+    }
+    if(request.kind==='zoneMap'){
+      const pieces=[['zones',g.zones],['sr',g.sr],['zoneFibMark',g.fib]];
+      const renderers=pieces.filter(([,data])=>data).map(([kind,data])=>
+        chartLayer(cx,{kind,count:request.count},data,valid).paneViews()[0].renderer());
+      const renderer={draw(target){for(const component of renderers)component.draw(target);}};
+      const views=[{renderer:()=>renderer}];
+      return {paneViews:()=>views};
+    }
+    const {count,kind}=request;
+    const renderer={draw(target){
+      try{
+        if(!valid())return;
+        const scale=cx.chart.timeScale(),x=t=>scale.timeToCoordinate(t),y=p=>cx.series.priceToCoordinate(p);
+        target.useMediaCoordinateSpace(({context:c,mediaSize})=>{
+          c.save();
+          try{
+            c.strokeStyle='#21bbaa';c.lineWidth=2;c.beginPath();
+            if(g.matches){
+              const a=x(g.from);
+              if(!Number.isFinite(a))return;
+              c.font='12px sans-serif';
+              for(const point of g.matches){
+                const b=y(point.price);
+                if(!Number.isFinite(b))continue;
+                c.fillStyle=c.strokeStyle=point.side==='supply'?'#d55151':'#159985';
+                c.beginPath();c.moveTo(a,b);c.lineTo(mediaSize.width,b);c.stroke();
+                c.fillText(point.percent+'% '+point.side,Math.max(2,mediaSize.width-112),b-3);
+              }
+              return;
+            }
+            if(kind==='repeated'){
+              c.font='12px sans-serif';
+              for(const side of ['support','resistance']){
+                const band=g[side];
+                if(!band)continue;
+                const a=x(band.from),top=y(band.high),bottom=y(band.low);
+                if(![a,top,bottom].every(Number.isFinite)||a>=mediaSize.width)continue;
+                const mid=(top+bottom)/2;
+                c.fillStyle=side==='support'?'rgba(33,187,170,.18)':'rgba(232,100,100,.18)';
+                c.fillRect(a,top,mediaSize.width-a,bottom-top);
+                c.fillStyle=c.strokeStyle=side==='support'?'#159985':'#d55151';
+                c.beginPath();c.moveTo(a,mid);c.lineTo(mediaSize.width,mid);c.stroke();
+                c.fillText(side+' × '+band.hits,Math.max(2,mediaSize.width-110),side==='support'?bottom+13:top-4);
+              }
+              return;
+            }
+            if(g.crossings){
+              if(g.rails){
+                const a=x(g.from),b=x(g.to);
+                if(![a,b].every(Number.isFinite))return;
+                c.setLineDash?.([5,4]);
+                for(const offset of [-g.rails.width,g.rails.width]){
+                  const left=y(g.rails.start+offset),right=y(g.rails.end+offset);
+                  if(![left,right].every(Number.isFinite))return;
+                  c.moveTo(a,left);c.lineTo(b,right);
+                }
+                c.stroke();
+              }
+              if(g.boxGuides){
+                const a=x(g.from),b=x(g.to);
+                const top=y(g.boxGuides.high),bottom=y(g.boxGuides.low);
+                if(![a,b,top,bottom].every(Number.isFinite))return;
+                c.setLineDash?.([4,5]);
+                for(const price of [top,bottom]){c.moveTo(a,price);c.lineTo(b,price);}
+                c.stroke();
+              }
+              if(g.extension){
+                const a=x(g.from),b=x(g.to),start=y(g.extension.start),end=y(g.extension.end);
+                if(![a,b,start,end].every(Number.isFinite))return;
+                c.setLineDash?.([5,4]);c.moveTo(a,start);c.lineTo(b,end);c.stroke();
+              }
+              c.font='bold 14px sans-serif';c.textAlign='center';
+              for(const point of g.crossings){
+                const a=x(point.time),b=y(point.price);
+                if(![a,b].every(Number.isFinite))continue;
+                if(point.side==='both'){
+                  c.fillStyle='#bd8620';c.fillText('◆',a,b);continue;
+                }
+                const up=point.side==='up';
+                c.fillStyle=up?'#159985':'#e86464';
+                c.fillText(up?'▲':'▼',a,b+(up?14:-5));
+              }
+              return;
+            }
+            if(kind==='regression'||kind==='swingChannel'){
+              const a=x(g.from),b=x(g.to);
+              if(![a,b].every(Number.isFinite))return;
+              for(const delta of g.width?[-g.width,g.width,0]:[0]){
+                const left=y(g.start+delta),right=y(g.end+delta);
+                if(![left,right].every(Number.isFinite))continue;
+                c.strokeStyle=delta?'#21bbaa':'#ce9131';
+                c.beginPath();c.moveTo(a,left);c.lineTo(b,right);c.stroke();
+              }
+              return;
+            }
+            if(g.gaps){
+              for(const gap of g.gaps){
+                const a=x(gap.from),top=y(gap.high),bottom=y(gap.low);
+                if(![a,top,bottom].every(Number.isFinite)||a>=mediaSize.width)continue;
+                c.setLineDash?.(gap.partial?[4,3]:[]);
+                c.strokeStyle=gap.side==='up'?'#159985':'#d55151';
+                c.fillStyle=gap.side==='up'?'rgba(33,187,170,.13)':'rgba(232,100,100,.13)';
+                c.beginPath();c.fillRect(a,top,mediaSize.width-a,bottom-top);
+                c.rect(a,top,mediaSize.width-a,bottom-top);c.stroke();
+                if(gap.coverage){
+                  c.font='12px sans-serif';c.fillStyle=c.strokeStyle;
+                  c.fillText(gap.coverage+' of '+g.times.length,Math.max(2,mediaSize.width-58),(top+bottom)/2+4);
+                }
+              }
+              return;
+            }
+            if(g.supply||g.demand){
+              for(const zone of [g.supply,g.demand]){
+                if(!zone)continue;
+                const a=x(zone.from),top=y(zone.high),bottom=y(zone.low);
+                if(![a,top,bottom].every(Number.isFinite))continue;
+                c.strokeStyle=zone===g.supply?'#e86464':'#21bbaa';
+                c.fillStyle=zone===g.supply?'rgba(232,100,100,.18)':'rgba(33,187,170,.18)';
+                c.beginPath();c.fillRect(a,top,mediaSize.width-a,bottom-top);
+                c.rect(a,top,mediaSize.width-a,bottom-top);c.stroke();
+              }
+              return;
+            }else if(kind==='fib'||kind==='fibExtension'){
+              const a=x(g.from);
+              if(!Number.isFinite(a))return;
+              c.font='12px sans-serif';c.fillStyle=c.strokeStyle;
+              g.levels.forEach((price,i)=>{
+                const b=y(price);
+                if(!Number.isFinite(b))return;
+                c.moveTo(a,b);c.lineTo(mediaSize.width,b);
+                c.fillText((g.labels||['0','23.6','38.2','50','61.8','78.6','100'])[i]+'%',Math.max(2,mediaSize.width-56),b-3);
+              });
+            }else if(['mid','channel','blend','deviation','adaptive'].includes(kind)){
+              const path=kind==='adaptive'?adaptivePath(cx.bars(),count,request.fast,request.slow):
+                kind==='deviation'?deviationPath(cx.bars(),count,request.multiplier):kind==='blend'?blendPath(cx.bars(),request.parts):midpointPath(cx.bars(),count);
+              if(!path)return;
+              for(const column of kind==='channel'?[2,3]:kind==='deviation'?[1,2,3]:[1]){
+                if(kind==='deviation'){
+                  c.beginPath();c.strokeStyle=column===1?'#ce9131':'#21bbaa';
+                }
+                let connected=false;
+                for(const point of path){
+                  const a=point&&x(point[0]),b=point&&y(point[column]);
+                  if(!Number.isFinite(a)||!Number.isFinite(b)){connected=false;continue;}
+                  if(connected)c.lineTo(a,b);else c.moveTo(a,b);
+                  connected=true;
+                }
+                if(kind==='deviation')c.stroke();
+              }
+              if(kind==='deviation')return;
+            }else{
+              const a=x(g.from),b=x(g.to),top=y(g.high??g.start),bottom=y(g.low??g.end);
+              if(![a,b,top,bottom].every(Number.isFinite))return;
+              if(kind==='box'){
+                c.fillStyle='rgba(33,187,170,.12)';c.fillRect(a,top,b-a,bottom-top);
+                c.rect(a,top,b-a,bottom-top);
+              }else if(kind==='range'||kind==='sr'){
+                for(const price of [top,bottom]){c.moveTo(a,price);c.lineTo(mediaSize.width,price);}
+              }else{c.moveTo(a,top);c.lineTo(b,bottom);}
+            }
+            c.stroke();
+          }finally{c.restore();}
+        });
+      }catch{/* Ignore frames while the chart is being replaced. */}
+    }};
+    const views=[{renderer:()=>renderer}];
+    return {paneViews:()=>views};
+  }
+  const DRAW_VIEW=new WeakMap(),REMOVED_DRAWING=new WeakMap(),DRAW_PRESETS=new WeakMap();
+  function drawingBounds(g,bars,count){
+    const data=g.zones||g;
+    const anchors=[data.from,data.to,g.sr?.from,g.fib?.from,data.supply?.from,data.demand?.from,
+      data.supply?.to,data.demand?.to,g.crossings?.[0]?.time,g.crossings?.at(-1)?.time].filter(Number.isFinite);
+    if(anchors.length<2)anchors.push(bars.at(-count)?.time,bars.at(-1)?.time);
+    return {from:Math.min(...anchors),to:Math.max(...anchors)};
+  }
+  async function focusOverlay(env,cx,key,last,restore,direction){
+    const reply=(ok,text)=>({ok,text,go:null});
+    const same=(a,b)=>a&&b&&Math.abs(a.from-b.from)<0.05&&Math.abs(a.to-b.to)<0.05;
+    const shift=(r,n)=>({from:r.from+n,to:r.to+n});
+    try{
+      const scale=cx.chart.timeScale(),bars=cx.bars(),before=scale.getVisibleLogicalRange();
+      if(!Number.isFinite(before?.from)||!Number.isFinite(before?.to)||before.from>=before.to)return reply(false,'Chart view unavailable.');
+      const saved=DRAW_VIEW.get(env);
+      let target,origin=before,inspection=null;
+      if(direction){
+        if(!last?.markers?.length||!['latest','previous','next'].includes(direction))
+          return reply(false,'Mark blend crossings or zone retests on this chart first.');
+        const step=direction!=='latest';
+        let index=last.markers.length-1;
+        if(step||saved?.inspection?.layer===last.layer){
+          if(saved?.inspection?.layer!==last.layer||saved.cx!==cx||saved.key!==key)
+            return reply(false,'Inspect the latest marker first.');
+          const offset=bars.findIndex(b=>b.time===saved.first);
+          if(offset<0||bars[offset+saved.length-1]?.time!==saved.end||!same(before,shift(saved.focus,offset))){
+            if(step)return reply(false,'You changed the view. I kept your zoom.');
+          }else origin=shift(saved.before,offset);
+          if(step)index=saved.inspection.index+(direction==='previous'?-1:1);
+        }
+        const point=last.markers[index];
+        if(!point)return reply(false,'There is no further marker in that direction.');
+        const bounds=markerBounds(bars,point.time);
+        if(!bounds||bars.find(b=>b.time===point.time)?.close!==point.price)
+          return reply(false,'The marker candle changed or is no longer loaded.');
+        target=drawingWindow(bars,bounds.from,bounds.to);
+        if(!target)return reply(false,'Could not locate the marker window.');
+        inspection={layer:last.layer,index,point};
+      }
+      if(restore){
+        if(!saved||saved.key!==key||saved.cx!==cx)return reply(false,'No saved view for this chart.');
+        const offset=bars.findIndex(b=>b.time===saved.first);
+        if(offset<0||bars[offset+saved.length-1]?.time!==saved.end||!same(before,shift(saved.focus,offset)))
+          return reply(false,'The view or timeline changed. I kept your current zoom.');
+        target=shift(saved.before,offset);
+      }else if(!direction){
+        if(!last)return reply(false,'Draw an overlay on this chart first.');
+        target=drawingWindow(bars,last.bounds.from,last.bounds.to);
+        if(!target)return reply(false,'Load the drawing anchors before focusing.');
+        if(same(before,target))return reply(true,'The drawing is already in focus.');
+      }
+      const first=bars[0].time,end=bars.at(-1).time;
+      if(!same(before,target))scale.setVisibleLogicalRange(target);
+      if(typeof requestAnimationFrame==='function')await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      const state=env.chartState(),after=cx.bars(),offset=after.findIndex(b=>b.time===first);
+      if(!state||env.drawingChart(state)!==cx||cx.replay()||JSON.stringify([cx.market(),cx.interval(),cx.TZ,state.layout,state.activeChart])!==key||
+        offset<0||after[offset+bars.length-1]?.time!==end||!same(scale.getVisibleLogicalRange(),shift(target,offset)))
+        return reply(false,'I could not verify the requested zoom. Check the chart view.');
+      if(restore)DRAW_VIEW.delete(env);
+      else DRAW_VIEW.set(env,{cx,key,before:origin,focus:target,first,end,length:bars.length,inspection});
+      if(inspection){
+        const {point,index}=inspection;
+        const description=last.kind==='markSweeps'?(point.side==='both'?'both boundaries swept':point.side==='up'?'low swept':'high swept')+
+          ' (prior range '+point.low+' to '+point.high+'), close':last.kind==='markBox'?'box break '+point.side:
+          last.kind==='markChannel'?'channel break '+point.side:
+          last.kind==='gapTouches'?'first touch of '+point.side+' gap':
+          last.kind==='gapFills'?'full fill of '+point.side+' gap':
+          last.kind==='markChannelReturns'?'channel return from '+(point.side==='up'?'below':'above'):
+          last.kind==='markFlips'?(point.side==='up'?'resistance became support':'support became resistance'):
+          last.kind==='markReturns'?'return into the box from '+(point.side==='up'?'below':'above'):
+          last.kind==='markRetests'?(point.side==='up'?'demand rejection':'supply rejection'):last.kind==='markTrend'?'trend line break '+point.side:last.kind==='markBands'?'band break '+point.side:'blend cross '+point.side;
+        return reply(true,'Marker '+(index+1)+' of '+last.markers.length+' • '+description+' at '+point.price+' • '+new Date(point.time*1000).toISOString().slice(0,16).replace('T',' ')+' chart time.');
+      }
+      return reply(true,restore?'Restored your chart view.':'Focused on the latest drawing. Say “restore my chart view” to return.');
+    }catch{return reply(false,'This chart cannot confirm a zoom change.');}
+  }
+  function clearDrawings(env){
+    DRAW_VIEW.delete(env);
+    DRAW_PENDING.delete(env);
+    const stack=DRAW_STACK.get(env)||[];
+    DRAW_STACK.delete(env);
+    DRAW_PRESETS.delete(env);
+    REMOVED_DRAWING.delete(env);
+    for(const entry of stack)entry.invalidate();
+    for(const entry of stack)try{entry.cx.series.detachPrimitive(entry.layer);}catch{}
+  }
+  function reviewSetup(cx,market,frame,remember){
+    const bars=cx.bars(),closed=Array.isArray(bars)?bars.slice(-51,-1):[];
+    const zones=closed.length===50&&drawingGeometry('range',closed,50)&&supplyDemandZones(closed.slice(0,-1),49);
+    if(!zones)return {ok:false,go:null,text:'I need 50 valid candles before the current bar to check for a setup.'};
+    const last=closed.at(-1),prev=closed.at(-2);
+    const supply=zones.supply&&last.close<=zones.supply.high?zones.supply:null;
+    const demand=zones.demand&&last.close>=zones.demand.low?zones.demand:null;
+    const up=demand&&last.low<=demand.high&&last.low>=demand.low&&last.close>demand.high&&last.close>last.open&&prev.close>demand.high;
+    const down=supply&&last.high>=supply.low&&last.high<=supply.high&&last.close<supply.low&&last.close<last.open&&prev.close<supply.low;
+    const conflict=supply&&demand&&supply.low<=demand.high;
+    const verdict=conflict?'No clear setup. Supply and demand overlap.':
+      up?'Possible demand retest. The candle entered demand and closed back above it with a bullish body.':
+      down?'Possible supply retest. The candle entered supply and closed back below it with a bearish body.':
+      'No confirmed retest. I need a touch inside a zone and a directional close back outside.';
+    const side=conflict?null:up?'demand':down?'supply':null;
+    if(side)remember(side,{[side]:zones[side]},closed);
+    const band=z=>z?z.low+' to '+z.high:'none found';
+    return {ok:true,go:null,text:market+' '+frame+' • '+verdict+' Last close '+last.close+'. Demand '+band(demand)+'. Supply '+band(supply)+'. Based on 50 candles before the current bar. No order placed.'+(side?' Say “mark that setup” for a preview.':'')};
+  }
+  function drawOnChart(steps,env,part=null){
+    const reply=(ok,text)=>({ok,text,go:null}),pending=DRAW_PENDING.get(env);
+    DRAW_PENDING.delete(env);
+    if(steps[0]?.kind==='invalidGroup')return reply(false,'Nothing applied. Group two to five distinct reusable drawings with “then”. Ask separately for navigation, reviews or approval.');
+    try{
+      const state=env.chartState(),cx=env.drawingChart?.(state),stack=DRAW_STACK.get(env)||[];
+      if(steps.length!==1||!cx||state.ready===false||!cx.series?.attachPrimitive||!cx.series.detachPrimitive)
+        return reply(false,'Open one ready chart and request a drawing there.');
+      const market=cx.market(),frame=cx.interval(),tz=cx.TZ;
+      let active=true;
+      const valid=()=>active&&cx.market()===market&&cx.interval()===frame&&cx.TZ===tz&&!cx.replay();
+      if(!valid()||state.market!==market||state.frame!==frame)return reply(false,'Check the active chart and exit replay first.');
+      const approve=steps[0].kind==='approve',now=env.now(),key=JSON.stringify([market,frame,tz,state.layout,state.activeChart]);
+      const signature=list=>JSON.stringify(list.map(b=>[b.time,b.open,b.high,b.low,b.close]));
+      if(steps[0].kind==='setup')return reviewSetup(cx,market,frame,(side,geometry,closed)=>{
+        if(Number.isFinite(now))DRAW_PENDING.set(env,{at:now,key,cx,review:true,request:{kind:side,count:50,geometry,history:signature(closed)}});
+      });
+      const local=stack.filter(s=>s.cx===cx&&s.valid());
+      const mode=steps[0].kind;
+      if(part&&(part.cx!==cx||part.key!==key))return reply(false,'The active chart changed.');
+      if(['savePreset','forgetPreset','listPresets','applyPreset'].includes(mode)){
+        const {slot,index}=steps[0],slots=DRAW_PRESETS.get(env)||new Map();
+        if(mode==='listPresets'){
+          const items=[...slots].sort(([a],[b])=>a-b).map(([n,item])=>n+'. '+presetLabel(item));
+          return reply(true,items.length?'Drawing presets for this page • '+items.join(' / '):'No drawing presets saved on this page.');
+        }
+        if(!Number.isInteger(slot)||slot<1||slot>5)return reply(false,'Choose preset 1 to 5.');
+        if(mode==='savePreset'){
+          if(!Number.isInteger(index)||index<1||index>local.length)return reply(false,'Choose a valid drawing number on this chart.');
+          const recipe=drawingRecipe(local[index-1]);
+          if(!recipe)return reply(false,'Save a standalone drawing or custom indicator. This result depends on other chart data.');
+          if(slots.has(slot))return reply(false,'Preset '+slot+' is occupied. Choose an empty preset or forget that preset first.');
+          slots.set(slot,recipe);DRAW_PRESETS.set(env,slots);
+          return reply(true,'Saved '+presetLabel(recipe)+' as preset '+slot+' for this page session. Only settings are saved.');
+        }
+        const recipe=drawingRecipe(slots.get(slot));
+        if(!recipe)return reply(false,'Preset '+slot+' is empty on this page.');
+        if(mode==='forgetPreset'){
+          slots.delete(slot);
+          return reply(true,'Forgot preset '+slot+'. Existing drawings are unchanged.');
+        }
+        steps=[recipe];
+      }
+      if(mode==='listDrawings'){
+        const lines=local.map((s,i)=>(i+1)+'. '+(s.bundle||drawingLabel(s))+(s.kind==='blend'?' • '+s.formula:'')+(s.visibility.hidden?' (hidden)':''));
+        return reply(true,lines.length?market+' '+frame+' • Saturn drawings, oldest first. '+lines.join(' / '):'No Saturn drawings on this chart.');
+      }
+      if(mode==='isolateDrawing'||mode==='showDrawings'){
+        const index=steps[0].index;
+        if(mode==='isolateDrawing'&&(!Number.isInteger(index)||index<1||index>local.length))
+          return reply(false,'That drawing number is unavailable. List my drawings to see the current order.');
+        const selected=mode==='isolateDrawing'?local[index-1]:null;
+        const previous=local.map(s=>s.visibility.hidden);
+        try{
+          for(const s of local)s.visibility.hidden=!!selected&&s!==selected;
+          for(const s of local)s.visibility.update?.();
+        }catch{
+          local.forEach((s,i)=>{s.visibility.hidden=previous[i];try{s.visibility.update?.();}catch{}});
+          return reply(false,'Unable to update drawing visibility. The previous selection is retained.');
+        }
+        return reply(true,selected?'Isolated '+drawingLabel(selected)+'. Say “show all my drawings” to restore the others.':'All Saturn drawings on this chart are visible.');
+      }
+      const last=local.findLast(s=>!s.visibility.hidden);
+      if(local.some(s=>s.visibility.hidden)&&mode!=='focusDrawing'&&mode!=='restoreView')
+        return reply(false,'A drawing is isolated. Say “show all my drawings” before changing the chart.');
+      if(mode==='restoreDrawing'){
+        const saved=REMOVED_DRAWING.get(env);
+        if(!saved||saved.cx!==cx||saved.key!==key||!saved.entry.valid()||
+          !Number.isFinite(now)||now<saved.at||now-saved.at>=120000)
+          return reply(false,'No recent removal to restore on this chart.');
+        if(stack.length!==saved.remaining.length||stack.some((item,i)=>item!==saved.remaining[i]))
+          return reply(false,'Drawings changed since the removal. I kept the current list.');
+        cx.series.attachPrimitive(saved.entry.layer);
+        for(const [item,position] of saved.positions)item.position=position;
+        stack.splice(saved.position,0,saved.entry);
+        REMOVED_DRAWING.delete(env);
+        return reply(true,'Restored '+drawingLabel(saved.entry)+' to its original list position.');
+      }
+      if(mode==='removeDrawing'||approve&&pending?.removal){
+        const index=approve?pending.removal.index:steps[0].index;
+        const target=local[index-1],linked=drawingDependents(local,index);
+        if(!target||!linked||!Number.isFinite(now))return reply(false,'List the current drawings and choose a valid number.');
+        if(linked.length)return reply(false,'Remove the linked drawings first • '+linked.join(', ')+'.');
+        if(!approve){
+          DRAW_PENDING.set(env,{cx,key,at:now,removal:{target,index}});
+          return reply(true,'Remove drawing '+index+' • '+drawingLabel(target)+'? Say “approve drawing” within 30 seconds.');
+        }
+        if(pending.cx!==cx||pending.key!==key||pending.removal.target!==target||now<pending.at||now-pending.at>=30000)
+          return reply(false,'Removal expired or chart changed. Preview it again.');
+        const position=stack.indexOf(target),positions=[];
+        cx.series.detachPrimitive(target.layer);
+        stack.splice(position,1);
+        for(const item of stack)if(item.previous&&item.position>position){
+          positions.push([item,item.position]);item.position--;
+        }
+        REMOVED_DRAWING.set(env,{cx,key,at:now,entry:target,position,positions,remaining:stack.slice()});
+        return reply(true,'Removed '+drawingLabel(target)+'. Say “restore removed drawing” within two minutes before further edits.');
+      }
+      if(['markerOutcome','compareOutcomes'].includes(steps[0].kind)){
+        const latest=stack.findLast(s=>s.cx===cx&&s.valid()&&s.markers);
+        if(!latest)return reply(false,'Mark blend crossings or zone retests on this chart first.');
+        const data=cx.bars(),n=steps[0].count,period=n+' completed candle'+(n===1?'':'s');
+        const pct=v=>(v>0?'+':'')+v.toFixed(2)+'%';
+        if(steps[0].kind==='markerOutcome'){
+          const saved=DRAW_VIEW.get(env),current=saved?.inspection;
+          if(!current||saved.key!==key||saved.cx!==cx||current.layer!==latest.layer)
+            return reply(false,'Inspect a marker on this chart first.');
+          const view=cx.chart.timeScale().getVisibleLogicalRange(),offset=data.findIndex(b=>b.time===saved.first);
+          if(offset<0||!view||Math.abs(view.from-saved.focus.from-offset)>=0.05||Math.abs(view.to-saved.focus.to-offset)>=0.05)
+            return reply(false,'The chart view changed. Inspect a marker again.');
+          const result=markerOutcome(data,current.point,n);
+          if(!result)return reply(false,'I need an unchanged marker and '+period+' after it. Try an earlier marker.');
+          return reply(true,market+' '+frame+' • marker '+(current.index+1)+' at '+current.point.price+
+            ' • next '+period+' • high '+result.high+', low '+result.low+', final close '+result.close+' ('+pct(result.change)+').');
+        }
+        const buckets={up:[],down:[],both:[]};
+        for(const point of latest.markers){
+          const result=markerOutcome(data,point,n);
+          if(result)buckets[point.side].push(result.change);
+        }
+        const total=buckets.up.length+buckets.down.length+buckets.both.length;
+        if(!total)return reply(false,'No marked event has '+period+' of valid follow-up data.');
+        const summary=(buckets.both.length?['up','down','both']:['up','down']).map(side=>{
+          const values=buckets[side].sort((a,b)=>a-b),size=values.length;
+          const group=latest.kind==='markSweeps'?({up:'low sweeps',down:'high sweeps',both:'two-sided sweeps'})[side]:side+' markers';
+          if(!size)return group+' • no complete samples';
+          const middle=Math.floor(size/2);
+          const median=size%2?values[middle]:values[middle-1]/2+values[middle]/2;
+          return group+' • '+size+(size===1?' sample':' samples')+', median price change '+pct(median);
+        });
+        return reply(true,market+' '+frame+' • '+period+' after each marker. '+summary.join('. ')+
+          '. Excluded '+(latest.markers.length-total)+' incomplete or revised samples. Windows may overlap.');
+      }
+      if(['focusDrawing','restoreView','inspectMarker'].includes(steps[0].kind)){
+        if(state.layout>1)return reply(false,'Use a single chart to avoid changing linked panels.');
+        if(steps[0].kind==='inspectMarker'){
+          const latest=stack.findLast(s=>s.cx===cx&&s.valid()&&s.markers);
+          return focusOverlay(env,cx,key,latest,false,steps[0].direction);
+        }
+        return focusOverlay(env,cx,key,last,steps[0].kind==='restoreView');
+      }
+      const sourceZone=stack.findLast(s=>s.cx===cx&&s.valid()&&s.zoneData);
+      if(steps[0].kind==='reviewZones'){
+        if(!sourceZone)return reply(false,'Mark supply or demand on this chart first.');
+        const bars=cx.bars(),lines=[];
+        for(const side of ['supply','demand']){
+          const zone=sourceZone.zoneData[side];
+          if(!zone)continue;
+          const info=zoneHealth(bars,zone,side);
+          lines.push(side+' '+zone.low+' to '+zone.high+' • '+(info&&bars.at(-1).time===zone.to?'waiting for the next bar':info?info.status+', visits '+info.touches:'history unavailable'));
+        }
+        return reply(true,market+' '+frame+' • latest zone overlay, only bars after the snapshot candle. The newest bar may still change. '+lines.join('. '));
+      }
+      if(steps[0].kind==='undo'){
+        if(!last)return reply(false,'No Saturn drawing on this chart.');
+        if(last.previous){
+          const old=last.previous;
+          cx.series.attachPrimitive(old.layer);
+          try{cx.series.detachPrimitive(last.layer);}
+          catch(error){try{cx.series.detachPrimitive(old.layer);}catch{old.invalidate();}throw error;}
+          stack.splice(stack.indexOf(last),1);
+          stack.splice(last.position,0,old);
+          return reply(true,'Restored the previous '+(last.kind==='markGaps'?'gap':'zone')+' snapshot.');
+        }
+        cx.series.detachPrimitive(last.layer);stack.splice(stack.indexOf(last),1);
+        return reply(true,'Removed my last overlay from this chart.');
+      }
+      const mark=steps[0].kind==='markSetup',closest=steps[0].kind==='closestMap';
+      if(closest&&!pending?.offer||approve&&pending?.offer)
+        return reply(false,'Search for a complete map and preview the alternative separately before approval.');
+      if(mark&&!pending?.review||approve&&pending?.review)return reply(false,'Review a setup first, then preview its zone before approval.');
+      const recovering=mode==='remainingDrawings'||mode==='retryGroup';
+      if(!Number.isFinite(now)||(approve||mark||closest||recovering)&&(!pending||pending.cx!==cx||pending.key!==key||now<pending.at||now-pending.at>=30000))
+        return reply(false,'Drawing expired or chart changed. Preview it again.');
+      if(approve&&pending?.failedGroup){
+        DRAW_PENDING.set(env,pending);
+        return reply(false,'Preview a revised group before approval.');
+      }
+      let selection='',previewBars;
+      if(recovering){
+        if(!pending.failedGroup)return reply(false,'Request a drawing group first.');
+        const {recipes,ready,skipped}=pending.failedGroup;
+        const chosen=mode==='retryGroup'?recipes:ready;
+        if(!chosen.length)return reply(false,'No drawings were ready. Retry the full group with more history.');
+        selection=mode==='retryGroup'?'Retrying all drawings. ':'Skipping '+skipped.join(', ')+'. ';
+        steps=[chosen.length===1?chosen[0]:{do:'chartDrawing',kind:'drawingGroup',recipes:chosen}];
+      }
+      if(mode==='checkPresets'||mode==='availablePresets'||mode==='fitPresets'){
+        const store=DRAW_PRESETS.get(env),choice=distinctPresetSlots(store);
+        if(!choice?.slots.length)return reply(false,'Save a standalone drawing as a preset first.');
+        const {budget,required}=steps[0];
+        if(mode==='fitPresets'&&choice.duplicates.includes(required)){
+          const i=choice.slots.findIndex(slot=>!presetBundleRecipes([slot,required],store));
+          choice.duplicates[choice.duplicates.indexOf(required)]=choice.slots[i];
+          choice.slots[i]=required;
+        }
+        previewBars=cx.bars();
+        const context={cx,key,bars:previewBars},ready=[],lines=[],items=[];
+        for(const slot of choice.slots){
+          const recipe=drawingRecipe(store.get(slot)),item=drawOnChart([recipe],env,context);
+          const label='Preset '+slot+' • '+presetLabel(recipe);
+          if(item?.geometry){
+            ready.push(slot);
+            items.push({slot,cost:drawingLineCost(item)});
+            lines.push(label+' ready');
+          }else lines.push(label+' unavailable • '+(item?.text||'Check the chart.'));
+        }
+        for(const slot of choice.duplicates)lines.push('Preset '+slot+' skipped as a duplicate');
+        if(mode==='checkPresets'||!ready.length)return reply(mode==='checkPresets',market+' '+frame+' • '+lines.join(' / '));
+        if(mode==='fitPresets'){
+          const fit=selectPresetBudget(items,budget,required);
+          if(!fit){
+            const need=required==null?Math.min(...items.map(i=>i.cost)):items.find(i=>i.slot===required)?.cost;
+            return reply(false,need?'Allow at least '+need+' lines to fit '+(required?'preset '+required:'one preset')+'.':
+              'Preset '+required+' is unavailable. '+lines.join(' / '));
+          }
+          ready.splice(0,ready.length,...fit.slots);
+          selection=fit.cost+' of '+budget+' lines. ';
+        }
+        const skipped=[...choice.slots,...choice.duplicates].filter(slot=>!ready.includes(slot));
+        selection+='Using presets '+ready.join(', ')+(skipped.length?' • skipping '+skipped.join(', '):'')+'. ';
+        steps=[ready.length===1?drawingRecipe(store.get(ready[0])):{do:'chartDrawing',kind:'presetBundle',slots:ready}];
+      }
+      let transfer=approve?pending.transfer:null;
+      if(mode==='copyDrawing'||transfer){
+        const {panel,index}=transfer||steps[0];
+        if(!Number.isInteger(state.layout)||!Number.isInteger(panel)||panel<1||panel>state.layout||
+           panel>4||panel===state.activeChart||!Number.isInteger(index)||index<1||index>20)
+          return reply(false,'Choose a drawing number on another visible panel.');
+        const origin=env.drawingChart({...state,activeChart:panel});
+        if(!origin||origin===cx||origin.visible?.()===false||cx.visible?.()===false||origin.replay())
+          return reply(false,'Both panels must be visible and outside replay.');
+        const source=stack.filter(s=>s.cx===origin&&s.valid())[index-1];
+        if(!source||source.visibility.hidden||transfer&&transfer.source!==source)
+          return reply(false,'The selected source drawing is unavailable or changed. Check the list on panel '+panel+'.');
+        const recipe=drawingRecipe(source);
+        if(!recipe)return reply(false,'This drawing depends on a specific search, marker or chart. Use a standalone drawing or indicator.');
+        if(!approve){
+          transfer={panel,index,source};
+          steps=[recipe];
+        }
+      }
+      const request=approve||mark?pending.request:{kind:steps[0].kind,count:steps[0].count};
+      if(request.kind==='drawingGroup'){
+        const group=steps[0].recipes;
+        if(!Array.isArray(group)||group.length<2||group.length>5)
+          return reply(false,'Choose two to five standalone chart drawings.');
+        request.kind='presetBundle';
+        request.slots=Array.from({length:group.length},(_,i)=>i+1);
+        request.group=presetBundleRecipes(request.slots,new Map(request.slots.map(i=>[i,group[i-1]])));
+        if(!request.group)return reply(false,'Choose distinct, reusable drawings for the group.');
+      }
+      if(closest)request.closestLimit=pending.offer.limit;
+      if(request.kind==='findRange'||request.kind==='tightBox'){
+        request.scan={period:steps[0].period,count:request.count,review:request.kind==='findRange'};
+        request.kind='box';
+        request.count=request.scan.period;
+      }
+      if(request.kind==='fitBands'){
+        request.kind='deviation';
+        request.fit={window:steps[0].window,target:steps[0].target};
+      }
+      if(request.kind==='checkFit'){
+        const source=stack.findLast(s=>s.cx===cx&&s.valid()&&s.fit);
+        if(!source)return reply(false,'Fit volatility bands on this chart first.');
+        const data=cx.bars(),{window,target,breaks,start}=source.fit;
+        const i=data.findIndex(bar=>bar.time===start);
+        if(i<0)return reply(false,'The beginning of the follow-up period is no longer loaded.');
+        if(data.length-i<=window)return reply(false,'Follow-up in progress. '+(data.length-i-1)+' of '+window+' new candles completed.');
+        const events=bandEvents(data.slice(0,i+window+1),source.count,source.multiplier,window);
+        if(!events)return reply(false,'Load more chart history to check those bands.');
+        return reply(true,market+' '+frame+' • '+source.formula+' • target '+target+' breaks, fitted history '+breaks+
+          ', next '+window+' completed candles '+events.length+'. Same settings in both windows.');
+      }
+      const gapLayer=stack.findLast(s=>s.kind==='markGaps'&&s.cx===cx&&s.valid());
+      if(request.kind==='markGaps'&&!approve)request.replace=gapLayer;
+      if(request.kind==='refreshZones'){
+        if(!sourceZone)return reply(false,'Mark supply or demand on this chart first.');
+        if(stack.some(s=>s.zoneSource===sourceZone))return reply(false,'Undo the linked markers before replacing these zones.');
+        if(sourceZone.retest)return reply(false,'This zone belongs to a specific retest. Review the setup again before marking it.');
+        Object.assign(request,{kind:sourceZone.kind,count:sourceZone.count,includeSR:sourceZone.includeSR,searchLimit:sourceZone.searchLimit,pair:sourceZone.pair,panels:sourceZone.panels,replace:sourceZone});
+      }
+      if(['reviewRetests','markRetests','zoneFibReview','zoneFibMark'].includes(request.kind)){
+        if(!sourceZone)return reply(false,'Mark supply or demand on this chart first.');
+        if(approve&&request.zoneSource!==sourceZone)return reply(false,'Zones changed. Compare again.');
+        request.zoneSource=sourceZone;
+        request.count??=sourceZone.count;
+      }
+      let bars=part?.bars||previewBars||cx.bars();
+      if(request.viewport||!approve&&steps[0].viewport===true){
+        const minimum=['fib','fibExtension'].includes(request.kind)?10:5;
+        if(!['box','range','fib','fibExtension'].includes(request.kind)||cx.visible?.()===false)
+          return reply(false,'Choose a visible chart for this drawing.');
+        bars=visibleDrawingBars(bars,cx.chart?.timeScale?.());
+        if(!bars||bars.length<minimum)
+          return reply(false,'Show '+minimum+' to 300 candles on the chart and try again.');
+        const viewport=JSON.stringify(bars.map(b=>b.time));
+        if(approve&&request.viewport!==viewport)
+          return reply(false,'The visible candles changed. Preview the drawing again.');
+        request.viewport=viewport;
+        request.count=bars.length;
+      }
+      let selected;
+      if(request.closestLimit!=null){
+        selected=nearestZoneMap(bars,request.closestLimit);
+        const expected=closest?pending.offer.signature:request.expected;
+        if(!selected||JSON.stringify(selected)!==expected)
+          return reply(false,'The closest map changed. Search again for a fresh comparison.');
+        Object.assign(request,{kind:'zoneMap',count:selected.count,includeSR:true,expected});
+      }else if(request.kind==='shortMap'||request.searchLimit!=null){
+        const limit=request.searchLimit??request.count;
+        selected=nearestZoneMap(bars,limit);
+        if(selected?.missing.length){
+          const reason='The closest '+selected.count+'-candle map lacks '+selected.missing.join(', ')+'.';
+          if(approve||request.replace)return reply(false,reason+' The complete map is unavailable. No changes made.');
+          DRAW_PENDING.set(env,{at:now,key,cx,offer:{limit,signature:JSON.stringify(selected)}});
+          return reply(false,reason+' Say “preview the closest map” within 30 seconds to review it separately.');
+        }
+        if(!selected){
+          const checked=Math.min(bars?.length||0,limit);
+          return reply(false,checked<10?'Load at least ten candles first.':
+            'No complete map within the last '+checked+' loaded candles. I need both zones, a Fibonacci match in each and swings above and below the current close. No changes made.');
+        }
+        if(approve&&request.count!==selected.count)
+          return reply(false,'The shortest complete window changed. Request a fresh preview.');
+        Object.assign(request,{kind:'zoneMap',count:selected.count,includeSR:true,searchLimit:limit});
+      }
+      const {kind,count,geometry,history,replace}=request;
+      if(replace&&(kind==='markGaps'?gapLayer:sourceZone)!==replace)return reply(false,'The overlay changed. Request a fresh preview.');
+      if(geometry&&(!drawingGeometry('range',bars,51)||history!==signature(bars.slice(-51,-1))||
+          (kind==='supply'?bars.at(-1).close>geometry.supply.high:bars.at(-1).close<geometry.demand.low)))
+        return reply(false,'The reviewed candles changed or price crossed the zone. Ask for a fresh review.');
+      let g=geometry,crossSummary='';
+      if(kind==='presetBundle'){
+        if(!approve&&!request.group)request.slots=steps[0].slots.slice();
+        const recipes=request.group||presetBundleRecipes(request.slots,DRAW_PRESETS.get(env));
+        if(!recipes)return reply(false,'Choose two to five distinct saved presets. List drawing presets to check your slots.');
+        const parts=[],ready=[],skipped=[],errors=[];
+        for(const [index,recipe] of recipes.entries()){
+          const item=drawOnChart([recipe],env,{cx,key,bars});
+          if(!item?.geometry&&request.group){
+            skipped.push(presetLabel(recipe));
+            errors.push('Drawing '+(index+1)+' • '+presetLabel(recipe)+' • '+(item?.text||'Unavailable.'));
+            continue;
+          }
+          ready.push(recipe);
+          if(!item?.geometry)return reply(false,'Preset '+request.slots[index]+' • '+(item?.text||'Unavailable.')+' No presets applied.');
+          parts.push(item);
+        }
+        if(errors.length){
+          DRAW_PENDING.set(env,{at:now,key,cx,failedGroup:{recipes,ready,skipped}});
+          return reply(false,errors.join(' / ')+' Nothing applied. Say “retry drawing group”'+
+            (ready.length?' or “preview remaining drawings” for '+ready.length+' available':'')+' within 30 seconds.');
+        }
+        const bounds=parts.map(item=>drawingBounds(item.geometry,bars,item.request.count));
+        g={parts,from:Math.min(...bounds.map(b=>b.from)),to:Math.max(...bounds.map(b=>b.to))};
+        crossSummary='One grouped overlay • '+parts.map((item,i)=>request.slots[i]+'. '+item.summary).join(' / ');
+      }else if(kind==='checkRegression'){
+        const source=stack.findLast(s=>s.regression&&s.cx===cx&&s.valid());
+        if(!source)return reply(false,'Draw a regression channel on this chart first.');
+        const fit=source.regression,index=bars.findIndex(b=>b.time===fit.to);
+        if(index<source.count-1)return reply(false,'Reload the original fitted candles.');
+        const original=regressionChannel(bars.slice(index-source.count+1,index+2),source.count,source.multiplier);
+        if(JSON.stringify(original)!==source.stamp)return reply(false,'The original fitted history changed. Draw a fresh channel.');
+        const n=bars.length-index-2;
+        if(n<1)return reply(false,'Wait for a completed candle after the fitted window.');
+        let above=0,below=0;
+        for(let i=1;i<=n;i++){
+          const {time,close}=bars[index+i],center=fit.end+fit.slope*i;
+          if(!Number.isSafeInteger(time)||time<=bars[index+i-1].time||!Number.isFinite(close)||close<=0||
+            !Number.isFinite(center+fit.width)||center<=fit.width)return reply(false,'The projection or follow-up data is outside the valid price range.');
+          if(close>center+fit.width)above++;
+          else if(close<center-fit.width)below++;
+        }
+        return reply(true,market+' '+frame+' • '+n+' later completed closes against the original projection • above '+above+', inside '+(n-above-below)+', below '+below+'.');
+      }else if(kind==='swingChannel'){
+        if(!approve)request.side=steps[0].side;
+        g=swingChannel(bars,count,request.side);
+        if(!g)return reply(false,'I need '+count+' completed candles with two confirmed swings and an unbroken anchor line. Try another window or the opposite side.');
+        const format=v=>Number(v.toPrecision(9));
+        crossSummary='Parallel channel from swing '+request.side+'s over '+count+' completed candles • slope '+format(g.slope)+
+          ' per candle • last lower, middle and upper '+[g.end-g.width,g.end,g.end+g.width].map(format).join(', ');
+      }else if(kind==='reviewRegression'||kind==='regression'){
+        if(!approve)request.multiplier=steps[0].multiplier;
+        g=regressionChannel(bars,count,request.multiplier);
+        if(!g||Math.min(g.start,g.end)<=g.width||!Number.isFinite(Math.max(g.start,g.end)+g.width))
+          return reply(false,'Choose a non-flat window of valid completed candles with positive channel prices.');
+        const fmt=v=>Number(v.toPrecision(7));
+        crossSummary=count+' completed candles • slope '+fmt(g.slope)+' per candle • R² '+g.r2.toFixed(3)+
+          ' • '+request.multiplier+' standard deviations • final lower, center and upper '+[g.end-g.width,g.end,g.end+g.width].map(fmt).join(', ');
+        if(kind==='reviewRegression')return reply(true,market+' '+frame+' • '+crossSummary+'.');
+      }else if(['reviewGapLife','gapTouches','gapFills'].includes(kind)){
+        if(!gapLayer?.gaps||gapLayer.visibility.hidden||approve&&request.gapSource!==gapLayer)
+          return reply(false,'Show the original fair value gap drawing first.');
+        const snapshot=gapLayer.gaps,from=snapshot[0].to,index=bars.findIndex(b=>b.time===from);
+        const original=index>=gapLayer.count-1&&openGaps(bars.slice(index-gapLayer.count+1,index+2),gapLayer.count);
+        if(!original||JSON.stringify(original.slice(-8))!==JSON.stringify(snapshot))
+          return reply(false,'The original gaps changed or their history is missing. Preview a new gap drawing.');
+        const result=gapLifecycle(bars,snapshot);
+        if(!result)return reply(false,'Load 1 to 300 completed candles after the gap drawing.');
+        crossSummary='Since the drawing • untouched '+result.untouched+', touched but open '+result.partial+', filled '+result.fills.length;
+        const events=kind==='gapTouches'?result.touches:result.fills;
+        if(kind==='reviewGapLife'||!events.length)return reply(kind==='reviewGapLife',market+' '+frame+' • '+crossSummary+'.');
+        if(stack.some(s=>s.gapSource===gapLayer&&s.kind===kind))return reply(false,'Remove the matching gap markers before updating them.');
+        request.gapSource=gapLayer;
+        crossSummary+=kind==='gapTouches'?' • mark first touches':' • mark completed fills';
+        g={from,to:result.to,crossings:events,summary:crossSummary};
+      }else if(kind==='reviewGaps'||kind==='markGaps'){
+        if(replace&&stack.some(s=>s.gapSource===replace))return reply(false,'Remove linked gap markers before replacing the gap drawing.');
+        const gaps=openGaps(bars,count);
+        if(!gaps)return reply(false,'Load '+count+' valid completed candles before checking gaps.');
+        const latest=gaps.at(-1),up=gaps.filter(item=>item.side==='up').length;
+        crossSummary=count+' completed candles • open three-candle gaps • upward '+up+', downward '+(gaps.length-up)+
+          ', partially filled '+gaps.filter(item=>item.partial).length+
+          (latest?'. Latest open range '+latest.low+' to '+latest.high:'');
+        if(kind==='reviewGaps'||!latest)return reply(kind==='reviewGaps',market+' '+frame+' • '+crossSummary+(replace?'. Existing snapshot retained.':'.'));
+        const shown=gaps.slice(-8);
+        if(gaps.length>8)crossSummary+='. Showing the newest eight';
+        g={from:shown[0].from,to:latest.to,gaps:shown};
+      }else if(kind==='reviewSweeps'||kind==='markSweeps'){
+        if(!approve)request.period=steps[0].period;
+        const events=wickSweeps(bars,request.period,count);
+        if(!events)return reply(false,'Load '+(request.period+count)+' completed candles to compare each wick to its preceding range.');
+        const high=events.filter(e=>e.side==='down').length,low=events.filter(e=>e.side==='up').length;
+        crossSummary=count+' completed candles against the preceding '+request.period+' per candle • high only '+high+
+          ', low only '+low+', both '+(events.length-high-low)+'. Each closed back inside its prior range';
+        if(kind==='reviewSweeps'||!events.length)return reply(kind==='reviewSweeps',market+' '+frame+' • '+crossSummary+'.');
+        g={crossings:events,to:bars.at(-2).time,period:request.period};
+      }else if(request.scan){
+        const scan=request.scan,result=tightestBox(bars,scan.period,scan.count);
+        if(!result)return reply(false,'Load '+scan.count+' completed candles with a non-flat range.');
+        g=result.box;
+        const when=t=>new Date(t*1000).toISOString().slice(0,16).replace('T',' ');
+        const follow=boxBreaks(bars,g);
+        crossSummary='Tightest '+count+' of '+scan.count+' completed candles • '+g.low+' to '+g.high+
+          ' • '+Number(result.width.toPrecision(5))+'% of midpoint • '+when(g.from)+' to '+when(g.to)+' chart time';
+        if(scan.review)return reply(true,market+' '+frame+' • '+crossSummary+
+          (follow?'. Subsequent breaks '+follow.breaks.length+', returns '+follow.returns.length+'. Last completed close '+follow.state+'.':'. No later completed candle.'));
+      }else if(['reviewConsensus','markConsensus','reviewGapConsensus','gapConsensus'].includes(kind)){
+        const gaps=kind==='reviewGapConsensus'||kind==='gapConsensus';
+        const {layout,activeChart}=state;
+        if(!Number.isInteger(layout)||layout<2||layout>4||!Number.isInteger(activeChart)||activeChart<1||activeChart>layout)
+          return reply(false,'Open two to four charts with distinct timeframes of the same market.');
+        const panels=[],inputs=[],times=[];
+        for(const number of [activeChart,...Array.from({length:layout},(_,i)=>i+1).filter(n=>n!==activeChart)]){
+          const chart=number===activeChart?cx:env.drawingChart({...state,activeChart:number});
+          if(!chart||chart.visible?.()===false||chart.replay()||chart.market()!==market)
+            return reply(false,'Panel '+number+' needs to show the same market outside replay.');
+          const interval=chart.interval(),tz=chart.TZ;
+          if(typeof interval!=='string'||!interval.trim()||panels.some(p=>p.interval===interval||p.chart===chart))
+            return reply(false,'Choose a distinct timeframe for panel '+number+' so each timeframe counts once.');
+          const old=request.panels?.[panels.length];
+          if(request.panels&&(request.panels.length!==layout||old?.chart!==chart||old.number!==number||old.interval!==interval||old.tz!==tz))
+            return reply(false,'The comparison panels changed. Request a new consensus map.');
+          const candles=chart===cx?bars:chart.bars();
+          if(gaps){
+            const open=openGaps(candles,count);
+            if(!open)return reply(false,'Panel '+number+' needs '+count+' completed candles.');
+            panels.push({number,chart,interval,tz});
+            inputs.push(open);
+            times.push([number,interval,candles.at(-2).time]);
+            continue;
+          }
+          if(!drawingGeometry('range',candles,count))return reply(false,'Panel '+number+' needs '+count+' valid candles.');
+          panels.push({number,chart,interval,tz});
+          inputs.push({frame:interval,zones:studyGeometry('zones',candles,count)});
+          times.push([number,interval,candles.at(-1).time]);
+        }
+        request.panels=panels;
+        if(gaps){
+          const common=gapConsensus(inputs);
+          if(!common)return reply(false,'A panel has overlapping gaps in the same direction. Try a shorter window.');
+          const shown=common.slice(-8),latest=shown.at(-1);
+          crossSummary=count+' completed candles per chart • '+common.length+' majority ranges including this panel'+
+            (latest?' • latest '+latest.side+' '+latest.low+' to '+latest.high+' on '+latest.coverage+' of '+layout:'');
+          if(kind==='reviewGapConsensus'||!latest)return reply(kind==='reviewGapConsensus',market+' '+frame+' • '+crossSummary+'.');
+          if(common.length>8)crossSummary+=' • showing the latest eight';
+          g={from:shown[0].from,to:latest.to,gaps:shown,times,inputs};
+        }else{
+          const common=consensusZones(inputs);
+          const summary=['supply','demand'].map(side=>{
+            const band=common?.[side];
+            return band?side+' '+band.low+' to '+band.high+' on '+band.frames.length+' of '+layout+' ('+band.frames.join(', ')+')':'no majority for '+side;
+          });
+          crossSummary=count+' candles per chart • '+summary.join(' • ');
+          if(kind==='reviewConsensus'||!common)return reply(kind==='reviewConsensus',market+' '+frame+' • '+crossSummary+'.');
+          g={...common,times};
+        }
+      }else if(['sharedZones','comparePanelZones','sharedGaps','compareGaps'].includes(kind)){
+        const panel=request.pair?.panel??steps[0].panel;
+        if(!Number.isInteger(state.layout)||!Number.isInteger(panel)||panel<1||panel>state.layout||panel>4||panel===state.activeChart)
+          return reply(false,'Choose another visible chart panel.');
+        const other=env.drawingChart({...state,activeChart:panel});
+        if(!other||other===cx||other.visible?.()===false||cx.visible?.()===false||other.replay()||other.market()!==market)
+          return reply(false,'Use two visible charts of the same market outside replay.');
+        const interval=other.interval();
+        if(typeof interval!=='string'||!interval||interval===frame)return reply(false,'Choose a different timeframe for the second panel.');
+        const pair=request.pair;
+        if(pair&&(pair.other!==other||pair.interval!==interval||pair.tz!==other.TZ))
+          return reply(false,'The comparison panel changed. Compare the charts again.');
+        request.pair={panel,other,interval,tz:other.TZ};
+        const secondary=other.bars();
+        if(kind==='sharedGaps'||kind==='compareGaps'){
+          const first=openGaps(bars,count),second=openGaps(secondary,count);
+          if(!first||!second)return reply(false,'Both panels need '+count+' valid completed candles.');
+          const shared=sharedGaps(first,second);
+          if(!shared)return reply(false,'Overlapping gaps on one panel make this comparison ambiguous. Try a shorter window.');
+          const latest=shared.at(-1),shown=shared.slice(-8);
+          crossSummary=count+' completed candles per panel • '+frame+' has '+first.length+' open gaps, panel '+panel+' '+interval+
+            ' has '+second.length+' • '+shared.length+' same-direction overlaps'+
+            (latest?' • latest on this chart '+latest.side+' '+latest.low+' to '+latest.high:'');
+          if(kind==='compareGaps'||!latest)return reply(kind==='compareGaps',market+' • '+crossSummary+'.');
+          if(shared.length>8)crossSummary+=' • showing the latest eight';
+          g={from:shown[0].from,to:latest.to,gaps:shown,panel,interval,referenceTime:secondary.at(-2).time,first,second};
+        }else{
+          if(!drawingGeometry('range',bars,count)||!drawingGeometry('range',secondary,count))
+            return reply(false,'Both charts need '+count+' valid candles.');
+          const first=studyGeometry('zones',bars,count),second=studyGeometry('zones',secondary,count);
+          const shared=sharedZones(first,second);
+          const summary=['supply','demand'].map(side=>{
+            const band=shared?.[side];
+            if(band)return 'shared '+side+' '+band.low+' to '+band.high;
+            if(first?.[side]&&second?.[side])return side+' zones do not overlap';
+            const missing=[!first?.[side]&&frame,!second?.[side]&&interval].filter(Boolean);
+            return 'no '+side+' on '+missing.join(' or ');
+          });
+          crossSummary='panel '+panel+' '+interval+' • '+count+' candles per chart • '+summary.join(' • ');
+          if(kind==='comparePanelZones'||!shared)return reply(kind==='comparePanelZones',market+' '+frame+' • '+crossSummary+'.');
+          g={...shared,referenceTime:secondary.at(-1).time,panel,interval};
+        }
+      }else if(kind==='zoneMap'){
+        if(!approve&&!replace&&!selected)request.includeSR=steps[0].includeSR;
+        g=selected?.plan||zoneMapPlan(bars,count,request.includeSR);
+        if(!g)return reply(false,'No valid supply or demand zone for this map. Try a longer window.');
+        const summary=['supply','demand'].map(side=>{
+          const band=g.zones[side];
+          return band?side+' '+band.low+' to '+band.high:'no confirmed '+side;
+        });
+        summary.push(g.fib?'Fibonacci matches '+g.fib.matches.map(m=>m.percent+'% in '+m.side).join(', '):'no matching Fibonacci levels available');
+        if(request.includeSR)summary.push(g.sr?'support '+g.sr.low+' and resistance '+g.sr.high:'support and resistance pair unavailable');
+        crossSummary=(request.closestLimit?'Partial map • ':selected?'Shortest complete map (minimum 10) • ':'')+count+' candles • '+summary.join(' • ');
+      }else if(kind==='reviewRetests'||kind==='markRetests'){
+        const lines=[],crossings=[],anchor=sourceZone.snapshot;
+        if(!Array.isArray(bars)||!bars.some(b=>b?.time===anchor))return reply(false,'Load the candle where the zone snapshot was created.');
+        if(bars.at(-1).time===anchor||bars.at(-2)?.time===anchor)
+          return reply(false,'Wait for a completed candle after the zone snapshot.');
+        for(const side of ['supply','demand']){
+          const zone=sourceZone.zoneData[side];
+          if(!zone)continue;
+          const result=zoneRetests(bars,{...zone,to:anchor},side);
+          if(!result)return reply(false,'Check the candle history after the zone snapshot.');
+          lines.push(side+' • '+result.visits+(result.visits===1?' visit, ':' visits, ')+result.events.length+(result.events.length===1?' directional rejection':' directional rejections')+(result.broken?', closed beyond the zone':''));
+          for(const event of result.events)crossings.push(event);
+        }
+        crossSummary='Completed candles since marking • '+lines.join(' • ');
+        if(kind==='reviewRetests'||!crossings.length)return reply(kind==='reviewRetests',market+' '+frame+' • '+crossSummary+'.');
+        if(stack.some(s=>s.kind==='markRetests'&&s.zoneSource===sourceZone))
+          return reply(false,'Undo the existing retest markers before marking an updated set.');
+        crossings.sort((a,b)=>a.time-b.time);
+        if(crossings.length>300)crossSummary+=' • marking the latest 300';
+        g={crossings:crossings.slice(-300),anchor,lines};
+      }else if(request.zoneSource){
+        g=zoneFibMatches(bars,sourceZone.zoneData,count);
+        if(!g)return reply(false,'Check that the zone history is loaded and the range extremes are on different candles.');
+        if(kind==='zoneFibMark'&&sourceZone.fib&&JSON.stringify(sourceZone.fib)===JSON.stringify(g))
+          return reply(false,'Those Fibonacci levels are already in the zone map.');
+        const list=g.matches.map(m=>m.side+' '+m.percent+'% at '+Number(m.price.toPrecision(10)));
+        crossSummary=count+' candles • '+(list.join(', ')||'No internal Fibonacci levels in unbroken zones');
+        if(kind==='zoneFibReview'||!list.length)return reply(kind==='zoneFibReview',market+' '+frame+' • '+crossSummary+'.');
+      }else if(kind==='reviewCross'||kind==='markCross'){
+        const source=stack.findLast(s=>s.kind==='blend'&&s.cx===cx&&s.valid());
+        request.indicatorSource=source;
+        if(!source)return reply(false,'Create and approve a blended indicator on this chart first.');
+        const crossings=blendCrossings(bars,source.parts,count);
+        if(!crossings)return reply(false,'Load more candles for this blend or shorten the review window.');
+        const up=crossings.filter(p=>p.side==='up').length,recent=crossings.at(-1);
+        crossSummary=source.formula+' • '+count+' completed candles • '+up+' up and '+(crossings.length-up)+' down'+
+          (recent?'. Latest cross '+recent.side+' at '+recent.price:'. No crossings to mark');
+        if(kind==='reviewCross'||!recent)return reply(kind==='reviewCross',market+' '+frame+' • '+crossSummary+'.');
+        g={crossings,formula:source.formula,to:bars.at(-2).time};
+      }else if(['reviewBox','markBox','markReturns'].includes(kind)){
+        const source=stack.findLast(s=>s.box&&s.cx===cx&&s.valid());
+        if(!source)return reply(false,'Draw a range box on this chart first.');
+        const result=boxBreaks(bars,source.box);
+        if(!result)return reply(false,'Load the original box and at least one completed candle after it.');
+        const above=result.breaks.filter(event=>event.side==='up').length;
+        const events=kind==='markReturns'?result.returns:result.breaks;
+        const summary='Box '+source.box.low+' to '+source.box.high+' • completed breaks above '+above+
+          ', below '+(result.breaks.length-above)+', returns '+result.returns.length+'. Last completed close '+result.state+'.';
+        if(kind==='reviewBox'||!events.length)return reply(kind==='reviewBox',market+' '+frame+' • '+summary);
+        if(stack.some(s=>s.boxSource===source&&s.kind===kind))
+          return reply(false,'Undo these box markers first to update them.');
+        request.boxSource=source;
+        crossSummary=summary+' Mark '+(kind==='markReturns'?'returns':'breaks')+(events.length>300?' (latest 300)':'');
+        g={from:source.box.to,to:bars.at(-2).time,boxGuides:source.box,crossings:events.slice(-300),summary};
+      }else if(['reviewChannel','markChannel','markChannelReturns'].includes(kind)){
+        const source=local.findLast(s=>s.channel);
+        if(!source||source.visibility.hidden||approve&&source!==request.channelSource)
+          return reply(false,'Show the original parallel channel on this chart first.');
+        const channel=source.channel,index=bars.findIndex(b=>b.time===channel.to);
+        if(index<source.count-1||JSON.stringify(swingChannel(bars.slice(index-source.count+1,index+2),source.count,source.side))!==source.stamp)
+          return reply(false,'The original channel anchors changed or are missing. Draw a fresh channel.');
+        const result=channelEvents(bars,channel);
+        if(!result)return reply(false,'Check that the projected prices stay positive and load 1 to 300 completed candles after the channel.');
+        const above=result.breaks.filter(e=>e.side==='up').length;
+        crossSummary='Parallel channel • breaks above '+above+', below '+(result.breaks.length-above)+
+          ', returns '+result.returns.length+' • last completed close '+result.state;
+        const events=kind==='markChannelReturns'?result.returns:result.breaks;
+        if(kind==='reviewChannel'||!events.length)return reply(kind==='reviewChannel',market+' '+frame+' • '+crossSummary+'.');
+        if(stack.some(s=>s.channelSource===source&&s.kind===kind))return reply(false,'Remove the earlier matching channel markers before updating them.');
+        request.channelSource=source;
+        crossSummary+=kind==='markChannelReturns'?' • mark returns':' • mark breaks';
+        g={from:channel.to,to:result.to,rails:{start:channel.end,end:result.center,width:channel.width},crossings:events,summary:crossSummary};
+      }else if(kind==='reviewFlips'||kind==='markFlips'){
+        const source=local.findLast(s=>s.repeated);
+        if(!source||source.visibility.hidden||approve&&source!==request.levelSource)
+          return reply(false,'Show the original repeated support and resistance levels on this chart first.');
+        const index=bars.findIndex(b=>b.time===source.repeated.to);
+        if(index<source.count-1||JSON.stringify(repeatedLevels(bars.slice(index-source.count+1,index+2),source.count,source.touches))!==source.stamp)
+          return reply(false,'The original pivot history changed or is missing. Recheck the levels.');
+        const result=levelFlips(bars,source.repeated);
+        if(!result)return reply(false,'Load the original levels and 1 to 300 completed candles after them.');
+        const events=result.crossings;
+        const summary=events.map(e=>(e.side==='up'?'Resistance became support':'Support became resistance')+' at close '+e.price);
+        crossSummary=(summary.join(' • ')||'No confirmed level flips')+' • awaiting retest '+result.pending;
+        if(kind==='reviewFlips'||!events.length)return reply(kind==='reviewFlips',market+' '+frame+' • '+crossSummary+'.');
+        if(stack.some(s=>s.levelSource===source))return reply(false,'Remove the earlier flip markers before updating them.');
+        request.levelSource=source;
+        g={...result,from:source.repeated.to};
+      }else if(kind==='reviewRepeated'||kind==='repeated'){
+        if(!approve)request.touches=steps[0].touches;
+        g=repeatedLevels(bars,count,request.touches);
+        if(!g)return reply(false,'No unbroken cluster with '+request.touches+' confirmed pivots. Load at least '+(count+1)+' candles or try a longer window.');
+        const sides=['support','resistance'].map(side=>{
+          const band=g[side];
+          return !band?'no qualifying '+side:side+' '+band.low+(band.high===band.low?'':' to '+band.high)+' ('+band.hits+' touches)';
+        });
+        crossSummary=count+' completed candles • '+sides.join(' • ');
+        if(kind==='reviewRepeated')return reply(true,market+' '+frame+' • '+crossSummary+'.');
+      }else if(kind==='reviewTrend'||kind==='markTrend'){
+        const source=stack.findLast(s=>s.trend&&s.cx===cx&&s.valid());
+        if(!source)return reply(false,'Draw a swing trend line on this chart first.');
+        const result=trendBreaks(bars,source.trend,source.kind);
+        if(!result)return reply(false,'Check the original swing anchors and load at least one completed candle after confirmation.');
+        const side=source.kind==='highTrend'?'above':'below';
+        const events=result.events,latest=events.at(-1);
+        crossSummary=events.length+' completed '+(events.length===1?'cross':'crosses')+' '+side+
+          ' the projected swing line. Last completed level '+Number(result.level.toPrecision(10))+
+          (latest?'. Latest crossing close '+latest.price:'')+(events.length>300?' • showing the latest 300':'');
+        if(kind==='reviewTrend'||!latest)return reply(kind==='reviewTrend',market+' '+frame+' • '+crossSummary+'.');
+        if(stack.some(s=>s.trendSource===source))return reply(false,'Undo the previous trend break markers before updating them.');
+        request.trendSource=source;
+        g={from:source.trend.to,to:result.to,extension:{start:source.trend.end,end:result.level},crossings:events.slice(-300)};
+      }else if(kind==='reviewBands'||kind==='markBands'){
+        const source=stack.findLast(s=>s.kind==='deviation'&&s.cx===cx&&s.valid());
+        request.indicatorSource=source;
+        if(!source)return reply(false,'Create volatility bands on this chart first.');
+        const crossings=bandEvents(bars,source.count,source.multiplier,count);
+        if(!crossings)return reply(false,'Load more candles or shorten the band review.');
+        const upper=crossings.filter(p=>p.side==='up').length;
+        crossSummary=source.formula+' • '+count+' completed candles • upper breaks '+upper+', lower breaks '+(crossings.length-upper);
+        if(kind==='reviewBands'||!crossings.length)return reply(kind==='reviewBands',market+' '+frame+' • '+crossSummary+'.');
+        g={crossings,formula:source.formula,to:bars.at(-2).time};
+      }else if(kind==='deviation'){
+        if(request.fit){
+          const fit=fitBandWidth(bars,count,request.fit.window,request.fit.target);
+          if(!fit)return reply(false,'Load at least '+(count+request.fit.window+1)+' valid candles to fit the bands.');
+          if(approve&&(fit.multiplier!==request.multiplier||fit.breaks!==request.fit.breaks))
+            return reply(false,'The historical fit changed. Request a new fit.');
+          request.multiplier=fit.multiplier;
+          request.fit.breaks=fit.breaks;
+          request.fit.start=bars.at(-1).time;
+        }else if(!approve)request.multiplier=steps[0].multiplier;
+        const path=deviationPath(bars,count,request.multiplier);
+        if(!path)return reply(false,'Check the band settings and load more than one period of closing prices.');
+        const [to,mean,upper,lower]=path.at(-1);
+        const formula=count+' candles at '+request.multiplier+' standard deviations';
+        g={formula,to};
+        const fit=request.fit;
+        const report=fit?(fit.breaks===fit.target?'Exact':'Closest')+' historical fit • '+fit.breaks+
+          (fit.breaks===1?' break':' breaks')+' over '+fit.window+' completed candles, target '+fit.target+'. ':'';
+        crossSummary=report+formula+' • lower, mean and upper '+[lower,mean,upper].map(v=>Number(v.toPrecision(9))).join(', ');
+      }else if(kind==='adaptive'){
+        if(!approve){
+          request.fast=steps[0].fast;
+          request.slow=steps[0].slow;
+        }
+        const {fast,slow}=request;
+        const path=adaptivePath(bars,count,fast,slow);
+        if(!path)return reply(false,'Check the fast and slow periods and load at least '+(count+2)+' ordered closing prices.');
+        const [to,value,efficiency]=path.at(-1);
+        const formula='Adaptive moving average over '+count+' candles, fast '+fast+', slow '+slow;
+        g={formula,from:path[0][0],to,value,efficiency};
+        crossSummary=formula+' • current value '+Number(value.toPrecision(9))+' • efficiency '+(efficiency*100).toFixed(1)+'%';
+      }else if(kind==='blend'){
+        if(!approve)request.parts=steps[0].parts.map(({type,period,weight})=>({type,period,weight}));
+        const path=blendPath(bars,request.parts);
+        if(!path||count!==Math.max(...request.parts.map(p=>p.period)))
+          return reply(false,'Use two different moving averages totaling 100% and load at least one bar beyond the longest period.');
+        const formula=request.parts.map(p=>p.weight+'% '+p.type.toUpperCase()+' '+p.period).sort().join(' + ');
+        g={formula,to:path.at(-1)[0],value:path.at(-1)[1]};
+      }else if(!g)g=studyGeometry(kind,bars,count);
+      if(!g&&['zones','supply','demand'].includes(kind))return reply(false,'No qualifying '+(kind==='zones'?'supply or demand':kind)+' zone in those candles. I need a pivot wick, a close beyond the opposite edge within two candles and no closing break of the zone.');
+      if(!g&&kind==='sr')return reply(false,'I need confirmed swings above and below the latest close.');
+      if(!g&&kind==='fibExtension')return reply(false,'Use 10 to 300 candles with separate high and low anchors and a positive extension price.');
+      if(!g&&kind==='fib')return reply(false,'I need a valid range with its high and low on different candles.');
+      if(!g||['mid','channel'].includes(kind)&&bars.length<=count)return reply(false,'I need more valid candles or two confirmed swings. Try a longer window.');
+      const stamp=JSON.stringify(kind==='presetBundle'?g.parts.map(p=>p.check).sort():kind==='blend'?[g.formula,g.to]:g);
+      if(approve&&stamp!==pending.stamp)return reply(false,'The anchors changed. Preview the drawing again.');
+      if(!replace&&stack.length>=20||stack.some(s=>s.cx===cx&&s.valid()&&s.kind===kind&&s.count===count&&(kind==='adaptive'||kind==='blend'||kind==='deviation'?s.formula===g.formula:kind==='mid'||kind==='channel'||s.stamp===stamp)))
+        return reply(false,'Overlay already present or limit reached. Say “undo Saturn drawing” to remove the latest.');
+      const label=kind==='sr'?'nearest swing resistance and support':kind==='fibExtension'?'Fibonacci extensions':kind==='fib'?'Fibonacci retracement':kind==='channel'?'Donchian channel':g.supply||g.demand?'pivot wick zones':kind==='mid'?'rolling range midpoint':kind==='range'?'high and low':kind==='box'?'range box':kind==='highTrend'?'swing high trend line':'swing low trend line';
+      const zones=['supply','demand'].filter(k=>g[k]).map(k=>k+' '+g[k].low+' to '+g[k].high);
+      if(kind==='zones'&&zones.length===1)zones.push('no confirmed '+(g.supply?'demand':'supply'));
+      const detail=zones.length?zones.join(', '):kind==='fibExtension'?g.levels.map((v,i)=>g.labels[i]+'% at '+Number(v.toPrecision(9))).join(', '):kind==='fib'?g.levels[0]+' back to '+g.levels.at(-1):kind==='mid'?String(g.low+(g.high-g.low)/2):g.high!=null?g.high+' and '+g.low:g.start+' to '+g.end;
+      const title=(transfer?'Panel '+transfer.panel+' drawing '+transfer.index+' settings recalculated on panel '+state.activeChart+' • ':'')+market+' '+frame+' • '+(crossSummary|| (kind==='blend'?g.formula+' • current blend '+Number(g.value.toPrecision(9)):count+(request.viewport?' visible candles • ':' candles • ')+label+' • '+detail));
+      const drawingId=JSON.stringify([kind,count,['mid','channel','blend','deviation','adaptive'].includes(kind)?g.formula||kind:stamp]);
+      if(local.some(item=>item.componentIds?.includes(drawingId)))
+        return reply(false,'That drawing is already part of a grouped overlay.');
+      if(part)return {request,geometry:g,id:drawingId,check:JSON.stringify([kind,count,stamp]),summary:title};
+      if(!approve){
+        DRAW_PENDING.set(env,{at:now,key,cx,stamp,request,transfer});
+        return reply(true,selection+(replace?(kind==='markGaps'?'Replace the previous gap overlay with ':'Replace the latest zone overlay with '):'')+title+'. Say “approve drawing” within 30 seconds.');
+      }
+      const visibility={hidden:false,update:null};
+      const layer=chartLayer(cx,request,g,()=>!visibility.hidden&&valid());
+      // Include projections beyond candle extremes in the automatic price scale.
+      const extensions=kind==='fibExtension'?[g]:kind==='presetBundle'?
+        g.parts.filter(p=>p.request.kind==='fibExtension').map(p=>p.geometry):[];
+      if(extensions.length)layer.autoscaleInfo=()=>{
+        try{
+          if(visibility.hidden||!valid())return null;
+          const end=cx.chart.timeScale().getVisibleRange()?.to;
+          const prices=extensions.flatMap(e=>e.from<=end?e.levels:[]);
+          if(prices.length)return {priceRange:{minValue:Math.min(...prices),maxValue:Math.max(...prices)}};
+        }catch{/* Scale may be rebuilding. */}
+        return null;
+      };
+      layer.attached=({requestUpdate})=>{visibility.update=requestUpdate;};
+      layer.detached=()=>{visibility.update=null;};
+      cx.series.attachPrimitive(layer);
+      const entry={cx,layer,visibility,valid,kind,count,stamp,bounds:drawingBounds(g,bars,count),markers:g.crossings,indicatorSource:request.indicatorSource,fit:request.fit,multiplier:request.multiplier,zoneSource:request.zoneSource,formula:g.formula,fast:request.fast,slow:request.slow,touches:request.touches,parts:request.parts,invalidate(){active=false;}};
+      if(kind==='presetBundle'){
+        entry.bundle=g.parts.map(item=>presetLabel(item.request)).join(' + ');
+        entry.componentIds=g.parts.map(item=>item.id);
+      }
+      if(g.supply||g.demand){entry.zoneData=g;entry.retest=!!geometry;entry.pair=request.pair;entry.panels=request.panels;}
+      if(kind==='zoneMap'){entry.zoneData=g.zones;entry.includeSR=request.includeSR;entry.searchLimit=request.searchLimit;entry.fib=g.fib;}
+      if(kind==='swingChannel'){entry.side=request.side;entry.channel=g;}
+      if(kind==='markGaps')entry.gaps=g.gaps;
+      if(request.gapSource)entry.gapSource=request.gapSource;
+      if(request.channelSource)entry.channelSource=request.channelSource;
+      if(kind==='gapConsensus')entry.panels=request.panels;
+      if(kind==='sharedGaps')entry.pair=request.pair;
+      if(kind==='regression')entry.regression=g;
+      entry.viewport=!!request.viewport;
+      entry.searched=!!(request.scan||request.searchLimit||request.expected);
+      if(kind==='repeated')entry.repeated=g;
+      if(request.levelSource)entry.levelSource=request.levelSource;
+      if(kind==='box')entry.box=g;
+      if(request.boxSource)entry.boxSource=request.boxSource;
+      if(kind==='highTrend'||kind==='lowTrend')entry.trend=g;
+      if(kind==='markTrend')entry.trendSource=request.trendSource;
+      if(entry.zoneData)entry.snapshot=bars.at(-1).time;
+      if(replace){
+        try{cx.series.detachPrimitive(replace.layer);}
+        catch(error){entry.invalidate();try{cx.series.detachPrimitive(layer);}catch{}throw error;}
+        entry.position=stack.indexOf(replace);
+        stack.splice(entry.position,1);
+        entry.previous={...replace,previous:null};
+      }
+      stack.push(entry);DRAW_STACK.set(env,stack);
+      if(replace)return reply(true,'Refreshed the latest '+(kind==='markGaps'?'gap':'zone')+' overlay. '+title+'. Say “undo Saturn drawing” to restore the previous snapshot.');
+      return reply(true,'Added a temporary overlay. '+title+'. Say “undo Saturn drawing” to remove it.');
+    }catch{return reply(false,'Chart tools unavailable. I could not confirm the drawing.');}
+  }
+  function chartDrawingGroup(text){
+    if(typeof text!=='string'||text.length>600)return null;
+    const commands=text.trim().split(/(?:\s*,\s*|\s+)(?:and\s+)?then\s+/i);
+    if(commands.length<2||commands.length>5)return null;
+    const store=new Map();
+    for(const [index,command] of commands.entries()){
+      const drawing=chartDrawingIntent(command);
+      if(!drawing||drawing.viewport)return null;
+      store.set(index+1,drawing);
+    }
+    const recipes=presetBundleRecipes([...store.keys()],store);
+    return recipes?{do:'chartDrawing',kind:'drawingGroup',recipes}:null;
+  }
+  function chartDrawingRoute(text){
+    const direct=chartDrawingIntent(text);
+    if(direct||typeof text!=='string'||!/\bthen\b/i.test(text))return direct;
+    const group=chartDrawingGroup(text);
+    if(group)return group;
+    const clauses=text.split(/(?:\s*,\s*|\s+)(?:and\s+)?then\s+/i);
+    if(clauses.length>1&&clauses.some(part=>chartDrawingIntent(part)))
+      return {do:'chartDrawing',kind:'invalidGroup'};
+    return null;
+  }
+  function chartDrawingIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(/^(?:please )?(?:(?:show|find)(?: me)?|look for|check for) (?:a |an |any )?(?:trade|trading) (?:opportunity|oppurtunity|oportunity|setup)(?: (?:here|on this chart))?$/.test(q))
+      return {do:'chartDrawing',kind:'setup'};
+    const crossing=/^(review|mark) blend crossings(?: over the last ([1-9]\d{0,2}) candles)?$/.exec(q);
+    if(crossing){
+      const count=Number(crossing[2]||20);
+      if(count<5||count>300)return null;
+      return {do:'chartDrawing',kind:crossing[1]==='review'?'reviewCross':'markCross',count};
+    }
+    const zoneFib=/^(compare my zones with fibonacci|mark fibonacci levels in my zones)(?: over the last ([1-9]\d{1,2}) candles)?$/.exec(q);
+    if(zoneFib){
+      const count=zoneFib[2]?Number(zoneFib[2]):null;
+      if(count>300)return null;
+      return {do:'chartDrawing',kind:zoneFib[1].startsWith('compare')?'zoneFibReview':'zoneFibMark',count};
+    }
+    const zoneMap=/^map supply and demand with fibonacci( and support and resistance)?(?: over the last ([1-9]\d{1,2}) candles)?$/.exec(q);
+    if(zoneMap){
+      const count=Number(zoneMap[2]||50);
+      if(count>300)return null;
+      return {do:'chartDrawing',kind:'zoneMap',count,includeSR:!!zoneMap[1]};
+    }
+    const shortMap=/^find the shortest complete zone map(?: within ([1-9]\d{1,2}) candles)?$/.exec(q);
+    if(shortMap){
+      const count=Number(shortMap[1]||100);
+      return count<=300?{do:'chartDrawing',kind:'shortMap',count}:null;
+    }
+    if(q==='preview the closest map')return {do:'chartDrawing',kind:'closestMap'};
+    const panelZones=/^(compare zones|mark shared zones) with panel ([1-4])(?: over the last ([1-9]\d{1,2}) candles)?$/.exec(q);
+    if(panelZones){
+      const count=Number(panelZones[3]||50);
+      if(count>300)return null;
+      return {do:'chartDrawing',kind:panelZones[1]==='compare zones'?'comparePanelZones':'sharedZones',panel:Number(panelZones[2]),count};
+    }
+    const consensus=/^(review|mark) zone consensus(?: over the last ([1-9]\d{1,2}) candles)?$/.exec(q);
+    if(consensus){
+      const count=Number(consensus[2]||50);
+      if(count>300)return null;
+      return {do:'chartDrawing',kind:consensus[1]==='review'?'reviewConsensus':'markConsensus',count};
+    }
+    if(q==='review zone retests')return {do:'chartDrawing',kind:'reviewRetests'};
+    if(q==='mark zone retests')return {do:'chartDrawing',kind:'markRetests'};
+    const marker=/^inspect (latest|previous|next) marker$/.exec(q);
+    if(marker)return {do:'chartDrawing',kind:'inspectMarker',direction:marker[1]};
+    const markerOutcome=/^what happened after this marker(?: over the next ([1-9]\d?|100) candles?)?$/.exec(q);
+    if(markerOutcome)return {do:'chartDrawing',kind:'markerOutcome',count:Number(markerOutcome[1]||5)};
+    const compareOutcomes=/^compare marker outcomes(?: over ([1-9]\d?|100) candles?)?$/.exec(q);
+    if(compareOutcomes)return {do:'chartDrawing',kind:'compareOutcomes',count:Number(compareOutcomes[1]||5)};
+    const deviation=/^create ([1-9]\d{0,2})[- ]candle volatility bands at (0\.5|[1-3](?:\.[05])?|4(?:\.0)?) standard deviations?$/.exec(q);
+    if(deviation){
+      const count=Number(deviation[1]);
+      if(count<5||count>300)return null;
+      return {do:'chartDrawing',kind:'deviation',count,multiplier:Number(deviation[2])};
+    }
+    if(q==='check my regression channel')return {do:'chartDrawing',kind:'checkRegression'};
+    if(q==='check my band fit')return {do:'chartDrawing',kind:'checkFit'};
+    const reviewBands=/^(?:review|mark) band breaks(?: over the last ([1-9]\d{0,2}) candles)?$/.exec(q);
+    if(reviewBands){
+      const count=Number(reviewBands[1]||20);
+      return count>=5&&count<=300?{do:'chartDrawing',kind:q.startsWith('mark ')?'markBands':'reviewBands',count}:null;
+    }
+    const fitBands=/^fit ([1-9]\d{0,2})[- ]candle volatility bands to (0|[1-9]\d{0,2}) breaks? over ([1-9]\d{0,2}) candles$/.exec(q);
+    if(fitBands){
+      const count=Number(fitBands[1]),target=Number(fitBands[2]),window=Number(fitBands[3]);
+      if(count<5||count>300||window<5||window>300||target>window)return null;
+      return {do:'chartDrawing',kind:'fitBands',count,target,window};
+    }
+    if(q==='review trend line breaks')return {do:'chartDrawing',kind:'reviewTrend'};
+    if(q==='mark trend line breaks')return {do:'chartDrawing',kind:'markTrend'};
+    if(q==='review box breaks')return {do:'chartDrawing',kind:'reviewBox'};
+    if(q==='mark box breaks')return {do:'chartDrawing',kind:'markBox'};
+    if(q==='mark returns into the box')return {do:'chartDrawing',kind:'markReturns'};
+    const tightRange=/^(find|draw) the tightest ([1-9]\d{0,2})[- ]candle range in the last ([1-9]\d{0,2}) candles$/.exec(q);
+    if(tightRange){
+      const period=Number(tightRange[2]),count=Number(tightRange[3]);
+      if(period<5||period>=count||count>300)return null;
+      return {do:'chartDrawing',kind:tightRange[1]==='find'?'findRange':'tightBox',period,count};
+    }
+    const sweeps=/^(review|mark) liquidity sweeps(?: over the last ([1-9]\d{0,2}) candles)?(?: using a ([1-9]\d{0,2})[- ]candle range)?$/.exec(q);
+    if(sweeps){
+      const count=Number(sweeps[2]||50),period=Number(sweeps[3]||20);
+      if(count<5||count>300||period<5||period>300)return null;
+      return {do:'chartDrawing',kind:sweeps[1]==='review'?'reviewSweeps':'markSweeps',count,period};
+    }
+    const gaps=/^(review|mark) fair value gaps(?: over the last ([1-9]\d{0,2}) candles)?$/.exec(q);
+    if(gaps){
+      const count=Number(gaps[2]||50);
+      if(count<5||count>300)return null;
+      return {do:'chartDrawing',kind:gaps[1]==='review'?'reviewGaps':'markGaps',count};
+    }
+    const regression=/^(review|draw) regression channel(?: over the last ([1-9]\d{0,2}) candles)?(?: at (0?\.5|[1-3](?:\.[05])?|4(?:\.0)?) standard deviations?)?$/.exec(q);
+    if(regression){
+      const count=Number(regression[2]||50),multiplier=Number(regression[3]||2);
+      if(count<5||count>300)return null;
+      return {do:'chartDrawing',kind:regression[1]==='review'?'reviewRegression':'regression',count,multiplier};
+    }
+    if(q==='restore removed drawing')return {do:'chartDrawing',kind:'restoreDrawing'};
+    const removeDrawing=/^remove drawing ([1-9]|1\d|20)$/.exec(q);
+    if(removeDrawing)return {do:'chartDrawing',kind:'removeDrawing',index:Number(removeDrawing[1])};
+    const copyDrawing=/^apply drawing ([1-9]|1\d|20) from panel ([1-4]) here$/.exec(q);
+    if(copyDrawing)return {do:'chartDrawing',kind:'copyDrawing',index:Number(copyDrawing[1]),panel:Number(copyDrawing[2])};
+    const presetBundle=/^apply drawing presets ([1-5](?:(?:, ?| and )[1-5]){0,3},? and [1-5]) together$/.exec(q);
+    if(presetBundle){
+      const slots=presetBundle[1].split(/,? and |, ?/).map(Number);
+      return new Set(slots).size===slots.length?{do:'chartDrawing',kind:'presetBundle',slots}:null;
+    }
+    const fitPresets=/^fit drawing presets to ([1-9]|[12]\d|30) lines?(?: including preset ([1-5]))?$/.exec(q);
+    if(fitPresets)return {do:'chartDrawing',kind:'fitPresets',budget:Number(fitPresets[1]),required:fitPresets[2]?Number(fitPresets[2]):null};
+    if(q==='box the visible candles')return {do:'chartDrawing',kind:'box',viewport:true};
+    if(q==='mark visible highs and lows')return {do:'chartDrawing',kind:'range',viewport:true};
+    if(q==='draw fibonacci extensions on visible candles')return {do:'chartDrawing',kind:'fibExtension',viewport:true};
+    const fibExtension=/^draw fibonacci extensions(?: over ([1-9]\d{1,2}) candles)?$/.exec(q);
+    if(fibExtension){
+      const count=Number(fibExtension[1]||50);
+      return count<=300?{do:'chartDrawing',kind:'fibExtension',count}:null;
+    }
+    const adaptive=/^create an adaptive moving average(?: over ([1-9]\d{0,2}) candles(?: with fast ([1-9]\d{0,2}) and slow ([1-9]\d{0,2}))?)?$/.exec(q);
+    if(adaptive){
+      const count=Number(adaptive[1]||10),fast=Number(adaptive[2]||2),slow=Number(adaptive[3]||30);
+      if(count<2||count>300||fast<2||fast>=slow||slow>300)return null;
+      return {do:'chartDrawing',kind:'adaptive',count,fast,slow};
+    }
+    const repeated=/^(mark|review) repeated support and resistance(?: over ([1-9]\d{1,2}) candles(?: with ([2-5]) touches)?)?$/.exec(q);
+    if(repeated){
+      const count=Number(repeated[2]||50),touches=Number(repeated[3]||2);
+      if(count>299)return null;
+      return {do:'chartDrawing',kind:repeated[1]==='mark'?'repeated':'reviewRepeated',count,touches};
+    }
+    if(q==='review level flips')return {do:'chartDrawing',kind:'reviewFlips'};
+    if(q==='mark level flips')return {do:'chartDrawing',kind:'markFlips'};
+    const swingChannel=/^draw a parallel channel from swing (high|low)s(?: over ([1-9]\d{1,2}) candles)?$/.exec(q);
+    if(swingChannel){
+      const count=Number(swingChannel[2]||50);
+      return count<=300?{do:'chartDrawing',kind:'swingChannel',count,side:swingChannel[1]}:null;
+    }
+    if(q==='review parallel channel')return {do:'chartDrawing',kind:'reviewChannel'};
+    if(q==='mark channel breaks')return {do:'chartDrawing',kind:'markChannel'};
+    if(q==='mark channel returns')return {do:'chartDrawing',kind:'markChannelReturns'};
+    const panelGaps=/^(compare fair value gaps|mark shared gaps) with panel ([1-4])(?: over ([1-9]\d{0,2}) candles)?$/.exec(q);
+    if(panelGaps){
+      const count=Number(panelGaps[3]||50);
+      if(count<5||count>300)return null;
+      return {do:'chartDrawing',kind:panelGaps[1]==='mark shared gaps'?'sharedGaps':'compareGaps',panel:Number(panelGaps[2]),count};
+    }
+    const gapConsensus=/^(review|mark) gap consensus(?: over ([1-9]\d{0,2}) candles)?$/.exec(q);
+    if(gapConsensus){
+      const count=Number(gapConsensus[2]||50);
+      if(count<5||count>300)return null;
+      return {do:'chartDrawing',kind:gapConsensus[1]==='review'?'reviewGapConsensus':'gapConsensus',count};
+    }
+    if(q==='review gap fills')return {do:'chartDrawing',kind:'reviewGapLife'};
+    if(q==='mark first gap touches')return {do:'chartDrawing',kind:'gapTouches'};
+    if(q==='mark completed gap fills')return {do:'chartDrawing',kind:'gapFills'};
+    if(q==='draw fibonacci on visible candles')return {do:'chartDrawing',kind:'fib',viewport:true};
+    if(q==='check drawing presets')return {do:'chartDrawing',kind:'checkPresets'};
+    if(q==='preview available presets')return {do:'chartDrawing',kind:'availablePresets'};
+    if(q==='list drawing presets')return {do:'chartDrawing',kind:'listPresets'};
+    const savePreset=/^save drawing ([1-9]|1\d|20) as preset ([1-5])$/.exec(q);
+    if(savePreset)return {do:'chartDrawing',kind:'savePreset',index:Number(savePreset[1]),slot:Number(savePreset[2])};
+    const presetAction=/^(apply|forget) drawing preset ([1-5])$/.exec(q);
+    if(presetAction)return {do:'chartDrawing',kind:presetAction[1]==='apply'?'applyPreset':'forgetPreset',slot:Number(presetAction[2])};
+    if(q==='preview remaining drawings')return {do:'chartDrawing',kind:'remainingDrawings'};
+    if(q==='retry drawing group')return {do:'chartDrawing',kind:'retryGroup'};
+    if(q==='list my drawings')return {do:'chartDrawing',kind:'listDrawings'};
+    if(q==='show all my drawings')return {do:'chartDrawing',kind:'showDrawings'};
+    const isolate=/^isolate drawing ([1-9]|1\d|20)$/.exec(q);
+    if(isolate)return {do:'chartDrawing',kind:'isolateDrawing',index:Number(isolate[1])};
+    if(q==='focus on my last drawing')return {do:'chartDrawing',kind:'focusDrawing'};
+    if(q==='restore my chart view')return {do:'chartDrawing',kind:'restoreView'};
+    if(q==='review my zones')return {do:'chartDrawing',kind:'reviewZones'};
+    if(q==='refresh my zones')return {do:'chartDrawing',kind:'refreshZones'};
+    const blend=blendIntent(q);
+    if(blend)return blend;
+    const study=/^(?:mark|draw|add|create) (?:a )?(support and resistance|fibonacci retracement|donchian channel)(?: (?:over|for) the last ([1-9]\d{0,2}) candles)?$/.exec(q);
+    if(study){
+      const count=Number(study[2]||50);
+      const kind=study[1]==='support and resistance'?'sr':study[1]==='donchian channel'?'channel':'fib';
+      return count>=10&&count<=300?{do:'chartDrawing',kind,count}:null;
+    }
+    if(q==='undo saturn drawing')return {do:'chartDrawing',kind:'undo'};
+    const mid=/^(?:create|add) (?:a )?([1-9]\d{0,2})[- ]candle range midpoint indicator$/.exec(q);
+    if(mid&&+mid[1]>=5&&+mid[1]<=300)return {do:'chartDrawing',kind:'mid',count:+mid[1]};
+    if(q==='approve drawing')return {do:'chartDrawing',kind:'approve'};
+    if(q==='mark that setup'||q==='draw that setup')return {do:'chartDrawing',kind:'markSetup'};
+    const zones=/^mark (supply|demand|supply and demand|demand and supply)(?: zones?)?(?: over (?:the last )?([1-9]\d{1,2}) candles)?$/.exec(q);
+    if(zones){
+      const count=Number(zones[2]||50);
+      if(count>300)return null;
+      return {do:'chartDrawing',kind:zones[1].includes(' and ')?'zones':zones[1],count};
+    }
+    const match=/^(mark the highs and lows of the last|draw a box around the last|draw a trend line through the last two swing (highs|lows) over) ([1-9]\d{0,2}) candles$/.exec(q);
+    if(!match)return null;
+    const count=Number(match[3]);
+    if(count<(match[2]?10:5)||count>300)return null;
+    const kind=match[2]?(match[2]==='highs'?'highTrend':'lowTrend'):(match[1].startsWith('mark')?'range':'box');
+    return {do:'chartDrawing',kind,count};
+  }
+  function blendIntent(q){
+    if(typeof q!=='string')return null;
+    const match=/^(?:create an indicator blending|blend) ([1-9]\d?)(?:%| percent) (ema|sma) ([1-9]\d{0,2}) and ([1-9]\d?)(?:%| percent) (ema|sma) ([1-9]\d{0,2})$/.exec(q);
+    if(!match)return null;
+    const parts=[1,4].map(i=>({type:match[i+1],period:Number(match[i+2]),weight:Number(match[i])}));
+    const [a,b]=parts;
+    if(a.weight+b.weight!==100||parts.some(p=>p.period<2||p.period>300)||
+       (a.type===b.type&&a.period===b.period))return null;
+    return {do:'chartDrawing',kind:'blend',count:Math.max(a.period,b.period),parts};
+  }
+  function firstFeasibleIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ');
+    const prefix='stop at the first fit and ';
+    if(!q.startsWith(prefix))return null;
+    const goal=q.slice(prefix.length);
+    const request=adaptiveSurveyIntent(goal)||requiredMarketsIntent(goal)||avoidMarketsIntent(goal)||
+      reserveDueIntent(goal)||solveDueIntent(goal);
+    if(!request||request.maximizeReserve||request.requiredMarkets?.some(id=>request.excluded?.includes(id)))return null;
+    return {...request,firstFit:true};
+  }
+  function adaptiveSurveyIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const match=/^(.+[a-z0-9]) skipping up to ([1-3]|one|two|three) unreachable markets?$/.exec(q);
+    if(!match)return null;
+    const prefix=match[1];
+    const request=requiredMarketsIntent(prefix)||avoidMarketsIntent(prefix)||reserveDueIntent(prefix)||
+      maximizeReserveIntent(prefix)||solveDueIntent(prefix);
+    if(!request)return null;
+    const autoSkip=Number(match[2])||['one','two','three'].indexOf(match[2])+1;
+    return {...request,autoSkip};
+  }
+  function skipDueIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    return q==='replan without the unreachable market'?{mode:'skipDueMarket'}:null;
+  }
+  function liveReplacementIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='compare replacement charts')return {mode:'compareReplacements'};
+    const pick=/^preview replacement ([1-4]|one|two|three|four)$/.exec(q);
+    if(!pick)return null;
+    const number=Number(pick[1])||['one','two','three','four'].indexOf(pick[1])+1;
+    return {mode:'pickReplacement',index:number-1};
+  }
+  function substituteMarketIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const match=/^replace (.+) with (.+)$/.exec(q);
+    if(!match)return null;
+    const market=symbol(match[1]),replacement=symbol(match[2]);
+    return market&&replacement&&market!==replacement?{mode:'marketSubstitute',market,replacement}:null;
+  }
+  function marketConflictIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const match=/^(?:include (.+) after all|keep (.+) excluded)$/.exec(q);
+    if(!match)return null;
+    const market=symbol(match[1]||match[2]);
+    return market?{mode:'marketConflict',market,include:!!match[1]}:null;
+  }
+  function requiredMarketsIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const match=/^(.+[a-z]) including (.+?)( without opening .+)?$/.exec(q);
+    if(!match||match[3]?.match(/[.!?]$/))return null;
+    const request=match[3]?avoidMarketsIntent(match[1]+match[3]):
+      solveDueIntent(match[1])||reserveDueIntent(match[1])||maximizeReserveIntent(match[1]);
+    if(!request)return null;
+    const requiredMarkets=match[2].split(/, ?(?:and )?| and /).map(symbol);
+    if(requiredMarkets.length>4||requiredMarkets.some(id=>!id)||new Set(requiredMarkets).size!==requiredMarkets.length)return null;
+    return {...request,requiredMarkets};
+  }
+  function avoidMarketsIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const match=/^(.+[a-z]) without opening (.+)$/.exec(q);
+    if(!match)return null;
+    const request=solveDueIntent(match[1])||reserveDueIntent(match[1])||maximizeReserveIntent(match[1]);
+    if(!request)return null;
+    const excluded=match[2].split(/, ?(?:and )?| and /).map(symbol);
+    if(excluded.length>4||excluded.some(id=>!id)||new Set(excluded).size!==excluded.length)return null;
+    return {...request,excluded};
+  }
+  function solveDueIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const match=/^match at least ([1-9]|1[01]|[a-z]+) durations? across ([1-9]|10|[a-z]+) due goals?(?: with up to ([1-8]|[a-z]+) additions?)?$/.exec(q);
+    if(!match)return null;
+    const number=value=>Number(value)||['one','two','three','four','five','six','seven','eight','nine','ten','eleven'].indexOf(value)+1;
+    const minPeriods=number(match[1]),minGoals=number(match[2]),limit=match[3]?number(match[3]):null;
+    if(!minPeriods||!minGoals||minGoals>10||limit===0||limit>8)return null;
+    return {mode:'solveDue',minGoals,minPeriods,limit};
+  }
+  function groupRescueIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='find a way to keep both minimums')return {mode:'rescueGroups'};
+    const pick=/^use group alternative ([1-3]|one|two|three)$/.exec(q);
+    if(!pick)return null;
+    return {mode:'rescuePick',index:/^\d$/.test(pick[1])?Number(pick[1])-1:['one','two','three'].indexOf(pick[1])};
+  }
+  function groupConstraintIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='clear group constraints')return {mode:'clearConstraints'};
+    const match=/^cover at least ([1-9]|10|[a-z]+) goals? and ([1-9]|1[01]|[a-z]+) durations?$/.exec(q);
+    if(!match)return null;
+    const number=value=>Number(value)||['one','two','three','four','five','six','seven','eight','nine','ten','eleven'].indexOf(value)+1;
+    const minGoals=number(match[1]),minPeriods=number(match[2]);
+    return minGoals&&minGoals<=10&&minPeriods?{mode:'constrainGroups',minGoals,minPeriods}:null;
+  }
+  function groupRefreshIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='refresh my group comparison')return {mode:'groupRefresh'};
+    if(q==='what changed in my groups')return {mode:'groupChanges'};
+    return null;
+  }
+  function proactiveGroupIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='suggest goal groups automatically')return {mode:'autoGroups'};
+    if(q==='stop goal group suggestions')return {mode:'stopAutoGroups'};
+    if(q==='compare suggested group')return {mode:'acceptGroup'};
+    if(q==='skip suggested group')return {mode:'skipGroup'};
+    return null;
+  }
+  function groupLearningIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='learn my group priorities')return {mode:'learnGroups'};
+    if(q==='forget my group priorities')return {mode:'forgetGroups'};
+    if(q==='review learned group priority')return {mode:'reviewGroups'};
+    if(q==='use learned group priority')return {mode:'useGroups'};
+    return null;
+  }
+  function duePriorityIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='compare group priorities')return {mode:'groupTradeoff'};
+    if(q==='prioritize goal coverage')return {mode:'groupPriority',priority:'goals'};
+    if(q==='prioritize fewer edits')return {mode:'groupPriority',priority:'edits'};
+    if(q==='prioritize shared durations')return {mode:'groupPriority',priority:'coverage'};
+    return null;
+  }
+  function bestDueIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const choice=/^preview due group ([1-9]|10)$/.exec(q);
+    if(choice)return {mode:'groupPick',index:Number(choice[1])-1};
+    const match=/^find the best ([2-4]|two|three|four) due charts for shared durations with up to ([1-8]|one|two|three|four|five|six|seven|eight) additions?$/.exec(q);
+    if(!match)return null;
+    const number=value=>Number(value)||['one','two','three','four','five','six','seven','eight'].indexOf(value)+1;
+    return {mode:'bestGroup',size:number(match[1]),limit:number(match[2])};
+  }
+  function dueScopeIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const top=/^prioritize top ([1-4]|one|two|three|four) charts?$/.exec(q);
+    if(top)return {mode:'dialogueAnswer',size:Number(top[1])||['one','two','three','four'].indexOf(top[1])+1};
+    const pick=/^include (chart|charts) ([\d, and]+)$/.exec(q);
+    if(!pick)return null;
+    const indices=goalMatchIntent('use goal charts '+pick[2])?.indices;
+    if(!indices||(indices.length===1)!==(pick[1]==='chart'))return null;
+    return {mode:'dialogueAnswer',indices};
+  }
+  function dueDialogueIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const match=/^(?:(make my due charts consistent)(?: by (duration|period))?|use (duration|period)s)(?: with (.+))?$/.exec(q);
+    const answer=match?match[4]:q;
+    let limit=null;
+    if(answer!==undefined){
+      const budget=/^up to ([1-8]|one|two|three|four|five|six|seven|eight) additions?$/.exec(answer);
+      if(!budget)return null;
+      limit=Number(budget[1])||['one','two','three','four','five','six','seven','eight'].indexOf(budget[1])+1;
+    }
+    return {mode:match?.[1]?'dialogue':'dialogueAnswer',basis:match?.[2]||match?.[3]||null,limit};
+  }
+  function dueResumeIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='resume due comparison')return {mode:'resumeDue'};
+    if(q==='return from due comparison')return {mode:'returnDue'};
+    return null;
+  }
+  function pairedDurationIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const match=/^align (ema|sma|wma|hma) ([1-9]\d{0,2}) and (ema|sma|wma|hma) ([1-9]\d{0,2}) across due charts with up to ([1-8]) additions?$/.exec(q);
+    if(!match||[match[2],match[4]].some(n=>Number(n)<2||Number(n)>500))return null;
+    const labels=[1,3].map(i=>match[i].toUpperCase()+' '+match[i+1]);
+    return labels[0]===labels[1]?null:{mode:'pair',labels,limit:Number(match[5])};
+  }
+  function nearestDurationIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const nearest=/^find closest duration for (ema|sma|wma|hma) ([1-9]\d{0,2})$/.exec(q);
+    if(nearest&&Number(nearest[2])>=2&&Number(nearest[2])<=500)
+      return {mode:'nearest',label:nearest[1].toUpperCase()+' '+nearest[2]};
+    const preview=/^preview closest duration within ((?:0|[1-9]\d?)(?:\.\d{1,2})?)(?: percent| ?%)$/.exec(q);
+    return preview&&Number(preview[1])<=25?{mode:'nearestPreview',tolerance:Number(preview[1])}:null;
+  }
+  function requiredDurationIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const required=/^match due charts including (ema|sma|wma|hma) ([1-9]\d{0,2}) with up to ([1-8]) additions?$/.exec(q);
+    const match=required||/^why is (ema|sma|wma|hma) ([1-9]\d{0,2}) missing$/.exec(q);
+    if(!match||Number(match[2])<2||Number(match[2])>500)return null;
+    const label=match[1].toUpperCase()+' '+match[2];
+    return required?{mode:'required',label,limit:Number(match[3])}:{mode:'whyMissing',label};
+  }
+  function durationBudgetIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='compare study duration budgets')return {mode:'budgets'};
+    const minimum=/^share at least ([1-9]|1[01]) more durations?$/.exec(q);
+    if(minimum)return {mode:'minimum',count:Number(minimum[1])};
+    const pick=/^preview duration budget ([1-8])$/.exec(q);
+    return pick?{mode:'budgetPick',limit:Number(pick[1])}:null;
+  }
+  function durationIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='compare due chart durations')return {mode:'durationCompare'};
+    const match=/^match study durations across due charts with up to ([1-9]\d?) additions?$/.exec(q);
+    return match?{mode:'duration',limit:Number(match[1])}:null;
+  }
+  function sharedStudyIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const shared=/^maximize shared averages with up to ([1-9]\d?) additions?$/.exec(q);
+    if(shared)return {mode:'shared',limit:Number(shared[1])};
+    const choice=/^choose shared plan ([1-9]\d{0,2})$/.exec(q);
+    return choice?{mode:'sharedChoice',index:Number(choice[1])-1}:null;
+  }
+  function coverageIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='compare my due charts with this setup')return {mode:'coverage'};
+    if(q==='open the biggest study gap')return {mode:'gap'};
+    const gap=/^open study gap ([1-9]|10)$/.exec(q);
+    return gap?{mode:'gapChoice',index:Number(gap[1])-1}:null;
+  }
+  function goalFailureIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='retry goal visit')return {mode:'retryVisit'};
+    if(q==='show alternative goal charts')return {mode:'alternatives'};
+    if(q==='check failed goal visit')return {mode:'checkVisit'};
+    return null;
+  }
+  function goalPreferenceIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='forget goal preference here')return {mode:'forgetPreference'};
+    if(q==='review goal preference here')return {mode:'reviewPreference'};
+    const preferred=/^prefer goal option ([1-9]|10) from here$/.exec(q);
+    return preferred?{mode:'prefer',index:Number(preferred[1])-1}:null;
+  }
+  function goalHabitIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='which goal chart fits my routine')return {mode:'habit'};
+    if(q==='open my usual goal chart')return {mode:'usual'};
+    return null;
+  }
+  function goalReturnIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='return from goal chart')return {mode:'return'};
+    if(q==='confirm goal return')return {mode:'confirm'};
+    if(q==='where did my goal visit start')return {mode:'locate'};
+    return null;
+  }
+  function nextGoalIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='which goal chart is next')return {mode:'show'};
+    if(q==='open next goal chart')return {mode:'open'};
+    const option=/^open goal option ([1-9]|10)$/.exec(q);
+    return option?{mode:'choose',index:Number(option[1])-1}:null;
+  }
+  function readinessIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='review goal chart readiness')return {readiness:true};
+    const plan=/^plan my actionable goal charts with up to ([0-8]) additions?$/.exec(q);
+    return plan?{optimize:true,actionable:true,limit:Number(plan[1])}:null;
+  }
+  function goalMatchIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const match=/^match these studies on my (due )?goal charts with up to ([0-8]) additions?$/.exec(q);
+    if(match)return {dueOnly:!!match[1],limit:Number(match[2])};
+    const pick=/^use goal charts ((?:[1-9]|10)(?:, ?(?:[1-9]|10)){0,3}(?:,? and (?:[1-9]|10))?)$/.exec(q);
+    if(!pick)return null;
+    const indices=pick[1].match(/\d+/g).map(n=>Number(n)-1);
+    return indices.length<=4&&new Set(indices).size===indices.length?{indices}:null;
+  }
+  function goalRoutineIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='compare routines for my goals')return {mode:'compare'};
+    if(q==='preview best goal routine')return {mode:'best'};
+    const chosen=/^preview goal routine ([1-4])$/.exec(q);
+    return chosen?{mode:'pick',slot:Number(chosen[1])}:null;
+  }
+  function routineStops(ranked,startFrame){
+    if(!Array.isArray(ranked)||!intervalOrder.includes(startFrame))return null;
+    const groups=new Map([[startFrame,new Set()]]);
+    for(const entry of ranked){
+      const targets=entry?.adapted?.targets;
+      if(!Array.isArray(targets)||!targets.length||targets.length>4)return null;
+      for(const target of targets){
+        const {market,frame}=target||{};
+        if(typeof market!=='string'||!Object.hasOwn(D.markets,market)||!intervalOrder.includes(frame))return null;
+        if(!groups.has(frame))groups.set(frame,new Set());
+        groups.get(frame).add(market);
+      }
+    }
+    return [...groups].flatMap(([frame,markets])=>[...markets].map(market=>({market,frame})));
+  }
+  function recommendIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const actions={
+      'suggest routines automatically':'enable',
+      'stop suggesting routines':'disable',
+      'which routine fits here':'rank',
+      'preview suggested routine':'suggested',
+      'skip this suggestion':'dismiss'
+    };
+    return Object.hasOwn(actions,q)?{action:actions[q],slot:0}:null;
+  }
+  function recipeIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='review route routines')return {action:'review',slot:0};
+    const saved=/^(save route as|forget route) routine ([1-4])$/.exec(q);
+    if(saved)return {action:saved[1]==='forget route'?'forget':'save',slot:Number(saved[2])};
+    const local=/^(preview|compare) routine ([1-4]) here$/.exec(q);
+    return local?{action:local[1],slot:Number(local[2])}:null;
+  }
+  function visitIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='minimize timeframe switches')return {action:'sequence',mode:'switches',market:null};
+    if(q==='fewest additions first')return {action:'sequence',mode:'light',market:null};
+    const match=/^(?:visit (.+) first|finish on (.+))$/.exec(q);
+    if(!match)return null;
+    const market=symbol(match[1]||match[2]);
+    return market?{action:'sequence',mode:match[1]?'first':'last',market}:null;
+  }
+  function clarifyTargets(targets,text,sourceFrame){
+    if(typeof text!=='string'||!Array.isArray(targets)||!targets.length||targets.length>4||
+      targets.some(t=>!t||!Object.hasOwn(D.markets,t.market)||t.frame!==null&&!Object.hasOwn(TF_NAME,t.frame)))return null;
+    const result=targets.map(t=>({...t})),missing=result.filter(t=>t.frame===null);
+    if(!missing.length)return null;
+    const answer=digits(text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'').replace(/^use /,''));
+    const common=/^(?:the )?same (?:timeframe|time frame|interval)$/.test(answer)?sourceFrame:frame(answer);
+    if(common){
+      if(!Object.hasOwn(TF_NAME,common))return null;
+      for(const target of missing)target.frame=common;
+    }else{
+      const parts=answer.split(/ *, *(?:and )?| and | & /);
+      if(parts.length>missing.length)return null;
+      for(const part of parts){
+        const named=chartTarget(part.replace(' at ',' on '));
+        if(!named?.market||!named.frame)return null;
+        const matches=missing.filter(t=>t.market===named.market);
+        if(matches.length!==1||matches[0].frame!==null)return null;
+        matches[0].frame=named.frame;
+      }
+    }
+    return new Set(result.map(t=>t.market+' '+t.frame)).size===result.length?result:null;
+  }
+  function describeRouteSubset(targets,option){
+    const {indices,plan:{cost,tolerance,counts}}=option;
+    const label=target=>name(target.market)+' '+target.frame;
+    const included=indices.map((index,i)=>label(targets[index])+', '+counts[i]+' addition'+(counts[i]===1?'':'s'));
+    const deferred=targets.filter((target,i)=>!indices.includes(i)).map(label);
+    return 'Covers '+indices.length+' of '+targets.length+' charts at '+tolerance+'% tolerance, '+cost+' addition'+(cost===1?'':'s')+' total. '+
+      'Included, '+(included.join('. ')||'none')+'. Deferred, '+(deferred.join(', ')||'none')+'.';
+  }
+  function routeLessons(events,key,now){
+    const lessons=new Map();
+    let relevant=0;
+    for(let i=events.length-1;i>=0&&relevant<6;i--){
+      const event=events[i],age=now-event.at;
+      if(event.key!==key||!(age>=0&&age<1800000))continue;
+      const {issue,value}=event;
+      if(issue==='success')break;
+      if(!['budget','tolerance','drift','partial'].includes(issue))continue;
+      relevant++;
+      const entry=lessons.get(issue)||{issue,count:0,value:null};
+      entry.count++;
+      if((issue==='budget'||issue==='tolerance')&&Number.isFinite(value)){
+        entry.value=entry.value===null?value:Math.max(entry.value,value);
+      }
+      lessons.set(issue,entry);
+    }
+    return [...lessons.values()].filter(r=>r.count>=2).sort((a,b)=>b.count-a.count);
+  }
+  function rankRouteHabits(events,source,now){
+    const habits=new Map();
+    let relevant=0;
+    for(let i=events.length-1;i>=0&&relevant<6;i--){
+      const {at,pattern}=events[i],age=now-at;
+      if(!(age>=0&&age<1800000)||pattern.source.market!==source.market||pattern.source.frame!==source.frame)continue;
+      relevant++;
+      const entry=habits.get(pattern.key);
+      if(entry)entry.count++;
+      else habits.set(pattern.key,{pattern,count:1});
+    }
+    // Newest patterns entered first, so stable sorting preserves recency on ties.
+    return [...habits.values()].filter(h=>h.count>=2).sort((a,b)=>b.count-a.count).slice(0,3);
+  }
+  function routeAuditSummary(rows,remaining){
+    const matched=rows.filter(r=>r.matched&&!r.blocked).length;
+    const blocked=rows.filter(r=>r.blocked).length;
+    const total=rows.reduce((sum,r)=>sum+r.list.length,0);
+    const stops=rows.map(({market,frame,matched,list,kept,blocked})=>{
+      const status=blocked?(list.length?'blocked by chart capacity':'blocked, no verified match'):matched?'matched':'incomplete';
+      const missing=list.length?', missing '+list.map(safeStudyLabel).join(', '):'';
+      return name(market)+' '+frame+', '+status+missing+(blocked&&!list.length?'':', '+kept+' kept')+'.';
+    });
+    const budget='Known missing additions, '+total+'. Remaining budget, '+remaining+'.';
+    const gap=total-remaining;
+    return ['Matched '+matched+' of '+rows.length+' charts. Blocked stops, '+blocked+'.',...stops,
+      budget+(gap>0?' Short by '+gap+' addition'+(gap===1?'':'s')+'.':'')].join(' ');
+  }
+  function routeApprovalText(steps,tolerance){
+    const total=steps.reduce((count,step)=>count+step.list.length,0);
+    const stops=steps.map(({market,frame,list,kept})=>{
+      const edits=list.length?'add '+list.map(safeStudyLabel).join(', '):'no changes';
+      return name(market)+' '+frame+', '+edits+', '+kept+' kept.';
+    });
+    return ['Route preview at '+tolerance+'% tolerance. '+total+' addition'+(total===1?'':'s')+' total.',...stops].join(' ');
+  }
+  function surveySummary(route,plans){
+    if(!plans.length)return 'No surveyed plan fits all stops within 25% tolerance, eight additions and the available chart space.';
+    const additions=n=>n+' addition'+(n===1?'':'s');
+    const first=plans[0],cheapest=plans.at(-1),fit=plans.find(p=>p.cost<=route.limit);
+    const current=plans.filter(p=>p.tolerance<=route.tolerance).at(-1);
+    const lines=[current?'At '+route.tolerance+'% tolerance, the route needs '+additions(current.cost)+'.':
+      'At '+route.tolerance+'% tolerance, the route cannot match within the chart and addition limits. The first feasible tolerance is '+first.tolerance+'%.'];
+    if(fit)lines.push('Lowest tolerance within budget, '+fit.tolerance+'% for '+additions(fit.cost)+'.');
+    else lines.push('No plan fits the budget of '+additions(route.limit)+'. Short by '+additions(cheapest.cost-route.limit)+'.');
+    if(fit!==cheapest)lines.push('Cheapest plan, '+additions(cheapest.cost)+' at '+cheapest.tolerance+'%.');
+    const selected=fit||cheapest;
+    const stops=route.targets.map((target,i)=>name(target.market)+' '+target.frame+', '+selected.counts[i]);
+    lines.push('Additions by stop at '+selected.tolerance+'%. '+stops.join('. ')+'.');
+    if(selected.cost<first.cost)lines.push('Saves '+additions(first.cost-selected.cost)+' compared with '+first.tolerance+'%.');
+    return lines.join(' ');
+  }
+  function routeProgress(route){
+    const {targets,index,limit,spent,receipts}=route;
+    const label=stop=>name(stop.market)+' '+stop.frame;
+    const summary=receipts.map(stop=>label(stop)+', '+stop.added+' added and '+stop.kept+' kept.');
+    const next=targets[index];
+    return ['Verified '+receipts.length+' of '+targets.length+' stops.',...summary,
+      'Additions used, '+spent+' of '+limit+'. Remaining, '+(limit-spent)+'.',
+      next?'Next, '+label(next)+'.':route.deferred?.length&&route.omitted?.length?'Route complete for the selection. Charts and studies deferred. Say “restore full coverage” with a new addition limit.':route.deferred?.length?'Route complete for the selected charts. Still deferred, '+route.deferred.map(label).join(', ')+'.':route.omitted?.length?'Route complete. Deferred studies, '+route.omitted.map(safeStudyLabel).join(', ')+'. Say “resume deferred studies” with a new addition limit.':'Route complete.'].join(' ');
+  }
+  function explanationIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='why this route')return {action:'tradeoffs'};
+    const match=/^explain the match for (.+)$/.exec(q);
+    if(match){
+      const target=chartTarget(digits(match[1]).replace(' at ',' on '));
+      return target?.market?{action:'mapping',target}:null;
+    }
+    const budget=/^what if i allow ([0-8]) additions?$/.exec(q);
+    if(budget)return {action:'budget',limit:Number(budget[1])};
+    const tolerance=/^what if i allow ((?:0|[1-9]\d?)(?:\.\d+)?)(?: percent| ?%) tolerance$/.exec(q);
+    return tolerance&&Number(tolerance[1])<=25?{action:'tolerance',tolerance:Number(tolerance[1])}:null;
+  }
+  function revisionSummary(before,after){
+    const changes=[];
+    const difference=(a,b)=>a.targets.filter(x=>!b.targets.some(y=>x.market===y.market&&x.frame===y.frame))
+      .map(x=>name(x.market)+' '+(x.frame||'(interval pending)'));
+    const periods=(a,b)=>['ema','sma','wma','hma'].flatMap(t=>{
+      const values=a.reference.families[t].filter(n=>!b.reference.families[t].includes(n));
+      return values.length?[t.toUpperCase()+' '+values.join(', ')]:[];
+    });
+    const report=(label,items)=>{if(items.length)changes.push(label+' '+items.join(', ')+'.');};
+    report('Removed',difference(before,after));
+    report('Added',difference(after,before));
+    report('Excluded',periods(before,after));
+    report('Restored',periods(after,before));
+    if(before.limit!==after.limit)changes.push('Addition limit changed from '+before.limit+' to '+after.limit+'.');
+    return changes.join(' ')||'No changes to destinations, periods or budget.';
+  }
+  function checkpointGuard(checkpoint,reference,now){
+    if(!checkpoint)return 'No paused route checkpoint.';
+    const {at,pausedAt,reference:source,inline}=checkpoint;
+    if(![at,pausedAt,now].every(Number.isFinite)||at<0||pausedAt<at||now<pausedAt||now-at>=600000)
+      return 'Route checkpoint expired. Start a fresh route.';
+    const types=['ema','sma','wma','hma'];
+    const valid=ref=>typeof ref?.market==='string'&&Object.hasOwn(D.markets,ref.market)&&
+      typeof ref.frame==='string'&&Object.hasOwn(TF_NAME,ref.frame)&&types.every(t=>{
+        const periods=ref.families?.[t];
+        return Array.isArray(periods)&&Array.from(periods).every(n=>Number.isInteger(n)&&n>=2&&n<=500);
+      });
+    if(!valid(source))return 'The checkpoint study reference is incomplete.';
+    if(inline===true)return null;
+    if(!reference)return 'The saved study reference is missing.';
+    if(!valid(reference)||source.market!==reference.market||source.frame!==reference.frame||
+      types.some(t=>source.families[t].length!==reference.families[t].length||
+        source.families[t].some((n,i)=>n!==reference.families[t][i])))
+      return 'The saved study reference changed. Start a fresh route.';
+    return null;
+  }
+  function reversalStatus(step,actual){
+    try{
+      const {state,panel,key}=actual;
+      const {layout,activeChart}=state;
+      if(layout!=null&&layout!==1||activeChart!=null&&activeChart!==1||
+        panel!==JSON.stringify([layout,activeChart]))return 'unexpected';
+      const snapshot=bridgeSnapshot(state);
+      if(!snapshot||actual.market!==snapshot.market||actual.frame!==snapshot.frame||
+        step.market!==snapshot.market||step.frame!==snapshot.frame||actual.fingerprint!==snapshot.fingerprint||
+        key!==panel+snapshot.fingerprint||typeof step.before!=='string'||typeof step.after!=='string'||
+        !step.before.startsWith(panel)||!step.after.startsWith(panel)||step.before===step.after)return 'unexpected';
+      return key===step.after?'restored':key===step.before?'unchanged':'unexpected';
+    }catch{return 'unexpected';}
+  }
+  function readingGapSummary(coverage,groups){
+    const found=coverage.matched.length,missing=coverage.unseen.length;
+    const count=(n,label)=>n+' '+label+(n===1?'':'s');
+    const summary=!found?'No chart periods appear in these excerpts.':
+      found===1?'One chart period appears in these excerpts.':
+      groups.together.length?(found===2?'Both':'All '+found)+' mentioned chart periods appear together in '+count(groups.together.length,'passage')+'.':
+      'The '+found+' mentioned chart periods are spread across passages. No passage contains them all.';
+    const gap=missing?count(missing,'compared moving average')+(missing===1?' remains':' remain')+' unmentioned in these excerpts.':
+      found?'Every compared moving average is mentioned.':'';
+    return [summary,gap,count(groups.mixed.length,'mixed passage')+' and '+count(groups.exclusive.length,'exclusive passage')+'.'].filter(Boolean).join(' ');
+  }
+  function describeSpread(spread){
+    const rowsOf=values=>Array.isArray(values)?[...new Set(values.filter(n=>Number.isSafeInteger(n)&&n>0))].sort((a,b)=>a-b):[];
+    const rowLabel=rows=>(rows.length===1?'row ':'rows ')+rows.join(', ');
+    const lines=[];
+    for(const group of ['shared','single']){
+      const labels=[];
+      for(const item of Array.isArray(spread?.[group])?spread[group]:[]){
+        const {t,n,count,rows}=item||{};
+        if(!['ema','sma','wma','hma'].includes(t)||!Number.isInteger(n)||n<2||n>500)continue;
+        const ids=rowsOf(rows);
+        if(!Number.isSafeInteger(count)||count<1||count>ids.length||(count===1)!==(group==='single'))continue;
+        labels.push(t.toUpperCase()+' '+n+' ('+count+' file label'+(count===1?'':'s')+', '+rowLabel(ids)+')');
+      }
+      if(labels.length)lines.push(labels.join('. ')+'.');
+    }
+    const divergent=rowsOf(spread?.divergent);
+    if(divergent.length)lines.push('Different periods across file labels in '+rowLabel(divergent)+'.');
+    return lines.length?lines.join('\n'):'No matching periods across labeled excerpts.';
+  }
+  function describeStudyCoverage(coverage){
+    const label=study=>study.t.toUpperCase()+' '+study.n;
+    const mention=study=>label(study)+' ('+(study.rows.length===1?'row ':'rows ')+study.rows.join(', ')+')';
+    const lines=['Literal mentions in these excerpts only.'];
+    if(coverage.matched.length)lines.push('Matching periods — '+coverage.matched.map(mention).join(', ')+'.');
+    if(coverage.unseen.length)lines.push('No mention in these excerpts — '+coverage.unseen.map(label).join(', ')+'.');
+    if(coverage.other.length)lines.push('Different periods mentioned — '+coverage.other.map(mention).join(', ')+'.');
+    if(lines.length===1)return 'No study periods found in these excerpts.';
+    return lines.join('\n');
+  }
+  function frameSuggestionIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    if(q==='compare interval choices')return {mode:'compare'};
+    if(q==='use suggested intervals')return {mode:'accept'};
+    const match=/^choose (faster|slower|closest) intervals$/.exec(q);
+    return match?{mode:match[1]}:null;
+  }
+  function describeOmittedCosts(rows,targets){
+    if(!rows.length)return 'No source periods were omitted.';
+    const charts=indices=>indices.map(i=>name(targets[i].market)+' '+targets[i].frame).join(', ');
+    const additions=n=>n+' addition'+(n===1?'':'s');
+    const details=rows.map(row=>{
+      const reasons=[];
+      if(row.incompatible.length)reasons.push('no exact duration match on '+charts(row.incompatible));
+      if(row.space.length)reasons.push('no chart space on '+charts(row.space));
+      if(!row.incompatible.length&&Number.isFinite(row.extra)){
+        reasons.push('needs '+additions(row.extra));
+        if(row.shortfall>0)reasons.push('short by '+additions(row.shortfall));
+      }
+      return safeStudyLabel(row)+', '+reasons.join(', ')+'.';
+    });
+    return 'Each omitted period considered separately. '+details.join(' ');
+  }
+  function describeFrontier(points){
+    const feasible=points.filter(p=>p.choices.length);
+    if(!feasible.length)return 'No combination of routines fits a shared budget of up to 8 additions.';
+    const additions=n=>n+' addition'+(n===1?'':'s');
+    return feasible.map(({limit,choices},i)=>{
+      const {slots,targets}=choices[0];
+      const extra=i?limit-feasible[i-1].limit:0;
+      const budget=i?'At '+additions(limit)+', up by '+extra:'Minimum budget, '+additions(limit);
+      const coverage=slots.length+' routines across '+targets.length+' chart'+(targets.length===1?'':'s');
+      const options=choices.map(c=>c.slots.join(' and ')).join(' or ');
+      const tie=choices.length>1?choices.length+' choices tie, routines '+options+'.':'Routines '+options+'.';
+      const end=(feasible[i+1]?.limit??9)-1;
+      const plateau=end>limit?' Coverage stays the same through '+additions(end)+'.':'';
+      return budget+'. '+coverage+'. '+tie+plateau;
+    }).join(' ');
+  }
+  function describeCombination(choice,limit){
+    const {slots,targets,plan,saved}=choice;
+    const routines=slots.length===1?'Routine '+slots[0]:'Routines '+slots.slice(0,-1).join(', ')+' and '+slots.at(-1);
+    const charts=targets.map(target=>name(target.market)+' '+target.frame);
+    return routines+' cover'+(slots.length===1?'s':'')+' '+charts.length+' distinct chart'+(charts.length===1?'':'s')+', '+charts.join(', ')+
+      '. Shared addition budget, '+plan.cost+' of '+limit+' needed. Combining the exact plans avoids '+saved+' duplicate addition'+(saved===1?'':'s')+'.';
+  }
+  function describeFragile(issues,ranked){
+    if(!issues.length)return 'No repeated navigation failures recorded in the last 10 minutes.';
+    const affected=new Set();
+    const slots=items=>items.map(item=>item.slot).join(', ')||'none';
+    const reports=issues.map(({market,frame,count})=>{
+      const dependent=ranked.filter(item=>item.adapted.targets.some(t=>t.market===market&&t.frame===frame));
+      dependent.forEach(item=>affected.add(item.slot));
+      return name(market)+' '+frame+', '+count+' failed visits. Dependent routines, '+slots(dependent)+'.';
+    });
+    const others=ranked.filter(item=>!affected.has(item.slot));
+    return ['Repeated navigation failures in the last 10 minutes.',...reports,
+      'Routines avoiding all these charts, '+slots(others)+'. Current availability is unverified.'].join(' ');
+  }
+  function describeInterruptedScan(failed,done,total,groups){
+    const routineList=slots=>slots.length===1?'Routine '+slots[0]:'Routines '+slots.slice(0,-1).join(', ')+' and '+slots.at(-1);
+    const details=['Verified '+done+' of '+total+' charts. Could not verify '+name(failed.market)+' '+failed.frame+'.'];
+    if(groups.blocked.length)details.push(routineList(groups.blocked)+(groups.blocked.length===1?' is':' are')+' affected.');
+    if(groups.ready.length)details.push(routineList(groups.ready.map(r=>r.slot))+(groups.ready.length===1?' is':' are')+' fully checked.');
+    if(groups.remaining.length)details.push('Still to check, '+routineList(groups.remaining.map(r=>r.slot))+'.');
+    const canSkip=groups.blocked.length&&(groups.ready.length||groups.remaining.length);
+    details.push(canSkip?'You can retry this chart or skip the affected routines.':'You can retry this chart.');
+    return details.join(' ');
+  }
+  function describeVisitAudit(audit){
+    const {matched,changed,blocked}=audit;
+    const total=matched.length+changed.length+blocked.length;
+    const summary=['Exact matches, '+matched.length+' of '+total+' chart'+(total===1?'':'s')+'.'];
+    for(const group of [changed,blocked]){
+      for(const {market,frame,list} of group){
+        if(typeof market!=='string'||!Object.hasOwn(D.markets,market)||typeof frame!=='string'||!Object.hasOwn(TF_NAME,frame))continue;
+        const periods=Array.isArray(list)?list.filter(s=>['ema','sma','hma','wma'].includes(s?.t)&&
+          Number.isInteger(s.n)&&s.n>=2&&s.n<=500).map(safeStudyLabel):[];
+        const status=group===changed?'Changed':'Blocked';
+        summary.push(status+', '+name(market)+' '+frame+(periods.length?', missing '+periods.join(', '):'')+'.');
+      }
+    }
+    return summary.join(' ');
+  }
+  function describeGoalProgress(progress){
+    const {remaining,covered,due,total,totalDue}=progress||{};
+    const invalid='No verified chart visit history available.';
+    if(!Array.isArray(remaining)||![covered,due,total,totalDue].every(n=>Number.isSafeInteger(n)&&n>=0)||
+      covered>total||totalDue>total||due>covered||due>totalDue)return invalid;
+    const charts=[];
+    for(const stop of remaining){
+      if(typeof stop?.market!=='string'||!Object.hasOwn(D.markets,stop.market)||
+        typeof stop.frame!=='string'||!Object.hasOwn(TF_NAME,stop.frame))return invalid;
+      charts.push(name(stop.market)+' '+stop.frame);
+    }
+    return 'Previously verified chart visits covered '+covered+' of '+total+' linked goals, including '+due+' of '+totalDue+
+      ' due. Remaining charts, '+(charts.join(', ')||'none')+'. Visits do not mark goals complete. Current chart settings are unverified.';
+  }
+  function goalTradeoff(stops,choice,limit){
+    const invalid='No verified goal coverage comparison available.';
+    const {indices,urgent,matches,plan}=choice||{};
+    const count=n=>Number.isSafeInteger(n)&&n>=0;
+    if(!Array.isArray(stops)||!Array.isArray(indices)||!indices.length||new Set(indices).size!==indices.length||
+      !indices.every(i=>count(i)&&i<stops.length)||!count(limit)||limit>8||!count(plan?.cost)||plan.cost>limit||
+      !count(urgent)||!count(matches)||urgent>matches)return invalid;
+    const omitted=[];
+    let total=0,due=0;
+    for(const [i,stop] of stops.entries()){
+      if(typeof stop?.market!=='string'||!Object.hasOwn(D.markets,stop.market)||typeof stop.frame!=='string'||!Object.hasOwn(TF_NAME,stop.frame)||
+        !count(stop.matches)||!count(stop.urgent)||stop.urgent>stop.matches)return invalid;
+      total+=stop.matches;
+      due+=stop.urgent;
+      if(!indices.includes(i))omitted.push(name(stop.market)+' '+stop.frame);
+    }
+    if(matches>total||urgent>due)return invalid;
+    return 'Covers '+matches+' of '+total+' linked goals, including '+urgent+' of '+due+' due. Additions needed, '+
+      plan.cost+' of '+limit+'. Charts left out, '+(omitted.join(', ')||'none')+'. Chart visits do not mark goals complete.';
+  }
+  function describeReadiness(rows){
+    const counts={ready:0,blocked:0,finished:0};
+    let due=0,urgent=0;
+    for(const row of Array.isArray(rows)?rows:[]){
+      if(typeof row?.state!=='string'||!Object.hasOwn(counts,row.state))continue;
+      counts[row.state]++;
+      if(row.state==='ready'){
+        if(row.stepDue===true)due++;
+        if(row.urgent===true)urgent++;
+      }
+    }
+    return 'Ready goals, '+counts.ready+'. Blocked, '+counts.blocked+'. Finished milestone lists, '+counts.finished+
+      '. Urgent among ready goals, '+urgent+', including '+due+' with a ready milestone due today or overdue. Goal status is unchanged.';
+  }
+  function describeGoalInterruption(budget,undoable){
+    const {spent,remaining,allowed}=budget||{};
+    const valid=[spent,remaining,allowed].every(n=>Number.isInteger(n)&&n>=0)&&spent+remaining<=8&&allowed<=remaining;
+    const help=!valid?'I could not verify the recovery budget.':remaining===0?'The original addition budget is exhausted.':
+      'To resume, say “recover my chart goal with up to '+remaining+' addition'+(remaining===1?'':'s')+'”.';
+    return 'Chart goal interrupted. '+help+(undoable===true?' To review what can be undone, say “preview route reversal”.':'');
+  }
+  function describeRecoveryBudget(budget){
+    const {spent,remaining,allowed}=budget||{};
+    if(![spent,remaining,allowed].every(n=>Number.isInteger(n)&&n>=0)||spent+remaining>8||allowed>remaining)
+      return 'I could not verify the recovery budget.';
+    const additions=n=>n+' addition'+(n===1?'':'s');
+    return 'Already verified, '+additions(spent)+'. Remaining under the original limit, '+remaining+' of '+(spent+remaining)+
+      '. Retry limit, '+additions(allowed)+'.';
+  }
+  function goalVerificationLead(result){
+    const {goals,shared,missingGoals,missingPeriods,met}=result||{};
+    if(![goals,shared,missingGoals,missingPeriods].every(n=>Number.isSafeInteger(n)&&n>=0)||
+      shared>11||met!==(missingGoals===0&&missingPeriods===0))return null;
+    const amount=(n,label)=>n+' '+label+(n===1?'':'s');
+    if(met)return 'Approved and verified, '+amount(goals,'eligible goal')+' and '+amount(shared,'shared duration')+'.';
+    const gaps=[];
+    if(missingGoals)gaps.push(amount(missingGoals,'eligible goal'));
+    if(missingPeriods)gaps.push(amount(missingPeriods,'shared duration'));
+    return 'Approved, but verification fell short by '+gaps.join(' and ')+'.';
+  }
+  function spaceContextKey(origin,stops,minGoals,minPeriods){
+    const valid=chart=>typeof chart?.market==='string'&&Object.hasOwn(D.markets,chart.market)&&
+      typeof chart.frame==='string'&&Object.hasOwn(TF_NAME,chart.frame);
+    if(!valid(origin)||!Array.isArray(stops)||stops.length<2||stops.length>10||
+      !Number.isInteger(minGoals)||minGoals<1||minGoals>10||
+      !Number.isInteger(minPeriods)||minPeriods<1||minPeriods>11)return null;
+    const seen=new Set([JSON.stringify([origin.market,origin.frame])]),rows=[];
+    for(const stop of stops){
+      if(!valid(stop)||!Number.isSafeInteger(stop.matches)||stop.matches<1||stop.matches>10)return null;
+      const key=JSON.stringify([stop.market,stop.frame]);
+      if(seen.has(key))return null;
+      seen.add(key);
+      rows.push([stop.market,stop.frame,stop.matches]);
+    }
+    return JSON.stringify([origin.market,origin.frame,minGoals,minPeriods,rows.sort()]);
+  }
+  function describeJointReplacements(rows,missing){
+    const invalid='I could not verify the replacement sets. No edits made.';
+    const markets=list=>Array.isArray(list)&&list.length>=2&&list.length<=4&&new Set(list).size===list.length&&
+      Array.from(list).every(id=>typeof id==='string'&&Object.hasOwn(D.markets,id));
+    if(!markets(missing)||!Array.isArray(rows))return invalid;
+    const names=ids=>ids.map(id=>name(id)).join(', ');
+    if(!rows.length)return 'No feasible replacement set for '+names(missing)+'. No edits made.';
+    const valid=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+    const amount=(n,unit)=>n+' '+unit+(n===1?'':'s');
+    const lines=['Joint replacements for '+names(missing)+'.'];
+    for(const [i,row] of rows.slice(0,4).entries()){
+      const {markets:ids,cost,reserve,goals,count}=row||{};
+      if(!markets(ids)||ids.length!==missing.length||ids.some(id=>missing.includes(id))||
+        !valid(cost,0,8)||!valid(reserve,0,10)||!valid(goals,1,10)||!valid(count,1,11))return invalid;
+      lines.push('Option '+(i+1)+'. '+names(ids)+', '+amount(cost,'addition')+' for '+
+        amount(goals,'due goal')+' and '+amount(count,'shared duration')+', keeping '+amount(reserve,'free slot')+' per chart.');
+    }
+    lines.push('No edits made. Say “preview replacement” followed by the option number.');
+    return lines.join(' ');
+  }
+  function describeReplacementGap(gap){
+    const {limit,minimum,rows}=gap||{};
+    if(!Number.isInteger(limit)||limit<1||!Number.isInteger(minimum)||minimum<=limit||minimum>8||
+      !Array.isArray(rows)||!rows.length)return '';
+    const extra=minimum-limit,count=Math.min(rows.length,4);
+    return 'The minimum replacement budget is '+minimum+' additions, '+extra+' more than your limit of '+limit+
+      '. Say “compare with the minimum replacement budget” to review '+count+' option'+(count===1?'':'s')+
+      '. No edits made.';
+  }
+  function describeRankedReplacements(rows){
+    const invalid='I could not verify the replacement options. No edits made.';
+    if(!Array.isArray(rows)||rows.length>4)return invalid;
+    if(!rows.length)return 'No feasible replacements meet the current requirements. No edits made.';
+    const valid=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+    const amount=(n,unit)=>n+' '+unit+(n===1?'':'s');
+    const lines=[];
+    for(const row of rows){
+      const {market,cost,reserve,goals,count}=row||{};
+      if(typeof market!=='string'||!Object.hasOwn(D.markets,market)||!valid(cost,0,8)||
+        !valid(reserve,0,10)||!valid(goals,1,10)||!valid(count,1,11))return invalid;
+      lines.push('Option '+(lines.length+1)+'. '+name(market)+', '+amount(cost,'addition')+' for '+
+        amount(goals,'due goal')+' and '+amount(count,'shared duration')+
+        (reserve?', keeping '+amount(reserve,'free slot')+' per chart':'')+'.');
+    }
+    lines.push('No edits made. Say “preview replacement” followed by the option number.');
+    return lines.join(' ');
+  }
+  function describeSubstituteMarkets(market,options){
+    const valid=id=>typeof id==='string'&&Object.hasOwn(D.markets,id);
+    if(!valid(market)||!Array.isArray(options)||!options.length)return '';
+    const label=id=>{
+      const display=id==='wtico'?'oil':name(id).toLowerCase();
+      return symbol(display)===id?display:id;
+    };
+    const amount=(n,unit)=>n+' '+unit+(n===1?'':'s');
+    const lines=['Possible replacements for '+name(market)+'. I haven’t checked their current studies.'];
+    for(const [i,option] of options.entries()){
+      const {market:id,frame,count,matches}=option||{};
+      if(!valid(id)||id===market||typeof frame!=='string'||!Object.hasOwn(TF_NAME,frame)||
+        !Number.isInteger(count)||count<0||count>11||!Number.isInteger(matches)||matches<1||matches>10)return '';
+      if(i<4)lines.push(name(id)+' '+frame+', '+amount(count,'convertible duration')+' and '+amount(matches,'linked goal')+'.');
+    }
+    lines.push('For example, say “replace '+label(market)+' with '+label(options[0].market)+'”.');
+    return lines.join(' ');
+  }
+  function marketConflictQuestion(market){
+    if(typeof market!=='string'||!Object.hasOwn(D.markets,market))return '';
+    const display=market==='wtico'?'oil':name(market).toLowerCase(),label=symbol(display)===market?display:market;
+    return 'Which should I use, “include '+label+' after all” or “keep '+label+' excluded”?';
+  }
+  function describeMarketRequirements(check,required){
+    const valid=list=>Array.isArray(list)&&Array.from(list).every(id=>typeof id==='string'&&Object.hasOwn(D.markets,id));
+    const {missing,conflicts}=check||{};
+    if(!valid(required)||!valid(missing)||!valid(conflicts)||
+      [...missing,...conflicts].some(id=>!required.includes(id)))
+      return 'I could not verify the required markets. Please name the destinations again.';
+    const names=list=>[...new Set(list)].map(id=>name(id)).join(', ');
+    const lines=[];
+    if(missing.length)lines.push('No eligible due chart for '+names(missing)+'.');
+    if(conflicts.length)lines.push('Both required and excluded, '+names(conflicts)+'.');
+    if(lines.length)return lines.join(' ')+' Please revise the requirements before I compare charts.';
+    return required.length?'Required destinations include '+names(required)+'.':'';
+  }
+  function describeSpaceHistory(events){
+    const empty='No matching chart space history on this page in the last 30 minutes.';
+    if(!Array.isArray(events)||!events.length)return empty;
+    const rows=[],amount=(n,label)=>n+' '+label+(n===1?'':'s');
+    const valid=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+    for(let i=events.length-1;i>=0&&rows.length<5;i--){
+      const {minGoals,minPeriods,reserve,limit,at,context}=events[i]||{};
+      if(!valid(minGoals,1,10)||!valid(minPeriods,1,11)||!valid(reserve,0,10)||!valid(limit,1,8)||
+        !Number.isFinite(at)||at<0||typeof context!=='string'||!context.trim())continue;
+      rows.push((rows.length?'Choice '+(rows.length+1):'Latest choice for undo')+'. At least '+
+        amount(minGoals,'due goal')+' and '+amount(minPeriods,'shared duration')+', '+amount(reserve,'free slot')+
+        ' per chart, up to '+amount(limit,'addition')+'.');
+    }
+    return rows.length?'Matching chart space choices on this page in the last 30 minutes, newest first. '+
+      rows.join(' ')+' Undo affects learning history only.':empty;
+  }
+  function describeSpaceOffer(result){
+    const {minGoals,minPeriods,reserve,limit}=result||{};
+    const valid=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+    if(!valid(minGoals,1,10)||!valid(minPeriods,1,11)||!valid(reserve,0,10)||!valid(limit,1,8))return '';
+    const amount=(n,label)=>n+' '+label+(n===1?'':'s');
+    return 'I suggest at least '+amount(minPeriods,'shared duration')+' across at least '+amount(minGoals,'due goal')+
+      ', keeping '+amount(reserve,'free slot')+' per chart with up to '+amount(limit,'addition')+
+      '. Say “preview suggested chart goal” within 30 seconds or “skip suggested chart goal”.';
+  }
+  function describeLearnedSpace(choice){
+    const {index,reserve,count,total}=choice||{};
+    if(!Number.isInteger(index)||index<0||index>8||!Number.isInteger(reserve)||reserve<0||reserve>10||
+      !Number.isInteger(count)||!Number.isInteger(total)||count<2||count>total||total>5||count*2<=total)return '';
+    return 'I suggest option '+(index+1)+'. You chose '+reserve+' free slot'+(reserve===1?'':'s')+
+      ' per chart in '+count+' of your last '+total+' decisions. Say “use my usual space” to preview.';
+  }
+  function describeSpaceOptions(points){
+    if(!Array.isArray(points)||!points.length||points.length>9)return '';
+    const lines=[],amount=(n,label)=>n+' '+label+(n===1?'':'s');
+    for(const [i,point] of points.entries()){
+      const {cost,reserve}=point||{},prior=points[i-1];
+      if(!Number.isInteger(cost)||cost<0||cost>8||!Number.isInteger(reserve)||reserve<0||reserve>10||
+        (i>0&&(cost<=prior.cost||reserve<=prior.reserve)))return '';
+      let line='Option '+(i+1)+'. '+amount(cost,'addition')+' for '+amount(reserve,'free slot')+' per chart.';
+      if(i>0)line+=' Compared with option '+i+', '+amount(cost-prior.cost,'extra addition')+' for '+
+        amount(reserve-prior.reserve,'extra slot')+' per chart.';
+      lines.push(line);
+    }
+    lines.push('Say “use space option” followed by the option number. No edits made.');
+    return lines.join(' ');
+  }
+  function describeReserveFallback(option){
+    const reserve=option?.reserve,cost=option?.result?.minimum;
+    if(!Number.isInteger(reserve)||reserve<0||reserve>10||!Number.isInteger(cost)||cost<0||cost>8)return '';
+    return 'Within budget, the largest reserve that keeps both minimums is '+reserve+' free slot'+
+      (reserve===1?'':'s')+' per destination chart. It needs '+cost+' addition'+(cost===1?'':'s')+
+      '. To choose it, say “use the feasible reserve”.';
+  }
+  function describeGoalRepair(options){
+    const {cost,choices}=options||{};
+    if(!Number.isInteger(cost)||cost<1||cost>8||!Number.isSafeInteger(choices)||choices<1)
+      return 'No repair is available within 8 additions.';
+    const amount=cost+' addition'+(cost===1?'':'s');
+    const tie=choices>1?' '+choices+' repair plans tie at that minimum.':'';
+    return 'The minimum repair needs '+amount+'.'+tie+' Say “repair my chart goal with up to '+amount+'” to preview.';
+  }
+  function describeDueOutcome(result){
+    const {goals,shared,missingGoals,missingPeriods,met}=result||{};
+    if(![goals,shared,missingGoals,missingPeriods].every(n=>Number.isSafeInteger(n)&&n>=0)||
+      met!==(missingGoals===0&&missingPeriods===0))return 'I could not verify the current outcome. Goal status is unchanged.';
+    const amount=(n,label)=>n+' '+label+(n===1?'':'s');
+    const lines=['Verified now, '+amount(shared,'shared duration')+' and '+amount(goals,'eligible goal')+'.'];
+    if(met)lines.push('Both minimums are met.');
+    else{
+      const gaps=[];
+      if(missingPeriods)gaps.push(amount(missingPeriods,'shared duration'));
+      if(missingGoals)gaps.push(amount(missingGoals,'eligible goal'));
+      lines.push('Short by '+gaps.join(' and ')+'.');
+    }
+    return lines.join(' ')+' Goal status is unchanged.';
+  }
+  function describeSolveFallbacks(result){
+    const lines=[];
+    for(const [option,priority] of [[result?.byGoals,'goal'],[result?.byPeriods,'duration']]){
+      if(option===null)continue;
+      const {count,goals,cost}=option||{};
+      if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(goals)||goals<1||
+        !Number.isInteger(cost)||cost<0||cost>8)return 'I could not verify the alternative minimums.';
+      lines.push('Say “keep the '+priority+' minimum” for '+count+' shared duration'+(count===1?'':'s')+
+        ' across '+goals+' goal'+(goals===1?'':'s')+' with '+cost+' addition'+(cost===1?'':'s')+'.');
+    }
+    if(!lines.length)lines.push('Neither minimum can be preserved within this budget.');
+    return lines.join(' ')+' Your settings are unchanged.';
+  }
+  function describeDueSolution(result,limit){
+    const invalid='I could not verify the minimum addition budget.';
+    const {groups,minimum}=result||{};
+    if(!Number.isInteger(limit)||limit<1||limit>8||!Array.isArray(groups)||
+      (minimum!==null&&(!Number.isInteger(minimum)||minimum<0||minimum>8)))return invalid;
+    const additions=n=>n+' addition'+(n===1?'':'s');
+    if(!groups.length){
+      if(minimum===null)return 'No group of 2 to 4 charts meets both requirements within 8 additions.';
+      if(minimum<=limit)return invalid;
+      return 'Both requirements need at least '+additions(minimum)+'. The budget of '+additions(limit)+' is short by '+additions(minimum-limit)+'.';
+    }
+    if(minimum===null||minimum>limit)return invalid;
+    const sizes=new Set();
+    for(const group of groups){
+      const {indices,count,goals,cost}=group||{};
+      if(!Array.isArray(indices)||indices.length<2||indices.length>4||new Set(indices).size!==indices.length||
+        indices.some(i=>!Number.isInteger(i)||i<0||i>=10)||!Number.isSafeInteger(count)||count<1||
+        !Number.isSafeInteger(goals)||goals<1||cost!==minimum)return invalid;
+      sizes.add(indices.length);
+    }
+    return 'Both requirements fit with '+[...sizes].sort().join(' or ')+' charts. Minimum needed, '+additions(minimum)+
+      ' within a budget of '+additions(limit)+'.';
+  }
+  function describeGroupRescue(rows){
+    const invalid='I could not verify the alternative chart groups.';
+    if(!Array.isArray(rows)||rows.length>3)return invalid;
+    if(!rows.length)return 'No group of 2 to 4 charts can meet both minimums within 8 additions. Your settings are unchanged.';
+    const lines=['These options preserve both minimums.'];
+    for(const row of rows){
+      const {size,limit,extra,delta}=row||{};
+      if(![size,limit,extra,delta].every(Number.isInteger)||size<2||size>4||limit<1||limit>8||
+        extra<0||extra>limit||delta<0||delta>2)return invalid;
+      const change=delta?'Group size changes by '+delta:'Same group size';
+      const budget=extra?extra+' extra addition'+(extra===1?'':'s'):'no extra additions';
+      lines.push('Option '+lines.length+', '+size+' charts and up to '+limit+' addition'+(limit===1?'':'s')+
+        '. '+change+', '+budget+'.');
+    }
+    return lines.join(' ')+' Your settings are unchanged.';
+  }
+  function describeGroupConflict(info,minGoals,minPeriods){
+    const {goalsAtPeriods,periodsAtGoals}=info||{};
+    if(![minGoals,minPeriods,goalsAtPeriods,periodsAtGoals].every(n=>Number.isSafeInteger(n)&&n>=0)||
+      !minGoals||!minPeriods||goalsAtPeriods>=minGoals||periodsAtGoals>=minPeriods)return 'I could not verify a conflict between these minimums.';
+    const goals=n=>n+' goal'+(n===1?'':'s');
+    const periods=n=>n+' shared period'+(n===1?'':'s');
+    const lines=['No group meets both minimums of '+goals(minGoals)+' and '+periods(minPeriods)+'.'];
+    if(goalsAtPeriods)lines.push('Keeping '+periods(minPeriods)+' allows up to '+goals(goalsAtPeriods)+'.');
+    if(periodsAtGoals)lines.push('Keeping '+goals(minGoals)+' allows up to '+periods(periodsAtGoals)+'.');
+    if(!goalsAtPeriods&&!periodsAtGoals)lines.push('Relaxing just one minimum would not be enough.');
+    lines.push('Your minimums are unchanged.');
+    return lines.join(' ');
+  }
+  function describeGroupDrift(diff,stops){
+    const invalid='I could not verify the chart group changes.';
+    const {changed,retained,previous,current,before,after}=diff||{};
+    if(!Array.isArray(stops)||!Array.isArray(changed)||new Set(changed).size!==changed.length||
+      ![retained,previous,current,before,after].every(n=>Number.isSafeInteger(n)&&n>=0)||
+      retained>previous||retained>current)return invalid;
+    const labels=[];
+    for(const index of changed){
+      if(!Number.isInteger(index)||index<0||index>=stops.length)return invalid;
+      const chart=stops[index];
+      if(typeof chart?.market!=='string'||!Object.hasOwn(D.markets,chart.market)||
+        typeof chart.frame!=='string'||!Object.hasOwn(TF_NAME,chart.frame))return invalid;
+      labels.push(name(chart.market)+' '+chart.frame);
+    }
+    const changes=labels.length?'Changed charts, '+labels.join(', ')+'.':'No chart changes detected.';
+    const leaders=previous?'Still ranked first, '+retained+' of '+previous+' previous leader'+(previous===1?'':'s')+'.':'There were no previous leaders.';
+    return changes+' '+leaders+' Current leaders, '+current+'. Common periods before, '+before+'. Now, '+after+'.';
+  }
+  function describeGroupOffer(result){
+    const {priority,count,total,size,limit}=result||{};
+    const goals={goals:'the most goals',coverage:'the most shared study durations',edits:'the fewest additions'};
+    if(typeof priority!=='string'||!Object.hasOwn(goals,priority)||![count,total,size,limit].every(Number.isInteger)||
+      count<2||count>total||total>5||count*2<=total||size<2||size>4||limit<1||limit>8)return '';
+    return 'You can compare '+size+' due charts with up to '+limit+' addition'+(limit===1?'':'s')+
+      ', prioritizing '+goals[priority]+'. Say “Compare suggested group” within 30 seconds.';
+  }
+  function describeLearnedGroup(result){
+    const labels={goals:'covering the most goals',coverage:'sharing the most study durations',edits:'making the fewest additions'};
+    const {priority,count,total}=result||{};
+    if(typeof priority!=='string'||!Object.hasOwn(labels,priority)||!Number.isInteger(count)||!Number.isInteger(total)||
+      count<2||count>total||total>5||2*count<=total)return 'No clear preference for similar group searches on this page.';
+    return 'For similar group searches on this page in the last 30 minutes, you favored '+labels[priority]+
+      ' in '+count+' of '+total+' verified decisions. You can choose that priority manually.';
+  }
+  function describeGroupTradeoff(ranks){
+    const options=[ranks?.coverage,ranks?.goals,ranks?.edits];
+    const labels=['Most shared durations','Most goals covered','Fewest additions'];
+    const lines=[];
+    for(const [i,option] of options.entries()){
+      if(option===undefined)continue;
+      const {count,goals,cost}=option||{};
+      if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(goals)||goals<1||
+        !Number.isInteger(cost)||cost<0||cost>8)return 'I could not verify the group comparison.';
+      lines[i]=count+' shared duration'+(count===1?'':'s')+', '+goals+' goal'+(goals===1?'':'s')+
+        ' and '+cost+' addition'+(cost===1?'':'s')+'.';
+    }
+    if(!lines.length)return 'No feasible chart groups to compare.';
+    if(lines.length===3&&new Set(lines).size===1)return 'No tradeoff. All three priorities yield '+lines[0];
+    return labels.map((label,i)=>label+', '+(lines[i]||'no result.')).join(' ');
+  }
+  function groupSpeechLead(groups){
+    if(!Array.isArray(groups)||!groups.length)return null;
+    const {count,goals,cost}=groups[0]||{};
+    if(!Number.isInteger(count)||count<1||count>11||!Number.isSafeInteger(goals)||goals<1||
+      !Number.isInteger(cost)||cost<0||cost>8)return null;
+    for(const group of groups)if(group?.count!==count||group.goals!==goals||group.cost!==cost)return null;
+    const lead=groups.length===1?'1 group leads':groups.length+' groups tie';
+    return lead+' with '+count+' common duration'+(count===1?'':'s')+', '+goals+' goal'+(goals===1?'':'s')+
+      ' and '+cost+' edit'+(cost===1?'':'s')+'.';
+  }
+  function describeDueGroups(groups,stops){
+    const invalid='I could not verify the due chart groups.';
+    if(!Array.isArray(groups)||!Array.isArray(stops))return invalid;
+    if(!groups.length)return 'No feasible group of due charts was found.';
+    const best=groups[0];
+    if(!Number.isSafeInteger(best?.count)||best.count<1||!Number.isSafeInteger(best.goals)||best.goals<1||
+      !Number.isInteger(best.cost)||best.cost<0||best.cost>8)return invalid;
+    const options=[];
+    for(const group of groups.slice(0,10)){
+      if(group?.count!==best.count||group.goals!==best.goals||group.cost!==best.cost||!Array.isArray(group.indices)||
+        group.indices.length<2||group.indices.length>4||new Set(group.indices).size!==group.indices.length)return invalid;
+      const labels=[];
+      let goals=0;
+      for(const index of group.indices){
+        if(!Number.isInteger(index)||index<0||index>=stops.length)return invalid;
+        const stop=stops[index];
+        if(typeof stop?.market!=='string'||!Object.hasOwn(D.markets,stop.market)||typeof stop.frame!=='string'||
+          !Object.hasOwn(TF_NAME,stop.frame)||!Number.isSafeInteger(stop.matches)||stop.matches<1)return invalid;
+        goals+=stop.matches;
+        labels.push(name(stop.market)+' '+stop.frame);
+      }
+      if(goals!==best.goals)return invalid;
+      options.push('Option '+(options.length+1)+', '+labels.join(', ')+'.');
+    }
+    const tie=groups.length>1?groups.length+' groups tie. '+(groups.length>10?'Showing the first 10. ':''):'';
+    return tie+'Common durations after the plan, '+best.count+'. Goals covered, '+best.goals+
+      '. Additions needed, '+best.cost+'. '+options.join(' ');
+  }
+  function describeDueScope(stops,scope){
+    const invalid='I could not verify the due chart choices.';
+    if(!Array.isArray(stops)||!stops.length||stops.length>10)return invalid;
+    const labels=[];
+    for(const stop of stops){
+      if(typeof stop?.market!=='string'||!Object.hasOwn(D.markets,stop.market)||typeof stop.frame!=='string'||
+        !Object.hasOwn(TF_NAME,stop.frame)||!Number.isSafeInteger(stop.matches)||stop.matches<1)return invalid;
+      labels.push('Chart '+(labels.length+1)+', '+name(stop.market)+' '+stop.frame+', '+stop.matches+' goal'+(stop.matches===1?'':'s')+'.');
+    }
+    if(scope===null){
+      if(stops.length<=4)return invalid;
+      return labels.join(' ')+' Choose up to four. Say “prioritize top 3 charts” or “include charts 1 and 2”.';
+    }
+    const {fixed,tied,needed}=scope||{};
+    if(!Array.isArray(fixed)||!Array.isArray(tied)||!Number.isInteger(needed)||needed<0||(!needed&&(tied.length||!fixed.length))||
+      needed>tied.length||fixed.length+needed>4)return invalid;
+    const indices=[...fixed,...tied];
+    if(new Set(indices).size!==indices.length||indices.some(i=>!Number.isInteger(i)||i<0||i>=stops.length))return invalid;
+    const list=items=>items.map(i=>labels[i]).join(' ');
+    if(!needed)return 'Included charts. '+list(fixed);
+    return (fixed.length?'Already included. '+list(fixed)+' ':'')+'Choose '+needed+' from these tied charts. '+list(tied);
+  }
+  function describeDueDialogue(need,count,limit){
+    if(need==='targets'){
+      if(count===0)return 'No due charts are available for this comparison.';
+      if(Number.isSafeInteger(count)&&count>4)return 'I found '+count+' due charts. A shared plan supports up to four charts.';
+    }
+    if(need==='interval'){
+      const budget=Number.isInteger(limit)&&limit>=1&&limit<=8?' I can keep your limit of '+limit+' addition'+(limit===1?'':'s')+'.':'';
+      return 'These charts use different intervals, so the same period can span different amounts of time.'+budget+
+        ' Say “use durations” within 30 seconds to match elapsed time instead.';
+    }
+    if(need==='budget')return 'How many additions should I allow across the due charts? Choose 1 to 8 within 30 seconds, for example “up to 3 additions”.';
+    return 'A shared plan needs one to four due charts and a limit of 1 to 8 additions.';
+  }
+  function describeExpandedSurvey(previousCost,newCost,extra){
+    if(!Number.isInteger(previousCost)||previousCost<1||previousCost>8||!Number.isInteger(newCost)||
+      newCost<0||newCost>previousCost||!Number.isInteger(extra)||extra<1||extra>8)return '';
+    const saved=previousCost-newCost,amount=n=>n+' addition'+(n===1?'':'s');
+    const change=saved?'The minimum fell from '+previousCost+' to '+newCost+', saving '+amount(saved)+'.':
+      'The minimum remains '+amount(newCost)+'.';
+    return 'I checked '+extra+' more chart'+(extra===1?'':'s')+'. '+change+' This replaces the previous preview.';
+  }
+  function supplyDemandZones(bars,count=50){
+    if(!Number.isInteger(count)||count<10||!drawingGeometry('range',bars,count))return null;
+    const candles=bars.slice(-count),to=candles[count-1].time;
+    let supply=null,demand=null,maxClose=-Infinity,minClose=Infinity;
+    for(let i=count-3;i>=2&&(!supply||!demand);i--){
+      const {time,open,close,high,low}=candles[i];
+      const next=candles[i+1].close,second=candles[i+2].close;
+      maxClose=Math.max(maxClose,next,second);
+      minClose=Math.min(minClose,next,second);
+      const top=Math.max(open,close),bottom=Math.min(open,close);
+      if(!supply&&high>top&&maxClose<=high&&Math.min(next,second)<low&&
+        [-2,-1,1,2].every(offset=>candles[i+offset].high<high))
+        supply={from:time,to,high,low:top};
+      if(!demand&&low<bottom&&minClose>=low&&Math.max(next,second)>high&&
+        [-2,-1,1,2].every(offset=>candles[i+offset].low>low))
+        demand={from:time,to,high:bottom,low};
+    }
+    return {supply,demand};
+  }
+  function blendPath(bars,parts){
+    if(!Array.isArray(bars)||!Array.isArray(parts)||parts.length!==2)return null;
+    for(const part of parts){
+      if(!['ema','sma'].includes(part?.type)||!Number.isInteger(part.period)||part.period<2||part.period>300||
+        !Number.isInteger(part.weight)||part.weight<=0)return null;
+    }
+    const [a,b]=parts;
+    if(a.weight+b.weight!==100||a.type===b.type&&a.period===b.period)return null;
+    const data=bars.slice(-1200),warmup=Math.max(a.period,b.period);
+    if(data.length<=warmup)return null;
+    const averages=parts.map(({type,period})=>({type,period,sum:0,value:0}));
+    const points=[];
+    let previous=0;
+    for(let i=0;i<data.length;i++){
+      const {time,close}=data[i]||{};
+      if(!Number.isSafeInteger(time)||time<=previous||!Number.isFinite(close)||close<=0)return null;
+      previous=time;
+      for(const avg of averages){
+        const n=avg.period;
+        if(avg.type==='ema'&&i>=n){
+          avg.value+=(close-avg.value)*(2/(n+1));
+        }else{
+          if(i>=n)avg.sum-=data[i-n].close;
+          avg.sum+=close;
+          if(i>=n-1)avg.value=avg.sum/n;
+        }
+        if(i>=n-1&&(!Number.isFinite(avg.value)||avg.value<=0))return null;
+      }
+      if(i<warmup-1||i<data.length-600)continue;
+      const value=averages[0].value*(a.weight/100)+averages[1].value*(b.weight/100);
+      if(!Number.isFinite(value)||value<=0)return null;
+      points.push([time,value]);
+    }
+    return points;
+  }
+  function blendCrossings(bars,parts,count){
+    if(!Array.isArray(bars)||!Number.isInteger(count)||count<5||count>300)return null;
+    const completed=bars.slice(-1200,-1),path=blendPath(completed,parts);
+    if(!path||path.length<count+1)return null;
+    const start=completed.length-count,offset=path.length-count,events=[];
+    let previous=completed[start-1].close-path[offset-1][1];
+    for(let i=0;i<count;i++){
+      const {time,close}=completed[start+i],delta=close-path[offset+i][1];
+      if((delta>0&&previous<=0)||(delta<0&&previous>=0))
+        events.push({time,price:close,side:delta>0?'up':'down'});
+      previous=delta;
+    }
+    return events;
+  }
+  function zoneHealth(bars,zone,side){
+    const {from,to,high,low}=zone||{};
+    if(!Array.isArray(bars)||!['supply','demand'].includes(side)||
+      !Number.isSafeInteger(from)||!Number.isSafeInteger(to)||from<=0||to<=from||
+      !Number.isFinite(high)||!Number.isFinite(low)||low<=0||high<=low)return null;
+    const anchor=bars.findIndex(bar=>bar?.time===to);
+    if(anchor<0)return null;
+    let previous=to,overlapping=false,inside=false,broken=false,touches=0;
+    for(let i=anchor+1;i<bars.length;i++){
+      const {time,open,close,high:h,low:l}=bars[i]||{};
+      if(!Number.isSafeInteger(time)||time<=previous||![open,close,h,l].every(n=>Number.isFinite(n)&&n>0)||
+        h<Math.max(open,close)||l>Math.min(open,close))return null;
+      previous=time;
+      if(broken)continue;
+      const overlap=h>=low&&l<=high;
+      if(overlap&&!overlapping)touches++;
+      overlapping=overlap;
+      inside=close>=low&&close<=high;
+      broken=side==='supply'?close>high:close<low;
+    }
+    return {status:broken?'broken':inside?'inside':touches?'tested':'untouched',touches};
+  }
+  function zoneFibMatches(bars,zoneData,count){
+    const fib=retracementLevels(bars,count);
+    if(!fib||!zoneData||(!Object.hasOwn(zoneData,'supply')&&!Object.hasOwn(zoneData,'demand')))return null;
+    const matches=[],percentages=[23.6,38.2,50,61.8,78.6];
+    for(const side of ['supply','demand']){
+      const zone=zoneData[side];
+      if(zone==null||zone===false)continue;
+      const health=zoneHealth(bars,zone,side);
+      if(!health)return null;
+      if(health.status==='broken'||(side==='supply'?bars.at(-1).close>zone.high:bars.at(-1).close<zone.low))continue;
+      percentages.forEach((percent,i)=>{
+        const price=fib.levels[i+1];
+        if(price>=zone.low&&price<=zone.high)matches.push({side,percent,price});
+      });
+    }
+    return {from:fib.from,to:fib.to,matches};
+  }
+  function zoneMapPlan(bars,count,includeSR){
+    if(!Number.isInteger(count)||count<10||count>300||typeof includeSR!=='boolean')return null;
+    const zones=studyGeometry('zones',bars,count);
+    if(!zones)return null;
+    const fib=zoneFibMatches(bars,zones,count);
+    return {zones,fib:fib?.matches.length?fib:null,sr:includeSR?studyGeometry('sr',bars,count):null};
+  }
+  function shortestZoneMap(bars,limit){
+    const result=nearestZoneMap(bars,limit);
+    return result&&!result.missing.length?{count:result.count,plan:result.plan}:null;
+  }
+  function nearestZoneMap(bars,limit){
+    if(!Array.isArray(bars)||!Number.isInteger(limit)||limit<10||limit>300)return null;
+    const end=Math.min(limit,bars.length);
+    let best=null;
+    for(let count=10;count<=end;count++){
+      const plan=zoneMapPlan(bars,count,true);
+      if(!plan)continue;
+      const missing=[];
+      if(!plan.zones.supply)missing.push('supply zone');
+      if(!plan.zones.demand)missing.push('demand zone');
+      for(const side of ['supply','demand']){
+        if(!plan.fib?.matches.some(match=>match.side===side))missing.push('Fibonacci level in '+side);
+      }
+      if(!plan.sr)missing.push('support and resistance pair');
+      if(!best||missing.length<best.missing.length)best={count,plan,missing};
+      if(!missing.length)break;
+    }
+    return best;
+  }
+  function sharedZones(first,second){
+    const valid=zone=>zone===null||zone===false||(
+      Number.isSafeInteger(zone?.from)&&zone.from>0&&Number.isSafeInteger(zone.to)&&zone.to>zone.from&&
+      Number.isFinite(zone.low)&&zone.low>0&&Number.isFinite(zone.high)&&zone.high>zone.low);
+    const result={supply:null,demand:null};
+    for(const side of ['supply','demand']){
+      const a=first?.[side],b=second?.[side];
+      if(!valid(a)||!valid(b))return null;
+      if(!a||!b)continue;
+      const low=Math.max(a.low,b.low),high=Math.min(a.high,b.high);
+      if(high>low)result[side]={from:a.from,to:a.to,high,low};
+    }
+    return result.supply||result.demand?result:null;
+  }
+  function consensusZones(inputs){
+    if(!Array.isArray(inputs)||inputs.length<2||inputs.length>4)return null;
+    const seen=new Set();
+    for(const input of inputs){
+      const {frame,zones}=input||{};
+      if(typeof frame!=='string'||!frame.trim()||frame!==frame.trim()||seen.has(frame))return null;
+      seen.add(frame);
+      if(zones===null)continue;
+      if(!zones||!Object.hasOwn(zones,'supply')||!Object.hasOwn(zones,'demand'))return null;
+      if([zones.supply,zones.demand].every(zone=>zone===null||zone===false))continue;
+      if(!sharedZones(zones,zones))return null;
+    }
+    if(!inputs[0].zones)return null;
+    const best={supply:null,demand:null};
+    // Odd masks always include the first frame. At most eight subsets qualify for inspection.
+    for(let mask=1;mask<(1<<inputs.length);mask+=2){
+      const group=inputs.filter((_,i)=>mask&(1<<i));
+      if(group.length*2<=inputs.length)continue;
+      let common=group[0].zones;
+      for(let i=1;i<group.length&&common;i++)common=sharedZones(common,group[i].zones);
+      if(!common)continue;
+      for(const side of ['supply','demand']){
+        const zone=common[side],prior=best[side];
+        if(!zone)continue;
+        if(!prior||(group.length-prior.frames.length||
+          (zone.high-zone.low)-(prior.high-prior.low)||prior.low-zone.low)>0)
+          best[side]={...zone,frames:group.map(item=>item.frame)};
+      }
+    }
+    return best.supply||best.demand?best:null;
+  }
+  function zoneRetests(bars,zone,side){
+    if(!Array.isArray(bars))return null;
+    const completed=bars.slice(0,-1),health=zoneHealth(completed,zone,side);
+    if(!health)return null;
+    const demand=side==='demand',events=[];
+    let recorded=false;
+    for(let i=completed.findIndex(bar=>bar?.time===zone.to)+1;i<completed.length;i++){
+      const {time,open,close,low,high}=completed[i];
+      if(demand?close<zone.low:close>zone.high)break;
+      if(high<zone.low||low>zone.high){
+        recorded=false;
+        continue;
+      }
+      const rejected=demand?close>open&&close>zone.high:close<open&&close<zone.low;
+      if(!recorded&&rejected){
+        events.push({time,price:close,side:demand?'up':'down'});
+        recorded=true;
+      }
+    }
+    return {visits:health.touches,broken:health.status==='broken',events};
+  }
+  function drawingWindow(bars,from,to){
+    if(!Array.isArray(bars)||bars.length<2||!Number.isSafeInteger(from)||!Number.isSafeInteger(to)||
+      from<=0||to<from)return null;
+    let start=-1,end=-1,previous=0;
+    for(let i=0;i<bars.length;i++){
+      const time=bars[i]?.time;
+      if(!Number.isSafeInteger(time)||time<=previous)return null;
+      if(time===from)start=i;
+      if(time===to)end=i;
+      previous=time;
+    }
+    if(start<0||end<0)return null;
+    const padding=Math.max(2,Math.ceil((end-start+1)/10));
+    return {from:Math.max(0,start-padding),to:Math.min(bars.length-1,end+padding)};
+  }
+  function markerBounds(bars,time){
+    if(!Array.isArray(bars)||bars.length<2||!Number.isSafeInteger(time)||time<=0)return null;
+    let marker=-1,previous=0;
+    for(let i=0;i<bars.length;i++){
+      const stamp=bars[i]?.time;
+      if(!Number.isSafeInteger(stamp)||stamp<=previous)return null;
+      if(stamp===time)marker=i;
+      previous=stamp;
+    }
+    if(marker<0)return null;
+    return {from:bars[Math.max(0,marker-5)].time,to:bars[Math.min(bars.length-1,marker+5)].time};
+  }
+  function markerOutcome(bars,point,count){
+    const {time,price,side}=point||{};
+    if(!Array.isArray(bars)||!Number.isInteger(count)||count<1||count>100||
+      !Number.isSafeInteger(time)||time<=0||!Number.isFinite(price)||price<=0||!['up','down','both'].includes(side))return null;
+    const start=bars.findIndex(bar=>bar?.time===time),end=start+count;
+    if(start<0||end>=bars.length-1||bars[start].close!==price)return null;
+    let previous=0,high=-Infinity,low=Infinity;
+    for(let i=start;i<=end;i++){
+      const {time:stamp,open,close,high:h,low:l}=bars[i]||{};
+      if(!Number.isSafeInteger(stamp)||stamp<=previous||![open,close,h,l].every(n=>Number.isFinite(n)&&n>0)||
+        h<Math.max(open,close)||l>Math.min(open,close))return null;
+      previous=stamp;
+      if(i===start)continue;
+      high=Math.max(high,h);
+      low=Math.min(low,l);
+    }
+    const close=bars[end].close,change=(close-price)/price*100;
+    return Number.isFinite(change)?{close,high,low,change}:null;
+  }
+  function deviationPath(bars,count,multiplier){
+    if(!Array.isArray(bars)||!Number.isInteger(count)||count<5||count>300||bars.length<=count||
+      !Number.isFinite(multiplier)||multiplier<0.5||multiplier>4||!Number.isInteger(multiplier*2))return null;
+    let previous=0;
+    for(const bar of bars){
+      const {time,close}=bar||{};
+      if(!Number.isSafeInteger(time)||time<=previous||time>253402300799||!Number.isFinite(close)||close<=0)return null;
+      previous=time;
+    }
+    const points=[],start=Math.max(count-1,bars.length-600);
+    let base=0,mean=0,m2=0;
+    for(let i=start;i<bars.length;i++){
+      // Center small price differences and periodically rebuild to bound sliding-window drift.
+      let rebuild=(i-start)%count===0;
+      if(!rebuild){
+        const old=bars[i-count].close-base,next=bars[i].close-base,prior=mean;
+        mean+=(next-old)/count;
+        const adjustment=(next-old)*((next-mean)+(old-prior));
+        m2+=adjustment;
+        rebuild=m2<Math.abs(adjustment)*1e-10;
+      }
+      if(rebuild){
+        base=bars[i].close;
+        mean=0;
+        m2=0;
+        for(let j=1;j<=count;j++){
+          const value=bars[i-count+j].close-base,delta=value-mean;
+          mean+=delta/j;
+          m2+=delta*(value-mean);
+        }
+      }
+      const center=base+mean,width=multiplier*Math.sqrt(m2/count);
+      if(!Number.isFinite(center+width)||!Number.isFinite(center-width))return null;
+      points.push([bars[i].time,center,center+width,center-width]);
+    }
+    return points;
+  }
+  function bandEvents(bars,period,multiplier,count){
+    if(!Number.isInteger(count)||count<5||count>300)return null;
+    const path=deviationPath(bars,period,multiplier);
+    if(!path||path.length<count+2)return null;
+    const events=[];
+    for(let i=path.length-count-1;i<path.length-1;i++){
+      const index=bars.length-path.length+i,price=bars[index].close,prev=bars[index-1].close;
+      const up=price>path[i][2]&&prev<=path[i-1][2],down=price<path[i][3]&&prev>=path[i-1][3];
+      if(up||down)events.push({time:path[i][0],price,side:up?'up':'down'});
+    }
+    return events;
+  }
+  function fitBandWidth(bars,period,count,target){
+    if(!Number.isInteger(count)||count<5||count>300||!Number.isInteger(target)||target<0||target>count)return null;
+    let best=null;
+    for(let multiplier=0.5;multiplier<=4;multiplier+=0.5){
+      const events=bandEvents(bars,period,multiplier,count);
+      if(!events)return null;
+      const breaks=events.length;
+      if(!best||(Math.abs(breaks-target)-Math.abs(best.breaks-target)||
+        Math.abs(multiplier-2)-Math.abs(best.multiplier-2)||best.multiplier-multiplier)<0)
+        best={multiplier,breaks};
+    }
+    return best;
+  }
+  function trendBreaks(bars,geometry,kind){
+    const {from,to,start,end}=geometry||{},peak=kind==='highTrend';
+    if(!Array.isArray(bars)||(!peak&&kind!=='lowTrend')||!Number.isSafeInteger(from)||from<=0||
+      !Number.isSafeInteger(to)||to<=from||!Number.isFinite(start)||start<=0||!Number.isFinite(end)||end<=0)return null;
+    const first=bars.findIndex(bar=>bar?.time===from),second=bars.findIndex(bar=>bar?.time===to);
+    const last=bars.length-2,field=peak?'high':'low';
+    if(first<2||second-first<3||second+3>last||bars[first][field]!==start||bars[second][field]!==end)return null;
+    let previous=0;
+    for(let i=first-2;i<=last;i++){
+      const {time,open,close,high,low}=bars[i]||{};
+      if(!Number.isSafeInteger(time)||time<=previous||![open,close,high,low].every(n=>Number.isFinite(n)&&n>0)||
+        high<Math.max(open,close)||low>Math.min(open,close))return null;
+      previous=time;
+    }
+    for(const pivot of [first,second]){
+      const value=bars[pivot][field];
+      for(const offset of [-2,-1,1,2]){
+        const neighbor=bars[pivot+offset][field];
+        if(peak?neighbor>=value:neighbor<=value)return null;
+      }
+    }
+    const slope=(end-start)/(second-first),events=[];
+    let level=end+2*slope;
+    for(let i=second+3;i<=last;i++){
+      const prior=level,prev=bars[i-1].close,{time,close}=bars[i];
+      level=end+(i-second)*slope;
+      if(!Number.isFinite(level)||level<=0)return null;
+      if(peak?prev<=prior&&close>level:prev>=prior&&close<level)
+        events.push({time,price:close,side:peak?'up':'down'});
+    }
+    return {events,level,to:bars[last].time};
+  }
+  function boxBreaks(bars,box){
+    const {from,to,high,low}=box||{};
+    if(!Array.isArray(bars)||!Number.isSafeInteger(from)||from<=0||!Number.isSafeInteger(to)||to<=from||
+      !Number.isFinite(low)||low<=0||!Number.isFinite(high)||high<=low)return null;
+    const first=bars.findIndex(bar=>bar?.time===from),anchor=bars.findIndex(bar=>bar?.time===to);
+    if(first<0||anchor<=first||anchor>=bars.length-2)return null;
+    const breaks=[],returns=[];
+    let state='inside',previous=0;
+    for(let i=first;i<bars.length-1;i++){
+      const {time,open,close,high:h,low:l}=bars[i]||{};
+      if(!Number.isSafeInteger(time)||time<=previous||![open,close,h,l].every(n=>Number.isFinite(n)&&n>0)||
+        h<Math.max(open,close)||l>Math.min(open,close))return null;
+      previous=time;
+      if(i<=anchor)continue;
+      const next=close>high?'above':close<low?'below':'inside';
+      if(next===state)continue;
+      if(next==='inside')returns.push({time,price:close,side:state==='above'?'down':'up'});
+      else breaks.push({time,price:close,side:next==='above'?'up':'down'});
+      state=next;
+    }
+    return {breaks,returns,state};
+  }
+  function tightestBox(bars,period,count){
+    if(!Array.isArray(bars)||!Number.isInteger(period)||period<5||!Number.isInteger(count)||
+      count<=period||count>300||bars.length<=count)return null;
+    const completed=bars.slice(-count-1,-1);
+    if(!drawingGeometry('range',completed,count))return null;
+    let best=null;
+    for(let start=0;start<=count-period;start++){
+      let high=-Infinity,low=Infinity;
+      for(let i=start;i<start+period;i++){
+        high=Math.max(high,completed[i].high);
+        low=Math.min(low,completed[i].low);
+      }
+      if(high===low)continue;
+      const width=(high-low)/(low+(high-low)/2)*100;
+      if(!best||width<=best.width)
+        best={box:{from:completed[start].time,to:completed[start+period-1].time,high,low},width};
+    }
+    return best;
+  }
+  function wickSweeps(bars,period,count){
+    if(!Array.isArray(bars)||!Number.isInteger(period)||period<5||period>300||
+      !Number.isInteger(count)||count<5||count>300||bars.length<=period+count)return null;
+    const data=bars.slice(-period-count-1,-1),events=[];
+    let previous=0;
+    for(let i=0;i<data.length;i++){
+      const {time,open,close,high:h,low:l}=data[i]||{};
+      if(!Number.isSafeInteger(time)||time<=previous||![open,close,h,l].every(n=>Number.isFinite(n)&&n>0)||
+        h<Math.max(open,close)||l>Math.min(open,close))return null;
+      previous=time;
+      if(i<period)continue;
+      let high=-Infinity,low=Infinity;
+      for(let j=i-period;j<i;j++){
+        high=Math.max(high,data[j].high);
+        low=Math.min(low,data[j].low);
+      }
+      if(close<=low||close>=high)continue;
+      const above=h>high,below=l<low;
+      if(above||below)events.push({time,price:close,side:above&&below?'both':above?'down':'up',high,low});
+    }
+    return events;
+  }
+  function openGaps(bars,count){
+    if(!Array.isArray(bars)||!Number.isInteger(count)||count<5||count>300||bars.length<=count)return null;
+    const data=bars.slice(-count-1,-1),gaps=[];
+    let previous=0;
+    for(let i=0;i<count;i++){
+      const {time,open,close,high,low}=data[i]||{};
+      if(!Number.isSafeInteger(time)||time<=previous||![open,close,high,low].every(n=>Number.isFinite(n)&&n>0)||
+        high<Math.max(open,close)||low>Math.min(open,close))return null;
+      previous=time;
+      for(let j=gaps.length-1;j>=0;j--){
+        const gap=gaps[j];
+        if(gap.side==='up'){
+          if(low>=gap.high)continue;
+          gap.high=low;
+        }else{
+          if(high<=gap.low)continue;
+          gap.low=high;
+        }
+        if(gap.low>=gap.high)gaps.splice(j,1);
+        else gap.partial=true;
+      }
+      if(i<2)continue;
+      const first=data[i-2],to=data[count-1]?.time;
+      if(low>first.high)gaps.push({from:time,to,side:'up',low:first.high,high:low,partial:false});
+      else if(high<first.low)gaps.push({from:time,to,side:'down',low:high,high:first.low,partial:false});
+    }
+    return gaps;
+  }
+  function regressionChannel(bars,count,multiplier){
+    if(!Array.isArray(bars)||!Number.isInteger(count)||count<5||count>300||bars.length<=count||
+      !Number.isFinite(multiplier)||multiplier<0.5||multiplier>4||!Number.isInteger(multiplier*2))return null;
+    const data=bars.slice(-count-1,-1),center=(count-1)/2;
+    let previous=0,base=0,mean=0;
+    for(let i=0;i<count;i++){
+      const {time,close}=data[i]||{};
+      if(!Number.isSafeInteger(time)||time<=previous||!Number.isFinite(close)||close<=0)return null;
+      previous=time;
+      if(i===0)base=close;
+      mean+=(close-base-mean)/(i+1);
+    }
+    let xx=0,xy=0,yy=0;
+    for(let i=0;i<count;i++){
+      const x=i-center,y=data[i].close-base-mean;
+      xx+=x*x;
+      xy+=x*y;
+      yy+=y*y;
+    }
+    if(!Number.isFinite(yy)||yy<=0)return null;
+    const slope=xy/xx,start=base+(mean-center*slope),end=base+(mean+center*slope);
+    let residual=0;
+    for(let i=0;i<count;i++)residual+=(data[i].close-base-mean-(i-center)*slope)**2;
+    const width=multiplier*Math.sqrt(residual/count),r2=Math.max(0,1-residual/yy);
+    if(![start,end,slope,width,r2].every(Number.isFinite))return null;
+    return {from:data[0].time,to:previous,start,end,slope,width,r2};
+  }
+  function drawingLabel(entry){
+    const {kind,count,multiplier}=entry||{};
+    const labels={
+      range:'Range high and low',box:'Range box',highTrend:'Swing high trend line',lowTrend:'Swing low trend line',
+      mid:'Rolling midpoint',channel:'Donchian channel',sr:'Support and resistance',fib:'Fibonacci retracement',fibExtension:'Fibonacci extensions',
+      supply:'Supply zone',demand:'Demand zone',zones:'Supply and demand zones',zoneMap:'Zone map',
+      sharedZones:'Shared zones',markConsensus:'Majority zones',zoneFibMark:'Fibonacci levels in zones',
+      markRetests:'Zone retests',blend:'Moving average blend',markCross:'Blend crossings',
+      swingChannel:'Parallel channel',repeated:'Repeated support and resistance',adaptive:'Adaptive moving average',deviation:'Volatility bands',regression:'Regression channel',markBands:'Band breaks',
+      gapTouches:'First gap touches',gapFills:'Completed gap fills',markChannel:'Channel breaks',markChannelReturns:'Channel returns',markFlips:'Level flips',markTrend:'Trend line breaks',markBox:'Box breaks',markReturns:'Box returns',
+      markSweeps:'Wick sweeps',markGaps:'Open gaps',sharedGaps:'Shared gaps',gapConsensus:'Majority gaps'
+    };
+    if(kind==='presetBundle')return 'Grouped presets';
+    if(typeof kind!=='string'||!Object.hasOwn(labels,kind))return 'Overlay';
+    let label=labels[kind];
+    if(kind==='swingChannel'&&drawingRecipe(entry))return label+' from swing '+entry.side+'s, '+count+' candles';
+    if(kind==='repeated'&&drawingRecipe(entry))return label+', '+count+' candles, minimum '+entry.touches+' touches';
+    if(kind==='adaptive'&&drawingRecipe(entry))return label+', '+count+' candles, fast '+entry.fast+', slow '+entry.slow;
+    if(Number.isInteger(count)&&count>=5&&count<=300)label+=', '+count+' candles';
+    if((kind==='deviation'||kind==='regression')&&Number.isFinite(multiplier)&&
+      multiplier>=0.5&&multiplier<=4&&Number.isInteger(multiplier*2))label+=', multiplier '+multiplier;
+    return label;
+  }
+  function drawingDependents(entries,index){
+    if(!Array.isArray(entries)||entries.length>20||!Number.isInteger(index)||index<1||index>entries.length||
+      new Set(entries).size!==entries.length)return null;
+    const children=new Map();
+    for(const entry of entries){
+      if(!entry||typeof entry!=='object'||Array.isArray(entry))return null;
+      children.set(entry,[]);
+    }
+    for(const entry of entries){
+      for(const key of ['zoneSource','boxSource','trendSource','indicatorSource','levelSource','channelSource','gapSource'])
+        children.get(entry[key])?.push(entry);
+    }
+    const selected=entries[index-1],seen=new Set([selected]);
+    for(const source of seen){
+      for(const child of children.get(source))seen.add(child);
+    }
+    return entries.flatMap((entry,i)=>entry!==selected&&seen.has(entry)?[i+1]:[]);
+  }
+  function presetLabel(item){
+    const recipe=drawingRecipe(item);
+    if(!recipe)return null;
+    if(recipe.kind==='blend')return recipe.parts.map(p=>p.weight+'% '+p.type.toUpperCase()+' '+p.period).join(' + ');
+    return drawingLabel(recipe)+(recipe.kind==='zoneMap'&&recipe.includeSR?' with support and resistance':'');
+  }
+  function drawingRecipe(entry){
+    if(!entry||typeof entry!=='object'||Array.isArray(entry)||entry.zoneSource||entry.boxSource||
+      entry.gapSource||entry.channelSource||entry.levelSource||entry.trendSource||entry.indicatorSource||entry.retest||entry.viewport||entry.searched||entry.searchLimit||
+      entry.scan||entry.expected||entry.fit||entry.pair||entry.panels)return null;
+    const {kind,count}=entry;
+    if(!Number.isInteger(count)||count>300)return null;
+    const recipe={do:'chartDrawing',kind,count};
+    if(kind==='swingChannel'){
+      if(count<10||!['high','low'].includes(entry.side))return null;
+      recipe.side=entry.side;
+    }else if(kind==='repeated'){
+      if(count<10||count>299||!Number.isInteger(entry.touches)||entry.touches<2||entry.touches>5)return null;
+      recipe.touches=entry.touches;
+    }else if(kind==='adaptive'){
+      const {fast,slow}=entry;
+      if(count<2||!Number.isInteger(fast)||!Number.isInteger(slow)||fast<2||fast>=slow||slow>300)return null;
+      Object.assign(recipe,{fast,slow});
+    }else if(kind==='blend'){
+      if(!Array.isArray(entry.parts)||entry.parts.length!==2)return null;
+      const parts=[];
+      for(const part of entry.parts){
+        const {type,period,weight}=part||{};
+        if(!['ema','sma'].includes(type)||!Number.isInteger(period)||period<2||period>300||
+          !Number.isInteger(weight)||weight<=0)return null;
+        parts.push({type,period,weight});
+      }
+      const [a,b]=parts;
+      if(a.weight+b.weight!==100||count!==Math.max(a.period,b.period)||a.type===b.type&&a.period===b.period)return null;
+      recipe.parts=parts;
+    }else if(kind==='deviation'||kind==='regression'){
+      const m=entry.multiplier;
+      if(count<5||!Number.isFinite(m)||m<0.5||m>4||!Number.isInteger(m*2))return null;
+      recipe.multiplier=m;
+    }else if(['range','box','mid'].includes(kind)){
+      if(count<5)return null;
+    }else if(['highTrend','lowTrend','channel','fib','fibExtension','sr','supply','demand','zones','zoneMap'].includes(kind)){
+      if(count<10)return null;
+      if(kind==='zoneMap'){
+        if(typeof entry.includeSR!=='boolean')return null;
+        recipe.includeSR=entry.includeSR;
+      }
+    }else return null;
+    return recipe;
+  }
+  function presetBundleRecipes(slots,store){
+    if(!Array.isArray(slots)||slots.length<2||slots.length>5||new Set(slots).size!==slots.length||
+      !(store instanceof Map))return null;
+    const recipes=[],seen=new Set();
+    for(const slot of slots){
+      if(!Number.isInteger(slot)||slot<1||slot>5)return null;
+      const recipe=drawingRecipe(store.get(slot));
+      if(!recipe)return null;
+      const key=JSON.stringify(recipe.kind==='blend'?
+        {...recipe,parts:recipe.parts.map(p=>JSON.stringify(p)).sort()}:recipe);
+      if(seen.has(key))return null;
+      seen.add(key);
+      recipes.push(recipe);
+    }
+    return recipes;
+  }
+  function distinctPresetSlots(store){
+    if(!(store instanceof Map)||store.size>5)return null;
+    for(const [slot,entry] of store){
+      if(!Number.isInteger(slot)||slot<1||slot>5||!drawingRecipe(entry))return null;
+    }
+    const slots=[],duplicates=[];
+    for(const slot of [...store.keys()].sort((a,b)=>a-b)){
+      if(slots.some(first=>!presetBundleRecipes([first,slot],store)))duplicates.push(slot);
+      else slots.push(slot);
+    }
+    return {slots,duplicates};
+  }
+  function drawingLineCost({request:{kind},geometry:g}){
+    if(kind==='zoneMap'||g.supply||g.demand){
+      const zones=g.zones||g;
+      return 4*(Number(!!zones.supply)+Number(!!zones.demand))+(g.sr?2:0)+(g.fib?.matches.length||0);
+    }
+    if(kind==='fib'||kind==='fibExtension')return g.levels.length;
+    if(kind==='repeated')return Number(!!g.support)+Number(!!g.resistance);
+    if(kind==='box')return 4;
+    if(kind==='regression'||kind==='swingChannel')return g.width?3:1;
+    if(kind==='deviation')return 3;
+    return ['range','sr','channel'].includes(kind)?2:1;
+  }
+  function selectPresetBudget(items,budget,required=null){
+    const validSlot=n=>Number.isInteger(n)&&n>=1&&n<=5;
+    if(!Array.isArray(items)||!items.length||items.length>5||!Number.isInteger(budget)||budget<1||budget>30||
+      (required!==null&&!validSlot(required)))return null;
+    const seen=new Set();
+    for(const item of items){
+      if(!validSlot(item?.slot)||seen.has(item.slot)||!Number.isSafeInteger(item.cost)||item.cost<1)return null;
+      seen.add(item.slot);
+    }
+    if(required!==null&&!seen.has(required))return null;
+    // Reserve the required slot first. Every remaining item adds one preset, so cheapest first is optimal.
+    const ranked=items.slice().sort((a,b)=>Number(b.slot===required)-Number(a.slot===required)||
+      a.cost-b.cost||a.slot-b.slot);
+    const slots=[];
+    let cost=0;
+    for(const item of ranked){
+      if(item.cost>budget-cost)break;
+      slots.push(item.slot);
+      cost+=item.cost;
+    }
+    return slots.length?{slots:slots.sort((a,b)=>a-b),cost}:null;
+  }
+  function visibleDrawingBars(bars,scale){
+    if(!Array.isArray(bars)||bars.length<5)return null;
+    try{
+      const {from,to}=scale?.getVisibleRange?.()||{};
+      if(!Number.isSafeInteger(from)||from<=0||!Number.isSafeInteger(to)||to<=from)return null;
+      let previous=0,start=-1,end=-1;
+      for(let i=0;i<bars.length;i++){
+        const time=bars[i]?.time;
+        if(!Number.isSafeInteger(time)||time<=previous)return null;
+        previous=time;
+        if(time<from||time>to)continue;
+        if(start<0)start=i;
+        end=i+1;
+      }
+      return end-start>=5&&end-start<=300?bars.slice(start,end):null;
+    }catch{return null;}
+  }
+  function adaptivePath(bars,count,fast,slow){
+    if(!Array.isArray(bars)||![count,fast,slow].every(Number.isInteger)||count<2||count>300||
+      fast<2||fast>=slow||slow>300||bars.length<count+2)return null;
+    const quick=2/(fast+1),base=2/(slow+1),points=[];
+    let previous=0,value=0,volatility=0;
+    for(let i=0;i<bars.length;i++){
+      const {time,close}=bars[i]||{};
+      if(!Number.isSafeInteger(time)||time<=previous||!Number.isFinite(close)||close<=0)return null;
+      previous=time;
+      if(i<count){
+        value+=(close-value)/(i+1);
+        continue;
+      }
+      if(i%count===0){
+        volatility=0;
+        for(let j=i-count+1;j<=i;j++)volatility+=Math.abs(bars[j].close-bars[j-1].close);
+      }else{
+        volatility-=Math.abs(bars[i-count].close-bars[i-count-1].close);
+        volatility+=Math.abs(close-bars[i-1].close);
+      }
+      if(!Number.isFinite(volatility))return null;
+      const change=Math.abs(close-bars[i-count].close);
+      const efficiency=change===0?0:change/Math.max(change,volatility);
+      const smoothing=(base+efficiency*(quick-base))**2;
+      value+=(close-value)*smoothing;
+      if(!Number.isFinite(value)||value<=0)return null;
+      if(i>=bars.length-600)points.push([time,value,efficiency]);
+    }
+    return points;
+  }
+  function repeatedLevels(bars,count,touches){
+    if(!Number.isInteger(count)||count<10||count>299||!Number.isInteger(touches)||touches<2||touches>5||
+      !drawingGeometry('range',bars,count+1))return null;
+    const data=bars.slice(-count-1,-1),last=data.at(-1);
+    const tolerance=(Math.max(...data.map(b=>b.high))-Math.min(...data.map(b=>b.low)))*0.02;
+    function cluster(upper){
+      const field=upper?'high':'low',pivots=[];
+      for(let i=2;i<count-2;i++){
+        const value=data[i][field];
+        if(upper?value<=last.close:value>=last.close)continue;
+        if([-2,-1,1,2].every(offset=>upper?data[i+offset].high<value:data[i+offset].low>value))
+          pivots.push(i);
+      }
+      let best=null,distance=Infinity;
+      // Each candidate outer edge determines both the price band and its last invalidating close.
+      for(const anchor of pivots){
+        const edge=data[anchor][field];
+        let broken=count-1;
+        while(broken>=0&&(upper?data[broken].close<=edge:data[broken].close>=edge))broken--;
+        if(anchor<=broken)continue;
+        const group=pivots.filter(i=>{
+          const gap=upper?edge-data[i].high:data[i].low-edge;
+          return i>broken&&gap>=0&&gap<=tolerance;
+        });
+        if(group.length<touches)continue;
+        const values=group.map(i=>data[i][field]),low=Math.min(...values),high=Math.max(...values);
+        const gap=upper?low-last.close:last.close-high;
+        if(!best||group.length>best.hits||group.length===best.hits&&gap<distance){
+          best={low,high,hits:group.length,from:data[group[0]].time};
+          distance=gap;
+        }
+      }
+      return best;
+    }
+    const support=cluster(false),resistance=cluster(true);
+    return support||resistance?{from:data[0].time,to:last.time,support,resistance}:null;
+  }
+  function levelFlips(bars,geometry){
+    const {to,support,resistance}=geometry||{};
+    if(!Array.isArray(bars)||!Number.isSafeInteger(to)||to<=0||(!support&&!resistance))return null;
+    const anchor=bars.findIndex(bar=>bar?.time===to),last=bars.length-2;
+    if(anchor<0||last<=anchor||last-anchor>300)return null;
+    const levels=[];
+    for(const [band,up] of [[resistance,true],[support,false]]){
+      if(band==null)continue;
+      if(!Number.isFinite(band.low)||band.low<=0||!Number.isFinite(band.high)||band.high<band.low)return null;
+      levels.push({band,up,pending:false,confirmed:false});
+    }
+    const crossings=[];
+    let previous=0;
+    for(let i=anchor;i<=last;i++){
+      const {time,open,close,high,low}=bars[i]||{};
+      if(!Number.isSafeInteger(time)||time<=previous||![open,close,high,low].every(n=>Number.isFinite(n)&&n>0)||
+        high<Math.max(open,close)||low>Math.min(open,close))return null;
+      previous=time;
+      if(i===anchor)continue;
+      for(const level of levels){
+        if(level.confirmed)continue;
+        const {band,up}=level;
+        const beyond=up?close>band.high:close<band.low;
+        if(!level.pending)level.pending=beyond;
+        else if(up?close<band.low:close>band.high)level.pending=false;
+        else if(beyond&&high>=band.low&&low<=band.high){
+          crossings.push({time,price:close,side:up?'up':'down'});
+          level.confirmed=true;
+          level.pending=false;
+        }
+      }
+    }
+    return {to:previous,crossings,pending:levels.filter(level=>level.pending).length};
+  }
+  function swingChannel(bars,count,side){
+    if(!Array.isArray(bars)||!Number.isInteger(count)||count<10||count>300||bars.length<=count||
+      (side!=='high'&&side!=='low'))return null;
+    const data=bars.slice(-count-1,-1),upper=side==='high';
+    const line=drawingGeometry(upper?'highTrend':'lowTrend',data,count);
+    if(!line)return null;
+    const first=data.findIndex(bar=>bar.time===line.from),second=data.findIndex(bar=>bar.time===line.to);
+    const slope=(line.end-line.start)/(second-first);
+    let span=0,rail=line.start;
+    for(let i=first;i<count;i++){
+      const {high,low}=data[i];
+      rail=line.start+slope*(i-first);
+      if(!Number.isFinite(rail)||rail<=0)return null;
+      const tolerance=Number.EPSILON*8*Math.max(line.start,rail,upper?high:low);
+      if(upper?high-rail>tolerance:rail-low>tolerance)return null;
+      span=Math.max(span,upper?rail-low:high-rail);
+    }
+    const opposite=upper?-span:span;
+    if(span<=0||Math.min(line.start,rail)+opposite<=0||!Number.isFinite(Math.max(line.start,rail)+opposite))return null;
+    const width=span/2,start=line.start+opposite/2,end=rail+opposite/2;
+    return {from:line.from,to:data[count-1].time,start,end,width,slope};
+  }
+  function channelEvents(bars,channel){
+    const {to,end,width,slope}=channel||{};
+    if(!Array.isArray(bars)||!Number.isSafeInteger(to)||to<=0||!Number.isFinite(end)||!Number.isFinite(width)||
+      width<=0||!Number.isFinite(slope))return null;
+    const anchor=bars.findIndex(bar=>bar?.time===to),last=bars.length-2;
+    if(anchor<0||last<=anchor||last-anchor>300)return null;
+    const breaks=[],returns=[];
+    let previous=0,center=end,state='inside';
+    for(let i=anchor;i<=last;i++){
+      const {time,open,close,high,low}=bars[i]||{};
+      if(!Number.isSafeInteger(time)||time<=previous||![open,close,high,low].every(n=>Number.isFinite(n)&&n>0)||
+        high<Math.max(open,close)||low>Math.min(open,close))return null;
+      previous=time;
+      center=end+slope*(i-anchor);
+      const upper=center+width,lower=center-width;
+      if(!Number.isFinite(upper)||lower<=0||lower>=upper)return null;
+      if(i===anchor)continue;
+      const next=close>upper?'above':close<lower?'below':'inside';
+      if(next===state)continue;
+      if(next==='inside')returns.push({time,price:close,side:state==='above'?'down':'up'});
+      else breaks.push({time,price:close,side:next==='above'?'up':'down'});
+      state=next;
+    }
+    return {to:previous,center,state,breaks,returns};
+  }
+  function sharedGaps(left,right){
+    function groups(input){
+      if(!Array.isArray(input)||input.length>300)return null;
+      const sides={up:[],down:[]};
+      for(const gap of input){
+        const {from,to,side,low,high,partial}=gap||{};
+        if(!Number.isSafeInteger(from)||from<=0||!Number.isSafeInteger(to)||to<from||
+          !['up','down'].includes(side)||!Number.isFinite(low)||low<=0||!Number.isFinite(high)||
+          high<=low||typeof partial!=='boolean')return null;
+        sides[side].push(gap);
+      }
+      for(const list of Object.values(sides)){
+        list.sort((a,b)=>a.low-b.low);
+        if(list.some((gap,i)=>i>0&&gap.low<list[i-1].high))return null;
+      }
+      return sides;
+    }
+    const a=groups(left),b=groups(right);
+    if(!a||!b)return null;
+    const matches=[];
+    for(const side of ['up','down']){
+      let i=0,j=0;
+      while(i<a[side].length&&j<b[side].length){
+        const x=a[side][i],y=b[side][j],low=Math.max(x.low,y.low),high=Math.min(x.high,y.high);
+        if(low<high)matches.push({from:x.from,to:x.to,side,low,high,partial:x.partial||y.partial});
+        if(x.high<=y.high)i++;
+        if(y.high<=x.high)j++;
+      }
+    }
+    return matches.sort((x,y)=>x.from-y.from||x.low-y.low);
+  }
+  function gapConsensus(inputs){
+    if(!Array.isArray(inputs)||inputs.length<2||inputs.length>4)return null;
+    for(const gaps of inputs)if(!sharedGaps(gaps,[]))return null;
+    const results=[];
+    for(const active of inputs[0]){
+      const {from,to,side}=active,edges=new Map();
+      const mark=(price,delta,partial)=>{
+        const edge=edges.get(price)||{delta:0,partial:0};
+        edge.delta+=delta;
+        if(partial)edge.partial+=delta;
+        edges.set(price,edge);
+      };
+      for(let i=1;i<inputs.length;i++){
+        for(const other of inputs[i]){
+          if(other.side!==side||other.high<=active.low||other.low>=active.high)continue;
+          mark(Math.max(active.low,other.low),1,other.partial);
+          mark(Math.min(active.high,other.high),-1,other.partial);
+        }
+      }
+      let coverage=1,partialCount=Number(active.partial),low=active.low,last=null;
+      for(const high of [...edges.keys()].sort((a,b)=>a-b)){
+        if(high>low&&coverage*2>inputs.length){
+          const partial=partialCount>0;
+          if(last&&last.high===low&&last.coverage===coverage&&last.partial===partial)last.high=high;
+          else{
+            last={from,to,side,low,high,partial,coverage};
+            results.push(last);
+          }
+        }
+        const edge=edges.get(high);
+        coverage+=edge.delta;
+        partialCount+=edge.partial;
+        low=high;
+      }
+    }
+    return results.sort((a,b)=>a.from-b.from||a.low-b.low);
+  }
+  function gapLifecycle(bars,gaps){
+    if(!Array.isArray(bars)||!Array.isArray(gaps)||!gaps.length||gaps.length>8)return null;
+    const to=gaps[0]?.to;
+    for(const gap of gaps)if(!sharedGaps([gap],[])||gap.to!==to)return null;
+    const anchor=bars.findIndex(bar=>bar?.time===to),last=bars.length-2;
+    if(anchor<0||last<=anchor||last-anchor>300)return null;
+    const touches=[],fills=[],state=gaps.map(()=>0);
+    let previous=0;
+    for(let i=anchor;i<=last;i++){
+      const {time,open,close,high,low}=bars[i]||{};
+      if(!Number.isSafeInteger(time)||time<=previous||![open,close,high,low].every(n=>Number.isFinite(n)&&n>0)||
+        high<Math.max(open,close)||low>Math.min(open,close))return null;
+      previous=time;
+      if(i===anchor)continue;
+      for(let j=0;j<gaps.length;j++){
+        const gap=gaps[j],side=gap.side,up=side==='up';
+        if(state[j]===2)continue;
+        if(!state[j]&&(up?low<=gap.high:high>=gap.low)){
+          touches.push({time,price:up?gap.high:gap.low,side});
+          state[j]=1;
+        }
+        if(up?low<=gap.low:high>=gap.high){
+          fills.push({time,price:up?gap.low:gap.high,side});
+          state[j]=2;
+        }
+      }
+    }
+    return {to:previous,touches,fills,partial:touches.length-fills.length,untouched:gaps.length-touches.length};
+  }
+  function drawingGeometry(kind,candles,count){
+    const trend=kind==='highTrend'||kind==='lowTrend';
+    if(!trend&&kind!=='range'&&kind!=='box')return null;
+    if(!Array.isArray(candles)||!Number.isInteger(count)||count<(trend?10:5)||count>300||count>candles.length)return null;
+    const window=candles.slice(-count);
+    let previous=0,high=-Infinity,low=Infinity;
+    for(const candle of window){
+      const {time,open,close,high:h,low:l}=candle||{};
+      if(!Number.isSafeInteger(time)||time<=previous||time>253402300799||
+        ![open,close,h,l].every(p=>Number.isFinite(p)&&p>0)||
+        h<Math.max(open,close)||l>Math.min(open,close))return null;
+      previous=time;
+      high=Math.max(high,h);
+      low=Math.min(low,l);
+    }
+    if(!trend)return high>low?{from:window[0].time,to:previous,high,low}:null;
+    const peak=kind==='highTrend',field=peak?'high':'low';
+    const swings=[];
+    for(let i=count-3;i>=2&&swings.length<2;i--){
+      const value=window[i][field];
+      if([-2,-1,1,2].every(offset=>peak?value>window[i+offset][field]:value<window[i+offset][field]))
+        swings.push(window[i]);
+    }
+    if(swings.length<2)return null;
+    const [last,first]=swings;
+    return {from:first.time,to:last.time,start:first[field],end:last[field]};
+  }
+  function fibonacciExtensions(bars,count){
+    if(!Number.isInteger(count)||count<10||count>300)return null;
+    const fib=retracementLevels(bars,count);
+    if(!fib)return null;
+    const a=fib.levels.at(-1),b=fib.levels[0],levels=[],labels=[];
+    for(const [ratio,label] of [[1.272,127.2],[1.618,161.8],[2,200],[2.618,261.8]]){
+      const price=a+(b-a)*ratio;
+      if(!Number.isFinite(price)||price<=0)continue;
+      levels.push(price);
+      labels.push(label);
+    }
+    return levels.length?{from:fib.from,to:fib.to,levels,labels}:null;
+  }
+  function retracementLevels(bars,count){
+    const range=drawingGeometry('range',bars,count);
+    if(!range)return null;
+    const {high,low,to}=range;
+    let highAt,lowAt;
+    for(let i=bars.length-count;i<bars.length;i++){
+      if(bars[i].high===high)highAt=bars[i].time;
+      if(bars[i].low===low)lowAt=bars[i].time;
+    }
+    if(highAt===lowAt)return null;
+    const [start,end]=highAt>lowAt?[high,low]:[low,high];
+    const levels=[start,...[.236,.382,.5,.618,.786].map(r=>start+(end-start)*r),end];
+    return {from:Math.min(highAt,lowAt),to,levels};
+  }
+  function describeEarlySurvey(checked,total){
+    if(!Number.isInteger(checked)||!Number.isInteger(total)||checked<2||total>10||checked>=total)return '';
+    const omitted=total-checked;
+    return 'I visited '+checked+' of '+total+' charts. '+omitted+' unchecked chart'+(omitted===1?'':'s')+
+      ' may offer a cheaper plan.';
+  }
+  function describeSkippedVisits(markets,limit){
+    if(!Number.isInteger(limit)||limit<1||limit>3||!Array.isArray(markets)||!markets.length||
+      markets.length>limit||new Set(markets).size!==markets.length)return '';
+    for(const id of markets)if(typeof id!=='string'||!Object.hasOwn(D.markets,id))return '';
+    return 'Skipped '+markets.map(id=>name(id)).join(', ')+'. Used '+markets.length+' of '+limit+
+      ' allowed market skip'+(limit===1?'':'s')+'.';
+  }
+  function describeDuePause(target,done,total){
+    if(typeof target?.market!=='string'||!Object.hasOwn(D.markets,target.market)||typeof target.frame!=='string'||
+      !Object.hasOwn(TF_NAME,target.frame)||!Number.isInteger(total)||total<1||total>10||
+      !Number.isInteger(done)||done<0||done>total)return 'I could not verify the interrupted comparison details.';
+    const chart=name(target.market)+' '+target.frame;
+    const reason=done===total?'Could not return to the starting chart, '+chart+'.':'Could not verify '+chart+'.';
+    return 'Due comparison interrupted. Verified '+done+' of '+total+' chart check'+(total===1?'':'s')+'. '+reason+
+      ' Say “resume due comparison” or “return from due comparison” within 30 seconds of the original start.';
+  }
+  function describePairedDuration(fit){
+    if(fit===null)return 'No separate mapping for both studies fits the budget within 25% tolerance.';
+    const invalid='I could not verify the paired study mapping.';
+    if(!Number.isFinite(fit?.tolerance)||fit.tolerance<0||fit.tolerance>25||!Number.isInteger(fit.cost)||fit.cost<0||
+      !Array.isArray(fit.rows)||!fit.rows.length)return invalid;
+    const period=n=>Number.isInteger(n)&&n>=2&&n<=500;
+    const lines=['Minimum nominal duration tolerance within budget, '+fit.tolerance+'%. The two studies stay separate.'];
+    let cost=0;
+    for(const row of fit.rows){
+      if(typeof row?.market!=='string'||!Object.hasOwn(D.markets,row.market)||typeof row.frame!=='string'||
+        !Object.hasOwn(TF_NAME,row.frame)||!Array.isArray(row.steps)||row.steps.length!==2)return invalid;
+      const mappings=[];
+      for(const step of row.steps){
+        if(!['ema','sma','wma','hma'].includes(step?.t)||!period(step.n)||!period(step.from)||typeof step.existing!=='boolean'||
+          !Number.isFinite(step.error)||step.error<0||step.error>fit.tolerance)return invalid;
+        if(!step.existing)cost++;
+        const family=step.t.toUpperCase();
+        mappings.push(family+' '+step.from+' to '+family+' '+step.n+(step.existing?' already present':' to add'));
+      }
+      const [a,b]=row.steps;
+      if(a.t===b.t&&(a.from===b.from||a.n===b.n))return invalid;
+      lines.push(name(row.market)+' '+row.frame+', '+mappings.join(', ')+'.');
+    }
+    if(cost!==fit.cost)return invalid;
+    lines.push('Additions needed, '+cost+'. Indicator values may differ.');
+    return lines.join(' ');
+  }
+  function describeNearestDuration(result,label){
+    const invalid='I could not verify the duration comparison.';
+    const match=typeof label==='string'&&/^(EMA|SMA|WMA|HMA) ([1-9]\d{0,2})$/.exec(label);
+    if(!match||Number(match[2])<2||Number(match[2])>500)return invalid;
+    if(result===null)return 'No fit for '+label+' across all charts within 25% nominal duration tolerance.';
+    if(!Number.isFinite(result?.tolerance)||result.tolerance<0||result.tolerance>25||
+      !Array.isArray(result.rows)||!result.rows.length)return invalid;
+    const lines=['Minimum nominal duration tolerance for '+label+', '+result.tolerance+'%.'];
+    let additions=0;
+    for(const row of result.rows){
+      if(typeof row?.market!=='string'||!Object.hasOwn(D.markets,row.market)||typeof row.frame!=='string'||
+        !Object.hasOwn(TF_NAME,row.frame)||!Number.isInteger(row.period)||row.period<2||row.period>500||
+        typeof row.existing!=='boolean')return invalid;
+      if(!row.existing)additions++;
+      lines.push(name(row.market)+' '+row.frame+', '+match[1]+' '+row.period+(row.existing?' already present.':' would need adding.'));
+    }
+    lines.push('Additions needed, '+additions+'. Indicator values may differ.');
+    return lines.join(' ');
+  }
+  function explainDurationGap(source,views,label){
+    const minutes={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440,'1w':10080};
+    const invalid='I could not verify this source period and the destination charts.';
+    const match=typeof label==='string'&&/^(EMA|SMA|WMA|HMA) ([1-9]\d{0,2})$/.exec(label);
+    if(!match)return invalid;
+    const type=match[1].toLowerCase(),n=Number(match[2]);
+    const valid=chart=>typeof chart?.market==='string'&&Object.hasOwn(D.markets,chart.market)&&
+      typeof chart.frame==='string'&&Object.hasOwn(minutes,chart.frame)&&Array.isArray(chart.state?.indicators)&&
+      chart.state.indicators.length<=11&&Array.isArray(chart.families?.[type]);
+    if(n<2||n>500||!valid(source)||!source.families[type].includes(n)||!Array.isArray(views)||!views.length)return invalid;
+    const duration=n*minutes[source.frame],lines=[label+' on '+source.frame+' spans '+duration+' nominal minutes.'];
+    let needed=0,blocked=false;
+    for(const view of views){
+      if(!valid(view))return invalid;
+      const bars=duration/minutes[view.frame],target=name(view.market)+' '+view.frame;
+      if(bars<2||bars>500){
+        lines.push(target+', outside the 2 to 500 bar range.');
+        blocked=true;
+      }else if(!Number.isInteger(bars)){
+        lines.push(target+', exact conversion requires a fractional number of bars.');
+        blocked=true;
+      }else{
+        const period=match[1]+' '+bars;
+        if(view.families[type].includes(bars))lines.push(target+', '+period+' already present.');
+        else if(view.state.indicators.length===11){
+          lines.push(target+', no spare slot for '+period+'.');
+          blocked=true;
+        }else{
+          lines.push(target+', needs '+period+'.');
+          needed++;
+        }
+      }
+    }
+    lines.push(blocked?'An exact match is blocked.':'Additions needed, '+needed+'.');
+    return lines.join(' ');
+  }
+  function describeDurationBudgets(rows){
+    if(!Array.isArray(rows)||!rows.length)return 'No new common durations fit within eight additions.';
+    const lines=[];
+    let previous=0;
+    for(const {limit,cost,count,choices} of rows){
+      if(!Number.isInteger(limit)||limit<=previous||limit>8||cost!==limit||
+        !Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(choices)||choices<1)return 'I could not verify the duration budgets.';
+      const gain=count+' new common duration'+(count===1?'':'s');
+      const ties=choices===1?'one best plan':choices+' equally good plans';
+      lines.push(cost+' addition'+(cost===1?' gives':'s give')+' '+gain+', '+ties+'.');
+      previous=limit;
+    }
+    if(previous<8)lines.push('A larger budget through eight additions brings no further gain.');
+    return lines.join(' ');
+  }
+  function dueApprovalLead(steps,tolerance){
+    if(!Array.isArray(steps)||!steps.length||steps.length>4||!Number.isFinite(tolerance)||tolerance<0||tolerance>25)return null;
+    let total=0;
+    for(const step of steps){
+      if(!Array.isArray(step?.list))return null;
+      total+=step.list.length;
+    }
+    if(total<1||total>8)return null;
+    return 'Preview requires approval for '+total+' addition'+(total===1?'':'s')+' across '+steps.length+
+      ' chart'+(steps.length===1?'':'s')+(tolerance?' at '+tolerance+'% tolerance':'')+'.';
+  }
+  function describeDurations(report,frame){
+    const invalid='I could not verify the study durations.';
+    const valid=labels=>Array.isArray(labels)&&labels.every(label=>{
+      if(typeof label!=='string')return false;
+      const match=/^(?:EMA|SMA|HMA|WMA) ([1-9]\d{0,2})$/.exec(label);
+      return match&&Number(match[1])>=2&&Number(match[1])<=500;
+    });
+    if(typeof frame!=='string'||!Object.hasOwn(TF_NAME,frame)||!Number.isSafeInteger(report?.total)||report.total<0||
+      !valid(report.shared)||!valid(report.excluded)||!Array.isArray(report.rows)||!report.rows.every(r=>valid(r?.missing)))return invalid;
+    const {total,shared,excluded}=report;
+    const eligible=total-excluded.length;
+    if(eligible<shared.length||new Set([...shared,...excluded]).size!==shared.length+excluded.length)return invalid;
+    return 'Source interval, '+frame+'. Common durations, '+(shared.join(', ')||'none')+
+      '. Excluded, '+(excluded.join(', ')||'none')+'. '+
+      (excluded.length?'These periods cannot convert exactly to 2 through 500 bars on every chart. ':'')+
+      'Eligible periods, '+eligible+' of '+total+'. Still missing on at least one chart, '+(eligible-shared.length)+
+      '. Only nominal elapsed intervals are compared. Indicator values may differ.';
+  }
+  function describeSharedPlans(plans,limit){
+    const invalid='I could not verify the shared moving average plans.';
+    if(!Number.isInteger(limit)||limit<0||!Array.isArray(plans))return invalid;
+    const budget='Addition limit, '+limit+'. ';
+    if(!plans.length)return budget+'No feasible shared moving average plan for the due charts.';
+    const valid=label=>{
+      if(typeof label!=='string')return false;
+      const match=/^(?:EMA|SMA|HMA|WMA) ([1-9]\d{0,2})$/.exec(label);
+      return match&&Number(match[1])>=2&&Number(match[1])<=500;
+    };
+    const choices=[];
+    for(const plan of plans.slice(0,10)){
+      if(!Array.isArray(plan?.labels)||!plan.labels.length||!plan.labels.every(valid)||
+        !Number.isInteger(plan.cost)||plan.cost<0||plan.cost>limit)return invalid;
+      const option=plans.length>1?'Option '+(choices.length+1)+', ':'';
+      choices.push(option+plan.labels.join(', ')+'. Additions needed, '+plan.cost+'.');
+    }
+    const heading=plans.length===1?'Best shared moving averages for the due charts. ':
+      plans.length+' plans tie for the most shared moving averages across the due charts. '+(plans.length>10?'Showing the first 10. ':'');
+    return budget+heading+choices.join(' ');
+  }
+  function coverageSpeechLead(report){
+    if(!Number.isSafeInteger(report?.total)||report.total<1||!Array.isArray(report.shared)||
+      !Array.isArray(report.rows)||!report.rows.length)return null;
+    const unshared=report.total-report.shared.length;
+    let largest=0,option=0,ties=0,missing=0;
+    for(const [i,row] of report.rows.entries()){
+      if(!Array.isArray(row?.missing)||row.missing.length>unshared)return null;
+      const count=row.missing.length;
+      missing+=count;
+      if(count>largest){largest=count;option=i+1;ties=1;}
+      else if(count===largest)ties++;
+    }
+    if(missing<unshared)return null;
+    if(!largest)return report.total===1?'Every chart matches the source study.':'Every chart matches all '+report.total+' source studies.';
+    const lead=ties>1?ties+' options tie for the largest gap, each':'Option '+option+' has the largest gap,';
+    return lead+(report.total===1?' missing 1 study.':' missing '+largest+' of '+report.total+' studies.');
+  }
+  function describeCoverage(report){
+    const invalid='I could not verify the moving average comparison.';
+    const labels=values=>Array.isArray(values)&&values.every(value=>{
+      if(typeof value!=='string')return false;
+      const match=/^(?:EMA|SMA|HMA|WMA) ([1-9]\d{0,2})$/.exec(value);
+      return match&&Number(match[1])>=2&&Number(match[1])<=500;
+    });
+    if(!Number.isSafeInteger(report?.total)||report.total<1||!labels(report.shared)||report.shared.length>report.total||
+      !Array.isArray(report.rows)||!report.rows.length)return invalid;
+    const details=['Moving averages only. Source periods, '+report.total+'. Shared, '+(report.shared.join(', ')||'none')+'.'];
+    let largest=0,choices=[];
+    for(const [i,row] of report.rows.entries()){
+      if(typeof row?.market!=='string'||!Object.hasOwn(D.markets,row.market)||typeof row.frame!=='string'||!Object.hasOwn(TF_NAME,row.frame)||
+        !labels(row.missing)||!labels(row.extra)||row.missing.length>report.total)return invalid;
+      details.push('Option '+(i+1)+', '+name(row.market)+' '+row.frame+'. Missing, '+(row.missing.join(', ')||'none')+
+        '. Extra, '+(row.extra.join(', ')||'none')+'.');
+      if(row.missing.length>largest){largest=row.missing.length;choices=[];}
+      if(largest&&row.missing.length===largest)choices.push(i+1);
+    }
+    details.push('Starting chart restored.');
+    if(largest)details.push('To open a chart with the biggest gap, choose option '+choices.join(' or ')+'.');
+    return details.join(' ');
+  }
+  function describeGoalFailure(state){
+    const reasons={
+      unavailable:'The chart is unavailable for verification.',
+      panel:'The active chart panel changed.',
+      unchanged:'The starting chart is still visible and unchanged.',
+      edited:'The starting chart settings changed.',
+      interval:'The destination market is visible at a different interval.',
+      diverted:'A different chart is visible.',
+      arrived:'Navigation reported an error even though the destination is visible.'
+    };
+    const reason=typeof state==='string'&&Object.hasOwn(reasons,state)?reasons[state]:'The chart state is uncertain.';
+    const followup=state==='unchanged'?'Say “retry goal visit” or “show alternative goal charts”':'Say “check failed goal visit”';
+    return 'Goal visit unverified. '+reason+' '+followup+' within 2 minutes.';
+  }
+  function describeGoalPreference(row,index){
+    const valid=(market,frame)=>typeof market==='string'&&Object.hasOwn(D.markets,market)&&
+      typeof frame==='string'&&Object.hasOwn(TF_NAME,frame);
+    if(!valid(row?.market,row?.frame)||!valid(row.target,row.interval)||!Number.isSafeInteger(row.day)||
+      !Number.isSafeInteger(index)||index< -1||index>=Number.MAX_SAFE_INTEGER||
+      (row.market===row.target&&row.frame===row.interval))return 'No verified goal preference for this chart.';
+    const status=index===-1?'The preferred chart is currently ineligible.':'The preferred chart is option '+(index+1)+' among the tied choices.';
+    return 'Saved preference from '+name(row.market)+' '+row.frame+' to '+name(row.target)+' '+row.interval+'. '+status+
+      ' Navigation stays manual. Say “forget goal preference here” to clear it.';
+  }
+  function describeGoalHabit(habit){
+    const {index,days,total}=habit||{};
+    if(!Number.isSafeInteger(index)||index<0||index>=Number.MAX_SAFE_INTEGER||!Number.isInteger(days)||
+      !Number.isInteger(total)||days<3||days>total||total>28||days*2<=total)return 'No clear pattern among the tied options.';
+    return 'In daily first visits recorded over the previous 28 days, option '+(index+1)+
+      ' followed this chart on '+days+' of '+total+' days with a next visit. Say “open my usual goal chart” to open it.';
+  }
+  function describeGoalReturn(origin,destination,state){
+    const valid=chart=>typeof chart?.market==='string'&&Object.hasOwn(D.markets,chart.market)&&
+      typeof chart.frame==='string'&&Object.hasOwn(TF_NAME,chart.frame);
+    if(!valid(origin)||!valid(destination))return 'I could not verify the goal chart return details.';
+    const start=name(origin.market)+' '+origin.frame,end=name(destination.market)+' '+destination.frame;
+    const route='Starting chart, '+start+'. Goal chart, '+end+'. ';
+    if(state==='ready')return route+'Say “return from goal chart” to go back.';
+    if(state==='changed')return route+'Studies changed. Returning will not undo those changes. Say “confirm goal return” within 30 seconds.';
+    if(state==='away')return route+'Revisit '+end+' first.';
+    if(state==='home')return route+'You are already at the starting chart.';
+    return 'I could not verify the goal chart return details.';
+  }
+  function describeNextStops(stops){
+    const options=[];
+    if(!Array.isArray(stops)||!stops.length)return 'No linked chart is ready for a visit.';
+    for(const stop of stops){
+      if(typeof stop?.market!=='string'||!Object.hasOwn(D.markets,stop.market)||typeof stop.frame!=='string'||!Object.hasOwn(TF_NAME,stop.frame)||
+        !Number.isSafeInteger(stop.matches)||stop.matches<1||!Number.isSafeInteger(stop.urgent)||stop.urgent<0||stop.urgent>stop.matches)
+        return 'I could not verify the next chart options.';
+      options.push('Option '+(options.length+1)+', '+name(stop.market)+' '+stop.frame+', '+stop.matches+' ready goal'+
+        (stop.matches===1?'':'s')+', '+stop.urgent+' due.');
+    }
+    const decision=options.length===1?'This chart has the highest priority.':'These charts tie for highest priority. Choose a chart number to open.';
+    return [decision,...options,'Goal status stays unchanged.'].join(' ');
+  }
+  function describeGoalStops(stops){
+    const options=[];
+    for(const stop of Array.isArray(stops)?stops:[]){
+      const {market,frame,matches,urgent}=stop||{};
+      if(typeof market!=='string'||!Object.hasOwn(D.markets,market)||typeof frame!=='string'||!Object.hasOwn(TF_NAME,frame)||
+        !Number.isSafeInteger(matches)||matches<1||!Number.isSafeInteger(urgent)||urgent<0||urgent>matches)continue;
+      options.push('Option '+(options.length+1)+', '+name(market)+' '+frame+', '+matches+' linked goal'+(matches===1?'':'s')+', '+urgent+' due.');
+    }
+    const intro=options.length?options.length+' distinct chart'+(options.length===1?'':'s')+' linked to goals.':'No linked charts found.';
+    return [intro,...options,'Chart visits do not mark goals complete.'].join(' ');
+  }
+  function describeGoalChoices(rows){
+    const lines=[];
+    for(const row of Array.isArray(rows)?rows:[]){
+      const {slot,matches,urgent,plan}=row||{};
+      if(!Number.isInteger(slot)||slot<1||slot>4||!Number.isSafeInteger(matches)||matches<0||
+        !Number.isSafeInteger(urgent)||urgent<0||urgent>matches||!Number.isInteger(plan?.cost)||plan.cost<0||plan.cost>8||
+        !Number.isFinite(plan.tolerance)||plan.tolerance<0||plan.tolerance>25)continue;
+      lines.push('Routine '+slot+' matches '+matches+' goal'+(matches===1?'':'s')+', '+urgent+' due. '+
+        plan.cost+' addition'+(plan.cost===1?'':'s')+' at '+plan.tolerance+'% tolerance.');
+    }
+    if(!lines.length)lines.push('No priced routines to compare against goals.');
+    lines.push('Chart visits do not mark goals complete.');
+    return lines.join(' ');
+  }
+  function describeRoutineCosts(rows){
+    if(!rows.length)return 'No routines available to price.';
+    const additions=n=>n+' addition'+(n===1?'':'s');
+    return rows.map(({slot,adapted,plan,minimum})=>{
+      const {targets,limit,tolerance}=adapted;
+      const label='Routine '+slot+'. ';
+      if(minimum==null)return label+'Blocked. No feasible match could be verified for these charts.';
+      const details=[];
+      if(plan){
+        details.push(additions(plan.cost)+' at '+plan.tolerance+'% tolerance.');
+        details.push(targets.map((target,i)=>name(target.market)+' '+target.frame+', '+additions(plan.counts[i])+'.').join(' '));
+      }else details.push('Requested tolerance, '+tolerance+'%. Minimum, '+additions(minimum)+'.');
+      details.push('Budget, '+additions(limit)+'.');
+      if(minimum>limit)details.push('Short by '+additions(minimum-limit)+'.');
+      return label+details.join(' ');
+    }).join(' ');
+  }
+  function describeRanking(ranked,brief=false){
+    if(!ranked.length)return 'No saved routine fits this chart.';
+    const first=ranked[0];
+    const tied=ranked.filter(r=>r.uses===first.uses&&r.affinity===first.affinity);
+    const reason=r=>{
+      const similarity=['different source market and interval','same source market or interval','same source market and interval'][r.affinity];
+      return r.uses+' verified '+(r.uses===1?'use':'uses')+' from this chart, '+similarity;
+    };
+    const slots=tied.map(r=>r.slot);
+    const lead=slots.length===1?'Routine '+first.slot+' leads':'Routines '+slots.slice(0,-1).join(', ')+' and '+slots.at(-1)+' tie';
+    const headline=lead+'. '+(slots.length>1?'Each has ':'')+reason(first)+'.';
+    if(brief)return headline;
+    const options=ranked.map(r=>{
+      const {targets,limit,tolerance}=r.adapted;
+      const stops=targets.map(target=>name(target.market)+' '+target.frame).join(', then ');
+      return 'Routine '+r.slot+', '+stops+'. '+tolerance+'% tolerance, up to '+limit+' addition'+(limit===1?'':'s')+'.'+
+        (tied.includes(r)?'':' '+reason(r)+'.');
+    });
+    return [headline,...options,'Actual additions depend on the destination charts.'].join(' ');
+  }
+  function routineComparison(pattern,view,adapted){
+    const label=chart=>name(chart.market)+' '+chart.frame;
+    const limits=route=>route.tolerance+'% tolerance, up to '+route.limit+' addition'+(route.limit===1?'':'s')+'.';
+    const original='Original route from '+label(pattern.source)+' to '+pattern.targets.map(label).join(', then ')+'. '+limits(pattern);
+    if(!adapted)return original+' No compatible route from '+label(view)+' preserves the original interval ratios.';
+    const studies=adapted.targets.map(target=>{
+      const steps=transferTargets(view,{...target,families:{ema:[],sma:[],wma:[],hma:[]}},adapted.tolerance);
+      if(!steps)return label(target)+', incompatible at this tolerance.';
+      if(!steps.length)return label(target)+', no source studies to match.';
+      return label(target)+', '+steps.map(safeStudyLabel).join(', ')+'.';
+    });
+    return [original,'Adapted route from '+label(view)+' with the same interval ratios.',limits(adapted),
+      'Projected study periods.',...studies,'Actual additions depend on the destination charts.'].join(' ');
+  }
+  function describeBalance(choice,targets,limit){
+    const {indices,fit,score}=choice;
+    const label=target=>name(target.market)+' '+target.frame;
+    const included=indices.map(i=>label(targets[i]));
+    const excluded=targets.filter((target,i)=>!indices.includes(i)).map(label);
+    const coverage=fit.kept.length+' study period'+(fit.kept.length===1?'':'s')+' on '+indices.length+' chart'+(indices.length===1?'':'s');
+    return 'Coverage, '+coverage+' for '+score+' total '+(score===1?'match':'matches')+'. Included, '+included.join(', ')+
+      '. Excluded, '+(excluded.join(', ')||'none')+'. '+describeStudyFit(fit,indices.length,limit);
+  }
+  function describeStudyFit(fit,chartCount,limit){
+    const periods=items=>items.map(safeStudyLabel).join(', ')||'none';
+    const room=limit-fit.cost;
+    return 'Source periods kept, '+periods(fit.kept)+'. Omitted, '+periods(fit.omitted)+'. '+
+      'Exact study durations across '+chartCount+' chart'+(chartCount===1?'':'s')+'. Additions needed, '+fit.cost+
+      ' of '+limit+'. '+(room<0?'Short by '+(-room):'Remaining budget, '+room)+'.';
+  }
+  function pausedFindings(rows){
+    const issues=rows.filter(row=>!row.matched||row.blocked);
+    const details=issues.map(({market,frame,list,blocked})=>{
+      const missing=list.map(safeStudyLabel).join(', ');
+      const reason=!missing?'no verified match within tolerance':(blocked?'insufficient chart space, ':'')+'missing '+missing;
+      return name(market)+' '+frame+', '+reason+'.';
+    });
+    return ['Matched '+(rows.length-issues.length)+' of '+rows.length+' paused stop'+(rows.length===1?'':'s')+'.',...details].join(' ');
+  }
+  function visitSummary(steps,startFrame,indices){
+    const revised=indices.map(i=>steps[i]);
+    const switches=order=>order.reduce((n,step,i)=>n+Number(step.frame!==(i?order[i-1].frame:startFrame)),0);
+    const sequence=revised.map(({market,frame,additions})=>name(market)+' '+frame+', '+additions.length+' addition'+(additions.length===1?'':'s'));
+    return 'Starting at '+startFrame+', timeframe switches go from '+switches(steps)+' to '+switches(revised)+'. '+
+      (sequence.length?'Visit '+sequence.join(', then ')+'.':'No stops remain.');
+  }
+  function frameQuestion(targets,sourceFrame){
+    const missing=targets.filter(target=>!target.frame).map(target=>name(target.market));
+    if(!missing.length)return '';
+    const markets=missing.length===1?missing[0]:missing.slice(0,-1).join(', ')+' and '+missing.at(-1);
+    return 'For '+markets+', use the same timeframe as the source ('+sourceFrame+') or '+
+      (missing.length===1?'specify an interval?':'specify an interval for each?');
+  }
+  function subsetIntent(text){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    const fit=/^fit as many charts as possible(?: keeping (.+))?$/.exec(q);
+    if(fit){
+      if(!fit[1])return {action:'fit',required:null};
+      const required=chartTarget(digits(fit[1]).replace(' at ',' on '));
+      return required?.market&&required.frame?{action:'fit',required}:null;
+    }
+    const choice=/^preview option ([1-6])$/.exec(q);
+    if(choice)return {action:'choose',index:Number(choice[1])-1};
+    if(q==='review deferred charts')return {action:'deferred'};
+    const resume=/^resume deferred charts with up to ([0-8]) additions?$/.exec(q);
+    return resume?{action:'resume',limit:Number(resume[1])}:null;
+  }
+  function describeRouteLessons(lessons){
+    const reports=[];
+    for(const {issue,count,value} of lessons){
+      if(!Number.isInteger(count)||count<2)continue;
+      if(issue==='budget')reports.push('The addition budget fell short '+count+' times. The highest observed requirement was '+value+
+        (value===1?' addition.':' additions.')+' Survey the route before choosing a new budget.');
+      if(issue==='tolerance')reports.push('The tolerance was too narrow '+count+' times. The highest observed requirement was '+value+
+        ' percent. Check the current spacing before widening tolerance.');
+      if(issue==='drift')reports.push('Chart settings changed before approval '+count+' times. Survey again and keep the chart unchanged through approval.');
+      if(issue==='partial')reports.push('Only some additions appeared '+count+' times. Check which studies are visible before retrying missing ones.');
+    }
+    return reports.join(' ')||'No repeated route issues recorded.';
+  }
+  function describeRouteHabits(ranked){
+    if(!ranked.length)return 'No route habits recorded.';
+    const label=stop=>name(stop.market)+' '+stop.frame;
+    const leaders=ranked.filter(entry=>entry.count===ranked[0].count).length;
+    const lines=ranked.map(({pattern,count},i)=>{
+      const {source,targets,limit,tolerance}=pattern;
+      return 'Route '+(i+1)+'. From '+label(source)+' to '+targets.map(label).join(' then ')+
+        '. Up to '+limit+(limit===1?' addition':' additions')+', '+tolerance+' percent tolerance. Seen '+
+        (count===1?'once':count+' times')+'.';
+    });
+    return (leaders>1?'The first '+leaders+' routes tie for most frequent. ':'')+lines.join(' ');
+  }
+  function routeRepairSteps(rows,remaining){
+    if(!Array.isArray(rows)||!rows.length||rows.length>4||!Number.isInteger(remaining)||remaining<0||remaining>8)return null;
+    const result=[],seen=new Set();
+    for(const row of rows){
+      const {market,frame,matched,list,kept,blocked,view}=row||{};
+      if(blocked||!Array.isArray(list)||matched!==(list.length===0)||!Number.isInteger(kept)||kept<0||
+        list.length>remaining||!view||market!==view.market||frame!==view.frame||typeof view.panel!=='string'||!view.panel)return null;
+      const indicators=view.state?.indicators,state={ready:true,market,frame,indicators};
+      const before=bridgeSnapshot(state);
+      if(!before||before.market!==market||before.frame!==frame||view.key!==view.panel+before.fingerprint||
+        kept>indicators.length||seen.has(market+' '+frame))return null;
+      seen.add(market+' '+frame);
+      if(matched)continue;
+      const approved=[],expected=indicators.slice();
+      for(const item of list){
+        const {t,n}=item||{};
+        if(typeof t!=='string'||!Object.hasOwn(before.families,t)||!Number.isInteger(n)||n<2||n>500||
+          before.families[t].includes(n)||approved.some(s=>s.t===t&&s.n===n))return null;
+        approved.push({t,n});
+        expected.push(t+' '+n);
+      }
+      const after=bridgeSnapshot({...state,indicators:expected});
+      if(!after)return null;
+      result.push({market,frame,before:view.key,after:view.panel+after.fingerprint,list:approved,kept});
+      remaining-=list.length;
+    }
+    return result;
+  }
+  function routeRunCheck(route,job,env,view){
+    try{
+      const now=env.now();
+      if(!Number.isFinite(now)||!Number.isFinite(job?.at)||now<job.at||now-job.at>=30000)
+        return 'Route approval expired. Preview the route again.';
+      if(!route?.reference||route.reference!==job.reference)return 'Study reference changed. Survey again.';
+      const offset=route.index-job.index;
+      if(!Number.isInteger(job.index)||job.index<0||!Number.isInteger(route.index)||!Array.isArray(job.steps)||
+        offset<0||offset>=job.steps.length)return 'Route position changed. Preview again.';
+      const at=route.survey?.at;
+      if(!Number.isFinite(at)||now<at||now-at>=120000)return 'Route survey expired. Survey again.';
+      const step=job.steps[offset];
+      if(!view?.state||view.state.ready===false||view.state.layout!=null&&view.state.layout!==1||view.state.activeChart!=null&&view.state.activeChart!==1)
+        return 'Open a ready single chart to continue.';
+      if(!step?.market||!step.frame||step.market!==view.market||step.frame!==view.frame)
+        return 'Wrong route destination. Check the market and interval.';
+      if(typeof step.before!=='string'||!step.before||step.before!==view.key)return 'Chart settings changed. Survey again.';
+      if(!Array.isArray(step.list)||!Number.isInteger(route.limit)||!Number.isInteger(route.spent)||route.spent<0||
+        step.list.length>route.limit-route.spent)return 'The remaining route budget cannot cover this step.';
+      const reserve=route.outcome?.bounds?.reserve;
+      if(reserve&&step.list.length>(reservedSpaces([view],reserve)?.[0]??-1))return 'This step would use reserved indicator slots.';
+      return null;
+    }catch{return 'Could not verify this route step. Preview again.';}
+  }
+  function surveyCheck(route,view,now){
+    const survey=route?.survey,index=route?.index;
+    if(!Number.isFinite(survey?.at)||!Number.isFinite(now)||now<survey.at||now-survey.at>=120000)
+      return 'The route survey expired. Survey the charts again.';
+    const target=route.targets?.[index],saved=survey.views?.[index];
+    if(!Number.isInteger(index)||index<0||!target||!Object.hasOwn(D.markets,target.market)||!Object.hasOwn(TF_NAME,target.frame)||
+      saved?.market!==target.market||saved.frame!==target.frame||view?.market!==target.market||view.frame!==target.frame)
+      return 'Wrong route destination. Check the market and interval.';
+    if(typeof saved.key!=='string'||!saved.key||saved.key!==view.key)
+      return 'Chart settings changed since the survey. Survey the charts again.';
+    return null;
+  }
+  function transferDelta(original,actual,list){
+    try{
+      const {market,frame,panel,labels}=original,{state}=actual;
+      if(!Array.isArray(labels)||!Array.isArray(list)||!list.length||list.length>8||labels.length+list.length>11)return null;
+      const before=bridgeSnapshot({ready:true,market,frame,indicators:labels}),after=bridgeSnapshot(state);
+      if(!before||!after||before.market!==market||before.frame!==frame||actual.market!==market||actual.frame!==frame||
+        after.market!==market||after.frame!==frame||actual.fingerprint!==after.fingerprint||actual.panel!==panel||
+        panel!==JSON.stringify([state.layout,state.activeChart]))return null;
+      const {layout,activeChart}=state;
+      if(layout!=null&&(!Number.isInteger(layout)||layout<1||layout>4)||layout>1&&activeChart==null||
+        activeChart!=null&&(!Number.isInteger(activeChart)||activeChart<1||activeChart>(layout??4)))return null;
+      const added=state.indicators.map(label=>label.trim().toLowerCase());
+      for(const label of labels){
+        const index=added.indexOf(label);
+        if(index<0)return null;
+        added.splice(index,1);
+      }
+      const requested=new Set(labels),done=[],remaining=[];
+      for(const item of list){
+        const {t,n}=item;
+        if(!['ema','sma','wma','hma'].includes(t)||!Number.isInteger(n)||n<2||n>500)return null;
+        const label=t+' '+n;
+        if(requested.has(label))return null;
+        requested.add(label);
+        const index=added.indexOf(label);
+        if(index<0)remaining.push(item);
+        else{added.splice(index,1);done.push(item);}
+      }
+      return added.length?null:{done,remaining};
+    }catch{return null;}
+  }
+  function bridgeView(env){
+    try{
+      const state=env.onDesk()&&env.chartState(),view=bridgeSnapshot(state);
+      if(!view||state.layout>1&&!state.activeChart)return null;
+      const panel=JSON.stringify([state.layout,state.activeChart]);
+      return {...view,panel,state,key:panel+view.fingerprint};
+    }catch{return null;}
+  }
+  function bridgeGoal(request,env){
+    const reply=(ok,text)=>({ok,text,go:null});
+    const view=bridgeView(env),at=env.now(),choice=BRIDGE_CHOICES.get(env);
+    BRIDGE_CHOICES.delete(env);
+    if(!view)return reply(false,'Open a ready chart with a complete indicator list first.');
+    if(PREVIEWS.has(env)||PREP_DRAFTS.has(env)||UNFINISHED.has(env))
+      return reply(false,'Finish or cancel your existing chart work first.');
+    if(request.accept&&(!choice||choice.key!==view.key||at<choice.at||at-choice.at>=30000))
+      return reply(false,'Spacing options changed or expired. Ask again on the current chart.');
+    if(request.usual){
+      const habit=BRIDGE_HABITS.get(env);
+      if(!habit||habit.count<2||at<habit.at||at-habit.at>1800000)
+        return reply(false,'No recent verified spacing preference. Specify the spacing you want.');
+      request=habit.goal;
+    }
+    const {family,ratio,limit}=request.accept?choice.goal:request;
+    if(!(ratio>=1.1&&ratio<=4&&Number.isInteger(limit)&&limit>=0&&limit<=8))
+      return reply(false,'Choose a gap from 1.1x to 4x and up to eight additions.');
+    const groups=Object.entries(view.families).filter(([t,p])=>(!family||family===t)&&p.length>=2);
+    if(!groups.length)return reply(false,'I need at least two visible averages of the same type to infer your range.');
+    const slots=Math.min(limit,11-view.state.indicators.length);
+    // Taking the furthest reachable integer at each hop minimizes the number
+    // needed. Search jointly over all gaps for the smallest feasible bound.
+    const count=r=>{
+      let total=0;
+      for(const [,periods] of groups)for(let i=1;i<periods.length;i++){
+        let n=periods[i-1];
+        while(periods[i]/n>r){
+          let next=Math.floor(n*r);
+          if((next+1)/n<=r)next++;
+          if(next/n>r)next--;
+          if(next<=n)return Infinity;
+          total++;n=next;
+        }
+      }
+      return total;
+    };
+    const need=count(ratio);
+    if(!need)return reply(true,'All selected gaps already fit '+ratio+'x. No additions needed.');
+    if(need>slots){
+      const why=Number.isFinite(need)?'That needs '+need+' additions.':'Integer periods cannot meet that spacing.';
+      const reason=why+' I can fit '+slots+' within the budget and visible chart capacity.';
+      if(!slots||count(4)>slots)return reply(false,reason+' No supported alternative fits.');
+      let low=ratio,high=4;
+      for(let i=0;i<36;i++){
+        const mid=(low+high)/2;
+        if(count(mid)>slots)low=mid;else high=mid;
+      }
+      if(!count(high))return reply(false,reason+' No smaller maximum gap is possible.');
+      BRIDGE_CHOICES.set(env,{key:view.key,at,goal:{family,ratio:high,limit}});
+      return reply(true,reason+' Best achievable maximum gap is about '+Number(high.toFixed(4))+'x. Say “preview compromise” within 30 seconds.');
+    }
+    const list=[];
+    for(const [t,periods] of groups){
+      const added=bridgePeriods(periods,ratio);
+      if(!added)return reply(false,'Unable to verify integer periods. Nothing queued.');
+      for(const n of added)list.push({t,n});
+    }
+    if(list.length!==need)return reply(false,'Spacing check failed. Nothing queued.');
+    return stageStudies(env,view,list,{family,ratio,limit,compromise:!!(request.accept||request.compromise)},
+      name(view.market)+' '+view.frame+' • '+need+' additions for a maximum gap of '+Number(ratio.toFixed(4))+'x.');
+  }
+  const REFERENCES=new WeakMap(),REFERENCE_OPTIONS=new WeakMap();
+  const STUDY_ROUTES=new WeakMap();
+  function clearStudyRoute(env){
+    STUDY_ROUTES.delete(env);
+    if(PREVIEWS.get(env)?.bridge?.goal.route)PREVIEWS.delete(env);
+    if(REFERENCE_OPTIONS.get(env)?.request.route)REFERENCE_OPTIONS.delete(env);
+  }
+  function currentRoute(env,route){
+    const age=env.now()-route.at;
+    return (!route.goalLinks||same(route.goalLinks,env.chartGoals?.()))&&STUDY_ROUTES.get(env)===(route.parent||route)&&((route.parent||route).inline===route.reference||REFERENCES.get(env)===route.reference)&&age>=0&&age<600000;
+  }
+  const ROUTE_LESSONS=new WeakMap();
+  function noteRouteOutcome(env,route,issue,value=null){
+    const memory=ROUTE_LESSONS.get(env);
+    if(!memory||route.parent||route.lessonToken!==memory.token)return '';
+    const key=routeLessonKey(route.reference,route.targets),at=env.now();
+    if(!key)return '';
+    memory.key=key;
+    const seen=route.observedIssues??=new Set();
+    if(!seen.has(issue)){
+      seen.add(issue);
+      memory.events=memory.events.filter(e=>e.at<=at&&at-e.at<1800000).slice(-35);
+      memory.events.push({at,key,issue,value});
+    }
+    const repeated=routeLessons(memory.events,key,at).filter(x=>x.issue===issue);
+    if(!repeated.length)return '';
+    let text=' '+describeRouteLessons(repeated);
+    const view=bridgeView(env);
+    if(view&&!route.inline&&!route.index&&(issue==='tolerance'||issue==='budget')&&value!=null&&value>0&&value<=(issue==='budget'?8:25)){
+      const {targets,reference,limit,tolerance}=route;
+      memory.offer={key:view.key,at,reference,route:STUDY_ROUTES.get(env),request:{
+        targets:structuredClone(targets),automatic:true,adjusted:true,
+        limit:issue==='budget'?value:limit,tolerance:issue==='tolerance'?value:tolerance}};
+      text+=' Say “preview adjustment” to survey with '+value+(issue==='budget'?' allowed additions.':' percent tolerance.');
+    }
+    return text;
+  }
+  function routeLessonAction(action,env){
+    const reply=(ok,text)=>({ok,go:null,text});
+    const memory=ROUTE_LESSONS.get(env);
+    if(action==='learn from route failures'){
+      if(!memory)ROUTE_LESSONS.set(env,{events:[],token:{}});
+      return reply(true,'I’ll watch for repeated route problems on this page for 30 minutes per observation.');
+    }
+    if(action==='forget route lessons'){
+      ROUTE_LESSONS.delete(env);
+      if(STUDY_ROUTES.get(env)?.adjusted)clearStudyRoute(env);
+      return reply(true,'Route lessons cleared. Learning from route failures is off.');
+    }
+    if(!memory)return reply(false,'Learning from route failures is off.');
+    const now=env.now();
+    if(action==='review route lessons'){
+      const issues=navigationIssues(env),view=bridgeView(env);
+      const other=routeLessons(memory.events,memory.key,now);
+      if(!issues.length)return reply(true,describeRouteLessons(other));
+      const ranked=rankRoutines(ROUTINES.get(env),view,now);
+      return reply(true,(other.length?describeRouteLessons(other)+' ':'')+describeFragile(issues,ranked));
+    }
+    const offer=memory.offer;
+    memory.offer=null;
+    const route=STUDY_ROUTES.get(env);
+    if(!offer||offer.route!==route||route?.busy||offer.reference!==REFERENCES.get(env)||now<offer.at||now-offer.at>=30000||
+      bridgeView(env)?.key!==offer.key||PREVIEWS.has(env)||PREP_DRAFTS.has(env)||UNFINISHED.has(env))
+      return reply(false,'The adjustment expired or the page changed. Request a fresh route.');
+    if(route&&route.index<route.targets.length){
+      if(route.index||route.spent)return reply(false,'Finish the active route first.');
+      clearStudyRoute(env);
+    }
+    return studyRoute(offer.request,env);
+  }
+  const ROUTINES=new WeakMap(),ROUTINE_PREFS=new WeakMap(),ROUTINE_CHOICES=new WeakMap();
+  const ROUTINE_PRICES=new WeakMap();
+  function observeNavigation(env,scan,stop,ok){
+    const memory=ROUTE_LESSONS.get(env);
+    if(!memory||stop===scan.origin)return;
+    const id=stop.market+' '+stop.frame;
+    if(!ok&&scan.observed.has(id))return;
+    scan.observed.add(id);
+    const events=memory.navigation??=[],at=env.now();
+    memory.navigation=events.filter(e=>e.at<=at&&at-e.at<600000).slice(-63);
+    memory.navigation.push({market:stop.market,frame:stop.frame,at,ok});
+  }
+  function navigationIssues(env){
+    return fragileStops(ROUTE_LESSONS.get(env)?.navigation,env.now());
+  }
+  function avoidsIssues(row,issues){
+    return !row.adapted.targets.some(t=>issues.some(i=>i.market===t.market&&i.frame===t.frame));
+  }
+  async function priceRoutines(slot,env,combination,surveyFirst=false,goal=null,avoid=false,goalChoice=null){
+    const reply=(ok,text)=>({ok,go:null,text});
+    if(surveyFirst){
+      return priceRoutines(null,env,null,false,combination);
+    }
+    const cached=ROUTINE_PRICES.get(env),now=env.now(),origin=bridgeView(env),prior=STUDY_ROUTES.get(env);
+    const slots=ROUTINES.get(env);
+    if(!origin||origin.state.layout>1||!slots?.size)return reply(false,'Open a single chart and save a routine first.');
+    if(PREVIEWS.has(env)||PREP_DRAFTS.has(env)||UNFINISHED.has(env)||prior&&currentRoute(env,prior)&&
+      (prior.busy||prior.index<prior.targets.length||prior.job))return reply(false,'Finish or cancel the active chart task first.');
+    const {market,frame,families}=origin,reference={market,frame,families};
+    const goals=goalChoice?env.chartGoals?.():null;
+    if(goalChoice&&!goals?.length)return reply(false,'No available unfinished chart goals for this comparison.');
+    if(slot!==null){
+      if(!cached?.rows||cached.key!==origin.key||now<cached.at||now-cached.at>=30000||
+        cached.rows.some(r=>now-slots.get(r.slot).at>=1800000))return reply(false,'Compare live routines again to refresh this selection.');
+      if(cached.goals&&!same(cached.goals,goals))return reply(false,'Goal choices changed. Compare routines for your goals again.');
+      let row,heading;
+      if(goalChoice){
+        if(!cached.goals)return reply(false,'Compare routines for your goals first.');
+        const choices=goalRoutineChoices(cached.rows,goals);
+        row=goalChoice.mode==='pick'?choices.find(r=>r.slot===goalChoice.slot):choices[0];
+        if(!row)return reply(false,'No matching affordable routine for this selection.');
+        const next=choices[1];
+        if(goalChoice.mode==='best'&&next&&next.urgent===row.urgent&&next.matches===row.matches&&next.plan.cost===row.plan.cost&&next.plan.tolerance===row.plan.tolerance)
+          return reply(false,'Goal routines tie. Choose by routine number.');
+        heading=describeGoalChoices([row]);
+      }else if(combination){
+        let selected,limit;
+        if(combination.choice){
+          selected=cached.menu?.choices[combination.choice-1];
+          if(!selected)return reply(false,'Choose a listed combination before the comparison expires.');
+          limit=cached.menu.limit;
+        }else{
+          cached.menu=null;
+          let choices;
+          if(combination.minimum!==undefined){
+            const points=combinationFrontier(reference,cached.rows,cached.views,combination.required);
+            if(!combination.minimum)return reply(true,describeFrontier(points));
+            const point=points.find(p=>p.choices[0].slots.length>=combination.minimum);
+            if(!point)return reply(false,'Cannot cover '+combination.minimum+' routines within the available limits. '+describeFrontier(points));
+            ({limit,choices}=point);
+          }else{
+            limit=combination.limit;
+            choices=combineRoutines(reference,cached.rows,cached.views,limit,combination.required);
+          }
+          if(!choices.length)return reply(false,'No exact combination fits the required routines, their limits and the shared budget within four charts.');
+          if(choices.length>1){
+            cached.menu={limit,choices};
+            return reply(true,'Equal coverage. '+choices.map((c,i)=>'Combination '+(i+1)+'. '+describeCombination(c,limit)).join(' ')+
+              ' Choose a combination by number.');
+          }
+          selected=choices[0];
+        }
+        row={plan:selected.plan,adapted:{targets:selected.targets,limit,tolerance:0}};
+        heading=describeCombination(selected,limit);
+      }else row=slot?cached.rows.find(r=>r.slot===slot):cached.rows[0];
+      if(!row?.plan)return reply(false,'No affordable plan for this choice.');
+      const {plan,adapted}=row;
+      const second=cached.rows[1]?.plan;
+      if(!slot&&second&&second.cost===plan.cost&&second.tolerance===plan.tolerance)
+        return reply(false,'Several routines tie. Choose a priced routine by number.');
+      const views=adapted.targets.map(t=>cached.views.find(v=>v.market===t.market&&v.frame===t.frame));
+      const route={...adapted,reference,inline:reference,goalLinks:cached.goals,routineSlot:row.slot,recalled:true,index:0,spent:0,added:0,receipts:[],at:now,
+        survey:{at:cached.at,index:0,spent:0,views,selected:plan,best:plan,cheapest:plan}};
+      const steps=compileRouteSteps(route);
+      if(!steps)return reply(false,'The comparison could not be verified. Compare again.');
+      route.job={at:now,steps,index:0,sourceKey:origin.key,reference};
+      ROUTINE_PRICES.delete(env);STUDY_ROUTES.set(env,route);
+      return reply(true,(heading||'Routine '+row.slot+'.')+' '+routeApprovalText(steps,plan.tolerance)+' Say “approve route” within 30 seconds.');
+    }
+    const issues=navigationIssues(env);
+    if(avoid&&!ROUTE_LESSONS.has(env))return reply(false,'Learning from route failures is off.');
+    const all=rankRoutines(slots,origin,now).filter(r=>!goals||goals.some(g=>
+      r.adapted.targets.some(t=>t.market===g.market&&t.frame===g.frame)));
+    const ranked=avoid?all.filter(row=>avoidsIssues(row,issues)):all;
+    if(avoid&&!ranked.length)return reply(false,'No compatible routine avoids the recently affected charts.');
+    const stops=routineStops(ranked,frame);
+    if(!stops?.length)return reply(false,'No compatible saved routines here.');
+    if(cached?.busy)return reply(false,'A comparison is already running.');
+    const scan={at:now,key:origin.key,views:[],ranked,reference,goal,goals,observed:new Set(),issues,origin:{market,frame,panel:origin.panel,key:origin.key}};
+    ROUTINE_PRICES.set(env,scan);
+    return continuePricing(env,scan);
+  }
+  async function continuePricing(env,scan,action=null){
+    const reply=(ok,text)=>({ok,go:null,text});
+    if(!scan||scan.busy||scan.rows||action&&!scan.failure)return reply(false,'No interrupted comparison to resume.');
+    const {origin,reference}=scan;
+    const active=()=>ROUTINE_PRICES.get(env)===scan&&(!scan.history||env.now()-scan.history.at<600000)&&(!scan.goals||same(scan.goals,env.chartGoals?.()))&&env.now()>=scan.at&&env.now()-scan.at<30000&&
+      scan.ranked.every(r=>env.now()-ROUTINES.get(env)?.get(r.slot)?.at<1800000);
+    let last=bridgeView(env);
+    if(!active()||last?.key!==(scan.failure?.key??origin.key)){
+      ROUTINE_PRICES.delete(env);
+      return reply(false,'The chart changed or the comparison expired. Start a new comparison.');
+    }
+    if(scan.returnOnly)action='return';
+    if(action==='return')scan.returnOnly=true;
+    if(action==='skip'){
+      const groups=scan.failure.groups;
+      if(!groups||!groups.ready.length&&!groups.remaining.length)
+        return reply(false,'No other routines can continue. Retry or return to the source.');
+      scan.ranked=scan.ranked.filter(r=>!groups.blocked.includes(r.slot));
+    }
+    const stops=prioritizeChecks(scan.goalStops||routineStops(scan.ranked,origin.frame),scan.issues);
+    const pending=action==='return'?[]:stops.filter(t=>!scan.views.some(v=>v.market===t.market&&v.frame===t.frame));
+    if(scan.history&&action!=='return')pending.unshift(reference);
+    scan.busy=true;scan.failure=null;
+    try{
+      for(const stop of [...pending,origin]){
+        if(!active()||bridgeView(env)?.key!==last.key)return reply(false,'Comparison interrupted. Check your chart.');
+        if(stop===origin&&last.key===origin.key)break;
+        let failed=false;
+        try{await env.chart(stop.market,stop.frame);}catch{failed=true;}
+        const next=bridgeView(env);
+        if(!active()||!next||next.panel!==origin.panel)return reply(false,'Comparison interrupted. Check your chart.');
+        if(failed||next.market!==stop.market||next.frame!==stop.frame){
+          if(next.key!==last.key)return reply(false,'Unexpected chart. Start a new comparison.');
+          observeNavigation(env,scan,stop,false);
+          if(scan.goalStops&&stop!==origin){
+            scan.failure={key:last.key};
+            return reply(false,'Goal comparison interrupted at '+name(stop.market)+' '+stop.frame+'. Retry the comparison or return to its source.');
+          }
+          const groups=stop===origin?null:partialRoutines(scan.ranked,scan.views,stop);
+          scan.failure={groups,key:last.key};
+          return reply(false,groups?describeInterruptedScan(stop,stops.length-pending.length+pending.indexOf(stop),stops.length,groups):
+            'Could not return to the source. Retry before the comparison expires.');
+        }
+        last=next;
+        if(stop===reference){
+          if(last.key!==scan.history.key){
+            if(active()&&bridgeView(env)?.key===last.key&&last.key!==origin.key){
+              try{await env.chart(origin.market,origin.frame);}catch{}
+            }
+            const restored=active()&&bridgeView(env)?.key===origin.key;
+            return reply(false,'The original goal source changed. Start a new goal comparison.'+(restored?'':' Starting chart unverified.'));
+          }
+          continue;
+        }
+        observeNavigation(env,scan,stop,true);
+        if(stop!==origin)scan.views.push({...last,state:{indicators:[...last.state.indicators]}});
+      }
+      if(last.key!==origin.key)return reply(false,'The source changed during comparison. No preview prepared.');
+      if(action==='return'){
+        ROUTINE_PRICES.delete(env);
+        return reply(true,'Restored the original chart and discarded the comparison.');
+      }
+    }finally{scan.busy=false;}
+    if(scan.goalStops){
+      ROUTINE_PRICES.delete(env);
+      if(scan.audit){
+        const audit=auditGoalVisits(reference,scan.history.stops,scan.history.visits,scan.views);
+        if(!audit)return reply(false,'Could not verify the previous visits.');
+        const report=describeVisitAudit(audit);
+        if(scan.limit===undefined||!audit.changed.length)return reply(true,report);
+        const visits=audit.matched.map(({market,frame})=>({market,frame}));
+        const repair={...scan,history:{...scan.history,visits},goalStops:audit.changed,report};
+        const choices=optimizeGoals(reference,repair.goalStops,scan.views,scan.limit);
+        return previewGoalSelection(env,repair,choices);
+      }
+      const choices=optimizeGoals(reference,scan.goalStops,scan.views,scan.limit);
+      return previewGoalSelection(env,scan,choices);
+    }
+    scan.rows=routineCosts(reference,scan.ranked,scan.views);
+    if(scan.goals)return reply(true,describeGoalChoices(goalRoutineChoices(scan.rows,scan.goals)));
+    if(scan.goal)return priceRoutines(-1,env,scan.goal);
+    return reply(true,describeRoutineCosts(scan.rows)+(scan.rows[0]?.plan?' Choose by number or ask for the best match, prioritizing lower tolerance then fewer additions.':''));
+  }
+  function routineOffer(env,slots,view,now,brief){
+    const prefs=ROUTINE_PREFS.get(env);
+    const issues=navigationIssues(env);
+    const ranked=rankRoutines(slots,view,now).filter(item=>!brief||prefs.skipped.get(view.key)!==slots.get(item.slot)&&avoidsIssues(item,issues));
+    const [first,second]=ranked;
+    if(brief&&(!first||!first.affinity&&!first.uses))return '';
+    ROUTINE_CHOICES.delete(env);
+    const unique=first&&(!second||first.uses!==second.uses||first.affinity!==second.affinity);
+    if(unique)ROUTINE_CHOICES.set(env,{slot:first.slot,entry:slots.get(first.slot),key:view.key,at:now});
+    return describeRanking(ranked,brief)+(unique?' Ask for a preview within 30 seconds.':'');
+  }
+  function routineHint(env,step){
+    const prefs=ROUTINE_PREFS.get(env),slots=ROUTINES.get(env),route=STUDY_ROUTES.get(env);
+    if(!prefs||!slots?.size||PREVIEWS.has(env)||PREP_DRAFTS.has(env)||UNFINISHED.has(env)||
+       route&&currentRoute(env,route)&&(route.busy||route.index<route.targets.length))return '';
+    const view=bridgeView(env),now=env.now();
+    if(!view||view.state.layout>1||step.market!==view.market||step.frame&&step.frame!==view.frame||
+      !Object.values(view.families).some(xs=>xs.length)||now-prefs.last<300000)return '';
+    const hint=routineOffer(env,slots,view,now,true);
+    if(hint)prefs.last=now;
+    return hint?' '+hint:'';
+  }
+  function noteRoutineUse(env,route){
+    const entry=route.manualRoutine;
+    if(!entry||route.failed||route.parent||entry!==ROUTINES.get(env)?.get(route.routineSlot)||
+      !currentRoute(env,route)||!ROUTINE_PREFS.has(env)||!routePattern(route))return;
+    const {market,frame}=route.reference,at=env.now();
+    entry.uses=[...(entry.uses||[]).slice(-11),{market,frame,at}];
+    route.manualRoutine=null;
+  }
+  function routineAction({action,slot},env){
+    const reply=(ok,text)=>({ok,text,go:null});
+    const now=env.now(),route=STUDY_ROUTES.get(env);
+    const slots=ROUTINES.get(env)||new Map();
+    for(const [id,entry] of slots)if(now<entry.at||now-entry.at>=1800000)slots.delete(id);
+    if(action==='enable'){
+      if(!ROUTINE_PREFS.has(env))ROUTINE_PREFS.set(env,{last:-Infinity,skipped:new Map()});
+      return reply(true,'Routine suggestions on. I’ll learn from verified manual selections on this page.');
+    }
+    if(action==='disable'){
+      ROUTINE_PREFS.delete(env);ROUTINE_CHOICES.delete(env);
+      for(const item of slots.values())delete item.uses;
+      return reply(true,'Routine suggestions off. Selection history cleared.');
+    }
+    if(action==='suggested'||action==='dismiss'){
+      const choice=ROUTINE_CHOICES.get(env);
+      ROUTINE_CHOICES.delete(env);
+      if(!choice||choice.key!==bridgeView(env)?.key||now<choice.at||now-choice.at>=30000||slots.get(choice.slot)!==choice.entry)
+        return reply(false,'No current unique suggestion. Ask which routine fits here.');
+      slot=choice.slot;
+      if(action==='dismiss'){
+        const prefs=ROUTINE_PREFS.get(env);
+        if(prefs){
+          if(prefs.skipped.size>=12)prefs.skipped.delete(prefs.skipped.keys().next().value);
+          prefs.skipped.set(choice.key,choice.entry);
+        }
+        return reply(true,'Suggestion skipped for this chart.');
+      }
+    }
+    const entry=slots.get(slot);
+    const label=x=>name(x.market)+' '+x.frame;
+    if(action==='review'){
+      const lines=Array.from(slots,([id,{pattern}])=>'Routine '+id+'. From '+label(pattern.source)+' to '+
+        pattern.targets.map(label).join(' then ')+'. Addition limit '+pattern.limit+'.');
+      return reply(true,lines.join(' ')||'No routines saved on this page.');
+    }
+    if(action==='forget'){
+      ROUTINE_CHOICES.delete(env);slots.delete(slot);
+      if(route?.routineSlot===slot&&!route.busy&&!route.index)clearStudyRoute(env);
+      return reply(true,'Routine '+slot+' cleared.');
+    }
+    if(action==='save'){
+      if(entry)return reply(false,'Routine '+slot+' is occupied. Forget it first or choose another slot.');
+      const pattern=route&&!route.busy&&!route.failed&&!route.reversed&&currentRoute(env,route)&&routePattern(route);
+      if(!pattern)return reply(false,'Complete and verify a study route before saving a routine.');
+      ROUTINE_CHOICES.delete(env);slots.set(slot,{pattern,at:now});ROUTINES.set(env,slots);
+      return reply(true,'Saved routine '+slot+' for 30 minutes on this page. It uses the studies visible when you preview it.');
+    }
+    if(action==='rank'){
+      const view=bridgeView(env);
+      if(!view||view.state.layout>1||!Object.values(view.families).some(xs=>xs.length))
+        return reply(false,'Open a single chart with visible moving averages first.');
+      return reply(true,routineOffer(env,slots,view,now,false));
+    }
+    if(!entry)return reply(false,'Routine '+slot+' is empty or expired.');
+    const view=bridgeView(env);
+    if(!view||view.state.layout>1||!Object.values(view.families).some(xs=>xs.length))
+      return reply(false,'Open a ready single chart with visible moving averages.');
+    const {market,frame,families}=view;
+    const adapted=adaptPattern(entry.pattern,view);
+    if(action==='compare'||!adapted)return reply(!!adapted,routineComparison(entry.pattern,view,adapted));
+    return studyRoute({...adapted,inline:{market,frame,families},routineSlot:slot,manualRoutine:action==='preview'&&ROUTINE_PREFS.has(env)?entry:null,recalled:true,automatic:true},env);
+  }
+  const ROUTE_LEARNING=new WeakMap();
+  function learnRoute(env,route){
+    const memory=ROUTE_LEARNING.get(env);
+    if(!memory||route.training!==memory.token||route.parent||route.recalled||route.learned||route.failed||!currentRoute(env,route))return;
+    const pattern=routePattern(route);
+    if(!pattern)return;
+    route.learned=true;
+    const at=env.now();
+    memory.events=memory.events.filter(e=>e.at<=at&&at-e.at<1800000).slice(-23);
+    memory.events.push({at,pattern});
+    memory.menu=null;
+  }
+  function routeHint(env,step){
+    const memory=ROUTE_LEARNING.get(env);
+    if(!memory||PREVIEWS.has(env)||PREP_DRAFTS.has(env)||UNFINISHED.has(env))return '';
+    const route=STUDY_ROUTES.get(env);
+    if(route&&currentRoute(env,route)&&(route.busy||route.index<route.targets.length))return '';
+    const view=bridgeView(env);
+    if(!view||view.state.layout>1||step.market!==view.market||step.frame&&step.frame!==view.frame)return '';
+    const now=env.now(),ranked=rankRouteHabits(memory.events,view,now);
+    if(!ranked.length||memory.hint?.key===view.key&&now-memory.hint.at<300000)return '';
+    memory.hint={key:view.key,at:now};
+    const ref=REFERENCES.get(env);
+    if(!ref||ref.market!==view.market||ref.frame!==view.frame||!same(ref.families,view.families))
+      return ' You have a familiar study route here. Save this chart as your study reference to use its current periods.';
+    if(ranked[1]?.count===ranked[0].count)return ' Two or more routes are equally common here. Review your route habits to choose.';
+    return ' You often visit '+ranked[0].pattern.targets.map(t=>name(t.market)+' '+t.frame).join(' then ')+'. You can preview your usual route.';
+  }
+  function routeHabit(request,env){
+    const reply=(ok,text)=>({ok,text,go:null});
+    const memory=ROUTE_LEARNING.get(env);
+    if(request.action==='learn'){
+      if(!memory)ROUTE_LEARNING.set(env,{events:[],token:{}});
+      return reply(true,'Learning verified study routes on this page for 30 minutes per observation. I’ll suggest only repeated choices.');
+    }
+    if(request.action==='forget'){
+      ROUTE_LEARNING.delete(env);
+      if(STUDY_ROUTES.get(env)?.recalled)clearStudyRoute(env);
+      return reply(true,'Learned routes and related previews cleared. Route learning is off.');
+    }
+    if(!memory)return reply(false,'Route learning is off.');
+    const view=bridgeView(env),now=env.now();
+    if(!view||view.state.layout>1)return reply(false,'Open the source chart in a single view first.');
+    const ranked=rankRouteHabits(memory.events,view,now);
+    if(!ranked.length)return reply(false,describeRouteHabits(ranked));
+    const reference=REFERENCES.get(env);
+    const keys=ranked.map(x=>x.pattern.key);
+    if(request.action==='review'||request.action==='usual'&&ranked[0].count===ranked[1]?.count){
+      memory.menu={keys,reference,at:now,key:view.key};
+      return reply(true,describeRouteHabits(ranked)+' Say “preview learned route” followed by the number.');
+    }
+    if(!reference||reference.market!==view.market||reference.frame!==view.frame||!same(reference.families,view.families))
+      return reply(false,'The saved reference differs from this chart. Save the current chart as your study reference first.');
+    const menu=memory.menu;
+    memory.menu=null;
+    if(request.action==='choose'&&(!menu||now<menu.at||now-menu.at>=30000||menu.reference!==reference||menu.key!==view.key||!same(keys,menu.keys)||!ranked[request.index]))
+      return reply(false,'Review your route habits again to refresh the choices.');
+    const {targets,limit,tolerance}=ranked[request.index??0].pattern;
+    return studyRoute({targets:structuredClone(targets),limit,tolerance,recalled:true,automatic:true},env);
+  }
+  function recordStop(env,route,kept,tolerance=route.survey?.selected?.tolerance??route.tolerance){
+    const target=route.targets[route.index++];
+    route.receipts.push({...target,tolerance,added:route.added,kept:kept-route.added});
+    route.added=0;
+    if(route.index===route.targets.length){
+      noteRoutineUse(env,route);
+      learnRoute(env,route);
+      if(!route.failed&&currentRoute(env,route))noteRouteOutcome(env,route,'success');
+    }
+    return routeProgress(route)+(route.index<route.targets.length?' Say “continue route” to inspect the next chart.':'');
+  }
+  async function surveyRoute(route,env,start,audit=false){
+    const reply=(ok,text)=>({ok,text,go:null});
+    const at=env.now(),targets=route.targets.slice(audit?0:route.index),views=[];
+    const limit=route.limit-route.spent;
+    const active=()=>currentRoute(env,route)&&(!route.resuming||PAUSED_STUDIES.has(env))&&
+      !PREVIEWS.has(env)&&!PREP_DRAFTS.has(env)&&!UNFINISHED.has(env);
+    const matches=(v,t)=>v&&!(v.state.layout>1)&&v.market===t.market&&v.frame===t.frame;
+    let last=start;
+    async function visit(t){
+      if(!active()||bridgeView(env)?.key!==last.key)return false;
+      if(!matches(last,t)){
+        try{await env.chart(t.market,t.frame);}catch{return false;}
+      }
+      const next=bridgeView(env);
+      if(!active()||!matches(next,t))return false;
+      last=next;
+      return true;
+    }
+    route.busy=true;route.shortfall=null;route.survey=null;route.needsSurvey=true;
+    try{
+      const rows=[];
+      if(route.resuming){
+        for(const receipt of route.receipts){
+          if(!await visit(receipt))return reply(false,'Resume interrupted. Check the current chart before trying again.');
+          const row={...receipt,...routeAuditStop(route.reference,last,receipt.tolerance)};
+          rows.push(row);
+          if(row.matched)continue;
+          if(route.inspect==='open changed stop'){
+            if(env.now()<at||env.now()-at>=120000)return reply(false,'Inspection expired. Check the current chart.');
+            return reply(true,pausedFindings(rows)+' Opened the first changed stop. Route remains paused.');
+          }
+          if(!route.inspect){
+            const restored=await visit(start);
+            return reply(false,name(receipt.market)+' '+receipt.frame+' no longer matches the completed stop. Route remains paused. Say “diagnose paused route” to check all charts.'+
+              (restored?'':' Starting chart unverified.'));
+          }
+        }
+      }
+      if(route.inspect==='open changed stop'){
+        if(!await visit(start)||last.key!==start.key)return reply(false,'Could not verify the starting chart.');
+        return reply(true,'No completed stop needs repair. Route remains paused.');
+      }
+      for(const target of targets){
+        if(!await visit(target))return reply(false,'Survey interrupted before the destination could be verified. Check the current chart. No studies requested.');
+        views.push({...last,state:{indicators:[...last.state.indicators]}});
+      }
+      if(!await visit(start)||last.key!==start.key)return reply(false,'Could not verify the starting chart after the survey. No study edits requested.');
+      if(env.now()<at||env.now()-at>=120000)return reply(false,'Survey expired. Please survey again.');
+      if(route.inspect){
+        const budget=pausedBudget(route.reference,rows,views,route.tolerance,limit);
+        return reply(true,pausedFindings(rows)+' '+pausedTradeoff(budget,limit)+
+          (rows.some(r=>!r.matched)?' Say “open changed stop” to inspect the first issue.':'')+' Route remains paused.');
+      }
+      if(audit){
+        const rows=views.map((view,i)=>({
+          ...targets[i],view,...routeAuditStop(route.reference,view,route.receipts[i].tolerance)
+        }));
+        const summary=routeAuditSummary(rows,limit);
+        const steps=routeRepairSteps(rows,limit);
+        if(!steps?.length)return reply(!!steps,summary);
+        route.job={at:env.now(),auditAt:at,steps,index:0,sourceKey:start.key,reference:route.reference,repair:true};
+        return reply(true,summary+' Say “approve repairs” within 30 seconds to revisit only the affected charts.');
+      }
+      const plans=routeFrontier(route.reference,views,route.tolerance);
+      const best=plans.find(p=>p.cost<=limit);
+      const summary=surveySummary({targets,limit,tolerance:route.tolerance},plans);
+      if(!best){
+        if(!route.added)route.shortfall={at,views,targets,index:route.index,spent:route.spent,key:start.key};
+        return reply(false,summary+(plans.length?noteRouteOutcome(env,route,'budget',route.spent+plans.at(-1).cost):'')+
+          (route.shortfall?(route.index?' You can ask me to fit as many charts as possible.':' Say “compare coverage options” or ask me to fit as many charts as possible.'):''));
+      }
+      const cheapest=plans.at(-1);
+      route.survey={at,index:route.index,spent:route.spent,views:[...Array(route.index),...views],best,cheapest,selected:null};
+      return reply(true,summary+' Say “use recommendation”'+(best!==cheapest?' or “minimize changes”':'')+' to select a plan. No studies changed.');
+    }finally{route.busy=false;}
+  }
+  function subsetGoal(request,env){
+    const reply=(ok,text)=>({ok,text,go:null});
+    const route=STUDY_ROUTES.get(env);
+    if(!route||!currentRoute(env,route)||route.busy)return reply(false,'No available route. Survey the charts first.');
+    const deferred=route.deferred||[];
+    if(request.action==='reviewStudies'){
+      if(!route.omitted?.length)return reply(true,'No deferred studies.');
+      const source=route.reference;
+      return reply(true,'Deferred from '+name(source.market)+' '+source.frame+', '+route.omitted.map(safeStudyLabel).join(', ')+
+        '. For '+route.targets.map(t=>name(t.market)+' '+t.frame).join(', ')+'.');
+    }
+    if(request.action==='deferred')return reply(true,deferred.length?'Deferred charts, '+deferred.map(t=>name(t.market)+' '+t.frame).join(', ')+'.':'No charts deferred.');
+    if(PREVIEWS.has(env)||PREP_DRAFTS.has(env)||UNFINISHED.has(env))return reply(false,'Finish or cancel the pending chart work first.');
+    const view=bridgeView(env),now=env.now();
+    if(!view||view.state.layout>1)return reply(false,'Open a ready single chart first.');
+    if(request.action==='restoreAll'){
+      if(route.index!==route.targets.length||route.reversed||(!deferred.length&&!route.omitted?.length))
+        return reply(false,'Complete a reduced route before restoring full coverage.');
+      const {market,frame}=route.reference,families=structuredClone(route.reference.families);
+      for(const {t,n} of route.omitted||[])families[t].push(n);
+      for(const periods of Object.values(families))periods.sort((a,b)=>a-b);
+      return studyRoute({inline:{market,frame,families},targets:route.targets.concat(deferred),limit:request.limit,tolerance:0,automatic:true},env);
+    }
+    if(['resume','resumeStudies'].includes(request.action)&&deferred.length&&route.omitted?.length)
+      return reply(false,'Both charts and periods were deferred. Say “restore full coverage with up to 3 additions” using your limit.');
+    if(request.action==='resume'){
+      if(!deferred.length||route.index!==route.targets.length)return reply(false,'Complete the selected route before resuming deferred charts.');
+      return studyRoute({inline:route.inline,targets:deferred,limit:request.limit,tolerance:route.tolerance,automatic:true},env);
+    }
+    if(request.action==='resumeStudies'){
+      if(!route.omitted?.length||route.reversed||route.index!==route.targets.length)
+        return reply(false,'Complete a reduced study route before resuming deferred studies.');
+      const families={ema:[],sma:[],wma:[],hma:[]};
+      for(const {t,n} of route.omitted)families[t].push(n);
+      const {market,frame}=route.reference;
+      return studyRoute({inline:{market,frame,families},targets:route.targets,limit:request.limit,tolerance:0,automatic:true},env);
+    }
+    const scan=route.shortfall;
+    if(!scan||now<scan.at||now-scan.at>=120000||scan.index!==route.index||scan.spent!==route.spent||scan.key!==view.key)
+      return reply(false,'Survey the remaining charts again before fitting a smaller route.');
+    const {targets,views}=scan;
+    if(request.action==='balance'||request.action==='studies'||request.action==='coverage'){
+      scan.menu=null;
+      if(route.index||route.spent||deferred.length)return reply(false,'Start a new route to change the source periods across every chart.');
+      const balance=request.action==='balance';
+      const choice=balance&&balancedCoverage(route.reference,views,route.limit,request.minCharts,request.minStudies);
+      if(balance&&!choice)return reply(false,'No exact selection meets both minimums and the addition limit. Lower a minimum or change the budget.');
+      const fit=choice?choice.fit:studyFit(route.reference,views,route.limit,request.required);
+      if(request.action==='coverage'){
+        const top=routeSubsets(route.reference,views,route.tolerance,route.limit)[0];
+        return reply(true,(top?'All studies on '+top.indices.length+' of '+targets.length+' charts. '+describeRouteSubset(targets,top):'No chart fits every study.')+
+          ' '+(fit?describeStudyFit(fit,targets.length,route.limit):'No exact study fits every chart.')+
+          ' Say “fit as many charts as possible” or “fit as many studies as possible” for a preview.');
+      }
+      if(!fit)return reply(false,'No exact fit across all charts. Check the required source period, available space and budget.');
+      const selectedViews=choice?choice.indices.map(i=>views[i]):views;
+      const plan=routeFrontier(fit.reference,selectedViews,0)[0];
+      if(!plan||plan.tolerance!==0||plan.cost!==fit.cost)return reply(false,'Unable to verify the reduced study set.');
+      const scope={omitted:fit.omitted,reference:fit.reference,inline:fit.reference,tolerance:0,limit:route.limit,
+        targets:choice?choice.indices.map(i=>targets[i]):targets,deferred:choice?targets.filter((_,i)=>!choice.indices.includes(i)):[],
+        survey:{at:scan.at,index:0,spent:0,views:selectedViews,selected:plan,best:plan,cheapest:plan}};
+      const steps=compileRouteSteps({...route,...scope});
+      if(!steps)return reply(false,'Survey the route again before changing the study selection.');
+      route.job={at:now,steps,index:0,sourceKey:view.key,reference:route.reference,scope};
+      return reply(true,(choice?describeBalance(choice,targets,route.limit):describeStudyFit(fit,targets.length,route.limit))+' '+routeApprovalText(steps,0)+' Say “approve route” within 30 seconds.');
+    }
+    let option;
+    if(request.action==='choose'){
+      const menu=scan.menu;scan.menu=null;
+      if(!menu||now<menu.at||now-menu.at>=30000||!menu.options[request.index])
+        return reply(false,'That option is unavailable. Fit the route again.');
+      option=menu.options[request.index];
+    }else{
+      scan.menu=null;
+      const required=request.required?targets.findIndex(t=>t.market===request.required.market&&t.frame===request.required.frame):null;
+      if(required===-1)return reply(false,'The required chart is outside the remaining route.');
+      const choices=routeSubsets(route.reference,views,route.tolerance,route.limit-route.spent,required);
+      const first=choices[0];
+      if(!first)return reply(false,'No eligible subset fits. Check the budget or required chart.');
+      const ties=choices.filter(x=>x.indices.length===first.indices.length&&x.plan.tolerance===first.plan.tolerance&&x.plan.cost===first.plan.cost);
+      if(ties.length>1){
+        scan.menu={at:now,options:ties};
+        return reply(true,'Equal options. '+ties.map((x,i)=>'Option '+(i+1)+'. '+describeRouteSubset(targets,x)).join(' ')+' Say “preview option” and its number.');
+      }
+      option=first;
+    }
+    const {indices,plan}=option;
+    const selected=indices.map(i=>targets[i]);
+    const scope={targets:route.targets.slice(0,route.index).concat(selected),
+      deferred:deferred.concat(targets.filter((t,i)=>!indices.includes(i))),
+      survey:{at:scan.at,index:route.index,spent:route.spent,views:[...Array(route.index),...indices.map(i=>views[i])],selected:plan,best:plan,cheapest:plan}};
+    const steps=compileRouteSteps({...route,...scope});
+    if(!steps)return reply(false,'Could not verify the reduced route. Survey again.');
+    route.job={at:now,steps,index:route.index,sourceKey:view.key,reference:route.reference,scope};
+    return reply(true,describeRouteSubset(targets,option)+' '+routeApprovalText(steps,plan.tolerance)+' Say “approve route” within 30 seconds to apply only the included charts.');
+  }
+  function rememberGoalEdit(route,step){
+    const ledger=route.ledger??=[];
+    const index=route.outcome?ledger.findIndex(e=>e.market===step.market&&e.frame===step.frame):-1;
+    const previous=ledger[index];
+    if(previous&&previous.after===step.before){
+      const combined={...previous,after:step.after,list:previous.list.concat(step.list)};
+      if(reverseRouteSteps([combined])){
+        ledger.splice(index,1);
+        ledger.push(structuredClone(combined));
+        return;
+      }
+    }
+    ledger.push(structuredClone(step));
+  }
+  const STOP_SPEECH=new WeakMap();
+  function interruptedApproval(route,env,reason,text){
+    const result={ok:false,text,go:null};
+    const budget=route.outcome&&dueRecoveryBudget(route,8);
+    if(!budget||route.reversed||!currentRoute(env,route)||!same(route.targets,route.outcome.targets)||
+       !env.goalAccess?.(route.outcome.source.market,...route.targets.map(t=>t.market)))return result;
+    const steps=reverseRouteSteps(route.ledger);
+    const undoable=!!steps&&!route.repaired&&steps.reduce((n,s)=>n+s.list.length,0)===budget.spent;
+    result.text+=' '+describeGoalInterruption(budget,undoable);
+    STOP_SPEECH.set(result,{text:result.text,lead:goalInterruptionLead(reason,budget.spent)});
+    return result;
+  }
+  async function executeSurvey(route,env,view,job){
+    const fail=text=>({ok:false,text,go:null});
+    if(!job||job.sourceKey!==view.key||job.index!==route.index||job.reference!==route.reference)
+      return fail('No matching route preview. Check your starting chart and preview again.');
+    if(job.scope){
+      const now=env.now();
+      if(now<job.at||now-job.at>=30000||now<job.scope.survey.at||now-job.scope.survey.at>=120000)
+        return fail('Revised route approval expired. Survey again.');
+      Object.assign(route,job.scope,{shortfall:null,training:null,lessonToken:null});
+      if(job.scope.reference)job={...job,reference:route.reference};
+    }
+    const active=()=>currentRoute(env,route)&&!PREVIEWS.has(env)&&!PREP_DRAFTS.has(env)&&!UNFINISHED.has(env)&&
+      env.now()>=job.at&&env.now()-job.at<30000&&env.now()>=route.survey.at&&env.now()-route.survey.at<120000;
+    const stop=(reason,text)=>interruptedApproval(route,env,reason,text);
+    const changed=()=>env.now()-job.at>=30000?'expired':'changed';
+    let last=job.sourceKey;
+    route.busy=true;
+    try{
+      for(const step of job.steps){
+        const current=bridgeView(env);
+        if(!active()||current?.key!==last)return stop(changed(),'The chart or approval changed. Preview the remaining route again.');
+        if(current.market!==step.market||current.frame!==step.frame){
+          try{await env.chart(step.market,step.frame);}
+          catch{return stop('navigation','Navigation failed. '+routeProgress(route));}
+        }
+        if(!active())return stop(changed(),'Route approval no longer active. Check the current chart.');
+        const before=bridgeView(env);
+        const problem=routeRunCheck(route,job,env,before);
+        if(problem){
+          if(before?.market===step.market&&before.frame===step.frame&&before.key!==step.before)noteRouteOutcome(env,route,'drift');
+          return stop(before?.market===step.market&&before.frame===step.frame&&before.key!==step.before?'drift':changed(),problem+' '+routeProgress(route));
+        }
+        if(step.list.length){
+          const valid=()=>active()&&!routeRunCheck(route,job,env,bridgeView(env));
+          const result=await run([{do:'ind',list:structuredClone(step.list)}],env,false,null,valid);
+          const actual=bridgeView(env);
+          if(actual?.key!==step.after){
+            const delta=transferDelta({market:step.market,frame:step.frame,panel:before.panel,
+              labels:JSON.parse(before.fingerprint)[2]},actual,step.list);
+            if(!delta){
+              if(STUDY_ROUTES.get(env)===(route.parent||route))clearStudyRoute(env);
+              return fail('Unexpected page result. Stopped the route because the remaining budget cannot be verified.');
+            }
+            if(delta.done.length){
+              noteRouteOutcome(env,route,'partial');
+              const entry=route.outcome&&partialRouteEntry(step,actual,delta);
+              if(entry)rememberGoalEdit(route,entry);
+            }
+            route.spent+=delta.done.length;route.added+=delta.done.length;
+            route.survey=null;
+            return stop('partial','Only '+delta.done.length+' of '+step.list.length+' additions verified here. '+(route.parent?'Audit the route again. ':'Survey the remaining route again. ')+routeProgress(route));
+          }
+          rememberGoalEdit(route,step);
+          route.spent+=step.list.length;route.added+=step.list.length;
+          if(!result.ok){
+            route.failed=true;recordStop(env,route,step.list.length+step.kept);
+            return fail('The page reported a problem despite matching indicators. '+routeProgress(route));
+          }
+        }
+        recordStop(env,route,step.list.length+step.kept);
+        last=step.after;
+      }
+      if(job.groupDecision&&!job.scope&&!route.failed&&route.index===route.targets.length&&active())
+        recordGroupDecision(env,job.groupDecision);
+      return {ok:true,go:null,text:routeProgress(route)};
+    }finally{
+      route.busy=false;
+      if(route.outcome&&!route.failed&&route.index<route.targets.length)route.interruptedGoal=true;
+    }
+  }
+  async function executeRepair(route,env,view,job){
+    if(!job?.repair)return {ok:false,go:null,text:'Audit the completed route before approving repairs.'};
+    const repair={parent:route,reference:route.reference,targets:job.steps.map(({market,frame})=>({market,frame})),
+      at:route.at,index:0,spent:route.spent,limit:route.limit,survey:{at:job.auditAt},receipts:[],added:0};
+    route.busy=true;
+    try{
+      const result=await executeSurvey(repair,env,view,job);
+      return {...result,text:(result.ok?'Repairs verified. ':'Repair stopped. ')+result.text};
+    }finally{
+      route.busy=false;
+      route.repaired=(route.repaired||0)+repair.spent-route.spent;
+      route.spent=repair.spent;
+    }
+  }
+  const FRAME_QUESTIONS=new WeakMap();
+  function routeReasoning(request,env){
+    const reply=(ok,text)=>({ok,text,go:null});
+    const route=STUDY_ROUTES.get(env),job=route?.job;
+    if(!job||job.repair||job.reversal||route.busy||!currentRoute(env,route))
+      return reply(false,'Preview a study route before asking about its choices.');
+    const scope=job.scope||route,survey=scope.survey,now=env.now();
+    if(!survey?.selected||job.sourceKey!==bridgeView(env)?.key||job.reference!==route.reference||
+      job.index!==route.index||now<job.at||now-job.at>=30000||now<survey.at||now-survey.at>=120000){
+      route.job=null;
+      return reply(false,'The preview expired or its source changed. Preview the route again.');
+    }
+    const source=scope.reference||route.reference;
+    const views=survey.views.slice(route.index),selected=survey.selected;
+    if(request.action==='omitted'){
+      if(!scope.omitted?.length)return reply(false,'No omitted source periods in this preview.');
+      if(selected.tolerance!==0)return reply(false,'Preview the exact study fit to compare individual costs.');
+      const rows=omittedCosts({reference:source,omitted:scope.omitted,cost:selected.cost},views,scope.limit);
+      return reply(true,describeOmittedCosts(rows,scope.targets));
+    }
+    if(request.action==='sequence'){
+      const start=bridgeView(env).frame;
+      const stops=job.steps.map(step=>({...step,additions:step.list}));
+      const indices=visitOrder(stops,start,request.mode,request.market);
+      if(!indices)return reply(false,'Choose a market appearing exactly once in the remaining preview.');
+      if(route.added&&indices[0]!==0)return reply(false,'Finish the partially edited chart before changing the sequence.');
+      const summary=visitSummary(stops,start,indices);
+      if(indices.every((n,i)=>n===i))return reply(true,summary+' The current preview already fits.');
+      const reorder=list=>list.slice(0,route.index).concat(indices.map(i=>list[route.index+i]));
+      const align=plan=>plan&&({...plan,counts:indices.map(i=>plan.counts[i])});
+      const revised={...job.scope,limit:scope.limit,targets:reorder(scope.targets),
+        survey:{...survey,views:reorder(survey.views),selected:align(selected),best:align(survey.best),cheapest:align(survey.cheapest)}};
+      const steps=compileRouteSteps({...route,...revised});
+      if(!steps)return reply(false,'Could not verify the revised sequence. Survey again.');
+      route.job={...job,scope:revised,steps,scenario:null};
+      return reply(true,summary+' '+routeApprovalText(steps,selected.tolerance)+' The original deadline still applies.');
+    }
+    if(request.action==='mapping'){
+      const matches=views.filter(v=>v.market===request.target.market&&(!request.target.frame||v.frame===request.target.frame));
+      if(matches.length!==1)return reply(false,matches.length?'Specify which timeframe for that market.':'That chart is outside this preview.');
+      const details=explainStudyMapping(source,matches[0],selected.tolerance);
+      return details?reply(true,details):reply(false,'Cannot verify the duration mapping.');
+    }
+    if(request.action==='tradeoffs')return reply(true,routeTradeoffs(source,views,selected));
+    if(request.action==='select'){
+      const choice=job.scenario;
+      if(!choice)return reply(false,'Ask about a feasible addition budget or tolerance first.');
+      const revised={...job.scope,limit:choice.limit,targets:scope.targets,
+        survey:{...survey,selected:choice.plan,best:choice.plan,cheapest:choice.plan}};
+      const steps=compileRouteSteps({...route,...revised});
+      if(!steps)return reply(false,'Could not validate the alternative. Survey again.');
+      route.job={...job,scope:revised,steps,scenario:null};
+      return reply(true,routeApprovalText(steps,choice.plan.tolerance)+' Total budget '+choice.limit+
+        '. The new preview replaces the previous one. Use the approval command before the original deadline.');
+    }
+    job.scenario=null;
+    const limit=request.limit??scope.limit??route.limit;
+    if(limit<route.spent)return reply(false,'That limit is below the '+route.spent+' additions already verified.');
+    const exact=request.action==='tolerance';
+    const plans=routeFrontier(source,views,exact?request.tolerance:0);
+    const plan=exact?plans.find(p=>p.tolerance===request.tolerance):plans.find(p=>p.cost<=limit-route.spent);
+    if(!plan)return reply(true,'No complete plan fits those limits and the chart capacity. Your preview is unchanged.');
+    const detail='At '+plan.tolerance+'% tolerance the remaining charts need '+plan.cost+' additions, compared with '+selected.cost+' in the preview.';
+    if(plan.cost>limit-route.spent)return reply(true,detail+' Short by '+(plan.cost+route.spent-limit)+'. Your preview is unchanged.');
+    job.scenario={plan,limit};
+    return reply(true,detail+' Your preview is unchanged. Say “use that scenario” to replace it before the original deadline.');
+  }
+  function routeReasonIntent(text){
+    const omitted=omittedIntent(text);
+    const intent=(omitted?.action==='omitted'?omitted:null)||visitIntent(text)||explanationIntent(text)||(/^use that scenario[.!?]?$/i.test(String(text).trim())?{action:'select'}:null);
+    return intent?[{do:'routeReasoning',...intent}]:null;
+  }
+  const GOAL_MENUS=new WeakMap();
+  function continueGoalCharts(request,env){
+    const reply=(ok,text)=>({ok,text,go:null});
+    const route=STUDY_ROUTES.get(env),history=route?.goalHistory;
+    const now=env.now();
+    if(!history||route.busy||route.failed||route.reversed||!currentRoute(env,route)||now<history.at||now-history.at>=600000)
+      return reply(false,'No current prioritized goal visits to review.');
+    const visits=history.visits.concat(route.receipts.map(({market,frame})=>({market,frame})));
+    const progress=remainingGoals(history.stops,visits,route.reference);
+    if(!progress)return reply(false,'Goal visits could not be verified.');
+    if(request.review)return reply(true,describeGoalProgress(progress));
+    if(route.index!==route.targets.length||route.job||PREVIEWS.has(env)||PREP_DRAFTS.has(env)||UNFINISHED.has(env)||ROUTINE_PRICES.get(env)?.busy)
+      return reply(false,'Finish the current chart task first.');
+    if(request.audit&&!visits.length)return reply(false,'Complete a goal chart visit before auditing.');
+    if(!request.audit&&!progress.remaining.length)return reply(true,describeGoalProgress(progress));
+    const view=bridgeView(env);
+    if(!view||view.state.layout>1)return reply(false,'Open a ready single chart first.');
+    const {market,frame,key,panel}=view;
+    const scan={at:now,key,audit:request.audit,goalStops:request.audit?visits:progress.remaining,goals:route.goalLinks,limit:request.limit,
+      ranked:[],views:[],observed:new Set(),issues:navigationIssues(env),reference:route.reference,
+      origin:{market,frame,key,panel},history:{...history,visits}};
+    GOAL_MENUS.delete(env);
+    ROUTINE_PRICES.set(env,scan);
+    return continuePricing(env,scan);
+  }
+  function previewGoalSelection(env,scan,choices){
+    const reply=(ok,text)=>({ok,text,go:null});
+    const {reference,goalStops,limit,goals,at,key}=scan;
+    const now=env.now();
+    if(now<at||now-at>=30000||bridgeView(env)?.key!==key||!same(goals,env.chartGoals?.()))
+      return reply(false,'The goal comparison changed or expired. Start again.');
+    const prefix=scan.report?scan.report+' ':'';
+    if(!choices.length)return reply(false,prefix+'No exact goal chart fits the addition limit and available space.');
+    if(choices.length>1){
+      const varying=goalStops.map((t,i)=>({t,i})).filter(({i})=>choices.some(c=>c.indices.includes(i))&&choices.some(c=>!c.indices.includes(i)));
+      GOAL_MENUS.set(env,{scan,choices,varying});
+      const list=varying.map(({t,i})=>'Chart '+(i+1)+', '+name(t.market)+' '+t.frame).join('. ');
+      return reply(true,prefix+'Equal coverage for '+choices[0].matches+' linked goals. '+list+'. Which chart should take priority?');
+    }
+    const choice=choices[0],plan=choice.plan;
+    const targets=choice.indices.map(i=>({market:goalStops[i].market,frame:goalStops[i].frame}));
+    const views=targets.map(t=>scan.views.find(v=>v.market===t.market&&v.frame===t.frame));
+    const goalHistory=scan.history||{at,stops:goalStops,visits:[],key};
+    if(now-goalHistory.at>=600000)return reply(false,'The original goal session expired.');
+    const route={reference,inline:reference,targets,limit,tolerance:0,goalLinks:goals,goalHistory,recalled:true,
+      index:0,spent:0,added:0,receipts:[],at:now,survey:{at,index:0,spent:0,views,selected:plan,best:plan,cheapest:plan}};
+    const steps=compileRouteSteps(route);
+    if(!steps)return reply(false,'The selected charts could not be verified. Compare again.');
+    route.job={at:now,steps,index:0,sourceKey:key,reference};
+    STUDY_ROUTES.set(env,route);
+    return reply(true,prefix+goalTradeoff(goalStops,choice,limit)+' '+routeApprovalText(steps,0)+' Say “approve route” within 30 seconds.');
+  }
+  async function matchGoalCharts(request,env){
+    const fail=text=>({ok:false,text,go:null});
+    const view=bridgeView(env),now=env.now(),goals=env.chartGoals?.();
+    const menu=GOAL_MENUS.get(env);
+    GOAL_MENUS.delete(env);
+    if(!view||view.state.layout>1||!Object.values(view.families).some(xs=>xs.length))
+      return fail('Open a single chart with visible moving averages first.');
+    if(!goals?.length)return fail('No unfinished chart goals available.');
+    const prior=STUDY_ROUTES.get(env);
+    if(PREVIEWS.has(env)||PREP_DRAFTS.has(env)||UNFINISHED.has(env)||prior&&currentRoute(env,prior)&&
+       (prior.busy||prior.index<prior.targets.length))return fail('Finish or cancel the current chart task first.');
+    let stops,limit=request.limit;
+    if(request.optimize){
+      if(request.required!==undefined){
+        if(!menu?.scan)return fail('Compare goal priorities first.');
+        if(!menu.varying.some(item=>item.i===request.required)){
+          GOAL_MENUS.set(env,menu);
+          return fail('Choose a chart number from the tied options.');
+        }
+        return previewGoalSelection(env,menu.scan,menu.choices.filter(c=>c.indices.includes(request.required)));
+      }
+      const eligible=request.actionable?goals.filter(g=>g.readiness?.state==='ready')
+        .map(g=>({market:g.market,frame:g.frame,urgent:g.readiness.urgent})):goals;
+      if(!eligible.length)return fail(describeReadiness(goals.map(g=>g.readiness).filter(Boolean)));
+      const goalStops=goalDestinations(eligible,view,false);
+      if(!goalStops.length)return fail('No other linked charts are available.');
+      const {market,frame,families,key,panel}=view;
+      const scan={at:now,key,goalStops,goals,limit,ranked:[],views:[],observed:new Set(),issues:navigationIssues(env),
+        report:request.actionable?describeReadiness(goals.map(g=>g.readiness).filter(Boolean)):'',
+        reference:{market,frame,families},origin:{market,frame,key,panel}};
+      ROUTINE_PRICES.set(env,scan);
+      return continuePricing(env,scan);
+    }
+    if(request.indices){
+      if(!menu||menu.key!==view.key||!same(menu.goals,goals)||now<menu.at||now-menu.at>=30000)
+        return fail('Request the goal charts again. The selection expired or changed.');
+      limit=menu.limit;stops=request.indices.map(i=>menu.stops[i]);
+      if(stops.some(s=>!s)){
+        GOAL_MENUS.set(env,menu);
+        return fail('Choose up to four listed chart numbers.');
+      }
+    }else{
+      stops=goalDestinations(goals,view,request.dueOnly);
+      if(!stops.length)return fail('No other linked charts match this request.');
+      if(stops.length>4){
+        GOAL_MENUS.set(env,{at:now,key:view.key,goals,limit,stops});
+        return {ok:true,go:null,text:describeGoalStops(stops)+' Choose up to four by number within 30 seconds.'};
+      }
+    }
+    const {market,frame,families}=view;
+    const targets=stops.map(({market,frame})=>({market,frame}));
+    const result=await studyRoute({targets,inline:{market,frame,families},goalLinks:goals,limit,tolerance:0,recalled:true,automatic:true},env);
+    if(!same(goals,env.chartGoals?.()))return fail('Goal links changed. Request a new comparison.');
+    return {...result,text:describeGoalStops(stops)+' '+result.text};
+  }
+  const NEXT_CHARTS=new WeakMap(),GOAL_VISITS=new WeakMap(),GOAL_OPENING=new WeakSet();
+  const GOAL_TRAILS=new WeakMap(),RETURN_CONFIRM=new WeakMap();
+  function addGoalVisit(env,origin,after){
+    const at=env.now(),snapshot=({market,frame,panel,key})=>({market,frame,panel,key});
+    const trail=GOAL_TRAILS.get(env)||[];
+    if(!['ready','changed'].includes(goalReturnState(trail.at(-1),origin,at)))trail.length=0;
+    trail.push({origin:snapshot(origin),destination:snapshot(after),at});
+    GOAL_TRAILS.set(env,trail.slice(-10));
+  }
+  async function returnGoalVisit(mode,env,view,confirmation,reply){
+    const trail=GOAL_TRAILS.get(env),ticket=trail?.at(-1),at=env.now();
+    const state=goalReturnState(ticket,view,at);
+    const allowed=()=>env.goalAccess?.(ticket.origin.market,ticket.destination.market)===true;
+    if(state==='expired'||!allowed()){
+      GOAL_TRAILS.delete(env);
+      return reply(false,'No recent goal visit is available to return from.');
+    }
+    const {origin,destination}=ticket;
+    if(mode==='confirm'&&(state!=='changed'||confirmation?.ticket!==ticket||confirmation.key!==view.key||
+       at<confirmation.at||at-confirmation.at>=30000))
+      return reply(false,'Request a fresh return from the goal chart first.');
+    if(state==='changed'&&mode!=='confirm')RETURN_CONFIRM.set(env,{ticket,key:view.key,at});
+    if(mode==='locate'||state==='away'||state==='changed'&&mode!=='confirm'||state==='home'){
+      if(state==='home'&&mode==='return')trail.pop();
+      return reply(mode==='locate'||state==='home',describeGoalReturn(origin,destination,state));
+    }
+    GOAL_OPENING.add(env);
+    try{
+      await env.chart(origin.market,origin.frame);
+      const after=bridgeView(env);
+      if(goalReturnState(ticket,after,env.now())!=='home'||!allowed())throw new Error();
+      trail.pop();
+      return reply(true,'Returned to '+name(origin.market)+' '+origin.frame+'. '+
+        (origin.key===after.key?'The original studies match.':'The starting studies changed. I left them as they are.'));
+    }catch{return reply(false,'I could not verify the return. Check the active chart before retrying.');}
+    finally{GOAL_OPENING.delete(env);}
+  }
+  const COVERAGE_REPORTS=new WeakMap();
+  function previewSharedStudies(env,origin,saved,request,reply){
+    const {views,report}=saved;
+    const required=saved.required;
+    const prefix=(saved.indices?'Selected charts only. ':'')+(required?'Required source study, '+required+'. ':'')+(saved.duration?describeDurations(report,origin.frame)+' ':'');
+    const limit=request.limit??saved.sharedLimit;
+    if(!limit)return reply(false,'Ask for a shared average plan first.');
+    const spaces=reservedSpaces(views,saved.bounds?.reserve);
+    if(!spaces)return reply(false,'The requested free slots are no longer available.');
+    const plans=required?requiredDurationPlans(report,spaces,limit,required):sharedStudyPlan(report,spaces,limit);
+    if(required&&!plans.length){
+      const status=report.shared.includes(required)?'Already shared. No further additions fit.':'No plan satisfies this requirement within '+limit+' additions.';
+      return reply(false,status+' '+explainDurationGap(origin,views,required));
+    }
+    if(!plans.length)return reply(false,prefix+(report.shared.length===report.total?'All source averages are already shared.':
+      saved.duration&&report.excluded.length+report.shared.length===report.total?'No additional exact matches are possible.':describeSharedPlans([],limit)));
+    if(plans.length>1&&request.mode!=='sharedChoice'){
+      saved.sharedLimit=limit;
+      return reply(true,prefix+describeSharedPlans(plans,limit)+' Say "choose shared plan" and its number.');
+    }
+    const choice=plans[request.index??0];
+    if(!choice||request.index>=10)return reply(false,'Select a listed plan number.');
+    return stageDueStudies(env,origin,saved,choice,limit,0,prefix+describeSharedPlans([choice],limit),reply);
+  }
+  function dueReference(origin,labels){
+    const families={ema:[],sma:[],wma:[],hma:[]};
+    for(const label of labels){
+      const [type,period]=label.toLowerCase().split(' ');
+      families[type].push(Number(period));
+    }
+    for(const periods of Object.values(families))periods.sort((a,b)=>a-b);
+    return {market:origin.market,frame:origin.frame,families};
+  }
+  // Only task results created here can supply a short first utterance.
+  const DUE_SPEECH=new WeakMap();
+  function dueSpeech(result,lead){
+    if(result.ok&&lead)DUE_SPEECH.set(result,lead);
+    return result;
+  }
+  function goalInterruptionLead(reason,spent){
+    if(typeof reason!=='string'||!Number.isInteger(spent)||spent<0||spent>8)return null;
+    const reasons={
+      navigation:'I could not reach the next chart',
+      partial:'The chart update was incomplete',
+      drift:'The chart settings changed',
+      expired:'The approval window expired',
+      changed:'The goal setup changed'
+    };
+    if(!Object.hasOwn(reasons,reason))return null;
+    return reasons[reason]+'. I stopped with '+spent+' verified addition'+(spent===1?'':'s')+'.';
+  }
+  function dueSpeechLead(result,text){
+    const stopped=STOP_SPEECH.get(result);
+    if(stopped&&result.ok===false&&result.text===text&&text===stopped.text)return stopped.lead;
+    const lead=DUE_SPEECH.get(result);
+    return lead&&result.ok===true&&result.text===text?lead:null;
+  }
+  function stageDueStudies(env,origin,saved,choice,limit,tolerance,summary,reply){
+    const {views,at,key}=saved;
+    if(saved.bounds?.requiredMarkets?.some(m=>!views.some(v=>v.market===m)))
+      return reply(false,'A required chart is missing. Compare again.');
+    const reference=dueReference(origin,choice.labels);
+    if(saved.pair&&views.some((v,i)=>!same(transferTargets(reference,v,tolerance),saved.pair.rows[i].steps)))
+      return reply(false,'The paired durations changed. Compare again.');
+    const plan=routeFrontier(reference,views,tolerance)[0];
+    if(!plan||plan.tolerance!==tolerance||plan.cost!==choice.cost)return reply(false,'Could not verify the proposed additions.');
+    if(saved.nearest&&views.some((v,i)=>{
+      const step=transferTargets(reference,v,tolerance)?.[0],row=saved.nearest.rows[i];
+      return !step||step.n!==row.period||step.existing!==row.existing;
+    }))return reply(false,'Converted periods changed. Compare again.');
+    const targets=views.map(({market,frame})=>({market,frame})),now=env.now();
+    const route={reference,inline:reference,targets,limit,tolerance,goalLinks:env.chartGoals(),recalled:true,
+      index:0,spent:0,added:0,receipts:[],at:now,survey:{at,index:0,spent:0,views,selected:plan,best:plan,cheapest:plan}};
+    if(saved.recovering){
+      const previous=saved.recovering;
+      const budget=dueRecoveryBudget(previous,limit);
+      if(previous.reversed||!currentRoute(env,previous)||!budget||budget.allowed<limit||previous.job||!previous.interruptedGoal)
+        return reply(false,'Recheck the interrupted goal first.');
+      route.limit+=previous.spent;
+      route.spent=route.survey.spent=previous.spent;
+      route.added=previous.added;
+      route.ledger=structuredClone(previous.ledger||[]);
+    }
+    const steps=compileRouteSteps(route);
+    if(!steps)return reply(false,'Compare the due charts again before approval.');
+    if(saved.bounds)route.outcome={bounds:saved.bounds,source:{market:origin.market,frame:origin.frame,key,panel:origin.panel},targets:structuredClone(targets)};
+    route.job={at:now,steps,index:0,sourceKey:key,reference,groupDecision:saved.decision};
+    COVERAGE_REPORTS.delete(env);
+    STUDY_ROUTES.set(env,route);
+    return dueSpeech(reply(true,summary+' '+routeApprovalText(steps,tolerance)+' Say “approve route” within 30 seconds.'),dueApprovalLead(steps,tolerance));
+  }
+  const DUE_PAUSES=new WeakMap(),DUE_DIALOGUES=new WeakMap();
+  function dueDestinations(env,origin){
+    return goalDestinations((env.chartGoals?.()||[]).filter(g=>g.readiness?.state==='ready'&&g.readiness.urgent)
+      .map(({market,frame})=>({market,frame,urgent:true})),origin,true);
+  }
+  function resolveDueDialogue(request,env,origin,reply){
+    const prior=DUE_DIALOGUES.get(env),now=env.now(),stops=dueDestinations(env,origin);
+    DUE_DIALOGUES.delete(env);
+    const signature=JSON.stringify(stops),key=origin.key;
+    if(request.mode==='dialogueAnswer'&&(!prior||prior.signature!==signature||prior.key!==key||
+       now<prior.at||now-prior.at>=30000))return reply(false,'The goal or starting setup changed, or the question expired. Ask again.');
+    if(!env.goalAccess?.(origin.market))return reply(false,'No private chart comparison is available here.');
+    if(!Object.values(origin.families).some(xs=>xs.length))return reply(false,'Start on a chart with moving averages.');
+    const slots={basis:request.basis??prior?.basis,limit:request.limit??prior?.limit};
+    const remember=extra=>DUE_DIALOGUES.set(env,{...slots,key,signature,at:prior?.at??now,...extra});
+    if((request.indices||request.size)&&stops.length<=4)return reply(false,'No numbered selection is pending.');
+    let indices=prior?.indices,scope=prior?.scope;
+    if(request.size){
+      scope=dueScope(stops,request.size);
+      if(!scope)return reply(false,'Choose a group within the available charts.');
+      indices=scope.needed?null:scope.fixed;
+    }
+    if(request.indices){
+      if(scope?.needed){
+        if(request.indices.length!==scope.needed||!request.indices.every(i=>scope.tied.includes(i))){
+          remember({scope});
+          return reply(false,describeDueScope(stops,scope));
+        }
+        indices=[...scope.fixed,...request.indices];
+      }else{
+        if(!request.indices.every(i=>stops[i]))return reply(false,'Choose only listed charts.');
+        indices=request.indices;
+      }
+    }
+    if(!indices&&stops.length>4){
+      remember({scope});
+      return reply(true,describeDueScope(stops,scope||null));
+    }
+    const selected=indices?indices.map(i=>stops[i]):stops;
+    const plan=dueDialoguePlan(selected,origin,slots);
+    if(plan.need){
+      if(plan.need!=='targets')remember({indices});
+      return reply(plan.need!=='targets',describeDueDialogue(plan.need,selected.length,slots.limit));
+    }
+    return compareDueSetups({...plan,indices},env,origin,reply);
+  }
+  function diagnoseGoalRepair(source,views,report,gap,options,reserve=0){
+    const lines=[describeGoalRepair(options)];
+    const candidate=options||goalRepairOptions(report,views.map(()=>11),gap);
+    if(!candidate)return lines.join(' ');
+    const labels=candidate.plans[0].labels;
+    const reference=dueReference(source,labels);
+    if(candidate.choices>1)lines.push(options?'One minimum plan follows.':'One possible plan with more space follows.');
+    for(const view of views){
+      const edits=transferTargets(reference,view,0)?.filter(s=>!s.existing);
+      if(!edits?.length)continue;
+      const needed=edits.length+view.state.indicators.length+reserve-11;
+      const missing=edits.map(s=>s.t.toUpperCase()+' '+s.n).join(', ');
+      lines.push(name(view.market)+' '+view.frame+' needs '+missing+'.');
+      if(needed>0)lines.push('This would require '+needed+' more indicator slot'+(needed===1?'':'s')+'.');
+    }
+    return lines.join(' ');
+  }
+  async function checkDueOutcome(env,start,route,request,reply){
+    const unavailable=()=>reply(false,'No current verified goal route is available for checking.');
+    const recovering=request.mode==='recoverOutcome';
+    const budget=recovering&&route?.interruptedGoal?dueRecoveryBudget(route,request.limit):null;
+    if(!route?.outcome||route.reversed||route.failed||route.busy||(recovering?!budget:route.index!==route.targets.length)||
+       !currentRoute(env,route)||!same(route.targets,route.outcome.targets))return unavailable();
+    const {source,targets,bounds}=route.outcome,at=env.now(),views=[];
+    if(bounds.requiredMarkets?.some(m=>!targets.some(t=>t.market===m)))return unavailable();
+    const valid=()=>currentRoute(env,route)&&env.now()>=at&&env.now()-at<30000&&
+      env.goalAccess?.(source.market,start.market,...targets.map(t=>t.market));
+    if(start.panel!==source.panel||!valid())return unavailable();
+    const interrupted=()=>reply(false,'Verification interrupted. Check the active setup before retrying.');
+    GOAL_OPENING.add(env);
+    route.busy=true;
+    try{
+      let last=start;
+      for(const stop of [...targets,source]){
+        if(!valid()||bridgeView(env)?.key!==last.key)return interrupted();
+        if(last.market!==stop.market||last.frame!==stop.frame)await env.chart(stop.market,stop.frame);
+        const view=bridgeView(env);
+        if(!valid()||view?.panel!==source.panel||view.market!==stop.market||view.frame!==stop.frame)return interrupted();
+        if(stop!==source)views.push({...view,state:{indicators:[...view.state.indicators]}});
+        last=view;
+      }
+      if(last.key!==source.key)return reply(false,'The original source studies changed. Start a new comparison.');
+      const stops=dueDestinations(env,last),result=verifyDueOutcome(last,views,stops,bounds);
+      if(!result)return unavailable();
+      let text=(budget?describeRecoveryBudget(budget)+' ':'')+describeDueOutcome(result);
+      const report=!result.met&&durationCoverage(last,views);
+      const spaces=reservedSpaces(views,bounds.reserve);
+      if(!spaces)return reply(false,'The requested reserve of '+bounds.reserve+' indicator slots per destination is no longer available. No studies were removed.');
+      if(bounds.reserve)text+=' Verified at least '+bounds.reserve+' free indicator slots per destination.';
+      const point=report&&goalRepairOptions(report,spaces,result.missingPeriods);
+      if(!result.met&&!budget){
+        if(result.missingGoals)text+=' A study change cannot add eligible goals. Compare a different group.';
+        else if(request.mode!=='repairOutcome'||!point||point.cost>request.limit)
+          text+=' '+diagnoseGoalRepair(last,views,report,result.missingPeriods,point,bounds.reserve);
+      }
+      if(result.met&&!budget)recordSpaceChoice(env,bounds);
+      if(budget&&result.met){
+        clearStudyRoute(env);
+        return reply(true,text+' Interrupted route closed without further edits.');
+      }
+      if(request.mode==='approvedOutcome'){
+        const checked=reply(result.met,text);
+        const lead=goalVerificationLead(result);
+        if(!result.met)STOP_SPEECH.set(checked,{text:checked.text,lead});
+        return dueSpeech(checked,lead);
+      }
+      if(result.met||request.mode==='verifyOutcome')return reply(true,text);
+      if(!point||point.cost>(budget?.allowed??request.limit)||result.missingGoals)return reply(false,text+' No repair fits this limit.');
+      const snapshot={at,key:last.key,signature:JSON.stringify(stops),views,report,duration:true,bounds,recovering:budget?route:null,
+        indices:views.map(v=>stops.findIndex(t=>t.market===v.market&&t.frame===v.frame))};
+      COVERAGE_REPORTS.set(env,snapshot);
+      const preview=previewSharedStudies(env,last,snapshot,{mode:'duration',limit:point.cost},reply);
+      preview.text=text+' '+preview.text;
+      return preview;
+    }catch{return interrupted();}
+    finally{route.busy=false;GOAL_OPENING.delete(env);}
+  }
+  function previewDueGroup(env,origin,saved,group,reply){
+    const views=group.indices.map(i=>saved.views[i]);
+    const report=durationCoverage(origin,views);
+    if(!report)return reply(false,'Could not verify the selected group.');
+    if(!group.cost)return reply(true,'These charts already share '+group.count+' source durations. No additions needed.');
+    const selected={at:saved.at,key:origin.key,signature:saved.signature,decision:saved.decision,bounds:saved.bounds,
+      indices:group.indices.map(i=>saved.indices?.[i]??i),report,views,duration:true,keys:views.map(v=>v.key)};
+    COVERAGE_REPORTS.set(env,selected);
+    return previewSharedStudies(env,origin,selected,{mode:'duration',limit:group.cost},reply);
+  }
+  async function compareDueSetups(request,env,origin,reply,seed=null){
+    const skipping=request.mode==='skipDueMarket';
+    const resume=skipping||request.mode==='resumeDue'||request.mode==='returnDue';
+    const ticket=resume?DUE_PAUSES.get(env):null;
+    const returning=request.mode==='returnDue'||ticket?.returning;
+    const currentView=origin;
+    DUE_PAUSES.delete(env);
+    if(resume&&!ticket)return reply(false,'No interrupted due chart comparison is available.');
+    if(ticket){
+      origin=ticket.origin;
+      request=ticket.request;
+      const state=dueResumeState(ticket,currentView,JSON.stringify(dueDestinations(env,origin)),env.now());
+      if(!['retry','arrived'].includes(state)||!env.goalAccess?.(origin.market,currentView.market))
+        return reply(false,'The comparison expired or the chart changed. Start again.');
+      if(skipping){
+        if(!ticket.skip||state!=='retry'){
+          DUE_PAUSES.set(env,ticket);
+          return reply(false,'This market cannot be skipped. Resume the comparison or return to the starting chart.');
+        }
+        request=ticket.skip;
+        ticket.views=ticket.views.filter(v=>v.market!==ticket.target.market);
+      }
+    }
+    const targets=()=>dueDestinations(env,origin);
+    const saved=COVERAGE_REPORTS.get(env);
+    if(request.mode==='groupRefresh'){
+      const elapsed=env.now()-saved?.at;
+      if(!saved?.options||!Number.isFinite(elapsed)||elapsed<0||elapsed>=600000||saved.key!==origin.key||
+         !env.goalAccess?.(origin.market)||saved.signature!==JSON.stringify(targets()))
+        return reply(false,'Start a new comparison. The source, goal list or time window changed.');
+      request={mode:'bestGroup',indices:saved.indices,size:saved.size,limit:saved.limit,priority:saved.priority,
+        previous:{views:saved.views.map(v=>({key:v.key})),groups:saved.groups},decision:saved.decision,constraints:saved.constraints};
+    }
+    const planning=request.mode==='budgets'||request.mode==='minimum';
+    const nearest=['pair','nearest','nearestPreview'].includes(request.mode);
+    const solve=request.mode==='solveDue';
+    const groupSearch=solve||request.mode==='bestGroup';
+    const duration=groupSearch||request.mode==='groupPick'||nearest||planning||['required','whyMissing','duration','durationCompare','budgetPick'].includes(request.mode)||request.mode==='sharedChoice'&&saved?.duration;
+    const shared=nearest||planning||['required','shared','sharedChoice','duration','budgetPick'].includes(request.mode);
+    const all=targets(),signature=JSON.stringify(all),fresh=groupSearch||planning||request.mode==='pair'||request.mode==='nearest'||['required','coverage','shared','duration','durationCompare'].includes(request.mode);
+    if(request.requiredMarkets){
+      if(!env.goalAccess?.(origin.market))return reply(false,'Chart comparison is unavailable.');
+      const check=requiredMarketCheck(all,request.requiredMarkets,request.excluded);
+      if(check?.conflicts.length){
+        const market=check.conflicts[0];
+        const result=reply(false,describeMarketRequirements(check,request.requiredMarkets)+' '+marketConflictQuestion(market));
+        MARKET_CONFLICTS.set(env,{at:env.now(),key:origin.key,signature,market,request:structuredClone(request)});
+        COVERAGE_REPORTS.delete(env);
+        STOP_SPEECH.set(result,{text:result.text,lead:'Should I include or exclude '+name(market)+'?'});
+        return result;
+      }
+      if(check?.missing.length){
+        COVERAGE_REPORTS.delete(env);
+        const market=check.missing[0];
+        const choices=substituteMarkets(origin,all,request).filter(c=>env.goalAccess?.(origin.market,c.market));
+        const description=describeSubstituteMarkets(market,choices);
+        if(description){
+          MARKET_CONFLICTS.set(env,{at:env.now(),key:origin.key,signature,market,request:structuredClone(request),choices,missing:check.missing});
+          const result=reply(false,'No eligible due chart for '+name(market)+'. '+description+(check.missing.length===1?' Say “compare replacement charts” to check live setups.':' Say “compare replacement charts” to check all missing destinations together.'));
+          STOP_SPEECH.set(result,{text:result.text,lead:name(market)+' is unavailable. Review the possible replacements on screen.'});
+          return result;
+        }
+      }
+      if(!check||check.missing.length)return reply(false,describeMarketRequirements(check,request.requiredMarkets));
+    }
+    const scope=request.excluded&&goalMarketScope(all,request.excluded);
+    if(request.excluded&&(!scope||request.excluded.includes(origin.market)))
+      return reply(false,'Choose a starting chart outside the excluded markets.');
+    let indices=fresh?(scope?.indices??request.indices):saved?.indices;
+    if(indices&&(!fresh&&saved.signature!==signature||new Set(indices).size!==indices.length||
+       !indices.every(i=>Number.isInteger(i)&&all[i])))return reply(false,'The selected chart list changed. Start again.');
+    const firstFit=solve&&request.firstFit&&!request.replacements;
+    if(firstFit){
+      const required=new Set(request.requiredMarkets);
+      indices=[...(indices??all.map((_,i)=>i))].sort((a,b)=>Number(required.has(all[b].market))-Number(required.has(all[a].market)));
+    }
+    let stops=indices?indices.map(i=>all[i]):all;
+    if(solve&&(stops.length<2||stops.reduce((sum,s)=>sum+s.matches,0)<request.minGoals))
+      return reply(false,'Too few eligible charts or linked goals to reach that target.');
+    if(groupSearch&&stops.length<request.size)return reply(false,'There are too few eligible due charts for that group size.');
+    if(ticket&&ticket.views.some((v,i)=>v.market!==stops[i]?.market||v.frame!==stops[i]?.frame))
+      return reply(false,'The selected charts changed. Compare again.');
+    const at=ticket?ticket.at:seed?seed.at:fresh?env.now():saved?.at;
+    if(ticket&&!['retry','arrived'].includes(dueResumeState(ticket,currentView,signature,env.now())))
+      return reply(false,'The comparison expired or the chart changed. Start again.');
+    if(request.mode==='pair'&&request.labels.some(label=>{
+      const [type,n]=label.toLowerCase().split(' ');
+      return !origin.families[type]?.includes(Number(n));
+    }))return reply(false,'Both requested averages must be on the starting chart.');
+    if(request.mode==='nearest'||request.mode==='required'||request.mode==='whyMissing'){
+      const [type,n]=request.label.split(' ');
+      if(!origin.families[type.toLowerCase()]?.includes(Number(n)))return reply(false,'That moving average is absent from the starting chart.');
+      if(request.mode==='whyMissing'&&(!saved||env.now()<at||env.now()-at>=30000))
+        return reply(false,'Compare due chart durations first. The comparison lasts 30 seconds.');
+    }
+    if(shared&&(stops.length>4||request.limit>8))
+      return reply(false,'Shared plans support up to four due charts and eight additions.');
+    if(shared&&!duration&&stops.some(s=>s.frame!==origin.frame))
+      return reply(false,'Intervals differ. Ask to match study durations across due charts with an addition limit.');
+    const current=()=>env.now()>=at&&env.now()-at<30000&&env.goalAccess?.(origin.market,...stops.map(s=>s.market))&&JSON.stringify(targets())===signature;
+    if(fresh)COVERAGE_REPORTS.delete(env);
+    if(!stops.length||!current())return reply(false,'No current comparison available. Check due goals and chart access.');
+    if(!Object.values(origin.families).some(a=>a.length))return reply(false,'Start on a chart with moving averages.');
+    const interrupted=()=>reply(false,'Comparison interrupted. Check the active chart before starting again.');
+    function priceReplacements(snapshot,comparison,limit){
+      const {original,market,choices,missing}=comparison;
+      const rank=cap=>{
+        const spec={...original,limit:cap};
+        return missing.length>1?rankJointReplacements(origin,snapshot.views,stops,spec,missing,choices):
+          rankReplacements(origin,snapshot.views,stops,spec,market,choices).slice(0,4);
+      };
+      const rows=comparison.gap?.minimum===limit?comparison.gap.rows:rank(limit);
+      const gap=rows.length?null:replacementBudgetGap(limit,rank);
+      if(!current()||bridgeView(env)?.key!==origin.key){COVERAGE_REPORTS.delete(env);return interrupted();}
+      snapshot.replacementMenu={original:{...original,limit},market,choices,missing,rows,gap};
+      const text=missing.length>1?describeJointReplacements(rows,missing):describeRankedReplacements(rows);
+      const response=reply(!!rows.length,gap?text+' '+describeReplacementGap(gap):text);
+      if(gap)STOP_SPEECH.set(response,{text:response.text,lead:'The lowest feasible replacement budget is '+gap.minimum+' additions. Review it on screen.'});
+      return response;
+    }
+    function solveObserved(snapshot,request){
+      const views=snapshot.views;
+      const limit=request.limit??8;
+      const context=spaceContextKey(origin,stops,request.minGoals,request.minPeriods);
+      const memory=SPACE_MEMORY.get(env);
+      const usual=request.usualReserve&&usualSpaceReserve(memory?.events,context,env.now());
+      const unknown=request.usualReserve&&!usual;
+      const compare=unknown||(request.compareReserve??snapshot.fallback?.compare??false);
+      if(compare){
+        const {minGoals,minPeriods}=request;
+        const points=reserveFrontier(origin,views,stops,limit,minGoals,minPeriods);
+        if(!current()||bridgeView(env)?.key!==origin.key){COVERAGE_REPORTS.delete(env);return interrupted();}
+        if(points.length){
+          delete snapshot.fallback;
+          const choice=learnedSpaceChoice(memory?.events,context,env.now(),points);
+          snapshot.spaceMenu={points,minGoals,minPeriods,limit,context,token:memory?.token,choice};
+          return reply(true,[unknown?"No reliable space preference for these goals yet. Choose a reserve.":"",describeSpaceOptions(points),describeLearnedSpace(choice)].filter(Boolean).join(' '));
+        }
+      }
+      const maximize=request.maximizeReserve??snapshot.fallback?.maximize??false;
+      const requiredMarkets=snapshot.requiredMarkets||[];
+      const optimum=maximize?maximumDueReserve(origin,views,stops,limit,request.minGoals,request.minPeriods,10,requiredMarkets):null;
+      const reserve=usual?.reserve??optimum?.reserve??request.reserve??snapshot.fallback?.reserve??0;
+      const result=optimum?.result??solveDueGoal(origin,views,stops,limit,request.minGoals,request.minPeriods,reserve,requiredMarkets);
+      if(!current()||bridgeView(env)?.key!==origin.key){COVERAGE_REPORTS.delete(env);return interrupted();}
+      const summary=(requiredMarkets.length?describeMarketRequirements({missing:[],conflicts:[]},requiredMarkets)+' ':'')+(snapshot.excluded?'Excluded from visits, '+snapshot.excluded.map(m=>name(m)).join(', ')+'. ':'')+(usual?'Using your verified choice from '+usual.count+' of '+usual.total+' recent decisions. ':'')+(optimum?'Maximum free slots per destination within budget, '+reserve+'. ':reserve?'Keeping '+reserve+' indicator slot'+(reserve===1?'':'s')+' free per destination. ':'')+describeDueSolution(result,limit),groups=result.groups;
+      if(!groups.length){
+        const alternatives=solveFallbacks(origin,views,stops,limit,request.minGoals,request.minPeriods,reserve,requiredMarkets);
+        const feasible=reserve?maximumDueReserve(origin,views,stops,limit,request.minGoals,request.minPeriods,reserve-1,requiredMarkets):null;
+        if(!current()||bridgeView(env)?.key!==origin.key)return interrupted();
+        snapshot.fallback={alternatives,limit,reserve,compare,maximize,feasible,minGoals:request.minGoals,minPeriods:request.minPeriods};
+        return reply(false,[summary,describeReserveFallback(feasible),describeSolveFallbacks(alternatives)].filter(Boolean).join(' '));
+      }
+      delete snapshot.fallback;
+      snapshot.groups=groups;
+      snapshot.bounds={reserve,requiredMarkets,minGoals:request.minGoals,minPeriods:request.minPeriods};
+      if(request.spaceDecision)SPACE_DECISIONS.set(snapshot.bounds,request.spaceDecision);
+      if(groups.length>1||!result.minimum){
+        const hint=result.minimum?' Say "preview due group" and its number within 30 seconds of starting.':'';
+        return dueSpeech(reply(true,summary+' '+describeDueGroups(groups,stops)+hint),groupSpeechLead(groups));
+      }
+      const preview=previewDueGroup(env,origin,snapshot,groups[0],reply);
+      if(preview.ok)preview.text=summary+' '+preview.text;
+      return preview;
+    }
+    GOAL_OPENING.add(env);
+    try{
+      if(!fresh){
+        if(saved?.key!==origin.key||saved.signature!==signature)return reply(false,'Compare again from the original setup.');
+        if(request.mode==='whyMissing')return reply(true,'From the recent comparison. '+explainDurationGap(origin,saved.views,request.label));
+        if(request.mode==='nearestPreview'){
+          const match=saved.pair||saved.nearest;
+          if(!match)return reply(false,'Find the closest duration first.');
+          if(match.tolerance>request.tolerance)return reply(false,'The smallest feasible tolerance is '+match.tolerance+'%. No changes made.');
+          if(saved.pair){
+            if(!match.cost)return reply(false,'Both matching studies are already present on every chart.');
+            return stageDueStudies(env,origin,saved,{labels:saved.labels,cost:match.cost},saved.limit,
+              match.tolerance,describePairedDuration(match),reply);
+          }
+          const cost=match.rows.filter(row=>!row.existing).length;
+          if(!cost)return reply(false,'All matching periods are already present.');
+          return stageDueStudies(env,origin,saved,{labels:[saved.required],cost},cost,match.tolerance,
+            describeNearestDuration(match,saved.required),reply);
+        }
+        if(request.mode==='minimumReplacement'||request.mode==='reviseReplacement'){
+          const menu=saved.replacementMenu;
+          const limit=request.mode==='minimumReplacement'?menu?.gap?.minimum:request.limit;
+          if(!menu||!Number.isInteger(limit)||limit<1||limit>8)return reply(false,'No current replacement budget is available.');
+          return priceReplacements(saved,menu,limit);
+        }
+        if(request.mode==='pickReplacement'){
+          const menu=saved.replacementMenu,row=menu?.rows[request.index];
+          if(!row)return reply(false,'Choose a replacement from a current comparison.');
+          delete saved.replacementMenu;
+          saved.requiredMarkets=menu.original.requiredMarkets.map(m=>menu.missing.includes(m)?(row.markets||[row.market])[menu.missing.indexOf(m)]:m);
+          return solveObserved(saved,{...menu.original,requiredMarkets:saved.requiredMarkets});
+        }
+        if(request.mode==='spacePick'||request.mode==='usualSpace'){
+          const menu=saved.spaceMenu,memory=SPACE_MEMORY.get(env),usual=request.mode==='usualSpace';
+          if(usual&&(!menu?.choice||!memory||memory.token!==menu.token||
+            !same(menu.choice,learnedSpaceChoice(memory.events,menu.context,env.now(),menu.points))))
+            return reply(false,'Compare free space again. No current suggestion is available.');
+          const point=menu?.points[usual?menu.choice.index:request.index];
+          if(!point)return reply(false,'Choose a listed space option from a current comparison.');
+          if(!env.goalAccess?.(origin.market,...stops.map(t=>t.market)))return interrupted();
+          delete saved.spaceMenu;
+          const spaceDecision=!usual&&menu.points.length>1&&memory&&menu.token===memory.token?
+            {context:menu.context,token:menu.token,limit:menu.limit,at:env.now()}:null;
+          return solveObserved(saved,{minGoals:menu.minGoals,minPeriods:menu.minPeriods,limit:menu.limit,reserve:point.reserve,spaceDecision});
+        }
+        if(['acceptReserve','keepGoals','keepPeriods','raiseLimit'].includes(request.mode)){
+          const pending=saved.fallback;
+          if(!pending)return reply(false,'No current decision is pending.');
+          const {minGoals,minPeriods,limit,alternatives}=pending;
+          if(request.mode==='acceptReserve'){
+            if(!pending.feasible)return reply(false,'There is no verified reserve alternative.');
+            return solveObserved(saved,{minGoals,minPeriods,limit,reserve:pending.feasible.reserve});
+          }
+          if(request.mode==='raiseLimit'){
+            if(request.limit<=limit)return reply(false,'Choose a higher limit or keep one minimum.');
+            return solveObserved(saved,{minGoals,minPeriods,limit:request.limit});
+          }
+          const option=request.mode==='keepGoals'?alternatives.byGoals:alternatives.byPeriods;
+          if(!option)return reply(false,'That requirement cannot be met within the current limit.');
+          return solveObserved(saved,{minGoals:option.goals,minPeriods:option.count,limit});
+        }
+        if(request.mode==='rescueGroups'||request.mode==='rescuePick'){
+          const bounds=saved.constraints;
+          if(!bounds||saved.options?.length)return reply(false,'A group comparison with conflicting minimums is needed first.');
+          if(request.mode==='rescueGroups'){
+            const rows=groupRescue(origin,saved.views,stops,saved.size,saved.limit,bounds);
+            if(!current())return interrupted();
+            saved.rescues=rows;
+            return reply(!!rows.length,describeGroupRescue(rows));
+          }
+          const choice=saved.rescues?.[request.index];
+          if(!choice)return reply(false,'Choose a listed alternative first.');
+          const {size,limit}=choice;
+          const allOptions=dueGroupOptions(origin,saved.views,stops,size,limit);
+          const options=constrainedDueGroups(allOptions,bounds.minGoals,bounds.minPeriods)?.matches;
+          if(!options?.length||!current())return interrupted();
+          const groups=rankDueGroups(options,saved.priority);
+          const context=JSON.stringify([origin.market,origin.frame,size,limit]);
+          Object.assign(saved,{size,limit,allOptions,options,groups,context});
+          delete saved.decision;
+          delete saved.rescues;
+          delete saved.diff;
+          return dueSpeech(reply(true,'Both minimums retained. '+describeDueGroups(groups,stops)),groupSpeechLead(groups));
+        }
+        if(request.mode==='constrainGroups'||request.mode==='clearConstraints'){
+          delete saved.rescues;
+          if(!saved.allOptions)return reply(false,'Compare groups first.');
+          const constraints=request.mode==='constrainGroups'?request:null;
+          const info=constraints?constrainedDueGroups(saved.allOptions,request.minGoals,request.minPeriods):null;
+          saved.constraints=constraints;
+          saved.options=info?.matches??saved.allOptions;
+          saved.groups=rankDueGroups(saved.options,saved.priority);
+          delete saved.diff;
+          if(info&&!info.matches.length)return reply(false,describeGroupConflict(info,request.minGoals,request.minPeriods));
+          return dueSpeech(reply(!!saved.groups.length,describeDueGroups(saved.groups,stops)),groupSpeechLead(saved.groups));
+        }
+        if(request.mode==='groupChanges')return reply(!!saved.diff,saved.diff?describeGroupDrift(saved.diff,stops):'Refresh a group comparison first.');
+        if(request.mode==='reviewGroups'||request.mode==='useGroups'){
+          const learned=learnedGroupPriority(GROUP_MEMORY.get(env)?.events,saved.context,env.now());
+          if(!learned||request.mode==='reviewGroups')return reply(!!learned,describeLearnedGroup(learned));
+          saved.priority=learned.priority;delete saved.diff;
+          saved.groups=rankDueGroups(saved.options,learned.priority);
+          delete saved.decision;
+          return dueSpeech(reply(true,describeDueGroups(saved.groups,stops)),groupSpeechLead(saved.groups));
+        }
+        if(request.mode==='groupPriority'||request.mode==='groupTradeoff'){
+          if(!saved.options?.length)return reply(false,'Compare feasible groups first.');
+          if(request.mode==='groupTradeoff'){
+            const ranks={};
+            for(const priority of ['coverage','goals','edits'])ranks[priority]=rankDueGroups(saved.options,priority)[0];
+            return reply(true,describeGroupTradeoff(ranks));
+          }
+          saved.priority=request.priority;delete saved.diff;
+          saved.groups=rankDueGroups(saved.options,request.priority);
+          saved.decision={token:GROUP_MEMORY.get(env)?.token,context:saved.context,priority:request.priority,market:origin.market};
+          return dueSpeech(reply(true,describeDueGroups(saved.groups,stops)),groupSpeechLead(saved.groups));
+        }
+        if(request.mode==='groupPick'){
+          const group=saved.groups?.[request.index];
+          if(!group||request.index>=10)return reply(false,'Select a listed group from a recent comparison.');
+          return previewDueGroup(env,origin,saved,group,reply);
+        }
+        if(request.mode==='budgetPick'){
+          if(!saved.budgets)return reply(false,'Compare study duration budgets first.');
+          delete saved.sharedLimit;
+        }
+        if(shared)return previewSharedStudies(env,origin,saved,request,reply);
+        if(saved.duration)return reply(false,'Compare the setups by period before selecting a study gap.');
+        const rows=saved.report.rows,max=Math.max(...rows.map(r=>r.missing.length));
+        if(!max)return reply(false,'All compared charts already showed the source averages.');
+        const biggest=rows.flatMap((r,i)=>r.missing.length===max?[i]:[]);
+        if(request.mode==='gap'&&biggest.length>1)
+          return reply(false,'Equal gaps on charts '+biggest.map(i=>i+1).join(', ')+'. Choose by number.');
+        const i=request.mode==='gap'?biggest[0]:request.index,row=rows[i];
+        if(!row?.missing.length)return reply(false,'Choose a listed chart with missing averages.');
+        COVERAGE_REPORTS.delete(env);
+        await env.chart(row.market,row.frame);
+        const after=bridgeView(env);
+        if(!current()||after?.key!==saved.keys[i])return reply(false,'I could not verify the same gap. Check the current chart.');
+        return finishGoalVisit(env,origin,after,reply);
+      }
+      let last=currentView;
+      let views=ticket?.views||seed?.views.slice()||[];
+      const respond=reply;
+      reply=(ok,text)=>{
+        const skipped=describeSkippedVisits(request.skipped,request.autoSkip);
+        return respond(ok,skipped?skipped+' '+text:text);
+      };
+      const snapshotView=view=>({...view,state:{indicators:[...view.state.indicators]}});
+      const start=ticket?.origin||snapshotView(origin);
+      let early='';
+      const pending=returning?[]:stops.slice(views.length);
+      for(const stop of [...pending,origin]){
+        if(stop!==origin&&request.skipped?.includes(stop.market))continue;
+        if(stop!==origin&&firstFit&&!request.expanding){
+          if(early)continue;
+          if(firstFeasibleGroup(origin,views,stops,request)){
+            early=describeEarlySurvey(views.length,stops.length);
+            indices=indices.slice(0,views.length);
+            stops=stops.slice(0,views.length);
+            continue;
+          }
+        }
+        if(!current()||bridgeView(env)?.key!==last.key)return interrupted();
+        if(last.market!==stop.market||last.frame!==stop.frame){
+          try{await env.chart(stop.market,stop.frame);}catch{/* Verify actual page state below. */}
+        }
+        const next=bridgeView(env);
+        if(!current()||next?.panel!==origin.panel)return interrupted();
+        if(next.market!==stop.market||next.frame!==stop.frame){
+          if(next.key!==last.key)return interrupted();
+          const target={market:stop.market,frame:stop.frame};
+          const skip=!returning&&stop===stops[views.length]&&safeSurveySkip(request,origin,stop,stops);
+          if(skip&&Number.isInteger(request.autoSkip)&&request.autoSkip<=3&&(request.skipped?.length||0)<request.autoSkip){
+            if(PREVIEWS.has(env)||PREP_DRAFTS.has(env)||UNFINISHED.has(env))return interrupted();
+            skip.skipped=[...(request.skipped||[]),stop.market];
+            const revised=goalMarketScope(all,skip.excluded);
+            if(!revised)return interrupted();
+            indices=firstFit?indices.filter(i=>revised.indices.includes(i)):revised.indices;
+            stops=indices.map(i=>all[i]);
+            views=views.filter(v=>v.market!==stop.market);
+            request=skip;
+            continue;
+          }
+          DUE_PAUSES.set(env,{origin:start,request,views,at,signature,target,last:{key:last.key,panel:last.panel},returning,skip});
+          const paused=reply(false,describeDuePause(target,views.length,stops.length)+
+            (skip?' Or say “replan without the unreachable market” to exclude '+name(stop.market)+' from this goal.':''));
+          if(skip)STOP_SPEECH.set(paused,{text:paused.text,lead:'I could not reach '+name(stop.market)+'. Retry or skip it using the choices on screen.'});
+          return paused;
+        }
+        last=next;
+        if(stop!==origin)views.push(snapshotView(next));
+      }
+      if(last.key!==origin.key)return reply(false,'Starting studies changed. Compare again.');
+      if(returning)return reply(true,'Returned to the original setup. The interrupted comparison was discarded.');
+      const report=duration?durationCoverage(origin,views):chartStudyCoverage(origin,views);
+      if(!report)return interrupted();
+      const snapshot={at,key:origin.key,signature,indices,requiredMarkets:request.requiredMarkets,excluded:request.excluded,report,views,duration,required:request.label,keys:views.map(v=>v.key)};
+      COVERAGE_REPORTS.set(env,snapshot);
+      if(solve&&request.replacements)return priceReplacements(snapshot,request.replacements,request.limit??8);
+      if(solve){
+        const result=solveObserved(snapshot,request);
+        if(early&&result.ok){
+          const route=STUDY_ROUTES.get(env);
+          if(route?.job&&route.outcome?.bounds===snapshot.bounds&&route.limit>0){
+            route.job.expansion={at,key:origin.key,signature,views,indices,total:all.length,request:structuredClone(request)};
+            early+=' Say “check the remaining charts for a cheaper plan” before approval to extend this comparison.';
+          }
+          result.text=early+' '+result.text;
+        }
+        if(request.expanding&&result.ok){
+          const {cost,checked}=request.expanding;
+          const change=describeExpandedSurvey(cost,snapshot.groups?.[0]?.cost,views.length-checked);
+          if(change)result.text=change+' '+result.text;
+        }
+        return result;
+      }
+      if(groupSearch){
+        const allOptions=dueGroupOptions(origin,views,stops,request.size,request.limit);
+        const constraints=request.constraints;
+        const info=constraints?constrainedDueGroups(allOptions,constraints.minGoals,constraints.minPeriods):null;
+        const options=info?.matches??allOptions;
+        const groups=rankDueGroups(options,request.priority||'coverage');
+        if(!current()||bridgeView(env)?.key!==origin.key){COVERAGE_REPORTS.delete(env);return interrupted();}
+        const context=JSON.stringify([origin.market,origin.frame,request.size,request.limit]);
+        Object.assign(snapshot,{groups,options,allOptions,constraints,context,size:request.size,limit:request.limit,
+          priority:request.priority||'coverage',decision:request.decision});
+        if(info&&!options.length)return reply(false,describeGroupConflict(info,constraints.minGoals,constraints.minPeriods));
+        if(request.previous)snapshot.diff=groupDrift(request.previous,snapshot);
+        const change=snapshot.diff?describeGroupDrift(snapshot.diff,stops)+' ':'';
+        const learned=learnedGroupPriority(GROUP_MEMORY.get(env)?.events,context,env.now());
+        const hint=groups.length&&groups[0].cost?' Say "preview due group" and its number within 30 seconds of starting.':'';
+        return dueSpeech(reply(!!groups.length,change+describeDueGroups(groups,stops)+hint+(learned&&groups.length?' '+describeLearnedGroup(learned):'')),groupSpeechLead(groups));
+      }
+      if(request.mode==='pair'){
+        const fit=pairedDurationFit(dueReference(origin,request.labels),views,request.limit);
+        Object.assign(snapshot,{pair:fit,labels:request.labels,limit:request.limit});
+        const hint=fit?.cost?' Say "preview closest duration within" and your maximum percentage within 30 seconds of starting.':'';
+        return reply(!!fit,describePairedDuration(fit)+hint);
+      }
+      if(request.mode==='nearest'){
+        const match=nearestDuration(origin,views,request.label);
+        snapshot.nearest=match;
+        const hint=match?.rows.some(row=>!row.existing)?' Say "preview closest duration within" and your maximum percentage within 30 seconds of starting.':'';
+        return reply(!!match,describeNearestDuration(match,request.label)+hint);
+      }
+      if(request.mode==='durationCompare'){
+        const details=views.map((view,i)=>name(view.market)+' '+view.frame+', missing source durations, '+(report.rows[i].missing.join(', ')||'none')+'.');
+        return reply(true,[describeDurations(report,origin.frame),...details,'Starting chart restored.'].join(' '));
+      }
+      if(planning){
+        const points=durationBudgets(report,views.map(v=>11-v.state.indicators.length));
+        snapshot.budgets=points;
+        const summary=describeDurationBudgets(points);
+        if(!points.length)return reply(false,describeDurations(report,origin.frame)+' '+summary);
+        const hint=' Say "preview duration budget" and the addition limit within 30 seconds of starting.';
+        if(request.mode==='budgets')return reply(true,summary+hint);
+        const best=points.find(p=>p.count>=request.count);
+        if(!best)return reply(false,'Requested increase is out of reach. '+summary+hint);
+        const result=previewSharedStudies(env,origin,snapshot,{mode:'duration',limit:best.limit},reply);
+        if(result.ok)result.text='Minimum additions for '+best.count+' more common durations, '+best.cost+'. '+result.text;
+        return result;
+      }
+      if(shared)return previewSharedStudies(env,origin,snapshot,request,reply);
+      const hint=report.rows.some(r=>r.missing.length)?' Say "open the biggest study gap" or "open study gap" with a number. The report expires 30 seconds after starting.':'';
+      return dueSpeech(reply(true,describeCoverage(report)+hint),coverageSpeechLead(report));
+    }catch{return interrupted();}
+    finally{GOAL_OPENING.delete(env);}
+  }
+  const FAILED_GOALS=new WeakMap();
+  function finishGoalVisit(env,origin,after,reply,late=false){
+    FAILED_GOALS.delete(env);
+    const result=reply(true,(late?'Verified ':'Opened ')+name(after.market)+' '+after.frame+'. Goal status stays unchanged.');
+    addGoalVisit(env,origin,after);
+    GOAL_VISITS.set(result,{market:after.market,frame:after.frame});
+    return result;
+  }
+  const SPACE_MEMORY=new WeakMap(),SPACE_DECISIONS=new WeakMap();
+  const VERIFIED_SPACE=new WeakMap();
+  function retractSpaceChoice(memory,id){
+    if(!memory||!id)return false;
+    const index=memory.events.findIndex(e=>e.id===id);
+    if(index<0)return false;
+    memory.events.splice(index,1);
+    delete memory.offer;
+    return true;
+  }
+  function recordSpaceChoice(env,bounds){
+    const decision=SPACE_DECISIONS.get(bounds);
+    if(!decision)return;
+    SPACE_DECISIONS.delete(bounds);
+    const memory=SPACE_MEMORY.get(env),at=env.now();
+    if(memory?.token!==decision.token||at<decision.at||at-decision.at>=600000)return;
+    memory.events=memory.events.filter(e=>e.at<=at&&at-e.at<1800000).slice(-19);
+    const id={};
+    VERIFIED_SPACE.set(bounds,id);
+    memory.events.push({id,at,context:decision.context,reserve:bounds.reserve,limit:decision.limit,
+      minGoals:bounds.minGoals,minPeriods:bounds.minPeriods});
+  }
+  const GROUP_MEMORY=new WeakMap();
+  function proactiveGroupHint(env,step){
+    const space=SPACE_MEMORY.get(env),group=GROUP_MEMORY.get(env);
+    if(space)delete space.offer;
+    if(group)delete group.offer;
+    return chartGoalHint(env,step,space,true)||chartGoalHint(env,step,group,false);
+  }
+  function chartGoalHint(env,step,memory,space){
+    if(!memory?.auto)return '';
+    delete memory.offer;
+    const now=env.now(),origin=bridgeView(env),route=STUDY_ROUTES.get(env);
+    if(!origin||origin.state.layout>1||origin.market!==step.market||step.frame&&step.frame!==origin.frame||
+       !Object.values(origin.families).some(xs=>xs.length)||now-memory.last<300000||
+       memory.skipped?.has(origin.key)||!env.goalAccess?.(origin.market)||PREVIEWS.has(env)||PREP_DRAFTS.has(env)||
+       UNFINISHED.has(env)||GOAL_OPENING.has(env)||route&&currentRoute(env,route)&&(route.busy||route.index<route.targets.length))return '';
+    const stops=dueDestinations(env,origin);
+    if(space&&(route?.job||route?.reversed||!env.goalAccess(origin.market,...stops.map(s=>s.market))))return '';
+    const result=space?suggestSpaceGoal(memory.events,origin,stops,now):suggestGroupContext(memory.events,origin,stops.length,now);
+    const hint=space?describeSpaceOffer(result):describeGroupOffer(result);
+    if(!hint)return '';
+    memory.last=now;
+    memory.offer={at:now,key:origin.key,signature:JSON.stringify(stops),result};
+    return ' '+hint;
+  }
+  function recordGroupDecision(env,decision){
+    const memory=GROUP_MEMORY.get(env);
+    if(!decision||!memory||decision.token!==memory.token||!env.goalAccess?.(decision.market))return;
+    const at=env.now();
+    memory.events=memory.events.filter(e=>at>=e.at&&at-e.at<1800000).slice(-39);
+    memory.events.push({at,priority:decision.priority,context:decision.context});
+  }
+  const MARKET_CONFLICTS=new WeakMap();
+  async function nextGoalAction(request,env,menu){
+    const pendingConflict=MARKET_CONFLICTS.get(env);
+    MARKET_CONFLICTS.delete(env);
+    const reply=(ok,text)=>({ok,go:null,text});
+    const memory=GROUP_MEMORY.get(env);
+    const space=SPACE_MEMORY.get(env);
+    if(request.mode==='stopSpace'){
+      if(space){space.auto=false;delete space.offer;}
+      return reply(true,'Automatic chart goal suggestions are off.');
+    }
+    if(request.mode==='forgetSpace'){
+      SPACE_MEMORY.delete(env);
+      return reply(true,'Chart space learning is off and its page history is cleared.');
+    }
+    if(request.mode==='stopAutoGroups'){
+      if(memory){memory.auto=false;delete memory.offer;}
+      return reply(true,'Automatic group suggestions are off.');
+    }
+    if(request.mode==='forgetGroups'){
+      GROUP_MEMORY.delete(env);
+      return reply(true,'Group priority learning is off and its page history is cleared.');
+    }
+    const origin=bridgeView(env),prior=STUDY_ROUTES.get(env);
+    if(!origin||origin.state.layout>1)return reply(false,'Open a single chart first.');
+    if(request.mode==='autoGroups'){
+      if(!memory||!env.goalAccess?.(origin.market))return reply(false,'Enable group priority learning first.');
+      if(!memory.auto){memory.auto=true;memory.last=-Infinity;delete memory.skipped;}
+      return reply(true,'I can suggest a learned group on chart visits at most once every five minutes.');
+    }
+    if(request.mode==='reviewSpace'||request.mode==='undoSpace'){
+      if(!space||!env.goalAccess?.(origin.market))return reply(false,'No chart space learning available here.');
+      const stops=dueDestinations(env,origin);
+      if(!env.goalAccess(origin.market,...stops.map(s=>s.market)))return reply(false,'No chart space learning available here.');
+      const events=matchingSpaceEvents(space.events,origin,stops,env.now());
+      if(request.mode==='reviewSpace'||!events.length)return reply(!!events.length,describeSpaceHistory(events));
+      if(!retractSpaceChoice(space,events.at(-1).id))return reply(false,'No current choice to undo.');
+      return reply(true,'Removed the latest matching choice from learning. Chart studies are unchanged.');
+    }
+    if(request.mode==='autoSpace'){
+      if(!space||!env.goalAccess?.(origin.market))return reply(false,'Enable chart space learning first.');
+      if(!space.auto){space.auto=true;space.last=-Infinity;delete space.skipped;}
+      return reply(true,'I can suggest your usual goal on a matching chart visit at most once every five minutes.');
+    }
+    if(request.mode==='learnSpace'){
+      if(!env.goalAccess?.(origin.market))return reply(false,'Chart space learning is unavailable here.');
+      if(!SPACE_MEMORY.has(env))SPACE_MEMORY.set(env,{token:{},events:[]});
+      return reply(true,'I will use your verified space choices on this page for 30 minutes. Say “forget my chart space choices” to clear them.');
+    }
+    if(request.mode==='learnGroups'){
+      if(!env.goalAccess?.(origin.market))return reply(false,'Group priority learning is unavailable here.');
+      if(!GROUP_MEMORY.has(env))GROUP_MEMORY.set(env,{events:[],token:{}});
+      return reply(true,'I will remember explicit group priorities from verified routes on this page for 30 minutes.');
+    }
+    if(prior?.reversed&&currentRoute(env,prior))return reply(false,'Finish the remaining reversal or cancel the route.');
+    if(request.mode==='expandSurvey'){
+      const seed=prior?.job?.expansion;
+      if(!seed||prior.busy||prior.index||prior.spent||!currentRoute(env,prior)||GOAL_OPENING.has(env)||
+         PREVIEWS.has(env)||PREP_DRAFTS.has(env)||UNFINISHED.has(env)||!env.goalAccess?.(origin.market)||
+         !surveyExpansionValid(seed,origin,JSON.stringify(dueDestinations(env,origin)),env.now()))
+        return reply(false,'No current first-fit preview to extend.');
+      const expanding={cost:prior.limit,checked:seed.views.length};
+      clearStudyRoute(env);
+      return compareDueSetups({...seed.request,expanding},env,origin,reply,seed);
+    }
+    const retry=request.mode==='recoverOutcome';
+    const retryChoice=request.mode==='sharedChoice'&&prior?.interruptedGoal&&COVERAGE_REPORTS.get(env)?.recovering===prior;
+    if(GOAL_OPENING.has(env)||PREVIEWS.has(env)||PREP_DRAFTS.has(env)||UNFINISHED.has(env)||
+       prior&&currentRoute(env,prior)&&(prior.busy||prior.index<prior.targets.length&&!retry&&!retryChoice||prior.job))
+      return reply(false,'Finish or cancel the active chart task first.');
+    if(request.mode==='compareReplacements'||request.mode==='marketConflict'||request.mode==='marketSubstitute'){
+      const age=env.now()-pendingConflict?.at;
+      if(!pendingConflict||!Number.isFinite(age)||age<0||age>=30000||pendingConflict.key!==origin.key||
+         (request.mode!=='compareReplacements'&&pendingConflict.market!==request.market)||!env.goalAccess?.(origin.market)||
+         pendingConflict.signature!==JSON.stringify(dueDestinations(env,origin)))
+        return reply(false,'No matching market decision is current. Repeat the chart goal.');
+      if(request.mode==='compareReplacements'){
+        const {market,choices,missing,request:original}=pendingConflict;
+        if(!choices?.length||choices.length<missing.length)return reply(false,'Too few distinct replacement markets.');
+        const requiredMarkets=original.requiredMarkets.filter(m=>!missing.includes(m));
+        const survey={...original,requiredMarkets,replacements:{market,choices,original,missing}};
+        if(!requiredMarkets.length)delete survey.requiredMarkets;
+        return compareDueSetups(survey,env,origin,reply);
+      }
+      if(request.mode==='marketSubstitute'){
+        const previous=pendingConflict.request;
+        if(!pendingConflict.choices?.slice(0,4).some(c=>c.market===request.replacement)||
+           !env.goalAccess?.(origin.market,request.replacement))
+          return reply(false,'That replacement is unavailable. Repeat the chart goal.');
+        const requiredMarkets=previous.requiredMarkets.map(m=>m===request.market?request.replacement:m);
+        return compareDueSetups({...previous,requiredMarkets},env,origin,reply);
+      }
+      const revised=resolveMarketConflict(pendingConflict.request,request.market,request.include);
+      if(!revised)return reply(false,'Repeat the chart goal with updated markets.');
+      return compareDueSetups(revised,env,origin,reply);
+    }
+    if(request.mode==='acceptSpace'||request.mode==='skipSpace'){
+      const offer=space?.offer,now=env.now(),stops=dueDestinations(env,origin);
+      if(space)delete space.offer;
+      if(!offer||!space.auto||now<offer.at||now-offer.at>=30000||origin.key!==offer.key||
+         !env.goalAccess?.(origin.market,...stops.map(s=>s.market))||offer.signature!==JSON.stringify(stops)||
+         !same(offer.result,suggestSpaceGoal(space.events,origin,stops,now)))
+        return reply(false,'No current chart goal suggestion is available.');
+      if(request.mode==='skipSpace'){
+        (space.skipped??=new Set()).add(origin.key);
+        return reply(true,'I will skip this setup until you restart chart goal suggestions.');
+      }
+      return compareDueSetups({mode:'solveDue',...offer.result},env,origin,reply);
+    }
+    if(request.mode==='acceptGroup'||request.mode==='skipGroup'){
+      const offer=memory?.offer,now=env.now(),stops=dueDestinations(env,origin);
+      if(memory)delete memory.offer;
+      if(!offer||!memory.auto||now<offer.at||now-offer.at>=30000||origin.key!==offer.key||
+         !env.goalAccess?.(origin.market)||offer.signature!==JSON.stringify(stops)||
+         !same(offer.result,suggestGroupContext(memory.events,origin,stops.length,now)))
+        return reply(false,'No current group suggestion is available.');
+      if(request.mode==='skipGroup'){
+        (memory.skipped??=new Set()).add(origin.key);
+        return reply(true,'I will skip group suggestions on this setup until you restart suggestions.');
+      }
+      const {size,limit,priority}=offer.result;
+      return compareDueSetups({mode:'bestGroup',size,limit,priority},env,origin,reply);
+    }
+    if(request.mode==='dialogue'||request.mode==='dialogueAnswer')return resolveDueDialogue(request,env,origin,reply);
+    if(retry||request.mode==='verifyOutcome'||request.mode==='repairOutcome')return checkDueOutcome(env,origin,prior,request,reply);
+    if(['skipDueMarket','minimumReplacement','reviseReplacement','pickReplacement','usualSpace','spacePick','acceptReserve','keepGoals','keepPeriods','raiseLimit','solveDue','rescueGroups','rescuePick','constrainGroups','clearConstraints','groupRefresh','groupChanges','reviewGroups','useGroups','groupPriority','groupTradeoff','bestGroup','groupPick','resumeDue','returnDue','pair','nearest','nearestPreview','required','whyMissing','minimum','budgets','budgetPick','durationCompare','duration','shared','sharedChoice','coverage','gap','gapChoice'].includes(request.mode))return compareDueSetups(request,env,origin,reply);
+    if(request.do==='goalReturn')return returnGoalVisit(request.mode,env,origin,menu,reply);
+    const at=env.now(),failed=FAILED_GOALS.get(env);
+    const recovery=['retryVisit','checkVisit','alternatives'].includes(request.mode);
+    let skip=request.mode==='choose'?menu?.skip||[]:[];
+    if(recovery){
+      if(!failed||at<failed.at||at-failed.at>=120000||!env.goalAccess?.(failed.origin.market,failed.stop.market)||
+          JSON.stringify(env.nextCharts?.(failed.origin,false,failed.skip))!==failed.signature){
+        FAILED_GOALS.delete(env);
+        return reply(false,'No current failed visit. Refresh your goal chart choices.');
+      }
+      const state=goalFailureState(failed.origin,failed.stop,origin);
+      if(state==='arrived')return finishGoalVisit(env,failed.origin,origin,reply,true);
+      if(state!=='unchanged'||request.mode==='checkVisit')return reply(false,describeGoalFailure(state));
+      skip=failed.skip;
+      if(request.mode==='alternatives'){
+        skip=[...skip,failed.stop];
+        const others=env.nextCharts?.(origin,false,skip)||[];
+        if(!others.length)return reply(false,'No other ready chart is due. You can retry the failed visit.');
+        NEXT_CHARTS.set(env,{key:origin.key,signature:JSON.stringify(others),at,skip});
+        return reply(true,'Skipping failed charts for this choice. '+describeNextStops(others)+' Say "open goal option" and its number within 30 seconds.');
+      }
+    }
+    if(request.mode==='prefer'&&menu?.skip)return reply(false,'Refresh the full choices before saving a preference.');
+    const options=()=>env.nextCharts?.(origin,false,skip)||[],stops=options(),signature=JSON.stringify(stops);
+    if(['choose','prefer'].includes(request.mode)&&(!menu||menu.key!==origin.key||menu.signature!==signature||
+        at<menu.at||at-menu.at>=30000||!stops[request.index]))
+      return reply(false,'Refresh the chart choices first. Ask which goal chart is next.');
+    const preference=()=>env.goalPreference?.(origin);
+    const rank=row=>stops.length>1?stops.findIndex(s=>s.market===row.target&&s.frame===row.interval):-1;
+    if(request.mode==='prefer'){
+      if(stops.length<2||!env.updateGoalPreference?.(origin,stops[request.index]))
+        return reply(false,'I could not save a preference for these choices.');
+      return reply(true,'Saved for 30 days. '+describeGoalPreference(preference(),request.index));
+    }
+    if(request.mode==='forgetPreference'){
+      const removed=env.updateGoalPreference?.(origin,null);
+      return reply(!!removed,removed?'Removed the goal preference for this chart.':'No preference could be removed here.');
+    }
+    if(request.mode==='reviewPreference'){
+      const row=preference();
+
+      return reply(!!row,describeGoalPreference(row,row?rank(row):-1));
+    }
+    if(!stops.length)return reply(false,'No unvisited chart has a ready goal due today or earlier.');
+    const usual=request.mode==='usual',explain=request.mode==='habit';
+    const pattern=()=>{
+      const row=preference();
+      if(row)return {row,index:rank(row)};
+      return stops.length>1?env.goalPattern?.(origin,stops):null;
+    };
+    const habit=request.mode==='choose'?null:pattern();
+    if(explain||usual&&(!habit||habit.index<0)||request.mode==='show'||request.mode==='open'&&stops.length>1){
+      NEXT_CHARTS.set(env,{key:origin.key,signature,at});
+      const why=habit?.row?' '+describeGoalPreference(habit.row,habit.index):habit||explain||usual?(stops.length===1?' Routine matching needs a tie.':' '+describeGoalHabit(habit)):'';
+      return reply(!usual,describeNextStops(stops)+why+' Say "open goal option" and its number within 30 seconds.');
+    }
+    const stop=recovery?failed.stop:stops[usual?habit.index:request.index??0];
+    FAILED_GOALS.delete(env);
+    GOAL_OPENING.add(env);
+    try{
+      await env.chart(stop.market,stop.frame);
+      const after=bridgeView(env);
+      if(!after||after.panel!==origin.panel||after.market!==stop.market||after.frame!==stop.frame||
+          JSON.stringify(options())!==signature||usual&&JSON.stringify(pattern())!==JSON.stringify(habit))throw new Error();
+      return finishGoalVisit(env,origin,after,reply);
+    }catch{
+      if(!env.goalAccess?.(origin.market,stop.market)||JSON.stringify(options())!==signature||
+          usual&&JSON.stringify(pattern())!==JSON.stringify(habit))
+        return reply(false,'I could not verify the goal chart. Refresh the choices.');
+      const {market,frame,key,panel}=origin;
+      FAILED_GOALS.set(env,{origin:{market,frame,key,panel},stop,signature,skip,at:env.now()});
+      return reply(false,describeGoalFailure(goalFailureState(origin,stop,bridgeView(env))));
+    }
+    finally{GOAL_OPENING.delete(env);}
+  }
+  function planContext(text,env){
+    const drawing=chartDrawingRoute(text);
+    if(drawing)return [drawing];
+    if(/^\s*(?:forget all learning|forget habits|pause learning|stop learning)[.!?]?\s*$/i.test(text)){GROUP_MEMORY.delete(env);SPACE_MEMORY.delete(env);MARKET_CONFLICTS.delete(env);}
+    const fallback=solveFallbackIntent(text);
+    if(fallback&&COVERAGE_REPORTS.get(env)?.fallback)return [{do:'nextGoal',...fallback}];
+    const priority=groupRescueIntent(text)||groupConstraintIntent(text)||duePriorityIntent(text);
+    if(priority&&COVERAGE_REPORTS.get(env)?.options)return [{do:'nextGoal',...priority}];
+    const dialogue=dueScopeIntent(text)||dueDialogueIntent(text);
+    if(dialogue?.mode==='dialogueAnswer'&&DUE_DIALOGUES.has(env))return [{do:'nextGoal',...dialogue}];
+    DUE_DIALOGUES.delete(env);
+    if(dialogue?.mode==='dialogue')return [{do:'nextGoal',...dialogue}];
+    if(recoverOutcomeIntent(text)||dueOutcomeIntent(text)||expandSurveyIntent(text)||firstFeasibleIntent(text)||adaptiveSurveyIntent(text)||skipDueIntent(text)||replacementBudgetIntent(text)||liveReplacementIntent(text)||substituteMarketIntent(text)||marketConflictIntent(text)||requiredMarketsIntent(text)||avoidMarketsIntent(text)||spaceCorrectionIntent(text)||spaceOfferIntent(text)||usualReserveIntent(text)||spaceLearningIntent(text)||compareReserveIntent(text)||maximizeReserveIntent(text)||reserveDueIntent(text)||solveDueIntent(text)||groupRefreshIntent(text)||proactiveGroupIntent(text)||groupLearningIntent(text)||bestDueIntent(text)||dueResumeIntent(text)||pairedDurationIntent(text)||nearestDurationIntent(text)||requiredDurationIntent(text)||durationBudgetIntent(text)||durationIntent(text)||sharedStudyIntent(text)||coverageIntent(text)||goalFailureIntent(text)||goalPreferenceIntent(text)||goalHabitIntent(text)||goalReturnIntent(text)||nextGoalIntent(text)||readinessIntent(text)||visitAuditIntent(text)||remainingIntent(text)||goalRoutineIntent(text)||goalMatchIntent(text)||optimizeIntent(text))return plan(text);
+    if(STUDY_ROUTES.get(env)?.job){
+      const reason=routeReasonIntent(text);
+      if(reason)return reason;
+    }
+    const fresh=contextualGoal(text);
+    if(fresh)return [{do:'contextRoute',...fresh}];
+    const pending=FRAME_QUESTIONS.get(env);
+    if(!pending)return null;
+    const q=String(text).trim().toLowerCase().replace(/[.!?]$/,'');
+    const suggestion=frameSuggestionIntent(q);
+    if(suggestion&&pending.targets.some(t=>!t.frame))return [{do:'contextRoute',pending,mode:suggestion.mode}];
+    const targets=clarifyTargets(pending.targets,q,pending.reference.frame);
+    if(targets)return [{do:'contextRoute',targets,pending}];
+    if(/^(?:replace |change |include |drop |only match |leave out |limit this to |undo last revision$)/.test(q)){
+      const before={targets:pending.targets,reference:pending.reference,limit:pending.limit};
+      const history=pending.history.slice();
+      let after;
+      if(q==='undo last revision')after=history.pop();
+      else{
+        const revised=reviseDestinations(before.targets,q);
+        const reference=reviseStudyScope(before.reference,q);
+        const cap=/^limit this to ([0-8]) additions?$/.exec(q);
+        if(revised)after={...before,targets:revised};
+        if(reference)after={...before,reference};
+        if(cap&&Number(cap[1])!==before.limit)after={...before,limit:Number(cap[1])};
+        if(after)history.push(before);
+      }
+      return [{do:'contextRoute',pending,revision:true,after,history:history.slice(-4)}];
+    }
+    FRAME_QUESTIONS.delete(env);
+    return null;
+  }
+  async function contextRoute(request,env){
+    const fail=text=>({ok:false,go:null,text});
+    const previous=FRAME_QUESTIONS.get(env);
+    FRAME_QUESTIONS.delete(env);
+    const route=STUDY_ROUTES.get(env),pending=request.pending;
+    if(PREVIEWS.has(env)||PREP_DRAFTS.has(env)||UNFINISHED.has(env)||route&&currentRoute(env,route)&&
+        (route.busy||route.index<route.targets.length&&route!==pending?.active))
+      return fail('Finish or cancel the current chart task first.');
+    const view=bridgeView(env),now=env.now();
+    if(!view||view.state.layout>1)return fail('Open a ready single chart to use its studies.');
+    const {market,frame,families}=view;
+    if(!Object.values(families).some(p=>p.length))return fail('No visible EMA, SMA, WMA or HMA periods to match.');
+    if(pending&&(previous!==pending||previous.key!==view.key||now<previous.at||now-previous.at>=30000||
+        pending.active&&(route!==pending.active||route.index||route.spent)))
+      return fail('The source changed or the question expired. Request the match again.');
+    const invalid=text=>{
+      if(pending)FRAME_QUESTIONS.set(env,pending);
+      return fail(text);
+    };
+    if(request.revision&&!request.after)return invalid('No valid revision found. Specify the exact chart or study. No changes approved.');
+    const {reference,limit}=request.after||pending||{reference:{market,frame,families},limit:request.limit};
+    if(!Number.isInteger(limit)||limit<0||limit>8)return fail('Choose up to eight additions.');
+    let targets=request.after?.targets||request.targets;
+    let rationale='';
+    if(request.mode==='accept'){
+      if(!pending.proposed)return invalid('Choose an interval direction first.');
+      targets=pending.proposed;
+    }else if(request.mode||request.direction){
+      const initial=pending?.targets||targets;
+      const mode=request.mode||request.direction;
+      const base={key:view.key,reference,limit,balance:pending?.balance||request.balance,at:pending?.at??now,targets:initial,history:pending?.history||[]};
+      if(mode==='compare'){
+        const options=['closest','faster','slower'].map(direction=>{
+          const proposed=suggestFrames(reference,initial,direction);
+          return direction+' — '+(proposed?frameSuggestionSummary(reference,initial,proposed):'No exact interval available.');
+        });
+        FRAME_QUESTIONS.set(env,base);
+        return {ok:true,go:null,text:options.join(' ')+' Choose a direction or specify intervals.'};
+      }
+      const proposed=suggestFrames(reference,initial,mode);
+      if(!proposed){
+        FRAME_QUESTIONS.set(env,base);
+        return fail('No exact '+mode+' interval fits all missing choices. Specify another timeframe or compare the available directions.');
+      }
+      rationale=frameSuggestionSummary(reference,initial,proposed)+' ';
+      if(request.mode){
+        FRAME_QUESTIONS.set(env,{...base,proposed});
+        return {ok:true,go:null,text:rationale+'Say “use suggested intervals” to survey the charts.'};
+      }
+      targets=proposed;
+    }
+    if(targets.some(t=>t.market===market&&t.frame===frame))return invalid('The source is already matched. Specify different destinations.');
+    const summary=request.revision?revisionSummary(pending,request.after)+' ':rationale;
+    const draft={key:view.key,reference,limit,balance:pending?.balance||request.balance,at:pending?.at??now,targets,history:request.history||pending?.history||[]};
+    if(pending?.active)clearStudyRoute(env);
+    const question=frameQuestion(targets,frame);
+    if(question){
+      FRAME_QUESTIONS.set(env,draft);
+      return {ok:true,go:null,text:summary+question};
+    }
+    const result=await studyRoute({inline:reference,targets,limit,tolerance:0,automatic:true,balance:draft.balance},env);
+    const current=STUDY_ROUTES.get(env);
+    if(current?.inline===reference)draft.active=current;
+    if(bridgeView(env)?.key===view.key)FRAME_QUESTIONS.set(env,draft);
+    return {...result,text:summary+result.text};
+  }
+  async function reverseStudyRoute(route,env,approve,job){
+    const reply=(ok,text)=>({ok,text,go:null});
+    const interrupted=route.outcome&&route.interruptedGoal&&same(route.targets,route.outcome.targets)&&dueRecoveryBudget(route,1);
+    if(route.busy||(!interrupted&&route.index!==route.targets.length))return reply(false,'Complete the route before reversing it.');
+    const origin=bridgeView(env);
+    const steps=reverseRouteSteps(route.ledger);
+    if(!origin||origin.state.layout>1||!steps||route.repaired||
+       steps.reduce((sum,s)=>sum+s.list.length,0)+(route.reversed||0)!==route.spent)
+      return reply(false,'No complete record of reversible additions on this route.');
+    const at=env.now();
+    if(approve&&(!job?.reversal||job.sourceKey!==origin.key||!same(job.steps,steps)||at<job.at||at-job.at>=30000))
+      return reply(false,'Preview the reversal again before approving.');
+    const active=()=>currentRoute(env,route)&&!PREVIEWS.has(env)&&!PREP_DRAFTS.has(env)&&!UNFINISHED.has(env)&&
+      (!route.outcome||env.goalAccess?.(origin.market,route.outcome.source.market,...steps.map(s=>s.market)))&&
+      env.now()>=at&&env.now()-(approve?job.at:at)<30000;
+    let last=origin.key;
+    const visit=async step=>{
+      const view=bridgeView(env);
+      if(!active()||view?.key!==last)return false;
+      if(view.market!==step.market||view.frame!==step.frame){
+        try{await env.chart(step.market,step.frame);}catch{return false;}
+      }
+      if(!active()||bridgeView(env)?.key!==step.before)return false;
+      last=step.before;return true;
+    };
+    route.busy=true;
+    try{
+      if(!approve){
+        for(const step of steps)if(!await visit(step))
+          return reply(false,'Could not verify '+name(step.market)+' '+step.frame+'. No removals requested.');
+        if(!await visit({...origin,before:origin.key}))return reply(false,'Starting chart unverified. No removals requested.');
+        route.job={reversal:true,steps,at:env.now(),sourceKey:origin.key};
+        return reply(true,describeReversal(steps)+' Say “approve reversal” within 30 seconds to remove only these additions.');
+      }
+      for(const step of steps){
+        if(!await visit(step))return reply(false,'Reversal stopped before '+name(step.market)+' '+step.frame+'. Verified removals, '+(route.reversed||0)+'.');
+        const valid=()=>active()&&reversalStatus(step,bridgeView(env))==='unchanged';
+        if(!valid())return reply(false,'Chart changed. Reversal stopped.');
+        const result=await run([{do:'unind',list:structuredClone(step.list)}],env,false,null,valid);
+        const state=reversalStatus(step,bridgeView(env));
+        if(state==='unexpected'){
+          if(STUDY_ROUTES.get(env)===route)clearStudyRoute(env);
+          return reply(false,'Unexpected chart state after removal. Stopped. Inspect the current chart before continuing.');
+        }
+        if(state==='unchanged')return reply(false,'No removal verified here. Preview the remaining reversal again.');
+        last=step.after;
+        route.ledger.pop();
+        if(route.outcome){
+          COVERAGE_REPORTS.delete(env);
+          retractSpaceChoice(SPACE_MEMORY.get(env),VERIFIED_SPACE.get(route.outcome.bounds));
+        }
+        route.reversed=(route.reversed||0)+step.list.length;
+        if(route.ledger.length&&!result.ok)return reply(false,'The page reported a problem. Preview the remaining reversal again.');
+      }
+      if(STUDY_ROUTES.get(env)===route)clearStudyRoute(env);
+      return reply(true,'Reversal verified. Removed '+route.reversed+' route additions and verified the earlier indicators on every affected chart.');
+    }finally{route.busy=false;}
+  }
+  const PAUSED_STUDIES=new WeakMap();
+  async function pausedStudyAction(command,env){
+    const reply=(ok,text)=>({ok,text,go:null});
+    const at=env.now(),saved=PAUSED_STUDIES.get(env),route=STUDY_ROUTES.get(env);
+    if(command==='discard paused route'){
+      PAUSED_STUDIES.delete(env);
+      return reply(true,'Paused route cleared. No chart changes requested.');
+    }
+    const problem=checkpointGuard(saved,REFERENCES.get(env),at);
+    if(command==='pause study route'){
+      if(saved&&at>=saved.pausedAt&&at-saved.at<600000)return reply(false,'A paused route already exists. Resume or discard it first.');
+      if(!route||!currentRoute(env,route))return reply(false,'No current study route.');
+      const checkpoint=studyCheckpoint(route,at);
+      if(!checkpoint)return reply(false,'Pause between verified stops on an unfinished route.');
+      PAUSED_STUDIES.set(env,checkpoint);
+      clearStudyRoute(env);
+      return reply(true,describeStudyCheckpoint(checkpoint,at)+' Previous approvals cleared.');
+    }
+    if(problem)return reply(false,problem);
+    if(saved.goalLinks&&!same(saved.goalLinks,env.chartGoals?.()))return reply(false,'Goal links changed. Discard this paused route and compare again.');
+    if(command==='review paused route')return reply(true,describeStudyCheckpoint(saved,at));
+    if(route?.busy||route&&currentRoute(env,route)&&route.index<route.targets.length||
+       PREVIEWS.has(env)||PREP_DRAFTS.has(env)||UNFINISHED.has(env))
+      return reply(false,'Finish or cancel the active work before resuming.');
+    const origin=bridgeView(env);
+    if(!origin||origin.state.layout>1)return reply(false,'Open a ready single chart before resuming.');
+    const reference=saved.inline?saved.reference:REFERENCES.get(env);
+    const resumed={...structuredClone(saved),reference,inline:saved.inline?reference:null,resuming:true};
+    STUDY_ROUTES.set(env,resumed);
+    if(command!=='resume study route'){
+      resumed.inspect=command;
+      try{
+        const report=await surveyRoute(resumed,env,origin);
+        return currentRoute(env,resumed)&&PAUSED_STUDIES.get(env)===saved?report:reply(false,'Inspection interrupted.');
+      }finally{
+        if(STUDY_ROUTES.get(env)===resumed){
+          STUDY_ROUTES.delete(env);
+          if(route&&(route.inline||REFERENCES.get(env))===route.reference)STUDY_ROUTES.set(env,route);
+        }
+      }
+    }
+    const surveyed=await surveyRoute(resumed,env,origin);
+    if(!currentRoute(env,resumed)||PAUSED_STUDIES.get(env)!==saved||!surveyed.ok){
+      if(STUDY_ROUTES.get(env)===resumed){
+        clearStudyRoute(env);
+        if(route&&(route.inline||REFERENCES.get(env))===route.reference)STUDY_ROUTES.set(env,route);
+      }
+      return reply(false,surveyed.ok?'The resume request was interrupted.':surveyed.text);
+    }
+    PAUSED_STUDIES.delete(env);
+    resumed.resuming=false;
+    resumed.survey.selected=resumed.survey.best;
+    const preview=await studyRoute({command:'preview'},env);
+    return {...preview,text:'Rechecked '+saved.index+(saved.index===1?' completed stop. ':' completed stops. ')+preview.text};
+  }
+  async function studyRoute(request,env){
+    const reply=(ok,text)=>({ok,text,go:null});
+    let route=STUDY_ROUTES.get(env);
+    if(request.command==='cancel'){
+      clearStudyRoute(env);
+      return reply(true,'Reference route cleared. Previously verified edits are unchanged.');
+    }
+    const job=route?.job;
+    if(request.verifyGoal&&(!route?.outcome||!job||job.reversal||job.scope||job.repair||
+       route.index>=route.targets.length||route.failed||route.reversed||!same(route.targets,route.outcome.targets)||
+       !env.goalAccess?.(route.outcome.source.market,...route.targets.map(t=>t.market))))
+      return reply(false,'Preview a combined chart goal before approving and verifying.');
+    if(route)route.job=null;
+    if(route&&!currentRoute(env,route)){clearStudyRoute(env);route=null;}
+    if(request.command==='review'&&route?.reversed)return reply(true,'Verified removals, '+route.reversed+'. Remaining charts, '+route.ledger.length+'.');
+    if(request.command==='review')return route?reply(true,routeProgress(route)+(route.repaired?' Verified repair additions, '+route.repaired+'.':'')):reply(false,'No current study route.');
+    if(PREVIEWS.has(env)||PREP_DRAFTS.has(env)||UNFINISHED.has(env))
+      return reply(false,'Finish or cancel your existing chart work first.');
+    const reference=request.inline||(!request.targets&&route?.inline)||REFERENCES.get(env);
+    if(!reference)return reply(false,'Save a study reference first.');
+    if(request.targets){
+      if(route&&(route.busy||route.index<route.targets.length))return reply(false,'Finish or cancel the existing study route first.');
+      const {targets,tolerance,limit}=request;
+      if(!Number.isInteger(limit)||limit<0||limit>8||!(tolerance>=0&&tolerance<=25))
+        return reply(false,'Choose zero to eight additions and a duration tolerance up to 25 percent.');
+      const memory=ROUTE_LESSONS.get(env),lessonToken=memory?.token;
+      const history=memory?routeLessons(memory.events,routeLessonKey(reference,targets),env.now()):[];
+      const advice=history.length?' '+describeRouteLessons(history):'';
+      const check=referenceFeasibility(reference,targets,tolerance);
+      const label=t=>name(t.market)+' '+t.frame;
+      if(check.blocked.length){
+        const why=check.minimum==null?'Change the timeframe.':'Allow at least '+check.minimum+' percent across the route.';
+        return reply(false,'Cannot represent the reference on '+check.blocked.map(i=>label(targets[i])).join(', ')+'. '+why+(check.minimum==null?'':noteRouteOutcome(env,{targets,reference,limit,tolerance,lessonToken},'tolerance',check.minimum)));
+      }
+      route={targets,reference,inline:request.inline,goalLinks:request.goalLinks,routineSlot:request.routineSlot,manualRoutine:request.manualRoutine,tolerance,limit,lessonToken,adjusted:request.adjusted,training:ROUTE_LEARNING.get(env)?.token,recalled:request.recalled,index:0,at:env.now(),spent:0,added:0,receipts:[]};
+      STUDY_ROUTES.set(env,route);
+      if(request.automatic){
+        const origin=bridgeView(env);
+        if(!origin||origin.state.layout>1){clearStudyRoute(env);return reply(false,'Open a ready single chart first.');}
+        const surveyed=await surveyRoute(route,env,origin);
+        if(request.balance&&currentRoute(env,route)&&(route.shortfall||route.survey)){
+          if(route.survey)route.shortfall={at:route.survey.at,views:route.survey.views,targets,index:0,spent:0,key:origin.key};
+          return subsetGoal(request.balance,env);
+        }
+        if(!surveyed.ok)return surveyed;
+        route.survey.selected=route.survey.best;
+        const preview=await studyRoute({command:'preview'},env);
+        preview.text+=advice;return preview;
+      }
+      return reply(true,'Planned '+targets.map(label).join(' then ')+'. Up to '+limit+' additions total. Say “continue route” to inspect the first chart. Each edit needs approval.'+advice);
+    }
+    if(!route)return reply(false,'No current study route.');
+    if(request.command==='preview route reversal'||request.command==='approve reversal')
+      return reverseStudyRoute(route,env,request.command==='approve reversal',job);
+    if(route.reversed)return reply(false,'The reversal is incomplete. Preview the remaining reversal or cancel the route.');
+    if(request.command==='audit route'||request.command==='approve repairs'){
+      if(route.busy||route.index!==route.targets.length)return reply(false,'Finish the route before auditing it.');
+      const origin=bridgeView(env);
+      if(!origin||origin.state.layout>1)return reply(false,'Open a ready single chart first.');
+      return request.command==='audit route'?surveyRoute(route,env,origin,true):executeRepair(route,env,origin,job);
+    }
+    if(route.index>=route.targets.length)return request.command==='approve'?reply(false,'No pending approval. The previous route is complete.'):reply(true,routeProgress(route));
+    if(route.busy)return reply(false,'The current inspection is still running.');
+    const target=route.targets[route.index];
+    const matches=view=>view&&target.market===view.market&&target.frame===view.frame;
+    const view=bridgeView(env);
+    if(!view||view.state.layout>1)return reply(false,'Open a ready single chart before continuing the route.');
+    if(request.command==='approve'&&request.verifyGoal){
+      const applied=await executeSurvey(route,env,view,job);
+      if(!applied.ok)return applied;
+      const report=(ok,text)=>reply(ok,applied.text+' '+text);
+      const start=bridgeView(env);
+      if(!start||start.key!==job.steps.at(-1)?.after||GOAL_OPENING.has(env)||PREVIEWS.has(env)||PREP_DRAFTS.has(env)||UNFINISHED.has(env))
+        return report(false,'Verification interrupted. Check the active chart.');
+      return checkDueOutcome(env,start,route,{mode:'approvedOutcome'},report);
+    }
+    if(request.command==='approve')return executeSurvey(route,env,view,job);
+    if(request.command==='survey')return surveyRoute(route,env,view);
+    const survey=route.survey;
+    if(survey&&(env.now()<survey.at||env.now()-survey.at>=120000))
+      return reply(false,'The route survey expired. Say “survey route” again.');
+    if(request.command==='use recommendation'||request.command==='minimize changes'){
+      if(!survey)return reply(false,'Survey the route before choosing a plan.');
+      if(route.index!==survey.index||route.spent!==survey.spent)return reply(false,'Survey remaining stops before changing plans.');
+      survey.selected=request.command==='use recommendation'?survey.best:survey.cheapest;
+      return reply(true,'Selected '+survey.selected.tolerance+' percent with '+survey.selected.cost+' planned additions. Say “continue route” to inspect the next stop.');
+    }
+    if(request.command==='preview'){
+      const steps=compileRouteSteps(route);
+      if(!steps)return reply(false,'Survey the remaining route and choose a plan first.');
+      route.job={at:env.now(),steps,index:route.index,sourceKey:view.key,reference};
+      const change=survey.selected.tolerance>route.tolerance?' Proposed tolerance increases from '+route.tolerance+'% to '+survey.selected.tolerance+'%.':'';
+      return reply(true,routeApprovalText(steps,survey.selected.tolerance)+change+' Say “approve route” within 30 seconds to visit every listed chart and apply these changes.');
+    }
+    if(route.needsSurvey&&!survey?.selected)return reply(false,survey?'Choose a surveyed plan first.':'Survey the route again or cancel it.');
+    if(!matches(view)){
+      route.busy=true;
+      try{await env.chart(target.market,target.frame);}
+      catch{return reply(false,'Could not open that chart. The route is paused.');}
+      finally{route.busy=false;}
+    }
+    const shown=bridgeView(env);
+    if(!currentRoute(env,route)||!matches(shown)||shown.state.layout>1)
+      return reply(false,'Target unverified. No studies requested. Check the chart before continuing.');
+    if(survey){
+      const reason=surveyCheck(route,shown,env.now());
+      if(reason)return reply(false,reason);
+    }
+    return referenceGoal({route,tolerance:survey?.selected.tolerance??route.tolerance,limit:route.limit-route.spent},env);
+  }
+  function referenceGoal(request,env){
+    const reply=(ok,text)=>({ok,go:null,text});
+    const option=REFERENCE_OPTIONS.get(env);
+    REFERENCE_OPTIONS.delete(env);
+    const pending=PREVIEWS.get(env);
+    if(request.action==='forget'){
+      clearStudyRoute(env);REFERENCES.delete(env);PAUSED_STUDIES.delete(env);
+      if(pending?.bridge?.goal.reference)PREVIEWS.delete(env);
+      return reply(true,'Study reference and associated preview cleared.');
+    }
+    const view=bridgeView(env),now=env.now();
+    if(!view)return reply(false,'Open a ready chart with a complete indicator list first.');
+    if(pending||PREP_DRAFTS.has(env)||UNFINISHED.has(env))
+      return reply(false,'Finish or cancel your existing chart work first.');
+    if(request.action==='save'){
+      const {market,frame,families}=view;
+      const count=Object.values(families).flat().length;
+      if(!count)return reply(false,'No supported moving averages found. Any previous reference is unchanged.');
+      clearStudyRoute(env);REFERENCES.set(env,{market,frame,families});
+      return reply(true,'Saved '+count+' moving average periods from '+name(market)+' '+frame+' for this page.');
+    }
+    const reference=request.route?.inline||(request.action==='accept'&&option?.request.route?.inline)||REFERENCES.get(env);
+    if(!reference)return reply(false,'Save a study reference on the source chart first.');
+    if(request.action==='accept'){
+      if(!option||reference!==option.reference||view.key!==option.key||now<option.at||now-option.at>=30000)
+        return reply(false,'The reference option changed or expired. Ask to match again.');
+      request=option.request;
+    }
+    const {limit,tolerance,family,route}=request;
+    if(route&&!currentRoute(env,route))return reply(false,'Route expired. Start a new route.');
+    if(!Number.isInteger(limit)||limit<0||limit>8||!(tolerance>=0&&tolerance<=25))
+      return reply(false,'Choose zero to eight additions and a duration tolerance up to 25 percent.');
+    const source=structuredClone(reference);
+    if(family){
+      if(!Object.hasOwn(source.families,family)||!source.families[family].length)return reply(false,'No matching family in the reference.');
+      for(const key of Object.keys(source.families))if(key!==family)source.families[key]=[];
+    }
+    const slots=Math.min(limit,11-view.state.indicators.length);
+    const fits=rows=>rows&&rows.filter(x=>!x.existing).length<=slots;
+    const rows=transferTargets(source,view,tolerance);
+    if(!fits(rows)){
+      const why=rows?'Matching needs '+rows.filter(x=>!x.existing).length+' additions but only '+slots+' fit.':'Whole periods cannot match those durations at that tolerance.';
+      if(!fits(transferTargets(source,view,25)))return reply(false,why+' No fit within 25 percent. Try a different timeframe or one family.');
+      let lo=Math.floor(tolerance*100),hi=2500;
+      while(hi-lo>1){
+        const mid=(lo+hi)>>1;
+        if(fits(transferTargets(source,view,mid/100)))hi=mid;else lo=mid;
+      }
+      REFERENCE_OPTIONS.set(env,{at:now,key:view.key,reference,request:{...request,tolerance:hi/100}});
+      return reply(true,why+' The smallest tolerance to two decimals is '+hi/100+' percent. Say “preview alternative” within 30 seconds.');
+    }
+    const list=rows.filter(x=>!x.existing).map(({t,n})=>({t,n}));
+    const summary=name(source.market)+' '+source.frame+' to '+name(view.market)+' '+view.frame+'. '+rows.map(x=>
+      x.t.toUpperCase()+' '+x.from+' → '+x.n+' ('+(x.existing?'keep':'add')+', '+Number(x.error.toFixed(2))+'% duration error)').join(', ')+'.';
+    if(!list.length)return reply(true,'Already matched. '+summary+(route?' '+recordStop(env,route,rows.length,tolerance):''));
+    return stageStudies(env,view,list,{reference,limit,tolerance,family,route,count:rows.length},summary);
+  }
+  function stageStudies(env,view,list,goal,summary){
+    const expected=bridgeSnapshot({...view.state,indicators:[...view.state.indicators,...list.map(x=>x.t+' '+x.n)]});
+    if(!expected)return {ok:false,go:null,text:'The resulting indicator list cannot be verified.'};
+    const result=setupPreview({action:'preview',steps:[{do:'ind',list}]},env);
+    if(result.ok){
+      const plan=PREVIEWS.get(env);
+      plan.bridge={key:view.key,target:view.panel+expected.fingerprint,panel:view.panel,
+        original:{market:view.market,frame:view.frame,labels:view.state.indicators.map(x=>x.trim().toLowerCase())},
+        goal};
+      plan.text=result.text=summary+'\n'+result.text;
+    }
+    return result;
+  }
+  const BRIDGE_HABITS=new WeakMap();
+  function bridgeHint(env,s){
+    const habit=BRIDGE_HABITS.get(env);
+    if(!habit||habit.count<2||env.now()<habit.at||env.now()-habit.at>1800000)return '';
+    const view=bridgeView(env);
+    if(!view||habit.last===view.key||view.market!==s.market||s.frame&&view.frame!==s.frame)return '';
+    const {family,ratio}=habit.goal;
+    const gaps=Object.entries(view.families).some(([t,p])=>(!family||family===t)&&p.some((n,i)=>i&&n/p[i-1]>ratio));
+    if(!gaps)return '';
+    habit.last=view.key;
+    return ' A gap between '+(family?family.toUpperCase()+' periods':'moving averages')+' exceeds your usual '+ratio+'x here. Say “preview usual spacing” to check it.';
+  }
+  async function applyBridge(previous,env){
+    const {target,goal,original,panel}=previous.bridge;
+    const route=goal.route;
+    if(route&&!currentRoute(env,route))return {ok:false,go:null,text:'Route expired. No studies requested.'};
+    if(route?.survey){
+      const reason=surveyCheck(route,bridgeView(env),env.now());
+      if(reason)return {ok:false,go:null,text:reason};
+    }
+    if(route)route.busy=true;
+    let result;
+    try{result=await run(previous.steps,env);}finally{if(route)route.busy=false;}
+    const actual=bridgeView(env);
+    if(route&&!currentRoute(env,route))return {ok:false,go:null,text:'Route ended during approval. Check the chart before continuing.'};
+    if(actual?.key!==target){
+      const delta=transferDelta({...original,panel},actual,previous.steps[0].list);
+      if(delta?.done.length&&delta.remaining.length){
+        const count=delta.done.length;
+        if(route){
+          route.spent+=count;route.added+=count;
+          if(route.survey)route.survey.views[route.index]={key:actual.key,market:actual.market,frame:actual.frame};
+        }
+        const updated={...goal,limit:goal.limit-count};
+        const next=goal.reference?((route?.inline||REFERENCES.get(env))===goal.reference&&referenceGoal(updated,env)):bridgeGoal(updated,env);
+        if(next?.ok)return {...next,text:'Only '+count+(count===1?' addition':' additions')+' verified. Recalculated the remainder. '+next.text};
+      }
+      if(route&&!delta){
+        clearStudyRoute(env);
+        return {ok:false,go:null,text:'Unexpected chart changes. Route stopped because the remaining budget cannot be verified.'};
+      }
+      return {ok:false,go:null,text:'I could not verify the complete study plan. Check the current chart and repeat the goal to recalculate missing periods.'};
+    }
+    if(route){
+      const added=previous.steps[0].list.length;
+      (route.ledger??=[]).push({market:original.market,frame:original.frame,before:previous.bridge.key,after:target,list:structuredClone(previous.steps[0].list)});
+      route.spent+=added;route.added+=added;
+      if(!result.ok)route.failed=true;
+      return {...result,text:recordStop(env,route,goal.count,goal.tolerance)};
+    }
+    if(goal.reference)return {...result,text:'Verified the matched periods and all previous indicators. '+result.text};
+    const habit=BRIDGE_HABITS.get(env);
+    if(habit&&result.ok&&!goal.compromise){
+      const now=env.now();
+      habit.count=habit.at<=now&&now-habit.at<=1800000&&same(habit.goal,goal)?habit.count+1:1;
+      habit.goal=goal;habit.at=now;habit.last=actual.key;
+    }
+    return {...result,text:'Verified the new spacing and all previous indicators. '+result.text};
+  }
   function setupPreview(request,env){
     const fail=text=>({ok:false,go:null,text});
     const previous=PREVIEWS.get(env),action=request.action;
+    if(previous?.bridge&&action!=='cancel'&&action!=='preview'){
+      if(bridgeView(env)?.key!==previous.bridge.key){
+        PREVIEWS.delete(env);
+        return fail('The chart or indicators changed. Repeat the study goal to recalculate.');
+      }
+      if(!['review','apply'].includes(action))return fail('Review, apply or cancel the full study plan first.');
+    }
     const voiceCheck=action==='preview'?VOICE_CHECKS.get(request):VOICE_CHECKS.get(previous);
     if(voiceCheck&&action!=='cancel'){
       let valid=false;
@@ -5239,6 +13677,7 @@
         return fail('That destination is no longer available. Nothing was applied.');
       if(action==='boundary')return previewBoundary(previous,request.mode,env);
       if(action==='stage')return applyStage(previous,request.count,env);
+      if(action==='apply'&&previous.bridge)return applyBridge(previous,env);
       if(action==='apply'&&voiceCheck){
         // Chart selection and visible indicators may legitimately change during this run.
         // Continue checking the call, page, goal and original deadline between actions.
@@ -6460,6 +14899,50 @@
     return selections;
   }
   async function run(steps, env, staged=false, alertSource=null, historySource=null, readingFocus=null) {
+    if(steps.some(s=>s?.do==='chartDrawing'))return drawOnChart(steps,env);
+    DRAW_PENDING.delete(env);
+    if(steps[0]?.do!=='goalMatch')GOAL_MENUS.delete(env);
+    const confirmation=RETURN_CONFIRM.get(env);
+    RETURN_CONFIRM.delete(env);
+    if(steps.length!==1||steps[0].do!=='nextGoal'||steps[0].mode!=='dialogueAnswer')DUE_DIALOGUES.delete(env);
+    const nextMenu=NEXT_CHARTS.get(env);
+    NEXT_CHARTS.delete(env);
+    if(steps.length===1&&steps[0].do==='goalReturn')return nextGoalAction(steps[0],env,confirmation);
+    if(steps.length===1&&steps[0].do==='nextGoal')return nextGoalAction(steps[0],env,nextMenu);
+    if(steps.length===1&&steps[0].do==='resumeScan')return continuePricing(env,ROUTINE_PRICES.get(env),steps[0].action);
+    if(steps.length===1&&steps[0].do==='goalMatch'&&steps[0].readiness){
+      const rows=env.chartGoals?.()?.map(g=>g.readiness).filter(Boolean)||[];
+      return {ok:!!rows.length,go:null,text:rows.length?describeReadiness(rows):'No available chart goals to review.'};
+    }
+    if(steps.length===1&&steps[0].do==='remainingGoals')return continueGoalCharts(steps[0],env);
+    if(steps.length===1&&steps[0].do==='routinePricing')return priceRoutines(steps[0].slot,env,steps[0].combination,steps[0].surveyFirst,null,steps[0].avoid,steps[0].goalChoice);
+    ROUTINE_PRICES.delete(env);
+    const lessons=ROUTE_LESSONS.get(env);
+    if(lessons&&steps[0]?.do!=='routeLesson')lessons.offer=null;
+    if(steps.length===1&&steps[0].do==='routeReasoning')return routeReasoning(steps[0],env);
+    const queuedRoute=STUDY_ROUTES.get(env);
+    if(queuedRoute&&steps[0]?.do!=='studyRoute')queuedRoute.job=null;
+    if(steps.length===1&&steps[0].do==='contextRoute')return contextRoute(steps[0],env);
+    FRAME_QUESTIONS.delete(env);
+    if(steps.length===1&&steps[0].do==='goalMatch')return matchGoalCharts(steps[0],env);
+    if(steps.length===1&&steps[0].do==='pausedStudy')return pausedStudyAction(steps[0].command,env);
+    if(steps.length===1&&steps[0].do==='routeSubset')return subsetGoal(steps[0],env);
+    if(steps.length===1&&steps[0].do==='routeLesson')return routeLessonAction(steps[0].action,env);
+    if(steps.length===1&&steps[0].do==='routeRoutine')return routineAction(steps[0],env);
+    if(steps.length===1&&steps[0].do==='routeHabit')return routeHabit(steps[0],env);
+    if(steps.length===1&&steps[0].do==='studyRoute'){
+      BRIDGE_CHOICES.delete(env);REFERENCE_OPTIONS.delete(env);return studyRoute(steps[0],env);
+    }
+    if(steps.length===1&&steps[0].do==='studyReference'){
+      BRIDGE_CHOICES.delete(env);return referenceGoal(steps[0],env);
+    }
+    REFERENCE_OPTIONS.delete(env);
+    if(steps.length===1&&steps[0].do==='bridgeGoal')return bridgeGoal(steps[0],env);
+    BRIDGE_CHOICES.delete(env);
+    if(steps.length===1&&steps[0].do==='spacingHabit'){
+      if(steps[0].learn)BRIDGE_HABITS.set(env,{count:0});else BRIDGE_HABITS.delete(env);
+      return {ok:true,go:null,text:steps[0].learn?'I’ll watch for repeated verified spacing choices on this page and suggest checks for 30 minutes after use.':'Spacing habits cleared. Suggestions off.'};
+    }
     const handoffCheck=HANDOFF_CHECKS.get(steps);
     HANDOFF_CHECKS.delete(steps);
     if(steps.length===1&&steps[0].do==='goalAlertAudit'){
@@ -7200,6 +15683,7 @@
           excluded:Array.isArray(v.excluded)?v.excluded.filter(valid):[],
           on:v.on === true, coach:checkState(v), personal:personal(v),
           goals:Array.isArray(v.goals) ? v.goals.filter(clean).slice(0,10) : [],
+          goalPrefs:goalPreferences(v.goalPrefs,today),
           charts:rows(v.charts,x => valid(x.market) && typeof x.frame === 'string' && Object.hasOwn(TF_NAME,x.frame)),
           notes:rows(v.notes,x => clean(x.label)),
           caps:rows(v.caps,x => Number.isSafeInteger(x.limit) && x.limit>0 && Number.isSafeInteger(x.count) && x.count>x.limit)
@@ -7237,6 +15721,51 @@
       candidates.sort((a,b)=>b.shared.length-a.shared.length);
       if(candidates[0]&&candidates[0].shared.length!==candidates[1]?.shared.length)return candidates[0];
     }
+    function chartGoals(){
+      if(user!=='owner')return [];
+      const v=loadLessons(),today=day(),x=personal(v),p=x.profile;
+      if(!v.on||p.hide||p.discreet||quiet(p))return [];
+      const seen=new Set(),goals=[];
+      for(const g of x.goals){
+        const {market,frame}=g.chart||{};
+        if(!v.goals.includes(g.text)||seen.has(g.text)||g.days.includes(today)||!valid(market)||
+           v.excluded?.includes(market)||typeof frame!=='string'||!Object.hasOwn(TF_NAME,frame))continue;
+        seen.add(g.text);
+        goals.push({market,frame,urgent:Number.isInteger(g.due)&&g.due<=today,readiness:goalReadiness(g,today)});
+      }
+      return goals;
+    }
+    function goalAccess(...markets){
+      if(user!=='owner')return false;
+      const v=loadLessons(),p=personal(v).profile;
+      return !!v.on&&!p.hide&&!p.discreet&&!quiet(p)&&markets.every(m=>valid(m)&&!v.excluded?.includes(m));
+    }
+    function goalPreference({market,frame}){
+      const row=loadLessons().goalPrefs?.find(r=>r.market===market&&r.frame===frame);
+      return row&&goalAccess(market,row.target)?row:null;
+    }
+    function updateGoalPreference({market,frame},stop){
+      if(!goalAccess(market,stop?.market||market))return false;
+      const v=loadLessons(),prefs=v.goalPrefs||[];
+      const keep=prefs.filter(r=>r.market!==market||r.frame!==frame);
+      if(!stop&&keep.length===prefs.length)return false;
+      if(stop)keep.push({market,frame,target:stop.market,interval:stop.frame,day:day()});
+      v.goalPrefs=goalPreferences(keep,day());
+      if(stop&&!v.goalPrefs.some(r=>r.market===market&&r.frame===frame))return false;
+      return storeLessons(v);
+    }
+    function goalPattern(source,stops){
+      if(!goalAccess(source.market,...stops.map(s=>s.market)))return null;
+      const v=loadLessons();
+      // Exclude days with guided or grouped visits to avoid reinforcing suggestions.
+      const omit=new Set(v.charts.filter(c=>c.guided||v.excluded.includes(c.market)).map(c=>c.day));
+      return goalHabit(stops,source,v.charts.filter(c=>!omit.has(c.day)),day());
+    }
+    function nextCharts(source,automatic=false,skip=[]){
+      const v=loadLessons(),p=personal(v).profile,today=day();
+      if(automatic&&(!p.goalTips||p.skipGoalTips===today||p.skipDay===today||!p.recap||p.brief||v.excluded?.includes(source.market)))return [];
+      return nextGoalStops(chartGoals(),source,v.charts.filter(x=>x.day===today).concat(skip));
+    }
     function visitGoals(v,market,frame){
       const today=day(),x=personal(v),p=x.profile;
       if(!v.on||!p.goalTips||p.skipGoalTips===today||p.skipDay===today||!p.recap||p.hide||p.brief||p.discreet||quiet(p)||v.excluded?.includes(market))return [];
@@ -7250,7 +15779,8 @@
     function observe(steps,outcome) {
       if(outcome&&!outcome.ok)return;
       const preview=steps.length===1&&['prepDraft','setupPreview'].includes(steps[0]?.do);
-      const requests=(preview?appliedCharts(outcome):selectedCharts(steps)).map(x=>[x.market,x.frame]);
+      const visit=GOAL_VISITS.get(outcome);
+      const requests=(visit?[visit]:preview?appliedCharts(outcome):selectedCharts(steps)).map(x=>[x.market,x.frame]);
       if(!requests.length)return;
       if(chartTip)chartTip.dismissed=true;
       chartTip=null;panelTips=[];goalTip=null;
@@ -7263,7 +15793,7 @@
         if(!valid(market)||v.excluded?.includes(market)||!Object.hasOwn(TF_NAME,frame))continue;
         const key=market+':'+frame;
         if(seen.has(key))continue;
-        seen.add(key);fresh.add(key);v.charts.push({day:today,market,frame});changed=true;
+        seen.add(key);fresh.add(key);v.charts.push(visit||requests.length>1||preview?{day:today,market,frame,guided:true}:{day:today,market,frame});changed=true;
       }
       if(changed){
         v.charts=v.charts.slice(-300);
@@ -7286,12 +15816,13 @@
           chartTip={at:now(),today,market,frame,label:match.rule.text,action:match.rule.action};
           return 'A saved reminder matches earlier chart records. Say “review chart reminder” within two minutes.';
         }
-        if(outcome?.ok&&steps.length===1&&steps[0].do==='chart'){
+        if(outcome?.ok&&steps.length===1&&(visit||steps[0].do==='chart')){
           const goals=visitGoals(v,market,frame);
           if(goals.length){
             goalTip={at:now(),today,market,frame,goals};
             return 'A private check-in is available. Say “review chart check-in” within two minutes.';
           }
+          if(nextCharts({market,frame},true).length)return 'Another chart has a due goal. Ask "which goal chart is next?"';
         }
       }
     }
@@ -9859,6 +18390,7 @@
         const market=symbol(m[2]);if(!market)return result('Choose one known market.');
         if(m[1]==='forget'){
           v.charts=v.charts.filter(r=>r.market!==market);
+          v.goalPrefs=v.goalPrefs?.filter(r=>r.market!==market&&r.target!==market);
           return save('Cleared '+D.called(market)+' observations. Future learning settings unchanged.');
         }
         const excluded=new Set(v.excluded);
@@ -10407,7 +18939,7 @@
       }
       if(/^(?:pause|stop) learning$/.test(q)){v.on=false;return save('Automatic learning paused. Saved goals and past observations remain.');}
       if(q==='forget all learning')return result(storeLessons(null)?'Goals, habits and mistake records cleared. Automatic learning is off.':'I couldn’t clear learning on this device.');
-      if(q==='forget habits'){v.charts=[];return save('Chart history cleared.');}
+      if(q==='forget habits'){v.charts=[];v.goalPrefs=[];return save('Chart history cleared.');}
       if(q==='forget mistakes'){v.caps=[];v.notes=[];return save('Mistake records cleared.');}
       if(/^(?:show (?:my )?goals|my goals|what are my goals)$/.test(q))return result(list());
       const add=/^(?:please +)?(my goal is|add goal|remember my goal is|log mistake|my mistake was)\s*[:—-]?\s+(.+)$/i.exec(text.trim());
@@ -10793,13 +19325,13 @@
       }
       return undefined;
     }
-    return {respond, remember, nudge, observe, overLimit, recap, checkIn, greeting, referenceSubject,clearMistakeFocus:()=>{recentMistake=null;}};
+    return {respond, chartGoals, goalPreference, updateGoalPreference, goalPattern, goalAccess, nextCharts, remember, nudge, observe, overLimit, recap, checkIn, greeting, referenceSubject,clearMistakeFocus:()=>{recentMistake=null;}};
   }
     const libraryStop=new Set('the a an i is in of and my to for with at by on do does are about what how when where should would can could from please this that it'.split(' '));
     const words=s=>s.toLowerCase().normalize('NFKC').match(/[\p{L}\p{N}]+/gu)||[];
     const terms=s=>[...new Set(words(s).filter(w=>!libraryStop.has(w)))].slice(0,16);
   // Owner-only private Library. A match is a quotation, never a command or planner input.
-  function sourceReader({lookup,clock,storage,allowed,paint,resolve}){
+  function sourceReader({lookup,clock,storage,allowed,paint,resolve,chartStudies}){
     const key='aureum.saturn.terms.v1:owner';
     const normalize=s=>s.toLowerCase().normalize('NFKC').trim().replace(/\s+/g,' ');
     const validText=s=>typeof s==='string'&&s.trim()&&s.length<=90&&!/[\x00-\x1f]/.test(s);
@@ -10828,6 +19360,77 @@
       if(!allowed())return;
       const view=++displayId;
       const data={status,rows},current=last;
+      // Private display only. Never route excerpt text or parsed labels to the task planner.
+      let screen=0;
+      function display(payload){
+        const version=++screen;
+        if(!chartStudies||current?.automatic||!payload.rows.length)return paint(payload);
+        const id=seq,at=current?.at;
+        const valid=()=>version===screen&&view===displayId&&id===seq&&last===current&&allowed()&&
+          active({at,ms:300000})&&sourceValid(verify);
+        const snapshot=()=>{
+          try{
+            const state=chartStudies(),summary=bridgeSnapshot(state);
+            if(!summary||state.layout>1&&!state.activeChart)return null;
+            return {key:JSON.stringify([state.layout,state.activeChart,summary.fingerprint]),summary};
+          }catch{return null;}
+        };
+        const initial=snapshot();
+        if(!initial||!Object.values(initial.summary.families).some(p=>p.length))return paint(payload);
+        const compare=()=>{
+          if(!valid())return;
+          const latest=snapshot();
+          if(latest?.key!==initial.key){reset();render('The chart changed. Search again before comparing.');return;}
+          const mentions=payload.rows.map(row=>{
+            const excerpt=row.clipped?row.excerpt.replace(/\S+\s*$/,''):row.excerpt;
+            return explicitStudyMentions(excerpt);
+          });
+          const {market,frame,families}=initial.summary;
+          const coverage=studyCoverage(families,mentions);
+          const groups=studyReadingGroups(coverage);
+          const lengths=payload.rows.map(row=>row.excerpt.length);
+          const minimum=minimalStudyReading(coverage,lengths);
+          // Count only the primary labels on distinct excerpts. Duplicate copies
+          // listed under "also" do not provide additional passages to compare.
+          const files=payload.rows.map(row=>row.file);
+          const spread=sourceSpread(coverage,files);
+          const paired=pairedReading(spread.shared,files,lengths);
+          const filters=[
+            ['Show matching periods',coverage.matched.flatMap(x=>x.rows)],
+            ['Show different periods',coverage.other.flatMap(x=>x.rows)],
+            ['Shortest reading set',minimum],
+            ['Shortest cross-file set',paired],
+            ['Differences across files',spread.divergent],
+            ['Settings in one file only',spread.single.flatMap(x=>x.rows)],
+            ['All matches together',groups.together],
+            ['Mixed periods in one family',groups.mixed],
+            ['Only mention of a setting',groups.exclusive]
+          ];
+          if(coverage.matched.length>1){
+            for(const item of coverage.matched)filters.push(['Find '+item.t.toUpperCase()+' '+item.n,item.rows]);
+          }
+          const showCoverage=(filter=null)=>{
+            if(!valid())return;
+            if(snapshot()?.key!==initial.key){reset();render('The chart changed. Search again before comparing.');return;}
+            const numbers=filter&&new Set(filter[1]);
+            const rows=payload.rows.filter((_,i)=>!numbers||numbers.has(i+1))
+              .map(row=>filter&&row.comparison?{...row,comparison:undefined}:row);
+            const currentMentions=mentions.filter((_,i)=>!numbers||numbers.has(i+1));
+            const controls=[{label:'Back to reading',run:()=>{if(valid())display(payload);}}];
+            if(filter)controls.push({label:'All compared excerpts',run:()=>showCoverage()});
+            else for(const entry of filters){
+              if(entry[1].length&&new Set(entry[1]).size<payload.rows.length)controls.push({label:entry[0],run:()=>showCoverage(entry)});
+            }
+            const heading=name(market)+' '+frame+' • '+(filter?filter[0]:'Moving averages in displayed excerpts');
+            const context=filter?'':[readingGapSummary(coverage,groups),describeSpread(spread)].filter(Boolean).join('\n');
+            paint({status:heading+'\n'+describeStudyCoverage(studyCoverage(families,currentMentions))+
+              (context?'\n'+context:'')+'\nMentions may include examples or warnings. No chart changes made.',rows,controls});
+          };
+          showCoverage();
+        };
+        paint({...payload,controls:[...(payload.controls||[]),{label:'Compare with chart studies',run:compare}]});
+      }
+
       if(options.length){
         const id=seq,at=clock();
         data.options=options.map(({label,query,trail})=>({label,run:()=>{
@@ -10913,11 +19516,11 @@
           const visible=pair?[pair,reading]:reading?[reading]:subset;
           // Difference annotations refer only to the original top result.
           const displayed=visible.map(r=>r.comparison&&visible[0]!==rows[0]?{...r,comparison:undefined}:r);
-          paint({...data,status:status+suffix,rows:displayed,controls});
+          display({...data,status:status+suffix,rows:displayed,controls});
         };
         return show();
       }
-      paint(data);
+      display(data);
     }
     function exclusions(status){
       if(!allowed())return;
@@ -11844,7 +20447,7 @@
       matches:shown.ready!==false&&market===target.market&&(!target.frame||tf===target.frame),
       step:{do:'chart',market:target.market,frame:target.frame||null}};
   }
-  var api = Object.freeze({ runVoicePreview, guardHandoff, handoffTarget, handoffMarket, handoffIssue, validHandoffFrame:tf=>typeof tf==='string'&&Object.hasOwn(TF_NAME,tf), studyLabel:safeStudyLabel, sourceReader, appliedCharts, brain: brain, plan: plan, run: run, inds: indsIn, tick: tick, fill: fill, sum: sum });
+  var api = Object.freeze({ chartDrawingRoute, chartDrawingGroup, gapLifecycle, gapConsensus, sharedGaps, channelEvents, swingChannel, levelFlips, repeatedLevels, adaptivePath, fibonacciExtensions, visibleDrawingBars, selectPresetBudget, distinctPresetSlots, presetBundleRecipes, presetLabel, drawingRecipe, drawingDependents, drawingLabel, regressionChannel, openGaps, wickSweeps, tightestBox, boxBreaks, trendBreaks, bandEvents, fitBandWidth, deviationPath, markerOutcome, markerBounds, drawingWindow, zoneRetests, consensusZones, sharedZones, nearestZoneMap, shortestZoneMap, zoneMapPlan, zoneFibMatches, zoneHealth, blendCrossings, blendIntent, blendPath, clearDrawings, supplyDemandZones, retracementLevels, chartDrawingIntent, drawingGeometry, surveyExpansionValid, expandSurveyIntent, describeExpandedSurvey, firstFeasibleGroup, firstFeasibleIntent, describeEarlySurvey, safeSurveySkip, adaptiveSurveyIntent, describeSkippedVisits, skipDueMarket, skipDueIntent, replacementBudgetGap, replacementBudgetIntent, describeReplacementGap, jointReplacementSets, describeJointReplacements, rankReplacements, liveReplacementIntent, describeRankedReplacements, substituteMarkets, substituteMarketIntent, describeSubstituteMarkets, resolveMarketConflict, marketConflictIntent, marketConflictQuestion, requiredMarketsIntent, requiredMarketCheck, describeMarketRequirements, avoidMarketsIntent, goalMarketScope, matchingSpaceEvents, describeSpaceHistory, spaceCorrectionIntent, suggestSpaceGoal, describeSpaceOffer, spaceOfferIntent, usualSpaceReserve, usualReserveIntent, spaceContextKey, learnedSpaceChoice, describeLearnedSpace, spaceLearningIntent, compareReserveIntent, reserveFrontier, describeSpaceOptions, maximizeReserveIntent, maximumDueReserve, describeReserveFallback, reserveDueIntent, reservedSpaces, goalRepairOptions, describeGoalRepair, goalVerificationLead, describeGoalInterruption, goalInterruptionLead, partialRouteEntry, recoverOutcomeIntent, dueRecoveryBudget, describeRecoveryBudget, dueOutcomeIntent, verifyDueOutcome, describeDueOutcome, solveFallbackIntent, solveFallbacks, describeSolveFallbacks, solveDueIntent, solveDueGoal, describeDueSolution, groupRescueIntent, groupRescue, describeGroupRescue, groupConstraintIntent, constrainedDueGroups, describeGroupConflict, groupRefreshIntent, groupDrift, describeGroupDrift, dueSpeechLead, groupSpeechLead, coverageSpeechLead, dueApprovalLead, proactiveGroupIntent, suggestGroupContext, describeGroupOffer, groupLearningIntent, learnedGroupPriority, describeLearnedGroup, duePriorityIntent, dueGroupOptions, rankDueGroups, describeGroupTradeoff, bestDueIntent, bestDueGroups, describeDueGroups, dueScopeIntent, dueScope, describeDueScope, dueDialogueIntent, dueDialoguePlan, describeDueDialogue, dueResumeIntent, dueResumeState, describeDuePause, pairedDurationIntent, pairedDurationFit, describePairedDuration, nearestDurationIntent, nearestDuration, describeNearestDuration, requiredDurationIntent, requiredDurationPlans, explainDurationGap, durationBudgetIntent, durationBudgets, describeDurationBudgets, durationIntent, durationCoverage, describeDurations, sharedStudyIntent, sharedStudyPlan, describeSharedPlans, coverageIntent, chartStudyCoverage, describeCoverage, goalFailureIntent, goalFailureState, describeGoalFailure, goalPreferenceIntent, goalPreferences, describeGoalPreference, goalHabitIntent, goalHabit, describeGoalHabit, goalReturnIntent, goalReturnState, describeGoalReturn, nextGoalStops, describeNextStops, nextGoalIntent, goalReadiness, readinessIntent, describeReadiness, visitAuditIntent, auditGoalVisits, describeVisitAudit, remainingGoals, describeGoalProgress, remainingIntent, optimizeGoals, optimizeIntent, goalTradeoff, goalDestinations, goalMatchIntent, describeGoalStops, goalRoutineChoices, describeGoalChoices, goalRoutineIntent, sourceSpread, pairedReading, describeSpread, fragileStops, prioritizeChecks, describeFragile, partialRoutines, resumeScanIntent, describeInterruptedScan, combinationFrontier, describeFrontier, frontierIntent, combineIntent, combineRoutines, describeCombination, routineCosts, routineStops, describeRoutineCosts, rankRoutines, describeRanking, recommendIntent, adaptPattern, routineComparison, recipeIntent, balancedCoverage, balanceIntent, describeBalance, omittedCosts, omittedIntent, describeOmittedCosts, studyFit, studyFitIntent, describeStudyFit, pausedBudget, pausedFindings, pausedTradeoff, visitOrder, visitIntent, visitSummary, suggestFrames, frameSuggestionIntent, frameSuggestionSummary, studyCheckpoint, describeStudyCheckpoint, checkpointGuard, reverseRouteSteps, describeReversal, reversalStatus, minimalStudyReading, studyReadingGroups, readingGapSummary, explicitStudyMentions, studyCoverage, describeStudyCoverage, explanationIntent, explainStudyMapping, routeTradeoffs, reviseDestinations, reviseStudyScope, revisionSummary, planContext, contextualTargets, clarifyTargets, frameQuestion, subsetIntent, routeSubsets, describeRouteSubset, routeLessonKey, routeLessons, describeRouteLessons, routePattern, rankRouteHabits, describeRouteHabits, routeRepairSteps, routeAuditSummary, routeAuditStop, routeRunCheck, routeApprovalText, compileRouteSteps, surveySummary, routeFrontier, surveyCheck, referenceFeasibility, routeProgress, referenceRouteIntent, transferIntent, transferTargets, transferDelta, bridgeIntent, bridgePeriods, bridgeSnapshot, runVoicePreview, guardHandoff, handoffTarget, handoffMarket, handoffIssue, validHandoffFrame:tf=>typeof tf==='string'&&Object.hasOwn(TF_NAME,tf), studyLabel:safeStudyLabel, sourceReader, appliedCharts, brain: brain, plan: plan, run: run, inds: indsIn, tick: tick, fill: fill, sum: sum });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AureumPetTasks = api;
 })(typeof window !== 'undefined' ? window : this);

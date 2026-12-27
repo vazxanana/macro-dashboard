@@ -8,7 +8,45 @@
 const FRAME=20;   // ms in one frame of assets/companion-ear.js
 
 // ---- when somebody speaks. push(loudness) -> 'start', 'end' or null; the room's own noise is learnt while nobody does ----
-function hearer(longPause=false){
+function playbackSummary(samples){
+ const totals=[],startup={device:[],studio:[]};
+ for(const sample of Array.isArray(samples)?samples:[]){
+  const {engine,ready,startup:delay}=sample||{};
+  if((engine!=='device'&&engine!=='studio')||!Number.isFinite(ready)||ready<0||
+    !Number.isFinite(delay)||delay<0||!Number.isFinite(ready+delay))continue;
+  totals.push(ready+delay);
+  startup[engine].push(delay);
+ }
+ if(!totals.length)return 'No player start timings recorded yet.';
+ const medianTime=values=>{
+  if(!values.length)return 'no samples';
+  values.sort((a,b)=>a-b);
+  const mid=Math.floor(values.length/2);
+  const ms=Math.round(values.length%2?values[mid]:values[mid-1]/2+values[mid]/2);
+  return ms+(ms===1?' millisecond':' milliseconds');
+ };
+ return 'Median time from speech end to player start, '+medianTime(totals)+
+  '. Median startup after the reply was ready, device, '+medianTime(startup.device)+
+  ', studio, '+medianTime(startup.studio)+'. Player start does not confirm audible sound.';
+}
+function adaptivePause(gaps,voicedMs){
+ const short=voicedMs<=1200,recent=[];
+ if(Array.isArray(gaps)){
+  for(let i=gaps.length-1;i>=0&&recent.length<12;i--){
+   const gap=gaps[i];
+   if(Number.isFinite(gap)&&gap>=60&&gap<=1000)recent.push(gap);
+  }
+ }
+ if(recent.length<3)return short?460:600;
+ // The 80th percentile leaves room for natural breaks without letting one
+ // unusually long pause dictate the end of every following request.
+ recent.sort((a,b)=>a-b);
+ const typical=recent[Math.ceil(recent.length*0.8)-1];
+ return short?Math.min(800,Math.max(280,Math.ceil(typical+160))):
+  Math.min(900,Math.max(420,Math.ceil(typical+240)));
+}
+function hearer(longPause=false,history=[]){
+ let gaps=[],short=460,long=600;
  let floor=.004,run=0,on=false,quiet=0,voiced=0,echo=0;
  return {
   // over = the pet is speaking: only a clear, lasting voice above what the microphone picks up of the pet itself counts
@@ -16,14 +54,18 @@ function hearer(longPause=false){
    const line=over?Math.max(.03,floor*4,echo*1.8):Math.max(.011,floor*3);
    if(!on){
     if(rms>line)run++;else{run=Math.max(0,run-2);if(over)echo=Math.max(echo*.995,rms);else floor+=(Math.min(rms,.05)-floor)*(rms<floor?.2:.02);}
-    if(run>=(over?13:5)){on=true;voiced=run;run=0;quiet=0;return 'start';}
+    if(run>=(over?13:5)){if(longPause==='adaptive'){short=adaptivePause(history,0);long=adaptivePause(history,1201);gaps=[];}
+     on=true;voiced=run;run=0;quiet=0;return 'start';}
     return null;
    }
-   if(rms>Math.max(.009,floor*2.2)){voiced++;quiet=0;}else quiet++;
-   if(quiet*FRAME>=(longPause==="quick"?(voiced*FRAME<=1200?300:480):longPause?1000:voiced*FRAME<=1200?460:600)){on=false;run=0;return 'end';}
+   if(rms>Math.max(.009,floor*2.2)){
+    if(longPause==='adaptive'&&quiet>=3){gaps.push(quiet*FRAME);if(gaps.length>12)gaps.shift();}
+    voiced++;quiet=0;
+   }else quiet++;
+   if(quiet*FRAME>=(longPause==='adaptive'?(voiced*FRAME<=1200?short:long):longPause==="quick"?(voiced*FRAME<=1200?300:480):longPause?1000:voiced*FRAME<=1200?460:600)){on=false;run=0;return 'end';}
    return null;
   },
-  voiced:()=>voiced*FRAME,tail:()=>quiet,speaking:()=>on,floor:()=>floor,
+  gaps:()=>gaps.slice(),voiced:()=>voiced*FRAME,tail:()=>quiet,speaking:()=>on,floor:()=>floor,
   newVoice(){echo=0;},rest(){on=false;run=0;quiet=0;}
  };
 }
@@ -39,8 +81,108 @@ function wav(frames){
 
 // ---- what is written -> what is said: numbers, signs and short forms as a person reads them out ----
 const PAIR={EUR:'euro',GBP:'pound',AUD:'aussie',NZD:'kiwi',USD:'dollar',JPY:'yen',CAD:'loonie',CHF:'swiss franc'};
+function startupExplanation(policy,enabled,localOnly){
+ const time=ms=>Math.round(ms)+(Math.round(ms)===1?' millisecond':' milliseconds');
+ const lines=[enabled?'Adaptive startup is on for this call only.':'Adaptive startup is off for this call.'];
+ if(localOnly)lines.push('Local voice takes priority for every sentence, including the first.');
+ else if(enabled&&policy.mode==='device')lines.push('The first sentence of each reply starts with the device voice.');
+ else if(enabled&&policy.mode==='shorter')lines.push('The first sentence waits up to '+time(policy.wait)+' for studio playback before trying the device voice.');
+ else lines.push('The first sentence follows your usual playback settings.');
+ const medians=[];
+ for(const engine of ['studio','device']){
+  const ms=policy[engine];
+  if(Number.isFinite(ms)&&ms>=0)medians.push(engine+' '+time(ms));
+ }
+ lines.push(medians.length?'Median startup, '+medians.join(', ')+'.':'No startup medians available yet.');
+ return lines.join(' ');
+}
+function playbackAdvice(samples,deviceAvailable){
+ const groups={studio:[],device:[]};
+ for(const sample of Array.isArray(samples)?samples:[]){
+  if(sample?.engine!=='device'&&sample?.engine!=='studio')continue;
+  if(Number.isFinite(sample.startup)&&sample.startup>=0)groups[sample.engine].push(sample.startup);
+ }
+ const median=values=>{
+  values.sort((a,b)=>a-b);
+  const mid=Math.floor(values.length/2);
+  return values.length%2?values[mid]:(values[mid-1]+values[mid])/2;
+ };
+ const a=groups.studio.length,b=groups.device.length;
+ if(a<3)return 'I need at least three studio playback samples to assess startup time.';
+ const studio=median(groups.studio),device=b?median(groups.device):null;
+ const time=n=>Math.round(n)+(Math.round(n)===1?' millisecond':' milliseconds');
+ const summary='Median studio startup, '+time(studio)+'. '+(b>=3?'Median device startup, '+time(device)+'. ':'');
+ if(b>=3&&device-studio>=150)return summary+'Studio was faster. You can switch back to usual playback.';
+ if(!deviceAvailable)return summary+'Local voice is unavailable on this device.';
+ if(studio>=500&&(!b||studio-device>=150)){
+  return summary+(b>=3?'Device playback was faster. ':'Local speed is still unconfirmed. ')+'You can say “use fast local voice”.';
+ }
+ if(b<3)return summary+'I need more device samples for a reliable comparison.';
+ return summary+'No strong reason to change playback.';
+}
+function talkTimingSummary(samples){
+ const valid=Array.isArray(samples)?samples.filter(s=>[s?.pause,s?.transcription,s?.reply].every(n=>Number.isFinite(n)&&n>=0)&&Number.isFinite(s.pause+s.transcription+s.reply)):[];
+ if(!valid.length)return '';
+ const median=measure=>{
+  const sorted=valid.map(measure).sort((a,b)=>a-b);
+  const middle=Math.floor(sorted.length/2);
+  return sorted.length%2?sorted[middle]:sorted[middle-1]/2+sorted[middle]/2;
+ };
+ const time=ms=>Math.round(ms)+(Math.round(ms)===1?' millisecond':' milliseconds');
+ const stages=[['pause detection',median(s=>s.pause)],['transcription',median(s=>s.transcription)],['reply preparation',median(s=>s.reply)]];
+ const peak=Math.max(...stages.map(([,ms])=>ms));
+ const slow=stages.filter(([,ms])=>ms===peak).map(([label])=>label);
+ const total=median(s=>s.pause+s.transcription+s.reply);
+ return 'Median time until the reply was ready, '+time(total)+'. Audio playback is excluded. '+
+  'Stage medians, '+stages.map(([label,ms])=>label+' '+time(ms)).join(', ')+'. '+
+  (slow.length===3?'All stages tied.':'Slowest '+(slow.length===1?'stage, ':'stages, ')+slow.join(' and ')+'.');
+}
+function routeLead(text){
+ if(typeof text!=='string'||text.length>5000)return null;
+ const header=/(?:^|\s)Route preview at ((?:0|[1-9]\d?)(?:\.\d+)?)% tolerance\. ([0-8]) (additions?) total\.(?=\s|$)/.exec(text);
+ if(!header||header[1].length>20||Number(header[1])>25||(header[2]==='1')!==(header[3]==='addition'))return null;
+ const command=/(?:^|\s)Say “approve route” within 30 seconds(?=[.!?]|\s|$)/.exec(text);
+ if(!command||command.index<header.index+header[0].length)return null;
+ const other=text.slice(0,header.index)+' '+text.slice(header.index+header[0].length,command.index)+' '+text.slice(command.index+command[0].length);
+ if(/\b(?:route preview|approve route|within|deadline|expires?|expired|seconds?|minutes?)\b|\d\s*(?:s|secs?|mins?)\b/i.test(other))return null;
+ return 'Review '+header[2]+' '+header[3]+' at '+header[1]+' percent tolerance on screen within 30 seconds.';
+}
 function spoken(value){
  const t=String(value||'').slice(0,5000).replace(/```[\s\S]*?(?:```|$)/g,' The code is on the screen. ').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/https?:\/\/\S+/gi,'the link on the screen')
+  .replace(/Say .preview the closest map. within/g,'Use the preview command on screen within')
+  .replace(/Say .restore my chart view. to/g,'Use the command on screen to')
+  .replace(/Say .show all my drawings. (to|before)/g,'Use the command on screen $1')
+  .replace(/Say .restore removed drawing. within/g,'Use the restore command on screen within')
+  .replace(/Say .mark that setup. for/g,'Use the command on screen for')
+  .replace(/Say .retry drawing group.(?: or .preview remaining drawings. for [1-5] available)? within/g,'Use the recovery options on screen within')
+  .replace(/Say .approve drawing. within/g,'Use the approval command on screen within')
+  .replace(/Say .undo Saturn drawing. to/g,'Use the undo command on screen to')
+  .replace(/Say .keep the (goal|duration) minimum. for/g,'Prioritize $1 coverage for')
+  .replace(/Say .preview suggested chart goal. within 30 seconds or .skip suggested chart goal./g,'Use the commands on screen within 30 seconds to review or dismiss this idea')
+  .replace(/Say .Compare suggested group. within/g,'Use the suggestion on screen within')
+  .replace(/Say .prioritize top 3 charts. or .include charts 1 and 2./g,'Rank by goal count or choose by number')
+  .replace(/, for example .up to 3 additions./g,', using the example on screen')
+  .replace(/Say .resume due comparison. or .return from due comparison. within/g,'Continue or go back using the commands on screen within')
+  .replace('Due comparison interrupted.','Survey interrupted.')
+  .replace('Say "preview due group" and its number','Choose a group by number')
+  .replace('Say "preview closest duration within" and your maximum percentage','Set your maximum percentage')
+  .replace('Say "preview duration budget" and the addition limit','Pick a limit using the command on screen')
+  .replace('Say "choose shared plan" and its number.','Select a plan by number.')
+  .replace('Say "open the biggest study gap" or "open study gap" with a number.','Use the commands on screen.')
+  .replace(/Say “retry goal visit” or “show alternative goal charts”/g,'You can try again or ask for other options')
+  .replace(/Say “check failed goal visit”/g,'You can recheck the destination')
+  .replace(/Say “confirm goal return”/g,'Confirm your return using the command on screen')
+  .replace(/Say “return from goal chart” to go back/g,'You can go back using the command on screen')
+  .replace(/Say “open my usual goal chart” to open it/g,'Use the command on screen to open it')
+  .replace(/Say “forget goal preference here” to clear it/g,'Use the command on screen to clear it')
+  .replace(/Say “approve (?:route|repairs|reversal)” within 30 seconds/g,'Use the approval command on screen within 30 seconds')
+  .replace(/You can ask me to fit as many charts as possible\./g,'I can look for a smaller plan.')
+  .replace(/Say “preview option” and its number\./g,'Choose an option by number using the command on screen.')
+  .replace(/Say “preview learned route” followed by the number\./g,'Choose a route number using the command on screen.')
+  .replace(/Say “use that scenario” to replace it/g,'You can select the alternative')
+  .replace(/Say “use suggested intervals” to survey the charts\./g,'Confirm these choices to survey the charts.')
+  .replace(/Say “preview usual spacing” to check it\./g,"I can check it if you like.")
+  .replace(/Say “apply chart setup” within two minutes or “cancel chart setup”\./g,'You have two minutes to approve or cancel using the commands on screen.')
   .split('\n').map(l=>l.replace(/^\s*(?:[•*-]|\d+[.)])\s+/,'').trim()).filter(Boolean).map(l=>/[.!?:,;…]$/.test(l)?l.replace(/:$/,'.'):l+'.').join(' ')
   .replace(/[“”"*_#`]/g,'').replace(/\s*[·|]\s*/g,', ')
   .replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g,(date,y,m,d)=>{
@@ -71,6 +213,21 @@ function spoken(value){
   .replace(/(\d)\s*%/g,'$1 percent').replace(/\b(?:up|down) 0 percent\b/g,'unchanged').replace(/(\d)R\b/g,'$1 R').replace(/\s*\(([^)]*)\)/g,', $1').replace(/\s*[–—]\s*/g,', ').replace(/→/g,' to ').replace(/\s+([,.!?])/g,'$1').replace(/,\s*,/g,',').replace(/([,;])\./g,'.').replace(/\s+/g,' ').trim();
  return (t.match(/.+?(?:[.!?…]+(?=\s|$)|$)/g)||[]).map(x=>x.trim()).filter(x=>/[a-z0-9]/i.test(x));
 }
+function completionLead(text){
+ if(typeof text!=='string'||text.length>3000)return null;
+ const report=/^Verified ([2-4]) of \1 stops\. (.*?)Additions used, ([0-8]) of ([0-8])\. Remaining, ([0-8])\. Route complete( for the selection)?\.(.*)$/.exec(text.trim());
+ if(!report||Number(report[3])+Number(report[5])!==Number(report[4]))return null;
+ const [,count,details,used,,,selected,tail]=report;
+ if(details){
+  const receipts=details.match(/[^.,]+ (?:1m|5m|15m|30m|1h|4h|1d|1w), \d+ added and \d+ kept\. /g);
+  if(receipts?.length!==Number(count)||receipts.join('')!==details||/\b(?:failed|error|partial|unverified|problem)\b/i.test(details))return null;
+ }
+ if(tail&&!(selected?
+  /^ Charts and studies deferred\.(?: Say “restore full coverage” with a new addition limit\.)?$/:
+  /^ Deferred studies, (?:EMA|SMA|WMA|HMA) \d+(?:, (?:EMA|SMA|WMA|HMA) \d+)*\.(?: Say “resume deferred studies” with a new addition limit\.)?$/).test(tail))return null;
+ const caveat=selected?', with charts and studies deferred':tail?', with studies deferred':'';
+ return 'Verified all '+count+' stops using '+used+' addition'+(used==='1'?'':'s')+caveat+'.';
+}
 // the first breath of an answer, and what is left for "go on"
 function breath(list,max=300){
  let n=0,i=0;while(i<list.length&&i<4&&(i===0||n+list[i].length<=max)){n+=list[i].length;i++;}
@@ -79,21 +236,113 @@ function breath(list,max=300){
 
 // ---- did the microphone only hear the pet itself? most of its words are the ones just said ----
 const words=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z0-9]+/g)||[];
+function interruptionLead(text){
+ if(typeof text!=='string'||text.length>360)return null;
+ const parts=text.split('. ');
+ const count=/^Verified (0|[1-9]\d?) of ([1-9]\d?) charts$/.exec(parts.shift());
+ if(!count||Number(count[1])>=Number(count[2])||Number(count[2])>16)return null;
+ if(!/^Could not verify [A-Z][A-Za-z0-9&/ ]{1,24} (?:1m|5m|15m|30m|1h|4h|1d|1w)$/.test(parts.shift()))return null;
+ const skip=parts.pop();
+ const affected=/^(?:Routine [1-4] is|Routines [1-4](?:, [1-4]){0,2} and [1-4] are) affected$/.test(parts[0]);
+ if(affected)parts.shift();
+ const ready=/^(?:Routine [1-4] is|Routines [1-4](?:, [1-4]){0,2} and [1-4] are) fully checked$/.test(parts[0]);
+ if(ready)parts.shift();
+ const pending=/^Still to check, (?:Routine [1-4]|Routines [1-4](?:, [1-4]){0,2} and [1-4])$/.test(parts[0]);
+ if(pending)parts.shift();
+ const canSkip=affected&&(ready||pending);
+ if(parts.length||skip!==(canSkip?'You can retry this chart or skip the affected routines.':'You can retry this chart.'))return null;
+ return 'Verified '+count[1]+' of '+count[2]+(count[2]==='1'?' chart':' charts')+', with '+(canSkip?'retry or skip':'retry')+' available.';
+}
 function echo(heard,said){
  const h=words(heard),o=words(said);if(h.length<3)return false;const s=new Set(o),two=new Set(o.map((w,i)=>w+' '+o[i+1]));
  return h.filter(w=>s.has(w)).length/h.length>=.75&&h.slice(1).filter((w,i)=>two.has(h[i]+' '+w)).length/(h.length-1)>=.5;   // and in his order: a long answer holds most small words
 }
 // ---- the words that steer the talk itself ----
+function startupIntent(text){
+ if(typeof text!=='string')return null;
+ const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+ if(q==='adapt voice startup')return 'adaptStartup';
+ if(q==='stop adapting voice startup')return 'fixedStartup';
+ if(q==='explain voice startup')return 'explainStartup';
+ return null;
+}
+function topicAlternatives(lines,topic){
+ if(!Array.isArray(lines)||typeof topic!=='string'||!/^[a-z .,!?\t-]+$/i.test(topic))return [];
+ const candidates={
+  'resist ants':['resistance'],
+  'sup port':['support'],
+  'are ess eye':['RSI'],
+  'e em ay':['EMA'],
+  'moving average':['EMA','SMA']
+ };
+ const key=words(topic).join(' ');
+ if(!Object.hasOwn(candidates,key))return [];
+ return candidates[key].filter(term=>matchingSentences(lines,term).length>0).slice(0,3);
+}
+function matchingSentences(lines,topic){
+ if(!Array.isArray(lines)||typeof topic!=='string')return [];
+ const normalize=value=>(value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/\d+\.\d+|[a-z0-9]+/g)||[]).join(' ').replace(/\b(?:e m a|r s i|m a c d|v w a p)\b/g,abbr=>abbr.replace(/ /g,''));
+ const phrase=normalize(topic);
+ if(!phrase)return [];
+ const matches=[],needle=' '+phrase+' ';
+ for(let i=0;i<lines.length;i++){
+  if(typeof lines[i]!=='string')return [];
+  if((' '+normalize(lines[i])+' ').includes(needle))matches.push(i);
+ }
+ return matches;
+}
+function topicChoice(text,options){
+ if(typeof text!=='string'||text.length>100||!Array.isArray(options)||!options.length||options.length>3)return null;
+ const normalize=s=>s.trim().replace(/\s+/g,' ').toLowerCase();
+ for(const label of options)if(typeof label!=='string'||!label.trim()||label.length>100)return null;
+ const q=normalize(text).replace(/[.!?]$/,'');
+ if(q==='no'||q==='neither')return -1;
+ if(q==='yes')return options.length===1?0:null;
+ const ordinal=/^(?:the )?(first|second|third|1st|2nd|3rd)(?: one)?$/.exec(q);
+ const number=/^(?:number )?(one|two|three|[1-3])$/.exec(q);
+ if(ordinal||number){
+  const index=ordinal?['first','second','third','1st','2nd','3rd'].indexOf(ordinal[1])%3:
+   ['one','two','three','1','2','3'].indexOf(number[1])%3;
+  return index<options.length?index:null;
+ }
+ if(/^(?:the |number )?(?:\d+|fourth|four|fifth|five)(?: one)?$/.test(q)||!spokenTopic('what did you say about '+q))return null;
+ const labels=options.map(normalize),index=labels.indexOf(q);
+ return index>=0&&index===labels.lastIndexOf(q)?index:null;
+}
+function spokenTopic(text){
+ if(typeof text!=='string'||text.length>160)return null;
+ const q=text.trim().replace(/\s+/g,' ').replace(/[.!?]$/,'')
+  .replace(/^(?:(?:hey|well|so|okay|ok|saturn|sorry|please)[, ]+)+/i,'')
+  .replace(/(?:^|,? )(?:uh+|um+|er+m*|hmm+)(?=,? |$),?/gi,' ').trim().replace(/\s+/g,' ')
+  .replace(/(?:,? please)$/i,'');
+ const match=/^(?:(?:saturn|sorry|please|well|so|okay|ok),? )*(?:what did (?:you|ya) say about|(?:(?:can|could|would) (?:you(?: you)?|ya) (?:please )?)?repeat the part about) (.+)$/i.exec(q);
+ if(!match)return null;
+ const topic=match[1].replace(/^the(?: |$)/i,'');
+ if(topic.length>60||topic.split(' ').length>8||!/^[a-z0-9]+(?:[ /.-][a-z0-9]+)*$/i.test(topic))return null;
+ if(/^(?:support and resistance|stop[- ]loss|open price|close price)$/i.test(topic))return topic;
+ if(/\b(?:and|or|then|also|but|now|please|approve|apply|cancel|undo|open|close|show|draw|mark|add|remove|delete|switch|set|save|forget|buy|sell|execute|run|send|start|stop|repeat|preview|change|place|do|go)\b/i.test(topic))return null;
+ return topic;
+}
 function command(text){
+ const startup=startupIntent(text);
+ if(startup)return startup;
  const t=words(text).join(' ').replace(/^(?:ok|okay|alright|thanks|thank you|please|saturn|hyperion|atassa) (?=.)/,'').replace(/ (?:please|saturn|hyperion|atassa|now|thanks)$/,'');
  if(/^(?:good ?bye|bye|bye bye|end (?:the )?(?:call|conversation|talk)|hang up|stop listening|that s all|that is all|talk (?:to you )?later|tchau|adeus|ate logo)$/.test(t))return 'end';
  if(/^(?:stop|shut up|be quiet|quiet|enough|wait|hold on|cancel|never ?mind|para|chega|espera)$/.test(t))return 'hush';
+ const topic=spokenTopic(text);
+ if(topic)return 'topic:'+topic;
+ if(t==='next mention'||t==='previous mention')return t;
  if(t==='remember my talk settings')return 'saveTalk';
  if(t==='forget my talk settings')return 'forgetTalk';
  if(t==='check saved talk settings')return 'inspectTalk';
  if(t==='restore my talk settings')return 'restoreTalk';
  if(t==='skip the next greeting')return 'skipHello';
  if(t==='switch back to usual playback')return 'usualPlayback';
+ if(t==='adapt to my pauses')return 'adaptivePause';
+ if(t==='check playback speed')return 'playerTiming';
+ if(t==='which voice is faster')return 'playerAdvice';
+ if(t==='check talk speed')return 'talkTiming';
+ if(t==='reset talk timing')return 'resetTiming';
  if(t==='use quick pauses')return 'quickPause';
  if(t==='speed up talk')return 'fastTalk';
  if(t==='give me longer pauses')return 'longPause';
@@ -116,6 +365,8 @@ function command(text){
  if(t==='how much is left to hear')return 'remaining';
  const sentence=/^read sentence ([1-9]\d{0,2}|one|two|three|four|five|six|seven|eight|nine|ten)$/.exec(t);
  if(sentence)return 'sentence:'+(Number(sentence[1])||'zero one two three four five six seven eight nine ten'.split(' ').indexOf(sentence[1]));
+ // Only replay speech already available in this call. Never resubmit the request.
+ if(/^(?:(?:uh|um|er|erm|sorry|please) )*(?:(?:can|could|would) (?:you|you you|ya) )?(?:repeat(?: that| it)?|say (?:that|it)(?: again)?|go over that)(?: a (?:bit|little))? (?:slower|slowly|more slowly|more slow|slow)(?: again)?$/.test(t))return 'slowRepeat';
  if(/^(?:repeat(?: that)?|say (?:that|it) again|again|what did you say|pardon|sorry what|repete|outra vez)$/.test(t))return 'again';
  if(/^(?:go on|carry on|continue|more|tell me more|and the rest|the rest|keep going|continua|mais)$/.test(t))return 'more';
  if(/^(?:(?:speak |talk |go |a (?:bit|little) )*(?:slower|slow down|more slowly))(?: please)?$/.test(t))return 'slow';
@@ -130,8 +381,9 @@ const open=t=>/(?:,|…|\.\.\.|-)$/.test(String(t).trim())||/ (?:and|but|or|so|b
 // said; the few lines he says every day are kept on the device. done(null) = it could not: the device's own voice takes over for the rest of the talk ----
 function studio(who,kept,alive=()=>true){
  let ctx,src=null,gen=0,timer=0;const got=new Map(),BOX='aureum-pet-voice-v1';
- const pendingAudio=new Map();
+ const pendingAudio=new Map(),decoded=new Map();
  function cancelAudio(){
+  decoded.clear();
   for(const [p,request] of pendingAudio){
    if(got.get(request.key)===p)got.delete(request.key);
    request.control.abort();clearTimeout(request.timer);
@@ -145,6 +397,18 @@ function studio(who,kept,alive=()=>true){
   const r=await fetch('/api/ai-tools',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({do:'say',text,pace:rate}),signal});if(!r.ok)throw Error('refused');
   const raw=atob((await r.json()).audio),b=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)b[i]=raw.charCodeAt(i);
   if(box)box.put(url,new Response(b.slice())).catch(()=>{});return b.buffer;
+ }
+ function prepare(text,rate){
+  const key=rate+'|'+text;
+  if(decoded.has(key))return decoded.get(key);
+  const job=get(text,rate).then(b=>{
+   if(decoded.get(key)!==job||!alive()||!ctx)throw Error('stopped');
+   return ctx.decodeAudioData(b.slice(0));
+  });
+  decoded.set(key,job);
+  if(decoded.size>3)decoded.delete(decoded.keys().next().value);
+  job.catch(()=>{if(decoded.get(key)===job)decoded.delete(key);});
+  return job;
  }
  function get(text,rate){
   const key=rate+'|'+text;
@@ -160,16 +424,51 @@ function studio(who,kept,alive=()=>true){
  }
  return {
   wake(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume().catch(()=>{});}catch{}},
-  ahead(text,rate){if(text&&text.length<=400)get(text,rate).catch(()=>{});},
-  speak(text,rate,done,started){
+  ahead(text,rate){if(text&&text.length<=400&&alive())prepare(text,rate).catch(()=>{});},
+  speak(text,rate,done,started,quick=false){
    const mine=++gen,end=ok=>{if(mine!==gen)return;gen++;src=null;clearTimeout(timer);if(ok===null)cancelAudio();if(alive())done(ok);};this.wake();
-   timer=setTimeout(()=>end(null),localEnglish(root)?1200:3500);
-   get(text,rate).then(b=>mine===gen?ctx.decodeAudioData(b.slice(0)):null).then(sound=>{
+   timer=setTimeout(()=>end(null),localEnglish(root)?(quick?450:1200):3500);
+   prepare(text,rate).then(sound=>{
     if(mine!==gen)return;if(!alive()){this.quiet();return;}clearTimeout(timer);if(ctx.state!=='running')throw Error('asleep');src=ctx.createBufferSource();src.buffer=sound;src.connect(ctx.destination);src.onended=()=>end(true);src.start();timer=setTimeout(()=>end(true),sound.duration*1000+2500);started?.();
    }).catch(()=>end(null));
   },
   quiet(){gen++;cancelAudio();clearTimeout(timer);if(src){src.onended=null;try{src.stop();}catch{}src=null;}},close(){this.quiet();ctx?.close().catch(()=>{});ctx=null;got.clear();}
  };
+}
+function startupPolicy(samples,available){
+ const times={studio:[],device:[]};
+ if(Array.isArray(samples)){
+  for(let i=samples.length-1;i>=0&&times.studio.length+times.device.length<12;i--){
+   const {engine,startup}=samples[i]||{};
+   if((engine==='studio'||engine==='device')&&Number.isFinite(startup)&&startup>=0&&startup<=60000)
+    times[engine].push(startup);
+  }
+ }
+ const median=values=>{
+  if(!values.length)return null;
+  values.sort((a,b)=>a-b);
+  const mid=Math.floor(values.length/2);
+  return values.length%2?values[mid]:(values[mid-1]+values[mid])/2;
+ };
+ const studio=median(times.studio),device=median(times.device);
+ if(available&&times.studio.length>=3&&studio>=450){
+  if(times.device.length<3)return {mode:'shorter',wait:450,studio,device};
+  if(device+150<studio)return {mode:'device',wait:0,studio,device};
+ }
+ return {mode:'usual',wait:available?1200:3500,studio,device};
+}
+function playbackSample(timing,engine,now){
+ const {readyAt,ready}=timing||{};
+ if((engine!=='device'&&engine!=='studio')||![readyAt,ready,now].every(Number.isFinite)||
+  readyAt<0||ready<0||now<readyAt)return null;
+ const startup=now-readyAt;
+ return ready+startup>60000?null:{engine,ready,startup};
+}
+function talkTimingSample(timing,now){
+ const {pause,submitted,transcribed}=timing||{};
+ if(![pause,submitted,transcribed,now].every(Number.isFinite)||pause<0||pause>1500||
+  submitted<0||transcribed<submitted||now<transcribed||now-submitted+pause>60000)return null;
+ return {pause,transcription:transcribed-submitted,reply:now-transcribed};
 }
 // Keep 160 ms after the final detected sound. Never trim a forced duration cutoff.
 function speechFrames(frames,quiet){
@@ -195,7 +494,7 @@ function deviceOutput(host,alive){
   try{synth.cancel();}catch{}
  }
  function reset(){quiet();preferred=null;}
- function say(primary,text,rate,done){
+ function say(primary,text,rate,done,startedPlaying){
   quiet();
   const mine=generation,current=()=>mine===generation&&alive();
   const complete=ok=>{if(!current())return;generation++;clear();active=null;done(ok);};
@@ -224,15 +523,24 @@ function deviceOutput(host,alive){
    let started=false;
    try{
     const u=new host.SpeechSynthesisUtterance(text);
-    u.voice=voice;u.lang=voice.lang;u.rate=rate;active=u;
+    u.voice=voice;u.lang=voice.lang;u.rate=rate;
+    // Some device voices ignore pitch. Keep the chosen pace and voice either way.
+    if('pitch' in u){
+     try{
+      if(/\?\s*$/.test(text))u.pitch=1.06;
+      else if(/^(?:I’m sorry|I'm sorry|I missed|I couldn’t|I couldn't|Take your time)\b/i.test(text))u.pitch=.96;
+     }catch{}
+    }
+    active=u;
     const valid=()=>active===u&&current();
     const fail=()=>{
      if(!valid())return;
      active=null;clear();
      if(started||list.length<2||!play(list.slice(1,3)))complete(false);
     };
-    u.onstart=()=>{
-     if(!valid())return;
+    u.onstart=event=>{
+     if(!valid()||started)return;
+     if(event!==false)startedPlaying?.();
      started=true;clearTimeout(timer);
      timer=setTimeout(()=>{if(valid()){active=null;try{synth.cancel();}catch{}complete(false);}},4000+text.length*110);
     };
@@ -240,7 +548,7 @@ function deviceOutput(host,alive){
     u.onerror=fail;
     timer=setTimeout(()=>{
      if(!valid())return;
-     if(synth.speaking){u.onstart();return;}
+     if(synth.speaking){u.onstart(false);return;}
      u.onend=u.onerror=null;
      try{synth.cancel();}catch{}
      fail();
@@ -279,7 +587,12 @@ function deviceOutput(host,alive){
  return {say,quiet,reset,cycle,choice:()=>preferred,select:id=>{preferred=id||null;}};
 
 }
-const pure={speechFrames,deviceOutput,studio,hearer,wav,spoken,breath,echo,command,nod,open};
+function routeSpeech(text,status){
+ if(status===false)return interruptionLead(text);
+ if(status!==true)return null;
+ return routeLead(text)||completionLead(text);
+}
+const pure={topicAlternatives,topicChoice,matchingSentences,spokenTopic,startupPolicy,startupIntent,startupExplanation,routeSpeech,routeLead,completionLead,interruptionLead,speechFrames,deviceOutput,studio,hearer,wav,spoken,breath,echo,command,nod,open};
 if(typeof module==='object'&&module.exports){module.exports=pure;return;}
 
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
@@ -351,12 +664,16 @@ function mount(H){
    const key=root.AureumPetTasks.handoffMarket(state);
    const market=({xau:'gold',xag:'silver',wtico:'oil',eurusd:'eurusd',gbpusd:'gbpusd'})[key];
    if(typeof market!=='string')return null;
-   const frame=['1m','5m','15m','30m','1h','4h'].find(tf=>root.AureumPetTasks.handoffTarget({market:key,frame:tf},state)?.matches);
+   const frames=['1m','5m','15m','30m','1h','4h'];
+   const matches=tf=>root.AureumPetTasks.handoffTarget({market:key,frame:tf},state)?.matches;
+   const hint=state.frame;
+   const frame=frames.includes(hint)?(matches(hint)?hint:null):frames.find(matches);
    if(!frame)return null;
-   const all=state.indicators;
+   const raw=state.indicators;
+   const all=Array.isArray(raw)&&raw.length<12?Array.from(raw):null;
    const studies=Array.isArray(all)&&all.length<12&&all.every(x=>typeof x==='string'&&/^(?:ema|sma|wma|hma|rsi|atr) [1-9]\d{0,2}$/i.test(x))?
     [...new Set(all.map(x=>'add '+x.toLowerCase()))]:null;
-   return {base:'show '+market+' '+frame,studies};
+   return {base:'show '+market+' '+frame,studies,occupied:all?.length,layout:studies?all.map(x=>x.toLowerCase()).sort().join('|'):null};
   }catch{return null;}
  }
  let coaching=null,studyGoal=null,parked=null,clarification=null,pausedPlan=null;
@@ -944,12 +1261,1181 @@ function mount(H){
  const samples=new Map();
  let sampleRevision=0,refreshRoute=null,intervalTrip=null;
  const sampleUnits={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240};
+ function namedComparisonRebase(second,checked,session,spent,now){
+  if(!second)return {error:'Save a comparison checkpoint first.'};
+  if(now<second.at||now>=second.end)return {error:'Comparison checkpoint expired. Verify the charts again.'};
+  const prior=second.group;
+  const byId=new Map(checked.map(x=>[x.id,x]));
+  const selected=second.best.rows.map(row=>byId.get(row.x.id));
+  if(selected.some((x,i)=>!x||x.drift||x.sample.base!==second.best.rows[i].x.sample.base))
+   return {error:'Verify the original checkpoint charts before refreshing.'};
+  const room=session.limit-spent-checked.reduce((sum,x)=>sum+x.steps.length,0);
+  const completed=second.best.rows.reduce((sum,row,i)=>sum+row.steps.filter(step=>selected[i].observed.includes(step)).length,0);
+  const limit=Math.min(prior.limit-(second.spent-prior.start)-completed,room);
+  const required=Object.fromEntries(selected.map(x=>[x.id,'require']));
+  const {options}=alignedGroups(selected,session,limit,0,required);
+  const best=options[0];
+  if(!best)return {error:'The saved panels no longer fit the study intervals or indicator space.'};
+  if(best.cost>limit)return {error:'Refreshing needs '+best.cost+' additions. Remaining budget, '+limit+'.'};
+  const blocked=best.rows.find(({x,steps})=>steps.length&&(prior.rules?.[x.id]==='protect'||prior.combinedProtected?.includes(x.id)));
+  if(blocked)return {error:'Protected sample '+blocked.x.id+' would need changes.'};
+  const records=checked.map(x=>({x,at:x.checkedAt,observed:x.observed}));
+  const group={...prior,records,spent,start:spent,origin:spent,limit,options:[best],fits:[best],ties:[best],chosen:best,proposal:null,pending:null};
+  const remap=row=>row&&best.rows.find(r=>r.x.id===row.x.id);
+  const lead=second.lead?{group,best,first:remap(second.lead.first),previous:remap(second.lead.previous)}:null;
+  const end=Math.min(second.end,...records.map(r=>r.at+119999));
+  if(now>=end)return {error:'Chart verification expired. Verify the charts again.'};
+  return {snapshot:{group,best,lead,records,at:now,end,spent,focused:byId.get(second.focused?.id)}};
+ }
+ function copyComparisonCheckpoint(snapshot){
+  const {group,best,lead}=snapshot;
+  const rows=best.rows.map(r=>({...r,steps:r.steps.slice()})),copy={...best,rows};
+  const replace=o=>o===best?copy:o;
+  const records=snapshot.records.map(r=>({...r}));
+  const plan={...group,records,options:group.options.map(replace),fits:group.fits.map(replace),ties:group.ties.map(replace),chosen:replace(group.chosen)};
+  const row=r=>rows.find(item=>item.x===r?.x);
+  return {...snapshot,records,group:plan,best:copy,lead:lead?{group:plan,best:copy,first:row(lead.first),previous:row(lead.previous)}:null};
+ }
+ function namedComparisonHandoffPreview(snapshot){
+  const rows=namedComparisonCheckpointRows(snapshot);
+  const pending=rows.filter(row=>row.steps.length);
+  if(!pending.length)return {rows};
+  const details=pending.map(({x,steps})=>x.sample.base.slice(5)+', add '+steps.map(step=>step.slice(4).toUpperCase()).join(', '));
+  return {error:'Finish and verify these charts before previewing the next layout. '+details.join('. ')+'.'};
+ }
+ function namedComparisonHandoffSummary(snapshot,focused){
+  const panels=namedComparisonCheckpointRows(snapshot);
+  const unfinished=snapshot.best.rows.filter(row=>row.steps.length);
+  const name=x=>x.sample.base.slice(5);
+  const summary='Next layout, '+panels.map(row=>name(row.x)).join(', ')+'. Charts ready, '+
+   (panels.length-unfinished.length)+' of '+panels.length+'. Remaining additions, '+snapshot.best.cost+'. ';
+  if(!unfinished.length)return summary+'Preview the layout and approve it if the panels are correct.';
+  const next=unfinished.find(row=>row.x===focused)||unfinished[0];
+  const batch=next.steps.slice(0,7).map(step=>step.slice(4).toUpperCase());
+  const approvals=unfinished.reduce((sum,row)=>sum+Math.ceil(row.steps.length/7),0);
+  return summary+'Study approvals remaining, '+approvals+'. '+(next.x===focused?'Stay on ':'Next, open ')+name(next.x)+
+   '. Next approval, add '+batch.join(', ')+'. Verify the chart before continuing.';
+ }
+ function namedComparisonSplitHandoff(first,second){
+  const done=new Map(first.best.rows.map(r=>[r.x.id,new Set(r.steps)]));
+  const conflicts=[],tasks=[];
+  let shared=0,remaining=0;
+  const labels=steps=>steps.map(step=>step.slice(4).toUpperCase()).join(', ');
+  for(const {x,steps} of namedComparisonCheckpointRows(second)){
+   const earlier=done.get(x.id)||new Set(),wanted=new Set(steps),name=x.sample.base.slice(5);
+   const extra=[...earlier].filter(step=>!wanted.has(step));
+   if(extra.length)conflicts.push(labels(extra)+' on '+name);
+   const missing=[...wanted].filter(step=>!earlier.has(step));
+   shared+=wanted.size-missing.length;
+   remaining+=missing.length;
+   if(missing.length)tasks.push('On '+name+', add '+labels(missing)+'.');
+  }
+  if(conflicts.length)return 'Incompatible order. The first plan would leave extra studies on shared charts, '+conflicts.join('. ')+'.';
+  return 'After verifying the first plan, shared savings, '+shared+'. Remaining additions, '+remaining+'. '+
+   (tasks.length?tasks.join(' '):'No further study edits needed.');
+ }
+ function namedComparisonSplitDependencies(saved,current){
+  const prior=new Map(saved.best.rows.map(row=>[row.x.id,new Set(row.steps)]));
+  const savedOnly=[],currentOnly=[];
+  for(const {x,steps} of current.best.rows){
+   const before=prior.get(x.id);
+   if(!before)continue;
+   const after=new Set(steps);
+   const collect=(first,second,output)=>{
+    const extra=[...first].filter(step=>!second.has(step)).map(step=>step.slice(4).toUpperCase());
+    if(extra.length)output.push(extra.join(', ')+' on '+x.sample.base.slice(5));
+   };
+   collect(before,after,savedOnly);
+   collect(after,before,currentOnly);
+  }
+  const savedFirst=!savedOnly.length,currentFirst=!currentOnly.length;
+  let summary=savedFirst&&currentFirst?'Either layout can go first based on shared chart edits.':
+   savedFirst?'Run the saved layout first.':currentFirst?'Run the current layout first.':
+   'Neither order preserves both layouts without removing studies.';
+  if(savedOnly.length)summary+=' Only the saved plan adds '+savedOnly.join('. ')+'.';
+  if(currentOnly.length)summary+=' Only the current plan adds '+currentOnly.join('. ')+'.';
+  return {savedFirst,currentFirst,summary};
+ }
+ function namedComparisonSplitWork(saved,current){
+  const charts=new Map();
+  let shared=0;
+  for(const plan of [current,saved]){
+   for(const {x,steps} of namedComparisonCheckpointRows(plan)){
+    if(!charts.has(x.id))charts.set(x.id,{x,steps:new Set()});
+    const edits=charts.get(x.id).steps;
+    for(const step of new Set(steps)){
+     if(edits.has(step))shared++;
+     else edits.add(step);
+    }
+   }
+  }
+  const rows=Array.from(charts.values(),({x,steps})=>({x,steps:[...steps]}));
+  return {rows,shared};
+ }
+ function namedComparisonSharedPanels(saved,current){
+  const prior=new Map(saved.best.rows.map(row=>[row.x.id,row]));
+  const rows=namedComparisonCheckpointRows(current).filter(row=>prior.has(row.x.id));
+  if(rows.length<2)return {error:'At least two shared panels are needed for a preview.'};
+  const ids=new Set(rows.map(row=>row.x.id));
+  for(const {group} of [saved,current]){
+   const required=new Set(group.namedIds||[]);
+   if(group.required)required.add(group.required);
+   for(const [id,rule] of Object.entries(group.rules||{}))if(rule==='require')required.add(Number(id));
+   for(const id of required)if(!ids.has(id))return {error:'Required sample '+id+' is missing from the shared panels.'};
+  }
+  for(const {x,steps} of rows){
+   const old=prior.get(x.id);
+   if(x.drift||old.x.drift||old.x.sample.base!==x.sample.base)return {error:'Recheck sample '+x.id+' before previewing shared panels.'};
+   if(steps.length||old.steps.length)return {error:'Shared sample '+x.id+' has pending additions. Finish and verify it first.'};
+  }
+  return {rows};
+ }
+ function namedComparisonUnionPlan(saved,current,option,rows,checked,spent,focused){
+  const combinedIds=rows.map(r=>r.x.id);
+  const rules=Object.fromEntries(checked.map(x=>[x.id,combinedIds.includes(x.id)?'require':'exclude']));
+  const remaining=plan=>plan.group.limit-(plan.spent-plan.group.start);
+  const limit=Math.min(remaining(saved),remaining(current));
+  const cap=Math.min(saved.group.namedSwitchCap??Infinity,current.group.namedSwitchCap??Infinity);
+  return {
+   options:[option],fits:[option],ties:[option],rules,required:0,combinedIds,
+   namedIds:current.group.namedIds.slice(),namedStart:focused?.id,namedSwitchCap:Number.isFinite(cap)?cap:null,
+   limit,spent,start:spent,origin:spent,records:checked.map(x=>({x,observed:x.observed,at:x.checkedAt}))
+  };
+ }
+ function namedComparisonUnion(saved,current,session){
+  const charts=new Map();
+  for(const snapshot of [current,saved]){
+   for(const {x} of namedComparisonCheckpointRows(snapshot)){
+    if(!charts.has(x.id))charts.set(x.id,x);
+   }
+  }
+  const ids=[...charts.keys()];
+  const required=Object.fromEntries(ids.map(id=>[id,'require']));
+  const {options}=alignedGroups([...charts.values()],session,Infinity,0,required);
+  const option=options[0];
+  if(!option)return {error:'These layouts cannot be combined. Check distinct markets, compatible study intervals and available indicator space.'};
+  return {option,rows:namedComparisonOrder(option,ids)};
+ }
+ function namedComparisonCheckpointRows({group,best,lead}){
+  const rows=namedComparisonOrder(best,group.combinedIds||group.namedIds);
+  if(lead?.best===best&&rows.includes(lead.first)){
+   rows.splice(rows.indexOf(lead.first),1);
+   rows.unshift(lead.first);
+  }
+  return rows;
+ }
+ function namedComparisonCheckpointDelta(saved,current){
+  const before=namedComparisonCheckpointRows(saved),after=namedComparisonCheckpointRows(current);
+  const panels=rows=>rows.map(r=>r.x.sample.base.slice(5));
+  const edits=rows=>rows.flatMap(r=>r.steps.map(step=>r.x.sample.base.slice(5)+' '+step.slice(4).toUpperCase()));
+  const changes=[];
+  const compare=(oldList,newList,removed,added,same)=>{
+   const lost=oldList.filter(item=>!newList.includes(item)),gained=newList.filter(item=>!oldList.includes(item));
+   if(lost.length)changes.push(removed+', '+lost.join(', ')+'.');
+   if(gained.length)changes.push(added+', '+gained.join(', ')+'.');
+   if(!lost.length&&!gained.length)changes.push(same+'.');
+  };
+  const oldPanels=panels(before),newPanels=panels(after);
+  compare(oldPanels,newPanels,'Panels removed','Panels added','Same panels');
+  if(oldPanels.join('|')!==newPanels.join('|'))changes.push('Saved order, '+oldPanels.join(', ')+'. Current order, '+newPanels.join(', ')+'.');
+  else changes.push('Panel order unchanged.');
+  const coverage=plan=>[...plan.best.targets].map(span=>{
+   const [kind,minutes]=span.split(' ');
+   return kind.toUpperCase()+' over '+minutes+(minutes==='1'?' minute':' minutes');
+  });
+  compare(coverage(saved),coverage(current),'Planned coverage lost','Planned coverage gained','Planned coverage unchanged');
+  compare(edits(before),edits(after),'No longer planned','New planned additions','Planned additions unchanged');
+  return changes.join(' ');
+ }
+ function namedComparisonCheckpointSummary(snapshot){
+  const {group,best,spent,focused}=snapshot;
+  const rows=namedComparisonCheckpointRows(snapshot);
+  const name=x=>x.sample.base.slice(5);
+  const panels=rows.map(({x},i)=>'Panel '+(i+1)+', '+name(x)+(group.rules?.[x.id]==='protect'||group.combinedProtected?.includes(x.id)?', read only':''));
+  const remaining=group.limit-(spent-group.start);
+  return 'Saved comparison. '+panels.join('. ')+'. Saved focus, '+(focused?name(focused):'no verified chart')+
+   '. Addition budget remaining, '+remaining+'. Additions needed, '+best.cost+'. '+
+   (group.namedSwitchCap==null?'No switch limit.':'Switch limit, '+group.namedSwitchCap+'.');
+ }
+ function namedComparisonClosest(request,options,checked){
+  const stale={error:'Verify the charts and request the substitute list again.'};
+  const anchor=request.menu?.anchor??options[0]?.rows.find(r=>request.ids.includes(r.x.id))?.x.id;
+  const verified=id=>checked.find(x=>x.id===id&&!x.drift);
+  const removed=verified(request.ids.find(id=>id!==anchor));
+  if(!options.length||!removed||!verified(anchor))return stale;
+  const spans=x=>new Set(sampleSpans({base:x.sample.base,studies:x.observed}));
+  const before=spans(removed),ranked=[];
+  for(const [index,{rows}] of options.entries()){
+   const replacement=verified(rows.find(r=>!request.ids.includes(r.x.id))?.x.id);
+   if(!replacement||!rows.some(r=>r.x.id===anchor))return stale;
+   const after=spans(replacement),common=[...after].filter(span=>before.has(span)).length;
+   ranked.push({index,lost:before.size-common,gained:after.size-common});
+  }
+  const rank=(a,b)=>a.lost-b.lost||a.gained-b.gained;
+  ranked.sort(rank);
+  const ties=ranked.filter(row=>rank(row,ranked[0])===0);
+  if(ties.length>1)return {error:'Equally close substitutes. Choose option '+ties.map(row=>row.index+1).join(' or ')+'.'};
+  return {index:ranked[0].index};
+ }
+ function namedComparisonSubstituteDifference(request,choice,checked){
+  const selected=choice.rows.map(r=>r.x.id);
+  const verified=id=>checked.find(x=>x.id===id&&!x.drift);
+  const anchor=verified(request.ids.find(id=>selected.includes(id)));
+  const removed=verified(request.ids.find(id=>!selected.includes(id)));
+  const replacement=verified(selected.find(id=>!request.ids.includes(id)));
+  if(!anchor||!removed||!replacement)return 'Verify the charts and request the substitute list again.';
+  const spans=x=>new Set(sampleSpans({base:x.sample.base,studies:x.observed}));
+  const before=spans(removed),after=spans(replacement),kept=spans(anchor);
+  const common=[],lost=[],retained=[];
+  for(const span of before){
+   if(after.has(span))common.push(span);
+   else if(kept.has(span))retained.push(span);
+   else lost.push(span);
+  }
+  const gained=[...after].filter(span=>!before.has(span));
+  const list=items=>items.map(span=>{
+   const [kind,minutes]=span.split(' ');
+   return kind.toUpperCase()+' over '+minutes+(minutes==='1'?' minute':' minutes');
+  }).join(', ')||'none';
+  const name=x=>x.sample.base.slice(5);
+  return 'Replacing '+name(removed)+' with '+name(replacement)+'. Shared studies, '+list(common)+
+   '. Lost from the pair, '+list(lost)+'. '+(retained.length?'Still on '+name(anchor)+', '+list(retained)+'. ':'')+
+   'Gained on '+name(replacement)+', '+list(gained)+'.';
+ }
+ function namedComparisonSubstitutes(request,anchorId,checked,session,focused,room){
+  const {ids,limit,cap,protectedId}=request;
+  if(!ids.includes(anchorId)||(protectedId&&protectedId!==anchorId))return [];
+  const original=checked.filter(x=>ids.includes(x.id)&&!x.drift);
+  const anchor=original.find(x=>x.id===anchorId);
+  if(!anchor||original.length!==2)return [];
+  const markets=new Set(original.map(x=>x.sample.base.split(' ')[1]));
+  const rules=protectedId?{[protectedId]:'protect'}:{},choices=[];
+  for(const candidate of checked){
+   if(candidate.drift||markets.has(candidate.sample.base.split(' ')[1]))continue;
+   const {fits}=alignedGroups([anchor,candidate],session,Math.min(limit,room),anchorId,rules);
+   const option=fits[0];
+   if(option&&(cap==null||namedComparisonSwitches(option,focused)<=cap))choices.push(option);
+  }
+  return choices.sort((a,b)=>a.cost-b.cost||namedComparisonSwitches(a,focused)-namedComparisonSwitches(b,focused));
+ }
+ function namedComparisonMistakeSummary(events){
+  const groups=new Map(),reports=[];
+  for(const event of events){
+   const id=JSON.stringify([event.key,event.kind,event.market||'']);
+   groups.set(id,{latest:event,count:(groups.get(id)?.count||0)+1});
+  }
+  for(const {latest,count} of groups.values()){
+   if(count<2)continue;
+   const {key,kind,market,needed,allowed}=latest;
+   const pair=key.split('|').map(base=>base.replace(/^show /,'')).join(' and ');
+   if(kind==='protection'){
+    reports.push(pair+'. Keeping '+market+' unchanged blocked '+count+' requests.');
+   }else{
+    const gap=needed-allowed,switches=kind==='switches';
+    const unit=switches?(gap===1?'switch':'switches'):(gap===1?'addition':'additions');
+    reports.push(pair+'. The '+(switches?'switch limit':'addition budget')+' was too low '+count+
+     ' times. Last time you needed '+needed+' and allowed '+allowed+', short by '+gap+' '+unit+'.');
+   }
+  }
+  return reports.join(' ')||'No repeated comparison mistakes in this review.';
+ }
+ function namedComparisonRoutineFilter(trials,protectedId){
+  const matches=[],reasons=[];
+  for(const trial of trials){
+   const row=trial.best?.rows?.find(r=>r.x.id===protectedId);
+   const blocker=trial.error||(trial.tied?'Multiple layouts tied.':!row?'Chart missing from the layout.':
+    row.steps.length?'Would add '+row.steps.map(step=>step.slice(4).toUpperCase()).join(', ')+'.':'');
+   if(blocker)reasons.push('Routine '+trial.number+'. '+blocker);
+   else matches.push(trial);
+  }
+  if(matches.length)return {matches};
+  return {error:reasons.length?'No routine keeps sample '+protectedId+' unchanged. '+reasons.join(' '):'No repeated routines for this comparison.'};
+ }
+ function namedComparisonTrial(recipe,ids,checked,session,focused,room){
+  const rules={},limit=Math.min(recipe.limit,room);
+  for(const id of ids)rules[id]='require';
+  if(!recipe.extras)for(const x of checked)if(!ids.includes(x.id))rules[x.id]='exclude';
+  let {options,fits}=alignedGroups(checked,session,limit,0,rules);
+  if(recipe.protectedMarket){
+   const keep=namedComparisonMarket(recipe.protectedMarket,checked,focused);
+   if(keep.error)return keep;
+   if(!ids.includes(keep.id))return {error:'Choose one of the two named charts to keep unchanged.'};
+   const eligible=namedComparisonProtection(options,keep.id);
+   if(!eligible.length)return {error:namedComparisonProtectionAdvice(options,keep.id)};
+   options=eligible;
+   fits=namedComparisonProtection(fits,keep.id);
+  }
+  if(!fits.length)return {error:namedComparisonGap(options,limit,room)};
+  if(recipe.cap!=null){
+   fits=fits.filter(option=>namedComparisonSwitches(option,focused)<=recipe.cap);
+   if(!fits.length)return {error:namedComparisonTravelAdvice(options.filter(o=>o.cost<=room),limit,recipe.cap,focused)};
+  }
+  const ties=namedComparisonPreference(fits,focused);
+  return {best:ties[0],tied:ties.length>1};
+ }
+ function namedComparisonAlternatives(history,key){
+  const matches=history.filter(entry=>entry.key===key).reverse();
+  const groups=new Map();
+  for(const recipe of matches){
+   const {lead,protectedMarket,limit,cap,extras}=recipe;
+   const signature=JSON.stringify([lead,protectedMarket,limit,cap,extras]);
+   if(!groups.has(signature))groups.set(signature,{recipe,count:0,total:matches.length});
+   groups.get(signature).count++;
+  }
+  return [...groups.values()].filter(group=>group.count>=2).sort((a,b)=>b.count-a.count);
+ }
+ function namedComparisonRecipe(history,key){
+  const matching=history.filter(entry=>entry.key===key);
+  const fields=['lead','protectedMarket','limit','cap','extras'];
+  let recipe=null,count=0;
+  for(const entry of matching){
+   const votes=matching.filter(other=>fields.every(field=>entry[field]===other[field])).length;
+   if(votes>count){recipe=entry;count=votes;}
+  }
+  const total=matching.length;
+  return {recipe:count>=2&&count>total/2?recipe:null,count,total};
+ }
+ function namedComparisonPattern(ids,checked,protectedId){
+  const bases=ids.map(id=>checked.find(x=>x.id===id&&!x.drift)?.sample.base);
+  if(bases.length!==2||!bases[0]||!bases[1]||bases[0]===bases[1])return {key:'',lead:'',protectedMarket:''};
+  const lead=bases[0].split(' ')[1];
+  const protectedMarket=bases[ids.indexOf(protectedId)]?.split(' ')[1]||'';
+  return {key:bases.slice().sort().join('|'),lead,protectedMarket};
+ }
+ function namedComparisonOrigins(best,ids){
+  const rows=namedComparisonOrder(best,ids),sources=new Map(),reasons=[];
+  const describe=(x,step)=>x.sample.base.split(' ')[1]+' '+step.slice(4).toUpperCase();
+  for(const {x} of rows){
+   sampleSpans({base:x.sample.base,studies:x.observed}).forEach((span,i)=>{
+    if(!sources.has(span))sources.set(span,new Set());
+    sources.get(span).add(describe(x,x.observed[i]));
+   });
+  }
+  for(const {x,steps} of rows){
+   sampleSpans({base:x.sample.base,studies:steps}).forEach((span,i)=>{
+    const matches=sources.get(span),target=describe(x,steps[i]);
+    const reason=matches?[...matches].join(' and ')+' require'+(matches.size===1?'s':'')+' '+target:'Saved goal only, add '+target;
+    reasons.push(reason+' for '+span.split(' ')[1]+' minutes.');
+   });
+  }
+  return reasons.length?reasons.join(' '):'No additions needed for this comparison.';
+ }
+ function namedComparisonOrder(best,ids){
+  if(!ids?.length)return best.rows.slice();
+  const rank=id=>ids.includes(id)?ids.indexOf(id):ids.length;
+  return best.rows.slice().sort((a,b)=>rank(a.x.id)-rank(b.x.id));
+ }
+ function namedComparisonMarket(name,checked,focused){
+  const label=String(name||'').trim().toLowerCase();
+  const [key,frame]=label.split(' at ');
+  if(label!==key&&(!sampleUnits[frame]||label!==key+' at '+frame))return {error:'Choose a supported chart interval.'};
+  if(key==='this chart'){
+   if(!focused||!checked.includes(focused)||focused.drift)return {error:'Focus a verified chart in this review first.'};
+   if(frame&&focused.sample.base.split(' ')[2]!==frame)return {error:'The focused chart is not at '+frame+'.'};
+   return {id:focused.id};
+  }
+  if(!['gold','silver','oil','eurusd','gbpusd'].includes(key))return {error:'Choose a verified market or this chart.'};
+  const matches=checked.filter(x=>{
+   const [,market,interval]=x.sample.base.split(' ');
+   return market===key&&(!frame||interval===frame);
+  });
+  if(!matches.length)return {error:'No verified sample for '+label+' in this review.'};
+  if(matches.length>1)return {error:'Multiple samples for '+label+', '+matches.map(x=>x.id).join(', ')+'. Specify the interval or focus the intended chart and say this chart.'};
+  if(matches[0].drift)return {error:'Recheck the changed '+key+' chart before comparing.'};
+  return {id:matches[0].id};
+ }
  function sampleSpans(chart){
   const unit=sampleUnits[chart.base.split(' ')[2]];
   return chart.studies.map(step=>{
    const [,type,n]=step.split(' ');
    return type+' '+Number(n)*unit;
   });
+ }
+ function namedComparisonStarts(request,checked,session,room){
+  const {ids,limit,cap,protectedId,extras}=request,rules={};
+  for(const id of ids)rules[id]='require';
+  if(!extras)for(const x of checked)if(!ids.includes(x.id))rules[x.id]='exclude';
+  const {options}=alignedGroups(checked,session,Math.min(limit,room),0,rules);
+  const eligible=namedComparisonProtection(options,protectedId);
+  if(protectedId&&!eligible.length)return namedComparisonProtectionAdvice(options,protectedId);
+  const fits=eligible.filter(o=>o.cost<=Math.min(limit,room));
+  if(!fits.length)return namedComparisonGap(eligible,limit,room);
+  const starts=[];
+  for(const x of checked){
+   const choices=fits.filter(o=>cap==null||namedComparisonSwitches(o,x)<=cap);
+   const [best]=namedComparisonPreference(choices,x);
+   if(best)starts.push({x,cost:best.cost,name:x.sample.base.split(' ')[1],order:ids.includes(x.id)?ids.indexOf(x.id):ids.length,coverage:best.rows.length,switches:namedComparisonSwitches(best,x)});
+  }
+  if(!starts.length)return 'No starting chart meets the switch limit. Minimum chart switches, '+Math.min(...fits.map(o=>Math.max(0,o.visits-1)))+'.';
+  return starts.sort((a,b)=>b.coverage-a.coverage||a.switches-b.switches||a.cost-b.cost||a.order-b.order);
+ }
+ function namedComparisonDuration(best,focused,model){
+  let duration=model.approval+namedComparisonSwitches(best,focused)*model.travel;
+  for(const row of best.rows)for(let n=row.steps.length;n>0;n-=7){
+   const count=Math.min(n,7);
+   duration+=model.stage?.(count)||model.approval+count*model.addition;
+  }
+  return duration;
+ }
+ function namedComparisonHandoffStart(snapshot,focused,now,rates){
+  const charts=snapshot.best.rows.filter(row=>row.steps.length).map(row=>row.x);
+  if(!charts.length)return {error:'No chart edits remain for the next layout.'};
+  // Every unfinished chart saves one switch, so all share the same best travel time.
+  const start=charts.includes(focused)?focused:charts[0];
+  const timing=namedComparisonHandoffTiming(snapshot,start,now,rates);
+  if(timing.error)return timing;
+  if(start===focused||charts.length===1)return {x:start};
+  return {error:'Equal starts for the next layout. Choose '+charts.map(x=>x.sample.base.split(' ')[1]+' at '+x.frame).join(' or ')+'.'};
+ }
+ function namedComparisonHandoffTiming(snapshot,focused,now,rates){
+  const rows=snapshot.best.rows.filter(r=>r.steps.length);
+  const work={rows,visits:rows.length},cap=snapshot.group.namedSwitchCap??Infinity;
+  const remaining=snapshot.end-now;
+  if(remaining<=0)return {error:'The next layout deadline has expired.'};
+  const time=ms=>ms===1000?'1 second':ms/1000+' seconds';
+  const price=x=>{
+   const switches=namedComparisonSwitches(work,x);
+   const duration=rates.length?Math.max(...rates.map(model=>namedComparisonDuration(work,x,model))):null;
+   return {switches,duration,ok:switches<=cap&&(duration==null||duration<=remaining)};
+  };
+  const {switches,duration,ok}=price(focused);
+  const summary='Chart switches, '+switches+'. ';
+  if(!ok){
+   const reasons=[];
+   if(switches>cap)reasons.push('Switch limit exceeded by '+(switches-cap)+'.');
+   if(duration>remaining)reasons.push('Short by '+time(duration-remaining)+'.');
+   const alternatives=rows.filter(r=>r.x!==focused&&price(r.x).ok).map(r=>r.x.sample.base.split(' ')[1]+' at '+r.x.frame);
+   return {error:summary+reasons.join(' ')+(alternatives.length?' Start on '+alternatives.join(' or ')+'.':' No other starting chart resolves this.')};
+  }
+  return {summary:summary+(duration==null?'No timing model available.':'Estimated finish in '+time(duration)+' including layout approval. Time to spare, '+time(remaining-duration)+'.')};
+ }
+ function namedComparisonSplitCandidates(saved,current,checked,now,rates){
+  const order=namedComparisonSplitDependencies(saved,current);
+  if(!order.savedFirst&&!order.currentFirst)return order.summary;
+  const candidates=[];
+  for(const x of checked){
+   if(x.drift)continue;
+   for(const [allowed,first,second,label] of [[order.savedFirst,saved,current,'saved'],[order.currentFirst,current,saved,'current']]){
+    if(!allowed)continue;
+    const estimate=namedComparisonSplitEstimate(first,second,x,rates,now);
+    if(!estimate.blocked)candidates.push({x,label,margin:estimate.margin,switches:estimate.switches});
+   }
+  }
+  if(!candidates.length)return 'No verified starting chart meets both switch limits.';
+  candidates.sort((a,b)=>b.margin-a.margin||a.switches-b.switches||a.x.id-b.x.id);
+  const {margin,switches}=candidates[0];
+  const time=ms=>ms===1000?'1 second':ms/1000+' seconds';
+  if(margin<0)return 'No starting chart meets both deadlines. Best route is short by '+time(-margin)+'.';
+  return candidates.filter(c=>c.margin===margin&&c.switches===switches);
+ }
+ function namedComparisonSplitChoice(saved,current,checked,now,rates,focused){
+  const best=namedComparisonSplitCandidates(saved,current,checked,now,rates);
+  if(typeof best==='string')return {error:best};
+  const charts=[...new Set(best.map(c=>c.x))];
+  if(charts.includes(focused))return {x:focused};
+  if(charts.length===1)return {x:charts[0]};
+  return {error:'Equal split starts. Choose '+charts.map(x=>x.sample.base.split(' ')[1]+' at '+x.frame).join(' or ')+'.'};
+ }
+ function namedComparisonSplitStart(saved,current,checked,now,rates){
+  const best=namedComparisonSplitCandidates(saved,current,checked,now,rates);
+  if(typeof best==='string')return best;
+  const {margin,switches}=best[0];
+  const time=ms=>ms===1000?'1 second':ms/1000+' seconds';
+  const choices=[...new Set(best.map(c=>c.x))].map(x=>{
+   const plans=best.filter(c=>c.x===x);
+   return 'Start on '+x.sample.base.split(' ')[1]+', sample '+x.id+', '+(plans.length===2?'either':plans[0].label)+' layout first.';
+  });
+  return choices.join(' ')+' Chart switches, '+switches+'. '+(margin==null?'No timing model available.':'Deadline margin, '+time(margin)+'.');
+ }
+ function namedComparisonSplitEstimate(first,second,focused,rates,now){
+  const initial=first.best.rows.filter(r=>r.steps.length);
+  const done=new Map(initial.map(r=>[r.x.id,new Set(r.steps)]));
+  const pending=second.best.rows.map(({x,steps})=>({x,steps:steps.filter(step=>!done.get(x.id)?.has(step))})).filter(r=>r.steps.length);
+  const work={rows:initial,visits:initial.length},later={rows:pending,visits:pending.length};
+  const exits=initial.length>1?initial.filter(r=>r.x!==focused):initial;
+  const last=exits.find(r=>pending.some(p=>p.x.id===r.x.id))||exits[0];
+  const exitChart=last?.x||focused;
+  const endFocus=pending.find(p=>p.x.id===exitChart?.id)?.x||exitChart;
+  const firstTrips=namedComparisonSwitches(work,focused),secondTrips=namedComparisonSwitches(later,endFocus);
+  const switches=firstTrips+secondTrips;
+  const excess=[];
+  if(firstTrips>(first.group?.namedSwitchCap??Infinity))excess.push('First layout needs '+firstTrips+' switches, limit '+first.group.namedSwitchCap+'.');
+  if(secondTrips>(second.group?.namedSwitchCap??Infinity))excess.push('Second layout needs '+secondTrips+' switches, limit '+second.group.namedSwitchCap+'.');
+  if(excess.length)return {blocked:true,summary:excess.join(' '),margin:null};
+  const route=(last?'Finish first edits on sample '+last.x.id+'. ':'')+'Chart switches, '+switches+'. ';
+  if(!rates.length)return {summary:route+'No timing model available.',margin:null,switches};
+  let firstMs=0,totalMs=0;
+  for(const model of rates){
+   const elapsed=namedComparisonDuration(work,focused,model);
+   firstMs=Math.max(firstMs,elapsed);
+   totalMs=Math.max(totalMs,elapsed+namedComparisonDuration(later,endFocus,model));
+  }
+  const a=first.end-now-firstMs,b=second.end-now-totalMs;
+  const time=ms=>ms===1000?'1 second':ms/1000+' seconds';
+  const status=ms=>ms<0?'short by '+time(-ms):'margin '+time(ms);
+  return {summary:route+'First layout in '+time(firstMs)+', '+status(a)+'. Both layouts in '+time(totalMs)+', '+status(b)+'.',margin:Math.min(a,b),switches};
+ }
+ function namedComparisonSplitRoute(rows,focused,rates){
+  const route=rows.filter(r=>r.steps.length).sort((a,b)=>Number(b.x===focused)-Number(a.x===focused)||
+   b.steps.length-a.steps.length||a.x.id-b.x.id);
+  const work={rows:route,visits:route.length};
+  const switches=namedComparisonSwitches(work,focused);
+  const approvals=route.reduce((n,r)=>n+Math.ceil(r.steps.length/7),0);
+  const order=route.length?'Verify in order, '+route.map(r=>r.x.sample.base.split(' ')[1]+' on sample '+r.x.id).join(', then ')+'.':'No chart edits needed.';
+  const summary=order+' Chart switches, '+switches+'. Study approvals, '+approvals+'. Two layout approvals. ';
+  if(!rates.length)return summary+'No timing model available.';
+  const ms=Math.max(...rates.map(model=>namedComparisonDuration(work,focused,model)+model.approval));
+  return summary+'Slowest total estimate, '+(ms===1000?'1 second':ms/1000+' seconds')+'.';
+ }
+ function namedComparisonSplitTiming(saved,current,now,rates){
+  if(saved.best.cost||current.best.cost)return 'Verify the remaining chart changes before scheduling both layouts.';
+  if(!rates.length)return 'No timing model available to estimate both layout approvals.';
+  const approval=Math.max(...rates.map(r=>r.approval));
+  const time=ms=>ms===1000?'1 second':ms/1000+' seconds';
+  const margin=(first,second)=>Math.min(first.end-now-approval,second.end-now-2*approval);
+  const a=margin(saved,current),b=margin(current,saved);
+  const describe=ms=>ms<0?'short by '+time(-ms):'margin '+time(ms);
+  const details=' Two approvals take '+time(2*approval)+'. Saved first, '+describe(a)+'. Current first, '+describe(b)+'.';
+  if(Math.max(a,b)<0)return 'Neither order meets both deadlines.'+details;
+  return (a===b?'Either layout can go first.':a>b?'Approve the saved layout first.':'Approve the current layout first.')+details;
+ }
+ function namedComparisonUnionPace(group,best,focused,now,rates){
+  if(!rates.length||!group.model)return 'No timing model for this combined plan.';
+  const time=ms=>ms===1000?'1 second':ms/1000+' seconds';
+  const durations=rates.map(model=>namedComparisonDuration(best,focused,model));
+  const slow=Math.max(...durations),index=durations.indexOf(slow);
+  const margin=group.model.end-now-slow;
+  const estimates=durations.map((ms,i)=>'Model '+(i+1)+', '+time(ms)+' remaining.').join(' ');
+  let change='';
+  if(durations.length>1){
+   if(durations.every(ms=>ms===slow))change=' Both models now agree.';
+   else change=(durations[group.unionSlowIndex]===slow?' Slower model unchanged, ':' Slower model changed to ')+(index+1)+'.';
+  }
+  return estimates+change+(margin<0?' Short by '+time(-margin):' Time to spare, '+time(margin))+'.';
+ }
+ function namedComparisonUnionSchedule(saved,current,rates,option,focused){
+  if(!rates.length)return null;
+  const durations=rates.map(model=>namedComparisonDuration(option,focused,model));
+  const {stage,...model}=rates[durations.indexOf(Math.max(...durations))];
+  return {...model,end:Math.min(saved.end,current.end)};
+ }
+ function namedComparisonUnionTime(saved,current,option,focused,now,rates){
+  const cap=Math.min(saved.group.namedSwitchCap??Infinity,current.group.namedSwitchCap??Infinity);
+  const switches=namedComparisonSwitches(option,focused);
+  if(switches>cap)return {error:'Combined comparison needs '+switches+' chart '+(switches===1?'switch':'switches')+'. The tighter switch limit is '+cap+'.'};
+  const remaining=Math.min(saved.end,current.end)-now;
+  if(remaining<=0)return {error:'The earlier comparison deadline has expired.'};
+  const summary='Chart switches, '+switches+'.'+(Number.isFinite(cap)?' Switch limit, '+cap+'.':'');
+  if(!rates.length)return {summary:summary+' No timing model available.'};
+  const duration=Math.max(...rates.map(model=>namedComparisonDuration(option,focused,model)));
+  const time=ms=>ms===1000?'1 second':ms/1000+' seconds';
+  const timing='Slowest estimate, '+time(duration)+' including layout approval.';
+  if(duration>remaining)return {error:timing+' Short by '+time(duration-remaining)+' against the earlier deadline.'};
+  return {summary:summary+' '+timing+' Time to spare, '+time(remaining-duration)+'.'};
+ }
+ function namedComparisonCheckpointRace(saved,current,focused,now,model){
+  const time=ms=>ms===1000?'1 second':ms/1000+' seconds';
+  const describe=(label,{best,end})=>{
+   const duration=namedComparisonDuration(best,focused,model);
+   const margin=end-now-duration;
+   const summary=label+', '+best.rows.length+' charts and '+best.targets.size+' study periods. Estimated '+time(duration)+
+    (margin<0?', short by '+time(-margin):', time to spare, '+time(margin))+'.';
+   return {duration,margin,summary};
+  };
+  const a=describe('Saved checkpoint',saved),b=describe('Current plan',current);
+  const difference=a.duration-b.duration;
+  const speed=difference===0?'Both take the same time.':(difference>0?'Current plan':'Saved checkpoint')+' is faster by '+time(Math.abs(difference))+'.';
+  const fit=a.margin<0?(b.margin<0?'Neither fits.':'Only the current plan fits.'):(b.margin<0?'Only the saved checkpoint fits.':'Both fit.');
+  return [a.summary,b.summary,speed,fit].join(' ');
+ }
+ function namedComparisonCheckpointTiming(snapshot,focused,now,model){
+  const {best,end,at}=snapshot;
+  if(now<at||now>=end)return 'Checkpoint timing expired. Verify the charts again.';
+  const saved=namedComparisonSwitches(best,snapshot.focused),current=namedComparisonSwitches(best,focused);
+  const remaining=end-now;
+  const time=ms=>ms===1000?'1 second':ms/1000+' seconds';
+  const status='Checkpoint valid for '+time(remaining)+'. Chart switches now, '+current+'. When saved, '+saved+'. ';
+  if(!model)return status+'No timing model saved.';
+  const duration=namedComparisonDuration(best,focused,model);
+  return status+'Estimated finish in '+time(duration)+' including layout approval. '+
+   (duration<=remaining?'Time to spare, '+time(remaining-duration)+'.':'Short by '+time(duration-remaining)+'.');
+ }
+ function namedComparisonChooseStart(request,checked,session,room,name){
+  const market=namedComparisonMarket(name,checked);
+  if(market.error)return market;
+  const starts=namedComparisonStarts(request,checked,session,room);
+  if(typeof starts==='string')return {error:starts};
+  const chosen=starts.find(s=>s.x.id===market.id);
+  if(chosen)return {x:chosen.x};
+  return {error:'Starting on '+name+' exceeds the switch limit. Choose '+starts.map(s=>s.name+' at '+s.x.frame).join(' or ')+'.'};
+ }
+ function namedComparisonBestStart(request,checked,session,room,focused){
+  const starts=namedComparisonStarts(request,checked,session,room);
+  if(typeof starts==='string')return {error:starts};
+  const [best]=starts;
+  const ties=starts.filter(s=>s.coverage===best.coverage&&s.switches===best.switches&&s.cost===best.cost);
+  if(ties.some(s=>s.x===focused))return {x:focused};
+  if(ties.length===1)return {x:best.x};
+  return {error:'Equal starting charts. Choose '+ties.map(s=>s.name+' at '+s.x.frame).join(' or ')+'.'};
+ }
+ function namedComparisonRestart(request,checked,session,room){
+  const starts=namedComparisonStarts(request,checked,session,room);
+  if(typeof starts==='string')return starts;
+  return 'Best coverage, '+starts[0].coverage+' charts. '+starts.map(s=>'Start on '+s.name+' for '+s.coverage+' charts with '+s.switches+(s.switches===1?' switch.':' switches.')).join(' ');
+ }
+ function namedComparisonMistakeHint(events,event){
+  const prior=events.filter(e=>e.key===event.key&&e.kind===event.kind&&e.market===event.market).at(-1);
+  if(!prior)return '';
+  if(event.kind==='protection')return 'Repeated conflict with keeping '+event.market+' unchanged. ';
+  const label=event.kind==='switches'?'switch limit':'addition budget';
+  const before=prior.needed-prior.allowed,now=event.needed-event.allowed;
+  const trend=now<before?'narrowed':now>before?'widened':'';
+  return 'Repeated '+label+' shortfall. '+(trend?'The gap '+trend+' from '+before+' to '+now+'. ':'');
+ }
+ function namedComparisonRoutineTime(trials,focused,seconds,model){
+  const budget=seconds*1000;
+  const timed=trials.filter(t=>t.best).map(t=>({...t,duration:namedComparisonDuration(t.best,focused,model)}));
+  if(!timed.length)return namedComparisonRecommend(trials,focused);
+  const rank=(a,b)=>b.best.rows.length-a.best.rows.length||b.best.targets.size-a.best.targets.size||a.duration-b.duration;
+  const fits=timed.filter(t=>t.duration<=budget).sort(rank);
+  const time=ms=>ms===1000?'1 second':Math.ceil(ms)/1000+' seconds';
+  if(!fits.length){
+   const duration=Math.min(...timed.map(t=>t.duration));
+   const fastest=timed.filter(t=>t.duration===duration);
+   const who=fastest.length===1?'Routine '+fastest[0].number+' needs ':'Routines '+fastest.map(t=>t.number).join(' and ')+' each need ';
+   return 'No routine fits. '+who+time(duration)+', short by '+time(duration-budget)+'.';
+  }
+  const first=fits[0],ties=fits.filter(t=>rank(t,first)===0);
+  return (ties.length>1?'Exact tie between routines '+ties.map(t=>t.number).join(' and ')+'.':'Routine '+first.number+' fits best.')+
+   ' Coverage, '+first.best.rows.length+' charts and '+first.best.targets.size+' study periods. Estimated '+time(first.duration)+' including layout approval.'+
+   (ties.some(t=>t.tied)?' Multiple chart groups fit equally well.':'');
+ }
+ function namedComparisonRecommend(trials,focused){
+  const rank=(a,b)=>a.switches-b.switches||a.best.cost-b.best.cost||
+   b.best.rows.length-a.best.rows.length||b.best.targets.size-a.best.targets.size;
+  const feasible=trials.filter(t=>t.best).map(t=>({...t,switches:namedComparisonSwitches(t.best,focused)})).sort(rank);
+  if(!feasible.length)return 'No feasible routine for this pair.'+trials.map(t=>' Routine '+t.number+', '+t.error).join('');
+  const first=feasible[0],ties=feasible.filter(t=>rank(t,first)===0);
+  const title=ties.length>1?'Exact tie between routines '+ties.map(t=>t.number).join(' and ')+'.':'Easiest routine, '+first.number+'.';
+  const {switches,best}=first;
+  return title+' Chart switches, '+switches+'. Additions, '+best.cost+'. Coverage, '+best.rows.length+' charts and '+best.targets.size+' study periods.'+
+   (ties.some(t=>t.tied)?' Multiple chart groups fit equally well.':'');
+ }
+ function namedComparisonRoutineDifference(alternatives){
+  if(alternatives.length<2)return 'I need two different routines for this pair to compare them.';
+  const [{recipe:first},{recipe:second}]=alternatives;
+  const differences=[];
+  for(const [label,a,b] of [
+   ['First chart',first.lead,second.lead],
+   ['Addition budget',first.limit,second.limit],
+   ['Switch limit',first.cap??'no limit',second.cap??'no limit'],
+   ['Protected chart',first.protectedMarket||'none',second.protectedMarket||'none'],
+   ['Extra charts',first.extras?'allowed':'excluded',second.extras?'allowed':'excluded']
+  ])if(a!==b)differences.push(label+', '+a+' versus '+b+'.');
+  return differences.length?'Routine 1 versus routine 2. '+differences.join(' '):'The two routines have the same settings.';
+ }
+ function namedComparisonRecipeSummary(recipe,count,total){
+  return 'In '+count+' of '+total+' requests for this pair, you led with '+recipe.lead+
+   ' and allowed up to '+recipe.limit+(recipe.limit===1?' addition.':' additions.')+
+   (recipe.cap==null?' No switch limit.':' Switch limit, '+recipe.cap+'.')+
+   (recipe.protectedMarket?' Keep '+recipe.protectedMarket+' unchanged.':' Neither chart is protected.')+
+   (recipe.extras?' Include other charts if they fit.':' Compare only this pair.');
+ }
+ function namedComparisonHabit(history,pattern,limit,cap){
+  const matches=history.filter(item=>item.key===pattern.key);
+  if(matches.length<2)return '';
+  const advice=[];
+  for(const [field,current,label] of [['cap',cap,'switch limit'],['limit',limit,'addition budget']]){
+   const counts=new Map();
+   for(const item of matches){
+    const value=item[field];
+    if(!Number.isInteger(value)||value<0)continue;
+    const count=(counts.get(value)||0)+1;
+    counts.set(value,count);
+    if(count>matches.length/2){
+     if(current==null||current>value)advice.push('Your usual '+label+' for this pair is '+value+'. '+(current==null?'This request leaves it open.':'This request allows '+current+'.'));
+     break;
+    }
+   }
+  }
+  return advice.join(' ');
+ }
+ function namedComparisonCost(best,ids,focused){
+  const named=best.rows.filter(r=>ids.includes(r.x.id)),extras=best.rows.filter(r=>!ids.includes(r.x.id));
+  if(named.length!==2)return 'Choose a comparison containing both named markets first.';
+  if(!extras.length)return 'Only the two named charts are selected. No extra work.';
+  const observed=r=>sampleSpans({base:r.x.sample.base,studies:r.x.observed});
+  const addedDurations=new Set(extras.flatMap(observed));
+  for(const span of named.flatMap(observed))addedDurations.delete(span);
+  let cross=0,direct=0,switches=0;
+  for(const {x,steps} of named){
+   const added=sampleSpans({base:x.sample.base,studies:steps}).filter(span=>addedDurations.has(span)).length;
+   cross+=added;
+   if(added&&added===steps.length&&x!==focused)switches++;
+  }
+  for(const {x,steps} of extras){
+   direct+=steps.length;
+   if(steps.length&&x!==focused)switches++;
+  }
+  return 'Extra work from here, '+(direct+cross)+(direct+cross===1?' addition':' additions')+' and '+switches+
+   (switches===1?' chart switch. ':' chart switches. ')+direct+' on extra charts and '+cross+' on the named pair.';
+ }
+ function namedComparisonTravelAdvice(options,limit,cap,focused){
+  const affordable=options.filter(o=>o.cost<=limit);
+  if(!affordable.length)return 'No group fits the addition budget.';
+  const minimum=Math.min(...affordable.map(o=>namedComparisonSwitches(o,focused)));
+  const prefix='Minimum chart switches, '+minimum+'. ';
+  const cheapest=Math.min(...options.filter(o=>namedComparisonSwitches(o,focused)<=cap).map(o=>o.cost));
+  const extra=cost=>(cost-limit)+(cost-limit===1?' more addition':' more additions');
+  if(cheapest<=limit)return prefix+'Current limits fit.';
+  if(Number.isFinite(cheapest))return prefix+'Meeting the switch limit from here needs '+extra(cheapest)+'. No new selection.';
+  const starts=options.filter(o=>o.visits-1<=cap);
+  if(!starts.length)return prefix+'No starting chart meets the switch limit within this review. No new selection.';
+  const cost=Math.min(...starts.map(o=>o.cost));
+  const ids=[...new Set(starts.filter(o=>o.cost<=Math.max(cost,limit)).flatMap(o=>o.rows.filter(r=>r.steps.length).map(r=>r.x.id)))].sort((a,b)=>a-b);
+  return prefix+'Start on sample '+ids.join(' or ')+(cost>limit?' with '+extra(cost):'')+' to meet the switch limit. No new selection.';
+ }
+ function namedComparisonSwitches(option,focused){
+  return option.visits-Number(option.rows.some(r=>r.x===focused&&r.steps.length));
+ }
+ function namedComparisonPreference(fits,focused){
+  const rank=(a,b)=>b.rows.length-a.rows.length||namedComparisonSwitches(a,focused)-namedComparisonSwitches(b,focused)||a.cost-b.cost||b.targets.size-a.targets.size;
+  const best=[];
+  for(const option of fits){
+   const order=best.length?rank(option,best[0]):-1;
+   if(order<0)best.length=0;
+   if(order<=0)best.push(option);
+  }
+  return best;
+ }
+ function alignedGroups(checked,session,limit,required,rules={}){
+  const goal=sampleSpans({base:'show goal '+session.goal.frame,studies:session.goal.steps});
+  const options=[],entries=checked.map(x=>({x,have:new Set(sampleSpans({base:x.sample.base,studies:x.observed}))}));
+  for(let mask=1;mask<1<<entries.length;mask++){
+   const group=entries.filter((_,i)=>mask&(1<<i));
+   if(group.length<2||new Set(group.map(r=>r.x.sample.base.split(' ')[1])).size!==group.length||
+      required&&!group.some(r=>r.x.id===required))continue;
+   const targets=new Set([...goal,...group.flatMap(r=>[...r.have])]);
+   const rows=group.map(({x,have})=>{
+    const steps=[];
+    for(const label of targets){
+     if(have.has(label))continue;
+     const [kind,duration]=label.split(' '),bars=duration/sampleUnits[x.frame];
+     if(!Number.isInteger(bars)||bars<1||bars>999)return null;
+     steps.push('add '+kind+' '+bars);
+    }
+    return x.occupied+steps.length+(session.reserve||0)>11?null:{x,steps};
+   });
+   if(rows.includes(null)||rows.some(r=>rules[r.x.id]==='exclude'||rules[r.x.id]==='protect'&&r.steps.length)||
+      Object.keys(rules).some(id=>rules[id]==='require'&&!rows.some(r=>r.x.id===Number(id))))continue;
+   rows.sort((a,b)=>a.x.id-b.x.id);
+   const cost=rows.reduce((n,r)=>n+r.steps.length,0);
+   options.push({rows,cost,targets,ids:rows.map(r=>r.x.id).join(', '),visits:rows.filter(r=>r.steps.length).length});
+  }
+  const rank=(a,b)=>b.rows.length-a.rows.length||a.cost-b.cost||a.visits-b.visits||b.targets.size-a.targets.size;
+  const fits=options.filter(o=>o.cost<=limit).sort(rank);
+  return {options,fits,ties:fits.filter(o=>!rank(o,fits[0]))};
+ }
+ function namedComparisonSubstituteGuard(options,anchorId,focused){
+  const choices=[];
+  options.forEach((o,index)=>{
+   if(o.rows.some(row=>row.x.id===anchorId&&!row.steps.length))
+    choices.push({index,durations:o.targets.size,switches:namedComparisonSwitches(o,focused),cost:o.cost});
+  });
+  if(!choices.length)return {error:'No substitute keeps sample '+anchorId+' unchanged.'};
+  const rank=(a,b)=>b.durations-a.durations||a.switches-b.switches||a.cost-b.cost;
+  choices.sort(rank);
+  const ties=choices.filter(choice=>rank(choice,choices[0])===0);
+  if(ties.length>1)return {error:'Options '+ties.map(t=>t.index+1).join(' and ')+' tie while keeping sample '+anchorId+' unchanged. Choose a numbered substitute.'};
+  return {index:choices[0].index};
+ }
+ function namedComparisonSubstituteFrontier(options,focused){
+  if(!options.length)return 'Request the substitute list first.';
+  const scores=options.map((o,i)=>({id:i+1,cost:o.cost,switches:namedComparisonSwitches(o,focused),durations:o.targets.size}));
+  const dominates=(a,b)=>a.cost<=b.cost&&a.switches<=b.switches&&a.durations>=b.durations&&
+   (a.cost<b.cost||a.switches<b.switches||a.durations>b.durations);
+  const groups=new Map();
+  for(const score of scores){
+   if(scores.some(other=>dominates(other,score)))continue;
+   const {id,cost,switches,durations}=score;
+   const metrics='additions '+cost+', switches '+switches+', shared durations '+durations+'.';
+   if(!groups.has(metrics))groups.set(metrics,[]);
+   groups.get(metrics).push(id);
+  }
+  const lines=[...groups].map(([metrics,ids])=>(ids.length===1?'Option '+ids[0]:'Options '+ids.join(' and ')+' tie')+', '+metrics);
+  return 'Best tradeoffs for fewer additions, fewer switches and more shared durations. '+lines.join(' ')+' No selection changed.';
+ }
+ function namedComparisonRetry(request,checked,session,focused,room){
+  const {ids,limit,cap,protectedId,extras}=request;
+  const rules={};
+  for(const id of ids)rules[id]='require';
+  if(!extras)for(const x of checked)if(!ids.includes(x.id))rules[x.id]='exclude';
+  const {options}=alignedGroups(checked,session,room,0,rules);
+  const eligible=namedComparisonProtection(options,protectedId);
+  if(protectedId&&!eligible.length)return namedComparisonProtectionAdvice(options,protectedId);
+  const candidates=eligible.filter(o=>o.cost<=room).map(o=>{
+   const additions=Math.max(0,o.cost-limit);
+   const switches=cap==null?0:Math.max(0,namedComparisonSwitches(o,focused)-cap);
+   return {additions,switches,total:additions+switches};
+  });
+  if(!candidates.length)return namedComparisonGap(eligible,limit,room);
+  candidates.sort((a,b)=>a.total-b.total||a.additions-b.additions);
+  const {additions,switches}=candidates[0],changes=[];
+  if(additions)changes.push(additions+' more addition'+(additions===1?'':'s')+', bringing the budget to '+(limit+additions));
+  if(switches)changes.push(switches+' more switch'+(switches===1?'':'es')+', bringing the switch limit to '+(cap+switches));
+  return (changes.length?'From here, allow '+changes.join(' and ')+'.':'The original limits now work from here.')+' No selection changed.';
+ }
+ function namedComparisonRefreshReport(saved,current,checked){
+  const total=current.spent-saved.spent;
+  if(!total)return 'No verified additions since the checkpoint.';
+  const details=[];
+  let credited=0;
+  for(const x of checked){
+   const baseline=saved.records.find(record=>record.x===x).observed;
+   const added=x.observed.filter(step=>!baseline.includes(step));
+   if(!added.length)continue;
+   const scheduled=saved.best.rows.find(row=>row.x===x)?.steps||[];
+   const shared=scheduled.filter(step=>added.includes(step));
+   const separate=added.filter(step=>!scheduled.includes(step));
+   credited+=shared.length;
+   const labels=steps=>steps.map(step=>step.slice(4).toUpperCase()).join(', ');
+   details.push('Sample '+x.id+', '+x.sample.base.slice(5)+'.');
+   if(shared.length)details.push('Scheduled in the checkpoint, '+labels(shared)+'.');
+   if(separate.length)details.push('Active plan only, '+labels(separate)+'.');
+  }
+  return 'Verified additions since saving, '+total+'. Count toward the checkpoint, '+credited+
+   '. Active plan only, '+(total-credited)+'. '+details.join(' ')+' Checkpoint unchanged.';
+ }
+ function namedComparisonHandoffBudget(first,second,original,session,checked){
+  const completed=first.spent-original.spent,remaining=second.best.cost;
+  const credit=original.best.cost-remaining;
+  const review=session.limit-first.spent-checked.reduce((sum,x)=>sum+x.steps.length,0)-remaining;
+  const checkpoint=original.group.limit-(original.spent-original.group.start)-credit-remaining;
+  return 'Verified since saving, '+completed+'. Shared additions credited, '+credit+'. First layout only, '+(completed-credit)+
+   '. Remaining additions, '+remaining+'. Distinct additions through completion, '+(completed+remaining)+
+   '. After completion, review budget left, '+review+'. Checkpoint budget left, '+checkpoint+
+   '. Usable under both limits, '+Math.min(review,checkpoint)+'.';
+ }
+ function namedComparisonHandoffGuard(first,second,checked){
+  if(first.group.pending||first.best.cost||first.best.rows.some(row=>row.steps.length))
+   return 'Finish and verify the first layout before continuing.';
+  const {group,best}=second,ids=new Set(best.rows.map(row=>row.x.id));
+  const required=[...(group.namedIds||[]),...(group.combinedIds||[]),...(group.required?[group.required]:[])];
+  for(const [id,rule] of Object.entries(group.rules||{}))if(rule==='require')required.push(Number(id));
+  if(ids.size<2||ids.size!==best.rows.length||required.some(id=>!ids.has(id))||
+   best.rows.some(({x})=>x.drift||!checked.includes(x)||group.rules?.[x.id]==='exclude'))
+   return 'Second layout membership changed. Verify the original charts again.';
+  for(const {x,steps} of best.rows){
+   if(steps.length&&[first.group,group].some(g=>g.rules?.[x.id]==='protect'||g.combinedProtected?.includes(x.id)))
+    return 'Protected sample '+x.id+' would need changes in the second layout.';
+  }
+  return '';
+ }
+ function namedComparisonRefreshBlocker(saved,current,session,checked,now){
+  if(!saved)return 'Save a comparison checkpoint first.';
+  if(now<saved.at||now>=saved.end)return 'Comparison checkpoint expired. Verify the charts again.';
+  if(saved.records.length!==checked.length)return 'The verified chart list changed.';
+  let added=0;
+  for(const x of checked){
+   const before=saved.records.find(record=>record.x===x);
+   if(!before||x.drift||x.checkedAt<before.at)return 'Chart verification changed unexpectedly.';
+   const delta=x.observed.slice();
+   for(const step of before.observed){
+    const index=delta.indexOf(step);
+    if(index<0)return 'Original setting missing on sample '+x.id+', '+step.slice(4).toUpperCase()+'.';
+    delta.splice(index,1);
+   }
+   if(!delta.length)continue;
+   if([saved,current].some(({group})=>group.rules?.[x.id]==='protect'||group.combinedProtected?.includes(x.id)))
+    return 'Protected sample '+x.id+' changed. Checkpoint retained.';
+   const original=saved.best.rows.find(row=>row.x===x);
+   const active=current.best.rows.some(row=>row.x===x);
+   const allowed=new Set(original?original.steps:active?current.best.targets:[]);
+   for(const step of delta){
+    const target=original?step:sampleSpans({base:x.sample.base,studies:[step]})[0];
+    if(before.observed.includes(step)||!allowed.delete(target))
+     return 'Unexpected addition on sample '+x.id+', '+step.slice(4).toUpperCase()+'. Checkpoint retained.';
+    added++;
+   }
+  }
+  if(current.spent-saved.spent!==added||(session.extended||0)!==current.spent)
+   return 'Review spending does not match the visible additions. Checkpoint retained.';
+  return '';
+ }
+ function namedComparisonSplitGate(rows,session,room,saved,current){
+  const blockers=[],total=rows.reduce((n,row)=>n+row.steps.length,0);
+  if(total>room)blockers.push('Review budget short by '+(total-room)+'.');
+  const plans=[saved,current];
+  const edits=plans.map(plan=>new Map(plan.best.rows.map(row=>[row.x.id,new Set(row.steps)])));
+  const exclusive=[false,false];
+  for(const {x,steps} of rows){
+   const short=x.occupied+(session.reserve||0)+steps.length-11;
+   if(short>0)blockers.push('Sample '+x.id+' is short by '+short+(short===1?' slot':' slots')+' after reservations.');
+   if(!steps.length)continue;
+   if(plans.some(({group})=>group.rules?.[x.id]==='protect'||group.combinedProtected?.includes(x.id)))
+    blockers.push('Protected sample '+x.id+' would need changes.');
+   if(edits.every(map=>map.has(x.id))){
+    for(let i=0;i<2;i++)if(steps.some(step=>!edits[1-i].get(x.id).has(step)))exclusive[i]=true;
+   }
+  }
+  if(exclusive.every(Boolean))blockers.push('Both orders would change shared charts needed by the other plan. Check split comparison risks.');
+  return blockers.join(' ');
+ }
+ function namedComparisonSplitCapacity(rows,session,room,saved,current){
+  const reserve=session.reserve||0,total=rows.reduce((sum,row)=>sum+row.steps.length,0);
+  const report=['Distinct additions, '+total+'. Review budget remaining, '+room+'.'];
+  if(total>room)report.push('Review budget short by '+(total-room)+'.');
+  for(const {x,steps} of rows){
+   const free=11-x.occupied-reserve,remaining=free-steps.length;
+   const protectedChart=[saved,current].some(({group})=>group.rules?.[x.id]==='protect'||group.combinedProtected?.includes(x.id));
+   report.push('Sample '+x.id+', '+x.sample.base.slice(5)+'. Additions, '+steps.length+'. '+
+    (remaining<0?'Slots short by '+(-remaining):'Slots left after additions, '+remaining)+'.');
+   if(protectedChart&&steps.length)report.push('Protected chart. Blocked additions, '+steps.map(step=>step.slice(4).toUpperCase()).join(', ')+'.');
+  }
+  if(reserve)report.push('Reserved slots per chart, '+reserve+'.');
+  return report.join(' ');
+ }
+ function namedComparisonSharedConflicts(saved,current){
+  const prior=new Map(saved.best.rows.map(row=>[row.x.id,row.steps]));
+  const labels=steps=>steps.map(step=>step.slice(4).toUpperCase()).join(', ');
+  const protectedIn=(group,id)=>group.rules?.[id]==='protect'||group.combinedProtected?.includes(id);
+  const reports=[];
+  for(const {x,steps} of current.best.rows){
+   const earlier=prior.get(x.id);
+   if(!earlier)continue;
+   const shared=steps.filter(step=>earlier.includes(step));
+   const details=[];
+   if(shared.length)details.push('Both plans need '+labels(shared)+'.');
+   const exclusive=(source,other,group,only)=>{
+    if(!only.length)return;
+    details.push('The '+source+' plan would add '+labels(only)+(protectedIn(group,x.id)?
+     ' to a chart protected by the '+other+' plan.':' outside the '+other+' plan.'));
+   };
+   exclusive('saved','current',current.group,earlier.filter(step=>!steps.includes(step)));
+   exclusive('current','saved',saved.group,steps.filter(step=>!earlier.includes(step)));
+   if(details.length)reports.push('Sample '+x.id+', '+x.sample.base.slice(5)+'. '+details.join(' '));
+  }
+  return reports.length?reports.join(' ')+' Recheck shared charts after changes.':'No outstanding additions on shared charts.';
+ }
+ function namedComparisonUnionSafeguards(saved,current,option){
+  const protectedIds=new Set();
+  for(const {x} of option.rows){
+   if([saved,current].some(({group})=>group.rules?.[x.id]==='protect'||group.combinedProtected?.includes(x.id)))protectedIds.add(x.id);
+  }
+  return [...protectedIds];
+ }
+ function namedComparisonUnionProtection(group){
+  const ids=group.combinedProtected||[];
+  if(!ids.length)return 'No protected charts in this combined comparison.';
+  const charts=ids.map(id=>{
+   const record=group.records.find(({x})=>x.id===id);
+   return 'sample '+id+(record?', '+record.x.sample.base.slice(5):'');
+  });
+  return 'Keep unchanged, '+charts.join('. ')+'.';
+ }
+ function namedComparisonUnionBlocker(saved,current,option){
+  const issues=new Set(),rows=new Map(option.rows.map(row=>[row.x.id,row]));
+  let limit=Infinity;
+  for(const {group,spent} of [saved,current]){
+   limit=Math.min(limit,group.limit-(spent-group.start));
+   for(const id of group.combinedProtected||[])if(rows.get(id)?.steps.length)issues.add('Protected sample '+id+' needs changes.');
+   const rules=group.rules||{},original=group.history?.[0]||rules;
+   const required=new Set(group.namedIds||[]);
+   if(group.required)required.add(group.required);
+   for(const [key,rule] of Object.entries(rules)){
+    const id=Number(key),row=rows.get(id);
+    if(rule==='require')required.add(id);
+    if(rule==='protect'&&row?.steps.length)issues.add('Protected sample '+id+' would need '+row.steps.map(step=>step.slice(4).toUpperCase()).join(', ')+'.');
+    if(rule==='exclude'&&row&&!(group.namedPairOnly&&original[id]==='exclude'&&!group.namedIds?.includes(id)))
+     issues.add('Sample '+id+' was explicitly excluded.');
+   }
+   for(const id of required)if(!rows.has(id))issues.add('Required sample '+id+' is missing.');
+  }
+  if(option.cost>limit)issues.add('Combined additions needed, '+option.cost+'. Tighter remaining budget, '+limit+'. Short by '+(option.cost-limit)+'.');
+  return [...issues].join(' ');
+ }
+ function namedComparisonCheckpointRisk(saved,current){
+  const active=current.group,restored=saved.group,risks=[];
+  const required=group=>new Set([...(group.namedIds||[]),...(group.required?[group.required]:[]),
+   ...Object.keys(group.rules||{}).filter(id=>group.rules[id]==='require').map(Number)]);
+  const label=id=>{
+   const chart=current.best.rows.concat(saved.best.rows).find(r=>r.x.id===id)?.x;
+   const market=chart?.sample?.base.split(' ')[1];
+   return 'sample '+id+(market?', '+market:'');
+  };
+  const protectedIds=group=>new Set([...(group.combinedProtected||[]),
+   ...Object.keys(group.rules||{}).filter(id=>group.rules[id]==='protect').map(Number)]);
+  const stillProtected=protectedIds(restored);
+  for(const id of protectedIds(active))if(!stillProtected.has(id))risks.push('Remove protection for '+label(id)+'.');
+  for(const [id,rule] of Object.entries(active.rules||{})){
+   if(rule==='exclude'&&restored.rules?.[id]!==rule)risks.push('Lift the exclusion of '+label(Number(id))+'.');
+  }
+  const kept=required(restored);
+  for(const id of required(active))if(!kept.has(id))risks.push('Stop requiring '+label(id)+'.');
+  const remaining=s=>s.group.limit-(s.spent-s.group.start);
+  if(remaining(saved)>remaining(current))risks.push('Raise the remaining addition budget from '+remaining(current)+' to '+remaining(saved)+'.');
+  const before=active.namedSwitchCap,after=restored.namedSwitchCap;
+  if(before!=null&&(after==null||after>before))risks.push(after==null?'Remove the switch limit of '+before+'.':'Raise the switch limit from '+before+' to '+after+'.');
+  if(saved.end>current.end){
+   const seconds=(saved.end-current.end)/1000;
+   risks.push(Number.isFinite(seconds)?'Extend the deadline by '+seconds+(seconds===1?' second.':' seconds.'):'Remove the current deadline.');
+  }
+  return (risks.length?'Restoring would relax these safeguards. '+risks.join(' '):'No safeguards would be relaxed.')+' Current plan retained.';
+ }
+ function namedComparisonCheckpointBlocker(snapshot,session,checked,now){
+  if(!snapshot)return 'Save a comparison checkpoint first.';
+  if(now<snapshot.at||now>=snapshot.end)return 'Comparison checkpoint expired. Verify the charts again.';
+  if(session.group?.pending||session.extension||session.pairJob||session.completedPair?.third||session.gapRun?.batch)
+   return 'Resolve the pending chart work before restoring a checkpoint.';
+  if((session.extended||0)!==snapshot.spent)return 'Review spending changed. Save a fresh comparison checkpoint.';
+  if(checked.length!==snapshot.records.length||snapshot.records.some(({x,at,observed})=>
+   !checked.includes(x)||x.drift||x.checkedAt!==at||x.observed!==observed))
+   return 'Chart verification changed. Save a fresh comparison checkpoint.';
+  return '';
+ }
+ function namedComparisonResolved(events,key,best,focused,protectedMarket){
+  const switches=namedComparisonSwitches(best,focused),resolved=new Map();
+  const remaining=events.filter(event=>{
+   if(!key||event.key!==key)return true;
+   const {kind,market,allowed}=event;
+   let reason;
+   if(kind==='budget'&&best.cost<=allowed)reason='the addition budget of '+allowed;
+   else if(kind==='switches'&&switches<=allowed)reason='the switch limit of '+allowed;
+   else if(kind==='protection'&&market&&market===protectedMarket&&
+    best.rows.some(row=>row.x.sample.base.split(' ')[1]===market&&!row.steps.length))
+    reason='the request to keep '+market+' unchanged';
+   else return true;
+   const id=kind==='protection'?kind+market:kind;
+   resolved.set(id,{reason,count:(resolved.get(id)?.count||0)+1});
+   return false;
+  });
+  const fixed=[...resolved.values()].filter(item=>item.count>=2).map(item=>item.reason);
+  return {remaining,notice:fixed.length?'This plan now meets '+fixed.join(' and ')+', which blocked earlier attempts.':''};
+ }
+ function namedComparisonRoutineFallback(trials,number,focused){
+  const source=trials.find(t=>t.number===number);
+  if(!source)return 'Choose a listed routine.';
+  if(source.best&&!source.tied&&!source.error)return 'Routine '+number+' is already ready. No selection changed.';
+  const from=source.recipe,choices=[];
+  for(const {number:id,recipe:to,best,tied,error} of trials){
+   if(id===number||!best||tied||error||to.limit>from.limit||!from.extras&&to.extras||
+      from.protectedMarket&&from.protectedMarket!==to.protectedMarket||
+      from.cap!=null&&(to.cap==null||to.cap>from.cap))continue;
+   const changes=[];
+   if(to.lead!==from.lead)changes.push('Lead with '+to.lead+' instead of '+from.lead+'.');
+   if(to.protectedMarket!==from.protectedMarket)changes.push('Keep '+to.protectedMarket+' unchanged.');
+   if(to.limit!==from.limit)changes.push('Lower the addition budget from '+from.limit+' to '+to.limit+'.');
+   if(to.cap!==from.cap)changes.push('Set the switch limit to '+to.cap+'.');
+   if(to.extras!==from.extras)changes.push('Exclude extra markets.');
+   choices.push({id,changes,switches:namedComparisonSwitches(best,focused),cost:best.cost});
+  }
+  choices.sort((a,b)=>a.changes.length-b.changes.length||a.switches-b.switches||a.cost-b.cost||a.id-b.id);
+  const prefix='Routine '+number+(source.error?' is blocked. ':' has tied layouts. ');
+  if(!choices.length)return prefix+'No unambiguous fallback keeps your restrictions.';
+  const {id,changes}=choices[0];
+  return prefix+'Try routine '+id+'. '+changes.join(' ')+' No selection changed.';
+ }
+ function namedComparisonRoutineRisks(trials){
+  if(!trials.length)return 'No repeated routines for this comparison.';
+  const ready=[],ambiguous=[],blocked=new Map();
+  for(const {number,error,tied} of trials){
+   if(error){
+    if(!blocked.has(error))blocked.set(error,[]);
+    blocked.get(error).push(number);
+   }else if(tied)ambiguous.push(number);
+   else ready.push(number);
+  }
+  const describe=ids=>(ids.length===1?'Routine ':'Routines ')+ids.join(', ')+(ids.length===1?' is ':' are ');
+  const report=[];
+  if(ready.length)report.push(describe(ready)+'ready.');
+  if(ambiguous.length)report.push(describe(ambiguous)+'tied. Choose between equal comparisons.');
+  for(const [reason,ids] of blocked)report.push(describe(ids)+'blocked. '+reason+(/[.!?]$/.test(reason)?'':'.'));
+  return report.join(' ');
+ }
+ function namedComparisonForgetRoutine(history,key,recipe){
+  const fields=['lead','protectedMarket','limit','cap','extras'];
+  return history.filter(entry=>entry.key!==key||fields.some(field=>entry[field]!==recipe[field]));
+ }
+ function namedComparisonRecipeConflict(plan,ids,recipe,checked){
+  const combined=plan?.combinedIds||[];
+  if(!plan||ids.length!==2||!ids.every(id=>combined.includes(id))&&!plan.namedIds?.every(id=>ids.includes(id)))return '';
+  const conflicts=[];
+  const samples=new Set([...Object.keys(plan.rules||{}).map(Number),...combined,...(plan.combinedProtected||[])]);
+  for(const id of samples){
+   const rule=plan.rules?.[id];
+   if(rule==='protect'||plan.combinedProtected?.includes(id)){
+    const market=checked.find(x=>x.id===id)?.sample.base.split(' ')[1];
+    if(!ids.includes(id)||!market||recipe.protectedMarket!==market)
+     conflicts.push('keep '+(market||'sample '+id)+' unchanged');
+   }
+   if(rule==='exclude'&&recipe.extras)conflicts.push('exclude sample '+id);
+   if((rule==='require'||combined.includes(id))&&!ids.includes(id))conflicts.push('include required sample '+id);
+  }
+  const remaining=plan.limit-(plan.spent-plan.start);
+  if(recipe.limit>remaining)conflicts.push('keep the remaining addition budget of '+remaining);
+  const cap=plan.namedSwitchCap;
+  if(cap!=null&&(recipe.cap==null||recipe.cap>cap))conflicts.push('retain the switch limit of '+cap);
+  return conflicts.length?'Your usual comparison would drop current instructions to '+conflicts.join(' and ')+'. Current plan retained.':'';
+ }
+ function namedComparisonProtectionHabit(history,pattern,best){
+  if(!pattern.key)return '';
+  const previous=history.filter(entry=>entry.key===pattern.key);
+  if(previous.length<2)return '';
+  for(const row of best.rows){
+   const market=row.x.sample.base.split(' ')[1];
+   if(!row.steps.length||market===pattern.protectedMarket)continue;
+   const count=previous.filter(entry=>entry.protectedMarket===market).length;
+   if(count<2||count*2<=previous.length)continue;
+   const labels=row.steps.map(step=>step.slice(4).toUpperCase());
+   return 'You usually keep '+market+' unchanged. This plan would add '+labels.join(', ')+' on '+market+'.';
+  }
+  return '';
+ }
+ function namedComparisonBlockers(best,ids,checked,limit,rules,session){
+  const selected=best.rows.map(row=>row.x);
+  const market=x=>x.sample.base.split(' ')[1];
+  const omitted=checked.filter(x=>!ids.includes(x.id)&&!selected.some(y=>y.id===x.id));
+  if(!omitted.length)return 'All verified markets are included.';
+  const cap=session.group?.namedSwitchCap,start=checked.find(y=>y.id===session.group?.namedStart);
+  return omitted.map(x=>{
+   const prefix='Sample '+x.id+', '+market(x)+'. ';
+   if(rules[x.id]==='exclude')return prefix+'Excluded by the current rules.';
+   if(selected.some(y=>market(y)===market(x)))return prefix+'This market is already represented.';
+   const subset=[...selected,x];
+   const exact=constraints=>alignedGroups(subset,session,limit,0,constraints).options.find(o=>o.rows.length===subset.length);
+   const candidate=exact(rules);
+   if(!candidate){
+    const unrestricted=exact({});
+    if(!unrestricted)return prefix+'Check indicator space and compatible intervals.';
+    const protectedRow=unrestricted.rows.find(r=>rules[r.x.id]==='protect'&&r.steps.length);
+    return prefix+(protectedRow?namedComparisonProtectionAdvice([unrestricted],protectedRow.x.id):'Conflicts with the current group rules.');
+   }
+   const reasons=[];
+   if(candidate.cost>limit)reasons.push('Total additions needed, '+candidate.cost+'. Budget short by '+(candidate.cost-limit)+'.');
+   const switches=namedComparisonSwitches(candidate,start);
+   if(cap!=null&&switches>cap)reasons.push('Chart switches needed from the original start, '+switches+'. Initial limit, '+cap+'.');
+   return prefix+(reasons.join(' ')||'Fits the current addition budget. No selection changed.');
+  }).join(' ');
+ }
+ function namedComparisonProtectionAdvice(options,id){
+  const reason='Cannot keep sample '+id+' unchanged. ';
+  if(!options.length)return reason+'No compatible comparison found.';
+  const edits=options.map(option=>option.rows.find(row=>row.x.id===id)?.steps||[]);
+  const common=[...new Set(edits[0])].filter(step=>edits.every(steps=>steps.includes(step)));
+  const labels=common.map(step=>step.slice(4).toUpperCase());
+  return reason+(labels.length?'Every compatible comparison would add '+(labels.length===1?labels[0]:labels.slice(0,-1).join(', ')+' and '+labels.at(-1))+'.':'No single edit is shared by all options.');
+ }
+ function namedComparisonProtection(options,id){
+  return id?options.filter(option=>option.rows.some(row=>row.x.id===id&&!row.steps.length)):options;
+ }
+ function namedComparisonGap(options,limit,room){
+  if(!options.length)return 'No compatible comparison. Check chart intervals and available indicator space before increasing the budget.';
+  const minimum=Math.min(...options.map(o=>o.cost));
+  const additions=n=>n+' addition'+(n===1?'':'s');
+  if(minimum>room)return 'This comparison needs at least '+additions(minimum)+'. Only '+additions(room)+
+   ' left in the review. The review budget is short by '+additions(minimum-room)+'.';
+  if(minimum<=limit)return '';
+  return 'This comparison needs '+additions(minimum-limit)+' more than requested. Retry with '+additions(minimum)+'.';
  }
  function verifyChartPreview(base,parts){
    const notice=message=>({message});
@@ -982,13 +2468,3957 @@ function mount(H){
   }
   return {plans,best,due,missing:need.filter(x=>count(evidence,x)<copies)};
  }
+ let marketReview=null,reviewMenu=null,reviewLessons=[],reviewClock=null;
+ let reviewIssues=[],extensionVotes=[],pairTimes=[],learnPairs=false;
+ function pairMedian(n){
+  const times=pairTimes.filter(t=>t.n===n).map(t=>t.ms).sort((a,b)=>a-b);
+  if(!times.length)return null;
+  return (times[Math.floor((times.length-1)/2)]+times[Math.floor(times.length/2)])/2;
+ }
+ function rememberExtensionChoice(vote){
+  if(!vote)return;
+  extensionVotes=extensionVotes.filter(x=>x.key!==vote.key).concat(vote).slice(-12);
+ }
+ function extensionHint(kind,options){
+  const votes=extensionVotes.filter(v=>v.kind===kind);
+  const lean=votes.reduce((n,v)=>n+v.direction,0);
+  if(Math.abs(lean)<2||options[0].cost===options.at(-1).cost)return '';
+  const goal=lean>0?'accuracy':'fewer additions';
+  const matches=options.map((o,i)=>({o,id:i+1})).filter(({o})=>lean>0?o.error===options[0].error:o.cost===options.at(-1).cost);
+  return ' Recent '+kind+' choices favor '+goal+'. Matching options, '+matches.map(m=>m.id).join(' and ')+'.';
+ }
+ const reviewObservationIds=new WeakMap();
+ function rememberReviewIssue(sample,kind){
+  if(!reviewObservationIds.has(sample))reviewObservationIds.set(sample,Symbol());
+  const id=reviewObservationIds.get(sample);
+  if(!reviewIssues.some(x=>x.id===id&&x.kind===kind))
+   reviewIssues=reviewIssues.concat({id,kind}).slice(-24);
+ }
+ function reviewIssueCounts(){
+  const counts=new Map();
+  for(const {kind} of reviewIssues)counts.set(kind,(counts.get(kind)||0)+1);
+  return [...counts].sort((a,b)=>b[1]-a[1]);
+ }
+ function extensionReminder(row,minutes){
+  const counts=new Map(reviewIssueCounts()),tips=[];
+  const [,kind,n]=row.step.split(' ');
+  if(counts.get(kind+' period mismatch')>=2)tips.push('Check '+kind+' '+n+' bars for '+minutes+' minutes on '+row.x.frame+'.');
+  if(counts.get('extra extension copies')>=2)tips.push('Verify only one copy of '+kind+' '+n+'.');
+  return tips.length?' Recent extension checks flagged repeated changes. '+tips.join(' '):'';
+ }
+ function reviewReminder(item){
+  const tips=[];
+  for(const [kind,count] of reviewIssueCounts()){
+   if(count<2)continue;
+   if(kind==='wrong chart')tips.push('Confirm '+item.sample.base.slice(5)+' is focused.');
+   else if(kind==='baseline loss'&&item.before.length)tips.push('Check existing indicators before adding more.');
+   else{
+    const match=item.steps.filter(step=>step.split(' ')[1]===kind);
+    if(match.length)tips.push('Double-check '+match.map(step=>step.slice(4)).join(', ')+'.');
+   }
+  }
+  return tips.length?' Recent checks flagged a recurring issue. '+tips.slice(0,2).join(' '):'';
+ }
+ function reviewFactor(count=null){
+  const ratios=reviewLessons.filter(x=>count===null||x.count===count).map(x=>count===null?x.ratio:x.duration/1000).sort((a,b)=>a-b);
+  if(!ratios.length)return null;
+  const mid=Math.floor(ratios.length/2);
+  return ratios.length%2?ratios[mid]:(ratios[mid-1]+ratios[mid])/2;
+ }
+ function matchReplacementPeriods(from,to,limit){
+  // Keep the period ordering. Each old setting can be skipped or matched to one later unused setting.
+  const bars=x=>Number(x.split(' ')[2]),order=(a,b)=>bars(a)-bars(b);
+  from.sort(order);to.sort(order);
+  const memo=new Map();
+  function solve(i,j){
+   if(i===from.length||j===to.length)return {hits:0,cost:0,count:1,paths:[[]]};
+   const key=i+','+j;
+   if(memo.has(key))return memo.get(key);
+   let best=solve(i+1,j);
+   for(let k=j;k<to.length;k++){
+    const distance=Math.abs(bars(from[i])-bars(to[k]));
+    if(distance>limit)continue;
+    const rest=solve(i+1,k+1),hits=rest.hits+1,cost=rest.cost+distance;
+    if(hits<best.hits||hits===best.hits&&cost>best.cost)continue;
+    const paths=rest.paths.map(path=>[[from[i],to[k]],...path]);
+    best=hits===best.hits&&cost===best.cost?
+     {hits,cost,count:best.count+rest.count,paths:best.paths.concat(paths).slice(0,9)}:
+     {hits,cost,count:rest.count,paths};
+   }
+   memo.set(key,best);return best;
+  }
+  return solve(0,0);
+ }
+ function reviewCandidate(id,sample,required,active){
+   const frame=sample.base.split(' ')[2];
+   if(active.base===sample.base&&!active.studies)return null;
+   const chart=sample.base===active.base?active:sample;
+   const present=sampleSpans(chart),steps=[];
+   for(const period of required){
+    if(present.includes(period))continue;
+    const [kind,minutes]=period.split(' '),n=Number(minutes)/sampleUnits[frame];
+    if(!Number.isInteger(n)||n>999){steps.push(null);break;}
+    steps.push('add '+kind+' '+n);
+   }
+   if(steps.includes(null)||steps.length>7||chart.occupied+steps.length>11)return null;
+   return {id,sample,frame,steps,free:11-chart.occupied-steps.length,before:chart.studies.slice()};
+ }
+ function planMarketReview(goal,entries,active,uniform,limit,now,seconds,compare,reserve=0){
+  const required=sampleSpans({base:'show goal '+goal.frame,studies:goal.steps});
+  const groups=new Map();
+  for(const [id,sample] of entries){
+   const market=sample.base.split(' ')[1];
+   if(!groups.has(market))groups.set(market,[]);
+   const candidate=reviewCandidate(id,sample,required,active);
+   if(candidate)groups.get(market).push(candidate);
+  }
+  if(groups.size<2)return {message:'Sample at least two different markets first.'};
+  const blocked=[...groups].filter(([,options])=>!options.length).map(([market])=>market);
+  if(blocked.length)return {message:'No exact setup within chart limits for '+blocked.join(', ')+'. Sample another interval there.'};
+  let plans=[[]];
+  for(const group of groups.values()){
+   plans=plans.flatMap(path=>group.filter(x=>!uniform||!path.length||path[0].frame===x.frame).map(x=>path.concat(x)));
+  }
+  if(!plans.length)return {message:'No shared sampled interval fits all markets. Sample matching intervals or allow mixed intervals.'};
+  const cost=path=>path.reduce((sum,x)=>sum+x.steps.length,0);
+  const expiry=path=>Math.min(...path.map(x=>x.sample.at+120000));
+  const end=now+seconds*1000;
+  if(reserve){
+   const affordable=plans.filter(path=>cost(path)<=limit);
+   const room=path=>Math.min(...path.map(x=>x.free));
+   if(affordable.length){
+    const best=Math.max(...affordable.map(room));
+    if(best<reserve){
+     const fitting=plans.filter(path=>room(path)>=reserve);
+     const extra=fitting.length?Math.min(...fitting.map(cost))-limit:0;
+     return {message:'At most '+best+' free slots per chart within budget. '+(extra?'Raise the allowance by '+extra+' to keep '+reserve+'.':'Sample a less crowded chart.')};
+    }
+    plans=affordable.filter(path=>room(path)>=reserve);
+   }
+  }
+  if(compare){
+   const rows=plans.map(path=>({path,n:cost(path),until:expiry(path)})).filter(row=>row.n<=limit);
+   if(rows.length){
+    const frontier=rows.filter(x=>!rows.some(y=>y.n<=x.n&&y.until>=x.until&&(y.n<x.n||y.until>x.until)));
+    frontier.sort((a,b)=>a.n-b.n);
+    return {frontier,message:frontier.map((x,i)=>'Option '+(i+1)+'. Samples '+x.path.map(t=>t.id).join(' and ')+', '+x.n+(x.n===1?' addition':' additions')+', first expiry in '+(x.until-now)/1000+' seconds').join('. ')+'. Current plan unchanged.'};
+   }
+  }
+  const lasting=plans.filter(path=>expiry(path)>end);
+  if(!lasting.length){
+   const longest=Math.max(...plans.map(expiry));
+   const due=[...groups].filter(([,group])=>group.every(x=>x.sample.at+120000<=end)).map(([m])=>m);
+   return {message:'Best first expiry in '+(longest-now)/1000+' seconds. '+(due.length?'Refresh observations for '+due.join(', ')+'.':'No shared interval lasts that long. Check matching samples.')};
+  }
+  plans=lasting;
+  const min=Math.min(...plans.map(cost));
+  if(min>limit)return {message:'Need at least '+min+' additions across '+groups.size+' markets. Short by '+(min-limit)+'. No market dropped.'};
+  const choices=plans.filter(path=>cost(path)===min);
+  const show=path=>path.map(x=>'sample '+x.id+' needs '+x.steps.length).join(', ');
+  return {message:groups.size+' markets. Minimum additions, '+min+'. '+choices.map(show).join(' or ')+'. Equal nominal spans only. No changes.',choices};
+ }
  function sampleCommand(q,routeSources=null){
   const message=text=>({message:text});
   const now=Date.now();
-  if(q==='clear chart samples'){intervalTrip=null;refreshRoute=null;sampleRevision++;samples.clear();return message('Chart samples cleared.');}
+  if(q==='clear chart samples'){pairTimes=[];learnPairs=false;extensionVotes=[];reviewIssues=[];reviewLessons=[];reviewClock=null;reviewMenu=null;marketReview=null;intervalTrip=null;refreshRoute=null;sampleRevision++;samples.clear();return message('Chart samples cleared.');}
   if(!H.alive()||!H.onChart?.()){samples.clear();return message('Return to a ready chart before sampling.');}
   for(const [id,x] of samples)if(now<x.at||now-x.at>=120000)samples.delete(id);
-  if(/^(continue|review|undo|cancel|diagnose|verify|reassess) interval switch$/.test(q)){
+  const review=/^plan (uniform )?market review(?: with ([0-9]|[12][0-9]) additions?)?(?: for ([1-9][0-9]?|1[01][0-9]) seconds?)?$/.exec(q);
+  const compareReview=/^compare (uniform )?market review strategies(?: with ([0-9]|[12][0-9]) additions?)?(?: keeping (10|[1-9]) free slots?)?$/.exec(q);
+  let pickStrategy=/^(explain|choose) market strategy ([1-4])$/.exec(q);
+  const rate=/^recommend market strategy at ([1-9][0-9]?) seconds? per addition$/.exec(q);
+  const stress=/^stress test market strategies from ([1-9][0-9]?) to ([1-9][0-9]?) seconds per addition(?: allowing ([1-9][0-9]?) seconds? overhead)?$/.exec(q);
+  const useBest=q==='use recommended market strategy';
+  if(pickStrategy||rate||stress||useBest){
+   const menu=reviewMenu,live=currentChart();
+   if(!menu||menu.goal!==studyGoal||menu.rev!==sampleRevision||now<menu.at||!live?.studies||live.base!==menu.home||
+    live.layout!==menu.signature)return message('Compare strategies again from the current chart.');
+   const available=menu.frontier.map((x,i)=>({...x,id:i+1})).filter(x=>x.until>now&&x.path.every(y=>samples.get(y.id)===y.sample));
+   if(!available.length)return message('No fresh options remain. Compare strategies again.');
+   if(rate||stress||useBest){
+    if(!useBest)menu.recommendation=null;
+    const model=useBest?menu.recommendation:rate?{lo:+rate[1],hi:+rate[1],extra:0}:
+     {lo:+stress[1],hi:+stress[2],extra:Number(stress[3]||0)};
+    if(!model)return message('Request a recommendation first.');
+    const {lo,hi,extra}=model;
+    if(hi<lo)return message('Put the shorter estimate first. No recommendation made.');
+    const margin=(x,t)=>(x.until-now)-1000*(extra+x.n*t);
+    const bestAt=t=>Math.max(...available.map(x=>margin(x,t)));
+    const fast=bestAt(lo),slow=bestAt(hi);
+    if(slow<=0)return message(fast>0?'Only the faster estimate fits. No option covers the full range.':'No option finishes before first expiry at this pace. Refresh observations.');
+    // Each pairwise margin difference is affine, so its maximum is at an endpoint.
+    const feasible=available.filter(x=>margin(x,hi)>0);
+    const loss=x=>Math.max(fast-margin(x,lo),slow-margin(x,hi));
+    const least=Math.min(...feasible.map(loss)),winners=feasible.filter(x=>loss(x)===least);
+    const ids=winners.map(x=>x.id).join(' and ');
+    if(useBest){
+     if(winners.length!==1||ids!==model.ids)return message('Recommendation changed or tied. Choose a numbered option after checking again.');
+     pickStrategy=['','choose',ids];
+    }else{
+     menu.recommendation={...model,ids};
+     const prefix=(winners.length===1?'Best option ':'Tied options ')+ids+'. ';
+     if(rate)return message(prefix+'Estimated margin '+slow/1000+' seconds before first expiry, excluding travel and approval time.');
+     const floor=Math.min(...winners.map(x=>margin(x,hi)));
+     return message(prefix+'Worst margin '+floor/1000+' seconds. At most '+least/1000+' seconds behind the best option at any pace in range. '+extra+' seconds total overhead assumed.');
+    }
+   }
+   const selected=available.find(x=>x.id===Number(pickStrategy[2]));
+   if(!selected)return message('That option is unavailable. Compare again.');
+   if(pickStrategy[1]==='explain'){
+    const base=available[0],changed=selected.path.filter((x,i)=>x.id!==base.path[i].id);
+    return message('Compared with option '+base.id+', '+(selected.n-base.n)+(selected.n-base.n===1?' extra addition buys ':' extra additions buy ')+(selected.until-base.until)/1000+
+     ' more seconds before first expiry. Changed charts, '+(changed.map(x=>x.sample.base.slice(5)).join(', ')||'none')+'.');
+   }
+   if(H.busy()||voiceSetup||clarification)return message('Finish active work before choosing.');
+   if(marketReview?.queue&&marketReview.index<marketReview.queue.length)return message('Finish or cancel the current market review first.');
+   const queue=selected.path.slice().sort((a,b)=>Number(b.sample.base===live.base)-Number(a.sample.base===live.base));
+   marketReview={...menu,end:menu.at,queue,index:0,locked:true,choices:[]};
+   reviewMenu=null;
+   return message('Strategy selected. First chart, '+queue[0].sample.base.slice(5)+'. No navigation requested.'+reviewReminder(queue[0]));
+  }
+  const selectReview=/^(read|choose) market review ([1-4])$/.exec(q);
+  const swapReview=/^replace market review with sample ([1-4])$/.exec(q);
+  const alternatives=!!swapReview||q==='find market review alternatives'||q==='undo market review replacement';
+  if(q==='learn pair pace'){
+   learnPairs=true;
+   return message('Timing future pair previews through full verification in this call. Navigation excluded.');
+  }
+  if(q==='pause pair pace'||q==='resume pair pace'){
+   const job=marketReview?.pairJob,t=job?.timer;
+   if(!t||t.preview!==marketReview.preview||now<t.start||now-marketReview.at>=120000)return message('No current timed pair preview.');
+   if(q==='pause pair pace'){
+    if(t.paused!=null)return message('Timing already paused.');
+    t.paused=now;
+    return message('Timing paused. Evidence and approval deadlines still run.');
+   }
+   if(t.paused==null||now<t.paused)return message('No paused measurement to resume.');
+   t.start+=now-t.paused;t.paused=null;
+   return message('Timing resumed. Break excluded.');
+  }
+  if(q==='undo last pair pace'){
+   const removed=pairTimes.pop();
+   if(!removed)return message('No completed pair measurement to remove.');
+   const job=marketReview?.pairJob;
+   if(job?.estimates?.measured?.[removed.n]){
+    job.schedule=job.rescue=null;
+    const median=pairMedian(removed.n);
+    if(median)job.estimates.measured[removed.n]=median;
+    else delete job.estimates.measured[removed.n];
+   }
+   return message('Removed the latest '+removed.ms/1000+' second measurement. Verified chart work retained.');
+  }
+  if(q==='forget pair pace'){
+   learnPairs=false;pairTimes=[];
+   if(marketReview?.pairJob){
+    const job=marketReview.pairJob;
+    job.timer=job.schedule=job.rescue=null;
+    if(job.estimates)job.estimates.measured={};
+   }
+   return message('Pair timing stopped and measurements cleared. Chart settings retained.');
+  }
+  if(q==='explain pair pace'){
+   if(!pairTimes.length)return message('No fully timed pair approvals in this call.');
+   return message([...new Set(pairTimes.map(t=>t.n))].sort((a,b)=>a-b).map(n=>n+' additions, median '+pairMedian(n)/1000+
+    ' seconds from '+pairTimes.filter(t=>t.n===n).length+' checks').join('. ')+'. Preview through verification.');
+  }
+  if(q==='forget extension preferences'){
+   extensionVotes=[];
+   if(marketReview?.extension)marketReview.extension.vote=null;
+   return message('Extension choices forgotten. Charts and current plan retained.');
+  }
+  if(q==='explain extension preferences'){
+   const kinds=[...new Set(extensionVotes.map(v=>v.kind))];
+   if(!kinds.length)return message('No completed extension tradeoffs in this call.');
+   return message(kinds.map(kind=>{
+    const votes=extensionVotes.filter(v=>v.kind===kind),exact=votes.filter(v=>v.direction>0).length;
+    return kind+', accuracy '+exact+', fewer additions '+(votes.length-exact);
+   }).join('. ')+'. A lead of two guides suggestions only.');
+  }
+  if(q==='forget review patterns'){reviewIssues=[];return message('Review patterns cleared for this call.');}
+  if(q==='inspect review patterns'){
+   const counts=reviewIssueCounts();
+   return message(counts.length?'Checks affected by sample, '+counts.map(([kind,n])=>kind+' on '+n).join(', ')+'. Repeated checks of one observation count once.':'No review issues recorded in this call.');
+  }
+  if(q==='dismiss last review issue'){
+   const last=reviewIssues.at(-1);reviewIssues=reviewIssues.slice(0,-1);
+   return message(last?'Removed the latest '+last.kind+' observation. Chart unchanged.':'No issue to dismiss.');
+  }
+  const lesson=/^(learn|pause|resume|forget|explain|apply|undo last|compare|apply matched) review pace$/.exec(q);
+  if(lesson?.[1]==='undo last'){
+   const removed=reviewLessons.pop();
+   if(!removed)return message('No completed measurement to undo.');
+   if(marketReview?.offer?.learned)marketReview.offer=null;
+   return message('Removed the last '+removed.duration/1000+' second measurement. '+reviewLessons.length+' remaining.');
+  }
+  if(lesson?.[1]==='compare'){
+   if(!reviewLessons.length)return message('No timed checks in this call.');
+   const counts=[...new Set(reviewLessons.map(x=>x.count))].sort((a,b)=>a-b);
+   return message(counts.map(n=>{
+    const group=reviewLessons.filter(x=>x.count===n);
+    return (n?n+(n===1?' planned addition':' planned additions'):'Verification only')+', median '+reviewFactor(n)+' seconds across '+group.length+(group.length===1?' visit':' visits');
+   }).join('. ')+'.');
+  }
+  if(lesson?.[1]==='forget'){
+   reviewLessons=[];reviewClock=null;
+   if(marketReview?.offer?.learned)marketReview.offer=null;
+   return message('Timing history and unfinished measurement cleared. Accepted schedules unchanged.');
+  }
+  if(lesson?.[1]==='explain'){
+   if(!reviewLessons.length)return message('No timed checks in this call.');
+   return message(reviewLessons.length+' verified checks. Median duration '+Math.round(reviewFactor()*100)+' percent of estimated time. Includes unpaused delays. Call only.');
+  }
+  const schedule=/^schedule market review at ([1-9][0-9]?) seconds? per chart plus ([1-9][0-9]?) seconds? per addition$/.exec(q);
+  const revisit=/^revisit checked sample ([1-4])$/.exec(q);
+  const align=/^align verified charts within ([1-9][0-9]?|1[01][0-9]) seconds? at ([1-9][0-9]?) seconds? per chart$/.exec(q);
+  const transferChecked=/^(check|preview) aligned (goal|shared) transfer within ([1-9][0-9]?|1[01][0-9]) seconds?$/.exec(q);
+  const followTransfer=/^(verify|retry|cancel|return to|reassess|renew|narrow|restore baseline for|repair|diagnose|plan recovery for|stage recovery for|audit stage for|isolate gap for|cancel stage for) aligned transfer$/.exec(q);
+  const refreshTransfer=/^plan transfer refresh at ([1-9][0-9]?) seconds? per chart with ([1-9][0-9]?) seconds? to finish$/.exec(q);
+  const transferWindows=/^(compare|maximize) transfer windows at ([1-9][0-9]?) seconds? per chart$/.exec(q);
+  const refreshing=transferWindows||refreshTransfer||q==='open transfer source'||q==='check transfer refresh';
+  const matchPeriods=/^match transfer replacements within ([1-9][0-9]{0,2}) bars?$/.exec(q);
+  const chooseMatch=/^choose replacement match ([1-9])$/.exec(q);
+  const clarify=/^(?:ask about replacement matches|compare replacement outcomes|(?:include|exclude) replacement pair|undo replacement answer)$/.test(q);
+  const substitutions=clarify||matchPeriods||chooseMatch||/^(review|accept|undo) transfer replacements$/.exec(q);
+  const nearExtension=/^compare extension (ema|sma|wma|hma|atr|rsi) ([1-9]\d{0,5}) minutes? within ([1-9]\d{0,5}) minutes?(?: (without shortening|without lengthening))?$/.exec(q);
+  const pickExtension=/^(choose|inspect) extension option (10|[1-9])$/.exec(q);
+  const fitExtension=/^recommend extension with ([0-4]) additions?$/.exec(q);
+  const optimizeGaps=/^optimize verified gaps with ([1-9]|[1-3]\d|4[0-4]) additions?(?: prioritizing (ema|sma|wma|hma|atr|rsi))?$/.exec(q);
+  const gaps=optimizeGaps||/^(start gap plan|inspect gap plan|find verified gaps|next verified gaps|previous verified gaps|choose verified gap ([1-4]))$/.exec(q);
+  const reduceGaps=/^reduce gap plan to ([1-9]|[1-3]\d|4[0-4]) additions?$/.exec(q);
+  const timeGaps=/^fit (?:reduced )?gap plan at ([1-9]\d?) seconds? per approval plus ([1-9]\d?) seconds? per addition and ([1-9]\d?) seconds? per switch$/.exec(q);
+  const requireGap=/^(?:keep|also keep|exclude|release) (ema|sma|wma|hma|atr|rsi) ([1-9]\d{0,5}) minutes? in reduction$/.exec(q);
+  const isolateGap=/^isolate (ema|sma|wma|hma|atr|rsi) ([1-9]\d{0,2}) in gap plan$/.exec(q);
+  const gapRun=isolateGap||requireGap||timeGaps||reduceGaps||/^(read constraints on|undo constraint on|compare reduced|accept reduced|undo reduced|continue|check|discard|group|open grouped|preview grouped|verify grouped|audit grouped|retry grouped|repair grouped|restore grouped|undo extras for|explain grouped|keep extras for|save partial|resume grouped|return to grouped|dismiss grouped) gap plan$/.exec(q);
+  let extension=gapRun||gaps||nearExtension||pickExtension||fitExtension||/^plan verified extension (ema|sma|wma|hma|atr|rsi) ([1-9]\d{0,5}) minutes?$/.exec(q);
+  const estimateExtension=/^estimate extension at ([1-9]\d?) seconds? per chart plus ([1-9]\d?) seconds? per addition$/.exec(q);
+  const delayExtension=/^test extension delay ([1-9]\d?) seconds? per chart$/.exec(q);
+  const extensionPace=delayExtension||/^(check|learn|pause|resume|forget|undo last) extension pace$/.exec(q);
+  const extend=estimateExtension||extensionPace||/^(keep) extension extras$/.exec(q)||(q==='check extension result'?['','verify']:/^(open|preview|cancel|resume|diagnose|repair|postpone|undo postponement for) verified extension$/.exec(q));
+  const tieAction=/^(explain|preview|undo filter on|check feasibility of) tied pairs?(?: (freshest|least changes|feasible|with sample [1-4]))?$/.exec(q);
+  const pairChoice=tieAction?[q,tieAction[1],...(marketReview?.tie?.choice.slice(2)||[])]:/^(read|preview) verified pair (closest|most different|[1-4] and [1-4])(?: from sample ([1-4]))?(?: on (same|different) intervals)?(?: sharing ([1-9]|10) stud(?:y|ies))?(?: within ([1-9]\d?|1[01]\d) seconds?)?$/.exec(q);
+  const verifiedGrid=pairChoice?[q,pairChoice[1],null,pairChoice[6]]:/^(read|preview) verified comparison(?: from sample ([1-4]))?(?: within ([1-9]\d?|1[01]\d) seconds?)?$/.exec(q);
+  const schedulePair=/^schedule pair alignment at ([1-9]\d?) seconds? per approval plus ([1-9]\d?) seconds? per addition(?: and ([1-9]\d?) seconds? per switch)?$/.exec(q);
+  const rescuePair=/^rescue pair alignment at ([1-9]\d?) seconds? per check$/.exec(q);
+  const stressPair=/^test pair delay ([1-9]\d?) seconds? per (approval|addition)$/.exec(q);
+  const combinedDelay=/^test combined pair delay ([1-9]\d?) seconds? per approval and ([1-9]\d?) seconds? per addition$/.exec(q);
+  const timedThird=/^estimate third market at ([1-9]\d?) seconds? per approval plus ([1-9]\d?) seconds? per addition and ([1-9]\d?) seconds? per switch$/.exec(q);
+  const routeThird=/^plan third route at ([1-9]\d?) seconds? per check$/.exec(q);
+  const pinThird=/^choose third market sample ([1-4])$/.exec(q);
+  const compareThird=/^compare third routes at ([1-9]\d?) seconds? per check(?: within ([1-9]\d?) seconds?)?(?: with ([1-9]\d?) seconds? spare)?$/.exec(q);
+  const pairWork=compareThird?[q,'compare timed third market for']:pinThird?[q,'choose third market for']:routeThird?[q,'route third market for']:timedThird?[q,'estimate third market for']:combinedDelay||stressPair||rescuePair||schedulePair||/^(plan|open|preview|verify|cancel|resume|open source for|refresh source for|renew|audit|retry|save partial|use schedule for|undo schedule for|open rescue for|check rescue for|explain schedule for|find limits for|summarize|preview result for|return from|open stale result for|recheck result for|audit result for|find third market for|preview third market for|open third market for|prepare third market for|verify third market for|cancel third market for|audit third market for|retry third market for|resume third market for|diagnose third market for|open third source for|refresh third source for|keep third extras for|undo third extras for|inspect third extras for|repair third market for|restore third baseline for|cost third repair for|save partial third market for|open third route for|check third route for|review third route for|replan third route for|cancel third route for|undo third route change for|explain third route for|compare third market for|reset third market for|use fastest third market for|undo chosen third market for|summarize third market for|check fourth market for|preview fourth market for) pair alignment$/.exec(q);
+  const protectRoutine=/^find a routine for ((?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?)) and ((?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?)) without changing ((?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?))$/.exec(q);
+  const timeRoutine=/^fit routines for ((?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?)) and ((?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?)) in ([1-9]\d?) seconds?$/.exec(q);
+  const customRoutine=protectRoutine||timeRoutine;
+  const routineQuery=customRoutine?[q,protectRoutine?'filter':'timed',null,customRoutine[1],customRoutine[2]]:/^(list comparison routines|compare routines|find easiest routine|check routine conflicts|find shared edits|(?:use|forget|test|find fallback for) comparison routine ([1-9])) for ((?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?)) and ((?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?))$/.exec(q);
+  const routinePair=routineQuery&&[q,routineQuery[3],routineQuery[4]];
+  const replayRequest=routineQuery?.[1].startsWith('use ')?routinePair:/^compare ((?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?)) and ((?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?)) as usual$/.exec(q);
+  const explainRoutine=/^explain my usual comparison for ((?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?)) and ((?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?))$/.exec(q);
+  const substituteRequest=/^find a substitute keeping (this chart|[a-z]{2,18})$/.exec(q);
+  const chooseStart=/^start that comparison on ([a-z]{2,18})$/.exec(q);
+  const preserveAnchor=q==='use a substitute without editing the anchor';
+  const automaticSubstitute=preserveAnchor||q==='use closest substitute';
+  const useSubstitute=automaticSubstitute||/^use substitute ([1-4])$/.exec(q);
+  const explainSubstitute=/^explain substitute ([1-4])$/.exec(q);
+  const retryComparison=q==='retry that comparison';
+  const recoverComparison=chooseStart||retryComparison||explainSubstitute||q==='open best starting chart'||q==='compare substitute tradeoffs'||substituteRequest||useSubstitute||q==='where should i start instead'||q==='what would make that comparison work';
+  let namedRequest=replayRequest||explainRoutine||routinePair||/^compare ((?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?)) and ((?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?)) with ([0-9]|[12][0-9]) additions?( and include others)?(?: without changing ((?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?)))?(?: and at most ([0-4]) switch(?:es)?)?$/.exec(q);
+  const groupRequest=/^find largest aligned group with ([0-9]|[12][0-9]) additions?(?: including sample ([1-4]))?$/.exec(q);
+  const groupChoice=/^choose aligned group ([1-9])$/.exec(q);
+  const resizeGroup=/^resize aligned group to ([0-9]|[12][0-9]) total additions?$/.exec(q);
+  const groupRule=/^(protect|require|exclude) sample ([1-4]) in aligned group$/.exec(q);
+  const groupProbe=/^(price adding|find swaps for|explain conflicts for) sample ([1-4]) in aligned group$/.exec(q);
+  const swapGroup=/^(compare replacing|replace) sample ([1-4]) with sample ([1-4]) in aligned group$/.exec(q);
+  const fitGroup=/^fit aligned group within ([1-9]\d?) seconds? at ([1-9]\d?) seconds? per approval plus ([1-9]\d?) seconds? per addition and ([1-9]\d?) seconds? per switch$/.exec(q);
+  const groupPriority=/^give sample ([1-4]) priority ([1-9]) in aligned group$/.exec(q);
+  const weightProbe=/^(explain omission of|find minimum priority for) sample ([1-4]) in timed group$/.exec(q);
+  const waitProbe=/^test timed group delay ([1-9]\d?) seconds?$/.exec(q);
+  const timedOption=/^(inspect|choose) timed group option ([1-9])$/.exec(q);
+  const tieAnswer=/^(include that market|exclude that market|undo timed group answer)$/.exec(q);
+  const leadGroup=/^lead aligned group with sample ([1-4])$/.exec(q);
+  const retryOneGroup=/^retry only (ema|sma|wma|hma|atr|rsi) ([1-9]\d{0,2}) in aligned group$/.exec(q);
+  const stressGroup=/^test group delays ([1-9]\d?) seconds? per approval and ([1-9]\d?) seconds? per switch$/.exec(q);
+  const groupPanel=/^open aligned group panel ([1-9])$/.exec(q);
+  const comparePanelsGroup=/^compare aligned group panels ([1-9]) and ([1-9])$/.exec(q);
+  const groupBreak=/^plan aligned group break in ([1-9]\d?) seconds?$/.exec(q);
+  const explainPanelGroup=/^explain aligned group panel ([1-9])$/.exec(q);
+  const omitPanelGroup=/^preview aligned group without panel ([1-9])$/.exec(q);
+  const traceStudyGroup=/^trace aligned group study (ema|sma|wma|hma|atr|rsi) ([1-9]\d{0,2}) from panel ([1-9])$/.exec(q);
+  const pauseGroup=/^check aligned group after a ([1-9]\d?) second pause$/.exec(q);
+  const namedFollowup=['why these additions','what do the extra charts cost','why leave those markets out','drop the extra charts'].includes(q);
+  const habitRequest=/^(?:(?:learn|forget|inspect) my comparison habits|(?:review|forget) my comparison mistakes|undo last comparison habit)$/.test(q);
+  const checkpoint=/^(?:(save|read|restore|discard|swap|refresh) comparison checkpoint|check checkpoint timing|compare checkpoint layouts|compare checkpoint times|check checkpoint risks|(?:plan|preview|use) combined comparison|review combined protections|recheck combined pace|review next layout|check next layout timing|continue second layout|check next layout budget|preview next layout|open next layout start|start next layout on [a-z]{2,18}|audit checkpoint progress|explain (?:saved|current) first handoff|open best split start|use recommended split sequence|find split starting charts|check split sequence|recommend split sequence|time (?:saved|current) layout first|price split comparison|route split comparison|check split capacity|compare split and combined costs|check split comparison risks|which layout should go first|preview shared panels|preview checkpoint layout)$/.exec(q);
+  const matchGoal=/^match this chart to the closest verified market( without changing this chart)?$/.exec(q);
+  const matchAnswer=/^choose (gold|silver|oil|eurusd|gbpusd) as the match$/.exec(q);
+  const groupAction=matchGoal||matchAnswer?[q,'match goal']:checkpoint?[q,'checkpoint']:recoverComparison?[q,'recover named']:habitRequest?[q,q]:namedFollowup?[q,q]:q==='continue this comparison'?[q,'advance named']:traceStudyGroup?[q,'trace study for']:pauseGroup?[q,'pause for']:q==='compare aligned group start charts'?[q,'compare starts for']:omitPanelGroup?[q,'omit panel for']:groupBreak?[q,'break']:explainPanelGroup?[q,'explain panel for']:comparePanelsGroup?[q,'compare panels for']:stressGroup?[q,'stress']:groupPanel?[q,'open panel for']:retryOneGroup?[q,'retry']:leadGroup?[q,'lead']:tieAnswer||timedOption?[q,'resolve timed']:weightProbe||waitProbe?[q,'simulate']:groupPriority?[q,'priority']:fitGroup?[q,'fit']:swapGroup?[q,'swap']:groupProbe?[q,'probe']:groupRule?[q,'rule']:resizeGroup?[q,'resize']:groupChoice?[q,'choose']:/^(explain|preview|discard|open next|prepare|verify|resume|compare tied|undo choice for|prefer focused|prefer freshest|audit|retry|save partial|compare budgets for|undo resize for|undo restriction for|review restrictions for|undo swap for|use timed|explain timed|check timed|refit timed|clear timing for|learn switches for|forget switches for|inspect switches for|undo last switch for|test switch risk for|refit for slow switches in|show priorities for|clear priorities for|undo priority for|ignore priorities when testing|clarify timed|learn choices for|forget choices for|undo learned choice for|inspect choices for|trace periods for|check correction for|learn corrections for|inspect corrections for|forget corrections for|undo correction for|find start for|dismiss preparation for|find limits for|undo panel order for|read panel order for|trace duplicates for|timeline for|trace originals for|plan recovery for|preview original repair for|cancel original repair for|preview same interval for|find bottleneck for|preview combined recovery for|audit comparability for|plan checkpoints for|check recovery capacity for|review priorities for|explain exclusions for) aligned group$/.exec(q);
+  const audit=namedRequest||groupRequest||groupAction||pairWork||verifiedGrid||extension||extend||substitutions||refreshing||followTransfer||transferChecked||align||['check verified capacity','accept checked changes','undo checked changes','open alignment chart','check alignment progress','audit verified charts','compare verified charts','recheck verified charts'].includes(q);
+  if(revisit||audit||lesson||schedule||alternatives||selectReview||['preview recurring gaps','use review schedule','check review schedule','reconcile market review','accept changes for market review','restore baseline for market review','resume market review','postpone market review','undo postponement for market review','return from market review','open market review','preview market review','verify market review','cancel market review'].includes(q)){
+   if(q==='cancel market review'){reviewClock=null;reviewMenu=null;marketReview=null;return message('Market review cleared. Charts retained.');}
+   const session=marketReview,active=currentChart();
+   if(followTransfer?.[1]==='cancel'){
+    if(session?.transfer){session.transfer=null;session.preview=null;}
+    return message('Transfer follow-up cleared. Market review retained.');
+   }
+   if(q==='return from market review'){
+    if(!session||!active||H.busy()||voiceSetup||clarification||!draftTarget(session.home)||now<session.at||now-session.at>=120000)
+     return message('No ready return chart available.');
+    if(active.base===session.home)return message('Already at the original chart.');
+    return {navigate:session.home,valid:()=>marketReview===session&&H.alive()&&H.onChart?.()&&currentChart()?.base===active.base&&Date.now()>=now&&Date.now()-session.at<120000};
+   }
+   const needed=session?.queue&&!selectReview?session.queue.slice(session.index+Number(alternatives)).map(x=>[x.id,x.sample]):session?.entries;
+   const valid=()=>marketReview===session&&session.goal===studyGoal&&session.rev===sampleRevision&&H.alive()&&H.onChart?.()&&
+    Date.now()>=session.at&&Date.now()-session.at<120000&&needed.every(([id,s])=>samples.get(id)===s&&Date.now()>=s.at&&Date.now()-s.at<120000);
+   if(!session||!valid())return message('Plan a fresh market review. Chart samples or the goal may have changed.');
+   if(habitRequest){
+    if(q==='forget my comparison habits'){
+     session.comparisonHabits=null;session.comparisonMistakes=null;session.failedComparison=null;
+     return message('Comparison history cleared. Learning stopped.');
+    }
+    if(q==='learn my comparison habits'){
+     session.comparisonHabits??=[];session.comparisonMistakes??=[];
+     return message('Remembering up to twelve successful requests and twelve comparison conflicts in this review only. Suggestions never change your plan.');
+    }
+    const memory=session.comparisonHabits;
+    if(!memory)return message('Comparison learning is off.');
+    if(q==='review my comparison mistakes')return message(namedComparisonMistakeSummary(session.comparisonMistakes||[]));
+    if(q==='forget my comparison mistakes'){
+     session.comparisonMistakes=[];session.failedComparison=null;
+     return message('Comparison conflicts cleared. Learned preferences retained.');
+    }
+    if(!memory.length)return message('No comparisons learned yet.');
+    if(q==='undo last comparison habit'){
+     memory.pop();
+     return message('Removed the latest learned comparison. Current plan retained.');
+    }
+    const last=memory.at(-1),same=memory.filter(h=>h.key===last.key);
+    return message('Remembered requests, '+memory.length+'. Latest pair, '+same.length+' matches. Led with '+last.lead+' in '+same.filter(h=>h.lead===last.lead).length+'. Latest addition budget, '+last.limit+'.'+(last.protectedMarket?' Kept '+last.protectedMarket+' unchanged.':'')+(last.cap!=null?' Switch limit, '+last.cap+'.':''));
+   }
+   if(!active||H.busy()||voiceSetup||clarification)return message('Finish the active request and verify chart focus first.');
+   if(selectReview){
+    if(session.locked)return message('Chart assumptions changed. Plan again to compare alternate options.');
+    const option=session.choices[Number(selectReview[2])-1];
+    if(!option)return message('Choose one of '+session.choices.length+' listed options.');
+    if(selectReview[1]==='read')return message(option.map(x=>x.sample.base.slice(5)+', '+(x.steps.join(', ')||'already matched')).join('. ')+'.');
+    if(session.index)return message('Review already underway. Replan before switching options.');
+    const queue=option.slice().sort((a,b)=>Number(b.sample.base===active.base)-Number(a.sample.base===active.base));
+    marketReview={...session,queue,index:0,prior:null};
+    return message('Selected. First check '+queue[0].sample.base.slice(5)+'. No navigation requested.'+reviewReminder(queue[0]));
+   }
+   if(!session.queue)return message('Choose a numbered market review first.');
+   const checked=session.queue.slice(0,session.index);
+   const focused=checked.find(x=>x.sample.base===active.base);
+   const pendingGroup=session.gapRun?.batch;
+   if(pendingGroup?.reviewed&&(focused!==pendingGroup.chart||pendingGroup.reviewed!==active.layout))pendingGroup.reviewed=null;
+   const studyKey=studies=>studies.slice().sort().join('|');
+   if(focused?.pendingChange&&(!active.studies||focused.pendingChange!==active.layout))focused.pendingChange=null;
+   if(focused&&active.studies&&focused.layout!==active.layout){
+    focused.drift=true;
+    if(11-active.occupied<(session.reserve||0)||focused.before.concat(focused.steps).some(x=>!active.studies.includes(x)))focused.mismatch=true;
+   }
+   if(revisit||audit){
+    if(!checked.length)return message('Verify a chart in this review first.');
+    const previewGrid=(panels,scope,window,labels=panels.map(({x})=>x.sample.base.slice(5)))=>{
+     const preview='preview chart setup: compare '+labels.join(' versus ');
+     const plan=root.AureumPetTasks.plan(preview),steps=plan?.[0]?.steps,grid=steps?.[0];
+     if(plan?.length!==1||plan[0].do!=='setupPreview'||plan[0].action!=='preview'||steps?.length!==1||grid?.do!=='charts'||grid.list?.length!==panels.length||
+      panels.some(({x},i)=>{const chart=draftTarget(x.sample.base);return !chart||grid.list[i].k!==chart.market||grid.list[i].tf!==chart.frame;}))
+      return message('Cannot verify the full comparison layout.');
+     const records=scope.map(x=>({x,at:x.checkedAt,observed:x.observed}));
+     session.preview=plan;
+     return {preview,guard:()=>{
+      const live=currentChart(),time=Date.now();
+      return valid()&&session.preview===plan&&live?.base===active.base&&live.layout===active.layout&&time>=now&&
+       records.every(({x,at,observed})=>!x.drift&&x.checkedAt===at&&x.observed===observed&&time-at<=window);
+     }};
+    };
+    if(namedRequest||groupRequest||groupAction){
+     if(groupAction?.[1]==='discard'){
+      if(session.group){session.group=null;session.preview=null;}
+      return message('Group selection cleared. Charts retained.');
+     }
+     const pending=session.group?.pending;
+     let action=groupAction?.[1];
+     if(action==='advance named'){
+      const plan=session.group;
+      if(!plan?.namedIds)return message('Choose a named market comparison first.');
+      const selection=plan.chosen||(plan.ties.length===1?plan.ties[0]:null);
+      if(!selection)return message('Choose a comparison option first.');
+      if(pending)action=pending.row.x===focused?'plan recovery for':'open next';
+      else if(!selection.cost)action='preview';
+      else action=selection.rows.some(r=>r.steps.length&&r.x===focused)?'prepare':'open next';
+     }
+     if(action==='learn corrections for'){
+      session.groupCorrections??=[];
+      return message('Learning confirmed interval corrections for this review only.');
+     }
+     if(action==='forget corrections for'){
+      session.groupCorrections=null;
+      if(pending)pending.corrections=null;
+      return message('Correction learning stopped. Review reminders cleared.');
+     }
+     if(action==='undo correction for'){
+      if(!session.groupCorrections?.length)return message('No verified correction to withdraw.');
+      session.groupCorrections.pop();
+      return message('Latest correction reminder withdrawn. Verified studies retained.');
+     }
+     if(action==='inspect corrections for'){
+      const history=session.groupCorrections||[];
+      if(!history.length)return message('No verified interval corrections learned.');
+      const last=history.at(-1);
+      return message('Latest correction, '+last.kind+' on '+last.frame+', from '+last.before+' to '+last.after+' bars for '+last.minutes+
+       ' minutes. Matching corrections, '+history.filter(v=>v.kind===last.kind&&v.minutes===last.minutes).length+'.');
+     }
+     if(action==='forget choices for'){
+      session.groupVotes=null;
+      return message('Choice learning stopped and review preferences erased. Current membership retained.');
+     }
+     if(action==='undo learned choice for'){
+      if(!session.groupVotes?.length)return message('No learned choice to remove.');
+      session.groupVotes.pop();
+      return message('Last learned choice removed. Verified work retained.');
+     }
+     if(action==='forget switches for'){
+      session.switchTimes=null;session.groupTravel=null;
+      if(session.group)session.group.proposal=null;
+      return message('Switch history cleared. Future estimates use your supplied travel time.');
+     }
+     if(action==='cancel original repair for'){
+      if(!pending?.repairs?.size)return message('No original repair is pending.');
+      session.preview=null;
+      if(focused!==pending.row.x||!active.studies)return message('Approval revoked. Return to sample '+pending.row.x.id+' with readable indicators before releasing the reservation.');
+     }
+     const recovery=['verify','retry','audit','save partial','resume','open next','trace periods for','trace duplicates for','trace originals for','plan recovery for','check recovery capacity for','preview original repair for','preview combined recovery for','cancel original repair for','check correction for','dismiss preparation for'].includes(action)&&pending;
+     if(checked.length!==session.queue.length||checked.length<2||!active.studies||checked.some(x=>x.drift&&!(recovery&&pending.row.x===x)||now<x.checkedAt||now-x.checkedAt>=120000))
+      return message('Finish verification and recheck changed charts before grouping.');
+     const spent=session.extended||0;
+     const switchMedian=()=>{
+      const times=(session.switchTimes||[]).slice().sort((a,b)=>a-b);
+      if(!times.length)return 0;
+      const mid=times.length>>1;
+      return times.length%2?times[mid]:(times[mid-1]+times[mid])/2;
+     };
+     const studyTravel=model=>model.slow&&session.switchTimes?.length>=2?Math.max(...session.switchTimes):switchMedian()||model.travel;
+     if(action==='match goal'){
+      session.preview=null;
+      if(pending||session.extension||session.pairJob||session.completedPair?.third||session.gapRun?.batch)
+       return message('Finish the pending chart work before matching.');
+      const prior=session.matchQuestion;
+      session.matchQuestion=null;
+      if(!focused)return message('Focus a verified market in this review first.');
+      if(matchAnswer&&(!prior||prior.focused!==focused||prior.group!==session.group||prior.spent!==spent||now<prior.at||now-prior.at>=30000||
+       prior.records.some(r=>!checked.includes(r.x)||r.x.observed!==r.observed||r.at!==r.x.checkedAt)))
+       return message('The match choices expired or changed. Ask for a fresh match.');
+      const protect=matchAnswer?prior.protect:!!matchGoal[1];
+      const room=session.limit-spent-checked.reduce((sum,x)=>sum+x.steps.length,0);
+      const preferences=session.group?.rules||{};
+      const rules={...preferences};
+      for(const id of session.group?.combinedProtected||[])rules[id]='protect';
+      if(protect&&rules[focused.id]!=='exclude')rules[focused.id]='protect';
+      const limit=Math.min(room,session.group?session.group.limit-(spent-session.group.start):room);
+      const cap=session.group?.namedSwitchCap??Infinity;
+      const model=session.group?.model;
+      const deadline=Math.min(model?.end??Infinity,session.at+119999,...checked.map(x=>x.checkedAt+119999));
+      const rates=model&&{...model,travel:studyTravel(model),stage:n=>learnPairs&&pairMedian(n)};
+      const candidates=alignedGroups(checked,session,limit,focused.id,rules).fits.filter(o=>o.rows.length===2&&
+       (!rates||now+namedComparisonDuration(o,focused,rates)<=deadline)&&
+       (!session.group?.required||o.rows.some(r=>r.x.id===session.group.required))&&namedComparisonSwitches(o,focused)<=cap);
+      const peer=o=>o.rows.find(r=>r.x!==focused).x;
+      const market=o=>peer(o).sample.base.split(' ')[1];
+      const spans=x=>new Set(sampleSpans({base:x.sample.base,studies:x.observed}));
+      const current=spans(focused);
+      const score=o=>{
+       const other=spans(peer(o)),common=[...current].filter(v=>other.has(v)).length;
+       return common/Math.max(1,current.size+other.size-common);
+      };
+      const rank=(a,b)=>score(b)-score(a)||a.cost-b.cost||namedComparisonSwitches(a,focused)-namedComparisonSwitches(b,focused);
+      candidates.sort((a,b)=>rank(a,b)||peer(a).id-peer(b).id);
+      if(!candidates.length)return message('No verified pair fits the current limits and protected settings. The existing plan is unchanged.');
+      const ties=candidates.filter(o=>!rank(o,candidates[0]));
+      if(ties.length>1&&!matchAnswer){
+       session.matchQuestion={focused,group:session.group,spent,protect,at:now,records:checked.map(x=>({x,at:x.checkedAt,observed:x.observed})),ids:ties.map(o=>peer(o).id)};
+       return message('Equal verified matches for '+focused.sample.base.split(' ')[1]+'. Choose between '+ties.map(market).join(' and ')+'.');
+      }
+      const selected=matchAnswer?ties.find(o=>market(o)===matchAnswer[1]&&prior.ids.includes(peer(o).id)):ties[0];
+      if(!selected)return message('That market was not among the tied matches. Request a fresh match.');
+      const ids=[focused.id,peer(selected).id];
+      for(const x of checked)rules[x.id]=ids.includes(x.id)?(rules[x.id]==='protect'?'protect':'require'):'exclude';
+
+      session.group={options:[selected],fits:[selected],ties:[selected],limit,rules,required:focused.id,namedIds:ids,
+       namedSwitchCap:Number.isFinite(cap)?cap:null,namedStart:focused.id,model,spent,start:spent,origin:spent,
+       records:checked.map(x=>({x,observed:x.observed,at:x.checkedAt}))};
+      session.groupLead=null;session.failedComparison=null;
+      action=!selected.cost?'preview':selected.rows.some(r=>r.x===focused&&r.steps.length)?'prepare':'open next';
+     }
+     if(checkpoint){
+      const op=checkpoint[1],saved=session.comparisonCheckpoint;
+      if(op==='discard'){
+       session.comparisonCheckpoint=null;
+       return message('Comparison checkpoint cleared. Active plan retained.');
+      }
+      if(q==='recheck combined pace'){
+       const plan=session.group;
+       if(!plan?.combinedIds)return message('Use a combined plan first.');
+       if(plan.pending)return message('Verify the pending chart before checking combined pace.');
+       const best=plan.chosen||plan.ties[0];
+       const models=plan.unionModels||[];
+       return message(namedComparisonUnionPace(plan,best,focused,now,models.map(m=>({...m,travel:studyTravel(m),stage:n=>learnPairs&&pairMedian(n)}))));
+      }
+      if(q==='review combined protections')return message(session.group?.combinedIds?namedComparisonUnionProtection(session.group):'Use a combined plan first.');
+      const combined=q==='use combined comparison'||q==='plan combined comparison'||q==='preview combined comparison';
+      const sequence=['open best split start','explain saved first handoff','explain current first handoff','use recommended split sequence','find split starting charts','check split sequence','recommend split sequence','time saved layout first','time current layout first'].includes(q);
+      const splitWork=sequence||['price split comparison','route split comparison','check split capacity','compare split and combined costs'].includes(q);
+      const chosenStart=/^start next layout on ([a-z]{2,18})$/.exec(q);
+      const handoff=chosenStart||['check next layout budget','preview next layout','open next layout start','review next layout','check next layout timing','continue second layout'].includes(q);
+      const split=handoff||splitWork||['check split comparison risks','which layout should go first','preview shared panels','preview checkpoint layout'].includes(q);
+      if(q==='preview next layout'||q==='preview combined comparison'||split&&q.startsWith('preview '))session.preview=null;
+      if(split||combined||q==='audit checkpoint progress'||op==='refresh'||op==='save'||op==='swap'||q==='compare checkpoint layouts'||q==='compare checkpoint times'||q==='check checkpoint risks'){
+       if(op!=='save'&&!saved)return message('No saved comparison checkpoint.');
+       const group=session.group;
+       if(!group?.namedIds)return message('Choose a named comparison before saving.');
+       const best=group.chosen||(group.ties.length===1?group.ties[0]:null);
+       if(!best)return message('Choose one comparison option before saving.');
+       if(group.spent!==spent)return message('Recheck the comparison budget before saving.');
+       const records=group.records.map(r=>({...r}));
+       const end=Math.min(group.model?.end??Infinity,session.at+119999,...records.map(r=>r.at+119999));
+       const lead=session.groupLead?.group===group&&session.groupLead.best===best?session.groupLead:null;
+       const snapshot={group:{...group,records,proposal:null,pending:null},best,lead,at:now,spent,focused,end,records};
+       const problem=namedComparisonCheckpointBlocker(snapshot,session,checked,now);
+       if(problem)return message(problem);
+       if(op==='save'){
+        session.comparisonCheckpoint=copyComparisonCheckpoint(snapshot);
+        return message('Comparison checkpoint saved for samples '+best.ids+'. No approvals saved.');
+       }
+       if(handoff||op==='refresh'||q==='audit checkpoint progress'){
+        if(handoff&&session.lastHandoff?.group===group&&session.lastHandoff.previous===saved)return message('Second layout already active. Continue the current comparison.');
+        if(now<saved.at||now>=saved.end)return message('The checkpoint expired. Verify the charts again.');
+        const blocker=namedComparisonRefreshBlocker(saved,snapshot,session,checked,now);
+        if(blocker)return message(blocker);
+        if(q==='audit checkpoint progress')return message(namedComparisonRefreshReport(saved,snapshot,checked));
+        const result=namedComparisonRebase(saved,checked,session,spent,now);
+        if(result.error)return message(result.error);
+        if(handoff){
+         const next=result.snapshot;
+         const unsafe=namedComparisonHandoffGuard(snapshot,next,checked);
+         if(unsafe)return message(unsafe);
+         if(q==='review next layout')return message(namedComparisonHandoffSummary(next,focused));
+         const models=next.group.unionModels?.length?next.group.unionModels:[next.group.model].filter(Boolean);
+         const rates=models.map(m=>({...m,travel:studyTravel(m),stage:n=>learnPairs&&pairMedian(n)}));
+         if(q==='check next layout budget')return message(namedComparisonHandoffBudget(snapshot,next,saved,session,checked));
+         const stable=time=>session.group===group&&session.comparisonCheckpoint===saved&&(group.chosen||group.ties[0])===best&&
+          !namedComparisonCheckpointBlocker(snapshot,session,checked,time)&&!namedComparisonCheckpointBlocker(next,session,checked,time);
+         if(chosenStart||q==='open next layout start'){
+          let target;
+          if(chosenStart){
+           const market=namedComparisonMarket(chosenStart[1],checked,focused);
+           if(market.error)return message(market.error);
+           target=next.best.rows.find(r=>r.x.id===market.id&&r.steps.length)?.x;
+           if(!target)return message('Choose an unfinished chart in the second layout.');
+           const check=namedComparisonHandoffTiming(next,target,now,rates);
+           if(check.error)return message(check.error);
+          }else{
+           const start=namedComparisonHandoffStart(next,focused,now,rates);
+           if(start.error)return message(start.error);
+           target=start.x;
+          }
+          if(target===focused)return message('Already on the next starting chart, sample '+target.id+'.');
+          const base=target.sample.base;
+          if(!draftTarget(base))return message('Cannot verify the starting chart.');
+          session.preview=null;
+          return {navigate:base,valid:()=>{
+           const live=currentChart(),time=Date.now();
+           return valid()&&stable(time)&&!session.preview&&live?.base===active.base&&live.layout===active.layout&&
+            !namedComparisonHandoffTiming(next,target,time,rates).error;
+          }};
+         }
+         const timing=namedComparisonHandoffTiming(next,focused,now,rates);
+         if(timing.error)return message(timing.error);
+         if(q==='check next layout timing')return message(timing.summary);
+         if(q==='preview next layout'){
+          const result=namedComparisonHandoffPreview(next);
+          if(result.error)return message(result.error);
+          const preview=previewGrid(result.rows,checked,119999);
+          if(!preview.preview)return preview;
+          return {...preview,guard:()=>stable(Date.now())&&preview.guard()};
+         }
+         const previous=copyComparisonCheckpoint(snapshot);
+         session.preview=null;session.groupTravel=null;session.failedComparison=null;
+         session.comparisonCheckpoint=previous;
+         session.group=next.group;session.groupLead=next.lead;
+         session.lastHandoff={group:session.group,previous};
+         return message('Second layout active. '+namedComparisonHandoffSummary(next,focused));
+        }
+        session.comparisonCheckpoint=result.snapshot;
+        session.preview=null;
+        return message('Checkpoint refreshed. Remaining additions, '+result.snapshot.best.cost+'. Original deadline retained. Preview again before approval.');
+       }
+       const stale=namedComparisonCheckpointBlocker(saved,session,checked,now);
+       if(stale)return message(stale);
+       const previewBoth=rows=>{
+        const order=session.groupLead,preview=previewGrid(rows,checked,119999);
+        if(!preview.preview)return preview;
+        return {...preview,guard:()=>{
+         const time=Date.now();
+         return session.group===group&&session.groupLead===order&&session.comparisonCheckpoint===saved&&
+          (group.chosen||group.ties[0])===best&&group.model===snapshot.group.model&&
+          !namedComparisonCheckpointBlocker(snapshot,session,checked,time)&&!namedComparisonCheckpointBlocker(saved,session,checked,time)&&preview.guard();
+        }};
+       };
+       if(splitWork){
+        const {rows,shared}=namedComparisonSplitWork(saved,snapshot);
+        const cost=rows.reduce((n,r)=>n+r.steps.length,0);
+        const approvals=work=>work.reduce((n,r)=>n+Math.ceil(r.steps.length/7),0);
+        const room=session.limit-spent-checked.reduce((n,x)=>n+x.steps.length,0);
+        if(sequence){
+         const order=namedComparisonSplitDependencies(saved,snapshot);
+         if(q==='explain saved first handoff')return message(namedComparisonSplitHandoff(saved,snapshot));
+         if(q==='explain current first handoff')return message(namedComparisonSplitHandoff(snapshot,saved));
+         if(q==='check split sequence')return message(order.summary);
+         const blocked=namedComparisonSplitGate(rows,session,room,saved,snapshot);
+         if(blocked)return message(blocked);
+         const rates=[saved.group.model,group.model].filter(Boolean).map(m=>({...m,travel:studyTravel(m),stage:n=>learnPairs&&pairMedian(n)}));
+         if(q==='find split starting charts')return message(namedComparisonSplitStart(saved,snapshot,checked,now,rates));
+         if(q==='open best split start'){
+          const {x,error}=namedComparisonSplitChoice(saved,snapshot,checked,now,rates,focused);
+          if(error)return message(error);
+          if(x===focused)return message('Already on a best starting chart, sample '+x.id+'.');
+          const base=x.sample.base;
+          if(!draftTarget(base))return message('Cannot verify the starting chart.');
+          session.preview=null;
+          return {navigate:base,valid:()=>{
+           const live=currentChart(),time=Date.now();
+           return valid()&&session.group===group&&session.comparisonCheckpoint===saved&&!session.preview&&
+            live?.base===active.base&&live.layout===active.layout&&(group.chosen||group.ties[0])===best&&
+            !namedComparisonCheckpointBlocker(snapshot,session,checked,time)&&!namedComparisonCheckpointBlocker(saved,session,checked,time)&&
+            namedComparisonSplitChoice(saved,snapshot,checked,time,rates,focused).x===x;
+          }};
+         }
+         const a=order.savedFirst?namedComparisonSplitEstimate(saved,snapshot,focused,rates,now):null;
+         const b=order.currentFirst?namedComparisonSplitEstimate(snapshot,saved,focused,rates,now):null;
+         if(q==='time saved layout first')return message(a?.summary||order.summary);
+         if(q==='time current layout first')return message(b?.summary||order.summary);
+         if(!a&&!b)return message(order.summary);
+         if((!a||a.blocked)&&(!b||b.blocked))return message('No compatible order meets the switch limits. '+[a,b].filter(Boolean).map(t=>t.summary).join(' '));
+         const winner=!b||b.blocked||a&&!a.blocked&&a.margin>=b.margin?a:b;
+         if(winner.margin!=null&&winner.margin<0)return message('No compatible order meets both deadlines. '+winner.summary);
+         if(a&&b&&!a.blocked&&!b.blocked&&a.margin===b.margin)return message('Either order preserves the chart settings. '+(a.margin==null?'No timing model available.':'Equal deadline margins. '+a.summary));
+         if(q==='use recommended split sequence'){
+          session.preview=null;session.groupTravel=null;session.failedComparison=null;
+          if(winner===a){
+           const copy=copyComparisonCheckpoint(saved);
+           session.comparisonCheckpoint=copyComparisonCheckpoint(snapshot);
+           session.group=copy.group;session.groupLead=copy.lead;
+          }
+          return message((winner===a?'Saved layout now active.':'Current layout stays first.')+' Second layout kept as a checkpoint. Verify changes before refreshing it.');
+         }
+         return message((winner===a?'Saved layout first. ':'Current layout first. ')+winner.summary);
+        }
+        if(q==='check split capacity')return message(namedComparisonSplitCapacity(rows,session,room,saved,snapshot));
+        if(q==='route split comparison'){
+         const rates=[saved.group.model,group.model].filter(Boolean).map(m=>({...m,travel:studyTravel(m),stage:n=>learnPairs&&pairMedian(n)}));
+         return message(namedComparisonSplitRoute(rows,focused,rates));
+        }
+        const splitApprovals=approvals(rows)+2;
+        if(q==='price split comparison')return message('Unique additions, '+cost+'. Shared savings, '+shared+'. Estimated approvals, '+splitApprovals+' including both layouts. Recheck plans after edits.');
+        const {option,error}=namedComparisonUnion(saved,snapshot,session);
+        const first='Separate layouts, '+cost+' additions and '+splitApprovals+' approvals. ';
+        if(error)return message(first+error);
+        const together=approvals(option.rows)+1;
+        const blocker=namedComparisonUnionBlocker(saved,snapshot,option);
+        return message(first+'Combined layout, '+option.cost+' additions and '+together+' approvals. '+
+         (option.cost>cost?'Combining adds '+(option.cost-cost)+' study changes. ':'Same study workload. ')+
+         (blocker||'Cost estimate only. Check timing and conflicts before proceeding.'));
+       }
+       if(q==='check split comparison risks')return message(namedComparisonSharedConflicts(saved,snapshot));
+       if(q==='which layout should go first')return message(namedComparisonSplitTiming(saved,snapshot,now,[saved.group.model,group.model].filter(Boolean)));
+       if(q==='preview shared panels'){
+        const result=namedComparisonSharedPanels(saved,snapshot);
+        return result.error?message(result.error):previewBoth(result.rows);
+       }
+       if(q==='preview checkpoint layout'){
+        if(saved.best.cost)return message('Finish and verify the saved chart changes first.');
+        return previewBoth(namedComparisonCheckpointRows(saved));
+       }
+       if(combined){
+        const {option,rows,error}=namedComparisonUnion(saved,snapshot,session);
+        if(error)return message(error);
+        const blocked=namedComparisonUnionBlocker(saved,snapshot,option);
+        if(blocked)return message(blocked);
+        const rates=[saved.group.model,group.model].filter(Boolean).map(m=>({...m,travel:studyTravel(m),stage:n=>learnPairs&&pairMedian(n)}));
+        const timing=namedComparisonUnionTime(saved,snapshot,option,focused,now,rates);
+        if(timing.error)return message(timing.error);
+        if(q==='use combined comparison'){
+         const plan=namedComparisonUnionPlan(saved,snapshot,option,rows,checked,spent,focused);
+         plan.combinedProtected=namedComparisonUnionSafeguards(saved,snapshot,option);
+         plan.model=namedComparisonUnionSchedule(saved,snapshot,rates,option,focused);
+         plan.unionModels=[saved.group.model,group.model].filter(Boolean).map(m=>({...m}));
+         const costs=rates.map(m=>namedComparisonDuration(option,focused,m));
+         plan.unionSlowIndex=costs.indexOf(Math.max(...costs));
+         session.preview=null;session.groupLead=null;session.groupTravel=null;session.failedComparison=null;
+         session.group=plan;
+         return message('Combined plan ready. Samples '+plan.combinedIds.join(', ')+'. Additions needed, '+option.cost+'. No chart changes.');
+        }
+        const work=rows.filter(r=>r.steps.length).map(r=>r.x.sample.base.slice(5)+', '+r.steps.join(', '));
+        if(q==='plan combined comparison'||work.length)return message('Combined samples '+rows.map(r=>r.x.id).join(', ')+'. Additions needed, '+option.cost+'. '+
+         (work.length?'Verify these changes before layout approval. '+work.join('. ')+'. ':'Ready for a layout preview. ')+(timing.summary||''));
+        return previewBoth(rows);
+       }
+       if(q==='compare checkpoint layouts')return message(namedComparisonCheckpointDelta(saved,snapshot));
+       if(q==='check checkpoint risks')return message(namedComparisonCheckpointRisk(saved,snapshot));
+       if(q==='compare checkpoint times'){
+        const model=group.model||saved.group.model;
+        if(!model)return message('Use a timed plan for one of the comparisons first.');
+        return message(namedComparisonCheckpointRace(saved,snapshot,focused,now,{...model,travel:studyTravel(model),stage:n=>learnPairs&&pairMedian(n)}));
+       }
+       session.comparisonCheckpoint=copyComparisonCheckpoint(snapshot);
+      }
+      if(!saved)return message('No saved comparison checkpoint.');
+      const problem=namedComparisonCheckpointBlocker(saved,session,checked,now);
+      if(problem)return message(problem);
+      if(op==='read')return message(namedComparisonCheckpointSummary(saved));
+      if(!op){
+       const model=saved.group.model;
+       return message(namedComparisonCheckpointTiming(saved,focused,now,model?{...model,travel:studyTravel(model),stage:n=>learnPairs&&pairMedian(n)}:null));
+      }
+      const restoredSnapshot=copyComparisonCheckpoint(saved),restored=restoredSnapshot.group;
+      session.preview=null;session.groupTravel=null;session.failedComparison=null;
+      session.group=restored;
+      session.groupLead=restoredSnapshot.lead;
+      return message((op==='swap'?'Plans exchanged. Active samples ':'Comparison checkpoint restored for samples ')+saved.best.ids+'. Preview again before approval.');
+     }
+     if(recoverComparison){
+      const request=session.failedComparison;
+      if(!request||!session.comparisonHabits)return message('No recent failed comparison in this review.');
+      if(pending||request.group!==session.group||request.spent!==spent||request.records.some(r=>!checked.includes(r.x)||r.at!==r.x.checkedAt||r.observed!==r.x.observed))
+       return message('The review changed. Request a fresh comparison first.');
+      const room=session.limit-spent-checked.reduce((sum,x)=>sum+x.steps.length,0);
+      if(q==='where should i start instead')return message(namedComparisonRestart(request,checked,session,room));
+      if(q==='what would make that comparison work')return message(namedComparisonRetry(request,checked,session,focused,room));
+      if(substituteRequest){
+       request.menu=null;
+       const anchor=namedComparisonMarket(substituteRequest[1],checked,focused);
+       if(anchor.error)return message(anchor.error);
+       if(!request.ids.includes(anchor.id))return message('Keep a market from the failed comparison.');
+       if(request.protectedId&&request.protectedId!==anchor.id)return message('Keep the protected market in this comparison.');
+       const options=namedComparisonSubstitutes(request,anchor.id,checked,session,focused,room);
+       if(!options.length)return message('No substitute fits these restrictions.');
+       request.menu={anchor:anchor.id,focused,options};
+       return message(options.map((o,i)=>'Option '+(i+1)+', samples '+o.ids+', '+o.rows.map(r=>r.x.sample.base.slice(5)).join(' and ')+', additions '+o.cost+'.').join(' '));
+      }
+      if(chooseStart||q==='open best starting chart'){
+       if(session.extension||session.pairJob||session.completedPair?.third||session.gapRun?.batch)return message('Resolve other chart work first.');
+       const {x,error}=chooseStart?namedComparisonChooseStart(request,checked,session,room,chooseStart[1]):namedComparisonBestStart(request,checked,session,room,focused);
+       if(error)return message(error);
+       if(x===focused)return message((chooseStart?'Already on the selected chart, sample ':'Already on the best starting chart, sample ')+x.id+'.');
+       const base=x.sample.base;
+       if(!draftTarget(base))return message('Cannot verify the starting chart.');
+       session.preview=null;
+       return {navigate:base,valid:()=>{
+        const live=currentChart();
+        return valid()&&session.failedComparison===request&&session.group===request.group&&!session.group?.pending&&!session.preview&&
+         !session.extension&&!session.pairJob&&!session.completedPair?.third&&!session.gapRun?.batch&&(session.extended||0)===spent&&
+         live?.base===active.base&&live.layout===active.layout&&request.records.every(r=>!r.x.drift&&r.at===r.x.checkedAt&&r.observed===r.x.observed&&Date.now()>=r.at&&Date.now()-r.at<120000);
+       }};
+      }
+      let selectedIds=request.ids;
+      if(!retryComparison){
+       const menu=request.menu;
+       if(!menu||menu.focused!==focused)return message('Request the substitute list again and choose a listed option.');
+       if(q==='compare substitute tradeoffs')return message(namedComparisonSubstituteFrontier(menu.options,focused));
+       const picked=preserveAnchor?namedComparisonSubstituteGuard(menu.options,menu.anchor,focused):
+        automaticSubstitute?namedComparisonClosest(request,menu.options,checked):{index:Number((useSubstitute||explainSubstitute)[1])-1};
+       if(picked.error)return message(picked.error);
+       const choice=menu.options[picked.index];
+       if(!choice)return message('Request the substitute list again and choose a listed option.');
+       if(explainSubstitute)return message(namedComparisonSubstituteDifference(request,choice,checked));
+       const other=choice.rows.find(r=>r.x.id!==menu.anchor).x.id;
+       selectedIds=request.ids.map(id=>id===menu.anchor?id:other);
+       if(session.group?.combinedIds){
+        const protect=preserveAnchor?menu.anchor:request.protectedId;
+        const protectedMarket=checked.find(x=>x.id===protect)?.sample.base.split(' ')[1]||'';
+        const conflict=namedComparisonRecipeConflict(session.group,selectedIds,{protectedMarket,limit:request.limit,cap:request.cap,extras:false},checked);
+        if(conflict)return message(conflict.replace('Your usual comparison','This substitute'));
+       }
+      }
+      const label=id=>checked.find(x=>x.id===id).sample.base.slice(5).replace(' ',' at ');
+      namedRequest=[q,...selectedIds.map(label),String(request.limit),retryComparison&&request.extras,preserveAnchor?label(request.menu.anchor):request.protectedId?label(request.protectedId):'',request.cap==null?undefined:String(request.cap)];
+     }
+     if(namedRequest){
+      if(!routineQuery&&!explainRoutine&&!retryComparison)session.failedComparison=null;
+      if(!explainRoutine&&(!routineQuery||replayRequest))session.preview=null;
+      if(pending)return message('Finish or dismiss the prepared chart before starting another comparison.');
+      const pair=namedRequest.slice(1,3).map(name=>namedComparisonMarket(name,checked,focused));
+      const invalid=pair.find(item=>item.error);
+      if(invalid)return message(invalid.error);
+      const ids=pair.map(item=>item.id);
+      if(ids[0]===ids[1])return message('Both names point to the same chart. Choose two different markets.');
+      if(replayRequest||explainRoutine||routineQuery){
+       if(!session.comparisonHabits)return message('Comparison learning is off. No routine saved.');
+       const pattern=namedComparisonPattern(ids,checked,0);
+       let choice;
+       if(routineQuery){
+        const history=session.comparisonHabits,options=namedComparisonAlternatives(history,pattern.key);
+        if(!options.length)return message('No repeated routines for this pair.');
+        if(routineQuery[1]==='list comparison routines')return message(options.map(({recipe,count,total},i)=>
+         'Routine '+(i+1)+'. '+namedComparisonRecipeSummary(recipe,count,total)).join(' '));
+        if(routineQuery[1]==='compare routines')return message(options.length<2?'Only one repeated routine for this pair.':namedComparisonRoutineDifference(options));
+        const room=session.limit-spent-checked.reduce((sum,x)=>sum+x.steps.length,0);
+        const trial=({recipe},i)=>{
+         const conflict=namedComparisonRecipeConflict(session.group,ids,recipe,checked);
+         const result=conflict?{error:conflict}:namedComparisonTrial(recipe,ids,checked,session,focused,room);
+         return {number:i+1,recipe,...result};
+        };
+        if(protectRoutine){
+         const market=namedComparisonMarket(protectRoutine[3],checked,focused);
+         if(market.error)return message(market.error);
+         if(!ids.includes(market.id))return message('Choose one of the two named charts to protect.');
+         const result=namedComparisonRoutineFilter(options.map(trial),market.id);
+         return message(result.error||'Matching routines, '+result.matches.map(t=>t.number).join(', ')+'. Selection unchanged.');
+        }
+        if(timeRoutine){
+         const plan=session.group,model=plan?.model;
+         if(!model||!plan.namedIds?.every(id=>ids.includes(id)))return message('Use a timed plan for this pair first.');
+         const end=Math.min(model.end,session.at+119999,...plan.records.map(r=>r.at+119999));
+         if(end<=now)return message('The timed plan has expired. Fit a new deadline.');
+         const seconds=Math.min(Number(timeRoutine[3]),(end-now)/1000);
+         const rates={...model,travel:studyTravel(model),stage:n=>learnPairs&&pairMedian(n)};
+         return message(namedComparisonRoutineTime(options.map(trial),focused,seconds,rates));
+        }
+        if(routineQuery[1]==='find easiest routine')return message(namedComparisonRecommend(options.map(trial),focused));
+        if(routineQuery[1]==='check routine conflicts')return message(namedComparisonRoutineRisks(options.map(trial)));
+        if(routineQuery[1]==='find shared edits'){
+         const viable=options.map(trial).filter(t=>t.best);
+         if(viable.some(t=>t.tied))return message('Resolve tied layouts before comparing shared edits.');
+         if(viable.length<2)return message('At least two feasible routines are needed.');
+         const shared=[];
+         for(const {x,steps} of viable[0].best.rows){
+          const common=steps.filter(step=>viable.every(t=>t.best.rows.some(r=>r.x.id===x.id&&r.steps.includes(step))));
+          if(common.length)shared.push(x.sample.base.slice(5)+', '+common.join(', '));
+         }
+         return message('Across '+viable.length+' feasible routines, '+(shared.join('. ')||'no shared additions')+'. No chart changes.');
+        }
+        choice=options[Number(routineQuery[2])-1];
+        if(!choice)return message('Choose a routine from 1 through '+options.length+'.');
+        if(routineQuery[1].startsWith('find fallback for '))return message(namedComparisonRoutineFallback(options.map(trial),Number(routineQuery[2]),focused));
+        if(routineQuery[1].startsWith('test ')){
+         const {number,best,tied,error}=trial(choice,Number(routineQuery[2])-1);
+         return message('Routine '+number+'. '+(error||(tied?'Tied layouts. One option, samples ':'Samples ')+best.ids+'. Additions, '+best.cost+'. Switches, '+namedComparisonSwitches(best,focused)+'. No selection changed.'));
+        }
+        if(routineQuery[1].startsWith('forget ')){
+         session.comparisonHabits=namedComparisonForgetRoutine(history,pattern.key,choice.recipe);
+         return message('Removed '+(history.length-session.comparisonHabits.length)+' requests. Current plan retained.');
+        }
+       }
+       const {recipe,count,total}=choice||namedComparisonRecipe(session.comparisonHabits,pattern.key);
+       if(!recipe)return message('No consistent routine for this pair. Most frequent combination, '+count+' of '+total+'. Choose the settings explicitly.');
+       if(explainRoutine)return message(namedComparisonRecipeSummary(recipe,count,total));
+       const conflict=namedComparisonRecipeConflict(session.group,ids,recipe,checked);
+       if(conflict)return message(conflict);
+       if(pattern.lead!==recipe.lead)ids.reverse();
+       namedRequest[3]=String(recipe.limit);
+       namedRequest[4]=recipe.extras;
+       namedRequest[5]=recipe.protectedMarket;
+       namedRequest[6]=recipe.cap==null?undefined:String(recipe.cap);
+      }
+      const rules={};
+      for(const x of checked){
+       if(ids.includes(x.id))rules[x.id]='require';
+       else if(!namedRequest[4])rules[x.id]='exclude';
+      }
+      const room=session.limit-spent-checked.reduce((sum,x)=>sum+x.steps.length,0);
+      const limit=Math.min(Number(namedRequest[3]),room);
+      const conflictNotice=(kind,needed,allowed,market='',remember=true)=>{
+       if(!session.comparisonHabits||replayRequest||useSubstitute||retryComparison)return '';
+       const {key}=namedComparisonPattern(ids,checked,0);
+       session.failedComparison={ids,limit,cap:namedRequest[6]==null?null:Number(namedRequest[6]),protectedId:required,extras:!!namedRequest[4],
+        group:session.group,spent,records:checked.map(x=>({x,at:x.checkedAt,observed:x.observed}))};
+       if(!remember)return '';
+       const event={key,kind,market,needed,allowed},events=session.comparisonMistakes||[];
+       const hint=namedComparisonMistakeHint(events,event);
+       session.comparisonMistakes=events.concat(event).slice(-12);
+       return hint?hint.trim()+' ':'';
+      };
+      let {options,fits}=alignedGroups(checked,session,limit,0,rules);
+      let required=0;
+      if(namedRequest[5]){
+       const keep=namedComparisonMarket(namedRequest[5],checked,focused);
+       if(keep.error)return message(keep.error);
+       if(!ids.includes(keep.id))return message('Choose one of the two named charts to keep unchanged.');
+       required=keep.id;
+       rules[required]='protect';
+       const unrestricted=options;
+       options=namedComparisonProtection(options,required);
+       if(!options.length){
+        const market=checked.find(x=>x.id===required).sample.base.split(' ')[1];
+        const hint=conflictNotice('protection',null,null,market,unrestricted.some(o=>o.cost<=room));
+        return message(hint+namedComparisonProtectionAdvice(unrestricted,required));
+       }
+       fits=namedComparisonProtection(fits,required);
+      }
+      if(!fits.length){
+       const needed=Math.min(...options.map(o=>o.cost));
+       const hint=conflictNotice('budget',needed,limit,'',needed<=room);
+       return message(hint+namedComparisonGap(options,limit,room)+(session.group?' Previous plan retained.':''));
+      }
+      if(namedRequest[6]){
+       const needed=Math.min(...fits.map(o=>namedComparisonSwitches(o,focused)));
+       fits=fits.filter(o=>namedComparisonSwitches(o,focused)<=Number(namedRequest[6]));
+       if(!fits.length)return message(conflictNotice('switches',needed,Number(namedRequest[6]))+namedComparisonTravelAdvice(options.filter(o=>o.cost<=room),limit,Number(namedRequest[6]),focused));
+      }
+      if(retryComparison)session.failedComparison=null;
+      const ties=namedComparisonPreference(fits,focused);
+      session.groupLead=null;
+      session.group={options,fits,ties,limit,rules,required,namedIds:ids,namedPairOnly:!namedRequest[4],namedSwitchCap:namedRequest[6]===undefined?null:Number(namedRequest[6]),namedStart:focused?.id,spent,start:spent,origin:spent,records:checked.map(x=>({x,observed:x.observed,at:x.checkedAt}))};
+      if(ties.length>1)return message('Equal comparisons. '+ties.map((o,i)=>'Option '+(i+1)+', samples '+o.ids).join('. ')+'. Choose an option.');
+      const best=ties[0],history=session.comparisonHabits;
+      const hints=[];
+      if(history&&!replayRequest&&!useSubstitute){
+       const pattern=namedComparisonPattern(ids,checked,required);
+       const resolved=namedComparisonResolved(session.comparisonMistakes||[],pattern.key,best,focused,pattern.protectedMarket);
+       session.comparisonMistakes=resolved.remaining;
+       hints.push(resolved.notice);
+       const previous=history.filter(h=>h.key===pattern.key);
+       const other=checked.find(x=>x.id===ids[1]).sample.base.split(' ')[1];
+       const votes=previous.filter(h=>h.lead===other).length;
+       if(votes>=2&&votes>previous.length/2)hints.push('You usually lead with '+other+'. Keeping the requested order.');
+       const budget=Number(namedRequest[3]),cap=session.group.namedSwitchCap;
+       hints.push(namedComparisonProtectionHabit(history,pattern,best),namedComparisonHabit(history,pattern,budget,cap));
+       session.comparisonHabits=history.concat({...pattern,limit:budget,cap,extras:!!namedRequest[4]}).slice(-12);
+      }
+      return message((routineQuery?'Routine '+routineQuery[2]+' ready, samples ':replayRequest?'Usual comparison ready, samples ':'Comparison ready, samples ')+best.ids+'. '+(best.cost?best.cost+' additions needed. Start with the unfinished charts.':'Ready for a layout preview.')+(namedRequest[6]?' Estimated chart switches from here, '+namedComparisonSwitches(best,focused)+'.':'')+hints.filter(Boolean).map(h=>' '+h.trim()).join(''));
+     }
+     if(groupRequest){
+      const limit=Math.min(Number(groupRequest[1]),session.limit-spent-checked.reduce((sum,x)=>sum+x.steps.length,0));
+      const required=Number(groupRequest[2]||0);
+      const {options,fits,ties}=alignedGroups(checked,session,limit,required);
+      session.preview=null;
+      if(!fits.length){
+       const reason=options.length?'No group fits. Minimum additions needed, '+Math.min(...options.map(o=>o.cost))+'. Available, '+limit+'.':'No distinct markets match the required sample, intervals and space.';
+       return message(reason+(session.group?' Previous plan retained. Preview again before approval.':''));
+      }
+      session.groupLead=null;
+      session.group={options,fits,ties,limit,required,spent,start:spent,origin:spent,records:checked.map(x=>({x,observed:x.observed,at:x.checkedAt}))};
+      if(ties.length>1)return message('Equal groups. '+ties.map((o,i)=>'Option '+(i+1)+', samples '+o.ids).join('. ')+'. No selection made.');
+      const best=fits[0];
+      return message('Largest group, samples '+best.ids+'. Additions needed, '+best.cost+'. Charts to edit, '+best.visits+'. Shared durations after alignment, '+best.targets.size+'.');
+     }
+     const group=session.group;
+     if(!group||group.spent!==spent||group.records.some(r=>r.x.observed!==r.observed||r.x.checkedAt!==r.at))
+      return message('Find a fresh aligned group first.');
+     if(action==='learn choices for'){
+      session.groupVotes??=[];
+      return message('Learning future confirmed timing tie choices in this review only. Suggestions still need confirmation.');
+     }
+     if(action==='inspect choices for'){
+      if(!session.groupVotes?.length)return message('No confirmed timing choices learned in this review.');
+      const last=session.groupVotes.at(-1),same=session.groupVotes.filter(v=>v.context===last.context);
+      return message('Latest samples '+last.ids+'. Chosen '+same.filter(v=>v.ids===last.ids).length+' of '+same.length+' times with the same options and priorities.');
+     }
+     const travelStart=session.groupTravel;
+     session.groupTravel=null;
+     if(action==='learn switches for'){
+      session.switchTimes??=[];
+      return message('Timing future chart switches through preparation in this review, including your response time.');
+     }
+     if(action==='undo last switch for'){
+      if(!session.switchTimes?.length)return message('No measured switch to remove.');
+      session.switchTimes.pop();group.proposal=null;
+      return message('Latest switch timing removed. Chart changes retained.');
+     }
+     if(action==='inspect switches for'){
+      if(!session.switchTimes?.length)return message('No completed switches measured in this review.');
+      return message('Median switch time, '+switchMedian()/1000+' seconds from '+session.switchTimes.length+' checks. Includes time until preparation.');
+     }
+     const estimateGroup=(o,model,timeline=null)=>{
+       const end=Math.min(model.end,session.at+119999,...group.records.map(r=>r.at+119999));
+       const visits=o.rows.filter(r=>r.steps.length).sort((a,b)=>Number(b.x===focused)-Number(a.x===focused));
+       const switches=visits.length-Number(visits.some(r=>r.x===focused));
+       const travel=studyTravel(model);
+       let duration=0,approvals=1,measured=0;
+       for(const r of visits){
+        if(r.x!==focused)duration+=travel;
+        for(let n=r.steps.length;n>0;n-=7){
+         const count=Math.min(n,7),median=learnPairs&&pairMedian(count);
+         approvals++;
+         if(median)measured++;
+         duration+=median||model.approval+count*model.addition;
+         timeline?.push({label:'sample '+r.x.id+(r.steps.length>7?', stage '+(1+(r.steps.length-n)/7):''),duration});
+        }
+       }
+       duration+=model.approval;
+       timeline?.push({label:'layout approval',duration});
+       return {o,visits,switches,duration,approvals,measured,end,margin:end-now-duration};
+     };
+     const timeLabel=ms=>Math.abs(ms)/1000+(Math.abs(ms)===1000?' second':' seconds');
+     if(action==='clear timing for'){
+      group.model=null;group.proposal=null;group.unionModels=null;
+      return message('Group timing cleared. Membership and verified work retained.');
+     }
+     if(groupPriority||['show priorities for','clear priorities for','undo priority for'].includes(action)){
+      const prior=group.priorities||{};
+      if(groupPriority){
+       const id=Number(groupPriority[1]),weight=Number(groupPriority[2]);
+       if(!checked.some(x=>x.id===id)||group.rules?.[id]==='exclude')return message('Choose a verified market that is not excluded.');
+       if(prior[id]===weight)return message('That priority is already set.');
+       group.oldPriorities=prior;group.priorities={...prior,[id]:weight};group.proposal=null;
+      }else if(action==='clear priorities for'){
+       group.oldPriorities=prior;group.priorities={};group.proposal=null;
+      }else if(action==='undo priority for'){
+       if(!group.oldPriorities)return message('No earlier priorities to restore.');
+       group.priorities=group.oldPriorities;group.oldPriorities=null;group.proposal=null;
+      }
+      const weights=Object.entries(group.priorities||{});
+      return message(weights.length?'Timed fits maximize total priority first. '+weights.map(([id,w])=>'Sample '+id+', weight '+w+(group.rules?.[id]==='exclude'?', excluded':'')).join('. ')+'. Current selection unchanged.':'Timed fits prioritize market count. Current selection unchanged.');
+     }
+     if(action==='review priorities for'||action==='explain exclusions for'){
+      if(pending)return message('Resolve the prepared chart before comparing constraints.');
+      const limit=group.limit-(spent-group.start),rules=group.rules||{};
+      const {options,fits}=alignedGroups(checked,session,limit,group.required,rules);
+      if(action==='explain exclusions for'){
+       const ids=Object.keys(rules).filter(id=>rules[id]==='exclude');
+       if(!ids.length)return message('No explicit exclusions to test.');
+       const size=Math.max(0,...fits.map(o=>o.rows.length));
+       return message('Current maximum, '+size+' markets. '+ids.map(id=>{
+        const relaxed={...rules};delete relaxed[id];
+        const possible=alignedGroups(checked,session,limit,group.required,relaxed).options.filter(o=>o.rows.some(r=>r.x.id===Number(id)));
+        const affordable=possible.filter(o=>o.cost<=limit);
+        return 'Allowing sample '+id+' alone, '+(!possible.length?'still incompatible':!affordable.length?'needs '+(Math.min(...possible.map(o=>o.cost))-limit)+' more additions':'maximum including it, '+Math.max(...affordable.map(o=>o.rows.length))+' markets');
+       }).join('. ')+'. Budget comparison only. Rules unchanged.');
+      }
+      const ids=Object.keys(group.priorities||{}).filter(id=>group.priorities[id]>0).map(Number);
+      if(!ids.length)return message('No positive market priorities to check.');
+      const joint=options.filter(o=>ids.every(id=>o.rows.some(r=>r.x.id===id)));
+      if(!joint.length)return message('Priority samples '+ids.join(', ')+' cannot fit together under current restrictions and chart limits.');
+      const minimum=Math.min(...joint.map(o=>o.cost)),model=group.proposal?.model||group.model;
+      const intro='All priority markets together need at least '+minimum+' additions. ';
+      if(minimum>limit)return message(intro+'Short by '+(minimum-limit)+'. No priorities changed.');
+      if(!model)return message(intro+'Within the remaining budget. No deadline tested.');
+      const margin=Math.max(...joint.filter(o=>o.cost<=limit).map(o=>estimateGroup(o,model).margin));
+      return message(intro+'Fastest affordable option, '+(margin<0?'short by ':'margin ')+timeLabel(margin)+'. Selection unchanged.');
+     }
+     const cautious=action==='refit for slow switches in';
+     const refit=action==='refit timed'||cautious;
+     if(cautious&&!(session.switchTimes?.length>=2))return message('Measure at least two switches in this review first.');
+     if(refit&&!group.model)return message('Use a timed group first.');
+     const simulate=action==='simulate'||action==='ignore priorities when testing';
+     const tieRequest=tieAnswer||timedOption||action==='clarify timed';
+     if(tieRequest||simulate||refit||fitGroup||action==='use timed'||action==='explain timed'){
+      if(pending)return message('Resolve the prepared chart before changing the schedule.');
+      const saved=group.proposal||(simulate&&group.model?{model:group.model}:null);
+      if(!refit&&!fitGroup&&!saved)return message('Fit the group to a time budget first.');
+      const model=refit?{...group.model,slow:cautious}:fitGroup?{end:now+1000*Number(fitGroup[1]),approval:1000*Number(fitGroup[2]),addition:1000*Number(fitGroup[3]),travel:1000*Number(fitGroup[4])}:saved.model;
+      const limit=group.limit-(spent-group.start);
+      const {options,fits}=alignedGroups(checked,session,limit,group.required,group.rules);
+      const trials=fits.map(o=>estimateGroup(o,model));
+      const score=t=>t.o.rows.reduce((sum,r)=>sum+(group.priorities?.[r.x.id]||0),0);
+      const bySize=(a,b)=>b.o.rows.length-a.o.rows.length||a.duration-b.duration||a.o.cost-b.o.cost||b.o.targets.size-a.o.targets.size;
+      const rank=(a,b)=>score(b)-score(a)||bySize(a,b);
+      const viable=trials.filter(t=>t.margin>=0).sort(rank);
+      let winner=viable[0];
+      if(simulate){
+       if(weightProbe){
+        const id=Number(weightProbe[2]),has=t=>t.o.rows.some(r=>r.x.id===id);
+        if(!checked.some(x=>x.id===id))return message('Choose a verified sample.');
+        if(group.rules?.[id]==='exclude')return message('Sample '+id+' is explicitly excluded. Priorities cannot override exclusions.');
+        const compatible=options.filter(o=>has({o}));
+        if(!compatible.length)return message('No compatible group includes sample '+id+' under current restrictions.');
+        const affordable=trials.filter(has);
+        if(!affordable.length)return message('Including sample '+id+' needs '+(Math.min(...compatible.map(o=>o.cost))-limit)+' more additions. Priority cannot change the budget.');
+        const contenders=viable.filter(has);
+        if(!contenders.length)return message('Sample '+id+' misses the deadline by at least '+timeLabel(Math.max(...affordable.map(t=>t.margin)))+'.');
+        if(weightProbe[1]==='explain omission of'){
+         if(has(winner))return message('Sample '+id+' is already in a highest ranked group.');
+         const alt=contenders[0];
+         const reason=score(winner)!==score(alt)?'priority score':winner.o.rows.length!==alt.o.rows.length?'market count':winner.duration!==alt.duration?'completion time':winner.o.cost!==alt.o.cost?'addition count':winner.o.targets.size!==alt.o.targets.size?'study coverage':'an unresolved tie';
+         return message('Best alternative, samples '+alt.o.ids+', score '+score(alt)+', estimated '+timeLabel(alt.duration)+'. Deciding factor, '+reason+'.');
+        }
+        const base=group.priorities?.[id]||0;
+        for(let weight=0;weight<=9;weight++){
+         const value=t=>score(t)+(has(t)?weight-base:0);
+         const compare=(a,b)=>value(b)-value(a)||bySize(a,b);
+         const top=viable.slice().sort(compare)[0];
+         if(viable.filter(t=>!compare(t,top)).every(has))return message('Minimum weight for sample '+id+' across all top groups, '+weight+'. Priorities unchanged.');
+        }
+        return message('No weight up to 9 guarantees this market. Priorities unchanged.');
+       }
+       const delay=waitProbe?1000*Number(waitProbe[1]):0,compare=waitProbe?rank:bySize;
+       const remaining=viable.filter(t=>t.margin>=delay).sort(compare);
+       if(!remaining.length)return message('No group fits. Short by '+timeLabel(Math.max(...trials.map(t=>t.margin))-delay)+'. Selection unchanged.');
+       const top=remaining[0],ties=remaining.filter(t=>!compare(t,top));
+       return message((waitProbe?'After delay':'Without priorities')+', '+(ties.length>1?'tied groups '+ties.map(t=>t.o.ids).join(' or '):'samples '+top.o.ids)+
+        '. Margin '+timeLabel(top.margin-delay)+'. Selection unchanged.');
+      }
+      if(!winner){
+       group.proposal=null;
+       return message('No group fits. Short by '+(-Math.max(...trials.map(t=>t.margin))/1000)+' seconds including layout approval. Selection unchanged.');
+      }
+      const tied=viable.filter(t=>!rank(winner,t));
+      const keys=tied.map(t=>t.o.ids);
+      const context=JSON.stringify([keys.slice().sort(),group.priorities||{},group.rules||{},group.required]);
+      if(!fitGroup&&!refit&&saved.keys){
+       if(saved.spent!==spent||saved.keys.join('|')!==keys.join('|')){
+        group.proposal=null;
+        return message('Timed options changed. Fit the group again before choosing.');
+       }
+       const history=saved.answers||[];
+       let available=history.at(-1)||keys.map((_,i)=>i+1);
+       if(tieAnswer){
+        if(tieAnswer[1]==='undo timed group answer'){
+         if(!history.length)return message('No group answer to undo.');
+         const answers=history.slice(0,-1);
+         available=answers.at(-1)||keys.map((_,i)=>i+1);
+         group.proposal={...saved,answers,question:null,ids:null};
+         return message('Restored options '+available.join(', ')+'. Ask for another clarification.');
+        }
+        const question=saved.question;
+        if(!question||now<question.at||now-question.at>15000||active.base!==question.base){
+         saved.question=null;
+         return message('Ask for a fresh group question on this chart first.');
+        }
+        available=available.filter(n=>question.yes.includes(n)===(tieAnswer[1]==='include that market'));
+        saved.answers=[...history,available];saved.question=null;
+        saved.ids=available.length===1?keys[available[0]-1]:null;
+        if(saved.ids)return message('Proposed samples '+saved.ids+'. Confirm the timed selection separately.');
+       }
+       if(action==='clarify timed'||tieAnswer){
+        if(available.length===1)return message('One option remains, '+available[0]+'. Undo the last answer to reconsider.');
+        const splits=checked.map(x=>({x,yes:available.filter(n=>tied[n-1].o.rows.some(r=>r.x===x))}))
+         .filter(s=>s.yes.length&&s.yes.length<available.length)
+         .sort((a,b)=>Math.abs(2*a.yes.length-available.length)-Math.abs(2*b.yes.length-available.length)||a.x.id-b.x.id);
+        const split=splits[0],no=available.filter(n=>!split.yes.includes(n));
+        saved.question={yes:split.yes,at:now,base:active.base};
+        return message('Should sample '+split.x.id+' be included? With it, options '+split.yes.join(', ')+'. Without it, options '+no.join(', ')+'. Choose a numbered option.');
+       }
+       if(timedOption){
+        const t=tied[Number(timedOption[2])-1];
+        if(!t)return message('Valid numbers are 1 through '+tied.length+'.');
+        if(!available.includes(Number(timedOption[2])))return message('That option was ruled out. Undo your last answer to reconsider.');
+        saved.question=null;
+        if(timedOption[1]==='inspect')return message('Samples '+t.o.ids+'. '+t.o.rows.map(r=>'Sample '+r.x.id+', '+(r.steps.join(', ')||'ready')).join('. ')+'. Margin '+timeLabel(t.margin)+'.');
+        group.proposal={...saved,question:null,ids:t.o.ids};
+        return message('Proposed samples '+t.o.ids+'. Use the timed selection to confirm. No restrictions changed.');
+       }
+       if(!saved.ids)return message('Choose a timed group option before continuing.');
+       winner=tied.find(t=>t.o.ids===saved.ids);
+      }else if(tieRequest)return message('No saved timing tie. Fit the group first.');
+      else if(tied.length>1){
+       group.proposal={model,keys,spent};
+       const votes=(session.groupVotes||[]).filter(v=>v.context===context);
+       const preferred=keys.findIndex(id=>votes.filter(v=>v.ids===id).length>votes.length/2);
+       const hint=votes.length>=2&&preferred>=0?' Past choices favor option '+(preferred+1)+'.':'';
+       return message('Timing tie. '+keys.map((ids,i)=>'Option '+(i+1)+', samples '+ids).join('. ')+'.'+hint+' Select by number.');
+
+      }
+      const {o,visits,switches,duration,approvals,measured,margin}=winner;
+      const largest=viable.slice().sort(bySize)[0];
+      const priority=Object.keys(group.priorities||{}).length?' Priority score '+score(winner)+'.'+
+       (largest.o.rows.length>o.rows.length?' Choosing priority costs '+(largest.o.rows.length-o.rows.length)+(largest.o.rows.length-o.rows.length===1?' panel.':' panels.'):''):'';
+      if(fitGroup||refit){
+       group.proposal={model,ids:o.ids,spent};
+       return message('Suggested samples '+o.ids+'. Estimated '+duration/1000+(duration===1000?' second':' seconds')+' including layout approval. Margin '+margin/1000+' seconds.'+priority+' Selection unchanged.');
+      }
+      if(o.ids!==saved.ids||spent!==saved.spent){group.proposal=null;return message('Timed recommendation changed. Fit the group again. Selection unchanged.');}
+      if(action==='explain timed'){
+       const larger=trials.filter(t=>t.o.rows.length>o.rows.length);
+       const alternative=largest.o.rows.length>o.rows.length?'. Larger feasible group, samples '+largest.o.ids+', priority score '+score(largest)+', estimated '+timeLabel(largest.duration)+'.':
+        larger.length?'. Larger group short by '+timeLabel(Math.max(...larger.map(t=>t.margin)))+'.':'. No larger group within the addition budget.';
+       return message('Approvals including layout, '+approvals+'. Switches, '+switches+(switches&&switchMedian()?', using measured travel':'')+'. Measured stages, '+measured+'. Edit order, '+(visits.map(r=>r.x.id).join(' then ')||'none')+
+        alternative+priority);
+      }
+      session.preview=null;
+      if(saved.keys&&session.groupVotes)session.groupVotes=session.groupVotes.concat({context,ids:o.ids}).slice(-12);
+      session.group={...group,options,fits,ties:[o],chosen:o,limit,start:spent,proposal:null,beforeSwap:null,model};
+      return message('Timed selection, samples '+o.ids+'. '+(visits.length?'Start with sample '+visits[0].x.id+'.':'Ready for layout preview.')+' No chart changes.');
+     }
+     if(groupRule||action==='undo restriction for'||action==='review restrictions for'){
+      if(action==='review restrictions for'){
+       const describe={protect:'read only',require:'required',exclude:'excluded'};
+       const rules=Object.entries(group.rules||{}).map(([id,v])=>'sample '+id+' '+describe[v]);
+       if(group.required)rules.unshift('sample '+group.required+' required by original request');
+       return message(rules.length?rules.join('. ')+'.':'No extra market restrictions.');
+      }
+      if(pending)return message('Resolve the pending chart before changing restrictions.');
+      const undo=!groupRule;
+      if(undo&&!group.history?.length)return message('No earlier restriction to undo.');
+      const rules=undo?group.history.at(-1):{...group.rules};
+      if(groupRule){
+       const id=Number(groupRule[2]),kind=groupRule[1];
+       if(!checked.some(x=>x.id===id))return message('Choose a verified sample.');
+       if(kind==='exclude'&&group.required===id)return message('That market is required by the original request.');
+       if(rules[id]===kind)return message('Restriction already active.');
+       if(rules[id])return message('Undo the existing restriction first. No rules replaced.');
+       rules[id]=kind;
+      }
+      const limit=group.limit-(spent-group.start);
+      const {options,fits,ties}=alignedGroups(checked,session,limit,group.required,rules);
+      if(!fits.length)return message((options.length?'Minimum remaining additions, '+Math.min(...options.map(o=>o.cost))+'.':'No compatible group under those restrictions.')+' Previous rules retained.');
+      const history=undo?group.history.slice(0,-1):[...(group.history||[]),group.rules||{}];
+      session.group={...group,proposal:null,beforeSwap:null,start:spent,limit,rules,history,options,fits,ties,chosen:null};
+      session.preview=null;
+      if(ties.length>1)return message('Restrictions updated. '+ties.map((o,i)=>'Option '+(i+1)+', samples '+o.ids).join('. ')+'. Choose before continuing.');
+      return message('Restrictions updated. Samples '+fits[0].ids+'. Remaining additions, '+fits[0].cost+'. No chart changes.');
+     }
+     if(resizeGroup||action==='compare budgets for'||action==='undo resize for'){
+      const used=spent-group.origin,room=session.limit-spent-checked.reduce((n,x)=>n+x.steps.length,0);
+      if(action==='compare budgets for'){
+       const {options}=alignedGroups(checked,session,room,group.required,group.rules);
+       const sizes=[...new Set(options.map(o=>o.rows.length))].sort((a,b)=>a-b);
+       return message('Already counted, '+used+'. '+sizes.map(size=>{
+        const cost=Math.min(...options.filter(o=>o.rows.length===size).map(o=>o.cost));
+        return size+' markets need '+(cost+used)+' total'+(cost>room?', exceeds review limit by '+(cost-room):'');
+       }).join('. ')+'. Current group budget, '+(group.limit+spent-group.start)+'.');
+      }
+      if(pending)return message('Verify or save the pending chart before resizing.');
+      const undo=action==='undo resize for';
+      if(undo&&!group.previousBudget)return message('No earlier group budget available.');
+      const total=undo?group.previousBudget.total:Number(resizeGroup[1]);
+      if(total<used)return message('Already verified '+used+' additions. Budget unchanged.');
+      if(total-used>room)return message('Review limit allows '+(room+used)+' total additions. Budget unchanged.');
+      const limit=total-used,{options,fits,ties}=alignedGroups(checked,session,limit,group.required,group.rules);
+      if(!fits.length)return message('No group fits after counting verified work. Selection unchanged.');
+      const prior={total:group.limit+spent-group.start,ids:(group.chosen||(group.ties.length===1?group.ties[0]:null))?.ids};
+      const chosen=undo?ties.find(o=>o.ids===group.previousBudget.ids):null;
+      session.preview=null;
+      session.group={...group,proposal:null,beforeSwap:null,options,fits,ties,chosen,limit,start:spent,previousBudget:undo?null:prior};
+      if(!chosen&&ties.length>1)return message('Budget updated. Equal options, '+ties.map((o,i)=>(i+1)+', samples '+o.ids).join('. ')+'. Choose before continuing.');
+      const selected=chosen||ties[0];
+      return message((undo?'Previous budget restored. ':'Budget updated. ')+'Samples '+selected.ids+'. Already counted, '+used+'. Remaining work, '+selected.cost+'. No charts changed.');
+     }
+     if(['choose','compare tied','undo choice for','prefer focused','prefer freshest'].includes(action)){
+      if(group.ties.length<2)return message('No tied group options.');
+      if(group.spent!==group.start)return message('Progress recorded. Find a new group before changing membership.');
+      const oldest=o=>Math.min(...o.rows.map(r=>r.x.checkedAt));
+      if(action==='compare tied'){
+       const common=group.ties[0].rows.filter(({x})=>group.ties.every(o=>o.rows.some(r=>r.x===x)));
+       return message('Shared samples, '+(common.map(r=>r.x.id).join(', ')||'none')+'. '+group.ties.map((o,i)=>
+        'Option '+(i+1)+' adds samples '+o.rows.filter(r=>!common.some(c=>c.x===r.x)).map(r=>r.x.id).join(', ')+
+        ', oldest check '+(now-oldest(o))/1000+' seconds ago, '+(o.rows.some(r=>r.x===focused&&r.steps.length)?'start here':'no edits here')).join('. ')+'.');
+      }
+      if(action==='undo choice for'){
+       if(!group.chosen)return message('No tie choice to undo.');
+       group.chosen=null;group.pending=null;session.preview=null;
+       return message('Choice withdrawn. All tied options available. Charts unchanged.');
+      }
+      const latest=Math.max(...group.ties.map(oldest));
+      const candidates=groupChoice?group.ties.filter((o,i)=>i+1===Number(groupChoice[1])):group.ties.filter(o=>
+       action==='prefer focused'?o.rows.some(r=>r.x===focused):oldest(o)===latest);
+      if(!candidates.length)return message('No matching group. Choose option 1 through '+group.ties.length+'.');
+      if(candidates.length>1)return message('Still tied, options '+candidates.map(o=>group.ties.indexOf(o)+1).join(', ')+'. Selection unchanged.');
+      group.chosen=candidates[0];group.proposal=null;group.pending=null;session.preview=null;
+      return message('Selected samples '+group.chosen.ids+'. No chart changes.');
+     }
+     if(group.ties.length!==1&&!group.chosen)return message('Resolve the group tie before continuing.');
+     const best=group.chosen||group.ties[0];
+     if(namedFollowup){
+      if(!group.namedIds)return message('Choose a named market comparison first.');
+      if(pending)return message('Resolve the pending chart before reviewing the comparison.');
+      const ids=group.namedIds,limit=group.limit-(spent-group.start);
+      if(q==='why these additions')return message(namedComparisonOrigins(best,ids));
+      if(q==='what do the extra charts cost')return message(namedComparisonCost(best,ids,focused));
+      if(q==='why leave those markets out')return message(namedComparisonBlockers(best,ids,checked,limit,group.rules,session));
+      if(best.rows.length===2)return message('Only the named pair remains.');
+      const rules={...group.rules};
+      for(const x of checked){
+       if(ids.includes(x.id))continue;
+       if(rules[x.id]==='require')return message('Sample '+x.id+' is required. Review restrictions first.');
+       rules[x.id]='exclude';
+      }
+      const {options,fits,ties}=alignedGroups(checked,session,limit,group.required,rules);
+      if(!fits.length)return message('The pair cannot fit the remaining budget. Comparison retained.');
+      const saved=best.cost-fits[0].cost;
+      session.preview=null;session.groupLead=null;
+      session.group={...group,options,fits,ties,chosen:null,rules,history:[...(group.history||[]),group.rules],proposal:null,beforeSwap:null,previousBudget:null};
+      return message('Kept samples '+ids.join(', ')+'. Saved '+saved+' planned additions. Verified chart settings retained.');
+     }
+     const panelLead=session.groupLead?.group===group&&session.groupLead.best===best?session.groupLead:null;
+     const panelRows=namedComparisonOrder(best,group.combinedIds||group.namedIds);
+     const firstPanel=panelLead?.first||panelRows[0];
+     const orderedPanels=()=>[firstPanel,...panelRows.filter(r=>r!==firstPanel)];
+     if(action==='audit comparability for'){
+      if(pending||best.cost)return message('Finish and verify the group before checking comparability.');
+      const spans=new Map();
+      orderedPanels().forEach(({x},i)=>{
+       for(const step of x.observed){
+        const [,kind,bars]=step.split(' '),label=kind+' '+bars;
+        if(!spans.has(label))spans.set(label,[]);
+        spans.get(label).push({panel:i+1,minutes:Number(bars)*sampleUnits[x.frame]});
+       }
+      });
+      const warnings=[];
+      for(const [label,entries] of spans){
+       if(entries.some(e=>e.minutes!==entries[0].minutes))
+        warnings.push(label+' spans '+entries.map(e=>e.minutes+' minutes on panel '+e.panel).join(', '));
+      }
+      return message(warnings.length?'Same bar counts, different durations. '+warnings.join('. ')+'. Compare by duration.':'No identical study labels span different durations in the verified group.');
+     }
+     if(action==='trace study for'){
+      const panels=orderedPanels(),kind=traceStudyGroup[1],count=Number(traceStudyGroup[2]),index=Number(traceStudyGroup[3])-1;
+      const source=panels[index]?.x;
+      if(!source)return message('Choose a source panel from 1 through '+panels.length+'.');
+      const minutes=count*sampleUnits[source.frame];
+      const report=panels.map(({x,steps},i)=>{
+       const bars=minutes/sampleUnits[x.frame],prefix='Panel '+(i+1)+', '+x.frame+', ';
+       if(!Number.isInteger(bars))return prefix+'no exact whole bar period.';
+       if(bars>999)return prefix+'outside the 999 bar limit.';
+       const label=kind+' '+bars,copies=x.layout.split('|').filter(v=>v===label).length;
+       const status=copies>1?'ambiguous, '+copies+' copies':copies?'visible at verification':steps.includes('add '+label)?'pending':'absent';
+       return prefix+label+', '+status+'.';
+      });
+      return message('Requested duration, '+minutes+' minutes. '+report.join(' '));
+     }
+     if(action==='explain panel for'){
+      if(pending||best.cost)return message('Finish and verify the group before explaining a panel.');
+      const panels=orderedPanels(),position=Number(explainPanelGroup[1]),chart=panels[position-1]?.x;
+      if(!chart)return message('Choose a panel from 1 through '+panels.length+'.');
+      const goals=new Set(sampleSpans({base:'show goal '+session.goal.frame,studies:session.goal.steps}));
+      const goal=[],optional=[];
+      for(const label of best.targets){
+       const [kind,duration]=label.split(' '),bars=duration/sampleUnits[chart.frame];
+       if(goals.has(label)){
+        const peers=panels.flatMap(({x},i)=>x===chart?[]:['panel '+(i+1)+' uses '+duration/sampleUnits[x.frame]+' bars on '+x.frame]);
+        goal.push(kind+' '+duration+' minutes uses '+bars+' bars here, '+peers.join(', '));
+       }else optional.push(kind+' '+bars);
+      }
+      return message('Panel '+position+', '+chart.sample.base.slice(5)+'. Goal, '+goal.join('. ')+'. Optional local settings, '+(optional.join(', ')||'none')+'.');
+     }
+     if(action==='compare panels for'||action==='omit panel for'||action==='preview same interval for'){
+      if(pending||best.cost)return message('Finish and verify the group before comparing panels.');
+      const panels=orderedPanels(),order=session.groupLead;
+      session.preview=null;
+      let selected;
+      if(action==='preview same interval for'){
+       if(!panels.some(r=>r.x===focused))return message('Focus a verified chart in this group first.');
+       selected=panels.filter(r=>r.x.frame===focused.frame);
+       if(selected.length<2)return message('No other panel in this group shares the focused interval.');
+      }else if(action==='omit panel for'){
+       if(panels.length<3)return message('Keep at least two panels in the comparison.');
+       const index=Number(omitPanelGroup[1])-1;
+       if(!panels[index])return message('Choose a panel from 1 through '+panels.length+'.');
+       selected=panels.filter((_,i)=>i!==index);
+      }else{
+       selected=[panels[Number(comparePanelsGroup[1])-1],panels[Number(comparePanelsGroup[2])-1]];
+       if(!selected[0]||!selected[1]||selected[0]===selected[1])return message('Choose two different panels from 1 through '+panels.length+'.');
+      }
+      const required=panels.find(r=>!selected.includes(r)&&(r.x.id===group.required||group.rules?.[r.x.id]==='require'));
+      if(required)return message('Sample '+required.x.id+' is required in this comparison. No layout change.');
+      const preview=previewGrid(selected,checked,119999);
+      if(!preview.preview)return preview;
+      return {...preview,guard:()=>session.group===group&&(group.chosen||group.ties[0])===best&&session.groupLead===order&&
+       !group.pending&&!session.extension&&!session.pairJob&&!session.completedPair?.third&&!session.gapRun?.batch&&
+       (session.extended||0)===spent&&preview.guard()};
+     }
+     if(action==='open panel for'){
+      if(pending||best.cost)return message('Finish and verify the group before opening a panel.');
+      const panels=orderedPanels(),index=Number(groupPanel[1])-1,chart=panels[index]?.x;
+      if(!chart)return message('Choose a panel from 1 through '+panels.length+'.');
+      if(focused===chart)return message('Already on panel '+(index+1)+', sample '+chart.id+'.');
+      const base=chart.sample.base,order=session.groupLead;
+      if(!draftTarget(base))return message('Cannot verify the panel target.');
+      session.preview=null;
+      return {navigate:base,valid:()=>{
+       const live=currentChart();
+       return valid()&&session.group===group&&(group.chosen||group.ties[0])===best&&session.groupLead===order&&
+        !group.pending&&!session.preview&&!session.extension&&!session.pairJob&&!session.completedPair?.third&&!session.gapRun?.batch&&
+        (session.extended||0)===spent&&live?.base===active.base&&live.layout===active.layout&&
+        group.records.every(r=>!r.x.drift&&r.x.observed===r.observed&&r.x.checkedAt===r.at&&Date.now()>=r.at&&Date.now()-r.at<120000);
+      }};
+     }
+     if(action==='read panel order for'){
+      if(pending||best.cost)return message('Finish and verify the group before reading the final panel order.');
+      return message(orderedPanels().map(({x},i)=>'Panel '+(i+1)+', sample '+x.id+', '+x.sample.base.slice(5)).join('. ')+'.');
+     }
+     if(action==='lead'||action==='undo panel order for'){
+      if(pending||best.cost)return message('Finish and verify the group before changing panel order.');
+      if(action==='undo panel order for'){
+       if(!panelLead?.previous)return message('No earlier panel order for this selection.');
+       session.groupLead={group,best,first:panelLead.previous};session.preview=null;
+       return message('Restored sample '+panelLead.previous.x.id+' first. Preview the restored order before approval.');
+      }
+      const first=best.rows.find(r=>r.x.id===Number(leadGroup[1]));
+      if(!first)return message('Choose a sample in this group, '+best.ids+'. Panel order unchanged.');
+      if(first===firstPanel)return message('Sample '+first.x.id+' is already first. Panel order unchanged.');
+      session.groupLead={group,best,first,previous:firstPanel};session.preview=null;
+      return message('Sample '+first.x.id+' will open first. Preview the new order before approval.');
+     }
+     if(action==='test switch risk for'){
+      if(!group.model)return message('Use a timed group first.');
+      if(pending)return message('Verify or save progress before testing switch risk.');
+      const times=session.switchTimes||[];
+      if(times.length<2)return message('Measure at least two switches in this review first.');
+      const base=estimateGroup(best,{...group.model,slow:false}),slow=estimateGroup(best,{...group.model,slow:true});
+      if(!base.switches)return message('No travel left. Switch timing cannot delay this plan.');
+      const outcomes=times.filter(t=>base.margin>=(t-switchMedian())*base.switches).length;
+      return message('Replaying each observed switch time for all remaining visits, '+outcomes+' of '+times.length+' fit. Median plan, '+
+       timeLabel(base.duration)+'. Slowest observed plan, '+timeLabel(slow.duration)+'. '+(slow.margin<0?'Short by ':'Margin ')+timeLabel(slow.margin)+'.');
+     }
+     if(action==='check timed'||action==='find start for'||action==='find limits for'||action==='stress'||action==='timeline for'||action==='break'||action==='compare starts for'||action==='pause for'||action==='find bottleneck for'||action==='plan checkpoints for'){
+      if(!group.model)return message('Use a timed group first.');
+      if(pending)return message('Verify or save progress before checking the remaining time.');
+      const timeline=action==='timeline for'||action==='break'||action==='plan checkpoints for'?[]:null;
+      const {duration,margin,approvals,switches,end,visits}=estimateGroup(best,group.model,timeline);
+      if(action==='plan checkpoints for'){
+       const checkpoints=timeline.map(stage=>{
+        const due=end-now-(duration-stage.duration);
+        return stage.label+(due<0?' overdue by '+timeLabel(due):due===0?' due now':' within '+timeLabel(due));
+       });
+       return message('Latest completions from now, '+checkpoints.join(', ')+'. '+
+        (margin<0?'At current pace, short by '+timeLabel(margin)+'.':'Later stages reserved.'));
+      }
+      if(action==='find bottleneck for'){
+       const travel=switches*studyTravel(group.model),layout=group.model.approval;
+       const parts=[['study approvals',duration-travel-layout],['switches',travel],['layout approval',layout]];
+       const peak=Math.max(...parts.map(([,ms])=>ms)),largest=parts.filter(([,ms])=>ms===peak).map(([label])=>label);
+       const result=margin>=0?'All stages fit.':margin+peak<0?'Even saving '+timeLabel(peak)+' would leave a shortfall of '+timeLabel(margin+peak)+'.':
+        'Saving '+timeLabel(margin)+' from one largest category would close the gap in theory.';
+       return message(parts.map(([label,ms])=>label+' '+timeLabel(ms)).join(', ')+'. '+
+        (largest.length>1?'Tied for longest, ':'Longest, ')+largest.join(' and ')+'. '+result);
+      }
+      if(action==='pause for'){
+       const pause=1000*Number(pauseGroup[1]);
+       const returnTime=visits.length&&visits[0].x===focused?studyTravel(group.model):0;
+       const allowance=margin-returnTime,slack=allowance-pause;
+       const route=!visits.length?'Layout approval only. ':returnTime?'Return to sample '+visits[0].x.id+' adds '+timeLabel(returnTime)+'. ':'Return switch already counted. ';
+       return message(route+'After the pause, '+(slack<0?'short by ':'margin ')+timeLabel(slack)+'. '+
+        (allowance<0?'Even an immediate return misses the deadline.':'Maximum estimated time away, '+timeLabel(allowance)+'.'));
+      }
+      if(action==='compare starts for'){
+       const outcome=slack=>(slack<0?'short by ':'margin ')+timeLabel(slack);
+       if(!visits.length)return message('No chart edits left. Layout approval only, '+timeLabel(duration)+', '+outcome(margin)+'.');
+       const travel=studyTravel(group.model),here=visits[0].x===focused;
+       const summary=visits.length===1?'Only one starting chart. ':here?'Focused chart first saves '+timeLabel(travel)+'. ':'All starting charts require the same travel. ';
+       return message(summary+visits.map(({x})=>{
+        const extra=here&&x!==focused?travel:0;
+        return 'Sample '+x.id+' first, '+timeLabel(duration+extra)+', '+outcome(margin-extra);
+       }).join('. ')+'.');
+      }
+      if(action==='break'){
+       const pauseIn=1000*Number(groupBreak[1]),cutoff=Math.min(pauseIn,end-now);
+       const next=timeline.findIndex(stage=>stage.duration>cutoff);
+       if(next<0)return message('All stages through layout approval fit before the break. Estimated finish in '+timeLabel(duration)+'.');
+       const last=timeline[next-1];
+       const stop=last?'Finish through '+last.label+' in an estimated '+timeLabel(last.duration)+'.':'No complete stage fits before the cutoff.';
+       const slack=end-now-pauseIn-(duration-(last?.duration||0));
+       const warning=pauseIn>=end-now?' The break starts at or after the deadline. Recheck timing on return.':
+        slack<0?' Even an immediate restart would be short by '+timeLabel(slack)+'. Refit on return.':
+        slack===0?' No break time remains within the deadline.':' Maximum estimated break, '+timeLabel(slack)+'.';
+       return message(stop+' Resume at '+timeline[next].label+'.'+warning);
+      }
+      if(timeline){
+       const late=timeline.find(stage=>now+stage.duration>end);
+       return message('Estimated from now, '+timeline.map(stage=>stage.label+' at '+timeLabel(stage.duration)).join(', ')+'. '+
+        (late?'First late stage, '+late.label+', by '+timeLabel(now+late.duration-end)+'.':'All stages fit.'));
+      }
+      if(action==='stress'){
+       const approvalDelay=1000*Number(stressGroup[1])*approvals,travelDelay=1000*Number(stressGroup[2])*switches;
+       const total=approvalDelay+travelDelay;
+       const effect=delay=>(margin<delay?'short by ':'margin ')+timeLabel(margin-delay);
+       return message((margin<0?'Already short by '+timeLabel(margin)+'. ':'')+
+        'Approval delays alone including layout, '+effect(approvalDelay)+'. '+
+        (switches?'Switch delays alone, '+effect(travelDelay)+'. ':'No switches remain. ')+
+        'Together, '+timeLabel(duration+total)+', '+effect(total)+'. Estimates unchanged.');
+      }
+      if(action==='find limits for'){
+       if(margin<0)return message('Already short by '+timeLabel(margin)+'. No extra delay fits.');
+       const extra=count=>timeLabel(1000*Math.floor(margin/(1000*count)));
+       return message('Extra time per approval including layout, '+extra(approvals)+'. '+
+        (switches?'Per switch, '+extra(switches)+'. These limits apply separately.':'No switches remain.'));
+      }
+      if(action==='find start for'){
+       const limits=[];
+       if(end===group.model.end)limits.push('requested finish');
+       if(end===session.at+119999)limits.push('review expiry');
+       for(const r of group.records)if(end===r.at+119999)limits.push('sample '+r.x.id+' expiry');
+       const wait=Math.floor(margin/1000)*1000;
+       const advice=margin<0?'Already short by '+timeLabel(margin)+'. Refit before continuing.':
+        wait===0?'Start now.':'Start within '+timeLabel(wait)+'.';
+       return message(advice+' Estimated work including layout approval, '+timeLabel(duration)+'. Limited by '+limits.join(' and ')+'.');
+      }
+      return message('Estimated remaining, '+timeLabel(duration)+'. Approvals, '+approvals+'. Switches, '+switches+'. '+
+       (margin<0?'Short by ':'Margin ')+timeLabel(margin)+'.');
+     }
+     if(swapGroup||action==='undo swap for'){
+      if(pending)return message('Resolve the pending chart before replacing a market.');
+      const ids=best.rows.map(r=>r.x.id),undo=!swapGroup;
+      if(undo&&!group.beforeSwap)return message('No group swap to undo.');
+      if(!undo&&(!ids.includes(+swapGroup[2])||ids.includes(+swapGroup[3])))return message('Replace one included market with one outside the group.');
+      const wanted=undo?group.beforeSwap:ids.map(v=>v===+swapGroup[2]?+swapGroup[3]:v);
+      const limit=group.limit-(spent-group.start);
+      const {options}=alignedGroups(checked,session,limit,group.required,group.rules);
+      const next=options.find(o=>o.rows.length===wanted.length&&o.rows.every(r=>wanted.includes(r.x.id)));
+      if(!next)return message('Replacement conflicts with verified markets, restrictions, intervals or capacity. Selection unchanged.');
+      if(swapGroup?.[1]==='compare replacing'){
+       const changes=next.rows.map(r=>{
+        const old=best.rows.find(v=>v.x===r.x);
+        const delta=r.steps.length-(old?.steps.length||0);
+        return delta?'sample '+r.x.id+', '+Math.abs(delta)+(delta>0?' more':' fewer'):null;
+       }).filter(Boolean);
+       return message('Remaining additions change from '+best.cost+' to '+next.cost+'. '+(changes.join('. ')||'No extra edits on retained or incoming charts')+
+        (next.cost>limit?'. Short by '+(next.cost-limit):'. Fits the budget')+'. No chart changes.');
+      }
+      if(next.cost>limit)return message('Replacement short by '+(next.cost-limit)+' additions. Selection unchanged.');
+      session.group={...group,proposal:null,start:spent,limit,options,ties:[next],chosen:next,beforeSwap:undo?null:ids};
+      session.preview=null;
+      return message((undo?'Restored':'Selected')+' samples '+next.ids+'. Remaining additions, '+next.cost+'. Verified changes retained.');
+     }
+     if(groupProbe){
+      if(pending)return message('Resolve the pending chart before comparing membership.');
+      const id=Number(groupProbe[2]),candidate=checked.find(x=>x.id===id);
+      if(!candidate)return message('Choose a verified sample.');
+      const current=best.rows.map(r=>r.x);
+      if(current.includes(candidate))return message('Sample '+id+' is already included.');
+      const limit=group.limit-(spent-group.start),rules=group.rules||{};
+      const {options}=alignedGroups(checked,session,limit,group.required,rules);
+      const withSample=options.filter(o=>o.rows.some(r=>r.x===candidate));
+      const full=withSample.find(o=>o.rows.length===current.length+1&&current.every(x=>o.rows.some(r=>r.x===x)));
+      if(groupProbe[1]==='price adding'){
+       if(!full)return message('Cannot keep all current members with sample '+id+'. Check conflicts or possible swaps.');
+       const own=full.rows.find(r=>r.x===candidate).steps.length;
+       const room=session.limit-spent-checked.reduce((n,x)=>n+x.steps.length,0);
+       return message('Sample '+id+' needs '+own+' additions. Existing charts need '+(full.cost-own-best.cost)+' extra. Total remaining, '+full.cost+
+        (full.cost>room?'. Review limit short by '+(full.cost-room):full.cost>limit?'. Group budget short by '+(full.cost-limit):'. Fits the remaining budget')+'.');
+      }
+      if(groupProbe[1]==='find swaps for'){
+       const swaps=withSample.filter(o=>o.rows.length===current.length&&o.rows.filter(r=>current.includes(r.x)).length===current.length-1)
+        .sort((a,b)=>a.cost-b.cost||a.visits-b.visits);
+       if(!swaps.length)return message('No one-for-one swap respects the current restrictions and intervals.');
+       return message(swaps.map(o=>'Replace sample '+current.find(x=>!o.rows.some(r=>r.x===x)).id+', '+o.cost+' additions, '+
+        (o.cost>limit?'short by '+(o.cost-limit):'fits with '+(limit-o.cost)+' spare')).join('. ')+'. Selection unchanged.');
+      }
+      const all=[...current,candidate],conflicts=[];
+      if(rules[id]==='exclude')conflicts.push('sample '+id+' excluded');
+      if(current.some(x=>x.sample.base.split(' ')[1]===candidate.sample.base.split(' ')[1]))conflicts.push('market already represented');
+      const target=new Set([...best.targets,...sampleSpans({base:candidate.sample.base,studies:candidate.observed})]);
+      for(const x of all){
+       const have=new Set(sampleSpans({base:x.sample.base,studies:x.observed}));
+       const missing=[...target].filter(v=>!have.has(v));
+       const bad=missing.filter(v=>{const n=Number(v.split(' ')[1])/sampleUnits[x.frame];return !Number.isInteger(n)||n>999;});
+       if(bad.length)conflicts.push('sample '+x.id+' cannot represent '+bad.join(', ')+' minutes');
+       if(missing.length&&rules[x.id]==='protect')conflicts.push('sample '+x.id+' read only, needs '+missing.length+' changes');
+       const shortage=x.occupied+missing.length+(session.reserve||0)-11;
+       if(shortage>0)conflicts.push('sample '+x.id+' short by '+shortage+' slots');
+      }
+      if(full&&full.cost>limit)conflicts.push('addition budget short by '+(full.cost-limit));
+      return message(conflicts.length?conflicts.join('. ')+'. No restrictions changed.':'No membership conflicts found.');
+     }
+     const ready=(exception=null)=>valid()&&session.group===group&&(session.extended||0)===group.spent&&
+      !session.extension&&!session.pairJob&&!session.completedPair?.third&&!session.gapRun?.batch&&
+      group.records.every(r=>r.x.observed===r.observed&&r.x.checkedAt===r.at&&(!r.x.drift||r.x===exception)&&Date.now()>=r.at&&Date.now()-r.at<120000);
+     if(['open next','prepare','resume','verify','audit','retry','save partial','trace periods for','trace duplicates for','trace originals for','plan recovery for','check recovery capacity for','preview original repair for','preview combined recovery for','cancel original repair for','check correction for','dismiss preparation for'].includes(action)){
+      if(session.extension||session.pairJob||session.completedPair?.third||session.gapRun?.batch)
+       return message('Resolve other chart work before changing this group.');
+      if(action==='dismiss preparation for'){
+       if(!pending)return message('No prepared group chart to dismiss.');
+       const target=pending.row.x;
+       session.preview=null;
+       if(focused!==target)return message('Return to sample '+target.id+' to confirm its original settings first.');
+       if(active.layout!==pending.baseline)return message('Chart differs from the original settings. Audit changes before dismissing. Preparation retained.');
+       if(pending.repairs?.size)return message('Verify the restored originals before dismissing this stage.');
+       target.drift=target.mismatch=false;
+       group.pending=null;
+       return message('Preparation dismissed. Group and budget retained. You can replan now.');
+      }
+      const rows=best.rows.filter(r=>r.steps.length);
+      const row=pending?.row||rows.find(r=>r.x===focused)||rows[0];
+      if(!row)return message('All group settings verified. Preview the layout.');
+      const {x,steps}=row,base=x.sample.base;
+      if(action==='resume'){
+       const reminders=steps.slice(0,7).flatMap(step=>{
+        const [,kind,n]=step.split(' '),minutes=n*sampleUnits[x.frame];
+        const history=session.groupCorrections?.filter(v=>v.kind===kind&&v.minutes===minutes)||[];
+        return history.length?['Earlier correction on '+history.at(-1).frame+'. Here use '+kind+' '+n+' on '+x.frame+' for '+minutes+' minutes.']:[];
+       });
+       return message('Next sample '+x.id+'. Remaining additions, '+best.cost+'. Charts to edit, '+rows.length+'. '+(pending?'Verify the pending settings.':'Prepare the next chart.')+
+        (reminders.length?' '+reminders.join(' '):''));
+      }
+      if(action==='open next'){
+       if(focused===x)return message('Already on sample '+x.id+'.');
+       if(!draftTarget(base))return message('Cannot verify the group chart.');
+       session.preview=null;
+       if(session.switchTimes&&!pending)session.groupTravel={group,x,at:now};
+       return {navigate:base,valid:()=>ready(pending?.row.x)&&group.pending===pending&&currentChart()?.base===active.base};
+      }
+      if(focused!==x)return message('Focus sample '+x.id+' first.');
+      if(['verify','retry','audit','save partial','trace periods for','trace duplicates for','trace originals for','plan recovery for','check recovery capacity for','preview original repair for','preview combined recovery for','cancel original repair for','check correction for'].includes(action)){
+       if(!pending)return message('Prepare the selected chart first.');
+       if(action!=='plan recovery for'&&action!=='check recovery capacity for')session.preview=null;
+       const extra=active.layout?active.layout.split('|'):[],lost=[],missing=[],visible=[];
+       for(const label of x.layout?x.layout.split('|'):[]){
+        const at=extra.indexOf(label);
+        if(at<0)lost.push(label);else extra.splice(at,1);
+       }
+       for(const step of steps.slice(0,pending.n)){
+        const at=extra.indexOf(step.slice(4));
+        if(at<0)missing.push(step);else{visible.push(step);extra.splice(at,1);}
+       }
+       const list=arr=>arr.map(v=>v.replace(/^add /,'')).join(', ')||'none';
+       const repairSpare=group.limit-(spent-group.start)-best.cost;
+       const repairs=new Set([...(pending.repairs||[]),...lost]);
+       if(action==='cancel original repair for'){
+        const restored=[...pending.repairs].filter(label=>!lost.includes(label));
+        if(restored.length){
+         const remaining=[...pending.repairs].filter(label=>lost.includes(label));
+         return message('Approval revoked. Restored, '+list(restored)+'. Reservation retained. '+
+          (remaining.length?'Still missing, '+list(remaining)+'. Preview the remaining repair.':'Verify the restored originals.'));
+        }
+        pending.repairs=null;
+        return message('Repair approval revoked and reservation released. Prepared additions retained. No chart changes.');
+       }
+       const combined=action==='preview combined recovery for';
+       const repeated=lost.filter(v=>active.studies.includes('add '+v)||lost.indexOf(v)!==lost.lastIndexOf(v));
+       if(action==='check recovery capacity for'){
+        const total=lost.length+missing.length,room=repairSpare-repairs.size;
+        const issues=[];
+        if(extra.length)issues.push('Unexpected copies or substitutions, '+list(extra));
+        if(repeated.length)issues.push('Ambiguous duplicate originals, '+list([...new Set(repeated)]));
+        if(lost.length>7)issues.push('More than seven originals missing');
+        if(room<0)issues.push('Repair budget short by '+(-room));
+        const report='Missing originals, '+lost.length+'. Outstanding prepared additions, '+missing.length+
+         '. Minimum approvals at seven changes each, '+Math.ceil(total/7)+'. Group additions reserved, '+best.cost+
+         '. Repair slots needed, '+repairs.size+'. Available, '+repairSpare+'. ';
+        if(issues.length)return message(report+'Manual review required. '+issues.join('. ')+'.');
+        return message(report+(total>7?'Preview the original repair separately. Verify, then retry the remaining additions.':
+         lost.length&&missing.length?'Preview combined recovery for aligned group.':
+         lost.length?'Preview original repair for aligned group.':missing.length?'Retry aligned group.':'Verify aligned group.'));
+       }
+       if(action==='preview original repair for'||combined){
+        if(extra.length)return message('Resolve unexpected copies or substitutions first. No repair preview.');
+        if(!lost.length)return message('All original settings are present. No repair needed.');
+        if(combined&&!missing.length)return message('All prepared additions are visible. Preview the original repair separately.');
+        if(repeated.length)return message('Ambiguous duplicate originals, '+list([...new Set(repeated)])+'. No repair preview.');
+        if(repairs.size>repairSpare)return message('Repair short by '+(repairs.size-repairSpare)+' after reserving all remaining group additions.');
+        if(lost.length>7)return message('More than seven originals missing. Recheck the chart before continuing.');
+        const requested=lost.map(v=>'add '+v).concat(combined?missing:[]);
+        if(requested.length>7)return message('Combined recovery exceeds seven additions. Preview the original repair separately first.');
+        const preview=verifyChartPreview(base,requested);
+        if(!preview.preview)return preview;
+        pending.repairs=repairs;session.preview=preview;
+        return {...preview,guard:()=>{
+         const live=currentChart();
+         return ready(x)&&group.pending===pending&&session.preview===preview&&live?.base===base&&live.layout===active.layout;
+        }};
+       }
+       if(action==='plan recovery for'){
+        const spare=repairSpare-(pending.repairs?.size||0);
+        if(lost.length||extra.length){
+         const duplicates=extra.filter(label=>x.observed.includes('add '+label)||visible.includes('add '+label));
+         const unrelated=extra.filter(label=>!duplicates.includes(label));
+         const plan=[];
+         if(duplicates.length)plan.push('Check excess copies of '+list([...new Set(duplicates)]));
+         if(unrelated.length)plan.push('Review unexpected settings, '+list(unrelated));
+         if(lost.length){
+          plan.push('Check missing originals, '+list(lost));
+          const additional=lost.filter(v=>!pending.repairs?.has(v)).length;
+          if(additional>spare)plan.push('Adding every lost copy would exceed the group budget by '+(additional-spare));
+         }
+         plan.push('Confirm the baseline before retrying or saving');
+         return message(plan.join('. ')+'.');
+        }
+        if(!missing.length)return message('Exact result. Verify this stage without retrying. Remaining additions after verification, '+(best.cost-visible.length)+'.');
+        if(visible.length)return message('Save partial progress first, '+list(visible)+'. Then prepare the next stage. Still missing here, '+list(missing)+'. Remaining group budget after saving, '+(best.cost+spare-visible.length)+'.');
+        if(pending.repairs?.size)return message('Verify the restored originals first. Outstanding additions, '+list(missing)+'.');
+        return message('Original settings intact. Review the pending preview for '+list(missing)+' or dismiss it to replan. No progress to save.');
+       }
+       if(action==='trace originals for'){
+        if(!lost.length)return message('All original indicator copies are present.');
+        const minutes=label=>Number(label.split(' ')[1])*sampleUnits[x.frame];
+        const findings=[];
+        for(const kind of new Set(lost.map(label=>label.split(' ')[0]))){
+         const same=label=>label.startsWith(kind+' ');
+         const originals=lost.filter(same),others=extra.filter(same);
+         const absent='Missing originals, '+list(originals)+'.';
+         if(!others.length){findings.push(absent+' No unexpected '+kind+' period visible.');continue;}
+         if(originals.length!==1||others.length!==1||missing.some(step=>same(step.slice(4)))||
+            x.observed.includes('add '+others[0])||steps.includes('add '+others[0])){
+          findings.push(absent+' Ambiguous replacement, '+list(others)+'.');continue;
+         }
+         const before=minutes(originals[0]),after=minutes(others[0]),delta=after-before;
+         findings.push(absent+' Possible replacement, '+others[0]+'. Duration from '+before+' to '+after+' minutes, '+
+          Math.abs(delta)+(Math.abs(delta)===1?' minute':' minutes')+(delta>0?' longer.':' shorter.'));
+        }
+        return message(findings.join(' '));
+       }
+       if(action==='trace duplicates for'){
+        const original=new Set(x.layout?x.layout.split('|'):[]);
+        const copies=labels=>{
+         const counts=new Map();
+         for(const label of labels)counts.set(label,(counts.get(label)||0)+1);
+         return [...counts].map(([label,count])=>label+', '+count+(count===1?' copy':' copies')).join('. ')||'none';
+        };
+        const added=label=>visible.includes('add '+label);
+        return message('Excess originals, '+copies(extra.filter(label=>original.has(label)))+
+         '. Excess prepared additions, '+copies(extra.filter(added))+
+         '. Lost originals, '+copies(lost)+'. Missing additions, '+list(missing)+
+         '. Unplanned settings, '+copies(extra.filter(label=>!original.has(label)&&!added(label)))+'.');
+       }
+       const periodHints=[];
+       for(const step of missing){
+        const [,kind,n]=step.split(' '),minutes=n*sampleUnits[x.frame];
+        const peers=best.rows.filter(r=>r.x!==x&&r.x.observed.some(v=>{
+         const [,type,bars]=v.split(' ');
+         return type===kind&&bars*sampleUnits[r.x.frame]===minutes;
+        }));
+        const wrong=extra.filter(label=>label.split(' ')[0]===kind);
+        const target=kind+' '+n+' on '+x.frame+' for '+minutes+' minutes';
+        if(!wrong.length){
+         if(action==='trace periods for')periodHints.push('Expected '+target+'. Verified on samples '+(peers.map(r=>r.x.id).join(', ')||'none')+'.');
+         continue;
+        }
+        if(wrong.length!==1||missing.filter(v=>v.split(' ')[1]===kind).length!==1){
+         if(!periodHints.some(v=>v.startsWith('Ambiguous '+kind+' ')))periodHints.push('Ambiguous '+kind+' periods. Compare missing '+list(missing.filter(v=>v.split(' ')[1]===kind))+' against '+list(wrong)+'.');
+         continue;
+        }
+        const bars=Number(wrong[0].split(' ')[1]),actual=bars*sampleUnits[x.frame];
+        const copied=peers.filter(r=>r.x.observed.includes('add '+wrong[0]));
+        if(action==='verify'&&session.groupCorrections&&copied.length&&!lost.length&&extra.length===1&&
+           !x.observed.includes('add '+wrong[0])&&!steps.slice(pending.n).includes('add '+wrong[0])){
+         pending.corrections??=new Map();
+         pending.corrections.set(step,{kind,minutes,frame:x.frame,before:bars,after:Number(n)});
+        }
+        periodHints.push(wrong[0]+' spans '+actual+' minutes here. Expected '+target+'.'+
+         (copied.length?' The visible bar count matches sample '+copied.map(r=>r.x.id).join(' and ')+' on a different interval.':''));
+       }
+       if(action==='trace periods for')return message(periodHints.join(' ')||'No missing study periods in this stage.');
+       if(action==='check correction for'){
+        if(lost.length||extra.length)return message('Still unresolved. Lost originals, '+list(lost)+'. Unexpected copies, '+list(extra)+'.');
+        if(!missing.length)return message('Exact layout restored. Verify to record progress.');
+        return message('Baseline intact. Retry only '+list(missing)+'. No chart changes.');
+       }
+       if(action==='verify'&&periodHints.length)return message(periodHints.join(' ')+' No additions recorded.');
+       if(action==='audit')return message('Visible, '+list(visible)+'. Missing, '+list(missing)+'. Lost originals, '+list(lost)+'. Unexpected copies, '+list(extra)+'.');
+       const repairCount=pending.repairs?.size||0;
+       if(action==='verify'&&repairCount&&!lost.length&&!extra.length&&missing.length){
+        session.extended=group.spent+=repairCount;
+        pending.repairs=null;
+        return message('Originals verified. Repairs counted, '+repairCount+'. Still pending, '+list(missing)+'. Retry missing settings or save visible progress.');
+       }
+       if(lost.length||extra.length||action==='verify'&&active.layout!==pending.expected)return message('Settings differ from the prepared group. No additions recorded.');
+       if(action==='retry'){
+        const requested=retryOneGroup&&'add '+retryOneGroup[1]+' '+retryOneGroup[2];
+        if(requested&&!missing.includes(requested)){
+         if(visible.includes(requested)||active.studies.includes(requested))return message('That indicator is already visible. No retry prepared.');
+         return message('That setting is outside the current preparation. Missing, '+list(missing)+'.');
+        }
+        if(!missing.length)return message('All prepared settings visible. Verify the chart.');
+        const preview=verifyChartPreview(base,requested?[requested]:missing);
+        if(!preview.preview)return preview;
+        session.preview=preview;
+        return {...preview,guard:()=>{
+         const live=currentChart();
+         return ready(x)&&group.pending===pending&&session.preview===preview&&live?.base===base&&live.layout===active.layout;
+        }};
+       }
+       if(!visible.length)return message('Nothing new to record.');
+       if(action==='save partial'&&!missing.length)return message('All prepared settings visible. Verify the chart.');
+       if(session.groupCorrections&&pending.corrections){
+        const confirmed=visible.filter(step=>pending.corrections.has(step)).map(step=>pending.corrections.get(step));
+        session.groupCorrections=session.groupCorrections.concat(confirmed).slice(-12);
+       }
+       const record=group.records.find(r=>r.x===x);
+       record.at=x.checkedAt=now;record.observed=x.observed=active.studies.slice();
+       x.layout=active.layout;x.occupied=active.occupied;x.drift=x.mismatch=false;x.previousCheck=x.pendingChange=null;
+       steps.splice(0,pending.n,...missing);best.cost-=visible.length;
+       best.visits=best.rows.filter(r=>r.steps.length).length;
+       session.extended=group.spent+=visible.length+repairCount;group.pending=null;
+       const next=steps.length?row:rows.find(r=>r.steps.length);
+       const summary=(next?'Verified. Next sample '+next.x.id+'. Remaining additions, '+best.cost+'.':'Group verified. Preview the matched panels.')+
+        (repairCount?' Repairs counted, '+repairCount+'.':'');
+       if(group.model){
+        const {margin}=estimateGroup(best,group.model);
+        if(margin<0)return message(summary+' Estimated shortfall, '+timeLabel(margin)+'. '+(next?'Refit before continuing.':'Layout approval may miss the target.'));
+       }
+       return message(summary);
+      }
+      if(active.layout!==x.layout)return message('Check the chart baseline first.');
+      if(group.combinedProtected?.includes(x.id))return message('This chart is protected in the combined plan.');
+      const batch=steps.slice(0,7),preview=verifyChartPreview(base,batch);
+      if(!preview.preview)return preview;
+      const expected=(x.layout?x.layout.split('|'):[]).concat(batch.map(v=>v.slice(4))).sort().join('|');
+      if(session.switchTimes&&travelStart?.group===group&&travelStart.x===x&&now>travelStart.at){
+       session.switchTimes=session.switchTimes.concat(now-travelStart.at).slice(-12);
+       group.proposal=null;
+      }
+      const stage={row,n:batch.length,expected,baseline:active.layout};
+      group.pending=stage;session.preview=preview;
+      return {...preview,guard:()=>{
+       const live=currentChart();
+       return ready()&&session.preview===preview&&group.pending===stage&&live?.base===base&&live.layout===active.layout;
+      }};
+     }
+     if(groupAction[1]==='explain'){
+      const larger=group.options.filter(o=>o.rows.length>best.rows.length);
+      return message(best.rows.map(r=>'Sample '+r.x.id+', '+(r.steps.join(', ')||'already matched')).join('. ')+'. '+
+       (larger.length?(larger.some(o=>o.cost<=group.limit)?'A larger group also fits.':'A larger group needs '+(Math.min(...larger.map(o=>o.cost))-group.limit)+' more additions.'):'No larger compatible group.'));
+     }
+     if(best.cost)return message('Align the missing settings before opening the group.');
+     if(!ready()){
+      session.preview=null;
+      return message('Resolve pending chart work before previewing the full group. Approval cleared.');
+     }
+     const preview=previewGrid(orderedPanels(),checked,119999);
+     if(!preview.preview)return preview;
+     return {...preview,guard:()=>ready()&&preview.guard()};
+    }
+    if(pairWork){
+     const action=pairWork[1];
+     if(action==='cancel'){
+      if(session.pairJob){session.pairJob=null;session.preview=null;}
+      return message('Pair alignment cleared. Verified settings retained.');
+     }
+     if(session.extension||session.gapRun?.batch)return message('Resolve the pending chart work before aligning a pair.');
+     if(action==='plan'){
+      if(session.pairJob)return message('Finish or cancel the current pair alignment first.');
+      const selection=session.selectedPair;
+      if(!selection||selection.records.some(({x,observed,at})=>x.drift||x.observed!==observed||at!==x.checkedAt||now<at||now-at>selection.window))
+       return message('Read a current verified pair first.');
+      const {members}=selection,queue=[],issues=[];
+      let cost=0;
+      for(const x of members){
+       const spans=y=>sampleSpans({base:y.sample.base,studies:y.observed});
+       const present=new Set(spans(x)),other=members.find(y=>y!==x);
+       const steps=[];
+       for(const label of spans(other)){
+        if(present.has(label))continue;
+        const [kind,minutes]=label.split(' '),bars=minutes/sampleUnits[x.frame];
+        if(!Number.isInteger(bars)||bars>999)issues.push(label+' minutes incompatible on sample '+x.id);
+        else steps.push('add '+kind+' '+bars);
+       }
+       if(steps.length+x.occupied+(session.reserve||0)>11)issues.push('insufficient space on sample '+x.id);
+       if(steps.length){queue.push({x,steps});cost+=steps.length;}
+      }
+      const limit=session.limit-checked.reduce((n,x)=>n+x.steps.length,0)-(session.extended||0);
+      if(cost>limit)issues.push('addition budget short by '+(cost-limit));
+      if(issues.length)return message('Cannot align both charts. '+issues.join('. ')+'. No partial plan.');
+      if(!queue.length)return message('Both charts already share all study durations.');
+      queue.sort((a,b)=>Number(b.x===focused)-Number(a.x===focused));
+      session.completedPair=null;session.pairJob={queue,selection,original:new Map(selection.records.map(({x})=>[x,x.layout])),home:active.base,start:session.extended||0,spent:session.extended||0};session.preview=null;
+      return message('Pair only. '+queue.map(({x,steps})=>'Sample '+x.id+', '+steps.join(', ')).join('. ')+'. Separate approval per preview.');
+     }
+     if(['summarize third market for','check fourth market for','preview fourth market for','summarize','preview result for','return from','compare timed third market for','use fastest third market for','undo chosen third market for','choose third market for','compare third market for','reset third market for','undo third route change for','explain third route for','review third route for','replan third route for','cancel third route for','open third route for','check third route for','route third market for','estimate third market for','find third market for','preview third market for','open third market for','prepare third market for','verify third market for','cancel third market for','audit third market for','retry third market for','resume third market for','keep third extras for','undo third extras for','inspect third extras for','repair third market for','restore third baseline for','cost third repair for','save partial third market for','diagnose third market for','open third source for','refresh third source for','open stale result for','recheck result for','audit result for'].includes(action)){
+      const result=session.completedPair;
+      if(!result)return message('Complete a pair alignment first.');
+      if(action==='return from'){
+       if(!draftTarget(result.home)||!active.studies)return message('Check chart focus before returning.');
+       if(active.base===result.home)return message('Already at the starting chart.');
+       return {navigate:result.home,valid:()=>valid()&&session.completedPair===result&&currentChart()?.base===active.base};
+      }
+      const {members,records,window}=result.selection;
+      function thirdWork(total,pace){
+       let work=0,measured=0;
+       for(let n=total;n>0;n-=7){
+        const count=Math.min(7,n),median=learnPairs&&pairMedian(count);
+        if(median)measured++;
+        work+=median||1000*(pace.approval+pace.addition*count);
+       }
+       return {work,measured};
+      }
+      function thirdRoutes(sources,target,travel,work,check,until=Infinity,buffer=0){
+       const plans=[];
+       const visit=(queue,remaining,location,time,limits)=>{
+        const finish=time+(location===target?0:travel)+work;
+        const end=Math.min(session.at+119999,...limits.values());
+        const margin=Math.min(end-buffer,until)-finish;
+        const limit=end===session.at+119999?'review expiry':'sample '+[...limits].filter(([,v])=>v===end).map(([y])=>y.id).join(' and ');
+        const limiting=until<=end-buffer?'requested finish':(buffer?'reserved time before ':'')+limit;
+        plans.push({queue,finish,margin,limiting});
+        for(const x of remaining){
+         const at=time+(location===x?0:travel)+check;
+         visit([...queue,x],remaining.filter(y=>y!==x),x,at,new Map(limits).set(x,at+window));
+        }
+       };
+       visit([],sources,focused,now,new Map(sources.map(x=>[x,x.checkedAt+window])));
+       const fit=plans.filter(p=>p.margin>=0).sort((a,b)=>a.finish-b.finish||a.queue.length-b.queue.length||b.margin-a.margin)[0];
+       return {plans,fit};
+      }
+      if(action==='cancel third route for'){
+       result.route=null;
+       return message('Route cleared. Completed checks and chart settings retained.');
+      }
+      if(action.endsWith('third route for')||action==='undo third route change for'){
+       const route=result.route;
+       if(!route||result.third)return message('Plan a new third route before visiting sources.');
+       const intact=()=>valid()&&result.route===route&&session.completedPair===result&&!result.third&&(session.extended||0)===route.spent&&
+        route.evidence.every(r=>!r.x.drift&&r.x.observed===r.observed&&r.at===r.x.checkedAt&&Date.now()>=r.at);
+       if(!intact())return message('Route sources changed. Reassess the third market.');
+       const assessRoute=()=>{
+        const pace=result.timing;
+        const {plans,fit}=thirdRoutes(route.evidence.map(r=>r.x),route.target,pace.travel*1000,thirdWork(route.count,pace).work,route.check,route.until,route.buffer);
+        const match=queue=>plans.find(p=>p.queue.length===queue.length&&p.queue.every((v,i)=>v===queue[i]));
+        return {original:match(route.queue),fit,match};
+       };
+       const order=q=>q.length?q.map(x=>x.id).join(' then '):'none';
+       if(action==='undo third route change for'){
+        if(!route.previous)return message('No previous order since the last source check.');
+        const previous=assessRoute().match(route.previous);
+        if(previous.margin<0)return message('Previous order would miss '+previous.limiting+' by '+(-previous.margin)/1000+' seconds. Current route retained.');
+        route.queue=route.previous;route.previous=null;
+        return message('Restored checks, '+order(route.queue)+'. No navigation requested.');
+       }
+       if(action==='explain third route for'){
+        const {original,match}=assessRoute(),direct=match([]);
+        return message('Without visits, '+direct.limiting+' gives '+direct.margin/1000+' seconds of margin. Checks add '+(original.finish-direct.finish)/1000+
+         ' seconds. With visits, limited by '+original.limiting+', margin '+original.margin/1000+' seconds.');
+       }
+       if(action==='review third route for'||action==='replan third route for'){
+        const {original,fit}=assessRoute();
+        const status='Remaining checks, '+order(route.queue)+'. '+(original.margin<0?'Short by '+(-original.margin)/1000:'Margin '+original.margin/1000)+' seconds.';
+        if(!fit)return message(status+' No feasible alternative. Saved route retained.');
+        if(fit===original)return message(status+' Current order still fits best.');
+        if(action==='review third route for')return message(status+' Suggested checks, '+order(fit.queue)+'. New margin '+fit.margin/1000+' seconds. Route unchanged.');
+        route.previous=route.queue.length?route.queue:null;route.queue=fit.queue;
+        if(!route.queue.length)result.route=null;
+        return message('Updated checks, '+order(fit.queue)+'. Estimated margin '+fit.margin/1000+' seconds. No navigation requested.');
+       }
+       if(!route.queue.length)return message('Replan the remaining checks before navigating.');
+       const x=route.queue[0],base=x.sample.base;
+       if(action==='open third route for'){
+        if(focused===x)return message('Check the visible sample '+x.id+' first.');
+        if(!draftTarget(base))return message('Cannot verify the route chart.');
+        return {navigate:base,valid:()=>intact()&&route.queue[0]===x&&currentChart()?.base===active.base};
+       }
+       if(focused!==x||!active.studies||active.layout!==x.layout)return message('Check the exact layout on sample '+x.id+' first.');
+       session.preview=null;
+       route.evidence.find(r=>r.x===x).at=x.checkedAt=now;
+       const source=records.find(r=>r.x===x);
+       if(source)source.at=now;
+       route.queue.shift();route.previous=null;
+       const {original,fit}=assessRoute();
+       if(original.margin<0){
+        if(!route.queue.length&&!fit)result.route=null;
+        return message('Source confirmed. Expected to miss '+original.limiting+' by '+(-original.margin)/1000+' seconds. '+
+         (fit?'Replan to check '+order(fit.queue)+'.':'No feasible order at the current pace.'));
+       }
+       if(route.queue.length)return message('Source confirmed. Next sample '+route.queue[0].id+'.');
+       result.route=null;
+       const expired=route.evidence.filter(r=>now-r.at>window);
+       return message(expired.length?'Checks expired during visits, samples '+expired.map(r=>r.x.id).join(', ')+'. Recheck before continuing.':'Route checked. Reassess the third market with current timing.');
+      }
+      if(action==='cancel third market for'){
+       if(result.third){session.preview=null;result.third=null;}
+       return message('Third market preparation cleared. Live charts retained.');
+      }
+      if(['verify third market for','audit third market for','retry third market for','resume third market for','keep third extras for','undo third extras for','inspect third extras for','repair third market for','restore third baseline for','cost third repair for','save partial third market for','diagnose third market for','open third source for','refresh third source for'].includes(action)){
+       const job=result.third;
+       if(!job)return message('Prepare a third market first.');
+       const {x,expected,steps}=job;
+       if(['diagnose third market for','open third source for','refresh third source for'].includes(action)){
+        const {evidence}=job;
+        const intact=()=>result.third===job&&session.completedPair===result&&(session.extended||0)===job.spent&&
+         evidence.every(r=>r.y.observed===r.observed&&r.y.checkedAt===r.at&&Date.now()>=r.at);
+        if(!intact())return message('Saved observations or budget changed. Cancel preparation and reassess.');
+        const stale=evidence.filter(r=>now-r.at>window||r.y!==x&&r.y.drift)
+         .sort((a,b)=>Number(b.y===focused)-Number(a.y===focused)||a.at-b.at||a.y.id-b.y.id);
+        if(action==='diagnose third market for'){
+         const margin=Math.min(...evidence.map(r=>r.at+window-now));
+         return message('Pending sample '+x.id+'. '+(stale.length?'Recheck samples '+stale.map(r=>r.y.id).join(', ')+'.':
+          'Checks current for '+margin/1000+' more seconds. '+(focused===x?'Inspect remaining settings.':'Resume on the pending chart.')));
+        }
+        session.preview=null;
+        if(!stale.length)return message('No stale sources. Resume the pending chart.');
+        const r=stale[0],source=r.y,base=source.sample.base;
+        if(action==='open third source for'){
+         if(focused===source)return message('Check this source first, sample '+source.id+'.');
+         if(!draftTarget(base))return message('Cannot verify the source chart.');
+         return {navigate:base,valid:()=>valid()&&intact()&&currentChart()?.base===active.base};
+        }
+        if(focused!==source||!active.studies)return message('Focus sample '+source.id+' with readable indicators first.');
+        if(source===x){
+         const rest=active.layout?active.layout.split('|'):[];
+         for(const label of x.layout?x.layout.split('|'):[]){
+          const at=rest.indexOf(label);
+          if(at<0)return message('Original indicator missing, '+label+'. Check the baseline first.');
+          rest.splice(at,1);
+         }
+         for(const label of job.kept){
+          const at=rest.indexOf(label);
+          if(at<0)return message('Retained setting missing, '+label+'. Review retained extras first.');
+          rest.splice(at,1);
+         }
+         if(rest.some(label=>!steps.includes(label))||new Set(rest).size!==rest.length)
+          return message('Unexpected settings on the pending chart. Check changes first.');
+        }else if(active.layout!==source.layout)return message('Source layout changed. Cannot refresh.');
+        r.at=source.checkedAt=now;
+        const record=records.find(v=>v.x===source);
+        if(record)record.at=now;
+        source.drift=active.layout!==source.layout;source.mismatch=false;source.pendingChange=null;
+        return message('Sample '+source.id+' checked. '+(stale.length>1?'Remaining sources, '+(stale.length-1)+'.':'Resume and verify or retry. No additions recorded yet.'));
+       }
+       if(action==='resume third market for'&&focused!==x){
+        if(!job.current(true)||!draftTarget(x.sample.base))return message('Recheck the saved sources before returning.');
+        session.preview=null;
+        return {navigate:x.sample.base,valid:()=>result.third===job&&job.current(true)&&currentChart()?.base===active.base};
+       }
+       if(focused!==x||!active.studies)return message('Focus sample '+x.id+' with readable settings.');
+        if(action==='undo third extras for'){
+         if(!job.kept.length)return message('No retained extras to undo.');
+         session.preview=null;job.kept=[];job.expected=job.initial;
+         return message('Original expectations restored. Visible indicators unchanged.');
+        }
+       if(!job.current(true))return message('Evidence or budget changed. Recheck the charts before continuing.');
+       const partial=action==='save partial third market for';
+       let completed=steps.length;
+       const timingNote=(remaining,done=false)=>{
+        if(!result.terms)return '';
+        const {until,buffer}=result.terms;
+        const expiry=Math.min(session.at+119999,...job.evidence.map(r=>r.at+window))-buffer;
+        const margin=Math.min(until,expiry)-now-(done?0:thirdWork(remaining,result.timing).work);
+        const limit=until<=expiry?'requested finish':'freshness target';
+        return (done?' Verified':' Estimated')+' '+Math.abs(margin)/1000+(Math.abs(margin)===1000?' second':' seconds')+(margin<0?' past ':' before ')+limit+'.';
+       };
+       if(action!=='verify third market for'){
+        session.preview=null;
+        const extra=active.layout?active.layout.split('|'):[],lost=[],pending=[];
+        const check=(label,missing)=>{
+         const at=extra.indexOf(label);
+         if(at<0)missing.push(label);else extra.splice(at,1);
+        };
+        for(const label of x.layout?x.layout.split('|'):[])check(label,lost);
+        const absent=[];
+        for(const label of job.kept)check(label,absent);
+        for(const label of steps)check(label,pending);
+        const list=items=>items.join(', ')||'none';
+        if(action==='inspect third extras for'||action==='keep third extras for'){
+         if(lost.length||absent.length)return message('Restore missing originals or retained settings first, '+list([...lost,...absent])+'.');
+         if(!extra.length)return message('No new extras. Retained, '+list(job.kept)+'.');
+         const repeated=extra.filter(label=>active.layout.split('|').filter(v=>v===label).length>1);
+         if(repeated.length)return message('Resolve duplicate copies first, '+list([...new Set(repeated)])+'.');
+         const room=11-active.occupied-pending.length-(session.reserve||0);
+         if(room<0)return message('Keeping extras would leave the chart short by '+(-room)+' slots after pending work and reserves.');
+         if(action==='inspect third extras for')return message('Can retain '+list(extra)+'. After planned studies and reserves, '+room+' free slots. Remaining additions, '+pending.length+'.');
+         job.kept.push(...extra);
+         job.expected=job.initial.split('|').concat(job.kept).sort().join('|');
+         return message('Retaining '+list(job.kept)+'. '+(pending.length?'Preview the remaining additions again.':'Verify the result.'));
+        }
+        if(absent.length)return message('Retained settings missing, '+list(absent)+'. Restore them or undo retention.');
+        const restore=action==='restore third baseline for',cost=action==='cost third repair for';
+        const repair=restore||cost||action==='repair third market for';
+        if(action==='audit third market for'||lost.length&&!repair||extra.length)
+         return message('Missing originals, '+list(lost)+'. Unexpected, '+list(extra)+'. Still pending, '+list(pending)+'.');
+        if(partial){
+         completed-=pending.length;
+         if(!completed)return message('No planned additions visible. Nothing saved.');
+         if(!pending.length)return message('All additions visible. Verify the full result.');
+        }else{
+         const charges=new Set([...job.repairs,...lost]);
+         if(repair){
+          const repeated=lost.filter(label=>active.studies.includes('add '+label)||lost.indexOf(label)!==lost.lastIndexOf(label));
+          if(repeated.length)return message('Restore duplicate copies manually, '+list([...new Set(repeated)])+'.');
+          if(charges.size>job.room)return message('Repair short by '+(charges.size-job.room)+' additions after reserving planned work. No preview.');
+          if(cost)return message('Originals missing, '+lost.length+'. Still planned, '+pending.length+'. Total third chart budget needed, '+(steps.length+charges.size)+
+           (lost.length+pending.length>7?'. Restore originals separately.':'. Fits one preview.'));
+          if(!lost.length)return message('No originals missing. Check remaining additions.');
+         }
+         const requested=restore?lost:repair?lost.concat(pending):pending.slice(0,7);
+         if(requested.length>7)return message('More than seven steps. '+(lost.length>7?'Restore some originals manually first.':'Restore originals separately first.'));
+         if(!requested.length)return message('All additions visible. Verify this chart to finish.');
+         if(action==='resume third market for')return message('Sample '+x.id+', '+(steps.length-pending.length)+' of '+steps.length+' additions visible. Retry '+list(pending.slice(0,7))+'.'+(pending.length>7?' Further approvals needed, '+Math.ceil((pending.length-7)/7)+'.':'')+timingNote(pending.length));
+         const preview=verifyChartPreview(x.sample.base,requested.map(label=>'add '+label));
+         if(!preview.preview)return preview;
+         job.repairs=charges;
+         session.preview=preview;
+         return {...preview,guard:()=>{
+          const live=currentChart();
+          return result.third===job&&session.preview===preview&&job.current(true)&&live?.base===active.base&&live.layout===active.layout;
+         }};
+        }
+       }
+       if(!partial&&active.layout!==expected)return message('Third chart differs from the expected settings. No progress recorded.');
+       const outcome=timingNote(0,true);
+       x.layout=active.layout;x.observed=active.studies.slice();x.occupied=active.occupied;x.checkedAt=now;
+       x.drift=x.mismatch=false;x.previousCheck=x.pendingChange=null;
+       const source=records.find(r=>r.x===x);
+       if(source){
+        source.at=now;source.observed=x.observed;
+        result.layouts.set(x,x.layout);result.original.set(x,x.layout);
+       }
+       session.extended=job.spent+completed+job.repairs.size;session.preview=null;result.third=null;
+       result.costs??=new Map();
+       result.costs.set(x,(result.costs.get(x)||0)+completed+job.repairs.size);
+       if(partial)return message('Saved '+completed+(completed===1?' addition':' additions')+' on sample '+x.id+'. Remaining, '+(steps.length-completed)+'. Preparation closed. Reassess before continuing.');
+       return message('Sample '+x.id+' verified. '+steps.length+' additions recorded. '+(job.repairs.size?'Baseline repairs counted, '+job.repairs.size+'. ':'')+'Three charts now cover the shared durations.'+outcome);
+      }
+      if(['open stale result for','recheck result for','audit result for'].includes(action)){
+       if(records.some(r=>r.x.observed!==r.observed||r.x.layout!==result.layouts.get(r.x)||now<r.at||now<r.x.checkedAt))
+        return message('Saved observations changed. Select a new pair.');
+       const stale=records.filter(r=>r.x.drift||r.x.checkedAt!==r.at||now-r.at>window)
+        .sort((a,b)=>Number(b.x===focused)-Number(a.x===focused)||a.at-b.at);
+       if(action==='open stale result for'){
+        if(!stale.length)return message('All result checks are current.');
+        const source=stale[0].x,base=source.sample.base;
+        if(source===focused)return message('Recheck this chart first, sample '+source.id+'.');
+        if(!draftTarget(base))return message('Cannot verify the result chart.');
+        return {navigate:base,valid:()=>valid()&&session.completedPair===result&&currentChart()?.base===active.base&&records.every(r=>r.x.observed===r.observed)};
+       }
+       const record=records.find(r=>r.x===focused);
+       if(!record||!active.studies)return message('Focus a result source with readable indicators.');
+       const labels=v=>v?v.split('|'):[];
+       const extra=labels(active.layout),baseline=labels(result.original.get(focused)),lost=[],undone=[];
+       for(const label of labels(result.layouts.get(focused))){
+        const i=extra.indexOf(label),j=baseline.indexOf(label);
+        if(i>=0)extra.splice(i,1);else (j>=0?lost:undone).push(label);
+        if(j>=0)baseline.splice(j,1);
+       }
+       if(action==='audit result for'||lost.length||undone.length||extra.length)
+        return message('Missing originals, '+(lost.join(', ')||'none')+'. Missing additions, '+(undone.join(', ')||'none')+'. Unexpected copies, '+(extra.join(', ')||'none')+'.');
+       session.preview=null;
+       record.at=focused.checkedAt=now;focused.drift=focused.mismatch=false;focused.pendingChange=null;
+       const remaining=stale.filter(r=>r!==record);
+       return message('Result sample '+focused.id+' confirmed. '+(remaining.length?'Still check '+remaining.map(r=>r.x.id).join(', ')+'.':'Comparison ready for a new preview.'));
+      }
+      if(!active.studies||records.some(({x,at,observed})=>x.drift||x.observed!==observed||x.checkedAt!==at||now<at||now-at>window))
+       return message('Pair checks changed or expired. Recheck before comparing.');
+      if(action==='preview result for')return previewGrid(members.map(x=>({x})),records.map(r=>r.x),window);
+      const spans=sampleSpans({base:members[0].sample.base,studies:members[0].observed});
+      if(action.endsWith('third market for')||action.endsWith('fourth market for')){
+       const other=checked.filter(x=>!members.includes(x)&&members.every(m=>m.sample.base.split(' ')[1]!==x.sample.base.split(' ')[1]));
+       if(!other.length)return message('Verify a different market in this review first.');
+       const spare=session.limit-session.queue.reduce((n,x)=>n+x.steps.length,0)-(session.extended||0);
+       const choices=other.map(x=>{
+        const have=new Set(sampleSpans({base:x.sample.base,studies:x.observed}));
+        const missing=spans.filter(v=>!have.has(v)),extras=[...have].filter(v=>!spans.includes(v));
+        const steps=[],issues=[];
+        if(x.drift||now<x.checkedAt||now-x.checkedAt>window)issues.push('recheck needed');
+        for(const label of missing){
+         const [kind,minutes]=label.split(' '),bars=Number(minutes)/sampleUnits[x.frame];
+         if(!Number.isInteger(bars)||bars>999)issues.push(label+' minutes incompatible');
+         else steps.push(kind+' '+bars);
+        }
+        if(missing.length>spare)issues.push('budget short by '+(missing.length-spare));
+        if(missing.length+x.occupied+(session.reserve||0)>11)issues.push('insufficient space');
+        return {x,issues,steps,extras};
+       });
+       if(action.endsWith('fourth market for')){
+        if(result.third)return message('Finish or cancel pending preparation first.');
+        if(choices.length!==2||choices[0].x.sample.base.split(' ')[1]===choices[1].x.sample.base.split(' ')[1])
+         return message('Verify two additional distinct markets for four panels.');
+        const ordered=choices.slice().sort((a,b)=>Number(b.x===result.pinned)-Number(a.x===result.pinned)||a.x.id-b.x.id);
+        const problems=ordered.filter(c=>c.issues.length||c.steps.length);
+        const total=ordered.reduce((n,c)=>n+c.steps.length,0);
+        if(problems.length)return message(problems.map(c=>'Sample '+c.x.id+', '+(c.issues.join(', ')||'needs '+c.steps.join(', '))).join('. ')+
+         (total>spare?'. Combined addition budget short by '+(total-spare):'')+'. No layout change.');
+        const all=members.concat(ordered.map(c=>c.x));
+        if(action==='check fourth market for')return message('Four panels ready, samples '+all.map(x=>x.id).join(', ')+'. Shared durations, '+spans.length+'. Additional durations retained, '+ordered.reduce((n,c)=>n+c.extras.length,0)+'.');
+        return previewGrid(all.map(x=>({x})),all,window);
+       }
+       if(action==='compare third market for')return message(choices.map(c=>'Sample '+c.x.id+', '+(c.issues.length?c.issues.join(', '):
+        c.steps.length+(c.steps.length===1?' addition, ':' additions, ')+c.extras.length+' extra durations, '+(window-now+c.x.checkedAt)/1000+' seconds left')).join('. ')+'.');
+       const selectThird=x=>{
+        result.previous={x:result.pinned||null,terms:result.terms};result.terms=null;
+        result.pinned=x;result.route=null;result.proposal=null;session.preview=null;
+       };
+       if(action==='undo chosen third market for'){
+        if(result.third)return message('Finish or cancel pending preparation first.');
+        if(!result.previous)return message('No previous third market choice.');
+        const x=result.previous.x;
+        if(x&&!choices.some(c=>c.x===x&&!c.issues.length))return message('Previous choice unavailable. Selection retained.');
+        const terms=result.previous.terms;selectThird(x);result.terms=terms;result.previous=null;
+        return message(x?'Restored sample '+x.id+'.':'Restored automatic ranking.');
+       }
+       if(compareThird||action==='use fastest third market for'){
+        if(result.third)return message('Resolve pending preparation before comparing routes.');
+        const pace=result.timing,saved=result.proposal;
+        if(!pace)return message('Estimate third market timing first.');
+        if(!compareThird&&!saved)return message('Compare third routes first.');
+        const check=compareThird?Number(compareThird[1])*1000:saved.check;
+        const until=compareThird?(compareThird[2]?now+1000*Number(compareThird[2]):Infinity):saved.until;
+        const buffer=compareThird?1000*Number(compareThird[3]||0):saved.buffer;
+        const terms=(until<Infinity?' Finish within '+Math.max(0,(until-now)/1000)+' seconds.':'')+(buffer?' Reserve '+buffer/1000+' seconds before expiry.':'');
+        result.proposal=null;
+        const rows=choices.filter(c=>!c.issues.length).map(c=>{
+         const sources=[...new Set([...records.map(r=>r.x),c.x])];
+         const {fit,plans}=thirdRoutes(sources,c.x,pace.travel*1000,thirdWork(c.steps.length,pace).work,check,until,buffer);
+         const closest=plans.reduce((a,b)=>a.margin>b.margin||a.margin===b.margin&&a.finish<=b.finish?a:b);
+         return {c,sources,fit,short:-closest.margin,limit:closest.limiting};
+        });
+        const rank=(a,b)=>a.fit.finish-b.fit.finish||a.c.steps.length-b.c.steps.length||b.fit.margin-a.fit.margin;
+        const viable=rows.filter(r=>r.fit).sort(rank),best=viable[0];
+        const report=rows.map(r=>'Sample '+r.c.x.id+', '+(r.fit?(r.fit.finish-now)/1000+(r.fit.finish-now===1000?' second with ':' seconds with ')+r.fit.queue.length+(r.fit.queue.length===1?' check':' checks'):'short by '+r.short/1000+(r.short===1000?' second at ':' seconds at ')+r.limit)).join('. ');
+        if(!best)return message((report?report+'. ':'')+'No feasible timed choice. Selection unchanged.');
+        if(viable[1]&&!rank(best,viable[1]))return message(report+'. Tied. Choose a sample explicitly.');
+        const {c,fit,sources}=best;
+        if(compareThird){
+         result.proposal={check,until,buffer,x:c.x,steps:c.steps.join('|'),observed:c.x.observed};
+         return message(report+'. Fastest study setup, sample '+c.x.id+'.'+terms+' Selection unchanged.');
+        }
+        if(c.x!==saved.x||c.x.observed!==saved.observed||c.steps.join('|')!==saved.steps)
+         return message('Recommendation changed. Compare routes again. Selection unchanged.');
+        selectThird(c.x);result.terms={until,buffer};
+        if(fit.queue.length)result.route={target:c.x,count:c.steps.length,check,until,buffer,spent:session.extended||0,queue:fit.queue,evidence:sources.map(x=>({x,observed:x.observed,at:x.checkedAt}))};
+        return message('Selected sample '+c.x.id+'. '+(fit.queue.length?'Check samples '+fit.queue.map(x=>x.id).join(' then ')+'.':'No checks needed.')+' No chart changed.');
+       }
+       if(pinThird||action==='reset third market for'){
+        if(result.third)return message('Finish or cancel third market preparation before changing the selection.');
+        const choice=pinThird&&choices.find(c=>c.x.id===Number(pinThird[1]));
+        if(pinThird&&!choice)return message('Choose a verified market outside this pair.');
+        if(choice?.issues.length)return message('Cannot select sample '+choice.x.id+', '+choice.issues.join(', ')+'. Previous selection retained.');
+        selectThird(choice?.x||null);
+        return message(choice?'Selected sample '+choice.x.id+'. Only this third market will be considered.':'Automatic third market ranking restored.');
+       }
+       const pool=result.pinned?choices.filter(c=>c.x===result.pinned):choices;
+       if(result.pinned&&!pool.length)return message('Selected market unavailable. Reset the selection before ranking again.');
+       const ranked=pool.filter(c=>!c.issues.length).sort((a,b)=>a.steps.length-b.steps.length||a.extras.length-b.extras.length||b.x.checkedAt-a.x.checkedAt);
+       if(!ranked.length)return message(pool.map(c=>'Sample '+c.x.id+', '+c.issues.join(', ')).join('. ')+'. No feasible third market.');
+       const best=ranked[0],equal=ranked.filter(c=>c.steps.length===best.steps.length&&c.extras.length===best.extras.length&&c.x.checkedAt===best.x.checkedAt);
+       if(equal.length>1)return message('Equal third markets, samples '+equal.map(c=>c.x.id).join(', ')+'. Choose a third market sample.');
+       if(action==='summarize third market for'){
+        if(best.steps.length||result.third)return message('Complete the third market before summarizing.');
+        const trio=[...members,best.x],times=trio.map(x=>x.checkedAt);
+        return message('Samples '+trio.map(x=>x.id).join(', ')+'. Shared durations, '+spans.length+'. Only on sample '+best.x.id+', '+
+         (best.extras.map(v=>v+' minutes').join(', ')||'none')+'. Additions counted for these charts, '+(result.count+(result.costs?.get(best.x)||0))+
+         '. Checks span '+(Math.max(...times)-Math.min(...times))/1000+' seconds.');
+       }
+       if(timedThird)result.timing={approval:+timedThird[1],addition:+timedThird[2],travel:+timedThird[3]};
+       const forecast=()=>{
+        const pace=result.timing;
+        if(!pace)return '';
+        const sources=[...new Set([...records.map(r=>r.x),...ranked.map(c=>c.x)])];
+        const {until=Infinity,buffer=0}=result.terms||{};
+        const deadline=Math.min(session.at+119999,...sources.map(y=>y.checkedAt+window));
+        const constraint=deadline===session.at+119999?'review expiry':'sample '+sources.filter(y=>y.checkedAt+window===deadline).map(y=>y.id).join(' and ');
+        const {work,measured}=thirdWork(best.steps.length,pace);
+        const elapsed=work+(focused===best.x?0:pace.travel*1000);
+        if(routeThird){
+         const travel=pace.travel*1000,check=Number(routeThird[1])*1000;
+         const {plans,fit}=thirdRoutes(sources,best.x,travel,work,check,until,buffer);
+         result.route=null;
+         if(!fit)return 'No refresh order fits. Best shortfall '+(-Math.max(...plans.map(p=>p.margin))/1000)+' seconds.';
+         if(!fit.queue.length)return 'No refresh needed. Estimated margin '+fit.margin/1000+' seconds.';
+         result.route={target:best.x,count:best.steps.length,check,until,buffer,spent:session.extended||0,queue:fit.queue,evidence:sources.map(x=>({x,observed:x.observed,at:x.checkedAt}))};
+         return 'Check samples '+fit.queue.map(x=>x.id).join(' then ')+'. Estimated finish in '+(fit.finish-now)/1000+' seconds. Margin '+fit.margin/1000+' seconds.';
+        }
+        const margin=Math.min(until,deadline-buffer)-now-elapsed;
+        const reason=until<=deadline-buffer?'requested finish':(buffer?'reserved time before ':'')+constraint;
+        const approvals=Math.ceil(best.steps.length/7);
+        return ' Sample '+best.x.id+', estimated '+elapsed/1000+' seconds across '+approvals+' study approvals'+
+         (measured?', using '+measured+' measured durations':'')+'. Limited by '+reason+'. '+
+         (margin<0?'Short by '+(-margin)/1000+' seconds.':'Margin '+margin/1000+' seconds.')+
+         (margin<0&&focused!==best.x&&margin+pace.travel*1000>=0?' Would fit if already on the target.':'');
+       };
+       if(routeThird){
+        if(result.third)return message('Resume or cancel pending preparation first.');
+        if(!result.timing)return message('Estimate third market timing first.');
+        return message(forecast());
+       }
+       if(timedThird){result.proposal=null;result.route=null;return message('Study setup only.'+forecast());}
+       if(action==='find third market for')return message((result.pinned?'Selected third market, sample ':'Best third market, sample ')+best.x.id+'. '+(best.steps.length?'To cover shared durations, add '+best.steps.join(', '):'All shared durations present')+
+        '. Extra durations retained, '+best.extras.length+'.'+(result.pinned?'':' Ranked by additions, extras then freshness.')+forecast());
+       if(action==='open third market for'||action==='prepare third market for'){
+        const {x,steps}=best,base=x.sample.base,spent=session.extended||0;
+        const evidence=[...new Set([...records.map(r=>r.x),...ranked.map(c=>c.x)])].map(y=>({y,at:y.checkedAt,observed:y.observed}));
+        const current=verify=>valid()&&session.completedPair===result&&(session.extended||0)===spent&&
+         !session.extension&&!session.gapRun?.batch&&Date.now()>=now&&evidence.every(({y,at,observed})=>
+          (verify&&y===x||!y.drift)&&y.observed===observed&&y.checkedAt===at&&Date.now()>=at&&Date.now()-at<=window);
+        if(action==='open third market for'){
+         if(!draftTarget(base))return message('Cannot verify the selected market.');
+         if(focused===x)return message('Already on sample '+x.id+'.');
+         return {navigate:base,valid:()=>current(false)&&currentChart()?.base===active.base};
+        }
+        if(result.third)return message('Verify or cancel the pending third market first.');
+        if(focused!==x||active.layout!==x.layout)return message('Focus sample '+x.id+' and check its settings first.');
+        if(!steps.length)return message('All shared durations are already present. Preview the comparison.');
+        const preview=verifyChartPreview(base,steps.slice(0,7).map(v=>'add '+v));
+        if(!preview.preview)return preview;
+        const expected=(x.layout?x.layout.split('|'):[]).concat(steps).sort().join('|');
+        const job={x,steps,expected,current,spent,evidence,initial:expected,kept:[],repairs:new Set(),room:spare-steps.length};
+        result.route=null;result.third=job;session.preview=preview;
+        return {...preview,guard:()=>{
+         const live=currentChart();
+         return current(false)&&result.third===job&&session.preview===preview&&live?.base===base&&live.layout===active.layout;
+        }};
+       }
+       if(best.steps.length)return message('Sample '+best.x.id+' still needs '+best.steps.join(', ')+'. No comparison opened.');
+       return previewGrid([...members,best.x].map(x=>({x})),[...new Set([...records.map(r=>r.x),...ranked.map(c=>c.x)])],window);
+      }
+      return message('Samples '+members.map(x=>x.id).join(' and ')+', '+result.count+' verified additions. Shared durations at check time, '+[...spans].map(v=>v+' minutes').join(', ')+'.');
+     }
+     const job=session.pairJob;
+     if(!job)return message('Plan the selected pair first.');
+     const {x,steps}=job.queue[0],target=x.sample.base;
+     const {records,window}=job.selection;
+     const timer=job.timer;
+     job.timer=null;
+     const next=steps.slice(0,7);
+     const here=active.base===target&&active.studies;
+     const extras=here&&active.layout?active.layout.split('|'):[];
+     const missing=[];
+     for(const label of x.layout?x.layout.split('|'):[]){
+      const at=extras.indexOf(label);
+      if(at<0)missing.push(label);else extras.splice(at,1);
+     }
+     const visible=[],pending=[];
+     for(const step of next){
+      const at=extras.indexOf(step.slice(4));
+      if(at<0)pending.push(step);else{visible.push(step);extras.splice(at,1);}
+     }
+     const clean=here&&!missing.length&&!extras.length;
+     if(action==='audit'){
+      if(!here)return message('Focus sample '+x.id+' with readable settings first.');
+      session.preview=null;
+      const labels=arr=>arr.map(step=>step.slice(4)).join(', ')||'none';
+      return message('Visible, '+labels(visible)+'. Pending, '+labels(pending)+'. Lost copies, '+(missing.join(', ')||'none')+
+       '. Unexpected, '+(extras.join(', ')||'none')+'.');
+     }
+     if(here&&job.provisional&&(!clean||!job.provisional.visible.every(step=>visible.includes(step))))job.provisional=null;
+     const provisional=r=>r.x===x&&job.provisional&&now>=job.provisional.at&&now-job.provisional.at<=window;
+     const expired=records.filter(r=>!provisional(r)&&(now<r.x.checkedAt||now-r.x.checkedAt>window||r.x.drift))
+      .sort((a,b)=>a.x.checkedAt-b.x.checkedAt);
+     const changed=records.filter(r=>r.x.observed!==r.observed);
+     if(action==='resume'){
+      const summary='Next sample '+x.id+'. Remaining additions, '+job.queue.reduce((n,row)=>n+row.steps.length,0)+'. ';
+      if(changed.length)return message(summary+'Replan after changes to samples '+changed.map(r=>r.x.id).join(', ')+'.');
+      if(expired.length)return message(summary+'Recheck sources '+expired.map(r=>r.x.id).join(', ')+'.');
+      if(records.some(r=>r.at!==(provisional(r)?job.provisional.at:r.x.checkedAt)))return message(summary+'All sources checked. Renew before continuing.');
+      return message(summary+'Oldest evidence expires in '+(Math.min(...records.map(r=>r.at))+window-now)/1000+' seconds.');
+     }
+     if(['open source for','refresh source for','renew'].includes(action)){
+      session.preview=null;
+      if(changed.length||job.spent!==(session.extended||0))return message('Observations or spending changed. Select a new pair.');
+      const stale=records.filter(r=>!provisional(r)&&(r.x.drift||now<r.x.checkedAt||now-r.x.checkedAt>window))
+       .sort((a,b)=>a.x.checkedAt-b.x.checkedAt);
+      if(action==='renew'){
+       if(stale.length)return message('Recheck samples '+stale.map(r=>r.x.id).join(', ')+' before renewal.');
+       for(const r of records)r.at=provisional(r)?job.provisional.at:r.x.checkedAt;
+       return message('Pair evidence renewed. Continue with sample '+x.id+'. Fresh approval required.');
+      }
+      if(!stale.length)return message('All checks are current. Renew the plan before previewing.');
+      if(action==='open source for'){
+       const source=stale[0].x,base=source.sample.base;
+       if(!draftTarget(base))return message('Cannot verify the source target.');
+       if(active.base===base)return message('Already on source sample '+source.id+'.');
+       return {navigate:base,valid:()=>valid()&&session.pairJob===job&&currentChart()?.base===active.base&&records.every(r=>r.x.observed===r.observed)};
+      }
+      const source=stale.find(r=>r.x===focused)?.x;
+      if(!source||!active.studies)return message('Focus a stale source with a readable indicator list.');
+      if(source===x&&clean&&visible.length){
+       job.provisional={visible:visible.slice(),at:now};
+       return message('Observed '+visible.length+' planned settings. Renew checks then verify before recording progress.');
+      }
+      if(active.layout!==source.layout)return message('Source differs from its verified layout. Check changes before refreshing.');
+      source.checkedAt=now;source.drift=source.mismatch=false;source.pendingChange=null;
+      return message('Source '+source.id+' checked. '+(stale.length>1?'Remaining checks, '+(stale.length-1)+'.':'Renew the pair evidence next.'));
+     }
+     const current=()=>session.pairJob===job&&(session.extended||0)===job.spent&&job.selection.records.every(r=>
+      (r.x===x||!r.x.drift)&&r.observed===r.x.observed&&(r.at===r.x.checkedAt||r.x===x&&job.provisional?.at===r.at)&&Date.now()>=r.at&&Date.now()-r.at<=job.selection.window);
+     const rescue=rescuePair||action==='open rescue for'||action==='check rescue for';
+     if(!current()&&!rescue)return message('Pair evidence or budget changed. Cancel and select again.');
+     const analyzing=combinedDelay||stressPair||action==='explain schedule for'||action==='find limits for';
+     if(analyzing||rescue||schedulePair||action==='use schedule for'||action==='undo schedule for'){
+      if(x.drift||job.provisional||!active.studies)return message('Resolve pending chart changes before scheduling.');
+      if(action==='undo schedule for'){
+       if(!job.previousOrder)return message('No previous visit order available.');
+       job.queue=job.previousOrder;job.previousOrder=null;job.schedule=null;session.preview=null;
+       return message('Previous order restored. Next sample '+job.queue[0].x.id+'. Preview again before approval.');
+      }
+      if(schedulePair){
+       const measured={};
+       if(learnPairs&&schedulePair[3])for(const t of pairTimes)measured[t.n]=pairMedian(t.n);
+       job.estimates={approval:+schedulePair[1],addition:+schedulePair[2],travel:Number(schedulePair[3]||0),measured};job.rescue=null;
+      }
+      const model=analyzing||rescue||schedulePair?job.estimates:job.schedule;
+      if(!model)return message('Estimate the pair schedule first.');
+      const assess=(rows,refresh=[],visit=0,pace=model)=>{
+       const timeline=[];
+       const deadlines=new Map(records.map(r=>[r.x,r.at+window]));
+       let finish=now,margin=Infinity,location=active.base,switches=0;
+       const move=chart=>{
+        if(location!==chart.sample.base){
+         location=chart.sample.base;switches++;finish+=1000*pace.travel;
+        }
+       };
+       for(const source of refresh){
+        move(source);
+        finish+=visit;
+        deadlines.set(source,finish+window);
+       }
+       for(const row of rows){
+        move(row.x);
+        for(let n=row.steps.length;n>0;n-=7){
+         const count=Math.min(n,7);
+         const measured=pace.measured?.[count];
+         finish+=measured?measured+1000*((pace.approval-model.approval)+(pace.addition-model.addition)*count):1000*(pace.approval+pace.addition*count);
+         const end=Math.min(...deadlines.values(),session.at+120000-1);
+         const limit=end===session.at+120000-1?'review expiry':'sample '+[...deadlines].filter(([,at])=>at===end).map(([y])=>y.id).join(' and ');
+         timeline.push({id:row.x.id,elapsed:finish-now,limit,slack:end-finish});
+         margin=Math.min(margin,end-finish);
+         deadlines.set(row.x,finish+window);
+        }
+       }
+       return {rows,margin,timeline,switches,seconds:(finish-now)/1000};
+      };
+      if(rescue){
+       if(changed.length||records.some(r=>r.x.drift||r.at!==r.x.checkedAt||now<r.at)||job.spent!==(session.extended||0))
+        return message('Source evidence changed. Reconcile the recorded checks before rescue.');
+       const visit=rescuePair?Number(rescuePair[1])*1000:job.rescue?.visit;
+       if(!visit)return message('Estimate the time per source check first.');
+       let progress='';
+       if(action==='check rescue for'){
+        const source=job.rescue.source;
+        if(active.base!==source.sample.base||active.layout!==source.layout)return message('Verify the original settings on sample '+source.id+' first.');
+        session.preview=null;job.schedule=null;
+        source.checkedAt=now;records.find(r=>r.x===source).at=now;
+        progress='Refreshed sample '+source.id+'. ';
+       }
+       let best=null,closest=-Infinity;
+       function explore(path){
+        if(best&&path.length>best.path.length)return;
+        for(const rows of [job.queue,job.queue.slice().reverse()]){
+         const result=assess(rows,path,visit);
+         closest=Math.max(closest,result.margin);
+         if(result.margin>=0&&(!best||path.length<best.path.length||path.length===best.path.length&&result.margin>best.margin))
+          best={...result,path};
+        }
+        if(!best||path.length<best.path.length)for(const r of records)if(!path.includes(r.x))explore(path.concat(r.x));
+       }
+       explore([]);
+       if(!best){
+        job.rescue=null;job.schedule=null;
+        const durations=[];
+        for(const row of job.queue)for(let n=row.steps.length;n>0;n-=7){
+         const count=Math.min(n,7);
+         durations.push(model.measured?.[count]/1000||model.approval+model.addition*count);
+        }
+        const fastest=Math.max(...durations);
+        const reason=fastest*1000>window?' A single approval needs '+fastest+' seconds against a '+window/1000+' second window.':
+         now+1000*durations.reduce((a,b)=>a+b,0)>=session.at+120000?
+         ' Even without refresh visits the review expires first.':' Best timing shortfall '+(-closest/1000)+' seconds.';
+        return message(progress+'No refresh sequence fits.'+reason);
+       }
+       if(!best.path.length){
+        job.rescue=null;job.schedule={...model,first:best.rows[0].x};
+        return message(progress+'No further checks needed. Suggested order, '+best.rows.map(row=>row.x.id).join(' then ')+'. Review before adoption.');
+       }
+       const source=best.path[0],base=source.sample.base;
+       const summary='Refresh samples '+best.path.map(y=>y.id).join(' then ')+'. Then align '+best.rows.map(row=>row.x.id).join(' then ')+'. Minimum margin '+best.margin/1000+(best.margin===1000?' second.':' seconds.');
+       const route=best.path.map(y=>y.id).join(',')+'|'+best.rows.map(r=>r.x.id).join(',');
+       if(rescuePair||progress||route!==job.rescue.route){
+        job.rescue={visit,source,route};
+        return message(progress+(rescuePair||progress?'':'Route changed. ')+summary);
+       }
+       if(!draftTarget(base))return message('Cannot verify the rescue destination.');
+       if(active.base===base)return message('Already at sample '+source.id+'.');
+       return {navigate:base,valid:()=>valid()&&session.pairJob===job&&job.rescue?.route===route&&currentChart()?.base===active.base};
+      }
+      const original=assess(job.queue),reverse=assess(job.queue.slice().reverse());
+      const best=reverse.margin>original.margin?reverse:original;
+      const duration=ms=>ms/1000+(ms===1000?' second':' seconds');
+      if(analyzing){
+       const order=plan=>plan.rows.map(row=>row.x.id).join(' then ');
+       const simulate=(field,delay)=>{
+        const pace={...model,[field]:model[field]+delay};
+        const a=assess(job.queue,[],0,pace),b=assess(job.queue.slice().reverse(),[],0,pace);
+        return b.margin>a.margin?b:a;
+       };
+       if(combinedDelay){
+        const pace={...model,approval:model.approval+Number(combinedDelay[1]),addition:model.addition+Number(combinedDelay[2])};
+        const a=assess(job.queue,[],0,pace),b=assess(job.queue.slice().reverse(),[],0,pace);
+        const trial=b.margin>a.margin?b:a;
+        const separately=simulate('approval',Number(combinedDelay[1])).margin>=0&&simulate('addition',Number(combinedDelay[2])).margin>=0;
+        return message((separately&&trial.margin<0?'Each delay fits alone. ':'')+'Together, best order '+order(trial)+'. '+
+         (trial.margin<0?'Short by '+duration(-trial.margin):'Margin '+duration(trial.margin))+'. Estimates unchanged.');
+       }
+       if(stressPair){
+        const trial=simulate(stressPair[2],Number(stressPair[1]));
+        return message('With delay, best order '+order(trial)+'. '+(trial.margin<0?'Short by '+duration(-trial.margin):'Margin '+duration(trial.margin))+'. Saved estimates unchanged.');
+       }
+       if(action==='find limits for'){
+        if(best.margin<0)return message('Original estimates already exceed the deadline by '+duration(-best.margin)+'.');
+        const maximum=field=>{
+         let lo=0,hi=120;
+         while(hi-lo>1){
+          const mid=Math.floor((hi+lo)/2);
+          if(simulate(field,mid).margin>=0)lo=mid;else hi=mid;
+         }
+         return lo;
+        };
+        return message('Extra whole seconds possible, '+maximum('approval')+' per approval or '+maximum('addition')+' per addition. Tested separately.');
+       }
+       return message('Best order '+order(best)+'. '+best.timeline.map(t=>'Sample '+t.id+' finishes in '+duration(t.elapsed)+
+        ', limited by '+t.limit+', '+(t.slack<0?'short by '+duration(-t.slack):'margin '+duration(t.slack))).join('. ')+'.');
+      }
+      if(best.margin<0){
+       job.schedule=null;
+       return message('No feasible order. Best shortfall '+duration(-best.margin)+'. Refresh checks or revise the estimates.');
+      }
+      if(schedulePair){
+       job.schedule={...model,first:best.rows[0].x};
+       return message('Suggested order, '+best.rows.map(row=>row.x.id).join(' then ')+'. Estimated '+best.seconds+
+        ' seconds.'+(best.rows.some(row=>model.measured?.[Math.min(row.steps.length,7)]||model.measured?.[row.steps.length%7])?' Matching workloads use measured times.':'')+' Minimum margin '+duration(best.margin)+'. Gain '+duration(best.margin-original.margin)+(model.travel?'. Travel, '+duration(best.switches*model.travel*1000)+'.':'. Include travel in approval time.'));
+      }
+      job.schedule=null;
+      if(best.rows[0].x!==model.first)return message('Best order changed. Review the schedule again.');
+      if(best.rows===job.queue)return message('Current order already fits best.');
+      job.previousOrder=job.queue;job.queue=best.rows;session.preview=null;
+      return message('Order updated. Start with sample '+job.queue[0].x.id+'. No navigation requested.');
+     }
+     if(active.base!==target){
+      if(action!=='open'||!draftTarget(target))return message('Focus sample '+x.id+' first.');
+      return {navigate:target,valid:()=>valid()&&current()&&currentChart()?.base===active.base};
+     }
+     if(!active.studies)return message('Check the indicator list first.');
+     if(action==='open')return message('Already on the pending chart.');
+     if(action==='verify'||action==='save partial'){
+      if(!clean||!visible.length||action==='verify'&&pending.length)return message('The chart does not match the expected pair settings. No progress recorded.');
+      if(action==='save partial'&&!pending.length)return message('All steps visible. Verify the complete result.');
+      if(learnPairs&&action==='verify'&&timer&&timer.paused==null&&timer.preview===session.preview&&timer.row===job.queue[0]&&timer.n===visible.length&&now>timer.start)
+       pairTimes=pairTimes.concat({n:timer.n,ms:now-timer.start}).slice(-12);
+      job.provisional=null;
+      x.layout=active.layout;x.observed=active.studies.slice();x.occupied=active.occupied;x.checkedAt=now;
+      x.drift=x.mismatch=false;x.previousCheck=x.pendingChange=null;
+      const record=job.selection.records.find(r=>r.x===x);
+      record.at=now;record.observed=x.observed;
+      job.schedule=null;job.previousOrder=null;job.rescue=null;
+      session.preview=null;session.extended=job.spent+=visible.length;
+      steps.splice(0,next.length,...pending);
+      if(!steps.length)job.queue.shift();
+      if(job.queue.length)return message('Verified. Next sample '+job.queue[0].x.id+'.');
+      session.completedPair={selection:job.selection,original:job.original,layouts:new Map(records.map(({x})=>[x,x.layout])),home:job.home,count:job.spent-job.start};
+      session.pairJob=null;
+      return message('Both markets now share the same study durations at their check times.');
+     }
+     const retry=action==='retry';
+     if(retry&&(!clean||!pending.length))return message('Check missing originals, extra settings or a completed result before retrying.');
+     if(!retry&&(x.drift||active.layout!==x.layout))return message('Verify the result or recheck the baseline before previewing.');
+     const preview=verifyChartPreview(target,retry?pending:next);
+     if(!preview.preview)return preview;
+     session.preview=preview;
+     if(learnPairs&&!retry)job.timer={row:job.queue[0],preview,n:next.length,start:now};
+     return {...preview,guard:()=>{
+      const live=currentChart();
+      return valid()&&current()&&session.preview===preview&&(retry||!x.drift)&&live?.base===target&&live.layout===active.layout;
+     }};
+    }
+    if(verifiedGrid){
+     session.selectedPair=null;
+     if(verifiedGrid[1]==='preview')session.preview=null;
+     if(!tieAction)session.tie=null;
+     else if(!session.tie||session.tie.records.some(r=>r.x.drift||r.x.observed!==r.observed||r.x.checkedAt!==r.at)){
+      session.tie=null;
+      return message('Rank the pairs again before resolving a tie.');
+     }
+     if(checked.length!==session.queue.length||checked.length<2)return message('Finish checking at least two markets first.');
+     const named=pairChoice?.[2].includes(' and ')?pairChoice[2].split(' and ').map(Number):null;
+     const fixed=Number(pairChoice?.[3]||0),interval=pairChoice?.[4],minimum=Number(pairChoice?.[5]||0);
+     const eligible=(a,b)=>a!==b&&(!named||named.includes(a.id)&&named.includes(b.id))&&
+      (!fixed||a.id===fixed||b.id===fixed)&&(!interval||(a.frame===b.frame)===(interval==='same'));
+     const scope=pairChoice?checked.filter(a=>checked.some(b=>eligible(a,b))):checked;
+     if(!scope.length)return message(named?'Choose two distinct verified sample numbers matching the constraints.':'No checked pair fits those sample and interval constraints.');
+     if(!active.studies||scope.some(x=>x.drift))return message('Recheck changed charts before comparing.');
+     const anchor=verifiedGrid[2]?checked.find(x=>x.id===Number(verifiedGrid[2])):focused||checked[0];
+     if(!anchor)return message('Choose a checked sample as the first panel.');
+     const window=Number(verifiedGrid[3]||120)*1000;
+     const stale=scope.filter(x=>now<x.checkedAt||now-x.checkedAt>window);
+     if(stale.length)return message('Recheck samples '+stale.map(x=>x.id).join(', ')+'. No markets dropped.');
+     const spans=x=>sampleSpans({base:x.sample.base,studies:x.observed});
+     const reference=new Set(spans(anchor));
+     let panels=checked.map(x=>({x,shared:spans(x).filter(label=>reference.has(label)).length}))
+      .sort((a,b)=>Number(b.x===anchor)-Number(a.x===anchor)||b.shared-a.shared||b.x.checkedAt-a.x.checkedAt);
+     if(pairChoice){
+      const goal=new Set(sampleSpans({base:'show goal '+session.goal.frame,studies:session.goal.steps}));
+      const extras=checked.map(x=>new Set(spans(x).filter(label=>!goal.has(label))));
+      const pairs=[];
+      for(let i=0;i<checked.length;i++)for(let j=i+1;j<checked.length;j++){
+       if(!eligible(checked[i],checked[j]))continue;
+       const common=[...extras[i]].filter(label=>extras[j].has(label));
+       if(common.length<minimum)continue;
+       const total=extras[i].size+extras[j].size-common.length;
+       pairs.push({a:i,b:j,common,total,score:total?common.length/total:1});
+      }
+      if(!pairs.length)return message('No eligible pair shares enough studies beyond the goal. No preview.');
+      const mode=pairChoice[2];
+      let a,b;
+      if(mode.includes(' and ')){
+       [a,b]=mode.split(' and ').map(id=>checked.findIndex(x=>x.id===Number(id)));
+       if(a===b||a<0||b<0)return message('Choose two distinct verified sample numbers.');
+      }else{
+       const score=(mode==='closest'?Math.max:Math.min)(...pairs.map(p=>p.score));
+       let candidates=pairs.filter(p=>p.score===score);
+       if(candidates.length>1&&!tieAction)session.tie={history:[],choice:pairChoice,records:scope.map(x=>({x,at:x.checkedAt,observed:x.observed}))};
+       if(tieAction){
+        const history=session.tie.history;
+        if(tieAction[1]==='undo filter on'){
+         if(!history.length)return message('No pair filter to undo.');
+         history.pop();session.preview=null;
+         return message((history.at(-1)?.length||candidates.length)+' tied pairs restored. No layout requested.');
+        }
+        const key=p=>p.a+','+p.b;
+        if(history.length)candidates=candidates.filter(p=>history.at(-1).includes(key(p)));
+        const original=candidates;
+        const feasibility=p=>{
+         const reasons=[];
+         for(const [i,j] of [[p.a,p.b],[p.b,p.a]]){
+          const x=checked[i],missing=[...extras[j]].filter(label=>!extras[i].has(label));
+          if(missing.some(label=>{const n=Number(label.split(' ')[1])/sampleUnits[x.frame];return !Number.isInteger(n)||n>999;}))reasons.push('interval on '+x.id);
+          if(x.occupied+missing.length+(session.reserve||0)>11)reasons.push('space on '+x.id);
+         }
+         const spare=session.limit-checked.reduce((n,x)=>n+x.steps.length,0)-(session.extended||0);
+         if(p.total-p.common.length>spare)reasons.push('addition budget');
+         return reasons;
+        };
+        if(tieAction[1]==='check feasibility of')return message(candidates.map(p=>'Samples '+checked[p.a].id+' and '+checked[p.b].id+
+         ', '+(feasibility(p).join(', ')||'can match all durations')).join('. ')+'. No indicator changes.');
+        const age=p=>now-Math.min(checked[p.a].checkedAt,checked[p.b].checkedAt);
+        const changes=p=>p.total-p.common.length;
+        if(tieAction[1]==='explain')return message(candidates.map(p=>'Samples '+checked[p.a].id+' and '+checked[p.b].id+
+         ', oldest check '+age(p)/1000+' seconds ago, '+changes(p)+' unmatched settings').join('. ')+'.');
+        const rule=tieAction[2];
+        if(!rule)return message('Specify freshness, fewest changes or a sample number.');
+        if(rule==='feasible'){
+         candidates=candidates.filter(p=>!feasibility(p).length);
+         if(!candidates.length)return message('No remaining pair can match all durations. Choices retained.');
+        }else if(rule.startsWith('with')){
+         const id=Number(rule.slice(-1));
+         candidates=candidates.filter(p=>checked[p.a].id===id||checked[p.b].id===id);
+         if(!candidates.length)return message('That sample is outside the tie. Original choices retained.');
+        }else{
+         const measure=rule==='freshest'?age:changes;
+         const best=Math.min(...candidates.map(measure));
+         candidates=candidates.filter(p=>measure(p)===best);
+        }
+        if(candidates.length>1&&candidates.length<original.length)history.push(candidates.map(key));
+       }
+       if(candidates.length>1)return message('Tied sample pairs, '+candidates.map(p=>checked[p.a].id+' and '+checked[p.b].id).join(', ')+'. Choose two sample numbers. No preview.');
+       ({a,b}=candidates[0]);
+      }
+      if(fixed&&checked[b].id===fixed)[a,b]=[b,a];
+      panels=[{x:checked[a]},{x:checked[b]}];
+      session.selectedPair={members:[checked[a],checked[b]],window,records:scope.map(x=>({x,observed:x.observed,at:x.checkedAt}))};
+      if(verifiedGrid[1]==='read'){
+       const pair=pairs.find(p=>p.a===Math.min(a,b)&&p.b===Math.max(a,b));
+       const unique=(i,j)=>[...extras[i]].filter(label=>!extras[j].has(label)).map(label=>label+' minutes').join(', ')||'none';
+       return message('Samples '+checked[a].id+' and '+checked[b].id+'. Beyond the goal, '+pair.common.length+' of '+pair.total+
+        ' distinct durations shared. Only on '+checked[a].id+', '+unique(a,b)+'. Only on '+checked[b].id+', '+unique(b,a)+'.');
+      }
+     }
+     const labels=panels.map(({x})=>x.sample.base.slice(5));
+     if(verifiedGrid[1]==='read')return message('First panel, '+labels[0]+'. '+panels.slice(1).map(({shared},i)=>labels[i+1]+', '+shared+' matching durations').join('. ')+'. Layout only.');
+     return previewGrid(panels,scope,window,labels);
+    }
+    if(extension||extend){
+     if(extend?.[1]==='cancel'){
+      session.extensionMenu=null;
+      if(session.extension){session.extension=null;session.preview=null;}
+      return message('Extension cleared. Verified charts retained.');
+     }
+     if(extension){
+      if(session.extension)return message('Finish or cancel the current extension first.');
+      if(['resume grouped','return to grouped','dismiss grouped'].includes(gapRun?.[1])){
+       const saved=session.gapRun,batch=saved?.batch;
+       if(!batch)return message('No pending grouped chart in this review.');
+       const target=batch.chart.sample.base;
+       if(gapRun[1]==='dismiss grouped'){
+        saved.batch=null;session.preview=null;
+        return message('Grouped approval cleared. Gap targets and live settings retained.'+(batch.chart.drift?' Recheck sample '+batch.chart.id+'.':''));
+       }
+       if(gapRun[1]==='return to grouped'){
+        if(!draftTarget(target))return message('Cannot verify the saved chart.');
+        if(active.base===target)return message('Already on the pending chart. Audit before retrying.');
+        session.preview=null;
+        return {navigate:target,valid:()=>valid()&&session.gapRun===saved&&saved.batch===batch&&currentChart()?.base===active.base};
+       }
+       const changed=checked.filter((item,i)=>item.observed!==batch.observations[i]||item!==batch.chart&&item.drift);
+       const action=changed.length?'Recheck changed samples '+changed.map(y=>y.id).join(', ')+'.':
+        active.base!==target?'Return to '+target.slice(5)+'.':
+        !active.studies?'Wait for a readable chart.':active.layout===batch.expected?'All planned settings visible. Verify the result.':
+        active.layout===batch.chart.layout?'No additions visible. Review before retrying.':'Audit partial results before retrying.';
+       return message('Pending sample '+batch.chart.id+', '+batch.steps.map(step=>step.slice(4)).join(', ')+'. '+action);
+      }
+      const gapRecovery=isolateGap||['undo extras for','explain grouped','verify grouped','audit grouped','retry grouped','repair grouped','restore grouped','keep extras for','save partial'].includes(gapRun?.[1]);
+      if(checked.length!==session.queue.length||checked.some(x=>x.drift&&!(gapRecovery&&x===focused)))return message('Finish verification and resolve changed samples first.');
+      const spare=session.limit-checked.reduce((n,x)=>n+x.steps.length,0)-(session.extended||0);
+      function fitRows(rows,cap,priority,seconds=null,required=[],excluded=[]){
+        const deadline=(session.at+120000-now)/1000;
+        const free=checked.map(x=>11-x.occupied-(session.reserve||0));
+        const empty={path:[],used:checked.map(()=>0),cost:0,favored:0,ways:1,always:0n,possible:0n};
+        const states=new Map([[empty.used.join(),empty]]);
+        const better=(a,b)=>a.favored!==b.favored?a.favored>b.favored:
+         a.path.length!==b.path.length?a.path.length>b.path.length:a.cost!==b.cost?a.cost<b.cost:!!seconds&&seconds(a.used)<seconds(b.used);
+        const merge=(old,next)=>{
+         if(!old||better(next,old))return next;
+         if(better(old,next))return old;
+         return {...old,ways:old.ways+next.ways,always:old.always&next.always,possible:old.possible|next.possible};
+        };
+        // With equal slot usage every future choice has the same feasibility.
+        for(const row of rows){
+         if(row.blocks.length||excluded.includes(row))continue;
+         const delta=checked.map(x=>Number(row.missing.includes(x)));
+         const bit=1n<<BigInt(rows.indexOf(row));
+         const previous=[...states.values()];
+         if(required.includes(row))states.clear();
+         for(const prior of previous){
+          const cost=prior.cost+row.missing.length;
+          if(cost>cap)continue;
+          const used=prior.used.map((n,i)=>n+delta[i]);
+          if(used.some((n,i)=>n>free[i])||seconds&&seconds(used)>=deadline)continue;
+          const key=used.join(),old=states.get(key);
+          const next={used,cost,path:prior.path.concat(row),favored:prior.favored+Number(row.kind===priority),
+           ways:prior.ways,always:prior.always|bit,possible:prior.possible|bit};
+          states.set(key,merge(old,next));
+         }
+        }
+        let best=null;
+        for(const state of states.values())best=merge(best,state);
+        return best||empty;
+      }
+      let vote=null,run=null,future=0;
+      if(gapRun){
+       run=session.gapRun;
+       if(!run)return message('Start an optimized gap plan first.');
+       if(gapRun[1]==='undo reduced'){
+        if(!run.prior)return message('No reduced plan to undo.');
+        session.gapRun={...run.prior,batch:null,proposal:null};
+        session.preview=null;
+        return message('Original gap targets and limit restored. Verified chart changes retained. Recheck remaining capacity.');
+       }
+       if(gapRun[1]==='accept reduced'){
+        const offer=run.proposal;
+        if(!offer||checked.some((x,i)=>x.observed!==offer.observations[i])||offer.spent!==(session.extended||0)){
+         run.proposal=null;
+         return message('Request a fresh reduction. No changes accepted.');
+        }
+        session.preview=null;
+        if(offer.timing&&(offer.timing.base!==active.base||now+offer.timing.ms>=session.at+120000)){
+         run.proposal=null;
+         return message('Time or focus changed. Recalculate the grouped schedule before acceptance.');
+        }
+        session.gapRun={path:offer.path,limit:offer.limit,priority:run.priority,keep:offer.keep,skip:offer.skip,rates:offer.timing?.rates||run.rates,
+         prior:{path:run.path,limit:run.limit,priority:run.priority,keep:run.keep,skip:run.skip,rates:run.rates,prior:run.prior}};
+        return message('Reduced plan saved. Verified work retained. No chart edits.');
+       }
+       if(gapRun[1]==='discard'){
+        session.gapRun=null;session.preview=null;
+        return message('Saved gap plan cleared. Verified changes retained.');
+       }
+       if(gapRecovery){
+        const batch=run.batch;
+        if(!batch||!focused||focused!==batch.chart||!active.studies)return message('Return to the grouped preview chart first.');
+        if(checked.some((x,i)=>x.observed!==batch.observations[i]))return message('Verified observations changed. Recheck before regrouping.');
+        session.preview=null;
+        if(gapRun[1]==='undo extras for'){
+         const previous=batch.history?.pop();
+         if(!previous)return message('No retained extras to undo.');
+         Object.assign(batch,previous);batch.reviewed=null;
+         return message('Earlier grouped expectations restored. Live settings unchanged. Audit before retrying.');
+        }
+        const rest=active.layout?active.layout.split('|'):[];
+        const lost=[];
+        const baseline=(focused.layout?focused.layout.split('|'):[]).concat(batch.kept||[]);
+        for(const label of baseline){
+         const index=rest.indexOf(label);
+         if(index<0)lost.push(label);else rest.splice(index,1);
+        }
+        const done=[],pending=[];
+        for(const step of batch.steps){
+         const index=rest.indexOf(step.slice(4));
+         if(index<0)pending.push(step);
+         else{done.push(step);rest.splice(index,1);}
+        }
+        const labels=steps=>steps.map(s=>s.slice(4)).join(', ')||'none';
+        const reviewed=batch.reviewed;
+        batch.reviewed=null;
+        if(gapRun[1]==='explain grouped'){
+         if(!pending.length)return message('No outstanding settings. Verify the result.');
+         return message(pending.map(step=>{
+          const [,kind,n]=step.split(' '),duration=n*sampleUnits[focused.frame];
+          const sources=checked.filter(x=>x!==focused&&sampleSpans({base:x.sample.base,studies:x.observed}).includes(kind+' '+duration));
+          return step.slice(4)+' matches '+duration+' minutes on '+sources.map(x=>'sample '+x.id+' checked '+(now-x.checkedAt)/1000+' seconds ago').join(' and ');
+         }).join('. ')+'.');
+        }
+        const keepExtras=gapRun[1]==='keep extras for';
+        if(gapRun[1]==='audit grouped'||keepExtras){
+         const audit='Visible, '+labels(done)+'. Pending, '+labels(pending)+'. Earlier copies lost, '+(lost.join(', ')||'none')+
+          '. Unexpected, '+(rest.join(', ')||'none')+'.';
+         if(!rest.length||lost.length)return message(audit+' No extras available to keep.');
+         const repeated=rest.filter((label,i)=>baseline.includes(label)||done.includes('add '+label)||rest.indexOf(label)!==i);
+         if(repeated.length)return message(audit+' Resolve duplicate copies of '+[...new Set(repeated)].join(', ')+' first.');
+         const conflicts=rest.filter(label=>pending.some(step=>step.split(' ')[1]===label.split(' ')[0]));
+         if(conflicts.length){
+          const nearest=conflicts.map(label=>{
+           const [kind,period]=label.split(' ');
+           const choices=pending.filter(s=>s.split(' ')[1]===kind).map(s=>Number(s.split(' ')[2]));
+           const distance=Math.min(...choices.map(n=>Math.abs(n-period)));
+           const tied=choices.filter(n=>Math.abs(n-period)===distance);
+           return label+' nearest to '+tied.join(' or ')+', off by '+distance*sampleUnits[focused.frame]+' minutes';
+          });
+          return message(audit+' Possible substitutes, '+conflicts.join(', ')+'. '+nearest.join('. ')+'. Resolve their periods before keeping extras.');
+         }
+         if(rest.length>batch.slots)return message(audit+' Keeping extras would leave the plan short by '+(rest.length-batch.slots)+(rest.length-batch.slots===1?' slot.':' slots.'));
+         if(!keepExtras){
+          batch.reviewed=active.layout;
+          return message(audit+' Room after all planned additions and reserve, '+(batch.slots-rest.length)+' slots. Extras can be kept.');
+         }
+         if(reviewed!==active.layout)return message('Audit the current chart again. Extra settings changed.');
+         (batch.history??=[]).push({kept:batch.kept,expected:batch.expected,slots:batch.slots});
+         batch.kept=(batch.kept||[]).concat(rest);
+         batch.slots-=rest.length;
+         batch.expected=batch.expected.split('|').concat(rest).sort().join('|');
+         return message('Preserving '+rest.join(', ')+'. '+(pending.length?'Retry the remaining settings.':'Verify the group to finish.'));
+        }
+        if(gapRun[1]==='verify grouped'&&active.layout!==batch.expected)return message('Grouped result differs from the preview. Original check retained.');
+        const restore=gapRun[1]==='restore grouped',repair=restore||gapRun[1]==='repair grouped';
+        if((lost.length&&!repair)||rest.length)return message('Resolve unexpected settings or lost copies first. No partial changes accepted.');
+        if(isolateGap||repair||gapRun[1]==='retry grouped'){
+         const repeated=lost.filter(label=>active.studies.includes('add '+label)||lost.indexOf(label)!==lost.lastIndexOf(label));
+         if(repeated.length)return message('Restore repeated copies manually, '+[...new Set(repeated)].join(', ')+'. No preview.');
+         if(restore&&!lost.length)return message('No baseline settings missing. Check remaining additions.');
+         const charges=new Set([...(batch.repairs||[]),...lost]);
+         if(charges.size>batch.room)return message('Repair short by '+(charges.size-batch.room)+' after reserving all outstanding gaps. Original group retained.');
+         const selected=isolateGap?pending.filter(s=>s==='add '+isolateGap[1]+' '+isolateGap[2]):pending;
+         if(isolateGap&&!selected.length)return message('That setting is not pending. No preview.');
+         const requested=lost.map(label=>'add '+label).concat(restore?[]:selected);
+         if(requested.length>7)return message('Combined repair exceeds seven additions. Restore the baseline separately first.');
+         if(!requested.length)return message('All additions visible. Verify the full result.');
+         const preview=verifyChartPreview(active.base,requested);
+         if(!preview.preview)return preview;
+         batch.repairs=charges;
+         session.preview=preview;
+         return {...preview,guard:()=>{
+          const live=currentChart();
+          return valid()&&session.gapRun===run&&run.batch===batch&&session.preview===preview&&
+           live?.base===active.base&&live.layout===active.layout&&checked.every((x,i)=>x.observed===batch.observations[i]&&(x===focused||!x.drift));
+         }};
+        }
+        if(gapRun[1]==='save partial'&&(!done.length||!pending.length))return message(done.length?'Verify the full result.':'Nothing new to save.');
+        focused.layout=active.layout;focused.occupied=active.occupied;focused.observed=active.studies.slice();focused.checkedAt=now;
+        focused.drift=focused.mismatch=false;focused.previousCheck=focused.pendingChange=null;
+        session.extended=(session.extended||0)+done.length+(batch.repairs?.size||0);
+        run.batch=null;
+        if(pending.length)return message('Saved '+done.length+' verified additions. Still pending, '+labels(pending)+'. Regroup when ready.');
+        return message('Verified '+batch.steps.length+' grouped additions on sample '+focused.id+'. Check the remaining plan.');
+       }
+       const sets=checked.map(x=>new Set(sampleSpans({base:x.sample.base,studies:x.observed})));
+       const used=checked.map(()=>0);
+       const remaining=[];
+       for(const row of run.path){
+        const key=row.kind+' '+row.minutes;
+        const missing=checked.filter((x,i)=>!sets[i].has(key));
+        if(!missing.length)continue;
+        if(missing.length===checked.length)return message('No verified source remains for '+key+' minutes. Refresh the gap list.');
+        for(const x of missing)used[checked.indexOf(x)]++;
+        remaining.push({...row,missing});
+       }
+       if(!remaining.length)return message('All '+run.path.length+' planned gaps are covered at the latest checks.');
+       const cost=used.reduce((a,b)=>a+b,0);
+       const allowance=Math.min(spare,run.limit-(session.extended||0));
+       const refit=timeGaps&&q.startsWith('fit reduced ');
+       if(requireGap||refit||['read constraints on','compare reduced','undo constraint on'].includes(gapRun[1])){
+        const offer=run.proposal;
+        if(!offer&&gapRun[1]==='read constraints on'&&run.keep)return message('Accepted requirements, '+(run.keep.join(', ')||'none')+
+         '. Excluded, '+(run.skip.join(', ')||'none')+'. Remaining limit '+allowance+' additions.');
+        if(!offer||offer.spent!==(session.extended||0)||checked.some((x,i)=>x.observed!==offer.observations[i]))return message('Compare a fresh reduction first.');
+        if(gapRun[1]==='undo constraint on'){
+         if(!offer.previous)return message('No previous constraint to undo.');
+         run.proposal=offer.previous;
+         return message('Previous proposal restored. '+run.proposal.comparison);
+        }
+        if(gapRun[1]==='read constraints on')return message('Required, '+(offer.keep.join(', ')||'none')+'. Excluded, '+(offer.skip.join(', ')||'none')+
+         '. Remaining limit '+(offer.limit-offer.spent)+' additions.'+(offer.timing?' Timed proposal.':''));
+        if(gapRun[1]==='compare reduced')return message(offer.comparison);
+        if(requireGap){
+         const row=remaining.find(r=>r.kind===requireGap[1]&&r.minutes===requireGap[2]);
+         if(!row)return message('That duration is not pending. Proposal retained.');
+         if(offer.timing)return message('Use a fixed addition limit before pinning a duration. Timed proposal retained.');
+        }
+       }
+       const groupedSeconds=(counts,rates)=>counts.reduce((sum,n,i)=>sum+(n?Math.ceil(n/7)*rates[0]+n*rates[1]+(checked[i]===focused?0:rates[2]):0),0);
+       if(timeGaps||reduceGaps||requireGap){
+        const prior=requireGap||refit?run.proposal:null;
+        const key=r=>r.kind+' '+r.minutes;
+        const keep=new Set(q.startsWith('keep ')?[]:prior?.keep||run.keep),skip=new Set(prior?.skip||run.skip);
+        if(requireGap){
+         const label=requireGap[1]+' '+requireGap[2],omit=q.startsWith('exclude ');
+         if(q.startsWith('release ')){
+          if(!keep.delete(label)&&!skip.delete(label))return message('No explicit constraint for '+label+'. Proposal retained.');
+         }else{
+          if((omit?keep:skip).has(label))return message('Conflicting requirement for '+label+'. Undo the earlier constraint first.');
+          if((omit?skip:keep).has(label)&&!q.startsWith('keep '))return message('Already recorded. Proposal retained.');
+          (omit?skip:keep).add(label);
+         }
+        }
+        const required=remaining.filter(r=>keep.has(key(r))),excluded=remaining.filter(r=>skip.has(key(r)));
+        const cap=prior?run.proposal.limit-(session.extended||0):timeGaps?allowance:Math.min(allowance,+reduceGaps[1]);
+        if(!prior)run.proposal=null;
+        const minimum=required.reduce((sum,r)=>sum+r.missing.length,0);
+        if(minimum>cap)return message('Required settings need '+minimum+' additions, short by '+(minimum-cap)+'. Previous proposal retained.');
+        const crowded=checked.filter(x=>x.occupied+(session.reserve||0)+required.filter(r=>r.missing.includes(x)).length>11);
+        if(crowded.length)return message('Required settings exceed space on samples '+crowded.map(x=>x.id).join(', ')+'. Previous proposal retained.');
+        const rates=timeGaps?timeGaps.slice(1).map(Number):null;
+        const seconds=rates?counts=>groupedSeconds(counts,rates):null;
+        if(seconds&&required.length){
+         const minimumTime=seconds(checked.map(x=>required.filter(r=>r.missing.includes(x)).length));
+         const available=(session.at+120000-now)/1000;
+         if(minimumTime>=available)return message('Required settings alone need '+minimumTime+' seconds. Save more than '+(minimumTime-available)+(minimumTime-available===1?' second.':' seconds.')+' Previous proposal retained.');
+        }
+        const best=fitRows(remaining,cap,run.priority,seconds,required,excluded);
+        if(required.some(row=>!best.path.includes(row)))return message('That setting cannot fit. Previous proposal retained.');
+        const timing=seconds?{rates,base:active.base,ms:seconds(best.used)*1000}:null;
+        const estimate=timing?' Grouped estimate '+timing.ms/1000+' seconds. Margin '+(session.at+120000-now-timing.ms)/1000+' seconds.':'';
+        if(!best.path.length)return message('No remaining gap fits. Original plan retained.');
+        const dropped=remaining.filter(row=>!best.path.includes(row));
+        if(!dropped.length)return message('All remaining gaps fit. No reduction needed.'+estimate);
+        const describe=row=>row.kind+' '+row.minutes;
+        const omit=new Set(dropped.map(describe));
+        const spent=session.extended||0;
+        const names=mask=>remaining.filter((_,i)=>mask&(1n<<BigInt(i))).map(describe).join(', ')||'none';
+        const comparison=best.ways+' optimal choices. Always included, '+names(best.always)+'. Flexible, '+names(best.possible^best.always)+'.';
+        run.proposal={keep:[...keep],skip:[...skip],previous:prior,comparison,timing,path:run.path.filter(row=>!omit.has(describe(row))),limit:spent+cap,spent,observations:checked.map(x=>x.observed)};
+        return message('Proposed remaining, '+best.path.map(describe).join(', ')+'. Set aside, '+dropped.map(describe).join(', ')+
+         '. Needs '+best.cost+' additions.'+estimate+(best.ways>1?' '+best.ways+' equally ranked choices.':'')+' Original plan retained pending acceptance.');
+       }
+       const blocked=checked.filter((x,i)=>x.occupied+used[i]+(session.reserve||0)>11);
+       const first=remaining[0];
+       const margin=run.rates?(session.at+120000-now)/1000-groupedSeconds(used,run.rates):null;
+       const forecast=margin===null?'':margin>0?'Grouped margin '+margin+' seconds. ':'Grouped work risks expiry. Save more than '+(-margin)+' seconds. ';
+       const report=(run.path.length-remaining.length)+' of '+run.path.length+' covered. Remaining additions, '+cost+'. '+forecast;
+       if(blocked.length||cost>allowance)return message(report+'Plan paused.'+
+        (blocked.length?' Need space on samples '+blocked.map(x=>x.id).join(', ')+'.':'')+
+        (cost>allowance?' Budget short by '+(cost-allowance)+'.':''));
+       if(gapRun[1].includes('group')){
+        const visits=checked.filter((x,i)=>used[i]).sort((a,b)=>Number(b===focused)-Number(a===focused)||used[checked.indexOf(b)]-used[checked.indexOf(a)]);
+        const chart=visits[0],target=chart.sample.base;
+        if(gapRun[1]==='group'){
+         const approvals=used.reduce((n,count)=>n+Math.ceil(count/7),0);
+         return message('Grouped by chart, '+visits.map(x=>'sample '+x.id+' needs '+used[checked.indexOf(x)]).join(', ')+
+          '. '+approvals+(approvals===1?' approval':' approvals')+' instead of '+cost+'. '+forecast+'No changes.');
+        }
+        if(active.base!==target){
+         if(gapRun[1]!=='open grouped'||!draftTarget(target))return message('Focus sample '+chart.id+' before the grouped preview.');
+         return {navigate:target,valid:()=>valid()&&session.gapRun===run&&currentChart()?.base===active.base};
+        }
+        if(gapRun[1]==='open grouped')return message('Already at sample '+chart.id+'.');
+        if(active.layout!==chart.layout)return message('Recheck the active chart first.');
+        if(run.batch?.repairs?.size||run.batch?.kept?.length)return message('Verify or dismiss the pending repair before replacing its preview.');
+        if(run.batch&&run.batch.chart!==chart)return message('Resolve the pending group on sample '+run.batch.chart.id+' before previewing a different chart.');
+        const steps=remaining.filter(row=>row.missing.includes(chart)).slice(0,7).map(row=>'add '+row.kind+' '+row.minutes/sampleUnits[chart.frame]);
+        const preview=verifyChartPreview(target,steps);
+        if(!preview.preview)return preview;
+        const observations=checked.map(x=>x.observed);
+        const expected=(chart.layout?chart.layout.split('|'):[]).concat(steps.map(step=>step.slice(4))).sort().join('|');
+        run.batch={chart,steps,expected,observations,room:allowance-cost,slots:11-chart.occupied-used[checked.indexOf(chart)]-(session.reserve||0)};session.preview=preview;
+        return {...preview,guard:()=>{
+         const live=currentChart();
+         return valid()&&session.gapRun===run&&session.preview===preview&&live?.base===target&&live.layout===active.layout&&
+          checked.every((x,i)=>!x.drift&&x.observed===observations[i]);
+        }};
+       }
+       if(gapRun[1]==='check')return message(report+'Next, '+first.kind+' '+first.minutes+' minutes.');
+       future=cost-first.missing.length;
+       extension=['',first.kind,first.minutes];
+      }
+      if(gaps){
+       if(q==='find verified gaps'){
+        const sets=checked.map(x=>new Set(sampleSpans({base:x.sample.base,studies:x.observed})));
+        const rows=[];
+        for(const span of new Set(sets.flatMap(set=>[...set]))){
+         const [kind,minutes]=span.split(' ');
+         const missing=checked.filter((x,i)=>!sets[i].has(span));
+         if(!missing.length)continue;
+         const incompatible=missing.filter(x=>{
+          const n=minutes/sampleUnits[x.frame];
+          return !Number.isInteger(n)||n>999;
+         });
+         const full=missing.filter(x=>x.occupied+(session.reserve||0)>=11);
+         const blocks=[];
+         if(incompatible.length)blocks.push('interval on '+incompatible.map(x=>x.id).join(', '));
+         if(full.length)blocks.push('space on '+full.map(x=>x.id).join(', '));
+         if(missing.length>spare)blocks.push('budget short by '+(missing.length-spare));
+         rows.push({kind,minutes,missing,blocks});
+        }
+        rows.sort((a,b)=>Number(!!a.blocks.length)-Number(!!b.blocks.length)||a.missing.length-b.missing.length||a.kind.localeCompare(b.kind)||a.minutes-b.minutes);
+        session.gapMenu={rows,page:0,observations:checked.map(x=>x.observed)};
+       }
+       const list=session.gapMenu;
+       if(!list||checked.some((x,i)=>x.observed!==list.observations[i]))return message('Refresh the gap list first. Verified observations may have changed.');
+       if(!list.rows.length)return message('All checked markets already share the same study durations.');
+       if(optimizeGaps){
+        const cap=Math.min(spare,+optimizeGaps[1]),priority=optimizeGaps[2];
+        const best=fitRows(list.rows,cap,priority);
+        list.plan={...best,cap,priority};
+        if(!best.path.length)return message('No complete gap fits the available space and allowance.');
+        return message('Can close '+best.path.length+' of '+list.rows.length+' gaps with '+best.cost+' additions.'+
+         (priority?' Prioritized '+priority+', '+best.favored+' gaps.':'')+' First, '+best.path[0].kind+' '+best.path[0].minutes+' minutes. No edits.');
+       }
+       if(q==='inspect gap plan'||q==='start gap plan'){
+        const plan=list.plan;
+        if(!plan?.path.length)return message('Optimize the current gap list first.');
+        if(q==='inspect gap plan')return message('Planned durations in minutes, '+plan.path.map(r=>r.kind+' '+r.minutes).join(', ')+
+         '. Remaining beyond reserve, '+checked.map((x,i)=>'sample '+x.id+' has '+(11-x.occupied-(session.reserve||0)-plan.used[i])).join(', ')+'.');
+        const first=plan.path[0];
+        run={path:plan.path,priority:plan.priority,limit:(session.extended||0)+plan.cap};
+        future=plan.cost-first.missing.length;
+        extension=['',first.kind,first.minutes];
+       }else if(gaps[2]){
+        const row=list.rows[list.page*4+Number(gaps[2])-1];
+        if(!row)return message('Choose a listed gap on this page.');
+        if(row.blocks.length)return message('Blocked by '+row.blocks.join(' and ')+'. No partial changes.');
+        extension=['',row.kind,row.minutes];
+       }else{
+        const page=list.page+(q.startsWith('next')?1:q.startsWith('previous')?-1:0);
+        if(page<0||page*4>=list.rows.length)return message('No more gaps in that direction. Current page retained.');
+        list.page=page;
+        return message('Page '+(page+1)+' of '+Math.ceil(list.rows.length/4)+'. '+list.rows.slice(page*4,page*4+4).map((r,i)=>
+         'Gap '+(i+1)+', '+r.kind+' '+r.minutes+' minutes, missing on '+r.missing.map(x=>x.id).join(', ')+(r.blocks.length?', blocked by '+r.blocks.join(' and '):'')).join('. ')+'.');
+       }
+      }
+      const menu=session.extensionMenu;
+      if(nearExtension){
+       session.extensionMenu=null;
+       const [,kind,want,range,direction]=nearExtension;
+       const units=checked.map(x=>sampleUnits[x.frame]);
+       // Supported intervals form a divisibility chain. Reuse can change cost only at observed durations.
+       const stride=Math.max(...units),max=Math.min(...units)*999;
+       const lower=Math.max(stride,Math.ceil((direction==='without shortening'?+want:+want-range)/stride)*stride);
+       const upper=Math.floor(Math.min(max,direction==='without lengthening'?+want:+want + +range)/stride)*stride;
+       if(lower>upper)return message('No common whole period within tolerance. Shared increment '+stride+' minutes, maximum '+Math.floor(max/stride)*stride+' minutes.');
+       const clamp=t=>Math.min(upper,Math.max(lower,t));
+       const candidates=new Set([clamp(Math.floor(want/stride)*stride),clamp(Math.ceil(want/stride)*stride)]);
+       for(const x of checked)for(const study of x.observed){
+        const [,type,n]=study.split(' '),duration=n*sampleUnits[x.frame];
+        if(type===kind&&duration>=lower&&duration<=upper&&duration%stride===0)candidates.add(duration);
+       }
+       const rows=[];
+       for(const duration of candidates){
+        const need=checked.filter(x=>!x.observed.includes('add '+kind+' '+duration/sampleUnits[x.frame]));
+        if(need.length>spare||need.some(x=>x.occupied+(session.reserve||0)>=11))continue;
+        rows.push({duration,cost:need.length,error:Math.abs(duration-want)});
+       }
+       const options=rows.filter(a=>!rows.some(b=>b.error<=a.error&&b.cost<=a.cost&&(b.error<a.error||b.cost<a.cost)))
+        .sort((a,b)=>a.error-b.error||a.duration-b.duration);
+       if(!options.length)return message('Whole periods fit, but none meet the addition budget and reserved space.');
+       session.extensionMenu={kind,want:+want,options,layouts:checked.map(x=>x.layout)};
+       return message(options.map((o,i)=>'Option '+(i+1)+', '+o.duration+' minutes, off by '+o.error+', '+o.cost+' additions').join('. ')+'. No adjustment selected.'+extensionHint(kind,options));
+      }
+      if(pickExtension||fitExtension){
+       if(!menu||checked.some((x,i)=>x.layout!==menu.layouts[i])){
+        session.extensionMenu=null;
+        return message('Compare extension options again. No changes.');
+       }
+       if(fitExtension){
+        const allowed=menu.options.filter(o=>o.cost<=Number(fitExtension[1]));
+        if(!allowed.length)return message('The closest affordable choice needs at least '+Math.min(...menu.options.map(o=>o.cost))+' additions. No option selected.');
+        const best=allowed.filter(o=>o.error===allowed[0].error);
+        const ids=best.map(o=>menu.options.indexOf(o)+1);
+        return message((ids.length===1?'Closest option ':'Equally close options ')+ids.join(' and ')+'. Off by '+best[0].error+' minutes. No option selected.');
+       }
+       const option=menu.options[Number(pickExtension[2])-1];
+       if(!option)return message('Choose from 1 to '+menu.options.length+'. Comparison retained.');
+       if(pickExtension[1]==='inspect'){
+        const delta=option.duration-menu.want;
+        const rows=checked.map(x=>{
+         const label=menu.kind+' '+option.duration/sampleUnits[x.frame];
+         const present=x.observed.includes('add '+label);
+         return 'Sample '+x.id+', '+(present?'keep ':'add ')+label+', '+(11-x.occupied-Number(!present)-(session.reserve||0))+' spare after reserve';
+        });
+        return message((delta?Math.abs(delta)+' minutes '+(delta<0?'shorter':'longer'):'Exact duration')+'. '+rows.join('. ')+'.');
+       }
+       const first=menu.options[0],last=menu.options.at(-1);
+       if(first.cost!==last.cost&&(option.error===first.error||option.cost===last.cost)){
+        vote={kind:menu.kind,key:menu.kind+' '+menu.want,direction:option.error===first.error?1:-1};
+       }
+       extension=['',menu.kind,option.duration];
+      }
+      session.extensionMenu=null;
+      const kind=extension[1],minutes=Number(extension[2]),queue=[],issues=[];
+      for(const x of checked){
+       const bars=minutes/sampleUnits[x.frame],step='add '+kind+' '+bars;
+       if(!Number.isInteger(bars)||bars>999)issues.push('sample '+x.id+' needs a different interval');
+       else if(!x.observed.includes(step)){
+        if(x.occupied+1+(session.reserve||0)>11)issues.push('sample '+x.id+' needs one more slot');
+        queue.push({x,step});
+       }
+      }
+      if(queue.length>spare)issues.push('addition allowance short by '+(queue.length-spare));
+      if(issues.length)return message('Cannot extend every market. '+issues.join('. ')+'. No changes.');
+      if(!queue.length){rememberExtensionChoice(vote);return message('Already present on every checked chart.');}
+      queue.sort((a,b)=>Number(b.x===focused)-Number(a.x===focused));
+      session.preview=null;
+      if(session.gapRun)session.gapRun.batch=null;
+      if(run)session.gapRun=run;
+      session.extension={queue,kind,minutes,vote,run,future,done:[],layouts:checked.map(x=>x.layout)};
+      return message('Extension requires '+queue.length+' additions. '+queue.map(({x,step})=>'Sample '+x.id+', '+step).join('. ')+'. Approve each chart separately.'+extensionReminder(queue[0],minutes));
+     }
+     const job=session.extension;
+     if(!job)return message('Plan a verified extension first.');
+     const {x,step}=job.queue[0],target=x.sample.base;
+     const unchanged=()=>session.extension===job&&checked.every((y,i)=>y.layout===job.layouts[i]&&(!y.drift||y===x));
+     if(job.extras&&(active.base!==target||active.layout!==job.extras.layout||job.extras.row!==job.queue[0]))job.extras=null;
+     if(estimateExtension||extensionPace){
+      if(extensionPace?.[1]==='forget'){
+       job.pace=null;
+       return message('Extension timing and measurements cleared. Visits retained.');
+      }
+      if(estimateExtension)job.pace={visit:+estimateExtension[1],addition:+estimateExtension[2],ratios:[]};
+      const pace=job.pace;
+      if(!pace)return message('Estimate the chart and addition times first.');
+      const duration=row=>pace.visit+pace.addition*(1+(row.repairs?.size||0));
+      if(extensionPace?.[1]==='learn'){
+       if(pace.clock)return message('A visit is already timed. Finish it or resume timing.');
+       if(!unchanged()||x.drift)return message('Recheck the chart before timing.');
+       pace.clock={start:now,elapsed:0,row:job.queue[0],planned:duration(job.queue[0])};
+       return message('Timing sample '+x.id+' until successful verification.');
+      }
+      if(extensionPace?.[1]==='pause'){
+       if(pace.clock?.start==null)return message('No active extension timer.');
+       pace.clock.elapsed+=now-pace.clock.start;pace.clock.start=null;
+       return message('Timing paused. The review deadline continues.');
+      }
+      if(extensionPace?.[1]==='resume'){
+       if(!pace.clock||pace.clock.start!==null)return message('No paused extension timer.');
+       pace.clock.start=now;
+       return message('Timing resumed for sample '+x.id+'.');
+      }
+      if(extensionPace?.[1]==='undo last'){
+       if(!pace.ratios.length)return message('No completed extension timing to remove.');
+       pace.ratios.pop();
+      }
+      return message(forecastExtension(Number(delayExtension?.[1]||0)));
+     }
+     function forecastExtension(delay=0,warningOnly=false){
+      const pace=job.pace;
+      if(!pace)return '';
+      const ordered=pace.ratios.slice().sort((a,b)=>a-b),mid=Math.floor(ordered.length/2);
+      const factor=ordered.length?(ordered[mid]+ordered[Math.floor((ordered.length-1)/2)])/2:1;
+      const left=session.at+120000-now;
+      let total=0,late=null,overrun=false;
+      for(const row of job.queue){
+       let ms=1000*(pace.visit+pace.addition*(1+(row.repairs?.size||0)))*factor;
+       if(pace.clock?.row===row){
+        ms-=pace.clock.elapsed+(pace.clock.start===null?0:now-pace.clock.start);
+        if(ms<=0)overrun=true;
+       }
+       total+=Math.max(0,ms)+delay*1000;
+       if(total>=left&&!late)late=row.x.id;
+      }
+      const risk=late?'Sample '+late+' risks expiry. Save more than '+Math.ceil(total-left)/1000+' seconds.':'';
+      if(overrun)return ' Current visit exceeded its estimate. Remaining time unknown. '+(risk||'Verify progress before relying on the deadline.');
+      if(warningOnly)return risk?' '+risk:'';
+      return (delay?'With '+delay+' extra seconds per chart. ':'')+'Estimated remaining '+Math.ceil(total)/1000+' seconds from '+ordered.length+' timed visits. '+
+       (risk||'Review margin '+Math.floor(left-total)/1000+' seconds.');
+     }
+     if(extend[1]==='resume'){
+      const changed=checked.filter((y,i)=>y.layout!==job.layouts[i]||y.drift);
+      return message(job.kind+' '+job.minutes+' minutes. Verified during extension, '+(job.done.join(', ')||'none')+
+       '. Remaining samples, '+job.queue.map(r=>r.x.id).join(' then ')+'. '+
+       (changed.length?'Inspect changes on samples '+changed.map(y=>y.id).join(', ')+'.':
+        active.base===target?'Next setting, '+step.slice(4)+'.':'Return to '+target.slice(5)+'.')+forecastExtension(0,true)+extensionReminder(job.queue[0],job.minutes));
+     }
+     if(extend[1]==='diagnose'||extend[1]==='repair'){
+      if(active.base!==target||!active.studies)return message('Check the indicator list on '+target.slice(5)+' first.');
+      const baseline=job.layouts[checked.indexOf(x)];
+      const prior=baseline?baseline.split('|'):[];
+      const remaining=active.layout?active.layout.split('|'):[];
+      const lost=[];
+      for(const label of prior){
+       const at=remaining.indexOf(label);
+       if(at<0)lost.push(label);else remaining.splice(at,1);
+      }
+      const at=remaining.indexOf(step.slice(4));
+      if(at>=0)remaining.splice(at,1);
+      if(x.drift||active.layout!==baseline)session.preview=null;
+      if(extend[1]==='repair'){
+       session.preview=null;
+       if(!unchanged())return message('Recheck changed observations before repairing.');
+       if(remaining.length)return message('Resolve unexpected additions first, '+remaining.join(', ')+'. No settings removed.');
+       const ambiguous=[...new Set(lost.filter(label=>active.studies.includes('add '+label)||lost.indexOf(label)!==lost.lastIndexOf(label)))];
+       if(ambiguous.length)return message('Restore repeated copies manually, '+ambiguous.join(', ')+'. No duplicate additions requested.');
+       const row=job.queue[0],repairs=new Set([...(row.repairs||[]),...lost]);
+       const reserved=job.queue.reduce((n,r)=>n+1+(r===row?0:r.repairs?.size||0),0);
+       const spare=Math.min(session.limit-checked.reduce((n,y)=>n+y.steps.length,0),job.run?.limit??Infinity)-(session.extended||0)-reserved-job.future;
+       const short=repairs.size-spare;
+       if(short>0)return message('Recovery needs '+short+' more addition'+(short===1?'':'s')+' after reserving the remaining visits. No preview.');
+       const steps=lost.map(label=>'add '+label).concat(at<0?[step]:[]);
+       if(!steps.length)return message('All settings visible. Check the result to advance.');
+       if(steps.length>7||active.occupied+steps.length+(session.reserve||0)>11)return message('Repair exceeds preview or chart capacity. Restore the baseline first.');
+       const preview=verifyChartPreview(target,steps);
+       if(!preview.preview)return preview;
+       session.preview=preview;
+       row.repairs=repairs;
+       return {...preview,guard:()=>{
+        const live=currentChart();
+        return valid()&&unchanged()&&job.queue[0]?.x===x&&session.preview===preview&&live?.base===target&&live.layout===active.layout;
+       }};
+      }
+      return message((at<0?'Still missing, ':'Visible, ')+step.slice(4)+'. Lost copies, '+(lost.join(', ')||'none')+
+       '. Unexpected additions, '+(remaining.join(', ')||'none')+'. '+
+       (lost.length||remaining.length?'Restore the original settings before continuing.':at>=0?'Check the result to advance.':'Recheck the baseline before retrying.'));
+     }
+     if(!unchanged())return message('Verified settings changed. Recheck affected charts before continuing.');
+     if(extend[1]==='postpone'||extend[1]==='undo postponement for'){
+      if(x.drift||!active.studies)return message('Verify the current settings before reordering.');
+      if(extend[1]==='postpone'){
+       if(job.queue.length<2)return message('Only one extension chart remains.');
+       job.previous=job.queue.slice();
+       job.queue.push(job.queue.shift());
+      }else{
+       if(!job.previous)return message('No pending postponement to undo.');
+       job.queue=job.previous;job.previous=null;
+      }
+      if(job.pace)job.pace.clock=null;
+      session.preview=null;
+      return message('Next sample '+job.queue[0].x.id+'. All remaining charts retained. Preview again before approval.');
+     }
+     if(active.base!==target){
+      if(extend[1]!=='open'||!draftTarget(target))return message('Return to '+target.slice(5)+' first.');
+      return {navigate:target,valid:()=>valid()&&unchanged()&&currentChart()?.base===active.base};
+     }
+     if(!active.studies)return message('Verify the indicator list first.');
+     if(extend[1]==='open')return message('Already on sample '+x.id+'.');
+     if(extend[1]==='verify'||extend[1]==='keep'){
+      const keep=extend[1]==='keep';
+      if(keep&&!job.extras)return message('Review the changed chart first. No extras accepted.');
+      const expected=(x.layout?x.layout.split('|'):[]).concat(step.slice(4)).sort().join('|');
+      if(!keep&&active.layout!==expected){
+       session.preview=null;job.extras=null;
+       const label=step.slice(4);
+       const copies=active.layout.split('|').filter(y=>y===label).length;
+       const extra=active.studies.filter(y=>!x.observed.includes(y)&&y.split(' ')[1]===job.kind);
+       let note='';
+       const extras=active.studies.filter(y=>!x.observed.includes(y)&&y!==step);
+       if(copies===1&&extra.length===1&&extras.length&&active.occupied+(session.reserve||0)<=11&&
+        expected.split('|').concat(extras.map(y=>y.slice(4))).sort().join('|')===active.layout){
+        job.extras={layout:active.layout,row:job.queue[0]};
+        note=' Other settings added, '+extras.map(y=>y.slice(4)).join(', ')+'. You can keep these extras after review.';
+       }else if(!copies&&extra.length>1){
+        const offsets=extra.map(y=>({label:y.slice(4),delta:Number(y.split(' ')[2])*sampleUnits[x.frame]-job.minutes}));
+        offsets.sort((a,b)=>Math.abs(a.delta)-Math.abs(b.delta));
+        note=' Multiple new periods. '+offsets.map(o=>o.label+' is '+Math.abs(o.delta)+' minutes '+(o.delta>0?'longer':'shorter')).join(', ')+'. No replacement assumed.';
+       }else if(copies>1){
+        rememberReviewIssue(x.sample,'extra extension copies');
+        note=' Found '+copies+' copies of '+label+'. Keep one before rechecking.';
+       }else if(!copies&&extra.length===1){
+        const n=Number(extra[0].split(' ')[2]),actual=n*sampleUnits[x.frame];
+        const peers=checked.filter(y=>y!==x&&sampleUnits[y.frame]*n===job.minutes);
+        rememberReviewIssue(x.sample,job.kind+' period mismatch');
+        note=' '+job.kind+' '+n+' covers '+actual+' minutes here, '+Math.abs(actual-job.minutes)+' minutes '+(actual>job.minutes?'longer':'shorter')+'.'+
+         (peers.length?' That period fits sample '+peers.map(y=>y.id).join(' and ')+'.':'');
+       }
+       return message('Expected the prior settings plus '+label+' only. Extension paused.'+note);
+      }
+      x.layout=active.layout;x.occupied=active.occupied;x.observed=active.studies.slice();x.checkedAt=now;
+      x.drift=x.mismatch=false;x.previousCheck=x.pendingChange=null;
+      job.layouts[checked.indexOf(x)]=x.layout;
+      session.extended=(session.extended||0)+(job.queue[0].repairs?.size||0);
+      const timer=job.pace?.clock;
+      if(timer?.row===job.queue[0]&&timer.start!==null&&now>=timer.start&&timer.planned===job.pace.visit+job.pace.addition*(1+(timer.row.repairs?.size||0))){
+       const elapsed=timer.elapsed+now-timer.start;
+       if(elapsed>0)job.pace.ratios.push(elapsed/(1000*timer.planned));
+      }
+      if(job.pace)job.pace.clock=null;
+      job.extras=null;job.done.push(x.id);job.previous=null;job.queue.shift();session.preview=null;session.extended=(session.extended||0)+1;
+      if(!job.queue.length){rememberExtensionChoice(job.vote);session.extension=null;return message('Extension verified on all markets at their check times.');}
+      return message('Extension verified. Next sample '+job.queue[0].x.id+'.'+forecastExtension(0,true)+extensionReminder(job.queue[0],job.minutes));
+     }
+     if(active.layout!==x.layout||x.drift)return message('Verify the result or recheck the baseline first.');
+     const preview=verifyChartPreview(target,[step]);
+     if(!preview.preview)return preview;
+     session.preview=preview;
+     return {...preview,guard:()=>{
+      const live=currentChart();
+      return valid()&&unchanged()&&session.preview===preview&&!x.drift&&live?.base===target&&live.layout===x.layout;
+     }};
+    }
+    if(refreshing){
+     const trip=session.transfer;
+     if(!trip)return message('Preview an aligned transfer first.');
+     if(refreshTransfer)trip.pace={visit:+refreshTransfer[1]*1000,finish:+refreshTransfer[2]*1000};
+     const pace=transferWindows?{visit:+transferWindows[2]*1000}:trip.pace;
+     if(!pace)return message('Estimate the chart and finish times first.');
+     const {visit}=pace;
+     const ordered=trip.records.map(r=>r.x).sort((a,b)=>Number(!!b.drift)-Number(!!a.drift)||a.checkedAt-b.checkedAt);
+     // For a fixed number of visits, replacing the oldest checks maximizes the remaining window.
+     const durationText=n=>n+(n===1?' second':' seconds');
+     const scenarios=time=>{
+      const rows=[];
+      for(let n=0;n<=ordered.length;n++){
+       const keep=ordered.slice(n);
+       if(keep.some(x=>x.drift))continue;
+       const first=Math.min(...keep.map(x=>x.checkedAt),n?time+visit:Infinity);
+       const arrival=time+n*visit;
+       const remaining=session.at+120000-arrival;
+       const capacity=Math.min(first+trip.window-arrival,remaining-1);
+       rows.push({path:ordered.slice(0,n),remaining,capacity,age:arrival-first});
+      }
+      return rows;
+     };
+     if(transferWindows){
+      const rows=scenarios(now).map(row=>({...row,seconds:Math.floor(row.capacity/1000)}));
+      const options=rows.filter((row,i)=>row.seconds>0&&!rows.slice(0,i).some(x=>x.seconds>=row.seconds));
+      if(!options.length)return message('No whole second remains to finish at this pace. Try a shorter visit or refresh the review.');
+      if(transferWindows[1]==='compare')return message('Maximum whole seconds to finish. '+options.map(x=>x.path.length+(x.path.length===1?' visit, ':' visits, ')+durationText(x.seconds)).join('. ')+'. Current plan unchanged.');
+      pace.finish=options.at(-1).seconds*1000;
+      trip.pace=pace;
+     }
+     const {finish}=pace;
+     const solve=time=>{
+      const rows=scenarios(time);
+      const best=rows.find(x=>x.capacity>=finish);
+      if(best)return {path:best.path,margin:Math.min(trip.window-best.age,best.remaining)-finish};
+      const possible=rows.filter(x=>x.remaining>finish);
+      if(!possible.length||rows.some(x=>x.age+finish<=trip.window))
+       return {problem:'Review time would expire before completion. Start a fresh review.'};
+      const closest=possible.reduce((a,b)=>a.age<=b.age?a:b);
+      return {problem:'Checks would expire during the trip. Need a window of at least '+(closest.age+finish)/1000+' seconds for '+closest.path.length+(closest.path.length===1?' recheck.':' rechecks.')};
+     };
+     const plan=solve(now);
+     if(plan.problem)return message(plan.problem);
+     const next=plan.path[0];
+     if(!next){
+      const changed=trip.records.some(r=>r.x.observed!==r.observed);
+      return message('No visits needed. Finish allowance '+durationText(finish/1000)+'. '+(active.base===trip.base?'Destination focused. ':'Return to '+trip.base.slice(5)+'. ')+
+       (changed?'Source settings changed. Reassess before retrying.':'Estimated margin after finishing, '+plan.margin/1000+' seconds.'));
+     }
+     if(q!=='open transfer source')return message('Recheck '+plan.path.map(x=>'sample '+x.id).join(' then ')+
+      '. Finish allowance '+durationText(finish/1000)+'. Estimated margin '+plan.margin/1000+' seconds if settings hold.');
+     if(active.base===next.sample.base)return message('Already at sample '+next.id+'. Recheck verified charts here.');
+     if(!draftTarget(next.sample.base))return message('Cannot verify that chart.');
+     return {navigate:next.sample.base,valid:()=>valid()&&session.transfer===trip&&trip.pace===pace&&
+      currentChart()?.base===active.base&&solve(Date.now()).path?.[0]===next};
+    }
+    if(followTransfer||substitutions){
+     const trip=session.transfer;
+     if(!trip)return message('Preview an aligned transfer first.');
+     if(followTransfer?.[1]==='return to'){
+      if(!draftTarget(trip.base))return message('Cannot verify the destination.');
+      if(active.base===trip.base)return message('Already on the transfer destination.');
+      return {navigate:trip.base,valid:()=>valid()&&session.transfer===trip&&currentChart()?.base===active.base};
+     }
+     if(active.base!==trip.base||!active.studies)return message('Check the destination on '+trip.base.slice(5)+' first.');
+     const missing=trip.steps.filter(x=>!active.studies.includes(x));
+     const lost=trip.before.filter(x=>!active.studies.includes(x));
+     const stale=trip.records.filter(r=>r.x.drift||r.observed!==r.x.observed||now<r.x.checkedAt||now-r.x.checkedAt>trip.window);
+     const list=xs=>xs.map(x=>x.slice(4)).join(', ')||'none';
+     if(substitutions){
+      if(substitutions[1]==='undo'){
+       if(!trip.exchange)return message('No accepted replacement to undo.');
+       const {removed,added}=trip.exchange;
+       session.transfer={...trip,stage:null,exchange:null,proposal:null,before:trip.before.filter(x=>!added.includes(x)).concat(removed)};
+       session.preview=null;
+       return message('Previous requirements restored, '+list(removed)+'. Live indicators unchanged.');
+      }
+      const family=x=>x.split(' ')[1];
+      const newcomers=active.studies.filter(x=>!trip.before.includes(x)&&!trip.steps.includes(x));
+      const protectedLoss=lost.filter(x=>trip.protected.includes(x));
+      const pairs=[],ambiguous=[];
+      for(const kind of new Set(lost.map(family))){
+       const from=lost.filter(x=>family(x)===kind),to=newcomers.filter(x=>family(x)===kind);
+       if(!to.length||from.every(x=>trip.protected.includes(x)))continue;
+       if(from.length===1&&to.length===1)pairs.push([from[0],to[0]]);
+       else ambiguous.push(kind);
+      }
+      const key=studyKey(active.studies);
+      const before=studyKey(trip.before);
+      const describe=path=>path.map(([a,b])=>a.slice(4)+' to '+b.slice(4)).join(', ')||'none';
+      if(matchPeriods||chooseMatch||clarify){
+       const choices=trip.matches;
+       if(clarify){
+        if(!choices||choices.key!==key||choices.before!==before){
+         trip.matches=trip.proposal=null;
+         return message('Calculate matches again on the current chart.');
+        }
+        const {paths}=choices;
+        const includesPair=(path,[a,b])=>path.some(([x,y])=>x===a&&y===b);
+        if(q.startsWith('compare')){
+         const fixed=paths[0].filter(pair=>paths.every(path=>includesPair(path,pair)));
+         const absent=lost.filter(x=>paths.every(path=>!path.some(([a])=>x===a)));
+         const uncertain=lost.filter(x=>!absent.includes(x)&&paths.some(path=>!path.some(([a])=>x===a)));
+         return message('Always replaced, '+describe(fixed)+'. Always missing, '+list(absent)+'. Recovery depends on choice, '+list(uncertain)+'.');
+        }
+        if(q.startsWith('undo')){
+         const previous=choices.history?.pop();
+         if(!previous)return message('No previous answer to undo.');
+         choices.paths=previous.paths;choices.question=previous.question;trip.proposal=null;
+         return message(previous.paths.length+' matches restored. Reconsider '+describe([previous.question])+'?');
+        }
+        if(q.startsWith('ask')){
+         if(paths.length<2)return message('Only one match remains. Inspect match 1.');
+         let best=0;
+         for(const pair of paths.flat()){
+          const yes=paths.filter(path=>includesPair(path,pair)).length;
+          const score=Math.min(yes,paths.length-yes);
+          if(score>best){best=score;choices.question=pair;}
+         }
+         if(!best)return message('No distinguishing pair. Inspect a numbered match.');
+         trip.proposal=null;
+         const yes=paths.filter(path=>includesPair(path,choices.question)).length;
+         return message('Did you change '+describe([choices.question])+'? Including leaves '+yes+' matches, excluding leaves '+(paths.length-yes)+'.');
+        }
+        if(!choices.question)return message('Ask for a distinguishing pair first.');
+        (choices.history??=[]).push({paths,question:choices.question});
+        choices.paths=paths.filter(path=>includesPair(path,choices.question)===q.startsWith('include'));
+        choices.question=null;trip.proposal=null;
+        if(choices.paths.length>1)return message(choices.paths.length+' matches remain. Ask for another pair or inspect a match.');
+       }else if(choices)choices.question=null;
+       trip.proposal=null;
+       if(matchPeriods){
+        let paths=[[]],count=1,cost=0;
+        for(const kind of new Set(lost.map(family))){
+         const result=matchReplacementPeriods(lost.filter(x=>family(x)===kind&&!trip.protected.includes(x)),newcomers.filter(x=>family(x)===kind),+matchPeriods[1]);
+         paths=paths.flatMap(p=>result.paths.map(t=>p.concat(t))).slice(0,9);
+         count*=result.count;cost+=result.cost;
+        }
+        trip.matches=null;
+        if(!paths[0].length)return message('No optional replacements within that distance. Original requirements retained.');
+        if(count>9)return message(count+' equally close matches. Reduce the distance or clarify the chart first.');
+        trip.matches={key,before,paths};
+        if(count>1)return message(count+' equally close matches. Total movement '+cost+' bars. Choose a numbered match to inspect before accepting.');
+       }
+       const menu=trip.matches,path=menu?.paths[chooseMatch?Number(chooseMatch[1])-1:0];
+       if(!path||menu.key!==key||menu.before!==before)return message('Check the match number or calculate again on the current chart.');
+       trip.proposal={key,before,pairs:path};
+       return message('Proposed, '+describe(path)+'. Still missing, '+list(lost.filter(x=>!path.some(([a])=>x===a)))+'. No changes made.');
+      }
+      if(substitutions[1]==='review'){
+       trip.matches=null;
+       trip.proposal=pairs.length&&!ambiguous.length?{key,before,pairs}:null;
+       return message('Possible replacements, '+describe(pairs)+
+        '. Protected losses, '+list(protectedLoss)+'. '+(ambiguous.length?'Ambiguous periods for '+ambiguous.join(', ')+'. No changes available.':'No changes made.'));
+      }
+      if(!trip.proposal||trip.proposal.key!==key||trip.proposal.before!==before){
+       trip.proposal=null;
+       return message('Review the current replacements first. No changes accepted.');
+      }
+      const chosenPairs=trip.proposal.pairs;
+      const removed=chosenPairs.map(x=>x[0]),added=chosenPairs.map(x=>x[1]);
+      session.transfer={...trip,stage:null,proposal:null,matches:null,exchange:{removed,added},before:trip.before.filter(x=>!removed.includes(x)).concat(added)};
+      session.preview=null;
+      return message('Updated destination expectations only. Keep '+list(added)+'. Still missing from the baseline, '+list(lost.filter(x=>!removed.includes(x)))+'.');
+     }
+     if(['audit stage for','isolate gap for','cancel stage for'].includes(followTransfer[1])){
+      const stage=trip.stage;
+      if(!stage)return message('No recovery stage to inspect.');
+      if(followTransfer[1]==='cancel stage for'){
+       session.preview=null;trip.stage=null;
+       return message('Stage dismissed. Transfer retained. Live indicators unchanged.');
+      }
+      const visible=stage.steps.filter(x=>active.studies.includes(x));
+      const gaps=stage.steps.filter(x=>!active.studies.includes(x));
+      const dropped=stage.start.filter(x=>!active.studies.includes(x));
+      const extras=active.studies.filter(x=>!stage.start.includes(x)&&!stage.steps.includes(x));
+      if(visible.length||dropped.length||extras.length)session.preview=null;
+      if(followTransfer[1]==='audit stage for'){
+       return message('Stage visible, '+list(visible)+'. Outstanding, '+list(gaps)+'. Disappeared, '+list(dropped)+'. Other additions, '+list(extras)+'.');
+      }
+      if(!gaps.length)return message('No stage gaps remain.');
+      const gap=gaps[0],local=lost.includes(gap);
+      if(!local&&(!missing.includes(gap)||lost.length||stale.length))return message('Recheck the baseline and sources before isolating an addition.');
+      if(active.occupied>=11)return message('No readable slots remain.');
+      return transferPreview(trip,[gap],local);
+     }
+     if(['plan recovery for','stage recovery for'].includes(followTransfer[1])){
+      const slots=11-active.occupied;
+      const required=lost.filter(x=>trip.protected.includes(x));
+      const ordered=required.concat(lost.filter(x=>!trip.protected.includes(x)));
+      const deferred=missing.length&&(stale.length||lost.length+missing.length>slots);
+      const available=ordered.concat(deferred?[]:missing);
+      const next=available.slice(0,Math.min(7,slots));
+      const wait=deferred?' Hold additions until '+(stale.length?'sources are refreshed.':'all additions fit.'):'';
+      if(!next.length)return message((available.length?'No readable slots remain.':missing.length?'No baseline losses.':'Recovery complete.')+wait);
+      if(followTransfer[1]==='plan recovery for'){
+       const overflow=Math.max(0,available.length-slots);
+       return message('First preview, '+list(next)+'. Later, '+list(available.slice(next.length,slots))+
+        '. '+(overflow?overflow+' baseline settings need more room.':'')+wait);
+      }
+      const stage={start:active.studies.slice(),steps:next};
+      return transferPreview({...trip,stage},next,next.every(x=>lost.includes(x)));
+     }
+     if(followTransfer[1]==='diagnose'){
+      const other=active.studies.filter(x=>!trip.before.includes(x)&&!trip.steps.includes(x));
+      const conflicts=other.filter(step=>missing.concat(lost).some(x=>x.split(' ')[1]===step.split(' ')[1]));
+      const total=active.occupied+missing.length+lost.length;
+      const next=total>11?'Full recovery exceeds readable capacity by '+(total-11)+'.':
+       lost.length>7?'More than seven earlier indicators are missing. A single baseline preview cannot fit.':
+       lost.length&&stale.length?'Restore earlier indicators separately, then refresh sources.':
+       stale.length?'Refresh the source checks before relying on the comparison.':
+       lost.length&&lost.length+missing.length>7?'Separate baseline recovery from the transfer.':
+       lost.length?'Preview a repair including earlier indicators.':
+       missing.length?'Retry only the outstanding additions.':'No recovery needed.';
+      return message('Other periods of missing study types, '+list(conflicts)+'. Unrelated changes, '+list(other.filter(x=>!conflicts.includes(x)))+'. '+next);
+     }
+     if(followTransfer[1]==='restore baseline for'||followTransfer[1]==='repair'){
+      const baselineOnly=followTransfer[1]==='restore baseline for';
+      if(!lost.length)return message('Earlier indicators retained. '+(missing.length?'Retry the remaining additions.':'No recovery needed.'));
+      if(!baselineOnly&&missing.length&&stale.length)return message('Renew source support or restore the baseline separately. No combined preview.');
+      const steps=baselineOnly?lost:lost.concat(missing);
+      if(steps.length>7||active.occupied+steps.length>11)return message('Recovery exceeds preview or verification capacity. Nothing submitted.');
+      return transferPreview(trip,steps,baselineOnly||!missing.length);
+     }
+     if(['reassess','renew','narrow'].includes(followTransfer[1])){
+      const outdated=trip.records.filter(({x})=>x.drift||now<x.checkedAt||now-x.checkedAt>trip.window);
+      if(outdated.length)return message('Recheck samples '+outdated.map(r=>r.x.id).join(', ')+' before reassessing. No evidence discarded.');
+      const sets=trip.records.map(({x})=>sampleSpans({base:x.sample.base,studies:x.observed}));
+      const spans=sampleSpans({base:trip.base,studies:trip.steps});
+      const agreed=sets[0].filter(x=>sets.every(s=>s.includes(x)));
+      const unsupported=trip.steps.filter((_,i)=>!agreed.includes(spans[i]));
+      const retained=trip.steps.filter(step=>!unsupported.includes(step));
+      const pending=retained.filter(step=>missing.includes(step));
+      const visible=unsupported.filter(step=>!missing.includes(step));
+      const blocked=unsupported.filter(step=>missing.includes(step));
+      if(followTransfer[1]==='reassess'){
+       const extra=agreed.filter(x=>!spans.includes(x)&&!sampleSpans(active).includes(x));
+       return message('Still supported and missing, '+list(pending)+'. Lost support before adding, '+list(blocked)+
+        '. Already visible without full support, '+list(visible)+'. Additional shared durations outside this request, '+extra.length+'. No changes.');
+      }
+      if(followTransfer[1]==='renew'&&unsupported.length)return message('Lost support for '+list(unsupported)+'. Original transfer retained. Review before narrowing.');
+      if(followTransfer[1]==='narrow'&&!unsupported.length)return message('No unsupported additions to omit. Renew the original transfer.');
+      if(!retained.length)return message('No original additions remain supported. Nothing renewed.');
+      if(lost.length)return message('Resolve missing earlier indicators first, '+list(lost)+'.');
+      session.preview=null;
+      session.transfer={...trip,stage:null,steps:retained,before:[...new Set([...trip.before,...active.studies.filter(x=>!retained.includes(x))])],
+       records:trip.records.map(({x})=>({x,at:x.checkedAt,observed:x.observed}))};
+      return message('Evidence renewed. Remaining, '+list(pending)+'. Omitted, '+list(unsupported)+'. Existing settings retained.'+
+       (pending.length?' Retry for a fresh preview.':' No more additions needed.'));
+     }
+     if(followTransfer[1]==='verify'){
+      return message((missing.length?'Missing additions, '+list(missing)+'.':'All requested additions visible.')+
+       (lost.length?' Earlier indicators lost, '+list(lost)+'.':' Earlier indicators retained.')+
+       (stale.length?' Source checks no longer match, samples '+stale.map(r=>r.x.id).join(', ')+'.':' Source checks still current.'));
+     }
+     if(lost.length)return message('Earlier indicators lost, '+list(lost)+'. Resolve the change before retrying.');
+     if(stale.length)return message('Refresh unchanged sources or preview a new transfer. Check samples '+stale.map(r=>r.x.id).join(', ')+'.');
+     if(!missing.length)return message('All requested additions visible. No retry needed.');
+     if(active.occupied+missing.length>11)return message('Retry would exceed the readable chart limit.');
+     return transferPreview(trip,missing);
+    }
+    function transferPreview(trip,steps,localOnly=false){
+     const preview=verifyChartPreview(trip.base,steps);
+     if(!preview.preview)return preview;
+     const records=trip.records.map(r=>({...r,at:r.x.checkedAt}));
+     const extra=active.studies.filter(x=>!trip.before.includes(x)&&!trip.steps.includes(x));
+     session.transfer={...trip,records,before:trip.before.concat(extra)};
+     session.preview=preview;
+     return {...preview,guard:()=>{
+      const live=currentChart(),time=Date.now();
+      return valid()&&time>=now&&session.preview===preview&&live?.base===trip.base&&live.studies&&live.layout===active.layout&&
+       (localOnly||records.every(r=>!r.x.drift&&r.x.observed===r.observed&&r.x.checkedAt===r.at&&time-r.at<=trip.window));
+     }};
+    }
+    if(transferChecked){
+     if(session.index!==session.queue.length)return message('Finish every market check before transferring settings.');
+     if(!active.studies)return message('Verify the destination indicator list first.');
+     const market=active.base.split(' ')[1];
+     const sources=checked.filter(x=>x.sample.base.split(' ')[1]!==market);
+     if(sources.length<2)return message('Need two verified markets other than the destination market.');
+     const window=Number(transferChecked[3])*1000;
+     const stale=sources.filter(x=>x.drift||now<x.checkedAt||now-x.checkedAt>window);
+     if(stale.length)return message('Recheck samples '+stale.map(x=>x.id).join(', ')+' before transferring. No sources dropped.');
+     const sets=sources.map(x=>sampleSpans({base:x.sample.base,studies:x.observed}));
+     const shared=sets[0].filter(x=>sets.every(set=>set.includes(x)));
+     const goal=sampleSpans({base:'show goal '+session.goal.frame,studies:session.goal.steps});
+     if(!goal.every(x=>shared.includes(x)))return message('Recheck goal support across the verified markets.');
+     const present=sampleSpans(active),unit=sampleUnits[active.base.split(' ')[2]];
+     const intended=transferChecked[2]==='goal'?goal:shared;
+     const gaps=intended.filter(x=>!present.includes(x));
+     if(!gaps.length)return message('All requested aligned durations are already visible.');
+     const steps=[];
+     for(const gap of gaps){
+      const [kind,minutes]=gap.split(' '),bars=Number(minutes)/unit;
+      if(!Number.isInteger(bars)||bars>999)return message('Cannot represent '+gap+' minutes on this interval. No partial transfer.');
+      steps.push('add '+kind+' '+bars);
+     }
+     if(session.reserve&&11-active.occupied-steps.length<session.reserve)return message('Recovery would break the free slot requirement. No changes accepted.');
+    if(steps.length>7||steps.length+active.occupied>11)return message('Transfer exceeds preview or verification capacity. No changes.');
+     if(transferChecked[1]==='check')return message(sources.length+' verified markets agree. '+steps.join(', ')+'. Oldest check expires in '+(Math.min(...sources.map(x=>x.checkedAt))+window-now)/1000+' seconds.');
+     return transferPreview({base:active.base,steps,before:active.studies.slice(),protected:active.studies.filter((x,i)=>intended.includes(present[i])),window,
+      records:sources.map(x=>({x,observed:x.observed}))},steps);
+    }
+    if(align||q==='open alignment chart'||q==='check alignment progress'){
+     if(session.index!==session.queue.length)return message('Finish the outstanding markets before aligning checks.');
+     if(focused&&!active.studies)return message('Cannot verify the current indicator list. Check the chart before aligning.');
+     if(align)session.alignment={window:+align[1]*1000,visit:+align[2]*1000};
+     const model=session.alignment;
+     if(!model)return message('Set a check window and time per chart first.');
+     const {window,visit}=model;
+     const solve=time=>{
+      const ordered=checked.slice().sort((a,b)=>Number(!!b.drift)-Number(!!a.drift)||a.checkedAt-b.checkedAt);
+      for(let n=0;n<=ordered.length;n++){
+       const finish=time+n*visit;
+       if(finish>=session.at+120000||n>0&&(n-1)*visit>window)return null;
+       if(ordered.slice(n).every(x=>!x.drift&&x.checkedAt>=finish-window))return ordered.slice(0,n);
+      }
+      return null;
+     };
+     const path=solve(now);
+     if(!path)return message((checked.length-1)*visit>window?'A full pass requires a window of at least '+(checked.length-1)*visit/1000+' seconds at this pace. Try a faster check.':'Not enough review time remains. Plan a fresh review.');
+     if(!path.length)return message('All checks are within the requested window. Oldest check, '+(now-Math.min(...checked.map(x=>x.checkedAt)))/1000+' seconds ago.');
+     const next=path[0];
+     if(q!=='open alignment chart')return message('Minimum rechecks, '+path.length+'. '+path.map(x=>'sample '+x.id).join(' then ')+'. Estimated '+path.length*visit/1000+' seconds assuming unchanged charts.'+(path.some(x=>x.drift)?' Resolve known mismatches first.':''));
+     if(active.base===next.sample.base)return message('Already on the next chart. Recheck its settings.');
+     if(!draftTarget(next.sample.base))return message('Cannot verify the alignment target.');
+     return {navigate:next.sample.base,valid:()=>valid()&&session.alignment===model&&currentChart()?.base===active.base&&solve(Date.now())?.[0]===next};
+    }
+    if(revisit){
+     const found=checked.find(x=>x.id===Number(revisit[1]));
+     if(!found||!draftTarget(found.sample.base))return message('Choose a previously checked sample.');
+     if(active.base===found.sample.base)return message('Already at the checked chart.');
+     return {navigate:found.sample.base,valid:()=>valid()&&currentChart()?.base===active.base};
+    }
+    if(q==='check verified capacity'){
+     const reserve=session.reserve||0;
+     const rows=checked.map(x=>({id:x.id,free:11-x.occupied,changed:x.drift}));
+     const room=Math.min(...rows.map(x=>x.free));
+     const stale=rows.filter(x=>x.changed).map(x=>x.id);
+     return message('Recorded free slots, '+rows.map(x=>'sample '+x.id+' has '+x.free).join(', ')+
+      '. Limiting samples, '+rows.filter(x=>x.free===room).map(x=>x.id).join(', ')+
+      '. After reserving '+reserve+', '+(room-reserve)+' more per chart.'+
+      (stale.length?' Historical only. Recheck samples '+stale.join(', ')+'.':''));
+    }
+    if(q==='audit verified charts'){
+     const oldest=checked.reduce((a,b)=>a.checkedAt<=b.checkedAt?a:b);
+     const span=(Math.max(...checked.map(x=>x.checkedAt))-oldest.checkedAt)/1000;
+     return message(checked.map(x=>'Sample '+x.id+', '+x.sample.base.slice(5)+', checked '+(now-x.checkedAt)/1000+' seconds ago').join('. ')+'. Check spread '+span+' seconds. Oldest sample '+oldest.id+'.');
+    }
+    if(q==='compare verified charts'){
+     if(checked.length<2)return message('Verify two markets to compare their recorded settings.');
+     const goal=sampleSpans({base:'show goal '+session.goal.frame,studies:session.goal.steps});
+     const extras=checked.map(x=>sampleSpans({base:x.sample.base,studies:x.observed}).filter(y=>!goal.includes(y)));
+     const common=extras[0].filter(x=>extras.every(row=>row.includes(x)));
+     const display=xs=>xs.map(x=>x+' minutes').join(', ')||'none';
+     const changed=checked.filter(x=>x.drift).map(x=>x.id);
+     return message((changed.length?'Changes detected on samples '+changed.join(', ')+'. Historical comparison only. ':'')+'Recorded settings. Shared beyond the goal, '+display(common)+'. '+checked.map((x,i)=>'Sample '+x.id+' outside the common set, '+display(extras[i].filter(y=>!common.includes(y)))).join('. ')+'.');
+    }
+    const found=checked.find(x=>x.sample.base===active.base);
+    if(!found||!active.studies)return message('Focus a checked chart with a readable indicator list first.');
+    if(q==='undo checked changes'){
+     if(!found.previousCheck)return message('No prior accepted check for this chart.');
+     found.observed=found.previousCheck.observed;found.layout=found.previousCheck.layout;found.occupied=found.previousCheck.occupied;
+     found.checkedAt=found.previousCheck.checkedAt;
+     found.previousCheck=null;found.pendingChange=null;
+     found.drift=found.layout!==active.layout;
+     found.mismatch=11-active.occupied<(session.reserve||0)||found.before.concat(found.steps).some(x=>!active.studies.includes(x));
+     return message('Previous observation and timestamp restored. Live indicators unchanged.'+(found.drift?' Recheck the chart.':''));
+    }
+    const absent=found.observed.filter(x=>!active.studies.includes(x));
+    const gained=active.studies.filter(x=>!found.observed.includes(x));
+    const display=xs=>xs.map(x=>x.slice(4)).join(', ')||'none';
+    const required=found.before.concat(found.steps).filter(x=>absent.includes(x));
+    found.mismatch=required.length>0;
+    found.drift=found.layout!==active.layout;
+    if(11-active.occupied<(session.reserve||0)){
+     found.mismatch=true;found.pendingChange=null;
+     return message('Reserve shortfall on sample '+found.id+'. Free '+(session.reserve+active.occupied-11)+' slots before rechecking. Original check retained.');
+    }
+    if(q==='accept checked changes'){
+     if(required.length)return message('Restore required settings first, '+display(required)+'. Original check retained.');
+     if(!found.drift||found.pendingChange!==active.layout)return message('Recheck and review the current changes before accepting.');
+     found.previousCheck={observed:found.observed,layout:found.layout,occupied:found.occupied,checkedAt:found.checkedAt};
+     found.observed=active.studies.slice();found.layout=active.layout;found.occupied=active.occupied;found.checkedAt=now;found.drift=false;found.pendingChange=null;
+     return message('Updated sample '+found.id+' in the review only. Required settings retained. No chart edits.');
+    }
+    found.pendingChange=found.drift&&!required.length?active.layout:null;
+    if(found.drift&&!absent.length&&!gained.length)return message('Indicator copies changed. Occupied slots went from '+found.occupied+' to '+active.occupied+'. Review before accepting. Original check retained.');
+    if(required.length)return message('Review mismatch. Missing required settings, '+display(required)+'. New settings, '+display(gained)+'. Original check retained.');
+    if(absent.length||gained.length)return message('Required settings intact. Other losses, '+display(absent)+'. New settings, '+display(gained)+'. Original check retained.');
+    found.checkedAt=now;
+    return message('All recorded settings still visible. Check time updated for sample '+found.id+'.');
+   }
+   const item=session.queue[session.index];
+   const unresolved=()=>session.queue.filter(x=>x.mismatch).map(x=>x.id);
+   const warning=()=>message('Required settings changed on checked samples '+unresolved().join(', ')+'. Revisit and recheck before concluding.');
+   if(!item&&unresolved().length)return warning();
+   if(!item)return message('All selected charts checked. Replan to check again.');
+   const target=item.sample.base,index=session.index;
+   const assess=(items,pace)=>{
+    let elapsed=0,margin=Infinity,binding=null;
+    for(const x of items){
+     const additions=x.steps.filter(step=>x.sample.base!==active.base||!active.studies?.includes(step)).length;
+     elapsed+=pace.matched?.[additions]??(pace.visit+pace.add*additions);
+     const slack=(x.sample.at+120000-now)/1000-elapsed;
+     if(slack<margin){margin=slack;binding=x.id;}
+    }
+    return {elapsed,margin,binding};
+   };
+   const timingReport=({elapsed,margin,binding})=>margin>0?'Estimated '+elapsed+' seconds. Tightest margin '+margin+' seconds at sample '+binding+'.':
+    'Sample '+binding+' misses its deadline. Save more than '+(-margin)+' seconds.';
+   const matched=lesson?.[1]==='apply matched',learning=matched||lesson?.[1]==='apply';
+   if(lesson&&!learning){
+    if(!session.pace)return message('Select a review schedule before measuring.');
+    if(lesson[1]==='learn'){
+     const planned=assess([item],session.basePace||session.pace).elapsed;
+     if(reviewClock?.session===session&&reviewClock.index===index)return message('This visit is already being measured. Original start retained.');
+     const count=item.steps.filter(step=>item.sample.base!==active.base||!active.studies?.includes(step)).length;
+     reviewClock={session,index,planned,count,start:now,elapsed:0};
+     return message('Timing this visit through verification. Pause for interruptions.');
+    }
+    if(reviewClock?.session!==session||reviewClock.index!==index)return message('Start timing this visit first.');
+    if(lesson[1]==='pause'){
+     if(reviewClock.start===null)return message('Timing already paused.');
+     reviewClock.elapsed+=now-reviewClock.start;
+     reviewClock.start=null;
+     return message('Timing paused. Sample deadlines still run.');
+    }
+    if(reviewClock.start!==null)return message('Already measuring this visit.');
+    reviewClock.start=now;
+    return message('Timing resumed. The pause will be excluded.');
+   }
+   if(schedule||learning||q==='use review schedule'||q==='check review schedule'){
+    const remaining=session.queue.slice(index);
+    if(schedule||learning){
+     if(learning&&(!session.pace||!reviewLessons.length))return message('Time a verified visit and select a schedule first.');
+     const base=learning?session.basePace||session.pace:{visit:+schedule[1],add:+schedule[2]};
+     const factor=learning&&!matched?reviewFactor():1;
+     const pace={visit:Math.ceil(base.visit*factor),add:Math.ceil(base.add*factor)};
+     if(matched){
+      pace.matched={};
+      for(const x of reviewLessons)pace.matched[x.count]=Math.ceil(reviewFactor(x.count));
+     }
+     const current=assess(remaining,pace);
+     // Earliest due date minimizes maximum lateness for independent visits.
+     const ordered=remaining.slice().sort((a,b)=>a.sample.at-b.sample.at);
+     const best=assess(ordered,pace);
+     if(best.margin<=0){session.offer=null;return message('No order fits. '+timingReport(best));}
+     const path=best.margin>current.margin?ordered:remaining;
+     session.offer={path,pace,base,learned:learning,index,owner:session.queue};
+     return message((matched?'Using observed medians for matching workloads and original estimates otherwise. ':'')+'Suggested order, '+path.map(x=>'sample '+x.id).join(' then ')+'. '+timingReport(best)+' Margin gained, '+(best.margin-current.margin)+' seconds. Order unchanged.');
+    }
+    if(q==='check review schedule'){
+     if(!session.pace)return message('Select a schedule first.');
+     return message(timingReport(assess(remaining,session.pace)));
+    }
+    const offer=session.offer;
+    if(!offer||offer.owner!==session.queue||offer.index!==index)return message('Schedule the remaining review again.');
+    const timing=assess(offer.path,offer.pace);
+    if(timing.margin<=0)return message('Schedule no longer fits. '+timingReport(timing));
+    marketReview={...session,queue:session.queue.slice(0,index).concat(offer.path),pace:offer.pace,basePace:offer.base,offer:null,prior:null,replaced:null};
+    return message('Schedule selected. Next, '+offer.path[0].sample.base.slice(5)+'. '+timingReport(timing)+' No navigation requested.');
+   }
+   if(alternatives){
+    if(q==='undo market review replacement'){
+     const old=session.replaced;
+     if(!old||samples.get(old.id)!==old.sample)return message('No current replacement to undo.');
+     const queue=session.queue.slice();queue[index]=old;
+     marketReview={...session,queue,replaced:null};
+     return message('Previous chart restored to the review, '+old.sample.base.slice(5)+'. No navigation requested.');
+    }
+    if(session.uniform)return message('A different interval breaks the shared interval requirement. Keep the current plan or plan a mixed review.');
+    const required=sampleSpans({base:'show goal '+studyGoal.frame,studies:studyGoal.steps});
+    const market=target.split(' ')[1];
+    const room=session.limit-session.queue.reduce((sum,x,i)=>sum+(index===i?0:x.steps.length),0);
+    const options=session.entries.filter(([id,s])=>s.at+120000>session.end&&id!==item.id&&s.base.split(' ')[1]===market&&samples.get(id)===s)
+     .map(([id,s])=>reviewCandidate(id,s,required,active)).filter(x=>x&&x.free>=(session.reserve||0))
+     .sort((a,b)=>a.steps.length-b.steps.length||b.sample.at-a.sample.at);
+    if(!options.length)return message('No other current exact interval for '+market+'.');
+    if(!swapReview)return message(options.map(x=>'Sample '+x.id+', '+x.frame+', '+x.steps.length+(x.steps.length===1?' addition':' additions')+
+     (x.steps.length>room?', over by '+(x.steps.length-room):', fits')).join('. ')+'. Other markets retained.');
+    const chosen=options.find(x=>x.id===Number(swapReview[1]));
+    if(!chosen)return message('Choose an available alternate sample for '+market+'.');
+    if(chosen.steps.length>room)return message('Replacement exceeds the allowance by '+(chosen.steps.length-room)+'. Current choice retained.');
+    const queue=session.queue.slice();queue[index]=chosen;
+    marketReview={...session,queue,replaced:item,locked:true,prior:null};
+    return message('Replaced with '+chosen.sample.base.slice(5)+'. '+index+' earlier checks retained. No navigation requested.');
+   }
+   if(q==='resume market review'){
+    const left=session.queue.slice(index);
+    const remaining=left.reduce((sum,x)=>sum+x.steps.filter(step=>x.sample.base!==active.base||!active.studies?.includes(step)).length,0);
+    const first=left.reduce((a,b)=>a.sample.at<=b.sample.at?a:b);
+    const drift=active.base===target&&active.studies&&item.before.some(x=>!active.studies.includes(x));
+    return message(index+' of '+session.queue.length+' checked. Next, '+target.slice(5)+'. '+remaining+' planned additions left. First expiry, sample '+first.id+' in '+Math.ceil((first.sample.at+120000-now)/1000)+' seconds.'+(drift?' Baseline changed. Recheck before continuing.':''));
+   }
+   if(q==='postpone market review'){
+    if(index+1>=session.queue.length)return message('Only one chart remains. Nothing postponed.');
+    const queue=session.queue.slice();
+    queue.push(...queue.splice(index,1));
+    marketReview={...session,queue,replaced:null,prior:session.queue};
+    return message('Deferred '+target.slice(5)+'. Next, '+queue[index].sample.base.slice(5)+'. No market skipped.');
+   }
+   if(q==='undo postponement for market review'){
+    if(!session.prior)return message('No unverified postponement to undo.');
+    marketReview={...session,queue:session.prior,prior:null};
+    return message('Original order restored. Next, '+session.prior[index].sample.base.slice(5)+'.');
+   }
+   if(q==='open market review'){
+    if(!draftTarget(target))return message('Cannot verify the requested chart.');
+    if(active.base===target)return message('Already on '+target.slice(5)+'.');
+    return {navigate:target,valid:()=>valid()&&session.index===index&&currentChart()?.base===active.base};
+   }
+   if(active.base!==target||!active.studies){
+    if(active.base!==target&&q==='verify market review')rememberReviewIssue(item.sample,'wrong chart');
+    return message('Verify the indicators on '+target.slice(5)+' first.');
+   }
+   const expected=item.before.concat(item.steps),missing=expected.filter(x=>!active.studies.includes(x));
+   if(q==='reconcile market review'||q==='accept changes for market review'||q==='restore baseline for market review'){
+    const goalSteps=sampleSpans({base:'show goal '+studyGoal.frame,studies:studyGoal.steps}).map(period=>{
+     const [type,minutes]=period.split(' ');
+     return 'add '+type+' '+Number(minutes)/sampleUnits[item.frame];
+    });
+    const lost=[...new Set(missing.filter(x=>!goalSteps.includes(x)))],required=goalSteps.filter(x=>!active.studies.includes(x));
+    const restore=q==='restore baseline for market review';
+    const steps=restore?required.concat(lost):required;
+    const reserved=session.queue.reduce((sum,x,i)=>sum+(i===index?0:x.steps.length),0);
+    const spare=session.limit-reserved-steps.length;
+    const list=xs=>xs.map(x=>x.slice(4)).join(', ')||'none';
+    if(q==='reconcile market review'){
+     const gained=active.studies.filter(x=>!expected.includes(x));
+     return message('Missing goal, '+list(required)+'. Other losses, '+list(lost)+'. New unrelated studies, '+list(gained)+'. '+
+      (spare<0?'Goal alone exceeds the allowance by '+(-spare)+'.':spare<lost.length?'Restoring everything needs '+(lost.length-spare)+(lost.length-spare===1?' more addition.':' more additions.'):'Both fit the addition allowance.'));
+    }
+    if(spare<0)return message('That choice exceeds the review allowance by '+(-spare)+'. No changes accepted.');
+    if(session.reserve&&11-active.occupied-steps.length<session.reserve)return message('Recovery would break the free slot requirement. No changes accepted.');
+    if(steps.length>7||steps.length+active.occupied>11)return message('Cannot verify that recovery within the chart limits.');
+    const queue=session.queue.slice();
+    queue[index]={...item,before:active.studies.slice(),steps};
+    marketReview={...session,queue,replaced:null,prior:null,choices:[],locked:true};
+    return message((restore?'Baseline restoration included.':'Current indicators accepted.')+' Remaining here, '+list(steps)+'. '+(steps.length?'Preview separately.':'Verify to advance.'));
+   }
+   if(session.reserve&&11-active.occupied-missing.length<session.reserve)return message('Need '+(session.reserve+active.occupied+missing.length-11)+' more free slots to preserve the review reserve. Review paused.');
+   if(q==='verify market review'){
+    if(missing.length){
+     for(const step of missing)rememberReviewIssue(item.sample,item.before.includes(step)?'baseline loss':step.split(' ')[1]);
+     return message('Still missing, '+missing.join(', ')+'. Review paused.');
+    }
+    if(reviewClock?.session===session&&reviewClock.index===index){
+     const c=reviewClock;
+     if(c.start!==null&&now>=c.start){
+      const duration=c.elapsed+now-c.start;
+      if(duration>0)reviewLessons=reviewLessons.concat({ratio:duration/(1000*c.planned),duration,count:c.count}).slice(-9);
+     }
+     reviewClock=null;
+    }
+    session.queue[session.index]={...item,checkedAt:now,layout:active.layout,occupied:active.occupied,observed:active.studies.slice()};
+    session.index++;session.prior=null;session.replaced=null;
+    const next=session.queue[session.index];
+    if(!next&&unresolved().length)return warning();
+    return message(next?'Verified. Next chart, '+next.sample.base.slice(5)+'.'+reviewReminder(next)+(session.pace?' '+timingReport(assess(session.queue.slice(session.index),session.pace)):''):'All '+session.queue.length+' markets verified at their individual check times.');
+   }
+   if(!missing.length)return message('Already matched. Verify to advance.');
+   if(missing.some(x=>item.before.includes(x)))return message('Previously visible studies disappeared. Recheck before continuing.');
+   if(active.occupied+missing.length>11)return message('Final indicator list would be too long to verify.');
+   const signature=active.layout;
+   const recurring=q==='preview recurring gaps';
+   const patterns=reviewIssues;
+   const counts=new Map(reviewIssueCounts());
+   const requested=recurring?missing.filter(x=>counts.get(x.split(' ')[1])>=2):missing;
+   if(!requested.length)return message('No recurring study gaps on this chart. Other missing studies remain in the review.');
+   const preview=verifyChartPreview(target,requested);
+   if(!preview.preview)return preview;
+   const extras=active.studies.filter(x=>!expected.includes(x));
+   if(extras.length){
+    session.queue=session.queue.slice();
+    session.queue[index]={...item,before:item.before.concat(extras)};
+    session.prior=null;session.replaced=null;session.offer=null;
+   }
+   session.preview=preview;
+   return {...preview,guard:()=>{
+    const live=currentChart();
+    return valid()&&session.index===index&&session.preview===preview&&(!recurring||patterns===reviewIssues)&&
+     live?.base===target&&live.layout===signature;
+   }};
+  }
+  if(review||compareReview){
+   const request=review||compareReview;
+   if(!studyGoal)return message('Save a study goal first.');
+   const live=currentChart();
+   if(!live?.studies||H.busy()||voiceSetup||clarification)return message('Verify the current chart and finish active work first.');
+   const seconds=Number(review?.[3]||0),reserve=Number(compareReview?.[3]||0);
+   const result=planMarketReview(studyGoal,[...samples],live,!!request[1],Number(request[2]??Infinity),now,seconds,!!compareReview,reserve);
+   if(compareReview){
+    reviewMenu=result.frontier?{frontier:result.frontier,reserve,uniform:!!request[1],limit:Number(request[2]??Infinity),
+     signature:live.layout,home:live.base,at:now,goal:studyGoal,entries:[...samples],rev:sampleRevision}:null;
+    return message(result.message);
+   }
+   reviewMenu=null;
+   marketReview=null;
+   if(result.choices)marketReview={end:now+seconds*1000,uniform:!!review[1],limit:Number(review[2]??Infinity),home:live.base,at:now,goal:studyGoal,entries:[...samples].filter(([,s])=>s.at+120000>now+seconds*1000),rev:sampleRevision,choices:result.choices};
+   return message(result.message);
+  }
+  const omit=/^leave (ema|sma|wma|hma|atr|rsi)(?: ([1-9][0-9]{0,2}))? out of recovery$/.exec(q);
+  const fit=/^(compare|choose|rebalance) recovery budget (compact|1[01]|[1-9])(?: favoring (ema|sma|wma|hma|atr|rsi))?(?: keeping (ema|sma|wma|hma|atr|rsi) ([1-9][0-9]{0,2}))?$/.exec(q);
+  if(fit||omit||q==='undo recovery budget'||q==='reset recovery exclusions'||q==='review recovery exclusions'||/^(continue|review|undo|cancel|diagnose|verify|reassess|repair|restore|stage|resume) interval switch$/.test(q)){
    const trip=intervalTrip;
    if(!trip||now<trip.at||now-trip.at>=120000){intervalTrip=null;return message('No recent interval switch available.');}
    if(q==='cancel interval switch'){intervalTrip=null;return message('Interval follow-up cleared. Current chart retained.');}
@@ -1005,6 +6435,61 @@ function mount(H){
    const present=sampleSpans(active),missing=trip.required.filter(x=>!present.includes(x));
    const size=sampleUnits[active.base.split(' ')[2]];
    const levels=items=>items.map(x=>{const [kind,n]=x.split(' ');return kind+' '+Number(n)/size;}).join(', ')||'none';
+   const manual=trip.omitted||[],deferred=trip.deferred||[],excluded=manual.concat(deferred);
+   if(q==='undo recovery budget'){
+    if(!trip.previous)return message('No previous recovery limit to restore.');
+    const {budget,deferred:prior}=trip.previous;
+    intervalTrip={...trip,budget,deferred:prior.filter(x=>!manual.includes(x)),previous:null};
+    return message('Restored '+(budget?'limit '+budget:'unlimited recovery within chart capacity')+'. Explicit exclusions retained. Request a new preview.');
+   }
+   if(fit){
+    if(!trip.landing)return message('No verified pre-preview studies available.');
+    const fixed=present.concat(missing);
+    const family=x=>x.split(' ')[0],used=new Set(fixed.map(family));
+    const skip=fit[1]==='rebalance'?manual:excluded;
+    const optional=trip.landing.filter(x=>!fixed.includes(x)&&!skip.includes(x));
+    const newTypes=new Set(optional.map(family).filter(x=>!used.has(x)));
+    const pin=fit[4]?fit[4]+' '+Number(fit[5])*size:null;
+    const compact=fixed.length+newTypes.size+Number(!!pin&&used.has(family(pin)));
+    const limit=fit[2]==='compact'?compact:Number(fit[2]),slots=limit-fixed.length;
+    if(limit>11)return message('Full variety needs '+limit+' slots. Only eleven can be verified. Choose a smaller numeric budget.');
+    if(slots<0)return message('Need at least '+fixed.length+' slots to keep the current chart and goal. Nothing excluded.');
+    if(pin&&!optional.includes(pin))return message('That period is not an available optional study. Preferences unchanged.');
+    if(pin&&!slots)return message('Keeping '+levels([pin])+' needs at least '+(fixed.length+1)+' slots. Preferences unchanged.');
+    if(fit[3]&&!optional.some(x=>family(x)===fit[3]))return message('That type has no optional recovery candidates.');
+    // Each first representative adds exactly one type. Keep earlier observations on ties.
+    const keep=[],left=optional.slice();
+    const score=x=>4*Number(x===pin)+2*Number(!used.has(family(x)))+Number(family(x)===fit[3]);
+    const bestRemaining=()=>left.reduce((a,b)=>score(b)>score(a)?b:a);
+    while(keep.length<slots&&left.length){
+     const pick=bestRemaining();
+     keep.push(pick);used.add(family(pick));left.splice(left.indexOf(pick),1);
+    }
+    const sacrificed=pin&&used.size<new Set(fixed.map(family)).size+Math.min(slots,newTypes.size);
+    const trade=sacrificed?' Keeping '+levels([pin])+' costs one study type.':'';
+    const extra=left.length&&limit<11?bestRemaining():null;
+    const gain=extra?' One more slot restores '+levels([extra])+
+     (used.has(family(extra))?' without adding a new type.':' and adds a new type.'):'';
+    const summary=(fit[2]==='compact'?'Smallest full variety limit, '+limit+'. ':'')+'Keep '+used.size+' study types. Optional additions, '+levels(keep)+'. Leave out, '+levels(left)+'.';
+    if(fit[1]==='compare')return message(summary+trade+gain+' Ties favor earlier observations. No changes.');
+    intervalTrip={...trip,budget:limit,deferred:fit[1]==='rebalance'?left:deferred.concat(left),
+     previous:{budget:trip.budget,deferred}};
+    return message(summary+' Recovery preferences updated. Stage separately.');
+   }
+   if(q==='review recovery exclusions')return message('Left out of restoration, '+levels(excluded)+'.');
+   if(q==='reset recovery exclusions'){
+    intervalTrip={...trip,budget:null,omitted:[],deferred:[],previous:null};
+    return message('Restoration exclusions cleared. Review the missing studies again.');
+   }
+   if(omit){
+    const candidates=(trip.landing||[]).filter(x=>!present.includes(x)&&!manual.includes(x)&&x.split(' ')[0]===omit[1]&&
+     (!omit[2]||Number(x.split(' ')[1])===Number(omit[2])*size));
+    if(!candidates.length)return message('No matching missing study in the recovery history.');
+    if(candidates.length>1)return message('Specify one missing period, '+levels(candidates)+'. No exclusions changed.');
+    if(trip.required.includes(candidates[0]))return message('That period belongs to the saved goal. Change the goal separately.');
+    intervalTrip={...trip,omitted:manual.concat(candidates),deferred:deferred.filter(x=>!candidates.includes(x))};
+    return message('Excluded '+levels(candidates)+' from this recovery. Request a fresh preview.');
+   }
    if(q==='diagnose interval switch'){
     const retained=active.studies.filter(x=>trip.original.includes(x));
     const drift=retained.map(x=>{
@@ -1015,9 +6500,53 @@ function mount(H){
     return message('Same settings across intervals, '+(drift.join(', ')||'none')+'. Other periods of missing study types, '+levels(conflicts)+'. Still needed, '+levels(missing)+'. Existing studies will stay.');
    }
    if(q==='verify interval switch'){
-    const lost=trip.landing?.filter(x=>!present.includes(x));
+    const returned=excluded.filter(x=>present.includes(x));
+    const over=trip.budget?present.length-trip.budget:0;
+    const lost=trip.landing?.filter(x=>!present.includes(x)&&!excluded.includes(x));
     return message((missing.length?'Still missing, '+levels(missing)+'.':'All saved periods visible.')+
-     (!lost?' No pre-preview comparison available.':lost.length?' Previously visible studies lost, '+levels(lost)+'.':' All pre-preview studies retained.'));
+     (!lost?' No pre-preview comparison available.':lost.length?' Previously visible studies lost, '+levels(lost)+'.':(excluded.length?' All non-excluded studies retained.':' All pre-preview studies retained.'))+
+     (excluded.length?' Intentionally omitted, '+levels(excluded)+'.':'')+
+     (returned.length?' Already back on chart, '+levels(returned)+'. No removal requested.':'')+
+     (over>0?' Above the chosen limit by '+over+'.':''));
+
+   }
+   const resume=q==='resume interval switch',staged=resume||q==='stage interval switch';
+   if(staged||q==='repair interval switch'||q==='restore interval switch'){
+    if(!trip.landing)return message('No verified pre-preview studies available.');
+    const lost=trip.landing.filter(x=>!present.includes(x)&&!trip.required.includes(x)&&!excluded.includes(x));
+    const repair=staged||q==='repair interval switch';
+    if(resume){
+     if(!trip.stage)return message('No staged recovery to resume.');
+     const dropped=trip.stage.before.filter(x=>!present.includes(x)&&!excluded.includes(x));
+     if(dropped.length)return message('Paused. Previously visible studies disappeared, '+levels(dropped)+'. Review before staging again.');
+     const pending=trip.stage.steps.filter(x=>!present.includes(x)&&!excluded.includes(x));
+     if(pending.length)return message('Previous stage incomplete, '+levels(pending)+'. Check the chart or stage again.');
+     if(trip.budget&&present.length>trip.budget)return message('Chart exceeds the chosen limit by '+(present.length-trip.budget)+'. Review before continuing.');
+     if(!lost.length&&!missing.length)return message('Recovery verified. All requested studies are visible.');
+    }
+    const wanted=repair?missing.concat(lost):lost;
+    if(trip.budget&&present.length+wanted.length>trip.budget)return message('Chart changed. Recovery exceeds the chosen limit of '+trip.budget+'. Compare again.');
+    if(staged&&present.length+wanted.length>=12)return message('Cannot verify the final chart with twelve or more indicators. Exclude optional studies first.');
+    const additions=staged?wanted.slice(0,7):repair?lost.concat(missing):lost;
+    if(!additions.length)return message(missing.length?'Only goal periods are missing. Continue with a goal preview.':'No missing studies to restore.');
+    if(additions.length>7)return message('Recovery requires '+additions.length+' additions. Seven fit. No partial recovery submitted.');
+    let evidence;
+    if(repair&&missing.length){
+     if(sampleRevision!==trip.rev)return message('Observations changed. Reassess before repairing the goal.');
+     evidence=sampleCommand(trip.copies===2?'preview redundant goal cover':'preview goal cover',trip.sources.filter(s=>[...samples.values()].includes(s)));
+     if(!evidence.preview)return evidence;
+    }
+    const preview=verifyChartPreview(active.base,additions.map(x=>'add '+levels([x])));
+    if(!preview.preview)return preview;
+    const signature=active.studies.slice().sort().join('|');
+    trip.landing=[...new Set([...trip.landing,...present])];
+    const nextTrip={...trip,stage:staged?{before:present,steps:additions}:null};
+    intervalTrip=nextTrip;
+    return {...preview,guard:()=>{
+     const live=currentChart(),time=Date.now();
+     return H.alive()&&H.onChart?.()&&intervalTrip===nextTrip&&studyGoal===trip.goal&&time>=now&&time<trip.at+120000&&
+      live?.base===trip.target&&live.studies?.slice().sort().join('|')===signature&&(!evidence||evidence.guard());
+    }};
    }
    if(q==='reassess interval switch'){
     const fresh=[...samples.values()].filter(s=>s.base!==trip.target);
@@ -1032,9 +6561,10 @@ function mount(H){
     const unsupported=missing.filter(x=>new Set(sources.filter(s=>sampleSpans(s).includes(x)).map(s=>s.base.split(' ')[1])).size<trip.copies);
     return message('On '+trip.target.slice(5)+'. Already present, '+(trip.required.length-missing.length)+'. Missing, '+missing.length+'. '+(sources.length<2?'Need two fresh sources.':unsupported.length?'Insufficient support for '+unsupported.join(', ')+' minutes.':trip.copies+' market confirmations met per missing period.')+' Original chart, '+trip.from.slice(5)+'.');
    }
+   if(trip.budget&&present.length+missing.length>trip.budget)return message('Goal exceeds the chosen limit of '+trip.budget+'. Compare again.');
    const result=sampleCommand(trip.copies===2?'preview redundant goal cover':'preview goal cover',sources);
    if(!result.preview)return result;
-   trip.landing=present;
+   trip.landing=[...new Set([...(trip.landing||[]),...present])];
    return {...result,guard:()=>intervalTrip===trip&&Date.now()<trip.at+120000&&result.guard()};
   }
   const routePick=/^choose refresh route ([1-9])$/.exec(q);
@@ -1215,7 +6745,7 @@ function mount(H){
    const id=[1,2,3,4].find(k=>!samples.has(k));
    if(!id)return message('Four samples stored. Forget one before adding another.');
    sampleRevision++;samples.set(id,{...active,at:now});
-   return message('Sample '+id+', '+active.base.slice(5)+', '+active.studies.length+' indicators. Valid for two minutes in this call.');
+   return message('Sample '+id+', '+active.base.slice(5)+', '+active.occupied+' indicators.'+(active.occupied>active.studies.length?' '+active.studies.length+' distinct settings, '+(11-active.occupied)+' free slots.':'')+' Valid for two minutes in this call.');
   }
   const revision=/^(inspect|refresh|undo refresh of) chart sample ([1-4])$/.exec(q);
   if(revision){
@@ -1231,7 +6761,18 @@ function mount(H){
    if(H.busy()||!active?.studies||active.base!==old.base)return message('Return to '+old.base.slice(5)+' and verify all indicators first.');
    const changes=(a,b)=>a.filter(x=>!b.includes(x));
    const list=items=>items.map(x=>x.slice(4)).join(', ')||'none';
-   const delta='Added '+list(changes(active.studies,old.studies))+'. Removed '+list(changes(old.studies,active.studies))+'.';
+   const copies=chart=>{
+    const counts=new Map();
+    for(const label of chart.layout.split('|'))if(label)counts.set(label,(counts.get(label)||0)+1);
+    return counts;
+   };
+   const prior=copies(old),current=copies(active),changed=[];
+   for(const label of new Set([...prior.keys(),...current.keys()])){
+    const a=prior.get(label)||0,b=current.get(label)||0;
+    if(a!==b&&Math.max(a,b)>1)changed.push(label+' from '+a+' to '+b);
+   }
+   const delta='Added '+list(changes(active.studies,old.studies))+'. Removed '+list(changes(old.studies,active.studies))+'.'+
+    (changed.length?' Copies changed, '+changed.join(', ')+'.':'');
    if(revision[1]==='inspect'){
     const peers=[...samples.values()].filter(x=>x!==old).map(sampleSpans);
     if(!peers.length)return message(delta);
@@ -1244,7 +6785,7 @@ function mount(H){
     return message(delta+' Would gain majority, '+labels(changes(after,before))+'. Would lose majority, '+labels(changes(before,after))+'.');
    }
    sampleRevision++;
-   samples.set(id,{...active,at:now,previous:{base:old.base,studies:old.studies,at:old.at}});
+   samples.set(id,{...active,at:now,previous:{base:old.base,studies:old.studies,occupied:old.occupied,layout:old.layout,at:old.at}});
    return message('Updated sample '+id+'. '+delta);
   }
   const entry=/^(read|forget) chart sample ([1-4])$/.exec(q);
@@ -1445,8 +6986,12 @@ function mount(H){
  }
  function compose(text){
   const q=text.toLowerCase().trim().replace(/[.!?]$/,'').replace(/\s+/g,' ');
+  const clarificationProposal=marketReview?.group?.proposal;
+  if(clarificationProposal?.question&&!/^(?:include that market|exclude that market|choose timed group option [1-9])$/.test(q))
+   clarificationProposal.question=null;
   if(voiceSetup?.durationRequest?.ties&&!['include that study','exclude that study','what changes either way','ask about another study'].includes(q))delete voiceSetup.durationRequest.ties.question;
-  if(/^(?:(?:continue|review|undo|cancel|diagnose|verify|reassess) interval switch|(?:find|open) best (?:redundant )?goal interval|check remaining timing|reoptimize remaining visits|optimize refresh visits|(?:read|choose) timed route|check refresh pace|explain route support|replan refresh route|verify refresh route|preview route additions|choose refresh route|review refresh route|open next sample|refresh route sample|return to destination chart|cancel refresh route|(?:find|preview|forecast|plan) (?:a )?(?:redundant )?goal cover|compare study goal with samples|find closest goal samples|(?:check|preview) (?:confirmed goal|goal and majority|goal first) additions|sample current chart|(?:inspect|refresh|undo refresh of) chart sample|explain sample support for|check sample sensitivity|(?:check|preview) (?:shared|majority|market majority|stable) sample additions|(?:clear|compare|read|forget) chart samples?|find (?:shared|majority) chart studies|check sample gaps)\b/.test(q))return sampleCommand(q);
+  if(root.AureumPetTasks?.chartDrawingRoute?.(q)||root.AureumPetTasks?.chartDrawingIntent?.(q)||root.AureumPetTasks?.recoverOutcomeIntent?.(q)||root.AureumPetTasks?.dueOutcomeIntent?.(q)||root.AureumPetTasks?.solveFallbackIntent?.(q)||root.AureumPetTasks?.expandSurveyIntent?.(q)||root.AureumPetTasks?.firstFeasibleIntent?.(q)||root.AureumPetTasks?.adaptiveSurveyIntent?.(q)||root.AureumPetTasks?.skipDueIntent?.(q)||root.AureumPetTasks?.replacementBudgetIntent?.(q)||root.AureumPetTasks?.liveReplacementIntent?.(q)||root.AureumPetTasks?.substituteMarketIntent?.(q)||root.AureumPetTasks?.marketConflictIntent?.(q)||root.AureumPetTasks?.requiredMarketsIntent?.(q)||root.AureumPetTasks?.avoidMarketsIntent?.(q)||root.AureumPetTasks?.spaceCorrectionIntent?.(q)||root.AureumPetTasks?.spaceOfferIntent?.(q)||root.AureumPetTasks?.usualReserveIntent?.(q)||root.AureumPetTasks?.spaceLearningIntent?.(q)||root.AureumPetTasks?.compareReserveIntent?.(q)||root.AureumPetTasks?.maximizeReserveIntent?.(q)||root.AureumPetTasks?.reserveDueIntent?.(q)||root.AureumPetTasks?.solveDueIntent?.(q)||root.AureumPetTasks?.groupRescueIntent?.(q)||root.AureumPetTasks?.groupConstraintIntent?.(q)||root.AureumPetTasks?.groupRefreshIntent?.(q)||root.AureumPetTasks?.proactiveGroupIntent?.(q)||root.AureumPetTasks?.groupLearningIntent?.(q)||root.AureumPetTasks?.duePriorityIntent?.(q)||root.AureumPetTasks?.bestDueIntent?.(q)||root.AureumPetTasks?.dueScopeIntent?.(q)||root.AureumPetTasks?.dueDialogueIntent?.(q)||root.AureumPetTasks?.dueResumeIntent?.(q)||root.AureumPetTasks?.pairedDurationIntent?.(q)||root.AureumPetTasks?.nearestDurationIntent?.(q)||root.AureumPetTasks?.requiredDurationIntent?.(q)||root.AureumPetTasks?.durationBudgetIntent?.(q)||root.AureumPetTasks?.durationIntent?.(q)||root.AureumPetTasks?.sharedStudyIntent?.(q)||root.AureumPetTasks?.coverageIntent?.(q)||root.AureumPetTasks?.goalFailureIntent?.(q)||root.AureumPetTasks?.goalPreferenceIntent?.(q)||root.AureumPetTasks?.goalHabitIntent?.(q)||root.AureumPetTasks?.goalReturnIntent?.(q)||root.AureumPetTasks?.nextGoalIntent?.(q)||root.AureumPetTasks?.goalRoutineIntent?.(q)||root.AureumPetTasks?.goalMatchIntent?.(q)||root.AureumPetTasks?.optimizeIntent?.(q)||root.AureumPetTasks?.remainingIntent?.(q)||root.AureumPetTasks?.visitAuditIntent?.(q)||root.AureumPetTasks?.readinessIntent?.(q))return null;
+  if(/^(?:(?:learn|explain|forget|pause|resume|undo last) pair pace|match this chart to the closest verified market|choose (?:gold|silver|oil|eurusd|gbpusd) as the match|(?:save|read|restore|discard|swap|refresh) comparison checkpoint|check checkpoint timing|compare checkpoint layouts|compare checkpoint times|check checkpoint risks|(?:plan|preview|use) combined comparison|review combined protections|recheck combined pace|review next layout|check next layout timing|continue second layout|check next layout budget|preview next layout|open next layout start|start next layout on [a-z]{2,18}|audit checkpoint progress|explain (?:saved|current) first handoff|open best split start|use recommended split sequence|find split starting charts|check split sequence|recommend split sequence|time (?:saved|current) layout first|price split comparison|route split comparison|check split capacity|compare split and combined costs|check split comparison risks|which layout should go first|preview shared panels|preview checkpoint layout|start that comparison on|use closest substitute|use a substitute without editing the anchor|explain substitute|compare substitute tradeoffs|open best starting chart|retry that comparison|find a substitute keeping|use substitute|where should i start instead|what would make that comparison work|find a routine for|fit routines for|(?:list comparison routines|compare routines|find easiest routine|check routine conflicts|find shared edits|(?:use|forget|test|find fallback for) comparison routine [1-9]) for|compare (?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?) and (?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?) as usual|explain my usual comparison for|(?:learn|forget|inspect) my comparison habits|(?:review|forget) my comparison mistakes|undo last comparison habit|why these additions|what do the extra charts cost|why leave those markets out|drop the extra charts|continue this comparison|compare (?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?) and (?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?) with \d+ additions?|trace aligned group study|check aligned group after a|compare aligned group start charts|plan aligned group break in|explain aligned group panel|compare aligned group panels|test group delays|open aligned group panel|retry only (?:ema|sma|wma|hma|atr|rsi) [1-9]\d{0,2} in aligned group|lead aligned group with sample|include that market|exclude that market|undo timed group answer|(?:inspect|choose) timed group option|(?:explain omission of|find minimum priority for) sample [1-4] in timed group|test timed group delay|give sample [1-4] priority [1-9] in aligned group|fit aligned group within|(?:compare replacing|replace) sample [1-4] with sample [1-4] in aligned group|(?:price adding|find swaps for|explain conflicts for|protect|require|exclude) sample [1-4] in aligned group|resize aligned group to|choose aligned group|find largest aligned group|(?:explain|preview|discard|open next|prepare|verify|resume|compare tied|undo choice for|prefer focused|prefer freshest|audit|retry|save partial|compare budgets for|undo resize for|undo restriction for|review restrictions for|undo swap for|use timed|explain timed|check timed|refit timed|clear timing for|learn switches for|forget switches for|inspect switches for|undo last switch for|test switch risk for|refit for slow switches in|show priorities for|clear priorities for|undo priority for|ignore priorities when testing|clarify timed|learn choices for|forget choices for|undo learned choice for|inspect choices for|trace periods for|check correction for|learn corrections for|inspect corrections for|forget corrections for|undo correction for|find start for|dismiss preparation for|find limits for|undo panel order for|read panel order for|trace duplicates for|timeline for|trace originals for|plan recovery for|preview original repair for|cancel original repair for|preview same interval for|find bottleneck for|preview combined recovery for|audit comparability for|plan checkpoints for|check recovery capacity for|review priorities for|explain exclusions for) aligned group|compare third routes at|choose third market sample|plan third route at|estimate third market at|test combined pair delay|test pair delay|rescue pair alignment|schedule pair alignment|(?:plan|open|preview|verify|cancel|resume|open source for|refresh source for|renew|audit|retry|save partial|use schedule for|undo schedule for|open rescue for|check rescue for|explain schedule for|find limits for|summarize|preview result for|return from|open stale result for|recheck result for|audit result for|find third market for|preview third market for|open third market for|prepare third market for|verify third market for|cancel third market for|audit third market for|retry third market for|resume third market for|diagnose third market for|open third source for|refresh third source for|keep third extras for|undo third extras for|inspect third extras for|repair third market for|restore third baseline for|cost third repair for|save partial third market for|open third route for|check third route for|review third route for|replan third route for|cancel third route for|undo third route change for|explain third route for|compare third market for|reset third market for|use fastest third market for|undo chosen third market for|summarize third market for|check fourth market for|preview fourth market for) pair alignment|(?:explain|preview|undo filter on|check feasibility of) tied pairs?|(?:read|preview) verified (?:comparison|pair)|(?:explain|forget) extension preferences|isolate (?:ema|sma|wma|hma|atr|rsi) [0-9]+ in gap plan|optimize verified gaps|fit (?:reduced )?gap plan|(?:keep|also keep|exclude|release) (?:ema|sma|wma|hma|atr|rsi) [0-9]+ minutes? in reduction|reduce gap plan|(?:read constraints on|undo constraint on|compare reduced|accept reduced|undo reduced|inspect|start|continue|check|discard|group|open grouped|preview grouped|verify grouped|audit grouped|retry grouped|repair grouped|restore grouped|undo extras for|explain grouped|keep extras for|save partial|resume grouped|return to grouped|dismiss grouped) gap plan|(?:find|next|previous) verified gaps|choose verified gap|estimate extension|test extension delay|(?:check|learn|pause|resume|forget|undo last) extension pace|compare extension|recommend extension with|(?:choose|inspect) extension option|keep extension extras|check extension result|(?:plan|open|preview|cancel|resume|diagnose|repair|postpone|undo postponement for) verified extension|check verified capacity|ask about replacement matches|compare replacement outcomes|(?:include|exclude) replacement pair|undo replacement answer|choose replacement match|(?:match|review|accept|undo) transfer replacements|(?:compare|maximize) transfer windows|plan transfer refresh|open transfer source|check transfer refresh|(?:verify|retry|cancel|return to|reassess|renew|narrow|restore baseline for|repair|diagnose|plan recovery for|stage recovery for|audit stage for|isolate gap for|cancel stage for) aligned transfer|(?:check|preview) aligned (?:goal|shared) transfer|(?:accept|undo) checked changes|align verified charts|open alignment chart|check alignment progress|revisit checked sample|(?:audit|compare|recheck) verified charts|preview recurring gaps|(?:inspect|forget) review patterns|dismiss last review issue|(?:learn|pause|resume|forget|explain|apply|undo last|compare|apply matched) review pace|schedule market review|(?:use|check) review schedule|stress test market strategies|use recommended market strategy|(?:recommend|explain|choose) market strategy|(?:find|replace|undo|read|choose|open|preview|verify|cancel|resume|postpone|undo postponement for|return from|reconcile|accept changes for|restore baseline for) market review|(?:plan|compare) (?:uniform )?market review|(?:compare|choose|rebalance|undo) recovery budget|leave (?:ema|sma|wma|hma|atr|rsi)(?: [0-9]+)? out of recovery|(?:reset|review) recovery exclusions|(?:continue|review|undo|cancel|diagnose|verify|reassess|repair|restore|stage|resume) interval switch|(?:find|open) best (?:redundant )?goal interval|check remaining timing|reoptimize remaining visits|optimize refresh visits|(?:read|choose) timed route|check refresh pace|explain route support|replan refresh route|verify refresh route|preview route additions|choose refresh route|review refresh route|open next sample|refresh route sample|return to destination chart|cancel refresh route|(?:find|preview|forecast|plan) (?:a )?(?:redundant )?goal cover|compare study goal with samples|find closest goal samples|(?:check|preview) (?:confirmed goal|goal and majority|goal first) additions|sample current chart|(?:inspect|refresh|undo refresh of) chart sample|explain sample support for|check sample sensitivity|(?:check|preview) (?:shared|majority|market majority|stable) sample additions|(?:clear|compare|read|forget) chart samples?|find (?:shared|majority) chart studies|check sample gaps)\b/.test(q))return sampleCommand(q);
   if(['forget repair priorities','undo repair priority','review repair priorities'].includes(q)){
    if(q==='forget repair priorities'){repairVotes=[];return {message:'Repair priorities cleared for this call.'};}
    if(!H.alive()||!H.onChart?.())return {message:'Open a chart to review priorities.'};
@@ -3170,8 +8715,12 @@ function mount(H){
   return change([...parts,step],'Queued addition '+(parts.length+1)+'.');
  }
  // In-memory preferences belong only to this mounted companion.
+ const paceClock=()=>root.performance?.now?.()??Date.now();
+ const pauseHistory=[],timings=[],playbackTimes=[];
+ let awaitingStart=null,adaptStartup=false;
+ let measuring=null;
  let savedTalk=null,skipHello=false,longPause=false;
- let missedAudio=[],callId=0,localOnly=false,brief=false,answerLines=[];
+ let missedAudio=[],callId=0,localOnly=false,brief=false,answerLines=[],mentions=null,topicOffer=null;
  let state='off',ctx=null,stream=null,node=null,lock=null,muted=false,dozing=false,ear=null,frames=[],before=[],length=0,held='',turn=0,said='',left=[],last=[],queue=[],playing=false,hum=0,idle=0,fill=0,level=0,own=0,part=0,pending=0,more=0,halves=null,paused=null,saying='',asked='',thought=false,deaf=false,oneWay=false,cutIn=false,loading=0,best=null,bestOff=false,body=null,helloAt=0;
  const talk=el('button','ac-talk');talk.type='button';talk.hidden=true;talk.innerHTML=WAVE;talk.append(el('span','','Talk'));talk.title='Talk with '+H.name;talk.setAttribute('aria-label','Start a live talk with '+H.name);
  const first=el('button','ac-talk-first');first.type='button';first.hidden=true;first.innerHTML=WAVE;first.append(el('span','','Talk with '+H.name));
@@ -3236,13 +8785,13 @@ function mount(H){
  });
  const erase=control('erase','Clear replay history',()=>{
   if(!['listening','muted'].includes(state)||held||pending)return;
-  suspended=[];missedAudio=[];answerLines=[];last=[];left=[];said='';paused=null;rest();caption('Audio replay history cleared.');
+  suspended=[];missedAudio=[];topicOffer=null;mentions=null;answerLines=[];last=[];left=[];said='';paused=null;rest();caption('Audio replay history cleared.');
  });
  const speed=control('quick','Speed up Talk',()=>{
   if(state!=='listening'||H.busy()||held||pending)return;
   clearTimeout(idle);
   if(quickBackup){
-   ({brief,longPause}=quickBackup);ear=hearer(longPause);quickBackup=null;rest();
+   ({brief,longPause}=quickBackup);ear=hearer(longPause,pauseHistory);quickBackup=null;rest();
    caption('Previous pauses and reply length restored. Playback unchanged.');return;
   }
   quickBackup={brief,longPause};answer('Speed up Talk',turn);
@@ -3283,13 +8832,29 @@ function mount(H){
  // ---- speaking ----
  const fallback=deviceOutput(root,()=>on()&&H.alive());
  const probe=deviceOutput(root,()=>on()&&H.alive());
- function hush(){probe.reset();fallback.quiet();turn++;queue=[];playing=false;clearTimeout(fill);clearTimeout(hum);saying='';best?.quiet();H.voice()?.quiet();}
+ function hush(){awaitingStart=null;probe.reset();fallback.quiet();turn++;queue=[];playing=false;clearTimeout(fill);clearTimeout(hum);saying='';best?.quiet();H.voice()?.quiet();}
  // one sentence, by the studio voice while it is there, else by the device's own
  const rate=()=>H.voice()?.rate?.()||1,fine=()=>!localOnly&&best&&!bestOff&&store(OWN)!=='1';
  function out(t,done){
-  const device=()=>fallback.say(localOnly?null:H.voice(),t,rate(),done);
+  const timing=awaitingStart;awaitingStart=null;
+  let measured=false;
+  const mark=engine=>{
+   if(!timing||measured||turn!==timing.mine||!on()||!H.alive())return;
+   measured=true;
+   const sample=playbackSample(timing,engine,paceClock());
+   if(sample){playbackTimes.push(sample);if(playbackTimes.length>12)playbackTimes.shift();}
+  };
+  const device=()=>fallback.say(localOnly?null:H.voice(),t,rate(),done,()=>mark('device'));
   if(!fine()||navigator.onLine===false||retryAt>Date.now()||t.length>400)return device();
-  best.speak(t,rate(),ok=>{if(ok!==null){done(ok);return;}bestOff=true;natural();if(!device())done(false);},()=>{if(on()&&H.alive()&&fine())best.ahead(queue[0],rate());});return true;
+  const policy=adaptStartup&&timing&&timing.mine===turn?startupPolicy(playbackTimes,!!localEnglish(root)):null;
+  const quick=policy?.mode==='shorter';
+  const local=()=>fallback.say(null,t,rate(),done,()=>mark('device'));
+  if(policy?.mode==='device'&&local())return true;
+  best.speak(t,rate(),ok=>{
+   if(ok!==null){done(ok);return;}
+   if(quick&&local())return;
+   bestOff=true;natural();if(!device())done(false);
+  },()=>{mark('studio');if(on()&&H.alive()&&fine())best.ahead(queue[0],rate());},quick);return true;
  }
  function next(){
   if(!on()||!H.alive()){hush();return;}const t=queue.shift();
@@ -3308,9 +8873,23 @@ function mount(H){
  function chunk(lines){
   return brief?{now:lines.slice(0,1),rest:lines.slice(1)}:breath(lines);
  }
- function reply(text){
-  if(!on()||deaf||!H.alive())return;if(dozing){dozing=false;hears(true);}clearTimeout(fill);const all=spoken(text);if(!all.length)return;suspended=[];missedAudio=[];answerLines=all;const b=H.session?.whole(text)?{now:all,rest:[]}:chunk(all);last=b.now;left=b.rest;said=(said+' '+b.now.join(' ')).slice(-900);
-  const list=left.length&&!brief?b.now.concat('The rest is on the screen. Say “go on” to hear it.'):b.now;
+ function reply(text,routeStatus=null){
+  if(!on()||deaf||!H.alive())return;
+  const all=spoken(text);
+  const lead=root.AureumPetTasks?.dueSpeechLead?.(routeStatus,text)||routeSpeech(text,routeStatus);
+  if(measuring?.mine===turn&&state==='thinking'&&text){
+   const readyAt=paceClock(),sample=talkTimingSample(measuring,readyAt);
+   if(sample){
+    if(!playing&&!queue.length&&all.length)
+     awaitingStart={mine:turn,readyAt,ready:sample.pause+sample.transcription+sample.reply};
+    timings.push(sample);if(timings.length>12)timings.shift();
+    if(longPause==='adaptive')pauseHistory.push(...measuring.gaps);
+    if(pauseHistory.length>12)pauseHistory.splice(0,pauseHistory.length-12);
+   }
+   measuring=null;
+  }
+  if(dozing){dozing=false;hears(true);}clearTimeout(fill);if(!all.length)return;suspended=[];missedAudio=[];topicOffer=null;mentions=null;answerLines=all;const b=H.session?.whole(text)?{now:all,rest:[]}:lead?{now:[lead],rest:all}:chunk(all);last=b.now;left=b.rest;said=(said+' '+b.now.join(' ')).slice(-900);
+  const list=left.length&&!brief&&!lead?b.now.concat('The rest is on the screen. Say “go on” to hear it.'):b.now;
   if(state==='hearing'||state==='writing'){paused=(paused||[]).concat(list);return;}   // never over the person: said afterwards, or dropped if they moved on
   say(list);
  }
@@ -3318,6 +8897,7 @@ function mount(H){
  let hearing=0,missed=false,discarding=false,quickBackup=null,waitGeneration=0;
  const uploads=new Set();
  function cancelHearing(){
+  topicOffer=null;
   waitGeneration++;discarding=false;hearing++;part++;pending=0;held='';halves=null;missed=false;clearTimeout(more);
   for(const request of uploads)request.abort();
   uploads.clear();
@@ -3355,10 +8935,12 @@ function mount(H){
   catch{return {reason:'The connection dropped. Please say that again.'};}
   finally{clearTimeout(timer);uploads.delete(request);}
  }
- async function heard(sound,over){
+ async function heard(sound,over,pause,gaps){
+  const timing=(!pending&&!held&&!over&&!H.busy())?{submitted:paceClock(),pause,gaps}:null;
   const call=hearing,mine=++part,priorTranscript=halves,now=write(sound);pending++;set('writing');clearTimeout(idle);
   halves=(async()=>{
    const r=await now;
+   if(timing)timing.transcribed=paceClock();
    if(call===hearing&&on()&&r.end){finish('Sign in again to continue talking.');return;}
    if(call!==hearing||!on()||!H.alive())return;
    const urgent=r.text&&command(r.text);
@@ -3377,9 +8959,10 @@ function mount(H){
   await halves;
   if(call!==hearing||!on()||!H.alive()||mine!==part||ear?.speaking())return;
   if(missed){retryHearing();return;}
-  decide(over);
+  decide(over,false,timing);
  }
  function retryHearing(){
+  topicOffer=null;
   const partial=!!held,reason=typeof missed==='string'?missed:'';
   missed=false;held='';clearTimeout(more);
   if(paused||H.busy()){carry();return;}
@@ -3393,16 +8976,23 @@ function mount(H){
   clearTimeout(more);const generation=++waitGeneration;
   more=setTimeout(()=>{if(generation===waitGeneration&&on()&&H.alive()&&held&&!pending&&!ear?.speaking())decide(over,true);},ms);
  }
- function decide(over,sure){
+ function decide(over,sure,timing){
   const text=held;clearTimeout(more);
   if(!text){carry();return;}
   if((over||!H.session?.waiting())&&echo(text,said)){held='';if(over&&++own>1)oneWay=true;carry();return;}   // it heard itself: after the second time it no longer listens while it speaks (a tap still stops it)
   if(paused?.length&&nod(text)&&!(paused.length===1&&/\?$/.test(paused[0]))){held='';carry();return;}   // "yeah", "right": they are listening, not taking the word
-  if(!sure&&!command(text)&&open(text)){set('listening','Go on…');caption('“'+text+'”');waitForMore(over,1300);return;}
+  // Let the speaker finish a conversational lead-in across a transcription boundary.
+  const lead=/^(?:(?:um+|uh+|er+m*|well|so|okay|saturn) )*(?:can you|could you|would you|can ya|could ya|i was wondering|what i mean is|what i meant was|let me think|how do i put (?:it|this)|i m trying to say)$/.test(words(text).join(' '));
+  if(lead){
+   if(!sure){set('listening','Go on…');caption('“'+text+'”');waitForMore(over,2300);return;}
+   held='';carry();return;
+  }
+  const spelledChoice=topicOffer&&/^(?:s m a|e m a)$/.test(words(text).join(' '));
+  if(!sure&&!spelledChoice&&!command(text)&&open(text)){set('listening','Go on…');caption('“'+text+'”');waitForMore(over,1300);return;}
   if(sure&&open(text)&&/^(?:please )?(?:show|open|add|remove|delete|clear|apply|compare|move|set|switch|mark|draw|change|save|load|preview|edit|drop|replace|undo|redo)\b/i.test(text)){
    held='';asked='';thought=false;hearingNotice('That command sounds unfinished. Please repeat the complete request.');return;
   }
-  held='';note.hidden=true;const added=asked&&(H.busy()||paused)&&thought&&!voiceSetup&&!/^start voice setup/i.test(text)&&!command(text)?asked+' '+text:text;paused=null;hush();answer(added,turn);
+  held='';note.hidden=true;const added=asked&&(H.busy()||paused)&&thought&&!voiceSetup&&!/^start voice setup/i.test(text)&&!command(text)?asked+' '+text:text;paused=null;hush();answer(added,turn,timing);
  }
  // back to what was going on before the sound: the rest of an answer, the thinking, or listening
  function carry(){const p=paused;paused=null;if(!on())return;if(p?.length){set(H.busy()?'thinking':'listening');say(p);}else if(H.busy())set('thinking');else rest();}
@@ -3429,9 +9019,23 @@ function mount(H){
   finally{deaf=false;}
  }
 
- async function answer(text,mine){
+ async function answer(text,mine,timing){
   let submitting=null,guard=null,navigation=null;
-  const c=command(text);caption('“'+text+'”');asked='';
+  let c=command(text);caption('“'+text+'”');asked='';
+  const offer=topicOffer;
+  topicOffer=null;
+  if(offer&&!c){
+   const reply=words(text).join(' ').replace(/ please$/,'');
+   const choice=topicChoice(/^(?:yes|yeah|yep)$/.test(reply)?'yes':
+    /^(?:e m a|s m a|r s i)$/.test(reply)?reply.replace(/ /g,''):reply,offer.options);
+   if(choice!==null||/^(?:yes|yeah|yep|okay|sure|(?:the )?(?:first|second|third)(?: one)?|(?:number )?(?:one|two|three|[1-3]))$/.test(reply)){
+    if(choice===-1){say(['Okay, let’s leave that there.']);return;}
+    const age=Date.now()-offer.at;
+    if(age<0||age>=30000){say(['Which topic did you want me to repeat?']);return;}
+    if(choice===null){topicOffer=offer;say([offer.question]);return;}
+    c='topic:'+offer.options[choice];
+   }
+  }
   if(c==='end'){finish('',['Talk soon.']);return;}
   if(c==='hush'){pausedPlan=null;clarification=null;interruptWork();rest();return;}
   if(!c||c==='more'&&!left.length){
@@ -3447,8 +9051,31 @@ function mount(H){
   if(c==='usualPlayback'){
    localOnly=false;fallback.reset();natural();say(['Usual playback enabled.']);return;
   }
+  if(c==='adaptivePause'){
+   longPause='adaptive';ear=hearer(longPause,pauseHistory);
+   say(['I’ll adjust to pauses in your speech during this call.']);return;
+  }
+  if(c==='adaptStartup'||c==='fixedStartup'||c==='explainStartup'){
+   if(c!=='explainStartup')adaptStartup=c==='adaptStartup';
+   const policy=startupPolicy(playbackTimes,!!localEnglish(root)&&!!fine());
+   say([startupExplanation(policy,adaptStartup,localOnly)]);return;
+  }
+  if(c==='playerTiming'||c==='playerAdvice'){
+   const report=c==='playerTiming'?playbackSummary(playbackTimes):playbackAdvice(playbackTimes,!!localEnglish(root));
+   said=report.replace('use fast local voice','').replace('switch back to usual playback','');
+   say([report]);return;
+  }
+  if(c==='talkTiming'){
+   const report=talkTimingSummary(timings)||'No completed single phrase requests measured yet.';
+   const mode=longPause==='adaptive'?' Current short pause threshold, '+Math.ceil(adaptivePause(pauseHistory,0)/FRAME)*FRAME+' milliseconds.':'';
+   say([report+mode]);return;
+  }
+  if(c==='resetTiming'){
+   timings.length=pauseHistory.length=playbackTimes.length=0;measuring=awaitingStart=null;
+   say(['Call timing data cleared.']);return;
+  }
   if(c==='quickPause'||c==='fastTalk'){
-   longPause='quick';ear=hearer(longPause);
+   longPause='quick';ear=hearer(longPause,pauseHistory);
    if(c==='quickPause'){say(['Shorter pauses enabled.']);return;}
    brief=true;
    const available=localVoices(root).length>0;
@@ -3456,7 +9083,7 @@ function mount(H){
    say([available?'Quick pauses, short replies and local voice.':'Quick pauses and short replies. No local voice available.']);return;
   }
   if(c==='longPause'||c==='normalPause'){
-   longPause=c==='longPause';ear=hearer(longPause);
+   longPause=c==='longPause';ear=hearer(longPause,pauseHistory);
    say([longPause?'I will wait a second between phrases.':'Normal pauses restored.']);return;
   }
   if(c==='skipHello'){
@@ -3472,9 +9099,9 @@ function mount(H){
   if(c==='inspectTalk'||c==='restoreTalk'){
    if(!savedTalk){say(['No Talk settings saved on this page.']);return;}
    if(c==='inspectTalk'){
-    say([(savedTalk.localOnly?'Local voice':'Usual playback')+', '+(savedTalk.brief?'short replies':'normal replies')+', '+(savedTalk.longPause==='quick'?'quick pauses.':savedTalk.longPause?'long pauses.':'normal pauses.')]);return;
+    say([(savedTalk.localOnly?'Local voice':'Usual playback')+', '+(savedTalk.brief?'short replies':'normal replies')+', '+(savedTalk.longPause==='adaptive'?'adaptive pauses.':savedTalk.longPause==='quick'?'quick pauses.':savedTalk.longPause?'long pauses.':'normal pauses.')]);return;
    }
-   brief=savedTalk.brief;longPause=savedTalk.longPause;ear=hearer(longPause);
+   brief=savedTalk.brief;longPause=savedTalk.longPause;ear=hearer(longPause,pauseHistory);
    if(savedTalk.localOnly){localOnly=true;fallback.select(savedTalk.voice);natural();}
    say([localOnly&&!savedTalk.localOnly?'Reply length and pauses restored. Use the voice button to leave local playback.':'Talk settings restored.']);return;
   }
@@ -3501,6 +9128,28 @@ function mount(H){
   }
   if(c==='brief'||c==='normal'){
    brief=c==='brief';say([brief?'One sentence at a time. Say go on for more.':'Standard reply length restored.']);return;
+  }
+  if(c?.startsWith('topic:')||c==='next mention'||c==='previous mention'){
+   if(c.startsWith('topic:')){
+    const indices=matchingSentences(answerLines,c.slice(6));
+    mentions=indices.length?{indices,position:0}:null;
+    if(!mentions){
+     const options=topicAlternatives(answerLines,c.slice(6));
+     if(options.length){
+      const question='Did you mean '+options.join(' or ')+'?';
+      topicOffer={at:Date.now(),options,question};
+      said=question;say([question]);return;
+     }
+    }
+    if(!mentions){say([answerLines.length?'I couldn’t find those words in my last answer. Try a shorter phrase.':'I don’t have an answer to replay yet.']);return;}
+   }else{
+    if(!mentions){say(['Ask me to repeat the part about a topic first.']);return;}
+    const pos=mentions.position+(c==='next mention'?1:-1);
+    if(pos<0||pos>=mentions.indices.length){say([pos<0?'That was the first mention.':'That was the last mention.']);return;}
+    mentions.position=pos;
+   }
+   said=answerLines[mentions.indices[mentions.position]];
+   last=[said];say(last);return;
   }
   if(c==='countAnswer'||c==='numberAnswer'||c?.startsWith('seek:')){
    const count=answerLines.length;
@@ -3539,6 +9188,11 @@ function mount(H){
    if(!missedAudio.length){caption('No missed audio in this answer.');rest();return;}
    const retry=missedAudio;missedAudio=[];said=retry.join(' ').slice(-900);say(retry);return;
   }
+  if(c==='slowRepeat'){
+   if(!last.length){say(['What would you like me to go over?']);return;}
+   H.voice()?.pace?.(-1);
+   say(last);return;
+  }
   if(c==='again'){if(last.length)say(last);else rest();return;}
   if(c==='slow'||c==='fast'){say([H.voice()?.pace?.(c==='fast'?1:-1)?(c==='fast'?'Okay, a little faster.':'Okay, a little slower.'):'That is as '+(c==='fast'?'fast':'slow')+' as I go.']);return;}
   if(c==='more'&&left.length){const b=chunk(left);last=b.now;left=b.rest;said=b.now.join(' ');say(b.now);return;}
@@ -3563,13 +9217,16 @@ function mount(H){
   const goalBefore=studyGoal;
   const check=guard?phase=>call===callId&&on()&&H.alive()&&H.onChart?.()&&
    (phase==='running'?studyGoal===goalBefore:!!guard()):undefined;
+  measuring=timing?{...timing,mine}:null;
   try{await H.ask(text,check);}catch{
+   if(measuring?.mine===mine)measuring=null;
    if(submitting&&mine===turn&&on()&&H.alive()&&H.onChart?.()&&!voiceSetup&&Date.now()-submitting.at<120000){
     voiceSetup=submitting;clearTimeout(fill);asked='';
     say(['Preview unconfirmed. Draft restored. Check the page before retrying.']);return;
    }
    if(mine===turn&&on()&&H.alive()&&state==='thinking'&&!playing&&!paused)reply('I could not confirm the result. Check the page before trying again.');
   }
+  if(measuring?.mine===mine)measuring=null;
   if(mine!==turn)return;clearTimeout(fill);if(!paused)asked='';if(on()&&state==='thinking'&&!H.busy()&&!playing&&!queue.length)rest();
  }
  // a soft tick: "I have it", for when the eyes are on the chart
@@ -3599,13 +9256,13 @@ function mount(H){
   if(e==='end')finishPhrase();
  }
  function finishPhrase(){
-   const f=speechFrames(frames,ear.tail()),ms=ear.voiced();frames=[];length=0;ear.rest();
+   const pause=ear.tail()*FRAME,gaps=ear.gaps(),f=speechFrames(frames,ear.tail()),ms=ear.voiced();frames=[];length=0;ear.rest();
    if(ms<200){if(pending)set('writing');else if(missed)retryHearing();else if(held)decide(cutIn);else carry();return;}   // a click or a cough
    if(pending>=4){
     cancelHearing();asked='';thought=false;paused=null;before=[];
     hearingNotice('Too many phrases are waiting. Please repeat the request.');return;
    }
-   tick();heard(wav(f),cutIn);
+   tick();heard(wav(f),cutIn,pause,gaps);
  }
  // ---- a more natural voice: the free pack, fetched once when asked for and used by itself from then on ----
  async function natural(asks){
@@ -3627,7 +9284,7 @@ function mount(H){
  const store=k=>{try{return localStorage.getItem(k);}catch{return null;}};nat.onclick=()=>natural(true);
  // ---- the call ----
  async function start(quietly){
-  if(on()||!H.alive())return;localOnly=!!savedTalk?.localOnly;brief=!!savedTalk?.brief;longPause=savedTalk?.longPause||false;fallback.select(savedTalk?.voice);answerLines=[];muted=dozing=false;oneWay=false;own=0;part++;halves=null;pending=0;paused=null;asked='';thought=deaf=false;held='';said='';left=[];last=[];queue=[];ear=hearer(longPause);note.hidden=false;caption('');set('starting');wear();
+  if(on()||!H.alive())return;localOnly=!!savedTalk?.localOnly;brief=!!savedTalk?.brief;longPause=savedTalk?.longPause||false;fallback.select(savedTalk?.voice);topicOffer=null;mentions=null;answerLines=[];muted=dozing=false;oneWay=false;own=0;part++;halves=null;pending=0;paused=null;asked='';thought=deaf=false;held='';said='';left=[];last=[];queue=[];ear=hearer(longPause,pauseHistory);note.hidden=false;caption('');set('starting');wear();
   // the voice has to be woken inside the tap itself, or a phone keeps it silent
   bestOff=false;if(!quietly)H.voice()?.wake?.();if(fine())best.wake();
   const call=++callId;
@@ -3657,9 +9314,9 @@ function mount(H){
   H.session?.lead();natural();if(quietly||skipHello){if(!quietly)skipHello=false;rest();return;}
   const h=HELLO[helloAt%HELLO.length],first=helloAt++?'':H.greet?.()||'',list=first?spoken(first).concat('What’s on your mind?'):[h];said=list.join(' ');last=list;say(list);
  }
- function close(){intervalTrip=null;refreshRoute=null;samples.clear();repairVotes=[];pausedPlan=null;clarification=null;suspended=[];quickBackup=null;missedAudio=[];voiceSetup=null;freeing++;deaf=false;probe.reset();callId++;before=[];frames=[];length=0;fallback.reset();cancelHearing();stream?.getTracks().forEach(t=>t.stop());stream=null;if(node){node.port.onmessage=null;node.disconnect();node=null;}ctx?.close().catch(()=>{});ctx=null;lock?.release?.().catch(()=>{});lock=null;}
+ function close(){adaptStartup=false;timings.length=pauseHistory.length=playbackTimes.length=0;measuring=awaitingStart=null;pairTimes=[];learnPairs=false;extensionVotes=[];reviewIssues=[];reviewLessons=[];reviewClock=null;reviewMenu=null;marketReview=null;intervalTrip=null;refreshRoute=null;samples.clear();repairVotes=[];pausedPlan=null;clarification=null;suspended=[];quickBackup=null;missedAudio=[];voiceSetup=null;freeing++;deaf=false;probe.reset();callId++;before=[];frames=[];length=0;fallback.reset();cancelHearing();stream?.getTracks().forEach(t=>t.stop());stream=null;if(node){node.port.onmessage=null;node.disconnect();node=null;}ctx?.close().catch(()=>{});ctx=null;lock?.release?.().catch(()=>{});lock=null;}
  function finish(why,words){
-  if(state==='off')return;hush();answerLines=[];last=[];left=[];part++;clearTimeout(more);clearInterval(loading);paused=null;close();clearTimeout(idle);muted=false;held='';frames=[];set('off');body?.stop();body=null;caption('');try{sessionStorage.removeItem(KEY);}catch{}
+  if(state==='off')return;hush();topicOffer=null;mentions=null;answerLines=[];last=[];left=[];part++;clearTimeout(more);clearInterval(loading);paused=null;close();clearTimeout(idle);muted=false;held='';frames=[];set('off');body?.stop();body=null;caption('');try{sessionStorage.removeItem(KEY);}catch{}
   if(words)out(words[0],()=>{});H.status(why||'Ready');if(!H.panel.hidden)(talk.hidden?H.form:talk).focus?.({preventScroll:true});
  }
  function wear(){   // the same body as the pet's, larger; its drawn body stays where this one cannot be drawn
