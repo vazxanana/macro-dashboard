@@ -4,9 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const R = new URL('../api/', import.meta.url).pathname;
+const R = fileURLToPath(new URL('../api/', import.meta.url));
 const S = require(R + '_session.js'), login = require(R + 'login.js');
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const ENV = { SESSION_SECRET: 'probe-secret-0123456789abcdef' };
@@ -18,12 +19,12 @@ const names = fs.readdirSync(R).filter((f) => f.endsWith('.js') && !f.startsWith
 const PUBLIC = new Set(['me', 'status', 'battle', 'live-room', 'studio', 'bridge', 'signup', 'bars', 'stream', 'login', 'logout', 'passkey', 'push', 'contact', 'mcp', 'data', 'eqx-bridge', 'ctrader-link', 'journal', 'mosha', 'mosha-lessons', 'notify', 'profile', 'sounds', 'trade-journal', 'trade-review', 'edge-analyst', 'users', 'structure-assistant', 'desk-chat']);
 
 test('every handler file is known to this test (a new endpoint must be added to the lists on purpose)', () => {
-  const OWNER = ['daily', 'demo-settings', 'live-settings', 'evolve', 'member-settings', 'desk-facts', 'lse', 'tester', 'chart-state', 'password', 'email', 'ai-status', 'ai-tools'];
-  for (const n of names) assert.ok(PUBLIC.has(n) || OWNER.includes(n), `new endpoint "${n}": add it to PUBLIC or OWNER after checking its sign-in rule`);
+  const PROTECTED = ['daily', 'demo-settings', 'live-settings', 'evolve', 'member-settings', 'desk-facts', 'lse', 'tester', 'chart-state', 'password', 'email', 'ai-status', 'ai-tools', 'suite-circle', 'suite-response', 'suite-ops'];
+  for (const n of names) assert.ok(PUBLIC.has(n) || PROTECTED.includes(n), `new endpoint "${n}": add it to PUBLIC or PROTECTED after checking its sign-in rule`);
 });
 test('owner/member endpoints refuse an anonymous caller', async () => {
   global.fetch = async () => ({ ok: false, status: 404, json: async () => ({}), text: async () => '', arrayBuffer: async () => new ArrayBuffer(0), headers: { get: () => null } });
-  for (const n of ['daily', 'demo-settings', 'live-settings', 'evolve', 'member-settings', 'desk-facts', 'lse', 'tester', 'chart-state', 'password', 'email', 'ai-status', 'ai-tools']) {
+  for (const n of ['daily', 'demo-settings', 'live-settings', 'evolve', 'member-settings', 'desk-facts', 'lse', 'tester', 'chart-state', 'password', 'email', 'ai-status', 'ai-tools', 'suite-circle', 'suite-response', 'suite-ops']) {
     let h = require(R + n + '.js'); h = typeof h === 'function' ? h : h.default || h.handle;
     const r = res(); await h({ method: 'GET', headers: { host: 'x.test' }, query: {}, url: '/api/' + n }, r);
     assert.ok(([401, 403].concat(n === 'tester' || n === 'chart-state' || n === 'password' ? [503] : [])).includes(r.code), `${n} answered ${r.code} to an anonymous GET`);   // tester: 503 when no store is set up here (it fails closed, no data); 401 once configured

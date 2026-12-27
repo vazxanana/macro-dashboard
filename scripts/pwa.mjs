@@ -124,8 +124,8 @@ export function stampOnly(out, env = process.env) {
     const name = charts ? 'X Charts' : 'Aureum Desk';
     const mark = charts ? 'x-charts-silver' : 'aureum-gold';
     const launch = '<div id="pl-launch" class="pl-sky" aria-hidden="true" hidden><div class="pl-orbit"><img alt="" width="92" height="92" src="/assets/polaris/'+mark+'.svg"></div><strong>'+name+'</strong><span></span></div>';
-    return html.replace(/<\/head>/i, '<link rel="stylesheet" href="/assets/polaris-centre.css"><script defer data-polaris-build="" src="/assets/polaris-centre.js"></script></head>')
-      .replace(/<body\b[^>]*>/i, body => body + launch + '<script>(function(){try{var k="pl-launch-'+mark+'";if(self===top&&!sessionStorage.getItem(k)){var l=document.getElementById("pl-launch");l.hidden=false;setTimeout(function(){l.hidden=true},1800);sessionStorage.setItem(k,"1")}}catch(e){}})()</script>');
+    return html.replace(/<\/head>/i, '<link rel="stylesheet" href="/assets/polaris-centre.css"><script defer data-polaris-build="" data-href="/assets/polaris-brief.css" data-src="/assets/polaris-brief.js" src="/assets/polaris-centre.js"></script></head>')
+      .replace(/<body\b[^>]*>/i, body => body + launch + '<script>(function(){try{var k="pl-launch-'+mark+'";if(self===top&&!sessionStorage.getItem(k)&&localStorage.getItem("pl-skip-'+mark+'")!=="1"){var l=document.getElementById("pl-launch");var dismiss=function(){l.hidden=true;removeEventListener("keydown",dismiss,true)};l.hidden=false;addEventListener("keydown",dismiss,true);setTimeout(dismiss,1800);sessionStorage.setItem(k,"1")}}catch(e){}})()</script>');
   });
   const src = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), kill = env.MX_SW_KILL === '1', version = siteVersion(out, src);
   privatePages(out, html => html.replace('data-polaris-build=""', 'data-polaris-build="'+version+'"'));
