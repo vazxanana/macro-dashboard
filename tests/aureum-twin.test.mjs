@@ -188,3 +188,42 @@ test('A skipped loss cannot pause a later session',()=>{
   const rows=[{at:1,end:2,r:-3},{at:3,end:86401,r:-3},{at:86402,end:86403,r:1}];
   assert.equal(brakeReplay(rows,0,2).skipped.length,1);
 });
+
+import {quoteState,priceOutlook,firstTouch,compareDecisions,regimeStudy,checkOutlook} from '../assets/aureum-twin.mjs';
+test('Pre-trade view requires a fresh provider timestamp and an available two-sided quote',()=>{
+ const q={b:3,a:4,t:100,ok:true};
+ assert.equal(quoteState(q,102).status,'Live');
+ for(const v of [{ok:false},{ok:undefined},{t:50},{t:999},{b:5},{a:null}])assert.notEqual(quoteState({...q,...v},102).status,'Live');
+});
+const minuteSeries=Array.from({length:4600},(_,i)=>{
+ const close=100+Math.sin(i/15)+.4*Math.cos(i/4);
+ return {time:1700000040+i*60,open:close,high:close+.1,low:close-.1,close,volume:15};
+});
+test('Matched paths are disjoint, past-only, and never bridge missing minutes',()=>{
+ const a=priceOutlook(minuteSeries,15,[],4100);
+ const b=priceOutlook(minuteSeries.slice(0,4101),15);
+ assert.deepEqual(a,b);
+ assert.equal(a.counts.reduce((x,y)=>x+y),a.matches.length);
+ assert.ok(a.matches.length>=20);
+ for(const m of a.matches){
+   assert.ok(m.i+15<=4100-61);
+   assert.ok(a.matches.every(x=>x===m||Math.abs(x.i-m.i)>=76));
+ }
+ assert.equal(priceOutlook(minuteSeries.filter((_,i)=>i!==4580),15),null);
+ assert.equal(priceOutlook(minuteSeries,0),null);
+ const v=regimeStudy(minuteSeries,priceOutlook(minuteSeries,15));
+ assert.ok(v.pct>=0&&v.pct<=100&&v.upper[0]<=v.upper[1]);
+ const checks=checkOutlook(minuteSeries,15,[],4);
+ assert.equal(checks.length,4);
+ assert.ok(checks.every(t=>t.score>=0&&t.score<=2&&t.ref>=0&&t.ref<=2));
+});
+test('Pre-trade comparison includes spread, fixed levels and conservative ambiguous fills',()=>{
+ const a={unit:1,matches:[{path:[{hi:3,lo:-3,close:0}],last:0},{path:[{hi:1,lo:0,close:.6},{hi:3,lo:0,close:2}],last:2}]};
+ const x=firstTouch(a,100,.2,1,99,102);
+ assert.equal(x.wins,1);assert.equal(x.losses,1);assert.equal(x.both,1);
+ assert.equal(firstTouch(a,100,.2,-1,99,102),null);
+ assert.equal(firstTouch(a,100,.2,-1,101,98).losses,2);
+ const [now,wait]=compareDecisions(a,100,.2,1,99,102,.05);
+ assert.equal(now.n,2);assert.equal(wait.n,1);
+ assert.ok(Math.abs(now.worst+1.05)<1e-8);
+});

@@ -183,3 +183,15 @@ td,th{font-variant-numeric:tabular-nums}
 #output .budgetFields input{display:block;width:100%;font:inherit;font-size:15px;border:1px solid var(--line);background:#10151f;color:#fff;border-radius:8px;padding:9px}
 .metric b{overflow-wrap:anywhere}
 @container(max-width:350px){.budgetFields{grid-template-columns:1fr}}
+
+#tape article,#outlook article,#decision article,#contextNow article{margin:10px 0}
+#tape .metrics,#outlook .metrics{margin:12px 0}
+.nowQuote{background:linear-gradient(115deg,#173330,#131923)}
+.watch{padding:0 0 0 18px;color:var(--gold);font-size:12px}
+.watch li{margin:6px 0}
+.odds{display:flex;gap:3px;align-items:center;margin-top:10px}
+.odds meter{flex:1;width:0;height:10px}
+.odds meter::-webkit-meter-optimum-value{background:#6ccfb9}
+.odds meter:nth-child(2)::-webkit-meter-optimum-value{background:#b0bdcc}
+.odds meter:last-child::-webkit-meter-optimum-value{background:#e89a89}
+@container(max-width:510px){.frame nav{gap:5px;padding:6px 9px}.frame nav button{padding:5px 8px;white-space:nowrap}.frame nav select{width:0;flex:1;padding-inline:6px}}

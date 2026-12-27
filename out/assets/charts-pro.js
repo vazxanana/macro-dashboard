@@ -691,6 +691,12 @@
     const mine = () => { es.at = Date.now(); if (ES[k] === es) return true; if (NX[k] !== es) { es.close(); return false; } if (ES[k]) ES[k].close(); ES[k] = es; delete NX[k]; return true; };
     es.onopen = () => { es.born = Date.now(); };
     es.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (!(m && Number.isFinite(m.b) && Number.isFinite(m.a))) { es.at = Date.now(); return; } if (!mine()) return;
+      const old=Q[k]?.tape;
+      if(Number.isFinite(m.t)&&(!old||!Number.isFinite(old.t)||m.t>=old.t)){
+        const samples=(old?.samples||[]).filter(x=>x.t>=m.t-60).slice(-599);
+        if(m.ok===true&&m.a>=m.b&&m.b>0)samples.push({t:m.t,spread:m.a-m.b});
+        Q[k]={...Q[k],tape:{t:m.t,b:m.b,a:m.a,ok:m.ok,samples}};
+      }
       Q[k] = { ...(Q[k] || {}), bid: m.b, ask: m.a, live: true }; if (S.ba) CELLS.forEach((c) => { if (S.cells[c.i].k === k) baLines(c); }); const f = 10 ** (C.BY[k].dec + 1); onTick(k, Math.round((m.b + m.a) / 2 * f) / f, m.t); };
     es.addEventListener('hb', () => { es.at = Date.now(); });
     return es;
@@ -797,6 +803,10 @@
   }
   // ---- layout, active chart, toolbar state ----
   const act = () => CELLS[S.act] || CELLS[0];
+  $('#cp-app').readTwinQuote=()=>{
+    const c=act(),k=c&&S.cells[c.i].k;
+    return c?{...Q[k]?.tape,k,dec:mk(c).dec,replay:!!(c.replay||c.past),connected:ES[k]?.readyState===1}:null;
+  };
   // Chart-only projected scenarios. The overlay never changes price data or chart ranges.
   let twinLayer, twinTimer;
   $('#cp-app').addEventListener('twin-view',({detail:v})=>{
