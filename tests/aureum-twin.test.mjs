@@ -227,3 +227,10 @@ test('Pre-trade comparison includes spread, fixed levels and conservative ambigu
  assert.equal(now.n,2);assert.equal(wait.n,1);
  assert.ok(Math.abs(now.worst+1.05)<1e-8);
 });
+
+import {quoteActivity} from '../assets/aureum-twin.mjs';
+test('Quote activity counts observed changes, discards duplicates and gaps, and withholds sparse ratios',()=>{
+  const samples=Array.from({length:11},(_,t)=>({t,mid:100+t}));
+  assert.deepEqual(quoteActivity(samples),{up:10,down:0,share:100});
+  assert.deepEqual(quoteActivity([{t:1,mid:1},{t:1,mid:2},{t:19,mid:1},{t:20,mid:1}]),{up:0,down:0,share:null});
+});

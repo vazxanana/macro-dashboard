@@ -357,6 +357,17 @@ export function executionStress(paths,cost,slip){
 
 // Build a price distribution from prior contiguous windows. No price label is used
 // in neighbour selection. The same method can be replayed at an earlier close.
+// Direction of observed midpoint changes only. No executed size or book depth.
+export function quoteActivity(ticks){
+  let up=0,down=0;
+  for(let i=1;i<ticks.length;i++){
+    const a=ticks[i-1],b=ticks[i];
+    if(!finite(a.mid)||!finite(b.mid)||b.t<=a.t||b.t-a.t>15)continue;
+    if(b.mid>a.mid)up++;
+    if(b.mid<a.mid)down++;
+  }
+  return {up,down,share:up+down>=10?100*up/(up+down):null};
+}
 export function quoteState(q,now){
   if(!q||![q.t,q.b,q.a].every(finite)||q.b<=0||q.a<q.b)return {status:'No usable quote'};
   const age=now-q.t;
@@ -1545,6 +1556,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     const edge=side===1?hi:lo,clearance=(edge-s.mid)*side;
     const tapeData=(q.samples||[]).filter(x=>x.t>=now-60&&x.t<=now+2);
     const typical=quant(tapeData.map(x=>x.spread),.5);
+    const activity=quoteActivity(tapeData);
     const signs=a.momentum.map(v=>side*v>0?'With':side*v<0?'Against':'Flat');
     const warnings=[];
     if(liveCalc.checking||checks.length<12||loss>=refLoss)warnings.push(confidence+'.');
@@ -1568,7 +1580,9 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
       (warnings.length?'<ul class="watch">'+warnings.map(x=>'<li>'+x+'</li>').join('')+'</ul>':note('No flags in the available checks. This does not establish safety.'))+
       table(['5m','15m','60m'],[signs])+
       note('15m high '+px(hi)+' · low '+px(lo)+' · Spread median '+(tapeData.length>=10?px(typical):'collecting')+' across '+tapeData.length+' recent quotes. '+(room?'Paper risk remaining '+usd(room.remaining)+'.':'')));
-    set($('#decision'),decision);
+    set($('#decision'),decision+panel('Quote activity · 60s',
+      metrics(card('Upticks',activity.up),card('Downticks',activity.down),card('Up share',finite(activity.share)?fmt(activity.share,0)+'%':'—'))+
+      note((demo?'No tick history in replay. ':activity.share==null?'Waiting for ten midpoint changes. ':'')+'Observed quote changes only. The feed contains no executed volume or book depth. Excluded from direction estimates.')));
 
     set(plan,test?metrics(card('Target first',pct(test.wins,n)),card('Stop first',pct(test.losses,n)),card('Neither',pct(test.neither,n)))+
       note('Entry '+px(test.entry)+' · reward/risk '+fmt(test.reward/test.risk)+' · '+test.both+' ambiguous bars counted as stop first. Current spread held fixed. No commissions, slippage or gap fills.'):

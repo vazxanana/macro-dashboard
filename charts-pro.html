@@ -4,11 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
-  /* the full view on a phone (24 Dec 2026, owner: "I prefer like this"): held upright, a phone gets the page 760 px wide, so the toolbar, the
-     drawing rail and the bottom bar all show, as with the browser's "Desktop site". On its side the page fits by itself. More has the switch
-     (localStorage cp-phone = 1: the phone view). Before the styles, so nothing is laid out twice */
+  /* Use the device width by default. More > Full view explicitly opts into a desktop viewport. */
   (function () { try { if (!matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) > 600) return;
-    var full = true, m = document.querySelector('meta[name="viewport"]'), fit = m.content, o = screen.orientation; try { full = localStorage.getItem('cp-phone') !== '1'; } catch (e) {}
+    var full = false, m = document.querySelector('meta[name="viewport"]'), fit = m.content, o = screen.orientation; try { full = localStorage.getItem('cp-phone') === '0'; } catch (e) {}
     document.documentElement.dataset.pview = full ? 'full' : 'phone'; if (!full) return;
     var R = document.documentElement, z = 760 / Math.min(screen.width, screen.height);   /* --pz: how much smaller than real size the 760 px page is drawn; html[data-pup] sizes what a finger touches by it */
     if (R.style) R.style.setProperty('--pz', z.toFixed(3));

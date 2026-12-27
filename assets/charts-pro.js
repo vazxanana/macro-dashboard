@@ -45,6 +45,11 @@
     return '#' + [1, 2, 3].map((i) => Math.round(+m[i] * a + B[i - 1] * (1 - a)).toString(16).padStart(2, '0')).join('');
   }
   const hexOfRgb = (c) => { const m = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(c); return m ? '#' + [1, 2, 3].map((i) => (+m[i]).toString(16).padStart(2, '0')).join('') : c; };
+  const phoneCanvas=()=>matchMedia('(max-width: 700px)').matches&&!document.documentElement.hasAttribute('data-pup')&&ls.get('cp-phone-canvas')!=='theme';
+  if(phoneCanvas()&&!ls.get('cp-state')){
+    S.cells[0].tf='4h';
+    Object.assign(S,{vol:false,lvl:false,brk:false,wm:false,ind:[]});
+  }
   function look() {
     const cs = getComputedStyle(document.documentElement), raw = (n, d) => (cs.getPropertyValue(n) || '').trim() || d;
     const page = raw('--au-bg', '#121315'), bg = hexOfRgb(auSolid(raw('--au-surface', page), page)), t = (n, d) => auSolid(raw(n, d), bg);   // the chart sits on the panel's own surface (crystal look), solid
@@ -58,6 +63,11 @@
     if (K.up) L.up = K.up; if (K.dn) L.dn = K.dn; L.bUp = K.bUp || L.up; L.bDn = K.bDn || L.dn; L.wUp = K.wUp || L.up; L.wDn = K.wDn || L.dn;
     L.own = !!K.bg; if (K.bg) { L.bg = K.bg; L.light = C.lum(K.bg) > 0.4; L.ink = L.light ? '#454b55' : '#b8bcc4'; L.faint = L.light ? '#5b616a' : '#a4a9b1'; L.line = L.light ? 'rgba(16,24,40,.12)' : 'rgba(255,255,255,.10)'; }
     L.grid = K.grid ? (K.bg ? (L.light ? 'rgba(16,24,40,.07)' : 'rgba(255,255,255,.06)') : auSolid(L.line, bg)) : null;
+    if(phoneCanvas()&&!K.bg){
+      Object.assign(L,{own:true,light:true,bg:'#ffffff',ink:'#383941',faint:'#686972',line:'#f1f1f3',grid:K.grid?'#eeeeef':null,
+        up:K.up||'#858586',dn:K.dn||'#ffffff',bUp:K.bUp||K.up||'#202024',bDn:K.bDn||K.dn||'#202024',
+        wUp:K.wUp||K.up||'#202024',wDn:K.wDn||K.dn||'#202024'});
+    }
     return L;
   }
   // a chart with its own background carries its own ink (legend, buttons on the chart), whatever the page theme is
@@ -337,7 +347,7 @@
     for (const t of T) { if (document.hidden || S.cells[c.i].k !== k) return; await readAhead(k, t); } }, 1200); }
   async function readAhead(k, t) { const key = k + '|' + t; if (!t || t === '1Y' || CACHE.has(key) || !C.tfOk(k, t)) return; try { const B = await bars(k, t, 'n=500'); keep(key, B); if (window.CPDisk) window.CPDisk.put(key, B); } catch (e) { /* read when it is opened */ } }
   document.addEventListener('pointerover', (e) => { const b = e.target.closest && e.target.closest('[data-tf], [data-ftf]'); if (b && !b.disabled && CELLS.length) { const cell = b.closest('.cp-cell'), t = b.dataset.tf || b.dataset.ftf; if (C.TF[t]) readAhead(S.cells[cell ? +cell.dataset.i : S.act].k, t); } }, { passive: true });
-  function fit(c) { const n = shown(c).length, w = c.host.clientWidth || 800, see = Math.max(built(c) ? Math.min(50, n + 2) : 50, Math.min(built(c) ? Math.max(20, n + 2) : 260, Math.round(w / 8))); c.chart.timeScale().setVisibleLogicalRange({ from: n - see, to: n + Math.max(4, Math.round(see / 12)) }); }
+  function fit(c) { const n = shown(c).length, w = c.host.clientWidth || 800, see = phoneCanvas()&&!built(c)?Math.max(10,Math.round(w/39)):Math.max(built(c) ? Math.min(50, n + 2) : 50, Math.min(built(c) ? Math.max(20, n + 2) : 260, Math.round(w / 8))); c.chart.timeScale().setVisibleLogicalRange({ from: n - see, to: n + (phoneCanvas()&&!built(c)?Math.round(see*.54):Math.max(4, Math.round(see / 12))) }); }
   // how far a chart scrolls back (23 Dec 2026, owner: "Let's increase that numbers"; it was 12,000). The more is on the chart, the more one
   // read brings, so a long way back is a few reads; the service gives 5,000 candles of time at most. Measured on a
   // computer: a redraw takes about half a second at 100,000. Several charts share the room; a phone, and a chart with a member's own script
@@ -389,7 +399,8 @@
   // room above the candles for the names and numbers written there, so the highest candle is never behind them (22 Dec 2026); set only when it changes
   function margins(c, look) {
     if (look) { const e = $('.cp-ch', c.el), a = e && e.getBoundingClientRect(), b = c.host.getBoundingClientRect(), h = paneH(c); c.mBot = a && a.height ? a.bottom - b.top : 0; c.mTop = a && a.height && h > 120 ? Math.min(0.26, Math.max(0.08, (a.bottom - b.top + 6) / h)) : 0.08; }
-    const top = c.shooting ? 0.06 : c.mTop || 0.08, bottom = S.vol ? 0.14 : 0.06, k = top.toFixed(2) + bottom; if (k === c.mKey) return; c.mKey = k; c.series.priceScale().applyOptions({ scaleMargins: { top, bottom } });
+    const phoneRoom=phoneCanvas()&&S.n===1&&c.host.clientHeight>400&&!c.shooting;
+    const top = c.shooting ? 0.06 : phoneRoom ? .32 : c.mTop || 0.08, bottom = S.vol ? 0.14 : phoneRoom ? .12 : 0.06, k = top.toFixed(2) + bottom; if (k === c.mKey) return; c.mKey = k; c.series.priceScale().applyOptions({ scaleMargins: { top, bottom } });
   }
   // session shading: soft bands behind the candles (the chart's own background is see-through), intraday charts only
   const SESS = { asia: [120, 144, 255], london: [255, 190, 90], ny: [90, 200, 160] }, SESS_N = { asia: 'Asia', london: 'London', ny: 'New York' };
@@ -694,7 +705,7 @@
       const old=Q[k]?.tape;
       if(Number.isFinite(m.t)&&(!old||!Number.isFinite(old.t)||m.t>=old.t)){
         const samples=(old?.samples||[]).filter(x=>x.t>=m.t-60).slice(-599);
-        if(m.ok===true&&m.a>=m.b&&m.b>0)samples.push({t:m.t,spread:m.a-m.b});
+        if(m.ok===true&&m.a>=m.b&&m.b>0)samples.push({t:m.t,spread:m.a-m.b,mid:(m.a+m.b)/2});
         Q[k]={...Q[k],tape:{t:m.t,b:m.b,a:m.a,ok:m.ok,samples}};
       }
       Q[k] = { ...(Q[k] || {}), bid: m.b, ask: m.a, live: true }; if (S.ba) CELLS.forEach((c) => { if (S.cells[c.i].k === k) baLines(c); }); const f = 10 ** (C.BY[k].dec + 1); onTick(k, Math.round((m.b + m.a) / 2 * f) / f, m.t); };
@@ -1024,6 +1035,14 @@
   function bar() {
     const c = act(); if (!c) return; const symbolButton=$('#cp-b-sym');
     symbolButton.textContent=mk(c).label;
+    const phoneName=$('#cp-mobile-name');
+    if(phoneName){
+      phoneName.textContent=mk(c).label.replace('/','');
+      $('#cp-mobile-tf').textContent=tfOf(c).l.toUpperCase();
+      $('#cp-mobile-coin').dataset.market=S.cells[c.i].k;
+      $('#cp-mobile-coin').textContent=S.cells[c.i].k==='xau'?'':mk(c).label.slice(0,1);
+      symbolButton.textContent=PHONE.matches?(S.cells[c.i].k==='xau'?'Gold Spot / U.S. Dollar':mk(c).name||mk(c).label):mk(c).label;
+    }
     if(symbolButton.dataset.market!==S.cells[c.i].k) symbolButton.dataset.market=S.cells[c.i].k;
     $('#cp-b-tf').textContent = tfOf(c).l;
     document.querySelectorAll('#cp-lay [data-n]').forEach((b) => b.setAttribute('aria-pressed', String(C.layFor(+b.dataset.n) === S.lay))); rngMark();
@@ -2216,6 +2235,11 @@
   // the two views of a phone (24 Dec 2026): the full one is set in charts-pro.html before the first paint, so the choice reloads the page
   const pview = (phone) => { ls.set('cp-phone', phone ? 1 : 0); if (!!+ls.get('cp-phone') !== phone) { note('This browser keeps no settings, so the view cannot be changed.'); return; } location.reload(); };
   const MORE_ACTS = [
+    {k:'mobile-market',phone:'Markets and watchlist',run:()=>{closePop();$('#cp-b-wl').click();}},
+    {k:'mobile-replay',phone:()=>act().replay?'Exit replay':'Bar replay',run:()=>{closePop();$('#cp-b-rp').click();}},
+    {k:'phone-canvas',phone:()=>phoneCanvas()?'Use desk colours on phone':'Use white chart on phone',run:()=>{
+      closePop();ls.set('cp-phone-canvas',phoneCanvas()?'theme':'white');relook();bar();
+    }},
     { k: 'pview', phone: () => PVIEW === 'phone' && 'Full view<small>Every tool on screen, as on a computer</small>', tab: () => FULLV() && 'Phone view: the simpler layout', run: () => pview(PVIEW === 'full') },
     { k: 'range', kind: 'row', head: 'Range', phone: 'Range', opts: () => [[1, '1D'], [5, '5D'], [30, '1M'], [90, '3M'], [180, '6M'], [365, '1Y'], [0, 'All']], on: (n) => !!act() && act().rng === n, run: (a, b) => { closePop(); range(+b.dataset.n); } },
     { k: 'lay', kind: 'row', head: 'Charts', phone: 'Charts', tb: '#cp-lay', opts: (tab) => tab ? [[1, 'One'], [2, 'Two'], [3, 'Three'], [4, 'Four']] : [[1, 'One chart'], [2, 'Two charts']],
@@ -2275,10 +2299,18 @@
     $('#cp-tfs').dataset.done = '1'; tfRow();
     $('#cp-csw').addEventListener('click', (e) => { if (e.target.closest('[data-one]')) { buzz(); solo(S.act); return; } const b = e.target.closest('[data-i]'); if (!b) return; buzz(); setAct(+b.dataset.i); sizeCells(); });
     $('#cp-tfs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; buzz(); if (b.dataset.all) openTf(S.act, b); else setTf(S.act, b.dataset.tf); });
+    const phoneDock=$('#cp-tabs');
+    phoneDock.insertAdjacentHTML('afterbegin','<button type="button" data-tab="market" aria-label="Change market"><i id="cp-mobile-coin" aria-hidden="true"></i><b id="cp-mobile-name"></b></button><button type="button" data-tab="interval" id="cp-mobile-tf" aria-label="Timeframe"></button>');
+    phoneDock.querySelectorAll('button').forEach(btn=>{
+      const label=btn.querySelector('span');
+      if(label)btn.setAttribute('aria-label',label.textContent);
+    });
     $('#cp-tabs').addEventListener('click', (e) => {
       const b = e.target.closest('[data-tab]'); if (!b) return; const t = b.dataset.tab; buzz();
       if (t !== 'wl' && S.wl) { S.wl = false; save(); }
-      if (t === 'wl') { closePop(); $('#cp-b-wl').click(); } else if (t === 'ind') openInd(b); else if (t === 'draw') openDraw(b); else if (t === 'rp') { closePop(); $('#cp-b-rp').click(); } else openMore(b);
+      if(t==='market')openPal('sym');
+      else if(t==='interval')openTf(S.act,b);
+      else if (t === 'wl') { closePop(); $('#cp-b-wl').click(); } else if (t === 'ind') openInd(b); else if (t === 'draw') openDraw(b); else if (t === 'rp') { closePop(); $('#cp-b-rp').click(); } else openMore(b);
       bar();
     });
     $('#cp-shade').addEventListener('click', () => { closePop(); if (S.wl) { S.wl = false; save(); bar(); } });
@@ -2289,7 +2321,7 @@
     pull(pop, closePop); pull($('#cp-wl'), () => { S.wl = false; save(); bar(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && wakeOn) keepOn(true); });
     { let up = UP(); addEventListener('resize', () => { if (up === UP()) return; up = UP(); closePop(); relook(); }); }   // turned: the scales' numbers follow
-    PHONE.addEventListener('change', () => { closePop(); CELLS.forEach(sessSoon); bar(); CELLS.forEach((c) => { if (c && c.bars.length) levels(c); }); });
+    PHONE.addEventListener('change', () => { closePop(); relook(); CELLS.forEach(sessSoon); bar(); CELLS.forEach((c) => { if (c && c.bars.length) levels(c); }); });
     TIGHT.addEventListener('change', () => { if (PHONE.matches) return; CELLS.forEach((c) => { if (c && c.bars.length) levels(c); }); });   // turning a phone on its side
   }
   // ---- wiring ----
