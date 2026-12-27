@@ -223,25 +223,69 @@ function mountSaturnDesk(root,pet,panel,mood){
  return ()=>{close?.removeEventListener('click',closeFocus);panel.removeEventListener('keydown',escape);desktop.removeEventListener('change',apply);};
 }
 /* Explicit audition before speech. No microphone, remote synthesis or saved transcripts. */
+function pronounceMarkets(value){
+ return value?.replace(/(?<![\w/@.])(?:(?:eur|gbp|xag|xau)\/?usd|nas100|spx500|dxy|nq)(?![\w/]|\.\w)/gi,raw=>({
+  EURUSD:'euro dollar',GBPUSD:'pound dollar',XAUUSD:'gold against the dollar',XAGUSD:'silver against the dollar',
+  NAS100:'Nasdaq 100',SPX500:'S and P 500',DXY:'the dollar index',NQ:'N Q'
+ })[raw.toUpperCase().replace('/','')]);
+}
+function pronounceStudies(value){
+ return value?.replace(/(?<![\w./@])(ema|sma|wma|hma|atr|rsi) ([1-9]\d{0,2}(?:\/[1-9]\d{0,2}){1,7})(?![\w/]|\.\d)/gi,(all,type,periods)=>{
+  const list=periods.split('/'),last=list.pop();
+  return type+' '+list.join(', ')+' and '+last;
+ }).replace(/\b(ema|sma|wma|hma|rsi|atr|vwap)(s?)\b/gi,(_,raw,plural)=>{
+  const name=raw.toUpperCase();
+  if(name==='ATR')return 'average true range'+plural.toLowerCase();
+  if(name==='VWAP')return 'vee wap'+plural.toLowerCase();
+  return name.split('').join(' ')+(plural?'s':'');
+ });
+}
+function spokenFrames(value){
+ // Read chart ladders as a list. Uppercase M after a number can mean millions.
+ const frame='(?:[MH][1-9]\\d{0,2}|[DW]1|[1-9]\\d{0,2}[mhH]|1[dDwW])';
+ return value.replace(new RegExp('(?<![\\w.$@/])'+frame+'(?:/'+frame+')*(?![\\w/])','g'),(group,index,text)=>{
+  const parts=group.split('/');
+  if(parts.length===1&&/^[DW]1$/.test(group)&&!/\b(?:chart|timeframe|interval|candle|trend|bias|structure|pullback|moving|cycle|levels?)s?\b/i.test(text))return group;
+  const modifier=/^[- ](?:chart|candle|timeframe|interval|bar)\b/i.test(text.slice(index+group.length));
+  return parts.map(part=>{
+   const n=Number(part.replace(/\D/g,''));
+   const unit=({m:'minute',h:'hour',d:'day',w:'week'})[part.replace(/\d/g,'').toLowerCase()];
+   return n+' '+unit+(n===1||modifier?'':'s');
+  }).join(' and ');
+ });
+}
+function briefLine(line){
+ const text=line.trim();
+ const clean=text.replace(/^(?:[-•*]|\d{1,2}[.)])\s+/,'');
+ if(!clean||/(?:[{}]|^(?:\/\/|@|import |const |def |var |strategy\.|plot\())/.test(clean))return '';
+ if(text.includes(';')){
+  // Only read semicolon-separated rows when every field is a chart quote.
+  const fields=clean.split(';').map(s=>s.trim().replace(/\.$/,''));
+  const quote=/^(?:gold|silver|oil|bitcoin|nas100|xau\/?usd|eur\/?usd|gbp\/?usd|price|support|resistance|(?:previous |session )?(?:high|low)|open|close|level)(?: at | is |: ?| )\$?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/i;
+  if(!fields.every(field=>quote.test(field)))return '';
+  return fields.join('. ')+'.';
+ }
+ return clean!==text&&!/[.!?]$/.test(clean)?clean+'.':clean;
+}
 function spokenBrief(value){
  const words=String(value||'').slice(0,5000)
   .replace(/```[\s\S]*?(?:```|$)/g,' The code is in the chat. ')
   .replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/https?:\/\/\S+/gi,'the link in chat')
-  .split('\n').filter(line=>!/(?:[{};]|^ *(?:\/\/|@|import |const |def |var |strategy\.|plot\())/.test(line)).join(' ')
+  .split('\n').map(briefLine).filter(Boolean).join(' ')
   .replace(/[*_#`]/g,'').replace(/\s*[·|]\s*/g,', ')
-  .replace(/\bXAU\/?USD\b/gi,'gold against the dollar').replace(/\bDXY\b/g,'the dollar index')
-  .replace(/\bNQ\b/g,'N Q').replace(/\b(EMA|SMA|RSI|VWAP)\b/g,m=>m==='VWAP'?'vee wap':m.split('').join(' '))
-  .replace(/\bM(\d+)\b/gi,'$1 minute').replace(/\b(\d+)m\b/g,'$1 minute')
-  .replace(/\bH(\d+)\b/g,'$1 hour').replace(/\b(\d+)h\b/g,'$1 hour')
+  .replace(/^.*$/,pronounceMarkets).replace(/^.*$/,pronounceStudies)
+  .replace(/^.*$/,spokenFrames)
   .replace(/(-?\d+(?:\.\d+)?)%/g,'$1 percent').replace(/\s+/g,' ').trim();
  const parts=words.match(/.+?(?:[.!?](?=\s|$)|$)/g)||[];
+ const more=' There’s more in the chat.';
  let brief='';
  for(const part of parts.slice(0,3)){
-  if((brief+part).length>330)break;
+  const length=brief.length+part.length;
+  if(length>330||brief&&length<words.length&&length+more.length>330)break;
   brief+=part;
  }
  if(!brief)return 'I’ve left the details in the chat for you.';
- return brief+(brief.length<words.length?' There’s more in the chat.':'');
+ return brief+(brief.length<words.length&&brief.length+more.length<=330?more:'');
 }
 function mountVoice(root,panel,badge){
  const synth=window.speechSynthesis;
@@ -262,35 +306,52 @@ function mountVoice(root,panel,badge){
  const replay=button('Read latest',()=>speak(latest));
  const interrupt=button('Stop voice',()=>{stop();sync();});
  (panel.querySelector("header")||badge).prepend(interrupt);interrupt.className="ac-voice-stop";controls.append(select,pace,preview,auto,replay);
- let packBusy=false,packGeneration=0,pack,removePack,packInfo;
+ let packBusy=false,packGeneration=0,pack,removePack,packInfo,importVoice,restorePack;
  const neuralId=()=>select.value.startsWith('kokoro:')?select.value.slice(7):null;
  if(neural){
-  pack=button('Load neural voices · 120 MB',async()=>{
+  async function loadPack(file=null,cachedOnly=false){
+   if(cachedOnly&&(packBusy||neural.ready()||!neural.installCached))return;
    if(packBusy){packGeneration++;packBusy=false;neural.dispose();pack.textContent='Load neural voices · 120 MB';sync('Loading stopped.');return;}
    const generation=++packGeneration;
    change();packBusy=true;pack.textContent='Cancel download';sync();
    try{
-    await neural.install(bytes=>{
+    const install=cachedOnly?neural.installCached:neural.install;
+    await install(bytes=>{
      if(generation===packGeneration)note.textContent=bytes===null?'Starting local speech…':'Preparing voice pack · '+Math.floor(bytes/1000000)+' of 120 MB';
-    });
+    },file);
     if(generation!==packGeneration)return;
     packBusy=false;refresh();select.value='kokoro:bm_george';change();
+    if(file)try{localStorage.setItem('aureum.pet.voice.natural.v1.'+(root.dataset.companion||'pet'),'bm_george');}catch{}
     sync(neural.cached()?'George is ready. Preview his voice before enabling replies.':'Voice ready for this page. Storage unavailable for offline reuse.');
    }catch(e){
     if(generation!==packGeneration)return;
-    packBusy=false;pack.textContent='Retry neural voices · 120 MB';sync('Couldn’t load the voice pack. Check your connection and available memory.');
+    packBusy=false;pack.textContent='Retry neural voices · 120 MB';sync(file?'Couldn’t verify or open the local Saturn voice pack.':'Couldn’t load the voice pack. Check your connection and available memory.');
    }
+  }
+  restorePack=()=>loadPack(null,true);
+  pack=button('Load neural voices · 120 MB',()=>loadPack());
+  importVoice=button('Open downloaded voice pack',()=>{
+   if(packBusy||neural.ready())return;
+   const input=document.createElement('input');
+   input.type='file';input.accept='.saturnvoice';
+   input.onchange=()=>{
+    const file=input.files?.[0];
+    if(!file||packBusy||neural.ready()||!root.isConnected)return;
+    neural.wake();loadPack(file);
+   };
+   input.click();
   });
   removePack=button('Remove voice pack',async()=>{
    packGeneration++;packBusy=false;change();
+   try{localStorage.removeItem('aureum.pet.voice.natural.v1.'+(root.dataset.companion||'pet'));localStorage.removeItem('aureum.pet.voice.natural.v1');}catch{}
    try{await neural.remove();refresh();sync('Local pack removed.');}
    catch{refresh();sync('Voice stopped. Browser storage could not be cleared.');}
   });
   packInfo=make('small','Optional Kokoro voices · English. Downloads public files from Hugging Face and jsDelivr. Speech stays on this device.');
-  pack.className='ac-neural-load';removePack.hidden=true;controls.append(pack,removePack,packInfo);
+  pack.className='ac-neural-load';removePack.hidden=true;controls.append(pack,importVoice,removePack,packInfo);
  }
  function sync(info){
-  if(neural){pack.hidden=neural.ready();removePack.hidden=packBusy;if(!packBusy)pack.textContent='Load neural voices · 120 MB';}
+  if(neural){pack.hidden=neural.ready();importVoice.hidden=packBusy||neural.ready();removePack.hidden=packBusy;if(!packBusy)pack.textContent='Load neural voices · 120 MB';}
   const ready=!!auditioned&&auditioned===select.value;
   summary.textContent=enabled?'Voice on':'Voice';
   preview.disabled=packBusy||!select.value;select.disabled=pace.disabled=packBusy;auto.disabled=!ready;replay.disabled=!ready||!latest;
@@ -361,7 +422,16 @@ function mountVoice(root,panel,badge){
  function visibility(){if(document.hidden||panel.hidden||root.hidden)stop();}
  const observer=new MutationObserver(visibility);
  for(const el of [root,panel])observer.observe(el,{attributes:true,attributeFilter:['hidden']});
- select.onchange=change;pace.onchange=change;box.ontoggle=()=>{if(box.open)refresh();};
+ select.onchange=()=>{
+  change();
+  if(!neural)return;
+  const key='aureum.pet.voice.natural.v1.'+(root.dataset.companion||'pet');
+  try{
+   const id=neuralId();
+   if(id)localStorage.setItem(key,id);else localStorage.removeItem(key);
+  }catch{}
+ };
+ pace.onchange=change;box.ontoggle=()=>{if(box.open)refresh();};
  summary.addEventListener('click',()=>{if(!box.open)refresh();});
  synth?.addEventListener?.('voiceschanged',refresh);
  document.addEventListener('visibilitychange',visibility);
@@ -370,10 +440,18 @@ function mountVoice(root,panel,badge){
  // the live talk (assets/companion-live.js) speaks sentence by sentence with the chosen or best voice of this device, chat open or not. done(false) = no sound came
  let loud=null,loudTimer;
  function quiet(){clearTimeout(loudTimer);const was=loud;loud=null;if(was)was.neural?neural.stop():synth.cancel();}
- function aloud(value,done){
+ function aloud(value,done,started,nextSentence){
   stop();quiet();if(!value)return false;if(!select.value)refresh();
   const id=neuralId(),token=loud={neural:!!(id&&neural?.ready())},end=ok=>{if(loud!==token)return;loud=null;clearTimeout(loudTimer);done(ok);};
-  if(token.neural){loudTimer=setTimeout(()=>{neural.stop();end(false);},60000);neural.say(value,id,Number(pace.value),()=>end(true),()=>{refresh();end(false);});return true;}
+  if(token.neural){
+   token.waitingSince=performance.now();
+   loudTimer=setTimeout(()=>{neural.stop();end(false);},120000);
+   neural.say(value,id,Number(pace.value),()=>end(true),()=>{refresh();end(false);},()=>{
+    if(loud!==token)return;
+    token.waitingSince=null;started?.();
+   },nextSentence);
+   return true;
+  }
   const all=native?synth.getVoices():[],voice=all.find(v=>v.voiceURI===select.value&&v.localService===true)||null;
   if(!native||(all.length&&!voice)){loud=null;return false;}   // never a voice that sends the words elsewhere
   const u=token.u=new SpeechSynthesisUtterance(value);if(voice)u.voice=voice;u.lang=voice?.lang||'en-GB';u.rate=Number(pace.value);u.onend=()=>end(true);u.onerror=()=>end(false);
@@ -381,7 +459,21 @@ function mountVoice(root,panel,badge){
   try{synth.speak(u);}catch{loud=null;clearTimeout(loudTimer);return false;}return true;
  }
  function wake(){if(neural?.ready())neural.wake();else if(native)try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u);}catch{}}
- const natural=neural&&{state:()=>({ready:neural.ready(),busy:packBusy,text:note.textContent}),saved:()=>neural.saved(),load(){neural.wake();pack.click();}};
+ const natural=neural&&{
+  clearAudio:()=>neural.forget?.(),
+  // Keep playback echo protection during the previous sentence's tail.
+  silentWait:()=>!!loud?.neural&&(loud.waitingSince!=null?
+   performance.now()-loud.waitingSince>=260:!!neural.waitingForAudio?.()),
+  state:()=>({ready:neural.ready(),busy:packBusy,text:note.textContent,selected:neural.ready()?neuralId():null}),
+  saved:()=>neural.saved(),
+  restore:restorePack,
+  load(){neural.wake();pack.click();},
+  choose(id){
+   if(!neural.ready()||!neural.styles.some(([key])=>key===id))return false;
+   if(neuralId()!==id){quiet();refresh();select.value='kokoro:'+id;change();}
+   return neuralId()===id;
+  }
+ };
  const step=d=>{const i=pace.selectedIndex+d;if(i<0||i>=pace.options.length)return false;pace.selectedIndex=i;return true;};
  return {aloud,quiet,wake,natural,pace:step,rate:()=>Number(pace.value),reply,stop,reset,ready:()=>enabled&&!!auditioned&&select.value===auditioned,busy:()=>!!active||!!scheduled,say:value=>{if(enabled)speak(value);},suggest(value){if(enabled&&!active&&!scheduled){speak(value);suggestion=active;}},stopSuggestion(){if(active&&active===suggestion)stop();suggestion=null;},dispose(){
   quiet();packGeneration++;neural?.dispose();reset();observer.disconnect();synth?.removeEventListener?.('voiceschanged',refresh);
@@ -800,7 +892,7 @@ function attach(root,pet,panel,api,user){
  document.addEventListener('visibilitychange',visibility);visibility();set('idle');arm();
  return {start,finish,outcome,react,voice,coach,dispose(){skin.dispose();research?.dispose();coach.dispose();voice?.dispose();disposeDesk();clear();clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);observer.disconnect();panelObserver.disconnect();document.removeEventListener('visibilitychange',visibility);}};
 }
-window.AureumCompanionAvatar=Object.freeze({make,attach,nextIdea,asksForIdea,runInsight,viewInsight,investigate,sweepStudy,questionKind});
+window.AureumCompanionAvatar=Object.freeze({make,attach,nextIdea,asksForIdea,runInsight,viewInsight,investigate,sweepStudy,questionKind,pronounceStudies,pronounceMarkets,spokenFrames});
 })();
 
 /* Atassa's ICT console shares the existing companion assets on every page. */

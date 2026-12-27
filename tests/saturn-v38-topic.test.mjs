@@ -38,3 +38,34 @@ test('Device voice distinguishes questions and gentle repair prompts at the sele
   device.say(null,phrase,1.1,()=>{});
  assert.deepEqual(heard,[[1.06,1.1],[.96,1.1],[1,1.1]]);
 });
+test('Adaptive neural startup switches only unstarted sentences to an available local voice',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const live=createRequire(import.meta.url)('../assets/companion-live.js');
+ const voice={localService:true,lang:'en-US',voiceURI:'local'};
+ const heard=[],results=[];
+ let ready,finish,stops=0,starts=0;
+ const primary={natural:{state:()=>({selected:'bm_george'})},quiet(){stops++;finish(false);},
+  aloud(text,done,start){finish=done;ready=start;return true;}};
+ const host={SpeechSynthesisUtterance:class{constructor(text){this.text=text;}},
+  speechSynthesis:{getVoices:()=>[voice],speak(u){heard.push(u.text);u.onstart();u.onend();},cancel(){}}};
+ const d=live.deviceOutput(host,()=>true);
+ const speak=(text,adapt=true)=>d.say(primary,text,1,ok=>results.push(ok),()=>starts++,adapt);
+ speak('Slow sentence');
+ t.mock.timers.tick(1999);
+ assert.equal(stops,0);
+ t.mock.timers.tick(1);
+ ready();finish(true);
+ assert.deepEqual(heard,['Slow sentence']);
+ assert.deepEqual(results,[true]);
+ speak('Already playing');
+ ready();ready();t.mock.timers.tick(3000);finish(false);
+ assert.deepEqual(results,[true,false]);
+ assert.equal(starts,2);
+ speak('Interrupted');d.quiet();t.mock.timers.tick(3000);
+ speak('Opted out',false);t.mock.timers.tick(3000);finish(true);
+ voice.localService=false;
+ speak('No local voice');t.mock.timers.tick(3000);finish(true);
+ assert.equal(stops,1);
+ assert.deepEqual(heard,['Slow sentence']);
+ assert.deepEqual(results,[true,false,true,true]);
+});

@@ -9,15 +9,19 @@ const FRAME=20;   // ms in one frame of assets/companion-ear.js
 
 // ---- when somebody speaks. push(loudness) -> 'start', 'end' or null; the room's own noise is learnt while nobody does ----
 function playbackSummary(samples){
- const totals=[],startup={device:[],studio:[]};
+ const totals=[],scheduled=[],startup={device:[],studio:[],neural:[],fallback:[]};
  for(const sample of Array.isArray(samples)?samples:[]){
   const {engine,ready,startup:delay}=sample||{};
-  if((engine!=='device'&&engine!=='studio')||!Number.isFinite(ready)||ready<0||
+  if(!['device','studio','neural'].includes(engine)||!Number.isFinite(ready)||ready<0||
     !Number.isFinite(delay)||delay<0||!Number.isFinite(ready+delay))continue;
-  totals.push(ready+delay);
-  startup[engine].push(delay);
+  if(engine==='neural'){
+   scheduled.push(ready+delay);startup.neural.push(delay);
+  }else{
+   totals.push(ready+delay);
+   startup[sample.fallback?'fallback':engine].push(delay);
+  }
  }
- if(!totals.length)return 'No player start timings recorded yet.';
+ if(!totals.length&&!scheduled.length)return 'No player start timings recorded yet.';
  const medianTime=values=>{
   if(!values.length)return 'no samples';
   values.sort((a,b)=>a-b);
@@ -25,9 +29,15 @@ function playbackSummary(samples){
   const ms=Math.round(values.length%2?values[mid]:values[mid-1]/2+values[mid]/2);
   return ms+(ms===1?' millisecond':' milliseconds');
  };
- return 'Median time from speech end to player start, '+medianTime(totals)+
+ const lines=[];
+ if(totals.length)lines.push('Median time from speech end to player start, '+medianTime(totals)+
   '. Median startup after the reply was ready, device, '+medianTime(startup.device)+
-  ', studio, '+medianTime(startup.studio)+'. Player start does not confirm audible sound.';
+  ', studio, '+medianTime(startup.studio)+'.');
+ if(startup.fallback.length)lines.push('Median fallback delay including the previous attempt, '+medianTime(startup.fallback)+'.');
+ if(scheduled.length)lines.push('Median time to neural audio scheduling, '+medianTime(scheduled)+
+  ' from speech end and '+medianTime(startup.neural)+' from reply readiness.');
+ lines.push(scheduled.length?'Scheduling does not confirm audible sound.':'Player start does not confirm audible sound.');
+ return lines.join(' ');
 }
 function adaptivePause(gaps,voicedMs){
  const short=voicedMs<=1200,recent=[];
@@ -46,35 +56,91 @@ function adaptivePause(gaps,voicedMs){
   Math.min(900,Math.max(420,Math.ceil(typical+240)));
 }
 function hearer(longPause=false,history=[]){
- let gaps=[],short=460,long=600;
+ let gaps=[],short=460,long=600,onset=0;
  let floor=.004,run=0,on=false,quiet=0,voiced=0,echo=0;
+ let soft=false,softRun=0,dips=0,changes=0,previous=0,onsetPeak=0;
+ let steady=0,baseline=0,priorQuiet=0,priorGaps=null;
+ let fading=false,canFade=false,fadeRun=0,fadeChanges=0,fadeLast=0;
+ function resetSoft(){soft=false;softRun=dips=changes=previous=steady=baseline=0;}
  return {
   // over = the pet is speaking: only a clear, lasting voice above what the microphone picks up of the pet itself counts
   push(rms,over=false){
    const line=over?Math.max(.03,floor*4,echo*1.8):Math.max(.011,floor*3);
    if(!on){
-    if(rms>line)run++;else{run=Math.max(0,run-2);if(over)echo=Math.max(echo*.995,rms);else floor+=(Math.min(rms,.05)-floor)*(rms<floor?.2:.02);}
-    if(run>=(over?13:5)){if(longPause==='adaptive'){short=adaptivePause(history,0);long=adaptivePause(history,1201);gaps=[];}
-     on=true;voiced=run;run=0;quiet=0;return 'start';}
+    // Require 8 variable voiced frames within 10. Dips don't count as speech or as amplitude changes.
+    const quietRoom=!over&&floor<.003;
+    if(quietRoom&&rms>Math.max(.005,floor*3)){
+     if(softRun&&Math.abs(previous-rms)>.1*Math.max(previous,rms))changes++;
+     previous=rms;softRun++;
+     if(softRun===8&&changes<3)resetSoft();
+    }else if(quietRoom&&softRun&&dips<2&&rms>=0)dips++;
+    else resetSoft();
+    if(rms>line){onsetPeak=run?Math.max(onsetPeak,rms):rms;run++;}
+    else{
+     run=Math.max(0,run-2);
+     if(over)echo=Math.max(echo*.995,rms);
+     else if(!softRun)floor+=(Math.min(rms,.05)-floor)*(rms<floor?.2:.02);
+    }
+    if(run>=(over?13:5)||softRun===8){
+     if(longPause==='adaptive'){short=adaptivePause(history,0);long=adaptivePause(history,1201);gaps=[];}
+     // A stressed syllable can cross the normal start threshold even in a quiet phrase.
+     const quietStart=softRun===8&&run<5;
+     onset=quietStart?softRun+dips:run;
+     soft=quietStart||(!over&&floor<.002&&onsetPeak<.025);
+     canFade=!soft&&!over&&floor<.002;
+     fading=false;fadeRun=fadeChanges=fadeLast=0;
+     on=true;voiced=quietStart?softRun:run;run=softRun=dips=changes=previous=steady=0;quiet=0;return 'start';}
     return null;
    }
-   if(rms>Math.max(.009,floor*2.2)){
+   // Retain quieter endings after a clear word without boosting loud audio.
+   if(canFade&&!fading){
+    if(!over&&voiced>=10&&rms>Math.max(.005,floor*3)&&rms<=.009){
+     if(fadeRun&&Math.abs(fadeLast-rms)>.1*Math.max(fadeLast,rms))fadeChanges++;
+     fadeLast=rms;
+     if(++fadeRun===8){
+      if(fadeChanges>=3){fading=true;voiced+=7;quiet-=7;}
+      fadeRun=fadeChanges=0;
+     }
+    }else fadeRun=fadeChanges=0;
+   }
+   // A low, steady fan becoming audible after speech must not hold the mic open.
+   // Reclassify the preceding nine frames so the user's chosen pause still applies.
+   const gentle=(soft||fading)&&!over;
+   const threshold=Math.max(gentle ? .004 : .009,floor*2.2);
+   if(gentle&&rms>threshold&&rms<=.009){
+    if(!steady||Math.abs(rms-baseline)>.06*baseline){
+     baseline=rms;steady=1;priorQuiet=quiet;
+     priorGaps=longPause==='adaptive'&&quiet>=3?gaps.slice():null;
+    }
+    else steady++;
+    if(steady===10){voiced-=9;quiet=priorQuiet+9;if(priorGaps)gaps=priorGaps;}
+   }else steady=0;
+   if(steady<10&&rms>threshold){
     if(longPause==='adaptive'&&quiet>=3){gaps.push(quiet*FRAME);if(gaps.length>12)gaps.shift();}
     voiced++;quiet=0;
    }else quiet++;
+   // Allow a variable, quiet syllable straddling the endpoint to finish
+   // the eight-frame check. Silence or a steady sound cannot extend it.
+   if(fadeRun>=3&&fadeChanges>=2)return null;
    if(quiet*FRAME>=(longPause==='adaptive'?(voiced*FRAME<=1200?short:long):longPause==="quick"?(voiced*FRAME<=1200?300:480):longPause?1000:voiced*FRAME<=1200?460:600)){on=false;run=0;return 'end';}
    return null;
   },
-  gaps:()=>gaps.slice(),voiced:()=>voiced*FRAME,tail:()=>quiet,speaking:()=>on,floor:()=>floor,
-  newVoice(){echo=0;},rest(){on=false;run=0;quiet=0;}
+  onset:()=>onset,gaps:()=>gaps.slice(),voiced:()=>voiced*FRAME,tail:()=>quiet,speaking:()=>on,floor:()=>floor,soft:()=>soft,
+  newVoice(){echo=0;resetSoft();},rest(){on=false;run=0;quiet=0;resetSoft();}
  };
 }
 
 // ---- finished sentence -> a WAV file as text ----
-function wav(frames){
+function wav(frames,soft=false){
  const n=frames.reduce((s,f)=>s+f.length,0),b=new Uint8Array(44+n*2),v=new DataView(b.buffer),w=(o,t)=>{for(let i=0;i<t.length;i++)b[o+i]=t.charCodeAt(i);};
  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
- let o=44;for(const f of frames)for(const x of f){v.setInt16(o,x,true);o+=2;}
+ let gain=1;
+ if(soft){
+  let peak=0;
+  for(const f of frames)for(const x of f)peak=Math.max(peak,Math.abs(x));
+  if(peak>=128&&peak<8192)gain=Math.min(4,8192/peak);
+ }
+ let o=44;for(const f of frames)for(const x of f){v.setInt16(o,Math.round(x*gain),true);o+=2;}
  let s='';for(let i=0;i<b.length;i+=8190)s+=btoa(String.fromCharCode.apply(null,b.subarray(i,i+8190)));   // 8190 divides by 3: the pieces join without padding
  return s;
 }
@@ -99,7 +165,7 @@ function startupExplanation(policy,enabled,localOnly){
 function playbackAdvice(samples,deviceAvailable){
  const groups={studio:[],device:[]};
  for(const sample of Array.isArray(samples)?samples:[]){
-  if(sample?.engine!=='device'&&sample?.engine!=='studio')continue;
+  if(sample?.fallback||(sample?.engine!=='device'&&sample?.engine!=='studio'))continue;
   if(Number.isFinite(sample.startup)&&sample.startup>=0)groups[sample.engine].push(sample.startup);
  }
  const median=values=>{
@@ -147,7 +213,7 @@ function routeLead(text){
  if(/\b(?:route preview|approve route|within|deadline|expires?|expired|seconds?|minutes?)\b|\d\s*(?:s|secs?|mins?)\b/i.test(other))return null;
  return 'Review '+header[2]+' '+header[3]+' at '+header[1]+' percent tolerance on screen within 30 seconds.';
 }
-function spoken(value){
+function spoken(value,retainSymbols=false){
  const t=String(value||'').slice(0,5000).replace(/```[\s\S]*?(?:```|$)/g,' The code is on the screen. ').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/https?:\/\/\S+/gi,'the link on the screen')
   .replace(/Say .preview the closest map. within/g,'Use the preview command on screen within')
   .replace(/Say .restore my chart view. to/g,'Use the command on screen to')
@@ -190,18 +256,19 @@ function spoken(value){
    if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==date)return date;
    return 'January February March April May June July August September October November December'.split(' ')[Number(m)-1]+' '+Number(d)+', '+y;
   })
-  .replace(/\b([A-Z]{3})([A-Z]{3})\b/g,(sym,a,b)=>PAIR[a]&&PAIR[b]&&a!==b?PAIR[a]+' '+PAIR[b]:sym)
-  .replace(/\b(EMA|SMA|WMA|HMA|ATR|RSI) (\d{1,3}(?:\/\d{1,3}){1,7})\b(?!\/)/gi,(_,type,periods)=>{
+  .replace(/\b([A-Z]{3})([A-Z]{3})\b/g,(sym,a,b)=>!retainSymbols&&PAIR[a]&&PAIR[b]&&a!==b?PAIR[a]+' '+PAIR[b]:sym)
+  .replace(/(?<![\w./@])(EMA|SMA|WMA|HMA|ATR|RSI) ([1-9]\d{0,2}(?:\/[1-9]\d{0,2}){1,7})(?![\w/]|\.\d)/gi,(_,type,periods)=>{
    const all=periods.split('/'),last=all.pop();
    return type+' '+all.join(', ')+' and '+last;
   })
   .replace(/(<=|>=|<|>|\u2264|\u2265)\s*(?=[+\u2212-]?\d)/g,(_,sign)=>' '+({'<':'less than','>':'greater than','<=':'at most','>=':'at least','\u2264':'at most','\u2265':'at least'})[sign]+' ')
   .replace(/([:=,;])(?=[+\u2212-]\d)/g,'$1 ')
   .replace(/\b(\d+(?:\.\d+)?)\s*(?:bps|bp)\b/gi,(_,n)=>n+(Number(n)===1?' basis point':' basis points'))
+  .replace(/^.*$/,line=>root.AureumCompanionAvatar?.spokenFrames?.(line)??line)
   .replace(/\b(\d+[mhdw])\/(?=\d+[mhdw]\b)/g,'$1 and ')
   .replace(/\b(\d+)([HdwDW])\b/g,(_,n,u)=>n+' '+({h:'hour',d:'day',w:'week'})[u.toLowerCase()]+(n==='1'?'':'s'))
-  .replace(/\bXAU\/?USD\b/gi,'gold').replace(/\bXAG\/?USD\b/gi,'silver').replace(/\b([A-Z]{3})\/([A-Z]{3})\b/g,(m,a,b)=>PAIR[a]&&PAIR[b]?PAIR[a]+' '+PAIR[b]:m)
-  .replace(/\bDXY\b/g,'the dollar index').replace(/\bNAS100\b|\bNQ\b/g,'Nasdaq').replace(/\bSPX500\b/g,'S and P 500').replace(/\bVWAP\b/g,'vee wap').replace(/\bATR\b/g,'average range')
+  .replace(/\bXAU\/?USD\b/gi,retainSymbols?'XAUUSD':'gold').replace(/\bXAG\/?USD\b/gi,retainSymbols?'XAGUSD':'silver').replace(/\b([A-Z]{3})\/([A-Z]{3})\b/g,(m,a,b)=>PAIR[a]&&PAIR[b]?(retainSymbols?a+b:PAIR[a]+' '+PAIR[b]):m)
+  .replace(/\b(DXY|NAS100|NQ|SPX500|VWAP|ATR)\b/g,s=>retainSymbols?s:({DXY:'the dollar index',NAS100:root.AureumCompanionAvatar?.pronounceMarkets?'Nasdaq 100':'Nasdaq',NQ:root.AureumCompanionAvatar?.pronounceMarkets?'N Q':'Nasdaq',SPX500:'S and P 500',VWAP:'vee wap',ATR:root.AureumCompanionAvatar?.pronounceStudies?'average true range':'average range'})[s])
   .replace(/\b([01]?\d|2[0-3]):([0-5]\d) UTC\b/g,(_,h,m)=>{
    const hour=Number(h);
    if(m==='00'&&(hour===0||hour===12))return (hour?'noon':'midnight')+' UTC';
@@ -253,7 +320,25 @@ function interruptionLead(text){
  if(parts.length||skip!==(canSkip?'You can retry this chart or skip the affected routines.':'You can retry this chart.'))return null;
  return 'Verified '+count[1]+' of '+count[2]+(count[2]==='1'?' chart':' charts')+', with '+(canSkip?'retry or skip':'retry')+' available.';
 }
+// Compare only complete, single-chart readbacks. Keep the actual transcript intact.
+function chartReadback(value){
+ if(typeof value!=='string'||value.length>120)return null;
+ const line=value.trim().toLowerCase().replace(/[.!?]$/,'').replace(/\s+/g,' ');
+ const match=/^show (?:the )?(gold|silver|oil|bitcoin|xa[ug]\/?usd|eur\/?usd|gbp\/?usd|euro dollar|pound dollar|nas100|nasdaq(?: 100| one hundred)?)(?: on)? (?:the )?(.+?)(?: chart)?$/.exec(line);
+ if(!match)return null;
+ const symbol=match[1].replace('/','');
+ const market=({xauusd:'gold',xagusd:'silver','euro dollar':'eurusd','pound dollar':'gbpusd',
+  nasdaq:'nas100','nasdaq 100':'nas100','nasdaq one hundred':'nas100'})[symbol]||symbol;
+ const frame=match[2].replace(/^(one|four|five|fifteen|thirty)(?=[ -])/,n=>({one:1,four:4,five:5,fifteen:15,thirty:30})[n])
+  .replace(/[ -](minute|hour)s?$/,(_,unit)=>unit[0]).replace(/^([mh])(\d+)$/,'$2$1');
+ return /^(?:1m|5m|15m|30m|1h|4h)$/.test(frame)?market+' '+frame:null;
+}
 function echo(heard,said){
+ const target=chartReadback(heard);
+ if(target&&typeof said==='string'){
+  const prior=said.slice(-900).split(/[.!?]\s+/).map(chartReadback).filter(Boolean);
+  if(prior.length)return prior.includes(target);
+ }
  const h=words(heard),o=words(said);if(h.length<3)return false;const s=new Set(o),two=new Set(o.map((w,i)=>w+' '+o[i+1]));
  return h.filter(w=>s.has(w)).length/h.length>=.75&&h.slice(1).filter((w,i)=>two.has(h[i]+' '+w)).length/(h.length-1)>=.5;   // and in his order: a long answer holds most small words
 }
@@ -278,6 +363,11 @@ function topicAlternatives(lines,topic){
  const key=words(topic).join(' ');
  if(!Object.hasOwn(candidates,key))return [];
  return candidates[key].filter(term=>matchingSentences(lines,term).length>0).slice(0,3);
+}
+function spelledTopic(text){
+ if(typeof text!=='string')return null;
+ const match=/^(?:i[ \t]+spell[ \t]+it|it['’]s[ \t]+spelled|spelled)[ \t]+([a-z](?:(?:[ \t]+|[ \t]*-[ \t]*)[a-z]){1,19})$/i.exec(text.trim());
+ return match?match[1].replace(/[ \t-]/g,'').toUpperCase():null;
 }
 function matchingSentences(lines,topic){
  if(!Array.isArray(lines)||typeof topic!=='string')return [];
@@ -309,6 +399,46 @@ function topicChoice(text,options){
  const labels=options.map(normalize),index=labels.indexOf(q);
  return index>=0&&index===labels.lastIndexOf(q)?index:null;
 }
+const numerals='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const tens='x x twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+function wholeWords(text){
+ const pair=words=>{
+  if(words.length===1&&numerals.includes(words[0]))return numerals.indexOf(words[0]);
+  const t=tens.indexOf(words[0]),n=words.length===1?0:numerals.indexOf(words[1]);
+  return t>=2&&words.length<=2&&n>=0&&n<=9&&(words.length===1||n>0)?10*t+n:null;
+ };
+ const group=words=>{
+  if(words[1]!=='hundred')return pair(words);
+  const h=numerals.indexOf(words[0]);
+  if(h<1||h>9)return null;
+  if(words.length===2)return h*100;
+  const rest=pair(words.slice(words[2]==='and'?3:2));
+  return rest?h*100+rest:null;
+ };
+ const words=text.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-(?=[a-z])/g,'$1 ').split(' ');
+ const i=words.indexOf('thousand');
+ if(i<0)return group(words);
+ const high=group(words.slice(0,i));
+ if(!high)return null;
+ if(i===words.length-1)return high*1000;
+ const low=group(words.slice(words[i+1]==='and'?i+2:i+1));
+ return low?high*1000+low:null;
+}
+// Reuse the strict chart number grammar only for read-only period lookups.
+function studyLookup(raw,inherit=''){
+ const term=raw.toLowerCase().trim().replace(/\s+/g,' ');
+ const found=/^([eswh]\s*m\s*a|a\s*t\s*r|r\s*s\s*i) (.+)$/.exec(term);
+ if(!found&&!inherit)return null;
+ const name=found?found[1].replace(/ /g,'').toUpperCase():inherit;
+ const period=found?found[2]:term;
+ const n=/^[1-9]\d{0,2}$/.test(period)?Number(period):wholeWords(period);
+ return n>0&&n<=999?{name,topic:name+' '+n}:null;
+}
+function periodFragment(text){
+ return text.length<=60&&text.toLowerCase().split(/[\s-]+/).every(word=>
+  /^\d+(?:\.\d+)?$/.test(word)||numerals.includes(word)||tens.indexOf(word)>=2||
+  ['and','hundred','thousand','point','minus','zero','oh'].includes(word));
+}
 function spokenTopic(text){
  if(typeof text!=='string'||text.length>160)return null;
  const q=text.trim().replace(/\s+/g,' ').replace(/[.!?]$/,'')
@@ -320,18 +450,45 @@ function spokenTopic(text){
  const topic=match[1].replace(/^the(?: |$)/i,'');
  if(topic.length>60||topic.split(' ').length>8||!/^[a-z0-9]+(?:[ /.-][a-z0-9]+)*$/i.test(topic))return null;
  if(/^(?:support and resistance|stop[- ]loss|open price|close price)$/i.test(topic))return topic;
+ if(studyLookup(topic))return topic;
  if(/\b(?:and|or|then|also|but|now|please|approve|apply|cancel|undo|open|close|show|draw|mark|add|remove|delete|switch|set|save|forget|buy|sell|execute|run|send|start|stop|repeat|preview|change|place|do|go)\b/i.test(topic))return null;
  return topic;
 }
+function correctedTopic(text){
+ if(typeof text!=='string'||text.length>100)return null;
+ const q=text.trim().replace(/\s+/g,' ');
+ const match=/^(?:(?:no|nope|sorry|actually|um+|uh+),? ){0,3}i (?:meant|mean) (.+)$/i.exec(q);
+ if(!match)return null;
+ const topic=spokenTopic('what did you say about '+match[1]);
+ if(!topic||!/[a-z]/i.test(topic)||/\b(?:not|no|never|neither|nor|without|instead|except|dont|cannot)\b/i.test(topic))return null;
+ if(/\b(?:password|passcode|pin|secret|token|credentials|login|transfer|withdraw|deposit|payment|pay|trade|order|confirm|authorize|share|reset|clear|enable|disable|remember)\b/i.test(topic))return null;
+ const numberWord=/^(?:\d+|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|point)$/i;
+ if(topic.split(/[ ./-]/).every(word=>numberWord.test(word)))return null;
+ return topic;
+}
+const studyNames=Object.freeze({
+ EMA:'exponential moving average',SMA:'simple moving average',WMA:'weighted moving average',
+ HMA:'Hull moving average',RSI:'relative strength index',ATR:'average true range',
+ VWAP:'volume weighted average price',MACD:'moving average convergence divergence',
+ ADX:'average directional index',OBV:'on balance volume'
+});
 function command(text){
  const startup=startupIntent(text);
  if(startup)return startup;
  const t=words(text).join(' ').replace(/^(?:ok|okay|alright|thanks|thank you|please|saturn|hyperion|atassa) (?=.)/,'').replace(/ (?:please|saturn|hyperion|atassa|now|thanks)$/,'');
  if(/^(?:good ?bye|bye|bye bye|end (?:the )?(?:call|conversation|talk)|hang up|stop listening|that s all|that is all|talk (?:to you )?later|tchau|adeus|ate logo)$/.test(t))return 'end';
  if(/^(?:stop|shut up|be quiet|quiet|enough|wait|hold on|cancel|never ?mind|para|chega|espera)$/.test(t))return 'hush';
+ if(/^did (?:you|ya) say .+ or .+/.test(t))return 'checkAlternatives';
  const topic=spokenTopic(text);
  if(topic)return 'topic:'+topic;
  if(t==='next mention'||t==='previous mention')return t;
+ if(/^(?:continue where you left off|back to your answer|resume your (?:answer|explanation))$/.test(t))return 'resumeExplanation';
+ if(/^(?:pause (?:your|the) (?:answer|explanation|reply)|pause here)$/.test(t))return 'pauseExplanation';
+ if(/^what does (?:that|it|that indicator|that abbreviation) stand for$/.test(t))return 'studyName';
+ const nearby=/^(?:what (?:did you say|came)|(?:could you |can you )?(?:read|repeat) the sentence) (?:just |right )?(before|after) that$/.exec(t);
+ if(nearby)return nearby[1]==='before'?'beforeMention':'afterMention';
+ const voiceName=/^(?:use|switch to|try) (george|michael|heart)(?: s)? voice$/.exec(t);
+ if(voiceName)return 'pack:'+voiceName[1];
  if(t==='remember my talk settings')return 'saveTalk';
  if(t==='forget my talk settings')return 'forgetTalk';
  if(t==='check saved talk settings')return 'inspectTalk';
@@ -342,6 +499,8 @@ function command(text){
  if(t==='check playback speed')return 'playerTiming';
  if(t==='which voice is faster')return 'playerAdvice';
  if(t==='check talk speed')return 'talkTiming';
+ if(t==='check setup speed')return 'setupTiming';
+ if(t==='check preview speed')return 'previewTiming';
  if(t==='reset talk timing')return 'resetTiming';
  if(t==='use quick pauses')return 'quickPause';
  if(t==='speed up talk')return 'fastTalk';
@@ -439,8 +598,8 @@ function startupPolicy(samples,available){
  const times={studio:[],device:[]};
  if(Array.isArray(samples)){
   for(let i=samples.length-1;i>=0&&times.studio.length+times.device.length<12;i--){
-   const {engine,startup}=samples[i]||{};
-   if((engine==='studio'||engine==='device')&&Number.isFinite(startup)&&startup>=0&&startup<=60000)
+   const {engine,startup,fallback}=samples[i]||{};
+   if(!fallback&&(engine==='studio'||engine==='device')&&Number.isFinite(startup)&&startup>=0&&startup<=60000)
     times[engine].push(startup);
   }
  }
@@ -459,7 +618,7 @@ function startupPolicy(samples,available){
 }
 function playbackSample(timing,engine,now){
  const {readyAt,ready}=timing||{};
- if((engine!=='device'&&engine!=='studio')||![readyAt,ready,now].every(Number.isFinite)||
+ if(!['device','studio','neural'].includes(engine)||![readyAt,ready,now].every(Number.isFinite)||
   readyAt<0||ready<0||now<readyAt)return null;
  const startup=now-readyAt;
  return ready+startup>60000?null:{engine,ready,startup};
@@ -479,11 +638,11 @@ function localVoices(host){
  try{return host.speechSynthesis.getVoices().filter(v=>v.localService===true&&/^en(?:-|_|$)/i.test(v.lang));}catch{return [];}
 }
 function localEnglish(host){return localVoices(host)[0];}
-function deviceOutput(host,alive){
- let active=null,timer,waiting,generation=0,preferred=null;
+function deviceOutput(host,alive,nextSentence){
+ let active=null,timer,startTimer,waiting,generation=0,preferred=null;
  let synth;try{synth=host.speechSynthesis;}catch{}
  function clear(){
-  clearTimeout(timer);
+  clearTimeout(timer);clearTimeout(startTimer);
   if(waiting)synth?.removeEventListener?.('voiceschanged',waiting);
   waiting=null;
  }
@@ -493,12 +652,14 @@ function deviceOutput(host,alive){
   active=null;
   try{synth.cancel();}catch{}
  }
- function reset(){quiet();preferred=null;}
- function say(primary,text,rate,done,startedPlaying){
+ let slowVoice=null,slowStarts=0;
+ function resetStartup(){slowVoice=null;slowStarts=0;}
+ function reset(){quiet();preferred=null;resetStartup();}
+ function say(primary,text,rate,done,startedPlaying,adaptive=false,onSwitch){
   quiet();
   const mine=generation,current=()=>mine===generation&&alive();
   const complete=ok=>{if(!current())return;generation++;clear();active=null;done(ok);};
-  let attempted=false;
+  let attempted=false,timedOut=false;
   function retry(){
    if(attempted||!current())return false;
    attempted=true;
@@ -540,7 +701,14 @@ function deviceOutput(host,alive){
     };
     u.onstart=event=>{
      if(!valid()||started)return;
-     if(event!==false)startedPlaying?.();
+     if(neural&&adaptive){
+      onSwitch?.();
+      if(timedOut&&event!==false){
+       slowVoice=selected;
+       slowStarts=Math.min(2,slowStarts+1);
+      }
+     }
+     if(event!==false)startedPlaying?.('device',neural);
      started=true;clearTimeout(timer);
      timer=setTimeout(()=>{if(valid()){active=null;try{synth.cancel();}catch{}complete(false);}},4000+text.length*110);
     };
@@ -556,22 +724,37 @@ function deviceOutput(host,alive){
     synth.speak(u);return true;
    }catch{active=null;clear();return list.length>1&&play(list.slice(1,3));}
   }
-  const known=preferred&&localVoices(host).find(v=>v.voiceURI===preferred);
+  const selected=primary?.natural?.state?.().selected,neural=!!selected;
+  if(!adaptive||neural&&slowVoice!==selected)resetStartup();
+  const known=!neural&&preferred&&localVoices(host).find(v=>v.voiceURI===preferred);
   if(known)return play([known,...localVoices(host).filter(v=>v.voiceURI!==preferred).slice(0,2)]);
-  let expired=false;
+  let expired=false,scheduled=false;
   try{
    if(primary?.aloud(text,ok=>{
     if(expired||!current()||attempted)return;
-    clearTimeout(timer);
-    if(ok===false&&retry())return;
+    clearTimeout(timer);clearTimeout(startTimer);
+    if(ok===false&&!scheduled&&retry())return;
     complete(ok);
-   })){
+   },()=>{
+    if(!neural||expired||scheduled||!current()||attempted)return;
+    scheduled=true;resetStartup();clearTimeout(startTimer);startedPlaying?.('neural');
+   },neural?nextSentence?.():undefined)){
+    if(neural&&adaptive&&!scheduled&&current()&&!attempted){
+     startTimer=setTimeout(()=>{
+      if(!current()||scheduled||attempted||!localEnglish(host))return;
+      expired=true;clearTimeout(timer);
+      try{primary.quiet();}catch{complete(false);return;}
+      if(!current())return;
+      timedOut=true;
+      if(!retry())complete(false);
+     },slowStarts>=2?450:2000);
+    }
     if(current()&&!attempted)timer=setTimeout(()=>{
      if(!current()||attempted)return;
      expired=true;
      try{primary.quiet?.();}catch{}
      complete(false);
-    },5000+Math.ceil(text.length*120/Math.max(.5,Number(rate)||1)));
+    },neural?125000:5000+Math.ceil(text.length*120/Math.max(.5,Number(rate)||1)));
     return true;
    }
   }catch{}
@@ -584,7 +767,7 @@ function deviceOutput(host,alive){
   preferred=choices[(Math.max(0,i)+1)%choices.length].voiceURI;
   return true;
  }
- return {say,quiet,reset,cycle,choice:()=>preferred,select:id=>{preferred=id||null;}};
+ return {say,quiet,reset,resetStartup,cycle,choice:()=>preferred,select:id=>{preferred=id||null;}};
 
 }
 function routeSpeech(text,status){
@@ -592,7 +775,7 @@ function routeSpeech(text,status){
  if(status!==true)return null;
  return routeLead(text)||completionLead(text);
 }
-const pure={topicAlternatives,topicChoice,matchingSentences,spokenTopic,startupPolicy,startupIntent,startupExplanation,routeSpeech,routeLead,completionLead,interruptionLead,speechFrames,deviceOutput,studio,hearer,wav,spoken,breath,echo,command,nod,open};
+const pure={correctedTopic,spelledTopic,topicAlternatives,topicChoice,matchingSentences,spokenTopic,startupPolicy,startupIntent,startupExplanation,routeSpeech,routeLead,completionLead,interruptionLead,speechFrames,deviceOutput,studio,hearer,wav,spoken,breath,echo,command,nod,open};
 if(typeof module==='object'&&module.exports){module.exports=pure;return;}
 
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
@@ -604,31 +787,6 @@ const HELLO=['I’m here. What’s on your mind?','Hey. I’m listening.','Go ah
 function mount(H){
  // Only normalized chart instructions are retained, never a transcript.
  let voiceSetup=null;
- const numerals='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
- const tens='x x twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
- function wholeWords(text){
-  const pair=words=>{
-   if(words.length===1&&numerals.includes(words[0]))return numerals.indexOf(words[0]);
-   const t=tens.indexOf(words[0]),n=words.length===1?0:numerals.indexOf(words[1]);
-   return t>=2&&words.length<=2&&n>=0&&n<=9&&(words.length===1||n>0)?10*t+n:null;
-  };
-  const group=words=>{
-   if(words[1]!=='hundred')return pair(words);
-   const h=numerals.indexOf(words[0]);
-   if(h<1||h>9)return null;
-   if(words.length===2)return h*100;
-   const rest=pair(words.slice(words[2]==='and'?3:2));
-   return rest?h*100+rest:null;
-  };
-  const words=text.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-(?=[a-z])/g,'$1 ').split(' ');
-  const i=words.indexOf('thousand');
-  if(i<0)return group(words);
-  const high=group(words.slice(0,i));
-  if(!high)return null;
-  if(i===words.length-1)return high*1000;
-  const low=group(words.slice(words[i+1]==='and'?i+2:i+1));
-  return low?high*1000+low:null;
- }
  function priceWords(text){
   const digits=s=>s.split(' ').map(x=>numerals.indexOf(x)).map(n=>n>=0&&n<=9?n:'?').join('');
   const [integer,fraction,...extra]=text.split(' point ');
@@ -657,12 +815,51 @@ function mount(H){
   const chart=plan?.[0];
   return plan?.length===1&&chart.do==='chart'&&chart.market&&chart.frame?chart:null;
  }
- function currentChart(){
+ // X Charts omits ready on success. Its read-only study requires loaded
+ // bars for this cell's market and frame. Never use the report as speech.
+ function voiceChartState(){
+  const state=H.chartState?.();
+  if(state?.ready===true)return state;
+  if(state?.page!=='X Charts'||state.ready!==undefined||!H.alive()||!H.onChart?.())return null;
+  const {market,frame,layout,activeChart}=state;
+  if(!market||!frame||!Number.isInteger(layout)||layout<1||layout>4||
+     !Number.isInteger(activeChart)||activeChart<1||activeChart>layout)return null;
+  const adapter=root.AureumPageCompanion;
+  if(adapter?.study?.()?.key!=='chart')return null;
+  const after=H.chartState?.();
+  if(!H.alive()||!H.onChart?.()||adapter!==root.AureumPageCompanion||
+     after?.page!=='X Charts'||after.ready!==undefined||after.market!==market||
+     after.frame!==frame||after.layout!==layout||after.activeChart!==activeChart)return null;
+  return {ready:true,market,frame,layout,activeChart,indicators:after.indicators,legendPanel:activeChart};
+ }
+ // Only inspect built-in labels when asked. Hidden rows still occupy slots.
+ function visibleLegend(panel,types){
+  const cell=root.document.querySelector('#cp-grid:not([data-nolg]) > .cp-cell[data-i="'+(panel-1)+'"]');
+  if(!cell||!cell.getClientRects().length)return null;
+  const rows=cell.querySelectorAll('.cp-il > div[data-ind], .cp-ol > div[data-ind]');
+  if(rows.length!==types.length)return null;
+  const seen=new Set(),labels=[];
+  for(const row of rows){
+   const index=row.dataset.ind;
+   if(!/^(?:[0-9]|10)$/.test(index)||+index>=types.length||seen.has(index))return null;
+   seen.add(index);
+   if(row.classList.contains('off'))continue;
+   const type=types[index];
+   if(!/^(ema|sma|wma|hma|rsi|atr)$/.test(type))return null;
+   const label=row.querySelector(':scope > span');
+   if(!label?.getClientRects().length)return null;
+   const match=/^(EMA|SMA|WMA|HMA|RSI|ATR) ([1-9]\d{0,2})$/.exec(label.textContent);
+   if(!match||match[1].toLowerCase()!==type)return null;
+   labels.push(type+' '+match[2]);
+  }
+  return labels;
+ }
+ function currentChart(inspect=false){
   try{
-   const state=H.chartState?.();
-   if(!state||state.ready!==true)return null;
+   const state=voiceChartState();
+   if(!state)return null;
    const key=root.AureumPetTasks.handoffMarket(state);
-   const market=({xau:'gold',xag:'silver',wtico:'oil',eurusd:'eurusd',gbpusd:'gbpusd'})[key];
+   const market=({xau:'gold',xag:'silver',wtico:'oil',eurusd:'eurusd',gbpusd:'gbpusd',nas100:'nas100'})[key];
    if(typeof market!=='string')return null;
    const frames=['1m','5m','15m','30m','1h','4h'];
    const matches=tf=>root.AureumPetTasks.handoffTarget({market:key,frame:tf},state)?.matches;
@@ -670,14 +867,17 @@ function mount(H){
    const frame=frames.includes(hint)?(matches(hint)?hint:null):frames.find(matches);
    if(!frame)return null;
    const raw=state.indicators;
-   const all=Array.isArray(raw)&&raw.length<12?Array.from(raw):null;
+   const slots=Array.isArray(raw)&&raw.length<12?Array.from(raw):null;
+   const all=inspect&&state.legendPanel&&slots?.length?visibleLegend(state.legendPanel,slots):slots;
    const studies=Array.isArray(all)&&all.length<12&&all.every(x=>typeof x==='string'&&/^(?:ema|sma|wma|hma|rsi|atr) [1-9]\d{0,2}$/i.test(x))?
     [...new Set(all.map(x=>'add '+x.toLowerCase()))]:null;
-   return {base:'show '+market+' '+frame,studies,occupied:all?.length,layout:studies?all.map(x=>x.toLowerCase()).sort().join('|'):null};
+   const panel=JSON.stringify([state.layout??null,state.activeChart??null]);
+   return {base:'show '+market+' '+frame,panel,hasPanel:state.activeChart!=null,studies,occupied:slots?.length,layout:studies?all.map(x=>x.toLowerCase()).sort().join('|'):null};
   }catch{return null;}
  }
  let coaching=null,studyGoal=null,parked=null,clarification=null,pausedPlan=null;
- let preferences=[],repairVotes=[];
+ let preferences=[],repairVotes=[],chartPriorities=[];
+ const priorityLabels={free:'more free slots',count:'more unchanged durations',drift:'less total time change'};
  const preference=()=>{
   const fixed=preferences.filter(x=>x.value==='charts').length,periods=preferences.length-fixed;
   return {fixed,periods,lean:Math.abs(fixed-periods)>=2?(fixed>periods?'charts':'periods'):null};
@@ -2452,6 +2652,24 @@ function mount(H){
       s.do==='level'&&Number.isFinite(s.price)?draftStep('mark level '+s.price.toFixed(8)):
       s.do==='mark'?'mark previous '+s.what+' high and low':null;
      if(exact!==part)return invalid();
+    }
+    const studies=steps.slice(1).filter(s=>s.do==='ind').map(s=>s.list[0]);
+    const context=studies.length&&H.chartState?.();
+    if(context?.page==='X Charts'){
+     const oversized=studies.filter(s=>s.n>500).map(s=>s.t+' '+s.n);
+     if(oversized.length)return notice('X Charts supports periods up to 500. Change '+oversized.join(', ')+' before previewing. Draft retained.');
+     // Hidden studies occupy slots. Type codes alone can prove a shortage,
+     // but cannot establish that the requested periods already match.
+     if(Array.isArray(context.indicators)){
+      const types=context.indicators.map(x=>x.toLowerCase().split(' ')[0]);
+      let required=types.length;
+      for(const {t} of studies){
+       const i=types.indexOf(t);
+       if(i<0)required++;
+       else types.splice(i,1);
+      }
+      if(required>8)return notice('X Charts allows eight indicators including hidden ones. This setup needs at least '+required+'. Draft retained. Nothing removed.');
+     }
     }
     return {preview};
    }catch{return invalid();}
@@ -6984,13 +7202,2614 @@ function mount(H){
   }
   return message('Check the sample number or comparison request.');
  }
- function compose(text){
-  const q=text.toLowerCase().trim().replace(/[.!?]$/,'').replace(/\s+/g,' ');
+ let pendingStudy=null,pendingEdit=null,pendingGoal=null;
+ function spokenInterval(text){
+  const raw=text.replace(/^(?:on |the )+/,'').replace(/ chart$/,'').replace(/-/g,' ');
+  if(Object.hasOwn(sampleUnits,raw))return raw;
+  const code=/^(m|em|h|aitch) ?(one|five|fifteen|thirty|four|1|4|5|15|30)$/.exec(raw);
+  if(code){
+   const key=(Number(code[2])||wholeWords(code[2]))+(/m$/.test(code[1])?'m':'h');
+   return Object.hasOwn(sampleUnits,key)?key:null;
+  }
+  const m=/^(one|five|fifteen|thirty|four|1|4|5|15|30) (minutes?|hours?)$/.exec(raw);
+  if(!m)return null;
+  const frame=(Number(m[1])||wholeWords(m[1]))+m[2][0];
+  return Object.hasOwn(sampleUnits,frame)?frame:null;
+ }
+ function intervalPair(text){
+  const pair=text?.split(' or ');
+  if(pair?.length!==2)return null;
+  const unit=/ (minutes?|hours?)$/.exec(pair[1])?.[0];
+  const first=spokenInterval(pair[0])||(unit&&spokenInterval(pair[0]+unit));
+  const second=spokenInterval(pair[1]);
+  return first&&second&&first!==second?[first,second]:null;
+ }
+ function intervalAnswer(pair,q){
+  const pick=/^(?:use )?(?:the )?(first|second|faster|slower)(?: one)?$/.exec(q)?.[1];
+  if(pick==='first'||pick==='second')return pair[pick==='first'?0:1];
+  if(pick)return pair[(sampleUnits[pair[0]]<sampleUnits[pair[1]])===(pick==='faster')?0:1];
+  const frame=spokenInterval(q.replace(/^use /,''));
+  return pair.includes(frame)?frame:null;
+ }
+ function clarifyInterval(offer,answer){
+  const prior=offer.partialFrame;
+  delete offer.partialFrame;
+  const number=/^(one|four|five|fifteen|thirty|1|4|5|15|30)$/.exec(answer)?.[1];
+  const unit=/^(minute|hour)s?$/.exec(answer)?.[1];
+  const combined=number&&prior?.unit?number+' '+prior.unit:unit&&prior?.number?prior.number+' '+unit:null;
+  if(combined&&spokenInterval(combined))return combined;
+  if(combined){
+   offer.partialFrame={prompt:'That combination isn’t available. Please say the full interval.'};
+  }else if(number||unit){
+   const prompt=number?'I heard '+number+'. Which chart interval, minutes or hours?':'How many '+unit+'s for '+offer.market+'?';
+   offer.partialFrame={number,unit,prompt};
+  }else if(/^(?:fifty(?: minutes?)?|50(?:m| minutes?)?|m ?50)$/.test(answer)){
+   offer.partialFrame={prompt:'I heard fifty. Did you mean fifteen minutes? Please say the full interval.'};
+  }else if(/^(?:(?:m|h) ?\d{1,3}|\d{1,3}[mh]|(?:[a-z]{1,12}|\d{1,3}) (?:minutes?|hours?))$/.test(answer)&&!spokenInterval(answer)){
+   offer.partialFrame={prompt:'I couldn’t match that interval. Try 1, 5, 15 or 30 minutes, or 1 or 4 hours.'};
+  }
+  return answer;
+ }
+ // A false start may replace one period, never an instruction or a list.
+ function repairedPeriod(text,name){
+  const pair=/^(.{1,60}?),? (?:(?:no|sorry|actually),? ){0,2}i (?:mean|meant),? (.{1,60})$/.exec(text)||
+   /^(.{1,60}?),? (?:sorry|actually),? (.{1,60})$/.exec(text);
+  if(!pair)return null;
+  const values=pair.slice(1).map(fragment=>draftPeriod(fragment,name));
+  if(values.some(v=>!v||v.name!==name||Number(v.topic.split(' ')[1])>500))return null;
+  return values[1].topic.split(' ')[1];
+ }
+ // Validate every named answer against the same unfinished setup. On a
+ // timeout, exclude the withdrawn last number before composing the reply.
+ function namedRepairs(text,draft,abandoned=false){
+  if(text.length>280||!draft||draft.slots.length<2||draft.defining||draft.periodFit||
+     draft.alternatives||draft.comparison||draft.goalChoice)return null;
+  const entries=text.split(/(?:, (?:and )?| and )(?=(?:[eswh]\s*m\s*a|a\s*t\s*r|r\s*s\s*i) )/);
+  if(entries.length<2||entries.length>draft.slots.length)return null;
+  const answers=new Map();
+  for(const [i,entry] of entries.entries()){
+   const named=/^([eswh]\s*m\s*a|a\s*t\s*r|r\s*s\s*i) (.+)$/.exec(entry);
+   if(!named)return null;
+   const name=named[1].replace(/ /g,'').toUpperCase();
+   if(answers.has(name)||draft.slots.filter(slot=>slot.name===name).length!==1)return null;
+   const raw=named[2];
+   if(abandoned&&i===entries.length-1){
+    const start=/^(.{1,60}?),? (?:(?:no|sorry|actually),? ){0,2}i (?:mean|meant)$/.exec(raw);
+    if(!start||draftPeriod(start[1],name)?.name!==name)return null;
+    break;
+   }
+   const value=draftPeriod(repairedPeriod(raw,name)||raw,name);
+   if(value?.name!==name||Number(value.topic.split(' ')[1])>500)return null;
+   answers.set(name,value.topic.toLowerCase());
+  }
+  return [...answers.values()].join(', ');
+ }
+ function studyPeriods(rest,name){
+  if(!rest)return [''];
+  const suffixes=[];
+  for(const part of rest.split(/, (?:and )?|(?<!hundred) and /)){
+   const period=(part.startsWith('digits ')||periodFragment(part))&&draftPeriod(part,name);
+   if(!period||Number(period.topic.split(' ')[1])>500)return null;
+   const suffix=' '+period.topic.split(' ')[1];
+   if(suffixes.includes(suffix)||suffixes.length>=7)return null;
+   suffixes.push(suffix);
+  }
+  return suffixes;
+ }
+ // Only built-in, single-candidate recognition errors can be confirmed for this call.
+ const studySounds=new Map();
+ // Speech recognition can mix initials and written-out letter sounds in one name.
+ // Keep each heard spelling separate so one confirmation cannot teach unrelated forms.
+ const uncertainStudies={'emma':['EMA'],'moving average':['EMA','SMA','WMA','HMA']};
+ const letterSounds={E:['e','ee'],S:['s','ess'],W:['w','double u'],H:['h','aitch'],M:['m','em'],
+  A:['a','ay'],T:['t','tee'],R:['r','are'],I:['i','eye']};
+ for(const name of ['EMA','SMA','WMA','HMA','ATR','RSI']){
+  const forms=[...name].reduce((prefixes,c)=>prefixes.flatMap(prefix=>letterSounds[c].map(x=>(prefix+' '+x).trim())),['']);
+  for(const form of forms.slice(1))uncertainStudies[form]=[name];
+ }
+ const namedSetupMarket=/^(gold|silver|bitcoin|oil|eurusd|gbpusd|nas100|nasdaq 100|nasdaq one hundred)(?: (.+))?$/;
+ function spokenMarket(text){
+  if(typeof text!=='string')return null;
+  const normalized=text.replace(/^(euro dollar|pound dollar|eur\/usd|gbp\/usd|e u r u s d|g b p u s d)(?= |$)/,
+   name=>name.startsWith('e')?'eurusd':'gbpusd');
+  return namedSetupMarket.exec(normalized);
+ }
+ function askSetupMarket(q,started=Date.now()){
+  if(q.length>340||pendingGoal||pendingEdit||pendingStudy||voiceSetup)return null;
+  const match=/^(?:(?:saturn|please),? )?(?:(?:can|could|would) you (?:please )?)?set up (?:the )?(.+?) with (.+)$/.exec(q);
+  if(!match)return null;
+  const first=spokenMarket(match[1]),second=first?.[2]?.startsWith('or ')?spokenMarket(first[2].slice(3)):null;
+  if(!second&&!spokenInterval(match[1])&&!intervalPair(match[1]))return null;
+  const key=name=>name.startsWith('nasdaq ')?'nas100':name;
+  const options=second?[key(first[1]),key(second[1])]:[];
+  if(second&&options[0]===options[1])return null;
+  const interval=second?second[2]:match[1];
+  const tail=(interval?' '+interval:'')+' with '+match[2];
+  // Validate the entire study list without starting a draft or choosing a default market.
+  const goal=parseSpokenSetup('set up '+(options[0]||'gold')+tail,started)?.goal;
+  if(!goal)return null;
+  const prompt=second?'Which market did you mean, '+options.join(' or ')+'?':'Which market should I use for the '+interval+' chart?';
+  const origin=speechPanel();
+  const chart=origin&&origin===speechOrigin?currentChart():null;
+  pendingGoal={marketOptions:options,interval,body:match[2],at:started,questions:[],prompt,
+   sourceGoal:goal.saved,extras:goal.steps,unresolved:goal.questions.length||goal.steps.some(s=>!s||missingStudy(s)),
+   chartRef:chart?.hasPanel?{base:chart.base,panel:chart.panel,origin}:null};
+  return {message:prompt};
+ }
+ function setupStem(text){
+  const stem=/^(?:(?:saturn|please),? )?(?:(?:can|could|would) you (?:please )?)?set up (?:the )?(.+?)(?: with)?$/.exec(text.toLowerCase().trim().replace(/[,.!?…]+$/,''));
+  if(!stem||stem[1].length>90)return null;
+  const market=spokenMarket(stem[1]);
+  if(!market&&!/^(?:this|current) chart$/.test(stem[1]))return null;
+  if(market?.[2]&&!spokenInterval(market[2])&&!intervalPair(market[2]))return null;
+  return 'set up '+stem[1]+' with';
+ }
+ function continueSetup(stem,text){
+  const target=spokenMarket(setupLead.exec(stem)?.[1]);
+  const reply=text.toLowerCase().trim().replace(/[,.!?…]+$/,'');
+  if(target){
+   const fragment=/^(?:(actually|i meant|make it),? )?(.+?)(?: with(?: (.+))?)?$/.exec(reply);
+   const interval=fragment?.[2];
+   const market=fragment?.[1]&&spokenMarket(interval);
+   if(market){
+    const frame=market[2]||target[2];
+    if(!frame||spokenInterval(frame)||intervalPair(frame))
+     return 'set up '+market[1]+(frame?' '+frame:'')+' with'+(fragment[3]?' '+fragment[3]:'');
+   }
+   if(interval&&(!target[2]||fragment[1])&&(spokenInterval(interval)||intervalPair(interval))){
+    return 'set up '+target[1]+' '+interval+' with'+(fragment[3]?' '+fragment[3]:'');
+   }
+  }
+  return stem+' '+text.replace(/^with /i,'');
+ }
+ function parseSpokenSetup(q,started=Date.now(),allowRepair=false){
+  const request=/^(?:(?:saturn|please),? )?(?:(?:can|could|would) you (?:please )?)?set up (.+?) with (.+)$/.exec(q);
+  if(!request)return null;
+  const invalid={message:'I couldn’t verify the whole setup. Give one chart and up to seven studies or price levels. Nothing changed.'};
+  if(q.length>340||!H.alive()||!H.onChart?.()||H.busy())return invalid;
+  if(voiceSetup||pendingStudy||pendingEdit||pendingGoal)return {message:'Finish or discard the current setup first. Nothing changed.'};
+  const target=request[1].replace(/^the /,'');
+  const active=/^(?:this|current) chart$/.test(target);
+  const explicit=spokenMarket(target);
+  if(!active&&!explicit)return invalid;
+  let frame=explicit?.[2]&&spokenInterval(explicit[2]),fragment;
+  const frameChoices=intervalPair(explicit?.[2]);
+  if(explicit?.[2]&&!frame&&!frameChoices){
+   if(!allowRepair)return invalid;
+   const repair=/^(.{1,35}?),? (?:(?:no|sorry|actually),? )?i (?:mean|meant),? (.{1,35})$/.exec(explicit[2]);
+   const first=repair?repair[1]:explicit[2];
+   if(!spokenInterval(first)&&!/^(?:one|four|five|fifteen|thirty|1|4|5|15|30|minutes?|hours?|(?:fifty|50)(?: minutes?)?|50m|m ?50)$/.test(first))return invalid;
+   if(repair){
+    frame=spokenInterval(repair[2]);
+    if(!frame)return invalid;
+   }else fragment=first;
+  }
+  const labels=['EMA','SMA','WMA','HMA','ATR','RSI'].flatMap(name=>
+   [name.toLowerCase(),name.toLowerCase().split('').join(' '),studyNames[name].toLowerCase()]);
+  const uncertain=uncertainStudies;
+  const choices=[...labels,...Object.keys(uncertain),'mark level','price level','level',
+   'previous day high and low','previous week high and low'];
+  const body=request[2].replace(/,? please$/,'').replace(/\b([eswh]\.m\.a|a\.t\.r|r\.s\.i)\.?(?= |,|$)/g,s=>s.replaceAll('.',''))
+   .replace(/\b([eswh]ma|moving average)s\b/g,'$1');
+  const reuse=/^my saved studies(?: and (.+))?$/.exec(body);
+  if(reuse&&!studyGoal)return {message:'No study goal is saved on this page. No draft started.'};
+  const extras=reuse?reuse[1]:body;
+  const items=extras?extras.split(new RegExp('(?:, (?:and )?| and )(?=(?:an? )?(?:'+choices.join('|')+')(?: |,|$))')):[];
+  const steps=[],questions=[];
+  for(const phrase of items){
+   const item=phrase.replace(/^(?:an |a (?!t(?:ee)? (?:r|are)(?: |$)))/,'');
+   const label=choices.find(label=>item===label||item.startsWith(label+' '));
+   if(!label||steps.length>=7)return invalid;
+   if(label.startsWith('previous ')){
+    const step=draftStep('mark '+item);
+    if(!step||steps.includes(step))return invalid;
+    steps.push(step);
+    continue;
+   }
+   if(label.endsWith('level')){
+    const price=item.slice(label.length).trim();
+    if(!price){
+     questions.push({index:steps.length,level:true,options:[]});
+     steps.push(null);
+    }else{
+     const step=draftStep('mark level '+price.replace(/^at /,''));
+     if(!step||steps.includes(step))return invalid;
+     steps.push(step);
+    }
+    continue;
+   }
+   const learned=studySounds.get(label);
+   const options=learned?null:uncertain[label],name=learned||options?.[0]||missingStudy('add '+label);
+   const spokenRest=item.slice(label.length).trim();
+   const rest=repairedPeriod(spokenRest,name)||spokenRest;
+   if(rest.includes(' or ')){
+    const pair=rest.split(' or ');
+    const values=pair.map(s=>periodFragment(s)&&draftPeriod(s,name)?.topic.split(' ')[1]);
+    if(pair.length!==2||values.some(n=>!n||Number(n)>500)||values[0]===values[1])return invalid;
+    questions.push(options?{index:steps.length,options,label,suffixes:[''],alternates:values}:
+     {index:steps.length,options:[],choice:makePeriodChoice(name,values)});
+    steps.push(null);
+    continue;
+   }
+   // A recognizer may return separate digits without saying whether to
+   // join them. Keep the study open and require a new, explicit period.
+   const suffixes=studyPeriods(rest,name)||(!options&&splitPeriod(rest,name)?['']:null);
+   if(!suffixes||steps.length+suffixes.length>7)return invalid;
+   if(options)questions.push({index:steps.length,options,suffixes,label});
+   for(const suffix of suffixes){
+    const step='add '+name.toLowerCase()+suffix;
+    if(!options&&suffix&&steps.includes(step))return invalid;
+    steps.push(options?null:step);
+   }
+  }
+  const market=active?'current chart':explicit[1];
+  const focus=active&&(questions.length||reuse)?currentChart():null;
+  if(active&&(questions.length||reuse)&&!focus)return invalid;
+  if(reuse&&studyGoal.steps.length+steps.length>7)return invalid;
+  const goal={market,frame,frameChoices,steps,questions,saved:reuse?studyGoal:null,at:started,focus:focus&&{base:focus.base,panel:focus.panel}};
+  if(fragment){
+   const offer={market,at:started,questions:[],intervalGoal:goal};
+   clarifyInterval(offer,fragment);
+   return offer.partialFrame?{intervalOffer:offer}:invalid;
+  }
+  return {goal};
+ }
+ function holdStudyList(q,origin){
+  if(!origin||q.length>340||!/,? and[.!…]*$/.test(q))return null;
+  const prefix=q.replace(/,? and[.!…]*$/,'');
+  const goal=parseSpokenSetup(prefix,origin.at)?.goal;
+  if(!goal||goal.saved||goal.steps.length>7)return null;
+  const items=goal.steps.map((step,i)=>{
+   if(step)return step.replace(/^(add|mark) /,'')+(missingStudy(step)?' without a period':'');
+   const slot=goal.questions.find(question=>question.index===i);
+   if(!slot)return '';
+   if(slot.level)return 'a level without a price';
+   if(slot.choice)return slot.choice.name+' at '+slot.choice.values.join(' or ');
+   const periods=slot.alternates?.join(' or ')||slot.suffixes.join(', ').trim();
+   return 'unconfirmed study '+(i+1)+(periods?' at '+periods:'');
+  }).filter(Boolean);
+  const unresolved=goal.questions.length||goal.steps.some(s=>missingStudy(s));
+  const prompt='For '+setupLead.exec(prefix)[1]+', I have '+items.join(', ')+'. '+(unresolved?'I’ll check the missing details when you finish. ':'')+
+   (goal.steps.length===7?'All seven positions are filled. You can finish or revise the list.':'What else should I add?');
+  const pastLists=origin.prefix?[...(origin.pastLists||[]),origin.prefix].slice(-7):[];
+  pendingGoal={at:origin.at,active:origin.active,base:origin.base,panel:origin.panel,pastLists,
+   stem:'set up '+setupLead.exec(prefix)[1]+' with',prefix,prompt,questions:[]};
+  return prompt;
+ }
+ function inspectHeldList(saved,q){
+  const compare=q==='compare with my saved goal',merge=q==='add missing saved studies';
+  const fit=q==='will these fit';
+  if(!compare&&!merge&&!fit&&q!=='which are visible')return null;
+  const keep=message=>{pendingGoal=saved;return {message};};
+  const goal=parseSpokenSetup(saved.prefix,saved.at)?.goal;
+  if(!goal)return keep('I couldn’t verify the list.');
+  const {steps,market}=goal;
+  const studies=steps.filter(s=>s?.startsWith('add ')&&!missingStudy(s));
+  const unknown=steps.filter(s=>s&&missingStudy(s)).length+
+   goal.questions.filter(x=>!x.level).reduce((n,x)=>n+(x.suffixes?.length||1),0);
+  const labels=xs=>xs.map(s=>s.slice(4)).join(', ')||'none';
+  const pending=unknown?' Unresolved studies: '+unknown+'.':'';
+  const chart=saved.active||!compare&&!merge?currentChart(true):null;
+  if(saved.active&&(!chart||chart.panel!==saved.panel||chart.base!==saved.base))
+   return {message:'The chart changed. No draft started.'};
+  const frame=saved.active?chart.base.split(' ')[2]:goal.frame;
+  if(compare||merge){
+   if(!studyGoal)return keep('No study goal is saved on this page.');
+   if(!frame||frame!==studyGoal.frame)return keep('Your saved goal uses '+studyGoal.frame+'. Choose the same interval before matching periods.');
+   const missing=studyGoal.steps.filter(s=>!studies.includes(s));
+   if(compare)return keep('Saved studies still missing: '+labels(missing)+'. Extra studies: '+labels(studies.filter(s=>!studyGoal.steps.includes(s)))+'.'+pending);
+   if(unknown)return keep('Resolve the open studies first so I don’t duplicate one.');
+   if(!missing.length)return keep('All saved studies are already in the list.');
+   if(steps.length+missing.length>7)return keep('The combined list exceeds seven items. Nothing added.');
+   const prompt=holdStudyList(saved.prefix+' and '+missing.map(s=>s.slice(4)).join(' and ')+' and',saved);
+   return prompt?{message:prompt}:keep('I couldn’t verify the combined list. Nothing added.');
+  }
+  const symbol=market.startsWith('nasdaq ')?'nas100':market;
+  if(!chart?.studies||!chart.hasPanel||!saved.active&&chart.base!=='show '+symbol+' '+frame)
+   return keep('I can’t verify the visible studies on that chart. List unchanged.');
+  const visible=studies.filter(s=>chart.studies.includes(s));
+  const absent=studies.filter(s=>!chart.studies.includes(s));
+  if(!fit)return keep('Visible: '+labels(visible)+'. Not visible: '+labels(absent)+'.'+pending);
+  const free=11-chart.occupied,needed=absent.length;
+  const result=needed>free?'Short by '+(needed-free)+' even without repeats.':
+   needed+unknown>free?'Resolve the remaining periods to check the fit.':
+   studies.length+unknown>free?'Fits if you leave out visible repeats.':'All requested studies fit.';
+  return keep(free+' indicator slot'+(free===1?'':'s')+' free. '+needed+' confirmed addition'+(needed===1?'':'s')+' excluding visible repeats. '+result+pending);
+ }
+ function editHeldList(saved,q){
+  const repair=/^(?:actually|i meant),? (.+)$/.exec(q);
+  if(!saved.listChoice&&!repair&&!q.startsWith('change '))return null;
+  const keep=message=>{pendingGoal=saved;return {message};};
+  const goal=parseSpokenSetup(saved.prefix,saved.at)?.goal;
+  const steps=goal?.steps;
+  if(!steps)return {message:'Please repeat the setup. No draft started.'};
+  if(repair&&!saved.listChoice){
+   const drop=q.endsWith(' dropping prices');
+   const corrected=q.replace(/ dropping prices$/,'');
+   const stem=setupStem(continueSetup(saved.stem,corrected));
+   if(stem){
+    const market=spokenMarket(setupLead.exec(stem)[1])?.[1];
+    const moving=market!==goal.market;
+    const fixed=steps.some(s=>s?.startsWith('mark level '));
+    if(moving&&goal.questions.some(s=>s.level))
+     return keep('The price is still missing. Finish the original list first. List unchanged.');
+    if(moving&&fixed&&!drop)
+     return keep('Those prices belong to '+goal.market+'. Repeat the correction with “dropping prices” to leave them out. List unchanged.');
+    let body=saved.prefix.slice(setupLead.exec(saved.prefix)[0].length);
+    if(drop){
+     if(!moving||!fixed||steps.includes(null))return keep('I can’t safely separate those prices. List unchanged.');
+     body=steps.filter(s=>!s.startsWith('mark level ')).map(s=>s.replace(/^(add|mark) /,'')).join(' and ');
+     if(!body)return keep('That would leave an empty list. List unchanged.');
+    }
+    const prompt=holdStudyList(stem+' '+body+' and',saved);
+    return prompt?{message:prompt}:keep('I couldn’t verify that change. List unchanged.');
+   }
+  }
+  if(steps.includes(null))return keep('I’ll check the missing details when you finish. List unchanged.');
+  const retry='Please name the study and its new period, or the old and new level. List unchanged.';
+  let parts;
+  if(saved.listChoice){
+   const choice=saved.listChoice;
+   const old=editChoice(q,choice);
+   if(!old)return keep(saved.prompt);
+   parts=steps.map(s=>s===old?choice.next:s);
+  }else{
+   const price=unfinishedLevel(q,steps);
+   if(price&&!price.parts)return keep(price.message);
+   if(price)parts=price.parts;
+   else{
+    const pair=/^change (?:the )?(.+?) to (.+)$/.exec(q);
+    const original=pair&&draftPeriod(pair[1]);
+    const target=repair?draftPeriod(repair[1]):original&&draftPeriod(pair[2],original.name);
+    if(!target||original&&target.name!==original.name)return keep(retry);
+    const name=target.name,next=draftStep('add '+target.topic.toLowerCase());
+    const matches=steps.filter(s=>original?s==='add '+original.topic.toLowerCase():
+     missingStudy(s)===name||s.startsWith('add '+name.toLowerCase()+' '));
+    if(!matches.length||!next||steps.includes(next)||Number(next.split(' ')[2])>500)return keep(retry);
+    if(matches.length>1){
+     if(matches.some(s=>missingStudy(s)))return keep('More than one study matches. I’ll ask for the missing period when you finish. List unchanged.');
+     const prompt='Which '+name+' should I change to '+next.split(' ')[2]+'? '+matches.map(s=>s.split(' ')[2]).join(' or ')+'?';
+     pendingGoal={...saved,listChoice:{name,next,matches},prompt};
+     return {message:prompt};
+    }
+    parts=steps.map(s=>s===matches[0]?next:s);
+   }
+  }
+  const body=parts.map(s=>s.replace(/^(add|mark) /,'')).join(' and ');
+  const prompt=holdStudyList(saved.stem+' '+body+' and',saved);
+  return prompt?{message:prompt}:keep(retry);
+ }
+ function projectSaved(goal,target,scale){
+  const steps=[];
+  for(const [i,step] of goal.saved.steps.entries()){
+   const [,type,value]=step.split(' ');
+   const convert=Array.isArray(scale)?scale[i]:scale;
+   const n=convert?Number(value)*sampleUnits[goal.saved.frame]/sampleUnits[target]:Number(value);
+   if(!Number.isInteger(n)||n<1||n>500)return {error:type+' '+value+' would need '+(!Number.isInteger(n)?'fractional bars':'more than 500 bars')};
+   const projected=draftStep('add '+type+' '+n);
+   if(!projected||steps.includes(projected)||goal.steps.includes(projected))
+    return {error:type+' '+n+' would be repeated'};
+   steps.push(projected);
+  }
+  return {steps,labels:steps.map(step=>step.slice(4)).join(', ')};
+ }
+ // At most seven studies. Try each combination as a whole so a fallback
+ // cannot silently collide with a converted period or a requested extra.
+ function leastChartWork(saved,chart,rules={pins:[],reserve:0}){
+  const frame=chart.base.split(' ')[2],source=saved.sourceGoal;
+  let best;
+  for(let mask=0;mask<2**source.steps.length;mask++){
+   const modes=source.steps.map((_,i)=>!!(mask&(1<<i)));
+   if(rules.pins.some(step=>!modes[source.steps.indexOf(step)]))continue;
+   const result=projectSaved({saved:source,steps:saved.extras},frame,modes);
+   if(result.error)continue;
+   const steps=result.steps.concat(saved.extras);
+   const parts=steps.filter(s=>!chart.studies.includes(s));
+   if(chart.occupied+rules.reserve+parts.filter(s=>s.startsWith('add ')).length>11)continue;
+   const count=modes.filter(Boolean).length;
+   if(!best||parts.length<best.parts.length||parts.length===best.parts.length&&count>best.count)
+    best={parts,count,steps,tied:false};
+   else if(parts.length===best.parts.length&&count===best.count&&steps.join('|')!==best.steps.join('|'))best.tied=true;
+  }
+  if(!best||best.tied)return best;
+  best.key=JSON.stringify([chart.base,chart.panel,chart.layout,best.steps,best.parts,rules]);
+  return best;
+ }
+ function chartWorkRepairs(saved,chart,rules,next,short){
+  const repairs=[];
+  function offer(candidate,release,label){
+   const solution=leastChartWork(saved,chart,candidate);
+   if(!solution||solution.tied)return;
+   const free=11-chart.occupied-solution.parts.filter(s=>s.startsWith('add ')).length;
+   const unit=sampleUnits[chart.base.split(' ')[2]];
+   const drift=saved.sourceGoal.steps.reduce((sum,s,i)=>sum+Math.abs(
+    Number(s.split(' ')[2])*sampleUnits[saved.sourceGoal.frame]-Number(solution.steps[i].split(' ')[2])*unit),0);
+   repairs.push({candidate,release,label,key:solution.key,free,drift,count:solution.count});
+  }
+  const remaining=next.reserve-short;
+  if(short>0&&remaining>=0&&remaining!==rules.reserve)
+   offer({...next,reserve:remaining},null,'leave '+remaining+' slot'+(remaining===1?'':'s')+' free');
+  for(const release of rules.pins){
+   const pins=next.pins.filter(s=>s!==release);
+   offer({...next,pins},release,'allow '+release.slice(4)+' to cover a different span');
+  }
+  return repairs;
+ }
+ function rankChartRepairs(recommendation,criteria){
+  let winners=recommendation.repairs;
+  for(const rank of criteria){
+   const values=winners.map(item=>item[rank]);
+   const best=rank==='drift'?Math.min(...values):Math.max(...values);
+   winners=winners.filter(item=>item[rank]===best);
+   if(winners.length===1)break;
+  }
+  const winner=winners.length===1?winners[0]:null;
+  recommendation.winner=winner?.key;
+  recommendation.criteria=criteria;
+  recommendation.repairMessage=winner?
+   'The best match is to '+winner.label+'. That leaves '+winner.free+' slots free and keeps '+winner.count+
+   ' of '+studyGoal.steps.length+' durations. Total absolute change is '+winner.drift+' chart minutes.':
+   'These options tie: '+winners.map(item=>item.label).join(' or ')+'. Which constraint can change?';
+  return recommendation.repairMessage;
+ }
+ function mixedProjection(goal,target,pins=[],required=[],allowRelaxation=false){
+  const source=goal.saved.steps;
+  if(!source.length||source.length>7)return null;
+  let best=null;
+  for(let mask=0;mask<2**source.length;mask++){
+   const modes=source.map((_,i)=>!!(mask&(1<<i)));
+   if(pins.some(pin=>modes[source.indexOf(pin)]))continue;
+   const released=required.filter(step=>!modes[source.indexOf(step)]);
+   if(!allowRelaxation&&released.length)continue;
+   const count=modes.filter(Boolean).length;
+   if(best&&(best.released.length<released.length||best.released.length===released.length&&best.count>=count))continue;
+   const result=projectSaved(goal,target,modes);
+   if(!result.error)best={count,modes,steps:result.steps,released};
+  }
+  if(!best)return null;
+  const duration=[],counts=[];
+  source.forEach((step,i)=>{
+   const old=step.slice(4);
+   if(best.modes[i])duration.push(old+' to '+best.steps[i].split(' ')[2]);
+   else counts.push(old);
+  });
+  best.pins=pins;
+  best.message=(duration.length?'Keep duration, '+duration.join(', ')+'. ':'')+
+   (counts.length?'Keep bar counts, '+counts.join(', ')+'. ':'')+'Say “use that mix” to prepare the draft.';
+  return best;
+ }
+ function durationRepairs(goal){
+  const lines=goal.frameChoices.map(frame=>{
+   const plan=mixedProjection(goal,frame,[],goal.framePins,true);
+   if(!plan)return frame+' cannot fit even without duration requirements.';
+   if(!plan.released.length)return frame+' already fits.';
+   return frame+' needs at least '+plan.released.length+' relaxed. One option is '+
+    plan.released.map(step=>step.slice(4)).join(' and ')+', keeping '+plan.count+' of '+goal.saved.steps.length+' durations.';
+  });
+  return {message:lines.join(' ')+' Nothing changed.'};
+ }
+ function compareFrameMixes(goal){
+  const pair=goal.frameChoices;
+  const required=goal.framePins||[];
+  const plans=pair.map(frame=>mixedProjection(goal,frame,[],required));
+  const best=Math.max(...plans.map(plan=>plan?.count??-1));
+  const winners=plans.flatMap((plan,i)=>plan?.count===best?[i]:[]);
+  const lines=plans.map((plan,i)=>{
+   if(!plan){
+    const reason=required.map(step=>projectSaved({...goal,saved:{...goal.saved,steps:[step]}},pair[i],true).error).find(Boolean);
+    return pair[i]+' cannot fit all the studies'+(reason?' because '+reason:'')+'.';
+   }
+   const kept=[],changed=[];
+   plan.steps.forEach((step,j)=>{
+    if(plan.modes[j])kept.push(step.slice(4));
+    else changed.push(step.slice(4));
+   });
+   return pair[i]+' keeps '+plan.count+' of '+goal.saved.steps.length+' durations'+
+    (kept.length?', '+kept.join(', '):'')+'.'+(changed.length?' Different spans for '+changed.join(', ')+'.':'');
+  });
+  const open=goal.questions.length||goal.steps.some(step=>!step||missingStudy(step));
+  const recommendation=open?'This comparison is provisional. Choose an interval to finish the open questions.':
+   !winners.length?'Neither mix fits.':winners.length===2?'They tie. Which mix should I draft, first or second?':
+   pair[winners[0]]+' keeps the most. Would you like me to draft that combination?';
+  const limits=required.length?'Required durations, '+required.map(s=>s.slice(4)).join(', ')+'. ':'';
+  const key=JSON.stringify([goal.saved.frame,goal.saved.steps,pair,goal.steps,required,plans.map(p=>p?.modes)]);
+  return {plans,winners,open,key,message:limits+lines.join(' ')+' '+recommendation};
+ }
+ function explainProjection(goal){
+  const {saved,mix}=goal,target=goal.frame||goal.focus.base.split(' ')[2];
+  const reasons=[];
+  for(const [i,step] of saved.steps.entries()){
+   if(mix.modes[i])continue;
+   const [,name,n]=step.split(' '),label=step.slice(4);
+   const bars=Number(n)*sampleUnits[saved.frame]/sampleUnits[target];
+   if(mix.pins.includes(step))reasons.push('You protected '+label);
+   else if(!Number.isInteger(bars))reasons.push(label+' would need fractional bars');
+   else if(bars>500)reasons.push(label+' would exceed 500 bars');
+   else reasons.push('Converting '+label+' would duplicate '+name+' '+bars);
+  }
+  return {message:'I can preserve '+mix.count+' of '+saved.steps.length+' nominal durations. '+
+   (reasons.length?reasons.join('. ')+'. ':'')+'No draft started.'};
+ }
+ function durationFrames(goal){
+  return Object.keys(sampleUnits).filter(frame=>
+   (!goal.mix?.pins.length||frame===goal.saved.frame)&&!projectSaved(goal,frame,true).error);
+ }
+ function nextGoal(goal){
+  const {market,frame,steps,questions}=goal;
+  if(goal.frameChoices){
+   pendingGoal=goal;
+   return {message:'Which interval for '+market+', '+goal.frameChoices.join(' or ')+'?'};
+  }
+  if(questions.length){
+   const {index,options,suffixes}=questions[0];
+   if(questions[0].choice){
+    pendingGoal=goal;
+    return {message:questions[0].choice.prompt};
+   }
+   if(questions[0].level){
+    pendingGoal=goal;
+    return {message:'What price should I mark for step '+(index+1)+' on '+market+'?'};
+   }
+   const periods=questions[0].alternates?' at period '+questions[0].alternates.join(' or '):
+    suffixes.length>1?' at periods'+suffixes.join(','):suffixes[0]?' at period'+suffixes[0]:'';
+   const names=options.map(name=>name.split('').join(' ')).join(' or ');
+   pendingGoal=goal;
+   return {message:'For study '+(index+1)+periods+', did you mean '+names+'? Please say the indicator name.'};
+  }
+  if(market!=='current chart'&&!frame){
+   pendingGoal=goal;
+   return {message:goal.partialFrame?.prompt||'Which chart interval should I use for '+market+'? Please include minutes or hours.'};
+  }
+  let additions=steps;
+  if(goal.saved){
+   if(studyGoal!==goal.saved)return {message:'The saved goal changed. No draft started.'};
+   const target=frame||goal.focus.base.split(' ')[2];
+   const counts=projectSaved(goal,target,false),duration=projectSaved(goal,target,true);
+   if(counts.error&&duration.error){
+    const mix=target!==goal.saved.frame&&mixedProjection(goal,target);
+    if(!mix){
+     const message='I couldn’t fit the saved studies. '+[...new Set([counts.error,duration.error])].join('. ')+'. No draft started.';
+     if(goal.focus||target===goal.saved.frame)return {message};
+     const frames=durationFrames(goal);
+     if(!frames.length)return {message};
+     goal.converting=true;goal.alternatives=frames;pendingGoal=goal;
+     return {message:message+' I can keep all durations on '+frames.join(', ')+'. Which interval would you like instead?'};
+    }
+    if(!goal.mode){
+     goal.converting=true;goal.mix=mix;pendingGoal=goal;
+     return {message:'Neither single rule fits. '+mix.message};
+    }
+   }
+   if(target!==goal.saved.frame&&!goal.mode){
+    const describe=(label,result)=>label+(result.error?' unavailable because '+result.error:' for '+result.labels)+'.';
+    goal.converting=true;pendingGoal=goal;
+    return {message:'From '+goal.saved.frame+' to '+target+'. '+describe('Keep bar counts',counts)+' '+describe('Keep duration',duration)+' Which do you want?'};
+   }
+   const selected=goal.mode==='mix'?projectSaved(goal,target,goal.mix.modes):goal.mode==='duration'?duration:counts;
+   if(selected.error){
+    goal.mode=null;
+    return nextGoal(goal);
+   }
+   additions=[...selected.steps,...steps];
+  }
+  return {request:'start voice setup for '+market+(frame?' '+frame:'')+' then '+additions.join(' then ')};
+ }
+ function goalLetters(phrase){
+  const plain=phrase.replace(/^(?:i spell it|it['’]s spelled|spelled) /,'');
+  if(/^[a-z]$/.test(plain))return plain.toUpperCase();
+  const letters=spelledTopic('spelled '+plain)||phoneticTopic('spelled '+plain,true);
+  return typeof letters==='string'?letters:null;
+ }
+ function unfinishedName(text){
+  if(!pendingGoal?.questions.length||text.length>80)return null;
+  const phrase=text.toLowerCase().trim().replace(/[.,!?]$/,'').replace(/^(?:i meant |the )/,'');
+  const letters=goalLetters(phrase);
+  for(const name of pendingGoal.questions[0].options){
+   if(letters&&letters.length<name.length&&name.startsWith(letters))return letters.split('').join(' ');
+   if(studyNames[name].toLowerCase().startsWith(phrase+' '))return phrase;
+  }
+  return null;
+ }
+ function spokenStudyChoice(text,question=pendingGoal?.questions[0],context=pendingGoal){
+  if(!question||text.length>80)return null;
+  const reply=text.toLowerCase().trim().replace(/[.!?]$/,'').replace(/^(?:i meant |the )/,'');
+  const clean=reply.replace(/ and remember this pronunciation$/,'');
+  const remember=reply!==clean;
+  if(remember&&question.options.length!==1)return null;
+  const [phrase,interval,...extra]=clean.split(' on ');
+  const frame=interval&&spokenInterval(interval);
+  const fixed=context.frame||context.focus?.base.split(' ')[2];
+  if(extra.length||interval!==undefined&&(!frame||fixed&&frame!==fixed))return null;
+  for(const name of question.options){
+   const labels=[name.toLowerCase(),name.toLowerCase().split('').join(' '),studyNames[name].toLowerCase()];
+   let label=labels.find(x=>phrase===x||phrase.startsWith(x+' '));
+   if(!label){
+    // The dictated name may contain examples such as “E as in Edward”.
+    // Only split at a complete offered name. Validate the entire remainder.
+    const tokens=phrase.split(' ');
+    for(let i=1;i<=tokens.length;i++){
+     const prefix=tokens.slice(0,i).join(' ');
+     if(goalLetters(prefix)===name)label=prefix;
+    }
+   }
+   if(!label)continue;
+   const rest=phrase.slice(label.length).trim();
+   const suffixes=rest?studyPeriods(rest,name):question.suffixes;
+   if(!suffixes)return null;
+   // A bare mismatch may be transcription noise. Only an explicit repair
+   // can replace periods, and the draft still needs its own preview.
+   if(rest&&question.suffixes[0]&&suffixes.join()!==question.suffixes.join()&&!/^i meant /i.test(text.trim()))return null;
+   if(suffixes.length!==question.suffixes.length)return null;
+   if(question.alternates&&rest&&!question.alternates.includes(suffixes[0].trim()))return null;
+   return {name,suffixes,frame,remember};
+  }
+  return null;
+ }
+ function openGoalSlots(goal){
+  const slots=goal.questions.slice();
+  goal.steps.forEach((step,index)=>{
+   if(step&&missingStudy(step))slots.push({index,options:[missingStudy(step)],suffixes:[''],period:true});
+  });
+  return slots.sort((a,b)=>a.index-b.index);
+ }
+ function goalAnswers(goal,q,allowSingle=false){
+  if(q.length>280||q.includes('remember this pronunciation'))return null;
+  const [body,interval,...extra]=q.split(' on ');
+  const answers=body.split(/(?:, (?:and )?| and )(?=(?:level|price level|[eswh] ?m ?a|a ?t ?r|r ?s ?i|(?:exponential|simple|weighted|hull) moving average)(?: |$))/);
+  if(answers.length<2&&!allowSingle)return null;
+  const invalid={message:'I couldn’t match each answer to one missing detail. Nothing changed. Please answer one at a time.'};
+  const frame=interval&&spokenInterval(interval),fixed=goal.frame||goal.focus?.base.split(' ')[2];
+  if(extra.length||interval!==undefined&&(!frame||fixed&&fixed!==frame))return invalid;
+  const slots=openGoalSlots(goal);
+  if(answers.length>slots.length)return invalid;
+  // A list of names can settle the study families without choosing any periods.
+  // Keep mixed, partially specified period replies atomic.
+  const namesOnly=answers.every(answer=>slots.some(slot=>{
+   if(!slot.alternates)return false;
+   const match=spokenStudyChoice(answer,slot,goal);
+   return match&&!match.suffixes[0];
+  }));
+  if(namesOnly&&answers.some(answer=>slots.some(slot=>!slot.alternates&&!slot.period&&
+    slot.options.length&&spokenStudyChoice(answer,slot,goal))))return invalid;
+  const choices=answers.map(answer=>slots.flatMap(slot=>{
+   if(namesOnly&&!slot.alternates)return [];
+   if(slot.choice){
+    const period=draftPeriod(answer);
+    const step=period&&'add '+period.topic.toLowerCase();
+    return slot.choice.steps.includes(step)?[{slot,values:[step]}]:[];
+   }
+   if(slot.level){
+    const price=/^(?:price )?level (?:at )?(.+)$/.exec(answer);
+    const step=price&&draftStep('mark level '+price[1]);
+    return step?[{slot,values:[step]}]:[];
+   }
+   const match=spokenStudyChoice(answer,slot,goal);
+   if(namesOnly&&match&&!match.suffixes[0])
+    return [{slot,values:['add '+match.name.toLowerCase()],pending:makePeriodChoice(match.name,slot.alternates)}];
+   if(!match||match.remember||(slot.period||slot.alternates)&&!match.suffixes[0])return [];
+   return [{slot,values:match.suffixes.map(s=>'add '+match.name.toLowerCase()+s)}];
+  }));
+  return resolveAnswers(goal,choices,goal.focus?goal.frame:frame||goal.frame)||invalid;
+ }
+ function resolveAnswers(goal,choices,frame,picked=[]){
+  // At most seven steps. Offer only positions participating in a complete match.
+  const used=new Set(),path=[],positions=choices.map(()=>new Set());
+  const complete=new Set(choices.flatMap(list=>list.flatMap(c=>c.values)).filter(v=>!missingStudy(v)));
+  let result;
+  function assign(i,steps){
+   if(i===choices.length){
+    if(!result){
+     const questions=goal.questions.filter(slot=>!used.has(slot));
+     path.forEach((slot,j)=>{
+      const choice=choices[j].find(c=>c.slot===slot).pending;
+      if(choice)questions.push({index:slot.index,options:[],choice});
+     });
+     result={steps,questions:questions.sort((a,b)=>a.index-b.index),frame};
+    }
+    path.forEach((slot,j)=>positions[j].add(slot.index+1));
+    return;
+   }
+   for(const {slot,values,pending} of choices[i]){
+    if(used.has(slot)||values.some(v=>complete.has(v)&&steps.includes(v)))continue;
+    const copy=steps.slice();
+    if(!pending)copy.splice(slot.index,values.length,...values);
+    used.add(slot);path.push(slot);assign(i+1,copy);path.pop();used.delete(slot);
+   }
+  }
+  assign(0,goal.steps);
+  const i=positions.findIndex(s=>s.size>1);
+  if(i<0)return result;
+  const options=[...positions[i]].sort((a,b)=>a-b);
+  const labels=new Set(choices[i].filter(c=>options.includes(c.slot.index+1))
+   .map(c=>c.values.map(v=>v.replace(/^(add|mark) /,'')).join(', ')));
+  const label=labels.size===1?[...labels][0]:'answer '+(i+1);
+  const message='Which step should use '+label+', '+options.map(n=>'step '+n).join(' or ')+'? Nothing changed.';
+  const fixed=[];
+  positions.forEach((set,j)=>{
+   if(set.size!==1)return;
+   const [step]=set;
+   const item=choices[j].find(c=>c.slot.index+1===step);
+   fixed.push({step,explicit:picked.includes(j),text:item.values.map(v=>
+    v.replace(/^(add|mark) /,'')+(missingStudy(v)?' needs a period':'')).join(', ')});
+  });
+  goal.assignment={choices,frame,i,options,message,picked,fixed};
+  return {message,ambiguous:true};
+ }
+ function goalSnapshot(goal){
+  return {steps:goal.steps.slice(),questions:goal.questions.slice(),assignment:goal.assignment,
+   frame:goal.frame,frameChoices:goal.frameChoices,lastPrice:goal.lastPrice};
+ }
+ function goalReview(goal){
+  const proposal=goal.assignment;
+  const lines=['For '+goal.market+' '+(proposal?.frame||goal.frame||goal.focus?.base.split(' ')[2]||'with no interval yet')+'.'];
+  if(goal.saved)lines.push('Saved studies from '+goal.saved.frame+'.');
+  goal.steps.forEach((step,i)=>{
+   if(step&&!missingStudy(step))lines.push('Step '+(i+1)+', '+step+'.');
+  });
+  for(const item of proposal?.fixed||[]){
+   lines.push((item.explicit?'You chose':'Only one match for')+' step '+item.step+', '+item.text+'.');
+  }
+  lines.push(proposal?.message||nextGoal(goal).message);
+  return {message:lines.join(' ')};
+ }
+ function assignmentNumber(q){
+  const match=/^step ([1-7]|one|two|three|four|five|six|seven)$/.exec(q);
+  return match&&(Number(match[1])||numerals.indexOf(match[1]));
+ }
+ function finishPeriods(base,parts,prefix='',panel){
+  if(!parts.length||!parts.every(Boolean))return {message:'Check each addition. No draft started.'};
+  voiceSetup={at:Date.now(),base,parts,past:[{base,parts:[]}],future:[]};
+  if(panel!=null)voiceSetup.origin={base,panel};
+  return {message:prefix+'Draft started. '+[base,...parts].join(', then ')+'. No changes applied.'};
+ }
+ // Ordinals refer to the study's position in the draft, including filled
+ // occurrences. Filling the second EMA must not renumber the third.
+ const periodOrdinals='first second third fourth fifth sixth seventh'.split(' ');
+ function studyPositions(draft,name){
+  const positions=[];
+  draft.parts.forEach((step,index)=>{
+   if(step?.startsWith('add '+name.toLowerCase()+' ')||draft.slots.some(slot=>slot.index===index&&slot.name===name))
+    positions.push(index);
+  });
+  return positions;
+ }
+ function periodLabel(draft,{name,index}){
+  const positions=studyPositions(draft,name);
+  return (positions.length>1?'the '+periodOrdinals[positions.indexOf(index)]+' ':'')+name.split('').join(' ');
+ }
+ function orderedAnswers(text,draft){
+  if(text.length>280||draft.slots.length<2||draft.retryName||draft.defining||
+     draft.goalChoice||draft.comparison||draft.alternatives||draft.periodFit)return null;
+  // Only explicit separators count. Keep "one hundred and twenty" together.
+  const entries=text.split(/, (?:and )?|(?<!hundred) and /);
+  if(entries.length!==draft.slots.length)return null;
+  const answers=[];
+  for(const [i,entry] of entries.entries()){
+   if(entry==='skip')continue;
+   if(!periodFragment(entry)&&!entry.startsWith('digits '))return null;
+   const {name,index}=draft.slots[i];
+   const value=draftPeriod(entry,name);
+   if(value?.name!==name||Number(value.topic.split(' ')[1])>500)return null;
+   answers.push({...value,index});
+  }
+  return answers.length?answers:null;
+ }
+ // Resolve a spoken set of equations against the original slots. Store
+ // concrete bar counts only, so subsequent edits never cascade silently.
+ function relativePeriods(text,draft){
+  const invalid={error:'Name each open study and the study it refers to. Use positions for repeated indicators.'};
+  if(text.length>280||draft.defining||draft.goalChoice||draft.comparison||draft.alternatives||draft.periodFit)return invalid;
+  const rules=new Map();
+  const entries=text.split(/, (?:and )?|(?<!hundred) and /);
+  if(entries.length>draft.slots.length)return invalid;
+  for(const entry of entries){
+   const target=/^(?:the )?(?:(first|second|third|fourth|fifth|sixth|seventh) )?([eswh]\s*m\s*a|a\s*t\s*r|r\s*s\s*i) (?:is )?(.+)$/.exec(entry);
+   const name=target?.[2].replace(/ /g,'').toUpperCase();
+   const choices=draft.slots.filter(slot=>!name||slot.name===name);
+   const slot=target?.[1]?periodPosition(draft,name,target[1]):choices.length===1&&choices[0];
+   if(!slot||rules.has(slot.index)||(!target&&entries.length!==1))return invalid;
+   const raw=target?.[3]||entry;
+   const link=/^(twice|half|(?:the )?same as) (?:the )?(?:(first|second|third|fourth|fifth|sixth|seventh) )?([eswh]\s*m\s*a|a\s*t\s*r|r\s*s\s*i)(?: period)?$/.exec(raw);
+   if(link){
+    const positions=studyPositions(draft,link[3].replace(/ /g,'').toUpperCase());
+    const source=link[2]?positions[periodOrdinals.indexOf(link[2])]:positions.length===1?positions[0]:undefined;
+    if(source===undefined)return invalid;
+    rules.set(slot.index,{slot,source,factor:link[1]==='twice'?2:link[1]==='half'?0.5:1});
+   }else{
+    if(!periodFragment(raw)&&!raw.startsWith('digits '))return invalid;
+    const value=draftPeriod(raw,slot.name);
+    if(value?.name!==slot.name)return invalid;
+    rules.set(slot.index,{slot,number:Number(value.topic.split(' ')[1])});
+   }
+  }
+  return solvePeriods(draft,rules);
+ }
+ // Each unresolved period is a power-of-two multiple of one open source.
+ function sourceRange(draft,rules,root,occupied){
+  const factors=new Map([[root.index,1]]);
+  for(let before=0;before!==factors.size;){
+   before=factors.size;
+   for(const [index,rule] of rules)
+    if(factors.has(rule.source))factors.set(index,rule.factor*factors.get(rule.source));
+  }
+  const keys=new Set(),excluded=new Set();
+  let stride=1,limit=500;
+  for(const slot of draft.slots){
+   const factor=factors.get(slot.index);
+   if(!factor)continue;
+   const key=slot.name+' '+factor;
+   if(keys.has(key))return {error:'Those links always give two '+slot.name.split('').join(' ')+' studies the same period. Change one relationship.'};
+   keys.add(key);
+   stride=Math.max(stride,1/factor);
+   limit=Math.min(limit,Math.floor(500/factor));
+   const prefix='add '+slot.name.toLowerCase()+' ';
+   for(const step of occupied)if(step?.startsWith(prefix))excluded.add(Number(step.slice(prefix.length))/factor);
+  }
+  const allowed=[],blocked=[];
+  for(let n=stride;n<=limit;n+=stride)(excluded.has(n)?blocked:allowed).push(n);
+  if(!allowed.length)return {error:'No whole period fits these links. Change one relationship.'};
+  return {allowed,blocked,stride};
+ }
+ function solvePeriods(draft,rules){
+  // An independent missing number cannot break a cycle elsewhere in the reply.
+  for(const index of rules.keys()){
+   const seen=new Set();
+   for(let i=index;rules.has(i);i=rules.get(i).source){
+    if(seen.has(i))return {error:'Those periods depend on each other. Give one of them a number.'};
+    seen.add(i);
+   }
+  }
+  const occupied=new Set([...draft.parts,...(draft.skipped||[])]);
+  const results=new Map();
+  const needed=new Set([...rules.values()].map(rule=>rule.source).filter(i=>i!==undefined&&!rules.has(i)));
+  const slot=draft.slots.find(s=>needed.has(s.index));
+  while(results.size<rules.size){
+   const before=results.size;
+   for(const [index,{source,number,factor}] of rules){
+    if(results.has(index))continue;
+    let n=number;
+    if(source!==undefined){
+     const base=results.get(source)??Number(draft.parts[source]?.split(' ')[2]);
+     if(!base)continue;
+     if(base>500)return {error:'The source period exceeds 500 bars. Correct it first.'};
+     n=base*factor;
+    }
+    if(!Number.isInteger(n)||n<1||n>500)return {error:'That gives '+n+' bars. Use a whole period from 1 to 500.'};
+    const step='add '+rules.get(index).slot.name.toLowerCase()+' '+n;
+    if(occupied.has(step))return {error:'That would repeat a step or restore a skipped study. Choose a different period.'};
+    occupied.add(step);
+    results.set(index,n);
+   }
+   if(results.size===before){
+    if(!slot)return {error:'Those periods depend on each other. Give one of them a number.'};
+    let range;
+    for(const root of draft.slots.filter(s=>needed.has(s.index))){
+     const possible=sourceRange(draft,rules,root,occupied);
+     if(possible.error)return possible;
+     if(root===slot)range=possible;
+    }
+    const prompt='What’s the missing source period for '+periodLabel(draft,slot)+'? I’ll use it to calculate the linked periods.';
+    return {link:{slot,rules,prompt,range},results};
+   }
+  }
+  const values=draft.slots.filter(s=>results.has(s.index)).map(({index,name})=>({index,name,topic:name+' '+results.get(index)}));
+  return {values,results};
+ }
+ function trySource(draft,link,number){
+  const rules=new Map(link.rules);
+  rules.set(link.slot.index,{slot:link.slot,number});
+  return solvePeriods(draft,rules);
+ }
+ function spokenPair(text,name){
+  // "And" can belong to a number or separate two numbers. Require one
+  // unambiguous reading before checking which choices fit the calculation.
+  if(text.length>130||wholeWords(text))return null;
+  let pair;
+  for(const divider of text.matchAll(/ (?:and|with) /g)){
+   const sides=[text.slice(0,divider.index),text.slice(divider.index+divider[0].length)];
+   const numbers=sides.map(s=>periodFragment(s)&&Number(draftPeriod(s,name)?.topic.split(' ')[1]));
+   if(!numbers.every(Boolean))continue;
+   if(pair)return null;
+   pair=numbers;
+  }
+  return pair;
+ }
+ function compareSources(draft,link,pair){
+  if(pair.length!==2||pair[0]===pair[1]||!pair.every(n=>link.range.allowed.includes(n)))return null;
+  const [a,b]=pair.map(n=>trySource(draft,link,n));
+  if(a.error||b.error)return null;
+  const changes=draft.slots.filter(s=>s.index!==link.slot.index&&a.results.get(s.index)!==b.results.get(s.index));
+  const describe=result=>changes.map(s=>periodLabel(draft,s)+' '+result.results.get(s.index)).join(', ');
+  return 'For '+periodLabel(draft,link.slot)+', '+pair[0]+' gives '+describe(a)+'. '+pair[1]+' gives '+describe(b)+'.';
+ }
+ function describeLink(draft,link){
+  const lines=[],known=new Set([link.slot.index]);
+  const label=index=>periodLabel(draft,draft.slots.find(s=>s.index===index));
+  for(let size=-1;size!==known.size;){
+   size=known.size;
+   for(const [i,rule] of link.rules){
+    if(!known.has(rule.source)||known.has(i))continue;
+    const ratio=rule.factor===2?'twice the period of':rule.factor===0.5?'half the period of':'the same period as';
+    lines.push(label(i)+' uses '+ratio+' '+label(rule.source)+'.');
+    known.add(i);
+   }
+  }
+  return lines.join(' ');
+ }
+ function positionedAnswers(text,draft){
+  if(text.length>280)return null;
+  const entries=text.split(/(?:, (?:and )?| and )(?=(?:(?:the )?(?:first|second|third|fourth|fifth|sixth|seventh) )?(?:[eswh]\s*m\s*a|a\s*t\s*r|r\s*s\s*i) )/);
+  const answers=new Map();
+  for(const entry of entries){
+   const match=/^(?:(?:the )?(first|second|third|fourth|fifth|sixth|seventh) )?([eswh]\s*m\s*a|a\s*t\s*r|r\s*s\s*i) (?:is )?(.+)$/.exec(entry);
+   if(!match)return null;
+   const name=match[2].replace(/ /g,'').toUpperCase();
+   const slots=draft.slots.filter(slot=>slot.name===name);
+   const slot=match[1]?periodPosition(draft,name,match[1]):slots.length===1&&slots[0];
+   if(!slot||answers.has(slot.index))return null;
+   const value=draftPeriod(repairedPeriod(match[3],name)||match[3],name);
+   if(value?.name!==name)return null;
+   answers.set(slot.index,{...value,index:slot.index});
+  }
+  return [...answers.values()];
+ }
+ function periodPosition(draft,name,ordinal){
+  const index=studyPositions(draft,name)[periodOrdinals.indexOf(ordinal)];
+  return draft.slots.find(slot=>slot.index===index);
+ }
+ function periodSnapshot({parts,slots,skipped,skipPanel,copied,copyPanel}){
+  return {parts,slots,skipped,skipPanel,copied,copyPanel};
+ }
+ function periodEdit(draft,updates){
+  return {...draft,...updates,inspection:null,goalChoice:null,comparison:null,
+   past:[...(draft.past||[]),periodSnapshot(draft)].slice(-16),future:[]};
+ }
+ function requestPeriods(draft){
+  pendingStudy={...draft,retryName:null,defining:false,goalChoice:null,alternatives:null,periodFit:null};
+  const names=draft.slots.map(slot=>periodLabel(draft,slot));
+  return {message:names.length===1?'Which period should I use for '+names[0]+'?':
+   'Which periods should I use for '+names.join(', ')+'? Name each study with its period, or start with '+names[0]+'.'};
+ }
+ function missingStudy(step){
+  const label=step.replace(/^add /,'');
+  return step.startsWith('add ')?['EMA','SMA','WMA','HMA','ATR','RSI'].find(name=>
+   [name.toLowerCase(),name.toLowerCase().split('').join(' '),studyNames[name].toLowerCase()].includes(label)):null;
+ }
+ function splitPeriod(raw,name){
+  if(!name||!/^\S+ \S+(?: \S+)?$/.test(raw))return false;
+  const candidate=draftPeriod('digits '+raw,name);
+  return !!candidate&&Number(candidate.topic.split(' ')[1])<=500;
+ }
+ // Join separate digits only by explicit request inside a pending draft.
+ function draftPeriod(text,inherit=''){
+  const raw=text.trim().toLowerCase().replace(/\s+/g,' ');
+  const m=/^(?:([eswh]\s*m\s*a|a\s*t\s*r|r\s*s\s*i) )?digits (.+)$/.exec(raw);
+  if(!m)return studyLookup(raw,inherit);
+  const name=m[1]?.replace(/ /g,'').toUpperCase()||inherit;
+  const tokens=m[2].split(' ');
+  if(!name||tokens.length>3)return null;
+  const digits=tokens.map(s=>/^\d$/.test(s)?Number(s):s==='oh'||s==='o'?0:numerals.indexOf(s));
+  if(digits.some(d=>d<0||d>9)||!digits[0])return null;
+  return studyLookup(digits.join(''),name);
+ }
+ function retryStudy(raw,draft){
+  const fragment=/^(?:([eswh]\s*m\s*a|a\s*t\s*r|r\s*s\s*i) )?(?:digits )?(.+)$/.exec(raw.toLowerCase());
+  const name=fragment?.[1]?.replace(/ /g,'').toUpperCase()||draft.retryName||draft.slots[0].name;
+  return fragment&&periodFragment(fragment[2])&&draft.slots.some(slot=>slot.name===name)?name:null;
+ }
+ function makePeriodChoice(name,values){
+  const describe=n=>n+', digits '+[...n].map(d=>numerals[Number(d)]).join(' ');
+  const prompt='For '+name.split('').join(' ')+', did you mean '+values.map(describe).join(', or ')+'?';
+  return {name,values,steps:values.map(n=>'add '+name.toLowerCase()+' '+n),prompt};
+ }
+ function nextFitDecision(pool,slots){
+  // Minimize the worst-case number of combinations left after one answer.
+  let best=pool.length,question='',slot;
+  for(const candidate of slots){
+   const {index,choice}=candidate;
+   const first=pool.filter(steps=>steps[index]===choice.steps[0]).length;
+   const worst=Math.max(first,pool.length-first);
+   if(worst>=best)continue;
+   best=worst;slot=candidate;
+   question='For step '+(index+1)+', keep '+choice.steps.map(s=>s.slice(4)).join(' or ')+
+    '? Either answer leaves at most '+worst+(worst===1?' combination.':' combinations.');
+  }
+  return {question,slot};
+ }
+ function rankChoices(pool,slots,source){
+  const scores=pool.map(steps=>slots.reduce((n,s)=>n+Number(source.includes(steps[s.index])),0));
+  const highest=Math.max(...scores);
+  return {highest,pool:pool.filter((_,i)=>scores[i]===highest)};
+ }
+ function fitPeriodChoices(owner,parts,slots,frame,q,intent){
+  const request=/^which choices fit within (.{1,60}) (minutes?|hours?)$/.exec(q);
+  const prior=owner.periodFit;
+  delete owner.periodFit;
+  const prefer=q==='prefer visible studies'?'visible':q==='prefer my saved goal'?'saved':null;
+  const signature=()=>JSON.stringify([frame,parts,slots.map(s=>[s.index,s.choice?.steps])]);
+  const reverse=q==='what if i reverse priorities'||q==='swap priorities';
+  const keep=/^keep (.+)$/.exec(q);
+  const ordinal=/^(?:the )?(first|second)(?: one)?$/.exec(q);
+  const numeric=periodFragment(q)||q.startsWith('digits ');
+  const direct=prior&&!keep&&!numeric&&draftPeriod(q);
+  let live;
+  if(prior&&q!=='drop the time limit'){
+   if(prior.signature!==signature())return {message:'Your choices changed. Please compare them again.'};
+   live=(prefer==='visible'||prior.visible)&&currentChart(true);
+   if(prior.saved&&prior.saved!==studyGoal||prior.visible&&
+     (live?.base!==prior.visible.base||live.panel!==prior.visible.panel||live.layout!==prior.visible.layout))
+    return {message:'The source changed. Please compare the choices again. No draft started.'};
+  }
+  if(prior&&!request&&q!=='drop the time limit'){
+   if(intent==='retryPrompt'||/^(?:yes|both|either|what is still missing)$/.test(q)){
+    owner.periodFit=prior;return {message:prior.blocked||prior.message};
+   }
+   if(q==='undo that constraint'){
+    const restore=prior.blocked?{...prior,blocked:null,clarify:null}:prior.beforePin;
+    owner.periodFit=restore||prior;
+    return {message:(restore?'Constraint undone. ':'No constraint to undo. ')+owner.periodFit.message};
+   }
+   const correction=/^(?:(?:no|sorry|actually),? )?i (?:mean|meant) (.+)$/.exec(q);
+   const clarify=prior.clarify,repair=clarify?null:prior.repair;
+   if(clarify&&q.startsWith('step ')||correction&&(clarify||repair)){
+    const reply=correction?.[1]||q;
+    const base=repair?.base||{...prior,blocked:null,clarify:null,repair:null};
+    const options=clarify?.options||repair.options;
+    let slot=repair?.slot,answer=clarify?.answer||repair.answer;
+    if(reply.startsWith('step ')){
+     const token=reply.slice(5);
+     const n=/^[1-7]$/.test(token)?Number(token):wholeWords(token);
+     slot=options.find(s=>s.index+1===n);
+    }else if(slot&&(periodFragment(reply)||/^digits .+$/.test(reply)||/^(?:the )?(first|second)(?: one)?$/.test(reply))){
+     answer=reply;
+    }else slot=null;
+    if(!slot){
+     const blocked=clarify?prior.blocked:'That correction is unclear. Say which step you meant or undo that constraint.';
+     owner.periodFit={...prior,blocked};return {message:blocked};
+    }
+    owner.periodFit={...base,slot};
+    const revised=fitPeriodChoices(owner,parts,slots,frame,answer,null);
+    const next=owner.periodFit;
+    if(next?.blocked)owner.periodFit={...prior,blocked:next.blocked};
+    else if(next)owner.periodFit={...next,beforePin:repair?{...prior,blocked:null}:base,repair:{base,slot,answer,options}};
+    return revised;
+   }
+   if(prior.clarify&&(ordinal||numeric)){
+    owner.periodFit=prior;
+    return {message:prior.blocked+' Say the word “step” and its number.'};
+   }
+   if(q==='what should i decide next'){
+    if(prior.blocked){owner.periodFit=prior;return {message:prior.blocked};}
+    const {question,slot}=nextFitDecision(prior.pool,slots);
+    owner.periodFit=question?{...prior,slot,message:question}:prior;
+    return {message:prior.blocked||owner.periodFit.message};
+   }
+   if(keep||numeric||ordinal||direct){
+    let slot=prior.slot;
+    if(!slot&&(ordinal||numeric)&&slots.length>1){
+     const options=slots.filter(({index,choice})=>{
+      if(ordinal)return new Set(prior.pool.map(steps=>steps[index])).size>1;
+      const period=draftPeriod(q,choice.name);
+      return period&&prior.feasible.some(steps=>steps[index]==='add '+period.topic.toLowerCase());
+     });
+     if(options.length>1){
+      const blocked='Which step did you mean? '+options.map(s=>'Step '+(s.index+1)+', '+s.choice.name).join(' or ')+'?';
+      owner.periodFit={...prior,blocked,clarify:{options,answer:q}};
+      return {message:blocked};
+     }
+     if(!options.length){
+      const blocked='I can’t match that answer to a remaining choice. Name the study and period or undo that constraint.';
+      owner.periodFit={...prior,blocked,clarify:null};return {message:blocked};
+     }
+     slot=options[0];
+    }
+    slot=slot||slots[0];
+    const period=ordinal?null:draftPeriod(keep?.[1]||q,numeric?slot.choice.name:'');
+    const step=ordinal?slot.choice.steps[ordinal[1]==='first'?0:1]:period&&'add '+period.topic.toLowerCase();
+    const scoped=ordinal||numeric||prior.slot?.choice.steps.includes(step);
+    const feasible=prior.feasible.filter(steps=>(scoped?[slot]:slots).some(s=>steps[s.index]===step));
+    if(!feasible.length){
+     const blocked='That choice doesn’t fit the remaining combinations. Give another period or undo that constraint.';
+     owner.periodFit={...prior,blocked,clarify:null};return {message:blocked};
+    }
+    let pool=feasible;
+    for(const source of prior.first==='visible'?[live?.studies,prior.saved?.steps]:[prior.saved?.steps,live?.studies])
+     if(source)pool=rankChoices(pool,slots,source).pool;
+    const result=pool.length===1?pool[0]:null;
+    const decision=nextFitDecision(pool,slots);
+    const message=result?'One fit remains. '+slots.map(s=>result[s.index].slice(4)).join(', ')+'. Say “use that fit” to draft it.':
+     pool.length+' combinations remain. '+decision.question;
+    const index=scoped?slot.index:null;
+    const repeated=prior.pins.some(p=>p.index===index&&p.step===step);
+    const pins=repeated?prior.pins:[...prior.pins,{index,step}];
+    const beforePin=repeated?prior.beforePin:{...prior,blocked:null,clarify:null};
+    owner.periodFit={...prior,feasible,pool,result,pins,beforePin,message,slot:decision.slot,blocked:null,clarify:null,repair:null};
+    return {message};
+   }
+   if(prior.blocked){owner.periodFit=prior;return {message:prior.blocked};}
+   if(reverse&&!prior.feasible.length){owner.periodFit=prior;return {message:prior.message};}
+   if(reverse){
+    if(!prior.saved||!prior.visible){
+     owner.periodFit=prior;
+     return {message:'Compare both your saved goal and the visible studies before reversing priorities.'};
+    }
+    const sources={saved:prior.saved.steps,visible:live.studies};
+    const compare=first=>{
+     const second=first==='saved'?'visible':'saved';
+     const a=rankChoices(prior.feasible,slots,sources[first]);
+     const b=rankChoices(a.pool,slots,sources[second]);
+     const result=b.pool.length===1?b.pool[0]:null;
+     const label=first==='saved'?'Saved goal first':'Chart first';
+     const summary=label+' matches '+a.highest+' '+first+' and '+b.highest+' '+second+'. ';
+     return {first,result,pool:b.pool,summary};
+    };
+    const original=compare(prior.first),other=compare(prior.first==='saved'?'visible':'saved');
+    const swap=q==='swap priorities';
+    const detail=original.result&&other.result?slots.filter(s=>original.result[s.index]!==other.result[s.index])
+     .map(s=>original.result[s.index].slice(4)+' to '+other.result[s.index].slice(4)).join(', '):null;
+    const contrast=detail===null?other.pool.length+' combinations after reversing. ':
+     detail?'Changes, '+detail+'. ':'The same studies fit both orders. ';
+    const message=original.summary+other.summary+contrast+(swap?
+     'Priorities reversed. '+(other.result?'Say “use that fit” to draft it.':'Please choose the periods individually.'):
+     'Your priorities are unchanged.');
+    owner.periodFit={...prior,...(swap?other:{}),message,slot:null,repair:null};
+    return {message};
+   }
+   if(prefer&&prior.pool.length){
+    const base=owner.base||owner.focus?.base||'show '+(owner.market.startsWith('nasdaq ')?'nas100':owner.market)+' '+frame;
+    const source=prefer==='visible'?(live?.base===base&&live.studies):(studyGoal?.frame===frame&&studyGoal.steps);
+    if(!source)return {message:'I can’t verify those studies at this interval. Please compare again.'};
+    const {highest,pool}=rankChoices(prior.pool,slots,source);
+    const result=pool.length===1?pool[0]:null;
+    const matches=highest+' of '+slots.length+' choices match '+(prefer==='visible'?'the visible chart':'your saved goal');
+    const message=matches+' within '+prior.cap+' minutes per study. '+(result?
+     slots.map(s=>result[s.index].slice(4)).join(', ')+'. Say “use that fit” to draft it.':
+     pool.length+' combinations still tie. Please choose the periods or give another preference.');
+    owner.periodFit={...prior,first:prior.first||prefer,pool,result,message,slot:null,repair:null,[prefer]:prefer==='visible'?
+     {base:live.base,panel:live.panel,layout:live.layout}:studyGoal};
+    return {message};
+   }
+   if(q!=='use that fit'){
+    owner.periodFit=prior;
+    return {message:'The time limit is still active. Choose one period or say “drop the time limit.”'};
+   }
+  }
+  if(prior&&q==='drop the time limit')return {message:'Time limit removed. '+slots[0].choice.prompt};
+  if(prefer||reverse)return {message:'Please find a feasible time limit first. No draft started.'};
+  if(!request){
+   if(q==='use that fit'){
+    if(prior?.result)return {steps:prior.result};
+    if(prior)owner.periodFit=prior;
+    return {message:'Please compare the choices and pick a unique fit first.'};
+   }
+   return null;
+  }
+  const n=/^[1-9]\d{0,5}$/.test(request[1])?Number(request[1]):wholeWords(request[1]);
+  const cap=n*(request[2].startsWith('hour')?60:1),unit=sampleUnits[frame];
+  if(!unit||!cap||!Number.isSafeInteger(cap)||owner.saved||owner.assignment||
+    slots.some(s=>!s.choice)||parts.some(p=>p&&missingStudy(p))||parts.filter(p=>!p).length!==slots.length){
+   if(prior)owner.periodFit=prior;
+   return {message:'I need a positive time limit, a chart interval and known alternatives for every unfinished study.'};
+  }
+  const pins=prior?.pins||[];
+  const span=step=>step.startsWith('add ')?Number(step.split(' ')[2])*unit:0;
+  let minimum=Infinity,count=0,best=null;
+  const allowed=slots.map(()=>new Set()),pool=[];
+  // Seven binary choices at most. Treat the limit as a ceiling per study.
+  function visit(i,steps){
+   if(i===slots.length){
+    if(!pins.every(p=>p.index===null?slots.some(s=>steps[s.index]===p.step):steps[p.index]===p.step))return;
+    const longest=Math.max(...steps.map(span));
+    minimum=Math.min(minimum,longest);
+    if(longest<=cap){
+     count++;best=steps;pool.push(steps);
+     slots.forEach(({index},j)=>allowed[j].add(steps[index].slice(4)));
+    }
+    return;
+   }
+   const {choice,index}=slots[i];
+   for(const step of choice.steps){
+    if(steps.includes(step))continue;
+    const next=steps.slice();next[index]=step;
+    visit(i+1,next);
+   }
+  }
+  visit(0,parts);
+  let message='At '+cap+' minutes per study, ';
+  if(!count)message+=Number.isFinite(minimum)?
+   'no combination fits. The smallest limit that avoids duplicates is '+minimum+' minutes.':
+   'every combination repeats a study. Please change a period.';
+  else if(count===1)message+='only one combination fits. '+slots.map(({index})=>best[index].slice(4)+' covers '+span(best[index])+' minutes').join('. ')+'. Say “use that fit” to draft it.';
+  else message+=count+' combinations fit. '+slots.map(({index},j)=>
+   'Step '+(index+1)+', '+[...allowed[j]].join(' or ')).join('. ')+'. Please choose the periods individually.';
+  if(pins.length)message='Keeping '+pins.map(p=>p.step.slice(4)).join(', ')+'. '+message;
+  let ranked=pool;
+  if(count&&prior?.first){
+   for(const source of prior.first==='visible'?[live?.studies,prior.saved?.steps]:[prior.saved?.steps,live?.studies])
+    if(source)ranked=rankChoices(ranked,slots,source).pool;
+   if(count>1)message=message.replace('Please choose the periods individually.',ranked.length===1?
+    'With your preferences, '+slots.map(s=>ranked[0][s.index].slice(4)).join(', ')+'. Say “use that fit” to draft it.':
+    ranked.length+' combinations still tie with your preferences.');
+  }
+  owner.periodFit={message,result:ranked.length===1?ranked[0]:null,cap,pool:ranked,feasible:pool,signature:signature(),
+   pins,first:prior?.first,saved:prior?.saved,visible:prior?.visible,beforePin:prior?.cap===cap?prior.beforePin:prior};
+  return {message};
+ }
+ function periodAlternatives(draft,q,focus,intent){
+  const pair=q.split(' or ');
+  if(pair.length>1)delete draft.alternatives;
+  if(pair.length===2&&q.length<=90){
+   const a=draftPeriod(pair[0],focus),b=a&&draftPeriod(pair[1],a.name);
+   if(a&&b&&a.name===b.name&&a.topic!==b.topic&&
+      draft.slots.filter(slot=>slot.name===a.name).length===1){
+    const values=[a,b].map(v=>v.topic.split(' ')[1]);
+    const steps=values.map(n=>'add '+a.name.toLowerCase()+' '+n);
+    if(values.some(n=>Number(n)>500)||steps.some(s=>draft.parts.includes(s)||draft.skipped?.includes(s))){
+     pendingStudy=draft;
+     return {message:'Both periods must be available and between 1 and 500. Please give the intended period.'};
+    }
+    draft.alternatives=makePeriodChoice(a.name,values);
+   }
+  }
+  const choice=draft.alternatives;
+  if(!choice&&q==='use that fit'){
+   pendingStudy=draft;
+   return {message:'There’s no current fit. Please give the alternatives again.'};
+  }
+  if(!choice)return null;
+  const slot=draft.slots.find(s=>s.name===choice.name);
+  const fit=fitPeriodChoices(draft,draft.parts,[{...slot,choice}],draft.base.split(' ')[2],q,intent);
+  if(fit?.message){pendingStudy=draft;return fit;}
+  if(fit?.steps){delete draft.alternatives;return {answer:fit.steps[slot.index].slice(4)};}
+  const result=periodResponse(choice,q,draft,intent==='retryPrompt'||pair.length===2);
+  if(result.message)pendingStudy=draft;
+  else if(result.neither)return requestPeriods(draft);
+  else delete draft.alternatives;
+  return result;
+ }
+ function periodResponse(choice,q,draft,repeat=false){
+  const {name,values,steps,prompt}=choice;
+  const retain=prefix=>({message:prefix+prompt});
+  if(q==='how much time does each cover'){
+   const unit=sampleUnits[draft.base?.split(' ')[2]];
+   if(!unit)return retain('I need a chart interval to compare the spans. ');
+   const spans=values.map(n=>{
+    const minutes=Number(n)*unit,hours=Math.floor(minutes/60),rest=minutes%60;
+    return n+' bars cover '+[hours&&hours+(hours===1?' hour':' hours'),rest&&rest+(rest===1?' minute':' minutes')].filter(Boolean).join(' and ');
+   });
+   return retain('In chart time, '+spans.join('. ')+'. Session breaks can change elapsed time. ');
+  }
+  if(q==='which matches my chart'||q==='which matches my saved goal'){
+   const live=q==='which matches my chart'?currentChart(true):null;
+   const source=live&&live.base===draft.base&&(!draft.visible||live.panel===draft.panel)?live.studies:
+    q==='which matches my saved goal'&&studyGoal&&studyGoal.frame===draft.base?.split(' ')[2]?studyGoal.steps:null;
+   if(!source)return retain('I can’t verify that source at this interval. ');
+   const matched=values.filter((_,i)=>source.includes(steps[i]));
+   return retain(matched.length===1?'Only '+matched[0]+' matches. ':matched.length?'Both match. ':'Neither matches. ');
+  }
+  if(repeat||/^(?:yes|both|either)$/.test(q))return retain('');
+  if(q==='neither')return {neither:true};
+  const index=/^(?:the )?(first|second)(?: one)?$/.exec(q);
+  const period=draftPeriod(q,name);
+  const value=index?values[index[1]==='first'?0:1]:period?.name===name&&period.topic.split(' ')[1];
+  if(!values.includes(value))return retain('Please choose one or say neither. ');
+  return {answer:name.toLowerCase()+' '+value};
+ }
+ function uncertainDigits(text){
+  return /^digits (?:\S+ ){0,2}\S+$/.test(text)&&
+   text.slice(7).split(' ').every(s=>/^(?:to|too|for|won|ate|o|oh|\d)$/.test(s)||numerals.slice(0,10).includes(s))&&
+   /\b(?:to|too|for|won|ate)\b/.test(text);
+ }
+ function recoverPeriods(draft,entries,values){
+  // Keep partial replies only if every assignment maps to one unique slot.
+  const slots=draft.slots.slice(),parts=draft.parts.slice(),kept=[];
+  const unclear=new Set();
+  let retry;
+  for(const [i,entry] of entries.entries()){
+   const named=/^([eswh]\s*m\s*a|a\s*t\s*r|r\s*s\s*i) (.+)$/.exec(entry);
+   if(!named)return null;
+   const name=named[1].replace(/ /g,'').toUpperCase();
+   if(unclear.has(name)||slots.filter(slot=>slot.name===name).length!==1)return null;
+   const value=values[i];
+   if(!value){
+    unclear.add(name);
+    if(uncertainDigits(named[2]))continue;
+    const raw=named[2].replace(/^digits /,'');
+    if(retry||!periodFragment(raw)||!raw.split(/[ -]+/).some(w=>/^\d/.test(w)||numerals.includes(w)||tens.indexOf(w)>=2))return null;
+    retry=name;
+    continue;
+   }
+   const step=draftStep('add '+value.topic.toLowerCase());
+   if(!step||parts.includes(step)||draft.skipped?.includes(step))return null;
+   const [slot]=slots.splice(slots.findIndex(slot=>slot.name===name),1);
+   parts[slot.index]=step;
+   kept.push(value.topic.replace(name,name.split('').join(' ')));
+  }
+  if(!kept.length||!unclear.size)return null;
+  if(unclear.size>1){
+   const prompt=requestPeriods(periodEdit(draft,{parts,slots}));
+   return {message:'I kept '+kept.join(', ')+'. '+prompt.message};
+  }
+  retry=retry||[...unclear][0];
+  pendingStudy=periodEdit(draft,{parts,slots,defining:false,retryName:retry});
+  return {message:'I kept '+kept.join(', ')+' in the unfinished setup. Which whole period should I use for '+retry.split('').join(' ')+'?'};
+ }
+ function savedPeriodChoices(draft,scale){
+  const target=draft.base.split(' ')[2],chosen=[];
+  for(const name of new Set(draft.slots.map(slot=>slot.name))){
+   const prefix='add '+name.toLowerCase()+' ';
+   const matches=studyGoal.steps.filter(step=>step.startsWith(prefix)).map(step=>{
+    const value=Number(step.slice(prefix.length));
+    const n=scale?value*sampleUnits[studyGoal.frame]/sampleUnits[target]:value;
+    return Number.isInteger(n)&&n>=1&&n<=500?prefix+n:null;
+   });
+   if(matches.includes(null))return {error:'The saved '+name+' needs a fractional period or exceeds 500 bars. Nothing copied.'};
+   const available=matches.filter(step=>!draft.parts.includes(step)&&!draft.skipped?.includes(step));
+   if(!available.length)continue;
+   if(available.length!==1||draft.slots.filter(slot=>slot.name===name).length!==1)
+    return {error:'I can’t match '+name+' uniquely. Please give its period. Nothing copied.'};
+   chosen.push(available[0].slice(4));
+  }
+  return chosen.length?{period:chosen.join(', ')}:{error:'No unused saved period matches an unfinished study. Nothing copied.'};
+ }
+ function periodSources(draft,chart){
+  if(!studyGoal||studyGoal.frame!==draft.base.split(' ')[2]||!chart?.studies||chart.base!==draft.base)return null;
+  const rows=[];
+  for(const name of new Set(draft.slots.map(slot=>slot.name))){
+   const prefix='add '+name.toLowerCase()+' ';
+   const eligible=steps=>steps.filter(step=>step.startsWith(prefix)&&!draft.parts.includes(step)&&!draft.skipped?.includes(step))
+    .map(step=>Number(step.slice(prefix.length)));
+   const saved=eligible(studyGoal.steps),visible=eligible(chart.studies);
+   const same=saved.length===1&&visible.length===1&&saved[0]===visible[0];
+   const summary=name.split('').join(' ')+(same?' matches at '+saved[0]:
+    ', saved '+(saved.join(' or ')||'none')+', visible '+(visible.join(' or ')||'none'));
+   rows.push({name,saved,visible,same,summary});
+  }
+  return {goal:studyGoal,panel:chart.panel,layout:chart.layout,rows};
+ }
+ const sourceReply=/^(?:use )?(?:saved|visible) (?:[eswh] ?m ?a|a ?t ?r|r ?s ?i)(?: and (?:saved|visible) (?:[eswh] ?m ?a|a ?t ?r|r ?s ?i))*$/;
+ function askEdit(edit){
+  pendingEdit=edit;
+  const {name,matches,next}=edit.questions[0];
+  const options=matches.map(step=>step.split(' ')[2]);
+  if(name==='level')return {message:'Which level should become '+next.split(' ')[2]+'? '+options.join(' or ')+'? Draft unchanged.'};
+  return {message:'Which '+name.split('').join(' ')+' period should become '+next.split(' ')[2]+'? '+options.join(' or ')+'? Draft unchanged.'};
+ }
+ function editChoice(text,question){
+  const {name,matches}=question;
+  const q=text.trim().toLowerCase().replace(/[.!?]$/,'').replace(/^the /,'');
+  const periods=matches.map(step=>Number(step.split(' ')[2]));
+  if(name==='level'){
+   if(/^(higher|lower)( one)?$/.test(q)&&matches.length===2)
+    return matches[periods.indexOf(q.startsWith('higher')?Math.max(...periods):Math.min(...periods))];
+   const level=draftStep('mark level '+q.replace(/^level /,''));
+   if(level)return matches.find(step=>step===level);
+   if(!/^(first|second|third|fourth|fifth|sixth|seventh)( one)?$/.test(q))return null;
+  }
+  if(/^(?:longest|shortest|longer|shorter)(?: one)?$/.test(q)){
+   if(/^(longer|shorter)\b/.test(q)&&matches.length!==2)return null;
+   return matches[periods.indexOf(q.startsWith('long')?Math.max(...periods):Math.min(...periods))];
+  }
+  const ordinal=/^(first|second|third|fourth|fifth|sixth|seventh)(?: one)?$/.exec(q);
+  if(ordinal)return matches['first second third fourth fifth sixth seventh'.split(' ').indexOf(ordinal[1])];
+  const value=draftPeriod(q,name);
+  return value&&matches.find(step=>step==='add '+value.topic.toLowerCase());
+ }
+ function unfinishedLevel(q,parts,lastPrice){
+  const change=/^change (?:the )?level(?: (.+))? to (.+)$/.exec(q);
+  const repair=/^(?:(?:no|sorry|actually),? )?i (?:meant|mean) (level )?(.+)$/.exec(q);
+  if(!change&&!repair)return null;
+  const next=draftStep('mark level '+(change?.[2]||repair[2]));
+  const implicit=repair&&!repair[1];
+  if(implicit&&(!lastPrice||!next))return null;
+  const levels=parts.filter(step=>step?.startsWith('mark level '));
+  const old=change?.[1]?draftStep('mark level '+change[1]):implicit?lastPrice:levels.length===1?levels[0]:null;
+  if(!levels.includes(old)||!next||parts.includes(next))
+   return {message:'Please give the old level and a distinct new price. Nothing changed.'};
+  return {parts:parts.map(step=>step===old?next:step),next,
+   message:'Changed level '+old.slice(11)+' to '+next.slice(11)+'. '};
+ }
+ function helpNameReply(goal,q){
+  return goal?.studyHelp?.waiting&&/^([eswh] ?m ?a|r ?s ?i|a ?t ?r)$/.exec(q);
+ }
+ function discussedStudies(goal,q,intent){
+  const help=goal.studyHelp;
+  if(!help?.names.length)return null;
+  const all=q==='use all missing studies';
+  const use=all||q==='use the missing study';
+  const mode=intent==='retryPrompt'||use?help.mode:
+   q==='compare by duration'?'duration':q==='compare by bar count'?'bars':
+   q==='which are visible'?'visible':q==='compare those with my saved goal'?'gap':null;
+  if(!mode)return null;
+  const fit=goal.periodFit;
+  const prompt=fit?fitPeriodChoices(goal,goal.steps,goal.questions,goal.frame||goal.focus?.base.split(' ')[2],'','retryPrompt'):
+   goal.assignment||nextGoal(goal);
+  if(fit&&!goal.periodFit){delete goal.studyHelp;return prompt;}
+  const report=(detail,evidence=null)=>{
+   goal.studyHelp={names:help.names,mode,detail,evidence};
+   return {message:detail+' '+prompt.message};
+  };
+  const chart=goal.focus&&currentChart(true);
+  if(!chart?.studies||chart.base!==goal.focus.base||chart.panel!==goal.focus.panel)
+   return report('I can’t verify the visible studies for this setup.');
+  const relevant=step=>help.names.includes(step.split(' ')[1].toUpperCase());
+  const visible=chart.studies.filter(relevant);
+  const list=steps=>steps.map(step=>step.slice(4)).join(', ')||'none';
+  if(mode==='visible')return report(use?'Compare those with your saved goal first.':'Visible among those indicators, '+list(visible)+'.');
+  if(!studyGoal)return report('I need a saved study goal before comparing periods.');
+  const frame=chart.base.split(' ')[2];
+  if(mode==='gap'&&studyGoal.frame!==frame)
+   return report('The intervals differ. Say “compare by duration” or “compare by bar count.”');
+  const source=studyGoal.steps.filter(relevant);
+  const project=(step,target)=>Number(step.split(' ')[2])*sampleUnits[studyGoal.frame]/sampleUnits[target];
+  const exact=n=>Number.isInteger(n)&&n>=1&&n<=500;
+  const conflicts=source.filter(step=>!exact(project(step,frame)));
+  if(mode==='duration'&&conflicts.length){
+   const alternatives=Object.keys(sampleUnits).filter(target=>source.every(step=>exact(project(step,target))));
+   return report('I can’t preserve every duration. '+conflicts.map(step=>step.slice(4)+' needs '+project(step,frame)+' bars').join('. ')+
+    '. Exact intervals for these studies, '+alternatives.join(', ')+'. No periods rounded.');
+  }
+  const saved=mode==='duration'?source.map(step=>step.replace(/\d+$/,String(project(step,frame)))):source;
+  const basis=mode==='duration'?'Matching duration on '+frame+'. ':mode==='bars'?
+   'Keeping bar counts. '+(source.length&&frame!==studyGoal.frame?source.map(step=>step.slice(4)+' changes from '+
+    Number(step.split(' ')[2])*sampleUnits[studyGoal.frame]+' to '+Number(step.split(' ')[2])*sampleUnits[frame]+' minutes').join('. ')+'. ':''):'';
+  const missing=saved.filter(step=>!visible.includes(step));
+  const extra=visible.filter(step=>!saved.includes(step));
+  const evidence={saved:studyGoal,layout:chart.layout,occupied:chart.occupied};
+  if(!use)return report(basis+'Saved but not visible, '+list(missing)+'. Visible only, '+list(extra)+
+   '. In both, '+list(saved.filter(step=>visible.includes(step)))+'.',evidence);
+  if(help.evidence?.saved!==studyGoal||help.evidence.layout!==chart.layout||help.evidence.occupied!==chart.occupied)
+   return report('The comparison changed. Ask me to compare again.');
+  if(chart.occupied!==chart.studies.length)return report('I can’t rule out hidden or repeated studies. No selection made.');
+  const question=goal.questions[0];
+  if(all&&missing.length>1&&!goal.assignment&&!fit&&!goal.saved){
+   const bundle=goalAnswers({...goal},missing.map(step=>step.slice(4)).join(' and '));
+   if(!bundle?.steps||bundle.questions.length||bundle.steps.some(step=>!step||missingStudy(step)))
+    return report('I can’t map every missing study to a unique open step. Nothing changed.',evidence);
+   return {bundle};
+  }
+  if(missing.length!==1||fit||goal.assignment||question.level||goal.saved||goal.steps.includes(missing[0]))
+   return report('I need one distinct missing study for the current question. No selection made.');
+  const answer=missing[0].slice(4);
+  if(question.choice?!question.choice.steps.includes(missing[0]):!spokenStudyChoice(answer,question))
+   return report('The missing study doesn’t match this question. No selection made.');
+  return {answer};
+ }
+ function goalStudyHelp(goal,q,intent){
+  const last=goal.studyHelp;
+  const named=helpNameReply(goal,q);
+  delete goal.studyHelp;
+  const term=/^(?:what is|explain|what does) ([eswh] ?m ?a|r ?s ?i|a ?t ?r)(?: stand for| do)?$/.exec(q)||
+   named||
+   (last&&/^(?:what about|and) ([eswh] ?m ?a|r ?s ?i|a ?t ?r)$/.exec(q));
+  const comparison=/^(?:what(?:'s| is) the difference between|compare) ([eswh] ?m ?a|r ?s ?i|a ?t ?r) and ([eswh] ?m ?a|r ?s ?i|a ?t ?r)$/.exec(q);
+  const relative=last?.names?.length===1&&/^compare (?:that|it) (?:with|to) ([eswh] ?m ?a|r ?s ?i|a ?t ?r)$/.exec(q);
+  const repeat=last&&intent==='retryPrompt';
+  const resume=last&&/^back to (?:the |my )?setup$/.test(q);
+  if(!term&&!comparison&&!relative&&!repeat&&!resume&&intent!=='studyName')return null;
+  const question=goal.questions[0];
+  if(!question)return null;
+  const fit=goal.periodFit;
+  const prompt=fit?fitPeriodChoices(goal,goal.steps,goal.questions,goal.frame||goal.focus?.base.split(' ')[2],'','retryPrompt'):
+   goal.assignment||nextGoal(goal);
+  if(fit&&!goal.periodFit)return prompt;
+  if(resume)return {message:prompt.message};
+  if(repeat){goal.studyHelp=last;return {message:last.waiting?last.detail:last.detail+' '+prompt.message};}
+  const names=relative?[last.names[0],relative[1]]:comparison?comparison.slice(1):term?[term[1]]:fit?
+   (fit.slot&&!fit.clarify?[fit.slot]:goal.questions).map(s=>s.choice.name):
+   question.choice?[question.choice.name]:question.options;
+  const unique=[...new Set(names.map(s=>s.replaceAll(' ','').toUpperCase()))];
+  const descriptions={
+   EMA:'gives recent prices more weight, with older weights fading exponentially',
+   SMA:'gives every price in the selected window equal weight',
+   WMA:'gives newer prices more weight in a linear sequence',
+   HMA:'combines weighted averages to reduce lag',
+   ATR:'measures the size of price moves, including gaps, without indicating direction',
+   RSI:'compares gains and losses on a scale from zero to one hundred'
+  };
+  const explain=name=>name.split('').join(' ')+' stands for '+studyNames[name]+'. It '+descriptions[name]+'.';
+  const waiting=!!(!term&&!comparison&&!relative&&(goal.assignment||unique.length!==1));
+  const detail=waiting?'Please name the indicator you want me to explain. '+
+   (fit||goal.assignment?'Your choices are on hold.':'Study '+(question.index+1)+' is on hold.')+
+   ' You can also say “back to the setup.”':unique.map(explain).join(' ');
+  goal.studyHelp={waiting,names:waiting?[]:unique,detail};
+  return {message:waiting?detail:detail+' '+prompt.message};
+ }
+ function compose(text,intent,setupStarted){
+  let q=text.toLowerCase().trim().replace(/[.!?]$/,'').replace(/\s+/g,' ');
+  const active=pendingStudy||pendingGoal;
+  if(active&&!active.lastPrice&&!active.studyHelp&&!active.assignment&&!active.converting&&!active.defining){
+   const slot=active===pendingStudy?active.slots.length===1&&active.slots[0]:
+    active.questions.length===1&&active.questions[0].choice;
+   if(slot)q=repairedPeriod(q,slot.name)||q;
+  }
+  let goalStarted=setupStarted,lastPrice,heldList,transferMode;
+  if(q==='forget chart priorities'){
+   chartPriorities=[];
+   const offer=pendingGoal?.recommendation;
+   if(offer?.criteria){delete offer.criteria;delete offer.winner;offer.repairMessage=offer.originalMessage;}
+   return {message:'Cleared the chart priorities for this call.'};
+  }
+  if(q==='review chart priorities')return {message:chartPriorities.length?
+   'For this call I favor '+chartPriorities.map(x=>priorityLabels[x]).join(', then ')+'.':'No chart priorities saved for this call.'};
+  if(q==='forget study pronunciations'){
+   studySounds.clear();
+   return {message:'Cleared the study pronunciations for this call. Your draft is unchanged.'};
+  }
+  if(q==='review study pronunciations'){
+   return {message:studySounds.size?'For this call, '+Array.from(studySounds,([sound,name])=>sound+' means '+name.split('').join(' ')).join(', ')+'.':'No study pronunciations saved for this call.'};
+  }
+  if(pendingGoal?.marketOptions){
+   const saved=pendingGoal,age=Date.now()-saved.at;
+   pendingGoal=null;
+   if(!H.alive()||!H.onChart?.()||H.busy()||age<0||age>=30000)
+    return {message:'That setup changed or expired. No draft started.'};
+   if(q==='discard voice setup')return {message:'Setup discarded.'};
+   if(saved.sourceGoal&&saved.sourceGoal!==studyGoal)
+    return {message:'The saved goal changed. No draft started.'};
+   const retry=reason=>{pendingGoal=saved;return {message:(reason?reason+' ':'')+saved.prompt};};
+   const projection={saved:saved.sourceGoal,steps:saved.extras};
+   const prior=saved.recommendation;
+   delete saved.recommendation;
+   if(saved.sourceGoal&&q==='compare those intervals'){
+    const pair=intervalPair(saved.interval);
+    if(!pair)return retry('Give two intervals to compare.');
+    const report=pair.map(frame=>{
+     const exact=projectSaved(projection,frame,true);
+     return frame+(exact.error?' cannot keep duration because '+exact.error:' keeps duration with '+exact.labels)+'.';
+    });
+    return retry(report.join(' ')+(saved.unresolved?' This is provisional until the other studies are confirmed.':''));
+   }
+   const policy=saved.sourceGoal&&/ keeping (duration|bar counts)$/.exec(q);
+   const answer=(policy?q.slice(0,policy.index):q).replace(/^(?:i meant|use) /,'');
+   let selectedFrame;
+   const fits=frame=>!saved.interval||spokenInterval(saved.interval)===frame||intervalPair(saved.interval)?.includes(frame);
+   const offered=market=>!saved.marketOptions.length||saved.marketOptions.includes(market);
+   const explain=q==='why that setup'||q==='what would change';
+   const compareExact=q==='what if i keep every duration';
+   const exactDraft=/^(?:draft )?(?:the )?(?:exact version|full duration plan)$/.test(q);
+   const fewestDraft=/^(?:draft )?(?:the )?(?:fewest additions|minimum)$/.test(q);
+   const lookup=q==='which setup needs the fewest additions';
+   const pin=/^(?:also )?keep (?:the )?duration of (.+)$/.exec(q);
+   const reserve=/^leave ([a-z]+|\d{1,2}) (?:indicator )?slots? free$/.exec(q);
+   const undoRule=q==='undo that constraint';
+   const smaller=q==='use the smaller reserve';
+   const release=/^release (?:the )?duration of (.+)$/.exec(q);
+   const repeatRepair=prior?.repairs?.length&&intent==='retryPrompt';
+   const rank=prior?.repairs?.length&&(q==='which leaves more room'?'free':
+    q==='which keeps the most durations'?'count':q==='which changes the least time'?'drift':null);
+   const pickRepair=prior?.repairs?.length&&q==='use that one';
+   const remember=prior?.repairs?.length&&q==='remember that priority';
+   const secondary=prior?.repairs?.length&&(q==='break ties by free slots'?'free':
+    q==='break ties by preserved durations'?'count':q==='break ties by total time change'?'drift':null);
+   const revise=pin||reserve||undoRule||smaller||release||repeatRepair||rank||pickRepair||remember||secondary;
+   if(saved.sourceGoal&&(lookup||revise||explain||compareExact||exactDraft||fewestDraft||q==='draft that setup')){
+    const chart=currentChart(true),ref=saved.chartRef;
+    if(!ref||ref.origin!==speechOrigin||ref.origin!==speechPanel()||chart?.base!==ref.base||chart.panel!==ref.panel||
+       !chart.studies||chart.occupied!==chart.studies.length)
+     return retry('I can’t verify all the studies on the original panel.');
+    const [,market,frame]=chart.base.split(' ');
+    if(!offered(market)||!fits(frame))return retry('The current chart doesn’t match the setup.');
+    if(saved.unresolved)return retry('Resolve the open studies before comparing additions.');
+    let rules=saved.rules||{pins:[],reserve:0};
+    let plan=leastChartWork(saved,chart,rules);
+    if(!plan)return retry('No combination fits the available slots without duplicates.');
+    if(plan.tied)return retry('Several combinations tie. Choose the market and conversion rule.');
+    if(!lookup&&prior?.key!==plan.key)return retry('Please compare additions again before drafting.');
+    const describe=steps=>steps.map(s=>s.replace(/^(add|mark) /,'')).join(', ');
+    let recommendation=lookup?{key:plan.key}:prior;
+    const report=message=>{
+     saved.recommendation=recommendation;
+     pendingGoal=saved;
+     return {message};
+    };
+    if(!revise)delete recommendation.repairs;
+    if(revise){
+     let next;
+     if(repeatRepair)return report(recommendation.repairMessage);
+     const repairs=recommendation.repairs||[];
+     if(rank)return report(rankChartRepairs(recommendation,[rank]));
+     if(remember||secondary){
+      const criteria=recommendation.criteria;
+      if(!criteria)return report('Compare the choices by space or duration first.');
+      if(secondary)return report(rankChartRepairs(recommendation,[...new Set([...criteria,secondary])]));
+      chartPriorities=criteria.slice();
+      return report('For this call I’ll favor '+criteria.map(x=>priorityLabels[x]).join(', then ')+'.');
+     }
+     const winner=pickRepair&&repairs.find(item=>item.key===recommendation.winner);
+     if(pickRepair&&!winner)return report('I need a specific choice. '+recommendation.repairMessage);
+     delete recommendation.repairs;
+     delete recommendation.repairMessage;
+     delete recommendation.winner;
+     delete recommendation.criteria;
+     let approved;
+     if(winner||smaller||release){
+      const period=release&&draftPeriod(release[1]);
+      const step=period&&'add '+period.topic.toLowerCase();
+      approved=winner||repairs.find(item=>smaller?item.release===null:step&&item.release===step);
+      if(!approved)return report('I couldn’t verify that alternative. Previous plan unchanged.');
+      next=approved.candidate;
+     }else if(pin){
+      const period=draftPeriod(pin[1]),step=period&&'add '+period.topic.toLowerCase();
+      if(!step||!studyGoal.steps.includes(step))return report('Name the saved study and original period. Nothing changed.');
+      if(rules.pins.includes(step))return report('That duration is already protected.');
+      next={...rules,pins:[...rules.pins,step]};
+     }else if(reserve){
+      const slots=Number(reserve[1])||wholeWords(reserve[1]);
+      if(!Number.isInteger(slots)||slots<1||slots>11)return report('Choose one to eleven slots. Nothing changed.');
+      if(slots===rules.reserve)return report('That space is already reserved.');
+      next={...rules,reserve:slots};
+     }else{
+      next=saved.ruleHistory?.at(-1);
+      if(!next)return report('No constraint to undo.');
+     }
+     const revised=leastChartWork(saved,chart,next);
+     if(approved&&revised?.key!==approved.key)return retry('Please compare additions again before drafting.');
+     if(!revised){
+      const relaxed=leastChartWork(saved,{...chart,occupied:0},{...next,reserve:0});
+      const short=relaxed&&chart.occupied+next.reserve+relaxed.parts.filter(s=>s.startsWith('add ')).length-11;
+      const reason=short>0?'Short by '+short+' indicator slot'+(short===1?'':'s')+'.':'That would require fractional, oversized or duplicate periods.';
+      const options=undoRule?[]:chartWorkRepairs(saved,chart,rules,next,short);
+      if(!options.length)return report(reason+' Previous plan unchanged.');
+      recommendation.repairs=options;
+      recommendation.originalMessage=recommendation.repairMessage=reason+' To fit the request, you could '+options.map(x=>x.label).join(' or ')+'. Previous plan unchanged.';
+      if(chartPriorities.length&&options.length>1)
+       recommendation.repairMessage=reason+' I compared the options using your priorities. '+rankChartRepairs(recommendation,chartPriorities)+' Previous plan unchanged.';
+      return report(recommendation.repairMessage);
+     }
+     if(revised.tied)return report('Several plans tie under that constraint. Previous plan unchanged.');
+     saved.ruleHistory=undoRule?saved.ruleHistory.slice(0,-1):[...(saved.ruleHistory||[]),rules].slice(-7);
+     rules=saved.rules=next;
+     plan=revised;
+     recommendation={key:plan.key};
+    }
+    const limits=(rules.pins.length?'Protected durations for '+describe(rules.pins)+'. ':'')+
+     (rules.reserve?'Reserved slots: '+rules.reserve+'. ':'');
+    if(explain){
+     const changes=studyGoal.steps.flatMap((s,i)=>{
+      const before=Number(s.split(' ')[2])*sampleUnits[studyGoal.frame];
+      const after=Number(plan.steps[i].split(' ')[2])*sampleUnits[frame];
+      return before===after?[]:[s.slice(4)+' goes from '+before+' to '+after+' chart minutes'];
+     });
+     return report('I minimized additions first, then kept as many durations as possible. '+
+      (changes.length?changes.join('. ')+'.':'Every saved study keeps its nominal duration.'));
+    }
+    let parts=plan.parts;
+    if(compareExact||exactDraft){
+     const exact=projectSaved(projection,frame,true);
+     if(exact.error)return report('I can’t keep every duration because '+exact.error+'.');
+     parts=exact.steps.concat(saved.extras).filter(s=>!chart.studies.includes(s));
+     const shortage=chart.occupied+rules.reserve+parts.filter(s=>s.startsWith('add ')).length-11;
+     if(shortage>0)return report('Keeping every duration needs '+shortage+' more free indicator slots.');
+     if(!parts.length)return report('The current chart already covers every duration. No additions needed.');
+     if(compareExact){
+      recommendation.exact=parts.length!==plan.parts.length;
+      return report('Keeping every duration takes '+parts.length+' addition'+(parts.length===1?'':'s')+
+       (recommendation.exact?' instead of '+plan.parts.length:'')+'. Add '+describe(parts)+'.');
+     }
+     if(!recommendation.exact&&parts.length!==plan.parts.length)return report('Compare the cost of keeping every duration first.');
+    }
+    if(!parts.length)return report(limits+'The current chart already covers that combination. No additions needed.');
+    if(q==='draft that setup'||exactDraft||fewestDraft){
+     if(q==='draft that setup'&&recommendation.exact)return report('Which draft? Choose minimum or exact version.');
+     const result=finishPeriods(chart.base,parts,'',chart.panel);
+     voiceSetup.origin.legend=chart.layout;
+     voiceSetup.origin.goal=studyGoal;
+     return result;
+    }
+    saved.recommendation=recommendation;
+    const reused=plan.steps.filter(s=>chart.studies.includes(s));
+    pendingGoal=saved;
+    return {message:limits+'On '+market+' '+frame+', '+(reused.length?'reuse '+describe(reused)+'. ':'')+
+     'Add '+describe(plan.parts)+'. This preserves '+plan.count+' of '+studyGoal.steps.length+' saved durations. You can request a draft or name another market.'};
+   }
+   if(/^(?:this|current|the current) chart$/.test(answer)){
+    const ref=saved.chartRef,chart=currentChart();
+    if(!ref||ref.origin!==speechOrigin||ref.origin!==speechPanel()||chart?.base!==ref.base||chart.panel!==ref.panel)
+     return retry('I can’t verify the original panel.');
+    const [,market,frame]=chart.base.split(' ');
+    if(!offered(market)||!fits(frame))return retry('The current chart doesn’t match the setup.');
+    selectedFrame=frame;
+    q='set up this chart with '+saved.body;
+   }else{
+    const reply=spokenMarket(answer);
+    const market=reply&&(reply[1].startsWith('nasdaq ')?'nas100':reply[1]);
+    if(!market||!offered(market))return retry();
+    const frame=reply[2]&&spokenInterval(reply[2]);
+    if(reply[2]&&!frame)return retry();
+    if(frame&&!fits(frame))return retry('That interval conflicts with your original request.');
+    const interval=frame||saved.interval;
+    selectedFrame=interval&&spokenInterval(interval);
+    q='set up '+market+(interval?' '+interval:'')+' with '+saved.body;
+   }
+   if(policy){
+    if(!selectedFrame)return retry('Include one interval with the market.');
+    if(saved.unresolved)return retry('Choose the market first so I can check the remaining studies.');
+    transferMode=policy[1]==='duration'?'duration':'counts';
+    const proposed=projectSaved(projection,selectedFrame,transferMode==='duration');
+    if(proposed.error)return retry('That choice won’t work because '+proposed.error+'.');
+   }
+   goalStarted=saved.at;
+  }
+  if(pendingGoal?.stem){
+   const saved=pendingGoal,age=Date.now()-saved.at;
+   const chart=saved.active&&currentChart();
+   pendingGoal=null;
+   if(!H.alive()||H.busy()||!H.onChart?.()||age<0||age>=30000||
+      saved.active&&(!chart||chart.base!==saved.base||chart.panel!==saved.panel))
+    return {message:'That setup changed or expired. No draft started.'};
+   if(q==='discard voice setup')return {message:'Setup discarded.'};
+   const back=/^(?:undo my last (?:choice|answer)|go back)$/.test(q);
+   const forward=/^redo my last (?:choice|answer)$/.test(q);
+   if(saved.prefix&&(back||forward)){
+    const past=saved.pastLists||[],future=saved.futureLists||[];
+    const prefix=back?past.at(-1):future.at(-1);
+    if(!prefix){
+     pendingGoal=saved;
+     return {message:'Nothing to '+(back?'undo':'redo')+'. '+saved.prompt};
+    }
+    const prompt=holdStudyList(prefix+' and',saved);
+    if(!prompt)return {message:'Please repeat the setup. No draft started.'};
+    pendingGoal.pastLists=back?past.slice(0,-1):[...past,saved.prefix];
+    pendingGoal.futureLists=back?[...future,saved.prefix]:future.slice(0,-1);
+    return {message:prompt};
+   }
+   const past=saved.pastStems||[],future=saved.futureStems||[];
+   if(back||forward){
+    const stack=back?past:future,stem=stack.at(-1);
+    if(!stem){
+     pendingGoal=saved;
+     return {message:'Nothing to '+(back?'undo':'redo')+'. '+saved.prompt};
+    }
+    const prompt='Which studies or levels should I add to '+setupLead.exec(stem)[1]+'?';
+    pendingGoal={...saved,stem,prompt,pastStems:back?past.slice(0,-1):[...past,saved.stem],
+     futureStems:back?[...future,saved.stem]:future.slice(0,-1)};
+    return {message:prompt};
+   }
+   if(intent==='retryPrompt'||intent==='more'){pendingGoal=saved;return {message:saved.prompt};}
+   goalStarted=saved.at;
+   if(saved.prefix){
+    if(/^(?:what do you have so far|read the unfinished setup)$/.test(q)){
+     pendingGoal=saved;return {message:saved.prompt};
+    }
+    const edit=inspectHeldList(saved,q)||editHeldList(saved,q);
+    if(edit)return edit;
+    heldList=saved;
+    q=/^(?:finish the list|just those|nothing else)$/.test(q)?saved.prefix:
+     saved.prefix+' and '+q.replace(/^and /,'');
+   }else q=continueSetup(saved.stem,q);
+   const moreStudies=holdStudyList(q,saved);
+   if(moreStudies)return {message:moreStudies};
+   const revised=setupStem(q);
+   if(revised){
+    const prompt='Which studies or levels should I add to '+setupLead.exec(revised)[1]+'?';
+    pendingGoal=revised===saved.stem?saved:{...saved,stem:revised,prompt,
+     pastStems:[...past,saved.stem].slice(-7),futureStems:[]};
+    return {message:prompt};
+   }
+  }
+  const marketQuestion=askSetupMarket(q,goalStarted);
+  if(marketQuestion)return marketQuestion;
+  let parsedSetup;
+  if(pendingGoal?.intervalGoal){
+   const offer=pendingGoal,goal=offer.intervalGoal,age=Date.now()-offer.at;
+   pendingGoal=null;
+   if(!H.alive()||!H.onChart?.()||H.busy()||age<0||age>=30000||goal.saved&&goal.saved!==studyGoal)
+    return {message:'That setup changed or expired. No draft started.'};
+   if(q==='discard voice setup')return {message:'Setup discarded.'};
+   if(intent==='retryPrompt'||/^(?:yes|either|both)$/.test(q)){
+    pendingGoal=offer;return {message:offer.partialFrame.prompt};
+   }
+   if(/^(?:what is still missing|what do you have so far|read the unfinished setup)$/.test(q)){
+    const known=goal.steps.filter(step=>step&&!missingStudy(step));
+    if(goal.saved)known.unshift('saved studies from '+goal.saved.frame);
+    const gaps=openGoalSlots(goal).map(slot=>'step '+(slot.index+1)+' '+(slot.level?'price':slot.choice?slot.choice.name+' period choice':slot.period?slot.options[0]+' period':'indicator name'));
+    pendingGoal=offer;
+    return {message:'For '+goal.market+(known.length?', I have '+known.join(', '):'')+'. Still missing, chart interval'+
+     (gaps.length?', '+gaps.join(', '):'')+'. '+offer.partialFrame.prompt};
+   }
+   const reply=q.replace(/^i meant /,'');
+   const leading=/^(.{1,35}?)(?:, | and | with )(.+)$/.exec(reply);
+   const first=leading&&spokenInterval(leading[1]);
+   if(first||/^.+ on .+$/.test(reply)){
+    const candidate={...goal};
+    const bundle=goalAnswers(candidate,first?leading[2]+' on '+first:reply,true);
+    if(bundle?.ambiguous&&candidate.assignment?.frame){
+     pendingGoal=candidate;
+     return bundle;
+    }
+    if(!bundle?.frame||bundle.message){
+     pendingGoal=offer;
+     return {message:'I couldn’t verify all those details. Nothing changed. '+offer.partialFrame.prompt};
+    }
+    Object.assign(goal,bundle);
+   }else{
+    const corrected=clarifyInterval(offer,reply);
+    if(offer.partialFrame){pendingGoal=offer;return {message:offer.partialFrame.prompt};}
+    goal.frame=spokenInterval(corrected);
+    goal.frameChoices=intervalPair(corrected);
+    if(!goal.frame&&!goal.frameChoices)return {message:'I couldn’t verify the interval. No draft started.'};
+   }
+   goalStarted=offer.at;
+   parsedSetup={goal};
+  }else parsedSetup=parseSpokenSetup(q,goalStarted,!heldList);
+  if(parsedSetup?.intervalOffer){
+   pendingGoal=parsedSetup.intervalOffer;
+   return {message:pendingGoal.partialFrame.prompt};
+  }
+  if(transferMode&&parsedSetup?.goal?.saved)parsedSetup.goal.mode=transferMode;
+  if(heldList&&!parsedSetup?.goal){
+   pendingGoal=heldList;
+   return {message:'I couldn’t verify that addition. List unchanged. '+heldList.prompt};
+  }
+  const spokenGoal=parsedSetup?.goal?nextGoal(parsedSetup.goal):parsedSetup;
+  if(spokenGoal?.message)return spokenGoal;
+  if(spokenGoal)q=spokenGoal.request;
+  if(pendingGoal){
+   const offer=pendingGoal,age=Date.now()-offer.at;
+   const live=offer.focus&&currentChart();
+   if(!H.alive()||!H.onChart?.()||H.busy()||age<0||age>=30000||
+      offer.focus&&(live?.base!==offer.focus.base||live.panel!==offer.focus.panel)){
+    pendingGoal=null;return {message:'That setup changed or expired. No draft started.'};
+   }
+   if(offer.saved&&offer.saved!==studyGoal){
+    pendingGoal=null;return {message:'The saved goal changed. No draft started.'};
+   }
+   if(!offer.frame&&!offer.focus&&!offer.questions.length&&!offer.converting&&!offer.frameChoices){
+    if(intent!=='retryPrompt'&&!/^(?:yes|either|both|what is still missing|what do you have so far|read (?:the )?unfinished setup)$/.test(q)){
+     q=clarifyInterval(offer,q);
+     if(offer.partialFrame)return nextGoal(offer);
+    }
+    const pair=intervalPair(q);
+    if(pair){offer.frameChoices=pair;return nextGoal(offer);}
+   }
+   const priorMix=offer.frameMix;
+   delete offer.frameMix;
+   if(offer.frameChoices&&offer.pinHistory?.length&&/^(?:undo my last (?:choice|answer)|go back|undo that constraint)$/.test(q)){
+    const previous=offer.pinHistory.pop();
+    const action=previous.frames?'Interval choices restored. ':previous.length>offer.framePins.length?'Duration requirement restored. ':'Last duration requirement removed. ';
+    if(previous.frames)offer.frameChoices=previous.frames;
+    else offer.framePins=previous;
+    const comparison=compareFrameMixes(offer);
+    offer.frameMix=comparison.key;
+    return {message:action+comparison.message};
+   }
+   if(offer.frameChoices&&q==='discard voice setup'){
+    pendingGoal=null;
+    return {message:'Interval choices cleared. No draft started.'};
+   }
+   if(offer.frameChoices&&!/^(?:(?:undo|redo) my last (?:choice|answer)|go back)$/.test(q)){
+    const pair=offer.frameChoices;
+    if(offer.framePins?.length&&q==='what can i relax')return durationRepairs(offer);
+    const swap=/^replace (.+?) with (.+)$/.exec(q);
+    if(offer.framePins?.length&&swap){
+     const original=spokenInterval(swap[1]),target=spokenInterval(swap[2]);
+     if(!pair.includes(original)||!target||pair.includes(target)||!mixedProjection(offer,target,[],offer.framePins))
+      return {message:'I need one offered interval and a different interval that meets all requirements. Nothing changed.'};
+     offer.pinHistory=[...(offer.pinHistory||[]),{frames:pair}].slice(-16);
+     offer.frameChoices=pair.map(frame=>frame===original?target:frame);
+     const comparison=compareFrameMixes(offer);
+     offer.frameMix=comparison.key;
+     return {message:comparison.message};
+    }
+    if(offer.framePins?.length&&q==='which other intervals work'){
+     const other=Object.keys(sampleUnits).filter(f=>!pair.includes(f)&&mixedProjection(offer,f,[],offer.framePins));
+     return {message:other.length?'Other intervals that meet every requirement, '+other.join(', ')+'. Nothing changed.':
+      'No other supported interval meets those requirements. Nothing changed.'};
+    }
+    const relax=/^relax (?:the duration of )?(.+)$/.exec(q);
+    if(offer.saved&&relax){
+     const period=draftPeriod(relax[1]);
+     const step=period&&'add '+period.topic.toLowerCase();
+     if(!offer.framePins?.includes(step))return {message:'Name one required study and its saved period. Nothing changed.'};
+     offer.pinHistory=[...(offer.pinHistory||[]),offer.framePins].slice(-16);
+     offer.framePins=offer.framePins.filter(s=>s!==step);
+     const comparison=compareFrameMixes(offer);
+     offer.frameMix=comparison.key;
+     return {message:'Released the duration requirement for '+step.slice(4)+'. '+comparison.message};
+    }
+    const protect=/^(?:also )?keep (?:the )?duration of (.+)$/.exec(q);
+    if(offer.saved&&protect){
+     if(offer.questions.length||offer.steps.some(s=>!s||missingStudy(s)))
+      return {message:'Choose an interval and finish the open studies before setting a duration requirement. '+nextGoal(offer).message};
+     const period=draftPeriod(protect[1]);
+     const step=period&&'add '+period.topic.toLowerCase();
+     if(!step||!offer.saved.steps.includes(step))
+      return {message:'Name the saved indicator and its original period. Nothing changed.'};
+     if(!offer.framePins?.includes(step)){
+      offer.pinHistory=[...(offer.pinHistory||[]),offer.framePins||[]].slice(-16);
+      offer.framePins=[...(offer.framePins||[]),step];
+     }
+    }
+    if(/^(?:review my choices|what have i chosen so far)$/.test(q))return goalReview(offer);
+    const compareFrames=/^(?:compare those intervals|how much time does each cover)$/.test(q);
+    const preserve=/^use the (one|faster one|slower one) that keeps (?:my |all )?durations?$/.exec(q);
+    let frame=intervalAnswer(pair,q);
+    const ordinalMix=priorMix&&/^(?:the )?(first|second)(?: one)?$/.exec(q);
+    const pickMix=/^use (that|the first|the second) mix$/.exec(q)||(ordinalMix&&[q,'the '+ordinalMix[1]]);
+    if(offer.saved&&(offer.framePins?.length||pickMix||/^(?:which keeps the most durations|compare the mixes)$/.test(q)||priorMix&&intent==='retryPrompt')){
+     const comparison=compareFrameMixes(offer);
+     const choice=pickMix?.[1];
+     const index=choice==='the first'?0:choice==='the second'?1:comparison.winners.length===1?comparison.winners[0]:-1;
+     const plan=comparison.plans[index];
+     if(!pickMix||!plan||comparison.open||priorMix!==comparison.key||intent==='retryPrompt'){
+      if(!comparison.open)offer.frameMix=comparison.key;
+      return {message:comparison.message};
+     }
+     frame=pair[index];offer.mode='mix';offer.mix=plan;
+    }else if(offer.saved&&(compareFrames||preserve||/^which (?:one )?keeps (?:my |all )?durations?$/.test(q))){
+     const projections=pair.map(f=>projectSaved(offer,f,true));
+     const open=offer.questions.length||offer.steps.some(s=>!s||missingStudy(s));
+     const report=pair.map((f,i)=>{
+      const projected=projections[i];
+      const counts=projectSaved(offer,f,false);
+      const duration=projected.error?'cannot keep every duration because '+projected.error:'keeps durations with '+projected.labels;
+      const extras=offer.steps.filter(s=>/^add [a-z]+ \d+$/.test(s)).map(s=>s.slice(4)+' spans '+Number(s.split(' ')[2])*sampleUnits[f]+' chart minutes');
+      return f+' '+duration+(counts.error?'. Keeping bar counts fails because '+counts.error:'')+'.'+(extras.length?' '+extras.join(', ')+'.':'');
+     }).join(' ');
+     const exact=pair.filter((_,i)=>!projections[i].error);
+     const preference=preserve&&preserve[1]!=='one'?intervalAnswer(pair,preserve[1]):null;
+     const selected=preference||exact.length===1&&exact[0];
+     if(!preserve||open||!exact.includes(selected)||intent==='retryPrompt'){
+      const reason=open?' Extra choices are unfinished, so this comparison is provisional.':
+       exact.length===2?' Both fit.':!exact.length?' Neither fits exactly.':'';
+      return {message:report+reason+' '+nextGoal(offer).message};
+     }
+     frame=selected;
+     offer.mode='duration';
+    }else if(compareFrames){
+     const periods=offer.steps.filter(step=>/^add [a-z]+ \d+$/.test(step));
+     const lines=pair.map(frame=>{
+      const minutes=sampleUnits[frame];
+      const span=n=>n+(n===1?' minute':' minutes');
+      const spans=periods.map(step=>step.slice(4)+' spans '+span(Number(step.split(' ')[2])*minutes));
+      return frame+' has '+span(minutes)+' per bar'+(spans.length?', '+spans.join(', '):'')+'.';
+     });
+     return {message:lines.join(' ')+' These are chart minutes before session breaks. '+nextGoal(offer).message};
+    }
+    if(!frame||intent==='retryPrompt')return nextGoal(offer);
+    offer.priorAnswers=[...(offer.priorAnswers||[]),goalSnapshot(offer)].slice(-12);
+    offer.laterAnswers=[];offer.frame=frame;offer.frameChoices=null;
+    pendingGoal=null;
+    const result=nextGoal(offer);
+    if(result.message)return result;
+    goalStarted=offer.at;q=result.request;
+   }
+  }
+  if(pendingGoal){
+   const offer=pendingGoal;
+   // Spoken ordinals after a comparison can refer to the explanation or to a
+   // period. Resolve the referent before passing any answer to the chart planner.
+   const review=discussedStudies(offer,q,intent);
+   if(review?.message)return review;
+   if(review?.answer){q=review.answer;delete offer.studyHelp;}
+   const discussed=offer.studyHelp?.names;
+   const reference=discussed?.length===2&&/^(?:use )?(?:the )?(first|second)(?: (one|indicator|period))?$/.exec(q);
+   if(reference){
+    const question=offer.questions[0],fit=offer.periodFit;
+    const name=discussed[reference[1]==='first'?0:1];
+    const current=fit?fitPeriodChoices(offer,offer.steps,offer.questions,offer.frame||offer.focus?.base.split(' ')[2],'','retryPrompt'):
+     offer.assignment||nextGoal(offer);
+    if(fit&&!offer.periodFit){delete offer.studyHelp;return current;}
+    const retain=detail=>{
+     offer.studyHelp={names:discussed,waiting:false,detail};
+     return {message:detail+' '+current.message};
+    };
+    if(offer.assignment||fit?.clarify)return retain('Please give the step number first.');
+    if(question.choice){
+     if(reference[2]!=='period')return retain('You compared '+discussed.join(' and ')+'. Say “the '+reference[1]+' period” to choose a period, or ask me to explain '+name+'.');
+     q='the '+reference[1]+' one';
+    }else if(reference[2]==='period'||!question.options.includes(name)){
+     return retain('That selection isn’t offered for this step.');
+    }else q=name.toLowerCase();
+    delete offer.studyHelp;
+   }
+   const help=goalStudyHelp(offer,q,intent);
+   if(help)return help;
+   const beforeAnswer=!offer.converting&&goalSnapshot(offer);
+   let selectedAnswers=review?.bundle;
+   if(offer.questions[0]?.choice&&!offer.assignment){
+    const fit=fitPeriodChoices(offer,offer.steps,offer.questions,offer.frame||offer.focus?.base.split(' ')[2],q,intent);
+    if(fit?.message)return fit;
+    if(fit?.steps)selectedAnswers={steps:fit.steps,questions:[]};
+   }
+   const recordAnswer=()=>{
+    offer.priorAnswers=[...(offer.priorAnswers||[]),beforeAnswer].slice(-12);
+    offer.laterAnswers=[];
+   };
+   if(beforeAnswer){
+    if(/^(?:review my choices|what have i chosen so far)$/.test(q))return goalReview(offer);
+    const back=/^(?:undo my last (?:choice|answer)|go back)$/.test(q);
+    if(back||/^redo my last (?:choice|answer)$/.test(q)){
+     const from=back?'priorAnswers':'laterAnswers',to=back?'laterAnswers':'priorAnswers';
+     const restore=offer[from]?.pop();
+     if(!restore)return {message:'No choice to '+(back?'undo':'redo')+'. '+goalReview(offer).message};
+     (offer[to]??=[]).push(beforeAnswer);
+     Object.assign(offer,restore);
+     return {message:(back?'Choice undone. ':'Choice restored. ')+goalReview(offer).message};
+    }
+   }
+   if(offer.assignment){
+    const {choices,frame,i,options,message,picked}=offer.assignment;
+    if(intent==='retryPrompt'||/^(?:yes|both|either)$/.test(q))return {message};
+    const step=assignmentNumber(q);
+    if(step&&!options.includes(step))return {message};
+    if(!/^(?:what is still missing|what do you have so far|read (?:the )?unfinished setup)$/.test(q))offer.assignment=null;
+    if(step){
+     const narrowed=choices.map((list,j)=>j===i?list.filter(c=>c.slot.index+1===step):list);
+     selectedAnswers=resolveAnswers(offer,narrowed,frame,[...picked,i]);
+     if(selectedAnswers?.message){recordAnswer();return selectedAnswers;}
+    }
+   }
+   if(!offer.converting&&!selectedAnswers){
+    if(/^(?:what is still missing|what do you have so far|read (?:the )?unfinished setup)$/.test(q)){
+     if(offer.assignment)return goalReview(offer);
+     const gaps=openGoalSlots(offer).map(s=>'step '+(s.index+1)+' '+(s.level?'price':s.choice?s.choice.name+' period choice':s.period?s.options[0]+' period':'indicator name'+(s.suffixes[0]?'':' and period')));
+     if(!offer.frame&&!offer.focus)gaps.push('chart interval');
+     const known=offer.steps.filter(step=>step&&!missingStudy(step));
+     if(offer.saved)known.unshift('saved studies from '+offer.saved.frame);
+     return {message:'For '+offer.market+(offer.frame?' '+offer.frame:'')+(known.length?', I have '+known.join(', '):'')+'. Still missing, '+gaps.join(', ')+'. '+(offer.assignment?.message||nextGoal(offer).message)};
+    }
+    const price=unfinishedLevel(q,offer.steps,offer.lastPrice);
+    if(price){
+     if(!price.parts)return {message:price.message};
+     recordAnswer();offer.steps=price.parts;offer.lastPrice=price.next;
+     return {message:price.message+nextGoal(offer).message};
+    }
+    if(intent!=='retryPrompt')offer.lastPrice=null;
+   }
+   const repeatIntervals=offer.repeatIntervals&&intent==='retryPrompt';
+   offer.repeatIntervals=false;
+   if(!repeatIntervals&&(intent==='retryPrompt'||/^(?:yes|either|both)$/.test(q)))
+    return offer.failedMix?{message:offer.failedMix}:offer.mix?{message:offer.mix.message}:nextGoal(offer);
+   if(offer.converting){
+    if(repeatIntervals||/^which intervals (?:work|keep every duration)$/.test(q)){
+     if(offer.failedMix)return {message:offer.failedMix};
+     const frames=durationFrames(offer);
+     offer.repeatIntervals=true;
+     offer.alternatives=offer.focus?null:frames;
+     if(!frames.length)return {message:'No interval keeps every duration with those studies and constraints. Your original choices are still open.'};
+     return {message:'These intervals keep every nominal duration: '+frames.join(', ')+'. '+
+      (offer.focus?'To switch intervals, start a setup naming the market.': 'To change the draft, say something like “Use '+frames[0]+' instead.”')};
+    }
+    if(offer.alternatives&&(/^use .+ instead$/.test(q)||spokenInterval(q))){
+     if(offer.failedMix)return {message:offer.failedMix};
+     const frame=spokenInterval(q)||spokenInterval(q.slice(4,-8));
+     if(!offer.alternatives.includes(frame)||!durationFrames(offer).includes(frame))
+      return {message:'I can’t verify that interval for all durations. Ask which intervals work.'};
+     offer.frame=frame;offer.mix=null;offer.history=[];q='keep duration';
+    }
+    if(q==='undo that constraint'){
+     if(offer.failedMix)offer.failedMix=null;
+     else if(offer.history?.length)offer.mix=offer.history.pop();
+     else return {message:'There’s no earlier constraint to restore. Nothing changed.'};
+     return offer.mix?{message:offer.mix.message}:nextGoal(offer);
+    }
+    if(q==='why that mix')return offer.failedMix?{message:offer.failedMix}:offer.mix?explainProjection(offer):
+     {message:'Ask me to keep duration where possible to compare combinations.'};
+    const request=/^keep duration where possible(?: but keep (.+) unchanged)?$/.exec(q);
+    const also=/^(?:also keep (.+) unchanged|keep (.+) unchanged too)$/.exec(q);
+    if(request||also){
+     const raw=request?.[1]||also?.[1]||also?.[2];
+     const pin=raw&&draftPeriod(raw);
+     const keep=pin&&'add '+pin.topic.toLowerCase();
+     const fail=message=>{offer.failedMix=message;return {message};};
+     if(raw&&(!keep||!offer.saved.steps.includes(keep)))
+      return fail('Please name an exact saved study and period to keep unchanged. No mix selected.');
+     const pins=[...new Set([...(offer.mix?.pins||[]),...(keep?[keep]:[])])];
+     const mix=mixedProjection(offer,offer.frame||offer.focus.base.split(' ')[2],pins);
+     if(!mix)return fail('No combination fits those limits. Undo that constraint or name a different study.');
+     if(pins.length!==(offer.mix?.pins.length||0))(offer.history??=[]).push(offer.mix||null);
+     offer.failedMix=null;offer.mix=mix;
+     return {message:mix.message};
+    }
+    if(offer.failedMix&&q!=='use that mix')return {message:offer.failedMix};
+    if(offer.mix?.pins.length&&/^keep (?:the )?duration$/.test(q))
+     return {message:'That would override a protected period. Undo that constraint first, or use the proposed mix.'};
+    if(offer.mix&&/^keep (?:the )?bar counts$/.test(q)&&projectSaved(offer,offer.frame||offer.focus.base.split(' ')[2],false).error)
+     return {message:'The bar counts don’t all fit. '+offer.mix.message};
+   }
+   if(offer.converting&&/^(?:what(?:['’]s| is) the difference|why are the periods different|what does keep duration mean)$/.test(q)){
+    if(studyGoal!==offer.saved){pendingGoal=null;return {message:'The saved goal changed. No draft started.'};}
+    const target=offer.frame||offer.focus.base.split(' ')[2];
+    const [,name,value]=offer.saved.steps[0].split(' ');
+    const before=Number(value)*sampleUnits[offer.saved.frame],after=Number(value)*sampleUnits[target];
+    const duration=projectSaved(offer,target,true);
+    return {message:'Keeping '+name+' at '+value+' bars changes its nominal span from '+before+' to '+after+' minutes. '+
+     (duration.error?'I can’t keep every duration because '+duration.error+'.':'Keeping duration uses '+before/sampleUnits[target]+' bars instead. The indicator values can still differ.')+
+     ' '+(offer.mix?.message||nextGoal(offer).message)};
+   }
+   const bundle=selectedAnswers||!offer.converting&&goalAnswers(offer,q);
+   if(bundle?.ambiguous){recordAnswer();return bundle;}
+   if(bundle?.message)return {message:bundle.message+' '+nextGoal(offer).message};
+   const study=spokenStudyChoice(q);
+   pendingGoal=null;
+   if(bundle)Object.assign(offer,bundle);
+   else if(offer.converting){
+    const choice=/^keep (?:the )?(bar counts|duration)$/.exec(q);
+    if(q==='use that mix'&&offer.mix&&!offer.failedMix)offer.mode='mix';
+    else if(choice){offer.mode=choice[1];offer.mix=null;}
+    else return {message:'No conversion selected. No draft started.'};
+   }else if(offer.questions[0]?.choice){
+    const {choice,index}=offer.questions[0];
+    const base=offer.focus?.base||(offer.frame?'show '+(offer.market.startsWith('nasdaq ')?'nas100':offer.market)+' '+offer.frame:null);
+    const selection=periodResponse(choice,q,{base,visible:!!offer.focus,panel:offer.focus?.panel});
+    if(selection.message){pendingGoal=offer;return selection;}
+    const step='add '+(selection.neither?choice.name.toLowerCase():selection.answer);
+    if(!selection.neither&&offer.steps.includes(step)){
+     pendingGoal=offer;
+     return {message:'That period is already in the setup. '+choice.prompt};
+    }
+    offer.steps[index]=step;offer.questions.shift();
+   }else if(offer.questions[0]?.level){
+    const level=draftStep('mark level '+q.replace(/^at /,''));
+    if(!level||offer.steps.includes(level))return {message:'I couldn’t verify a distinct price. No draft started.'};
+    offer.steps[offer.questions.shift().index]=level;
+    lastPrice=offer.lastPrice=level;
+   }else if(offer.questions.length){
+    if(!study&&offer.questions[0].alternates){
+     pendingGoal=offer;
+     return {message:'I couldn’t verify that choice. No draft started. '+nextGoal(offer).message};
+    }
+    if(!study)return {message:'I couldn’t verify that indicator. No draft started.'};
+    const {index,label,alternates}=offer.questions.shift();
+    const steps=study.suffixes.map(suffix=>'add '+study.name.toLowerCase()+suffix);
+    if(steps.some((step,i)=>study.suffixes[i]&&offer.steps.includes(step)))
+     return {message:'That would repeat a study. No draft started.'};
+    if(alternates&&!study.suffixes[0]){
+     offer.questions.unshift({index,options:[],choice:makePeriodChoice(study.name,alternates)});
+    }else offer.steps.splice(index,steps.length,...steps);
+    if(study.remember)studySounds.set(label,study.name);
+    if(study.frame&&!offer.focus)offer.frame=study.frame;
+   }else{
+    const frame=spokenInterval(q);
+    if(!frame&&/^(?:\d+|one|five|four|fifteen|thirty)$/.test(q))return nextGoal(offer);
+    if(!frame)return {message:'I couldn’t verify the interval. No draft started.'};
+    offer.frame=frame;
+   }
+   if(beforeAnswer)recordAnswer();
+   const result=nextGoal(offer);
+   if(result.message)return result;
+   goalStarted=offer.at;
+   q=result.request;
+  }
+  if(voiceSetup&&/^(?:preview (?:it|that|the setup)|show me the preview)$/.test(q))q='preview voice setup';
+  const editReply=pendingEdit;pendingEdit=null;
+  if(editReply){
+   const {draft,base,parts,at,questions,edits}=editReply;
+   const question=questions[0],selected=editChoice(q,question);
+   const back=/^(?:go back|undo my last choice|undo voice edit)$/.test(q);
+   const review=/^(?:what have i chosen so far|review my choices|read voice setup)$/.test(q);
+   if(/^(?:no|neither|leave it)$/.test(q)||/\b(?:approve|execute|apply|confirm|submit|place order)\b/.test(q))
+    return {message:'Correction cancelled. Draft unchanged.'};
+   const priceReply=question.name==='level'&&(draftStep('mark level '+q.replace(/^level /,''))||/^(?:higher|lower)(?: one)?$/.test(q));
+   if(back||review||priceReply||intent==='retryPrompt'||selected||/^(?:yes|both|either|that one|the .+ one)$/.test(q)||periodFragment(q)||draftPeriod(q)){
+    const now=Date.now();
+    const focus=editReply.focus,live=focus&&currentChart();
+    if(!H.alive()||!H.onChart?.()||H.busy()||draft!==voiceSetup||draft.base!==base||draft.parts!==parts||
+       (focus&&(live?.base!==focus.base||live.panel!==focus.panel))||
+       now<at||now-at>=30000||now-draft.at>=120000)return {message:'That choice expired. Draft unchanged.'};
+    if(back){
+     const previous=editReply.history.pop();
+     if(previous){
+      edits.delete(previous.selected);
+      questions.unshift(previous.question);
+     }
+     const prefix=previous?'I reopened your last choice. ':'This is the first choice. ';
+     return {message:prefix+askEdit(editReply).message};
+    }
+    if(review){
+     const proposed=[...edits].map(([old,next])=>old.replace(/^(add|mark) /,'')+' to '+next.split(' ')[2]);
+     const saved=q==='read voice setup'?'Current draft, '+[base,...parts].join(', then ')+'. ':'';
+     const summary=proposed.length?'Proposed changes, '+proposed.join(', ')+'. ':'No choices made yet. ';
+     return {message:saved+summary+askEdit(editReply).message};
+    }
+    if(!selected)return askEdit(editReply);
+    editReply.history.push({question,selected});
+    edits.set(selected,question.next);
+    questions.shift();
+    if(questions.length)return askEdit(editReply);
+    q='change '+[...edits].map(([old,next])=>old.replace(/^(add|mark) /,'')+' to '+next.split(' ')[2]).join(' and ');
+   }
+  }
+  const periodDraft=pendingStudy;pendingStudy=null;
+  if(periodDraft&&!q.startsWith('start voice setup for ')){
+   if(q.includes(' or ')||/^(?:change |(?:no,? |sorry,? |actually,? )?i mean)/.test(q))delete periodDraft.periodFit;
+   // A bare correction can only refer to the immediately preceding price answer.
+   const recentPrice=periodDraft.lastPrice;
+   const link=periodDraft.link;
+   delete periodDraft.link;
+   if(intent!=='retryPrompt')periodDraft.lastPrice=null;
+   const age=Date.now()-periodDraft.at;
+   const undo=/^(?:go back|undo my last answer|undo voice edit)$/.test(q);
+   const redo=/^(?:redo my last answer|redo voice edit)$/.test(q);
+   const source=undo?'past':'future',dest=undo?'future':'past';
+   const restore=(undo||redo)&&periodDraft[source]?.at(-1);
+   const candidate=restore||periodDraft;
+   const inspect=!!(candidate.skipped?.length||candidate.copied?.length);
+   const active=periodDraft.visible||inspect?currentChart(inspect):null;
+   if(!H.onChart?.()||!H.alive()||H.busy()||voiceSetup||age<0||age>=30000||
+      (periodDraft.visible&&(active?.base!==periodDraft.base||active.panel!==periodDraft.panel))||!draftTarget(periodDraft.base))
+    return {message:'The setup context changed or expired. No draft started.'};
+   if(undo||redo){
+    pendingStudy=periodDraft;
+    if(!restore)return {message:'No unfinished answer to '+(undo?'undo':'redo')+'. Nothing changed.'};
+    if(inspect&&(active?.base!==periodDraft.base||!active.studies||
+      candidate.skipped?.length&&active.panel!==candidate.skipPanel||candidate.copied?.length&&active.panel!==candidate.copyPanel||
+      [...(candidate.copied||[]),...(candidate.skipped||[])].some(step=>!active.studies.includes(step))))
+     return {message:'The chart changed. I can’t restore that answer. Nothing changed.'};
+    const next=requestPeriods({...periodDraft,...restore,comparison:null,inspection:null,
+     [source]:periodDraft[source].slice(0,-1),[dest]:[...(periodDraft[dest]||[]),periodSnapshot(periodDraft)]});
+    return {message:(undo?'Last answer undone. ':'Last answer restored. ')+next.message};
+   }
+   if(periodDraft.skipped?.length&&(active?.base!==periodDraft.base||active.panel!==periodDraft.skipPanel||
+     !periodDraft.skipped.every(step=>active.studies?.includes(step)))){
+    return {message:'The studies I skipped are no longer verified. Check the chart and restart the setup. No draft started.'};
+   }
+   if(periodDraft.copied?.length){
+    const valid=active?.base===periodDraft.base&&active.panel===periodDraft.copyPanel;
+    const lost=periodDraft.copied.filter(step=>!valid||!active.studies?.includes(step));
+    if(lost.length){
+     const slots=periodDraft.slots.slice();
+     const parts=periodDraft.parts.map((step,index)=>{
+      if(!lost.includes(step))return step;
+      slots.push({index,name:step.split(' ')[1].toUpperCase()});return null;
+     });
+     slots.sort((a,b)=>a.index-b.index);
+     const next=requestPeriods({...periodDraft,parts,slots,inspection:null,comparison:null,past:[],future:[],
+      copied:periodDraft.copied.filter(step=>!lost.includes(step))});
+     return {message:'I can no longer verify '+lost.map(step=>step.slice(4)).join(', ')+'. I reopened those periods. '+next.message};
+    }
+   }
+   let linked;
+   if(link&&periodDraft.slots.includes(link.slot)){
+    const ask=(message,pair=null)=>{pendingStudy={...periodDraft,link:{...link,pair}};return {message};};
+    const choicePrompt=pair=>'Which source period, '+pair.join(' or ')+'?';
+    if(intent==='more'||intent==='retryPrompt')return link.pair?ask(choicePrompt(link.pair),link.pair):ask(link.prompt);
+    if(q==='cancel calculation')return requestPeriods(periodDraft);
+    const {allowed,blocked,stride}=link.range;
+    const compare=/^compare (.+)$/.exec(q);
+    const previous=/^(?:compare those (?:numbers|two)|what changes between them)$/.test(q);
+    if(compare||previous){
+     const pair=previous?link.pair:spokenPair(compare[1],link.slot.name);
+     const detail=pair&&compareSources(periodDraft,link,pair);
+     if(!detail)return ask('Please give two different valid periods to compare. '+link.prompt);
+     return ask(detail+' Nothing changed. '+choicePrompt(pair),pair);
+    }
+    const pick=/^(?:use |choose )?(?:the )?(first|second|lower|higher)(?: one)?$/.exec(q);
+    if(pick){
+     if(!link.pair)return ask('I don’t have two current choices. '+link.prompt);
+     const [a,b]=link.pair;
+     q=String(({first:a,second:b,lower:Math.min(a,b),higher:Math.max(a,b)})[pick[1]]);
+    }
+    if(link.pair&&/^(?:yes|either|both|that one)$/.test(q))return ask(choicePrompt(link.pair),link.pair);
+    if(/^(?:what numbers work|which periods fit|what range works)$/.test(q)){
+     const low=allowed[0],high=allowed.at(-1);
+     const holes=blocked.filter(n=>n>low&&n<high);
+     const units=stride===1?'whole numbers':'multiples of '+stride;
+     return ask('For these links, use '+units+' from '+low+' to '+high+
+      (holes.length?', excluding '+holes.join(', '):'')+'. '+link.prompt);
+    }
+    if(/^(?:why do you need that number|how will you calculate that|explain the calculation)$/.test(q))
+     return ask(describeLink(periodDraft,link)+' '+link.prompt);
+    const trial=/^what if (?:i say|we use|i use|it is) (.+)$/.exec(q);
+    const raw=trial?.[1]||q.replace(/^(?:use |period )/,'');
+    const value=draftPeriod(raw,link.slot.name);
+    if(trial&&!periodFragment(raw)&&!/^digits [a-z0-9 ]+$/.test(raw))return ask(link.prompt);
+    if(value&&value.name===link.slot.name&&
+       (periodFragment(raw)||raw.startsWith('digits ')||periodDraft.slots.filter(s=>s.name===value.name).length===1)){
+     const n=Number(value.topic.split(' ')[1]);
+     linked=trySource(periodDraft,link,n);
+     if(linked.error){
+      const distance=Math.min(...allowed.map(k=>Math.abs(k-n)));
+      const nearest=allowed.filter(k=>Math.abs(k-n)===distance);
+      return ask(linked.error+' Closest for these links, '+nearest.join(' or ')+'. '+link.prompt,nearest.length===2?nearest:null);
+     }
+     if(trial){
+      const details=periodDraft.slots.filter(s=>linked.results.has(s.index))
+       .map(s=>periodLabel(periodDraft,s)+' '+linked.results.get(s.index));
+      return ask('That would give '+details.join(', ')+'. Nothing changed. '+link.prompt);
+     }
+    }else if(trial||periodFragment(raw)||uncertainDigits(raw)||value)return ask(link.prompt);
+   }
+   const price=unfinishedLevel(q,periodDraft.parts,recentPrice);
+   if(price){
+    if(!price.parts){pendingStudy=periodDraft;return {message:price.message};}
+    const remaining=requestPeriods(periodEdit(periodDraft,{parts:price.parts,lastPrice:price.next}));
+    return {message:price.message+remaining.message};
+   }
+   const ordered=/^(?:use )?(.+?),? (?:in that order|respectively)$/.exec(q);
+   if(!ordered&&periodDraft.slots.length>1&&orderedAnswers(q,periodDraft)){
+    pendingStudy=periodDraft;
+    return {message:'I heard a list. Repeat it with “in that order” for '+
+     periodDraft.slots.map(slot=>periodLabel(periodDraft,slot)).join(', ')+', or name each study. No draft started.'};
+   }
+   let byOrder;
+   if(ordered){
+    byOrder=orderedAnswers(ordered[1],periodDraft);
+    if(!byOrder){
+     pendingStudy=periodDraft;
+     return {message:'I couldn’t match that list. Give one period per open study or say “skip” to leave a place open. Nothing changed.'};
+    }
+   }
+   const names=[...new Set(periodDraft.slots.map(slot=>slot.name))];
+   const focus=periodDraft.retryName||(names.length===1?names[0]:null);
+   if(!periodDraft.defining&&!periodDraft.goalChoice&&!periodDraft.comparison){
+    const selection=periodAlternatives(periodDraft,q,focus,intent);
+    if(selection?.message)return selection;
+    if(selection)q=selection.answer;
+   }
+   const omit=/^leave out (?:the )?(?:(first|second|third|fourth|fifth|sixth|seventh) )?([eswh] ?m ?a|a ?t ?r|r ?s ?i)$/.exec(q);
+   if(omit||q==='finish with what we have'){
+    const name=omit?.[2].replace(/ /g,'').toUpperCase();
+    const remove=!omit?periodDraft.slots:omit[1]?[periodPosition(periodDraft,name,omit[1])].filter(Boolean):
+     periodDraft.slots.filter(slot=>slot.name===name);
+    if(!remove.length||omit&&remove.length!==1){
+     pendingStudy=periodDraft;
+     return {message:'Please identify one unfinished study by its position. Nothing changed.'};
+    }
+    const parts=[],slots=[];
+    periodDraft.parts.forEach((step,index)=>{
+     if(remove.some(slot=>slot.index===index))return;
+     if(!step)slots.push({...periodDraft.slots.find(slot=>slot.index===index),index:parts.length});
+     parts.push(step);
+    });
+    if(!parts.length){
+     pendingStudy=periodDraft;
+     return {message:'That would leave an empty setup. Nothing changed.'};
+    }
+    const prefix='Left out '+remove.map(slot=>slot.name.split('').join(' ')).join(', ')+'. ';
+    if(!slots.length)return finishPeriods(periodDraft.base,parts,prefix,periodDraft.panel);
+    return {message:prefix+requestPeriods(periodEdit(periodDraft,{parts,slots})).message};
+   }
+   const comparison=periodDraft.comparison;
+   const comparing=q==='compare saved and visible periods';
+   const matching=q==='use matching periods';
+   const picking=sourceReply.test(q);
+   let combined='',fromChart=[];
+   const summaryQuestion=/^(?:what (?:do you have|have you got) so far|read (?:the )?unfinished setup|what is still missing)$/.test(q);
+   if(!summaryQuestion)delete periodDraft.comparison;
+   if(comparing||matching||picking||comparison&&(intent==='retryPrompt'||q==='use both')){
+    const fresh=periodSources(periodDraft,currentChart(true));
+    const retain=message=>{pendingStudy=periodDraft;return {message};};
+    delete periodDraft.goalChoice;
+    delete periodDraft.inspection;
+    if(!fresh)return retain('I need a saved goal and visible studies on the same interval as this setup. Nothing copied.');
+    if(!comparing&&(!comparison||comparison.goal!==fresh.goal||comparison.panel!==fresh.panel||comparison.layout!==fresh.layout))
+     return retain('Please compare saved and visible periods again. Nothing copied.');
+    periodDraft.comparison=fresh;
+    if(!matching&&!picking)return retain(fresh.rows.map(row=>row.summary).join('. ')+'. Choose a source for each study or use matching periods.');
+    const choices=matching?fresh.rows.filter(row=>row.same).map(row=>'saved '+row.name):
+     q.replace(/^use /,'').split(' and ');
+    const selected=new Map();
+    for(const choice of choices){
+     const [source,...letters]=choice.split(' '),name=letters.join('').toUpperCase();
+     const values=fresh.rows.find(row=>row.name===name)?.[source];
+     if(values?.length!==1||values[0]>500||selected.has(name)||periodDraft.slots.filter(slot=>slot.name===name).length!==1)
+      return retain('I need a single supported period for each study. Nothing copied.');
+     selected.set(name,name.toLowerCase()+' '+values[0]);
+     if(matching||source==='visible')fromChart.push('add '+selected.get(name));
+    }
+    if(!selected.size)return retain('No unique matching periods. Nothing copied.');
+    combined=[...selected.values()].join(', ');
+   }
+   if(intent==='more'||intent==='retryPrompt'){
+    pendingStudy=periodDraft;
+    if(periodDraft.goalChoice)return {message:periodDraft.goalChoice.prompt};
+    if(periodDraft.defining)return {message:'Which indicator should I explain? '+names.join(' or ')+'?'};
+    if(focus&&periodDraft.slots.filter(slot=>slot.name===focus).length===1)
+     return {message:'Which period should I use for '+periodLabel(periodDraft,periodDraft.slots.find(slot=>slot.name===focus))+'?'};
+    return requestPeriods(periodDraft);
+   }
+   const term=/^what does ([eswh] ?m ?a|a ?t ?r|r ?s ?i) stand for$/.exec(q);
+   const choice=periodDraft.defining&&/^([eswh] ?m ?a|a ?t ?r|r ?s ?i)$/.exec(q);
+   const explainPeriod=/^what (?:is (?:a |the )?period|does (?:a |the )?period mean|do you mean by (?:a )?period)$/.test(q);
+   if(term||choice||intent==='studyName'||explainPeriod){
+    const name=(term?.[1]||choice?.[1])?.replace(/ /g,'').toUpperCase()||focus;
+    const spell=n=>n.split('').join(' ');
+    if(explainPeriod){
+     const frame=periodDraft.base.split(' ').at(-1);
+     pendingStudy={...periodDraft,defining:false};
+     return {message:'A period counts chart bars. Each bar here covers '+frame.slice(0,-1)+' '+
+      (frame.endsWith('h')?'hour':'minute')+(frame.slice(0,-1)==='1'?'':'s')+'. '+
+      (focus?'What period should I use for '+spell(focus)+'?':'Tell me the study name and its period.')};
+    }
+    if(!names.includes(name)){
+     pendingStudy={...periodDraft,defining:true};
+     return {message:'Which unfinished indicator do you mean? '+names.map(spell).join(' or ')+'?'};
+    }
+    pendingStudy={...periodDraft,defining:false,retryName:name};
+    return {message:spell(name)+' stands for '+studyNames[name]+'. What period should I use for '+spell(name)+'?'};
+   }
+   if(periodDraft.defining&&periodFragment(q.replace(/^(?:(?:make it|use|period) )?(?:digits )?/,''))){
+    pendingStudy=periodDraft;
+    return {message:'Please name the indicator before giving its period.'};
+   }
+   const correction=/^(?:(?:no|sorry|actually),? )?i (?:meant|mean) (.{1,90})$/.exec(q);
+   const replace=/^change (.{1,60}) to (.{1,60})$/.exec(q);
+   if(correction||replace){
+    const from=replace&&studyLookup(replace[1]);
+    const to=studyLookup(correction?.[1]||replace[2],from?.name);
+    const retain=message=>{pendingStudy=periodDraft;return {message};};
+    if(!to||(replace&&(!from||to.name!==from.name)))
+     return retain('Please name the study and its new period. Nothing changed.');
+    const prefix='add '+to.name.toLowerCase()+' ';
+    const candidates=periodDraft.parts.filter(step=>step?.startsWith(prefix)&&
+     (!from||step==='add '+from.topic.toLowerCase()));
+    if(candidates.length!==1||(!from&&periodDraft.slots.some(slot=>slot.name===to.name)))
+     return retain('Which period should I replace? Give the study, old period and new period. Nothing changed.');
+    const next=draftStep('add '+to.topic.toLowerCase());
+    if(!next||periodDraft.parts.includes(next)||periodDraft.skipped?.includes(next))
+     return retain('That period is already in the setup. Nothing changed.');
+    const parts=periodDraft.parts.slice();
+    parts[parts.indexOf(candidates[0])]=next;
+    const copied=periodDraft.copied?.filter(step=>step!==candidates[0]);
+    const remaining=requestPeriods(periodEdit(periodDraft,{parts,copied}));
+    return {message:'Changed '+candidates[0].slice(4)+' to '+next.split(' ')[2]+'. '+remaining.message};
+   }
+   if(summaryQuestion){
+    const summary=periodDraft.parts.map((step,i)=>{
+     if(step)return step;
+     const slot=periodDraft.slots.find(item=>item.index===i);
+     return slot.name.split('').join(' ')+' needs a period';
+    });
+    pendingStudy=periodDraft;
+    return {message:'So far, '+[periodDraft.base,...summary].join(', then ')+'. Nothing applied.'};
+   }
+   if(/^(?:which (?:ones|studies) are already (?:on screen|on the chart|visible))$/.test(q)){
+    const visible=currentChart(true);
+    delete periodDraft.goalChoice;
+    delete periodDraft.inspection;
+    pendingStudy=periodDraft;
+    if(!visible||visible.base!==periodDraft.base||!visible.studies)
+     return {message:'I can’t verify the indicators on that chart right now. Your unfinished setup is still here.'};
+    const present=periodDraft.parts.filter(step=>step?.startsWith('add ')&&visible.studies.includes(step));
+    const unresolved=[...new Set(periodDraft.slots.map(slot=>slot.name.toLowerCase()))];
+    const candidates=visible.studies.filter(step=>unresolved.includes(step.split(' ')[1])&&!present.includes(step)&&!periodDraft.skipped?.includes(step));
+    periodDraft.inspection={layout:visible.layout,panel:visible.panel,candidates,present};
+    const describe=steps=>steps.map(step=>step.slice(4)).join(', ');
+    return {message:(present.length?'Already on the chart, '+describe(present)+'.':'No exact matches for the completed studies.')+
+      (candidates.length?' For the missing periods, I can see '+describe(candidates)+'. I’ll wait for your choice.':'')};
+   }
+   const useVisible=/^use (?:the )?visible periods?$/.test(q);
+   const skipVisible=/^skip (?:the )?visible studies$/.test(q);
+   let period=combined||q.replace(/^(?:make it |use |period )/,'');
+   const saved=/^use (?:my |the )?saved (?:study goal|periods)$/.test(q);
+   const offer=periodDraft.goalChoice;
+   delete periodDraft.goalChoice;
+   const selection=offer&&/^(?:keep (?:the )?(bar counts|duration)|yes|either)$/.exec(q);
+   if(saved||selection){
+    const retain=message=>{pendingStudy=periodDraft;return {message};};
+    if(!studyGoal||selection&&offer.goal!==studyGoal)return retain('I can’t verify that saved goal. Please give the periods directly.');
+    const target=periodDraft.base.split(' ')[2];
+    if(target!==studyGoal.frame&&!selection?.[1]){
+     const counts=savedPeriodChoices(periodDraft,false),duration=savedPeriodChoices(periodDraft,true);
+     if(counts.error&&duration.error)return retain(counts.error);
+     const prompt='Your goal uses '+studyGoal.frame+' and this setup uses '+target+'. '+
+      (counts.period?'Keep bar counts for '+counts.period+'. ':'')+
+      (duration.period?'Keep duration for '+duration.period+'.':'An exact duration match is unavailable.');
+     periodDraft.goalChoice={goal:studyGoal,prompt};
+     return retain(prompt);
+    }
+    const result=savedPeriodChoices(periodDraft,selection?.[1]==='duration');
+    if(result.error){
+     if(selection)periodDraft.goalChoice=offer;
+     return retain(result.error);
+    }
+    period=result.period;
+   }
+   if(useVisible||skipVisible){
+    const seen=periodDraft.inspection,now=currentChart(true);
+    if(!seen||!now?.studies||now.base!==periodDraft.base||now.layout!==seen.layout||now.panel!==seen.panel){
+     delete periodDraft.inspection;pendingStudy=periodDraft;
+     return {message:'Please check the chart again before using those periods. Nothing changed.'};
+    }
+    if(skipVisible){
+     if(!seen.present.length){pendingStudy=periodDraft;return {message:'No exact matches to skip. Your setup is unchanged.'};}
+     const parts=[],slots=[];
+     periodDraft.parts.forEach((step,index)=>{
+      if(seen.present.includes(step))return;
+      if(!step)slots.push({...periodDraft.slots.find(slot=>slot.index===index),index:parts.length});
+      parts.push(step);
+     });
+     delete periodDraft.inspection;
+     const skipped=[...(periodDraft.skipped||[]),...seen.present];
+     const next=requestPeriods(periodEdit(periodDraft,{parts,slots,skipped,skipPanel:now.panel,
+      copied:periodDraft.copied?.filter(step=>!skipped.includes(step))}));
+     return {message:'Skipped '+seen.present.length+' matching '+(seen.present.length===1?'study':'studies')+' in the draft only. '+next.message};
+    }
+    const chosen=[];
+    for(const {name} of periodDraft.slots){
+     const choices=seen.candidates.filter(step=>step.startsWith('add '+name.toLowerCase()+' '));
+     if(!choices.length)continue;
+     if(choices.length!==1||periodDraft.slots.filter(slot=>slot.name===name).length!==1){
+      pendingStudy=periodDraft;
+      return {message:'I can’t match '+name.split('').join(' ')+' uniquely. Please give the periods by name. Nothing changed.'};
+     }
+     chosen.push(choices[0].slice(4));
+    }
+    if(!chosen.length){pendingStudy=periodDraft;return {message:'No visible period matches an unfinished study. Please give the period.'};}
+    period=chosen.join(', ');
+    fromChart=chosen.map(item=>'add '+item);
+   }
+   let positioned=byOrder;
+   const relative=!!linked||/\b(?:twice|half|same as)\b/.test(period);
+   if(relative){
+    const result=linked||relativePeriods(period,periodDraft);
+    if(result.link){
+     pendingStudy={...periodDraft,link:result.link};
+     return {message:result.link.prompt};
+    }
+    if(result.error){
+     pendingStudy=periodDraft;
+     return {message:result.error+' Nothing changed.'};
+    }
+    positioned=result.values;
+   }else if(/\b(?:first|second|third|fourth|fifth|sixth|seventh) (?:[eswh]\s*m\s*a|a\s*t\s*r|r\s*s\s*i)\b/.test(period)){
+    positioned=positionedAnswers(period,periodDraft);
+    if(!positioned){
+     pendingStudy=periodDraft;
+     return {message:'Give each unfinished study one position and one whole period. Nothing changed.'};
+    }
+   }
+   if(/\b(?:sorry|actually|i mean|i meant)\b/.test(period))period=namedRepairs(period,periodDraft)||period;
+   const entries=period.split(/, (?:and )?| and (?=(?:[eswh]\s*m\s*a|a\s*t\s*r|r\s*s\s*i) )/);
+   const values=positioned||entries.map(s=>draftPeriod(s,entries.length===1?periodDraft.retryName||periodDraft.slots[0].name:''));
+   if(period.length>280||values.length>periodDraft.slots.length||!values.every(Boolean)){
+    if(period.length<=280&&entries.length>1&&entries.length<=periodDraft.slots.length){
+     const recovered=recoverPeriods(periodDraft,entries,values);
+     if(recovered)return recovered;
+    }
+    // Preserve the question without mapping common speech homophones to numbers.
+    if(periodDraft.slots.length===1&&uncertainDigits(period)){
+     pendingStudy=periodDraft;
+     return {message:'I’m unsure about those digits. Please repeat the whole period for '+periodDraft.slots[0].name.split('').join(' ')+'.'};
+    }
+    const name=retryStudy(period,periodDraft);
+    if(name){
+     pendingStudy={...periodDraft,retryName:name};
+     return {message:'Please give one whole period from 1 to 999 for '+name.split('').join(' ')+'. Or say “digits”, then each digit separately.'};
+    }
+    if(!/^(?:what|why|how|where|when|which)\b/.test(q))return {message:'I dropped the unfinished setup. No draft started.'};
+   }else{
+    const parts=periodDraft.parts.slice(),slots=periodDraft.slots.slice();
+    for(const value of values){
+     const pos=slots.findIndex(slot=>slot.name===value.name&&(value.index===undefined||slot.index===value.index));
+     if(pos<0)return {message:'That study was not waiting for a period. No draft started.'};
+     const [slot]=slots.splice(pos,1);
+     parts[slot.index]=draftStep('add '+value.topic.toLowerCase());
+    }
+    const filled=parts.filter(Boolean);
+    if(filled.some(step=>periodDraft.skipped?.includes(step))){
+     pendingStudy=periodDraft;
+     return {message:'That period was skipped because it is already visible. Choose a different period. Nothing changed.'};
+    }
+    if(new Set(filled).size!==filled.length){
+     pendingStudy=periodDraft;
+     return {message:'That would repeat a step. No draft started. Your previous answers are still here. Please give a different period.'};
+    }
+    if(slots.length){
+     const next=requestPeriods(periodEdit(periodDraft,{parts,slots,
+      copied:[...(periodDraft.copied||[]),...fromChart],
+      copyPanel:fromChart.length?(useVisible?periodDraft.inspection.panel:comparison.panel):periodDraft.copyPanel}));
+     if(combined)pendingStudy.comparison=comparison;
+     if(relative)return {message:'Set '+values.map(v=>v.topic).join(', ')+' in the draft. '+next.message};
+     return useVisible||saved||selection||combined?{message:'Copied '+period+' into the draft. '+next.message}:next;
+    }
+    return finishPeriods(periodDraft.base,parts,'',periodDraft.panel);
+   }
+  }
+  if(q.startsWith('start voice setup for ')&&q.includes(' then ')){
+   const steps=q.split(' then ').slice(1);
+   if(q.length>340||steps.length>7||steps.some(step=>!draftStep(step)&&!studyGroup(step)&&!missingStudy(step)))
+    return {message:'Check each addition. No draft started.'};
+  }
+  const amend=voiceSetup&&/^(change|(?:(?:no|sorry|actually),? )?i (?:meant|mean)) ((?:[eswh] ?m ?a|a ?t ?r|r ?s ?i|level|(?:the )?(?:first|second|third|fourth|fifth|sixth|seventh) level) .+)$/.exec(q);
   const clarificationProposal=marketReview?.group?.proposal;
   if(clarificationProposal?.question&&!/^(?:include that market|exclude that market|choose timed group option [1-9])$/.test(q))
    clarificationProposal.question=null;
   if(voiceSetup?.durationRequest?.ties&&!['include that study','exclude that study','what changes either way','ask about another study'].includes(q))delete voiceSetup.durationRequest.ties.question;
-  if(root.AureumPetTasks?.chartDrawingRoute?.(q)||root.AureumPetTasks?.chartDrawingIntent?.(q)||root.AureumPetTasks?.recoverOutcomeIntent?.(q)||root.AureumPetTasks?.dueOutcomeIntent?.(q)||root.AureumPetTasks?.solveFallbackIntent?.(q)||root.AureumPetTasks?.expandSurveyIntent?.(q)||root.AureumPetTasks?.firstFeasibleIntent?.(q)||root.AureumPetTasks?.adaptiveSurveyIntent?.(q)||root.AureumPetTasks?.skipDueIntent?.(q)||root.AureumPetTasks?.replacementBudgetIntent?.(q)||root.AureumPetTasks?.liveReplacementIntent?.(q)||root.AureumPetTasks?.substituteMarketIntent?.(q)||root.AureumPetTasks?.marketConflictIntent?.(q)||root.AureumPetTasks?.requiredMarketsIntent?.(q)||root.AureumPetTasks?.avoidMarketsIntent?.(q)||root.AureumPetTasks?.spaceCorrectionIntent?.(q)||root.AureumPetTasks?.spaceOfferIntent?.(q)||root.AureumPetTasks?.usualReserveIntent?.(q)||root.AureumPetTasks?.spaceLearningIntent?.(q)||root.AureumPetTasks?.compareReserveIntent?.(q)||root.AureumPetTasks?.maximizeReserveIntent?.(q)||root.AureumPetTasks?.reserveDueIntent?.(q)||root.AureumPetTasks?.solveDueIntent?.(q)||root.AureumPetTasks?.groupRescueIntent?.(q)||root.AureumPetTasks?.groupConstraintIntent?.(q)||root.AureumPetTasks?.groupRefreshIntent?.(q)||root.AureumPetTasks?.proactiveGroupIntent?.(q)||root.AureumPetTasks?.groupLearningIntent?.(q)||root.AureumPetTasks?.duePriorityIntent?.(q)||root.AureumPetTasks?.bestDueIntent?.(q)||root.AureumPetTasks?.dueScopeIntent?.(q)||root.AureumPetTasks?.dueDialogueIntent?.(q)||root.AureumPetTasks?.dueResumeIntent?.(q)||root.AureumPetTasks?.pairedDurationIntent?.(q)||root.AureumPetTasks?.nearestDurationIntent?.(q)||root.AureumPetTasks?.requiredDurationIntent?.(q)||root.AureumPetTasks?.durationBudgetIntent?.(q)||root.AureumPetTasks?.durationIntent?.(q)||root.AureumPetTasks?.sharedStudyIntent?.(q)||root.AureumPetTasks?.coverageIntent?.(q)||root.AureumPetTasks?.goalFailureIntent?.(q)||root.AureumPetTasks?.goalPreferenceIntent?.(q)||root.AureumPetTasks?.goalHabitIntent?.(q)||root.AureumPetTasks?.goalReturnIntent?.(q)||root.AureumPetTasks?.nextGoalIntent?.(q)||root.AureumPetTasks?.goalRoutineIntent?.(q)||root.AureumPetTasks?.goalMatchIntent?.(q)||root.AureumPetTasks?.optimizeIntent?.(q)||root.AureumPetTasks?.remainingIntent?.(q)||root.AureumPetTasks?.visitAuditIntent?.(q)||root.AureumPetTasks?.readinessIntent?.(q))return null;
+  if(!amend&&(root.AureumPetTasks?.chartDrawingRoute?.(q)||root.AureumPetTasks?.chartDrawingIntent?.(q)||root.AureumPetTasks?.recoverOutcomeIntent?.(q)||root.AureumPetTasks?.dueOutcomeIntent?.(q)||root.AureumPetTasks?.solveFallbackIntent?.(q)||root.AureumPetTasks?.expandSurveyIntent?.(q)||root.AureumPetTasks?.firstFeasibleIntent?.(q)||root.AureumPetTasks?.adaptiveSurveyIntent?.(q)||root.AureumPetTasks?.skipDueIntent?.(q)||root.AureumPetTasks?.replacementBudgetIntent?.(q)||root.AureumPetTasks?.liveReplacementIntent?.(q)||root.AureumPetTasks?.substituteMarketIntent?.(q)||root.AureumPetTasks?.marketConflictIntent?.(q)||root.AureumPetTasks?.requiredMarketsIntent?.(q)||root.AureumPetTasks?.avoidMarketsIntent?.(q)||root.AureumPetTasks?.spaceCorrectionIntent?.(q)||root.AureumPetTasks?.spaceOfferIntent?.(q)||root.AureumPetTasks?.usualReserveIntent?.(q)||root.AureumPetTasks?.spaceLearningIntent?.(q)||root.AureumPetTasks?.compareReserveIntent?.(q)||root.AureumPetTasks?.maximizeReserveIntent?.(q)||root.AureumPetTasks?.reserveDueIntent?.(q)||root.AureumPetTasks?.solveDueIntent?.(q)||root.AureumPetTasks?.groupRescueIntent?.(q)||root.AureumPetTasks?.groupConstraintIntent?.(q)||root.AureumPetTasks?.groupRefreshIntent?.(q)||root.AureumPetTasks?.proactiveGroupIntent?.(q)||root.AureumPetTasks?.groupLearningIntent?.(q)||root.AureumPetTasks?.duePriorityIntent?.(q)||root.AureumPetTasks?.bestDueIntent?.(q)||root.AureumPetTasks?.dueScopeIntent?.(q)||root.AureumPetTasks?.dueDialogueIntent?.(q)||root.AureumPetTasks?.dueResumeIntent?.(q)||root.AureumPetTasks?.pairedDurationIntent?.(q)||root.AureumPetTasks?.nearestDurationIntent?.(q)||root.AureumPetTasks?.requiredDurationIntent?.(q)||root.AureumPetTasks?.durationBudgetIntent?.(q)||root.AureumPetTasks?.durationIntent?.(q)||root.AureumPetTasks?.sharedStudyIntent?.(q)||root.AureumPetTasks?.coverageIntent?.(q)||root.AureumPetTasks?.goalFailureIntent?.(q)||root.AureumPetTasks?.goalPreferenceIntent?.(q)||root.AureumPetTasks?.goalHabitIntent?.(q)||root.AureumPetTasks?.goalReturnIntent?.(q)||root.AureumPetTasks?.nextGoalIntent?.(q)||root.AureumPetTasks?.goalRoutineIntent?.(q)||root.AureumPetTasks?.goalMatchIntent?.(q)||root.AureumPetTasks?.optimizeIntent?.(q)||root.AureumPetTasks?.remainingIntent?.(q)||root.AureumPetTasks?.visitAuditIntent?.(q)||root.AureumPetTasks?.readinessIntent?.(q)))return null;
   if(/^(?:(?:learn|explain|forget|pause|resume|undo last) pair pace|match this chart to the closest verified market|choose (?:gold|silver|oil|eurusd|gbpusd) as the match|(?:save|read|restore|discard|swap|refresh) comparison checkpoint|check checkpoint timing|compare checkpoint layouts|compare checkpoint times|check checkpoint risks|(?:plan|preview|use) combined comparison|review combined protections|recheck combined pace|review next layout|check next layout timing|continue second layout|check next layout budget|preview next layout|open next layout start|start next layout on [a-z]{2,18}|audit checkpoint progress|explain (?:saved|current) first handoff|open best split start|use recommended split sequence|find split starting charts|check split sequence|recommend split sequence|time (?:saved|current) layout first|price split comparison|route split comparison|check split capacity|compare split and combined costs|check split comparison risks|which layout should go first|preview shared panels|preview checkpoint layout|start that comparison on|use closest substitute|use a substitute without editing the anchor|explain substitute|compare substitute tradeoffs|open best starting chart|retry that comparison|find a substitute keeping|use substitute|where should i start instead|what would make that comparison work|find a routine for|fit routines for|(?:list comparison routines|compare routines|find easiest routine|check routine conflicts|find shared edits|(?:use|forget|test|find fallback for) comparison routine [1-9]) for|compare (?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?) and (?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?) as usual|explain my usual comparison for|(?:learn|forget|inspect) my comparison habits|(?:review|forget) my comparison mistakes|undo last comparison habit|why these additions|what do the extra charts cost|why leave those markets out|drop the extra charts|continue this comparison|compare (?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?) and (?:this chart|[a-z]{2,18}(?: at \d{1,2}[mh])?) with \d+ additions?|trace aligned group study|check aligned group after a|compare aligned group start charts|plan aligned group break in|explain aligned group panel|compare aligned group panels|test group delays|open aligned group panel|retry only (?:ema|sma|wma|hma|atr|rsi) [1-9]\d{0,2} in aligned group|lead aligned group with sample|include that market|exclude that market|undo timed group answer|(?:inspect|choose) timed group option|(?:explain omission of|find minimum priority for) sample [1-4] in timed group|test timed group delay|give sample [1-4] priority [1-9] in aligned group|fit aligned group within|(?:compare replacing|replace) sample [1-4] with sample [1-4] in aligned group|(?:price adding|find swaps for|explain conflicts for|protect|require|exclude) sample [1-4] in aligned group|resize aligned group to|choose aligned group|find largest aligned group|(?:explain|preview|discard|open next|prepare|verify|resume|compare tied|undo choice for|prefer focused|prefer freshest|audit|retry|save partial|compare budgets for|undo resize for|undo restriction for|review restrictions for|undo swap for|use timed|explain timed|check timed|refit timed|clear timing for|learn switches for|forget switches for|inspect switches for|undo last switch for|test switch risk for|refit for slow switches in|show priorities for|clear priorities for|undo priority for|ignore priorities when testing|clarify timed|learn choices for|forget choices for|undo learned choice for|inspect choices for|trace periods for|check correction for|learn corrections for|inspect corrections for|forget corrections for|undo correction for|find start for|dismiss preparation for|find limits for|undo panel order for|read panel order for|trace duplicates for|timeline for|trace originals for|plan recovery for|preview original repair for|cancel original repair for|preview same interval for|find bottleneck for|preview combined recovery for|audit comparability for|plan checkpoints for|check recovery capacity for|review priorities for|explain exclusions for) aligned group|compare third routes at|choose third market sample|plan third route at|estimate third market at|test combined pair delay|test pair delay|rescue pair alignment|schedule pair alignment|(?:plan|open|preview|verify|cancel|resume|open source for|refresh source for|renew|audit|retry|save partial|use schedule for|undo schedule for|open rescue for|check rescue for|explain schedule for|find limits for|summarize|preview result for|return from|open stale result for|recheck result for|audit result for|find third market for|preview third market for|open third market for|prepare third market for|verify third market for|cancel third market for|audit third market for|retry third market for|resume third market for|diagnose third market for|open third source for|refresh third source for|keep third extras for|undo third extras for|inspect third extras for|repair third market for|restore third baseline for|cost third repair for|save partial third market for|open third route for|check third route for|review third route for|replan third route for|cancel third route for|undo third route change for|explain third route for|compare third market for|reset third market for|use fastest third market for|undo chosen third market for|summarize third market for|check fourth market for|preview fourth market for) pair alignment|(?:explain|preview|undo filter on|check feasibility of) tied pairs?|(?:read|preview) verified (?:comparison|pair)|(?:explain|forget) extension preferences|isolate (?:ema|sma|wma|hma|atr|rsi) [0-9]+ in gap plan|optimize verified gaps|fit (?:reduced )?gap plan|(?:keep|also keep|exclude|release) (?:ema|sma|wma|hma|atr|rsi) [0-9]+ minutes? in reduction|reduce gap plan|(?:read constraints on|undo constraint on|compare reduced|accept reduced|undo reduced|inspect|start|continue|check|discard|group|open grouped|preview grouped|verify grouped|audit grouped|retry grouped|repair grouped|restore grouped|undo extras for|explain grouped|keep extras for|save partial|resume grouped|return to grouped|dismiss grouped) gap plan|(?:find|next|previous) verified gaps|choose verified gap|estimate extension|test extension delay|(?:check|learn|pause|resume|forget|undo last) extension pace|compare extension|recommend extension with|(?:choose|inspect) extension option|keep extension extras|check extension result|(?:plan|open|preview|cancel|resume|diagnose|repair|postpone|undo postponement for) verified extension|check verified capacity|ask about replacement matches|compare replacement outcomes|(?:include|exclude) replacement pair|undo replacement answer|choose replacement match|(?:match|review|accept|undo) transfer replacements|(?:compare|maximize) transfer windows|plan transfer refresh|open transfer source|check transfer refresh|(?:verify|retry|cancel|return to|reassess|renew|narrow|restore baseline for|repair|diagnose|plan recovery for|stage recovery for|audit stage for|isolate gap for|cancel stage for) aligned transfer|(?:check|preview) aligned (?:goal|shared) transfer|(?:accept|undo) checked changes|align verified charts|open alignment chart|check alignment progress|revisit checked sample|(?:audit|compare|recheck) verified charts|preview recurring gaps|(?:inspect|forget) review patterns|dismiss last review issue|(?:learn|pause|resume|forget|explain|apply|undo last|compare|apply matched) review pace|schedule market review|(?:use|check) review schedule|stress test market strategies|use recommended market strategy|(?:recommend|explain|choose) market strategy|(?:find|replace|undo|read|choose|open|preview|verify|cancel|resume|postpone|undo postponement for|return from|reconcile|accept changes for|restore baseline for) market review|(?:plan|compare) (?:uniform )?market review|(?:compare|choose|rebalance|undo) recovery budget|leave (?:ema|sma|wma|hma|atr|rsi)(?: [0-9]+)? out of recovery|(?:reset|review) recovery exclusions|(?:continue|review|undo|cancel|diagnose|verify|reassess|repair|restore|stage|resume) interval switch|(?:find|open) best (?:redundant )?goal interval|check remaining timing|reoptimize remaining visits|optimize refresh visits|(?:read|choose) timed route|check refresh pace|explain route support|replan refresh route|verify refresh route|preview route additions|choose refresh route|review refresh route|open next sample|refresh route sample|return to destination chart|cancel refresh route|(?:find|preview|forecast|plan) (?:a )?(?:redundant )?goal cover|compare study goal with samples|find closest goal samples|(?:check|preview) (?:confirmed goal|goal and majority|goal first) additions|sample current chart|(?:inspect|refresh|undo refresh of) chart sample|explain sample support for|check sample sensitivity|(?:check|preview) (?:shared|majority|market majority|stable) sample additions|(?:clear|compare|read|forget) chart samples?|find (?:shared|majority) chart studies|check sample gaps)\b/.test(q))return sampleCommand(q);
   if(['forget repair priorities','undo repair priority','review repair priorities'].includes(q)){
    if(q==='forget repair priorities'){repairVotes=[];return {message:'Repair priorities cleared for this call.'};}
@@ -7080,7 +9899,7 @@ function mount(H){
     if(!d||expired(d)||!d.panels?.length||!d.parts.length||d.parts.some(x=>!x.startsWith('add '))||d.panels.includes(d.base))return message('Use a valid studies-only comparison with distinct panels.');
     if(H.busy())return message('Wait for the current task to finish.');
     if(d.staged&&(d.staged.targets.join('|')!==[d.base,...d.panels].join('|')||d.staged.parts.join('|')!==d.parts.join('|')))return message('Resolve changes to the staged solution before parking.');
-    parked={at:d.at,base:d.base,parts:d.parts.slice(),panels:d.panels.slice(),staged:d.staged,flags:d.flags,preferenceId:d.preferenceId};
+    parked={at:d.at,base:d.base,origin:d.origin,parts:d.parts.slice(),panels:d.panels.slice(),staged:d.staged,flags:d.flags,preferenceId:d.preferenceId};
     voiceSetup=null;return message('Comparison parked on this page. Original deadline retained. No actions queued.');
    }
    if(!parked)return message('No unexpired comparison parked here.');
@@ -7088,6 +9907,9 @@ function mount(H){
    if(q==='review parked comparison')return message([base,...panels].map(x=>x.slice(5)).join(', ')+'. '+parts.map(x=>x.slice(4)).join(', ')+'. '+Math.ceil((at+120000-now)/1000)+' seconds remaining.');
    const active=currentChart();
    const issues=[];
+   const rebind=q.endsWith('on current chart');
+   if(parked.origin&&!rebind&&(active?.base!==parked.origin.base||active.panel!==parked.origin.panel))
+    issues.push('The original panel changed. Return to it or explicitly resume on the current chart');
    if(staged){
     if(staged.goal&&staged.goal!==JSON.stringify(studyGoal))issues.push('Saved goal changed');
     if(staged.focus&&staged.focus!==active?.base)issues.push('Locked chart lost focus');
@@ -7102,13 +9924,14 @@ function mount(H){
    if(voiceSetup||H.busy())return message('Finish the current draft or task before resuming.');
    if(issues.length)return message(issues.join('. ')+'. Restore the original conditions first.');
    let target=base,secondary=panels;
-   if(q.endsWith('on current chart')){
+   if(rebind){
     if(staged)return message('Resume the solved layout on its original targets first.');
     if(!active||active.base.split(' ')[2]!==base.split(' ')[2])return message('Choose a verified chart with the same interval.');
     target=active.base;
     secondary=panels.map(x=>x===target?base:x);
    }
-   voiceSetup={at,base:target,panels:secondary,parts,staged,flags,preferenceId,past:[],future:[]};
+   const origin=rebind?{base:active.base,panel:active.panel}:parked.origin;
+   voiceSetup={at,base:target,origin,panels:secondary,parts,staged,flags,preferenceId,past:[],future:[]};
    parked=null;return message('Resumed on '+target.slice(5)+'. Review before previewing. No approval carried over.');
   }
   if(/^(?:start|pause|resume|review|forget) voice coaching$/.test(q)||/^forget voice coaching for /.test(q)){
@@ -7170,23 +9993,55 @@ function mount(H){
   if(!H.onChart?.()||!H.alive()){voiceSetup=null;return notice('Open the chart page to compose a voice setup.');}
   if(voiceSetup&&Date.now()-voiceSetup.at>=120000){voiceSetup=null;return notice('Voice setup expired. Start a new setup.');}
   if(q==='discard voice setup'){voiceSetup=null;return notice('Draft cleared.');}
+  function studyGroup(step){
+   const request=/^add (.+)$/.exec(step);
+   if(!request)return null;
+   for(const name of ['EMA','SMA','WMA','HMA','ATR','RSI']){
+    const full=studyNames[name].toLowerCase();
+    const labels=[full,name.toLowerCase().split('').join(' ')];
+    if(name.endsWith('MA'))labels.push(full+'s');
+    const label=labels.find(s=>request[1].startsWith(s+' '));
+    if(!label)continue;
+    const periods=request[1].slice(label.length+1).split(/, (?:and )?|(?<!hundred) and /);
+    if(periods.length>7||periods.some(p=>!p||p.length>60))return null;
+    const group=periods.map(period=>draftStep('add '+name.toLowerCase()+' '+period));
+    return group.every(Boolean)?group:null;
+   }
+   return null;
+  }
   const additions=body=>{
    if(!body||body.length>280)return null;
-   const group=body.split(' then ').map(draftStep);
+   const group=body.split(' then ').flatMap(step=>studyGroup(step)||[draftStep(step)]);
    return group.length<=7&&group.every(Boolean)&&new Set(group).size===group.length?group:null;
   };
   const initial=q.startsWith('start voice setup for ')?q.indexOf(' then '):-1;
   const startText=initial<0?q:q.slice(0,initial);
-  const target=/^start voice setup for (gold|silver|bitcoin|oil|eurusd|gbpusd) (1m|5m|15m|30m|1h|4h|one minute|five minutes|fifteen minutes|thirty minutes|one hour|four hours)$/.exec(startText);
+  const target=/^start voice setup for (gold|silver|bitcoin|oil|eurusd|gbpusd|nas100|nasdaq 100|nasdaq one hundred) (1m|5m|15m|30m|1h|4h|one minute|five minutes|fifteen minutes|thirty minutes|one hour|four hours)$/.exec(startText);
   if(target||startText==='start voice setup for current chart'){
    if(voiceSetup)return notice('Discard or preview the current voice setup first.');
    if(H.busy())return notice('Wait for the current task to finish before composing.');
    const tf=target&&(({'one minute':'1m','five minutes':'5m','fifteen minutes':'15m','thirty minutes':'30m','one hour':'1h','four hours':'4h'})[target[2]]||target[2]);
-   const base=target?'show '+target[1]+' '+tf:currentChart()?.base;
+   const active=target?null:currentChart();
+   const base=target?'show '+(target[1].startsWith('nasdaq ')?'nas100':target[1])+' '+tf:active?.base;
    if(!base||!draftTarget(base))return notice('Choose a supported market and interval on a ready chart.');
    const seed=initial<0?[]:additions(q.slice(initial+6));
+   if(!seed&&initial>=0&&q.slice(initial+6).length<=280){
+    const steps=q.slice(initial+6).split(' then ');
+    const slots=[],parts=[];
+    for(const step of steps){
+     const name=missingStudy(step);
+     if(name)slots.push({name,index:parts.length});
+     parts.push(...(studyGroup(step)||[draftStep(step)]));
+    }
+    const filled=parts.filter(Boolean);
+    if(slots.length&&parts.length<=7&&filled.length+slots.length===parts.length&&new Set(filled).size===filled.length)
+     return requestPeriods({at:goalStarted??Date.now(),base,visible:!target,panel:active?.panel,parts,slots,lastPrice});
+   }
    if(!seed)return notice('Check each addition. No draft started.');
+   if(spokenGoal||goalStarted!=null)return finishPeriods(base,seed,'',active?.panel);
    voiceSetup={at:Date.now(),base,parts:seed,past:seed.length?[{base,parts:[]}]:[],future:[]};
+   // Older chart hosts may provide only the market and interval for empty drafts.
+   if(active&&(seed.length||active.hasPanel))voiceSetup.origin={base,panel:active.panel};
    const pattern=coaching?.enabled&&Object.entries(coaching.counts).filter(([,n])=>n>=3).sort((a,b)=>b[1]-a[1])[0];
    const goalReminder=studyGoal?(studyGoal.frame===base.split(' ')[2]?' Saved study goal available.':' Saved study goal uses '+studyGoal.frame+'. Check the interval.'):'';
    return notice('Draft started. '+(seed.length?seed.length+' additions queued. ':'')+(pattern?tips[pattern[0]]:seed.length?'Review before previewing.':'Tell me the chart additions.')+goalReminder);
@@ -7206,6 +10061,53 @@ function mount(H){
    voiceSetup.base=nextBase;voiceSetup.parts=next;
    return notice(message);
   };
+  if(amend){
+   const invalid=()=>notice('Give the study, its old period and the new period. Draft unchanged.');
+   if(H.busy()||q.length>280)return invalid();
+   const edits=new Map(),questions=[];
+   for(const clause of amend[2].split(/, (?:and )?| and (?=(?:[eswh] ?m ?a|a ?t ?r|r ?s ?i|level) )/)){
+    const pair=clause.split(' to '),exact=amend[1]==='change';
+    if(pair.length!==(exact?2:1))return invalid();
+    const ordinal=/^(?:the )?(first|second|third|fourth|fifth|sixth|seventh) level$/.exec(pair[0]);
+    if(ordinal||pair[0].startsWith('level ')){
+     const matches=parts.filter(step=>step.startsWith('mark level '));
+     const next=draftStep('mark level '+(exact?pair[1]:pair[0].slice(6)));
+     const reject=()=>notice('Check the old and new prices. Draft unchanged.');
+     if(!next||!matches.length||ordinal&&!exact)return reject();
+     if(!exact&&matches.length>1){
+      if(matches.includes(next)||questions.some(x=>x.name==='level'))return reject();
+      questions.push({name:'level',matches,next});
+      continue;
+     }
+     const old=ordinal?editChoice(ordinal[1],{name:'level',matches}):exact?draftStep('mark '+pair[0]):matches[0];
+     if(!matches.includes(old)||edits.has(old))return reject();
+     edits.set(old,next);
+     continue;
+    }
+    const original=draftPeriod(pair[0]);
+    if(!original)return invalid();
+    const target=exact?draftPeriod(pair[1],original.name):original;
+    if(!target||target.name!==original.name)return invalid();
+    if(target.topic.split(' ')[1]>500&&H.chartState?.()?.page==='X Charts')
+     return notice('Choose periods up to 500 for X Charts. Draft unchanged.');
+    const matches=parts.filter(step=>exact?step==='add '+original.topic.toLowerCase():
+     step.startsWith('add '+original.name.toLowerCase()+' '));
+    const next=draftStep('add '+target.topic.toLowerCase());
+    if(!exact&&matches.length>1&&next){
+     if(matches.includes(next)||questions.some(x=>x.name===target.name))return invalid();
+     questions.push({name:target.name,matches,next});
+     continue;
+    }
+    if(matches.length!==1||edits.has(matches[0])||!next)return invalid();
+    edits.set(matches[0],next);
+   }
+   if(questions.length){
+    const active=currentChart();
+    const focus=active&&{base:active.base,panel:active.panel};
+    return askEdit({draft:voiceSetup,base,parts,edits,questions,history:[],focus,at:Date.now()});
+   }
+   return change(parts.map(step=>edits.get(step)||step),'Updated '+[...edits.values()].map(step=>step.replace(/^(add|mark) /,'')).join(', ')+'. Draft only. Review before previewing.');
+  }
   const units={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240};
   const tolerance=/^(match|preview) duration goal within ([1-9]\d{0,5}) minutes?(?: keeping ((?:ema|sma|wma|hma|atr|rsi) [1-9]\d{0,2}) exact)?$/.exec(q);
   const budgetGoal=/^minimum duration tolerance(?: with ([0-7]) additions?)?$/.exec(q);
@@ -7835,7 +10737,12 @@ function mount(H){
    const active=currentChart();
    if(!active)return notice('The active chart is not verified. Draft unchanged.');
    const matches=active.base===base;
-   if(q==='check voice target')return notice(matches?'Draft matches the active chart.':'Active chart '+active.base.slice(5)+'. Draft target '+base.slice(5)+'.');
+   if(q==='check voice target'){
+    const origin=voiceSetup.origin;
+    if(origin&&(origin.base!==active.base||origin.panel!==active.panel))
+     return notice('The original panel changed. Return to the original '+origin.base.slice(5)+' panel before previewing.');
+    return notice(matches?'Draft matches the active chart.':'Active chart '+active.base.slice(5)+'. Draft target '+base.slice(5)+'.');
+   }
    if(q==='preview voice setup if active'){
     if(!matches||!parts.length||H.busy())return notice('A ready matching chart and at least one addition are required. No preview submitted.');
     return {...checkedPreview(),guard:()=>currentChart()?.base===base};
@@ -8668,6 +11575,8 @@ function mount(H){
    if(next.includes(null))return coachingNote('periods','Each period must convert exactly to one through 999 bars. Draft unchanged.');
    return change(next,'Interval and nominal study periods adjusted.','show '+market+' '+scale[1]);
   }
+  const namedGroup=q.length<=280&&studyGroup(q);
+  if(namedGroup)return change(parts.concat(namedGroup),'Queued '+namedGroup.length+' study additions.');
   if(/^add (?:[eswh]\.? ?m\.? ?a|a\.? ?t\.? ?r|r\.? ?s\.? ?i)\.?\b/.test(q)&&q.length<=150&&!draftStep(q)){
    const plan=root.AureumPetTasks?.plan?.(q);
    const action=plan?.[0];
@@ -8717,10 +11626,25 @@ function mount(H){
  // In-memory preferences belong only to this mounted companion.
  const paceClock=()=>root.performance?.now?.()??Date.now();
  const pauseHistory=[],timings=[],playbackTimes=[];
+ const setupTimings=[],previewTimings=[];
+ function learnPauses(gaps){
+  if(longPause!=='adaptive')return;
+  pauseHistory.push(...gaps.filter(g=>Number.isFinite(g)&&g>=60&&g<=1000));
+  if(pauseHistory.length>12)pauseHistory.splice(0,pauseHistory.length-12);
+ }
+ function recordReady(timing,history,hasSpeech){
+  const readyAt=paceClock(),sample=talkTimingSample(timing,readyAt);
+  if(!sample)return;
+  if(!playing&&!queue.length&&hasSpeech)
+   awaitingStart={mine:turn,readyAt,ready:sample.pause+sample.transcription+sample.reply};
+  history.push(sample);
+  if(history.length>12)history.shift();
+  learnPauses(timing.gaps);
+ }
  let awaitingStart=null,adaptStartup=false;
  let measuring=null;
  let savedTalk=null,skipHello=false,longPause=false;
- let missedAudio=[],callId=0,localOnly=false,brief=false,answerLines=[],mentions=null,topicOffer=null;
+ let missedAudio=[],callId=0,localOnly=false,brief=false,answerLines=[],mentions=null,topicOffer=null,topicAt=null,awaitSpelling=false;
  let state='off',ctx=null,stream=null,node=null,lock=null,muted=false,dozing=false,ear=null,frames=[],before=[],length=0,held='',turn=0,said='',left=[],last=[],queue=[],playing=false,hum=0,idle=0,fill=0,level=0,own=0,part=0,pending=0,more=0,halves=null,paused=null,saying='',asked='',thought=false,deaf=false,oneWay=false,cutIn=false,loading=0,best=null,bestOff=false,body=null,helloAt=0;
  const talk=el('button','ac-talk');talk.type='button';talk.hidden=true;talk.innerHTML=WAVE;talk.append(el('span','','Talk'));talk.title='Talk with '+H.name;talk.setAttribute('aria-label','Start a live talk with '+H.name);
  const first=el('button','ac-talk-first');first.type='button';first.hidden=true;first.innerHTML=WAVE;first.append(el('span','','Talk with '+H.name));
@@ -8733,7 +11657,23 @@ function mount(H){
   const b=el('button','ac-live-voice',label);b.type='button';b.dataset.action=id;b.hidden=true;
   b.onclick=()=>{if(!b.hidden&&on()&&H.alive())run();};return b;
  };
+ const packButton=control('neuralPack','Load neural voices · 120 MB',()=>natural(false,true));
+ const packStyles={george:'bm_george',michael:'am_michael',heart:'af_heart'};
+ const packKey=VOICE+'.'+(H.root.dataset.companion||'pet');
+ let selectedPack=null,packGeneration=0;
+ const packActive=()=>!localOnly&&selectedPack&&H.voice()?.natural?.state?.().selected===selectedPack;
+ function usePack(id){
+  if(!Object.values(packStyles).includes(id)||!H.voice()?.natural?.choose?.(id))return false;
+  selectedPack=id;localOnly=false;
+  try{localStorage.setItem(packKey,id);}catch{}
+  return true;
+ }
  let suspended=[];
+ const pausedRemainders=new WeakMap();
+ function keepPlace(lines){
+  suspended=lines.slice();
+  pausedRemainders.set(suspended,left.slice());
+ }
  const speechAction=mode=>{
   if(state!=='speaking'||!playing||!saying||H.busy())return;
   if(mode==='device'&&!localEnglish(root))return;
@@ -8741,7 +11681,7 @@ function mount(H){
   if(mode==='skip'&&remaining.length<2)return;
   hush();
   if(mode==='pause'){
-   suspended=remaining;rest();caption('Paused. Resume from the current sentence.');return;
+   keepPlace(remaining);rest();caption('Paused. Resume from the current sentence.');return;
   }
   if(mode==='device'){localOnly=true;natural();}
   if(mode==='skip')remaining.shift();
@@ -8751,9 +11691,14 @@ function mount(H){
  const skipAudio=control('skip','Next sentence',()=>speechAction('skip'));
  const restartAudio=control('restart','Restart sentence',()=>speechAction('restart'));
  const switchAudio=control('device','Continue locally',()=>speechAction('device'));
+ function resumeExplanation(){
+  const lines=suspended;suspended=[];clearTimeout(idle);
+  left=pausedRemainders.get(lines)||[];mentions=null;
+  last=lines;said=lines.join(' ').slice(-900);say(lines);
+ }
  const continueAudio=control('continue','Resume reply',()=>{
   if(!['listening','muted'].includes(state)||pending||held||!suspended.length||H.busy())return;
-  const lines=suspended;suspended=[];clearTimeout(idle);said=lines.join(' ').slice(-900);say(lines);
+  resumeExplanation();
  });
  function showPlayback(){
   const hide=state!=='speaking'||!playing||!saying||H.busy();
@@ -8763,7 +11708,7 @@ function mount(H){
   continueAudio.hidden=!['listening','muted'].includes(state)||!!held||!!pending||!suspended.length;
  }
  const sendNow=control('send','Finish phrase',()=>{
-  if(state!=='hearing'||muted||discarding||!ear.speaking()||ear.voiced()<200)return;
+  if(state!=='hearing'||muted||discarding||!ear.speaking()||ear.voiced()<200&&!shortStudyAnswer())return;
   before=[];finishPhrase();
  });
  const abandon=control('cancel','Cancel transcription',()=>{
@@ -8785,7 +11730,9 @@ function mount(H){
  });
  const erase=control('erase','Clear replay history',()=>{
   if(!['listening','muted'].includes(state)||held||pending)return;
-  suspended=[];missedAudio=[];topicOffer=null;mentions=null;answerLines=[];last=[];left=[];said='';paused=null;rest();caption('Audio replay history cleared.');
+  H.voice()?.natural?.clearAudio?.();
+  missingTopicAt=null;
+  suspended=[];missedAudio=[];topicAt=null;topicOffer=null;mentions=null;answerLines=[];last=[];left=[];said='';paused=null;rest();caption('Audio replay history cleared.');
  });
  const speed=control('quick','Speed up Talk',()=>{
   if(state!=='listening'||H.busy()||held||pending)return;
@@ -8806,7 +11753,7 @@ function mount(H){
  };
  const retrySound=control('retry','Retry missed audio',()=>replayMissed(false));
  const localSound=control('rescue','Play missed audio locally',()=>replayMissed(true));
- box.append(face,lines,keys,pauseAudio,skipAudio,restartAudio,switchAudio,continueAudio,sendNow,discardPhrase,abandon,dropPartial,extend,speed,erase,retrySound,localSound,sess,nat,note);H.form.append(talk);H.hello.append(first);H.root.append(box);
+ box.append(face,lines,keys,pauseAudio,skipAudio,restartAudio,switchAudio,continueAudio,sendNow,discardPhrase,abandon,dropPartial,extend,speed,erase,retrySound,localSound,sess,nat,packButton,note);H.form.append(talk);H.hello.append(first);H.root.append(box);
  const place=()=>{if(state==='off')return;const open=!H.panel.hidden;box.dataset.small=String(!open);if(open){if(box.parentNode!==H.chat)H.chat.prepend(box);}else if(box.parentNode!==H.root)H.root.append(box);};
  new MutationObserver(place).observe(H.panel,{attributes:true,attributeFilter:['hidden']});
  const NAME={starting:'Opening the microphone…',listening:'Listening',hearing:'I’m hearing you',writing:'Got it…',thinking:'Thinking…',speaking:'Speaking',muted:'Microphone off',waiting:'Talk paused'};
@@ -8830,31 +11777,50 @@ function mount(H){
  const hears=v=>{muted=!v;if(muted){before=[];frames=[];length=0;ear?.rest();cancelHearing();}stream?.getAudioTracks().forEach(t=>{t.enabled=v;});box.style.setProperty('--lv','0');};
  function doze(){if(dozing||muted||state!=='listening')return;dozing=true;hears(false);clearTimeout(idle);set('muted','With you, microphone off');caption('I speak up when something happens. Tap Unmute to talk.');};
  // ---- speaking ----
- const fallback=deviceOutput(root,()=>on()&&H.alive());
+ const fallback=deviceOutput(root,()=>on()&&H.alive(),()=>playbackText(queue[0]));
  const probe=deviceOutput(root,()=>on()&&H.alive());
  function hush(){awaitingStart=null;probe.reset();fallback.quiet();turn++;queue=[];playing=false;clearTimeout(fill);clearTimeout(hum);saying='';best?.quiet();H.voice()?.quiet();}
  // one sentence, by the studio voice while it is there, else by the device's own
- const rate=()=>H.voice()?.rate?.()||1,fine=()=>!localOnly&&best&&!bestOff&&store(OWN)!=='1';
+ const rate=()=>H.voice()?.rate?.()||1,fine=()=>!localOnly&&!selectedPack&&best&&!bestOff&&store(OWN)!=='1';
+ let fastRemainder=false;
  function out(t,done){
+  t=playbackText(t);
   const timing=awaitingStart;awaitingStart=null;
-  let measured=false;
-  const mark=engine=>{
+  let measured=false,studioTried=false;
+  const mark=(engine,afterNeural=false)=>{
    if(!timing||measured||turn!==timing.mine||!on()||!H.alive())return;
    measured=true;
    const sample=playbackSample(timing,engine,paceClock());
-   if(sample){playbackTimes.push(sample);if(playbackTimes.length>12)playbackTimes.shift();}
+   if(!sample)return;
+   if(afterNeural||(studioTried&&engine!=='studio'))sample.fallback=true;
+   // Scheduling and fallback delays must not displace direct player timings used for adaptation.
+   const indirect=s=>s.engine==='neural'||!!s.fallback;
+   const sameGroup=s=>indirect(s)===indirect(sample);
+   playbackTimes.push(sample);
+   if(playbackTimes.filter(sameGroup).length>12)playbackTimes.splice(playbackTimes.findIndex(sameGroup),1);
   };
-  const device=()=>fallback.say(localOnly?null:H.voice(),t,rate(),done,()=>mark('device'));
+  const device=()=>fallback.say(localOnly&&!localPackFallback()||(fastRemainder&&localEnglish(root))?null:H.voice(),t,rate(),done,mark,adaptStartup,()=>{fastRemainder=true;});
   if(!fine()||navigator.onLine===false||retryAt>Date.now()||t.length>400)return device();
   const policy=adaptStartup&&timing&&timing.mine===turn?startupPolicy(playbackTimes,!!localEnglish(root)):null;
   const quick=policy?.mode==='shorter';
-  const local=()=>fallback.say(null,t,rate(),done,()=>mark('device'));
+  const local=()=>fallback.say(null,t,rate(),done,mark);
   if(policy?.mode==='device'&&local())return true;
+  studioTried=true;
   best.speak(t,rate(),ok=>{
    if(ok!==null){done(ok);return;}
    if(quick&&local())return;
    bestOff=true;natural();if(!device())done(false);
-  },()=>{mark('studio');if(on()&&H.alive()&&fine())best.ahead(queue[0],rate());},quick);return true;
+  },()=>{mark('studio');if(on()&&H.alive()&&fine())best.ahead(playbackText(queue[0]),rate());},quick);return true;
+ }
+ function playbackText(text){
+  const avatar=root.AureumCompanionAvatar;
+  const markets=avatar?.pronounceMarkets?.(text)??text;
+  return avatar?.pronounceStudies?.(markets)??markets;
+ }
+ function localPackFallback(){
+  if(localEnglish(root)||!selectedPack)return false;
+  const state=H.voice()?.natural?.state?.();
+  return state?.ready&&state.selected===selectedPack;
  }
  function next(){
   if(!on()||!H.alive()){hush();return;}const t=queue.shift();
@@ -8868,51 +11834,69 @@ function mount(H){
   };
   if(!out(t,ok=>{if(mine!==turn)return;if(ok===false)silent('No sound from this browser. Read along');else next();}))silent('No voice on this device. Read along');
  }
- function say(list){clearTimeout(hum);queue.push(...list);if(!playing)next();else showPlayback();}
+ function say(list){clearTimeout(hum);queue.push(...list);if(!playing){fastRemainder=false;next();}else showPlayback();}
  // every answer the chat writes comes through here while the talk is on
  function chunk(lines){
   return brief?{now:lines.slice(0,1),rest:lines.slice(1)}:breath(lines);
  }
  function reply(text,routeStatus=null){
   if(!on()||deaf||!H.alive())return;
+  pendingStudy=null;pendingEdit=null;pendingGoal=null;
+  H.voice()?.natural?.clearAudio?.();
+  missingTopicAt=null;
   const all=spoken(text);
+  if(/\b(?:DXY|NAS100|NQ|SPX500|VWAP|ATR|[A-Z]{3}\/?[A-Z]{3}|[xX][aA][uUgG]\/?[uU][sS][dD])\b/.test(String(text||'').slice(0,5000))){
+   const indexed=spoken(text,true);
+   if(indexed.length===all.length)symbolLines.set(all,indexed);
+  }
   const lead=root.AureumPetTasks?.dueSpeechLead?.(routeStatus,text)||routeSpeech(text,routeStatus);
   if(measuring?.mine===turn&&state==='thinking'&&text){
-   const readyAt=paceClock(),sample=talkTimingSample(measuring,readyAt);
-   if(sample){
-    if(!playing&&!queue.length&&all.length)
-     awaitingStart={mine:turn,readyAt,ready:sample.pause+sample.transcription+sample.reply};
-    timings.push(sample);if(timings.length>12)timings.shift();
-    if(longPause==='adaptive')pauseHistory.push(...measuring.gaps);
-    if(pauseHistory.length>12)pauseHistory.splice(0,pauseHistory.length-12);
-   }
+   recordReady(measuring,measuring.preview?previewTimings:timings,all.length);
    measuring=null;
   }
-  if(dozing){dozing=false;hears(true);}clearTimeout(fill);if(!all.length)return;suspended=[];missedAudio=[];topicOffer=null;mentions=null;answerLines=all;const b=H.session?.whole(text)?{now:all,rest:[]}:lead?{now:[lead],rest:all}:chunk(all);last=b.now;left=b.rest;said=(said+' '+b.now.join(' ')).slice(-900);
+  if(dozing){dozing=false;hears(true);}clearTimeout(fill);if(!all.length)return;suspended=[];missedAudio=[];topicAt=null;topicOffer=null;mentions=null;answerLines=all;const b=H.session?.whole(text)?{now:all,rest:[]}:lead?{now:[lead],rest:all}:chunk(all);last=b.now;left=b.rest;said=(said+' '+b.now.join(' ')).slice(-900);
   const list=left.length&&!brief&&!lead?b.now.concat('The rest is on the screen. Say “go on” to hear it.'):b.now;
   if(state==='hearing'||state==='writing'){paused=(paused||[]).concat(list);return;}   // never over the person: said afterwards, or dropped if they moved on
   say(list);
  }
  // ---- hearing: a pause for breath cuts a sentence in two; the halves are put together before anything is answered ----
  let hearing=0,missed=false,discarding=false,quickBackup=null,waitGeneration=0;
+ let missingTopicAt=null,heldSetup=null,speechOrigin=null;
+ let audioFrame=0,phraseStart=0,setupPauses=null;
+ // Before transcription we only need the chart identity, never the legend or bars.
+ function speechPanel(){
+  try{
+   const state=H.onChart?.()&&H.speechChart?.();
+   if(!state||state.ready===false||!state.market||!state.frame)return null;
+   return JSON.stringify([state.market,state.frame,state.layout,state.activeChart]);
+  }catch{return null;}
+ }
+ const setupLead=/^(?:(?:saturn|please),? )?(?:(?:can|could|would) you (?:please )?)?set up (.+?) with(?: |$)/i;
+ const speechGap=/\[\s*(?:inaudible|unintelligible|unclear|indistinct|noise|crosstalk|audio missing|silence|\?+)\s*\]|\(\s*(?:inaudible|unintelligible|unclear|indistinct|audio missing)\s*\)|<unk>/i;
  const uploads=new Set();
  function cancelHearing(){
-  topicOffer=null;
+  setupPauses=null;
+  speechOrigin=null;
+  heldSetup=null;
+  pendingStudy=null;pendingEdit=null;pendingGoal=null;
+  missingTopicAt=null;
+  topicAt=null;topicOffer=null;
   waitGeneration++;discarding=false;hearing++;part++;pending=0;held='';halves=null;missed=false;clearTimeout(more);
   for(const request of uploads)request.abort();
   uploads.clear();
  }
  let retryAt=0;
+ const retriedQuestions=new WeakSet();
  async function write(sound){
-  if(navigator.onLine===false)return {reason:'You are offline. Reconnect and speak again.'};
-  if(retryAt>Date.now())return {reason:'Please wait '+Math.ceil((retryAt-Date.now())/1000)+' seconds before speaking again.'};
+  if(navigator.onLine===false)return {transient:true,reason:'You are offline. Reconnect and speak again.'};
+  if(retryAt>Date.now())return {cooldown:true,reason:'Please wait '+Math.ceil((retryAt-Date.now())/1000)+' seconds before speaking again.'};
   const limit=sound.length<=172000?8000:20000;
   const request=typeof AbortController==='function'?new AbortController():{signal:AbortSignal.timeout(limit),abort(){}};
   const {signal}=request;
   let timer;
   const expired=new Promise(resolve=>{
-   const timeout=()=>resolve({reason:'Transcription timed out. Please try a shorter phrase.'});
-   signal.addEventListener('abort',timeout,{once:true});
+   const timeout=()=>resolve({transient:true,reason:'Transcription timed out. Please try a shorter phrase.'});
+   signal.addEventListener('abort',()=>signal.reason?.name==='TimeoutError'?timeout():resolve({}),{once:true});
    timer=setTimeout(()=>{timeout();request.abort();},limit);
   });
   uploads.add(request);
@@ -8924,28 +11908,59 @@ function mount(H){
     const seconds=Number(r.headers?.get?.('Retry-After'));
     const wait=Number.isSafeInteger(seconds)&&seconds>0?Math.min(300,seconds):10;
     retryAt=Date.now()+wait*1000;
-    return {reason:'Voice requests are limited. Please wait '+wait+' seconds.'};
+    return {cooldown:true,reason:'Voice requests are limited. Please wait '+wait+' seconds.'};
    }
    if(r.status===413)return {reason:'That recording was too large. Please split the request into shorter phrases.'};
    if(!r.ok)return {};
    const j=await r.json().catch(()=>null);
-   return {text:typeof j?.text==='string'?j.text.trim():''};
+   return typeof j?.text==='string'?{text:j.text.trim()}:{};
   }
   try{return await Promise.race([send(),expired]);}
-  catch{return {reason:'The connection dropped. Please say that again.'};}
+  catch{return {transient:true,reason:'The connection dropped. Please say that again.'};}
   finally{clearTimeout(timer);uploads.delete(request);}
  }
- async function heard(sound,over,pause,gaps){
+ async function heard(sound,over,pause,gaps,shortAnswer=null){
+  const segment=longPause==='adaptive'&&!over&&!shortAnswer&&!paused&&!H.busy()?
+   {start:phraseStart,end:audioFrame-pause/FRAME,gaps}:null;
   const timing=(!pending&&!held&&!over&&!H.busy())?{submitted:paceClock(),pause,gaps}:null;
+  const question=timing&&!missed&&!paused&&(pendingStudy||pendingEdit||pendingGoal);
+  let blank=false,recovery=null;
+  const questionTurn=turn;
   const call=hearing,mine=++part,priorTranscript=halves,now=write(sound);pending++;set('writing');clearTimeout(idle);
   halves=(async()=>{
    const r=await now;
    if(timing)timing.transcribed=paceClock();
    if(call===hearing&&on()&&r.end){finish('Sign in again to continue talking.');return;}
    if(call!==hearing||!on()||!H.alive())return;
+   // A single noise marker has no words to join. A gap inside speech
+   // still invalidates the request, even for a brief period answer.
+   const gap=r.text&&speechGap.exec(r.text);
+   const noiseOnly=gap&&gap.index===0&&/^[.!?]?$/.test(r.text.slice(gap[0].length));
+   if(shortAnswer){
+    // A brief sound can only answer the original question. Never join it
+    // to another transcript or interpret it as a command.
+    pending--;
+    if(mine!==part||ear?.speaking()){missed=true;return;}
+    if(shortAnswer!==(pendingStudy||pendingGoal)||pending||held||paused||H.busy()){carry();return;}
+    if(typeof r.text!=='string'||gap&&!noiseOnly){missed=r.reason||true;return;}
+    const raw=(r.text||'').toLowerCase().replace(/[.!?]$/,'');
+    const question=shortAnswer===pendingGoal?shortAnswer.questions[0]:null;
+    const name=question?question.choice?.name:(shortAnswer.link?.slot||shortAnswer.slots[0]).name;
+    const pair=question?.choice?.values||shortAnswer.link?.pair||shortAnswer.alternatives?.values;
+    const ordinal=pair&&/^(?:the )?(first|second)(?: one)?$/.exec(raw);
+    const reply=ordinal?String(pair[ordinal[1]==='first'?0:1]):raw;
+    const value=name&&periodFragment(reply)&&draftPeriod(reply,name);
+    const number=value&&value.topic.split(' ')[1];
+    const valid=question&&!name?
+     (raw===question.options[0].toLowerCase()||raw===question.options[0].toLowerCase().split('').join(' ')):
+     number&&Number(number)<=500&&(!pair||pair.some(n=>String(n)===number));
+    const result=valid?compose(reply):compose('','retryPrompt');
+    hearingNotice((valid?'':(r.reason||'I missed that.')+' ')+result.message);
+    return;
+   }
    const urgent=r.text&&command(r.text);
    if(urgent==='end'){finish('',['Talk soon.']);return;}
-   if(urgent==='hush'||words(r.text).join(' ')==='discard that request'){
+   if(urgent==='hush'||/^(?:discard that request|scratch that|cancel that request|no wait scratch that)$/.test(words(r.text).join(' '))){
     cancelHearing();hush();paused=null;asked='';thought=false;before=[];
     clarification=null;if(urgent==='hush'){pausedPlan=null;interruptWork();}
     rest();if(!urgent)caption('Pending voice input discarded.');return;
@@ -8953,16 +11968,56 @@ function mount(H){
    await priorTranscript;
    if(call!==hearing||!on()||!H.alive())return;
    pending--;
-   if(!r.text)missed=r.reason||missed||true;
-   else held=(held+' '+r.text).trim();
+   if(!r.text||noiseOnly&&question){
+    blank=(r.text===''||noiseOnly)&&!missed&&!!question;
+    if(question&&!missed&&(r.transient||r.cooldown))recovery=r;
+    missed=r.reason||missed||true;
+   }
+   else{
+    // Resolve in transcript order, using the microphone clock rather than
+    // network completion times. Only a completed setup may teach these gaps.
+    if(!held){
+     heldSetup=null;
+     setupPauses=segment&&setupLead.test(r.text)?segment:null;
+    }else if(setupPauses&&segment&&segment.start>setupPauses.end){
+     const gap=(segment.start-setupPauses.end-1)*FRAME;
+     setupPauses={end:segment.end,joined:true,gaps:[...setupPauses.gaps,gap,...segment.gaps].slice(-12)};
+    }else setupPauses=null;
+    const stem=held&&!pendingGoal&&!pendingStudy&&!pendingEdit&&!voiceSetup&&setupStem(held);
+    held=stem?continueSetup(stem,r.text):(held+' '+r.text).trim();
+   }
   })();
   await halves;
   if(call!==hearing||!on()||!H.alive()||mine!==part||ear?.speaking())return;
+  // Recover the question only. Never replay audio or join a partial transcript.
+  if((blank||recovery)&&!held&&!pending&&!paused&&!H.busy()&&turn===questionTurn&&question===(pendingStudy||pendingEdit||pendingGoal)){
+   if(recovery?.cooldown&&retryAt>=question.at+30000){
+    missed=recovery.reason+' This question will expire before then. Please restart the setup afterward.';
+    retryHearing();return;
+   }
+   if(recovery?.transient){
+    if(retriedQuestions.has(question)){retryHearing();return;}
+    retriedQuestions.add(question);
+   }
+   missed=false;clearTimeout(more);
+   const retry=compose('','retryPrompt');
+   hearingNotice((recovery?.reason||'I missed that.')+' '+retry.message);return;
+  }
   if(missed){retryHearing();return;}
-  decide(over,false,timing);
+  // Brief answers already handled playback. Deciding an empty transcript
+  // here would reopen the microphone while the answer is still playing.
+  if(shortAnswer)return;
+  decide(over,false,timing,setupPauses?.joined?setupPauses.gaps:null);
  }
  function retryHearing(){
-  topicOffer=null;
+  heldSetup=null;
+  pendingStudy=null;pendingEdit=null;pendingGoal=null;
+  missingTopicAt=null;
+  if(missed===true&&awaitSpelling&&topicAt!==null&&Date.now()>=topicAt&&Date.now()-topicAt<30000&&!paused&&!H.busy()){
+   missed=false;held='';clearTimeout(more);
+   hearingNotice('I missed a letter. Can you spell the whole word again?');return;
+  }
+  topicAt=null;topicOffer=null;
   const partial=!!held,reason=typeof missed==='string'?missed:'';
   missed=false;held='';clearTimeout(more);
   if(paused||H.busy()){carry();return;}
@@ -8973,26 +12028,214 @@ function mount(H){
  }
  // all that was said is written down: answer it, wait for its end, or go on as if nothing had been said
  function waitForMore(over,ms){
+  const start=setupLead.exec(held);
+  if(start&&!heldSetup){
+   const active=/^(?:the )?(?:this|current) chart$/i.test(start[1]);
+   const chart=active&&currentChart();
+   heldSetup={at:Date.now(),active,base:chart?.base,panel:chart?.panel};
+  }
   clearTimeout(more);const generation=++waitGeneration;
   more=setTimeout(()=>{if(generation===waitGeneration&&on()&&H.alive()&&held&&!pending&&!ear?.speaking())decide(over,true);},ms);
  }
- function decide(over,sure,timing){
+ function decide(over,sure,timing,joinedGaps){
   const text=held;clearTimeout(more);
+  const normalized=text.trim().replace(/\s+/g,' ');
+  const setup=setupLead.exec(normalized);
+  if((setup&&/^(?:the )?(?:this|current) chart$/i.test(setup[1])||/^(?:start voice setup for|resume parked comparison on) current chart(?: then |[.!?]?$)/i.test(normalized))&&
+     speechOrigin!==speechPanel()){
+   heldSetup=null;held='';asked='';thought=false;
+   hearingNotice('That chart setup changed or expired. Please repeat the whole request.');return;
+  }
+  if(heldSetup&&setup){
+   const {at,active,base,panel}=heldSetup,age=Date.now()-at;
+   const chart=active&&currentChart();
+   if(age<0||age>=30000||!H.onChart?.()||H.busy()||active&&(!chart||chart.base!==base||chart.panel!==panel)){
+    heldSetup=null;held='';asked='';thought=false;
+    hearingNotice('That chart setup changed or expired. Please repeat the whole request.');return;
+   }
+  }
   if(!text){carry();return;}
-  if((over||!H.session?.waiting())&&echo(text,said)){held='';if(over&&++own>1)oneWay=true;carry();return;}   // it heard itself: after the second time it no longer listens while it speaks (a tap still stops it)
+  const gap=speechGap.exec(text);
+  if(gap){
+   pendingStudy=null;pendingEdit=null;pendingGoal=null;
+   held='';asked='';thought=false;topicAt=null;topicOffer=null;awaitSpelling=false;missingTopicAt=null;
+   if(paused||H.busy()){carry();return;}
+   const beforeGap=text.slice(0,gap.index).trim(),afterGap=text.slice(gap.index+gap[0].length).trim();
+   if(answerLines.length&&/^[.?!]?$/.test(afterGap)&&spokenTopic(beforeGap+' missingword')==='missingword'){
+    missingTopicAt=Date.now();
+    hearingNotice('Which topic should I repeat?');return;
+   }
+   hearingNotice('I missed part of that. Could you repeat the whole request?');return;
+  }
+  // A spelled study plus a new number may share three of four words with our prompt.
+  const periodAnswer=!over&&pendingStudy&&text.length<=100&&(
+    pendingStudy.alternatives&&/^(?:the )?(?:first|second)(?: one)?[.!?]?$/i.test(text)||
+    /^compare saved and visible periods[.!?]?$/i.test(text)||
+    pendingStudy.comparison&&(sourceReply.test(text.toLowerCase().replace(/[.!?]$/,''))||/^use matching periods[.!?]?$/i.test(text))||
+    pendingStudy.goalChoice&&/^keep (?:the )?(?:bar counts|duration)[.!?]?$/i.test(text)||
+    pendingStudy.defining&&missingStudy('add '+text.toLowerCase().replace(/[.!?]$/,''))||
+    retryStudy(text.replace(/[.!?]$/,''),pendingStudy)||
+    studyLookup(text.replace(/[.!?]$/,'').replace(/^(?:(?:no|sorry|actually),? )?i (?:meant|mean) /i,'')));
+  const helpReply=!over&&pendingGoal?.studyHelp&&(
+   /^compare by (?:duration|bar count)[.!?]?$/i.test(text)||
+   /^back to (?:the |my )?setup[.!?]?$/i.test(text)||helpNameReply(pendingGoal,text.toLowerCase().replace(/[.!?]$/,''))||
+   pendingGoal.studyHelp.names.length===2&&/^(?:use )?(?:the )?(?:first|second) (?:period|indicator)[.!?]?$/i.test(text));
+  const choosing=!over&&text.length<=80&&(helpReply||pendingEdit&&editChoice(text,pendingEdit.questions[0])||
+   (pendingGoal?.periodFit||pendingStudy?.periodFit)&&/^(?:use that fit|undo that constraint|drop the time limit)[.!?]?$/i.test(text)||
+   pendingGoal?.questions[0]?.choice&&(draftPeriod(text.replace(/[.!?]$/,''),pendingGoal.questions[0].choice.name)||
+    text.replace(/[.!?]$/,'').toUpperCase()===pendingGoal.questions[0].choice.name.split('').join(' '))||
+   pendingGoal?.alternatives?.includes(spokenInterval(text.toLowerCase().replace(/[.!?]$/,'').replace(/^use (.+) instead$/,'$1')))||
+   pendingGoal?.converting&&/^(?:keep (?:the )?(?:bar counts|duration)|use that mix|why that mix|undo that constraint|which intervals (?:work|keep every duration))[.!?]?$/i.test(text));
+  const partialName=unfinishedName(text);
+  if(!periodAnswer&&!choosing&&(over||!partialName&&!spokenStudyChoice(text))&&(over||!H.session?.waiting())&&
+     (echo(text,said)||root.AureumCompanionAvatar?.pronounceStudies&&echo(text,playbackText(said)))){
+   held='';if(over&&++own>1)oneWay=true;carry();return;
+  }
+  // Never send a withdrawn instruction or interpret a replacement as approval.
+  const withdrawal=/(?:^|[\s,;.!?—-])(?:scratch that|cancel that request|discard that request|never ?mind|no[,\s]+wait[,\s]+cancel that)\b/i.exec(text);
+  if(withdrawal&&!/^what does (?:scratch that|never ?mind) mean[?.]?$/i.test(text.trim())){
+   pendingStudy=null;pendingEdit=null;pendingGoal=null;
+   const replacement=text.slice(withdrawal.index+withdrawal[0].length).replace(/^[\s,;.!?—-]+/,'');
+   held='';asked='';thought=false;paused=null;before=[];clarification=null;
+   topicAt=null;topicOffer=null;awaitSpelling=false;missingTopicAt=null;
+   hush();
+   if(H.busy()){set('thinking');caption('New voice input discarded.');return;}
+   if(replacement&&spokenTopic(replacement)&&command(replacement)?.startsWith('topic:')&&answerLines.length){
+    answer(replacement,turn,timing);return;
+   }
+   if(replacement)hearingNotice('I dropped that request. What would you like instead?');
+   else{rest();caption('Voice input discarded.');}
+   return;
+  }
   if(paused?.length&&nod(text)&&!(paused.length===1&&/\?$/.test(paused[0]))){held='';carry();return;}   // "yeah", "right": they are listening, not taking the word
+  const stem=!over&&!pendingGoal&&!pendingStudy&&!pendingEdit&&!voiceSetup&&H.onChart?.()&&!H.busy()&&setupStem(text);
+  if(stem){
+   const target=setupLead.exec(stem)[1],active=/^(?:this|current) chart$/.test(target);
+   if(active&&(speechOrigin!==speechPanel()||!currentChart())){
+    heldSetup=null;held='';hearingNotice('That chart setup changed or expired. No draft started.');return;
+   }
+   if(!sure){
+    held=stem;set('listening','Go on…');caption(text);
+    waitForMore(over,/\bwith[,.!?…]*$/i.test(text)?1300:2300);return;
+   }
+   const original=heldSetup;
+   heldSetup=null;held='';asked='';thought=false;
+   if(!original){hearingNotice('Please repeat the setup.');return;}
+   const prompt='Which studies or levels should I add to '+target+'?';
+   pendingGoal={...original,stem,prompt,questions:[]};
+   hearingNotice(prompt);return;
+  }
+  // Hold the whole false start. A pause after "I meant" must not commit the first value.
+  if(setup&&!pendingStudy&&!pendingGoal&&!pendingEdit&&!voiceSetup&&text.length<=340&&
+     /\bi (?:mean|meant)[,.!?…]{0,3}$/i.test(text)){
+   const stem=text.replace(/[,.!?…]+$/,'');
+   if(!sure&&!heldSetup?.repair){
+    held=stem;set('listening','Go on…');caption(held);waitForMore(over,2300);heldSetup.repair=true;return;
+   }
+   const partial=/^(.+\b([eswh]ma|rsi|atr)) (.{1,60}?),? (?:(?:no|sorry|actually),? ){0,2}i (?:mean|meant)$/i.exec(stem);
+   const started=heldSetup?.at;
+   heldSetup=null;held='';asked='';thought=false;
+   const raw=partial?.[3].toLowerCase();
+   const original=raw&&periodFragment(raw)&&draftPeriod(raw,partial[2].toUpperCase());
+   const retry=original&&Number(original.topic.split(' ')[1])<=500&&compose(partial[1],null,started);
+   hearingNotice(retry?.message||'I missed the correction. Please repeat the setup.');return;
+  }
+  const correcting=pendingStudy||pendingGoal;
+  if(correcting&&text.length<=140&&/\bi (?:mean|meant)[,.!?…]{0,3}$/i.test(text)){
+   const age=Date.now()-correcting.at;
+   if(!sure&&age>=0&&age<30000){
+    held=text.replace(/[,.!?…]+$/,'').replace(/^(?:(?:no|sorry|actually),? ){1,2}i (?:mean|meant)$/i,'I meant');
+    set('listening','Go on…');caption(held);waitForMore(over,Math.min(2300,30000-age));return;
+   }
+   const kept=namedRepairs(text.toLowerCase().replace(/[,.!?…]+$/,''),pendingStudy,true);
+   held='';asked='';thought=false;
+   hearingNotice((kept?compose(kept):compose('','retryPrompt')).message);return;
+  }
   // Let the speaker finish a conversational lead-in across a transcription boundary.
   const lead=/^(?:(?:um+|uh+|er+m*|well|so|okay|saturn) )*(?:can you|could you|would you|can ya|could ya|i was wondering|what i mean is|what i meant was|let me think|how do i put (?:it|this)|i m trying to say)$/.test(words(text).join(' '));
   if(lead){
    if(!sure){set('listening','Go on…');caption('“'+text+'”');waitForMore(over,2300);return;}
    held='';carry();return;
   }
-  const spelledChoice=topicOffer&&/^(?:s m a|e m a)$/.test(words(text).join(' '));
-  if(!sure&&!spelledChoice&&!command(text)&&open(text)){set('listening','Go on…');caption('“'+text+'”');waitForMore(over,1300);return;}
+  if(partialName){
+   const age=Date.now()-pendingGoal.at;
+   if(!sure&&age>=0&&age<30000){
+    held=partialName;set('listening','Go on…');caption(partialName);
+    waitForMore(over,Math.min(1800,30000-age));return;
+   }
+   held='';asked='';thought=false;
+   hearingNotice(compose('','retryPrompt').message);return;
+  }
+  if(awaitSpelling&&topicAt!==null&&!command(text)){
+   const fragment=text.trim().replace(/[.!?]$/,'').replace(/^spelled /i,'');
+   const letters=spelledTopic('spelled '+fragment)||phoneticTopic(fragment,true)||
+    (/^[a-z]$/i.test(fragment)?fragment.toUpperCase():null);
+   if(typeof letters==='string'){
+    const age=Date.now()-topicAt;
+    if(age<0||age>=30000){held='';topicAt=null;awaitSpelling=false;hearingNotice('Which part should I repeat?');return;}
+    const prefix=letters.toLowerCase();
+    const begins=line=>words(line).some(w=>w.length>prefix.length&&w.startsWith(prefix));
+    if(!sure&&!replayMatches(letters).length&&(answerLines.some(begins)||symbolLines.get(answerLines)?.some(begins))){
+     held='spelled '+letters.split('').join(' ');set('listening','Spell the rest…');caption(letters);
+     waitForMore(over,1800);return;
+    }
+    if(letters.length===1){held='';hearingNotice('Can you spell the whole word again?');return;}
+   }else if(/^spelled /i.test(text)){
+    held='';hearingNotice('Can you spell the whole word again?');return;
+   }
+  }
+  const spelledChoice=helpReply||topicAt!==null&&topicRepair(text)||topicOffer&&/^(?:s m a|e m a)$/.test(words(text).join(' '));
+  if(!sure&&!spelledChoice&&!spokenStudyChoice(text)&&!command(text)&&open(text)){set('listening','Go on…');caption('“'+text+'”');waitForMore(over,1300);return;}
+  if(sure&&setup&&!over&&heldSetup){
+   const prompt=holdStudyList(normalized.toLowerCase(),heldSetup);
+   if(prompt){
+    heldSetup=null;held='';asked='';thought=false;hearingNotice(prompt);return;
+   }
+  }
   if(sure&&open(text)&&/^(?:please )?(?:show|open|add|remove|delete|clear|apply|compare|move|set|switch|mark|draw|change|save|load|preview|edit|drop|replace|undo|redo)\b/i.test(text)){
    held='';asked='';thought=false;hearingNotice('That command sounds unfinished. Please repeat the complete request.');return;
   }
-  held='';note.hidden=true;const added=asked&&(H.busy()||paused)&&thought&&!voiceSetup&&!/^start voice setup/i.test(text)&&!command(text)?asked+' '+text:text;paused=null;hush();answer(added,turn,timing);
+  const intent=command(text);
+  const repeatQuestion=intent==='again'||intent==='slowRepeat'||
+   /^(?:(?:could|can|would) you )?(?:please )?repeat (?:the|your|that) question(?: please)?$/.test(words(text).join(' '))||
+   (intent==='more'&&/^(?:continue|go on|carry on|keep going)$/.test(words(text).join(' ')));
+  if((repeatQuestion||intent==='slow'||intent==='fast')&&(pendingStudy||pendingEdit||pendingGoal)){
+   held='';asked='';thought=false;paused=null;hush();
+   const prompt=compose('','retryPrompt');
+   if(intent==='slowRepeat'||intent==='slow'||intent==='fast')H.voice()?.pace?.(intent==='fast'?1:-1);
+   said=prompt.message;say(spoken(said));return;
+  }
+  const preference=intent?.startsWith('pack:')||['setupTiming','previewTiming','talkTiming','playerTiming',
+   'resetTiming','adaptivePause','quickPause','longPause','normalPause','fastTalk','brief','normal',
+   'local','cycle','usualPlayback','testLocal','voiceStatus','saveTalk','forgetTalk','inspectTalk','restoreTalk',
+   'skipHello','adaptStartup','fixedStartup','explainStartup','playerAdvice'].includes(intent);
+  if(intent&&!preference){
+   pendingEdit=null;
+   if(intent!=='studyName'){pendingStudy=null;pendingGoal=null;}
+  }
+  if(intent==='studyName'&&paused?.length&&answerLines.includes(paused[0]))last=[paused[0]];
+  if(intent==='pauseExplanation'){
+   held='';asked='';thought=false;
+   if(paused?.length&&!suspended.length&&!H.busy()&&answerLines.includes(paused[0]))keepPlace(paused);
+   paused=null;hush();
+   if(H.busy())set('thinking');else rest();
+   caption(suspended.length?'Paused. Say “continue where you left off” to resume.':'No spoken explanation to pause.');
+   return;
+  }
+  if(paused?.length&&!H.busy()&&answerLines.includes(paused[0])&&
+    (intent==='slow'||intent==='fast'||intent==='slowRepeat')){
+   const remainder=paused;paused=null;held='';asked='';thought=false;hush();
+   const changed=H.voice()?.pace?.(intent==='fast'?1:-1);
+   last=remainder;said=remainder.join(' ').slice(-900);
+   say(changed?remainder:['That’s the limit for this voice.',...remainder]);return;
+  }
+  // Preserve the original interruption point through further local review questions.
+  if(paused?.length&&!suspended.length&&!H.busy()&&answerLines.includes(paused[0])&&
+    (intent?.startsWith('topic:')||intent==='checkAlternatives'||intent==='studyName')){
+   keepPlace(paused);
+  }
+  const started=setup?heldSetup?.at:undefined;
+  heldSetup=null;held='';note.hidden=true;const added=asked&&(H.busy()||paused)&&thought&&!voiceSetup&&!setup&&!/^start voice setup/i.test(text)&&!intent?asked+' '+text:text;paused=null;hush();answer(added,turn,timing,setup&&joinedGaps,started);
  }
  // back to what was going on before the sound: the rest of an answer, the thinking, or listening
  function carry(){const p=paused;paused=null;if(!on())return;if(p?.length){set(H.busy()?'thinking':'listening');say(p);}else if(H.busy())set('thinking');else rest();}
@@ -9014,17 +12257,113 @@ function mount(H){
   finally{if(id===freeing)deaf=false;}
  }
  function interruptWork(){
+  pendingStudy=null;pendingEdit=null;pendingGoal=null;
   freeing++;deaf=true;
   try{if(H.busy())H.stop();}catch{}
   finally{deaf=false;}
  }
 
- async function answer(text,mine,timing){
+ const unclearSpelling=Symbol('unclear spelling');
+ // Only a confirmed replay lookup can teach this answer a pronunciation.
+ // Replacing or clearing the answer drops the entire vocabulary.
+ const replayTerms=new WeakMap();
+ const symbolLines=new WeakMap();
+ function replayMatches(term){
+  const original=term;
+  term=studyLookup(term)?.topic||term;
+  let hits=matchingSentences(answerLines,term);
+  if(term!==original)hits=[...new Set([...hits,...matchingSentences(answerLines,original)])].sort((a,b)=>a-b);
+  const symbols=symbolLines.get(answerLines);
+  if(!symbols)return hits;
+  const query=term.replace(/\b([a-z]{3})\/([a-z]{3})\b/gi,'$1$2');
+  return [...new Set([...hits,...matchingSentences(symbols,query)])].sort((a,b)=>a-b);
+ }
+ function plausibleReading(heard,term){
+  // Require a close sound-alike. A change of subject is not a pronunciation.
+  const compact=s=>s.toLowerCase().replace(/ /g,'').replace(/([a-z])\1+/g,'$1');
+  const label=compact(heard);
+  if(label===compact(term))return true;
+  const letters={a:'ay',b:'bee',c:'see',d:'dee',e:'ee',i:'eye',m:'em',o:'oh',p:'pee',r:'are',s:'ess',t:'tee',v:'vee',w:'doubleyou',x:'ex'};
+  return label===compact([...term.toLowerCase()].map(x=>letters[x]||x).join(''));
+ }
+ const codeWords=new Set('alpha alfa bravo charlie delta echo foxtrot golf hotel india juliett juliet kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey whisky xray yankee zulu'.split(' '));
+ function phoneticTopic(text,allowSingle=false){
+  if(text.length>400)return null;
+  const phrase=text.toLowerCase().replace(/^(?:i spell it|it['’]s spelled|spelled)\s+/,'');
+  if(!awaitSpelling&&phrase===text.toLowerCase())return null;
+  const tokens=phrase.replace(/\bx[- ]ray\b/g,'xray').replace(/[,.-]/g,' ').trim().split(/\s+/);
+  if(!tokens.some(t=>codeWords.has(t))&&!/\b[a-z] as in\b/.test(phrase))return null;
+  if(!codeWords.has(tokens[0])&&(!/^[a-z]$/.test(tokens[0])||
+    !(tokens[1]==='as'||codeWords.has(tokens[1])||/^[a-z]$/.test(tokens[1]))))return null;
+  let letters='';
+  for(let i=0;i<tokens.length;i++){
+   const word=tokens[i];
+   if(/^[a-z]$/.test(word)){
+    if(tokens[i+1]==='as'&&tokens[i+2]==='in'){
+     const example=tokens[i+3];
+     if(!example||!/^[a-z]{2,30}$/.test(example)||example[0]!==word)return unclearSpelling;
+     i+=3;
+    }
+   }else if(!codeWords.has(word))return unclearSpelling;
+   letters+=word[0];
+  }
+  return letters.length>=(allowSingle?1:2)&&letters.length<=20?letters.toUpperCase():unclearSpelling;
+ }
+ function topicRepair(text){
+  const clean=text.trim().replace(/[.!?]$/,'');
+  return correctedTopic(text)||spelledTopic(clean)||(awaitSpelling?spelledTopic('spelled '+clean):null)||phoneticTopic(clean);
+ }
+ async function answer(text,mine,timing,joinedGaps,setupStarted){
   let submitting=null,guard=null,navigation=null;
   let c=command(text);caption('“'+text+'”');asked='';
-  const offer=topicOffer;
-  topicOffer=null;
-  if(offer&&!c){
+  const gapTime=missingTopicAt;missingTopicAt=null;
+  if(!c&&gapTime!==null){
+   const term=correctedTopic('I meant '+text);
+   if(term&&replayMatches(term).length){
+    const age=Date.now()-gapTime;
+    if(age<0||age>=30000){say(['Which part should I repeat?']);return;}
+    c='topic:'+term;
+   }
+  }
+  const offer=topicOffer,priorTopic=topicAt;
+  topicOffer=null;topicAt=null;
+  const correction=!c&&!pendingStudy&&!pendingGoal?.periodFit&&priorTopic!==null?topicRepair(text):null;
+  const spellingFor=awaitSpelling;
+  awaitSpelling=false;
+  if(!c&&priorTopic!==null){
+   if(correction){
+    const age=Date.now()-priorTopic;
+    if(age<0||age>=30000){say(['Let’s start fresh. Which part should I repeat?']);return;}
+    if(correction===unclearSpelling){
+     topicAt=priorTopic;awaitSpelling=spellingFor||true;
+     say(['I missed part of the spelling. Can you give me the letters again?']);return;
+    }
+    c='topic:'+correction;
+   }
+  }
+  if(offer?.period&&!c){
+   const fragment=text.trim().replace(/[.!?]$/,'').replace(/^(?:i meant|the second one is|the second one was)\s+/i,'');
+   const repaired=studyLookup(fragment,offer.period.name);
+   const lead=fragment.split(/\s+/)[0].toLowerCase();
+   if(repaired||periodFragment(fragment)||(/^\d/.test(lead)||numerals.includes(lead)||tens.indexOf(lead)>=2)){
+    const age=Date.now()-offer.at;
+    if(age<0||age>=30000){say(['Please repeat the full comparison.']);return;}
+    if(!repaired){
+     topicOffer=offer;say(['Could you say the full second period again?']);return;
+    }
+    text='Did you say '+offer.period.topic+' or '+repaired.topic+'?';
+    c='checkAlternatives';
+   }
+  }
+  if(offer?.definition&&!c){
+   const abbreviation=words(text).join('').toUpperCase();
+   if(Object.hasOwn(studyNames,abbreviation)){
+    const age=Date.now()-offer.at;
+    if(age<0||age>=30000){say(['Which abbreviation should I explain?']);return;}
+    c='studyName:'+abbreviation;
+   }
+  }
+  if(offer&&!offer.period&&!c){
    const reply=words(text).join(' ').replace(/ please$/,'');
    const choice=topicChoice(/^(?:yes|yeah|yep)$/.test(reply)?'yes':
     /^(?:e m a|s m a|r s i)$/.test(reply)?reply.replace(/ /g,''):reply,offer.options);
@@ -9032,15 +12371,26 @@ function mount(H){
     if(choice===-1){say(['Okay, let’s leave that there.']);return;}
     const age=Date.now()-offer.at;
     if(age<0||age>=30000){say(['Which topic did you want me to repeat?']);return;}
-    if(choice===null){topicOffer=offer;say([offer.question]);return;}
-    c='topic:'+offer.options[choice];
+    if(choice===null){topicAt=priorTopic;topicOffer=offer;say([offer.question]);return;}
+    c=(offer.definition?'studyName:':'topic:')+offer.options[choice];
    }
   }
   if(c==='end'){finish('',['Talk soon.']);return;}
   if(c==='hush'){pausedPlan=null;clarification=null;interruptWork();rest();return;}
-  if(!c||c==='more'&&!left.length){
-   const draft=compose(text);
-   if(draft?.message){said=draft.message;say(spoken(said));return;}
+  if(c==='more'&&!pendingStudy&&suspended.length&&/^(?:go on|carry on|continue|keep going)$/.test(words(text).join(' ')))c='resumeExplanation';
+  if(!c||c==='more'&&(!left.length||pendingStudy)||c==='studyName'&&(pendingStudy||pendingGoal)){
+   const remembered=studySounds.size,previousDraft=voiceSetup;
+   const composing=!!(pendingGoal||pendingStudy||setupLead.test(text)||/^start voice setup for /i.test(text));
+   const draft=compose(text,c,setupStarted);
+   if(draft?.message){
+    said=(studySounds.size>remembered?'I’ll remember that pronunciation for this call. ':'')+draft.message;
+    const lines=spoken(said);
+    if(composing&&mine===turn&&!previousDraft&&voiceSetup?.parts.length&&!H.busy()&&!pending&&!playing){
+     if(timing)recordReady(timing,setupTimings,lines.length);
+     else if(joinedGaps)learnPauses(joinedGaps);
+    }
+    say(lines);return;
+   }
    if(draft?.navigate){text=draft.navigate;navigation=draft.valid;}
    if(draft?.preview){text=draft.preview;submitting=voiceSetup;guard=draft.guard;}
   }
@@ -9048,7 +12398,13 @@ function mount(H){
   if(c==='more'&&!left.length&&/^(?:go on|the rest|and the rest)$/.test(words(text).join(' '))){
    freeing++;deaf=false;say(['There is no more of this answer to read.']);return;
   }
+  if(c?.startsWith('pack:')){
+   const name=c.slice(5);
+   if(!usePack(packStyles[name])){say(['Load the neural voice pack in Talk first.']);return;}
+   natural();say(['Hey, how does this sound?']);return;
+  }
   if(c==='usualPlayback'){
+   selectedPack=null;try{localStorage.removeItem(packKey);localStorage.removeItem(VOICE);}catch{}
    localOnly=false;fallback.reset();natural();say(['Usual playback enabled.']);return;
   }
   if(c==='adaptivePause'){
@@ -9057,6 +12413,10 @@ function mount(H){
   }
   if(c==='adaptStartup'||c==='fixedStartup'||c==='explainStartup'){
    if(c!=='explainStartup')adaptStartup=c==='adaptStartup';
+   if(!adaptStartup)fallback.resetStartup();
+   if(adaptStartup&&packActive()&&localEnglish(root)){
+    say(['I’ll give the neural voice two seconds to start. After two slow starts, I’ll switch to a device voice after about half a second.']);return;
+   }
    const policy=startupPolicy(playbackTimes,!!localEnglish(root)&&!!fine());
    say([startupExplanation(policy,adaptStartup,localOnly)]);return;
   }
@@ -9065,12 +12425,19 @@ function mount(H){
    said=report.replace('use fast local voice','').replace('switch back to usual playback','');
    say([report]);return;
   }
+  if(c==='setupTiming'||c==='previewTiming'){
+   const local=c==='setupTiming';
+   const report=talkTimingSummary(local?setupTimings:previewTimings);
+   say([(local?'Local chart draft replies. ':'Chart preview replies. ')+(report||'No completed requests measured yet.')]);return;
+  }
   if(c==='talkTiming'){
    const report=talkTimingSummary(timings)||'No completed single phrase requests measured yet.';
    const mode=longPause==='adaptive'?' Current short pause threshold, '+Math.ceil(adaptivePause(pauseHistory,0)/FRAME)*FRAME+' milliseconds.':'';
    say([report+mode]);return;
   }
   if(c==='resetTiming'){
+   setupTimings.length=previewTimings.length=0;
+   fallback.resetStartup();
    timings.length=pauseHistory.length=playbackTimes.length=0;measuring=awaitingStart=null;
    say(['Call timing data cleared.']);return;
   }
@@ -9090,7 +12457,7 @@ function mount(H){
    skipHello=true;say(['Next call, I will listen right away.']);return;
   }
   if(c==='saveTalk'){
-   savedTalk={brief,longPause,localOnly,voice:localOnly?fallback.choice():null};
+   savedTalk={brief,longPause,localOnly,adaptStartup,pack:packActive()||localPackFallback()?selectedPack:null,voice:localOnly?fallback.choice():null};
    say(['Talk settings saved for this page.']);return;
   }
   if(c==='forgetTalk'){
@@ -9099,22 +12466,42 @@ function mount(H){
   if(c==='inspectTalk'||c==='restoreTalk'){
    if(!savedTalk){say(['No Talk settings saved on this page.']);return;}
    if(c==='inspectTalk'){
-    say([(savedTalk.localOnly?'Local voice':'Usual playback')+', '+(savedTalk.brief?'short replies':'normal replies')+', '+(savedTalk.longPause==='adaptive'?'adaptive pauses.':savedTalk.longPause==='quick'?'quick pauses.':savedTalk.longPause?'long pauses.':'normal pauses.')]);return;
+    const route=savedTalk.localOnly?'Local voice':savedTalk.pack?'Neural voice '+savedTalk.pack.split('_')[1]:'Usual playback';
+    say([route+', '+(savedTalk.brief?'short replies':'normal replies')+', '+(savedTalk.longPause==='adaptive'?'adaptive pauses.':savedTalk.longPause==='quick'?'quick pauses.':savedTalk.longPause?'long pauses.':'normal pauses.')+(savedTalk.adaptStartup?' Adaptive voice startup.':'')]);return;
    }
    brief=savedTalk.brief;longPause=savedTalk.longPause;ear=hearer(longPause,pauseHistory);
-   if(savedTalk.localOnly){localOnly=true;fallback.select(savedTalk.voice);natural();}
+   adaptStartup=savedTalk.adaptStartup;
+   if(!adaptStartup)fallback.resetStartup();
+   if(savedTalk.pack&&!savedTalk.localOnly&&!localOnly){
+    if(!usePack(savedTalk.pack)){say(['Timing and reply length restored. The saved neural voice is unavailable.']);return;}
+    natural();
+   }
+   if(savedTalk.localOnly){
+    if(savedTalk.pack&&!localEnglish(root))usePack(savedTalk.pack);
+    localOnly=true;fallback.select(savedTalk.voice);natural();
+   }
    say([localOnly&&!savedTalk.localOnly?'Reply length and pauses restored. Use the voice button to leave local playback.':'Talk settings restored.']);return;
   }
   if(['local','cycle','testLocal','repeatLocal','voiceStatus'].includes(c)){
    const count=localVoices(root).length;
    if(c==='voiceStatus'){
-    const route=localOnly?'Fast local playback':fine()?'Studio playback':'Device playback';
+    const neural=localPackFallback();
+    const route=neural?'Local neural playback, '+selectedPack.split('_')[1]:localOnly?'Fast local playback':packActive()?'Neural playback, '+selectedPack.split('_')[1]:fine()?'Studio playback':'Device playback';
     const detail=route+'. '+count+' local English '+(count===1?'voice':'voices')+' listed.';
     caption(detail);said=detail;set('speaking');
+    if(neural){say([detail]);return;}
     if(!count||!probe.say(null,detail,rate(),()=>{if(on()&&mine===turn)rest();}))rest();
     return;
    }
-   if(!count){if(c==='local'||c==='repeatLocal'){localOnly=true;natural();}rest();caption('No local English voice found. Install one or check your browser voice settings.');return;}
+   if(!count){
+    if(c==='local'||c==='repeatLocal'){localOnly=true;natural();}
+    if(localPackFallback()&&c!=='cycle'){
+     const response=c==='repeatLocal'&&last.length?last:[c==='testLocal'?'Local neural audio check. One, two, three.':
+      'No device voice is listed. I’ll use the installed neural voice locally.'];
+     said=response.join(' ');say(response);return;
+    }
+    rest();caption('No local English voice found. Check your browser voices or say “switch back to usual playback.”');return;
+   }
    if(c==='testLocal'){
     const sample='Local audio check. One, two, three.';
     caption(sample);set('speaking');said=sample;
@@ -9129,9 +12516,88 @@ function mount(H){
   if(c==='brief'||c==='normal'){
    brief=c==='brief';say([brief?'One sentence at a time. Say go on for more.':'Standard reply length restored.']);return;
   }
+  if(c==='resumeExplanation'){
+   if(!suspended.length||H.busy()){say(['There’s no paused explanation ready to resume.']);return;}
+   mentions=null;resumeExplanation();return;
+  }
+  if(c==='studyName'||c?.startsWith('studyName:')){
+   const indexed=symbolLines.get(answerLines);
+   const options=[];
+   if(c==='studyName'){
+    for(const line of last){
+     const index=answerLines.indexOf(line);
+     if(index<0)continue;
+     const source=indexed?.[index]||line;
+     for(const match of source.matchAll(/\b(?:EMA|SMA|WMA|HMA|RSI|ATR|VWAP|MACD|ADX|OBV)\b/g)){
+      if(!options.includes(match[0]))options.push(match[0]);
+     }
+    }
+   }else options.push(c.slice(10));
+   if(!options.length||options.length>3){
+    const question='Which chart indicator do you mean?';
+    topicOffer={at:Date.now(),options:[],question,definition:true};
+    said=question;say([question]);return;
+   }
+   if(options.length>1){
+    const question='Which one did you mean, '+options.join(' or ')+'?';
+    topicOffer={at:Date.now(),options,question,definition:true};
+    said=question;say([question]);return;
+   }
+   const key=options[0];
+   said=key.split('').join(' ')+' stands for '+studyNames[key]+'.';
+   say([said]);return;
+  }
+  if(c==='checkAlternatives'){
+   mentions=null;
+   if(!answerLines.length){say(['I don’t have an answer to check yet.']);return;}
+   const pair=text.trim().replace(/^[\s,]*(?:sorry|please|saturn)[,\s]+/i,'')
+    .replace(/[.?!]$/,'').match(/^did (?:you|ya) say (.{1,60}?)\s+or\s+(.{1,60})$/i);
+   const first=pair&&studyLookup(pair[1]);
+   const second=pair&&studyLookup(pair[2],first?.name);
+   const terms=pair?.slice(1).map((s,i)=>(i?second:first)?.topic||spokenTopic('what did you say about '+s.trim()));
+   if(first&&!second&&periodFragment(pair[2].trim())){
+    topicOffer={period:first,at:Date.now()};
+    say(['I’m unsure of the second period. Could you say just that number again?']);return;
+   }
+   if(!terms?.every(Boolean)){say(['Which two terms should I check?']);return;}
+   const [a,b]=terms.map(replayMatches);
+   const indices=[...new Set([...a,...b])].sort((x,y)=>x-y);
+   if(!indices.length){say(['I couldn’t find either term in my last answer.']);return;}
+   const both=a.length&&b.length;
+   const intro=both?'I found both in my last answer.':a.length?'I found the first one.':'I found the second one.';
+   mentions={indices,position:0,cursor:indices[0]};topicAt=Date.now();
+   const evidence=[answerLines[indices[0]]];
+   if(both&&a[0]!==b[0]){
+    mentions.cursor=Math.max(a[0],b[0]);mentions.position=indices.indexOf(mentions.cursor);
+    evidence.push(answerLines[mentions.cursor]);
+   }
+   last=[intro,...evidence];said=last.join(' ').slice(-900);say(last);return;
+  }
+  if(c==='beforeMention'||c==='afterMention'){
+   if(!mentions){say(['Which part should I start from? Ask me to repeat a topic first.']);return;}
+   const index=mentions.cursor+(c==='beforeMention'?-1:1);
+   if(index<0||index>=answerLines.length){
+    say([index<0?'That was where my answer started.':'That was the end of my answer.']);return;
+   }
+   mentions.cursor=index;
+   said=answerLines[index];last=[said];say(last);return;
+  }
   if(c?.startsWith('topic:')||c==='next mention'||c==='previous mention'){
    if(c.startsWith('topic:')){
-    const indices=matchingSentences(answerLines,c.slice(6));
+    if(answerLines.length)topicAt=Date.now();
+    const term=c.slice(6),key=term.toLowerCase();
+    let indices=replayMatches(term);
+    const learned=replayTerms.get(answerLines);
+    if(indices.length&&typeof spellingFor==='string'&&correction===term&&
+      /^(?:EMA|SMA|RSI|MACD|VWAP|ATR|ADX|OBV)$/.test(term)&&!correctedTopic(text)&&plausibleReading(spellingFor,term)){
+     const terms=learned||new Map();
+     terms.set(spellingFor,term);
+     if(terms.size>8)terms.delete(terms.keys().next().value);
+     replayTerms.set(answerLines,terms);
+    }
+    if(!indices.length&&!correction&&learned?.has(key)){
+     indices=replayMatches(learned.get(key));
+    }
     mentions=indices.length?{indices,position:0}:null;
     if(!mentions){
      const options=topicAlternatives(answerLines,c.slice(6));
@@ -9141,14 +12607,19 @@ function mount(H){
       said=question;say([question]);return;
      }
     }
-    if(!mentions){say([answerLines.length?'I couldn’t find those words in my last answer. Try a shorter phrase.':'I don’t have an answer to replay yet.']);return;}
+    if(!mentions){
+     awaitSpelling=!!answerLines.length&&(/^[a-z]{2,15}(?: [a-z]{1,10}){0,2}$/.test(key)&&correctedTopic('I meant '+key)?key:true);
+     say([answerLines.length?'I couldn’t find those words in my last answer. Could you spell the word for me?':'I don’t have an answer to replay yet.']);return;
+    }
    }else{
     if(!mentions){say(['Ask me to repeat the part about a topic first.']);return;}
     const pos=mentions.position+(c==='next mention'?1:-1);
     if(pos<0||pos>=mentions.indices.length){say([pos<0?'That was the first mention.':'That was the last mention.']);return;}
     mentions.position=pos;
    }
-   said=answerLines[mentions.indices[mentions.position]];
+   topicAt=Date.now();
+   mentions.cursor=mentions.indices[mentions.position];
+   said=answerLines[mentions.cursor];
    last=[said];say(last);return;
   }
   if(c==='countAnswer'||c==='numberAnswer'||c?.startsWith('seek:')){
@@ -9207,17 +12678,29 @@ function mount(H){
    said=warning;say([warning]);return;
   }
   if(navigation&&!navigation()){clearTimeout(fill);asked='';say(['Route changed. No navigation requested.']);return;}
+  const origin=submitting?.origin;
+  const freshDraft=()=>!submitting||Date.now()>=submitting.at&&Date.now()-submitting.at<120000;
+  const samePanel=()=>{
+   if(!origin)return true;
+   const live=currentChart(origin.legend!=null);
+   if(origin.legend!=null&&(origin.goal!==studyGoal||live?.layout!==origin.legend||live.occupied!==live.studies.length))return false;
+   return live?.base===origin.base&&live.panel===origin.panel;
+  };
+  if(origin){
+   const previous=guard;
+   guard=()=>samePanel()&&(!previous||previous());
+  }
   if(submitting){
-   if(submitting!==voiceSetup||!H.onChart?.()||Date.now()-submitting.at>=120000||(guard&&!guard())){
+   if(submitting!==voiceSetup||!H.onChart?.()||!freshDraft()||(guard&&!guard())){
     clearTimeout(fill);asked='';say(['Draft unavailable. No preview submitted.']);return;
    }
    voiceSetup=null;
   }
   const call=callId;
   const goalBefore=studyGoal;
-  const check=guard?phase=>call===callId&&on()&&H.alive()&&H.onChart?.()&&
-   (phase==='running'?studyGoal===goalBefore:!!guard()):undefined;
-  measuring=timing?{...timing,mine}:null;
+  const check=guard||submitting?phase=>call===callId&&on()&&H.alive()&&H.onChart?.()&&freshDraft()&&
+   (phase==='running'?studyGoal===goalBefore&&samePanel():!guard||!!guard()):undefined;
+  measuring=timing?{...timing,mine,preview:!!submitting}:null;
   try{await H.ask(text,check);}catch{
    if(measuring?.mine===mine)measuring=null;
    if(submitting&&mine===turn&&on()&&H.alive()&&H.onChart?.()&&!voiceSetup&&Date.now()-submitting.at<120000){
@@ -9232,20 +12715,26 @@ function mount(H){
  // a soft tick: "I have it", for when the eyes are on the chart
  function tick(){try{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.frequency.setValueAtTime(620,t);o.frequency.exponentialRampToValueAtTime(880,t+.07);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.035,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.1);}catch{}}
  function frame({data}){
+  audioFrame++;
   if(!on()||muted)return;level+=(Math.min(1,data.rms*9)-level)*.35;if(state!=='speaking')box.style.setProperty('--lv',level.toFixed(2));
-  const over=state==='speaking';if(state==='starting'||(over&&oneWay)){before=[];return;}
+  const over=state==='speaking';
+  // The queue can be active for seconds before any neural audio exists.
+  const audible=over&&!H.voice()?.natural?.silentWait?.();
+  if(state==='starting'||(audible&&oneWay)){before=[];return;}
   before.push(data.pcm);if(before.length>18)before.shift();
-  const e=ear.push(data.rms,over);
+  const e=ear.push(data.rms,audible);
   if(discarding){
    before=[];
    if(e==='end'){const dropped=discarding==='user';discarding=false;ear.rest();if(dropped){rest();caption('Recording discarded.');return;}hearingNotice('That was too long. Please give me a shorter request.');}
    return;
   }
   if(e==='start'){
+   phraseStart=audioFrame-ear.onset()+1;
+   if(!pending&&!held)speechOrigin=speechPanel();
    waitGeneration++;clearTimeout(more);clearTimeout(idle);
    if(over){const keep=[saying,...queue].filter(Boolean);hush();paused=keep;thought=H.busy();}   // cut in: the pet stops at once, and keeps the rest in case it was only a cough
    else if(state==='thinking')thought=true;   // they add to the question while it is looked up
-   frames=before.slice();length=frames.length*FRAME;cutIn=over;set('hearing');return;
+   frames=before.slice();length=frames.length*FRAME;cutIn=audible;set('hearing');return;
   }
   if(!ear.speaking()&&e!=='end')return;
   frames.push(data.pcm);length+=FRAME;
@@ -9255,37 +12744,129 @@ function mount(H){
   }
   if(e==='end')finishPhrase();
  }
+ function shortStudyAnswer(){
+  const d=pendingStudy||pendingGoal,age=d&&Date.now()-d.at;
+  if(!d)return null;
+  if(d===pendingGoal){
+   if(d.frameChoices)return null;
+   const [question]=d.questions;
+   if(d.questions.length!==1||d.assignment||d.periodFit||d.studyHelp||d.converting||
+      (!question.choice&&question.options.length!==1))return null;
+  }else if((d.slots.length!==1&&!d.link)||d.defining||d.comparison||d.goalChoice||d.inspection||d.periodFit)return null;
+  if(pending||held||missed||paused||cutIn||H.busy()||!H.alive()||!H.onChart?.()||
+     age<0||age>=30000||ear.voiced()<160||ear.floor()>=.003)return null;
+  const stop=frames.length-ear.tail();
+  if(stop<8)return null;
+  let previous=0,changes=0;
+  for(const frame of frames.slice(stop-8,stop)){
+   let energy=0;
+   for(const x of frame)energy+=x*x;
+   const level=Math.sqrt(energy/frame.length);
+   if(!(level>164))return null;
+   if(previous&&Math.abs(level-previous)>.1*Math.max(level,previous))changes++;
+   previous=level;
+  }
+  return changes>=3?d:null;
+ }
  function finishPhrase(){
-   const pause=ear.tail()*FRAME,gaps=ear.gaps(),f=speechFrames(frames,ear.tail()),ms=ear.voiced();frames=[];length=0;ear.rest();
-   if(ms<200){if(pending)set('writing');else if(missed)retryHearing();else if(held)decide(cutIn);else carry();return;}   // a click or a cough
+   const shortAnswer=ear.voiced()<200&&shortStudyAnswer();
+   const pause=ear.tail()*FRAME,gaps=ear.gaps(),f=speechFrames(frames,ear.tail()),ms=ear.voiced(),soft=ear.soft();frames=[];length=0;ear.rest();
+   if(ms<200&&!shortAnswer){if(pending)set('writing');else if(missed)retryHearing();else if(held)decide(cutIn);else carry();return;}
    if(pending>=4){
     cancelHearing();asked='';thought=false;paused=null;before=[];
     hearingNotice('Too many phrases are waiting. Please repeat the request.');return;
    }
-   tick();heard(wav(f),cutIn,pause,gaps);
+   tick();heard(wav(f,soft&&!cutIn),cutIn,pause,gaps,shortAnswer);
  }
  // ---- a more natural voice: the free pack, fetched once when asked for and used by itself from then on ----
- async function natural(asks){
+ async function natural(asks,loadPack=false){
   clearInterval(loading);
+  const mine=++packGeneration,session=callId,v=H.voice()?.natural;
+  const valid=()=>mine===packGeneration&&session===callId&&on()&&H.alive();
+  const stored=selectedPack||store(packKey),saved=Object.values(packStyles).includes(stored)?stored:null;
+  const localStyle=localOnly&&!localEnglish(root)&&savedTalk?.pack;
+  const restoreStyle=id=>{
+   if(!localOnly||loadPack)return usePack(id);
+   if(!localStyle||localEnglish(root))return false;
+   const chosen=usePack(localStyle);
+   localOnly=true;
+   return chosen;
+  };
+  packButton.hidden=!v;
+  const showPack=()=>{
+   const s=v.state();
+   packButton.textContent=s.busy?s.text+' · Cancel':s.ready?
+    (packActive()?'Neural · '+selectedPack.split('_')[1]+' · change voice':'Use neural voice'):'Load neural voices · 120 MB';
+   return s;
+  };
+  if(v){
+   let s=showPack();
+   if(!s.ready&&!s.busy&&!loadPack&&!saved)selectedPack=null;
+   if(loadPack&&s.ready){
+    const ids=Object.values(packStyles);
+    const id=packActive()?ids[(ids.indexOf(selectedPack)+1)%ids.length]:saved||s.selected||ids[0];
+    hush();paused=null;
+    if(usePack(id)){natural();rest();say(['Hey, how does this sound?']);}else rest();
+    return;
+   }
+   if(loadPack){
+    const cancel=s.busy;
+    v.load();s=showPack();
+    if(cancel){caption('Download stopped.');return;}
+   }else if(!s.ready&&!s.busy&&(localStyle||!localOnly&&(saved||store(VOICE)==='1'))){
+    const cached=await v.saved().catch(()=>false);
+    if(!valid())return;
+    if(cached&&!v.state().busy&&!v.state().ready)v.restore?.();
+    if(!cached&&localStyle)caption('Saved neural voice unavailable. Open the downloaded pack or choose another local voice.');
+    s=showPack();
+   }
+   if(s.busy){
+    loading=setInterval(()=>{
+     if(!valid())return;
+     const status=showPack();
+     if(status.busy)return;
+     clearInterval(loading);
+     if(!status.ready){caption('Voice pack unavailable. Try loading it again.');return;}
+     restoreStyle(saved||status.selected||'bm_george');
+     natural();
+     if(loadPack&&state==='listening')say(['Hey, how does this sound?']);
+    },400);
+   }else if(s.ready&&!asks&&(localStyle||saved)&&s.selected!==(localStyle||saved)){
+    restoreStyle(localStyle||saved);showPack();
+   }else if(s.ready&&!asks&&!localOnly&&!selectedPack&&saved){usePack(saved);showPack();}
+  }
   // whose voice it is, in plain sight, and the way back to the device's own
   if(localOnly){
    if(!asks){nat.hidden=false;nat.textContent='Fast local voice · restore previous playback';note.textContent=NOTE;return;}
    hush();localOnly=false;fallback.reset();await natural();if(on())rest();return;
   }
   if(best&&!bestOff){
-   if(asks){hush();try{localStorage.setItem(OWN,fine()?'1':'0');}catch{}if(fine())best.wake();}
+   if(asks){
+    hush();const device=fine();
+    if(!device){selectedPack=null;try{localStorage.removeItem(packKey);localStorage.removeItem(VOICE);}catch{}}
+    try{localStorage.setItem(OWN,device?'1':'0');}catch{}
+    if(fine())best.wake();
+    if(v)showPack();
+   }
    nat.hidden=false;nat.textContent=fine()?'Voice by ElevenLabs · use this device’s instead':'Use the ElevenLabs voice';note.textContent=NOTE+(fine()?' His spoken answers are turned into sound by ElevenLabs, which keeps them in its history.':'');if(asks&&on())say(['How is this?']);return;
   }
-  note.textContent=NOTE;const v=H.voice()?.natural;if(!v){nat.hidden=true;return;}
-  const look=()=>{const s=v.state();nat.hidden=s.ready;nat.textContent=s.busy?s.text+' · Cancel':'Use a more natural voice · free, 120 MB once';return s;};
-  if(asks){v.load();if(!look().busy)return;}else if(!look().ready&&!v.state().busy&&store(VOICE)==='1'&&await v.saved()&&on())v.load();
-  if(look().busy)loading=setInterval(()=>{const s=look();if(s.busy)return;clearInterval(loading);if(s.ready){try{localStorage.setItem(VOICE,'1');}catch{}if(asks&&on()&&state==='listening')say(['This is my new voice. Better?']);}},400);
+  note.textContent=NOTE;nat.hidden=true;
  }
  const store=k=>{try{return localStorage.getItem(k);}catch{return null;}};nat.onclick=()=>natural(true);
  // ---- the call ----
  async function start(quietly){
-  if(on()||!H.alive())return;localOnly=!!savedTalk?.localOnly;brief=!!savedTalk?.brief;longPause=savedTalk?.longPause||false;fallback.select(savedTalk?.voice);topicOffer=null;mentions=null;answerLines=[];muted=dozing=false;oneWay=false;own=0;part++;halves=null;pending=0;paused=null;asked='';thought=deaf=false;held='';said='';left=[];last=[];queue=[];ear=hearer(longPause,pauseHistory);note.hidden=false;caption('');set('starting');wear();
+  if(on()||!H.alive())return;localOnly=!!savedTalk?.localOnly;brief=!!savedTalk?.brief;longPause=savedTalk?.longPause||false;fallback.select(savedTalk?.voice);topicAt=null;topicOffer=null;mentions=null;answerLines=[];muted=dozing=false;oneWay=false;own=0;part++;halves=null;pending=0;paused=null;asked='';thought=deaf=false;held='';said='';left=[];last=[];queue=[];ear=hearer(longPause,pauseHistory);note.hidden=false;caption('');set('starting');wear();
   // the voice has to be woken inside the tap itself, or a phone keeps it silent
+  adaptStartup=!!savedTalk?.adaptStartup;
+  const savedPack=savedTalk?.pack||store(packKey);
+  selectedPack=null;
+  if(localOnly&&savedTalk?.pack&&!localEnglish(root)&&H.voice()?.natural?.state?.().ready){
+   usePack(savedPack);localOnly=true;
+  }
+  if(!localOnly&&Object.values(packStyles).includes(savedPack)&&H.voice()?.natural){
+   selectedPack=savedPack;
+   if(H.voice().natural.state().ready)usePack(savedPack);
+  }
   bestOff=false;if(!quietly)H.voice()?.wake?.();if(fine())best.wake();
   const call=++callId;
   const starting=()=>call===callId&&state==='starting'&&H.alive();
@@ -9314,9 +12895,11 @@ function mount(H){
   H.session?.lead();natural();if(quietly||skipHello){if(!quietly)skipHello=false;rest();return;}
   const h=HELLO[helloAt%HELLO.length],first=helloAt++?'':H.greet?.()||'',list=first?spoken(first).concat('What’s on your mind?'):[h];said=list.join(' ');last=list;say(list);
  }
- function close(){adaptStartup=false;timings.length=pauseHistory.length=playbackTimes.length=0;measuring=awaitingStart=null;pairTimes=[];learnPairs=false;extensionVotes=[];reviewIssues=[];reviewLessons=[];reviewClock=null;reviewMenu=null;marketReview=null;intervalTrip=null;refreshRoute=null;samples.clear();repairVotes=[];pausedPlan=null;clarification=null;suspended=[];quickBackup=null;missedAudio=[];voiceSetup=null;freeing++;deaf=false;probe.reset();callId++;before=[];frames=[];length=0;fallback.reset();cancelHearing();stream?.getTracks().forEach(t=>t.stop());stream=null;if(node){node.port.onmessage=null;node.disconnect();node=null;}ctx?.close().catch(()=>{});ctx=null;lock?.release?.().catch(()=>{});lock=null;}
+ function close(){chartPriorities=[];setupTimings.length=previewTimings.length=0;studySounds.clear();H.voice()?.natural?.clearAudio?.();adaptStartup=false;timings.length=pauseHistory.length=playbackTimes.length=0;measuring=awaitingStart=null;pairTimes=[];learnPairs=false;extensionVotes=[];reviewIssues=[];reviewLessons=[];reviewClock=null;reviewMenu=null;marketReview=null;intervalTrip=null;refreshRoute=null;samples.clear();repairVotes=[];pausedPlan=null;clarification=null;suspended=[];quickBackup=null;missedAudio=[];voiceSetup=null;freeing++;deaf=false;probe.reset();callId++;before=[];frames=[];length=0;fallback.reset();cancelHearing();stream?.getTracks().forEach(t=>t.stop());stream=null;if(node){node.port.onmessage=null;node.disconnect();node=null;}ctx?.close().catch(()=>{});ctx=null;lock?.release?.().catch(()=>{});lock=null;}
  function finish(why,words){
-  if(state==='off')return;hush();topicOffer=null;mentions=null;answerLines=[];last=[];left=[];part++;clearTimeout(more);clearInterval(loading);paused=null;close();clearTimeout(idle);muted=false;held='';frames=[];set('off');body?.stop();body=null;caption('');try{sessionStorage.removeItem(KEY);}catch{}
+  chartPriorities=[];
+  studySounds.clear();
+  if(state==='off')return;hush();topicAt=null;topicOffer=null;mentions=null;answerLines=[];last=[];left=[];part++;clearTimeout(more);clearInterval(loading);paused=null;close();clearTimeout(idle);muted=false;held='';frames=[];set('off');body?.stop();body=null;caption('');try{sessionStorage.removeItem(KEY);}catch{}
   if(words)out(words[0],()=>{});H.status(why||'Ready');if(!H.panel.hidden)(talk.hidden?H.form:talk).focus?.({preventScroll:true});
  }
  function wear(){   // the same body as the pet's, larger; its drawn body stays where this one cannot be drawn
