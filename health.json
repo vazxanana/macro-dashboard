@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T14:47:17.000Z",
+ "at": "2026-12-27T15:09:49.000Z",
  "status": "bad",
  "feeds": {
   "oanda": {
@@ -83,7 +83,7 @@
      "sym": "XBTUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-27T14:45:00.000Z",
+     "last": "2026-12-27T15:05:00.000Z",
      "staleMin": 0,
      "maxJump": 6.83,
      "clipped": 0,
@@ -94,7 +94,7 @@
      "sym": "ETHUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-27T14:45:00.000Z",
+     "last": "2026-12-27T15:05:00.000Z",
      "staleMin": 0,
      "maxJump": 10.57,
      "clipped": 0,
@@ -105,7 +105,7 @@
      "sym": "SOLUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-27T14:45:00.000Z",
+     "last": "2026-12-27T15:05:00.000Z",
      "staleMin": 0,
      "maxJump": 9.14,
      "clipped": 0,
@@ -116,7 +116,7 @@
      "sym": "XRPUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-27T14:45:00.000Z",
+     "last": "2026-12-27T15:05:00.000Z",
      "staleMin": 0,
      "maxJump": 11.69,
      "clipped": 0,
@@ -132,7 +132,7 @@
      "label": "NQ",
      "sym": "@ND.1",
      "status": "closed",
-     "n": 331,
+     "n": 319,
      "last": "2026-12-26T07:20:00.000Z",
      "staleMin": 0,
      "maxJump": 7.29,
@@ -143,7 +143,7 @@
      "label": "ES",
      "sym": "@SP.1",
      "status": "closed",
-     "n": 331,
+     "n": 319,
      "last": "2026-12-26T07:20:00.000Z",
      "staleMin": 0,
      "maxJump": 5.14,
@@ -154,7 +154,7 @@
      "label": "YM",
      "sym": "@DJ.1",
      "status": "closed",
-     "n": 330,
+     "n": 318,
      "last": "2026-12-26T07:20:00.000Z",
      "staleMin": 0,
      "maxJump": 6.47,
@@ -165,7 +165,7 @@
      "label": "RTY",
      "sym": "@TFS.1",
      "status": "closed",
-     "n": 330,
+     "n": 318,
      "last": "2026-12-26T07:20:00.000Z",
      "staleMin": 0,
      "maxJump": 8.63,
@@ -176,7 +176,7 @@
      "label": "GC",
      "sym": "@GC.1",
      "status": "closed",
-     "n": 336,
+     "n": 324,
      "last": "2026-12-26T07:20:00.000Z",
      "staleMin": 0,
      "maxJump": 3.06,
@@ -254,7 +254,7 @@
     "ctrader/mirror-10152144.json": {
      "label": "cTrader mirror 10152144 (ctrader/mirror-10152144.json)",
      "status": "bad",
-     "ageMin": 6765,
+     "ageMin": 6788,
      "issues": [
       {
        "kind": "stale",
@@ -271,7 +271,7 @@
     "ctrader/mirror-10152146.json": {
      "label": "cTrader mirror 10152146 (ctrader/mirror-10152146.json)",
      "status": "bad",
-     "ageMin": 6765,
+     "ageMin": 6788,
      "issues": [
       {
        "kind": "stale",
@@ -288,7 +288,7 @@
     "ctrader/mirror.json": {
      "label": "cTrader mirror main (ctrader/mirror.json)",
      "status": "bad",
-     "ageMin": 6765,
+     "ageMin": 6788,
      "issues": [
       {
        "kind": "stale",
@@ -305,7 +305,7 @@
     "ctrader/symbols.json": {
      "label": "cTrader symbol specs (ctrader/symbols.json)",
      "status": "bad",
-     "ageMin": 6765,
+     "ageMin": 6787,
      "issues": [
       {
        "kind": "stale",
@@ -360,11 +360,6 @@
        "kind": "source",
        "sev": "note",
        "detail": "rss:FXStreet failed (HTTP 403)"
-      },
-      {
-       "kind": "source",
-       "sev": "note",
-       "detail": "rss:GDELT failed (HTTP 429)"
       }
      ]
     },
@@ -383,7 +378,7 @@
     "macro/hard-data.json": {
      "label": "Hard-to-find data (macro/hard-data.json)",
      "status": "ok",
-     "ageMin": 1,
+     "ageMin": 0,
      "issues": []
     },
     "macro/week-ahead.json": {
@@ -411,7 +406,7 @@
     "macro/daily-report.json": {
      "label": "Daily reports (macro/daily-report.json)",
      "status": "ok",
-     "ageMin": 522,
+     "ageMin": 545,
      "issues": []
     },
     "macro/history.json": {
@@ -462,7 +457,7 @@
     "obsidian/evolve/state.json": {
      "label": "Obsidian evolution (obsidian/evolve/state.json)",
      "status": "ok",
-     "ageMin": 11,
+     "ageMin": 33,
      "issues": []
     },
     "obsidian/desk.json": {
@@ -480,7 +475,7 @@
     "bot/state.json": {
      "label": "Desk bot paper record (bot/state.json)",
      "status": "ok",
-     "ageMin": 11,
+     "ageMin": 14,
      "issues": []
     },
     "eg/desk.json": {
@@ -508,7 +503,7 @@
     "coach.json": {
      "label": "Coach (daily review + 6-hourly decay) (coach.json)",
      "status": "ok",
-     "ageMin": 887,
+     "ageMin": 910,
      "issues": []
     },
     "digest.json": {
@@ -518,38 +513,32 @@
     },
     "watchdog.json": {
      "label": "Loop watchdog (watchdog.json)",
-     "status": "warn",
-     "ageMin": 323,
-     "issues": [
-      {
-       "kind": "stale",
-       "sev": "warn",
-       "detail": "not updated for 5.4 h (expected GitHub cron :11/:41 + each loop hand-over; flag after 3.0 h): while it is down nobody is alerted if the council loop stops"
-      }
-     ]
+     "status": "ok",
+     "ageMin": 16,
+     "issues": []
     },
     "backtest.json": {
      "label": "Daily replay (backtest.json)",
      "status": "ok",
-     "ageMin": 231,
+     "ageMin": 253,
      "issues": []
     },
     "research/fidelity.json": {
      "label": "Replay fidelity check (research/fidelity.json)",
      "status": "ok",
-     "ageMin": 231,
+     "ageMin": 253,
      "issues": []
     },
     "research/spotcheck.json": {
      "label": "Feed spot-check (research/spotcheck.json)",
      "status": "ok",
-     "ageMin": 231,
+     "ageMin": 253,
      "issues": []
     },
     "research/robustness.json": {
      "label": "Robustness verdicts (research/robustness.json)",
      "status": "ok",
-     "ageMin": 230,
+     "ageMin": 253,
      "issues": []
     },
     "research/ledger.json": {
@@ -570,13 +559,13 @@
     "ict/replay.json": {
      "label": "ICT replay (ict/replay.json)",
      "status": "ok",
-     "ageMin": 48,
+     "ageMin": 70,
      "issues": []
     },
     "research/daily/_index.json": {
      "label": "Daily candle cache (research/daily/_index.json)",
      "status": "ok",
-     "ageMin": 1728,
+     "ageMin": 1751,
      "issues": [
       {
        "kind": "stale",
@@ -614,10 +603,10 @@
    }
   }
  },
- "summary": "Council data files: cTrader demo account (ctrader/account.json) stale, cTrader demo accounts (ctrader/accounts.json) stale, cTrader mirror 10152144 (ctrader/mirror-10152144.json) stale/source, cTrader mirror 10152146 (ctrader/mirror-10152146.json) stale/source, cTrader mirror main (ctrader/mirror.json) stale/source, cTrader symbol specs (ctrader/symbols.json) stale/source, Macro forecast log (macro/history.json) schedule, Loop watchdog (watchdog.json) stale",
+ "summary": "Council data files: cTrader demo account (ctrader/account.json) stale, cTrader demo accounts (ctrader/accounts.json) stale, cTrader mirror 10152144 (ctrader/mirror-10152144.json) stale/source, cTrader mirror 10152146 (ctrader/mirror-10152146.json) stale/source, cTrader mirror main (ctrader/mirror.json) stale/source, cTrader symbol specs (ctrader/symbols.json) stale/source, Macro forecast log (macro/history.json) schedule",
  "brief": {
   "status": "bad",
-  "line": "6 problems, 5 warnings: cTrader demo account (ctrader/account.json): not updated for 42.3 h of open market (expected 1 min (between rounds); alert after 45 min)",
+  "line": "6 problems, 4 warnings: cTrader demo account (ctrader/account.json): not updated for 42.3 h of open market (expected 1 min (between rounds); alert after 45 min)",
   "bad": [
    "cTrader demo account (ctrader/account.json): not updated for 42.3 h of open market (expected 1 min (between rounds); alert after 45 min)",
    "cTrader demo accounts (ctrader/accounts.json): not updated for 42.3 h of open market (expected 1 min; alert after 45 min)",
@@ -630,19 +619,18 @@
    "cTrader mirror 10152144 (ctrader/mirror-10152144.json): the cTrader keys are not set, so nothing reads or copies to the demo account",
    "cTrader mirror 10152146 (ctrader/mirror-10152146.json): the cTrader keys are not set, so nothing reads or copies to the demo account",
    "cTrader mirror main (ctrader/mirror.json): the cTrader keys are not set, so nothing reads or copies to the demo account",
-   "Macro forecast log (macro/history.json): no forecast logged for Fri 25 Dec (newest 2026-12-24): the live track record misses that day",
-   "Loop watchdog (watchdog.json): not updated for 5.4 h (expected GitHub cron :11/:41 + each loop hand-over; flag after 3.0 h): while it is down nobody is alerted if the council loop stops"
+   "Macro forecast log (macro/history.json): no forecast logged for Fri 25 Dec (newest 2026-12-24): the live track record misses that day"
   ],
-  "notes": 8
+  "notes": 7
  },
  "alert": {
   "streak": {
-   "files:ctrader/account.json": 327,
-   "files:ctrader/accounts.json": 327,
-   "files:ctrader/mirror-10152144.json": 329,
-   "files:ctrader/mirror-10152146.json": 329,
-   "files:ctrader/mirror.json": 329,
-   "files:ctrader/symbols.json": 322
+   "files:ctrader/account.json": 328,
+   "files:ctrader/accounts.json": 328,
+   "files:ctrader/mirror-10152144.json": 330,
+   "files:ctrader/mirror-10152146.json": 330,
+   "files:ctrader/mirror.json": 330,
+   "files:ctrader/symbols.json": 323
   },
   "sent": {
    "key": "files:ctrader/account.json|files:ctrader/accounts.json|files:ctrader/mirror-10152144.json|files:ctrader/mirror-10152146.json|files:ctrader/mirror.json|files:ctrader/symbols.json",
