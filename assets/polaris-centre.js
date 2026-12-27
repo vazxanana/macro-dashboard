@@ -98,6 +98,7 @@
   let showTwin;
   twin.onclick = async () => {
     if (twin.disabled) return;
+    if (charts && panel.open) panel.close();
     const direct = !panel.open;
     twin.disabled = true;
     try {
@@ -105,7 +106,7 @@
           !/^\/assets\/aureum-twin\.css\?v=[a-f0-9]{10}$/.test(config.twinHref)) throw Error();
       if (!showTwin) {
         const module = await import(config.twinSrc);
-        showTwin = module.mountTwin({styleURL:config.twinHref,icon});
+        showTwin = module.mountTwin({styleURL:config.twinHref,icon,chart:charts ? document.getElementById("cp-app") : null});
       }
       if (direct || panel.open) await showTwin();
     } catch {

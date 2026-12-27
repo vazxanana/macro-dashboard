@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalise,candles,stats,replay,parallel,dna,review,echoes,fan,calibration,evolution} from '../assets/aureum-twin.mjs';
+import {twinMarket,normalise,candles,stats,replay,parallel,dna,review,echoes,fan,calibration,evolution} from '../assets/aureum-twin.mjs';
 const start=1750000020;
 const trade={at:start,end:start+1800,entry:100,stop:99,side:1,risk:1,r:1.5,key:'xau'};
 const bar=(i,low,high,open=100,close=100)=>({time:start+i*60,low,high,open,close});
@@ -57,4 +57,93 @@ test('Changing held-out bars cannot affect selection or training scores',()=>{
  const modified=series.map((x,i)=>i<840?x:{...x,close:x.close*1.3,high:x.high*1.3});
  assert.ok(rank(series).length>0);assert.deepEqual(rank(series),rank(modified));
  for(const r of evolution(series,.05))if(r.test.n) assert.ok(r.test.avg>r.stress.avg);
+});
+
+import {quant} from '../assets/aureum-twin.mjs';
+test('Median and percentile bounds interpolate instead of selecting the upper observation',()=>{
+ const data=[9,1,3,2];
+ assert.equal(quant(data,.5),2.5);
+ assert.equal(quant([], .5),null);
+ assert.equal(quant([0,10],.9),9);
+ assert.deepEqual(data,[9,1,3,2]);
+});
+test('Entry candle cannot assign a gap fill that predates entry',()=>{
+ assert.equal(replay(trade,[bar(0,96,101,97)]).value,-1);
+ assert.equal(replay(trade,[bar(0,99,101)],{delay:-1}),null);
+ assert.equal(replay(trade,[bar(0,99,101)],{cost:-1}),null);
+});
+test('Session breaks must be matched and outcomes must remain continuous',()=>{
+ const sessions=series.filter((_,i)=>i%24!==0);
+ const matches=echoes(sessions,6);
+ assert.ok(matches.length>0);
+ for(const {i} of matches){
+  assert.equal(sessions[i].time-sessions[i-23].time,86400);
+  assert.equal(sessions[i+6].time-sessions[i].time,21600);
+ }
+ assert.deepEqual(echoes(sessions.slice(0,-1).concat({...sessions.at(-1),time:sessions.at(-1).time+7200})),[]);
+ assert.deepEqual(calibration(series,-24),[]);
+});
+test('No Evolution entry after an overnight gap with insufficient continuous bars',()=>{
+ const gaps=series.map((x,i)=>({...x,time:x.time+7200*Math.floor(i/6)}));
+ assert.deepEqual(evolution(gaps,.05),[]);
+});
+test('Guardian uses exit chronology regardless of journal ordering',()=>{
+ const list=[{...trade,end:start+1,r:1},{...trade,end:start+2,r:-1},{...trade,end:start+3,r:-1}];
+ assert.equal(review(list.reverse(),0,'xau',1,start+4,true).streak,true);
+});
+test('Timezone-free journal times are excluded instead of guessing the local timezone',()=>{
+ const t={symbol:'XAUUSD',side:'buy',entry:100,stop:99,exit:103,openedAt:'2025-01-01T10:00:00',closedAt:'2025-01-01T11:00:00Z'};
+ assert.deepEqual(normalise([t]),[]);
+});
+
+test('Only supported chart markets qualify for Twin analysis',()=>{
+  for(const k of ['xau','xag','eurusd','nas100','usdjpy','spx500','audusd','gbpusd'])assert.equal(twinMarket(k),k);
+  for(const k of [undefined,'','btc','constructor','__proto__'])assert.equal(twinMarket(k),null);
+});
+import {paperPath,settleDecision,decay,aligned,hypothesis,evaluateRule,tournament} from '../assets/aureum-twin.mjs';
+const hBars=Array.from({length:900},(_,i)=>{
+  const p=100+Math.sin(i/6)+i/100;
+  return {time:3600*(420000+i),open:p,high:p+.3,low:p-.3,close:p+.1,volume:i+1};
+});
+test('Target and stop in one hour resolve to stop for both sides',()=>{
+  for(const side of [1,-1])assert.equal(paperPath(hBars,25,6,side,.1,1).value,-1);
+  assert.equal(paperPath(hBars,25,6,1,0,1),null);
+  assert.equal(paperPath(hBars,25,6,1,1,1,1).reason,'Skipped');
+});
+test('Forward decisions exclude the partially observed hour and require six later bars',()=>{
+  const l={at:hBars[25].time,side:1,target:1,unit:1,skip:true,cost:.03,chance:.7};
+  const b=hBars.slice(0,32),before=settleDecision(b,l);
+  assert.ok(before?.skip);
+  b[25]={...b[25],high:10000,low:1,close:77};
+  assert.deepEqual(settleDecision(b,l),before);
+  assert.equal(settleDecision(b.slice(0,-1),l),null);
+  assert.equal(settleDecision(b.filter((_,i)=>i!==27),l),null);
+});
+test('Shared exposure never bridges missing hours',()=>{
+  const b=hBars.slice(0,5);
+  assert.deepEqual(aligned([b,b.filter((_,i)=>i!==2)]).map(x=>x.t),[b[1].time,b[4].time]);
+  assert.deepEqual(aligned([]),[]);
+});
+test('Decay needs two complete windows and compares means',()=>{
+  assert.equal(decay(Array(39).fill(-1)),null);
+  assert.equal(decay([...Array(20).fill(1),...Array(20).fill(-1)]).flag,true);
+  assert.equal(decay(Array(60).fill(0)).flag,false);
+});
+test('A frozen rule ignores prior trades, straddlers and observations after the fixed test',()=>{
+  const sample=Array.from({length:32},(_,i)=>({at:i*21600,end:i*21600+10,r:i%4?1:-1}));
+  const start=32*21600,h=hypothesis(sample,0,start);
+  assert.equal(h.id,0);
+  const rows=Array.from({length:62},(_,i)=>({at:start+i*21600,end:start+i*21600+10,r:i%4?1:-1}));
+  const v=evaluateRule([...sample,{at:start-1,end:start+1,r:9},...rows],h);
+  assert.equal(v.n,15);assert.equal(v.base.n,60);assert.equal(v.delta,15);
+  assert.equal(evaluateRule(sample,h).result,'Collecting');
+});
+test('Changing later candles cannot change training selection or trade overlap',()=>{
+  const first=tournament(hBars,.05);
+  assert.ok(first);
+  const second=tournament(hBars.map((x,i)=>i<first.cut?x:{...x,high:x.high+20,close:x.close+15}),.05);
+  assert.deepEqual(first.winner,second.winner);
+  assert.ok(first.check.dates.every(i=>i>=first.cut));
+  assert.ok(first.check.stress.total<=first.check.base.total);
+  assert.equal(tournament(hBars.slice(0,100),0),null);
 });

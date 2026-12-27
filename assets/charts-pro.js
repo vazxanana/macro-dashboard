@@ -797,6 +797,59 @@
   }
   // ---- layout, active chart, toolbar state ----
   const act = () => CELLS[S.act] || CELLS[0];
+  // Chart-only projected scenarios. The overlay never changes price data or chart ranges.
+  let twinLayer, twinTimer;
+  $('#cp-app').addEventListener('twin-view',({detail:v})=>{
+    clearInterval(twinTimer);
+    twinLayer?.remove();
+    if(!v||!['map','oracle'].includes(v.kind))return;
+    const canvas=document.createElement('canvas');
+    twinLayer=canvas;
+    canvas.setAttribute('aria-hidden','true');
+    canvas.style.cssText='position:absolute;top:0;left:0;pointer-events:none;z-index:3;background:transparent';
+    let previous='';
+    function paintTwin(){
+      const c=act();
+      if(!c||S.cells[c.i].k!==v.market||c.replay||built(c)||!document.getElementById('au-twin')?.open){
+        canvas.remove();previous='';return;
+      }
+      if(canvas.parentNode!==c.host){c.host.append(canvas);previous='';}
+      const ts=c.chart.timeScale(),r=ts.getVisibleLogicalRange(),bars=shown(c),last=bars.at(-1);
+      if(!r||!last)return;
+      const w=c.host.clientWidth-c.chart.priceScale('right').width(),h=paneH(c),sec=tfOf(c).sec;
+      if(w<1||h<1)return;
+      const key=[w,h,r.from,r.to,last.time,sec,c.series.priceToCoordinate(last.close),c.series.priceToCoordinate(last.close*1.01)].join('/');
+      if(key===previous)return;
+      previous=key;canvas.width=w;canvas.height=h;
+      const g=canvas.getContext('2d'),dx=w/(r.to-r.from||1);
+      if(v.kind==='map'){
+        if(sec>=86400)return;
+        g.globalAlpha=.12;
+        for(let i=Math.max(0,Math.floor(r.from));i<=Math.min(bars.length-1,Math.ceil(r.to));i++){
+          const x=ts.logicalToCoordinate(i);
+          if(x==null)continue;
+          g.fillStyle=v.data[Math.floor(bars[i].time/3600)%24];
+          g.fillRect(x-dx/2,0,dx,h);
+        }
+      }else{
+        const {at,anchor,levels}=v.data;
+        const x=ts.logicalToCoordinate(bars.length-1);
+        if(!(sec>0)||x==null||x<0||x>=w||Math.abs(last.time-at)>Math.max(sec,3600))return;
+        const step=dx*3600/sec;
+        levels.forEach(({values},n)=>{
+          g.strokeStyle=['#dea755','#13aca3','#d07474'][n];
+          g.lineWidth=2;g.setLineDash([5,4]);g.beginPath();
+          values.forEach((pct,j)=>{
+            const y=c.series.priceToCoordinate(anchor*(1+pct/100));
+            if(y!=null)g.lineTo(x+step*j,y);
+          });
+          g.stroke();
+        });
+      }
+    }
+    paintTwin();twinTimer=setInterval(paintTwin,180);
+  });
+
   // a script's tiles (assets/cp-tiles.js): those of the chart in use
   const tilesOf = (c) => { window.CPTiles?.set(c?.tiles || [], { dp: c ? mk(c).dec : 2, off: c ? tzOf(c) : 0 }); };
   function setAct(i) { if (i >= S.n) i = 0; if (S.act !== i) { S.act = i; save(); } CELLS.forEach((c) => c.el.classList.toggle('act', c.i === S.act && S.n > 1)); bar(); stat(); tilesOf(act()); }
@@ -959,7 +1012,10 @@
     const on = pop.querySelector('[aria-pressed="true"]'); if (on && on.dataset.tz) pop.scrollTop = on.offsetTop - pop.clientHeight / 2;
   }
   function bar() {
-    const c = act(); if (!c) return; $('#cp-b-sym').textContent = mk(c).label; $('#cp-b-tf').textContent = tfOf(c).l;
+    const c = act(); if (!c) return; const symbolButton=$('#cp-b-sym');
+    symbolButton.textContent=mk(c).label;
+    if(symbolButton.dataset.market!==S.cells[c.i].k) symbolButton.dataset.market=S.cells[c.i].k;
+    $('#cp-b-tf').textContent = tfOf(c).l;
     document.querySelectorAll('#cp-lay [data-n]').forEach((b) => b.setAttribute('aria-pressed', String(C.layFor(+b.dataset.n) === S.lay))); rngMark();
     { const mb = $('#cp-b-mk'); if (mb) { mb.setAttribute('aria-pressed', String(!!S.mk.on && mkFree(S.cells[S.act].k))); mb.classList.toggle('lk', !mkFree(S.cells[S.act].k)); } }
     $('#cp-b-type').textContent = { candles: 'Candles', hollow: 'Hollow', heikin: 'Heikin-Ashi', bars: 'Bars', line: 'Line', step: 'Step line', area: 'Area', baseline: 'Baseline', volc: 'Volume candles', hilo: 'High-low', renko: 'Renko', range: 'Range', lbreak: 'Line break', kagi: 'Kagi', pnf: 'P&F' }[ty(c)];
@@ -2259,6 +2315,14 @@
       $('#cp-b-wl').before(btn);
       return btn;
     };
+    if(document.getElementById('pl-twin')){
+      const research=dockButton('cp-twin','Aureum Twin · paper research','M3 4h18v16H3zM14 4v16M6 14l2-4 3 2M17 9h1M17 13h1','Twin',()=>{
+        const twin=document.getElementById('au-twin');
+        if(twin?.open)twin.close();
+        else document.getElementById('pl-twin').click();
+      });
+      research.setAttribute('aria-expanded','false');
+    }
     const railSwitch=dockButton('cp-rail-switch','Drawing toolbar','M3 3h18v18H3zM9 3v18M6 7h.1M6 11h.1M6 15h.1','',()=>showRail(document.body.hasAttribute('data-rail-off')));
     const stripSwitch=dockButton('cp-strip-switch','Time ranges, session clock and scale controls','M4 5h16v15H4zM8 3v4m8-4v4M4 10h16M8 15h8','Ranges',()=>showStrip(!document.body.hasAttribute('data-strip')));
     railSwitch.setAttribute('aria-controls','cp-rail');

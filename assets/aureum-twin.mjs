@@ -8,15 +8,37 @@ const assets = {
 };
 const sum = a => a.reduce((s,v)=>s+v,0);
 const mean = a => a.length ? sum(a)/a.length : null;
-const quant = (a,q) => [...a].sort((x,y)=>x-y)[Math.round((a.length-1)*q)];
+// Linear interpolation gives the midpoint for even-sized samples.
+export function quant(a,q) {
+  if (!a.length || !finite(q) || q<0 || q>1) return null;
+  const sorted=[...a].sort((x,y)=>x-y), i=(sorted.length-1)*q, left=Math.floor(i);
+  return sorted[left]+(sorted[Math.ceil(i)]-sorted[left])*(i-left);
+}
+function continuous(b,start,end) {
+  if(start<0 || end>=b.length) return false;
+  for(let i=start+1;i<=end;i++) if(b[i].time-b[i-1].time!==3600) return false;
+  return true;
+}
+// Some markets pause for an hour each day. Match like-for-like observation
+// coverage but never bridge a missing hour in a simulated forward outcome.
+function gaps(b,start,end){
+  if(start<0 || end>=b.length)return Infinity;
+  let missed=0;
+  for(let i=start+1;i<=end;i++){
+    const step=(b[i].time-b[i-1].time)/3600;
+    if(step<1 || !Number.isInteger(step))return Infinity;
+    missed+=step-1;
+  }
+  return missed;
+}
 const finite = Number.isFinite;
 const london = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',hourCycle:'h23'});
-const hour = t => new Date(t*1000).getUTCHours();
+const hour = t => Math.floor(t/3600)%24;
 const isLondon = t => { const h=+london.format(t*1000); return h>=8 && h<17; };
 const dir = (n) => n>0?1:n<0?-1:0;
 const rangeMean = b => mean(b.map(x=>x.high-x.low));
 const change = (a,b) => 100*(b/a-1);
-const parseTime = t => typeof t==='string' ? Date.parse(t)/1000 : NaN;
+const parseTime = t => typeof t==='string' && /(?:Z|[+-]\d{2}:?\d{2})$/i.test(t) ? Date.parse(t)/1000 : NaN;
 export function normalise(list,now=Date.now()/1000) {
   if (!Array.isArray(list)) return [];
   const trades=[];
@@ -32,6 +54,8 @@ export function normalise(list,now=Date.now()/1000) {
     if (!finite(r)) continue;
     const tags=Array.isArray(t.tags)?t.tags.map(x=>String(x).trim().toLowerCase()):[];
     trades.push({key,at,end,side,entry,stop,risk,r,exit,plan:['yes','no','partly'].includes(t.plan)?t.plan:null,
+      lots:finite(+t.lots)&&+t.lots>0?+t.lots:null,setup:typeof t.setup==='string'?t.setup.slice(0,80):'',
+      moved:tags.includes('moved stop'),early:tags.includes('early exit'),aPlus:tags.includes('a+'),
       revenge:tags.includes('revenge')||tags.includes('revenge trading')});
   }
   return trades.sort((a,b)=>a.end-b.end);
@@ -55,7 +79,7 @@ export function stats(values) {
 // All replays start at a minute boundary. Partial entry minutes cannot establish order.
 export function replay(t,bars,{delay=0,target=3,be=false,cost=0}={}) {
   const start=t.at+delay*60;
-  if (start%60!==0 || !finite(target) || target<=0) return null;
+  if (start%60!==0 || !Number.isInteger(delay) || delay<0 || !finite(cost) || cost<0 || !finite(target) || target<=0) return null;
   const i=bars.findIndex(x=>x.time===start);
   if (i<0) return null;
   const entry=delay?bars[i].open:t.entry, risk=t.side*(entry-t.stop);
@@ -68,7 +92,7 @@ export function replay(t,bars,{delay=0,target=3,be=false,cost=0}={}) {
     const b=bars[j];
     if(!b || b.time!==start+(j-i)*60) return null;
     const adverse=t.side===1?b.low:b.high, favourable=t.side===1?b.high:b.low;
-    if (t.side*(adverse-stop)<=0) return result(t.side*(b.open-stop)<0?b.open:stop,b,'Stop');
+    if (t.side*(adverse-stop)<=0) return result(j>i && t.side*(b.open-stop)<0?b.open:stop,b,'Stop');
     if (t.side*(favourable-limit)>=0) return result(limit,b,'Target');
     if (be && t.side*(favourable-entry)>=risk) stop=entry;
     if (j===i+239) return result(b.close,b,'4h limit');
@@ -124,7 +148,7 @@ export function dna(trades,cost) {
   });
 }
 export function review(trades,cost,market,side,at,planned) {
-  const past=trades.filter(t=>t.end<at);
+  const past=trades.filter(t=>t.end<at).sort((a,b)=>a.end-b.end);
   const notes=[];
   const streak=past.slice(-2).filter(t=>t.r<cost).length===2;
   if(!planned) notes.push('No written plan confirmed.');
@@ -133,6 +157,14 @@ export function review(trades,cost,market,side,at,planned) {
   if(count>=2) notes.push(count+' earlier trades opened and closed today (UTC).');
   const cohort=past.filter(t=>t.key===market && t.side===side && isLondon(t.at)===isLondon(at));
   return {notes,cohort:stats(cohort.map(t=>t.r-cost)),past:stats(past.map(t=>t.r-cost)),streak};
+}
+// A decision made inside an open bar starts with the next full bar.
+// The range used for sizing is frozen at the most recent completed close.
+export function settleDecision(b,l){
+  const i=b.findIndex(x=>x.time===l.at);
+  if(i<24||!continuous(b,i-1,i+6)||!finite(l.cost)||!finite(l.unit)||l.cost<0)return null;
+  const p=paperPath(b,i,6,l.side,l.unit,l.target);
+  return p?{v:net(p,l.cost),skip:!!l.skip,hit:p.reason==='Target',prob:l.chance}:null;
 }
 function signature(b,i) {
   const window=b.slice(i-23,i+1), unit=rangeMean(window);
@@ -143,14 +175,15 @@ function signature(b,i) {
     Math.log(unit/last),Math.sin(hour(b[i].time)*Math.PI/12),Math.cos(hour(b[i].time)*Math.PI/12)];
 }
 export function echoes(b, horizon=6) {
-  const end=b.length-1;
-  if(end<48+horizon) return [];
+  const end=b.length-1, missing=gaps(b,end-23,end);
+  if(!Number.isSafeInteger(horizon) || horizon<1 || end<47+horizon || missing>1) return [];
   const ref=signature(b,end);
   if(!ref) return [];
   const pool=[], result=[];
   for(let i=23;i+horizon<=end-24;i++) {
+    if (gaps(b,i-23,i)!==missing || !continuous(b,i,i+horizon)) continue;
     const sig=signature(b,i);
-    if(!sig || b[i+horizon].time-b[i].time!==horizon*3600) continue;
+    if(!sig) continue;
     const distance=Math.sqrt(sum(sig.map((v,k)=>(v-ref[k])**2)));
     pool.push({i,distance,time:b[i].time+3600});
   }
@@ -171,8 +204,9 @@ export function fan(matches) {
 export function calibration(b,horizon) {
   // Walk backwards over separate test windows. Retrieve analogues from a prefix only.
   const checks=[];
+  if(!Number.isSafeInteger(horizon) || horizon<1)return checks;
   for(let i=b.length-1-horizon;i>=360 && checks.length<18;i-=24+horizon) {
-    if(b[i+horizon].time-b[i].time!==horizon*3600)continue;
+    if(!continuous(b,i,i+horizon))continue;
     const analogues=echoes(b.slice(0,i+1),horizon);
     if(analogues.length<8)continue;
     const outcomes=analogues.map(m=>m.outcome);
@@ -190,11 +224,12 @@ export function evolution(b,cost) {
     const sample=(start,stop)=>{
       const signals=[];
       for(let i=Math.max(look+1,start);i+hold<=stop;i++){
+        if(gaps(b,i-look-1,i-1)>1 || !continuous(b,i-1,i+hold-1)) continue;
         const prior=b.slice(i-look-1,i-1), prev=b[i-1].close;
         const trend=dir(prev-prior[0].close);
         const breakout=prev>Math.max(...prior.map(x=>x.high))?1:prev<Math.min(...prior.map(x=>x.low))?-1:0;
         const side=family==='Momentum'?trend:family==='Reversion'?-trend:family==='Breakout'?breakout:breakout===trend && dir(prior.at(-1).close-prior[0].close)===trend?trend:0;
-        if(!side || b[i+hold-1].time-b[i].time!==(hold-1)*3600) continue;
+        if(!side) continue;
         const unit=rangeMean(prior);
         if(!(unit>0)) continue;
         const trending=Math.abs(prior.at(-1).close-prior[0].close)>2*unit;
@@ -212,19 +247,22 @@ export function evolution(b,cost) {
   return rows.filter(x=>x.train.n>=15).sort((a,b)=>b.train.avg-a.train.avg);
 }
 
-const fmt=(n,d=2)=>finite(n)?n.toFixed(d):'—';
-const signed=(n,unit='R')=>finite(n)?(n>0?'+':'')+fmt(n)+unit:'—';
+const fmt=(n,d=2)=>finite(n)?(Math.abs(n)<.5*10**-d?0:n).toFixed(d):'—';
+const signed=(n,unit='R')=>finite(n)?(n>=.005?'+':'')+fmt(n)+unit:'—';
 const tone=n=>n>0?'up':n<0?'down':'';
 const utc=t=>new Date(t*1000).toISOString().slice(0,16).replace('T',' ');
-const pretty=t=>utc(t).slice(5);
+const pretty=t=>utc(t);
 const colors=['#eec88a','#71d6cb','#a8b4ce','#e59e92'];
+function insight(title,explanation,kind='') {
+  return `<div class="insight ${kind}"><strong>${title}</strong><span>${explanation}</span></div>`;
+}
 function graph(series,unit='R',area=false) {
   const all=series.flatMap(s=>s.values);
   if(!all.length)return '';
   const max=Math.max(...all,0), min=Math.min(...all,0), span=max-min||1;
   const x=(i,n)=>20+566*i/Math.max(1,n-1), y=v=>18+(max-v)/span*162;
   const points=values=>values.map((v,i)=>x(i,values.length)+','+y(v)).join(' ');
-  const ticks=[0,.25,.5,.75,1].map(k=>max-span*k);
+  const ticks=max===min?[max]:[0,.25,.5,.75,1].map(k=>max-span*k);
   const grid=ticks.map(v=>`<line x1="20" x2="595" y1="${y(v)}" y2="${y(v)}" stroke="#ffffff13"/><text x="650" y="${y(v)+4}" text-anchor="end">${fmt(v,1)}${unit}</text>`).join('');
   const layers=area?[0,1].map(i=>`<polygon points="${points(series[i].values)} ${points(series[4-i].values).split(' ').reverse().join(' ')}" fill="#71d6cb" opacity=".13"/>`).join(''):'';
   const lines=series.map(({values},i)=>{
@@ -236,18 +274,147 @@ function graph(series,unit='R',area=false) {
 const card=(label,value,sub='',cls='')=>`<div class="metric"><small>${label}</small><b class="${cls}">${value}</b><small>${sub}</small></div>`;
 const note=t=>`<p class="note">${t}</p>`;
 const table=(headers,rows)=>`<div class="scroll"><table><thead><tr>${headers.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
+// Twin research • prices are closed bars, timestamps in seconds.
+const researchNames=['Oracle','Shadow accounts','Edge decay','Trade autopsy','Market DNA','Profitability map','Invisible risk','No-trade engine','Behaviour','Evolution lab','Trade quality','Blind academy','Profit dependency','Contradictions','Scientist'];
+const groups=[['Predict',0,4],['Analyse',10,13],['Protect',6,2,8],['Improve',1,3,5,7,12],['Research',9,14],['Train',11]];
+const escapeText=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const block=t=>Math.floor(hour(t)/6);
+const bandName=i=>['00–06','06–12','12–18','18–24'][i];
+const eventNear=(events,time,span=3600)=>events.some(t=>Math.abs(time-t)<span);
+const expectancy=(rows,c)=>stats(rows.map(t=>t.r-c));
+function volatility(xs){
+  if(xs.length<2)return null;
+  const m=mean(xs);return Math.sqrt(sum(xs.map(x=>(x-m)**2))/(xs.length-1));
+}
+export function decay(xs){
+  const recent=xs.slice(-20),base=xs.slice(-80,-20);
+  if(recent.length<20||base.length<20)return null;
+  const error=Math.hypot(volatility(recent)/Math.sqrt(recent.length),volatility(base)/Math.sqrt(base.length));
+  const delta=mean(recent)-mean(base);
+  return {base:stats(base),recent:stats(recent),delta,error,flag:delta< -2*error};
+}
+// All variants use the same reference risk. Confirmation and retracement fill only on the next open.
+export function paperPath(b,i,h,side,unit,target,mode=0,be=false){
+  if(!finite(unit)||!finite(target)||!Number.isInteger(i)||!(unit>0)||!(target>0)||![1,-1].includes(side)||!Number.isInteger(h)||h<1||i<0||i+h>=b.length||!continuous(b,i,i+h))return null;
+  const anchor=b[i].close;
+  let wait=0;
+  if(mode===1||mode===2){
+    for(wait=1;wait<h;wait++){
+      const v=side*(b[i+wait].close-anchor)/unit;
+      if(mode===1?v>=.25:v<=-.25)break;
+    }
+  }else if(mode===3)wait=1;
+  else if(mode===4)wait=2;
+  if(wait>=h)return {value:0,reason:'Skipped',hours:h};
+  const price=b[i+wait+1].open;
+  let stop=-1;
+  for(let j=wait+1;j<=h;j++){
+    const x=b[i+j],u=p=>side*(p-price)/unit;
+    if(u(side>0?x.low:x.high)<=stop)return {value:Math.min(stop,u(x.open)),reason:stop?'Stop':'Flat',hours:j};
+    const top=u(side>0?x.high:x.low);
+    if(top>=target)return {value:target,reason:'Target',hours:j};
+    if(be&&top>=1)stop=0;
+  }
+  return {value:side*(b[i+h].close-price)/unit,reason:'Time',hours:h};
+}
+const net=(p,c)=>p.reason==='Skipped'?0:p.value-c;
+function contextAt(b,i){
+  const w=b.slice(i-23,i),x=b[i],lo=Math.min(...w.map(v=>v.low)),hi=Math.max(...w.map(v=>v.high));
+  return {range:rangeMean([...w,x]),sweep:x.low<lo&&x.close>lo?1:x.high>hi&&x.close<hi?-1:0,
+    breakout:x.close>hi?1:x.close<lo?-1:0,trend:dir(x.close-b[i-6].close)};
+}
+export function aligned(series){
+  if(!series.length||series.some(b=>!b.length))return [];
+  const maps=series.map(b=>new Map(b.slice(1).flatMap((x,i)=>x.time-b[i].time===3600?[[x.time,change(b[i].close,x.close)]]:[])));
+  return [...maps[0].keys()].filter(t=>maps.every(m=>m.has(t))).map(t=>({t,values:maps.map(m=>m.get(t))}));
+}
+function correlation(a,b){
+  const av=mean(a),bv=mean(b),den=volatility(a)*volatility(b)*(a.length-1);
+  return den?sum(a.map((v,i)=>(v-av)*(b[i]-bv)))/den:null;
+}
+const rules=Array.from({length:4},(_,i)=>({name:'Skip '+bandName(i)+' UTC',skip:t=>block(t.at)===i}));
+export function hypothesis(trades,cost,now){
+  const past=trades.filter(t=>t.end<now);
+  const rows=rules.map((r,id)=>{
+    const seen=past.filter(r.skip),gain=-expectancy(seen,cost).total;
+    return {id,gain,n:seen.length};
+  }).filter(x=>x.n>=5&&past.length-x.n>=10&&x.gain>0);
+  const best=rows.sort((a,b)=>b.gain-a.gain)[0];
+  return best?{...best,start:now,cost}:null;
+}
+export function evaluateRule(trades,h){
+  const forward=trades.filter(t=>t.at>=h.start).slice(0,60);
+  const delta=forward.map(t=>rules[h.id].skip(t)?h.cost-t.r:0);
+  const n=forward.filter(rules[h.id].skip).length;
+  const margin=delta.length?2*volatility(delta)*Math.sqrt(delta.length):0;
+  const result=delta.length<60?'Collecting':n<10?'Inconclusive':sum(delta)>margin?'Supported':sum(delta)<-margin?'Rejected':'Inconclusive';
+  return {result,n,delta:sum(delta),base:expectancy(forward,h.cost),test:stats(forward.map((t,i)=>t.r-h.cost+delta[i]))};
+}
+// Lock the training winner before touching the last 30%. No position spans the split.
+export function tournament(b,cost,events=[]){
+  const cut=Math.floor(.7*b.length),signals=[],vectors=[];
+  if(b.length<400)return null;
+  const ema=n=>{let x=b[0].close;return b.map(v=>x+=2/(1+n)*(v.close-x));};
+  const lines=[9,20,50,90,200].map(ema);
+  const names=['EMA 9/20','EMA 20/50','EMA 50/200','EMA 90/200','Breakout','Sweep','4h trend','VWAP'];
+  for(let i=200;i+12<b.length;i++){
+    if(gaps(b,i-23,i)>1||!continuous(b,i,i+12))continue;
+    const x=b[i],ctx=contextAt(b,i),w=b.slice(i-23,i+1);
+    if(!ctx.range)continue;
+    const vol=w.every(z=>finite(z.volume)&&z.volume>0);
+    const vwap=vol?sum(w.map(z=>(z.high+z.low+z.close)*z.volume/3))/sum(w.map(z=>z.volume)):null;
+    const ds=lines.slice(1).map((l,j)=>dir(lines[j][i]-l[i]));
+    const boundary=i-(hour(x.time)+1)%4;
+    const slow=continuous(b,boundary-12,boundary)?dir(b[boundary].close-b[boundary-12].close):0;
+    ds.push(ctx.breakout,ctx.sweep,slow,vol?dir(x.close-vwap):0);
+    signals.push({i,ds,slow,h:hour(x.time+3600),near:!events.length||x.time<events[0]||x.time+7200>events.at(-1)||eventNear(events,x.time+3600),range:ctx.range});
+  }
+  const filters=['All','London','US','4h aligned','Avoid events','Asia'];
+  function score(v,hold){
+    const values=[],stress=[],dates=[];
+    let next=0;
+    for(const s of signals){
+      const d=s.ds[v.k];
+      if(!d||s.i<next||(hold?s.i<cut:s.i+12>=cut))continue;
+      if([false,s.h<7||s.h>=16,s.h<13||s.h>=21,s.slow!==d,s.near,s.h>=7][v.f])continue;
+      const p=paperPath(b,s.i,12,d,s.range*v.stop,v.target,0,v.be);
+      values.push(net(p,cost));stress.push(net(p,2*cost+.02));dates.push(s.i);
+      next=s.i+p.hours;
+    }
+    return {base:stats(values),stress:stats(stress),dates};
+  }
+  for(let k=0;k<8;k++)for(let f=0;f<6;f++){
+    if(f===4&&!events.length)continue;
+    for(const stop of [.75,1,1.5,2])for(let target=1;target<=8;target++)for(const be of [false,true]){
+      const v={k,f,stop,target,be},s=score(v,false);
+      if(s.base.n>=15)vectors.push({...v,train:s.base.total,rank:s.stress.total-s.stress.dd,n:s.base.n});
+    }
+  }
+  const winner=vectors.sort((a,b)=>b.rank-a.rank)[0];
+  if(!winner)return null;
+  const check=score(winner,true);
+  return {winner,check,count:vectors.length,cut,name:names[winner.k],filter:filters[winner.f],volume:signals.some(s=>s.ds[7]),attempts:8*(events.length?6:5)*64};
+}
+
 const tabs=['Parallel','DNA','Echo','Futures','Guardian','Evolution'];
-const intros=['Replay a different decision on the same trades.','See which habits coincide with different outcomes.','Find earlier sessions with a similar price pattern.','Explore how similar sessions unfolded.','Compare a paper idea with your own record.','Compete 36 rule sets on a chronological split.'];
+const intros=['Compare one decision at a time on the same trades.','See which habits coincide with different outcomes.','Find earlier sessions with a similar price pattern.','Explore how similar sessions unfolded.','Compare a paper idea with your own record.','Compare 36 rules on earlier and later prices.'];
 const legend=(a,b)=>`<div class="legend"><span>${a}</span><span>${b}</span></div>`;
+export const twinMarket=key=>Object.hasOwn(assets,key)?key:null;
 const marketOptions=key=>Object.entries(assets).map(([k,[name]])=>`<option value="${k}" ${k===key?'selected':''}>${name}</option>`).join('');
 const controls=(values,chosen,kind,suffix)=>values.map(n=>`<button data-${kind}="${n}" aria-pressed="${n===chosen}">${n}${suffix}</button>`).join('');
-export function mountTwin({styleURL,icon,fixture=null}) {
+export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
   const host=document.createElement('dialog');
   host.id='au-twin';
   host.setAttribute('aria-label','Aureum Twin · paper research');
   const root=document.createElement('div');
   host.append(root);
-  document.body.append(host);
+  (chart||document.body).append(host);
+  const launcher=chart?.querySelector('#cp-twin');
+  function dock(open){
+    if(!chart)return;
+    chart.toggleAttribute('data-twin',open);
+    launcher?.setAttribute('aria-expanded',String(open));
+  }
   const shadow=root.attachShadow({mode:'open'});
   const theme=document.createElement('link');
   theme.rel='stylesheet';theme.href=styleURL;
@@ -267,10 +434,15 @@ export function mountTwin({styleURL,icon,fixture=null}) {
   $('img').src=icon;
   const output=$('#output');
   const tools=$('#tools');
-  let tab=0, market='xau', cost=.05, scenario=0, horizon=6, side=1, planned=false, candidate=0;
+  let tab=0, market='xau', cost=.05, modelCost=.05, scenario=0, horizon=6, side=1, planned=false, candidate=0;
   let trades=[], total=0, journal=false, fetching=false, problem='', missing=0, selected=null;
   const hourly=new Map(), history=new Map(), requests=new Set();
   const validations=new Map();
+  const cache=new Map();
+  const memo=(key,make)=>{
+    if(!cache.has(key))cache.set(key,make());
+    return cache.get(key);
+  };
   let epoch=0;
   const get=async url=>{
     const controller=new AbortController();
@@ -282,10 +454,41 @@ export function mountTwin({styleURL,icon,fixture=null}) {
       return await r.json();
     } finally {clearTimeout(t);requests.delete(controller);}
   };
-  function reset(){
+  function cancelRead(){
     epoch++;
     for(const r of requests)r.abort();
-    requests.clear();history.clear();hourly.clear();validations.clear();trades=[];total=0;
+    requests.clear();
+    fetching=false;
+  }
+  const symbolButton=chart?.querySelector('#cp-b-sym');
+  let follow=!!symbolButton;
+  const chartMarket=()=>twinMarket(symbolButton?.dataset.market);
+  function options(){
+    if(!symbolButton)return marketOptions(market);
+    const key=chartMarket();
+    return '<option value="follow" '+(follow?'selected':'')+'>Chart · '+(key?assets[key][0]:'Unsupported')+'</option>'+
+      '<optgroup label="Compare another market">'+marketOptions(follow?null:market)+'</optgroup>';
+  }
+  function changeMarket(key){
+    market=key;selected=null;candidate=0;planned=false;
+    if(tab===6){if(tool===5||needBars())openResearch();return;}
+    if(tab<2)return;
+    if(tab===4){if(!fetching)draw();return;}
+    switchTab(tab);
+  }
+  const observer=symbolButton && new MutationObserver(()=>{
+    if(!host.open)return;
+    if(follow && chartMarket()!==market)changeMarket(chartMarket());
+    else if(!follow){
+      const picker=$('#market')||$('#idea');
+      if(picker)picker.innerHTML=options();
+    }
+  });
+  function reset(){
+    observer?.disconnect();chartSignal('off');cross={};events=[];basket={};setup='';reason='';result=null;
+    if(!saved)memory={logs:[],trials:[],drills:[]};
+    cancelRead();
+    history.clear();hourly.clear();validations.clear();cache.clear();trades=[];total=0;
     selected=null;journal=false;fetching=false;problem='';missing=0;
     output.replaceChildren();tools.replaceChildren();
   }
@@ -294,21 +497,34 @@ export function mountTwin({styleURL,icon,fixture=null}) {
     const id=epoch;
     problem='';fetching=true;draw();
     try {await fn(id);}
-    catch {if(id===epoch)problem='Could not read the requested data. Check your session and connection, then retry.';}
+    catch {if(id===epoch)problem='Could not read the requested data. Check your session and connection, then retry.'+(![0,1,4].includes(tab)&&hourly.has(market)?' The previous market snapshot is still shown.':'');}
     finally {if(id===epoch){fetching=false;draw();}}
   }
   const readJournal=()=>run(async id=>{
-    trades=[];journal=false;history.clear();total=0;missing=0;
+    cache.clear();trades=[];journal=false;history.clear();total=0;missing=0;
     const data=demo?fixture:await get('/api/trade-journal');
     if(id!==epoch)return;
     if(!Array.isArray(data.entries))throw Error();
     trades=normalise(data.entries);
-    total=data.entries.length;journal=true;history.clear();scenario=demo?0:4;
+    total=data.entries.length;journal=true;scenario=demo?0:4;
+    if(saved)freeze();
   });
   const readHistory=()=>run(async id=>{
-    history.clear();
+    const batch=new Map();
     const queue=trades.filter(t=>t.at%60===0).slice(-12).reverse();
-    missing=0;
+    if(tab===6&&tool===3){
+      const focus=trades.at(-1-pick);
+      if(focus?.at%60===0&&!queue.includes(focus)){queue.pop();queue.unshift(focus);}
+    }
+    if(tab===6&&tool===2){
+      const subset=trades.filter(t=>!setup||t.setup===setup);
+      queue.splice(0,queue.length,...subset.slice(-20).filter(t=>t.at%60===0).slice(-6),...subset.slice(-80,-20).filter(t=>t.at%60===0).slice(-6));
+    }
+    const count=queue.length;
+    let done=0;
+    const progress=()=>{if(id===epoch && $('#read-status'))$('#read-status').textContent='Checking minute history · '+done+' of '+count;};
+    progress();
+    let failed=0;
     async function worker(){
       while(queue.length && id===epoch){
         const t=queue.shift();
@@ -318,52 +534,73 @@ export function mountTwin({styleURL,icon,fixture=null}) {
           if(id!==epoch)return;
           const bars=candles(raw,60);
           if(!bars.length)throw Error();
-          history.set(t,bars);
-        } catch {if(id===epoch)missing++;}
+          batch.set(t,bars);
+        } catch {if(id===epoch)failed++;}
+        if(id===epoch){done++;progress();}
       }
     }
     await Promise.all([worker(),worker()]);
-    if (id===epoch && history.size) scenario=0;
+    if(id!==epoch)return;
+    if(!batch.size && history.size){
+      problem='Refresh failed. The previous minute replays are still shown.';
+      return;
+    }
+    cache.delete('paired');
+    history.clear();
+    for(const [t,bars] of batch)history.set(t,bars);
+    missing=failed;
+    if(history.size)scenario=0;
   });
   const loadMarket=()=>run(async id=>{
     const k=market;
     const data=demo?fixture.hourly[k]:(await get('/md/bars?sym='+k+'&tf=1h&n=1800')).bars;
     if(id!==epoch)return;
     const b=candles(data,3600);
-    if(b.length<80) throw Error();
-    hourly.set(k,b);validations.clear();candidate=0;selected=null;
+    if(b.length<80){problem='Fewer than 80 complete hourly bars are available. Select another market or retry.';hourly.delete(k);return;}
+    hourly.set(k,b);validations.clear();cache.clear();candidate=0;selected=null;
   });
   function parallelView(){
-    const list=parallel(trades,history,cost);
+    const list=memo('paired',()=>parallel(trades,history,cost));
     const item=list[scenario], {recorded:a,alt:b,rows}=item;
+    const changed=rows.filter(r=>Math.abs(r.value-r.base)>1e-8);
+    const improved=changed.filter(r=>r.value>r.base).length;
+    const difference=b.dd-a.dd;
+    const headline=!changed.length?'No change on matched trades':item.delta>0&&difference>0?'Higher return, deeper drawdown':item.delta<0&&difference<0?'Lower return, smaller drawdown':item.delta>0?'Higher return on this sample':item.delta<0?'Lower return on this sample':'Same total, different path';
+    const replayable=trades.filter(t=>t.at%60===0).length;
     return `<div class="split"><article><div class="row"><h2>${item.name}</h2><small>${a.n} matched</small></div>
       ${!a.n?'<p>There are no eligible comparisons for this rule. Load minute candles for time-aligned trades or choose a filter below.</p>':`
       <div class="metrics">${card('Recorded',signed(a.total),'DD '+fmt(a.dd)+'R')}${card('Alternative',signed(b.total),'DD '+fmt(b.dd)+'R')}${card('Difference',signed(item.delta),'Matched sample',tone(item.delta))}</div>
+      ${insight(headline,improved+' improved · '+(changed.length-improved)+' worsened · '+(rows.length-changed.length)+' unchanged. '+(Math.abs(difference)<.005?'Drawdown was unchanged.':'Drawdown changed by '+signed(difference)+'.'),difference>0?'caution':'')}
       ${legend('Recorded','Alternative')}${graph([{values:a.path},{values:b.path}])}
       <div class="ends"><span>Start</span><span>Trade sequence · ${a.n}</span></div>`}
-      <button class="primary" data-action="history">Load minute replays</button>
-      ${note('Up to 12 recent minute-aligned entries. '+history.size+' histories loaded · '+missing+' unavailable. Filters use the eligible journal.')}
+      <button class="primary" data-action="history" ${replayable?'':'disabled'}>${history.size?'Refresh minute replays':'Load minute replays'}</button>
+      ${note(replayable?'Minute replays cover the latest '+Math.min(12,replayable)+' of '+replayable+' minute-aligned entries. '+history.size+' histories loaded · '+missing+' unavailable.':'No trades opened on a full minute. Replay is unavailable because the entry candle may include prices before the trade. Journal filters still work.')}
     </article><article><h2>Alternate decisions</h2>${list.map((x,i)=>`<button class="choice" data-choice="${i}" aria-pressed="${i===scenario}"><span>${x.name}<small>${x.rows.length} matched</small></span><b class="${tone(x.delta)}">${x.rows.length?signed(x.delta):'—'}</b></button>`).join('')}</article></div>
-    ${rows.length?`<details><summary>Inspect matched trades · ${rows.length}</summary>${table(['Entry UTC','Market','Recorded','Alternative','Exit rule','Change'],rows.slice(-100).reverse().map(r=>[utc(r.t.at),assets[r.t.key][0],signed(r.base),signed(r.value),r.reason,signed(r.value-r.base)]))}</details>`:''}
+    ${rows.length?`<details><summary>Inspect matched trades · ${rows.length>100?'latest 100 of ':''}${rows.length}</summary>${table(['Entry UTC','Market','Recorded','Alternative','Exit rule','Change'],rows.slice(-100).reverse().map(r=>[utc(r.t.at),assets[r.t.key][0],signed(r.base),signed(r.value),r.reason,signed(r.value-r.base)]))}</details>`:''}
     ${note('R is the recorded entry-to-stop distance. Identical cost per taken trade. Price-only results exclude broker cash flows. Skipped trades score zero. Drawdown uses cumulative R in recorded close order, not intraday equity. Replays require continuous one-minute bars until exit or a four-hour cutoff. Stop first on ties, adverse opening gaps at open. Delayed entries retain the recorded stop and original position size. Breakeven applies from the next bar. Plan and revenge filters rely on journal labels and can reflect hindsight.')}`;
   }
   function dnaView(){
-    const profile=dna(trades,cost), statsAll=stats(trades.map(t=>t.r-cost));
+    const profile=memo('dna',()=>dna(trades,cost)), statsAll=stats(trades.map(t=>t.r-cost));
+    const differences=profile.filter(x=>x.enough).sort((x,y)=>Math.abs(y.a.avg-y.b.avg)-Math.abs(x.a.avg-x.b.avg));
+    const widest=differences[0];
     const minutes=trades.map(t=>(t.end-t.at)/60);
     return `<article><div class="metrics">${card('Avg. outcome',signed(statsAll.avg),'Per recorded trade')}${card('Win rate',fmt(statsAll.win,1)+'%',statsAll.n+' observations')}${card('Median duration',fmt(quant(minutes,.5),0)+' min','Entry to close')}</div>
+    ${widest?insight('Largest observed split · '+widest.name,signed(widest.a.avg-widest.b.avg)+' per trade across '+widest.a.n+' matches versus '+widest.b.n+' others. Exploring many splits can exaggerate differences.'):insight('More observations needed','No condition has 10 trades on both sides. Raw group means are shown below.')}
     <h2>Behaviour fingerprint</h2>${table(['Condition','Matches','Mean','Other trades','Mean','Difference'],profile.map(x=>[x.name,x.a.n,signed(x.a.avg),x.b.n,signed(x.b.avg),x.enough?signed(x.a.avg-x.b.avg):'Thin sample']))}
     ${note('Difference requires 10 observations on each side. This is descriptive, not a causal estimate. London uses 08:00–17:00 local time. Streaks count only exits before the next entry. Untagged plan records are excluded from the plan split.')}</article>`;
   }
   function guardianView(){
     const now=demo?trades.at(-1).end+3600:Date.now()/1000;
     const r=review(trades,cost,market,side,now,planned);
-    const historyStats=dna(trades,cost)[1];
+    const historyStats=memo('dna',()=>dna(trades,cost))[1];
+    const age=Math.floor((now-trades.at(-1).end)/86400);
     return `<div class="split"><article><h2>Paper decision</h2><p>${utc(now)} UTC · ${isLondon(now)?'London hours':'Outside London hours'}</p>
-      <label>Market <select id="idea">${marketOptions(market)}</select></label>
+      <label>Market <select id="idea">${options()}</select></label>
       <div class="switch"><button data-side="1" aria-pressed="${side===1}">Long</button><button data-side="-1" aria-pressed="${side===-1}">Short</button></div>
       <label><input type="checkbox" id="plan" ${planned?'checked':''}> I have a written plan for this idea</label>
       ${note('No order is created. Your answers stay in this window.')}</article>
-      <article><h2>Decision review</h2>${r.notes.map(n=>'<p class="warn">'+n+'</p>').join('')||'<p>No flagged conditions. This is not a trade recommendation.</p>'}
+      <article><h2>Decision review</h2>
+      ${age>=1?insight('Journal may be stale','Last recorded exit was '+age+' day'+(age===1?'':'s')+' ago. Review any missing trades before using this summary.','caution'):''}${r.notes.map(n=>'<p class="warn">'+n+'</p>').join('')||'<p>No flagged conditions. This is not a trade recommendation.</p>'}
       <p>${r.cohort.n} earlier trades match market, direction and London session status.</p>
       ${r.cohort.n>=10?card('Matched vs all',signed(r.cohort.avg)+' / '+signed(r.past.avg),'Mean outcome'):'<small>Fewer than 10 matches. No estimate shown.</small>'}
       ${r.streak&&historyStats.enough?note('After two losses your historical mean was '+signed(historyStats.a.avg)+' versus '+signed(historyStats.b.avg)+' otherwise.'):''}</article></div>`;
@@ -373,31 +610,36 @@ export function mountTwin({styleURL,icon,fixture=null}) {
     const stamp=utc(b.at(-1).time+3600);
     const info=note(assets[market][0]+' · '+b.length+' closed hourly bars · '+utc(b[0].time)+' through '+stamp+' UTC. '+(Date.now()/1000-b.at(-1).time>10800?'Historical or delayed data.':''));
     if(tab===5) {
-      const ranked=evolution(b,cost);
+      const ranked=memo('models-'+market,()=>evolution(b,modelCost));
       if(!ranked.length)return info+note('Insufficient history to compare models.');
       const item=ranked[candidate]||ranked[0];
       const cut=utc(b[Math.floor(b.length*.7)].time);
+      const testNote=!item.test.n?'No later trades':item.test.n<20?'Limited later sample':item.train.avg>0&&item.test.avg<=0?'Training gain did not hold':item.test.avg>0&&item.stress.avg<=0?'Higher costs erased the test gain':item.test.avg>0?'Positive under both cost settings':'Negative or flat later result';
       const label=r=>r.family+' · '+r.look+' / '+r.hold;
       return info+`<div class="split"><article><h2>${label(item)}</h2><p>Parent rule · lookback / hold in hourly bars</p>
         <div class="metrics">${card('Training',signed(item.train.avg,'u'),item.train.n+' entries')}${card('Later test',signed(item.test.avg,'u'),item.test.n+' entries')}${card('Double costs',signed(item.stress.avg,'u'),'Later test')}</div>
+        ${insight(testNote,'Means are per trade in prior range units. '+ranked.length+' of 36 candidates met the training minimum.',item.test.avg<=0?'caution':'')}
         ${item.test.n?legend('Test','Double costs')+graph([{values:item.test.path},{values:item.stress.path}],'u'):note('No test trades.')}
         ${note('Later test from '+cut+' UTC · '+fmt(item.test.dd)+'u close-to-close drawdown.')}
         ${table(['Prior move','Test trades','Mean'],[['Over 2 ranges',item.trend.n,signed(item.trend.avg,'u')],['Within 2 ranges',item.quiet.n,signed(item.quiet.avg,'u')]])}
         ${item.test.n>=20?note('Mean by test half: '+signed(item.early.avg,'u')+' then '+signed(item.late.avg,'u')+'. '+(item.late.avg<item.early.avg?'Later performance weakened.':'No decline in this split.')):note('Too few later trades to assess deterioration.')}</article>
         <article class="shortlist"><h2>Training rank</h2>${ranked.map((r,i)=>`<button data-model="${i}" aria-pressed="${item===r}" class="choice"><span>${label(r)}<small>${r.train.n} training trades</small></span><b>${signed(r.train.avg,'u')}</b></button>`).join('')}</article></div>
-        ${note('36 candidates across four families. Minimum 15 training trades. Ranked by mean after costs on the first 70% only. The remaining 30% is reused when you explore candidates. One unit (u) is the mean prior candle range. Entry at next open, fixed holding period, no overlapping positions within a strategy. Windows crossing data gaps are skipped. This research is selection-biased and requires independent validation.')}`;
+        ${note('36 candidates across four families. Minimum 15 training trades. Ranked by mean after costs on the first 70% only. The remaining 30% is reused when you explore candidates. One unit (u) is the mean prior candle range. Entry at next open, fixed holding period, no overlapping positions within a strategy. One missing hour is allowed in the lookback. Entry and holding windows require uninterrupted prices. This research is selection-biased and requires independent validation.')}`;
     }
-    const matches=echoes(b,horizon);
+    const missingHours=gaps(b,b.length-24,b.length-1);
+    if(missingHours>1)return info+note('More than one hour is missing between the latest 24 bars. Select another market or wait for more closes.');
+    const matches=memo('matches-'+market+'-'+horizon,()=>echoes(b,horizon));
     if(matches.length<3)return info+note('Fewer than three non-overlapping examples. Try another market.');
     const outcomes=matches.map(x=>x.outcome);
     const central=quant(outcomes,.5);
     const head=`<div class="metrics">${card('Matches',matches.length,'Non-overlapping')}${card('Median move',signed(central,'%'),horizon+' hours later',tone(central))}${card('Positive',outcomes.filter(x=>x>0).length+' / '+matches.length,'Historical count')}</div>`;
-    const methods=note('Nearest available patterns by 6- and 23-bar movement, location in the range, volatility and UTC hour. Each match uses 24 observed bars and a continuous forward window. All matches finish before the present pattern begins. A nearest match can still be distant. Historical frequencies are not forecast probabilities.');
+    const methods=note((missingHours?'Each 24-bar pattern spans one missing hour. ':'All patterns have continuous hourly coverage. ')+'Nearest available patterns by 6- and 23-bar movement, location in the range, volatility and UTC hour. Each match uses 24 observed bars and a continuous forward window. All matches finish before the present pattern begins. A nearest match can still be distant. Historical frequencies are not forecast probabilities.');
     if(tab===2) {
       const ref=selected===null?matches[0]:matches.find(x=>x.i===selected)||matches[0];
       const trace=i=>b.slice(i-23,i+1).map(x=>change(b[i-23].close,x.close));
       return info+`<div class="split"><article><h2>Pattern overlay</h2>${head}${legend('Latest 24 bars','Historical match')}${graph([{values:trace(b.length-1)},{values:trace(ref.i)}],'%')}
-        <p>${utc(ref.time)} UTC · ${signed(ref.outcome,'%')} after ${horizon} hours.</p>
+        ${insight(utc(ref.time)+' UTC · '+signed(ref.outcome,'%')+' after '+horizon+' hours','Before the comparison point, the latest 24 bars moved '+signed(trace(b.length-1).at(-1),'%')+' versus '+signed(trace(ref.i).at(-1),'%')+' in the selected pattern.')}
+        ${note('The lines start at zero. A smaller distance indicates a closer pattern, not a higher chance of repeating.') }
         <button class="primary" data-tab="3">Explore paths →</button></article>
         <article class="shortlist"><h2>Closest matches</h2>${matches.map(x=>`<button class="choice" data-match="${x.i}" aria-pressed="${x===ref}"><span>${pretty(x.time)}<small>Distance ${fmt(x.distance)}</small></span><b class="${tone(x.outcome)}">${signed(x.outcome,'%')}</b></button>`).join('')}</article></div>`+methods;
     }
@@ -411,6 +653,7 @@ export function mountTwin({styleURL,icon,fixture=null}) {
     return info+`<div class="split"><article><h2>Historical paths</h2>${head}
       ${graph([0,1,2,3,4].map(i=>({values:bands.map(x=>x[i])})),'%',true)}
       <div class="ends"><span>Now</span><span>+${horizon} hours</span></div>
+      ${insight('Middle 80% at '+horizon+' hours',signed(bands.at(-1)[0],'%')+' to '+signed(bands.at(-1)[4],'%')+' · '+coverage)}
       ${note('Median line with the middle 50% and 80% of observed paths at each hour. No extrapolation.')}</article>
       <article><h2>Scenario frequencies</h2>${groups.map(([name,test])=>{
         const n=outcomes.filter(test).length;
@@ -421,15 +664,400 @@ export function mountTwin({styleURL,icon,fixture=null}) {
       ${note('Each check reconstructs the range using only information available at that time. At least eight matches required per check. Small samples can give unstable coverage.')}
       ${table(['Test start','10th percentile','90th percentile','Observed'],checks.map(x=>[utc(x.time),signed(x.lo,'%'),signed(x.hi,'%'),signed(x.realised,'%')]))}</details>`+methods;
   }
+  let blindTime=null,tool=0, target=2, stopSize=1, basket={}, events=[], cross={}, pick=0, answer='', reason='', setup='', result=null;
+  let memory={logs:[],trials:[],drills:[]},key='',saved=false,storeError=false,overlay=false;
+  const personalTools=[1,2,3,5,8,11,12,14];
+  const needBars=()=>!personalTools.includes(tool)||tool===11;
+  const chartSignal=(kind,data)=>chart?.dispatchEvent(new CustomEvent('twin-view',{detail:{kind,data,market}}));
+  const menu=document.createElement('div');
+  menu.className='research';
+  menu.innerHTML='<label>Intelligence<select id="research" aria-label="Intelligence tools"><option value="">Explore 15 tools</option>'+
+    groups.map(([label,...ids])=>'<optgroup label="'+label+'">'+ids.map(id=>'<option value="'+id+'">'+researchNames[id]+'</option>').join('')+'</optgroup>').join('')+'</select></label>';
+  $('nav').after(menu);
+  const action=(k,label)=>'<button data-lab="'+k+'">'+label+'</button>';
+  const select=(id,options,current)=>'<select id="'+id+'" aria-label="'+id+'">'+options.map(([v,label])=>'<option value="'+escapeText(v)+'" '+(String(v)===String(current)?'selected':'')+'>'+escapeText(label)+'</option>').join('')+'</select>';
+  const panel=(name,body)=>'<article><h2>'+name+'</h2>'+body+'</article>';
+  const metrics=(...cards)=>'<div class="metrics">'+cards.join('')+'</div>';
+  const memoryInfo=()=>note(storeError?'Local storage unavailable. Session only.':saved?'Saved in this browser for this account. Clear on shared devices.':'Session only. Enable local history to track results across visits.')+
+    (saved?action('clear','Erase local history'):key?action('save','Enable local history'):'');
+  function persist(){
+    if(!saved||!key)return;
+    try{localStorage.setItem(key,JSON.stringify(memory));}
+    catch{saved=false;storeError=true;}
+  }
+  if(chart)Promise.resolve(window.CP_EARLY?.me).then(data=>{
+    if(!data?.account?.u)return;
+    key='twin.paper.v1:'+data.account.u;
+    try{
+      const m=JSON.parse(localStorage.getItem(key));
+      if(m&&['logs','trials','drills'].every(k=>Array.isArray(m[k])&&m[k].length<=150&&m[k].every(x=>x&&typeof x==='object'))&&m.trials.every(h=>Number.isInteger(h.id)&&rules[h.id]&&finite(h.cost)&&finite(h.start))&&m.drills.every(x=>finite(x.value))){
+        memory=m;saved=true;
+      }
+    }catch{storeError=true;}
+  });
+  function freeze(){
+    const now=Math.floor(Date.now()/1000);
+    if(!journal||memory.trials.some(x=>x.start>=now-604800))return;
+    const h=hypothesis(trades,cost,now);
+    if(h){memory.trials=[h,...memory.trials].slice(0,52);persist();}
+  }
+  const loadContext=()=>run(async id=>{
+    const loaded={},queue=Object.keys(assets);
+    let calendar=[];
+    async function more(){
+      while(queue.length&&id===epoch){
+        const k=queue.shift();
+        try{
+          const b=candles(demo?fixture.hourly[k]:(await get('/md/bars?sym='+k+'&tf=1h&n=1800')).bars,3600);
+          if(b.length>=80)loaded[k]=b;
+        }catch{}
+      }
+    }
+    await Promise.all([more(),more(),(async()=>{
+      try{const cal=demo?[]:(await get('/cdata/macro/cache.json')).cal;
+        calendar=cal.filter(x=>finite(x?.at)&&/^high$/i.test(x.impact)).map(x=>x.at).sort((a,b)=>a-b);
+      }catch{}
+    })()]);
+    if(id!==epoch)return;
+    cross=loaded;events=calendar;cache.clear();validations.clear();result=null;
+    for(const [k,b] of Object.entries(loaded))hourly.set(k,b);
+    if(!loaded[market]&&needBars())problem='The selected market could not refresh. Any previous snapshot is labelled below.';
+  });
+  function openResearch(){
+    if(fetching)cancelRead();
+    tab=6;pick=0;blindTime=null;answer='';reason='';result=null;overlay=false;problem='';host.scrollTop=0;
+    if(tool===14&&saved)freeze();
+    if(needBars()&&market&&!hourly.has(market))return loadMarket();
+    draw();
+  }
+  const nearContext=()=>note(Object.keys(cross).length+' of 8 markets · '+(events.length?events.length+' high-impact releases, '+utc(events[0])+' to '+utc(events.at(-1))+' UTC. Calendar coverage may be partial.':'No release calendar loaded. Event effects unknown.')+' FX moves are macro proxies, not economic releases.');
+  const riskOptions=()=>select('direction',[[1,'Long'],[-1,'Short']],side)+select('target',Array.from({length:8},(_,i)=>[i+1,(i+1)+'R target']),target)+select('stopSize',[.75,1,1.5,2].map(x=>[x,x+'× range stop']),stopSize);
+  function researchView(){
+    const b=hourly.get(market),personal=personalTools.includes(tool);
+    $('h1').textContent=researchNames[tool];
+    $('.intro p').textContent=['Compare target and stop touches across similar sessions.','Replay alternative rules on the same decisions.','Compare recent results with your earlier baseline.','Review the evidence behind one trade.','Find prior sessions with similar structure and context.','Explore your historical results by entry time.','Stress a hypothetical basket against shared price history.','Compare taking, delaying and skipping an idea.','Review observable habits and their costs.','Select one training winner and challenge it on later bars.','Check evidence for a paper idea.','Make a decision before revealing the next bars.','Measure how much of your result came from a few trades.','Look for markets moving against each other.','Freeze one rule and measure only later journal decisions.'][tool];
+    tools.innerHTML=(needBars()?'<select id="market" aria-label="Market">'+options()+'</select>'+action('refresh','Refresh'):'')+
+      ([0,7,10,11].includes(tool)?riskOptions():tool===3?select('target',Array.from({length:8},(_,i)=>[i+1,(i+1)+'R target']),target):'')+
+      (personal||tool===10?action('journal',journal?'Refresh journal':'Read journal'):'')+
+      (![4,6,13].includes(tool)?select('cost',[0,.025,.05,.1,.2].map(x=>[x,x+'R cost']),cost):'')+
+      ([0,3,4,6,7,9,10,13].includes(tool)?action('context','Load markets + events'):'');
+    if(fetching){
+      for(const el of tools.children)el.disabled=true;
+      output.innerHTML='<article><span id="read-status">Reading available history…</span> '+action('cancel','Cancel')+'</article>';return;
+    }
+    let html=problem?note(problem):'';
+    if(needBars()&&!market){output.innerHTML=html+note('Unsupported chart. Select a market above.');return;}
+    if(needBars()&&!b){output.innerHTML=html+note('Refresh to read closed hourly bars.');return;}
+    if(b&&needBars())html+=note(assets[market][0]+' · '+b.length+' closed hourly bars through '+utc(b.at(-1).time+3600)+' UTC'+(Date.now()/1000-b.at(-1).time>10800?' · Historical or delayed':'')+'.');
+    if(personal||tool===10)html+=note(journal?trades.length+' eligible of '+total+' recorded · Equal risk per trade · '+cost+'R assumed round-trip cost.':'Journal access is optional and read-only.');
+    if(personal&&!trades.length&&tool!==11){output.innerHTML=html+note('Read a journal with completed trades, timestamps, entry, stop and exit to begin.');return;}
+    if([0,3,4,6,7,9,10,13].includes(tool))html+=nearContext();
+    output.innerHTML=html+(tool===11?academy(b):personal?journalView():marketResearch(b));
+  }
+  function researchAction(a){
+    if(a==='cancel'){cancelRead();draw();return;}
+    if(fetching)return;
+    if(a==='context')return loadContext();
+    if(a==='journal')return readJournal();
+    if(a==='history')return readHistory();
+    if(a==='refresh'){result=null;cross={};events=[];answer='';return loadMarket();}
+    if(a==='save'){saved=true;storeError=false;persist();if(tool===14)freeze();}
+    if(a==='clear'){
+      if(!confirm('Delete Twin research history from this browser?'))return;
+      try{localStorage.removeItem(key);}catch{storeError=true;}
+      saved=false;memory={trials:[],logs:[],drills:[]};
+    }
+    if(a==='freeze')freeze();
+    if(a==='overlay')overlay=!overlay;
+    if(a==='scan'){
+      const id=epoch;
+      fetching=true;draw();$('#read-status').textContent='Testing training rules…';
+      setTimeout(()=>{
+        if(id!==epoch)return;
+        try{result=tournament(hourly.get(market),cost,events)||false;}
+        finally{fetching=false;draw();}
+      },60);
+      return;
+    }
+    if(a==='log'||a==='skip'){
+      const b=hourly.get(market),at=b.at(-1).time+3600;
+      if(!memory.logs.some(l=>l.market===market&&l.at===at)&&Date.now()/1000-at<3600){
+        const paths=echoes(b,7).map(m=>paperPath(b,m.i+1,6,side,contextAt(b,m.i).range*stopSize,target)).filter(Boolean);
+        if(paths.length)memory.logs=[{market,at,side,target,stopSize,cost,unit:contextAt(b,b.length-1).range*stopSize,skip:a==='skip',chance:paths.filter(x=>x.reason==='Target').length/paths.length},...memory.logs].slice(0,150);
+        else problem='No comparable delayed windows. Decision not logged.';
+        persist();
+      }
+    }
+    if(a==='next'){pick=0;answer='';reason='';}
+    if(['enter','wait','pass'].includes(a)&&!answer){
+      reason=$('#why').value.trim().slice(0,140);
+      if(!reason){$('#why').focus();$('#why').placeholder='Add your reasoning first';return;}
+      answer=a;
+    }
+    draw();
+  }
+
+  function journalView(){
+    const base=expectancy(trades,cost);
+    const overview=metrics(card('Trades',base.n),card('Net',signed(base.total)),card('Closed DD',fmt(base.dd)+'R'));
+    const summary=rows=>table(['Group','Trades','Mean R','Net R'],rows.map(([name,set])=>{
+      const r=expectancy(set,cost);
+      return [name,r.n,signed(r.avg),r.n?signed(r.total):'—'];
+    }));
+    if(tool===1){
+      const scenarios=parallel(trades,history,cost);
+      const best=trades.filter(t=>t.aPlus);
+      if(best.length)scenarios.push({name:'A+ tagged only',recorded:base,alt:stats(trades.map(t=>t.aPlus?t.r-cost:0))});
+      return overview+panel('Alternative accounts',action('history','Load minute replays')+table(['Rule','Matched','Original','Paper','Paper DD'],scenarios.map(s=>[s.name,s.recorded.n,s.recorded.n?signed(s.recorded.total):'—',s.alt.n?signed(s.alt.total):'—',s.alt.n?fmt(s.alt.dd)+'R':'—']))+
+        note('First four rules need minute history, up to 12 recent eligible entries. Missing paths excluded. Plan and revenge labels may reflect hindsight. A+ needs an explicit tag. Closed drawdown uses journal order.'));
+    }
+    if(tool===2){
+      const choices=[...new Set(trades.map(t=>t.setup).filter(Boolean))];
+      if(!choices.includes(setup))setup='';
+      const subset=trades.filter(t=>!setup||t.setup===setup),xs=subset.map(t=>t.r-cost),r=decay(xs);
+      const menu=select('setup',[['','All strategies'],...choices.map(v=>[v,v])],setup);
+      if(!r)return menu+note(subset.length+' trades available. At least 40 needed for two windows.');
+      const rolling=xs.slice(19).map((_,i)=>mean(xs.slice(i,i+20)));
+      const prior=subset.slice(-80,-20),recent=subset.slice(-20);
+      const adverse=set=>mean(set.map(t=>{
+        const m=history.get(t)?.filter(x=>x.time>=t.at&&x.time+60<=t.end);
+        return m?.length?Math.max(0,...m.map(x=>t.side*(t.entry-(t.side>0?x.low:x.high))/t.risk)):null;
+      }).filter(finite));
+      return menu+panel('20-trade rolling expectancy',graph([{values:rolling}])+insight(r.flag?'Deterioration warning':r.delta>0?'Recent improvement':'No clear deterioration',signed(r.delta)+' per trade · approximate two standard errors ±'+fmt(2*r.error)+'R.')+
+        table(['Window','Mean','Win','London','Adverse¹'],[[prior,r.base],[recent,r.recent]].map(([set,s])=>[s.n,signed(s.avg),fmt(s.win,0)+'%',fmt(100*set.filter(t=>isLondon(t.at)).length/s.n,0)+'%',fmt(adverse(set))]))+
+        note('Independent-trade approximation. Repeated checks, changing conditions and correlated trades can mislead. ¹ Mean adverse R over available minutes for up to six aligned trades per window.')+action('history','Inspect recent minutes'));
+    }
+    if(tool===3){
+      const rows=trades.slice().reverse(),t=rows[pick]||rows[0],bars=history.get(t)||[];
+      const attempts=[0,15].map(delay=>replay(t,bars,{target,delay,cost}));
+      const variants=[.75,1,1.5].map(factor=>{
+        const test={...t,stop:t.entry-t.side*factor*t.risk,risk:t.risk*factor};
+        const run=replay(test,bars,{target,cost});
+        return [factor+'× initial stop',run?run.reason:'—',run?signed(run.value):'—'];
+      });
+      const held=bars.filter(x=>x.time>=t.at&&x.time+60<=t.end);
+      const prior=cross[t.key]?.filter(x=>x.time+3600<=t.at).slice(-24)||[];
+      const regime=prior.length===24&&t.at-prior.at(-1).time<=7200?contextAt(prior,23):null;
+      const pre=bars.find(x=>x.time===t.at),last=held.at(-1);
+      return select('trade',rows.map((v,i)=>[i,utc(v.at)+' · '+assets[v.key][0]+' · '+signed(v.r-cost)]),pick)+
+        panel('Decision evidence',table(['Check','Observation'],[
+          ['Plan',t.plan||'Unrecorded'],['Outcome',signed(t.r-cost)],['Direction',pre&&last?(t.side*(last.close-pre.open)>0?'Favourable during sample':'Adverse or flat'):'No minute sample'],
+          ['Market at entry',regime?(regime.trend===t.side?'6h trend aligned':'Countertrend or flat'):'Unknown'],
+          ['Stop distance',fmt(t.risk,5)],['Overlapping trades',trades.filter(x=>x.at<t.at&&x.end>t.at).length],
+          ['Event within 1h',!events.length||t.at<events[0]||t.at>events.at(-1)?'Unknown':eventNear(events,t.at)?'Yes':'None listed'],
+          ['Original stop · '+target+'R',attempts[0]?signed(attempts[0].value):'Unavailable'],['15m delay',attempts[1]?signed(attempts[1].value):'Unavailable']
+        ])+table(['Equal risk test','Exit','Net'],variants)+action('history','Read recent minutes')+note('Up to 12 minute-aligned entries including the selected trade where available. Delayed results in original risk units. A loss alone cannot establish a mistake or prove a news effect.'));
+    }
+    if(tool===5){
+      const map=Array.from({length:24},(_,h)=>expectancy(trades.filter(t=>t.key===market&&hour(t.at)===h),cost));
+      const shades=map.map(r=>r.n<5?'#97a1af':r.n<15||Math.abs(r.avg)<.1?'#e9be78':r.avg>0?'#61d6b3':'#fa847b');
+      if(chart&&follow&&market)chartSignal('map',shades);
+      return '<select aria-label="Market" id="market">'+options()+'</select>'+panel('Entry hour · UTC','<div class="heat">'+map.map((r,h)=>'<div style="border-color:'+shades[h]+'">'+h+'h · '+r.n+'<br>'+signed(r.avg)+'</div>').join('')+'</div>'+
+        note('Grey under 5 trades. Amber under 15 or within ±0.10R. Green positive, red negative. Historical mean after cost. Chart shading follows the active market on intraday charts.'));
+    }
+    if(tool===8){
+      const ctx=context(trades,cost),rows=[['Tagged revenge',t=>t.revenge],['Plan broken',t=>t.plan==='no'],['After two losses',t=>ctx.get(t).losses>=2],['6th+ trade today',t=>ctx.get(t).count>=6],['Moved stop tag',t=>t.moved],['Early exit tag',t=>t.early]];
+      const past=new Map();let i=0,prev=null;
+      for(const t of [...trades].sort((a,b)=>a.at-b.at)){
+        while(i<trades.length&&trades[i].end<t.at)prev=trades[i++];
+        if(prev)past.set(t,prev);
+      }
+      const sized=(t,p)=>p?.key===t.key&&p.lots&&t.lots&&t.risk*t.lots>p.risk*p.lots;
+      rows.push(['Re-entry < 5m',t=>past.has(t)&&t.at-past.get(t).end<300],['Size up after loss',t=>sized(t,past.get(t))&&past.get(t).r<cost],['Size up after win',t=>sized(t,past.get(t))&&past.get(t).r>cost]);
+      const wins=new Map(),sessions=new Map();
+      let streak=0,j=0,opened=0,lastOpen=0;
+      for(const t of [...trades].sort((a,b)=>a.at-b.at)){
+        while(j<trades.length&&trades[j].end<t.at)streak=trades[j++].r>cost?streak+1:0;
+        if(!opened||t.at-lastOpen>7200)opened=t.at;
+        lastOpen=t.at;wins.set(t,streak);sessions.set(t,t.at-opened);
+      }
+      rows.push(['Size up after 3 wins',t=>wins.get(t)>=3&&sized(t,past.get(t))],['4h+ active session',t=>sessions.get(t)>=14400]);
+      return overview+summary(rows.map(([n,f])=>[n,trades.filter(f)]))+note('Overlapping groups. Sessions restart after a two-hour gap between entries. Size proxy uses lots × stop distance on the same instrument. Unrecorded behaviour cannot be inferred. No psychological diagnosis.');
+    }
+    if(tool===12){
+      const sorted=trades.map(t=>t.r-cost).filter(x=>x>0).sort((a,b)=>b-a);
+      return overview+panel('Remove the largest winners',table(['Removed','Remaining net','Change'],[1,3,5,10].filter(n=>n<=sorted.length).map(n=>{
+        const v=sum(sorted.slice(0,n));return [n,signed(base.total-v),signed(-v)];
+      })))+summary(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((n,i)=>[n,trades.filter(t=>new Date(t.at*1000).getUTCDay()===i)]));
+    }
+    const idea=hypothesis(trades,cost,Date.now()/1000);
+    return panel('One frozen experiment per week',note('Compare four UTC exclusion windows. Require 5 trades inside and 10 outside. A saved study checks for a new candidate on journal refresh, at most once per 7 days. No background service.')+
+      (idea?insight(rules[idea.id].name,'Discovery only · '+signed(idea.gain)+' across '+idea.n+' exclusions.'):note('No eligible negative window.'))+
+      (idea&&!memory.trials.some(x=>x.start>Date.now()/1000-604800)?action('freeze','Freeze for next 60 trades'):'')+memoryInfo())+
+      memory.trials.filter(h=>h&&Number.isInteger(h.id)&&rules[h.id]&&finite(h.cost)&&finite(h.start)&&h.start>0&&h.start<Date.now()/1000+1).map(h=>{
+        const v=evaluateRule(trades,h);
+        return panel(rules[h.id].name+' · '+v.result,note('Frozen '+utc(h.start)+' UTC · '+fmt(h.cost)+'R cost · '+v.base.n+'/60 future closes · '+v.n+' excluded')+metrics(card('Actual',signed(v.base.total)),card('Rule',signed(v.test.total)),card('Difference',signed(v.delta)))+graph([v.base,v.test].map(s=>({values:s.path}))));
+      }).join('')+note('At 60 trades, at least 10 exclusions and a difference beyond two approximate standard errors are required. Overlapping studies and edited journals can bias results.');
+  }
+  function academy(b){
+    const losses=trades.filter(t=>t.key===market&&t.r<cost);
+    const options=[];
+    for(let i=24;i+6<b.length;i+=7)if(continuous(b,i,i+6)&&gaps(b,i-23,i)<=1&&contextAt(b,i).range>0)options.push(i);
+    if(!options.length)return note('No complete exercise windows.');
+    const priority=options.filter(i=>losses.some(t=>block(t.at)===block(b[i].time+3600)));
+    const attempted=new Set(memory.drills.map(x=>x.ref));
+    const cases=[...new Set([...priority,...options])].sort((a,c)=>Number(attempted.has(market+'-'+b[a].time))-Number(attempted.has(market+'-'+b[c].time)));
+    const i=(answer&&blindTime?cases.find(x=>b[x].time===blindTime):null)??cases[pick%cases.length],window=b.slice(i-23,i+1),unit=rangeMean(window)*stopSize;
+    const drills=memory.drills.filter(x=>x&&finite(x.value)),level=Math.min(3,1+Math.floor(drills.length/5));
+    blindTime=b[i].time;
+    const shown=window.slice(-[0,24,16,10][level]);
+    let html=panel('Blind case '+(options.indexOf(i)+1)+' · Level '+level,note((priority.includes(i)?'Matches a prior losing time block. ':'Historical exercise. ')+'Next 6 hours hidden · '+(side===1?'Long':'Short')+' · '+target+'R target.')+
+      graph([{values:shown.map(x=>change(shown[0].close,x.close))}],'%'));
+    if(!answer)return html+'<input id="why" maxlength="140" placeholder="What do you see?" aria-label="Reason for decision">'+action('enter','Enter')+action('wait','Wait 1h')+action('pass','Skip')+memoryInfo();
+    const values=[0,3].map(m=>net(paperPath(b,i,6,side,unit,target,m),cost)).concat(0);
+    const value=values[['enter','wait','pass'].indexOf(answer)];
+    const ref=market+'-'+b[i].time;
+    if(!drills.some(x=>x.ref===ref)){memory.drills=[{ref,value,answer,reason},...drills].slice(0,100);persist();}
+    return html+panel('Outcome · '+utc(b[i].time+3600),note(escapeText(answer)+' · '+escapeText(reason))+graph([{values:b.slice(i,i+7).map(x=>change(b[i].close,x.close))}],'%')+
+      metrics(...values.map((v,j)=>card(['Enter','Wait','Skip'][j],signed(v))))+action('next','Next exercise')+
+      note('First attempt per case · '+memory.drills.length+' completed · latest 5 mean '+signed(mean(memory.drills.slice(0,5).map(x=>x.value)))+' · previous 5 '+signed(mean(memory.drills.slice(5,10).map(x=>x.value))))+memoryInfo());
+  }
+
+  function pathsFor(b,ms,mode=0){
+    return ms.map(m=>paperPath(b,m.i,6,side,contextAt(b,m.i).range*stopSize,target,mode)).filter(Boolean);
+  }
+  function ledger(b){
+    const entries=memory.logs.filter(l=>l&&l.market===market&&finite(l.at)&&finite(l.stopSize)&&finite(l.cost)&&finite(l.target)&&finite(l.chance));
+    const scored=[];
+    for(const l of entries){
+      const record=settleDecision(b,l);
+      if(record)scored.push(record);
+    }
+    const last=b.at(-1).time+3600,ready=Date.now()/1000-last<3600;
+    const skips=scored.filter(x=>x.skip);
+    return panel('Forward record',note('Freeze one scenario per hour per market. Skip the open hour, then score six full hours. Forward forecasts also skip the first hour of each match. Refresh this market later to settle. Missing history stays unscored.')+
+      (entries.some(x=>x.at===last)?note('Already logged this hour.'):ready?action('log','Log paper entry')+action('skip','Log skip'):note('A fresh closed bar is required to log a scenario.'))+
+      metrics(card('Scored',scored.length+'/'+entries.length),card('Brier error',fmt(mean(scored.map(x=>(x.prob-Number(x.hit))**2))),'Lower is better'),card('Skip impact',skips.length?signed(-sum(skips.map(x=>x.v))):'—',skips.length+' skips'))+memoryInfo());
+  }
+  function multiView(){
+    const keys=Object.keys(cross);
+    if(keys.length<2)return note('Load markets + events to compare closed hours across instruments.');
+    if(tool===6){
+      const legs=keys.filter(k=>basket[k]);
+      const inputs='<div class="legs">'+keys.map(k=>'<label>'+assets[k][0]+select('leg-'+k,[-2,-1,-.5,0,.5,1,2].map(v=>[v,v===0?'Flat':(v<0?'Short ':'Long ')+Math.abs(v)+'×']),basket[k]||0)+'</label>').join('')+'</div>';
+      const series=aligned(legs.map(k=>cross[k]));
+      if(!legs.length||series.length<24)return inputs+note('Choose signed exposure as multiples of hypothetical equity. At least 24 shared hourly returns required.');
+      const weighted=series.map(s=>sum(s.values.map((v,i)=>v*basket[legs[i]])));
+      const pairs=[];
+      legs.forEach((k,i)=>legs.slice(i+1).forEach((l,j)=>pairs.push([assets[k][0],assets[l][0],fmt(correlation(series.map(s=>s.values[i]*basket[k]),series.map(s=>s.values[i+j+1]*basket[l])))])));
+      const usd=sum(legs.map(k=>basket[k]*(k==='usdjpy'?1:['nas100','spx500'].includes(k)?0:-1)));
+      const upcoming=events.filter(t=>t>Date.now()/1000&&t<=Date.now()/1000+86400);
+      const eventRows=weighted.filter((_,i)=>eventNear(events,series[i].t));
+      return inputs+panel('Shared exposure',metrics(card('Gross',fmt(sum(legs.map(k=>Math.abs(basket[k]))))+'×'),card('USD proxy',fmt(usd)+'×'),card('Hourly σ',fmt(volatility(weighted))+'%'))+
+        note(series.length+' common hours through '+utc(series.at(-1).t+3600)+' UTC · USD proxy excludes indices. Constant notional scenario only.')+
+        note('Next 24h · '+(upcoming.length?upcoming.slice(0,4).map(utc).join(', ')+' UTC · high-impact releases across currencies':'No upcoming releases in available data.'))+table(['Stress','Equity change'],[['Worst shared hour',signed(Math.min(...weighted),'%')],['Worst near event',eventRows.length?signed(Math.min(...eventRows),'%'):'Unknown'],['All legs adverse 1%',signed(-sum(legs.map(k=>Math.abs(basket[k]))),'%')]])+
+        table(['Leg','Leg','Signed correlation'],pairs));
+    }
+    const ref=cross[market];
+    if(!ref)return note('Load this market first.');
+    const rows=[];
+    for(const k of keys.filter(k=>k!==market)){
+      const s=aligned([ref,cross[k]]);
+      if(s.length<65||s.at(-1).t!==ref.at(-1).time)continue;
+      const corr=correlation(s.slice(-61,-1).map(x=>x.values[0]),s.slice(-61,-1).map(x=>x.values[1]));
+      if(!finite(corr))continue;
+      const conflict=(v,r)=>Math.abs(r)>=.25&&v[0]*v[1]*r<0;
+      const prior=[];
+      for(let i=60;i+6<s.length-1;i++){
+        const w=s.slice(i-60,i),r=correlation(w.map(x=>x.values[0]),w.map(x=>x.values[1]));
+        if(conflict(s[i].values,r)&&s[i+6].t-s[i].t===21600){
+          prior.push(100*(s.slice(i+1,i+7).reduce((p,x)=>p*(1+x.values[0]/100),1)-1));i+=6;
+        }
+      }
+      rows.push([assets[k][0],fmt(corr),signed(s.at(-1).values[1],'%'),conflict(s.at(-1).values,corr)?'Diverged':Math.abs(corr)<.25?'Weak link':'Aligned',prior.length?signed(mean(prior),'%')+' · '+prior.length:'—']);
+    }
+    return panel('Cross-market check',note('Compare the latest shared hour with each preceding 60-return correlation. A divergence reverses the usual sign when |r| ≥ 0.25. Last column shows mean subsequent 6h return of '+assets[market][0]+' after past divergences and sample count.')+
+      table(['Peer','r','Peer move','Signal','Next 6h'],rows)+note('Missing or asynchronous peers excluded. Correlation is descriptive and may change.'));
+  }
+  function marketResearch(b){
+    if(tool===6||tool===13)return multiView();
+    if(tool===9){
+      const intro=action('scan','Run strategy tournament')+note('70% discovery, 30% later check. EMA direction pairs including 90/200, breakouts, sweeps, completed 4h trend and 24-bar VWAP where volume exists. Sessions, event avoidance where covered, four stops, 1–8R targets and optional breakeven. One position at a time. Up to 12h. Stress = 2× cost + 0.02R.');
+      if(!result)return intro+(result===false?note('No qualifying candidates. Need 400 bars and 15 training trades per candidate.'):'');
+      const {winner:v,check:r}=result;
+      return intro+panel(result.name+' · '+result.filter,note(v.stop+'× range stop · '+v.target+'R · '+(v.be?'Breakeven after 1R':'Fixed stop')+' · '+result.count+' eligible of '+result.attempts+' configurations · '+(result.volume?'Volume present':'VWAP unavailable'))+
+        table(['Period','Trades','Net','DD'],[['Training',v.n,signed(v.train),'—'],['Later',r.base.n,signed(r.base.total),fmt(r.base.dd)],['Later stress',r.stress.n,signed(r.stress.total),fmt(r.stress.dd)]])+
+        graph([r.base,r.stress].map(s=>({values:s.path})))+
+        insight(r.base.n<20?'Insufficient later trades':r.stress.avg<=0?'Failed stress check':'Positive under stress','No automated orders. Confirm on fresh observations before using any rule.')+note('Later data from '+utc(b[result.cut].time)+' UTC. Ranked on stressed training net minus closed drawdown. Repeated scans reuse the holdout. No automatic promotion. Small late samples are inconclusive.'));
+    }
+    const ctx=contextAt(b,b.length-1),at=b.at(-1).time+3600;
+    if(!(ctx.range>0)||gaps(b,b.length-24,b.length-1)>1)return note('Need 24 recent bars with no more than one missing hour.');
+    const matches=memo('oracle-'+market,()=>echoes(b,6).filter(m=>contextAt(b,m.i).range>0));
+    if(!matches.length)return note('No comparable windows with complete outcomes.');
+    const paths=pathsFor(b,matches),hits=paths.filter(p=>p.reason==='Target'),loss=paths.filter(p=>p.reason==='Stop');
+    const assumptions=note('Entry at the next hourly open. Risk = '+stopSize+'× mean 24-bar range. Stop wins ambiguous candles. Costs in R. Similar windows can be sparse and do not guarantee outcomes.');
+    if(tool===0){
+      const series=fan(matches),levels=[4,2,0].map(k=>({values:series.map(row=>row[k])}));
+      const anchor=b.at(-1).close;
+      const n=paths.length,rate=hits.length/n,z=1.96,den=1+z*z/n;
+      const mid=(rate+z*z/(2*n))/den,width=z*Math.sqrt(rate*(1-rate)/n+z*z/(4*n*n))/den;
+      if(overlay&&follow)chartSignal('oracle',{at,anchor,levels});
+      return panel('Six-hour outcomes',metrics(card('Target first',fmt(100*hits.length/paths.length,0)+'%',hits.length+' of '+paths.length),card('Stop first',loss.length),card('Timed out',paths.length-hits.length-loss.length))+
+        graph(levels,'%')+note('90th · median · 10th percentile, 6h. Approximate 95% target interval '+fmt((mid-width)*100,0)+'–'+fmt((mid+width)*100,0)+'%. Selected matches may be dependent.')+
+        (chart&&follow?action('overlay',overlay?'Hide chart paths':'Show paths on chart'):'')+
+        note('Average time to target '+fmt(mean(hits.map(x=>x.hours)),1)+'h · stop '+fmt(mean(loss.map(x=>x.hours)),1)+'h. Directional scenario ends on stop, target or timeout. Recheck after each hourly close.')+
+        note('Reference prices at last close · stop '+fmt(anchor-side*ctx.range*stopSize,5)+' · target '+fmt(anchor+side*ctx.range*stopSize*target,5)+'.')+assumptions)+ledger(b);
+    }
+    if(tool===4){
+      const peer=market==='eurusd'?'usdjpy':'eurusd';
+      const together=cross[peer]?aligned([b,cross[peer]]):[];
+      const byTime=new Map(together.map((x,i)=>[x.t,i]));
+      function features(i){
+        const c=contextAt(b,i),j=byTime.get(b[i].time),s=j>=24?together.slice(j-23,j+1):[];
+        const time=b[i].time+3600;
+        return [c.sweep,c.breakout,c.trend,s.length?correlation(s.map(x=>x.values[0]),s.map(x=>x.values[1])):null,s.length?dir(sum(s.map(x=>x.values[1]))):null,time>=events[0]&&time<=events.at(-1)?Number(eventNear(events,time)):null];
+      }
+      const ref=features(b.length-1);
+      const ranked=matches.map(m=>({...m,score:m.distance+sum(features(m.i).map((v,j)=>finite(v)&&finite(ref[j])?Math.abs(v-ref[j])*.4:0))})).sort((a,b)=>a.score-b.score);
+      const best=ranked[0];
+      const shape=i=>b.slice(i-23,i+1).map(x=>change(b[i-23].close,x.close));
+      return panel('Closest shape · '+utc(best.time),graph([{values:shape(b.length-1)},{values:shape(best.i)}],'%')+legend('Current','Closest prior')+
+        note('Ranks Echo matches by sweep, breakout, momentum, volatility, time, '+assets[peer][0]+' trend and correlation, and event proximity when covered. Missing factors omitted. Lower distance is closer.')+
+        table(['Prior close','Distance','Next 6h'],ranked.slice(0,8).map(m=>[utc(m.time),fmt(m.score),signed(m.outcome,'%')])));
+    }
+    if(tool===7){
+      const rows=['Enter','Confirm +0.25R','Retrace −0.25R','Wait one hour'].map((name,j)=>{
+        const ps=pathsFor(b,matches,j),s=stats(ps.map(x=>net(x,cost)));
+        return [name,ps.filter(p=>p.reason!=='Skipped').length,signed(s.avg),signed(Math.min(...ps.map(p=>net(p,cost))))];
+      });
+      const news=matches.filter(m=>m.time>=events[0]&&m.time+3600<=events.at(-1)&&events.some(t=>t>=m.time&&t<m.time+3600));
+      const newsRows=news.length?table(['Release in next hour','Decisions','Mean R'],[0,4].map(mode=>{
+        const ps=pathsFor(b,news,mode);
+        return [mode?'After release · wait 2h':'Enter before release',ps.length,signed(mean(ps.map(p=>net(p,cost))))];
+      })):note('No matched windows with a known high-impact release in the next hour. Post-news comparison unavailable.');
+      return newsRows+panel('Same '+paths.length+' decisions',table(['Rule','Filled','Mean','Worst'],[...rows,['Skip',0,'0R','0R']])+note('Wait uses the second open. Confirmation and retracement use the next open after a qualifying close. Unfilled ideas count as zero.')+assumptions)+ledger(b);
+    }
+    const cohort=trades.filter(t=>t.key===market&&t.side===side&&block(t.at)===block(at));
+    const peer=market==='eurusd'?'gbpusd':'eurusd';
+    const fx=cross[peer]?.filter(x=>x.time+3600<=at).slice(-7)||[];
+    const proxy=fx.length===7&&fx.at(-1).time+3600===at&&continuous(fx,0,6)?dir(fx[6].close-fx[0].close)*(market==='usdjpy'?-1:1)===side:null;
+    const rows=[['FX proxy · '+assets[peer][0],proxy],['Structure',ctx.trend===side],['Entry location',side*(b.at(-1).close-mean(b.slice(-24).map(x=>x.close)))<=ctx.range],['Positive sample mean',paths.length>=10?mean(paths.map(x=>net(x,cost)))>0:null],['Sweep confirmation',ctx.sweep===side],['Event clear ±1h',at>events[0]&&at<events.at(-1)?!eventNear(events,at):null],['Gross basket ≤ 1×',Object.values(basket).some(Boolean)?sum(Object.values(basket).map(Math.abs))<=1:null],['Personal mean positive',cohort.length>=10?expectancy(cohort,cost).avg>0:null]];
+    const available=rows.filter(r=>r[1]!=null),score=Math.round(100*available.filter(r=>r[1]).length/available.length);
+    return panel('Evidence checklist · '+score+'/100',note(available.length+' of '+rows.length+' inputs. Equal weights on observed checks. This score is not a win probability.')+table(['Check','Result'],rows.map(([k,v])=>[k,v==null?'Unknown':v?'Pass':'Miss']))+assumptions);
+  }
+
   function draw() {
+    chartSignal('off');
+    $('#research').value=tab===6?String(tool):'';
+
     const personal=[0,1,4].includes(tab);
     for(const button of shadow.querySelectorAll('nav button')) button.setAttribute('aria-pressed',String(+button.dataset.tab===tab));
+    if(tab===6)return researchView();
     $('h1').textContent=tabs[tab];
     $('.intro p').textContent=intros[tab];
-    tools.innerHTML=(personal||tab===5?`<label>Cost <select id="cost">${[0,.025,.05,.1,.2].map(x=>`<option value="${x}" ${x===cost?'selected':''}>${x}${personal?'R':'u'}</option>`).join('')}</select></label>`:'')+
+    tools.innerHTML=(personal||tab===5?`<label>Cost <select id="cost">${[0,.025,.05,.1,.2].map(x=>`<option value="${x}" ${x===(personal?cost:modelCost)?'selected':''}>${x}${personal?'R':'u'}</option>`).join('')}</select></label>`:'')+
       (personal?`<button data-action="journal">${journal?'Refresh journal':'Read journal'}</button>`:
-      `<select aria-label="Market" id="market">${marketOptions(market)}</select>${tab===5?'':'<div class="switch">'+controls([3,6,12],horizon,'horizon','h')+'</div>'}<button data-action="market">Refresh</button>`);
-    if(fetching){for(const el of tools.querySelectorAll('select,button'))el.disabled=true;output.innerHTML=note('Reading data for this window…');return;}
+      `<select aria-label="Market" id="market">${options()}</select>${tab===5?'':'<div class="switch">'+controls([3,6,12],horizon,'horizon','h')+'</div>'}<button data-action="market">Refresh</button>`);
+    if(!market && (!personal || tab===4) && !fetching){
+      tools.innerHTML='<select aria-label="Market" id="market">'+options()+'</select>';
+      output.innerHTML=note('Twin does not cover the active chart. Choose a supported market to compare or switch chart panes.');
+      return;
+    }
+    if(fetching){
+      for(const el of tools.querySelectorAll('select,button'))el.disabled=true;
+      output.innerHTML='<article class="row"><span id="read-status" role="status">Reading data for this window…</span><button data-action="cancel">Cancel</button></article>';
+      return;
+    }
     const error=problem?'<p class="warn">'+problem+'</p>':'';
     if(personal){
       const coverage=journal?note(trades.length+' of '+total+' journal records eligible · '+(total-trades.length)+' excluded for missing or invalid prices, stops, times or unsupported markets. '+(trades.length?utc(trades[0].end)+' to '+utc(trades.at(-1).end)+' UTC.':'')+' Cost is an assumed round trip, not a broker charge.'):'';
@@ -438,17 +1066,22 @@ export function mountTwin({styleURL,icon,fixture=null}) {
     }else output.innerHTML=error+(hourly.has(market)?marketView(hourly.get(market)):note('Select Refresh to read closed hourly bars.'));
   }
   function switchTab(n) {
+    if(fetching)cancelRead();
     tab=n;
-    if(![0,1,4].includes(tab)&&!hourly.has(market))loadMarket();
+    problem='';
+    host.scrollTop=0;
+    if(market&&![0,1,4].includes(tab)&&!hourly.has(market))loadMarket();
     else draw();
   }
   frame.onclick=e=>{
     const btn=e.target.closest('button');
     if(!btn)return;
     if(btn.classList.contains('exit')){reset();host.close();return;}
-    if(fetching)return;
     const d=btn.dataset;
+    if(d.lab)return researchAction(d.lab);
     if(d.tab!==undefined)return switchTab(+d.tab);
+    if(d.action==='cancel'){cancelRead();draw();$('nav [aria-pressed=true]')?.focus();return;}
+    if(fetching)return;
     if(d.action==='journal')return readJournal();
     if(d.action==='history')return readHistory();
     if(d.action==='market')return loadMarket();
@@ -461,29 +1094,61 @@ export function mountTwin({styleURL,icon,fixture=null}) {
     draw();
     if(scroll && $('.shortlist'))$('.shortlist').scrollTop=scroll;
     const attr=btn.getAttributeNames().find(a=>a.startsWith('data-'));
+    if((d.choice!==undefined||d.match!==undefined||d.model!==undefined)&&host.clientWidth<=820)host.scrollTop=0;
     if(attr)shadow.querySelector('['+attr+'="'+btn.getAttribute(attr)+'"]')?.focus({preventScroll:true});
   };
   frame.onchange=e=>{
     const el=e.target;
+    if(el.id==='research'){
+      if(el.value==='')return switchTab(0);
+      tool=+el.value;return openResearch();
+    }
+    if(tab===6){
+      if(el.id==='why')return;
+      if(el.id==='trade')pick=+el.value;
+      if(el.id==='setup')setup=el.value;
+      if(el.id==='direction')side=+el.value;
+      if(el.id==='target')target=+el.value;
+      if(el.id==='stopSize')stopSize=+el.value;
+      if(el.id==='cost')result=null;
+      if(el.id.startsWith('leg-'))basket[el.id.slice(4)]=+el.value;
+      if(tool===11&&answer){answer='';reason='';pick=0;}
+    }
     if(fetching)return;
-    if(el.id==='cost')cost=+el.value;
+    if(el.id==='cost'){
+      if(tab===5) modelCost=+el.value; else cost=+el.value;
+      cache.clear();
+    }
     if(el.id==='plan')planned=el.checked;
     if(el.id==='idea'||el.id==='market'){
-      market=el.value;selected=null;candidate=0;
-      if(el.id==='market'&&!hourly.has(market))return loadMarket();
+      follow=el.value==='follow';
+      changeMarket(follow?chartMarket():twinMarket(el.value));
+      $('#'+el.id)?.focus({preventScroll:true});
+      return;
     }
     draw();$('#'+el.id)?.focus({preventScroll:true});
   };
-  host.onkeydown=e=>e.stopPropagation();
+  host.onkeydown=e=>{
+    e.stopPropagation();
+    if(chart && e.key==='Escape'){e.preventDefault();host.close();}
+  };
   host.addEventListener('cancel',reset);
-  host.onclose=()=>{if(!host.open)reset();};
+  host.onclose=()=>{if(!host.open){dock(false);reset();}};
   addEventListener('pagehide',()=>{if(host.open)host.close();reset();});
   return async ()=>{
     if(host.open)return;
-    host.showModal();host.scrollTop=0;
+    if(chart){
+      if(symbolButton){
+        follow=true;market=chartMarket();candidate=0;
+        observer.observe(symbolButton,{attributes:true,attributeFilter:['data-market']});
+      }
+      dock(true);
+      host.show();
+    }else host.showModal();
+    host.scrollTop=0;
     shadow.querySelector('nav button').focus({preventScroll:true});
     tab=0;planned=false;
-    if(demo){await readJournal();await readHistory();}
+    if(demo){await readJournal();if(host.open && journal)await readHistory();}
     else draw();
   };
 }
