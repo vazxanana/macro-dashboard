@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-27T18:11:02.000Z",
+ "at": "2026-12-27T19:16:28.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-27T18:10:29.000Z",
+ "strategistAt": "2026-12-27T19:15:52.000Z",
  "shock": {
   "shock": "Hawkish policy shock",
   "clues": [
@@ -125,7 +125,7 @@
   {
    "topic": "Inflation and the next release",
    "macro": "2.17%, +4 bp a week (vote up); playbook: FOMC Meeting Minutes 2026-12-30 19:00 UTC",
-   "veteran": "10Y breakeven 2.17%, +4 bp on the week. No red-folder event within 72 hours.",
+   "veteran": "10Y breakeven 2.17%, +4 bp on the week. A red-folder event lands within 72 hours (FOMC Meeting Minutes): the view is conditional and the plan is to read real yields and the dollar after it, not before.",
    "stance": "qualify",
    "why": "A hot print has two opposing paths (inflation-protection demand versus a stronger policy response lifting real yields and the dollar); the observed move shows which won, not which wins next.",
    "m": 1,
@@ -153,7 +153,7 @@
  "verdict": {
   "bias": "AUCTION",
   "conviction": null,
-  "note": "Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size.",
+  "note": "Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (FOMC Meeting Minutes): the bias is conditional until it is over.",
   "agree": 2,
   "qualify": 4,
   "disagree": 0,
@@ -162,20 +162,24 @@
    "DXY above 107.7 (+1.5%) says the dollar is still rising against gold",
    "gold is already below the 10-week average 3823: the trend tiebreaker is off until a weekly close back above it"
   ],
-  "eventWithin72h": null
+  "eventWithin72h": {
+   "title": "FOMC Meeting Minutes",
+   "at": "2026-12-30T19:00:00.000Z",
+   "consensus": null
+  }
  },
  "card": {
   "claim": "No directional macro claim for gold over 20 trading days (the score's tested horizon)",
   "claimType": "descriptive association",
   "shock": "Hawkish policy shock",
-  "surprise": "No scheduled red-folder release inside 72 hours; the week's moves are judged against their own 1-week windows",
+  "surprise": "None to score: FOMC Meeting Minutes at 2026-12-30 19:00 UTC brings words, not a number; the reaction in real yields and the dollar is the reading",
   "observed": "2Y +18 bp · 10Y real +9 bp · curve −1 bp · DXY +0.12%",
   "decomposition": "TIPS real yield observed (DFII10); breakeven = 10Y nominal − TIPS, carrying inflation-risk and liquidity premia; no ACM term-premium estimate in the council's data",
   "mechanism": "Higher real yields and a firmer dollar pressure gold, all else equal; the response is offset if the move carries a stronger-economy message.",
   "alternative": "A central-bank information shock (a stronger outlook revealed alongside the path): yields up with equities up points there, not to pure tightening.",
   "confounders": "Overlapping releases and speakers in the window; COT days old when published; the council's gold quote is a broker CFD mid, not the LBMA benchmark",
   "falsifier": "10Y TIPS real yield above 3.01% (+15 bp from 2.86%) turns the real-rate channel against gold; DXY above 107.7 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3823: the trend tiebreaker is off until a weekly close back above it",
-  "nextReview": "Friday close (the score is weekly)",
+  "nextReview": "after FOMC Meeting Minutes",
   "forecastId": "xau-4w-2026-12-26",
   "confidence": "none; 1 of 8 channels unobserved (official); base rate 56% up over 20 days (2016-12-30..2026-12-24, n 2572)"
  },
@@ -559,53 +563,11 @@
    "list": [
     {
      "claim": "Gold closes 2026-12-31 above $3,637 (the 2026-12-24 close)",
-     "p": 0.54,
+     "p": 0.55,
      "baseP": 0.561,
      "asset": "gold",
      "kind": "closeAbove",
      "level": 3637.035,
-     "by": "2026-12-31",
-     "pRaw": 0.54,
-     "status": {
-      "state": "open",
-      "text": "no daily close since it was issued"
-     }
-    },
-    {
-     "claim": "Gold closes at or above $3,670 on some day by 2026-12-31",
-     "p": 0.49,
-     "baseP": 0.51,
-     "asset": "gold",
-     "kind": "touchUp",
-     "level": 3670,
-     "by": "2026-12-31",
-     "pRaw": 0.49,
-     "status": {
-      "state": "open",
-      "text": "no daily close since it was issued"
-     }
-    },
-    {
-     "claim": "Gold closes at or above $3,730 on some day by 2026-12-31 (stretch)",
-     "p": 0.14,
-     "baseP": 0.154,
-     "asset": "gold",
-     "kind": "touchUp",
-     "level": 3730,
-     "by": "2026-12-31",
-     "pRaw": 0.14,
-     "status": {
-      "state": "open",
-      "text": "no daily close since it was issued"
-     }
-    },
-    {
-     "claim": "Gold closes at or below $3,620 on some day by 2026-12-31",
-     "p": 0.55,
-     "baseP": 0.537,
-     "asset": "gold",
-     "kind": "touchDown",
-     "level": 3620,
      "by": "2026-12-31",
      "pRaw": 0.55,
      "status": {
@@ -614,27 +576,69 @@
      }
     },
     {
-     "claim": "Gold closes at or below $3,560 on some day by 2026-12-31 (stretch)",
-     "p": 0.18,
-     "baseP": 0.162,
+     "claim": "Gold closes at or above $3,670 on some day by 2026-12-31",
+     "p": 0.5,
+     "baseP": 0.51,
      "asset": "gold",
-     "kind": "touchDown",
-     "level": 3560,
+     "kind": "touchUp",
+     "level": 3670,
      "by": "2026-12-31",
-     "pRaw": 0.18,
+     "pRaw": 0.5,
      "status": {
       "state": "open",
       "text": "no daily close since it was issued"
      }
     },
     {
-     "claim": "Gold's 2026-12-31 close lands between $3,591 and $3,706",
+     "claim": "Gold closes at or above $3,730 on some day by 2026-12-31 (stretch)",
+     "p": 0.15,
+     "baseP": 0.154,
+     "asset": "gold",
+     "kind": "touchUp",
+     "level": 3730,
+     "by": "2026-12-31",
+     "pRaw": 0.15,
+     "status": {
+      "state": "open",
+      "text": "no daily close since it was issued"
+     }
+    },
+    {
+     "claim": "Gold closes at or below $3,620 on some day by 2026-12-31",
+     "p": 0.54,
+     "baseP": 0.537,
+     "asset": "gold",
+     "kind": "touchDown",
+     "level": 3620,
+     "by": "2026-12-31",
+     "pRaw": 0.54,
+     "status": {
+      "state": "open",
+      "text": "no daily close since it was issued"
+     }
+    },
+    {
+     "claim": "Gold closes at or below $3,560 on some day by 2026-12-31 (stretch)",
+     "p": 0.17,
+     "baseP": 0.162,
+     "asset": "gold",
+     "kind": "touchDown",
+     "level": 3560,
+     "by": "2026-12-31",
+     "pRaw": 0.17,
+     "status": {
+      "state": "open",
+      "text": "no daily close since it was issued"
+     }
+    },
+    {
+     "claim": "Gold's 2026-12-31 close lands between $3,590 and $3,705",
      "p": 0.6,
      "baseP": 0.6,
      "asset": "gold",
      "kind": "range",
-     "lo": 3591.1233,
-     "hi": 3706.3585,
+     "lo": 3589.6738,
+     "hi": 3705.1507,
      "by": "2026-12-31",
      "pRaw": 0.6,
      "status": {
@@ -682,53 +686,11 @@
    "list": [
     {
      "claim": "Gold closes 2027-01-21 above $3,637 (the 2026-12-24 close)",
-     "p": 0.52,
+     "p": 0.54,
      "baseP": 0.563,
      "asset": "gold",
      "kind": "closeAbove",
      "level": 3637.035,
-     "by": "2027-01-21",
-     "pRaw": 0.52,
-     "status": {
-      "state": "open",
-      "text": "no daily close since it was issued"
-     }
-    },
-    {
-     "claim": "Gold closes at or above $3,730 on some day by 2027-01-21",
-     "p": 0.47,
-     "baseP": 0.5,
-     "asset": "gold",
-     "kind": "touchUp",
-     "level": 3730,
-     "by": "2027-01-21",
-     "pRaw": 0.47,
-     "status": {
-      "state": "open",
-      "text": "no daily close since it was issued"
-     }
-    },
-    {
-     "claim": "Gold closes at or above $3,880 on some day by 2027-01-21 (stretch)",
-     "p": 0.12,
-     "baseP": 0.148,
-     "asset": "gold",
-     "kind": "touchUp",
-     "level": 3880,
-     "by": "2027-01-21",
-     "pRaw": 0.12,
-     "status": {
-      "state": "open",
-      "text": "no daily close since it was issued"
-     }
-    },
-    {
-     "claim": "Gold closes at or below $3,580 on some day by 2027-01-21",
-     "p": 0.54,
-     "baseP": 0.505,
-     "asset": "gold",
-     "kind": "touchDown",
-     "level": 3580,
      "by": "2027-01-21",
      "pRaw": 0.54,
      "status": {
@@ -737,27 +699,69 @@
      }
     },
     {
-     "claim": "Gold closes at or below $3,470 on some day by 2027-01-21 (stretch)",
-     "p": 0.18,
-     "baseP": 0.15,
+     "claim": "Gold closes at or above $3,730 on some day by 2027-01-21",
+     "p": 0.48,
+     "baseP": 0.5,
      "asset": "gold",
-     "kind": "touchDown",
-     "level": 3470,
+     "kind": "touchUp",
+     "level": 3730,
      "by": "2027-01-21",
-     "pRaw": 0.18,
+     "pRaw": 0.48,
      "status": {
       "state": "open",
       "text": "no daily close since it was issued"
      }
     },
     {
-     "claim": "Gold's 2027-01-21 close lands between $3,562 and $3,806",
+     "claim": "Gold closes at or above $3,880 on some day by 2027-01-21 (stretch)",
+     "p": 0.13,
+     "baseP": 0.148,
+     "asset": "gold",
+     "kind": "touchUp",
+     "level": 3880,
+     "by": "2027-01-21",
+     "pRaw": 0.13,
+     "status": {
+      "state": "open",
+      "text": "no daily close since it was issued"
+     }
+    },
+    {
+     "claim": "Gold closes at or below $3,580 on some day by 2027-01-21",
+     "p": 0.52,
+     "baseP": 0.505,
+     "asset": "gold",
+     "kind": "touchDown",
+     "level": 3580,
+     "by": "2027-01-21",
+     "pRaw": 0.52,
+     "status": {
+      "state": "open",
+      "text": "no daily close since it was issued"
+     }
+    },
+    {
+     "claim": "Gold closes at or below $3,470 on some day by 2027-01-21 (stretch)",
+     "p": 0.17,
+     "baseP": 0.15,
+     "asset": "gold",
+     "kind": "touchDown",
+     "level": 3470,
+     "by": "2027-01-21",
+     "pRaw": 0.17,
+     "status": {
+      "state": "open",
+      "text": "no daily close since it was issued"
+     }
+    },
+    {
+     "claim": "Gold's 2027-01-21 close lands between $3,558 and $3,800",
      "p": 0.6,
      "baseP": 0.6,
      "asset": "gold",
      "kind": "range",
-     "lo": 3562.0459,
-     "hi": 3806.4602,
+     "lo": 3557.6273,
+     "hi": 3800.1066,
      "by": "2027-01-21",
      "pRaw": 0.6,
      "status": {
@@ -796,7 +800,7 @@
     }
    ]
   },
-  "tilt": -0.04,
+  "tilt": -0.02,
   "digest": {
    "list": [
     {
@@ -861,7 +865,7 @@
   },
   "record": {
    "n": 131,
-   "open": 79,
+   "open": 82,
    "brier": 0.3018,
    "expected": 0.46,
    "hitRate": 0.38,
@@ -1367,7 +1371,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 47% on average, came true 38%."
  },
  "briefing": {
-  "at": "2026-12-27T18:11:02.000Z",
+  "at": "2026-12-27T19:16:28.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1375,7 +1379,7 @@
     "lean": 0,
     "fx": null,
     "k": "event",
-    "score": 2.44,
+    "score": 2.45,
     "event": {
      "title": "FOMC Meeting Minutes",
      "country": "USD",
@@ -1523,15 +1527,21 @@
      "n": 20,
      "all": 0.4
     },
-    "invalid": "a daily close below $3,600 before the target; and watch: the print against the captured expectation and the reaction of real yields and the dollar in the first hours",
-    "why": "Of 20 analogs, 11 (55%) made this move first within 5 sessions vs 40% of all 1020 weeks since 2007-03-16; the analogs favour this side, council tilt −2 pts applied.",
+    "invalid": "a daily close below $3,600 before the target",
+    "why": null,
     "src": "veteran hypothesis",
     "claimType": "prospective prediction",
     "pRaw": 0.48,
     "lo": null,
     "hi": null,
     "issued": "2026-12-26",
-    "hit": null
+    "hit": null,
+    "live": {
+     "claim": "If gold holds above $3,600 (round number), it closes at or above $3,682 (20-day average) by 2026-12-31 before any close below $3,600",
+     "p": 0.5,
+     "why": "Of 20 analogs, 11 (55%) made this move first within 5 sessions vs 40% of all 1020 weeks since 2007-03-16; the analogs favour this side, council tilt −1 pts applied.",
+     "invalid": "a daily close below $3,600 before the target; and watch: the print against the captured expectation and the reaction of real yields and the dollar in the first hours"
+    }
    },
    {
     "id": "hyp:2026-12-26:H2",
@@ -1638,11 +1648,11 @@
       "near": 0
      },
      {
-      "price": 3806.5,
+      "price": 3800.1,
       "label": "Month call: 60% range high (2027-01-21)",
       "kind": "range60",
       "why": "The veteran's month call: the middle 60% of past 20-session outcomes ends below this.",
-      "dist": 4.66,
+      "dist": 4.48,
       "side": "above",
       "near": 0
      },
@@ -1656,11 +1666,11 @@
       "near": 2
      },
      {
-      "price": 3706.4,
+      "price": 3705.2,
       "label": "Week call: 60% range high (2026-12-31)",
       "kind": "range60",
       "why": "The veteran's week call: the middle 60% of past 5-session outcomes ends below this.",
-      "dist": 1.91,
+      "dist": 1.87,
       "side": "above",
       "near": 2
      },
@@ -1707,16 +1717,16 @@
       "why": "Option strikes and resting orders cluster at round numbers; price often pauses there.",
       "dist": -1.02,
       "side": "below",
-      "near": 1
+      "near": 0
      },
      {
-      "price": 3591.1,
+      "price": 3589.7,
       "label": "Week call: 60% range low (2026-12-31)",
       "kind": "range60",
       "why": "The veteran's week call: the middle 60% of past 5-session outcomes ends above this.",
-      "dist": -1.26,
+      "dist": -1.3,
       "side": "below",
-      "near": 1
+      "near": 0
      },
      {
       "price": 3567.9,
@@ -1725,16 +1735,16 @@
       "why": "The first support (2026-12-21..2026-12-25): a daily close below it says sellers took last week's range.",
       "dist": -1.9,
       "side": "below",
-      "near": 1
+      "near": 0
      },
      {
-      "price": 3562,
+      "price": 3557.6,
       "label": "Month call: 60% range low (2027-01-21)",
       "kind": "range60",
       "why": "The veteran's month call: the middle 60% of past 20-session outcomes ends above this.",
-      "dist": -2.06,
+      "dist": -2.18,
       "side": "below",
-      "near": 1
+      "near": 0
      },
      {
       "price": 3426.8,
@@ -3276,7 +3286,1034 @@
    }
   ]
  },
- "events": [],
+ "events": [
+  {
+   "key": "2026-12-30T19:00|USD",
+   "title": "FOMC Meeting Minutes",
+   "country": "USD",
+   "at": "2026-12-30T19:00:00.000Z",
+   "type": "FOMC",
+   "released": false,
+   "titles": [
+    "FOMC Meeting Minutes"
+   ],
+   "expMovePct": 1.4,
+   "note": "Two stages: the statement, then the press conference, which often reverses the first move.",
+   "bands": {
+    "cool": null,
+    "hot": null
+   },
+   "expectations": [
+    {
+     "title": "FOMC Meeting Minutes",
+     "consensus": null,
+     "previous": null,
+     "captured": "2026-12-27T05:54:38.000Z",
+     "source": "captured before the release from the strategist's calendar (not a verified survey)",
+     "range": null,
+     "rangeNote": "n/a: the calendar publishes no forecast range",
+     "actual": null,
+     "cluster": []
+    }
+   ],
+   "scenarios": [
+    {
+     "k": "hot",
+     "name": "Hot",
+     "when": "above consensus",
+     "path": "Hawkish guidance (statement bias, vote split, dots): 2Y up",
+     "usd": "USD up",
+     "gold": "Down first, through real yields",
+     "action": "Act after the release, not before. After the first hour, only a retest of a level marked before the release, in the reaction's direction, at ¼ starter size. A gold short is never a macro call: it needs this hawkish surprise and a bearish reaction (rule G). The rule book's \"gold closing up anyway cancels the sell bias\" failed its test (the rule book's stress study, case C5: after such days gold fell more, n 12, t −1.04), so an up-close is not read as an all-clear.",
+     "history": "n 16: gold's first hour median −0.13%, up 38%"
+    },
+    {
+     "k": "inline",
+     "name": "In line",
+     "when": "near consensus",
+     "path": "As priced: the press conference decides",
+     "usd": "Little; the trend resumes",
+     "gold": "Little; the prevailing trend resumes",
+     "action": "No event trade. Volatility runs about an hour even on an in-line print; after it, the desks' own setups decide.",
+     "history": "n 6: gold's first hour median −0.36%, up 17%"
+    },
+    {
+     "k": "cool",
+     "name": "Cool",
+     "when": "below consensus",
+     "path": "Dovish guidance: 2Y down",
+     "usd": "USD down",
+     "gold": "Up, through real yields",
+     "action": "Act after the release, not before. After the first hour, only a retest of a level marked before the release, in the reaction's direction, at ¼ starter size; full size only once price confirms (rule G).",
+     "history": "n 12: gold's first hour median +0.66%, up 75%"
+    }
+   ],
+   "stats": {
+    "type": "FOMC",
+    "n": 34,
+    "from": "2022-01-26",
+    "to": "2026-10-28",
+    "firstHour": {
+     "all": {
+      "n": 34,
+      "median": -0.036,
+      "up": 0.47,
+      "pts": [
+       [
+        "2022-01-26",
+        -0.527
+       ],
+       [
+        "2022-03-16",
+        0.457
+       ],
+       [
+        "2022-05-04",
+        1.026
+       ],
+       [
+        "2022-07-27",
+        0.759
+       ],
+       [
+        "2022-09-21",
+        1.037
+       ],
+       [
+        "2022-11-02",
+        -0.044
+       ],
+       [
+        "2022-12-14",
+        -0.244
+       ],
+       [
+        "2023-02-01",
+        0.82
+       ],
+       [
+        "2023-09-20",
+        -0.307
+       ],
+       [
+        "2023-11-01",
+        -0.141
+       ],
+       [
+        "2023-12-13",
+        1.609
+       ],
+       [
+        "2024-01-31",
+        -0.08
+       ],
+       [
+        "2024-03-20",
+        1.145
+       ],
+       [
+        "2024-05-01",
+        1.117
+       ],
+       [
+        "2024-06-12",
+        -0.513
+       ],
+       [
+        "2024-07-31",
+        0.337
+       ],
+       [
+        "2024-09-18",
+        0.322
+       ],
+       [
+        "2024-11-07",
+        -0.029
+       ],
+       [
+        "2024-12-18",
+        -1.189
+       ],
+       [
+        "2025-01-29",
+        0.143
+       ],
+       [
+        "2025-03-19",
+        0.564
+       ],
+       [
+        "2025-05-07",
+        0.037
+       ],
+       [
+        "2025-06-18",
+        -0.172
+       ],
+       [
+        "2025-07-30",
+        -0.619
+       ],
+       [
+        "2025-09-17",
+        -0.978
+       ],
+       [
+        "2025-10-29",
+        -0.624
+       ],
+       [
+        "2025-12-10",
+        0.548
+       ],
+       [
+        "2026-01-28",
+        0.869
+       ],
+       [
+        "2026-03-18",
+        -0.751
+       ],
+       [
+        "2026-04-29",
+        -0.186
+       ],
+       [
+        "2026-06-17",
+        -2.137
+       ],
+       [
+        "2026-07-29",
+        1.579
+       ],
+       [
+        "2026-09-16",
+        -2.197
+       ],
+       [
+        "2026-10-28",
+        -0.196
+       ]
+      ]
+     },
+     "hot": {
+      "n": 16,
+      "median": -0.133,
+      "up": 0.38,
+      "pts": [
+       [
+        "2022-03-16",
+        0.457
+       ],
+       [
+        "2022-09-21",
+        1.037
+       ],
+       [
+        "2022-12-14",
+        -0.244
+       ],
+       [
+        "2023-02-01",
+        0.82
+       ],
+       [
+        "2023-09-20",
+        -0.307
+       ],
+       [
+        "2024-01-31",
+        -0.08
+       ],
+       [
+        "2024-06-12",
+        -0.513
+       ],
+       [
+        "2024-07-31",
+        0.337
+       ],
+       [
+        "2024-11-07",
+        -0.029
+       ],
+       [
+        "2024-12-18",
+        -1.189
+       ],
+       [
+        "2025-01-29",
+        0.143
+       ],
+       [
+        "2025-10-29",
+        -0.624
+       ],
+       [
+        "2026-01-28",
+        0.869
+       ],
+       [
+        "2026-04-29",
+        -0.186
+       ],
+       [
+        "2026-06-17",
+        -2.137
+       ],
+       [
+        "2026-09-16",
+        -2.197
+       ]
+      ]
+     },
+     "inline": {
+      "n": 6,
+      "median": -0.361,
+      "up": 0.17,
+      "pts": [
+       [
+        "2022-01-26",
+        -0.527
+       ],
+       [
+        "2025-05-07",
+        0.037
+       ],
+       [
+        "2025-06-18",
+        -0.172
+       ],
+       [
+        "2025-07-30",
+        -0.619
+       ],
+       [
+        "2026-03-18",
+        -0.751
+       ],
+       [
+        "2026-10-28",
+        -0.196
+       ]
+      ]
+     },
+     "cool": {
+      "n": 12,
+      "median": 0.662,
+      "up": 0.75,
+      "pts": [
+       [
+        "2022-05-04",
+        1.026
+       ],
+       [
+        "2022-07-27",
+        0.759
+       ],
+       [
+        "2022-11-02",
+        -0.044
+       ],
+       [
+        "2023-11-01",
+        -0.141
+       ],
+       [
+        "2023-12-13",
+        1.609
+       ],
+       [
+        "2024-03-20",
+        1.145
+       ],
+       [
+        "2024-05-01",
+        1.117
+       ],
+       [
+        "2024-09-18",
+        0.322
+       ],
+       [
+        "2025-03-19",
+        0.564
+       ],
+       [
+        "2025-09-17",
+        -0.978
+       ],
+       [
+        "2025-12-10",
+        0.548
+       ],
+       [
+        "2026-07-29",
+        1.579
+       ]
+      ]
+     }
+    },
+    "after5": {
+     "all": {
+      "n": 34,
+      "median": -0.014,
+      "up": 0.5,
+      "pts": [
+       [
+        "2022-01-26",
+        -0.372
+       ],
+       [
+        "2022-03-16",
+        0.167
+       ],
+       [
+        "2022-05-04",
+        0.643
+       ],
+       [
+        "2022-07-27",
+        0.573
+       ],
+       [
+        "2022-09-21",
+        1.648
+       ],
+       [
+        "2022-11-02",
+        -0.698
+       ],
+       [
+        "2022-12-14",
+        0.18
+       ],
+       [
+        "2023-02-01",
+        0.992
+       ],
+       [
+        "2023-09-20",
+        -0.038
+       ],
+       [
+        "2023-11-01",
+        -0.197
+       ],
+       [
+        "2023-12-13",
+        0.889
+       ],
+       [
+        "2024-01-31",
+        0.002
+       ],
+       [
+        "2024-03-20",
+        0.531
+       ],
+       [
+        "2024-05-01",
+        0.831
+       ],
+       [
+        "2024-06-12",
+        -0.294
+       ],
+       [
+        "2024-07-31",
+        0.382
+       ],
+       [
+        "2024-09-18",
+        -0.278
+       ],
+       [
+        "2024-11-07",
+        0.182
+       ],
+       [
+        "2024-12-18",
+        -0.808
+       ],
+       [
+        "2025-01-29",
+        0.302
+       ],
+       [
+        "2025-03-19",
+        0.346
+       ],
+       [
+        "2025-05-07",
+        -0.153
+       ],
+       [
+        "2025-06-18",
+        -0.243
+       ],
+       [
+        "2025-07-30",
+        -0.615
+       ],
+       [
+        "2025-09-17",
+        -1.103
+       ],
+       [
+        "2025-10-29",
+        -0.602
+       ],
+       [
+        "2025-12-10",
+        0.243
+       ],
+       [
+        "2026-01-28",
+        0.929
+       ],
+       [
+        "2026-03-18",
+        -0.745
+       ],
+       [
+        "2026-04-29",
+        -0.065
+       ],
+       [
+        "2026-06-17",
+        -0.699
+       ],
+       [
+        "2026-07-29",
+        0.982
+       ],
+       [
+        "2026-09-16",
+        -1.47
+       ],
+       [
+        "2026-10-28",
+        -0.031
+       ]
+      ]
+     },
+     "hot": {
+      "n": 16,
+      "median": 0.084,
+      "up": 0.56,
+      "pts": [
+       [
+        "2022-03-16",
+        0.167
+       ],
+       [
+        "2022-09-21",
+        1.648
+       ],
+       [
+        "2022-12-14",
+        0.18
+       ],
+       [
+        "2023-02-01",
+        0.992
+       ],
+       [
+        "2023-09-20",
+        -0.038
+       ],
+       [
+        "2024-01-31",
+        0.002
+       ],
+       [
+        "2024-06-12",
+        -0.294
+       ],
+       [
+        "2024-07-31",
+        0.382
+       ],
+       [
+        "2024-11-07",
+        0.182
+       ],
+       [
+        "2024-12-18",
+        -0.808
+       ],
+       [
+        "2025-01-29",
+        0.302
+       ],
+       [
+        "2025-10-29",
+        -0.602
+       ],
+       [
+        "2026-01-28",
+        0.929
+       ],
+       [
+        "2026-04-29",
+        -0.065
+       ],
+       [
+        "2026-06-17",
+        -0.699
+       ],
+       [
+        "2026-09-16",
+        -1.47
+       ]
+      ]
+     },
+     "inline": {
+      "n": 6,
+      "median": -0.308,
+      "up": 0,
+      "pts": [
+       [
+        "2022-01-26",
+        -0.372
+       ],
+       [
+        "2025-05-07",
+        -0.153
+       ],
+       [
+        "2025-06-18",
+        -0.243
+       ],
+       [
+        "2025-07-30",
+        -0.615
+       ],
+       [
+        "2026-03-18",
+        -0.745
+       ],
+       [
+        "2026-10-28",
+        -0.031
+       ]
+      ]
+     },
+     "cool": {
+      "n": 12,
+      "median": 0.439,
+      "up": 0.67,
+      "pts": [
+       [
+        "2022-05-04",
+        0.643
+       ],
+       [
+        "2022-07-27",
+        0.573
+       ],
+       [
+        "2022-11-02",
+        -0.698
+       ],
+       [
+        "2023-11-01",
+        -0.197
+       ],
+       [
+        "2023-12-13",
+        0.889
+       ],
+       [
+        "2024-03-20",
+        0.531
+       ],
+       [
+        "2024-05-01",
+        0.831
+       ],
+       [
+        "2024-09-18",
+        -0.278
+       ],
+       [
+        "2025-03-19",
+        0.346
+       ],
+       [
+        "2025-09-17",
+        -1.103
+       ],
+       [
+        "2025-12-10",
+        0.243
+       ],
+       [
+        "2026-07-29",
+        0.982
+       ]
+      ]
+     }
+    },
+    "day": {
+     "all": {
+      "n": 34,
+      "median": -0.022,
+      "up": 0.5,
+      "pts": [
+       [
+        "2022-01-26",
+        -1.493
+       ],
+       [
+        "2022-03-16",
+        0.467
+       ],
+       [
+        "2022-05-04",
+        1.367
+       ],
+       [
+        "2022-07-27",
+        1.209
+       ],
+       [
+        "2022-09-21",
+        0.042
+       ],
+       [
+        "2022-11-02",
+        -0.795
+       ],
+       [
+        "2022-12-14",
+        -0.113
+       ],
+       [
+        "2023-02-01",
+        1.335
+       ],
+       [
+        "2023-09-20",
+        -0.103
+       ],
+       [
+        "2023-11-01",
+        0.069
+       ],
+       [
+        "2023-12-13",
+        2.543
+       ],
+       [
+        "2024-01-31",
+        0.169
+       ],
+       [
+        "2024-03-20",
+        2.174
+       ],
+       [
+        "2024-05-01",
+        1.412
+       ],
+       [
+        "2024-06-12",
+        0.234
+       ],
+       [
+        "2024-07-31",
+        1.492
+       ],
+       [
+        "2024-09-18",
+        -0.57
+       ],
+       [
+        "2024-11-07",
+        1.61
+       ],
+       [
+        "2024-12-18",
+        -2.243
+       ],
+       [
+        "2025-01-29",
+        -0.085
+       ],
+       [
+        "2025-03-19",
+        0.605
+       ],
+       [
+        "2025-05-07",
+        -0.717
+       ],
+       [
+        "2025-06-18",
+        -0.363
+       ],
+       [
+        "2025-07-30",
+        -1.267
+       ],
+       [
+        "2025-09-17",
+        -0.687
+       ],
+       [
+        "2025-10-29",
+        -0.302
+       ],
+       [
+        "2025-12-10",
+        0.519
+       ],
+       [
+        "2026-01-28",
+        6.592
+       ],
+       [
+        "2026-03-18",
+        -3.319
+       ],
+       [
+        "2026-04-29",
+        -0.741
+       ],
+       [
+        "2026-06-17",
+        -1.222
+       ],
+       [
+        "2026-07-29",
+        1.482
+       ],
+       [
+        "2026-09-16",
+        -0.272
+       ],
+       [
+        "2026-10-28",
+        -0.206
+       ]
+      ]
+     },
+     "hot": {
+      "n": 16,
+      "median": -0.022,
+      "up": 0.5,
+      "pts": [
+       [
+        "2022-03-16",
+        0.467
+       ],
+       [
+        "2022-09-21",
+        0.042
+       ],
+       [
+        "2022-12-14",
+        -0.113
+       ],
+       [
+        "2023-02-01",
+        1.335
+       ],
+       [
+        "2023-09-20",
+        -0.103
+       ],
+       [
+        "2024-01-31",
+        0.169
+       ],
+       [
+        "2024-06-12",
+        0.234
+       ],
+       [
+        "2024-07-31",
+        1.492
+       ],
+       [
+        "2024-11-07",
+        1.61
+       ],
+       [
+        "2024-12-18",
+        -2.243
+       ],
+       [
+        "2025-01-29",
+        -0.085
+       ],
+       [
+        "2025-10-29",
+        -0.302
+       ],
+       [
+        "2026-01-28",
+        6.592
+       ],
+       [
+        "2026-04-29",
+        -0.741
+       ],
+       [
+        "2026-06-17",
+        -1.222
+       ],
+       [
+        "2026-09-16",
+        -0.272
+       ]
+      ]
+     },
+     "inline": {
+      "n": 6,
+      "median": -0.992,
+      "up": 0,
+      "pts": [
+       [
+        "2022-01-26",
+        -1.493
+       ],
+       [
+        "2025-05-07",
+        -0.717
+       ],
+       [
+        "2025-06-18",
+        -0.363
+       ],
+       [
+        "2025-07-30",
+        -1.267
+       ],
+       [
+        "2026-03-18",
+        -3.319
+       ],
+       [
+        "2026-10-28",
+        -0.206
+       ]
+      ]
+     },
+     "cool": {
+      "n": 12,
+      "median": 0.907,
+      "up": 0.75,
+      "pts": [
+       [
+        "2022-05-04",
+        1.367
+       ],
+       [
+        "2022-07-27",
+        1.209
+       ],
+       [
+        "2022-11-02",
+        -0.795
+       ],
+       [
+        "2023-11-01",
+        0.069
+       ],
+       [
+        "2023-12-13",
+        2.543
+       ],
+       [
+        "2024-03-20",
+        2.174
+       ],
+       [
+        "2024-05-01",
+        1.412
+       ],
+       [
+        "2024-09-18",
+        -0.57
+       ],
+       [
+        "2025-03-19",
+        0.605
+       ],
+       [
+        "2025-09-17",
+        -0.687
+       ],
+       [
+        "2025-12-10",
+        0.519
+       ],
+       [
+        "2026-07-29",
+        1.482
+       ]
+      ]
+     },
+     "absMedian": 0.729
+    },
+    "nowcast": null,
+    "test": {
+     "n": 28,
+     "hits": 15,
+     "hit": 0.54,
+     "p": 0.4253,
+     "pass": false,
+     "halves": {
+      "a": {
+       "n": 0,
+       "hits": 0,
+       "hit": null
+      },
+      "b": {
+       "n": 28,
+       "hits": 15,
+       "hit": 0.54
+      }
+     },
+     "primary": false
+    },
+    "tested": false,
+    "label": "Descriptive, not a tested edge.",
+    "readNote": "\"Hot read\" = the dollar index rose ≥ 0.05% in the first 5 minutes (the market's own first read of the surprise, not a consensus surprise); \"cool read\" = fell ≥ 0.05%."
+   },
+   "call": {
+    "id": "evt:2026-12-30:gold:dayUp",
+    "claim": "Gold's 2026-12-30 close (UTC day of USD FOMC Meeting Minutes) is above the previous close",
+    "p": 0.51,
+    "baseP": 0.535,
+    "asset": "gold",
+    "kind": "dayUp",
+    "by": "2026-12-30",
+    "src": "event playbook",
+    "level": null,
+    "event": "2026-12-30T19:00|USD",
+    "why": "Gold rose on 17 of 34 past FOMC release days; every weekday over 10 years: 54% (n 2591). The release-day rate is shrunk toward it by 20 pseudo-days.",
+    "pRaw": 0.51,
+    "issued": "2026-12-27",
+    "hit": null,
+    "recorded": true
+   },
+   "callNote": null,
+   "label": "Descriptive, not a tested edge.",
+   "publicOnly": true,
+   "paperOnly": true,
+   "gate": {
+    "doc": "news-expectation-source-and-timing-gates-2026-11-19.md",
+    "state": "missing",
+    "text": "No consensus on the calendar: the gate marks this consensus_missing; only a market-response reading is possible.",
+    "nowcast": null
+   }
+  }
+ ],
  "newsAhead": {
   "label": "From the 2022-24 first-print record (veteran batch 1.6-1.8): facts and descriptive fits, not a tested edge or a forecast on the record.",
   "items": []
@@ -3499,18 +4536,18 @@
   }
  },
  "summary": {
-  "sentence": "This week: the macro leans against gold (52% chance it is higher by 21 Jan, base 56%). USD FOMC Meeting Minutes (Wed 30 Dec, 19:00 UTC) is the event that matters most. Watch $3,682 above and $3,600 below. Levels as of the 24 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).",
+  "sentence": "This week: no macro edge for gold, neutral (54% chance it is higher by 21 Jan, base 56%). USD FOMC Meeting Minutes (Wed 30 Dec, 19:00 UTC) is the event that matters most. Watch $3,682 above and $3,600 below. Levels as of the 24 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).",
   "bias": {
-   "lean": "against",
-   "p": 0.52,
+   "lean": "neutral",
+   "p": 0.54,
    "base": 0.56,
-   "tilt": -0.043,
+   "tilt": -0.023,
    "by": "2027-01-21",
    "src": "month call",
    "level": 3637.035,
    "from": "2026-12-24",
    "confidence": "low",
-   "meter": -0.2866666666666662,
+   "meter": -0.15333333333333274,
    "channels": {
     "up": 0,
     "down": 3,
@@ -3573,7 +4610,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-27 18:11 UTC. Shock: Hawkish policy shock (medium). Consensus with the strategist: AUCTION · 2 agree, 4 qualify, 0 disagree; qualified: Direction for gold, Real yields, US dollar, Inflation and the next release. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Fails if 10Y TIPS real yield above 3.01% (+15 bp from 2.86%) turns the real-rate channel against gold; DXY above 107.7 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3823: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 3 resolved, Brier 0.2739 vs base 0.2764. Scoreboard over 3 resolved weeks: veteran 38% vs strategist 63% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 51%, t 0.71 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 0.93 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. USD FOMC Meeting Minutes on Wed 30 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%) | 3. Dollar firmer over 4 weeks (DXY 106.11, +2.24%) | H1 (49%): If gold holds above $3,600 (round number), it closes at or above $3,682 (20-day average) by 2026-12-31 before any close below $3,600 | H2 (38%): Gold's daily closes stay between $3,568 (last week's low) and $3,690 (last week's high) every day through 2026-12-31 | H3 (53%): DXY closes 2027-01-21 below 106.11 (the 2026-12-24 close) At a glance: This week: the macro leans against gold (52% chance it is higher by 21 Jan, base 56%). USD FOMC Meeting Minutes (Wed 30 Dec, 19:00 UTC) is the event that matters most. Watch $3,682 above and $3,600 below. Levels as of the 24 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).",
+ "brief": "Macro veteran, 2026-12-27 19:16 UTC. Shock: Hawkish policy shock (medium). Consensus with the strategist: AUCTION · 2 agree, 4 qualify, 0 disagree; qualified: Direction for gold, Real yields, US dollar, Inflation and the next release. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (FOMC Meeting Minutes): the bias is conditional until it is over. Fails if 10Y TIPS real yield above 3.01% (+15 bp from 2.86%) turns the real-rate channel against gold; DXY above 107.7 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3823: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 3 resolved, Brier 0.2739 vs base 0.2764. Scoreboard over 3 resolved weeks: veteran 38% vs strategist 63% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 51%, t 0.71 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 0.93 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. USD FOMC Meeting Minutes on Wed 30 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%) | 3. Dollar firmer over 4 weeks (DXY 106.11, +2.24%) | H1 (50%): If gold holds above $3,600 (round number), it closes at or above $3,682 (20-day average) by 2026-12-31 before any close below $3,600 | H2 (38%): Gold's daily closes stay between $3,568 (last week's low) and $3,690 (last week's high) every day through 2026-12-31 | H3 (53%): DXY closes 2027-01-21 below 106.11 (the 2026-12-24 close) At a glance: This week: no macro edge for gold, neutral (54% chance it is higher by 21 Jan, base 56%). USD FOMC Meeting Minutes (Wed 30 Dec, 19:00 UTC) is the event that matters most. Watch $3,682 above and $3,600 below. Levels as of the 24 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed). Event playbook: USD FOMC Meeting Minutes 2026-12-30 19:00 UTC: consensus n/a (previous n/a); P(gold up on the day) 51% vs base 54%; past FOMC days n 34, gold up 50%, median |move| 0.729%. Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
@@ -3639,7 +4676,7 @@
  },
  "eventsRecord": {
   "n": 5,
-  "open": 0,
+  "open": 1,
   "brier": 0.2794,
   "expected": 0.55,
   "hitRate": 0.4,
@@ -3690,8 +4727,8 @@
   "items": [
    {
     "area": "bias",
-    "text": "Bias unchanged: against (52%)",
-    "dir": 0
+    "text": "Bias against → neutral (52% → 54% chance gold is higher in 20 sessions)",
+    "dir": 1
    },
    {
     "area": "price",
