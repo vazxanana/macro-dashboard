@@ -144,6 +144,7 @@ async function start(){
  reading.setAttribute('aria-label','Private Library results');reading.setAttribute('aria-live','polite');
  reading.style.cssText='max-height:32vh;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;min-width:0';
  const reader=brain&&window.AureumPetTasks.sourceReader?.({
+  chartStudies:()=>chartPage&&identityReady&&!disposed&&!localOnly.checked?context(false):null,
   resolve:subject=>brain.referenceSubject?.(subject,chartPage&&context(false).market),
   lookup:api,clock:Date.now,storage:()=>localStorage,allowed:()=>identityReady&&!disposed&&!localOnly.checked,
   paint(data){
@@ -294,7 +295,7 @@ async function start(){
  try{const t=JSON.parse(sessionStorage.getItem(talkKey)||'null');if(t&&Date.now()-t.at<36e5&&Array.isArray(t.turns))talked=t.turns.filter(x=>x&&['user','pet'].includes(x.role)&&typeof x.text==='string').slice(-10);}catch{}
  const keepTalk=(q,r)=>{talked=talked.concat({role:'user',text:q.slice(0,500)},{role:'pet',text:r.slice(0,500)}).slice(-10);try{sessionStorage.setItem(talkKey,JSON.stringify({at:Date.now(),turns:talked}));}catch{}};
  try{const stored=JSON.parse(sessionStorage.getItem(key)||'[]');if(Array.isArray(stored))history=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));}catch{}
- function message(role,value,remember=true,persist=true,transient=!remember,silent=false){if(disposed||!identityReady)return;const follow=nearLatest(),previous=log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));log.append(row);let removed=0;while(log.children.length>30){removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}if(role==='assistant'){if(!silent&&(remember||transient)){if(live?.on())live.reply(text);else moods?.voice?.reply(text);}latestReply=text;copy.disabled=!text;}
+ function message(role,value,remember=true,persist=true,transient=!remember,silent=false,routeStatus=null){if(disposed||!identityReady)return;const follow=nearLatest(),previous=log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));log.append(row);let removed=0;while(log.children.length>30){removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}if(role==='assistant'){if(!silent&&(remember||transient)){if(live?.on())live.reply(text,routeStatus);else moods?.voice?.reply(text);}latestReply=text;copy.disabled=!text;}
  if(remember){history.push({role,text:text.slice(0,600)});history=history.slice(-8);if(vault){if(persist)vault.record(role,text).catch(()=>{});}else try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}}}
  history.forEach(x=>message(x.role,x.text,false,false,false));
  function visibleText(selector){
@@ -723,7 +724,8 @@ async function start(){
   const previewMarkets=new Set(window.AureumPetTasks.appliedCharts?.(done)?.map(x=>x.market)||[]);
   const about=steps.length===1&&['prepDraft','setupPreview'].includes(steps[0].do)?(previewMarkets.size===1?[...previewMarkets][0]:null):steps.map(x=>x.market).filter(Boolean).pop();if(about&&(!brain||done?.ok)){lastDesk={intent:'price',market:about};lastTopicAt=Date.now();brain?.remember(lastDesk,chartPage&&context(false).market);}
   const reply=before+(done?.text||'That didn’t work just now. Nothing was changed that I can confirm.');
-  message('assistant',reply,false);const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,reply);log.lastElementChild.classList.add('ac-rich');}
+  const routeStatus=!before&&steps.length===1&&steps[0].do==='nextGoal'?done:!before&&steps.length===1&&['studyRoute','contextRoute','goalMatch','remainingGoals','routeRoutine','routinePricing','resumeScan','routeSubset','pausedStudy'].includes(steps[0].do)?(window.AureumPetTasks.dueSpeechLead?.(done,reply)?done:done?.ok):null;
+  message('assistant',reply,false,true,true,false,routeStatus);const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,reply);log.lastElementChild.classList.add('ac-rich');}
   if(typeof chartHint==='string')message('assistant',chartHint,false,false,true,true);
   lastTask=reply;context();status.textContent='Ready';moods?.outcome(done?.ok?'success':'error');working(false);
   if(done?.after)setTimeout(done.after,700);if(done?.go)queueDeparture(done.go,source,carriedRequest,false,done.departureReady);
@@ -1644,6 +1646,10 @@ async function start(){
    clearRecovery();message('user',q,false);input.value='';stageBacktest();return;
   }
   if(brain&&lastDesk&&Date.now()-lastTopicAt>=1800000)lastDesk=null;
+  const contextual=chartPage&&!voiceCheck&&window.AureumPetTasks?.planContext?.(q,petWorld);
+  if(contextual){
+   clearRecovery();message('user',q,false);input.value='';working(true);await doSteps(contextual);return;
+  }
   const focus=brain?.respond(q,chartPage&&context(false).market,lastDesk);
   if(focus?.text||focus?.steps){
    if(focus.resetTopic)lastDesk=null;
@@ -1820,6 +1826,12 @@ async function start(){
  const memoryKey='aureum.pet.tasks.v1:'+who.u;
  const carryKey='aureum.pet.carry.v1:'+who.u,onDesk=()=>chartPage&&window.AureumPageCompanion?.pet||null;
  const petWorld={
+  goalPreference:source=>identityReady&&!disposed?brain?.goalPreference?.(source):null,
+  updateGoalPreference:(source,stop)=>identityReady&&!disposed&&brain?.updateGoalPreference?.(source,stop),
+  goalPattern:(source,stops)=>identityReady&&!disposed?brain?.goalPattern?.(source,stops):null,
+  goalAccess:(...markets)=>identityReady&&!disposed&&brain?.goalAccess?.(...markets),
+  nextCharts:(source,automatic,skip)=>identityReady&&!disposed?brain?.nextCharts?.(source,automatic,skip)||[]:[],
+  chartGoals:()=>identityReady&&!disposed?brain?.chartGoals?.()||[]:[],
   now:()=>Date.now(),
   load(){try{const m=JSON.parse(localStorage.getItem(memoryKey)||'{}');return m&&typeof m==='object'?m:{};}catch{return {};}},
   save(m){localStorage.setItem(memoryKey,JSON.stringify(m));},
@@ -1839,6 +1851,7 @@ async function start(){
   hide(){toggle(false);},
   desk:a=>{const d=onDesk();if(!d)throw Error('no charts');return d.do(a);},snap:()=>onDesk().snap(),undesk:b=>onDesk().put(b),
   chartState:()=>!disposed&&identityReady&&onDesk()?context(false):null,
+  drawingChart:state=>!disposed&&identityReady&&onDesk()&&state?.activeChart&&window.msCharts?.list?.find(cx=>cx.id==='cp'+(state.activeChart-1)),
   briefingSnapshot:()=>!disposed&&identityReady&&onDesk()?.snap(),
   initialBriefingProgress(done,total,cancel,current){
    if(disposed||!identityReady)return;
@@ -1911,10 +1924,10 @@ async function start(){
  const tuck=()=>{if(!panel.hidden)return;clearTimeout(tucked);root.dataset.tuck='true';tucked=setTimeout(()=>{delete root.dataset.tuck;},700);};
  addEventListener('scroll',tuck,{passive:true,capture:true});
  // Revalidate the identity if the page is restored from the back-forward cache.
- function dispose(){disposed=true;extra?.stop();session?.dispose();clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);clearTimeout(seatTimer);removeEventListener('scroll',reseat,{capture:true});removeEventListener('resize',reseat);removeEventListener('ms:seat',reseat);shortWindow.removeEventListener('change',placeCommands);planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
+ function dispose(){disposed=true;window.AureumPetTasks?.clearDrawings?.(petWorld);extra?.stop();session?.dispose();clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);clearTimeout(seatTimer);removeEventListener('scroll',reseat,{capture:true});removeEventListener('resize',reseat);removeEventListener('ms:seat',reseat);shortWindow.removeEventListener('change',placeCommands);planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
  window.addEventListener('pagehide',e=>{
   pendingDeparture?.();handoffGeneration++;reader?.reset();planning?.abort();clearBacktest();
-  if(e.persisted){identityReady=false;root.hidden=true;}
+  if(e.persisted){identityReady=false;root.hidden=true;window.AureumPetTasks?.clearDrawings?.(petWorld);}
  });
  window.addEventListener('pageshow',async e=>{
   if(!e.persisted||disposed)return;identityReady=false;root.hidden=true;
