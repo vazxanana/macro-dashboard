@@ -2024,7 +2024,7 @@ body.cp .cp-brand .ms-coin{width:30px;height:30px}
    background:var(--mobile-bg);padding:0;gap:0;--mobile-ink:#f5f7fd;--mobile-low:#bec6d3;--mobile-bg:#171e2a;
  }
  html:not([data-pup]) body.cp #cp-app:has(.cp-cell[data-chart=light]){
-   --mobile-ink:#172339;--mobile-low:#58667b;--mobile-bg:#fafbfc;
+   --mobile-ink:#172339;--mobile-low:#58667b;--mobile-bg:#f8fafc;
  }
  html:not([data-pup]) body.cp #cp-app #cp-grid{border:0;border-radius:0;overflow:hidden;box-shadow:none}
  html:not([data-pup]) body.cp #cp-app #cp-tfs,
@@ -2101,3 +2101,16 @@ body.cp .cp-brand .ms-coin{width:30px;height:30px}
   html:not([data-pup]) body.cp #cp-app[data-twin] .cp-bar #cp-mobile-range{display:none!important}
  }
 }
+
+/* Chart legends take their contrast from the plot, even on a mixed-theme desk. */
+body.cp #cp-app .cp-cell[data-chart=light]{--plot-fg:#233752;--plot-muted:#4d6178;--plot-chip:#f8fafcee;--plot-tint:#dfe9f3}
+body.cp #cp-app .cp-cell[data-chart=dark]{--plot-fg:#eff5ff;--plot-muted:#b8c8db;--plot-chip:#151d2dec;--plot-tint:#31435b}
+body.cp #cp-app .cp-cell[data-chart] .cp-ch :is(.cp-sym,.cp-tf,.cp-favs button,.cp-lg span,.cp-il div){
+  color:var(--plot-fg);background:var(--plot-chip);font-variant-numeric:tabular-nums;border-radius:6px
+}
+body.cp #cp-app .cp-cell[data-chart] .cp-ch :is(.cp-sym span,.cp-il,.cp-lg){color:var(--plot-muted)}
+body.cp #cp-app .cp-cell[data-chart] .cp-ch .cp-favs button:is(:hover,[aria-pressed=true]){background:var(--plot-tint)}
+body.cp #cp-app .cp-cell[data-chart=light] .cp-lg :is(b,strong){color:#253b54}
+body.cp #cp-app .cp-cell[data-chart=light] .cp-lg .up{color:#087365}
+body.cp #cp-app .cp-cell[data-chart=light] .cp-lg .dn{color:#ae413c}
+body.cp #cp-app .cp-cell[data-chart] .cp-il div{border:1px solid var(--plot-tint)}

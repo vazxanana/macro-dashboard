@@ -390,6 +390,9 @@
   function lum(hex) { if (!hexOk(hex)) return 0; const f = (i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(1) + 0.7152 * f(3) + 0.0722 * f(5); }
   const PRESETS = [
     { id: 'theme', name: 'Theme', col: {} },
+    { id:'lagoon', name:'Lagoon', col:{bg:'#f8fafc',up:'#0c9387',dn:'#29384f',bUp:'#087b73',bDn:'#202f44',wUp:'#176e67',wDn:'#334761'} },
+    { id:'eclipse', name:'Eclipse', col:{bg:'#0e1624',up:'#46d5be',dn:'#f1837e',bUp:'#50d7bf',bDn:'#f58f88',wUp:'#79dccc',wDn:'#f0a6a2'} },
+    { id:'amber', name:'Amber', col:{bg:'#14171f',up:'#edc074',dn:'#8f9dba',bUp:'#f2ce91',bDn:'#a3b1cb',wUp:'#dabc87',wDn:'#b4c2d9'} },
     { id: 'classic', name: 'Green / red', col: { up: '#26a69a', dn: '#ef5350' } },
     { id: 'paper', name: 'Paper', col: { up: '#9aa0a8', dn: '#16181b', bUp: '#16181b', bDn: '#16181b', wUp: '#16181b', wDn: '#16181b', bg: '#f7f8fa' } },
     { id: 'blue', name: 'Blue / orange', col: { up: '#4c9be8', dn: '#f08a3c' } },
