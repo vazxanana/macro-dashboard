@@ -64,9 +64,9 @@
     L.own = !!K.bg; if (K.bg) { L.bg = K.bg; L.light = C.lum(K.bg) > 0.4; L.ink = L.light ? '#454b55' : '#b8bcc4'; L.faint = L.light ? '#5b616a' : '#a4a9b1'; L.line = L.light ? 'rgba(16,24,40,.12)' : 'rgba(255,255,255,.10)'; }
     L.grid = K.grid ? (K.bg ? (L.light ? 'rgba(16,24,40,.07)' : 'rgba(255,255,255,.06)') : auSolid(L.line, bg)) : null;
     if(phoneCanvas()&&!K.bg){
-      Object.assign(L,{own:true,light:true,bg:'#ffffff',ink:'#383941',faint:'#686972',line:'#f1f1f3',grid:K.grid?'#eeeeef':null,
-        up:K.up||'#858586',dn:K.dn||'#ffffff',bUp:K.bUp||K.up||'#202024',bDn:K.bDn||K.dn||'#202024',
-        wUp:K.wUp||K.up||'#202024',wDn:K.wDn||K.dn||'#202024'});
+      Object.assign(L,{own:true,light:true,bg:'#fafbfc',ink:'#263144',faint:'#687383',line:'#edf0f4',grid:K.grid?'#e5eaf0':null,
+        up:K.up||'#108977',dn:K.dn||'#273248',bUp:K.bUp||K.up||'#108977',bDn:K.bDn||K.dn||'#273248',
+        wUp:K.wUp||K.up||'#137c70',wDn:K.wDn||K.dn||'#273248'});
     }
     return L;
   }
@@ -201,7 +201,7 @@
   // a phone held upright in the full view (html[data-pup], set in charts-pro.html): the page is drawn small, so what is read or touched is sized up
   const UP = () => document.documentElement.dataset.pup === '1';
   function chartOpts(c) {
-    return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Inter, system-ui, sans-serif', fontSize: UP() ? 19 : 12, attributionLogo: false, panes: { separatorColor: LK.line, separatorHoverColor: alpha(hexOf(LK.accent), 0.25), enableResize: true } }, grid: { vertLines: { visible: !!LK.grid, color: LK.grid || LK.line }, horzLines: { visible: !!LK.grid, color: LK.grid || LK.line } },
+    return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Inter, system-ui, sans-serif', fontSize: UP() ? 19 : 12, attributionLogo: false, panes: { separatorColor: LK.line, separatorHoverColor: alpha(hexOf(LK.accent), 0.25), enableResize: true } }, grid: { vertLines: { visible: !!LK.grid, color: LK.grid || LK.line }, horzLines: { visible: !!LK.grid || (phoneCanvas()&&!S.col?.bg), color: LK.grid || LK.line } },
       crosshair: { mode: 0, vertLine: { color: alpha(hexOf(LK.faint), 0.75), width: 1, style: 2, labelBackgroundColor: xhLabel() }, horzLine: { color: alpha(hexOf(LK.faint), 0.75), width: 1, style: 2, labelBackgroundColor: xhLabel() } },
       rightPriceScale: { borderColor: LK.line, mode: S.log ? 1 : 0, invertScale: !!S.inv }, timeScale: { borderColor: LK.line, timeVisible: true, secondsVisible: false, rightOffset: 8, minBarSpacing: 0.5, tickMarkFormatter: (t, type) => C.tickLabel(c && type > 2 ? trueT(c, t) : t, type), tickMarkMaxCharacterLength: C.TICK_CHARS },
       handleScale: { axisPressedMouseMove: { time: true, price: true } }, kineticScroll: { touch: true, mouse: true }, autoSize: true };
@@ -347,7 +347,7 @@
     for (const t of T) { if (document.hidden || S.cells[c.i].k !== k) return; await readAhead(k, t); } }, 1200); }
   async function readAhead(k, t) { const key = k + '|' + t; if (!t || t === '1Y' || CACHE.has(key) || !C.tfOk(k, t)) return; try { const B = await bars(k, t, 'n=500'); keep(key, B); if (window.CPDisk) window.CPDisk.put(key, B); } catch (e) { /* read when it is opened */ } }
   document.addEventListener('pointerover', (e) => { const b = e.target.closest && e.target.closest('[data-tf], [data-ftf]'); if (b && !b.disabled && CELLS.length) { const cell = b.closest('.cp-cell'), t = b.dataset.tf || b.dataset.ftf; if (C.TF[t]) readAhead(S.cells[cell ? +cell.dataset.i : S.act].k, t); } }, { passive: true });
-  function fit(c) { const n = shown(c).length, w = c.host.clientWidth || 800, see = phoneCanvas()&&!built(c)?Math.max(10,Math.round(w/39)):Math.max(built(c) ? Math.min(50, n + 2) : 50, Math.min(built(c) ? Math.max(20, n + 2) : 260, Math.round(w / 8))); c.chart.timeScale().setVisibleLogicalRange({ from: n - see, to: n + (phoneCanvas()&&!built(c)?Math.round(see*.54):Math.max(4, Math.round(see / 12))) }); }
+  function fit(c) { const n = shown(c).length, w = c.host.clientWidth || 800, see = phoneCanvas()&&!built(c)?Math.max(15,Math.round(w/23)):Math.max(built(c) ? Math.min(50, n + 2) : 50, Math.min(built(c) ? Math.max(20, n + 2) : 260, Math.round(w / 8))); c.chart.timeScale().setVisibleLogicalRange({ from: n - see, to: n + (phoneCanvas()&&!built(c)?Math.round(see*.28):Math.max(4, Math.round(see / 12))) }); }
   // how far a chart scrolls back (23 Dec 2026, owner: "Let's increase that numbers"; it was 12,000). The more is on the chart, the more one
   // read brings, so a long way back is a few reads; the service gives 5,000 candles of time at most. Measured on a
   // computer: a redraw takes about half a second at 100,000. Several charts share the room; a phone, and a chart with a member's own script
@@ -400,7 +400,7 @@
   function margins(c, look) {
     if (look) { const e = $('.cp-ch', c.el), a = e && e.getBoundingClientRect(), b = c.host.getBoundingClientRect(), h = paneH(c); c.mBot = a && a.height ? a.bottom - b.top : 0; c.mTop = a && a.height && h > 120 ? Math.min(0.26, Math.max(0.08, (a.bottom - b.top + 6) / h)) : 0.08; }
     const phoneRoom=phoneCanvas()&&S.n===1&&c.host.clientHeight>400&&!c.shooting;
-    const top = c.shooting ? 0.06 : phoneRoom ? .32 : c.mTop || 0.08, bottom = S.vol ? 0.14 : phoneRoom ? .12 : 0.06, k = top.toFixed(2) + bottom; if (k === c.mKey) return; c.mKey = k; c.series.priceScale().applyOptions({ scaleMargins: { top, bottom } });
+    const top = c.shooting ? 0.06 : phoneRoom ? .23 : PHONE.matches && S.n===1 ? .19 : c.mTop || 0.08, bottom = S.vol ? 0.14 : phoneRoom ? .15 : 0.06, k = top.toFixed(2) + bottom; if (k === c.mKey) return; c.mKey = k; c.series.priceScale().applyOptions({ scaleMargins: { top, bottom } });
   }
   // session shading: soft bands behind the candles (the chart's own background is see-through), intraday charts only
   const SESS = { asia: [120, 144, 255], london: [255, 190, 90], ny: [90, 200, 160] }, SESS_N = { asia: 'Asia', london: 'London', ny: 'New York' };
@@ -1035,13 +1035,10 @@
   function bar() {
     const c = act(); if (!c) return; const symbolButton=$('#cp-b-sym');
     symbolButton.textContent=mk(c).label;
-    const phoneName=$('#cp-mobile-name');
-    if(phoneName){
-      phoneName.textContent=mk(c).label.replace('/','');
+    if($('#cp-mobile-tf')){
       $('#cp-mobile-tf').textContent=tfOf(c).l.toUpperCase();
-      $('#cp-mobile-coin').dataset.market=S.cells[c.i].k;
-      $('#cp-mobile-coin').textContent=S.cells[c.i].k==='xau'?'':mk(c).label.slice(0,1);
-      symbolButton.textContent=PHONE.matches?(S.cells[c.i].k==='xau'?'Gold Spot / U.S. Dollar':mk(c).name||mk(c).label):mk(c).label;
+      $('#cp-b-sym').title=mk(c).name+' · Change market';
+      phoneReadout();
     }
     if(symbolButton.dataset.market!==S.cells[c.i].k) symbolButton.dataset.market=S.cells[c.i].k;
     $('#cp-b-tf').textContent = tfOf(c).l;
@@ -1507,10 +1504,32 @@
     const countTitle = `${c.bars.length.toLocaleString()} candles loaded on this chart`;
     if (el.title !== countTitle) el.title = countTitle;
   }
+  function phoneReadout(){
+    const c=act(),state=$('#cp-mobile-status');
+    if(!PHONE.matches||!state||!c)return;
+    const key=S.cells[c.i].k,now=Date.now()/1000,q=Q[key]?.tape,bar=raw(c).at(-1);
+    const live=q?.ok===true&&ES[key]?.readyState===1&&now-q.t>=-2&&now-q.t<=15;
+    const label=c.replay?'Replay':c.past?'History':!navigator.onLine?'Offline':
+      (C.weekend(now)||C.holiday(now))&&!C.CRYPTO.has(key)?'Closed':C.FUTURES.has(key)?'Delayed':live?'Live':'Last price';
+    state.textContent=label;
+    state.dataset.live=String(label==='Live');
+    const price=$('#cp-px'),band=$('#cp-mobile-range');
+    band.hidden=!bar;
+    if(!bar){price.textContent='Loading…';return;}
+    const f=x=>C.fmtPx(x,mk(c).dec),prev=!c.replay&&!c.past&&PREV[key];
+    const change=prev?100*(bar.close/prev-1):null;
+    const value=f(bar.close)+(change===null?'':'<i class="'+(change>=0?'up':'dn')+'">'+(change>=0?'+':'−')+Math.abs(change).toFixed(2)+'%</i>');
+    if(value!==price.innerHTML)price.innerHTML=value;
+    const pos=bar.high>bar.low?(bar.close-bar.low)/(bar.high-bar.low):.5;
+    band.firstElementChild.textContent=f(bar.low);
+    band.lastElementChild.textContent=f(bar.high);
+    band.style.setProperty('--position',Math.min(100,Math.max(0,pos*100))+'%');
+    band.setAttribute('aria-label',tfOf(c).l+' candle low '+f(bar.low)+', high '+f(bar.high));
+  }
   function clock() {
     feed(); kpi(); const now = Date.now() / 1000; { const o = C.zoneOffset(S.tz, now); if (o !== TZ) { setTz(S.tz); return; } }   // the clocks changed while the page was open
     $('#cp-st-clock').textContent = C.tickLabel(Math.floor(now) + TZ, 4) + ' ' + C.offLabel(TZ) + ' · ' + ({ asia: 'Asia session', london: 'London session', ny: 'New York session', late: 'After New York' }[C.sessionOf(now)]) + (C.weekend(now) ? ' · weekend, most markets closed' : C.holiday(now) ? ' · ' + C.holiday(now) + ', most markets closed' : '');
-    if (PHONE.matches) { const a = act(), lb = a && a.bars[a.bars.length - 1], k = a && S.cells[a.i].k, pv = PREV[k], t = lb ? C.fmtPx(lb.close, mk(a).dec) + (pv ? '|' + ((lb.close - pv) / pv * 100).toFixed(2) : '') : ''; if (t !== clock.px) { clock.px = t; const ch = pv && lb ? (lb.close - pv) / pv * 100 : null; $('#cp-px').innerHTML = lb ? `${C.fmtPx(lb.close, mk(a).dec)}${ch == null ? '' : `<i class="${ch >= 0 ? 'up' : 'dn'}">${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(2)}%</i>`}` : ''; } }
+    if(PHONE.matches)phoneReadout();
     for (const c of CELLS) if (c.i < S.n) { const b = c.bars[c.bars.length - 1], sec = tfOf(c).sec, el = $('.cp-cd', c.el); if (!b || c.replay || C.FUTURES.has(S.cells[c.i].k) || sec >= 604800) { el.textContent = ''; continue; } const left = Math.round(C.tfEnd(S.cells[c.i].tf, b.time, S.cells[c.i].k) - now); const cdTxt = left > 0 && left <= Math.max(sec, tfOf(c).own && sec >= 86400 ? sec * 2 : 0) ? (left >= 86400 && tfOf(c).own ? Math.floor(left / 86400) + 'd ' + Math.floor(left % 86400 / 3600) + 'h ' : left >= 3600 ? Math.floor(left / 3600) + 'h ' : '') + String(Math.floor(left % 3600 / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0') : ''; if (el.textContent !== cdTxt) el.textContent = cdTxt; }
   }
   // the range buttons say which one is in use (6 Dec 2026, round 18): the chart in use keeps the days it was set to until it is moved
@@ -2237,7 +2256,7 @@
   const MORE_ACTS = [
     {k:'mobile-market',phone:'Markets and watchlist',run:()=>{closePop();$('#cp-b-wl').click();}},
     {k:'mobile-replay',phone:()=>act().replay?'Exit replay':'Bar replay',run:()=>{closePop();$('#cp-b-rp').click();}},
-    {k:'phone-canvas',phone:()=>phoneCanvas()?'Use desk colours on phone':'Use white chart on phone',run:()=>{
+    {k:'phone-canvas',phone:()=>phoneCanvas()?'Use desk colours on phone':'Use Aureum chart on phone',run:()=>{
       closePop();ls.set('cp-phone-canvas',phoneCanvas()?'theme':'white');relook();bar();
     }},
     { k: 'pview', phone: () => PVIEW === 'phone' && 'Full view<small>Every tool on screen, as on a computer</small>', tab: () => FULLV() && 'Phone view: the simpler layout', run: () => pview(PVIEW === 'full') },
@@ -2300,15 +2319,29 @@
     $('#cp-csw').addEventListener('click', (e) => { if (e.target.closest('[data-one]')) { buzz(); solo(S.act); return; } const b = e.target.closest('[data-i]'); if (!b) return; buzz(); setAct(+b.dataset.i); sizeCells(); });
     $('#cp-tfs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; buzz(); if (b.dataset.all) openTf(S.act, b); else setTf(S.act, b.dataset.tf); });
     const phoneDock=$('#cp-tabs');
-    phoneDock.insertAdjacentHTML('afterbegin','<button type="button" data-tab="market" aria-label="Change market"><i id="cp-mobile-coin" aria-hidden="true"></i><b id="cp-mobile-name"></b></button><button type="button" data-tab="interval" id="cp-mobile-tf" aria-label="Timeframe"></button>');
+    $('.cp-bar').insertAdjacentHTML('beforeend','<small id="cp-mobile-status"></small><div id="cp-mobile-range" role="img" hidden><span></span><i></i><span></span></div>');
+    phoneDock.insertAdjacentHTML('afterbegin','<button type="button" data-tab="interval" aria-label="Timeframe"><b id="cp-mobile-tf"></b><span>Interval</span></button><button type="button" data-tab="twin" aria-label="Aureum Twin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8c1.7 6.9 3.3 8.5 10.2 10.2-6.9 1.7-8.5 3.3-10.2 10.2C10.3 15.3 8.7 13.7 1.8 12 8.7 10.3 10.3 8.7 12 1.8Z" fill="currentColor" stroke="none"/></svg><span>Twin</span></button>');
     phoneDock.querySelectorAll('button').forEach(btn=>{
       const label=btn.querySelector('span');
-      if(label)btn.setAttribute('aria-label',label.textContent);
+      if(label&&!btn.hasAttribute('aria-label'))btn.setAttribute('aria-label',label.textContent);
     });
+    const zoom=document.createElement('div');
+    zoom.id='cp-mobile-zoom';
+    zoom.innerHTML='<button aria-label="Zoom out" type="button">−</button><button aria-label="Fit chart" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9V4H9M15 4H20V9M4 15V20H9M15 20H20V15"/></svg></button><button aria-label="Zoom in" type="button">+</button>';
+    $('#cp-app').append(zoom);
+    zoom.onclick=e=>{
+      const btn=e.target.closest('button'),c=act();
+      if(!btn||!c)return;
+      if(btn===zoom.children[1]){c.series.priceScale().applyOptions({autoScale:true});fit(c);return;}
+      const ts=c.chart.timeScale(),r=ts.getVisibleLogicalRange();
+      if(!r)return;
+      const count=Math.max(7,Math.min(500,(r.to-r.from)*(btn===zoom.children[0]?1.4:1/1.4)));
+      ts.setVisibleLogicalRange({from:r.to-count,to:r.to});
+    };
     $('#cp-tabs').addEventListener('click', (e) => {
       const b = e.target.closest('[data-tab]'); if (!b) return; const t = b.dataset.tab; buzz();
       if (t !== 'wl' && S.wl) { S.wl = false; save(); }
-      if(t==='market')openPal('sym');
+      if(t==='twin'){closePop();$('#cp-twin')?.click();}
       else if(t==='interval')openTf(S.act,b);
       else if (t === 'wl') { closePop(); $('#cp-b-wl').click(); } else if (t === 'ind') openInd(b); else if (t === 'draw') openDraw(b); else if (t === 'rp') { closePop(); $('#cp-b-rp').click(); } else openMore(b);
       bar();
