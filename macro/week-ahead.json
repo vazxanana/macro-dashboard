@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-27T04:51:36Z",
+ "at": "2026-12-27T05:54:38Z",
  "from": "2026-12-28",
  "to": "2027-01-01",
  "next": true,
@@ -8,7 +8,7 @@
  "lines": [
   "A short week: US markets closed Friday. Expect thin trading around the holiday.",
   "Prediction markets on the 27 Jan Fed decision: Kalshi 89% on a 25 bp hike, Polymarket 89% on a 25 bp hike. What traders pay, not a forecast of ours.",
-  "No top-tier US release is scheduled on the files read so far.",
+  "The US data that move gold most: FOMC Meeting Minutes (Wednesday).",
   "Calendar rules the desk has tested that passed their bar: Wednesday: a gotobi day; Thursday: the last trading day before a US market holiday. Paper only, each with its own forward record: not proven.",
   "Rules tested and failed also fall on Monday, Wednesday, Thursday: listed there so they are not chased."
  ],
@@ -102,7 +102,31 @@
    "day": "2026-12-30",
    "dow": "Wednesday",
    "market": null,
-   "releases": [],
+   "releases": [
+    {
+     "day": "2026-12-30",
+     "t": 1798657200,
+     "title": "FOMC Meeting Minutes",
+     "country": "USD",
+     "impact": "high",
+     "type": "FOMC",
+     "exp": null,
+     "prev": null,
+     "src": "calendar",
+     "record": {
+      "name": "Fed decision",
+      "n": 71,
+      "absMed": 0.61,
+      "upShare": 0.61,
+      "lines": [
+       "Gold moved a median ±0.61% on the day of the last 71 (since 2018), up 61% of the time."
+      ],
+      "prep": []
+     },
+     "nowcast": null,
+     "prep": null
+    }
+   ],
    "rules": [
     {
      "topic": "gotobi",
@@ -133,12 +157,17 @@
     }
    ],
    "auctions": [],
-   "line": "no major release scheduled",
+   "line": "FOMC Meeting Minutes",
    "range": {
     "normalPct": 1.4,
     "normalUsd": 50.91848999999999,
-    "text": "A typical day's move is about ±$51 (±1.4%), close to close. A size for planning, not a forecast of direction."
-   }
+    "eventPct": 0.61,
+    "eventUsd": 22.185913499999998,
+    "type": "FOMC",
+    "n": 71,
+    "text": "A typical day's move is about ±$51 (±1.4%), close to close. On past Fed decision days the median move was ±$22 (±0.6%, n 71), measured over other years and as a median, so it is not comparable one for one: plan on the typical move. A size for planning, not a forecast of direction."
+   },
+   "focus": "Watch: after FOMC Meeting Minutes, the reaction against his own lines (10Y TIPS real yield above 3.01% turns the real-rate channel against gold, DXY above 107.7)."
   },
   {
    "day": "2026-12-31",
@@ -320,12 +349,12 @@
     {
      "label": "Hike 25bps",
      "p": 0.89,
-     "oi": 1228349.47
+     "oi": 1228429.47
     },
     {
      "label": "Fed maintains rate",
      "p": 0.11,
-     "oi": 754690.2
+     "oi": 754784.86
     },
     {
      "label": "Hike >25bps",
@@ -347,7 +376,7 @@
      "p": 0.01
     }
    ],
-   "at": "2026-12-27T04:51:17Z"
+   "at": "2026-12-27T05:54:22Z"
   },
   "moves": [
    {
@@ -411,10 +440,17 @@
    },
    {
     "kind": "priced",
+    "series": "corePce",
+    "day": -0.05,
+    "week": null,
+    "text": "Kalshi's chance of a +0.2% print for core PCE (December 2026): 36% now, 40% a day ago. What traders pay, not a forecast of ours."
+   },
+   {
+    "kind": "priced",
     "series": "u3",
     "day": 0.01,
-    "week": 0.05,
-    "text": "Kalshi's chance of a 4.0% print for the unemployment rate (December 2026): 39% now, 39% a day ago, 34% a week ago. What traders pay, not a forecast of ours."
+    "week": null,
+    "text": "Kalshi's chance of a 4.0% print for the unemployment rate (December 2026): 39% now, 38% a day ago. What traders pay, not a forecast of ours."
    }
   ],
   "positioning": [
@@ -457,28 +493,28 @@
   ],
   "note": null
  },
- "calNote": "Next week's economic calendar is not published yet (it usually appears over the weekend): the big US releases come from the council's own schedule, without consensus figures for now.",
+ "calNote": null,
  "hard": [
   {
    "k": "priced",
    "title": "What traders price for the next prints",
    "src": "Kalshi prediction market",
-   "at": "2026-12-27 04:51 UTC",
+   "at": "2026-12-27 05:54 UTC",
    "lines": [
     "Core CPI for December 2026: most likely +0.2% (39%), then +0.1% (30%). The Cleveland Fed nowcast is +0.24%, which rounds to the same print.",
     "CPI for December 2026: most likely −0.1% (45%), then 0.0% (33%). The Cleveland Fed nowcast is +0.02%, which rounds to 0.0%: the model and the traders differ.",
-    "Core PCE for December 2026: most likely +0.3% (36%), then +0.2% (35%). The Cleveland Fed nowcast is +0.28%, which rounds to the same print.",
+    "Core PCE for December 2026: most likely +0.2% (36%), then +0.3% (36%). The Cleveland Fed nowcast is +0.28%, which rounds to +0.3%: the model and the traders differ.",
     "Payrolls for December 2026: the middle of the ladder is about 75,000 jobs, 37% on more than 100,000.",
-    "The unemployment rate for December 2026: most likely 4.0% (39%), then 4.1% (36%).",
+    "The unemployment rate for December 2026: most likely 4.0% (39%), then 4.1% (35%).",
     "ADP private payrolls for December 2026: the middle of the ladder is about 25,000 jobs.",
     "Initial jobless claims for the week to 26 Dec 2026: the middle of the ladder is about 186,000.",
     "The ISM manufacturing index for December 2026: the middle of the ladder is about 55.1 (above 50 = growing).",
     "Real GDP growth for Q4 2026: the middle of the ladder is +1.4%.",
-    "The Fed's target rate after 27 Jan 2027: most likely 4.50% upper bound (88%).",
+    "The Fed's target rate after 27 Jan 2027: most likely 4.50% upper bound (89%).",
     "The Fed's target rate after 17 Mar 2027: most likely 4.75% upper bound (56%), then 4.50% (36%).",
     "The Fed's target rate after 28 Apr 2027: most likely 4.75% upper bound (36%), then 4.50% (29%).",
     "A US recession in 2027: 26%.",
-    "Gold on 31 Dec 2026: the middle of the ladder is about $3,648, a 60% chance priced between $3,556 and $3,735.",
+    "Gold on 31 Dec 2026: the middle of the ladder is about $3,647, a 60% chance priced between $3,557 and $3,732.",
     "The Bank of Japan's decision on 22 Jan 2027: most likely \"Maintain current rate\" (97%).",
     "What traders pay on a prediction market: not a consensus survey and not a forecast of ours."
    ]
@@ -487,7 +523,7 @@
    "k": "auctions",
    "title": "How the last Treasury auctions went",
    "src": "US Treasury (TreasuryDirect)",
-   "at": "2026-12-27 04:51 UTC",
+   "at": "2026-12-27 05:54 UTC",
    "lines": [
     "23 Dec 1-Year 10-Month FRN (reopening), $28bn: discount margin 0.075%, bid-to-cover 2.84 (the 3 before averaged 2.85), indirect bidders took 63% (64% before), dealers took 36%.",
     "23 Dec 4-Year 10-Month TIPS (reopening), $24bn: high yield 2.712%, bid-to-cover 2.62 (the one before had 2.41), indirect bidders took 72% (62% before), dealers took 5%. Stronger demand than the earlier ones.",
@@ -499,7 +535,7 @@
    "k": "plumbing",
    "title": "The Fed's plumbing",
    "src": "New York Fed, US Treasury daily statement, FRED",
-   "at": "2026-12-27 04:51 UTC",
+   "at": "2026-12-27 05:54 UTC",
    "lines": [
     "Dollar liquidity (the Fed's balance sheet less the Treasury's cash and the reverse-repo balance): $5.82 trillion, down $33 billion over four weeks; the Treasury holds $873 billion at the Fed, reverse repo $0.9 billion. A rough gauge of cash in the system, not a signal.",
     "Overnight funding: SOFR 4.19%, fed funds 4.14%, inside the Fed's 4.00-4.25% range (SOFR 4 bp over the rate on reserves)."
@@ -509,7 +545,7 @@
    "k": "vol",
    "title": "What options price",
    "src": "Cboe index histories, Office of Financial Research",
-   "at": "2026-12-27 04:51 UTC",
+   "at": "2026-12-27 05:54 UTC",
    "lines": [
     "Gold options (Cboe GVZ, 24 Dec): 25.6% implied volatility, higher than 36% of the last year's readings; 27.6% a week before. That prices a typical day of about ±1.6% (about $59): the size traders pay for, not a direction.",
     "Stress gauges: one-day S&P volatility 11.2 against 11.7 for nine days; SKEW 152 (higher than 89% of the last year's readings); the OFR Financial Stress Index -2.25 (below zero = calmer than usual)."
@@ -519,7 +555,7 @@
    "k": "under",
    "title": "Under the headline",
    "src": "Dallas, Atlanta, Cleveland and New York Fed series on FRED",
-   "at": "2026-12-27 04:51 UTC",
+   "at": "2026-12-27 05:54 UTC",
    "lines": [
     "Inflation under the headline: Dallas Fed trimmed-mean PCE 2.4% (2.8% before) annualized in November; Cleveland Fed median CPI 3.5% (3.7% before) annualized in November; Atlanta Fed sticky core CPI 3.2% (3.1% before) over the year; wage growth 3.9% (3.9% before) (Atlanta Fed tracker, November). Published measures that strip out the noisiest prices, not forecasts.",
     "Activity, week by week: jobless claims 181,000 in the week to 19 Dec (181,000 the week before); the Weekly Economic Index 3.33% (2.57% before); the 10-year term premium 0.88% (0.87% before)."
@@ -529,7 +565,7 @@
    "k": "official",
    "title": "The agencies' own release dates",
    "src": "BLS and BEA release calendars",
-   "at": "2026-12-27 04:51 UTC",
+   "at": "2026-12-27 05:54 UTC",
    "lines": [
     "Thu 7 Jan, 13:30 UTC: Trade in goods and services (BEA)",
     "The official dates: a release moved or delayed shows here first."
@@ -569,7 +605,34 @@
     "where": "Edge lab → Forward records"
    }
   ],
-  "cards": [],
+  "cards": [
+   {
+    "day": "2026-12-30",
+    "dow": "Wednesday",
+    "t": 1798657200,
+    "type": "FOMC",
+    "title": "FOMC Meeting Minutes",
+    "name": "Fed decision",
+    "sources": {
+     "consensus": null,
+     "nowcast": null,
+     "priced": null,
+     "pricedP": null
+    },
+    "before": [
+     "No expectation is on file yet: the consensus appears once the week's calendar is published (usually over the weekend).",
+     "Decide now which side you take if it prints above and if it prints below what is expected."
+    ],
+    "at": [
+     "Five seconds after past releases the demo broker's gold spread was about 18 times its normal size (n 93): a market order in the first minute pays it, and a tight stop can be hit by the spread alone. (study: gold-release-quotes)"
+    ],
+    "after": [
+     "Gold moved a median ±0.61% on the day of the last 71 (since 2018), up 61% of the time.",
+     "A typical day's move is about ±$51 (±1.4%), close to close.",
+     "Then write down the print beside what was expected: no scorecard is kept for this release yet."
+    ]
+   }
+  ],
   "note": "A plan built from the desk's own files and tests. Not advice and not a forecast; paper and demo only."
  },
  "prepRecord": {

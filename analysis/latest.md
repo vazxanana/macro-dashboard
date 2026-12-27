@@ -8,7 +8,7 @@ _Snapshot 2026-11-09 05:40 UTC. Paper trading only._
 <!-- live-rule:start -->
 ## Live Scalp rule check
 
-Built by the Trader at 2026-12-27 05:50 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
+Built by the Trader at 2026-12-27 05:51 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
 
 Session now: **asia** — the rule skips it, so no live Scalp until it ends.
 
@@ -31,7 +31,7 @@ Replay total on the markets it trades live: 273 trades, −0.52R a trade (−141
 <!-- coach-churn:start -->
 ## Coach rule changes
 
-Built by the Trader at 2026-12-27 05:50 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
+Built by the Trader at 2026-12-27 05:51 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
 
 | Rule | Changes | Steps (oldest first) |
 |---|---|---|
@@ -45,7 +45,7 @@ Built by the Trader at 2026-12-27 05:50 UTC from the rule history. Rules the Coa
 <!-- desk-status:start -->
 ## Desk & mirror status
 
-Built by the Trader at 2026-12-27 05:50 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
+Built by the Trader at 2026-12-27 05:51 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
 
 **ICT A-setups:** 2 signals (1 open, 1 closed, +0.20R, 100% won); 9 other signals tracked, not A-setups.
 - open: Gold (GC) buy from 3624, stop 3581.4 (H1 iFVG reversal)
@@ -67,7 +67,7 @@ Last mirror events:
 <!-- coach-ledger:start -->
 ## Coach change ledger
 
-Built by the Trader at 2026-12-27 05:50 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
+Built by the Trader at 2026-12-27 05:51 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
 
 **Trials running**
 
@@ -104,7 +104,7 @@ Built by the Trader at 2026-12-27 05:50 UTC. Every rule the Coach changed by its
 <!-- macro:start -->
 ## Macro strategist
 
-Built by the Macro strategist at 2026-12-27 04:50 UTC for 2026-12-28 (paper only, changes no rule or trade; full view in macro/forecast.json). Regime: **transitional dollar · dollar liquidity rising · normal volatility**.
+Built by the Macro strategist at 2026-12-27 05:54 UTC for 2026-12-28 (paper only, changes no rule or trade; full view in macro/forecast.json). Regime: **transitional dollar · dollar liquidity rising · normal volatility**.
 
 Gold Macro Score -0.49 → AUCTION (no macro edge) (real yield 4w z -0.32, DXY 4w z -0.94, 2Y 13w z -0.09, curve 13w z -0.63; 6-week path -0.75 → -0.75 → -0.99 → -0.31 → -0.47 → -0.49; week to 2026-12-25; gold below its 10-week average). Direction only, never a sell; paper reading.
 
@@ -116,9 +116,12 @@ Gold Macro Score -0.49 → AUCTION (no macro edge) (real yield 4w z -0.32, DXY 4
 | NQ (Nasdaq 100) | 55% | base rate, no macro tilt | ±1.67% (20-day avg) | real yields down; real-yield 1-week momentum down; credit stress up | 56% / 56% (879 d) | 0.2473 vs 0.25 |
 | ES (S&P 500) | 54% | base rate, no macro tilt | ±1.11% (20-day avg) | real yields down; credit stress up; own price trend up | 54% / 54% (877 d) | 0.2486 vs 0.25 |
 
+Next high-impact events:
+- 2026-12-30 19:00 UTC USD FOMC Meeting Minutes: no consensus published: judge it against the previous print; hawkish → gold down, EUR/USD down, USD/JPY up, NQ down.
+
 Lessons from the Macro veteran: no challenger has beaten its incumbent on the replay yet; v_ry4w hit 0.514 t 0.71 vs ry hit 0.525 t 1.39; v_d2_4w hit 0.521 t 0.93 vs dgs2 hit 0.539 t 2.21; v_dxy4w hit 0.5 t 0 vs dxymom hit 0.494 t -0.33.
 
-Macro strategist, Sun 27 Dec 04:50 UTC, for Mon 28 Dec (UTC day, open to close). Regime: transitional dollar · dollar liquidity rising · normal volatility. Gold: 49% up (base rate 53%; macro tilt down 4 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.4% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±0.35% (20-day average). USD/JPY: 58% up (base rate 56%; macro tilt up 1 pt). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.67% (20-day average). ES (S&P 500): 54% up (base rate 54%; base rate, no macro tilt). Drivers lean up: credit stress, own price trend; against: real yields. Expected move ±1.11% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.49 → AUCTION (no macro edge) (real yield 4w z -0.32, DXY 4w z -0.94, 2Y 13w z -0.09, curve 13w z -0.63; 6-week path -0.75 → -0.75 → -0.99 → -0.31 → -0.47 → -0.49; week to 2026-12-25; gold below its 10-week average). Direction only, never a sell; paper reading. No high-impact events in the next 5 days on the calendar we could read (next week's calendar is not published yet; it usually appears over the weekend). Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.45): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.036% on average against 0.895% on other days, but no model turned that into a better forecast.
+Macro strategist, Sun 27 Dec 05:54 UTC, for Mon 28 Dec (UTC day, open to close). Regime: transitional dollar · dollar liquidity rising · normal volatility. Gold: 49% up (base rate 53%; macro tilt down 4 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.4% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±0.35% (20-day average). USD/JPY: 58% up (base rate 56%; macro tilt up 1 pt). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.67% (20-day average). ES (S&P 500): 54% up (base rate 54%; base rate, no macro tilt). Drivers lean up: credit stress, own price trend; against: real yields. Expected move ±1.11% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.49 → AUCTION (no macro edge) (real yield 4w z -0.32, DXY 4w z -0.94, 2Y 13w z -0.09, curve 13w z -0.63; 6-week path -0.75 → -0.75 → -0.99 → -0.31 → -0.47 → -0.49; week to 2026-12-25; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: USD FOMC Meeting Minutes Wed 30 Dec 19:00 UTC: if hawkish, gold down, USD up, NQ down; gold usually moves ±1.4%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.45): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.036% on average against 0.895% on other days, but no model turned that into a better forecast.
 <!-- macro:end -->
 
 <!-- postmortems:start -->
@@ -179,7 +182,7 @@ Checked 2026-12-26 10:43 UTC; live signals 2026-11-26 to 2026-12-26.
 <!-- gold-systems:start -->
 ## Live gold systems now
 
-Built by the Trader at 2026-12-27 05:50 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
+Built by the Trader at 2026-12-27 05:51 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
 
 | System | Book | Now | On |
 |---|---|---|---|
@@ -197,14 +200,14 @@ Built by the Trader at 2026-12-27 05:50 UTC from its own snapshot and the live r
 <!-- veteran:start -->
 ## Macro veteran
 
-Built by the Macro veteran at 2026-12-27 04:51 UTC from the strategist's data (paper only; full view in macro/veteran.json). Shock fingerprint: **Hawkish policy shock** (medium confidence). Consensus: **AUCTION**.
+Built by the Macro veteran at 2026-12-27 05:54 UTC from the strategist's data (paper only; full view in macro/veteran.json). Shock fingerprint: **Hawkish policy shock** (medium confidence). Consensus: **AUCTION**.
 
 | Topic | Macro strategist | Macro veteran | Stance |
 |---|---|---|---|
 | Direction for gold | Gold Macro Score −0.49 → AUCTION (no macro edge); next-day P(up) 49% | 7 of 8 channels observed; tally −3 → against gold | qualify |
 | Real yields | 10Y TIPS 2.86%, rising (vote down); score z (4-week fall) −0.32 | 10Y TIPS 2.86%, +9 bp on the week, +7 bp over 4 weeks | qualify |
 | US dollar | +0.12 pts in 5 sessions (vote flat); score z (4-week fall) −0.94 | DXY 106.11, +0.12% on the week, +2.24% over 4 weeks · broad USD +1.91% over 4 weeks | qualify |
-| Inflation and the next release | 2.17%, +4 bp a week (vote up) | 10Y breakeven 2.17%, +4 bp on the week. No red-folder event within 72 hours. | qualify |
+| Inflation and the next release | 2.17%, +4 bp a week (vote up); playbook: FOMC Meeting Minutes 2026-12-30 19:00 UTC | 10Y breakeven 2.17%, +4 bp on the week. No red-folder event within 72 hours. | qualify |
 | Positioning | 106k net, +4k in 4 weeks, 46th pct, week of 2026-12-21 (vote flat) | COT managed money 106k net, +4k over 4 weeks, 25th percentile of 3 years (positions as of 2026-12-21) | agree |
 | Regime | transitional dollar · dollar liquidity rising · normal volatility | Hawkish policy shock (medium confidence) · clues: 2Y +18 bp, 10Y real +9 bp, curve −1 bp, DXY +0.12% | agree |
 
@@ -218,26 +221,26 @@ Forecast ledger: 8 issued, 3 resolved, Brier 0.2739 (base 0.2764, score rule 0.2
 
 Scoreboard (who was right on gold's direction per topic, 20 trading days on): 3 resolved weeks, 5 pending · veteran 38% (8) vs strategist 63% (8).
 
-Releases (expectation captured before, first print kept): BOJ Gov Ueda Speaks 2026-12-24 exp n/a, no number published · BOJ Gov Ueda Speaks 2026-12-24 exp n/a, no number published · GDP m/m 2026-12-23 exp 0.2%, print pending · Core PCE Price Index m/m 2026-12-23 exp 0.2%, print 0.2%, surprise 0.00 pp · Final GDP q/q 2026-12-23 exp 4.3%, print 4.3%, surprise 0.00 pp.
+Releases (expectation captured before, first print kept): FOMC Meeting Minutes 2026-12-30 exp n/a, no number published · BOJ Gov Ueda Speaks 2026-12-24 exp n/a, no number published · BOJ Gov Ueda Speaks 2026-12-24 exp n/a, no number published · GDP m/m 2026-12-23 exp 0.2%, print pending · Core PCE Price Index m/m 2026-12-23 exp 0.2%, print 0.2%, surprise 0.00 pp · Final GDP q/q 2026-12-23 exp 4.3%, print 4.3%, surprise 0.00 pp.
 
 Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 51%, t 0.71 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 0.93 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven.
 
-**This week: the macro leans against gold (52% chance it is higher by 21 Jan, base 56%). No major release is scheduled this week. Watch $3,682 above and $3,600 below. Levels as of the 24 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).**
+**This week: the macro leans against gold (52% chance it is higher by 21 Jan, base 56%). USD FOMC Meeting Minutes (Wed 30 Dec, 19:00 UTC) is the event that matters most. Watch $3,682 above and $3,600 below. Levels as of the 24 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).**
 
 Calibration: Underconfident so far: future probabilities are moved further from their base rates (k = 1.095).
 
-Since last week: Bias unchanged: against (52%); Gold $3,637 → $3,637 (0.0%); Last week's high $3,748 → $3,690 (−1.5%); Last week's low $3,614 → $3,568 (−1.3%).
+Since last week: Bias unchanged: against (52%); Gold $3,637 → $3,637 (0.0%); New: USD FOMC Meeting Minutes on Wed 30 Dec is the week's pivot; Dropped: Speculators' gold length is middle of its range (25th percentile of 3 years); Last week's high $3,748 → $3,690 (−1.5%); Last week's low $3,614 → $3,568 (−1.3%).
 
 ### The veteran's briefing
 
-1. **The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%)**: 20-session median +1.95% (middle half −1.2% to +4.3%); 5-session median +0.84%, up 70% (2026-12-24; council daily candles + FRED weekly history, analogs since 2007-03-16). What would change the view: a week that moves the fingerprint (real yields, the dollar or gold's place in its range) changes the analog set.
-2. **Dollar firmer over 4 weeks (DXY 106.11, +2.24%)**: DXY 106.11, +2.24% over 4 weeks (z +1.1) (2026-12-24; ICE DXY formula on the council's OANDA daily FX closes). What would change the view: DXY through 104.52 (−1.5%) would turn the dollar channel.
-3. **Gold below its 10-week average (−4.9%); Gold Macro Score −0.49 (AUCTION)**: gold 3637.03 vs 10-week average 3823; −34.0% from the 52-week closing high (2026-12-24; council daily gold candles (OANDA)); Gold Macro Score −0.49 → AUCTION (no macro edge) (2026-12-25; council/macroscore.mjs (tested 2007-26, 4-week horizon)). What would change the view: a weekly close above the 10-week average 3823, or the score crossing +0.25.
-4. **Policy path: the 2Y rose 22 bp in 4 weeks (4.85%)**: 2Y Treasury 4.85%, +22 bp over 4 weeks (2026-12-22; FRED DGS2 (US Treasury par curve)); BoJ: Minutes of the Twenty-fifth Round of the "Bond Market Group" Meetings (December 7-8, 2026) (2026-12-24; BoJ press feed (read the wording yourself; the council does not grade tone)). What would change the view: the 2Y down 15 bp.
-5. **Stress gauges calm (VIX 16)**: VIX 15.7, VIX/VIX3M 0.82 (normal) (2026-12-23; Cboe via FRED VIXCLS / VXVCLS); HY OAS 3.55%, −34 bp on the week (2026-12-23; FRED BAMLH0A0HYM2 (ICE BofA)); SOFR − EFFR 5 bp (2026-12-23; NY Fed SOFR / EFFR via FRED). What would change the view: VIX above 25 or an inverted VIX curve.
-6. **Speculators' gold length is middle of its range (25th percentile of 3 years)**: managed money net 106k, −2.0k on the week (−0.27 sd), +4.2k over 4 weeks (2026-12-21 (positions; published about 2026-12-23); CFTC Disaggregated COT). What would change the view: the next COT (Wednesdays and Fridays) moving net length into the top or bottom 20% of its 3-year range.
+1. **USD FOMC Meeting Minutes on Wed 30 Dec is the week's pivot**: FOMC Meeting Minutes at 2026-12-30 19:00 UTC: consensus n/a, previous n/a (2026-12-27 05:54 UTC (captured before the release); economic calendar (Forex Factory feed via the strategist); veteran-expectations.json); typical gold day move 1.4% (naive: mean absolute move of the last 20 days) (2026-12-27; macro/forecast.json playbook). What would change the view: the print against the captured expectation and the reaction of real yields and the dollar in the first hours.
+2. **The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%)**: 20-session median +1.95% (middle half −1.2% to +4.3%); 5-session median +0.84%, up 70% (2026-12-24; council daily candles + FRED weekly history, analogs since 2007-03-16). What would change the view: a week that moves the fingerprint (real yields, the dollar or gold's place in its range) changes the analog set.
+3. **Dollar firmer over 4 weeks (DXY 106.11, +2.24%)**: DXY 106.11, +2.24% over 4 weeks (z +1.1) (2026-12-24; ICE DXY formula on the council's OANDA daily FX closes). What would change the view: DXY through 104.52 (−1.5%) would turn the dollar channel.
+4. **Gold below its 10-week average (−4.9%); Gold Macro Score −0.49 (AUCTION)**: gold 3637.03 vs 10-week average 3823; −34.0% from the 52-week closing high (2026-12-24; council daily gold candles (OANDA)); Gold Macro Score −0.49 → AUCTION (no macro edge) (2026-12-25; council/macroscore.mjs (tested 2007-26, 4-week horizon)). What would change the view: a weekly close above the 10-week average 3823, or the score crossing +0.25.
+5. **Policy path: the 2Y rose 22 bp in 4 weeks (4.85%)**: 2Y Treasury 4.85%, +22 bp over 4 weeks (2026-12-22; FRED DGS2 (US Treasury par curve)); BoJ: Minutes of the Twenty-fifth Round of the "Bond Market Group" Meetings (December 7-8, 2026) (2026-12-24; BoJ press feed (read the wording yourself; the council does not grade tone)). What would change the view: the 2Y down 15 bp.
+6. **Stress gauges calm (VIX 16)**: VIX 15.7, VIX/VIX3M 0.82 (normal) (2026-12-23; Cboe via FRED VIXCLS / VXVCLS); HY OAS 3.55%, −34 bp on the week (2026-12-23; FRED BAMLH0A0HYM2 (ICE BofA)); SOFR − EFFR 5 bp (2026-12-23; NY Fed SOFR / EFFR via FRED). What would change the view: VIX above 25 or an inverted VIX curve.
 
-- H1 · 49%: If gold holds above $3,600 (round number), it closes at or above $3,682 (20-day average) by 2026-12-31 before any close below $3,600. Of 20 analogs, 11 (55%) made this move first within 5 sessions vs 40% of all 1020 weeks since 2007-03-16; the analogs favour this side, council tilt −2 pts applied. Invalidated by a daily close below $3,600 before the target; and watch: a week that moves the fingerprint (real yields, the dollar or gold's place in its range) changes the analog set.
+- H1 · 49%: If gold holds above $3,600 (round number), it closes at or above $3,682 (20-day average) by 2026-12-31 before any close below $3,600. Of 20 analogs, 11 (55%) made this move first within 5 sessions vs 40% of all 1020 weeks since 2007-03-16; the analogs favour this side, council tilt −2 pts applied. Invalidated by a daily close below $3,600 before the target; and watch: the print against the captured expectation and the reaction of real yields and the dollar in the first hours.
 - H2 · 38%: Gold's daily closes stay between $3,568 (last week's low) and $3,690 (last week's high) every day through 2026-12-31. 7 of 20 analogs stayed inside the same distances for 5 sessions vs 43% of all weeks: a break of the range is the more likely path. Invalidated by any daily close outside $3,568-$3,690.
 - H3 · 53%: DXY closes 2027-01-21 below 106.11 (the 2026-12-24 close). 11 of 20 analogs saw the DXY lower 20 sessions on vs 49% of all weeks. Gold usually moves the other way, except in stress (both bid). Invalidated by DXY above 107.70 (+1.5%) on a close.
 

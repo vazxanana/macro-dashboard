@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-27T04:51:36.000Z",
+ "at": "2026-12-27T05:54:38.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-27T04:50:58.000Z",
+ "strategistAt": "2026-12-27T05:54:02.000Z",
  "shock": {
   "shock": "Hawkish policy shock",
   "clues": [
@@ -124,7 +124,7 @@
   },
   {
    "topic": "Inflation and the next release",
-   "macro": "2.17%, +4 bp a week (vote up)",
+   "macro": "2.17%, +4 bp a week (vote up); playbook: FOMC Meeting Minutes 2026-12-30 19:00 UTC",
    "veteran": "10Y breakeven 2.17%, +4 bp on the week. No red-folder event within 72 hours.",
    "stance": "qualify",
    "why": "A hot print has two opposing paths (inflation-protection demand versus a stronger policy response lifting real yields and the dollar); the observed move shows which won, not which wins next.",
@@ -331,6 +331,36 @@
   "line": "The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 51%, t 0.71 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 0.93 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven."
  },
  "releases": [
+  {
+   "event": "FOMC Meeting Minutes",
+   "country": "USD",
+   "scheduledUtc": "2026-12-30T19:00:00.000Z",
+   "consensus": null,
+   "previous": null,
+   "firstPrint": null,
+   "checks": [
+    {
+     "k": "expectation",
+     "ok": false,
+     "text": "no expectation captured: print minus previous is not a surprise"
+    },
+    {
+     "k": "clock",
+     "ok": null,
+     "text": "the scheduled time is the announced time, not verified first availability (May 2024: part of the CPI files were public about 31 minutes early, DOL OIG 17-26-001-11-001)"
+    },
+    {
+     "k": "vintage",
+     "ok": null,
+     "text": "no print yet"
+    }
+   ],
+   "trusted": false,
+   "surprise": null,
+   "noNumber": true,
+   "surpriseNote": "no number is published at this event: there is no surprise to score",
+   "claim": "descriptive association"
+  },
   {
    "event": "BOJ Gov Ueda Speaks",
    "country": "JPY",
@@ -1337,11 +1367,41 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 47% on average, came true 38%."
  },
  "briefing": {
-  "at": "2026-12-27T04:51:36.000Z",
+  "at": "2026-12-27T05:54:38.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
     "rank": 1,
+    "lean": 0,
+    "fx": null,
+    "k": "event",
+    "score": 2.31,
+    "event": {
+     "title": "FOMC Meeting Minutes",
+     "country": "USD",
+     "at": "2026-12-30T19:00:00.000Z",
+     "consensus": null,
+     "previous": null,
+     "goldMovePct": 1.4
+    },
+    "title": "USD FOMC Meeting Minutes on Wed 30 Dec is the week's pivot",
+    "evidence": [
+     {
+      "text": "FOMC Meeting Minutes at 2026-12-30 19:00 UTC: consensus n/a, previous n/a",
+      "asOf": "2026-12-27 05:54 UTC (captured before the release)",
+      "source": "economic calendar (Forex Factory feed via the strategist); veteran-expectations.json"
+     },
+     {
+      "text": "typical gold day move 1.4% (naive: mean absolute move of the last 20 days)",
+      "asOf": "2026-12-27",
+      "source": "macro/forecast.json playbook"
+     }
+    ],
+    "why": "Hot (above consensus) → gold down; cool → gold up. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
+    "change": "the print against the captured expectation and the reaction of real yields and the dollar in the first hours"
+   },
+   {
+    "rank": 2,
     "lean": 1,
     "fx": null,
     "k": "analogs",
@@ -1358,7 +1418,7 @@
     "change": "a week that moves the fingerprint (real yields, the dollar or gold's place in its range) changes the analog set"
    },
    {
-    "rank": 2,
+    "rank": 3,
     "lean": -1,
     "fx": "DXY up 4 weeks means EUR/USD down, the majors against the USD softer.",
     "k": "usd",
@@ -1375,7 +1435,7 @@
     "change": "DXY through 104.52 (−1.5%) would turn the dollar channel"
    },
    {
-    "rank": 3,
+    "rank": 4,
     "lean": -1,
     "fx": null,
     "k": "price",
@@ -1397,7 +1457,7 @@
     "change": "a weekly close above the 10-week average 3823, or the score crossing +0.25"
    },
    {
-    "rank": 4,
+    "rank": 5,
     "lean": -1,
     "fx": "A rising US 2Y against a steady EA 2Y widens the rate gap: a weight on EUR/USD.",
     "k": "policy",
@@ -1419,7 +1479,7 @@
     "change": "the 2Y down 15 bp"
    },
    {
-    "rank": 5,
+    "rank": 6,
     "lean": 0,
     "fx": null,
     "k": "stress",
@@ -1444,23 +1504,6 @@
     ],
     "why": "No stress premium: gold trades on rates and the dollar.",
     "change": "VIX above 25 or an inverted VIX curve"
-   },
-   {
-    "rank": 6,
-    "lean": 0,
-    "fx": null,
-    "k": "pos",
-    "score": 0.34,
-    "title": "Speculators' gold length is middle of its range (25th percentile of 3 years)",
-    "evidence": [
-     {
-      "text": "managed money net 106k, −2.0k on the week (−0.27 sd), +4.2k over 4 weeks",
-      "asOf": "2026-12-21 (positions; published about 2026-12-23)",
-      "source": "CFTC Disaggregated COT"
-     }
-    ],
-    "why": "Positioning is not stretched either way: it neither amplifies nor cushions a surprise. COT sizes and times; it never sets direction (no 4-week edge in the 2007-26 test).",
-    "change": "the next COT (Wednesdays and Fridays) moving net length into the top or bottom 20% of its 3-year range"
    }
   ],
   "hypotheses": [
@@ -1480,7 +1523,7 @@
      "n": 20,
      "all": 0.4
     },
-    "invalid": "a daily close below $3,600 before the target; and watch: a week that moves the fingerprint (real yields, the dollar or gold's place in its range) changes the analog set",
+    "invalid": "a daily close below $3,600 before the target; and watch: the print against the captured expectation and the reaction of real yields and the dollar in the first hours",
     "why": "Of 20 analogs, 11 (55%) made this move first within 5 sessions vs 40% of all 1020 weeks since 2007-03-16; the analogs favour this side, council tilt −2 pts applied.",
     "src": "veteran hypothesis",
     "claimType": "prospective prediction",
@@ -3330,7 +3373,7 @@
     "also": "china-local-fiscal-pulse-2026-09.md",
     "asOf": "2026-09",
     "text": "China, Jan-Sep 2026 (your NBS and MOF briefs, year on year): property investment −20.6%, developer funds −21.6% (domestic loans the steepest fall); new-home sales area −13.2% while resale area +10.7%: a shift between channels, not proof of higher demand; local land-sale revenue −27.9% and government-fund revenue −22.3%, local spending +0.2%. The briefs read this as a strained property-linked local revenue base, not a measure of home demand.",
-    "watch": "2 newer releases should be out by now (Jan-Nov): these September figures may be stale; refresh the brief before relying on them. No China release on the calendar in the next two weeks.",
+    "watch": "2 newer releases should be out by now (Jan-Nov): these September figures may be stale; refresh the brief before relying on them. Next China release on the calendar: Manufacturing PMI, 2026-12-31 01:30 UTC.",
     "caveat": "Cumulative nominal figures, not seasonally adjusted; a land-transfer receipt is not a home sale, and sales value divided by area is not a price (your briefs' own limits)."
    },
    {
@@ -3456,7 +3499,7 @@
   }
  },
  "summary": {
-  "sentence": "This week: the macro leans against gold (52% chance it is higher by 21 Jan, base 56%). No major release is scheduled this week. Watch $3,682 above and $3,600 below. Levels as of the 24 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).",
+  "sentence": "This week: the macro leans against gold (52% chance it is higher by 21 Jan, base 56%). USD FOMC Meeting Minutes (Wed 30 Dec, 19:00 UTC) is the event that matters most. Watch $3,682 above and $3,600 below. Levels as of the 24 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).",
   "bias": {
    "lean": "against",
    "p": 0.52,
@@ -3478,7 +3521,15 @@
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
    "gapPct": 0
   },
-  "event": null,
+  "event": {
+   "title": "FOMC Meeting Minutes",
+   "country": "USD",
+   "at": "2026-12-30T19:00:00.000Z",
+   "consensus": null,
+   "previous": null,
+   "goldMovePct": 1.4,
+   "when": "Wed 30 Dec, 19:00 UTC"
+  },
   "levels": {
    "px": 3637.035,
    "asOf": "2026-12-24",
@@ -3522,7 +3573,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-27 04:51 UTC. Shock: Hawkish policy shock (medium). Consensus with the strategist: AUCTION · 2 agree, 4 qualify, 0 disagree; qualified: Direction for gold, Real yields, US dollar, Inflation and the next release. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Fails if 10Y TIPS real yield above 3.01% (+15 bp from 2.86%) turns the real-rate channel against gold; DXY above 107.7 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3823: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 3 resolved, Brier 0.2739 vs base 0.2764. Scoreboard over 3 resolved weeks: veteran 38% vs strategist 63% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 51%, t 0.71 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 0.93 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%) | 2. Dollar firmer over 4 weeks (DXY 106.11, +2.24%) | 3. Gold below its 10-week average (−4.9%); Gold Macro Score −0.49 (AUCTION) | H1 (49%): If gold holds above $3,600 (round number), it closes at or above $3,682 (20-day average) by 2026-12-31 before any close below $3,600 | H2 (38%): Gold's daily closes stay between $3,568 (last week's low) and $3,690 (last week's high) every day through 2026-12-31 | H3 (53%): DXY closes 2027-01-21 below 106.11 (the 2026-12-24 close) At a glance: This week: the macro leans against gold (52% chance it is higher by 21 Jan, base 56%). No major release is scheduled this week. Watch $3,682 above and $3,600 below. Levels as of the 24 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).",
+ "brief": "Macro veteran, 2026-12-27 05:54 UTC. Shock: Hawkish policy shock (medium). Consensus with the strategist: AUCTION · 2 agree, 4 qualify, 0 disagree; qualified: Direction for gold, Real yields, US dollar, Inflation and the next release. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Fails if 10Y TIPS real yield above 3.01% (+15 bp from 2.86%) turns the real-rate channel against gold; DXY above 107.7 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3823: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 3 resolved, Brier 0.2739 vs base 0.2764. Scoreboard over 3 resolved weeks: veteran 38% vs strategist 63% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 51%, t 0.71 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 0.93 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. USD FOMC Meeting Minutes on Wed 30 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%) | 3. Dollar firmer over 4 weeks (DXY 106.11, +2.24%) | H1 (49%): If gold holds above $3,600 (round number), it closes at or above $3,682 (20-day average) by 2026-12-31 before any close below $3,600 | H2 (38%): Gold's daily closes stay between $3,568 (last week's low) and $3,690 (last week's high) every day through 2026-12-31 | H3 (53%): DXY closes 2027-01-21 below 106.11 (the 2026-12-24 close) At a glance: This week: the macro leans against gold (52% chance it is higher by 21 Jan, base 56%). USD FOMC Meeting Minutes (Wed 30 Dec, 19:00 UTC) is the event that matters most. Watch $3,682 above and $3,600 below. Levels as of the 24 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
@@ -3648,6 +3699,16 @@
     "dir": 0
    },
    {
+    "area": "insight",
+    "text": "New: USD FOMC Meeting Minutes on Wed 30 Dec is the week's pivot",
+    "dir": 0
+   },
+   {
+    "area": "insight",
+    "text": "Dropped: Speculators' gold length is middle of its range (25th percentile of 3 years)",
+    "dir": 0
+   },
+   {
     "area": "level",
     "text": "Last week's high $3,748 → $3,690 (−1.5%)",
     "dir": -1
@@ -3689,6 +3750,6 @@
    }
   ],
   "first": false,
-  "line": "4 changes since the briefing of 2026-12-25."
+  "line": "6 changes since the briefing of 2026-12-25."
  }
 }
