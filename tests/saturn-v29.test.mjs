@@ -447,3 +447,146 @@ test('Reassess changed sources without moving the destination or approving the o
  assert.match(await f.voice('Reassess interval switch'),/Rechecked 2 sources/i);await f.voice('Apply chart setup');assert.equal(f.calls.length,1);
  await f.voice('Continue interval switch');await f.voice('Apply chart setup');assert.equal(f.calls.filter(s=>s.do==='ind').length,2);f.live.dispose();
 });
+test('Retries keep the original indicator baseline and also protect newly visible studies',async()=>{
+ const f=await switched29();f.state.indicators.push('SMA 9');await f.voice('Continue interval switch');await f.voice('Apply chart setup');
+ f.state.indicators=['EMA 40','ATR 20'];await f.voice('Continue interval switch');await f.voice('Apply chart setup');
+ f.state.indicators=['EMA 40','RSI 28'];assert.match(await f.voice('Verify interval switch'),/lost, sma 9, atr 20/i);f.live.dispose();
+});
+async function lost29(extra=['SMA 9']){
+ const f=await switched29();f.state.indicators.push(...extra);await f.voice('Continue interval switch');await f.voice('Apply chart setup');
+ f.calls.length=0;f.state.indicators=['ATR 20'];return f;
+}
+test('Recover only prior non-goal settings after a source is forgotten',async()=>{
+ const f=await lost29();await f.voice('Forget chart sample 1');await f.voice('Restore interval switch');assert.deepEqual(f.calls,[]);
+ await f.voice('Apply chart setup');assert.deepEqual(f.calls.filter(x=>x.do==='ind').map(x=>x.list[0].n),[9]);f.live.dispose();
+});
+test('Combine collateral repair and supported goal gaps in one approved setup without duplicates',async()=>{
+ const f=await lost29();await f.voice('Repair interval switch');assert.deepEqual(f.calls,[]);await f.voice('Apply chart setup');
+ assert.deepEqual(f.calls.filter(x=>x.do==='ind').map(x=>x.list[0].n),[9,40,28]);f.live.dispose();
+});
+test('Invalidate repair after manual restoration before approval',async()=>{
+ const f=await lost29();await f.voice('Restore interval switch');f.state.indicators.push('SMA 9');await f.voice('Apply chart setup');assert.deepEqual(f.calls,[]);f.live.dispose();
+});
+test('Reject combined recovery when supporting samples change before approval',async()=>{
+ const f=await lost29();await f.voice('Repair interval switch');await f.voice('Forget chart sample 1');await f.voice('Apply chart setup');assert.deepEqual(f.calls,[]);f.live.dispose();
+});
+test('Reject oversized repair and let the user restore collateral first',async()=>{
+ const f=await lost29(['SMA 9','EMA 10','ATR 5','RSI 14','WMA 50','HMA 12']);assert.match(await f.voice('Repair interval switch'),/requires 8 additions/);
+ await f.voice('Restore interval switch');await f.voice('Apply chart setup');assert.equal(f.calls.filter(x=>x.do==='ind').length,6);f.live.dispose();
+});
+test('Respect intentional deletions across a combined repair and distinguish them from remaining losses',async()=>{
+ const f=await lost29(['SMA 9','WMA 14']);assert.match(await f.voice('Leave SMA 9 out of recovery'),/Excluded sma 9/i);
+ await f.voice('Repair interval switch');await f.voice('Apply chart setup');
+ assert.deepEqual(f.calls.filter(x=>x.do==='ind').map(x=>x.list[0].n),[14,40,28]);
+ f.state.indicators=['EMA 40','ATR 20','RSI 28','WMA 14'];assert.match(await f.voice('Verify interval switch'),/non-excluded studies retained.*omitted, sma 9/i);f.live.dispose();
+});
+test('Clarify ambiguous omitted study before changing a recovery plan',async()=>{
+ const f=await lost29(['SMA 9','SMA 14']);assert.match(await f.voice('Leave SMA out of recovery'),/Specify one missing period, sma 9, sma 14/i);
+ assert.match(await f.voice('Review recovery exclusions'),/none/i);await f.voice('Leave SMA 14 out of recovery');await f.voice('Restore interval switch');await f.voice('Apply chart setup');
+ assert.deepEqual(f.calls.filter(x=>x.do==='ind').map(x=>x.list[0].n),[9]);f.live.dispose();
+});
+test('Do not weaken the saved goal via recovery preferences',async()=>{
+ const f=await lost29();assert.match(await f.voice('Leave EMA 40 out of recovery'),/belongs to the saved goal/i);assert.deepEqual(f.calls,[]);f.live.dispose();
+});
+test('Changing restoration preferences invalidates approval and reset restores eligibility',async()=>{
+ const f=await lost29();await f.voice('Restore interval switch');await f.voice('Leave SMA out of recovery');await f.voice('Apply chart setup');assert.deepEqual(f.calls,[]);
+ await f.voice('Reset recovery exclusions');await f.voice('Restore interval switch');await f.voice('Apply chart setup');
+ assert.deepEqual(f.calls.filter(x=>x.do==='ind').map(x=>x.list[0].n),[9]);f.live.dispose();
+});
+async function staged29(){
+ const f=await lost29(['SMA 9','EMA 10','ATR 5','RSI 14','WMA 50','HMA 12']);
+ await f.voice('Stage interval switch');assert.deepEqual(f.calls,[]);await f.voice('Apply chart setup');
+ const first=f.calls.filter(x=>x.do==='ind').map(x=>x.list[0].n);assert.deepEqual(first,[40,28,9,10,5,14,50]);
+ f.calls.length=0;return f;
+}
+test('Stage oversized repair goal first and verify each separate approval on the landed chart',async()=>{
+ const f=await staged29();f.state.indicators.push('EMA 40','RSI 28','SMA 9','EMA 10','ATR 5','RSI 14','WMA 50');
+ await f.voice('Resume interval switch');assert.deepEqual(f.calls,[]);await f.voice('Apply chart setup');
+ assert.deepEqual(f.calls.filter(x=>x.do==='ind').map(x=>x.list[0].n),[12]);
+ f.state.indicators.push('HMA 12');assert.match(await f.voice('Resume interval switch'),/Recovery verified/);f.live.dispose();
+});
+test('Identify unfinished steps and recompute only residual work after a partial stage',async()=>{
+ const f=await staged29();f.state.indicators.push('EMA 40','RSI 28','SMA 9');
+ assert.match(await f.voice('Resume interval switch'),/incomplete, ema 10, atr 5, rsi 14, wma 50/i);assert.deepEqual(f.calls,[]);
+ await f.voice('Stage interval switch');await f.voice('Apply chart setup');
+ assert.deepEqual(f.calls.filter(x=>x.do==='ind').map(x=>x.list[0].n),[10,5,14,50,12]);f.live.dispose();
+});
+test('Pause staged recovery when the previous destination lost a study during the first stage',async()=>{
+ const f=await staged29();f.state.indicators=['EMA 40','RSI 28','SMA 9','EMA 10','ATR 5','RSI 14','WMA 50'];
+ assert.match(await f.voice('Resume interval switch'),/disappeared, atr 20/i);assert.deepEqual(f.calls,[]);f.live.dispose();
+});
+test('Avoid staged repairs whose final state cannot be inspected',async()=>{
+ const f=await lost29(['SMA 9','EMA 10','ATR 5','RSI 14','WMA 50','HMA 12','EMA 11','SMA 8','ATR 9']);
+ assert.match(await f.voice('Stage interval switch'),/Cannot verify the final chart/);assert.deepEqual(f.calls,[]);f.live.dispose();
+});
+test('Protect active studies and missing goal periods when the requested total is impossible',async()=>{
+ const f=await lost29();f.state.indicators.push('HMA 5');
+ assert.match(await f.voice('Choose recovery budget 3'),/at least 4 slots/i);
+ assert.match(await f.voice('Review recovery exclusions'),/none/);assert.deepEqual(f.calls,[]);f.live.dispose();
+});
+test('Maximize distinct study types without silently accepting the exclusions',async()=>{
+ const f=await lost29(['EMA 10','WMA 50','WMA 9','SMA 8']);
+ assert.match(await f.voice('Compare recovery budget 5'),/5 study types.*wma 50, sma 8.*Leave out, ema 10, wma 9/i);
+ assert.match(await f.voice('Review recovery exclusions'),/none/);assert.deepEqual(f.calls,[]);f.live.dispose();
+});
+test('Use an explicit preference to break a recovery tie and stage only the selected studies',async()=>{
+ const f=await lost29(['EMA 10','WMA 50','SMA 8']);
+ assert.match(await f.voice('Choose recovery budget 4 favoring SMA'),/Optional additions, sma 8/i);assert.deepEqual(f.calls,[]);
+ await f.voice('Stage interval switch');await f.voice('Apply chart setup');
+ assert.deepEqual(f.calls.filter(x=>x.do==='ind').map(x=>x.list[0].n),[40,28,8]);f.live.dispose();
+});
+test('Fit oversized recovery into eleven readable settings without reintroducing prior exclusions',async()=>{
+ const f=await lost29(['SMA 9','EMA 10','ATR 5','RSI 14','WMA 50','HMA 12','EMA 11','SMA 8','ATR 9']);
+ await f.voice('Leave SMA 9 out of recovery');await f.voice('Choose recovery budget 10');
+ assert.match(await f.voice('Review recovery exclusions'),/sma 9, atr 9/i);
+ await f.voice('Stage interval switch');await f.voice('Apply chart setup');assert.equal(f.calls.filter(x=>x.do==='ind').length,7);f.live.dispose();
+});
+test('Recheck the chosen total on chart changes even if all optional studies initially fit',async()=>{
+ const f=await lost29();await f.voice('Choose recovery budget 4');f.state.indicators.push('HMA 5','WMA 12');
+ assert.match(await f.voice('Repair interval switch'),/chosen limit of 4/);assert.match(await f.voice('Continue interval switch'),/chosen limit of 4/);
+ await f.voice('Reset recovery exclusions');await f.voice('Stage interval switch');await f.voice('Apply chart setup');assert.equal(f.calls.filter(x=>x.do==='ind').length,3);f.live.dispose();
+});
+test('Rebalance an expanded budget without reviving explicitly removed indicators',async()=>{
+ const f=await lost29(['SMA 9','WMA 50','EMA 10']);await f.voice('Leave SMA 9 out of recovery');
+ await f.voice('Choose recovery budget 3');await f.voice('Rebalance recovery budget 5');await f.voice('Stage interval switch');await f.voice('Apply chart setup');
+ assert.deepEqual(f.calls.filter(x=>x.do==='ind').map(x=>x.list[0].n),[40,28,50,10]);f.live.dispose();
+});
+test('Require an exact optional period even if diversity alone would pick another study',async()=>{
+ const f=await lost29(['SMA 9','EMA 10','EMA 12']);await f.voice('Choose recovery budget 4 keeping EMA 12');
+ await f.voice('Stage interval switch');await f.voice('Apply chart setup');assert.deepEqual(f.calls.filter(x=>x.do==='ind').map(x=>x.list[0].n),[40,28,12]);f.live.dispose();
+});
+test('Infeasible required period leaves the last budget in force',async()=>{
+ const f=await lost29(['SMA 9','EMA 10']);await f.voice('Choose recovery budget 4');
+ assert.match(await f.voice('Rebalance recovery budget 3 keeping EMA 10'),/needs at least 4 slots/);
+ assert.match(await f.voice('Review recovery exclusions'),/ema 10/i);f.live.dispose();
+});
+test('Undo a rebalance, retire stale approval and preserve newer explicit exclusions',async()=>{
+ const f=await lost29(['SMA 9','EMA 10','WMA 50']);await f.voice('Choose recovery budget 5');await f.voice('Rebalance recovery budget 6');
+ await f.voice('Leave SMA 9 out of recovery');await f.voice('Stage interval switch');await f.voice('Undo recovery budget');await f.voice('Apply chart setup');assert.deepEqual(f.calls,[]);
+ await f.voice('Restore interval switch');await f.voice('Apply chart setup');assert.deepEqual(f.calls.filter(x=>x.do==='ind').map(x=>x.list[0].n),[50]);f.live.dispose();
+});
+test('Promote a deferred study to an explicit exclusion before rebalancing',async()=>{
+ const f=await lost29(['SMA 9','EMA 10']);await f.voice('Choose recovery budget 3');await f.voice('Leave EMA 10 out of recovery');await f.voice('Rebalance recovery budget 5');
+ assert.match(await f.voice('Review recovery exclusions'),/restoration, ema 10\./i);f.live.dispose();
+});
+test('Solve the smallest total retaining every type plus a mandatory duplicate type period',async()=>{
+ const f=await lost29(['SMA 9','SMA 14','EMA 10','WMA 50']);
+ assert.match(await f.voice('Choose recovery budget compact keeping EMA 10'),/limit, 6.*Keep 5 study types/i);
+ await f.voice('Stage interval switch');await f.voice('Apply chart setup');assert.deepEqual(f.calls.filter(x=>x.do==='ind').map(x=>x.list[0].n),[40,28,9,10,50]);f.live.dispose();
+});
+test('Explain the type sacrificed to protect a duplicate period',async()=>{
+ const f=await lost29(['EMA 10','WMA 50']);assert.match(await f.voice('Compare recovery budget 4 keeping EMA 10'),/costs one study type/i);assert.deepEqual(f.calls,[]);f.live.dispose();
+});
+test('Explain the next slot using the requested preference even when it breaks a tie',async()=>{
+ const f=await lost29(['EMA 10','WMA 50','SMA 9']);assert.match(await f.voice('Compare recovery budget 3 favoring SMA'),/One more slot restores sma 9 and adds a new type/i);
+ assert.match(await f.voice('Compare recovery budget 5'),/ema 10 without adding a new type/i);f.live.dispose();
+});
+test('Detect an excluded study restored outside the preview without removing it',async()=>{
+ const f=await lost29();await f.voice('Leave SMA 9 out of recovery');f.state.indicators.push('SMA 9');
+ assert.match(await f.voice('Verify interval switch'),/Already back on chart, sma 9/i);assert.deepEqual(f.calls,[]);f.live.dispose();
+});
+test('Never declare staged success when outside additions exceed the agreed total',async()=>{
+ const f=await lost29();await f.voice('Choose recovery budget 4');await f.voice('Stage interval switch');await f.voice('Apply chart setup');
+ f.state.indicators.push('EMA 40','RSI 28','SMA 9','WMA 50');assert.match(await f.voice('Resume interval switch'),/exceeds the chosen limit by 1/i);
+ assert.match(await f.voice('Verify interval switch'),/Above the chosen limit by 1/i);f.live.dispose();
+});
