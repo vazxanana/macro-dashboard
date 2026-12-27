@@ -275,9 +275,89 @@ const card=(label,value,sub='',cls='')=>`<div class="metric"><small>${label}</sm
 const note=t=>`<p class="note">${t}</p>`;
 const table=(headers,rows)=>`<div class="scroll"><table><thead><tr>${headers.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
 // Twin research • prices are closed bars, timestamps in seconds.
-const researchNames=['Oracle','Shadow accounts','Edge decay','Trade autopsy','Market DNA','Profitability map','Invisible risk','No-trade engine','Behaviour','Evolution lab','Trade quality','Blind academy','Profit dependency','Contradictions','Scientist'];
+// Monetary inputs are hypothetical USD. Work in cents so a lot step never
+// rounds a scenario above the smaller of the user's two limits.
+export function paperBudget({limit,loss,reserved,cap,unit,step,friction,shock}){
+  const values=[limit,loss,reserved,cap,unit,step,friction,shock];
+  if(!values.every(x=>finite(x)&&x>=0&&x<=1e9)||!limit||!cap||!unit||!step)return null;
+  const cents=x=>Math.round(x*100);
+  if(!values.slice(0,4).every(x=>Math.abs(x*100-cents(x))<1e-5))return null;
+  const remaining=cents(limit)-cents(loss)-cents(reserved);
+  const ceiling=Math.max(0,Math.min(remaining,cents(cap)));
+  const perStep=Math.ceil(unit*step*(1+friction+shock)*100-1e-8);
+  if(!(perStep>0)||!Number.isSafeInteger(perStep))return null;
+  const steps=Math.floor(ceiling/perStep);
+  return {remaining:remaining/100,size:steps*step,charged:steps*perStep/100,
+    free:(remaining-steps*perStep)/100,steps};
+}
+export function dayGroups(trades,cost){
+  const days=new Map();
+  for(const t of trades){
+    const day=Math.floor(t.end/86400);
+    if(!days.has(day))days.set(day,{day,values:[],total:0});
+    const d=days.get(day);d.values.push(t.r-cost);d.total+=t.r-cost;
+  }
+  return [...days.values()].sort((a,b)=>a.day-b.day);
+}
+export function sessionStress(days,limit){
+  if(days.length<5||!(limit>0)||!finite(limit))return null;
+  const totals=[],dds=[],curves=Array.from({length:21},()=>[]);
+  let seed=120913,breaches=0;
+  // Resample entire trading days. Within each day preserve the order of closes.
+  for(let n=0;n<1000;n++){
+    let peak=0,net=0,maxDD=0;
+    curves[0].push(0);
+    for(let k=1;k<=20;k++){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const day=days[Math.floor(seed/4294967296*days.length)];
+      for(const r of day.values){
+        net+=r;peak=Math.max(peak,net);maxDD=Math.max(maxDD,peak-net);
+      }
+      curves[k].push(net);
+    }
+    totals.push(net);dds.push(maxDD);if(maxDD>=limit)breaches++;
+  }
+  return {breaches,negative:totals.filter(x=>x<0).length,dd:quant(dds,.9),
+    paths:[.9,.5,.1].map(q=>({values:curves.map(xs=>quant(xs,q))}))};
+}
+// A stopped session cannot be reopened by a later overlapping winner.
+// Only exits strictly before the new decision are known.
+export function brakeReplay(trades,cost,threshold){
+  const active=[],closed=[],skipped=[];
+  let day=-1,net=0,paused=false;
+  for(const t of [...trades].sort((a,b)=>a.at-b.at)){
+    const current=Math.floor(t.at/86400);
+    if(day!==current){net=0;paused=false;day=current;}
+    while(active.length&&active[0].end<t.at){
+      const x=active.shift();closed.push(x);
+      if(Math.floor(x.end/86400)===day){
+        net+=x.r-cost;
+        if(net<=-threshold)paused=true;
+      }
+    }
+    if(paused)skipped.push(t);
+    else {active.push(t);active.sort((a,b)=>a.end-b.end);}
+  }
+  const kept=new Set([...closed,...active]);
+  const ordered=[...trades].sort((a,b)=>a.end-b.end);
+  const runs=rows=>{
+    const base=expectancy(rows,cost),alt=expectancy(rows.filter(t=>kept.has(t)),cost);
+    return {base,alt,diff:alt.total-base.total};
+  };
+  const dates=[...new Set(trades.map(t=>Math.floor(t.at/86400)))].sort((a,b)=>a-b);
+  const cut=dates[Math.floor(dates.length*.7)]*86400;
+  return {all:runs(ordered),skipped,cut,early:runs(ordered.filter(t=>t.end<cut)),late:runs(ordered.filter(t=>t.at>=cut))};
+}
+export function executionStress(paths,cost,slip){
+  if(!paths.length||![cost,slip].every(v=>finite(v)&&v>=0))return null;
+  const base=paths.map(p=>p.value-cost);
+  const stressed=base.map(x=>x-slip);
+  return {base:stats(base),stress:stats(stressed),flipped:base.filter((x,i)=>x>0&&stressed[i]<=0).length};
+}
+
+const researchNames=['Oracle','Shadow accounts','Edge decay','Trade autopsy','Market DNA','Profitability map','Invisible risk','No-trade engine','Behaviour','Evolution lab','Trade quality','Blind academy','Profit dependency','Contradictions','Scientist','Daily loss budget','Fill cost stress','Best-day dependency','Drawdown simulator','Daily pause replay'];
 export const workspaceGroups=[
-  ['Scenarios',0,'v2','v3',4,7],['Trade review',10,'v4',6,13],
+  ['Risk checks',15,16,17,18,19],['Scenarios',0,'v2','v3',4,7],['Trade review',10,'v4',6,13],
   ['Journal','v0',1,3,'v1',5,8,12],['Research',2,'v5',9,14],['Practice',11]
 ];
 const escapeText=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -432,7 +512,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
   <button class="exit" aria-label="Close Twin">×</button></header>
   <nav aria-label="Twin workspace">
     <button data-route="home">Overview</button>
-    <select id="research" aria-label="All Twin tools"><option value="home">All 21 tools</option>
+    <select id="research" aria-label="All Twin tools"><option value="home">All 26 tools</option>
     ${workspaceGroups.map(([name,...ids])=>'<optgroup label="'+name+'">'+ids.map(id=>'<option value="'+id+'">'+(typeof id==='number'?researchNames[id]:tabs[+id.slice(1)])+'</option>').join('')+'</optgroup>').join('')}
     </select>
   </nav>
@@ -493,6 +573,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     }
   });
   function reset(){
+    limits=null;shock=.1;
     observer?.disconnect();chartSignal('off');cross={};events=[];basket={};setup='';reason='';result=null;
     if(!saved)memory={logs:[],trials:[],drills:[]};
     cancelRead();
@@ -674,8 +755,8 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
   }
   let blindTime=null,tool=0, target=2, stopSize=1, basket={}, events=[], cross={}, pick=0, answer='', reason='', setup='', result=null;
   let memory={logs:[],trials:[],drills:[]},key='',saved=false,storeError=false,overlay=false;
-  const personalTools=[1,2,3,5,8,11,12,14];
-  const needBars=()=>!personalTools.includes(tool)||tool===11;
+  const personalTools=[1,2,3,5,8,11,12,14,17,18,19];
+  const needBars=()=>tool!==15&&(!personalTools.includes(tool)||tool===11);
   const chartSignal=(kind,data)=>chart?.dispatchEvent(new CustomEvent('twin-view',{detail:{kind,data,market}}));
   const action=(k,label)=>'<button data-lab="'+k+'">'+label+'</button>';
   const select=(id,options,current)=>'<select id="'+id+'" aria-label="'+id+'">'+options.map(([v,label])=>'<option value="'+escapeText(v)+'" '+(String(v)===String(current)?'selected':'')+'>'+escapeText(label)+'</option>').join('')+'</select>';
@@ -738,9 +819,10 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
   function researchView(){
     const b=hourly.get(market),personal=personalTools.includes(tool);
     $('h1').textContent=researchNames[tool];
-    $('.intro p').textContent=['Compare target and stop touches across similar sessions.','Replay alternative rules on the same decisions.','Compare recent results with your earlier baseline.','Review the evidence behind one trade.','Find prior sessions with similar structure and context.','Explore your historical results by entry time.','Stress a hypothetical basket against shared price history.','Compare taking, delaying and skipping an idea.','Review observable habits and their costs.','Select one training winner and challenge it on later bars.','Check evidence for a paper idea.','Make a decision before revealing the next bars.','Measure how much of your result came from a few trades.','Look for markets moving against each other.','Freeze one rule and measure only later journal decisions.'][tool];
+    $('.intro p').textContent=['Compare target and stop touches across similar sessions.','Replay alternative rules on the same decisions.','Compare recent results with your earlier baseline.','Review the evidence behind one trade.','Find prior sessions with similar structure and context.','Explore your historical results by entry time.','Stress a hypothetical basket against shared price history.','Compare taking, delaying and skipping an idea.','Review observable habits and their costs.','Select one training winner and challenge it on later bars.','Check evidence for a paper idea.','Make a decision before revealing the next bars.','Measure how much of your result came from a few trades.','Look for markets moving against each other.','Freeze one rule and measure only later journal decisions.','Compare a paper position with the risk you have left.','Find the cost that would erase the historical mean.','Measure how much your result relies on exceptional days.','Resample whole trading days to test losing sequences.','Replay your journal with a daily loss threshold.'][tool];
     tools.innerHTML=(needBars()?'<select id="market" aria-label="Market">'+options()+'</select>'+action('refresh','Refresh'):'')+
-      ([0,7,10,11].includes(tool)?riskOptions():tool===3?select('target',Array.from({length:8},(_,i)=>[i+1,(i+1)+'R target']),target):'')+
+      ([0,7,10,11,16].includes(tool)?riskOptions():tool===3?select('target',Array.from({length:8},(_,i)=>[i+1,(i+1)+'R target']),target):'')+
+      ([15,16].includes(tool)?shockSelect():'')+
       (personal||tool===10?action('journal',journal?'Refresh journal':'Read journal'):'')+
       (![4,6,13].includes(tool)?select('cost',[0,.025,.05,.1,.2].map(x=>[x,x+'R cost']),cost):'')+
       ([0,3,4,6,7,9,10,13].includes(tool)?action('context','Load markets + events'):'');
@@ -755,9 +837,10 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     if(personal||tool===10)html+=note(journal?trades.length+' eligible of '+total+' recorded · Equal risk per trade · '+cost+'R assumed round-trip cost.':'Journal access is optional and read-only.');
     if(personal&&!trades.length&&tool!==11){output.innerHTML=html+note('Read a journal with completed trades, timestamps, entry, stop and exit to begin.');return;}
     if([0,3,4,6,7,9,10,13].includes(tool))html+=nearContext();
-    output.innerHTML=html+(tool===11?academy(b):personal?journalView():marketResearch(b));
+    output.innerHTML=html+(tool===15?dailyBudget():tool===16?fills(b):tool>=17?resilience():tool===11?academy(b):personal?journalView():marketResearch(b));
   }
   function researchAction(a){
+    if(a==='forget'){limits=null;draw();return;}
     if(a==='cancel'){cancelRead();draw();return;}
     if(fetching)return;
     if(a==='context')return loadContext();
@@ -1039,6 +1122,71 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     return panel('Evidence checklist · '+score+'/100',note(available.length+' of '+rows.length+' inputs. Equal weights on observed checks. This score is not a win probability.')+table(['Check','Result'],rows.map(([k,v])=>[k,v==null?'Unknown':v?'Pass':'Miss']))+assumptions);
   }
 
+  let limits=null,shock=.1,ddLimit=5,brake=2;
+  const budget=()=>limits&&paperBudget({...limits,shock,friction:cost});
+  const usd=x=>x.toLocaleString('en-US',{style:'currency',currency:'USD'});
+  const riskJump=(n,text)=>'<button class="jump" data-route="'+n+'">'+text+' ↗</button>';
+  const shockSelect=()=>select('shock',[0,.025,.05,.1,.15,.25,.5,1].map(x=>[x,'Extra friction '+x+'R']),shock);
+  function dailyBudget(){
+    const r=budget();
+    const fields=[['limit','Daily loss limit'],['loss','Loss used today'],['reserved','Open risk reserved'],['cap','Per-trade cap'],['unit','Loss per unit at stop'],['step','Size increment']];
+    return panel('Your paper limits · USD',note('Enter losses as positive amounts. Reserve existing risk including costs. Enter the cash loss for one unit or lot at your stop, before fees. No broker data is read.')+
+      '<form id="budget"><div class="budgetFields">'+fields.map(([id,label])=>'<label>'+label+'<input required type="number" inputmode="decimal" name="'+id+'" min="'+(['reserved','loss'].includes(id)?0:id==='step'?.000001:.01)+'" max="1000000000" step="'+(id==='step'?.000001:.01)+'" placeholder="'+(id==='step'?'e.g. 0.01':'USD')+'" value="'+(limits?.[id]??'')+'"></label>').join('')+'</div><button type="submit" class="primary">Check budget</button></form>'+
+      (limits?action('forget','Clear inputs'):'')+note('Session only. Inputs stay fixed across market changes. Recalculate loss per unit when your market or stop changes.'))+
+      (r?panel(r.steps?'Within entered limits':'No room for one size increment',metrics(card('Remaining',usd(r.remaining)),card('Paper size',fmt(r.size,6).replace(/\.?0+$/,'')),card('At risk',usd(r.charged)))+
+      note('After this scenario '+usd(r.free)+' remains. Uses '+fmt(cost+shock,3)+'R in costs and stress, rounding loss per increment up to cents. Gaps can exceed this estimate.')+riskJump(16,'Test fill costs')):limits?note('Check the input values. The size increment must have a positive cash risk.'):'');
+  }
+  function fills(b){
+    const ms=memo('oracle-'+market,()=>echoes(b,6).filter(m=>contextAt(b,m.i).range>0));
+    const paths=pathsFor(b,[...ms].sort((a,b)=>a.time-b.time)),r=executionStress(paths,cost,shock);
+    if(!r||gaps(b,b.length-24,b.length-1)>1)return note('No comparable six-hour windows. Try another market.');
+    const unit=contextAt(b,b.length-1).range*stopSize;
+    const extra=[...new Set([0,.05,.1,.2,.3,.5,shock])].sort((a,b)=>a-b);
+    return panel('What worse fills would cost',metrics(card('Base mean',signed(r.base.avg)),card('Stressed',signed(r.stress.avg)),card('Wins lost',r.flipped+' / '+paths.length))+
+      insight(r.base.avg<=0?'No positive sample mean':r.stress.avg<=0?'Added costs erase the sample edge':'Sample mean remains positive',
+        'Additional cost to reach zero mean · '+fmt(Math.max(0,r.base.avg),3)+'R. Your extra '+shock+'R equals '+fmt(unit*shock,5)+' in price at the current range stop.')+
+      table(['Extra cost','Mean R','Positive','Closed DD'],extra.map(d=>{
+        const x=executionStress(paths,cost,d).stress;
+        return [d+'R',signed(x.avg),fmt(x.win,0)+'%',fmt(x.dd)+'R'];
+      }))+note('Same historical outcomes at each cost. Models an extra round-trip debit, without changing which orders fill. Drawdown follows historical close order. Sample selection can bias results.')+riskJump(15,'Check loss budget'));
+  }
+  function resilience(){
+    const days=dayGroups(trades,cost),base=expectancy(trades,cost);
+    if(tool===17){
+      const ranked=days.filter(d=>d.total>0).sort((a,b)=>b.total-a.total);
+      let removed=0,needed=0;
+      while(needed<ranked.length&&base.total-removed>1e-9)removed+=ranked[needed++].total;
+      return panel('Remove the strongest days',metrics(card('Trading days',days.length),card('Journal',signed(base.total)),card('Excluding best',ranked.length?signed(base.total-ranked[0].total):'—'))+
+        insight(base.total>0?needed+' winning '+(needed===1?'day':'days')+' carry the net gain':'No net gain in this sample','Days are grouped by UTC close. Multiple trades on the same day are removed together.')+
+        table(['Best day','Net','Trades','Without day'],ranked.slice(0,8).map(d=>[utc(d.day*86400).slice(0,10),signed(d.total),d.values.length,signed(base.total-d.total)]))+
+        note('Removing winners is a sensitivity test. A concentrated result can also be normal for trend strategies.')+riskJump(18,'Stress the sequence'));
+    }
+    if(tool===18){
+      const s=memo('risk-paths-'+ddLimit+'-'+cost,()=>sessionStress(days,ddLimit));
+      const picker=select('ddLimit',[2,3,5,8,10,15,20].map(x=>[x,x+'R drawdown threshold']),ddLimit);
+      if(!s)return picker+note('At least five different close dates required. Currently '+days.length+'.');
+      return picker+panel('1,000 simulated paths',metrics(card('Hit '+ddLimit+'R DD',fmt(s.breaches/10,1)+'%'),card('Ended down',fmt(s.negative/10,1)+'%'),card('90th pct DD',fmt(s.dd)+'R'))+
+        graph(s.paths)+note('90th, median and 10th percentile cumulative R across 20 simulated trading days. The percentile lines are not individual paths.')+
+        note('Resamples '+days.length+' UTC days with replacement. Preserves within-day trades but loses trends across days. Equal risk, closed drawdown only. Historical stress frequencies are not forecasts.')+
+        (days.length<30?note('Fewer than 30 days. Treat these figures as exploratory.'):'')+riskJump(19,'Test a daily pause'));
+    }
+    const v=brakeReplay(trades,cost,brake);
+    const skipped=new Set(v.skipped);
+    const lost=v.skipped.filter(t=>t.r>cost),avoided=v.skipped.filter(t=>t.r<cost);
+    return select('brake',[.5,1,1.5,2,2.5,3,4,5].map(x=>[x,'Pause at −'+x+'R']),brake)+
+      panel('Stop entering after a loss limit',metrics(card('Skipped',v.skipped.length),card('Net change',signed(v.all.diff)),card('DD change',signed(v.all.alt.dd-v.all.base.dd)))+
+      graph([{values:base.path},{values:stats(trades.map(t=>skipped.has(t)?0:t.r-cost)).path}])+legend('Original','Pause rule')+
+      table(['Window','Original','Rule','Change'],[['All',v.all],['Earlier',v.early],['Later',v.late]].map(([n,x])=>[n,x.base.n?signed(x.base.total):'—',x.base.n?signed(x.alt.total):'—',x.base.n?signed(x.diff):'—']))+
+      note('Avoided '+fmt(-expectancy(avoided,cost).total)+'R of losses and missed '+fmt(expectancy(lost,cost).total)+'R of wins. Later entries from '+utc(v.cut).slice(0,10)+'. Trades crossing that split only count in All.')+
+      note('Pauses new entries after closed net reaches the threshold. Existing trades remain open. Resets at UTC midnight. Repeated tuning reuses history. No actual trades are blocked.'));
+  }
+
+  frame.onsubmit=e=>{
+    e.preventDefault();
+    if(e.target.id!=='budget'||tab!==6||tool!==15)return;
+    limits=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,Number(v)]));
+    draw();$('#output article:last-of-type')?.scrollIntoView({block:'nearest'});
+  };
   function overview(){
     const b=hourly.get(market),last=b?.at(-1),now=Date.now()/1000;
     const link=(id,name)=>'<button class="jump" data-route="'+id+'">'+name+' <span aria-hidden="true">↗</span></button>';
@@ -1083,6 +1231,9 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
       peers=(comparisons.length?comparisons.filter(Boolean).length+' of '+comparisons.length+' peers diverged in the latest shared hour.':'No comparable peers.')+
         (next?' Next listed high-impact release '+utc(next)+' UTC.':' No upcoming release in available data.');
     }
+    const room=budget();
+    html+=section('Risk checks',note(room?'Your manual USD budget has '+usd(room.remaining)+' remaining before new risk. Verify inputs after changing markets.':'Test a paper size, extra fill costs and the effect of a losing streak.'),
+      link(15,'Budget')+link(16,'Fill costs')+link(18,'Drawdown')+link(19,'Daily pause')+link(17,'Best days'));
     html+=section('Market risk · '+exposure,note(peers),link(6,'Basket')+link(13,'Contradictions')+link(4,'Market DNA'));
     const cohort=trades.filter(t=>t.key===market&&t.side===side);
     const r=expectancy(cohort,cost),drift=decay(cohort.map(t=>t.r-cost));
@@ -1145,7 +1296,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
   }
   frame.onclick=e=>{
     const btn=e.target.closest('button');
-    if(!btn)return;
+    if(!btn||btn.form)return;
     if(btn.classList.contains('exit')){reset();host.close();return;}
     const d=btn.dataset;
     if(d.lab)return researchAction(d.lab);
@@ -1169,6 +1320,10 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
   };
   frame.onchange=e=>{
     const el=e.target;
+    if(el.closest('#budget'))return;
+    if(el.id==='shock')shock=+el.value;
+    if(el.id==='ddLimit')ddLimit=+el.value;
+    if(el.id==='brake')brake=+el.value;
     if(el.id==='research'){
       return navigate(el.value);
     }

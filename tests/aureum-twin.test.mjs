@@ -149,8 +149,42 @@ test('Changing later candles cannot change training selection or trade overlap',
 });
 
 import {workspaceGroups} from '../assets/aureum-twin.mjs';
-test('One workspace reaches each of the 21 tools exactly once',()=>{
+test('One workspace reaches each of the 26 tools exactly once',()=>{
   const routes=workspaceGroups.flatMap(([, ...ids])=>ids.map(String));
-  const expected=Array.from({length:21},(_,i)=>i<15?String(i):'v'+(i-15));
+  const expected=Array.from({length:26},(_,i)=>i<20?String(i):'v'+(i-20));
   assert.deepEqual(routes.sort(),expected.sort());
+});
+
+import {paperBudget,dayGroups,sessionStress,executionStress,brakeReplay} from '../assets/aureum-twin.mjs';
+test('Budget respects step size and reserves costs and open exposure',()=>{
+  const x={limit:200,loss:85,reserved:60,cap:100,unit:100,step:.1,friction:.05,shock:.1};
+  const b=paperBudget(x);
+  assert.equal(b.steps,4);assert.equal(b.remaining,55);assert.equal(b.charged,46);
+  assert.equal(paperBudget({...x,loss:201}).size,0);
+  assert.equal(paperBudget({...x,step:0}),null);
+  assert.equal(paperBudget({...x,cap:-1}),null);
+  assert.equal(paperBudget({...x,loss:NaN}),null);
+});
+test('Fill stress accounts for round-trip cost exactly once',()=>{
+  const r=executionStress([{value:.1},{value:-1}],.05,.1);
+  assert.equal(r.flipped,1);assert.equal(r.base.total,-1);
+  assert.ok(Math.abs(r.stress.total+1.2)<1e-9);
+  assert.equal(executionStress([],0,0),null);
+});
+test('Daily resampling preserves drawdowns inside winning days',()=>{
+  const rows=Array.from({length:5},(_,i)=>[{end:i*86400,r:-2},{end:i*86400+1,r:3}]).flat();
+  const days=dayGroups(rows,0),s=sessionStress(days,2);
+  assert.equal(s.dd,2);assert.equal(s.negative,0);assert.equal(s.breaches,1000);
+  assert.equal(s.paths[1].values.at(-1),20);
+  assert.equal(sessionStress(days.slice(1),2),null);
+});
+test('Pause uses only closed results, keeps open positions and resets next UTC day',()=>{
+  const rows=[[1,10,-2],[5,13,5],[10,11,1],[12,15,-1],[14,16,2],[86400,86410,1]].map(([at,end,r])=>({at,end,r}));
+  const v=brakeReplay(rows,0,2);
+  assert.deepEqual(v.skipped,[rows[3],rows[4]]);
+  assert.equal(v.all.diff,-1);
+});
+test('A skipped loss cannot pause a later session',()=>{
+  const rows=[{at:1,end:2,r:-3},{at:3,end:86401,r:-3},{at:86402,end:86403,r:1}];
+  assert.equal(brakeReplay(rows,0,2).skipped.length,1);
 });

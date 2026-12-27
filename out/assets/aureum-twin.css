@@ -177,3 +177,9 @@ td,th{font-variant-numeric:tabular-nums}
  .overview #tools button,.overview #tools select{min-height:32px;padding:6px 8px}
 }
 @container(max-width:360px){.frame header .pill{display:none}.frame nav{padding:5px 8px}}
+
+.budgetFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.budgetFields label{font-size:12px;color:var(--muted)}
+#output .budgetFields input{display:block;width:100%;font:inherit;font-size:15px;border:1px solid var(--line);background:#10151f;color:#fff;border-radius:8px;padding:9px}
+.metric b{overflow-wrap:anywhere}
+@container(max-width:350px){.budgetFields{grid-template-columns:1fr}}
