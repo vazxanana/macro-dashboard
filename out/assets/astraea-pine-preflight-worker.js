@@ -47,15 +47,29 @@ globalThis.window=globalThis;
   // ───────────────────────────────────────── tokens (both languages) ─────────────────────────────────────────
   function lex(src, line, pine) {
     var out = [], i = 0, n = src.length, ln = line;
+    var numeric = pine ? /^((?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)/ : /^(\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+)/;
     while (i < n) {
       var c = src[i];
       if (c === '\n') { ln++; i++; continue; }
       if (c === ' ' || c === '\t' || c === '\r' || c === '\u00a0' || c === '\ufeff' || c === '\u200b') { i++; continue; }
       if (c === '/' && src[i + 1] === '/') { while (i < n && src[i] !== '\n') i++; continue; }
       if (c === '/' && src[i + 1] === '*') { while (i < n && !(src[i] === '*' && src[i + 1] === '/')) { if (src[i] === '\n') ln++; i++; } i += 2; continue; }
-      if (c === '"' || c === "'") { var j = i + 1, s = ''; while (j < n && src[j] !== c) { if (src[j] === '\\') { j++; if (pine && (src[j] === 'n' || src[j] === 't')) { s += src[j] === 'n' ? '\n' : '\t'; j++; continue; } } if (src[j] !== undefined) s += src[j]; j++; } out.push({ t: 'str', v: s, ln: ln }); i = j + 1; continue; }
+      if (c === '"' || c === "'") {
+        var j = i + 1, s = '';
+        while (j < n && src[j] !== c) {
+          if (src[j] === '\\') {
+            j++;
+            if (pine && (src[j] === 'n' || src[j] === 't')) { s += src[j] === 'n' ? '\n' : '\t'; j++; continue; }
+          }
+          if (src[j] !== undefined) s += src[j];
+          j++;
+        }
+        if (pine && src[j] !== c) throw fail('Unterminated string. Add a closing ' + c, ln);
+        out.push({ t: 'str', v: s, ln: ln }); i = j + 1; continue;
+      }
       if (pine && c === '#' && /^#[0-9a-fA-F]{6}/.test(src.slice(i, i + 7))) { var h = /^#[0-9a-fA-F]{6,8}/.exec(src.slice(i, i + 9))[0]; out.push({ t: 'col', v: h.toLowerCase(), ln: ln }); i += h.length; continue; }
-      var m = /^(\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+)/.exec(src.slice(i, i + 400));
+      var m = numeric.exec(src.slice(i, i + 400));
+      if (pine && m && /^[eE]$/.test(src[i + m[1].length])) throw fail('Invalid exponent. Expected digits after e or its sign', ln);
       if (m) { out.push({ t: 'num', v: +m[1], ln: ln, intLiteral: pine && /^\d+$/.test(m[1]) && Number.isSafeInteger(+m[1]) }); i += m[1].length; continue; }
       m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i, i + (pine ? 400 : 80)));
       if (m) { out.push({ t: 'id', v: m[0], ln: ln }); i += m[0].length; continue; }

@@ -370,7 +370,15 @@ test('round 11 (6 Dec 2026): the phone More sheet and the tablet More menu are o
   }
   for (const id of ['#cp-b-pop', '#cp-b-focus', '#cp-b-fs', '#cp-b-help', '#cp-b-theme', '#cp-b-sync', '#cp-b-rp', '#cp-b-shot', '#cp-b-look', '#cp-lay'])
     assert.ok(acts.some((x) => x.tb === id), id + ', hidden on a tablet, is in the list');
-  assert.deepEqual(acts.filter((x) => x.phone).map((x) => x.k), ['mobile-market', 'mobile-replay', 'phone-canvas', 'pview', 'range', 'lay', 'mk', 'ideas', 'type', 'look', 'auto', 'shot', 'link', 'alerts', 'strat', 'sync', 'tz', 'tools', 'twin', 'updates', 'log', 'say', 'wake', 'install', 'help', 'desk'], 'the phone keeps its lines, in their order (round 19 adds say; 15 Dec 2026 adds alerts and the strategy tester; 24 Dec 2026 the switch of views)');
+  const openCalls = [];
+  const pine = new Function('tapBar', 'window', 'openInd', 'return [' + js.slice(a + '  const MORE_ACTS = ['.length, z) + '];')(
+    (sel) => () => sel, {CPS:{}}, (...args) => openCalls.push(args)
+  ).find(x => x.k === 'mobile-pine');
+  assert.equal(pine.phone(), 'Pine Editor');
+  const trigger = {};
+  pine.run(trigger);
+  assert.deepEqual(openCalls, [[trigger, null, true]], 'More opens the existing editor from its trigger');
+  assert.deepEqual(acts.filter((x) => x.phone).map((x) => x.k), ['mobile-market', 'mobile-pine', 'mobile-replay', 'phone-canvas', 'pview', 'range', 'lay', 'mk', 'ideas', 'type', 'look', 'auto', 'shot', 'link', 'alerts', 'strat', 'sync', 'tz', 'tools', 'twin', 'updates', 'log', 'say', 'wake', 'install', 'help', 'desk'], 'the phone keeps its lines, in their order (round 19 adds say; 15 Dec 2026 adds alerts and the strategy tester; 24 Dec 2026 the switch of views)');
   assert.ok(js.includes('const openMore = (anchor) => moreMenu(anchor, false), openBarMore = (anchor) => moreMenu(anchor, true);'), 'both menus draw from it');
   assert.ok(js.includes('x.run(anchor, b);') && js.includes('x.change(e.target);'), 'each action runs its own handler');
   assert.ok(!/\/\/[^\n]*else if \(m === '/.test(js), 'no handler left behind a comment (Colours, Tools and Fit did nothing on a phone)');
