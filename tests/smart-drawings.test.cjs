@@ -41,3 +41,16 @@ test('normal drawings stay ordinary, options survive reload and untrusted fields
  const list=drawNorm([h,{...h,smart:{...smart,unknown:1}}]);
  assert.equal(list[0].smart,undefined);assert.deepEqual(list[1].smart,smart);
 });
+test('one dot per visit at the deepest wick, limited to the zone and replay horizon',()=>{
+ const b=bars(),d={type:'r',p1:98,p2:100,t1:20,t2:23};
+ assert.deepEqual(inspect(d,b).touches,[]);
+ b.push({time:24,high:102,low:99.5,close:101});
+ assert.deepEqual(inspect(d,b).touches,[{time:24,price:99.5}]);
+ b.push({time:25,high:102,low:99,close:101},{time:26,high:103,low:101,close:102},{time:27,high:102,low:97,close:101});
+ const result=inspect(d,b);
+ assert.equal(result.count,2);
+ assert.deepEqual(result.touches,[{time:25,price:99},{time:27,price:98}]);
+ assert.deepEqual(inspect(h,b).touches,[{time:24,price:100},{time:27,price:100}]);
+ const mirrored=b.map(c=>({...c,high:200-c.low,low:200-c.high,close:200-c.close}));
+ assert.deepEqual(inspect({...d,p1:102},mirrored).touches,[{time:25,price:101},{time:27,price:102}]);
+});

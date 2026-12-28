@@ -1,4 +1,4 @@
-/* Smart drawings. All inputs are UTC bars, oldest first, with the forming bar removed. */
+﻿/* Smart drawings. All inputs are UTC bars, oldest first, with the forming bar removed. */
 (function(){
 'use strict';
 const supported=d=>['h','hr','r','lp','sp'].includes(d.type);
@@ -16,7 +16,8 @@ function inspect(d,b){
   const start=d.type==='h'?(d.smart?.since||0):Math.min(d.t1,d.t2??d.t1);
   const distance=Math.max(0,last.close-hi,lo-last.close)/unit;
   if(plan(d))return {lo,hi,unit,distance,side:d.type==='lp'?1:-1,state:'Plan'};
-  let side=0,count=0,broken=false,depth=0,inside=false,state='Untested',event='',dead=false;
+  const touches=[];
+  let side=0,broken=false,depth=0,inside=false,state='Untested',event='',dead=false;
   for(let i=1;i<b.length;i++){
     const c=b[i],prev=b[i-1].close;
     if(c.time<start)continue;
@@ -24,7 +25,12 @@ function inspect(d,b){
     if(!side)side=prev>hi?1:prev<lo?-1:0;
     if(!side)continue;
     const touch=c.low<=hi&&c.high>=lo;
-    if(touch&&!inside)count++;
+    // One dot per continuous visit. Follow the deepest wick, capped at the far edge.
+    if(touch){
+      const price=side>0?Math.max(lo,c.low):Math.min(hi,c.high);
+      if(!inside)touches.push({time:c.time,price});
+      else if(side*(price-touches.at(-1).price)<0)touches[touches.length-1]={time:c.time,price};
+    }
     if(touch&&hi>lo)depth=Math.max(depth,Math.min(1,(side>0?hi-c.low:c.high-lo)/(hi-lo)));
     if(side>0?c.close<lo:c.close>hi){
       event='break';
@@ -41,7 +47,7 @@ function inspect(d,b){
     }
     inside=touch;
   }
-  return {lo,hi,unit,distance,side,count,dead,broken,depth,state,event};
+  return {lo,hi,unit,distance,side,count:touches.length,touches,dead,broken,depth,state,event};
 }
 // Confirm a two-sided swing first. Use only its first return, with non-overlapping outcome windows.
 function history(b,s,risk){
@@ -117,7 +123,7 @@ function prepare(cx,list,notify){
     s.hidden=!!(opt.local&&opt.local!==cx.interval()||opt.fade&&s.dead||opt.near&&s.distance>5);
     if(d.type==='r'&&opt.group&&!s.hidden){
       const peer=zones.find(z=>z.lo<=s.hi&&z.hi>=s.lo&&z.side===s.side&&z.dead===s.dead);
-      if(peer){s.hidden=true;peer.group=(peer.group||1)+1;peer.lo=Math.min(peer.lo,s.lo);peer.hi=Math.max(peer.hi,s.hi);}
+      if(peer){s.hidden=true;peer.touches.push(...s.touches);peer.group=(peer.group||1)+1;peer.lo=Math.min(peer.lo,s.lo);peer.hi=Math.max(peer.hi,s.hi);}
       else zones.push(s);
     }
     if(plan(d)||s.hidden||cx.replay())continue;
@@ -132,7 +138,7 @@ function prepare(cx,list,notify){
   if(nearest)contexts.set(cx,nearest);
 }
 function label(s){
-  return s.state+(s.group?' · '+s.group+' zones':s.count?' · '+s.count+' tests':'')+(s.hi>s.lo&&!s.group?' · '+Math.round(s.depth*100)+'%':'');
+  return s.state+(s.group?' · '+s.group+' zones':s.count?' · '+s.count+(s.count===1?' test':' tests'):'')+(s.hi>s.lo&&!s.group?' · '+Math.round(s.depth*100)+'%':'');
 }
 function paint(x,g,s,W,d,cx){
   if(!s||plan(d))return;
@@ -146,6 +152,23 @@ function paint(x,g,s,W,d,cx){
     if(s.group){
       const a=cx.series.priceToCoordinate(s.hi),b=cx.series.priceToCoordinate(s.lo);
       x.fillRect(Math.min(g.x1,g.x2),a,W-Math.min(g.x1,g.x2),b-a);
+    }
+  }
+  if(s.touches.length){
+    const scale=cx.chart.timeScale(),offset=cx.TZ||0;
+    x.fillStyle=color;
+    x.strokeStyle='#fff';
+    x.lineWidth=1.4;
+    x.setLineDash([]);
+    for(const point of s.touches){
+      const px=scale.timeToCoordinate(point.time+offset);
+      if(px==null||px<0||px>W)continue;
+      const py=cx.series.priceToCoordinate(point.price);
+      if(py==null)continue;
+      x.beginPath();
+      x.arc(px,py,3.6,0,Math.PI*2);
+      x.fill();
+      x.stroke();
     }
   }
   x.font='600 11px system-ui';x.textBaseline='middle';
