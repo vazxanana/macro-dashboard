@@ -74,14 +74,26 @@
   function renderMonitor() {
     if (!monitor) return;
     const list = snapshot?.accounts || [];
-    const a = list.find(x => x.key === viewKey) || list.find(x => x.key === boss()) || list[0];
+    const a = viewKey ? list.find(x => x.key === viewKey) : list.find(x => x.key === boss()) || list[0];
+    const missing = !a && !!viewKey && !!snapshot;
     const readout = dock.querySelector('button');
     if (!a) {
       readout.last = null;
       dock.dataset.tone = 'quiet';
-      readout.textContent = 'P&L · '+(feed ? 'Connecting…' : 'Offline');
+      readout.textContent = missing ? 'Account unavailable' : 'P&L · '+(feed && !snapshot ? 'Connecting…' : 'Offline');
       readout.title = 'Show Trade';
-      monitor.optionsHTML = ''; monitor.textContent = message || 'Reading account figures…'; return;
+      if (!missing || !list.length) {
+        monitor.optionsHTML = '';
+        monitor.textContent = missing ? 'Selected account unavailable.' : message || 'Reading account figures…';
+        return;
+      }
+      const choices = list.map(x => '<option value="'+esc(x.key)+'">'+esc([alias(x.key),x.kind === 'live' ? 'Live' : 'Demo',x.tail].filter(Boolean).join(' · '))+'</option>').join('');
+      const picker = '<div class="ct-source"><select aria-label="Choose another account"><option selected disabled>Choose another account</option>'+choices+'</select></div>';
+      if (monitor.optionsHTML !== picker) {
+        monitor.optionsHTML = picker;
+        monitor.innerHTML = 'Selected account unavailable.'+picker;
+      }
+      return;
     }
     viewKey = a.key;
     if (!el.hidden) {
@@ -121,6 +133,10 @@
     } else meter.textContent = config ? 'Daily loss unavailable' : '';
     monitor.querySelector('summary').textContent = a.error ? 'Account unavailable' : positions.length+' open · '+(a.kind === 'live' ? 'Live account · view only' : 'Demo account')+(snapshot.more ? ' · '+snapshot.more+' accounts omitted' : '');
     const box = monitor.querySelector('.ct-list');
+    if (!box.closest('details').open) {
+      if (box.last) { box.replaceChildren(); box.last = null; }
+      return;
+    }
     const rows = positions.map(p => '<div><button type="button" data-label="'+esc(p.ref)+'">'+esc(p.symbol || 'Position')+' · '+(p.side === 'buy' ? 'Buy' : 'Sell')+'<small>'+esc(alias(a.key,p.ref) || 'Add label')+'</small></button>'+money(p.pnl)+'</div>').join('')+
       '<small>All positions on this account. Open P&L follows prices between broker updates. Viewing an account does not change where demo orders go.</small>';
     if (box.last !== rows) {
@@ -143,16 +159,19 @@
       renew();
       const r = await fetch('/api/ctrader-link', {method:'POST',credentials:'same-origin',cache:'no-store',signal:ctl.signal,
         headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'obsidian-v3-all'})});
+      if (feed !== ctl) return;
       if ([401,403].includes(r.status)) { message = 'Account figures unavailable.'; return; }
       if (!r.ok) throw Error();
       if (!r.headers.get('content-type')?.includes('text/event-stream')) {
         const j = await r.json();
+        if (feed !== ctl) return;
         message = j.state === 'not-linked' ? 'No account connected.' : 'Reconnect cTrader on the Live page.'; return;
       }
       const reader = r.body.getReader(), decoder = new TextDecoder();
       let buffer = '';
       while (!ctl.signal.aborted) {
         const {done,value} = await reader.read();
+        if (feed !== ctl || ctl.signal.aborted) break;
         if (done) break;
         renew(); buffer += decoder.decode(value,{stream:true});
         const lines = buffer.split('\n'); buffer = lines.pop();
@@ -346,6 +365,7 @@
       dock.lastElementChild.onclick = () => { pinned = false; dock.hidden = true; suspend(); };
       dock.addEventListener('pointerdown', e => e.stopPropagation());
       monitor = document.createElement('div'); monitor.className = 'ct-monitor'; renderMonitor();
+      monitor.addEventListener('toggle', renderMonitor, true);
       monitor.addEventListener('change', e => { if (e.target.tagName === 'SELECT') { viewKey = e.target.value; renderMonitor(); } });
       document.addEventListener('visibilitychange', () => document.hidden ? suspend() : connect());
       root.addEventListener('pagehide', suspend); root.addEventListener('pageshow', connect);

@@ -1548,6 +1548,10 @@ document.addEventListener('DOMContentLoaded', function () {
   var showPw = function (on) { if (!inp || !eye) return; inp.type = on ? 'text' : 'password'; eye.setAttribute('aria-pressed', String(on)); eye.setAttribute('aria-label', on ? 'Hide password' : 'Show password'); eye.classList.toggle('on', on); };
   if (eye) eye.addEventListener('click', function () { var pos = inp.selectionStart; showPw(inp.type === 'password'); inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (e) {} });
   var idIn = document.getElementById('ms-gate-u');
+  // A revealed password must not stay visible when switching away or restoring a cached page.
+  function concealPassword() { if (inp && inp.type !== 'password') showPw(false); }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) concealPassword(); });
+  window.addEventListener('pagehide', concealPassword);
   var fail = function (msg, shake, el) { el = el || inp; err.textContent = msg; el.setAttribute('aria-invalid', 'true'); if (shake && card) { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); } el.focus(); el.select(); };
   if (inp) inp.addEventListener('input', function () { inp.removeAttribute('aria-invalid'); if (err.textContent) err.textContent = ''; });
   if (idIn) idIn.addEventListener('input', function () { idIn.removeAttribute('aria-invalid'); if (err.textContent) err.textContent = ''; });
@@ -1557,15 +1561,15 @@ document.addEventListener('DOMContentLoaded', function () {
     var uid = idIn ? idIn.value.trim() : '';
     err.textContent = ''; if (idIn && !uid) { fail('Type your username or email first.', false, idIn); return; } if (!pw) { fail('Type your password first.'); return; }
     if (!window.MS_API) { fail('This copy of the page cannot check passwords: sign in on aureumdesk.co.uk.'); return; }
-    btn.setAttribute('aria-busy', 'true'); btn.disabled = true; inp.readOnly = true; if (idIn) idIn.readOnly = true; lab.textContent = 'Signing in…';
+    btn.setAttribute('aria-busy', 'true'); btn.disabled = true; inp.readOnly = true; if (idIn) idIn.readOnly = true; lab.textContent = 'Signing in…'; concealPassword(); if (eye) eye.disabled = true;
     // the password goes to the server once (9 Nov); it answers with the account and an HttpOnly session cookie
     var r = null, j = {}, timedOut = false, ac = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { timedOut = true; if (ac) ac.abort(); }, 15000);
     try { r = await fetch(window.MS_API + 'login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify(uid ? { id: uid, password: pw } : { password: pw }), signal: ac ? ac.signal : undefined }); j = await r.json().catch(function () { return {}; }); } catch (e) {}
     clearTimeout(tm);
-    if (r && r.ok && j && j.account) { window.msTrack && msTrack('Sign in', { result: 'ok' }); lab.textContent = 'Signed in · opening the desk…'; showPw(false);
+    if (r && r.ok && j && j.account) { window.msTrack && msTrack('Sign in', { result: 'ok' }); lab.textContent = 'Signed in · opening the desk…'; showPw(false); inp.value = '';
       try { localStorage.setItem('ms-acct', JSON.stringify(j.account)); localStorage.removeItem('ms-guest'); } catch (e) {}
       (window.msGateWelcome ? window.msGateWelcome(j.account) : Promise.resolve()).then(function () { location.reload(); }); return; }
-    btn.removeAttribute('aria-busy'); btn.disabled = false; inp.readOnly = false; if (idIn) idIn.readOnly = false; lab.textContent = 'Sign in';
+    btn.removeAttribute('aria-busy'); btn.disabled = false; if (eye) eye.disabled = false; inp.readOnly = false; if (idIn) idIn.readOnly = false; lab.textContent = 'Sign in';
     if (!r) { fail(timedOut ? 'The server took too long to answer. Try again.' : navigator.onLine === false ? 'You are offline. Connect and try again.' : 'Could not reach the server. Check your connection and try again.'); return; }
     if (r.status === 429) { fail((j && j.error) || 'Too many tries. Wait a few minutes, then try again.')   /* api/_guard.js */; return; }
     if (r.status >= 500) { fail('Sign-in is unavailable right now (the server could not check accounts). Try again in a minute.'); return; }
