@@ -7896,7 +7896,7 @@
     DRAW_PENDING.delete(env);
     const stack=DRAW_STACK.get(env)||[];
     DRAW_STACK.delete(env);
-    DRAW_PRESETS.delete(env);RETEST_MEMORY.delete(env);COMPARISON_HABITS.delete(env);
+    DRAW_PRESETS.delete(env);RETEST_MEMORY.delete(env);TRACE_MEMORY.delete(env);COMPARISON_HABITS.delete(env);
     REMOVED_DRAWING.delete(env);
     for(const entry of stack)entry.invalidate();
     for(const entry of stack)try{entry.cx.series.detachPrimitive(entry.layer);}catch{}
@@ -8822,9 +8822,70 @@
     RETEST_MEMORY.set(env,{current,previous:saved?.current});
     return answer('Saved for this page. '+describe(current)+' Say “run my saved comparison” on another chart.');
   }
+  // Page-local settings only. Never save a selected pair, candle, price or approval.
+  const TRACE_MEMORY=new WeakMap();
+  function bindHistoricalGroup(env,request,entry){
+    const review=SETUP_EVIDENCE.get(env);
+    if(!review)return;
+    const {valid,visibility,bounds,cx}=entry;
+    review.markers={...request.selected,settings:entry.traceSettings,rows:request.selected.rows.slice().reverse(),valid,visibility,bounds};
+    if(request.combined)review.pairStudy={...request.study,view:pairView(cx)};
+    if(review.timeline)review.timeline.markerQuery=null;
+    delete review.traceDraft;
+  }
+  function traceSettings(side,options){
+    return {side:side||'both',horizon:options.horizon,mode:options.both?'both reversals':options.metric==='speed'?'faster return':'larger reversal'};
+  }
+  function traceDescription(p){
+    return (p.side==='both'?'both sides':p.side)+', '+p.horizon+' candles, '+p.mode;
+  }
+  function traceMemoryIntent(q,env){
+    const action=/^(?:save|remember) (?:this|my) reversal setup$/.test(q)?'save':
+      /^(?:show|read|what is) my saved reversal setup$/.test(q)?'show':
+      /^(?:forget|delete|remove) my saved reversal setup$/.test(q)?'forget':
+      q==='undo saved reversal setup change'?'undo':null;
+    const run=/^(?:run|use|repeat) my saved reversal setup(?: (?:here|on this chart))?(?: for (supply|demand|both sides))?(?: over ([a-z0-9 -]{1,24}) (?:candles?|bars?))?(?: and trace (?:the )?(both reversals|faster return|larger reversal))?$/.exec(q);
+    if(!action&&!run)return null;
+    return {do:'chartDrawing',kind:'traceMemory',action:action||'run',expected:TRACE_MEMORY.get(env),
+      approved:action==='save'?SETUP_EVIDENCE.get(env)?.markers?.settings:null,
+      side:run?.[1]==='both sides'?'both':run?.[1],horizon:run?.[2]?setupAlertNumber(run[2])||-1:null,mode:run?.[3]};
+  }
+  function traceMemory(env,step){
+    const reply=(text,ok=true)=>({ok,go:null,text});
+    const saved=TRACE_MEMORY.get(env);
+    if(saved!==step.expected)return reply('The saved reversal setup changed. Please ask again.',false);
+    if(step.action==='save'){
+      const review=SETUP_EVIDENCE.get(env),markers=review?.markers;
+      if(!step.approved||step.approved!==markers?.settings||!markers.valid()||markers.visibility.hidden)
+        return reply('Approve a reversal comparison on this chart first.',false);
+      const check=setupAnswer(env,null,null,{historyAction:'settings'});
+      if(!check.ok)return check;
+      const current={...markers.settings};
+      if(saved&&traceDescription(current)===traceDescription(saved.current))return reply('Already saved on this page. '+traceDescription(current)+'.');
+      TRACE_MEMORY.set(env,{current,previous:saved?.current});
+      return reply('Saved on this page. '+traceDescription(current)+'. I will check fresh retests each time.');
+    }
+    if(!saved)return reply('No reversal setup is saved on this page.',false);
+    if(step.action==='forget'){
+      TRACE_MEMORY.delete(env);
+      return reply('Forgot the saved reversal setup and its previous settings.');
+    }
+    if(step.action==='undo'){
+      if(!saved.previous)return reply('No earlier saved reversal setup.',false);
+      TRACE_MEMORY.set(env,{current:saved.previous});
+      return reply('Restored the previous setup. '+traceDescription(saved.previous)+'.');
+    }
+    if(step.action==='show')return reply('Saved on this page. '+traceDescription(saved.current)+'. I use fresh chart data and ask before drawing.');
+    if(step.action!=='run')return reply('Please repeat the request.',false);
+    const side=step.side??saved.current.side,horizon=step.horizon??saved.current.horizon,mode=step.mode??saved.current.mode;
+    if(!Number.isInteger(horizon)||horizon<1||horizon>50)return reply('Choose 1 to 50 completed candles.',false);
+    const combined={horizon,both:mode==='both reversals',metric:mode==='faster return'?'speed':'distance'};
+    return drawOnChart([{do:'chartDrawing',kind:'historicalRetest',previousSide:side,amount:2,count:50,combined,reused:saved.current}],env);
+  }
   function traceQuestion(q,env,revision){
     if(!DRAW_PENDING.get(env)?.request?.combined)return null;
-    const topic=/^(?:why that one|why did you choose that one|why did you pick that one|explain your choice)$/.test(q)?'why':
+    const topic=q==='what did you reuse'&&DRAW_PENDING.get(env).request.reused?'reuse':
+      /^(?:why that one|why did you choose that one|why did you pick that one|explain your choice)$/.test(q)?'why':
       /^(?:what about the other one|explain the other one)$/.test(q)?'other':
       /^(?:what will you draw|what are you going to draw|show the preview)$/.test(q)?'plan':
       /^(?:how much time is left|when does it expire|how long do i have)$/.test(q)?'time':
@@ -8849,6 +8910,10 @@
       const seconds=Math.ceil(remaining/1000);
       const time=seconds+' second'+(seconds===1?'':'s')+' left to approve this preview.';
       if(step.topic==='time')return reply(true,time);
+      if(step.topic==='reuse'){
+        const {reused,settings}=pending.request;
+        return reply(true,'Saved settings. '+traceDescription(reused)+'. This preview. '+traceDescription(settings)+'. I checked fresh candles on this chart. '+time);
+      }
       const plan='I would mark both retests and trace '+(combined.both?'both reversals':'marker '+(study.selected+1))+' in one layer.';
       if(step.topic==='plan')return reply(true,plan+' '+time);
       if(study.selected==null)return reply(true,lead+' '+plan);
@@ -8868,6 +8933,111 @@
     return {do:'chartDrawing',kind:'historicalRetest',count:50,previousSide:match[1]||'both',amount:2,
       combined:{horizon:match[2]?setupAlertNumber(match[2])||-1:5,both:match[3]==='both reversals',metric:match[3].endsWith('faster return')?'speed':'distance'}};
   }
+  // A closing return remains the first return in every longer window.
+  // Limit both paths to the same completed data before comparing them.
+  function findTraceWindow(bars,markers,options){
+    const max=Math.min(50,...markers.rows.map(row=>row.ago));
+    if(max<2)return null;
+    const paths=markers.rows.map((row,i)=>retestPath(bars,row,i+1,max));
+    if(paths.some(p=>!p.return))return null;
+    const turns=paths.map(p=>p.return.index);
+    const min=Math.max(...turns);
+    const horizon=Math.min(max,Math.max(min,options.horizon));
+    const tied=options.metric==='speed'?turns[0]===turns[1]:paths[0].move===paths[1].move;
+    return {min,max,horizon,turns,bothOnly:!options.both&&tied};
+  }
+  function earlierTracePairs(timeline,bars,options){
+    const offers=[],rows=timeline.rows;
+    for(let i=(options.start??timeline.index)+1;i<rows.length-1;i++){
+      const pair=[rows[i+1],rows[i]];
+      const window=findTraceWindow(bars,{rows:pair},options);
+      if(!window||window.bothOnly)continue;
+      offers.push({start:i,horizon:window.horizon,turns:window.turns});
+    }
+    const distance=o=>Math.abs(o.horizon-options.horizon);
+    return offers.sort((a,b)=>distance(a)-distance(b)||a.start-b.start);
+  }
+  function earlierTraceText(review,revision,why){
+    const {offers,cursor}=revision;
+    const {start,horizon,turns}=offers[cursor];
+    const rows=review.timeline.rows;
+    const skipped=start-review.timeline.index;
+    const details=[rows[start+1],rows[start]].map((row,i)=>
+      'Marker '+(i+1)+' • '+row.side+' • '+setupStamp(row.time)+' chart time • returned on candle '+turns[i]+'.');
+    const lead='An earlier pair works over '+horizon+' candles.';
+    const reason='I skipped the newest '+(skipped===1?'retest':skipped+' retests')+'. No shared window contains both original returns.';
+    const choice=horizon===revision.options.horizon?'This keeps the requested window.':'The closest available window for this pair is '+horizon+' candles.';
+    const invite='Say “use that pair” for a preview.';
+    return (why?reason+' '+choice+' '+invite:lead+' '+invite+' '+reason)+' '+details.join(' ')+
+      (cursor+1<offers.length?' You can also ask for another pair.':'');
+  }
+  function earlierTraceIntent(q,revision){
+    if(!revision.offers)return null;
+    const topic=/^(?:why that pair|why those two)$/.test(q)?'why':
+      /^(?:which retests did you skip|what did you skip)$/.test(q)?'skipped':
+      /^(?:show (?:me )?another pair|another pair|next pair)$/.test(q)?'next':
+      /^(?:previous pair|go back one pair)$/.test(q)?'back':
+      /^(?:no|no thanks|cancel|never mind|cancel suggestion)$/.test(q)?'decline':null;
+    if(topic)return {do:'chartDrawing',kind:'earlierTraceQuestion',topic,revision};
+    if(!/^(?:use|try|preview) (?:that|the earlier|the suggested) pair$/.test(q))return null;
+    const {start,horizon}=revision.offers[revision.cursor];
+    return {do:'chartDrawing',kind:'historicalRetest',count:50,amount:2,revision,combined:{...revision.options,start,horizon}};
+  }
+  function answerEarlierTrace(env,step){
+    const review=SETUP_EVIDENCE.get(env),revision=review?.traceDraft;
+    const reply=(text,ok=true)=>({ok,go:null,text});
+    if(!revision?.offers||revision!==step.revision)return reply('That pair suggestion expired.',false);
+    if(step.topic==='decline'){
+      delete review.traceDraft;
+      return reply('Suggestion dismissed. Nothing drawn.');
+    }
+    const check=setupAnswer(env,null,null,{historyAction:'settings'});
+    if(!check.ok){delete review.traceDraft;return check;}
+    if(step.topic==='skipped'){
+      const {start}=revision.offers[revision.cursor];
+      const skipped=review.timeline.rows.slice(review.timeline.index,start);
+      const summary='I skipped '+skipped.length+' newer retest'+(skipped.length===1?'':'s')+'.';
+      const list=skipped.map(row=>row.side+' at '+setupStamp(row.time)+' chart time, '+row.ago+' candles ago.');
+      const lead=summary+' '+list[0]+' Say “use that pair” for a preview.';
+      return zoneSpeechResult(reply(summary+' '+list.join(' ')+' Say “use that pair” for a preview.'),lead);
+    }
+    const cursor=revision.cursor+(step.topic==='next'?1:step.topic==='back'?-1:0);
+    if(!revision.offers[cursor])return reply('There is no further pair in that direction. I kept the current suggestion.',false);
+    const next=cursor===revision.cursor?revision:{...revision,cursor};
+    review.traceDraft=next;
+    return reply(earlierTraceText(review,next,step.topic==='why'));
+  }
+  function windowFollowup(q,revision){
+    const offer=revision.window;
+    if(!offer)return null;
+    const why=/^why (?:that (?:window|many)|([a-z0-9 -]{1,24}) (?:candles?|bars?))$/.exec(q);
+    const topic=why?'why':/^(?:which windows work|what windows work|what are my options)$/.test(q)?'range':
+      /^(?:no|no thanks|cancel|never mind|cancel suggestion)$/.test(q)?'decline':null;
+    if(topic)return {do:'chartDrawing',kind:'windowQuestion',topic,revision,asked:why?.[1]?setupAlertNumber(why[1])||-1:null};
+    const pick=/^(?:use|try|preview) (?:that|the suggested|the shortest|the longest) window(?: and trace both)?$/.exec(q);
+    if(!pick)return null;
+    const horizon=q.includes('shortest')?offer.min:q.includes('longest')?offer.max:offer.horizon;
+    const both=q.endsWith('trace both')||revision.options.both;
+    return {do:'chartDrawing',kind:'historicalRetest',count:50,amount:2,revision,combined:{...revision.options,horizon,both}};
+  }
+  function answerWindowQuestion(env,step){
+    const review=SETUP_EVIDENCE.get(env),revision=review?.traceDraft;
+    const reply=(text,ok=true)=>({ok,go:null,text});
+    if(!revision?.window||step.revision!==revision)return reply('That window suggestion expired.',false);
+    if(step.topic==='decline'){
+      delete review.traceDraft;
+      return reply('Suggestion dismissed. Nothing drawn.');
+    }
+    const check=setupAnswer(env,null,null,{historyAction:'settings'});
+    if(!check.ok){delete review.traceDraft;return check;}
+    const {min,max,horizon,turns,bothOnly}=revision.window;
+    const range=min===max?'Only '+min+' candles work for both retests.':'You can use '+min+' to '+max+' completed candles.';
+    const reason='Marker 1 returned on candle '+turns[0]+', and marker 2 on candle '+turns[1]+'.';
+    const action=bothOnly?'The ranking ties. Say “use that window and trace both” for a preview.':'Say “use that window” for a preview.';
+    if(step.topic==='range')return reply(range+' '+reason+' '+action);
+    const lead=step.asked!=null&&step.asked!==horizon?'I suggested '+horizon+' candles. ':'';
+    return reply(lead+reason+' '+range+' '+action);
+  }
   function combinedReversal(review,bars,selected,options){
     if(!review?.timeline||review.at!==selected.at||selected.rows.length!==2)
       return {ok:false,text:'Please repeat the comparison on the current chart.'};
@@ -8877,7 +9047,18 @@
     const result=compareReversals(draft,bars,{pair,metric:options.metric});
     if(!result.ok)return result;
     const study=draft.pairStudy;
-    if(study.paths.some(path=>!path.return))return {ok:false,text:result.text+' Nothing drawn. Try a different window.'};
+    if(study.paths.some(path=>!path.return)){
+      const window=findTraceWindow(bars,markers,options);
+      if(!window){
+        const offers=earlierTracePairs(review.timeline,bars,options);
+        if(offers.length)return {ok:false,offers,text:earlierTraceText(review,{offers,cursor:0,options},false)+' Nothing drawn.'};
+        return {ok:false,text:'No shared window of up to 50 completed candles contains both returns. Nothing drawn. '+result.text};
+      }
+      const reason=window.horizon>options.horizon?'Both returns are visible by candle '+window.min+'.':
+        'Only '+window.max+' candles have closed since the newer retest.';
+      const action=window.bothOnly?'The ranking ties. Say “use that window and trace both” for a preview.':'Say “use that window” for a preview.';
+      return {ok:false,window,text:'Try '+window.horizon+' candles. '+reason+' '+action+' Nothing drawn. '+result.text};
+    }
     if(!options.both&&study.selected==null)return {ok:false,text:result.text+' Ask me to trace both reversals.'};
     const geometry=traceGeometry(draft,bars,{pair:study,both:options.both});
     if(!geometry)return {ok:false,text:'I could not verify both retests. Nothing drawn.'};
@@ -8886,9 +9067,14 @@
   function setupReviewTurn(text,env){
     if(typeof text!=='string'||text.length>200)return null;
     const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'').replace(/’/g,"'");
+    const savedTrace=traceMemoryIntent(q,env);if(savedTrace)return [savedTrace];
     const combined=combinedReversalIntent(q);if(combined)return [combined];
     const revision=SETUP_EVIDENCE.get(env)?.traceDraft;
     if(revision){
+      const alternative=earlierTraceIntent(q,revision);
+      if(alternative)return [alternative];
+      const followup=windowFollowup(q,revision);
+      if(followup)return [followup];
       const question=traceQuestion(q,env,revision);
       if(question)return [question];
       const mode=/^(?:actually,? )?(?:trace|draw|mark) (both(?: reversals)?|(?:the )?(?:larger reversal|bigger reversal|faster return))(?: instead)?$/.exec(q);
@@ -11402,6 +11588,7 @@
   }
   function drawOnChart(steps,env,part=null){
     if(steps.length===1&&steps[0].kind==='zoomRetest')return zoomRetest(env,steps[0]).catch(()=>({ok:false,go:null,text:'Chart view unavailable.'}));
+    if(steps.length===1&&steps[0].kind==='traceMemory')return traceMemory(env,steps[0]);
     if(steps.length===1&&steps[0].kind==='retestMemory')return comparisonMemory(env,steps[0]);
     if(steps.length===1&&steps[0].kind==='setupAlert')return readSetupAlert(env,steps[0]);
     if(steps.length===1&&SETUP_EVIDENCE.get(env)?.timeline&&(steps[0].kind==='markSetup'||steps[0].kind==='setupWatch'&&steps[0].followup))
@@ -11917,10 +12104,15 @@
             return reply(false,'Select a historical retest again on this chart.');
           if(steps[0].revision&&steps[0].revision!==review.traceDraft)return reply(false,'That comparison has expired.');
           delete review.traceDraft;
-          if(steps[0].combined)request.combined={...steps[0].combined};
+          if(steps[0].combined){
+            request.combined={...steps[0].combined};
+            request.settings=traceSettings(steps[0].previousSide||steps[0].revision?.side,request.combined);
+            request.reused=steps[0].reused||steps[0].revision?.reused;
+          }
           const amount=steps[0].amount??1;
           if(!Number.isInteger(amount)||amount<1||amount>5)return reply(false,'Choose between one and five historical retests.');
-          const rows=timeline.rows.slice(timeline.index,timeline.index+amount);
+          const start=request.combined?.start??timeline.index;
+          const rows=timeline.rows.slice(start,start+amount);
           if(rows.length!==amount)return reply(false,'Only '+rows.length+' matching retest'+(rows.length===1?'':'s')+' available in this sample. Nothing drawn.');
           if(!rows[0].ago)return reply(false,'This is the latest completed candle. Choose an older retest.');
           request.selected={rows:rows.map(({time,side,ago})=>({time,side,ago})),at:review.at,length:timeline.length,history:timeline.history};
@@ -11948,8 +12140,10 @@
           crossSummary=parts.length+' historical retests • '+gap+' candles apart • Close change '+delta+' • '+details.join(' / ');
           if(request.combined){
             const currentReview=SETUP_EVIDENCE.get(env);
-            if(!approve)currentReview.traceDraft={options:{...request.combined}};
+            if(!approve)currentReview.traceDraft={options:{...request.combined},side:request.settings.side,reused:request.reused};
             const result=combinedReversal(currentReview,bars,selected,request.combined);
+            if(!approve&&result.window)currentReview.traceDraft.window=result.window;
+            if(!approve&&result.offers)Object.assign(currentReview.traceDraft,{offers:result.offers,cursor:0});
             if(!result.ok)return reply(false,result.text);
             g.traces=result.geometry.traces;
             g.to=Math.max(g.to,result.geometry.to);
@@ -12379,6 +12573,14 @@
       const stamp=JSON.stringify(kind==='presetBundle'?g.parts.map(p=>p.check).sort():kind==='blend'?[g.formula,g.to]:g);
       if(approve&&stamp!==pending.stamp)return pending.request.watchPlan?
         retainZonePreview(env,pending,'The anchors changed.'):reply(false,'The anchors changed. Preview the drawing again.');
+      if(!approve&&request.reused&&request.combined){
+        const match=stack.find(s=>s.cx===cx&&s.kind===kind&&s.traceSettings&&s.stamp===stamp&&
+          traceDescription(s.traceSettings)===traceDescription(request.settings)&&s.valid()&&!s.visibility.hidden);
+        if(match){
+          bindHistoricalGroup(env,request,match);
+          return zoneSpeechResult(reply(true,'Already drawn. '+crossSummary+'. No duplicate added.'),'Already drawn. '+request.lead);
+        }
+      }
       if(!replace&&stack.length>=20||stack.some(s=>s.cx===cx&&s.valid()&&s.kind===kind&&s.count===count&&(kind==='adaptive'||kind==='blend'||kind==='deviation'?s.formula===g.formula:kind==='mid'||kind==='channel'||s.stamp===stamp)))
         return reply(false,'Overlay already present or limit reached. Say “undo Saturn drawing” to remove the latest.');
       const label=kind==='sr'?'nearest swing resistance and support':kind==='fibExtension'?'Fibonacci extensions':kind==='fib'?'Fibonacci retracement':kind==='channel'?'Donchian channel':g.supply||g.demand?'pivot wick zones':kind==='mid'?'rolling range midpoint':kind==='range'?'high and low':kind==='box'?'range box':kind==='highTrend'?'swing high trend line':'swing low trend line';
@@ -12525,12 +12727,8 @@
       const receipt=reply(true,'Added a temporary overlay. '+title+'. Say “undo Saturn drawing” to remove it.');
       if(g.traces&&!g.parts)return zoneSpeechResult(receipt,'Added a temporary overlay tracing '+(g.traces.length===2?'both reversals':'marker '+g.traces[0].number)+'. One undo removes the trace.');
       if(request.selected&&g.parts){
-        const review=SETUP_EVIDENCE.get(env);
-        if(review){
-          review.markers={...request.selected,rows:request.selected.rows.slice().reverse(),valid:entry.valid,visibility,bounds:entry.bounds};
-          if(request.combined)review.pairStudy={...request.study,view:pairView(cx)};
-          if(review.timeline)review.timeline.markerQuery=null;
-        }
+        entry.traceSettings=request.settings;
+        bindHistoricalGroup(env,request,entry);
       }
       if(request.combined)return zoneSpeechResult(receipt,'Added a temporary overlay with two retests and '+(request.combined.both?'both reversals':'one reversal')+'. One undo removes the group.');
       if(request.selected&&g.parts)return zoneSpeechResult(receipt,'Added a temporary overlay with '+g.parts.length+' historical retests. One undo removes the group.');
@@ -19702,11 +19900,20 @@
     return selections;
   }
   async function run(steps, env, staged=false, alertSource=null, historySource=null, readingFocus=null) {
+    if(steps.length===1&&steps[0]?.kind==='earlierTraceQuestion')return answerEarlierTrace(env,steps[0]);
+    if(steps.length===1&&steps[0]?.kind==='windowQuestion')return answerWindowQuestion(env,steps[0]);
+    if(steps.length===1&&(steps[0]?.revision?.window||steps[0]?.revision?.offers)&&steps[0].kind==='historicalRetest'){
+      const review=SETUP_EVIDENCE.get(env);
+      if(review?.traceDraft!==steps[0].revision)return {ok:false,go:null,text:'That suggestion expired.'};
+      const check=setupAnswer(env,null,null,{historyAction:'settings'});
+      if(!check.ok){delete review.traceDraft;return check;}
+    }
     if(steps.length===1&&steps[0]?.kind==='traceQuestion')return answerTraceQuestion(steps[0],env);
     if(DRAW_PENDING.get(env)?.request?.kind==='historicalRetest'&&!(steps.length===1&&steps[0]?.kind==='approve'))DRAW_PENDING.delete(env);
     const reviewOffer=SETUP_EVIDENCE.get(env);
     if(reviewOffer?.traceDraft&&!(steps.length===1&&steps[0].revision===reviewOffer.traceDraft))delete reviewOffer.traceDraft;
     if(reviewOffer?.pairStudy&&!(steps.length===1&&(steps[0]?.pair===reviewOffer.pairStudy||
+       steps[0]?.kind==='traceMemory'&&steps[0].action!=='run'||
        steps[0]?.kind==='approve'&&DRAW_PENDING.get(env)?.request?.trace?.pair===reviewOffer.pairStudy||
        steps[0]?.kind==='setupAnswer'&&['reason','detail'].includes(steps[0].historyAction))))delete reviewOffer.pairStudy;
     if(reviewOffer?.markerHearing&&!(steps.length===1&&steps[0]?.kind==='zoomRetest'&&steps[0].heard===reviewOffer.markerHearing))delete reviewOffer.markerHearing;
@@ -19716,7 +19923,7 @@
     if(steps.length!==1||steps[0]?.kind!=='setupAlert')SETUP_ALERT_TOPIC.delete(env);
     const historicalApproval=steps.length===1&&steps[0]?.kind==='approve'&&DRAW_PENDING.get(env)?.request?.kind==='historicalRetest';
     const restoreRetest=steps.length===1&&steps[0]?.kind==='restoreView'&&DRAW_VIEW.get(env)?.retestView;
-    if(!restoreRetest&&!historicalApproval&&(steps.length!==1||!['setupAnswer','markSetup','setupWatch','retestMemory','historicalRetest','zoomRetest'].includes(steps[0]?.kind)))SETUP_EVIDENCE.delete(env);
+    if(!restoreRetest&&!historicalApproval&&(steps.length!==1||!['setupAnswer','markSetup','setupWatch','retestMemory','traceMemory','historicalRetest','zoomRetest'].includes(steps[0]?.kind)))SETUP_EVIDENCE.delete(env);
     if(steps.length===1&&steps[0].do==='fitMemory')return fitMemoryAction(env,steps[0]);
     const setupQuestion=SETUP_QUESTIONS.get(env);
     SETUP_QUESTIONS.delete(env);
