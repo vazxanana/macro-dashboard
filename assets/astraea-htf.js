@@ -458,7 +458,7 @@ function contract(bars,options){
   const o={...options},said=[];
   if(!(o.mintick>0)){let digits=0;for(const b of bars.slice(-400))for(const v of [b.open,b.high,b.low,b.close]){const t=String(+v.toFixed(6)),d=t.includes('.')?t.length-t.indexOf('.')-1:0;if(d>digits)digits=d;}o.mintick=Number('1e-'+Math.min(6,digits));said.push('tick '+o.mintick);}
   if(!(o.pointValue>0)){o.pointValue=1;said.push('point value 1');}
-  if(!(o.quantityStep>0))o.quantityStep=.0001;
+  if(!(o.quantityStep>0)){o.quantityStep=.0001;o.assumedQuantityStep=true;}
   o.assumed=said;return o;
 }
 // The indicator library most published scripts import (TradingView/ta), written here from its public description: the same names, the
@@ -1988,7 +1988,7 @@ function scriptInputs(source,parser,options){
 }
 // A mistake in the writing itself (a name that does not exist, a missing bracket), found on the same made-up candles while the script is typed. What depends
 // on the market, the settings or a library is not said here: the real run says it. null = nothing to say.
-const WRITING=/^(?:Unknown name |Expected |Unexpected |This line needs |"[^"]+" is not declared|(?:ta|math|str|color|input|array|line|label|box|table|strategy|plot)\.\w+ is not supported)/;
+const WRITING=/^(?:Unclosed |Unterminated string|Invalid exponent|Unknown name |Expected |Unexpected |This line needs |"[^"]+" is not declared|(?:ta|math|str|color|input|array|line|label|box|table|strategy|plot)\.\w+ is not supported)/;
 function writingFault(source,parser,options){
   const bars=Array.from({length:12},(_,i)=>({time:1704067200+i*3600,open:100+i%3,high:103,low:98,close:101-i%2,volume:10}));
   try{parser.run('pine',source,bars,{...openOptions(source,bars,3600,{scriptFirst:true,...options}),security:{rows:{}},budget:4e5});return null;}
