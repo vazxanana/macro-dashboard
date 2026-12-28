@@ -436,7 +436,7 @@
     const axis=[]; const edit=FIB_EDIT||POS_EDIT; const list = HIDE ? [] : L.map((d, i) => [edit?.original===d&&edit.mk===mk&&edit.i===i?edit.draft:d, i]); if (DRAFT && DRAFT.mk === mk) list.push([DRAFT.d, -1]);
     for (const [d, i] of list) { const g = geo(cx, d); if (!g) continue; const sel = (SEL && SEL.mk === mk && SEL.i === i) || (MULTI && MULTI.mk === mk && MULTI.s.has(d)), hov = HOV && HOV.mk === mk && HOV.i === i, col = colOf(d), fcol = HEX.test(d.fc || '') ? d.fc : col;
       const smart=window.CPSmart?.get(cx,d);
-      if(smart?.hidden&&!sel)continue;
+      if(smart?.unavailable||smart?.hidden&&!sel)continue;
       if(smart?.dead){x.save();x.globalAlpha=.4;}
       x.strokeStyle = col; x.lineWidth = (d.w || 1) + (hov && !sel ? 0.5 : 0); x.setLineDash(smart?.broken || d.ls === 'dash' ? [6, 4] : []);
       if(special(g.type))paintCatalog(x,cx,d,g,col,fcol,W,H);
@@ -661,6 +661,17 @@
 
   // ---- gestures ----
   function place(cx, a) { const mk = mkOf(cx);
+    if(window.CPSmart&&Object.hasOwn(window.CPSmart.studyNames,TOOL)){
+      const bar=avpBar(cx,a.x),kind=TOOL;
+      if(!bar){note('Choose a loaded candle.');return;}
+      window.CPSmart.pickStudy(cx,kind,bar.time-cx.TZ,a.p,z=>{LASTCX=cx;commit(mk,z);},note);
+      return;
+    }
+    if(TOOL==='ob'||TOOL==='fvg'){
+      const bar=avpBar(cx,a.x),zone=bar&&window.CPSmart?.create(cx,TOOL,bar.time-cx.TZ);
+      if(!zone){note(TOOL==='ob'?'Pick a closed impulse with a body of at least 1 ATR that closes beyond the prior opposite candle.':'Pick the first or third candle of a closed three-candle gap.');return;}
+      return commit(mk,zone);
+    }
     if(TOOL==='avp'){
       const bar=avpBar(cx,a.x);
       if(!bar){note('Select a loaded candle to anchor the volume profile.');return;}
@@ -879,6 +890,14 @@
   const NAME = {fbt:'Trend-Based Fib Time',frvp:'Fixed Range Volume Profile',fibchannel:'Fib Channel', avp:'Anchored Volume Profile', '': 'Cursor (Esc)', t: 'Trend line (Alt+T)', angle:'Trend angle', info:'Info line', ray:'Trend ray', extended:'Extended line', h: 'Horizontal line (Alt+H)', hr: 'Horizontal ray (Alt+J)', v: 'Vertical line (Alt+V)', cl: 'Cross line: a level and a time in one (Alt+K)', r: 'Box (Alt+R)', tri: 'Triangle (Alt+N)', o: 'Ellipse (Alt+O)', f: 'Fibonacci retracement (Alt+F)', fe:'Trend-based Fibonacci extension', ft:'Fibonacci time zones', reg:'Regression trend', pf: 'Pitchfork: a median line and two parallels (Alt+Y)', c: 'Parallel channel (Alt+C)', p: 'Measured move: 1:1 and 1.618 targets (Alt+P)', a: 'Arrow (Alt+A)', x: 'Text (Alt+X)', pl: 'Price label: a flag that names the price (Alt+Z)', m: 'Price and date range (Alt+G)', pr:'Price range', dr:'Date range', w: 'Anchored VWAP (Alt+W)', b: 'ATR band: the typical move around a price (Alt+B)', lp: 'Long position: entry, stop, target and reward-to-risk (Alt+U)', sp: 'Short position: entry, stop, target and reward-to-risk (Alt+S)' };
   Object.assign(NAME,{cyc:'Time cycles',call:'Callout',img:'Picture'});
   Object.assign(NAME,Object.fromEntries(Object.entries(CATALOG).map(([k,[name]])=>[k,name])));
+  if(window.CPSmart){
+    Object.assign(NAME,window.CPSmart.studyNames);
+    const paths={liq:'M3 6h18M4 19l4-13 5 10 4-10 4 12',session:'M4 4h16v16H4zM4 9h16M9 9v11',prev:'M4 5h16M4 19h16M12 9v6m-3-3 3 3 3-3',opening:'M3 5h18M3 19h18M6 17l4-6 4 2 6-11',breaker:'M2 9h20v6H2zM5 4l9 16 6-10',sd:'M3 3h18v4H3zM3 17h18v4H3zM7 16l9-8'};
+    for(const [k,path] of Object.entries(paths))ICON[k]='<path d="'+path+'"/>';
+    Object.assign(NAME,{ob:'Order block',fvg:'Fair value gap'});
+    ICON.ob='<path d="M3 11h18v8H3zM7 11V5m0 14v3M13 8l6-6m-5 0h5v5"/>';
+    ICON.fvg='<path d="M3 15h5v6H3zM16 3h5v6h-5zM3 12h3m3 0h3m3 0h6M5 13v2m13-6v2"/>';
+  }
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${CATALOG[k]?`<path d="${CATALOG[k][1]}"/>`:ICON[k]}</svg>`;
   function strip() { const host = document.getElementById('ms-dr-bar'); if (!host || host.dataset.done) return; host.dataset.done = '1';
     host.innerHTML = Object.keys(NAME).filter((k)=>(!special(k)&&!['ray','extended','pr','dr','fe','angle','ft','fbt','reg','info','avp','frvp','cyc','call','img'].includes(k))||document.body.classList.contains('cp')).map((k) => `<button type="button" data-dt="${k}" aria-pressed="${k === ''}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('') + `<button type="button" class="dr-mag" data-mag aria-pressed="false" title="Magnet: off (Alt+M)" aria-label="Magnet">${svg('mag')}<small></small></button>`
@@ -898,7 +917,7 @@
   // ---- what to do next (1 Dec 2026, "make the drawing tools easy to use"): while a tool is on, a small bar at the top of the chart
   // names the tool and the next step, with "Keep on" (draw several without picking the tool again; a double-click on the tool does
   // the same) and Cancel (a phone has no Esc). Display only.
-  const STEPS = {cyc:['the first candle','where the next cycle starts'],call:['the point to talk about','where the words go'],img:['where its top left corner goes'],fbt:['the start of the move (A)','the end of the move (B)','the time projection origin (C)'],frvp:['the first loaded candle','the other loaded candle'],fibchannel:['the start of the base line','the end of the base line','the parallel width point'],avp:['a loaded candle to anchor the profile'],info:['the starting candle and price','the end candle and price'],ft:['the first candle time (0)','the second candle time (1)'],reg:['the start of the candle sample','the end of the candle sample'],fe:['the start of the move (A)','the end of the move (B)','the end of the pullback (C)'],angle:['the first point','the second point to measure the on-screen angle'],ray:['the ray’s starting point','a point in its direction'],extended:['the first line anchor','the second line anchor'],pr:['the first price','the second price'],dr:['the starting date','the ending date'], t: ['where the line starts', 'where it ends'], h: ['a price'], hr: ['where the ray starts'], v: ['a time'], r: ['one corner', 'the opposite corner'], o: ['one corner', 'the opposite corner'], f: ['the start of the move', 'the end of the move'], a: ['the tail', 'where it points'], x: ['where the text goes'],
+  const STEPS = { ...Object.fromEntries(Object.keys(globalThis.CPSmart?.studyNames||{}).map(k=>[k,['a candle to see confirmed levels up to that time']])),ob:['the impulse or its prior opposite candle · 1 ATR body required'],fvg:['the first or third candle of a three-candle gap'],cyc:['the first candle','where the next cycle starts'],call:['the point to talk about','where the words go'],img:['where its top left corner goes'],fbt:['the start of the move (A)','the end of the move (B)','the time projection origin (C)'],frvp:['the first loaded candle','the other loaded candle'],fibchannel:['the start of the base line','the end of the base line','the parallel width point'],avp:['a loaded candle to anchor the profile'],info:['the starting candle and price','the end candle and price'],ft:['the first candle time (0)','the second candle time (1)'],reg:['the start of the candle sample','the end of the candle sample'],fe:['the start of the move (A)','the end of the move (B)','the end of the pullback (C)'],angle:['the first point','the second point to measure the on-screen angle'],ray:['the ray’s starting point','a point in its direction'],extended:['the first line anchor','the second line anchor'],pr:['the first price','the second price'],dr:['the starting date','the ending date'], t: ['where the line starts', 'where it ends'], h: ['a price'], hr: ['where the ray starts'], v: ['a time'], r: ['one corner', 'the opposite corner'], o: ['one corner', 'the opposite corner'], f: ['the start of the move', 'the end of the move'], a: ['the tail', 'where it points'], x: ['where the text goes'],
     c: ['the start of the channel', 'its end (then drag the middle handle for the width)'], m: ['where to measure from', 'where to measure to'], w: ['the candle to start from'], p: ['the start of the move', 'the end of the move'], b: ['a price'], lp: ['your entry price'], sp: ['your entry price'], pf: ['the handle (point 1)', 'the end of the first tine (point 2)', 'the end of the second tine (point 3)'], pl: ['the candle and price to name'], cl: ['the price and time to cross'], tri: ['the first corner', 'the second corner', 'the third corner'] };
   let STAY = false, HINTCX = null;
   function hintText() { if (TOOL === 'img' && !PIC) return 'Choose a picture from this device.'; const st = CATALOG[TOOL]?.[2] || STEPS[TOOL] || [''], two = st.length === 2, touch = matchMedia('(pointer: coarse)').matches, v = touch ? 'Tap' : 'Click';
@@ -907,15 +926,114 @@
     if(pattern)return v+' the '+pattern[DRAFT?.d.vertices?.length||0]+' pivot';
     if(DRAFT&&BT().vertexTool(TOOL))return DRAFT.d.vertices.length+' points · '+(TOOL==='polyline'?'tap the start to close or finish open':'add points, then finish');
     return DRAFT ? `${v} ${st[DRAFT.stage] || st[1]}` : `${v} ${st[0]}` + (two ? (touch ? ', or press and drag' : ', or press and drag to the end') : ''); }
+  // Short, tool-specific instructions shared by the inline coach and the Tutorial.
+  const lesson={
+    h:'Mark a price across the whole chart. Drag the line to adjust it.',
+    hr:'Start at a candle and extend a price to the right.',
+    t:'Join two swing highs or two swing lows to see the slope.',
+    ray:'Set the starting point, then aim the line through a second point.',
+    extended:'Place two points to extend a line in both directions.',
+    angle:'Connect two points. The angle changes when you zoom.',
+    info:'Connect two points to read the price change and elapsed time.',
+    v:'Mark the time of a candle or an event.',
+    cl:'Place a cross at one price and time.',
+    c:'Draw the first edge, then drag the centre handle to set the width.',
+    reg:'Choose the start and end of a sample to fit a trend and its bands.',
+    flat:'Set the sloping edge, then position the flat boundary.',
+    disjoint:'Place the reference line, then set the opposite edge.',
+    f:'Mark a swing from start to finish to see pullback levels.',
+    fe:'Mark the move, then its pullback. Targets project from point three.',
+    fibchannel:'Set the baseline, then place the third point to space the levels.',
+    ft:'Pick two candles to define the first interval for future time lines.',
+    fbt:'Measure the move with two points. Start the projection at the third.',
+    gannfan:'Start at a swing and aim the main ray through a second point.',
+    gannbox:'Mark opposite corners to divide price and time into a grid.',
+    pitchfan:'Mark a pivot, then two turns to spread the projected rays.',
+    pf:'Mark three alternating pivots to project the median line.',
+    pfi:'Place three turns to draw an inside pitchfork.',
+    pfs:'Choose three swings to see a shifted median line.',
+    pfm:'Mark three pivots to draw a modified Schiff fork.',
+    liq:'Choose a candle, then pick two matching highs or lows from the list.',
+    session:'Pick a candle to see completed sessions. Use 15m for half-hour opens.',
+    opening:'Choose a candle, then select a high or low from the first trading hour.',
+    prev:'Pick a candle to mark a prior day, week or month high or low in UTC.',
+    breaker:'Choose a candle to see blocks that broke and switched sides.',
+    sd:'Select a candle to find a tight base followed by a strong move.',
+    ob:'Select the impulse or the previous opposite candle. The move must close beyond it.',
+    fvg:'Choose the first or third closed candle of a three-candle gap.',
+    p:'Measure a move between two points to project its size.',
+    w:'Start at an important candle to follow its volume-weighted average price.',
+    avp:'Start on a candle to see volume by price up to the latest bar.',
+    frvp:'Select a start and end candle to measure volume by price in that range.',
+    b:'Set a centre price for a band based on the average candle range.',
+    cyc:'Choose the first candle and the next cycle start to repeat that spacing.',
+    m:'Drag between points for the price change and number of candles.',
+    pr:'Choose two prices to measure the vertical move.',
+    dr:'Select two dates to measure elapsed time and bars.',
+    lp:'Place the entry, then drag the target above and stop below. This draws a plan only.',
+    sp:'Place the entry, then drag the target below and stop above. This draws a plan only.',
+    r:'Drag between opposite corners to mark a price zone.',
+    rotbox:'Set the first edge, then adjust the depth of the rotated box.',
+    o:'Drag across the candles you want to circle.',
+    circle:'Start at the centre, then set the radius.',
+    tri:'Choose three corners to outline a triangle.',
+    arc:'Set the endpoints, then the bend of the arc.',
+    curve:'Set the endpoints, then pull the curve into shape.',
+    doublecurve:'Choose the endpoints and adjust both bends.',
+    path:'Add turning points in sequence, then choose Finish.',
+    polyline:'Add corners, then return to the start to close the shape.',
+    brush:'Hold and drag to sketch. Release to finish.',
+    highlighter:'Drag over an area to highlight it without hiding the candles.',
+    a:'Start at the tail and finish where the arrow should point.',
+    arrowmarker:'Drag from the base to the point of the arrow.',
+    arrowup:'Place the arrow below the candle you want to mark.',
+    arrowdown:'Place the arrow above the candle you want to mark.',
+    xabcd:'Mark five alternating swings from X through A, B, C and D.',
+    abcd:'Choose four successive swings to compare two legs.',
+    ell5:'Start at wave zero and follow the five swings of an impulse.',
+    ellabc:'Start at the correction origin, then mark A, B and C.',
+    elltri:'Mark the origin and alternating turns of the triangle.',
+    x:'Choose a spot, type a note and confirm.',
+    call:'Place the pointer, position the text box, then enter your note.',
+    pl:'Place the label at the price you want to display.',
+    img:'Choose an image and position its top left corner on the chart.'
+  };
+  function lessonSteps(k){
+    if(BT().strokeTool(k))return ['Hold and drag','Release to finish'];
+    const pivots=BT().patternPivots(k);
+    if(pivots)return Array.from(pivots).map(p=>'Mark pivot '+p);
+    return CATALOG[k]?.[2]||STEPS[k]||[];
+  }
+  api.lessons=()=>Object.entries(lesson).map(([k,tip])=>({k,tip,name:(NAME[k]||NAMES[k]||k).split(' (')[0],steps:lessonSteps(k)}));
+  function coach(el){
+    const steps=lessonSteps(TOOL),points=DRAFT?.d.vertices?.length;
+    const idx=points||(DRAFT?(DRAFT.stage||1):0);
+    const step=Math.min(steps.length,(idx||0)+1);
+    el.classList.add('cp-coach');
+    el.firstChild.textContent=(NAME[TOOL]||NAMES[TOOL]||TOOL).split(' (')[0];
+    const how=el.children[1],tip=document.createElement('small'),next=document.createElement('strong');
+    next.textContent=(steps.length>1&&!BT().strokeTool(TOOL)?step+'/'+steps.length+'  ·  ':'')+hintText();
+    tip.textContent=lesson[TOOL]||'';
+    how.replaceChildren(next,tip);
+    let icon=el.querySelector('.cp-coach-icon');
+    if(!icon){icon=document.createElement('i');icon.className='cp-coach-icon';el.append(icon);}
+    icon.innerHTML=svg(TOOL);
+  }
+
   function hint() { let el = document.getElementById('ms-dhint'); if (!TOOL) { HINTCX = null; if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('div'); el.id = 'ms-dhint'; el.className = 'ms-dhint'; el.setAttribute('role', 'status'); el.innerHTML = '<b></b><span></span><button type="button" data-k aria-pressed="false" title="Keep this tool on after each drawing">Keep on</button><button type="button" data-x title="Stop drawing (Esc)">Cancel</button><button type="button" data-finish-path hidden>Finish</button>';
       el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if(b.hasAttribute('data-finish-path'))finishVertices(); else if (b.hasAttribute('data-x')) setTool(null); else { STAY = !STAY; setTool(TOOL, STAY); } }); }
     const host = fsHost(); if (el.parentNode !== host) host.appendChild(el);
     const cx = (DRAFT && DRAFT.cx) || (LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible())); HINTCX = cx || null; if (!cx) { el.hidden = true; return; }
     el.firstChild.textContent = NAMES[TOOL] || ''; el.children[1].textContent = hintText(); el.children[2].setAttribute('aria-pressed', String(STAY));el.querySelector('[data-finish-path]').hidden=!(DRAFT&&BT().vertexTool(TOOL)&&!BT().strokeTool(TOOL)&&!BT().patternPivots(TOOL)&&DRAFT.d.vertices.length>=2); el.hidden = false;
+    if(document.body.classList.contains("cp"))coach(el);
     const r = cx.el.getBoundingClientRect(), w = el.offsetWidth || 260, h = el.offsetHeight || 48;
     const x = Math.max(8, Math.min(innerWidth - w - 8, POS_EDIT ? r.right - w - 8 : r.left + (r.width - w) / 2));
     let y = innerWidth <= 640 ? Math.max(8, r.bottom - h - 40) : Math.max(8, r.top + 8);
+    if(document.body.classList.contains('cp')){
+      const phone=document.documentElement.dataset.pview==='phone'||innerWidth<=700;
+      y=phone?Math.max(58,innerHeight-h-80):Math.max(64,r.top+8);
+    }
     // Keep the drawing instruction from obscuring the favourite buttons, including after a drag.
     const fav = document.body.classList.contains('cp') && document.getElementById('ms-favbar');
     if (fav && !fav.hidden) {
@@ -1122,6 +1240,20 @@
     if (t.matches('input[data-fc]')) { if (!HEX.test(t.value)) return; d.fc = t.value.toLowerCase(); d.editedAt = Math.floor(Date.now() / 1000); paintAll(); if (e.type === 'change') { remember(d); save(mk); BOPEN = null; bar(); } return; }
     if (t.matches('input[data-px]') && e.type === 'change') { const k = t.dataset.px, v = parsePrice(t.value, window.msNum(priceStr(d, k))); if (!PRICEF(d).some((f) => f[0] === k)) return; if (v == null) { note('Type a price above zero, for example ' + priceStr(d, k) + '.'); t.value = priceStr(d, k); return; }
       if (v !== d[k]) { d[k] = v; delete d.fired; d.editedAt = Math.floor(Date.now() / 1000); save(mk); } bar(); paintAll(); } }
+  api.nearby=id=>{
+    const cx=CX.find(x=>x.id===id&&x.visible());
+    if(!cx||!window.CPSmart)return [];
+    const mk=mkOf(cx),rows=[];
+    for(const d of load(mk)){
+      if(!d.smart||d.hid)continue;
+      const s=window.CPSmart.get(cx,d);
+      if(!s||s.hidden||s.secondary||s.dead)continue;
+      const name=s.mix?s.mix.names.join(' + '):s.prefix||NAMES[d.type]||d.type;
+      const detail=s.distance<.01?'At price':s.distance.toFixed(1)+' ATR '+(s.lo>cx.smartBars().at(-1)?.close?'above':'below');
+      rows.push({name,detail:cx.fmt(s.lo)+' · '+detail,distance:s.distance,open:()=>smartOpen(cx,mk,d)});
+    }
+    return rows.sort((a,b)=>a.distance-b.distance);
+  };
   function smartOpen(cx,mk,d){
     if(!cx||!d||d.lock||!window.CPSmart?.supported(d))return;
     window.CPSmart.open(cx,d,load(mk),BT().positionMetrics(d,positionContract(cx)),value=>{
@@ -1860,10 +1992,10 @@
   const lic = (k) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LI[k]}</svg>`;
   const lb = (attr, i, icon, label, more = '') => `<button type="button" class="dl-ic" ${attr}="${i}" title="${label}" aria-label="${label}"${more}>${lic(icon)}</button>`;
   function rowsOf(cx) { const mk = mkOf(cx), L = load(mk);
-    return L.map((d, i) => ({ i, d })).reverse().map(({ i, d }) => { const filtered = !d.hid && !onInterval(cx,d), nm = esc(NAMES[d.type] || d.type), pr = d.type === 'h' || d.type === 'b' ? d.price : d.p1 ?? d.vertices?.[0]?.[1], t = d.t1 ?? d.vertices?.[0]?.[0], what = d.type === 'x' || d.type === 'call' ? '“' + esc(String(d.text || '').slice(0, 24)) + '”' : fmtP(cx, pr);
+    return L.map((d, i) => ({ i, d })).reverse().map(({ i, d }) => { const filtered = !d.hid && !onInterval(cx,d), nm = esc(NAME[d.zone?.kind] || NAMES[d.type] || d.type), pr = d.type === 'h' || d.type === 'b' ? d.price : d.p1 ?? d.vertices?.[0]?.[1], t = d.t1 ?? d.vertices?.[0]?.[0], what = d.type === 'x' || d.type === 'call' ? '“' + esc(String(d.text || '').slice(0, 24)) + '”' : fmtP(cx, pr);
       const sub = [what, t ? fmtT(t) : '', d.alert ? 'alert' : '', d.hid ? 'hidden' : filtered ? 'Hidden on this timeframe' : ''].filter(Boolean).join(' · ');
       if (LPICK) { const on = !!(MULTI && MULTI.mk === mk && MULTI.s.has(d)); return `<li class="pk${on ? ' on' : ''}${d.hid ? ' off' : ''}"><label><input type="checkbox" data-pk="${i}"${on ? ' checked' : ''}><span class="dl-go"><b>${nm}</b><span>${sub}</span></span></label></li>`; }
-      return `<li class="${SEL && SEL.mk === mk && SEL.i === i ? 'on' : ''}${d.hid ? ' off' : ''}"><button type="button" class="dl-go" data-i="${i}"><b>${esc(NAMES[d.type] || d.type)}</b><span>${sub}</span></button>`
+      return `<li class="${SEL && SEL.mk === mk && SEL.i === i ? 'on' : ''}${d.hid ? ' off' : ''}"><button type="button" class="dl-go" data-i="${i}"><b>${nm}</b><span>${sub}</span></button>`
         + lb('data-hd', i, d.hid ? 'off' : 'eye', (d.hid ? 'Show ' : 'Hide ') + nm, ` aria-pressed="${!!d.hid}"`)
         + (window.CPSmart&&d.smart&&!d.lock?`<button type="button" class="dl-ic" data-smart-list="${i}" title="Smart settings">✦</button>`:'')
         + lb('data-up', i, 'up', 'Bring forward: ' + nm, i === L.length - 1 ? ' disabled' : '')
