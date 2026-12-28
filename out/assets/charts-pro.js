@@ -451,6 +451,9 @@
         const output = document.createElement('output');
         output.style.cssText = 'position:fixed;bottom:44px;left:50%;transform:translateX(-50%);z-index:2147483646;padding:6px 12px;border-radius:12px;background:#131821;color:white;font:13px system-ui;pointer-events:none';
         output.textContent = (ACCT_U ? 'Signed in' : 'Guest') + ' · Chart visible in ' + Math.round(performance.now()) + ' ms';
+        const finished = path => Math.round(performance.getEntriesByType('resource').find(r => r.name.startsWith(location.origin + path))?.responseEnd || 0);
+        output.textContent += ' · Page ' + Math.round(performance.getEntriesByType('navigation')[0]?.responseStart || 0)
+          + ' · Script ' + finished('/assets/charts-pro.js') + ' · Account ' + finished('/api/me') + ' · Start ' + Math.round(early.started || 0);
         document.body.append(output);
         setTimeout(() => output.remove(), 60000);
       });
@@ -2924,6 +2927,7 @@
     document.dispatchEvent(new Event('ms:paperhost'));
   }
   function start() {
+    if (window.CP_EARLY) window.CP_EARLY.started = performance.now();
     $('#cp-gate').hidden = true; $('#cp-app').hidden = false;
     if (!ls.get('cp-state') || PHONE.matches || SIDE.matches || FULLV()) S.wl = false;   // a narrow screen (or a phone on its side, round 20) opens on the chart; the watchlist is one tap away
     window.msCharts = window.msCharts || { list: [], add(cx) { this.list.push(cx); document.dispatchEvent(new CustomEvent('ms:chart', { detail: cx })); } };

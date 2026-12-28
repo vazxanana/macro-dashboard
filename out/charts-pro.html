@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <script id="mx-net">(function(){var F=window.fetch;if(!F||!window.AbortController)return;window.fetch=function(u,o){var own=false;try{if(typeof u==="string"&&!(o&&(o.signal||o.body||(o.method&&o.method!=="GET")))){var a=new URL(u,location.href);own=a.origin===location.origin&&/^\/(cdata\/|md\/bars$|api\/(me|status|profile|notify)$)/.test(a.pathname)}}catch(e){}if(!own)return F.apply(this,arguments);var c=new AbortController(),stop=function(){c.abort()},t=setTimeout(stop,3e4);return F.call(window,u,Object.assign({},o,{signal:c.signal})).then(function(r){clearTimeout(t);setTimeout(stop,9e4);return r},function(e){clearTimeout(t);throw e})}})()</script>
-<link rel="preload" as="script" href="/assets/xc-drawing.js?v=f5c5ce4712">
-<link rel="preload" as="script" href="/assets/xc-studies.js?v=c2a1f0c83d">
-<link rel="preload" as="script" href="/assets/xc-workspace.js?v=fffb758fa1">
-<link rel="preload" as="script" href="/assets/xc-canvas.js?v=e2df3f638b">
+<link rel="preload" as="style" href="/assets/charts-pro.css?v=8a71d3c17e">
+<link rel="preload" as="script" href="/assets/cp-hires.js?v=16697445fd">
+<link rel="preload" as="script" href="/assets/lightweight-charts-5.3.0.js?v=338a625ece" fetchpriority="high">
+<link rel="preload" as="script" href="/assets/charts-pro.js?v=324948b019">
+<link rel="preload" as="script" href="/assets/ms-script.js?v=ed183ec2db">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
   // Keep the mobile layout through rotation, even with an old desktop-view preference.
@@ -318,13 +319,13 @@
     }
   }
 </script>
-<link rel="stylesheet" href="/assets/xc-tools.css?v=4ee8725344">
-
-
-
+<link rel="stylesheet" href="/assets/cp-pine-syntax.css?v=2fe3f7e027">
+<link rel="stylesheet" href="/assets/pine-help.css?v=fc2754b80f">
+<link rel="stylesheet" href="/assets/soft.css?v=f11db38653">
+<link rel="stylesheet" href="/assets/cp-pine-editor.css?v=555f44da22">
 <!-- app tags: scripts/pwa.mjs -->
-
-
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=1422a474e3">
+<link rel="stylesheet" href="/assets/mx-desk-glass.css?v=a8d229b3b6">
 <script src="/assets/mx-header-refinement.js?v=3da35887db" defer></script>
 <script src="/assets/mx-desk-glass.js?v=eb89ec001d" defer></script>
 <link rel="manifest" href="/pro.webmanifest">
@@ -337,7 +338,7 @@
 <script src="/assets/pwa.js?v=912ae6a87f" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=35deb556ce" defer></script>
-
+<link rel="stylesheet" href="/assets/companion.css?v=a7301f27e9">
 <script src="/assets/companion-neural.js?v=a85ee5b918" defer></script>
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
 <script src="/assets/companion-avatar.js?v=dca03fc948" defer></script>
@@ -350,10 +351,10 @@
 <script src="/assets/global-companion.js?v=e63b9f0118" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
-
-
+<link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
+<link rel="stylesheet" href="/assets/mx-liquid.css?v=1337c58c63">
 <script src="/assets/mx-look.js?v=997b4d4f98"></script>
-
+<link rel="stylesheet" href="/assets/mx-site-theme.css?v=e53e112ce4">
 <script defer src="/assets/mx-site-theme.js?v=0440222c77"></script>
 <script type="module" src="/assets/aureum-suite.mjs?v=619f4b3cb7"></script>
 <link rel="stylesheet" href="/assets/polaris-centre.css?v=b7a445b10c"><script defer data-polaris-build="8e904f82d5b4" data-twin-src="/assets/aureum-twin.mjs?v=7941ddbf68" data-twin-href="/assets/aureum-twin.css?v=507b13576f" data-href="/assets/polaris-brief.css?v=d3ef0c50e0" data-src="/assets/polaris-brief.js?v=afd73c57f9" src="/assets/polaris-centre.js?v=ed3e9df646"></script></head>
@@ -448,14 +449,14 @@
 <div class="ms-toasts" id="ms-toasts" aria-live="polite"></div>
 <script src="/assets/cp-hires.js?v=16697445fd"></script>
 <script src="/assets/lightweight-charts-5.3.0.js?v=338a625ece" fetchpriority="high"></script>
-<script src="/assets/xc-drawing.js?v=f5c5ce4712" defer></script>
-
-
-
+<script src="/assets/ms-dialog.js?v=7a86810dfa" defer></script>
+<script src="/assets/ms-num.js?v=9147523925" defer></script>
+<script src="/assets/backtest-engine.js?v=33d626a4a9" defer></script>
+<script src="/assets/trade-lab.js?v=279af1a136" defer></script>
 <link rel="stylesheet" href="/assets/cp-smart.css?v=99c36e28b0">
-
-
-
+<script src="/assets/cp-smart.js?v=658bc8765a" defer></script>
+<script src="/assets/ms-draw.js?v=b14006a369" defer></script>
+<script src="/assets/push.js?v=b4a9606e51" defer></script>
 <script id="ms-engine">
 // @ms-engine:start (copied into X Charts at build: scripts/charts-pro-page.mjs; keep it pure, no DOM, no page globals)
 // ═══ MOSHA STRUCTURE ENGINE (pure functions, no DOM) ═══
@@ -1050,37 +1051,37 @@ window.MS_INST = (function () { 'use strict';
   };
   return INSTRUMENTS; })();
 </script>
-<script src="/assets/xc-studies.js?v=c2a1f0c83d" defer></script>
-
-
-
-
-
-
-
-
+<script src="/assets/ms-script.js?v=ed183ec2db" defer></script>
+<script src="/assets/astraea-htf.js?v=e9bb7b9e5b" defer></script>
+<script src="/assets/pine-shelf.js?v=d4699d8b06" defer></script>
+<script src="/assets/cp-pine-syntax.js?v=952fba7f0f" defer></script>
+<script src="/assets/cp-pine-draw.js?v=e2581759a0" defer></script>
+<script src="/assets/cp-tiles.js?v=1e0eea120f" defer></script>
+<script src="/assets/pine-help.js?v=1f8e6f198d" defer></script>
+<script src="/assets/pine-keep.js?v=b5623a731f" defer></script>
+<script src="/assets/cp-scripts.js?v=3ee5bb7468" defer></script>
 <script src="/assets/py-run.js?v=04afa316e4" data-py-runtime defer></script>
-<script src="/assets/xc-workspace.js?v=fffb758fa1" defer></script>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+<script src="/assets/cp-core.js?v=fc898f2fae" defer></script>
+<script src="/assets/cp-types.js?v=854aff9df7" defer></script>
+<script src="/assets/cp-rules.js?v=7ad7482239" defer></script>
+<script src="/assets/cp-script-alerts.js?v=bc0d9cfdae" defer></script>
+<script src="/assets/cp-badge.js?v=7385b5625a" defer></script>
+<script src="/assets/cp-guest.js?v=7f9e457847" defer></script>
+<script src="/assets/charts-pro-research.js?v=10cfb06a95" defer></script>
+<script src="/assets/astraea-chart-context.js?v=1e65e8eebc" defer></script>
+<script src="/assets/cp-sync.js?v=78884713bd" defer></script>
+<script src="/assets/cp-plus.js?v=675334c2d5" defer></script>
+<script src="/assets/cp-fund.js?v=fecb3125ca" defer></script>
+<script src="/assets/ms-vprof.js?v=e68584b92e" defer></script>
+<script src="/assets/cp-markup.js?v=fe537d897e" defer></script>
+<script src="/assets/cp-strategy.js?v=301144c3cb" defer></script>
+<script src="/assets/cp-robust.js?v=799b60e838" defer></script>
+<script src="/assets/cp-disk.js?v=c32caee817" defer></script>
+<script src="/assets/cp-picture.js?v=6eec66098c" defer></script>
 <template id="cp-more-src"><script src="/assets/cp-ideas.js?v=04f7c2913d"></script><script src="/assets/cp-lens.js?v=ba6f9dbe9f"></script><script src="/assets/cp-story.js?v=39dc0b9dc5"></script><script src="/assets/cp-live.js?v=ed9a317005"></script><script src="/assets/cp-trade.js?v=345cfab4b6"></script><script src="/assets/pet-desk.js?v=7d849421d5"></script><script src="/assets/pet-tasks.js?v=56353408c4"></script></template>
-<script src="/assets/xc-canvas.js?v=e2df3f638b" defer></script>
-
-
-
+<script src="/assets/charts-pro.js?v=324948b019" defer></script>
+<script src="/assets/ms-paper.js?v=751e1c0b00" defer></script>
+<script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
+<script src="/assets/ms-struct-assistant.js?v=86ea84fe55" defer></script>
 </body>
 </html>

@@ -63,11 +63,9 @@ test('the paper trading account on /pro is the Desk script, fed by Pro, with the
   const a = ms.indexOf('// @ms-inst:start'), b = ms.indexOf('// @ms-inst:end'); assert.ok(a > 0 && b > a, 'marks');
   assert.ok(h.includes(ms.slice(a, b).trim()), 'the instrument table is the Desk copy');
   assert.match(h, /window\.MS_INST\s*=/); assert.match(h, /<style id="ms-pp-css">/, 'the panel styles are the Desk copy');
-  assert.match(h, /<section id="ms-pp"[^>]*hidden><\/section>/); assert.match(h, /src="\/assets\/xc-canvas\.js[^"]*" defer/);
-  const source = rd('charts-pro.html');
-  assert.match(source, /src="\/assets\/ms-paper\.js[^"]*" defer/);
+  assert.match(h, /<section id="ms-pp"[^>]*hidden><\/section>/); assert.match(h, /src="\/assets\/ms-paper\.js[^"]*" defer/);
   assert.match(h, /window\.msPaperOn = function/, 'the same switch as the Desk (ms-pp-on), set before paint');
-  assert.ok(source.indexOf('ms-paper.js') > source.indexOf('charts-pro.js'), 'the host is set before the account starts (or it waits for ms:paperhost)');
+  assert.ok(h.indexOf('ms-paper.js') > h.indexOf('charts-pro.js'), 'the host is set before the account starts (or it waits for ms:paperhost)');
   assert.match(js, /window\.msPaperHost = \{/); assert.match(js, /dispatchEvent\(new Event\('ms:paperhost'\)\)/);
   assert.match(js, /data-t="pp"/, 'the switch is in Tools');
   // every order keeps a stop: the engine refuses an order without one, and Pro never builds an order itself
@@ -80,7 +78,7 @@ test('the paper trading account on /pro is the Desk script, fed by Pro, with the
 
 test('the structure assistant and the market phase on /pro: the Desk files, fed from closed candles of the active market', () => {
   const h = rd('out/charts-pro.html'), js = rd('assets/charts-pro.js'), mk = rd('assets/cp-markup.js');
-  assert.match(h, /<style id="ms-sa-css">/, 'the panel styles are the Desk copy'); assert.match(h, /data-sa-slot/); assert.match(rd('charts-pro.html'), /ms-phase\.js/); assert.match(h, /xc-canvas\.js/);
+  assert.match(h, /<style id="ms-sa-css">/, 'the panel styles are the Desk copy'); assert.match(h, /data-sa-slot/); assert.match(h, /ms-phase\.js/);
   assert.match(js, /window\.msStructFacts = \(\) =>/); assert.match(js, /MK\.facts\(S\.cells\[S\.act\]\.k/);
   const f = mk.slice(mk.indexOf('async function facts('), mk.indexOf('window.CPM ='));
   assert.match(f, /A\.n/, 'closed candles only: the slice analysed'); assert.match(f, /cycleNow\(\)/); assert.match(f, /msInternalLeg\(/); assert.match(f, /msStage\(/); assert.match(f, /msPath\(/);

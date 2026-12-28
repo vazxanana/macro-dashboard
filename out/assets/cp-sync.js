@@ -111,7 +111,15 @@
   // called before the charts start: true when this browser's copy was changed and the page must read it again
   async function start(u, hooks) {
     H = hooks; U = u; const o = owner(u); if (o === false) { U = null; say('off', 'This browser has no room left.'); return false; }
-    const took = run(true), slow = new Promise((ok) => setTimeout(() => ok(null), 2500)), r = await Promise.race([took, slow]);
+    // A verified returning account can use its own synced layout while a slow
+    // refresh completes. Never take this path on account switches or fresh devices.
+    const prior = obj(ls.get(BASE)), local = obj(ls.get('cp-state'));
+    const known = !o && prior.u === u && prior.k?.state?.h && Array.isArray(local.cells) && local.cells[0]?.k;
+    const took = run(true);
+    let timerId;
+    const slow = new Promise(ok => { timerId = setTimeout(() => ok(null), known ? 60 : 2500); });
+    const r = await Promise.race([took, slow]);
+    clearTimeout(timerId);
     if (r === null) took.then((t) => { if (t.length) H.took(t); });
     addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (Date.now() - lastPull > 30e3) run(); } else if (timer && ready) { clearTimeout(timer); timer = 0; run(); } });
     addEventListener('online', () => later(500));

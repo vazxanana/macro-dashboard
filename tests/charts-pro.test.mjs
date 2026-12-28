@@ -4,7 +4,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const C = require('../assets/cp-core.js'), O = require('../api/_oanda.js');
@@ -97,7 +96,7 @@ test('the page: display only, one preference in the browser, the Desk\'s drawing
   assert.match(js, /if \(c\.indSig !== sig\)/, 'indicator lines are made once per setting, not on every tick'); assert.match(js, /rafQ = requestAnimationFrame/, 'ticks are painted once a frame'); assert.match(js, /CACHE\.size > 60/, 'a bounded memory of candles');
   assert.match(html, /<!-- @charts-pro:draw-css -->/); assert.match(built, /<style id="ms-dr-css">/); assert.ok(!built.includes('@charts-pro:draw-css'));
   assert.match(built, /<link rel="manifest" href="\/pro\.webmanifest">/); assert.ok(!/fonts\.googleapis/.test(built), 'fonts are served from the site');
-  for (const a of ['xc-drawing.js', 'xc-studies.js', 'xc-workspace.js', 'xc-canvas.js', 'lightweight-charts-5.3.0.js']) assert.ok(built.includes('/assets/' + a + '?v='), a);
+  for (const a of ['ms-dialog.js', 'backtest-engine.js', 'ms-draw.js', 'cp-core.js', 'charts-pro.js', 'lightweight-charts-5.3.0.js']) assert.ok(built.includes('/assets/' + a + '?v='), a);
   for (const id of ['ms-dr-bar', 'ms-dr-note', 'ms-toasts', 'cp-grid', 'cp-pop', 'cp-pal', 'cp-wl-list', 'cp-st-day']) assert.match(html, new RegExp('id="' + id + '"'), id);
   assert.ok(v.rewrites.some((r) => r.source === '/pro' && r.destination === '/charts-pro.html')); assert.ok(v.headers.some((h) => h.source === '/pro.webmanifest'));
   const m = JSON.parse(rd('pro.webmanifest')); assert.equal(m.start_url, '/pro'); assert.equal(m.id, '/pro'); assert.notEqual(m.id, JSON.parse(rd('app.webmanifest')).id);
@@ -660,29 +659,4 @@ test('the second set of indicators (24 Dec 2026): hand-worked values', () => {
   const c = out('crsi', up)[0][z]; near(c, 200 / 3, 0.01); near(out('gator', up)[2][z], out('smma', up, { n: 5 })[0][z - 3], 1e-6);
   // yesterday high 12, low 8, close 10: pivot 10, R1 12, S1 8, R2 14, S2 6; nothing on the first day
   const d = [{ time: 0, open: 9, high: 12, low: 8, close: 10, volume: 1 }, { time: 86400 * 2, open: 10, high: 30, low: 10, close: 20, volume: 1 }], P = out('piv', d); assert.deepEqual(P.map((x) => x[1]), [10, 12, 8, 14, 6]); assert.equal(P[0][0], null);
-});
-
-test('the four chart downloads contain the exact ordered deferred sources', () => {
-  const built = rd('out/charts-pro.html');
-  const source = rd('charts-pro.html');
-  const hash = s => createHash('sha256').update(s).digest('hex');
-  let previous = -1;
-  for (const [label, first, last] of [
-    ['drawing', 'ms-dialog', 'push'], ['studies', 'ms-script', 'cp-scripts'],
-    ['workspace', 'cp-core', 'cp-picture'], ['canvas', 'charts-pro', 'ms-struct-assistant']
-  ]) {
-    const section = source.slice(source.indexOf('/assets/'+first+'.js"'),source.indexOf('/assets/'+last+'.js"')+last.length+22);
-    const names = [...section.matchAll(/\/assets\/([\w-]+\.js)" defer/g)].map(m=>m[1]);
-    assert.equal(names[0],first+'.js');
-    assert.equal(names.at(-1),last+'.js');
-    if (label === 'drawing') for (const file of ['ms-draw.js','backtest-engine.js']) assert.ok(names.includes(file));
-    if (label === 'canvas') assert.deepEqual(names,['charts-pro.js','ms-paper.js','ms-phase.js','ms-struct-assistant.js']);
-    const files = names.map(name=>rd('out/assets/'+name).replace(/\r\n/g,'\n'));
-    const code = rd('out/assets/xc-'+label+'.js').replace(/\r\n/g,'\n');
-    assert.ok(code.startsWith('/* xc-v1 '+hash(JSON.stringify(files))+' */'));
-    const url = '/assets/xc-'+label+'.js?v='+hash(code).slice(0,10);
-    const pos = built.indexOf('<script src="'+url+'" defer>');
-    assert.ok(pos>previous && built.includes('rel="preload" as="script" href="'+url+'"'));
-    previous = pos;
-  }
 });
