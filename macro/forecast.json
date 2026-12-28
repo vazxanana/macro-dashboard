@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-28T15:30:29.000Z",
+ "at": "2026-12-28T16:53:32.000Z",
  "target": "2026-12-29",
  "targetEvent": null,
  "targetType": null,
@@ -21,29 +21,29 @@
    "chg": 0.09,
    "bias": "bear"
   },
-  "dxyProxy": 106.39,
-  "dxy5d": -0.04,
+  "dxyProxy": 106.42,
+  "dxy5d": 0,
   "broadUsd20dPct": 1.91,
   "sofrEffrBps": 8,
   "curve10y3m": 0.58,
   "us2y": 4.85,
-  "eu2y": null,
-  "usEu2ySpread": null
+  "eu2y": 3.0220145459,
+  "usEu2ySpread": 1.83
  },
  "assets": {
   "gold": {
    "label": "Gold",
-   "pUp": 0.489,
+   "pUp": 0.49,
    "score": -0.625,
-   "last": 3593.25,
+   "last": 3591.31,
    "expMovePct": 1.4,
    "naiveMovePct": 1.4,
    "volModel": "naive",
    "volRatio": 0.89,
    "expBasis": "naive: mean absolute move of the last 20 days",
    "fit": {
-    "a": 0.1206,
-    "b": 0.2615,
+    "a": 0.1207,
+    "b": 0.2593,
     "n": 1000,
     "base": 0.53
    },
@@ -95,7 +95,7 @@
      "name": "Credit stress (HY spreads)",
      "dir": "down",
      "w": 1,
-     "detail": "3.55%, −34 bp a week"
+     "detail": "3.53%, −18 bp a week"
     },
     {
      "k": "trend",
@@ -110,7 +110,7 @@
    "label": "EUR/USD",
    "pUp": 0.48,
    "score": -0.429,
-   "last": 1.06706,
+   "last": 1.06695,
    "expMovePct": 0.35,
    "naiveMovePct": 0.35,
    "volModel": "naive",
@@ -163,7 +163,7 @@
      "name": "Credit stress (HY spreads)",
      "dir": "up",
      "w": 0.5,
-     "detail": "3.55%, −34 bp a week"
+     "detail": "3.53%, −18 bp a week"
     }
    ]
   },
@@ -171,7 +171,7 @@
    "label": "USD/JPY",
    "pUp": 0.579,
    "score": 0.789,
-   "last": 162.552,
+   "last": 162.58,
    "expMovePct": 0.19,
    "naiveMovePct": 0.19,
    "volModel": "naive",
@@ -179,7 +179,7 @@
    "expBasis": "naive: mean absolute move of the last 20 days",
    "fit": {
     "a": 0.2504,
-    "b": 0.0854,
+    "b": 0.0848,
     "n": 999,
     "base": 0.565
    },
@@ -217,7 +217,7 @@
      "name": "Credit stress (HY spreads)",
      "dir": "up",
      "w": 1,
-     "detail": "3.55%, −34 bp a week"
+     "detail": "3.53%, −18 bp a week"
     },
     {
      "k": "trend",
@@ -239,15 +239,15 @@
    "label": "NQ (Nasdaq 100)",
    "pUp": 0.55,
    "score": -0.2,
-   "last": 27850,
+   "last": 27836.8,
    "expMovePct": 1.67,
    "naiveMovePct": 1.67,
    "volModel": "naive",
    "volRatio": 1.28,
    "expBasis": "naive: mean absolute move of the last 20 days",
    "fit": {
-    "a": 0.2388,
-    "b": 0.1966,
+    "a": 0.2387,
+    "b": 0.197,
     "n": 999,
     "base": 0.559
    },
@@ -271,7 +271,7 @@
      "name": "Credit stress (HY spreads)",
      "dir": "up",
      "w": 1,
-     "detail": "3.55%, −34 bp a week"
+     "detail": "3.53%, −18 bp a week"
     },
     {
      "k": "trend",
@@ -300,7 +300,7 @@
    "label": "ES (S&P 500)",
    "pUp": 0.534,
    "score": -0.077,
-   "last": 7411.9,
+   "last": 7412.9,
    "expMovePct": 1.11,
    "naiveMovePct": 1.11,
    "volModel": "naive",
@@ -308,7 +308,7 @@
    "expBasis": "naive: mean absolute move of the last 20 days",
    "fit": {
     "a": 0.1571,
-    "b": 0.2788,
+    "b": 0.2794,
     "n": 997,
     "base": 0.54
    },
@@ -325,7 +325,7 @@
      "name": "Credit stress (HY spreads)",
      "dir": "up",
      "w": 1,
-     "detail": "3.55%, −34 bp a week"
+     "detail": "3.53%, −18 bp a week"
     },
     {
      "k": "trend",
@@ -454,7 +454,7 @@
    "name": "USD 5-day momentum (ICE DXY on OANDA)",
    "cluster": "dollar",
    "vote": 0,
-   "detail": "−0.04 pts in 5 sessions",
+   "detail": "−0.00 pts in 5 sessions",
    "weights": {
     "gold": 1,
     "eurusd": 1,
@@ -488,7 +488,7 @@
    "name": "Credit stress (HY spreads)",
    "cluster": "risk",
    "vote": -1,
-   "detail": "3.55%, −34 bp a week",
+   "detail": "3.53%, −18 bp a week",
    "weights": {
     "gold": 1,
     "eurusd": -0.5,
@@ -624,7 +624,7 @@
    "name": "Veteran: dollar (DXY), 4-week change",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "DXY +2.27% in 4 weeks",
+   "detail": "DXY +2.30% in 4 weeks",
    "weights": {},
    "challenger": true,
    "vs": "dxymom",
@@ -821,6 +821,18 @@
  "press": [
   {
    "src": "MarketWatch",
+   "title": "‘Should I retire to become a babysitting grandma?’ was our most popular retirement question this year",
+   "link": "https://www.marketwatch.com/story/should-i-retire-to-become-a-babysitting-grandma-was-our-most-popular-retirement-question-this-year-40f5587e?mod=mw_rss_topstories",
+   "at": "2026-12-28T15:58:00.000Z"
+  },
+  {
+   "src": "MarketWatch",
+   "title": "Markets face two new threats as a wild year draws to a close",
+   "link": "https://www.marketwatch.com/story/markets-face-two-new-threats-as-a-wild-year-draws-to-a-close-6f5c72ff?mod=mw_rss_topstories",
+   "at": "2026-12-28T15:39:00.000Z"
+  },
+  {
+   "src": "MarketWatch",
    "title": "This retirement tax move spiked 25% over the past year — but millions still risk missing the Dec. 31 deadline",
    "link": "https://www.marketwatch.com/story/2-tax-moves-that-millions-of-retirees-still-need-to-make-before-the-dec-31-deadline-c30ed1da?mod=mw_rss_topstories",
    "at": "2026-12-28T15:23:00.000Z"
@@ -830,18 +842,6 @@
    "title": "These are the surprising, affordable places with strong job markets that young families are moving to as living costs climb",
    "link": "https://www.marketwatch.com/story/these-are-the-surprising-affordable-places-with-strong-job-markets-that-young-families-are-moving-to-as-living-costs-climb-7584188d?mod=mw_rss_topstories",
    "at": "2026-12-28T15:15:00.000Z"
-  },
-  {
-   "src": "MarketWatch",
-   "title": "Two Fed hikes, then a surprise cut? Here’s Goldman Sachs’s new 2027 playbook.",
-   "link": "https://www.marketwatch.com/story/two-fed-hikes-then-a-surprise-cut-heres-goldman-sachss-new-2027-playbook-06ca0f1c?mod=mw_rss_topstories",
-   "at": "2026-12-28T15:01:00.000Z"
-  },
-  {
-   "src": "MarketWatch",
-   "title": "‘This keeps me awake at night’: Could rogue AI agents empty my bank account and life savings?",
-   "link": "https://www.marketwatch.com/story/this-keeps-me-awake-at-night-could-rogue-ai-agents-empty-my-bank-account-and-life-savings-814bf053?mod=mw_rss_topstories",
-   "at": "2026-12-28T15:00:00.000Z"
   },
   {
    "src": "BBC",
@@ -909,18 +909,18 @@
    "gold": {
     "n": 880,
     "upRate": 0.535,
-    "hit": 0.525,
+    "hit": 0.526,
     "base": 0.535,
-    "edge": -0.01,
-    "z": -0.61,
-    "pt": 0.45,
+    "edge": -0.009,
+    "z": -0.54,
+    "pt": 0.53,
     "brier": 0.249,
     "brierRW": 0.25,
     "brierClim": 0.2488,
-    "skillRW": 0.0042,
-    "skillClim": -0.0008,
+    "skillRW": 0.0041,
+    "skillClim": -0.0009,
     "logLoss": 0.6911,
-    "ece": 0.034,
+    "ece": 0.033,
     "calib": [
      {
       "bin": "0-40%",
@@ -937,20 +937,20 @@
      {
       "bin": "45-48%",
       "n": 78,
-      "p": 0.467,
+      "p": 0.468,
       "obs": 0.526
      },
      {
       "bin": "48-50%",
-      "n": 88,
+      "n": 87,
       "p": 0.49,
-      "obs": 0.568
+      "obs": 0.563
      },
      {
       "bin": "50-52%",
-      "n": 123,
+      "n": 124,
       "p": 0.512,
-      "obs": 0.455
+      "obs": 0.46
      },
      {
       "bin": "52-55%",
@@ -967,7 +967,7 @@
      {
       "bin": "60-100%",
       "n": 3,
-      "p": 0.604,
+      "p": 0.603,
       "obs": 0.667
      }
     ]
@@ -1052,7 +1052,7 @@
     "skillRW": 0.0152,
     "skillClim": -0.0045,
     "logLoss": 0.6856,
-    "ece": 0.011,
+    "ece": 0.012,
     "calib": [
      {
       "bin": "0-40%",
@@ -1086,15 +1086,15 @@
      },
      {
       "bin": "52-55%",
-      "n": 260,
+      "n": 259,
       "p": 0.539,
-      "obs": 0.577
+      "obs": 0.579
      },
      {
       "bin": "55-60%",
-      "n": 619,
+      "n": 620,
       "p": 0.567,
-      "obs": 0.567
+      "obs": 0.566
      },
      {
       "bin": "60-100%",
@@ -1173,18 +1173,18 @@
    "es": {
     "n": 877,
     "upRate": 0.54,
-    "hit": 0.537,
+    "hit": 0.538,
     "base": 0.54,
-    "edge": -0.003,
-    "z": -0.2,
-    "pt": 0.24,
-    "brier": 0.2486,
+    "edge": -0.002,
+    "z": -0.14,
+    "pt": 0.37,
+    "brier": 0.2485,
     "brierRW": 0.25,
     "brierClim": 0.2484,
     "skillRW": 0.0058,
-    "skillClim": -0.0008,
+    "skillClim": -0.0007,
     "logLoss": 0.6902,
-    "ece": 0.027,
+    "ece": 0.028,
     "calib": [
      {
       "bin": "0-40%",
@@ -1206,21 +1206,21 @@
      },
      {
       "bin": "48-50%",
-      "n": 47,
+      "n": 46,
       "p": 0.492,
-      "obs": 0.532
+      "obs": 0.522
      },
      {
       "bin": "50-52%",
-      "n": 140,
+      "n": 142,
       "p": 0.51,
-      "obs": 0.571
+      "obs": 0.577
      },
      {
       "bin": "52-55%",
-      "n": 422,
+      "n": 421,
       "p": 0.535,
-      "obs": 0.512
+      "obs": 0.511
      },
      {
       "bin": "55-60%",
@@ -3142,9 +3142,9 @@
      "proven": false
     },
     "smile": {
-     "n": 526,
-     "hit": 0.515,
-     "t": 0.7,
+     "n": 528,
+     "hit": 0.513,
+     "t": 0.61,
      "proven": false
     },
     "eugrowth": {
@@ -3190,9 +3190,9 @@
      "proven": false
     },
     "hy": {
-     "n": 416,
-     "hit": 0.538,
-     "t": 1.57,
+     "n": 414,
+     "hit": 0.536,
+     "t": 1.47,
      "proven": false
     },
     "cot": {
@@ -3270,7 +3270,7 @@
      "proven": false
     },
     "hy": {
-     "n": 416,
+     "n": 414,
      "hit": 0.478,
      "t": -0.88,
      "proven": false
@@ -3344,7 +3344,7 @@
      "proven": false
     },
     "hy": {
-     "n": 416,
+     "n": 414,
      "hit": 0.517,
      "t": 0.69,
      "proven": false
@@ -3406,13 +3406,13 @@
      "proven": false
     },
     "smile": {
-     "n": 413,
+     "n": 411,
      "hit": 0.528,
      "t": 1.13,
      "proven": false
     },
     "hy": {
-     "n": 416,
+     "n": 414,
      "hit": 0.498,
      "t": -0.1,
      "proven": false
@@ -3480,13 +3480,13 @@
      "proven": false
     },
     "smile": {
-     "n": 412,
+     "n": 410,
      "hit": 0.532,
      "t": 1.28,
      "proven": false
     },
     "hy": {
-     "n": 415,
+     "n": 413,
      "hit": 0.511,
      "t": 0.44,
      "proven": false
@@ -3505,44 +3505,44 @@
  },
  "sources": {
   "fred:DGS10": "ok, last 2026-12-22",
+  "fred:DGS2": "ok, last 2026-12-22",
+  "fred:BAMLH0A0HYM2": "ok, last 2026-12-24",
+  "fred:VIXCLS": "ok, last 2026-12-24",
   "fred:T10YIE": "ok, last 2026-12-24",
   "fred:DFII10": "ok, last 2026-12-22",
-  "fred:BAMLH0A0HYM2": "ok, last 2026-12-23",
-  "fred:DGS2": "ok, last 2026-12-22",
   "fred:T10Y3M": "ok, last 2026-12-24",
-  "fred:DTWEXBGS": "ok, last 2026-12-18",
-  "fred:VIXCLS": "ok, last 2026-12-24",
   "fred:WALCL": "ok, last 2026-12-16",
+  "fred:DTWEXBGS": "ok, last 2026-12-18",
   "fred:RRPONTSYD": "ok, last 2026-12-24",
   "fred:WTREGEN": "ok, last 2026-12-16",
   "fred:SOFR": "ok, last 2026-12-24",
   "fred:EFFR": "ok, last 2026-12-24",
   "fred:VXVCLS": "ok, last 2026-12-24",
-  "fred:BSCICP03DEM665S": "ok, last 2024-01-01",
   "fred:SWPT": "ok, last 2026-12-16",
-  "release": "10 of 10 release series fetched",
-  "ecb:2y": "failed (The operation was aborted due to timeout)",
-  "bars:usdjpy": "OANDA ok (1400 days)",
+  "fred:BSCICP03DEM665S": "ok, last 2024-01-01",
+  "release": "kept from today's earlier run",
+  "ecb:2y": "ok, last 2026-12-24",
   "bars:gold": "OANDA ok (1400 days)",
+  "bars:es": "OANDA ok (1400 days)",
   "bars:eurusd": "OANDA ok (1400 days)",
-  "bars:gbpusd": "OANDA ok (1400 days)",
   "bars:usdcad": "OANDA ok (1400 days)",
   "bars:nq": "OANDA ok (1400 days)",
-  "bars:es": "OANDA ok (1400 days)",
+  "bars:usdjpy": "OANDA ok (1400 days)",
+  "bars:gbpusd": "OANDA ok (1400 days)",
   "bars:usdchf": "OANDA ok (1400 days)",
   "calendar:thisweek": "ok (38 events)",
   "calendar:nextweek": "failed (HTTP 404)",
-  "calendar:cache": "using the last good copy for the week that failed (167 cached events)",
+  "calendar:cache": "using the last good copy for the week that failed (166 cached events)",
   "rss:Fed": "ok (20 items)",
   "rss:BoJ": "ok (49 items)",
   "rss:ECB": "ok (15 items)",
-  "rss:CNBC economy": "ok (30 items)",
   "rss:MarketWatch": "ok (10 items)",
-  "rss:BBC business": "ok (50 items)",
-  "rss:FXStreet": "failed (HTTP 403)",
   "rss:Guardian economics": "failed (HTTP 403)",
+  "rss:CNBC economy": "ok (30 items)",
+  "rss:FXStreet": "failed (HTTP 403)",
   "rss:FT markets": "ok (25 items)",
   "rss:FT global economy": "ok (25 items)",
+  "rss:BBC business": "ok (50 items)",
   "rss:GDELT": "failed (fetch failed)",
   "news:Finnhub": "skipped: no FINNHUB_KEY secret",
   "news:Marketaux": "skipped: no MARKETAUX_KEY secret",
@@ -3695,5 +3695,5 @@
   "label": "AUCTION (no macro edge)",
   "rule": "direction only, long-or-flat: > +0.5 BUY High, +0.25..+0.5 BUY Medium, else AUCTION; a negative score is not a sell (skill test 2007-26: no short edge). Paper reading; nothing trades on it."
  },
- "brief": "Macro strategist, Mon 28 Dec 15:30 UTC, for Tue 29 Dec (UTC day, open to close). Regime: transitional dollar · dollar liquidity rising · calm. Gold: 49% up (base rate 53%; macro tilt down 4 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.4% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: risk sentiment. Expected move ±0.35% (20-day average). USD/JPY: 58% up (base rate 56%; macro tilt up 1 pt). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.67% (20-day average). ES (S&P 500): 53% up (base rate 54%; base rate, no macro tilt). Drivers lean down: real yields, risk sentiment; against: credit stress. Expected move ±1.11% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.33 → AUCTION (no macro edge) (real yield 4w z +0.19, DXY 4w z -0.52, 2Y 13w z -0.05, curve 13w z -0.92; 6-week path -0.75 → -0.99 → -0.31 → -0.47 → -0.49 → -0.33; week to 2027-01-01, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: USD FOMC Meeting Minutes Wed 30 Dec 19:00 UTC: if hawkish, gold down, USD up, NQ down; gold usually moves ±1.4%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.45): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.036% on average against 0.896% on other days, but no model turned that into a better forecast."
+ "brief": "Macro strategist, Mon 28 Dec 16:53 UTC, for Tue 29 Dec (UTC day, open to close). Regime: transitional dollar · dollar liquidity rising · calm. Gold: 49% up (base rate 53%; macro tilt down 4 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.4% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: risk sentiment. Expected move ±0.35% (20-day average). USD/JPY: 58% up (base rate 56%; macro tilt up 1 pt). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.67% (20-day average). ES (S&P 500): 53% up (base rate 54%; base rate, no macro tilt). Drivers lean down: real yields, risk sentiment; against: credit stress. Expected move ±1.11% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.33 → AUCTION (no macro edge) (real yield 4w z +0.19, DXY 4w z -0.52, 2Y 13w z -0.05, curve 13w z -0.92; 6-week path -0.75 → -0.99 → -0.31 → -0.47 → -0.49 → -0.33; week to 2027-01-01, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: USD FOMC Meeting Minutes Wed 30 Dec 19:00 UTC: if hawkish, gold down, USD up, NQ down; gold usually moves ±1.4%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.53): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.036% on average against 0.896% on other days, but no model turned that into a better forecast."
 }
