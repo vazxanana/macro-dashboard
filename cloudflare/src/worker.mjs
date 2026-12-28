@@ -58,6 +58,7 @@ import accounts from '../../api/_accounts.js';
 import password from '../../api/password.js';
 import profile from '../../api/profile.js';
 import tester from '../../api/tester.js';
+import twinPressure from '../../api/twin-pressure.js';
 import signup from '../../api/signup.js';
 import weeklyPassword from '../../api/_weekly-password.js';
 import sounds from '../../api/sounds.js';
@@ -85,7 +86,7 @@ export const HANDLERS = {
   'suite-ops': suiteOps, 'suite-circle': suiteCircle, 'suite-response': suiteResponse,
   bars, battle, 'live-room': liveDoor, studio: studioDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data, email,
   'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey, password, push,
-  profile, tester, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'ai-status': aiStatus, 'ai-tools': aiTools, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users,
+  profile, tester, 'twin-pressure': twinPressure, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'ai-status': aiStatus, 'ai-tools': aiTools, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users,
 };
 
 // Cron expression (wrangler.jsonc triggers) -> the path Vercel's cron called.

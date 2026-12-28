@@ -638,6 +638,28 @@ export function reclaimReview(market,horizon,response,time){
 }
 
 // Prioritize blockers. Correlated tools do not count as independent votes.
+export function pressureObservation(rows,proxy,now){
+  if(!proxy||![-1,1].includes(proxy.dir)||!finite(now)||!Number.isSafeInteger(proxy.time)||
+      proxy.time%300!==240||now-proxy.time<60||now-proxy.time>=120)return 0;
+  const t=new Date(proxy.time*1000);
+  if(t.getUTCHours()>=20||[0,6].includes(t.getUTCDay()))return 0;
+  const w=rows.slice(-61);
+  if(w.length!==61||w.some((b,i)=>b.time!==proxy.time-60*(60-i)||b.complete===false||
+    ![b.high,b.low,b.close].every(finite)||b.high<b.close||b.low>b.close))return 0;
+  const unit=rangeMean(w.slice(-30));
+  const last=w[60],dir=proxy.dir;
+  return unit>0&&dir*(last.close-w[59].close)>-.15*unit&&
+    dir*(last.close-w[30].close)>.6*unit*Math.sqrt(30)?dir:0;
+}
+
+// Retain the primary risk judgment and never increase forecast probabilities.
+export function paperNote(signal,direction){
+  if(!signal)return '';
+  const side=signal===1?'up':'down';
+  const relation=!direction?'No directional majority.':signal===direction?'Matches the historical lean.':'Conflicts with the historical lean.';
+  return 'QQQ proxy points '+side+' · paper only. '+relation+' A few trades drove the result.';
+}
+
 export function twinRead(x){
   if(finite(x.risk)&&x.risk<=0)return ['Pause','Daily paper budget used up. Review the next session.'];
   if(x.shock>=3)return ['Wait','Range shock. Recheck after the next minute closes.'];
@@ -1761,6 +1783,18 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
         liveCalc=null;renderLive();
       });
     }
+    // One check per eligible five-minute close, only in the owner's Nasdaq study.
+    const stamp=Math.floor(now/300)*300-60;
+    const utcTime=new Date(stamp*1000);
+    if(q?.ownerStudy&&q.connected&&!q.replay&&q.k==='nas100'&&d.market===q.k&&liveH===60&&
+       now-stamp>=63&&now-stamp<120&&utcTime.getUTCHours()<20&&![0,6].includes(utcTime.getUTCDay())&&
+       d.pressureAt!==stamp&&(!d.lastObserved||stamp-d.lastObserved>=3600)){
+      d.pressureAt=stamp;
+      requestNow('/api/twin-pressure').then(result=>{
+        if(run!==liveRun||result?.time!==stamp||d.pressureAt!==stamp)return;
+        d.pressure=result;renderLive();
+      });
+    }
     if(!q?.replay&&now>=d.calNext){
       d.calNext=now+300;
       requestNow('/cdata/macro/cache.json').then(x=>{
@@ -1967,6 +2001,10 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     $('#paperPlan').hidden=false;
     $('#evidence').hidden=false;
     const direction=a.counts[0]>n/2?1:a.counts[2]>n/2?-1:0;
+    const paper=!demo&&q.ownerStudy&&market==='nas100'&&liveH===60?
+      pressureObservation(d.rows,d.pressure,now):0;
+    if(paper)d.lastObserved=d.pressure.time;
+    const observedNote=paperNote(paper,direction);
     const [common,reason]=twinRead({
       risk:room?.remaining,shock:lens.shock,volatility:v.pct,calendar:!!d.cal?.length,
       wide:(tapeData.length>=10&&typical>0&&s.spread>1.5*typical)||!!(test&&s.spread>test.risk*.1),
@@ -1983,6 +2021,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     const conclusion=rows?assessment:!test&&grid?.best.avg<=0?'No positive average in the earlier entry tests':'';
     set(brief,'<div class="summaryBody"><div class="leadRow"><h2>'+common+'</h2><span>'+lens.regime+'</span></div>'+
       '<p class="caution">'+reason+'</p>'+
+      (observedNote?'<p class="contextLine">'+observedNote+'</p>':'')+
       '<p class="sample">'+n+' similar periods · '+liveH+' min later</p>'+
       '<div class="share" aria-hidden="true">'+a.counts.map(x=>'<i style="flex:'+x+'"></i>').join('')+'</div>'+
       '<div class="shares">'+a.counts.map((x,i)=>'<span>'+names[i]+' <b>'+shares[i]+'</b></span>').join('')+'</div>'+
