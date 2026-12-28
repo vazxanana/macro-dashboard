@@ -2213,7 +2213,7 @@ body.cp:not([data-focus]) #cp-app[data-float] .cp-bar{
 #cp-app[data-float] .fd-account #cp-b-acct .cp-ava{background:#364968;color:white}
 body.cp:not([data-focus]) #cp-app[data-float] #cp-grid[data-n="1"]{grid-row:bar-start / grid-end;grid-column:rail-start / grid-end}
 body.cp:not([data-focus]) #cp-app[data-float] #cp-rail{
- z-index:12;align-self:start;max-height:calc(100% - 15px);height:auto;width:39px;margin:7px 5px 8px 10px;
+ z-index:12;align-self:center;max-height:calc(100% - 16px);height:auto;width:39px;margin:8px 5px 8px 10px;
  background:var(--fd-glass)!important;border:1px solid var(--fd-edge);border-radius:16px;box-shadow:var(--fd-shadow);padding:4px 2px;
  backdrop-filter:blur(12px);color:var(--fd-sub);--au-ink-1:var(--fd-ink);--au-ink-2:var(--fd-sub);--au-ink-3:var(--fd-sub)
 }
@@ -2351,3 +2351,61 @@ html body.cp #ms-dhint.cp-coach b{display:block!important;white-space:nowrap}
  html:not([data-pup]) body.cp #cp-app:not([data-float]) .cp-bar #cp-learn#cp-learn{height:30px!important;min-height:30px!important;padding:0 6px;line-height:1}
  html:not([data-pup]) body.cp #cp-app:not([data-float]) .cp-bar #cp-px{font-size:clamp(13px,3.8vw,16px)!important}
 }
+
+body.cp #cp-b-acct.has-photo .cp-acct-n{display:none!important}
+body.cp #cp-b-acct.has-photo .cp-av{width:26px;height:26px;overflow:hidden}
+body.cp #cp-b-acct .cp-av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.cp-studies{position:absolute;top:calc(65px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));z-index:8;pointer-events:auto;
+ --study-bg:var(--fd-glass,var(--mobile-bg,#171e2a));--study-ink:var(--fd-ink,var(--mobile-ink,#eff3ff))}
+body.cp[data-focus] .cp-studies,#cp-app[data-quiet-ind] .cp-studies,.cp-studies[hidden]{display:none!important}
+#cp-app[data-readout] .cp-studies{margin-top:32px}
+.cp-studies summary,.cp-studies[open] .cp-il{background:var(--study-bg)!important;color:var(--study-ink);border:1px solid #8798ad44;border-radius:12px;box-shadow:0 2px 9px #11192a18}
+.cp-studies summary{display:flex;align-items:center;gap:6px;list-style:none;padding:0 9px;height:30px;font:600 12px Inter,system-ui;cursor:pointer;width:fit-content}
+.cp-studies summary::-webkit-details-marker{display:none}
+.cp-studies[open] summary svg:last-child{transform:rotate(180deg)}
+body.cp #cp-app #cp-grid .cp-studies:not([open]) .cp-il{display:none!important}
+body.cp #cp-app #cp-grid .cp-studies[open] .cp-il{
+ display:flex!important;background:var(--study-bg)!important;position:absolute;top:36px;left:0;flex-direction:column;flex-wrap:nowrap;gap:0;overflow:auto;max-height:min(45vh,340px);width:min(252px,75vw);max-width:none;padding:5px;pointer-events:auto}
+body.cp #cp-app #cp-grid .cp-studies .cp-il [data-ind]{display:flex;align-items:center;flex:none;gap:7px;margin:0;padding:0 6px;min-height:36px;height:auto;width:100%;font-size:12px;border:0;background:transparent!important;color:var(--study-ink);cursor:pointer}
+body.cp #cp-app #cp-grid .cp-studies [data-ind]:hover{background:#879dc824!important}
+body.cp #cp-app #cp-grid .cp-studies [data-ind] span{margin-right:auto;overflow:hidden;text-overflow:ellipsis}
+body.cp #cp-app #cp-grid .cp-studies [data-ind] b{color:inherit!important;font-variant-numeric:tabular-nums}
+body.cp #cp-app #cp-grid .cp-studies .gear{display:none!important}
+body.cp #cp-app #cp-grid .cp-studies button.eye{display:grid!important;place-items:center;min-width:30px;height:32px;color:inherit;opacity:1}
+@media(pointer:coarse){body.cp #cp-app #cp-grid .cp-studies .cp-il [data-ind]{min-height:42px}}
+
+body.cp #cp-app[data-float] #cp-grid .cp-studies[open] .cp-il{top:0;left:calc(100% + 7px)}
+body.cp #cp-app #cp-grid .cp-studies[open] .cp-il [data-ind]{justify-content:flex-start}
+
+/* Keep Saturn beside the rail, independently of chart colours. */
+body.cp #aureumCompanion[data-companion=saturn]{
+ --smoke:#87a9d8;--shade:#11182780
+}
+html[data-theme=light] body.cp #aureumCompanion[data-companion=saturn]{--smoke:#526580;--shade:#25344a4d}
+html[data-theme=midnight] body.cp #aureumCompanion[data-companion=saturn]{--smoke:#a099ff;--shade:#110e388c}
+html[data-theme=pro] body.cp #aureumCompanion[data-companion=saturn]{--smoke:#e3ba75;--shade:#32241480}
+html[data-look=deep] body.cp #aureumCompanion[data-companion=saturn]{--smoke:#6099f3;--shade:#04081199}
+html[data-look=liquid] body.cp #aureumCompanion[data-companion=saturn]{--smoke:var(--au-accent,#64ced9);--shade:#15354e66}
+body.cp #aureumCompanion[data-companion=saturn] .ac-pet{
+ translate:0!important;transform-origin:bottom left;filter:drop-shadow(0 3px 4px var(--shade)) drop-shadow(0 0 6px color-mix(in srgb,var(--smoke) 75%,transparent))
+}
+body.cp #aureumCompanion[data-companion=saturn][data-pet-side=right] .ac-pet{transform-origin:bottom right}
+body.cp #aureumCompanion[data-companion=saturn] .ac-pet canvas{filter:drop-shadow(0 0 3px var(--smoke))}
+body.cp #aureumCompanion[data-companion=saturn]:has(#ac-console[hidden]) .ac-pet{width:105px;height:105px}
+body.cp #aureumCompanion[data-companion=saturn][data-pet-side=left]:has(#ac-console[hidden]){left:62px;bottom:48px}
+body.cp #aureumCompanion[data-companion=saturn][data-pet-side=right]:has(#ac-console[hidden]){bottom:88px;right:16px;left:auto}
+@media(max-width:700px){
+ body.cp #aureumCompanion[data-companion=saturn]:has(#ac-console[hidden]) .ac-pet{width:67.5px;height:67.5px}
+ body.cp #aureumCompanion[data-companion=saturn][data-pet-side=left]:has(#ac-console[hidden]){left:calc(6px + env(safe-area-inset-left));bottom:calc(86px + env(safe-area-inset-bottom))}
+ body.cp #aureumCompanion[data-companion=saturn][data-pet-side=right]:has(#ac-console[hidden]){right:calc(6px + env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom))}
+}
+@media(pointer:coarse) and (max-height:500px){
+ body.cp #aureumCompanion[data-companion=saturn]:has(#ac-console[hidden]) .ac-pet{width:80px;height:80px}
+}
+@media(max-height:560px){
+ body.cp:has(.cp-studies[open]) #aureumCompanion[data-companion=saturn]:has(#ac-console[hidden]){visibility:hidden}
+}
+@media(max-height:855px){
+ body.cp #cp-app[data-float] .cp-studies{left:60px}
+}
+body.cp #cp-app[data-float][data-readout] .cp-studies{left:60px}

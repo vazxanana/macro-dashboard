@@ -263,6 +263,23 @@
         save(); CELLS.forEach((cc) => { if (cc.i < S.n && cc.bars.length) { inds(cc); legend(cc, null); } }); return; }   // the eye hides or shows the line, and nothing else
       const bad = e.target.closest('[data-lgbad]'), br = bad && c.rows.find((q) => S.ind.indexOf(q.x) === +bad.dataset.lgbad); if (br) { e.stopPropagation(); setAct(i); openInd($('#cp-b-pine'), null, { sid: br.x.sid, stopped: br.bad }); return; }
       const r = e.target.closest('[data-ind]'); if (r && !GUEST_NO_IND) { setAct(i); openInd($('.cp-ch', el), +r.dataset.ind); } };   // one click or tap on an indicator's line in the legend opens its settings (a double-click was the only way, and a touch screen has none)
+    const studies=document.createElement('details');
+    studies.className='cp-studies';
+    studies.hidden=true;
+    studies.innerHTML='<summary title="Indicator values"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 14Q5 1 10 10T19 6"/></svg><span></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg></summary>';
+    el.append(studies);
+    c.studies=studies;
+    const summary=studies.querySelector('summary');
+    document.addEventListener('pointerdown',e=>{if(studies.open&&!studies.contains(e.target))studies.open=false;},true);
+    studies.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){studies.open=false;summary.focus();e.stopPropagation();}
+      const name=e.target.closest('[data-ind] > span');
+      if(name&&(e.key==='Enter'||e.key===' ')){e.preventDefault();name.click();}
+    });
+    studies.addEventListener('focusout',e=>{if(e.relatedTarget&&!studies.contains(e.relatedTarget))studies.open=false;});
+    studies.addEventListener('click',e=>{
+      if(e.target.closest('[data-ind]')&&!e.target.closest('[data-lgeye]'))studies.open=false;
+    });
     $('.cp-il', el).addEventListener('click', openLg); $('.cp-ol', el).addEventListener('click', openLg);   // a double-click on an indicator's legend line opens its settings (15 Dec 2026)
     $('.cp-favs', el).addEventListener('click', (e) => { const b = e.target.closest('[data-ftf]'); if (b) setTf(i, b.dataset.ftf); });
     $('.cp-solo', el).addEventListener('click', () => solo(i));
@@ -694,6 +711,11 @@
   function legend(c, time) {
     dataSoon();
     const B = shown(c), el = c.lgEl || (c.lgEl = $('.cp-lg', c.el)), il = c.ilEl || (c.ilEl = $('.cp-il', c.el)); if (time !== undefined) c.lgT = time;
+    const studies=c.studies;
+    const compact=S.n===1;
+    const holder=compact?studies:$('.cp-ch',c.el);
+    if(il.parentElement!==holder)holder.append(il);
+    if(!B.length||!compact){studies.hidden=true;studies.open=false;}
     if (!B.length) { if (c.lgK) { el.textContent = ''; il.innerHTML = ''; c.lgK = c.ilK = ''; } return; }
     let j = B.length - 1; if (c.lgT != null) { const f = at(B, c.lgT - tzOf(c)); if (f >= 0) j = f; }
     const b = B[j], p = j ? B[j - 1].close : b.open, ch = b.close - p, dec = mk(c).dec, f = (v) => C.fmtPx(v, dec), cls = ch >= 0 ? 'up' : 'dn';
@@ -704,7 +726,21 @@
     const shortName = (x) => { const d = C.IND[x.t]; if (d.mine) return indName(x); const ps = (d.p || []).map(([k, , def]) => (x.p && x.p[k] != null ? x.p[k] : def)); return x.t.toUpperCase() + (ps.length ? ' ' + ps.join(' ') : ''); };   // as the shown lines read: EMA 20
     const hid = S.ind.map((x, k) => ({ x, k })).filter((o) => o.x.off && C.IND[o.x.t]).map((o) => `<div class="off" data-ind="${o.k}" title="Settings of this indicator"><span>${esc(shortName(o.x))}</span><button type="button" class="eye" data-lgeye="${o.k}" title="Show this line" aria-label="Show ${esc(shortName(o.x))}"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><path d="M3 17L17 3"/></svg></button></div>`).join('');
     const h2b = h2 + hid;
-    if (h2b !== c.ilK) { c.ilK = h2b; il.innerHTML = h2b; }
+    if (h2b !== c.ilK) { c.ilK = h2b; il.innerHTML = h2b;
+      for(const name of il.querySelectorAll('[data-ind] > span')){
+        if(!GUEST_NO_IND){name.tabIndex=0;name.setAttribute('role','button');}
+      }
+    }
+    if(compact){
+      const count=il.childElementCount;
+      studies.hidden=!count;
+      if(!count)studies.open=false;
+      if(studies.dataset.count!==String(count)){
+        studies.dataset.count=count;
+        studies.querySelector('summary span').textContent=count;
+        studies.querySelector('summary').setAttribute('aria-label','Indicators ('+count+')');
+      }
+    }
     const ol = c.olEl || (c.olEl = $('.cp-ol', c.el)); let P = []; try { P = c.chart.panes(); } catch (e) {}
     let y = c.host.offsetTop; const tops = P.map((p, i) => { const t = y; y += p.getHeight() + 1; return t; });
     const h3 = c.rows.filter((r) => r.pane && tops[r.pane] != null).map((r) => `<div data-ind="${S.ind.indexOf(r.x)}" title="Settings of this indicator" style="top:${Math.round(tops[r.pane]) + 4}px"><span>${esc(rowName(r))}</span>${rowSeen(r).map((v) => `<b style="--c:${esc(v.color)}">${rowVal(v, j, f)}</b>`).join('')}<i class="gear" aria-hidden="true"></i><button type="button" class="eye" data-lgeye="${S.ind.indexOf(r.x)}" title="Hide this line" aria-label="Hide ${esc(r.name.replace(/ \(.*/, ''))}"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.4"/></svg></button></div>`).join('');
@@ -2537,7 +2573,7 @@
       ['Chart & layout',[
         ['Daily dividers','Choose Chart → Daily dividers to mark the start of each trading day. On phones use More → Chart type. The lines start off and only appear on intraday time charts with enough room between days.'],
         ['Candles, lines and volume','Open Chart → Chart type & volume to change the price style, volume, session markings and reference levels. Use Colours & background to adjust bodies, borders, wicks and the canvas.'],
-        ['Indicators and values','Open Indicators, search by name and select an indicator. Select its label to configure it. The eye hides a line without removing the study. Chart → Indicator values hides all the labels together.'],
+        ['Indicators and values','Open Indicators, search by name and select an indicator. Use the wave icon with a number below the toolbar to see indicator values. Select a name to edit settings or the eye to hide a line. Chart → Indicator values hides the dropdown.'],
         ['One to four charts','Under Chart → Layout choose a grid. Select a pane before changing its symbol or interval. Each pane keeps its own header. Saved layouts & sync controls which settings follow across panes.'],
         ['Watchlist and market hours','Open the watchlist to change markets, arrange symbols and compare moves. Enable Range & clock bar to see market status, ranges and scale controls. Time zone changes label times.'],
         ['Focus and full screen','Chart only hides the bars. Press Shift + F to enter focus or use its exit control. Full screen uses the browser. The workspace menu can also open a chart in a separate window.']
@@ -3130,6 +3166,15 @@
   function acctMenu(A) { const box = $('#cp-acct'), b = $('#cp-b-acct'), m = $('#cp-acct-m'); if (!box || !b || !m) return; const nm = A.name || A.u || 'You';
     document.body.append(m);   // out of the bar: its blur makes it the frame of anything fixed inside it, and it clips
     box.hidden = false; b.querySelector('.cp-acct-n').textContent = nm; b.querySelector('.cp-av').textContent = nm.trim().charAt(0).toUpperCase();
+    b.setAttribute('aria-label','Account: '+nm);
+    fetch('/api/profile',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(profile=>{
+      const photo=profile?.photo;
+      if(typeof photo!=='string'||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo))return;
+      const image=new Image();
+      image.alt='';
+      image.onload=()=>{b.querySelector('.cp-av').replaceChildren(image);b.classList.add('has-photo');};
+      image.src=photo;
+    }).catch(()=>{ /* The initial remains visible offline. */ });
     m.querySelector('.cp-acct-who').textContent = `Signed in as ${nm}`;
     const set = (on) => { if (on) { const r = b.getBoundingClientRect(); m.style.top = Math.round(r.bottom + 6) + 'px'; m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px'; } m.hidden = !on; b.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) { const f = m.querySelector('[role=menuitem]'); if (f) f.focus({ preventScroll: true }); } };   // fixed, placed under the button: the bar clips what hangs below it
     b.addEventListener('click', (e) => { e.stopPropagation(); set(m.hidden); });
