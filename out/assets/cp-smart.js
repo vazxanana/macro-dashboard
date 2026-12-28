@@ -1,4 +1,4 @@
-/* Smart drawings. All inputs are UTC bars, oldest first, with the forming bar removed. */
+﻿/* Smart drawings. All inputs are UTC bars, oldest first, with the forming bar removed. */
 (function(){
 'use strict';
 const supported=d=>['h','hr','r','lp','sp'].includes(d.type);
@@ -16,7 +16,8 @@ function inspect(d,b){
   const start=d.type==='h'?(d.smart?.since||0):Math.min(d.t1,d.t2??d.t1);
   const distance=Math.max(0,last.close-hi,lo-last.close)/unit;
   if(plan(d))return {lo,hi,unit,distance,side:d.type==='lp'?1:-1,state:'Plan'};
-  let side=0,count=0,broken=false,depth=0,inside=false,state='Untested',event='',dead=false;
+  const touches=[];
+  let side=0,broken=false,depth=0,inside=false,state='Untested',event='',dead=false;
   for(let i=1;i<b.length;i++){
     const c=b[i],prev=b[i-1].close;
     if(c.time<start)continue;
@@ -24,7 +25,12 @@ function inspect(d,b){
     if(!side)side=prev>hi?1:prev<lo?-1:0;
     if(!side)continue;
     const touch=c.low<=hi&&c.high>=lo;
-    if(touch&&!inside)count++;
+    // One dot per continuous visit. Follow the deepest wick, capped at the far edge.
+    if(touch){
+      const price=side>0?Math.max(lo,c.low):Math.min(hi,c.high);
+      if(!inside)touches.push({time:c.time,price});
+      else if(side*(price-touches.at(-1).price)<0)touches[touches.length-1]={time:c.time,price};
+    }
     if(touch&&hi>lo)depth=Math.max(depth,Math.min(1,(side>0?hi-c.low:c.high-lo)/(hi-lo)));
     if(side>0?c.close<lo:c.close>hi){
       event='break';
@@ -41,11 +47,11 @@ function inspect(d,b){
     }
     inside=touch;
   }
-  return {lo,hi,unit,distance,side,count,dead,broken,depth,state,event};
+  return {lo,hi,unit,distance,side,count:touches.length,touches,dead,broken,depth,state,event};
 }
 // Confirm a two-sided swing first. Use only its first return, with non-overlapping outcome windows.
 function history(b,s,risk){
-  let n=0,reject=0,breaks=0,move=0,delay=0,ties=0;
+  let n=0,instant=0,reject=0,breaks=0,move=0,delay=0,ties=0;
   const hits=[0,0,0],side=s.side;
   if(!side)return {n};
   const edge=c=>side>0?c.low:-c.high;
@@ -61,7 +67,9 @@ function history(b,s,risk){
     let bestBefore=0,result=false,done=false,best=0;
     // Signals observed at contact close. Measure from that close starting with the next bar.
     const entry=side*b[j].close;
-    if(entry<level-width*a)continue;
+    // A close through the far edge on contact is a failed test, even though
+    // there is no surviving setup for the separate post-close R study.
+    if(entry<level-width*a){instant++;breaks++;n++;i=j+10;continue;}
     for(let k=1;k<=10;k++){
       const c=b[j+k],up=((side>0?c.high:-c.low)-entry)/a,down=(entry-edge(c))/a;
       best=Math.max(best,up);
@@ -77,7 +85,15 @@ function history(b,s,risk){
     for(let z=1;z<=3;z++)if(bestBefore>=z*stop)hits[z-1]++;
     move+=best;n++;i=j+10;
   }
-  return {n,reject,breaks,move:move/n,delay:delay/reject,hits,ties};
+  const held=n-instant;
+  return {n,held,instant,reject,breaks,move:held?move/held:null,delay:reject?delay/reject:null,hits,ties};
+}
+const MIN_TESTS=20;
+function rate(h){
+  if(!h?.n)return 'No history';
+  if(h.n<MIN_TESTS)return 'Only '+h.n+' past '+(h.n===1?'test':'tests');
+  return 'Past rejection '+Math.round(100*h.reject/h.n)+'% ('+h.reject+'/'+h.n+')';
+
 }
 function session(t,zone){
   const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',hourCycle:'h23'}).format(t*1000));
@@ -92,7 +108,7 @@ function trigger(mode,s,b,twin){
   if(mode==='twin')return ['reject','sweep','retest'].includes(s.event)&&s.side===twin;
   return mode===s.event;
 }
-if(typeof window==='undefined'){module.exports={inspect,history,trigger,atr};return;}
+if(typeof window==='undefined'){module.exports={inspect,history,trigger,atr,rate,label};return;}
 const frames=new WeakMap(),seen=new WeakMap(),contexts=new Map(),opinions=new Map();
 function read(cx){
   const rows=cx.smartBars(),last=rows.at(-1);
@@ -117,9 +133,10 @@ function prepare(cx,list,notify){
     s.hidden=!!(opt.local&&opt.local!==cx.interval()||opt.fade&&s.dead||opt.near&&s.distance>5);
     if(d.type==='r'&&opt.group&&!s.hidden){
       const peer=zones.find(z=>z.lo<=s.hi&&z.hi>=s.lo&&z.side===s.side&&z.dead===s.dead);
-      if(peer){s.hidden=true;peer.group=(peer.group||1)+1;peer.lo=Math.min(peer.lo,s.lo);peer.hi=Math.max(peer.hi,s.hi);}
+      if(peer){s.hidden=true;peer.touches.push(...s.touches);peer.group=(peer.group||1)+1;peer.lo=Math.min(peer.lo,s.lo);peer.hi=Math.max(peer.hi,s.hi);}
       else zones.push(s);
     }
+    if(!plan(d)&&!s.hidden&&!s.dead)s.sample=history(b,s);
     if(plan(d)||s.hidden||cx.replay())continue;
     if(!s.dead&&s.side&&(!nearest||s.distance<nearest.distance))nearest=s;
     const prev=seen.get(d),time=b.at(-1).time,tf=cx.interval(),op=opinions.get(cx.market());
@@ -132,7 +149,7 @@ function prepare(cx,list,notify){
   if(nearest)contexts.set(cx,nearest);
 }
 function label(s){
-  return s.state+(s.group?' · '+s.group+' zones':s.count?' · '+s.count+' tests':'')+(s.hi>s.lo&&!s.group?' · '+Math.round(s.depth*100)+'%':'');
+  return s.state+(s.group?' · '+s.group+' zones':s.count?' · '+s.count+(s.count===1?' test':' tests'):'')+(!s.group&&!s.dead&&s.sample?' · '+rate(s.sample):'');
 }
 function paint(x,g,s,W,d,cx){
   if(!s||plan(d))return;
@@ -148,9 +165,28 @@ function paint(x,g,s,W,d,cx){
       x.fillRect(Math.min(g.x1,g.x2),a,W-Math.min(g.x1,g.x2),b-a);
     }
   }
+  if(s.touches.length){
+    const scale=cx.chart.timeScale(),offset=cx.TZ||0;
+    x.fillStyle=color;
+    x.strokeStyle='#fff';
+    x.lineWidth=1.4;
+    x.setLineDash([]);
+    for(const point of s.touches){
+      const px=scale.timeToCoordinate(point.time+offset);
+      if(px==null||px<0||px>W)continue;
+      const py=cx.series.priceToCoordinate(point.price);
+      if(py==null)continue;
+      x.beginPath();
+      x.arc(px,py,4.5,0,Math.PI*2);
+      x.fill();
+      x.stroke();
+    }
+  }
   x.font='600 11px system-ui';x.textBaseline='middle';
-  const text=label(s),width=x.measureText(text).width+16,left=W-width-122;
-  if(left>0){x.fillStyle=color;x.beginPath();x.roundRect(left,y-18,width,18,6);x.fill();x.fillStyle='#fff';x.fillText(text,left+8,y-9);}
+  let text=label(s);
+  if(x.measureText(text).width+24>W&&s.sample&&!s.group)text=rate(s.sample);
+  const width=x.measureText(text).width+16,left=Math.max(4,W-width-122);
+  if(left+width<=W){x.fillStyle=color;x.beginPath();x.roundRect(left,y-18,width,18,6);x.fill();x.fillStyle='#fff';x.fillText(text,left+8,y-9);}
   x.restore();
 }
 function open(cx,d,list,metrics,save){
@@ -178,9 +214,11 @@ function open(cx,d,list,metrics,save){
   el('small').textContent=cx.market().toUpperCase()+' · '+tf+' · '+b.length+' closed bars'+(cx.replay()?' · Replay':'');
   if(!s)line('section','Waiting for 15 closed bars with price movement.');
   else{
+    const h=history(b,s,metrics?.stop/s.unit);
+    if(!pos)s.sample=h;
     line('section',pos?(s.side>0?'Long plan':'Short plan'):label(s),'strong');
     line('section',(s.lo===s.hi?cx.fmt(s.lo):cx.fmt(s.lo)+' – '+cx.fmt(s.hi))+'  ·  '+s.distance.toFixed(1)+' ATR away');
-    if(!pos)line('section',(s.side>0?'Support':s.side<0?'Resistance':'Waiting for direction')+' · '+(d.type==='h'?'Tracking from activation':'Tracking from the first anchor')+(d.type==='r'?' · % shows deepest penetration':''));
+    if(!pos)line('section',(s.side>0?'Support':s.side<0?'Resistance':'Waiting for direction')+' · '+(d.type==='h'?'Tracking from activation':'Tracking from the first anchor'));
     if(pos&&metrics){
       const m=metrics;
       line('section','Stop '+(m.stop/s.unit).toFixed(2)+' ATR · Target '+m.rr.toFixed(2)+'R'+(m.stop<s.unit?' · Stop inside an average bar':''));
@@ -191,13 +229,16 @@ function open(cx,d,list,metrics,save){
       if(obstacles.length)line('section',obstacles.length+' opposing levels before target.');
     }
     line('section','Average range (ATR 14) · '+cx.fmt(s.unit));
-    const h=history(b,s,metrics?.stop/s.unit);
     if(!h.n)line('article','No comparable first returns in these bars.');
     else{
-      line('article',h.n+' returns · '+h.reject+' rejections · '+h.breaks+' breaks · '+(h.n-h.reject-h.breaks)+' unresolved','b');
-      line('article','Average best move '+h.move.toFixed(2)+' ATR'+(h.reject?' · Rejections took '+h.delay.toFixed(1)+' bars on average':''));
-      line('article',h.hits.map((v,i)=>(i+1)+'R  '+v+'/'+h.n).join('     ·     '),'b');
-      line('article','First returns to confirmed swing '+(s.side>0?'lows':'highs')+' within 32 bars. From the return close, watch 10 bars for a 1 ATR bounce or a close beyond the zone. R uses '+(metrics?'your stop in ATR':'1 ATR')+'. Stop first on ties ('+h.ties+'). No fees or spread. These are historical counts, not odds.');
+      if(h.n<MIN_TESTS)line('article','Waiting for '+MIN_TESTS+' past tests to show a rate.');
+      line('article',h.n+' first tests · '+h.reject+' rejections · '+h.breaks+' breaks · '+(h.n-h.reject-h.breaks)+' unresolved','b');
+      line('article','First returns within 32 bars to confirmed swing '+(s.side>0?'lows':'highs')+' on this chart, using the same zone width in ATR. A rejection means a move away of 1 ATR from the touch close within 10 bars. A close through the far edge wins ties. All tests count, including '+h.instant+' immediate breaks. This describes past first tests, not the odds of the next touch.');
+      if(h.held){
+        line('article','After '+h.held+' tests that held at the touch close, the average best move was '+h.move.toFixed(2)+' ATR'+(h.reject?' · Rejections took '+h.delay.toFixed(1)+' bars on average':''));
+        line('article',h.hits.map((v,i)=>(i+1)+'R  '+v+'/'+h.held).join('     ·     '),'b');
+        line('article','R uses '+(metrics?'your stop in ATR':'1 ATR')+'. Stop first on ties ('+h.ties+'). No fees or spread.');
+      }
     }
   }
   el('fieldset').hidden=pos;
