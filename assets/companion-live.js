@@ -257,7 +257,8 @@ function spoken(value,retainSymbols=false){
    return 'January February March April May June July August September October November December'.split(' ')[Number(m)-1]+' '+Number(d)+', '+y;
   })
   .replace(/\b([A-Z]{3})([A-Z]{3})\b/g,(sym,a,b)=>!retainSymbols&&PAIR[a]&&PAIR[b]&&a!==b?PAIR[a]+' '+PAIR[b]:sym)
-  .replace(/(?<![\w./@])(EMA|SMA|WMA|HMA|ATR|RSI) ([1-9]\d{0,2}(?:\/[1-9]\d{0,2}){1,7})(?![\w/]|\.\d)/gi,(_,type,periods)=>{
+  .replace(/(EMA|SMA|WMA|HMA|ATR|RSI) ([1-9]\d{0,2}(?:\/[1-9]\d{0,2}){1,7})(?![\w/]|\.\d)/gi,(raw,type,periods,index,text)=>{
+   if(index && /[\w./@]/.test(text[index-1]))return raw;
    const all=periods.split('/'),last=all.pop();
    return type+' '+all.join(', ')+' and '+last;
   })
@@ -7284,10 +7285,22 @@ function mount(H){
   }
   return [...answers.values()].join(', ');
  }
+ function splitSpokenList(value){
+  // Keep the conjunction in numbers like "one hundred and ten".
+  const items=[];
+  let start=0;
+  for(const match of value.matchAll(/, (?:and )?| and /g)){
+   if(match[0]===' and ' && value.slice(Math.max(0,match.index-7),match.index)==='hundred')continue;
+   items.push(value.slice(start,match.index));
+   start=match.index+match[0].length;
+  }
+  items.push(value.slice(start));
+  return items;
+ }
  function studyPeriods(rest,name){
   if(!rest)return [''];
   const suffixes=[];
-  for(const part of rest.split(/, (?:and )?|(?<!hundred) and /)){
+  for(const part of splitSpokenList(rest)){
    const period=(part.startsWith('digits ')||periodFragment(part))&&draftPeriod(part,name);
    if(!period||Number(period.topic.split(' ')[1])>500)return null;
    const suffix=' '+period.topic.split(' ')[1];
@@ -7981,7 +7994,7 @@ function mount(H){
   if(text.length>280||draft.slots.length<2||draft.retryName||draft.defining||
      draft.goalChoice||draft.comparison||draft.alternatives||draft.periodFit)return null;
   // Only explicit separators count. Keep "one hundred and twenty" together.
-  const entries=text.split(/, (?:and )?|(?<!hundred) and /);
+  const entries=splitSpokenList(text);
   if(entries.length!==draft.slots.length)return null;
   const answers=[];
   for(const [i,entry] of entries.entries()){
@@ -8000,7 +8013,7 @@ function mount(H){
   const invalid={error:'Name each open study and the study it refers to. Use positions for repeated indicators.'};
   if(text.length>280||draft.defining||draft.goalChoice||draft.comparison||draft.alternatives||draft.periodFit)return invalid;
   const rules=new Map();
-  const entries=text.split(/, (?:and )?|(?<!hundred) and /);
+  const entries=splitSpokenList(text);
   if(entries.length>draft.slots.length)return invalid;
   for(const entry of entries){
    const target=/^(?:the )?(?:(first|second|third|fourth|fifth|sixth|seventh) )?([eswh]\s*m\s*a|a\s*t\s*r|r\s*s\s*i) (?:is )?(.+)$/.exec(entry);
@@ -10002,7 +10015,7 @@ function mount(H){
     if(name.endsWith('MA'))labels.push(full+'s');
     const label=labels.find(s=>request[1].startsWith(s+' '));
     if(!label)continue;
-    const periods=request[1].slice(label.length+1).split(/, (?:and )?|(?<!hundred) and /);
+    const periods=splitSpokenList(request[1].slice(label.length+1));
     if(periods.length>7||periods.some(p=>!p||p.length>60))return null;
     const group=periods.map(period=>draftStep('add '+name.toLowerCase()+' '+period));
     return group.every(Boolean)?group:null;

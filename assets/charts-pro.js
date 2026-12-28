@@ -855,7 +855,7 @@
   const act = () => CELLS[S.act] || CELLS[0];
   $('#cp-app').readTwinQuote=()=>{
     const c=act(),k=c&&S.cells[c.i].k;
-    return c?{...Q[k]?.tape,k,dec:mk(c).dec,replay:!!(c.replay||c.past),connected:ES[k]?.readyState===1}:null;
+    return c?{...Q[k]?.tape,k,ownerStudy:ACCT_U==='owner',dec:mk(c).dec,replay:!!(c.replay||c.past),connected:ES[k]?.readyState===1}:null;
   };
   // Chart-only projected scenarios. The overlay never changes price data or chart ranges.
   let twinLayer, twinTimer;

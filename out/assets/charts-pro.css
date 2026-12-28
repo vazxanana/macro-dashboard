@@ -2115,3 +2115,51 @@ body.cp #cp-app .cp-cell[data-chart=light] .cp-lg :is(b,strong){color:#253b54}
 body.cp #cp-app .cp-cell[data-chart=light] .cp-lg .up{color:#087365}
 body.cp #cp-app .cp-cell[data-chart=light] .cp-lg .dn{color:#ae413c}
 body.cp #cp-app .cp-cell[data-chart] .cp-il div{border:1px solid var(--plot-tint)}
+
+/* Read-only connected account view, separate from order routing. */
+.cp-trade .ct-monitor{padding:8px 10px 10px;border:1px solid var(--au-line);border-radius:12px;margin-bottom:12px;background:var(--au-surface-2);font-size:12px;color:var(--au-ink-2)}
+.ct-source,.ct-list>div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.cp-trade .ct-source select{min-width:0;flex:1;color:var(--au-ink-1);background:var(--au-solid,var(--au-bg));border:1px solid var(--au-line);border-radius:7px;padding:6px;font:600 12px var(--cp-font)}
+.cp-trade .ct-source button{padding:0 4px;color:var(--au-accent);font-size:12px}
+.cp-trade .ct-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0;color:var(--au-ink-1);overflow-wrap:anywhere}
+.cp-trade .ct-values em{font-size:16px;letter-spacing:-.035em}
+.cp-trade .ct-monitor small{display:block;font-size:12px;color:var(--au-ink-2);margin:0 0 3px}
+.cp-trade .ct-monitor summary{cursor:pointer;border-top:1px solid var(--au-line);padding-top:8px;font-size:12px}
+.cp-trade .ct-list button{text-align:left;padding:5px 0;overflow-wrap:anywhere;min-width:0;color:var(--au-ink-1)}
+.cp-trade .ct-list button small{color:var(--au-accent)}
+.cp-trade .ct-list>div{border-bottom:1px solid var(--au-line);margin-bottom:5px}
+.ct-meter>div:first-child{display:flex;justify-content:space-between;flex-wrap:wrap}
+.ct-meter .ct-bar{position:relative;height:5px;border-radius:5px;background:var(--au-line);margin:6px 0}
+.ct-meter .ct-bar:after{content:'';position:absolute;left:85%;width:2px;background:var(--au-ink-1);top:-2px;bottom:-2px}
+.ct-meter .ct-bar i{display:block;height:100%;background:var(--sell,#ef777c);border-radius:5px}
+.cp-trade .ct-meter small{margin-bottom:9px}
+
+#cp-grid:has(#ct-dock:not([hidden])){position:relative}
+#ct-dock {
+  --signal:#88b8ee;
+  position:absolute;z-index:24;right:88px;top:10px;max-width:calc(100% - 98px);
+  border:1px solid #ffffff26;border-radius:15px;overflow:hidden;
+  background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--signal) 13%,transparent),transparent 74%),linear-gradient(125deg,#1a2330f5,#0f151ff5);
+  backdrop-filter:blur(12px);box-shadow:0 4px 14px #050d1a22,0 1px 3px #050d1a1c,inset 0 1px #ffffff0e;
+  color:#ecf2fc;
+}
+#ct-dock[data-tone=gain]{--signal:#6fe3bd}
+#ct-dock:is([data-tone=loss],[data-tone=blocked]){--signal:#ff998f}
+#ct-dock[data-tone=quiet]{--signal:#a4acbc}
+#ct-dock button{display:block;border:0;background:none;color:inherit;cursor:pointer;font:500 12px/1.25 var(--cp-font);font-variant-numeric:tabular-nums}
+#ct-dock button:first-child{box-sizing:border-box;min-width:150px;width:max-content;max-width:100%;padding:8px 12px 9px;text-align:left}
+#ct-dock button:focus-visible{outline:2px solid #a7ccff;outline-offset:-3px;border-radius:13px}
+#ct-dock .ct-id{display:flex;align-items:center;gap:7px;margin:0 20px 4px 0;color:#d0dae7}
+#ct-dock .ct-id b{max-width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:550}
+#ct-dock .ct-id:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 3px color-mix(in srgb,var(--signal) 13%,transparent)}
+#ct-dock :is(.ct-open,.ct-day){display:flex;align-items:baseline;justify-content:space-between;gap:13px;color:#c0cbda}
+#ct-dock .ct-day{margin-top:2px}
+#ct-dock em{font-style:normal;font-weight:600;overflow-wrap:anywhere}
+#ct-dock .ct-open em{font-size:17px;letter-spacing:-.035em}
+#ct-dock .up{color:#75eac4}
+#ct-dock .dn,#ct-dock .ct-lock{color:#ff9f98}
+#ct-dock .ct-lock{display:block;margin:3px 0;font-weight:600}
+#ct-dock button:last-child{position:absolute;right:0;top:0;display:grid;place-items:center;width:32px;height:30px;padding:0;color:#b3bfd0;border-radius:50%}
+#ct-dock button:last-child svg{background:#ffffff0e;padding:2px;border-radius:50%}
+@media(hover:hover){#ct-dock button:hover{background:#ffffff09}#ct-dock button:last-child:hover{color:white}}
+@media(max-width:700px){#ct-dock{top:58px;right:88px;max-width:calc(100% - 94px)}}

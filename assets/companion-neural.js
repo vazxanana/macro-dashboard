@@ -179,8 +179,8 @@ async function fetchPack(signal,progress,cachedOnly=false){
 }
 // Spell chart initials only in spoken prose, before measuring worker phrase lengths.
 function chartPronunciation(text){
- return text.replace(/\x60[^\x60\n]*\x60|https?:\/\/\S+|(?<![\p{L}\p{M}\p{N}_$@#./\\-])(EMA|RSI|SMA|MACD|ADX|OBV|WMA|HMA)(?![\p{L}\p{M}\p{N}_$@/\\-]|\.[\p{L}\p{N}_])/giu,
-  (token,initials)=>initials?initials.toUpperCase().split('').join(' '):token);
+ return text.replace(/\x60[^\x60\n]*\x60|https?:\/\/\S+|(EMA|RSI|SMA|MACD|ADX|OBV|WMA|HMA)(?![\p{L}\p{M}\p{N}_$@/\\-]|\.[\p{L}\p{N}_])/giu,
+  (token,initials,index)=>initials&&!/[\p{L}\p{M}\p{N}_$@#./\\-]$/u.test(text.slice(Math.max(0,index-2),index))?initials.toUpperCase().split('').join(' '):token);
 }
 function phrases(text){
  const chunks=[];

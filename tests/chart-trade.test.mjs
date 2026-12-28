@@ -77,7 +77,7 @@ test('an account is left out, never given a bigger size: too small, over its dai
   assert.equal(orders(B).length, 0);
 });
 test('trades already open from the chart count towards the daily limit', async () => {
-  const B = broker(), x = await desk(B, [11], { dayBps: 50 }); assert.equal((await CT.submit(x, BUY, TK, [K(11)]))[0].state, 'open');
+  const B = broker(), x = await desk(B, [11], { dayBps: 60 }); assert.equal((await CT.submit(x, BUY, TK, [K(11)]))[0].state, 'open');
   const r = await CT.submit(x, BUY, 'ticketticket0002', [K(11)]); assert.equal(r[0].state, 'skipped'); assert.match(r[0].why, /at risk/); assert.equal(orders(B).length, 1);
 });
 test('wrong levels, a far price and a market the account lacks send nothing', async () => {
@@ -203,4 +203,29 @@ test('full access: macro trades its own demo accounts; neither sees or moves the
   const p = await mac({ action: 'chart-preview', ...BUY }); assert.ok(p.body.ticket); assert.equal((await own({ action: 'chart-send', ticket: p.body.ticket })).code, 400, 'a check belongs to who made it');
   assert.equal((await mac({ action: 'chart-send', ticket: p.body.ticket })).body.results[0].state, 'open'); assert.equal((await mac({ action: 'chart-book' })).body.trades.length, 1); assert.equal((await own({ action: 'chart-book' })).body.trades.length, 0);
   await mac({ action: 'chart-master', account: m.key }); assert.ok((await mac({ action: 'chart-accounts' })).body.master); assert.equal((await own({ action: 'chart-accounts' })).body.master, null);
+});
+
+test('85% guard covers actual losses, remaining stop risk and the proposed size', () => {
+  const room = extra => CT.dayRoom({balance:10000, closed:0, floating:-80, atRisk:2, risk:3, dayBps:100,...extra});
+  assert.equal(room({}),null);
+  assert.match(room({risk:3.01}),/85%/);
+  assert.match(room({floating:-85,atRisk:0,risk:0}),/85%/);
+  assert.match(room({floating:NaN}),/could not/);
+});
+test('external orders and missing stops block a fresh submission after preview', async () => {
+  const B=broker(), x=await desk(B,[11],{dayBps:100});
+  assert.ok((await CT.preview(x,BUY))[0].ok);
+  const order={orderId:523,limitPrice:3980,stopLoss:3920,tradeData:{symbolId:41,volume:100,tradeSide:1}};
+  B.acc[11].orders.push(order);
+  assert.match((await CT.submit(x,BUY,TK,[K(11)]))[0].why,/85%/);
+  delete order.stopLoss;
+  assert.match((await CT.preview(x,BUY))[0].why,/stops/);
+  assert.equal(orders(B).length,0);
+});
+
+test('simultaneous tickets cannot spend the same daily budget', async () => {
+  const B=broker(), x=await desk(B,[11],{dayBps:60});
+  const outcomes=await Promise.all([TK,'ticketticket0002'].map(ticket=>CT.submit(x,BUY,ticket,[K(11)])));
+  assert.deepEqual(outcomes.map(r=>r[0].state).sort(),['open','skipped']);
+  assert.equal(orders(B).length,1);
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {activityTrend,marketLens,entryGrid,auditWindows,lossReview,personalSplit} from '../assets/aureum-twin.mjs';
+import {outcomeShares,summaryCaution,activityTrend,marketLens,entryGrid,auditWindows,lossReview,personalSplit} from '../assets/aureum-twin.mjs';
 const t=1800000000;
 const bars=Array.from({length:60},(_,i)=>({time:t+i*60,open:100,close:100,high:i===10||i===30?102:101,low:99}));
 const path=[{open:0,hi:1.1,lo:-.2,close:1}];
@@ -48,4 +48,17 @@ test('signed activity can disagree with price and never bridges missing volume',
  assert.equal(trend.opposed,true);
  assert.ok(Math.abs(trend.path.at(-1)-trend.net)<1e-8);
  assert.equal(activityTrend(rows.with(58,bars[58]),now),null);
+});
+
+test('summary outcomes allocate exactly 100% without inflating the leading result',()=>{
+ assert.deepEqual(outcomeShares([11,9,20]),['27.5%','22.5%','50%']);
+ for(let n=20;n<=40;n++)for(let i=0;i<=n;i++){
+   const shares=outcomeShares([i,Math.floor((n-i)/2),Math.ceil((n-i)/2)]);
+   assert.equal(shares.reduce((a,b)=>a+Math.round(parseFloat(b)*10),0),1000);
+ }
+});
+test('summary surfaces exhausted risk and shocks ahead of less urgent context',()=>{
+ assert.match(summaryCaution({risk:0,shock:4}),/budget/);
+ assert.match(summaryCaution({shock:4,checking:true}),/range/);
+ assert.match(summaryCaution({tested:15,better:false}),/base rates/);
 });

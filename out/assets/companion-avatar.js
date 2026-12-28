@@ -224,13 +224,14 @@ function mountSaturnDesk(root,pet,panel,mood){
 }
 /* Explicit audition before speech. No microphone, remote synthesis or saved transcripts. */
 function pronounceMarkets(value){
- return value?.replace(/(?<![\w/@.])(?:(?:eur|gbp|xag|xau)\/?usd|nas100|spx500|dxy|nq)(?![\w/]|\.\w)/gi,raw=>({
+ return value?.replace(/(?:(?:eur|gbp|xag|xau)\/?usd|nas100|spx500|dxy|nq)(?![\w/]|\.\w)/gi,(raw,index,text)=>index && /[\w/@.]/.test(text[index-1]) ? raw : ({
   EURUSD:'euro dollar',GBPUSD:'pound dollar',XAUUSD:'gold against the dollar',XAGUSD:'silver against the dollar',
   NAS100:'Nasdaq 100',SPX500:'S and P 500',DXY:'the dollar index',NQ:'N Q'
  })[raw.toUpperCase().replace('/','')]);
 }
 function pronounceStudies(value){
- return value?.replace(/(?<![\w./@])(ema|sma|wma|hma|atr|rsi) ([1-9]\d{0,2}(?:\/[1-9]\d{0,2}){1,7})(?![\w/]|\.\d)/gi,(all,type,periods)=>{
+ return value?.replace(/(ema|sma|wma|hma|atr|rsi) ([1-9]\d{0,2}(?:\/[1-9]\d{0,2}){1,7})(?![\w/]|\.\d)/gi,(all,type,periods,index,text)=>{
+  if(index && /[\w./@]/.test(text[index-1]))return all;
   const list=periods.split('/'),last=list.pop();
   return type+' '+list.join(', ')+' and '+last;
  }).replace(/\b(ema|sma|wma|hma|rsi|atr|vwap)(s?)\b/gi,(_,raw,plural)=>{
@@ -243,7 +244,8 @@ function pronounceStudies(value){
 function spokenFrames(value){
  // Read chart ladders as a list. Uppercase M after a number can mean millions.
  const frame='(?:[MH][1-9]\\d{0,2}|[DW]1|[1-9]\\d{0,2}[mhH]|1[dDwW])';
- return value.replace(new RegExp('(?<![\\w.$@/])'+frame+'(?:/'+frame+')*(?![\\w/])','g'),(group,index,text)=>{
+ return value.replace(new RegExp(frame+'(?:/'+frame+')*(?![\\w/])','g'),(group,index,text)=>{
+  if(index && /[\w.$@/]/.test(text[index-1]))return group;
   const parts=group.split('/');
   if(parts.length===1&&/^[DW]1$/.test(group)&&!/\b(?:chart|timeframe|interval|candle|trend|bias|structure|pullback|moving|cycle|levels?)s?\b/i.test(text))return group;
   const modifier=/^[- ](?:chart|candle|timeframe|interval|bar)\b/i.test(text.slice(index+group.length));

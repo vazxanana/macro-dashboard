@@ -34,7 +34,7 @@ function calibrate(pos, pnl, spot) {
     const d = pos.dir * (c - pos.entry);
     if (Math.abs(d) > pos.entry * 2e-5 && Math.abs(d) >= kd * 0.9 && pnl.gross / d > 0) { k = pnl.gross / d; kd = Math.max(kd, Math.abs(d)); }
   }
-  return { ...pos, netRef: pnl && Number.isFinite(pnl.net) ? pnl.net : pos.netRef ?? null, closeRef: c, k, ...(kd ? { kd } : {}) };
+  return { ...pos, netRef: pnl && Number.isFinite(pnl.net) ? pnl.net : null, closeRef: c, k, ...(kd ? { kd } : {}) };
 }
 
 function positionPnl(p, spot) {
@@ -42,11 +42,15 @@ function positionPnl(p, spot) {
   const c = closeOf(p.dir, spot);
   return p.k != null && c != null && p.closeRef != null ? p.netRef + p.k * p.dir * (c - p.closeRef) : p.netRef;
 }
-// the account's floating result now, rounded to its money digits; null when no position has a reading yet
+// Empty means flat. A partial set of valuations is never an account total.
 function floatingOf(positions, spots, digits = 2) {
-  let sum = 0, any = false;
-  for (const p of positions || []) { const v = positionPnl(p, spots.get(String(p.symbolId))); if (v == null) continue; sum += v; any = true; }
-  return any ? +sum.toFixed(digits) : (positions || []).length ? null : 0;
+  let sum = 0;
+  for (const p of positions || []) {
+    const value = positionPnl(p, spots.get(String(p.symbolId)));
+    if (!Number.isFinite(value)) return null;
+    sum += value;
+  }
+  return +sum.toFixed(digits);
 }
 
 // For the Live page's "All accounts" (22 Dec 2026). `atStop`: the trade's result if its stop were hit now, from the broker's own last
