@@ -1,17 +1,17 @@
 {
  "v": 1,
- "at": "2026-12-28T14:09:31.000Z",
+ "at": "2026-12-28T15:30:29.000Z",
  "target": "2026-12-29",
  "targetEvent": null,
  "targetType": null,
  "paperOnly": true,
  "regime": {
-  "label": "transitional dollar · dollar liquidity rising · normal volatility",
+  "label": "transitional dollar · dollar liquidity rising · calm",
   "smile": "mid",
   "smileDetail": "transitional: no dominant USD force",
   "carryUnwind": false,
-  "vix": 15.68,
-  "vixTermRatio": 0.818,
+  "vix": 14.82,
+  "vixTermRatio": 0.792,
   "liquidity": {
    "level": 5899,
    "chg": 69
@@ -21,21 +21,21 @@
    "chg": 0.09,
    "bias": "bear"
   },
-  "dxyProxy": 106.36,
-  "dxy5d": -0.06,
+  "dxyProxy": 106.39,
+  "dxy5d": -0.04,
   "broadUsd20dPct": 1.91,
   "sofrEffrBps": 8,
   "curve10y3m": 0.58,
   "us2y": 4.85,
-  "eu2y": 3.0220145459,
-  "usEu2ySpread": 1.83
+  "eu2y": null,
+  "usEu2ySpread": null
  },
  "assets": {
   "gold": {
    "label": "Gold",
-   "pUp": 0.493,
-   "score": -0.563,
-   "last": 3594.19,
+   "pUp": 0.489,
+   "score": -0.625,
+   "last": 3593.25,
    "expMovePct": 1.4,
    "naiveMovePct": 1.4,
    "volModel": "naive",
@@ -60,7 +60,7 @@
      "name": "Macro composite (TIPS, DXY, seasonal, CB buying, VIX)",
      "dir": "down",
      "w": 2,
-     "detail": "55% gold-supportive, DXY ≈ 106.4; against gold, because real yields and the dollar are"
+     "detail": "53% gold-supportive, DXY ≈ 106.4; against gold, because real yields and the dollar are"
     },
     {
      "k": "rymom",
@@ -68,6 +68,13 @@
      "dir": "down",
      "w": 2,
      "detail": "+9 bp a week"
+    },
+    {
+     "k": "vix",
+     "name": "Risk sentiment (VIX)",
+     "dir": "down",
+     "w": 1,
+     "detail": "VIX 14.8, complacent"
     },
     {
      "k": "be",
@@ -102,8 +109,8 @@
   "eurusd": {
    "label": "EUR/USD",
    "pUp": 0.48,
-   "score": -0.5,
-   "last": 1.06759,
+   "score": -0.429,
+   "last": 1.06706,
    "expMovePct": 0.35,
    "naiveMovePct": 0.35,
    "volModel": "naive",
@@ -145,6 +152,13 @@
      "detail": "Gold below, EUR/USD below, USD/JPY above, NQ above, ES above"
     },
     {
+     "k": "vix",
+     "name": "Risk sentiment (VIX)",
+     "dir": "up",
+     "w": 0.5,
+     "detail": "VIX 14.8, complacent"
+    },
+    {
      "k": "hy",
      "name": "Credit stress (HY spreads)",
      "dir": "up",
@@ -155,9 +169,9 @@
   },
   "usdjpy": {
    "label": "USD/JPY",
-   "pUp": 0.578,
-   "score": 0.737,
-   "last": 162.651,
+   "pUp": 0.579,
+   "score": 0.789,
+   "last": 162.552,
    "expMovePct": 0.19,
    "naiveMovePct": 0.19,
    "volModel": "naive",
@@ -211,14 +225,21 @@
      "dir": "up",
      "w": 1,
      "detail": "Gold below, EUR/USD below, USD/JPY above, NQ above, ES above"
+    },
+    {
+     "k": "vix",
+     "name": "Risk sentiment (VIX)",
+     "dir": "up",
+     "w": 0.5,
+     "detail": "VIX 14.8, complacent"
     }
    ]
   },
   "nq": {
    "label": "NQ (Nasdaq 100)",
-   "pUp": 0.553,
-   "score": -0.133,
-   "last": 27846.9,
+   "pUp": 0.55,
+   "score": -0.2,
+   "last": 27850,
    "expMovePct": 1.67,
    "naiveMovePct": 1.67,
    "volModel": "naive",
@@ -260,6 +281,13 @@
      "detail": "Gold below, EUR/USD below, USD/JPY above, NQ above, ES above"
     },
     {
+     "k": "vix",
+     "name": "Risk sentiment (VIX)",
+     "dir": "down",
+     "w": 0.5,
+     "detail": "VIX 14.8, complacent"
+    },
+    {
      "k": "dgs2",
      "name": "Fed expectations (2Y yield trend)",
      "dir": "down",
@@ -270,9 +298,9 @@
   },
   "es": {
    "label": "ES (S&P 500)",
-   "pUp": 0.539,
-   "score": 0,
-   "last": 7406.4,
+   "pUp": 0.534,
+   "score": -0.077,
+   "last": 7411.9,
    "expMovePct": 1.11,
    "naiveMovePct": 1.11,
    "volModel": "naive",
@@ -305,6 +333,13 @@
      "dir": "up",
      "w": 1,
      "detail": "Gold below, EUR/USD below, USD/JPY above, NQ above, ES above"
+    },
+    {
+     "k": "vix",
+     "name": "Risk sentiment (VIX)",
+     "dir": "down",
+     "w": 0.5,
+     "detail": "VIX 14.8, complacent"
     },
     {
      "k": "rymom",
@@ -347,7 +382,7 @@
    "name": "Macro composite (TIPS, DXY, seasonal, CB buying, VIX)",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "55% gold-supportive, DXY ≈ 106.4; against gold, because real yields and the dollar are",
+   "detail": "53% gold-supportive, DXY ≈ 106.4; against gold, because real yields and the dollar are",
    "weights": {
     "gold": 2
    }
@@ -356,8 +391,8 @@
    "k": "vix",
    "name": "Risk sentiment (VIX)",
    "cluster": "risk",
-   "vote": 0,
-   "detail": "VIX 15.7, normal",
+   "vote": -1,
+   "detail": "VIX 14.8, complacent",
    "weights": {
     "gold": 1,
     "eurusd": -0.5,
@@ -419,7 +454,7 @@
    "name": "USD 5-day momentum (ICE DXY on OANDA)",
    "cluster": "dollar",
    "vote": 0,
-   "detail": "−0.06 pts in 5 sessions",
+   "detail": "−0.04 pts in 5 sessions",
    "weights": {
     "gold": 1,
     "eurusd": 1,
@@ -507,7 +542,7 @@
    "name": "VIX term structure (VIX / VIX3M)",
    "cluster": "risk",
    "vote": 0,
-   "detail": "0.82: normal contango, no signal",
+   "detail": "0.79: normal contango, no signal",
    "weights": {
     "nq": 1,
     "es": 1
@@ -589,7 +624,7 @@
    "name": "Veteran: dollar (DXY), 4-week change",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "DXY +2.25% in 4 weeks",
+   "detail": "DXY +2.27% in 4 weeks",
    "weights": {},
    "challenger": true,
    "vs": "dxymom",
@@ -786,27 +821,27 @@
  "press": [
   {
    "src": "MarketWatch",
-   "title": "My daughter, 39, earns $115,000, lives rent-free — and has $30,000 for retirement. Is it too late to catch up?",
-   "link": "https://www.marketwatch.com/story/she-has-no-plans-for-marriage-my-daughter-39-earns-115-000-lives-rent-free-but-only-has-30-000-for-retirement-what-should-she-do-923c358a?mod=mw_rss_topstories",
-   "at": "2026-12-28T13:45:00.000Z"
+   "title": "This retirement tax move spiked 25% over the past year — but millions still risk missing the Dec. 31 deadline",
+   "link": "https://www.marketwatch.com/story/2-tax-moves-that-millions-of-retirees-still-need-to-make-before-the-dec-31-deadline-c30ed1da?mod=mw_rss_topstories",
+   "at": "2026-12-28T15:23:00.000Z"
   },
   {
    "src": "MarketWatch",
-   "title": "What student loan borrowers should be watching in 2027",
-   "link": "https://www.marketwatch.com/story/what-student-loan-borrowers-should-be-watching-in-2027-9d47f35c?mod=mw_rss_topstories",
-   "at": "2026-12-28T13:30:00.000Z"
+   "title": "These are the surprising, affordable places with strong job markets that young families are moving to as living costs climb",
+   "link": "https://www.marketwatch.com/story/these-are-the-surprising-affordable-places-with-strong-job-markets-that-young-families-are-moving-to-as-living-costs-climb-7584188d?mod=mw_rss_topstories",
+   "at": "2026-12-28T15:15:00.000Z"
   },
   {
    "src": "MarketWatch",
-   "title": "The most popular Moneyist column of 2026 came from a man in his 70s working at Walmart",
-   "link": "https://www.marketwatch.com/story/the-most-popular-moneyist-column-of-2026-came-from-a-man-in-his-70s-working-at-walmart-f471edcb?mod=mw_rss_topstories",
-   "at": "2026-12-28T13:15:00.000Z"
+   "title": "Two Fed hikes, then a surprise cut? Here’s Goldman Sachs’s new 2027 playbook.",
+   "link": "https://www.marketwatch.com/story/two-fed-hikes-then-a-surprise-cut-heres-goldman-sachss-new-2027-playbook-06ca0f1c?mod=mw_rss_topstories",
+   "at": "2026-12-28T15:01:00.000Z"
   },
   {
    "src": "MarketWatch",
-   "title": "U.S. strikes Cuba. Why tech stocks were already falling.",
-   "link": "https://www.marketwatch.com/story/u-s-strikes-cuba-why-tech-stocks-were-already-falling-04261818?mod=mw_rss_topstories",
-   "at": "2026-12-28T12:16:00.000Z"
+   "title": "‘This keeps me awake at night’: Could rogue AI agents empty my bank account and life savings?",
+   "link": "https://www.marketwatch.com/story/this-keeps-me-awake-at-night-could-rogue-ai-agents-empty-my-bank-account-and-life-savings-814bf053?mod=mw_rss_topstories",
+   "at": "2026-12-28T15:00:00.000Z"
   },
   {
    "src": "BBC",
@@ -840,8 +875,8 @@
   },
   {
    "src": "FT",
-   "title": "America the unexceptional",
-   "link": "https://www.ft.com/content/6015468c-ddd6-43ee-bc3d-a8e295a094fa?syn-25a6b1a6=1",
+   "title": "Year in a word: The house",
+   "link": "https://www.ft.com/content/07415b7e-ac43-42e8-ae36-7d0b9039c149?syn-25a6b1a6=1",
    "at": "2026-12-28T05:00:12.000Z"
   },
   {
@@ -3470,45 +3505,45 @@
  },
  "sources": {
   "fred:DGS10": "ok, last 2026-12-22",
-  "fred:DFII10": "ok, last 2026-12-22",
-  "fred:DGS2": "ok, last 2026-12-22",
   "fred:T10YIE": "ok, last 2026-12-24",
+  "fred:DFII10": "ok, last 2026-12-22",
   "fred:BAMLH0A0HYM2": "ok, last 2026-12-23",
-  "fred:DTWEXBGS": "ok, last 2026-12-18",
+  "fred:DGS2": "ok, last 2026-12-22",
   "fred:T10Y3M": "ok, last 2026-12-24",
-  "fred:VIXCLS": "ok, last 2026-12-23",
-  "fred:VXVCLS": "ok, last 2026-12-23",
-  "fred:RRPONTSYD": "ok, last 2026-12-24",
-  "fred:SOFR": "ok, last 2026-12-24",
+  "fred:DTWEXBGS": "ok, last 2026-12-18",
+  "fred:VIXCLS": "ok, last 2026-12-24",
   "fred:WALCL": "ok, last 2026-12-16",
+  "fred:RRPONTSYD": "ok, last 2026-12-24",
   "fred:WTREGEN": "ok, last 2026-12-16",
+  "fred:SOFR": "ok, last 2026-12-24",
+  "fred:EFFR": "ok, last 2026-12-24",
+  "fred:VXVCLS": "ok, last 2026-12-24",
   "fred:BSCICP03DEM665S": "ok, last 2024-01-01",
   "fred:SWPT": "ok, last 2026-12-16",
-  "fred:EFFR": "ok, last 2026-12-24",
-  "release": "kept from today's earlier run",
-  "ecb:2y": "ok, last 2026-12-24",
+  "release": "10 of 10 release series fetched",
+  "ecb:2y": "failed (The operation was aborted due to timeout)",
+  "bars:usdjpy": "OANDA ok (1400 days)",
   "bars:gold": "OANDA ok (1400 days)",
   "bars:eurusd": "OANDA ok (1400 days)",
+  "bars:gbpusd": "OANDA ok (1400 days)",
+  "bars:usdcad": "OANDA ok (1400 days)",
   "bars:nq": "OANDA ok (1400 days)",
   "bars:es": "OANDA ok (1400 days)",
-  "bars:usdjpy": "OANDA ok (1400 days)",
-  "bars:gbpusd": "OANDA ok (1400 days)",
   "bars:usdchf": "OANDA ok (1400 days)",
-  "bars:usdcad": "OANDA ok (1400 days)",
   "calendar:thisweek": "ok (38 events)",
   "calendar:nextweek": "failed (HTTP 404)",
-  "calendar:cache": "using the last good copy for the week that failed (168 cached events)",
+  "calendar:cache": "using the last good copy for the week that failed (167 cached events)",
   "rss:Fed": "ok (20 items)",
   "rss:BoJ": "ok (49 items)",
   "rss:ECB": "ok (15 items)",
-  "rss:MarketWatch": "ok (10 items)",
   "rss:CNBC economy": "ok (30 items)",
-  "rss:FXStreet": "failed (HTTP 403)",
+  "rss:MarketWatch": "ok (10 items)",
   "rss:BBC business": "ok (50 items)",
+  "rss:FXStreet": "failed (HTTP 403)",
   "rss:Guardian economics": "failed (HTTP 403)",
-  "rss:FT global economy": "ok (25 items)",
   "rss:FT markets": "ok (25 items)",
-  "rss:GDELT": "failed (The operation was aborted due to timeout)",
+  "rss:FT global economy": "ok (25 items)",
+  "rss:GDELT": "failed (fetch failed)",
   "news:Finnhub": "skipped: no FINNHUB_KEY secret",
   "news:Marketaux": "skipped: no MARKETAUX_KEY secret",
   "cot": "ok (97 weeks)",
@@ -3660,5 +3695,5 @@
   "label": "AUCTION (no macro edge)",
   "rule": "direction only, long-or-flat: > +0.5 BUY High, +0.25..+0.5 BUY Medium, else AUCTION; a negative score is not a sell (skill test 2007-26: no short edge). Paper reading; nothing trades on it."
  },
- "brief": "Macro strategist, Mon 28 Dec 14:09 UTC, for Tue 29 Dec (UTC day, open to close). Regime: transitional dollar · dollar liquidity rising · normal volatility. Gold: 49% up (base rate 53%; macro tilt down 4 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.4% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±0.35% (20-day average). USD/JPY: 58% up (base rate 56%; macro tilt up 1 pt). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.67% (20-day average). ES (S&P 500): 54% up (base rate 54%; base rate, no macro tilt). Drivers lean up: credit stress, own price trend; against: real yields. Expected move ±1.11% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.33 → AUCTION (no macro edge) (real yield 4w z +0.19, DXY 4w z -0.52, 2Y 13w z -0.05, curve 13w z -0.92; 6-week path -0.75 → -0.99 → -0.31 → -0.47 → -0.49 → -0.33; week to 2027-01-01, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: USD FOMC Meeting Minutes Wed 30 Dec 19:00 UTC: if hawkish, gold down, USD up, NQ down; gold usually moves ±1.4%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.45): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.036% on average against 0.896% on other days, but no model turned that into a better forecast."
+ "brief": "Macro strategist, Mon 28 Dec 15:30 UTC, for Tue 29 Dec (UTC day, open to close). Regime: transitional dollar · dollar liquidity rising · calm. Gold: 49% up (base rate 53%; macro tilt down 4 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.4% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: risk sentiment. Expected move ±0.35% (20-day average). USD/JPY: 58% up (base rate 56%; macro tilt up 1 pt). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.67% (20-day average). ES (S&P 500): 53% up (base rate 54%; base rate, no macro tilt). Drivers lean down: real yields, risk sentiment; against: credit stress. Expected move ±1.11% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.33 → AUCTION (no macro edge) (real yield 4w z +0.19, DXY 4w z -0.52, 2Y 13w z -0.05, curve 13w z -0.92; 6-week path -0.75 → -0.99 → -0.31 → -0.47 → -0.49 → -0.33; week to 2027-01-01, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: USD FOMC Meeting Minutes Wed 30 Dec 19:00 UTC: if hawkish, gold down, USD up, NQ down; gold usually moves ±1.4%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.45): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.036% on average against 0.896% on other days, but no model turned that into a better forecast."
 }
