@@ -76,9 +76,13 @@
     const list = snapshot?.accounts || [];
     const a = list.find(x => x.key === viewKey) || list.find(x => x.key === boss()) || list[0];
     const readout = dock.querySelector('button');
-    if (!a) readout.last = null;
-    if (!a) readout.textContent = 'P&L · '+(feed ? 'Connecting…' : 'Offline');
-    if (!a) { monitor.optionsHTML = ''; monitor.textContent = message || 'Reading account figures…'; return; }
+    if (!a) {
+      readout.last = null;
+      dock.dataset.tone = 'quiet';
+      readout.textContent = 'P&L · '+(feed ? 'Connecting…' : 'Offline');
+      readout.title = 'Show Trade';
+      monitor.optionsHTML = ''; monitor.textContent = message || 'Reading account figures…'; return;
+    }
     viewKey = a.key;
     if (!el.hidden) {
       const selector = monitor.querySelector('select');
@@ -98,7 +102,12 @@
       ? (a.balance-daily)*config.dayBps/10000 : null;
     const used = limit ? Math.max(0,-daily-a.floating)/limit*100 : null;
     const blocked = used !== null && used >= 85 - 1e-9;
-    const content = '<span>'+esc(identity)+(blocked?' · Blocked':'')+'</span><strong>'+(a.error ? '—' : positions.length)+' open '+money(a.floating)+'</strong><strong>Today '+money(daily)+'</strong>';
+    const tone = blocked ? 'blocked' : a.error || !Number.isFinite(a.floating) ? 'quiet' : a.floating > 0 ? 'gain' : a.floating < 0 ? 'loss' : 'flat';
+    if (dock.dataset.tone !== tone) dock.dataset.tone = tone;
+    const content = '<span class="ct-id"><b>'+esc(identity)+'</b></span>'+
+      (blocked ? '<span class="ct-lock">Orders blocked</span>' : '')+
+      '<span class="ct-open"><span>'+(a.error ? '—' : positions.length)+' open</span> '+money(a.floating)+'</span>'+
+      '<span class="ct-day"><span>Today</span> '+money(daily)+'</span>';
     if (readout.last !== content) { readout.innerHTML = content; readout.last = content; }
     readout.title = identity+' · Open P&L and trades closed today (UTC). Show Trade';
     if (el.hidden) return;
@@ -331,7 +340,7 @@
     mount(h) { if (el) return; H = h; el = document.createElement('section'); el.id = 'cp-trade'; el.className = 'cp-trade'; el.hidden = true; el.setAttribute('aria-label', 'Trade from the chart'); document.body.append(el);
       dock = document.createElement('aside'); dock.id='ct-dock'; dock.hidden=true;
       dock.setAttribute('aria-label','Account profit and loss');
-      dock.innerHTML='<button type="button"></button><button type="button" aria-label="Hide profit and loss">×</button>';
+      dock.innerHTML='<button type="button"></button><button type="button" aria-label="Hide profit and loss"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="m4 4 8 8m0-8-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>';
       document.getElementById('cp-grid').append(dock);
       dock.querySelector('button').onclick = () => { small = false; show(); el.querySelector('.ct-b').scrollTop = 0; };
       dock.lastElementChild.onclick = () => { pinned = false; dock.hidden = true; suspend(); };
