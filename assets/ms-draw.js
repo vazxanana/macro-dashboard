@@ -432,9 +432,13 @@
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; }
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h); if (!cx.visible()) return;
     const mk = mkOf(cx), L = load(mk), { W, H } = size(cx); x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
+    window.CPSmart?.prepare(cx,HIDE?[]:L,alertToast);
     const axis=[]; const edit=FIB_EDIT||POS_EDIT; const list = HIDE ? [] : L.map((d, i) => [edit?.original===d&&edit.mk===mk&&edit.i===i?edit.draft:d, i]); if (DRAFT && DRAFT.mk === mk) list.push([DRAFT.d, -1]);
     for (const [d, i] of list) { const g = geo(cx, d); if (!g) continue; const sel = (SEL && SEL.mk === mk && SEL.i === i) || (MULTI && MULTI.mk === mk && MULTI.s.has(d)), hov = HOV && HOV.mk === mk && HOV.i === i, col = colOf(d), fcol = HEX.test(d.fc || '') ? d.fc : col;
-      x.strokeStyle = col; x.lineWidth = (d.w || 1) + (hov && !sel ? 0.5 : 0); x.setLineDash(d.ls === 'dash' ? [6, 4] : []);
+      const smart=window.CPSmart?.get(cx,d);
+      if(smart?.hidden&&!sel)continue;
+      if(smart?.dead){x.save();x.globalAlpha=.4;}
+      x.strokeStyle = col; x.lineWidth = (d.w || 1) + (hov && !sel ? 0.5 : 0); x.setLineDash(smart?.broken || d.ls === 'dash' ? [6, 4] : []);
       if(special(g.type))paintCatalog(x,cx,d,g,col,fcol,W,H);
       else if(g.type==='fbt'){
         x.save();
@@ -636,6 +640,7 @@
         x.fillStyle = css('--panel') || '#fff'; x.fillRect(ax, ay - 9 * z, aw, 18 * z); x.strokeStyle = col; x.lineWidth = 1; x.strokeRect(ax + 0.5, ay - 9 * z + .5, aw - 1, 18 * z - 1); x.fillStyle = col; x.textBaseline = 'middle'; x.fillText(s, ax + 5, ay); x.textBaseline = 'alphabetic'; }
       if ((d.lbl || i === -1) && (d.type === 't' || d.type === 'r' || (i === -1 && (d.type === 'a' || d.type === 'f' || d.type === 'c' || d.type === 'p')))) { const v = view(cx), dd = toChart(d, cx.TZ), nb = BT().barsBetween(v.bars, v.n, v.sec, dd.t1, dd.t2), ang = d.type === 't' && i !== -1 ? Math.atan2(-(g.y2 - g.y1), g.x2 - g.x1) * 180 / Math.PI : null, s = BT().drawInfo(d, nb, ang, cx.dec());
         x.font = '600 12px Inter, system-ui, sans-serif'; const tw = x.measureText(s).width + 10, lx = Math.max(g.x1, g.x2) + 6, ly = Math.min(g.y1, g.y2) - 6; x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(lx, ly - 14, tw, 18); x.fillStyle = '#fff'; x.fillText(s, lx + 5, ly); }
+      if(smart){if(smart.dead)x.restore();window.CPSmart.paint(x,g,smart,W,d,cx);}
       if (sel || hov) for (const [, px, py] of g.pts) { x.beginPath(); x.arc(px, py, (sel ? 5 : 4) * upZ(), 0, Math.PI * 2); x.fillStyle = sel ? col : css('--panel') || '#fff'; x.fill(); x.strokeStyle = col; x.lineWidth = 1.5; x.stroke(); }
       if (d.lock && sel) { x.font = '12px system-ui'; x.fillStyle = col; x.fillText('🔒', g.x1 + 6, g.y1 - 6); } }
     if (TOOL && cx.ring) { x.beginPath(); x.arc(cx.ring.x, cx.ring.y, 4, 0, Math.PI * 2); x.strokeStyle = css('--accent') || '#2962ff'; x.lineWidth = 1.5; x.stroke(); }
@@ -652,7 +657,7 @@
   const upZ = () => (document.documentElement.dataset.pup === '1' ? 1.6 : 1);
   function hitAt(cx, xp, yp) { const mk = mkOf(cx), L = load(mk), touch = matchMedia('(pointer: coarse)').matches, hT = touch ? 22 * upZ() : 9, tol = touch ? 12 * upZ() : 8;
     if (HIDE) return null; const order = L.map((d, i) => i).reverse(); if (SEL && SEL.mk === mk) order.unshift(SEL.i);
-    for (const i of order) { const d = L[i]; if (!d) continue; const part = BT().drawHit(geo(cx, d), xp, yp, tol, hT); if (part) return { mk, i, part }; } return null; }
+    for (const i of order) { const d = L[i]; if (!d||window.CPSmart?.get(cx,d)?.hidden) continue; const part = BT().drawHit(geo(cx, d), xp, yp, tol, hT); if (part) return { mk, i, part }; } return null; }
 
   // ---- gestures ----
   function place(cx, a) { const mk = mkOf(cx);
@@ -1074,6 +1079,7 @@
       : BOPEN === 'fill' ? `<div class="pal" role="group" aria-label="Fill colour"><button type="button" class="dc auto" data-fcol="" title="Same as the line" aria-label="Fill: same as the line"><i></i></button>${preset('data-fcol')}<label class="dc dcc" title="Choose any colour"><input type="color" data-fc aria-label="Choose any fill colour" value="${HEX.test(d.fc || '') ? d.fc : '#2962ff'}"></label></div>` : '';
     const ic = (b) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`;
     el.innerHTML = `<span class="grip" data-grip role="button" tabindex="0" title="Drag to move this bar (double-click: back to its place)" aria-label="Move the style bar: drag, or use the arrow keys">⋮⋮</span>`
+      + (window.CPSmart?.supported(d)&&!d.lock?`<button type="button" data-smart title="Smart drawing"${on(!!d.smart)}>✦ Smart</button>`:'')
       + `<span class="cgrp">${sw('line', 'Line', lineC)}${fillable ? sw('fill', 'Fill', HEX.test(d.fc || '') ? d.fc : 'transparent', !HEX.test(d.fc || '')) : ''}${pal}</span>`
       + `<span class="sep"></span><span class="seg" role="group" aria-label="${d.type === 'x' ? 'Text size' : 'Line width'}">` + (free?[1,2,3,4,5]:[1,2,3]).map((w) => d.type === 'x' ? `<button type="button" data-w="${w}" title="Text size"${on((d.w || 1) === w)}>${['S', 'M', 'L'][w - 1]}</button>` : `<button type="button" data-w="${w}" title="Width ${d.type==='highlighter'?w*4:w} px"${on(swidth === w)}>${w}</button>`).join('') + `</span>`
       + `<button type="button" class="ib" data-ls title="Dashed" aria-label="Dashed"${on((free?d.shapeStyle?.line||d.ls:d.ls) === 'dash')}>${ic('<path d="M3 12h4M10 12h4M17 12h4"/>')}</button>`
@@ -1116,7 +1122,16 @@
     if (t.matches('input[data-fc]')) { if (!HEX.test(t.value)) return; d.fc = t.value.toLowerCase(); d.editedAt = Math.floor(Date.now() / 1000); paintAll(); if (e.type === 'change') { remember(d); save(mk); BOPEN = null; bar(); } return; }
     if (t.matches('input[data-px]') && e.type === 'change') { const k = t.dataset.px, v = parsePrice(t.value, window.msNum(priceStr(d, k))); if (!PRICEF(d).some((f) => f[0] === k)) return; if (v == null) { note('Type a price above zero, for example ' + priceStr(d, k) + '.'); t.value = priceStr(d, k); return; }
       if (v !== d[k]) { d[k] = v; delete d.fired; d.editedAt = Math.floor(Date.now() / 1000); save(mk); } bar(); paintAll(); } }
+  function smartOpen(cx,mk,d){
+    if(!cx||!d||d.lock||!window.CPSmart?.supported(d))return;
+    window.CPSmart.open(cx,d,load(mk),BT().positionMetrics(d,positionContract(cx)),value=>{
+      if(!load(mk).includes(d)||d.lock||mkOf(cx)!==mk)return;
+      if(value)d.smart=value;else delete d.smart;
+      save(mk);paintAll();bar();
+    });
+  }
   function selAct(e) { const b = e.target.closest('button'); if (!b || !SEL) return; const mk = SEL.mk, L = load(mk), d = L[SEL.i]; if (!d) return;
+    if(b.hasAttribute('data-smart'))return smartOpen(SELC?.visible()&&mkOf(SELC)===mk?SELC:CX.find(c=>c.visible()&&mkOf(c)===mk),mk,d);
     if (b.dataset.slot) { BOPEN = BOPEN === b.dataset.slot ? null : b.dataset.slot; bar(); return; }
     if (b.hasAttribute('data-tpl')) { openTpl(b); return; }
     if (b.hasAttribute('data-fcol')) { const c = b.dataset.fcol; if (!c) delete d.fc; else { const v = COLS[c] && (COLS[c].startsWith('--') ? css(COLS[c]) : COLS[c]); if (HEX.test(v || '')) d.fc = v.toLowerCase(); } BOPEN = null; }
@@ -1850,6 +1865,7 @@
       if (LPICK) { const on = !!(MULTI && MULTI.mk === mk && MULTI.s.has(d)); return `<li class="pk${on ? ' on' : ''}${d.hid ? ' off' : ''}"><label><input type="checkbox" data-pk="${i}"${on ? ' checked' : ''}><span class="dl-go"><b>${nm}</b><span>${sub}</span></span></label></li>`; }
       return `<li class="${SEL && SEL.mk === mk && SEL.i === i ? 'on' : ''}${d.hid ? ' off' : ''}"><button type="button" class="dl-go" data-i="${i}"><b>${esc(NAMES[d.type] || d.type)}</b><span>${sub}</span></button>`
         + lb('data-hd', i, d.hid ? 'off' : 'eye', (d.hid ? 'Show ' : 'Hide ') + nm, ` aria-pressed="${!!d.hid}"`)
+        + (window.CPSmart&&d.smart&&!d.lock?`<button type="button" class="dl-ic" data-smart-list="${i}" title="Smart settings">✦</button>`:'')
         + lb('data-up', i, 'up', 'Bring forward: ' + nm, i === L.length - 1 ? ' disabled' : '')
         + lb('data-lk', i, d.lock ? 'lock' : 'open', (d.lock ? 'Unlock ' : 'Lock ') + nm, ` aria-pressed="${!!d.lock}"`)
         + `<button type="button" class="dl-ic" data-rm="${i}" title="Delete ${nm}" aria-label="Delete ${nm}"${d.lock ? ' disabled' : ''}>${lic('rm')}</button></li>`; }).join(''); }
@@ -1868,6 +1884,7 @@
     if (!LIST) { LIST = document.createElement('div'); LIST.id = 'ms-dlist'; LIST.className = 'ms-dlist'; LIST.setAttribute('role', 'dialog'); LIST.setAttribute('aria-label', 'On this chart: indicators and drawings');
       LIST.addEventListener('pointerdown', (e) => e.stopPropagation());
       LIST.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const mk = mkOf(LISTCX), L = load(mk);
+        if(b.hasAttribute('data-smart-list'))return smartOpen(LISTCX,mk,L[+b.dataset.smartList]);
         if (b.hasAttribute('data-x')) { LIST.hidden = true; LPICK = false; bar(); return; }
         if (b.hasAttribute('data-psel')) { LPICK = !LPICK; SEL = null; if (!LPICK) MULTI = null; bar(); paintAll(); listDraw(); return; }
         if (b.hasAttribute('data-pall')) { const all = L.filter((d) => !d.hid); MULTI = MULTI && MULTI.s.size >= all.length ? null : { mk, cx: LISTCX, s: new Set(all) }; SEL = null; bar(); paintAll(); listDraw(); return; }

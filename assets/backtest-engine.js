@@ -1002,6 +1002,12 @@
         o.avpSettings=anchoredStyle(d.avpSettings);
       }
       if(CATALOG_TYPES.includes(d.type)){const style=catalogStyle(d.shapeStyle);if(Object.keys(style).length)o.shapeStyle=style;}
+      if(d.smart&&typeof d.smart==='object'&&['h','hr','r','lp','sp'].includes(d.type)){
+        const v=d.smart,tf=typeof v.tf==='string'?v.tf.slice(0,24):'';
+        o.smart={since:fin(v.since)?v.since:0,tf,alert:['sweep','retest','volume','london','ny','twin'].includes(v.alert)?v.alert:''};
+        if(v.local)o.smart.local=tf;
+        for(const k of ['near','fade','group'])if(v[k]===true)o.smart[k]=true;
+      }
       if (d.ext === true && ['t', 'f', 'fe', 'fibchannel', 'c'].includes(d.type)) o.ext = true; if (d.lock === true) o.lock = true; if (d.hid === true) o.hid = true; if (d.type === 'img') o.src = d.src; if (d.lbl === true && (d.type === 't' || d.type === 'r')) o.lbl = true;
       if(d.type!=='lp'&&d.type!=='sp'&&Array.isArray(d.hideOnIntervals)){
         const hidden=drawingIntervals(d.hideOnIntervals);if(hidden.length)o.hideOnIntervals=hidden;
