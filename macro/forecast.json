@@ -1,14 +1,14 @@
 {
  "v": 1,
- "at": "2026-12-28T06:30:20.000Z",
+ "at": "2026-12-28T07:33:22.000Z",
  "target": "2026-12-29",
  "targetEvent": null,
  "targetType": null,
  "paperOnly": true,
  "regime": {
-  "label": "Dollar Smile trough (global growth) · dollar liquidity rising · normal volatility",
-  "smile": "trough",
-  "smileDetail": "synchronized global growth: USD offered",
+  "label": "transitional dollar · dollar liquidity rising · normal volatility",
+  "smile": "mid",
+  "smileDetail": "transitional: no dominant USD force",
   "carryUnwind": false,
   "vix": 15.68,
   "vixTermRatio": 0.818,
@@ -21,8 +21,8 @@
    "chg": 0.09,
    "bias": "bear"
   },
-  "dxyProxy": 106.24,
-  "dxy5d": -0.18,
+  "dxyProxy": 106.29,
+  "dxy5d": -0.14,
   "broadUsd20dPct": 1.91,
   "sofrEffrBps": 5,
   "curve10y3m": 0.58,
@@ -33,9 +33,9 @@
  "assets": {
   "gold": {
    "label": "Gold",
-   "pUp": 0.497,
-   "score": -0.5,
-   "last": 3605.19,
+   "pUp": 0.493,
+   "score": -0.563,
+   "last": 3598.5,
    "expMovePct": 1.4,
    "naiveMovePct": 1.4,
    "volModel": "naive",
@@ -60,7 +60,7 @@
      "name": "Macro composite (TIPS, DXY, seasonal, CB buying, VIX)",
      "dir": "down",
      "w": 2,
-     "detail": "55% gold-supportive, DXY ≈ 106.2; against gold, because real yields and the dollar are"
+     "detail": "55% gold-supportive, DXY ≈ 106.3; against gold, because real yields and the dollar are"
     },
     {
      "k": "rymom",
@@ -91,13 +91,6 @@
      "detail": "3.55%, −34 bp a week"
     },
     {
-     "k": "smile",
-     "name": "Dollar Smile regime (USD cycle)",
-     "dir": "up",
-     "w": 1,
-     "detail": "trough: synchronized global growth: USD offered"
-    },
-    {
      "k": "trend",
      "name": "Own price trend (close vs 20-day mean)",
      "dir": "down",
@@ -109,8 +102,8 @@
   "eurusd": {
    "label": "EUR/USD",
    "pUp": 0.48,
-   "score": -0.357,
-   "last": 1.06923,
+   "score": -0.5,
+   "last": 1.06869,
    "expMovePct": 0.35,
    "naiveMovePct": 0.35,
    "volModel": "naive",
@@ -145,13 +138,6 @@
      "detail": "4.85%, +18 bp a week"
     },
     {
-     "k": "smile",
-     "name": "Dollar Smile regime (USD cycle)",
-     "dir": "up",
-     "w": 1,
-     "detail": "trough: synchronized global growth: USD offered"
-    },
-    {
      "k": "trend",
      "name": "Own price trend (close vs 20-day mean)",
      "dir": "down",
@@ -171,7 +157,7 @@
    "label": "USD/JPY",
    "pUp": 0.578,
    "score": 0.737,
-   "last": 162.448,
+   "last": 162.558,
    "expMovePct": 0.19,
    "naiveMovePct": 0.19,
    "volModel": "naive",
@@ -230,9 +216,9 @@
   },
   "nq": {
    "label": "NQ (Nasdaq 100)",
-   "pUp": 0.556,
-   "score": -0.067,
-   "last": 27823.9,
+   "pUp": 0.553,
+   "score": -0.133,
+   "last": 27705,
    "expMovePct": 1.67,
    "naiveMovePct": 1.67,
    "volModel": "naive",
@@ -279,21 +265,14 @@
      "dir": "down",
      "w": 0.5,
      "detail": "4.85%, +18 bp a week"
-    },
-    {
-     "k": "smile",
-     "name": "Dollar Smile regime (USD cycle)",
-     "dir": "up",
-     "w": 0.5,
-     "detail": "trough: synchronized global growth: USD offered"
     }
    ]
   },
   "es": {
    "label": "ES (S&P 500)",
-   "pUp": 0.545,
-   "score": 0.077,
-   "last": 7414.2,
+   "pUp": 0.539,
+   "score": 0,
+   "last": 7399,
    "expMovePct": 1.11,
    "naiveMovePct": 1.11,
    "volModel": "naive",
@@ -340,13 +319,6 @@
      "dir": "down",
      "w": 0.5,
      "detail": "4.85%, +18 bp a week"
-    },
-    {
-     "k": "smile",
-     "name": "Dollar Smile regime (USD cycle)",
-     "dir": "up",
-     "w": 0.5,
-     "detail": "trough: synchronized global growth: USD offered"
     }
    ]
   }
@@ -375,7 +347,7 @@
    "name": "Macro composite (TIPS, DXY, seasonal, CB buying, VIX)",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "55% gold-supportive, DXY ≈ 106.2; against gold, because real yields and the dollar are",
+   "detail": "55% gold-supportive, DXY ≈ 106.3; against gold, because real yields and the dollar are",
    "weights": {
     "gold": 2
    }
@@ -447,7 +419,7 @@
    "name": "USD 5-day momentum (ICE DXY on OANDA)",
    "cluster": "dollar",
    "vote": 0,
-   "detail": "−0.18 pts in 5 sessions",
+   "detail": "−0.14 pts in 5 sessions",
    "weights": {
     "gold": 1,
     "eurusd": 1,
@@ -495,7 +467,7 @@
    "name": "Dollar Smile regime (USD cycle)",
    "cluster": "dollar",
    "vote": 0,
-   "detail": "trough: synchronized global growth: USD offered",
+   "detail": "mid: transitional: no dominant USD force",
    "weights": {
     "gold": 1,
     "eurusd": 1,
@@ -504,11 +476,11 @@
     "es": 0.5
    },
    "perAsset": {
-    "gold": 1,
-    "eurusd": 1,
+    "gold": 0,
+    "eurusd": 0,
     "usdjpy": 0,
-    "nq": 1,
-    "es": 1
+    "nq": 0,
+    "es": 0
    }
   },
   {
@@ -527,7 +499,7 @@
    "name": "Yen carry-unwind risk (BoJ / VIX)",
    "cluster": "risk",
    "vote": null,
-   "detail": "USD/JPY +0.4% in 5 days: calm",
+   "detail": "USD/JPY +0.5% in 5 days: calm",
    "weights": {}
   },
   {
@@ -617,7 +589,7 @@
    "name": "Veteran: dollar (DXY), 4-week change",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "DXY +2.13% in 4 weeks",
+   "detail": "DXY +2.17% in 4 weeks",
    "weights": {},
    "challenger": true,
    "vs": "dxymom",
@@ -776,18 +748,18 @@
    "policy": false
   },
   {
-   "src": "BoJ",
-   "title": "Minutes of the Twenty-fifth Round of the \"Bond Market Group\" Meetings (December 7-8, 2026)",
-   "link": "http://www.boj.or.jp/en/paym/bond/mbond_list/mbond261224.pdf",
-   "at": "2026-12-24T07:00:00.000Z",
-   "policy": true
-  },
-  {
    "src": "ECB",
    "title": "Isabel Schnabel: Interview with Frankfurter Allgemeine Zeitung",
    "link": "https://www.ecb.europa.eu//press/inter/date/2026/html/ecb.in261224~e2c981aef6.en.html",
    "at": "2026-12-24T07:00:00.000Z",
    "policy": false
+  },
+  {
+   "src": "BoJ",
+   "title": "Minutes of the Twenty-fifth Round of the \"Bond Market Group\" Meetings (December 7-8, 2026)",
+   "link": "http://www.boj.or.jp/en/paym/bond/mbond_list/mbond261224.pdf",
+   "at": "2026-12-24T07:00:00.000Z",
+   "policy": true
   },
   {
    "src": "BoJ",
@@ -816,85 +788,168 @@
    "src": "BBC",
    "title": "Trump says he will not sign bill that puts tight limits on AI chip exports",
    "link": "https://www.bbc.co.uk/news/articles/cr4ggw79p2qvo?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-28T04:52:41.000Z"
+   "at": "2026-12-28T07:07:03.000Z"
   },
   {
-   "src": "CNBC",
-   "title": "From a Kospi boom to K-pop AI: How the technology reshaped South Korea in 2026",
-   "link": "https://www.cnbc.com/2026/12/24/south-korea-ai-boom-2026.html",
-   "at": "2026-12-28T03:51:54.000Z"
+   "src": "nottinghampost.com",
+   "title": "Millions set for benefit and state pension increases in 2027",
+   "link": "https://www.nottinghampost.com/news/uk-world-news/millions-set-benefit-state-pension-11292279",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "BBC",
-   "title": "Singapore becomes first country to charge Megaspeed in Nvidia chip scandal",
-   "link": "https://www.bbc.co.uk/news/articles/c6wyy9080x2mo?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-28T03:37:58.000Z"
+   "src": "greekherald.com",
+   "title": "Gold record rally reshapes Indian buying trends in 2026 ; experts see Rs 2 lakh / 10gm as possible but not base case in 2027",
+   "link": "http://www.greekherald.com/news/279529018/gold-record-rally-reshapes-indian-buying-trends-in-2026-experts-see-rs-2-lakh10gm-as-possible-but-not-base-case-in-2027",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "FT",
-   "title": "Gold’s volatile year wreaks havoc on India’s $100bn bullion loan market",
-   "link": "https://www.ft.com/content/2a4a58d4-2a8e-44d8-a56b-89603085c293?syn-25a6b1a6=1",
-   "at": "2026-12-28T02:39:01.000Z"
+   "src": "ghanamma.com",
+   "title": "Wailers FC win second Bowmarie Community Gala title after penalty shootout – Ghanamma . com",
+   "link": "https://www.ghanamma.com/2026/12/28/wailers-fc-win-second-bowmarie-community-gala-title-after-penalty-shootout-3/",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "CNBC",
-   "title": "Japan’s megabanks are betting billions on India’s credit boom",
-   "link": "https://www.cnbc.com/2026/12/23/japan-bank-india-economy-invest.html",
-   "at": "2026-12-28T02:01:54.000Z"
+   "src": "ghanamma.com",
+   "title": "Japan agrees to begin talks with Ghana on possible visa - waiver arrangement – Ghanamma . com",
+   "link": "https://www.ghanamma.com/2026/12/28/japan-agrees-to-begin-talks-with-ghana-on-possible-visa-waiver-arrangement-147/",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "MarketWatch",
-   "title": "‘I’m no Warren Buffett’: I just sold a property for $2.5 million. How do I replace the $150,000-a-year rental income?",
-   "link": "https://www.marketwatch.com/story/im-no-warren-buffett-i-just-sold-a-property-for-2-5-million-how-do-i-replace-the-150-000-a-year-rental-income-490148c3?mod=mw_rss_topstories",
-   "at": "2026-12-28T01:02:00.000Z"
+   "src": "timesofmalta.com",
+   "title": "The mummy from Malta",
+   "link": "https://timesofmalta.com/article/mummy-malta.1139057",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "MarketWatch",
-   "title": "‘This keeps me awake at night’: Could rogue AI agents empty my bank account and life savings?",
-   "link": "https://www.marketwatch.com/story/this-keeps-me-awake-at-night-could-rogue-ai-agents-empty-my-bank-account-and-life-savings-814bf053?mod=mw_rss_topstories",
-   "at": "2026-12-28T00:30:00.000Z"
+   "src": "indianweekender.co.nz",
+   "title": "New Zealand house prices : Will 2027 bring a recovery ?",
+   "link": "https://www.indianweekender.co.nz/news/new-zealand-house-prices-will-2027-bring-a-recovery",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "MarketWatch",
-   "title": "‘I’m tired of being gouged’: Buying an SUV could break my ‘rate lock’ and double my $1,700 car insurance. What can I do?",
-   "link": "https://www.marketwatch.com/story/im-tired-of-being-gouged-buying-an-suv-could-break-my-rate-lock-and-double-my-1-700-car-insurance-what-can-i-do-1638e5f8?mod=mw_rss_topstories",
-   "at": "2026-12-28T00:15:00.000Z"
+   "src": "moneycontrol.com",
+   "title": "Meet IIT Kharagpur Archisman Nandy : He scored 100 percentile in JEE Main 2025 , now wins first prize at International Youth Math Challenge 2026",
+   "link": "https://www.moneycontrol.com/education/meet-iit-kharagpur-s-archisman-nandy-he-scored-100-percentile-in-jee-main-2025-now-wins-first-prize-at-international-youth-math-challenge-2026-article-14112303.html",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "FT",
-   "title": "Trump says China export controls bill will become law without his signature",
-   "link": "https://www.ft.com/content/120bf049-ffde-40fb-bb4c-41c19b6a989d?syn-25a6b1a6=1",
-   "at": "2026-12-27T23:35:47.000Z"
+   "src": "freepressjournal.in",
+   "title": "IPO Fundraising Hits Record ₹1 . 97 Lakh Crore In 2026 , ₹3 . 56 Lakh Crore Pipeline Sets Stage For Bigger 2027",
+   "link": "https://www.freepressjournal.in/business/ipo-fundraising-hits-record-197-lakh-crore-in-2026-356-lakh-crore-pipeline-sets-stage-for-bigger-2027",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "MarketWatch",
-   "title": "Ready to retire? Answer these 5 questions to make sure your life after work is a happy one.",
-   "link": "https://www.marketwatch.com/story/ready-to-retire-answer-these-5-questions-to-make-sure-your-life-after-work-is-a-happy-one-ad372f87?mod=mw_rss_topstories",
-   "at": "2026-12-27T22:56:00.000Z"
+   "src": "westcentralsbest.com",
+   "title": "Shreveport - Bossier businesses shift from Christmas to Carnival for 2027 Mardi Gras season",
+   "link": "https://www.westcentralsbest.com/news/state/shreveport-bossier-businesses-shift-from-christmas-to-carnival-for-2027-mardi-gras-season/article_b1ef4afd-d2c8-5f78-83d1-ed73b6461770.html",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "BBC",
-   "title": "Rail passengers in parts of UK urged not to travel due to disruption and 'extremely busy' services",
-   "link": "https://www.bbc.co.uk/news/articles/c3qjjvvqk0zqo?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-27T19:16:26.000Z"
+   "src": "moneycontrol.com",
+   "title": "A bruising first half , a stunning comeback : Indian Rupee 2026 story",
+   "link": "https://www.moneycontrol.com/news/business/banks/a-bruising-first-half-a-stunning-comeback-indian-rupee-s-2026-story-14112248.html",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "FT",
-   "title": "AI debt insurance cost surges to record level",
-   "link": "https://www.ft.com/content/919bc3ef-13a5-41d0-8871-afe4666240de?syn-25a6b1a6=1",
-   "at": "2026-12-27T17:00:00.000Z"
+   "src": "ghanamma.com",
+   "title": "Medeama stretch lead as Hearts let win slip – Ghanamma . com",
+   "link": "https://www.ghanamma.com/2026/12/28/medeama-stretch-lead-as-hearts-let-win-slip-33/",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "BBC",
-   "title": "Historic Paris BHV department store closes after 170 years",
-   "link": "https://www.bbc.co.uk/news/articles/c60rrq5gnxpro?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-27T16:09:39.000Z"
+   "src": "theguardian.com",
+   "title": "Helen Goh recipe for chocolate ice - box tiramisu cake | Food",
+   "link": "https://www.theguardian.com/food/2026/dec/28/chocolate-ice-box-tiramisu-cake-helen-goh-recipe",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "FT",
-   "title": "Wall Street’s value stocks beat growth by widest margin in decades",
-   "link": "https://www.ft.com/content/688da54d-66e7-4abe-8309-915ecbc58cbc?syn-25a6b1a6=1",
-   "at": "2026-12-27T05:00:20.000Z"
+   "src": "cnbc.com",
+   "title": "Where billionaires and family offices plan to invest in 2027",
+   "link": "https://www.cnbc.com/2026/12/28/billionaire-investing-2027.html",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "theglobeandmail.com",
+   "title": "From muscle cars to Waymo taxis , automotive cheer and jeer in our 12 drives of Christmas",
+   "link": "https://www.theglobeandmail.com/drive/culture/article-from-muscle-cars-to-waymo-taxis-automotive-cheer-and-jeer-in-our-12/",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "thepeninsulaqatar.com",
+   "title": "Five Qatari banks among Forbes Middle East Top 30 tListed Banks 2026",
+   "link": "https://thepeninsulaqatar.com/article/28/12/2026/five-qatari-banks-among-forbes-middle-easts-top-30-tlisted-banks-2026",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "nottinghampost.com",
+   "title": "Andy Burnham government confirms £805 PIP plan starting 2027",
+   "link": "https://www.nottinghampost.com/news/uk-world-news/andy-burnham-government-confirms-805-11292188",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "aol.com",
+   "title": "Six days in 2027 could transform the Bank of England",
+   "link": "https://www.aol.com/articles/six-days-2027-could-transform-060000000.html",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "moneycontrol.com",
+   "title": "Invest equally in debt and equity : ICICI Prudential Manish Banthia on how to invest in 2027",
+   "link": "https://www.moneycontrol.com/news/business/personal-finance/invest-equally-in-debt-and-equity-icici-prudential-s-manish-banthia-on-how-to-invest-in-2027-14107952.html",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "somersetcountygazette.co.uk",
+   "title": "Millions of pensioners and DWP benefits claimants sent £10",
+   "link": "https://www.somersetcountygazette.co.uk/news/26846792.millions-pensioners-dwp-benefits-claimants-sent-10/",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "adgully.com",
+   "title": "Adgully News Archive",
+   "link": "https://www.adgully.com/date/28-12-2026",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "ghanamma.com",
+   "title": "Bawumia In 2026 : A Busy , Impactful Year That Rebuilt The NPP And Restored Hope To Millions – Ghanamma . com",
+   "link": "https://www.ghanamma.com/2026/12/28/bawumia-in-2026-a-busy-impactful-year-that-rebuilt-the-npp-and-restored-hope-to-millions-2/",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "rhyljournal.co.uk",
+   "title": "RAC warning for drivers ahead of price rise next year",
+   "link": "https://www.rhyljournal.co.uk/news/26839281.rac-warning-drivers-ahead-price-rise-next-year/",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "allafrica.com",
+   "title": "Zimbabwe : ZIG Inflation Slows to 4 . 1 %",
+   "link": "https://allafrica.com/stories/202612280068.html",
+   "at": "2026-12-28T07:00:00.000Z",
+   "via": "GDELT"
   }
  ],
  "scorecard": {
@@ -3501,12 +3556,12 @@
   "fred:DGS2": "ok, last 2026-12-22",
   "fred:DGS10": "ok, last 2026-12-22",
   "fred:DFII10": "ok, last 2026-12-22",
+  "fred:BAMLH0A0HYM2": "ok, last 2026-12-23",
   "fred:T10Y3M": "ok, last 2026-12-24",
   "fred:VIXCLS": "ok, last 2026-12-23",
-  "fred:BAMLH0A0HYM2": "ok, last 2026-12-23",
   "fred:VXVCLS": "ok, last 2026-12-23",
-  "fred:DTWEXBGS": "ok, last 2026-12-18",
   "fred:WALCL": "ok, last 2026-12-16",
+  "fred:DTWEXBGS": "ok, last 2026-12-18",
   "fred:RRPONTSYD": "ok, last 2026-12-24",
   "fred:WTREGEN": "ok, last 2026-12-16",
   "fred:SOFR": "ok, last 2026-12-23",
@@ -3515,28 +3570,28 @@
   "fred:BSCICP03DEM665S": "ok, last 2024-01-01",
   "release": "kept from today's earlier run",
   "ecb:2y": "ok, last 2026-12-23",
-  "bars:usdjpy": "OANDA ok (1400 days)",
+  "bars:gold": "OANDA ok (1400 days)",
+  "bars:nq": "OANDA ok (1400 days)",
+  "bars:eurusd": "OANDA ok (1400 days)",
   "bars:usdcad": "OANDA ok (1400 days)",
   "bars:usdchf": "OANDA ok (1400 days)",
-  "bars:nq": "OANDA ok (1400 days)",
-  "bars:gold": "OANDA ok (1400 days)",
+  "bars:usdjpy": "OANDA ok (1400 days)",
   "bars:es": "OANDA ok (1400 days)",
   "bars:gbpusd": "OANDA ok (1400 days)",
-  "bars:eurusd": "OANDA ok (1400 days)",
   "calendar:thisweek": "ok (37 events)",
   "calendar:nextweek": "failed (HTTP 404)",
   "calendar:cache": "using the last good copy for the week that failed (177 cached events)",
   "rss:Fed": "ok (20 items)",
-  "rss:BoJ": "ok (49 items)",
   "rss:ECB": "ok (15 items)",
+  "rss:BoJ": "ok (49 items)",
   "rss:CNBC economy": "ok (30 items)",
   "rss:MarketWatch": "ok (10 items)",
-  "rss:Guardian economics": "failed (HTTP 403)",
-  "rss:FXStreet": "failed (HTTP 403)",
   "rss:FT markets": "ok (25 items)",
+  "rss:Guardian economics": "failed (HTTP 403)",
   "rss:FT global economy": "ok (25 items)",
+  "rss:FXStreet": "failed (HTTP 403)",
   "rss:BBC business": "ok (50 items)",
-  "rss:GDELT": "failed (fetch failed)",
+  "rss:GDELT": "ok (50 items)",
   "news:Finnhub": "skipped: no FINNHUB_KEY secret",
   "news:Marketaux": "skipped: no MARKETAUX_KEY secret",
   "cot": "ok (97 weeks)",
@@ -3688,5 +3743,5 @@
   "label": "AUCTION (no macro edge)",
   "rule": "direction only, long-or-flat: > +0.5 BUY High, +0.25..+0.5 BUY Medium, else AUCTION; a negative score is not a sell (skill test 2007-26: no short edge). Paper reading; nothing trades on it."
  },
- "brief": "Macro strategist, Mon 28 Dec 06:30 UTC, for Tue 29 Dec (UTC day, open to close). Regime: Dollar Smile trough (global growth) · dollar liquidity rising · normal volatility. Gold: 50% up (base rate 53%; macro tilt down 3 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.4% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: dollar smile regime. Expected move ±0.35% (20-day average). USD/JPY: 58% up (base rate 56%; macro tilt up 1 pt). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 56% up (base rate 56%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.67% (20-day average). ES (S&P 500): 55% up (base rate 54%; base rate, no macro tilt). Drivers lean up: credit stress, own price trend; against: real yields. Expected move ±1.11% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.33 → AUCTION (no macro edge) (real yield 4w z +0.19, DXY 4w z -0.52, 2Y 13w z -0.05, curve 13w z -0.92; 6-week path -0.75 → -0.99 → -0.31 → -0.47 → -0.49 → -0.33; week to 2027-01-01, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: USD FOMC Meeting Minutes Wed 30 Dec 19:00 UTC: if hawkish, gold down, USD up, NQ down; gold usually moves ±1.4%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.45): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.036% on average against 0.896% on other days, but no model turned that into a better forecast."
+ "brief": "Macro strategist, Mon 28 Dec 07:33 UTC, for Tue 29 Dec (UTC day, open to close). Regime: transitional dollar · dollar liquidity rising · normal volatility. Gold: 49% up (base rate 53%; macro tilt down 4 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.4% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±0.35% (20-day average). USD/JPY: 58% up (base rate 56%; macro tilt up 1 pt). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.67% (20-day average). ES (S&P 500): 54% up (base rate 54%; base rate, no macro tilt). Drivers lean up: credit stress, own price trend; against: real yields. Expected move ±1.11% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.33 → AUCTION (no macro edge) (real yield 4w z +0.19, DXY 4w z -0.52, 2Y 13w z -0.05, curve 13w z -0.92; 6-week path -0.75 → -0.99 → -0.31 → -0.47 → -0.49 → -0.33; week to 2027-01-01, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: USD FOMC Meeting Minutes Wed 30 Dec 19:00 UTC: if hawkish, gold down, USD up, NQ down; gold usually moves ±1.4%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.45): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.036% on average against 0.896% on other days, but no model turned that into a better forecast."
 }
