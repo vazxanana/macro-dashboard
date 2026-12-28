@@ -2409,3 +2409,35 @@ body.cp #aureumCompanion[data-companion=saturn][data-pet-side=right]:has(#ac-con
  body.cp #cp-app[data-float] .cp-studies{left:60px}
 }
 body.cp #cp-app[data-float][data-readout] .cp-studies{left:60px}
+
+/* Leave the price scale free all the way up to the top tick. */
+body.cp #cp-app[data-float] .fd-account{margin-right:var(--axis-space,72px)}
+body.cp #cp-app .cp-lvt :is(s,.lp){font-family:Arial,sans-serif;padding-left:4px}
+@media(max-width:700px){
+ html:not([data-pup]) body.cp #cp-app:not([data-float]) .cp-bar{
+   margin-right:calc(8px + var(--axis-space,72px) + env(safe-area-inset-right));
+   column-gap:6px;
+ }
+}
+@media(max-width:494px){
+ html:not([data-pup]) body.cp #cp-app:not([data-float]) .cp-bar{
+   grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-rows:20px 20px auto;
+ }
+ html:not([data-pup]) body.cp #cp-app:not([data-float]) .cp-bar #cp-px{
+   grid-column:1/3;grid-row:2;justify-self:start;line-height:20px!important;gap:6px;max-width:100%;
+ }
+ html:not([data-pup]) body.cp #cp-app:not([data-float]) .cp-bar #cp-b-sym{grid-column:1;grid-row:1}
+ html:not([data-pup]) body.cp #cp-app:not([data-float]) .cp-bar #cp-mobile-status{grid-column:2;grid-row:1;padding:0;white-space:nowrap}
+ html:not([data-pup]) body.cp #cp-app:not([data-float]) .cp-bar #cp-learn#cp-learn{margin-left:7px}
+}
+@media(max-width:379px){
+ html:not([data-pup]) body.cp #cp-app:not([data-float]) .cp-bar #cp-mobile-status{font-size:0;gap:0}
+}
+@media(min-width:495px) and (max-width:700px){
+ html:not([data-pup]) body.cp #cp-app:not([data-float]) .cp-bar #cp-learn#cp-learn{margin-left:8px}
+}
+@media(max-width:379px){
+ html:not([data-pup]) body.cp #cp-app:not([data-float]) .cp-bar #cp-b-sym::after{display:none}
+ html:not([data-pup]) body.cp #cp-app:not([data-float]) .cp-bar #cp-b-sym{font-size:12px!important;padding:0!important}
+ html:not([data-pup]) body.cp #cp-app:not([data-float]) .cp-bar{column-gap:3px}
+}

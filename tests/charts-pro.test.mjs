@@ -401,7 +401,7 @@ test('round 12 (6 Dec 2026): the dates of rounds 7 to 11, the brand link on a ta
 test('round 13 (6 Dec 2026): one price format a market, 32 px buttons with a mouse from 1280 px, a phone on its side', () => {
   const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
   const a = js.indexOf('  function pxFmt(c) {'), line = js.slice(a, js.indexOf('\n', a));
-  assert.ok(line.includes("type: 'custom'") && line.includes('formatter: (v) => C.fmtPx(v, d)') && line.includes('const d = mk(c).dec;'), 'the scale writes a price as the legend and the header do');
+  assert.ok(line.includes("type: 'custom'") && line.includes('formatter: (v) => scalePrice(v, d)') && js.includes("const scalePrice = (v,d) => C.fmtPx(v,d).replace(/,/g,'')") && line.includes('const d = mk(c).dec;'), 'the scale keeps market precision and drops only grouping commas');
   assert.ok(!/px >= 1000/.test(line), 'no decimals dropped above 1,000');
   assert.ok(js.includes('c.series.applyOptions({ priceFormat: pxFmt(c) });'), 'a new market takes the format at once');
   assert.ok(js.includes('dec = mk(c).dec, f = (v) => C.fmtPx(v, dec)') && !js.includes('toFixed(dec)}</'), 'the page-drawn scale numbers, last price and level tags too');

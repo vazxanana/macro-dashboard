@@ -222,7 +222,7 @@
   // a phone held upright in the full view (html[data-pup], set in charts-pro.html): the page is drawn small, so what is read or touched is sized up
   const UP = () => document.documentElement.dataset.pup === '1';
   function chartOpts(c) {
-    return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Inter, system-ui, sans-serif', fontSize: UP() ? 19 : 12, attributionLogo: false, panes: { separatorColor: LK.line, separatorHoverColor: alpha(hexOf(LK.accent), 0.25), enableResize: true } }, grid: { vertLines: { visible: !!LK.grid, color: LK.grid || LK.line }, horzLines: { visible: !!LK.grid || (phoneCanvas()&&!S.col?.bg), color: LK.grid || LK.line } },
+    return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Arial, sans-serif', fontSize: UP() ? 19 : 12, attributionLogo: false, panes: { separatorColor: LK.line, separatorHoverColor: alpha(hexOf(LK.accent), 0.25), enableResize: true } }, grid: { vertLines: { visible: !!LK.grid, color: LK.grid || LK.line }, horzLines: { visible: !!LK.grid || (phoneCanvas()&&!S.col?.bg), color: LK.grid || LK.line } },
       crosshair: { mode: 0, vertLine: { color: alpha(hexOf(LK.faint), 0.75), width: 1, style: 2, labelBackgroundColor: xhLabel() }, horzLine: { color: alpha(hexOf(LK.faint), 0.75), width: 1, style: 2, labelBackgroundColor: xhLabel() } },
       rightPriceScale: { borderColor: LK.line, mode: S.log ? 1 : 0, invertScale: !!S.inv }, timeScale: { borderColor: LK.line, timeVisible: true, secondsVisible: false, rightOffset: 8, minBarSpacing: 0.5, tickMarkFormatter: (t, type) => C.tickLabel(c && type > 2 ? trueT(c, t) : t, type), tickMarkMaxCharacterLength: C.TICK_CHARS },
       handleScale: { axisPressedMouseMove: { time: true, price: true } }, kineticScroll: { touch: true, mouse: true }, autoSize: true };
@@ -253,6 +253,14 @@
     chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.88, bottom: 0 } });
     const c = { i, el, host, chart, series, vol, sessCv: $('.cp-sess', el), rps: $('.cp-rps', el), pickT: null, lvTEl: $('.cp-lvt', el), lvT: null, over: null, inds: [], lines: [], bars: [], rows: [], replay: null, token: 0, noOld: false, busyOld: false, key: '' };
     CELLS[i] = c; skin(c);
+    // Keep controls clear of the actual price scale as the instrument or zoom changes.
+    if(i===0)chart.timeScale().subscribeSizeChange(()=>{
+      const width=chart.priceScale('right').width();
+      if(width>0&&width!==c.axisSpace){
+        c.axisSpace=width;
+        $('#cp-app').style.setProperty('--axis-space',width+'px');
+      }
+    });
     try { c.wm = LW.createTextWatermark(chart.panes()[0], { horzAlign: 'center', vertAlign: 'center', lines: [] }); } catch (e) { c.wm = null; }
     for (const ev of ['pointermove', 'wheel', 'pointerup']) host.addEventListener(ev, () => { if (c.plus || c.idea || c.fills || c.lvT || c.lpOwn) sessSoon(c); }, { passive: true });   // a background follows the price scale
     for (const ev of ['pointermove', 'pointerdown']) host.addEventListener(ev, (e) => { if (!c.pick) return; const t = chart.timeScale().coordinateToTime(e.clientX - host.getBoundingClientRect().left); if (t != null) { c.pickT = t - tzOf(c); shadePaint(c); } }, { passive: true });
@@ -423,7 +431,9 @@
   // one price format a market (6 Dec 2026, round 13): the price scale, its crosshair and last-price labels, the page-drawn tags, the
   // legend and the header all write a price as C.fmtPx does, with the instrument table's decimals and a comma for thousands. The scale
   // dropped decimals above 1,000 and wrote no comma, so gold read 3810.00 on the scale and 3,794.590 in the header
-  function pxFmt(c) { const d = mk(c).dec; return { type: 'custom', minMove: +Math.pow(10, -d).toFixed(d), formatter: (v) => C.fmtPx(v, d) }; }
+  // The axis keeps every decimal. Grouping is still used in the quote and menus.
+  const scalePrice = (v,d) => C.fmtPx(v,d).replace(/,/g,'');
+  function pxFmt(c) { const d = mk(c).dec; return { type: 'custom', minMove: +Math.pow(10, -d).toFixed(d), formatter: (v) => scalePrice(v, d) }; }
   const paneH = (c) => { try { const P = c.chart.panes(); return P.length > 1 ? P[0].getHeight() : c.host.clientHeight - c.chart.timeScale().height(); } catch (e) { return c.host.clientHeight - 26; } };
   function candleData(c, B) { const z = tzOf(c); return (ty(c) === 'heikin' ? C.heikin(B) : B).map((b) => ({ time: b.time + z, open: b.open, high: b.high, low: b.low, close: b.close })); }
   function clearStudy(c){clearTimeout(c.studyTimer);c.studyRemove?.();}
@@ -682,7 +692,7 @@
     if (own !== !!c.lpOwn) { c.lpOwn = own; c.series.applyOptions({ lastValueVisible: own ? false : candleOpts().lastValueVisible }); c.chart.priceScale('right').applyOptions({ textColor: own ? 'rgba(0, 0, 0, 0)' : LK.faint }); }
     else if (own && c.series.options().lastValueVisible) c.series.applyOptions({ lastValueVisible: false });   // a new look re-applies the candle options
     if (!T.length && !own) { if (c.lvTH) { c.lvTH = ''; el.textContent = ''; } return; }
-    let ps = 0; try { ps = c.chart.priceScale('right').width(); } catch (e) {} const h = paneH(c), dec = mk(c).dec, f = (v) => C.fmtPx(v, dec), out = []; let last = -99;
+    let ps = 0; try { ps = c.chart.priceScale('right').width(); } catch (e) {} const h = paneH(c), dec = mk(c).dec, f = (v) => scalePrice(v, dec), out = []; let last = -99;
     if (own && ps) {
       const B = shown(c), lb = B.length ? B[B.length - 1] : null, ly = lb ? c.series.priceToCoordinate(lb.close) : null, left = c.host.clientWidth - ps;
       const top = c.series.coordinateToPrice(0), bot = c.series.coordinateToPrice(h);
