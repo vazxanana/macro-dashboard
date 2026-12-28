@@ -318,7 +318,7 @@
         const market = mk(c), k = market.k;
         const quote = C.quoteOf(k);
         const F=C.FUT[k]; return {quoteCurrency:quote, tick:F?F[4]:10 ** -market.dec, ...(F?{pointValue:F[3]}:{}), rateTo:(ccy)=>rateOf(quote,ccy)};
-      }, fmt: (v) => C.fmtPx(v, mk(c).dec), paneH: () => paneH(c), visible: () => !c.opening && i < S.n && !!host.offsetParent });
+      }, fmt: (v) => C.fmtPx(v, mk(c).dec), paneH: () => paneH(c), visible: () => i < S.n && !!host.offsetParent });
     return c;
   }
   // an empty chart says what it waits for in a card (6 Dec 2026): the market, a bar that fills once, after 4 s that the feed is slow; a failed read
@@ -446,6 +446,7 @@
     if (splash && !splash.hidden) splash.hidden = true;
     const early = window.CP_EARLY;
     if (early) {
+      const frameAt = performance.now();
       // Local, opt-in measurement. No account data or timing is sent anywhere.
       if (['1', 'trace'].includes(QS.get('startup'))) requestAnimationFrame(() => {
         const output = document.createElement('output');
@@ -458,12 +459,31 @@
           const ms = n => Math.round(n || 0);
           const nav = performance.getEntriesByType('navigation')[0];
           output.style.whiteSpace = 'pre-line';
+          const visibleAt = performance.now();
           output.textContent = [
             'X Charts · ' + (ACCT_U ? 'Signed in' : 'Guest') + ' · times in ms',
             'First byte ' + ms(nav?.responseStart) + ' · Scripts ready ' + ms(bootAt),
             'Account ready ' + finished('/api/me') + ' · Sync ' + (early.syncPath || 'none') + ' · Wait ' + ms(early.syncWait),
-            'Start ' + ms(early.started) + ' · Data ' + ms(early.firstData) + ' · Visible ' + ms(performance.now())
+            'Start ' + ms(early.started) + ' · Data ' + ms(early.firstData) + ' · Frame ' + ms(frameAt) + ' · Visible ' + ms(visibleAt)
           ].join('\n');
+          // Only read browser timings on the opt-in page. Report a script's
+          // public asset name, never query strings, account details or URLs.
+          setTimeout(() => {
+            if (!PerformanceObserver.supportedEntryTypes?.includes('long-animation-frame')) return;
+            const frames = performance.getEntriesByType('long-animation-frame')
+              .filter(f => f.startTime <= visibleAt && f.startTime + f.duration >= early.started)
+              .sort((a,b) => b.duration-a.duration);
+            const peak = frames[0];
+            const top = frames.flatMap(f => f.scripts || []).sort((a,b) => b.duration-a.duration).slice(0,3);
+            const report = peak ? 'Longest frame ' + ms(peak.duration) + ' · Rendering ' + ms(peak.renderStart ? peak.startTime + peak.duration - peak.renderStart : 0)
+              : 'No long frames reported';
+            const details = top.map(t => {
+              const name = t.sourceURL?.startsWith(location.origin+'/assets/') && t.sourceURL.match(/\/assets\/([\w.-]+\.m?js)\b/);
+              return (name ? name[1] : 'inline') + ' ' + ms(t.duration) + ' ms';
+            });
+            output.textContent += '\n' + report + '\n' + details.join(' · ') + '\n' +
+              'Studies ' + ms(act()?.indMs) + ' · ' + document.visibilityState;
+          }, 600);
         }
         document.body.append(output);
         setTimeout(() => output.remove(), 60000);
