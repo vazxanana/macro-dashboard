@@ -88,3 +88,21 @@ test('generated intervals cover the input with the shortest valid duration',()=>
  const actual=MS.run('pine',src,data,{baseSec:60}).plots[0].v;
  assert.deepEqual(actual,data.map(b=>valid.find(x=>x>=b.close)));
 });
+// https://www.tradingview.com/pine-script-docs/concepts/timeframes/
+test('editor and request contexts reject invalid multipliers at the source line',()=>{
+ const H=require('../assets/astraea-htf');
+ for(const bad of ['0','0D','7S','60S','1441','366D','53W','13M']){
+  for(const expr of ['timeframe.in_seconds(TF)','timeframe.change(TF) ? 1 : 0','request.security("",TF,close)','array.size(request.security_lower_tf("",TF,close,ignore_invalid_timeframe=true))']){
+   const code='//@version=6\nindicator("Invalid")\nplot('+expr.replace('TF',JSON.stringify(bad))+')';
+   assert.throws(()=>H.runScript(code,bars(60),MS,60,{},{market:'btcusd'}),e=>
+     /Unsupported timeframe/.test(e.message)&&e.message.includes(bad)&&/line 3/.test(e.message),expr+' '+bad);
+  }
+ }
+});
+test('editor and strict timeframe conversion accept the same unit bounds',()=>{
+ const H=require('../assets/astraea-htf');
+ const frames=['','S','5S','10S','15S','30S','45S','1','1440','D','365D','W','52W','M','12M'];
+ const body=frames.map(tf=>'plot(timeframe.in_seconds("'+tf+'"))').join('\n');
+ const editor=H.runScript('//@version=6\nindicator("Bounds")\n'+body,bars(60),MS,60,{},{market:'btcusd'});
+ assert.deepEqual(first(editor),first(run(body)));
+});

@@ -33,8 +33,11 @@ test('named merge modes preserve confirmed past tuples without lookahead leakage
  assert.deepEqual(T.requirements(src,sec),[{symbol:'eurusd',sec:900}]);
  assert.throws(()=>run(src),/Load comparison candles for eurusd at 900 seconds/);
  const [close,time]=run(src,bars,{'eurusd:900':foreign});
- assert.deepEqual(close.slice(0,15),[null,null,null,202,null,null,203,null,null,null,null,null,205,null,null]);
- assert.deepEqual(time.slice(0,15),[null,null,null,1000*from,null,null,1000*(from+900),null,null,null,null,null,1000*(from+2700),null,null]);
+ // Source period 2 is absent. Its predecessor becomes [1] when period 3 opens.
+ assert.deepEqual(close.slice(0,15),[null,null,null,202,null,null,null,null,null,203,null,null,205,null,null]);
+ assert.deepEqual(time.slice(0,15),[null,null,null,1000*from,null,null,null,null,null,1000*(from+900),null,null,1000*(from+2700),null,null]);
+ const editor=T.runScript(src,bars,P,sec,{'eurusd:900':foreign},{market:'btcusd',scriptFirst:true,executionModel:'tradingview-ohlc'});
+ assert.deepEqual(editor.plots.map(p=>p.v),[close,time]);
  assert.deepEqual(run(src,bars.slice(0,11),{'eurusd:900':foreign}),[close.slice(0,11),time.slice(0,11)]);
 });
 

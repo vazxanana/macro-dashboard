@@ -215,3 +215,34 @@ test('risk completions offer supported controls, named parameters and direction 
   for(const side of ['all','long','short'])assert.ok(names('strategy.direction.|').includes('strategy.direction.'+side));
   assert.ok(names('strategy.ca|').includes('strategy.cash'));
 });
+test('order group, commission and merge completions insert Pine values without parentheses',()=>{
+  const examples=[
+    ['strategy("Fees", commission_type=strategy.commission.|','strategy.commission.',['percent','cash_per_contract','cash_per_order']],
+    ['strategy.order("A", strategy.long, oca_name="Pair", oca_type=strategy.oca.|','strategy.oca.',['none','reduce','cancel']],
+    ['request.security("", "60", close[1], lookahead=barmerge.lookahead_|','barmerge.lookahead_',['off','on']],
+    ['str.tostring(close, format.min|','format.',['mintick']]
+  ];
+  for(const [sample,prefix,fields] of examples){
+    const choices=at(sample,true)?.items||[];
+    for(const field of fields)assert.ok(choices.some(q=>q.n===prefix+field&&q.k==='val'),prefix+field);
+  }
+  assert.equal(names('barmerge.lookahead_o|')[0],'barmerge.lookahead_off');
+  assert.match(P.LIST.find(q=>q.n==='barmerge.lookahead_on').d,/future/i);
+});
+test('strategy metrics complete as values and work in trade filters',()=>{
+  const metrics=['max_contracts_held_long','max_contracts_held_short','max_contracts_held_all',
+    'position_entry_name','account_currency','initial_capital','margin_liquidation_price',
+    'max_drawdown','max_runup','wintrades','losstrades','eventrades','grossprofit','grossloss',
+    'avg_trade','avg_winning_trade','avg_losing_trade'];
+  for(const key of [...metrics,...['netprofit','openprofit','grossprofit','grossloss','max_drawdown','max_runup','avg_trade','avg_winning_trade','avg_losing_trade'].map(k=>k+'_percent')]){
+    const expr='strategy.'+key;
+    assert.ok(at('plot('+expr.slice(0,-1)+'|',true)?.items.some(q=>q.n===expr&&q.k==='val'),expr);
+  }
+  const r=run(['//@version=6','strategy("Filters",initial_capital=10000,pyramiding=2)',
+    'if bar_index==0','    strategy.entry("A",strategy.long,qty=2)',
+    'if bar_index==1 and strategy.position_entry_name=="A"','    strategy.entry("B",strategy.long,qty=1)',
+    'if bar_index==2 and strategy.max_contracts_held_long==3','    strategy.close_all()',
+    'plot(strategy.max_contracts_held_all)','plot(strategy.wintrades)','plot(strategy.avg_winning_trade)',
+    'plot(strategy.grossprofit_percent)'].join('\n'));
+  assert.deepEqual(r.plots.map(p=>p.v.at(-1)),[3,2,2.5,.05]);
+});
