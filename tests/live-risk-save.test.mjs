@@ -69,6 +69,6 @@ test('the Original runner trades an account at its own risk; a value over the li
 test('the smallest balance V3 needs follows the chosen risk', () => { const g = { minVolume: 100, stepVolume: 100 }, n = CT._t.v3BalanceNeeded; assert.ok(n('gold', g, 0.005) < n('gold', g)); assert.equal(n('gold', g), n('gold', g, 0.0025)); });
 test('wired: the Worker hands the database over and the loop collects', () => {
   const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-  assert.match(rd('cloudflare/src/worker.mjs'), /\['live-settings', 'demo-settings', 'member-settings', 'evolve'\]\.includes\(name\)\) return run\(\(req, res\) => h\.handle\(req, res, \{ db: env\.STORE_DB \}\)/);
+  assert.match(rd('cloudflare/src/worker.mjs'), /\['live-settings', 'demo-settings', 'member-settings', 'evolve'(?:, '[a-z-]+')*\]\.includes\(name\)\) return run\(\(req, res\) => h\.handle\(req, res, \{ db: env\.STORE_DB \}\)/);
   assert.match(rd('.github/workflows/council.yml'), /timeout 25 node council\/owner-pull\.mjs data/);
 });

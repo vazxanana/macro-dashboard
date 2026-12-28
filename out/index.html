@@ -273,10 +273,40 @@ window.msForgetCt = function () {
 };
 // sign out (9 Nov): the server clears the session cookie; this browser forgets the account info and the cTrader session
 window.msSignOut = function () { try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(function () {}); } catch (e) {}
-  try { localStorage.removeItem('ms-acct'); localStorage.removeItem('ms-guest'); sessionStorage.removeItem('ms-own-pw'); } catch (e) {}
+  if (window.msSigningOut) return;
+  window.msSigningOut = true;
+  try { sessionStorage.removeItem('ms-own-pw'); } catch (e) {}
   window.msForgetCt();
-  var done = function () { location.hash = '#home'; location.reload(); };
-  if (window.MS_API) fetch(window.MS_API + 'logout', { method: 'POST', credentials: 'same-origin' }).then(done, done); else done();
+  function done() {
+    try { localStorage.removeItem('ms-acct'); localStorage.removeItem('ms-guest'); } catch (e) {}
+    location.hash = '#home'; location.reload();
+  }
+  if (!window.MS_API) return done();
+  function lock() {
+    const shield = document.createElement('dialog'), msg = document.createElement('p'), retry = document.createElement('button');
+    shield.setAttribute('aria-label','Sign out');
+    shield.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:24px;border:0;background:#111720;color:white;text-align:center;align-content:center';
+    shield.oncancel = e => e.preventDefault();
+    msg.setAttribute('role','status');
+    retry.type = 'button'; retry.textContent = 'Retry sign out';
+    retry.style.cssText = 'border:0;border-radius:20px;padding:12px 20px;background:#eef4ff;color:#122036;cursor:pointer';
+    shield.append(msg,retry);document.body.append(shield);shield.showModal();
+    async function attempt() {
+      if (retry.disabled) return;
+      retry.disabled=true;retry.hidden=true;msg.textContent='Signing out…';
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+      try {
+        const response=await fetch(window.MS_API + 'logout',{method:'POST',credentials:'same-origin',cache:'no-store',signal:controller.signal});
+        if (!response.ok || (await response.json()).ok !== true) throw Error('Not confirmed');
+        done();
+      } catch (e) {
+        msg.textContent='Sign out was not confirmed. Your session may still be active. Check your connection and retry.';
+        retry.disabled=false;retry.hidden=false;retry.focus();
+      } finally { clearTimeout(timer); }
+    }
+    retry.onclick=attempt;attempt();
+  }
+  if(document.body)lock();else document.addEventListener('DOMContentLoaded',lock,{once:true});
 };
 // sign out asked by another page (5 Dec 2026: X Charts's account menu links to /?signout=1; that page itself only reads): the
 // address loses the flag first, so the reload that follows cannot sign out again
@@ -292,10 +322,17 @@ document.addEventListener('DOMContentLoaded', function () { var pub = document.d
 // the address the visitor came with: before this answer the router may show the guest view (#guest); a session that turns out to
 // be signed in reloads on the address it asked for (site pass, 5 Dec 2026: a link to #ict landed on Home)
 var MS_HASH0 = location.hash;
+// Another Desk tab completed sign-out. Forget tab-local state before displaying the next session.
+window.addEventListener('storage',function(e){
+  if(e.key!=='ms-acct'||e.newValue!==null||!window.MS_ACCT||window.msSigningOut)return;
+  window.msSigningOut=true;
+  try { sessionStorage.removeItem('ms-own-pw'); } catch (err) {}
+  window.msForgetCt();location.reload();
+});
 document.addEventListener('DOMContentLoaded', function () {
   if (!window.MS_API) return;
   fetch(window.MS_API + 'me', { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-    if (!j) return;   // offline, or the user list is unreadable (503): keep the view; the server still checks every data call
+    if (!j || window.msSigningOut) return;   // offline, or the user list is unreadable (503): keep the view; the server still checks every data call
     var A = j.account || null, cur = window.MS_ACCT || null;
     var sig = function (x) { return x ? JSON.stringify([x.u, x.role, x.name, x.ict || false, x.ct || false, x.mcp || false, x.perms || null, x.mosha || false, x.home || false]) : 'null'; };
     if (sig(A) === sig(cur)) return;
@@ -2000,7 +2037,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
 </div>
 <script src="/assets/lightweight-charts-4.1.3.js?v=0c146b9bfb"></script>
 <script>window.LightweightCharts || document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>');</script>
-<script src="/assets/desk/desk-part-1.js?v=3225754fc1"></script>
+<script src="/assets/desk/desk-part-1.js?v=600690b0a9"></script>
 <span id="ms-swap-ready" hidden></span>
 <script id="ms-ict-lib" src="/assets/desk/desk-ict-lib.js?v=2358b20e01"></script>
 <script src="/assets/desk/desk-part-2.js?v=78af0a5c96"></script>

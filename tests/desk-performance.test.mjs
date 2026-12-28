@@ -14,7 +14,7 @@ const charts = readFileSync(new URL('../assets/charts-pro.js', import.meta.url),
 test('chart cache evicts old histories without truncating active panes', () => {
   const body = charts.match(/const CACHE = new Map\(\), barBudget[\s\S]*?\n  }/)[0];
   for (const mobile of [true, false]) {
-    const { CACHE, keep } = Function('matchMedia', body + ';return { CACHE, keep }')(() => ({matches:mobile}));
+    const { CACHE, keep } = Function('matchMedia','narrowQuery', body + ';return { CACHE, keep }')(() => ({matches:mobile}), '(max-width: 700px)');
     const pane = Array(15000).fill(1);
     for (let i=0; i<80; i++) keep(i,pane);
     assert.equal(CACHE.size,mobile ? 3 : 8);

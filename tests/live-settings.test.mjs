@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // node --test tests/live-settings.test.mjs: the owner's live-account settings (29 Nov 2026, the Live account page live.html):
 // the rules (api/_live-settings.js), the endpoint (owner only, same origin), and how council/live-obsidian.mjs reads them.
 import test from 'node:test';
@@ -97,7 +98,7 @@ function oldRuleDescriptions() {
 function textFiles(dir, out = []) { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name); if (e.isDirectory()) textFiles(f, out); else if (/\.(html|js|mjs|css|json|webmanifest|txt|md)$/.test(e.name)) out.push(f); } return out; }
 
 test('the Live page carries no rule description: it reads them at run time from the owner-only desk file', (t) => {
-  const root = new URL('..', import.meta.url).pathname, page = fs.readFileSync(path.join(root, 'live.html'), 'utf8'), built = fs.readFileSync(path.join(root, 'out/live.html'), 'utf8');
+  const root = fileURLToPath(new URL('..', import.meta.url)), page = fs.readFileSync(path.join(root, 'live.html'), 'utf8'), built = fs.readFileSync(path.join(root, 'out/live.html'), 'utf8');
   for (const p of [page, built]) { assert.doesNotMatch(p, /RULE_NAME/); assert.doesNotMatch(p, /\b[a-z]\d{1,2}: '[^']*\b[MH]\d{1,2}\b/, 'no id → timeframe description table'); }
   const old = oldRuleDescriptions();
   if (!old.length) t.diagnostic('no history of the old table in this clone: the structural checks ran alone');

@@ -2,12 +2,34 @@ if(location.hash && !['#home','#markets','#platform','#intelligence','#calendar'
 'use strict';
 const $=id=>document.getElementById(id),els=s=>Array.from(document.querySelectorAll(s)),light=()=>document.documentElement.classList.contains('light');
 const clocks=[['New York','America/New_York',-74,40.7,8,17],['London','Europe/London',-.1,51.5,8,17],['Tokyo','Asia/Tokyo',139.7,35.7,9,18],['Sydney','Australia/Sydney',151,-33.9,8,17],['Dubai','Asia/Dubai',55.27,25.2,8,17],['Singapore','Asia/Singapore',103.8,1.35,9,18]];
-function local(zone,seconds=false){return new Date().toLocaleTimeString('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',...(seconds?{second:'2-digit'}:{})})}
-function tick(){
- $('utc').textContent=local('UTC',true)+' UTC';
- els('[data-time]').forEach(e=>e.textContent=local(e.dataset.time));
+const clocksByZone=new Map();
+function local(zone,seconds=false,now=new Date()){
+ const key=zone+(seconds?'s':'m');
+ if(!clocksByZone.has(key))clocksByZone.set(key,new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',...(seconds?{second:'2-digit'}:{})}));
+ return clocksByZone.get(key).format(now)
 }
-setInterval(tick,1000);tick();
+let lastMinute=-1,clockTimer;
+function tick(){
+ if(document.hidden)return;
+ const now=new Date(),minute=Math.floor(now.getTime()/60000);
+ $('utc').textContent=local('UTC',true,now)+' UTC';
+ if(lastMinute===minute)return;
+ lastMinute=minute;
+ els('[data-time]').forEach(e=>{
+  const time=local(e.dataset.time,false,now);e.textContent=time;
+  const state=e.nextElementSibling?.nextElementSibling;
+  if(!state?.hasAttribute('data-window'))return;
+  const zone=e.dataset.time,[,,,,start,end]=clocks.find(c=>c[1]===zone);
+  const day=now.toLocaleDateString('en-US',{timeZone:zone,weekday:'short'}),hr=parseInt(time);
+  const active=day!=='Sat'&&day!=='Sun'&&hr>=start&&hr<end;
+  state.classList.toggle('up',active);state.textContent=active?'In window':'Outside'
+ })
+}
+function clockState(){
+ clearInterval(clockTimer);
+ if(!document.hidden){lastMinute=-1;tick();clockTimer=setInterval(tick,1000)}
+}
+document.addEventListener('visibilitychange',clockState);
 function theme(mode){
  document.documentElement.classList.toggle('light',mode);
  document.documentElement.dataset.theme=mode?'light':'dark';
@@ -20,7 +42,7 @@ const earth=$('globe'),g=earth.getContext('2d'),rad=Math.PI/180;
 let land=[],yaw=9,tilt=27,drag=null;
 const pins=clocks.map(([name,zone,lon,lat])=>{
  const el=document.createElement('button');el.className='pin';el.dataset.open='sessions';el.innerHTML=name+'<small data-time="'+zone+'"></small>';$('cities').append(el);return {el,lon,lat};
-});tick();
+});clockState();
 function paint(){
  const w=earth.clientWidth,h=earth.clientHeight;if(!w||!land.length)return;
  const dpr=Math.min(devicePixelRatio||1,2),R=Math.min(w*.31,h*.361),cx=w*.503,cy=h*.5;
@@ -91,11 +113,18 @@ $('rotate').onclick=e=>{
 earth.ondblclick=()=>{yaw=9;paint()};
 new ResizeObserver(paint).observe(earth);
 const get=async path=>{const r=await fetch('/welcome/'+path,{cache:'no-store'});if(!r.ok)throw Error('Unavailable');return r.json()};
-get('earth.json').then(j=>{land=j;paint()});
-const markets={xau:['Gold','XAU/USD',2,'◆','#e5bc6c'],nas100:['Nasdaq 100','NAS100',2,'▥','#80bfff'],xag:['Silver','XAG/USD',3,'◇','#c7cdd5'],eurusd:['EUR/USD','EUR/USD',5,'€','#90a6fd'],btc:['Bitcoin','BTC/USD',2,'₿','#f8a344'],spx500:['S&P 500','SPX500',2],gbpusd:['GBP/USD','GBP/USD',5],usdjpy:['USD/JPY','USD/JPY',3],audusd:['AUD/USD','AUD/USD',5],usdcad:['USD/CAD','USD/CAD',5],usdchf:['USD/CHF','USD/CHF',5],nzdusd:['NZD/USD','NZD/USD',5]};
-let data={},hist=[],selected='xau',period=120,heatPeriod=24;
-const number=(n,d=2)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}),percent=n=>(n>0?'+':'')+n.toFixed(2)+'%',tone=n=>n<0?'down':'up',keys=()=>Object.keys(markets).filter(k=>data[k]?.length),last=k=>data[k].at(-1)[1],move=(k,n=24)=>100*(last(k)/(data[k].at(-n-1)||data[k][0])[1]-1),money=(k,n)=>number(n,markets[k][2]),dateStr=t=>new Date(t*1000).toLocaleString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' UTC';
-get('sample.json').then(x=>{data={xau:x.xau}}).catch(()=>{});
+get('earth.json').then(j=>{land=j;paint()}).catch(()=>{earth.title='Globe unavailable. Session clocks are still available.'});
+const instruments=['Gold','Nasdaq 100','Silver','EUR/USD','Bitcoin','S&P 500','GBP/USD','USD/JPY','AUD/USD','USD/CAD','USD/CHF','NZD/USD'];
+const number=(n,d=2)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+let practicePrices;
+function prices(){
+ if(!practicePrices)practicePrices=get('sample.json').then(x=>{
+  const closes=x.xau.slice(-150).map(b=>b[1]);
+  if(closes.length!==150||!closes.every(Number.isFinite))throw Error('Missing practice data');
+  return closes
+ }).catch(err=>{practicePrices=null;throw err});
+ return practicePrices
+}
 const modules=[
  ['Position sizing','Estimate the risk of a hypothetical trade.','Choose an account value, risk percentage and stop distance. Review the estimated size before recording your practice trade.','calc'],
  ['Astraea','See how a trading idea behaves on sample prices.','Try a simple moving average on gold. Change the lookback to see how often the latest closes sit above their trailing average.','average'],
@@ -142,7 +171,7 @@ function openTool(k){
  if(k==='sessions'){
  modal('<h2>Market sessions</h2>'+clocks.map(([name,z,lon,lat,start,end])=>{
  const day=new Date().toLocaleDateString('en-US',{timeZone:z,weekday:'short'}),hr=parseInt(local(z)),inside=day!=='Sat'&&day!=='Sun'&&hr>=start&&hr<end;
- return '<div class="event"><b data-time="'+z+'">'+local(z)+'</b><span>'+name+'<br><small>'+start+':00 – '+end+':00 local</small></span><small class="'+(inside?'up':'')+'">'+(inside?'In window':'Outside')+'</small></div>'
+ return '<div class="event"><b data-time="'+z+'">'+local(z)+'</b><span>'+name+'<br><small>'+start+':00 – '+end+':00 local</small></span><small data-window class="'+(inside?'up':'')+'">'+(inside?'In window':'Outside')+'</small></div>'
  }).join('')+'<p class="fine">Illustrative weekday trading windows in local time. Holidays, breaks and exchange-specific schedules are excluded. Drag the globe to rotate it.</p>');
  }
  if(k==='sentiment')modal('<h2>Reading the market</h2><p>Each displayed market gets one vote. A change above +0.10% over 24 hourly bars counts as rising, below −0.10% as falling. The rest count as flat. The larger directional group determines the label.</p><p>Currency strength compares the eight currencies against their geometric average using USD exchange rates. Positive readings indicate relative strength. Neither measure forecasts the next move.</p>');
@@ -151,11 +180,16 @@ function openTool(k){
 
  if(k==='average'){
  modal('<h2>Moving average lab</h2><p>Practice only · 100 simulated gold prices</p><label>Lookback <select id="look"><option>10</option><option selected>20</option><option>50</option></select></label><div class="mini" id="avg"></div><p class="fine">Each average uses the preceding bars, excluding the current close. This describes price history, not trade returns.</p>');
- const test=()=>{let n=+$('look').value,a=data.xau.map(b=>b[1]),hits=0,avg;for(let i=a.length-100;i<a.length;i++){avg=a.slice(i-n,i).reduce((a,b)=>a+b,0)/n;if(a[i]>avg)hits++}$('avg').innerHTML='<div class="big">'+hits+' / 100</div>closes above the average<p>Last average '+number(avg)+' · Latest close '+number(a.at(-1))+'</p>'};
- $('look').onchange=test;if(data.xau)test()
+ const look=$('look'),result=$('avg');
+ look.disabled=true;result.textContent='Loading practice prices…';
+ prices().then(a=>{
+ if(!look.isConnected)return;
+ const test=()=>{let n=+look.value,hits=0,avg;for(let i=a.length-100;i<a.length;i++){avg=a.slice(i-n,i).reduce((a,b)=>a+b,0)/n;if(a[i]>avg)hits++}$('avg').innerHTML='<div class="big">'+hits+' / 100</div>closes above the average<p>Last average '+number(avg)+' · Latest close '+number(a.at(-1))+'</p>'};
+ look.disabled=false;look.onchange=test;test()
+ }).catch(()=>{if(result.isConnected)result.innerHTML='Practice prices unavailable. <button data-open="average">Retry</button>'})
  }
  if(k==='journal'){
- modal('<h2>Practice journal</h2><form id="entry"><label>Market<select id="instrument">'+Object.keys(markets).map(k=>'<option>'+markets[k][0]+'</option>').join('')+'</select></label><label>Outcome in R<input type="number" id="outcome" step="0.01" required value="1"></label><label style="grid-column:1/-1">Review note<input maxlength="180" id="note" placeholder="What would you change?"></label><button class="cta small">Add entry</button></form><div id="entries"></div><p class="fine">Session only. Reloading deletes these practice entries.</p>');
+ modal('<h2>Practice journal</h2><form id="entry"><label>Market<select id="instrument">'+instruments.map(name=>'<option>'+name+'</option>').join('')+'</select></label><label>Outcome in R<input type="number" id="outcome" step="0.01" required value="1"></label><label style="grid-column:1/-1">Review note<input maxlength="180" id="note" placeholder="What would you change?"></label><button class="cta small">Add entry</button></form><div id="entries"></div><p class="fine">Session only. Reloading deletes these practice entries.</p>');
  const list=()=>{$('entries').replaceChildren();journal.forEach(t=>{let div=document.createElement('div');div.className='mini';div.textContent=t;$('entries').prepend(div)})};list();$('entry').onsubmit=e=>{e.preventDefault();journal.push($('instrument').value+' · '+$('outcome').value+'R · '+$('note').value);$('note').value='';list()}
  }
  if(k==='calc'){
@@ -170,22 +204,30 @@ document.addEventListener('click',e=>{
 
  if(d.open)openTool(d.open);
  if(d.tour!==undefined)tour(+d.tour);
- if(d.market){selected=d.market;chart();jump('markets')}
+
 
 
 });
 
 
-function marketWidgets(){
- for(const f of document.querySelectorAll('[data-feed]'))f.src='/welcome/'+(light()?'light':'dark')+'-'+f.dataset.feed+'.html'
+const feeds=els('[data-feed]');
+function loadFeed(f){
+ const url='/welcome/'+(light()?'light':'dark')+'-'+f.dataset.feed+'.html';
+ if(f.getAttribute('src')!==url)f.src=url
 }
-marketWidgets();$('theme').addEventListener('click',marketWidgets);
-
+const nearby='IntersectionObserver' in window?new IntersectionObserver(entries=>{
+ for(const entry of entries)if(entry.isIntersecting){loadFeed(entry.target);nearby.unobserve(entry.target)}
+},{rootMargin:'350px 0px'}):null;
+for(const f of feeds){
+ if(nearby&&f.dataset.feed!=='quotes')nearby.observe(f);
+ else loadFeed(f)
+}
+$('theme').addEventListener('click',()=>feeds.filter(f=>f.hasAttribute('src')).forEach(loadFeed));
 const newsFrame=$('newsFeed');
 let newsUpdated=Date.now();
 function refreshNews(){
  newsUpdated=Date.now();
- newsFrame.src=newsFrame.src;
+ if(newsFrame.hasAttribute('src'))newsFrame.src=newsFrame.src;else loadFeed(newsFrame);
 }
 $('refreshNews').onclick=refreshNews;
 newsFrame.addEventListener('load',()=>{newsUpdated=Date.now()});
@@ -196,7 +238,7 @@ function checkNews(){
 }
 setInterval(checkNews,30000);
 document.addEventListener('visibilitychange',checkNews);
-new IntersectionObserver(checkNews).observe(newsFrame);
+if(nearby)new IntersectionObserver(checkNews).observe(newsFrame);
 
 (()=>{
  const bar=$('topbar'), nav=$('navigation'), hamburger=$('hamb'), compact=matchMedia('(max-width: 980px)');
