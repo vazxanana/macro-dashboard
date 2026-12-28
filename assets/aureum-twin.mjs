@@ -377,6 +377,29 @@ export function activityTrend(rows,now){
   const delta=w.at(-1).close-w[0].open;
   return {path,net:r.pressure,opposed:delta*r.pressure<0};
 }
+// Quote activity is not traded delta. Never pass this annotation to priceOutlook.
+export function levelResponse(rows,now){
+  if(!minutePressure(rows,22,now))return null;
+  const w=rows.slice(-22);
+  if(w.some(b=>!(b.volume>0)||![b.open,b.high,b.low,b.close].every(finite)||
+    b.low>Math.min(b.open,b.close)||b.high<Math.max(b.open,b.close)))return null;
+  for(const i of [21,20]){
+    const base=w.slice(i-20,i),x=w[i],y=w[i+1];
+    const lo=Math.min(...base.map(b=>b.low)),hi=Math.max(...base.map(b=>b.high));
+    if(hi<=lo||x.low<lo&&x.high>hi)return null;
+    const side=x.low<lo?1:x.high>hi?-1:0;
+    if(!side||x.close<=lo||x.close>=hi)continue;
+    const level=side===1?lo:hi,extreme=side===1?x.low:x.high;
+    const trigger=side===1?x.high:x.low;
+    const ratio=x.volume/quant(base.map(b=>b.volume),.5);
+    const activity=ratio>=1.5?'high':ratio<=0.7?'low':'typical';
+    const state=!y?'waiting':side*(y.close-level)<=0?'failed':
+      side*(y.close-trigger)>0?'follow-through':'unresolved';
+    return {side,level,extreme,trigger,ratio,activity,state};
+  }
+  return null;
+}
+
 export function minutePressure(rows,n,now){
   const w=rows.slice(-n),end=w.at(-1)?.time+60;
   if(!finite(now)||w.length!==n||end>now||now-end>65)return null;
@@ -1750,7 +1773,20 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
       return r?[m+'m',fmt(r.up,0),fmt(r.down,0),fmt(r.pressure,1)+'%']:[m+'m','—','—','—'];
     });
     const trend=activityTrend(d.rows,now);
-    const flow=panel('Order flow · estimate',
+    const response=levelResponse(d.rows,now);
+    let read='';
+    if(response){
+      const {side:dir,level,trigger,ratio,activity,state}=response;
+      const lost=dir*((dir===1?q.b:q.a)-level)<=0;
+      const status=state==='failed'?'Next close lost the level.':
+        lost?'Live quote back through the level.':
+        state==='waiting'?'Watch for a 1m close '+(dir===1?'above ':'below ')+px(trigger)+'.':
+        state==='follow-through'?'Next close cleared '+px(trigger)+'.':'No follow-through on the next close.';
+      read=note('<b>20m '+(dir===1?'low':'high')+' reclaimed at '+px(level)+'</b> · '+
+        (dir===side?'with':'against')+' selected side. '+status+' '+fmt(ratio,2)+'× median activity ('+activity+
+        '). A close back '+(dir===1?'below ':'above ')+px(level)+' invalidates the reclaim. No iceberg or absorption evidence from this feed.');
+    }
+    const flow=panel('Order flow · estimate',read+
       (trend?graph([{values:trend.path}],'%')+note('15m cumulative signed activity as a share of total activity. '+(trend.opposed?'Price and signed activity moved in opposite directions.':'Flat or aligned with price.')):'')+
       table(['Window','Up','Down','Net'],pressure)+
       note((/oanda/i.test(d.src)?'OANDA price updates':'Feed volume')+' grouped by completed 1m candle direction. Net = (up − down) / total, including flat bars. Gaps or missing activity show —. This cannot identify executed buys, sells or order book depth. Excluded from odds.'));
