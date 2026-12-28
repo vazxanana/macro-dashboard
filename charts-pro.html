@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
-  /* Use the device width by default. More > Full view explicitly opts into a desktop viewport. */
-  (function () { try { if (!matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) > 600) return;
-    var full = false, m = document.querySelector('meta[name="viewport"]'), fit = m.content, o = screen.orientation; try { full = localStorage.getItem('cp-phone') === '0'; } catch (e) {}
-    document.documentElement.dataset.pview = full ? 'full' : 'phone'; if (!full) return;
-    var R = document.documentElement, z = 760 / Math.min(screen.width, screen.height);   /* --pz: how much smaller than real size the 760 px page is drawn; html[data-pup] sizes what a finger touches by it */
-    if (R.style) R.style.setProperty('--pz', z.toFixed(3));
-    var set = function () { var up = o && o.type ? /^portrait/.test(o.type) : matchMedia('(orientation: portrait)').matches; m.content = up ? 'width=760, viewport-fit=cover' : fit; if (up) R.dataset.pup = '1'; else delete R.dataset.pup; };
-    set(); if (o && o.addEventListener) o.addEventListener('change', set); else window.addEventListener('orientationchange', set); } catch (e) {} })();
+  // Keep the mobile layout through rotation, even with an old desktop-view preference.
+  (function () {
+    const n = window.navigator || {};
+    const short = Math.min(screen.width, screen.height);
+    const touch = n.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
+    const handset = n.userAgentData?.mobile || /iPhone|iPod|Android.+Mobile|Windows Phone/i.test(n.userAgent || '');
+    if (handset || (touch && short > 0 && short <= 600)) document.documentElement.dataset.pview = 'phone';
+  })();
 </script>
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="dark light">
@@ -52,6 +52,20 @@
 <link rel="stylesheet" href="/assets/aureum-mark.css">
 <!-- @charts-pro:draw-css -->
 <link rel="stylesheet" href="/assets/charts-pro.css">
+<script>
+  // Apply the same chart breakpoints on a wide phone as on a narrow one.
+  // This parser-blocking script follows the same-origin sheet, before the chart mounts.
+  if (document.documentElement.dataset.pview === 'phone') {
+    const sheet = document.currentScript.previousElementSibling.sheet;
+    for (const rule of sheet?.cssRules || []) {
+      if (rule.type !== CSSRule.MEDIA_RULE) continue;
+      const before = rule.media.mediaText;
+      const after = before.replace(/\(max-width:\s*700px\)/g, '(min-width: 0px)')
+                          .replace(/\(min-width:\s*(?:701|1101)px\)/g, '(max-width: 0px)');
+      if (after !== before) rule.media.mediaText = after;
+    }
+  }
+</script>
 <link rel="stylesheet" href="/assets/cp-pine-syntax.css">
 <link rel="stylesheet" href="/assets/pine-help.css">
 <link rel="stylesheet" href="/assets/soft.css">

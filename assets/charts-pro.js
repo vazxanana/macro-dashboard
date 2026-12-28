@@ -45,7 +45,9 @@
     return '#' + [1, 2, 3].map((i) => Math.round(+m[i] * a + B[i - 1] * (1 - a)).toString(16).padStart(2, '0')).join('');
   }
   const hexOfRgb = (c) => { const m = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(c); return m ? '#' + [1, 2, 3].map((i) => (+m[i]).toString(16).padStart(2, '0')).join('') : c; };
-  const phoneCanvas=()=>matchMedia('(max-width: 700px)').matches&&!document.documentElement.hasAttribute('data-pup')&&ls.get('cp-phone-canvas')!=='theme';
+  const handset=document.documentElement.dataset.pview==='phone';
+  const narrowQuery=handset?'all':'(max-width: 700px)';
+  const phoneCanvas=()=>matchMedia(narrowQuery).matches&&!document.documentElement.hasAttribute('data-pup')&&ls.get('cp-phone-canvas')!=='theme';
   if(phoneCanvas()&&!ls.get('cp-state')){
     S.cells[0].tf='4h';
     Object.assign(S,{vol:false,lvl:false,brk:false,wm:false,ind:[]});
@@ -303,7 +305,7 @@
     if (kind === 'wait') c.slowT = setTimeout(() => { const x = $('.sub', m); if (x) x.textContent = 'Still waiting for the price feed. A slow connection can take a few seconds.'; }, 4000); };
   // favourite timeframes (15 Dec 2026): starred in the timeframe list, shown as buttons beside the chart's timeframe (and as the phone's row)
   // a phone in the full view with none starred: the six used most, one tap away (24 Dec 2026)
-  const FULL_TF = ['1m', '5m', '15m', '1h', '4h', '1d'], PVIEW = document.documentElement.dataset.pview, WIDE = matchMedia('(min-width: 1101px) and (pointer: fine)'), FULLV = () => PVIEW === 'full' && !matchMedia('(max-width: 700px)').matches;
+  const FULL_TF = ['1m', '5m', '15m', '1h', '4h', '1d'], PVIEW = document.documentElement.dataset.pview, WIDE = matchMedia(handset?'not all':'(min-width: 1101px) and (pointer: fine)'), FULLV = () => PVIEW === 'full' && !matchMedia(narrowQuery).matches;
   const favPaint = (c) => { const h = $('.cp-favs', c.el); if (!h) return; const cur = S.cells[c.i].tf; h.innerHTML = (S.favTf.length || !(FULLV() || WIDE.matches && S.n === 1) ? S.favTf : FULL_TF).filter((t) => C.tfOk(S.cells[c.i].k, t)).map((t) => `<button type="button" data-ftf="${t}" aria-pressed="${t === cur}" title="${S.favTf.length ? 'Favourite timeframe' : 'Timeframe'} ${C.TF[t].l}">${C.TF[t].l}</button>`).join(''); h.hidden = !h.innerHTML; };
   const favAll = () => { CELLS.forEach((c) => { if (c) favPaint(c); }); const r = $('#cp-tfs'); if (r && r.dataset.done) tfRow(); };
   const clean = () => { const g = $('#cp-grid'); if (g) g.toggleAttribute('data-nolg', S.lg === false); CELLS.forEach((c) => { if (c && c.wm) try { mark(c); } catch (e) {} }); };   // hide the OHLC readout / the watermark
@@ -338,7 +340,7 @@
   // speed: the first candles are asked for by the page head before any script runs (window.CP_EARLY), a market or timeframe seen
   // this visit is drawn at once from memory and then refreshed, and a watchlist row is read ahead while the pointer rests on it
   // Bound the warm cache separately from active chart history and saved disk data.
-  const CACHE = new Map(), barBudget = matchMedia('(max-width: 700px)').matches ? 36000 : 96000;
+  const CACHE = new Map(), barBudget = matchMedia(narrowQuery).matches ? 36000 : 96000;
   function keep(key,B){
     if (!B || !B.length || B.past) return;
     CACHE.delete(key);
@@ -2141,10 +2143,10 @@
   // ---- the phone app (1 Dec 2026): tab bar, sheets, one-tap timeframes, install, share, screen kept on. Display only. ----
   // a phone either way up (6 Dec 2026, round 13): on its side (844 x 390) the level labels on the scale half-covered its numbers, as
   // they did upright before rounds 8 and 9; the levels' tags in the plot and the page-drawn scale numbers serve a short touch screen too
-  const TIGHT = matchMedia('(max-width: 700px), (max-height: 500px) and (pointer: coarse)');
+  const TIGHT = matchMedia(handset?'all':'(max-width: 700px), (max-height: 500px) and (pointer: coarse)');
   // a phone on its side (round 14's layout): the watchlist lies over the chart and a pick closes it (round 20)
-  const SIDE = matchMedia('(min-width: 701px) and (max-height: 520px) and (orientation: landscape) and (pointer: coarse)');
-  const PHONE = matchMedia('(max-width: 700px)'), PREV = {}, QUICK = ['1m', '5m', '15m', '30m', '1h', '4h', '1d', '1w'].filter((t) => C.TF[t]);
+  const SIDE = matchMedia(handset?'not all':'(min-width: 701px) and (max-height: 520px) and (orientation: landscape) and (pointer: coarse)');
+  const PHONE = matchMedia(narrowQuery), PREV = {}, QUICK = ['1m', '5m', '15m', '30m', '1h', '4h', '1d', '1w'].filter((t) => C.TF[t]);
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} };
   let installEv = null, wake = null, wakeOn = false;
@@ -2244,7 +2246,7 @@
     paint(); show();
   }
   function drawingFamilies() {
-    const rail=$('#cp-rail'), list=$('#ms-dr-bar'), desktop=matchMedia('(min-width: 701px)');
+    const rail=$('#cp-rail'), list=$('#ms-dr-bar'), desktop=matchMedia(handset?'not all':'(min-width: 701px)');
     if (!rail || !list || !list.querySelector('[data-dt=""]')) return;
     const sources=drawButtons(), start=list.querySelector('[data-dt=""]'), controls=[];
     list.setAttribute('role','toolbar'); list.setAttribute('aria-label','Chart drawing tools');
@@ -2335,7 +2337,6 @@
   // a toolbar button hidden by the width: click it, and a popup it opens is placed under More
   const tapBar = (sel) => (anchor) => { closePop(); $(sel).click(); if (!pop.hidden) { pop.anchor = anchor; placePop(); } };
   // the two views of a phone (24 Dec 2026): the full one is set in charts-pro.html before the first paint, so the choice reloads the page
-  const pview = (phone) => { ls.set('cp-phone', phone ? 1 : 0); if (!!+ls.get('cp-phone') !== phone) { note('This browser keeps no settings, so the view cannot be changed.'); return; } location.reload(); };
   const MORE_ACTS = [
     {k:'mobile-market',phone:'Markets and watchlist',run:()=>{closePop();$('#cp-b-wl').click();}},
     {k:'mobile-pine',phone:()=>window.CPS && 'Pine Editor',run:anchor=>openInd(anchor,null,true)},
@@ -2343,7 +2344,6 @@
     {k:'phone-canvas',phone:()=>phoneCanvas()?'Use desk colours on phone':'Use Aureum chart on phone',run:()=>{
       closePop();ls.set('cp-phone-canvas',phoneCanvas()?'theme':'white');relook();bar();
     }},
-    { k: 'pview', phone: () => PVIEW === 'phone' && 'Full view<small>Every tool on screen, as on a computer</small>', tab: () => FULLV() && 'Phone view: the simpler layout', run: () => pview(PVIEW === 'full') },
     { k: 'range', kind: 'row', head: 'Range', phone: 'Range', opts: () => [[1, '1D'], [5, '5D'], [30, '1M'], [90, '3M'], [180, '6M'], [365, '1Y'], [0, 'All']], on: (n) => !!act() && act().rng === n, run: (a, b) => { closePop(); range(+b.dataset.n); } },
     { k: 'lay', kind: 'row', head: 'Charts', phone: 'Charts', tb: '#cp-lay', opts: (tab) => tab ? [[1, 'One'], [2, 'Two'], [3, 'Three'], [4, 'Four']] : [[1, 'One chart'], [2, 'Two charts']],
       on: (n, tab) => (tab || n === 1 ? S.n === n : S.n >= 2), run: (a, b) => { closePop(); layout(+b.dataset.n); } },
