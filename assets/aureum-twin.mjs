@@ -2563,10 +2563,20 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     if(chart && e.key==='Escape'){e.preventDefault();host.close();}
   };
   host.addEventListener('cancel',reset);
-  host.onclose=()=>{if(!host.open){dock(false);reset();}};
+  let opener;
+  host.onclose=()=>{
+    if(host.open)return;
+    dock(false);reset();
+    if(chart && document.visibilityState==='visible' && [host,root,document.body].includes(document.activeElement)) {
+      const trigger=[opener,launcher,chart.querySelector('#cp-tabs [data-tab=twin]')].find(x=>x && x!==document.body && x.getClientRects().length);
+      trigger?.focus({preventScroll:true});
+    }
+    opener=null;
+  };
   addEventListener('pagehide',()=>{if(host.open)host.close();reset();});
   return async ()=>{
     if(host.open)return;
+    opener=document.activeElement;
     if(chart){
       if(symbolButton){
         follow=true;market=chartMarket();candidate=0;
@@ -2576,7 +2586,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
       host.show();
     }else host.showModal();
     host.scrollTop=0;
-    shadow.querySelector('nav button').focus({preventScroll:true});
+    shadow.querySelector(chart||fixture?.tape?'.exit':'nav button').focus({preventScroll:true});
     tab=7;planned=false;overlay=false;
     if(demo){await readJournal();if(host.open && journal)await readHistory();}
     if(host.open){if(chart||fixture?.tape)openLive();else switchTab(7);}

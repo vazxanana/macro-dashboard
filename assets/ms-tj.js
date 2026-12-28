@@ -376,9 +376,12 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   if (ls(hideKey) === '1') D.documentElement.classList.add('tj-hide');
 
   // ───────── the cTrader link (view only): one call, the member's own 30-day session ─────────
-  async function ct(body) {
-    const r = await fetch('/api/ctrader-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, session: ls(sessKey()) }), cache: 'no-store', credentials: 'same-origin' });
-    const j = await r.json().catch(() => ({})); if (r.status === 401) ls(sessKey(), null);
+  async function ct(body, signal) {
+    const key = sessKey(), token = ls(key);
+    const r = await fetch('/api/ctrader-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, session: token }), signal, cache: 'no-store', credentials: 'same-origin' });
+    const j = await r.json().catch(() => ({}));
+    if (signal?.aborted || key !== sessKey() || token !== ls(key)) throw new Error('Account connection changed');
+    if (r.status === 401) ls(key, null);
     if (!r.ok) { const e = new Error(j.error || 'Error ' + r.status); e.status = r.status; throw e; } return j;
   }
   const BAL = { data: null, at: 0, busy: false, timer: 0, err: null, sig: '' };
@@ -413,10 +416,12 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   const popOpen = () => { const p = $('tj-pop'); try { return !!p && p.matches(':popover-open'); } catch (e) { return false; } };
   // a new answer (the stream's or the poll's): a change of accounts or open trades redraws, a change of amounts only glides
   function applyBal(d) {
+    // A live reading supersedes any pending fallback for this session.
+    if (BAL.pending) { BAL.pending.abort(); BAL.pending = null; BAL.busy = false; }
     BAL.data = d; BAL.at = Date.now(); BAL.err = null;
     root.dispatchEvent(new CustomEvent('ms:bal', { detail: d }));   // Home's open risk (assets/desk-guard.js)
     const sig = JSON.stringify([d.linked, d.more, (d.accounts || []).map((a) => [a.id, a.error || '', a.currency, a.open, a.live, a.login, a.broker])]);
-    if (sig !== BAL.sig) { BAL.sig = sig; drawChips(); if (popOpen()) drawPop(); if (J.shown) drawAccs(); }
+    if (sig !== BAL.sig) { NUM.clear(); BAL.sig = sig; drawChips(); if (popOpen()) drawPop(); if (J.shown) drawAccs(); }
     else for (const a of d.accounts || []) for (const f of ['b', 'f', 'e']) { const n = NUM.get(a.id + '|' + f); if (n) { n.t = valOf(a, f); if (n.v == null) n.v = n.t; } }
     kick();
   }
@@ -466,19 +471,37 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   async function loadBalances(force) {
     if (!signedIn() || !ONLINE || !ls(sessKey()) || BAL.busy) { drawChips(); return BAL.data; }
     if (!force && BAL.data && Date.now() - BAL.at < 50e3) return BAL.data;
+    const pending = BAL.pending = new AbortController();
     BAL.busy = true;
-    let d = null;
-    try { d = await ct({ action: 'balances' }); }
-    catch (e) { BAL.err = e; if (e.status === 401) BAL.data = null; BAL.sig = ''; drawChips(); if (J.shown) drawAccs(); }   // the next good answer draws them again
-    finally { BAL.busy = false; }
-    if (d) applyBal(d);
+    try {
+      const d = await ct({ action: 'balances' }, pending.signal);
+      if (BAL.pending === pending) { BAL.pending = null; BAL.busy = false; applyBal(d); }
+    } catch (e) {
+      if (BAL.pending !== pending) return BAL.data;
+      BAL.err = e;
+      if (e.status === 401) { resetBalances(); return null; }
+      BAL.sig = ''; drawChips(); if (J.shown) drawAccs();
+    } finally {
+      if (BAL.pending === pending) { BAL.pending = null; BAL.busy = false; }
+    }
     return BAL.data;
   }
   // the 60-second read stands in while the live stream is not running (not linked, a failed stream, an older server)
   function tick() { clearTimeout(BAL.timer); if (D.visibilityState === 'visible' && !LIVE.on) loadBalances(false); liveCheck(); BAL.timer = setTimeout(tick, 60e3); }
   D.addEventListener('visibilitychange', () => { if (D.visibilityState === 'visible' && Date.now() - BAL.at > 55e3) tick(); else liveCheck(); });
   // the Profile's link flow stores the session: pick it up when the member comes back to this tab
-  root.addEventListener('storage', (e) => { if (e.key === sessKey()) { BAL.data = null; BAL.sig = ''; liveClose(); tick(); } });
+  function resetBalances() {
+    liveClose();
+    BAL.pending?.abort(); BAL.pending = null; BAL.busy = false;
+    BAL.data = null; BAL.at = 0; BAL.sig = ''; BAL.err = null;
+    if (raf) root.cancelAnimationFrame(raf);
+    raf = lastT = 0; NUM.clear();
+    drawChips(); drawPop(); drawAccs();
+    root.dispatchEvent(new CustomEvent('ms:bal', { detail: { linked:false, accounts:[] } }));
+  }
+  root.addEventListener('storage', (e) => {
+    if (e.key === null || e.key === sessKey()) { resetBalances(); tick(); }
+  });
   root.addEventListener('hashchange', () => setTimeout(liveCheck, 60));
 
   // The live stream (api/ctrader-link.js `live`, server-sent events over a POST): open while Home's strip or the Journal is on a
@@ -492,14 +515,17 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   function liveClose() { clearTimeout(LIVE.retry); LIVE.retry = 0; const c = LIVE.ctl; LIVE.ctl = null; LIVE.on = false; if (c) try { c.abort(); } catch (e) {} }
   async function liveOpen() {
     const ctl = new AbortController(); LIVE.ctl = ctl; let got = false;
+    const key = sessKey(), token = ls(key);
+    const current = () => LIVE.ctl === ctl && key === sessKey() && token === ls(key);
     try {
-      const r = await fetch('/api/ctrader-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'live', session: ls(sessKey()) }), cache: 'no-store', credentials: 'same-origin', signal: ctl.signal });
-      if (r.status === 401) { ls(sessKey(), null); BAL.data = null; BAL.sig = ''; drawChips(); }
-      else if (!r.ok || !/event-stream/.test(r.headers.get('content-type') || '') || !r.body) { const j = r.ok ? await r.json().catch(() => null) : null; if (j) applyBal(j); }
+      const r = await fetch('/api/ctrader-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'live', session: token }), cache: 'no-store', credentials: 'same-origin', signal: ctl.signal });
+      if (!current()) return;
+      if (r.status === 401) { ls(key, null); resetBalances(); }
+      else if (!r.ok || !/event-stream/.test(r.headers.get('content-type') || '') || !r.body) { const j = r.ok ? await r.json().catch(() => null) : null; if (j && current()) applyBal(j); }
       else {
         const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
         for (;;) {
-          const { value, done } = await rd.read(); if (done) break;
+          const { value, done } = await rd.read(); if (!current()) return; if (done) break;
           buf += dec.decode(value, { stream: true }).replace(/\r/g, '');
           for (let i = buf.indexOf('\n\n'); i >= 0; i = buf.indexOf('\n\n')) {
             const blk = buf.slice(0, i); buf = buf.slice(i + 2); let ev = 'message', data = '';
@@ -511,6 +537,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
         }
       }
     } catch (e) { /* closed on purpose, or the network dropped */ }
+    finally { if (LIVE.ctl === ctl && !current()) resetBalances(); }
     if (LIVE.ctl !== ctl) return;
     LIVE.ctl = null; LIVE.on = false; if (popOpen()) drawPop();
     if (!got) LIVE.fails++;

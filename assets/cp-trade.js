@@ -294,15 +294,15 @@
   // over the watchlist when it is open, so the price scale stays free; else just left of the scale
   function seat() { const w = document.getElementById('cp-wl'); el.classList.toggle('on-wl', !!(w && w.offsetWidth)); }
   function draw() {
-    if (!el) return; seat(); const F = document.activeElement, keep = el.contains(F) ? [F.dataset.f && `[data-f="${F.dataset.f}"]`, F.dataset.e && `[data-e="${F.dataset.e}"]`, F.dataset.a && `[data-a="${F.dataset.a}"]`, F.dataset.tab && `[data-tab="${F.dataset.tab}"]`, F.dataset.rr && `[data-rr="${F.dataset.rr}"]`, F.dataset.step && `[data-step="${F.dataset.step}"]`, F.dataset.l !== undefined && '[data-l]', F.dataset.side && `[data-side="${F.dataset.side}"]`, F.dataset.role && `[data-acc="${F.closest('[data-acc]').dataset.acc}"] [data-role="${F.dataset.role}"]`].find(Boolean) : null, n = BK ? BK.trades.length : 0;
-    const t = (k, w) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${tab === k}">${w}</button>`;
+    if (!el) return; seat(); const F = document.activeElement, inMonitor = monitor.contains(F), keep = el.contains(F) ? [F.dataset.f && `[data-f="${F.dataset.f}"]`, F.dataset.e && `[data-e="${F.dataset.e}"]`, F.dataset.a && `[data-a="${F.dataset.a}"]`, F.dataset.tab && `[data-tab="${F.dataset.tab}"]`, F.dataset.rr && `[data-rr="${F.dataset.rr}"]`, F.dataset.step && `[data-step="${F.dataset.step}"]`, F.dataset.l !== undefined && '[data-l]', F.dataset.side && `[data-side="${F.dataset.side}"]`, F.dataset.role && `[data-acc="${F.closest('[data-acc]').dataset.acc}"] [data-role="${F.dataset.role}"]`].find(Boolean) : null, n = BK ? BK.trades.length : 0;
+    const t = (k, w) => `<button type="button" role="tab" id="ct-tab-${k}" aria-controls="ct-panel" tabindex="${tab === k ? 0 : -1}" data-tab="${k}" aria-selected="${tab === k}">${w}</button>`;
     const scroll = el.querySelector('.ct-b')?.scrollTop || 0;
     el.innerHTML = `<header><b>Trade ${esc(H.C.labelOf(D && tab === 'ticket' ? D.k : mk()))}</b><span class="ct-demo">Demo</span><button type="button" class="ct-fold" data-a="fold" aria-expanded="${!small}">${small ? 'Open panel' : 'See chart'}</button><button type="button" class="ct-x" data-a="hide" aria-label="Close the trade panel">×</button></header>
-      <div class="ct-tabs" role="tablist">${t('ticket', 'Ticket')}${t('open', 'Open' + (n ? ` ${n}` : ''))}${t('accounts', 'Accounts' + (ACC ? ` ${on().length}` : ''))}</div>
-      <div class="ct-b" role="tabpanel">${err ? `<p class="ct-n bad" role="alert">${esc(err)}</p>` : ''}${tab === 'ticket' ? ticket() : tab === 'open' ? openTab() : accounts()}</div>`;
+      <div class="ct-tabs" role="tablist" aria-label="Trade">${t('ticket', 'Ticket')}${t('open', 'Open' + (n ? ` ${n}` : ''))}${t('accounts', 'Accounts' + (ACC ? ` ${on().length}` : ''))}</div>
+      <div class="ct-b" id="ct-panel" role="tabpanel" aria-labelledby="ct-tab-${tab}">${err ? `<p class="ct-n bad" role="alert">${esc(err)}</p>` : ''}${tab === 'ticket' ? ticket() : tab === 'open' ? openTab() : accounts()}</div>`;
     const body = el.querySelector('.ct-b');
     renderMonitor(); body.prepend(monitor); body.scrollTop = scroll;
-    el.classList.toggle('small', small); if (D && tab === 'ticket' && !SENT) hint(); if (E) editHint(); paint(); if (keep) { const x = el.querySelector(keep); if (x) x.focus({ preventScroll: true }); }
+    el.classList.toggle('small', small); if (D && tab === 'ticket' && !SENT) hint(); if (E) editHint(); paint(); if (inMonitor && F.isConnected) F.focus({preventScroll:true}); else if (keep) { const x = el.querySelector(keep); if (x) x.focus({ preventScroll: true }); }
   }
   // a quiet read never overwrites a newer one, and a failed one keeps what is shown
   async function readBook(loud) { const s = ++seq; try { const j = await ask('chart-book'); if (s !== seq) return; BK = j; let left = false; if (E) { const t = j.trades.find((x) => x.ticket === E.id), c = t && lead(t); if (!c || (['open', 'resting'].includes(c.state) && (c.state === 'resting') !== E.rest)) { E = null; left = true; } } err = left ? 'That trade filled or closed meanwhile. Nothing was changed.' : ''; } catch (e) { if (s !== seq || !loud) return; err = e.message; } if (!drag && !(el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) draw(); }
@@ -350,9 +350,26 @@
     run('acc', async () => { ACC = await ask('chart-set', { account: li.dataset.acc, on: ACC.accounts.find((a) => a.key === li.dataset.acc).on, riskBps, dayBps }); P = null; });
   }
   const button = (v) => { const b = document.getElementById('cp-b-trade'); if (b) { b.setAttribute('aria-expanded', String(v)); b.setAttribute('aria-pressed', String(v)); } };
-  function hide() { el.hidden = true; pinned = !!snapshot?.accounts.length || (!!feed && !snapshot); dock.hidden = !pinned; if (!pinned) suspend(); E = null; clearInterval(timer); timer = 0; document.documentElement.removeAttribute('data-trade-grab'); paint(); button(false); const b = document.getElementById('cp-b-trade'); if (b && b.offsetParent) b.focus(); }
+  function hide() { el.hidden = true; pinned = !!snapshot?.accounts.length || (!!feed && !snapshot); dock.hidden = !pinned; if (!pinned) suspend(); E = null; clearInterval(timer); timer = 0; document.documentElement.removeAttribute('data-trade-grab'); paint(); button(false); if (pinned) dock.querySelector('button').focus({preventScroll:true}); else returnToChart(); }
+  function returnToChart() {
+    const button = document.getElementById('cp-b-trade');
+    (button?.offsetParent ? button : document.querySelector('#cp-tabs [data-tab=more]'))?.focus({preventScroll:true});
+  }
+  function tradeKeys(e) {
+    e.stopPropagation();
+    if (e.key === 'Escape') { e.preventDefault(); hide(); return; }
+    if (e.target.dataset.tab && ['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) {
+      e.preventDefault();
+      const tabs = Array.from(el.querySelectorAll('[role=tab]'));
+      const i = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 :
+        (tabs.indexOf(e.target) + tabs.length + (e.key === 'ArrowLeft' ? -1 : 1)) % tabs.length;
+      tabs[i].focus(); tabs[i].click();
+      return;
+    }
+    if (e.key === 'Enter' && (e.target.dataset.f || e.target.dataset.e || e.target.dataset.l !== undefined)) e.target.blur();
+  }
   function show() {
-    el.hidden = false; dock.hidden = true; pinned = false; connect(); button(true); draw(); if (!ACC) readAcc(); readBook(); let n = 0, k = mk();
+    el.hidden = false; dock.hidden = true; pinned = false; connect(); button(true); draw(); el.querySelector(small ? '[data-a=fold]' : '[role=tab][aria-selected=true]')?.focus({preventScroll:true}); if (!ACC) readAcc(); readBook(); let n = 0, k = mk();
     clearInterval(timer); timer = setInterval(() => { if (document.hidden) return; n++; if (mk() !== k) { k = mk(); if (D && D.k !== k) P = null; draw(); } else if (E && !busy && tab === 'open') editHint(); else if (D && !P && !busy && tab === 'ticket') hint(); else if (P && Date.now() > P.until && !busy) { P = null; draw(); } if (n % 10 === 0 && !busy && (tab === 'open' || boss() || (BK && BK.trades.length))) readBook(); if (n % 20 === 0 && !busy && tab === 'accounts' && boss() && document.activeElement.tagName !== 'INPUT') readAcc(); }, 1000);
   }
   root.CPTrade = { ...api, toggle() { if (el.hidden) show(); else hide(); },
@@ -362,13 +379,14 @@
       dock.innerHTML='<button type="button"></button><button type="button" aria-label="Hide profit and loss"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="m4 4 8 8m0-8-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>';
       document.getElementById('cp-grid').append(dock);
       dock.querySelector('button').onclick = () => { small = false; show(); el.querySelector('.ct-b').scrollTop = 0; };
-      dock.lastElementChild.onclick = () => { pinned = false; dock.hidden = true; suspend(); };
+      dock.lastElementChild.onclick = () => { pinned = false; dock.hidden = true; suspend(); returnToChart(); };
+      dock.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') dock.lastElementChild.click(); });
       dock.addEventListener('pointerdown', e => e.stopPropagation());
       monitor = document.createElement('div'); monitor.className = 'ct-monitor'; renderMonitor();
       monitor.addEventListener('toggle', renderMonitor, true);
       monitor.addEventListener('change', e => { if (e.target.tagName === 'SELECT') { viewKey = e.target.value; renderMonitor(); } });
       document.addEventListener('visibilitychange', () => document.hidden ? suspend() : connect());
       root.addEventListener('pagehide', suspend); root.addEventListener('pageshow', connect);
-      el.addEventListener('click', onClick); el.addEventListener('change', onChange); el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') hide(); else if (e.key === 'Enter' && (e.target.dataset.f || e.target.dataset.e || e.target.dataset.l !== undefined)) e.target.blur(); });
+      el.addEventListener('click', onClick); el.addEventListener('change', onChange); el.addEventListener('keydown', tradeKeys);
       root.addEventListener('pointerdown', onDown, true); root.addEventListener('pointermove', onMove, true); root.addEventListener('pointerup', onUp, true); root.addEventListener('pointercancel', onUp, true); } };
 })(typeof window !== 'undefined' ? window : globalThis);

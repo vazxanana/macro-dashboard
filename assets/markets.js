@@ -329,16 +329,33 @@
   setInterval(refresh, 20000); document.addEventListener('visibilitychange', refresh);
 
   // ---- live quotes
-  function stream(k) {
-    if (S.es) { S.es.close(); S.es = null; }
+  var quoteVersion = 0;
+  function stopQuotes() {
+    quoteVersion++;
+    if (S.es) { S.es.onmessage = S.es.onerror = null; S.es.close(); S.es = null; }
     if (S.kt) { clearInterval(S.kt); S.kt = null; }
+  }
+  function syncQuotes() {
+    if (!S.k || !BY[S.k]) return;
+    if (document.hidden) {
+      // Retain a selected market's live alert. Other alerts keep their own background check.
+      if (!ALERTS.some(function (a) { return a.k === S.k; })) stopQuotes();
+    } else if (!S.es && !S.kt) stream(S.k);
+  }
+  document.addEventListener('visibilitychange', syncQuotes);
+  window.addEventListener('pagehide', stopQuotes);
+  window.addEventListener('pageshow', function (e) { if (e.persisted) syncQuotes(); });
+  function stream(k) {
+    stopQuotes();
+    if (document.hidden && !(ALERTS || []).some(function (a) { return a.k === k; })) return;
+    var version = quoteVersion;
     if (BY[k].cur) {
       // a currency: no single quote stream; its index from the dollar pairs' last one-minute closes, every 30 seconds
       var cc = BY[k].ccy, need = needOf(cc);
       var pollI = function () {
-        if (S.k !== k || document.hidden) return;
+        if (version !== quoteVersion || S.k !== k || document.hidden) return;
         Promise.all([idxBase(cc)].concat(need.map(function (x) { return fetch('/md/bars?sym=' + DP[x].k + '&tf=1m&n=1', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }); }))).then(function (x) {
-          if (S.k !== k) return; var M = {}, t = 0;
+          if (version !== quoteVersion || S.k !== k) return; var M = {}, t = 0;
           for (var i = 0; i < need.length; i++) { var b = x[i + 1] && x[i + 1].bars && x[i + 1].bars[x[i + 1].bars.length - 1]; if (!b || !num(b.close)) return; M[need[i]] = { 0: b }; t = Math.max(t, +b.time || 0); }
           var I = buildIdx(cc, M, x[0])[0]; if (!I) return;
           S.last = I.close; S.tick = t || Date.now() / 1000;
@@ -351,9 +368,9 @@
     if (isCry(k)) {
       // Kraken's public ticker every 10 seconds: bid, ask and the last trade (no stream for crypto on the desk's feed)
       var poll = function () {
-        if (S.k !== k || document.hidden) return;
+        if (version !== quoteVersion || S.k !== k || document.hidden) return;
         fetch('https://api.kraken.com/0/public/Ticker?pair=' + BY[k].kr, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
-          var res = j && j.result, v = res && res[Object.keys(res)[0]]; if (S.k !== k || !v || !v.b || !v.a) return;
+          var res = j && j.result, v = res && res[Object.keys(res)[0]]; if (version !== quoteVersion || S.k !== k || !v || !v.b || !v.a) return;
           var b = +v.b[0], a = +v.a[0]; if (!(b > 0) || !(a >= b)) return;
           S.bid = b; S.ask = a; S.last = num(v.c && v.c[0]) && +v.c[0] > 0 ? +v.c[0] : (b + a) / 2; S.tick = Date.now() / 1000;
           if (S.D && S.D.length) { var c = S.D[S.D.length - 1]; if (S.last > c.high) c.high = S.last; if (S.last < c.low) c.low = S.last; }
@@ -365,8 +382,8 @@
     if (typeof EventSource !== 'function') return;
     var es = new EventSource('/md/stream?sym=' + encodeURIComponent(k)); S.es = es;
     es.onmessage = function (ev) {
-      if (S.k !== k) return; var j; try { j = JSON.parse(ev.data); } catch (e) { return; }
-      if (!num(j.b) || !num(j.a)) return;
+      if (version !== quoteVersion || S.k !== k) return; var j; try { j = JSON.parse(ev.data); } catch (e) { return; }
+      if (!num(j.b) || !num(j.a) || !(+j.b > 0) || +j.a < +j.b || (+j.t > 0 && S.tick && +j.t < S.tick)) return;
       S.bid = +j.b; S.ask = +j.a; S.last = (S.bid + S.ask) / 2; S.tick = +j.t || Date.now() / 1000;
       if (S.D && S.D.length) { var c = S.D[S.D.length - 1]; if (S.last > c.high) c.high = S.last; if (S.last < c.low) c.low = S.last; }
       paintQuote(); liveBar();

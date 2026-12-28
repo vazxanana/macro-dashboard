@@ -18,9 +18,12 @@ Use simulated responses. Never submit a live order.
 - Check the owner Home risk panel with an initial result, a failed refresh and a recovered connection. Confirm the previous P&L disappears while the reading is unavailable.
 - Reveal a test password, leave the page, retry a failed sign-in and verify that the field clears before the welcome screen.
 
-## Next checks
+## Follow-up checks
 
-- [ ] Check keyboard use and focus across Trade and Twin, including the dock close button and account selector.
-- [ ] Check background work across private market and journal views and repeated navigation.
-- [ ] Check loading and recovery on narrow screens and slow connections.
-
+- [x] Support arrow keys, Home and End on the Trade tabs. Keep keyboard focus on the active control when opening and closing Twin and the P&L dock.
+- [x] Reject anonymous access to the private Twin pressure endpoint in the regression suite.
+- [x] Ignore superseded balance requests and clear cached amounts when the cTrader connection changes.
+- [x] Reject delayed, crossed and out-of-order quotes on Markets. Stop unnecessary streams while hidden and keep selected live alerts active.
+- [x] Remove unsupported lookbehind syntax from companion speech parsing and test instrument names and timeframes.
+- [x] Open and dismiss Trade five times per viewport. The instrumented account stream peaked at one connection. No account stream or new refresh interval remained after each dismissal.
+- [x] Simulate an unavailable account service followed by recovery at 320, 390 and 1440 pixels. Verify delayed balance responses separately with the regression tests.
