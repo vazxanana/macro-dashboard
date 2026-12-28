@@ -56,8 +56,11 @@
     ls.set('cp-state', JSON.stringify(next));
   }
   const say = (s, w) => { status = s; why = w || ''; document.dispatchEvent(new CustomEvent('cp:sync')); };
-  async function api(body, q) {
-    const r = await fetch('/api/chart-state' + (q || ''), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin', cache: 'no-store' } : { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined });
+  async function api(body, q, first) {
+    const early = first && root.CP_EARLY && root.CP_EARLY.layout;
+    if (early) delete root.CP_EARLY.layout;
+    const ready = early && early.user === U ? await early.read : null;
+    const r = ready || await fetch('/api/chart-state' + (q || ''), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin', cache: 'no-store' } : { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'the account could not be reached'), { status: r.status }); return j;
   }
   // a browser two members use: the other member's charts are put aside and come back when they sign in here again
@@ -73,7 +76,7 @@
   async function run(first) {
     if (busy) { again = true; return []; } busy = true; const took = [];
     try {
-      const { items } = await api(); lastPull = Date.now(); const b = base(); b.u = U; let send = {}, full = false;
+      const { items } = await api(null, null, first); lastPull = Date.now(); const b = base(); b.u = U; let send = {}, full = false;
       const settle = (key, there) => {
         let here = read(key); const B = b.k[key], act = decide(here, there, B);
         if (key === 'state' && there && there.v) { b.own = pick(obj(there.v)); ls.set(BASE, JSON.stringify(b)); if (act === 'merge' || act === 'send') here = read(key); }   // a phone sends the account's own number of charts back

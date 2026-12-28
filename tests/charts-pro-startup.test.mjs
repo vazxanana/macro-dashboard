@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const source = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const html = source('charts-pro.html');
+const head = html.split('<script>').find(s => s.includes('window.CP_EARLY =')).split('</script>')[0];
+async function boot({ phone = false, search = '', state, account = { u: 'a' } } = {}) {
+  const calls = [], store = new Map();
+  if (state) store.set('cp-state', JSON.stringify(state));
+  const ctx = {
+    URLSearchParams, AbortSignal, location: { search }, matchMedia: () => ({ matches: phone }),
+    document: { documentElement: { dataset: {}, hasAttribute: () => false }, dispatchEvent() {} },
+    CustomEvent: class {}, setTimeout() {}, clearTimeout() {}, addEventListener() {},
+    localStorage: { getItem: k => store.get(k), setItem: (k,v) => store.set(k,v), removeItem: k => store.delete(k) },
+    async fetch(url, opts = {}) {
+      calls.push([url, opts.method || 'GET']);
+      const data = url === '/api/me' ? { account } : { items: { lays: { n: 1, v: JSON.stringify([{id:'l',name:'Gold',state:{cells:[]}}]) } } };
+      return { ok: true, json: async () => data };
+    }
+  };
+  ctx.window = ctx;
+  vm.runInNewContext(head, ctx);
+  await ctx.MX_ME;
+  vm.runInNewContext(source('assets/cp-sync.js'), ctx);
+  return { ctx, calls, reads: () => calls.filter(([u,m]) => u === '/api/chart-state' && m === 'GET').length };
+}
+
+test('phone fetches only the default 4h candles, preserving saved timeframes and deep links', async () => {
+  for (const [options, expected] of [
+    [{phone:true}, 'xau&tf=4h'],
+    [{phone:true,state:{cells:[{k:'eurusd',tf:'15m'}]}}, 'eurusd&tf=15m'],
+    [{search:'?s=nas100&tf=5m'}, 'nas100&tf=5m'],
+    [{}, 'xau&tf=1h']
+  ]) {
+    const {calls} = await boot(options);
+    assert.deepEqual(calls.filter(([u]) => u.startsWith('/md/')), [['/md/bars?sym='+expected+'&n=500','GET']]);
+  }
+});
+
+test('guests and shared views never prefetch a private layout', async () => {
+  for (const options of [{account:null},{search:'?v=abc'},{search:'?live=1'}])
+    assert.equal((await boot(options)).reads(), 0);
+});
+
+test('reuse the first read once, only for its own account', async () => {
+  for (const u of ['a','b']) {
+    const {ctx, reads} = await boot();
+    assert.equal(reads(), 1);
+    await ctx.CPSYNC.start(u, {markets: () => []});
+    assert.equal(ctx.CPSYNC.status().s, 'on');
+    assert.equal(ctx.CPSYNC.layouts()[0].name, 'Gold');
+    assert.equal(reads(), u === 'a' ? 1 : 2);
+    assert.equal(ctx.CP_EARLY.layout, undefined);
+  }
+});
