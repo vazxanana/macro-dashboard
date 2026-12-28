@@ -54,3 +54,27 @@ test('one dot per visit at the deepest wick, limited to the zone and replay hori
  const mirrored=b.map(c=>({...c,high:200-c.low,low:200-c.high,close:200-c.close}));
  assert.deepEqual(inspect({...d,p1:102},mirrored).touches,[{time:25,price:101},{time:27,price:102}]);
 });
+test('rate uses all past tests, suppresses thin samples and replaces penetration',()=>{
+ const {rate,label}=require('../assets/cp-smart.js');
+ assert.doesNotMatch(rate({n:19,reject:19}),/%/);
+ assert.equal(rate({n:20,reject:0}),'Past rejection 0% (0/20)');
+ const s={state:'Rejected',count:2,lo:1,hi:2,depth:.67,sample:{n:64,reject:44,breaks:16}};
+ assert.equal(label(s),'Rejected · 2 tests · Past rejection 69% (44/64)');
+ assert.doesNotMatch(label({...s,group:2}),/%/);
+});
+test('immediate failures and unresolved windows stay in the rejection denominator',()=>{
+ const b=bars().concat(bars().slice(0,8));
+ b[16].low=100;b[21]={high:101,low:98,close:99};
+ const s={lo:100,hi:100,unit:2,side:1};
+ const failure=history(b,s);
+ assert.deepEqual([failure.n,failure.breaks,failure.instant,failure.held,failure.reject],[1,1,1,0,0]);
+ b[21].close=102;
+ const flat=history(b,s);
+ assert.deepEqual([flat.n,flat.breaks,flat.reject,flat.held],[1,0,0,1]);
+ b[22]={high:106,low:98,close:99};
+ const tie=history(b,s);
+ assert.equal(tie.breaks,1);assert.equal(tie.reject,0);
+ b[22].close=104;
+ assert.equal(history(b,s).reject,1);
+ assert.equal(history(b.slice(0,-1),s).n,0);
+});
