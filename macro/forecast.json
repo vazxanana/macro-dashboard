@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-28T16:53:32.000Z",
+ "at": "2026-12-28T17:17:24.000Z",
  "target": "2026-12-29",
  "targetEvent": null,
  "targetType": null,
@@ -21,8 +21,8 @@
    "chg": 0.09,
    "bias": "bear"
   },
-  "dxyProxy": 106.42,
-  "dxy5d": 0,
+  "dxyProxy": 106.45,
+  "dxy5d": 0.03,
   "broadUsd20dPct": 1.91,
   "sofrEffrBps": 8,
   "curve10y3m": 0.58,
@@ -35,7 +35,7 @@
    "label": "Gold",
    "pUp": 0.49,
    "score": -0.625,
-   "last": 3591.31,
+   "last": 3589.73,
    "expMovePct": 1.4,
    "naiveMovePct": 1.4,
    "volModel": "naive",
@@ -60,7 +60,7 @@
      "name": "Macro composite (TIPS, DXY, seasonal, CB buying, VIX)",
      "dir": "down",
      "w": 2,
-     "detail": "53% gold-supportive, DXY ≈ 106.4; against gold, because real yields and the dollar are"
+     "detail": "53% gold-supportive, DXY ≈ 106.5; against gold, because real yields and the dollar are"
     },
     {
      "k": "rymom",
@@ -110,7 +110,7 @@
    "label": "EUR/USD",
    "pUp": 0.48,
    "score": -0.429,
-   "last": 1.06695,
+   "last": 1.06672,
    "expMovePct": 0.35,
    "naiveMovePct": 0.35,
    "volModel": "naive",
@@ -171,7 +171,7 @@
    "label": "USD/JPY",
    "pUp": 0.579,
    "score": 0.789,
-   "last": 162.58,
+   "last": 162.654,
    "expMovePct": 0.19,
    "naiveMovePct": 0.19,
    "volModel": "naive",
@@ -239,7 +239,7 @@
    "label": "NQ (Nasdaq 100)",
    "pUp": 0.55,
    "score": -0.2,
-   "last": 27836.8,
+   "last": 27841.4,
    "expMovePct": 1.67,
    "naiveMovePct": 1.67,
    "volModel": "naive",
@@ -300,7 +300,7 @@
    "label": "ES (S&P 500)",
    "pUp": 0.534,
    "score": -0.077,
-   "last": 7412.9,
+   "last": 7414.1,
    "expMovePct": 1.11,
    "naiveMovePct": 1.11,
    "volModel": "naive",
@@ -382,7 +382,7 @@
    "name": "Macro composite (TIPS, DXY, seasonal, CB buying, VIX)",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "53% gold-supportive, DXY ≈ 106.4; against gold, because real yields and the dollar are",
+   "detail": "53% gold-supportive, DXY ≈ 106.5; against gold, because real yields and the dollar are",
    "weights": {
     "gold": 2
    }
@@ -454,7 +454,7 @@
    "name": "USD 5-day momentum (ICE DXY on OANDA)",
    "cluster": "dollar",
    "vote": 0,
-   "detail": "−0.00 pts in 5 sessions",
+   "detail": "+0.03 pts in 5 sessions",
    "weights": {
     "gold": 1,
     "eurusd": 1,
@@ -624,7 +624,7 @@
    "name": "Veteran: dollar (DXY), 4-week change",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "DXY +2.30% in 4 weeks",
+   "detail": "DXY +2.33% in 4 weeks",
    "weights": {},
    "challenger": true,
    "vs": "dxymom",
@@ -821,87 +821,169 @@
  "press": [
   {
    "src": "MarketWatch",
-   "title": "‘Should I retire to become a babysitting grandma?’ was our most popular retirement question this year",
-   "link": "https://www.marketwatch.com/story/should-i-retire-to-become-a-babysitting-grandma-was-our-most-popular-retirement-question-this-year-40f5587e?mod=mw_rss_topstories",
-   "at": "2026-12-28T15:58:00.000Z"
+   "title": "Social Security’s new name for age 62 comes with a warning — a ‘minimum’ claim could now lock in a 45% cut for life",
+   "link": "https://www.marketwatch.com/story/social-securitys-new-name-for-age-62-comes-with-a-warning-a-minimum-claim-could-now-lock-in-a-45-cut-for-life-2e40860f?mod=mw_rss_topstories",
+   "at": "2026-12-28T17:06:00.000Z"
   },
   {
    "src": "MarketWatch",
-   "title": "Markets face two new threats as a wild year draws to a close",
-   "link": "https://www.marketwatch.com/story/markets-face-two-new-threats-as-a-wild-year-draws-to-a-close-6f5c72ff?mod=mw_rss_topstories",
-   "at": "2026-12-28T15:39:00.000Z"
+   "title": "The retirement cost families aren’t talking about",
+   "link": "https://www.marketwatch.com/story/the-retirement-cost-families-arent-talking-about-c7625d53?mod=mw_rss_topstories",
+   "at": "2026-12-28T16:55:00.000Z"
   },
   {
-   "src": "MarketWatch",
-   "title": "This retirement tax move spiked 25% over the past year — but millions still risk missing the Dec. 31 deadline",
-   "link": "https://www.marketwatch.com/story/2-tax-moves-that-millions-of-retirees-still-need-to-make-before-the-dec-31-deadline-c30ed1da?mod=mw_rss_topstories",
-   "at": "2026-12-28T15:23:00.000Z"
+   "src": "el-balad.com",
+   "title": "California new laws January 1 2027 : $17 . 40 minimum wage , chatbot and ticket rules",
+   "link": "https://el-balad.com/17080496",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "MarketWatch",
-   "title": "These are the surprising, affordable places with strong job markets that young families are moving to as living costs climb",
-   "link": "https://www.marketwatch.com/story/these-are-the-surprising-affordable-places-with-strong-job-markets-that-young-families-are-moving-to-as-living-costs-climb-7584188d?mod=mw_rss_topstories",
-   "at": "2026-12-28T15:15:00.000Z"
+   "src": "ghanamma.com",
+   "title": "Our resources are our wealth but where are champions – Ghanamma . com",
+   "link": "https://www.ghanamma.com/2026/12/28/our-resources-are-our-wealth-but-where-are-champions-119/",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "BBC",
-   "title": "'I'm not a size 10!' - Your rights to return Christmas presents",
-   "link": "https://www.bbc.co.uk/news/articles/cj5y1z6kzzxro?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-28T09:25:52.000Z"
+   "src": "prevention.com",
+   "title": "6 Signs Youre Not Eating Enough Potassium , According to Experts",
+   "link": "https://www.prevention.com/food-nutrition/a67992757/signs-of-potassium-deficiency/",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "BBC",
-   "title": "Trump says he will not sign bill that puts tight limits on AI chip exports",
-   "link": "https://www.bbc.co.uk/news/articles/cr4ggw79p2qvo?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-28T08:29:23.000Z"
+   "src": "philstar.com",
+   "title": "Ending on a high note",
+   "link": "https://www.philstar.com/opinion/2026/12/29/2579655/ending-high-note",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "FT",
-   "title": "Private equity is coming for your pension pot",
-   "link": "https://www.ft.com/content/fa6123b4-1ecc-4906-a0f5-cc9a379b6c8a?syn-25a6b1a6=1",
-   "at": "2026-12-28T05:46:01.000Z"
+   "src": "wsrz.iheart.com",
+   "title": "107 . 9 WSRZ Friday Night Dance Party with David & Meredith at Sarasota Seafood & Music Festival",
+   "link": "https://wsrz.iheart.com/content/2026-12-28-1079-wsrzs-friday-night-dance-party-with-david-meredith-at-sarasota-seafood-music-festival/",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "FT",
-   "title": "Liquidity is not everything in markets",
-   "link": "https://www.ft.com/content/316e35fa-4968-472d-bfae-c5560dc9dea4",
-   "at": "2026-12-28T05:00:21.000Z"
+   "src": "philstar.com",
+   "title": "Stars on the non - material gifts that matter most",
+   "link": "https://www.philstar.com/entertainment/2026/12/29/2579682/stars-non-material-gifts-matter-most",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "FT",
-   "title": "Botched mis-selling redress harms UK reputation",
-   "link": "https://www.ft.com/content/d8989d32-b61d-472d-9beb-707413363beb",
-   "at": "2026-12-28T05:00:21.000Z"
+   "src": "khqa.com",
+   "title": "US stocks open lower following strikes on Cuba as investors move assets to safe havens",
+   "link": "https://www.khqa.com/news/nation-world/us-stocks-open-lower-following-strikes-on-cuba-as-investors-move-assets-to-safe-havens/article_62ff5c39-468c-5e21-9c56-cd72e0f98726.html",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "FT",
-   "title": "Year in a word: The house",
-   "link": "https://www.ft.com/content/07415b7e-ac43-42e8-ae36-7d0b9039c149?syn-25a6b1a6=1",
-   "at": "2026-12-28T05:00:12.000Z"
+   "src": "thailandnews.net",
+   "title": "MeitY issues Letter of Intent to SBI entity to manage Social Impact Fund : SBI Debasish Mishra",
+   "link": "http://www.thailandnews.net/news/279529628/meity-issues-letter-of-intent-to-sbi-entity-to-manage-social-impact-fund-sbi-debasish-mishra",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "CNBC",
-   "title": "From a Kospi boom to K-pop AI: How the technology reshaped South Korea in 2026",
-   "link": "https://www.cnbc.com/2026/12/24/south-korea-ai-boom-2026.html",
-   "at": "2026-12-28T03:51:54.000Z"
+   "src": "wealthdaily.com",
+   "title": "The Fed Will Blink in 2027 . Here How Im Playing It .",
+   "link": "https://www.wealthdaily.com/the-fed-will-blink-in-2027/",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "BBC",
-   "title": "Singapore becomes first country to charge Megaspeed in Nvidia chip scandal",
-   "link": "https://www.bbc.co.uk/news/articles/c6wyy9080x2mo?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-28T03:37:58.000Z"
+   "src": "japanherald.com",
+   "title": "Bank share of bad loans falls to 1 . 5 % by September 2026 : RBI",
+   "link": "http://www.japanherald.com/news/279529733/banks-share-of-bad-loans-falls-to-15-by-september-2026-rbi",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "CNBC",
-   "title": "Japan’s megabanks are betting billions on India’s credit boom",
-   "link": "https://www.cnbc.com/2026/12/23/japan-bank-india-economy-invest.html",
-   "at": "2026-12-28T02:01:54.000Z"
+   "src": "eadt.co.uk",
+   "title": "Top 50 highest grossing films in united kingdom since 1975 revealed",
+   "link": "https://www.eadt.co.uk/news/national/26849854.top-50-highest-grossing-films-uk-since-1975-revealed/",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "BBC",
-   "title": "Rail passengers in parts of UK urged not to travel due to disruption and 'extremely busy' services",
-   "link": "https://www.bbc.co.uk/news/articles/c3qjjvvqk0zqo?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-27T19:16:26.000Z"
+   "src": "bignewsnetwork.com",
+   "title": "Crude oil , gold prices fall in early US trade amid geopolitical tensions following US strike on Cuba",
+   "link": "http://www.bignewsnetwork.com/news/279530087/crude-oil-gold-prices-fall-in-early-us-trade-amid-geopolitical-tensions-following-us-strike-on-cuba",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "el-balad.com",
+   "title": "Norbert Putnam cause of death not disclosed as Elvis bassist dies at 84",
+   "link": "https://el-balad.com/17080486",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "brantfordexpositor.ca",
+   "title": "Six More Months of China Truce , and Greenland Rare Earths Press On",
+   "link": "https://www.brantfordexpositor.ca/press-releases/globe-newswire/six-more-months-of-china-truce-and-greenlands-rare-earths-press-on/",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "kristv.com",
+   "title": "Surging healthcare costs force schools to hike teacher premiums , cut positions",
+   "link": "https://www.kristv.com/news/national-news/surging-healthcare-costs-are-forcing-schools-to-hike-teachers-premiums-and-cut-positions",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "wealthdaily.com",
+   "title": "Wall Street Biggest Winners Just Revealed Where the Money Is Going in 2027",
+   "link": "https://www.wealthdaily.com/wall-streets-biggest-winners-just-revealed-where-the-money-is-going-in-2027/",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "aol.com",
+   "title": "He Left the Aluminum Business at 55 and Built His Own Paycheck : Three Years of Cash , an Automatic Transfer to Checking and a Refill Every Quarter",
+   "link": "https://www.aol.com/articles/left-aluminum-business-55-built-160514000.html",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "indiagazette.com",
+   "title": "Chandukaka Saraf Jewels Introduces an Exclusive Jewellery Learning Experience for Students",
+   "link": "http://www.indiagazette.com/news/279529569/chandukaka-saraf-jewels-introduces-an-exclusive-jewellery-learning-experience-for-students",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "thenews.com.pk",
+   "title": "Dave Bautista reacts to questions about Sam Altman doomsday preparations",
+   "link": "https://www.thenews.com.pk/latest/1429429-dave-bautista-reacts-to-doomsday-preparation-post-against-sam-altman",
+   "at": "2026-12-28T16:45:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "kaieteurnewsonline.com",
+   "title": "The gold is there – Australian firm CEO",
+   "link": "https://kaieteurnewsonline.com/2026/12/28/the-gold-is-there-australian-firm-ceo/",
+   "at": "2026-12-28T16:30:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "ianslive.in",
+   "title": "RBI in talks with foreign central banks on cross - border digital rupee settlements : Govt",
+   "link": "https://ianslive.in/rbi-in-talks-with-foreign-central-banks-on-cross-border-digital-rupee-settlements-govt--20261228191542",
+   "at": "2026-12-28T16:30:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "ocregister.com",
+   "title": "7 ways to travel for less in 2027",
+   "link": "https://www.ocregister.com/2026/12/28/travel-for-less-2027/",
+   "at": "2026-12-28T16:30:00.000Z",
+   "via": "GDELT"
   }
  ],
  "scorecard": {
@@ -3504,46 +3586,46 @@
   "method": "Walk-forward: each replay day uses only data published before it (FRED with publication lags, candles before the day); the score-to-probability map (anchored on the base up-rate, strongly shrunk, capped 35-65%) is refitted every 20 days on earlier days only (needs 120). Target: the next UTC weekday candle, up if close > open. Base rate = the share of the more common direction; coin flip (random walk) = 50% every day, Brier 0.25. Pesaran-Timmermann above 1.96 = direction calls better than chance. A 53% hit rate needs about 1,100 forecasts to tell from luck. The live log is append-only, written from 21:00 UTC before each day opens."
  },
  "sources": {
-  "fred:DGS10": "ok, last 2026-12-22",
-  "fred:DGS2": "ok, last 2026-12-22",
-  "fred:BAMLH0A0HYM2": "ok, last 2026-12-24",
-  "fred:VIXCLS": "ok, last 2026-12-24",
-  "fred:T10YIE": "ok, last 2026-12-24",
   "fred:DFII10": "ok, last 2026-12-22",
+  "fred:DGS2": "ok, last 2026-12-22",
+  "fred:T10YIE": "ok, last 2026-12-24",
+  "fred:DGS10": "ok, last 2026-12-22",
+  "fred:BAMLH0A0HYM2": "ok, last 2026-12-24",
   "fred:T10Y3M": "ok, last 2026-12-24",
   "fred:WALCL": "ok, last 2026-12-16",
   "fred:DTWEXBGS": "ok, last 2026-12-18",
+  "fred:VIXCLS": "ok, last 2026-12-24",
+  "fred:VXVCLS": "ok, last 2026-12-24",
   "fred:RRPONTSYD": "ok, last 2026-12-24",
+  "fred:SWPT": "ok, last 2026-12-16",
   "fred:WTREGEN": "ok, last 2026-12-16",
   "fred:SOFR": "ok, last 2026-12-24",
-  "fred:EFFR": "ok, last 2026-12-24",
-  "fred:VXVCLS": "ok, last 2026-12-24",
-  "fred:SWPT": "ok, last 2026-12-16",
   "fred:BSCICP03DEM665S": "ok, last 2024-01-01",
+  "fred:EFFR": "ok, last 2026-12-24",
   "release": "kept from today's earlier run",
   "ecb:2y": "ok, last 2026-12-24",
+  "bars:eurusd": "OANDA ok (1400 days)",
+  "bars:usdchf": "OANDA ok (1400 days)",
+  "bars:gbpusd": "OANDA ok (1400 days)",
+  "bars:nq": "OANDA ok (1400 days)",
+  "bars:usdcad": "OANDA ok (1400 days)",
+  "bars:usdjpy": "OANDA ok (1400 days)",
   "bars:gold": "OANDA ok (1400 days)",
   "bars:es": "OANDA ok (1400 days)",
-  "bars:eurusd": "OANDA ok (1400 days)",
-  "bars:usdcad": "OANDA ok (1400 days)",
-  "bars:nq": "OANDA ok (1400 days)",
-  "bars:usdjpy": "OANDA ok (1400 days)",
-  "bars:gbpusd": "OANDA ok (1400 days)",
-  "bars:usdchf": "OANDA ok (1400 days)",
   "calendar:thisweek": "ok (38 events)",
   "calendar:nextweek": "failed (HTTP 404)",
   "calendar:cache": "using the last good copy for the week that failed (166 cached events)",
   "rss:Fed": "ok (20 items)",
   "rss:BoJ": "ok (49 items)",
   "rss:ECB": "ok (15 items)",
-  "rss:MarketWatch": "ok (10 items)",
-  "rss:Guardian economics": "failed (HTTP 403)",
   "rss:CNBC economy": "ok (30 items)",
+  "rss:MarketWatch": "ok (10 items)",
   "rss:FXStreet": "failed (HTTP 403)",
-  "rss:FT markets": "ok (25 items)",
-  "rss:FT global economy": "ok (25 items)",
   "rss:BBC business": "ok (50 items)",
-  "rss:GDELT": "failed (fetch failed)",
+  "rss:Guardian economics": "failed (HTTP 403)",
+  "rss:FT global economy": "ok (25 items)",
+  "rss:FT markets": "ok (25 items)",
+  "rss:GDELT": "ok (50 items)",
   "news:Finnhub": "skipped: no FINNHUB_KEY secret",
   "news:Marketaux": "skipped: no MARKETAUX_KEY secret",
   "cot": "ok (97 weeks)",
@@ -3695,5 +3777,5 @@
   "label": "AUCTION (no macro edge)",
   "rule": "direction only, long-or-flat: > +0.5 BUY High, +0.25..+0.5 BUY Medium, else AUCTION; a negative score is not a sell (skill test 2007-26: no short edge). Paper reading; nothing trades on it."
  },
- "brief": "Macro strategist, Mon 28 Dec 16:53 UTC, for Tue 29 Dec (UTC day, open to close). Regime: transitional dollar · dollar liquidity rising · calm. Gold: 49% up (base rate 53%; macro tilt down 4 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.4% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: risk sentiment. Expected move ±0.35% (20-day average). USD/JPY: 58% up (base rate 56%; macro tilt up 1 pt). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.67% (20-day average). ES (S&P 500): 53% up (base rate 54%; base rate, no macro tilt). Drivers lean down: real yields, risk sentiment; against: credit stress. Expected move ±1.11% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.33 → AUCTION (no macro edge) (real yield 4w z +0.19, DXY 4w z -0.52, 2Y 13w z -0.05, curve 13w z -0.92; 6-week path -0.75 → -0.99 → -0.31 → -0.47 → -0.49 → -0.33; week to 2027-01-01, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: USD FOMC Meeting Minutes Wed 30 Dec 19:00 UTC: if hawkish, gold down, USD up, NQ down; gold usually moves ±1.4%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.53): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.036% on average against 0.896% on other days, but no model turned that into a better forecast."
+ "brief": "Macro strategist, Mon 28 Dec 17:17 UTC, for Tue 29 Dec (UTC day, open to close). Regime: transitional dollar · dollar liquidity rising · calm. Gold: 49% up (base rate 53%; macro tilt down 4 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.4% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: risk sentiment. Expected move ±0.35% (20-day average). USD/JPY: 58% up (base rate 56%; macro tilt up 1 pt). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.67% (20-day average). ES (S&P 500): 53% up (base rate 54%; base rate, no macro tilt). Drivers lean down: real yields, risk sentiment; against: credit stress. Expected move ±1.11% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.33 → AUCTION (no macro edge) (real yield 4w z +0.19, DXY 4w z -0.52, 2Y 13w z -0.05, curve 13w z -0.92; 6-week path -0.75 → -0.99 → -0.31 → -0.47 → -0.49 → -0.33; week to 2027-01-01, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: USD FOMC Meeting Minutes Wed 30 Dec 19:00 UTC: if hawkish, gold down, USD up, NQ down; gold usually moves ±1.4%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.53): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.036% on average against 0.896% on other days, but no model turned that into a better forecast."
 }
