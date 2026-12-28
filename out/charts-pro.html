@@ -5,14 +5,14 @@
 <script id="mx-net">(function(){var F=window.fetch;if(!F||!window.AbortController)return;window.fetch=function(u,o){var own=false;try{if(typeof u==="string"&&!(o&&(o.signal||o.body||(o.method&&o.method!=="GET")))){var a=new URL(u,location.href);own=a.origin===location.origin&&/^\/(cdata\/|md\/bars$|api\/(me|status|profile|notify)$)/.test(a.pathname)}}catch(e){}if(!own)return F.apply(this,arguments);var c=new AbortController(),stop=function(){c.abort()},t=setTimeout(stop,3e4);return F.call(window,u,Object.assign({},o,{signal:c.signal})).then(function(r){clearTimeout(t);setTimeout(stop,9e4);return r},function(e){clearTimeout(t);throw e})}})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
-  /* Use the device width by default. More > Full view explicitly opts into a desktop viewport. */
-  (function () { try { if (!matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) > 600) return;
-    var full = false, m = document.querySelector('meta[name="viewport"]'), fit = m.content, o = screen.orientation; try { full = localStorage.getItem('cp-phone') === '0'; } catch (e) {}
-    document.documentElement.dataset.pview = full ? 'full' : 'phone'; if (!full) return;
-    var R = document.documentElement, z = 760 / Math.min(screen.width, screen.height);   /* --pz: how much smaller than real size the 760 px page is drawn; html[data-pup] sizes what a finger touches by it */
-    if (R.style) R.style.setProperty('--pz', z.toFixed(3));
-    var set = function () { var up = o && o.type ? /^portrait/.test(o.type) : matchMedia('(orientation: portrait)').matches; m.content = up ? 'width=760, viewport-fit=cover' : fit; if (up) R.dataset.pup = '1'; else delete R.dataset.pup; };
-    set(); if (o && o.addEventListener) o.addEventListener('change', set); else window.addEventListener('orientationchange', set); } catch (e) {} })();
+  // Keep the mobile layout through rotation, even with an old desktop-view preference.
+  (function () {
+    const n = window.navigator || {};
+    const short = Math.min(screen.width, screen.height);
+    const touch = n.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
+    const handset = n.userAgentData?.mobile || /iPhone|iPod|Android.+Mobile|Windows Phone/i.test(n.userAgent || '');
+    if (handset || (touch && short > 0 && short <= 600)) document.documentElement.dataset.pview = 'phone';
+  })();
 </script>
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="dark light">
@@ -281,6 +281,20 @@
   }
 </style>
 <link rel="stylesheet" href="/assets/charts-pro.css?v=1d8b702ce9">
+<script>
+  // Apply the same chart breakpoints on a wide phone as on a narrow one.
+  // This parser-blocking script follows the same-origin sheet, before the chart mounts.
+  if (document.documentElement.dataset.pview === 'phone') {
+    const sheet = document.currentScript.previousElementSibling.sheet;
+    for (const rule of sheet?.cssRules || []) {
+      if (rule.type !== CSSRule.MEDIA_RULE) continue;
+      const before = rule.media.mediaText;
+      const after = before.replace(/\(max-width:\s*700px\)/g, '(min-width: 0px)')
+                          .replace(/\(min-width:\s*(?:701|1101)px\)/g, '(max-width: 0px)');
+      if (after !== before) rule.media.mediaText = after;
+    }
+  }
+</script>
 <link rel="stylesheet" href="/assets/cp-pine-syntax.css?v=2fe3f7e027">
 <link rel="stylesheet" href="/assets/pine-help.css?v=fc2754b80f">
 <link rel="stylesheet" href="/assets/soft.css?v=f11db38653">
@@ -319,7 +333,7 @@
 <link rel="stylesheet" href="/assets/mx-site-theme.css?v=e53e112ce4">
 <script defer src="/assets/mx-site-theme.js?v=0440222c77"></script>
 <script type="module" src="/assets/aureum-suite.mjs?v=619f4b3cb7"></script>
-<link rel="stylesheet" href="/assets/polaris-centre.css?v=b7a445b10c"><script defer data-polaris-build="1183370edade" data-twin-src="/assets/aureum-twin.mjs?v=7941ddbf68" data-twin-href="/assets/aureum-twin.css?v=507b13576f" data-href="/assets/polaris-brief.css?v=d3ef0c50e0" data-src="/assets/polaris-brief.js?v=afd73c57f9" src="/assets/polaris-centre.js?v=ed3e9df646"></script></head>
+<link rel="stylesheet" href="/assets/polaris-centre.css?v=b7a445b10c"><script defer data-polaris-build="77cfa1bbca41" data-twin-src="/assets/aureum-twin.mjs?v=7941ddbf68" data-twin-href="/assets/aureum-twin.css?v=507b13576f" data-href="/assets/polaris-brief.css?v=d3ef0c50e0" data-src="/assets/polaris-brief.js?v=afd73c57f9" src="/assets/polaris-centre.js?v=ed3e9df646"></script></head>
 <body class="cp" data-wl="1"><div id="pl-launch" class="pl-sky" aria-hidden="true" hidden><div class="pl-orbit"><img alt="" width="92" height="92" src="/assets/polaris/x-charts-silver.svg?v=5e3c78e4a0"></div><strong>X Charts</strong><span></span></div><script>(function(){try{var k="pl-launch-x-charts-silver";if(self===top&&!sessionStorage.getItem(k)&&localStorage.getItem("pl-skip-x-charts-silver")!=="1"){var l=document.getElementById("pl-launch");var dismiss=function(){l.hidden=true;removeEventListener("keydown",dismiss,true)};l.hidden=false;addEventListener("keydown",dismiss,true);setTimeout(dismiss,1800);sessionStorage.setItem(k,"1")}}catch(e){}})()</script>
 <!-- X Charts (1 Dec 2026, owner: "Do a separate app that is only charts like tradingview but better"). A page of its
      own: assets/cp-core.js (pure: markets, timeframes, indicators), assets/charts-pro.js (the page), assets/charts-pro.css.
@@ -1041,7 +1055,7 @@ window.MS_INST = (function () { 'use strict';
 <script src="/assets/cp-disk.js?v=c32caee817" defer></script>
 <script src="/assets/cp-picture.js?v=6eec66098c" defer></script>
 <template id="cp-more-src"><script src="/assets/cp-ideas.js?v=04f7c2913d"></script><script src="/assets/cp-lens.js?v=ba6f9dbe9f"></script><script src="/assets/cp-story.js?v=39dc0b9dc5"></script><script src="/assets/cp-live.js?v=ed9a317005"></script><script src="/assets/cp-trade.js?v=345cfab4b6"></script><script src="/assets/pet-desk.js?v=7d849421d5"></script><script src="/assets/pet-tasks.js?v=bab97d7260"></script></template>
-<script src="/assets/charts-pro.js?v=ffeec1e92d" defer></script>
+<script src="/assets/charts-pro.js?v=48c2e40e5e" defer></script>
 <script src="/assets/ms-paper.js?v=751e1c0b00" defer></script>
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-struct-assistant.js?v=86ea84fe55" defer></script>

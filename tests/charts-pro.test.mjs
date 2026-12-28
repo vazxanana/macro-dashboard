@@ -406,7 +406,7 @@ test('round 13 (6 Dec 2026): one price format a market, 32 px buttons with a mou
   for (const [v, d, want] of [[3794.59, 3, '3,794.590'], [1.0827, 5, '1.08270'], [160.726, 3, '160.726'], [26887.1, 1, '26,887.1']]) assert.equal(C.fmtPx(v, d), want);
   assert.equal(C.BY.xau.dec, 3); assert.equal(C.BY.eurusd.dec, 5); assert.equal(C.BY.usdjpy.dec, 3); assert.equal(C.BY.nas100.dec, 1);
   assert.ok(css.includes('@media (min-width: 1280px) and (pointer: fine) {\n  .cp-bar :is(.cp-b, .cp-lay button) { height: 32px; } .cp-bar .cp-b.ic, .cp-bar .cp-lay button { width: 32px; }'), 'a mouse from 1280 px: 32 px buttons');
-  assert.ok(js.includes("const TIGHT = matchMedia('(max-width: 700px), (max-height: 500px) and (pointer: coarse)');"), 'a short touch screen counts as a phone for the scale');
+  assert.ok(js.includes("const TIGHT = matchMedia(handset?'all':'(max-width: 700px), (max-height: 500px) and (pointer: coarse)');"), 'a short touch screen counts as a phone for the scale');
   assert.ok(js.includes('const ph = TIGHT.matches || UP(); c.lvT = [];'), 'the levels tag in the plot there');
   assert.ok(js.includes("TIGHT.addEventListener('change',"), 'turning the phone redraws the levels');
 });
@@ -547,7 +547,7 @@ test('round 20 (6 Dec 2026): the Keys card for a screen reader, replay and the w
   assert.ok(!/\[data-rp="speed"\][^{]*\{[^}]*display: none/.test(r20), 'the speed stays in view');
   assert.ok(js.includes('<button type="button" data-rp="exit" aria-label="Exit replay"><i aria-hidden="true">✕</i><span>Exit replay</span></button>') && js.includes("'Replay: ▶| one candle forward, ◀ back, ▶ plays, 1× sets the pace, ✕ leaves.'"), 'named, and told in buttons on touch');
   // 3. the watchlist on its side lies over the chart and a pick (or a tap beside it) closes it; it opens on the chart
-  assert.ok(js.includes("const SIDE = matchMedia('(min-width: 701px) and (max-height: 520px) and (orientation: landscape) and (pointer: coarse)');") && js.includes('if (PHONE.matches || SIDE.matches || FULLV()) { S.wl = false; save(); bar(); }') && js.includes('|| PHONE.matches || SIDE.matches || FULLV()) S.wl = false;'), 'closes on a pick');
+  assert.ok(js.includes("const SIDE = matchMedia(handset?'not all':'(min-width: 701px) and (max-height: 520px) and (orientation: landscape) and (pointer: coarse)');") && js.includes('if (PHONE.matches || SIDE.matches || FULLV()) { S.wl = false; save(); bar(); }') && js.includes('|| PHONE.matches || SIDE.matches || FULLV()) S.wl = false;'), 'closes on a pick');
   assert.ok(r20.includes('body.cp .cp-wl { position: fixed;') && r20.includes('width: min(276px, 46vw);') && r20.includes('body.cp[data-wl="1"] .cp-shade { display: block;'), 'an overlay, not a column');
   // 4. line numbers beside the code, scrolled with it; "Go to line N" and a tap on a number select the line
   assert.ok(sc.includes('<div class="code"><pre class="gut" aria-hidden="true"></pre><textarea id="cp-sc-code" rows="14" wrap="off"'), 'a gutter, hidden from a reader');
