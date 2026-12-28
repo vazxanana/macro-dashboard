@@ -1,0 +1,34 @@
+[
+  {
+    "turns": ["Could you please set up silver on the thirty minute chart with an exponential moving average twenty-one and a level at 31.275 and ATR fourteen?", "Preview it"],
+    "expected": "preview chart setup: show silver 30m then add ema 21 then mark level 31.275 then add atr 14"
+  },
+  {
+    "turns": ["Set up euro dollar with RSI nine and previous week high and low and SMA fifty", "H4", "Preview it"],
+    "expected": "preview chart setup: show eurusd 4h then add rsi 9 then mark previous week high and low then add sma 50"
+  },
+  {
+    "turns": ["Set up oil five minutes with EMA and a simple moving average and ATR", "ATR ten and SMA thirty-four and EMA eight", "Preview it"],
+    "expected": "preview chart setup: show oil 5m then add ema 8 then add sma 34 then add atr 10"
+  },
+  {
+    "turns": ["Please set up gold one hour with a level and WMA twenty-one and a level", "Level 2718.25 and level 2699.75", "Step three", "Preview it"],
+    "expected": "preview chart setup: show gold 1h then mark level 2699.75 then add wma 21 then mark level 2718.25"
+  },
+  {
+    "turns": ["Set up pound dollar fifteen or thirty minutes with moving average fifty and RSI seven", "The faster one", "Hull moving average", "Preview it"],
+    "expected": "preview chart setup: show gbpusd 15m then add hma 50 then add rsi 7"
+  },
+  {
+    "turns": ["Can you set up gold or silver one hour with EMAs nine and twenty-one and previous day high and low?", "Use silver", "Preview it"],
+    "expected": "preview chart setup: show silver 1h then add ema 9 then add ema 21 then mark previous day high and low"
+  },
+  {
+    "turns": ["Set up gold four hours with SMA twenty-five and EMA and ATR", "EMA twice the SMA and ATR twelve", "Preview it"],
+    "expected": "preview chart setup: show gold 4h then add sma 25 then add ema 50 then add atr 12"
+  },
+  {
+    "turns": ["Set up oil M15 with Emma thirty-four and a price level and RSI nine", "E M A", "At 72.85", "Preview it"],
+    "expected": "preview chart setup: show oil 15m then add ema 34 then mark level 72.85 then add rsi 9"
+  }
+]

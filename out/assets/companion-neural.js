@@ -275,7 +275,7 @@ function create(){
   job.done=true;prepare(job);finish();return true;
  }
  // Only bundled, public recordings can enter this cache. Never retain a generated answer here.
- const decoded=new Map();
+ const decoded=new Map(),decoding=new Map();
  function fixedAudio(part,job){
   if(job.speed!==1||(ctx&&typeof ctx.decodeAudioData!=='function'))return null;
   const index=greetingLines.indexOf(part);
@@ -288,15 +288,37 @@ function create(){
  async function decodeFixed(data){
   const hit=decoded.get(data);
   if(hit){decoded.delete(data);decoded.set(data,hit);return hit;}
-  const owner=ctx;
+  if(decoding.has(data))return decoding.get(data);
+  const task=decodeRecording(data,ctx);
+  decoding.set(data,task);
+  try{return await task;}finally{if(decoding.get(data)===task)decoding.delete(data);}
+ }
+ async function decodeRecording(data,owner){
   const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
   const sound=await owner.decodeAudioData(bytes.buffer);
   if(!(sound?.duration>0.12&&sound.duration<6&&sound.numberOfChannels===1))throw Error('Invalid prompt audio');
   if(owner===ctx){
+   recordingOffset(sound);
    if(decoded.size>=8)decoded.delete(decoded.keys().next().value);
    decoded.set(data,sound);
   }
   return sound;
+ }
+ // Only look up packaged recordings. No inference, playback or downloads.
+ function primeClips(clips){
+  if(!ctx||ctx.state==='closed'||!ready)return;
+  for(const data of new Set(clips)){
+   if(decoding.size>=3)break;
+   if(data&&!decoded.has(data)&&!decoding.has(data))decodeFixed(data).catch(()=>{});
+  }
+ }
+ function prime(text,voice,speed){
+  if(!ready||!ctx||!voice||!text||text.length>400)return;
+  const job={voice,speed},exact=fixedAudio(text,job);
+  if(exact)return primeClips([exact]);
+  const sequence=priceSequence(text,job);
+  if(sequence)return primeClips(sequence.map(p=>p.data));
+  primeClips(phrases(text).slice(0,2).map(part=>fixedAudio(part,job)));
  }
  async function playGreeting(job){
   const prefix=replyStart(job.parts[0],job);
@@ -323,22 +345,73 @@ function create(){
  const nodes=new Set();
  // One spoken chunk can contain four sentences. Keep their audio only in memory.
  const recent=new Set();
- let ahead=null;
+ let ahead=null,restart=null,waking=null;
+ function resumeAudio(){
+  if(!ctx||ctx.state==='closed'){
+   ctx=new AudioContext();waking=null;
+  }
+  if(ctx.state==='running')return;
+  if(waking)return waking;
+  const task=Promise.resolve(ctx.resume()).finally(()=>{if(waking===task)waking=null;});
+  waking=task;return task;
+ }
  function drop(entry){clearTimeout(entry.timer);recent.delete(entry);}
+ // A short interrupted line has not finished and cannot enter recent.
+ // Retain one complete set of samples for a single explicit queue owner.
+ let heldLine=null;
+ function releaseLine(){
+  if(heldLine)clearTimeout(heldLine.timer);
+  heldLine=null;
+ }
+ function holdLine(){
+  releaseLine();
+  const job=current;
+  if(!job?.done||job.forgotten||!job.generated||!job.sounds?.length||
+     !job.text||job.text.length>180||!(job.duration>0&&job.duration<=12))return null;
+  const {text,voice,speed,sounds}=job,token={},now=Date.now();
+  const until=Math.min(now+10000,job.until??Infinity);
+  if(until<=now)return null;
+  const line=heldLine={token,text,voice,speed,sounds,until};
+  line.timer=setTimeout(()=>{if(heldLine===line)releaseLine();},until-now);
+  return token;
+ }
+ function reclaimLine(token,voice,speed){
+  const line=heldLine;
+  if(!line||token!==line.token)return;
+  releaseLine();
+  const now=Date.now();
+  if(!ready||current||ahead||ctx?.state!=='running'||voice!==line.voice||speed!==line.speed||
+     now>=line.until||line.until>now+10000)return;
+  restart=line;
+  Promise.resolve().then(()=>{if(restart===line)restart=null;});
+ }
  function forget(){
+  releaseLine();
   for(const entry of recent)drop(entry);
-  ahead=null;
+  if(ahead&&!ahead.done)worker?.postMessage({type:'cancel'});
+  ahead=restart=null;
   if(current){current.sounds=null;current.nextSentence=null;current.forgotten=true;}
  }
- function stop(){
-  current=null;ahead=null;
-  worker?.postMessage({type:'cancel'});
+ function stop(text,voice,speed){
+  // A control may synchronously transfer one matching job. Detach every
+  // source and callback even when its samples can be used again.
+  const matches=item=>!!text&&ctx?.state==='running'&&item?.text===text&&item.voice===voice&&item.speed===speed;
+  const keep=matches(ahead)?ahead:null;
+  const replay=matches(current)&&current.done&&current.sounds?.length&&!current.forgotten?
+   {text,voice,speed,sounds:current.sounds,until:current.until}:null;
+  const cancel=!keep&&(ahead&&!ahead.done||current?.generated&&!current.done);
+  current=null;ahead=keep;restart=replay;
+  if(cancel)worker?.postMessage({type:'cancel'});
+  if(keep||replay)Promise.resolve().then(()=>{
+   if(keep&&ahead===keep){ahead=null;if(!keep.done)worker?.postMessage({type:'cancel'});}
+   if(restart===replay)restart=null;
+  });
   for(const n of nodes){n.onended=null;try{n.stop();}catch{}n.disconnect();}
   nodes.clear();
  }
  function dispose(){
   forget();
-  decoded.clear();
+  decoded.clear();decoding.clear();waking=null;
   greetings=zoneClips=replyClips=priceClips=null;ready=false;loading?.abort();loading=null;stop();worker?.terminate();worker=null;
   waiter?.reject(Error('Cancelled'));waiter=null;
   ctx?.close().catch(()=>{});ctx=null;
@@ -361,7 +434,12 @@ function create(){
   }
   // Only the synchronous queue advance may claim the prepared sentence.
   const prepared=ahead;
-  try{call.end();}finally{if(ahead===prepared)ahead=null;}
+  try{call.end();}finally{
+   if(prepared&&ahead===prepared){
+    ahead=null;
+    if(!prepared.done)worker?.postMessage({type:'cancel'});
+   }
+  }
  }
  function fail(){
   const error=current?.error;dispose();error?.();
@@ -409,11 +487,17 @@ function create(){
  function prepare(job){
   const text=job.nextSentence;
   if(!nodes.size||!text||text.length>400||text===job.text)return;
-  if(fixedAudio(text,job)||priceSequence(text,job))return;
+  const exact=fixedAudio(text,job);
+  if(exact)return primeClips([exact]);
+  const sequence=priceSequence(text,job);
+  if(sequence)return primeClips(sequence.map(p=>p.data));
   // Speculate on one inference only. The rest waits for a matching handoff.
   const [first,...remaining]=phrases(text);
-  if(!first||replyStart(first,job))return;
-  if(remaining.length<=1&&fixedAudio(first,job)&&remaining.every(part=>fixedAudio(part,job)))return;
+  if(!first)return;
+  if(replyStart(first,job)||remaining.length<=1&&fixedAudio(first,job)&&remaining.every(part=>fixedAudio(part,job))){
+   const pair=remaining.length===1&&fixedAudio(remaining[0],job);
+   return primeClips([fixedAudio(first,job),pair]);
+  }
   const parts=[first];
   const {voice,speed}=job;
   if(reusable(job).has(first))return;
@@ -455,16 +539,21 @@ function create(){
    play(sound,gap);
   }catch{fail();}
  }
+ // Measure leading silence once per decoded recording, including repeated digits.
+ const offsets=new WeakMap();
+ function recordingOffset(sound){
+  if(!sound.sampleRate||!sound.getChannelData)return 0;
+  if(offsets.has(sound))return offsets.get(sound);
+  const samples=sound.getChannelData(0),limit=Math.min(samples.length,Math.floor(.5*sound.sampleRate));
+  let i=0;
+  while(i<limit&&Math.abs(samples[i])<.0005)i++;
+  const offset=i<limit?Math.max(0,i/sound.sampleRate-.055):0;
+  offsets.set(sound,offset);return offset;
+ }
  function play(sound,gap,bundled=false){
    const source=ctx.createBufferSource();source.buffer=sound;source.connect(ctx.destination);
    const at=Math.max(ctx.currentTime+0.02,current.next);
-   let offset=0;
-   if(bundled&&sound.sampleRate&&sound.getChannelData){
-    const samples=sound.getChannelData(0),limit=Math.min(samples.length,Math.floor(.5*sound.sampleRate));
-    let i=0;
-    while(i<limit&&Math.abs(samples[i])<.0005)i++;
-    if(i<limit)offset=Math.max(0,i/sound.sampleRate-.055);
-   }
+   const offset=bundled?recordingOffset(sound):0;
    current.lastEnd=at+sound.duration-offset;current.next=current.lastEnd+gap;
    nodes.add(source);source.onended=()=>{nodes.delete(source);source.disconnect();finish();};source.start(at,offset);
    const started=current.started;current.started=null;started?.();
@@ -492,15 +581,16 @@ function create(){
  async function say(text,voice,speed,end,error,started,nextSentence){
   const prepared=!current&&ahead&&ctx?.state==='running'&&ahead.text===text&&
    ahead.voice===voice&&ahead.speed===speed?ahead:null;
+  const resumed=restart&&restart.text===text&&restart.voice===voice&&restart.speed===speed?restart:null;
+  restart=null;
   if(prepared)ahead=null;else stop();
   const job=current={end,error,started,next:0,done:false,voice,speed,nextSentence};
   try{
    if(!ready||!styles.some(x=>x[0]===voice))throw Error();
-   ctx=ctx||new AudioContext();if(ctx.state!=='running')await ctx.resume();
+   const wakingUp=resumeAudio();if(wakingUp)await wakingUp;
    if(current!==job)return;
    const now=Date.now();
-   for(const entry of recent)if(entry.until<=now||entry.until>now+60000)drop(entry);
-   const replay=[...recent].find(entry=>entry.text===text&&entry.voice===voice&&entry.speed===speed);
+   const replay=resumed&&(resumed.until==null||resumed.until>now&&resumed.until<=now+60000)?resumed:exactReplay(text,voice,speed,now);
    if(replay){
     for(const {sound,gap} of replay.sounds){
      play(sound,gap);
@@ -528,9 +618,17 @@ function create(){
  function waitingForAudio(){
   return !!current&&!current.done&&!nodes.size&&current.lastEnd!=null&&ctx.state==='running'&&ctx.currentTime>=current.lastEnd+.26;
  }
+ function exactReplay(text,voice,speed,now=Date.now()){
+  for(const entry of recent){
+   if(entry.until<=now||entry.until>now+60000){drop(entry);continue;}
+   if(entry.text===text&&entry.voice===voice&&entry.speed===speed)return entry;
+  }
+  return null;
+ }
  // Check the first playable unit without starting a worker job or retaining text.
  function pendingTail(text,voice,speed){
   if(!ready||!text||!voice)return false;
+  if(restart?.text===text&&restart.voice===voice&&restart.speed===speed||exactReplay(text,voice,speed))return false;
   if(ahead?.text===text&&ahead.voice===voice&&ahead.speed===speed)return !ahead.samples;
   const job={voice,speed},parts=phrases(text);
   if(parts.length<2||!replyStart(parts[0],job)||fixedAudio(text,job)||priceSequence(text,job))return false;
@@ -540,13 +638,14 @@ function create(){
  }
  function canStart(text,voice,speed){
   if(!ready||!text||!voice)return null;
+  if(restart?.text===text&&restart.voice===voice&&restart.speed===speed||exactReplay(text,voice,speed))return true;
   if(ahead&&ahead.voice===voice&&ahead.speed===speed&&ahead.text===text)return true;
   const job={voice,speed},parts=phrases(text);
   if(fixedAudio(text,job)||priceSequence(text,job))return true;
   if(!parts.length)return null;
   return replyStart(parts[0],job)||(parts.length<=2&&parts.every(part=>fixedAudio(part,job)))||reusable(job).has(parts[0]);
  }
- return {styles,canStart,pendingTail,install,installCached:progress=>install(progress,null,true),say,stop,forget,waitingForAudio,async saved(){try{const c=await caches.open(cacheName);return (await Promise.all(names.map(n=>{const p=files[n][0];return c.match(p.startsWith('https:')?p:prefix+p);}))).every(Boolean);}catch{return false;}},wake(){ctx=ctx||new AudioContext();ctx.resume().catch(()=>{});},dispose,ready:()=>ready,cached:()=>cached,remove:async()=>{dispose();await caches.delete(cacheName);}};
+ return {styles,holdLine,reclaimLine,prime,canStart,pendingTail,install,installCached:progress=>install(progress,null,true),say,stop,forget,waitingForAudio,async saved(){try{const c=await caches.open(cacheName);return (await Promise.all(names.map(n=>{const p=files[n][0];return c.match(p.startsWith('https:')?p:prefix+p);}))).every(Boolean);}catch{return false;}},wake(){resumeAudio()?.catch(()=>{});},dispose,ready:()=>ready,cached:()=>cached,remove:async()=>{dispose();await caches.delete(cacheName);}};
 }
 if(typeof Worker==='function'&&typeof AudioContext==='function'&&window.crypto?.subtle)window.AureumNeural=Object.freeze({create});
 })();

@@ -6,6 +6,7 @@ import {createRequire} from 'node:module';
 const {deviceOutput,startupPolicy}=createRequire(import.meta.url)('../assets/companion-live.js');
 const source=readFileSync(new URL('../assets/companion-live.js',import.meta.url),'utf8');
 const helpers=source.match(/^function (?:playbackSummary|playbackSample|playbackAdvice)\([^\n]*\{[\s\S]*?^\}/gm).join('\n');
+const alertSpeechSource=source.slice(source.indexOf('const numerals='),source.indexOf('function wholeWords('));
 const outSource=source.slice(source.indexOf(' function out(t,done){'),source.indexOf(' function next(){',source.indexOf(' function out(t,done){')));
 const {playbackSample,playbackSummary,playbackAdvice}=runInNewContext(helpers+'\n({playbackSample,playbackSummary,playbackAdvice})');
 const sample=(engine,startup)=>({engine,startup,ready:200});
@@ -36,7 +37,7 @@ function fixture(){
   playbackTimes:[],fallback:deviceOutput(root,()=>true),localOnly:false,fastRemainder:false,adaptStartup:true,
   selectedPack:'bm_george',localEnglish:host=>host.speechSynthesis.getVoices().find(v=>v.localService),
   fine:()=>false,rate:()=>1,paceClock:()=>context.now};
- const out=runInNewContext(helpers+'\n'+outSource+'\nout',context);
+ const out=runInNewContext(helpers+'\n'+alertSpeechSource+'\n'+outSource+'\nout',context);
  const say=()=>{
   context.awaitingStart={readyAt:0,ready:200,mine:1};
   out('Example',()=>{});
@@ -64,4 +65,13 @@ test('Timeout fallback attributes the native start to a delayed attempt and igno
  f.context.localOnly=true;
  f.say();f.context.now=35;f.native().onstart();f.native().onend();
  assert.deepEqual({...f.context.playbackTimes[1]},sample('device',35));
+});
+test('Long price lists pause between complete quotes without splitting labels or thousands',()=>{
+ const neural=readFileSync(new URL('../assets/companion-neural.js',import.meta.url),'utf8');
+ const phrases=runInNewContext(neural.slice(neural.indexOf('function chartPronunciation('),neural.indexOf('// Keep margins around soft consonants'))+'\nphrases');
+ const text=Array.from({length:18},(_,i)=>'level '+(i+1)+' at 2,'+(540+i)+'.52').join(', ')+'.';
+ const parts=phrases(text);
+ assert.equal(parts.join(' '),text);
+ assert.ok(parts.length>=3);
+ assert.ok(parts.every(line=>line.length<=185&&/^level /.test(line)&&/\.52[,.]$/.test(line)));
 });

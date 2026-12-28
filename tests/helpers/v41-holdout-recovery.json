@@ -1,0 +1,84 @@
+[
+  {
+    "turns": [
+      "Set up silver with EMA thirty and ATR",
+      "Four hours",
+      "No, I meant EMA thirty-five",
+      "ATR twelve",
+      "Preview it"
+    ],
+    "expected": "preview chart setup: show silver 4h then add ema 35 then add atr 12"
+  },
+  {
+    "turns": [
+      "Set up gold thirty minutes with RSI and SMA",
+      "RSI one six",
+      "Digits one six",
+      "SMA ninety",
+      "Preview it"
+    ],
+    "expected": "preview chart setup: show gold 30m then add rsi 16 then add sma 90"
+  },
+  {
+    "turns": [
+      "Set up Nasdaq 100 with moving average forty and ATR nine",
+      "I meant SMA forty-five",
+      "Five minutes",
+      "Preview it"
+    ],
+    "expected": "preview chart setup: show nas100 5m then add sma 45 then add atr 9"
+  },
+  {
+    "turns": [
+      "Set up silver one hour with EMA eight or eighteen and RSI eleven or twenty-one",
+      "The first one",
+      "Undo my last choice",
+      "The second one",
+      "The first one",
+      "Preview it"
+    ],
+    "expected": "preview chart setup: show silver 1h then add ema 18 then add rsi 11"
+  },
+  {
+    "turns": [
+      "Set up gold fifteen minutes with EMA twelve and EMA and ATR and EMA",
+      "The third EMA is sixty",
+      "The second EMA is twenty-four",
+      "ATR seven",
+      "Preview it"
+    ],
+    "expected": "preview chart setup: show gold 15m then add ema 12 then add ema 24 then add atr 7 then add ema 60"
+  },
+  {
+    "turns": [
+      "Set up silver with SMA twenty-five and RSI thirteen",
+      "Fifteen",
+      "Minutes",
+      "Change RSI thirteen to sixteen",
+      "Preview it"
+    ],
+    "expected": "preview chart setup: show silver 15m then add sma 25 then add rsi 16"
+  },
+  {
+    "turns": [
+      "Set up gold one hour with EMA and RSI and ATR",
+      "ATR half RSI and EMA twice RSI",
+      "Seventeen",
+      "Eighteen",
+      "Preview it"
+    ],
+    "expected": "preview chart setup: show gold 1h then add ema 36 then add rsi 18 then add atr 9"
+  },
+  {
+    "turns": [
+      "Set up silver thirty or five minutes with moving average sixty and RSI",
+      "The slower one",
+      "Undo my last answer",
+      "The faster one",
+      "EMA",
+      "RSI eleven",
+      "Preview it"
+    ],
+    "expected": "preview chart setup: show silver 5m then add ema 60 then add rsi 11"
+  }
+]
