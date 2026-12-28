@@ -446,6 +446,14 @@
     const early = window.CP_EARLY;
     if (early) {
       early.painted = true;
+      // Local, opt-in measurement. No account data or timing is sent anywhere.
+      if (QS.get('startup') === '1') requestAnimationFrame(() => {
+        const output = document.createElement('output');
+        output.style.cssText = 'position:fixed;bottom:44px;left:50%;transform:translateX(-50%);z-index:2147483646;padding:6px 12px;border-radius:12px;background:#131821;color:white;font:13px system-ui;pointer-events:none';
+        output.textContent = (ACCT_U ? 'Signed in' : 'Guest') + ' · Chart visible in ' + Math.round(performance.now()) + ' ms';
+        document.body.append(output);
+        setTimeout(() => output.remove(), 60000);
+      });
       if (early.onPaint) setTimeout(early.onPaint, 0);
     }
   }
