@@ -926,15 +926,114 @@
     if(pattern)return v+' the '+pattern[DRAFT?.d.vertices?.length||0]+' pivot';
     if(DRAFT&&BT().vertexTool(TOOL))return DRAFT.d.vertices.length+' points · '+(TOOL==='polyline'?'tap the start to close or finish open':'add points, then finish');
     return DRAFT ? `${v} ${st[DRAFT.stage] || st[1]}` : `${v} ${st[0]}` + (two ? (touch ? ', or press and drag' : ', or press and drag to the end') : ''); }
+  // Short, tool-specific instructions shared by the inline coach and the Tutorial.
+  const lesson={
+    h:'Mark a price across the whole chart. Drag the line to adjust it.',
+    hr:'Start at a candle and extend a price to the right.',
+    t:'Join two swing highs or two swing lows to see the slope.',
+    ray:'Set the starting point, then aim the line through a second point.',
+    extended:'Place two points to extend a line in both directions.',
+    angle:'Connect two points. The angle changes when you zoom.',
+    info:'Connect two points to read the price change and elapsed time.',
+    v:'Mark the time of a candle or an event.',
+    cl:'Place a cross at one price and time.',
+    c:'Draw the first edge, then drag the centre handle to set the width.',
+    reg:'Choose the start and end of a sample to fit a trend and its bands.',
+    flat:'Set the sloping edge, then position the flat boundary.',
+    disjoint:'Place the reference line, then set the opposite edge.',
+    f:'Mark a swing from start to finish to see pullback levels.',
+    fe:'Mark the move, then its pullback. Targets project from point three.',
+    fibchannel:'Set the baseline, then place the third point to space the levels.',
+    ft:'Pick two candles to define the first interval for future time lines.',
+    fbt:'Measure the move with two points. Start the projection at the third.',
+    gannfan:'Start at a swing and aim the main ray through a second point.',
+    gannbox:'Mark opposite corners to divide price and time into a grid.',
+    pitchfan:'Mark a pivot, then two turns to spread the projected rays.',
+    pf:'Mark three alternating pivots to project the median line.',
+    pfi:'Place three turns to draw an inside pitchfork.',
+    pfs:'Choose three swings to see a shifted median line.',
+    pfm:'Mark three pivots to draw a modified Schiff fork.',
+    liq:'Choose a candle, then pick two matching highs or lows from the list.',
+    session:'Pick a candle to see completed sessions. Use 15m for half-hour opens.',
+    opening:'Choose a candle, then select a high or low from the first trading hour.',
+    prev:'Pick a candle to mark a prior day, week or month high or low in UTC.',
+    breaker:'Choose a candle to see blocks that broke and switched sides.',
+    sd:'Select a candle to find a tight base followed by a strong move.',
+    ob:'Select the impulse or the previous opposite candle. The move must close beyond it.',
+    fvg:'Choose the first or third closed candle of a three-candle gap.',
+    p:'Measure a move between two points to project its size.',
+    w:'Start at an important candle to follow its volume-weighted average price.',
+    avp:'Start on a candle to see volume by price up to the latest bar.',
+    frvp:'Select a start and end candle to measure volume by price in that range.',
+    b:'Set a centre price for a band based on the average candle range.',
+    cyc:'Choose the first candle and the next cycle start to repeat that spacing.',
+    m:'Drag between points for the price change and number of candles.',
+    pr:'Choose two prices to measure the vertical move.',
+    dr:'Select two dates to measure elapsed time and bars.',
+    lp:'Place the entry, then drag the target above and stop below. This draws a plan only.',
+    sp:'Place the entry, then drag the target below and stop above. This draws a plan only.',
+    r:'Drag between opposite corners to mark a price zone.',
+    rotbox:'Set the first edge, then adjust the depth of the rotated box.',
+    o:'Drag across the candles you want to circle.',
+    circle:'Start at the centre, then set the radius.',
+    tri:'Choose three corners to outline a triangle.',
+    arc:'Set the endpoints, then the bend of the arc.',
+    curve:'Set the endpoints, then pull the curve into shape.',
+    doublecurve:'Choose the endpoints and adjust both bends.',
+    path:'Add turning points in sequence, then choose Finish.',
+    polyline:'Add corners, then return to the start to close the shape.',
+    brush:'Hold and drag to sketch. Release to finish.',
+    highlighter:'Drag over an area to highlight it without hiding the candles.',
+    a:'Start at the tail and finish where the arrow should point.',
+    arrowmarker:'Drag from the base to the point of the arrow.',
+    arrowup:'Place the arrow below the candle you want to mark.',
+    arrowdown:'Place the arrow above the candle you want to mark.',
+    xabcd:'Mark five alternating swings from X through A, B, C and D.',
+    abcd:'Choose four successive swings to compare two legs.',
+    ell5:'Start at wave zero and follow the five swings of an impulse.',
+    ellabc:'Start at the correction origin, then mark A, B and C.',
+    elltri:'Mark the origin and alternating turns of the triangle.',
+    x:'Choose a spot, type a note and confirm.',
+    call:'Place the pointer, position the text box, then enter your note.',
+    pl:'Place the label at the price you want to display.',
+    img:'Choose an image and position its top left corner on the chart.'
+  };
+  function lessonSteps(k){
+    if(BT().strokeTool(k))return ['Hold and drag','Release to finish'];
+    const pivots=BT().patternPivots(k);
+    if(pivots)return Array.from(pivots).map(p=>'Mark pivot '+p);
+    return CATALOG[k]?.[2]||STEPS[k]||[];
+  }
+  api.lessons=()=>Object.entries(lesson).map(([k,tip])=>({k,tip,name:(NAME[k]||NAMES[k]||k).split(' (')[0],steps:lessonSteps(k)}));
+  function coach(el){
+    const steps=lessonSteps(TOOL),points=DRAFT?.d.vertices?.length;
+    const idx=points||(DRAFT?(DRAFT.stage||1):0);
+    const step=Math.min(steps.length,(idx||0)+1);
+    el.classList.add('cp-coach');
+    el.firstChild.textContent=(NAME[TOOL]||NAMES[TOOL]||TOOL).split(' (')[0];
+    const how=el.children[1],tip=document.createElement('small'),next=document.createElement('strong');
+    next.textContent=(steps.length>1&&!BT().strokeTool(TOOL)?step+'/'+steps.length+'  ·  ':'')+hintText();
+    tip.textContent=lesson[TOOL]||'';
+    how.replaceChildren(next,tip);
+    let icon=el.querySelector('.cp-coach-icon');
+    if(!icon){icon=document.createElement('i');icon.className='cp-coach-icon';el.append(icon);}
+    icon.innerHTML=svg(TOOL);
+  }
+
   function hint() { let el = document.getElementById('ms-dhint'); if (!TOOL) { HINTCX = null; if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('div'); el.id = 'ms-dhint'; el.className = 'ms-dhint'; el.setAttribute('role', 'status'); el.innerHTML = '<b></b><span></span><button type="button" data-k aria-pressed="false" title="Keep this tool on after each drawing">Keep on</button><button type="button" data-x title="Stop drawing (Esc)">Cancel</button><button type="button" data-finish-path hidden>Finish</button>';
       el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if(b.hasAttribute('data-finish-path'))finishVertices(); else if (b.hasAttribute('data-x')) setTool(null); else { STAY = !STAY; setTool(TOOL, STAY); } }); }
     const host = fsHost(); if (el.parentNode !== host) host.appendChild(el);
     const cx = (DRAFT && DRAFT.cx) || (LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible())); HINTCX = cx || null; if (!cx) { el.hidden = true; return; }
     el.firstChild.textContent = NAMES[TOOL] || ''; el.children[1].textContent = hintText(); el.children[2].setAttribute('aria-pressed', String(STAY));el.querySelector('[data-finish-path]').hidden=!(DRAFT&&BT().vertexTool(TOOL)&&!BT().strokeTool(TOOL)&&!BT().patternPivots(TOOL)&&DRAFT.d.vertices.length>=2); el.hidden = false;
+    if(document.body.classList.contains("cp"))coach(el);
     const r = cx.el.getBoundingClientRect(), w = el.offsetWidth || 260, h = el.offsetHeight || 48;
     const x = Math.max(8, Math.min(innerWidth - w - 8, POS_EDIT ? r.right - w - 8 : r.left + (r.width - w) / 2));
     let y = innerWidth <= 640 ? Math.max(8, r.bottom - h - 40) : Math.max(8, r.top + 8);
+    if(document.body.classList.contains('cp')){
+      const phone=document.documentElement.dataset.pview==='phone'||innerWidth<=700;
+      y=phone?Math.max(58,innerHeight-h-80):Math.max(64,r.top+8);
+    }
     // Keep the drawing instruction from obscuring the favourite buttons, including after a drag.
     const fav = document.body.classList.contains('cp') && document.getElementById('ms-favbar');
     if (fav && !fav.hidden) {
@@ -1141,6 +1240,20 @@
     if (t.matches('input[data-fc]')) { if (!HEX.test(t.value)) return; d.fc = t.value.toLowerCase(); d.editedAt = Math.floor(Date.now() / 1000); paintAll(); if (e.type === 'change') { remember(d); save(mk); BOPEN = null; bar(); } return; }
     if (t.matches('input[data-px]') && e.type === 'change') { const k = t.dataset.px, v = parsePrice(t.value, window.msNum(priceStr(d, k))); if (!PRICEF(d).some((f) => f[0] === k)) return; if (v == null) { note('Type a price above zero, for example ' + priceStr(d, k) + '.'); t.value = priceStr(d, k); return; }
       if (v !== d[k]) { d[k] = v; delete d.fired; d.editedAt = Math.floor(Date.now() / 1000); save(mk); } bar(); paintAll(); } }
+  api.nearby=id=>{
+    const cx=CX.find(x=>x.id===id&&x.visible());
+    if(!cx||!window.CPSmart)return [];
+    const mk=mkOf(cx),rows=[];
+    for(const d of load(mk)){
+      if(!d.smart||d.hid)continue;
+      const s=window.CPSmart.get(cx,d);
+      if(!s||s.hidden||s.secondary||s.dead)continue;
+      const name=s.mix?s.mix.names.join(' + '):s.prefix||NAMES[d.type]||d.type;
+      const detail=s.distance<.01?'At price':s.distance.toFixed(1)+' ATR '+(s.lo>cx.smartBars().at(-1)?.close?'above':'below');
+      rows.push({name,detail:cx.fmt(s.lo)+' · '+detail,distance:s.distance,open:()=>smartOpen(cx,mk,d)});
+    }
+    return rows.sort((a,b)=>a.distance-b.distance);
+  };
   function smartOpen(cx,mk,d){
     if(!cx||!d||d.lock||!window.CPSmart?.supported(d))return;
     window.CPSmart.open(cx,d,load(mk),BT().positionMetrics(d,positionContract(cx)),value=>{
