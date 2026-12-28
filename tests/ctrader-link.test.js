@@ -162,10 +162,10 @@ test('live: the stream sends the broker figures, then moves the floating with ea
 test('live action: server-sent events over the POST answer, after the session check', async () => {
   const store = memStore(); await store.set('maria', { accessToken: 'AT-1', refreshToken: 'RT-1', exp: Date.now() + 20 * 86400e3 });
   const ct = fakeCtrader(), sess = _t.sign(ENV, { k: 'sess', u: 'maria', f: _t.fpOf(ENV, sha('maria-pw')), exp: Date.now() + 1e6 });
-  const r = res(); let text = '', head = null, ended = false;
-  r.writeHead = (c, h) => { head = { c, h }; return r; }; r.write = (t) => { text += t; }; r.end = () => { ended = true; };
-  await handle({ method: 'POST', headers: { host: 'x.test' }, body: { action: 'live', session: sess }, on: () => {} }, r,
-    { env: ENV, WS: ct.WS, deps: { store, blobUsers: async () => USERS, liveLife: 120, liveEmit: 5, livePnl: 60e3 } });
+  const r = res(); let disconnect, text = '', head = null, ended = false;
+  r.writeHead = (c, h) => { head = { c, h }; return r; }; r.write = (t) => { text += t; if (t.startsWith('data: {')) disconnect(); }; r.end = () => { ended = true; };
+  await handle({ method: 'POST', headers: { host: 'x.test' }, body: { action: 'live', session: sess }, on: (name, fn) => { if (name === 'close') disconnect = fn; } }, r,
+    { env: ENV, WS: ct.WS, deps: { store, blobUsers: async () => USERS, liveLife: 5000, liveEmit: 5, livePnl: 60e3 } });
   assert.equal(head.c, 200); assert.match(head.h['Content-Type'], /text\/event-stream/); assert.ok(ended);
   const first = JSON.parse(text.split('\n').find((l) => l.startsWith('data: {')).slice(6));
   assert.equal(first.linked, true); assert.equal(first.accounts[0].floating, 24.58); assert.equal(first.more, 0);
@@ -532,8 +532,8 @@ test('demo metadata needs explicit points, a usable volume grid, and correct bro
 test('all accounts at once: owner only, live figures by page key, the result at the stop, read messages only', async () => {
   const ct = fakeCtrader({ live: true }), store = memStore(); let who = 'owner';
   await store.set('owner', { accessToken: 'AT-1', exp: Date.now() + 60e3 });
-  const go = async (origin = 'https://x.test') => { const r = res(); let text = ''; r.writeHead = (c) => { r.code = c; return r; }; r.write = (x) => { text += x; }; r.end = () => {};
-    await handle({ method: 'POST', headers: { host: 'x.test', origin }, body: { action: 'obsidian-v3-all' }, on: () => {} }, r, { env: ENV, WS: ct.WS, deps: { store, who: async () => who && { u: who }, liveLife: 150, liveEmit: 5, livePnl: 20 } }); return { code: r.code, body: r.body, text }; };
+  const go = async (origin = 'https://x.test') => { const r = res(); let disconnect, text = ''; r.writeHead = (c) => { r.code = c; return r; }; r.write = (x) => { text += x; if (x.startsWith('data: {') && JSON.parse(x.slice(6)).accounts[0]?.positions[0]?.atStop != null) disconnect(); }; r.end = () => {};
+    await handle({ method: 'POST', headers: { host: 'x.test', origin }, body: { action: 'obsidian-v3-all' }, on: (name, fn) => { if (name === 'close') disconnect = fn; } }, r, { env: ENV, WS: ct.WS, deps: { store, who: async () => who && { u: who }, liveLife: 5000, liveEmit: 5, livePnl: 20 } }); return { code: r.code, body: r.body, text }; };
   who = 'maria'; assert.equal((await go()).code, 403); who = null; assert.equal((await go()).code, 401); who = 'owner'; assert.equal((await go('https://no.test')).code, 403); assert.equal(ct.sent.length, 0);
   const got = await go(), last = JSON.parse(got.text.split('\n').filter((l) => l.startsWith('data: {')).at(-1).slice(6)), a = last.accounts[0], p = a.positions[0];
   assert.equal(got.code, 200); assert.equal(a.key.length, 43); assert.deepEqual([a.kind, a.tail, a.currency, a.balance, a.today.n], ['live', '1001', 'USD', 1234.56, 0]);
@@ -547,4 +547,65 @@ test('today\'s closed result: only closing deals, unknown when the answer is mis
   const L = require('../api/_ct-live.js'), deal = (g, c) => ({ closePositionDetail: { grossProfit: g, commission: c, swap: 0, moneyDigits: 2 } });
   assert.deepEqual(L.closedToday({ deal: [deal(5000, -70), {}, deal(-2000, -70)] }, 2), { net: 28.6, n: 2 }); assert.deepEqual(L.closedToday({ deal: [] }, 2), { net: 0, n: 0 });
   assert.equal(L.closedToday(null, 2), null); assert.equal(L.closedToday({ hasMore: true, deal: [] }, 2), null);
+});
+
+test('fallback and live totals require a valuation for every position', async () => {
+  const account = {id:'77',live:false};
+  const {WS} = fakeCtrader({missingPnl:true});
+  const result = await _t.readBalance(ENV,WS,'AT-1',account);
+  assert.deepEqual([result.open,result.floating,result.equity],[1,null,null]);
+  const L = require('../api/_ct-live');
+  assert.equal(L.floatingOf([{netRef:10},{netRef:null}],new Map()),null);
+  assert.equal(L.floatingOf([{netRef:0},{netRef:0}],new Map()),0);
+  assert.equal(L.calibrate({netRef:42},null,null).netRef,null);
+});
+
+test('stream clears missing P&L, recovers, and drops prior UTC day before refreshing', async () => {
+  const ct = fakeCtrader(), ac = new AbortController(), seen = [];
+  let phase = 'ok', time = Date.UTC(2026,11,28,23,59);
+  class Broker extends ct.WS {
+    send(raw) {
+      const m = JSON.parse(raw);
+      if (phase === 'missing' && m.payloadType === _t.PT.UNREALIZED_PNL_REQ) {
+        setTimeout(() => this.onmessage({data:JSON.stringify({clientMsgId:m.clientMsgId,
+          payloadType:_t.PT.UNREALIZED_PNL_RES,payload:{positionUnrealizedPnL:[]}})}),0);
+        return;
+      }
+      super.send(raw);
+    }
+  }
+  const run = _t.liveStream({env:ENV, WS:Broker, accessToken:'AT-1', accounts:[{id:'77',live:false}],
+    signal:ac.signal,detail:true,now:()=>time,life:5000,emitMs:5,pnlMs:30,write:o=>seen.push(o.accounts[0])});
+  async function until(f) {
+    for(let i=0;i<300 && !f(seen.at(-1));i++) await new Promise(resolve=>setTimeout(resolve,5));
+    assert.ok(f(seen.at(-1)));
+  }
+  try {
+    await until(a=>a?.floating===24.58 && a.today);
+    phase = 'missing';
+    await until(a=>a.floating===null && a.equity===null && a.positions[0].pnl===null);
+    phase = 'ok';
+    await until(a=>a.floating===24.58);
+    time += 120000;
+    await until(a=>a.today===null);
+    await until(a=>a.today!==null);
+  } finally { ac.abort(); await run; }
+});
+
+test('a disconnect while opening or waiting for the first broker reply releases the stream', async () => {
+  for (const opens of [false,true]) {
+    const ac = new AbortController();
+    let closed = 0, requests = 0, writes = 0;
+    class Stalled {
+      constructor() { if (opens) queueMicrotask(() => this.onopen()); }
+      send() { requests++; }
+      close() { closed++; }
+    }
+    const run = _t.liveStream({env:ENV, WS:Stalled, accessToken:'stub', accounts:[{id:'77',live:false}],
+      signal:ac.signal, life:5000, write:()=>writes++});
+    await new Promise(resolve=>setImmediate(resolve));
+    ac.abort();
+    await run;
+    assert.deepEqual([requests,closed,writes],[Number(opens),1,0]);
+  }
 });

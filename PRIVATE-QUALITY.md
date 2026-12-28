@@ -27,3 +27,13 @@ Use simulated responses. Never submit a live order.
 - [x] Remove unsupported lookbehind syntax from companion speech parsing and test instrument names and timeframes.
 - [x] Open and dismiss Trade five times per viewport. The instrumented account stream peaked at one connection. No account stream or new refresh interval remained after each dismissal.
 - [x] Simulate an unavailable account service followed by recovery at 320, 390 and 1440 pixels. Verify delayed balance responses separately with the regression tests.
+
+## Account data and recovery
+
+- [x] Match open positions to broker valuations by ID. Withhold P&L and equity when a reading is missing. Keep zero for a confirmed flat account.
+- [x] Publish balances and open positions together. Remove the prior day's closed result at midnight UTC and refresh it.
+- [x] Stop pending reads and release sockets if a tab disconnects during startup. Set a ten-second connection timeout for read-only sessions.
+- [x] Clear the P&L dock and pending order preview on an offline event. Reconnect once even after duplicate online events. Reconnection only requests data.
+- [x] Verify connection recovery at 320, 390 and 1440 pixels using simulated accounts. Each size completed five additional open and close cycles with no remaining Trade stream or refresh interval.
+
+These checks cover local browser simulations and automated tests with fake broker responses. They do not measure broker or exchange latency on a live account.
