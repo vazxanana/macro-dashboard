@@ -166,16 +166,20 @@ async function start(){
   resolve:subject=>brain.referenceSubject?.(subject,chartPage&&context(false).market),
   lookup:api,clock:Date.now,storage:()=>localStorage,allowed:()=>identityReady&&!disposed&&!localOnly.checked,
   paint(data){
+   reading.followup=null;
    const focusInside=reading.contains(document.activeElement);
    reading.replaceChildren();reading.scrollTop=0;reading.hidden=!data;reading.onkeydown=null;
    if(!data){
     if(focusInside&&identityReady&&!disposed&&!document.hidden&&!panel.hidden)input.focus({preventScroll:true});
     return;
    }
-   const close=element('button','','Dismiss');close.type='button';close.onclick=()=>reader.reset();
+   const close=element('button','','Dismiss');close.type='button';close.onclick=()=>{if(reading.contains(close))reader.reset();};
+   const canNavigate=()=>reading.contains(close)&&!reading.hidden&&identityReady&&!disposed&&!document.hidden&&!panel.hidden&&
+    (typeof localOnly==='undefined'||!localOnly.checked);
    const contexts=[],articles=[];
+   let selectPassage=()=>{};
    reading.onkeydown=event=>{
-    if(event.defaultPrevented||event.isComposing||event.altKey||event.metaKey||event.ctrlKey||event.shiftKey)return;
+    if(!canNavigate()||event.defaultPrevented||event.isComposing||event.altKey||event.metaKey||event.ctrlKey||event.shiftKey)return;
     if(event.key==='Escape'){
      event.preventDefault();event.stopPropagation();
      const expanded=contexts.filter(d=>d.open);
@@ -212,7 +216,7 @@ async function start(){
     const button=element('button','',label);button.type='button';button.onclick=action;reading.append(button);
    }
    for(const option of [...(data.options||[]),...(data.controls||[])]){
-    const button=element('button','',option.label);button.type='button';button.onclick=option.run;reading.append(button);
+    const button=element('button','',option.label);button.type='button';button.onclick=()=>{if(canNavigate())option.run();};reading.append(button);
    }
    if(data.mute||data.undo){
     const feedback=element('button','',data.mute?'Pause this topic on this page':'Undo pause');
@@ -221,9 +225,538 @@ async function start(){
    if(data.rows.length>1){
     const expand=element('button','','Expand all contexts'),collapse=element('button','','Collapse all contexts');
     expand.type=collapse.type='button';
-    expand.onclick=()=>{for(const d of contexts)d.open=true;};
+    expand.onclick=()=>{if(canNavigate())for(const d of contexts)d.open=true;};
     collapse.onclick=()=>{for(const d of contexts)d.open=false;};
     reading.append(expand,collapse);
+   }
+   // Only explicit Library result screens receive Reading help. Quiz and
+   // automatic cards must not gain a way to inspect their hidden source.
+   if(data.controls?.some(c=>c.label==='Reading help')&&data.rows.length){
+    const sources=[];
+    data.rows.forEach((row,index)=>{
+     const {offset,quoteOffset,quote,excerpt,file}=row,start=quoteOffset-offset;
+     if(!Number.isSafeInteger(offset)||offset<1||!Number.isSafeInteger(quoteOffset)||start<0||
+       typeof excerpt!=='string'||excerpt.length>1400||!Number.isSafeInteger(offset+excerpt.length)||
+       typeof file!=='string'||!file||typeof quote!=='string'||!quote||excerpt.slice(start,start+quote.length)!==quote)return;
+     sources.push({index,file,offset,excerpt,start,end:start+quote.length,clipped:!!row.clipped});
+    });
+    // Compare only the verified quoted spans. Context outside them never
+    // contributes a match, and all values stay in this particular results view.
+    const locations=new Set();
+    const distinct=sources.filter(s=>{
+     const key=JSON.stringify([s.file,s.offset+s.start,s.end-s.start]);
+     if(locations.has(key))return false;
+     locations.add(key);return true;
+    });
+    const openedAt=Date.now();
+    let compareTurn=null;
+    if(distinct.length>=2){
+     const compare=element('details'),title=element('summary','','Compare exact terms in two passages');
+     const output=element('div');
+     const active=()=>reading.contains(compare)&&compare.open&&!reading.hidden&&identityReady&&!disposed&&
+      !localOnly.checked&&!document.hidden&&!panel.hidden;
+     function button(label,run){
+      const b=element('button','',label);b.type='button';
+      b.onclick=()=>{if(active()&&compare.contains(b))run();};
+      return b;
+     }
+     function choose(side,index){
+      const label=element('label','','Passage '+side+' '),pick=element('select');
+      for(const [i,s] of distinct.entries()){
+       const item=element('option','','Result '+(s.index+1)+' • '+s.file+' • '+(s.offset+s.start));
+       item.value=String(i);pick.append(item);
+      }
+      pick.value=String(index);pick.onchange=()=>output.replaceChildren();
+      label.append(pick);compare.append(label);return pick;
+     }
+     compare.append(title,element('p','','Case-sensitive words and numbers from the two quotes only. Shared wording does not establish agreement or accuracy.'));
+     const left=choose('A',0),right=choose('B',1);
+     const indexedQuotes=new Map();
+     let renderedPair=null,comparisonActions=null;
+     function compareTerms(){
+      const pair=[distinct[left.value],distinct[right.value]];
+      if(renderedPair&&renderedPair.every((source,i)=>source===pair[i])&&output.children.length)return;
+      renderedPair=null;comparisonActions=null;
+      output.replaceChildren();
+      if(!pair[0]||!pair[1]||pair[0]===pair[1]){
+       output.append(element('p','','Choose two different passages.'));return;
+      }
+      renderedPair=pair;
+      const sides=pair.map((source,i)=>{
+       let indexed=indexedQuotes.get(source);
+       if(!indexed){
+        const quote=source.excerpt.slice(source.start,source.end);
+        // Keep the sign inside the highlighted numeric span, including the Unicode minus.
+        const tokens=[...quote.matchAll(/(?:[+−-]?\.?(?=\p{N}))?[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:[’'-][\p{L}\p{N}][\p{L}\p{M}\p{N}]*|[.,]\p{N}+)*%?/gu)];
+        indexed={quote,tokens,terms:new Set(tokens.map(m=>m[0]))};
+        indexedQuotes.set(source,indexed);
+       }
+       return {source,...indexed,label:i?'B':'A'};
+      });
+      const [a,b]=sides;
+      const groups=[
+       ['Shared',[...a.terms].filter(t=>b.terms.has(t))],
+       ['Only A',[...a.terms].filter(t=>!b.terms.has(t))],
+       ['Only B',[...b.terms].filter(t=>!a.terms.has(t))]
+      ];
+      const counts=element('p','',groups.map(([label,words])=>label+' • '+words.length).join(' | '));
+      output.append(counts);
+      const view=element('div');
+      function draw(group,word=null){
+       view.replaceChildren();
+       const [heading,words]=groups[group],selected=new Set(word===null?words:[word]);
+       view.append(element('strong','',heading+' • '+(word===null?'all distinct terms':word)));
+       if(!words.length)view.append(element('p','','No terms in this group.'));
+       else{
+        const label=element('label','','Highlight '),filter=element('select');
+        const all=element('option','','All '+heading.toLowerCase()+' terms');all.value='';filter.append(all);
+        for(const t of words){
+         const option=element('option','',t);option.value=t;filter.append(option);
+        }
+        filter.value=word??'';
+        filter.onchange=()=>{
+         if(!active()||!output.contains(filter))return;
+         draw(group,filter.value||null);
+         view.querySelector?.('select')?.focus({preventScroll:true});
+        };
+        label.append(filter);view.append(label);
+       }
+       for(const {source:s,quote,tokens,label} of sides){
+        const base=s.offset+s.start,marks=[],body=element('p');
+        let cursor=0;
+        for(const match of tokens){
+         if(!selected.has(match[0]))continue;
+         const mark=element('mark','',match[0]);mark.tabIndex=-1;
+         const start=base+match.index;
+         mark.title='Characters '+start+'–'+(start+match[0].length-1);
+         marks.push(mark);body.append(quote.slice(cursor,match.index),mark);
+         cursor=match.index+match[0].length;
+        }
+        body.append(quote.slice(cursor));
+        view.append(element('p','',label+' • '+s.file+' • result '+(s.index+1)+' • characters '+base+'–'+
+         (base+quote.length-1)+(s.clipped?' • excerpt clipped':'')),body);
+        const info=element('small','',marks.length+' highlighted occurrences');
+        view.append(info);
+        let at=-1;
+        if(marks.length)view.append(button('Next occurrence in '+label,()=>{
+         at=(at+1)%marks.length;
+         info.textContent=(at+1)+' of '+marks.length+' • '+marks[at].title;
+         marks[at].focus();
+        }));
+        view.append(sourceButton({source:s,label}));
+       }
+      }
+      // Pair only single-figure clauses whose remaining wording and units match.
+      // Keep strings intact: decimal conventions, precision and signs may matter.
+      function drawFigures(mode){
+       view.replaceChildren();
+       const age=Date.now()-openedAt;
+       if(age<0||age>=300000){view.append(element('p','','Open fresh private Library results to continue.'));return;}
+       const groups=new Map(),unpaired=[];
+       for(const side of sides){
+        for(const clause of side.quote.matchAll(/[^\n;!?]+|[!?]/g)){
+         for(const part of clause[0].matchAll(/.+?(?:\.(?=\s|$)|$)/g)){
+          const line=part[0].trim();
+          if(!/\d/.test(line))continue;
+          const offset=clause.index+part.index+part[0].indexOf(line);
+          const numbers=[...line.matchAll(/(?:[+−-]\s*)?(?:\p{Sc}\s*)?(?:[+−-]\s*)?(?:\d+(?:[.,]\d+)*|[.,]\d+)(?:\s*(?:[%‰]|bps?\b|basis points?\b|percent\b|USD\b|EUR\b|GBP\b|kg\b|km\b|ms\b|°[CF]\b))?/giu)];
+          const record={side,line,offset,numbers};
+          const [n]=numbers;
+          if(numbers.length!==1||/[\p{L}\d_]$/u.test(line.slice(0,n.index))||
+             /^[\p{L}\d_]/u.test(line.slice(n.index+n[0].length))){
+           unpaired.push(record);continue;
+          }
+          const prefix=line.slice(0,n.index).trim(),suffix=line.slice(n.index+n[0].length).replace(/\.$/,'').trim();
+          if(!/\p{L}/u.test(prefix+suffix)){unpaired.push(record);continue;}
+          const key=JSON.stringify([prefix,n[0].replace(/[+−\d.,\s-]/g,''),suffix]);
+          if(!groups.has(key))groups.set(key,{A:[],B:[]});
+          groups.get(key)[side.label].push(record);
+         }
+        }
+       }
+       const repeated=[],different=[];
+       for(const {A,B} of groups.values()){
+        const values=list=>new Set(list.map(r=>r.numbers[0][0]));
+        if(values(A).size!==1||values(B).size!==1){unpaired.push(...A,...B);continue;}
+        (A[0].numbers[0][0]===B[0].numbers[0][0]?repeated:different).push([...A,...B]);
+       }
+       view.append(element('p','','Verified quotes only. Matching wording and units allow a side-by-side reading. Different written figures may reflect formatting or context and do not establish a conflict.'));
+       view.append(element('small','','Ask “Which figures repeat?”, “Which figures differ?” or “Show unpaired figures”.'));
+       function cite({side,line,offset,numbers}){
+        const {source:s,label}=side,base=s.offset+s.start+offset;
+        const body=element('p');
+        let cursor=0;
+        for(const n of numbers){
+         const mark=element('mark','',n[0]);
+         mark.title='Characters '+(base+n.index)+'–'+(base+n.index+n[0].length-1);
+         body.append(line.slice(cursor,n.index),mark);
+         cursor=n.index+n[0].length;
+        }
+        body.append(line.slice(cursor));
+        view.append(element('small','',label+' • '+s.file+' • result '+(s.index+1)+' • characters '+base+'–'+
+         (base+line.length-1)+(s.clipped?' • excerpt clipped':'')),body);
+       }
+       for(const [key,title,sets] of [['repeat','Repeated wording and figure',repeated],['differ','Different written figures with matching wording',different],['other','Unpaired clauses',unpaired.map(r=>[r])]]){
+        if(mode!=='all'&&mode!==key)continue;
+        view.append(element('strong','',title+' • '+sets.length));
+        if(key==='other')view.append(element('p','','Separate review for unmatched labels or units, missing labels, multiple figures or ambiguous pairings.'));
+        for(const records of sets)records.forEach(cite);
+       }
+       for(const side of sides)view.append(sourceButton(side));
+      }
+      function sourceButton({source:s,label}){
+       return button('Open source '+label,()=>{
+        if(Date.now()<openedAt||Date.now()-openedAt>=300000)return;
+        selectPassage(s.index);
+        contexts.forEach((d,i)=>d.open=i===s.index);
+        const target=contexts[s.index];
+        (target.querySelector?.('mark')||target.children[0]).focus();
+       });
+      }
+      output.append(button('Compare figures',()=>drawFigures('all')));
+      groups.forEach(([label],i)=>output.append(button('Highlight '+label[0].toLowerCase()+label.slice(1),()=>draw(i))));
+      output.append(view);draw(0);
+      comparisonActions={draw,drawFigures,pair};
+     }
+     function clearComparison(){
+      renderedPair=null;comparisonActions=null;indexedQuotes.clear();output.replaceChildren();left.value='0';right.value='1';
+     }
+     compare.append(button('Compare passages',compareTerms),button('Clear comparison',clearComparison),output);
+     compare.ontoggle=()=>{if(!compare.open)clearComparison();};
+     compare.onkeydown=event=>{
+      if(event.key==='Escape'&&!event.isComposing&&active()){
+       event.preventDefault();event.stopPropagation();clearComparison();compare.open=false;title.focus();
+      }
+     };
+     compareTurn=request=>{
+      if(request.action==='pair'){
+       const ids=request.pair.map(n=>n===Infinity?distinct.length-1:distinct.findIndex(s=>s.index+1===n));
+       if(ids.includes(-1)||ids[0]===ids[1]){
+        clearComparison();return 'Choose two different verified result numbers from this view.';
+       }
+       compare.open=true;left.value=String(ids[0]);right.value=String(ids[1]);compareTerms();
+      }else{
+       if(!active()||!comparisonActions||!output.children.length)return 'Compare two displayed passages first.';
+       if(request.action==='sourceA'||request.action==='sourceB'){
+        const source=comparisonActions.pair[request.action==='sourceA'?0:1];
+        selectPassage(source.index);
+        contexts.forEach((d,i)=>d.open=i===source.index);
+        const context=contexts[source.index];
+        (context.querySelector?.('mark')||context.children[0]).focus();
+        return 'Source opened in private results.';
+       }
+       if(request.action==='figures')comparisonActions.drawFigures(request.mode);
+       else comparisonActions.draw({shared:0,left:1,right:2}[request.action]);
+      }
+      output.scrollIntoView?.({block:'nearest'});
+      return 'Comparison shown in private results.';
+     };
+     reading.append(compare);
+    }
+    if(sources.length){
+     const finder=element('details'),summary=element('summary','','Find exact wording in these excerpts');
+     const term=element('input'),result=element('div'),tools=element('div');
+     term.type='text';term.maxLength=120;term.autocomplete='off';term.spellcheck=false;
+     term.setAttribute('aria-label','Exact wording in displayed excerpts');
+     term.setAttribute('autocorrect','off');term.setAttribute('autocapitalize','off');
+     term.placeholder='Exact phrase, including case';
+     const live=()=>canNavigate()&&reading.contains(finder)&&finder.open;
+     // Bounded to this open finder. Never store a phrase on the reader or account.
+     const evidence=element('div');
+     let selected=null;
+     const forgetSelection=()=>{selected=null;evidence.replaceChildren();};
+     selectPassage=index=>{
+      forgetSelection();
+      const source=sources.find(s=>s.index===index);
+      if(source)selected={source,at:source.start,end:source.end};
+     };
+     function explainSelection(request){
+      evidence.replaceChildren();
+      const single=!request.match&&!selected&&data.rows.length===1&&!finder.open?sources[0]:null;
+      const choice=request.match&&!selected?.match?null:selected||
+       (single?{source:single,at:single.start,end:single.end}:null);
+      if(!choice||choice.match&&(!live()||term.value!==choice.phrase))
+       return 'Choose a verified passage with “Locate passage” or find wording in the displayed excerpts first.';
+      const {source:s,at,end,match}=choice;
+      const range=(start,stop)=>(s.offset+start)+'–'+(s.offset+stop-1);
+      const add=(label,start,stop)=>{
+       if(start>=stop)return;
+       evidence.append(element('strong','',label+' • characters '+range(start,stop)),element('p','',s.excerpt.slice(start,stop)));
+      };
+      evidence.append(element('strong','',s.file+' • displayed result '+(s.index+1)),
+       element('p','','Quoted passage • characters '+range(s.start,s.end)+'. Displayed excerpt • '+range(0,s.excerpt.length)+'.'));
+      if(match){
+       add(choice.speech?'Matched original wording':'Exact match',at,end);
+       const region=at>=s.start&&end<=s.end?'Entirely inside the quoted passage.':
+        end<=s.start?'Entirely before the quoted passage.':at>=s.end?'Entirely after the quoted passage.':
+        'Only part of this match is quoted. The match crosses a quote boundary.';
+       evidence.append(element('p','',region));
+      }
+      const mode=request.detail;
+      if(mode==='boundary'||mode==='quote')add('Full verified quote',s.start,s.end);
+      if(mode==='boundary'&&match){
+       add('Match before quote',at,Math.min(end,s.start));
+       add('Match inside quote',Math.max(at,s.start),Math.min(end,s.end));
+       add('Match after quote',Math.max(at,s.end),end);
+      }
+      if(['before','after','context'].includes(mode)){
+       const start=request.quote?s.start:at,stop=request.quote?s.end:end;
+       if(mode!=='after'){
+        if(!start)evidence.append(element('p','','No earlier text in this displayed excerpt.'));
+        else add('Before selection',0,start);
+       }
+       if(mode==='context')add('Selection',start,stop);
+       if(mode!=='before'){
+        if(stop===s.excerpt.length)evidence.append(element('p','','No later text in this displayed excerpt.'));
+        else add('After selection',stop,s.excerpt.length);
+       }
+      }
+      evidence.append(element('small','','Positions are inclusive Library character offsets. Page numbers are unavailable.'+
+       (s.clipped?' The excerpt is clipped.':'')+' Context is limited to this excerpt.'));
+      const open=element('button','','Go to cited quote');open.type='button';
+      open.onclick=()=>{
+       if(!canNavigate()||!reading.contains(open)||!evidence.contains(open)||Date.now()<openedAt||Date.now()-openedAt>=300000)return;
+       contexts.forEach((d,i)=>d.open=i===s.index);
+       const target=contexts[s.index];
+       (target.querySelector?.('mark')||target.children[0]).focus();
+      };
+      evidence.append(open);evidence.scrollIntoView?.({block:'nearest'});
+      return 'Source details shown in private results.';
+     }
+     const recentMatches=new Map();
+     let hits=[],position=0,advance=null,navigate=null;
+     function clearMatches(){
+      recentMatches.clear();speechIndex.clear();term.value='';setMode(false);
+     }
+     function resetFinder(){
+      forgetSelection();hits=[];position=0;advance=null;navigate=null;result.replaceChildren();tools.replaceChildren();
+     }
+     function control(label,run){
+      const button=element('button','',label);
+      button.type='button';button.onclick=()=>{if(live()&&finder.contains(button))run();};
+      return button;
+     }
+     // Only comparison keys are normalized. Offsets always span original UTF-16 text.
+     const speechIndex=new Map();
+     const small='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+     const tens='twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+     function speechTokens(value){
+      const parts=Array.from(value.matchAll(/(?:[+−-]?\.?(?=\p{N}))?[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:[’'][\p{L}\p{M}]+|[.,]\p{N}+)*%?|%/gu),
+       m=>({key:m[0].normalize('NFC').toLowerCase().replace(/’/g,"'").replace(/−/g,'-'),start:m.index,end:m.index+m[0].length}));
+      const output=[];
+      const key=i=>parts[i]?.key;
+      const gap=i=>value.slice(parts[i-1].end,parts[i].start);
+      const adjacent=i=>!!parts[i]&&/^[\s-]*$/.test(gap(i));
+      for(let i=0;i<parts.length;i++){
+       const start=parts[i].start;
+       let word=key(i);
+       // Join only known study names, so ordinary single words stay distinct.
+       if(/^[a-z]$/.test(word)&&parts[i+2]&&/^[.\s]*$/.test(gap(i+1))&&/^[.\s]*$/.test(gap(i+2))){
+        const study=word+key(i+1)+key(i+2);
+        if(/^(?:[eshw]ma|rsi|atr)$/.test(study)){word=study;i+=2;}
+       }
+       const unit=small.indexOf(word),ten=tens.indexOf(word);
+       if(unit>=0)word=String(unit);
+       if(ten>=0){
+        const ones=small.indexOf(key(i+1));
+        const add=ones>0&&ones<10&&adjacent(i+1);
+        word=String((ten+2)*10+(add?ones:0));
+        if(add)i++;
+       }
+       if(/^[+-]?\d+$/.test(word)&&key(i+1)==='point'&&adjacent(i+1)){
+        let fraction='',j=i+2;
+        while(adjacent(j)){
+         const digit=small.indexOf(key(j));
+         if(digit>=0&&digit<=9)fraction+=digit;
+         else if(/^\d+$/.test(key(j)))fraction+=key(j);
+         else break;
+         j++;
+        }
+        if(fraction){word+='.'+fraction;i=j-1;}
+       }
+       if(/^[+-]?(?:\d+(?:[.,]\d+)*|\.\d+)%?$/.test(word)){
+        if(!word.endsWith('%')&&['percent','%'].includes(key(i+1))&&adjacent(i+1)){word+='%';i++;}
+        const prior=output.at(-1);
+        if(!/^[+-]/.test(word)&&prior&&['minus','plus'].includes(prior.key)&&/^\s+$/.test(value.slice(prior.end,start))){
+         output.pop();output.push({key:(prior.key==='minus'?'-':'+')+word,start:prior.start,end:parts[i].end});continue;
+        }
+       }
+       output.push({key:word,start,end:parts[i].end});
+      }
+      return output;
+     }
+     function* findSpans(source,phrase,words){
+      if(!words){
+       for(let at=source.excerpt.indexOf(phrase);at!==-1;at=source.excerpt.indexOf(phrase,at+1))yield [at,at+phrase.length];
+       return;
+      }
+      if(!speechIndex.has(source))speechIndex.set(source,speechTokens(source.excerpt));
+      const tokens=speechIndex.get(source);
+      for(let i=0;i+words.length<=tokens.length;i++){
+       if(words.every((word,j)=>word===tokens[i+j].key))yield [tokens[i].start,tokens[i+words.length-1].end];
+      }
+     }
+     let speech=false;
+     const mode=control('Speech-friendly matching',()=>{
+      setMode(!speech);
+      if(term.value.trim())search.onclick();
+     });
+     function setMode(enabled){
+      speech=enabled;resetFinder();
+      mode.setAttribute('aria-pressed',String(enabled));
+      mode.textContent=enabled?'Switch to exact matching':'Speech-friendly matching';
+      term.placeholder=enabled?'Words in order, e.g. E M A twenty':'Exact phrase, including case';
+      term.setAttribute('aria-label',enabled?'Speech-friendly wording in displayed excerpts':'Exact wording in displayed excerpts');
+     }
+     setMode(false);
+     function matchIndex(hits){
+      const files=new Map();
+      hits.forEach(({source},i)=>{
+       if(!files.has(source.file))files.set(source.file,i);
+      });
+      const positions=[...files.values()];
+      const jumps=new Map();
+      positions.forEach((start,i)=>jumps.set(hits[start].source.file,{
+       next:positions[(i+1)%positions.length],previous:positions[(i+positions.length-1)%positions.length]
+      }));
+      return {hits,jumps,position:0};
+     }
+     function lookupPhrase(phrase,words){
+      const cacheKey=words?'speech:'+JSON.stringify(words):'exact:'+phrase;
+      const cached=recentMatches.get(cacheKey);
+      if(cached){
+       recentMatches.delete(cacheKey);recentMatches.set(cacheKey,cached);
+       return cached;
+      }
+      const hits=[];
+      const seen=new Map();
+      for(const source of sources){
+       for(const [at,end] of findSpans(source,phrase,words)){
+        const key=JSON.stringify([source.file,source.offset+at,source.offset+end]);
+        const quoted=at>=source.start&&end<=source.end;
+        const prior=seen.get(key);
+        if(prior!==undefined){
+         // Prefer an actual citation over the same location in surrounding context.
+         if(quoted&&!hits[prior].quoted)hits[prior]={source,at,end,quoted};
+         continue;
+        }
+        seen.set(key,hits.length);hits.push({source,at,end,quoted});
+       }
+      }
+      const entry={all:matchIndex(hits),quoted:null};
+      if(recentMatches.size>=6)recentMatches.delete(recentMatches.keys().next().value);
+      recentMatches.set(cacheKey,entry);
+      return entry;
+     }
+     const search=control('Find wording',()=>{
+      resetFinder();
+      const phrase=term.value;
+      if(!phrase.trim()||phrase.length>120){
+       result.append(element('p','','Enter 1 to 120 characters, including the original capitalization.'));return;
+      }
+      const words=speech?speechTokens(phrase).map(t=>t.key):null;
+      if(words&&!words.some(word=>/[\p{L}\p{N}]/u.test(word))){
+       result.append(element('p','','Enter a word or number. Use exact matching to find punctuation alone.'));return;
+      }
+      const entry=lookupPhrase(phrase,words);
+      if(!entry.all.hits.length){
+       result.append(element('p','',speech?'No matching word sequence in the displayed excerpts. Try fewer words or switch to exact matching.':'No exact match in the displayed excerpts. Check capitalization and spacing. Other parts of your files were not searched.'));return;
+      }
+      renderMatches(phrase,entry,false);
+     });
+     function renderMatches(phrase,entry,quoted){
+      if(term.value!==phrase)return;
+      resetFinder();
+      const bucket=quoted?(entry.quoted??=matchIndex(entry.all.hits.filter(hit=>hit.quoted))):entry.all;
+      hits=bucket.hits;
+      const files=bucket.jumps;
+      navigate=request=>{
+       if(!live()||term.value!==phrase)return 'Find wording in the displayed excerpts first.';
+       const {action}=request;
+       if(action==='quotes'||action==='all')renderMatches(phrase,entry,action==='quotes');
+       else if(!hits.length)return 'No matches in this view. Try “all matches”.';
+       else if(action==='locate'){locate.onclick();return 'Source opened in private results.';}
+       else if(action==='nextFile'||action==='previousFile'){
+        if(files.size<2)return 'Only one matching file in this view.';
+        fileJump(action==='nextFile'?'next':'previous');
+       }else{
+        const i=action==='number'?(request.index===Infinity?hits.length:request.index)-1:position+(action==='next'?1:-1);
+        if(!hits[i])return action==='number'?'Choose a match from 1 to '+hits.length+'.':'No more matches in that direction.';
+        show(i);
+       }
+       result.scrollIntoView?.({block:'nearest'});
+       return 'Updated private matches.';
+      };
+      const scope=control(quoted?'All matches':'Quoted matches only',()=>renderMatches(phrase,entry,!quoted));
+      if(!hits.length){
+       tools.append(scope);result.append(element('p','','No matches entirely inside the quoted passages. Check all matches for surrounding context.'));return;
+      }
+      const previous=control('Previous match',()=>show(position-1)),next=control('Next match',()=>show(position+1));
+      const fileJump=direction=>show(files.get(hits[position].source.file)[direction]);
+      const another=control('Next file',()=>fileJump('next'));
+      const priorFile=control('Previous file',()=>fileJump('previous'));
+      const locate=control('Open matching excerpt',()=>{
+       const hit=hits[position];if(!hit||term.value!==phrase)return;
+       forgetSelection();selected={...hit,match:true,phrase,speech};
+       contexts.forEach((d,i)=>d.open=i===hit.source.index);
+       contexts[hit.source.index].children[0].focus();
+      });
+      const navigation=[previous,next,...(files.size>1?[priorFile,another]:[]),locate,scope];
+      tools.append(...navigation);
+      function show(i){
+       if(!live()||!tools.contains(previous)||!hits[i]||term.value!==phrase)return;
+       bucket.position=position=i;previous.disabled=i===0;next.disabled=i===hits.length-1;
+       const {source,at,end}=hits[i],absolute=source.offset+at;
+       forgetSelection();selected={source,at,end,match:true,phrase,speech};
+       const region=at>=source.start&&end<=source.end?'Inside the quoted passage':
+        end<=source.start?'Before the quoted passage':at>=source.end?'After the quoted passage':'Crosses the quote boundary';
+       const text=element('p'),start=Math.max(0,at-100),stop=Math.min(source.excerpt.length,end+100);
+       text.append(source.excerpt.slice(start,at),element('mark','',source.excerpt.slice(at,end)),source.excerpt.slice(end,stop));
+       result.replaceChildren();
+       result.append(element('strong','','Match '+(i+1)+' of '+hits.length+' • '+files.size+' file'+(files.size===1?'':'s')),
+        element('p','',source.file+' • result '+(source.index+1)+' • characters '+absolute+'–'+(source.offset+end-1)),
+        element('small','',region+(speech?' • speech-friendly match, original wording shown':'')+(source.clipped?' • excerpt clipped':'')),text);
+      }
+      advance=delta=>show((position+delta+hits.length)%hits.length);
+      show(bucket.position);
+     }
+     term.oninput=resetFinder;
+     term.onkeydown=event=>{
+      if(event.isComposing)return;
+      if(event.key==='Enter'||event.key==='Escape'){
+       event.preventDefault();event.stopPropagation();
+       if(!live()||event.repeat)return;
+       if(event.key==='Enter'){
+        if(advance)advance(event.shiftKey?-1:1);else search.onclick();
+       }else{clearMatches();finder.open=false;summary.focus();}
+      }
+     };
+     finder.ontoggle=()=>{if(!finder.open)clearMatches();};
+     finder.append(summary,element('p','','Search only these displayed excerpts. Matching words alone do not verify a claim.'),
+      element('small','','Enter finds the next match. Shift+Enter goes back. Recent phrases resume here until you clear or close the finder.'),
+      mode,element('small','','Optional matching ignores case and punctuation between words. Try “E M A twenty” or “minus one point two five percent”.'),
+      term,search,control('Clear searches',()=>{clearMatches();term.focus();}),tools,result);
+     reading.followup=request=>{
+      const age=Date.now()-openedAt;
+      if(!canNavigate()||!reading.contains(finder)||age<0||age>=300000)
+       return 'Open fresh private Library results to continue.';
+      if(request.action==='explain')return explainSelection(request);
+      if(['pair','shared','left','right','sourceA','sourceB','figures'].includes(request.action))
+       return compareTurn?compareTurn(request):'Choose a view with two verified passages.';
+      if(request.action==='clear'){clearMatches();finder.open=false;return 'Private excerpt search cleared.';}
+      if(request.action==='find'&&request.phrase.trim()&&request.phrase.length<=120&&!/[\r\n]/.test(request.phrase)){
+       finder.open=true;setMode(request.speech);term.value=request.phrase;search.onclick();
+       result.scrollIntoView?.({block:'nearest'});
+       return 'Search shown in private results.';
+      }
+      if(request.action==='help'||request.action==='find'||!navigate)
+       return 'Try “find "Gold" in these excerpts” with up to 120 characters.';
+      return navigate(request);
+     };
+     finder.append(element('small','','In Ask, type “find "your phrase" in these excerpts”, “next match” or “open matching excerpt”.'));
+     finder.append(element('small','','Ask “Which file is this match from?” or “Show the quote boundaries”.'));
+     reading.append(finder,evidence);
+    }
    }
    for(const row of data.rows){
     const article=element('article','ac-vault-file'),details=element('details'),body=element('p');
@@ -232,7 +765,7 @@ async function start(){
     const action=(label,run)=>{
      const button=element('button','',label);button.type='button';
      button.onclick=()=>{
-      if(!reading.contains(article)||reading.hidden||!identityReady||disposed||document.hidden||panel.hidden)return;
+      if(!canNavigate()||!reading.contains(article))return;
       run();
      };
      article.append(button);
@@ -245,8 +778,9 @@ async function start(){
     }else body.textContent=row.excerpt;
     details.append(element('summary','',row.clipped?'View context (first 1,400 characters)':'View context'),body);
     article.append(element('small','',row.file+' • passage starts at character '+row.quoteOffset+(row.partial?' • partial match':'')),element('p','',row.quote),details);
-    if(highlight)action('Locate passage',()=>{details.open=true;highlight.focus();});
+    if(highlight)action('Locate passage',()=>{selectPassage(index);details.open=true;highlight.focus();});
     if(data.rows.length>1)action('Only this context',()=>{
+     selectPassage(index);
      for(const context of contexts)context.open=context===details;
      details.children[0].focus();
     });
@@ -2124,7 +2658,69 @@ async function start(){
   finally{working(false);}
  }
  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit();}});
- pet.onclick=()=>toggle(panel.hidden);close.onclick=()=>{toggle(false);pet.focus();};form.onsubmit=e=>{e.preventDefault();ask(input.value);};
+  // Handle private follow-ups before the ordinary Ask path can save or send them.
+  // Reserve explicit excerpt searches even when results just closed.
+  function typedLibraryFollowup(raw){
+   const q=raw.trim().replace(/^(?:(?:hey\s+)?saturn[,:]?\s+)?(?:please,?\s+)?(?:(?:can|could|would) you\s+)?(?:please,?\s+)?/i,'');
+   const scope=String.raw`(?:these|those|my|(?:the )?(?:current|displayed)|the)\s+(?:excerpts|passages|(?:private )?(?:library )?results)`;
+   const prefix=new RegExp('^(?:in|within)\\s+'+scope+'[,:]?\\s+(?:find|look for|search for)\\s+','i');
+   const search=new RegExp('^search\\s+'+scope+'\\s+for\\s+','i');
+   const privateSearch=prefix.test(q)||search.test(q)||new RegExp('^(?:find|look for|search for)\\s+.*\\b(?:in|within)\\s+'+scope+'\\b','is').test(q);
+   const canonical=prefix.test(q)||search.test(q)?'find '+q.replace(prefix,'').replace(search,'')+' in these excerpts':
+    q.replace(new RegExp('\\s+(?:in|within)\\s+'+scope+'(?:,? please| for me)?[.?!]*$','i'),' in these excerpts');
+   const find=/^(?:find|look for|search for)\s+(?:(exact|spoken|speech-friendly) (?:wording )?)?["“]([^"”]+)["”] in these excerpts$/i.exec(canonical);
+   const legacy=privateSearch&&!/["“”]/.test(q)&&/^(?:find|look for|search for) (?:in (?:these|the) (?:passages|excerpts|results) .{1,90}|.{1,90} in (?:these|the) (?:passages|excerpts|results))[.!?]*$/i.test(q);
+   const command=q.toLowerCase().replace(/\s+/g,' ').replace(/[.?!]+$/,'').replace(/ please$/,'');
+   const pair=/^compare (?:the )?displayed (?:passages|results|excerpts) (\w+) (?:and|with) (\w+)$/.exec(command);
+   const number=/^(?:go to |show me |show |open )?(?:the )?(?:match (?:number )?(\d+|one|two|three|four|five|six|seven|eight|nine|ten)|(first|second|third|last) match)$/.exec(command);
+   const directions={
+    'next match':'next','previous match':'previous','next matching file':'nextFile','previous matching file':'previousFile',
+    'only quoted matches':'quotes','quoted matches only':'quotes','include surrounding matches':'all',
+    'all matches':'all','where is this match':'locate','open matching excerpt':'locate','clear excerpt search':'clear',
+    'shared terms':'shared','terms only in a':'left','terms only in b':'right','open source a':'sourceA','open source b':'sourceB'
+   };
+   const short=command.replace(/^(?:show me |show |go to |take me to )?(?:the )?/,'');
+   const question=command.replace(/’/g,"'").replace(/^(?:tell|show) me (?=which |where |what |is )/,'')
+    .replace(/^(?:show me|tell me|give me) /,'show ');
+   const subject='(?:this|that|the|the current|the selected) (?:match|passage|quote|quotation|excerpt|selection)';
+   const about=pattern=>new RegExp('^(?:'+pattern.replaceAll('@',subject)+')$').test(question);
+   let detail=null;
+   if(about('(?:which|what) (?:file|source|document) (?:is|was) @ from|where (?:did @ come from|is @ from)|(?:show |cite |explain )(?:the )?source (?:of|for) @|cite @|where did (?:this|that) come from'))detail='source';
+   else if(about('where exactly is @|(?:show |explain )(?:the )?(?:location|character range|offsets) (?:of|for) @|what page is @ on|where (?:does @ start|does @ end)'))detail='location';
+   else if(about('is (?:this|that|the match|this match|that match|it) (?:inside|in|part of) (?:the |this )?(?:quote|quotation|quoted passage)|(?:show |explain )(?:the )?quote boundaries|where does (?:the |this )?quote start and end'))detail='boundary';
+   else if(about('(?:show |read )(?:the )?(?:full |original |exact )?(?:quote|quotation|quoted passage)(?: for @)?|what (?:exactly )?does @ say'))detail='quote';
+   else if(about('what (?:comes|came|is) (?:right |immediately )?before @|show (?:the )?text before @'))detail='before';
+   else if(about('what (?:comes|came|is) (?:right |immediately )?after @|show (?:the )?text after @'))detail='after';
+   else if(about('show (?:the )?(?:surrounding )?context (?:of|for|around) @|show @ in context|what (?:comes|came|is) before and after @|show surrounding context'))detail='context';
+   const explicit=/\b(?:match|quotation|quoted passage|quote boundaries|excerpt|passage|(?:this|that|full|original|exact) quote)\b/.test(question);
+   const numeric=question.replace(/ appear in both (?:quotes|excerpts|passages|sources)$/,' repeat in both quotes').replace(/ (?:in|across|between) (?:both|the two|these|the selected|the displayed) (?:quotes|excerpts|passages|sources)$/,'');
+   const figureMode=/^do (?:the |these )?(?:numbers|figures|numeric claims) (?:agree|match|conflict|contradict each other)$/.test(numeric)||
+    /^(?:compare|show|list) (?:the )?(?:numbers|figures|numeric claims)$/.test(numeric)?'all':
+    /^(?:(?:which|what) (?:numbers|figures|numeric claims) (?:repeat|are repeated|are the same|appear in both|are shared)|(?:show |list )?(?:the )?(?:repeated|shared) (?:numbers|figures|numeric claims))$/.test(numeric)?'repeat':
+    /^(?:(?:which|what) (?:numbers|figures|numeric claims) (?:differ|are different|changed|conflict)|(?:show |list )?(?:the )?(?:different|differing) (?:numbers|figures|numeric claims))$/.test(numeric)?'differ':
+    /^(?:show |list )?(?:the )?(?:unpaired|unmatched) (?:numbers|figures|numeric claims)$/.test(numeric)?'other':null;
+   const action=figureMode?'figures':find?'find':privateSearch?'help':pair?'pair':detail?'explain':Object.hasOwn(directions,short)?directions[short]:number?'number':null;
+   if(!action||!privateSearch&&!pair&&!reading.followup&&!(detail&&explicit)&&!(figureMode&&numeric!==question))return false;
+   if(busy||disposed||!identityReady||panel.hidden||document.hidden)return true;
+   live?.stopDictation?.();
+   input.value='';
+   if(legacy&&!localOnly.checked&&reading.followup&&reader?.handle(q)){
+    status.textContent='Updated private results.';return true;
+   }
+   const ordinal=value=>['zero','one','two','three','four','five','six','seven','eight','nine','ten'].indexOf(value);
+   const index=value=>({first:1,second:2,third:3,last:Infinity}[value]||
+    (/^[1-9]\d{0,5}$/.test(value)?Number(value):ordinal(value)));
+   const request={action};
+   if(figureMode)request.mode=figureMode;
+   if(detail)Object.assign(request,{detail,match:/\bmatch\b/.test(question),quote:/\b(?:quote|quotation|passage)\b/.test(question)});
+   if(find){request.phrase=find[2];request.speech=!!find[1]&&find[1].toLowerCase()!=='exact';}
+   if(pair)request.pair=[index(pair[1]),index(pair[2])];
+   if(number&&action==='number')request.index=index(number[1]||number[2]);
+   status.textContent=localOnly.checked||!reading.followup?'Open private Library results to use excerpt navigation.':
+    reading.followup(request);
+   return true;
+  }
+ pet.onclick=()=>toggle(panel.hidden);close.onclick=()=>{toggle(false);pet.focus();};form.onsubmit=e=>{e.preventDefault();if(!typedLibraryFollowup(input.value))ask(input.value);};
  root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!panel.hidden){
   e.preventDefault();
   if(chat.hidden){vault?.showChat();return;}
