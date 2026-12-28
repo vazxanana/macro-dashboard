@@ -73,6 +73,7 @@
     draw();
   }
   function renderMonitor() {
+    if(window.CPSmart)window.CPSmart.budget=null;
     if (!monitor) return;
     const list = snapshot?.accounts || [];
     const a = viewKey ? list.find(x => x.key === viewKey) : list.find(x => x.key === boss()) || list[0];
@@ -114,6 +115,7 @@
     const limit = config && !a.error && [daily,a.balance,a.floating].every(Number.isFinite) && a.balance > daily
       ? (a.balance-daily)*config.dayBps/10000 : null;
     const used = limit ? Math.max(0,-daily-a.floating)/limit*100 : null;
+    if(window.CPSmart&&limit&&used!==null)window.CPSmart.budget={left:Math.max(0,limit*(85-used)/100),currency:a.currency,at:Date.parse(snapshot.at)};
     const blocked = used !== null && used >= 85 - 1e-9;
     const tone = blocked ? 'blocked' : a.error || !Number.isFinite(a.floating) ? 'quiet' : a.floating > 0 ? 'gain' : a.floating < 0 ? 'loss' : 'flat';
     if (dock.dataset.tone !== tone) dock.dataset.tone = tone;

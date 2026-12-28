@@ -1,0 +1,228 @@
+/* Smart drawings. All inputs are UTC bars, oldest first, with the forming bar removed. */
+(function(){
+'use strict';
+const supported=d=>['h','hr','r','lp','sp'].includes(d.type);
+const plan=d=>d.type==='lp'||d.type==='sp';
+function atr(b,i){
+  if(i<14)return 0;
+  let sum=0;
+  for(let j=i-13;j<=i;j++)sum+=Math.max(b[j].high,b[j-1].close)-Math.min(b[j].low,b[j-1].close);
+  return sum/14;
+}
+function inspect(d,b){
+  const last=b.at(-1), unit=atr(b,b.length-1);
+  if(!last||!unit)return null;
+  const p=d.price??d.p1, q=d.type==='r'?d.p2:p, lo=Math.min(p,q),hi=Math.max(p,q);
+  const start=d.type==='h'?(d.smart?.since||0):Math.min(d.t1,d.t2??d.t1);
+  const distance=Math.max(0,last.close-hi,lo-last.close)/unit;
+  if(plan(d))return {lo,hi,unit,distance,side:d.type==='lp'?1:-1,state:'Plan'};
+  let side=0,count=0,broken=false,depth=0,inside=false,state='Untested',event='',dead=false;
+  for(let i=1;i<b.length;i++){
+    const c=b[i],prev=b[i-1].close;
+    if(c.time<start)continue;
+    event='';
+    if(!side)side=prev>hi?1:prev<lo?-1:0;
+    if(!side)continue;
+    const touch=c.low<=hi&&c.high>=lo;
+    if(touch&&!inside)count++;
+    if(touch&&hi>lo)depth=Math.max(depth,Math.min(1,(side>0?hi-c.low:c.high-lo)/(hi-lo)));
+    if(side>0?c.close<lo:c.close>hi){
+      event='break';
+      if(broken||d.type==='r'){state='Invalidated';dead=true;break;}
+      state='Breakout';broken=true;side=-side;inside=false;continue;
+    }
+    if(touch){
+      const through=side>0?c.low<lo:c.high>hi;
+      const back=side>0?c.close>hi:c.close<lo;
+      if(back&&broken){state='Retest held';event='retest';}
+      else if(through){state='Sweep';event='sweep';}
+      else if(back){state='Rejected';event='reject';}
+      else {state=inside?'Accepted':'Testing';event=inside?'':'enter';}
+    }
+    inside=touch;
+  }
+  return {lo,hi,unit,distance,side,count,dead,broken,depth,state,event};
+}
+// Confirm a two-sided swing first. Use only its first return, with non-overlapping outcome windows.
+function history(b,s,risk){
+  let n=0,reject=0,breaks=0,move=0,delay=0,ties=0;
+  const hits=[0,0,0],side=s.side;
+  if(!side)return {n};
+  const edge=c=>side>0?c.low:-c.high;
+  for(let i=15;i+12<b.length;i++){
+    const level=edge(b[i]);
+    if([i-2,i-1,i+1,i+2].some(j=>edge(b[j])<=level))continue;
+    let j=i+3;
+    while(j<=i+32&&j<b.length&&edge(b[j])>level)j++;
+    if(j>i+32||j+10>=b.length)continue;
+    const a=atr(b,j-1);
+    if(!a)continue;
+    const width=(s.hi-s.lo)/s.unit,stop=risk||1;
+    let bestBefore=0,result=false,done=false,best=0;
+    // Signals observed at contact close. Measure from that close starting with the next bar.
+    const entry=side*b[j].close;
+    if(entry<level-width*a)continue;
+    for(let k=1;k<=10;k++){
+      const c=b[j+k],up=((side>0?c.high:-c.low)-entry)/a,down=(entry-edge(c))/a;
+      best=Math.max(best,up);
+      if(!result){
+        if(side*c.close<level-width*a){breaks++;result=true;}
+        else if(up>=1){reject++;delay+=k;result=true;}
+      }
+      if(!done){
+        if(down>=stop){if(up>=stop&&bestBefore<stop*3&&up>=stop*(Math.floor(bestBefore/stop)+1))ties++;done=true;}
+        else bestBefore=Math.max(bestBefore,up);
+      }
+    }
+    for(let z=1;z<=3;z++)if(bestBefore>=z*stop)hits[z-1]++;
+    move+=best;n++;i=j+10;
+  }
+  return {n,reject,breaks,move:move/n,delay:delay/reject,hits,ties};
+}
+function session(t,zone){
+  const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',hourCycle:'h23'}).format(t*1000));
+  return hour>=8&&hour<17;
+}
+function trigger(mode,s,b,twin){
+  if(!s.event||s.dead)return false;
+  const c=b.at(-1);
+  if(mode==='volume')return ['sweep','reject','retest'].includes(s.event)&&b.length>=21&&c.volume>0&&
+    b.slice(-21,-1).every(v=>v.volume>0)&&c.volume>1.5*b.slice(-21,-1).reduce((a,v)=>a+v.volume,0)/20;
+  if(mode==='london'||mode==='ny')return s.event==='enter'&&session(c.time,mode==='ny'?'America/New_York':'Europe/London');
+  if(mode==='twin')return ['reject','sweep','retest'].includes(s.event)&&s.side===twin;
+  return mode===s.event;
+}
+if(typeof window==='undefined'){module.exports={inspect,history,trigger,atr};return;}
+const frames=new WeakMap(),seen=new WeakMap(),contexts=new Map(),opinions=new Map();
+function read(cx){
+  const rows=cx.smartBars(),last=rows.at(-1);
+  if(!last)return [];
+  const end=cx.replay()||last.time+cx.sec()<=Date.now()/1000?rows.length:rows.length-1;
+  return rows.slice(Math.max(0,end-2000),end);
+}
+function prepare(cx,list,notify){
+  if(!cx.smartBars)return;
+  if(!list.some(d=>d.smart&&!d.hid)){frames.delete(cx);contexts.delete(cx);return;}
+  const rows=cx.smartBars(),end=rows.at(-1),key=[cx.market(),cx.interval(),cx.replay(),rows.length,rows[0]?.time,end?.time,rows.at(-2)?.close,cx.replay()?end?.close:end?.time+cx.sec()<=Date.now()/1000,JSON.stringify(list.filter(d=>d.smart))].join('|');
+  if(frames.get(cx)?.key===key&&list.every(d=>!d.smart||d.hid||frames.get(cx).map.has(d)))return;
+  const b=read(cx),map=new Map(),zones=[];
+  frames.set(cx,{key,map});contexts.delete(cx);
+  let nearest;
+  for(const d of list){
+    if(!d.smart||d.hid||!supported(d)||d.hideOnIntervals?.includes(cx.interval()))continue;
+    const s=inspect(d,b);
+    if(!s)continue;
+    map.set(d,s);
+    const opt=d.smart;
+    s.hidden=!!(opt.local&&opt.local!==cx.interval()||opt.fade&&s.dead||opt.near&&s.distance>5);
+    if(d.type==='r'&&opt.group&&!s.hidden){
+      const peer=zones.find(z=>z.lo<=s.hi&&z.hi>=s.lo&&z.side===s.side&&z.dead===s.dead);
+      if(peer){s.hidden=true;peer.group=(peer.group||1)+1;peer.lo=Math.min(peer.lo,s.lo);peer.hi=Math.max(peer.hi,s.hi);}
+      else zones.push(s);
+    }
+    if(plan(d)||s.hidden||cx.replay())continue;
+    if(!s.dead&&s.side&&(!nearest||s.distance<nearest.distance))nearest=s;
+    const prev=seen.get(d),time=b.at(-1).time,tf=cx.interval(),op=opinions.get(cx.market());
+    if(opt.alert&&opt.tf===tf){
+      if(prev?.time===b.at(-2)?.time&&prev.tf===tf&&prev.alert===opt.alert&&time+cx.sec()>=Date.now()/1000-120&&
+        trigger(opt.alert,s,b,op&&Date.now()-op.at<90000?op.side:0))notify(cx.market().toUpperCase()+' · '+tf+' · '+s.state+' at '+cx.fmt(s.lo));
+      seen.set(d,{time,tf,alert:opt.alert});
+    }
+  }
+  if(nearest)contexts.set(cx,nearest);
+}
+function label(s){
+  return s.state+(s.group?' · '+s.group+' zones':s.count?' · '+s.count+' tests':'')+(s.hi>s.lo&&!s.group?' · '+Math.round(s.depth*100)+'%':'');
+}
+function paint(x,g,s,W,d,cx){
+  if(!s||plan(d))return;
+  x.save();
+  const color=s.dead?'#64748b':s.state==='Sweep'?'#b45309':s.broken?'#6152bf':s.side<0?'#ab4556':'#087b70';
+  const y=Math.min(g.y1,g.y2??g.y1);
+  if(d.type==='r'&&!s.dead){
+    const from=Math.max(g.x1,g.x2);
+    x.fillStyle=color+(s.count?'14':'28');
+    if(from<W)x.fillRect(from,y,W-from,Math.abs(g.y2-g.y1));
+    if(s.group){
+      const a=cx.series.priceToCoordinate(s.hi),b=cx.series.priceToCoordinate(s.lo);
+      x.fillRect(Math.min(g.x1,g.x2),a,W-Math.min(g.x1,g.x2),b-a);
+    }
+  }
+  x.font='600 11px system-ui';x.textBaseline='middle';
+  const text=label(s),width=x.measureText(text).width+16,left=W-width-122;
+  if(left>0){x.fillStyle=color;x.beginPath();x.roundRect(left,y-18,width,18,6);x.fill();x.fillStyle='#fff';x.fillText(text,left+8,y-9);}
+  x.restore();
+}
+function open(cx,d,list,metrics,save){
+  const b=read(cx),opt=d.smart||{},tf=cx.interval(),pos=plan(d);
+  const since=opt.since??(d.type==='h'?b.at(-1)?.time:0);
+  const s=inspect({...d,smart:{since}},b);
+  const panel=document.createElement('dialog');
+  panel.className='cp-smart';panel.setAttribute('aria-label','Smart drawing');
+  panel.innerHTML=`<form method="dialog"><header><b>✦ Smart drawing</b><button aria-label="Close" value="cancel">×</button></header>
+   <small></small><section></section>
+   <details><summary>Similar levels in this chart</summary><article></article></details>
+   <fieldset><legend>Watch for</legend><select aria-label="Alert">
+   <option value="">No alert</option><option value="sweep">Wick through, close back</option><option value="retest">Breakout followed by a held retest</option>
+   <option value="volume">Rejection with 1.5× average volume</option><option value="london">Zone entry · London 08–17</option><option value="ny">Zone entry · New York 08–17</option><option value="twin">Rejection in Twin’s direction</option></select>
+   <p>In this open chart only, on a new closed candle. Twin must be active for confirmation. Volume uses the feed’s last 20 bars.</p></fieldset>
+   <details class="filters"><summary>Visibility &amp; cleanup</summary>
+   <label><input type="checkbox" name="local"> Only on this timeframe</label>
+   <label><input type="checkbox" name="near"> Hide beyond 5 ATR</label>
+   <label><input type="checkbox" name="fade"> Hide invalidated drawings</label>
+   <label><input type="checkbox" name="group"> Group overlapping marked zones</label>
+   <p>Reopen via Alt+L → ✦ to restore. Hidden drawings stay saved.</p></details>
+   <footer><button value="off">Turn off</button><button value="save"></button></footer></form>`;
+  const el=q=>panel.querySelector(q);
+  const line=(q,text,tag='p')=>{const p=document.createElement(tag);p.textContent=text;el(q).append(p);};
+  el('small').textContent=cx.market().toUpperCase()+' · '+tf+' · '+b.length+' closed bars'+(cx.replay()?' · Replay':'');
+  if(!s)line('section','Waiting for 15 closed bars with price movement.');
+  else{
+    line('section',pos?(s.side>0?'Long plan':'Short plan'):label(s),'strong');
+    line('section',(s.lo===s.hi?cx.fmt(s.lo):cx.fmt(s.lo)+' – '+cx.fmt(s.hi))+'  ·  '+s.distance.toFixed(1)+' ATR away');
+    if(!pos)line('section',(s.side>0?'Support':s.side<0?'Resistance':'Waiting for direction')+' · '+(d.type==='h'?'Tracking from activation':'Tracking from the first anchor')+(d.type==='r'?' · % shows deepest penetration':''));
+    if(pos&&metrics){
+      const m=metrics;
+      line('section','Stop '+(m.stop/s.unit).toFixed(2)+' ATR · Target '+m.rr.toFixed(2)+'R'+(m.stop<s.unit?' · Stop inside an average bar':''));
+      line('section','Drawing settings · '+(m.qty??'—')+' units · Risk budget '+m.riskBudget.toFixed(2)+' '+(m.currency||''));
+      const budget=window.CPSmart.budget;
+      if(!cx.replay()&&budget&&Date.now()-budget.at<30000)line('section','Demo · '+budget.left.toFixed(2)+' '+budget.currency+' to daily block, before stop and pending risk.');
+      const obstacles=list.filter(v=>v!==d&&!v.hid&&supported(v)&&!plan(v)).map(v=>inspect(v,b)).filter(v=>v&&!v.dead&&v.side===-s.side&&s.side*((s.side>0?v.lo:v.hi)-d.p1)>0&&s.side*((s.side>0?v.lo:v.hi)-d.p2)<0);
+      if(obstacles.length)line('section',obstacles.length+' opposing levels before target.');
+    }
+    line('section','Average range (ATR 14) · '+cx.fmt(s.unit));
+    const h=history(b,s,metrics?.stop/s.unit);
+    if(!h.n)line('article','No comparable first returns in these bars.');
+    else{
+      line('article',h.n+' returns · '+h.reject+' rejections · '+h.breaks+' breaks · '+(h.n-h.reject-h.breaks)+' unresolved','b');
+      line('article','Average best move '+h.move.toFixed(2)+' ATR'+(h.reject?' · Rejections took '+h.delay.toFixed(1)+' bars on average':''));
+      line('article',h.hits.map((v,i)=>(i+1)+'R  '+v+'/'+h.n).join('     ·     '),'b');
+      line('article','First returns to confirmed swing '+(s.side>0?'lows':'highs')+' within 32 bars. From the return close, watch 10 bars for a 1 ATR bounce or a close beyond the zone. R uses '+(metrics?'your stop in ATR':'1 ATR')+'. Stop first on ties ('+h.ties+'). No fees or spread. These are historical counts, not odds.');
+    }
+  }
+  el('fieldset').hidden=pos;
+  if(d.type!=='r')for(const v of ['ny','london'])el('option[value="'+v+'"]').remove();
+  el('select').value=opt.alert||'';
+  for(const field of panel.querySelectorAll('input')){
+    field.checked=!!opt[field.name];
+    field.parentElement.hidden=field.name==='group'&&d.type!=='r'||field.name==='fade'&&pos;
+  }
+  el('button[value=off]').hidden=!d.smart;
+  el('button[value=save]').textContent=d.smart?'Save changes':'Enable Smart';
+  panel.onkeydown=e=>e.stopPropagation();
+  panel.onclose=()=>{
+    if(panel.returnValue==='save')save({since,tf,alert:el('select').value,...Object.fromEntries([...panel.querySelectorAll('input:checked')].map(f=>[f.name,f.name==='local'?tf:true]))});
+    if(panel.returnValue==='off')save(null);
+    panel.remove();
+  };
+  (document.fullscreenElement||document.body).append(panel);panel.showModal();
+}
+function summary(market,side){
+  opinions.set(market,{side,at:Date.now()});
+  for(const [cx,s] of contexts)if(cx.el.isConnected&&cx.visible()&&!cx.replay()&&cx.market()===market&&s.distance<=2){
+    return (side&&s.side!==side?'Opposing ':'Nearby ')+(s.side>0?'support ':'resistance ')+cx.fmt(s.side>0?s.hi:s.lo)+' · '+cx.interval()+' · '+s.state;
+  }
+  return '';
+}
+window.CPSmart={supported,open,prepare,paint,summary,get:(cx,d)=>frames.get(cx)?.map.get(d)};
+})();

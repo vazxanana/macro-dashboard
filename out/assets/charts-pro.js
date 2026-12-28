@@ -277,7 +277,7 @@
     chart.subscribeClick((p) => { if (c.pick && !c.xPick && p && p.time != null) pickAt(c, p.time - tzOf(c)); });
     $('.cp-rp', el).addEventListener('click', (e) => { const b = e.target.closest('[data-rp]'); if (b) rp(c, b.dataset.rp); });
     $('.cp-now', el).addEventListener('click', () => { chart.timeScale().scrollToRealTime(); });
-    window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl(c)), raw: () => raw(c).map(tl(c)), replay: () => !!c.replay, sec: () => tfOf(c).sec, interval: () => S.cells[i].tf, intervals: () => [...C.TFS, ...S.myTf.map((t) => C.TF[t])].filter(t=>C.tfOk(S.cells[i].k,t.id)), market: () => S.cells[i].k, get TZ() { return tzOf(c); }, dec: () => mk(c).dec,
+    window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl(c)), raw: () => raw(c).map(tl(c)), smartBars: () => raw(c), replay: () => !!c.replay, sec: () => tfOf(c).sec, interval: () => S.cells[i].tf, intervals: () => [...C.TFS, ...S.myTf.map((t) => C.TF[t])].filter(t=>C.tfOk(S.cells[i].k,t.id)), market: () => S.cells[i].k, get TZ() { return tzOf(c); }, dec: () => mk(c).dec,
       volumeKind: () => {
         const {k,tf}=S.cells[i], source=FEED.get(k+'|'+C.baseTf(tf,k));
         if(source==='CNBC')return 'CNBC delayed futures volume';
