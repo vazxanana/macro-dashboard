@@ -22,3 +22,22 @@ test('stall requires opposing volume and lack of progress on that venue',()=>{
   index.delete(60);
   assert.equal(pressure(index,1200,1),null);
 });
+
+import {reclaimReview,twinRead} from '../assets/aureum-twin.mjs';
+test('historical review never fabricates live order flow or applies before its study',()=>{
+  const response={side:1,state:'waiting'},monday=Date.UTC(2026,11,7)/1000;
+  assert.equal(reclaimReview('xau',15,response,monday-30*86400),null);
+  assert.equal(reclaimReview('xau',15,response,monday-86400),null);
+  assert.equal(reclaimReview('xau',15,{...response,state:'failed'},monday),null);
+  assert.equal(reclaimReview('eurusd',5,response,monday),null);
+  assert.equal(reclaimReview('xau',3,response,monday),null);
+  assert.equal(reclaimReview('xau',15,null,monday),null);
+  const review=reclaimReview('xau',15,response,monday);
+  assert.ok(review.n>=30 && review.check<0 && review.final<0 && review.weak);
+  const x={review,calendar:true,better:true,tested:20,side:1,direction:1};
+  assert.equal(twinRead(x)[0],'Reclaim unconfirmed');
+  assert.equal(twinRead({...x,risk:0})[0],'Pause');
+  assert.equal(twinRead({...x,wide:true})[0],'Wait');
+  assert.equal(twinRead({...x,direction:-1})[0],'Downward lean');
+  assert.equal(twinRead({...x,review:{...review,weak:false}})[0],'Upward lean');
+});
