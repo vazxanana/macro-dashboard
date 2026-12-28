@@ -242,6 +242,8 @@ function pronounceStudies(value){
  });
 }
 function spokenFrames(value){
+ // Read the endpoints of quoted chart ranges together, leaving minus signs alone.
+ value=value.replace(/\b(support|resistance|range|zone|demand|supply|levels?)((?: at| is| from| zone)?[: ]+\$?[\d,]+(?:\.\d+)?)\s*–\s*(?=\$?\d)/gi,'$1$2 to ');
  // Read chart ladders as a list. Uppercase M after a number can mean millions.
  const frame='(?:[MH][1-9]\\d{0,2}|[DW]1|[1-9]\\d{0,2}[mhH]|1[dDwW])';
  return value.replace(new RegExp(frame+'(?:/'+frame+')*(?![\\w/])','g'),(group,index,text)=>{
@@ -455,13 +457,16 @@ function mountVoice(root,panel,badge){
    return true;
   }
   const all=native?synth.getVoices():[],voice=all.find(v=>v.voiceURI===select.value&&v.localService===true)||null;
-  if(!native||(all.length&&!voice)){loud=null;return false;}   // never a voice that sends the words elsewhere
-  const u=token.u=new SpeechSynthesisUtterance(value);if(voice)u.voice=voice;u.lang=voice?.lang||'en-GB';u.rate=Number(pace.value);u.onend=()=>end(true);u.onerror=()=>end(false);
+  // Let Talk wait for voiceschanged instead of speaking through an unknown default.
+  if(!voice){loud=null;return false;}
+  const u=token.u=new SpeechSynthesisUtterance(value);u.voice=voice;u.lang=voice.lang||'en-GB';u.rate=Number(pace.value);u.onend=()=>end(true);u.onerror=()=>end(false);
   loudTimer=setTimeout(()=>{synth.cancel();end(false);},4000+value.length*110);
   try{synth.speak(u);}catch{loud=null;clearTimeout(loudTimer);return false;}return true;
  }
  function wake(){if(neural?.ready())neural.wake();else if(native)try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u);}catch{}}
  const natural=neural&&{
+  canStart:text=>neural.canStart?.(text,neuralId(),Number(pace.value)),
+  pendingTail:text=>neural.pendingTail?.(text,neuralId(),Number(pace.value)),
   clearAudio:()=>neural.forget?.(),
   // Keep playback echo protection during the previous sentence's tail.
   silentWait:()=>!!loud?.neural&&(loud.waitingSince!=null?

@@ -194,7 +194,8 @@ function phrases(text){
    }
   }
   while(tail.length>185){
-   let i=tail.lastIndexOf(' ',185);if(i<70)i=185;
+   const pause=tail.lastIndexOf(', ',184);
+   let i=pause>=110?pause+1:tail.lastIndexOf(' ',185);if(i<70)i=185;
    chunks.push(tail.slice(0,i));tail=tail.slice(i).trimStart();
   }
   if(tail)chunks.push(tail);
@@ -229,7 +230,95 @@ function phraseGap(part){
  if(/\.$/.test(part))return 0.095;
  return /[,;:]$/.test(part)?0.055:0.015;
 }
+const greetingLines=['Good morning.','What’s on your mind?','Good afternoon.','Good evening.','Still up?','Hey.','I’m listening.','Go ahead, I’m all ears.','I’m here.'];
 function create(){
+ let greetings=null,zoneClips=null,replyClips=null,priceClips=null;
+ // Recognize whole chart readbacks only. Never round, regroup or infer a price.
+ function priceSequence(text,job){
+  const bank=priceClips?.[job.voice];
+  if(!bank||job.speed!==1||!text||text.length>150||(ctx&&typeof ctx.decodeAudioData!=='function'))return null;
+  const parts=[],lines=text.split(/(?<=\.) /);
+  if(lines.length>3)return null;
+  const push=(data,gap)=>parts.push({data,gap});
+  const number=raw=>{
+   for(const c of raw)push(bank[c==='.'?10:Number(c)],c==='.'?.035:.008);
+   parts.at(-1).gap=.095;
+  };
+  for(const line of lines){
+   if(line==='I marked the chart.'&&lines.length>1&&!parts.length){push(fixedAudio(line,job),.095);continue;}
+   const edge=/^(Supply|Demand) (low|high) ((?:0|[1-9]\d{0,8})(?:\.\d{1,8})?)\.$/.exec(line);
+   if(edge){
+    push(bank[18+(edge[1]==='Demand'?2:0)+(edge[2]==='high'?1:0)],.04);
+    number(edge[3]);continue;
+   }
+   const m=/^(Supply|Demand)(?: (starts at|breaks on a close above|breaks on a close below))? ((?:0|[1-9]\d{0,8})(?:\.\d{1,8})?)(?: to ((?:0|[1-9]\d{0,8})(?:\.\d{1,8})?))?\.$/.exec(line);
+   if(!m)return null;
+   const [,label,verb,a,b]=m,side=Number(label==='Demand');
+   if(!!verb===!!b||verb?.startsWith('breaks')&&verb!==(side?'breaks on a close below':'breaks on a close above'))return null;
+   push(bank[(b?11:verb==='starts at'?16:14)+side],.04);
+   number(a);
+   if(b){push(bank[13],.032);number(b);}
+  }
+  return parts.length<=64&&parts.every(p=>typeof p.data==='string'&&p.data.length>100&&p.data.length<48000)?parts:null;
+ }
+ async function playPrices(job,sequence){
+  // Decode every distinct clip before starting so a bad digit cannot leave a partial price.
+  const pending=new Map();
+  for(const {data} of sequence)if(!pending.has(data))pending.set(data,decodeFixed(data));
+  let sounds;
+  try{sounds=await Promise.all(sequence.map(p=>pending.get(p.data)));}catch{return false;}
+  if(current!==job)return true;
+  for(const [i,sound] of sounds.entries()){
+   play(sound,sequence[i].gap,true);
+   if(current!==job)return true;
+  }
+  job.done=true;prepare(job);finish();return true;
+ }
+ // Only bundled, public recordings can enter this cache. Never retain a generated answer here.
+ const decoded=new Map();
+ function fixedAudio(part,job){
+  if(job.speed!==1||(ctx&&typeof ctx.decodeAudioData!=='function'))return null;
+  const index=greetingLines.indexOf(part);
+  const data=index>=0?greetings?.[job.voice]?.[index]:zoneClips?.[job.voice]?.[part]??replyClips?.[job.voice]?.[part];
+  return typeof data==='string'&&data.length>100&&data.length<48000?data:null;
+ }
+ function replyStart(part,job){
+  return !!(replyClips?.[job.voice]?.[part]&&fixedAudio(part,job));
+ }
+ async function decodeFixed(data){
+  const hit=decoded.get(data);
+  if(hit){decoded.delete(data);decoded.set(data,hit);return hit;}
+  const owner=ctx;
+  const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+  const sound=await owner.decodeAudioData(bytes.buffer);
+  if(!(sound?.duration>0.12&&sound.duration<6&&sound.numberOfChannels===1))throw Error('Invalid prompt audio');
+  if(owner===ctx){
+   if(decoded.size>=8)decoded.delete(decoded.keys().next().value);
+   decoded.set(data,sound);
+  }
+  return sound;
+ }
+ async function playGreeting(job){
+  const prefix=replyStart(job.parts[0],job);
+  const pair=prefix&&job.parts.length===2&&fixedAudio(job.parts[1],job);
+  const encoded=(prefix&&!pair?job.parts.slice(0,1):job.parts).map(part=>fixedAudio(part,job));
+  if(!encoded.length||encoded.length>2||!encoded.every(Boolean))return false;
+  let sounds;
+  try{
+   sounds=await Promise.all(encoded.map(decodeFixed));
+  }catch{return false;}
+  if(current!==job)return true;
+  job.sounds=null;
+  for(const [i,sound] of sounds.entries()){
+   play(sound,phraseGap(job.parts[i]),true);
+   if(current!==job)return true;
+  }
+  if(prefix&&job.parts.length>sounds.length){
+   job.parts.splice(0,sounds.length);
+   sendParts(job);
+  }else{job.done=true;prepare(job);finish();}
+  return true;
+ }
  let worker,ctx,loading,ready=false,cached=false,current,seq=0,waiter;
  const nodes=new Set();
  // One spoken chunk can contain four sentences. Keep their audio only in memory.
@@ -249,7 +338,8 @@ function create(){
  }
  function dispose(){
   forget();
-  ready=false;loading?.abort();loading=null;stop();worker?.terminate();worker=null;
+  decoded.clear();
+  greetings=zoneClips=replyClips=priceClips=null;ready=false;loading?.abort();loading=null;stop();worker?.terminate();worker=null;
   waiter?.reject(Error('Cancelled'));waiter=null;
   ctx?.close().catch(()=>{});ctx=null;
  }
@@ -276,29 +366,66 @@ function create(){
  function fail(){
   const error=current?.error;dispose();error?.();
  }
+ function reusable(job){
+  const clips=new Map(),now=Date.now();
+  if(job.forgotten)return clips;
+  for(const entry of recent){
+   if(entry.until<=now||entry.until>now+60000){drop(entry);continue;}
+   if(entry.voice!==job.voice||entry.speed!==job.speed)continue;
+   const parts=phrases(entry.text);
+   if(parts.length!==entry.sounds.length)continue;
+   parts.forEach((part,i)=>{
+    if((clips.get(part)?.until||0)<entry.until)clips.set(part,{...entry.sounds[i],until:entry.until});
+   });
+  }
+  return clips;
+ }
  function sendParts(job){
+  // Recheck at each worker boundary. A pending reply never pins expired audio.
+  const clips=reusable(job);
+  while(job.parts.length&&!job.forgotten&&clips.has(job.parts[0])){
+   const {sound,gap,until}=clips.get(job.parts.shift());
+   job.until=Math.min(job.until??until,until);
+   if(job.sounds){
+    job.duration+=sound.duration;
+    if(job.duration<=45)job.sounds.push({sound,gap});else job.sounds=null;
+   }
+   play(sound,gap);
+   if(current!==job)return;
+  }
+  if(!job.parts.length){
+   if(!job.generated)job.sounds=null;
+   job.done=true;prepare(job);finish();return;
+  }
   // The verified worker accepts eight phrases per request. Keep the audio
   // timeline across requests but reject late messages from the previous one.
   job.id=++seq;
-  const parts=job.parts.splice(0,8);
+  job.generated=true;
+  const nextHit=job.forgotten?-1:job.parts.findIndex(part=>clips.has(part));
+  const parts=job.parts.splice(0,nextHit<0?8:Math.min(8,nextHit));
   job.gaps=parts.map(phraseGap);
   worker.postMessage({type:'say',id:job.id,parts,voice:job.voice,speed:job.speed});
  }
  function prepare(job){
   const text=job.nextSentence;
   if(!nodes.size||!text||text.length>400||text===job.text)return;
+  if(fixedAudio(text,job)||priceSequence(text,job))return;
   // Speculate on one inference only. The rest waits for a matching handoff.
   const [first,...remaining]=phrases(text);
-  if(!first)return;
+  if(!first||replyStart(first,job))return;
+  if(remaining.length<=1&&fixedAudio(first,job)&&remaining.every(part=>fixedAudio(part,job)))return;
   const parts=[first];
   const {voice,speed}=job;
-  for(const entry of recent)if(entry.voice===voice&&entry.speed===speed&&phrases(entry.text)[0]===first)return;
+  if(reusable(job).has(first))return;
   const id=++seq;
   ahead={id,text,voice,speed,parts,remaining};
   try{worker.postMessage({type:'say',id,parts,voice,speed});}catch{ahead=null;}
  }
  function message({data}){
-  if(data.type==='ready'){waiter?.resolve();return;}
+  if(data.type==='ready'){
+   if(waiter){greetings=data.greetings||null;zoneClips=data.zoneClips||null;replyClips=data.replyClips||null;priceClips=data.priceClips||null;}
+   waiter?.resolve();return;
+  }
   if(data.type==='failure'&&data.stage==='init'){waiter?.reject(Error(data.reason||'Model could not start'));return;}
   if(ahead&&ahead.id===data.id){
    if(data.type==='pcm'&&!ahead.samples)ahead.samples=data.samples;
@@ -328,11 +455,18 @@ function create(){
    play(sound,gap);
   }catch{fail();}
  }
- function play(sound,gap){
+ function play(sound,gap,bundled=false){
    const source=ctx.createBufferSource();source.buffer=sound;source.connect(ctx.destination);
    const at=Math.max(ctx.currentTime+0.02,current.next);
-   current.lastEnd=at+sound.duration;current.next=current.lastEnd+gap;
-   nodes.add(source);source.onended=()=>{nodes.delete(source);source.disconnect();finish();};source.start(at);
+   let offset=0;
+   if(bundled&&sound.sampleRate&&sound.getChannelData){
+    const samples=sound.getChannelData(0),limit=Math.min(samples.length,Math.floor(.5*sound.sampleRate));
+    let i=0;
+    while(i<limit&&Math.abs(samples[i])<.0005)i++;
+    if(i<limit)offset=Math.max(0,i/sound.sampleRate-.055);
+   }
+   current.lastEnd=at+sound.duration-offset;current.next=current.lastEnd+gap;
+   nodes.add(source);source.onended=()=>{nodes.delete(source);source.disconnect();finish();};source.start(at,offset);
    const started=current.started;current.started=null;started?.();
  }
  async function install(progress,file=null,cachedOnly=false){
@@ -344,7 +478,7 @@ function create(){
     await fetchPack(task.signal,progress,true):await fetchPack(task.signal,progress);
    task.signal.throwIfAborted();progress(null);
    cached=pack.cached;
-   const instance=worker=new Worker('/assets/companion-neural-worker.js?v=kokoro121a',{type:'module'});
+   const instance=worker=new Worker('/assets/companion-neural-worker.js?v=kokoro121e',{type:'module'});
    instance.onerror=()=>{
     if(worker!==instance)return;
     if(loading===task)waiter?.reject(Error('Voice worker unavailable'));else fail();
@@ -374,42 +508,45 @@ function create(){
     }
     job.done=true;prepare(job);finish();return;
    }
+   const sequence=priceSequence(text,job);
+   if(sequence&&(await playPrices(job,sequence)||current!==job))return;
    if(!job.forgotten&&text.length<=1800)Object.assign(job,{text,sounds:[],duration:0});
    if(prepared){
+    job.generated=true;
     job.id=prepared.id;job.gaps=prepared.parts.map(phraseGap);job.parts=prepared.remaining;
     if(prepared.samples)message({data:{type:'pcm',id:job.id,samples:prepared.samples}});
     if(prepared.done&&current===job)message({data:{type:'done',id:job.id}});
     return;
    }
-   job.parts=phrases(text);
-   // Start an unchanged opening while the worker generates the new details.
-   // Only whole inference units can be reused, never a substring of speech.
-   let opening,count=0;
-   for(const entry of recent){
-    if(entry.voice!==voice||entry.speed!==speed)continue;
-    const prior=phrases(entry.text);
-    if(prior.length!==entry.sounds.length)continue;
-    let n=0;
-    while(n<prior.length&&prior[n]===job.parts[n])n++;
-    if(n>count){opening=entry;count=n;}
-   }
-   if(opening){
-    job.parts.splice(0,count);
-    job.until=opening.until;
-    for(const clip of opening.sounds.slice(0,count)){
-     if(job.sounds){job.duration+=clip.sound.duration;job.sounds.push(clip);}
-     play(clip.sound,clip.gap);
-     if(current!==job)return;
-    }
-    if(!job.parts.length){job.sounds=null;job.done=true;finish();return;}
-   }
+   const exact=fixedAudio(text,job);
+   job.parts=exact?[text]:phrases(text);
+   if(fixedAudio(job.parts[0],job)&&(await playGreeting(job)||current!==job))return;
+   if(exact)job.parts=phrases(text);
    sendParts(job);
   }catch{if(current===job)fail();}
  }
  function waitingForAudio(){
   return !!current&&!current.done&&!nodes.size&&current.lastEnd!=null&&ctx.state==='running'&&ctx.currentTime>=current.lastEnd+.26;
  }
- return {styles,install,installCached:progress=>install(progress,null,true),say,stop,forget,waitingForAudio,async saved(){try{const c=await caches.open(cacheName);return (await Promise.all(names.map(n=>{const p=files[n][0];return c.match(p.startsWith('https:')?p:prefix+p);}))).every(Boolean);}catch{return false;}},wake(){ctx=ctx||new AudioContext();ctx.resume().catch(()=>{});},dispose,ready:()=>ready,cached:()=>cached,remove:async()=>{dispose();await caches.delete(cacheName);}};
+ // Check the first playable unit without starting a worker job or retaining text.
+ function pendingTail(text,voice,speed){
+  if(!ready||!text||!voice)return false;
+  if(ahead?.text===text&&ahead.voice===voice&&ahead.speed===speed)return !ahead.samples;
+  const job={voice,speed},parts=phrases(text);
+  if(parts.length<2||!replyStart(parts[0],job)||fixedAudio(text,job)||priceSequence(text,job))return false;
+  if(parts.length===2&&fixedAudio(parts[1],job))return false;
+  const known=reusable(job);
+  return parts.slice(1).some(part=>!known.has(part));
+ }
+ function canStart(text,voice,speed){
+  if(!ready||!text||!voice)return null;
+  if(ahead&&ahead.voice===voice&&ahead.speed===speed&&ahead.text===text)return true;
+  const job={voice,speed},parts=phrases(text);
+  if(fixedAudio(text,job)||priceSequence(text,job))return true;
+  if(!parts.length)return null;
+  return replyStart(parts[0],job)||(parts.length<=2&&parts.every(part=>fixedAudio(part,job)))||reusable(job).has(parts[0]);
+ }
+ return {styles,canStart,pendingTail,install,installCached:progress=>install(progress,null,true),say,stop,forget,waitingForAudio,async saved(){try{const c=await caches.open(cacheName);return (await Promise.all(names.map(n=>{const p=files[n][0];return c.match(p.startsWith('https:')?p:prefix+p);}))).every(Boolean);}catch{return false;}},wake(){ctx=ctx||new AudioContext();ctx.resume().catch(()=>{});},dispose,ready:()=>ready,cached:()=>cached,remove:async()=>{dispose();await caches.delete(cacheName);}};
 }
 if(typeof Worker==='function'&&typeof AudioContext==='function'&&window.crypto?.subtle)window.AureumNeural=Object.freeze({create});
 })();

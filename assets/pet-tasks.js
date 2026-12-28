@@ -2730,7 +2730,251 @@
     }
     return additions;
   }
+  // Dictated text is untrusted. Accept a complete, bounded setup or ask for a
+  // missing study detail. Never split trailing actions into runnable commands.
+  const SETUP_QUESTIONS=new WeakMap();
+  function setupCorrections(q){
+    if(!/^(?:actually,? |make that |change |replace |switch (?:to |the )|set (?:the )?(?:interval|timeframe|market) )/.test(q))return null;
+    const bad={do:'setupDetail',invalidEdit:true};
+    if(q.length>240)return bad;
+    const edits=[];
+    for(const clause of q.replace(/^actually,? /,'').split(/, (?:and )?| and /)){
+      const study=/^(?:change|replace) (?:the )?(ema|sma|hma|wma|rsi|atr|step)(?: (.+?))? (?:to|with) (.+)$/.exec(clause);
+      if(study){
+        const from=study[2]?setupNumber(study[2]):null;
+        const next=setupSentence('use '+study[3]+' for this setup',false)?.[0];
+        if(study[2]&&!from||study[1]==='step'&&!from||next?.do!=='setupDetail'||!next.n)return bad;
+        edits.push({kind:'study',type:study[1],from,to:next.name,n:next.n});
+        continue;
+      }
+      const dest=digits(clause.replace(/^(?:make that |change to |switch to |(?:change|set|switch) (?:the )?(?:timeframe|interval|market|chart) to )/,''));
+      const [,target,scale,cap]=/^(.+?)( keeping (?:study spans|durations?)(?: within ([1-9]\d?) ?(?:percent|%))?)?$/.exec(dest)||[];
+      if(!target)return bad;
+      const split=/^(.+?) (?:on )?(\S+(?: (?:hours?|minutes?))?)$/.exec(target);
+      const direct=frame(target),tf=direct||split&&frame(split[2]);
+      const market=direct?null:symbol(tf?split[1]:target);
+      if(!direct&&!market||scale&&!tf||/\b(?:timeframe|interval) to /.test(clause)&&!direct||
+         /\bmarket to /.test(clause)&&(!market||tf))return bad;
+      edits.push({kind:'target',market,tf:tf||null,scale:!!scale,cap:Number(cap||0)});
+    }
+    return edits.length<=8?{do:'setupDetail',edits}:bad;
+  }
+  const setupMinutes={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240};
+  const setupStudy=s=>s.do==='ind'?s.list[0]:s.do==='missingStudy'?s:null;
+  // For each family, prefix[n] holds the lowest total relative error through
+  // period n. Extending prefix[n-1] keeps the periods distinct and ordered.
+  function fitSetupPeriods(next,changed,tf,cap){
+    const from=setupMinutes[next[0].frame],to=setupMinutes[tf];
+    const groups=new Map(),reserved=new Set();
+    for(let i=1;i<next.length;i++){
+      const item=setupStudy(next[i]);
+      if(!item?.n)continue;
+      if(changed.has(i)){reserved.add(item.t+':'+item.n);continue;}
+      const key=item.t||'unknown';
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push({item,i,duration:item.n*from});
+    }
+    for(const [key,group] of groups){
+      group.sort((a,b)=>a.duration-b.duration);
+      let prefix=Array(501).fill({cost:0});
+      for(const {item,duration} of group){
+        let best=null;
+        const row=[null];
+        for(let n=1;n<=500;n++){
+          const previous=prefix[n-1],delta=Math.abs(n*to-duration);
+          if(previous&&delta*100<=duration*cap&&!reserved.has(key+':'+n)){
+            const cost=previous.cost+delta/duration;
+            if(!best||cost<best.cost)best={previous,cost,item,n};
+          }
+          row.push(best);
+        }
+        if(!best)return false;
+        prefix=row;
+      }
+      for(let node=prefix[500];node.item;node=node.previous)node.item.n=node.n;
+    }
+    return true;
+  }
+  // Resolve references against the original steps so a set of edits can swap periods.
+  function reviseSetup(steps,edits){
+    const next=structuredClone(steps),changed=new Set();
+    let market,tf,scale,cap;
+    for(const edit of edits){
+      if(edit.kind==='target'){
+        if(edit.market&&market||edit.tf&&tf)return 'Give only one target market and interval.';
+        if(edit.market)market=edit.market;
+        if(edit.tf){tf=edit.tf;scale=edit.scale;cap=edit.cap;}
+        continue;
+      }
+      const choices=steps.flatMap((s,i)=>{
+        if(s.do!=='ind'&&s.do!=='missingStudy')return [];
+        const item=s.do==='ind'?s.list[0]:s;
+        const match=edit.type==='step'?i===edit.from:item.t===edit.type&&(!edit.from||item.n===edit.from);
+        return match?[{i,item}]:[];
+      });
+      if(!choices.length)return 'I couldn’t match the original study. Check the step number or period.';
+      if(choices.length>1)return 'More than one study matches. Specify the original period or step number.';
+      const [{i,item}]=choices;
+      if(changed.has(i))return 'Give only one correction for each step.';
+      changed.add(i);
+      const t=edit.to||item.t;
+      if(!t||!item.t&&!/^(ema|sma|wma|hma)$/.test(t))return 'Specify which moving average to use.';
+      next[i]={do:'ind',list:[{t,n:edit.n}]};
+    }
+    const chart=next[0];
+    if(market&&market!==chart.market){
+      if(steps.some(s=>s.do==='level'))return 'I won’t move fixed prices to another market. Start a new setup with the new prices.';
+      chart.market=market;
+    }
+    if(scale){
+      const minutes=setupMinutes;
+      if(!minutes[tf]||!minutes[chart.frame])return 'Use intraday intervals to keep exact study durations.';
+      if(cap){
+        if(!fitSetupPeriods(next,changed,tf,cap))return 'No distinct periods fit within '+cap+'% on '+tf+'.';
+      }else for(let i=1;i<next.length;i++){
+        const s=next[i],item=s.do==='ind'?s.list[0]:s.do==='missingStudy'?s:null;
+        if(!item?.n||changed.has(i))continue;
+        const n=item.n*minutes[chart.frame]/minutes[tf];
+        if(!Number.isInteger(n)||n<1||n>500)return 'Step '+i+' cannot keep its duration with a whole period from 1 to 500.';
+        item.n=n;
+      }
+    }
+    if(tf)chart.frame=tf;
+    if(setupSentencePlan(next)[0].do==='previewIssue')return 'That would duplicate a study.';
+    return next;
+  }
+  function minimumSetupTolerance(steps,edits){
+    const target=edits.find(e=>e.scale);
+    if(!target||!setupMinutes[target.tf]||!setupMinutes[steps[0].frame])return '';
+    let low=target.cap+1,high=100;
+    while(low<high){
+      const cap=Math.floor((low+high)/2);
+      const trial=reviseSetup(steps,edits.map(e=>e===target?{...e,cap}:e));
+      if(typeof trial==='string')low=cap+1;
+      else high=cap;
+    }
+    return low<100?'The smallest whole-percent allowance for '+target.tf+' is '+low+'%. ':'';
+  }
+  function durationOptions(steps,edits){
+    const target=edits.find(e=>e.scale);
+    if(!target||!setupMinutes[target.tf]||!setupMinutes[steps[0].frame])return [];
+    const distance=tf=>Math.abs(Math.log(setupMinutes[tf]/setupMinutes[target.tf]));
+    const frames=Object.keys(setupMinutes).filter(tf=>tf!==steps[0].frame&&tf!==target.tf)
+      .sort((a,b)=>distance(a)-distance(b));
+    const offers=[];
+    for(const tf of [target.tf,...frames]){
+      const cap=tf===target.tf?target.cap:0;
+      const proposed=edits.map(e=>e===target?{...e,tf,cap}:e);
+      const result=reviseSetup(steps,proposed);
+      if(typeof result==='string')continue;
+      const details=result.flatMap((s,i)=>{
+        const item=setupStudy(s);
+        if(!item?.n)return [];
+        const old=setupStudy(steps[i]),label=(item.t?.toUpperCase()||'MA')+' '+item.n;
+        const pinned=edits.some(e=>e.kind==='study'&&(e.type==='step'?e.from===i:
+          old?.t===e.type&&(!e.from||old.n===e.from)));
+        if(pinned)return [label+' as requested'];
+        const before=old.n*setupMinutes[steps[0].frame],delta=item.n*setupMinutes[tf]-before;
+        return [label+(delta?' ('+(delta>0?'+':'')+(delta*100/before).toFixed(2)+'%)':' (exact)')];
+      });
+      offers.push({edits:proposed,label:name(result[0].market)+' '+tf+' with '+details.join(', ')});
+      if(offers.length===3)break;
+    }
+    return offers;
+  }
+  function setupTurn(text,env){
+    if(!SETUP_QUESTIONS.has(env))return null;
+    const q=String(text).trim().toLowerCase().replace(/[.!?]$/,'').replace(/\s+/g,' ');
+    if(/^(?:what do you have so far|what is still missing|read back the setup|repeat that)$/.test(q))
+      return [{do:'setupDetail',review:true}];
+    if(/^(?:cancel|never mind|nevermind|discard this setup)$/.test(q))return [{do:'setupDetail',cancel:true}];
+    const choice=/^use interval option ([1-6])$/.exec(q);
+    if(choice)return [{do:'setupDetail',option:Number(choice[1])}];
+    if(q==='keep original setup')return [{do:'setupDetail',keep:true}];
+    if(q==='review interval options'||SETUP_QUESTIONS.get(env).options&&(/^(?:yes|no|[1-9]\d*)$/.test(q)||setupNumber(q)))
+      return [{do:'setupDetail',options:true}];
+    if(/^(?:undo|redo) (?:the |my )?last (?:answer|correction|setup change)$/.test(q))
+      return [{do:'setupDetail',history:q.split(' ')[0]}];
+    const correction=setupCorrections(q);
+    if(correction)return [correction];
+    if(q.length<=80){
+      const body=q.replace(/^(?:use |i meant |make it |the )/,'').replace(/(?: for this setup| please)$/,'')
+        .replace(/^([eswh])\.? m\.? a\b/,'$1ma').replace(/^r\.? s\.? i\b/,'rsi').replace(/^a\.? t\.? r\b/,'atr')
+        .replace(/^(exponential|simple|weighted|hull)(?: moving average)?$/,(m,type)=>type[0]+'ma')
+        .replace(/^(ema|sma|wma|hma|atr|rsi)(?=\d)/,'$1 ');
+      const detail=setupSentence('use '+body+' for this setup',false);
+      if(detail?.[0]?.do==='setupDetail'){
+        const {name,n}=detail[0];
+        if(name&&n&&q.startsWith('i meant ')&&SETUP_QUESTIONS.get(env).steps.some(s=>s.do==='ind'&&s.list[0].t===name))
+          return [{do:'setupDetail',edits:[{kind:'study',type:name,n}]}];
+        return detail;
+      }
+      if(/^(?:yes|both|either|not sure|no|\d{1,6})$/.test(q))return [{do:'setupDetail',review:true}];
+    }
+    SETUP_QUESTIONS.delete(env);
+    return null;
+  }
+  function setupSentence(text,nested){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/[.!?]$/,'').replace(/\s+/g,' ');
+    const answer=/^use (.+) for this setup$/.exec(q);
+    const issue=[{do:'previewIssue'}];
+    if(answer){
+      if(nested||answer[1].length>32)return issue;
+      const [,name,period]=/^(?:(ema|sma|hma|wma|rsi|atr)(?: |$))?(.*)$/.exec(answer[1]);
+      const n=period?setupNumber(period):null;
+      return period&&!n||!name&&!n?issue:[{do:'setupDetail',name:name||null,n}];
+    }
+    if(!/^(?:(?:please|can you|could you) )?set up .+ with /.test(q))return null;
+    const match=/^(?:(?:please|can you|could you) )?set up (?:the )?(.+?) with (.+)$/.exec(q);
+    if(!match)return issue;
+    if(!D.marketIn(match[1])&&!/\b(?:chart|ema|sma|hma|wma|rsi|atr|moving average)\b/.test(q))return null;
+    if(nested||q.length>300)return issue;
+    const target=digits(match[1]).replace(/ chart$/,'').replace(/ chart on | on (?:the )?/,' ');
+    const dest=/^(.+?) ((?:1|5|15|30) ?-?(?:m|min|mins|minutes?)|(?:1|4) ?-?(?:h|hr|hours?)|m(?:1|5|15|30)|h[14]|daily|weekly|hourly)$/.exec(target);
+    const market=dest&&symbol(dest[1]),tf=dest&&frame(dest[2]);
+    if(!market||!tf)return issue;
+    const clauses=match[2].replace(/previous (day|week) high and low/g,'previous $1 high-low')
+      .split(/, *(?:and )?| and | then /);
+    if(!clauses.length||clauses.length>7)return issue;
+    const steps=[{do:'chart',market,frame:tf}];
+    for(const part of clauses){
+      const marker=/^(?:mark )?previous (day|week) high-low$/.exec(part);
+      if(marker){steps.push({do:'mark',what:marker[1],market:null});continue;}
+      const price=/^(?:mark )?(?:a )?(?:price )?level (?:at )?((?:0|[1-9]\d{0,7})(?:\.\d{1,8})?)$/.exec(part);
+      if(price){
+        const value=Number(price[1]);
+        if(value<=0||value.toFixed(8)!==price[1].split('.')[0]+'.'+(price[1].split('.')[1]||'').padEnd(8,'0'))return issue;
+        steps.push({do:'level',price:value,market:null});continue;
+      }
+      const label=part.replace(/^(?:add )?(?:a |an |the )?/,'')
+        .replace(/^(\d{1,3})[- ]period (.+)$/,'$2 $1')
+        .replace(/^(exponential|simple|weighted|hull) moving average\b/,(_,type)=>type[0]+'ma')
+        .replace(/^relative strength index\b/,'rsi').replace(/^average true range\b/,'atr')
+        .replace(/^moving average\b/,'ma').replace(/^([eswh]) m a\b/,'$1ma').replace(/^r s i\b/,'rsi').replace(/^a t r\b/,'atr');
+      const study=/^(ema|sma|wma|hma|atr|rsi|ma)(?: ?([1-9]\d{0,2})| ([a-z -]+))?$/.exec(label);
+      if(!study)return issue;
+      const period=study[2]||study[3],n=period?setupNumber(period):null;
+      if(period&&!n)return issue;
+      const t=study[1]==='ma'?null:study[1];
+      steps.push(t&&n?{do:'ind',list:[{t,n}]}:{do:'missingStudy',t,n});
+    }
+    return setupSentencePlan(steps);
+  }
+  function setupNumber(raw){
+    const n=/^[1-9]\d{0,2}$/.test(raw)?Number(raw):spokenPeriods.get(raw.replace(/-/g,' '));
+    return n&&n<=500?n:null;
+  }
+  function setupSentencePlan(steps){
+    const filled=steps.filter(step=>step.do!=='missingStudy').map(step=>JSON.stringify(step));
+    if(new Set(filled).size!==filled.length)return [{do:'previewIssue'}];
+    return steps.some(s=>s.do==='missingStudy')?[{do:'setupQuestion',steps}]:[{do:'setupPreview',action:'preview',steps}];
+  }
   function plan(text,last,nested=false){
+    const preference=!nested&&fitMemoryIntent(text);
+    if(preference)return preference;
+    const setup=setupSentence(text,nested);
+    if(setup)return setup;
     if(!nested){
       if(/^compare unaffected routines[.!?]?$/i.test(String(text).trim()))return [{do:'routinePricing',slot:null,avoid:true}];
       const back=goalReturnIntent(text);
@@ -3493,6 +3737,8 @@
     if(retryOptions)return nested?[{do:'previewIssue'}]:[{do:'setupPreview',action:'retryOptions',mode:retryOptions[1].toLowerCase(),count:retryOptions[3]?Number(retryOptions[3]):null}];
     if(!nested&&/^inspect unfinished chart steps[.!]?$/i.test(String(text||'').trim()))return [{do:'setupPreview',action:'inspectRetry'}];
     if(!nested&&/^preview unfinished chart steps[.!]?$/i.test(String(text||'').trim()))return [{do:'setupPreview',action:'recover'}];
+    const fit=/^fit (?:the )?chart setup\b(.*)$/i.exec(String(text||'').trim());
+    if(fit)return nested||fit[1].length>300?[{do:'previewIssue'}]:[{do:'setupPreview',action:'fit',command:fit[1].trim().toLowerCase().replace(/[.!?]$/,'')}];
     const edit=/^edit (?:the )?chart setup\b[: ]*(.*)$/i.exec(String(text||'').trim());
     if(edit){
       if(nested||edit[1].length>300)return [{do:'previewIssue'}];
@@ -3759,6 +4005,84 @@
       return '';
     }catch{return 'Could not verify the chart selection.';}
   }
+  // X Charts keeps one shared indicator list in its existing undo snapshot.
+  // The page context only exposes names, so never infer periods from it.
+  function setupIndicators(snapshot){
+    try{
+      if(typeof snapshot?.s!=='string'||!Array.isArray(snapshot.lines))return null;
+      const rows=JSON.parse(snapshot.s)?.ind;
+      if(!Array.isArray(rows)||rows.length>8||rows.some(x=>typeof x?.t!=='string'||!x.p||typeof x.p!=='object'))return null;
+      return rows;
+    }catch{return null;}
+  }
+  function explicitPeriods(step){
+    return step.do==='ind'&&Array.isArray(step.list)&&step.list.length&&
+      step.list.every(x=>/^(ema|sma|wma|hma|rsi|atr)$/.test(x.t)&&Number.isInteger(x.n));
+  }
+  function samePeriod(x,y){return x.t===y.t&&x.p.n===y.n;}
+  function studyBudget(steps,snap){
+    const rows=setupIndicators(snap);
+    if(!rows||steps[0]?.do!=='chart'||!steps[0].market||steps.slice(1).some(s=>
+      s.market||s.frame||s.fromAlert||s.continuation||(!explicitPeriods(s)&&!['level','mark'].includes(s.do))))return null;
+    const fresh=new Set(),reuse=new Set(),wake=new Set();
+    for(const step of steps)if(step.do==='ind')for(const item of step.list){
+      if(item.n<1||item.n>500)return null;
+      const label=safeStudyLabel(item),matches=rows.filter(row=>samePeriod(row,item));
+      if(!matches.length)fresh.add(label);
+      else {reuse.add(label);if(matches.every(row=>row.off))wake.add(label);}
+    }
+    return fresh.size||reuse.size?{free:8-rows.length,fresh,reuse,wake}:null;
+  }
+  function fitStudies(steps,budget,command){
+    if(!budget)return {error:'Start with a single chart preview using explicit indicator periods.'};
+    const {fresh,reuse,free}=budget,keep=new Set(reuse);
+    const reserve=/^reserving ([1-8]) slots?(?: (.+))?$/.exec(command);
+    const spare=Number(reserve?.[1]||0),room=free-spare;
+    if(room<0)return {error:'Only '+free+' slots are free. I won’t remove existing indicators.'};
+    const choice=reserve?reserve[2]||'':command;
+    if(choice==='using existing only'){
+      if(!reuse.size)return {error:'None of the requested studies are on this chart.'};
+    }else if(choice.startsWith('keeping ')){
+      const seen=new Set();
+      for(const label of choice.slice(8).toUpperCase().split(/, | AND /)){
+        if(seen.has(label)||(!fresh.has(label)&&!reuse.has(label)))return {error:'Name each requested indicator once, including its period.'};
+        seen.add(label);keep.add(label);
+      }
+    }else if(!choice&&fresh.size<=room){
+      for(const label of fresh)keep.add(label);
+    }else if(!room)return {error:reuse.size?'Use “fit chart setup using existing only” to skip all new studies.':'No room for a requested study. Free a slot and preview again.'};
+    else return {error:'Choose up to '+room+' new studies from '+[...fresh].join(', ')+'. For example, “fit chart setup keeping '+[...fresh][0]+'”.'};
+    if(keep.size-reuse.size>room)return {error:'Your selection needs '+(keep.size-reuse.size)+' new slots. You have room for '+room+'.'};
+    const omitted=[...fresh].filter(label=>!keep.has(label));
+    if(!omitted.length)return {error:'All requested indicators already fit with '+(free-fresh.size)+' slots left.'};
+    const revised=steps.map(s=>s.do==='ind'?{...s,list:s.list.filter(x=>keep.has(safeStudyLabel(x)))}:s).filter(s=>s.do!=='ind'||s.list.length);
+    return {steps:revised,note:'Left out '+omitted.join(', ')+'. Free indicator slots after approval — '+(free-keep.size+reuse.size)+'.'};
+  }
+  function studyCapacity(rows,list){
+    const extra=[];
+    for(const item of list){
+      if(item.n<1||item.n>500)return 'X Charts requires a period from 1 to 500 for '+item.t.toUpperCase()+'.';
+      if(!rows.some(x=>samePeriod(x,item))&&!extra.some(x=>x.t===item.t&&x.n===item.n))extra.push(item);
+    }
+    if(rows.length+extra.length>8)return 'X Charts has '+(8-rows.length)+' free indicator '+(rows.length===7?'slot':'slots')+'. Hidden studies count toward the limit. This setup needs '+extra.length+' new '+(extra.length===1?'slot':'slots')+'. Remove a study or reduce the setup first.';
+    return '';
+  }
+  function verifyPeriods(before,after,list){
+    if(!after)return 'I could not read the resulting indicators.';
+    const missing=list.filter(item=>!after.some(x=>!x.off&&samePeriod(x,item)));
+    if(missing.length)return 'I could not verify these active indicators: '+missing.map(safeStudyLabel).join(', ')+'.';
+    const remaining=after.slice();
+    for(const row of before){
+      const index=remaining.findIndex(x=>x.t===row.t&&x.sid===row.sid&&same(x.p,row.p)&&
+        (!!x.off===!!row.off||row.off&&!x.off&&list.some(item=>samePeriod(row,item))));
+      if(index<0)return 'An existing indicator changed unexpectedly.';
+      remaining.splice(index,1);
+    }
+    const expected=list.filter(item=>!before.some(x=>samePeriod(x,item)));
+    if(remaining.length!==expected.length||remaining.some(x=>!expected.some(item=>samePeriod(x,item))))
+      return 'The resulting indicator count differs from the requested setup.';
+    return '';
+  }
   async function safely(s, env) {
     if (s.do === 'undo') {
       const owner=Object.getPrototypeOf(env);chartHistory(owner);
@@ -3779,7 +4103,9 @@
       if(b.desk){
         BRIEFINGS.delete(owner);
         const h=CHART_HISTORY.get(owner);
-        if(h&&same(h.states[h.cursor],b.afterDesk)&&same(h.states[h.cursor-1],b.desk))h.cursor--;
+        if(h&&same(h.states[h.cursor],b.afterDesk)&&same(h.states[h.cursor-1],b.desk)){
+          retractFit(owner,h.entries[h.cursor-1]);h.cursor--;
+        }
         else CHART_HISTORY.delete(owner);
         PREP_DRAFTS.delete(owner);PREVIEWS.delete(owner);
       }
@@ -6487,7 +6813,8 @@
       return {ok:false,go:null,text:'Review one replay at a time. Say “apply next replay”.'};
     }
     const remaining=pending.slice(count);
-    const verify=previous.historySource&&(()=>{
+    const fitCheck=FIT_BINDINGS.get(pending);
+    const verify=fitCheck||previous.historySource&&(()=>{
       const time=env.now();
       return time>=previous.at&&time-previous.at<120000&&new Date(time).toDateString()===new Date(previous.at).toDateString()&&previous.historySource();
     });
@@ -6499,7 +6826,7 @@
     }
     const completed=previous.completed===null||((previous.completed?.length||0)+count)>16?null:[...(previous.completed||[]),...pending.slice(0,count)];
     if(!remaining.length){
-      if(completed&&!previous.historySource)rememberSetup(env,completed);
+      if(completed&&!previous.historySource&&!fitCheck)rememberSetup(env,completed);
       return result;
     }
     const now=env.now();
@@ -6513,6 +6840,7 @@
     const text='Remaining chart steps\n'+remaining.map((s,i)=>(i+1)+'. '+setupLine(s)).join('\n')+
       (previous.tour?'\nSay “apply next comparison” before the original preview expires.':'\nSay “apply next chart step”, “apply chart setup” or “cancel chart setup” before the original preview expires.')+warningSummary(remaining);
     PREVIEWS.set(env,{steps:remaining,completed,tour:previous.tour,historySource:previous.historySource,alertSource:previous.alertSource,staged:true,snap:structuredClone(snap),text,at:previous.at,original:remaining,past:[],future:[]});
+    if(fitCheck)FIT_BINDINGS.set(remaining,fitCheck);
     result.text+='\n'+text;
     return result;
   }
@@ -7110,6 +7438,39 @@
     return q==='check the remaining charts for a cheaper plan'?{mode:'expandSurvey'}:null;
   }
   const DRAW_PENDING=new WeakMap(),DRAW_STACK=new WeakMap();
+  const drawingPreviewReceipts=new WeakMap(),failedDrawingReceipts=new WeakMap();
+  function drawingSnapshotKey(bars){
+    return JSON.stringify([bars.length,bars.slice(-901).map(b=>[b.time,b.open,b.high,b.low,b.close])]);
+  }
+  function currentDrawingReceipt(record){
+    if(!record||DRAW_PENDING.get(record.env)!==record.pending)return false;
+    try{
+      const {env,pending,snapshot}=record;
+      const age=env.now()-pending.at;
+      if(!(age>=0&&age<30000))return false;
+      const state=env.chartState(),cx=env.drawingChart(state);
+      return state.ready!==false&&cx===pending.cx&&!cx.replay()&&cx.market()===state.market&&cx.interval()===state.frame&&
+       pending.key===JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])&&
+       drawingSnapshotKey(cx.bars())===snapshot;
+    }catch{return false;}
+  }
+  function drawingFailure(receipt,items){
+    const failure=failedDrawingReceipts.get(receipt);
+    if(!currentDrawingReceipt(failure)||receipt.ok!==false)return null;
+    if(items===undefined)return true;
+    const recipes=failure.pending.failedGroup.recipes;
+    if(!Array.isArray(items)||items.length!==recipes.length||
+       recipes.some((r,i)=>r.kind!==items[i]?.kind||r.count!==items[i].count))return null;
+    return failure.issues.map(issue=>({...issue}));
+  }
+  function drawingPreviewMatches(receipt,items){
+    const record=drawingPreviewReceipts.get(receipt);
+    if(!currentDrawingReceipt(record)||receipt.ok!==true)return false;
+    const list=record.list;
+    if(items===undefined)return true;
+    return Array.isArray(items)&&items.length===list.length&&list.every(({kind,count},i)=>
+      kind===items[i]?.kind&&count===items[i].count);
+  }
   function midpointPath(bars,n){
     const points=[],window=bars.slice(-600-n+1);
     // Sliding extrema keep redraw work linear even for a 300-candle study.
@@ -7157,7 +7518,7 @@
     return drawingGeometry(kind==='mid'||kind==='channel'?'range':kind,bars,count);
   }
   function chartLayer(cx,request,g,valid){
-    if(request.kind==='presetBundle'){
+    if(request.kind==='presetBundle'||request.kind==='historicalRetest'&&g.parts){
       const renderers=g.parts.map(item=>chartLayer(cx,item.request,item.geometry,valid).paneViews()[0].renderer());
       const renderer={draw(target){for(const child of renderers)child.draw(target);}};
       const views=[{renderer:()=>renderer}];
@@ -7180,6 +7541,27 @@
           c.save();
           try{
             c.strokeStyle='#21bbaa';c.lineWidth=2;c.beginPath();
+            if(kind==='reportZones'){
+              c.font='11px sans-serif';
+              for(const box of g.boxes){
+                const left=x(box.from),right=x(box.to),top=y(box.high),bottom=y(box.low);
+                if(![left,right,top,bottom].every(Number.isFinite))continue;
+                const supply=box.side==='supply';
+                c.fillStyle=supply?'rgba(213,81,81,.15)':'rgba(21,153,133,.15)';
+                c.fillRect(left,top,right-left,bottom-top);
+                c.fillStyle=c.strokeStyle=supply?'#d55151':'#159985';
+                c.beginPath();c.rect(left,top,right-left,bottom-top);c.stroke();
+                c.fillText('#'+box.id+' '+box.side+' history',left,supply?top-4:bottom+13);
+                if(box.breakTime){
+                  const at=x(box.breakTime),edge=supply?top:bottom;
+                  if(Number.isFinite(at)){
+                    c.beginPath();c.moveTo(at-4,edge-4);c.lineTo(at+4,edge+4);
+                    c.moveTo(at-4,edge+4);c.lineTo(at+4,edge-4);c.stroke();
+                  }
+                }
+              }
+              return;
+            }
             if(g.matches){
               const a=x(g.from);
               if(!Number.isFinite(a))return;
@@ -7281,8 +7663,23 @@
                 if(![a,top,bottom].every(Number.isFinite))continue;
                 c.strokeStyle=zone===g.supply?'#e86464':'#21bbaa';
                 c.fillStyle=zone===g.supply?'rgba(232,100,100,.18)':'rgba(33,187,170,.18)';
-                c.beginPath();c.fillRect(a,top,mediaSize.width-a,bottom-top);
-                c.rect(a,top,mediaSize.width-a,bottom-top);c.stroke();
+                const right=kind==='historicalRetest'?x(g.to):mediaSize.width;
+                if(!Number.isFinite(right)||right<=a)continue;
+                c.beginPath();c.fillRect(a,top,right-a,bottom-top);
+                c.rect(a,top,right-a,bottom-top);c.stroke();
+              }
+              if(request.retestPoint){
+                const point=request.retestPoint,at=x(point.time),wick=y(point.wick),close=y(point.close);
+                if(![at,wick,close].every(Number.isFinite)||at<0||at>mediaSize.width)return;
+                const offset=g.supply?-1:1;
+                c.lineWidth=2.5;c.strokeStyle=g.supply?'#ef5350':'#009688';
+                c.beginPath();
+                c.moveTo(at-5,wick+offset*9);c.lineTo(at,wick+offset*3);c.lineTo(at+5,wick+offset*9);
+                c.stroke();
+                c.strokeStyle='#d59928';c.beginPath();c.moveTo(at-5,close);c.lineTo(at+5,close);c.stroke();
+                c.font='bold 11px sans-serif';c.fillStyle=g.supply?'#c03938':'#087e76';
+                c.textAlign=at>mediaSize.width-92?'right':'left';
+                c.fillText(request.number?'Retest '+request.number:'Retest',at+(c.textAlign==='right'?-8:8),wick+offset*12+4);
               }
               return;
             }else if(kind==='fib'||kind==='fibExtension'){
@@ -7339,7 +7736,7 @@
     if(anchors.length<2)anchors.push(bars.at(-count)?.time,bars.at(-1)?.time);
     return {from:Math.min(...anchors),to:Math.max(...anchors)};
   }
-  async function focusOverlay(env,cx,key,last,restore,direction){
+  async function focusOverlay(env,cx,key,last,restore,direction,alert=null){
     const reply=(ok,text)=>({ok,text,go:null});
     const same=(a,b)=>a&&b&&Math.abs(a.from-b.from)<0.05&&Math.abs(a.to-b.to)<0.05;
     const shift=(r,n)=>({from:r.from+n,to:r.to+n});
@@ -7371,7 +7768,17 @@
         if(!target)return reply(false,'Could not locate the marker window.');
         inspection={layer:last.layer,index,point};
       }
-      if(restore){
+      if(alert){
+        if(!matchesAlertCandle(bars,alert))return reply(false,'The alert candle changed or is no longer loaded.');
+        const bounds=markerBounds(bars,alert.time);
+        target=bounds&&drawingWindow(bars,bounds.from,bounds.to);
+        if(!target)return reply(false,'Could not locate the alert candle.');
+        if(saved?.alertView&&saved.key===key&&saved.cx===cx){
+          const offset=bars.findIndex(b=>b.time===saved.first);
+          if(offset>=0&&bars[offset+saved.length-1]?.time===saved.end&&same(before,shift(saved.focus,offset)))
+            origin=shift(saved.before,offset);
+        }
+      }else if(restore){
         if(!saved||saved.key!==key||saved.cx!==cx)return reply(false,'No saved view for this chart.');
         const offset=bars.findIndex(b=>b.time===saved.first);
         if(offset<0||bars[offset+saved.length-1]?.time!==saved.end||!same(before,shift(saved.focus,offset)))
@@ -7379,6 +7786,15 @@
         target=shift(saved.before,offset);
       }else if(!direction){
         if(!last)return reply(false,'Draw an overlay on this chart first.');
+        if(last.verifyRetest){
+          if(!last.verifyRetest(bars))return reply(false,'The marked candles changed.');
+          if(last.markerTime!=null)last.bounds=markerBounds(bars,last.markerTime);
+          if(!last.bounds)return reply(false,'The marked candle is unavailable.');
+          if(saved?.retestView&&saved.cx===cx&&saved.key===key){
+            const offset=bars.findIndex(b=>b.time===saved.first);
+            if(offset>=0&&bars[offset+saved.length-1]?.time===saved.end&&same(before,shift(saved.focus,offset)))origin=shift(saved.before,offset);
+          }
+        }
         target=drawingWindow(bars,last.bounds.from,last.bounds.to);
         if(!target)return reply(false,'Load the drawing anchors before focusing.');
         if(same(before,target))return reply(true,'The drawing is already in focus.');
@@ -7391,7 +7807,21 @@
         offset<0||after[offset+bars.length-1]?.time!==end||!same(scale.getVisibleLogicalRange(),shift(target,offset)))
         return reply(false,'I could not verify the requested zoom. Check the chart view.');
       if(restore)DRAW_VIEW.delete(env);
-      else DRAW_VIEW.set(env,{cx,key,before:origin,focus:target,first,end,length:bars.length,inspection});
+      else DRAW_VIEW.set(env,{cx,key,before:origin,focus:target,first,end,length:bars.length,inspection,alertView:!!alert,retestView:!!last?.verifyRetest});
+      if(last?.verifyRetest&&!last.verifyRetest(after))return reply(false,'The marked candles changed during zoom. Say “restore my chart view” to return.');
+      if(alert){
+        const tracked=alert.distance?DISTANCE_HISTORY.get(env)?.includes(alert.distance)&&
+          DRAW_STACK.get(env)?.some(s=>s.zoneId===alert.distance.watch.id&&s.cx===cx&&!s.visibility?.hidden&&s.valid())&&
+          (!alert.window||distanceWindowStamp(after,offset+alert.start+2,alert.window.count)===alert.window.stamp)&&
+          alert.evidence.every((b,i)=>after[offset+alert.start+i]?.time===b.time&&after[offset+alert.start+i]?.close===b.close):
+          ZONE_ALERTS.get(env)?.includes(alert);
+        if(!matchesAlertCandle(after,alert)||!tracked)
+          return reply(false,'Alert evidence changed during zoom. Say “restore my chart view” to return.');
+        if(alert.distance)return reply(true,'Focused on '+alert.market+' '+alert.frame+' • '+alert.distance.watch.side+' '+alert.event+
+          ' at '+(alert.extreme??alert.close)+' on '+new Date(alert.time*1000).toISOString().slice(0,16).replace('T',' ')+
+          ' chart time. Say “restore my chart view” to return.');
+        return reply(true,'Focused on '+alert.market+' '+alert.frame+' • '+zoneEventLine(alert)+' in chart time. Say “restore my chart view” to return.');
+      }
       if(inspection){
         const {point,index}=inspection;
         const description=last.kind==='markSweeps'?(point.side==='both'?'both boundaries swept':point.side==='up'?'low swept':'high swept')+
@@ -7409,37 +7839,3354 @@
     }catch{return reply(false,'This chart cannot confirm a zoom change.');}
   }
   function clearDrawings(env){
+    SETUP_EVIDENCE.delete(env);
+    clearZoneReview(env);
+    SETUP_QUESTIONS.delete(env);
     DRAW_VIEW.delete(env);
     DRAW_PENDING.delete(env);
     const stack=DRAW_STACK.get(env)||[];
     DRAW_STACK.delete(env);
-    DRAW_PRESETS.delete(env);
+    DRAW_PRESETS.delete(env);RETEST_MEMORY.delete(env);COMPARISON_HABITS.delete(env);
     REMOVED_DRAWING.delete(env);
     for(const entry of stack)entry.invalidate();
     for(const entry of stack)try{entry.cx.series.detachPrimitive(entry.layer);}catch{}
   }
-  function reviewSetup(cx,market,frame,remember){
-    const bars=cx.bars(),closed=Array.isArray(bars)?bars.slice(-51,-1):[];
+  const SETUP_EVIDENCE=new WeakMap();
+  function setupCheck(side,zone,last,prev){
+    const buy=side==='demand',label=buy?'Demand':'Supply';
+    if(!zone)return {text:label+' • No qualifying zone in the preceding 49 candles.'};
+    const edge=buy?zone.high:zone.low,wick=buy?last.low:last.high;
+    const beyond=value=>buy?value>edge:value<edge;
+    const direction=buy?'above':'below',body=buy?'bullish':'bearish';
+    const heading=label+' '+zone.low+' to '+zone.high+' • ';
+    if(buy?last.close<zone.low:last.close>zone.high)
+      return {text:heading+'Invalidated by a close at '+last.close+' '+(buy?'below '+zone.low:'above '+zone.high)+'.'};
+    const reasons=[];
+    if(!beyond(prev.close))reasons.push('previous close '+prev.close+' needed to be '+direction+' '+edge);
+    const tip=(buy?'low ':'high ')+wick;
+    if(beyond(wick))reasons.push(tip+' missed the zone');
+    else if(wick<zone.low||wick>zone.high)reasons.push(tip+' went through the far edge');
+    if(!beyond(last.close))reasons.push('close '+last.close+' needed to be '+direction+' '+edge);
+    if(!(buy?last.close>last.open:last.close<last.open))reasons.push('needed a '+body+' body (open '+last.open+', close '+last.close+')');
+    return {zone,pass:!reasons.length,text:heading+(reasons.length?reasons.join(', '):
+      'previous close '+prev.close+' was '+direction+' '+edge+', '+tip+' touched the zone and the '+body+' candle closed back '+direction+' it at '+last.close)+'.'};
+  }
+  // Only the read-only history grammar sees these possible transcript repairs.
+  function historyWords(q){
+    return q.replace(/^(?:hey )?saturn,? /,'').replace(/^(?:(?:can|could|would) you )?(?:please )?/,'').replace(/,? please$/,'')
+      .replace(/\bre[ -]tests?\b/g,m=>m.endsWith('s')?'retests':'retest')
+      .replace(/\b(?:sup ply|some ply|suh ply)\b/g,'supply')
+      .replace(/\b(?:the man[d]?|de man[d]?|d man[d]?|dem and)\b/g,'demand')
+      .replace(/\b(?:one|a) hundred(?= (?:bars?|candles?)\b)/g,'100')
+      .replace(/\b(?:won|too|to|for|ate)(?= (?:bars?|candles?)$)/g,w=>({won:'1',too:'2',to:'2',for:'4',ate:'8'})[w]);
+  }
+  function setupScanIntent(q){
+    let scan=q.replace(/^(?:hey )?saturn,? /,'').replace(/^(?:(?:can|could|would) you )?(?:please )?/,'').replace(/,? please$/,'');
+    if(/^(?:(?:show|find)(?: me)?|look for|check for|scan for|do you see|is there|are there) (?:a |an |any |the )?(?:trade|trading) (?:opportunit(?:y|ies)|oppurtunity|oportunity|setups?)(?: (?:here|on (?:this|the|my) chart|right now))?$/.test(scan)||
+       /^(?:show me|check for|do you see|is there) (?:a |any |the )?setup on (?:this|my|the) chart$/.test(scan))
+      return {do:'chartDrawing',kind:'setup'};
+    scan=historyWords(scan);
+    const split=/^compare (?:the )?(?:supply (?:and|vs\.?|versus) demand|demand (?:and|vs\.?|versus) supply|both) retests(?: (?:over|in) (?:the )?last ([a-z0-9 -]{1,28}?) (?:bars?|candles?))?(?: after ([a-z0-9 -]{1,28}) (?:bars?|candles?))?$/.exec(scan);
+    if(split)return {do:'chartDrawing',kind:'setup',historyAction:'split',count:split[1]?setupAlertNumber(split[1])||-1:100,horizon:split[2]?setupAlertNumber(split[2])||-1:5};
+    const single=/^what happened (?:after|following) (?:the )?(previous|last|latest) (?:(supply|demand) )?retest(?: (?:in|over) (?:the )?(?:next )?([a-z0-9 -]{1,28}) (?:bars?|candles?))?$/.exec(scan);
+    if(single)return {do:'chartDrawing',kind:'setup',historyAction:single[1]==='previous'?'previous':'latest',side:single[2],horizon:single[3]?setupAlertNumber(single[3])||-1:5};
+    const history=setupHistoryIntent(scan,{});
+    if(history&&['count','previous','latest','pair'].includes(history.historyAction))return {...history,kind:'setup'};
+    return null;
+  }
+  function setupDetailIntent(q){
+    const side=/\b(demand|supply)\b/.exec(q)?.[1];
+    const subject=q.replace(/\b(?:the )?(?:demand|supply)(?: zone| retest)?\b/,'it');
+    let detail;
+    if(/^(?:what (?:would )?(?:break|invalidate|invalidates|breaks) (?:it|that|this setup|that setup)|when (?:does|would) (?:it|that setup) (?:break|fail))$/.test(subject))detail='break';
+    else if(/^(?:how far (?:is (?:price|the close) )?from (?:it|the zone)|distance to (?:it|the zone))$/.test(subject))detail='distance';
+    else if(/^(?:how (?:wide|big) is (?:it|the zone)|what is the width of (?:it|the zone))$/.test(subject))detail='width';
+    else if(/^(?:did (?:we|price|the candle) (?:touch|test|reach) (?:it|the zone)|was (?:it|the zone) touched)$/.test(subject))detail='touch';
+    else if(/^(?:how deep was (?:the |that |this )?(?:touch|retest)(?: (?:of|into|on) (?:it|the zone))?|how deep was it(?: touch)?|how (?:far|deep) (?:did (?:price|it|the candle) (?:go|move) into|into) (?:it|the zone)|touch depth(?: (?:for|on) it)?)$/.test(subject))detail='depth';
+    else if(/^(?:how (?:big|large|wide|long) was (?:the |that )?(?:candle(?:'s)? )?(?:body|range|body and range)|what was (?:the |that )?(?:candle(?:'s)? )?(?:body|range|body and range)(?: size)?|(?:show |measure )?(?:the )?candle body and range)$/.test(q))detail='body';
+    else if(/^(?:how long (?:were (?:the |both )?(?:candle )?wicks|was (?:the )?(?:upper|lower|top|bottom) wick)|what (?:were|are) the wick sizes|(?:show (?:me )?|measure )?(?:the )?(?:wick sizes|upper and lower wicks))$/.test(q))detail='wicks';
+    else if(/^(?:how (?:far (?:beyond|outside|past) (?:it|the zone) did (?:it|price|the candle) close|far did (?:it|price|the candle) close (?:beyond|outside|past) (?:it|the zone)|much clearance (?:did (?:it|price|the close) have|was there)(?: (?:beyond|outside) (?:it|the zone))?)|(?:what was the )?clearance (?:beyond|outside) (?:it|the zone))$/.test(subject))detail='clearance';
+    else if(/^(?:what (?:would )?(?:confirm|confirms) (?:it|that|this setup|that setup)|what (?:do we|does it) need for confirmation)$/.test(subject))detail='rule';
+    else if(/^(?:what (?:checks|conditions) passed|show (?:me )?the (?:setup |retest )?checklist|checklist for it)$/.test(subject))detail='checks';
+    else if(/^(?:what about the other side|and the other side|explain the other side)$/.test(q))detail='other';
+    else if(/^(?:which (?:side|zone) is closer|compare (?:both zones|supply and demand|demand and supply)|how far (?:are we )?from both zones)$/.test(q))detail='compare';
+    else if(/^(?:what did you (?:look at|analyze|analyse)|how many (?:candles|bars) did you (?:use|check)|did you (?:include|use) the (?:live|current|forming) candle)$/.test(q))detail='scope';
+    if(detail)return {do:'chartDrawing',kind:'setupAnswer',detail,focus:detail==='compare'?undefined:side};
+  }
+  function describeSetupDetail(review,detail,side,last,prev){
+    const {checks,conflict}=review;
+    const number=n=>Number(n.toPrecision(10));
+    const distance=zone=>Math.max(zone.low-last.close,last.close-zone.high,0);
+    const context=conflict?'The zones overlap. Neither side qualifies. ':'';
+    if(detail==='body'||detail==='wicks'){
+      const top=Math.max(last.open,last.close),bottom=Math.min(last.open,last.close);
+      const size=top-bottom,range=last.high-last.low;
+      if(detail==='wicks')return 'Last completed candle. Upper wick '+number(last.high-top)+', lower wick '+number(bottom-last.low)+' price units.';
+      return 'Last completed candle. Body '+number(size)+', range '+number(range)+' price units.'+
+        (range?' The body covered '+Number((100*size/range).toFixed(1))+'% of the range.':' The candle was flat.');
+    }
+    if(detail==='scope')return 'I used 49 completed candles to find zones, then checked the next completed candle for a retest. I excluded the live candle.';
+    if(detail==='compare'){
+      const a=checks.demand.zone,b=checks.supply.zone;
+      if(!a||!b)return 'I need two intact zones to compare distances. '+checks.demand.text+' '+checks.supply.text;
+      const d=distance(a),s=distance(b);
+      return context+'Last close '+last.close+'. Demand is '+number(d)+' price units away. Supply is '+number(s)+' away. '+
+       (number(d)===number(s)?'Both are equally close.':(d<s?'Demand':'Supply')+' is closer.');
+    }
+    if(!side)return 'Which side do you mean? Say “explain demand” or “explain supply”.';
+    const check=checks[side],zone=check.zone;
+    if(!zone)return check.text;
+    const buy=side==='demand',name=buy?'Demand':'Supply',edge=buy?zone.high:zone.low,tip=buy?last.low:last.high;
+    const beyond=value=>buy?value>edge:value<edge;
+    const touched=tip>=zone.low&&tip<=zone.high;
+    const directional=buy?last.close>last.open:last.close<last.open;
+    const direction=buy?'above ':'below ',body=buy?'bullish':'bearish';
+    const band=name+' '+zone.low+' to '+zone.high+'. ';
+    if(detail==='depth'){
+      const depth=buy?edge-tip:tip-edge,width=zone.high-zone.low;
+      const units=value=>number(value)+(number(value)===1?' price unit':' price units');
+      if(beyond(tip))return band+'The last completed candle missed the zone by '+units(-depth)+'.';
+      if(!touched)return band+'The last completed '+(buy?'low':'high')+' was '+units(depth-width)+' past the far edge. No qualifying touch.';
+      return band+'Touch depth '+units(depth)+' from '+edge+', or '+Number((100*depth/width).toFixed(1))+'% of the zone width.';
+    }
+    if(detail==='clearance'){
+      const margin=buy?last.close-edge:edge-last.close;
+      return band+'Last completed close '+last.close+'. '+(margin>0?'Clearance '+number(margin)+' price units '+direction+edge+'.':
+        margin===0?'No clearance. The close was on the edge at '+edge+'.':'No clearance. The close was '+number(-margin)+' price units '+(buy?'below ':'above ')+edge+'.');
+    }
+    if(detail==='other')return context+check.text;
+    if(detail==='break')return context+band+'The rule invalidates this zone on a completed close '+(buy?'below '+zone.low:'above '+zone.high)+'. A wick alone does not invalidate it.';
+    if(detail==='width')return band+'Width '+number(zone.high-zone.low)+' price units.';
+    if(detail==='distance')return band+'The last completed close, '+last.close+', was '+(distance(zone)?number(distance(zone))+' price units ':'')+(last.close<zone.low?'below':last.close>zone.high?'above':'inside')+' the zone.';
+    if(detail==='touch')return band+'The last completed '+(buy?'low ':'high ')+tip+(touched?' touched the zone.':beyond(tip)?' missed the zone.':' went through its far edge.');
+    if(detail==='rule')return context+band+'The previous close must be '+direction+edge+', the '+(buy?'low':'high')+' inside the zone, and the '+body+' candle must close back '+direction+edge+'.';
+    const result=pass=>pass?'passed':'failed';
+    return context+band+'Previous close '+prev.close+' '+result(beyond(prev.close))+'. Zone touch '+result(touched)+'. Close back outside '+result(beyond(last.close))+'. '+body+' body '+result(directional)+'.';
+  }
+  function retestOutcomeIntent(q){
+    q=q.replace(/^(?:and|how about|what if we look|(?:no,? )?i meant) (after|over|in) /,'what about $1 ')
+      .replace(/^(?:and|what about|how about|make it|no,? make it) ([a-z0-9-]+ (?:bars?|candles?))$/,'what about after $1')
+      .replace(/^what happened (?:then|afterwards|after that)$/,'what happened next')
+      .replace(/^(?:and )?did it (hold|break)$/,'did the zone $1')
+      .replace(/^how often (?:was it|did it (?:finish|close)) (higher|lower|unchanged)/,'how often did price close $1');
+    if(/^(?:exclude overlaps|remove overlaps|use non[- ]overlapping windows|include overlaps|use all matches)$/.test(q))
+      return {do:'chartDrawing',kind:'setupAnswer',historyAction:'outcome',aggregate:true,exclude:!['include overlaps','use all matches'].includes(q)};
+    const match=/^(what happened(?: next| afterwards| after that)?|what did price do(?: next)?|did (?:the )?zone (?:hold|break)|how often did (?:the )?price close (?:higher|lower|unchanged)|how often did (?:the )?zone (?:hold|break)|summarize (?:the )?retests|compare (?:the )?outcomes|what about)(?: (?:after|over|in)(?: the next)? ([a-z0-9 -]{1,28}) (?:candles?|bars?))?$/.exec(q);
+    if(!match||match[1]==='what about'&&!match[2])return null;
+    const aggregate=/^(?:how often|summarize|compare)/.test(q);
+    return {do:'chartDrawing',kind:'setupAnswer',historyAction:'outcome',aggregate:match[1]==='what about'?null:aggregate,
+      metric:match[1]==='what about'?undefined:match[1].match(/(?:higher|lower|unchanged|hold|break)$/)?.[0]||null,
+      horizon:match[2]?setupAlertNumber(match[2])||-1:null};
+  }
+  function retestOutcomes(timeline,bars,step){
+    const n=step.horizon??timeline.horizon??5;
+    if(!Number.isInteger(n)||n<1||n>50)return {ok:false,go:null,text:'Choose 1 to 50 completed candles after the retest.'};
+    const aggregate=step.aggregate??timeline.aggregate??false;
+    timeline.aggregate=aggregate;timeline.horizon=n;
+    if(step.metric!==undefined)timeline.metric=step.metric;
+    const say=(lead,extra='',voice=lead)=>zoneSpeechResult({ok:true,go:null,text:lead+extra},voice);
+    const summary=(label,total,up,down,broken)=>{
+      if(!total)return label+' had no completed results.';
+      const flat=total-up-down;
+      const metric=timeline.metric;
+      if(metric==='hold'||metric==='break')return (label==='The sample'?'The zone':label)+' '+(metric==='hold'?'held on '+(total-broken):'broke on '+broken)+' of '+total+' retests.';
+      if(metric){
+        const count=metric==='higher'?up:metric==='lower'?down:flat;
+        return (label==='The sample'?'Price':label+', price')+' closed '+metric+' in '+count+' of '+total+' cases.';
+      }
+      const moves=[up&&up+' up',down&&down+' down',flat&&flat+' flat'].filter(Boolean);
+      const last=moves.pop();
+      return label+' had '+(moves.length?moves.join(', ')+' and ':'')+last+'.';
+    };
+    const tail=pending=>(pending?' '+pending+' still pending.':'')+(timeline.exclude?' Overlaps excluded.':'');
+    const span=n+' candle'+(n===1?'':'s');
+    const {index}=timeline;
+    let rows=timeline.rows,notice=' Windows may overlap.',selection='';
+    if(step.exclude!=null)timeline.exclude=step.exclude;
+    if(aggregate&&timeline.exclude){
+      // Keep the earliest complete window first. Pending observations never displace a finished one.
+      let previous=Infinity;
+      rows=rows.slice().reverse().filter(row=>{
+        if(row.ago<n)return true;
+        if(previous-row.ago<n)return false;
+        previous=row.ago;
+        return true;
+      });
+      selection=' Excluded '+(timeline.rows.length-rows.length)+' overlapping windows.';
+      notice=' Kept the earliest available matches with no shared follow-up candles.';
+    }
+    const measure=row=>{
+      // Only count closed candles following this retest.
+      if(row.ago<n)return null;
+      const start=bars.length-1-row.ago;
+      const after=bars.slice(start,start+n),end=after.at(-1);
+      const breach=after.findIndex(b=>row.side==='demand'?b.close<row.low:b.close>row.high);
+      return {after,end,breach,delta:end.close-row.close};
+    };
+    const signed=x=>(x>0?'+':'')+Number(x.toPrecision(10));
+    if(!aggregate){
+      const row=rows[index],result=measure(row);
+      if(!result)return say('Only '+row.ago+(row.ago===1?' completed candle':' completed candles')+' since that '+row.side+' retest. I need '+(n-row.ago)+' more to check '+span+'.');
+      const {after,end,breach,delta}=result;
+      const lead='After '+span+', price closed at '+end.close+', '+signed(delta)+(Math.abs(delta)===1?' price unit':' price units')+' from the '+row.side+' retest close of '+row.close+'. '+
+        (breach<0?'The zone held on closes.':'The first close beyond the zone was candle '+(breach+1)+' at '+after[breach].close+'.');
+      const side=row.side==='supply'?'Supply':'Demand';
+      const move=delta===0?'was unchanged':delta>0?'closed higher':'closed lower';
+      const zone=breach<0?side+' held on closes.':side+' broke on candle '+(breach+1)+'.';
+      const voice='After '+span+', price '+move+' at '+end.close+'. '+zone;
+      return say(lead,' High '+Math.max(...after.map(b=>b.high))+', low '+Math.min(...after.map(b=>b.low))+'. Ended '+setupStamp(end.time)+' chart time.',voice);
+    }
+    if(aggregate&&timeline.split){
+      const group=side=>{
+        const matches=rows.filter(row=>row.side===side);
+        const complete=matches.map(measure).filter(Boolean);
+        const up=complete.filter(x=>x.delta>0).length,down=complete.filter(x=>x.delta<0).length;
+        const breaks=complete.filter(x=>x.breach>=0).length;
+        const label=side==='demand'?'Demand':'Supply';
+        return {lead:label+' — Higher '+up+', lower '+down+', unchanged '+(complete.length-up-down)+'. Pending '+(matches.length-complete.length)+'.',
+          voice:matches.length?summary(label,complete.length,up,down,breaks):'No '+side+' matches.',
+          pending:matches.length-complete.length,
+          detail:label+' zones held on closes '+(complete.length-breaks)+', broke '+breaks+'.'};
+      };
+      const a=group('demand'),b=group('supply');
+      return say('After '+span+'. '+a.lead+' '+b.lead+selection,' '+timeline.scope+' '+a.detail+' '+b.detail+notice,
+        'After '+span+'. '+a.voice+' '+b.voice+tail(a.pending+b.pending));
+    }
+    const results=rows.map(measure).filter(Boolean),total=results.length;
+    const pending='Pending '+(rows.length-total)+'.';
+    if(!total)return say('No matches have '+span+' of follow-up yet. '+pending);
+    const higher=results.filter(r=>r.delta>0).length,lower=results.filter(r=>r.delta<0).length;
+    const broken=results.filter(r=>r.breach>=0).length;
+    const label=rows.every(r=>r.side===rows[0].side)?rows[0].side+' ':'';
+    const lead='After '+span+' across '+total+' '+label+'retest'+(total===1?'':'s')+'. Higher '+higher+', lower '+lower+', unchanged '+(total-higher-lower)+'. '+pending+
+      ' Zones held on closes '+(total-broken)+', broke '+broken+'.';
+    const sorted=results.map(r=>r.delta).sort((a,b)=>a-b);
+    const mid=Math.floor(total/2),median=total%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
+    return say(lead+selection,' Median close change '+signed(median)+' price units.'+notice+' These counts describe past prices only.',
+      'After '+span+'. '+summary(label==='supply '?'Supply':label==='demand '?'Demand':'The sample',total,higher,lower,broken)+tail(rows.length-total));
+  }
+  function setupHistoryIntent(q,review){
+    const request=(action,side,count)=>({do:'chartDrawing',kind:'setupAnswer',historyAction:action,side,count});
+    if(/^(?:has (?:this|that|it) happened before|when did (?:this|that|it) last happen|how often has (?:this|that|it) happened)$/.test(q))
+      return request('before',review.focus||review.side);
+    const count=/^(?:count|how many|show)(?: (supply|demand))? retests(?: (?:over|in) (?:the )?last ([a-z0-9 -]{1,28}) (?:candles?|bars?))?$/.exec(q);
+    if(count)return request('count',count[1],count[2]?setupAlertNumber(count[2])||-1:100);
+    const recent=/^(?:show|review|explain)(?: me)? (?:the )?(last|latest|previous) (?:(supply|demand) )?retest$/.exec(q);
+    if(recent)return request(recent[1]==='previous'?'previous':'latest',recent[2]);
+    const pair=/^compare (?:the )?(?:last|latest) (?:two|2) (?:(supply|demand) )?retests$/.exec(q);
+    if(pair)return request('pair',pair[1]);
+    if(!review.timeline)return null;
+    const resize=/^(?:(?:no|actually),? )?(?:i meant|use|try|make it|how about|what about|look at|go back|change (?:the )?sample to) (?:over )?(?:the )?last ([a-z0-9 -]{1,28}) (?:bars?|candles?)(?: instead)?$/.exec(q);
+    if(resize)return request('resize',undefined,setupAlertNumber(resize[1])||-1);
+    if(/^(?:undo|redo) (?:that|the last|my last|the last retest|that retest) change$/.test(q))return request(q.split(' ')[0]);
+    if(/^(?:what (?:are we comparing|sample are you using)|show (?:the )?comparison settings)$/.test(q))return request('settings');
+    const filter=/^(?:and |what about |how about |show |use )?(?:just |only )(supply|demand|both sides)(?: retests)?$/.exec(q)||
+      /^(?:and |what about |how about |show |use )?(supply|demand|both sides) (?:only|instead)$/.exec(q)||
+      /^(?:back to |compare |show )(both sides)$/.exec(q);
+    if(filter)return request('filter',filter[1]);
+    const outcome=retestOutcomeIntent(q);
+    if(outcome?.aggregate===null&&review.markers&&review.timeline.markerQuery)
+      return {...outcome,historyAction:'markers',rank:review.timeline.markerQuery.rank};
+    if(outcome)return outcome;
+    if(/^(?:next older|older|previous)(?: retest| one)?$/.test(q))return request('older');
+    if(/^(?:newer|next newer)(?: retest| one)?$/.test(q))return request('newer');
+    if(/^(?:why did (?:it|that one) qualify|explain (?:that|the selected) retest)$/.test(q))return request('reason');
+    if(/^(?:back to (?:the )?current setup|exit retest history)$/.test(q))return request('exit');
+    if(q==='compare with current setup')return request('current');
+    return null;
+  }
+  function historicalSetupReply(review,bars,step){
+    const previous=review.timeline,action=step.historyAction;
+    const fail=text=>({ok:false,go:null,text});
+    const valid=t=>setupHistory(bars.slice(-t.length-1,-1))===t.history;
+    if(previous&&['undo','redo','resize','settings'].includes(action)){
+      if(!valid(previous)){
+        review.timeline=null;
+        return fail('The earlier candles changed. Request retest history again.');
+      }
+      if(action==='settings'){
+        const side=previous.side||'both sides';
+        return {ok:true,go:null,text:previous.scope+' Using '+side+'. Follow-up length '+(previous.horizon??5)+(previous.horizon===1?' candle. ':' candles. ')+
+          (previous.exclude?'Overlaps excluded.':'Overlaps allowed.')};
+      }
+      if(action!=='resize'){
+        const from=action==='undo'?'past':'future',to=action==='undo'?'future':'past';
+        const target=previous[from]?.at(-1);
+        if(!target)return fail('There is no retest change to '+action+'.');
+        if(!valid(target))return fail('The earlier candles changed. I kept the current comparison.');
+        const {past,future,...snapshot}=previous;
+        review.timeline={...target,[from]:previous[from].slice(0,-1),[to]:[...(previous[to]||[]),snapshot].slice(-8)};
+        return zoneSpeechResult({ok:true,go:null,text:target.answer},target.voice);
+      }
+    }
+    if(!previous&&['undo','redo','resize','settings'].includes(action))return fail('Request retest history again.');
+    const modifying=previous&&['resize','filter','outcome','older','newer'].includes(action);
+    const draft={...review,timeline:previous&&{...previous}};
+    let result;
+    if(action==='resize'){
+      const scan={historyAction:previous.mode,side:previous.side,count:step.count};
+      result=readSetupHistory(draft,bars,scan);
+      if(!result.ok)return result;
+      const next=draft.timeline;
+      if(!next)return fail(result.text+' I kept the previous selection.');
+      if(previous.horizon!=null||previous.index>0){
+        const selected=previous.rows[previous.index].time;
+        const index=next.rows.findIndex(row=>row.time===selected);
+        if(index<0&&!previous.aggregate)return fail('That retest falls outside the requested range. I kept the previous selection.');
+        Object.assign(next,{split:previous.split,exclude:previous.exclude,metric:previous.metric,index:Math.max(0,index)});
+        if(previous.horizon!=null)result=retestOutcomes(next,bars,{aggregate:previous.aggregate,horizon:previous.horizon});
+        else result=zoneSpeechResult({ok:true,go:null,text:previous.voice+' '+next.scope},previous.voice);
+      }
+    }else result=readSetupHistory(draft,bars,step);
+    const next=draft.timeline;
+    if(!next){review.timeline=null;return result;}
+    if(!result.ok)return result;
+    if(modifying){
+      const {past,future,...snapshot}=previous;
+      if(['older','newer'].includes(action)&&next.index===previous.index)return result;
+      if(next.history===previous.history&&next.scope===previous.scope&&next.side===previous.side&&
+         next.index===previous.index&&next.horizon===previous.horizon&&next.aggregate===previous.aggregate&&
+         next.metric===previous.metric&&next.exclude===previous.exclude&&next.split===previous.split)return result;
+      next.past=[...(past||[]),snapshot].slice(-8);
+      next.future=[];
+    }
+    if(modifying||!next.answer||action==='markers'){
+      next.answer=result.text;
+      next.voice=dueSpeechLead(result,result.text)||result.text;
+    }
+    review.timeline=next;
+    return result;
+  }
+  function spokenMarkerNumber(text,short){
+    const ordinal=/^(?:the )?(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)(?: marker| one)?$/.exec(text);
+    if(ordinal)return ['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'].indexOf(ordinal[1])+1;
+    const label=/^(?:the )?marker (?:number )?([a-z0-9]+)$/.exec(text);
+    return label||short?setupAlertNumber(label?label[1]:text):null;
+  }
+  // Check only the grammar of a joined transcript. The actual task must still
+  // resolve its marker against the active chart review at execution time.
+  function completeMarkerSpeech(text){
+    if(typeof text!=='string'||text.length>200)return false;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
+    return historicalZoomIntent(q,{zoomChoice:true})?.number>0;
+  }
+  function historicalZoomIntent(q,review){
+    const command={do:'chartDrawing',kind:'zoomRetest'};
+    q=q.replace(/^(?:(?:hey )?saturn,? )?(?:(?:can|could|would) you )?(?:please )?/,'').replace(/,? please$/,'');
+    const lead=/^(?:zoom (?:in )?(?:to|on)|focus on) (.+)$/.exec(q);
+    const body=lead?lead[1]:q;
+    const heard=review.markerHearing;
+    if(heard){
+      const reply={...command,heard,choice:heard.choice,number:heard.number};
+      if(!heard.needsNumber&&/^(?:yes|yeah|yep|correct|that's right|yes please|yes, please)$/.test(q))return reply;
+      if(/^(?:no|no thanks|no, thanks|cancel|cancel zoom|never mind|nevermind)$/.test(q))return {...command,cancel:true};
+      if(!heard.needsNumber&&/^(?:which one is that|which marker|what did you hear|what happened there)$/.test(q))return {...reply,describe:true};
+      if(/^(?:no,? )?(?:the )?other (?:one|marker)$/.test(q)){
+        if(review.markers.rows.length===2)return {...reply,number:3-heard.number};
+        return {...reply,clarify:true};
+      }
+      const fix=/^(?:no,? |i meant |actually,? |use )?(.+)$/.exec(q);
+      const number=fix&&spokenMarkerNumber(fix[1],true);
+      if(number)return {...reply,number};
+    }
+    const sounds=/^(?:the )?marker (?:number )?(won|too|to|tree|for|fore)$/.exec(body);
+    if(sounds&&(lead||review.zoomChoice)){
+      const number={won:1,too:2,to:2,tree:3,for:4,fore:4}[sounds[1]];
+      return {...command,number,uncertain:true,choice:lead?undefined:review.zoomChoice};
+    }
+    const repair=/^(?:((?:the )?(?:marker (?:number )?[a-z0-9]+|[a-z]+ (?:one|marker)))[,.]? )?(?:sorry(?:,? i (?:mean|meant))?|i (?:mean|meant)|no(?:,? i (?:mean|meant))?|make that)[,.]? (.+)$/.exec(body);
+    if(repair&&(!repair[1]||spokenMarkerNumber(repair[1],false))){
+      const replacement=lead&&repair[1]?repair[2].replace(/^(?:zoom (?:in )?(?:to|on)|focus on) /,''):repair[2];
+      const number=spokenMarkerNumber(replacement,true);
+      if(number){
+        if(lead&&repair[1])return {...command,number};
+        if(!lead&&review.zoomChoice)return {...command,choice:review.zoomChoice,number};
+        if(!lead&&!repair[1]&&review.lastZoom)return {...command,corrects:review.lastZoom,number};
+      }
+    }
+    const spokenNumber=spokenMarkerNumber(body,false);
+    if(lead&&spokenNumber)return {...command,number:spokenNumber};
+    if(review.zoomChoice){
+      if(spokenNumber)return {...command,choice:review.zoomChoice,number:spokenNumber};
+      if(/^(?:cancel zoom|never mind|nevermind)$/.test(q))return {...command,cancel:true};
+    }
+    const ranked=/^(?:zoom (?:in )?(?:to|on)|focus on) (?:the )?(?:retest|marker|one) with (?:the )?(biggest move|smallest move|largest rise|largest drop)(?: after ([a-z0-9 -]{1,24}) (?:candles?|bars?))?$/.exec(q);
+    if(ranked)return {...command,rank:ranked[1],horizon:ranked[2]?setupAlertNumber(ranked[2])||-1:null};
+    const focus=/^(?:zoom (?:in )?(?:to|on)|focus on) (?:the )?(?:marker ([a-z0-9]+)|(that one|selected marker|next marker|previous marker|oldest marker|newest marker|marked group))$/.exec(q);
+    if(focus)return {do:'chartDrawing',kind:'zoomRetest',target:focus[2],number:focus[1]?setupAlertNumber(focus[1])||-1:null};
+  }
+  async function zoomRetest(env,step){
+    const fail=text=>({ok:false,go:null,text});
+    if(step.cancel)return {ok:true,go:null,text:'Cancelled the zoom. Your chart view is unchanged.'};
+    const review=SETUP_EVIDENCE.get(env);
+    if(!review?.markers||!review.timeline)return fail('Select a historical retest group first.');
+    const check=setupAnswer(env,null,null,{historyAction:'settings'});
+    if(!check.ok)return check;
+    const {markers,timeline,cx,key}=review;
+    const current=()=>SETUP_EVIDENCE.get(env)===review&&review.timeline===timeline&&markers.valid()&&!markers.visibility.hidden;
+    if(!current())return fail('The marked group is no longer visible.');
+    if(env.chartState().layout>1)return fail('Use a single chart to avoid changing linked panels.');
+    const {target,number}=step,group=target==='marked group';
+    const rows=markers.rows;
+    let i=rows.findIndex(row=>row.time===timeline.selectedMarker);
+    if(step.heard){
+      if(review.markerHearing!==step.heard)return fail('That marker question expired.');
+      const heard=step.heard;
+      delete review.markerHearing;
+      const view=cx.chart.timeScale().getVisibleLogicalRange?.();
+      if(!(Math.abs(view?.from-heard.from)<.05&&Math.abs(view?.to-heard.to)<.05))
+        return fail('The chart view changed. I kept your zoom.');
+    }
+    if(step.corrects){
+      const saved=DRAW_VIEW.get(env);
+      if(step.corrects!==review.lastZoom||saved?.focus!==step.corrects||saved.cx!==cx||saved.key!==key)
+        return fail('That zoom has expired.');
+      delete review.lastZoom;
+      const view=cx.chart.timeScale().getVisibleLogicalRange?.();
+      if(!(Math.abs(view?.from-saved.focus.from)<.05&&Math.abs(view?.to-saved.focus.to)<.05))
+        return fail('You changed the view. I kept your zoom.');
+    }
+    let ranking=null,windowLength;
+    if(step.rank||step.choice){
+      const choice=step.choice;
+      if(choice&&choice!==review.zoomChoice)return fail('That zoom choice expired.');
+      const view=cx.chart.timeScale().getVisibleLogicalRange?.();
+      if(!Number.isFinite(view?.from)||!Number.isFinite(view?.to)||view.from>=view.to)return fail('Chart view unavailable.');
+      if(choice&&(Math.abs(view.from-choice.from)>=.05||Math.abs(view.to-choice.to)>=.05)){
+        delete review.zoomChoice;
+        return fail('You changed the view. I kept your zoom.');
+      }
+      const draft={...timeline};
+      ranking=inspectMarkers({...review,timeline:draft},cx.bars(),{rank:choice?.rank||step.rank,horizon:choice?.horizon??step.horizon});
+      if(!ranking.ok)return ranking;
+      windowLength=draft.horizon;
+      if(draft.tiedMarkers){
+        const tied=draft.tiedMarkers;
+        if(!choice){
+          review.zoomChoice={from:view.from,to:view.to,rank:step.rank,horizon:windowLength};
+          return ranking;
+        }
+        if(!tied.includes(number))return fail('Choose a tied marker from '+tied.join(', ')+'.');
+        i=number-1;
+        ranking=null;
+      }else if(draft.selectedMarker!=null)i=rows.findIndex(r=>r.time===draft.selectedMarker);
+      else return ranking;
+      if(!step.uncertain&&!step.describe&&!step.clarify)delete review.zoomChoice;
+    }else if(number!=null)i=number-1;
+    else if(target==='oldest marker')i=0;
+    else if(target==='newest marker')i=rows.length-1;
+    else if(!group){
+      if(i<0)return fail('Which marker? Choose 1 to '+rows.length+', oldest first.');
+      if(target==='next marker')i++;
+      if(target==='previous marker')i--;
+    }
+    const row=rows[i];
+    if(!group&&!row)return fail('Choose marker 1 to '+rows.length+', oldest first.');
+    const index=group?-1:timeline.rows.findIndex(item=>item.time===row.time);
+    if(!group&&index<0)return fail('That marker is outside the current filter.');
+    if(step.uncertain||step.describe||step.clarify){
+      const view=cx.chart.timeScale().getVisibleLogicalRange?.();
+      if(!Number.isFinite(view?.from)||!Number.isFinite(view?.to)||view.from>=view.to)return fail('Chart view unavailable.');
+      const horizon=step.choice?.horizon??timeline.horizon??5;
+      const detail=inspectMarkers({...review,timeline:{...timeline}},cx.bars(),{marker:number,horizon});
+      if(!detail.ok)return detail;
+      review.markerHearing={number,choice:step.choice,from:view.from,to:view.to,needsNumber:!!step.clarify};
+      if(step.clarify)return fail('There are '+rows.length+' markers. Please say which marker to zoom to.');
+      const question='Did you mean marker '+number+', the '+row.side+' retest?';
+      return {ok:true,go:null,text:(step.describe?'After '+horizon+' completed candle'+(horizon===1?'':'s')+'. '+detail.text+' ':'')+question};
+    }
+    const valid=bars=>current()&&setupHistory(bars.slice(-markers.length-1,-1))===markers.history;
+    const result=await focusOverlay(env,cx,key,{bounds:markers.bounds,markerTime:group?null:row.time,verifyRetest:valid},false);
+    if(!result.ok)return result;
+    if(!current())return fail('The review changed during zoom. Check the chart view.');
+    if(!group)Object.assign(timeline,{index,selectedMarker:row.time,focus:null,aggregate:false,metric:null,markerQuery:null});
+    if(windowLength!=null)timeline.horizon=windowLength;
+    const saved=DRAW_VIEW.get(env);
+    if(!group&&saved?.retestView)review.lastZoom=saved.focus;
+    const reason=ranking?(dueSpeechLead(ranking,ranking.text)||ranking.text)+' ':'';
+    return {ok:true,go:null,text:reason+'Focused on '+(group?'all '+rows.length+' marked retests':'marker '+(i+1)+' of '+rows.length+' • '+row.side+' retest')+'. Say “restore my chart view” to return.'};
+  }
+  function markerQuestion(q){
+    const inspect=/^(?:inspect|explain|select|show) marker ([a-z0-9]+)$/.exec(q);
+    const rank=/^(?:which (?:one|marker|retest) had the (biggest move|smallest move|largest rise|largest drop)|compare (?:the )?(?:marked retests|markers))(?: after ([a-z0-9 -]{1,24}) (?:candles?|bars?))?$/.exec(q);
+    if(!inspect&&!rank)return null;
+    return {do:'chartDrawing',kind:'setupAnswer',historyAction:'markers',
+      marker:inspect?setupAlertNumber(inspect[1])||-1:null,
+      rank:rank?.[1],horizon:rank?.[2]?setupAlertNumber(rank[2])||-1:null};
+  }
+  function inspectMarkers(review,bars,step){
+    const {markers,timeline}=review;
+    const say=(text,ok=true,voice=text)=>zoneSpeechResult({ok,go:null,text},voice);
+    if(!markers||!timeline||!markers.valid())return say('Approve a group of historical retests first.',false);
+    if(setupHistory(bars.slice(-markers.length-1,-1))!==markers.history)
+      return say('The marked candles changed. Review the retests again.',false);
+    const n=step.horizon??timeline.horizon??5;
+    if(!Number.isInteger(n)||n<1||n>50)return say('Choose 1 to 50 completed candles.',false);
+    const span=n+' candle'+(n===1?'':'s');
+    timeline.selectedMarker=null;timeline.tiedMarkers=null;
+    timeline.markerQuery=step.marker==null?{rank:step.rank}:null;
+    timeline.horizon=n;
+    const data=markers.rows.map(({time,side,ago},i)=>{
+      const start=bars.length-2-ago,close=bars[start].close;
+      const end=ago>=n?bars[start+n].close:null;
+      const delta=end===null?null:Number((end-close).toPrecision(10));
+      const name='Marker '+(i+1);
+      const text=name+' • '+side+' • '+setupStamp(time)+' chart time • '+(end===null?'pending, need '+(n-ago)+' more':close+' to '+end+' ('+(delta>0?'+':'')+delta+')');
+      return {time,side,delta,text,name};
+    });
+    let selected,lead;
+    if(step.marker!=null){
+      selected=data[step.marker-1];
+      if(!selected)return say('Choose marker 1 to '+data.length+', oldest first.',false);
+      lead=selected.name+' is a '+selected.side+' retest.';
+    }else{
+      const complete=data.filter(r=>r.delta!==null);
+      const list=data.map(r=>r.text).join('. ')+'.';
+      if(complete.length<2)return say('Not enough completed windows to compare after '+span+'. '+list,false);
+      const suffix=complete.length<data.length?' '+(data.length-complete.length)+' pending.':'';
+      if(!step.rank)return say('After '+span+'. '+list,true,'After '+span+', '+complete.length+' markers have complete results.'+suffix);
+      const score=d=>step.rank==='largest rise'?d:step.rank==='largest drop'?-d:step.rank==='smallest move'?-Math.abs(d):Math.abs(d);
+      const best=Math.max(...complete.map(r=>score(r.delta)));
+      if(best<=0&&['largest rise','largest drop'].includes(step.rank))return say('No completed marker showed a '+step.rank.split(' ')[1]+'.'+suffix+' '+list);
+      const winners=complete.filter(r=>score(r.delta)===best);
+      if(winners.length>1){
+        timeline.tiedMarkers=winners.map(r=>data.indexOf(r)+1);
+        const tie='Tie for the '+step.rank+' after '+span+' between '+winners.map(r=>r.name).join(' and ')+'.'+suffix+' Choose a marker by number.';
+        return say(tie+' '+list,true,tie);
+      }
+      selected=winners[0];
+      lead=selected.name+' had the '+step.rank+' after '+span+'. Close change '+selected.delta+' price units.'+suffix;
+    }
+    const index=timeline.rows.findIndex(row=>row.time===selected.time);
+    if(index<0)return say(lead+' That marker is outside the current filter. Restore the original sample to inspect it.',false);
+    Object.assign(timeline,{index,selectedMarker:selected.time,focus:null,horizon:n,aggregate:false,metric:null});
+    return say(lead+' '+(step.marker?selected.text:data.map(r=>r.text).join('. '))+'.',true,lead);
+  }
+  function readSetupHistory(review,bars,step){
+    const {historyAction:action,side}=step;
+    const reply=(text,ok=true,voice=text)=>zoneSpeechResult({text,ok,go:null},voice);
+    const describe=row=>row.side+' retest '+(row.ago?row.ago+' completed candle'+(row.ago===1?'':'s')+' ago':'on the latest completed candle')+', '+setupStamp(row.time)+' chart time. Zone '+row.low+' to '+row.high+', close '+row.close+'.';
+    const rowFor=(result,ago)=>{
+      const {side,last}=result,zone=result.zones[side];
+      return {side,ago,low:zone.low,high:zone.high,time:last.time,close:last.close,reason:result.checks[side].text};
+    };
+    const compare=(older,newer)=>{
+      const change=Number((newer.close-older.close).toPrecision(10));
+      return describe(older)+' '+describe(newer)+' '+(older.ago-newer.ago)+' candles apart. Close change '+(change>0?'+':'')+change+' price units.';
+    };
+    if(action==='exit'){review.timeline=null;return reply('Back to the current setup.');}
+    if(['older','newer','reason','current','detail','outcome','filter','markers'].includes(action)){
+      const timeline=review.timeline;
+      if(!timeline)return reply('Request retest history again.',false);
+      if(setupHistory(bars.slice(-timeline.length-1,-1))!==timeline.history){
+        review.timeline=null;return reply('The earlier candles changed. Request retest history again.',false);
+      }
+      const {rows,index}=timeline;
+      if(action==='markers')return inspectMarkers(review,bars,step);
+      if(['older','newer','filter','outcome'].includes(action))timeline.markerQuery=null;
+      if(action==='filter'){
+        const both=side==='both sides';
+        const selected=both?timeline.allRows:timeline.allRows.filter(row=>row.side===side);
+        if(!selected.length)return reply('No '+side+' retests in that sample. I kept the previous selection.');
+        timeline.selectedMarker=null;timeline.rows=selected;timeline.side=both?undefined:side;
+        timeline.split=both;
+        timeline.index=0;
+        timeline.focus=null;
+        return retestOutcomes(timeline,bars,{aggregate:true});
+      }
+      if(action==='outcome')return retestOutcomes(timeline,bars,step);
+      if(action==='reason')return reply(rows[index].reason);
+      if(action==='detail'){
+        const row=rows[index],end=bars.length-1-row.ago;
+        const result=evaluateSetup(bars.slice(end-50,end));
+        if(!result||result.side!==row.side)return reply('Request retest history again.',false);
+        const last=result.last,prev=bars[end-2];
+        let focus=step.focus||timeline.focus||row.side;
+        if(step.detail==='other')focus=focus==='demand'?'supply':'demand';
+        if(result.checks[focus])timeline.focus=focus;
+        const answer=focus==='candle'?'Open '+last.open+', high '+last.high+', low '+last.low+', close '+last.close+'. Previous close '+prev.close+'.':
+          !step.detail||step.detail==='focused'?result.checks[focus].text:
+          describeSetupDetail(result,step.detail,focus,last,prev);
+        return reply(setupStamp(row.time)+' chart time. '+answer.replace('Last completed candle. ',''));
+      }
+      if(action==='current'){
+        const current=evaluateSetup(bars.slice(-51,-1));
+        if(!current?.side)return reply('The latest completed candle has no confirmed retest.');
+        if(!rows[index].ago)return reply('That is already the current setup. Choose an older retest.');
+        return reply(compare(rows[index],rowFor(current,0)));
+      }
+      const next=index+(action==='older'?1:-1);
+      if(!rows[next])return reply('No '+action+' retest in that sample.');
+      timeline.index=next;timeline.selectedMarker=rows[next].time;timeline.focus=null;timeline.aggregate=false;
+      return reply(describe(rows[next]));
+    }
+    review.timeline=null;
+    if(step.horizon!=null&&(!Number.isInteger(step.horizon)||step.horizon<1||step.horizon>50))
+      return reply('Choose 1 to 50 completed candles after the retest.',false);
+    const limit=step.count??100,skip=action==='before'||action==='previous'?1:0;
+    if(!Number.isInteger(limit)||limit<1||limit>200)return reply('Choose 1 to 200 completed candles.',false);
+    if(action==='before'&&!side)return reply('Choose a side first. Ask for the previous supply or demand retest.');
+    const sample=bars.slice(-(limit+50+skip),-1);
+    const total=sample.length-49-skip;
+    if(total<1)return reply('I need earlier completed candles before this setup.',false);
+    if(!drawingGeometry('range',sample,sample.length))return reply('I could not verify the earlier candles. No count reported.',false);
+    // Each decision uses exactly the same 50-bar prefix as a standalone review.
+    const allRows=[];
+    for(let ago=skip;ago<total+skip;ago++){
+      const end=sample.length-ago;
+      const result=evaluateSetup(sample.slice(end-50,end));
+      if(!result)return reply('I could not verify the earlier candles. No count reported.',false);
+      if(result.side)allRows.push(rowFor(result,ago));
+    }
+    const rows=side?allRows.filter(row=>row.side===side):allRows;
+    const count=rows.length;
+    const scope='Checked '+total+(total<limit?' of '+limit+' requested':'')+(skip?' earlier':' completed')+(limit===1?' candle.':' candles.');
+    const summary=count+' '+(side?side+' ':'')+'retest'+(count===1?'':'s')+'. '+scope;
+    if(!count)return reply(summary);
+    review.timeline={rows,allRows,side,limit,skip,mode:action,index:0,length:sample.length,history:setupHistory(sample),scope,split:action==='split'};
+    if(step.repeat?.aggregate){
+      const {split,metric,exclude,horizon}=step.repeat;
+      Object.assign(review.timeline,{split,metric,exclude});
+      return retestOutcomes(review.timeline,bars,{aggregate:true,horizon});
+    }
+    if(step.horizon!=null)return retestOutcomes(review.timeline,bars,{horizon:step.horizon,aggregate:action==='split'});
+    if(action==='pair')return reply(count<2?'Only one match. '+describe(rows[0])+' '+scope:compare(rows[1],rows[0]));
+    if(action==='count'){
+      const up=rows.filter(x=>x.side==='demand').length;
+      const voice='I found '+count+' '+(side?side+' ':'')+'retest'+(count===1?'':'s')+' in '+total+' completed candle'+(total===1?'':'s')+'.'+
+        (total<limit?' Only '+total+' were available.':side?'':' '+up+' demand and '+(count-up)+' supply.');
+      return reply(summary+(side?'':' Demand '+up+', supply '+(count-up)+'.')+' These are pattern counts, not trade outcomes.',true,voice);
+    }
+    return reply((action==='before'?summary+' ':'')+describe(rows[0]));
+  }
+  // Save only the user's comparison parameters for this page session.
+  const RETEST_MEMORY=new WeakMap();
+  const COMPARISON_HABITS=new WeakMap();
+  function comparisonPreferences(timeline){
+    return Object.freeze({count:timeline.limit,skip:timeline.skip,side:timeline.side,split:timeline.split,
+      aggregate:timeline.horizon!=null||timeline.mode!=='count',horizon:timeline.horizon??5,
+      metric:timeline.metric??null,exclude:!!timeline.exclude});
+  }
+  function suggestComparison(env,review,step,result){
+    if(!result.ok||!review.timeline||step.repeat||!['split','count'].includes(step.historyAction)||RETEST_MEMORY.has(env))return result;
+    const habits=COMPARISON_HABITS.get(env)||{records:new Map()};
+    if(habits.paused)return result;
+    COMPARISON_HABITS.set(env,habits);
+    const key=JSON.stringify(comparisonPreferences(review.timeline)),now=review.at;
+    const records=habits.records;
+    const entry=records.get(key)||{visits:[]};
+    entry.visits=entry.visits.filter(at=>at<=now&&now-at<=900000);
+    if(entry.visits.length&&now-entry.visits.at(-1)<2000)return result;
+    entry.visits.push(now);
+    records.delete(key);records.set(key,entry);
+    if(records.size>12)records.delete(records.keys().next().value);
+    if(entry.offered||entry.visits.length<3||comparisonDevice(env,'read')!==null)return result;
+    entry.offered=true;
+    review.offer={};
+    const prompt=' Want me to remember this comparison for this page?';
+    const voice=dueSpeechLead(result,result.text)||result.text;
+    return zoneSpeechResult({...result,text:result.text+prompt},voice+prompt);
+  }
+  function comparisonSuggestionIntent(q,env){
+    const offer=SETUP_EVIDENCE.get(env)?.offer;
+    const cmd=action=>({do:'chartDrawing',kind:'retestMemory',action,offer});
+    if(/^(?:stop|pause|disable) suggesting (?:retest )?comparisons$/.test(q))return cmd('pause');
+    if(/^(?:start|resume|enable) suggesting (?:retest )?comparisons$/.test(q))return cmd('resume');
+    if(q==='comparison suggestion status')return cmd('status');
+    if(/^(?:show my comparison habits|what comparisons do i repeat|which comparisons do i use most)$/.test(q))return cmd('habits');
+    if(q==='clear comparison habits')return cmd('clearHabits');
+    if(!offer)return null;
+    if(/^(?:yes,? (?:save|remember) it|save that comparison)$/.test(q))return cmd('accept');
+    if(/^(?:no,? thanks|no thank you|not now|skip that suggestion)$/.test(q))return cmd('decline');
+    if(/^(?:why did you suggest that|why are you suggesting (?:this|that))$/.test(q))return cmd('why');
+    return null;
+  }
+  function comparisonDevice(env,mode,settings){
+    if(typeof env.retestPrefs!=='function')return mode==='read'?null:false;
+    try{return env.retestPrefs(mode,settings);}catch{return false;}
+  }
+  function comparisonMemoryIntent(q){
+    const cmd=action=>({do:'chartDrawing',kind:'retestMemory',action});
+    if(/^(?:remember|save) (?:this|my|the) (?:retest )?comparison(?: settings)?$/.test(q))return cmd('save');
+    if(/^(?:show|read|what are) my saved (?:retest|comparison) settings$/.test(q))return cmd('show');
+    const run=/^(?:run|repeat|use) my saved (?:retest )?comparison(?: (?:here|on this chart))?(?: for (supply|demand|both sides)(?: only)?)?(?: over (?:the )?last ([a-z0-9 -]{1,28}?) (?:bars?|candles?))?(?: after ([a-z0-9 -]{1,28}) (?:bars?|candles?))?(?: (without overlaps|with overlaps))?$/.exec(q);
+    if(run)return {...cmd('run'),side:run[1],count:run[2]?setupAlertNumber(run[2])||-1:null,
+      horizon:run[3]?setupAlertNumber(run[3])||-1:null,exclude:run[4]?run[4]==='without overlaps':null};
+    if(/^(?:forget|remove|delete) my saved (?:retest )?comparison$/.test(q))return cmd('forget');
+    if(/^(?:remember|save) this (?:retest )?comparison on this device$/.test(q))return cmd('deviceSave');
+    if(q==='show my device comparison settings')return cmd('deviceShow');
+    if(q==='run my device comparison')return cmd('deviceRun');
+    if(q==='forget my device comparison')return cmd('deviceForget');
+    if(q==='forget my page comparison')return cmd('pageForget');
+    if(q==='undo saved comparison change')return cmd('undo');
+    if(q==='compare with my saved settings')return cmd('diff');
+    return null;
+  }
+  function comparisonMemory(env,{action,side,count,horizon,exclude,offer}){
+    let saved=RETEST_MEMORY.get(env);
+    const answer=(text,ok=true)=>({ok,text,go:null});
+    const active=SETUP_EVIDENCE.get(env);
+    const habits=COMPARISON_HABITS.get(env);
+    if(action==='status')return answer('Comparison suggestions are '+(habits?.paused?'off':'on')+' for this page.');
+    if(['pause','resume','clearHabits'].includes(action)){
+      const paused=action==='pause'||action==='clearHabits'&&!!habits?.paused;
+      COMPARISON_HABITS.set(env,{records:new Map(),paused});
+      return answer('Comparison habits cleared. Suggestions are '+(paused?'off.':'on.'));
+    }
+    if(['accept','decline','why'].includes(action)){
+      if(!offer||active?.offer!==offer)return answer('That suggestion is no longer active.',false);
+      if(action!=='why')delete active.offer;
+      if(action==='decline')return answer('Okay, I skipped that suggestion. Nothing saved.');
+      if(action==='why'){
+        const check=setupAnswer(env,null,null,{historyAction:'settings'});
+        if(!check.ok)return check;
+        return answer('You ran this comparison 3 times within 15 minutes. I can remember just the settings for this page.');
+      }
+      action='save';
+    }
+    const describe=p=>p.count+' '+(p.skip?'earlier':'completed')+' candle'+(p.count===1?'':'s')+', '+
+      (p.side|| (p.split?'both sides separately':'both sides combined'))+', '+
+      (p.aggregate?'after '+p.horizon+' candle'+(p.horizon===1?'':'s')+', '+(p.metric||'all movements')+', overlaps '+(p.exclude?'excluded':'allowed'):'counts only')+'.';
+    if(action==='habits'){
+      if(habits?.paused)return answer('Comparison suggestions are off. No activity is being counted.');
+      const now=env.now();
+      const frequent=Array.from(habits?.records||[],([key,entry])=>{
+        const times=entry.visits.filter(at=>at<=now&&now-at<=900000);
+        return {settings:JSON.parse(key),runs:times.length,last:times.at(-1)};
+      }).filter(item=>item.runs>1).sort((a,b)=>b.runs-a.runs||b.last-a.last).slice(0,3);
+      if(!frequent.length)return answer('No repeated comparisons in the last 15 minutes on this page.');
+      const rows=frequent.map(item=>item.runs+' runs with '+describe(item.settings));
+      const intro='Repeated comparisons in the last 15 minutes on this page. ';
+      return zoneSpeechResult(answer(intro+rows.join(' ')),intro+rows[0]);
+    }
+    if(action==='pageForget'){
+      RETEST_MEMORY.delete(env);
+      return answer('Cleared the page comparison. Device settings are unchanged.');
+    }
+    if(action==='forget'||action==='deviceForget'){
+      if((action==='deviceForget'||env.retestPrefs)&&comparisonDevice(env,'clear')!==true)return answer('I could not clear the device comparison. Please try again.',false);
+      if(action==='deviceForget')return answer('I forgot your device comparison. Page settings are unchanged.');
+      RETEST_MEMORY.delete(env);
+      return answer(saved||env.retestPrefs?'I forgot your saved comparison.':'There is no saved comparison.');
+    }
+    const deviceOnly=action==='deviceShow'||action==='deviceRun';
+    if(deviceOnly||(!saved&&['run','show','diff'].includes(action))){
+      const stored=comparisonDevice(env,'read');
+      if(stored===false)return answer('I could not read the device comparison.',false);
+      saved=stored?{current:stored,device:true}:null;
+      if(deviceOnly)action=action==='deviceShow'?'show':'run';
+    }
+    if(action!=='save'&&action!=='deviceSave'&&!saved)return answer('No saved comparison on this page. Compare retests, then say “remember this comparison”.',false);
+    if(action==='show')return answer((saved.device?'Saved on this device. ':'Saved for this page. ')+describe(saved.current));
+    if(action==='undo'){
+      if(!saved.previous)return answer('There is no earlier saved comparison.',false);
+      RETEST_MEMORY.set(env,{current:saved.previous});
+      return answer('Restored your saved comparison. '+describe(saved.previous));
+    }
+    if(action==='run'){
+      const p={...saved.current};
+      if(count!=null){
+        if(!Number.isInteger(count)||count<1||count>200)return answer('Choose 1 to 200 completed candles.',false);
+        p.count=count;
+      }
+      if(side){
+        if(!['both sides','supply','demand'].includes(side))return answer('Choose supply, demand or both sides.',false);
+        p.split=side==='both sides';
+        p.side=p.split?undefined:side;
+        if(p.split)p.aggregate=true;
+      }
+      if(horizon!=null){
+        if(!Number.isInteger(horizon)||horizon<1||horizon>50)return answer('Choose 1 to 50 completed candles after the retest.',false);
+        p.aggregate=true;p.horizon=horizon;
+      }
+      if(typeof exclude==='boolean'){p.aggregate=true;p.exclude=exclude;}
+      return drawOnChart([{do:'chartDrawing',kind:'setup',historyAction:p.skip?'previous':'count',count:p.count,side:p.side,repeat:p}],env);
+    }
+    const review=SETUP_EVIDENCE.get(env),timeline=review?.timeline;
+    if(!timeline)return answer('Start with a retest comparison on this chart.',false);
+    const valid=setupAnswer(env,null,null,{historyAction:'settings'});
+    if(!valid.ok)return valid;
+    const current=comparisonPreferences(timeline);
+    if(action==='deviceSave'){
+      if(comparisonDevice(env,'save',current)!==true)return answer('I could not save this comparison on this device. Page settings are unchanged.',false);
+      RETEST_MEMORY.delete(env);
+      return answer('Saved on this device. '+describe(current)+' I will use fresh candles each time.');
+    }
+    const same=saved&&JSON.stringify(current)===JSON.stringify(saved.current);
+    if(action==='diff')return answer(same?'This matches your saved comparison.':'Current settings. '+describe(current)+' Saved settings. '+describe(saved.current));
+    if(action!=='save')return answer('Unknown comparison request.',false);
+    if(same)return answer('These settings are already saved. '+describe(current));
+    RETEST_MEMORY.set(env,{current,previous:saved?.current});
+    return answer('Saved for this page. '+describe(current)+' Say “run my saved comparison” on another chart.');
+  }
+  function setupReviewTurn(text,env){
+    if(typeof text!=='string'||text.length>200)return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'').replace(/’/g,"'");
+    const suggestion=comparisonSuggestionIntent(q,env);if(suggestion)return [suggestion];
+    const memory=comparisonMemoryIntent(q);if(memory)return [memory];
+    const group=/^(?:mark|highlight|draw|preview) (?:the )?previous ([a-z0-9]+) (?:(supply|demand) )?retests$/.exec(q);
+    if(group)return [{do:'chartDrawing',kind:'historicalRetest',count:50,previousSide:group[2]||'both',amount:setupAlertNumber(group[1])||-1}];
+    if(/^(?:mark|highlight|draw|preview) (?:the )?selected retest and (?:the )?(?:next )?older one$/.test(q))
+      return [{do:'chartDrawing',kind:'historicalRetest',count:50,amount:2}];
+    const prior=/^(?:mark|highlight|draw|preview) (?:the )?previous (supply|demand) retest$/.exec(q);
+    if(prior)return [{do:'chartDrawing',kind:'historicalRetest',count:50,previousSide:prior[1]}];
+    if(/^(?:highlight|mark|draw|preview) (?:the |that )?(?:selected )?historical retest$/.test(q))
+      return [{do:'chartDrawing',kind:'historicalRetest',count:50}];
+    const direct=setupScanIntent(q);
+    if(direct)return [direct];
+    if(!SETUP_EVIDENCE.has(env))return null;
+    const review=SETUP_EVIDENCE.get(env);
+    const zoom=historicalZoomIntent(q,review);if(zoom&&review.markers)return [zoom];
+    const marker=markerQuestion(q);if(marker&&review.markers)return [marker];
+    const historical=setupHistoryIntent(historyWords(q),review);
+    if(historical)return [historical];
+    if(review.timeline&&/^(?:mark it|draw it|mark that setup|draw that setup|watch for it|mark the retest candle|why that one)$/.test(q))
+      return [{do:'chartDrawing',kind:'setupAnswer',historyAction:q==='why that one'?'reason':'blocked'}];
+    if(review.question){
+      const answer=/^(?:the )?(supply|demand)(?: (?:zone|side|one))?$/.exec(q);
+      if(answer)return [{do:'chartDrawing',kind:'setupAnswer',focus:answer[1],detail:review.question}];
+    }
+    const detail=setupDetailIntent(q);
+    if(detail)return [detail];
+    if(/^(?:why that one|explain that one|why that side|what makes you say that)$/.test(q))
+      return [{do:'chartDrawing',kind:'setupAnswer',detail:'focused'}];
+    if(/^(?:mark|highlight|show|point out) (?:me )?(?:the |that )?(?:retest|setup|confirmation) candle(?: on (?:the |this )?chart)?$/.test(q)||
+       /^(?:draw|mark|show) (?:the |that )?(?:setup|zone) (?:with|and) (?:its |the )?(?:retest |confirmation )?candle$/.test(q))
+      return [{do:'chartDrawing',kind:'markSetup',followup:true,indicatorCandle:true}];
+    if(/^(?:mark|draw|highlight|show) (?:it|that one)(?: on (?:this|the) chart)?$/.test(q))
+      return [{do:'chartDrawing',kind:'markSetup',followup:true}];
+    return null;
+  }
+  function invalidateSetupPreview(env,side){
+    const pending=DRAW_PENDING.get(env);
+    if(pending?.request?.history&&pending.request.geometry&&(!side||!pending.review&&side!==pending.request.kind))
+      DRAW_PENDING.delete(env);
+  }
+  function setupAnswer(env,focus,detail,step){
+    const review=SETUP_EVIDENCE.get(env);
+    const fail=text=>{invalidateSetupPreview(env);SETUP_EVIDENCE.delete(env);return {ok:false,go:null,text:text+' Say “check for a trade setup” for a fresh review.'};};
+    if(!review)return fail('I need a recent setup review.');
+    try{
+      const {at,key,cx,history,checks,conflict}=review,now=env.now(),state=env.chartState();
+      if(!Number.isFinite(now)||now<at||now-at>=30000)return fail('That setup review expired.');
+      if(state.ready===false||env.drawingChart(state)!==cx||cx.replay()||state.market!==cx.market()||state.frame!==cx.interval()||
+        JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])!==key)return fail('The active chart changed.');
+      const source=cx.bars(),closed=source.slice(-51,-1),last=closed.at(-1);
+      if(JSON.stringify(closed.map(b=>[b.time,b.open,b.high,b.low,b.close]))!==history)return fail('The completed candles changed.');
+      review.question=null;
+      if(review.timeline&&!step?.historyAction)step={...step,historyAction:'detail'};
+      if(step?.historyAction){
+        if(!DRAW_PENDING.get(env)?.review)invalidateSetupPreview(env);
+        if(step.historyAction==='blocked')return {ok:false,go:null,text:'Historical data is read only. Say “highlight the selected historical retest” for a temporary overlay or “back to current setup” for live controls.'};
+        return historicalSetupReply(review,source,step);
+      }
+      if(detail){
+        let side=focus||review.focus||review.side;
+        if(!side&&['break','width','rule','distance','touch','checks','depth','clearance'].includes(detail)){
+          review.question=detail;
+          return {ok:true,go:null,text:state.market+' '+state.frame+' • Which side do you mean? Say “demand” or “supply”.'};
+        }
+        if(detail==='other'&&side)side=side==='supply'?'demand':'supply';
+        if(side&&['supply','demand'].includes(side)){invalidateSetupPreview(env,side);review.focus=side;}
+        const lead=detail==='focused'?(conflict?'Supply and demand overlap. ':'')+
+          (checks[side]?.text||checks.demand.text+' '+checks.supply.text):describeSetupDetail(review,detail,side,last,closed.at(-2));
+        return zoneSpeechResult({ok:true,go:null,text:state.market+' '+state.frame+' • '+lead},lead);
+      }
+      const details=focus==='candle'?'Last completed candle • open '+last.open+', high '+last.high+', low '+last.low+', close '+last.close+'. Previous close '+closed.at(-2).close+'. I excluded the live candle.':
+        (conflict?'Supply and demand overlap, so neither side qualifies. ':'')+(checks[focus]?.text||checks.demand.text+' '+checks.supply.text);
+      if(focus!=='candle'){review.focus=focus||review.side;invalidateSetupPreview(env,review.focus);}
+      return {ok:true,go:null,text:state.market+' '+state.frame+' • '+details};
+    }catch{return fail('I lost access to that chart.');}
+  }
+  function evaluateSetup(closed){
     const zones=closed.length===50&&drawingGeometry('range',closed,50)&&supplyDemandZones(closed.slice(0,-1),49);
-    if(!zones)return {ok:false,go:null,text:'I need 50 valid candles before the current bar to check for a setup.'};
+    if(!zones)return null;
     const last=closed.at(-1),prev=closed.at(-2);
-    const supply=zones.supply&&last.close<=zones.supply.high?zones.supply:null;
-    const demand=zones.demand&&last.close>=zones.demand.low?zones.demand:null;
-    const up=demand&&last.low<=demand.high&&last.low>=demand.low&&last.close>demand.high&&last.close>last.open&&prev.close>demand.high;
-    const down=supply&&last.high>=supply.low&&last.high<=supply.high&&last.close<supply.low&&last.close<last.open&&prev.close<supply.low;
+    const checks={supply:setupCheck('supply',zones.supply,last,prev),demand:setupCheck('demand',zones.demand,last,prev)};
+    const {zone:supply,pass:down}=checks.supply,{zone:demand,pass:up}=checks.demand;
     const conflict=supply&&demand&&supply.low<=demand.high;
     const verdict=conflict?'No clear setup. Supply and demand overlap.':
       up?'Possible demand retest. The candle entered demand and closed back above it with a bullish body.':
       down?'Possible supply retest. The candle entered supply and closed back below it with a bearish body.':
       'No confirmed retest. I need a touch inside a zone and a directional close back outside.';
     const side=conflict?null:up?'demand':down?'supply':null;
-    if(side)remember(side,{[side]:zones[side]},closed);
+    return {side,zones,checks,conflict,verdict,last,demand,supply};
+  }
+  function reviewSetup(cx,market,frame,remember){
+    const bars=cx.bars(),closed=Array.isArray(bars)?bars.slice(-51,-1):[];
+    const result=evaluateSetup(closed);
+    if(!result)return {ok:false,go:null,text:'I need 50 valid candles before the current bar to check for a setup.'};
+    const {side,zones,checks,conflict,verdict,last,demand,supply}=result;
+    remember(side,side&&{[side]:zones[side]},closed,checks,conflict,bars);
     const band=z=>z?z.low+' to '+z.high:'none found';
-    return {ok:true,go:null,text:market+' '+frame+' • '+verdict+' Last close '+last.close+'. Demand '+band(demand)+'. Supply '+band(supply)+'. Based on 50 candles before the current bar. No order placed.'+(side?' Say “mark that setup” for a preview.':'')};
+    return zoneSpeechResult({ok:true,go:null,text:market+' '+frame+' • '+verdict+' Last close '+last.close+'. Demand '+band(demand)+'. Supply '+band(supply)+'. Based on 50 candles before the current bar. No order placed.'+(side?' Say “mark that setup” for a preview.':'')},
+      verdict+(side?' Say “mark that setup” for a preview.':''));
+  }
+  const SETUP_WATCH=new WeakMap();
+  const SETUP_ALERTS=new WeakMap();
+  const SETUP_ALERT_TOPIC=new WeakMap();
+  const COMPARISON_WAIT=new WeakMap();
+  const SPOKEN_SETUP_ALERT=new WeakMap();
+  function setupAnnouncement(env,rows,state){
+    const at=env.now();
+    return rows.map(row=>({
+      id:row.id,market:state.market,frame:state.frame,side:row.side,close:row.close,
+      claim(){
+        const now=env.now(),age=now-at;
+        if(!Number.isFinite(age)||age<0||age>=30000||!SETUP_ALERTS.get(env)?.includes(row)||
+           !setupSource(env,row))return false;
+        const trace=traceSetupAlert(row,row.cx.bars());
+        if(trace.error||trace.blocked)return false;
+        SPOKEN_SETUP_ALERT.set(env,{at:now,id:row.id});
+        return true;
+      }
+    }));
+  }
+  function setupAlertNumber(raw){
+    if(!raw)return null;
+    if(/^[1-9]\d{0,8}$/.test(raw))return Number(raw);
+    const words=raw.replace(/-/g,' ');
+    if(spokenPeriods.has(words))return spokenPeriods.get(words);
+    const hundreds=/^([a-z]+ hundred) (?:and )?([a-z ]+)$/.exec(words);
+    if(!hundreds)return null;
+    const base=spokenPeriods.get(hundreds[1]),rest=spokenPeriods.get(hundreds[2]);
+    return base&&rest&&rest<100?base+rest:null;
+  }
+  function setupAlertIntent(text){
+    const q=text.replace(/^(?:hey )?saturn,? /,'').replace(/^(?:(?:can|could|would) you )?(?:please )?/,'')
+      .replace(/,? please$/,'').replace(/\bset up alert(s?)\b/,'setup alert$1');
+    const notify=/(?:,? and |,? then )(?:notify me|let me know|tell me) when (?:it['’]s|it is|the comparison is) ready$/.exec(q);
+    const also=!!notify&&q.startsWith('also compare ');
+    const comparison=setupComparisonIntent(notify?q.slice(also?5:0,notify.index):q);
+    if(notify)return comparison?{...comparison,action:'compareAndWait',also}:null;
+    if(comparison)return comparison;
+    const command=(control,number)=>({do:'chartDrawing',kind:'setupAlert',action:'waitControl',control,
+      watch:number?setupAlertNumber(number)||-1:null});
+    if(/^(?:list|show) (?:my |the )?(?:saved )?zone reviews$/.test(q))return command('reviews');
+    if(/^(?:resume|check|update) (?:my |the )?(?:last )?drawn zones$/.test(q))return command('drawn');
+    const review=/^(resume|open|check|update|forget|delete) (?:my |the )?(?:last |latest )?(?:saved )?zone review(?: (?:number |#)?(.+))?$/.exec(q);
+    if(review)return command('review-'+review[1],review[2]);
+    const control=/^(pause|resume|cancel|stop|check) (?:my |the )?(?:setup )?comparison (?:watch|wait)(?: (?:number |#)?(.+))?$/.exec(q);
+    if(control)return command(control[1],control[2]);
+    if(/^(?:setup )?comparison (?:watch|wait) status$/.test(q))return command('check');
+    if(/^(?:show|list) (?:my |the )?(?:setup )?comparison watches$/.test(q))return command('list');
+    if(/^(?:show|list) (?:my |the )?completed (?:setup )?comparisons$/.test(q))return command('history');
+    const diff=/^(?:compare|what changed between) (?:the )?(?:completed comparisons?|comparison reports?|reports?) (?:number |#)?([a-z0-9 -]+?) (?:and|with|versus|vs) (?:report )?(?:number |#)?([a-z0-9 -]+)$/.exec(q);
+    if(diff)return {...command('diff',diff[1]),other:setupAlertNumber(diff[2])||-1};
+    if(/^(?:compare|what changed between) (?:my |the )?(?:last|latest) two (?:completed comparisons|comparison reports|reports)$/.test(q))
+      return command('diff');
+    const report=/^(?:show|review|open) (?:my |the )?(?:last )?completed (?:setup )?comparison(?: (?:number |#)?(.+))?$/.exec(q);
+    if(report)return command('result',report[1]);
+    const list=/^(?:show(?: me)?|list|review|read(?: out)?) (?:my |the )?(?:recent )?(?:(supply|demand) )?setup alerts$/.exec(q);
+    if(list)return {do:'chartDrawing',kind:'setupAlert',action:'list',side:list[1]};
+    const suffix=q.match(/ (?:fire|trigger|go off|still valid)$/)?.[0];
+    const match=/^(explain|show me|review|why did|what triggered|why did i get|what happened (?:since|after)|check|is|mark|draw|preview) (?:(?:my |the )?(?:last |latest )?|that )(?:(supply|demand) )?(setup )?alert(?: (?:number |# ?)?([a-z0-9 -]{1,42}))?$/.exec(suffix?q.slice(0,-suffix.length):q);
+    if(!match)return null;
+    const [,verb,side,setup,raw]=match;
+    if(verb==='why did'?![' fire',' trigger',' go off'].includes(suffix):verb==='is'?suffix!==' still valid':!!suffix)return null;
+    const id=setupAlertNumber(raw);
+    if(raw&&!id||!setup&&(!id||side))return null;
+    const draw=['mark','draw','preview'].includes(verb);
+    return {do:'chartDrawing',kind:draw?'markSetupAlert':'setupAlert',id:id||undefined,side,
+      action:verb==='check'||verb==='is'||verb.startsWith('what happened')?'since':'explain'};
+  }
+  function setupComparisonIntent(q){
+    if(!q.startsWith('compare ')||q.length>180)return null;
+    const horizon=/ (?:over|after|for) (?:the next )?([a-z0-9 -]+) (?:candles?|bars?)$/.exec(q);
+    const subject=horizon?q.slice(0,horizon.index):q;
+    const group=/^compare (?:my |the )?(?:(supply|demand|supply and demand) )?setup alerts$/.exec(subject);
+    const pair=/^compare (?:setup )?alerts? (?:number |#)?(.+?) (?:and|with|vs|versus) (?:(?:setup )?alert )?(?:number |#)?(.+)$/.exec(subject);
+    if(!group&&!pair)return null;
+    const count=horizon?setupAlertNumber(horizon[1]):5;
+    const ids=pair&&pair.slice(1).map(setupAlertNumber);
+    if(ids?.some(id=>!id))return null;
+    return {do:'chartDrawing',kind:'setupAlert',action:'compare',count,pair:ids,
+      side:['supply','demand'].includes(group?.[1])?group[1]:null};
+  }
+  function comparisonChange(q,comparison){
+    const horizon=/^(?:what happened after |what about |try |over |use |how about )?(?:the next )?([a-z0-9 -]+) (?:candles?|bars?)$/.exec(q);
+    const filter=/^(?:show |just |only |show only )?(supply|demand|both sides)(?: only)?$/.exec(q);
+    const examples=/^show (?:me )?(?:the |which )?(examples|breaks|retests|cases|alerts that broke|alerts that held|skipped alerts)$/.exec(q.replace(/\bsetups that /,'alerts that '));
+    const overlap=/^(exclude|skip|include|allow) (?:overlaps|overlapping (?:windows|alerts))$/.exec(q);
+    if(horizon&&!setupAlertNumber(horizon[1])&&!/^(?:what happened after|what about|try|over|use|how about) /.test(q))return null;
+    if(!horizon&&!filter&&!examples&&!overlap&&!/^(?:refresh|update) (?:that|the comparison)$/.test(q))return null;
+    const {source,...settings}=comparison;
+    const step={do:'chartDrawing',kind:'setupAlert',action:'compare',...settings};
+    Object.defineProperty(step,'source',{value:source});
+    if(horizon)step.count=setupAlertNumber(horizon[1]);
+    if(filter)step.side=filter[1]==='both sides'?null:filter[1];
+    if(examples)step.examples=examples[1];
+    if(overlap)step.separate=['skip','exclude'].includes(overlap[1]);
+    return step;
+  }
+  const COMPARISON_OBSERVED=new WeakMap();
+  function compareSetupAlerts(env,step,monitor=null){
+    const reply=(ok,text)=>({ok,text,go:null});
+    const {count,pair,side,separate,examples}=step;
+    if(!Number.isInteger(count)||count<1||count>100)return reply(false,'Choose a window of 1 to 100 completed candles.');
+    if(pair&&new Set(pair).size!==2)return reply(false,'Choose two different setup alert numbers.');
+    try{
+      if(step.cohort&&!step.source)return reply(false,'Start a new comparison on the original chart.');
+      const source=setupSource(env,step.source);
+      if(!source)return reply(false,'Return to the original ready chart and exit replay to compare setup alerts.');
+      const records=SETUP_ALERTS.get(env)||[];
+      const sameChart=row=>row.cx===source.cx&&row.key===source.key;
+      const ids=step.cohort||pair||records.filter(sameChart).map(row=>row.id);
+      const cohort=ids.map(id=>records.find(row=>row.id===id));
+      if(cohort.some(row=>!row||!sameChart(row)))return reply(false,'Choose retained setup alerts from the same chart and timeframe.');
+      const selected=cohort.filter(row=>!side||row.side===side).sort((a,b)=>a.time-b.time);
+      if(!selected.length)return reply(false,'No matching setup alerts on this chart.');
+      const bars=source.cx.bars().slice(-300),closed=bars.slice(0,-1);
+      const samples=[],skipped=[],pending=[],observed=new Map();
+      let lastEnd=-1;
+      for(const row of selected){
+        const i=closed.findLastIndex(bar=>bar?.time===row.time);
+        const skip=reason=>skipped.push({row,reason});
+        if(i<49){skip('history missing');continue;}
+        const start=closed.slice(i-49,i+1);
+        if(!drawingGeometry('range',start,50)||setupHistory(start)!==row.history){skip('history changed');continue;}
+        if(separate&&i<=lastEnd){skip('overlap');continue;}
+        const future=closed.slice(i+1,i+1+count);
+        if(!drawingGeometry('range',[...start,...future],50+future.length)){skip('invalid candles');continue;}
+        const previous=monitor?.observed?.get(row.id);
+        if(previous&&(setupHistory(future.slice(0,previous.length))!==previous.signature||
+          previous.next!==undefined&&bars[i+1+previous.length]?.time!==previous.next))
+          return reply(false,'Completed candles changed after alert #'+row.id+'. Compare again.');
+        observed.set(row.id,{length:future.length,signature:setupHistory(future),next:future.length<count?bars.at(-1)?.time:undefined});
+        if(future.length<count){
+          pending.push({id:row.id,left:count-future.length});
+          lastEnd=i+count;
+          skip('waiting for '+(count-future.length)+' more');continue;
+        }
+        const demand=row.side==='demand',zone=row.zone;
+        const broken=future.findIndex(b=>demand?b.close<zone.low:b.close>zone.high);
+        const touched=future.findIndex(b=>b.high>=zone.low&&b.low<=zone.high);
+        const close=future.at(-1).close,change=(close-row.close)/row.close*100;
+        if(!Number.isFinite(change)){skip('invalid change');continue;}
+        lastEnd=i+count;
+        const position=close>zone.high?'above':close<zone.low?'below':'inside';
+        samples.push({row,close,change,position,broken,nextTime:bars[i+count+1]?.time,touched:touched>=0&&(broken<0||touched<broken)?touched:-1});
+      }
+      const pct=n=>(n>0?'+':'')+n.toFixed(2)+'%';
+      const summary=samples.length+' of '+selected.length+' measured over '+count+' completed candle'+(count===1?'':'s')+'.';
+      const lines=[source.label+' • '+summary+(separate?' Overlapping windows excluded.':' Windows may overlap.')];
+      const phrases=[];
+      for(const kind of ['supply','demand']){
+        const group=samples.filter(s=>s.row.side===kind);
+        if(!group.length)continue;
+        const changes=group.map(s=>s.change).sort((a,b)=>a-b),n=group.length;
+        const median=changes[Math.floor((n-1)/2)]/2+changes[Math.floor(n/2)]/2;
+        const breaks=group.filter(s=>s.broken>=0).length;
+        const phrase=kind+' • '+breaks+' of '+n+' closed beyond the far edge';
+        phrases.push(phrase.replace(' • ', ', ')+'.');
+        lines.push(phrase+', '+group.filter(s=>s.touched>=0).length+' touched before any break. Median price change '+pct(median)+'.');
+      }
+      if(skipped.length)lines.push('Skipped '+skipped.map(s=>'#'+s.row.id+' ('+s.reason+')').join(', ')+'.');
+      const visible=examples==='skipped alerts'?skipped:samples.filter(s=>{
+        if(examples==='retests')return s.touched>=0;
+        if(examples==='alerts that held')return s.broken<0;
+        if(examples==='breaks'||examples==='alerts that broke')return s.broken>=0;
+        return true;
+      });
+      const shown=pair||examples?visible.slice(-8).reverse():[];
+      if(examples&&visible.length>shown.length)lines.push('Showing the latest '+shown.length+' of '+visible.length+' matching examples.');
+      if(examples&&!shown.length)lines.push('No matching examples.');
+      for(const s of shown){
+        const label='#'+s.row.id+' '+s.row.side+' • ';
+        lines.push(label+(s.reason||('close '+s.row.close+' to '+s.close+' ('+pct(s.change)+'), '+s.position+' the zone. '+
+          (s.touched<0?'':'First touch on candle '+(s.touched+1)+'. ')+(s.broken<0?'No closing break.':'First closing break on candle '+(s.broken+1)+'.'))));
+      }
+      lines.push('Saved alerts only. Changes use closing prices and exclude trade costs.');
+      const comparison={source,cohort:ids,pair,count,side,separate};
+      const topic={at:env.now(),comparison,ids:shown.map(s=>s.row.id),id:shown[0]?.row.id};
+      COMPARISON_OBSERVED.set(comparison,observed);
+      const invalid=skipped.filter(s=>s.reason!=='overlap'&&!pending.some(p=>p.id===s.row.id));
+      if(monitor){
+        if(invalid.length)return reply(false,'Cannot verify '+invalid.map(s=>'#'+s.row.id+' ('+s.reason+')').join(', ')+'. Compare again.');
+        Object.assign(monitor,{topic,pending,observed,summary});
+        if(!pending.length)monitor.samples=samples.map(({row,...data})=>({...data,id:row.id,side:row.side,
+          history:observed.get(row.id).signature}));
+      }else{
+        SETUP_ALERT_TOPIC.set(env,topic);
+        if(pending.length&&!invalid.length)lines.push('Say “let me know when it’s ready” to finish this comparison on the chart.');
+      }
+      const lead=examples?shown.length?'Showing '+shown.length+' examples, starting with alert '+shown[0].row.id+'.':'No matching examples.':
+        summary+' '+(phrases.join(' ')||'Check the skipped alerts for details.');
+      return zoneSpeechResult(reply(true,lines.join('\n')),lead);
+    }catch{return reply(false,'I cannot verify the chart history for this comparison.');}
+  }
+  function comparisonProgress(job){
+    return job.topic.comparison.source.label+' • '+job.summary+' Waiting for '+job.pending.map(p=>
+      '#'+p.id+' ('+p.left+' more '+(p.left===1?'close':'closes')+')').join(', ')+'.';
+  }
+  function watchLabel(job){
+    const c=job.topic.comparison;
+    return 'Watch #'+job.id+' • '+c.source.label+' • '+c.count+' candles'+(c.side?' • '+c.side:'')+
+      (c.separate?' • excluding overlaps':'')+' • alerts '+c.cohort.join(', ');
+  }
+  function beginComparisonWait(env,step,also=false){
+    const reply=(ok,text)=>({ok,text,go:null});
+    let queue=COMPARISON_WAIT.get(env);
+    if(!queue){
+      queue={next:1,active:new Map(),completed:new Map()};
+      COMPARISON_WAIT.set(env,queue);
+    }
+    const job={paused:false,observed:COMPARISON_OBSERVED.get(step)};
+    const result=compareSetupAlerts(env,step,job);
+    if(!result.ok)return result;
+    if(!job.pending.length){SETUP_ALERT_TOPIC.set(env,job.topic);return result;}
+    const identity=c=>JSON.stringify([c.source.key,c.count,c.side||null,!!c.separate,[...c.cohort].sort()]);
+    const c=job.topic.comparison;
+    for(const other of queue.active.values()){
+      const prev=other.topic.comparison;
+      if(prev.source.cx===c.source.cx&&identity(prev)===identity(c))
+        return reply(false,watchLabel(other)+' already covers this request.'+(other.paused?' It’s paused.':''));
+    }
+    if(queue.active.size>=5)return reply(false,'Five comparisons are open. Say “list comparison watches” to choose one to cancel.');
+    if(queue.active.size&&!also)return reply(false,'A comparison is already waiting. Start with “also compare” to add another watch.');
+    job.id=queue.next++;
+    queue.active.set(job.id,job);
+    SETUP_ALERT_TOPIC.set(env,job.topic);
+    return zoneSpeechResult(reply(true,'Watch #'+job.id+' • '+comparisonProgress(job)+' I’ll finish this comparison while the original chart is open and visible.'),
+      'I’ll let you know when the comparison is ready. Watch number '+job.id+'. Keep the original chart open and visible.');
+  }
+  function checkComparisonWait(env,queue,job,manual=false){
+    if(job.paused)return null;
+    const {comparison}=job.topic;
+    const stop=reason=>{
+      queue.active.delete(job.id);
+      return {ok:false,go:null,text:'Comparison watch stopped • '+watchLabel(job)+'. '+reason};
+    };
+    try{
+      const prefix='Watch #'+job.id+' • ';
+      if(!setupSource(env,comparison.source))return manual?zoneSpeechResult({ok:true,go:null,text:prefix+'Waiting for the original chart outside replay. '+comparisonProgress(job)},
+        'Watch '+job.id+' needs the original '+comparison.source.label+' chart outside replay.'):null;
+      const result=compareSetupAlerts(env,comparison,job);
+      if(!result.ok)return stop(result.text);
+      if(job.pending.length){
+        if(!manual)return null;
+        const remaining=Math.max(...job.pending.map(p=>p.left));
+        return zoneSpeechResult({ok:true,go:null,text:prefix+comparisonProgress(job)},
+          'Watch '+job.id+' needs '+remaining+' more candle'+(remaining===1?'':'s')+' to close.');
+      }
+      queue.active.delete(job.id);
+      queue.completed.set(job.id,{id:job.id,topic:job.topic,result,samples:job.samples});
+      if(queue.completed.size>8)queue.completed.delete(queue.completed.keys().next().value);
+      if(manual)SETUP_ALERT_TOPIC.set(env,job.topic);
+      return zoneSpeechResult({ok:true,go:null,text:'Comparison ready • '+watchLabel(job)+'\n'+result.text+
+        '\nSay “open completed comparison '+job.id+'” to explore the results.'},'Comparison ready for watch '+job.id+'. '+job.summary);
+    }catch{return stop('Chart history is unavailable. Compare again.');}
+  }
+  function pollComparisonWatches(env){
+    const queue=COMPARISON_WAIT.get(env);
+    if(!queue?.active.size)return '';
+    return [...queue.active.values()].map(job=>checkComparisonWait(env,queue,job)?.text).filter(Boolean).join('\n');
+  }
+  function compareSavedReports(env,reports,step){
+    const fail=text=>({ok:false,text,go:null});
+    if(step.topic){
+      const age=env.now()-step.topic.at;
+      if(SETUP_ALERT_TOPIC.get(env)!==step.topic||!(age>=0&&age<30000))
+        return fail('Open the completed comparison again before comparing it.');
+    }
+    const pair=step.watch==null?[...(reports?.values()||[])].slice(-2):[reports?.get(step.watch),reports?.get(step.other)];
+    if(!pair[0]||!pair[1])return fail('I need two saved reports. Say “show completed comparisons”.');
+    if(pair[0]===pair[1])return fail('Choose two different reports.');
+    const [early,late]=pair.sort((a,b)=>a.topic.comparison.count-b.topic.comparison.count);
+    const a=early.topic.comparison,b=late.topic.comparison;
+    if(a.source.key!==b.source.key||a.source.cx!==b.source.cx)return fail('Choose reports from the same chart and timeframe.');
+    if(a.count===b.count)return fail('Choose reports with different candle windows to see what changed.');
+    const rows=[],unmatched=[],revised=[],newBreaks=[],retests=[],recoveries=[];
+    const pct=n=>(n>0?'+':'')+n.toFixed(2);
+    const byId=new Map(late.samples.map(s=>[s.id,s]));
+    for(const x of early.samples){
+      const y=byId.get(x.id);
+      if(!y){unmatched.push(x.id);continue;}
+      byId.delete(x.id);
+      if(JSON.stringify(JSON.parse(y.history).slice(0,a.count))!==x.history){revised.push(x.id);continue;}
+      const changes=[];
+      if(x.broken<0&&y.broken>=0){newBreaks.push(x.id);changes.push('first closing break on candle '+(y.broken+1));}
+      if(x.touched<0&&y.touched>=0){retests.push(x.id);changes.push('first retest on candle '+(y.touched+1));}
+      const beyond=x.side==='demand'?'below':'above';
+      if(y.broken>=0&&y.position!==beyond&&(x.broken<0||x.position===beyond)){
+        recoveries.push(x.id);changes.push('back '+y.position+' the zone after a break');
+      }
+      rows.push({id:x.id,snapshot:y,held:y.broken<0,text:'#'+x.id+' '+x.side+' • '+x.close+' → '+y.close+' ('+x.position+' → '+y.position+
+        '), change from trigger '+pct(x.change)+'% → '+pct(y.change)+'%'+(changes.length?'. '+changes.join(', '):'')+'.'});
+    }
+    unmatched.push(...byId.keys());
+    const ids=list=>list.map(id=>'#'+id).join(', ');
+    const notes=[];
+    if(unmatched.length)notes.push('Measured in only one report: '+ids(unmatched)+'.');
+    if(revised.length)notes.push('Excluded because candle history differs: '+ids(revised)+'.');
+    if(!rows.length)return fail(['No comparable alerts.',...notes].join('\n'));
+    const lead='From '+a.count+' to '+b.count+' candles, '+newBreaks.length+' of '+rows.length+' matched alerts had a new closing break.';
+    const lines=[a.source.label+' • report #'+early.id+' → report #'+late.id,lead,
+      'First retests before a break: '+(ids(retests)||'none')+'. Recoveries: '+(ids(recoveries)||'none')+'.',
+      ...rows.map(r=>r.text),...notes,'Saved snapshots only. Windows may overlap.'];
+    SETUP_ALERT_TOPIC.set(env,{at:env.now(),ids:rows.map(r=>r.id),id:rows[0].id,
+      diff:{newBreaks,retests,recoveries,rows,source:b.source,count:b.count,reports:[early.id,late.id].join(' → ')}});
+    return zoneSpeechResult({ok:true,text:lines.join('\n'),go:null},lead+(notes.length?' Some alerts were excluded.':''));
+  }
+  function reviewAfterReport(env,topic,filter){
+    const reply=(ok,text)=>({ok,text,go:null});
+    const {diff}=topic,scope=topic.reviewScope||topic.ids;
+    if(!scope.length)return reply(false,'Select some matched alerts before checking later candles.');
+    try{
+      const source=setupSource(env,diff.source);
+      if(!source)return reply(false,'Return to the original '+diff.source.label+' chart outside replay to check later closes.');
+      const bars=source.cx.bars().slice(-300),results=[],skipped=[];
+      const observations=new Map(topic.observations);
+      for(const {id,snapshot} of diff.rows){
+        if(!scope.includes(id))continue;
+        const row=setupAlertRecord(env,{id});
+        const i=row?bars.findLastIndex(b=>b?.time===row.time):-1;
+        const end=i+diff.count,prior=observations.get(id);
+        if(i<49||end>=bars.length-1||row.cx!==source.cx||row.key!==source.key||
+          !drawingGeometry('range',bars,bars.length-i+49)||
+          setupHistory(bars.slice(i-49,i+1))!==row.history||
+          setupHistory(bars.slice(i+1,end+1))!==snapshot.history||
+          bars[end+1]?.time!==snapshot.nextTime||
+          prior&&(setupHistory(bars.slice(end+1,end+1+prior.count))!==prior.history||
+            bars[end+1+prior.count]?.time!==prior.next)){
+          skipped.push('#'+id);continue;
+        }
+        const later=bars.slice(end+1,-1);
+        observations.set(id,{count:later.length,history:setupHistory(later),next:bars.at(-1).time});
+        const {low,high}=row.zone;
+        const outside=close=>row.side==='demand'?close<low:close>high;
+        let beyond=outside(snapshot.close),breaks=0,recoveries=0,touches=0;
+        let roundTrip=false,relapse=false,firstBreak=0,firstReturn=0;
+        const events=[];
+        for(const [index,bar] of later.entries()){
+          const nowBeyond=outside(bar.close);
+          if(!beyond&&nowBeyond){
+            breaks++;
+            if(recoveries)relapse=true;
+            if(!firstBreak)firstBreak=index+1;
+          }
+          if(beyond&&!nowBeyond){
+            recoveries++;
+            if(breaks){
+              roundTrip=true;
+              if(!firstReturn)firstReturn=index+1;
+            }
+          }
+          if(beyond!==nowBeyond)events.push((nowBeyond?'break':'recovery')+' on candle '+(index+1)+' at '+bar.close);
+          if(bar.low<=high&&bar.high>=low)touches++;
+          beyond=nowBeyond;
+        }
+        const close=later.at(-1)?.close??snapshot.close;
+        const position=close<low?'below':close>high?'above':'inside';
+        const text='#'+id+' '+row.side+' • '+(later.length?
+          later.length+' later close'+(later.length===1?'':'s')+', '+snapshot.close+' → '+close+' ('+position+'), '+
+          touches+' touching candle'+(touches===1?'':'s')+'. '+(events.length?
+            events.slice(0,3).join(', ')+(events.length>3?' and '+(events.length-3)+' more transitions':'')+'.':
+            'No crossing of the far edge on a close.'):'No later completed candles yet.');
+        const timing=roundTrip?' First recovery took '+(firstReturn-firstBreak)+' candle'+(firstReturn-firstBreak===1?'':'s')+' after the break.':'';
+        results.push({id,text:text+timing,breaks,recoveries,touches,roundTrip,relapse,
+          twice:breaks===2,inside:roundTrip&&position==='inside',repeated:breaks>1,unrecovered:breaks>0&&!roundTrip,remained:roundTrip&&!beyond,
+          measured:later.length>0,beyond:later.length>0&&beyond,held:later.length>0&&snapshot.broken<0&&!breaks});
+      }
+      const warning=skipped.length?' Cannot verify '+skipped.join(', ')+'. Check saved and later candles.':'';
+      if(!results.length)return reply(false,'No verified follow-up available.'+warning);
+      const origin=topic.origin||(topic.number||topic.session?topic:null);
+      if(origin)origin.observations=observations;
+      const chosen=results.filter(r=>filter==='all'||r[filter]);
+      const ids=chosen.map(r=>r.id);
+      SETUP_ALERT_TOPIC.set(env,{diff,reviewScope:scope,origin,observations,ids,id:ids[0],at:env.now()});
+      const measured=results.filter(r=>r.measured).length;
+      const lead=measured?'After the '+diff.count+'-candle window, '+results.filter(r=>r.breaks).length+' of '+measured+
+        ' measured alerts had a later closing break. '+results.filter(r=>r.recoveries).length+' had a recovery.':
+        'Waiting for the first close after the saved window.';
+      const answer=reply(true,lead+warning+'\n'+(chosen.length?chosen.map(r=>r.text).join('\n'):'No matching alerts.')+
+        '\nCandle numbers start after each saved window. The open candle is excluded.');
+      return zoneSpeechResult(answer,(filter==='all'?lead:chosen.length?'Matching alerts, '+ids.join(', ')+'.':'No matching alerts.')+warning);
+    }catch{return reply(false,'I cannot verify the later candles on this chart.');}
+  }
+  function savedZoneReview(env,queue,step){
+    const reply=(ok,text)=>({ok,text,go:null});
+    if(!queue)return reply(false,'No zone reviews in this conversation. Compare two reports first.');
+    const reviews=queue.reviews??=new Map();
+    const label=r=>'Review #'+r.number+' • '+r.diff.source.label+' • '+r.diff.count+' candles • reports '+r.diff.reports+' • alerts '+r.ids.join(', ');
+    if(step.control==='saveReview'){
+      const topic=step.topic,age=env.now()-topic?.at;
+      if(!topic?.diff||topic!==SETUP_ALERT_TOPIC.get(env)||!(age>=0&&age<30000))
+        return reply(false,'Select the alerts again before saving this review.');
+      if(!topic.ids.length)return reply(false,'Choose a nonempty group of alerts first.');
+      for(const r of reviews.values()){
+        if(r.diff.reports===topic.diff.reports&&r.ids.join()===topic.ids.join())
+          return reply(true,label(r)+' is already saved.');
+      }
+      if(reviews.size>=8)return reply(false,'Eight reviews are saved. List zone reviews and forget one by number to make room.');
+      const number=queue.nextReview??1;
+      queue.nextReview=number+1;
+      const saved={number,diff:topic.diff,ids:topic.ids.slice(),observations:new Map(topic.observations)};
+      reviews.set(number,saved);
+      return reply(true,label(saved)+' saved for this conversation. Say “resume zone review '+number+'” to check later candles.');
+    }
+    if(step.control==='reviews')return reviews.size?reply(true,[...reviews.values()].reverse().map(label).join('\n')):
+      reply(false,'No saved zone reviews in this conversation.');
+    if(step.control==='drawn'){
+      try{
+        const source=setupSource(env);
+        const drawing=source&&(DRAW_STACK.get(env)||[]).findLast(d=>d.review?.session&&d.review.session===queue.session&&d.cx===source.cx&&
+          d.review.diff.source.key===source.key&&!d.visibility.hidden&&d.valid());
+        if(!drawing)return reply(false,'No visible historical zones on this chart. Return to the original chart outside replay.');
+        return reviewAfterReport(env,drawing.review,'all');
+      }catch{return reply(false,'I cannot check those drawings right now.');}
+    }
+    const remove=['review-forget','review-delete'].includes(step.control);
+    if(remove&&step.watch==null)return reply(false,'Choose a review number to forget. Say “list zone reviews”.');
+    const saved=step.watch==null?[...reviews.values()].at(-1):reviews.get(step.watch);
+    if(!saved)return reply(false,'That zone review is unavailable. Say “list zone reviews”.');
+    if(remove){
+      reviews.delete(step.watch);
+      return reply(true,'Forgot review #'+step.watch+'. Drawings and reports are unchanged.');
+    }
+    if(step.control==='review-open'){
+      const rows=saved.diff.rows.filter(r=>saved.ids.includes(r.id));
+      SETUP_ALERT_TOPIC.set(env,{...saved,origin:saved,id:saved.ids[0],at:env.now()});
+      return zoneSpeechResult(reply(true,label(saved)+' • saved comparison\n'+rows.map(r=>r.text).join('\n')),
+        'Saved review '+saved.number+' covers '+rows.length+' alert'+(rows.length===1?'':'s')+' over '+saved.diff.count+' candles.');
+    }
+    return reviewAfterReport(env,saved,'all');
+  }
+  function comparisonWaitControl(env,step){
+    const reply=(ok,text)=>({ok,text,go:null}),queue=COMPARISON_WAIT.get(env);
+    if(step.control==='saveReview'||step.control==='reviews'||step.control==='drawn'||step.control?.startsWith('review-'))
+      return savedZoneReview(env,queue,step);
+    if(step.control==='diff')return compareSavedReports(env,queue?.completed,step);
+    if(step.control==='detail'){
+      const age=env.now()-step.topic?.at;
+      if(!step.topic?.diff||SETUP_ALERT_TOPIC.get(env)!==step.topic||!(age>=0&&age<30000))
+        return reply(false,'Compare the reports again before asking about those changes.');
+      if(step.later)return reviewAfterReport(env,step.topic,step.later);
+      const {diff}=step.topic;
+      const rows=diff.rows.filter(r=>step.filter==='all'||(step.filter==='held'?r.held:
+        step.filter==='supply'||step.filter==='demand'?r.snapshot.side===step.filter:
+        (step.filter==='original'?step.topic.reviewScope:step.filter==='selected'?step.topic.ids:diff[step.filter]).includes(r.id)));
+      if(!rows.length){
+        SETUP_ALERT_TOPIC.set(env,{diff,at:env.now(),ids:[]});
+        return reply(true,'No matched alerts in that group.');
+      }
+      if(step.preview){
+        const result=drawOnChart([{do:'chartDrawing',kind:'reportZones',diff,rows}],env);
+        if(result.ok)SETUP_ALERT_TOPIC.set(env,{diff,at:env.now(),ids:rows.map(r=>r.id),id:rows[0].id});
+        return result;
+      }
+      SETUP_ALERT_TOPIC.set(env,{diff,at:env.now(),ids:rows.map(r=>r.id),id:rows[0].id});
+      return reply(true,rows.map(r=>r.text).join('\n'));
+    }
+    if(step.control==='result'||step.control==='history'){
+      const reports=queue?.completed;
+      if(!reports?.size)return reply(false,'No completed comparison watch in this conversation.');
+      const newest=[...reports.values()].reverse();
+      if(step.control==='history')return reply(true,newest.map(watchLabel).join('\n'));
+      const saved=step.watch==null?newest[0]:reports.get(step.watch);
+      if(!saved)return reply(false,'That report is unavailable. Say “show completed comparisons”.');
+      SETUP_ALERT_TOPIC.set(env,{...saved.topic,report:saved.id,at:env.now()});
+      return saved.result;
+    }
+    if(step.control==='start'){
+      const topic=SETUP_ALERT_TOPIC.get(env),age=env.now()-topic?.at;
+      if(!topic?.comparison||topic!==step.topic||!(age>=0&&age<30000))return reply(false,'Compare the setup alerts again before starting a watch.');
+      return beginComparisonWait(env,topic.comparison,step.also);
+    }
+    if(!queue?.active.size)return reply(false,'No comparison watch is running.');
+    if(step.control==='list'||(step.watch==null&&queue.active.size>1)){
+      const list=[...queue.active.values()].map(j=>watchLabel(j)+(j.paused?' • Paused':' • Waiting')).join('\n');
+      return ['list','check'].includes(step.control)?reply(true,list):reply(false,'Which comparison watch? Say its number.\n'+list);
+    }
+    const job=step.watch==null?queue.active.values().next().value:queue.active.get(step.watch);
+    if(!job)return reply(false,'That watch is unavailable. Say “list comparison watches”.');
+    if(step.control==='stop'||step.control==='cancel'){
+      queue.active.delete(job.id);return reply(true,'Cancelled the comparison watch #'+job.id+'. Setup alerts are unchanged.');
+    }
+    if(step.control==='pause')job.paused=true;
+    if(step.control==='resume')job.paused=false;
+    if(job.paused)return zoneSpeechResult(reply(true,'Paused. Watch #'+job.id+' • '+comparisonProgress(job)),
+      'Paused. Watch '+job.id+' is waiting for you to resume it.');
+    return checkComparisonWait(env,queue,job,true);
+  }
+  function setupAlertFollowup(text,env){
+    if(typeof text!=='string')return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'').replace(/^(?:hey )?saturn,? /,'').replace(/^(?:(?:can|could|would) you )?(?:please )?/,'');
+    const spoken=SPOKEN_SETUP_ALERT.get(env);
+    SPOKEN_SETUP_ALERT.delete(env);
+    const heard=spoken&&/^(?:why did (?:that|it|that alert) fire|what triggered (?:that|it|that alert)|explain (?:that alert|the alert you just read)|check that alert|is that alert still valid)$/.test(q);
+    const topic=heard?spoken:SETUP_ALERT_TOPIC.get(env);
+    if(!topic)return null;
+    const sequence=topic.diff&&/^which (?:ones|zones|alerts) (?:have )?(.+?)(?: since then| after that| later)?$/.exec(q);
+    const ordered=sequence&&(
+      /^broke (?:and |and then |then |but )recovered$/.test(sequence[1])?'roundTrip':
+      /^(?:recovered (?:and |and then |then )broke(?: again)?|broke again after recovering)$/.test(sequence[1])?'relapse':
+      sequence[1]==='broke twice'?'twice':
+      /^broke (?:more than once|multiple times)$/.test(sequence[1])?'repeated':
+      /^broke (?:and |but )?(?:never recovered|did not recover|didn['’]t recover)$/.test(sequence[1])?'unrecovered':
+      /^broke and closed back (?:in|inside)$/.test(sequence[1])?'inside':
+      sequence[1]==='broke and are still recovered'?'remained':null);
+    if(topic.diff&&/^(?:save|remember|bookmark) (?:this|the current|my) (?:zone review|comparison|selection)$/.test(q)){
+      const step={do:'chartDrawing',kind:'setupAlert',action:'waitControl',control:'saveReview'};
+      Object.defineProperty(step,'topic',{value:topic});
+      return [step];
+    }
+    const brief=topic.reviewScope&&/^which (?:ones|zones|alerts) (broke|recovered|held|were retested)$/.exec(q);
+    const later=topic.diff&&(ordered||(
+      brief?({broke:'breaks',recovered:'recoveries',held:'held','were retested':'touches'})[brief[1]]:
+      /^(?:what happened (?:next|after that|since then|since the report|after the report)|check (?:them|those zones) now|update those zones)$/.test(q)?'all':
+      /^(?:which (?:ones|zones|alerts) |show (?:me )?(?:the )?)(?:broke (?:later|since then|after that)|later breaks)$/.test(q)?'breaks':
+      /^(?:which (?:ones|zones|alerts) |show (?:me )?(?:the )?)(?:recovered (?:later|since then|after that)|later recoveries)$/.test(q)?'recoveries':
+      /^which (?:ones|zones|alerts) (?:were touched again|were retested later)$/.test(q)?'touches':
+      /^which (?:ones|zones|alerts) (?:are still holding|have held since then)$/.test(q)?'held':
+      /^which (?:ones|zones|alerts) (?:are still broken|closed beyond the zone)$/.test(q)?'beyond':null));
+    const against=topic.report&&/^compare (?:it|this|that) (?:with|to|against) (?:report |completed comparison )(?:number |#)?([a-z0-9 -]+)$/.exec(q);
+    const preview=topic.diff&&/^(?:show|mark|draw|plot|highlight|preview) (?:me )?(?:the )?(those|them|these|those zones|these zones|broken zones|recoveries|recovered zones|retests|zones that held|all matched zones)(?: on (?:my |the )?chart)?$/.exec(q);
+    const group=preview?preview[1]:q.replace(/^which (?:ones|zones|alerts) /,'').replace(/^show (?:me )?(?:the )?/,'');
+    const filter=topic.diff&&(
+      topic.reviewScope&&/^(?:back to|return to) (?:the )?(?:saved |original )?(?:comparison|reports?)$/.test(q)?'original':
+      preview&&/^(?:those|these|them)/.test(group)?'selected':
+      /^(?:broke|broken zones|new breaks)$/.test(group)?'newBreaks':
+      /^(?:recovered|recoveries|recovered zones)$/.test(group)?'recoveries':
+      /^(?:were retested|got retested|retested|new retests|retests)$/.test(group)?'retests':
+      /^(?:held|zones that held|stayed intact)$/.test(group)?'held':
+      /^(?:all matched zones|all matched alerts|all matches)$/.test(group)?'all':
+      /^(?:only |just )(?:supply|demand)(?: zones)?$/.test(group)?group.split(' ')[1]:null);
+    if(against||filter||later){
+      const step={do:'chartDrawing',kind:'setupAlert',action:'waitControl',control:against?'diff':'detail',
+        watch:topic.report,other:against?setupAlertNumber(against[1])||-1:undefined,filter,later,
+        preview:!!preview&&(!q.startsWith('show ')||q.endsWith('chart'))};
+      Object.defineProperty(step,'topic',{value:topic});
+      return [step];
+    }
+    if(topic.comparison){
+      if(q==='queue this comparison'||/^(?:(?:let me know|tell me|notify me) when (?:it['’]s|it is|the comparison is) ready|finish (?:this|that|the) comparison when ready)$/.test(q)){
+        const step={do:'chartDrawing',kind:'setupAlert',action:'waitControl',control:'start',also:q==='queue this comparison'};
+        Object.defineProperty(step,'topic',{value:topic});
+        return [step];
+      }
+      const change=comparisonChange(q,topic.comparison);
+      if(change){
+        const age=env.now()-topic.at;
+        if(!Number.isFinite(age)||age<0||age>=30000)return [{do:'chartDrawing',kind:'setupAlert',action:'expired'}];
+        return [change];
+      }
+    }
+    let action;
+    if(heard)action=/^(?:check|is) /.test(q)?'since':'explain';
+    const ordinal=topic.ids&&/^(?:(explain|check|mark|draw|preview|show me) )?(?:the )?(first|second|third|fourth|fifth|sixth|seventh|eighth|last)(?: one| alert)?$/.exec(q);
+    const correction=/^(?:no,? |actually,? )?(?:i meant |make that |sorry,? )(?:setup )?(?:alert )?(?:number )?([a-z0-9 -]{1,42})$/.exec(q);
+    if(ordinal)action=['mark','draw','preview'].includes(ordinal[1])?'mark':ordinal[1]==='check'?'since':'explain';
+    if(correction)action='explain';
+    if(/^(?:why|why did (?:that|it) fire|explain (?:it|that|that setup alert))$/.test(q))action='explain';
+    if(/^(?:what happened (?:since|next|after that)|is (?:it|that zone) still valid|check (?:it|that setup alert))$/.test(q))action='since';
+    if(/^(?:mark|preview|draw) (?:it|that|that zone|that setup alert)$/.test(q))action='mark';
+    if(/^(?:the )?(?:previous|next) (?:one|alert|setup alert)$/.test(q))action=q.includes('previous')?'previous':'next';
+    if(!action){SETUP_ALERT_TOPIC.delete(env);return null;}
+    const now=env.now();
+    if(!Number.isFinite(now)||now<topic.at||now-topic.at>=30000)
+      return [{do:'chartDrawing',kind:'setupAlert',action:'expired'}];
+    const position=ordinal&&(ordinal[2]==='last'?topic.ids.length-1:'first second third fourth fifth sixth seventh eighth'.split(' ').indexOf(ordinal[2]));
+    const direction=action==='previous'?-1:action==='next'?1:0;
+    const id=correction?setupAlertNumber(correction[1]):ordinal?topic.ids[position]:
+      topic.ids?topic.ids[topic.ids.indexOf(topic.id)+direction]:topic.id+direction;
+    if(!id)return [{do:'chartDrawing',kind:'setupAlert',action:'missing',id:0,correction:!!correction}];
+    return [{do:'chartDrawing',kind:action==='mark'?'markSetupAlert':'setupAlert',id,
+      ids:correction?undefined:topic.ids,correction:!!correction,
+      action:action==='previous'||action==='next'?'explain':action}];
+  }
+  function setupAlertRecord(env,step){
+    const rows=SETUP_ALERTS.get(env)||[];
+    return rows.findLast(row=>(step.id===undefined||row.id===step.id)&&(!step.side||row.side===step.side));
+  }
+  function setupAlertTitle(row){
+    return 'Setup alert #'+row.id+' • '+row.label+' • '+setupStamp(row.time)+' chart time';
+  }
+  function traceSetupAlert(row,bars){
+    const tail=bars.slice(-300),index=tail.findLastIndex(bar=>bar?.time===row.time);
+    if(index<49||index>=tail.length-1)return {error:'Load the original candles to verify this alert.'};
+    const window=tail.slice(index-49);
+    if(!drawingGeometry('range',window,window.length)||setupHistory(window.slice(0,50))!==row.history)
+      return {error:'The chart history changed. I cannot verify this alert.'};
+    const zone=row.zone,broken=bar=>row.side==='demand'?bar.close<zone.low:bar.close>zone.high;
+    const since=window.slice(50,-1),breach=since.find(broken);
+    const touches=since.filter(bar=>bar.high>=zone.low&&bar.low<=zone.high&&(!breach||bar.time<breach.time));
+    const live=broken(window.at(-1));
+    const status=breach?'Invalidated at '+setupStamp(breach.time)+' by a close at '+breach.close+'.':
+      live?'The live price is beyond the far edge. The candle is still open.':'No closing break of the original zone.';
+    return {blocked:!!breach||live,status,spoken:breach?'The zone broke when a candle closed at '+breach.close+'.':status,detail:since.length+' completed candle'+(since.length===1?'':'s')+' since the alert. '+
+      touches.length+' touched the zone before any closing break. '+status};
+  }
+  function readSetupAlert(env,step){
+    if(DRAW_PENDING.get(env)?.request?.reportRows)DRAW_PENDING.delete(env);
+    const reply=(ok,text)=>({ok,text,go:null}),rows=SETUP_ALERTS.get(env)||[];
+    if(step.action==='compareAndWait')return beginComparisonWait(env,step,step.also);
+    if(step.action==='compare')return compareSetupAlerts(env,step);
+    if(step.action==='waitControl')return comparisonWaitControl(env,step);
+    if(step.correction&&DRAW_PENDING.get(env)?.request?.setupAlert)DRAW_PENDING.delete(env);
+    if(step.action==='expired')return reply(false,'Choose a setup alert by number again. That follow-up expired.');
+    if(step.action==='list'){
+      const filtered=rows.filter(row=>!step.side||step.side===row.side);
+      if(!filtered.length)return reply(false,'No matching setup alerts in this conversation.');
+      const displayed=filtered.slice(-8).reverse(),latest=displayed[0];
+      SETUP_ALERT_TOPIC.set(env,{id:latest.id,ids:displayed.map(row=>row.id),at:env.now()});
+      return zoneSpeechResult(reply(true,'Recent setup alerts • '+filtered.length+' retained, newest first\n'+displayed
+        .map(row=>setupAlertTitle(row)+' • '+row.side+' '+row.zone.low+' to '+row.zone.high).join('\n')),
+        'I found '+filtered.length+' setup alert'+(filtered.length===1?'':'s')+'. The latest was number '+latest.id+', a possible '+latest.side+' retest.');
+    }
+    const row=setupAlertRecord(env,step);
+    if(!row)return reply(false,'I could not find that setup alert. Say “show setup alerts”.');
+    SETUP_ALERT_TOPIC.set(env,{id:row.id,ids:step.ids,at:env.now()});
+    const title=setupAlertTitle(row)+' • '+row.evidence;
+    if(step.action==='explain')return zoneSpeechResult(reply(true,title+' This describes the completed candle at alert time.'),
+      'Alert '+row.id+' fired because the candle touched '+row.side+' and closed back '+(row.side==='demand'?'above ':'below ')+
+      (row.side==='demand'?row.zone.high:row.zone.low)+' at '+row.close+'.');
+    try{
+      if(!setupSource(env,row))return reply(false,'Return to the original '+row.label+' chart and exit replay to check that alert.');
+      const trace=traceSetupAlert(row,row.cx.bars());
+      if(trace.error)return reply(false,trace.error);
+      return zoneSpeechResult(reply(true,title+' '+trace.detail),'Alert '+row.id+'. '+trace.spoken);
+    }catch{return reply(false,'I cannot check the original chart right now.');}
+  }
+  const setupStamp=t=>new Date(t*1000).toISOString().slice(0,19).replace('T',' ');
+  const setupHistory=bars=>JSON.stringify(bars.map(b=>[b.time,b.open,b.high,b.low,b.close]));
+  function setupSource(env,watch){
+    const state=env.chartState(),cx=env.drawingChart(state);
+    if(!cx||state.ready===false||cx.replay()||!state.market||!state.frame||
+       cx.market()!==state.market||cx.interval()!==state.frame)return null;
+    const key=JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]);
+    if(watch&&(watch.cx!==cx||watch.key!==key))return null;
+    return {cx,key,label:state.market+' '+state.frame};
+  }
+  function setupCursor(bars){
+    const tail=bars.slice(-51,-1);
+    return {time:tail.at(-1).time,history:setupHistory(tail.slice(1)),forming:bars.at(-1).time};
+  }
+  function controlSetupWatch(env,{action,side,once,followup}){
+    const reply=(ok,text)=>({ok,text,go:null}),watch=SETUP_WATCH.get(env);
+    if(followup){
+      const review=SETUP_EVIDENCE.get(env),answer=setupAnswer(env,'candle');
+      if(!answer.ok)return answer;
+      side=review.focus;
+    }
+    if(!watch&&action!=='start')return reply(false,'No setup watch is running. Say “watch for a setup”.');
+    if(action==='stop'){
+      SETUP_WATCH.delete(env);
+      return reply(true,'Stopped the setup watch on '+watch.label+'.');
+    }
+    if(action==='pause'){
+      watch.paused=true;
+      return reply(true,'Paused the setup watch on '+watch.label+'. Resuming starts from the latest completed candle.');
+    }
+    try{
+      const source=setupSource(env,watch);
+      if(action==='status'){
+        const mode=watch.paused?'Paused':source?'Watching':'Waiting for the original chart';
+        return reply(true,mode+' • '+watch.label+' • '+watch.filter+'. Last checked '+setupStamp(watch.time)+' chart time. '+watch.checked+' new candle'+(watch.checked===1?'':'s')+' checked, '+watch.hits+' match'+(watch.hits===1?'':'es')+'.');
+      }
+      if(action==='start'&&watch)return reply(false,'Already watching '+watch.label+' • '+watch.filter+'. Stop the setup watch before replacing it.');
+      if(action==='resume'&&!watch.paused)return reply(false,'The setup watch is already running.');
+      if(!source)return reply(false,'Open the original ready chart and exit replay to watch for setups.');
+      const bars=source.cx.bars();
+      if(!drawingGeometry('range',bars,51))return reply(false,'I need 50 completed candles and a live candle to watch for setups.');
+      const next=watch||{...source,side,once,checked:0,hits:0,filter:(once?'next match only':'every match')+' for '+(side||'supply or demand')};
+      Object.assign(next,setupCursor(bars),{paused:false});
+      SETUP_WATCH.set(env,next);
+      return reply(true,'Watching '+next.label+' • '+next.filter+'. I recalculate zones from the preceding 49 candles at each new close while this chart is open and visible. Say “stop the setup watch” to cancel.');
+    }catch{return reply(false,'I cannot read that chart right now.');}
+  }
+  function pollSetupWatch(env,onSetup){
+    const watch=SETUP_WATCH.get(env);
+    if(!watch||watch.paused)return '';
+    const stop=reason=>{
+      SETUP_WATCH.delete(env);
+      return 'Setup watch stopped on '+watch.label+'. '+reason+' Say “watch for a setup” to restart.';
+    };
+    try{
+      if(!setupSource(env,watch))return '';
+      const bars=watch.cx.bars();
+      if(!Array.isArray(bars)||bars.length<51)return stop('Candle history is incomplete.');
+      // Reconstruct every unseen 50-candle window before committing a new cursor.
+      const tail=bars.slice(-300),index=tail.findLastIndex(b=>b?.time===watch.time);
+      if(index<48||index>=tail.length-1)return stop('I lost the last checked candle.');
+      const window=tail.slice(index-48);
+      if(!drawingGeometry('range',window,window.length)||window[49].time!==watch.forming||
+         setupHistory(window.slice(0,49))!==watch.history)return stop('The chart history changed.');
+      if(window.length===50)return '';
+      const matches=[],sides=new Set(),rows=SETUP_ALERTS.get(env)||[],fresh=[];
+      for(let end=50;end<window.length;end++){
+        const result=evaluateSetup(window.slice(end-50,end));
+        if(!result)return stop('I could not validate those candles.');
+        if(!result.side||watch.side&&watch.side!==result.side)continue;
+        sides.add(result.side);
+        const id=(rows.at(-1)?.id||0)+fresh.length+1,evidence=result.checks[result.side].text;
+        fresh.push({id,evidence,cx:watch.cx,key:watch.key,label:watch.label,side:result.side,time:result.last.time,close:result.last.close,
+          zone:result.zones[result.side],history:setupHistory(window.slice(end-50,end))});
+        matches.push('#'+id+' • '+setupStamp(result.last.time)+' • '+evidence);
+        if(watch.once)break;
+      }
+      Object.assign(watch,setupCursor(bars));
+      watch.checked+=window.length-50;
+      watch.hits+=matches.length;
+      if(!matches.length)return '';
+      SETUP_ALERTS.set(env,rows.concat(fresh).slice(-32));
+      if(watch.once)SETUP_WATCH.delete(env);
+      if(onSetup)try{onSetup(setupAnnouncement(env,fresh.slice(-32),env.chartState()));}catch{}
+      return watch.label+' • Possible '+[...sides].join(' and ')+' retest'+(matches.length>1?'s':'')+' in chart time'+(watch.once?' • one-time watch finished':'')+
+        (matches.length>4?' • latest 4 of '+matches.length:'')+'\n'+matches.slice(-4).join('\n');
+    }catch{return stop('Chart data unavailable.');}
+  }
+  const ZONE_REVIEWS=new WeakMap(),ZONE_TOPIC=new WeakMap();
+  const ZONE_WATCH=new WeakMap();
+  const SAVED_ZONE_PLAN=new WeakMap();
+  const ZONE_ROUTINES=new WeakMap();
+  const ZONE_COMPARISONS=new WeakMap();
+  const ZONE_ALERTS=new WeakMap(),ALERT_FOCUS=new WeakMap();
+  function clearZoneReview(env){
+    COMPARISON_WAIT.delete(env);
+    SPOKEN_SETUP_ALERT.delete(env);
+    SETUP_ALERT_TOPIC.delete(env);
+    SETUP_ALERTS.delete(env);
+    if(DRAW_PENDING.get(env)?.request?.setupAlert||DRAW_PENDING.get(env)?.request?.reportRows)DRAW_PENDING.delete(env);
+    SETUP_WATCH.delete(env);
+    SETUP_EVIDENCE.delete(env);
+    PRICE_TOPIC.delete(env);
+    PROXIMITY.delete(env);
+    DISTANCE_HISTORY.delete(env);
+    DISTANCE_FOCUS.delete(env);
+    ZONE_COMPARISONS.delete(env);
+    ZONE_ROUTINES.delete(env);
+    SAVED_ZONE_PLAN.delete(env);
+    if(DRAW_PENDING.get(env)?.request?.watchPlan)DRAW_PENDING.delete(env);
+    ZONE_ALERTS.delete(env);
+    ALERT_FOCUS.delete(env);
+    ZONE_WATCH.delete(env);
+    ZONE_REVIEWS.delete(env);
+    ZONE_TOPIC.delete(env);
+  }
+  function zoneFollowup(text,env){
+    const topic=ZONE_TOPIC.get(env);
+    if(!topic)return null;
+    ZONE_TOPIC.delete(env);
+    const age=env.now()-topic.at;
+    if(!Number.isFinite(age)||age<0||age>180000)return null;
+    const q=String(text).trim().toLowerCase().replace(/[’]/g,"'").replace(/[,.?!]+/g,' ').trim().replace(/\s+/g,' ').replace(/^(?:and |so )/,'');
+    const swap=/^(?:what about |how about |no i meant |i meant )?(?:the )?(supply|demand|other)(?: one| zone)?$/.exec(q);
+    const step={do:'chartDrawing',kind:'zoneTimeline',side:topic.side,follow:topic.id};
+    if(swap){
+      if(swap[1]==='other'&&!topic.side)return [{...step,question:'clarify'}];
+      const side=swap[1]==='other'?(topic.side==='supply'?'demand':'supply'):swap[1];
+      return [{...step,side,switchSide:true,question:topic.question}];
+    }
+    if(/^(?:anything new|what(?:'s| is) new|what(?:'s| has)? changed)(?: since then)?$/.test(q))return [{...step,delta:true}];
+    const question=[
+      ['break',/^(?:did it break|has it broken|when did it break|was (?:it|that) (?:just )?a wick|did it close (?:through|beyond) it)$/],
+      ['return',/^(?:did (?:it|price) come back|has (?:it|price) returned|when did (?:it|price) come back)$/],
+      ['visits',/^(?:how many (?:times did (?:it|price) (?:test|touch) it|visits|tests|touches)|when was the last (?:test|touch|visit))$/],
+      ['distance',/^(?:how far (?:is it|are we|is price) (?:away|from it)|how far away (?:are we|is it|is price)(?: from (?:it|the zone))?|where (?:is price|are we) now)$/],
+      ['rule',/^(?:what would (?:break|invalidate) it|where would it break)$/]
+    ].find(([,pattern])=>pattern.test(q))?.[0];
+    return question?[{...step,question}]:null;
+  }
+  const ZONE_SPEECH=new WeakMap(),PRICE_TOPIC=new WeakMap();
+  const priceEdge=word=>/^(?:high|upper|top)$/.test(word)?'high':'low';
+  function zoneReadback(q){
+    const edge=/^(?:read|repeat|say|what is|what's) (?:my |the )?(supply|demand)(?: zone)? (high|low|upper|lower|top|bottom)(?: boundary| edge| price| level)?(?: digit by digit)?$/.exec(q);
+    if(edge)return {do:'chartDrawing',kind:'zoneTimeline',question:'prices',side:edge[1],edge:priceEdge(edge[2])};
+    const read=/^(?:read|repeat|say) (?:my |the )?(?:exact )?(?:(supply|demand)(?: zone)?|zone|both zone) (?:prices|levels|boundaries)(?: digit by digit)?$/.exec(q);
+    return read?{do:'chartDrawing',kind:'zoneTimeline',question:'prices',side:read[1]||null,both:q.includes('both zone')}:null;
+  }
+  function priceDistanceIntent(q){
+    if(/^(?:how far(?: away)?(?: (?:is it|are we|is price|are they)(?: away| from (?:it|there|them))?)?|distance|what(?:'s| is) the distance)$/.test(q))
+      return {mode:'distance'};
+    if(/^(?:in percent|in percentage terms|as a percentage|how far in percent)$/.test(q))
+      return {mode:'percent'};
+    if(/^(?:(?:what changed|how has (?:it|the distance) changed) )?since (?:i asked|the first readback|you read it)$/.test(q))
+      return {mode:'since'};
+    const move=/^(?:(?:is price|is it|are we) (?:getting|moving) (?:closer|further away|farther away)|did (?:price|it) (?:get closer|move closer|move away)|are we closer|how has the distance changed)(?: over (?:the )?(?:last )?([a-z0-9 -]+) candles?)?$/.exec(q);
+    const over=/^over (?:the )?(?:last )?([a-z0-9 -]+) candles?$/.exec(q);
+    if(!move&&!over)return null;
+    const raw=move?.[1]||over?.[1]||'1';
+    return {mode:'move',count:/^[1-9]\d?$/.test(raw)?Number(raw):spokenPeriods.get(raw.replace(/-/g,' '))};
+  }
+  function completedPrice(bars){
+    const bar=bars?.at(-2),live=bars?.at(-1);
+    return Number.isSafeInteger(bar?.time)&&bar.time>0&&Number.isSafeInteger(live?.time)&&bar.time<live.time&&
+      Number.isFinite(bar.close)&&bar.close>0?{time:bar.time,close:bar.close}:null;
+  }
+  function describePriceDistance(env,geometry,step,context,bars){
+    const {priceTopic:topic,distance:{mode,count}}=step;
+    const fail=text=>({ok:false,text,go:null});
+    const latest=completedPrice(bars);
+    if(!latest)return fail('I need a valid completed candle to measure distance.');
+    PRICE_TOPIC.set(env,topic);
+    if(topic.edge&&!topic.side&&!topic.pair&&!topic.ties)
+      return fail('Which '+topic.edge+' do you mean, supply or demand?');
+    let span=0;
+    if(mode==='move'){
+      if(!Number.isInteger(count)||count<1||count>50)return fail('Choose a distance comparison from 1 to 50 candles.');
+      span=count;
+    }
+    if(mode==='since'){
+      const first=topic.baseline;
+      const i=first?bars.findLastIndex(b=>b?.time===first.time):-1;
+      if(i<0||i>=bars.length-1||bars[i].close!==first.close)return fail('The initial close changed or is missing. Read the zone prices again.');
+      span=bars.length-2-i;
+      if(span===0)return {ok:true,text:'No new candle has closed since that readback.',go:null};
+      if(span>500)return fail('More than 500 candles have passed. Read the zone prices again.');
+    }
+    const closed=bars.slice(-span-2,-1);
+    if(closed.length!==span+1||closed.some((b,i)=>!Number.isFinite(b?.close)||b.close<=0||!Number.isSafeInteger(b.time)||
+        b.time<=0||i&&b.time<=closed[i-1].time))return fail('I need '+(span+1)+' ordered, completed closes for that comparison.');
+    const targets=topic.ties||['supply','demand'].filter(s=>(!topic.side||topic.side===s)&&geometry[s])
+      .map(side=>({side,edge:topic.edge}));
+    const number=n=>Number(n.toPrecision(10));
+    const rows=[],brief=[];
+    for(const {side,edge:key} of targets){
+      const zone=geometry[side];
+      if(!zone)return fail('That zone is no longer available.');
+      const low=key?zone[key]:zone.low,high=key?zone[key]:zone.high;
+      const label=(side==='supply'?'Supply':'Demand')+' '+(key?key+' '+low:low+' to '+high);
+      const gap=p=>p<low?p-low:p>high?p-high:0;
+      const signed=gap(latest.close),distance=Math.abs(signed);
+      const position=signed<0?'below':signed>0?'above':key?'at the boundary':
+        latest.close===low?'at the low':latest.close===high?'at the high':'inside the zone';
+      if(mode==='percent'&&!Number.isFinite(100*(distance/latest.close)))return fail('The percentage is outside the supported range.');
+      const amount=mode==='percent'?number(100*(distance/latest.close))+'%':number(distance);
+      const current=distance?amount+' '+position:position;
+      if(!span){
+        rows.push(label+' • '+current+'.');
+        brief.push(label+'. The close was '+current+'.');
+        continue;
+      }
+      const gaps=closed.map(b=>gap(b.close)),prior=Math.abs(gaps[0]),delta=prior-distance;
+      const eps=Number.EPSILON*Math.max(low,high,latest.close,closed[0].close)*4;
+      const change=Math.abs(delta)<=eps?'unchanged':(delta>0?'closer by ':'farther by ')+number(Math.abs(delta));
+      let closer=0,farther=0,crossed=0;
+      for(let i=1;i<gaps.length;i++){
+        const diff=Math.abs(gaps[i-1])-Math.abs(gaps[i]);
+        if(diff>eps)closer++;else if(diff< -eps)farther++;
+        if(gaps[i-1]&&gaps[i]&&Math.sign(gaps[i-1])!==Math.sign(gaps[i]))crossed++;
+      }
+      const crossing=crossed?' Closes switched sides '+crossed+(crossed===1?' time.':' times.'):'';
+      rows.push(label+' • '+change+'. Distance '+number(prior)+' to '+number(distance)+'. Now '+current+'.'+
+        (span>1?' Moves closer '+closer+', farther '+farther+', unchanged '+(span-closer-farther)+'.':'')+crossing);
+      brief.push(label+'. Distance '+change+'.'+crossing);
+    }
+    const reference=span?'Completed closes '+closed[0].close+' to '+latest.close+' over '+span+(span===1?' candle':' candles'):
+      'Last completed close '+latest.close+(mode==='percent'?' (percentage of this close)':'');
+    return zoneSpeechResult({ok:true,text:[context+' • '+reference,...rows].join('\n'),go:null},brief.join(' '));
+  }
+  const PROXIMITY=new WeakMap();
+  const DISTANCE_HISTORY=new WeakMap(),DISTANCE_FOCUS=new WeakMap();
+  function distanceReviewIntent(text,env){
+    if(typeof text!=='string'||text.length>160)return null;
+    const q=text.trim().toLowerCase().replace(/[.!?]+$/,'').replace(/\s+/g,' ').replace(/^please /,'');
+    const named=/^(explain|review|what triggered|why did|rearm|re-arm|restart) (?:my |the )?(?:last |latest )?(?:(supply|demand) )?distance alert( fire| trigger| go off)?$/.exec(q);
+    const focus=DISTANCE_FOCUS.get(env);
+    DISTANCE_FOCUS.delete(env);
+    const route={do:'chartDrawing',kind:'distanceReview'};
+    if(/^show (?:my )?(?:(?:supply|demand) )?distance alert$/.test(q))return null;
+    const zoom=/^(?:show|open|focus on|zoom in on|take me to)(?: me)? (?:my |the )?(?:last |latest )?(?:(supply|demand) )?distance alert(?: candle)?(?: on (?:my |the )?chart)?$/.exec(q);
+    if(zoom)return [{...route,action:'focus',side:zoom[1],event:'trigger'}];
+    if(named&&!!named[3]===(named[1]==='why did'))return [{...route,side:named[2],action:['rearm','re-arm','restart'].includes(named[1])?'rearm':'explain'}];
+    if(!focus)return null;
+    const windowAsk=/^(?:what happened (?:over|in)|how did price move (?:over|in)|over|what about) (?:the )?(?:next |first )?([a-z]+|\d{1,3}) candles?(?: after (?:it fired|the alert))?$/.exec(q);
+    const extreme=focus.window&&/^(?:show|focus on|zoom in on)(?: me)? (?:the |that )?(highest|lowest|high|low)(?: candle)?(?: on (?:my |the )?chart)?$/.exec(q);
+    if(windowAsk||extreme){
+      const age=env.now()-focus.at;
+      return [{...route,action:windowAsk?'window':'focus',follow:true,record:age>=0&&age<90000?focus.record:null,
+        count:windowAsk?zoneCount(windowAsk[1]):focus.window.count,
+        window:focus.window,event:extreme?(/^high/.test(extreme[1])?'high':'low'):null}];
+    }
+    const move=/^(?:show|open|focus on|zoom in on|take me to)(?: me)? (?:the |that |my )?(?:(first|last|next|previous) )?(trigger|triggering candle|candle|exit|return|distance alert)(?: candle)?(?: on (?:my |the )?chart)?$/.exec(q);
+    if(move?.[1]&&['trigger','triggering candle','candle'].includes(move[2]))return null;
+    const action=move?'focus':/^(?:is (?:it|price) still (?:in|within) range|are we still (?:in|within) range|what happened since (?:it fired|the alert)|has (?:it|price) (?:come back|left the range))$/.test(q)?'since':
+      /^(?:why did (?:it|that) (?:fire|trigger|go off)|what triggered (?:it|that)|explain that distance alert)$/.test(q)?'explain':
+      /^(?:rearm|re-arm|restart) (?:that|this) distance alert$/.test(q)?'rearm':null;
+    if(!action)return null;
+    const age=env.now()-focus.at;
+    return [{...route,action,record:age>=0&&age<90000?focus.record:null,follow:true,
+      event:move?.[2],direction:move?.[1],anchor:focus.anchor}];
+  }
+  function distanceWindowStamp(bars,start,count){
+    return JSON.stringify(bars.slice(start,start+count).map(b=>[b.time,b.open,b.high,b.low,b.close]));
+  }
+  function reviewDistance(env,step){
+    const reply=(ok,text)=>({ok,text,go:null});
+    const state=env.chartState(),cx=env.drawingChart(state);
+    if(!cx||state.ready===false||cx.visible?.()===false||cx.replay?.())return reply(false,'Return to the original live chart to review this alert.');
+    const key=JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]);
+    const history=(DISTANCE_HISTORY.get(env)||[]).filter(r=>r.key===key&&(!step.side||step.side===r.watch.side))
+      .sort((a,b)=>b.hit.time-a.hit.time);
+    let record=step.follow?step.record:history[0];
+    if(!record||!history.includes(record))return reply(false,'I need a recent distance alert on this chart. Try “explain the last supply distance alert”.');
+    if(step.event==='distance alert'&&step.direction){
+      const index=history.indexOf(record);
+      const next=history[step.direction==='previous'?index+1:step.direction==='next'?index-1:step.direction==='first'?history.length-1:0];
+      if(!next){
+        DISTANCE_FOCUS.set(env,{at:env.now(),record,anchor:step.anchor});
+        return reply(false,'No '+step.direction+' distance alert on this chart.');
+      }
+      record=next;
+    }
+    if(!step.side&&!step.follow&&history[1]?.hit.time===record.hit.time)
+      return reply(false,'Two alerts fired on the same candle. Name the supply or demand distance alert.');
+    const {watch,prior,hit}=record;
+    const source=DRAW_STACK.get(env)?.find(s=>s.zoneId===watch.id);
+    if(!source||source.cx!==cx||source.visibility?.hidden||!source.valid())
+      return reply(false,'The original drawing is missing or hidden. Check the marked levels.');
+    const bars=cx.bars(),latest=completedPrice(bars),i=bars.findLastIndex(b=>b?.time===hit.time);
+    if(!latest||i<1||i>=bars.length-1||bars[i].close!==hit.close||bars[i-1]?.time!==prior.time||bars[i-1]?.close!==prior.close)
+      return reply(false,'The triggering candles changed or are missing. Review the levels again.');
+    const windowed=step.action==='window'||['high','low'].includes(step.event);
+    let windowData=null,windowResult=null;
+    if(windowed){
+      const count=step.count;
+      if(!count)return reply(false,'Choose between 1 and 100 completed candles.');
+      windowResult=markerOutcome(bars,{time:hit.time,price:hit.close,side:'both'},count);
+      if(!windowResult){
+        DISTANCE_FOCUS.set(env,{at:env.now(),record});
+        return reply(false,'I need '+count+' valid completed candles after the alert. The forming candle is excluded.');
+      }
+      const rows=bars.slice(i+1,i+count+1);
+      const stamp=distanceWindowStamp(bars,i+1,count);
+      if(step.window&&step.window.stamp!==distanceWindowStamp(bars,i+1,step.window.count))
+        return reply(false,'The reviewed candles changed. Review the alert again before continuing.');
+      windowData={count,stamp,high:i+1+rows.findIndex(b=>b.high===windowResult.high),low:i+1+rows.findIndex(b=>b.low===windowResult.low)};
+    }
+    let last=hit,exits=0,returns=0,inside=0,run=0,longest=0,firstExit=0,firstReturn=0;
+    const transitions=[];
+    if(bars.length-2-i>5000)return reply(false,'This alert is more than 5,000 candles old.');
+    const end=windowed?i+step.count:bars.length-2;
+    for(let j=i+1;j<=end;j++){
+      const b=bars[j];
+      if(!Number.isSafeInteger(b?.time)||b.time<=last.time||!Number.isFinite(b.close)||b.close<=0)
+        return reply(false,'I need valid candle history to review this alert.');
+      const was=nearPrice(watch,last.close),now=nearPrice(watch,b.close);
+      if(was!==now&&step.action==='focus')transitions.push({index:j,event:now?'return':'exit'});
+      if(now)inside++;
+      if(windowed){
+        run=now?run+1:0;
+        longest=Math.max(longest,run);
+        if(was&&!now&&!firstExit)firstExit=j-i;
+        if(!was&&now&&!firstReturn)firstReturn=j-i;
+      }
+      if(was&&!now)exits++;
+      if(!was&&now)returns++;
+      last=b;
+    }
+    if(step.action==='window'){
+      DISTANCE_FOCUS.set(env,{at:env.now(),record,window:windowData});
+      const {count}=windowData,{high,low,close,change}=windowResult;
+      const previous=step.window?.count;
+      const delta=previous&&previous!==count?close-bars[i+previous].close:null;
+      const comparison=delta===null?'':' Compared with candle '+previous+', the final close changed by '+Number(delta.toPrecision(8))+' price units.';
+      return reply(true,watch.side+' distance alert at '+hit.close+' • Next '+count+' completed '+(count===1?'candle':'candles')+
+        '. High '+high+' on candle '+(windowData.high-i)+', low '+low+' on candle '+(windowData.low-i)+'. Final close '+close+
+        ' ('+(change>0?'+':'')+Number(change.toPrecision(6))+'%). '+inside+' of '+count+' closes in range. Longest run in range '+longest+
+        '. '+(firstExit?'First exit on candle '+firstExit+'. '+(firstReturn?'First return on candle '+firstReturn+'.':'No return in this window.'):'No exit in this window.')+comparison);
+    }
+    const inRange=nearPrice(watch,latest.close);
+    if(step.action==='focus'){
+      if(state.layout!==1||cx.market()!==state.market||cx.interval()!==state.frame||DRAW_PENDING.has(env))
+        return reply(false,'Finish any open preview and use the original single chart before focusing.');
+      const event=windowed?step.event:['exit','return'].includes(step.event)?step.event:'trigger';
+      let index=i;
+      if(windowed)index=windowData[event];
+      else if(event!=='trigger'){
+        const candidates=transitions.filter(t=>t.event===event);
+        const anchor=step.anchor??hit.time;
+        const selected=step.direction==='last'?candidates.at(-1):step.direction==='previous'?
+          candidates.findLast(t=>bars[t.index].time<anchor):step.direction==='next'?
+          candidates.find(t=>bars[t.index].time>anchor):candidates[0];
+        if(!selected){
+          DISTANCE_FOCUS.set(env,{at:env.now(),record,anchor:step.anchor});
+          return reply(false,'No '+(step.direction||'first')+' '+event+' on a completed candle. I kept your view.');
+        }
+        index=selected.index;
+      }
+      const bar=bars[index];
+      if(!matchesAlertCandle(bars,hit)||!matchesAlertCandle(bars,prior)||bar.time>253402300799)
+        return reply(false,'The original alert candles have changed. I kept your view.');
+      const alert={...bar,distance:record,market:state.market,frame:state.frame,event:'distance alert '+event,
+        window:windowData,extreme:windowed?bar[event]:null,
+        start:i-1,evidence:bars.slice(i-1,index+1).map(b=>({time:b.time,close:b.close}))};
+      return focusOverlay(env,cx,key,null,false,null,alert).then(result=>{
+        if(result.ok)DISTANCE_FOCUS.set(env,{at:env.now(),record,anchor:alert.time,window:windowData});
+        return result;
+      });
+    }
+    if(step.action==='rearm'){
+      const active=PROXIMITY.get(env)||new Map();
+      if(DRAW_PENDING.has(env)||active.has(watch.side))
+        return reply(false,'Finish any open drawing preview and check existing distance alerts before rearming. Nothing changed.');
+      const renewed={...watch,cursor:latest};
+      active.set(watch.side,renewed);PROXIMITY.set(env,active);
+      PRICE_TOPIC.set(env,{id:watch.id,preview:false,at:env.now(),baseline:latest,side:watch.side,edge:watch.edge,lastAlerts:[renewed]});
+      return reply(true,'Rearmed • '+watch.label+'. '+(inRange?'Waiting for an exit and return.':'Watching new completed closes.'));
+    }
+    DISTANCE_FOCUS.set(env,{at:env.now(),record});
+    const gap=close=>{
+      const d=Math.max(watch.low-close,close-watch.high,0);
+      return Number((watch.percent?d/close*100:d).toPrecision(8))+(watch.percent?'%':' price units');
+    };
+    const count=bars.length-2-i;
+    const reason='The previous close of '+prior.close+' was outside the threshold. The close of '+hit.close+
+      ' entered it. Distance changed from '+gap(prior.close)+' to '+gap(hit.close)+'.';
+    const since=count?'Since then, '+inside+' of '+count+' completed closes were in range. Exits '+exits+', returns '+returns+'.':'No new candle has closed since the alert.';
+    return reply(true,state.market+' '+state.frame+' • '+watch.label+'. '+(step.action==='explain'?reason+' ':'')+
+      since+' Latest completed close '+latest.close+' is '+(inRange?'in range.':'outside the range.'));
+  }
+  function distanceValue(raw){
+    const value=raw.replace(/^half (?:a )?percent$/,'0.5 percent').replace(/^a quarter (?:of a )?percent$/,'0.25 percent');
+    const m=/^(.+?) *(%|percent|points?|price units?)$/.exec(value);
+    if(!m)return null;
+    const words=m[1].trim().replace(/([a-z])-([a-z])/g,'$1 $2');
+    let threshold=spokenPeriods.get(words);
+    if(/^(?:0|[1-9]\d{0,7})?(?:\.\d{1,8})?$/.test(words))threshold=Number(words);
+    const decimal=/^(?:(zero|[a-z]+|\d{1,8}) )?point ((?:[a-z]+ ){0,7}[a-z]+)$/.exec(words);
+    if(decimal){
+      const digit=w=>w==='zero'||w==='oh'?0:spokenPeriods.get(w);
+      const whole=decimal[1]||'zero',integer=/^\d+$/.test(whole)?Number(whole):digit(whole);
+      const fraction=decimal[2].split(' ').map(digit);
+      if(integer>=0&&fraction.every(n=>n>=0&&n<=9))threshold=Number(integer+'.'+fraction.join(''));
+    }
+    const percent=['%','percent'].includes(m[2]);
+    return threshold>0&&(!percent||threshold<=100)?{threshold,percent}:null;
+  }
+  function proximityIntent(text){
+    if(typeof text!=='string'||text.length>320)return null;
+    const q=String(text).toLowerCase().trim().replace(/’/g,"'").replace(/[.!?]$/,'').replace(/\s+/g,' ');
+    const match=/^(?:please )?(?:let me know|alert me|notify me|tell me) (?:when|if) (?:(?:it|price|the price|we|the close)(?:'s|'re| are| is| gets| get| comes) )?within (.+)$/.exec(q);
+    if(!match)return null;
+    if(!match[1].includes(' of ')||/^a quarter of a percent$/.test(match[1]))
+      return distanceValue(match[1])||{invalid:true};
+    const targets=[],invalid={direct:true,invalid:true};
+    const parts=match[1].replace(/ of (?:the )?(?:supply and demand|demand and supply)(?: zones)?$/,' of both zones')
+      .split(/,? and (?:within )?/);
+    if(parts.length>2)return invalid;
+    for(const part of parts){
+      const m=/^(.+?) of (?:the |my )?(either zone|both zones|supply|demand)(?: zone)?(?: (high|low|upper|lower|top|bottom)(?: edge| boundary)?)?$/.exec(part);
+      const value=m&&distanceValue(m[1]);
+      if(!value)return invalid;
+      const sides=m[2].includes(' ')?['supply','demand']:[m[2]];
+      if(sides.length===2&&(parts.length>1||m[3]))return invalid;
+      for(const side of sides){
+        if(targets.some(t=>t.side===side))return invalid;
+        targets.push({...value,side,edge:m[3]?priceEdge(m[3]):null});
+      }
+    }
+    return {direct:true,targets,both:targets.length===2};
+  }
+  function namedDistanceStep(proximity,preview){
+    if(proximity.invalid)return {do:'chartDrawing',kind:'invalidDistance'};
+    const single=proximity.both?null:proximity.targets[0];
+    return {do:'chartDrawing',...(preview?{kind:'editZonePlan',action:'prices'}:{kind:'zoneTimeline',question:'prices'}),
+      side:single?.side||null,edge:single?.edge||null,both:proximity.both,proximity};
+  }
+  function nearPrice(watch,close){
+    const gap=Math.max(0,watch.low-close,close-watch.high);
+    const limit=watch.percent?watch.threshold/100*close:watch.threshold;
+    return gap<=limit+4*Number.EPSILON*Math.max(close,watch.high);
+  }
+  function distanceWatch(side,id,cursor,zone,edge,{threshold,percent}){
+    const low=edge?zone[edge]:zone.low,high=edge?zone[edge]:zone.high;
+    const label=side+' '+(edge?edge+' '+low:low+' to '+high)+' within '+threshold+
+      (percent?'% of the completed close':threshold===1?' price unit':' price units');
+    return {side,id,cursor,label,low,high,percent,threshold,edge};
+  }
+  function distanceCorrection(text,env){
+    if(typeof text!=='string'||text.length>200)return null;
+    const q=text.trim().toLowerCase().replace(/[.!?]$/,'').replace(/\s+/g,' ').replace(/^(?:please |actually,? |no,? )+/,'');
+    const named=/^(?:change|set|move|switch|adjust) (?:my |the )?(?:(supply|demand) distance alert|(both) distance alerts) to (.+)$/.exec(q);
+    const short=/^(?:make (?:that|it)|i meant|change (?:it|that) to|use) (.+)$/.exec(q);
+    const topic=PRICE_TOPIC.get(env);
+    const choice=topic?.editRaw&&/^(?:the )?(supply|demand|both)(?: one| alert| alerts| of them)?(?: please)?$/.exec(q)?.[1];
+    const answer=choice&&topic.editRaw;
+    if(topic?.editRaw)delete topic.editRaw;
+    if(!named&&!answer&&(!short||!topic?.lastAlerts))return null;
+    const raw=answer||(named?.[3]||short[1]).replace(/^(?:within |the )/,'').replace(/ instead$/,'');
+    const boundary=/^(high|low|upper|lower|top|bottom|whole zone|full range)(?: edge| boundary)?$/.exec(raw);
+    const value=distanceValue(raw);
+    if(!named&&!boundary&&!value&&!/(?:%|percent|points?|price units?)$/.test(raw))return null;
+    PRICE_TOPIC.delete(env);
+    const fail=message=>[{do:'chartDrawing',kind:'distanceEditIssue',message}];
+    if(!value&&!boundary)return fail('Give a positive distance in points or a percentage up to 100%. No alerts changed.');
+    const keys=choice&&choice!=='both'?[choice]:named?(named[1]?[named[1]]:['supply','demand']):topic.lastAlerts.map(w=>w.side);
+    const pending=DRAW_PENDING.get(env),draft=pending?.proximity,active=PROXIMITY.get(env);
+    const watches=keys.map(k=>draft?.get(k)||active?.get(k));
+    if(watches.some(w=>!w))return fail('I need an existing distance alert for each requested side. No alerts changed.');
+    if(!named&&(watches.some(w=>!topic.lastAlerts.includes(w))||!(env.now()>=topic.at&&env.now()-topic.at<90000)))
+      return fail('Please name the distance alert you want to change.');
+    if(!named&&!choice&&keys.length!==1){
+      PRICE_TOPIC.set(env,{...topic,editRaw:raw});
+      return fail('Which alert? Say “supply”, “demand” or “both”.');
+    }
+    const preview=!!draft?.has(keys[0]),id=watches[0].id;
+    if(watches.some(w=>w.id!==id)||(!preview&&pending))
+      return fail('Edit alerts from separate drawings individually after finishing any open preview.');
+    const edge=boundary?(['whole zone','full range'].includes(raw)?null:priceEdge(boundary[1])):undefined;
+    return [{do:'chartDrawing',...(preview?{kind:'editZonePlan',action:'prices'}:{kind:'zoneTimeline',question:'prices'}),
+      side:keys.length===1?keys[0]:null,both:keys.length===2,revision:{watches,value,edge}}];
+  }
+  function reviseDistance(env,revision,geometry,id,preview,bars){
+    const {watches,value,edge}=revision;
+    const current=preview?DRAW_PENDING.get(env)?.proximity:PROXIMITY.get(env),cursor=completedPrice(bars);
+    const fail=text=>({ok:false,text,go:null});
+    if(!cursor||!current||watches.some(w=>w.id!==id||current.get(w.side)!==w||!geometry[w.side]))
+      return fail('The chart or alert changed. Check distance alert status before editing.');
+    if(!preview){
+      const events=watches.map(w=>pollDistanceAlert(env,current,w)).filter(Boolean).sort((a,b)=>a.time-b.time);
+      if(events.length)return fail(events.map(e=>e.text).join('\n')+'\nThe requested edit was not applied.');
+      if(watches.some(w=>w.cursor.time!==cursor.time||w.cursor.close!==cursor.close))
+        return fail('Wait for the active chart to finish updating before editing.');
+    }
+    const revised=watches.map(w=>distanceWatch(w.side,id,cursor,geometry[w.side],edge===undefined?w.edge:edge,value||w));
+    for(const w of revised)current.set(w.side,w);
+    const single=revised.length===1?revised[0]:null;
+    PRICE_TOPIC.set(env,{id,preview,at:env.now(),baseline:cursor,side:single?.side||null,edge:single?.edge||null,lastAlerts:revised});
+    const lines=revised.map(w=>(preview?'Awaiting drawing approval':'Updated distance alert')+' • '+w.label+'.'+
+      (!preview&&nearPrice(w,cursor.close)?' Already within range. Waiting for an exit and return.':''));
+    return {ok:true,text:lines.join('\n'),go:null};
+  }
+  function requestProximity(env,step,geometry,id,preview,bars){
+    const reply=(ok,text)=>({ok,text,go:null});
+    const topic=step.priceTopic,condition=step.proximity;
+    if(!condition.direct)PRICE_TOPIC.set(env,topic);
+    if(condition.invalid)return reply(false,'Give a positive distance in price units or a percentage up to 100%, such as “alert me when it’s within 0.5%”.');
+    if(!condition.both&&(!topic.side||topic.ties))return reply(false,'Choose one zone or boundary first, or say “alert me when within one point of either zone”.');
+    const sides=condition.both?['supply','demand']:[topic.side],cursor=completedPrice(bars);
+    if(!cursor||sides.some(side=>!geometry[side]))return reply(false,'I need each requested zone and a completed close for this alert.');
+    const pending=DRAW_PENDING.get(env);
+    const active=PROXIMITY.get(env)||new Map(),draft=pending?.proximity||new Map();
+    const conflict=sides.find(side=>active.has(side)||draft.has(side));
+    if(conflict)return reply(false,'There’s already a '+conflict+' distance alert. Nothing changed. Say “cancel '+conflict+' distance alert” first.');
+    const watches=sides.map(side=>{
+      const target=condition.targets?.find(t=>t.side===side);
+      return distanceWatch(side,id,cursor,geometry[side],target?target.edge:topic.edge,target||condition);
+    });
+    PRICE_TOPIC.set(env,{...topic,lastAlerts:watches});
+    for(const watch of watches)(preview?draft:active).set(watch.side,watch);
+    if(preview){
+      pending.proximity=draft;
+      return reply(true,'Added to the preview • '+watches.map(w=>w.label).join(' and ')+'. Monitoring starts only after drawing approval.');
+    }
+    PROXIMITY.set(env,active);
+    return reply(true,watches.map(w=>'One-time distance alert • '+w.label+'. '+(nearPrice(w,cursor.close)?
+      'Already within range. I’ll wait for a close outside and then a return.':'I’ll check new completed closes on this active chart.')).join('\n'));
+  }
+  function pollProximity(env,onDistance){
+    const active=PROXIMITY.get(env);
+    if(!active?.size)return '';
+    const events=Array.from(active.values(),watch=>pollDistanceAlert(env,active,watch)).filter(Boolean)
+      .sort((a,b)=>a.time-b.time);
+    const hits=events.filter(e=>e.hit).map(e=>e.hit);
+    if(hits.length&&onDistance)try{onDistance(hits);}catch{}
+    return events.map(event=>event.text).join('\n');
+  }
+  function pollDistanceAlert(env,active,watch){
+    const stop=reason=>{active.delete(watch.side);return {time:Number.MAX_SAFE_INTEGER,text:'Distance alert stopped for '+watch.label+'. '+reason};};
+    try{
+      const source=DRAW_STACK.get(env)?.find(item=>item.zoneId===watch.id);
+      if(!source)return stop('The original drawing was removed.');
+      const state=env.chartState(),cx=env.drawingChart(state);
+      if(!cx||state.ready===false||cx!==source.cx||cx.visible?.()===false||source.visibility?.hidden||!source.valid()||
+         source.zoneKey!==JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]))return '';
+      const bars=cx.bars(),cursor=watch.cursor;
+      if(!completedPrice(bars))return '';
+      const index=bars.findLastIndex(b=>b?.time===cursor.time);
+      if(index<0||index>=bars.length-1||bars[index].close!==cursor.close)
+        return stop('The reference candle changed or is missing. Review the levels again.');
+      if(bars.length-2-index>5000)return stop('More than 5,000 candles have passed.');
+      let last=cursor,hit=null,prior=null;
+      for(let i=index+1;i<bars.length-1;i++){
+        const next=bars[i];
+        if(!Number.isSafeInteger(next?.time)||next.time<=last.time||next.time>253402300799||
+           !Number.isFinite(next.close)||next.close<=0)return stop('The candle history is invalid.');
+        if(!hit&&!nearPrice(watch,last.close)&&nearPrice(watch,next.close)){hit=next;prior=bars[i-1];}
+        last=next;
+      }
+      if(!hit){watch.cursor={time:last.time,close:last.close};return '';}
+      active.delete(watch.side);
+      const snapshot=({time,open,high,low,close})=>({time,open,high,low,close});
+      const record={key:source.zoneKey,watch,prior:snapshot(prior),hit:snapshot(hit)};
+      const history=[record,...(DISTANCE_HISTORY.get(env)||[])].slice(0,32);
+      DISTANCE_HISTORY.set(env,history);
+      const latest=history.filter(r=>r.key===record.key).sort((a,b)=>b.hit.time-a.hit.time);
+      if(latest.length&&latest[0].hit.time!==latest[1]?.hit.time)DISTANCE_FOCUS.set(env,{at:env.now(),record:latest[0]});
+      else DISTANCE_FOCUS.delete(env);
+      return {time:hit.time,hit:{market:state.market,frame:state.frame,side:watch.side,edge:watch.edge,close:hit.close,time:hit.time},
+        text:state.market+' '+state.frame+' • Distance alert reached • '+watch.label+'. Closed at '+hit.close+
+        ' on the '+new Date(hit.time*1000).toISOString().slice(0,16).replace('T',' ')+' chart candle.'};
+    }catch{return '';}
+  }
+  function priceReply(text,env){
+    const topic=PRICE_TOPIC.get(env);
+    if(!topic)return null;
+    PRICE_TOPIC.delete(env);
+    const q=String(text).toLowerCase().trim().replace(/[.!?]+$/,'').replace(/[,\s]+/g,' ')
+      .replace(/^(?:(?:and|please|just|what about|how about|read|repeat|say|i meant|no|the) )+/,'').replace(/ please$/,'');
+    const match=/^(?:(supply|demand|both) )?(high|low|upper|lower|top|bottom|other)(?: boundary| edge| end| one| level| price| limits|s)?$/.exec(q);
+    const swap=/^(supply|demand|other zone|both zones|both)(?: zone)?$/.exec(q);
+    const range=/^(?:full range|whole range|both ends|both boundaries)$/.test(q);
+    const nearest=/^(?:which (?:edge|boundary|one) is (?:nearest|closest)(?: to (?:the )?(?:last )?close)?|(?:nearest|closest) (?:edge|boundary))$/.test(q);
+    const distance=priceDistanceIntent(q);
+    const proximity=proximityIntent(text);
+    if(proximity?.direct)return null;
+    if(!match&&!swap&&!range&&!nearest&&!distance&&!proximity)return null;
+    const age=env.now()-topic.at;
+    const stale=()=>[{do:'chartDrawing',kind:'stalePrice'}];
+    if(!(age>=0&&age<90000))return stale();
+    const named=match?.[1]||swap?.[1];
+    let side=topic.side,edge=topic.edge;
+    if(named==='other zone'){
+      if(!side)return stale();
+      side=side==='supply'?'demand':'supply';
+    }else if(named)side=named.startsWith('both')?null:named;
+    if(range)edge=null;
+    if(match){
+      if(match[2]==='other'&&!edge)return stale();
+      edge=match[2]==='other'?(edge==='high'?'low':'high'):priceEdge(match[2]);
+    }
+    const pending=DRAW_PENDING.get(env);
+    if(topic.preview?zonePreviewToken(env)!==topic.id:!!pending)return stale();
+    const step=topic.preview?{kind:'editZonePlan',action:'prices'}:{kind:'zoneTimeline',question:'prices'};
+    const both=!!named?.startsWith('both')||(!named&&topic.pair&&match?.[2]==='other');
+    return [{do:'chartDrawing',...step,side,edge,both,nearest,distance,proximity,priceTopic:topic}];
+  }
+  function readZonePrices(env,geometry,step,context,id,preview,bars){
+    const {side,both,edge,priceTopic}=step;
+    if(step.revision)return reviseDistance(env,step.revision,geometry,id,preview,bars);
+    if(step.proximity?.direct){
+      const topic={id,preview,side,edge,at:env.now(),baseline:completedPrice(bars)};
+      return requestProximity(env,{...step,priceTopic:topic},geometry,id,preview,bars);
+    }
+    if(priceTopic&&(priceTopic.id!==id||env.now()<priceTopic.at||env.now()-priceTopic.at>=90000))
+      return {ok:false,text:'Those prices changed. Ask for the zone prices again.',go:null};
+    if(step.proximity&&priceTopic)return requestProximity(env,step,geometry,id,preview,bars);
+    if(step.distance&&priceTopic)return describePriceDistance(env,geometry,step,context,bars);
+    const baseline=priceTopic?priceTopic.baseline:completedPrice(bars);
+    if(step.nearest){
+      const close=completedPrice(bars)?.close;
+      if(!close)
+        return {ok:false,text:'I need a valid completed candle to compare those boundaries.',go:null};
+      const candidates=[];
+      for(const s of ['supply','demand']){
+        if(side&&s!==side||!geometry[s])continue;
+        for(const key of ['low','high']){
+          const value=geometry[s][key];
+          candidates.push({side:s,edge:key,value,distance:Math.abs(value-close)});
+        }
+      }
+      if(!candidates.length)return {ok:false,text:'No marked boundaries here.',go:null};
+      const best=Math.min(...candidates.map(c=>c.distance));
+      const tied=candidates.filter(c=>c.distance-best<=Number.EPSILON*Math.max(close,c.value)*4);
+      const lead=tied.map(c=>(c.side==='supply'?'Supply':'Demand')+' '+c.edge+' '+c.value+'.').join(' ');
+      PRICE_TOPIC.set(env,{id,preview,at:priceTopic.at,baseline,side:tied.length===1?tied[0].side:side,
+        edge:tied.length===1?tied[0].edge:null,ties:tied.length>1?tied.map(({side,edge})=>({side,edge})):null});
+      return zoneSpeechResult({ok:true,text:context+' • '+(tied.length>1?'Equally close':'Closest')+
+        ' to the last completed close of '+close+' • '+lead+' Distance '+Number(best.toPrecision(10))+'.',go:null},lead);
+    }
+    const lines=[];
+    for(const s of ['supply','demand']){
+      if(side&&s!==side)continue;
+      const zone=geometry?.[s];
+      if(!zone&&both)return {ok:false,text:'I need both zones in one plan to read the pair.',go:null};
+      if(!zone)continue;
+      lines.push((s==='supply'?'Supply':'Demand')+' '+(edge?edge+' '+zone[edge]:zone.low+' to '+zone.high)+'.');
+    }
+    if(!lines.length)return {ok:false,text:'That side is missing from this plan.',go:null};
+    const chosen=side||(lines.length===1?(geometry.supply?'supply':'demand'):null);
+    PRICE_TOPIC.set(env,{id,preview,baseline,at:priceTopic?.at??env.now(),side:chosen,edge,pair:both&&!!edge});
+    if(!chosen&&edge&&!both)return zoneSpeechResult({ok:true,text:'Which '+edge+' do you mean, supply or demand? Say “both” for both zones.',go:null},'Did you mean supply or demand?');
+    const lead=lines.join(' ');
+    return zoneSpeechResult({ok:true,text:context+' • '+lead,go:null},lead);
+  }
+  function zoneSpeechResult(result,lead){
+    if(result.ok&&lead)ZONE_SPEECH.set(result,{text:result.text,lead});
+    return result;
+  }
+  function zoneBrief(kind,zone,result,closed,question){
+    const {breakBar,wickBar,returnBar,fullBar,visits}=result;
+    const name=kind==='supply'?'Supply':'Demand';
+    const edge=kind==='supply'?'above '+zone.high:'below '+zone.low;
+    if(question==='rule')return name+(breakBar?' already broke. The threshold was':' breaks on')+' a close '+edge+'.';
+    if(!closed.length)return 'No candle has closed since marking '+kind+'.';
+    if(question==='visits')return name+' had '+visits+' distinct visit'+(visits===1?'':'s')+(breakBar?' before counting stopped at the break':'')+'.';
+    if(question==='return')return !breakBar?name+' never broke on a close.':!returnBar?'No close back into '+kind+' yet.':
+      'Price closed '+(fullBar?'fully across':'back inside')+' '+kind+' at '+(fullBar||returnBar).close+'. The zone remains broken.';
+    if(question==='distance'){
+      const price=closed.at(-1).close,dist=price>zone.high?price-zone.high:price<zone.low?zone.low-price:0;
+      return 'The last close was '+(dist?Number(dist.toPrecision(10))+(price>zone.high?' above ':' below '):'inside ')+kind+'.'+(breakBar?' The zone remains broken.':'');
+    }
+    if(breakBar)return name+' broke on a close at '+breakBar.close+', '+edge+'.'+(returnBar?' Price later returned.':'');
+    if(wickBar)return 'A wick crossed '+kind+', but no candle closed '+edge+'.';
+    return visits?name+' was tested without a closing break.':name+' is untouched.';
+  }
+  function zoneAnswer(question,kind,zone,result,closed){
+    const {breakBar,wickBar,returnBar,fullBar,lastVisit,visits}=result;
+    const stamp=b=>new Date(b.time*1000).toISOString().slice(0,16).replace('T',' ')+' chart time';
+    const demand=kind==='demand',edge=demand?'below '+zone.low:'above '+zone.high;
+    const label=kind[0].toUpperCase()+kind.slice(1)+' '+zone.low+' to '+zone.high+'. ';
+    if(question==='rule')return label+(breakBar?'Already broken. ':'')+'A candle must close '+edge+'. A wick or a close exactly on the boundary does not count.';
+    if(!closed.length)return label+'No completed candles after marking yet.';
+    if(question==='break')return label+(breakBar?'Broken at '+stamp(breakBar)+'. It closed at '+breakBar.close+', '+edge+'.':
+      wickBar?'No closing break. A wick reached '+(demand?wickBar.low:wickBar.high)+' at '+stamp(wickBar)+' and the candle closed at '+wickBar.close+'.':'No close or wick beyond the far edge.');
+    if(question==='return')return label+(!breakBar?'No closing break to return from.':!returnBar?'No close back since the break.':
+      'First close back at '+returnBar.close+' on '+stamp(returnBar)+'. '+(fullBar?'Fully across at '+fullBar.close+' on '+stamp(fullBar)+'. ':'No full crossing yet. ')+'The zone remains broken.');
+    if(question==='visits')return label+visits+' distinct visit'+(visits===1?'':'s')+(lastVisit?'. Last visit began at '+stamp(lastVisit):'')+'.'+(breakBar?' Counting stopped at the break.':'');
+    const last=closed.at(-1),gap=last.close>zone.high?last.close-zone.high:last.close-zone.low;
+    return label+'Last completed close was '+last.close+' at '+stamp(last)+', '+(last.close>=zone.low&&last.close<=zone.high?'inside the zone':Number(Math.abs(gap).toPrecision(10))+(gap>0?' above':' below')+' the zone')+'.'+(breakBar?' The zone remains broken.':'');
+  }
+  function zoneChronology(closed,zone,side){
+    const demand=side==='demand',events=[];
+    let broken=false,returned=false,clear=false,visiting=false,rejected=false,visits=0;
+    const outside=x=>demand?x<zone.low:x>zone.high;
+    const through=x=>demand?x>zone.high:x<zone.low;
+    let breakBar,wickBar,returnBar,fullBar,lastVisit;
+    for(const bar of closed){
+      const {time,open,high,low,close}=bar;
+      const notes=[],extreme=demand?low:high;
+      let rejection=false;
+      if(broken){
+        if(!returned&&!outside(close)){
+          notes.push('first close back '+(through(close)?'across':'inside')+' the broken zone');
+          returned=true;returnBar=bar;
+        }
+        if(!clear&&through(close)){
+          if(!notes.length)notes.push('first close across the full broken zone');
+          clear=true;fullBar=bar;
+        }
+      }else{
+        const contact=high>=zone.low&&low<=zone.high;
+        if(contact&&!visiting){
+          visits++;lastVisit=bar;rejected=false;notes.push('visit '+visits);
+        }
+        visiting=contact;
+        if(outside(close)){
+          broken=true;breakBar=bar;
+          notes.push((contact?'break':'gap beyond the zone')+' confirmed by close');
+        }else if(contact){
+          if(outside(extreme)&&!outside(open)){wickBar=bar;notes.push('wick beyond the zone to '+extreme+', no closing break');}
+          if(!rejected&&through(close)&&(demand?close>open:close<open)){
+            notes.push('directional rejection');rejected=true;rejection=true;
+          }
+        }
+      }
+      if(notes.length)events.push({time,side,open,high,low,close,notes,wick:wickBar===bar,rejection,breaks:breakBar===bar,visits:lastVisit===bar,returns:returnBar===bar||fullBar===bar});
+    }
+    return {events,visits,broken,returned,breakBar,wickBar,returnBar,fullBar,lastVisit};
+  }
+  function describeZoneTimeline(env,source,bars,side,delta,key,market,frame,step){
+    const fail=text=>({ok:false,go:null,text});
+    const prior=step.watch?step.prior:ZONE_REVIEWS.get(env);
+    if(delta&&(prior?.key!==key||prior.id!==source?.zoneId))return fail('Review the zone timeline on this chart first.');
+    if(delta)side=prior.side;
+    if(!source)return fail('Mark '+(side||'supply or demand')+' on this chart first.');
+    if(!Array.isArray(bars)||!bars.length)return fail('Load the candles for this zone first.');
+    const anchor=bars.findIndex(b=>b?.time===source.snapshot);
+    if(anchor<0)return fail('Load the original zone snapshot candle to compare later closes.');
+    const closed=bars.slice(anchor+1,-1),sides=side?[side]:['supply','demand'].filter(s=>source.zoneData[s]);
+    const history=bars.slice(anchor,-1);
+    if(!sides.length||closed.length>5000||bars.some((b,i)=>!Number.isSafeInteger(b?.time)||b.time<=0||b.time>8640000000000||i&&b.time<=bars[i-1].time))
+      return fail('Check candle order and load up to 5,000 completed candles after marking.');
+    const signature=rows=>JSON.stringify(rows.map(b=>[b.time,b.open,b.high,b.low,b.close]));
+    if((delta||step.follow&&prior.id===source.zoneId)&&(closed.length<prior.count||signature(closed.slice(0,prior.count))!==prior.signature))
+      return fail('Previously reviewed candles changed. Review the zone timeline again before comparing.');
+    const events=[],summary=[],answers=[],brief=[];
+    for(const kind of sides){
+      const zone=source.zoneData[kind];
+      if(!zone)return fail('No '+kind+' on this overlay.');
+      if(history.length&&!zoneHealth(history,{...zone,to:source.snapshot},kind))return fail('Check the completed candles after the zone snapshot.');
+      const result=zoneChronology(closed,zone,kind);
+      if(!step.watch)brief.push(zoneBrief(kind,zone,result,closed,step.question));
+      if(step.question)answers.push(zoneAnswer(step.question,kind,zone,result,closed));
+      const status=result.broken?'broken'+(result.returned?', later returned':''):result.visits?'tested':'untouched';
+      summary.push(kind+' '+zone.low+' to '+zone.high+' — '+status+', visits '+result.visits);
+      events.push(...result.events);
+    }
+    const count=closed.length-(delta?prior.count:0),since=delta&&prior.count?closed[prior.count-1].time:source.snapshot;
+    const changes=events.filter(e=>e.time>since&&(!step.filter||e[step.filter])).sort((a,b)=>a.time-b.time);
+    if(step.watch){
+      const label=market+' '+frame+' • '+side+' • '+(step.filter||'all zone events');
+      const watch={id:source.zoneId,key,side,count:closed.length,signature:signature(closed),label,filter:step.filter};
+      return {ok:true,watch,changes,text:label+'. '+summary.join('. ')+'.'};
+    }
+    const lines=changes.slice(-8).map(zoneEventLine);
+    const intro=market+' '+frame+' • '+count+(delta?' new':'')+' completed candle'+(count===1?'':'s')+'. Forming candle excluded. '+summary.join('. ')+'.';
+    const detail=lines.length?(changes.length>8?'Latest 8 of '+changes.length+' events':'Events')+' in chart time\n'+lines.join('\n'):
+      !count?'No new completed candles.':'No new zone events.';
+    if(!step.question||step.switchSide)ZONE_REVIEWS.set(env,{id:source.zoneId,key,side,count:closed.length,signature:signature(closed)});
+    ZONE_TOPIC.set(env,{id:source.zoneId,side:side||(sides.length===1?sides[0]:null),at:env.now(),question:step.question});
+    if(answers.length)return zoneSpeechResult({ok:true,go:null,text:answers.join('\n')},brief.join(' '));
+    const lead=delta?(!count?'No new candles have closed.':!changes.length?'New candles closed without any new zone events.':
+      changes.length+' new zone event'+(changes.length===1?'':'s')+'. Latest on '+changes.at(-1).side+', '+changes.at(-1).notes.join(', ')+'.'):
+      closed.length?brief.join(' '):'No candle has closed since marking these zones.';
+    return zoneSpeechResult({ok:true,go:null,text:intro+'\n'+detail},lead);
+  }
+  function zoneEventLine(e){
+    return new Date(e.time*1000).toISOString().slice(0,16).replace('T',' ')+' • '+e.side+' '+e.notes.join(', ')+', close '+e.close;
+  }
+  function startZoneWatches(env,step,local,bars,key,market,frame){
+    const plan=prepareZoneWatches(env,step,local,bars,key,market,frame);
+    return plan.ok?plan.commit():plan;
+  }
+  function prepareZoneWatches(env,step,local,bars,key,market,frame){
+    const watches=ZONE_WATCH.get(env)||new Map(),planned=[];
+    const targets=step.targets||(step.side?[step]:['supply','demand'].map(side=>({side,filter:step.filter})));
+    for(const {side,filter} of targets){
+      const source=local.findLast(s=>s.zoneKey===key&&s.zoneData?.[side]);
+      if(!source&&!step.targets&&!step.side)continue;
+      const result=describeZoneTimeline(env,source,bars,side,false,key,market,frame,{watch:true,filter});
+      if(!result.ok){
+        if(watches.size)result.text+=' The previous watch is unchanged.';
+        return result;
+      }
+      planned.push(result);
+    }
+    if(!planned.length)return {ok:false,go:null,text:'Mark supply or demand on this chart first.'};
+    const replaced=planned.filter(r=>watches.has(r.watch.side)).map(r=>r.watch.side);
+    const summary=planned.map(({watch:w})=>w.side+' for '+(w.filter||'all zone events')).join(' and ');
+    return {ok:true,summary,replaced,commit(){
+    for(const {watch} of planned)watches.set(watch.side,watch);
+    ZONE_WATCH.set(env,watches);
+    const lead='I’m watching '+summary+
+      ' while this chart is active.'+(replaced.length?' I replaced the previous '+replaced.join(' and ')+' watch.':'');
+    return zoneSpeechResult({ok:true,go:null,text:'Watching '+planned.map(r=>r.text).join('\n')+
+      (replaced.length?' Replaced the '+replaced.join(' and ')+' watch.':'')+
+      ' Only new completed candles while this chart and conversation are active. Say “stop watching zones” to cancel all.'},lead);
+    }};
+  }
+  function controlZoneWatches(env,{action,side}){
+    const watches=ZONE_WATCH.get(env);
+    const selected=[...(watches?.values()||[])].filter(w=>!side||w.side===side);
+    if(!selected.length)return 'No active '+(side?side+' ':'')+'zone watch.';
+    const labels=selected.map(w=>w.label).join('\n');
+    if(action==='stop'){
+      for(const w of selected)watches.delete(w.side);
+      return 'Stopped watching '+labels+'.';
+    }
+    if(action==='pause'||action==='resume'){
+      for(const w of selected)w.paused=action==='pause';
+      return (action==='pause'?'Paused ':'Resumed ')+labels+'. New events during a pause are checked on resume.';
+    }
+    return selected.map(w=>(w.paused?'Paused':'Watching')+' • '+w.label).join('\n')+
+      '. Checks run only with the matching chart active and this page visible.';
+  }
+  function zoneCount(q){
+    const words=['','one','two','three','four','five','six','seven','eight','nine','ten'];
+    const value=Number(q)||words.indexOf(q);
+    return Number.isInteger(value)&&value>=1&&value<=100?value:null;
+  }
+  function compareZoneAlerts(env,step){
+    const fail=text=>({ok:false,text,go:null});
+    try{
+      const {count,side,filter,separate}=step;
+      const state=env.chartState(),cx=env.drawingChart(state);
+      if(!state.ready||!cx||cx.replay()||cx.market()!==state.market||cx.interval()!==state.frame)
+        return fail('Open a ready chart outside replay to compare saved alerts.');
+      const key=JSON.stringify([state.market,state.frame,cx.TZ]);
+      if(step.key&&step.key!==key)return fail('Return to the original chart or start another comparison.');
+      const rows=(ZONE_ALERTS.get(env)||[]).filter(r=>r.market===state.market&&r.frame===state.frame&&r.tz===cx.TZ&&
+        (!side||side===r.side)&&(!filter||r[filter])).sort((a,b)=>a.time-b.time);
+      if(!rows.length)return fail('No matching saved alerts for this market, timeframe and chart time setting.');
+      const bars=cx.bars(),indices=new Map();
+      if(!Array.isArray(bars)||!bars.length)return fail('Load chart history to compare alerts.');
+      for(let i=0;i<bars.length;i++){
+        const time=bars[i]?.time;
+        if(!Number.isSafeInteger(time)||time<=0||i&&time<=bars[i-1].time)return fail('Check the order of the loaded candles first.');
+        indices.set(time,i);
+      }
+      const samples=[],lastEnd={};
+      let waiting=0,invalid=0,overlap=0;
+      for(const row of rows){
+        const i=indices.get(row.time);
+        if(row.revised||i===undefined||i===bars.length-1||!['open','high','low','close'].every(k=>bars[i][k]===row[k])){invalid++;continue;}
+        if(i+count>=bars.length-1){waiting++;continue;}
+        const segment=bars.slice(i,i+count+2);
+        const outcome=markerOutcome(segment,{time:row.time,price:row.close,side:'both'},count);
+        if(!outcome){invalid++;continue;}
+        if(separate&&i<=lastEnd[row.side]){overlap++;continue;}
+        lastEnd[row.side]=i+count;
+        const position=outcome.close>row.upper?'above':outcome.close<row.lower?'below':'inside';
+        samples.push({row,position,...outcome});
+      }
+      const lines=[state.market+' '+state.frame+' • '+(side||'both sides')+' • '+(filter||'all events')+' • next '+count+' completed candle'+(count===1?'':'s')+'.',
+        samples.length+' of '+rows.length+' saved events measured. Waiting for candles '+waiting+', missing or changed '+invalid+
+        (separate?', overlapping windows skipped per side '+overlap:'. Windows may overlap')+'.'];
+      const pct=n=>(n>0?'+':'')+n.toFixed(2)+'%';
+      const findings=[];
+      for(const kind of ['supply','demand']){
+        const set=samples.filter(s=>s.row.side===kind);
+        if(!set.length)continue;
+        const changes=set.map(s=>s.change).sort((a,b)=>a-b),mid=Math.floor(changes.length/2);
+        const median=changes.length%2?changes[mid]:changes[mid-1]/2+changes[mid]/2;
+        const magnitude=Number(Math.abs(median).toFixed(2));
+        findings.push('the median change across '+set.length+' '+kind+' alert'+(set.length===1?'':'s')+' was '+
+          (median&&!magnitude?'less than 0.01 percent '+(median<0?'down':'up'):(median<0?'minus ':'')+magnitude+' percent'));
+        lines.push(kind+' • '+set.length+' measured. Median price change '+pct(median)+'. Higher '+changes.filter(n=>n>0).length+
+          ', lower '+changes.filter(n=>n<0).length+', unchanged '+changes.filter(n=>n===0).length+'. Final close relative to the original zone • '+
+          ['above','inside','below'].map(pos=>pos+' '+set.filter(s=>s.position===pos).length).join(', ')+'.');
+      }
+      if(step.examples){
+        lines.push(...samples.slice(-8).map(({row,close,change,position},i)=>(i+1)+'. '+zoneEventLine(row)+' → '+close+' ('+pct(change)+'), '+position));
+      }else if(samples.length)lines.push('Saved alerts only. Ask “show the examples” for up to eight recent cases.');
+      ALERT_FOCUS.set(env,{at:env.now(),comparison:{count,side,filter,separate,key},refs:step.examples?samples.slice(-8).map(s=>s.row.ref):null});
+      const lead=step.examples&&samples.length?'I listed '+Math.min(samples.length,8)+' example'+(samples.length===1?'':'s')+'. Say “open example one” to see the first.':
+        !samples.length?'No usable outcomes yet. '+waiting+' waiting for candles and '+invalid+' missing or changed.':
+        'After '+count+' candle'+(count===1?'':'s')+', '+findings.join(', and ')+'.'+
+        (samples.length<rows.length?' I could use '+samples.length+' of '+rows.length+' saved events.':'');
+      return zoneSpeechResult({ok:true,text:lines.join('\n'),go:null},lead);
+    }catch{return fail('Could not read the chart for this comparison.');}
+  }
+  function zoneAlertIntent(q){
+    const compare=/^compare (?:my |the )?(zone|supply|demand|supply and demand) (alerts|visits|retests|breaks|returns)(?: over (?:the next )?([a-z]+|\d{1,3}) candles?)?$/.exec(q);
+    const pattern=/^what (?:usually )?happened after (supply|demand) (?:was |got )?(tested|retested|broke|broken)$/.exec(q);
+    if(compare||pattern){
+      const kind=(compare||pattern)[1],type=(compare||pattern)[2];
+      const count=compare?.[3]?zoneCount(compare[3]):5;
+      if(!count)return null;
+      return {action:'compare',count,side:['supply','demand'].includes(kind)?kind:null,
+        filter:type==='alerts'?null:type==='returns'?'returns':/^(breaks|broke|broken)$/.test(type)?'breaks':'visits'};
+    }
+    const zoom=/^(?:focus on|zoom (?:in )?on|take me to|show me) (?:the |my )?(?:last |latest )?(supply|demand|zone) alert(?: on (?:the |my )?chart)?$/.exec(q);
+    if(zoom&&(!q.startsWith('show me')||q.endsWith('chart')))return {action:'zoom',side:zoom[1]==='zone'?null:zoom[1]};
+    if(/^(?:clear|forget) (?:my |the )?zone alert history$/.test(q))return {action:'clear'};
+    if(/^(?:why did you alert me|why did i get (?:that|this) alert|what triggered (?:that|this) alert)$/.test(q))return {action:'explain'};
+    const query=/^(explain|show|summarize|what triggered)(?: me)?(?: my| the)?(?: (last|latest|previous|recent))?(?: (supply|demand|zone)) alerts?(?: history)?$/.exec(q);
+    if(!query)return null;
+    const action=query[1]==='summarize'?'summary':query[2]==='previous'?'previous':/alerts$|history$/.test(q)?'list':'explain';
+    return {action,side:query[3]==='zone'?null:query[3]};
+  }
+  function zoneAlertFollowup(text,env){
+    const focus=ALERT_FOCUS.get(env);
+    if(!focus)return null;
+    ALERT_FOCUS.delete(env);
+    const age=env.now()-focus.at;
+    if(!Number.isFinite(age)||age<0||age>180000)return null;
+    const q=String(text).trim().toLowerCase().replace(/[?!.]+$/,'').replace(/\s+/g,' ');
+    if(focus.comparison){
+      const pick=/^(explain|open|focus on) example ([a-z]+|\d+)$/.exec(q);
+      if(pick&&focus.refs){
+        const ref=focus.refs[zoneCount(pick[2])-1];
+        return [{do:'chartDrawing',kind:'zoneAlert',action:pick[1]==='explain'?'explain':'zoom',ref:ref||Symbol(),side:focus.comparison.side}];
+      }
+      const change=/^(?:what about|try|use|over) (?:the next )?([a-z]+|\d{1,3}) candles?$/.exec(q);
+      const side=/^(?:what about|only|just) (supply|demand|both sides)$/.exec(q);
+      const next={...focus.comparison};
+      if(change&&zoneCount(change[1]))next.count=zoneCount(change[1]);
+      else if(side)next.side=side[1]==='both sides'?null:side[1];
+      else if(/^(?:exclude|skip) overlapping (?:windows|alerts)$/.test(q))next.separate=true;
+      else if(q==='include overlapping windows')next.separate=false;
+      else if(/^(?:show|list)(?: me)? (?:the )?(?:examples|cases)$/.test(q))next.examples=true;
+      else return null;
+      return [{do:'chartDrawing',kind:'zoneAlert',action:'compare',...next}];
+    }
+    const outcome=/^what happened (?:in |over )?(?:the )?next ([a-z]+|\d{1,3}) candles?$/.exec(q);
+    if(outcome&&zoneCount(outcome[1]))return [{do:'chartDrawing',kind:'zoneAlert',action:'outcome',count:zoneCount(outcome[1]),ref:focus.ref,side:focus.side}];
+    const action=/^(?:show (?:me )?(?:it|that|that candle) on (?:the |my )?chart|zoom (?:in )?on (?:it|that candle)|take me there)$/.test(q)?'zoom':
+      /^(?:show|focus on|zoom in on) (?:the )?previous (?:one|alert) on (?:the |my )?chart$/.test(q)?'zoomPrevious':
+      /^(?:what about )?(?:the )?(?:previous one|one before that)$/.test(q)?'previous':
+      /^(?:show me the candle|what were the candle values|show me the evidence)$/.test(q)?'candle':
+      /^(?:why|why was that|explain that)$/.test(q)?'explain':null;
+    if(action)return [{do:'chartDrawing',kind:'zoneAlert',action,ref:focus.ref,side:focus.side}];
+    return null;
+  }
+  function matchesAlertCandle(bars,item){
+    if(item.revised||!Array.isArray(bars)||!markerBounds(bars,item.time))return false;
+    const index=bars.findIndex(b=>b.time===item.time);
+    return index>=0&&index<bars.length-1&&['open','high','low','close'].every(k=>bars[index][k]===item[k]);
+  }
+  async function inspectZoneAlert(env,item,step){
+    const fail=text=>({ok:false,go:null,text});
+    try{
+      const state=env.chartState(),cx=env.drawingChart(state);
+      if(!cx||!state.ready||cx.replay()||state.market!==item.market||state.frame!==item.frame||
+        cx.market()!==item.market||cx.interval()!==item.frame||cx.TZ!==item.tz)
+        return fail('Open '+item.market+' '+item.frame+' with the original chart time settings and exit replay first.');
+      if(step.action==='outcome'){
+        const bars=cx.bars();
+        if(!matchesAlertCandle(bars,item))return fail('The alert candle changed or is no longer loaded.');
+        const result=markerOutcome(bars,{time:item.time,price:item.close,side:'both'},step.count);
+        if(!result)return fail('I need '+step.count+' valid completed candles after the alert. The forming candle is excluded.');
+        const position=result.close>item.upper?'above':result.close<item.lower?'below':'inside';
+        return {ok:true,go:null,text:item.market+' '+item.frame+' • '+item.side+' alert at '+item.close+'. Over the next '+step.count+
+          ' completed candle'+(step.count===1?'':'s')+', high '+result.high+', low '+result.low+', final close '+result.close+
+          ' ('+(result.change>0?'+':'')+result.change.toFixed(2)+'%), '+position+' the original zone.'};
+      }
+      if(state.layout!==1)return fail('Open a single chart to avoid moving linked panels.');
+      const key=JSON.stringify([item.market,item.frame,item.tz,state.layout,state.activeChart]);
+      return await focusOverlay(env,cx,key,null,false,null,item);
+    }catch{return fail('The alert chart is unavailable.');}
+  }
+  function readZoneAlerts(env,step){
+    if(step.action==='compare')return compareZoneAlerts(env,step);
+    const reply=text=>({ok:true,text,go:null});
+    if(step.action==='clear'){
+      ZONE_ALERTS.delete(env);ALERT_FOCUS.delete(env);
+      return reply('Cleared the zone alert history. Existing watches are unchanged.');
+    }
+    const rows=(ZONE_ALERTS.get(env)||[]).filter(r=>!step.side||step.side===r.side);
+    if(!rows.length)return reply('No saved '+(step.side?step.side+' ':'')+'zone alerts in this conversation.');
+    const index=step.ref?rows.findIndex(r=>r.ref===step.ref):rows.length-1;
+    if(index<0)return {ok:false,text:'That alert is unavailable. Show the examples again.',go:null};
+    const item=rows[index-(['previous','zoomPrevious'].includes(step.action)?1:0)];
+    if(!item)return reply('No earlier matching alert in the saved history.');
+    if(['zoom','zoomPrevious','outcome'].includes(step.action)){
+      return inspectZoneAlert(env,item,step).then(result=>{
+        if(ZONE_ALERTS.get(env)?.includes(item))ALERT_FOCUS.set(env,{ref:result.ok?item.ref:step.ref||item.ref,side:step.side,at:env.now()});
+        return result;
+      });
+    }
+    ALERT_FOCUS.set(env,{ref:item.ref,side:step.side,at:env.now()});
+    const warning=r=>r.revised?' History could not be verified after this alert. Recheck the chart.':'';
+    const title=r=>r.market+' '+r.frame+' • '+zoneEventLine(r)+warning(r);
+    if(step.action==='list')return reply('Latest '+Math.min(rows.length,8)+' of '+rows.length+' saved events in delivery order (chart time)\n'+rows.slice(-8).map(title).join('\n'));
+    if(step.action==='summary'){
+      const groups=new Map();
+      const count=(n,label)=>n+' '+label+(n===1?'':'s');
+      for(const r of rows){
+        const key=r.market+' '+r.frame+' '+r.side;
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push(r);
+      }
+      return reply('Saved alert events only. A candle can trigger multiple conditions.\n'+[...groups].map(([key,list])=>
+        key+' • '+[count(list.length,'event'),count(list.filter(r=>r.visits).length,'visit'),count(list.filter(r=>r.breaks).length,'break'),
+          count(list.filter(r=>r.returns).length,'return event'),list.filter(r=>r.revised).length+' unverified.'].join(', ')).join('\n'));
+    }
+    const {side,lower,upper,high,low,open,close}=item;
+    const level=side==='supply'?'above '+upper:'below '+lower;
+    const reason=[];
+    if(item.visits)reason.push('The candle range '+low+' to '+high+' began a new overlap with the zone.');
+    if(item.breaks)reason.push('The candle closed '+level+', beyond the far edge.');
+    if(item.returns)reason.push('After the break, price closed '+(close>=lower&&close<=upper?'back inside':'across the full zone')+'. The zone stayed broken.');
+    if(item.wick)reason.push('The wick went '+level+' but the close did not.');
+    if(item.rejection)reason.push('The candle closed away from the zone after contact.');
+    const values='Open '+open+', high '+high+', low '+low+', close '+close+'.';
+    const explanation=step.action==='candle'?values:reason.join(' ');
+    const lead=item.revised?'I can no longer verify that '+side+' alert. Check the chart before relying on it.':
+      'For '+side+', '+(step.action==='candle'?values:item.breaks?'the candle closed at '+close+', '+level+'.':explanation);
+    return zoneSpeechResult(reply('At alert time (chart time) • '+title(item)+'\n'+side+' '+lower+' to '+upper+'. Watch filter • '+(item.filter||'all zone events')+'. '+
+      explanation),lead);
+  }
+  function pollZoneWatch(env,onDistance,onSetup){
+    const recovery=[pollSetupWatch(env,onSetup),pollComparisonWatches(env),pollZoneRecovery(env),pollProximity(env,onDistance)].filter(Boolean).join('\n');
+    const watches=ZONE_WATCH.get(env);
+    if(!watches?.size)return recovery;
+    const messages=recovery?[recovery]:[],events=[];
+    let state,cx,bars,total=0;
+    try{state=env.chartState();cx=env.drawingChart(state);}catch{return recovery;}
+    for(const watch of watches.values()){
+      const stop=reason=>{
+        watches.delete(watch.side);
+        messages.push('Zone watch stopped for '+watch.label+'. '+reason);
+      };
+      try{
+        const entry=DRAW_STACK.get(env)?.find(s=>s.zoneId===watch.id);
+        if(!entry){stop('The marked drawing was removed.');continue;}
+        if(watch.paused||!cx||state.ready===false||cx!==entry.cx||!entry.valid())continue;
+        const key=JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]);
+        if(key!==watch.key)continue;
+        bars??=cx.bars();
+        const result=describeZoneTimeline(env,entry,bars,watch.side,true,key,state.market,state.frame,{watch:true,filter:watch.filter,prior:watch});
+        if(!result.ok){
+          for(const r of ZONE_ALERTS.get(env)||[])if(r.id===entry.zoneId&&r.side===watch.side)r.revised=true;
+          stop(result.text);continue;
+        }
+        watches.set(watch.side,result.watch);
+        const zone=entry.zoneData[watch.side];
+        total+=result.changes.length;
+        for(const change of result.changes.slice(-32))events.push({...change,market:state.market,frame:state.frame,
+          id:entry.zoneId,ref:Symbol(),filter:watch.filter,lower:zone.low,upper:zone.high,tz:cx.TZ});
+      }catch{stop('Chart data unavailable. Check the chart before restarting.');}
+    }
+    if(events.length){
+      events.sort((a,b)=>a.time-b.time);
+      ZONE_ALERTS.set(env,[...(ZONE_ALERTS.get(env)||[]),...events].slice(-32));
+      const focus=ALERT_FOCUS.get(env),now=env.now();
+      if(!focus?.comparison||now-focus.at>180000||now<focus.at)ALERT_FOCUS.set(env,{ref:events.at(-1).ref,at:now});
+      messages.unshift(state.market+' '+state.frame+' • '+(total>8?'Latest 8 of '+total+' zone events':'Zone events')+' in chart time\n'+events.slice(-8).map(zoneEventLine).join('\n'));
+    }
+    return messages.join('\n');
+  }
+  function zoneRoutineMemory(env){
+    const memory=ZONE_ROUTINES.get(env);
+    if(!memory)return null;
+    const now=env.now();
+    memory.rows=memory.rows.filter(r=>now>=r.at&&now-r.at<1800000);
+    return memory;
+  }
+  function recordZoneRoutine(env,request,entry,market,frame,at,pending){
+    const memory=zoneRoutineMemory(env);
+    if(!memory?.on)return;
+    const recipe=zoneRecipe(request);
+    recipe.watchPlan.sort((a,b)=>a.side.localeCompare(b.side));
+    const key=JSON.stringify([market,frame]);
+    const row={key,at,id:entry.zoneId,snapshot:entry.snapshot,recipe,label:describeZoneRecipe(recipe)};
+    if(pending.learning===memory.token&&memory.token&&!pending.usedCorrection)
+      row.before=zoneRecipe(pending.original||request);
+    memory.rows=memory.rows.filter(r=>r.key!==key||r.snapshot!==row.snapshot).slice(-23);
+    memory.rows.push(row);
+  }
+  function zoneCorrections(memory,key,recipe,snapshot){
+    if(!memory?.on||memory.muted)return [];
+    const rows=memory.rows.filter(r=>r.key===key&&r.snapshot<snapshot&&r.before?.kind===recipe.kind&&r.recipe.kind===recipe.kind);
+    const changes=[];
+    for(const field of ['count','supply','demand']){
+      const read=r=>field==='count'?r.count:r.watchPlan.find(w=>w.side===field)?.filter||
+        (r.watchPlan.some(w=>w.side===field)?'all events':null);
+      const from=read(recipe);
+      if(from===null)continue;
+      const evidence=rows.filter(r=>read(r.before)===from).slice(-3);
+      if(evidence.length<2)continue;
+      const to=read(evidence.at(-1).recipe);
+      if(to===null||to===from||read(evidence.at(-2).recipe)!==to)continue;
+      const hits=evidence.filter(r=>read(r.recipe)===to).length;
+      changes.push({field,from,to,hits,total:evidence.length,
+        label:field==='count'?'lookback from '+from+' to '+to+' candles':field+' from '+from+' to '+to});
+    }
+    return changes;
+  }
+  function zoneRoutineMatch(env,memory){
+    const state=env.chartState(),cx=env.drawingChart(state);
+    if(!cx||state.ready===false||cx.replay()||cx.market()!==state.market||cx.interval()!==state.frame)return null;
+    const key=JSON.stringify([state.market,state.frame]);
+    const recent=memory.rows.filter(r=>r.key===key).slice(-3),last=recent.at(-1);
+    const matches=recent.filter(r=>r.label===last.label).length;
+    return {cx,key,last,matches,total:recent.length,market:state.market,frame:state.frame};
+  }
+  function pendingZoneConflict(env){
+    const pending=DRAW_PENDING.get(env);
+    if(!pending)return false;
+    const age=env.now()-pending.at;
+    return age>=0&&age<30000;
+  }
+  function pinDifferences(pin,recent){
+    const changes=[];
+    if(pin.count!==recent.count)changes.push('Lookback changed from '+pin.count+' to '+recent.count+' candles');
+    if(pin.kind!==recent.kind)changes.push('Drawing changed from '+pin.kind+' to '+recent.kind);
+    const filter=(r,side)=>{const w=r.watchPlan.find(x=>x.side===side);return w?w.filter||'all events':'off';};
+    for(const side of ['supply','demand']){
+      const before=filter(pin,side),after=filter(recent,side);
+      if(before!==after)changes.push(side+' changed from '+before+' to '+after);
+    }
+    return changes;
+  }
+  function recentPinFields(memory,key,pin){
+    if(!memory.on)return [];
+    const [a,b]=memory.rows.filter(r=>r.key===key).slice(-2);
+    if(!b||a.snapshot>=b.snapshot||[a,b].some(r=>r.recipe.kind!==pin.kind))return [];
+    const fields=[];
+    if(a.recipe.count===b.recipe.count&&b.recipe.count!==pin.count)fields.push('lookback');
+    const filters=r=>r.watchPlan.map(w=>[w.side,w.filter||'']).sort();
+    if(same(filters(a.recipe),filters(b.recipe))&&!same(filters(pin),filters(b.recipe)))fields.push('filters');
+    return fields;
+  }
+  function suggestZoneRoutine(env){
+    try{
+      const memory=zoneRoutineMemory(env);
+      if(!memory?.on||memory.muted||pendingZoneConflict(env)||DRAW_PENDING.get(env)?.recovery||ZONE_WATCH.get(env)?.size)return '';
+      const match=zoneRoutineMatch(env,memory);
+      if(!match||match.matches<2||match.last.suggested)return '';
+      const {cx,market,frame,last}=match;
+      const bars=cx.bars(),{kind,count}=last.recipe;
+      if(!bars?.length||bars.at(-1).time<=last.snapshot)return '';
+      const zones=studyGeometry(kind,bars,count);
+      if(!zones||(kind==='zones'?(!zones.supply||!zones.demand):!zones[kind]))return '';
+      const stack=DRAW_STACK.get(env)||[];
+      if(stack.length>=20||stack.some(s=>s.cx===cx&&s.valid()&&s.kind===kind&&s.count===count&&s.stamp===JSON.stringify(zones)))return '';
+      let note='';
+      try{
+        const pin=env.zonePrefs?.('list')?.find?.(r=>r.market===market&&r.frame===frame);
+        if(pin&&env.goalAccess?.(market)){
+          const changes=pinDifferences(pin,last.recipe);
+          if(changes.length){
+            rememberZoneComparison(env,match,pin);
+            note=' Compared with your pin • '+changes.join('. ')+'. Your pin is unchanged. Say “preview pinned zone routine” to use it.';
+          }
+        }
+      }catch{}
+      last.suggested=true;
+      return market+' '+frame+' • You approved the same zone plan on '+match.matches+' of the last '+match.total+
+        ' chart snapshots. '+last.label+note+' Say “preview my usual zones” to check fresh levels or “mute zone suggestions”.';
+    }catch{return '';}
+  }
+  function rememberZoneComparison(env,match,pin){
+    if(!match.last||pendingZoneConflict(env))return;
+    ZONE_COMPARISONS.set(env,{at:env.now(),cx:match.cx,key:match.key,pin,last:match.last,
+      matches:match.matches,total:match.total,token:Symbol()});
+  }
+  function zonePreviewToken(env){
+    const pending=DRAW_PENDING.get(env);
+    if(!pending?.request?.watchPlan||pending.stale||!pendingZoneConflict(env))return null;
+    return pending.voiceToken??=Symbol();
+  }
+  function zoneComparisonToken(env){
+    const topic=ZONE_COMPARISONS.get(env);
+    if(!topic)return null;
+    const age=env.now()-topic.at;
+    return age>=0&&age<90000&&!pendingZoneConflict(env)?topic.token:null;
+  }
+  function comparisonTurn(text,env){
+    const topic=ZONE_COMPARISONS.get(env);
+    if(!topic)return null;
+    const q=String(text).toLowerCase().trim().replace(/[.!?,]+$/,'').replace(/[,\s]+/g,' ')
+      .replace(/^(?:saturn |please |can you |could you )+/,'').replace(/ please$/,'')
+      .replace(/^(?:use|show me|show|preview|go with|try|keep) /,'').replace(/^(?:just |only )?(?:the )?/,'');
+    const side=q.match(/^(?:what about|how about|compare) (?:the )?(supply|demand)(?: side| filter)?$/);
+    const choice=side?.[1]||
+      (/^(?:recent|new|latest|usual)(?: one| settings| version| routine)?$/.test(q)?'preview':
+       /^(?:saved|original|pinned)(?: one| settings| version| routine)?$/.test(q)?'previewPin':
+       /^(?:recent )?(?:filters?|watch filters?)(?: only)?$/.test(q)?'pinFilters':
+       /^(?:recent )?(?:look ?back|candle count|number of candles)(?: only)?$/.test(q)?'pinCount':
+       /^(?:why|how often|how many times|why that one|what did i approve)$/.test(q)?'evidence':
+       /^(?:which (?:one )?(?:did i use|do i use) (?:more|most|more often)|which (?:one )?is more common)$/.test(q)?'frequency':
+       /^(?:what changed|what(?:'s| is) different|what(?:'s| is) the difference|compare them again)$/.test(q)?'difference':
+       /^(?:that|that one|it|yes|which one|what are my options)$/.test(q)?'options':'');
+    if(!choice||pendingZoneConflict(env)){ZONE_COMPARISONS.delete(env);return null;}
+    return [{do:'chartDrawing',kind:'zoneRoutine',action:'comparison',choice,token:topic.token}];
+  }
+  function answerZoneComparison(env,step){
+    const topic=ZONE_COMPARISONS.get(env),memory=zoneRoutineMemory(env);
+    const stale=()=>({ok:false,text:'That comparison is no longer current. Say “compare my pinned zone routine” again.',go:null});
+    if(!topic||topic.token!==step.token)return stale();
+    ZONE_COMPARISONS.delete(env);
+    const age=env.now()-topic.at;
+    if(age<0||age>=90000||!memory||pendingZoneConflict(env))return stale();
+    const match=zoneRoutineMatch(env,memory);
+    if(!match||match.cx!==topic.cx||match.key!==topic.key||match.last!==topic.last||
+       match.matches!==topic.matches||match.total!==topic.total||!env.goalAccess?.(match.market)||
+       !env.zonePrefs?.('list')?.some(row=>same(row,topic.pin)))return stale();
+    const {choice}=step;
+    const options=['“use the saved one”'];
+    if(memory.on&&match.matches>=2)options.push('“use the recent one”');
+    for(const f of recentPinFields(memory,match.key,topic.pin))options.push('“just the '+f+'”');
+    const explain=text=>{
+      ZONE_COMPARISONS.set(env,topic);
+      return {ok:true,text:text+' Preview with '+options.join(' or ')+'.',go:null};
+    };
+    if(choice==='supply'||choice==='demand'){
+      const describe=r=>{
+        const watch=r.watchPlan.find(w=>w.side===choice);
+        return watch?watch.filter||'all events':r.kind==='zones'||r.kind===choice?'draw only':'off';
+      };
+      return explain(choice+' • Saved setting is '+describe(topic.pin)+'. Latest approval is '+describe(match.last.recipe)+'.');
+    }
+    if(choice==='evidence')return explain('You approved the latest settings on '+match.matches+' of the last '+match.total+
+      ' chart snapshots for '+match.market+' '+match.frame+'. '+match.last.label);
+    if(choice==='difference'){
+      const changes=pinDifferences(topic.pin,match.last.recipe);
+      return explain(changes.length?changes.join('. ')+'.':'Your saved and latest settings match.');
+    }
+    if(choice==='frequency'){
+      if(!pinDifferences(topic.pin,match.last.recipe).length)return explain('Both choices use the same settings.');
+      const recent=memory.rows.filter(r=>r.key===match.key).slice(-3);
+      const saved=recent.filter(r=>!pinDifferences(topic.pin,r.recipe).length).length;
+      const other=recent.length-saved-match.matches;
+      return explain('Of your last '+recent.length+' approvals here, '+saved+' matched your saved settings, '+
+        match.matches+' matched the latest settings and '+other+' matched neither. '+
+        (saved===match.matches?'The two choices are tied.':(saved>match.matches?'Saved':'Latest')+' settings were more common.'));
+    }
+    if(choice==='options')return explain('Which settings do you mean?');
+    if(choice==='preview'&&(!memory.on||match.matches<2))return explain('I need two matching approvals with learning on to reuse the full recent plan.');
+    if(['pinCount','pinFilters'].includes(choice)&&!recentPinFields(memory,match.key,topic.pin).includes(choice==='pinCount'?'lookback':'filters'))
+      return explain('I haven’t seen that change on both of your last two approvals.');
+    if(!['preview','previewPin','pinCount','pinFilters'].includes(choice))return stale();
+    return zoneRoutineAction(env,choice);
+  }
+  function pinnedZoneAction(env,action,memory){
+    const reply=(ok,text)=>({ok,text,go:null});
+    const unavailable=()=>reply(false,'Saved routines are unavailable. Check owner access, chart learning and privacy settings.');
+    if(action==='clearPins'){
+      if(!env.zonePrefs?.('clear'))return reply(false,'I could not verify removal of pinned zone routines.');
+      if(DRAW_PENDING.get(env)?.pin)DRAW_PENDING.delete(env);
+      return reply(true,'Cleared pinned zone routines on this device. Active watches are unchanged.');
+    }
+    const rows=env.zonePrefs?.('list');
+    if(!Array.isArray(rows))return unavailable();
+    if(action==='pins')return reply(true,rows.length?rows.map(r=>r.market+' '+r.frame+' • '+describeZoneRecipe(r)).join('\n'):'No visible pinned zone routines on this device.');
+    const match=zoneRoutineMatch(env,memory);
+    if(!match)return reply(false,'Open a ready chart outside replay first.');
+    const {market,frame,last,matches}=match;
+    if(!env.goalAccess?.(market))return unavailable();
+    const row=rows.find(r=>r.market===market&&r.frame===frame);
+    if(action==='unpin'){
+      if(!row)return reply(false,'No pinned routine for this chart.');
+      if(!env.zonePrefs('remove',row))return reply(false,'Could not verify removal. Check the saved routines again.');
+      if(same(DRAW_PENDING.get(env)?.pin,row))DRAW_PENDING.delete(env);
+      return reply(true,'Removed the '+market+' '+frame+' pin. Current watches are unchanged.');
+    }
+    if(action==='pin'){
+      if(!memory.on||matches<2)return reply(false,'Enable zone learning and approve the same settings on two distinct candles first.');
+      const entry={market,frame,...zoneRecipe(last.recipe)};
+      if(!env.zonePrefs('save',entry))return reply(false,'I could not verify the saved zone settings. Check device storage.');
+      if(DRAW_PENDING.get(env)?.pin)DRAW_PENDING.delete(env);
+      return reply(true,'Pinned '+market+' '+frame+' for 30 days on this device. '+last.label);
+    }
+    if(!row)return reply(false,'No pinned routine for '+market+' '+frame+'.');
+    if(action==='comparePin'){
+      if(!last)return reply(true,'Pinned • '+describeZoneRecipe(row)+' No recent approvals in this conversation.');
+      rememberZoneComparison(env,match,row);
+      // This exact approval has already been discussed, even if the next poll is delayed.
+      last.suggested=true;
+      const changes=pinDifferences(row,last.recipe);
+      const options=recentPinFields(memory,match.key,row).map(f=>'“preview pin with recent '+f+'”');
+      return reply(true,changes.length?changes.join('. ')+'. Saved settings unchanged.'+
+        (options.length?' From your last two approvals, try '+options.join(' or ')+'.':''):'The latest approved plan matches the pin.');
+    }
+    if(pendingZoneConflict(env))return reply(false,'Finish or cancel the current drawing preview first.');
+    const recipe=zoneRecipe(row),field=action==='pinCount'?'lookback':action==='pinFilters'?'filters':'';
+    if(field){
+      if(!memory.on)return reply(false,'Say “learn my zone routines” to enable recent choices.');
+      if(!recentPinFields(memory,match.key,row).includes(field))
+        return reply(false,'I need the same change to your '+field+' on two consecutive approvals for this drawing. Try “compare my pinned zone routine”.');
+      if(!(match.cx.bars()?.at(-1)?.time>=last.snapshot))return reply(false,'Refresh the chart to include your last approved candle first.');
+      if(field==='lookback')recipe.count=last.recipe.count;
+      else recipe.watchPlan=zoneRecipe(last.recipe).watchPlan;
+    }
+    const result=drawOnChart([recipe],env);
+    if(result.ok||DRAW_PENDING.get(env)?.missingZones){
+      const pending=DRAW_PENDING.get(env);
+      pending.pin=row;
+      if(field){
+        pending.recentField=field;
+        result.text+=' Used recent '+field+' only. Your saved pin is unchanged.';
+      }
+    }
+    return result;
+  }
+  function zoneRoutineAction(env,action){
+    const reply=(ok,text)=>({ok,text,go:null});
+    const memory=zoneRoutineMemory(env)||{rows:[],on:false,muted:false};
+    if(['pin','pins','previewPin','comparePin','unpin','clearPins','pinCount','pinFilters'].includes(action))return pinnedZoneAction(env,action,memory);
+    if(action==='learn'){
+      if(!memory.on)memory.token=Symbol();
+      memory.on=true;ZONE_ROUTINES.set(env,memory);
+      return reply(true,'I’ll remember approved zone settings for 30 minutes in this conversation and suggest repeated plans. Say “forget zone routines” to clear them.');
+    }
+    if(action==='forget'){
+      ZONE_ROUTINES.delete(env);
+      return reply(true,'Zone routine history cleared. Learning is off. Active watches are unchanged.');
+    }
+    if(action==='pause'){memory.on=false;return reply(true,'Zone learning and suggestions paused.');}
+    if(action==='mute'||action==='unmute'){
+      memory.muted=action==='mute';ZONE_ROUTINES.set(env,memory);
+      return reply(true,memory.muted?'Zone suggestions muted. Learning settings are unchanged.':'Zone suggestions enabled when learning is on.');
+    }
+    const match=zoneRoutineMatch(env,memory);
+    if(!match)return reply(false,'Open the original chart outside replay to check your routine.');
+    const {key,market,frame,last,matches,total}=match;
+    if(action==='forgetCorrections'){
+      for(const row of memory.rows)if(row.key===key)delete row.before;
+      return reply(true,'Cleared correction patterns for '+market+' '+frame+'. Approved routines and pins are unchanged.');
+    }
+    if(action==='clear'){
+      memory.rows=memory.rows.filter(r=>r.key!==key);
+      return reply(true,'Cleared the '+market+' '+frame+' routine history. Other charts are unchanged.');
+    }
+    const report=market+' '+frame+' • Zone learning '+(memory.on?'on':'off')+'. '+(last?
+      'Your latest settings matched '+matches+' of the last '+total+' approved chart snapshots. '+last.label:'No approved zone settings here yet.');
+    if(action==='review')return reply(true,report+(matches>=2?' Say “preview my usual zones” to recalculate.':' I need a repeated choice before suggesting it.'));
+    if(!memory.on||matches<2)return reply(false,report+' Enable learning and repeat a plan on distinct candles first.');
+    if(pendingZoneConflict(env))return reply(false,'Finish or cancel the current drawing preview first.');
+    return drawOnChart([zoneRecipe(last.recipe)],env);
+  }
+  const zoneRoutineCommands=new Map([
+    ['preview pin with recent lookback','pinCount'],['preview pin with recent filters','pinFilters'],
+    ['forget zone corrections','forgetCorrections'],
+    ['pin my zone routine','pin'],['show pinned zone routines','pins'],['preview pinned zone routine','previewPin'],
+    ['compare my pinned zone routine','comparePin'],['unpin this zone routine','unpin'],['forget all pinned zone routines','clearPins'],
+    ['learn my zone routines','learn'],['review my zone routines','review'],['why these zones','review'],
+    ['preview my usual zones','preview'],['forget zone routines','forget'],['pause zone learning','pause'],
+    ['mute zone suggestions','mute'],['unmute zone suggestions','unmute'],['forget zone routine on this chart','clear']
+  ]);
+  const zoneEdits=new Map([
+    ['alert me when the original range works','waitOriginal'],['watch for zone recovery','waitOriginal'],
+    ['alert me when any range works','waitAny'],['watch for any complete zone range','waitAny'],
+    ['zone recovery status','waitStatus'],['pause zone recovery','waitPause'],
+    ['resume zone recovery','waitResume'],['stop zone recovery','waitStop'],
+    ['preview recovered zones','waitPreview'],
+    ['check zone recovery','diagnose'],['preview suggested zone range','recoverRange'],
+    ['refresh zone plan','refresh'],['refresh my zone plan','refresh'],['rebuild zone plan','refresh'],
+    ['explain zone corrections','explainCorrection'],['preview my usual corrections','correct'],
+    ['keep my original settings','declineCorrection'],
+    ['show zone plan','show'],['review zone plan','show'],['undo zone plan edit','undo'],
+    ['redo zone plan edit','redo'],['reset zone plan','reset'],['save zone plan','save'],
+    ['show saved zone plan','saved'],['preview saved zone plan','preview'],['forget saved zone plan','forget'],
+    ['swap zone watch filters','swap'],['compare zone plan changes','changes']
+  ]);
+  function zoneRevision(q){
+    if(q.length>320)return null;
+    q=q.replace(/^(?:(?:actually|sorry|no|please|i meant|could you|can you),? )+/,'').replace(/ please$/,'');
+    const clauses=q.replace(/hundred and (?=[a-z-]+(?: [a-z]+)? candles\b)/g,'hundred ')
+      .split(/, *(?:(?:and then|and|then) )?| (?:and then|and|then) (?!watch\b)/);
+    if(clauses.length===1)return zonePlanIntent(q,true);
+    const edits=[],fields=new Set(),invalid=reason=>({do:'chartDrawing',kind:'editZonePlan',action:'invalidRevision',reason});
+    for(let part of clauses){
+      if(edits.at(-1)?.action==='filter'&&/^(?:supply|demand) to /.test(part))part='change '+part;
+      const edit=zonePlanIntent(part,true);
+      if(!edit||!['filter','range','add','only','narrow','drop'].includes(edit.action)){
+        if(!edits.length)return null;
+        return invalid('I couldn’t verify every change. Give the candle count and watch settings separately from other commands.');
+      }
+      const keys=edit.action==='range'?['lookback']:edit.action==='filter'||edit.action==='add'?
+        (edit.side==='both'?['supply','demand']:[edit.side]):['scope'];
+      if(keys.some(k=>fields.has(k)))return invalid('I heard conflicting changes. Give one choice for each setting.');
+      keys.forEach(k=>fields.add(k));
+      edits.push(edit);
+    }
+    return {do:'chartDrawing',kind:'editZonePlan',action:'revision',edits};
+  }
+  function zonePlanIntent(q,context=false){
+    const edit=(action,params={})=>({do:'chartDrawing',kind:'editZonePlan',action,...params});
+    if(zoneEdits.has(q))return edit(zoneEdits.get(q));
+    if(!context)return null;
+    const prices=zoneReadback(q);
+    if(prices)return edit('prices',{side:prices.side,both:prices.both,edge:prices.edge});
+    if(/^(?:tell|let|notify|alert) me (?:know )?when (?:it works again|both zones return|the zones come back|the plan works)$/.test(q))return edit('waitOriginal');
+    if(/^(?:are you still checking|are the zones back|is it ready yet)$/.test(q))return edit('waitStatus');
+    if(/^(?:which zone is missing|what is missing|what's missing|find a working range|check other ranges|why did it fail)$/.test(q))return edit('diagnose');
+    if(/^(?:preview that range|try that range|use the suggested range)$/.test(q))return edit('recoverRange');
+    if(/^(?:refresh (?:it|the preview|those levels)|update (?:those|the) levels|recalculate (?:it|those levels)|try the same settings again)$/.test(q))return edit('refresh');
+    if(/^(?:what settings did you keep|which settings did you keep|how long do i have|what can i recover)$/.test(q))return edit('retained');
+    const fix=/^(?:preview|use) (?:my |the )?(?:usual |suggested )?(supply|demand|lookback) correction$/.exec(q);
+    if(fix)return edit('correct',{field:fix[1]==='lookback'?'count':fix[1]});
+    const change=/^(?:change|set|switch) (supply|demand|both)(?: watches| watch)? to (breaks|brakes|visits|retests|re tests|returns|all events)$/.exec(q);
+    const add=/^(?:also watch|add) (supply|demand)(?: for (breaks|brakes|visits|retests|re tests|returns|all events))?$/.exec(q);
+    if(change||add){
+      const [,side,raw]=change||add;
+      const filter=raw==='brakes'?'breaks':raw==='retests'||raw==='re tests'?'visits':raw==='all events'?undefined:raw;
+      return edit(change?'filter':'add',{side,filter});
+    }
+    const narrow=/^(only watch|only mark and watch|drop|remove) (supply|demand)(?: from (?:the )?plan)?$/.exec(q);
+    if(narrow)return edit(narrow[1]==='only watch'?'only':narrow[1]==='only mark and watch'?'narrow':'drop',{side:narrow[2]});
+    const range=/^(?:use|make it|change (?:the )?lookback to) (?:the last )?(\d{1,4}|[a-z -]{1,40}) candles$/.exec(q);
+    if(range){
+      const words=range[1].replace(/-/g,' '),hundreds=/^(one|two) hundred (.+)$/.exec(words);
+      const tail=hundreds&&spokenPeriods.get(hundreds[2]);
+      const count=Number(words)||spokenPeriods.get(words)||(tail&&tail<100?spokenPeriods.get(hundreds[1])*100+tail:null);
+      return edit('range',{count});
+    }
+    return null;
+  }
+  function zoneRecipe({kind,count,watchPlan}){
+    return {do:'chartDrawing',kind,count,watchPlan:watchPlan.map(({side,filter})=>({side,filter}))};
+  }
+  function describeZoneRecipe(recipe){
+    return 'Mark '+(recipe.kind==='zones'?'supply and demand':recipe.kind)+' over '+recipe.count+' candles. Watch '+
+      recipe.watchPlan.map(w=>w.side+' for '+(w.filter||'all events')).join(' and ')+'.';
+  }
+  function validZonePin(env,pending){
+    if(!pending.pin)return true;
+    try{
+      if(!env.zonePrefs?.('list')?.some(row=>same(row,pending.pin)))return false;
+      if(!pending.recentField)return true;
+      const memory=zoneRoutineMemory(env),{market,frame}=pending.pin;
+      return !!memory?.on&&memory.token===pending.learning&&
+        recentPinFields(memory,JSON.stringify([market,frame]),pending.pin).includes(pending.recentField);
+    }catch{return false;}
+  }
+  function checkZoneRecovery(env,pending,bars,mode){
+    if(!Array.isArray(bars)||bars.length<10||!(bars.at(-1)?.time>=pending.snapshot))return null;
+    const {kind,count,watchPlan}=pending.request;
+    const complete=g=>kind==='zones'?g?.supply&&g.demand:g?.[kind];
+    let target=count,geometry=studyGeometry(kind,bars,count);
+    if(!complete(geometry)&&mode==='any'){
+      const {offer}=diagnoseZoneRange(pending,bars);
+      if(!offer)return null;
+      target=offer.target;
+      geometry=JSON.parse(offer.stamp);
+    }
+    if(!complete(geometry))return null;
+    const stamp=JSON.stringify(geometry),stack=DRAW_STACK.get(env)||[];
+    if(stack.length>=20||stack.some(s=>s.cx===pending.cx&&s.valid()&&s.kind===kind&&s.count===target&&s.stamp===stamp))return null;
+    const [market,frame]=JSON.parse(pending.key);
+    const anchor={zoneId:Symbol(),zoneKey:pending.key,zoneData:geometry,snapshot:bars.at(-1).time};
+    const checked=prepareZoneWatches(env,{targets:watchPlan},[anchor],bars,pending.key,market,frame);
+    if(!checked.ok)return null;
+    const levels=['supply','demand'].filter(s=>geometry[s]).map(s=>s+' '+geometry[s].low+' to '+geometry[s].high);
+    return {target,stamp,summary:market+' '+frame+' • '+(target===count?'Original':'Alternative')+' range ready over '+
+      target+' candles. '+levels.join(', ')+'. Planned watches • '+checked.summary+'.'+
+      (checked.replaced.length?' Would replace '+checked.replaced.join(' and ')+'.':'')};
+  }
+  function announceRecovery(pending,ready){
+    pending.recovery.ready=ready;
+    if(ready.target!==pending.request.count)pending.rangeOffer={target:ready.target,stamp:ready.stamp};
+    return ready.summary+' Say “preview recovered zones”. Nothing applied.';
+  }
+  function pollZoneRecovery(env){
+    const pending=DRAW_PENDING.get(env),wait=pending?.recovery;
+    if(!wait)return '';
+    try{
+      const age=env.now()-pending.at;
+      if(!(age>=0&&age<300000)||!validZonePin(env,pending)){DRAW_PENDING.delete(env);return '';}
+      if(wait.paused||wait.ready)return '';
+      const state=env.chartState(),cx=env.drawingChart(state);
+      if(!cx||cx!==pending.cx||state.ready===false||cx.replay()||cx.visible?.()===false||
+        cx.market()!==state.market||cx.interval()!==state.frame||
+        pending.key!==JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]))return '';
+      const ready=checkZoneRecovery(env,pending,cx.bars(),wait.mode);
+      return ready?announceRecovery(pending,ready):'';
+    }catch{return '';}
+  }
+  function zoneRecoveryAction(env,pending,cx,action){
+    const reply=(ok,text)=>({ok,text,go:null});
+    const start=action==='waitOriginal'||action==='waitAny';
+    if(start){
+      if(!pending.stale)return reply(false,'A preview is already available. Review it before starting recovery.');
+      pending.recovery={mode:action==='waitAny'?'any':'original'};
+    }
+    const wait=pending.recovery;
+    if(!wait)return reply(false,'No zone recovery alert is active.');
+    if(action==='waitStop'){
+      delete pending.recovery;
+      return reply(true,'Recovery alert stopped. Your retained plan and existing watches are unchanged.');
+    }
+    if(action==='waitPause'){
+      wait.paused=true;
+      return reply(true,'Recovery alert paused. The original recovery deadline still applies.');
+    }
+    if(action==='waitResume')wait.paused=false;
+    const left=Math.ceil((300000-(env.now()-pending.at))/1000);
+    const scope=wait.mode==='any'?'any complete range up to 300 candles':'the original '+pending.request.count+' candles';
+    if(wait.paused)return reply(false,'Recovery paused with '+left+' seconds remaining. Say “resume zone recovery”.');
+    const ready=checkZoneRecovery(env,pending,cx.bars(),wait.mode);
+    if(action==='waitPreview'&&ready&&same(ready,wait.ready)){
+      const alternative=ready.target!==pending.request.count;
+      if(alternative)pending.rangeOffer={target:ready.target,stamp:ready.stamp};
+      return refreshZonePlan(env,pending,cx,alternative);
+    }
+    if(ready)return reply(action!=='waitPreview',(action==='waitPreview'?'Review the latest result first. ':'')+announceRecovery(pending,ready));
+    const lost=!!wait.ready;
+    delete wait.ready;
+    const detail=action==='waitStatus'?diagnoseZoneRange(pending,cx.bars()).text+' ':'';
+    const result=reply(action!=='waitPreview',(lost?'Those levels are no longer ready. ':'')+detail+'Checking '+scope+' for up to '+left+
+      ' seconds while this chart is active. I’ll alert you here once. Say “stop zone recovery” to cancel.');
+    return action==='waitStatus'?result:zoneSpeechResult(result,'I’ll check '+scope+' for up to '+left+' seconds while this chart is active.');
+  }
+  function retainZonePreview(env,pending,reason){
+    const age=env.now()-pending.at;
+    if(!pending.request?.watchPlan||!(age>=0&&age<300000)){
+      DRAW_PENDING.delete(env);
+      return {ok:false,text:reason+' Start a fresh zone plan.',go:null};
+    }
+    pending.stale=true;
+    DRAW_PENDING.set(env,pending);
+    return {ok:false,text:reason+' Nothing applied. Say “refresh zone plan” to recalculate with the same settings.',go:null};
+  }
+  function diagnoseZoneRange(pending,bars){
+    const {kind,count}=pending.request;
+    const required=kind==='zones'?['supply','demand']:[kind];
+    const limit=Math.min(300,bars?.length||0);
+    if(limit<10||!(bars.at(-1)?.time>=pending.snapshot))return {text:'Load at least ten candles through the preview time.'};
+    const current=studyGeometry(kind,bars,count);
+    const missing=required.filter(s=>!current?.[s]);
+    if(!missing.length)return {text:'All requested zones are present over '+count+' candles. Say “refresh zone plan” to check current prices.'};
+    let reason=count>limit?'Only '+limit+' of the requested '+count+' candles are loaded.':
+      'Missing '+missing.join(' and ')+' over '+count+' candles.';
+    if(!drawingGeometry('range',bars,limit))return {text:reason+' Check the candle history before searching for another range.'};
+    const prior=pending.stamp&&JSON.parse(pending.stamp);
+    const history=bars.slice(-limit);
+    for(const side of missing){
+      const old=prior?.[side];
+      if(!old)continue;
+      const pivot=history.findIndex(b=>b.time===old.from);
+      if(pivot<0)continue;
+      const crossed=history.slice(pivot+1,-1).find(b=>side==='supply'?b.close>old.high:b.close<old.low);
+      if(crossed)reason+=' A completed candle closed at '+crossed.close+
+        (side==='supply'?' above supply at '+old.high:' below demand at '+old.low)+'.';
+      else if(limit-pivot+2>count)reason+=' The previous '+side+' pivot needs '+(limit-pivot+2)+' candles to include its two earlier neighbours.';
+    }
+    const widest=studyGeometry(kind,bars,limit);
+    const absent=required.filter(s=>!widest?.[s]);
+    if(absent.length)return {text:reason+' No confirmed '+absent.join(' or ')+' in the last '+limit+' candles. No complete alternative.'};
+    // The latest qualifying pivot needs exactly two candles on its left. Expanding
+    // the window further cannot invalidate it because the later closes are fixed.
+    const first=Math.min(...required.map(s=>widest[s].from));
+    const index=history.findIndex(b=>b.time===first);
+    const minimum=Math.max(10,limit-index+2);
+    const target=Math.min(limit,Math.max(count,minimum));
+    const geometry=studyGeometry(kind,bars,target);
+    if(required.some(s=>!geometry?.[s]))return {text:reason+' I could not verify a complete alternative.'};
+    const levels=required.map(s=>s+' '+geometry[s].low+' to '+geometry[s].high).join(', ');
+    return {offer:{target,stamp:JSON.stringify(geometry)},lead:'I can preview the full plan over '+target+
+      ' candles. Ask for the suggested range. Nothing applied.',text:reason+' The closest complete range is '+target+
+      ' candles with '+levels+'. Say “preview suggested zone range” to keep your filters.'};
+  }
+  function offerZoneRange(env,pending,bars,reason){
+    const {offer,text,lead}=diagnoseZoneRange(pending,bars);
+    pending.rangeOffer=offer;
+    const result=retainZonePreview(env,pending,reason+' '+text);
+    if(lead&&DRAW_PENDING.get(env)===pending)STOP_SPEECH.set(result,{text:result.text,lead});
+    if(!offer&&!pending.recovery&&DRAW_PENDING.get(env)===pending)result.text+=' Say “watch for zone recovery” for a one-time alert.';
+    return result;
+  }
+  function refreshZonePlan(env,pending,cx,alternative){
+    const bars=cx.bars();
+    if(!(bars?.at(-1)?.time>=pending.snapshot))return retainZonePreview(env,pending,'Waiting for the original candle history.');
+    const recipe=zoneRecipe(pending.request);
+    if(alternative){
+      const {offer,text}=diagnoseZoneRange(pending,bars);
+      if(!offer||!same(offer,pending.rangeOffer)){
+        pending.rangeOffer=offer;
+        return {ok:false,text:'Check the latest range before using it. '+text,go:null};
+      }
+      recipe.count=offer.target;
+    }
+    const result=drawOnChart([recipe],env);
+    const fresh=DRAW_PENDING.get(env);
+    if(fresh?.missingZones)return offerZoneRange(env,pending,bars,'The complete plan is unavailable.');
+    if(!result.ok||!fresh?.request?.watchPlan)return retainZonePreview(env,pending,result.text);
+    if(alternative&&fresh.stamp!==pending.rangeOffer.stamp)
+      return offerZoneRange(env,pending,cx.bars(),'The chart changed while checking the range.');
+    const before=pending.stamp?JSON.parse(pending.stamp):{},after=JSON.parse(fresh.stamp),changes=[];
+    for(const side of ['supply','demand']){
+      const a=before[side],b=after[side];
+      if(!a||!b)continue;
+      if(a.low!==b.low||a.high!==b.high)changes.push(side+' was '+a.low+' to '+a.high+' and is now '+b.low+' to '+b.high);
+      else if(a.from!==b.from)changes.push(side+' has a new pivot at the same prices');
+    }
+    const summary=!pending.stamp?'All requested zones are now available.':changes.length?changes.join('. ')+'.':'Zone prices are unchanged.';
+    const watches=[];
+    fresh.watchState.forEach((row,i)=>{
+      const old=pending.watchState?.[i],side=fresh.request.watchPlan[i].side;
+      if(!old)return;
+      if(old.length&&!row.length)watches.push(side+' watch ended');
+      else if(!old.length&&row.length)watches.push(side+' watch started');
+      else if(row.length){
+        if(old[0]!==row[0])watches.push(side+' watch was replaced');
+        if(old[1]!==row[1])watches.push(side+' filter changed to '+(row[1]||'all events'));
+        if(old[2]!==row[2])watches.push(side+' watch '+(row[2]?'paused':'resumed'));
+      }
+    });
+    // Never copy the old approval clock, chart geometry or voice clarification token.
+    for(const key of ['original','past','future','pin','recentField','learning','usedCorrection'])fresh[key]=pending[key];
+    if(alternative){
+      fresh.original=pending.original||zoneRecipe(pending.request);
+      fresh.past=[...(pending.past||[]),zoneRecipe(pending.request)].slice(-12);
+      fresh.future=[];
+      fresh.usedCorrection=true;
+    }
+    result.text=(fresh.snapshot!==pending.snapshot?'New candle. ':'Same candle. ')+summary+
+      (watches.length?' Since your preview, '+watches.join(', ')+'.':'')+' '+result.text;
+    if(pending.proximity)result.text+=' The previous distance alert was cleared. Check the new levels before requesting another.';
+    return result;
+  }
+  function editZonePlan(step,env,pending){
+    const {action}=step;
+    const reply=(ok,text)=>({ok,text,go:null});
+    if(['saved','forget','preview'].includes(action)){
+      const saved=SAVED_ZONE_PLAN.get(env);
+      if(!saved)return reply(false,'No saved zone plan in this conversation.');
+      if(action==='forget'){SAVED_ZONE_PLAN.delete(env);return reply(true,'Forgot the saved settings. Current watches are unchanged.');}
+      if(action==='saved')return reply(true,'Saved settings • '+describeZoneRecipe(saved));
+      return drawOnChart([zoneRecipe(saved)],env);
+    }
+    if(!pending?.request?.watchPlan)return reply(false,'Preview a drawing and watch together first.');
+    const now=env.now(),state=env.chartState(),cx=env.drawingChart(state);
+    const remaining=30000-(now-pending.at);
+    if(pending.recovery&&now>=pending.at&&now-pending.at<300000){
+      if(action==='waitStop'||action==='waitPause')return zoneRecoveryAction(env,pending,cx,action);
+      if(action==='waitStatus'&&(!cx||cx!==pending.cx||state.ready===false||cx.replay()||cx.visible?.()===false||
+        state.market!==cx.market()||state.frame!==cx.interval()||JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])!==pending.key))
+        return reply(true,'Recovery is waiting for the original active chart outside replay. '+Math.ceil((300000-now+pending.at)/1000)+' seconds remaining.');
+    }
+    if(!Number.isFinite(remaining)||now-pending.at>=300000||remaining>30000||!cx||cx!==pending.cx||state.ready===false||cx.replay()||
+       state.market!==cx.market()||state.frame!==cx.interval()||JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])!==pending.key){
+      DRAW_PENDING.delete(env);return reply(false,'Chart changed or preview expired. Start a fresh zone plan.');
+    }
+    if(action.startsWith('wait'))return zoneRecoveryAction(env,pending,cx,action);
+    if(action==='prices'){
+      const bars=cx.bars();
+      if(pending.stale||remaining<=0||bars.at(-1)?.time!==pending.snapshot||
+         JSON.stringify(studyGeometry(pending.request.kind,bars,pending.request.count))!==pending.stamp)
+        return retainZonePreview(env,pending,'Refresh before reading those prices.');
+      return readZonePrices(env,JSON.parse(pending.stamp),step,'Preview on '+state.market+' '+state.frame,zonePreviewToken(env),true,bars);
+    }
+    if(action==='refresh')return refreshZonePlan(env,pending,cx);
+    if(action==='diagnose'){
+      const report=diagnoseZoneRange(pending,cx.bars());
+      pending.rangeOffer=report.offer;
+      return reply(true,report.text+' No changes made.');
+    }
+    if(action==='recoverRange')return refreshZonePlan(env,pending,cx,true);
+    if(action==='retained'){
+      const ready=!pending.stale&&!pending.blocked&&remaining>0&&cx.bars().at(-1)?.time===pending.snapshot;
+      const duration=ms=>Math.ceil(ms/1000)+(ms<=1000?' second':' seconds');
+      const status=ready?duration(remaining)+' left in the approval window.':'Refresh before approving.';
+      return reply(true,describeZoneRecipe(pending.request)+' '+status+' Say “refresh zone plan” within '+
+        duration(300000-(now-pending.at))+' to recalculate.');
+    }
+    if(pending.stale||remaining<=0||cx.bars().at(-1)?.time!==pending.snapshot)
+      return retainZonePreview(env,pending,'Chart changed or preview expired.');
+    const current=zoneRecipe(pending.request),original=pending.original||current;
+    const past=pending.past||[],future=pending.future||[];
+    const clock=pending.blocked?' Review the zone plan before approval.':' '+Math.ceil(remaining/1000)+' seconds left to approve.';
+    if(action==='declineCorrection'){
+      if(!pending.corrections?.length)return reply(false,'No suggested changes are pending.');
+      pending.corrections=[];
+      return reply(true,'Keeping the preview unchanged. '+describeZoneRecipe(current)+clock);
+    }
+    let corrections;
+    if(action==='correct'||action==='explainCorrection'){
+      const memory=zoneRoutineMemory(env);
+      const fresh=zoneCorrections(memory,JSON.stringify([state.market,state.frame]),current,pending.snapshot);
+      if(!pending.corrections?.length||!same(pending.corrections,fresh)||pending.learning!==memory?.token){
+        if(action==='correct')pending.blocked=true;
+        return reply(false,'No current correction matches. Review the zone plan before approval.');
+      }
+      corrections=fresh.filter(c=>!step.field||c.field===step.field);
+      if(!corrections.length){
+        pending.blocked=true;
+        return reply(false,'That field has no suggested correction. Review the zone plan before approval.');
+      }
+      if(action==='explainCorrection')return reply(true,corrections.map(c=>'You changed '+c.label+' in '+c.hits+' of '+c.total+' matching approvals, including the last two.').join(' ')+clock);
+    }
+    if(action==='save'){
+      SAVED_ZONE_PLAN.set(env,current);
+      return reply(true,'Saved these settings for this conversation. '+describeZoneRecipe(current)+clock);
+    }
+    if(action==='changes')return reply(true,'Original • '+describeZoneRecipe(original)+'\nCurrent • '+describeZoneRecipe(current)+clock);
+    const failed=reason=>{
+      pending.blocked=true;
+      DRAW_PENDING.set(env,pending);
+      return reply(false,reason+' Nothing applied. Say “review zone plan” to check the retained settings before approval.');
+    };
+    if(action==='invalidRevision')return failed(step.reason);
+    let next=zoneRecipe(current),undo=past,redo=future;
+    if(action==='undo'||action==='redo'){
+      const source=action==='undo'?past:future;
+      if(!source.length)return reply(false,'There is no further zone plan edit to '+action+'.');
+      next=zoneRecipe(source.at(-1));
+      undo=action==='undo'?past.slice(0,-1):[...past,current];
+      redo=action==='undo'?[...future,current]:future.slice(0,-1);
+    }else if(action!=='show'){
+      const edits=action==='revision'?step.edits:[step];
+      if(!Array.isArray(edits)||!edits.length||edits.length>4)return failed('Repeat the zone plan changes.');
+      for(const change of edits){
+        const {action,side,filter}=change;
+        const found=next.watchPlan.find(w=>w.side===side);
+        if(action==='correct'){
+          for(const c of corrections){
+            if(c.field==='count')next.count=c.to;
+            else next.watchPlan.find(w=>w.side===c.field).filter=c.to==='all events'?undefined:c.to;
+          }
+        }else if(action==='reset')next=zoneRecipe(original);
+        else if(action==='range'){
+          if(!Number.isInteger(change.count)||change.count<10||change.count>300)return failed('Choose 10 to 300 candles.');
+          next.count=change.count;
+        }else if(action==='filter'){
+          if(side==='both'?next.watchPlan.length!==2:!found)return failed('That side is missing. Add it to the plan first.');
+          for(const w of next.watchPlan)if(side==='both'||side===w.side)w.filter=filter;
+        }else if(action==='swap'){
+          if(next.watchPlan.length!==2)return failed('Both watches are needed to swap filters.');
+          const [a,b]=next.watchPlan;[a.filter,b.filter]=[b.filter,a.filter];
+        }else if(action==='add'){
+          if(found)return failed('That watch is already included. Change its filter instead.');
+          next.kind='zones';next.watchPlan.push({side,filter});
+        }else if(action==='only'||action==='narrow'){
+          if(!found)return failed('That watch is missing.');
+          next.watchPlan=[found];
+          if(action==='narrow')next.kind=side;
+        }else if(action==='drop'){
+          if(!found||next.watchPlan.length<2)return failed('Keep at least one watch or cancel the plan.');
+          next.watchPlan=next.watchPlan.filter(w=>w!==found);
+          next.kind=next.watchPlan[0].side;
+        }else return failed('That change is unavailable.');
+      }
+      if(action==='revision'&&edits.some(e=>['filter','add'].includes(e.action)&&
+        (e.side==='both'?next.watchPlan.length!==2:!next.watchPlan.some(w=>w.side===e.side))))
+        return failed('A later change would remove a watch you just edited.');
+      if(describeZoneRecipe(current)!==describeZoneRecipe(next)){undo=[...past,current].slice(-12);redo=[];}
+    }
+    const result=drawOnChart([next],env),updated=DRAW_PENDING.get(env);
+    if(!result.ok||!updated?.request?.watchPlan)return failed(result.text);
+    Object.assign(updated,{at:pending.at,original,past:undo,future:redo,pin:pending.pin,learning:pending.learning,
+      recentField:pending.recentField,usedCorrection:pending.usedCorrection||action==='correct'});
+    if(pending.proximity){
+      if(updated.stamp===pending.stamp){
+        const id=zonePreviewToken(env);
+        updated.proximity=new Map();
+        for(const [side,w] of pending.proximity){
+          updated.proximity.set(side,{...w,id});
+          result.text+=' Pending distance alert • '+w.label+'.';
+        }
+      }else result.text+=' The changed levels cleared the pending distance alert.';
+    }
+    result.text=result.text.replace('within 30 seconds','within '+Math.ceil(remaining/1000)+' seconds');
+    return result;
   }
   function drawOnChart(steps,env,part=null){
+    if(steps.length===1&&steps[0].kind==='zoomRetest')return zoomRetest(env,steps[0]).catch(()=>({ok:false,go:null,text:'Chart view unavailable.'}));
+    if(steps.length===1&&steps[0].kind==='retestMemory')return comparisonMemory(env,steps[0]);
+    if(steps.length===1&&steps[0].kind==='setupAlert')return readSetupAlert(env,steps[0]);
+    if(steps.length===1&&SETUP_EVIDENCE.get(env)?.timeline&&(steps[0].kind==='markSetup'||steps[0].kind==='setupWatch'&&steps[0].followup))
+      return {ok:false,go:null,text:'Historical data is read only. Say “highlight the selected historical retest” for a temporary overlay or “back to current setup” for live controls.'};
+    if(steps.length===1&&steps[0].kind==='setupWatch')return controlSetupWatch(env,steps[0]);
+    if(steps.length===1&&steps[0].kind==='markSetup'&&steps[0].followup){
+      const evidence=SETUP_EVIDENCE.get(env),answer=setupAnswer(env,'candle');
+      if(!answer.ok)return answer;
+      if(!evidence.side||evidence.focus!==evidence.side){
+        invalidateSetupPreview(env);
+        return {ok:false,go:null,text:'That side has no confirmed retest to mark. Check for a trade setup again.'};
+      }
+    }
+    if(steps.length===1&&steps[0].kind==='setupAnswer')return setupAnswer(env,steps[0].focus,steps[0].detail,steps[0]);
     const reply=(ok,text)=>({ok,text,go:null}),pending=DRAW_PENDING.get(env);
+    if(steps.length===1&&steps[0].kind==='distanceReview'){
+      try{return reviewDistance(env,steps[0]);}
+      catch{return reply(false,'Distance alert review is unavailable. Check the active chart.');}
+    }
+    if(steps[0]?.kind==='distanceEditIssue')return reply(false,steps[0].message);
+    if(steps[0]?.kind==='invalidDistance')return reply(false,'Give one distance per zone, such as “alert me when within 2 points of supply and 1% of demand”. Nothing changed.');
+    if(steps.length===1&&steps[0].kind==='proximityControl'){
+      const active=PROXIMITY.get(env),draft=pending?.proximity&&validZonePin(env,pending)&&zonePreviewToken(env)?pending.proximity:null;
+      const {side,cancel,all}=steps[0];
+      const keys=(side?[side]:['supply','demand']).filter(k=>active?.has(k)||draft?.has(k));
+      if(!keys.length)return reply(true,'No distance alert is set'+(side?' for '+side:'')+'.');
+      if(cancel){
+        if(keys.length>1&&!all)return reply(false,'Which distance alert? Say “cancel supply distance alert”, “cancel demand distance alert” or “cancel both distance alerts”.');
+        for(const k of keys){active?.delete(k);draft?.delete(k);}
+        if(draft&&!draft.size)delete pending.proximity;
+        return reply(true,'Distance alert cancelled for '+keys.join(' and ')+'. Other watches are unchanged.');
+      }
+      return reply(true,keys.map(k=>{
+        const w=active?.get(k);
+        return w?'Watching • '+w.label+'. Last checked close '+w.cursor.close+'.':'Awaiting drawing approval • '+draft.get(k).label+'.';
+      }).join('\n'));
+    }
+    if(steps[0]?.kind==='stalePrice')return reply(false,'Please specify the zone and boundary again.');
+    if(pending?.pin&&['approve','editZonePlan'].includes(steps[0]?.kind)){
+      if(!validZonePin(env,pending)){
+        DRAW_PENDING.delete(env);
+        return reply(false,pending.recentField?'The pin or recent choices changed or expired. Compare your pinned zone routine again.':'The pinned routine changed, expired or became unavailable. Preview it again.');
+      }
+    }
+    if(steps.length===1&&steps[0]?.kind==='zoneRoutine'){
+      try{
+        if(steps[0].action==='comparison')return answerZoneComparison(env,steps[0]);
+        return zoneRoutineAction(env,steps[0].action);
+      }
+      catch{return reply(false,'Zone routine unavailable. Check the active chart.');}
+    }
+    if(steps.length===1&&steps[0]?.kind==='editZonePlan'){
+      try{return editZonePlan(steps[0],env,pending);}
+      catch{DRAW_PENDING.delete(env);return reply(false,'The chart is unavailable. Preview the zone plan again.');}
+    }
+    if(steps[0]?.kind==='approve'&&pending?.stale)return retainZonePreview(env,pending,'The preview is out of date.');
+    if(steps[0]?.kind==='approve'&&pending?.blocked)return reply(false,'Review the zone plan before approving it.');
+    if(steps.length===1&&steps[0]?.kind==='cancelZonePlan'){
+      if(!pending?.request?.watchPlan)return reply(false,'No combined zone plan is waiting.');
+      DRAW_PENDING.delete(env);
+      return reply(true,'Cancelled the drawing and watch preview. Existing watches are unchanged.');
+    }
+    if(steps.length===1&&steps[0]?.kind==='zoneAlert')return readZoneAlerts(env,steps[0]);
+    if(steps.length===1&&steps[0]?.kind==='zoneWatchControl'){
+      return reply(true,controlZoneWatches(env,steps[0]));
+    }
     DRAW_PENDING.delete(env);
+    if(steps[0]?.kind==='invalidZonePlan')return reply(false,'Nothing applied. Choose matching sides and watch conditions, for example “mark demand then watch it for breaks”.');
     if(steps[0]?.kind==='invalidGroup')return reply(false,'Nothing applied. Group two to five distinct reusable drawings with “then”. Ask separately for navigation, reviews or approval.');
     try{
       const state=env.chartState(),cx=env.drawingChart?.(state),stack=DRAW_STACK.get(env)||[];
@@ -7451,9 +11198,20 @@
       if(!valid()||state.market!==market||state.frame!==frame)return reply(false,'Check the active chart and exit replay first.');
       const approve=steps[0].kind==='approve',now=env.now(),key=JSON.stringify([market,frame,tz,state.layout,state.activeChart]);
       const signature=list=>JSON.stringify(list.map(b=>[b.time,b.open,b.high,b.low,b.close]));
-      if(steps[0].kind==='setup')return reviewSetup(cx,market,frame,(side,geometry,closed)=>{
-        if(Number.isFinite(now))DRAW_PENDING.set(env,{at:now,key,cx,review:true,request:{kind:side,count:50,geometry,history:signature(closed)}});
-      });
+      if(steps[0].kind==='setup'){
+        SETUP_EVIDENCE.delete(env);
+        if(!Number.isFinite(now))return reply(false,'The chart clock is unavailable.');
+        let source;
+        const result=reviewSetup(cx,market,frame,(side,geometry,closed,checks,conflict,bars)=>{
+          source=bars;
+          const history=signature(closed);
+          SETUP_EVIDENCE.set(env,{at:now,key,cx,history,checks,conflict,side,focus:side});
+          if(side)DRAW_PENDING.set(env,{at:now,key,cx,review:true,request:{kind:side,count:50,geometry,history}});
+        });
+        if(!result.ok||!steps[0].historyAction)return result;
+        const review=SETUP_EVIDENCE.get(env);
+        return suggestComparison(env,review,steps[0],historicalSetupReply(review,source,steps[0]));
+      }
       const local=stack.filter(s=>s.cx===cx&&s.valid());
       const mode=steps[0].kind;
       if(part&&(part.cx!==cx||part.key!==key))return reply(false,'The active chart changed.');
@@ -7579,6 +11337,26 @@
         return focusOverlay(env,cx,key,last,steps[0].kind==='restoreView');
       }
       const sourceZone=stack.findLast(s=>s.cx===cx&&s.valid()&&s.zoneData);
+      if(mode==='zoneTimeline'||mode==='zoneWatch'){
+        const {side,delta}=steps[0],prior=ZONE_REVIEWS.get(env);
+        const requested=delta?prior?.side:side;
+        const source=local.findLast(s=>s.zoneKey===key&&(!requested||s.zoneData?.[requested]));
+        const step=steps[0];
+        if(mode==='zoneWatch'){
+          return startZoneWatches(env,step,local,cx.bars(),key,market,frame);
+        }
+        if(step.question==='prices'){
+          if(!source||!source.valid()||source.visibility?.hidden)return reply(false,'Show the marked zones on this chart first.');
+          return readZonePrices(env,source.zoneData,step,'Marked levels on '+market+' '+frame,source.zoneId,false,cx.bars());
+        }
+        if(step.follow&&(prior?.key!==key||prior.id!==step.follow||!local.some(s=>s.zoneId===step.follow)||(!step.switchSide&&source?.zoneId!==step.follow)))
+          return reply(false,'Review the zone timeline on this chart first.');
+        if(step.question==='clarify'){
+          ZONE_TOPIC.set(env,{id:prior.id,side:null,at:now});
+          return reply(false,'Which zone do you mean, supply or demand?');
+        }
+        return describeZoneTimeline(env,source,cx.bars(),side,delta,key,market,frame,step);
+      }
       if(steps[0].kind==='reviewZones'){
         if(!sourceZone)return reply(false,'Mark supply or demand on this chart first.');
         const bars=cx.bars(),lines=[];
@@ -7602,6 +11380,18 @@
           return reply(true,'Restored the previous '+(last.kind==='markGaps'?'gap':'zone')+' snapshot.');
         }
         cx.series.detachPrimitive(last.layer);stack.splice(stack.indexOf(last),1);
+        if(last.combined){
+          const memory=ZONE_ROUTINES.get(env);
+          if(memory)memory.rows=memory.rows.filter(r=>r.id!==last.zoneId);
+          const alerts=PROXIMITY.get(env);
+          if(last.zoneId)for(const [side,w] of alerts||[])if(w.id===last.zoneId)alerts.delete(side);
+          const watches=ZONE_WATCH.get(env),removed=[];
+          for(const watch of watches?.values()||[]){
+            if(watch.id!==last.zoneId)continue;
+            watches.delete(watch.side);removed.push(watch.side);
+          }
+          if(removed.length)return reply(true,'Removed the overlay and stopped watching '+removed.join(' and ')+'.');
+        }
         return reply(true,'Removed my last overlay from this chart.');
       }
       const mark=steps[0].kind==='markSetup',closest=steps[0].kind==='closestMap';
@@ -7609,6 +11399,8 @@
         return reply(false,'Search for a complete map and preview the alternative separately before approval.');
       if(mark&&!pending?.review||approve&&pending?.review)return reply(false,'Review a setup first, then preview its zone before approval.');
       const recovering=mode==='remainingDrawings'||mode==='retryGroup';
+      if(approve&&pending?.request?.watchPlan&&pending.cx===cx&&pending.key===key&&now-pending.at>=30000)
+        return retainZonePreview(env,pending,'Drawing expired.');
       if(!Number.isFinite(now)||(approve||mark||closest||recovering)&&(!pending||pending.cx!==cx||pending.key!==key||now<pending.at||now-pending.at>=30000))
         return reply(false,'Drawing expired or chart changed. Preview it again.');
       if(approve&&pending?.failedGroup){
@@ -7680,6 +11472,24 @@
         }
       }
       const request=approve||mark?pending.request:{kind:steps[0].kind,count:steps[0].count};
+      if(mark&&steps[0].followup&&steps[0].indicatorCandle){
+        if(!pending.review||!request.geometry)return reply(false,'Check for a trade setup again.');
+        request.indicatorCandle=true;
+      }
+      if(mode==='reportZones'){
+        const {diff,rows}=steps[0];
+        if(part||!diff||!rows?.length)return reply(false,'Compare two saved reports first.');
+        Object.assign(request,{count:diff.count,source:diff.source,reportRows:rows,reportDiff:diff});
+      }
+      if(mode==='markSetupAlert'){
+        const row=setupAlertRecord(env,steps[0]);
+        if(!row||part)return reply(false,'Choose a saved setup alert to preview separately.');
+        Object.assign(request,{kind:row.side,count:50,geometry:{[row.side]:row.zone},setupAlert:row});
+      }
+      if(!approve&&!mark&&steps[0].watchPlan){
+        if(part||!['zones','supply','demand'].includes(request.kind))return reply(false,'Preview the combined zone plan separately.');
+        request.watchPlan=steps[0].watchPlan.map(({side,filter})=>({side,filter}));
+      }
       if(request.kind==='drawingGroup'){
         const group=steps[0].recipes;
         if(!Array.isArray(group)||group.length<2||group.length>5)
@@ -7727,9 +11537,12 @@
       }
       let bars=part?.bars||previewBars||cx.bars();
       if(request.viewport||!approve&&steps[0].viewport===true){
-        const minimum=['fib','fibExtension'].includes(request.kind)?10:5;
-        if(!['box','range','fib','fibExtension'].includes(request.kind)||cx.visible?.()===false)
+        const trend=request.kind==='highTrend'||request.kind==='lowTrend';
+        const confirmed=trend||['supply','demand','zones'].includes(request.kind);
+        const minimum=confirmed||['fib','fibExtension'].includes(request.kind)?10:5;
+        if((!confirmed&&!['box','range','fib','fibExtension'].includes(request.kind))||cx.visible?.()===false)
           return reply(false,'Choose a visible chart for this drawing.');
+        const forming=confirmed?bars?.at(-1)?.time:null;
         bars=visibleDrawingBars(bars,cx.chart?.timeScale?.());
         if(!bars||bars.length<minimum)
           return reply(false,'Show '+minimum+' to 300 candles on the chart and try again.');
@@ -7737,6 +11550,11 @@
         if(approve&&request.viewport!==viewport)
           return reply(false,'The visible candles changed. Preview the drawing again.');
         request.viewport=viewport;
+        // Both bars confirming a swing must be closed and inside the visible range.
+        if(confirmed&&bars.at(-1).time===forming){
+          bars=bars.slice(0,-1);
+          if(bars.length<minimum)return reply(false,'Show at least 10 completed candles for '+(trend?'a visible trend line.':'visible zones.'));
+        }
         request.count=bars.length;
       }
       let selected;
@@ -7766,19 +11584,113 @@
       }
       const {kind,count,geometry,history,replace}=request;
       if(replace&&(kind==='markGaps'?gapLayer:sourceZone)!==replace)return reply(false,'The overlay changed. Request a fresh preview.');
-      if(geometry&&(!drawingGeometry('range',bars,51)||history!==signature(bars.slice(-51,-1))||
+      if(request.setupAlert){
+        const row=request.setupAlert;
+        if(row.cx!==cx||row.key!==key||!SETUP_ALERTS.get(env)?.includes(row))
+          return reply(false,'Return to the original chart and select a retained setup alert.');
+        const trace=traceSetupAlert(row,bars);
+        if(trace.error||trace.blocked)return reply(false,trace.error||trace.status);
+      }else if(geometry&&(!drawingGeometry('range',bars,51)||history!==signature(bars.slice(-51,-1))||
           (kind==='supply'?bars.at(-1).close>geometry.supply.high:bars.at(-1).close<geometry.demand.low)))
         return reply(false,'The reviewed candles changed or price crossed the zone. Ask for a fresh review.');
       let g=geometry,crossSummary='';
-      if(kind==='presetBundle'){
+      if(request.indicatorCandle){
+        const bar=bars.at(-2),zone=g[kind];
+        const wick=kind==='supply'?bar.high:bar.low;
+        request.retestPoint={time:bar.time,wick,close:bar.close};
+        crossSummary=kind+' '+zone.low+' to '+zone.high+' • Retest candle '+setupStamp(bar.time)+' chart time • '+
+          (kind==='supply'?'high ':'low ')+wick+' and close '+bar.close;
+      }
+      if(request.setupAlert)crossSummary='Setup alert #'+request.setupAlert.id+' • '+setupStamp(request.setupAlert.time)+
+        ' chart time • '+kind+' '+g[kind].low+' to '+g[kind].high;
+      if(kind==='historicalRetest'){
+        if(part)return reply(false,'Preview the historical retest separately.');
+        if(!approve&&steps[0].previousSide){
+          const side=steps[0].previousSide==='both'?undefined:steps[0].previousSide;
+          if(side&&!['supply','demand'].includes(side))return reply(false,'Choose supply or demand.');
+          SETUP_EVIDENCE.delete(env);
+          const closed=bars.slice(-51,-1),current=evaluateSetup(closed);
+          if(!current)return reply(false,'I need 50 valid completed candles.');
+          const review={at:now,key,cx,history:signature(closed),checks:current.checks,conflict:current.conflict,side:current.side,focus:current.side};
+          const found=historicalSetupReply(review,bars,{historyAction:'previous',side});
+          if(!found.ok||!review.timeline)return reply(false,found.text+' Nothing drawn.');
+          SETUP_EVIDENCE.set(env,review);
+        }
+        if(!approve){
+          const review=SETUP_EVIDENCE.get(env),timeline=review?.timeline;
+          if(!timeline||review.cx!==cx||review.key!==key||now<review.at||now-review.at>=30000)
+            return reply(false,'Select a historical retest again on this chart.');
+          const amount=steps[0].amount??1;
+          if(!Number.isInteger(amount)||amount<1||amount>5)return reply(false,'Choose between one and five historical retests.');
+          const rows=timeline.rows.slice(timeline.index,timeline.index+amount);
+          if(rows.length!==amount)return reply(false,'Only '+rows.length+' matching retest'+(rows.length===1?'':'s')+' available in this sample. Nothing drawn.');
+          if(!rows[0].ago)return reply(false,'This is the latest completed candle. Choose an older retest.');
+          request.selected={rows:rows.map(({time,side,ago})=>({time,side,ago})),at:review.at,length:timeline.length,history:timeline.history};
+        }
+        const selected=request.selected;
+        if(!selected||now<selected.at||now-selected.at>=30000||setupHistory(bars.slice(-selected.length-1,-1))!==selected.history)
+          return reply(false,'The historical review expired or the candles changed. Select the retest again.');
+        const parts=[],details=[];
+        for(const {side,time,ago} of selected.rows.slice().reverse()){
+          const end=bars.length-1-ago,result=evaluateSetup(bars.slice(end-50,end));
+          if(!result||result.side!==side||result.last.time!==time)return reply(false,'I could not verify the selected retest.');
+          const zone=result.zones[side],bar=result.last,wick=side==='supply'?bar.high:bar.low;
+          parts.push({request:{kind,count,number:parts.length+1,retestPoint:{time,wick,close:bar.close}},geometry:{[side]:zone,from:zone.from,to:time}});
+          details.push('Historical '+side+' '+zone.low+' to '+zone.high+' • Retest candle '+setupStamp(time)+' chart time • '+
+            (side==='supply'?'high ':'low ')+wick+' and close '+bar.close);
+        }
+        if(parts.length===1){
+          g=parts[0].geometry;
+          request.retestPoint=parts[0].request.retestPoint;
+          crossSummary=details[0];
+        }else{
+          g={parts,from:Math.min(...parts.map(p=>p.geometry.from)),to:parts.at(-1).geometry.to};
+          const gap=selected.rows.at(-1).ago-selected.rows[0].ago;
+          const delta=Number((parts.at(-1).request.retestPoint.close-parts[0].request.retestPoint.close).toPrecision(10));
+          crossSummary=parts.length+' historical retests • '+gap+' candles apart • Close change '+delta+' • '+details.join(' / ');
+        }
+      }else if(kind==='reportZones'){
+        if(!request.reportRows?.length||request.source.cx!==cx||request.source.key!==key)
+          return reply(false,'Return to the original chart and timeframe to draw the historical zones.');
+        const boxes=[];
+        for(const {id,snapshot} of request.reportRows){
+          const row=setupAlertRecord(env,{id});
+          const i=row?bars.findLastIndex(b=>b.time===row.time):-1;
+          if(i<49||i+count>=bars.length-1||row.cx!==cx||row.key!==key||
+             setupHistory(bars.slice(i-49,i+1))!==row.history||
+             setupHistory(bars.slice(i+1,i+1+count))!==snapshot.history)
+            return reply(false,'I cannot verify the saved candles for alert #'+id+'. Nothing drawn.');
+          boxes.push({id,side:row.side,low:row.zone.low,high:row.zone.high,from:row.time,to:bars[i+count].time,
+            breakTime:snapshot.broken<0?null:bars[i+1+snapshot.broken].time});
+        }
+        g={boxes,from:Math.min(...boxes.map(b=>b.from)),to:Math.max(...boxes.map(b=>b.to))};
+        crossSummary='Historical zones over '+count+' candles • '+boxes.map(b=>'#'+b.id+' '+b.side+' '+b.low+' to '+b.high+(b.breakTime?' (broken)':' (held)')).join(', ');
+      }else if(kind==='presetBundle'){
         if(!approve&&!request.group)request.slots=steps[0].slots.slice();
         const recipes=request.group||presetBundleRecipes(request.slots,DRAW_PRESETS.get(env));
         if(!recipes)return reply(false,'Choose two to five distinct saved presets. List drawing presets to check your slots.');
-        const parts=[],ready=[],skipped=[],errors=[];
+        const parts=[],ready=[],skipped=[],errors=[],issues=[];
+        // Reserve original windows even for failed recipes so any single repair is safe.
+        const reserved=new Set(recipes.map(r=>r.kind+':'+r.count));
         for(const [index,recipe] of recipes.entries()){
           const item=drawOnChart([recipe],env,{cx,key,bars});
           if(!item?.geometry&&request.group){
             skipped.push(presetLabel(recipe));
+            const {kind,count}=recipe;
+            const available=bars.length-(['mid','channel'].includes(kind)?1:0);
+            const minimum=kind==='channel'?10:5;
+            let fit=null;
+            if(['mid','channel','box','range'].includes(kind)&&stack.length<20){
+              // At most one geometry probe per kind and window across the group.
+              for(let n=Math.min(available,count-1,299);n>=minimum;n--){
+                const id=kind+':'+n;
+                if(reserved.has(id))continue;
+                reserved.add(id);
+                const probe=drawOnChart([{...recipe,count:n}],env,{cx,key,bars});
+                if(probe?.geometry){fit=n;break;}
+              }
+            }
+            issues.push({index,fit,reason:item?.text||'Unavailable.'});
             errors.push('Drawing '+(index+1)+' • '+presetLabel(recipe)+' • '+(item?.text||'Unavailable.'));
             continue;
           }
@@ -7787,9 +11699,12 @@
           parts.push(item);
         }
         if(errors.length){
-          DRAW_PENDING.set(env,{at:now,key,cx,failedGroup:{recipes,ready,skipped}});
-          return reply(false,errors.join(' / ')+' Nothing applied. Say “retry drawing group”'+
+          const pendingGroup={at:now,key,cx,failedGroup:{recipes,ready,skipped}};
+          DRAW_PENDING.set(env,pendingGroup);
+          const failure=reply(false,errors.join(' / ')+' Nothing applied. Say “retry drawing group”'+
             (ready.length?' or “preview remaining drawings” for '+ready.length+' available':'')+' within 30 seconds.');
+          failedDrawingReceipts.set(failure,{env,pending:pendingGroup,issues,snapshot:drawingSnapshotKey(bars)});
+          return failure;
         }
         const bounds=parts.map(item=>drawingBounds(item.geometry,bars,item.request.count));
         g={parts,from:Math.min(...bounds.map(b=>b.from)),to:Math.max(...bounds.map(b=>b.to))};
@@ -8139,13 +12054,21 @@
         const formula=request.parts.map(p=>p.weight+'% '+p.type.toUpperCase()+' '+p.period).sort().join(' + ');
         g={formula,to:path.at(-1)[0],value:path.at(-1)[1]};
       }else if(!g)g=studyGeometry(kind,bars,count);
+      if(request.watchPlan&&(!g||kind==='zones'&&(!g.supply||!g.demand))&&Array.isArray(bars)&&
+        Number.isSafeInteger(bars.at(-1)?.time)&&Number.isInteger(count)&&count>=10&&count<=300){
+        if(approve)return offerZoneRange(env,pending,bars,'A requested zone is no longer confirmed.');
+        const memory=zoneRoutineMemory(env);
+        return offerZoneRange(env,{at:now,key,cx,request,missingZones:true,snapshot:bars.at(-1).time,
+          learning:memory?.on?memory.token:null},bars,'This plan needs confirmed '+(kind==='zones'?'supply and demand zones.':kind+'.'));
+      }
       if(!g&&['zones','supply','demand'].includes(kind))return reply(false,'No qualifying '+(kind==='zones'?'supply or demand':kind)+' zone in those candles. I need a pivot wick, a close beyond the opposite edge within two candles and no closing break of the zone.');
       if(!g&&kind==='sr')return reply(false,'I need confirmed swings above and below the latest close.');
       if(!g&&kind==='fibExtension')return reply(false,'Use 10 to 300 candles with separate high and low anchors and a positive extension price.');
       if(!g&&kind==='fib')return reply(false,'I need a valid range with its high and low on different candles.');
       if(!g||['mid','channel'].includes(kind)&&bars.length<=count)return reply(false,'I need more valid candles or two confirmed swings. Try a longer window.');
       const stamp=JSON.stringify(kind==='presetBundle'?g.parts.map(p=>p.check).sort():kind==='blend'?[g.formula,g.to]:g);
-      if(approve&&stamp!==pending.stamp)return reply(false,'The anchors changed. Preview the drawing again.');
+      if(approve&&stamp!==pending.stamp)return pending.request.watchPlan?
+        retainZonePreview(env,pending,'The anchors changed.'):reply(false,'The anchors changed. Preview the drawing again.');
       if(!replace&&stack.length>=20||stack.some(s=>s.cx===cx&&s.valid()&&s.kind===kind&&s.count===count&&(kind==='adaptive'||kind==='blend'||kind==='deviation'?s.formula===g.formula:kind==='mid'||kind==='channel'||s.stamp===stamp)))
         return reply(false,'Overlay already present or limit reached. Say “undo Saturn drawing” to remove the latest.');
       const label=kind==='sr'?'nearest swing resistance and support':kind==='fibExtension'?'Fibonacci extensions':kind==='fib'?'Fibonacci retracement':kind==='channel'?'Donchian channel':g.supply||g.demand?'pivot wick zones':kind==='mid'?'rolling range midpoint':kind==='range'?'high and low':kind==='box'?'range box':kind==='highTrend'?'swing high trend line':'swing low trend line';
@@ -8157,9 +12080,40 @@
       if(local.some(item=>item.componentIds?.includes(drawingId)))
         return reply(false,'That drawing is already part of a grouped overlay.');
       if(part)return {request,geometry:g,id:drawingId,check:JSON.stringify([kind,count,stamp]),summary:title};
+      let staged,anchor,watchState;
+      if(request.watchPlan){
+        if(kind==='zones'&&(!g.supply||!g.demand))return reply(false,'Nothing applied. This plan needs confirmed supply and demand zones.');
+        anchor={zoneId:Symbol(),zoneKey:key,zoneData:g,snapshot:bars.at(-1).time};
+        watchState=request.watchPlan.map(({side})=>{
+          const w=ZONE_WATCH.get(env)?.get(side);
+          return w?[w.id,w.filter,!!w.paused]:[];
+        });
+        if(approve&&(pending.snapshot!==anchor.snapshot||watchState.some((row,i)=>row.length!==pending.watchState[i].length||row.some((v,j)=>v!==pending.watchState[i][j]))))
+          return retainZonePreview(env,pending,'The chart or watches changed. Preview both steps again.');
+        staged=prepareZoneWatches(env,{targets:request.watchPlan},[anchor],bars,key,market,frame);
+        if(!staged.ok)return reply(false,'Nothing applied. Both steps need the requested confirmed zones. '+staged.text);
+        if(!approve){
+          const memory=zoneRoutineMemory(env);
+          const corrections=zoneCorrections(memory,JSON.stringify([market,frame]),request,anchor.snapshot);
+          DRAW_PENDING.set(env,{at:now,key,cx,stamp,request,watchState,snapshot:anchor.snapshot,corrections,learning:memory?.on?memory.token:null});
+          const replacement=staged.replaced.length?' This replaces the '+staged.replaced.join(' and ')+' watch.':'';
+          const note=corrections.length?' You recently changed '+corrections.map(c=>c.label).join(' and ')+'. Say “preview my usual corrections” to revise. No changes made.':'';
+          return reply(true,'Preview • '+title+'. Then watch '+staged.summary+'.'+replacement+note+' Say “approve drawing” within 30 seconds or “cancel zone plan”.');
+        }
+      }
       if(!approve){
+        if(request.setupAlert)SETUP_ALERT_TOPIC.set(env,{at:now,id:request.setupAlert.id,ids:steps[0].ids});
+        if(request.selected){
+          DRAW_PENDING.set(env,{at:request.selected.at,key,cx,stamp,request});
+          const seconds=Math.ceil((30000-(now-request.selected.at))/1000);
+          const preview=reply(true,'Preview • '+title+'. Say “approve drawing” within '+seconds+' seconds.');
+          return g.parts?zoneSpeechResult(preview,'Preview of '+g.parts.length+' historical retests on '+market+' '+frame+'. Use the approval command on screen within '+seconds+' seconds.'):preview;
+        }
         DRAW_PENDING.set(env,{at:now,key,cx,stamp,request,transfer});
-        return reply(true,selection+(replace?(kind==='markGaps'?'Replace the previous gap overlay with ':'Replace the latest zone overlay with '):'')+title+'. Say “approve drawing” within 30 seconds.');
+        const preview=reply(true,selection+(replace?(kind==='markGaps'?'Replace the previous gap overlay with ':'Replace the latest zone overlay with '):'')+title+'. Say “approve drawing” within 30 seconds.');
+        if(!request.viewport) drawingPreviewReceipts.set(preview,{env,pending:DRAW_PENDING.get(env),snapshot:drawingSnapshotKey(bars),
+         list:(request.group||[request]).map(({kind,count})=>({kind,count}))});
+        return request.setupAlert?zoneSpeechResult(preview,'Alert '+request.setupAlert.id+'. The '+kind+' zone runs from '+g[kind].low+' to '+g[kind].high+'. Use the approval command on screen within 30 seconds.'):preview;
       }
       const visibility={hidden:false,update:null};
       const layer=chartLayer(cx,request,g,()=>!visibility.hidden&&valid());
@@ -8177,13 +12131,28 @@
       };
       layer.attached=({requestUpdate})=>{visibility.update=requestUpdate;};
       layer.detached=()=>{visibility.update=null;};
-      cx.series.attachPrimitive(layer);
+      if(staged){
+        let attached=false;
+        try{
+          cx.series.attachPrimitive(layer);
+          attached=true;
+          const current=env.chartState();
+          if(!valid()||!current||current.ready===false||env.drawingChart(current)!==cx||current.activeChart!==state.activeChart||
+             JSON.stringify([current.market,current.frame,cx.TZ,current.layout,current.activeChart])!==key||
+             cx.bars().at(-1)?.time!==anchor.snapshot)throw Error();
+        }catch{
+          active=false;
+          if(attached)try{cx.series.detachPrimitive(layer);}catch{}
+          return reply(false,'I could not verify the zone drawing. No watches changed.');
+        }
+      }else cx.series.attachPrimitive(layer);
       const entry={cx,layer,visibility,valid,kind,count,stamp,bounds:drawingBounds(g,bars,count),markers:g.crossings,indicatorSource:request.indicatorSource,fit:request.fit,multiplier:request.multiplier,zoneSource:request.zoneSource,formula:g.formula,fast:request.fast,slow:request.slow,touches:request.touches,parts:request.parts,invalidate(){active=false;}};
       if(kind==='presetBundle'){
         entry.bundle=g.parts.map(item=>presetLabel(item.request)).join(' + ');
         entry.componentIds=g.parts.map(item=>item.id);
       }
-      if(g.supply||g.demand){entry.zoneData=g;entry.retest=!!geometry;entry.pair=request.pair;entry.panels=request.panels;}
+      if(kind==='historicalRetest')entry.retest=true;
+      else if(g.supply||g.demand){entry.zoneData=g;entry.retest=!!geometry;entry.pair=request.pair;entry.panels=request.panels;}
       if(kind==='zoneMap'){entry.zoneData=g.zones;entry.includeSR=request.includeSR;entry.searchLimit=request.searchLimit;entry.fib=g.fib;}
       if(kind==='swingChannel'){entry.side=request.side;entry.channel=g;}
       if(kind==='markGaps')entry.gaps=g.gaps;
@@ -8200,7 +12169,14 @@
       if(request.boxSource)entry.boxSource=request.boxSource;
       if(kind==='highTrend'||kind==='lowTrend')entry.trend=g;
       if(kind==='markTrend')entry.trendSource=request.trendSource;
-      if(entry.zoneData)entry.snapshot=bars.at(-1).time;
+      if(entry.zoneData){
+        if(staged)Object.assign(entry,anchor,{combined:true});
+        else{
+          entry.snapshot=bars.at(-1).time;
+          entry.zoneKey=key;
+          entry.zoneId=Symbol();
+        }
+      }
       if(replace){
         try{cx.series.detachPrimitive(replace.layer);}
         catch(error){entry.invalidate();try{cx.series.detachPrimitive(layer);}catch{}throw error;}
@@ -8209,8 +12185,41 @@
         entry.previous={...replace,previous:null};
       }
       stack.push(entry);DRAW_STACK.set(env,stack);
+      if(request.reportRows){
+        const ids=request.reportRows.map(r=>r.id);
+        entry.review={session:COMPARISON_WAIT.get(env).session??=Symbol(),diff:request.reportDiff,ids};
+        SETUP_ALERT_TOPIC.set(env,{at:now,diff:request.reportDiff,origin:entry.review,ids,id:ids[0]});
+      }
+      if(staged){
+        const receipt=staged.commit();
+        recordZoneRoutine(env,request,entry,market,frame,now,pending);
+        let note='';
+        if(pending.proximity){
+          const cursor=completedPrice(bars);
+          if(cursor){
+            const active=PROXIMITY.get(env)||new Map();
+            for(const [side,draft] of pending.proximity){
+              const watch={...draft,id:entry.zoneId,cursor};
+              active.set(side,watch);
+              note+=' Distance alert armed • '+watch.label+'.'+(nearPrice(watch,cursor.close)?' Already within range. Waiting for an exit and return.':'');
+            }
+            PROXIMITY.set(env,active);
+          }else note=' Distance alert unavailable. Check the completed candle.';
+        }
+        return zoneSpeechResult(reply(true,'Added a temporary overlay. '+title+'. '+receipt.text+note+' Say “undo Saturn drawing” to remove this overlay and its watches.'),
+          'I marked the chart. '+dueSpeechLead(receipt,receipt.text));
+      }
       if(replace)return reply(true,'Refreshed the latest '+(kind==='markGaps'?'gap':'zone')+' overlay. '+title+'. Say “undo Saturn drawing” to restore the previous snapshot.');
-      return reply(true,'Added a temporary overlay. '+title+'. Say “undo Saturn drawing” to remove it.');
+      const receipt=reply(true,'Added a temporary overlay. '+title+'. Say “undo Saturn drawing” to remove it.');
+      if(request.selected&&g.parts){
+        const review=SETUP_EVIDENCE.get(env);
+        if(review){
+          review.markers={...request.selected,rows:request.selected.rows.slice().reverse(),valid:entry.valid,visibility,bounds:entry.bounds};
+          if(review.timeline)review.timeline.markerQuery=null;
+        }
+      }
+      if(request.selected&&g.parts)return zoneSpeechResult(receipt,'Added a temporary overlay with '+g.parts.length+' historical retests. One undo removes the group.');
+      return request.setupAlert?zoneSpeechResult(receipt,'I marked the '+kind+' zone from alert '+request.setupAlert.id+'.'):receipt;
     }catch{return reply(false,'Chart tools unavailable. I could not confirm the drawing.');}
   }
   function chartDrawingGroup(text){
@@ -8227,6 +12236,32 @@
     return recipes?{do:'chartDrawing',kind:'drawingGroup',recipes}:null;
   }
   function chartDrawingRoute(text){
+    if(typeof text==='string'&&text.length<=320){
+      const q=text.trim().toLowerCase().replace(/[.!?]$/,'').replace(/\s+/g,' ').replace(/^please /,'');
+      if(q==='cancel zone plan')return {do:'chartDrawing',kind:'cancelZonePlan'};
+      const proximity=proximityIntent(text);
+      if(proximity?.direct)return namedDistanceStep(proximity,false);
+      if(/^(?:(?:supply |demand )?distance alert status|(?:show|stop|cancel|remove) (?:my |the )?(?:(?:supply |demand )?distance alert|(?:both |all )?distance alerts))$/.test(q))
+        return {do:'chartDrawing',kind:'proximityControl',cancel:/^(?:stop|cancel|remove) /.test(q),
+          side:q.match(/\b(supply|demand)\b/)?.[1],all:q.endsWith('distance alerts')};
+      if(zoneRoutineCommands.has(q))return {do:'chartDrawing',kind:'zoneRoutine',action:zoneRoutineCommands.get(q)};
+      const edit=zonePlanIntent(q);
+      if(edit)return edit;
+      const compact=/^mark and (?:watch|monitor) (.+)$/.exec(q);
+      const sequence=/^(mark (?:supply|demand)(?: and (?:supply|demand))?(?: zones?)?(?: over (?:the last )?\d{2,3} candles)?),? (?:and then|then|and) (?:watch|monitor) (.+)$/.exec(q);
+      if(compact||sequence){
+        const drawing=sequence&&chartDrawingIntent(sequence[1]);
+        const subject=drawing?.kind==='zones'?'supply and demand':drawing?.kind;
+        const terms=compact?compact[1]:sequence[2].replace(/^(?:both zones|both|it|them)(?= |$)/,subject);
+        const watch=chartDrawingIntent('watch '+terms);
+        const invalid={do:'chartDrawing',kind:'invalidZonePlan'};
+        if(watch?.kind!=='zoneWatch'||sequence&&!drawing||sequence&&drawing.kind!=='zones'&&/^(?:both|them)\b/.test(sequence[2]))return invalid;
+        const targets=watch.targets||(watch.side?[{side:watch.side,filter:watch.filter}]:['supply','demand'].map(side=>({side,filter:watch.filter})));
+        const kind=targets.length===2?'zones':targets[0].side;
+        if(drawing&&drawing.kind!=='zones'&&drawing.kind!==kind)return invalid;
+        return {do:'chartDrawing',kind:drawing?.kind||kind,count:drawing?.count||50,watchPlan:targets};
+      }
+    }
     const direct=chartDrawingIntent(text);
     if(direct||typeof text!=='string'||!/\bthen\b/i.test(text))return direct;
     const group=chartDrawingGroup(text);
@@ -8239,8 +12274,36 @@
   function chartDrawingIntent(text){
     if(typeof text!=='string')return null;
     const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'');
-    if(/^(?:please )?(?:(?:show|find)(?: me)?|look for|check for) (?:a |an |any )?(?:trade|trading) (?:opportunity|oppurtunity|oportunity|setup)(?: (?:here|on this chart))?$/.test(q))
-      return {do:'chartDrawing',kind:'setup'};
+    if(/^(?:explain (?:that|this|the) (?:trade )?setup|why no (?:trade )?setup|why no (?:confirmed )?retest|why (?:that|this) setup)$/.test(q))return {do:'chartDrawing',kind:'setupAnswer'};
+    if(/^(?:check (?:that|the) (?:trade )?setup again|recheck (?:that|the) (?:trade )?setup)$/.test(q))return {do:'chartDrawing',kind:'setup'};
+    const monitor=/^(?:please )?(watch for|monitor|alert me (?:to|when you see)|let me know when you see|notify me (?:of|when you see)) (?:a |the |any )?(next )?(?:(supply|demand) )?(?:trade )?(?:setups?|retests?)(?: on this chart)?$/.exec(q);
+    if(monitor)return {do:'chartDrawing',kind:'setupWatch',action:'start',side:monitor[3],once:!!monitor[2]};
+    const setupControl=/^(stop|pause|resume|cancel) (?:(?:the |my )?setup watch|watching for setups)$/.exec(q);
+    if(setupControl)return {do:'chartDrawing',kind:'setupWatch',action:setupControl[1]==='cancel'?'stop':setupControl[1]};
+    if(/^(?:setup watch status|are you watching for setups)$/.test(q))return {do:'chartDrawing',kind:'setupWatch',action:'status'};
+    const saved=setupAlertIntent(q);
+    if(saved)return saved;
+    const alert=zoneAlertIntent(q);
+    if(alert)return {do:'chartDrawing',kind:'zoneAlert',...alert};
+    const pair=/^(?:please )?(?:watch|monitor) (supply|demand)(?: for (breaks|visits|retests|returns))?[,]? and (?:watch |monitor )?(supply|demand)(?: for (breaks|visits|retests|returns))?$/.exec(q);
+    if(pair&&pair[1]!==pair[3]){
+      const targets=[1,3].map(i=>{
+        const filter=pair[i+1]||pair[4];
+        return {side:pair[i],filter:filter==='retests'?'visits':filter};
+      });
+      return {do:'chartDrawing',kind:'zoneWatch',targets};
+    }
+    const watch=/^(?:please )?(?:watch|monitor) (?:my |the )?(supply|demand|zones)(?: zone)?(?: for (breaks|visits|retests|returns))?$/.exec(q);
+    if(watch)return {do:'chartDrawing',kind:'zoneWatch',side:watch[1]==='zones'?null:watch[1],filter:watch[2]==='retests'?'visits':watch[2]};
+    const control=/^(stop|pause|resume|cancel) (?:watching (supply|demand|zones)|(?:my |the )?(supply|demand|zone) watch)$/.exec(q);
+    if(control){
+      const target=control[2]||control[3];
+      return {do:'chartDrawing',kind:'zoneWatchControl',action:control[1]==='cancel'?'stop':control[1],side:target.startsWith('zone')?null:target};
+    }
+    if(/^(?:zone watch status|what zones are you watching)$/.test(q))
+      return {do:'chartDrawing',kind:'zoneWatchControl',action:'status'};
+    const scan=setupScanIntent(q);
+    if(scan)return scan;
     const crossing=/^(review|mark) blend crossings(?: over the last ([1-9]\d{0,2}) candles)?$/.exec(q);
     if(crossing){
       const count=Number(crossing[2]||20);
@@ -8277,6 +12340,12 @@
       if(count>300)return null;
       return {do:'chartDrawing',kind:consensus[1]==='review'?'reviewConsensus':'markConsensus',count};
     }
+    const readPrices=zoneReadback(q);
+    if(readPrices)return readPrices;
+    const timeline=/^(?:review (?:my |the )?zone timeline|what happened to (?:my |the )?(supply|demand)(?: zone)?(?: since (?:i|you|we) marked it)?|what happened to (?:my |the )?zones since marking)$/.exec(q);
+    if(timeline)return {do:'chartDrawing',kind:'zoneTimeline',side:timeline[1]||null,delta:false};
+    if(/^what (?:changed|has changed) since (?:my |the )?last zone review$/.test(q))
+      return {do:'chartDrawing',kind:'zoneTimeline',side:null,delta:true};
     if(q==='review zone retests')return {do:'chartDrawing',kind:'reviewRetests'};
     if(q==='mark zone retests')return {do:'chartDrawing',kind:'markRetests'};
     const marker=/^inspect (latest|previous|next) marker$/.exec(q);
@@ -8345,9 +12414,27 @@
     }
     const fitPresets=/^fit drawing presets to ([1-9]|[12]\d|30) lines?(?: including preset ([1-5]))?$/.exec(q);
     if(fitPresets)return {do:'chartDrawing',kind:'fitPresets',budget:Number(fitPresets[1]),required:fitPresets[2]?Number(fitPresets[2]):null};
-    if(q==='box the visible candles')return {do:'chartDrawing',kind:'box',viewport:true};
-    if(q==='mark visible highs and lows')return {do:'chartDrawing',kind:'range',viewport:true};
-    if(q==='draw fibonacci extensions on visible candles')return {do:'chartDrawing',kind:'fibExtension',viewport:true};
+    if(q.length<=180&&!q.includes('@')&&/\b(?:visible|screen|view|see|viewport)\b/.test(q)){
+      const request=q.replace(/^(?:(?:could|can|would) you )?(?:please,? )?/,'').replace(/,? please$/,'');
+      // Only normalize a complete viewport reference at the end of the request.
+      const scope=request.replace(/(?:^| )(?:(?:the |my )?(?:(?:currently )?visible (?:candles|bars|range|chart|price range)|current (?:view|viewport)|viewport)|(?:the )?(?:candles|bars) (?:i can see|(?:visible )?on (?:my |the )?screen|in view)|what i can see(?: on (?:my |the )?screen)?|(?:my |the )?screen)$/, ' @');
+      if(/^(?:box|(?:draw|put|place) a (?:box|rectangle) (?:around|over|on)) @$/.test(scope))
+        return {do:'chartDrawing',kind:'box',viewport:true};
+      const extremes=scope.replace(/ (?:on|of|for|in|across) @$/,'');
+      const hasScope=extremes!==scope||/\b(?:visible|on[- ]screen)\b/.test(extremes);
+      if(hasScope&&/^(?:mark|draw|plot|show)(?: me)? (?:the )?(?:visible |on[- ]screen |visible screen )?(?:highs? and (?:the )?lows?|lows? and (?:the )?highs?)$/.test(extremes))
+        return {do:'chartDrawing',kind:'range',viewport:true};
+      const fib=/^(?:draw|plot|add|mark) (?:a |the )?(?:fib|fibonacci)(?: (extensions?|retracements?|levels))? (?:on|over|across|for|using) @$/.exec(scope);
+      if(fib)return {do:'chartDrawing',kind:fib[1]?.startsWith('extension')?'fibExtension':'fib',viewport:true};
+      const trendRequest=scope.replace(/ (?:on|over|in|across|using) @$/,'');
+      const trend=(trendRequest!==scope||trendRequest.includes(' visible '))&&
+        /^(?:(?:draw|plot) (?:a |the )?trend ?line (?:through|from|connecting)|connect) (?:the )?(?:last |latest )?(?:two|2) (?:visible )?(?:confirmed )?swing (highs|lows)$/.exec(trendRequest);
+      if(trend)return {do:'chartDrawing',kind:trend[1]==='highs'?'highTrend':'lowTrend',viewport:true};
+      const zoneRequest=scope.replace(/ (?:on|over|in|across|using|from|for) @$/,'');
+      const zone=(zoneRequest!==scope||/\b(?:visible|on[- ]screen)\b/.test(zoneRequest))&&
+        /^(?:draw|mark|plot|show)(?: me)? (?:the )?(?:visible |on[- ]screen )?(supply and demand|demand and supply|supply|demand)(?: zones?)?$/.exec(zoneRequest);
+      if(zone)return {do:'chartDrawing',kind:zone[1].includes(' and ')?'zones':zone[1],viewport:true};
+    }
     const fibExtension=/^draw fibonacci extensions(?: over ([1-9]\d{1,2}) candles)?$/.exec(q);
     if(fibExtension){
       const count=Number(fibExtension[1]||50);
@@ -8390,7 +12477,6 @@
     if(q==='review gap fills')return {do:'chartDrawing',kind:'reviewGapLife'};
     if(q==='mark first gap touches')return {do:'chartDrawing',kind:'gapTouches'};
     if(q==='mark completed gap fills')return {do:'chartDrawing',kind:'gapFills'};
-    if(q==='draw fibonacci on visible candles')return {do:'chartDrawing',kind:'fib',viewport:true};
     if(q==='check drawing presets')return {do:'chartDrawing',kind:'checkPresets'};
     if(q==='preview available presets')return {do:'chartDrawing',kind:'availablePresets'};
     if(q==='list drawing presets')return {do:'chartDrawing',kind:'listPresets'};
@@ -8400,7 +12486,7 @@
     if(presetAction)return {do:'chartDrawing',kind:presetAction[1]==='apply'?'applyPreset':'forgetPreset',slot:Number(presetAction[2])};
     if(q==='preview remaining drawings')return {do:'chartDrawing',kind:'remainingDrawings'};
     if(q==='retry drawing group')return {do:'chartDrawing',kind:'retryGroup'};
-    if(q==='list my drawings')return {do:'chartDrawing',kind:'listDrawings'};
+    if(q==='list my drawings'||q==='list drawings')return {do:'chartDrawing',kind:'listDrawings'};
     if(q==='show all my drawings')return {do:'chartDrawing',kind:'showDrawings'};
     const isolate=/^isolate drawing ([1-9]|1\d|20)$/.exec(q);
     if(isolate)return {do:'chartDrawing',kind:'isolateDrawing',index:Number(isolate[1])};
@@ -10010,6 +14096,7 @@
       gapTouches:'First gap touches',gapFills:'Completed gap fills',markChannel:'Channel breaks',markChannelReturns:'Channel returns',markFlips:'Level flips',markTrend:'Trend line breaks',markBox:'Box breaks',markReturns:'Box returns',
       markSweeps:'Wick sweeps',markGaps:'Open gaps',sharedGaps:'Shared gaps',gapConsensus:'Majority gaps'
     };
+    if(kind==='reportZones')return 'Historical setup zones';
     if(kind==='presetBundle')return 'Grouped presets';
     if(typeof kind!=='string'||!Object.hasOwn(labels,kind))return 'Overlay';
     let label=labels[kind];
@@ -12021,6 +16108,8 @@
     return reasons[reason]+'. I stopped with '+spent+' verified addition'+(spent===1?'':'s')+'.';
   }
   function dueSpeechLead(result,text){
+    const zone=ZONE_SPEECH.get(result);
+    if(zone)return result.ok===true&&result.text===text&&zone.text===text?zone.lead:null;
     const stopped=STOP_SPEECH.get(result);
     if(stopped&&result.ok===false&&result.text===text&&text===stopped.text)return stopped.lead;
     const lead=DUE_SPEECH.get(result);
@@ -12889,7 +16978,305 @@
     }
     finally{GOAL_OPENING.delete(env);}
   }
+  const FIT_TURNS=new WeakMap(),FIT_MEMORY=new WeakMap(),FIT_CHANGES=new WeakMap(),FIT_BINDINGS=new WeakMap();
+  const FIT_LISTS=new WeakMap(),FIT_LIST_TURNS=new WeakMap();
+  function fitMemoryIntent(text,env){
+    const q=String(text).trim().replace(/[.!?]$/,'').toLowerCase().replace(/\s+/g,' ');
+    const item=/^(inspect|compare|change|forget) saved indicator choice (\d{1,2})(.*)$/.exec(q);
+    const decision=/^(confirm|cancel) indicator change$/.exec(q);
+    if(item||decision){
+      const request={do:'fitMemory',mode:'item'};
+      const list=FIT_LISTS.get(env);
+      FIT_LIST_TURNS.set(request,{list,pending:list?.pending,verb:item?.[1]||decision[1],
+        index:item?Number(item[2])-1:null,tail:item?.[3]||'',preview:PREVIEWS.get(env)});
+      return [request];
+    }
+    const saved=/^(save my last indicator choice|show saved indicator choices|forget saved indicator choices)[.!?]?$/i.exec(String(text).trim());
+    if(saved)return [{do:'fitMemory',mode:saved[1].toLowerCase().split(' ')[0]+'Saved'}];
+    const match=/^(learn|review|forget) my indicator choices[.!?]?$/i.exec(String(text).trim());
+    return match?[{do:'fitMemory',mode:match[1].toLowerCase()}]:null;
+  }
+  function fitEvents(env){
+    const memory=FIT_MEMORY.get(env);
+    if(!memory)return null;
+    const now=env.now();
+    memory.events=memory.events.filter(e=>now>=e.at&&now-e.at<1800000);
+    return memory;
+  }
+  function compareFitContext(row,preview,env){
+    if(!preview||preview.tour||preview.bridge||preview.staged||preview.historySource||preview.recovery||
+      preview.alertSource||VOICE_CHECKS.has(preview)||env.now()<preview.at||env.now()-preview.at>=120000)return null;
+    const source=preview.fitSource||preview.steps,target=source[0];
+    if(!target?.frame||!env.goalAccess(target.market))return null;
+    let snap;
+    try{snap=env.snap();}catch{return null;}
+    if(!same(snap,preview.snap))return null;
+    const budget=studyBudget(source,snap);
+    if(!budget)return null;
+    const [market,frame,free,fresh,reuse,wake]=JSON.parse(row.key),changes=[];
+    if(market!==target.market)changes.push('Market changed from '+name(market)+' to '+name(target.market));
+    if(frame!==target.frame)changes.push('Interval changed from '+frame+' to '+target.frame);
+    if(free!==budget.free)changes.push('Free slots changed from '+free+' to '+budget.free);
+    const difference=(before,after,title)=>{
+      const removed=before.filter(x=>!after.has(x)),added=[...after].filter(x=>!before.includes(x));
+      if(removed.length)changes.push(title+' removed — '+removed.join(', '));
+      if(added.length)changes.push(title+' added — '+added.join(', '));
+    };
+    difference(fresh,budget.fresh,'New studies');
+    difference(reuse,budget.reuse,'Reused studies');
+    difference(wake,budget.wake,'Hidden studies to show');
+    return changes.length?changes.join('. ')+'. Preview unchanged.':'The chart and indicator requirements match. Preview unchanged.';
+  }
+  function fitListAction(env,request,reply){
+    const turn=FIT_LIST_TURNS.get(request),list=FIT_LISTS.get(env);
+    if(!list||turn?.list!==list||turn.pending!==list.pending)
+      return reply(false,'Say “show saved indicator choices” for a current list before selecting one.');
+    const {verb,index,tail}=turn;
+    if(verb==='cancel'){
+      delete list.pending;
+      return reply(true,'No pending preference change. Your chart is unchanged.');
+    }
+    const rows=env.indicatorPrefs?.('list'),now=env.now();
+    if(!Array.isArray(rows)||now<list.at||now-list.at>=120000||!same(rows.slice().reverse(),list.rows)){
+      FIT_LISTS.delete(env);
+      return reply(false,'That list changed or expired. Show saved indicator choices again.');
+    }
+    if(verb==='confirm'){
+      const edit=list.pending;
+      if(!edit)return reply(false,'No indicator preference change is pending.');
+      FIT_LISTS.delete(env);
+      if(!env.indicatorPrefs('revise',edit))return reply(false,'I couldn’t verify the preference change. Check your saved choices.');
+      return reply(true,(edit.kept?'Updated':'Removed')+' the saved choice for '+name(edit.row.market)+' '+edit.row.frame+'. Chart unchanged.');
+    }
+    const row=list.rows[index];
+    delete list.pending;
+    if(!row||!env.goalAccess(row.market))return reply(false,'Choose a number from the current list.');
+    const [,,free,fresh,reuse,wake]=JSON.parse(row.key),label=name(row.market)+' '+row.frame;
+    if(verb==='inspect'&&!tail){
+      const expires=new Date((row.day+30)*86400000).toISOString().slice(0,10);
+      return reply(true,label+' with '+free+' free slots. Kept '+row.kept.join(', ')+'. Other options — '+fresh.filter(x=>!row.kept.includes(x)).join(', ')+
+        '. Reuse — '+(reuse.join(', ')||'none')+'. Show hidden — '+(wake.join(', ')||'none')+'. Expires on '+expires+' local time.');
+    }
+    if(verb==='compare'&&tail===' with this setup'){
+      const result=turn.preview===PREVIEWS.get(env)&&compareFitContext(row,turn.preview,env);
+      return reply(!!result,result||'Preview a current single-chart setup with explicit indicator periods first.');
+    }
+    let kept=null;
+    if(verb==='change'&&tail.startsWith(' to ')){
+      kept=tail.slice(4).toUpperCase().split(/, | AND /).sort();
+      if(kept.length>free||new Set(kept).size!==kept.length||kept.some(x=>!fresh.includes(x)))
+        return reply(false,'Choose up to '+free+' distinct studies from '+fresh.join(', ')+'. Nothing queued.');
+      if(same(kept,row.kept))return reply(true,'That choice is already saved. Nothing queued.');
+    }else if(verb!=='forget'||tail)return reply(false,'Check the saved choice command. Nothing queued.');
+    list.pending={row,kept};
+    return reply(true,label+' — '+(kept?'replace '+row.kept.join(', ')+' with '+kept.join(', '):'remove the saved choice of '+row.kept.join(', '))+
+      '? Say “confirm indicator change” or “cancel indicator change”. Only this preference would change.');
+  }
+  function fitMemoryAction(env,request){
+    const {mode}=request;
+    const reply=(ok,text)=>({ok,text,go:null,private:true});
+    if(mode!=='item')FIT_LISTS.delete(env);
+    if(mode==='forget'||mode==='forgetSaved'){
+      if(mode==='forget')FIT_MEMORY.delete(env);
+      if(env.indicatorPrefs&&!env.indicatorPrefs('clear'))return reply(false,'I couldn’t verify removal of saved indicator choices. Check device storage.');
+      return reply(true,mode==='forget'?'Indicator choice learning stopped. Page choices and saved preferences cleared.':'Saved indicator choices cleared. Temporary page learning is unchanged.');
+    }
+    if(!env.onDesk?.()||!env.goalAccess?.())return reply(false,'Indicator learning needs an open chart and personal learning enabled.');
+    const memory=fitEvents(env);
+    if(mode==='item')return fitListAction(env,request,reply);
+    if(mode==='showSaved'){
+      const rows=env.indicatorPrefs?.('list');
+      if(!Array.isArray(rows))return reply(false,'Saved choices are unavailable here.');
+      rows.reverse();
+      if(rows.length)FIT_LISTS.set(env,{at:env.now(),rows});
+      return reply(true,rows.length?'Saved on this device for up to 30 days\n'+rows.map((row,i)=>{
+        const [,,free,fresh]=JSON.parse(row.key);
+        return (i+1)+'. '+name(row.market)+' '+row.frame+' — '+free+' free, kept '+row.kept.join(', ')+' over '+fresh.filter(s=>!row.kept.includes(s)).join(', ');
+      }).join('\n')+'\nFor two minutes, try “inspect saved indicator choice 1” or “compare saved indicator choice 1 with this setup”.':'No saved indicator choices available.');
+    }
+    if(mode==='saveSaved'){
+      const latest=memory?.events.at(-1);
+      if(!latest||!env.goalAccess(latest.market))return reply(false,'First enable “learn my indicator choices” and apply a manual choice on a crowded chart.');
+      if(!env.indicatorPrefs?.('save',latest))return reply(false,'I couldn’t save this choice on the device.');
+      return reply(true,'Saved '+latest.kept.join(', ')+' for matching '+name(latest.market)+' '+latest.frame+' setups on this device for 30 days. Say “forget saved indicator choices” to remove saved choices.');
+    }
+    if(mode==='learn'){
+      if(!memory)FIT_MEMORY.set(env,{events:[],token:{}});
+      return reply(true,'I’ll remember approved indicator choices on this page for 30 minutes. After two matching decisions I can suggest one. Say “forget my indicator choices” to clear them.');
+    }
+    if(!memory)return reply(false,'Say “learn my indicator choices” to enable this on the current page.');
+    const rows=memory.events.filter(e=>env.goalAccess(e.market)).slice(-5);
+    return reply(true,rows.length?'Recent verified choices, newest first\n'+rows.reverse().map(e=>
+      name(e.market)+' '+e.frame+' — kept '+e.kept.join(', ')+' over '+e.skipped.join(', ')).join('\n'):'No recent verified indicator choices on this page.');
+  }
+  function fitContext(source,budget){
+    const {market,frame}=source[0];
+    if(!market||!frame||!budget?.free||budget.fresh.size<=budget.free)return null;
+    return JSON.stringify([market,frame,budget.free,...[budget.fresh,budget.reuse,budget.wake].map(set=>[...set].sort())]);
+  }
+  function usualFit(env,source,budget,savedOnly=false){
+    const memory=fitEvents(env);
+    if(!env.goalAccess?.(source[0].market))return null;
+    const key=fitContext(source,budget);
+    if(!key)return null;
+    const pair=savedOnly?[]:memory?.events.filter(e=>e.key===key).slice(-2)||[];
+    if(pair.length===2&&same(pair[0].kept,pair[1].kept))return pair[1];
+    const rows=env.indicatorPrefs?.('list');
+    const saved=Array.isArray(rows)&&rows.find(row=>row.key===key);
+    if(!saved||pair.length&&!same(pair.at(-1).kept,saved.kept))return null;
+    return {...saved,saved:true,token:JSON.stringify([key,saved.kept,saved.day]),
+      skipped:[...budget.fresh].filter(x=>!saved.kept.includes(x))};
+  }
+  function voiceStudyBudget(steps,env){
+    if(!env.onDesk?.())return null;
+    const budget=studyBudget(steps,env.snap());
+    if(!budget||budget.fresh.size<=budget.free)return budget;
+    for(const savedOnly of [false,true]){
+      const event=usualFit(env,steps,budget,savedOnly);
+      if(!event)continue;
+      const {token}=event;
+      budget[savedOnly?'savedPreference':'preference']={
+        kept:event.kept.slice(),saved:!!event.saved,
+        current:()=>!!env.onDesk?.()&&usualFit(env,steps,budget,savedOnly)?.token===token
+      };
+    }
+    return budget;
+  }
+  function retractFit(env,entry){
+    const memory=FIT_MEMORY.get(env),token=FIT_CHANGES.get(entry);
+    if(memory&&token)memory.events=memory.events.filter(e=>e.token!==token);
+  }
+  async function applyFit(env,preview){
+    const memory=FIT_MEMORY.get(env),source=preview.fitSource;
+    const result=await run(preview.steps,env);
+    if(!result.ok||!memory||memory.token!==preview.learnFit||memory!==FIT_MEMORY.get(env))return result;
+    try{
+      const {market,frame}=source[0],state=env.chartState(),h=CHART_HISTORY.get(env);
+      const budget=studyBudget(source,preview.snap),key=fitContext(source,budget);
+      const chosen=studyBudget(preview.steps,preview.snap),snap=env.snap();
+      const entry=h?.entries[h.cursor-1];
+      if(!key||!chosen?.fresh.size||!entry||entry.partial||!env.goalAccess?.(market)||
+        !state?.ready||!handoffTarget(source[0],state)?.matches||!same(h.states[h.cursor-1],preview.snap)||
+        !same(h.states[h.cursor],snap)||!setupIndicators(snap)||FIT_CHANGES.has(entry))return result;
+      const kept=[...chosen.fresh].sort(),skipped=[...budget.fresh].filter(x=>!chosen.fresh.has(x));
+      const active=new Set(setupIndicators(snap).filter(row=>!row.off).map(row=>row.t.toUpperCase()+' '+row.p.n));
+      if(!skipped.length||kept.some(label=>!active.has(label))||skipped.some(label=>active.has(label)))return result;
+      const token={};
+      FIT_CHANGES.set(entry,token);
+      fitEvents(env).events.push({token,key,at:env.now(),market,frame,kept,skipped});
+      memory.events=memory.events.slice(-20);
+    }catch{/* Optional learning cannot change the result of a chart action. */}
+    return result;
+  }
+  function fitTurn(text,env){
+    const preview=PREVIEWS.get(env);
+    if(!preview?.fitSource||preview.recovery||preview.bridge||preview.staged||preview.alertSource||VOICE_CHECKS.has(preview))return null;
+    const q=String(text).trim().toLowerCase().replace(/[.!?]$/,'').replace(/\s+/g,' ')
+      .replace(/^(?:actually|no|please)[, ]+/, '').replace(/ (?:instead|please)$/,'');
+    if(/^apply (?:the )?chart setup[.!]?$/i.test(String(text).trim())){
+      const request={do:'setupPreview',action:'apply',conversational:true};
+      FIT_TURNS.set(request,{preview,question:preview.fitQuestion});
+      return [request];
+    }
+    const pick=/^(?:(?:just )?(?:keep|use|choose|prioriti[sz]e|go with) )?(?:the )?((?:(?:e m a|s m a|w m a|h m a|r s i|a t r|ema|sma|wma|hma|rsi|atr)(?: ?\d{1,3})?|first|second|third|last|other)(?: one)?)$/.exec(q);
+    const period=preview.fitQuestion?.family&&/^(?:the )?(\d{1,3})(?: one)?$/.exec(q);
+    const explain=/^(?:what (?:did you (?:leave out|skip)|fits|are my options)|which (?:ones|indicators) (?:fit|are left))$/.test(q);
+    const preference=/^use my (usual|saved) (?:choice|indicators|studies)$/.exec(q);
+    const why=/^(?:why that choice|what do i usually keep)$/.test(q);
+    const compare=q==='compare my saved and recent choices';
+    const delta=/^what (?:changes|would change) if i use my (usual|saved) choice$/.exec(q);
+    if(preference||why||compare||delta){
+      const request={do:'setupPreview',action:'fit',conversational:true};
+      const saved=(preference||delta)?.[1]==='saved'||(q==='why that choice'&&preview.choseSaved);
+      FIT_TURNS.set(request,{preview,question:preview.fitQuestion,usual:true,saved,why,compare,delta:!!delta,
+        expected:saved?preview.savedOffer:preview.fitOffer});
+      return [request];
+    }
+    if(!pick&&!period&&!explain){
+      if(!/^(?:apply|review|fit|edit|cancel) (?:the )?chart setup\b/.test(q))delete preview.fitSource;
+      return null;
+    }
+    const request={do:'setupPreview',action:'fit',conversational:true};
+    FIT_TURNS.set(request,{preview,question:preview.fitQuestion,explain,
+      choice:period?preview.fitQuestion.family+period[1]:pick?.[1].replace(/ one$/,'').replace(/ /g,'').toUpperCase()});
+    return [request];
+  }
+  function resolveFitTurn(turn,budget){
+    const {preview,choice,explain}=turn;
+    const options=[...budget.fresh],shown=new Set(studyBudget(preview.steps,preview.snap)?.fresh);
+    const left=options.filter(x=>!shown.has(x)),spare=preview.fitSpare||0;
+    const room=budget.free-spare;
+    if(explain)return {summary:'Room for '+room+' new '+(room===1?'study':'studies')+'. Choices in order — '+options.join(', ')+
+      '. Left out — '+(left.join(', ')||'none')+'.'+(budget.reuse.size?' Reusing '+[...budget.reuse].join(', ')+'.':'')};
+    const positions={FIRST:0,SECOND:1,THIRD:2,LAST:options.length-1};
+    let matches;
+    if(choice==='OTHER')matches=shown.size===1?left:[];
+    else if(Object.hasOwn(positions,choice)){
+      const family=turn.question?.family;
+      const choices=family?options.filter(label=>label.startsWith(family+' ')):options;
+      matches=[choices[choice==='LAST'?choices.length-1:positions[choice]]].filter(Boolean);
+    }
+    else matches=options.filter(label=>label.split(' ')[0]===choice||label.replace(' ','')===choice);
+    if(matches.length!==1){
+      if(matches.length>1&&choice!=='OTHER')return {error:'Which '+choice+' period do you want? '+matches.join(' or ')+'.',family:choice};
+      return {error:'Which study do you mean? Choose '+options.join(' or ')+'.'};
+    }
+    return {command:(spare?'reserving '+spare+' slots ':'')+'keeping '+matches[0]};
+  }
   function planContext(text,env){
+    const reviewTurn=setupReviewTurn(text,env);
+    if(reviewTurn)return reviewTurn;
+    const alertFollowup=setupAlertFollowup(text,env);
+    if(alertFollowup)return alertFollowup;
+    if(SETUP_EVIDENCE.has(env)&&typeof text==='string'){
+      const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'').replace(/’/g,"'");
+      const side=/^(?:why(?: not| no)?|what about|what(?:'s| is) missing for|explain) (?:the )?(supply|demand)(?: retest)?$/.exec(q);
+      const candle=/^(?:which|what) candle did you (?:check|use|review)$/.test(q);
+      if(/^(?:watch for (?:it|that|that setup)|(?:alert me|let me know|notify me) when (?:it|that) (?:happens|confirms|forms))$/.test(q))
+        return [{do:'chartDrawing',kind:'setupWatch',action:'start',followup:true,once:true}];
+      if(side||candle||/^(?:why|why not|what(?:'s| is) missing|explain that)$/.test(q))
+        return [{do:'chartDrawing',kind:'setupAnswer',focus:candle?'candle':side?.[1]}];
+      const drawingKind=chartDrawingIntent(q)?.kind;
+      if(!['setupAnswer','markSetup'].includes(drawingKind)&&
+         !(drawingKind==='restoreView'&&DRAW_VIEW.get(env)?.retestView)&&
+         !(drawingKind==='approve'&&DRAW_PENDING.get(env)?.request?.kind==='historicalRetest'))SETUP_EVIDENCE.delete(env);
+    }
+    const review=distanceReviewIntent(text,env);
+    if(review){PRICE_TOPIC.delete(env);return review;}
+    const correction=distanceCorrection(text,env);
+    if(correction)return correction;
+    const price=priceReply(text,env);
+    if(price)return price;
+    const proximity=proximityIntent(text);
+    if(proximity?.direct)return [namedDistanceStep(proximity,!!DRAW_PENDING.get(env)?.request?.watchPlan)];
+    const comparison=comparisonTurn(text,env);
+    if(comparison)return comparison;
+    if(/^\s*(?:forget all learning|forget habits)[.!?]?\s*$/i.test(text))ZONE_ROUTINES.delete(env);
+    if(/^\s*(?:pause|stop) learning[.!?]?\s*$/i.test(text)&&ZONE_ROUTINES.has(env))ZONE_ROUTINES.get(env).on=false;
+    if(DRAW_PENDING.get(env)?.request?.watchPlan&&typeof text==='string'){
+      const q=text.toLowerCase().trim().replace(/[.!?]$/,'').replace(/\s+/g,' ').replace(/^please /,'');
+      const suggested=DRAW_PENDING.get(env).corrections?.length;
+      const edit=zoneRevision(suggested&&/^(?:why|why suggest that|why those changes)$/.test(q)?'explain zone corrections':q);
+      if(edit)return [edit];
+    }
+    const alert=zoneAlertFollowup(text,env);
+    if(alert){ZONE_TOPIC.delete(env);return alert;}
+    const zone=zoneFollowup(text,env);
+    if(zone)return zone;
+    const preference=fitMemoryIntent(text,env);
+    if(preference)return preference;
+    if(FIT_LISTS.has(env))FIT_LISTS.delete(env);
+    if(/^\s*(?:forget all learning|forget habits|pause learning|stop learning)[.!?]?\s*$/i.test(text))FIT_MEMORY.delete(env);
+    if(/^\s*forget .+ (?:in|from) chart learning[.!?]?\s*$/i.test(text)){
+      const memory=fitEvents(env),market=D.marketIn(text.toLowerCase());
+      if(memory)memory.events=memory.events.filter(row=>market&&row.market!==market);
+      const zones=ZONE_ROUTINES.get(env);
+      if(zones&&market)zones.rows=zones.rows.filter(row=>JSON.parse(row.key)[0]!==market);
+    }
+    const detail=setupTurn(text,env);
+    if(detail)return detail;
+    const fit=fitTurn(text,env);
+    if(fit)return fit;
     const drawing=chartDrawingRoute(text);
     if(drawing)return [drawing];
     if(/^\s*(?:forget all learning|forget habits|pause learning|stop learning)[.!?]?\s*$/i.test(text)){GROUP_MEMORY.delete(env);SPACE_MEMORY.delete(env);MARKET_CONFLICTS.delete(env);}
@@ -13355,6 +17742,9 @@
   function setupPreview(request,env){
     const fail=text=>({ok:false,go:null,text});
     const previous=PREVIEWS.get(env),action=request.action;
+    const turn=FIT_TURNS.get(request);
+    if(request.conversational&&(!previous||!previous.fitSource||turn?.preview!==previous||turn.question!==previous.fitQuestion))
+      return fail('The setup changed. Review the current chart setup before choosing again.');
     if(previous?.bridge&&action!=='cancel'&&action!=='preview'){
       if(bridgeView(env)?.key!==previous.bridge.key){
         PREVIEWS.delete(env);
@@ -13524,6 +17914,11 @@
     if(!snap)return fail('Open X Charts to preview and verify your setup.');
     const now=env.now();
     if(action!=='preview'){
+      const bound=FIT_BINDINGS.get(previous.steps);
+      if(bound&&!bound()){
+        PREVIEWS.delete(env);
+        return fail('The indicator preference changed or expired. Preview the setup again. No further actions taken.');
+      }
       if(((previous.tour||previous.steps.some(s=>s.do==='replay'&&!s.off))&&new Date(now).toDateString()!==new Date(previous.at).toDateString())||now<previous.at||now-previous.at>=120000||!same(previous.snap,snap)){
         PREVIEWS.delete(env);
         return fail('The chart changed or the preview expired. Preview the setup again.');
@@ -13675,6 +18070,11 @@
       }
       if(['stage','apply','boundary'].includes(action)&&previous.steps.some(s=>s.do==='go'&&!canVisit(env,s.to)))
         return fail('That destination is no longer available. Nothing was applied.');
+      if(previous.fitQuestion&&['boundary','stage','apply'].includes(action)){
+        PREVIEWS.set(env,previous);
+        return fail('Your indicator choice is unresolved. Choose a period or say “review chart setup” to return to the previous preview.');
+      }
+      if(action==='review')delete previous.fitQuestion;
       if(action==='boundary')return previewBoundary(previous,request.mode,env);
       if(action==='stage')return applyStage(previous,request.count,env);
       if(action==='apply'&&previous.bridge)return applyBridge(previous,env);
@@ -13694,12 +18094,61 @@
           return result;
         });
       }
+      if(action==='apply'&&bound)return applyStage(previous,previous.steps.length,env);
+      if(action==='apply'&&previous.learnFit&&previous.fitSource&&!previous.tour&&!previous.staged&&!historySource&&!previous.alertSource)
+        return applyFit(env,previous);
       if(action==='apply')return previous.tour||previous.staged||historySource?applyStage(previous,previous.steps.length,env):run(previous.steps,env,!!previous.alertSource,previous.alertSource);
       if(action==='review')return {ok:true,go:null,text:previous.text};
       if(previous.tour){
         PREVIEWS.set(env,previous);
         return fail('Use “apply next comparison” or cancel this sequence before editing a chart.');
       }
+    }
+    let fitSource,fitSpare,fitGuard;
+    if(action==='fit'){
+      fitSource=previous.fitSource||previous.steps;
+      const budget=historySource||previous.staged||previous.alertSource||previous.bridge||previous.recovery?null:studyBudget(fitSource,snap);
+      if(turn?.usual){
+        PREVIEWS.set(env,previous);
+        const event=usualFit(env,fitSource,budget,turn.saved);
+        if(!event||event.token!==turn.expected){
+          if(!turn.why&&!turn.compare&&!turn.delta)previous.fitQuestion={};
+          return fail('That suggestion is no longer available. Choose the studies yourself.');
+        }
+        if(turn.compare){
+          const stored=usualFit(env,fitSource,budget,true);
+          if(event.saved||!stored||stored.token!==previous.savedOffer)return fail('I need a saved choice and two matching recent decisions for this setup.');
+          return {ok:true,private:true,go:null,text:'Saved on this device — '+stored.kept.join(', ')+'. Recent choices — '+event.kept.join(', ')+'. Preview unchanged.'};
+        }
+        if(turn.delta){
+          const shown=studyBudget(previous.steps,snap).fresh;
+          const add=event.kept.filter(x=>!shown.has(x)),drop=[...shown].filter(x=>!event.kept.includes(x));
+          return {ok:true,private:true,go:null,text:(add.length?'Bring back '+add.join(', ')+'. ':'')+(drop.length?'Leave out '+drop.join(', ')+'. ':'')+
+            (add.length||drop.length?'Existing studies and marks stay in place.':'That selection already matches your preview.')};
+        }
+        if(turn.why&&event.saved)return {ok:true,private:true,go:null,text:'You saved '+event.kept.join(', ')+' over '+event.skipped.join(', ')+' on this device for '+name(event.market)+' '+event.frame+'. The available space and requested periods match.'};
+        if(turn.why)return {ok:true,private:true,go:null,text:'Your last two manual choices for '+name(event.market)+' '+event.frame+' with these options and this much space kept '+event.kept.join(', ')+' over '+event.skipped.join(', ')+'.'};
+        request.command='keeping '+event.kept.join(', ');
+        const started=previous.at,expected=turn.expected,saved=!!turn.saved;
+        fitGuard=()=>{
+          try{
+            const time=env.now();
+            return time>=started&&time-started<120000&&env.onDesk?.()&&usualFit(env,fitSource,budget,saved)?.token===expected;
+          }catch{return false;}
+        };
+        PREVIEWS.delete(env);
+      }else if(turn&&budget){
+        const result=resolveFitTurn(turn,budget);
+        if(result.summary||result.error){
+          PREVIEWS.set(env,previous);
+          if(result.error)previous.fitQuestion={family:result.family||turn.question?.family};
+          return result.summary?{ok:true,go:null,text:result.summary}:fail(result.error+' Nothing changed.');
+        }
+        request.command=result.command;
+      }
+      fitSpare=Number(/^reserving ([1-8]) /.exec(request.command)?.[1]||0);
+      request=fitStudies(fitSource,budget,request.command);
+      if(request.error){PREVIEWS.set(env,previous);return fail(request.error+' Previous preview kept.');}
     }
     if(action==='prices'||action==='sequence'){
       if(request.command.startsWith('expand replay across ')&&!historySource)return fail('Start with a recorded replay preview for one chart.');
@@ -13761,7 +18210,7 @@
       }else{
         past=[...past,previous.steps].slice(-10);future=[];
         if(action==='reset')steps=original;
-        else if(action!=='prices'&&action!=='sequence'){
+        else if(action!=='prices'&&action!=='sequence'&&action!=='fit'){
           if(action!=='append'&&(!Number.isInteger(i)||i<0||i>=previous.steps.length))
             return fail('That step number is outside the preview. Preview the setup again. Nothing was queued.');
           const revised=previous.steps.slice();
@@ -13783,8 +18232,46 @@
       return fail('Choose one available destination after your chart steps. Nothing was queued.');
     if(steps.length>16)return fail('Split this setup into at most 16 steps. Nothing was queued.');
     const at=editing?previous.at:now;
-    const text=(request.tour?'Review one view at a time with “apply next comparison”.\n':'Preview only. No changes made.\n')+steps.map((s,i)=>(i+1)+'. '+setupLine(s)).join('\n')+'\nSay “'+(request.tour?'apply next comparison':'apply chart setup')+'” '+(editing?'before the original preview expires':'within two minutes')+' or “cancel chart setup”.'+warningSummary(steps);
+    const budget=request.tour||historySource||(editing&&(previous.staged||previous.alertSource))?null:studyBudget(steps,snap);
+    let advice=action==='fit'?'\n'+request.note:'';
+    if(budget?.wake.size)advice+='\nApproval will show hidden '+[...budget.wake].join(', ')+' without using extra slots.';
+    const blocked=budget&&budget.fresh.size>budget.free;
+    if(blocked){
+      advice+='\nOnly '+budget.free+' free indicator slot'+(budget.free===1?'':'s')+'. This needs '+budget.fresh.size+' new slot'+(budget.fresh.size===1?'':'s')+' for '+[...budget.fresh].join(', ')+'.';
+      advice+=budget.free?' Choose up to '+budget.free+', for example “fit chart setup keeping '+[...budget.fresh][0]+'”.':
+        budget.reuse.size?' Try “fit chart setup using existing only”.':' No requested studies fit. Free a slot and preview again.';
+    }
+    const approval=blocked?'':'\nSay “'+(request.tour?'apply next comparison':'apply chart setup')+'” '+(editing?'before the original preview expires':'within two minutes')+' or “cancel chart setup”.';
+    const text=(request.tour?'Review one view at a time with “apply next comparison”.\n':'Preview only. No changes made.\n')+steps.map((s,i)=>(i+1)+'. '+setupLine(s)).join('\n')+advice+approval+warningSummary(steps);
     PREVIEWS.set(env,{at,tour:request.tour,historySource,completed:editing?previous.completed:[],alertSource:editing?previous.alertSource:null,staged:editing&&!!previous.staged,snap:structuredClone(snap),steps:structuredClone(steps),text,original:original||structuredClone(steps),past,future});
+    if(editing){
+      const binding=action==='fit'?fitGuard:['revert','redo','reset'].includes(action)?FIT_BINDINGS.get(steps):FIT_BINDINGS.get(previous.steps);
+      if(binding){
+        if(!binding()){PREVIEWS.delete(env);return fail('The indicator preference is no longer available. Preview the setup again.');}
+        FIT_BINDINGS.set(PREVIEWS.get(env).steps,binding);
+      }
+    }
+    if(!voiceCheck&&budget&&(blocked||fitSource)&&budget.free){
+      const draft=PREVIEWS.get(env);
+      draft.fitSource=fitSource||draft.steps;
+      draft.fitSpare=fitSpare||0;
+      if(action==='fit'){
+        draft.fitOffer=previous.fitOffer;draft.savedOffer=previous.savedOffer;draft.choseSaved=!!turn?.saved;
+      }
+      if(action==='fit'&&!turn?.usual&&FIT_MEMORY.has(env)&&env.goalAccess?.(steps[0].market))
+        draft.learnFit=FIT_MEMORY.get(env).token;
+      if(blocked){
+        const event=usualFit(env,steps,budget);
+        const stored=usualFit(env,steps,budget,true);
+        draft.savedOffer=stored?.token;
+        if(event){
+          draft.fitOffer=event.token;
+          const reason=event.saved?'Your saved choice is '+event.kept.join(', '):'You kept '+event.kept.join(', ')+' the last two times';
+          const conflict=stored&&!same(stored.kept,event.kept)?' Your saved choice differs. Say “compare my saved and recent choices”.':'';
+          return {ok:true,private:true,go:null,text:text+'\n'+reason+'. Say “use my usual choice” to preview that or “why that choice?” to review it.'+conflict};
+        }
+      }
+    }
     if(voiceCheck)VOICE_CHECKS.set(PREVIEWS.get(env),voiceCheck);
     return {ok:true,go:null,text};
   }
@@ -13983,6 +18470,7 @@
       PREP_DRAFTS.delete(env);PREVIEWS.delete(env);UNFINISHED.delete(env);RECENT_SETUP.delete(env);BRIEFINGS.delete(env);BRIEF_RUNS.delete(env);
       return reply(false,'I could not verify the chart restore. Check the chart before continuing.'+(s.backup?' Temporary backup kept.':''));
     }
+    for(let i=next;i<h.cursor;i++)retractFit(env,h.entries[i]);
     h.cursor=next;
     detachChartUndo(env);if(LAST.get(env)?.some(x=>ONCHART.test(x.do)||x.requiresChart))LAST.delete(env);PREP_DRAFTS.delete(env);PREVIEWS.delete(env);UNFINISHED.delete(env);RECENT_SETUP.delete(env);BRIEFINGS.delete(env);
     return reply(true,(s.action==='undo'?'Undid ':'Redid ')+s.count+' chart change'+(s.count===1?'':'s')+'. '+counts()+(s.backup?' Temporary backup saved.':''));
@@ -14899,6 +19387,19 @@
     return selections;
   }
   async function run(steps, env, staged=false, alertSource=null, historySource=null, readingFocus=null) {
+    if(DRAW_PENDING.get(env)?.request?.kind==='historicalRetest'&&!(steps.length===1&&steps[0]?.kind==='approve'))DRAW_PENDING.delete(env);
+    const reviewOffer=SETUP_EVIDENCE.get(env);
+    if(reviewOffer?.markerHearing&&!(steps.length===1&&steps[0]?.kind==='zoomRetest'&&steps[0].heard===reviewOffer.markerHearing))delete reviewOffer.markerHearing;
+    if(reviewOffer?.lastZoom&&!(steps.length===1&&steps[0]?.kind==='zoomRetest'&&steps[0].corrects===reviewOffer.lastZoom))delete reviewOffer.lastZoom;
+    if(reviewOffer?.zoomChoice&&!(steps.length===1&&steps[0]?.kind==='zoomRetest'&&steps[0].choice===reviewOffer.zoomChoice))delete reviewOffer.zoomChoice;
+    if(reviewOffer?.offer&&!(steps.length===1&&steps[0]?.kind==='retestMemory'&&['why','accept','decline'].includes(steps[0].action)))delete reviewOffer.offer;
+    if(steps.length!==1||steps[0]?.kind!=='setupAlert')SETUP_ALERT_TOPIC.delete(env);
+    const historicalApproval=steps.length===1&&steps[0]?.kind==='approve'&&DRAW_PENDING.get(env)?.request?.kind==='historicalRetest';
+    const restoreRetest=steps.length===1&&steps[0]?.kind==='restoreView'&&DRAW_VIEW.get(env)?.retestView;
+    if(!restoreRetest&&!historicalApproval&&(steps.length!==1||!['setupAnswer','markSetup','setupWatch','retestMemory','historicalRetest','zoomRetest'].includes(steps[0]?.kind)))SETUP_EVIDENCE.delete(env);
+    if(steps.length===1&&steps[0].do==='fitMemory')return fitMemoryAction(env,steps[0]);
+    const setupQuestion=SETUP_QUESTIONS.get(env);
+    SETUP_QUESTIONS.delete(env);
     if(steps.some(s=>s?.do==='chartDrawing'))return drawOnChart(steps,env);
     DRAW_PENDING.delete(env);
     if(steps[0]?.do!=='goalMatch')GOAL_MENUS.delete(env);
@@ -15293,6 +19794,92 @@
       HISTORY_SOURCES.set(request,()=>env.now()>=at&&new Date(env.now()).toDateString()===new Date(at).toDateString());
       return setupPreview(request,env);
     }
+    if(steps.some(s=>s.do==='setupQuestion'||s.do==='setupDetail')){
+      PREVIEWS.delete(env);
+      const fail=text=>({ok:false,go:null,text:text+' Nothing applied.'});
+      if(steps.length!==1||staged)return fail('Review one chart setup at a time.');
+      const request=steps[0],answer=request.do==='setupDetail',now=env.now();
+      const draft=answer?setupQuestion:{at:now,steps:structuredClone(request.steps),past:[],future:[]};
+      if(!draft||!Number.isFinite(now)||!Number.isFinite(draft.at)||now<draft.at||now-draft.at>=30000)
+        return fail('Please repeat the chart setup. There is no current question.');
+      if(answer&&request.cancel)return fail('Setup discarded.');
+      let missing=draft.steps.findIndex(s=>s.do==='missingStudy');
+      if(missing<1)return fail('Repeat the chart setup.');
+      if(answer&&request.name&&request.n){
+        const targets=draft.steps.flatMap((s,i)=>s.do==='missingStudy'&&s.t===request.name?[i]:[]);
+        if(targets.length===1)missing=targets[0];
+      }
+      const slot=draft.steps[missing];
+      const ask=(prefix='')=>{
+        const i=draft.steps.findIndex(s=>s.do==='missingStudy'),s=draft.steps[i];
+        const prompt=s.t?'Which period for '+s.t.toUpperCase()+'? Just the number is fine.':
+          'Which moving average'+(s.n?' for period '+s.n:' and period')+'? Choose EMA, SMA, WMA or HMA.';
+        SETUP_QUESTIONS.set(env,draft);
+        return fail(prefix+'Step '+i+'. '+prompt);
+      };
+      if(!answer)return ask();
+      const offer=draft.options;
+      const listOptions=(prefix='')=>{
+        SETUP_QUESTIONS.set(env,draft);
+        return fail(prefix+draft.options.map((o,i)=>(i+1)+'. '+o.label).join('. ')+
+          '. Say “use interval option 1” with your choice, or “keep original setup”.');
+      };
+      if(request.options||request.option){
+        if(!offer)return ask('There are no current interval options. ');
+        if(!offer[request.option-1])return listOptions();
+      }
+      if(!request.review)delete draft.options;
+      if(request.keep)return ask('I kept the original setup. ');
+      const save=updated=>{
+        draft.past.push(draft.steps);
+        if(draft.past.length>12)draft.past.shift();
+        draft.future=[];draft.steps=updated;
+      };
+      if(request.invalidEdit)return ask('I couldn’t verify the whole correction. I kept the setup unchanged. ');
+      if(request.history){
+        const undo=request.history==='undo';
+        const from=undo?draft.past:draft.future,to=undo?draft.future:draft.past;
+        if(!from.length)return ask('No setup change to '+request.history+'. ');
+        to.push(draft.steps);draft.steps=from.pop();
+      }
+      const edits=request.option?offer[request.option-1].edits:request.edits;
+      if(edits){
+        const updated=reviseSetup(draft.steps,edits);
+        if(!request.option&&edits.some(e=>e.scale)&&(typeof updated==='string'||edits.some(e=>e.cap))){
+          const reason=typeof updated==='string'?updated+' '+minimumSetupTolerance(draft.steps,edits):'';
+          const options=durationOptions(draft.steps,edits);
+          if(options.length){
+            draft.options=options;
+            return listOptions(reason+'I kept the setup unchanged. ');
+          }
+          if(reason)return ask(reason+'I kept the setup unchanged. ');
+        }
+        if(typeof updated==='string')return ask(updated+' I kept the setup unchanged. ');
+        if(!updated.some(s=>s.do==='missingStudy'))return setupPreview(setupSentencePlan(updated)[0],env);
+        if(JSON.stringify(updated)!==JSON.stringify(draft.steps))save(updated);
+      }
+      if(request.review||request.history||edits){
+        const summary=draft.steps.map(s=>s.do==='chart'?name(s.market)+' '+s.frame:
+          s.do==='ind'?safeStudyLabel(s.list[0]):s.do==='level'?'level '+s.price:
+          s.do==='mark'?'previous '+s.what+' high and low':
+          (s.t?s.t.toUpperCase():'moving average type missing')+' '+(s.n||'period missing'));
+        return ask('So far, '+summary.join(', ')+'. ');
+      }
+      if(!slot.t&&!slot.n){
+        if(request.name&&!request.n&&/^(ema|sma|wma|hma)$/.test(request.name)){
+          save(draft.steps.map(s=>s===slot?{...s,t:request.name}:s));return ask();
+        }
+        if(!request.name&&request.n){save(draft.steps.map(s=>s===slot?{...s,n:request.n}:s));return ask();}
+      }
+      if(slot.t&&request.name&&slot.t!==request.name||slot.n&&request.n&&slot.n!==request.n||
+         !slot.t&&!/^(ema|sma|wma|hma)$/.test(request.name)||!slot.n&&!request.n)return ask();
+      const filled=draft.steps.slice();
+      filled[missing]={do:'ind',list:[{t:slot.t||request.name,n:slot.n||request.n}]};
+      const [next]=setupSentencePlan(filled);
+      if(next.do==='previewIssue')return ask();
+      if(next.do==='setupQuestion'){save(filled);return ask();}
+      return setupPreview(next,env);
+    }
     if(steps.length===1&&steps[0].do==='setupPreview')return setupPreview(steps[0],env);
     if(steps.some(s=>s.do==='previewIssue'||s.do==='setupPreview')){
       PREVIEWS.delete(env);
@@ -15361,7 +19948,7 @@
     const learned=steps.some(s=>s.fromHistory);
     if(alertSource)w.verifyAlertSelection=()=>same(alertSource.prices,alertLevels(env,alertSource.filter));
     const trackChart=here&&!undoing&&steps.some(s=>ONCHART.test(s.do));
-    let selectionFailure='',verified=null,resolvedSteps=null;
+    let selectionFailure='',verified=null,resolvedSteps=null,skippedAfterStudy=0;
     const display=()=>{try{return env.chartState();}catch{return null;}};
     if(trackChart&&!handoffCheck&&env.chartState)w.checkSelection=list=>{
       const state=display();
@@ -15398,6 +19985,13 @@
     let recoverable=!historySource&&!staged&&trackChart&&steps.length>1&&!steps.some(s=>s.fromAlert);
     if(trackChart){BRIEFINGS.delete(env);UNFINISHED.delete(env);RECENT_SETUP.delete(env);}
     if(trackChart)try{was.desk=structuredClone(env.snap());}catch(e){was.desk=null;}
+    const initialIndicators=trackChart&&setupIndicators(was.desk);
+    if(trackChart&&!initialIndicators&&Array.isArray(was.desk?.lines)&&Object.hasOwn(was.desk,'s')&&steps.some(explicitPeriods))
+      return {ok:false,go:null,text:'I could not check the current indicator settings. No chart changes made.'};
+    if(initialIndicators&&steps.every(s=>explicitPeriods(s)||['chart','charts','mark','level'].includes(s.do))){
+      const problem=studyCapacity(initialIndicators,steps.filter(explicitPeriods).flatMap(s=>s.list));
+      if(problem)return {ok:false,go:null,text:problem+' No chart changes made.'};
+    }
     for (var i = 0; i < steps.length; i++) {
       var s = steps[i];
       if(w.checkSelection&&ONCHART.test(s.do)){
@@ -15492,7 +20086,18 @@
           (['mark','level'].includes(x.do)&&s.do==='unmark'))))recoverable=false;
         else try{beforeStep=structuredClone(env.snap());}catch(e){recoverable=false;}
       }
+      let priorStudies;
+      if(initialIndicators&&explicitPeriods(s)){
+        try{priorStudies=setupIndicators(beforeStep||env.snap());}catch{}
+        const problem=priorStudies?studyCapacity(priorStudies,s.list):'I could not check the current indicators.';
+        if(problem){lines.push(problem+' Remaining actions stopped.');skippedAfterStudy=steps.length-i-1;bad++;recoverable=false;break;}
+      }
       var r = await safely(s, w);
+      let studyFailure='',studySnapshot;
+      if(priorStudies&&r.ok&&!r.go){
+        try{studySnapshot=env.snap();}catch{}
+        studyFailure=verifyPeriods(priorStudies,setupIndicators(studySnapshot),s.list);
+      }
       if(w.checkSelection&&r.ok&&!r.go){
         if(s.do==='charts'&&s.list.every(x=>x.k))w.checkSelection(s.list);
         else if(s.do==='chart'&&s.market)w.checkSelection([{k:s.market,tf:s.frame}]);
@@ -15500,6 +20105,17 @@
           const drift=changedSelection();
           if(drift)selectionFailure=drift+(s.do==='ask'?' Reading discarded.':' The last action may have run.');
         }
+      }
+      if(studyFailure&&!selectionFailure){
+        const tail=steps.slice(i);
+        const retrySafe=recoverable&&verified&&!handoffCheck&&!retry.length&&beforeStep&&same(beforeStep,studySnapshot)&&
+          tail.every(step=>!step.market&&!step.frame&&(explicitPeriods(step)||step.do==='mark'||step.do==='level'));
+        if(retrySafe){
+          retry.push(...tail);
+          retryReasons.push('indicator did not appear',...tail.slice(1).map(()=>'skipped after an unverified indicator'));
+        }else recoverable=false;
+        skippedAfterStudy=tail.length-1;
+        lines.push(studyFailure+' Remaining actions stopped.');bad++;go=null;after=null;break;
       }
       if(selectionFailure){
         lines.push(selectionFailure+' Check the chart before retrying. Remaining actions stopped.');
@@ -15575,7 +20191,7 @@
       memoryChanged,alertsChanged,afterMem,afterAlerts,afterDesk});
     if(trackChart&&!bad&&!go&&!historySource&&!learned)rememberSetup(env,resolvedSteps||steps);
     var real = steps.filter(function (s) { return !/^(?:undo|again|missed|runroutine)$/.test(s.do); }); if(historySource||learned||readingsOnly||(bad&&(staged||trackChart))||real.some(s=>s.do==='unalert'||s.fromAlert))LAST.delete(env);else if (real.length) LAST.set(env,real);
-    if (bad && lines.length > 1) lines.push((lines.length - bad) + ' of ' + lines.length + ' done.');
+    if (bad && (lines.length > 1||skippedAfterStudy)) lines.push((lines.length - bad) + ' of ' + (lines.length+skippedAfterStudy) + ' done.');
     if(readingsOnly)afterDesk=briefingRun.snap;
     if(briefed.length&&afterDesk&&!go){
       BRIEFINGS.set(env,{at:briefingRun.at,verify:historySource,snap:structuredClone(afterDesk),items:briefed});
@@ -15674,6 +20290,61 @@
     };
     const date = n => new Date(n * 86400000).toISOString().slice(0,10);
     const clean = s => typeof s === 'string' && s.length > 0 && s.length <= 160 && !/[\x00-\x1f]/.test(s);
+    function savedFits(rows,today){
+      const result=[],seen=new Set();
+      if(!Array.isArray(rows))return result;
+      const label=s=>typeof s==='string'&&/^(?:EMA|SMA|WMA|HMA|RSI|ATR) [1-9]\d{0,2}$/.test(s)&&Number(s.split(' ')[1])<=500;
+      const list=xs=>Array.isArray(xs)&&xs.length<=32&&xs.every(label)&&new Set(xs).size===xs.length;
+      for(const row of rows.slice(-20).reverse()){
+        const {key,kept,day}=row||{};
+        if(typeof key!=='string'||key.length>900||seen.has(key)||!Number.isInteger(day)||day>today||day<=today-30||!list(kept)||!kept.length)continue;
+        let context;
+        try{context=JSON.parse(key);}catch{continue;}
+        if(!Array.isArray(context)||context.length!==6||key!==JSON.stringify(context))continue;
+        const [market,frame,free,fresh,reuse,wake]=context;
+        if(!valid(market)||typeof frame!=='string'||!Object.hasOwn(TF_NAME,frame)||
+          !Number.isInteger(free)||free<1||free>8||![fresh,reuse,wake].every(list)||fresh.length<=free||reuse.length>8-free||
+          reuse.some(x=>fresh.includes(x))||wake.some(x=>!reuse.includes(x))||kept.length>free||kept.some(x=>!fresh.includes(x)))continue;
+        seen.add(key);result.unshift({key,kept,day,market,frame});
+      }
+      return result;
+    }
+    function savedZones(rows,today){
+      if(!Array.isArray(rows))return [];
+      const saved=new Map(),sides=['supply','demand'];
+      for(const r of rows){
+        if(!r||!Number.isInteger(r.day)||r.day>today||r.day<=today-30||!valid(r.market)||
+          typeof r.frame!=='string'||!Object.hasOwn(TF_NAME,r.frame)||!['zones',...sides].includes(r.kind)||
+          !Number.isInteger(r.count)||r.count<10||r.count>300||!Array.isArray(r.watchPlan)||
+          !r.watchPlan.length||r.watchPlan.length>2||r.watchPlan.some(w=>!w||!sides.includes(w.side)||
+            r.kind!=='zones'&&w.side!==r.kind||![undefined,'breaks','returns','visits'].includes(w.filter))||
+          new Set(r.watchPlan.map(w=>w.side)).size!==r.watchPlan.length)continue;
+        const {day,market,frame,kind,count}=r;
+        const watchPlan=r.watchPlan.map(({side,filter})=>filter?{side,filter}:{side});
+        saved.set(market+' '+frame,{day,market,frame,kind,count,watchPlan});
+      }
+      return [...saved.values()].slice(-20);
+    }
+    function savedZoneSounds(rows,today){
+      const unique=new Map();
+      for(const r of Array.isArray(rows)?rows:[]){
+        if(!r||!valid(r.market)||!Number.isInteger(r.day)||r.day>today||r.day<=today-30||
+          !['the man','the mand','de man','d man','dem and','sup ply','some ply'].includes(r.sound)||
+          !['supply','demand'].includes(r.side))continue;
+        const {market,sound,side,day}=r,key=market+' '+sound;
+        unique.set(key,unique.has(key)?null:{market,sound,side,day});
+      }
+      return [...unique.values()].filter(Boolean).slice(-40);
+    }
+    function savedRetest(value){
+      if(!value||typeof value!=='object'||Array.isArray(value))return false;
+      const {count,skip,side,split,aggregate,horizon,metric,exclude}=value;
+      if(!Number.isInteger(count)||count<1||count>200||![0,1].includes(skip)||
+         ![undefined,'demand','supply'].includes(side)||typeof split!=='boolean'||typeof aggregate!=='boolean'||
+         !Number.isInteger(horizon)||horizon<1||horizon>50||typeof exclude!=='boolean'||
+         ![null,'higher','lower','unchanged','hold','break'].includes(metric))return false;
+      return {count,skip,side,split,aggregate,horizon,metric,exclude};
+    }
     function loadLessons() {
       try {
         const v = JSON.parse(disk().getItem(journalKey) || '{}');
@@ -15684,6 +20355,10 @@
           on:v.on === true, coach:checkState(v), personal:personal(v),
           goals:Array.isArray(v.goals) ? v.goals.filter(clean).slice(0,10) : [],
           goalPrefs:goalPreferences(v.goalPrefs,today),
+          indicatorPrefs:savedFits(v.indicatorPrefs,today),
+          zonePrefs:savedZones(v.zonePrefs,today),
+          retestPrefs:Object.hasOwn(v,'retestPrefs')?savedRetest(v.retestPrefs):undefined,
+          zoneSounds:savedZoneSounds(v.zoneSounds,today),
           charts:rows(v.charts,x => valid(x.market) && typeof x.frame === 'string' && Object.hasOwn(TF_NAME,x.frame)),
           notes:rows(v.notes,x => clean(x.label)),
           caps:rows(v.caps,x => Number.isSafeInteger(x.limit) && x.limit>0 && Number.isSafeInteger(x.count) && x.count>x.limit)
@@ -15739,6 +20414,79 @@
       if(user!=='owner')return false;
       const v=loadLessons(),p=personal(v).profile;
       return !!v.on&&!p.hide&&!p.discreet&&!quiet(p)&&markets.every(m=>valid(m)&&!v.excluded?.includes(m));
+    }
+    function zoneSounds(mode,market,sound,side){
+      if(user!=='owner')return false;
+      const v=loadLessons(),rows=v.zoneSounds;
+      if(!rows)return false;
+      if(mode==='clear')v.zoneSounds=[];
+      else{
+        if(!goalAccess(market))return false;
+        if(mode==='list')return rows.filter(r=>r.market===market);
+        const kept=rows.filter(r=>r.market!==market||r.sound!==sound);
+        if(mode==='save'){
+          const [entry]=savedZoneSounds([{market,sound,side,day:day()}],day());
+          if(!entry||kept.length>=40)return false;
+          kept.push(entry);
+        }else if(mode!=='remove'||kept.length===rows.length)return false;
+        v.zoneSounds=kept;
+      }
+      return storeLessons(v)&&same(loadLessons().zoneSounds,v.zoneSounds);
+    }
+    function retestPrefs(mode,settings){
+      if(user!=='owner'||!['read','save','clear'].includes(mode))return false;
+      const v=loadLessons();
+      if(!Object.hasOwn(v,'retestPrefs'))return false;
+      if(mode==='read')return v.retestPrefs??null;
+      if(mode==='clear'&&v.retestPrefs===undefined)return true;
+      if(mode==='save'){
+        const selected=savedRetest(settings);
+        if(!selected)return false;
+        v.retestPrefs=selected;
+      }else delete v.retestPrefs;
+      return storeLessons(v)&&same(retestPrefs('read'),v.retestPrefs??null);
+    }
+    function zonePrefs(mode,choice){
+      if(user!=='owner')return false;
+      const v=loadLessons(),rows=v.zonePrefs;
+      if(!rows)return false;
+      if(mode==='list')return goalAccess()?rows.filter(row=>!v.excluded.includes(row.market)):false;
+      if(mode==='clear')v.zonePrefs=[];
+      else if(mode==='remove'){
+        const index=rows.findIndex(r=>same(r,choice));
+        if(index<0||!goalAccess(choice.market))return false;
+        rows.splice(index,1);
+      }else if(mode==='save'){
+        const [entry]=savedZones([{...choice,day:day()}],day());
+        if(!entry||!goalAccess(entry.market))return false;
+        const kept=rows.filter(r=>r.market!==entry.market||r.frame!==entry.frame);
+        if(kept.length>=20)return false;
+        v.zonePrefs=[...kept,entry];
+      }else return false;
+      return storeLessons(v)&&same(loadLessons().zonePrefs,v.zonePrefs);
+    }
+    function indicatorPrefs(mode,choice){
+      if(user!=='owner')return false;
+      const v=loadLessons(),rows=v.indicatorPrefs;
+      if(!rows)return false;
+      if(mode==='list')return goalAccess()?rows.filter(row=>!v.excluded.includes(row.market)):[];
+      if(mode==='clear')v.indicatorPrefs=[];
+      else if(mode==='revise'){
+        const index=rows.findIndex(row=>same(row,choice?.row));
+        if(index<0||!goalAccess(rows[index].market))return false;
+        if(choice.kept===null)rows.splice(index,1);
+        else{
+          const [updated]=savedFits([{...rows[index],kept:choice.kept}],day());
+          if(!updated)return false;
+          rows[index]=updated;
+        }
+      }
+      else if(mode==='save'){
+        const [entry]=savedFits([{key:choice?.key,kept:choice?.kept,day:day()}],day());
+        if(!entry||!goalAccess(entry.market))return false;
+        v.indicatorPrefs=[...rows.filter(row=>row.key!==entry.key),entry].slice(-20);
+      }else return false;
+      return storeLessons(v)&&same(loadLessons().indicatorPrefs,v.indicatorPrefs);
     }
     function goalPreference({market,frame}){
       const row=loadLessons().goalPrefs?.find(r=>r.market===market&&r.frame===frame);
@@ -18391,6 +23139,9 @@
         if(m[1]==='forget'){
           v.charts=v.charts.filter(r=>r.market!==market);
           v.goalPrefs=v.goalPrefs?.filter(r=>r.market!==market&&r.target!==market);
+          v.indicatorPrefs=v.indicatorPrefs?.filter(r=>r.market!==market);
+          v.zonePrefs=v.zonePrefs?.filter(r=>r.market!==market);
+          v.zoneSounds=v.zoneSounds?.filter(r=>r.market!==market);
           return save('Cleared '+D.called(market)+' observations. Future learning settings unchanged.');
         }
         const excluded=new Set(v.excluded);
@@ -18939,7 +23690,7 @@
       }
       if(/^(?:pause|stop) learning$/.test(q)){v.on=false;return save('Automatic learning paused. Saved goals and past observations remain.');}
       if(q==='forget all learning')return result(storeLessons(null)?'Goals, habits and mistake records cleared. Automatic learning is off.':'I couldn’t clear learning on this device.');
-      if(q==='forget habits'){v.charts=[];v.goalPrefs=[];return save('Chart history cleared.');}
+      if(q==='forget habits'){v.charts=[];v.goalPrefs=[];v.indicatorPrefs=[];v.zonePrefs=[];v.zoneSounds=[];delete v.retestPrefs;return save('Chart history cleared.');}
       if(q==='forget mistakes'){v.caps=[];v.notes=[];return save('Mistake records cleared.');}
       if(/^(?:show (?:my )?goals|my goals|what are my goals)$/.test(q))return result(list());
       const add=/^(?:please +)?(my goal is|add goal|remember my goal is|log mistake|my mistake was)\s*[:—-]?\s+(.+)$/i.exec(text.trim());
@@ -18986,6 +23737,17 @@
     }
     function respond(text, chart, previous) {
       const q = text.toLowerCase().trim().replace(/^please +/, '').replace(/[?!. ]+$/, '').replace(/\s+/g, ' ');
+      if(q==='forget all device zone pronunciations')return {private:true,text:zoneSounds('clear')?
+        'Cleared saved zone pronunciations on this device.':'I couldn’t verify removal.'};
+      const dropSound=/^forget device zone pronunciation for (.+)$/.exec(q);
+      if(q==='review device zone pronunciations'||dropSound){
+        const rows=zoneSounds('list',chart);
+        if(!rows)return {private:true,text:'Open a chart with owner learning enabled to manage saved pronunciations.'};
+        if(dropSound)return {private:true,text:zoneSounds('remove',chart,dropSound[1])?
+          'Removed that saved pronunciation for '+chart+'.':'I couldn’t verify removal. Review device zone pronunciations.'};
+        return {private:true,text:rows.length?chart+' • '+rows.map(r=>'“'+r.sound+'” means '+r.side+
+          ' ('+(30+ r.day-day())+' days remaining)').join('\n'):'No saved zone pronunciations for '+chart+'.'};
+      }
       if(/^(?:forget all learning|forget goals|(?:rename|remove|forget|complete) goal )/.test(q))goalFocus=null;
       const focus=recentMistake;recentMistake=null;
       const follow=followMistake(text,q,focus);
@@ -19325,7 +24087,7 @@
       }
       return undefined;
     }
-    return {respond, chartGoals, goalPreference, updateGoalPreference, goalPattern, goalAccess, nextCharts, remember, nudge, observe, overLimit, recap, checkIn, greeting, referenceSubject,clearMistakeFocus:()=>{recentMistake=null;}};
+    return {respond, chartGoals, goalPreference, updateGoalPreference, goalPattern, goalAccess, indicatorPrefs, zonePrefs, retestPrefs, zoneSounds, nextCharts, remember, nudge, observe, overLimit, recap, checkIn, greeting, referenceSubject,clearMistakeFocus:()=>{recentMistake=null;}};
   }
     const libraryStop=new Set('the a an i is in of and my to for with at by on do does are about what how when where should would can could from please this that it'.split(' '));
     const words=s=>s.toLowerCase().normalize('NFKC').match(/[\p{L}\p{N}]+/gu)||[];
@@ -20447,7 +25209,7 @@
       matches:shown.ready!==false&&market===target.market&&(!target.frame||tf===target.frame),
       step:{do:'chart',market:target.market,frame:target.frame||null}};
   }
-  var api = Object.freeze({ chartDrawingRoute, chartDrawingGroup, gapLifecycle, gapConsensus, sharedGaps, channelEvents, swingChannel, levelFlips, repeatedLevels, adaptivePath, fibonacciExtensions, visibleDrawingBars, selectPresetBudget, distinctPresetSlots, presetBundleRecipes, presetLabel, drawingRecipe, drawingDependents, drawingLabel, regressionChannel, openGaps, wickSweeps, tightestBox, boxBreaks, trendBreaks, bandEvents, fitBandWidth, deviationPath, markerOutcome, markerBounds, drawingWindow, zoneRetests, consensusZones, sharedZones, nearestZoneMap, shortestZoneMap, zoneMapPlan, zoneFibMatches, zoneHealth, blendCrossings, blendIntent, blendPath, clearDrawings, supplyDemandZones, retracementLevels, chartDrawingIntent, drawingGeometry, surveyExpansionValid, expandSurveyIntent, describeExpandedSurvey, firstFeasibleGroup, firstFeasibleIntent, describeEarlySurvey, safeSurveySkip, adaptiveSurveyIntent, describeSkippedVisits, skipDueMarket, skipDueIntent, replacementBudgetGap, replacementBudgetIntent, describeReplacementGap, jointReplacementSets, describeJointReplacements, rankReplacements, liveReplacementIntent, describeRankedReplacements, substituteMarkets, substituteMarketIntent, describeSubstituteMarkets, resolveMarketConflict, marketConflictIntent, marketConflictQuestion, requiredMarketsIntent, requiredMarketCheck, describeMarketRequirements, avoidMarketsIntent, goalMarketScope, matchingSpaceEvents, describeSpaceHistory, spaceCorrectionIntent, suggestSpaceGoal, describeSpaceOffer, spaceOfferIntent, usualSpaceReserve, usualReserveIntent, spaceContextKey, learnedSpaceChoice, describeLearnedSpace, spaceLearningIntent, compareReserveIntent, reserveFrontier, describeSpaceOptions, maximizeReserveIntent, maximumDueReserve, describeReserveFallback, reserveDueIntent, reservedSpaces, goalRepairOptions, describeGoalRepair, goalVerificationLead, describeGoalInterruption, goalInterruptionLead, partialRouteEntry, recoverOutcomeIntent, dueRecoveryBudget, describeRecoveryBudget, dueOutcomeIntent, verifyDueOutcome, describeDueOutcome, solveFallbackIntent, solveFallbacks, describeSolveFallbacks, solveDueIntent, solveDueGoal, describeDueSolution, groupRescueIntent, groupRescue, describeGroupRescue, groupConstraintIntent, constrainedDueGroups, describeGroupConflict, groupRefreshIntent, groupDrift, describeGroupDrift, dueSpeechLead, groupSpeechLead, coverageSpeechLead, dueApprovalLead, proactiveGroupIntent, suggestGroupContext, describeGroupOffer, groupLearningIntent, learnedGroupPriority, describeLearnedGroup, duePriorityIntent, dueGroupOptions, rankDueGroups, describeGroupTradeoff, bestDueIntent, bestDueGroups, describeDueGroups, dueScopeIntent, dueScope, describeDueScope, dueDialogueIntent, dueDialoguePlan, describeDueDialogue, dueResumeIntent, dueResumeState, describeDuePause, pairedDurationIntent, pairedDurationFit, describePairedDuration, nearestDurationIntent, nearestDuration, describeNearestDuration, requiredDurationIntent, requiredDurationPlans, explainDurationGap, durationBudgetIntent, durationBudgets, describeDurationBudgets, durationIntent, durationCoverage, describeDurations, sharedStudyIntent, sharedStudyPlan, describeSharedPlans, coverageIntent, chartStudyCoverage, describeCoverage, goalFailureIntent, goalFailureState, describeGoalFailure, goalPreferenceIntent, goalPreferences, describeGoalPreference, goalHabitIntent, goalHabit, describeGoalHabit, goalReturnIntent, goalReturnState, describeGoalReturn, nextGoalStops, describeNextStops, nextGoalIntent, goalReadiness, readinessIntent, describeReadiness, visitAuditIntent, auditGoalVisits, describeVisitAudit, remainingGoals, describeGoalProgress, remainingIntent, optimizeGoals, optimizeIntent, goalTradeoff, goalDestinations, goalMatchIntent, describeGoalStops, goalRoutineChoices, describeGoalChoices, goalRoutineIntent, sourceSpread, pairedReading, describeSpread, fragileStops, prioritizeChecks, describeFragile, partialRoutines, resumeScanIntent, describeInterruptedScan, combinationFrontier, describeFrontier, frontierIntent, combineIntent, combineRoutines, describeCombination, routineCosts, routineStops, describeRoutineCosts, rankRoutines, describeRanking, recommendIntent, adaptPattern, routineComparison, recipeIntent, balancedCoverage, balanceIntent, describeBalance, omittedCosts, omittedIntent, describeOmittedCosts, studyFit, studyFitIntent, describeStudyFit, pausedBudget, pausedFindings, pausedTradeoff, visitOrder, visitIntent, visitSummary, suggestFrames, frameSuggestionIntent, frameSuggestionSummary, studyCheckpoint, describeStudyCheckpoint, checkpointGuard, reverseRouteSteps, describeReversal, reversalStatus, minimalStudyReading, studyReadingGroups, readingGapSummary, explicitStudyMentions, studyCoverage, describeStudyCoverage, explanationIntent, explainStudyMapping, routeTradeoffs, reviseDestinations, reviseStudyScope, revisionSummary, planContext, contextualTargets, clarifyTargets, frameQuestion, subsetIntent, routeSubsets, describeRouteSubset, routeLessonKey, routeLessons, describeRouteLessons, routePattern, rankRouteHabits, describeRouteHabits, routeRepairSteps, routeAuditSummary, routeAuditStop, routeRunCheck, routeApprovalText, compileRouteSteps, surveySummary, routeFrontier, surveyCheck, referenceFeasibility, routeProgress, referenceRouteIntent, transferIntent, transferTargets, transferDelta, bridgeIntent, bridgePeriods, bridgeSnapshot, runVoicePreview, guardHandoff, handoffTarget, handoffMarket, handoffIssue, validHandoffFrame:tf=>typeof tf==='string'&&Object.hasOwn(TF_NAME,tf), studyLabel:safeStudyLabel, sourceReader, appliedCharts, brain: brain, plan: plan, run: run, inds: indsIn, tick: tick, fill: fill, sum: sum });
+  var api = Object.freeze({ drawingFailure, drawingPreviewMatches, zonePreviewToken, zoneComparisonToken, studyBudget, voiceStudyBudget, completeMarkerSpeech, setupReviewTurn, setupTurn, suggestZoneRoutine, pollZoneWatch, clearSetupQuestion:env=>{clearZoneReview(env);return SETUP_QUESTIONS.delete(env);}, chartDrawingRoute, chartDrawingGroup, gapLifecycle, gapConsensus, sharedGaps, channelEvents, swingChannel, levelFlips, repeatedLevels, adaptivePath, fibonacciExtensions, visibleDrawingBars, selectPresetBudget, distinctPresetSlots, presetBundleRecipes, presetLabel, drawingRecipe, drawingDependents, drawingLabel, regressionChannel, openGaps, wickSweeps, tightestBox, boxBreaks, trendBreaks, bandEvents, fitBandWidth, deviationPath, markerOutcome, markerBounds, drawingWindow, zoneRetests, consensusZones, sharedZones, nearestZoneMap, shortestZoneMap, zoneMapPlan, zoneFibMatches, zoneHealth, blendCrossings, blendIntent, blendPath, clearDrawings, supplyDemandZones, retracementLevels, chartDrawingIntent, drawingGeometry, surveyExpansionValid, expandSurveyIntent, describeExpandedSurvey, firstFeasibleGroup, firstFeasibleIntent, describeEarlySurvey, safeSurveySkip, adaptiveSurveyIntent, describeSkippedVisits, skipDueMarket, skipDueIntent, replacementBudgetGap, replacementBudgetIntent, describeReplacementGap, jointReplacementSets, describeJointReplacements, rankReplacements, liveReplacementIntent, describeRankedReplacements, substituteMarkets, substituteMarketIntent, describeSubstituteMarkets, resolveMarketConflict, marketConflictIntent, marketConflictQuestion, requiredMarketsIntent, requiredMarketCheck, describeMarketRequirements, avoidMarketsIntent, goalMarketScope, matchingSpaceEvents, describeSpaceHistory, spaceCorrectionIntent, suggestSpaceGoal, describeSpaceOffer, spaceOfferIntent, usualSpaceReserve, usualReserveIntent, spaceContextKey, learnedSpaceChoice, describeLearnedSpace, spaceLearningIntent, compareReserveIntent, reserveFrontier, describeSpaceOptions, maximizeReserveIntent, maximumDueReserve, describeReserveFallback, reserveDueIntent, reservedSpaces, goalRepairOptions, describeGoalRepair, goalVerificationLead, describeGoalInterruption, goalInterruptionLead, partialRouteEntry, recoverOutcomeIntent, dueRecoveryBudget, describeRecoveryBudget, dueOutcomeIntent, verifyDueOutcome, describeDueOutcome, solveFallbackIntent, solveFallbacks, describeSolveFallbacks, solveDueIntent, solveDueGoal, describeDueSolution, groupRescueIntent, groupRescue, describeGroupRescue, groupConstraintIntent, constrainedDueGroups, describeGroupConflict, groupRefreshIntent, groupDrift, describeGroupDrift, dueSpeechLead, groupSpeechLead, coverageSpeechLead, dueApprovalLead, proactiveGroupIntent, suggestGroupContext, describeGroupOffer, groupLearningIntent, learnedGroupPriority, describeLearnedGroup, duePriorityIntent, dueGroupOptions, rankDueGroups, describeGroupTradeoff, bestDueIntent, bestDueGroups, describeDueGroups, dueScopeIntent, dueScope, describeDueScope, dueDialogueIntent, dueDialoguePlan, describeDueDialogue, dueResumeIntent, dueResumeState, describeDuePause, pairedDurationIntent, pairedDurationFit, describePairedDuration, nearestDurationIntent, nearestDuration, describeNearestDuration, requiredDurationIntent, requiredDurationPlans, explainDurationGap, durationBudgetIntent, durationBudgets, describeDurationBudgets, durationIntent, durationCoverage, describeDurations, sharedStudyIntent, sharedStudyPlan, describeSharedPlans, coverageIntent, chartStudyCoverage, describeCoverage, goalFailureIntent, goalFailureState, describeGoalFailure, goalPreferenceIntent, goalPreferences, describeGoalPreference, goalHabitIntent, goalHabit, describeGoalHabit, goalReturnIntent, goalReturnState, describeGoalReturn, nextGoalStops, describeNextStops, nextGoalIntent, goalReadiness, readinessIntent, describeReadiness, visitAuditIntent, auditGoalVisits, describeVisitAudit, remainingGoals, describeGoalProgress, remainingIntent, optimizeGoals, optimizeIntent, goalTradeoff, goalDestinations, goalMatchIntent, describeGoalStops, goalRoutineChoices, describeGoalChoices, goalRoutineIntent, sourceSpread, pairedReading, describeSpread, fragileStops, prioritizeChecks, describeFragile, partialRoutines, resumeScanIntent, describeInterruptedScan, combinationFrontier, describeFrontier, frontierIntent, combineIntent, combineRoutines, describeCombination, routineCosts, routineStops, describeRoutineCosts, rankRoutines, describeRanking, recommendIntent, adaptPattern, routineComparison, recipeIntent, balancedCoverage, balanceIntent, describeBalance, omittedCosts, omittedIntent, describeOmittedCosts, studyFit, studyFitIntent, describeStudyFit, pausedBudget, pausedFindings, pausedTradeoff, visitOrder, visitIntent, visitSummary, suggestFrames, frameSuggestionIntent, frameSuggestionSummary, studyCheckpoint, describeStudyCheckpoint, checkpointGuard, reverseRouteSteps, describeReversal, reversalStatus, minimalStudyReading, studyReadingGroups, readingGapSummary, explicitStudyMentions, studyCoverage, describeStudyCoverage, explanationIntent, explainStudyMapping, routeTradeoffs, reviseDestinations, reviseStudyScope, revisionSummary, planContext, contextualTargets, clarifyTargets, frameQuestion, subsetIntent, routeSubsets, describeRouteSubset, routeLessonKey, routeLessons, describeRouteLessons, routePattern, rankRouteHabits, describeRouteHabits, routeRepairSteps, routeAuditSummary, routeAuditStop, routeRunCheck, routeApprovalText, compileRouteSteps, surveySummary, routeFrontier, surveyCheck, referenceFeasibility, routeProgress, referenceRouteIntent, transferIntent, transferTargets, transferDelta, bridgeIntent, bridgePeriods, bridgeSnapshot, runVoicePreview, guardHandoff, handoffTarget, handoffMarket, handoffIssue, validHandoffFrame:tf=>typeof tf==='string'&&Object.hasOwn(TF_NAME,tf), studyLabel:safeStudyLabel, sourceReader, appliedCharts, brain: brain, plan: plan, run: run, inds: indsIn, tick: tick, fill: fill, sum: sum });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AureumPetTasks = api;
 })(typeof window !== 'undefined' ? window : this);
