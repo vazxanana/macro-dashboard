@@ -42,7 +42,7 @@
   /* speed: who is here and the first candles are asked for now, before the scripts below have loaded (assets/charts-pro.js picks them up) */
   (function () { try {
     var s = JSON.parse(localStorage.getItem('cp-state') || 'null') || {}, n = [1, 2, 3, 4].indexOf(s.n) >= 0 ? s.n : 1, c = s.cells || [], j = function (r) { return r.ok ? r.json() : null; }, z = function () { return null; };
-    var E = window.CP_EARLY = { me: fetch('/api/me', { credentials: 'same-origin' }).then(j).catch(z), bars: {} };
+    var E = window.CP_EARLY = { me: fetch('/api/me', { credentials: 'same-origin', headers: { 'X-Chart-Start': '1' } }).then(j).catch(z), bars: {} };
     window.MX_ME = E.me.then(function (x) { return (x && x.account) || null; });   /* the same answer for the companion and the facts panel, as assets/mx-nav.js gives it on the other pages */
     // Start the signed-in layout read while the chart libraries download. Only the
     // matching account's first sync may consume it. Shared and live views load separately.

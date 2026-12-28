@@ -7,6 +7,7 @@
    drawing layer's own ms-dr-<market>. window.cpState() is a read-only view for the audit. */
 (function () {
   'use strict';
+  const bootAt = performance.now();
   const C = window.CPC, LW = window.LightweightCharts, $ = (s, r) => (r || document).querySelector(s);
   // the replay dock's icons (15 Dec 2026): drawn, not text glyphs
   const _ic = (b) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">${b}</svg>`;
@@ -447,13 +448,24 @@
     if (early) {
       early.painted = true;
       // Local, opt-in measurement. No account data or timing is sent anywhere.
-      if (QS.get('startup') === '1') requestAnimationFrame(() => {
+      if (['1', 'trace'].includes(QS.get('startup'))) requestAnimationFrame(() => {
         const output = document.createElement('output');
         output.style.cssText = 'position:fixed;bottom:44px;left:50%;transform:translateX(-50%);z-index:2147483646;padding:6px 12px;border-radius:12px;background:#131821;color:white;font:13px system-ui;pointer-events:none';
         output.textContent = (ACCT_U ? 'Signed in' : 'Guest') + ' · Chart visible in ' + Math.round(performance.now()) + ' ms';
         const finished = path => Math.round(performance.getEntriesByType('resource').find(r => r.name.startsWith(location.origin + path))?.responseEnd || 0);
         output.textContent += ' · Page ' + Math.round(performance.getEntriesByType('navigation')[0]?.responseStart || 0)
           + ' · Script ' + finished('/assets/charts-pro.js') + ' · Account ' + finished('/api/me') + ' · Start ' + Math.round(early.started || 0);
+        if (QS.get('startup') === 'trace') {
+          const ms = n => Math.round(n || 0);
+          const nav = performance.getEntriesByType('navigation')[0];
+          output.style.whiteSpace = 'pre-line';
+          output.textContent = [
+            'X Charts · ' + (ACCT_U ? 'Signed in' : 'Guest') + ' · times in ms',
+            'First byte ' + ms(nav?.responseStart) + ' · Scripts ready ' + ms(bootAt),
+            'Account ready ' + finished('/api/me') + ' · Sync ' + (early.syncPath || 'none') + ' · Wait ' + ms(early.syncWait),
+            'Start ' + ms(early.started) + ' · Data ' + ms(early.firstData) + ' · Visible ' + ms(performance.now())
+          ].join('\n');
+        }
         document.body.append(output);
         setTimeout(() => output.remove(), 60000);
       });
@@ -479,6 +491,7 @@
     c.vol.setData(S.vol ? B.map((b) => ({ time: b.time + z, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) })) : []);
     if (awaitingChart && B.length && c.i === S.act) {
       awaitingChart = false;
+      if (window.CP_EARLY) window.CP_EARLY.firstData = performance.now();
       requestAnimationFrame(revealChart);
     }
     c.indN = B.length; c.t1 = B.length ? B[B.length - 1].time : 0; inds(c); legend(c, null); sessSoon(c); mku(c);
@@ -3224,11 +3237,13 @@
   // the account's copy of the charts (assets/cp-sync.js): read before the charts are drawn, at most 2.5 s; later news is taken as it comes
   const takeIn = (keys) => { const D = window.MSDraw;  if (D && keys.some((k) => /^(d:|sty|fav|tpl|sets)/.test(k))) D.reload(C.MARKETS.map((m) => m.k)); };
   async function joinAccount() {
+    const beforeSync = performance.now();
     try {
       const changed = await window.CPSYNC.start(ACCT_U, { markets: () => C.MARKETS.map((m) => m.k), narrow: () => PHONE.matches,
         took: (keys) => { takeIn(keys); if (keys.includes('state') && !POP) { try { applyState(JSON.parse(ls.get('cp-state'))); note('Your charts were updated from another device.'); } catch (e) {} } } });
       if (changed) { takeIn(['d:']); if (!POP) { try { adopt(JSON.parse(ls.get('cp-state') || 'null')); } catch (e) {} applyTheme(); LK = look(); } }
     } catch (e) {}
+    if (window.CP_EARLY) window.CP_EARLY.syncWait = performance.now() - beforeSync;
   }
   async function openView() {
     if (LIVE) { VIEW = { live: true, name: 'Live room', v: { state: {}, draws: {} } }; const wlOn = S.wl; adopt({ ...JSON.parse(JSON.stringify(S)), n: 1, lay: '1x1', act: 0, ind: [] }); S.wl = wlOn; window.MSDraw.view({}); return; }

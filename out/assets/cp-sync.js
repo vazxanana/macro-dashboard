@@ -114,7 +114,10 @@
     // A verified returning account can use its own synced layout while a slow
     // refresh completes. Never take this path on account switches or fresh devices.
     const prior = obj(ls.get(BASE)), local = obj(ls.get('cp-state'));
-    const known = !o && prior.u === u && prior.k?.state?.h && Array.isArray(local.cells) && local.cells[0]?.k;
+    // A first upload can still be outstanding, so a server revision hash
+    // is not required for a valid layout belonging to this account.
+    const known = !o && prior.u === u && Array.isArray(local.cells) && local.cells[0]?.k && local.cells[0]?.tf;
+    if (root.CP_EARLY) root.CP_EARLY.syncPath = known ? 'device' : 'server';
     const took = run(true);
     let timerId;
     const slow = new Promise(ok => { timerId = setTimeout(() => ok(null), known ? 60 : 2500); });

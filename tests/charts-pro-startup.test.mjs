@@ -57,9 +57,9 @@ test('reuse the first read once, only for its own account', async () => {
 });
 
 test('only a previously synced layout for the verified user can bypass a slow refresh', async () => {
-  for (const [owner, wait] of [['a', 60], ['b', 2500], [null, 2500]]) {
+  for (const [owner, wait, revision] of [['a', 60, true], ['a', 60, false], ['b', 2500, true], [null, 2500]]) {
     const {ctx} = await boot({state:{cells:[{k:'xau',tf:'1h'}]}});
-    if (owner) ctx.localStorage.setItem('cp-sync', JSON.stringify({u:owner,k:{state:{h:'prior'}}}));
+    if (owner) ctx.localStorage.setItem('cp-sync', JSON.stringify({u:owner,k:revision ? {state:{h:'prior'}} : {}}));
     let release, fire, delay, updated;
     ctx.CP_EARLY.layout.read = new Promise(resolve => { release = resolve; });
     ctx.setTimeout = (cb,ms) => { fire = cb; delay = ms; };
