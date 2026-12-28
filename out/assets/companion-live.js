@@ -580,15 +580,33 @@ function alertQuantity(raw){
  }
  return sign+alertInteger(whole||'0')+(fraction?' point '+[...fraction].map(c=>numerals[Number(c)]).join(' '):'');
 }
+// Spoken numbers can contain "and". Preserve it without regex lookbehind on older WebKit.
+function splitStudyList(text,allowOr){
+ const parts=[];
+ const separator=allowOr?/ or | and /g:/,? and /g;
+ let start=0,match;
+ while((match=separator.exec(text))){
+  let end=match.index;
+  if(match[0]!==' or '&&text.endsWith('hundred',end)){
+   if(match[0][0]!==',')continue;
+   end++;
+  }
+  parts.push(text.slice(start,end));
+  start=separator.lastIndex;
+ }
+ parts.push(text.slice(start));
+ return parts;
+}
 function pronounceChartAlert(text){
  if(typeof text!=='string'||text.length>1200||
     !/\b(?:alerts?|closed at|within [\d.]{1,34} *(?:points?|percent|pips?|ticks?|%|price units?) of (?:supply|demand))\b/i.test(text))return text;
  const number='[+\\u2212-]?(?:\\d{1,17}(?:\\.\\d{1,17})?|\\.\\d{1,17})(?:e[+-]?\\d{1,3})?';
  const price=new RegExp('\\b(closed at|close was|alert price is|trigger price is) ('+number+')(?![\\w/]|[.,]\\d)','gi');
- const amount=new RegExp('(?<![\\w/@.,$+\\u2212-])('+number+') *(percentage points?|basis points?|price units?|percent|points?|pts?|pips?|ticks?|bps?|candles?|bars?|minutes?|hours?|days?|weeks?|%)(?![\\w/])','gi');
+ const amount=new RegExp('('+number+') *(percentage points?|basis points?|price units?|percent|points?|pts?|pips?|ticks?|bps?|candles?|bars?|minutes?|hours?|days?|weeks?|%)(?![\\w/])','gi');
  const unitName={pt:'point',pts:'point',bp:'basis point',bps:'basis point','%':'percent'};
  return text
   .replace(amount,(_,value,label,index,line)=>{
+   if(index && /[\w/@.,$+\u2212-]/.test(line[index-1]))return _;
    const raw=label.toLowerCase(),unit=unitName[raw]||raw.replace(/s$/,'');
    const singular=/^[+\u2212-]?0*1(?:\.0+)?$/.test(value);
    const modifier=/^(?:minute|hour|day|week|candle|bar)$/.test(unit)&&/^ (?:chart|interval|window|timeframe|lookback)\b/i.test(line.slice(index+_.length));
@@ -9243,7 +9261,7 @@ function mount(H){
   if(!route)return null;
   const body=parts[1].replace(/^with /,'').replace(/,? and,? and /g,' and ')
    .replace(/,? (?:uh+|um+|erm+|er+),? and (?=[a-z])/g,' and ');
-  const items=body.split(/(?<!hundred),? and /);
+  const items=splitStudyList(body,false);
   if(items.length>7)return null;
   const final=items.at(-1);
   const tail=setupItem(final).split(' ').filter(x=>!hesitation.test(x.replace(/,$/,''))).join(' ');
@@ -11240,7 +11258,7 @@ function mount(H){
  function mixRules(q){
   const protect=/^(?:please )?(don['’]?t change|do not change|lock|unlock) (?:the )?(.+)$/.exec(q);
   if(protect){
-   return protect[2].split(/ or |(?<!hundred) and /).map(item=>{
+   return splitStudyList(protect[2],true).map(item=>{
     const span=/^(?:the )?(duration|time span|lookback|bar count|period) (?:of|for) (.+)$/.exec(item);
     const suffix=/^(.+?)(?:['’]s)? (duration|time span|lookback|bar count|period|rule)$/.exec(item);
     const study=ruleStudy(span?.[2]||suffix?.[1]||item);
@@ -19265,7 +19283,7 @@ function mount(H){
   const invalid='I couldn’t verify the whole setup. Please repeat the market, interval and studies. No draft started.';
   if(!flow?.request)return reject(invalid);
   if(direct&&(!speechOrigin||speechPreview!==H.zonePreview?.()||H.session?.waiting?.()||
-     /\b(?:(?<!hundred )and|then|remove|delete|alert|confirm|apply|preview|draw|mark|instead|not|never)\b/.test(item)))
+     /\b(?:and|then|remove|delete|alert|confirm|apply|preview|draw|mark|instead|not|never)\b/.test(item.replace(/hundred and\b/g,'hundred'))))
    return reject('Please repeat one indicator and its period on the current chart. No draft started.');
   const goal=parseSpokenSetup(flow.request,at)?.goal;
   if(!goal||direct&&(goal.questions.length!==1||goal.steps.length!==1||!goal.focus)||goal.steps.some(step=>step&&!step.startsWith('add ')))return reject(invalid);

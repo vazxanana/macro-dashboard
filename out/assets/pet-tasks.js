@@ -47,7 +47,7 @@
     if(!studyTypes.has(item?.t)||item.n!=null&&(!Number.isInteger(item.n)||item.n<1||item.n>999))return null;
     return item.t.toUpperCase()+(item.n==null?'':' '+item.n);
   }
-  const indicatorPatterns=INDS.map(d=>new RegExp('(?:\\b(\\d{1,3})[- ]?(?:period |day )?)?(?<![a-z%])(?:' + d[0] + ')(?![a-z])((?:,? ?(?:and |& )?(?:of |length |period )?\\d{1,3}\\b(?! ?(?:' + INDS.map(function (x) { return x[0]; }).join('|') + ')(?![a-z])))*)', 'g'));
+  const indicatorPatterns=INDS.map(d=>new RegExp('(?:\\b(\\d{1,3})[- ]?(?:period |day )?)?(?:' + d[0] + ')(?![a-z])((?:,? ?(?:and |& )?(?:of |length |period )?\\d{1,3}\\b(?! ?(?:' + INDS.map(function (x) { return x[0]; }).join('|') + ')(?![a-z])))*)', 'g'));
   function studySeries(q){
     const range=/^(ema|sma|wma|hma|rsi|atr) (?:from )?(\d{1,3}) to (\d{1,3}) every (\d{1,3})$/.exec(q);
     if(range){
@@ -72,7 +72,8 @@
     var left = ' ' + q + ' ', out = [];
     INDS.forEach(function (d,index) {
       // "200 ema", "ema 200", "ema 50 and 200"
-      left = left.replace(indicatorPatterns[index], function (all, a, b) {
+      left = left.replace(indicatorPatterns[index], function (all, a, b, offset, input) {
+        if (!a && offset && /[a-z%]/.test(input[offset-1])) return all;
         var n = (a ? [a] : []).concat(String(b || '').match(/\d+/g) || []); (n.length ? n : [null]).forEach(function (v) { out.push({ t: d[1], n: v == null ? null : +v }); }); return ' ';
       });
     });
@@ -1251,9 +1252,10 @@
   function explicitStudyMentions(text){
     if(typeof text!=='string'||text.length>4000)return [];
     const result=[],seen=new Set();
-    const mention=/(?<![\p{L}\p{M}\p{N}_])([eEsSwWhH][mM][aA]) +([1-9]\d{0,2})(?![\p{L}\p{M}\p{N}_])/gu;
+    const mention=/([eEsSwWhH][mM][aA]) +([1-9]\d{0,2})(?![\p{L}\p{M}\p{N}_])/gu;
     const units=/^(?:%|％|‰|°|(?:percent(?:age)?|ms|s|secs?|seconds?|m|mins?|minutes?|h|hrs?|hours?|d|days?|w|wks?|weeks?|months?|years?|bars?|candles?|periods?|ticks?|pips?|points?|pts?|bps|usd|eur|dollars?|units?)\b)/i;
     for(const match of text.matchAll(mention)){
+      if(/[\p{L}\p{M}\p{N}_]$/u.test(text.slice(Math.max(0,match.index-2),match.index)))continue;
       const t=match[1].toLowerCase(),n=Number(match[2]);
       if(n<2||n>500||seen.has(t+n))continue;
       const tail=text.slice(match.index+match[0].length);
@@ -47845,15 +47847,17 @@
       }
       if(!wanted.length)return [];
       const numericText=s=>s.replace(/\u2212/g,'-').replace(/([+-])\s+(?=\d)/g,'$1').replace(/(\d)\s+%/g,'$1%').replace(/(\d)\s*([ap])\.?m\.?(?!\p{L})/gu,'$1$2m');
-      const figures=s=>s.match(/(?<![\p{L}\p{N}+\-])[-+]?\d+(?:[.,:]\d+)*(?:%|am|pm|m|h|d)?(?![\p{L}\p{N}])/gu)||[];
+      // Consume the leading boundary and keep offsets relative to the number.
+      const figurePattern=/(?:^|[^\p{L}\p{N}+\-])([-+]?\d+(?:[.,:]\d+)*(?:%|am|pm|m|h|d)?)(?![\p{L}\p{N}])/gu;
+      const figures=s=>Array.from(s.matchAll(figurePattern),m=>m[1]);
       const numericQuery=numericText(phrase);
       const relations=[...chartRelations(numericQuery)];
       const requiredNumbers=figures(numericQuery);
       // Preserve explicit qualifiers on numbers. Do not infer conversions or local time.
       function bindings(text,multiple){
         const bound=new Set();
-        for(const m of text.matchAll(/(?<![\p{L}\p{N}+\-])[-+]?\d+(?:[.,:]\d+)*(?:%|am|pm|m|h|d)?(?![\p{L}\p{N}])/gu)){
-          const n=m[0],left=text.slice(0,m.index).trimEnd(),right=text.slice(m.index+n.length).trimStart();
+        for(const m of text.matchAll(figurePattern)){
+          const n=m[1],end=m.index+m[0].length,left=text.slice(0,end-n.length).trimEnd(),right=text.slice(end).trimStart();
           const unit=/^[- ]?(pips?|points?|ticks?|lots?|basis points?|bps)\b/.exec(right);
           if(unit)bound.add(n+' '+unit[1].replace(/^bps$/,'basis points').replace(/s$/,''));
           const currency=/[$\u20ac\u00a3\u00a5]$/.exec(left);
@@ -47914,8 +47918,8 @@
       function passages(excerpt,clipped){
         const parts=[];
         let start=0;
-        for(const gap of excerpt.matchAll(/(?<=[.!?])\s+|[ \t]*[\r\n]+[ \t]*/gu)){
-          const end=gap.index,next=end+gap[0].length;
+        for(const gap of excerpt.matchAll(/([.!?])\s+|[ \t]*[\r\n]+[ \t]*/gu)){
+          const end=gap.index+(gap[1]?1:0),next=gap.index+gap[0].length;
           const left=excerpt.slice(start,end);
           if(!/[\r\n]/.test(gap[0])&&/\b(?:e\.g|i\.e|u\.s|a\.m|p\.m)\.$/i.test(left)&&/^[a-z0-9]/.test(excerpt.slice(next)))continue;
           if(/^[ \t]*\r?\n[ \t]*$/.test(gap[0])&&!/[.!?]$/.test(left)){
@@ -47937,8 +47941,7 @@
         const excerpt=r.excerpt.slice(0,1400);
         const candidates=[];let start=0;
         if(hiddenDirection.test(r.file.slice(0,120))||hiddenDirection.test(excerpt))continue;
-        const parts=r.excerpt.length>1400||/[\r\n]|\b(?:e\.g|i\.e|u\.s|a\.m|p\.m)\.\s/i.test(excerpt)
-          ?passages(excerpt,r.excerpt.length>1400):excerpt.split(/(?<=[.!?])\s+/u);
+        const parts=passages(excerpt,r.excerpt.length>1400);
         for(const part of parts){
           const quote=part.trim();if(!quote)continue;
           const index=excerpt.indexOf(quote,start);start=index+quote.length;
@@ -48592,8 +48595,8 @@
           // Preserve signs, comparators and units. Do not equate percentages,
           // prices, periods or durations merely because the digits coincide.
           const refs=new Set();
-          const numeric=/(?<![\p{L}\p{N}_])(?:(?:ema|sma|wma|hma|rsi|atr|price|level|support|resistance|above|below|under|over|at least|at most)\s+|(?:>=|<=|[<>≤≥])\s*)?(?:[+−-]?[$€£¥]?\d{1,16}(?:[.,:/-]\d{1,16})*)(?:\s*(?:%|(?:bps|pips?|points?|ticks?|bars?|candles?|minutes?|hours?|days?|weeks?|months?|utc|gmt|usd|eur|gbp|[smhdw])\b))?(?![\p{L}\p{N}_])/gu;
-          for(const [value] of s.matchAll(numeric))if(value.length<=44)refs.add(value);
+          const numeric=/(?:^|[^\p{L}\p{N}_])((?:(?:ema|sma|wma|hma|rsi|atr|price|level|support|resistance|above|below|under|over|at least|at most)\s+|(?:>=|<=|[<>≤≥])\s*)?(?:[+−-]?[$€£¥]?\d{1,16}(?:[.,:/-]\d{1,16})*)(?:\s*(?:%|(?:bps|pips?|points?|ticks?|bars?|candles?|minutes?|hours?|days?|weeks?|months?|utc|gmt|usd|eur|gbp|[smhdw])\b))?)(?![\p{L}\p{N}_])/gu;
+          for(const [,value] of s.matchAll(numeric))if(value.length<=44)refs.add(value);
           const qualifiers=new Set(s.match(/\b(?:do not|must not|never|not|no|don['’]t|avoid|except|unless|only if|only when|before|after|if|until|provided that|at least|at most|above|below|without)\b/g)||[]);
           return {terms,refs,qualifiers,clipped};
         };

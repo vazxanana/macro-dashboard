@@ -237,7 +237,7 @@ function create(){
  function priceSequence(text,job){
   const bank=priceClips?.[job.voice];
   if(!bank||job.speed!==1||!text||text.length>150||(ctx&&typeof ctx.decodeAudioData!=='function'))return null;
-  const parts=[],lines=text.split(/(?<=\.) /);
+  const parts=[],lines=text.split('. ').map((line,i,all)=>i+1<all.length?line+'.':line);
   if(lines.length>3)return null;
   const push=(data,gap)=>parts.push({data,gap});
   const number=raw=>{
