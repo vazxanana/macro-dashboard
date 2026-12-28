@@ -656,9 +656,9 @@ export function timedRead(rows,proxy,key,now){
 }
 export function timedNote(read,direction,horizon){
   if(!read)return '';
-  const setup=read.key==='xag'?'Volume surge reversal':read.key==='xau'?'Volume surge continuation':'Taker pressure continuation';
+  const setup=read.key==='xag'?'High volume against the trend':read.key==='xau'?'High volume with the trend':'Buying or selling pressure';
   const relation=read.hold===horizon&&direction?(read.side===direction?' Agrees with the outlook.':' Opposes the outlook.'):'';
-  return setup+' · '+(read.side===1?'up':'down')+' · up to '+read.hold+' min.'+relation+' Historical paper study only.';
+  return setup+' · '+(read.side===1?'up':'down')+' · up to '+read.hold+' min.'+relation+' Practice only.';
 }
 
 export function pressureObservation(rows,proxy,now){
@@ -684,31 +684,32 @@ export function paperNote(signal,direction){
 }
 
 export function twinRead(x){
-  if(finite(x.risk)&&x.risk<=0)return ['Pause','Daily paper budget used up. Review the next session.'];
-  if(x.shock>=3)return ['Wait','Range shock. Recheck after the next minute closes.'];
-  if(x.wide)return ['Wait','Spread is elevated. Recheck when it narrows.'];
+  if(finite(x.risk)&&x.risk<=0)return ['Pause','You’ve reached your daily practice loss limit.'];
+  if(x.shock>=3)return ['Wait','Price just moved much more than usual. Check again in a minute.'];
+  if(x.wide)return ['Wait','The gap between the buy and sell prices is too wide.'];
   if(x.invalid)return ['Check levels','Enter a valid stop and target for the selected side.'];
-  if(!x.calendar)return ['Wait','Check the news calendar. Release risk is unknown.'];
-  if(x.checking||x.tested<12||!x.better)return ['No reliable lean',x.checking?'Checking earlier forecasts.':x.tested<12?'Too few earlier checks.':'Forecasts failed to beat base rates.'];
-  if(x.rows&&x.rows.every(r=>r.mean<=0))return ['Skip this setup','Neither entry beat skipping after modeled costs.'];
-  if(x.rows&&x.tight)return ['Review stop','Typical adverse movement exceeded the planned stop distance.'];
-  if(x.volatility>=90)return ['Wait','Volatility is in the top tenth. Recheck the planned risk.'];
+  if(!x.calendar)return ['Wait','Twin couldn’t check for upcoming news. Check the calendar first.'];
+  if(x.checking||x.tested<12||!x.better)return ['No reliable lean',x.checking?'Checking earlier forecasts.':x.tested<12?'Twin needs more past examples to check its forecasts.':'Twin’s past forecasts did no better than the usual market pattern.'];
+  if(x.rows&&x.rows.every(r=>r.mean<=0))return ['Skip this setup','After costs, none of the entry options made money on average.'];
+  if(x.rows&&x.tight)return ['Review stop','Your stop is closer than the typical move against this trade.'];
+  if(x.volatility>=90)return ['Wait','Price is moving faster than usual. Check how much you could lose.'];
   if(!x.direction)return ['No clear lean','No directional majority in similar periods.'];
-  if(x.against>=2||x.conflict)return ['Mixed evidence','Recent price action conflicts with history. Recheck at the next close.'];
+  if(x.against>=2||x.conflict)return ['Mixed evidence','The latest move goes against the past pattern. Check again in a minute.'];
   // A fresh reclaim cannot confirm an entry when even the selected filter
   // lost after costs in both later periods. Other independent checks retain priority.
   if(x.review?.weak&&x.review.side===x.direction&&(!x.rows||x.side===x.direction))
-    return ['Reclaim unconfirmed','The tested flow filter lost after costs. Check the next close before relying on this level.'];
+    return ['Reclaim unconfirmed','Similar moves lost money after costs. Wait to see if the price holds.'];
   if(x.rows){
-    if(x.side!==x.direction)return ['Mixed evidence','The selected side opposes the historical majority.'];
+    if(x.side!==x.direction)return ['Mixed evidence','You chose the opposite direction from most past examples.'];
     const [now,wait]=x.rows;
-    const best=wait.mean>now.mean?wait:now;
-    if(best.n<12||!(best.withoutBest>0))return ['No robust entry','Too few fills or the best result drives the average.'];
-    if(wait.mean>now.mean)return ['Wait for confirmation','Paper entries averaged more after a minute close '+x.trigger+'.'];
+    const best=x.rows.reduce((b,r)=>r.mean>b.mean?r:b);
+    if(best.n<12||!(best.withoutBest>0))return ['No robust entry','Too few trades went through, or one big win made the difference.'];
+    if(best===x.rows[2])return ['Wait for a pullback','Past trades did better when a minute ended '+x.pull+'.'];
+    if(wait.mean>now.mean)return ['Wait for confirmation','Past trades did better when a minute ended '+x.trigger+'.'];
     if(wait.mean===now.mean)return ['Timing unclear','Both entry methods averaged the same result.'];
     return ['Immediate entry led','Earlier paper entries averaged more than waiting. Check risk before acting.'];
   }
-  return [x.direction>0?'Upward lean':'Downward lean','Historical majority only. Test a stop and target for entry timing.'];
+  return [x.direction>0?'Upward lean':'Downward lean','Most similar moves went this way. Test a stop and target before deciding.'];
 }
 
 export function summaryCaution(x){
@@ -787,19 +788,152 @@ export function lossReview(trades,history,cost){
   }).filter(x=>x.tests.some(finite));
 }
 
-// Session-only forecast audit. Score the first displayed estimate per origin and horizon.
-export function auditWindows(log,market,a,mid,now,rows){
+// Replay both nearby price levels on each historical path. Do not infer intrabar order.
+export function routeStudy(a,lens,mid){
+  const above=lens.levels.find(x=>x.above&&x.price>mid);
+  const below=lens.levels.find(x=>!x.above&&x.price<mid);
+  const high=above?.price??a.hi,low=below?.price??a.lo;
+  if(!(low<mid&&high>mid))return null;
+  const counts=[0,0,0,0];
+  for(const m of a.matches){
+    const first=m.path.find(v=>mid+v.hi*a.unit>=high||mid+v.lo*a.unit<=low);
+    const up=first&&mid+first.hi*a.unit>=high,down=first&&mid+first.lo*a.unit<=low;
+    counts[!first?3:up&&down?2:up?0:1]++;
+  }
+  return {high,low,counts,highType:above?'repeated high':'hour high',lowType:below?'repeated low':'hour low'};
+}
+
+export function stopStudy(a,mid,spread,side,stop,target){
+  const t=firstTouch(a,mid,spread,side,stop,target);
+  if(!t)return null;
+  let recovery=0,miss=0;
+  const exit=mid-side*spread/2;
+  for(const m of a.matches){
+    let stopped=false;
+    for(const p of m.path){
+      const bad=exit+a.unit*(side===1?p.lo:p.hi),good=exit+a.unit*(side===1?p.hi:p.lo);
+      if(side*(good-target)>=0){if(stopped)recovery++;break;}
+      if(side*(bad-stop)<=0)stopped=true;
+    }
+    if(stopped)miss++;
+  }
+  return {recovery,clearStops:miss,ambiguous:t.both};
+}
+
+// A pullback requires a completed close. No fills before confirmation or after an exit.
+export function pullbackEntry(a,mid,spread,side,stop,target,cost){
+  const t=firstTouch(a,mid,spread,side,stop,target);
+  if(!t||!finite(cost)||cost<0||!a.matches.length)return null;
+  const values=[];
+  let n=0;
+  for(const m of a.matches){
+    let entry=null,r=0;
+    for(const [i,p] of m.path.entries()){
+      const out=x=>mid+x*a.unit-side*spread/2;
+      const bad=side*(out(side===1?p.lo:p.hi)-stop)<=0;
+      const good=side*(out(side===1?p.hi:p.lo)-target)>=0;
+      if(entry===null){
+        if(bad||good)break;
+        if(side*p.close<=-.5&&i<m.path.length-1){
+          entry=t.entry+a.unit*p.close;
+          n++;
+        }
+      }else if(bad||good||i===m.path.length-1){
+        r=side*((bad?stop:good?target:out(p.close))-entry)/t.risk-cost;break;
+      }
+    }
+    values.push(r);
+  }
+  return {n,mean:mean(values),worst:Math.min(...values),withoutBest:values.length>1?(sum(values)-Math.max(...values))/(values.length-1):null};
+}
+
+export function journalPattern(trades,market,side,now,cost){
+  const group=trades.filter(t=>t.key===market&&t.side===side&&t.end<=now&&block(t.at)===block(now));
+  const pool=new Map();
+  for(const t of group){
+    const k=t.setup?.trim();if(!k)continue;
+    if(!pool.has(k))pool.set(k,[]);
+    pool.get(k).push(t);
+  }
+  const common=[...pool].sort((a,b)=>b[1].length-a[1].length)[0];
+  const values=group.map(t=>t.r-cost);
+  return {n:group.length,avg:mean(values),trim:mean(values.slice().sort((a,b)=>b-a).slice(3)),
+    setup:common?.[0],count:common?.[1].length,setupMean:common?mean(common[1].map(t=>t.r-cost)):null};
+}
+
+export function peerCheck(rows,peer){
+  const w=rows.slice(-61),p=peer.slice(-61);
+  if(w.length<61||p.length<61||w.some((b,i)=>b.time!==p[i].time||(i&&b.time-w[i-1].time!==60)))return null;
+  const steps=x=>x.slice(1).map((b,i)=>b.close/x[i].close-1);
+  const rho=correlation(steps(w),steps(p));
+  if(!finite(rho))return null;
+  const move=change(p[45].close,p[60].close);
+  return {rho,move,aligned:Math.abs(rho)>=.4?Math.sign(move*rho):0};
+}
+
+export function forecastStats(log,market,h){
+  const rows=log.filter(x=>x.market===market&&x.h===h);
+  const done=rows.filter(x=>x.status==='scored');
+  const spaced=[];
+  for(const x of done)if(!spaced.length||spaced.at(-1).until<=x.at)spaced.push(x);
+  const winners=done.filter(x=>x.p.filter(v=>v===Math.max(...x.p)).length===1);
+  const hit=x=>x.p.indexOf(Math.max(...x.p))===x.actual;
+  const bins=[0,.5,.65,1.01].slice(0,3).map((lo,i)=>{
+    const xs=winners.filter(x=>Math.max(...x.p)>=lo&&Math.max(...x.p)<[.5,.65,1.01][i]);
+    return {n:xs.length,confidence:mean(xs.map(x=>Math.max(...x.p))),hits:xs.filter(hit).length};
+  });
+  const score=mean(spaced.map(x=>x.score)),base=mean(spaced.map(x=>x.base));
+  return {n:done.length,independent:spaced.length,score,base,bins,
+    weak:spaced.length>=20&&score>=base,pending:rows.filter(x=>x.status==='pending').length,
+    gaps:rows.filter(x=>x.status==='gap').length,rows:rows.slice(-6).reverse()};
+}
+
+export function usableLog(rows){
+  const prob=p=>Array.isArray(p)&&p.length===3&&p.every(x=>finite(x)&&x>=0&&x<=1)&&Math.abs(sum(p)-1)<.00001;
+  return Array.isArray(rows)?rows.slice(-400).filter(x=>x&&Object.hasOwn(assets,x.market)&&[5,15,30,60].includes(x.h)&&
+    Number.isSafeInteger(x.at)&&x.at>0&&x.at<1e11&&x.until===x.at+x.h*60&&finite(x.mid)&&finite(x.band)&&prob(x.p)&&prob(x.baseRates)&&
+    (x.status==='pending'||x.status==='gap'||(x.status==='scored'&&finite(x.score)&&finite(x.base)&&[0,1,2].includes(x.actual)))):[];
+}
+
+function pathRibbon(a,mid,px){
+  const path=Array.from({length:a.h+1},(_,i)=>i?a.matches.map(m=>m.path[i-1].close):[0]);
+  const lines=[.1,.5,.9].map(p=>path.map(xs=>quant(xs,p)));
+  const hi=Math.max(...lines[2]),lo=Math.min(...lines[0]),y=v=>5+64*(hi-v)/(hi-lo||1);
+  const points=xs=>xs.map((v,i)=>(i*300/a.h).toFixed(1)+','+y(v).toFixed(1));
+  return '<div class="trail"><svg viewBox="0 0 300 75" preserveAspectRatio="none" aria-label="Historical median and middle 80 percent of closes" role="img">'+
+    '<polygon fill="#69bde52b" points="'+points(lines[0]).concat(points(lines[2]).reverse()).join(' ')+'"/>'+
+    '<path d="M0 '+y(0)+'H300" stroke="#96aabe77" stroke-dasharray="3 4"/>'+
+    '<polyline fill="none" stroke="#f2c77e" stroke-width="1.8" points="'+points(lines[1]).join(' ')+'"/></svg>'+
+    '<div><span>Now</span><span>Median '+px(mid+a.unit*lines[1].at(-1))+' · +'+a.h+'m</span></div></div>';
+}
+
+export function decisionCheck(x){
+  const main=twinRead(x);
+  if(!['Upward lean','Downward lean','Immediate entry led','Wait for confirmation','Wait for a pullback','Timing unclear'].includes(main[0]))return main;
+  if(x.weak)return ['Wait','Recent forecasts were no better than the usual pattern. Check again later.'];
+  if(x.trap)return ['Review stop','Similar trades often hit your stop before reaching your target.'];
+  if(x.dnaRisk)return ['Review your plan','Your journal shows a loss on average for this market, side and session.'];
+  if(x.flowConflict||x.peerConflict||x.regimeConflict||x.routeConflict)return ['Mixed evidence',
+    x.flowConflict?'Buyers and sellers on another market point the other way.':
+    x.peerConflict?'Related markets point the other way.':
+    x.regimeConflict?'The current trend opposes the historical lean.':'Price hit the other side of the range first more often.'];
+  return main;
+}
+
+// Rolling forecast audit. Score the first displayed estimate per origin and horizon.
+export function auditWindows(log,market,a,mid,now,rows,detail=null){
   for(const item of log){
     if(item.market!==market||item.status!=='pending'||now<item.until)continue;
     const i=rows.findLastIndex(b=>b.time===item.until-60);
-    if(i<0||rows[i-item.h+1]?.time!==item.at){if(rows.at(-1)?.time>=item.until)item.status='gap';continue;}
+    if(i<0||rows[i-item.h+1]?.time!==item.at||rows.slice(i-item.h+1,i+1).some((b,j)=>b.time!==item.at+j*60||b.complete===false||!finite(b.close))){if(rows.at(-1)?.time>=item.until-60)item.status='gap';continue;}
     const move=rows[i].close-item.mid;
     const actual=move>item.band?0:move< -item.band?2:1;
     const error=p=>sum(p.map((n,j)=>(n-Number(j===actual))**2));
-    item.score=error(item.p);item.base=error(item.baseRates);item.status='scored';
+    item.actual=actual;item.close=rows[i].close;item.score=error(item.p);item.base=error(item.baseRates);item.status='scored';
   }
-  if(a&&now>=a.at&&now<a.at+60&&!log.some(x=>x.market===market&&x.h===a.h&&x.until> a.at)){
-    log.push({market,h:a.h,at:a.at,until:a.at+a.h*60,mid,band:a.band*a.unit,
+  if(a&&now>=a.at&&now<a.at+60&&(!detail||a.at%300===0)&&
+     !log.some(x=>x.market===market&&x.h===a.h&&(detail?x.at===a.at:x.until>a.at))){
+    log.push({...(detail||{}),market,h:a.h,at:a.at,until:a.at+a.h*60,mid,band:a.band*a.unit,
       p:a.counts.map(n=>n/a.matches.length),baseRates:a.baseline.slice(),status:'pending'});
     if(log.length>400)log.shift();
   }
@@ -1075,7 +1209,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     }
   });
   function reset(){
-    endLive();audit.length=0;showGhost=false;limits=null;shock=.1;
+    endLive();if(!saved)audit.length=0;showGhost=false;limits=null;shock=.1;
     observer?.disconnect();chartSignal('off');cross={};events=[];basket={};setup='';reason='';result=null;
     if(!saved)memory={logs:[],trials:[],drills:[]};
     cancelRead();
@@ -1275,7 +1409,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     (saved?action('clear','Erase local history'):key?action('save','Enable local history'):'');
   function persist(){
     if(!saved||!key)return;
-    try{localStorage.setItem(key,JSON.stringify(memory));}
+    try{memory.forecasts=audit;localStorage.setItem(key,JSON.stringify(memory));}
     catch{saved=false;storeError=true;}
   }
   if(chart)Promise.resolve(window.CP_EARLY?.me).then(data=>{
@@ -1284,7 +1418,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     try{
       const m=JSON.parse(localStorage.getItem(key));
       if(m&&['logs','trials','drills'].every(k=>Array.isArray(m[k])&&m[k].length<=150&&m[k].every(x=>x&&typeof x==='object'))&&m.trials.every(h=>Number.isInteger(h.id)&&rules[h.id]&&finite(h.cost)&&finite(h.start))&&m.drills.every(x=>finite(x.value))){
-        memory=m;saved=true;
+        memory=m;saved=true;audit.splice(0,audit.length,...usableLog(m.forecasts));
       }
     }catch{storeError=true;}
   });
@@ -1324,7 +1458,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     draw();
   }
   const nearContext=()=>note(Object.keys(cross).length+' of 8 markets · '+(events.length?events.length+' high-impact releases, '+utc(events[0])+' to '+utc(events.at(-1))+' UTC. Calendar coverage may be partial.':'No release calendar loaded. Event effects unknown.')+' FX moves are macro proxies, not economic releases.');
-  const riskOptions=()=>select('direction',[[1,'Long'],[-1,'Short']],side)+select('target',Array.from({length:8},(_,i)=>[i+1,(i+1)+'R target']),target)+select('stopSize',[.75,1,1.5,2].map(x=>[x,x+'× range stop']),stopSize);
+  const riskOptions=()=>select('direction',[[1,'Buy'],[-1,'Sell']],side)+select('target',Array.from({length:8},(_,i)=>[i+1,(i+1)+'R target']),target)+select('stopSize',[.75,1,1.5,2].map(x=>[x,x+'× range stop']),stopSize);
   function researchView(){
     const b=hourly.get(market),personal=personalTools.includes(tool);
     $('h1').textContent=researchNames[tool];
@@ -1360,7 +1494,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     if(a==='clear'){
       if(!confirm('Delete Twin research history from this browser?'))return;
       try{localStorage.removeItem(key);}catch{storeError=true;}
-      saved=false;memory={trials:[],logs:[],drills:[]};
+      saved=false;audit.length=0;memory={trials:[],logs:[],drills:[]};
     }
     if(a==='freeze')freeze();
     if(a==='overlay')overlay=!overlay;
@@ -1561,7 +1695,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
       }
       rows.push([assets[k][0],fmt(corr),signed(s.at(-1).values[1],'%'),conflict(s.at(-1).values,corr)?'Diverged':Math.abs(corr)<.25?'Weak link':'Aligned',prior.length?signed(mean(prior),'%')+' · '+prior.length:'—']);
     }
-    return panel('Cross-market check',note('Compare the latest shared hour with each preceding 60-return correlation. A divergence reverses the usual sign when |r| ≥ 0.25. Last column shows mean subsequent 6h return of '+assets[market][0]+' after past divergences and sample count.')+
+    return panel('Other markets',note('Compare the latest shared hour with each preceding 60-return correlation. A divergence reverses the usual sign when |r| ≥ 0.25. Last column shows mean subsequent 6h return of '+assets[market][0]+' after past divergences and sample count.')+
       table(['Peer','r','Peer move','Signal','Next 6h'],rows)+note('Missing or asynchronous peers excluded. Correlation is descriptive and may change.'));
   }
   function marketResearch(b){
@@ -1711,6 +1845,13 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     liveControllers=[];liveData=null;liveCalc=null;
     liveTimer=null;
   }
+  const liteIcon=path=>'<svg class="mark" aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';
+  const foldIcon={
+    paperPlan:liteIcon('M4 19V5m0 14h16M8 14l4-5 3 3 5-7m-5 0h5v5'),
+    evidence:liteIcon('M3 12h4l3-8 4 16 3-8h4'),
+    scorebook:liteIcon('M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2'),
+    sources:liteIcon('M7 3h13v15a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8h4v10m4-10h5m-5 4h5m-5 4h3')
+  };
   function openLive(){
     if(fetching)cancelRead();
     endLive();follow=!!chart;market=demo?'xau':chartMarket();tab=8;
@@ -1727,17 +1868,30 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     output.innerHTML=`
       <section id="brief"></section>
       <details class="fold" id="paperPlan"><summary>Test a trade</summary>
-        <div class="planOptions"><label>Direction ${select('liveSide',[[1,'Long'],[-1,'Short']],side)}</label>
-        <label>Extra cost ${select('liveCost',[0,.025,.05,.1,.2].map(x=>[x,x+'R']),cost)}</label></div>
+        <div class="planOptions"><label>Direction ${select('liveSide',[[1,'Buy'],[-1,'Sell']],side)}</label>
+        <label>Cost per trade ${select('liveCost',[0,.025,.05,.1,.2].map(x=>[x,x+'R']),cost)}</label></div>
         <div class="budgetFields"><label>Stop price<input type="number" step="any" min="0" id="liveStop" placeholder="Stop"></label><label>Target price<input type="number" step="any" min="0" id="liveTarget" placeholder="Target"></label></div>
-        <div id="planVerdict"></div><div id="livePlan"></div><div id="decision"></div><details><summary>Compare other levels</summary><div id="gridStudy"></div></details>
+        <p class="note">Your stop limits the loss you plan for. Your target is where you hope to take profit. 1R means the amount you risk.</p><div id="planVerdict"></div><div id="livePlan"></div><div id="decision"></div><details id="matrixFold"><summary>Try other prices</summary><div id="gridStudy"></div></details>
       </details>
-      <details class="fold" id="evidence"><summary>See the evidence</summary>
-        <div id="outlook"></div><div id="lens"></div><div id="activity"></div><div id="study"></div>
+      <details class="fold" id="evidence"><summary>Why Twin thinks this</summary>
+        <div id="routePath"></div><div id="outlook"></div><div id="lens"></div><div id="activity"></div><div id="study"></div>
       </details>
-      <details class="fold" id="sources"><summary>Quote, news &amp; risk</summary>
+      <details class="fold" id="scorebook"><summary>Past forecasts <span id="scoreBadge"></span></summary>
+        <div id="tracking"></div>
+      </details>
+      <details class="fold" id="sources"><summary>Prices, news and your trades</summary>
         <div id="tape"></div>${demo?'':'<button data-now="reload">Refresh data</button>'}<div id="contextNow"></div>
       </details>`;
+    for(const fold of output.querySelectorAll('details.fold,#matrixFold')){
+      if(foldIcon[fold.id])fold.firstElementChild.insertAdjacentHTML('afterbegin',foldIcon[fold.id]);
+      fold.addEventListener('toggle',()=>{
+        if(!fold.isConnected||!liveData||!host.open||tab!==8)return;
+        if(!fold.open)for(const node of fold.querySelectorAll('div[id]')){
+          if(node._last!==undefined){node.replaceChildren();delete node._last;}
+        }
+        renderLive();
+      });
+    }
     $('#liveSide').setAttribute('aria-label','Paper trade direction');
     $('#liveCost').setAttribute('aria-label','Extra cost per trade');
     liveData={market,peer:related[market],rows:[],peerRows:[],next:0,calNext:0,cal:null,src:'',busy:false};
@@ -1820,6 +1974,27 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
         d.pressure=result;renderLive();
       });
     }
+    const venueAt=Math.floor(now/60)*60-60;
+    if(q?.ownerStudy&&q.connected&&!q.replay&&q.k===d.market&&['xau','xag','nas100'].includes(d.market)&&
+       d.venueAt!==venueAt&&now>=venueAt+63){
+      d.venueAt=venueAt;
+      requestNow('/api/twin-pressure?study=venue&market='+d.market).then(data=>{
+        if(run!==liveRun||venueAt!==d.venueAt)return;
+        d.venue=data?.time===venueAt&&data.ratios?.length===3&&data.ratios.every(finite)&&
+          data.path?.length===16&&data.path.every(finite)?data:null;
+        renderLive();
+      });
+    }
+    if(!q?.replay&&!d.crossBusy&&now>=(d.crossNext||0)){
+      d.crossBusy=true;
+      const keys=['xau','xag','spx500','eurusd'].filter(k=>k!==d.market&&k!==d.peer);
+      Promise.all(keys.map(k=>requestNow('/md/bars?sym='+k+'&tf=1m&n=90'))).then(data=>{
+        if(run!==liveRun)return;
+        d.crossBusy=false;d.crossNext=Math.floor(Date.now()/60000)*60+65;
+        d.crossRows=keys.map((k,i)=>[k,candles(data[i]?.bars||[],60)]);
+        renderLive();
+      });
+    }
     if(!q?.replay&&now>=d.calNext){
       d.calNext=now+300;
       requestNow('/cdata/macro/cache.json').then(x=>{
@@ -1842,13 +2017,40 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
       if(opened&&node.querySelector('details'))node.querySelector('details').open=true;
     };
     d.gridInputs=null;
+    const evidenceOpen=$('#evidence').open,planOpen=$('#paperPlan').open;
+    const matrixOpen=planOpen&&$('#matrixFold').open;
+    const sourceOpen=$('#sources').open;
     const brief=$('#brief');
+    const book=()=>forecastStats(audit,market,liveH);
+    function displayRecord(stats){
+      const assessed=stats.bins.filter(x=>x.n);
+      const title=x=>['Up','Sideways','Down'][x]||'—';
+      const badge=$('#scoreBadge');
+      badge.textContent=demo?'Replay':stats.n+' checked · '+stats.pending+' waiting';
+      if(!$('#scorebook').open)return;
+      set($('#tracking'),demo?note('Demo forecasts are not recorded.'):
+        note('Twin saves a forecast every five minutes while this view is open and prices are up to date. Missing prices don’t count.')+
+        metrics(card('Twin score',fmt(stats.score,3)),card('Usual pattern',fmt(stats.base,3)),card('Gaps',stats.gaps))+
+        note('Lower scores are better. Separate periods checked: '+stats.independent+'. After 20, Twin says to wait if its forecasts don’t beat the usual pattern.')+
+        (assessed.length?table(['Average estimate','Correct','Forecasts'],assessed.map(b=>[pct(b.confidence,1),pct(b.hits,b.n),b.n]))+
+         note('Compare the chance Twin gave its top pick with how often it was right. Ties don’t count.'):'')+
+        (stats.rows.length?stats.rows.map(x=>'<div class="record"><b>'+utc(x.at).slice(5,16)+' UTC · '+escapeText(x.verdict||'Forecast')+'</b><span>'+
+          outcomeShares(x.p.map(v=>Math.round(v*1000))).map((p,i)=>title(i)+' '+p).join(' · ')+'</span><span>'+escapeText(x.reason||'')+'</span><strong>'+
+          (x.status==='scored'?title(x.actual)+' · '+px(x.close)+' · error '+fmt(x.score,3):x.status==='gap'?'Missing prices':'Due '+utc(x.until).slice(11,16)+' UTC')+'</strong></div>').join(''):
+          note('Your first forecast will appear at the next five-minute mark.'))+
+        note((saved?'Stored for this account in this browser. ':storeError?'Storage unavailable. Session only. ':'Session only. ')+
+          'Last 400 forecasts across markets. Scoring resumes when this chart has the closing prices.')+
+        (key&&!saved?'<button data-now="saveAudit">Keep Twin history on this device</button>':'')+
+        (audit.length?'<button data-now="eraseAudit">Clear forecasts</button>':''));
+    }
     const paused=(title,reason)=>{
+      $('#scorebook').hidden=demo||!q||q.k!==d.market||q.replay;
+      if(!$('#scorebook').hidden)displayRecord(book());
       set(brief,'<div class="summaryBody quiet"><h2>'+title+'</h2><p>'+reason+'</p></div>');
       $('#paperPlan').hidden=true;
-      $('#evidence').hidden=!out.textContent;
+      $('#evidence').hidden=!out.textContent&&!evidenceOpen;
     };
-    const hideStudies=()=>{set($('#activity'),'');set($('#lens'),'');set($('#gridStudy'),'');clearGhost();};
+    const hideStudies=()=>{set($('#routePath'),'');set($('#activity'),'');set($('#lens'),'');set($('#gridStudy'),'');clearGhost();};
     if(!q||q.k!==d.market||q.replay){
       hideStudies();
       set(tape,note(q?.replay?'Replay active. Live data and outlook suspended.':'Waiting for active chart.'));
@@ -1859,32 +2061,48 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     const digits=Math.min(8,Math.max(2,q.dec||3));
     const px=x=>fmt(x,digits),pct=(v,n)=>fmt(100*v/n,0)+'%';
     const last=d.rows.at(-1);
+    $('#scorebook').hidden=demo;
+    if(!demo&&last&&audit.some(x=>x.status==='pending'&&x.market===market&&x.until<=last.time+60&&x.until<=now)){
+      auditWindows(audit,market,null,s.mid,now,d.rows);
+      if(saved)persist();
+    }
     const fresh=s.status==='Live'&&q.connected;
     const state=demo?'Historical replay':fresh?'Live':s.status==='Live'?'Stream disconnected':s.status;
     $('.intro p').textContent=state+(fresh?' · '+px(s.mid):'');
     const observed=demo?utc(q.t)+' UTC · assumed 0.24 spread':finite(s.age)?utc(q.t)+' UTC · '+(s.age<60?Math.max(0,Math.floor(s.age))+'s':Math.floor(s.age/60)+'m')+' ago':'Waiting for a timestamp';
-    set(tape,'<article class="nowQuote"><div class="row"><b class="'+(fresh?'up':'down')+'">'+state+'</b><small>'+observed+'</small></div>'+
+    if(sourceOpen)set(tape,'<article class="nowQuote"><div class="row"><b class="'+(fresh?'up':'down')+'">'+state+'</b><small>'+observed+'</small></div>'+
       (fresh?metrics(card('Bid',px(q.b)),card('Ask',px(q.a)),card('Spread',px(s.spread))):note('Live price and odds paused. A recent, available two-sided quote is required.'))+
       note((d.src?escapeText(d.src)+' · ':'')+(last?d.rows.length+' minutes · '+utc(d.rows[0].time)+' to '+utc(last.time+60)+' UTC.':d.busy?'Reading minute bars…':'Minute history unavailable.'))+
       (!demo&&last&&!d.expanded?'<button data-now="history" '+(d.extending||d.busy?'disabled':'')+'>'+(d.extending?'Reading earlier bars…':d.noMore?'No older data · retry':'Study 12 earlier days')+'</button>':'')+'</article>');
     const releases=d.cal?d.cal.filter(e=>e.at>=now-900&&e.at<=now+86400):[];
 
     const near=releases.some(e=>e.at<=now+liveH*60);
-    const news=d.cal===null?'Checking release calendar…':!d.cal?'Calendar unavailable. Sign-in or a data refresh may be needed.':
+    const news=sourceOpen&&(d.cal===null?'Checking release calendar…':!d.cal?'Calendar unavailable. Sign-in or a data refresh may be needed.':
       !releases.length?'No high-impact releases listed in this window. Coverage may be incomplete.':
-      releases.slice(0,4).map(e=>utc(e.at).slice(11)+' UTC · '+escapeText(String(e.country||'').slice(0,12))+' '+escapeText(e.title.slice(0,96))+' · '+(e.at>=now?'in '+Math.ceil((e.at-now)/60)+'m':'released '+Math.floor((now-e.at)/60)+'m ago')).join('<br>');
-    const cohort=trades.filter(t=>t.key===market&&t.side===side);
+      releases.slice(0,4).map(e=>utc(e.at).slice(11)+' UTC · '+escapeText(String(e.country||'').slice(0,12))+' '+escapeText(e.title.slice(0,96))+' · '+(e.at>=now?'in '+Math.ceil((e.at-now)/60)+'m':'released '+Math.floor((now-e.at)/60)+'m ago')).join('<br>'));
+    const cohort=sourceOpen&&trades.filter(t=>t.key===market&&t.side===side);
     const room=budget();
-    set(ctx,panel('High-impact calendar · all currencies',note(news))+
+    const personalKey=[side,cost,block(now),trades.length].join('/');
+    if(journal&&(d.personalKey!==personalKey||d.personalTrades!==trades)){
+      d.personalKey=personalKey;d.personalTrades=trades;
+      d.personal=journalPattern(trades,market,side,now,cost);
+    }
+    const personal=journal?d.personal:null;
+    const journalText=personal?personal.n+' '+(side===1?'long':'short')+' trades in this market during '+bandName(block(now))+' UTC. '+
+      (personal.n>=10?'Mean '+signed(personal.avg)+' · removing best three '+signed(personal.trim)+'.':'Need 10 for a comparison.')+
+      (personal.count>=5?' Most frequent setup: '+escapeText(personal.setup)+' · '+personal.count+' trades · '+signed(personal.setupMean)+'.':''):
+      'Compare with your past trades in this direction and at this time of day. Your trades don’t change the forecast.';
+    if(sourceOpen)set(ctx,panel('Your past trades',note(journalText)+(demo?'':'<button data-now="journal">'+(d.reading?'Loading…':journal?'Refresh journal':'Use my journal')+'</button>')+(d.readError?note('Could not load your journal. Try again.'):''))
+      +panel('High-impact calendar · all currencies',note(news))+
       panel('Your risk context',note((room?'Manual budget remaining '+usd(room.remaining)+'. ':'No manual budget entered. ')+(journal?cohort.length+' same-side journal trades · mean '+signed(expectancy(cohort,cost).avg)+'.':'Journal not loaded.'))+
         '<button data-route="15">Budget</button> <button data-route="home">Journal &amp; overview</button>')+
       note('Journal outcomes, simulated paths, personal limits and trading behaviour do not vote on market direction.'));
     const pause=message=>{hideStudies();set($('#decision'),'');set($('#study'),'');set(out,'');set(plan,'');paused('Outlook paused',message);};
-    if(!fresh)return pause('Price direction is unavailable until the quote is current.');
-    if(!last||d.failed||now-last.time>125||q.t<last.time+60-2)return pause('Waiting for quote and completed minute prices to agree on time.');
+    if(!fresh)return pause('Waiting for a fresh price.');
+    if(!last||d.failed||now-last.time>125||q.t<last.time+60-2)return pause('Waiting for the live price and chart to catch up.');
     if(!liveCalc||liveCalc.h!==liveH)liveCalc={h:liveH,data:priceOutlook(d.rows,liveH,[d.peerRows])};
     const a=liveCalc.data;
-    if(!a)return pause('Need 61 consecutive completed minutes before showing probabilities.');
+    if(!a)return pause('Twin needs an hour of prices with no gaps.');
     const n=a.matches.length;
     if(!liveCalc.study)liveCalc.study=regimeStudy(d.rows,a);
     const v=liveCalc.study;
@@ -1903,54 +2121,66 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     }
     const checks=liveCalc.checks;
     const unique=checks.filter(x=>!x.tie),loss=mean(checks.map(x=>x.score)),refLoss=mean(checks.map(x=>x.ref));
-    const confidence=liveCalc.checking?'Checking prior windows':checks.length<12?'Too few earlier checks':loss>=refLoss?'No improvement over base rates':'Lower error than base rates in this sample';
-    const study=panel('Volatility and excursions',metrics(card('15m range',px(v.atr),'Mean per bar'),card('Percentile',finite(v.pct)?fmt(v.pct,0)+'%':'—',v.n+' blocks'),card('Pace',finite(v.ratio)?fmt(v.ratio)+'×':'—','vs prior 45m'))+
-      note('Ranked by range as a share of price. Excursions are the largest moves each way during the next '+liveH+' minutes in similar windows, rescaled to current volatility.')+
+    const confidence=liveCalc.checking?'Checking prior windows':checks.length<12?'Too few earlier checks':loss>=refLoss?'No better than the usual pattern':'Better than the usual pattern in this check';
+    const study=evidenceOpen&&panel('How far price moved',metrics(card('15m range',px(v.atr),'Average per minute'),card('Percentile',finite(v.pct)?fmt(v.pct,0)+'%':'—',v.n+' blocks'),card('Pace',finite(v.ratio)?fmt(v.ratio)+'×':'—','vs prior 45m'))+
+      note('These are the highest and lowest prices reached over the next '+liveH+' minutes in similar periods, adjusted for how much price moves today.')+
       table(['From midpoint','Median','90th percentile'],[['High reached',px(s.mid+v.upper[0]),px(s.mid+v.upper[1])],['Low reached',px(s.mid-v.lower[0]),px(s.mid-v.lower[1])]]));
-    const validation=panel('Historical reliability',insight(confidence,checks.length+' prior tests · each uses only data available at its start.')+
-      (checks.length?note('Top outcome correct '+unique.filter(t=>t.correct).length+'/'+unique.length+' excluding ties. Middle 80% range contained '+checks.filter(t=>t.inside).length+'/'+checks.length+' closes. Three-way Brier error '+fmt(loss,3)+' vs '+fmt(refLoss,3)+' for unconditional frequencies. Lower is better. Small, reused samples.'):''));
+    const validation=evidenceOpen&&panel('Past forecast results',insight(confidence,checks.length+' prior tests · each uses only data available at its start.')+
+      (checks.length?note('Top outcome correct '+unique.filter(t=>t.correct).length+'/'+unique.length+' excluding ties. Middle 80% range contained '+checks.filter(t=>t.inside).length+'/'+checks.length+' closes. Forecast error '+fmt(loss,3)+' vs '+fmt(refLoss,3)+' for the usual market pattern. Lower is better. These examples have been used before.'):''));
 
     const peer=a.peerMoves[0],base=assets[d.peer][0];
-    const facts=panel('Current structure',metrics(...[5,15,60].map(m=>card(m+'m move',signed(change(d.rows.at(-1-m).close,s.mid),'%'))))+
+    const facts=evidenceOpen&&panel('Recent prices',metrics(...[5,15,60].map(m=>card(m+'m move',signed(change(d.rows.at(-1-m).close,s.mid),'%'))))+
       note('Past hour '+px(a.lo)+' – '+px(a.hi)+' · '+(a.vwap?'volume-weighted close '+px(a.vwap):'volume unavailable')+'<br>'+base+' 15m '+(finite(peer)?signed(peer,'%'):'unavailable')+' · '+(a.sweep===1?'Low swept':a.sweep===-1?'High swept':'No sweep on last minute')));
-    const lock=near?'High-impact release in the forecast window or past 15 minutes.':n<20?'Only '+n+' separate windows. At least 20 required.':
+    const lock=near?'Major news just came out or is due soon.':n<20?'Only '+n+' separate windows. At least 20 required.':
       Math.abs(s.mid-last.close)>a.unit?'Quote moved more than one average minute range. Waiting for a new close.':
       s.spread>a.unit?'Spread exceeds the average minute range.':'';
-    if(lock){hideStudies();set($('#decision'),'');set($('#study'),'');set(out,facts+(n>=20?study:''));set(plan,'');paused('Outlook paused',lock);return;}
+    if(lock){hideStudies();set($('#decision'),'');set($('#study'),'');set(out,evidenceOpen?facts+(n>=20?study:''):'');set(plan,'');paused('Outlook paused',lock);return;}
     const band=a.band*a.unit,levels=a.levels.map(v=>s.mid+v*a.unit);
     const names=['Up','Sideways','Down'],shares=outcomeShares(a.counts);
     const order=a.counts.map((v,i)=>({v,i})).sort((u,v)=>v.v-u.v);
     const lead=order[0].v===order[1].v?'No single leading outcome':names[order[0].i]+' most frequent';
     const lens=liveCalc.lens??=marketLens(d.rows,a);
-    const score=demo?[]:auditWindows(audit,market,a,s.mid,now,d.rows);
+    const record=book();
+    const route=routeStudy(a,lens,s.mid);
+    if(liveCalc.peerKey!==d.crossRows||!liveCalc.peers){
+      liveCalc.peerKey=d.crossRows;
+      liveCalc.peers=[[d.peer,d.peerRows],...(d.crossRows||[])].map(([k,bars])=>[k,peerCheck(d.rows,bars)]);
+    }
+    const peers=liveCalc.peers;
+    const votes=peers.map(([,p])=>p?.aligned).filter(Boolean);
+    const crossStudy=evidenceOpen&&panel('Other markets',table(['Market','15 min','Correlation'],peers.map(([k,p])=>[assets[k][0],p?signed(p.move,'%'):'—',p?fmt(p.rho):'—']))+
+      note('A number near 1 means prices moved together over the past hour. Near −1 means they moved in opposite directions. We use EUR/USD for the dollar. We don’t have matching bond prices.'));
+    const liquidity=evidenceOpen&&panel('Which price did it reach first?',route?table(['Outcome','Past moves'],[
+      ['High '+px(route.high),pct(route.counts[0],n)],['Low '+px(route.low),pct(route.counts[1],n)],
+      ['Both in one minute',pct(route.counts[2],n)],['Neither',pct(route.counts[3],n)]])+
+      note('Compared the '+route.highType+' and '+route.lowType+' on '+n+' matched paths. A touch is not evidence of resting orders.'):note('Price is outside the observed levels. Wait for a new range.'));
     const stamp=[market,a.at,a.h,s.mid,n].join('/');
     if(!showGhost)clearGhost();
     else if(paintKey!==stamp){
       chartSignal('ghost',{at:a.at,mid:s.mid,unit:a.unit,paths:lens.paths,levels:lens.levels});
       paintKey=stamp;
     }
-    const ladder=score.filter(t=>t.n+t.pending+t.gaps).sort((x,y)=>(x.score??Infinity)-(y.score??Infinity));
-    const scores=ladder.length?panel('Session accuracy · '+assets[market][0],
-      table(['Window','Scored','Twin','Base','Open','Gaps'],ladder.map(t=>[t.h+'m',t.n,t.n?fmt(t.score,3):'—',t.n?fmt(t.base,3):'—',t.pending,t.gaps]))+
-      note('Lower Brier error is better. First displayed estimates only, spaced by horizon. Scored at the ending minute close on the next eligible refresh. Last 400 in this open Twin session.')):'';
+    if(evidenceOpen){
     const map=lens.levels.map(z=>[z.above?'High':'Low',px(z.price),z.count]);
     const profile=panel('Market DNA · '+lens.regime,
       metrics(card('Efficiency',fmt(lens.efficiency*100,0)+'%','15m net / path'),card('Last range',finite(lens.shock)?fmt(lens.shock,1)+'×':'—','vs prior 59m'),card('Volatility',finite(v.pct)?fmt(v.pct,0)+'%':'—','15m percentile'))+
       (lens.shock>=3?insight('Range shock','Last completed minute spanned at least three times the preceding average.'):'')+
-      '<h3>Liquidity radar</h3>'+(map.length?table(['Pivot','Price','Touches'],map):note('No repeated unbroken pivot in the last hour.'))+
-      note('Local highs and lows at least four minutes apart within 0.2 average ranges. These are price patterns. No resting orders are observed.'));
-    const ghost=panel('Ghost candles · '+liveH+'m',
+      '<h3>Prices tested more than once</h3>'+(map.length?table(['Pivot','Price','Touches'],map):note('No price held twice in the past hour.'))+
+      note('Local highs and lows at least four minutes apart within 0.2 average ranges. These are price patterns. Twin can’t see actual orders at those prices.'));
+    const ghost=panel('Three past examples · '+liveH+'m',
       graph([1,0,2].map(i=>({ink:['#19a695','#dfb465','#93a2bb'][i],values:[0,...lens.paths[i].map(b=>b.close)]})),'×')+
-      note('Gold, teal and slate show earlier paths near the 50th, 85th and 15th percentiles by final move. Units are average minute ranges. Each line is one example.')+
+      note('These lines show three past examples. Gold finished in the middle, green higher and grey lower.')+
       (chart&&!demo?'<button data-now="ghost" aria-pressed="'+showGhost+'">'+(showGhost?'Hide chart overlay':'Show on chart')+'</button>'+note('Use 1m candles and leave space to the right. Gold outlines replay the middle example. Dashed paths may extend beyond the visible chart.'):''));
     set(out,panel('Next '+liveH+' minutes · '+lead,
       '<div class="odds">'+a.counts.map((v,i)=>'<meter aria-label="'+names[i]+'" min="0" max="'+n+'" value="'+v+'"></meter>').join('')+'</div>'+
       metrics(...a.counts.map((v,i)=>card(names[i],shares[i],v+' of '+n+' · base '+pct(a.baseline[i],1),i===0?'up':i===2?'down':'')))+
-      note('Sideways = ending between '+px(s.mid-band)+' and '+px(s.mid+band)+'.')+
+      note('8 in 10 moves ended between '+px(levels[0])+' and '+px(levels[2])+'. Sideways means ending between '+px(s.mid-band)+' and '+px(s.mid+band)+'.')+
       table(['10th percentile','Median','90th percentile'],[levels.map(px)])+
       note(confidence+'. Historical frequencies from '+n+' non-overlapping matches. '+(!d.cal?.length?'Calendar unverified. ':'')+'Rounded estimates, not calibrated forecasts.')+
-      '<details><summary>How the estimate works</summary>'+note('Base rates use all eligible earlier windows, including overlapping ones. Compare 5, 15 and 60 minute moves, volatility, range position, time of day, sweeps and available peer and volume data. Replay the closest earlier paths at current volatility around the live midpoint. Sideways spans ±0.25 × average minute range × √minutes. The three odds use final prices, not barrier touches. Rates may not sum to 100% after rounding.')+'</details>') );
-    set($('#study'),facts+study+validation+scores);
+      '<details><summary>How Twin compares prices</summary>'+note('Twin looks for similar price moves, trading activity, time of day and related markets. It compares where each move ended, even if price took a different path along the way. These percentages describe history. They can’t guarantee the next move.')+'</details>') );
+    set($('#study'),liquidity+crossStudy+facts+study+validation);
+    set($('#lens'),ghost+profile);
+    }
     const test=firstTouch(a,s.mid,s.spread,side,$('#liveStop').valueAsNumber,$('#liveTarget').valueAsNumber);
     const recent=d.rows.slice(-15),hi=Math.max(...recent.map(x=>x.high)),lo=Math.min(...recent.map(x=>x.low));
     const edge=side===1?hi:lo,clearance=(edge-s.mid)*side;
@@ -1960,26 +2190,27 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     const signs=a.momentum.map(v=>side*v>0?'With':side*v<0?'Against':'Flat');
     const warnings=[];
     if(liveCalc.checking||checks.length<12||loss>=refLoss)warnings.push(confidence+'.');
-    if(v.pct>=90)warnings.push('Current volatility is in the highest tenth of available blocks.');
-    if(test&&test.risk<(side===1?v.lower[0]:v.upper[0]))warnings.push('The stop is closer than the median adverse move.');
-    if(signs.filter(x=>x==='Against').length>=2)warnings.push('At least two timeframes oppose this direction.');
+    if(v.pct>=90)warnings.push('Price is moving faster than in 9 out of 10 past periods.');
+    if(test&&test.risk<(side===1?v.lower[0]:v.upper[0]))warnings.push('The stop is inside the usual price swing.');
+    if(signs.filter(x=>x==='Against').length>=2)warnings.push('At least two time periods point the other way.');
     if(tapeData.length>=10&&typical>0&&s.spread>typical*1.5)warnings.push('Spread exceeds 1.5× its 60-second median.');
     if(a.sweep===-side)warnings.push('Last minute swept liquidity against this idea.');
-    if(!d.cal||!d.cal.length)warnings.push('Release risk is unverified.');
-    if(test&&clearance>0&&clearance<test.reward)warnings.push('The target lies beyond the prior 15-minute extreme.');
-    if(test&&s.spread/test.risk>.1)warnings.push('Spread exceeds 10% of the stop distance.');
+    if(!d.cal||!d.cal.length)warnings.push('News calendar unavailable.');
+    if(test&&clearance>0&&clearance<test.reward)warnings.push('Your target is outside the last 15 minutes’ range.');
+    if(test&&s.spread/test.risk>.1)warnings.push('The buy/sell gap takes up more than 10% of the distance to your stop.');
     const rows=test?compareDecisions(a,s.mid,s.spread,side,$('#liveStop').valueAsNumber,$('#liveTarget').valueAsNumber,cost):null;
-    const assessment=!rows?'Check your entry':rows.every(r=>r.mean<=0)?'Neither entry beat skipping on average':
-      rows[0].mean===rows[1].mean?'Entry methods tied':rows[0].mean>rows[1].mean?'Immediate entry averaged more':'Waiting averaged more';
+    const stopReview=test?stopStudy(a,s.mid,s.spread,side,$('#liveStop').valueAsNumber,$('#liveTarget').valueAsNumber):null;
+    if(rows)rows.push(pullbackEntry(a,s.mid,s.spread,side,$('#liveStop').valueAsNumber,$('#liveTarget').valueAsNumber,cost));
+    const assessment='When to enter · practice';
     const sample=rows&&rows[0].mean>0&&rows[0].withoutBest<=0?'Immediate entry loses its positive mean without its best outcome.':'';
     if(sample)warnings.push(sample);
     const gridKey=[s.mid,s.spread,side,cost].join('/');
-    if(liveCalc.gridKey!==gridKey){
+    if(matrixOpen&&liveCalc.gridKey!==gridKey){
       liveCalc.gridKey=gridKey;liveCalc.grid=entryGrid(a,s.mid,s.spread,side,cost);
     }
-    const grid=liveCalc.grid;
+    const grid=matrixOpen?liveCalc.grid:null;
     if(grid)d.gridInputs={grid,digits};
-    const optimize=panel('Entry comparison · paper',
+    const optimize=matrixOpen&&panel('Try different stops and targets',
       grid?(grid.best.avg<=0?insight('No positive average','None of these immediate entries beat skipping on the earlier matches.'):grid.check[0].mean<=0?insight('Earlier lead faded','The leading immediate entry did not beat skipping on later matches.'):'')+note('Earlier '+grid.cut+' matches · immediate entry mean R. Rows use stop distance in average minute ranges. Columns use target in R.')+
         '<div class="twin-matrix"><b>Stop</b><b>1R</b><b>1.5R</b><b>2R</b>'+[1,1.5,2].map(w=>'<b>'+w+'×</b>'+[1,1.5,2].map(r=>{
           const cell=grid.candidates.find(x=>x.width===w&&x.multiple===r);
@@ -1989,14 +2220,15 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
         table(['Enter now','Confirm','Skip'],[[signed(grid.check[0].mean),signed(grid.check[1].mean),'0R']])+
         note('Both sets were matched to current conditions. This exploratory split is subject to selection bias. Includes spread and chosen extra cost.'):
       note('Requires 30 separate matches and valid levels after spread.'));
-    const decision=panel(assessment,
-      (rows?table(['Scenario','Filled','Mean','Worst'],[...rows.map((r,i)=>[i?'Confirm':'Now',r.n+'/'+n,signed(r.mean),signed(r.worst)]),['Skip','0','0R','0R']])+
-        note('Confirmation = first minute close '+(side===1?'above ':'below ')+px(s.mid+side*.5*a.unit)+' before either level is touched. Model fills at that close. Same size, fixed levels, constant spread and '+cost+'R extra cost. Timeouts close at horizon. Unfilled = 0R.'):
+    const decision=planOpen&&test&&panel(assessment,
+      (rows?table(['Entry','Trades','Average','Worst'],[...rows.map((r,i)=>[['Now','After a move','Better price'][i],r.n+'/'+n,signed(r.mean),signed(r.worst)]),['Skip','0','0R','0R']])+
+        note('A better price means a minute ends '+(side===1?'below ':'above ')+px(s.mid-side*.5*a.unit)+'. '+stopReview.recovery+' of '+stopReview.clearStops+' trades that hit your stop went on to reach your target. This excludes trades that hit both in the same minute.')+
+        note('Twin waits for a minute to end '+(side===1?'above ':'below ')+px(s.mid+side*.5*a.unit)+' before either level is touched. It then uses that price. Trade size, stop, target and the buy/sell gap stay fixed, with '+cost+'R in costs. Open trades end when time runs out. A missed entry counts as zero.'):
         note('Enter both prices to compare entering now, waiting for confirmation or skipping.'))+
       (warnings.length?'<ul class="watch">'+warnings.map(x=>'<li>'+x+'</li>').join('')+'</ul>':note('No flags in the available checks. This does not establish safety.'))+
       table(['5m','15m','60m'],[signs])+
       note('15m high '+px(hi)+' · low '+px(lo)+' · Spread median '+(tapeData.length>=10?px(typical):'collecting')+' across '+tapeData.length+' recent quotes. '+(room?'Paper risk remaining '+usd(room.remaining)+'.':'')));
-    const pressure=[5,15,60].map(m=>{
+    const pressure=evidenceOpen&&[5,15,60].map(m=>{
       const r=minutePressure(d.rows,m,now);
       return r?[m+'m',fmt(r.up,0),fmt(r.down,0),fmt(r.pressure,1)+'%']:[m+'m','—','—','—'];
     });
@@ -2004,7 +2236,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     const response=levelResponse(d.rows,now);
     const review=reclaimReview(market,liveH,response,last.time);
     let read='';
-    if(response){
+    if(evidenceOpen&&response){
       const {side:dir,level,trigger,ratio,activity,state}=response;
       const lost=dir*((dir===1?q.b:q.a)-level)<=0;
       const status=state==='failed'?'Next close lost the level.':
@@ -2019,22 +2251,44 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
       '. Mean after modeled costs in basis points: October '+fmt(review.check,2)+', November '+
       fmt(review.final,2)+' ('+review.n+' observations). November unfiltered '+fmt(review.baseline,2)+
       '. Proxy study only. No live venue confirmation or change to odds.');
+    const direction=a.counts[0]>n/2?1:a.counts[2]>n/2?-1:0;
     const clockRead=!demo&&q.ownerStudy?timedRead(d.rows,d.pressure,market,now):null;
-    if(clockRead)read+=note('Paper rule · one minute to allow for data delivery. '+
+    if(clockRead)read+=note(timedNote(clockRead,direction,liveH)+' Paper rule · one minute to allow for data delivery. '+
       (market==='xau'?'Time exit only after 120 minutes.':market==='xag'?'Stop and target each four times the mean 1m range over 30 minutes. Exit after 30 minutes.':'Stop and target each twelve times the mean 1m range over 30 minutes. Exit after 180 minutes.')+
       ' Selected on reused 2026 data. Proxy flow does not change the odds.');
-    const flow=panel('Order flow · estimate',read+
+    const venue=q.ownerStudy&&!demo&&d.venue?.time===last.time&&now-last.time<120?d.venue:null;
+    const flowLabel={xau:'XAU',xag:'XAG',nas100:'QQQ'}[market];
+    const venueStudy=!evidenceOpen||!q.ownerStudy||demo||!flowLabel?'':panel(flowLabel+' perpetual · order flow',
+      venue?metrics(...[1,5,15].map((m,i)=>card(m+'m delta',signed(venue.ratios[i]*100,'%'))))+
+      graph([{values:venue.path}],' units')+
+      note('This line adds up buys minus sells over 15 minutes. '+(venue.stalled?'Heavy trading barely moved price. Other traders may be absorbing those orders. ':'')+
+        (finite(venue.imbalance)?'Top 10 depth imbalance at sampling '+signed(100*venue.imbalance,'%')+
+          (finite(venue.shift)?' · change '+signed(100*venue.shift,' pp'):'')+'.':'Waiting for open orders.')+
+        ' Binance proxy at '+utc(venue.time+60).slice(11,16)+' UTC. No order identities or verified icebergs.'):
+      note('No matching trades from this other market yet.'));
+    const flow=evidenceOpen&&venueStudy+panel('Order flow · estimate',read+
       (trend?graph([{values:trend.path}],'%')+note('15m cumulative signed activity as a share of total activity. '+(trend.opposed?'Price and signed activity moved in opposite directions.':'Flat or aligned with price.')):'')+
       table(['Window','Up','Down','Net'],pressure)+
       note((/oanda/i.test(d.src)?'OANDA price updates':'Feed volume')+' grouped by completed 1m candle direction. Net = (up − down) / total, including flat bars. Gaps or missing activity show —. This cannot identify executed buys, sells or order book depth. Excluded from odds.'));
     $('#paperPlan').hidden=false;
     $('#evidence').hidden=false;
-    const direction=a.counts[0]>n/2?1:a.counts[2]>n/2?-1:0;
+
     const paper=!demo&&q.ownerStudy&&market==='nas100'&&liveH===60?
       pressureObservation(d.rows,d.pressure,now):0;
     if(paper)d.lastObserved=d.pressure.time;
-    const observedNote=timedNote(clockRead,direction,liveH)||paperNote(paper,direction);
-    const [common,reason]=twinRead({
+    const observedNote=clockRead?.hold===liveH?timedNote(clockRead,direction,liveH):paperNote(paper,direction);
+    const chosen=direction?(test?side:direction):0;
+    const ref=chosen===1?(route?.low??lo):(route?.high??hi);
+    const againstFlow=clockRead?.hold===liveH&&clockRead.side===-direction;
+    const [verdictTitle,reason]=decisionCheck({
+      weak:record.weak,trap:stopReview?.clearStops>=8&&stopReview.recovery>=stopReview.clearStops/2,
+      dnaRisk:test&&personal?.n>=15&&personal.avg<0&&personal.trim<0,
+      peerConflict:votes.filter(x=>x===-direction).length>=2&&votes.filter(x=>x===direction).length===0,
+      flowConflict:againstFlow||paper===-direction&&!!paper||!!(venue&&direction&&liveH<=15&&
+        venue.ratios[1]*direction<-.2&&venue.ratios[2]*direction<-.1&&finite(venue.imbalance)&&venue.imbalance*direction<-.2&&!venue.stalled),
+      regimeConflict:direction===1&&lens.regime==='Downtrend'||direction===-1&&lens.regime==='Uptrend',
+      routeConflict:route&&route.counts[direction===1?1:0]>n/2,
+      pull:(side===1?'below ':'above ')+px(s.mid-side*.5*a.unit),
       risk:room?.remaining,shock:lens.shock,volatility:v.pct,calendar:!!d.cal?.length,
       wide:(tapeData.length>=10&&typical>0&&s.spread>1.5*typical)||!!(test&&s.spread>test.risk*.1),
       checking:liveCalc.checking,tested:checks.length,better:loss<refLoss,direction,side,rows,review,
@@ -2044,32 +2298,55 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
       conflict:response?.state==='follow-through'&&response.side===-direction&&direction*((direction===1?q.a:q.b)-response.level)<0,
       trigger:(side===1?'above ':'below ')+px(s.mid+side*.5*a.unit)
     });
-    const priceRange=px(levels[0])+' – '+px(levels[2]);
-    const contextLine=response?'20m '+(response.side===1?'low':'high')+' at '+px(response.level)+' · '+(response.state==='waiting'?'awaiting next close':response.state):[finite(v.pct)?(v.pct>=90?'High volatility':v.pct<=10?'Low volatility':'Typical volatility'):'',
-      trend?(trend.opposed?'Price and activity diverged':trend.net>0?'More activity on up bars':trend.net<0?'More activity on down bars':'Balanced activity'):''].filter(Boolean).join(' · ');
-    const conclusion=rows?assessment:!test&&grid?.best.avg<=0?'No positive average in the earlier entry tests':'';
-    set(brief,'<div class="summaryBody"><div class="leadRow"><h2>'+common+'</h2><span>'+lens.regime+'</span></div>'+
-      '<p class="caution">'+reason+'</p>'+
+    const common=({
+      'No clear lean':'Wait','No reliable lean':'Too early to tell',
+      'No robust entry':'No clear time to enter','Mixed evidence':'Signals disagree',
+      'Review stop':'Check your stop price','Review your plan':'Check your plan',
+      'Reclaim unconfirmed':'Wait for the price to hold','Upward lean':'Price may rise',
+      'Downward lean':'Price may fall','Timing unclear':'No clear time to enter',
+      'Immediate entry led':'Entering sooner did better','Wait for confirmation':'Wait for the next close',
+      'Wait for a pullback':'Wait for a better price','Skip this setup':'Skip this trade'
+    })[verdictTitle]||verdictTitle;
+    const invalidate=chosen?(chosen===1?'Below ':'Above ')+px(ref):'Range break';
+    const watch=chosen?(verdictTitle==='Wait for a pullback'?(chosen===1?'Below ':'Above ')+px(s.mid-chosen*.5*a.unit):
+      (chosen===1?'Above ':'Below ')+px(s.mid+chosen*.5*a.unit)):px(hi);
+    const why=verdictTitle==='No clear lean'?'No clear direction yet. Check again if the price ends a minute above or below these levels.':reason;
+    if(!demo&&a.at!==d.clearedAt&&!document.hidden&&!liveCalc.checking&&a.at%300===0&&now>=a.at&&now<a.at+60&&
+       !audit.some(x=>x.market===market&&x.at===a.at&&x.h===a.h)){
+      auditWindows(audit,market,a,s.mid,now,d.rows,{verdict:common,reason:why,regime:lens.regime,
+        volatility:v.pct,spread:s.spread,peerVotes:votes,activity:trend?.net??null,proxy:clockRead?.side||paper||0,
+        venue:venue?.ratios||null,depth:venue?.imbalance??null,flowStalled:venue?.stalled??null,route:route?.counts||null,
+        entryMeans:rows?.map(r=>r.mean)||null,planSide:test?side:null,
+        level:chosen?ref:null,matched:n,adverse:chosen===1?v.lower[0]:chosen===-1?v.upper[0]:null});
+      persist();
+    }
+    if(!demo)displayRecord(book());
+    const trail=evidenceOpen&&(liveCalc.ribbon??=pathRibbon(a,a.price,px));
+    const symbol=common==='Price may rise'?'M5 17L17 5M6 5h11v11':common==='Price may fall'?'M5 5l12 12M6 17h11V6':
+      common==='Skip this trade'||common==='Pause'?'M5 5l14 14M5 19L19 5':'M9 6v12M15 6v12';
+    const regime=({Range:'Sideways',Mixed:'Mixed',Uptrend:'Rising',Downtrend:'Falling'})[lens.regime];
+    set(brief,'<div class="summaryBody">'+
+      '<div class="leadRow"><div class="signalIcon">'+liteIcon(symbol)+'</div><h2>'+common+'</h2><span>'+regime+'</span></div>'+
+      '<p class="caution">'+why+'</p>'+
       (observedNote?'<p class="contextLine">'+observedNote+'</p>':'')+
-      '<p class="sample">'+n+' similar periods · '+liveH+' min later</p>'+
+      '<div class="pair"><div><small>'+(chosen?'Watch for':'Above')+'</small><b>'+watch+'</b></div><div><small>'+(chosen?'Idea fails':'Below')+'</small><b>'+(chosen?invalidate:px(lo))+'</b></div></div>'+
+      '<div class="sample">What happened next <span>'+n+' similar moves</span></div>'+
       '<div class="share" aria-hidden="true">'+a.counts.map(x=>'<i style="flex:'+x+'"></i>').join('')+'</div>'+
-      '<div class="shares">'+a.counts.map((x,i)=>'<span>'+names[i]+' <b>'+shares[i]+'</b></span>').join('')+'</div>'+
-      '<div class="interval"><span>Middle 80% of closes</span><b>'+priceRange+'</b></div>'+
-      (contextLine?'<div class="contextLine">'+contextLine+'</div>':'')+
-      (!d.cal?.length&&!reason.includes('calendar')?'<small>Economic calendar unverified.</small>':'')+
-      '</div>');
+      '<div class="shares">'+a.counts.map((x,i)=>'<span>'+names[i]+' <b>'+shares[i]+'</b></span>').join('')+'</div></div>');
+    if(evidenceOpen)set($('#routePath'),panel('How price could move · '+liveH+' minutes',trail+note('The gold line shows the middle result at each step. The blue area covers 8 in 10 past moves, starting at the last minute’s price.')+
+      note('If a minute ends beyond the level shown for the opposite direction, the idea no longer holds. Your stop is a separate price.')));
+
     const verdict=$('#planVerdict');
-    set(verdict,!test&&conclusion?'<strong>'+conclusion+'</strong>':'');
-    set($('#decision'),test?decision:'');
-    set($('#activity'),flow+panel('Quote activity · 60s',
+    set(verdict,'');
+    if(planOpen)set($('#decision'),test?decision:'');
+    if(evidenceOpen)set($('#activity'),flow+panel('Quote activity · 60s',
       metrics(card('Upticks',activity.up),card('Downticks',activity.down),card('Up share',finite(activity.share)?fmt(activity.share,0)+'%':'—'))+
       note((demo?'No tick history in replay. ':activity.share==null?'Waiting for ten midpoint changes. ':'')+'Observed quote changes only. The feed contains no executed volume or book depth. Excluded from direction estimates.')));
 
-    set($('#lens'),ghost+profile);
-    set($('#gridStudy'),optimize);
-    set(plan,test?metrics(card('Target first',pct(test.wins,n)),card('Stop first',pct(test.losses,n)),card('Neither',pct(test.neither,n)))+
-      note('Entry '+px(test.entry)+' · reward/risk '+fmt(test.reward/test.risk)+' · '+test.both+' ambiguous bars counted as stop first. Current spread held fixed. No commissions, slippage or gap fills.'):
-      note(side===1?'Long at ask. Enter a stop below bid and target above ask.':'Short at bid. Enter a stop above ask and target below bid.'));
+    if(matrixOpen)set($('#gridStudy'),optimize);
+    if(planOpen)set(plan,test?metrics(card('Target first',pct(test.wins,n)),card('Stop first',pct(test.losses,n)),card('Neither',pct(test.neither,n)))+
+      note('Entry '+px(test.entry)+' · reward/risk '+fmt(test.reward/test.risk)+' · '+test.both+' ties counted as losses. The buy/sell gap stays fixed. Fees and sudden price jumps may change the result.'):
+      note(side===1?'For a buy, set the stop below the sell price and the target above the buy price.':'For a sell, set the stop above the buy price and the target below the sell price.'));
   }
 
   function overview(){
@@ -2189,6 +2466,21 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     if(btn.classList.contains('exit')){reset();host.close();return;}
     const d=btn.dataset;
     if(d.now&&liveData){
+      if(d.now==='saveAudit'&&key){saved=true;storeError=false;persist();renderLive();return;}
+      if(d.now==='eraseAudit'){
+        if(confirm('Clear all Twin forecasts in this browser for this account?')){audit.length=0;liveData.clearedAt=liveCalc?.data?.at;persist();renderLive();}
+        return;
+      }
+      if(d.now==='journal'&&!demo&&!liveData.reading){
+        const state=liveData;state.reading=true;state.readError=false;renderLive();
+        requestNow('/api/trade-journal').then(data=>{
+          if(state!==liveData)return;
+          state.reading=false;state.readError=!Array.isArray(data?.entries);
+          if(!state.readError){trades=normalise(data.entries);total=data.entries.length;journal=true;}
+          renderLive();
+        });
+        return;
+      }
       if(d.now==='ghost'){showGhost=!showGhost;renderLive();return;}
       if(d.now==='grid'){
         const current=liveData.gridInputs;

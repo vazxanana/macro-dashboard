@@ -45,12 +45,65 @@ function clockSummary(data,time){
   const pass=key==='nas100'?Math.abs(d/v)>=.08:v>1.25*prev&&d!==0;
   return {time,key,side:pass?style*Math.sign(d):0};
 }
+const venueKeys={xau:'XAUUSDT',xag:'XAGUSDT',nas100:'QQQUSDT'};
+const recentBooks=new Map(),requests=new Map();
+function venueMetrics(data,depth,time,now,previous){
+  const rows=Array.isArray(data)?data.filter(r=>Array.isArray(r)&&r[0]<=time*1000).slice(-61):[];
+  if(rows.length!==61||rows.some((r,i)=>r[0]!==1000*(time+(i-60)*60)||r[6]!==r[0]+59999||
+    !(+r[4]>0)||!Number.isFinite(+r[4])||!(+r[5]>0)||!Number.isFinite(+r[5])||
+    r[9]==null||r[9]===''||!(+r[9]>=0&&+r[9]<=+r[5])))return null;
+  const delta=rows.map(r=>2*r[9]-r[5]);
+  const path=[0];
+  for(const x of delta.slice(-15))path.push(path.at(-1)+x);
+  const sum=xs=>xs.reduce((a,b)=>a+b,0);
+  const ratios=[1,5,15].map(n=>sum(delta.slice(-n))/sum(rows.slice(-n).map(r=>+r[5])));
+  const normal=rows.slice(-31,-1).map(r=>+r[5]).sort((a,b)=>a-b);
+  const stalled=Math.abs(ratios[0])>=.2&&+rows[60][5]>=.75*(normal[14]+normal[15])&&
+    (rows[60][4]-rows[59][4])*ratios[0]<=0;
+  let imbalance=null,shift=null;
+  const side=xs=>Array.isArray(xs)&&xs.length>=10&&xs.slice(0,10).every(r=>Array.isArray(r)&&+r[0]>0&&+r[1]>0&&Number.isFinite(+r[1]))?
+    sum(xs.slice(0,10).map(r=>+r[1])):null;
+  const bids=side(depth?.bids),asks=side(depth?.asks);
+  if(bids&&asks&&Number.isSafeInteger(depth.T)&&depth.T<=now+2000&&now-depth.T<=10000&&+depth.bids[0][0]<+depth.asks[0][0]){
+    imbalance=(bids-asks)/(bids+asks);
+    if(previous?.time===time-60&&Number.isFinite(previous.imbalance))shift=imbalance-previous.imbalance;
+  }
+  return {time,path,ratios,stalled,imbalance,shift};
+}
+async function venueRead(key,now){
+  if(typeof key!=='string'||!Object.hasOwn(venueKeys,key))return null;
+  const time=Math.floor(now/60)*60-60;
+  const last=recentBooks.get(key);
+  if(last?.time===time)return last;
+  if(requests.has(key))return requests.get(key);
+  const get=async path=>{
+    const res=await fetch('https://fapi.binance.com/fapi/v1/'+path+venueKeys[key],
+      {signal:AbortSignal.timeout(5000),redirect:'error'});
+    return res.ok?res.json():null;
+  };
+  const task=Promise.all([get('klines?interval=1m&limit=65&symbol='),get('depth?limit=20&symbol=').catch(()=>null)])
+    .then(([bars,book])=>{
+      const metrics=venueMetrics(bars,book,time,Date.now(),last);
+      if(metrics)recentBooks.set(key,metrics);
+      return metrics;
+    }).finally(()=>requests.delete(key));
+  requests.set(key,task);
+  return task;
+}
+
 const cached={};
 async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store');
   if(req.method!=='GET')return res.status(405).json({});
   if(!await session.isOwnerSession(req))return res.status(403).json({});
   const now=Math.floor(Date.now()/1000);
+  if(req.query?.study==='venue'){
+    try{
+      const data=await venueRead(req.query.market,now);
+      if(data)return res.status(200).json(data);
+    }catch{}
+    return res.status(503).json({});
+  }
   const time=Math.floor(now/300)*300-60;
   const date=new Date(time*1000);
   if(now-time>=120||date.getUTCHours()>=20||[0,6].includes(date.getUTCDay()))return res.status(204).end();
@@ -73,3 +126,5 @@ module.exports=handler;
 module.exports.summarize=summarize;
 
 module.exports.clockSummary=clockSummary;
+
+module.exports.venueMetrics=venueMetrics;
