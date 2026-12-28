@@ -66,7 +66,10 @@ function size({ balance, riskBps, dist, rate, spec, lots }) {
 function dayRoom({ balance, closed, floating, atRisk, risk, dayBps }) {
   if (![balance, closed, floating, atRisk, risk].every(Number.isFinite)) return "Today's result could not be read, so nothing was sent";
   const start = balance - closed, lost = Math.max(0, -(closed + floating)), limit = start * dayBps / 1e4;
-  return lost + atRisk + risk > limit + 1e-9 ? `Daily loss limit: ${lost.toFixed(2)} lost and ${atRisk.toFixed(2)} at risk today, the limit is ${limit.toFixed(2)}` : null;
+  const cutoff = limit * .85;
+  if (!(limit > 0) || lost >= cutoff - 1e-9 || Math.max(0,atRisk - (closed + floating)) + risk > cutoff + 1e-9)
+    return `Daily loss limit: ${lost.toFixed(2)} lost, ${atRisk.toFixed(2)} still at risk, ${risk.toFixed(2)} proposed. New orders stop at 85% (${cutoff.toFixed(2)} of ${limit.toFixed(2)}).`;
+  return null;
 }
 // may the stop go there? only closer to the price than it is now, and still on the losing side of the price
 function closer(side, now, next, quote) {
@@ -96,8 +99,14 @@ const TYPED = 'size typed by hand', at = (o) => +(o.stopPrice > 0 ? o.stopPrice 
 const LIVE_ROWS = "('sending','open','resting','unconfirmed')";
 const rows = async (db, sql, ...a) => ((await db.prepare('SELECT * FROM chart_orders ' + sql).bind(...a).all()).results || []);
 // one order an account for a ticket, whatever is pressed twice or sent again
-const claim = async (db, r) => (await db.prepare("INSERT INTO chart_orders(ticket,account_key,account_id,market,side,kind,status,at) VALUES(?,?,?,?,?,?,'sending',?) ON CONFLICT DO NOTHING")
-  .bind(r.ticket, r.key, r.accountId, r.market, r.side, r.kind, r.at).run())?.meta?.changes === 1;
+const claim = async (db, r) => {
+  // Reserve against competing tickets atomically. A new submission must
+  // take a fresh broker snapshot if another order intervened.
+  const check = r.checkedAt != null;
+  const guard = check ? " WHERE NOT EXISTS (SELECT 1 FROM chart_orders WHERE account_key=? AND (status IN ('sending','unconfirmed') OR at>=?))" : '';
+  return (await db.prepare("INSERT INTO chart_orders(ticket,account_key,account_id,market,side,kind,status,at) SELECT ?,?,?,?,?,?,'sending',?" + guard + " ON CONFLICT DO NOTHING")
+    .bind(r.ticket,r.key,r.accountId,r.market,r.side,r.kind,r.at,...(check ? [r.key,r.checkedAt] : [])).run())?.meta?.changes === 1;
+};
 const COLS = new Set(['status', 'volume', 'lots', 'price', 'stop', 'target', 'risk', 'ccy', 'symbol_id', 'order_id', 'position_id', 'net', 'note']);
 async function patch(db, ticket, key, o) {
   const k = Object.keys(o).filter((x) => COLS.has(x)); if (!k.length) return;
@@ -164,7 +173,7 @@ async function rateOf(c, ctid, from, to) {
   return at === String(to) && pos(rate) ? rate : null;
 }
 // everything one copy needs, read fresh: { ok, volume, lots, risk, price, ... } or { why }
-async function plan(c, ctid, acc, o, live, now) {
+async function plan(c, ctid, acc, o, live, now, replacing = null) {
   const f = { ctidTraderAccountId: ctid }, day0 = Math.floor(now / 864e5) * 864e5;
   const [tr, names, assets, book, deals, open] = await Promise.all([c.send(T.trader, f), c.send(T.symbols, f), c.send(T.assets, f), c.send(T.book, f),
     c.send(T.deals, { ...f, fromTimestamp: day0, toTimestamp: now, maxRows: 500 }).catch(() => null), c.send(T.pnl, f).catch(() => null)]);
@@ -185,13 +194,32 @@ async function plan(c, ctid, acc, o, live, now) {
     const slip = Math.abs(touch - stop) * 0.1; price = d > 0 ? Math.floor((touch + slip) * 10 ** dg) / 10 ** dg : Math.ceil((touch - slip) * 10 ** dg) / 10 ** dg; price = rd(price); if ((price - touch) * d < 0) price = rd(touch); }
   else { price = rd(o.entry); const bad = levels({ ...o, stop, target }, price); if (bad) return { ...base, why: bad }; if ((touch - price) * d * (o.kind === 'stop' ? -1 : 1) <= 0) return { ...base, why: 'The price is already there: choose "Now" instead' }; }
   const z = size({ balance, riskBps: acc.riskBps, dist: Math.abs(price - stop), rate, spec, lots: o.lots }); if (z.why) return { ...base, ...z };
-  const inBook = new Set([...flat(book.position).map((x) => 'p' + x.positionId), ...flat(book.order).map((x) => 'o' + x.orderId)]);
-  // what this page still has at risk on the account: open and resting copies, and any whose answer was lost
-  const atRisk = live.filter((r) => ['sending', 'unconfirmed'].includes(r.status) || inBook.has('p' + r.position_id) || inBook.has('o' + r.order_id)).reduce((a, r) => a + (+r.risk || 0), 0);
-  const cl = L.closedToday(deals, md), pd = open && Number.isSafeInteger(+open.moneyDigits) ? +open.moneyDigits : md, by = new Map(flat(open && open.positionUnrealizedPnL).map((x) => [String(x.positionId), +x.netUnrealizedPnL / 10 ** pd]));
+  const cl = L.closedToday(deals, md), pd = open && Number.isSafeInteger(+open.moneyDigits) ? +open.moneyDigits : md, by = new Map(flat(open && open.positionUnrealizedPnL).map((x) => [String(x.positionId), x.netUnrealizedPnL == null ? NaN : +x.netUnrealizedPnL / 10 ** pd]));
   const floating = open && flat(book.position).every((p) => Number.isFinite(by.get(String(p.positionId)))) ? flat(book.position).reduce((a, p) => a + by.get(String(p.positionId)), 0) : NaN;
-  const no = dayRoom({ balance, closed: cl ? cl.net : NaN, floating, atRisk, risk: z.risk, dayBps: acc.dayBps }); if (no) return { ...base, why: no };
-  return { ...base, ok: true, ...z, symbolId, price, stop, target, digits: dg };
+  // Include other systems' positions and pending orders too. Count only
+  // the remaining move to each stop because floating already includes P&L.
+  if (live.some(r => ['sending','unconfirmed'].includes(r.status))) return { ...base, why: 'Wait for the broker to confirm outstanding orders.' };
+  const rates = new Map([[symbolId,rate]]);
+  let atRisk = 0;
+  for (const pending of [false,true]) for (const item of flat(pending ? book.order : book.position)) {
+    if (pending && replacing != null && String(item.orderId) === String(replacing)) continue;
+    const td = item.tradeData || {}, sid = +td.symbolId, units = +td.volume / 100;
+    const entry = pending ? at(item) : +item.price, stopPrice = +item.stopLoss;
+    const side = [1,'BUY'].includes(td.tradeSide) ? 1 : [2,'SELL'].includes(td.tradeSide) ? -1 : 0;
+    if (!rates.has(sid)) {
+      const quoteId = flat(names.symbol).find(x => +x.symbolId === sid)?.quoteAssetId;
+      rates.set(sid, quoteId == null ? null : await rateOf(c,ctid,quoteId,t.depositAssetId).catch(() => null));
+    }
+    const fx = rates.get(sid);
+    if (!side || ![entry,stopPrice,units,fx].every(pos)) return { ...base, why: 'Daily loss limit: cannot verify every open trade and pending order. Check their stops.' };
+    const stopResult = (stopPrice - entry) * side * units * fx;
+    const net = pending ? 0 : by.get(String(item.positionId));
+    const gross = pending ? 0 : flat(open?.positionUnrealizedPnL).find(x => String(x.positionId) === String(item.positionId))?.grossUnrealizedPnL;
+    const current = gross == null ? net : Math.max(net, +gross / 10 ** pd);
+    atRisk += Math.max(0,current - stopResult);
+  }
+  const no = dayRoom({ balance, closed: cl ? cl.net : NaN, floating, atRisk, risk: z.volume * Math.abs(price - stop) * rate / 100, dayBps: acc.dayBps }); if (no) return { ...base, why: no };
+  return { ...base, ok: true, checkedAt: now, ...z, symbolId, price, stop, target, digits: dg };
 }
 const bookOf = async (c, ctid) => { const b = await c.send(T.book, { ctidTraderAccountId: ctid }); return { positions: flat(b.position), orders: flat(b.order) }; };
 // one copy, claimed first; the answer says what the broker's own book holds afterwards
@@ -249,7 +277,7 @@ async function copyTo(x, c, ctid, a, o, p, ticket) {
   if (!p.ok) return { state: 'skipped', why: p.why, ...(p.need ? { need: p.need } : {}), ccy: p.ccy };
   // the switch and its risk as they are now, and the claim, before anything leaves
   const again = (await list(x.db)).find((y) => y.key === a.key); if (!again || !again.on || again.riskBps !== a.riskBps || again.dayBps !== a.dayBps) return { state: 'skipped', why: 'The account was changed or switched off meanwhile' };
-  if (!(await claim(x.db, { ticket, key: a.key, accountId: a.accountId, market: o.market, side: o.side, kind: o.kind, at: Date.now() }))) return { state: 'skipped', why: 'This ticket was already sent to this account' };
+  if (!(await claim(x.db, { ticket, key: a.key, accountId: a.accountId, market: o.market, side: o.side, kind: o.kind, at: Date.now(), checkedAt:p.checkedAt }))) return { state: 'skipped', why: 'An order was already sent. Check open trades before trying again.' };
   return sendCopy(x, c, ctid, a, o, p, ticket);
 }
 async function sendCopy(x, c, ctid, a, o, p, ticket) {
@@ -371,7 +399,7 @@ async function editOrder(x, c, ctid, r, y, { entry, stop, target }) {
   if (!acc) return { why: 'This account is no longer set up here' }; if (!q) return { why: 'No price from the broker: the market may be closed' };
   const o = { market: r.market, side: r.side, kind: r.kind === 'stop' ? 'stop' : 'limit', lots: r.note === TYPED ? r.lots : null, entry: entry ?? r.price, stop: stop ?? y.stop, target: target === undefined ? y.target : target, px: (q.bid + q.ask) / 2 };
   if (!pos(o.stop)) return { why: 'Every order needs a stop' };
-  const live = (await rows(x.db, `WHERE status IN ${LIVE_ROWS} AND account_key=?`, r.account_key)).filter((z) => z.ticket !== r.ticket), p = await plan(c, ctid, acc, o, live, Date.now());
+  const live = (await rows(x.db, `WHERE status IN ${LIVE_ROWS} AND account_key=?`, r.account_key)).filter((z) => z.ticket !== r.ticket), p = await plan(c, ctid, acc, o, live, Date.now(), r.order_id);
   if (!p.ok) return { why: /already there/.test(p.why) ? 'The price is already at that entry' : p.why, ...(p.need ? { need: p.need } : {}) };
   await c.send(T.change, { ...f, orderId: +r.order_id, volume: p.volume, [o.kind === 'stop' ? 'stopPrice' : 'limitPrice']: p.price, stopLoss: p.stop, ...(p.target != null ? { takeProfit: p.target } : {}) });
   const b = (await bookOf(c, ctid)).orders.find((z) => String(z.orderId) === r.order_id); if (!b) return { why: 'It was filled or ended in the same moment: look again' };

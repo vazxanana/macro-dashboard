@@ -51,8 +51,124 @@
   const last = () => { const c = H.act(); if (!c || c.replay || c.past || c.stale) return null; const B = H.shown(c); return B.length ? B[B.length - 1].close : null; };
   const cash = (v, ccy) => (v == null ? 'not known' : `${v < 0 ? '−' : ''}${ccy === 'USD' ? '$' : ccy === 'GBP' ? '£' : ccy === 'EUR' ? '€' : ''}${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${['USD', 'GBP', 'EUR'].includes(ccy) || !ccy ? '' : ' ' + ccy}`);
   const rr = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}R`, plus = (v, ccy) => (v > 0 ? '+' : '') + cash(v, ccy);
-  const nameOf = (key) => { const a = ACC && ACC.accounts.find((x) => x.key === key); return a ? 'Demo ' + (a.tail || '') : 'Demo account'; };
+  const nameOf = (key) => { const a = ACC && ACC.accounts.find((x) => x.key === key); return a ? (alias(key) ? alias(key)+' · ' : '')+'Demo ' + (a.tail || '') : 'Demo account'; };
   const boss = () => (ACC && ACC.master ? ACC.master.key : null), tag = (key) => `<b>${esc(nameOf(key))}${key === boss() ? ' <i class="ct-m">Master</i>' : ''}</b>`, first = (l) => [...l].sort((a, b) => (b.key === boss()) - (a.key === boss()));
+  // Account figures are read-only. Selecting a view never changes the copier.
+  let dock, pinned = false, feed, retry, snapshot, viewKey, monitor, message = '', failures = 0;
+  const labelKey = (key, ref = '') => 'cp:label:' + key + ':' + ref;
+  function alias(key, ref) {
+    try { return (localStorage.getItem(labelKey(key, ref)) || '').slice(0, 36); } catch { return ''; }
+  }
+  function rename(ref) {
+    const a = snapshot?.accounts.find(x => x.key === viewKey);
+    if (!a || (ref && !a.positions.some(p => p.ref === ref))) return;
+    const value = root.prompt((ref ? 'Trade' : 'Account') + ' label on this device (36 characters). Leave blank to remove.', alias(a.key, ref));
+    if (value === null) return;
+    try {
+      const key = labelKey(a.key, ref), clean = value.trim().slice(0, 36);
+      if (clean) localStorage.setItem(key, clean); else localStorage.removeItem(key);
+    } catch { root.alert('Your browser could not save this label.'); return; }
+    renderMonitor();
+    draw();
+  }
+  function renderMonitor() {
+    if (!monitor) return;
+    const list = snapshot?.accounts || [];
+    const a = list.find(x => x.key === viewKey) || list.find(x => x.key === boss()) || list[0];
+    const readout = dock.querySelector('button');
+    if (!a) readout.last = null;
+    if (!a) readout.textContent = 'P&L · '+(feed ? 'Connecting…' : 'Offline');
+    if (!a) { monitor.optionsHTML = ''; monitor.textContent = message || 'Reading account figures…'; return; }
+    viewKey = a.key;
+    if (!el.hidden) {
+      const selector = monitor.querySelector('select');
+      const options = list.map(x => '<option value="'+esc(x.key)+'">'+esc([alias(x.key),x.kind === 'live' ? 'Live' : 'Demo',x.tail && '••'+x.tail].filter(Boolean).join(' · '))+'</option>').join('');
+      if (!selector || monitor.optionsHTML !== options) {
+        monitor.innerHTML = '<div class="ct-source"><select aria-label="View account profit and loss">'+options+'</select><button type="button" data-label="">Label</button></div><div class="ct-values"></div><div class="ct-meter"></div><details><summary>Open positions</summary><div class="ct-list"></div></details>';
+        monitor.optionsHTML = options;
+      }
+      monitor.querySelector('select').value = viewKey;
+    }
+    const money = v => Number.isFinite(v) && !a.error ? '<em class="'+(v < 0 ? 'dn' : v > 0 ? 'up' : '')+'">'+esc(plus(v, a.currency))+'</em>' : '—';
+    const positions = a.error ? [] : a.positions;
+    const daily = snapshot.at?.slice(0,10) === new Date(Date.now()).toISOString().slice(0,10) ? a.today?.net : null;
+    const identity = (alias(a.key) || (a.kind === 'live' ? 'Live' : 'Demo')) + (a.tail ? ' · '+a.tail : '');
+    const config = ACC?.accounts.find(x => x.key === a.key && x.kind === 'demo');
+    const limit = config && !a.error && [daily,a.balance,a.floating].every(Number.isFinite) && a.balance > daily
+      ? (a.balance-daily)*config.dayBps/10000 : null;
+    const used = limit ? Math.max(0,-daily-a.floating)/limit*100 : null;
+    const blocked = used !== null && used >= 85 - 1e-9;
+    const content = '<span>'+esc(identity)+(blocked?' · Blocked':'')+'</span><strong>'+(a.error ? '—' : positions.length)+' open '+money(a.floating)+'</strong><strong>Today '+money(daily)+'</strong>';
+    if (readout.last !== content) { readout.innerHTML = content; readout.last = content; }
+    readout.title = identity+' · Open P&L and trades closed today (UTC). Show Trade';
+    if (el.hidden) return;
+    const figures = '<div><small>Open P&L</small>'+money(a.floating)+'</div><div><small>Closed today · UTC</small>'+money(daily)+'</div>';
+    const values = monitor.querySelector('.ct-values');
+    if (values.last !== figures) { values.innerHTML = figures; values.last = figures; }
+    const meter = monitor.querySelector('.ct-meter');
+    if (limit) {
+      const status = blocked ? 'Orders blocked' : 'Loss '+Math.floor(used)+'%';
+      meter.innerHTML = '<div><b>'+status+'</b><span>85% stop · '+esc(cash(limit*.85,a.currency))+'</span></div><div class="ct-bar"><i style="width:'+Math.min(100,used)+'%"></i></div><small>Daily limit '+esc(cash(limit,a.currency))+' · '+config.dayBps/100+'%</small>';
+    } else meter.textContent = config ? 'Daily loss unavailable' : '';
+    monitor.querySelector('summary').textContent = a.error ? 'Account unavailable' : positions.length+' open · '+(a.kind === 'live' ? 'Live account · view only' : 'Demo account')+(snapshot.more ? ' · '+snapshot.more+' accounts omitted' : '');
+    const box = monitor.querySelector('.ct-list');
+    const rows = positions.map(p => '<div><button type="button" data-label="'+esc(p.ref)+'">'+esc(p.symbol || 'Position')+' · '+(p.side === 'buy' ? 'Buy' : 'Sell')+'<small>'+esc(alias(a.key,p.ref) || 'Add label')+'</small></button>'+money(p.pnl)+'</div>').join('')+
+      '<small>All positions on this account. Open P&L follows prices between broker updates. Viewing an account does not change where demo orders go.</small>';
+    if (box.last !== rows) {
+      const focus = box.contains(document.activeElement) && document.activeElement.dataset.label;
+      box.innerHTML = rows; box.last = rows;
+      if (focus) Array.from(box.querySelectorAll('button')).find(b => b.dataset.label === focus)?.focus({preventScroll:true});
+    }
+  }
+  function suspend() {
+    clearTimeout(retry); feed?.abort(); feed = null; snapshot = null;
+    message = 'Waiting for account figures…'; renderMonitor();
+  }
+  async function connect() {
+    if (document.hidden || (el.hidden && !pinned) || feed) return;
+    clearTimeout(retry);
+    const ctl = feed = new AbortController();
+    let watchdog, delay = 0;
+    const renew = () => { clearTimeout(watchdog); watchdog = setTimeout(() => ctl.abort(), 35000); };
+    try {
+      renew();
+      const r = await fetch('/api/ctrader-link', {method:'POST',credentials:'same-origin',cache:'no-store',signal:ctl.signal,
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'obsidian-v3-all'})});
+      if ([401,403].includes(r.status)) { message = 'Account figures unavailable.'; return; }
+      if (!r.ok) throw Error();
+      if (!r.headers.get('content-type')?.includes('text/event-stream')) {
+        const j = await r.json();
+        message = j.state === 'not-linked' ? 'No account connected.' : 'Reconnect cTrader on the Live page.'; return;
+      }
+      const reader = r.body.getReader(), decoder = new TextDecoder();
+      let buffer = '';
+      while (!ctl.signal.aborted) {
+        const {done,value} = await reader.read();
+        if (done) break;
+        renew(); buffer += decoder.decode(value,{stream:true});
+        const lines = buffer.split('\n'); buffer = lines.pop();
+        for (const line of lines) {
+          if (!line.startsWith('data:')) continue;
+          const data = JSON.parse(line.slice(5));
+          if (data === 1) { if (snapshot?.at && snapshot.at.slice(0,10) !== new Date(Date.now()).toISOString().slice(0,10)) throw Error(); continue; }
+          if (data.state !== 'verified' || !Array.isArray(data.accounts)) throw Error();
+          if (feed !== ctl) return;
+          failures = 0; snapshot = data; message = 'No connected accounts.'; renderMonitor();
+        }
+      }
+      throw Error();
+    } catch {
+      if (feed === ctl) { delay = Math.min(30000, 1500 * 2 ** Math.min(5, failures++)); message = 'Account feed paused · reconnecting…'; }
+    } finally {
+      clearTimeout(watchdog); ctl.abort();
+      if (feed === ctl) {
+        feed = null; snapshot = null; renderMonitor();
+        if (delay) retry = setTimeout(connect, delay);
+      }
+    }
+  }
+
+
   async function ask(action, body) {
     let r, j; try { r = await fetch('/api/ctrader-link', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...body }) }); j = await r.json(); } catch (e) { throw Error(action === 'chart-send' ? 'No answer came back. Look under Open before you send again.' : 'The site could not be reached. Try again.'); }
     if (!r.ok) throw Error(j.error || 'That did not work. Try again.'); if (j.state === 'reconnect') throw Error('Reconnect cTrader on the Live page first, with trading access.'); return j;
@@ -145,21 +261,24 @@
     if (!ACC) return `<p class="ct-n">${err ? '' : 'Reading your accounts…'}</p>`; const L = ACC.limits, live = ACC.accounts.filter((a) => a.kind === 'live'), demo = ACC.accounts.filter((a) => a.kind === 'demo');
     return `${copier()}${demo.length ? '' : '<p class="ct-n">No demo account is connected. Connect cTrader on the <a href="/live">Live page</a>.</p>'}<ul class="ct-a">${first(demo).map((a) => `<li data-acc="${esc(a.key)}"><div class="ct-role"><b>${esc(nameOf(a.key))}</b><span class="ct-seg" role="group" aria-label="What ${esc(nameOf(a.key))} does">${[['off', 'Off', !a.on], ['slave', 'Slave', a.on && a.key !== boss()], ['master', 'Master', a.key === boss()]].map(([k, w, v]) => `<button type="button" data-role="${k}" aria-pressed="${v}"${busy ? ' disabled' : ''}>${w}</button>`).join('')}</span></div>
       <label>Risk a trade<span><input type="text" inputmode="decimal" data-r value="${a.riskBps / 100}" aria-label="Risk a trade in percent, ${esc(nameOf(a.key))}"${busy ? ' disabled' : ''}>%</span></label><label>Stop for the day at<span><input type="text" inputmode="decimal" data-d value="${a.dayBps / 100}" aria-label="Daily loss limit in percent, ${esc(nameOf(a.key))}"${busy ? ' disabled' : ''}>%</span></label></li>`).join('')}</ul>
-      <p class="ct-n">Risk ${L.risk.min / 100}% to ${L.risk.max / 100}%, daily limit ${L.day.min / 100}% to ${L.day.max / 100}%. The daily limit counts everything on the account, your bots’ trades too. It stops new chart trades; it does not close open ones.</p>${live.length ? `<p class="ct-n">Real money (${live.map((a) => esc(a.tail || '')).join(', ')}) is not available here: demo accounts only.</p>` : ''}`;
+      <p class="ct-n">Risk ${L.risk.min / 100}% to ${L.risk.max / 100}%, daily limit ${L.day.min / 100}% to ${L.day.max / 100}%. New orders stop at 85% of each daily limit. We check closed and open results, stops and pending orders, including bots. You can still close trades. The day starts at 00:00 UTC.</p>${live.length ? `<p class="ct-n">Real money (${live.map((a) => esc(a.tail || '')).join(', ')}) is not available here: demo accounts only.</p>` : ''}`;
   }
   // over the watchlist when it is open, so the price scale stays free; else just left of the scale
   function seat() { const w = document.getElementById('cp-wl'); el.classList.toggle('on-wl', !!(w && w.offsetWidth)); }
   function draw() {
     if (!el) return; seat(); const F = document.activeElement, keep = el.contains(F) ? [F.dataset.f && `[data-f="${F.dataset.f}"]`, F.dataset.e && `[data-e="${F.dataset.e}"]`, F.dataset.a && `[data-a="${F.dataset.a}"]`, F.dataset.tab && `[data-tab="${F.dataset.tab}"]`, F.dataset.rr && `[data-rr="${F.dataset.rr}"]`, F.dataset.step && `[data-step="${F.dataset.step}"]`, F.dataset.l !== undefined && '[data-l]', F.dataset.side && `[data-side="${F.dataset.side}"]`, F.dataset.role && `[data-acc="${F.closest('[data-acc]').dataset.acc}"] [data-role="${F.dataset.role}"]`].find(Boolean) : null, n = BK ? BK.trades.length : 0;
     const t = (k, w) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${tab === k}">${w}</button>`;
+    const scroll = el.querySelector('.ct-b')?.scrollTop || 0;
     el.innerHTML = `<header><b>Trade ${esc(H.C.labelOf(D && tab === 'ticket' ? D.k : mk()))}</b><span class="ct-demo">Demo</span><button type="button" class="ct-fold" data-a="fold" aria-expanded="${!small}">${small ? 'Open panel' : 'See chart'}</button><button type="button" class="ct-x" data-a="hide" aria-label="Close the trade panel">×</button></header>
       <div class="ct-tabs" role="tablist">${t('ticket', 'Ticket')}${t('open', 'Open' + (n ? ` ${n}` : ''))}${t('accounts', 'Accounts' + (ACC ? ` ${on().length}` : ''))}</div>
       <div class="ct-b" role="tabpanel">${err ? `<p class="ct-n bad" role="alert">${esc(err)}</p>` : ''}${tab === 'ticket' ? ticket() : tab === 'open' ? openTab() : accounts()}</div>`;
+    const body = el.querySelector('.ct-b');
+    renderMonitor(); body.prepend(monitor); body.scrollTop = scroll;
     el.classList.toggle('small', small); if (D && tab === 'ticket' && !SENT) hint(); if (E) editHint(); paint(); if (keep) { const x = el.querySelector(keep); if (x) x.focus({ preventScroll: true }); }
   }
   // a quiet read never overwrites a newer one, and a failed one keeps what is shown
   async function readBook(loud) { const s = ++seq; try { const j = await ask('chart-book'); if (s !== seq) return; BK = j; let left = false; if (E) { const t = j.trades.find((x) => x.ticket === E.id), c = t && lead(t); if (!c || (['open', 'resting'].includes(c.state) && (c.state === 'resting') !== E.rest)) { E = null; left = true; } } err = left ? 'That trade filled or closed meanwhile. Nothing was changed.' : ''; } catch (e) { if (s !== seq || !loud) return; err = e.message; } if (!drag && !(el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) draw(); }
-  async function readAcc() { try { ACC = await ask('chart-accounts'); err = ''; } catch (e) { err = e.message; } draw(); }
+  async function readAcc() { try { ACC = await ask('chart-accounts'); renderMonitor(); err = ''; } catch (e) { err = e.message; } draw(); }
   const check = () => run('check', async () => { P = null; const o = D, px = last(); o.target = aim(o, px, dec(o.k)); const j = await ask('chart-preview', { market: o.k, side: o.side, kind: o.kind === 'limit' ? waits(o, px) : 'now', ...(o.lots > 0 ? { lots: o.lots } : {}), entry: o.kind === 'limit' ? o.entry : null, stop: o.stop, target: o.target, px }); if (D === o) P = { ...j, until: Date.now() + 55e3 }; });
   const send = () => run('send', async () => { const tk = P && P.ticket; if (!tk) return; const p = P; P = null; sentAt = Date.now(); try { const j = await ask('chart-send', { ticket: tk }); SENT = j.results; D = null; } catch (e) { P = null; void p; throw e; } readBook(); });
   async function act(ticketId, a, more) {
@@ -182,7 +301,9 @@
   }
   function onClick(e) {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
-    if (d.a === 'hide') return hide(); if (d.tab) { tab = d.tab; err = ''; draw(); if (tab === 'open') readBook(true); if (tab === 'accounts') readAcc(); return; }
+    if (d.label !== undefined) return rename(d.label);
+    if (d.a === 'hide') return hide(); if (d.tab) { el.querySelector('.ct-b').scrollTop = 0; tab = d.tab; err = ''; draw(); if (tab === 'open') readBook(true); if (tab === 'accounts') readAcc(); return; }
+    if (d.a === 'fold' && snapshot?.accounts.length) return hide();
     if (d.a === 'fold') { small = !small; draw(); return; }
     if (busy) return;
     if (d.a === 'flat') return flat();
@@ -201,13 +322,24 @@
     run('acc', async () => { ACC = await ask('chart-set', { account: li.dataset.acc, on: ACC.accounts.find((a) => a.key === li.dataset.acc).on, riskBps, dayBps }); P = null; });
   }
   const button = (v) => { const b = document.getElementById('cp-b-trade'); if (b) { b.setAttribute('aria-expanded', String(v)); b.setAttribute('aria-pressed', String(v)); } };
-  function hide() { el.hidden = true; E = null; clearInterval(timer); timer = 0; document.documentElement.removeAttribute('data-trade-grab'); paint(); button(false); const b = document.getElementById('cp-b-trade'); if (b && b.offsetParent) b.focus(); }
+  function hide() { el.hidden = true; pinned = !!snapshot?.accounts.length || (!!feed && !snapshot); dock.hidden = !pinned; if (!pinned) suspend(); E = null; clearInterval(timer); timer = 0; document.documentElement.removeAttribute('data-trade-grab'); paint(); button(false); const b = document.getElementById('cp-b-trade'); if (b && b.offsetParent) b.focus(); }
   function show() {
-    el.hidden = false; button(true); draw(); if (!ACC) readAcc(); readBook(); let n = 0, k = mk();
+    el.hidden = false; dock.hidden = true; pinned = false; connect(); button(true); draw(); if (!ACC) readAcc(); readBook(); let n = 0, k = mk();
     clearInterval(timer); timer = setInterval(() => { if (document.hidden) return; n++; if (mk() !== k) { k = mk(); if (D && D.k !== k) P = null; draw(); } else if (E && !busy && tab === 'open') editHint(); else if (D && !P && !busy && tab === 'ticket') hint(); else if (P && Date.now() > P.until && !busy) { P = null; draw(); } if (n % 10 === 0 && !busy && (tab === 'open' || boss() || (BK && BK.trades.length))) readBook(); if (n % 20 === 0 && !busy && tab === 'accounts' && boss() && document.activeElement.tagName !== 'INPUT') readAcc(); }, 1000);
   }
   root.CPTrade = { ...api, toggle() { if (el.hidden) show(); else hide(); },
     mount(h) { if (el) return; H = h; el = document.createElement('section'); el.id = 'cp-trade'; el.className = 'cp-trade'; el.hidden = true; el.setAttribute('aria-label', 'Trade from the chart'); document.body.append(el);
+      dock = document.createElement('aside'); dock.id='ct-dock'; dock.hidden=true;
+      dock.setAttribute('aria-label','Account profit and loss');
+      dock.innerHTML='<button type="button"></button><button type="button" aria-label="Hide profit and loss">×</button>';
+      document.getElementById('cp-grid').append(dock);
+      dock.querySelector('button').onclick = () => { small = false; show(); el.querySelector('.ct-b').scrollTop = 0; };
+      dock.lastElementChild.onclick = () => { pinned = false; dock.hidden = true; suspend(); };
+      dock.addEventListener('pointerdown', e => e.stopPropagation());
+      monitor = document.createElement('div'); monitor.className = 'ct-monitor'; renderMonitor();
+      monitor.addEventListener('change', e => { if (e.target.tagName === 'SELECT') { viewKey = e.target.value; renderMonitor(); } });
+      document.addEventListener('visibilitychange', () => document.hidden ? suspend() : connect());
+      root.addEventListener('pagehide', suspend); root.addEventListener('pageshow', connect);
       el.addEventListener('click', onClick); el.addEventListener('change', onChange); el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') hide(); else if (e.key === 'Enter' && (e.target.dataset.f || e.target.dataset.e || e.target.dataset.l !== undefined)) e.target.blur(); });
       root.addEventListener('pointerdown', onDown, true); root.addEventListener('pointermove', onMove, true); root.addEventListener('pointerup', onUp, true); root.addEventListener('pointercancel', onUp, true); } };
 })(typeof window !== 'undefined' ? window : globalThis);

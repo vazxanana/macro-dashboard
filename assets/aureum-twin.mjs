@@ -2310,7 +2310,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     const invalidate=chosen?(chosen===1?'Below ':'Above ')+px(ref):'Range break';
     const watch=chosen?(verdictTitle==='Wait for a pullback'?(chosen===1?'Below ':'Above ')+px(s.mid-chosen*.5*a.unit):
       (chosen===1?'Above ':'Below ')+px(s.mid+chosen*.5*a.unit)):px(hi);
-    const why=verdictTitle==='No clear lean'?'No clear direction yet. Check again if the price ends a minute above or below these levels.':reason;
+    const why=verdictTitle==='No clear lean'?'No clear direction yet. Watch where the next minute ends.':reason;
     if(!demo&&a.at!==d.clearedAt&&!document.hidden&&!liveCalc.checking&&a.at%300===0&&now>=a.at&&now<a.at+60&&
        !audit.some(x=>x.market===market&&x.at===a.at&&x.h===a.h)){
       auditWindows(audit,market,a,s.mid,now,d.rows,{verdict:common,reason:why,regime:lens.regime,
@@ -2325,14 +2325,16 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     const symbol=common==='Price may rise'?'M5 17L17 5M6 5h11v11':common==='Price may fall'?'M5 5l12 12M6 17h11V6':
       common==='Skip this trade'||common==='Pause'?'M5 5l14 14M5 19L19 5':'M9 6v12M15 6v12';
     const regime=({Range:'Sideways',Mixed:'Mixed',Uptrend:'Rising',Downtrend:'Falling'})[lens.regime];
-    set(brief,'<div class="summaryBody">'+
-      '<div class="leadRow"><div class="signalIcon">'+liteIcon(symbol)+'</div><h2>'+common+'</h2><span>'+regime+'</span></div>'+
+    const trace=recent.map((bar,i)=> (3+i*96/Math.max(1,recent.length-1)).toFixed(1)+','+(32-28*(bar.close-lo)/(hi-lo||1)).toFixed(1));
+    const minuteTrace='<svg class="pulseLine" viewBox="0 0 104 38" role="img" aria-label="Last 15 minutes of closed prices"><defs><linearGradient id="twinFill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".27"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>'+
+      '<path d="M3 36 L'+trace.join(' ')+' L99 36Z" fill="url(#twinFill)"/><polyline points="'+trace.join(' ')+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="99" cy="'+trace.at(-1).split(',')[1]+'" r="2.6" fill="currentColor"/></svg>';
+    set(brief,'<div class="summaryBody insight">'+
+      '<div class="leadRow"><div class="signalIcon">'+liteIcon(symbol)+'</div><div><h2>'+common+'</h2><span>'+regime+' · Last 15 min</span></div>'+minuteTrace+'</div>'+
       '<p class="caution">'+why+'</p>'+
       (observedNote?'<p class="contextLine">'+observedNote+'</p>':'')+
       '<div class="pair"><div><small>'+(chosen?'Watch for':'Above')+'</small><b>'+watch+'</b></div><div><small>'+(chosen?'Idea fails':'Below')+'</small><b>'+(chosen?invalidate:px(lo))+'</b></div></div>'+
       '<div class="sample">What happened next <span>'+n+' similar moves</span></div>'+
-      '<div class="share" aria-hidden="true">'+a.counts.map(x=>'<i style="flex:'+x+'"></i>').join('')+'</div>'+
-      '<div class="shares">'+a.counts.map((x,i)=>'<span>'+names[i]+' <b>'+shares[i]+'</b></span>').join('')+'</div></div>');
+      '<div class="share">'+a.counts.map((x,i)=>'<div><small>'+names[i]+'</small><b>'+shares[i]+'</b><span><i style="width:'+100*x/n+'%"></i></span></div>').join('')+'</div></div>');
     if(evidenceOpen)set($('#routePath'),panel('How price could move · '+liveH+' minutes',trail+note('The gold line shows the middle result at each step. The blue area covers 8 in 10 past moves, starting at the last minute’s price.')+
       note('If a minute ends beyond the level shown for the opposite direction, the idea no longer holds. Your stop is a separate price.')));
 
