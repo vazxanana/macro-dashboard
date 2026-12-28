@@ -443,7 +443,13 @@ function mountVoice(root,panel,badge){
  let suggestion;
  // the live talk (assets/companion-live.js) speaks sentence by sentence with the chosen or best voice of this device, chat open or not. done(false) = no sound came
  let loud=null,loudTimer;
- function quiet(){clearTimeout(loudTimer);const was=loud;loud=null;if(was)was.neural?neural.stop():synth.cancel();}
+ function quiet(handoff){
+  clearTimeout(loudTimer);const was=loud;loud=null;
+  if(!was)return;
+  if(!was.neural)synth.cancel();
+  else if(typeof handoff==='string'&&handoff)neural.stop(handoff,neuralId(),Number(pace.value));
+  else neural.stop();
+ }
  function aloud(value,done,started,nextSentence){
   stop();quiet();if(!value)return false;if(!select.value)refresh();
   const id=neuralId(),token=loud={neural:!!(id&&neural?.ready())},end=ok=>{if(loud!==token)return;loud=null;clearTimeout(loudTimer);done(ok);};
@@ -465,6 +471,9 @@ function mountVoice(root,panel,badge){
  }
  function wake(){if(neural?.ready())neural.wake();else if(native)try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u);}catch{}}
  const natural=neural&&{
+  holdLine:()=>loud?.neural?neural.holdLine?.():null,
+  reclaimLine:token=>neural.reclaimLine?.(token,neuralId(),Number(pace.value)),
+  prime:text=>neural.prime?.(text,neuralId(),Number(pace.value)),
   canStart:text=>neural.canStart?.(text,neuralId(),Number(pace.value)),
   pendingTail:text=>neural.pendingTail?.(text,neuralId(),Number(pace.value)),
   clearAudio:()=>neural.forget?.(),

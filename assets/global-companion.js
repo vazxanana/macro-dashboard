@@ -107,7 +107,7 @@ async function start(){
  const feedback=element('div','ac-chat-feedback'),restore=element('button','ac-restore','Restore prompt');
  restore.type='button';restore.hidden=true;feedback.append(status,restore);
  let failedPrompt='',restoredPrompt=false;
- function clearRecovery(){failedPrompt='';restoredPrompt=false;restore.hidden=true;}
+ function clearRecovery(){clearPageRun();failedPrompt='';restoredPrompt=false;restore.hidden=true;}
  function offerRecovery(q){failedPrompt=q;restoredPrompt=false;restore.hidden=false;}
  restore.onclick=()=>{
   if(!failedPrompt||busy||disposed||!identityReady)return;
@@ -155,7 +155,7 @@ async function start(){
  log.tabIndex=0;log.addEventListener('scroll',refreshJump);
  copy.onclick=async()=>{if(!latestReply||disposed||!identityReady)return;try{await navigator.clipboard.writeText(latestReply);status.textContent='Latest reply copied';}
  catch{status.textContent='Clipboard unavailable. Select the reply text to copy it.';}};
- localOnly.onchange=()=>{status.textContent=localOnly.checked?'On this page only. Unsupported requests will not contact the planner.':'Planner available for supported requests.';};
+ localOnly.onchange=()=>{clearPageRun();status.textContent=localOnly.checked?'On this page only. Unsupported requests will not contact the planner.':'Planner available for supported requests.';};
  const brain=who.u==='owner'?window.AureumPetTasks?.brain?.(who.u,()=>localStorage,()=>sessionStorage,()=>Date.now()):null;
  // Results live outside the transcript, planner, saved turns and text-to-speech.
  const reading=element('section','ac-review-box');reading.hidden=true;
@@ -268,7 +268,8 @@ async function start(){
  const greetingHeading=hello.querySelector('b'),defaultGreeting=greetingHeading.textContent;
  function refreshGreeting(){if(brain?.greeting)greetingHeading.textContent=brain.greeting(defaultGreeting);}
  refreshGreeting();
- function resetConversation(){window.AureumPetTasks?.clearSetupQuestion?.(petWorld);live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
+ let trendHelp=null;
+ function resetConversation(){clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
  stop.onclick=()=>planning?.abort();
  async function prepareTalk(q){
   const controller=new AbortController();
@@ -733,7 +734,166 @@ async function start(){
   status.textContent='Opening '+(pages[target]||'the selected page')+'…';
   queueDeparture(target,location.href,null,true,ready);
  }
+ // Keep preview help outside the spoken receipt, saved transcript and copy buffer.
+ function clearTrendHelp(){
+  if(!trendHelp)return;
+  clearInterval(trendHelp.timer);
+  trendHelp.node.remove();
+  trendHelp=null;
+ }
+ function trendAnswer(q){
+  const steps=window.AureumPetTasks?.setupReviewTurn?.(q,petWorld);
+  return steps?.length===1&&['trendEdit','trendRepair'].includes(steps[0].kind)?steps[0]:null;
+ }
+ function showTrendHelp(row,step,receipt){
+  if(!row||!receipt||!['anchorTrend','trendEdit','trendRepair'].includes(step?.kind))return;
+  const options=receipt.trendOptions;
+  if(options!=null&&(!Array.isArray(options)||options.length<1||options.length>3||
+    !Array.from(options).every(label=>typeof label==='string'&&label.trim())))return;
+  if(!receipt.ok&&!options)return;
+  const editing=step.kind!=='anchorTrend'||!!options;
+  const question=editing&&trendAnswer('cancel edit');
+  if(editing?question?.action!=='skip'||!question.token:!step.anchors?.[1])return;
+  const seconds=receipt.trendSeconds??Number(/You have (\d+) seconds left\./.exec(receipt.text)?.[1]||0);
+  if(editing&&(!Number.isFinite(seconds)||seconds<=0||seconds>30))return;
+  const expires=Date.now()+1000*seconds;
+  const current=()=>!disposed&&identityReady&&row.isConnected&&(editing?
+   Date.now()<expires&&trendAnswer('cancel edit')?.token===question.token:
+   window.AureumPetTasks?.drawingPreviewMatches?.(receipt));
+  if(!current())return;
+  clearTrendHelp();
+  const follow=nearLatest(),node=element('div','ac-status');
+  if(editing){
+   const count=receipt.trendPointCount??Number(/Choose 1 to ([2-5])\./.exec(receipt.text)?.[1]||0);
+   const choices=options?options.map((label,i)=>'Option '+(i+1)+' · '+label.trim()):
+    Number.isInteger(count)&&count>=2&&count<=5?Array.from({length:count},(_,i)=>'Point '+(i+1)):
+    step.action==='insert'&&step.field?[]:['Open','High','Low','Close'];
+   node.textContent=options?'Choose a correction or say “use option 1”. You’ll review the line before approval.':
+    choices.length?'Say or select one answer. “Cancel edit” keeps the preview.':'Say how many bars ago. “Cancel edit” keeps the preview.';
+   const controls=element('div','ac-shortcuts');
+   controls.setAttribute('role','group');
+   controls.setAttribute('aria-label',options?'Trend line correction options':'Trend line edit answers');
+   for(const [i,label] of [...choices,'Cancel edit'].entries()){
+    // The supplied descriptions are display text only. Send a fixed command
+    // tied to the same question even if a description resembles an instruction.
+    const option=options&&i<choices.length;
+    const command=option?'use option '+(i+1):label;
+    const b=element('button','',label);
+    b.type='button';
+    if(option){
+     b.setAttribute('aria-label',label+'. Preview this correction.');
+     b.style.whiteSpace='normal';
+     b.style.textAlign='left';
+     b.style.maxWidth='100%';
+    }else if(i===choices.length)b.setAttribute('aria-label','Cancel edit and keep the trend line preview');
+    b.onclick=()=>{
+     if(busy||disposed||!identityReady||panel.hidden||trendHelp?.node!==node)return;
+     if(!current()){clearTrendHelp();status.textContent='That question expired. Preview the line again.';return;}
+     if(input.value.trim()){status.textContent='Draft preserved. Send or clear it before choosing an answer.';input.focus({preventScroll:true});return;}
+     ask(command,null,question.token);
+    };
+    controls.append(b);
+   }
+   node.append(controls);
+  }else{
+   const field=step.anchors[1].field==='high'?'low':'high';
+   node.textContent='Try saying “read the points” or “move point two to '+field+'”. Say “undo that edit” to go back or “cancel preview” to discard. Approve the drawing separately.';
+  }
+  row.append(node);
+  trendHelp={node,timer:setInterval(()=>{if(trendHelp?.node===node&&!current())clearTrendHelp();},1000)};
+  if(follow)scrollLatest();else refreshJump();
+ }
+ function showSampleChoices(row,receipt){
+  if(!receipt?.ok||!row||!receipt.sampleToken||!receipt.sampleOptions?.length)return;
+  const token=receipt.sampleToken,follow=nearLatest(),group=element('div','ac-shortcuts');
+  group.setAttribute('role','group');group.setAttribute('aria-label','Explore the selected candles');
+  for(const [label,command] of receipt.sampleOptions){
+   const b=element('button','',label);
+   b.type='button';b.title=command;
+   b.onclick=()=>{
+    if(disposed||!identityReady||busy||panel.hidden||!row.isConnected)return;
+    if(input.value.trim()){status.textContent='Send or clear your draft before selecting a candle question.';return;}
+    const route=window.AureumPetTasks?.setupReviewTurn?.(command,petWorld)?.[0];
+    const current=route?.pinAction==='watch'?(route.draft||route.expected):route?.kind==='sampleReport'?route.previous:route?.sample?.expected;
+    if(!current||current.buttonToken!==token){
+     group.remove();status.textContent='That selection changed. Ask for a new candle review.';return;
+    }
+    group.remove();ask(command);
+   };
+   group.append(b);
+  }
+  if(group.children.length>5){
+   const extra=Array.from(group.children).slice(4);
+   const more=element('button','','More ('+extra.length+')');
+   more.type='button';
+   more.setAttribute('aria-expanded','false');
+   for(const action of extra)action.remove();
+   more.onclick=()=>{
+    if(disposed||!row.isConnected)return;
+    const expand=more.getAttribute('aria-expanded')!=='true';
+    more.setAttribute('aria-expanded',String(expand));
+    more.textContent=expand?'Fewer choices':'More ('+extra.length+')';
+    if(expand)group.append(...extra);
+    else for(const action of extra)action.remove();
+    more.focus({preventScroll:true});
+    if(expand&&group.getBoundingClientRect().bottom>log.getBoundingClientRect().bottom)
+      log.scrollTop+=group.getBoundingClientRect().bottom-log.getBoundingClientRect().bottom;
+   };
+   group.append(more);
+  }
+  row.append(group);
+  if(follow)log.scrollTop=log.scrollHeight;
+ }
+ function showBriefChoices(row,step,receipt){
+  if(!receipt?.ok||!row||!['panelReading','chartBrief','briefWatch'].includes(step?.kind)||step.action==='forget')return;
+  const follow=nearLatest(),node=element('div','ac-shortcuts');
+  node.setAttribute('role','group');node.setAttribute('aria-label','Ask about this chart brief');
+  const route=command=>window.AureumPetTasks?.setupReviewTurn?.(command,petWorld)?.[0];
+  const panels=step.kind==='panelReading',marking=!!receipt.briefMarkSeconds,watch=step.kind==='briefWatch';
+  if(watch&&!receipt.watchSeconds)return;
+  const routeId=command=>{
+   const candidate=route(command);
+   return marking?candidate?.expected:!watch&&candidate?.kind==='briefWatch'?candidate.source:candidate?.token;
+  };
+  const identify=watch?'Review watch preview':panels?'List the panels':marking?'Review preview':'Repeat the chart brief';
+  const token=routeId(identify);
+  if(!token)return;
+  const until=Date.now()+(receipt.watchSeconds||receipt.briefMarkSeconds||600)*1000;
+  const current=()=>!disposed&&identityReady&&row.isConnected&&Date.now()<until&&routeId(identify)===token;
+  const choices=watch
+    ?[['Past matches','Show past matches'],['Rule','Review watch preview'],['Changes','Compare watch changes'],['Undo','Undo watch edit'],['Redo','Redo watch edit'],['Cancel','Cancel watch preview']]
+    :panels
+    ?[['Scope','List the panels'],['Changes','What changed across panels?'],['Refresh','Refresh the comparison'],
+      ...(receipt.pairView?[['Correlation','What is their correlation?'],['Divergence','Largest divergence']]:
+        receipt.frameView?[['Levels','Compare levels across timeframes'],['Overlap','Do the timeframe ranges overlap?']]:
+        [['Movers','Which panel moved most?'],['Method','How did you rank them?']])]
+    :marking
+    ?[['Retests','Mark retests'],['Dashed','Use dashed line'],['Undo edit','Undo that edit'],
+      ...(receipt.briefMarkBand?[['Midpoint','Toggle midpoint']]:[]),['Cancel','Cancel preview']]
+    :step.action==='reference'||step.review
+    ?[['Mark','Mark that'],['Touches','Mark touches'],['Watch touch','Alert me when it touches that'],['Watch close above','Tell me when it closes above that'],['Watch close below','Tell me when it closes below that'],['Evidence','Show the evidence']]
+    :step.action==='delta'||step.action==='breaks'
+    ?[['Range breaks','Did we break the old range?'],['Refresh','Refresh the brief'],['Previous reading','Repeat the chart brief']]
+    :[['Structure','Structure'],['Momentum','Momentum'],['Volatility','Volatility'],
+      step.action==='topic'?['Evidence','Show the evidence']:['Compare','Compare with the previous window'],
+      ['Changes','What changed since then?']];
+  for(const [label,command] of choices){
+   const b=element('button','',label);
+   b.type='button';b.setAttribute('aria-label',command);b.title=command;
+   b.onclick=()=>{
+    if(busy||disposed||panel.hidden||trendHelp?.node!==node)return;
+    if(!current()||routeId(command)!==token){clearTrendHelp();status.textContent='Ask for a new chart brief.';return;}
+    if(input.value.trim()){status.textContent='Draft preserved. Send or clear it before choosing a question.';input.focus({preventScroll:true});return;}
+    ask(command);
+   };
+   node.append(b);
+  }
+  row.append(node);
+  trendHelp={node,timer:setInterval(()=>{if(trendHelp?.node===node&&!current())clearTrendHelp();},5000)};
+  if(follow)scrollLatest();else refreshJump();
+ }
  async function doSteps(steps,before='',voiceCheck=null){
+  clearTrendHelp();
   const source=location.href;carriedRequest=null;
   let done=null;
   try{done=await (voiceCheck?window.AureumPetTasks.runVoicePreview(steps,petWorld,voiceCheck):window.AureumPetTasks.run(steps,petWorld));}catch{}finally{refreshCancel?.remove();refreshCancel=null;}
@@ -746,6 +906,11 @@ async function start(){
   const routeStatus=single==='nextGoal'?done:single==='chartDrawing'?(window.AureumPetTasks.drawingFailure?.(done)||window.AureumPetTasks.drawingPreviewMatches?.(done)||window.AureumPetTasks.dueSpeechLead?.(done,reply)?done:null):
    ['studyRoute','contextRoute','goalMatch','remainingGoals','routeRoutine','routinePricing','resumeScan','routeSubset','pausedStudy'].includes(single)?(window.AureumPetTasks.dueSpeechLead?.(done,reply)?done:done?.ok):null;
   message('assistant',reply,false,true,true,false,routeStatus);const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,reply);log.lastElementChild.classList.add('ac-rich');}
+  if(chartPage&&single==='chartDrawing'&&laid){
+   if(done?.sampleOptions)showSampleChoices(log.lastElementChild,done);
+   else if(['chartBrief','panelReading','briefWatch'].includes(steps[0].kind))showBriefChoices(log.lastElementChild,steps[0],done);
+   else showTrendHelp(log.lastElementChild,steps[0],done);
+  }
   if(typeof chartHint==='string')message('assistant',chartHint,false,false,true,true);
   lastTask=done?.private?'':reply;context();status.textContent='Ready';moods?.outcome(done?.ok?'success':'error');working(false);
   if(done?.after)setTimeout(done.after,700);if(done?.go)queueDeparture(done.go,source,carriedRequest,false,done.departureReady);
@@ -1641,10 +1806,136 @@ async function start(){
   if(!failed&&!log.lastElementChild?.textContent.includes(line))message('assistant',line,false);
   offer(window.AureumPetDesk.next(seen()&&{market:seen().market}));
  }
- async function ask(q,voiceCheck=null){
+ // Page checkpoints live only in this conversation. Never re-plan a partial request.
+ let pageRun=null,pageGeneration=0;
+ const retryPage=element('button','ac-restore'),cancelPage=element('button','ac-restore','Cancel remaining');
+ retryPage.type=cancelPage.type='button';
+ feedback.append(retryPage,cancelPage);
+ function showPageControls(show){
+  retryPage.hidden=cancelPage.hidden=!show;
+  if(!feedback.style)return;
+  // Keep the controls reachable on narrow charts and during a live call.
+  if(show){
+   feedback.style.setProperty('display','flex','important');
+   feedback.style.flexWrap='wrap';
+   status.style.flex='1 1 100%';
+   status.style.minWidth='0';
+  }else{
+   feedback.style.removeProperty('display');
+   feedback.style.removeProperty('flex-wrap');
+   status.style.removeProperty('flex');
+   status.style.removeProperty('min-width');
+  }
+ }
+ function clearPageRun(){
+  pageGeneration++;pageRun=null;
+  showPageControls(false);
+ }
+ clearPageRun();
+ function pageTarget(selection=context(false)){
+  // Live prices and readiness may change while a control is loading.
+  const {page,market,frame,section,layout,activeChart,indicators}=selection;
+  return JSON.stringify([page,market,frame,section,layout,activeChart,indicators]);
+ }
+ function pageNotice(text){
+  lastTask=text;
+  message('assistant',text,false);
+  status.textContent=text;
+ }
+ function currentPageRun(job){
+  if(pageRun!==job||disposed||!identityReady)return false;
+  if(job.url!==location.href||job.adapter!==window.AureumPageCompanion||localOnly.checked){
+   clearPageRun();
+   pageNotice('Page or mode changed. Remaining steps cancelled.');
+   return false;
+  }
+  return true;
+ }
+ function allowedDestination(a){return destinations.has(a.route)&&linkAllows(a.route);}
+ async function startPageRun(actions){
+  clearPageRun();
+  if(actions.some((a,i)=>!a||typeof a.type!=='string'||!a.type.trim()||
+    (a.type==='page'&&(i!==actions.length-1||!allowedDestination(a))))){
+   pageNotice('Plan stopped before step 1. Check the actions and put one available destination last.');
+   moods?.outcome('error');return;
+  }
+  if(typeof window.AureumPageCompanion?.execute!=='function'){
+   pageNotice('Page controls are unavailable. No steps applied. Try again after the page loads.');return;
+  }
+  pageRun={actions,index:0,url:location.href,adapter:window.AureumPageCompanion};
+  await advancePageRun(pageRun);
+ }
+ async function advancePageRun(job){
+  const total=job.actions.length;
+  while(job.index<total&&currentPageRun(job)){
+   const a=job.actions[job.index],step='Step '+(job.index+1)+' of '+total;
+   const label=a.type.slice(0,60);
+   status.textContent=step+' - '+label;
+   let result,uncertain=false;
+   try{
+    if(a.type==='page'){
+     if(allowedDestination(a)){
+      await vault?.flush();
+      if(!currentPageRun(job))return;
+      if(allowedDestination(a)){
+       location.assign(a.route);
+       clearPageRun();
+       pageNotice(step+' - Opening '+a.route+'.');return;
+      }
+     }
+    }else{
+     // An adapter may modify its argument before returning a failure.
+     result=await job.adapter?.execute(structuredClone(a));
+    }
+   }catch{uncertain=true;}
+   if(!currentPageRun(job))return;
+   const unavailable=a.type==='chartResearchReport'&&typeof result==='string'&&
+    /: no (?:candles are loaded yet|matching completed chart backtest)\./i.test(result);
+   if(unavailable||typeof result!=='string'||!result.trim()){
+    job.target=pageTarget();job.paused=Date.now();
+    retryPage.textContent='Retry step '+(job.index+1);
+    showPageControls(true);
+    pageNotice(step+' ('+label+') paused. '+job.index+' completed, '+(total-job.index-1)+' waiting. '+
+     (unavailable?result:uncertain?'The action may have taken effect. Check the page and retry only if it did not.':'No confirmation from this page. Check the control before retrying.')+
+     ' Retry within 5 minutes or cancel the remaining steps.');
+    moods?.outcome('error');return;
+   }
+   job.index++;
+   lastTask=step+' - '+result;
+   message('assistant',lastTask);context();
+  }
+  if(!currentPageRun(job))return;
+  clearPageRun();
+  status.textContent='Completed all '+total+' steps.';
+  moods?.outcome('success');
+ }
+ cancelPage.onclick=()=>{
+  if(busy||cancelPage.hidden||!pageRun)return;
+  clearPageRun();pageNotice('Remaining steps cancelled. Completed steps were kept.');
+ };
+ retryPage.onclick=async()=>{
+  const job=pageRun;
+  if(busy||retryPage.hidden||!job||!currentPageRun(job))return;
+  const age=Date.now()-job.paused;
+  if(age<0||age>=300000||job.target!==pageTarget()){
+   clearPageRun();pageNotice('Checkpoint expired or page selection changed. Request the remaining steps again.');return;
+  }
+  showPageControls(false);
+  working(true);
+  try{await advancePageRun(job);}
+  finally{working(false);}
+ };
+ async function ask(q,voiceCheck=null,trendToken=null){
   if(busy||!q.trim()||disposed||!identityReady)return;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   pendingDeparture?.();
-  const setupReply=!voiceCheck&&chartPage&&(window.AureumPetTasks?.setupReviewTurn?.(q,petWorld)||window.AureumPetTasks?.setupTurn?.(q,petWorld));
+  // Resolve short field names against a pending point question before general
+  // commands. A guarded study preview must still take its own validation path.
+  const field=!voiceCheck&&chartPage&&/^(?:(?:please|use|the) )?(open|high|low|close)(?:,? please)?[.!?]*$/i.exec(q);
+  const trendResponse=field&&trendAnswer(field[1].toLowerCase());
+  const setupReply=trendResponse?[trendResponse]:!voiceCheck&&chartPage&&(window.AureumPetTasks?.setupReviewTurn?.(q,petWorld)||window.AureumPetTasks?.setupTurn?.(q,petWorld));
+  if(trendToken&&setupReply?.[0]?.token!==trendToken){
+   clearTrendHelp();status.textContent='The point question changed. Nothing was edited.';return;
+  }
   if(setupReply){
    handoffGeneration++;clearRecovery();message('user',q,false);input.value='';working(true);
    await doSteps(setupReply);return;
@@ -1660,6 +1951,7 @@ async function start(){
    status.textContent='Unrecognized chart handoff request. Nothing applied. Say “help with chart handoff” for available commands.';return;
   }
   if(chartPage)handoffGeneration++;
+  clearPageRun();
   if(reader){
    if(localOnly.checked&&/\b(?:my notes|my files|my materials?|my documents|my library|my pdfs?|my playbook|related reading|library term|search library|check library)\b/i.test(q)){
     status.textContent='Private Library lookup is unavailable in page-only mode.';return;
@@ -1676,7 +1968,8 @@ async function start(){
   if(contextual){
    clearRecovery();message('user',q,false);input.value='';working(true);await doSteps(contextual);return;
   }
-  const focus=brain?.respond(q,chartPage&&context(false).market,lastDesk);
+  const habitChartContext=chartPage&&context(false);
+  const focus=brain?.respond(q,habitChartContext&&habitChartContext.market,lastDesk,habitChartContext?.frame??null);
   if(focus?.text||focus?.steps){
    if(focus.resetTopic)lastDesk=null;
    if(focus.private)refreshGreeting();
@@ -1688,7 +1981,7 @@ async function start(){
    return;
   }
   if(!focus&&extra&&window.AureumCompanionMore.match(q)&&!localOnly.checked){const kept=input.value;input.value='';if(await extra.ask(q))return;input.value=kept;}
-  const current=context();
+  const current=context(),plannedUrl=location.href,plannedTarget=pageTarget(current);
   const isStatus=/^(?:done|status|finished)[?!. ]*$/i.test(q);
   const normalized=q.toLowerCase().replace(/^please +/,'').replace(/[?!. ]+$/,'').replace(/\s+/g,' ');
   const nav=/^(?:open|go to|switch to|take me to) (?:the )?(.+)$/.exec(normalized);
@@ -1769,12 +2062,14 @@ async function start(){
   const recent=(exactRetry&&history.at(-1)?.role==='user'&&history.at(-1)?.text===q.slice(0,600)?history.slice(0,-1):history).slice(-6);
   clearRecovery();if(!exactRetry)message('user',q,true,!firstSaved);input.value='';
   status.textContent='Planning…';
+  const generation=pageGeneration;
   let planReady=false;
   try{
    let now=talkInput?.now||'';if(!speaking)try{now=await Promise.race([skills?.mood()||'',new Promise(ok=>setTimeout(ok,1500,''))]);}catch{}
    if(disposed||!identityReady)return;
    const p=await getPlan({action:'hyperionPlan',prompt:q,talk:true,...(live?.on()?{aloud:true}:{}),...(who.u==='owner'||own&&privateChat.checked?{turns:talked}:{}),...(now?{now}:{}),...(privateChat.checked?{allowHostedChat:true}:{}),context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
    if(disposed||!identityReady)return;
+   if(generation!==pageGeneration)return;
    if(!p){lastTask='Stopped planning. No workspace actions were applied.';message('assistant',lastTask,false);offerRecovery(q);status.textContent='Planning stopped';return;}
    if(!Array.isArray(p.actions))throw Error('Invalid plan.');
    planReady=true;if(p.source==='ai'&&p.reply&&!p.actions.length)keepTalk(q,p.reply);
@@ -1791,6 +2086,12 @@ async function start(){
     // When a plan proposes actions, distinguish its text from the verified
     // action result even if the model phrases it as already completed.
     message('assistant',p.actions.length?'Planner note (not a completed action): '+p.reply:p.reply);
+   }
+   if(p.actions.length>1&&!p.actions.some(a=>a?.type==='ictDesk'||a?.type==='ictTool')){
+    if(plannedUrl!==location.href||plannedTarget!==pageTarget()){
+     pageNotice('Page selection changed during planning. No steps applied.');return;
+    }
+    await startPageRun(p.actions);return;
    }
    let unsupported=[];
    for(const a of p.actions){
@@ -1913,7 +2214,7 @@ async function start(){
   onReentry:brain?()=>!disposed&&identityReady&&!document.hidden&&!busy&&!input.value.trim()&&!session?.waiting()&&!live?.on()?brain.checkIn?.():'':undefined,
   onOverLimit:(n,cap)=>{if(!disposed&&identityReady)brain?.overLimit?.(n,cap);},change:()=>live?.mine(),say:speakUp})||null;
  const dictationLifetime=new AbortController();
- live=window.AureumCompanionLive?.mount({zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,ask:(q,check)=>{vault?.showChat();return ask(q,check);},stop:()=>planning?.abort(),busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
+ live=window.AureumCompanionLive?.mount({traceChoice:()=>window.AureumPetTasks?.traceChoiceToken?.(petWorld),zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,ask:(q,check)=>{vault?.showChat();return ask(q,check);},stop:()=>planning?.abort(),busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
  live?.resume();setTimeout(()=>{if(!handoffGeneration)carryOn();},300);
  // he speaks up by himself: in the talk when it is open, else in the chat and beside the pet
  function speakUp(t){
@@ -1921,6 +2222,45 @@ async function start(){
   try{if(window.Notification?.permission==='granted'&&document.hidden)new Notification(name,{body:t});}catch{}
  }
  // reminders and price alerts that have come due (the Markets page checks its own alerts)
+ function watchReviewChoices(row,alert){
+  if(!row||!chartPage||!identityReady||disposed)return;
+  const ids=[...alert.matchAll(/^Price watch (\d+) • /gm)].map(m=>m[1]).slice(-4);
+  const pins=[...alert.matchAll(/^Drawing pin (\d+) · /gm)].map(m=>m[1]).slice(-5);
+  if(!ids.length&&!pins.length)return;
+  const tools=window.AureumPetTasks,group=element('div','ac-shortcuts');
+  group.setAttribute('role','group');group.setAttribute('aria-label','Review chart watch alerts');
+  for(const id of pins){
+   const command='Explain drawing pin alert '+id;
+   const lookup=()=>tools?.setupReviewTurn?.(command,petWorld)?.[0]?.pin?.watch?.last?.token;
+   const token=lookup();
+   if(!token)continue;
+   const button=element('button','','Explain pin '+id);
+   button.type='button';
+   button.onclick=()=>{
+    if(disposed||!identityReady||busy||panel.hidden||!row.isConnected)return;
+    if(input.value.trim()){status.textContent='Send or clear your draft before reviewing this alert.';return;}
+    if(lookup()!==token){button.remove();status.textContent='This alert has changed. Ask about the latest alert.';return;}
+    ask(command);
+   };
+   group.append(button);
+  }
+  for(const id of ids){
+   const command='Review price watch '+id;
+   const lookup=()=>tools?.setupReviewTurn?.(command,petWorld)?.[0]?.row;
+   const record=lookup();
+   if(!record?.seen)continue;
+   const b=element('button','','Review watch '+id);
+   b.type='button';
+   b.onclick=()=>{
+    if(disposed||!identityReady||busy||panel.hidden||!row.isConnected)return;
+    if(input.value.trim()){status.textContent='Send or clear your draft before reviewing the watch.';return;}
+    if(lookup()!==record){b.remove();status.textContent='That result is no longer available.';return;}
+    ask(command);
+   };
+   group.append(b);
+  }
+  if(group.children.length)row.append(group);
+ }
  async function dueNow(){
   if(disposed||!identityReady||!window.AureumPetTasks)return;
   if(!document.hidden&&!busy){
@@ -1928,6 +2268,7 @@ async function start(){
     (chartPage&&heads.hidden&&!live?.on()&&!session?.waiting()&&!input.value.trim()&&window.AureumPetTasks.suggestZoneRoutine?.(petWorld));
    if(alert){
     message('assistant',alert,false,false,true,true);
+    watchReviewChoices(log.lastElementChild,alert);
     if(panel.hidden&&heads.hidden){
      headsItem=null;heads.textContent=alert.split('\n')[0];heads.hidden=false;
      clearTimeout(headsTimer);headsTimer=setTimeout(()=>{heads.hidden=true;},60000);
@@ -1976,8 +2317,9 @@ async function start(){
  // Revalidate the identity if the page is restored from the back-forward cache.
  function dispose(){disposed=true;dictationLifetime.abort();live?.stopDictation?.();window.AureumPetTasks?.clearDrawings?.(petWorld);extra?.stop();session?.dispose();clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);clearTimeout(seatTimer);removeEventListener('scroll',reseat,{capture:true});removeEventListener('resize',reseat);removeEventListener('ms:seat',reseat);shortWindow.removeEventListener('change',placeCommands);planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
  window.addEventListener('pagehide',e=>{
+  clearTrendHelp();
   live?.stopDictation?.();pendingDeparture?.();handoffGeneration++;reader?.reset();planning?.abort();clearBacktest();
-  if(e.persisted){identityReady=false;root.hidden=true;window.AureumPetTasks?.clearDrawings?.(petWorld);}
+  if(e.persisted){clearPageRun();identityReady=false;root.hidden=true;window.AureumPetTasks?.clearDrawings?.(petWorld);}
  });
  window.addEventListener('pageshow',async e=>{
   if(!e.persisted||disposed)return;identityReady=false;root.hidden=true;
