@@ -318,7 +318,7 @@
         const market = mk(c), k = market.k;
         const quote = C.quoteOf(k);
         const F=C.FUT[k]; return {quoteCurrency:quote, tick:F?F[4]:10 ** -market.dec, ...(F?{pointValue:F[3]}:{}), rateTo:(ccy)=>rateOf(quote,ccy)};
-      }, fmt: (v) => C.fmtPx(v, mk(c).dec), paneH: () => paneH(c), visible: () => i < S.n && !!host.offsetParent });
+      }, fmt: (v) => C.fmtPx(v, mk(c).dec), paneH: () => paneH(c), visible: () => !c.opening && i < S.n && !!host.offsetParent });
     return c;
   }
   // an empty chart says what it waits for in a card (6 Dec 2026): the market, a bar that fills once, after 4 s that the feed is slow; a failed read
@@ -446,7 +446,6 @@
     if (splash && !splash.hidden) splash.hidden = true;
     const early = window.CP_EARLY;
     if (early) {
-      early.painted = true;
       // Local, opt-in measurement. No account data or timing is sent anywhere.
       if (['1', 'trace'].includes(QS.get('startup'))) requestAnimationFrame(() => {
         const output = document.createElement('output');
@@ -469,8 +468,33 @@
         document.body.append(output);
         setTimeout(() => output.remove(), 60000);
       });
-      if (early.onPaint) setTimeout(early.onPaint, 0);
+      // Give the chart a paint opportunity before loading companion modules.
+      requestAnimationFrame(() => {
+        early.painted = true;
+        if (early.onPaint) setTimeout(early.onPaint, 0);
+      });
     }
+  }
+  // The initial cache read and the fresh quote can land together. Render the
+  // series immediately, then compute studies once from the latest visible bars.
+  function finishLayers(c) {
+    const rows = shown(c);
+    c.indN = rows.length;
+    c.t1 = rows.length ? rows[rows.length - 1].time : 0;
+    inds(c); legend(c, null); sessSoon(c); mku(c);
+    requestAnimationFrame(() => { margins(c, true); legend(c); });
+  }
+  function queueLayers(c) {
+    if (c.opening) return;
+    c.opening = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      c.opening = false;
+      if (c.i >= S.n || CELLS[c.i] !== c || !c.bars.length) return;
+      const before = performance.now();
+      finishLayers(c);
+      c.indAt = performance.now();
+      c.indMs = c.indAt - before;
+    }));
   }
   function draw(c) {
     clearStudy(c);
@@ -494,8 +518,18 @@
       if (window.CP_EARLY) window.CP_EARLY.firstData = performance.now();
       requestAnimationFrame(revealChart);
     }
-    c.indN = B.length; c.t1 = B.length ? B[B.length - 1].time : 0; inds(c); legend(c, null); sessSoon(c); mku(c);
-    requestAnimationFrame(() => { margins(c, true); legend(c); });   // once the panels have their heights: an indicator's name stood at the wrong end of its panel until the next price
+    if (B.length && !c.hasDrawn && !c.replay && !c.shooting) {
+      queueLayers(c);
+      c.hasDrawn = true;
+    }
+    if (c.opening && B.length) {
+      c.indN = B.length;
+      c.t1 = B[B.length - 1].time;
+      margins(c, true);
+      legend(c, null);
+      return;
+    }
+    finishLayers(c);
   }
   // room above the candles for the names and numbers written there, so the highest candle is never behind them (22 Dec 2026); set only when it changes
   function margins(c, look) {
@@ -505,8 +539,9 @@
   }
   // session shading: soft bands behind the candles (the chart's own background is see-through), intraday charts only
   const SESS = { asia: [120, 144, 255], london: [255, 190, 90], ny: [90, 200, 160] }, SESS_N = { asia: 'Asia', london: 'London', ny: 'New York' };
-  function sessSoon(c) { if (c.sessQ) return; c.sessQ = requestAnimationFrame(() => { c.sessQ = 0; sessPaint(c); }); }
+  function sessSoon(c) { if (c.opening || c.sessQ) return; c.sessQ = requestAnimationFrame(() => { c.sessQ = 0; sessPaint(c); }); }
   function sessPaint(c) {
+    if (c.opening) return;
     tagPaint(c); if (window.CPP) window.CPP.paint(c); if (window.CPI) window.CPI.paint(c); if (window.CPLens) window.CPLens.paint(c); if (c.replay || c.pick || !c.rps.hidden) shadePaint(c);
     const sec=tfOf(c).sec;
     if(!c.fills && (!(S.brk&&sec<86400||S.sess&&sec<=3600)||built(c))){
@@ -806,7 +841,7 @@
     const z = tzOf(c); if (ty(c) === 'heikin') { const H = C.heikin(B.length > 400 ? B.slice(-400) : B), h = H[H.length - 1]; c.series.update({ time: h.time + z, open: h.open, high: h.high, low: h.low, close: h.close }); } else c.series.update({ time: b.time + z, open: b.open, high: b.high, low: b.low, close: b.close });
     if (c.over) c.over.update(overData(c)(b));
     if (c.plus || c.idea) sessSoon(c); if (c.lvT || c.lpOwn) tagPaint(c);   // the scale moves with a new high or low, the last price with each tick: the tags follow
-    const now = performance.now(); if (now - (c.indAt || 0) > Math.max(250, 8 * (c.indMs || 0))) { inds(c, c.indN === B.length); c.indN = B.length; mku(c); c.indAt = performance.now(); c.indMs = c.indAt - now;   /* heavy indicators on a long chart wait longer, so the page stays quick */ if (S.vol) c.vol.update({ time: b.time + z, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) }); }
+    const now = performance.now(); if (!c.opening && now - (c.indAt || 0) > Math.max(250, 8 * (c.indMs || 0))) { inds(c, c.indN === B.length); c.indN = B.length; mku(c); c.indAt = performance.now(); c.indMs = c.indAt - now;   /* heavy indicators on a long chart wait longer, so the page stays quick */ if (S.vol) c.vol.update({ time: b.time + z, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) }); }
     legend(c);
   }
   function onTick(k, px, t) {

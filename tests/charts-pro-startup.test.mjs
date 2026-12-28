@@ -73,3 +73,29 @@ test('only a previously synced layout for the verified user can bypass a slow re
     assert.equal(ctx.CPSYNC.layouts()[0].name, 'Late');
   }
 });
+
+test('first paint defers overlays, uses fresh bars once and ignores replaced panels', () => {
+  const script = source('assets/charts-pro.js');
+  const js = script.slice(script.indexOf('  function finishLayers('),script.indexOf('  function draw(c)'));
+  const frames = [], log = [], cell = { i:0,bars:[{time:1}] };
+  const ctx = {
+    requestAnimationFrame: f => frames.push(f), S:{n:1}, CELLS:[cell], performance,
+    shown: c => c.bars, inds: c => log.push(c.t1), legend(){}, margins(){}, sessSoon(){}, mku(){}
+  };
+  vm.runInNewContext(js,ctx);
+  ctx.queueLayers(cell);
+  frames.shift()();
+  assert.equal(cell.opening,true);
+  assert.deepEqual(log,[]);
+  cell.bars.push({time:2});
+  ctx.queueLayers(cell);
+  assert.equal(frames.length,1);
+  frames.shift()();
+  assert.equal(cell.opening,false);
+  assert.deepEqual(log,[2]);
+  frames.shift()();
+  ctx.queueLayers(cell);
+  ctx.CELLS[0] = {};
+  frames.shift()(); frames.shift()();
+  assert.deepEqual(log,[2]);
+});
