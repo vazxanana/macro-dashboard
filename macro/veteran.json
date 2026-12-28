@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-28T04:57:10.000Z",
+ "at": "2026-12-28T06:05:49.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-28T04:56:22.000Z",
+ "strategistAt": "2026-12-28T06:05:11.000Z",
  "shock": {
   "shock": "Hawkish policy shock",
   "clues": [
@@ -97,7 +97,7 @@
  "debate": [
   {
    "topic": "Direction for gold",
-   "macro": "Gold Macro Score −0.33 → AUCTION (no macro edge); next-day P(up) 50%",
+   "macro": "Gold Macro Score −0.33 → AUCTION (no macro edge); next-day P(up) 49%",
    "veteran": "7 of 8 channels observed; tally −3 → against gold",
    "stance": "qualify",
    "why": "The score is the only directional engine that passed a 20-year test (IC +0.15, > +0.25 up 69%); the channel tally is a narrative check that can lower conviction, not flip the call. A negative tally is not a sell.",
@@ -115,7 +115,7 @@
   },
   {
    "topic": "US dollar",
-   "macro": "−0.15 pts in 5 sessions (vote flat); score z (4-week fall) −0.52",
+   "macro": "−0.10 pts in 5 sessions (vote flat); score z (4-week fall) −0.52",
    "veteran": "DXY 106.11, +0.12% on the week, +2.24% over 4 weeks · broad USD +1.91% over 4 weeks",
    "stance": "qualify",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
@@ -142,7 +142,7 @@
   },
   {
    "topic": "Regime",
-   "macro": "Dollar Smile trough (global growth) · dollar liquidity rising · normal volatility",
+   "macro": "transitional dollar · dollar liquidity rising · normal volatility",
    "veteran": "Hawkish policy shock (medium confidence) · clues: 2Y +18 bp, 10Y real +9 bp, curve −1 bp, DXY +0.12%",
    "stance": "agree",
    "why": "Strongest competing explanation: A central-bank information shock (a stronger outlook revealed alongside the path): yields up with equities up points there, not to pure tightening.",
@@ -1371,7 +1371,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 47% on average, came true 38%."
  },
  "briefing": {
-  "at": "2026-12-28T04:57:10.000Z",
+  "at": "2026-12-28T06:05:49.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1379,7 +1379,7 @@
     "lean": 0,
     "fx": null,
     "k": "event",
-    "score": 2.55,
+    "score": 2.57,
     "event": {
      "title": "FOMC Meeting Minutes",
      "country": "USD",
@@ -1680,9 +1680,9 @@
      "text": "as of 2026-12-24 close"
     },
     "mark": {
-     "px": 3615.105,
-     "at": "2026-12-28T04:56:22.000Z",
-     "dist": -0.6
+     "px": 3605.995,
+     "at": "2026-12-28T06:05:11.000Z",
+     "dist": -0.85
     }
    },
    "dxy": {
@@ -3329,7 +3329,7 @@
   }
  },
  "summary": {
-  "sentence": "This week: no macro edge for gold, neutral (54% chance it is higher by 21 Jan, base 56%). USD FOMC Meeting Minutes (Wed 30 Dec, 19:00 UTC) is the event that matters most. Watch $3,682 above and $3,600 below. Levels as of the 24 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).",
+  "sentence": "This week: no macro edge for gold, neutral (54% chance it is higher by 21 Jan, base 56%). USD FOMC Meeting Minutes (Wed 30 Dec, 19:00 UTC) is the event that matters most. Watch $3,682 above and $3,568 below. Levels as of the 24 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed).",
   "bias": {
    "lean": "neutral",
    "p": 0.54,
@@ -3349,7 +3349,7 @@
     "total": 8
    },
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
-   "gapPct": -0.6
+   "gapPct": -0.9
   },
   "event": {
    "title": "FOMC Meeting Minutes",
@@ -3367,13 +3367,13 @@
     "price": 3681.9,
     "label": "20-day average",
     "dist": 1.23,
-    "distNow": 1.85
+    "distNow": 2.1
    },
    "below": {
-    "price": 3600,
-    "label": "Round number",
-    "dist": -1.02,
-    "distNow": -0.42
+    "price": 3567.9,
+    "label": "Last week's low",
+    "dist": -1.9,
+    "distNow": -1.06
    },
    "fresh": {
     "asOf": "2026-12-24",
@@ -3382,9 +3382,9 @@
     "text": "as of 2026-12-24 close"
    },
    "mark": {
-    "px": 3615.105,
-    "at": "2026-12-28T04:56:22.000Z",
-    "dist": -0.6
+    "px": 3605.995,
+    "at": "2026-12-28T06:05:11.000Z",
+    "dist": -0.85
    },
    "broken": null
   },
@@ -3409,7 +3409,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-28 04:57 UTC. Shock: Hawkish policy shock (medium). Consensus with the strategist: AUCTION · 2 agree, 4 qualify, 0 disagree; qualified: Direction for gold, Real yields, US dollar, Inflation and the next release. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (FOMC Meeting Minutes): the bias is conditional until it is over. Fails if 10Y TIPS real yield above 3.01% (+15 bp from 2.86%) turns the real-rate channel against gold; DXY above 107.7 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3823: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 3 resolved, Brier 0.2739 vs base 0.2764. Scoreboard over 3 resolved weeks: veteran 38% vs strategist 63% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 51%, t 0.71 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 0.93 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. USD FOMC Meeting Minutes on Wed 30 Dec is the week's pivot | 2. Dollar firmer over 4 weeks (DXY 106.11, +2.24%) | 3. Policy path: the 2Y rose 22 bp in 4 weeks (4.85%) At a glance: This week: no macro edge for gold, neutral (54% chance it is higher by 21 Jan, base 56%). USD FOMC Meeting Minutes (Wed 30 Dec, 19:00 UTC) is the event that matters most. Watch $3,682 above and $3,600 below. Levels as of the 24 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed). Event playbook: USD FOMC Meeting Minutes 2026-12-30 19:00 UTC: consensus n/a (previous n/a); P(gold up on the day) 51% vs base 54%; past FOMC days n 34, gold up 50%, median |move| 0.729%. Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-12-28 06:05 UTC. Shock: Hawkish policy shock (medium). Consensus with the strategist: AUCTION · 2 agree, 4 qualify, 0 disagree; qualified: Direction for gold, Real yields, US dollar, Inflation and the next release. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (FOMC Meeting Minutes): the bias is conditional until it is over. Fails if 10Y TIPS real yield above 3.01% (+15 bp from 2.86%) turns the real-rate channel against gold; DXY above 107.7 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3823: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 3 resolved, Brier 0.2739 vs base 0.2764. Scoreboard over 3 resolved weeks: veteran 38% vs strategist 63% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 51%, t 0.71 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 0.93 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. USD FOMC Meeting Minutes on Wed 30 Dec is the week's pivot | 2. Dollar firmer over 4 weeks (DXY 106.11, +2.24%) | 3. Policy path: the 2Y rose 22 bp in 4 weeks (4.85%) At a glance: This week: no macro edge for gold, neutral (54% chance it is higher by 21 Jan, base 56%). USD FOMC Meeting Minutes (Wed 30 Dec, 19:00 UTC) is the event that matters most. Watch $3,682 above and $3,568 below. Levels as of the 24 Dec close. Holiday trading ahead: New Year's Fri 1 Jan (markets closed). Event playbook: USD FOMC Meeting Minutes 2026-12-30 19:00 UTC: consensus n/a (previous n/a); P(gold up on the day) 51% vs base 54%; past FOMC days n 34, gold up 50%, median |move| 0.729%. Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
