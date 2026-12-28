@@ -16989,6 +16989,10 @@ function mount(H){
   // A completed review can invite its own exact preview or rescan phrase.
   // Keep the echo guard during playback and for approvals or extra instructions.
   const reviewReply=!over&&!playing&&!paused&&(
+   /^use that pair[.!?]?$/i.test(normalized)&&/say “?use that pair”? for a preview\./i.test(said)||
+   /^use that window(?: and trace both)?[.!?]?$/i.test(normalized)&&
+     /say “?use that window(?: and trace both)?”? for a preview\./i.test(said)&&
+     /and trace both/i.test(normalized)===/use that window and trace both/i.test(said)||
    /^run my saved comparison[.!?]?$/i.test(normalized)&&/say “?run my saved comparison”? on another chart\.$/i.test(said)||
    /^mark that setup[.!?]?$/i.test(normalized)&&/say “?mark that setup”? for a preview\.$/i.test(said)||
    /^check for a trade setup[.!?]?$/i.test(normalized)&&/say “?check for a trade setup”? for a fresh review\.$/i.test(said));
