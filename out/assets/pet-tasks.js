@@ -4790,6 +4790,101 @@
     }
     return result;
   }
+  // Contextual phrases only belong to the interrupted run that elicited them.
+  const RECOVERY_TURNS=new WeakMap();
+  function recoverySubsetIntent(q){
+    const match=/^(explain|preview|retry|resume|recover)(?: retry)?( only)? (?:original |chart batch |recovery )?steps? (.+)$/.exec(q);
+    if(!match||q.length>160)return null;
+    const tokens=match[3].split(/, *(?:and )?| and /);
+    const numbers=new Set();
+    for(const token of tokens){
+      const range=/^(?:step )?(\w+)(?: (?:through|to) (?:step )?(\w+))?$/.exec(token);
+      const start=range&&sequencePosition(range[1]),end=range?.[2]?sequencePosition(range[2]):start;
+      if(!start||start<1||end<start||end>16)return {mode:'badSubset'};
+      for(let n=start;n<=end;n++)numbers.add(n);
+    }
+    return {mode:match[1]==='explain'?'inspectSubset':'subset',selection:{numbers:[...numbers],only:!!match[2]}};
+  }
+  function selectInterruptedSteps(state,rows,model,selection){
+    const {offset,confirmed,offer}=state,locked=offset+confirmed;
+    const eligible=rows.slice(confirmed,offer.count);
+    if(!Array.isArray(selection?.numbers)||!selection.numbers.length||selection.numbers.length>16||
+      !selection.numbers.every(Number.isInteger))return {error:'Choose at least one original step number.'};
+    const invalid=selection.numbers.filter(n=>!eligible.some(row=>row.original===n));
+    if(invalid.length)return {error:'Cannot select '+invalid.join(', ')+'. Choose unfinished approved original steps • '+
+      eligible.map(row=>row.original).join(', ')+'. Completed steps stay locked and deferred steps need separate approval.'};
+    const requested=eligible.filter(row=>selection.numbers.includes(row.original));
+    const needed=new Set(requested.map(row=>row.number)),notes=[];
+    const id=n=>rows[n-offset-1].original;
+    // All incoming references point backwards. A reverse pass closes the entire
+    // dependency chain before filtering the plan in its reviewed execution order.
+    for(const row of [...eligible].reverse()){
+      if(!needed.has(row.number))continue;
+      for(const edge of model.links[row.number-1]){
+        const parent=edge.from<=offset?'earlier locked step '+edge.from:'original step '+id(edge.from);
+        notes.push('Step '+row.original+' uses '+edge.why+' from '+parent+(edge.from<=locked?' • confirmed, no replay.':'.'));
+        if(edge.from>locked)needed.add(edge.from);
+      }
+    }
+    const selected=eligible.filter(row=>needed.has(row.number));
+    const added=selected.filter(row=>!selection.numbers.includes(row.original));
+    const list=items=>items.map(row=>row.original).join(', ')||'none';
+    if(selection.only&&added.length)return {error:['Only those steps would miss prerequisites • '+list(added)+'.',...notes,
+      'Say “retry steps '+selected.map(row=>row.original).join(' and ')+'” to preview the complete chain.'].join('\n')};
+    const retry=needed.has(locked+1);
+    if(retry&&state.preflight)return {error:'The selection needs the action blocked by the indicator check. Choose an independent step or request a fresh plan.'};
+    const excluded=new Set(),last=selected.at(-1).number;
+    // Never move unselected actions across visits. Keep the intact later suffix,
+    // except for actions whose prerequisites were explicitly omitted.
+    for(const row of rows.slice(confirmed)){
+      if(needed.has(row.number))continue;
+      const edge=model.links[row.number-1].find(link=>excluded.has(link.from));
+      if(row.number<last||edge){
+        excluded.add(row.number);
+        if(edge)notes.push('Exclude '+row.original+' • needs '+edge.why+' from omitted step '+id(edge.from)+'.');
+      }
+    }
+    return {excluded,count:selected.length,retry,notes:['Requested • '+list(requested)+'. Required additions • '+list(added)+'.',
+      'Execution order • '+list(selected)+'.',...notes]};
+  }
+  function batchFollowup(text,env){
+    const state=STOPPED_BATCHES.get(env);
+    if(typeof text!=='string'||text.length>160)return null;
+    const q=text.trim().toLowerCase().replace(/’/g,"'").replace(/\s+/g,' ').replace(/[.!?]+$/,'')
+      .replace(/^(?:saturn,? )?(?:(?:can|could|would) you )?(?:please )?/,'').replace(/ please$/,'');
+    // Bind explicit commands too, including approvals parsed before a stop.
+    // A detail request may refer to a confirmed or deferred original step.
+    const explicit=batchRecoveryIntent(q);
+    if(explicit){
+      RECOVERY_TURNS.set(explicit,{state,choice:state?.choice});
+      return [{do:'batchRecovery',recovery:explicit}];
+    }
+    if(!state){
+      const preview=PREVIEWS.get(env);
+      if(SEQUENCE_PLANS.get(preview)?.offset&&["what's left",'what is left','what remains'].includes(q))
+        return [{do:'planWait',wait:{mode:'detail'}}];
+      return null;
+    }
+    const phrases={
+      'what finished':'done','what did you finish':'done','what already ran':'done',
+      'where did you stop':'status','what went wrong':'status','what is left':'left',"what's left":'left',
+      'what can still run':'left','what is blocked':'blocked',"what's blocked":'blocked',
+      'what are my options':'choices','what can i retry':'choices',
+      'retry just that step':'one','retry only the failed step':'one','try that step again':'one',
+      'retry the rest':'retry','retry the remaining steps':'retry',
+      'skip the failed step':'skip','skip that step':'skip','continue without the failed step':'skip',
+      'review my recovery choice':'review','show that choice again':'review',
+      'let me choose again':'cancel','cancel that choice':'cancel','resume that reviewed batch':'resume','resume reviewed chart batch':'resume'
+    };
+    const through=/^retry (?:through|up to and including) step (\w+)$/.exec(q);
+    const why=/^why (?:is|was) step (\w+) (?:blocked|skipped)$/.exec(q);
+    const subset=recoverySubsetIntent(q);
+    const mode=subset?.mode||(through?'through':why?'detail':Object.hasOwn(phrases,q)?phrases[q]:null);
+    if(!mode)return null;
+    const recovery=subset||{mode,number:through||why?sequencePosition((through||why)[1]):undefined};
+    RECOVERY_TURNS.set(recovery,{state,choice:state.choice});
+    return [{do:'batchRecovery',recovery}];
+  }
   function batchRecoveryIntent(q){
     const commands={'show chart batch progress':'status','show blocked chart batch steps':'blocked',
       'show chart batch recovery choices':'choices','preview retry failed batch step':'one',
@@ -4815,7 +4910,7 @@
     ticket.reason=selectionFailure?'chart selection could not be verified':
       studyFailure?'the indicator could not be verified':result.go||result.after?'an additional action is unresolved':
       result.ok?'the resulting chart could not be verified':'the chart action failed';
-    ticket.unchanged=!!(snap&&ticket.snapshot&&same(snap,ticket.snapshot)&&!selectionFailure&&!result.go&&!result.after&&(!result.ok||studyFailure));
+    ticket.unchanged=!!(snap&&ticket.snapshot&&same(snap,ticket.snapshot)&&same(ticket.beforeSelection,pausedSelection(env))&&!selectionFailure&&!result.go&&!result.after&&(!result.ok||studyFailure));
   }
   function batchRecoveryRows(state){
     const {offer,offset,confirmed}=state,model=simulateSequence(offer.nodes);
@@ -4837,14 +4932,14 @@
       done.length?'Completed preview steps '+done.join(', ')+'. Do not repeat them.':'No batch actions confirmed.',
       failed?'Original preview step '+failed.original+' • '+failed.label+' • '+failed.status+'.':'',
       blocked.length?'Blocked by references • '+blocked.join(', ')+'.':'',
-      state.canResume?'Check the chart. Say “show chart batch recovery choices”.':
+      state.canResume?'Check the chart. Ask “what can still run?” or say “show chart batch recovery choices”.':
         'No automatic retry. Check the chart and request only missing work.'].filter(Boolean).join('\n');
   }
   function retainBatchStop(env,ticket,previous,offer,offset,result){
     if(ticket.retained||ticket.confirmed>=offer.count||RUNNING_BATCHES.get(env)!==ticket)return result;
     // A whole-batch preflight rejection cannot be attributed to an individual step.
     if(!ticket.confirmed&&ticket.attempted==null&&!ticket.reason)return result;
-    const state={offer,offset,at:previous.at,guard:ticket.guard,snapshot:ticket.snapshot,
+    const state={offer,offset,at:previous.at,guard:ticket.guard,snapshot:ticket.snapshot,selection:pausedSelection(env),
       confirmed:ticket.confirmed,preflight:ticket.preflight,reason:ticket.reason||(ticket.attempted==null?'stopped before confirmation':'outcome uncertain')};
     const snap=batchSnapshot(env);
     state.canResume=!!(ticket.unchanged&&(ticket.preflight||ticket.attempted===ticket.confirmed)&&ticket.active()&&
@@ -4857,10 +4952,13 @@
     result.text+='\n'+receipt+manual;
     return result;
   }
-  function buildBatchResumption(state,mode){
+  function buildBatchResumption(state,mode,number,selection){
     const {offer,offset,confirmed}=state,rows=batchRecoveryRows(state),locked=offset+confirmed;
-    const model=simulateSequence(offer.nodes),excluded=new Set();
-    if(mode==='independent'||mode==='deferred'){
+    const model=simulateSequence(offer.nodes);
+    const subset=mode==='subset'?selectInterruptedSteps(state,rows,model,selection):null;
+    if(subset?.error)return subset;
+    const excluded=subset?.excluded||new Set();
+    if(mode==='independent'||mode==='deferred'||mode==='skip'){
       for(const row of rows.slice(confirmed)){
         const index=row.number-offset-1;
         if(row.blocked||mode==='deferred'&&index<offer.count||
@@ -4869,7 +4967,11 @@
     }
     const kept=rows.slice(confirmed).filter(row=>!excluded.has(row.number));
     if(!kept.length)return {error:'No independent actions remain for this choice. Inspect the failed action or request a fresh plan.'};
-    const count=mode==='one'?1:mode==='retry'?offer.count-confirmed:kept.length;
+    const approved=kept.filter(row=>row.number<=offset+offer.count);
+    const boundary=approved.findIndex(row=>row.original===number);
+    if(mode==='through'&&boundary<0)return {error:'Choose an unfinished approved step • '+approved.map(row=>row.original).join(', ')+'. Confirmed and deferred steps are outside this retry.'};
+    const count=subset?subset.count:mode==='one'?1:mode==='through'?boundary+1:mode==='retry'||mode==='skip'?approved.length:kept.length;
+    if(!count)return {error:'No independent approved actions remain. Say “preview deferred chart batch only” to review later work separately.'};
     const retained=model.rows.filter(row=>!excluded.has(row.number));
     const mapping=new Map(retained.map((row,i)=>[row.number,i+1]));
     const nodes=retained.map(row=>{
@@ -4887,22 +4989,27 @@
     const ids=list=>list.map(x=>x.original).join(', ')||'none';
     const omitted=rows.filter(row=>excluded.has(row.number));
     const lines=['Recovery preview only • '+count+' actions. Original preview numbers follow.',
+      ...(subset?.notes||[]),
       ...kept.slice(0,count).map(row=>row.original+'. '+row.label),
       'Already confirmed • '+ids(rows.slice(0,confirmed))+'. Earlier locked steps • '+offset+'.',
       'Still deferred • '+ids(kept.slice(count))+'.',
       'After approval, remaining steps are numbered again from one.',
       'Excluded from this continuation • '+ids(omitted)+'.'];
     if(omitted.length)lines.push('Excluded actions will require a fresh request after approval.');
-    if(state.preflight&&(mode==='one'||mode==='retry'))return {error:'The indicator check prevented this action. Choose independent work or fix the chart and start a fresh plan.'};
-    if(mode==='retry'||mode==='one')lines.push('The chart snapshot did not change. Check for an unreported effect before retrying.');
+    if(mode==='skip')lines.push('Skipped the failed action and its dependent steps. No deferred work is included in this approval.');
+    if(state.preflight&&['one','retry','through'].includes(mode))return {error:'The indicator check prevented this action. Choose independent work or fix the chart and start a fresh plan.'};
+    if(subset?.retry||['one','retry','through'].includes(mode))lines.push('The chart snapshot did not change. Check for an unreported effect before retrying.');
     if(kept.slice(0,count).some(row=>row.number>offset+offer.count))lines.push('This choice includes previously deferred work.');
-    lines.push('This is a new action count. The previous time budget does not carry over.',
-      'Say “resume reviewed chart batch” to run this selection or “cancel chart batch recovery choice” to reconsider.');
-    return {nodes,steps:plan.steps.slice(locked),completed:plan.steps.slice(0,locked),count,mode,locked,report:lines.join('\n')};
+    lines.push('This is a new action count. The previous time budget does not carry over.');
+    const inspection=lines.join('\n');
+    lines.push('Say “resume reviewed chart batch” to run this selection or “cancel chart batch recovery choice” to reconsider.');
+    return {nodes,steps:plan.steps.slice(locked),completed:plan.steps.slice(0,locked),count,mode,number,selection,original:kept.map(row=>row.original),locked,inspection,report:lines.join('\n')};
   }
   function handleBatchRecovery(env,request){
     const fail=text=>({ok:false,go:null,text});
     const state=STOPPED_BATCHES.get(env),mode=request.mode;
+    const turn=RECOVERY_TURNS.get(request);
+    if(turn&&(turn.state!==state||turn.choice!==state?.choice))return fail('That follow-up belongs to an earlier recovery choice. Review the current chart batch first.');
     if(!state)return fail('No resumable interrupted chart batch. For a successful partial batch, say “show remaining chart plan work”.');
     if(mode==='discard'){
       STOPPED_BATCHES.delete(env);
@@ -4911,7 +5018,7 @@
     const now=planClockNow(env),snap=batchSnapshot(env);
     let valid=false;
     try{valid=now!=null&&now>=state.at&&now-state.at<120000&&snap&&same(snap,state.snapshot)&&
-      !PREVIEWS.has(env)&&!UNFINISHED.has(env)&&!PREP_DRAFTS.has(env)&&!RUNNING_BATCHES.has(env)&&
+      same(pausedSelection(env),state.selection)&&!PREVIEWS.has(env)&&!UNFINISHED.has(env)&&!PREP_DRAFTS.has(env)&&!RUNNING_BATCHES.has(env)&&
       (!state.guard||state.guard()===true);}catch{}
     if(!valid){
       STOPPED_BATCHES.delete(env);
@@ -4921,6 +5028,21 @@
     const reply=lines=>({ok:true,go:null,text:[...lines,seconds+' seconds left. Nothing applied.'].join('\n')});
     const rows=batchRecoveryRows(state);
     const describe=row=>row.original+'. '+row.label+' • '+row.status;
+    if(mode==='badSubset')return fail('Use original numbers or ascending ranges, such as “retry steps two and four through six”. No choice changed.');
+    if(mode==='inspectSubset'){
+      const plan=buildBatchResumption(state,'subset',null,request.selection);
+      if(plan.error)return fail(plan.error);
+      return reply(['Inspection only. No selection changed.',plan.inspection]);
+    }
+    if(mode==='done')return reply([state.confirmed?'Confirmed actions, excluded from every retry':'No action in this batch was confirmed.',...rows.slice(0,state.confirmed).map(describe)]);
+    if(mode==='left'){
+      const remaining=rows.slice(state.confirmed+1,state.offer.count);
+      return reply(['Stopped at '+describe(rows[state.confirmed]),
+        'Independent approved steps • '+(remaining.filter(r=>!r.blocked).map(r=>r.original).join(', ')||'none'),
+        'Blocked approved steps • '+(remaining.filter(r=>r.blocked).map(r=>r.original).join(', ')||'none'),
+        'Deferred steps • '+(rows.slice(state.offer.count).map(r=>r.original).join(', ')||'none'),
+        'Say “retry just that step”, “retry through step” with a number, or “skip the failed step” for a preview.']);
+    }
     if(mode==='status')return reply([batchRecoveryReceipt(state),...rows.map(describe)]);
     if(mode==='detail'){
       const row=rows.find(x=>x.original===request.number);
@@ -4940,25 +5062,30 @@
         const candidate=buildBatchResumption(state,choice);
         lines.push(candidate.error?'“'+command+'” unavailable. '+candidate.error:'“'+command+'” • '+candidate.count+' actions.');
       }
+      lines.push('Choose original numbers with “retry steps” or check prerequisites first with “explain recovery steps”.');
+      const skip=buildBatchResumption(state,'skip');
+      if(!skip.error)lines.push('“Skip the failed step” • '+skip.count+' independent approved actions only.');
+      if(!state.preflight)lines.push('For a shorter retry, say “retry through step” with an unfinished approved number.');
       lines.push('Check the page for unreported changes. Say “discard interrupted chart batch” to stop here.');
       return reply(lines);
     }
     if(mode==='cancel'){
-      state.choice=null;
+      // A delayed subset from a prior empty selection must not re-arm a retry.
+      STOPPED_BATCHES.set(env,{...state,choice:null});
       return reply(['Choice cleared. The interrupted batch is still available.']);
     }
     if(mode==='review'||mode==='resume'){
       if(!state.choice)return fail('First choose a recovery preview. Say “show chart batch recovery choices”.');
       if(mode==='review')return reply([state.choice.report]);
-      const choice=buildBatchResumption(state,state.choice.mode);
+      const choice=buildBatchResumption(state,state.choice.mode,state.choice.number,state.choice.selection);
       if(choice.error||!same(choice.nodes,state.choice.nodes)||choice.count!==state.choice.count){
-        state.choice=null;return fail('The remaining actions changed. Review a new choice.');
+        STOPPED_BATCHES.set(env,{...state,choice:null});return fail('The remaining actions changed. Review a new choice.');
       }
       // Use the ordinary guarded batch executor and keep its remaining suffix.
       const source={nodes:choice.nodes,edits:[],offset:choice.locked,at:state.at};
       const preview={steps:choice.steps,completed:choice.completed,staged:true,at:state.at,snap:state.snapshot,
         original:choice.steps,past:[],future:[],text:choice.report};
-      const budget={op:'budget',mode:'fit',timed:false,limit:choice.count,priority:null,whole:false};
+      const budget={op:'budget',mode:'fit',timed:false,limit:choice.count,priority:null,whole:false,recoveryIds:choice.original};
       const offer=prepareChartBatch(env,source,budget,snap);
       if(offer.error||offer.count!==choice.count||!same(offer.steps,choice.steps))return fail('The batch could not be rebuilt safely. Nothing was run.');
       STOPPED_BATCHES.delete(env);
@@ -4968,8 +5095,8 @@
       return handleChartBatch(env,preview,source,{mode:'apply'},snap,seconds);
     }
     if(state.choice)return fail('Review or cancel the current chart batch recovery choice first.');
-    if(!['one','retry','independent','deferred'].includes(mode))return fail('Choose a listed chart batch recovery option.');
-    const proposal=buildBatchResumption(state,mode);
+    if(!['one','retry','independent','deferred','through','skip','subset'].includes(mode))return fail('Choose a listed chart batch recovery option.');
+    const proposal=buildBatchResumption(state,mode,request.number,structuredClone(request.selection));
     if(proposal.error)return fail(proposal.error);
     state.choice=proposal;
     return reply([proposal.report]);
@@ -5012,7 +5139,7 @@
       return {error:'Choose a positive action count up to 500 or an estimated time up to 60 minutes.'};
     if(request.priority!=null&&!(request.priority>=1&&request.priority<=size))
       return {error:'Choose a priority from remaining step 1 through '+size+'.'};
-    const original=Array.from({length:size},(_,i)=>i+1);
+    const original=request.recoveryIds||Array.from({length:size},(_,i)=>i+1);
     let candidate=chartBatchCandidate(env,source,request,snap,source.nodes,original);
     // Keep the requested order whenever it fits. A priority can only move with
     // its complete visit and earlier prerequisites. Never move a completed prefix.
@@ -5277,6 +5404,10 @@
     const estimate=measurePlanWork(env,subset,snap);
     const lines=[offset+' completed • '+steps.length+' pending.'+(mode==='prefix'?' Estimate through remaining step '+count+'.':''),
       estimate.workload,estimate.estimate];
+    if(mode==='effort'&&offset){
+      const plan=resolveSequence(source.nodes);
+      if(!plan.error)steps.forEach((s,i)=>lines.push((i+1)+'. '+setupLine(s)+(s.do==='chart'?'':' on '+walkTarget(plan.targets[offset+i]))));
+    }
     if(mode==='compare'){
       const point=SEQUENCE_CHECKPOINTS.get(previous)?.entries.get(label);
       if(!point||point.offset!==offset||!same(point.nodes.slice(0,offset),source.nodes.slice(0,offset)))
@@ -11027,6 +11158,16 @@
                 c.fillText(request.number?'Retest '+request.number:'Retest',at+(c.textAlign==='right'?-8:8),wick+offset*12+4);
               }
               return;
+            }else if(kind==='swingLevels'){
+              c.font='12px sans-serif';
+              for(const r of g.rows){
+                const a=x(r.from),b=y(r.price);
+                if(!Number.isFinite(a)||!Number.isFinite(b)||a>=mediaSize.width)continue;
+                c.strokeStyle=c.fillStyle=r.side==='support'?'#159985':'#d55151';
+                c.beginPath();c.moveTo(a,b);c.lineTo(mediaSize.width,b);c.stroke();
+                c.fillText((r.side==='support'?'S':'R')+r.rank+' '+trendPriceText(r.price),Math.max(2,mediaSize.width-116),b-3);
+              }
+              return;
             }else if(kind==='anchorTrend'){
               const points=g.points.map(p=>[x(p.time),y(p.price)]);
               if(points.some(([a,b])=>!Number.isFinite(a)||!Number.isFinite(b)))return;
@@ -11192,6 +11333,7 @@
     }catch{return reply(false,'This chart cannot confirm a zoom change.');}
   }
   function clearDrawings(env){
+    MARKED_REVIEW.delete(env);
     PANEL_READINGS.delete(env);
     CHART_BRIEFS.delete(env);
     SETUP_EVIDENCE.delete(env);
@@ -20311,8 +20453,23 @@
   }
 
   function setupReviewTurn(text,env){
+    if(typeof text==='string'&&text.length>200&&text.length<=560&&/^confirm levels on panel /i.test(text.trim())){
+      const levels=swingLevelTurn(text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,''),env);
+      return levels;
+    }
+    if(typeof text==='string'&&text.length>200&&text.length<=400&&/^confirm line on panel /i.test(text.trim())){
+      const edit=trendTurn(text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,''),DRAW_PENDING.get(env));
+      return edit?[edit]:null;
+    }
     if(typeof text!=='string'||text.length>200)return null;
     const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'').replace(/’/g,"'");
+    const since=/^(?:what (?:has )?changed since (?:the |that |my )?setup (?:review|check)|compare (?:that|the original) setup (?:with|to) now|did (?:that|the original) setup hold|what happened (?:to|after) that setup)$/.exec(q);
+    if(since){
+      const previous=SETUP_EVIDENCE.get(env);
+      if(previous&&!previous.timeline)return [{do:'chartDrawing',kind:'setupAnswer',previous,since:/^(what (?:has )?changed|compare)/.test(q)?'change':'hold'}];
+    }
+    const levels=swingLevelTurn(q,env);
+    if(levels)return levels;
     if(DRAW_PENDING.get(env)?.request?.kind==='sampleEvents'&&/^(?:cancel|discard) (?:the )?(?:event |drawing )?preview$/.test(q))
       return [{do:'chartDrawing',kind:'cancelSampleEvents'}];
     const report=sampleReportIntent(q,env);
@@ -20322,6 +20479,7 @@
     const conversation=setupConversation(q,SETUP_EVIDENCE.get(env));
     if(conversation)return [conversation];
     const watch=briefWatchTurn(q,env);if(watch)return [watch];
+    const lineReport=lineHistoryTurn(q,env);if(lineReport)return lineReport;
     const edit=trendTurn(q,DRAW_PENDING.get(env));if(edit)return [edit];
     const comparison=panelReadingTurn(q,env);if(comparison)return [comparison];
     const brief=briefTurn(q,env);if(brief)return [brief];
@@ -20397,16 +20555,66 @@
     if(pending?.request?.history&&pending.request.geometry&&(!side||!pending.review&&side!==pending.request.kind))
       DRAW_PENDING.delete(env);
   }
+  function setupSince(review,source,mode){
+    const fail=text=>({ok:false,go:null,text});
+    const rows=JSON.parse(review.history),last=rows.at(-1),at=source.findIndex(b=>b.time===last[0]);
+    if(at<49||source.length-at>302||source.findLastIndex(b=>b.time===last[0])!==at||
+       JSON.stringify(source.slice(at-49,at+1).map(b=>[b.time,b.open,b.high,b.low,b.close]))!==review.history)
+      return fail('The original 50 candles changed or are no longer in range.');
+    const newer=source.slice(at+1,-1);
+    let time=last[0];
+    for(const b of newer){
+      if(!validDrawingCandle(b,time))return fail('The newer candles cannot be verified.');
+      time=b.time;
+    }
+    const live=source.at(-1);
+    if(!Number.isSafeInteger(live?.time)||live.time<=time)return fail('The chart clock cannot be verified.');
+    const answer=text=>zoneSpeechResult({ok:true,go:null,text:review.cx.market()+' '+review.cx.interval()+' • Original review '+setupStamp(last[0])+'. '+text},text);
+    if(!newer.length)return answer('No new completed candle. The forming price is excluded.');
+    const current=evaluateSetup(source.slice(-51,-1));
+    if(!current)return fail('The current setup cannot be checked.');
+    const end=newer.at(-1);
+    const delta=Number((end.close-last[4]).toPrecision(10));
+    const change=newer.length+' new completed '+(newer.length===1?'candle':'candles')+'. Close '+last[4]+' to '+end.close+' ('+(delta>0?'+':'')+delta+'). ';
+    if(mode==='change'){
+      const label=side=>side?side+' retest':'no clear retest';
+      const lines=['Then '+label(review.side)+'. Now '+label(current.side)+'.'];
+      for(const side of ['supply','demand']){
+        const band=z=>z?z.low+' to '+z.high:'none';
+        const before=band(review.checks[side].zone),after=band(current.checks[side].zone);
+        lines.push(side+' '+(before===after?'unchanged at '+before:before+' → '+after)+'.');
+      }
+      return answer(change+lines.join(' ')+' Say “check for a trade setup” to start a new review.');
+    }
+    const side=review.side;
+    if(!side)return answer(change+'There was no clear retest in the original review. '+current.verdict);
+    const z=review.checks[side].zone;
+    const broken=b=>side==='supply'?b.close>z.high:b.close<z.low;
+    const breach=newer.findIndex(broken);
+    const recovery=breach<0?null:newer.slice(breach+1).find(b=>!broken(b));
+    const status=breach<0?'No close beyond the outer edge.':'First closing break at '+setupStamp(newer[breach].time)+' on '+newer[breach].close+'. '+
+      (recovery?'First return at '+setupStamp(recovery.time)+' on '+recovery.close+'. ':'No completed return. ')+
+      (broken(end)?'Latest close is beyond the edge.':'Latest close is back across the edge.');
+    return answer(change+'Original '+side+' '+z.low+' to '+z.high+'. '+status);
+  }
   function setupAnswer(env,focus,detail,step){
     const review=SETUP_EVIDENCE.get(env);
     const fail=text=>{if(DRAW_PENDING.get(env)?.request?.kind==='setupSample')DRAW_PENDING.delete(env);invalidateSetupPreview(env);SETUP_EVIDENCE.delete(env);return {ok:false,go:null,text:text+' Say “check for a trade setup” for a fresh review.'};};
     if(!review)return fail('I need a recent setup review.');
     try{
       const {at,key,cx,history,checks,conflict}=review,now=env.now(),state=env.chartState();
-      if(!Number.isFinite(now)||now<at||now-at>=30000)return fail('That setup review expired.');
+      if(step?.since&&(step.previous!==review||review.timeline))return {ok:false,go:null,text:'That review has been replaced.'};
+      if(!Number.isFinite(now)||now<at||now-at>=(step?.since?86400000:30000))return fail('That setup review expired.');
       if(state.ready===false||env.drawingChart(state)!==cx||cx.replay()||state.market!==cx.market()||state.frame!==cx.interval()||
         JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])!==key)return fail('The active chart changed.');
       const source=cx.bars(),closed=source.slice(-51,-1),last=closed.at(-1);
+      if(step?.since){
+        if(cx.visible?.()===false)return fail('The chart is hidden.');
+        const result=setupSince(review,source,step.since);
+        if(!result.ok)return fail(result.text);
+        if(now-at>=30000||last.time!==JSON.parse(history).at(-1)[0])invalidateSetupPreview(env);
+        return result;
+      }
       if(JSON.stringify(closed.map(b=>[b.time,b.open,b.high,b.low,b.close]))!==history)return fail('The completed candles changed.');
       review.question=null;
       if(step?.sample&&!review.timeline)return setupSampleReply(env,review,source,now,step.sample);
@@ -22868,7 +23076,767 @@
     result.text=result.text.replace('within 30 seconds','within '+Math.ceil(remaining/1000)+' seconds');
     return result;
   }
+  function zoneDraftPrice(value){
+    const text=String(value);
+    const exp=/^(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(text);
+    if(!exp)return text.replace(/^0+(?=\d)/,'').replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');
+    const digits=exp[1]+(exp[2]||''),point=1+Number(exp[3]);
+    return point<=0?'0.'+'0'.repeat(-point)+digits:digits.padEnd(point,'0');
+  }
+  const MARKED_REVIEW=new WeakMap();
+  function markedZoneIntent(q,previous){
+    const step={do:'chartDrawing',kind:'markedReview'};
+    const start=/^(?:what (?:has )?happened (?:since|after) (?:you |we |i )?(?:marked|drew) |review (?:my |the )?marked )(supply|demand|both|these|the)(?: zones?)?(?: (?:on |for )?drawing ([1-9]\d?))?$/.exec(q);
+    if(start)return {...step,side:['supply','demand'].includes(start[1])?start[1]:'both',index:Number(start[2])||null};
+    if(!previous)return null;
+    if(previous.selection){
+      const {side,event,index}=previous.selection;
+      const nav=/^(?:(show|explain|zoom in on|zoom on|focus on) (?:me )?(?:the )?)?(next|previous|same|that) (one|visit|touch|break|return)$/.exec(q);
+      if(nav&&(nav[3]==='one'||nav[3]===event)){
+        const move=nav[2]==='next'?1:nav[2]==='previous'?-1:0;
+        return {...step,previous,side,event,number:String(index+1+move),zoom:/^(zoom|focus)/.test(nav[1])};
+      }
+      const selected={...step,previous,side,event,number:String(index+1)};
+      if(['zoom in on that','focus on that','zoom on it'].includes(q))return {...selected,zoom:true};
+      if(['what happened next','then what happened','and then','what happened after that'].includes(q))
+        return {...selected,after:1};
+      const horizon=/^(?:what happened (?:in the next |after )?|and after |how about |show (?:me )?the next )(\d{1,4}|one|two|three|four|five|ten) (?:completed )?(?:candles?|bars?)(?: later)?$/.exec(q);
+      if(horizon)return {...selected,after:({one:1,two:2,three:3,four:4,five:5,ten:10})[horizon[1]]??Number(horizon[1])};
+      if(['how long until it returned','did it come back','did it recover'].includes(q)&&event==='break')
+        return {...selected,returnDelay:true};
+      if(['how long until the next visit','when did it touch again'].includes(q)&&event==='visit')
+        return {...selected,visitDelay:true};
+    }
+    const event=/^(?:zoom (?:in )?on|focus on|show|explain|when was) (?:me )?(?:the )?(first|second|third|last|latest|[1-9]\d?) (supply|demand) (visit|touch|break|return)$/.exec(q);
+    if(event)return {...step,previous,side:event[2],event:event[3],zoom:/^(zoom|focus) /.test(q),number:({second:'2',third:'3'})[event[1]]||event[1]};
+    if(['refresh zone review','what changed since that zone review','compare marked zones','which zone broke first','which zone was touched first'].includes(q))
+      return {...step,previous,side:'both',question:q};
+    if(/^(?:and |what about )(?:the )?(supply|demand)(?: zone)?$/.test(q))return {...step,previous,side:q.includes('supply')?'supply':'demand'};
+    return null;
+  }
+  function markedZoneReview(env,step,local,cx,key,now,reply){
+    const old=step.previous,fail=text=>reply(false,text);
+    const stale=()=>{if(!old||MARKED_REVIEW.get(env)===old)MARKED_REVIEW.delete(env);return fail('Review the marked zones again on the original chart.');};
+    if(!Number.isFinite(now)||cx.visible?.()===false||old&&(MARKED_REVIEW.get(env)!==old||now<old.at||now-old.at>=120000||old.key!==key))return stale();
+    if(!old)MARKED_REVIEW.delete(env);
+    const available=e=>e?.zoneKey===key&&e.zoneData&&!e.visibility.hidden&&['zones','supply','demand'].includes(e.kind);
+    const source=old?.source??(step.index?local[step.index-1]:local.findLast(e=>available(e)&&(step.side==='both'||e.zoneData[step.side])));
+    if(!local.includes(source)||!available(source))return old?stale():fail('Choose a visible supply or demand drawing on this chart. Say “list drawings” for its number.');
+    const bars=cx.bars(),start=bars.findIndex(b=>b.time===source.snapshot);
+    if(start<0||start!==bars.findLastIndex(b=>b.time===source.snapshot)||bars.length-start>3001)return stale();
+    const closed=bars.slice(start,-1);
+    let time=0;
+    for(const b of closed){
+      if(!validDrawingCandle(b,time))return stale();
+      time=b.time;
+    }
+    if(!Number.isSafeInteger(bars.at(-1)?.time)||bars.at(-1).time<=time)return stale();
+    const signature=rows=>JSON.stringify(rows.map(b=>[b.time,b.high,b.low,b.close,b.open]));
+    if(old&&(closed.length<old.length||signature(closed.slice(0,old.length))!==old.signature))return stale();
+    const sides=['supply','demand'].filter(k=>source.zoneData[k]);
+    if(step.side!=='both'&&!sides.includes(step.side))return fail('Drawing '+(local.indexOf(source)+1)+' only has '+sides.join(' and ')+'.');
+    const changed=step.question==='what changed since that zone review';
+    const stats=sides.map(side=>{
+      const z=source.zoneData[side],events={visit:[],touch:[],break:[],return:[]};
+      const inside=price=>price>=z.low&&price<=z.high;
+      const initial=source.approvalExtremes;
+      let touching=false,broken=false;
+      closed.forEach((b,i)=>{
+        // Earlier wicks on the approval candle cannot establish a post-approval touch.
+        const hit=i>0?b.high>=z.low&&b.low<=z.high:inside(b.close)||!!initial&&
+          ((b.high>initial.high&&inside(b.high))||(b.low<initial.low&&inside(b.low)));
+        const beyond=side==='supply'?b.close>z.high:b.close<z.low;
+        const row={b,i};
+        if(hit){
+          events.touch.push(row);
+          if(!touching)events.visit.push({...row,end:b,count:1});
+          else{const visit=events.visit.at(-1);visit.end=b;visit.count++;}
+        }
+        if(beyond!==broken)events[beyond?'break':'return'].push(row);
+        touching=hit;broken=beyond;
+      });
+      const count=kind=>events[kind].filter(r=>!changed||r.i>=old.length).length;
+      return {side,events,text:side+' '+zoneDraftPrice(z.low)+' to '+zoneDraftPrice(z.high)+' • visits '+count('visit')+
+        ', touching candles '+count('touch')+', closing breaks '+count('break')+', closes back across the boundary '+count('return')+
+        (closed.length?'. Latest close '+zoneDraftPrice(closed.at(-1).close)+(broken?' is beyond the outer edge.':' is within or on the original side.'):'')};
+    });
+    const label='Drawing '+(local.indexOf(source)+1)+' on '+cx.market()+' '+cx.interval()+'. ';
+    if(step.event){
+      if(closed.length!==old.length)return fail('New candles closed. Say “refresh zone review” before inspecting an event.');
+      const rows=stats.find(r=>r.side===step.side).events[step.event];
+      const index=step.number==='first'?0:/^\d+$/.test(step.number)?Number(step.number)-1:rows.length-1;
+      const row=rows[index];
+      if(!row)return fail('No such '+step.side+' '+step.event+'. Recorded '+rows.length+'.');
+      const b=row.b;
+      const selected=step.side+' '+step.event+' '+(index+1);
+      const remember=()=>MARKED_REVIEW.set(env,{...old,selection:{side:step.side,event:step.event,index}});
+      if(step.after!==undefined){
+        if(!Number.isInteger(step.after)||step.after<1||step.after>100)return fail('Choose 1 to 100 completed candles.');
+        const follow=closed.slice(row.i+1,row.i+1+step.after);
+        if(follow.length<step.after)return fail('Only '+follow.length+' completed candles after the start of '+selected+'. Ask for a shorter window or refresh later.');
+        const end=follow.at(-1),delta=Number((end.close-b.close).toPrecision(10));
+        const high=follow.reduce((a,x)=>x.high>a.high?x:a),low=follow.reduce((a,x)=>x.low<a.low?x:a);
+        const z=source.zoneData[step.side];
+        const touches=follow.filter(c=>c.high>=z.low&&c.low<=z.high).length;
+        const outside=follow.filter(c=>step.side==='supply'?c.close>z.high:c.close<z.low).length;
+        return reply(true,label+'After the start of '+selected+' at '+setupStamp(b.time)+', next '+follow.length+
+          ' completed '+(follow.length===1?'candle':'candles')+'. Close '+b.close+' to '+end.close+' ('+(delta>0?'+':'')+delta+
+          ') through '+setupStamp(end.time)+'. High '+high.high+' at '+setupStamp(high.time)+', low '+low.low+' at '+setupStamp(low.time)+
+          '. Touching candles '+touches+', closes beyond the outer edge '+outside+'.');
+      }
+      if(step.returnDelay||step.visitDelay){
+        const next=step.returnDelay?stats.find(r=>r.side===step.side).events.return.find(r=>r.i>row.i):rows[index+1];
+        const start=row.i+(row.count??1)-1;
+        const span=(next?.i??closed.length-1)-start;
+        return reply(true,label+selected+'. '+(next?(step.returnDelay?'Closed back across the boundary':'Next visit started')+
+          ' at '+setupStamp(next.b.time)+', '+span+' candle'+(span===1?'':'s')+' later.':
+          'No later '+(step.returnDelay?'return':'visit')+' in '+span+' completed candles.'));
+      }
+      if(step.zoom){
+        if(env.chartState().layout>1)return fail('Use a single chart to avoid changing linked panels.');
+        const verifyRetest=current=>{
+          const offset=current.findIndex(bar=>bar.time===source.snapshot);
+          return offset>=0&&MARKED_REVIEW.get(env)===old&&DRAW_STACK.get(env)?.includes(source)&&
+            source.valid()&&available(source)&&cx.visible?.()!==false&&current.length-offset-1===old.length&&
+            signature(current.slice(offset,-1))===old.signature;
+        };
+        return focusOverlay(env,cx,key,{markerTime:b.time,verifyRetest},false,null).then(result=>{
+          if(result.ok)remember();
+          return result.ok?reply(true,'Focused on '+step.side+' '+step.event+' '+(index+1)+' at '+setupStamp(b.time)+'. Say “restore my chart view” to return.'):result;});
+      }
+      remember();
+      return reply(true,label+step.side+' '+step.event+' '+(index+1)+' of '+rows.length+' at '+setupStamp(b.time)+
+        '. High '+b.high+', low '+b.low+', close '+b.close+'.'+(row.end?' '+row.count+' consecutive touching candles through '+setupStamp(row.end.time)+'.':''));
+    }
+    if(step.question?.startsWith('which')){
+      if(stats.length<2)return fail('This comparison needs both zones on one drawing.');
+      const kind=step.question.includes('broke')?'break':'touch';
+      const hits=stats.map(s=>({side:s.side,time:s.events[kind][0]?.b.time})).filter(s=>s.time).sort((a,b)=>a.time-b.time);
+      return reply(true,label+(!hits.length?'No completed '+kind+' recorded.':
+        (hits[0].time===hits[1]?.time?'Both zones on the same candle. Intrabar order is unknown.':hits[0].side+' first.')+' First '+kind+' at '+setupStamp(hits[0].time)+'.'));
+    }
+    const length=closed.length-(changed?old.length:0);
+    MARKED_REVIEW.set(env,{source,key,at:now,signature:signature(closed),length:closed.length});
+    return reply(true,label+length+(changed?' new completed candles since the previous review.':' completed candles since marking, starting with the candle open at approval. Only its close and new extremes inside a zone count as touches on that candle.')+
+      (!closed.length?' Waiting for the first close.':'')+'\n'+stats.filter(s=>step.side==='both'||s.side===step.side).map(s=>s.text).join('\n'));
+  }
+  function zoneDraftIntent(q,context=false){
+    const step={do:'chartDrawing',kind:'zoneDraft'};
+    const direct={'review zone preview':'review','read back the zone preview':'review',
+      'undo zone preview edit':'undo','cancel zone preview':'cancel','compare zone preview edits':'compare'};
+    if(Object.hasOwn(direct,q))return {...step,action:direct[q]};
+    const confirm=/^(?:confirm|approve) (supply|demand) (?:from )?(\d+(?:\.\d+)?) to (\d+(?:\.\d+)?)(?: and (supply|demand) (?:from )?(\d+(?:\.\d+)?) to (\d+(?:\.\d+)?))? on panel ([1-9]\d?)$/.exec(q);
+    if(confirm)return {...step,action:'confirm',panel:+confirm[7],ranges:[confirm.slice(1,4),confirm.slice(4,7)].filter(a=>a[0])};
+    if(context){
+      const pick=/^(?:keep|preview|use|show) (?:only )?(?:the )?(closer|nearest|wider|narrower|newer|older) (?:one|zone)(?: only)?$/.exec(q);
+      if(pick)return {...step,action:'inspect',metric:pick[1],pick:true};
+      const metric=/^which (?:one|zone|of these zones) is (closer|nearest|wider|narrower|newer|older)(?: to (?:the )?(?:last close|price))?$/.exec(q);
+      if(metric)return {...step,action:'inspect',metric:metric[1]};
+      const detail=/^(?:why (?:did you (?:choose|pick|mark) )?|explain |how wide is |how old is |how far (?:away )?is |show (?:me )?(?:the )?(?:evidence|retests) for )(?:(?:the|that) )?(supply|demand|this|that|each|both)(?: zones?)?$/.exec(q);
+      if(detail)return {...step,action:'inspect',side:detail[1]};
+      if(/^(?:why these zones|compare (?:these|both) zones|how did you (?:choose|find) (?:them|these zones))$/.test(q))
+        return {...step,action:'inspect',side:'both'};
+    }
+    const explicit=q.startsWith('change zone preview to ');
+    if(!context&&!explicit)return null;
+    q=q.replace(/^change zone preview to |^(?:actually|no|instead),? /,'').replace(/ instead$/,'');
+    const side=/^(?:keep |show |make it |switch to |just |only )?(supply|demand|both)(?: zones?)?(?: only)?(?: (?:over|using) (?:the last )?(\d{1,4}) candles)?$/.exec(q);
+    if(side)return {...step,action:'edit',side:side[1]==='both'?'zones':side[1],count:side[2]?+side[2]:undefined};
+    const window=/^(?:(?:use|try|make it) )?(?:the last )?(\d{1,4}) candles$/.exec(q);
+    if(window)return {...step,action:'edit',count:+window[1]};
+    const shift=/^(?:use )?(\d{1,4}) (more|fewer) candles$/.exec(q);
+    if(shift)return {...step,action:'edit',delta:+shift[1]*(shift[2]==='more'?1:-1)};
+    if(explicit)return {...step,action:'invalid'};
+    return null;
+  }
+  function plainZoneDraft(p){
+    return ['zones','supply','demand'].includes(p?.request?.kind)&&!p.transfer&&!p.pin&&
+      Object.keys(p.request).every(k=>k==='kind'||k==='count');
+  }
+  function changeZoneDraft(env,step,p,reply){
+    const fail=text=>reply(false,text);
+    if(!plainZoneDraft(p)||step.expected&&step.expected!==p)return fail('Preview a standalone supply or demand drawing first.');
+    const clear=text=>{DRAW_PENDING.delete(env);return fail(text);};
+    if(step.action==='cancel'){
+      DRAW_PENDING.delete(env);
+      return reply(true,'Cancelled the zone preview. Existing drawings are unchanged.');
+    }
+    const state=env.chartState(),cx=env.drawingChart(state),now=env.now(),{kind,count}=p.request;
+    if(!state||state.ready===false||!cx||p.cx!==cx||cx.replay()||cx.visible?.()===false||
+        cx.market()!==state.market||cx.interval()!==state.frame||
+        JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])!==p.key||
+        !Number.isFinite(now)||!(now>=p.at&&now-p.at<30000))
+      return clear('The chart changed or the zone preview expired. Preview the drawing again.');
+    const bars=cx.bars(),g=studyGeometry(kind,bars,count);
+    if(!g||JSON.stringify(g)!==p.stamp)return clear('Zone boundaries or candles changed. Preview the drawing again.');
+    const sides=['supply','demand'].filter(k=>g[k]);
+    const ranges=sides.map(k=>k+' '+zoneDraftPrice(g[k].low)+' to '+zoneDraftPrice(g[k].high)).join(' and ');
+    const panel=state.activeChart??1;
+    const readback=state.market+' '+state.frame+' • '+count+' candles. '+sides.map(k=>k+' pivot '+setupStamp(g[k].from)).join(', ')+
+      '. '+Math.ceil((30000-now+p.at)/1000)+' seconds left. Say “confirm '+ranges+' on panel '+panel+'”.';
+    if(step.action==='review')return reply(true,readback);
+    if(step.action==='inspect'){
+      const latest=completedPrice(bars);
+      if(!latest)return fail('I need a completed candle to explain the zone preview.');
+      const single=['this','that'].includes(step.side);
+      if(single&&sides.length!==1)return fail('Which zone do you mean, supply or demand?');
+      if((step.metric||step.side==='both')&&sides.length!==2)return fail('Only '+sides[0]+' is in this preview. Say “show both zones” to revise it.');
+      const wanted=single||step.metric||['both','each'].includes(step.side)?sides:[step.side];
+      if(!wanted.every(k=>g[k]))return fail('That side is missing from this preview. Say “show both zones” to revise it.');
+      const fmt=x=>zoneDraftPrice(Number(x.toPrecision(12)));
+      const facts=wanted.map(k=>{
+        const z=g[k],i=bars.findIndex(b=>b.time===z.from),pivot=bars[i],supply=k==='supply';
+        const age=bars.length-2-i,width=z.high-z.low;
+        const distance=Math.max(0,z.low-latest.close,latest.close-z.high);
+        const threshold=supply?pivot.low:pivot.high;
+        const exit=bars.slice(i+1,i+3).find(b=>supply?b.close<threshold:b.close>threshold);
+        const visits=bars.slice(i+3,-1).filter(b=>b.high>=z.low&&b.low<=z.high);
+        const location=distance===0?'inside':fmt(distance)+(latest.close>z.high?' above':' below');
+        const text=k+' '+zoneDraftPrice(z.low)+' to '+zoneDraftPrice(z.high)+', width '+fmt(width)+
+          '. Pivot '+setupStamp(z.from)+'. '+age+' completed candle'+(age===1?'':'s')+' since then. Its '+(supply?'high beat':'low undercut')+
+          ' both neighbours on each side. '+(exit.time===bars.at(-1).time?'Forming price ':'Close ')+zoneDraftPrice(exit.close)+
+          (supply?' fell below the pivot low ':' rose above the pivot high ')+zoneDraftPrice(threshold)+'. '+
+          (age<2?'Provisional. The second confirming candle is still forming.':
+           visits.length+' completed candle'+(visits.length===1?'':'s')+' touched the zone after confirmation'+
+            (visits.length?', most recently '+setupStamp(visits.at(-1).time):'')+'.')+
+          ' Last completed close '+zoneDraftPrice(latest.close)+' was '+location+' the zone.';
+        return {k,age,width,distance,text};
+      });
+      if(!step.metric)return reply(true,facts.map(f=>f.text).join('\n'));
+      const [a,b]=facts,m=step.metric,field=['closer','nearest'].includes(m)?'distance':['older','newer'].includes(m)?'age':'width';
+      const x=fmt(a[field]),y=fmt(b[field]),smaller=!['older','wider'].includes(m);
+      const winner=(a[field]<b[field])===smaller?a.k:b.k;
+      if(step.pick){
+        if(x===y)return fail('Both zones match on '+field+'. Say “keep supply” or “keep demand”. The preview is unchanged.');
+        return changeZoneDraft(env,{action:'edit',side:winner,expected:p},p,reply);
+      }
+      const lead=x===y?'Tie':winner+' is '+m;
+      return reply(true,lead+' by '+(field==='distance'?'distance from the last completed close of '+zoneDraftPrice(latest.close):field==='age'?'completed candles since pivot':'zone width')+
+        '. Supply '+x+', demand '+y+'.'+(facts.some(f=>f.age<2)?' One pivot still depends on the forming candle.':''));
+    }
+    if(step.action==='confirm'){
+      const matches=step.panel===panel&&step.ranges.length===sides.length&&sides.every(k=>step.ranges.some(([side,low,high])=>
+        side===k&&zoneDraftPrice(low)===zoneDraftPrice(g[k].low)&&zoneDraftPrice(high)===zoneDraftPrice(g[k].high)));
+      if(!matches)return fail('Panel, sides or exact prices differ. Nothing drawn. '+readback);
+      return drawOnChart([{do:'chartDrawing',kind:'approve'}],env);
+    }
+    const history=p.zoneHistory||[],prior=history.at(-1);
+    if(step.action==='compare'||step.action==='undo'){
+      if(!prior)return fail('No previous zone preview edit to '+step.action+'.');
+      if(step.action==='compare')return reply(true,'Before • '+prior.count+' candles, '+prior.ranges+'. Now • '+count+' candles, '+ranges+'.');
+    }else if(step.action!=='edit')return fail('Choose supply, demand or both and one candle count. The preview is unchanged.');
+    const back=step.action==='undo',target=back?prior.kind:step.side||kind;
+    const n=back?prior.count:step.count??(count+(step.delta??0));
+    if(!Number.isInteger(n)||n<10||n>300)return fail('Choose 10 to 300 candles. The preview is unchanged.');
+    if(n===count&&target===kind)return reply(true,readback);
+    const candidate=studyGeometry(target,bars,n);
+    if(!candidate||target==='zones'&&step.side==='zones'&&(!candidate.supply||!candidate.demand))
+      return fail('No confirmed match for that selection. The existing preview is unchanged.');
+    if(back&&JSON.stringify(candidate)!==prior.stamp)return fail('The earlier zone changed. The current preview is unchanged.');
+    const result=drawOnChart([{do:'chartDrawing',kind:target,count:n}],env);
+    const fresh=DRAW_PENDING.get(env);
+    if(!result.ok||!plainZoneDraft(fresh)||fresh.stamp!==JSON.stringify(candidate)||fresh.key!==p.key||fresh.cx!==cx){
+      DRAW_PENDING.delete(env);
+      return fail('Could not verify the revised preview. Start a fresh drawing.');
+    }
+    fresh.zoneHistory=back?history.slice(0,-1):[...history,{kind,count,ranges,stamp:p.stamp}].slice(-10);
+    return reply(true,result.text+' Say “review zone preview” for exact confirmation or “undo zone preview edit”.');
+  }
+  // A is the swing origin (100% retracement), B the end (0%).
+  // Offsets are measured from the forming candle, which is zero.
+  const fibReplies=new WeakMap();
+  function fibTurn(text,env){
+    const p=DRAW_PENDING.get(env);
+    if(!['fib','fibExtension'].includes(p?.request?.kind)||p.transfer||p.request.viewport||
+       Object.keys(p.request).some(k=>!['count','kind'].includes(k))||typeof text!=='string'||text.length>220)return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'').replace(/^(?:please|actually),? /,'')
+      .replace(/\bfibonacci\b/g,'fib').replace(/ instead$/,'');
+    const actions=new Map([['review fib anchors','review'],['show fib levels','levels'],['read back the anchors','review'],
+      ['flip the fib','flip'],['reverse fib','flip'],['reverse the swing','flip'],['swap the anchors','flip'],
+      ['undo fib edit','undo'],['redo fib edit','redo'],['reset fib anchors','reset'],['cancel fib preview','cancel'],
+      ['switch to extensions','fibExtension'],['switch to retracement','fib'],['switch to retracements','fib'],
+      ['low to high','up'],['high to low','down']]);
+    let op=actions.get(q),args;
+    if(!op){
+      const pair=/^(?:use|set fib anchors|draw it) from (?:the )?(open|high|low|close) (\d{1,3}) (?:candles?|bars?) ago to (?:the )?(open|high|low|close) (\d{1,3}) (?:candles?|bars?) ago$/.exec(q);
+      const move=/^(?:move|set|change) (?:the )?(first|second|start|end|a|b) anchor to (?:the )?(open|high|low|close) (\d{1,3}) (?:candles?|bars?) ago$/.exec(q);
+      const shift=/^(?:move|shift) (?:the )?(first|second|start|end|a|b) anchor ([1-9]\d{0,2}) (?:candles?|bars?) (earlier|later)$/.exec(q);
+      const confirm=/^confirm fib (retracement|extensions) from ([\d.]+(?:e[+-]?\d+)?) to ([\d.]+(?:e[+-]?\d+)?) on panel ([1-9]\d?)$/.exec(q);
+      args=pair||move||shift||confirm;
+      if(!args)return null;
+      op=pair?'pair':move?'move':shift?'shift':'confirm';
+    }
+    const step={do:'chartDrawing',kind:'fibReply'};
+    fibReplies.set(step,{p,op,args});
+    return [step];
+  }
+  function fibSnapshot(bars,count,spec){
+    // Equal extremes can shift an automatic endpoint to a later candle
+    // without changing any plotted price. Manual anchors keep their offsets.
+    const anchors=spec||fibInitial(bars,count,'fib');
+    const identity=anchors&&[anchors.a,anchors.b].map(r=>[r.ago,r.field,bars.at(-1-r.ago)?.[r.field]]);
+    return JSON.stringify([bars.at(-1)?.time,identity,bars.slice(-count,-1).map(b=>[b.time,b.open,b.high,b.low,b.close])]);
+  }
+  function fibInitial(bars,count,kind){
+    const auto=retracementLevels(bars,count);
+    if(!auto)return null;
+    const high=auto.levels[0]>auto.levels.at(-1);
+    const point=(field,value)=>({field,ago:bars.length-1-bars.findLastIndex(b=>b[field]===value)});
+    return {kind,a:point(high?'low':'high',auto.levels.at(-1)),b:point(high?'high':'low',auto.levels[0])};
+  }
+  function fibEditedGeometry(bars,count,spec){
+    const {a,b,kind}=spec;
+    if(!drawingGeometry('range',bars,count)||a.ago===b.ago||
+       [a,b].some(r=>!Number.isInteger(r.ago)||r.ago<0||r.ago>=count))return null;
+    const first=bars.at(-1-a.ago),second=bars.at(-1-b.ago),start=first[a.field],end=second[b.field];
+    if(start===end||![start,end].every(v=>Number.isFinite(v)&&v>0))return null;
+    const from=Math.min(first.time,second.time),to=bars.at(-1).time;
+    if(kind==='fib')return {from,to,levels:[end,...[.236,.382,.5,.618,.786].map(r=>end+(start-end)*r),start]};
+    return projectedFib(from,to,start,end);
+  }
+  function fibReadback(bars,spec,panel){
+    const label=r=>r.field+' '+bars.at(-1-r.ago)[r.field]+' at '+setupStamp(bars.at(-1-r.ago).time)+
+      (r.ago?' ('+r.ago+' bars ago)':' (forming candle)');
+    const a=bars.at(-1-spec.a.ago)[spec.a.field],b=bars.at(-1-spec.b.ago)[spec.b.field];
+    const mode=spec.kind==='fib'?'retracement':'extensions';
+    return 'A '+label(spec.a)+' → B '+label(spec.b)+'. '+(a<b?'Rising':'Falling')+' swing. '+
+      (spec.kind==='fib'?'0% at B, 100% at A. ':'Projected beyond B. ')+
+      'Say “confirm fib '+mode+' from '+a+' to '+b+' on panel '+panel+'”.';
+  }
+  function handleFibTurn(env,step){
+    const fail=text=>({ok:false,go:null,text}),ok=text=>({ok:true,go:null,text});
+    const token=fibReplies.get(step);
+    if(!token||token.p!==DRAW_PENDING.get(env))return fail('That Fibonacci preview has changed.');
+    const {p,op,args}=token,{count,kind}=p.request;
+    if(op==='cancel'){DRAW_PENDING.delete(env);return ok('Cancelled the Fibonacci preview.');}
+    const state=env.chartState(),cx=env.drawingChart(state),now=env.now();
+    const stale=()=>{DRAW_PENDING.delete(env);return fail('The chart, candles or deadline changed. Preview Fibonacci again.');};
+    if(!state||!cx||cx!==p.cx||state.ready===false||cx.visible?.()===false||cx.replay()||
+       cx.market()!==state.market||cx.interval()!==state.frame||!Number.isFinite(now)||!(now>=p.at&&now-p.at<30000)||
+       JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])!==p.key)return stale();
+    const bars=cx.bars(),snapshot=fibSnapshot(bars,count,p.fibDraft?.spec),panel=state.activeChart??1;
+    const current=p.fibDraft?.spec||fibInitial(bars,count,kind);
+    if(!current||p.fibSnapshot!==snapshot||JSON.stringify(fibEditedGeometry(bars,count,current))!==p.stamp)return stale();
+    const read=spec=>state.market+' '+state.frame+' • '+fibReadback(bars,spec,panel);
+    if(op==='review')return ok(read(current)+' '+Math.ceil((p.at+30000-now)/1000)+' seconds left.');
+    if(op==='levels'){
+      const g=fibEditedGeometry(bars,count,current);
+      return ok(g.levels.map((v,i)=>(g.labels||[0,23.6,38.2,50,61.8,78.6,100])[i]+'% at '+v).join(' / '));
+    }
+    if(op==='confirm'){
+      const price=r=>String(bars.at(-1-r.ago)[r.field]);
+      const clean=s=>/^\d+(?:\.\d+)?$/.test(s)?s.replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,''):s;
+      if(args[1]!== (kind==='fib'?'retracement':'extensions')||clean(args[2])!==price(current.a)||
+         clean(args[3])!==price(current.b)||+args[4]!==panel)return fail('Type, direction, prices or panel differ. '+read(current));
+      return drawOnChart([{do:'chartDrawing',kind:'approve'}],env);
+    }
+    const undo=p.fibDraft?.undo||[],redo=p.fibDraft?.redo||[];
+    let spec={...current};
+    if(op==='undo'||op==='redo'){
+      const prior=(op==='undo'?undo:redo).at(-1);
+      if(!prior)return fail('No Fibonacci preview edit to '+op+'.');
+      spec=prior.spec;
+      if(JSON.stringify(fibEditedGeometry(bars,count,spec))!==prior.stamp)
+        return fail('A previous anchor changed. The current preview is unchanged.');
+    }else if(op==='reset')spec=fibInitial(bars,count,kind);
+    else if(op==='pair')spec={kind,a:{field:args[1],ago:+args[2]},b:{field:args[3],ago:+args[4]}};
+    else if(op==='move'||op==='shift'){
+      const k=['first','start','a'].includes(args[1])?'a':'b';
+      spec[k]=op==='move'?{field:args[2],ago:+args[3]}:
+        {...spec[k],ago:spec[k].ago+(args[3]==='earlier'?1:-1)*Number(args[2])};
+    }else if(op==='fib'||op==='fibExtension')spec.kind=op;
+    else{
+      const rising=bars.at(-1-spec.a.ago)[spec.a.field]<bars.at(-1-spec.b.ago)[spec.b.field];
+      if(op==='flip'||rising!==(op==='up'))[spec.a,spec.b]=[spec.b,spec.a];
+    }
+    const g=spec&&fibEditedGeometry(bars,count,spec);
+    if(!g)return fail('Keep two distinct candles and prices within offsets 0 to '+(count-1)+' and at least one positive level. Preview unchanged.');
+    if(JSON.stringify(spec)===JSON.stringify(current))return ok('Already selected. '+read(current));
+    const prior={spec:current,stamp:p.stamp};
+    const fibDraft={spec,undo:op==='undo'?undo.slice(0,-1):[...undo,prior].slice(-10),
+      redo:op==='redo'?redo.slice(0,-1):op==='undo'?[...redo,prior]:[]};
+    DRAW_PENDING.set(env,{...p,at:now,request:{...p.request,kind:spec.kind},stamp:JSON.stringify(g),fibDraft,
+      fibSnapshot:fibSnapshot(bars,count,spec)});
+    return ok('Preview only • '+read(spec)+' 30 seconds left. Say “undo fib edit” to go back.');
+  }
+  // Number distinct prices by distance from the last completed close.
+  // A repeated exact pivot adds evidence, never a second line at that price.
+  function swingLevelIntent(q){
+    const m=/^(?:draw|mark|plot|preview) (?:the )?(?:(nearest|most recent|most repeated) )?([1-5]|one|two|three|four|five) (support|resistance)(?: levels?)?(?: and (?:([1-5]|one|two|three|four|five) )?(support|resistance)(?: levels?)?)?(?: over (?:the last )?([1-9]\d{1,2}) (?:completed )?(?:candles|bars))?$/.exec(q);
+    if(!m||m[3]===m[5])return null;
+    const sizes={support:0,resistance:0};
+    sizes[m[3]]=setupNumber(m[2]);
+    if(m[5])sizes[m[5]]=setupNumber(m[4]||m[2]);
+    return {do:'chartDrawing',kind:'swingLevels',count:Number(m[6]||50),levels:{sizes,sort:m[1]||'nearest'}};
+  }
+  function swingLevelData(bars,count){
+    if(!Array.isArray(bars)||!Number.isInteger(count)||count<10||count>300||bars.length<=count)return null;
+    const data=bars.slice(-count-1,-1),live=bars.at(-1)?.time;
+    if(!drawingGeometry('range',data,count)||!Number.isSafeInteger(live)||live<=data.at(-1).time)return null;
+    const close=data.at(-1).close,all=[];
+    for(const side of ['support','resistance']){
+      const low=side==='support',field=low?'low':'high',groups=new Map();
+      for(let i=2;i<count-2;i++){
+        const price=data[i][field];
+        if(low?price>=close:price<=close)continue;
+        if(![-2,-1,1,2].every(j=>low?data[i+j].low>price:data[i+j].high<price))continue;
+        const row=groups.get(price)||{side,price,from:data[i].time,hits:0};
+        row.hits++;row.last=data[i].time;row.confirmed=data[i+2].time;
+        groups.set(price,row);
+      }
+      const ranked=[...groups.values()].sort((a,b)=>Math.abs(a.price-close)-Math.abs(b.price-close));
+      ranked.forEach((row,i)=>all.push({...row,rank:i+1}));
+    }
+    return {close,all,from:data[0].time,to:data.at(-1).time,
+      snapshot:JSON.stringify([live,data.map(b=>[b.time,b.high,b.low,b.close])])};
+  }
+  function swingLevelPick(data,settings){
+    const rows=[];
+    if(!settings||!['nearest','most recent','most repeated'].includes(settings.sort))return null;
+    for(const side of ['support','resistance']){
+      const choices=data.all.filter(r=>r.side===side),ids=settings.ids?.[side];
+      const n=settings.sizes?.[side];
+      if(!Number.isInteger(n)||n<0||n>5||n>choices.length)return null;
+      if(ids){
+        if(!Array.isArray(ids)||ids.length!==n||new Set(ids).size!==n||ids.some(i=>!Number.isInteger(i)||!choices[i-1]))return null;
+        rows.push(...ids.map(i=>choices[i-1]));
+      }else{
+        if(settings.sort==='most recent')choices.sort((a,b)=>b.last-a.last);
+        if(settings.sort==='most repeated')choices.sort((a,b)=>b.hits-a.hits);
+        rows.push(...choices.slice(0,n));
+      }
+    }
+    return rows.length?{from:Math.min(...rows.map(r=>r.from)),to:data.to,close:data.close,rows}:null;
+  }
+  function swingLevelLabel(rows){
+    return rows.map(r=>r.side+' '+r.rank+' at '+trendPriceText(r.price)).join(', ');
+  }
+  function swingLevelSummary(g,count,panel){
+    return count+' completed candles • close '+g.close+'. Ranks by distance. Say “confirm levels on panel '+panel+' '+swingLevelLabel(g.rows)+'”.';
+  }
+  // A level keeps its approval-time rank even if the latest close crosses it.
+  const levelTopics=new WeakMap(),levelQuestions=new WeakMap();
+  function levelEventQuestion(q){
+    const select=/^(?:(?:inspect|show|explain|go to) )?(?:(?:the|its) )?(first|latest|last|next|previous) (?:level )?(event|touch|probe|break|return|exact close)(?: candle)?$/.exec(q);
+    if(select)return {direction:select[1],type:select[2]};
+    const nth=/^(?:inspect|show|explain) (?:level )?(event|touch|probe|break|return|exact close) (?:number )?([1-9]\d{0,3})$/.exec(q);
+    if(nth)return {number:+nth[2],type:nth[1]};
+    if(/^(?:zoom (?:in )?(?:to|on)|focus on) (?:this|that|the selected) (?:level )?event$/.test(q))return {zoom:true};
+    if(/^(?:show|explain|describe) (?:the |that |this )?(?:event candle|candle evidence)$/.test(q))return {offset:0};
+    const neighbor=/^(?:show|describe) (?:the )?(previous|next) candle$/.exec(q);
+    if(neighbor)return {offset:neighbor[1]==='next'?1:-1};
+    const window=/^(?:what happened (?:in )?(?:the )?next|review (?:the )?next) ([1-9]|1\d|20) (?:candles|bars)$/.exec(q);
+    return window?{window:+window[1]}:null;
+  }
+  function levelEventStamp(closed,index){
+    return JSON.stringify(closed.slice(0,index+1).map(b=>[b.time,b.open,b.high,b.low,b.close]));
+  }
+  function inspectLevelEvent(env,turn,result,closed,cx,state,now){
+    const fail=text=>({ok:false,go:null,text}),ok=text=>({ok:true,go:null,text});
+    const {entry,topic,eventQuery:q}=turn,{row,events}=result,record=entry.swingRecord;
+    const retained=topic.event;
+    const needsCursor=!q.type||q.direction==='previous'||q.direction==='next';
+    if(needsCursor&&!retained)return fail('Select a candle first, for example “inspect the latest break”.');
+    if(needsCursor&&levelEventStamp(closed,retained.index)!==retained.stamp){
+      levelTopics.delete(env);
+      return fail('The selected event history changed. Review the level again.');
+    }
+    const type=q.type||retained.type;
+    const matches=events.filter(e=>type==='event'||e.types.includes(type));
+    let event;
+    if(!q.type)event=matches.find(e=>e.index===retained.index);
+    else if(q.direction==='previous')event=matches.findLast(e=>e.index<retained.index);
+    else if(q.direction==='next')event=matches.find(e=>e.index>retained.index);
+    else if(q.number)event=matches[q.number-1];
+    else event=q.direction==='first'?matches[0]:matches.at(-1);
+    if(!event)return fail('No matching '+type+' at that position. Found '+matches.length+' since approval.');
+    const i=event.index,candle=closed[i],stamp=levelEventStamp(closed,i);
+    const title=swingLevelLabel([row])+' • '+type+' '+(matches.indexOf(event)+1)+' of '+matches.length+
+      ' • '+setupStamp(candle.time)+' chart time • '+event.text+'. ';
+    const distance=v=>v===row.price?'on the level':Number(Math.abs(v-row.price).toPrecision(10))+(v>row.price?' above':' below');
+    const evidence=b=>'Open '+b.open+', high '+b.high+', low '+b.low+', close '+b.close+' ('+distance(b.close)+').';
+    if(q.zoom){
+      if(state.layout!==1)return fail('Use a single chart to avoid moving linked panels. '+title);
+      if(entry.visibility.hidden)return fail('The selected level drawing is hidden. I kept the chart view.');
+      const scale=cx.chart.timeScale(),before=turn.view;
+      const sameView=(a,b)=>a&&b&&Math.abs(a.from-b.from)<.05&&Math.abs(a.to-b.to)<.05;
+      if(!sameView(before,scale.getVisibleLogicalRange()))return fail('The view changed after the zoom request. I kept your current view.');
+      const source=cx.bars(),bounds=markerBounds(source,candle.time);
+      const target=bounds&&drawingWindow(source,bounds.from,bounds.to);
+      if(!target)return fail('The selected candle is no longer available.');
+      const timeline=source.map(b=>b.time),saved=DRAW_VIEW.get(env);
+      const verifyRetest=bars=>{
+        const current=env.chartState(),start=bars.findIndex(b=>b.time===record.live);
+        return current?.layout===1&&current.ready!==false&&env.drawingChart(current)===cx&&cx.visible?.()!==false&&
+          !cx.replay()&&entry.valid()&&!entry.visibility.hidden&&DRAW_STACK.get(env)?.includes(entry)&&
+          JSON.stringify([current.market,current.frame,cx.TZ,current.layout,current.activeChart])===record.key&&
+          start>=0&&start+i<bars.length-1&&levelEventStamp(bars.slice(start,start+i+1),i)===stamp;
+      };
+      return focusOverlay(env,cx,record.key,{verifyRetest,markerTime:candle.time},false).then(receipt=>{
+        if(receipt.ok)return ok(title+'Event candle in focus. Say “restore my chart view” to return.');
+        // A chart can apply the range and then throw before focusOverlay saves
+        // a restore point. Never roll back a newer pan or another panel.
+        try{
+          const current=cx.bars();
+          if(DRAW_VIEW.get(env)===saved&&topic===levelTopics.get(env)&&verifyRetest(current)&&
+             timeline.every((t,j)=>current[j]?.time===t)&&sameView(target,scale.getVisibleLogicalRange())&&!sameView(before,target)){
+            scale.setVisibleLogicalRange({...before});
+            if(sameView(before,scale.getVisibleLogicalRange()))return fail('Zoom failed. Restored your previous chart view.');
+          }
+        }catch{/* Preserve the original failure if the chart is unavailable. */}
+        return receipt;
+      });
+    }
+    const remember=()=>levelTopics.set(env,{at:now,entry,row,event:{type,index:i,stamp}});
+    if(q.window){
+      const after=closed.slice(i+1,i+1+q.window);
+      if(!after.length)return fail('No completed candle follows this event yet.');
+      const above=after.filter(b=>b.close>row.price).length,below=after.filter(b=>b.close<row.price).length;
+      remember();
+      return ok(title+'Next '+after.length+'/'+q.window+' completed candles • '+above+' closes above, '+below+
+        ' below, '+(after.length-above-below)+' on the level. Low '+Math.min(...after.map(b=>b.low))+
+        ', high '+Math.max(...after.map(b=>b.high))+'. Last close '+after.at(-1).close+' ('+distance(after.at(-1).close)+').');
+    }
+    if(q.offset){
+      const neighbor=closed[i+q.offset];
+      if(!neighbor)return fail(q.offset<0?'No earlier close since approval.':'The next candle has not closed.');
+      remember();
+      return ok(title+(q.offset<0?'Previous':'Next')+' candle • '+setupStamp(neighbor.time)+'. '+evidence(neighbor)+
+        (i+q.offset===0?' The range includes time before approval.':''));
+    }
+    remember();
+    const reference=i?'Previous close '+closed[i-1].close:'Approval price '+record.price;
+    return ok(title+reference+'. '+evidence(candle)+(i===0?' The range includes time before approval and is excluded from touches.':'')+
+      (state.layout===1&&!entry.visibility.hidden?' Say “zoom to that event” or “next event”.':' Say “show next candle” or “next event”.'));
+  }
+  function approvedLevelTurn(q,env){
+    const suffix=/ (?:on|for) drawing ([1-9]|1\d|20)$/.exec(q);
+    if(suffix)q=q.slice(0,-suffix[0].length);
+    const filters={'review drawn levels':'all','where is price relative to my levels':'all',
+      'what happened since i drew the levels':'all','which levels broke':'broken',
+      'which levels were touched':'touched','which levels recovered':'returned',
+      'which levels are still broken':'outside','which level is closest now':'closest'};
+    const follow={'when did it break':'break','did it recover':'return','when did it return':'return',
+      'how many times did it break':'break','how far did it move':'distance','show its level history':'history'};
+    const target=/^(what happened (?:at|to)|review|did price touch|did price break|show history for|how far is price from|what about) (support|resistance) (at )?(\d+(?:\.\d+)?)(?: since (?:it was drawn|i drew it))?$/.exec(q);
+    let op=Object.hasOwn(filters,q)?filters[q]:null,topic;
+    if(target)op=target[1]==='show history for'?'history':target[1].startsWith('how far')?'distance':'detail';
+    const eventQuery=!op&&!suffix&&levelTopics.has(env)?levelEventQuestion(q):null;
+    if(!op&&!suffix&&(eventQuery||Object.hasOwn(follow,q))){
+      topic=levelTopics.get(env);
+      if(!topic||!(env.now()>=topic.at&&env.now()-topic.at<60000))return null;
+      op=eventQuery?'event':follow[q];
+    }
+    if(!op)return null;
+    const step={do:'chartDrawing',kind:'approvedLevelReview'};
+    try{
+      const state=env.chartState(),cx=env.drawingChart(state);
+      const local=(DRAW_STACK.get(env)||[]).filter(s=>s.cx===cx&&s.valid());
+      const entry=topic?topic.entry:suffix?local[+suffix[1]-1]:local.findLast(s=>s.swingRecord);
+      const view=eventQuery?.zoom&&state.layout===1?cx.chart.timeScale().getVisibleLogicalRange():null;
+      levelQuestions.set(step,{entry,op,topic,eventQuery,view:view&&{from:view.from,to:view.to},number:suffix?+suffix[1]:null,side:target?.[2],
+        price:target?.[3]?target[4].replace(/^0+(?=\d)/,'').replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,''):null,
+        rank:target&&!target[3]?Number(target[4]):null});
+    }catch{/* An unavailable chart produces a read-only error. */}
+    return [step];
+  }
+  function levelMotion(row,record,closed){
+    const support=row.side==='support',sign=support?-1:1;
+    const side=price=>Math.sign((price-row.price)*sign);
+    let last=side(record.price),touches=0,probes=0,equals=0,outside=0;
+    let min=Infinity,max=-Infinity;
+    const breaks=[],returns=[],events=[];
+    for(const [i,b] of closed.entries()){
+      const current=side(b.close);
+      const labels=[],types=[];
+      if(i>0&&b.low<=row.price&&b.high>=row.price){
+        types.push('touch');
+        touches++;
+        if(last<0&&current<0&&side(support?b.low:b.high)>0){probes++;types.push('probe');labels.push('through and back inside');}
+        else labels.push('range touch');
+      }
+      if(current===0){equals++;types.push('exact close');labels.push('close on level');}
+      if(current>0){
+        outside++;
+        if(last<=0){breaks.push(b);types.push('break');labels.push('closing break');}
+      }else if(current<0&&last>0){returns.push(b);types.push('return');labels.push('return close');}
+      // Equality neither reverses a break nor starts another one.
+      if(current)last=current;
+      if(labels.length)events.push({index:i,types,time:b.time,text:labels.join(', ')+' • close '+b.close});
+      min=Math.min(min,b.close);max=Math.max(max,b.close);
+    }
+    const latest=closed.at(-1).close,distance=Math.abs(latest-row.price);
+    const position=distance?Number(distance.toPrecision(10))+' '+(latest>row.price?'above':'below'):'on level';
+    const initial=side(record.price)>0?' Already beyond at approval.':'';
+    return {row,touches,probes,equals,outside,breaks,returns,events,min,max,distance,position,initial,
+      beyond:side(latest)>0,unrecovered:last>0};
+  }
+  function reviewApprovedLevels(env,step){
+    const fail=text=>({ok:false,go:null,text}),ok=text=>({ok:true,go:null,text});
+    const turn=levelQuestions.get(step),entry=turn?.entry,record=entry?.swingRecord;
+    if(!turn?.topic)levelTopics.delete(env);
+    if(!record)return fail('Choose an approved numbered support or resistance drawing on this chart.');
+    const {topic,op,number}=turn,now=env.now();
+    if(topic&&(topic!==levelTopics.get(env)||!(now>=topic.at&&now-topic.at<60000)))return fail('Choose the level again.');
+    const state=env.chartState(),cx=env.drawingChart(state);
+    const local=(DRAW_STACK.get(env)||[]).filter(s=>s.cx===cx&&s.valid()),index=local.indexOf(entry)+1;
+    if(!index||number&&index!==number||state.ready===false||cx.visible?.()===false||
+        cx.replay()||record.key!==JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]))
+      return fail('Return to the original panel and select an existing level drawing.');
+    const bars=cx.bars(),start=bars.findIndex(b=>b?.time===record.live);
+    if(start<0)return fail('The approval candle is no longer loaded. A full history since drawing is unavailable.');
+    const closed=bars.slice(start,-1);
+    let previous=0;
+    for(const b of closed){
+      if(!validDrawingCandle(b,previous))return fail('Invalid or unordered candles prevent a reliable level review.');
+      previous=b.time;
+    }
+    if(!Number.isSafeInteger(bars.at(-1)?.time)||bars.at(-1).time<=previous)return fail('Check the forming candle timestamp.');
+    const selected=record.rows.filter(r=>topic?r===topic.row:!turn.side||r.side===turn.side&&
+      (turn.price?String(r.price)===turn.price:r.rank===turn.rank));
+    if(!selected.length)return fail('That level was not selected. Drawing '+index+' contains '+swingLevelLabel(record.rows)+'.');
+    const header='Drawing '+index+(entry.visibility.hidden?' (hidden)':'')+' • '+state.market+' '+state.frame+' • price at approval '+record.price+'. ';
+    if(!closed.length&&op==='event'){
+      levelTopics.delete(env);
+      return fail('The selected event history is no longer available. Review the level again.');
+    }
+    if(!closed.length)return ok(header+'No completed closes since approval. The forming candle is excluded.');
+    const count=(n,label,plural=label+'s')=>n+' '+(n===1?label:plural);
+    const sample=header+count(closed.length,'loaded close')+' through '+setupStamp(previous)+' • last '+closed.at(-1).close+
+      '. Range touches use '+count(closed.length-1,'full candle')+' after the approval candle. ';
+    let results=selected.map(r=>levelMotion(r,record,closed));
+    if(op==='event')return inspectLevelEvent(env,turn,results[0],closed,cx,state,now);
+    if(op==='closest'){
+      const nearest=Math.min(...results.map(x=>x.distance));
+      results=results.filter(x=>x.distance===nearest);
+    }else if(['broken','touched','returned','outside'].includes(op)){
+      results=results.filter(x=>({broken:x.breaks.length,touched:x.touches,returned:x.returns.length,outside:x.beyond})[op]);
+    }
+    if(!results.length)return ok(sample+'No selected levels match that condition.');
+    const single=results.length===1;
+    if(single)levelTopics.set(env,{at:now,entry,row:results[0].row});
+    else levelTopics.delete(env);
+    const lines=results.map(x=>{
+      const name=swingLevelLabel([x.row])+' • '+x.position+'.'+x.initial;
+      const event=b=>setupStamp(b.time)+' at '+b.close;
+      if(op==='history')return name+' '+(x.events.length?'Latest '+Math.min(6,x.events.length)+' of '+x.events.length+' event candles • '+
+        x.events.slice(-6).map(e=>setupStamp(e.time)+' '+e.text).join(' / '):'No level events.');
+      if(op==='distance')return name+' Closing range '+x.min+' to '+x.max+'.';
+      if(op==='break'||op==='return'){
+        const rows=op==='break'?x.breaks:x.returns;
+        return name+' '+count(rows.length,op==='break'?'closing break':'return close')+
+          (rows.length?' • first '+event(rows[0])+(rows.length>1?', latest '+event(rows.at(-1)):''):'')+'.'+
+          (op==='return'&&x.unrecovered?' No return close after the latest breach.':'');
+      }
+      return name+' '+count(x.touches,'range touch','range touches')+', '+count(x.breaks.length,'closing break')+', '+count(x.returns.length,'return close')+'.'+
+        (single?' '+x.probes+' through and back inside, '+count(x.equals,'close')+' on level, '+count(x.outside,'close')+' beyond.':'');
+    });
+    return ok(sample+lines.join(' / ')+(single&&results[0].events.length?' Say “inspect the latest event” for candle evidence.':''));
+  }
+  const swingReplies=new WeakMap();
+  function swingLevelTurn(q,env){
+    const p=DRAW_PENDING.get(env);
+    const approved=approvedLevelTurn(q,env);
+    if(approved)return approved;
+    if(p?.request?.kind!=='swingLevels')return null;
+    const direct={'approve drawing':'approve','review levels':'review','show level choices':'list','undo level edit':'undo','redo level edit':'redo',
+      'cancel level preview':'cancel','support only':'support','resistance only':'resistance',
+      'use nearest levels':'nearest','use most recent levels':'most recent','use most repeated levels':'most repeated'};
+    const price=/^(add|remove|keep only|explain) (support|resistance) at (\d+(?:\.\d+)?)$/.exec(q);
+    const pick=price||/^(add|remove|keep only|explain) (support|resistance) ([1-9]\d?)$/.exec(q);
+    const swap=/^replace (support|resistance) ([1-9]\d?) with (?:level )?([1-9]\d?)$/.exec(q);
+    const resize=/^use (?:the last )?([1-9]\d{1,2}) (?:completed )?(?:candles|bars)$/.exec(q);
+    const op=Object.hasOwn(direct,q)?direct[q]:pick?.[1]||(swap?'swap':resize?'resize':q.startsWith('confirm levels on panel ')?'confirm':null);
+    if(!op)return null;
+    const step={do:'chartDrawing',kind:'swingLevelReply'};
+    swingReplies.set(step,{p,op,q,price:price?.[3],side:pick?.[2]||swap?.[1],rank:Number(pick?.[3]||swap?.[2]),other:Number(swap?.[3]),count:Number(resize?.[1])});
+    return [step];
+  }
+  function reviseSwingLevels(step,env){
+    const fail=text=>({ok:false,go:null,text}),ok=text=>({ok:true,go:null,text});
+    const turn=swingReplies.get(step);
+    if(!turn||turn.p!==DRAW_PENDING.get(env))return fail('That level preview changed.');
+    const {p,op,q,side,other}=turn;
+    if(op==='cancel'){DRAW_PENDING.delete(env);return ok('Cancelled the level preview.');}
+    const state=env.chartState(),cx=env.drawingChart(state),now=env.now(),age=now-p.at;
+    const bars=cx?.bars(),data=swingLevelData(bars,p.request.count);
+    if(!data||data.snapshot!==p.levelSnapshot||!(age>=0&&age<30000)||cx!==p.cx||state.ready===false||
+        cx.visible?.()===false||cx.replay()||cx.market()!==state.market||cx.interval()!==state.frame||
+        JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])!==p.key){
+      DRAW_PENDING.delete(env);return fail('The chart, closed candles or deadline changed. Preview the levels again.');
+    }
+    const current=swingLevelPick(data,p.request.levels),panel=state.activeChart??1;
+    const read=swingLevelSummary(current,p.request.count,panel);
+    if(op==='review')return ok(read+' '+Math.ceil((30000-age)/1000)+' seconds left.');
+    if(op==='confirm'||op==='approve'){
+      if(op==='confirm'&&q!=='confirm levels on panel '+panel+' '+swingLevelLabel(current.rows))return fail('Panel or selected prices differ. '+read);
+      return drawOnChart([{do:'chartDrawing',kind:'approve'}],env);
+    }
+    if(op==='list')return ok('By distance from '+data.close+' • '+['support','resistance'].map(s=>{
+      const choices=data.all.filter(r=>r.side===s);
+      return s+' ('+choices.length+') '+choices.slice(0,10).map(r=>r.rank+' at '+trendPriceText(r.price)+' ×'+r.hits).join(', ');
+    }).join(' / ')+'. Up to ten per side. Counts are confirmed pivots at the exact price.');
+    const target=turn.price?.replace(/^0+(?=\d)/,'').replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');
+    const selected=data.all.find(r=>r.side===side&&(target?trendPriceText(r.price)===target:r.rank===turn.rank));
+    const rank=selected?.rank;
+    if(side&&!selected)return fail('That level is unavailable. Say “show level choices”.');
+    if(op==='explain')return ok(swingLevelLabel([selected])+' • '+selected.hits+' exact pivots. Latest '+setupStamp(selected.last)+
+      ', confirmed '+setupStamp(selected.confirmed)+' with two completed candles on either side. Last completed close '+data.close+'.');
+    const past=p.levelPast||[],future=p.levelFuture||[];
+    let request=p.request;
+    if(op==='undo'||op==='redo'){
+      const prior=(op==='undo'?past:future).at(-1);
+      if(!prior)return fail('No level edit to '+op+'.');
+      if(swingLevelData(bars,prior.request.count)?.snapshot!==prior.snapshot)return fail('Earlier candles changed. Preview unchanged.');
+      request=prior.request;
+    }else{
+      const ids={support:[],resistance:[]};
+      for(const row of current.rows)ids[row.side].push(row.rank);
+      const sort=['nearest','most recent','most repeated'].includes(op)?op:request.levels.sort;
+      if(op==='support'||op==='resistance')ids[op==='support'?'resistance':'support']=[];
+      if(side){
+        const list=ids[side],index=list.indexOf(rank);
+        if(op==='add')list.push(rank);
+        if(op==='keep only'){ids.support=[];ids.resistance=[];ids[side]=[rank];}
+        if(op==='remove'||op==='swap'){
+          if(index<0)return fail('That level is not selected.');
+          if(op==='remove')list.splice(index,1);else list[index]=other;
+        }
+      }
+      const sizes={support:ids.support.length,resistance:ids.resistance.length};
+      const rerank=op==='resize'||op===sort;
+      request={kind:'swingLevels',count:op==='resize'?turn.count:request.count,levels:{sizes,sort,...(rerank?{}:{ids})}};
+    }
+    const sample=swingLevelData(bars,request.count),g=sample&&swingLevelPick(sample,request.levels);
+    if(!g)return fail('Choose one to five distinct available levels per selected side and 10 to 300 loaded closes. Preview unchanged.');
+    if(JSON.stringify(g)===p.stamp&&request.count===p.request.count&&request.levels.sort===p.request.levels.sort)return ok('Already selected. '+read);
+    const previous={request:p.request,snapshot:p.levelSnapshot};
+    DRAW_PENDING.set(env,{...p,request,stamp:JSON.stringify(g),levelSnapshot:sample.snapshot,
+      levelPast:op==='undo'?past.slice(0,-1):[...past,previous].slice(-10),
+      levelFuture:op==='redo'?future.slice(0,-1):op==='undo'?[...future,previous]:[]});
+    return ok('Preview only • '+swingLevelSummary(g,request.count,panel)+' '+Math.ceil((30000-age)/1000)+' seconds left.');
+  }
   function drawOnChart(steps,env,part=null){
+    if(steps.length===1&&steps[0].kind==='lineHistory'&&!part){
+      try{return lineHistoryReport(env,steps[0]);}
+      catch{return {ok:false,go:null,text:'Line history unavailable. Check the original chart.'};}
+    }
+    if(steps.length===1&&steps[0].kind==='approvedLevelReview'&&!part){
+      try{return reviewApprovedLevels(env,steps[0]);}
+      catch{return {ok:false,go:null,text:'Level history unavailable. Check the original chart.'};}
+    }
+    if(steps.length===1&&steps[0].kind==='swingLevelReply'&&!part){
+      try{return reviseSwingLevels(steps[0],env);}
+      catch{DRAW_PENDING.delete(env);return {ok:false,go:null,text:'Check the chart and preview the levels again.'};}
+    }
+    if(steps.length===1&&steps[0].kind==='fibReply'&&!part){
+      try{return handleFibTurn(env,steps[0]);}
+      catch{DRAW_PENDING.delete(env);return {ok:false,go:null,text:'Check the chart and preview Fibonacci again.'};}
+    }
+    if(steps.length===1&&steps[0].kind==='zoneDraft'&&!part){
+      try{return changeZoneDraft(env,steps[0],DRAW_PENDING.get(env),(ok,text)=>({ok,text,go:null}));}
+      catch{DRAW_PENDING.delete(env);return {ok:false,go:null,text:'Zone preview unavailable. Check the active chart.'};}
+    }
     if(steps.length===1&&steps[0].kind==='sampleReport')return sampleReport(env,steps[0]);
     if(steps.length===1&&steps[0].kind==='cancelSampleEvents'){
       if(DRAW_PENDING.get(env)?.request?.kind!=='sampleEvents')return {ok:false,go:null,text:'No event preview is waiting.'};
@@ -22897,6 +23865,11 @@
       DRAW_PENDING.delete(env);
       return reply(true,'Cancelled the candle preview. Existing drawings are unchanged.');
     }
+    if(steps.length===1&&steps[0].kind==='averageReply'&&!part){
+      try{return applyAverageReply(env,steps[0],reply);}
+      catch{averageChoices.delete(env);DRAW_PENDING.delete(env);return reply(false,'Check the chart and preview the study again.');}
+    }
+    averageChoices.delete(env);
     if(steps.length===1&&steps[0].kind==='cancelStudyEdit'){
       if(!pending?.studyEdit)return reply(false,'No custom study change is waiting.');
       DRAW_PENDING.delete(env);
@@ -22943,6 +23916,8 @@
       catch{DRAW_PENDING.delete(env);return reply(false,'The chart is unavailable. Preview the zone plan again.');}
     }
     if(steps.length===1&&steps[0]?.kind==='trendEdit')return editTrend(env,steps[0],pending);
+    if(steps[0]?.kind==='approve'&&steps[0].trendToken&&steps[0].trendToken!==pending?.trendToken)
+      return reply(false,'That trend line preview changed. Review the current drawing before approving.');
     if(steps[0]?.kind==='approve'&&pending?.trendAsk)
       return editTrend(env,{action:'remind',token:pending.trendToken},pending);
     if(steps[0]?.kind==='approve'&&pending?.stale)return retainZonePreview(env,pending,'The preview is out of date.');
@@ -23005,6 +23980,7 @@
         return suggestComparison(env,review,steps[0],historicalSetupReply(review,source,steps[0]));
       }
       const local=stack.filter(s=>s.cx===cx&&s.valid());
+      if(steps[0].kind==='markedReview')return markedZoneReview(env,steps[0],local,cx,key,now,reply);
       let pairEdit=approve?pending?.request?.pairEdit:null;
       if(steps[0].kind==='averageQuestion'){
         const question=steps[0],preview=pending?.request?.kind==='averagePair';
@@ -23419,7 +24395,13 @@
           }
           studyEdit=resolveCustomStudy(local,steps[0]);
           if(steps[0].baseline)studyEdit.baseline=steps[0].baseline;
-          if(studyEdit.error)return reply(false,studyEdit.error);
+          if(studyEdit.error){
+            if(studyEdit.matches&&Number.isFinite(now)){
+              averageChoices.set(env,{at:now,key,cx,matches:studyEdit.matches,step:steps[0]});
+              return reply(false,studyEdit.error+' Or reply “drawing '+studyEdit.matches[0].index+'” within 30 seconds.');
+            }
+            return reply(false,studyEdit.error);
+          }
           if(studyEdit.recipe.kind==='avwap')studyEdit.keepAnchor=!steps[0].patch?.anchorRule;
           if(studyEdit.recipe.kind==='envelope'){
             studyEdit.envelopeWindow=steps[0].envelopeWindow||50;
@@ -23514,7 +24496,7 @@
       if(studyEdit){
         const time=bars?.at(-1)?.time;
         if(!Number.isSafeInteger(time)||time<=0)return reply(false,'Load a valid chart before changing this study.');
-        const history=signature(bars.slice(-1201,-1));
+        const history=studyEditHistory(bars,studyEdit);
         if(approve&&(studyEdit.time!==time||studyEdit.history!==history))
           return reply(false,'Candle history changed. Preview the study edit again.');
         if(!approve)Object.assign(studyEdit,{time,history});
@@ -23780,7 +24762,7 @@
         g={...geom,style};
         crossSummary=draft.summary;
       }else if(kind==='anchorTrend'){
-        if(approve&&pending.trendSnapshot!==trendSnapshot(bars))return reply(false,'The chart changed. Preview the line again.');
+        if(approve&&(cx.visible?.()===false||pending.trendSnapshot!==trendSnapshot(bars)))return reply(false,'The chart changed. Preview the line again.');
         const anchors=approve?request.anchors:steps[0].anchors;
         g=anchoredTrend(bars,anchors);
         if(!g||count!==anchors[0].ago)return reply(false,'Choose two to five completed candles, oldest first, within the last 300 loaded candles.');
@@ -24261,6 +25243,20 @@
           return reply(false,'Use two different moving averages totaling 100% and load at least one bar beyond the longest period.');
         const formula=request.parts.map(p=>p.weight+'% '+p.type.toUpperCase()+' '+p.period).sort().join(' + ');
         g={formula,to:path.at(-1)[0],value:path.at(-1)[1]};
+      }else if(kind==='swingLevels'){
+        if(part||cx.visible?.()===false)return reply(false,'Preview levels separately on one visible panel.');
+        const sample=swingLevelData(bars,count);
+        if(!sample)return reply(false,'Choose 10 to 300 loaded completed candles plus the forming candle.');
+        if(approve&&sample.snapshot!==pending.levelSnapshot)return reply(false,'Level history changed. Preview the levels again.');
+        if(!approve)request.levels=steps[0].levels;
+        g=swingLevelPick(sample,request.levels);
+        if(!g)return reply(false,'Found '+sample.all.filter(r=>r.side==='support').length+' support and '+
+          sample.all.filter(r=>r.side==='resistance').length+' resistance prices. Ask for fewer levels or a longer window.');
+        crossSummary=approve?'Confirmed '+swingLevelLabel(g.rows):swingLevelSummary(g,count,state.activeChart??1);
+      }else if(approve&&pending.fibSnapshot){
+        if(cx.visible?.()===false||pending.fibSnapshot!==fibSnapshot(bars,count,pending.fibDraft?.spec))
+          return reply(false,'The Fibonacci candles changed. Preview the drawing again.');
+        g=pending.fibDraft?fibEditedGeometry(bars,count,pending.fibDraft.spec):studyGeometry(kind,bars,count);
       }else if(!g)g=studyGeometry(kind,bars,count);
       if(request.watchPlan&&(!g||kind==='zones'&&(!g.supply||!g.demand))&&Array.isArray(bars)&&
         Number.isSafeInteger(bars.at(-1)?.time)&&Number.isInteger(count)&&count>=10&&count<=300){
@@ -24329,9 +25325,11 @@
           return g.parts?zoneSpeechResult(preview,'Preview of '+g.parts.length+' historical retests on '+market+' '+frame+'. Use the approval command on screen within '+seconds+' seconds.'):preview;
         }
         DRAW_PENDING.set(env,{at:now,key,cx,stamp,request,transfer,studyEdit,
+          ...(['fib','fibExtension'].includes(kind)&&!request.viewport?{fibSnapshot:fibSnapshot(bars,count)}:{}),
+          ...(kind==='swingLevels'?{levelSnapshot:swingLevelData(bars,count).snapshot}:{}),
           ...(kind==='anchorTrend'?{trendToken:{},trendSnapshot:trendSnapshot(bars)}:{})});
         const preview=reply(true,selection+(replace&&!studyEdit&&!pairEdit?(kind==='markGaps'?'Replace the previous gap overlay with ':'Replace the latest zone overlay with '):'')+title+'. Say “approve drawing” within 30 seconds.');
-        if(!request.viewport&&!studyEdit&&kind!=='averagePair') drawingPreviewReceipts.set(preview,{env,pending:DRAW_PENDING.get(env),snapshot:drawingSnapshotKey(bars),
+        if(!request.viewport&&!studyEdit&&kind!=='averagePair'&&kind!=='swingLevels') drawingPreviewReceipts.set(preview,{env,pending:DRAW_PENDING.get(env),snapshot:drawingSnapshotKey(bars),
          list:(request.group||[request]).map(({kind,count})=>({kind,count}))});
         return request.setupAlert?zoneSpeechResult(preview,'Alert '+request.setupAlert.id+'. The '+kind+' zone runs from '+g[kind].low+' to '+g[kind].high+'. Use the approval command on screen within 30 seconds.'):preview;
       }
@@ -24390,23 +25388,81 @@
         // same chart. Roll back the new layer if attachment changes context.
         try{
           cx.series.attachPrimitive(layer);
-          const current=env.chartState();
+          const current=env.chartState(),data=cx.bars();
           if(!valid()||!current||current.ready===false||env.drawingChart(current)!==cx||
             JSON.stringify([current.market,current.frame,cx.TZ,current.layout,current.activeChart])!==key||
             stack.filter(s=>s.cx===cx&&s.valid())[studyEdit.index-1]!==studyEdit.source||
-            cx.bars().at(-1)?.time!==studyEdit.time)throw Error();
+            data.at(-1)?.time!==studyEdit.time)throw Error();
+          if(studyEdit.recipe.kind==='sourceMA'){
+            const age=env.now()-pending.at;
+            if(!(age>=0&&age<30000)||cx.visible?.()===false||
+              studyEditHistory(data,studyEdit)!==studyEdit.history)throw Error();
+          }
         }catch{
           active=false;
           try{cx.series.detachPrimitive(layer);}catch{}
           return reply(false,'Could not attach the new study on the original chart. The existing study was kept.');
         }
-      }else if(kind==='briefMark'||kind==='watchResult'||kind==='setupSample'||kind==='sampleEvents'){
+      }else if(kind==='anchorTrend'){
+        try{
+          cx.series.attachPrimitive(layer);
+          const live=env.chartState(),age=env.now()-pending.at;
+          if(!valid()||!live||live.ready===false||env.drawingChart(live)!==cx||cx.visible?.()===false||
+             JSON.stringify([live.market,live.frame,cx.TZ,live.layout,live.activeChart])!==key||
+             !(age>=0&&age<30000))throw Error();
+          const latest=cx.bars(),candle=latest.at(-1),anchors=request.anchors;
+          if(trendSnapshot(latest)!==pending.trendSnapshot||!validDrawingCandle(candle,g.to))throw Error();
+          request.lineRecord={key,live:candle.time,price:candle.close,
+            a:{...g.points.at(-2),field:anchors.at(-2).field},b:{...g.points.at(-1),field:anchors.at(-1).field},
+            timeline:latest.slice(-1-anchors.at(-2).ago,-1).map(bar=>bar.time),
+            span:anchors.at(-2).ago-anchors.at(-1).ago,offset:anchors.at(-1).ago};
+        }catch{
+          active=false;
+          try{cx.series.detachPrimitive(layer);}catch{}
+          return reply(false,'Chart changed during trend line attachment. Preview again.');
+        }
+      }else if(kind==='swingLevels'){
+        try{
+          cx.series.attachPrimitive(layer);
+          const live=env.chartState(),age=env.now()-pending.at;
+          if(!valid()||!live||live.ready===false||env.drawingChart(live)!==cx||cx.visible?.()===false||
+             JSON.stringify([live.market,live.frame,cx.TZ,live.layout,live.activeChart])!==key||
+             !(age>=0&&age<30000))throw Error();
+          const latest=cx.bars(),liveBar=latest.at(-1);
+          if(swingLevelData(latest,count)?.snapshot!==pending.levelSnapshot||!validDrawingCandle(liveBar,g.to))throw Error();
+          request.swingRecord={key,live:liveBar.time,price:liveBar.close,rows:g.rows.map(r=>({...r}))};
+        }catch{
+          active=false;
+          try{cx.series.detachPrimitive(layer);}catch{}
+          return reply(false,'Chart changed during level attachment. Preview again.');
+        }
+      }else if(pending?.fibSnapshot){
+        try{
+          cx.series.attachPrimitive(layer);
+          const live=env.chartState(),age=env.now()-pending.at;
+          if(!valid()||!live||live.ready===false||env.drawingChart(live)!==cx||cx.visible?.()===false||
+             JSON.stringify([live.market,live.frame,cx.TZ,live.layout,live.activeChart])!==key||
+             !(age>=0&&age<30000))throw Error();
+          const latest=cx.bars();
+          if(fibSnapshot(latest,count,pending.fibDraft?.spec)!==pending.fibSnapshot||
+             JSON.stringify(pending.fibDraft?fibEditedGeometry(latest,count,pending.fibDraft.spec):studyGeometry(kind,latest,count))!==stamp)throw Error();
+        }catch{
+          active=false;
+          try{cx.series.detachPrimitive(layer);}catch{}
+          return reply(false,'Fibonacci chart changed during attachment. Preview again.');
+        }
+      }else if(plainZoneDraft(pending)||kind==='briefMark'||kind==='watchResult'||kind==='setupSample'||kind==='sampleEvents'){
         try{
           cx.series.attachPrimitive(layer);
           const live=env.chartState();
           if(!valid()||!live||live.ready===false||cx.replay()||env.drawingChart(live)!==cx||
-            JSON.stringify([live.market,live.frame,cx.TZ,live.layout,live.activeChart])!==key||
-            (kind==='sampleEvents'?!sampleEventsValid(env,cx.bars(),key,request):kind==='setupSample'?JSON.stringify(rebuildSetupSample(cx.bars(),request))!==stamp:kind==='watchResult'?!watchResultData(env,request.record):request.mark.snapshot!==briefMarkStamp(cx.bars(),count)))throw Error();
+            JSON.stringify([live.market,live.frame,cx.TZ,live.layout,live.activeChart])!==key)throw Error();
+          if(plainZoneDraft(pending)){
+            // Attaching a primitive can synchronously switch charts or refresh pivots.
+            const age=env.now()-pending.at;
+            if(!(age>=0&&age<30000)||cx.visible?.()===false||
+              JSON.stringify(studyGeometry(kind,cx.bars(),count))!==pending.stamp)throw Error();
+          }else if(kind==='sampleEvents'?!sampleEventsValid(env,cx.bars(),key,request):kind==='setupSample'?JSON.stringify(rebuildSetupSample(cx.bars(),request))!==stamp:kind==='watchResult'?!watchResultData(env,request.record):request.mark.snapshot!==briefMarkStamp(cx.bars(),count))throw Error();
           if(kind==='watchResult'){request.watchId=request.record.id;delete request.record;}
           delete request.mark;
         }catch{
@@ -24416,6 +25472,12 @@
         }
       }else cx.series.attachPrimitive(layer);
       const entry={cx,layer,visibility,valid,kind,count,stamp,bounds:drawingBounds(g,bars,count),markers:g.crossings,indicatorSource:request.indicatorSource,fit:request.fit,multiplier:request.multiplier,zoneSource:request.zoneSource,formula:g.formula,fast:request.fast,slow:request.slow,touches:request.touches,parts:request.parts,invalidate(){active=false;}};
+      if(kind==='swingLevels'){
+        entry.swingSelection=swingLevelLabel(g.rows);
+        entry.swingRecord=request.swingRecord;
+      }
+      if(pending?.fibDraft)entry.fibManual=true;
+      if(kind==='anchorTrend')entry.lineRecord=request.lineRecord;
       if(kind==='averagePair')Object.assign(entry,{maSpec:request.maSpec,maSnapshot:g,maDifference:request.maDifference});
       if(kind==='volumeSpike')Object.assign(entry,{baseline:request.baseline,span:request.span,volumeMode:request.volumeMode,
         direction:request.direction,ratioLabels:request.ratioLabels,vwField:request.vwField});
@@ -24461,6 +25523,10 @@
       if(kind==='highTrend'||kind==='lowTrend')entry.trend=g;
       if(kind==='markTrend')entry.trendSource=request.trendSource;
       if(entry.zoneData){
+        if(['zones','supply','demand'].includes(kind)){
+          const {high,low}=bars.at(-1);
+          entry.approvalExtremes={high,low};
+        }
         if(staged)Object.assign(entry,anchor,{combined:true});
         else{
           entry.snapshot=bars.at(-1).time;
@@ -28009,10 +29075,129 @@
     return reply(true,summary+(cancelled?' The pending drawing preview was cleared.':'')+
       (action==='undo'?' Say “redo study view” to reapply.':' Say “undo study view” to restore the previous visibility.'));
   }
+  function studyEditHistory(bars,edit){
+    const closed=bars.slice(-1201,-1);
+    const prices=closed.map(b=>[b.time,b.open,b.high,b.low,b.close]);
+    if(edit.recipe.kind!=='sourceMA')return JSON.stringify(prices);
+    // The full line can change even when its latest two values are unchanged.
+    // Use the same completed data and volume field selection as the drawing.
+    const inputs=[];
+    for(const recipe of [edit.recipe,edit.next]){
+      if(recipe.average!=='vwma')continue;
+      const series=vwSeries(closed.slice(-1199),recipe);
+      if(series)inputs.push([series.key,series.weights]);
+    }
+    return JSON.stringify([prices,inputs]);
+  }
+  // Bind replies to the exact draft or list of offered study objects.
+  // Never resolve a delayed answer against a newly assigned drawing number.
+  const averageChoices=new WeakMap(),averageReplies=new WeakMap();
+  function averageTurn(text,env){
+    const pending=DRAW_PENDING.get(env),choice=averageChoices.get(env);
+    const edit=pending?.studyEdit;
+    if(typeof text!=='string'||text.length>160||(!choice&&(edit?.recipe.kind!=='sourceMA'||edit.baseline)))return null;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'')
+      .replace(/^(?:actually|please|no),? /,'').replace(/ (?:instead|please)$/,'');
+    const bind=action=>{
+      const step={do:'chartDrawing',kind:'averageReply'};
+      averageReplies.set(step,{choice,pending,action});
+      return [step];
+    };
+    if(choice){
+      if(/^(?:cancel|discard) (?:study|indicator) (?:edit|change)$/.test(q))return bind({cancel:true});
+      const pick=/^(?:use |choose |i meant )?(?:the )?(?:drawing|study|indicator|number) ([1-9]|1\d|20)$/.exec(q);
+      if(pick)return bind({index:+pick[1]});
+      const period=/^(?:use |choose |i meant )?(?:the )?([1-9]\d{0,2})(?:[- ]period)? one$/.exec(q);
+      if(period)return bind({period:+period[1]});
+      const source=/^(?:use |choose |i meant )?(?:the )?(.+?) one$/.exec(q);
+      if(source&&averageSources.has(source[1]))return bind({source:averageSources.get(source[1])});
+      return null;
+    }
+    if(/^(?:review (?:the )?(?:study|average) edit|what will change|which average are you changing)$/.test(q))return bind({review:true});
+    if(/^(?:keep the original|make (?:it |that )?a copy|copy it)$/.test(q))return bind({copy:true});
+    if(/^(?:replace (?:it|the original)|don't copy it)$/.test(q))return bind({copy:false});
+    if(/^(?:keep|restore|use) (?:the )?original (period|type|source)$/.test(q)){
+      const k={period:'count',type:'average',source:'priceSource'}[q.split(' ').at(-1)];
+      const patch={[k]:edit.recipe[k]};
+      if(k==='average'&&edit.recipe.volumeMode)patch.volumeMode=edit.recipe.volumeMode;
+      return bind({patch});
+    }
+    const relative=/^(?:increase|decrease|shorten|lengthen) (?:it|that|the period) by ([1-9]\d{0,2})(?: bars?| candles?)?$/.exec(q);
+    if(relative)return bind({patch:{periodDelta:+relative[1]*(/^(decrease|shorten)/.test(q)?-1:1)}});
+    const period=/^(?:make (?:it|that)|use|set (?:its|the) (?:period|length) to|change (?:it|that) to) ([a-z -]+|[1-9]\d{0,2})(?: periods?| bars?| candles?)?$/.exec(q);
+    if(period&&setupNumber(period[1]))return bind({patch:{count:setupNumber(period[1])}});
+    const method=/^(?:switch (?:it |that )?to|make (?:it|that)|use|change (?:it|that) to) (?:an? )?(ema|sma|wma|vwma)(?: ([1-9]\d{0,2}))?(?: (?:on|using) (.+))?$/.exec(q);
+    if(method){
+      const patch={average:method[1]};
+      if(method[2])patch.count=+method[2];
+      if(method[3]){
+        if(!averageSources.has(method[3]))return null;
+        patch.priceSource=averageSources.get(method[3]);
+      }
+      return bind({patch});
+    }
+    const source=/^(?:use|switch (?:it )?to|set (?:its|the) source to|base it on) (?:the )?(.+)$/.exec(q);
+    if(source&&averageSources.has(source[1]))return bind({patch:{priceSource:averageSources.get(source[1])}});
+    return null;
+  }
+  function applyAverageReply(env,step,reply){
+    const token=averageReplies.get(step);
+    const fail=text=>reply(false,text);
+    if(!token||!token.pending&&!token.choice||token.choice!==averageChoices.get(env)||token.pending!==DRAW_PENDING.get(env))
+      return fail('That study selection has changed. Ask for the edit again.');
+    const {pending,choice,action}=token,context=choice||pending;
+    const state=env.chartState(),cx=env.drawingChart(state),now=env.now();
+    const expired=()=>{
+      averageChoices.delete(env);
+      DRAW_PENDING.delete(env);
+      return fail('The study, chart or preview changed. Request the edit again.');
+    };
+    if(!cx||cx!==context.cx||!state||state.ready===false||cx.replay()||cx.visible?.()===false||
+        !Number.isFinite(now)||!(now>=context.at&&now-context.at<30000)||
+        cx.market()!==state.market||cx.interval()!==state.frame||
+        JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])!==context.key)return expired();
+    const local=(DRAW_STACK.get(env)||[]).filter(s=>s.cx===cx&&s.valid());
+    if(choice){
+      if(action.cancel){averageChoices.delete(env);return reply(true,'Cancelled the study selection.');}
+      const selected=choice.matches.filter(m=>(!action.index||action.index===m.index)&&
+        (!action.period||action.period===m.recipe.count)&&(!action.source||action.source===m.recipe.priceSource));
+      if(selected.length!==1)return fail('Choose one of the offered drawing numbers. No study changed.');
+      const {index,source,recipe}=selected[0];
+      if(local[index-1]!==source||JSON.stringify(customStudyRecipe(source))!==JSON.stringify(recipe))return expired();
+      averageChoices.delete(env);
+      return drawOnChart([{...choice.step,index}],env);
+    }
+    const {index,source,recipe,next,copy,time,history}=pending.studyEdit;
+    const bars=cx.bars();
+    if(local[index-1]!==source||JSON.stringify(customStudyRecipe(source))!==JSON.stringify(recipe)||
+        bars.at(-1)?.time!==time||studyEditHistory(bars,pending.studyEdit)!==history)return expired();
+    const summary=()=>reply(true,'Drawing '+index+' • '+averageLabel(recipe)+' → '+averageLabel(next)+
+      (copy?' as a separate copy.':' replacing the original.')+' Nothing applied. Say “approve drawing” within '+Math.ceil((pending.at+30000-now)/1000)+' seconds.');
+    if(action.review)return summary();
+    const revised=action.patch?reviseCustomStudy(next,action.patch):next;
+    if(!revised)return fail('Use a period of 2 to 300 and a supported price source. The existing preview is unchanged.');
+    if(JSON.stringify(revised)===JSON.stringify(next)&&(action.copy??copy)===copy)return summary();
+    if(JSON.stringify(revised)===JSON.stringify(recipe)){
+      DRAW_PENDING.delete(env);
+      return reply(true,'Back to the original average settings. Cancelled the preview.');
+    }
+    const {kind,do:command,...patch}=revised;
+    const result=drawOnChart([{do:'chartDrawing',kind:'editCustomStudy',type:'sourceMA',index,copy:action.copy??copy,patch}],env);
+    if(!result.ok)return fail(result.text+' Request a new preview before approving.');
+    return result;
+  }
   function customStudyIntent(q){
     if(q.length>240)return null;
     q=q.replace(/^please /,'').replace(/\b(?:volume[- ]weighted moving average|v w m a)\b/g,'vwma');
     q=q.replace(/\bsuper trend\b/g,'supertrend');
+    q=q.replace(/^(change|switch|set|edit|adjust|copy) (?:my |the )?(?:custom )?([1-9]\d{0,2})[- ](?:period |bar |candle )?(ema|sma|wma|vwma) (to|with) /,'$1 custom $3 $2 $4 ')
+      .replace(/ (to|with) (?:an? )?([1-9]\d{0,2})[- ](?:period |bar |candle )?(ema|sma|wma|vwma)$/,' $1 $3 $2');
+    const sourced=/^(change|switch|set|edit|adjust|copy) (?:my |the )?(?:custom )?(ema|sma|wma|vwma) ([1-9]\d{0,2}) (?:on|using) (.+?) (?:to|with) (.+)$/.exec(q);
+    if(sourced&&averageSources.has(sourced[4])){
+      const base=customStudyIntent(sourced[1]+' custom '+sourced[2]+' '+sourced[3]+' to '+sourced[5]);
+      if(base?.kind==='editCustomStudy'&&base.type==='sourceMA')return {...base,oldSource:averageSources.get(sourced[4])};
+      return null;
+    }
     const viewControl=studyViewIntent(q);
     if(viewControl)return viewControl;
     const spikes=spikeIntent(q);
@@ -28135,11 +29320,12 @@
     for(const [i,entry] of local.entries()){
       const recipe=customStudyRecipe(entry);
       if(!recipe||step.index&&step.index!==i+1||step.type&&step.type!==recipe.kind||
+        step.oldSource&&step.oldSource!==recipe.priceSource||
         step.average&&step.average!==recipe.average||step.period&&step.period!==recipe.count)continue;
       matches.push({source:entry,index:i+1,recipe});
     }
     if(!matches.length)return {error:'No matching standalone Saturn study here. Say “list my custom studies” for editable drawing numbers.'};
-    if(matches.length>1)return {error:'Which study? '+matches.map(m=>m.index+'. '+presetLabel(m.recipe)).join(' / ')+'. Repeat the change using its drawing number.'};
+    if(matches.length>1)return {matches:step.type==='sourceMA'?matches:null,error:'Which study? '+matches.map(m=>m.index+'. '+presetLabel(m.recipe)).join(' / ')+'. Repeat the change using its drawing number.'};
     const {source,index,recipe}=matches[0];
     const linked=drawingDependents(local,index);
     if(!step.copy&&(!linked||linked.length))return {error:'Remove linked drawings '+(linked||[]).join(', ')+' first, or copy this study with new settings.'};
@@ -28210,6 +29396,8 @@
   function chartDrawingRoute(text){
     if(typeof text==='string'&&text.length<=320){
       const q=text.trim().toLowerCase().replace(/[.!?]$/,'').replace(/\s+/g,' ').replace(/^please /,'');
+      const draft=swingLevelIntent(q)||markedZoneIntent(q)||zoneDraftIntent(q);
+      if(draft)return draft;
       if(q==='cancel zone plan')return {do:'chartDrawing',kind:'cancelZonePlan'};
       const proximity=proximityIntent(text);
       if(proximity?.direct)return namedDistanceStep(proximity,false);
@@ -30090,6 +31278,7 @@
     if(kind==='setupSample')return 'Setup sample • '+entry.sampleLabel;
     if(kind==='watchResult')return 'Price watch '+entry.watchId+' result';
     if(kind==='briefMark')return 'Chart brief • '+entry.briefLabel;
+    if(kind==='swingLevels')return 'Swing levels • '+entry.swingSelection;
     if(kind==='anchorTrend')return 'Custom trend line';
     if(kind==='reportZones')return 'Historical setup zones';
     if(kind==='presetBundle')return 'Grouped presets';
@@ -30128,6 +31317,7 @@
     return drawingLabel(recipe)+(recipe.kind==='zoneMap'&&recipe.includeSR?' with support and resistance':'');
   }
   function drawingRecipe(entry){
+    if(entry?.fibManual||entry?.kind==='swingLevels')return null;
     if(!entry||typeof entry!=='object'||Array.isArray(entry)||entry.zoneSource||entry.boxSource||
       entry.gapSource||entry.channelSource||entry.levelSource||entry.trendSource||entry.indicatorSource||entry.retest||entry.viewport||entry.searched||entry.searchLimit||
       entry.scan||entry.expected||entry.fit||entry.pair||entry.panels)return null;
@@ -30528,6 +31718,213 @@
       }
     }
     return {to:previous,touches,fills,partial:touches.length-fills.length,untouched:gaps.length-touches.length};
+  }
+  // Approved custom lines stop at their final handle. Compare later candles
+  // with a mathematical continuation of the last segment, never a new overlay.
+  const lineHistoryTopics=new WeakMap(),lineHistoryRequests=new WeakMap();
+  const lineZoomViews=new WeakSet(),lineZoomBusy=new WeakSet();
+  function lineZoomIntent(q){
+    const span=/^(?:zoom (?:to|from)|focus on) line events? ([1-9]\d{0,3}) (?:through|to) (?:line event )?([1-9]\d{0,3})$/.exec(q);
+    if(span)return {first:+span[1],pick:span[2]};
+    const single=/^(?:zoom (?:in )?(?:to|on)|focus on|take me to) (?:the )?(?:(first|latest|previous|next|this|that|selected) line event|line event (?:number )?([1-9]\d{0,3}))(?: with ([1-9]|[1-4]\d|50) (?:bars?|candles?) (?:of context|either side))?$/.exec(q);
+    if(!single)return null;
+    return {pick:['this','that','selected'].includes(single[1])?'selected':single[1]||single[2],padding:Number(single[3]||5)};
+  }
+  async function zoomProjectedLine(env,turn,cx,bars,bounds,evidence,title,commit){
+    const fail=text=>({ok:false,go:null,text});
+    const {entry,topic,zoom}=turn,{key,live}=entry.lineRecord;
+    if(lineZoomBusy.has(env))return fail('Wait for the current line zoom to finish.');
+    lineZoomBusy.add(env);
+    try{
+      const eligible=()=>{
+        const state=env.chartState(),age=env.now()-topic.at;
+        return state?.layout===1&&state.ready!==false&&env.drawingChart(state)===cx&&cx.visible?.()!==false&&
+          !cx.replay()&&entry.valid()&&!entry.visibility.hidden&&DRAW_STACK.get(env)?.includes(entry)&&
+          state.market===cx.market()&&state.frame===cx.interval()&&
+          JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])===key&&
+          lineHistoryTopics.get(env)===topic&&age>=0&&age<60000;
+      };
+      if(!eligible())return fail('Select a visible line on a single chart to avoid moving linked panels.');
+      const saved=DRAW_VIEW.get(env);
+      if(saved&&lineZoomViews.has(saved)&&saved.cx===cx&&saved.key===key&&zoom.pick!=='selected'){
+        const current=cx.chart.timeScale().getVisibleLogicalRange();
+        const shift=bars.findIndex(b=>b.time===saved.first);
+        if(shift<0||bars[shift+saved.length-1]?.time!==saved.end||
+           !(Math.abs(current?.from-saved.focus.from-shift)<0.05&&Math.abs(current?.to-saved.focus.to-shift)<0.05))
+          return fail('The view changed. I kept your pan. Say “zoom to the selected line event” to start from this view.');
+      }
+      const verifyRetest=list=>{
+        if(!eligible())return false;
+        const start=list.findIndex(b=>b?.time===live);
+        return start>=0&&start+evidence.i<list.length-1&&
+          lineEvidenceStamp(list,start,evidence.i)===evidence.stamp;
+      };
+      const receipt=await focusOverlay(env,cx,key,{bounds,verifyRetest},false);
+      const view=DRAW_VIEW.get(env);
+      if(view&&view!==saved&&view.cx===cx&&view.key===key&&view.retestView)lineZoomViews.add(view);
+      if(!receipt.ok)return receipt;
+      if(!verifyRetest(cx.bars()))return fail('Line evidence changed during zoom. Review the line again.');
+      commit();
+      return {ok:true,go:null,text:title+'In focus. '+(view&&lineZoomViews.has(view)?
+        'Say “restore my chart view” to return.':'The chart was already in position.')};
+    }catch{return fail('Could not verify the trend line view. Check the chart.');}
+    finally{lineZoomBusy.delete(env);}
+  }
+  function lineEvidenceStamp(bars,start,i){
+    return JSON.stringify(bars.slice(start,start+i+1).map(c=>[c.time,c.open,c.high,c.low,c.close]));
+  }
+  function lineHistoryTurn(q,env){
+    const suffix=/ (?:on|for) drawing ([1-9]|1\d|20)$/.exec(q);
+    if(suffix)q=q.slice(0,-suffix[0].length);
+    q=q.replace(/\btrendline\b/g,'trend line');
+    if(suffix&&q==='review my trend line')q='review my custom trend line';
+    const direct={'review my custom trend line':'all','what happened since i drew the trend line':'all',
+      'show trend line history':'all','review trend line events':'all','where is price relative to my trend line':'position',
+      'show trend line touches':'touch','show trend line probes':'probe','show trend line crosses':'cross',
+      'explain the trend line projection':'projection'};
+    const follow={'show line touches':'touch','show line probes':'probe','show line crosses':'cross',
+      'show all line events':'all','compare the forming candle':'position','explain that projection':'projection'};
+    const rule=/^(?:(?:show|find|count) (?:trend line )?(?:runs of )?|did price (?:stay|hold) )?([1-9]|10) (?:consecutive )?(?:completed )?closes? (above|below) (?:my |the |that )?(trend line|line)$/.exec(q);
+    const select=/^(?:inspect |show |explain )?(?:the )?(first|second|third|fourth|fifth|latest|previous|next|[1-9]\d{0,3}) line event$/.exec(q)||
+      /^(?:inspect|show|explain) line event (?:number )?([1-9]\d{0,3})$/.exec(q);
+    const after=/^(?:show|review) (?:the )?([1-9]|1\d|20) (?:bars|candles) after (?:that|the) line event$/.exec(q);
+    let mode=Object.hasOwn(direct,q)?direct[q]:null,topic;
+    if(rule)mode=rule[2];
+    const zoom=lineZoomIntent(q);
+    const contextual=rule?.[3]==='line'||select||after||zoom||Object.hasOwn(follow,q);
+    if(contextual){
+      if(suffix)return null;
+      topic=lineHistoryTopics.get(env);
+      if(!topic||!(env.now()>=topic.at&&env.now()-topic.at<60000))return null;
+      if(select||after||zoom)mode=topic.mode;
+      else if(!rule)mode=follow[q];
+    }
+    if(!mode)return null;
+    const step={do:'chartDrawing',kind:'lineHistory'};
+    try{
+      const state=env.chartState(),cx=env.drawingChart(state);
+      const local=(DRAW_STACK.get(env)||[]).filter(s=>s.cx===cx&&s.valid());
+      const entry=topic?topic.entry:suffix?local[+suffix[1]-1]:local.findLast(s=>s.lineRecord);
+      lineHistoryRequests.set(step,{entry,mode,topic,number:suffix?+suffix[1]:null,
+        hold:rule?+rule[1]:topic?.hold||1,zoom,pick:zoom?.pick||({second:'2',third:'3',fourth:'4',fifth:'5'})[select?.[1]]||select?.[1],after:after?+after[1]:0});
+    }catch{/* No verified chart. */}
+    return [step];
+  }
+  function lineHistoryReport(env,step){
+    const ok=text=>({ok:true,text,go:null}),fail=text=>({ok:false,text,go:null});
+    const turn=lineHistoryRequests.get(step),record=turn?.entry?.lineRecord;
+    if(!turn?.topic)lineHistoryTopics.delete(env);
+    if(!record)return fail('Choose an approved custom trend line by drawing number.');
+    const {entry,number,topic,mode,hold,pick,after}=turn,now=env.now();
+    if(topic&&(topic!==lineHistoryTopics.get(env)||!(now>=topic.at&&now-topic.at<60000)))return fail('Review the trend line again.');
+    const state=env.chartState(),cx=env.drawingChart(state);
+    const local=(DRAW_STACK.get(env)||[]).filter(s=>s.cx===cx&&s.valid()),id=local.indexOf(entry)+1;
+    if(!id||number&&number!==id||state.ready===false||cx.visible?.()===false||cx.replay()||
+       JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])!==record.key)
+      return fail('Return to the original chart and select the approved line again.');
+    const bars=cx.bars(),start=bars.findIndex(b=>b?.time===record.live);
+    if(start<0)return fail('The approval candle is no longer loaded. The full line history is unavailable.');
+    // The projected slope depends on the exact candle sequence, not elapsed clock time.
+    const source=start-record.timeline.length;
+    if(source<0||record.timeline.some((time,i)=>bars[source+i]?.time!==time)||
+       bars[source][record.a.field]!==record.a.price||bars[start-record.offset][record.b.field]!==record.b.price)
+      return fail('The original trend line anchors or candle times changed or are no longer loaded. Restore the original history or preview a new line.');
+    const sample=bars.slice(start);
+    let previous=0;
+    for(const b of sample){
+      if(!validDrawingCandle(b,previous))return fail('Invalid or unordered candles prevent a reliable line review.');
+      previous=b.time;
+    }
+    const {a,b,span,offset,price}=record,slope=(b.price-a.price)/span;
+    const level=i=>b.price+slope*(offset+i);
+    const format=v=>String(Number(v.toPrecision(12)));
+    const side=(v,l)=>Math.abs(v-l)<=Number.EPSILON*4*Math.max(v,l)?0:Math.sign(v-l);
+    const position=(v,l)=>side(v,l)?format(Math.abs(v-l))+(v>l?' above':' below'):'on the projection';
+    const closed=sample.slice(0,-1),live=sample.at(-1),n=closed.length;
+    const header='Drawing '+id+(entry.visibility.hidden?' (hidden)':'')+' • '+state.market+' '+state.frame+
+      ' • final segment projected by candle. Approval price '+price+' vs '+format(level(0))+'. ';
+    if(!Number.isFinite(slope)||![level(0),level(mode==='position'?n:Math.max(0,n-1))].every(v=>Number.isFinite(v)&&v>0))
+      return fail('The projected line leaves the positive price range. No event counts reported.');
+    const remember=cursor=>lineHistoryTopics.set(env,{at:now,entry,mode,hold,cursor});
+    if(mode==='projection'||mode==='position'){
+      if(!topic)remember();
+      if(mode==='projection')return ok(header+'Pre-approval anchors '+a.price+' at '+setupStamp(a.time)+' and '+b.price+' at '+
+        setupStamp(b.time)+', '+span+' bars apart. Slope '+format(slope)+' per candle. Approval candle was '+offset+
+        ' bars after the last anchor. The drawn segment stays fixed.');
+      return ok(header+(n?'Last completed close '+closed.at(-1).close+' vs '+format(level(n-1))+' • '+position(closed.at(-1).close,level(n-1))+'. ':
+        'No completed close since approval. ')+'Forming price '+live.close+' vs '+format(level(n))+' • '+position(live.close,level(n))+'. Forming prices are excluded from events.');
+    }
+    const events=[],direction=mode==='above'?1:mode==='below'?-1:0;
+    let prior=side(price,level(0)),run=0;
+    for(const [i,c] of closed.entries()){
+      const line=level(i),current=side(c.close,line),labels=[];
+      const touch=i>0&&side(c.low,line)<=0&&side(c.high,line)>=0;
+      const probe=touch&&current&&current===prior&&(current>0?side(c.low,line)<0:side(c.high,line)>0);
+      if(direction){
+        run=current===direction?run+1:0;
+        if(run===hold)labels.push(hold+' consecutive '+(hold===1?'close':'closes')+' '+mode);
+      }else{
+        if(touch&&(mode==='all'||mode==='touch'||mode==='probe'&&probe))
+          labels.push(probe?'probe back '+(current>0?'above':'below'):'range touch');
+        if(prior*current<0&&(mode==='all'||mode==='cross'))labels.push('cross '+(current>0?'above':'below'));
+        if(!current&&mode==='all')labels.push('close on projection');
+      }
+      if(labels.length)events.push({i,text:labels.join(', ')});
+      if(current)prior=current;
+    }
+    const stamp=i=>lineEvidenceStamp(closed,0,i);
+    const count=header+n+' completed closes since approval. Forming candle excluded. '+
+      (direction?'One event per run of '+hold+' '+mode+'. ':mode==='cross'?'Crosses compare successive sides, ignoring equal closes. ':
+      'Range checks exclude the approval candle. ');
+    if(!pick&&!after){
+      remember();
+      const last=events.slice(-5).map(({i,text},j)=>'#'+(events.length-Math.min(5,events.length)+j+1)+' '+setupStamp(closed[i].time)+' '+text).join(' / ');
+      const hint=state.layout===1&&!entry.visibility.hidden?' Say “inspect latest line event” or “zoom to latest line event”.':' Say “inspect latest line event”.';
+      return ok(count+events.length+' matching event candles.'+(last?' '+last+'.'+hint:''));
+    }
+    const cursor=topic.cursor;
+    if(after||pick==='next'||pick==='previous'||pick==='selected'){
+      if(!cursor)return fail('Inspect a line event first.');
+      if(stamp(cursor.i)!==cursor.stamp){lineHistoryTopics.delete(env);return fail('The selected candle history changed. Review the trend line again.');}
+    }
+    const at=pick==='first'?0:pick==='latest'?events.length-1:pick==='next'?cursor.at+1:
+      pick==='previous'?cursor.at-1:(after||pick==='selected')?cursor.at:+pick-1;
+    const event=events[at];
+    if(!event)return fail('No matching line event at that position. Found '+events.length+'.');
+    const {i,text}=event,c=closed[i],line=level(i);
+    const title='Drawing '+id+' • projected line event '+(at+1)+' of '+events.length+' • '+setupStamp(c.time)+' '+text+'. ';
+    if(turn.zoom){
+      const {first,padding=2}=turn.zoom;
+      if(first&&first>=at+1)return fail('Choose two different event numbers in chronological order.');
+      const initial=first?events[first-1]:event;
+      if(!initial)return fail('Choose an event from the current line history.');
+      const begin=initial.i-(direction?hold-1:0);
+      const bounds={from:bars[Math.max(0,start+begin-padding)].time,to:bars[Math.min(bars.length-1,start+i+padding)].time};
+      const evidence={at,i,stamp:stamp(i)};
+      const label=(first?'Events '+first+' through '+(at+1)+'. ':'')+title+
+        (direction?'Run began '+setupStamp(closed[i-hold+1].time)+'. ':'')+
+        'Close '+c.close+' vs projected '+format(line)+' • '+position(c.close,line)+'. ';
+      return zoomProjectedLine(env,turn,cx,bars,bounds,evidence,label,()=>remember(evidence));
+    }
+    if(after){
+      const later=closed.slice(i+1,i+1+after);
+      if(!later.length)return fail('No later completed candles are available yet.');
+      const sides=later.map((bar,j)=>side(bar.close,level(i+1+j)));
+      remember(cursor);
+      return ok(title+'Next '+later.length+'/'+after+' completed closes vs each candle’s projection • '+
+        sides.filter(s=>s>0).length+' above, '+sides.filter(s=>s<0).length+' below, '+sides.filter(s=>!s).length+' on the line. Forming candle excluded.');
+    }
+    let priorEvidence='';
+    if(text.includes('cross ')&&i&&side(closed[i-1].close,level(i-1))===0){
+      let j=i-2;
+      while(j>=0&&side(closed[j].close,level(j))===0)j--;
+      priorEvidence='Equality skipped. Prior side from '+(j<0?'approval price '+price:
+        setupStamp(closed[j].time)+' close '+closed[j].close+' vs '+format(level(j)))+'. ';
+    }
+    remember({at,i,stamp:stamp(i)});
+    return ok(title+priorEvidence+(direction?'Run began '+setupStamp(closed[i-hold+1].time)+'. ':'')+
+      (i?'Previous close '+closed[i-1].close+' vs '+format(level(i-1))+'. ':'Approval price '+price+'. The range includes pre-approval prices. ')+
+      'Open '+c.open+', high '+c.high+', low '+c.low+', close '+c.close+' vs projected '+format(line)+' • '+position(c.close,line)+'.');
   }
   function trendSnapshot(bars){
     return JSON.stringify([bars.at(-1)?.time,bars.slice(-301,-1).map(b=>[b?.time,b?.open,b?.high,b?.low,b?.close])]);
@@ -31443,10 +32840,52 @@
     return {text:why+bounds+' To '+task+', choose an option. '+descriptions.join(' ')+' Nothing changed.',options};
   }
 
+  function trendPriceText(value){
+    const text=String(value),m=/^(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(text);
+    if(!m)return text;
+    const digits=m[1]+(m[2]||''),point=Number(m[3])+1;
+    return point<1?'0.'+'0'.repeat(-point)+digits:digits.padEnd(point,'0');
+  }
+  function preciseTrendTurn(q,n){
+    const invalid=message=>({action:'invalid',message});
+    if(/^(?:review|read back|check) (?:the )?(?:exact |trend ?line )?anchors$/.test(q))return {action:'anchorAudit'};
+    if(q.startsWith('confirm line on panel '))return {action:'anchorConfirm',phrase:q};
+    const restore=/^restore (?:the )?original (?:point|anchor) (\w+)$/.exec(q);
+    if(restore)return {action:'anchorRestore',index:trendPointNumber(restore[1],n)};
+    const span=/^(?:shift|move) (?:points|anchors) (\w+) (?:through|to) (\w+) (?:by )?([1-9]\d{0,2}) (?:bars?|candles?) (earlier|later)$/.exec(q);
+    if(span)return {action:'anchorSpan',index:trendPointNumber(span[1],n),last:trendPointNumber(span[2],n),
+      delta:Number(span[3])*(span[4]==='earlier'?1:-1)};
+    const exact=/^(?:move|set) (?:point|anchor) (\w+) to (?:the )?(open|high|low|close) (?:at )?exactly (\d+(?:\.\d+)?)(?: (oldest|newest) match)?$/.exec(q);
+    if(exact)return {action:'anchorPrice',index:trendPointNumber(exact[1],n),field:exact[2],price:exact[3],tie:exact[4]};
+    if(!/^(?:move|set|change) (?:point|anchor) \w+ to /.test(q)||!/(?: and |, )/.test(q))return null;
+    const edits=[],bad=()=>invalid('Give each point once with a field and candle, for example “move point 1 to low 12 bars ago and point 2 to high 8 bars ago”. No changes made.');
+    for(const part of q.split(/, (?:and )?| and /)){
+      const m=/^(?:(?:move|set|change) )?(?:point|anchor) (\w+) to (.+)$/.exec(part);
+      if(!m)return bad();
+      const index=trendPointNumber(m[1],n),target=trendDestination(m[2]);
+      if(index<0||index>=n||edits.some(e=>e.index===index)||!target?.field||!target.ago)return bad();
+      edits.push({index,...target});
+    }
+    return {action:'anchorBatch',edits};
+  }
+  function trendAnchorAudit(anchors,bars,panel){
+    const parts=anchors.map(({field,ago})=>field+' '+ago+' at '+trendPriceText(bars.at(-1-ago)[field]));
+    const phrase='confirm line on panel '+panel+' '+parts.join(', ');
+    const labels=anchors.map(({field,ago},i)=>{
+      const candle=bars.at(-1-ago);
+      return 'Point '+(i+1)+' • '+field+' '+ago+' bars ago at '+trendPriceText(candle[field])+' ('+setupStamp(candle.time)+')';
+    });
+    return {phrase,labels:labels.join('. ')+'.'};
+  }
   function trendTurn(q,pending){
     if(pending?.request?.kind!=='anchorTrend')return null;
+    // A queued generic approval belongs to this exact revision, even when
+    // two different candles have identical prices.
+    if(q==='approve drawing')return {do:'chartDrawing',kind:'approve',trendToken:pending.trendToken};
     const step={do:'chartDrawing',kind:'trendEdit',token:pending.trendToken};
     const old=pending.request.anchors,n=old.length,ask=pending.trendAsk,focus=pending.trendFocus;
+    const precise=preciseTrendTurn(q.replace(/^please /,''),n);
+    if(precise)return {...step,...precise};
     q=q.replace(/^please /,'').replace(/ please$/,'');
     if(/^(?:what are the points|read (?:back )?the points|show (?:the )?points)$/.test(q))return {...step,action:'read'};
     if(/^cancel (?:the )?(?:trend ?line )?preview$/.test(q))return {...step,action:'cancel'};
@@ -31515,7 +32954,7 @@
       if(!(age>=0&&age<30000)||cx!==pending.cx||state.ready===false||cx.replay()||
          cx.market()!==state.market||cx.interval()!==state.frame||
          pending.key!==JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])||
-         trendSnapshot(bars)!==pending.trendSnapshot){
+         cx.visible?.()===false||trendSnapshot(bars)!==pending.trendSnapshot){
         clear();
         return fail('The chart changed or the preview expired. Preview the line again.');
       }
@@ -31531,6 +32970,14 @@
         ...fail(text),trendSeconds:seconds,
         trendOptions:draft.options.map(p=>p.field+' '+p.ago+' bars ago at '+bars.at(-1-p.ago)[p.field])
       });
+      if(action==='anchorAudit'||action==='anchorConfirm'){
+        const {labels,phrase}=trendAnchorAudit(old,bars,state.activeChart??1);
+        const info=state.market+' '+state.frame+' • '+labels;
+        if(pending.trendAsk)return fail(info+' Finish your point edit or say “cancel edit” first.');
+        if(action==='anchorAudit')return say(info+' Say “'+phrase+'” within '+seconds+' seconds.');
+        if(step.phrase!==phrase)return fail('Panel or anchors differ. Nothing drawn. '+info+' Say “'+phrase+'”.');
+        return drawOnChart([{do:'chartDrawing',kind:'approve'}],env);
+      }
       if(action==='candleQuestion'){
         const answer=trendVolumeQuestion(step.q,old,bars,pending.trendFocus)||
           trendSwingQuestion(step.q,old,bars,pending.trendFocus)||
@@ -31579,7 +33026,37 @@
         past=undo?past.slice(0,-1):past.concat([old]);
         future=undo?future.concat([old]):future.slice(0,-1);
       }else if(action!=='read'){
-        if(action==='bend'||action==='useBend'){
+        if(action.startsWith('anchor')){
+          if(pending.trendAsk)return fail('Finish your point edit or say “cancel edit” first.');
+          if(action!=='anchorBatch'&&!old[index])return fail('Choose an existing point.');
+          if(action==='anchorBatch'){
+            for(const edit of step.edits)next[edit.index]={field:edit.field,ago:edit.ago};
+            lead='Revised together • '+step.edits.map(e=>'point '+(e.index+1)).join(', ')+'. ';
+          }else if(action==='anchorSpan'){
+            if(!old[step.last]||step.last<=index)return fail('Name a range of points in ascending order.');
+            for(let i=index;i<=step.last;i++)next[i]={...old[i],ago:old[i].ago+step.delta};
+            lead='Shifted points '+(index+1)+' through '+(step.last+1)+' together. ';
+          }else if(action==='anchorRestore'){
+            const original=pending.trendOriginal||old;
+            if(old.length!==original.length)return fail('Point counts differ. Undo the insertion or removal before restoring a numbered point.');
+            next[index]=original[index];
+            focused=index;
+          }else if(action==='anchorPrice'){
+            const [lo,hi]=trendBounds(old,index,bars),matches=[];
+            const price=step.price.replace(/^0+(?=\d)/,'').replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');
+            for(let offset=lo;offset<=hi;offset++){
+              const candle=bars.at(-1-offset);
+              if(validDrawingCandle(candle,0)&&trendPriceText(candle[field])===price)matches.push(offset);
+            }
+            if(!matches.length)return fail('No eligible '+field+' equals '+price+'. The preview is unchanged.');
+            if(matches.length>1&&!step.tie)return fail(matches.length+' exact matches, newest '+matches[0]+' and oldest '+matches.at(-1)+' bars ago. Repeat with “newest match” or “oldest match”. Preview unchanged.');
+            next[index]={field,ago:step.tie==='oldest'?matches.at(-1):matches[0]};
+            focused=index;
+          }else return fail('Unknown anchor revision.');
+          if(!validTrendAnchors(next))return fail('Keep distinct completed candles in order, oldest first. No point changed.');
+          if(next.every((p,i)=>p.field===old[i].field&&p.ago===old[i].ago))return fail('Those anchors are already selected.');
+          lead+=trendDiff(old,next,bars)+' ';
+        }else if(action==='bend'||action==='useBend'){
           if(old.length===5)return fail('Remove a point first. A line holds up to five points.');
           const bend=action==='useBend'?pending.trendBend:trendBend(old,bars,step.mode,step.segment);
           if(!bend)return fail(action==='useBend'?'Ask me to suggest a bend first.':'I found no interior candle away from that line. Try another segment.');
@@ -31716,14 +33193,17 @@
     if(!Number.isInteger(count)||count<10||count>300)return null;
     const fib=retracementLevels(bars,count);
     if(!fib)return null;
-    const a=fib.levels.at(-1),b=fib.levels[0],levels=[],labels=[];
+    return projectedFib(fib.from,fib.to,fib.levels.at(-1),fib.levels[0]);
+  }
+  function projectedFib(from,to,a,b){
+    const levels=[],labels=[];
     for(const [ratio,label] of [[1.272,127.2],[1.618,161.8],[2,200],[2.618,261.8]]){
       const price=a+(b-a)*ratio;
       if(!Number.isFinite(price)||price<=0)continue;
       levels.push(price);
       labels.push(label);
     }
-    return levels.length?{from:fib.from,to:fib.to,levels,labels}:null;
+    return levels.length?{from,to,levels,labels}:null;
   }
   function retracementLevels(bars,count){
     const range=drawingGeometry('range',bars,count);
@@ -34409,6 +35889,13 @@
     return {command:(spare?'reserving '+spare+' slots ':'')+'keeping '+matches[0]};
   }
   function planContext(text,env){
+    const fibReply=fibTurn(text,env);
+    if(fibReply)return fibReply;
+    const averageReply=averageTurn(text,env);
+    if(averageReply)return averageReply;
+    averageChoices.delete(env);
+    const interruptedTurn=batchFollowup(text,env);
+    if(interruptedTurn)return interruptedTurn;
     const reviewTurn=setupReviewTurn(text,env);
     if(reviewTurn)return reviewTurn;
     const alertFollowup=setupAlertFollowup(text,env);
@@ -34426,6 +35913,10 @@
          !(drawingKind==='restoreView'&&DRAW_VIEW.get(env)?.retestView)&&
          !(drawingKind==='approve'&&DRAW_PENDING.get(env)?.request?.kind==='historicalRetest'))SETUP_EVIDENCE.delete(env);
     }
+    if(typeof text==='string'&&text.length<=240){
+      const marked=markedZoneIntent(text.trim().toLowerCase().replace(/[.!?]$/,'').replace(/\s+/g,' ').replace(/^please /,''),DRAW_PENDING.has(env)?null:MARKED_REVIEW.get(env));
+      if(marked)return [marked];
+    }
     const review=distanceReviewIntent(text,env);
     if(review){PRICE_TOPIC.delete(env);return review;}
     const correction=distanceCorrection(text,env);
@@ -34438,6 +35929,10 @@
     if(comparison)return comparison;
     if(/^\s*(?:forget all learning|forget habits)[.!?]?\s*$/i.test(text))ZONE_ROUTINES.delete(env);
     if(/^\s*(?:pause|stop) learning[.!?]?\s*$/i.test(text)&&ZONE_ROUTINES.has(env))ZONE_ROUTINES.get(env).on=false;
+    if(plainZoneDraft(DRAW_PENDING.get(env))&&typeof text==='string'&&text.length<=240){
+      const draft=zoneDraftIntent(text.trim().toLowerCase().replace(/[.!?]$/,'').replace(/\s+/g,' ').replace(/^please /,''),true);
+      if(draft)return [{...draft,expected:DRAW_PENDING.get(env)}];
+    }
     if(DRAW_PENDING.get(env)?.request?.watchPlan&&typeof text==='string'){
       const q=text.toLowerCase().trim().replace(/[.!?]$/,'').replace(/\s+/g,' ').replace(/^please /,'');
       const suggested=DRAW_PENDING.get(env).corrections?.length;
@@ -37872,6 +39367,7 @@
           bad++;go=null;after=null;break;
         }
         stepBatch.attempted=i;
+        stepBatch.beforeSelection=pausedSelection(env);
       }
       const actionStarted=actionClock&&planClockNow(env);
       var r = await safely(s, w);
@@ -38151,14 +39647,33 @@
          ![null,'higher','lower','unchanged','hold','break'].includes(metric))return false;
       return {count,skip,side,split,aggregate,horizon,metric,exclude};
     }
+    const loadedGoals=Symbol("loaded goal names");
+    const loadedReminderAccess=Symbol('loaded reminder permissions');
+    function reminderAccess(v){
+      const {profile:p,goals,memories}=v.personal,h=p.learningReminders;
+      // Exclude delivery timestamps and progress. Only access changes retire a
+      // reminder when a second tab restores the exact same settings.
+      return JSON.stringify([v.on,p.goalCoach,p.recallHint,p.practiceOn,p.mistakeLinks,p.learningMute,
+        p.recap,p.hide,p.brief,p.discreet,p.skipDay,p.skipCoach,p.practiceSkip,p.quiet,p.snooze,
+        h?.enabled,h?.mode,h?.until,
+        goals.filter(g=>g.coachMuted||g.recurrenceWatch).map(g=>[g.text,!!g.coachMuted,
+          !!g.recurrenceWatch,!!g.recurrenceWatch?.paused,g.recurrenceWatch?.until,
+          !!g.prevention?.follow,!!g.prevention?.follow?.paused]),
+        memories.flatMap((m,i)=>m.goalRecall?[[i,!!m.goalRecall.paused,m.goalRecall.hold,
+          m.goalRecall.preventionRef?.day,m.goalRecall.preventionRef?.label]]:[])]);
+    }
     function loadLessons() {
       try {
         const v = JSON.parse(disk().getItem(journalKey) || '{}');
         const today=day(),recent=x=>Number.isInteger(x)&&x<=today&&x>today-30;
         const rows = (xs,ok) => Array.isArray(xs) ? xs.filter(x => x && recent(x.day) && ok(x)).slice(-300) : [];
-        return {
+        const loaded={
           excluded:Array.isArray(v.excluded)?v.excluded.filter(valid):[],
           on:v.on === true, coach:checkState(v), personal:personal(v),
+          reminderRevision:typeof v.reminderRevision==='string'&&/^[a-z0-9-]{1,60}$/.test(v.reminderRevision)?v.reminderRevision:undefined,
+          recoveryRevision:typeof v.recoveryRevision==='string'&&/^[a-z0-9-]{1,60}$/.test(v.recoveryRevision)?v.recoveryRevision:undefined,
+          [loadedGoals]:JSON.stringify(Array.isArray(v.goals)?v.goals.filter(clean).slice(0,10):[]),
+          goalRevision:typeof v.goalRevision==='string'&&/^[a-z0-9-]{1,60}$/.test(v.goalRevision)?v.goalRevision:undefined,
           goals:Array.isArray(v.goals) ? v.goals.filter(clean).slice(0,10) : [],
           goalPrefs:goalPreferences(v.goalPrefs,today),
           indicatorPrefs:savedFits(v.indicatorPrefs,today),
@@ -38169,19 +39684,37 @@
           notes:rows(v.notes,x => clean(x.label)),
           caps:rows(v.caps,x => Number.isSafeInteger(x.limit) && x.limit>0 && Number.isSafeInteger(x.count) && x.count>x.limit)
         };
+        loaded[loadedReminderAccess]=reminderAccess(loaded);
+        return loaded;
       } catch { return {on:false,goals:[],charts:[],notes:[],caps:[]}; }
     }
     function storeLessons(v) {
       try {
-        if(v)for(const n of v.notes)if(n.goalLink&&!explicitGoal(v,n))delete n.goalLink;
-        for(const m of v?.personal?.memories||[])if(m.goalRecall)m.goalRecall=savedCard(m.goalRecall,v.goals,day());
+        if(v)for(const n of v.notes){
+          if(n.goalLink&&!explicitGoal(v,n))delete n.goalLink;
+          if(n.goalLink?.quietReminder&&!v.personal.goals?.some(g=>g.text===n.goalLink.goal&&g.recurrenceWatch?.enabled))delete n.goalLink.quietReminder;
+        }
+        for(const m of v?.personal?.memories||[])if(m.goalRecall){
+          const card=m.goalRecall=savedCard(m.goalRecall,v.goals,day());
+          if(card?.preventionRef&&(!cardAnchor(v,card)||!v.personal.goals?.some(g=>g.text===card.goal&&g.recurrenceWatch?.enabled)))delete card.preventionRef;
+        }
         for(const g of v?.personal?.goals||[])if(g.prevention){
           const plan=savedPrevention(g.prevention,day());
+          if(plan&&!g.recurrenceWatch?.enabled)delete plan.follow;
           if(plan&&v.personal.profile?.mistakeLinks)g.prevention=plan;
           else delete g.prevention;
         }
         if(v?.personal?.practice)v.personal.practice=savedPractice(v.personal.practice,v.notes,day());
-        if(v) disk().setItem(journalKey, JSON.stringify(v));
+        if(v){
+          // A new goal with the same name must not inherit another tab's pending approval.
+          const names=JSON.stringify(v.goals);
+          if(names!==v[loadedGoals])v.goalRevision=now().toString(36)+'-'+Math.random().toString(36).slice(2);
+          const access=v.personal&&reminderAccess(v);
+          if(access!==v[loadedReminderAccess])v.reminderRevision=now().toString(36)+'-'+Math.random().toString(36).slice(2);
+          disk().setItem(journalKey, JSON.stringify(v));
+          v[loadedGoals]=names;
+          v[loadedReminderAccess]=access;
+        }
         else disk().removeItem(journalKey);
         return true;
       } catch { return false; }
@@ -38673,7 +40206,7 @@
       if(p.skipCoach===day())return 'Goal coaching is skipped today. Say “resume goal coaching today” to bring it back.';
       return '';
     }
-    function coachEvidence(r,d){
+    function coachEvidence(r,d,manual=false){
       const weekday=(new Date(d*86400000).getUTCDay()+6)%7,monday=d-weekday;
       const days=new Set(r.days.filter(n=>Number.isInteger(n)&&n>d-30&&n<=d));
       const omitted=new Set(Array.isArray(r.coachOmit)?r.coachOmit.filter(n=>days.has(n)):[]);
@@ -38693,7 +40226,7 @@
       else if(weekly&&weekly-count===left)priority=3;
       else if(preferred)priority=2;
       else if(dates.length>=3)priority=1;
-      else stop='I need progress on at least 3 of the last 4 matching weekdays, or a day you choose.';
+      else if(!manual)stop='I need progress on at least 3 of the last 4 matching weekdays, or a day you choose.';
       const advice=goalAdvice(r),step=advice.next||advice.fallback?.text;
       if(!stop&&!step)stop=advice.blocked?'Resolve a blocked milestone first.':'Set a next step or add an available milestone first.';
       const pressure=priority===3?'Every remaining day through Sunday is needed. ':'';
@@ -38711,12 +40244,15 @@
     }
     // A future reservation is a coaching preference, never a future-dated daily task.
     let recoveryPreview=null,recoveryUndo=null;
+    // Two tabs may save identical reservations. A later write owns its own undo.
+    const recoveryStamp=(v,x,target)=>JSON.stringify([v.goalRevision,v.reminderRevision,v.recoveryRevision,v.goals,x.goals,x.plan,target]);
+    const recoveryVersion=()=>now().toString(36)+'-'+Math.random().toString(36).slice(2);
     const validMinutes=n=>Number.isInteger(n)&&n>=1&&n<=1440;
     function reservation(r,d){
       const b=r?.recovery;
       if(b&&Number.isInteger(b.day)&&b.day>d-30&&b.day<=d+7&&clean(b.step)&&
         validMinutes(b.minutes)&&validMinutes(b.budget)&&b.minutes<=b.budget)
-        return {day:b.day,step:b.step,minutes:b.minutes,budget:b.budget};
+        return {day:b.day,step:b.step,minutes:b.minutes,budget:b.budget,...(clean(b.base)?{base:b.base}:{})};
     }
     function recoveryRows(v,x,d){
       const monday=d-(new Date(d*86400000).getUTCDay()+6)%7;
@@ -38731,9 +40267,9 @@
         if(booking)reasons.push('Reserved for '+date(booking.day)+' • '+booking.minutes+' min');
         if(Number.isInteger(r.due)&&r.due<d)reasons.push('Open goal due '+date(r.due));
         const count=[...days].filter(n=>n>=monday-7&&n<monday).length;
-        if(Number.isInteger(r.weekly)&&r.weekly>=1&&r.weekly<=7&&count<r.weekly&&
+        if(Number.isInteger(r.weekly)&&r.weekly>=1&&r.weekly<=7&&count<r.weekly&&!r.retroSkip?.includes(monday-7)&&
           [...days].some(n=>n<monday-7)&&![...days].some(n=>n>=monday))
-          reasons.push('Last week had '+count+' logged days against your current target of '+r.weekly);
+          reasons.push('Last week had '+count+' logged '+(count===1?'day':'days')+' against your current target of '+r.weekly);
         const advice=goalAdvice(r);
         const late=(Array.isArray(r.milestones)?r.milestones:[]).filter(t=>t&&clean(t.text)&&
           !Number.isInteger(t.completed)&&Number.isInteger(t.due)&&t.due<d).sort((a,b)=>a.due-b.due);
@@ -38754,15 +40290,19 @@
       if(row.stop)return {error:row.stop};
       if(!validMinutes(minutes)||!validMinutes(budget)||minutes>budget)
         return {error:'Use 1 to 1440 minutes and a daily budget at least as large as the step.'};
-      const {r,step,reason,booking}=row;
+      const {r,reason,booking}=row,step=request.step||row.step;
+      if(request.step&&x.plan.some(t=>t.day===d&&t.text.toLowerCase()===step.toLowerCase()))return {error:'Matching step already on today’s plan.'};
       const others=x.goals.filter(g=>g!==r&&v.goals.includes(g.text)).map(g=>reservation(g,d)).filter(Boolean);
       const today=x.plan.filter(t=>t.day===d);
       const active=today.filter(t=>!t.done);
       const preferred=coachWeek.includes(r.coachDay)?r.coachDay:null;
       const notes=[];
+      if(request.step)notes.push('One-time step. Standing next step retained • '+row.step+'.');
+      if(request.exact!=null&&preferred&&coachWeek[(new Date(request.exact*86400000).getUTCDay()+6)%7]!==preferred)
+        return {error:'Your coaching day is '+preferred+'. Choose that day or find the next recovery opening.'};
       if(tomorrow)notes.push('Starting tomorrow as requested.');
       if(preferred)notes.push('Using your chosen day, '+preferred+'.');
-      for(let n=d+Number(tomorrow);n<=d+7;n++){
+      for(let n=request.exact??(d+Number(tomorrow));n<=(request.exact??(d+7));n++){
         if(preferred&&coachWeek[(new Date(n*86400000).getUTCDay()+6)%7]!==preferred)continue;
         const booked=others.filter(b=>b.day===n);
         const pending=n===d?active:[];
@@ -38777,19 +40317,20 @@
           notes.push(date(n)+' skipped • '+used+' + '+minutes+' min exceeds '+cap+' min.');
           continue;
         }
-        const target={day:n,step,minutes,budget};
+        const target={day:n,step,minutes,budget,...(request.step?{base:row.step}:{})};
         const action=n===d?'Append after existing tasks today':'Reserve for '+date(n)+' and recheck the plan that day';
         notes.push(action+' • '+pending.length+' active tasks and '+booked.length+' other reservations use '+used+
           ' min. With this step, '+(cap-used-minutes)+' min remain in the '+cap+' min budget.');
         if(n>d)notes.push('Future capacity includes saved reservations only.');
         if(booking)notes.push('Replaces the reservation for '+date(booking.day)+' • '+booking.step+'.');
         if(n>d&&JSON.stringify(target)===JSON.stringify(booking))return {error:notes.join('\n')+'\nAlready reserved for '+date(n)+'. No changes.'};
-        return {target,stamp:JSON.stringify([v.goals,x.goals,x.plan,target]),text:'Goal '+index+' • '+r.text+'\n'+reason+
+        return {target,stamp:recoveryStamp(v,x,target),text:'Goal '+index+' • '+r.text+'\n'+reason+
           '.\n'+step+' • '+minutes+' min.\n'+notes.join('\n')+'\nNo deadline, task order or progress changes.'};
       }
+      if(request.exact!=null)return {error:notes.join('\n')+' No opening on '+date(request.exact)+'.'};
       return {error:notes.join('\n')+'\nNo opening through '+date(d+7)+'. Review estimates, budget or weekday preference.'};
     }
-    function recoveryCommands(q,v,x,d){
+    function recoveryCommands(q,v,x,d,raw){
       const reply=text=>({private:true,text});
       const stale=t=>!t||t.day!==d||now()<t.at||now()-t.at>=120000;
       if(stale(recoveryPreview)||coachGate(v,x.profile)||q==='disable goal coaching'||q==='pause learning'||
@@ -38797,26 +40338,39 @@
       if(stale(recoveryUndo))recoveryUndo=null;
       if(['forget goals','forget all learning','forget goal coaching','forget plan history','reset personality'].includes(q)){
         recoveryPreview=null;recoveryUndo=null;
+        if(q==='forget plan history')v.recoveryRevision=recoveryVersion();
       }
       if(q==='dismiss goal recovery'){recoveryPreview=null;return reply('Recovery preview closed. Saved plans unchanged.');}
       const cancel=/^cancel recovery for goal (\d+)$/.exec(q);
       const preview=/^preview recovery for goal (\d+)(?: for (\d+) minutes? within (\d+) minutes?)?( starting tomorrow)?$/.exec(q);
-      if(!preview&&!cancel&&!['review goal recovery','explain goal recovery','apply goal recovery','undo goal recovery'].includes(q))return null;
+      if(!preview&&/^preview recovery(?: for(?: goal(?: |$)|$)|$)/.test(q)){
+        recoveryPreview=null;
+        return reply('Choose a goal number, duration and daily budget. Try “preview recovery for goal 1 for 15 minutes within 60 minutes”.');
+      }
+      const changeStep=/^change recovery step to (.+)$/i.exec(raw);
+      const changeTime=/^make recovery (\d+) minutes?$/.exec(q);
+      const changeBudget=/^set recovery budget to (\d+) minutes?$/.exec(q);
+      const changeDate=/^move recovery to (today|tomorrow|\d{4}-\d{2}-\d{2})$/.exec(q);
+      const revise=/^(?:change recovery step|make recovery|set recovery budget|move recovery to)\b/.test(q)||
+        ['find the next recovery opening','keep previous recovery','undo recovery revision'].includes(q);
+      if(!revise&&q!=='show recovery evidence'&&!preview&&!cancel&&!['review goal recovery','explain goal recovery','apply goal recovery','undo goal recovery'].includes(q))return null;
       const fail='I couldn’t save that change on this device.';
       function saveChange(r,previous,added,message){
         v.personal=x;
+        v.recoveryRevision=recoveryVersion();
         if(!storeLessons(v))return reply(fail);
-        recoveryUndo={day:d,at:now(),name:r.text,previous,added,after:JSON.stringify([v.goals,x.goals,x.plan])};
+        recoveryUndo={day:d,at:now(),name:r.text,previous,added,after:recoveryStamp(v,x)};
         recoveryPreview=null;coachReview=null;
         return reply(message+' Say “undo goal recovery” within two minutes to reverse this change.');
       }
       if(q==='undo goal recovery'){
         const u=recoveryUndo,r=u&&x.goals.find(g=>g.text===u.name);
-        if(!r||!v.goals.includes(u.name)||JSON.stringify([v.goals,x.goals,x.plan])!==u.after)
+        if(!r||!v.goals.includes(u.name)||recoveryStamp(v,x)!==u.after)
           return reply('No unchanged recovery action to undo. Review your goal and plan.');
         if(u.previous)r.recovery=u.previous;else delete r.recovery;
         if(u.added)x.plan.pop();
         v.personal=x;
+        v.recoveryRevision=recoveryVersion();
         if(!storeLessons(v))return reply(fail);
         recoveryUndo=null;recoveryPreview=null;coachReview=null;
         return reply('Recovery change undone. The previous reservation state is restored.');
@@ -38844,13 +40398,13 @@
         const saved=row?.booking;
         if(!row)return reply('Choose an eligible goal from “review goal recovery”.');
         if(row.stop)return reply(row.stop);
-        if(!preview[2]&&(!saved||saved.step!==row.step))
+        if(!preview[2]&&(!saved||(saved.base||saved.step)!==row.step))
           return reply('Provide a duration and daily budget for the current step, for example “preview recovery for goal 1 for 15 minutes within 60 minutes”.');
-        const request={index,minutes:preview[2]?+preview[2]:saved.minutes,budget:preview[3]?+preview[3]:saved.budget,tomorrow:!!preview[4]};
+        const request={index,...(saved?.base===row.step?{step:saved.step}:{}),minutes:preview[2]?+preview[2]:saved.minutes,budget:preview[3]?+preview[3]:saved.budget,tomorrow:!!preview[4]};
         const proposal=recoveryProposal(v,x,d,request);
         if(proposal.error)return reply(proposal.error);
         recoveryPreview={day:d,at:now(),request,stamp:proposal.stamp};
-        return reply(proposal.text+'\nSay “apply goal recovery” within two minutes or “dismiss goal recovery”.');
+        return reply(proposal.text+'\nSay “apply goal recovery” within two minutes or “dismiss goal recovery”. Before approval try “show recovery evidence”, “change recovery step to Read one page”, “make recovery 10 minutes”, “set recovery budget to 30 minutes” or “move recovery to tomorrow”.');
       }
       const review=recoveryPreview;
       if(!review)return reply('Preview a recovery plan first. Previews last two minutes.');
@@ -38858,6 +40412,50 @@
       if(proposal.error||proposal.stamp!==review.stamp){
         recoveryPreview=null;return reply('The goal, reservations or task list changed. Preview recovery again.');
       }
+      if(q==='show recovery evidence'){
+        const {index}=review.request,r=x.goals.find(g=>g.text===v.goals[index-1]);
+        const data=retroData(r,d),week=data.weeks[0],booking=reservation(r,d);
+        const lines=['Goal '+index+' • '+r.text,recoveryRows(v,x,d).find(t=>t.index===index).reason];
+        if(!week.omitted)lines.push('Last full week • '+date(week.start)+' through '+date(week.start+6)+' • '+(week.logs.map(date).join(', ')||'no progress entries')+
+          (data.target?' • current target '+data.target+' days. The target may have changed.':''));
+        else lines.push('Last week excluded from retrospective comparisons.');
+        if(booking)lines.push('Reserved step • '+booking.step+' • '+date(booking.day)+
+          (booking.day<=d?(r.days.includes(booking.day)?' • progress logged that day':' • no progress entry that day'):' • upcoming'));
+        const latest=data.current.at(-1)??(!week.omitted?week.logs.at(-1):undefined);
+        if(latest!=null)lines.push('Check the latest visible date with “source options for goal '+index+' on '+date(latest)+'”.');
+        return reply([...lines,'Missing logs do not establish missed work. No changes made.'].join('\n'));
+      }
+      if(revise){
+        const request={...review.request};
+        const reject=reason=>{
+          review.blocked=true;
+          return reply(reason+' The previous preview is on hold. Revise it or say “keep previous recovery”.');
+        };
+        if(changeStep){
+          const value=changeStep[1].trim();
+          if(!clean(value))return reject('Choose a step of 1 to 160 characters.');
+          request.step=value;
+        }else if(changeTime)request.minutes=Number(changeTime[1]);
+        else if(changeBudget)request.budget=Number(changeBudget[1]);
+        else if(changeDate){
+          const value=changeDate[1];
+          request.exact=value==='today'?d:value==='tomorrow'?d+1:Date.parse(value+'T00:00:00Z')/86400000;
+          if(!Number.isInteger(request.exact)||request.exact<d||request.exact>d+7||
+            (value.includes('-')&&date(request.exact)!==value))return reject('Choose today through '+date(d+7)+'.');
+          request.tomorrow=false;
+        }else if(q==='find the next recovery opening'){
+          delete request.exact;request.tomorrow=false;
+        }else if(q==='undo recovery revision'){
+          if(!review.previous)return reject('No earlier revision available.');
+          Object.assign(request,{step:undefined,exact:undefined},review.previous);
+        }else if(q!=='keep previous recovery')return reject('Try “make recovery 10 minutes” or “move recovery to tomorrow”.');
+        const next=recoveryProposal(v,x,d,request);
+        if(next.error)return reject(next.error);
+        if(q!=='keep previous recovery')review.previous=q==='undo recovery revision'?null:review.request;
+        review.request=request;review.stamp=next.stamp;review.blocked=false;
+        return reply(next.text+'\nPreview only. Say “apply goal recovery”, “undo recovery revision” or “dismiss goal recovery”.');
+      }
+      if(review.blocked)return reply('Approval on hold. Revise the preview or say “keep previous recovery”.');
       if(q==='explain goal recovery')return reply(proposal.text);
       const r=x.goals.find(g=>g.text===v.goals[review.request.index-1]),previous=reservation(r,d);
       const target=proposal.target;
@@ -39017,12 +40615,12 @@
         const met=n=>comparable.filter(w=>w.count>=n).length;
         const prior=target?met(target)+' of '+comparable.length+' weeks reached '+target+' days. ':'No current target. ';
         const need=Math.max(0,proposed-a.current.length),available=7-a.elapsed+Number(!a.days.has(d));
-        retroPreview={day:d,at:now(),index,proposed,stamp:JSON.stringify([v.goals,r])};
+        retroPreview={day:d,at:now(),index,proposed,stamp:JSON.stringify([v.goalRevision,v.goals,r])};
         return reply('Goal '+index+' • '+r.text+'. '+prior+met(proposed)+' of '+comparable.length+' would reach '+proposed+' days.'+
           ' This week needs '+need+' more logged days with '+available+' available.'+(need>available?' This week cannot reach that target.':'')+
           ' Applying replaces the standing weekly target, including the benchmark for past weeks. No logs, deadlines or tasks change. Say “apply weekly target preview” within two minutes or “cancel weekly target preview”.');
       }
-      if(!retroPreview||retroPreview.stamp!==JSON.stringify([v.goals,r])){
+      if(!retroPreview||retroPreview.stamp!==JSON.stringify([v.goalRevision,v.goals,r])){
         retroPreview=null;return reply('Preview the target again. The review expired or the goal changed.');
       }
       r.weekly=retroPreview.proposed;
@@ -39174,7 +40772,7 @@
         const mode=focus?.[3]?'previous':({'evening week dates':'dates','compare evening weeks':'compare','review previous evening week':'previous'})[view?.[1]];
         return reply(eveningWeekReport(a,d,mode,focus?.[1]));
       }
-      const r=a.r,stamp=()=>JSON.stringify([v.goals,x.goals]);
+      const r=a.r,stamp=()=>JSON.stringify([v.goalRevision,v.goals,x.goals]);
       const failed='I couldn’t save that correction on this device.';
       if(edit){
         weekEdit=null;
@@ -39317,7 +40915,7 @@
           '\nSay “preview evening step for goal '+index+' write a two-item checklist” to propose a change.');
       }
       if(!r.evenings?.length||reservation(r,d))return reply('Choose a reviewed goal without a recovery reservation.');
-      const stamp=JSON.stringify([v.goals,r]);
+      const stamp=JSON.stringify([v.goalRevision,v.goals,r]);
       if(next){
         eveningDraft=null;
         const value=next[2];
@@ -39465,7 +41063,7 @@
         if(!row||row.parts.length<2||!row.events.some(t=>t.id===Number(detail[2])))return reply('Use a linked entry number from “review shared mistakes across goals”.');
         return reply(sharedGoalReport(row,d,detail[1]==='show cross-goal dates'));
       }
-      const stamp=()=>JSON.stringify([v.goals,x.goals,v.notes]);
+      const stamp=()=>JSON.stringify([v.goalRevision,v.goals,x.goals,v.notes]);
       if(preview){
         const ids=preview[2].split(/, ?| and /).map(Number);
         if(ids.length>8||new Set(ids).size!==ids.length)return reply('Choose one to eight distinct mistake numbers.');
@@ -39531,7 +41129,7 @@
         '. One goal per selected entry. No automatic linking. Disabling clears links and prevention plans.');
       if(toggle||q==='forget mistake goal links'){
         p.mistakeLinks=toggle?.[1]==='enable';
-        if(!p.mistakeLinks)for(const n of v.notes)delete n.goalLink;
+        if(!p.mistakeLinks){for(const n of v.notes)delete n.goalLink;for(const r of x.goals)delete r.recurrenceWatch;}
         return save(p.mistakeLinks?'Linking enabled on this device. Choose numbers from “mistake history” and “show goals”, then say “preview link mistake 1 to goal 2”. Say “review repeated mistakes across goals” to compare or “show prevention options for goal 1” to plan. Disabling erases links and prevention plans.':
           'Linking off. Mistake links and prevention plans erased. Original logs and goals retained.');
       }
@@ -39559,7 +41157,7 @@
       const old=explicitGoal(v,note),prior=old&&goals.find(a=>a.g===old);
       if(prior?.r.coachMuted)return reply('The linked goal is paused. Resume its coaching or clear its links.');
       const describe=name=>name?'goal '+(v.goals.indexOf(name)+1)+' • '+name:'unlinked';
-      const stamp=()=>JSON.stringify([v.goals,v.notes.map(n=>[n.day,n.label,explicitGoal(v,n)])]);
+      const stamp=()=>JSON.stringify([v.goalRevision,v.goals,v.notes.map(n=>[n.day,n.label,explicitGoal(v,n)])]);
       if(inspect)return reply('Mistake '+index+' • '+date(note.day)+' • '+note.label+' • '+describe(old)+'.');
       if(connect||detach){
         const target=connect?goals[Number(connect[2])-1]:null;
@@ -39661,7 +41259,7 @@
           'No unique task today with three earlier planned dates. Repeated titles on the same day are excluded.');
       }
       if(!a||a.r.coachMuted)return reply('Choose an active goal. Previews and undo require a recent selection.');
-      const r=a.r,stamp=()=>JSON.stringify([v.goals,x.goals,x.plan]);
+      const r=a.r,stamp=()=>JSON.stringify([v.goalRevision,v.goals,x.goals,x.plan]);
       function commit(message,added=false){
         const previous=r.taskCue,created=!x.goals.includes(r);
         if(created&&x.goals.length>=20)return reply('No room for another goal record.');
@@ -39767,7 +41365,7 @@
       if(q==='cancel source review'){evidenceReview=null;return reply('Review closed. Source unchanged.');}
       if(q==='coaching evidence help')return reply('Say “review coaching evidence for goal 1” or “show stale sources for goal 1”. Inspect a source before confirming it. Holds affect suggestions, not your ability to rehearse manually.');
       if(gate)return reply(gate);
-      const stamp=()=>JSON.stringify([v.goals,x.goals,x.memories]);
+      const stamp=()=>JSON.stringify([v.goalRevision,v.goals,x.goals,x.memories]);
       const failed='I couldn’t save that change on this device.';
       function save(message,undo){
         v.personal=x;
@@ -39851,7 +41449,9 @@
         if(Number.isInteger(row?.day)&&row.day<=d&&row.day>d-30&&['again','partial','clear'].includes(row.grade))
           ratings.set(row.day,{day:row.day,grade:row.grade,...(Number.isSafeInteger(row.session)&&row.session>0?{session:row.session}:{})});
       }
+      const ref=card.preventionRef;
       return {goal:card.goal,cue:card.cue,paused:card.paused===true,
+        ...(ref&&Number.isInteger(ref.day)&&ref.day>d-30&&ref.day<=d&&clean(ref.label)?{preventionRef:{day:ref.day,label:ref.label}}:{}),
         ...(card.hold===true||Number.isInteger(card.hold)&&card.hold>d&&card.hold<=d+30?{hold:card.hold}:{}),ratings:[...ratings.values()].sort((a,b)=>a.day-b.day)};
     }
     function recallQueue(v,x,d){
@@ -39871,7 +41471,7 @@
     // A session keeps card numbers only while their source identities remain unchanged.
     let drill=null;
     function drillIdentity(v,x){
-      return JSON.stringify([v.goals,x.memories.map(m=>[m.text,m.goalRecall?.goal,m.goalRecall?.cue])]);
+      return JSON.stringify([v.goalRevision,v.goals,x.memories.map(m=>[m.text,m.goalRecall?.goal,m.goalRecall?.cue])]);
     }
     function drillOrder(session,v,x,goals,d){
       const cards=recallQueue(v,x,d),rows=[];
@@ -40108,7 +41708,7 @@
         v.personal=x;
         if(!storeLessons(v))return reply(fail);
         recallTurn=null;
-        recallUndo={at:now(),day:d,index,before,stamp:JSON.stringify([v.goals,x.goals,x.memories])};
+        recallUndo={at:now(),day:d,index,before,stamp:JSON.stringify([v.goalRevision,v.goals,x.goals,x.memories])};
         return reply((next==='untracked'?'Session number removed. Rating retained.':'Source rating corrected. Due dates now use the revised history.')+
           ' Goal progress unchanged. Say “undo recall change” within two minutes.');
       }
@@ -40141,7 +41741,7 @@
       if(/^(?:forget |remove memory |edit memory |complete goal |remove goal |pause learning|stop learning|disable goal coaching|reset personality)/.test(q)){
         recallTurn=null;recallUndo=null;
       }
-      const stamp=()=>JSON.stringify([v.goals,x.goals,x.memories]);
+      const stamp=()=>JSON.stringify([v.goalRevision,v.goals,x.goals,x.memories]);
       const sourceResult=sourceCommands(q,v,x,goals,d,gate);
       if(sourceResult)return sourceResult;
       const sessionReview=sessionCommands(q,v,x,goals,d,gate);
@@ -40497,6 +42097,8 @@
             ...(row.outcome==='missed'&&setbackReasons.includes(row.reason)?{reason:row.reason}:{})});
       }
       return {label:plan.label,before:plan.before,response:plan.response,start:plan.start,span:plan.span,aim:plan.aim,
+        ...(typeof plan.follow?.paused==='boolean'?{follow:{paused:plan.follow.paused,closed:plan.follow.closed===true,
+          covered:Number.isInteger(plan.follow.covered)&&plan.follow.covered>=plan.start-1&&plan.follow.covered<=d?plan.follow.covered:null}}:{}),
         ...(Number.isInteger(plan.adjusted)&&plan.adjusted>=plan.start&&plan.adjusted<=d+1&&plan.adjusted<plan.start+plan.span?{adjusted:plan.adjusted}:{}),
         records:[...records.values()].sort((a,b)=>a.day-b.day)};
     }
@@ -40551,7 +42153,7 @@
       const correct=/^correct prevention goal (\d+) on (\d{4}-\d{2}-\d{2}) to (applied|missed|not needed|remove)$/.exec(q);
       if(!setback&&!reason&&!acceptAdjustment&&!preview&&!edit&&!target&&!show&&!log&&!correct&&!['accept prevention plan','cancel prevention plan','undo prevention change','show prevention draft','forget all prevention plans'].includes(q))return null;
       const failure='I couldn’t save that change on this device.';
-      const stamp=()=>JSON.stringify([v.goals,x.goals,v.notes,x.rules,x.practice]);
+      const stamp=()=>JSON.stringify([v.goalRevision,v.goals,x.goals,v.notes,x.rules,x.practice]);
       if(q==='cancel prevention plan'){preventionDraft=null;return reply('Draft closed. Accepted plans unchanged.');}
       if(setback?.[1]==='forget setback reasons'){
         const plan=goals[Number(setback[2])-1]?.r.prevention;
@@ -40673,7 +42275,7 @@
         return commit(plan,'Adjustment accepted. Existing reports preserved. Say “review setbacks for goal '+index+'”.');
       }
       if(acceptAdjustment)return reply('Preview a setback adjustment first.');
-      if(q==='accept prevention plan')return commit(draft.plan,'Plan accepted. Say “review prevention for goal '+index+'”.');
+      if(q==='accept prevention plan')return commit(draft.plan,'Plan accepted. Say “review prevention for goal '+index+'” or “enable prevention follow ups for goal '+index+'”.');
       return reply('Draft • '+preventionText(a,draft.plan)+'\nLinked dates • '+draft.dates.map(date).join(', ')+
         (prior?'\nAcceptance replaces this goal’s current plan and outcomes.':'')+
         '\nSay “set prevention before to …”, “set prevention response to …”, “accept prevention plan” or “cancel prevention plan”.');
@@ -40768,7 +42370,7 @@
       }
       const index=Number(review?.[2]||fix?.[1]||shownHabit?.index),t=rows.find(row=>row.index===index);
       if(!t)return reply('Open a due habit review or choose an active scheduled goal.');
-      const {r,c}=t,stamp=()=>JSON.stringify([v.goals,x.goals]);
+      const {r,c}=t,stamp=()=>JSON.stringify([v.goalRevision,v.goals,x.goals]);
       if(review?.[1]==='show habit feedback')return reply('Goal '+index+' • feedback in the last 30 days\n'+
         (c.votes.map(row=>date(row.day)+' • '+row.vote).join('\n')||'No ratings.')+'\n'+voteAdvice(c,index));
       if(review?.[1]==='preview slower habit reviews'){
@@ -40844,7 +42446,7 @@
     }
     function cadenceReview(t,x,d,v){
       const {r,c,index}=t;
-      shownHabit=t.ready?{day:d,at:now(),index,stamp:JSON.stringify([v.goals,x.goals])}:null;
+      shownHabit=t.ready?{day:d,at:now(),index,stamp:JSON.stringify([v.goalRevision,v.goals,x.goals])}:null;
       const start=Math.max(d-29,c.last==null?Math.max(c.anchor-6,d-29):c.last+1);
       const dates=[...new Set(r.days.filter(n=>n>=start&&n<=d))].sort((a,b)=>a-b);
       const lines=['Goal '+index+' • '+r.text+' • '+t.status,'Schedule • '+cadenceName(c)+'.'];
@@ -40912,7 +42514,7 @@
       const undo=q==='undo habit review change',pending=undo?cadenceUndo:cadenceDraft;
       const index=Number(preview?.[1]||action?.[2]||snooze?.[1]||pending?.index),a=goals[index-1];
       if(!a||a.r.coachMuted)return reply('Choose an active goal. Previews and undo last two minutes.');
-      const r=a.r,old=savedCadence(r.cadence,d),stamp=()=>JSON.stringify([v.goals,x.goals]);
+      const r=a.r,old=savedCadence(r.cadence,d),stamp=()=>JSON.stringify([v.goalRevision,v.goals,x.goals]);
       function save(c,text){
         const created=!x.goals.includes(r);
         if(created&&x.goals.length>=20)return reply('No room for another goal record.');
@@ -41101,7 +42703,7 @@
       if(!a||a.r.coachMuted)return reply('Choose a current goal with coaching active. Evidence edits expire after two minutes.');
       const r=a.r,w=coachingWindow(v,x,a,d,list?Number(list[2]||7):30);
       if(list)return reply(goalSources(a,x,w,d));
-      const stamp=()=>JSON.stringify([v.goals,x.goals,w.days,w.practice,x.profile.evening,x.profile.eveningSkip]);
+      const stamp=()=>JSON.stringify([v.goalRevision,v.goals,x.goals,w.days,w.practice,x.profile.evening,x.profile.eveningSkip]);
       if(inspect||edit){
         const key=(inspect||edit)[2],t=w.days.find(day=>date(day.day)===key);
         if(!t)return reply('Use a valid local date within the last 30 days.');
@@ -41164,7 +42766,7 @@
       if(!storeLessons(v))return reply('I couldn’t save that edit on this device.');
       const current=coachingWindow(v,x,{...a,days:r.days},d,30);
       evidenceRollback=undo?null:{index,day:d,at:now(),created,changes:before,
-        stamp:JSON.stringify([v.goals,x.goals,current.days,current.practice,x.profile.evening,x.profile.eveningSkip])};
+        stamp:JSON.stringify([v.goalRevision,v.goals,x.goals,current.days,current.practice,x.profile.evening,x.profile.eveningSkip])};
       evidenceEdit=null;preventionDraft=null;preventionUndo=null;cadenceDraft=null;cadenceUndo=null;
       eveningDraft=null;eveningUndo=null;weekEdit=null;weekUndo=null;coachReview=null;practiceChoice=null;
       return reply(undo?'Source edits undone. Reopen the summary for the restored counts.':
@@ -41251,7 +42853,325 @@
       if(!brief)lines.push('Say “show coaching timeline for goal '+index+' over '+span+' days” or “show summary sources for goal '+index+' over '+span+' days”.');
       return reply(lines.join('\n'));
     }
+    // Corrections keep the goal, its linked entries and recall cards in one journal write.
+    let goalFixDraft=null,goalFixUndo=null;
+    function renameGoalReferences(v,x,i,r,value){
+      const name=v.goals[i];
+      for(const n of v.notes)if(explicitGoal(v,n)===name)n.goalLink.goal=value;
+      for(const memory of x.memories)if(memory.goalRecall?.goal===name)memory.goalRecall.goal=value;
+      r.text=v.goals[i]=value;
+    }
+    function recurrenceEvidence(notes,name,label,days,d){
+      const dates=[...new Set(notes.filter(n=>n.goalLink?.goal===name&&n.label.toLowerCase()===label.toLowerCase()).map(n=>n.day))].sort((a,b)=>a-b);
+      const recent=dates.filter(n=>n>d-7).length,prior=dates.filter(n=>n>d-14&&n<=d-7).length;
+      const gaps=dates.slice(1).map((n,i)=>n-dates[i]);
+      return dates.map(date).join(', ')+' • previous 7 days '+prior+' • latest 7 days '+recent+
+        ' • same-day progress '+dates.filter(n=>days.includes(n)).length+'/'+dates.length+
+        (gaps.length?' • latest gap '+gaps.at(-1)+' day(s)':' • only one linked date');
+    }
+    function goalFixCommands(raw,q,v,x,goals,d){
+      const gate=coachGate(v,x.profile),reply=text=>({private:true,text});
+      const stale=t=>!t||t.day!==d||now()<t.at||now()-t.at>=120000;
+      if(gate||stale(goalFixDraft))goalFixDraft=null;
+      if(gate||stale(goalFixUndo))goalFixUndo=null;
+      if(/^(?:forget |disable |pause learning|stop learning|reset personality|remove goal |complete goal )/.test(q))goalFixDraft=goalFixUndo=null;
+      const rename=/^preview rename goal (\d+) to (.+)$/i.exec(raw);
+      const move=/^preview move mistake (\d+) to date (\d{4}-\d{2}-\d{2})( and move progress)?$/.exec(q);
+      const review=/^review recurrence for mistake (\d+)$/.exec(q);
+      // Even an incomplete replacement must retire the previous approval target.
+      if(/^(?:preview rename goal|preview move mistake)(?: |$)/.test(q))goalFixDraft=null;
+      if(!rename&&!move&&!review&&!['apply goal correction','undo goal correction','cancel goal correction','show goal correction'].includes(q))return null;
+      if(q==='cancel goal correction'){goalFixDraft=null;return reply('Preview cancelled. Records unchanged.');}
+      if(gate)return reply(gate);
+      const stamp=()=>JSON.stringify([v.goalRevision,v.goals,x.goals,v.notes,x.memories,x.profile.mistakeLinks]);
+      const stage=(edit,text)=>{
+        const message=text+'\nSay “apply goal correction” within two minutes or “cancel goal correction”.';
+        goalFixDraft={...edit,text:message,stamp:stamp(),day:d,at:now()};
+        return reply(message);
+      };
+      if(rename){
+        const a=goals[Number(rename[1])-1],name=rename[2].trim();
+        if(!a||a.r.coachMuted||!clean(name))return reply('Choose an active goal and a name of 1 to 160 characters.');
+        if(a.g===name||[...v.goals,...x.goals.map(r=>r.text)].some(g=>g!==a.g&&g.toLowerCase()===name.toLowerCase()))
+          return reply('Choose a different, unused goal name.');
+        const links=v.notes.filter(n=>explicitGoal(v,n)===a.g).length,cards=x.memories.filter(m=>m.goalRecall?.goal===a.g).length;
+        return stage({kind:'rename',i:a.i,from:a.g,to:name},'Goal '+a.i+' • “'+a.g+'” → “'+name+'”\n'+
+          'Progress days • '+new Set(a.days).size+' • linked mistake entries • '+links+' • recall cards • '+cards+'. These follow the goal. Task wording stays unchanged.');
+      }
+      if(move||review){
+        if(!x.profile.mistakeLinks)return reply('Explicit mistake links must be enabled.');
+        const id=Number((move||review)[1]),n=v.notes[id-1],name=explicitGoal(v,n),a=goals.find(g=>g.g===name);
+        if(!a||a.r.coachMuted||practiceHidden(v,n.label,d))return reply('Choose a visible entry linked to an active goal.');
+        const linked=v.notes.filter(t=>explicitGoal(v,t)===name);
+        const summary=(rows,days)=>recurrenceEvidence(rows,name,n.label,days,d);
+        const heading='Goal '+a.i+' • '+name+' • “'+n.label+'”\n';
+        if(review)return reply(heading+summary(linked,a.days)+'\nOnly explicitly linked dates for this label in 30 days count. Shared dates do not establish cause. Say “preview move mistake '+id+' to date YYYY-MM-DD” to correct a date.');
+        const to=Date.parse(move[2]+'T00:00:00Z')/86400000,from=n.day;
+        if(!Number.isInteger(to)||to<=d-30||to>d||date(to)!==move[2]||to===from)return reply('Choose a different valid date in the last 30 days.');
+        if(v.notes.some(t=>t.day===to&&t.label.toLowerCase()===n.label.toLowerCase()))return reply('That label is already logged on the destination date. No records merged.');
+        const progress=!!move[3];
+        if(progress&&(!a.days.includes(from)||a.days.includes(to)))return reply('Moving progress requires an existing source day and an empty destination for this goal.');
+        const projected=linked.map(t=>t===n?{...t,day:to}:t);
+        return stage({kind:'date',i:a.i,id,from,to,progress},heading+'Mistake '+id+' • '+date(from)+' → '+date(to)+
+          '\nCurrent • '+summary(linked,a.days)+'\nProjected • '+summary(projected,progress?a.days.map(t=>t===from?to:t):a.days)+
+          (progress?'\nAlso move this goal’s progress date. Streaks and weekly totals can change.':'\nGoal progress stays on its original dates.')+
+          ' The journal label and link stay attached. Other logs and plan outcomes stay unchanged.');
+      }
+      const undo=q==='undo goal correction',edit=undo?goalFixUndo:goalFixDraft;
+      if(!edit||edit.stamp!==stamp()){
+        if(undo)goalFixUndo=null;else goalFixDraft=null;
+        return reply('No unchanged correction available. Preview again after a record change or expiry.');
+      }
+      if(q==='show goal correction')return reply(edit.text);
+      const a=goals[edit.i-1],from=undo?edit.to:edit.from,to=undo?edit.from:edit.to;
+      if(edit.kind==='rename')renameGoalReferences(v,x,edit.i-1,a.r,to);
+      else{
+        const n=v.notes[edit.id-1];
+        n.day=to;n.goalLink.day=to;
+        if(edit.progress)a.r.days=a.r.days.map(t=>t===from?to:t).sort((l,r)=>l-r);
+      }
+      v.personal=x;
+      if(!storeLessons(v))return reply('I couldn’t save that correction on this device.');
+      if(edit.kind==='rename'&&goalFocus?.name===from)goalFocus={name:to,at:now()};
+      goalFixDraft=null;goalFixUndo=undo?null:{...edit,at:now(),stamp:stamp()};
+      return reply(undo?'Previous goal records restored.':'Correction saved. Say “undo goal correction” within two minutes.'+
+        (edit.kind==='date'?' Say “review recurrence for mistake '+edit.id+'” for the updated dates.':''));
+    }
+    // Hold only a short-lived goal reference. Rebuild every answer from currently visible sources.
+    let weekFocus=null;
+    // Four calendar weeks including the partial current week. Rebuild from visible dates on each question.
+    function recapPatterns(v,x,a,d,question,weekday,entry){
+      const {monday,elapsed,weeks}=retroData(a.r,d),start=monday-21;
+      const skipped=new Set(weeks.filter(w=>w.start>=start&&w.omitted).map(w=>w.start));
+      const w=coachingWindow(v,x,a,d,21+elapsed);
+      const rows=w.days.filter(t=>!skipped.has(retroMonday(t.day)));
+      const title='Goal '+a.i+' • '+date(start)+' through '+date(d)+(elapsed<7?' • current week partial':'')+
+        (skipped.size?' • excluded weeks '+skipped.size:'');
+      const list=days=>days.map(date).join(', ');
+      if(weekday||question.includes('weekdays')){
+        const omitted=new Set(Array.isArray(a.r.coachOmit)?a.r.coachOmit:[]);
+        const days=rows.filter(t=>t.progress&&!omitted.has(t.day)).map(t=>t.day);
+        const bucket=(day,index)=>day-retroMonday(day)===index;
+        const lines=[title];
+        for(const [index,name] of coachWeek.entries()){
+          if(weekday&&weekday!==name.toLowerCase())continue;
+          const hits=days.filter(n=>bucket(n,index)),available=rows.filter(t=>bucket(t.day,index)).length;
+          if(!available&&weekday){lines.push(name+' • no eligible calendar dates.');continue;}
+          if(hits.length||weekday)lines.push(name+' • '+hits.length+' of '+available+' calendar dates'+(hits.length?' • '+list(hits):' • no visible progress'));
+        }
+        if(!days.length&&!weekday)lines.push('No visible progress dates.');
+        if(rows.some(t=>t.progress&&omitted.has(t.day)))lines.push('Weekday coaching exceptions applied.');
+        if(weekday){
+          const dates=days.filter(n=>bucket(n,coachWeek.findIndex(name=>name.toLowerCase()===weekday)));
+          if(dates.length)lines.push('Check the latest entry with “source options for goal '+a.i+' on '+date(dates.at(-1))+'”.');
+        }else if(days.length)lines.push('Ask “show '+coachWeek[days.at(-1)-retroMonday(days.at(-1))]+' progress” to check the latest entry.');
+        return [...lines,'Missing logs do not establish inactivity.'].join('\n');
+      }
+      if(!w.practice)return 'Linked mistakes are unavailable under current practice or link settings.';
+      const groups=new Map();
+      for(const row of rows)for(const m of row.mistakes){
+        const key=m.label.toLowerCase(),g=groups.get(key)||{label:m.label,dates:new Set(),weeks:new Set(),ids:[]};
+        g.dates.add(row.day);g.weeks.add(retroMonday(row.day));g.ids.push(m.id);g.last=row.day;
+        groups.set(key,g);
+      }
+      const repeated=[...groups.values()].filter(g=>g.weeks.size>=2)
+        .sort((a,b)=>b.weeks.size-a.weeks.size||b.last-a.last||a.ids.at(-1)-b.ids.at(-1));
+      if(entry){
+        const g=repeated.find(g=>g.ids.includes(Number(entry)));
+        if(!g)return 'Choose a visible entry from “which mistakes repeat across weeks”.';
+        const lines=[title,'“'+g.label+'” • linked dates by week'];
+        for(const week of g.weeks)lines.push('Week of '+date(week)+' • '+list([...g.dates].filter(n=>retroMonday(n)===week)));
+        lines.push('Check the latest link with “source options for goal '+a.i+' on '+date(g.last)+'”.');
+        return lines.join('\n');
+      }
+      if(!repeated.length)return title+'\nNo visible label has explicit links to this goal in two different weeks. Several dates in one week count as one week.';
+      const visible=question==='show all repeating mistakes'?repeated:repeated.slice(0,3);
+      const lines=visible.map(g=>'#'+g.ids.at(-1)+' “'+g.label+'” • '+g.weeks.size+' weeks • '+g.dates.size+' dates • '+
+        (g.last>=monday?'logged this week':'last linked '+date(g.last)));
+      return [title,...lines,(visible.length<repeated.length?'Showing 3 of '+repeated.length+'. Say “show all repeating mistakes”. ':'')+'Counts reflect linked logs only. Ask “show weeks for mistake '+repeated[0].ids.at(-1)+'”.'].join('\n');
+    }
+    function goalWeekCommands(q,v,x,goals,d){
+      const open=/^(?:show )?weekly recap for goal(?: (.*))?$/.exec(q);
+      const inspect=/^explain recap date (\d{4}-\d{2}-\d{2})$/.exec(q);
+      const gate=coachGate(v,x.profile),reply=text=>({private:true,text});
+      // An incomplete switch must not leave the previous goal's private dates in scope.
+      if(open||q==='leave goal discussion'||q.startsWith('discuss goal ')&&q!=='discuss goal '+weekFocus?.i)weekFocus=null;
+      if(gate||weekFocus&&(weekFocus.day!==d||now()<weekFocus.at||now()-weekFocus.at>=120000||
+        weekFocus.rev!==v.goalRevision||/^(?:forget|pause|disable|remove|reset|complete|rename) /.test(q)))weekFocus=null;
+      const weekday=/^show (monday|tuesday|wednesday|thursday|friday|saturday|sunday) progress\??$/.exec(q);
+      const entry=/^show weeks for mistake (\d+)\??$/.exec(q);
+      const pattern=weekday||entry||q==='show all repeating mistakes'||/^which (?:weekdays have progress|mistakes repeat across weeks)\??$/.test(q);
+      if(!open&&!inspect&&!pattern&&!['compare recap weeks','show recap dates','what next for this recap','close weekly recap'].includes(q))return null;
+      if(q==='close weekly recap'){weekFocus=null;return reply('Weekly recap closed. Logs unchanged.');}
+      if(gate)return reply(gate);
+      const index=open?setupAlertNumber(open[1]):weekFocus?.i;
+      const a=goals[index-1];
+      if(!a||a.r.coachMuted||(!open&&a.g!==weekFocus?.goal)){
+        weekFocus=null;
+        return reply('Open “weekly recap for goal 1” with a current goal that has coaching active. Follow-ups expire after two minutes.');
+      }
+      if(pattern)return reply(recapPatterns(v,x,a,d,q,weekday?.[1],entry?.[1]));
+      if(open)weekFocus={day:d,at:now(),i:a.i,goal:a.g,rev:v.goalRevision};
+      const {monday,elapsed,target,weeks}=retroData(a.r,d);
+      const w=coachingWindow(v,x,a,d,elapsed),title='Goal '+a.i+' • '+a.g+' • '+date(monday)+' through '+date(d);
+      const dates=rows=>rows.map(t=>date(t.day)).join(', ')||'none recorded';
+      const dayCount=n=>n+(n===1?' day':' days');
+      const progress='Progress • '+dayCount(w.progress.length)+' • '+dates(w.progress);
+      const overlap=rows=>rows.filter(t=>t.progress&&t.mistakes.length);
+      const detail=t=>coachingDayLine(t)+(t.mistakes.length?' • '+t.mistakes.map(m=>'#'+m.id+' “'+m.label+'”').join(', '):'');
+      if(inspect){
+        const t=w.days.find(t=>date(t.day)===inspect[1]);
+        return reply(title+'\n'+(t?sourceOptions(a,t):'Choose a date in this recap. Say “show recap dates”.'));
+      }
+      if(q==='show recap dates')return reply([title,...w.days.map(detail),'For corrections say “explain recap date '+date(w.evidence.at(-1)?.day??d)+'”.'].join('\n'));
+      if(q==='compare recap weeks'){
+        if(weeks[0]?.omitted)return reply(title+'\nLast week is excluded from your retrospective. Say “restore week of '+date(monday-7)+' in retrospective for goal '+a.i+'” to compare.');
+        const prior=coachingWindow(v,x,a,d,elapsed+7).days.slice(0,elapsed);
+        const compare=(name,rows,before)=>name+' • '+rows.length+' vs '+before.length+' ('+retroDelta(rows.length-before.length)+')\nThis week • '+dates(rows)+'\nLast week • '+dates(before);
+        const lines=[title,'Monday through '+coachWeek[elapsed-1]+' in both weeks. Prior period • '+date(monday-7)+' through '+date(d-7)+'.',
+          compare('Progress days',w.progress,prior.filter(t=>t.progress))];
+        if(w.practice)lines.push(compare('Linked mistake days',w.logged,prior.filter(t=>t.mistakes.length)),
+          compare('Dates with both',overlap(w.days),overlap(prior)));
+        return reply([...lines,'These counts cover visible logs only. Missing dates do not prove inactivity or improvement.'].join('\n'));
+      }
+      const groups=new Map();
+      for(const t of w.logged)for(const m of t.mistakes){
+        const key=m.label.toLowerCase(),group=groups.get(key)||{label:m.label,days:new Set()};
+        group.days.add(t.day);group.id=m.id;group.last=t.day;groups.set(key,group);
+      }
+      const repeat=[...groups.values()].filter(g=>g.days.size>=2).sort((a,b)=>b.days.size-a.days.size||b.last-a.last)[0];
+      const need=target-w.progress.length,available=7-elapsed+Number(!a.days.includes(d));
+      const next=[];
+      if(target&&need<=0)next.push('Weekly target reached. No extra work needed.');
+      else if(target&&need>available)next.push('Only '+available+(available===1?' eligible day remains':' eligible days remain')+' for '+need+' more progress '+(need===1?'day':'days')+'. Say “review goal recovery”.');
+      else next.push(coachingNext(a,x,w,d));
+      if(repeat){
+        next.push('“'+repeat.label+'” repeated on '+[...repeat.days].map(date).join(', ')+'. '+
+          (w.plan&&w.plan.start+w.plan.span>d?'Review the current response first with “review prevention for goal '+a.i+'”.':
+          'Say “preview prevention for mistake '+repeat.id+' and goal '+a.i+'” to consider a response.'));
+      }
+      if(q==='what next for this recap')return reply([title,...next,'No task or progress added.'].join('\n'));
+      const lines=[title,progress+(target?' • target '+dayCount(target)+' • '+Math.max(0,need)+' remaining':' • no weekly target')];
+      if(w.practice){
+        lines.push('Linked mistake days • '+w.logged.length+' • '+dates(w.logged),
+          'Dates with both • '+dates(overlap(w.days))+'. Overlap does not establish cause.');
+        if(w.logged.length&&!repeat)lines.push('No visible label repeated on separate dates this week.');
+      }else lines.push('Mistake evidence unavailable under current practice or link settings.');
+      if(!w.progress.length)lines.push('No progress entries yet. Work may be unlogged.');
+      return reply([...lines,...next,'For two minutes, ask “which weekdays have progress”, “which mistakes repeat across weeks”, “show recap dates”, “compare recap weeks”, “what next for this recap” or “close weekly recap”.'].join('\n'));
+    }
+    // A time comparison is page-local. Only explicit approval appends the displayed tasks.
+    let timeComparison=null,timeUndo=null;
+    function compareGoalTime(q,v,x,d){
+      const reply=text=>({private:true,text}),gate=coachGate(v,x.profile);
+      const stale=t=>!t||t.day!==d||now()<t.at||now()-t.at>=120000;
+      const clear=gate||/^(?:forget|pause|disable|stop learning|reset|skip goal coaching) /.test(q);
+      if(clear||stale(timeComparison))timeComparison=null;
+      if(clear||stale(timeUndo))timeUndo=null;
+      const open=/^compare goals (\d+) and (\d+) within (\d+) minutes?$/.exec(q);
+      const size=/^give goal (\d+) (\d+) minutes?$/.exec(q);
+      const first=/^prioritize goal (\d+)$/.exec(q);
+      if(first&&!timeComparison)return null;
+      const only=/^only include goal (\d+)$/.exec(q);
+      const budget=/^change comparison budget to (\d+) minutes?$/.exec(q);
+      const edit=/^(?:give goal \d+|prioritize goal \d+|only include goal|include both goals|change comparison budget|compare goals \d+ and \d+ within)\b/.test(q);
+      if(!edit&&!['apply goal comparison','undo goal comparison','dismiss goal comparison','show goal comparison','use suggested goal order'].includes(q))return null;
+      if(q==='dismiss goal comparison'){timeComparison=null;return reply('Comparison closed. Plan unchanged.');}
+      if(gate)return reply(gate);
+      const stamp=()=>JSON.stringify([v.goalRevision,v.goals,x.goals,x.plan]);
+      const failed='Could not save this change. Check today’s plan.';
+      if(q==='undo goal comparison'){
+        if(!timeUndo||timeUndo.stamp!==stamp())return reply('No unchanged comparison to undo.');
+        x.plan.splice(-timeUndo.count);
+        v.personal=x;
+        if(!storeLessons(v))return reply(failed);
+        timeUndo=timeComparison=null;
+        return reply('Removed only the tasks added by this comparison. Goal progress unchanged.');
+      }
+      if(open){
+        timeComparison=null;coachReview=null;
+        const ids=[Number(open[1]),Number(open[2])];
+        if(ids[0]===ids[1]||ids.some(i=>!v.goals[i-1]))return reply('Choose two different current goals.');
+        if(!validMinutes(+open[3]))return reply('Choose a budget of 1 to 1440 minutes.');
+        timeComparison={day:d,at:now(),ids,budget:+open[3],estimates:{},stamp:stamp()};
+      }
+      const c=timeComparison;
+      if(!c||c.stamp!==stamp()){
+        timeComparison=null;
+        return reply('Open a fresh comparison with “compare goals 1 and 2 within 30 minutes”. Previews expire after two minutes or a plan change.');
+      }
+      if(edit&&!open){
+        const selected=size||first||only;
+        if((!selected&&!budget&&q!=='include both goals')||(selected&&!c.ids.includes(Number(selected[1])))||
+          (budget&&!validMinutes(+budget[1]))||(size&&!validMinutes(+size[2]))){
+          timeComparison=null;
+          return reply('Comparison closed without changes. Use a selected goal and 1 to 1440 minutes.');
+        }
+        if(budget)c.budget=+budget[1];
+        if(size)c.estimates[+size[1]]=+size[2];
+        if(first)c.first=+first[1];
+        if(only)c.only=+only[1];
+        if(q==='include both goals')delete c.only;
+      }
+      if(q==='use suggested goal order')delete c.first;
+      const today=x.plan.filter(t=>t.day===d),pending=today.filter(t=>!t.done);
+      const bookings=x.goals.filter(g=>v.goals.includes(g.text)).map(g=>reservation(g,d)).filter(b=>b?.day===d);
+      const cap=Math.min(c.budget,...bookings.map(b=>b.budget));
+      const unknown=pending.filter(t=>!validMinutes(t.minutes)).length;
+      const used=pending.reduce((n,t)=>n+(validMinutes(t.minutes)?t.minutes:0),0)+bookings.reduce((n,b)=>n+b.minutes,0);
+      const rows=c.ids.map(i=>{
+        const r=x.goals.find(g=>g.text===v.goals[i-1])||{text:v.goals[i-1],days:[]};
+        const ev=coachEvidence(r,d,true),due=Number.isInteger(r.due)?r.due:Infinity;
+        const stop=r.coachMuted?'Coaching paused.':reservation(r,d)?'Recovery already reserved.':
+          !ev.step?'No available step.':today.some(t=>routineKey(t.text)===routineKey(ev.step))?'Already on today’s plan.':
+          bookings.some(b=>routineKey(b.step)===routineKey(ev.step))?'Step already reserved.':
+          ev.stop;
+        return {i,r,ev,due,stop,minutes:c.estimates[i]??15};
+      });
+      if(rows.some(t=>t.r.coachMuted)){timeComparison=null;return reply('Choose two goals with coaching active.');}
+      rows.sort((a,b)=>Number(b.i===c.first)-Number(a.i===c.first)||Number(b.ev.priority===3)-Number(a.ev.priority===3)||
+        a.due-b.due||b.ev.priority-a.ev.priority||a.i-b.i);
+      const lines=['Today • '+date(d)+' • '+c.budget+' min budget'+(cap<c.budget?' • reservation cap '+cap+' min':'')+
+        '\n'+pending.length+(pending.length===1?' active task and ':' active tasks and ')+bookings.length+(bookings.length===1?' reservation • ':' reservations • ')+used+' known minutes committed.',
+        c.first?'Your first choice • goal '+c.first+'.':'Order • weekly targets needing today, then earliest goal deadline, coaching priority and goal number.'];
+      if(unknown)lines.push('Estimate unfinished work first. Say “estimate task '+(today.findIndex(t=>!t.done&&!validMinutes(t.minutes))+1)+' at 10 minutes” with your estimate, then reopen.');
+      let left=cap-used;
+      const chosen=[];
+      for(const {i,r,ev,due,stop,minutes} of rows){
+        const reason=stop||(c.only&&c.only!==i?'Excluded by you.':unknown?'Capacity unknown.':chosen.some(t=>routineKey(t.text)===routineKey(ev.step))?'Same step already selected.':
+          today.length+bookings.length+chosen.length>=10||x.plan.length+chosen.length>=200?'Plan limit reached.':
+          minutes>left?'Short by '+(minutes-left)+' min.':'');
+        lines.push('Goal '+i+' • '+r.text+(due===Infinity?' • no deadline':' • due '+date(due))+'\n'+ev.reason+
+          '\n'+(ev.step||'No step')+' • '+minutes+' min'+(c.estimates[i]?'':' (example estimate)')+' • '+(reason||'include'));
+        if(!reason){chosen.push({day:d,text:ev.step,minutes});left-=minutes;}
+      }
+      if(q==='apply goal comparison'){
+        if(!chosen.length)return reply('No step fits the current comparison. Nothing added.');
+        x.plan.push(...chosen);v.personal=x;
+        if(!storeLessons(v))return reply(failed);
+        timeUndo={day:d,at:now(),count:chosen.length,stamp:stamp()};
+        timeComparison=null;coachReview=null;
+        return reply('Added '+chosen.length+' to today’s plan. No progress logged. Say “undo goal comparison” within two minutes before editing the plan.');
+      }
+      lines.push('Preview • '+chosen.length+(chosen.length===1?' task':' tasks')+(unknown?'':left<0?' • over budget by '+(-left)+' min':' • '+left+' min left')+'. No changes.');
+      lines.push('Try “give goal '+c.ids[0]+' 10 minutes”, “prioritize goal '+c.ids[1]+'”, “use suggested goal order” or “change comparison budget to 45 minutes”.');
+      lines.push(c.only?'Say “include both goals” to reconsider both steps.':'To limit approval, say “only include goal '+c.ids[0]+'”.');
+      lines.push((chosen.length?'Say “apply goal comparison” within two minutes to approve the included steps or ':'Say ')+'“dismiss goal comparison”.');
+      return reply(lines.join('\n'));
+    }
     function coachCommands(q,v,x,goals,d,raw){
+      const comparison=compareGoalTime(q,v,x,d);
+      if(comparison)return comparison;
+      const follow=preventionFollowCommands(q,v,x,goals,d);
+      if(follow)return follow;
+      const weekAnswer=goalWeekCommands(q,v,x,goals,d);
+      if(weekAnswer)return weekAnswer;
+      const material=preventionCardCommands(q,v,x,d);
+      if(material)return material;
+      const watched=recurrenceCommands(q,v,x,goals,d);
+      if(watched)return watched;
+      const fixGoal=goalFixCommands(raw,q,v,x,goals,d);
+      if(fixGoal)return fixGoal;
       const audit=goalEvidenceCommands(q,v,x,goals,d);
       if(audit)return audit;
       const summary=coachingSummaryCommands(q,v,x,goals,d);
@@ -41272,7 +43192,7 @@
       if(evening)return evening;
       const retrospective=retroCommands(q,v,x,d);
       if(retrospective)return retrospective;
-      const recovery=recoveryCommands(q,v,x,d);
+      const recovery=recoveryCommands(q,v,x,d,raw);
       if(recovery)return recovery;
       const p=x.profile,reply=text=>({private:true,text});
       if(coachReview&&(coachReview.day!==d||now()<coachReview.at||now()-coachReview.at>=120000))coachReview=null;
@@ -41290,7 +43210,7 @@
       let m;
       if((m=/^(enable|disable) goal coaching$/.exec(q))){
         p.goalCoach=m[1]==='enable';
-        return persist(p.goalCoach?'Goal coaching enabled for full session recaps while learning is on. Say “review goal coaching”, “review weekly retrospective”, “enable evening goal reviews”, “enable mistake goal links”, “show recurring tasks today”, “start recall for goal 1”, “show habit review schedules” or “disable goal coaching”.':'Goal coaching disabled. Goal settings and progress retained.');
+        return persist(p.goalCoach?'Goal coaching enabled for full session recaps while learning is on. Say “review goal coaching”, “compare goals 1 and 2 within 30 minutes”, “weekly recap for goal 1”, “review weekly retrospective”, “enable evening goal reviews”, “enable mistake goal links”, “show recurring tasks today”, “start recall for goal 1”, “show habit review schedules” or “disable goal coaching”.':'Goal coaching disabled. Goal settings and progress retained.');
       }
       if(q==='skip goal coaching today'||q==='resume goal coaching today'){
         p.skipCoach=q.startsWith('skip')?d:null;
@@ -41299,7 +43219,7 @@
       if(q==='forget goal coaching'){
         delete p.practiceAdvice;delete p.sessionTracking;delete p.recallHint;for(const memory of x.memories)delete memory.goalRecall;
         delete p.goalCoach;delete p.lastHabitInvitation;delete p.cadenceSent;delete p.mistakeLinks;delete p.skipCoach;delete p.evening;delete p.eveningSent;delete p.eveningSkip;delete p.eveningHour;delete p.retroPrompt;delete p.retroQuiet;
-        for(const r of x.goals){delete r.cadence;delete r.sourceAge;delete r.coachDay;delete r.coachMuted;delete r.coachOmit;delete r.taskCue;delete r.recovery;delete r.retroSkip;delete r.evenings;}
+        for(const r of x.goals){delete r.recurrenceWatch;delete r.cadence;delete r.sourceAge;delete r.coachDay;delete r.coachMuted;delete r.coachOmit;delete r.taskCue;delete r.recovery;delete r.retroSkip;delete r.evenings;}
         return persist('Goal coaching turned off. Day preferences, reservations, pauses and exceptions cleared. Progress and planned tasks retained.');
       }
       if(q==='undo coached task'){
@@ -41340,7 +43260,7 @@
           r.coachOmit=[...omitted];
           message=exception[2]+(omitted.has(n)?' excluded from':' restored to')+' weekday learning. Weekly totals and progress are unchanged.';
         }else if(adjust[1]==='reset'){
-          delete r.cadence;delete r.sourceAge;delete r.coachDay;delete r.coachMuted;delete r.coachOmit;delete r.taskCue;
+          delete r.recurrenceWatch;delete r.cadence;delete r.sourceAge;delete r.coachDay;delete r.coachMuted;delete r.coachOmit;delete r.taskCue;
           message='Cleared coaching preferences for goal '+i+'. Progress retained.';
         }else{
           r.coachMuted=adjust[1]==='pause';
@@ -41356,12 +43276,13 @@
       if(q==='dismiss goal coaching'){coachReview=null;return reply('Review closed. Nothing added.');}
       const gate=coachGate(v,p);
       if(gate){coachReview=null;return reply(gate);}
-      const choice=coachOptions(v,x,d).find(o=>!o.stop);
+      const available=coachOptions(v,x,d).filter(o=>!o.stop),choice=available[0];
       if(!choice){coachReview=null;return reply('No eligible step today. Say “show coaching for goal 1” to see why.');}
       const stamp=JSON.stringify(choice);
       if(q==='review goal coaching'){
         coachReview={day:d,at:now(),stamp};
         return reply('Goal '+choice.index+' • '+choice.name+'\n'+choice.reason+'\nSuggested step — '+choice.step+
+          (available.length>1?'\nAnother goal is eligible. If time is limited, try “compare goals '+choice.index+' and '+available[1].index+' within 30 minutes”.':'')+
           '\nSay “plan coached step” within two minutes, “coach goal '+choice.index+' on Friday” or “pause coaching for goal '+choice.index+'”.');
       }
       if(!coachReview||coachReview.day!==d||now()<coachReview.at||now()-coachReview.at>=120000||coachReview.stamp!==stamp){
@@ -41400,7 +43321,242 @@
       if(!showing&&h.sent!=null&&h.sent+h.gap>d)return 'Frequency limit active until '+date(h.sent+h.gap)+'.';
       return '';
     }
-    function reminderOptions(v,x,d,h){
+    // Goal-specific reminders use the existing invitation slot. Only dates are stored on the goal.
+    function recurrenceWatch(raw,d){
+      if(!raw||raw.enabled!==true)return;
+      const recent=n=>Number.isInteger(n)&&n<=d&&n>=d-14?n:null;
+      return {enabled:true,paused:raw.paused===true,until:Number.isInteger(raw.until)&&raw.until>d&&raw.until<=d+28?raw.until:null,
+        sent:recent(raw.sent),lastEvidence:recent(raw.lastEvidence)};
+    }
+    // A card can point to one explicit journal link. The reminder never copies the answer.
+    let preventionCardDraft=null;
+    function cardAnchor(v,card){
+      const ref=card?.preventionRef;
+      return ref&&v.notes.find(n=>n.day===ref.day&&n.label.toLowerCase()===ref.label&&explicitGoal(v,n)===card.goal);
+    }
+    function preventionCardCommands(q,v,x,d){
+      const preview=/^preview prevention card (\d+) for mistake (\d+)$/.exec(q);
+      const item=/^(forget|inspect) prevention card link (\d+)$/.exec(q);
+      const gate=coachGate(v,x.profile),reply=text=>({private:true,text}),t=preventionCardDraft;
+      if(t&&(gate||d!==t.day||now()<t.at||now()-t.at>=120000||/^(?:forget|pause|disable|remove|edit|reset|stop) /.test(q)||
+        /^preview prevention card(?: |$)/.test(q)))preventionCardDraft=null;
+      if(!preview&&!item&&!['save prevention card link','cancel prevention card link'].includes(q))return null;
+      const draft=preventionCardDraft;
+      preventionCardDraft=null;
+      if(q==='cancel prevention card link')return reply('Preview cancelled. No card changed.');
+      const index=Number(preview?.[1]||item?.[2]||draft?.index);
+      const card=x.memories[index-1]?.goalRecall;
+      function save(message){
+        v.personal=x;
+        if(!storeLessons(v))return reply('I couldn’t save that change on this device.');
+        learningOffer=null;
+        return reply(message);
+      }
+      if(item?.[1]==='forget'){
+        if(!card?.preventionRef)return reply('No prevention link on that card.');
+        delete card.preventionRef;
+        return save('Prevention link removed. Memory, card, ratings and journal retained.');
+      }
+      if(gate)return reply(gate);
+      const p=x.profile;
+      if(!p.recallHint||!p.mistakeLinks||!practiceReady(v,p,d)||p.learningMute||!p.learningReminders?.enabled||p.learningReminders.mode!=='both')
+        return reply('Enable recall invitations, mistake goal links, mistake practice and learning reminders for both topics first.');
+      const stamp=()=>JSON.stringify([v.goalRevision,v.reminderRevision,v.goals,v.notes,x.memories,x.goals,p]);
+      if(!item&&!preview&&(!draft||draft.stamp!==stamp()))return reply('Preview the link again. The selection expired or its sources changed.');
+      const row=recallQueue(v,x,d).find(t=>t.index===index);
+      const r=row&&x.goals.find(g=>g.text===row.card.goal),watch=recurrenceWatch(r?.recurrenceWatch,d);
+      if(!watch||watch.paused||watch.until||r.coachMuted)return reply('Choose a recall card on a goal with active mistake reminders.');
+      const note=item?cardAnchor(v,card):v.notes[Number(preview?.[2]||draft?.id)-1];
+      if(!note||explicitGoal(v,note)!==r.text||practiceHidden(v,note.label,d))return reply('Choose a visible mistake explicitly linked to this card’s goal.');
+      const ref={label:note.label.toLowerCase(),day:note.day};
+      const status=row.card.paused?'Card paused.':row.source.blocked?'Source unavailable • '+row.source.status+'.':
+        row.due>d?'Waiting until '+date(row.due)+'.':'Card ready when the linked mistake qualifies.';
+      const label='Card '+index+' • goal '+(v.goals.indexOf(r.text)+1)+' • mistake '+(v.notes.indexOf(note)+1)+' • '+date(note.day)+' • “'+note.label+'”. ';
+      if(item)return reply(label+status+' Say “forget prevention card link '+index+'” to detach.');
+      if(row.card.paused||row.source.blocked)return reply(status);
+      const other=x.memories.findIndex(m=>m.goalRecall?.goal===r.text&&m.goalRecall.preventionRef?.label===ref.label);
+      if(other>=0)return reply('Already linked to card '+(other+1)+'. Say “forget prevention card link '+(other+1)+'” before replacing it.');
+      if(card.preventionRef)return reply('Detach this card first with “forget prevention card link '+index+'”.');
+      if(preview){
+        preventionCardDraft={index,id:Number(preview[2]),stamp:stamp(),day:d,at:now()};
+        return reply(label+'Private cue • '+card.cue+' • Only when due and this label repeats on two linked dates. The link ends when this entry leaves the journal or loses its goal link. Say “save prevention card link” within two minutes or “cancel prevention card link”.');
+      }
+      card.preventionRef=ref;
+      return save('Prevention card linked. '+status+' Say “inspect prevention card link '+index+'”.');
+    }
+    function preventionFollowText(r,i,plan,d){
+      const end=plan.start+plan.span-1,closed=d>end;
+      const used=plan.records.filter(t=>t.outcome==='applied'),missed=plan.records.filter(t=>t.outcome==='missed');
+      const list=rows=>rows.map(t=>date(t.day)).join(', ')||'none reported';
+      const lines=['Goal '+i+' • '+r.text+' • '+(closed?'Cycle ended':'Accepted plan')+' • '+date(plan.start)+' through '+date(end),
+        'Before • '+plan.before+' • “'+plan.label+'” • '+plan.response,
+        'Applied '+used.length+' of '+plan.aim+' intended days • '+list(used),
+        'Missed • '+list(missed)+'\nNot needed • '+list(plan.records.filter(t=>t.outcome==='not needed')),
+        'Unreported through today • '+(Math.min(d,end)-plan.start+1-plan.records.length)+'. Missing reports do not mean missed opportunities.'];
+      if(missed.some(t=>t.day>=(plan.adjusted??plan.start)))lines.push('Review the reported setback with “review setbacks for goal '+i+'”.');
+      if(!closed&&!plan.records.some(t=>t.day===d))lines.push('If you can report today, say “prevention goal '+i+' applied”, “prevention goal '+i+' missed” or “prevention goal '+i+' not needed”.');
+      const unlogged=used.filter(t=>!r.days.includes(t.day)).at(-1);
+      const overlap=used.filter(t=>r.days.includes(t.day)).length;
+      lines.push(overlap+(overlap===1?' applied date also has':' applied dates also have')+' progress. No progress added.');
+      if(unlogged)lines.push('Only if this counted toward your goal, say “preview evidence edit for goal '+i+' on '+date(unlogged.day)+' set progress logged”.');
+      const last=plan.records.at(-1);
+      if(last)lines.push('Check the latest report with “source options for goal '+i+' on '+date(last.day)+'”.');
+      return lines.join('\n');
+    }
+    function preventionFollowCommands(q,v,x,goals,d){
+      const m=/^(enable|review|pause|resume|forget) prevention follow[- ]ups for goal (\d+)$/.exec(q);
+      if(!m)return null;
+      const reply=text=>({private:true,text}),a=goals[Number(m[2])-1],p=x.profile;
+      const plan=savedPrevention(a?.r.prevention,d);
+      if(!plan)return reply('Choose a goal with an accepted prevention plan.');
+      const op=m[1],watch=recurrenceWatch(a.r.recurrenceWatch,d);
+      function save(message){
+        a.r.prevention=plan;v.personal=x;
+        if(!storeLessons(v))return reply('Could not save this follow-up change.');
+        learningOffer=null;
+        return reply(message);
+      }
+      if(op==='forget'){
+        delete plan.follow;
+        return save('Follow-up settings cleared. Plan and reports retained. Ordinary mistake reminders can resume.');
+      }
+      if(op==='pause'&&plan.follow){
+        plan.follow.paused=true;return save('Plan follow-ups paused. Reports retained.');
+      }
+      if(coachGate(v,p)||a.r.coachMuted||!p.mistakeLinks||!practiceReady(v,p,d)||practiceHidden(v,plan.label,d))
+        return reply('Choose a visible plan with coaching, linked mistakes and practice enabled.');
+      if(op==='review')return reply(preventionFollowText(a.r,a.i,plan,d)+'\nFollow-ups • '+(!plan.follow?'off':plan.follow.paused?'paused':'enabled')+'.');
+      if(!watch||watch.paused||watch.until||!p.learningReminders?.enabled||p.learningMute||p.learningReminders.mode==='recall')
+        return reply('Enable shared learning reminders with mistakes and say “enable mistake reminders for goal '+a.i+'” first.');
+      if(op!=='enable'&&!plan.follow)return reply('Enable follow ups for this plan first.');
+      if(d>=plan.start+plan.span+7)return reply('This review window ended. Manual review remains available.');
+      plan.follow={...plan.follow,paused:false};
+      return save('Follow-ups enabled for this plan only. After day one, expect one check-in, another only after a newer report, and one final review within a week of the end. Shared timing applies. Say “pause prevention follow ups for goal '+a.i+'”.');
+    }
+    function preventionFollowPick(v,x,r,i,d,review){
+      const plan=savedPrevention(r.prevention,d),f=plan?.follow;
+      if(!f||f.paused||d<=plan.start||d>=plan.start+plan.span+7||practiceHidden(v,plan.label,d))return;
+      const key=plan.label.toLowerCase(),rule=x.rules.find(t=>t.text.toLowerCase()===key);
+      if(rule&&(rule.paused||reviewResponse(rule)))return;
+      // Bind this invitation to the supporting dates even when a correction
+      // leaves another qualifying entry on the same goal.
+      const supportingDates=v.notes.filter(n=>n.label.toLowerCase()===key&&explicitGoal(v,n)===r.text&&n.goalLink.quietReminder!==true)
+        .map(n=>n.day).sort((a,b)=>a-b);
+      if(!supportingDates.length)return;
+      if(v.notes.some(n=>n.day===d&&n.label.toLowerCase()===key)||plan.records.some(t=>t.day===d))return;
+      const closed=d>=plan.start+plan.span,last=plan.records.at(-1)?.day??plan.start-1;
+      if(!review&&(closed?f.closed:f.covered!=null&&last<=f.covered))return;
+      return {kind:'mistakes',goal:i,follow:{covered:last,closed},latest:last,count:plan.records.length,
+        key:['follow',i,r.text,plan.start,plan.span,plan.label,plan.before,plan.response,plan.aim,plan.records,r.days,plan.adjusted,supportingDates],
+        text:(closed?'Your final review is ready. ':plan.records.length?'You reported an outcome for this plan. ':'Your accepted plan has no reports yet. ')+
+          preventionFollowText(r,i,plan,d)+'\nSay “pause prevention follow ups for goal '+i+'” or “forget prevention follow ups for goal '+i+'”.'};
+    }
+    function recurrencePick(v,x,d,r,review=false){
+      const p=x.profile,w=recurrenceWatch(r.recurrenceWatch,d),i=v.goals.indexOf(r.text)+1;
+      const stop=reason=>({reason});
+      if(!w||!i)return stop('No watch for this goal.');
+      if(w.paused||r.coachMuted)return stop('This goal or its reminders are paused.');
+      if(w.until)return stop('Snoozed through '+date(w.until-1)+'.');
+      if(!p.mistakeLinks||!practiceReady(v,p,d)||coachGate(v,p)||p.learningMute)return stop('Check goal coaching, explicit mistake links, learning reminders and practice permissions.');
+      if(p.learningReminders?.mode==='recall')return stop('Learning reminders are set to recall only.');
+      if(habitSessionGate(d))return stop('A practice session or temporary snooze is active.');
+      if(r.days.includes(d))return stop('Progress already logged today.');
+      if(coachWeek.includes(r.coachDay)&&r.coachDay!==coachWeek[(new Date(d*86400000).getUTCDay()+6)%7])return stop('Your chosen coaching day is '+r.coachDay+'.');
+      if(!review&&w.sent!==null&&d-w.sent<3)return stop('This goal is quiet until '+date(w.sent+3)+'.');
+      const follow=preventionFollowPick(v,x,r,i,d,review);
+      if(follow)return follow;
+      const linked=v.notes.filter(n=>explicitGoal(v,n)===r.text&&n.goalLink.quietReminder!==true&&n.day>=d-14&&n.day<d);
+      const candidates=[];
+      const materials=p.recallHint&&p.learningReminders?.mode==='both'?recallQueue(v,x,d).filter(t=>
+        t.card.goal===r.text&&t.card.preventionRef&&!t.card.paused&&!t.source.blocked&&t.due<=d&&cardAnchor(v,t.card)):[];
+      for(const row of ranked(linked,n=>n.label)){
+        const key=row.name.toLowerCase(),dates=[...row.days].sort((a,b)=>a-b),latest=dates.at(-1);
+        if(r.prevention?.follow&&r.prevention.label.toLowerCase()===key&&d<r.prevention.start+r.prevention.span+7)continue;
+        if(dates.length<2||latest<d-7||practiceHidden(v,row.name,d))continue;
+        if(v.notes.some(n=>n.day===d&&n.label.toLowerCase()===key))continue;
+        const rule=x.rules.find(t=>t.text.toLowerCase()===key);
+        if(rule&&(rule.paused||reviewResponse(rule)))continue;
+        const plan=savedPrevention(r.prevention,d),matched=plan?.label.toLowerCase()===key&&plan.start+plan.span>d;
+        if(matched&&plan.records.some(t=>t.day===d))continue;
+        const cycle=x.practice;
+        if(cycle?.label.toLowerCase()===key&&cycle.reports.some(t=>t.day===d))continue;
+        const id=v.notes.indexOf(linked.find(n=>n.day===latest&&n.label.toLowerCase()===key))+1;
+        const source=materials.find(t=>t.card.preventionRef.label===key&&cardAnchor(v,t.card).goalLink.quietReminder!==true);
+        const cue=source?'You linked card '+source.index+' to the '+date(source.card.preventionRef.day)+' entry. '+
+          (source.last?'Due since '+date(source.due)+'. ':'No prior rating in the last 30 days. ')+
+          'Your cue • “'+source.card.cue+'”. Say “practice recall card '+source.index+'” or “forget prevention card link '+source.index+'”. ':'';
+        const action=matched?'Accepted response • '+plan.response+'. Say “review prevention for goal '+i+'”.':
+          'Say “preview prevention for mistake '+id+' and goal '+i+'” to choose a response.';
+        const overlap=dates.filter(n=>r.days.includes(n)).length;
+        const entries=linked.filter(n=>n.label.toLowerCase()===key).map(n=>({day:n.day,id:v.notes.indexOf(n)+1,progress:r.days.includes(n.day)}))
+          .sort((a,b)=>a.day-b.day||a.id-b.id);
+        const audit={entries,source,goal:i,label:row.name};
+        candidates.push({kind:'mistakes',goal:i,latest,count:dates.length,audit,key:['linked',i,r.text,id,key,entries,overlap,action,cue,source?.source.origin],
+          text:'Goal '+i+' • '+r.text+' • “'+row.name+'” on '+dates.length+' explicitly linked dates • '+dates.map(date).join(', ')+
+            '. Trigger • at least two dates in the prior 14 days, one within seven. '+overlap+' also had progress logs. Shared dates do not establish cause. '+
+            cue+action+' Say “snooze mistake reminders for goal '+i+' for 7 days” or “pause mistake reminders for goal '+i+'”.'});
+      }
+      if(!candidates.length)return stop('No eligible recurrence. I need two linked dates for one visible label in the previous 14 days, one within seven, without a log or check-in today.');
+      const fresh=candidates.filter(t=>review||w.lastEvidence===null||t.latest>w.lastEvidence);
+      return fresh.sort((a,b)=>b.latest-a.latest||b.count-a.count)[0]||stop('Already covered. A newer linked date is needed before another reminder.');
+    }
+    function recurrenceCommands(q,v,x,goals,d){
+      const action=/^(enable|pause|resume|forget|explain) mistake reminders for goal (\d+)$/.exec(q);
+      const snooze=/^snooze mistake reminders for goal (\d+) for (\d+) days?$/.exec(q);
+      if(!action&&!snooze&&q!=='show goal mistake reminders'&&q!=='forget goal mistake reminders')return null;
+      const reply=text=>({private:true,text}),p=x.profile,gate=coachGate(v,p);
+      const op=action?.[1],a=goals[Number(action?.[2]||snooze?.[1])-1];
+      function save(message){
+        v.personal=x;
+        if(!storeLessons(v))return reply('I couldn’t save that change on this device.');
+        learningOffer=null;
+        return reply(message);
+      }
+      if(q==='forget goal mistake reminders'||op==='forget'){
+        if(action&&!a)return reply('Choose a current goal number.');
+        for(const r of x.goals)if(!a||r.text===a.g)delete r.recurrenceWatch;
+        return save('Selected watch settings erased. Logs and links retained. General mistake reminders can resume when no watches remain.');
+      }
+      if(q==='show goal mistake reminders'){
+        if(gate)return reply(gate);
+        const rows=goals.filter(t=>t.r.recurrenceWatch&&!t.r.coachMuted).map(t=>{
+          const watch=recurrenceWatch(t.r.recurrenceWatch,d);
+          return 'Goal '+t.i+' • '+(watch.paused?'paused':watch.until?'snoozed until '+date(watch.until):'enabled')+
+            (watch.sent!==null?' • last invitation '+date(watch.sent):'');
+        });
+        return reply(rows.join('\n')||'No visible watches. Say “enable mistake reminders for goal 1”.');
+      }
+      if(!a)return reply('Choose a current goal number.');
+      const r=a.r,w=recurrenceWatch(r.recurrenceWatch,d);
+      if(!w&&op!=='enable')return reply('Enable mistake reminders for this goal first.');
+      if(op==='explain'){
+        if(gate||r.coachMuted)return reply(gate||'Goal coaching paused for this goal.');
+        const schedule=reminderGate(v,p,p.learningReminders,d);
+        const pick=recurrencePick(v,x,d,r);
+        if(!schedule&&pick.follow)return reply(pick.text);
+        if(schedule||pick.reason)return reply([schedule,pick.reason].filter(Boolean).join(' '));
+        return reply(pick.text+' Newest linked date first, then most linked dates. One reminder per goal per three days.');
+      }
+      if(op==='enable'||op==='resume'){
+        if(gate||r.coachMuted||!p.mistakeLinks||!p.practiceOn||!p.learningReminders?.enabled||p.learningMute)
+          return reply('Enable learning, goal coaching, mistake goal links, mistake practice and shared learning reminders first.');
+        if(!x.goals.includes(r)){
+          if(x.goals.length>=20)return reply('No room for another goal record.');
+          x.goals.push(r);
+        }
+        r.recurrenceWatch={...w,enabled:true,paused:false,until:null};
+        return save('Goal '+a.i+' reminders enabled. Only watched goals supply automatic mistake prompts while watches exist. Existing timing and topic limits still apply. To attach a recall cue, say “preview prevention card 1 for mistake 1”.');
+      }
+      if(snooze){
+        const n=Number(snooze[2]);
+        if(n<1||n>28)return reply('Choose 1 to 28 days.');
+        r.recurrenceWatch={...w,until:d+n};
+        return save('Mistake reminders for goal '+a.i+' snoozed until '+date(d+n)+'.');
+      }
+      r.recurrenceWatch={...w,paused:true};
+      return save('Mistake reminders for goal '+a.i+' paused. Other watches are unchanged.');
+    }
+    function reminderOptions(v,x,d,h,reviewGoal=0){
       const p=x.profile,options=[],reasons=[];
       if(h.mode!=='mistakes'){
         if(!p.recallHint||coachGate(v,p))reasons.push('Recall needs active goal coaching and recall invitations.');
@@ -41419,7 +43575,14 @@
         }
       }
       if(h.mode!=='recall'){
-        if(!practiceReady(v,p,d))reasons.push('Mistake practice is disabled or skipped.');
+        const watched=x.goals.filter(r=>r.recurrenceWatch&&v.goals.includes(r.text));
+        if(watched.length){
+          const matches=watched.filter(r=>!reviewGoal||v.goals[reviewGoal-1]===r.text)
+            .map(r=>recurrencePick(v,x,d,r,!!reviewGoal)).filter(t=>t.goal)
+            .sort((a,b)=>b.latest-a.latest||b.count-a.count||a.goal-b.goal);
+          if(matches.length)options.push(matches[0]);
+          else reasons.push('No watched goal is ready. Say “show goal mistake reminders”.');
+        }else if(!practiceReady(v,p,d))reasons.push('Mistake practice is disabled or skipped.');
         else{
           const plan=x.practice;
           const matches=mistakes(v).filter(t=>{
@@ -41450,23 +43613,94 @@
       const pick=options.find(t=>t.kind!==h.last)||options[0];
       if(!pick)return '';
       if(!preview){
+        if(pick.goal){
+          const r=x.goals.find(g=>g.text===v.goals[pick.goal-1]);
+          if(pick.follow)Object.assign(r.prevention.follow,pick.follow);
+          r.recurrenceWatch={...r.recurrenceWatch,sent:d,...(pick.follow?{}:{lastEvidence:pick.latest})};
+        }
         h.sent=d;h.last=pick.kind;x.profile.lastHabitInvitation=false;v.personal=x;
         if(!storeLessons(v))return '';
-        learningOffer={at:now(),day:d,kind:pick.kind,key:JSON.stringify(pick.key),alternated:options.length>1};
+        learningOffer={at:now(),day:d,kind:pick.kind,goal:pick.goal,key:JSON.stringify(pick.key),alternated:options.length>1,
+          goalRevision:v.goalRevision,reminderRevision:v.reminderRevision};
       }
       return 'A private learning reminder is ready. Say “review learning reminder” within two minutes or “skip learning reminders today”.';
+    }
+    function reminderChallenge(q,v,x,d,match,tip){
+      const reply=text=>({private:true,text}),r=x.goals.find(g=>g.text===v.goals[match.goal-1]);
+      const {entries,source,goal}=match.audit;
+      const preview=/^ignore reminder date (\d{4}-\d{2}-\d{2})$/.exec(q);
+      if(q==='apply reminder correction'){
+        if(tip.ignore==null)return reply('Preview a reminder date first.');
+        const rows=entries.filter(t=>t.day===tip.ignore);
+        if(!rows.length)return reply('Review the reminder dates again.');
+        for(const t of rows)v.notes[t.id-1].goalLink.quietReminder=true;
+        v.personal=x;
+        if(!storeLessons(v))return reply('Could not save this correction. No changes applied.');
+        learningOffer=null;
+        return reply('Excluded '+date(tip.ignore)+' for this label in goal '+goal+' reminders. Journal, goal links and progress retained. Say “show reminder exclusions for goal '+goal+'” to restore.');
+      }
+      delete tip.ignore;
+      if(preview){
+        const selected=entries.filter(t=>date(t.day)===preview[1]);
+        if(!selected.length)return reply('Choose a supporting date from “show reminder sources”. No correction pending.');
+        const remaining=new Set(entries.filter(t=>t.day!==selected[0].day).map(t=>t.day));
+        const enough=remaining.size>=2&&Math.max(...remaining)>=d-7;
+        tip.ignore=selected[0].day;
+        return reply('Preview • exclude '+selected.map(t=>'#'+t.id).join(', ')+' on '+preview[1]+' only from goal '+goal+' reminders for “'+match.audit.label+'”. '+
+          remaining.size+(remaining.size===1?' linked date':' linked dates')+' would remain. '+(enough?'The repeat would still meet the date threshold.':'The repeat would fall below the date threshold.')+
+          (source?.card.preventionRef.day===tip.ignore?' The attached cue would also be withheld from these reminders.':'')+
+          ' No journal or progress edits. Say “apply reminder correction” or “cancel reminder correction”.');
+      }
+      const lines=['Goal '+goal+' • “'+match.audit.label+'” • only explicit links in the prior 14 days count. Each date counts once.'];
+      for(const t of entries)lines.push(date(t.day)+' • mistake #'+t.id+' • '+(d-t.day)+(d-t.day===1?' day ago • ':' days ago • ')+(r.days.includes(t.day)?'progress logged':'no progress entry'));
+      const last=entries.at(-1),first=entries[0];
+      lines.push('Check progress with “source options for goal '+goal+' on '+date(last.day)+'”. For a wrong link say “preview unlink mistake '+last.id+'”.');
+      if(source)lines.push('Card '+source.index+' • '+source.source.origin+' • linked to '+date(source.card.preventionRef.day)+
+        '. Say “inspect coaching source '+source.index+'” or “hold coaching source '+source.index+'”.');
+      lines.push('To keep the history but challenge its relevance, say “ignore reminder date '+date(first.day)+'” for a preview. Nothing changed.');
+      return reply(lines.join('\n'));
+    }
+    let exclusionList=null;
+    function reminderExclusions(q,v,x,d){
+      if(exclusionList&&(d!==exclusionList.day||now()<exclusionList.at||now()-exclusionList.at>=120000||
+        /^(?:forget|pause|disable|skip|reset|stop) /.test(q)))exclusionList=null;
+      const list=/^show reminder exclusions for goal (\d+)$/.exec(q);
+      const restore=/^restore reminder mistake (\d+) for goal (\d+) on (\d{4}-\d{2}-\d{2})$/.exec(q);
+      if(!list&&!restore)return null;
+      const reply=text=>({private:true,text}),i=Number(list?.[1]||restore[2]),goal=v.goals[i-1];
+      const r=x.goals.find(g=>g.text===goal),p=x.profile;
+      if(!r?.recurrenceWatch||r.coachMuted||coachGate(v,p)||!practiceReady(v,p,d)||p.learningMute||r.recurrenceWatch.paused||r.recurrenceWatch.until)
+        return reply('Choose an active goal watch with practice and coaching available.');
+      const rows=v.notes.map((n,j)=>({n,id:j+1})).filter(({n})=>n.goalLink?.quietReminder===true&&explicitGoal(v,n)===goal&&!practiceHidden(v,n.label,d));
+      const stamp=JSON.stringify([v.goalRevision,goal,rows.map(({n,id})=>[id,n.day,n.label])]);
+      if(list){
+        exclusionList=rows.length?{day:d,at:now(),stamp}:null;
+        return reply(rows.map(({n,id})=>date(n.day)+' • “'+n.label+'” • say “restore reminder mistake '+id+' for goal '+i+' on '+date(n.day)+'” within two minutes.').join('\n')||'No visible reminder exclusions.');
+      }
+      if(exclusionList?.stamp!==stamp)return reply('Check the current list with “show reminder exclusions for goal '+i+'” and restore within two minutes.');
+      const row=rows.find(({n,id})=>id===Number(restore[1])&&date(n.day)===restore[3]);
+      if(!row)return reply('Check the current entry and date with “show reminder exclusions for goal '+i+'”.');
+      delete row.n.goalLink.quietReminder;
+      v.personal=x;
+      if(!storeLessons(v))return reply('Could not restore this entry.');
+      learningOffer=null;
+      exclusionList=null;
+      return reply('Entry restored to reminder evidence. Timing limits and prior delivery history retained.');
     }
     function learningReminderCommands(q,v,x,d){
       const p=x.profile,reply=text=>({private:true,text});
       if(learningOffer&&(learningOffer.day!==d||now()<learningOffer.at||now()-learningOffer.at>=120000||
         /^(?:forget |disable |pause |stop learning|skip |reset personality)/.test(q)))learningOffer=null;
+      const exclusions=reminderExclusions(q,v,x,d);
+      if(exclusions)return exclusions;
+      const challenge=['that evidence is outdated','show reminder sources','apply reminder correction','cancel reminder correction'].includes(q)||/^ignore reminder date \d{4}-\d{2}-\d{2}$/.test(q);
       const toggle=/^(enable|resume|disable|pause) learning reminders$/.exec(q);
       const mode=/^set learning reminders to (recall|mistakes|both)$/.exec(q);
       const cadence=/^set learning reminders every (1|3|7) days?$/.exec(q);
       const late=/^remind me after (1|3|7) days? overdue$/.exec(q);
       const window=/^set learning reminder hours (\d{1,2}) to (\d{1,2})$/.exec(q);
       const snooze=/^snooze learning reminders for ([1-7]) days?$/.exec(q);
-      if(!toggle&&!mode&&!cadence&&!late&&!window&&!snooze&&!['learning reminder settings','why no learning reminder',
+      if(!challenge&&!toggle&&!mode&&!cadence&&!late&&!window&&!snooze&&!['learning reminder settings','why no learning reminder',
         'review learning reminder','dismiss learning reminder','skip learning reminders today','clear learning reminder snooze',
         'weekday learning reminders','everyday learning reminders','forget learning reminders','restore separate learning invitations'].includes(q))return null;
       const h=p.learningReminders||reminderPrefs({},d);
@@ -41475,12 +43709,23 @@
         ' local • '+(h.weekdays?'weekdays':'every day')+' • spacing '+h.gap+' day(s) • recall overdue by '+h.late+' day(s).'+
         (h.until?' Snoozed until '+date(h.until)+'.':'');
       if(q==='dismiss learning reminder'){learningOffer=null;return reply('Reminder dismissed. No rating, activity or progress logged.');}
-      if(q==='review learning reminder'){
+      if(q==='cancel reminder correction'){
+        if(learningOffer)delete learningOffer.ignore;
+        return reply('Correction cancelled. Evidence unchanged.');
+      }
+      if(challenge||q==='review learning reminder'){
         const tip=learningOffer;
         if(!tip||reminderGate(v,p,p.learningReminders,d,true)){learningOffer=null;return reply('No current private invitation.');}
-        const match=reminderOptions(v,x,d,h).options.find(t=>t.kind===tip.kind&&JSON.stringify(t.key)===tip.key);
-        if(!match){learningOffer=null;return reply('The source or settings changed. The reminder has expired.');}
-        return reply(match.text+(tip.alternated?' Both topics qualified. I give the other topic priority after a reminder.':'')+
+        const match=reminderOptions(v,x,d,h,tip.goal).options.find(t=>t.kind===tip.kind&&JSON.stringify(t.key)===tip.key);
+        if(!match||tip.goalRevision!==v.goalRevision||tip.reminderRevision!==v.reminderRevision){
+          learningOffer=null;return reply('The source or settings changed. The reminder has expired.');
+        }
+        if(challenge){
+          if(!tip.reviewed||!match.audit)return reply('First say “review learning reminder” for a watched goal mistake.');
+          return reminderChallenge(q,v,x,d,match,tip);
+        }
+        tip.reviewed=true;
+        return reply(match.text+(match.audit?' Say “that evidence is outdated” to check the sources.':'')+(tip.alternated?' Both topics qualified. I give the other topic priority after a reminder.':'')+
           ' Say “dismiss learning reminder” or “pause learning reminders”.');
       }
       if(q==='learning reminder settings')return reply(p.learningMute?'Learning invitations muted. Say “restore separate learning invitations” or “enable learning reminders”.':p.learningReminders?settings():'Separate recall and practice invitation settings are in use. Say “enable learning reminders” for shared timing.');
@@ -41492,6 +43737,7 @@
         return reply(options.length?'An eligible topic can appear in the next full session recap.':reasons.join(' '));
       }
       if(q==='forget learning reminders'||q==='restore separate learning invitations'){
+        for(const r of x.goals)delete r.recurrenceWatch;
         delete p.learningReminders;delete p.lastHabitInvitation;
         p.learningMute=q==='forget learning reminders';
       }else{
@@ -41512,9 +43758,9 @@
       v.personal=x;
       if(!storeLessons(v))return reply('I couldn’t save that change on this device.');
       learningOffer=null;
-      if(q==='restore separate learning invitations')return reply('Shared schedule cleared. Separate recall and mistake practice invitation settings restored.');
-      return reply(q==='forget learning reminders'?'Schedule cleared. Learning invitations muted. Cards, reports and practice controls retained. Say “restore separate learning invitations” to resume the previous invitation settings.':
-        settings()+' Separate topic permissions still apply. Say “why no learning reminder” to check eligibility.');
+      if(q==='restore separate learning invitations')return reply('Shared schedule cleared. Goal watches cleared. Separate recall and mistake practice invitation settings restored.');
+      return reply(q==='forget learning reminders'?'Schedule cleared. Learning invitations muted. Goal watches cleared. Cards, reports and practice controls retained. Say “restore separate learning invitations” to resume the previous invitation settings.':
+        settings()+' Separate topic permissions still apply. Say “why no learning reminder” to check eligibility. To limit mistake prompts to specific goals, say “enable mistake reminders for goal 1”.');
     }
     function recap(automatic=false,previewOnly=false) {
       const v=loadLessons(), lines=[];
@@ -41560,7 +43806,7 @@
       if(task&&!lines.some(line=>['next step — ','next milestone — '].some(prefix=>line.toLowerCase()===prefix+task.text.toLowerCase())))lines.push('Next task — '+task.text);
       if(!hidden&&v.on&&v.caps.length>=2)lines.push('You went past your trade count on '+v.caps.length+' days in the last 30. What limit do you want today?');
       const m=mistakes(v).sort((a,b)=>b.days.size-a.days.size||Math.max(...b.days)-Math.max(...a.days))[0];
-      if(automatic&&(habitDue||p.learningMute||p.learningReminders)){
+      if(automatic&&(habitDue||p.learningMute||p.learningReminders||x.goals.some(r=>r.recurrenceWatch))){
         const invitation=habitDue||p.learningMute?null:learningInvitation(v,x,day(),previewOnly);
         if(invitation)lines.push(invitation);
       }else if(automatic&&(p.practiceOn||x.practice)){
@@ -41727,6 +43973,7 @@
           intro:clean(p.intro)?p.intro:'',recap:p.recap!==false,followUps:p.followUps===true,goalTips:p.goalTips===true,skipGoalTips:p.skipGoalTips===day()?day():null,patternTips:p.patternTips===true,chartTips:p.chartTips===true,skipChartTips:p.skipChartTips===day()?day():null,limitTips:p.limitTips===true,skipLimitTips:p.skipLimitTips===day()?day():null,discreet:p.discreet===true,skipDay:p.skipDay===day()?day():null},
         memories:rows('memories',r=>Number.isInteger(r.day),25),
         goals:rows('goals',r=>Array.isArray(r.days)&&r.days.every(Number.isInteger)&&(!r.next||clean(r.next))&&(!r.due||Number.isInteger(r.due)),20).map(r=>{
+          if(Object.hasOwn(r,'recurrenceWatch'))r={...r,recurrenceWatch:recurrenceWatch(r.recurrenceWatch,today)};
           if(Object.hasOwn(r,'cadence'))r={...r,cadence:savedCadence(r.cadence,today)};
           if(Object.hasOwn(r,'prevention'))r={...r,prevention:savedPrevention(r.prevention,today)};
           if(Object.hasOwn(r,'evenings'))r={...r,evenings:eveningRows(r.evenings,today)};
@@ -42771,9 +45018,7 @@
         }
         if(op==='rename'){
           if(v.goals.some(a=>same(a,value)))return result('Goal already exists.');
-          for(const n of v.notes)if(explicitGoal(v,n)===g)n.goalLink.goal=value;
-          for(const memory of x.memories)if(memory.goalRecall?.goal===g)memory.goalRecall.goal=value;
-          r.text=v.goals[i]=value;
+          renameGoalReferences(v,x,i,r,value);
         }
         if(op==='next step for')r.next=value;
         if(op==='clear next step for')delete r.next;
