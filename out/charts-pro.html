@@ -3,11 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <script id="mx-net">(function(){var F=window.fetch;if(!F||!window.AbortController)return;window.fetch=function(u,o){var own=false;try{if(typeof u==="string"&&!(o&&(o.signal||o.body||(o.method&&o.method!=="GET")))){var a=new URL(u,location.href);own=a.origin===location.origin&&/^\/(cdata\/|md\/bars$|api\/(me|status|profile|notify)$)/.test(a.pathname)}}catch(e){}if(!own)return F.apply(this,arguments);var c=new AbortController(),stop=function(){c.abort()},t=setTimeout(stop,3e4);return F.call(window,u,Object.assign({},o,{signal:c.signal})).then(function(r){clearTimeout(t);setTimeout(stop,9e4);return r},function(e){clearTimeout(t);throw e})}})()</script>
-<link rel="preload" as="style" href="/assets/charts-pro.css?v=8a71d3c17e">
-<link rel="preload" as="script" href="/assets/cp-hires.js?v=16697445fd">
-<link rel="preload" as="script" href="/assets/lightweight-charts-5.3.0.js?v=338a625ece" fetchpriority="high">
-<link rel="preload" as="script" href="/assets/charts-pro.js?v=324948b019">
-<link rel="preload" as="script" href="/assets/ms-script.js?v=ed183ec2db">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
   // Keep the mobile layout through rotation, even with an old desktop-view preference.
