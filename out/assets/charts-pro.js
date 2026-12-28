@@ -437,6 +437,18 @@
   const paneH = (c) => { try { const P = c.chart.panes(); return P.length > 1 ? P[0].getHeight() : c.host.clientHeight - c.chart.timeScale().height(); } catch (e) { return c.host.clientHeight - 26; } };
   function candleData(c, B) { const z = tzOf(c); return (ty(c) === 'heikin' ? C.heikin(B) : B).map((b) => ({ time: b.time + z, open: b.open, high: b.high, low: b.low, close: b.close })); }
   function clearStudy(c){clearTimeout(c.studyTimer);c.studyRemove?.();}
+  // The drawing library schedules its canvas update in setData. Release the
+  // launch screen on that frame, retaining the timed fallback for empty/error states.
+  let awaitingChart = true;
+  function revealChart() {
+    const splash = document.getElementById('pl-launch');
+    if (splash && !splash.hidden) splash.hidden = true;
+    const early = window.CP_EARLY;
+    if (early) {
+      early.painted = true;
+      if (early.onPaint) setTimeout(early.onPaint, 0);
+    }
+  }
   function draw(c) {
     clearStudy(c);
     if (c.cmpS) c.cmpS.applyOptions({ visible: !c.replay });   // the replay never shows the other market's later closes
@@ -454,6 +466,10 @@
       c.over.setData(B.map(overData(c)));
     }
     c.vol.setData(S.vol ? B.map((b) => ({ time: b.time + z, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) })) : []);
+    if (awaitingChart && B.length && c.i === S.act) {
+      awaitingChart = false;
+      requestAnimationFrame(revealChart);
+    }
     c.indN = B.length; c.t1 = B.length ? B[B.length - 1].time : 0; inds(c); legend(c, null); sessSoon(c); mku(c);
     requestAnimationFrame(() => { margins(c, true); legend(c); });   // once the panels have their heights: an indicator's name stood at the wrong end of its panel until the next price
   }

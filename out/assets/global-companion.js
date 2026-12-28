@@ -94,6 +94,13 @@ async function start(){
  let who;try{if(window.MX_ME)who=await window.MX_ME;else{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;who=(await r.json()).account;}}catch{return;}
  const member=!!who&&!['owner','macro','fred'].includes(who.u);   // a member the owner switched the AI companion on for (25 Dec 2026): questions only, no saved chats
  if(!who||(member&&who.perms?.ai!==true)||!window.AureumCompanionAvatar)return;
+ // X Charts gives the first candle frame priority. A slow feed must never block Saturn.
+ const early=window.CP_EARLY;
+ if(early && !early.painted)await new Promise(resolve=>{
+  const timer=setTimeout(done,1100);
+  function done(){clearTimeout(timer);delete early.onPaint;resolve();}
+  early.onPaint=done;
+ });
  await loadCompanionModules();
  if(document.getElementById('aureumCompanion')||document.getElementById('hyperionPanel'))return;
  const own=who.u==='owner'||who.role==='owner';   // the owner, or an account with full access (api/_accounts.js)
