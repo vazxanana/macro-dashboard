@@ -7517,9 +7517,58 @@
     }
     return drawingGeometry(kind==='mid'||kind==='channel'?'range':kind,bars,count);
   }
+  function reversalGeometry(review,bars,trace){
+    const pair=review?.pairStudy,markers=review?.markers;
+    if(!pair?.paths||pair!==trace.pair||!markers?.valid()||markers.visibility.hidden||
+       setupHistory(bars.slice(-markers.length-1,-1))!==markers.history)return null;
+    return traceGeometry(review,bars,trace);
+  }
+  function traceGeometry(review,bars,trace){
+    const {pair}=trace,{markers}=review;
+    const indexes=trace.both?[0,1]:[trace.number!=null?pair.numbers.indexOf(trace.number):pair.selected];
+    const traces=[];
+    for(const i of indexes){
+      if(i!==0&&i!==1)return null;
+      const number=pair.numbers[i],row=markers.rows[number-1];
+      if(!row||!review.timeline.rows.some(r=>r.time===row.time))return null;
+      const start=bars[bars.length-2-row.ago];
+      if(start?.time!==row.time)return null;
+      const path=retestPath(bars,row,number,pair.horizon);
+      if(!path.return)return null;
+      traces.push({number,start:{time:start.time,price:start.close},peak:path.peak,end:path.return});
+    }
+    traces.sort((a,b)=>a.number-b.number);
+    return {from:traces[0].start.time,to:Math.max(...traces.map(t=>t.end.time)),traces};
+  }
+  function paintReversals(c,traces,x,y,size){
+    const labels=[];
+    c.font='bold 11px sans-serif';
+    for(const trace of traces){
+      const points=[trace.start,trace.peak,trace.end].map(p=>[x(p.time),y(p.price)]);
+      if(!points.flat().every(Number.isFinite))continue;
+      const up=trace.peak.price>trace.start.price;
+      c.strokeStyle=c.fillStyle=up?'#09867f':'#c74256';
+      c.beginPath();c.moveTo(...points[0]);c.lineTo(...points[1]);c.lineTo(...points[2]);c.stroke();
+      points.forEach(([a,b],i)=>{
+        if(a<0||a>size.width||b<0||b>size.height)return;
+        c.fillRect(a-2.5,b-2.5,5,5);
+        if(!i)return;
+        const label='#'+trace.number+(i===1?(up?' high ':' low '):' return ')+(i===1?trace.peak:trace.end).price;
+        const width=c.measureText?.(label)?.width??label.length*7;
+        const left=Math.max(2,Math.min(a+6,size.width-width-3));
+        const sign=(i===1)===up?-1:1;
+        for(const offset of [sign*13,-sign*13,sign*29,-sign*29,sign*45,-sign*45]){
+          const top=b+offset+4;
+          if(top<12||top>size.height-2||labels.some(l=>Math.abs(l.top-top)<14&&left<l.right&&left+width>l.left))continue;
+          c.fillText(label,left,top);labels.push({left,right:left+width,top});break;
+        }
+      });
+    }
+  }
   function chartLayer(cx,request,g,valid){
     if(request.kind==='presetBundle'||request.kind==='historicalRetest'&&g.parts){
       const renderers=g.parts.map(item=>chartLayer(cx,item.request,item.geometry,valid).paneViews()[0].renderer());
+      if(g.traces)renderers.push(chartLayer(cx,request,{traces:g.traces},valid).paneViews()[0].renderer());
       const renderer={draw(target){for(const child of renderers)child.draw(target);}};
       const views=[{renderer:()=>renderer}];
       return {paneViews:()=>views};
@@ -7541,6 +7590,7 @@
           c.save();
           try{
             c.strokeStyle='#21bbaa';c.lineWidth=2;c.beginPath();
+            if(g.traces){paintReversals(c,g.traces,x,y,mediaSize);return;}
             if(kind==='reportZones'){
               c.font='11px sans-serif';
               for(const box of g.boxes){
@@ -8226,7 +8276,22 @@
     const current=()=>SETUP_EVIDENCE.get(env)===review&&review.timeline===timeline&&markers.valid()&&!markers.visibility.hidden;
     if(!current())return fail('The marked group is no longer visible.');
     if(env.chartState().layout>1)return fail('Use a single chart to avoid changing linked panels.');
-    const {target,number}=step,group=target==='marked group';
+    const {target}=step,group=target==='marked group';
+    let number=step.number,selected,point;
+    if(step.pair){
+      const pair=step.pair;
+      if(pair!==review.pairStudy)return fail('That comparison expired.');
+      const view=pairView(cx);
+      if(!view||!pair.view||Math.abs(view.from-pair.view.from)>=.05||Math.abs(view.to-pair.view.to)>=.05)
+        return fail('I kept your current view. Compare the markers again before zooming.');
+      if(step.point){
+        selected=step.explicit==null?pair.selected:pair.numbers.indexOf(step.explicit);
+        point=pair.paths[selected]?.[step.point];
+        if(!point)return fail('Choose a marker with a completed return in this comparison.');
+      }else selected=pairTarget(pair,step.part);
+      if(selected==null)return fail('Choose the first or second marker from your comparison.');
+      number=pair.numbers[selected];
+    }
     const rows=markers.rows;
     let i=rows.findIndex(row=>row.time===timeline.selectedMarker);
     if(step.heard){
@@ -8296,15 +8361,153 @@
       return {ok:true,go:null,text:(step.describe?'After '+horizon+' completed candle'+(horizon===1?'':'s')+'. '+detail.text+' ':'')+question};
     }
     const valid=bars=>current()&&setupHistory(bars.slice(-markers.length-1,-1))===markers.history;
-    const result=await focusOverlay(env,cx,key,{bounds:markers.bounds,markerTime:group?null:row.time,verifyRetest:valid},false);
+    const result=await focusOverlay(env,cx,key,{bounds:markers.bounds,markerTime:group?null:(point?.time??row.time),verifyRetest:valid},false);
     if(!result.ok)return result;
     if(!current())return fail('The review changed during zoom. Check the chart view.');
     if(!group)Object.assign(timeline,{index,selectedMarker:row.time,focus:null,aggregate:false,metric:null,markerQuery:null});
+    if(step.pair&&step.pair===review.pairStudy){
+      review.pairStudy={...step.pair,selected,point,view:pairView(cx)};
+      timeline.horizon=step.pair.horizon;
+    }
     if(windowLength!=null)timeline.horizon=windowLength;
     const saved=DRAW_VIEW.get(env);
     if(!group&&saved?.retestView)review.lastZoom=saved.focus;
+    if(point)return {ok:true,go:null,text:'Focused on the '+step.point+' for marker '+number+', candle '+point.index+' at '+point.price+'. '+setupStamp(point.time)+' chart time.'};
     const reason=ranking?(dueSpeechLead(ranking,ranking.text)||ranking.text)+' ':'';
     return {ok:true,go:null,text:reason+'Focused on '+(group?'all '+rows.length+' marked retests':'marker '+(i+1)+' of '+rows.length+' • '+row.side+' retest')+'. Say “restore my chart view” to return.'};
+  }
+  function pairStudyIntent(q,review){
+    const command={do:'chartDrawing',kind:'setupAnswer',historyAction:'pairStudy'};
+    const match=/^compare (?:the )?markers? ([a-z0-9]+) (?:and|with|versus|vs) (?:marker )?([a-z0-9]+)(?: after ([a-z0-9 -]{1,24}) (?:candles?|bars?))?$/.exec(q);
+    if(match)return {...command,numbers:[setupAlertNumber(match[1]),setupAlertNumber(match[2])],horizon:match[3]?setupAlertNumber(match[3])||-1:null};
+    const pair=review.pairStudy;
+    if(!pair)return null;
+    if(/^which (?:one|marker|retest) moved (?:farther|further|more) before (?:reversing|returning)$/.test(q))return {...command,pair,metric:'distance'};
+    if(/^which (?:one|marker|retest) (?:came back|returned|reversed) (?:first|faster|sooner)$/.test(q))return {...command,pair,metric:'speed'};
+    if(pair.paths){
+      const trace=/^(?:trace|draw|mark) (?:(both) reversals|(?:the |that |this |marker ([a-z0-9]+)'s )?reversal)$/.exec(q);
+      if(trace)return {do:'chartDrawing',kind:'historicalRetest',count:50,pair,trace:{pair,both:!!trace[1],number:trace[2]?setupAlertNumber(trace[2])||-1:null}};
+      if(/^(?:how (?:did you measure|are you measuring) that|what counts as a reversal)$/.test(q))return {...command,pair,method:true};
+      if(/^(?:what happened on that candle|describe that candle)$/.test(q))return {...command,pair,describePoint:true};
+      const point=/^(?:zoom to|focus on) (?:the |marker ([a-z0-9]+)'s )?(peak|return)(?: candle)?$/.exec(q);
+      if(point)return {...command,pair,kind:'zoomRetest',point:point[2],explicit:point[1]?setupAlertNumber(point[1])||-1:null};
+    }
+    const change=/^(?:what about |how about )?after ([a-z0-9 -]{1,24}) (?:candles?|bars?)$/.exec(q);
+    if(change)return {...command,pair,numbers:pair.numbers,horizon:setupAlertNumber(change[1])||-1};
+    const focus=/^(explain|inspect|zoom to|focus on) (?:the )?(first one|second one|other one|bigger move|smaller move)$/.exec(q);
+    if(focus)return {...command,pair,kind:['explain','inspect'].includes(focus[1])?'setupAnswer':'zoomRetest',part:focus[2]};
+    return null;
+  }
+  function pairView(cx){
+    try{
+      const v=cx.chart.timeScale().getVisibleLogicalRange?.();
+      if(Number.isFinite(v?.from)&&Number.isFinite(v?.to)&&v.from<v.to)return {from:v.from,to:v.to};
+    }catch{}
+    return null;
+  }
+  function pairTarget(pair,part){
+    if(part==='first one')return 0;
+    if(part==='second one')return 1;
+    if(part==='other one')return pair.selected==null?null:1-pair.selected;
+    if(pair.winner==null)return null;
+    return part==='bigger move'?pair.winner:1-pair.winner;
+  }
+  // A return requires a completed close. Exclude its wick because OHLC
+  // cannot establish whether the wick happened before the return.
+  function retestPath(bars,row,number,n){
+    const start=bars.length-2-row.ago,base=bars[start].close,label='Marker '+number;
+    if(row.ago<n)return {text:label+' pending, need '+(n-row.ago)+' more completed candles.'};
+    let direction=0,peak;
+    for(let i=1;i<=n;i++){
+      const bar=bars[start+i];
+      if(!direction)direction=Math.sign(bar.close-base);
+      if(!direction)continue;
+      if((bar.close-base)*direction<=0){
+        const move=Number(Math.abs(peak.price-base).toPrecision(10));
+        const text=label+' moved '+move+' price unit'+(move===1?'':'s')+(direction>0?' up':' down')+
+          ' from '+base+' to a '+(direction>0?'high ':'low ')+peak.price+' on candle '+peak.index+
+          '. Return on candle '+i+' at a close of '+bar.close+'.';
+        return {move,peak,return:{time:bar.time,index:i,price:bar.close},text};
+      }
+      const price=direction>0?bar.high:bar.low;
+      if(!peak||direction*(price-peak.price)>0)peak={time:bar.time,index:i,price};
+    }
+    return {text:label+(direction?' had no closing return within the window.':' stayed flat at the close.')};
+  }
+  function compareReversals(review,bars,step){
+    const pair=step.pair,n=step.horizon??pair.horizon;
+    if(!Number.isInteger(n)||n<1||n>50){
+      delete review.pairStudy;
+      return {ok:false,go:null,text:'Choose 1 to 50 completed candles.'};
+    }
+    const metric=step.metric||pair.metric;
+    const paths=pair.numbers.map(number=>retestPath(bars,review.markers.rows[number-1],number,n));
+    let selected=null,lead;
+    if(paths.some(p=>!p.return))lead='I need two completed returns to rank these retests.';
+    else{
+      const faster=metric==='speed';
+      const score=p=>faster?-p.return.index:p.move;
+      const diff=score(paths[0])-score(paths[1]);
+      if(!diff)lead=faster?'Both returned on the same candle count.':'Both moved the same distance before returning.';
+      else{
+        selected=diff>0?0:1;
+        const path=paths[selected],name='Marker '+pair.numbers[selected];
+        lead=faster?name+' returned first, on candle '+path.return.index+'.':
+          name+' moved '+path.move+' price unit'+(path.move===1?'':'s')+' before returning, farther than the other retest.';
+      }
+    }
+    const window=' Within '+n+' completed candle'+(n===1?'':'s')+'.';
+    review.pairStudy={...pair,horizon:n,metric,paths,selected,winner:null,point:null};
+    const tip=selected==null?'':' Say “zoom to the peak” or “zoom to the return”.';
+    return zoneSpeechResult({ok:true,go:null,text:lead+window+' '+paths.map(p=>p.text).join(' ')+tip},lead+window);
+  }
+  function studyPair(review,bars,step){
+    const fail=text=>({ok:false,go:null,text});
+    const {markers,timeline,cx}=review;
+    if(!markers||!timeline||!markers.valid()||markers.visibility.hidden||
+       setupHistory(bars.slice(-markers.length-1,-1))!==markers.history)return fail('Review the marked candles again.');
+    if(step.pair&&step.pair!==review.pairStudy)return fail('That comparison expired.');
+    if(step.method)return {ok:true,go:null,text:'The first close away from the retest sets direction. I measure to the farthest wick before a close back at or across the retest close. I exclude the return candle’s wick because its timing is unknown.'};
+    if(step.describePoint){
+      const point=step.pair.point;
+      const bar=point&&bars.find(b=>b.time===point.time);
+      if(!bar)return fail('Zoom to a peak or return first.');
+      return {ok:true,go:null,text:setupStamp(bar.time)+' chart time. Open '+bar.open+', high '+bar.high+', low '+bar.low+', close '+bar.close+'.'};
+    }
+    if(step.metric||step.pair?.metric&&step.numbers)return compareReversals(review,bars,step);
+    if(step.part){
+      const selected=pairTarget(step.pair,step.part);
+      if(selected==null)return fail('Choose the first or second marker from your comparison.');
+      const reply=inspectMarkers(review,bars,{marker:step.pair.numbers[selected],horizon:step.pair.horizon});
+      if(reply.ok)review.pairStudy={...step.pair,selected,point:null};
+      return reply;
+    }
+    delete review.pairStudy;
+    const {numbers}=step,n=step.horizon??timeline.horizon??5;
+    if(numbers[0]===numbers[1]||numbers.some(x=>!markers.rows[x-1]))return fail('Choose two different markers from 1 to '+markers.rows.length+'.');
+    if(!Number.isInteger(n)||n<1||n>50)return fail('Choose 1 to 50 completed candles.');
+    const span=n+' candle'+(n===1?'':'s');
+    const rows=numbers.map(number=>{
+      const {time,side,ago}=markers.rows[number-1],start=bars.length-2-ago;
+      const label='Marker '+number+' • '+side+' • '+setupStamp(time)+' chart time';
+      if(ago<n)return {text:label+' • pending, need '+(n-ago)+' more candles.'};
+      const next=bars.slice(start+1,start+n+1);
+      const delta=Number((next.at(-1).close-bars[start].close).toPrecision(10));
+      const high=Math.max(...next.map(b=>b.high)),low=Math.min(...next.map(b=>b.low));
+      return {move:Math.abs(delta),text:label+' • close change '+(delta>0?'+':'')+delta+' • high '+high+' • low '+low+'.'};
+    });
+    let winner=null,lead;
+    if(rows.some(r=>r.move==null))lead='Comparison pending after '+span+'.';
+    else{
+      const diff=Number(Math.abs(rows[0].move-rows[1].move).toPrecision(10));
+      if(!diff)lead='Both closes moved the same distance after '+span+'.';
+      else{
+        winner=rows[0].move>rows[1].move?0:1;
+        lead='Marker '+numbers[winner]+' moved '+diff+' price unit'+(diff===1?'':'s')+' more in absolute terms after '+span+'.';
+      }
+    }
+    review.pairStudy={numbers:[...numbers],horizon:n,winner,view:step.pair?step.pair.view:pairView(cx)};
+    return zoneSpeechResult({ok:true,go:null,text:lead+' '+rows.map(r=>r.text).join(' ')},lead);
   }
   function markerQuestion(q){
     const inspect=/^(?:inspect|explain|select|show) marker ([a-z0-9]+)$/.exec(q);
@@ -8619,9 +8822,87 @@
     RETEST_MEMORY.set(env,{current,previous:saved?.current});
     return answer('Saved for this page. '+describe(current)+' Say “run my saved comparison” on another chart.');
   }
+  function traceQuestion(q,env,revision){
+    if(!DRAW_PENDING.get(env)?.request?.combined)return null;
+    const topic=/^(?:why that one|why did you choose that one|why did you pick that one|explain your choice)$/.test(q)?'why':
+      /^(?:what about the other one|explain the other one)$/.test(q)?'other':
+      /^(?:what will you draw|what are you going to draw|show the preview)$/.test(q)?'plan':
+      /^(?:how much time is left|when does it expire|how long do i have)$/.test(q)?'time':
+      /^(?:cancel preview|cancel the preview|cancel drawing)$/.test(q)?'cancel':null;
+    return topic?{do:'chartDrawing',kind:'traceQuestion',revision,topic}:null;
+  }
+  function answerTraceQuestion(step,env){
+    const pending=DRAW_PENDING.get(env),review=SETUP_EVIDENCE.get(env);
+    const reply=(ok,text)=>({ok,go:null,text});
+    if(!pending?.request?.combined||!step.revision||review?.traceDraft!==step.revision)
+      return reply(false,'That preview is no longer active.');
+    const clear=()=>{DRAW_PENDING.delete(env);delete review.traceDraft;};
+    if(step.topic==='cancel'){
+      clear();return reply(true,'Preview cancelled. Your chart is unchanged.');
+    }
+    try{
+      const check=setupAnswer(env,null,null,{historyAction:'settings'});
+      if(!check.ok){clear();return check;}
+      const remaining=30000-(env.now()-pending.at);
+      if(!(remaining>0&&remaining<=30000)||pending.key!==review.key||pending.cx!==review.cx)throw Error();
+      const {study,combined,lead}=pending.request;
+      const seconds=Math.ceil(remaining/1000);
+      const time=seconds+' second'+(seconds===1?'':'s')+' left to approve this preview.';
+      if(step.topic==='time')return reply(true,time);
+      const plan='I would mark both retests and trace '+(combined.both?'both reversals':'marker '+(study.selected+1))+' in one layer.';
+      if(step.topic==='plan')return reply(true,plan+' '+time);
+      if(study.selected==null)return reply(true,lead+' '+plan);
+      const index=step.topic==='other'?1-study.selected:study.selected;
+      const path=study.paths[index],other=study.paths[1-index];
+      const detail=step.topic==='other'?path.text+' '+plan:
+        lead+' '+path.text+' '+other.text;
+      return zoneSpeechResult(reply(true,detail+' '+time),step.topic==='other'?path.text:lead+' '+other.text);
+    }catch{
+      clear();return reply(false,'I could not verify the preview. Please repeat the comparison.');
+    }
+  }
+  function combinedReversalIntent(q){
+    const command=q.replace(/^(?:(?:hey )?saturn,? )?(?:(?:can|could|would) you )?(?:please )?/,'').replace(/,? please$/,'');
+    const match=/^compare (?:the )?(?:last|previous|latest) (?:two|2) (?:(supply|demand) )?retests(?: (?:over|after) ([a-z0-9 -]{1,24}) (?:candles?|bars?))?,? (?:and|then|and then) (?:trace|draw|mark) (both reversals|(?:the )?(?:faster return|larger reversal|bigger reversal))$/.exec(command);
+    if(!match)return null;
+    return {do:'chartDrawing',kind:'historicalRetest',count:50,previousSide:match[1]||'both',amount:2,
+      combined:{horizon:match[2]?setupAlertNumber(match[2])||-1:5,both:match[3]==='both reversals',metric:match[3].endsWith('faster return')?'speed':'distance'}};
+  }
+  function combinedReversal(review,bars,selected,options){
+    if(!review?.timeline||review.at!==selected.at||selected.rows.length!==2)
+      return {ok:false,text:'Please repeat the comparison on the current chart.'};
+    const markers={...selected,rows:selected.rows.slice().reverse()};
+    const draft={markers,timeline:review.timeline};
+    const pair={numbers:[1,2],horizon:options.horizon};
+    const result=compareReversals(draft,bars,{pair,metric:options.metric});
+    if(!result.ok)return result;
+    const study=draft.pairStudy;
+    if(study.paths.some(path=>!path.return))return {ok:false,text:result.text+' Nothing drawn. Try a different window.'};
+    if(!options.both&&study.selected==null)return {ok:false,text:result.text+' Ask me to trace both reversals.'};
+    const geometry=traceGeometry(draft,bars,{pair:study,both:options.both});
+    if(!geometry)return {ok:false,text:'I could not verify both retests. Nothing drawn.'};
+    return {ok:true,geometry,study,lead:dueSpeechLead(result,result.text)||result.text};
+  }
   function setupReviewTurn(text,env){
     if(typeof text!=='string'||text.length>200)return null;
     const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'').replace(/’/g,"'");
+    const combined=combinedReversalIntent(q);if(combined)return [combined];
+    const revision=SETUP_EVIDENCE.get(env)?.traceDraft;
+    if(revision){
+      const question=traceQuestion(q,env,revision);
+      if(question)return [question];
+      const mode=/^(?:actually,? )?(?:trace|draw|mark) (both(?: reversals)?|(?:the )?(?:larger reversal|bigger reversal|faster return))(?: instead)?$/.exec(q);
+      const length=/^(?:try|use|what about|make that) ([a-z0-9 -]{1,24}) (?:candles?|bars?)(?: instead)?$/.exec(q);
+      if(mode||length){
+        const options={...revision.options};
+        if(length)options.horizon=setupAlertNumber(length[1])||-1;
+        if(mode){
+          options.both=mode[1].startsWith('both');
+          options.metric=mode[1].endsWith('faster return')?'speed':'distance';
+        }
+        return [{do:'chartDrawing',kind:'historicalRetest',count:50,amount:2,combined:options,revision}];
+      }
+    }
     const suggestion=comparisonSuggestionIntent(q,env);if(suggestion)return [suggestion];
     const memory=comparisonMemoryIntent(q);if(memory)return [memory];
     const group=/^(?:mark|highlight|draw|preview) (?:the )?previous ([a-z0-9]+) (?:(supply|demand) )?retests$/.exec(q);
@@ -8636,6 +8917,7 @@
     if(direct)return [direct];
     if(!SETUP_EVIDENCE.has(env))return null;
     const review=SETUP_EVIDENCE.get(env);
+    const pair=review.markers&&pairStudyIntent(q,review);if(pair)return [pair];
     const zoom=historicalZoomIntent(q,review);if(zoom&&review.markers)return [zoom];
     const marker=markerQuestion(q);if(marker&&review.markers)return [marker];
     const historical=setupHistoryIntent(historyWords(q),review);
@@ -8678,6 +8960,7 @@
       if(step?.historyAction){
         if(!DRAW_PENDING.get(env)?.review)invalidateSetupPreview(env);
         if(step.historyAction==='blocked')return {ok:false,go:null,text:'Historical data is read only. Say “highlight the selected historical retest” for a temporary overlay or “back to current setup” for live controls.'};
+        if(step.historyAction==='pairStudy')return studyPair(review,source,step);
         return historicalSetupReply(review,source,step);
       }
       if(detail){
@@ -11603,7 +11886,19 @@
       }
       if(request.setupAlert)crossSummary='Setup alert #'+request.setupAlert.id+' • '+setupStamp(request.setupAlert.time)+
         ' chart time • '+kind+' '+g[kind].low+' to '+g[kind].high;
-      if(kind==='historicalRetest'){
+      if(kind==='historicalRetest'&&(approve?request.trace:steps[0].trace)){
+        const review=SETUP_EVIDENCE.get(env);
+        if(part||!review||review.cx!==cx||review.key!==key||!Number.isFinite(now)||now<review.at||now-review.at>=30000)
+          return reply(false,'Compare the retests again on this chart.');
+        if(!approve){
+          request.trace=steps[0].trace;
+          request.selected={at:review.at};
+        }
+        g=reversalGeometry(review,bars,request.trace);
+        if(!g)return reply(false,'Choose a completed reversal from the current comparison. Nothing drawn.');
+        crossSummary=g.traces.map(t=>'Marker '+t.number+' reversal from '+t.start.price+(t.peak.price>t.start.price?' to high ':' to low ')+t.peak.price+
+          ' on candle '+t.peak.index+' and return '+t.end.price+' on candle '+t.end.index).join(' / ');
+      }else if(kind==='historicalRetest'){
         if(part)return reply(false,'Preview the historical retest separately.');
         if(!approve&&steps[0].previousSide){
           const side=steps[0].previousSide==='both'?undefined:steps[0].previousSide;
@@ -11620,6 +11915,9 @@
           const review=SETUP_EVIDENCE.get(env),timeline=review?.timeline;
           if(!timeline||review.cx!==cx||review.key!==key||now<review.at||now-review.at>=30000)
             return reply(false,'Select a historical retest again on this chart.');
+          if(steps[0].revision&&steps[0].revision!==review.traceDraft)return reply(false,'That comparison has expired.');
+          delete review.traceDraft;
+          if(steps[0].combined)request.combined={...steps[0].combined};
           const amount=steps[0].amount??1;
           if(!Number.isInteger(amount)||amount<1||amount>5)return reply(false,'Choose between one and five historical retests.');
           const rows=timeline.rows.slice(timeline.index,timeline.index+amount);
@@ -11648,6 +11946,18 @@
           const gap=selected.rows.at(-1).ago-selected.rows[0].ago;
           const delta=Number((parts.at(-1).request.retestPoint.close-parts[0].request.retestPoint.close).toPrecision(10));
           crossSummary=parts.length+' historical retests • '+gap+' candles apart • Close change '+delta+' • '+details.join(' / ');
+          if(request.combined){
+            const currentReview=SETUP_EVIDENCE.get(env);
+            if(!approve)currentReview.traceDraft={options:{...request.combined}};
+            const result=combinedReversal(currentReview,bars,selected,request.combined);
+            if(!result.ok)return reply(false,result.text);
+            g.traces=result.geometry.traces;
+            g.to=Math.max(g.to,result.geometry.to);
+            request.study=result.study;
+            request.lead=result.lead;
+            crossSummary=result.lead+' '+crossSummary+' • '+result.study.paths.map(path=>path.text).join(' ')+
+              (request.combined.both?' Trace both reversals':' Trace marker '+(result.study.selected+1));
+          }
         }
       }else if(kind==='reportZones'){
         if(!request.reportRows?.length||request.source.cx!==cx||request.source.key!==key)
@@ -12107,6 +12417,8 @@
           DRAW_PENDING.set(env,{at:request.selected.at,key,cx,stamp,request});
           const seconds=Math.ceil((30000-(now-request.selected.at))/1000);
           const preview=reply(true,'Preview • '+title+'. Say “approve drawing” within '+seconds+' seconds.');
+          if(request.combined)return zoneSpeechResult(preview,'Preview. '+request.lead+(request.combined.both?' Trace both reversals.':' Trace marker '+(request.study.selected+1)+'.')+' Use the approval command on screen within '+seconds+' seconds.');
+          if(g.traces)return zoneSpeechResult(preview,'Preview of '+(g.traces.length===2?'both reversals':'the reversal for marker '+g.traces[0].number)+'. Use the approval command on screen within '+seconds+' seconds.');
           return g.parts?zoneSpeechResult(preview,'Preview of '+g.parts.length+' historical retests on '+market+' '+frame+'. Use the approval command on screen within '+seconds+' seconds.'):preview;
         }
         DRAW_PENDING.set(env,{at:now,key,cx,stamp,request,transfer});
@@ -12211,13 +12523,16 @@
       }
       if(replace)return reply(true,'Refreshed the latest '+(kind==='markGaps'?'gap':'zone')+' overlay. '+title+'. Say “undo Saturn drawing” to restore the previous snapshot.');
       const receipt=reply(true,'Added a temporary overlay. '+title+'. Say “undo Saturn drawing” to remove it.');
+      if(g.traces&&!g.parts)return zoneSpeechResult(receipt,'Added a temporary overlay tracing '+(g.traces.length===2?'both reversals':'marker '+g.traces[0].number)+'. One undo removes the trace.');
       if(request.selected&&g.parts){
         const review=SETUP_EVIDENCE.get(env);
         if(review){
           review.markers={...request.selected,rows:request.selected.rows.slice().reverse(),valid:entry.valid,visibility,bounds:entry.bounds};
+          if(request.combined)review.pairStudy={...request.study,view:pairView(cx)};
           if(review.timeline)review.timeline.markerQuery=null;
         }
       }
+      if(request.combined)return zoneSpeechResult(receipt,'Added a temporary overlay with two retests and '+(request.combined.both?'both reversals':'one reversal')+'. One undo removes the group.');
       if(request.selected&&g.parts)return zoneSpeechResult(receipt,'Added a temporary overlay with '+g.parts.length+' historical retests. One undo removes the group.');
       return request.setupAlert?zoneSpeechResult(receipt,'I marked the '+kind+' zone from alert '+request.setupAlert.id+'.'):receipt;
     }catch{return reply(false,'Chart tools unavailable. I could not confirm the drawing.');}
@@ -19387,8 +19702,13 @@
     return selections;
   }
   async function run(steps, env, staged=false, alertSource=null, historySource=null, readingFocus=null) {
+    if(steps.length===1&&steps[0]?.kind==='traceQuestion')return answerTraceQuestion(steps[0],env);
     if(DRAW_PENDING.get(env)?.request?.kind==='historicalRetest'&&!(steps.length===1&&steps[0]?.kind==='approve'))DRAW_PENDING.delete(env);
     const reviewOffer=SETUP_EVIDENCE.get(env);
+    if(reviewOffer?.traceDraft&&!(steps.length===1&&steps[0].revision===reviewOffer.traceDraft))delete reviewOffer.traceDraft;
+    if(reviewOffer?.pairStudy&&!(steps.length===1&&(steps[0]?.pair===reviewOffer.pairStudy||
+       steps[0]?.kind==='approve'&&DRAW_PENDING.get(env)?.request?.trace?.pair===reviewOffer.pairStudy||
+       steps[0]?.kind==='setupAnswer'&&['reason','detail'].includes(steps[0].historyAction))))delete reviewOffer.pairStudy;
     if(reviewOffer?.markerHearing&&!(steps.length===1&&steps[0]?.kind==='zoomRetest'&&steps[0].heard===reviewOffer.markerHearing))delete reviewOffer.markerHearing;
     if(reviewOffer?.lastZoom&&!(steps.length===1&&steps[0]?.kind==='zoomRetest'&&steps[0].corrects===reviewOffer.lastZoom))delete reviewOffer.lastZoom;
     if(reviewOffer?.zoomChoice&&!(steps.length===1&&steps[0]?.kind==='zoomRetest'&&steps[0].choice===reviewOffer.zoomChoice))delete reviewOffer.zoomChoice;
