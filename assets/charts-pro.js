@@ -2166,6 +2166,7 @@
   // with a mouse a tool's name and key show at once beside the rail. Each entry presses the drawing layer's own button.
   // Give each family its own stable silhouette even when its first tool changes.
   const familyGlyphs = {
+    studies:'M3 7h18M3 17h18M6 12h12M12 2v3M12 19v3',
     lines: 'M5.5 16.5l11-10M6 18.2a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 1 1 4.4 0M21 5a2.2 2.2 0 1 1-4.4 0A2.2 2.2 0 1 1 21 5',
     fib: 'M3 4h18M3 9h13M3 13h17M3 19h18M4 19l4-4m3-3 3-3m3-3 2-2',
     forecast: 'M3 19l6-8 4 4 8-11m-6 0h6v6M3 5h3m-3 4h1m13 10h4',
@@ -2177,6 +2178,7 @@
   const DRAW_FAMILIES = [
     { id: 'lines', name: 'Lines & channels', tools: ['t','ray','extended','angle','info','h','hr','v','cl','c','reg','flat','disjoint'] },
     { id: 'fib', name: 'Fibonacci & pitchfork', tools: ['f','fe','fibchannel','ft','fbt','gannfan','gannbox','pitchfan','pf','pfi','pfs','pfm'] },
+    { id: 'studies', name: 'Smart levels', tools: ['liq','session','opening','prev','breaker','sd'] },
     { id: 'forecast', name: 'Projection & volume', tools: ['p','ob','fvg','w','avp','frvp','b','cyc'] },
     { id: 'ranges', name: 'Ranges & positions', tools: ['m','pr','dr','lp','sp'] },
     { id: 'shapes', name: 'Shapes & arrows', tools: ['r','rotbox','o','circle','tri','arc','curve','doublecurve','path','polyline','brush','highlighter','a','arrowmarker','arrowup','arrowdown'] },
@@ -2218,7 +2220,7 @@
   }
   // the sheet of every tool on a phone (25 Dec 2026, owner: "list the tools organised as well, take ideas from tradingview"): a search, one tab
   // a family, the favourites and the last six used on top. A row presses the drawing layer's own button, as before
-  const DRAW_WORDS = { ob:'smart supply demand impulse',fvg:'smart imbalance gap', f: 'fibo golden', fe: 'fibo', p: 'forecast target', m: 'ruler distance', pr: 'ruler', dr: 'ruler time', lp: 'buy trade risk reward stop target', sp: 'sell trade risk reward stop target', r: 'box zone', o: 'ellipse', h: 'support resistance level', hr: 'support resistance level', c: 'parallel', brush: 'pen freehand', highlighter: 'pen marker', x: 'note label', call: 'comment', img: 'photo picture', avp: 'vwap profile', frvp: 'profile', b: 'alert', cyc: 'cycle' };
+  const DRAW_WORDS = { liq:'liquidity sweep',prev:'day week month',sd:'supply demand base',opening:'orb london ny tokyo',session:'london ny tokyo',ob:'smart supply demand impulse',fvg:'smart imbalance gap', f: 'fibo golden', fe: 'fibo', p: 'forecast target', m: 'ruler distance', pr: 'ruler', dr: 'ruler time', lp: 'buy trade risk reward stop target', sp: 'sell trade risk reward stop target', r: 'box zone', o: 'ellipse', h: 'support resistance level', hr: 'support resistance level', c: 'parallel', brush: 'pen freehand', highlighter: 'pen marker', x: 'note label', call: 'comment', img: 'photo picture', avp: 'vwap profile', frvp: 'profile', b: 'alert', cyc: 'cycle' };
   const drawRecent = () => { try { const L = JSON.parse(ls.get('cp-dr-last') || '[]'); return Array.isArray(L) ? L.filter((k) => DRAW_FAMILIES.some((g) => g.tools.includes(k))).slice(0, 6) : []; } catch (e) { return []; } };
   const drawUsed = (k) => { if (k) ls.set('cp-dr-last', JSON.stringify([k, ...drawRecent().filter((x) => x !== k)].slice(0, 6))); };
   function openDraw(anchor, tab = 'all') {

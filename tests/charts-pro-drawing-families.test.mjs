@@ -7,10 +7,10 @@ const host=fs.readFileSync(new URL('../assets/charts-pro.js',import.meta.url),'u
 const DRAW=fs.readFileSync(new URL('../assets/ms-draw.js',import.meta.url),'utf8');
 const familyBlock=host.slice(host.indexOf('  const DRAW_FAMILIES = ['));
 const codes=[...familyBlock.slice(0,familyBlock.indexOf('];')).matchAll(/tools: \[([^\]]+)\]/g)].flatMap(m=>[...m[1].matchAll(/'([^']+)'/g)].map(t=>t[1]));
-test('seven real drawing families expose 61 engine types and two smart zone tools exactly once',()=>{
-  assert.equal(codes.length,63);
-  assert.equal(new Set(codes).size,63);
-  assert.deepEqual([...codes].sort(),[...BT.DRAW_TYPES,'ob','fvg'].sort());
+test('eight drawing families expose 61 engine types and eight smart zone tools exactly once',()=>{
+  assert.equal(codes.length,69);
+  assert.equal(new Set(codes).size,69);
+  assert.deepEqual([...codes].sort(),[...BT.DRAW_TYPES,'ob','fvg','liq','session','prev','opening','breaker','sd'].sort());
   // Pick and star delegate to the same drawing and favourite state.
   assert.match(host,/buzz\(\); closePop\(\); src\.click\(\)/);
   assert.match(host,/window\.MSDraw\.toggleFavourite\(id\)/);

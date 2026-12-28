@@ -661,6 +661,12 @@
 
   // ---- gestures ----
   function place(cx, a) { const mk = mkOf(cx);
+    if(window.CPSmart&&Object.hasOwn(window.CPSmart.studyNames,TOOL)){
+      const bar=avpBar(cx,a.x),kind=TOOL;
+      if(!bar){note('Choose a loaded candle.');return;}
+      window.CPSmart.pickStudy(cx,kind,bar.time-cx.TZ,a.p,z=>{LASTCX=cx;commit(mk,z);},note);
+      return;
+    }
     if(TOOL==='ob'||TOOL==='fvg'){
       const bar=avpBar(cx,a.x),zone=bar&&window.CPSmart?.create(cx,TOOL,bar.time-cx.TZ);
       if(!zone){note(TOOL==='ob'?'Pick a closed impulse with a body of at least 1 ATR that closes beyond the prior opposite candle.':'Pick the first or third candle of a closed three-candle gap.');return;}
@@ -885,6 +891,9 @@
   Object.assign(NAME,{cyc:'Time cycles',call:'Callout',img:'Picture'});
   Object.assign(NAME,Object.fromEntries(Object.entries(CATALOG).map(([k,[name]])=>[k,name])));
   if(window.CPSmart){
+    Object.assign(NAME,window.CPSmart.studyNames);
+    const paths={liq:'M3 6h18M4 19l4-13 5 10 4-10 4 12',session:'M4 4h16v16H4zM4 9h16M9 9v11',prev:'M4 5h16M4 19h16M12 9v6m-3-3 3 3 3-3',opening:'M3 5h18M3 19h18M6 17l4-6 4 2 6-11',breaker:'M2 9h20v6H2zM5 4l9 16 6-10',sd:'M3 3h18v4H3zM3 17h18v4H3zM7 16l9-8'};
+    for(const [k,path] of Object.entries(paths))ICON[k]='<path d="'+path+'"/>';
     Object.assign(NAME,{ob:'Order block',fvg:'Fair value gap'});
     ICON.ob='<path d="M3 11h18v8H3zM7 11V5m0 14v3M13 8l6-6m-5 0h5v5"/>';
     ICON.fvg='<path d="M3 15h5v6H3zM16 3h5v6h-5zM3 12h3m3 0h3m3 0h6M5 13v2m13-6v2"/>';
@@ -908,7 +917,7 @@
   // ---- what to do next (1 Dec 2026, "make the drawing tools easy to use"): while a tool is on, a small bar at the top of the chart
   // names the tool and the next step, with "Keep on" (draw several without picking the tool again; a double-click on the tool does
   // the same) and Cancel (a phone has no Esc). Display only.
-  const STEPS = {ob:['the impulse or its prior opposite candle · 1 ATR body required'],fvg:['the first or third candle of a three-candle gap'],cyc:['the first candle','where the next cycle starts'],call:['the point to talk about','where the words go'],img:['where its top left corner goes'],fbt:['the start of the move (A)','the end of the move (B)','the time projection origin (C)'],frvp:['the first loaded candle','the other loaded candle'],fibchannel:['the start of the base line','the end of the base line','the parallel width point'],avp:['a loaded candle to anchor the profile'],info:['the starting candle and price','the end candle and price'],ft:['the first candle time (0)','the second candle time (1)'],reg:['the start of the candle sample','the end of the candle sample'],fe:['the start of the move (A)','the end of the move (B)','the end of the pullback (C)'],angle:['the first point','the second point to measure the on-screen angle'],ray:['the ray’s starting point','a point in its direction'],extended:['the first line anchor','the second line anchor'],pr:['the first price','the second price'],dr:['the starting date','the ending date'], t: ['where the line starts', 'where it ends'], h: ['a price'], hr: ['where the ray starts'], v: ['a time'], r: ['one corner', 'the opposite corner'], o: ['one corner', 'the opposite corner'], f: ['the start of the move', 'the end of the move'], a: ['the tail', 'where it points'], x: ['where the text goes'],
+  const STEPS = { ...Object.fromEntries(Object.keys(globalThis.CPSmart?.studyNames||{}).map(k=>[k,['a candle to see confirmed levels up to that time']])),ob:['the impulse or its prior opposite candle · 1 ATR body required'],fvg:['the first or third candle of a three-candle gap'],cyc:['the first candle','where the next cycle starts'],call:['the point to talk about','where the words go'],img:['where its top left corner goes'],fbt:['the start of the move (A)','the end of the move (B)','the time projection origin (C)'],frvp:['the first loaded candle','the other loaded candle'],fibchannel:['the start of the base line','the end of the base line','the parallel width point'],avp:['a loaded candle to anchor the profile'],info:['the starting candle and price','the end candle and price'],ft:['the first candle time (0)','the second candle time (1)'],reg:['the start of the candle sample','the end of the candle sample'],fe:['the start of the move (A)','the end of the move (B)','the end of the pullback (C)'],angle:['the first point','the second point to measure the on-screen angle'],ray:['the ray’s starting point','a point in its direction'],extended:['the first line anchor','the second line anchor'],pr:['the first price','the second price'],dr:['the starting date','the ending date'], t: ['where the line starts', 'where it ends'], h: ['a price'], hr: ['where the ray starts'], v: ['a time'], r: ['one corner', 'the opposite corner'], o: ['one corner', 'the opposite corner'], f: ['the start of the move', 'the end of the move'], a: ['the tail', 'where it points'], x: ['where the text goes'],
     c: ['the start of the channel', 'its end (then drag the middle handle for the width)'], m: ['where to measure from', 'where to measure to'], w: ['the candle to start from'], p: ['the start of the move', 'the end of the move'], b: ['a price'], lp: ['your entry price'], sp: ['your entry price'], pf: ['the handle (point 1)', 'the end of the first tine (point 2)', 'the end of the second tine (point 3)'], pl: ['the candle and price to name'], cl: ['the price and time to cross'], tri: ['the first corner', 'the second corner', 'the third corner'] };
   let STAY = false, HINTCX = null;
   function hintText() { if (TOOL === 'img' && !PIC) return 'Choose a picture from this device.'; const st = CATALOG[TOOL]?.[2] || STEPS[TOOL] || [''], two = st.length === 2, touch = matchMedia('(pointer: coarse)').matches, v = touch ? 'Tap' : 'Click';

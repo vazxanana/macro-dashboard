@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict');
+﻿const test=require('node:test'),assert=require('node:assert/strict');
 const {inspect,history,trigger}=require('../assets/cp-smart.js');
 const {drawNorm}=require('../assets/backtest-engine.js');
 const bars=()=>Array.from({length:24},(_,time)=>({time,high:103,low:101,close:102,volume:10}));
@@ -124,4 +124,68 @@ test('order block requires a prior opposite candle and a full ATR impulse past t
  assert.equal(pattern('ob',b,23),null);
  b[22].open=100;b[23]={time:23,open:102,close:99,low:98,high:102};
  assert.equal(pattern('ob',b,23).side,-1);
+});
+const {formations,asDrawing,contacts,combine,extensions}=require('../assets/cp-smart.js');
+const sequence=(n,start=0,sec=3600)=>Array.from({length:n},(_,i)=>({open:101,close:102,high:103,low:100,time:start+i*sec,volume:20+i}));
+test('opening hours use local time through DST, and partial ranges are excluded',()=>{
+ for(const [date,hour] of [['2026-03-06',14],['2026-03-10',13]]){
+  const b=sequence(96,Date.parse(date+'T00:00Z')/1000,900);
+  const ny=x=>formations(x,900,'opening').filter(q=>q.key==='New York');
+  assert.equal(ny(b)[0].start,4*hour+2);
+  assert.equal(ny(b.slice(0,4*hour+5)).length,0);
+  assert.equal(ny(b.filter((_,k)=>k!==4*hour+4)).length,0);
+  assert.equal(formations(b,900,'session').length,6);
+ }
+});
+test('previous range excludes the partial first period and the still-open period',()=>{
+ const b=sequence(64);
+ const day=formations(b,3600,'prev').filter(z=>z.key==='Day');
+ assert.deepEqual(day.map(q=>q.i),[47,47]);
+ assert.equal(drawNorm([asDrawing(day[0],b,3600,'1h')])[0].zone.title,'Prev day high');
+});
+test('equal highs need confirmation on the right, and breaker needs a close',()=>{
+ const b=sequence(32);b[17].high=105;b[25].high=105.1;
+ assert.equal(formations(b.slice(0,27),3600,'liq').length,0);
+ assert.equal(formations(b,3600,'liq')[0].i,27);
+ b[27]={...b[27],open:103,close:100};
+ b[28]={...b[28],open:101,close:108,high:109};
+ b[29].low=98;
+ assert.equal(formations(b,3600,'breaker').length,0);
+ b[30].low=98;b[30].close=99;
+ assert.equal(formations(b,3600,'breaker')[0].side,-1);
+});
+test('supply and demand require a base and a closed displacement',()=>{
+ const b=sequence(32);assert.equal(formations(b,3600,'sd').length,0);
+ b[31]={...b[31],close:106,high:106};
+ assert.equal(formations(b,3600,'sd')[0].side,1);
+});
+test('anchored VWAP and profiles respect actual volume, unavailable feeds and saved settings',()=>{
+ const b=sequence(80);
+ for(const type of ['w','frvp','avp']){
+  const d={type,p1:101,t1:b[20].time,t2:b[42].time,smart:{tf:'1h',level:1}};
+  assert.ok(inspect(d,b));
+  assert.equal(inspect(d,b.map(v=>({...v,volume:0}))),null);
+  assert.equal(drawNorm([d])[0].smart.tf,'1h');
+ }
+});
+test('regression and extension are unavailable before anchors. Extension targets cannot use hidden candles',()=>{
+ const b=sequence(90);
+ for(const type of ['reg','fe']){
+  const d={type,t1:b[12].time,t2:b[36].time,p1:100,p2:105,smart:{level:1}};
+  if(type==='fe')Object.assign(d,{p3:102,t3:b[45].time});
+  assert.equal(inspect(d,b.slice(0,32)),null);
+  assert.ok(inspect(d,b));
+  assert.equal(drawNorm([d])[0].smart.level,1);
+  if(type==='fe')assert.ok(extensions(b,d).every(t=>!t.n));
+ }
+});
+test('confluence needs separate families, same direction, simultaneous first touches and a common overlap',()=>{
+ const b=sequence(80),make=(family,price=100,j=30)=>({family,side:1,unit:2,lo:price,hi:price,cases:[{i:26,j,level:price,unit:2,width:0,step:0,centre:null}]});
+ const a=make('a'),other=make('b',100.1),opposite={...make('c'),side:-1},duplicate=make('a'),far=make('d',101);
+ combine(b,[a,other,opposite,duplicate,far]);
+ assert.deepEqual(a.mix.names,['a','b']);
+ assert.equal(a.mix.sample.n,1);
+ assert.ok(other.secondary);assert.ok(!opposite.mix&&!duplicate.mix&&!far.mix);
+ const x=make('a'),y=make('b',100,32);combine(b,[x,y]);
+ assert.equal(x.mix.sample.n,0);
 });
