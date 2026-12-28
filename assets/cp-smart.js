@@ -1,7 +1,7 @@
 ﻿/* Smart drawings. All inputs are UTC bars, oldest first, with the forming bar removed. */
 (function(){
 'use strict';
-const supported=d=>['h','hr','r','lp','sp'].includes(d.type);
+const supported=d=>['h','hr','r','lp','sp','t','f','c'].includes(d.type);
 const plan=d=>d.type==='lp'||d.type==='sp';
 function atr(b,i){
   if(i<14)return 0;
@@ -9,15 +9,110 @@ function atr(b,i){
   for(let j=i-13;j<=i;j++)sum+=Math.max(b[j].high,b[j-1].close)-Math.min(b[j].low,b[j-1].close);
   return sum/14;
 }
-function inspect(d,b){
+const engine=typeof window==='undefined'?require('./backtest-engine.js'):window.BT;
+const zoneNames={ob:'Order block',fvg:'Fair value gap'};
+const pct=r=>Number((r*100).toFixed(3))+'%';
+function pattern(kind,b,i){
+  const c=b[i],prev=b[i-1],first=b[i-2];
+  if(!c||!prev||!first)return null;
+  if(kind==='fvg'){
+    if(c.low>first.high)return {side:1,lo:first.high,hi:c.low};
+    if(c.high<first.low)return {side:-1,lo:c.high,hi:first.low};
+  }
+  if(kind==='ob'){
+    const a=atr(b,i-1);
+    if(!a||Math.abs(c.close-c.open)<a||prev.high<=prev.low)return null;
+    const side=prev.close<prev.open&&c.close>c.open&&c.close>prev.high?1:prev.close>prev.open&&c.close<c.open&&c.close<prev.low?-1:0;
+    if(side)return {side,lo:prev.low,hi:prev.high};
+  }
+  return null;
+}
+function makeZone(kind,b,time,tf,sec){
+  const i=b.findIndex(c=>c.time===time);
+  // Accept the confirming candle, or the source candle when the formation has closed.
+  for(const end of [i,i+(kind==='ob'?1:2)]){
+    if(i<0)break;
+    const z=pattern(kind,b,end);
+    if(!z)continue;
+    return {type:'r',t1:b[end-(kind==='ob'?1:2)].time,t2:b[end].time+sec*4,
+      p1:z.lo,p2:z.hi,cc:z.side===1?'#149883':'#cd5362',
+      zone:{kind,side:z.side,formed:b[end].time,tf},smart:{tf,local:tf,since:b[end].time,alert:''}};
+  }
+  return null;
+}
+function choices(d){
+  if(d.type==='f')return engine.fibRows(d).filter(v=>v.on).map(v=>({id:v.r,name:pct(v.r),price:engine.fibPrice(d,v.r)}));
+  if(d.type==='c')return [{id:0,name:'Base line',price:d.p2},{id:1,name:'Parallel line',price:d.p2+d.off}];
+  return [];
+}
+function projected(d,b,sec){
+  const n=b.length,last=b.at(-1),start=Math.max(d.t1,d.t2);
+  if(!last||last.time<start||Math.min(d.t1,d.t2)<b[0].time||d.t1===d.t2)return null;
+  const levels=choices(d);
+  const a=engine.tfLogical(b,n,sec,d.t1),z=engine.tfLogical(b,n,sec,d.t2);
+  if(a===z||a==null||z==null)return null;
+  const slope=d.type==='f'?0:(d.p2-d.p1)/(z-a);
+  const level=levels.find(l=>l.id===d.smart?.level)||levels.find(l=>l.id===.618)||levels[0];
+  if(!level&&d.type!=='t')return null;
+  const at=i=>(level?.price??d.p2)+slope*(i-z);
+  const price=at(n-1);
+  if(!Number.isFinite(price))return null;
+  const flat=b.map((v,i)=>{
+    const delta=price-at(i);
+    return {...v,open:v.open+delta,close:v.close+delta,high:v.high+delta,low:v.low+delta};
+  });
+  const result=inspect({type:'hr',p1:price,t1:start+1},flat);
+  if(!result)return null;
+  if(!result.side)result.side=Math.sign(last.close-price);
+  const unit=atr(b,n-1);
+  if(!unit)return null;
+  const times=new Map(b.map((v,i)=>[v.time,i]));
+  for(const t of result.touches)t.price=at(times.get(t.time));
+  return {...result,unit,distance:Math.abs(last.close-price)/unit,slope,level:level?.id,
+    prefix:d.type==='f'?'Fib '+level.name:d.type==='c'?level.name:'Trend',
+    kind:d.type,reverse:d.fibReverse,log:d.fibLog,from:start,anchor:at(Math.max(a,z)),current:last.time};
+}
+function pivot(b,i,side){
+  const edge=c=>side>0?c.low:-c.high;
+  return [i-2,i-1,i+1,i+2].every(j=>edge(b[j])>edge(b[i]));
+}
+// Every reference is fixed before the first eligible contact. Never use the active drawing's future candles.
+function reference(b,i,s){
+  const side=s.side,kind=s.kind;
+  if(kind==='ob'||kind==='fvg'){
+    const z=pattern(kind,b,i);
+    if(!z||z.side!==side)return null;
+    return {level:side>0?z.hi:-z.lo,width:z.hi-z.lo,lag:1};
+  }
+  if(kind==='f'){
+    if(!pivot(b,i,-side)||s.level<0||s.level>1)return null;
+    let j=i-3;
+    while(j>=Math.max(2,i-48)&&!pivot(b,j,side))j--;
+    if(j<Math.max(2,i-48))return null;
+    const p1=side>0?b[j].low:b[j].high,p2=side>0?b[i].high:b[i].low;
+    if(side*(p2-p1)<=0)return null;
+    const level=side*engine.fibPrice({type:'f',p1,p2,fibReverse:s.reverse,fibLog:s.log},s.level);
+    if([i+1,i+2].some(k=>(side>0?b[k].low:-b[k].high)<=level))return null;
+    return {level,width:0,lag:3};
+  }
+  if(!pivot(b,i,side))return null;
+  const slope=s.slope?side*s.slope*atr(b,i)/s.unit:0;
+  const level=side>0?b[i].low:-b[i].high;
+  if(slope&&[1,2].some(k=>(side>0?b[i+k].low:-b[i+k].high)<=level+slope*k))return null;
+  return {level,slope,lag:3};
+}
+
+function inspect(d,b,sec=3600){
+  if(['t','f','c'].includes(d.type))return projected(d,b,sec);
+  if(d.zone&&b.at(-1)?.time<d.zone.formed)return null;
   const last=b.at(-1), unit=atr(b,b.length-1);
   if(!last||!unit)return null;
   const p=d.price??d.p1, q=d.type==='r'?d.p2:p, lo=Math.min(p,q),hi=Math.max(p,q);
-  const start=d.type==='h'?(d.smart?.since||0):Math.min(d.t1,d.t2??d.t1);
+  const start=d.zone?d.zone.formed+1:d.type==='h'?(d.smart?.since||0):Math.min(d.t1,d.t2??d.t1);
   const distance=Math.max(0,last.close-hi,lo-last.close)/unit;
   if(plan(d))return {lo,hi,unit,distance,side:d.type==='lp'?1:-1,state:'Plan'};
   const touches=[];
-  let side=0,broken=false,depth=0,inside=false,state='Untested',event='',dead=false;
+  let side=d.zone?.side||0,broken=false,depth=0,inside=false,state='Untested',event='',dead=false;
   for(let i=1;i<b.length;i++){
     const c=b[i],prev=b[i-1].close;
     if(c.time<start)continue;
@@ -47,7 +142,9 @@ function inspect(d,b){
     }
     inside=touch;
   }
-  return {lo,hi,unit,distance,side,count:touches.length,touches,dead,broken,depth,state,event};
+  const kind=d.zone?.kind,prefix=kind?(kind==='ob'?'OB':'FVG'):'';
+  if(kind==='fvg'&&!dead&&depth===1)state='Filled';
+  return {lo,hi,unit,distance,side,kind,prefix,count:touches.length,touches,dead,broken,depth,state,event};
 }
 // Confirm a two-sided swing first. Use only its first return, with non-overlapping outcome windows.
 function history(b,s,risk){
@@ -56,14 +153,16 @@ function history(b,s,risk){
   if(!side)return {n};
   const edge=c=>side>0?c.low:-c.high;
   for(let i=15;i+12<b.length;i++){
-    const level=edge(b[i]);
-    if([i-2,i-1,i+1,i+2].some(j=>edge(b[j])<=level))continue;
-    let j=i+3;
-    while(j<=i+32&&j<b.length&&edge(b[j])>level)j++;
+    const ref=reference(b,i,s);
+    if(!ref)continue;
+    const step=ref.slope||0;
+    let j=i+ref.lag;
+    while(j<=i+32&&j<b.length&&edge(b[j])>ref.level+step*(j-i))j++;
+    const level=ref.level+step*(j-i);
     if(j>i+32||j+10>=b.length)continue;
     const a=atr(b,j-1);
     if(!a)continue;
-    const width=(s.hi-s.lo)/s.unit,stop=risk||1;
+    const width=ref.width!=null?ref.width/a:(s.hi-s.lo)/s.unit,stop=risk||1;
     let bestBefore=0,result=false,done=false,best=0;
     // Signals observed at contact close. Measure from that close starting with the next bar.
     const entry=side*b[j].close;
@@ -74,7 +173,7 @@ function history(b,s,risk){
       const c=b[j+k],up=((side>0?c.high:-c.low)-entry)/a,down=(entry-edge(c))/a;
       best=Math.max(best,up);
       if(!result){
-        if(side*c.close<level-width*a){breaks++;result=true;}
+        if(side*c.close<level+step*k-width*a){breaks++;result=true;}
         else if(up>=1){reject++;delay+=k;result=true;}
       }
       if(!done){
@@ -108,7 +207,7 @@ function trigger(mode,s,b,twin){
   if(mode==='twin')return ['reject','sweep','retest'].includes(s.event)&&s.side===twin;
   return mode===s.event;
 }
-if(typeof window==='undefined'){module.exports={inspect,history,trigger,atr,rate,label};return;}
+if(typeof window==='undefined'){module.exports={inspect,history,trigger,atr,rate,label,makeZone,choices,pattern};return;}
 const frames=new WeakMap(),seen=new WeakMap(),contexts=new Map(),opinions=new Map();
 function read(cx){
   const rows=cx.smartBars(),last=rows.at(-1);
@@ -125,13 +224,18 @@ function prepare(cx,list,notify){
   frames.set(cx,{key,map});contexts.delete(cx);
   let nearest;
   for(const d of list){
-    if(!d.smart||d.hid||!supported(d)||d.hideOnIntervals?.includes(cx.interval()))continue;
-    const s=inspect(d,b);
-    if(!s)continue;
+    if(!d.smart||d.hid||!supported(d))continue;
+    const confirmed=d.zone?.formed??(['t','c','f'].includes(d.type)?Math.max(d.t1,d.t2):null);
+    if(d.hideOnIntervals?.includes(cx.interval())||d.smart.local&&d.smart.local!==cx.interval()||
+       cx.replay()&&confirmed!=null&&(!b.length||confirmed>b.at(-1).time)){
+      map.set(d,{hidden:true,unavailable:true});continue;
+    }
+    const s=inspect(d,b,cx.sec());
+    if(!s){map.set(d,null);continue;}
     map.set(d,s);
     const opt=d.smart;
     s.hidden=!!(opt.local&&opt.local!==cx.interval()||opt.fade&&s.dead||opt.near&&s.distance>5);
-    if(d.type==='r'&&opt.group&&!s.hidden){
+    if(d.type==='r'&&!d.zone&&opt.group&&!s.hidden){
       const peer=zones.find(z=>z.lo<=s.hi&&z.hi>=s.lo&&z.side===s.side&&z.dead===s.dead);
       if(peer){s.hidden=true;peer.touches.push(...s.touches);peer.group=(peer.group||1)+1;peer.lo=Math.min(peer.lo,s.lo);peer.hi=Math.max(peer.hi,s.hi);}
       else zones.push(s);
@@ -149,13 +253,23 @@ function prepare(cx,list,notify){
   if(nearest)contexts.set(cx,nearest);
 }
 function label(s){
-  return s.state+(s.group?' · '+s.group+' zones':s.count?' · '+s.count+(s.count===1?' test':' tests'):'')+(!s.group&&!s.dead&&s.sample?' · '+rate(s.sample):'');
+  return (s.prefix?s.prefix+' · ':'')+s.state+(s.group?' · '+s.group+' zones':s.count?' · '+s.count+(s.count===1?' test':' tests'):'')+(!s.group&&!s.dead&&s.sample?' · '+rate(s.sample):'');
 }
 function paint(x,g,s,W,d,cx){
-  if(!s||plan(d))return;
+  if(!s||s.unavailable||plan(d))return;
   x.save();
   const color=s.dead?'#64748b':s.state==='Sweep'?'#b45309':s.broken?'#6152bf':s.side<0?'#ab4556':'#087b70';
-  const y=Math.min(g.y1,g.y2??g.y1);
+  const y=s.from!=null?cx.series.priceToCoordinate(s.lo):Math.min(g.y1,g.y2??g.y1);
+  if(y==null){x.restore();return;}
+  if(s.from!=null){
+    const scale=cx.chart.timeScale(),offset=cx.TZ||0;
+    const x0=scale.timeToCoordinate(s.from+offset),x1=scale.timeToCoordinate(s.current+offset);
+    const y0=cx.series.priceToCoordinate(s.anchor);
+    if(x0!=null&&x1!=null&&y0!=null){
+      x.strokeStyle=color;x.lineWidth=1.5;x.setLineDash([4,4]);
+      x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y);x.stroke();
+    }
+  }
   if(d.type==='r'&&!s.dead){
     const from=Math.max(g.x1,g.x2);
     x.fillStyle=color+(s.count?'14':'28');
@@ -189,14 +303,22 @@ function paint(x,g,s,W,d,cx){
   if(left+width<=W){x.fillStyle=color;x.beginPath();x.roundRect(left,y-18,width,18,6);x.fill();x.fillStyle='#fff';x.fillText(text,left+8,y-9);}
   x.restore();
 }
+function comparison(s){
+  if(s.kind==='ob')return 'same-direction order blocks confirmed by an opposite candle with a body of at least 1 ATR';
+  if(s.kind==='fvg')return 'same-direction three-candle gaps';
+  if(s.kind==='f')return 'the same Fib ratio on confirmed swing pairs up to 48 bars apart';
+  if(s.kind==='t'||s.kind==='c')return 'swing levels projected at the same slope in ATR per bar';
+  return 'confirmed swing '+(s.side>0?'lows':'highs')+' with the same zone width in ATR';
+}
 function open(cx,d,list,metrics,save){
   const b=read(cx),opt=d.smart||{},tf=cx.interval(),pos=plan(d);
   const since=opt.since??(d.type==='h'?b.at(-1)?.time:0);
-  const s=inspect({...d,smart:{since}},b);
+  const options=choices(d);
+  let level=(options.find(o=>o.id===opt.level)||options.find(o=>o.id===.618)||options[0])?.id;
   const panel=document.createElement('dialog');
   panel.className='cp-smart';panel.setAttribute('aria-label','Smart drawing');
   panel.innerHTML=`<form method="dialog"><header><b>✦ Smart drawing</b><button aria-label="Close" value="cancel">×</button></header>
-   <small></small><section></section>
+   <small></small><div class="smart-level" hidden></div><section></section>
    <details><summary>Similar levels in this chart</summary><article></article></details>
    <fieldset><legend>Watch for</legend><select aria-label="Alert">
    <option value="">No alert</option><option value="sweep">Wick through, close back</option><option value="retest">Breakout followed by a held retest</option>
@@ -212,28 +334,48 @@ function open(cx,d,list,metrics,save){
   const el=q=>panel.querySelector(q);
   const line=(q,text,tag='p')=>{const p=document.createElement(tag);p.textContent=text;el(q).append(p);};
   el('small').textContent=cx.market().toUpperCase()+' · '+tf+' · '+b.length+' closed bars'+(cx.replay()?' · Replay':'');
-  if(!s)line('section','Waiting for 15 closed bars with price movement.');
+  const names={c:'Parallel channel',f:'Fibonacci retracement',t:'Trendline',...zoneNames};
+  const name=names[d.zone?.kind||d.type];
+  if(name)el('header b').textContent='✦ '+name;
+  if(options.length){
+    const picker=el('.smart-level');
+    picker.hidden=false;
+    const select=document.createElement('select');
+    select.setAttribute('aria-label','Tracked level');
+    for(const o of options)select.add(new Option(d.type==='c'?o.name:o.name+' · '+cx.fmt(o.price),String(o.id),false,o.id===level));
+    picker.append(d.type==='c'?'Track one channel edge':'Track one visible level',select);
+    select.onchange=()=>{level=Number(select.value);render();};
+  }
+  function render(){
+    el('section').replaceChildren();el('article').replaceChildren();
+    const s=inspect({...d,smart:{...opt,since,level}},b,cx.sec());
+    el('button[value=save]').disabled=!s&&!!name;
+    if(!s)line('section',d.type==='f'&&!options.length?'Show at least one Fibonacci level first.':d.zone?'Waiting for the pattern to close and enough price history.':name?'Choose two distinct anchors within the last 2,000 closed candles.':'Waiting for 15 closed bars with price movement.');
   else{
     const h=history(b,s,metrics?.stop/s.unit);
     if(!pos)s.sample=h;
     line('section',pos?(s.side>0?'Long plan':'Short plan'):label(s),'strong');
     line('section',(s.lo===s.hi?cx.fmt(s.lo):cx.fmt(s.lo)+' – '+cx.fmt(s.hi))+'  ·  '+s.distance.toFixed(1)+' ATR away');
-    if(!pos)line('section',(s.side>0?'Support':s.side<0?'Resistance':'Waiting for direction')+' · '+(d.type==='h'?'Tracking from activation':'Tracking from the first anchor'));
+    if(!pos)line('section',(s.side>0?'Support':s.side<0?'Resistance':'Waiting for direction')+' · '+(d.zone?'Tracking after confirmation':s.from!=null?'Tracking after the second anchor':d.type==='h'?'Tracking from activation':'Tracking from the first anchor'));
+    if(s.kind==='ob')line('section','The last opposite candle before a move with a body of at least 1 ATR that closed beyond its range.');
+    if(s.kind==='fvg')line('section','The first and third candles did not overlap. The gap is '+Math.round(s.depth*100)+'% filled.');
+    if(s.kind==='t'||s.kind==='c')line('section','The dashed guide follows the selected line past its anchors. '+(s.slope>0?'+':'')+s.slope.toFixed(5)+' per bar.');
+    if(s.kind==='f')line('section','Only the selected ratio contributes touches and alerts.');
     if(pos&&metrics){
       const m=metrics;
       line('section','Stop '+(m.stop/s.unit).toFixed(2)+' ATR · Target '+m.rr.toFixed(2)+'R'+(m.stop<s.unit?' · Stop inside an average bar':''));
       line('section','Drawing settings · '+(m.qty??'—')+' units · Risk budget '+m.riskBudget.toFixed(2)+' '+(m.currency||''));
       const budget=window.CPSmart.budget;
       if(!cx.replay()&&budget&&Date.now()-budget.at<30000)line('section','Demo · '+budget.left.toFixed(2)+' '+budget.currency+' to daily block, before stop and pending risk.');
-      const obstacles=list.filter(v=>v!==d&&!v.hid&&supported(v)&&!plan(v)).map(v=>inspect(v,b)).filter(v=>v&&!v.dead&&v.side===-s.side&&s.side*((s.side>0?v.lo:v.hi)-d.p1)>0&&s.side*((s.side>0?v.lo:v.hi)-d.p2)<0);
+      const obstacles=list.filter(v=>v!==d&&!v.hid&&supported(v)&&!plan(v)).map(v=>inspect(v,b,cx.sec())).filter(v=>v&&!v.dead&&v.side===-s.side&&s.side*((s.side>0?v.lo:v.hi)-d.p1)>0&&s.side*((s.side>0?v.lo:v.hi)-d.p2)<0);
       if(obstacles.length)line('section',obstacles.length+' opposing levels before target.');
     }
     line('section','Average range (ATR 14) · '+cx.fmt(s.unit));
-    if(!h.n)line('article','No comparable first returns in these bars.');
+    if(!h.n)line('article','No comparable first returns to '+comparison(s)+' in these bars.');
     else{
       if(h.n<MIN_TESTS)line('article','Waiting for '+MIN_TESTS+' past tests to show a rate.');
       line('article',h.n+' first tests · '+h.reject+' rejections · '+h.breaks+' breaks · '+(h.n-h.reject-h.breaks)+' unresolved','b');
-      line('article','First returns within 32 bars to confirmed swing '+(s.side>0?'lows':'highs')+' on this chart, using the same zone width in ATR. A rejection means a move away of 1 ATR from the touch close within 10 bars. A close through the far edge wins ties. All tests count, including '+h.instant+' immediate breaks. This describes past first tests, not the odds of the next touch.');
+      line('article','First returns within 32 bars to '+comparison(s)+' on this chart. A rejection means a move away of 1 ATR from the touch close within 10 bars. A close through the far edge wins ties. All tests count, including '+h.instant+' immediate breaks. This describes past first tests, not the odds of the next touch.');
       if(h.held){
         line('article','After '+h.held+' tests that held at the touch close, the average best move was '+h.move.toFixed(2)+' ATR'+(h.reject?' · Rejections took '+h.delay.toFixed(1)+' bars on average':''));
         line('article',h.hits.map((v,i)=>(i+1)+'R  '+v+'/'+h.held).join('     ·     '),'b');
@@ -241,18 +383,20 @@ function open(cx,d,list,metrics,save){
       }
     }
   }
+  }
+  render();
   el('fieldset').hidden=pos;
   if(d.type!=='r')for(const v of ['ny','london'])el('option[value="'+v+'"]').remove();
-  el('select').value=opt.alert||'';
+  el('fieldset select').value=opt.alert||'';
   for(const field of panel.querySelectorAll('input')){
     field.checked=!!opt[field.name];
-    field.parentElement.hidden=field.name==='group'&&d.type!=='r'||field.name==='fade'&&pos;
+    field.parentElement.hidden=field.name==='group'&&(d.type!=='r'||!!d.zone)||field.name==='fade'&&pos;
   }
   el('button[value=off]').hidden=!d.smart;
   el('button[value=save]').textContent=d.smart?'Save changes':'Enable Smart';
   panel.onkeydown=e=>e.stopPropagation();
   panel.onclose=()=>{
-    if(panel.returnValue==='save')save({since,tf,alert:el('select').value,...Object.fromEntries([...panel.querySelectorAll('input:checked')].map(f=>[f.name,f.name==='local'?tf:true]))});
+    if(panel.returnValue==='save')save({since,tf,...(level!=null?{level}:{}),alert:el('fieldset select').value,...Object.fromEntries([...panel.querySelectorAll('input:checked')].map(f=>[f.name,f.name==='local'?tf:true]))});
     if(panel.returnValue==='off')save(null);
     panel.remove();
   };
@@ -265,5 +409,5 @@ function summary(market,side){
   }
   return '';
 }
-window.CPSmart={supported,open,prepare,paint,summary,get:(cx,d)=>frames.get(cx)?.map.get(d)};
+window.CPSmart={create:(cx,kind,time)=>makeZone(kind,read(cx),time,cx.interval(),cx.sec()),supported,open,prepare,paint,summary,get:(cx,d)=>frames.get(cx)?.map.get(d)};
 })();

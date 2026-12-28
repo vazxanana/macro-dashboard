@@ -436,7 +436,7 @@
     const axis=[]; const edit=FIB_EDIT||POS_EDIT; const list = HIDE ? [] : L.map((d, i) => [edit?.original===d&&edit.mk===mk&&edit.i===i?edit.draft:d, i]); if (DRAFT && DRAFT.mk === mk) list.push([DRAFT.d, -1]);
     for (const [d, i] of list) { const g = geo(cx, d); if (!g) continue; const sel = (SEL && SEL.mk === mk && SEL.i === i) || (MULTI && MULTI.mk === mk && MULTI.s.has(d)), hov = HOV && HOV.mk === mk && HOV.i === i, col = colOf(d), fcol = HEX.test(d.fc || '') ? d.fc : col;
       const smart=window.CPSmart?.get(cx,d);
-      if(smart?.hidden&&!sel)continue;
+      if(smart?.unavailable||smart?.hidden&&!sel)continue;
       if(smart?.dead){x.save();x.globalAlpha=.4;}
       x.strokeStyle = col; x.lineWidth = (d.w || 1) + (hov && !sel ? 0.5 : 0); x.setLineDash(smart?.broken || d.ls === 'dash' ? [6, 4] : []);
       if(special(g.type))paintCatalog(x,cx,d,g,col,fcol,W,H);
@@ -661,6 +661,11 @@
 
   // ---- gestures ----
   function place(cx, a) { const mk = mkOf(cx);
+    if(TOOL==='ob'||TOOL==='fvg'){
+      const bar=avpBar(cx,a.x),zone=bar&&window.CPSmart?.create(cx,TOOL,bar.time-cx.TZ);
+      if(!zone){note(TOOL==='ob'?'Pick a closed impulse with a body of at least 1 ATR that closes beyond the prior opposite candle.':'Pick the first or third candle of a closed three-candle gap.');return;}
+      return commit(mk,zone);
+    }
     if(TOOL==='avp'){
       const bar=avpBar(cx,a.x);
       if(!bar){note('Select a loaded candle to anchor the volume profile.');return;}
@@ -879,6 +884,11 @@
   const NAME = {fbt:'Trend-Based Fib Time',frvp:'Fixed Range Volume Profile',fibchannel:'Fib Channel', avp:'Anchored Volume Profile', '': 'Cursor (Esc)', t: 'Trend line (Alt+T)', angle:'Trend angle', info:'Info line', ray:'Trend ray', extended:'Extended line', h: 'Horizontal line (Alt+H)', hr: 'Horizontal ray (Alt+J)', v: 'Vertical line (Alt+V)', cl: 'Cross line: a level and a time in one (Alt+K)', r: 'Box (Alt+R)', tri: 'Triangle (Alt+N)', o: 'Ellipse (Alt+O)', f: 'Fibonacci retracement (Alt+F)', fe:'Trend-based Fibonacci extension', ft:'Fibonacci time zones', reg:'Regression trend', pf: 'Pitchfork: a median line and two parallels (Alt+Y)', c: 'Parallel channel (Alt+C)', p: 'Measured move: 1:1 and 1.618 targets (Alt+P)', a: 'Arrow (Alt+A)', x: 'Text (Alt+X)', pl: 'Price label: a flag that names the price (Alt+Z)', m: 'Price and date range (Alt+G)', pr:'Price range', dr:'Date range', w: 'Anchored VWAP (Alt+W)', b: 'ATR band: the typical move around a price (Alt+B)', lp: 'Long position: entry, stop, target and reward-to-risk (Alt+U)', sp: 'Short position: entry, stop, target and reward-to-risk (Alt+S)' };
   Object.assign(NAME,{cyc:'Time cycles',call:'Callout',img:'Picture'});
   Object.assign(NAME,Object.fromEntries(Object.entries(CATALOG).map(([k,[name]])=>[k,name])));
+  if(window.CPSmart){
+    Object.assign(NAME,{ob:'Order block',fvg:'Fair value gap'});
+    ICON.ob='<path d="M3 11h18v8H3zM7 11V5m0 14v3M13 8l6-6m-5 0h5v5"/>';
+    ICON.fvg='<path d="M3 15h5v6H3zM16 3h5v6h-5zM3 12h3m3 0h3m3 0h6M5 13v2m13-6v2"/>';
+  }
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${CATALOG[k]?`<path d="${CATALOG[k][1]}"/>`:ICON[k]}</svg>`;
   function strip() { const host = document.getElementById('ms-dr-bar'); if (!host || host.dataset.done) return; host.dataset.done = '1';
     host.innerHTML = Object.keys(NAME).filter((k)=>(!special(k)&&!['ray','extended','pr','dr','fe','angle','ft','fbt','reg','info','avp','frvp','cyc','call','img'].includes(k))||document.body.classList.contains('cp')).map((k) => `<button type="button" data-dt="${k}" aria-pressed="${k === ''}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('') + `<button type="button" class="dr-mag" data-mag aria-pressed="false" title="Magnet: off (Alt+M)" aria-label="Magnet">${svg('mag')}<small></small></button>`
@@ -898,7 +908,7 @@
   // ---- what to do next (1 Dec 2026, "make the drawing tools easy to use"): while a tool is on, a small bar at the top of the chart
   // names the tool and the next step, with "Keep on" (draw several without picking the tool again; a double-click on the tool does
   // the same) and Cancel (a phone has no Esc). Display only.
-  const STEPS = {cyc:['the first candle','where the next cycle starts'],call:['the point to talk about','where the words go'],img:['where its top left corner goes'],fbt:['the start of the move (A)','the end of the move (B)','the time projection origin (C)'],frvp:['the first loaded candle','the other loaded candle'],fibchannel:['the start of the base line','the end of the base line','the parallel width point'],avp:['a loaded candle to anchor the profile'],info:['the starting candle and price','the end candle and price'],ft:['the first candle time (0)','the second candle time (1)'],reg:['the start of the candle sample','the end of the candle sample'],fe:['the start of the move (A)','the end of the move (B)','the end of the pullback (C)'],angle:['the first point','the second point to measure the on-screen angle'],ray:['the ray’s starting point','a point in its direction'],extended:['the first line anchor','the second line anchor'],pr:['the first price','the second price'],dr:['the starting date','the ending date'], t: ['where the line starts', 'where it ends'], h: ['a price'], hr: ['where the ray starts'], v: ['a time'], r: ['one corner', 'the opposite corner'], o: ['one corner', 'the opposite corner'], f: ['the start of the move', 'the end of the move'], a: ['the tail', 'where it points'], x: ['where the text goes'],
+  const STEPS = {ob:['the impulse or its prior opposite candle · 1 ATR body required'],fvg:['the first or third candle of a three-candle gap'],cyc:['the first candle','where the next cycle starts'],call:['the point to talk about','where the words go'],img:['where its top left corner goes'],fbt:['the start of the move (A)','the end of the move (B)','the time projection origin (C)'],frvp:['the first loaded candle','the other loaded candle'],fibchannel:['the start of the base line','the end of the base line','the parallel width point'],avp:['a loaded candle to anchor the profile'],info:['the starting candle and price','the end candle and price'],ft:['the first candle time (0)','the second candle time (1)'],reg:['the start of the candle sample','the end of the candle sample'],fe:['the start of the move (A)','the end of the move (B)','the end of the pullback (C)'],angle:['the first point','the second point to measure the on-screen angle'],ray:['the ray’s starting point','a point in its direction'],extended:['the first line anchor','the second line anchor'],pr:['the first price','the second price'],dr:['the starting date','the ending date'], t: ['where the line starts', 'where it ends'], h: ['a price'], hr: ['where the ray starts'], v: ['a time'], r: ['one corner', 'the opposite corner'], o: ['one corner', 'the opposite corner'], f: ['the start of the move', 'the end of the move'], a: ['the tail', 'where it points'], x: ['where the text goes'],
     c: ['the start of the channel', 'its end (then drag the middle handle for the width)'], m: ['where to measure from', 'where to measure to'], w: ['the candle to start from'], p: ['the start of the move', 'the end of the move'], b: ['a price'], lp: ['your entry price'], sp: ['your entry price'], pf: ['the handle (point 1)', 'the end of the first tine (point 2)', 'the end of the second tine (point 3)'], pl: ['the candle and price to name'], cl: ['the price and time to cross'], tri: ['the first corner', 'the second corner', 'the third corner'] };
   let STAY = false, HINTCX = null;
   function hintText() { if (TOOL === 'img' && !PIC) return 'Choose a picture from this device.'; const st = CATALOG[TOOL]?.[2] || STEPS[TOOL] || [''], two = st.length === 2, touch = matchMedia('(pointer: coarse)').matches, v = touch ? 'Tap' : 'Click';
@@ -1860,10 +1870,10 @@
   const lic = (k) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LI[k]}</svg>`;
   const lb = (attr, i, icon, label, more = '') => `<button type="button" class="dl-ic" ${attr}="${i}" title="${label}" aria-label="${label}"${more}>${lic(icon)}</button>`;
   function rowsOf(cx) { const mk = mkOf(cx), L = load(mk);
-    return L.map((d, i) => ({ i, d })).reverse().map(({ i, d }) => { const filtered = !d.hid && !onInterval(cx,d), nm = esc(NAMES[d.type] || d.type), pr = d.type === 'h' || d.type === 'b' ? d.price : d.p1 ?? d.vertices?.[0]?.[1], t = d.t1 ?? d.vertices?.[0]?.[0], what = d.type === 'x' || d.type === 'call' ? '“' + esc(String(d.text || '').slice(0, 24)) + '”' : fmtP(cx, pr);
+    return L.map((d, i) => ({ i, d })).reverse().map(({ i, d }) => { const filtered = !d.hid && !onInterval(cx,d), nm = esc(NAME[d.zone?.kind] || NAMES[d.type] || d.type), pr = d.type === 'h' || d.type === 'b' ? d.price : d.p1 ?? d.vertices?.[0]?.[1], t = d.t1 ?? d.vertices?.[0]?.[0], what = d.type === 'x' || d.type === 'call' ? '“' + esc(String(d.text || '').slice(0, 24)) + '”' : fmtP(cx, pr);
       const sub = [what, t ? fmtT(t) : '', d.alert ? 'alert' : '', d.hid ? 'hidden' : filtered ? 'Hidden on this timeframe' : ''].filter(Boolean).join(' · ');
       if (LPICK) { const on = !!(MULTI && MULTI.mk === mk && MULTI.s.has(d)); return `<li class="pk${on ? ' on' : ''}${d.hid ? ' off' : ''}"><label><input type="checkbox" data-pk="${i}"${on ? ' checked' : ''}><span class="dl-go"><b>${nm}</b><span>${sub}</span></span></label></li>`; }
-      return `<li class="${SEL && SEL.mk === mk && SEL.i === i ? 'on' : ''}${d.hid ? ' off' : ''}"><button type="button" class="dl-go" data-i="${i}"><b>${esc(NAMES[d.type] || d.type)}</b><span>${sub}</span></button>`
+      return `<li class="${SEL && SEL.mk === mk && SEL.i === i ? 'on' : ''}${d.hid ? ' off' : ''}"><button type="button" class="dl-go" data-i="${i}"><b>${nm}</b><span>${sub}</span></button>`
         + lb('data-hd', i, d.hid ? 'off' : 'eye', (d.hid ? 'Show ' : 'Hide ') + nm, ` aria-pressed="${!!d.hid}"`)
         + (window.CPSmart&&d.smart&&!d.lock?`<button type="button" class="dl-ic" data-smart-list="${i}" title="Smart settings">✦</button>`:'')
         + lb('data-up', i, 'up', 'Bring forward: ' + nm, i === L.length - 1 ? ' disabled' : '')

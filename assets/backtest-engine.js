@@ -1002,10 +1002,14 @@
         o.avpSettings=anchoredStyle(d.avpSettings);
       }
       if(CATALOG_TYPES.includes(d.type)){const style=catalogStyle(d.shapeStyle);if(Object.keys(style).length)o.shapeStyle=style;}
-      if(d.smart&&typeof d.smart==='object'&&['h','hr','r','lp','sp'].includes(d.type)){
+      if(d.type==='r'&&['ob','fvg'].includes(d.zone?.kind)&&[1,-1].includes(d.zone.side)&&fin(d.zone.formed)){
+        o.zone={kind:d.zone.kind,side:d.zone.side,formed:d.zone.formed,tf:String(d.zone.tf||'').slice(0,24)};
+      }
+      if(d.smart&&typeof d.smart==='object'&&['h','hr','r','lp','sp','t','f','c'].includes(d.type)){
         const v=d.smart,tf=typeof v.tf==='string'?v.tf.slice(0,24):'';
         o.smart={since:fin(v.since)?v.since:0,tf,alert:['sweep','retest','volume','london','ny','twin'].includes(v.alert)?v.alert:''};
         if(v.local)o.smart.local=tf;
+        if(fin(v.level)&&['f','c'].includes(d.type))o.smart.level=v.level;
         for(const k of ['near','fade','group'])if(v[k]===true)o.smart[k]=true;
       }
       if (d.ext === true && ['t', 'f', 'fe', 'fibchannel', 'c'].includes(d.type)) o.ext = true; if (d.lock === true) o.lock = true; if (d.hid === true) o.hid = true; if (d.type === 'img') o.src = d.src; if (d.lbl === true && (d.type === 't' || d.type === 'r')) o.lbl = true;

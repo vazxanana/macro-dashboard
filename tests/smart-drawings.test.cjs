@@ -78,3 +78,50 @@ test('immediate failures and unresolved windows stay in the rejection denominato
  assert.equal(history(b,s).reject,1);
  assert.equal(history(b.slice(0,-1),s).n,0);
 });
+const {makeZone,choices,pattern}=require('../assets/cp-smart.js');
+test('trendline and parallel channels project in bars and exclude the two anchors',()=>{
+ const b=bars().map((c,i)=>({...c,open:102+i,high:103+i,low:101+i,close:102+i}));
+ const d={type:'t',t1:10,t2:18,p1:110,p2:118,smart:{tf:'1h'}};
+ b[20].low=119;
+ const s=inspect(d,b,1);
+ assert.equal(s.lo,123);assert.deepEqual(s.touches,[{time:20,price:120}]);
+ assert.equal(inspect(d,b.slice(0,18),1),null);
+ assert.equal(inspect({...d,t2:10},b,1),null);
+ const channel={...d,type:'c',off:4,smart:{level:1,tf:'1h'}};
+ assert.equal(inspect(channel,b,1).lo,127);
+ assert.equal(inspect(drawNorm([channel])[0],b,1).lo,127);
+});
+test('retracements use enabled rows, selected level and reverse setting',()=>{
+ const b=bars(),d={type:'f',p1:90,p2:110,t1:3,t2:15,smart:{level:.5,tf:'1h'}};
+ assert.equal(inspect(d,b,1).lo,100);
+ d.smart.level=.618;
+ assert.ok(Math.abs(inspect(d,b,1).lo-97.64)<1e-8);
+ assert.ok(Math.abs(inspect({...d,fibReverse:true},b,1).lo-102.36)<1e-8);
+ assert.equal(choices({...d,fib:[{r:.5,on:false},{r:.382,on:true}]}).length,1);
+ assert.equal(drawNorm([d])[0].smart.level,.618);
+});
+test('gap must be confirmed, retains direction, and starts counting after formation',()=>{
+ const b=bars();
+ b[23]={time:23,open:106,close:107,low:105,high:108};
+ const d=makeZone('fvg',b,23,'1h',1);
+ assert.deepEqual([d.p1,d.p2,d.zone.side],[103,105,1]);
+ assert.equal(inspect(d,b,1).count,0);
+ assert.equal(inspect(d,b.slice(0,-1),1),null);
+ assert.equal(makeZone('fvg',b.slice(0,-1),21,'1h',1),null);
+ b.push({time:24,low:103,high:107,close:106});
+ assert.equal(inspect(d,b,1).state,'Filled');
+ assert.deepEqual(drawNorm([d])[0].zone,d.zone);
+});
+test('order block requires a prior opposite candle and a full ATR impulse past the range',()=>{
+ const b=bars();
+ b[22]={time:22,open:103,close:101,low:101,high:103};
+ b[23]={time:23,open:102,close:105,low:102,high:106};
+ const d=makeZone('ob',b,22,'1h',1);
+ assert.deepEqual([d.p1,d.p2,d.zone.formed],[101,103,23]);
+ assert.equal(inspect(d,b,1).count,0);
+ assert.equal(makeZone('ob',b.slice(0,-1),22,'1h',1),null);
+ b[23].open=104;
+ assert.equal(pattern('ob',b,23),null);
+ b[22].open=100;b[23]={time:23,open:102,close:99,low:98,high:102};
+ assert.equal(pattern('ob',b,23).side,-1);
+});
