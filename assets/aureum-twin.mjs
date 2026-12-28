@@ -638,6 +638,29 @@ export function reclaimReview(market,horizon,response,time){
 }
 
 // Prioritize blockers. Correlated tools do not count as independent votes.
+// UTC close minute, lookback, direction versus price and maximum hold.
+const timedStudies={xau:[315,15,1,120],xag:[75,60,-1,30],nas100:[1035,15,1,180]};
+export function timedRead(rows,proxy,key,now){
+  const rule=timedStudies[key];
+  if(!Array.isArray(rule)||!proxy||proxy.key!==key||![-1,1].includes(proxy.side)||
+     !Number.isSafeInteger(proxy.time)||!finite(now)||now-proxy.time<60||now-proxy.time>=120)return null;
+  const [minute,n,style,hold]=rule;
+  const time=proxy.time,weekday=new Date(time*1000).getUTCDay();
+  if(!weekday||weekday===6||time%86400!==(minute-1)*60)return null;
+  const w=rows.slice(-121);
+  if(w.length!==121||w.some((r,i)=>r.time!==time+(i-120)*60||r.complete===false||
+     ![r.close,r.high,r.low].every(finite)||r.close<=0||r.close>r.high||r.close<r.low))return null;
+  const side=style*Math.sign(w[120].close-w[120-n].close);
+  if(side!==proxy.side)return null;
+  return {side,hold,key};
+}
+export function timedNote(read,direction,horizon){
+  if(!read)return '';
+  const setup=read.key==='xag'?'Volume surge reversal':read.key==='xau'?'Volume surge continuation':'Taker pressure continuation';
+  const relation=read.hold===horizon&&direction?(read.side===direction?' Agrees with the outlook.':' Opposes the outlook.'):'';
+  return setup+' · '+(read.side===1?'up':'down')+' · up to '+read.hold+' min.'+relation+' Historical paper study only.';
+}
+
 export function pressureObservation(rows,proxy,now){
   if(!proxy||![-1,1].includes(proxy.dir)||!finite(now)||!Number.isSafeInteger(proxy.time)||
       proxy.time%300!==240||now-proxy.time<60||now-proxy.time>=120)return 0;
@@ -1783,14 +1806,16 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
         liveCalc=null;renderLive();
       });
     }
-    // One check per eligible five-minute close, only in the owner's Nasdaq study.
+    // Owner preview. One request per eligible close, even when both studies coincide.
     const stamp=Math.floor(now/300)*300-60;
     const utcTime=new Date(stamp*1000);
-    if(q?.ownerStudy&&q.connected&&!q.replay&&q.k==='nas100'&&d.market===q.k&&liveH===60&&
+    const scheduled=timedStudies[d.market]?.[0]===(stamp%86400)/60+1;
+    const nasdaq=d.market==='nas100'&&liveH===60&&(!d.lastObserved||stamp-d.lastObserved>=3600);
+    if(q?.ownerStudy&&q.connected&&!q.replay&&d.market===q.k&&(scheduled||nasdaq)&&
        now-stamp>=63&&now-stamp<120&&utcTime.getUTCHours()<20&&![0,6].includes(utcTime.getUTCDay())&&
-       d.pressureAt!==stamp&&(!d.lastObserved||stamp-d.lastObserved>=3600)){
+       d.pressureAt!==stamp){
       d.pressureAt=stamp;
-      requestNow('/api/twin-pressure').then(result=>{
+      requestNow(scheduled?'/api/twin-pressure?study=clock':'/api/twin-pressure').then(result=>{
         if(run!==liveRun||result?.time!==stamp||d.pressureAt!==stamp)return;
         d.pressure=result;renderLive();
       });
@@ -1994,6 +2019,10 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
       '. Mean after modeled costs in basis points: October '+fmt(review.check,2)+', November '+
       fmt(review.final,2)+' ('+review.n+' observations). November unfiltered '+fmt(review.baseline,2)+
       '. Proxy study only. No live venue confirmation or change to odds.');
+    const clockRead=!demo&&q.ownerStudy?timedRead(d.rows,d.pressure,market,now):null;
+    if(clockRead)read+=note('Paper rule · one minute to allow for data delivery. '+
+      (market==='xau'?'Time exit only after 120 minutes.':market==='xag'?'Stop and target each four times the mean 1m range over 30 minutes. Exit after 30 minutes.':'Stop and target each twelve times the mean 1m range over 30 minutes. Exit after 180 minutes.')+
+      ' Selected on reused 2026 data. Proxy flow does not change the odds.');
     const flow=panel('Order flow · estimate',read+
       (trend?graph([{values:trend.path}],'%')+note('15m cumulative signed activity as a share of total activity. '+(trend.opposed?'Price and signed activity moved in opposite directions.':'Flat or aligned with price.')):'')+
       table(['Window','Up','Down','Net'],pressure)+
@@ -2004,7 +2033,7 @@ export function mountTwin({styleURL,icon,fixture=null,chart=null}) {
     const paper=!demo&&q.ownerStudy&&market==='nas100'&&liveH===60?
       pressureObservation(d.rows,d.pressure,now):0;
     if(paper)d.lastObserved=d.pressure.time;
-    const observedNote=paperNote(paper,direction);
+    const observedNote=timedNote(clockRead,direction,liveH)||paperNote(paper,direction);
     const [common,reason]=twinRead({
       risk:room?.remaining,shock:lens.shock,volatility:v.pct,calendar:!!d.cal?.length,
       wide:(tapeData.length>=10&&typical>0&&s.spread>1.5*typical)||!!(test&&s.spread>test.risk*.1),

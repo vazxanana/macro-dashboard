@@ -22,7 +22,30 @@ function summarize(data,time) {
      dir*(+bars[60][4]-bars[59][4])<0)return {time,dir:0};
   return {time,dir};
 }
-let cached;
+// Only these closed UTC windows can request a second venue. No user-supplied URLs.
+const windows={
+  75:['xag','XAGUSDT',60,-1],
+  315:['xau','XAUUSDT',15,1],
+  1035:['nas100','QQQUSDT',15,1]
+};
+function clockSummary(data,time){
+  const rule=windows[(time%86400)/60+1];
+  if(!rule||!Number.isSafeInteger(time)||!Array.isArray(data))return null;
+  const [key,,n,style]=rule;
+  const w=data.filter(r=>Array.isArray(r)&&r[0]<=time*1000).slice(-121);
+  if(w.length!==121)return null;
+  let v=0,prev=0,d=0;
+  for(const [i,r] of w.entries()){
+    if(r[0]!==1000*(time+(i-120)*60)||r[6]!==r[0]+59999||
+       !(+r[5]>0)||!Number.isFinite(+r[5])||r[9]==null||r[9]===''||
+       !(+r[9]>=0&&+r[9]<=+r[5]))return null;
+    if(i>120-n){v+=+r[5];d+=2*(+r[9])-(+r[5]);}
+    else if(i>120-2*n)prev+=+r[5];
+  }
+  const pass=key==='nas100'?Math.abs(d/v)>=.08:v>1.25*prev&&d!==0;
+  return {time,key,side:pass?style*Math.sign(d):0};
+}
+const cached={};
 async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store');
   if(req.method!=='GET')return res.status(405).json({});
@@ -31,13 +54,22 @@ async function handler(req,res){
   const time=Math.floor(now/300)*300-60;
   const date=new Date(time*1000);
   if(now-time>=120||date.getUTCHours()>=20||[0,6].includes(date.getUTCDay()))return res.status(204).end();
-  if(cached?.time===time)return res.status(200).json(cached);
+  const scheduled=req.query?.study==='clock';
+  const rule=scheduled?windows[(time%86400)/60+1]:null;
+  if(scheduled&&!rule)return res.status(204).end();
+  const slot=scheduled?'clock':'regular';
+  if(cached[slot]?.time===time)return res.status(200).json(cached[slot]);
   try{
-    const r=await fetch(endpoint,{redirect:'error',signal:AbortSignal.timeout(6000)});
-    const summary=r.ok?summarize(await r.json(),time):null;
-    if(summary){cached=summary;return res.status(200).json(summary);}
+    const url=rule?'https://fapi.binance.com/fapi/v1/klines?symbol='+rule[1]+'&interval=1m&limit=125':endpoint;
+    const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(6000)});
+    const data=r.ok?await r.json():null;
+    const summary=rule?clockSummary(data,time):summarize(data,time);
+    if(summary&&rule?.[0]==='nas100')summary.dir=summarize(data,time)?.dir||0;
+    if(summary){cached[slot]=summary;return res.status(200).json(summary);}
   }catch{}
   return res.status(503).json({});
 }
 module.exports=handler;
 module.exports.summarize=summarize;
+
+module.exports.clockSummary=clockSummary;
