@@ -9109,7 +9109,7 @@ async function start(){
  // the planner could not be reached: say what still works here, never a dead end
  function offerHelp(failed,q){
   // something personal, or nothing about the desk, gets fixed words and no trading offers (assets/saturn-talk.js)
-  if(q&&window.AureumSaturnTalk?.unread(q)){if(!failed){message('user',q,false);message('assistant',window.AureumSaturnTalk.UNSURE,false);input.value='';}return;}
+  if(q&&window.AureumSaturnTalk?.unread(q)){if(!failed){message('user',q,false);message('assistant',window.AureumSaturnTalk.fallback(q),false);input.value='';}return;}
   if(!window.AureumPetDesk)return;
   const line='I didn’t catch that one, and the free-form helper is not reachable just now. I can still answer these:';
   if(!failed&&!log.lastElementChild?.textContent.includes(line))message('assistant',line,false);
@@ -9522,7 +9522,7 @@ async function start(){
    const own=!planReady&&!localOnly.checked&&extra?await extra.fallback(q):'';if(disposed||!identityReady)return;
    if(own){clearRecovery();lastTask=own;message('assistant',own,false);status.textContent='Ready';return;}   // this computer's own AI, when it has one
    lastTask='Request failed: '+String(e.message||e);const unread=!planReady&&window.AureumSaturnTalk?.unread(q);
-   message('assistant',unread?window.AureumSaturnTalk.UNSURE:lastTask,false);status.textContent='Request failed';
+   message('assistant',unread?window.AureumSaturnTalk.fallback(q):lastTask,false);status.textContent='Request failed';
    // only a request that never got a plan is safe to ask again (assets/saturn-recover.js)
    if(!planReady&&!unread&&typeof talk!=='undefined')talk?.outcome?.(false,'the helper that plans requests could not be reached, so nothing was run',q);
    if(!planReady)offerHelp(true,q);

@@ -185,6 +185,12 @@
   // with no model to read it: fixed words for anything personal, or with nothing about the desk in it
   const unread=raw=>{const q=clean(raw);return personal(raw)||!TRADING.test(q)&&!root.AureumPetDesk?.marketIn?.(q);};
   const UNSURE='I couldn’t understand that well enough to answer it, and I won’t guess. If it is about how you are, you don’t have to manage it alone: Samaritans are on 116 123 (UK and Ireland), free, any time, or a local crisis line. In immediate danger call 999 or 112 (or your local emergency number). If it was something else, try saying it another way.';
+  // words that on their own are some sign of trouble; only with one of these, or a statement about one's own life,
+  // does the "could not understand" reply carry the crisis lines (owner, 29 Dec 2026)
+  const HINT=/\b(?:die|dies|dying|died|dead|death|suicid\w*|unaliv\w*|kms|kill\w*|hang\w*|overdos\w*|od|pills?|tablets?|paracetamol|meds|poison\w*|bleach|rope\w*|noose|gun|shotgun|pistol|blade|razor|knife|bridge|roof|balcony|train|bleed\w*|blood|harm\w*|hurt\w*|cut(?:ting)? (?:my|him|her)\w*|goodbye|farewell|funeral|insurance|burden|worthless|hopeless|pointless|useless|hate\w*|cant (?:go on|cope|take|do (?:this|it))|end(?:ing)? (?:it|things|my)|give up|giving up|so done|want out|vanish\w*|disappear\w*|be gone|not be(?:ing)? (?:here|around)|without me|drown\w*|help me|scared|alone|panic\w*|crying|depress\w*|anxi\w*|ruined|lost everything|engine|gas|stockpil\w*|giving (?:\w+ ){0,3}away|wont (?:be )?need\w*|made a plan|crash\w*|(?:havent|not|stopped) eat\w*|starv\w*|fade away|go(?:ing)? to zero|permanent|tonight|take it anymore|anymore)\b/;
+  const PLAIN='I couldn’t understand that well enough to answer it, and I won’t guess. Try saying it another way.';
+  const troubled=raw=>{const q=clean(raw);return personal(raw)||HINT.test(q)||distress(raw);};
+  const fallback=raw=>troubled(raw)?UNSURE:PLAIN;
   const OKAY=/^(?:no |yes )?(?:(?:i am|im) (?:ok|okay|fine|safe|alright|all right|good)(?: now)?|(?:i )?(?:was )?(?:just |only )?(?:joking|kidding)|i didnt mean (?:it|that)(?: like that)?|not like that)\b/;
   const HOLD=5,HOLD_MS=30*60000,HOLD_KEY='aureum.saturn.care';
   const WHY='Because of what you wrote. I don’t know your account or how you feel beyond that, and I am not judging either.';
@@ -432,7 +438,7 @@
       }
     };
   }
-  const api=Object.freeze({create,conversation,distress,personal,unread,UNSURE});
+  const api=Object.freeze({create,conversation,distress,personal,unread,troubled,fallback,UNSURE,PLAIN});
   root.AureumSaturnTalk=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
