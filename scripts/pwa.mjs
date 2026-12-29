@@ -39,6 +39,7 @@ const TAGS = [
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/companion-live\.js[^"']*["'][^>]*>/i, '<script src="/assets/companion-live.js" defer></script>', false],   // live talk (25 Dec 2026)
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/companion-session\.js[^"']*["'][^>]*>/i, '<script src="/assets/companion-session.js" defer></script>', false],   // a trading session with the pet (25 Dec 2026)
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-planner\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-planner.js" defer></script>', false],   // several chart parts in one message (29 Dec 2026)
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-mtf\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-mtf.js" defer></script>', false],   // a reading across timeframes (29 Dec 2026)
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-talk\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-talk.js" defer></script>', false],   // follow-ups and bad moments (29 Dec 2026)
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-coach\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-coach.js" defer></script>', false],   // goals, habits and mistakes the person confirmed (29 Dec 2026)
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-strategy\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-strategy.js" defer></script>', false],   // rules from a Library document (29 Dec 2026)
@@ -69,7 +70,7 @@ export const NET = '<script id="mx-net">(function(){var F=window.fetch;if(!F||!w
 export function deferCompanion(html) {
   if (html.includes('data-companion-module')) return html;
   return html.replace(/<head\b[^>]*>[\s\S]*?<\/head>/i, head =>
-    head.replace(/<script src="\/assets\/(pet-tasks|companion-live|companion-session|companion-more|saturn-planner|saturn-talk|saturn-coach|saturn-strategy)\.js" defer><\/script>/g,
+    head.replace(/<script src="\/assets\/(pet-tasks|companion-live|companion-session|companion-more|saturn-planner|saturn-mtf|saturn-talk|saturn-coach|saturn-strategy)\.js" defer><\/script>/g,
       (tag, name) => '<template data-companion-module="' + name + '">' + tag + '</template>'));
 }
 export function injectHead(html) {

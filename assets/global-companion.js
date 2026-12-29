@@ -76,7 +76,7 @@ async function api(body,signal){
 // Optional assistant code is only requested after the existing account check.
 // The page supplies fingerprinted URLs. Restrict execution to these local modules.
 async function loadCompanionModules(){
- const expected=['pet-tasks','companion-more','companion-live','companion-session','saturn-planner','saturn-talk','saturn-coach','saturn-strategy'];
+ const expected=['pet-tasks','companion-more','companion-live','companion-session','saturn-mtf','saturn-planner','saturn-talk','saturn-coach','saturn-strategy'];
  await Promise.all(expected.map(name=>{
   const tag=document.head.querySelector('template[data-companion-module="'+name+'"]');
   const src=tag?.content.querySelector('script')?.getAttribute('src');
@@ -7562,7 +7562,7 @@ async function start(){
  function refreshGreeting(){if(brain?.greeting)greetingHeading.textContent=brain.greeting(defaultGreeting);}
  refreshGreeting();
  let trendHelp=null;
- function resetConversation(){clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.release?.(petWorld);talk?.reset();coach?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
+ function resetConversation(){clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.release?.(petWorld);window.AureumSaturnMtf?.release(petWorld);talk?.reset();coach?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
  stop.onclick=()=>planning?.abort();
  async function prepareTalk(q){
   const controller=new AbortController();
@@ -9249,7 +9249,7 @@ async function start(){
   // rules read from a Library document, approved, checked and previewed (assets/saturn-strategy.js): the reader's own private workspace only
   const strategy=window.AureumSaturnStrategy&&!voiceCheck&&!trendToken&&vault&&!localOnly.checked&&window.AureumSaturnStrategy,ruled=strategy&&strategy.turn(q,petWorld,libraryApi);
   if(ruled){
-   window.AureumSaturnPlanner?.release?.(petWorld);handoffGeneration++;clearPageRun();clearRecovery();reader?.reset();message('user',q,false);input.value='';working(true);
+   window.AureumSaturnPlanner?.release?.(petWorld);window.AureumSaturnMtf?.release(petWorld);handoffGeneration++;clearPageRun();clearRecovery();reader?.reset();message('user',q,false);input.value='';working(true);
    let done=null;try{done=await ruled.run();}catch{}
    if(disposed||!identityReady)return;
    if(stale()){working(false);return;}
@@ -9264,7 +9264,8 @@ async function start(){
   const planner=chartPage&&!voiceCheck&&!trendToken&&window.AureumSaturnPlanner,older=window.AureumPetTasks;
   // what an older command understands whole stays with it; its answer is kept, so it is never asked twice
   let earlySetup,earlyContext;
-  const planned=planner&&planner.turn(q,petWorld,{context:()=>(earlySetup=older?.setupReviewTurn?.(q,petWorld)||older?.setupTurn?.(q,petWorld)||null)||(earlyContext=older?.planContext?.(q,petWorld)||null),plan:()=>older?.plan?.(q)});
+  // a reading across timeframes, and drawing it, come first (assets/saturn-mtf.js)
+  const planned=planner&&window.AureumSaturnMtf?.turn(q,petWorld)||planner&&planner.turn(q,petWorld,{context:()=>(earlySetup=older?.setupReviewTurn?.(q,petWorld)||older?.setupTurn?.(q,petWorld)||null)||(earlyContext=older?.planContext?.(q,petWorld)||null),plan:()=>older?.plan?.(q)});
   if(planned){
    window.AureumPetTasks?.releaseSetupEvent?.(petWorld);handoffGeneration++;clearPageRun();clearRecovery();message('user',q,false);input.value='';working(true);
    let done=null;try{done=await planned.run();}catch{}
