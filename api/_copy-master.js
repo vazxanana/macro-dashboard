@@ -46,7 +46,7 @@ const skipped = async (db, now) => (await I.rows(db, "WHERE status='skipped' AND
 
 // the order types the bots that are ON at this account use; 'limit' (X Charts's own) is never among them
 async function botKinds(db, m, env = {}) {
-  const S = require('./_obsidian-original-switches'), V = require('./_obsidian-v3-switches'), out = new Set(), on = (l) => l.some((a) => a.key === m.key && a.on);
+  const S = require('./_obsidian-original-switches'), V = require('./_xy-demo'), out = new Set(), on = (l) => l.some((a) => a.key === m.key && a.on);
   await V.ensure(db); const v = await V.state(db); if (!v.stopped && v.enabled.some((a) => a.key === m.key)) out.add('range');
   if (on(await S.list(db))) out.add('market'); if (on(await S.breakouts.list(db))) out.add('stop');
   const council = [...Object.values(COUNCIL.mirrorAccounts || {}), ...(COUNCIL.drain || []), env.CTRADER_ACCOUNT_ID].filter(Boolean).map(String);   // the council's own demo jobs send market and stop orders

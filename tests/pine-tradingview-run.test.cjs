@@ -11,7 +11,14 @@ const run=(code,opts={},given)=>{const o={scriptFirst:true,executionModel:'tradi
   return H.runScript(code,B,M,3600,ext,o);};
 const last=(code,i=0)=>run(code).plots[i].v.at(-1),head='//@version=5\nindicator("x")\n';
 function all(list,wrap){const failed=[];for(const row of list){const code=wrap(row.replace(/¶/g,'\n'));try{run(code);}catch(e){failed.push(row.slice(0,90)+' :: '+e.message);}}assert.deepEqual(failed,[]);}
-for(const v of [5,6])test('built-ins, drawings, requests and collections run in Pine v'+v,()=>all(rows('probes.txt'),c=>`//@version=${v}\n${/\bstrategy\(|\bindicator\(/.test(c)?'':'indicator("x", overlay=true)\n'}${c}`));
+// The shared list includes a v5 numeric pivot condition. CE10101 requires a bool in v6.
+const pivotCondition='if ta.pivothigh(5,5)';
+test('the original pivot drawing probe fails at its condition in v6',()=>{
+  const probe=rows('probes.txt').find(row=>row.startsWith(pivotCondition));
+  assert.ok(probe);
+  assert.throws(()=>run('//@version=6\nindicator("Pivot")\n'+probe.replace(/¶/g,'\n')),/bool condition.*line 3/);
+});
+for(const v of [5,6])test('built-ins, drawings, requests and collections run in Pine v'+v,()=>all(rows('probes.txt'),c=>`//@version=${v}\n${/\bstrategy\(|\bindicator\(/.test(c)?'':'indicator("x", overlay=true)\n'}${v===6?c.replace(pivotCondition,'if not na(ta.pivothigh(5,5))'):c}`));
 for(const v of [5,6])test('strategy functions run in Pine v'+v,()=>all(rows('strategies.txt').map(q=>q.replace(/^v\d /,'')),c=>`//@version=${v}\n${/\bstrategy\(/.test(c)?'':'strategy("x", overlay=true)\n'}${c}`));
 test('scripts of Pine v1 to v4 run',()=>{const failed=[];for(const row of rows('legacy.txt')){const at=row.indexOf('|'),v=row.slice(0,at),code=(v==='1'?'':`//@version=${v}\n`)+row.slice(at+1).replace(/¶/g,'\n');try{run(code);}catch(e){failed.push(row.slice(0,90)+' :: '+e.message);}}assert.deepEqual(failed,[]);});
 test('three long scripts: a dashboard with sessions, a strategy with a table, a volume profile',()=>{

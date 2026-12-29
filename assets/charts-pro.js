@@ -7,6 +7,7 @@
    drawing layer's own ms-dr-<market>. window.cpState() is a read-only view for the audit. */
 (function () {
   'use strict';
+  const bootAt = performance.now();
   const C = window.CPC, LW = window.LightweightCharts, $ = (s, r) => (r || document).querySelector(s);
   // the replay dock's icons (15 Dec 2026): drawn, not text glyphs
   const _ic = (b) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">${b}</svg>`;
@@ -45,7 +46,9 @@
     return '#' + [1, 2, 3].map((i) => Math.round(+m[i] * a + B[i - 1] * (1 - a)).toString(16).padStart(2, '0')).join('');
   }
   const hexOfRgb = (c) => { const m = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(c); return m ? '#' + [1, 2, 3].map((i) => (+m[i]).toString(16).padStart(2, '0')).join('') : c; };
-  const phoneCanvas=()=>matchMedia('(max-width: 700px)').matches&&!document.documentElement.hasAttribute('data-pup')&&ls.get('cp-phone-canvas')!=='theme';
+  const handset=document.documentElement.dataset.pview==='phone';
+  const narrowQuery=handset?'all':'(max-width: 700px)';
+  const phoneCanvas=()=>matchMedia(narrowQuery).matches&&!document.documentElement.hasAttribute('data-pup')&&ls.get('cp-phone-canvas')!=='theme';
   if(phoneCanvas()&&!ls.get('cp-state')){
     S.cells[0].tf='4h';
     Object.assign(S,{vol:false,lvl:false,brk:false,wm:false,ind:[]});
@@ -220,7 +223,7 @@
   // a phone held upright in the full view (html[data-pup], set in charts-pro.html): the page is drawn small, so what is read or touched is sized up
   const UP = () => document.documentElement.dataset.pup === '1';
   function chartOpts(c) {
-    return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Inter, system-ui, sans-serif', fontSize: UP() ? 19 : 12, attributionLogo: false, panes: { separatorColor: LK.line, separatorHoverColor: alpha(hexOf(LK.accent), 0.25), enableResize: true } }, grid: { vertLines: { visible: !!LK.grid, color: LK.grid || LK.line }, horzLines: { visible: !!LK.grid || (phoneCanvas()&&!S.col?.bg), color: LK.grid || LK.line } },
+    return { layout: { background: { color: 'transparent' }, textColor: LK.faint, fontFamily: 'Arial, sans-serif', fontSize: UP() ? 19 : 12, attributionLogo: false, panes: { separatorColor: LK.line, separatorHoverColor: alpha(hexOf(LK.accent), 0.25), enableResize: true } }, grid: { vertLines: { visible: !!LK.grid, color: LK.grid || LK.line }, horzLines: { visible: !!LK.grid || (phoneCanvas()&&!S.col?.bg), color: LK.grid || LK.line } },
       crosshair: { mode: 0, vertLine: { color: alpha(hexOf(LK.faint), 0.75), width: 1, style: 2, labelBackgroundColor: xhLabel() }, horzLine: { color: alpha(hexOf(LK.faint), 0.75), width: 1, style: 2, labelBackgroundColor: xhLabel() } },
       rightPriceScale: { borderColor: LK.line, mode: S.log ? 1 : 0, invertScale: !!S.inv }, timeScale: { borderColor: LK.line, timeVisible: true, secondsVisible: false, rightOffset: 8, minBarSpacing: 0.5, tickMarkFormatter: (t, type) => C.tickLabel(c && type > 2 ? trueT(c, t) : t, type), tickMarkMaxCharacterLength: C.TICK_CHARS },
       handleScale: { axisPressedMouseMove: { time: true, price: true } }, kineticScroll: { touch: true, mouse: true }, autoSize: true };
@@ -245,12 +248,22 @@
       <canvas class="cp-sess" aria-hidden="true"></canvas><div class="cp-host ms-chart"></div><div class="cp-lvt" aria-hidden="true"></div><div class="cp-rps" aria-hidden="true" hidden><i></i><span></span></div><div class="cp-msg" role="status"></div><button type="button" class="cp-now" hidden aria-label="Jump to the latest candle" title="Jump to the latest candle (End)"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l5 5-5 5M11 5l5 5-5 5"/></svg><span>Latest</span></button>
       <div class="cp-rp" hidden><button type="button" class="rpi" data-rp="back" title="One candle back (←)" aria-label="One candle back">${RP_IC.back}</button><button type="button" class="rpi rpp" data-rp="play" title="Play / pause (Space)" aria-label="Play">${RP_IC.play}</button><button type="button" class="rpi" data-rp="fwd" title="One candle forward (→)" aria-label="One candle forward">${RP_IC.fwd}</button>
       <button type="button" data-rp="speed" title="Speed">1×</button><button type="button" class="rpi" data-rp="pick" title="Go back: choose an earlier candle on the chart" aria-label="Choose an earlier candle">${RP_IC.pick}</button><button type="button" data-rp="restart">Restart</button><span class="cp-rpt"></span><button type="button" data-rp="exit" aria-label="Exit replay"><i aria-hidden="true">✕</i><span>Exit replay</span></button></div>`;
+    const area = C.layOf(S.lay)?.a?.[i];
+    if (area) el.style.setProperty('--ga', area);
     $('#cp-grid').appendChild(el);
     const host = $('.cp-host', el), chart = LW.createChart(host, chartOpts({ i })), series = chart.addSeries(LW.CandlestickSeries, candleOpts({ i }));
     const vol = chart.addSeries(LW.HistogramSeries, { priceScaleId: 'vol', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false });
     chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.88, bottom: 0 } });
     const c = { i, el, host, chart, series, vol, sessCv: $('.cp-sess', el), rps: $('.cp-rps', el), pickT: null, lvTEl: $('.cp-lvt', el), lvT: null, over: null, inds: [], lines: [], bars: [], rows: [], replay: null, token: 0, noOld: false, busyOld: false, key: '' };
     CELLS[i] = c; skin(c);
+    // Keep controls clear of the actual price scale as the instrument or zoom changes.
+    if(i===0)chart.timeScale().subscribeSizeChange(()=>{
+      const width=chart.priceScale('right').width();
+      if(width>0&&width!==c.axisSpace){
+        c.axisSpace=width;
+        $('#cp-app').style.setProperty('--axis-space',width+'px');
+      }
+    });
     try { c.wm = LW.createTextWatermark(chart.panes()[0], { horzAlign: 'center', vertAlign: 'center', lines: [] }); } catch (e) { c.wm = null; }
     for (const ev of ['pointermove', 'wheel', 'pointerup']) host.addEventListener(ev, () => { if (c.plus || c.idea || c.fills || c.lvT || c.lpOwn) sessSoon(c); }, { passive: true });   // a background follows the price scale
     for (const ev of ['pointermove', 'pointerdown']) host.addEventListener(ev, (e) => { if (!c.pick) return; const t = chart.timeScale().coordinateToTime(e.clientX - host.getBoundingClientRect().left); if (t != null) { c.pickT = t - tzOf(c); shadePaint(c); } }, { passive: true });
@@ -261,6 +274,23 @@
         save(); CELLS.forEach((cc) => { if (cc.i < S.n && cc.bars.length) { inds(cc); legend(cc, null); } }); return; }   // the eye hides or shows the line, and nothing else
       const bad = e.target.closest('[data-lgbad]'), br = bad && c.rows.find((q) => S.ind.indexOf(q.x) === +bad.dataset.lgbad); if (br) { e.stopPropagation(); setAct(i); openInd($('#cp-b-pine'), null, { sid: br.x.sid, stopped: br.bad }); return; }
       const r = e.target.closest('[data-ind]'); if (r && !GUEST_NO_IND) { setAct(i); openInd($('.cp-ch', el), +r.dataset.ind); } };   // one click or tap on an indicator's line in the legend opens its settings (a double-click was the only way, and a touch screen has none)
+    const studies=document.createElement('details');
+    studies.className='cp-studies';
+    studies.hidden=true;
+    studies.innerHTML='<summary title="Indicator values"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 14Q5 1 10 10T19 6"/></svg><span></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg></summary>';
+    el.append(studies);
+    c.studies=studies;
+    const summary=studies.querySelector('summary');
+    document.addEventListener('pointerdown',e=>{if(studies.open&&!studies.contains(e.target))studies.open=false;},true);
+    studies.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){studies.open=false;summary.focus();e.stopPropagation();}
+      const name=e.target.closest('[data-ind] > span');
+      if(name&&(e.key==='Enter'||e.key===' ')){e.preventDefault();name.click();}
+    });
+    studies.addEventListener('focusout',e=>{if(e.relatedTarget&&!studies.contains(e.relatedTarget))studies.open=false;});
+    studies.addEventListener('click',e=>{
+      if(e.target.closest('[data-ind]')&&!e.target.closest('[data-lgeye]'))studies.open=false;
+    });
     $('.cp-il', el).addEventListener('click', openLg); $('.cp-ol', el).addEventListener('click', openLg);   // a double-click on an indicator's legend line opens its settings (15 Dec 2026)
     $('.cp-favs', el).addEventListener('click', (e) => { const b = e.target.closest('[data-ftf]'); if (b) setTf(i, b.dataset.ftf); });
     $('.cp-solo', el).addEventListener('click', () => solo(i));
@@ -277,7 +307,7 @@
     chart.subscribeClick((p) => { if (c.pick && !c.xPick && p && p.time != null) pickAt(c, p.time - tzOf(c)); });
     $('.cp-rp', el).addEventListener('click', (e) => { const b = e.target.closest('[data-rp]'); if (b) rp(c, b.dataset.rp); });
     $('.cp-now', el).addEventListener('click', () => { chart.timeScale().scrollToRealTime(); });
-    window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl(c)), raw: () => raw(c).map(tl(c)), replay: () => !!c.replay, sec: () => tfOf(c).sec, interval: () => S.cells[i].tf, intervals: () => [...C.TFS, ...S.myTf.map((t) => C.TF[t])].filter(t=>C.tfOk(S.cells[i].k,t.id)), market: () => S.cells[i].k, get TZ() { return tzOf(c); }, dec: () => mk(c).dec,
+    window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl(c)), raw: () => raw(c).map(tl(c)), smartBars: () => raw(c), replay: () => !!c.replay, sec: () => tfOf(c).sec, interval: () => S.cells[i].tf, intervals: () => [...C.TFS, ...S.myTf.map((t) => C.TF[t])].filter(t=>C.tfOk(S.cells[i].k,t.id)), market: () => S.cells[i].k, get TZ() { return tzOf(c); }, dec: () => mk(c).dec,
       volumeKind: () => {
         const {k,tf}=S.cells[i], source=FEED.get(k+'|'+C.baseTf(tf,k));
         if(source==='CNBC')return 'CNBC delayed futures volume';
@@ -303,7 +333,7 @@
     if (kind === 'wait') c.slowT = setTimeout(() => { const x = $('.sub', m); if (x) x.textContent = 'Still waiting for the price feed. A slow connection can take a few seconds.'; }, 4000); };
   // favourite timeframes (15 Dec 2026): starred in the timeframe list, shown as buttons beside the chart's timeframe (and as the phone's row)
   // a phone in the full view with none starred: the six used most, one tap away (24 Dec 2026)
-  const FULL_TF = ['1m', '5m', '15m', '1h', '4h', '1d'], PVIEW = document.documentElement.dataset.pview, WIDE = matchMedia('(min-width: 1101px) and (pointer: fine)'), FULLV = () => PVIEW === 'full' && !matchMedia('(max-width: 700px)').matches;
+  const FULL_TF = ['1m', '5m', '15m', '1h', '4h', '1d'], PVIEW = document.documentElement.dataset.pview, WIDE = matchMedia(handset?'not all':'(min-width: 1101px) and (pointer: fine)'), FULLV = () => PVIEW === 'full' && !matchMedia(narrowQuery).matches;
   const favPaint = (c) => { const h = $('.cp-favs', c.el); if (!h) return; const cur = S.cells[c.i].tf; h.innerHTML = (S.favTf.length || !(FULLV() || WIDE.matches && S.n === 1) ? S.favTf : FULL_TF).filter((t) => C.tfOk(S.cells[c.i].k, t)).map((t) => `<button type="button" data-ftf="${t}" aria-pressed="${t === cur}" title="${S.favTf.length ? 'Favourite timeframe' : 'Timeframe'} ${C.TF[t].l}">${C.TF[t].l}</button>`).join(''); h.hidden = !h.innerHTML; };
   const favAll = () => { CELLS.forEach((c) => { if (c) favPaint(c); }); const r = $('#cp-tfs'); if (r && r.dataset.done) tfRow(); };
   const clean = () => { const g = $('#cp-grid'); if (g) g.toggleAttribute('data-nolg', S.lg === false); CELLS.forEach((c) => { if (c && c.wm) try { mark(c); } catch (e) {} }); };   // hide the OHLC readout / the watermark
@@ -338,7 +368,7 @@
   // speed: the first candles are asked for by the page head before any script runs (window.CP_EARLY), a market or timeframe seen
   // this visit is drawn at once from memory and then refreshed, and a watchlist row is read ahead while the pointer rests on it
   // Bound the warm cache separately from active chart history and saved disk data.
-  const CACHE = new Map(), barBudget = matchMedia('(max-width: 700px)').matches ? 36000 : 96000;
+  const CACHE = new Map(), barBudget = matchMedia(narrowQuery).matches ? 36000 : 96000;
   function keep(key,B){
     if (!B || !B.length || B.past) return;
     CACHE.delete(key);
@@ -404,10 +434,93 @@
   // one price format a market (6 Dec 2026, round 13): the price scale, its crosshair and last-price labels, the page-drawn tags, the
   // legend and the header all write a price as C.fmtPx does, with the instrument table's decimals and a comma for thousands. The scale
   // dropped decimals above 1,000 and wrote no comma, so gold read 3810.00 on the scale and 3,794.590 in the header
-  function pxFmt(c) { const d = mk(c).dec; return { type: 'custom', minMove: +Math.pow(10, -d).toFixed(d), formatter: (v) => C.fmtPx(v, d) }; }
+  // The axis keeps every decimal. Grouping is still used in the quote and menus.
+  const scalePrice = (v,d) => C.fmtPx(v,d).replace(/,/g,'');
+  function pxFmt(c) { const d = mk(c).dec; return { type: 'custom', minMove: +Math.pow(10, -d).toFixed(d), formatter: (v) => scalePrice(v, d) }; }
   const paneH = (c) => { try { const P = c.chart.panes(); return P.length > 1 ? P[0].getHeight() : c.host.clientHeight - c.chart.timeScale().height(); } catch (e) { return c.host.clientHeight - 26; } };
   function candleData(c, B) { const z = tzOf(c); return (ty(c) === 'heikin' ? C.heikin(B) : B).map((b) => ({ time: b.time + z, open: b.open, high: b.high, low: b.low, close: b.close })); }
   function clearStudy(c){clearTimeout(c.studyTimer);c.studyRemove?.();}
+  // The drawing library schedules its canvas update in setData. Release the
+  // launch screen on that frame, retaining the timed fallback for empty/error states.
+  let awaitingChart = true;
+  function revealChart() {
+    const splash = document.getElementById('pl-launch');
+    if (splash && !splash.hidden) splash.hidden = true;
+    const early = window.CP_EARLY;
+    if (early) {
+      const frameAt = performance.now();
+      // Local, opt-in measurement. No account data or timing is sent anywhere.
+      if (['1', 'trace', 'frames'].includes(QS.get('startup'))) requestAnimationFrame(() => {
+        const output = document.createElement('output');
+        output.style.cssText = 'position:fixed;bottom:44px;left:50%;transform:translateX(-50%);z-index:2147483646;padding:6px 12px;border-radius:12px;background:#131821;color:white;font:13px system-ui;pointer-events:none';
+        output.textContent = (ACCT_U ? 'Signed in' : 'Guest') + ' · Chart visible in ' + Math.round(performance.now()) + ' ms';
+        const finished = path => Math.round(performance.getEntriesByType('resource').find(r => r.name.startsWith(location.origin + path))?.responseEnd || 0);
+        output.textContent += ' · Page ' + Math.round(performance.getEntriesByType('navigation')[0]?.responseStart || 0)
+          + ' · Script ' + finished('/assets/charts-pro.js') + ' · Account ' + finished('/api/me') + ' · Start ' + Math.round(early.started || 0);
+        if (QS.get('startup') !== '1') {
+          const ms = n => Math.round(n || 0);
+          const nav = performance.getEntriesByType('navigation')[0];
+          output.style.whiteSpace = 'pre-line';
+          const visibleAt = performance.now();
+          output.textContent = [
+            'X Charts · ' + (ACCT_U ? 'Signed in' : 'Guest') + ' · times in ms',
+            'Frame report · ' + document.visibilityState,
+            'First byte ' + ms(nav?.responseStart) + ' · Scripts ready ' + ms(bootAt),
+            'Account ready ' + finished('/api/me') + ' · Sync ' + (early.syncPath || 'none') + ' · Wait ' + ms(early.syncWait),
+            'Start ' + ms(early.started) + ' · Data ' + ms(early.firstData) + ' · Frame ' + ms(frameAt) + ' · Visible ' + ms(visibleAt)
+          ].join('\n');
+          // Only read browser timings on the opt-in page. Report a script's
+          // public asset name, never query strings, account details or URLs.
+          setTimeout(() => {
+            if (!PerformanceObserver.supportedEntryTypes?.includes('long-animation-frame')) return;
+            const frames = performance.getEntriesByType('long-animation-frame')
+              .filter(f => f.startTime <= visibleAt && f.startTime + f.duration >= early.started)
+              .sort((a,b) => b.duration-a.duration);
+            const peak = frames[0];
+            const top = frames.flatMap(f => f.scripts || []).sort((a,b) => b.duration-a.duration).slice(0,3);
+            const report = peak ? 'Longest frame ' + ms(peak.duration) + ' · Rendering ' + ms(peak.renderStart ? peak.startTime + peak.duration - peak.renderStart : 0)
+              : 'No long frames reported';
+            const details = top.map(t => {
+              const name = t.sourceURL?.startsWith(location.origin+'/assets/') && t.sourceURL.match(/\/assets\/([\w.-]+\.m?js)\b/);
+              return (name ? name[1] : 'inline') + ' ' + ms(t.duration) + ' ms';
+            });
+            output.textContent += '\n' + report + '\n' + details.join(' · ') + '\n' +
+              'Studies ' + ms(act()?.indMs) + ' · ' + document.visibilityState;
+          }, 600);
+        }
+        document.body.append(output);
+        setTimeout(() => output.remove(), 60000);
+      });
+      // Give the chart a paint opportunity before loading companion modules.
+      requestAnimationFrame(() => {
+        early.painted = true;
+        if (early.resumeSync) setTimeout(early.resumeSync, 0);
+        if (early.startPanels) setTimeout(early.startPanels, 0);
+        if (early.onPaint) setTimeout(early.onPaint, 0);
+      });
+    }
+  }
+  // The initial cache read and the fresh quote can land together. Render the
+  // series immediately, then compute studies once from the latest visible bars.
+  function finishLayers(c) {
+    const rows = shown(c);
+    c.indN = rows.length;
+    c.t1 = rows.length ? rows[rows.length - 1].time : 0;
+    inds(c); legend(c, null); sessSoon(c); mku(c);
+    requestAnimationFrame(() => { margins(c, true); legend(c); });
+  }
+  function queueLayers(c) {
+    if (c.opening) return;
+    c.opening = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      c.opening = false;
+      if (c.i >= S.n || CELLS[c.i] !== c || !c.bars.length) return;
+      const before = performance.now();
+      finishLayers(c);
+      c.indAt = performance.now();
+      c.indMs = c.indAt - before;
+    }));
+  }
   function draw(c) {
     clearStudy(c);
     if (c.cmpS) c.cmpS.applyOptions({ visible: !c.replay });   // the replay never shows the other market's later closes
@@ -425,19 +538,35 @@
       c.over.setData(B.map(overData(c)));
     }
     c.vol.setData(S.vol ? B.map((b) => ({ time: b.time + z, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) })) : []);
-    c.indN = B.length; c.t1 = B.length ? B[B.length - 1].time : 0; inds(c); legend(c, null); sessSoon(c); mku(c);
-    requestAnimationFrame(() => { margins(c, true); legend(c); });   // once the panels have their heights: an indicator's name stood at the wrong end of its panel until the next price
+    if (awaitingChart && B.length && c.i === S.act) {
+      awaitingChart = false;
+      if (window.CP_EARLY) window.CP_EARLY.firstData = performance.now();
+      requestAnimationFrame(revealChart);
+    }
+    if (B.length && !c.hasDrawn && !c.replay && !c.shooting) {
+      queueLayers(c);
+      c.hasDrawn = true;
+    }
+    if (c.opening && B.length) {
+      c.indN = B.length;
+      c.t1 = B[B.length - 1].time;
+      margins(c, true);
+      legend(c, null);
+      return;
+    }
+    finishLayers(c);
   }
   // room above the candles for the names and numbers written there, so the highest candle is never behind them (22 Dec 2026); set only when it changes
   function margins(c, look) {
     if (look) { const e = $('.cp-ch', c.el), a = e && e.getBoundingClientRect(), b = c.host.getBoundingClientRect(), h = paneH(c); c.mBot = a && a.height ? a.bottom - b.top : 0; c.mTop = a && a.height && h > 120 ? Math.min(0.26, Math.max(0.08, (a.bottom - b.top + 6) / h)) : 0.08; }
     const phoneRoom=phoneCanvas()&&S.n===1&&c.host.clientHeight>400&&!c.shooting;
-    const top = c.shooting ? 0.06 : phoneRoom ? .16 : PHONE.matches && S.n===1 ? .19 : c.mTop || 0.08, bottom = S.vol ? 0.14 : phoneRoom ? .15 : 0.06, k = top.toFixed(2) + bottom; if (k === c.mKey) return; c.mKey = k; c.series.priceScale().applyOptions({ scaleMargins: { top, bottom } });
+    const top = c.shooting ? 0.06 : floating()&&S.n===1&&!document.body.hasAttribute('data-focus')?Math.max(.09,Math.min(.32,($('#cp-app').hasAttribute('data-readout')?130:101)/Math.max(1,c.host.clientHeight))): phoneRoom ? .16 : PHONE.matches && S.n===1 ? .19 : c.mTop || 0.08, bottom = S.vol ? 0.14 : phoneRoom ? .15 : 0.06, k = top.toFixed(2) + bottom; if (k === c.mKey) return; c.mKey = k; c.series.priceScale().applyOptions({ scaleMargins: { top, bottom } });
   }
   // session shading: soft bands behind the candles (the chart's own background is see-through), intraday charts only
   const SESS = { asia: [120, 144, 255], london: [255, 190, 90], ny: [90, 200, 160] }, SESS_N = { asia: 'Asia', london: 'London', ny: 'New York' };
-  function sessSoon(c) { if (c.sessQ) return; c.sessQ = requestAnimationFrame(() => { c.sessQ = 0; sessPaint(c); }); }
+  function sessSoon(c) { if (c.opening || c.sessQ) return; c.sessQ = requestAnimationFrame(() => { c.sessQ = 0; sessPaint(c); }); }
   function sessPaint(c) {
+    if (c.opening) return;
     tagPaint(c); if (window.CPP) window.CPP.paint(c); if (window.CPI) window.CPI.paint(c); if (window.CPLens) window.CPLens.paint(c); if (c.replay || c.pick || !c.rps.hidden) shadePaint(c);
     const sec=tfOf(c).sec;
     if(!c.fills && (!(S.brk&&sec<86400||S.sess&&sec<=3600)||built(c))){
@@ -663,7 +792,7 @@
     if (own !== !!c.lpOwn) { c.lpOwn = own; c.series.applyOptions({ lastValueVisible: own ? false : candleOpts().lastValueVisible }); c.chart.priceScale('right').applyOptions({ textColor: own ? 'rgba(0, 0, 0, 0)' : LK.faint }); }
     else if (own && c.series.options().lastValueVisible) c.series.applyOptions({ lastValueVisible: false });   // a new look re-applies the candle options
     if (!T.length && !own) { if (c.lvTH) { c.lvTH = ''; el.textContent = ''; } return; }
-    let ps = 0; try { ps = c.chart.priceScale('right').width(); } catch (e) {} const h = paneH(c), dec = mk(c).dec, f = (v) => C.fmtPx(v, dec), out = []; let last = -99;
+    let ps = 0; try { ps = c.chart.priceScale('right').width(); } catch (e) {} const h = paneH(c), dec = mk(c).dec, f = (v) => scalePrice(v, dec), out = []; let last = -99;
     if (own && ps) {
       const B = shown(c), lb = B.length ? B[B.length - 1] : null, ly = lb ? c.series.priceToCoordinate(lb.close) : null, left = c.host.clientWidth - ps;
       const top = c.series.coordinateToPrice(0), bot = c.series.coordinateToPrice(h);
@@ -692,6 +821,11 @@
   function legend(c, time) {
     dataSoon();
     const B = shown(c), el = c.lgEl || (c.lgEl = $('.cp-lg', c.el)), il = c.ilEl || (c.ilEl = $('.cp-il', c.el)); if (time !== undefined) c.lgT = time;
+    const studies=c.studies;
+    const compact=S.n===1;
+    const holder=compact?studies:$('.cp-ch',c.el);
+    if(il.parentElement!==holder)holder.append(il);
+    if(!B.length||!compact){studies.hidden=true;studies.open=false;}
     if (!B.length) { if (c.lgK) { el.textContent = ''; il.innerHTML = ''; c.lgK = c.ilK = ''; } return; }
     let j = B.length - 1; if (c.lgT != null) { const f = at(B, c.lgT - tzOf(c)); if (f >= 0) j = f; }
     const b = B[j], p = j ? B[j - 1].close : b.open, ch = b.close - p, dec = mk(c).dec, f = (v) => C.fmtPx(v, dec), cls = ch >= 0 ? 'up' : 'dn';
@@ -702,7 +836,21 @@
     const shortName = (x) => { const d = C.IND[x.t]; if (d.mine) return indName(x); const ps = (d.p || []).map(([k, , def]) => (x.p && x.p[k] != null ? x.p[k] : def)); return x.t.toUpperCase() + (ps.length ? ' ' + ps.join(' ') : ''); };   // as the shown lines read: EMA 20
     const hid = S.ind.map((x, k) => ({ x, k })).filter((o) => o.x.off && C.IND[o.x.t]).map((o) => `<div class="off" data-ind="${o.k}" title="Settings of this indicator"><span>${esc(shortName(o.x))}</span><button type="button" class="eye" data-lgeye="${o.k}" title="Show this line" aria-label="Show ${esc(shortName(o.x))}"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><path d="M3 17L17 3"/></svg></button></div>`).join('');
     const h2b = h2 + hid;
-    if (h2b !== c.ilK) { c.ilK = h2b; il.innerHTML = h2b; }
+    if (h2b !== c.ilK) { c.ilK = h2b; il.innerHTML = h2b;
+      for(const name of il.querySelectorAll('[data-ind] > span')){
+        if(!GUEST_NO_IND){name.tabIndex=0;name.setAttribute('role','button');}
+      }
+    }
+    if(compact){
+      const count=il.childElementCount;
+      studies.hidden=!count;
+      if(!count)studies.open=false;
+      if(studies.dataset.count!==String(count)){
+        studies.dataset.count=count;
+        studies.querySelector('summary span').textContent=count;
+        studies.querySelector('summary').setAttribute('aria-label','Indicators ('+count+')');
+      }
+    }
     const ol = c.olEl || (c.olEl = $('.cp-ol', c.el)); let P = []; try { P = c.chart.panes(); } catch (e) {}
     let y = c.host.offsetTop; const tops = P.map((p, i) => { const t = y; y += p.getHeight() + 1; return t; });
     const h3 = c.rows.filter((r) => r.pane && tops[r.pane] != null).map((r) => `<div data-ind="${S.ind.indexOf(r.x)}" title="Settings of this indicator" style="top:${Math.round(tops[r.pane]) + 4}px"><span>${esc(rowName(r))}</span>${rowSeen(r).map((v) => `<b style="--c:${esc(v.color)}">${rowVal(v, j, f)}</b>`).join('')}<i class="gear" aria-hidden="true"></i><button type="button" class="eye" data-lgeye="${S.ind.indexOf(r.x)}" title="Hide this line" aria-label="Hide ${esc(r.name.replace(/ \(.*/, ''))}"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.4"/></svg></button></div>`).join('');
@@ -718,7 +866,7 @@
     const z = tzOf(c); if (ty(c) === 'heikin') { const H = C.heikin(B.length > 400 ? B.slice(-400) : B), h = H[H.length - 1]; c.series.update({ time: h.time + z, open: h.open, high: h.high, low: h.low, close: h.close }); } else c.series.update({ time: b.time + z, open: b.open, high: b.high, low: b.low, close: b.close });
     if (c.over) c.over.update(overData(c)(b));
     if (c.plus || c.idea) sessSoon(c); if (c.lvT || c.lpOwn) tagPaint(c);   // the scale moves with a new high or low, the last price with each tick: the tags follow
-    const now = performance.now(); if (now - (c.indAt || 0) > Math.max(250, 8 * (c.indMs || 0))) { inds(c, c.indN === B.length); c.indN = B.length; mku(c); c.indAt = performance.now(); c.indMs = c.indAt - now;   /* heavy indicators on a long chart wait longer, so the page stays quick */ if (S.vol) c.vol.update({ time: b.time + z, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) }); }
+    const now = performance.now(); if (!c.opening && now - (c.indAt || 0) > Math.max(250, 8 * (c.indMs || 0))) { inds(c, c.indN === B.length); c.indN = B.length; mku(c); c.indAt = performance.now(); c.indMs = c.indAt - now;   /* heavy indicators on a long chart wait longer, so the page stays quick */ if (S.vol) c.vol.update({ time: b.time + z, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) }); }
     legend(c);
   }
   function onTick(k, px, t) {
@@ -1290,8 +1438,19 @@
     // the inputs the script itself declares (input.int(9, "Fast") ...) as fields: change them here, the code stays as written (15 Dec 2026)
     // "New York time, 07:00–13:00 on your clock": which clock a script reads a time range on
     const clockOf = (v, zones) => { const z = zones[String(v).split(':')[0]]; if (!z) return ''; const own = C.onClock(v, z, S.tz, Date.now() / 1000); return ((C.ZONES.find(([k]) => k === z) || [])[1] || (/UTC$/.test(z) ? 'UTC' : z)) + ' time' + (own ? `, ${own} on ${S.tz ? 'this chart' : 'your clock'}` : ''); };
-    const inputRows = (x, j) => { const B = shown(CELLS[S.act]) || [], L = window.CPS && B.length ? window.CPS.inputs(B,x.sid,tfOf(CELLS[S.act]).sec,chartPineContext(CELLS[S.act])) : []; let grp = null; const zones = L.length ? window.CPS.zones(B, x.sid, x.in, tfOf(CELLS[S.act]).sec, chartPineContext(CELLS[S.act])) : {};
-      let open = null; const html = L.map((q) => { const v0 = x.in && x.in[q.k] != null ? x.in[q.k] : q.def, v = (q.kind === 'int' || q.kind === 'float') && typeof v0 === 'string' && Number.isFinite(+v0) ? +v0 : v0, at0 = `data-j="${j}" data-in="${esc(q.k)}"`, row = q.line ? (q.group || '') + '|' + q.line : null, name = row && q.bare ? '' : esc(q.label || q.k), full = esc(q.label || q.k), attr = name ? at0 : `${at0} aria-label="${full}"`, tip = q.tip ? ` title="${esc(q.tip)}"` : '', f = C.fieldOf(q, v), head = q.group && q.group !== grp ? `<h5>${esc(q.group)}</h5>` : ''; grp = q.group || null;
+    const inputRows = (x, j) => { const B = shown(CELLS[S.act]) || [], L = window.CPS && B.length ? window.CPS.inputs(B,x.sid,tfOf(CELLS[S.act]).sec,chartPineContext(CELLS[S.act]),x.in) : []; let grp = null; const zones = L.length ? window.CPS.zones(B, x.sid, x.in, tfOf(CELLS[S.act]).sec, chartPineContext(CELLS[S.act])) : {};
+      // Only the last field of each contiguous inline row carries its tooltip.
+      const tips = [];
+      let rowTip = '';
+      L.forEach((field, i) => {
+        if (field.tip !== undefined) rowTip = field.tip;
+        const next = L[i + 1];
+        if (!field.line || field.line !== next?.line || field.group !== next?.group) {
+          tips[i] = rowTip;
+          rowTip = '';
+        }
+      });
+      let open = null; const html = L.map((q, i) => { const v0 = x.in && x.in[q.k] != null ? x.in[q.k] : q.def, v = (q.kind === 'int' || q.kind === 'float') && typeof v0 === 'string' && Number.isFinite(+v0) ? +v0 : v0, at0 = `data-j="${j}" data-in="${esc(q.k)}"${q.active === false ? " disabled" : ""}`, row = q.line ? (q.group || '') + '|' + q.line : null, name = q.bare ? '' : esc(q.label || q.k), full = esc(q.label || q.k), attr = name ? at0 : `${at0} aria-label="${full}"`, tip = tips[i] ? ` title="${esc(tips[i])}"` : '', f = C.fieldOf(q, v), head = q.group && q.group !== grp ? `<h5>${esc(q.group)}</h5>` : ''; grp = q.group || null;
         // inputs with the same inline name stand on one row, as on the platform the script came from
         const at = (h) => { const out = (open && open !== row ? '</div>' : '') + head + (row && open !== row ? '<div class="il">' : '') + h; open = row; return out; };
         const pick = (O, num) => `<label${tip}>${name}<select ${attr} data-in-kind="${num ? 'number' : 'text'}">${O.map(([o, l]) => `<option value="${esc(o)}"${o === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`, had = (O) => (O.some(([o]) => o === v) ? O : [[v, v], ...O]);
@@ -1397,7 +1556,16 @@
       if (t.dataset.lc != null) { const c = (x.c || []).slice(); while (c.length <= +t.dataset.lc) c.push(null); c[+t.dataset.lc] = t.value; x.c = c; apply(); }
       else if (t.hasAttribute('data-fc')) { x.fill = { c: t.value, a: x.fill ? x.fill.a : 0.12 }; apply(); }
       else if (t.hasAttribute('data-fa') && x.fill) { x.fill = { c: x.fill.c, a: +t.value / 100 }; apply(); } };
-    pop.onchange = (e) => { if (e.target.hasAttribute('data-idef')) { const v = e.target.value; if (v) defs(v); return; } const j = e.target.dataset.j, k = e.target.dataset.k; const xs = j != null ? S.ind[+j] : null; if (xs && e.target.hasAttribute('data-in')) { const key = e.target.dataset.in, bool = e.target.type === 'checkbox', text=e.target.dataset.inKind==='text', kind = e.target.dataset.inKind, was = () => { const c = CELLS[S.act], q = window.CPS.inputs(shown(c), xs.sid, tfOf(c).sec, chartPineContext(c)).find((y) => y.k === key); return xs.in && xs.in[key] != null ? xs.in[key] : q && q.def; }; let val = bool ? e.target.checked : text ? e.target.value : parseFloat(e.target.value); if (kind === 'colour') val = e.target.value + ((C.colParts(was()) || {}).a || ''); if (kind === 'times') { const g = e.target.closest('.sp'), t = (n) => g.querySelector(`[data-ses="${n}"]`).value; val = C.sesJoin(t('a'), t('b'), (C.sesParts(was()) || {}).days); if (!val) { paint(); return; } e.target.value = C.clock24(e.target.value); } if (kind === 'date') { const w = Date.parse(e.target.value + ':00Z') / 1000; if (!Number.isFinite(w)) { paint(); return; } val = 1000 * (w - C.zoneOffset(S.tz, w - C.zoneOffset(S.tz, w))); } if (kind === 'colour' || kind === 'times' || bool || text && val.length<=256 || Number.isFinite(val)) xs.in = { ...(xs.in || {}), [key]: val }; apply(); pop.querySelectorAll('.sp').forEach((g) => { const i = g.querySelector('input'), y = S.ind[+i.dataset.j], c = CELLS[S.act], t = (n) => g.querySelector(`[data-ses="${n}"]`).value; if (y) g.querySelector('small').textContent = clockOf(C.sesJoin(t('a'), t('b'), ''), window.CPS.zones(shown(c), y.sid, y.in, tfOf(c).sec, chartPineContext(c))); }); return; } const D = e.target.dataset; if (xs && (D.lon != null || D.tk || D.hv)) { setTick(xs, +j, e.target); return; } if (xs && D.lv != null) { const L = C.levelsOf(xs).slice(), v = parseFloat(e.target.value); L[+D.lv] = v; if (!Number.isFinite(v) || L.length > 1 && !(L[0] < L[1])) { note('The lower level has to stay under the upper one.'); paint(); return; } xs.lvs = L; apply(); return; } if (xs && D.lwd != null) { setAt(xs, 'lw', +D.lwd, +e.target.value); apply(); return; } if (xs && D.lst != null) { setAt(xs, 'lt', +D.lst, e.target.value); apply(); return; } if (xs && e.target.hasAttribute('data-dp')) { if (e.target.value === '') delete xs.dp; else xs.dp = +e.target.value; apply(); return; } if (xs && e.target.hasAttribute('data-src')) { if (e.target.value === 'close') delete xs.src; else xs.src = e.target.value; apply(); return; } if (xs && e.target.hasAttribute('data-htf')) { if (e.target.value) xs.htf = e.target.value; else delete xs.htf; apply(); return; } if (j != null && k) { S.ind[+j].p[k] = +e.target.value; apply(); } };
+    function refreshInputActivity(x, j) {
+      const cell = CELLS[S.act], bars = shown(cell);
+      if (!bars?.length || !window.CPS) return;
+      const fields = window.CPS.inputs(bars, x.sid, tfOf(cell).sec, chartPineContext(cell), x.in);
+      const disabled = new Set(fields.filter(q => q.active === false).map(q => q.k));
+      for (const field of pop.querySelectorAll('[data-in]')) {
+        if (field.dataset.j === j) field.disabled = disabled.has(field.dataset.in);
+      }
+    }
+    pop.onchange = (e) => { if (e.target.hasAttribute('data-idef')) { const v = e.target.value; if (v) defs(v); return; } const j = e.target.dataset.j, k = e.target.dataset.k; const xs = j != null ? S.ind[+j] : null; if (xs && e.target.hasAttribute('data-in')) { const key = e.target.dataset.in, bool = e.target.type === 'checkbox', text=e.target.dataset.inKind==='text', kind = e.target.dataset.inKind, was = () => { const c = CELLS[S.act], q = window.CPS.inputs(shown(c), xs.sid, tfOf(c).sec, chartPineContext(c)).find((y) => y.k === key); return xs.in && xs.in[key] != null ? xs.in[key] : q && q.def; }; let val = bool ? e.target.checked : text ? e.target.value : parseFloat(e.target.value); if (kind === 'colour') val = e.target.value + ((C.colParts(was()) || {}).a || ''); if (kind === 'times') { const g = e.target.closest('.sp'), t = (n) => g.querySelector(`[data-ses="${n}"]`).value; val = C.sesJoin(t('a'), t('b'), (C.sesParts(was()) || {}).days); if (!val) { paint(); return; } e.target.value = C.clock24(e.target.value); } if (kind === 'date') { const w = Date.parse(e.target.value + ':00Z') / 1000; if (!Number.isFinite(w)) { paint(); return; } val = 1000 * (w - C.zoneOffset(S.tz, w - C.zoneOffset(S.tz, w))); } if (kind === 'colour' || kind === 'times' || bool || text && val.length<=256 || Number.isFinite(val)) xs.in = { ...(xs.in || {}), [key]: val }; apply(); refreshInputActivity(xs, j); pop.querySelectorAll('.sp').forEach((g) => { const i = g.querySelector('input'), y = S.ind[+i.dataset.j], c = CELLS[S.act], t = (n) => g.querySelector(`[data-ses="${n}"]`).value; if (y) g.querySelector('small').textContent = clockOf(C.sesJoin(t('a'), t('b'), ''), window.CPS.zones(shown(c), y.sid, y.in, tfOf(c).sec, chartPineContext(c))); }); return; } const D = e.target.dataset; if (xs && (D.lon != null || D.tk || D.hv)) { setTick(xs, +j, e.target); return; } if (xs && D.lv != null) { const L = C.levelsOf(xs).slice(), v = parseFloat(e.target.value); L[+D.lv] = v; if (!Number.isFinite(v) || L.length > 1 && !(L[0] < L[1])) { note('The lower level has to stay under the upper one.'); paint(); return; } xs.lvs = L; apply(); return; } if (xs && D.lwd != null) { setAt(xs, 'lw', +D.lwd, +e.target.value); apply(); return; } if (xs && D.lst != null) { setAt(xs, 'lt', +D.lst, e.target.value); apply(); return; } if (xs && e.target.hasAttribute('data-dp')) { if (e.target.value === '') delete xs.dp; else xs.dp = +e.target.value; apply(); return; } if (xs && e.target.hasAttribute('data-src')) { if (e.target.value === 'close') delete xs.src; else xs.src = e.target.value; apply(); return; } if (xs && e.target.hasAttribute('data-htf')) { if (e.target.value) xs.htf = e.target.value; else delete xs.htf; apply(); return; } if (j != null && k) { S.ind[+j].p[k] = +e.target.value; apply(); } };
   }
   // ---- quick type: a letter opens the market search, a digit the timeframe box ----
   const pal = $('#cp-pal'), palIn = $('#cp-pal-in'), palList = $('#cp-pal-list'); let palMode = 'sym', palSel = 0, palRows = [];
@@ -1543,7 +1711,7 @@
     let q = 0; new ResizeObserver(() => { if (d || q) return; q = requestAnimationFrame(() => { q = 0; gutters(); }); }).observe(g); }
   // the toolbar never runs past its end: the buttons used least step into More, only as many as it takes
   const STEP = ['#cp-b-fs', '#cp-b-focus', '#cp-b-pop', '#cp-b-help', '#cp-b-theme', '#cp-b-look', '#cp-b-sync', '#cp-lay', '#cp-b-rp', '#cp-b-shot'];
-  function fitBar() { const b = $('.cp-bar'), m = $('#cp-b-more'), over = () => b.scrollWidth > b.clientWidth + 1; STEP.forEach((s) => delete $(s).dataset.out); delete m.dataset.on; if (PHONE.matches || UP() || !over()) return; m.dataset.on = ''; for (const s of STEP) { $(s).dataset.out = ''; if (!over()) return; } }
+  function fitBar() { if(floating())return; const b = $('.cp-bar'), m = $('#cp-b-more'), over = () => b.scrollWidth > b.clientWidth + 1; STEP.forEach((s) => delete $(s).dataset.out); delete m.dataset.on; if (PHONE.matches || UP() || !over()) return; m.dataset.on = ''; for (const s of STEP) { $(s).dataset.out = ''; if (!over()) return; } }
   { const r = new ResizeObserver(fitBar), b = $('.cp-bar'); r.observe(b); const all = () => [...b.children].forEach((n) => r.observe(n)); all(); new MutationObserver(all).observe(b, { childList: true, subtree: true }); }
   // no connection: said in the bottom bar for as long as it lasts, and once as it starts and ends
   addEventListener('offline', () => { feed(); note('You are offline. The prices stand still until the connection is back.'); }); addEventListener('online', () => { feed(); note('Back online.'); CELLS.forEach(poll); });
@@ -1589,18 +1757,19 @@
   }
   function phoneReadout(){
     const c=act(),state=$('#cp-mobile-status');
-    if(!PHONE.matches||!state||!c)return;
+    if((!PHONE.matches&&!floating())||!state||!c)return;
     const key=S.cells[c.i].k,now=Date.now()/1000,q=Q[key]?.tape,bar=raw(c).at(-1);
     const live=q?.ok===true&&ES[key]?.readyState===1&&now-q.t>=-2&&now-q.t<=15;
     const label=c.replay?'Replay':c.past?'History':!navigator.onLine?'Offline':
       (C.weekend(now)||C.holiday(now))&&!C.CRYPTO.has(key)?'Closed':C.FUTURES.has(key)?'Delayed':live?'Live':'Last price';
+    if(floating()){const quote=$('#cp-px');quote.title=label;quote.dataset.live=String(live&&!c.replay&&!c.past&&label==='Live');}
     state.textContent=label;
     state.dataset.live=String(label==='Live');
     const price=$('#cp-px'),band=$('#cp-mobile-range');
     band.hidden=!bar;
     if(!bar){price.textContent='Loading…';return;}
     const f=x=>C.fmtPx(x,mk(c).dec),prev=!c.replay&&!c.past&&PREV[key];
-    const change=prev?100*(bar.close/prev-1):null;
+    const change=prev&&(!floating()||now-bar.time<Math.max(4*86400,tfOf(c).sec*2))?100*(bar.close/prev-1):null;
     const value=f(bar.close)+(change===null?'':'<i class="'+(change>=0?'up':'dn')+'">'+(change>=0?'+':'−')+Math.abs(change).toFixed(2)+'%</i>');
     if(value!==price.innerHTML)price.innerHTML=value;
     const pos=bar.high>bar.low?(bar.close-bar.low)/(bar.high-bar.low):.5;
@@ -1612,7 +1781,7 @@
   function clock() {
     feed(); kpi(); const now = Date.now() / 1000; { const o = C.zoneOffset(S.tz, now); if (o !== TZ) { setTz(S.tz); return; } }   // the clocks changed while the page was open
     $('#cp-st-clock').textContent = C.tickLabel(Math.floor(now) + TZ, 4) + ' ' + C.offLabel(TZ) + ' · ' + ({ asia: 'Asia session', london: 'London session', ny: 'New York session', late: 'After New York' }[C.sessionOf(now)]) + (C.weekend(now) ? ' · weekend, most markets closed' : C.holiday(now) ? ' · ' + C.holiday(now) + ', most markets closed' : '');
-    if(PHONE.matches)phoneReadout();
+    if(PHONE.matches||floating())phoneReadout();
     for (const c of CELLS) if (c.i < S.n) { const b = c.bars[c.bars.length - 1], sec = tfOf(c).sec, el = $('.cp-cd', c.el); if (!b || c.replay || C.FUTURES.has(S.cells[c.i].k) || sec >= 604800) { el.textContent = ''; continue; } const left = Math.round(C.tfEnd(S.cells[c.i].tf, b.time, S.cells[c.i].k) - now); const cdTxt = left > 0 && left <= Math.max(sec, tfOf(c).own && sec >= 86400 ? sec * 2 : 0) ? (left >= 86400 && tfOf(c).own ? Math.floor(left / 86400) + 'd ' + Math.floor(left % 86400 / 3600) + 'h ' : left >= 3600 ? Math.floor(left / 3600) + 'h ' : '') + String(Math.floor(left % 3600 / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0') : ''; if (el.textContent !== cdTxt) el.textContent = cdTxt; }
   }
   // the range buttons say which one is in use (6 Dec 2026, round 18): the chart in use keeps the days it was set to until it is moved
@@ -2141,10 +2310,10 @@
   // ---- the phone app (1 Dec 2026): tab bar, sheets, one-tap timeframes, install, share, screen kept on. Display only. ----
   // a phone either way up (6 Dec 2026, round 13): on its side (844 x 390) the level labels on the scale half-covered its numbers, as
   // they did upright before rounds 8 and 9; the levels' tags in the plot and the page-drawn scale numbers serve a short touch screen too
-  const TIGHT = matchMedia('(max-width: 700px), (max-height: 500px) and (pointer: coarse)');
+  const TIGHT = matchMedia(handset?'all':'(max-width: 700px), (max-height: 500px) and (pointer: coarse)');
   // a phone on its side (round 14's layout): the watchlist lies over the chart and a pick closes it (round 20)
-  const SIDE = matchMedia('(min-width: 701px) and (max-height: 520px) and (orientation: landscape) and (pointer: coarse)');
-  const PHONE = matchMedia('(max-width: 700px)'), PREV = {}, QUICK = ['1m', '5m', '15m', '30m', '1h', '4h', '1d', '1w'].filter((t) => C.TF[t]);
+  const SIDE = matchMedia(handset?'not all':'(min-width: 701px) and (max-height: 520px) and (orientation: landscape) and (pointer: coarse)');
+  const PHONE = matchMedia(narrowQuery), PREV = {}, QUICK = ['1m', '5m', '15m', '30m', '1h', '4h', '1d', '1w'].filter((t) => C.TF[t]);
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} };
   let installEv = null, wake = null, wakeOn = false;
@@ -2164,6 +2333,7 @@
   // with a mouse a tool's name and key show at once beside the rail. Each entry presses the drawing layer's own button.
   // Give each family its own stable silhouette even when its first tool changes.
   const familyGlyphs = {
+    studies:'M3 7h18M3 17h18M6 12h12M12 2v3M12 19v3',
     lines: 'M5.5 16.5l11-10M6 18.2a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 1 1 4.4 0M21 5a2.2 2.2 0 1 1-4.4 0A2.2 2.2 0 1 1 21 5',
     fib: 'M3 4h18M3 9h13M3 13h17M3 19h18M4 19l4-4m3-3 3-3m3-3 2-2',
     forecast: 'M3 19l6-8 4 4 8-11m-6 0h6v6M3 5h3m-3 4h1m13 10h4',
@@ -2175,7 +2345,8 @@
   const DRAW_FAMILIES = [
     { id: 'lines', name: 'Lines & channels', tools: ['t','ray','extended','angle','info','h','hr','v','cl','c','reg','flat','disjoint'] },
     { id: 'fib', name: 'Fibonacci & pitchfork', tools: ['f','fe','fibchannel','ft','fbt','gannfan','gannbox','pitchfan','pf','pfi','pfs','pfm'] },
-    { id: 'forecast', name: 'Projection & volume', tools: ['p','w','avp','frvp','b','cyc'] },
+    { id: 'studies', name: 'Smart levels', tools: ['liq','session','opening','prev','breaker','sd'] },
+    { id: 'forecast', name: 'Projection & volume', tools: ['p','ob','fvg','w','avp','frvp','b','cyc'] },
     { id: 'ranges', name: 'Ranges & positions', tools: ['m','pr','dr','lp','sp'] },
     { id: 'shapes', name: 'Shapes & arrows', tools: ['r','rotbox','o','circle','tri','arc','curve','doublecurve','path','polyline','brush','highlighter','a','arrowmarker','arrowup','arrowdown'] },
     { id: 'waves', name: 'Patterns & waves', tools: ['xabcd','abcd','ell5','ellabc','elltri'] },
@@ -2216,7 +2387,7 @@
   }
   // the sheet of every tool on a phone (25 Dec 2026, owner: "list the tools organised as well, take ideas from tradingview"): a search, one tab
   // a family, the favourites and the last six used on top. A row presses the drawing layer's own button, as before
-  const DRAW_WORDS = { f: 'fibo golden', fe: 'fibo', p: 'forecast target', m: 'ruler distance', pr: 'ruler', dr: 'ruler time', lp: 'buy trade risk reward stop target', sp: 'sell trade risk reward stop target', r: 'box zone', o: 'ellipse', h: 'support resistance level', hr: 'support resistance level', c: 'parallel', brush: 'pen freehand', highlighter: 'pen marker', x: 'note label', call: 'comment', img: 'photo picture', avp: 'vwap profile', frvp: 'profile', b: 'alert', cyc: 'cycle' };
+  const DRAW_WORDS = { liq:'liquidity sweep',prev:'day week month',sd:'supply demand base',opening:'orb london ny tokyo',session:'london ny tokyo',ob:'smart supply demand impulse',fvg:'smart imbalance gap', f: 'fibo golden', fe: 'fibo', p: 'forecast target', m: 'ruler distance', pr: 'ruler', dr: 'ruler time', lp: 'buy trade risk reward stop target', sp: 'sell trade risk reward stop target', r: 'box zone', o: 'ellipse', h: 'support resistance level', hr: 'support resistance level', c: 'parallel', brush: 'pen freehand', highlighter: 'pen marker', x: 'note label', call: 'comment', img: 'photo picture', avp: 'vwap profile', frvp: 'profile', b: 'alert', cyc: 'cycle' };
   const drawRecent = () => { try { const L = JSON.parse(ls.get('cp-dr-last') || '[]'); return Array.isArray(L) ? L.filter((k) => DRAW_FAMILIES.some((g) => g.tools.includes(k))).slice(0, 6) : []; } catch (e) { return []; } };
   const drawUsed = (k) => { if (k) ls.set('cp-dr-last', JSON.stringify([k, ...drawRecent().filter((x) => x !== k)].slice(0, 6))); };
   function openDraw(anchor, tab = 'all') {
@@ -2244,7 +2415,7 @@
     paint(); show();
   }
   function drawingFamilies() {
-    const rail=$('#cp-rail'), list=$('#ms-dr-bar'), desktop=matchMedia('(min-width: 701px)');
+    const rail=$('#cp-rail'), list=$('#ms-dr-bar'), desktop=matchMedia(handset?'not all':'(min-width: 701px)');
     if (!rail || !list || !list.querySelector('[data-dt=""]')) return;
     const sources=drawButtons(), start=list.querySelector('[data-dt=""]'), controls=[];
     list.setAttribute('role','toolbar'); list.setAttribute('aria-label','Chart drawing tools');
@@ -2335,7 +2506,6 @@
   // a toolbar button hidden by the width: click it, and a popup it opens is placed under More
   const tapBar = (sel) => (anchor) => { closePop(); $(sel).click(); if (!pop.hidden) { pop.anchor = anchor; placePop(); } };
   // the two views of a phone (24 Dec 2026): the full one is set in charts-pro.html before the first paint, so the choice reloads the page
-  const pview = (phone) => { ls.set('cp-phone', phone ? 1 : 0); if (!!+ls.get('cp-phone') !== phone) { note('This browser keeps no settings, so the view cannot be changed.'); return; } location.reload(); };
   const MORE_ACTS = [
     {k:'mobile-market',phone:'Markets and watchlist',run:()=>{closePop();$('#cp-b-wl').click();}},
     {k:'mobile-pine',phone:()=>window.CPS && 'Pine Editor',run:anchor=>openInd(anchor,null,true)},
@@ -2343,13 +2513,12 @@
     {k:'phone-canvas',phone:()=>phoneCanvas()?'Use desk colours on phone':'Use Aureum chart on phone',run:()=>{
       closePop();ls.set('cp-phone-canvas',phoneCanvas()?'theme':'white');relook();bar();
     }},
-    { k: 'pview', phone: () => PVIEW === 'phone' && 'Full view<small>Every tool on screen, as on a computer</small>', tab: () => FULLV() && 'Phone view: the simpler layout', run: () => pview(PVIEW === 'full') },
     { k: 'range', kind: 'row', head: 'Range', phone: 'Range', opts: () => [[1, '1D'], [5, '5D'], [30, '1M'], [90, '3M'], [180, '6M'], [365, '1Y'], [0, 'All']], on: (n) => !!act() && act().rng === n, run: (a, b) => { closePop(); range(+b.dataset.n); } },
     { k: 'lay', kind: 'row', head: 'Charts', phone: 'Charts', tb: '#cp-lay', opts: (tab) => tab ? [[1, 'One'], [2, 'Two'], [3, 'Three'], [4, 'Four']] : [[1, 'One chart'], [2, 'Two charts']],
       on: (n, tab) => (tab || n === 1 ? S.n === n : S.n >= 2), run: (a, b) => { closePop(); layout(+b.dataset.n); } },
     { k: 'mk', cls: 'mkm', phone: () => MK && `Markup: breaks, zones, the market cycle<small>${!mkFree(S.cells[S.act].k) ? 'Free on gold' : S.mk.on ? 'On' : 'Off'}</small>`, run: (a) => openMk(a) },
     { k: 'ideas', phone: 'Explore<small>Two futures, chart twin, trap spotter, big days and more</small>', tb: '#cp-b-shot', tbLabel: 'Explore: two futures, chart twin, trap spotter', run: (a) => explore(a) },
-    { k: 'type', phone: 'Chart type, volume, sessions, levels', run: (a) => openType(a) },
+    { k: 'type', phone: 'Chart type, daily dividers & volume', run: (a) => openType(a) },
     { k: 'rp', tb: '#cp-b-rp', tbLabel: () => (act().replay ? 'Exit replay' : 'Replay: the chart as it stood, one candle at a time'), run: tapBar('#cp-b-rp') },
     { k: 'look', phone: 'Colours and background', tb: '#cp-b-look', run: (a) => openLook(a) },
     { k: 'auto', phone: 'Fit the price and go to the latest candle', run: () => { closePop(); $('#cp-b-auto').click(); } },
@@ -2379,6 +2548,7 @@
   ];
   // one menu for both: `tab` is the tablet toolbar's More, otherwise the phone's sheet
   function moreMenu(anchor, tab) {
+    if(tab && floating())return floatMenu(anchor,'more');
     const val = (v) => (typeof v === 'function' ? v() : v), popWin = document.documentElement.dataset.pop === '1';
     const gone = (id) => { const e = $(id); return !!e && !e.hidden && getComputedStyle(e).display === 'none'; };
     const shown = (x) => (tab && x.tab ? !!x.tab() : tab ? !!x.tb && gone(x.tb) && !(popWin && ['lay', 'sync', 'pop'].includes(x.k)) : !!val(x.phone));
@@ -2444,9 +2614,231 @@
     TIGHT.addEventListener('change', () => { if (PHONE.matches) return; CELLS.forEach((c) => { if (c && c.bars.length) levels(c); }); });   // turning a phone on its side
   }
   // ---- wiring ----
+  // Desktop-only floating toolbar. Move the real controls so keyboard shortcuts,
+  // account state and chart actions use the same event handlers as the phone.
+  const floating=()=>$('#cp-app').hasAttribute('data-float');
+  function floatMenu(anchor,kind){
+    if(!pop.hidden&&pop.anchor===anchor){closePop();return;}
+    const c=act(), key=mk(c),items=[];
+    const row=(name,fn,detail='',current=false)=>{
+      const idx=items.push(fn)-1;
+      return '<button type="button" data-float-row="'+idx+'"'+(current?' class="chosen"':'')+'><span>'+esc(name)+'</span>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</button>';
+    };
+    const tap=(name,id,info='')=>$(id)&&!$(id).hidden?row(name,()=>tapBar(id)(anchor),info):'';
+    const action=(name,id,info='')=>{
+      const a=MORE_ACTS.find(v=>v.k===id);
+      if(!a?.run||typeof a.phone==='function'&&!a.phone())return '';
+      return row(name,()=>a.run(anchor),info);
+    };
+    const section=(title,body)=>body?'<section><h4>'+title+'</h4>'+body+'</section>':'';
+    const titles={view:'Chart',more:'Workspace',smart:'Smart drawings',interval:'Timeframe'};
+    let h='';
+    if(kind==='interval'){
+      const tfBtns=ts=>'<div class="fd-tiles">'+ts.filter(t=>C.TF[t]&&C.tfOk(S.cells[c.i].k,t)).map(t=>row(C.TF[t].l,()=>setTf(c.i,t),'',tfOf(c).id===t)).join('')+'</div>';
+      h=section('Intervals',tfBtns(['1m','5m','15m','1h','4h','1d']))+
+        (S.favTf.length?section('Favourites',tfBtns(S.favTf)):'')+
+        row('All intervals & favourites',()=>openTf(c.i,anchor),'☆')+
+        '<form class="fd-time"><input aria-label="Custom timeframe" placeholder="Type 45m, 2h, 3d…" required maxlength="8"><button>Apply</button></form>';
+    }else if(kind==='smart'){
+      const levels=window.MSDraw?.nearby?.('cp'+c.i)||[];
+      h=section('On this chart · '+esc(key.label),levels.length?levels.slice(0,5).map(r=>row(r.name,r.open,r.detail)).join(''):'<p>Enable ✦ Smart on a drawing to track its distance from price.</p>')+
+        section('Add a drawing',row('Smart levels',()=>openDraw(anchor,'studies'),'Sessions, liquidity & zones')+
+        row('Lines & channels',()=>openDraw(anchor,'lines'))+row('Fibonacci',()=>openDraw(anchor,'fib'))+
+        row('Projection & volume',()=>openDraw(anchor,'forecast'),'Blocks, gaps & VWAP')+
+        row('All drawing tools',()=>openDraw(anchor)))+
+        section('Manage',row('Drawings & indicators',()=>$('#ms-dr-bar [data-dl]').click(),'Alt L')+action('Alerts','alerts'));
+    }else if(kind==='view'){
+      const app=$('#cp-app');
+      const toggle=(id,name,on)=>row(name,()=>{app.toggleAttribute(id,!on);CELLS.forEach(x=>{if(x)paint(x);});},on?'On':'Off',on);
+      h=section('Appearance',row('Chart type & volume',()=>openType(anchor),$('#cp-b-type').textContent.trim())+
+        row('Colours & background',()=>openLook(anchor))+tap('Switch theme','#cp-b-theme'))+
+        section('On the chart',row('Daily dividers',()=>{S.brk=!S.brk;save();CELLS.slice(0,S.n).forEach(sessSoon);},S.brk?'On':'Off',S.brk)+
+          toggle('data-readout','Candle values',app.hasAttribute('data-readout'))+
+          row('Indicator values',()=>app.toggleAttribute('data-quiet-ind'),app.hasAttribute('data-quiet-ind')?'Off':'On')+
+          tap('Drawing toolbar','#cp-rail-switch',document.body.hasAttribute('data-rail-off')?'Off':'On')+
+          tap('Range & clock bar','#cp-strip-switch',document.body.hasAttribute('data-strip')?'On':'Off'))+
+        section('Layout','<div class="fd-tiles">'+[1,2,3,4].map(n=>row(n===1?'Single':n+' charts',()=>layout(n),'',S.n===n)).join('')+'</div>'+action('Saved layouts & sync','sync')+action('Time zone','tz')+tap('Chart only','#cp-b-focus','Shift F'));
+    }else{
+      h=section('Analyse',(!$('#cp-b-ind').offsetWidth?row('Indicators',()=>openInd(anchor)):'')+
+        (!$('#cp-b-rp').offsetWidth?tap('Replay','#cp-b-rp'):'')+
+        ($('#cp-twin')&&!$('#cp-twin').offsetWidth?tap('Twin','#cp-twin'):'')+
+        action('Markup','mk')+tap('Market structure','#ms-sa-btn')+action('Explore','ideas')+
+        action('Strategy tester','strat')+(window.CPS?row('Pine Editor',()=>openInd(anchor,null,true)):'')+
+        row('Tools & data',()=>openTools(anchor),'Go to date, export'))+
+        section('Workspace',(!$('#cp-b-wl').offsetWidth?tap('Watchlist','#cp-b-wl'):'')+
+        tap('Open in a new window','#cp-b-pop')+tap('Full screen','#cp-b-fs')+action('Share chart image','shot')+
+        action('Share layout','link')+tap('Install X Charts','#cp-b-install'))+
+        section('Aureum',row('Back to Desk',()=>$('.cp-brand').click())+tap('Update centre','#pl-open')+tap('Keyboard shortcuts','#cp-b-help','?'));
+    }
+    openPop('<h3>'+titles[kind]+'</h3>'+h,anchor,'menu float-menu fd-'+kind);
+    pop.onclick=e=>{
+      const b=e.target.closest('[data-float-row]');if(!b)return;
+      const run=items[Number(b.dataset.floatRow)];closePop();run();
+    };
+    const form=pop.querySelector('.fd-time');
+    if(form)form.onsubmit=e=>{
+      e.preventDefault();
+      const input=form.querySelector('input'),raw=input.value.trim().toLowerCase();
+      const tf=/^\d+$/.test(raw)?raw+'m':raw;
+      if(C.TF[tf]&&C.tfOk(S.cells[c.i].k,tf)){closePop();setTf(c.i,tf);return;}
+      const parts=/^(\d+)([smhdw])$/.exec(tf);
+      if(!parts){input.setCustomValidity('Enter an interval such as 45m or 2h.');input.reportValidity();input.oninput=()=>input.setCustomValidity('');return;}
+      openTf(c.i,anchor);
+      const add=pop.querySelector('.tfadd');
+      if(add){add.elements.n.value=parts[1];add.elements.u.value=parts[2];if(add.elements.u.value)add.requestSubmit();else add.elements.n.focus();}
+    };
+  }
+  function chartTutorial(){
+    closePop();
+    const guide=document.createElement('dialog');
+    guide.id='cp-tutorial';guide.setAttribute('aria-labelledby','fd-guide-title');
+    const chapters=[
+      ['Start here',[
+        ['Read the chart','The market and interval sit together. The quote shows the latest available close. Hover over the price to check its feed status. On desktop choose Chart → Candle values to see open, high, low and close for the candle under the pointer.'],
+        ['Choose a market or interval','Select the symbol to search for a market. Select the interval to use a preset, star a favourite in All intervals, or enter a custom duration such as 45m. On a phone the interval is in the floating bottom bar.'],
+        ['Pan, zoom and reset','Drag the plot to travel through time. Scroll or pinch to zoom. Drag the right price scale to change vertical spacing. Double-click the scale to reset it. Use the range bar to fit a period or switch Auto back on.'],
+        ['Find a feature','Use Chart for appearance and layout, Smart for levels and drawings, and the three dots for analysis and workspace tools. On smaller screens the three dots also hold controls that no longer fit. Some features require a signed-in account.'],
+        ['Phone & landscape','Use the bottom bar for interval, drawing tools, Twin, indicators and More. Press and hold for the crosshair. More includes markets, chart settings and replay. Rotate the device for a wider chart.']
+      ]],
+      ['Chart & layout',[
+        ['Daily dividers','Choose Chart → Daily dividers to mark the start of each trading day. On phones use More → Chart type. The lines start off and only appear on intraday time charts with enough room between days.'],
+        ['Candles, lines and volume','Open Chart → Chart type & volume to change the price style, volume, session markings and reference levels. Use Colours & background to adjust bodies, borders, wicks and the canvas.'],
+        ['Indicators and values','Open Indicators, search by name and select an indicator. Use the wave icon with a number below the toolbar to see indicator values. Select a name to edit settings or the eye to hide a line. Chart → Indicator values hides the dropdown.'],
+        ['One to four charts','Under Chart → Layout choose a grid. Select a pane before changing its symbol or interval. Each pane keeps its own header. Saved layouts & sync controls which settings follow across panes.'],
+        ['Watchlist and market hours','Open the watchlist to change markets, arrange symbols and compare moves. Enable Range & clock bar to see market status, ranges and scale controls. Time zone changes label times.'],
+        ['Focus and full screen','Chart only hides the bars. Press Shift + F to enter focus or use its exit control. Full screen uses the browser. The workspace menu can also open a chart in a separate window.']
+      ]],
+      ['Drawing basics',[
+        ['Create and adjust','Choose a family on the left or Draw on a phone. Follow the small instructions as you place points. Select a drawing to move handles, edit prices and colours, lock it or remove it. Cancel leaves the current tool.'],
+        ['Favourites, snap and repeat','Star frequently used tools in the drawing menu. The magnet cycles through off, weak and strong snapping. Keep on repeats a tool. Use Undo and Redo to step through changes.'],
+        ['Manage drawings','Open On this chart with Alt + L. Find hidden items, change visibility, reorder or select several drawings. Locked objects must be unlocked before editing. A drawing for the same market can appear on other intervals.'],
+        ['Try a tool','Choose Drawing tools below or search for a tool by name. Start drawing closes this guide and activates the tool. A drawing only appears when you place it on the chart.']
+      ]],
+      ['Smart drawings',[
+        ['Find nearby levels','Open Smart to see tracked levels sorted by distance from the latest closed candle. Select a row for its analysis. ATR means the average true range over 14 bars. One ATR is a measure of recent price movement.'],
+        ['Enable Smart','Select a supported drawing and choose ✦ Smart. Review the tracked edge or Fibonacci ratio, alerts and filters, then enable it. Order blocks, gaps and Smart levels start with tracking enabled.'],
+        ['Read touch dots','One dot marks the deepest wick in a continuous visit. A sweep crosses the edge but closes back. A breakout closes beyond it. A held retest returns from the other side. An invalidated drawing can be hidden in Visibility & cleanup.'],
+        ['Understand the percentages','Past rejection counts comparable first tests that moved away by one ATR within ten bars before a closing break. Breaks and unresolved tests count in the total. Fewer than 20 samples show counts only. Extension targets use a separate 20-bar test. These are historical observations.'],
+        ['Confluence','A purple badge groups nearby levels from different drawing families on the same side, within 0.15 ATR. Open Smart on a member to see the names. The combined sample requires first touches on the same historical candle.'],
+        ['Alerts and filters','Select a condition in Watch for. These Smart alerts run on a newly closed candle while that chart is open. Twin confirmation needs Twin active. Filter by interval, distance or invalidation. Reopen from the drawings list to restore.']
+      ]],
+      ['Analysis & Twin',[
+        ['Twin','Open Twin to read the current interpretation, the level being watched and what would change the view. Review the sample behind a claim. Smart levels nearby can add context. Check the market, interval and data freshness.'],
+        ['Markup and structure','Choose Markup for automatic levels, zones and market cycles. Open the structure assistant in Tools & data to explore swings. Market phase summarises current conditions. Availability varies by market.'],
+        ['Explore and compare','Explore opens research views. In Tools & data, look for earlier moves of a similar shape, explanations of past moves, or Find markets to scan for conditions. Chart data & evidence shows the inputs available.'],
+        ['Volume and price levels','VWAP uses reported volume. The point of control is the most active estimated price bucket. VAH and VAL bound the value area. A low-volume node is a local trough. Some feeds report tick counts.']
+      ]],
+      ['Replay & scripts',[
+        ['Replay a session','Choose Replay, then select an earlier closed candle. Step one candle at a time or play forward at the speed you choose. Restart revisits the starting point. Exit replay before checking current prices.'],
+        ['Pine Editor','Open Pine Editor in the workspace menu or Tools & data. Load or enter a script, check it, then apply it to the chart. Use the editor help for supported functions. Check for script errors before relying on its output.'],
+        ['Strategy tester','Open Strategy tester, choose a rule or compatible script, then review the tested range, costs and trades. Compare returns with drawdown and sample size. Try a separate period before judging a setup.'],
+        ['Alerts','Open Alerts to manage line or script conditions. Check whether an alert needs the page open. Smart drawing alerts have separate settings inside each drawing.']
+      ]],
+      ['Trade & risk',[
+        ['Plan a long or short','Choose a position drawing, place the entry and adjust stop and target. Open settings for size and risk. R is the distance from entry to stop. A position drawing does not place an order.'],
+        ['Trade and accounts','Open Trade to inspect available demo accounts, labels and risk settings. Check the selected accounts and the order preview before confirming. Account tools depend on your permissions.'],
+        ['P&L and daily limits','Open P&L combines open positions on the selected account. Today shows the day result. Inspect the account details for individual trades. The loss guard can block new orders based on daily losses and planned risk. Closing remains available.']
+      ]],
+      ['Save & share',[
+        ['Save a setup','Use Tools & data → Setups to save and reopen the current configuration. Check Saved layouts & sync for account options. Local settings depend on browser storage.'],
+        ['Export and share','Use Tools & data to jump to a date, download candles as CSV, create an image or share a layout when available. Review the contents before sending anything.'],
+        ['Account, updates and keys','Open the account control for profile options. The workspace menu contains the update centre, keyboard shortcuts and the return to Aureum Desk. Use Escape to dismiss a menu or cancel drawing.']
+      ]]
+    ];
+    const tools=window.MSDraw?.lessons?.()||[];
+    for(const g of DRAW_FAMILIES){
+      const rows=g.tools.map(k=>tools.find(t=>t.k===k)).filter(Boolean);
+      chapters.push([g.name,rows.map(t=>[t.name,t.tip,t.k,t.steps])]);
+    }
+    guide.innerHTML='<header><div><small>X CHARTS</small><h2 id="fd-guide-title">Tutorial</h2></div><button aria-label="Close tutorial" data-exit>×</button></header><input type="search" aria-label="Search tutorials" placeholder="Search a feature or drawing tool…"><div class="fd-guide-body"><nav aria-label="Topics"></nav><main></main></div>';
+    const nav=guide.querySelector('nav'),main=guide.querySelector('main'),search=guide.querySelector('input');
+    const chapterBtns=chapters.map(([name],i)=>'<button data-topic="'+i+'">'+esc(name)+'</button>');
+    nav.innerHTML=chapterBtns.slice(0,8).join('')+'<small>DRAWING TOOLS</small>'+chapterBtns.slice(8).join('');
+    function show(i){
+      const query=search.value.trim().toLowerCase();
+      for(const b of nav.querySelectorAll('button'))b.setAttribute('aria-pressed',String(!query&&Number(b.dataset.topic)===i));
+      let html='';
+      chapters.forEach(([name,rows],j)=>{
+        if(!query&&j!==i)return;
+        const matches=rows.filter(([title,desc,k])=>!query||[name,title,desc,k].join(' ').toLowerCase().includes(query));
+        if(!matches.length)return;
+        html+='<h3>'+esc(name)+'</h3>'+matches.map(([title,desc,k,steps])=>'<article><b>'+esc(title)+'</b><p>'+esc(desc)+'</p>'+(k?'<ol>'+steps.map(step=>'<li>'+esc(step)+'</li>').join('')+'</ol><button data-try="'+esc(k)+'">Start drawing ↗</button>':'')+'</article>').join('');
+      });
+      main.innerHTML=html||'<p>No results. Try “replay”, “VWAP” or “alerts”.</p>';main.scrollTop=0;
+    }
+    guide.onclick=e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b.hasAttribute('data-exit'))guide.close();
+      else if(b.dataset.topic){search.value='';show(+b.dataset.topic);}
+      else if(b.dataset.try){guide.close();window.MSDraw.tool(b.dataset.try);}
+    };
+    search.oninput=()=>show(0);
+    guide.onkeydown=e=>e.stopPropagation();
+    guide.onclose=()=>guide.remove();
+    (document.fullscreenElement||document.body).append(guide);show(0);guide.showModal();
+  }
+
+  const desktopFloat=()=>matchMedia('(min-width: 701px)').matches&&!handset&&!UP();
+  function floatingDesktop(){
+    const tutorial=document.createElement('button');
+    tutorial.type='button';tutorial.id='cp-learn';tutorial.className='cp-b';
+    tutorial.setAttribute('aria-haspopup','dialog');tutorial.textContent='Tutorial';tutorial.onclick=chartTutorial;
+    $('#cp-acct').before(tutorial);
+    const app=$('#cp-app'),bar=$('.cp-bar'),media=matchMedia('(min-width: 701px)');
+    const roots=[],moved=[];
+    function group(name){
+      const el=document.createElement('div');el.className='fd-group fd-'+name;el.setAttribute('role','group');el.setAttribute('aria-label',name);
+      roots.push(el);bar.append(el);return el;
+    }
+    function move(parent,selector){
+      const el=$(selector);if(!el)return;
+      const slot=document.createComment(selector);el.before(slot);moved.push([slot,el]);parent.append(el);
+    }
+    function add(parent,kind,text,path){
+      const b=document.createElement('button');b.type='button';b.className='cp-b fd-action';b.dataset.fd=kind;
+      b.setAttribute('aria-haspopup','dialog');b.title=text;b.setAttribute('aria-label',text);
+      b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17" aria-hidden="true"><path d="'+path+'"/></svg><span>'+text+'</span>';
+      b.onclick=()=>floatMenu(b,kind);parent.append(b);
+    }
+    function update(){
+      const on=desktopFloat();
+      // The global desk theme also styles headers. Only the floating controls should cast a shadow.
+      const phone=!on&&!UP();
+      for(const el of [$('#cp-b-sym'),$('#cp-px')]){
+        if(phone)el.style.setProperty('color','var(--mobile-ink, inherit)','important');
+        else el.style.removeProperty('color');
+      }
+      for(const [prop,value] of Object.entries({
+        background:on?'transparent':'color-mix(in srgb,var(--mobile-bg,var(--au-bg,#161b24)) 94%,transparent)',
+        'box-shadow':on?'none':'0 3px 14px #10192a26,0 0 0 1px #8092b540',
+        'border-radius':on?'0':'20px',border:'none','backdrop-filter':'none'
+      })){
+        if(on||phone)bar.style.setProperty(prop,value,'important');
+        else bar.style.removeProperty(prop);
+      }
+      if(on===floating() && (!on || roots.length))return;
+      closePop();app.toggleAttribute('data-float',on);
+      if(!on){
+        for(const [slot,el] of moved.splice(0))slot.replaceWith(el);
+        for(const el of roots.splice(0))el.remove();
+        return;
+      }
+      const market=group('market'),tools=group('tools'),account=group('account');
+      for(const q of ['.cp-brand','#cp-b-sym','#cp-b-tf','#cp-px'])move(market,q);
+      add(tools,'view','Chart','M5 4v3m0 9v4M2.5 7h5v9h-5zM12 2v3m0 7v5M9.5 5h5v7h-5zM19 6v5m0 7v4m-2.5-11h5v7h-5z');
+      move(tools,'#cp-b-ind');
+      add(tools,'smart','Smart','M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z');
+      for(const q of ['#cp-b-rp','#cp-b-trade','#cp-twin'])move(tools,q);
+      for(const q of ['#cp-b-wl','#cp-b-fs','#cp-learn','#cp-acct','#cp-b-in','#cp-b-more'])move(account,q);
+      $('#cp-b-more').title='Workspace, analysis and tools';
+      if(CELLS[S.act])phoneReadout();
+    }
+    media.addEventListener('change',update);update();
+  }
+
   function wire() {
     $('#cp-b-sym').addEventListener('click', () => openPal('sym'));
-    $('#cp-b-tf').addEventListener('click', (e) => openTf(S.act, e.currentTarget));
+    $('#cp-b-tf').addEventListener('click', (e) => floating()?floatMenu(e.currentTarget,'interval'):openTf(S.act, e.currentTarget));
     $('#cp-b-type').addEventListener('click', (e) => openType(e.currentTarget));
     $('#cp-b-pine').addEventListener('click', (e) => {
       if (window.CPS?.isOpen()) window.CPS.requestClose();
@@ -2629,13 +3021,25 @@
     document.dispatchEvent(new Event('ms:paperhost'));
   }
   function start() {
+    if (window.CP_EARLY) window.CP_EARLY.started = performance.now();
     $('#cp-gate').hidden = true; $('#cp-app').hidden = false;
     if (!ls.get('cp-state') || PHONE.matches || SIDE.matches || FULLV()) S.wl = false;   // a narrow screen (or a phone on its side, round 20) opens on the chart; the watchlist is one tap away
     window.msCharts = window.msCharts || { list: [], add(cx) { this.list.push(cx); document.dispatchEvent(new CustomEvent('ms:chart', { detail: cx })); } };
     // /pro?s=<market> (the Desk's Charts links, 5 Dec 2026): the chart in use opens on that market
     { let q = null; try { q = new URLSearchParams(location.search).get('s'); } catch (e) {} if (q && C.BY[q]) { const cl = S.cells[S.act]; cl.k = q; if (!C.tfOk(q, cl.tf)) cl.tf = '1h'; delete cl.cmp; save(); } }
+    // Resolve the workspace geometry before the library allocates its canvases.
+    // Opening with the default sidebar and then expanding triggers a second resize.
+    document.body.dataset.wl = S.wl ? '1' : '0';
+    $('#cp-app').toggleAttribute('data-float', desktopFloat());
+    const initialLayout = C.layOf(S.lay);
+    if (initialLayout) {
+      const grid = $('#cp-grid');
+      grid.dataset.n = initialLayout.n;
+      grid.dataset.lay = initialLayout.id;
+      sizeGrid(initialLayout);
+    }
     for (let i = 0; i < Math.max(1, S.n); i++) mkCell(i);   // only the charts in view: layout() makes the others when they are asked for
-    wire(); layout(S.lay); wl(); wlQuotes(); clock(); paperHost(); applyMode();
+    wire(); layout(S.lay); floatingDesktop(); wl(); wlQuotes(); clock(); paperHost(); applyMode();
     new ResizeObserver(() => { sizeCells(); CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { margins(c, true); legend(c); } sessSoon(c); if (c && c.wm) try { mark(c); } catch (e) {} }); }).observe($('#cp-grid'));   // the watermark follows the cell's width
     setInterval(clock, 1000); setInterval(wlQuotes, 60e3);
     let n = 0; setInterval(() => { n++; renew(); if (n % 60 === 0 && window.CPDisk) for (const c of CELLS) if (c.i < S.n && !c.stale && !c.replay && !c.past && c.key && S.cells[c.i].tf !== '1Y') window.CPDisk.put(c.key, c.bars); for (const c of CELLS) if (document.hidden || n % C.pollSec(tfOf(c).sec) === 0) poll(c); if (n % 20 === 0) for (const k of Object.keys(ES)) if (Date.now() - ES[k].at > 15e3 && !C.weekend(Date.now() / 1000)) { ES[k].close(); delete ES[k]; streams(); } }, 1000);
@@ -2905,6 +3309,15 @@
   function acctMenu(A) { const box = $('#cp-acct'), b = $('#cp-b-acct'), m = $('#cp-acct-m'); if (!box || !b || !m) return; const nm = A.name || A.u || 'You';
     document.body.append(m);   // out of the bar: its blur makes it the frame of anything fixed inside it, and it clips
     box.hidden = false; b.querySelector('.cp-acct-n').textContent = nm; b.querySelector('.cp-av').textContent = nm.trim().charAt(0).toUpperCase();
+    b.setAttribute('aria-label','Account: '+nm);
+    fetch('/api/profile',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(profile=>{
+      const photo=profile?.photo;
+      if(typeof photo!=='string'||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo))return;
+      const image=new Image();
+      image.alt='';
+      image.onload=()=>{b.querySelector('.cp-av').replaceChildren(image);b.classList.add('has-photo');};
+      image.src=photo;
+    }).catch(()=>{ /* The initial remains visible offline. */ });
     m.querySelector('.cp-acct-who').textContent = `Signed in as ${nm}`;
     const set = (on) => { if (on) { const r = b.getBoundingClientRect(); m.style.top = Math.round(r.bottom + 6) + 'px'; m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px'; } m.hidden = !on; b.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) { const f = m.querySelector('[role=menuitem]'); if (f) f.focus({ preventScroll: true }); } };   // fixed, placed under the button: the bar clips what hangs below it
     b.addEventListener('click', (e) => { e.stopPropagation(); set(m.hidden); });
@@ -2916,11 +3329,13 @@
   // the account's copy of the charts (assets/cp-sync.js): read before the charts are drawn, at most 2.5 s; later news is taken as it comes
   const takeIn = (keys) => { const D = window.MSDraw;  if (D && keys.some((k) => /^(d:|sty|fav|tpl|sets)/.test(k))) D.reload(C.MARKETS.map((m) => m.k)); };
   async function joinAccount() {
+    const beforeSync = performance.now();
     try {
       const changed = await window.CPSYNC.start(ACCT_U, { markets: () => C.MARKETS.map((m) => m.k), narrow: () => PHONE.matches,
         took: (keys) => { takeIn(keys); if (keys.includes('state') && !POP) { try { applyState(JSON.parse(ls.get('cp-state'))); note('Your charts were updated from another device.'); } catch (e) {} } } });
       if (changed) { takeIn(['d:']); if (!POP) { try { adopt(JSON.parse(ls.get('cp-state') || 'null')); } catch (e) {} applyTheme(); LK = look(); } }
     } catch (e) {}
+    if (window.CP_EARLY) window.CP_EARLY.syncWait = performance.now() - beforeSync;
   }
   async function openView() {
     if (LIVE) { VIEW = { live: true, name: 'Live room', v: { state: {}, draws: {} } }; const wlOn = S.wl; adopt({ ...JSON.parse(JSON.stringify(S)), n: 1, lay: '1x1', act: 0, ind: [] }); S.wl = wlOn; window.MSDraw.view({}); return; }

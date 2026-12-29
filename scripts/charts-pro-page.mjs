@@ -39,12 +39,18 @@ export function page(src, ms) {
   const P = '<!-- @charts-pro:draw-css -->', E = '<!-- @charts-pro:engine -->'; if (!src.includes(P) || !src.includes(E)) throw new Error('charts-pro: placeholder missing');
   return src.replace(P, () => drawCss(ms) + '\n' + styleOf(ms, 'ms-pp-css') + '\n' + styleOf(ms, 'ms-sa-css')).replace(E, () => engine(ms) + '\n' + indLib(ms) + '\n' + instLib(ms));
 }
+// Keep account verification, appearance and chart inputs on the initial path.
+// Templates preserve stamped URLs without competing with chart scripts.
+export function deferPanels(html) {
+  return html.replace(/<script\b[^>]*\bsrc="\/assets\/(?:aureum-suite\.mjs|desk-chat\.js|cp-fund\.js|companion-(?:neural|research|avatar|library)\.js|global-companion\.js)"[^>]*><\/script>/g,
+    tag => '<template data-xc-panel>' + tag + '</template>');
+}
 export function manifest(html) {
   html = html.replace('/icons/polaris-v1-apple-touch-icon.png', '/icons/charts/polaris-v1-apple-touch-icon.png');
   let n = 0; html = html.replace(/<link\b[^>]*\brel=["']manifest["'][^>]*>/i, () => { n++; return '<link rel="manifest" href="/pro.webmanifest">'; })
     .replace(/<meta\b[^>]*\bname=["']apple-mobile-web-app-title["'][^>]*>/i, () => { n++; return '<meta name="apple-mobile-web-app-title" content="X Charts">'; });
   if (n !== 2) throw new Error(`charts-pro: expected 2 head changes, made ${n}`);
-  return html;
+  return deferPanels(html);
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
   const out = path.resolve(process.argv[2] || 'out'), f = path.join(out, 'charts-pro.html');

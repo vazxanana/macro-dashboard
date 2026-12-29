@@ -400,3 +400,17 @@ test('static routes (23 Dec 2026): only pages and versioned assets reach the wor
   if (has) assert.equal(at('https://example.com/x.js', 'no-cors'), 'network');
   assert.match(sw, /addEventListener\('install', \(e\) => \{\r?\n  direct\(e\);/); assert.match(sw, /if \(KILL \|\| typeof e\.addRoutes !== 'function'\) return;/);
 });
+
+test('X Charts skips immutable refetches only for its own stamped assets', async () => {
+  const w = loadSw(SRC, async () => ok('asset', {headers:{'Cache-Control':'public, max-age=31536000, immutable'}}));
+  await w.ctx.prime();
+  const file = new w.Req('/assets/chart.js?v=0123456789', {referrer:ORIGIN+'/pro?startup=frames'});
+  const before = w.fetched.length;
+  await fire(w,file);
+  await fire(w,file);
+  assert.equal(w.fetched.length, before+1);
+  await fire(w,{...file,cache:'reload'});
+  await fire(w,{...file,referrer:ORIGIN+'/'});
+  await fire(w,{...file,referrer:'https://example.org/pro'});
+  assert.equal(w.fetched.length, before+4);
+});

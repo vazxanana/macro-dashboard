@@ -1,0 +1,13 @@
+//@version=6
+strategy("Weekly range test", initial_capital=100000, commission_type=strategy.commission.cash_per_contract, commission_value=0.25, slippage=1)
+[h,l,c]=request.security(syminfo.tickerid,"W",[high[1],low[1],close[1]],lookahead=barmerge.lookahead_on)
+p=(h+l+c)/3
+mid=ta.sma(close,3)
+active=time>=timestamp("01 Nov 2026 00:00 +0000") and time<timestamp("22 Dec 2026 00:00 +0000")
+if active and close>mid and close>p
+    strategy.entry("L",strategy.long,qty=3)
+if active and close<mid and close<p
+    strategy.entry("S",strategy.short,qty=2)
+if not active
+    strategy.close_all()
+plot(p)

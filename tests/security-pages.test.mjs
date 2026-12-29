@@ -37,7 +37,7 @@ test('X Charts: an indicator colour is escaped in the legend\'s style attribute'
 test('drawings list: a text drawing\'s words are escaped', () => {
   const js = read('assets/ms-draw.js');
   assert.ok(js.includes("'“' + esc(String(d.text || '').slice(0, 24)) + '”'"));
-  assert.ok(js.includes('<b>${esc(NAMES[d.type] || d.type)}</b>'));
+  assert.ok(js.includes('nm = esc(NAME[d.zone?.kind] || NAMES[d.type] || d.type)') && js.includes('<b>${nm}</b>'));
 });
 
 test('ChronosTrade review charts: a text inside data-tip is escaped twice (the tooltip reads the attribute back as HTML)', () => {

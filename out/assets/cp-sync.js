@@ -33,7 +33,7 @@
   // what to do with one value. base = { n, h } of the last agreement; there = { n, v } or undefined
   function decide(here, there, base) {
     if (!there || there.v == null) return blank(here) ? 'none' : 'send';
-    if (here != null && same(here) === same(there.v)) return 'same';
+    if (here != null && (here === there.v || same(here) === same(there.v))) return 'same';
     const dirty = base ? here != null && sum(here) !== base.h : !blank(here), moved = !base || base.n !== there.n;
     return moved ? (dirty ? 'merge' : 'take') : dirty ? 'send' : here == null ? 'take' : 'same';
   }
@@ -56,8 +56,11 @@
     ls.set('cp-state', JSON.stringify(next));
   }
   const say = (s, w) => { status = s; why = w || ''; document.dispatchEvent(new CustomEvent('cp:sync')); };
-  async function api(body, q) {
-    const r = await fetch('/api/chart-state' + (q || ''), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin', cache: 'no-store' } : { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined });
+  async function api(body, q, first) {
+    const early = first && root.CP_EARLY && root.CP_EARLY.layout;
+    if (early) delete root.CP_EARLY.layout;
+    const ready = early && early.user === U ? await early.read : null;
+    const r = ready || await fetch('/api/chart-state' + (q || ''), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin', cache: 'no-store' } : { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'the account could not be reached'), { status: r.status }); return j;
   }
   // a browser two members use: the other member's charts are put aside and come back when they sign in here again
@@ -70,15 +73,22 @@
     return 'changed';
   }
   // one exchange: read the account, take what moved there, send what moved here
-  async function run(first) {
+  async function run(first, afterFrame) {
     if (busy) { again = true; return []; } busy = true; const took = [];
     try {
-      const { items } = await api(); lastPull = Date.now(); const b = base(); b.u = U; let send = {}, full = false;
+      if (afterFrame) await afterFrame;
+      const { items } = await api(null, null, first); lastPull = Date.now(); const b = base(); b.u = U; let send = {}, full = false;
       const settle = (key, there) => {
         let here = read(key); const B = b.k[key], act = decide(here, there, B);
         if (key === 'state' && there && there.v) { b.own = pick(obj(there.v)); ls.set(BASE, JSON.stringify(b)); if (act === 'merge' || act === 'send') here = read(key); }   // a phone sends the account's own number of charts back
         if (act === 'none') { delete b.k[key]; return; }
-        if (act === 'same') { if (there && sum(here) === sum(there.v)) b.k[key] = { n: there.n, h: sum(there.v) }; return; }
+        if (act === 'same') {
+          if (there) {
+            const h = sum(there.v);
+            if (here === there.v || sum(here) === h) b.k[key] = { n: there.n, h };
+          }
+          return;
+        }
         if (act === 'send') { if (here.length > 290e3) { full = true; return; } send[key] = { n: there ? there.n : 0, v: here }; return; }
         if (act === 'take' || (key === 'state' && !B)) {
           if (act === 'merge') asideLayout(here);   // this browser's own charts from before: kept as a saved layout, never thrown away
@@ -108,7 +118,34 @@
   // called before the charts start: true when this browser's copy was changed and the page must read it again
   async function start(u, hooks) {
     H = hooks; U = u; const o = owner(u); if (o === false) { U = null; say('off', 'This browser has no room left.'); return false; }
-    const took = run(true), slow = new Promise((ok) => setTimeout(() => ok(null), 2500)), r = await Promise.race([took, slow]);
+    // A verified returning account can use its own synced layout while a slow
+    // refresh completes. Never take this path on account switches or fresh devices.
+    const prior = obj(ls.get(BASE)), local = obj(ls.get('cp-state'));
+    // A first upload can still be outstanding, so a server revision hash
+    // is not required for a valid layout belonging to this account.
+    const known = !o && prior.u === u && Array.isArray(local.cells) && local.cells[0]?.k && local.cells[0]?.tf;
+    if (root.CP_EARLY) root.CP_EARLY.syncPath = known ? 'device' : 'server';
+    // The network read is already in flight. Parse, reconcile and persist only
+    // after the initial chart frame on the same device. Keep run() busy so
+    // visibility changes cannot start a second exchange while waiting.
+    const early = root.CP_EARLY;
+    const afterFrame = known && early && !early.painted && new Promise(resolve => {
+      const finish = () => {
+        clearTimeout(fallback);
+        delete early.resumeSync;
+        resolve();
+      };
+      const fallback = setTimeout(finish, 1800);
+      early.resumeSync = finish;
+    });
+    const took = run(true, afterFrame);
+    let r = null;
+    if (!known) {
+      let timerId;
+      const slow = new Promise(ok => { timerId = setTimeout(() => ok(null), 2500); });
+      r = await Promise.race([took, slow]);
+      clearTimeout(timerId);
+    }
     if (r === null) took.then((t) => { if (t.length) H.took(t); });
     addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (Date.now() - lastPull > 30e3) run(); } else if (timer && ready) { clearTimeout(timer); timer = 0; run(); } });
     addEventListener('online', () => later(500));

@@ -43,7 +43,7 @@ strong,td,time{font-variant-numeric:tabular-nums}
 .accent,.tag{color:var(--accent)}
 .tag{letter-spacing:.14em;font-size:10px;font-weight:650;text-transform:uppercase}
 .pos{color:var(--good)}.neg{color:var(--bad)}
-.hero{padding:26px;background:linear-gradient(95deg,#101724 2%,#101724a6 46%,transparent 85%),url(/assets/profile-orbit.svg) 64% center/cover,#222e48;color:white;min-height:168px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px}
+.hero{padding:26px;background:linear-gradient(95deg,#101724 2%,#101724a6 46%,transparent 85%),url(/assets/profile-orbit.svg?v=74f8b94508) 64% center/cover,#222e48;color:white;min-height:168px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px}
 .hero small,.hero p{color:#d5deed;max-width:470px}.hero .tag{color:#f4d7a5}
 .hero>*+*{margin:0}
 .grow{margin-right:auto}
@@ -214,7 +214,7 @@ input[type=range]{padding:0;accent-color:var(--accent)}
 :host-context([data-desk-skin="glass"]) .hero::before,
 :host([tinted]:not([strong])) .hero::before{
  content:"";position:absolute;pointer-events:none;z-index:-1;inset:0;
- background:linear-gradient(104deg,transparent 57%,#e4efff18 69%,#e4efff46 70%,transparent 70.4%),url(/assets/profile-orbit.svg) 64% center/cover;
+ background:linear-gradient(104deg,transparent 57%,#e4efff18 69%,#e4efff46 70%,transparent 70.4%),url(/assets/profile-orbit.svg?v=74f8b94508) 64% center/cover;
  mask-image:linear-gradient(90deg,transparent 48%,black 76%);
  filter:url("#orbitRefraction")
 }

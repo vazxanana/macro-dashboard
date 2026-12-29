@@ -1,9 +1,9 @@
 (()=>{
 const link=(k,t)=>'<button class="outline" data-open="'+k+'">'+t+'</button>';
 const show=(title,html)=>modal('<h2>'+title+'</h2>'+html);
-let pending=null,play,seconds=0,auto=false;
+let play,seconds=0,auto=false;
 window.stopTour=()=>{clearInterval(play);auto=false};
-$('modal').addEventListener('close',()=>{stopTour();pending=null});
+$('modal').addEventListener('close',()=>{stopTour()});
 window.tourControls=i=>{
  const panel=document.createElement('div');panel.className='mini';
  panel.innerHTML='<div class="row"><button id="pauseTour">Pause</button><span id="tourTime"></span></div><progress class="meter" max="60"></progress>';

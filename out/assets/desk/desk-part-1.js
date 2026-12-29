@@ -1599,6 +1599,24 @@ function msNextSetup(bars, A) {
   }
   // klList's levels as quiet price lines on a series (returned, for removal); off = the chart's price offset
   const klLines = (series, L, off) => L.map(([t, v, pv]) => pv ? series.createPriceLine({ price: +v + off, color: t === 'P' ? 'rgba(156,39,176,.8)' : 'rgba(156,39,176,.45)', lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: t === 'P', title: t }) : series.createPriceLine({ price: +v + off, color: t === 'DO' ? 'rgba(154,164,178,.55)' : /H$/.test(t) ? 'rgba(8,153,129,.55)' : 'rgba(242,54,69,.55)', lineWidth: 1, lineStyle: LW.LineStyle.SparseDotted, axisLabelVisible: true, title: t }));
+  // Display refreshes only. Alerts and data collection have independent lifecycles.
+  function visibleTimer(render,delay,period) {
+    let timer,started=false;
+    const stop=()=>{clearTimeout(timer);timer=null;};
+    function start(){
+      stop();
+      if(document.hidden)return;
+      function run(){
+        if(document.hidden)return;
+        started=true;timer=setTimeout(run,period);render();
+      }
+      timer=setTimeout(run,started?0:delay);
+    }
+    document.addEventListener('visibilitychange',start);
+    window.addEventListener('pagehide',stop);
+    window.addEventListener('pageshow',e=>{if(e.persisted)start();});
+    start();
+  }
   function keyLevels() {
     const L = klList(panes['1d'] && panes['1d'].raw), off = G.offset || 0;
     ['4h', '1h', '15m', '5m', '1m'].forEach((id) => { const P = panes[id]; if (!P || !P.series) return;
@@ -1606,7 +1624,7 @@ function msNextSetup(bars, A) {
       P._kl = klLines(P.series, L, off); });
     if (window.msSplitKL) window.msSplitKL();   // and the Split screen's free chart
   }
-  setTimeout(keyLevels, 2500); setInterval(keyLevels, 60e3);
+  visibleTimer(keyLevels, 2500, 60e3);
   // your own horizontal lines (drawn with the line tool), per market in localStorage
   window.msHLines = {
     key: () => 'ms-hl-' + instKey,
@@ -1627,7 +1645,7 @@ function msNextSetup(bars, A) {
     el.hidden = false; el.classList.toggle('hot', pct >= 100);
     el.innerHTML = `<span class="adr-k">Range today</span><b>${fmt(rng)}</b><span class="adr-k">of ADR ${fmt(adr)}</span><span class="adr-bar" title="${pct.toFixed(0)}% of the 14-day average daily range used"><i style="width:${Math.min(100, pct).toFixed(1)}%"></i></span><b class="adr-p">${pct.toFixed(0)}%</b><span class="adr-sep"></span><span class="adr-k">In today's range</span><span class="adr-pos" title="0% = today's low, 100% = today's high"><i style="left:${pos.toFixed(1)}%"></i></span><b>${pos.toFixed(0)}%</b>`;
   }
-  setTimeout(rangeMeter, 3000); setInterval(rangeMeter, 15e3);
+  visibleTimer(rangeMeter, 3000, 15e3);
   // watchlist strip (7 Nov loop): OANDA markets with today's change; tap to switch the charts to that market
   // the strip's row is held while the quotes load (9 Nov: the toolbar and charts jumped down ~50 px when it appeared, CLS 0.14 for guests)
   { const w = document.getElementById('ms-wl'); if (w && MD.base) w.classList.add('wl-wait'); }
@@ -1721,7 +1739,7 @@ function msNextSetup(bars, A) {
     try { if (SCAN.el) renderScan(); } catch (e) {}
   }
   setTimeout(homeMarkets, 2000); setInterval(() => { if (!document.hidden && (location.hash === '' || location.hash === '#home')) homeMarkets(); }, 60e3);
-  setInterval(homeMarketsState, 30e3);
+  visibleTimer(homeMarketsState, 30e3, 30e3);
   // phone scroller: fade the edge that has more cards behind it
   const hmkEdge = () => { const el = document.getElementById('h-mk-row'); if (!el) return; const l = el.scrollLeft > 2, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 2; const v = [l && 'l', r && 'r'].filter(Boolean).join(' '); if (v) el.dataset.more = v; else delete el.dataset.more; };
   document.getElementById('h-mk-row')?.addEventListener('scroll', hmkEdge, { passive: true }); window.addEventListener('resize', hmkEdge);
@@ -1780,7 +1798,7 @@ function msNextSetup(bars, A) {
     el.hidden = false;
     el.innerHTML = `<div class="cy-row"><span class="cy-h">Market cycle</span>${CY.map(chip).join('')}</div>${say ? `<p class="cy-say">${say} <small>A reading of structure, not a tested rule.</small></p>` : ''}`;
   }
-  setTimeout(cycleStrip, 3600); setInterval(cycleStrip, 10e3);
+  visibleTimer(cycleStrip, 3600, 10e3);
   // The structure assistant's facts (22 Nov 2026, #ms-sa-js): what the panes already read on CLOSED candles (msAnalyze, msInternal,
   // msInternalLeg, msCycle / msStage / msPath), with times in UTC (the panes' times carry TZ). Reads only; fetches and stores nothing.
   window.msStructFacts = function () {
@@ -1814,7 +1832,7 @@ function msNextSetup(bars, A) {
     el.innerHTML = rows.map((r) => `<button type="button" class="mtf-c ${r.dir > 0 ? 'up' : r.dir < 0 ? 'dn' : ''}" data-tfgo="${r.tf.id}" title="${r.tf.label}: last break ${r.dir > 0 ? 'up (BO Buy)' : r.dir < 0 ? 'down (BO Sell)' : 'none yet'}"><b>${r.tf.label}</b>${r.dir > 0 ? '▲' : r.dir < 0 ? '▼' : '–'}</button>`).join('')
       + `<span class="mtf-sum ${up > dn ? 'up' : dn > up ? 'dn' : ''}">${up >= dn ? `${up}/${n} up` : `${dn}/${n} down`}</span>`;
   }
-  setTimeout(mtfStrip, 3500); setInterval(mtfStrip, 10e3);
+  visibleTimer(mtfStrip, 3500, 10e3);
   document.addEventListener('click', (ev) => { const b = ev.target.closest && ev.target.closest('[data-tfgo]'); if (!b) return; const v = document.querySelector(`[data-view="${b.dataset.tfgo}"]`); if (v) v.click(); });
   // the charts that carry this market's council trades: the panes of these timeframes, plus the Split screen's free chart when it
   // shows this market on one of them
@@ -1845,8 +1863,8 @@ function msNextSetup(bars, A) {
       const sig = JSON.stringify(mk.map((m) => [m.time, m.text, m.color])); if (P._mkSig === sig) return; P._mkSig = sig;
       try { P.series.setMarkers(mk.sort((a, b) => a.time - b.time)); } catch (e) {} });
   }
-  setTimeout(councilLines, 4000); setInterval(councilLines, 15e3);
-  setTimeout(councilMarkers, 4500); setInterval(councilMarkers, 30e3);
+  visibleTimer(councilLines, 4000, 15e3);
+  visibleTimer(councilMarkers, 4500, 30e3);
   { const k = document.getElementById('ms-show-ct'); try { G.showCT = localStorage.getItem('ms-ct') !== '0'; } catch (e) {} if (k) { k.checked = G.showCT !== false; k.addEventListener('change', () => { G.showCT = k.checked; try { localStorage.setItem('ms-ct', k.checked ? '1' : '0'); } catch (e) {} Object.values(panes).forEach((P) => { P._ctSig = null; P._mkSig = null; }); councilLines(); councilMarkers(); }); } }
   { const k = document.getElementById('ms-show-kl'); try { G.showKL = localStorage.getItem('ms-kl') !== '0'; } catch (e) {} if (k) { k.checked = G.showKL !== false; k.addEventListener('change', () => { G.showKL = k.checked; try { localStorage.setItem('ms-kl', k.checked ? '1' : '0'); } catch (e) {} keyLevels(); }); } }
   // compare overlay control: pick a market, its candles (OANDA / exchange) are rebased onto every chart and refreshed each minute
@@ -2266,6 +2284,7 @@ function msNextSetup(bars, A) {
     const now = Date.now() / 1000;
     ACTIVE.forEach((tf) => {
       const P = panes[tf.id], el = $(`ms-cd-${tf.id}`);
+      if (!el || !P || !el.getClientRects().length) return;
       if (!P.raw || !P.raw.length || G.csv) { el.textContent = ''; return; }
       const rem = Math.round(P.raw[P.raw.length - 1].time + tf.sec - now);
       if (rem < 0 || rem > tf.sec) { el.textContent = ''; return; }
@@ -2273,7 +2292,7 @@ function msNextSetup(bars, A) {
       el.textContent = (hh ? `${hh}:${String(mm).padStart(2, '0')}` : `${mm}`) + `:${String(ss).padStart(2, '0')}`;
     });
   }
-  setInterval(tickCountdowns, 1000);
+  visibleTimer(tickCountdowns, 1000, 1000);
 
   // ─── Live updates: Binance websocket, REST polling as fallback ───
   let ws = null;

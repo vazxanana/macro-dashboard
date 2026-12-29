@@ -8,7 +8,7 @@
 // - The build (scripts/pwa.mjs) writes VERSION (hash of everything served), so every deploy is a new worker; it takes over at once
 //   (skipWaiting + clients.claim) and deletes the caches of older versions. KILL (build env MX_SW_KILL=1) turns every fetch
 //   rule off and deletes the caches.
-const VERSION = '5440f9f70293';
+const VERSION = 'acfce3a9519c';
 const KILL = false;
 const SHELL = 'mx-shell-' + VERSION;
 const ASSETS = 'mx-assets-' + VERSION;
@@ -48,11 +48,37 @@ async function page(e) {
   }
 }
 
+// Only stamped X Charts scripts and styles. Keep other pages on their existing policy.
+function chartFile(req) {
+  if (!req.referrer || !/\/assets\/[\w.-]+\.(?:m?js|css)\?v=[a-f0-9]{10}$/.test(req.url)) return false;
+  try {
+    const page = new URL(req.referrer);
+    return page.origin === self.location.origin && /^\/(?:pro\/?|charts-pro\.html)$/.test(page.pathname);
+  } catch { return false; }
+}
+
 async function asset(e) {
   // a newer worker deleted this version's cache: go to the network rather than re-create an orphan cache
   if (!(await caches.has(ASSETS))) return fetch(e.request);
   const cache = await caches.open(ASSETS);
   const hit = await cache.match(e.request);
+  if (chartFile(e.request)) {
+    // Immutable files get a new URL when their bytes change. Respect explicit reloads.
+    if (hit && (!e.request.cache || e.request.cache === 'default') &&
+        /\bimmutable\b/i.test(hit.headers.get('Cache-Control') || '')) return hit;
+    const response = await fetch(e.request).catch(err => { if (hit) return hit; throw err; });
+    if (response !== hit && storable(response)) {
+      const copy = response.clone();
+      e.waitUntil((async () => {
+        await cache.put(e.request, copy);
+        const versions = await cache.keys(e.request, { ignoreSearch: true });
+        for (const k of versions) {
+          if (k.url !== e.request.url && new URL(k.url).pathname === new URL(e.request.url).pathname) await cache.delete(k);
+        }
+      })().catch(() => {}));
+    }
+    return response;
+  }
   const fresh = fetch(e.request).then(async (r) => {
     if (storable(r)) {
       await cache.put(e.request, r.clone());

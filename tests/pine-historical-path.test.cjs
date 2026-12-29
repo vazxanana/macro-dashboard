@@ -234,3 +234,55 @@ test('a scoped exit does not attach to entries created after its last call', () 
   assert.deepEqual(run(false), [[1,3,1,95,'Guard'],[3,3,1,95,'Guard']]);
   assert.deepEqual(run(true,true), run(false));
 });
+// https://www.tradingview.com/pine-script-docs/migration-guides/to-pine-version-6/
+for(const version of [5,6])for(const dir of [1,-1]){
+ const side=dir===1?'long':'short',first=dir===1?hi:lo;
+ const entry='strategy.entry("E",strategy.'+side+',qty=3)';
+ const paired=(percent='')=>[entry,
+  'strategy.exit("Scale","E",qty=1'+percent+',profit=6,limit='+(100+dir*4.5)+')',
+  'strategy.exit("Runner","E",loss=7,stop='+(100-dir*8)+')'];
+ const details=r=>r.strategy.trades.map(t=>[t.exitId,t.qty,t.entry,t.exit,t.pnl]);
+ const expected=[['Scale',1,100,100+dir*(version===6?3:4.5),version===6?3:4.5],
+  ['Runner',2,100,100-dir*(version===6?3.5:8),version===6?-7:-16]];
+ test('paired relative and absolute exits at tick size 0.5, '+side+' v'+version,()=>{
+  assert.deepEqual(details(replay(paired(),first,{mintick:0.5},{},version)),expected);
+ });
+ test('explicit exit qty overrides dynamic zero percent, '+side+' v'+version,()=>{
+  for(const openScripts of [true,false]){
+   const r=replay(paired(',qty_percent=bar_index'),first,{mintick:0.5,openScripts},{},version);
+   assert.deepEqual(details(r),expected);
+  }
+ });
+ test('trailing activation uses the earlier price only in v6, '+side+' v'+version,()=>{
+  const trail=exit('trail_price='+(100+dir*8)+',trail_points=7,trail_offset=3');
+  const r=replay([entry,trail],first,{mintick:0.5,preserveOpenPositions:true},{},version);
+  assert.deepEqual(details(r),version===6?[['X',3,100,100+dir*4.5,13.5]]:[]);
+ });
+}
+test('without an explicit size a zero-percent exit cannot consume a reservation',()=>{
+ const lines=[go(),exit('qty_percent=0,limit=104')];
+ assert.throws(()=>replay(lines,hi),/Invalid exit quantity/);
+ assert.deepEqual(compact(replay(lines,hi,{openScripts:true,preserveOpenPositions:true})),[]);
+});
+test('seeded partial brackets preserve paired fill prices and per-contract commissions',()=>{
+ let seed=81421;
+ const draw=n=>{seed=seed*16807%2147483647;return seed%n;};
+ for(let k=0;k<128;k++){
+  const version=5+(k%2),dir=k%4<2?1:-1,qty=2+draw(8),slice=1+draw(qty-1);
+  const target=1+draw(23),profit=1+draw(23),stop=1+draw(36),loss=1+draw(36);
+  const win=(version===6?Math.min(target,profit):target)/4;
+  const risk=(version===6?Math.min(stop,loss):stop)/4;
+  const lines=[
+   'strategy.entry("E",strategy.'+(dir===1?'long':'short')+',qty='+qty+')',
+   'strategy.exit("Scale","E",qty='+slice+',qty_percent=bar_index,limit='+(100+dir*target/4)+',profit='+profit+')',
+   'strategy.exit("Runner","E",stop='+(100-dir*stop/4)+',loss='+loss+')'
+  ];
+  const result=replay(lines,dir===1?hi:lo,{mintick:0.25,quantityStep:1,openScripts:k%8<4},{},version,
+   ',commission_type=strategy.commission.cash_per_contract,commission_value=0.125');
+  const rest=qty-slice;
+  assert.deepEqual(result.strategy.trades.map(t=>[t.exitId,t.i,t.j,t.entry,t.exit,t.qty,t.fees,t.pnl]),[
+   ['Scale',1,1,100,100+dir*win,slice,slice/4,slice*(win-.25)],
+   ['Runner',1,1,100,100-dir*risk,rest,rest/4,-rest*(risk+.25)]
+  ],'seed 81421 case '+k);
+ }
+});

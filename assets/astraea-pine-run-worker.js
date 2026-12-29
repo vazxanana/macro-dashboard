@@ -10,7 +10,7 @@
    try{return htf.runScript(source,bars,parser,baseSec,external,{...options,timeframeInputs});}
    catch(error){if(error.script&&Number.isSafeInteger(error.line)&&!/^\s*import\s/m.test(source))error.pineEditorLine=error.line;throw error;}
   }
-  const prepared=htf.prepare(source,bars,parser,baseSec,external,timeframeInputs);
+  const prepared=htf.prepare(source,bars,parser,baseSec,external,timeframeInputs,options);
   try{
    return parser.run('pine',prepared.source,prepared.bars,{...options,baseSec,externalSeries:prepared.externalSeries});
   }catch(error){

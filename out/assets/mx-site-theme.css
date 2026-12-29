@@ -77,7 +77,7 @@ html[data-desk-skin=deep]{
   & body .ps-need{padding-left:36px!important}
   & body .pf-hero{overflow:hidden!important}
   &:not([data-desk-skin=glass]) body .pf-ban:not([style*="background-image"]){background:var(--ds-canvas)!important}
-  &:not([data-desk-skin=glass]) body .pf-ban:not([style*="background-image"])::before{content:"";position:absolute;inset:0;pointer-events:none;background: url(/assets/profile-orbit.svg) 60% center/cover no-repeat,linear-gradient(145deg,#111723,#303a51)}
+  &:not([data-desk-skin=glass]) body .pf-ban:not([style*="background-image"])::before{content:"";position:absolute;inset:0;pointer-events:none;background: url(/assets/profile-orbit.svg?v=74f8b94508) 60% center/cover no-repeat,linear-gradient(145deg,#111723,#303a51)}
   & body .pf-tab{border-radius:16px!important}
   & body .pf-tabs{padding:7px!important}
   & body .pf-grid .pf-tabs .pf-tab .pf-ic{background:var(--ds-tile)!important}
@@ -101,10 +101,10 @@ html[data-desk-skin=deep]{
  }
  html[data-desk-skin][data-gate] #ms-gate{
   background:var(--ds-canvas)!important;color:var(--ds-text)!important;color-scheme:dark;
-  &::before{content:"";position:fixed;inset:0;background:url(/assets/desk-silk.svg) center/cover;opacity:.16;pointer-events:none}
+  &::before{content:"";position:fixed;inset:0;background:url(/assets/desk-silk.svg?v=dca8b8fb40) center/cover;opacity:.16;pointer-events:none}
   & .gate-bg{display:none!important}
   & .gate-wrap{position:relative;z-index:1}
-  & .gate-side::before{content:""!important;display:block!important;position:static!important;height:clamp(94px,16vh,160px);margin:0 0 24px;background:url(/assets/profile-orbit.svg) 70% center/cover,linear-gradient(135deg,#111521,#283449)!important;border-radius:var(--ds-radius);border:1px solid var(--ds-edge)}
+  & .gate-side::before{content:""!important;display:block!important;position:static!important;height:clamp(94px,16vh,160px);margin:0 0 24px;background:url(/assets/profile-orbit.svg?v=74f8b94508) 70% center/cover,linear-gradient(135deg,#111521,#283449)!important;border-radius:var(--ds-radius);border:1px solid var(--ds-edge)}
   & .gate-card{background:var(--ds-panel)!important;border:1px solid var(--ds-line)!important;box-shadow:var(--ds-shadow)!important;border-radius:var(--ds-radius)!important;backdrop-filter:var(--ds-blur)!important}
   & :is(.wm,.wm b,.gs-h,h1,h2,label,.gs-list b,.gate-guest b,.gate-note b){color:var(--ds-text)!important}
   & .gs-h{font-weight:510!important;letter-spacing:-.055em!important}

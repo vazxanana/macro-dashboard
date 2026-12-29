@@ -1969,7 +1969,7 @@ async function auditSignals(run,bars,options={}){
     if(bars.length<60||bars.length>5000)throw Error('Use 60–5,000 candles.');
     var spec=pineRunSpec(settings);
     var mode=execution||{...pineExecutionOptions(),timeframeInputs:undefined,inputs:undefined};
-    var prepared=window.AstraeaHTF.prepare(source,bars,parser,baseSec,external,mode.timeframeInputs), options=pineEngineOptions(spec,mode,baseSec,external);var data;
+    var prepared=window.AstraeaHTF.prepare(source,bars,parser,baseSec,external,mode.timeframeInputs,mode), options=pineEngineOptions(spec,mode,baseSec,external);var data;
     try{data=parser.run('pine',prepared.source,prepared.bars,{...options,externalSeries:prepared.externalSeries});
     }catch(error){
       // A prepared HTF expression or linked library can use a different

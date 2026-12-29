@@ -66,9 +66,12 @@ test('stamp-assets: src/href and url() in inline styles get ?v=<sha256 prefix>; 
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stamp-'));
   fs.mkdirSync(path.join(d, 'assets/fonts'), { recursive: true });
   fs.writeFileSync(path.join(d, 'assets/a.js'), 'x'); fs.writeFileSync(path.join(d, 'assets/fonts/f.woff2'), 'y');
-  fs.writeFileSync(path.join(d, 'p.html'), '<script src="/assets/a.js"></script><style>@font-face{src:url(/assets/fonts/f.woff2) format(\'woff2\')}</style><script>new Audio(\'/assets/sounds/sl.mp3\')</script><img src="/assets/missing.png">');
+  fs.writeFileSync(path.join(d, 'assets/s.css'), '.a{background:url(/assets/a.js);filter:url("#frag")}');
+  fs.writeFileSync(path.join(d, 'p.html'), '<link href="/assets/s.css"><script src="/assets/a.js"></script><style>@font-face{src:url(/assets/fonts/f.woff2) format(\'woff2\')}</style><script>new Audio(\'/assets/sounds/sl.mp3\')</script><img src="/assets/missing.png">');
   execFileSync(process.execPath, [path.join(ROOT, 'scripts/stamp-assets.mjs'), d]);
-  const h = fs.readFileSync(path.join(d, 'p.html'), 'utf8');
+  const h = fs.readFileSync(path.join(d, 'p.html'), 'utf8'), c = fs.readFileSync(path.join(d, 'assets/s.css'));
+  assert.match(String(c), /url\(\/assets\/a\.js\?v=2d711642b7\).*url\("#frag"\)/);
+  assert.ok(h.includes('/assets/s.css?v=' + crypto.createHash('sha256').update(c).digest('hex').slice(0, 10)), 'the page takes the hash of the stylesheet as it is served');
   assert.match(h, /src="\/assets\/a\.js\?v=2d711642b7"/);
   assert.match(h, /url\(\/assets\/fonts\/f\.woff2\?v=a1fce43638\)/);
   assert.match(h, /'\/assets\/sounds\/sl\.mp3'/); assert.match(h, /src="\/assets\/missing\.png"/);
@@ -105,7 +108,9 @@ test('built pages: every link to an existing asset carries the hash of that file
 test('assets: no stylesheet or script pulls another asset by a URL the stamp cannot see', () => {
   const dir = path.join(OUT, 'assets');
   for (const f of fs.readdirSync(dir)) {
-    if (/\.css$/.test(f)) { const s = fs.readFileSync(path.join(dir, f), 'utf8'); assert.doesNotMatch(s, /@import/, f); assert.doesNotMatch(s.replace(/url\(\s*["']?data:[^)]*\)/g, ''), /url\(/, f + ': url() in a stylesheet is unversioned'); }
+    if (/\.css$/.test(f)) { const s = fs.readFileSync(path.join(dir, f), 'utf8'); assert.doesNotMatch(s, /@import/, f); 
+      // data: and #fragment name no file; every other url() carries the hash of the file it names
+      for (const m of s.matchAll(/url\(\s*["']?([^"')]+)/g)) { if (/^(?:data:|#)/.test(m[1])) continue; const u = /^\/assets\/([\w./-]+)\?v=([0-9a-f]{10})$/.exec(m[1]); assert.ok(u, f + ': url() in a stylesheet is unversioned: ' + m[1]); assert.equal(u[2], sha10(path.join(dir, u[1])), f + ': ' + u[1]); } }
     if (/\.js$/.test(f)) { const s = fs.readFileSync(path.join(dir, f), 'utf8'); assert.doesNotMatch(s, /\bimportScripts\s*\(|\bimport\s*\(\s*["']/, f); }
   }
   // the worker itself imports nothing either (updateViaCache would matter otherwise)

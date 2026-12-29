@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // node --test tests/live-settings.test.mjs: the owner's live-account settings (29 Nov 2026, the Live account page live.html):
 // the rules (api/_live-settings.js), the endpoint (owner only, same origin), and how council/live-obsidian.mjs reads them.
 import test from 'node:test';
@@ -57,7 +58,9 @@ test('wiring: the Worker routes it, /live serves the page, the Profile links it'
   assert.match(rd('cloudflare/src/worker.mjs'), /'live-settings': liveSettings/);
   assert.match(rd('vercel.json'), /"source": "\/live"/); assert.match(rd('scripts/build.sh'), /live\.html/);
   assert.match(rd('market-structure.html'), /href="\/live"/);
-  const page = rd('live.html'); assert.match(page, /\/api\/live-settings/); assert.ok(!/localStorage\.setItem/.test(page), 'nothing kept in the browser');
+  const page = rd('live.html'); assert.match(page, /\/api\/live-settings/); assert.doesNotMatch(page,/localStorage\.setItem/);
+  assert.match(page,/action:'account-prefs'/);
+  assert.match(page,/data-paper="x".*data-paper="y"/);
   // 4 Dec 2026: the page shows the Nasdaq and breakout live jobs' trades too (before, only the Profile card did)
   for (const f of ['live/account.json', 'live/obsidian.json', 'live/nq.json', 'live/vb.json']) assert.ok(page.includes(`cdata('${f}')`), f);
   assert.match(page, /id="jb-list"/); assert.match(page, /renderJobs\(\)/);
@@ -97,7 +100,7 @@ function oldRuleDescriptions() {
 function textFiles(dir, out = []) { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name); if (e.isDirectory()) textFiles(f, out); else if (/\.(html|js|mjs|css|json|webmanifest|txt|md)$/.test(e.name)) out.push(f); } return out; }
 
 test('the Live page carries no rule description: it reads them at run time from the owner-only desk file', (t) => {
-  const root = new URL('..', import.meta.url).pathname, page = fs.readFileSync(path.join(root, 'live.html'), 'utf8'), built = fs.readFileSync(path.join(root, 'out/live.html'), 'utf8');
+  const root = fileURLToPath(new URL('..', import.meta.url)), page = fs.readFileSync(path.join(root, 'live.html'), 'utf8'), built = fs.readFileSync(path.join(root, 'out/live.html'), 'utf8');
   for (const p of [page, built]) { assert.doesNotMatch(p, /RULE_NAME/); assert.doesNotMatch(p, /\b[a-z]\d{1,2}: '[^']*\b[MH]\d{1,2}\b/, 'no id → timeframe description table'); }
   const old = oldRuleDescriptions();
   if (!old.length) t.diagnostic('no history of the old table in this clone: the structural checks ran alone');
@@ -192,13 +195,13 @@ test('the Live page: an order or job day that never reached the broker is one li
   assert.match(page, /\.tw table\.has-h tr\.sk td::before \{ content: none; \}/);
   // the page still reads only the live files and the owner's selected desk files, through /cdata
   const reads = [...new Set([...page.matchAll(/cdata\('([^']+)'/g)].map((m) => m[1]))].sort();
-  assert.deepEqual(reads, ['live/', 'live/account.json', 'live/nq.json', 'live/obsidian.json', 'live/vb.json', 'obsidian/desk.json', 'obsidian/v2.json', 'obsidian/v3.json']);
+  assert.deepEqual(reads, ['live/', 'live/account.json', 'live/nq.json', 'live/obsidian.json', 'live/vb.json', 'obsidian/desk.json', 'obsidian/v2.json']);
 });
 
 test('the Live page: the account at a glance, the bot, today, open positions and the last fill, in words and with no ids', () => {
   const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
   assert.match(page, /<section class="live-group" id="live-overview"[\s\S]*?<dl class="glance" id="glance" aria-label="Existing real-money account at a glance"><\/dl>/);
-  assert.match(page, /aria-label="Obsidian V3 automatic orders are off"/);
+  assert.match(page, /aria-label="X and Y demo orders are off"/);
   const a = page.indexOf('  function ago(ms)'), b = page.indexOf('  function renderGlance(');
   assert.ok(a > 0 && b > a);
   const money = (v) => (v < 0 ? '−$' : '$') + Math.abs(v).toFixed(2);
@@ -258,10 +261,10 @@ test('Obsidian V3 on Live labels the permissions reported for connected accounts
 test('Live strategy review switches paper datasets without touching the live runner', async () => {
   const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
   const code = page.slice(page.indexOf('  var obsChoice ='), page.indexOf('  var ctReturn ='));
-  const fields = { 'live-obs-strategy': { value: 'v3' }, 'live-obs-status': {} }, saved = new Map();
+  const fields = { 'review-open':{}, 'live-obs-strategy': { value: 'v2' }, 'live-obs-status': {} }, saved = new Map();
   const calls = []; let resolveFirst;
   const cdata = path => { calls.push(path);
-    return path.endsWith('/v3.json') ? new Promise(r => { resolveFirst = r; }) : Promise.resolve({ records: [{ endT: 100 }, { endT: null }] }); };
+    return calls.length===1 ? new Promise(r => { resolveFirst = r; }) : Promise.resolve({ records: [{ endT: 100 }, { endT: null }] }); };
   const select = new Function('$', 'sessionStorage', 'cdata', code + ';return selectObsidian;')(id => fields[id],
     { setItem: (a, b) => saved.set(a, b), getItem: a => saved.get(a) }, cdata);
   const pending = select(true);
@@ -271,7 +274,9 @@ test('Live strategy review switches paper datasets without touching the live run
   assert.match(fields['live-obs-status'].textContent, /V2 · 1 closed paper trades/);
   fields['live-obs-strategy'].value = 'original'; await select(true);
   assert.match(fields['live-obs-status'].textContent, /Nothing was changed/);
-  assert.deepEqual(calls, ['obsidian/v3.json', 'obsidian/v2.json']);
+  assert.deepEqual(calls, ['obsidian/v2.json', 'obsidian/v2.json']);
+  assert.ok(fields['review-open'].hidden);
+  for(const key of ['x','y']) {fields['live-obs-strategy'].value=key;await select(false);assert.equal(fields['review-open'].hidden,false);}
   assert.equal(saved.get('mxLiveObsidianReview'), 'original');
 });
 
@@ -327,7 +332,7 @@ test('Live shows one area, respects history and cTrader return, and preserves un
   const fields=Object.fromEntries([...ids,'app','v3-live','ct-form'].map(id=>[id,{hidden:false,focus(){this.focused=true},scrollIntoView(){this.scrolled=true}}]));
   fields['ct-form'].value='unsaved draft';
   const links=Object.fromEntries(ids.map(id=>[id,{attrs:{},setAttribute(name,val){this.attrs[name]=val},removeAttribute(name){delete this.attrs[name]}}]));
-  const S={},f=new Function('S','$','document',code+';return {showLiveArea,enterLiveArea};')(S,id=>fields[id],
+  const S={},f=new Function('S','$','document','function closeReview(){};'+code+';return {showLiveArea,enterLiveArea};')(S,id=>fields[id],
     {querySelector:q=>links[q.match(/#(live-[a-z]+)/)[1]]});
   const active=()=>ids.filter(id=>!fields[id].hidden);
   f.showLiveArea(''); assert.deepEqual(active(),['live-overview']);
@@ -361,7 +366,7 @@ test('the trading workspace keeps account, paper, demo and V3 controls distinct'
   assert.match(account, /Connected accounts[\s\S]+permission to read account data and place orders[\s\S]+Strategy review[\s\S]+Manual order test[\s\S]+Demo only/);
   assert.doesNotMatch(account,/id="(?:pause|save)"/);
   assert.match(page, /#v3-demo-submit\[hidden\] \{ display:none !important; \}/);
-  assert.match(page, /aria-label="Obsidian V3 automatic orders are off"/);
+  assert.match(page, /aria-label="X and Y demo orders are off"/);
   assert.match(page, /existing real-money account at a glance/i);
 });
 
@@ -378,14 +383,14 @@ test('the account overview is read-only and guards account changes against stale
 });
 
 
-test('account switches and Stop All cover V3 and the Original and protect real-money confirmation', () => {
+test('X and Y controls refuse real accounts and preserve Stop All', () => {
   const page=fs.readFileSync(new URL('../live.html',import.meta.url),'utf8');
-  assert.match(page,/id="v3-stop-all" type="button">Stop all 3 strategies/);
-  assert.match(page,/The Stop button blocks new orders of all three on every account here/);
-  const block=page.slice(page.indexOf('  async function changeV3Switch'),page.indexOf('  function setLinkedAccounts'));
+  assert.match(page,/id="v3-stop-all" type="button">Stop all demo entries/);
+  assert.match(page,/Stop all blocks new orders from these four strategies/);
+  const block=page.slice(page.indexOf('  async function changePortfolio'),page.indexOf('  function setLinkedAccounts'));
   assert.match(block,/epoch=autoState\.epoch/);
-  assert.match(block,/Turn on real-money V3 orders\?/);
-  assert.match(block,/confirmation:enable\?\(account\.kind==='live'\?'LIVE':'DEMO'\)/);
+  assert.match(block,/account.kind!=='demo'/);
+  assert.match(block,/confirmation:enable\?'DEMO':null/);
   assert.match(block,/v3SwitchCall\('obsidian-auto-stop-all',\{\}\)/);
   assert.doesNotMatch(block,/obsidian-demo-submit|api\/live-settings/);
 });
@@ -446,4 +451,32 @@ test('Live orders: a closed trade never reads "Not closed yet", and the waiting 
   const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
   assert.match(page, /t\.net != null \? money\(t\.net\) : \/\^closed\/\.test\(t\.status\) \? 'Result not read yet' : 'Not closed yet'/);
   assert.match(page, /t\.status === 'closed' \? 'Result not read yet' : 'Not closed yet'/); assert.match(page, /sending: 'Sending', placing: 'Placing the order'/);
+});
+
+test('Account dashboard shows available drawdown without inferring missing P&L', () => {
+  const page=fs.readFileSync(new URL('../live.html',import.meta.url),'utf8');
+  const fn=new Function(page.slice(page.indexOf('  function lossRoom('),page.indexOf('  function paintBudget('))+';return lossRoom;')();
+  const at=new Date().toISOString();
+  const j={at,balance:9960,equity:9950,floating:-10,historyComplete:true,closedCount:1,closes:[{net:-40,closedAt:at}]};
+  assert.deepEqual(fn(j,1,9500),{start:10000,used:50,limit:100,room:50,closed:-40,floorLeft:450});
+  assert.equal(fn({...j,historyComplete:false},1,null).room,null);
+  assert.equal(fn({...j,at:'2020-01-01'},1,null).room,null);
+  assert.equal(fn({...j,floating:null},1,null).room,null);
+  assert.equal(fn({...j,floating:-200},1,9999).room,0);
+  assert.equal(fn(j,1,9999).floorLeft,0);
+  assert.equal(fn({...j,streamAt:at,streamNet:-60},1,9500).used,70);
+  assert.equal(fn({...j,streamAt:at,streamNet:null},1,9500).room,null);
+  assert.equal(fn(j,null,0).room,null);
+});
+test('Daily results count fills by UTC date and calculate closed drawdown from zero',()=>{
+  const page=fs.readFileSync(new URL('../live.html',import.meta.url),'utf8');
+  const fn=new Function(page.slice(page.indexOf('  function accountPulse('),page.indexOf('  function drawProtection('))+';return accountPulse;')();
+  const closes=[-50,100,-25,10].map((net,i)=>({net,closedAt:'2026-04-0'+Math.min(3,i+1)+'T10:00:00Z'}));
+  const stats=fn({historyComplete:true,closedCount:4,closes});
+  assert.equal(stats.dd,50);assert.equal(stats.below,15);assert.equal(stats.green,1);assert.equal(stats.red,2);
+  assert.equal(fn({historyComplete:true,closedCount:5,closes}),null);
+  const journal=page.slice(page.indexOf('<section class="live-group" id="live-journal"'),page.indexOf('<section class="live-group" id="live-history"'));
+  assert.doesNotMatch(journal,/obsidian|paper-content|review-open/i);
+  assert.ok(page.indexOf('id="paper-content"')>page.indexOf('id="live-setup"'));
+  assert.ok(page.indexOf('id="paper-content"')<page.indexOf('id="live-risk"'));
 });

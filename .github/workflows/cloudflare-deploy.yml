@@ -131,6 +131,12 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy
 
+      - name: Confirm public site
+        run: |
+          sleep 10
+          curl -fsS "https://aureumdesk.co.uk/welcome/index.html" -o /tmp/homepage.html
+          grep -q '/welcome/glass.js' /tmp/homepage.html
+
       # 18 Nov 2026: the owner could not get the Worker's secrets saved in the Cloudflare dashboard. A Worker secret
       # that also exists as a GitHub repository secret of the SAME name is copied into the aureum Worker here. The
       # value goes from GitHub's secret store to wrangler on stdin only: never echoed, never in a file, never in a log

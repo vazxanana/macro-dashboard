@@ -42,7 +42,7 @@ export async function readRecord(db){
       LEFT JOIN obsidian_v3_demo_settled s ON s.account_id=j.account_id AND s.signal_id=j.signal_id
       WHERE j.revision=? ORDER BY j.rowid DESC LIMIT ${SHOW}`,REVISION)).map(r=>{
         const o=JSON.parse(r.intent_json), v=speed.get(o.key+' '+o.id);
-        return {key:o.key,at:o.createdAt,market:o.market,side:o.side,
+        return {key:o.key,at:o.createdAt,market:o.market,side:o.side,...(['x','y'].includes(o.plan)?{plan:o.plan}:{}),
           state:r.why?(r.why==='not-filled'?'not-filled':'closed'):r.state==='confirmed'?'open':'checking',
           net:Number.isFinite(r.net)?r.net:null,ended:r.ended??null,
           // from the first price to the order leaving, and to the fill
@@ -117,9 +117,9 @@ export function eventText(events){
     if(g.what==='opened')return `Opened: ${m} ${on}.`;
     if(g.what==='closed')return `Closed: ${m} ${on}${g.nets.every(x=>x!==null)?`, ${g.nets.map(x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(2)).join(' and ')} after costs`:', the result is not known yet'}.`;
     if(g.what==='skipped')return `Skipped: ${m} ${on}. The Live page says why.`;
-    return g.what==='lost'?`cTrader connection lost ${on}. V3 opens nothing there until you reconnect.`:`cTrader connection is back ${on}.`;
+    return g.what==='lost'?`cTrader connection lost ${on}. Automation opens nothing there until you reconnect.`:`cTrader connection is back ${on}.`;
   });
   const lead=['lost','opened','closed','back','skipped'].find(w=>events.some(e=>e.what===w));
-  return {title:{lost:'Obsidian V3 lost an account',opened:'Obsidian V3 opened a trade',closed:'Obsidian V3 closed a trade',back:'Obsidian V3 is connected again',skipped:'Obsidian V3 skipped a signal'}[lead],
+  return {title:{lost:'Demo routing lost an account',opened:'Demo strategy opened a trade',closed:'Demo strategy closed a trade',back:'Obsidian V3 is connected again',skipped:'Obsidian V3 skipped a signal'}[lead],
     body:lines.join('\n'),link:'/live'};
 }

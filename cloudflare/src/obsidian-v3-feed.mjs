@@ -4,7 +4,7 @@
 // never an account, a price or a size: the job's log is public.
 import { isMarketJob } from './github-identity.mjs';
 import link from '../../api/ctrader-link.js';
-import switches from '../../api/_obsidian-v3-switches.js';
+import switches from '../../api/_xy-demo.js';
 import { otherOn } from '../../api/_obsidian-original-switches.js';
 import { makeCtraderDemoTransport, makeCtraderDemoKeeper, brokerContract } from '../../council/obsidian-v3-ctrader-transport.mjs';
 import { savePaper } from '../../council/obsidian-v3-paper.mjs';
@@ -18,7 +18,7 @@ export function orderDesk({ db, env, WS = globalThis.WebSocket, clock = Date.now
   const readGrant = (a) => link.readOwnerV3DemoGrant({ env, backend, key: a.key, accountId: a.accountId, kind: a.kind, now: clock() });
   return makeOrderDesk({ db, clock,
     readState: async () => { await switches.ensure(db); return switches.state(db); },
-    readControl: (a) => switches.readArm(db, a),
+    readControl: (a,plan) => switches.readArm(db, a,plan),
     openDemo: makeCtraderDemoTransport({ WS, env, clock, readGrant, readShared: (a) => otherOn(db, a.key),
       readContract: async ({ accountId, symbolId, name, terms }) => brokerContract(await terms(), { accountId, symbolId, name, at: clock() }) }),
     openKeeper: makeCtraderDemoKeeper({ WS, env, clock, readGrant }) });
@@ -87,8 +87,8 @@ export async function v3Watch(env, { now = Date.now(), tell } = {}) {
   const s = await switches.state(db);
   return watchJob({ db, now, armed: !s.stopped && s.enabled.some((a) => a.kind === 'demo'),
     tell: tell || ((what, at) => notify.tellOwner(process.env, what === 'back'
-      ? { title: 'Obsidian V3 is working again', body: 'V3 is checking the markets again on your demo accounts.', link: '/live#live-setup' }
-      : { title: 'Obsidian V3 has stopped checking', body: `V3 last checked the markets ${at ? new Date(at).toISOString().slice(0, 16).replace('T', ' at ') + ' UTC' : 'some time ago'}. It opens no new trades until it is back. Trades already open keep their stop and target, and the site still looks after them.`, link: '/live#live-setup' })) });
+      ? { title: 'Demo feed is working again', body: 'The demo feed is checking the markets again on your demo accounts.', link: '/live#live-setup' }
+      : { title: 'Demo feed has stopped checking', body: `The demo feed last checked the markets ${at ? new Date(at).toISOString().slice(0, 16).replace('T', ' at ') + ' UTC' : 'some time ago'}. It opens no new trades until it is back. Trades already open keep their stop and target, and the site still looks after them.`, link: '/live#live-setup' })) });
 }
 
 // ... and what V3 did since the last look: trades opened and closed, signals skipped, an account that lost its connection.

@@ -17,7 +17,7 @@ html[data-look=liquid][data-theme=light] {
   --dg-wash:#b78c4526;
 }
 .au-desk-sky{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse 45% 84% at 82% 27%,#23304b70,transparent),radial-gradient(ellipse 50% 62% at 1% 87%,#60483238,transparent),linear-gradient(117deg,#08090c,#07090f 62%,#0c1119)}
-.au-desk-sky:after{content:"";position:absolute;inset:-5%;background:url(/assets/desk-silk.svg) center/100% 100% no-repeat;opacity:.85;transform-origin:68% 61%}
+.au-desk-sky:after{content:"";position:absolute;inset:-5%;background:url(/assets/desk-silk.svg?v=dca8b8fb40) center/100% 100% no-repeat;opacity:.85;transform-origin:68% 61%}
 [data-theme=light] .au-desk-sky{background:radial-gradient(ellipse 60% 80% at 90% 10%,#c9d4e5,transparent),linear-gradient(125deg,#fcfbf8,#dce3ef)}
 [data-theme=light] .au-desk-sky:after{filter:contrast(1.45);mix-blend-mode:multiply}
 [data-lq-bg] .au-desk-sky{display:none}

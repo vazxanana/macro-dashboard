@@ -229,3 +229,28 @@ test('simultaneous tickets cannot spend the same daily budget', async () => {
   assert.deepEqual(outcomes.map(r=>r[0].state).sort(),['open','skipped']);
   assert.equal(orders(B).length,1);
 });
+
+test('shared labels and limits stay per member and never switch on orders',async()=>{
+  const B=broker(),db=d1();
+  db.batch=async writes=>writes.map(w=>w.run());
+  const get=(opt)=>ask(B,db,{action:'account-prefs'},opt);
+  const a=(await ask(B,db,{action:'chart-accounts'})).body.accounts.find(a=>a.kind==='demo');
+  const save=(o={},opt)=>ask(B,db,{action:'account-prefs',account:a.key,label:'London',...o},opt);
+  assert.equal((await get({u:null})).code,401);
+  assert.equal((await save({},{origin:''})).code,403);
+  assert.equal((await save({},{u:'macro'})).code,404);
+  assert.equal((await save({dayBps:1001})).code,400);
+  assert.equal((await save({label:'X'.repeat(37)})).code,400);
+  assert.equal((await save({dayBps:125,floor:9500})).code,200);
+  assert.deepEqual((await get()).body.accounts,[{key:a.key,label:'London',day:1.25,floor:9500,on:false}]);
+  assert.deepEqual((await get({u:'macro'})).body.accounts,[]);
+  const read=async()=> (await ask(B,db,{action:'chart-accounts'})).body.accounts.find(r=>r.key===a.key);
+  assert.equal((await read()).dayBps,125);
+  await ask(B,db,{action:'chart-set',account:a.key,on:true,riskBps:50,dayBps:200});
+  assert.equal((await get()).body.accounts[0].day,2);
+  await save({label:''});
+  assert.equal((await get()).body.accounts[0].floor,9500);
+  await save({dayBps:75});
+  const after=await read();
+  assert.equal(after.on,true);assert.equal(after.riskBps,50);assert.equal(after.dayBps,75);
+});

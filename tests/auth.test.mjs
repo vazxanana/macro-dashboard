@@ -161,3 +161,25 @@ test('the pages carry no password hash and no hash-as-session code', () => {
 test('login: a password with no username or email is refused, whoever it belongs to (9 Dec 2026)', async () => {
   for (const pw of ['fred-pw', 'lx-pw', 'maria-pw']) { const r = await run(login, { method: 'POST', headers: { 'x-real-ip': '198.51.100.7' }, body: { password: pw } }, { env: ENV, deps: { builtIns, blobUsers: listOf({}) } }); assert.equal(r.code, 401); assert.equal(r.headers['set-cookie'], undefined); }
 });
+
+test('X Charts answers after verification even while the last-seen write is pending', async () => {
+  const deps = { builtIns, blobUsers: listOf({}) };
+  const cookie = cookieFrom(await signIn('lx-pw', deps));
+  const headers = { cookie, 'x-chart-start': '1' };
+  const r = res();
+  require('../api/_seen.js')._reset();
+  let unblock, signal, saved;
+  const started = new Promise(resolve => { signal = resolve; });
+  const slow = new Promise(resolve => { unblock = resolve; });
+  const seen = {store:{get:async()=>{signal(); await slow; return {};}, put:async map=>{saved = map;}}};
+  const pending = me.handle({method:'GET',headers},r,{env:ENV,deps,seen});
+  await Promise.race([pending,started]);
+  assert.equal(r.code,200);
+  assert.equal(r.body.account.u,'luxus');
+  assert.equal(saved,undefined);
+  unblock();
+  await pending;
+  assert.ok(saved.luxus);
+  const guest = await run(me,{method:'GET',headers:{'x-chart-start':'1'}},{env:ENV,deps});
+  assert.equal(guest.body.account,null);
+});

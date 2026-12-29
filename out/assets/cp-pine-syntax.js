@@ -3,20 +3,30 @@
  'use strict';
  const words=new Set(['if','else','for','to','by','while','in','switch','break','continue','var','varip','type','method','import','export','as','enum','const','simple','series','int','float','bool','string','color','array','matrix','map']);
  const literals=new Set(['true','false','na','open','high','low','close','volume','time','bar_index','hl2','hlc3','ohlc4']);
- const token=/"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|\/\/[^\r\n]*|"(?:\\[^\r\n]|[^"\\\r\n])*"?|'(?:\\[^\r\n]|[^'\\\r\n])*'?|#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\b|(?:\b\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*|[ \t\r\n]+|[\s\S]/g;
+ const token=/\/\*[\s\S]*?(?:\*\/|$)|"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|\/\/[^\r\n]*|"(?:\\[^\r\n]|\r?\n(?=[ \t])|[^"\\\r\n])*"?|'(?:\\[^\r\n]|\r?\n(?=[ \t])|[^'\\\r\n])*'?|#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\b|(?:\b\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*|[ \t\r\n]+|[\s\S]/g;
  function scan(source){
-   const out=[];
+   const out=[],open=[];
    for(const {0:value,index} of source.matchAll(token)){
      let kind='plain';
      if(value.startsWith('//'))kind=value.startsWith('//@')?'directive':'comment';
+     else if(value.startsWith('/*'))kind='comment';
      else if(value[0]==='"'||value[0]==="'")kind='string';
      else if(/^(?:\d|\.\d|#[a-fA-F0-9])/.test(value))kind='number';
      else if(words.has(value))kind='keyword';
      else if(literals.has(value))kind='variable';
      else if(/^[A-Za-z_]/.test(value)&&/^\s*\(/.test(source.slice(index+value.length)))kind='call';
      else if(/^(?:strategy|barstate|color|plot|location|display|timeframe|syminfo|barmerge)\./.test(value))kind='constant';
+     if(value==='('||value==='[')open.push(out.length);
+     else if(value===')'||value===']'){
+       const left=out[open.pop()];
+       if(!left||left.value!==(value===')'?'(': '[')){
+         if(left)left.kind='invalid';
+         kind='invalid';
+       }
+     }
      out.push({kind,value});
    }
+   for(const i of open)out[i].kind='invalid';
    return out;
  }
  const mirrors=new WeakMap();

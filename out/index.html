@@ -76,12 +76,12 @@
 </script>
 <script src="/assets/ms-dialog.js?v=7a86810dfa"></script>
 <script src="/assets/ms-num.js?v=9147523925" defer></script>
-<script src="/assets/backtest-engine.js?v=dcd21907d8" defer></script>
-<script src="/assets/ms-draw.js?v=41e64b2581" defer></script>
+<script src="/assets/backtest-engine.js?v=33d626a4a9" defer></script>
+<script src="/assets/ms-draw.js?v=b14006a369" defer></script>
 <script src="/assets/ms-quick.js?v=9172a2d608" defer></script>
 <script src="/assets/ms-paper.js?v=751e1c0b00" defer></script>
 <script src="/assets/ms-vprof.js?v=e68584b92e" defer></script>
-<template id="ms-script-src"><script src="/assets/ms-script.js?v=4acddd5882"></script></template><!-- the engine of the members' own indicators: loaded when one is drawn or edited (23 Dec 2026) -->
+<template id="ms-script-src"><script src="/assets/ms-script.js?v=7ca33aeebf"></script></template><!-- the engine of the members' own indicators: loaded when one is drawn or edited (23 Dec 2026) -->
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-charts-guide.js?v=6b9635c518" defer></script>
 <script src="/assets/ms-journal.js?v=99cc3607f5" defer></script>
@@ -273,10 +273,40 @@ window.msForgetCt = function () {
 };
 // sign out (9 Nov): the server clears the session cookie; this browser forgets the account info and the cTrader session
 window.msSignOut = function () { try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(function () {}); } catch (e) {}
-  try { localStorage.removeItem('ms-acct'); localStorage.removeItem('ms-guest'); sessionStorage.removeItem('ms-own-pw'); } catch (e) {}
+  if (window.msSigningOut) return;
+  window.msSigningOut = true;
+  try { sessionStorage.removeItem('ms-own-pw'); } catch (e) {}
   window.msForgetCt();
-  var done = function () { location.hash = '#home'; location.reload(); };
-  if (window.MS_API) fetch(window.MS_API + 'logout', { method: 'POST', credentials: 'same-origin' }).then(done, done); else done();
+  function done() {
+    try { localStorage.removeItem('ms-acct'); localStorage.removeItem('ms-guest'); } catch (e) {}
+    location.hash = '#home'; location.reload();
+  }
+  if (!window.MS_API) return done();
+  function lock() {
+    const shield = document.createElement('dialog'), msg = document.createElement('p'), retry = document.createElement('button');
+    shield.setAttribute('aria-label','Sign out');
+    shield.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:24px;border:0;background:#111720;color:white;text-align:center;align-content:center';
+    shield.oncancel = e => e.preventDefault();
+    msg.setAttribute('role','status');
+    retry.type = 'button'; retry.textContent = 'Retry sign out';
+    retry.style.cssText = 'border:0;border-radius:20px;padding:12px 20px;background:#eef4ff;color:#122036;cursor:pointer';
+    shield.append(msg,retry);document.body.append(shield);shield.showModal();
+    async function attempt() {
+      if (retry.disabled) return;
+      retry.disabled=true;retry.hidden=true;msg.textContent='Signing out…';
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+      try {
+        const response=await fetch(window.MS_API + 'logout',{method:'POST',credentials:'same-origin',cache:'no-store',signal:controller.signal});
+        if (!response.ok || (await response.json()).ok !== true) throw Error('Not confirmed');
+        done();
+      } catch (e) {
+        msg.textContent='Sign out was not confirmed. Your session may still be active. Check your connection and retry.';
+        retry.disabled=false;retry.hidden=false;retry.focus();
+      } finally { clearTimeout(timer); }
+    }
+    retry.onclick=attempt;attempt();
+  }
+  if(document.body)lock();else document.addEventListener('DOMContentLoaded',lock,{once:true});
 };
 // sign out asked by another page (5 Dec 2026: X Charts's account menu links to /?signout=1; that page itself only reads): the
 // address loses the flag first, so the reload that follows cannot sign out again
@@ -292,10 +322,17 @@ document.addEventListener('DOMContentLoaded', function () { var pub = document.d
 // the address the visitor came with: before this answer the router may show the guest view (#guest); a session that turns out to
 // be signed in reloads on the address it asked for (site pass, 5 Dec 2026: a link to #ict landed on Home)
 var MS_HASH0 = location.hash;
+// Another Desk tab completed sign-out. Forget tab-local state before displaying the next session.
+window.addEventListener('storage',function(e){
+  if(e.key!=='ms-acct'||e.newValue!==null||!window.MS_ACCT||window.msSigningOut)return;
+  window.msSigningOut=true;
+  try { sessionStorage.removeItem('ms-own-pw'); } catch (err) {}
+  window.msForgetCt();location.reload();
+});
 document.addEventListener('DOMContentLoaded', function () {
   if (!window.MS_API) return;
   fetch(window.MS_API + 'me', { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-    if (!j) return;   // offline, or the user list is unreadable (503): keep the view; the server still checks every data call
+    if (!j || window.msSigningOut) return;   // offline, or the user list is unreadable (503): keep the view; the server still checks every data call
     var A = j.account || null, cur = window.MS_ACCT || null;
     var sig = function (x) { return x ? JSON.stringify([x.u, x.role, x.name, x.ict || false, x.ct || false, x.mcp || false, x.perms || null, x.mosha || false, x.home || false]) : 'null'; };
     if (sig(A) === sig(cur)) return;
@@ -495,8 +532,8 @@ document.addEventListener('DOMContentLoaded', function () {
 <link rel="stylesheet" id="ms-mosha-css" href="/assets/desk/desk-4.css?v=09940aab43">
 <link rel="stylesheet" href="/assets/desk/desk-5.css?v=30124ca148">
 <!-- app tags: scripts/pwa.mjs -->
-<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=1422a474e3">
-<link rel="stylesheet" href="/assets/mx-desk-glass.css?v=a8d229b3b6">
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=3dc807872a">
+<link rel="stylesheet" href="/assets/mx-desk-glass.css?v=865cb3092a">
 <script src="/assets/mx-header-refinement.js?v=3da35887db" defer></script>
 <script src="/assets/mx-desk-glass.js?v=eb89ec001d" defer></script>
 <meta name="mobile-web-app-capable" content="yes">
@@ -520,13 +557,13 @@ document.addEventListener('DOMContentLoaded', function () {
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
 <link rel="stylesheet" href="/assets/mx-liquid.css?v=1337c58c63">
 <script src="/assets/mx-look.js?v=997b4d4f98"></script>
-<link rel="stylesheet" href="/assets/mx-profile-glass.css?v=18848f94ce">
+<link rel="stylesheet" href="/assets/mx-profile-glass.css?v=1c3331b8ee">
 <script defer src="/assets/owner-photos.js?v=289c09e0b1"></script>
 <link rel="stylesheet" href="/assets/owner-users.css?v=395e0b4acd">
-<link rel="stylesheet" href="/assets/mx-site-theme.css?v=e53e112ce4">
+<link rel="stylesheet" href="/assets/mx-site-theme.css?v=7e720ce89c">
 <script defer src="/assets/mx-site-theme.js?v=0440222c77"></script>
 <script type="module" src="/assets/aureum-suite.mjs?v=619f4b3cb7"></script>
-<link rel="stylesheet" href="/assets/polaris-centre.css?v=b7a445b10c"><script defer data-polaris-build="5440f9f70293" data-twin-src="/assets/aureum-twin.mjs?v=f193150b2b" data-twin-href="/assets/aureum-twin.css?v=507b13576f" data-href="/assets/polaris-brief.css?v=d3ef0c50e0" data-src="/assets/polaris-brief.js?v=afd73c57f9" src="/assets/polaris-centre.js?v=ed3e9df646"></script></head>
+<link rel="stylesheet" href="/assets/polaris-centre.css?v=b7a445b10c"><script defer data-polaris-build="acfce3a9519c" data-twin-src="/assets/aureum-twin.mjs?v=7941ddbf68" data-twin-href="/assets/aureum-twin.css?v=507b13576f" data-href="/assets/polaris-brief.css?v=d3ef0c50e0" data-src="/assets/polaris-brief.js?v=afd73c57f9" src="/assets/polaris-centre.js?v=ed3e9df646"></script></head>
 <body data-desk><div id="pl-launch" class="pl-sky" aria-hidden="true" hidden><div class="pl-orbit"><img alt="" width="92" height="92" src="/assets/polaris/aureum-gold.svg?v=3f1b10ffad"></div><strong>Aureum Desk</strong><span></span></div><script>(function(){try{var k="pl-launch-aureum-gold";if(self===top&&!sessionStorage.getItem(k)&&localStorage.getItem("pl-skip-aureum-gold")!=="1"){var l=document.getElementById("pl-launch");var dismiss=function(){l.hidden=true;removeEventListener("keydown",dismiss,true)};l.hidden=false;addEventListener("keydown",dismiss,true);setTimeout(dismiss,1800);sessionStorage.setItem(k,"1")}}catch(e){}})()</script>
 <div class="gate" id="ms-gate" role="dialog" aria-modal="true" aria-labelledby="ms-gate-t">
   <svg class="gate-bg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -2000,7 +2037,7 @@ if (!window.msQuiet) window.msData.warm(window.msBootGate ? ['trades.json', 'sna
 </div>
 <script src="/assets/lightweight-charts-4.1.3.js?v=0c146b9bfb"></script>
 <script>window.LightweightCharts || document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>');</script>
-<script src="/assets/desk/desk-part-1.js?v=3225754fc1"></script>
+<script src="/assets/desk/desk-part-1.js?v=600690b0a9"></script>
 <span id="ms-swap-ready" hidden></span>
 <script id="ms-ict-lib" src="/assets/desk/desk-ict-lib.js?v=2358b20e01"></script>
 <script src="/assets/desk/desk-part-2.js?v=78af0a5c96"></script>

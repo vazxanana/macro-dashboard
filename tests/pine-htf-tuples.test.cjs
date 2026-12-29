@@ -46,12 +46,17 @@ test('supplied external tuple and scalar use the same aligned snapshot and one s
   assert.deepEqual(run(src,bars,{'eurusd:3600':future}).map(p=>p.slice(0,28)),plt.map(p=>p.slice(0,28)));
   assert.throws(()=>HTF.prepare(src,bars,MS,900,{}),/Load comparison candles for eurusd/);
 });
-test('a missing source bucket leaves every requested tuple field blank, not rough or mixed',()=>{
+test('a missing higher source bucket carries the entire confirmed tuple unless gaps are requested',()=>{
   const src=code('[o,c] = request.security("EUR_USD", "60", [open, close])','plot(o)','plot(c)');
   const missing={'eurusd:3600':compare.filter((_,i)=>i!==4)};
   const [o,c]=run(src,bars,missing);
-  assert.deepEqual(o.slice(15,24),[230,230,230,230,null,null,null,null,250]);
-  assert.deepEqual(c.slice(15,24),[234,234,234,234,null,null,null,null,254]);
+  assert.deepEqual(o.slice(15,24),[230,230,230,230,230,230,230,230,250]);
+  assert.deepEqual(c.slice(15,24),[234,234,234,234,234,234,234,234,254]);
+  const sparse=run(src.replace('[open, close])','[open, close], gaps=barmerge.gaps_on)'),bars,missing);
+  assert.deepEqual(sparse.map(v=>v.slice(15,24)),[
+    [230,null,null,null,null,null,null,null,250],
+    [234,null,null,null,null,null,null,null,254]
+  ]);
 });
 test('reject unoffset or mixed lookahead tuples, unlicensed market, and over-wide tuple',()=>{
   for(const membership of ['[open, close]','[open[1], close]']){
