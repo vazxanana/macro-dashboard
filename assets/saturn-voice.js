@@ -111,7 +111,8 @@
     for(let i=1;i<tok.length;i++){
       if(used.has(i))continue;
       if(/^(?:de|ze)$/.test(tok[i].w))take(i,i+1,'the');
-      else if(tok[i].w==='our'&&NUMBER.test(tok[i-1].w))take(i,i+1,'hour');
+      else if(/^(?:our|ower|hower)$/.test(tok[i].w)&&NUMBER.test(tok[i-1].w))take(i,i+1,'hour');
+      else if(tok[i].w==='owt'&&tok[i-1].w==='zoom')take(i,i+1,'out');
     }
     let out=text;
     for(const e of edits.sort((a,b)=>b.from-a.from))out=out.slice(0,e.from)+e.text+out.slice(e.to);
@@ -129,17 +130,32 @@
     [new RegExp(AFTER_MARKET+'(?:h|aitch) (one|four|1|4)'+TAIL,'gi'),(all,lead,n)=>lead+(NUM[n.toLowerCase()]||n)+' hour'],
     [/\b(EMA|SMA|WMA|HMA) (?:to|too) hundred\b/gi,'$1 200'],
   ];
+  // the opening verb as an accent says it. Kept only when a market, study or drawing of the closed vocabulary follows and every other
+  // word of the sentence is known; otherwise the sentence stays exactly as heard.
+  const VERB=/^(\s*(?:(?:hey )?saturn[,!]? )?(?:(?:can|could|would|will) you )?(?:please )?)(sho|shaw|sow|opun|opin|swich|suitch|ad|drew)\b/i;
+  const VERBS={sho:'show',shaw:'show',sow:'show',opun:'open',opin:'open',swich:'switch',suitch:'switch',ad:'add',drew:'draw'};
+  const named=(list)=>list.map((t)=>t.toLowerCase()).join('|');
+  const OBJECT={show:named(TERMS[0][1]),open:named(TERMS[0][1]),switch:named(TERMS[0][1]),add:named(TERMS[1][1].concat('sma','wma')),draw:named(TERMS[2][1])};
+  function verbFix(text){
+    const m=VERB.exec(text);if(!m)return null;
+    const verb=VERBS[m[2].toLowerCase()];
+    const out=repair(m[1]+verb+text.slice(m[0].length),verb);
+    if(out===null)return null;
+    const after=out.slice((m[1]+verb).length);
+    return new RegExp('^(?: (?:me|us|to|the|a|an))* (?:'+OBJECT[verb]+')\\b','i').test(after)?out:null;
+  }
   function fix(text){
     if(typeof text!=='string'||!text||text.length>500||GUARD.test(text))return text;
     const coded=(s)=>CODED.reduce((t,[from,to])=>t.replace(from,to),s);
     let out=coded(text);
+    out=verbFix(out)??out;
     const opening=OPEN.exec(out);
     if(opening)out=repair(out,opening[1].toLowerCase().replace(/(?:'s| is)$/,''))??out;
     out=coded(out);
     return GUARD.test(out)?text:out;
   }
   // complete as said, although the last word usually promises more ("on", "in")
-  const COMPLETE=/^(?:(?:hey )?saturn,? )?(?:(?:can|could|would) you )?(?:please )?(?:(?:turn|switch) (?:(?:the )?(?:markup|grid|crosshair|volume|sound|alerts|news|levels|sessions|bid ask lines)|it|that|them) (?:back )?on|(?:turn|switch) (?:back )?on (?:the )?(?:markup|grid|crosshair|volume|sound|alerts|news|levels|sessions)|zoom (?:back |right )?in(?: (?:a bit|more|again))?)[.!]?$/i;
+  const COMPLETE=/^(?:(?:hey )?saturn,? )?(?:(?:can|could|would) you )?(?:please )?(?:(?:turn|switch) (?:(?:the )?(?:markup|grid|crosshair|volume|sound|alerts|news|levels|sessions|bid ask lines)|it|that|them) (?:back )?on|(?:turn|switch) (?:back )?on (?:the )?(?:markup|grid|crosshair|volume|sound|alerts|news|levels|sessions)|zoom (?:back |right )?in(?: (?:a bit|more|again))?|what am i looking at|where are we at|what can you help me with|is (?:the )?(?:markup|grid|crosshair|volume|sound) on|are (?:the )?(?:alerts|news|levels|sessions) on)[.!?]?$/i;
   const complete=(text)=>typeof text==='string'&&COMPLETE.test(text.trim());
   const api=Object.freeze({fix,complete});
   if(typeof module==='object'&&module.exports)module.exports=api;else root.AureumSaturnVoice=api;
