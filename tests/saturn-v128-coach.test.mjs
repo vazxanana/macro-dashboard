@@ -42,7 +42,7 @@ test('ordinary talk is left to the rest of the companion',()=>{
 
 test('the person can see, change, forget one, and forget all after confirming',()=>{
  const p=setup();
- p.ask('remember that I revenge trade after a loss');p.ask('my goal is to journal every trade');
+ p.ask('remember that I revenge trade after a loss');p.ask('my goal is to journal every trade');p.ask('yes');
  assert.match(p.ask('what do you know about me'),/1\. recurring mistake[\s\S]*2\. goal/);
  assert.match(p.ask('change number 2 to journal the same day'),/Changed/);
  assert.match(p.ask('forget the mistake about revenge'),/Forgotten/);
@@ -141,7 +141,50 @@ test('the page loads the module and hands it each message',()=>{
  const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
  assert.match(read('scripts/pwa.mjs'),/assets\/saturn-coach\.js/);
  const g=read('assets/global-companion.js');
- assert.match(g,/'saturn-planner','saturn-coach'\]/);
+ assert.match(g,/'saturn-planner','saturn-talk','saturn-coach'/);
  assert.match(g,/coach\?\.turn\(q,coachContext\(\)\)/);
  assert.match(g,/coach\.suggest\(coachContext\(\)\)/);
+});
+
+// the page calls heard() on every message before turn()
+const talk=p=>t=>{p.c.heard(t);return p.ask(t);};
+
+test('a stated goal asks first; saying remember saves it',()=>{
+ const p=setup(),say=talk(p);
+ assert.match(say('my goal is to take two trades a day'),/Should I remember/);
+ assert.equal(held(p.map).length,0);
+ assert.match(say("don't save that"),/did not keep/);
+ assert.match(say('my goal is to journal, remember that'),/Kept as a goal/);
+ assert.equal(say('my goal is to blow the account lol'),null);
+});
+
+test('"no" or "undo that" straight after a save takes it back',()=>{
+ for(const word of ['no',"don't save that",'undo that']){
+  const p=setup(),say=talk(p);say('I keep chasing entries');say('yes');say('thanks');
+  assert.match(say(word),/Forgotten/,word);assert.equal(held(p.map).length,0,word);
+ }
+ const p=setup(),say=talk(p);say('remember that I chase entries');say('show nasdaq');
+ assert.equal(say('no'),null);assert.equal(held(p.map).length,1);
+});
+
+test('everyday wording forgets, corrects and lists',()=>{
+ const p=setup(),say=talk(p);
+ say('my goal is max 3 trades a day');say('yes');
+ assert.match(say('actually make that 2 trades a day'),/max 2 trades a day/);
+ say('I have a bad habit of adding to losers');say('yes');
+ assert.match(say("what's my goal?"),/max 2 trades/);
+ assert.match(say('what are my habits?'),/adding to losers/);
+ assert.match(say('forget my goal about meditation'),/nothing was removed/);
+ assert.match(say("I've dropped that goal"),/Forgotten: “max 2/);
+ say('remember my session is New York');
+ assert.match(say("no that's wrong, I trade London not New York"),/session is London/);
+ assert.equal(say('delete the alert'),null);assert.equal(say('remove the gold one'),null);
+});
+
+test('stopping the coach names what stays on, and a broken goal is logged',()=>{
+ const p=setup(),say=talk(p);say('remember that my goal is no trades after 3pm');
+ assert.match(say('I broke it today, took one at 4pm'),/Noted for today/);
+ assert.match(say('how am I doing on my goal?'),/broken 1/);
+ assert.match(say('stop nagging me'),/Session warnings have their own switches/);
+ assert.match(say('keep it short'),/short/);
 });
