@@ -122,7 +122,7 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
   const none=what=>say('I hold no '+what+', so nothing was removed.');
   const which=rows=>say('More than one line fits. Say which number, like “forget number 1”:\n'+listing(s));
   const seen=now()-listed<RECENT;
-  if(n=/^(?:(?:number|line|memory|item) |#)(\d+)$/.exec(t))return s.items[n[1]-1]?drop(s,s.items[n[1]-1]):s.items.length?say('There is no number '+n[1]+', so nothing was removed.\n'+listing(s)):null;
+  if(n=/^(?:(?:number|line|memory|item) |#)(\d+)$/.exec(t))return s.items[n[1]-1]?drop(s,s.items[n[1]-1]):s.items.length?say('There is no number '+n[1]+', so nothing was removed.\n'+listing(s)):verb==='forget'?say('I hold nothing about you, so there is nothing to remove.'):null;
   if(/^(?:that|this|it)(?: one)?$/.test(t)){const i=referred(s);return i?drop(s,i):null;}
   if(n=/^(?:that|this|the|my) (goal|habit|mistake)$/.exec(t)){
    const rows=ofKind(s,n[1]),i=referred(s);
@@ -162,7 +162,7 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
   const hits=best(s,t.replace(/^my /,'')).filter(i=>tagsOf(i.text).some(x=>tags.includes(x)));
   if(hits.length===1)return drop(s,hits[0]);
   if(hits.length)return which(hits);
-  return verb==='forget'&&s.items.length?none('line about '+t.replace(/^my /,'')):null;
+  return verb==='forget'?none('line about '+t.replace(/^my /,'')):null;
  }
  function log(s,item,held){
   if(s.paused)return say('My memory is paused, so I did not log that. Say “resume memory” first.');
@@ -405,7 +405,7 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
    s.length='short';return save(s)?say('Understood. My coaching will be short.'):failed();
   }
   if(m=/^(?:(?:when you coach me,? |from now on,? )(?:please )?(?:be )?|be |keep (?:it|your coaching) )(shorter|short|brief|briefer|gentler|gentle|kinder|softer|direct|more direct|blunt(?:er)?|more detailed|longer|normal)(?: with me| when you coach me)?$|^(too long|too harsh|too soft)$/.exec(q)){
-   if(!coached&&!/coach|from now on/.test(q)&&!(referred(s)))return null;
+   if(!coached&&!/coach|from now on/.test(q)&&!(referred(s))&&!(s.items.length&&/^be /.test(q)))return null;
    const w=m[1]||m[2];
    if(/short|brief|too long/.test(w))s.length='short';else if(/detail|longer/.test(w))s.length='normal';else if(/gent|kind|soft|harsh/.test(w)&&w!=='too soft')s.tone='gentle';else if(/direct|blunt|too soft/.test(w))s.tone='direct';else{s.length='normal';s.tone='plain';}
    return save(s)?say('Understood. My coaching will be '+(s.length==='short'?'short':'full')+(s.tone==='plain'?'':' and '+s.tone)+'.'):failed();
@@ -480,7 +480,7 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
    const out=list.map(x=>keep(s,x.kind,x.text).text);undo=null;return say(out.join('\n'));
   }
   if(m=/^(?:(?:my (?:biggest|main|worst|number one) |one of my (?:biggest |main |worst )?)(weakness(?:es)?|mistakes?|problems?|issues?|bad habits?) is|i (?:have (?:trouble|a problem|difficulty) (?:with )?|find it (?:hard|difficult) (?:not )?to |find myself |(?:keep on) )|(?:lately |recently )?i(?:'ve| have) been (?=(?:over|chas|revenge|add|averag|cut|clos|rush|jump|fomo|tilt)))(.+)$/i.exec(body)){
-   const v=bare(m[2]),negated=/\bnot to\b/i.test(body);
+   const v=bare(m[2].trim()),negated=/\bnot to\b/i.test(body);
    if(tagsOf(q).length)return offer('mistake',negated?'not '+v:v);
   }
   if(m=/^(?:my (goal|habit|mistake|weakness|bad habit|problem) is|(add|new)(?: a| my)? (goal|habit|mistake)|(goal|habit|mistake) ?:)[: ]+(.+)$/i.exec(body)){
@@ -493,6 +493,8 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
    if(!tagsOf(m[1].toLowerCase()).length)return null;
    return offer('goal',m[1]);
   }
+  // the behaviour said flatly is asked about like any other
+  if(m=/^i (?:(?:sometimes|also|still) )?((?:revenge[- ]trade|over[- ]?trade|oversize|chase|move (?:my |the )?stop|rush (?:in|into)|add to (?:my )?losers|cut (?:my )?winners)\b.*)$/i.exec(body))return offer('mistake',m[1]);
   const habitOf=/^i (?:have|'ve got|got) a (?:bad )?(?:habit|tendency) (?:of|to) (.+)$/i.exec(body);
   if(habitOf)return offer('mistake',habitOf[1]);
   if(m=/^(?:i (?:keep|always|usually|often|tend to|can'?t (?:stop|help)|struggle (?:with|to))|i'?m (?:really )?bad at|my (?:issue|trouble) is) (.+)$/i.exec(body)){

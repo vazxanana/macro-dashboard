@@ -87,18 +87,20 @@ test('reset brings the style back and keeps the lines',()=>{
 });
 
 test('more ways of naming a mistake are asked about, never saved outright',()=>{
- for(const q of ['my biggest weakness is revenge trading','one of my bad habits is chasing entries','I have trouble waiting for confirmation',"lately I've been overtrading",'I find it hard not to move my stop']){
+ for(const q of ['my biggest weakness is revenge trading','one of my bad habits is chasing entries','I have trouble waiting for confirmation',"lately I've been overtrading",'I find it hard not to move my stop','I revenge trade after a loss']){
   const p=setup();assert.match(p.say(q)||'',/Should I remember/,q);assert.equal(p.texts().length,0,q);
   p.say('yes, save it');assert.equal(p.texts().length,1,q);
  }
  const p=setup();assert.equal(p.say("I've been journaling every day"),null);
+ p.say('my biggest weakness is moving my stop');p.say('yes');assert.equal(p.texts()[0],'moving my stop');
+ assert.match(setup().say('forget about chasing'),/nothing was removed/);
 });
 
 test('one member never sees or forgets another’s lines',()=>{
  const map=new Map(),a=setup('amy',map),b=setup('bob',map);
  a.say('remember that I chase entries');a.say('remind me weekly');
  assert.match(b.say('what do you know about me'),/Nothing yet/);
- assert.equal(b.say('forget number 1'),null);assert.equal(b.say('focus on number 1'),null);
+ assert.match(b.say('forget number 1'),/nothing to remove/);assert.equal(b.say('focus on number 1'),null);
  b.say('forget everything about me');b.say('yes');
  assert.equal(a.texts().length,1);assert.equal(a.rec().every,7);
 });
