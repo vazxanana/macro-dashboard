@@ -9524,7 +9524,7 @@ async function start(){
    const own=!planReady&&!localOnly.checked&&extra?await extra.fallback(q):'';if(disposed||!identityReady)return;
    if(own){clearRecovery();lastTask=own;message('assistant',own,false);status.textContent='Ready';return;}   // this computer's own AI, when it has one
    lastTask='Request failed: '+String(e.message||e);const unread=!planReady&&window.AureumSaturnTalk?.unread(q);
-   message('assistant',unread?window.AureumSaturnTalk.fallback(q):lastTask,false);status.textContent='Request failed';
+   message('assistant',unread&&window.AureumSaturnTalk.troubled(q)?window.AureumSaturnTalk.fallback(q):lastTask,false);status.textContent='Request failed';
    // only a request that never got a plan is safe to ask again (assets/saturn-recover.js)
    if(!planReady&&!unread&&typeof talk!=='undefined')talk?.outcome?.(false,'the helper that plans requests could not be reached, so nothing was run',q);
    if(!planReady)offerHelp(true,q);
