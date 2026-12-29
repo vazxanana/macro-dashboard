@@ -76,7 +76,7 @@ async function api(body,signal){
 // Optional assistant code is only requested after the existing account check.
 // The page supplies fingerprinted URLs. Restrict execution to these local modules.
 async function loadCompanionModules(){
- const expected=['pet-tasks','companion-more','companion-live','companion-session','saturn-mtf','saturn-planner','saturn-talk','saturn-coach','saturn-strategy'];
+ const expected=['pet-tasks','companion-more','companion-live','companion-session','saturn-mtf','saturn-planner','saturn-talk','saturn-coach','saturn-strategy','saturn-indicators'];
  await Promise.all(expected.map(name=>{
   const tag=document.head.querySelector('template[data-companion-module="'+name+'"]');
   const src=tag?.content.querySelector('script')?.getAttribute('src');
@@ -9262,6 +9262,18 @@ async function start(){
   window.AureumSaturnStrategy?.release?.(petWorld);
   // several chart parts in one message, and the talk about that plan (assets/saturn-planner.js)
   const planner=chartPage&&!voiceCheck&&!trendToken&&window.AureumSaturnPlanner,older=window.AureumPetTasks;
+  // an indicator of the reader's own, made from plain words, previewed, then applied on "approve" (assets/saturn-indicators.js)
+  const indicators=chartPage&&!voiceCheck&&!trendToken&&window.AureumSaturnIndicators;
+  const made=indicators&&indicators.turn(q,petWorld,{plan:t=>older?.plan?.(t),planner:t=>{const r=window.AureumSaturnPlanner?.parse?.(t);return !!(r?.ok&&!r.asks?.length&&r.spec.items.some(x=>x.kind==='signal'));}});
+  if(made){
+   planner?.release?.(petWorld);window.AureumPetTasks?.releaseSetupEvent?.(petWorld);handoffGeneration++;clearPageRun();clearRecovery();reader?.reset();message('user',q,false);input.value='';working(true);
+   let done=null;try{done=await made.run();}catch{}
+   if(disposed||!identityReady)return;
+   if(stale()){working(false);return;}
+   const text=done?.text||'That didn’t work just now. Nothing was changed that I can confirm.';
+   message('assistant',text,false,true,true,false,null);const span=log.lastElementChild?.querySelector('span');if(span){layOut(span,text);log.lastElementChild.classList.add('ac-rich');}
+   lastTask=text;context();status.textContent='Ready';moods?.outcome(done?.ok?'success':'error');working(false);return;
+  }
   // what an older command understands whole stays with it; its answer is kept, so it is never asked twice
   let earlySetup,earlyContext;
   // a reading across timeframes, and drawing it, come first (assets/saturn-mtf.js)
