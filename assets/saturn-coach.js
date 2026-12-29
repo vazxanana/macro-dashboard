@@ -27,8 +27,8 @@ const stem=w=>w.replace(/(?:ing|ed|es|s)$/,'').replace(/(.)\1$/,'$1').replace(/e
 const words=t=>new Set((t.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>w.length>1&&!STOP.has(w)).map(stem));
 const clean=t=>String(t||'').replace(/[’]/g,"'").replace(/\s+/g,' ').trim().replace(/^(?:(?:ok(?:ay)?|hey|hi|please|saturn|hyperion|atassa)\b[,:]? *)+/i,'').replace(/[.!?]+$/,'').trim();
 const fit=s=>typeof s==='string'&&s.length>1&&s.length<=160&&!/[\x00-\x1f<>]/.test(s);
-const YES=/^(?:yes|yes,? please|yeah|yep|sure|ok|okay|confirm|do it|please do|go ahead|(?:yes,? )?(?:please )?(?:remember|save|keep|count) (?:it|that)(?: please)?)$/;
-const NO=/^(?:(?:no|nah|nope)(?:,? (?:thanks?|thank you))?|(?:(?:no|nah|nope),? )?(?:leave it|skip it|forget it|don'?t(?: (?:remember|save|keep|count|store) (?:it|that|this))?|do not (?:remember|save|keep|store) (?:it|that|this))|not now|cancel|never ?mind)$/;
+const YES=/^(?:(?:yes|yeah|yep|yup|sure|ok|okay|absolutely|definitely|correct)(?:,? (?:yes|please|do|sure|thanks|go ahead|do it|do that|that'?s (?:right|correct|fine)|(?:remember|save|keep|count) (?:it|that|this)))*(?: please)?|(?:please )?(?:confirm|do it|do that|please do|go ahead|that'?s (?:right|correct)|(?:remember|save|keep|count) (?:it|that|this))(?: please)?)$/;
+const NO=/^(?:(?:no|nah|nope)(?:,? (?:thanks?|thank you))?|(?:(?:no|nah|nope),? )?(?:leave it|skip it|forget it|don'?t(?: (?:remember|save|keep|count|store) (?:it|that|this))?|do not (?:remember|save|keep|store) (?:it|that|this)|(?:i'?d )?rather not)|not now|cancel|never ?mind)$/;
 // words that take back what was just saved
 const TAKEBACK=/^(?:(?:no,? )?(?:(?:please )?(?:remove|delete|scrap|drop|forget|erase) (?:that|it)|scratch that|take (?:that|it) back)|undo(?: that| it)?)$/;
 const ACK=/^(?:yes|yeah|yep|ok|okay|cool|great|good|nice|thanks|thank you|got it)$/;
@@ -44,20 +44,27 @@ const TRADING=/\b(?:trad(?:e|es|ed|ing)|risk(?:ing)?|session|entr(?:y|ies)|winne
 const SCREEN=/\b(?:chart|mode|theme|layout|indicators?|ema|rsi|macd|time ?frame|drawing|alert|dark|light|colou?r|watchlist)\b|\b(?:at|is) \d{3,}/i;
 const JOKE=/\b(?:lol|haha|lmao|just kidding|joking|jk)\b/;
 const NAME={goal:'goal',habit:'habit',mistake:'recurring mistake'};
+// how often the coach may speak up by itself, in days between two messages
+const EVERY={1:'once a day',3:'once every 3 days',7:'once a week'};
+// words that name something on the screen, never a kept line
+const THINGS=/\b(?:alerts?|drawings?|charts?|indicators?|layouts?|watchlist|rsi|ema|macd|lines?|zones?|levels?|orders?|positions?|notes?|files?|documents?|library|entry|entries at|screenshot|filter|theme)\b/;
+const VAGUE=/^(?:the |my |a )?(?:stop(?: loss)?|sl|news|releases?|plan|journal|position size|lot size|risk|wait)$/;
+const ORDINAL={first:0,second:1,third:2,fourth:3,fifth:4,last:-1};
 // a statement about somebody else's trades, or the machine's, is never kept as the person's own
 const OTHERS=/\b(?:the |my )?(?:bot|bots|council|obsidian|copier|algo|strategy|system)\b.{0,30}\b(?:did|keeps?|always|chas|mov|trad|clos|open|lost)|\b(?:he|she|they|my (?:friend|brother|sister|mate)) (?:keeps?|always|did|does|tends?|often)\b/;
 
 function create({u,store,now=()=>Date.now(),other,forgetOther}){
  const KEY='aureum.saturn.coach.v1:'+u;
- let pending=null,last=null,shown=null,undo=null,count=0;
+ let pending=null,last=null,shown=null,undo=null,count=0,listed=0;
  const day=()=>{const d=new Date(now());return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY);};
  const when=n=>new Date(n*DAY).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
- const blank=()=>({items:[],paused:false,quiet:false,length:'normal',tone:'plain',next:1,told:0,declined:{}});
+ const blank=()=>({items:[],paused:false,quiet:false,length:'normal',tone:'plain',every:1,focus:0,next:1,told:0,declined:{}});
  function load(){
   const s=blank();
   try{const r=JSON.parse(store().getItem(KEY));if(r&&Array.isArray(r.items)){Object.assign(s,r);
    s.items=r.items.filter(i=>i&&NAME[i.kind]&&fit(i.text)&&Number.isInteger(i.id)).map(i=>({...i,days:(i.days||[]).filter(Number.isInteger),kept:(i.kept||[]).filter(Number.isInteger),works:fit(i.works)?i.works:''}));
-   s.declined=r.declined&&typeof r.declined==='object'?r.declined:{};}}catch{}
+   s.declined=r.declined&&typeof r.declined==='object'?r.declined:{};
+   s.every=EVERY[r.every]?Number(r.every):1;s.focus=s.items.some(i=>i.id===r.focus)?r.focus:0;}}catch{}
   return s;
  }
  function save(s){try{store().setItem(KEY,JSON.stringify(s));return true;}catch{return false;}}
@@ -67,7 +74,9 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
  const referred=s=>last&&now()-last.at<RECENT?s.items.find(i=>i.id===last.id):null;
  const line=(s,i,n)=>{const seen=i.days.filter(d=>d>day()-30).length,held=i.kept.filter(d=>d>day()-30).length;
   return n+'. '+NAME[i.kind]+' • “'+i.text+'” • you told me on '+when(i.at)+(seen?' • logged on '+seen+(seen===1?' day':' days')+' in 30':'')+(held?' • held on '+held+(held===1?' day':' days'):'')+(i.works?' • what helps: '+i.works:'')+(i.muted?' • no reminders':'');};
- const listing=(s,kind)=>{const rows=s.items.map((i,n)=>[i,n+1]).filter(([i])=>!kind||i.kind===kind);return rows.map(([i,n])=>line(s,i,n)).join('\n');};
+ const style=s=>(s.length==='short'?'short':'full')+(s.tone==='plain'?'':' and '+s.tone)+'; reminders '+(s.quiet?'off':'at most '+EVERY[s.every])+'; focus '+(s.items.find(i=>i.id===s.focus)?'on “'+s.items.find(i=>i.id===s.focus).text+'”':'none');
+ const changed=s=>s.length!=='normal'||s.tone!=='plain'||s.every!==1||s.focus||s.quiet;
+ const listing=(s,kind)=>{listed=now();const rows=s.items.map((i,n)=>[i,n+1]).filter(([i])=>!kind||i.kind===kind);return rows.map(([i,n])=>line(s,i,n)).join('\n');};
  function best(s,text){
   const t=tagsOf(text),w=words(text);
   const rows=s.items.map(i=>{const it=tagsOf(i.text),iw=words(i.text);return {i,score:t.filter(x=>it.includes(x)).length*3+[...w].filter(x=>iw.has(x)).length};}).filter(r=>r.score>0).sort((a,b)=>b.score-a.score);
@@ -82,7 +91,7 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
   const item={id:s.next++,kind,text,at:day(),days:[],kept:[],works:''};
   s.items.push(item);if(!save(s))return failed();
   point(item);undo={id:item.id,at:now(),what:'add',n:count};
-  return say('Kept as a '+NAME[kind]+', on this device only: “'+text+'”.'+(s.items.length===1&&!s.quiet?' I may bring it up, at most once a day, when it fits what you are doing. Say “stop reminders” to turn that off.':'')+' Say “forget that” to drop it.');
+  return say('Kept as a '+NAME[kind]+', on this device only: “'+text+'”.'+(s.items.length===1&&!s.quiet?' I may bring it up, at most '+EVERY[s.every]+', when it fits what you are doing. Say “stop reminders” to turn that off.':'')+' Say “forget that” to drop it.');
  }
  function propose(s,kind,text,why,key){
   if(s.paused)return null;
@@ -100,29 +109,60 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
   return say('Should I remember '+list.map(x=>'“'+x.text+'” as a '+NAME[x.kind]).join(' and ')+'? Say “yes” or “no”. Nothing is kept until you say yes.');
  }
  const ofKind=(s,kind)=>s.items.filter(i=>!kind||i.kind===kind||kind==='habit'&&i.kind==='mistake');
- function drop(s,hit){s.items=s.items.filter(i=>i!==hit);last=shown=undo=null;return save(s)?say('Forgotten: “'+hit.text+'”.'):failed();}
+ function drop(s,hit){s.items=s.items.filter(i=>i!==hit);if(s.focus===hit.id)s.focus=0;last=shown=undo=null;return save(s)?say('Forgotten: “'+hit.text+'”.'):failed();}
+ function dropMany(s,rows,what){
+  if(!rows.length)return say('I hold no '+what+', so nothing was removed.');
+  if(rows.length===1)return drop(s,rows[0]);
+  pending={type:'many',ids:rows.map(i=>i.id),at:now()};
+  return say('This deletes '+rows.length+' lines and cannot be undone:\n'+rows.map(i=>'“'+i.text+'”').join('\n')+'\nSay “yes” to delete or “no” to keep.');
+ }
  // which kept line "forget …" means; null leaves the sentence to the rest of the companion
- function forget(s,t){
+ function forget(s,t,verb){
   let n;
   const none=what=>say('I hold no '+what+', so nothing was removed.');
   const which=rows=>say('More than one line fits. Say which number, like “forget number 1”:\n'+listing(s));
-  if(n=/^(?:number|line|memory) (\d+)$/.exec(t))return s.items[n[1]-1]?drop(s,s.items[n[1]-1]):null;
+  const seen=now()-listed<RECENT;
+  if(n=/^(?:(?:number|line|memory|item) |#)(\d+)$/.exec(t))return s.items[n[1]-1]?drop(s,s.items[n[1]-1]):s.items.length?say('There is no number '+n[1]+', so nothing was removed.\n'+listing(s)):null;
   if(/^(?:that|this|it)(?: one)?$/.test(t)){const i=referred(s);return i?drop(s,i):null;}
   if(n=/^(?:that|this|the|my) (goal|habit|mistake)$/.exec(t)){
    const rows=ofKind(s,n[1]),i=referred(s);
    if(i&&rows.includes(i))return drop(s,i);
    return rows.length===1?drop(s,rows[0]):rows.length?which(rows):none(NAME[n[1]]+' of yours');
   }
+  if(n=/^(?:all )?(?:of )?(?:my|the) (goals|habits|mistakes|weaknesses)$|^all (?:of )?(?:my |the )?(goals?|habits?|mistakes?)$/.exec(t)){
+   const w=n[1]||n[2],kind=/goal/.test(w)?'goal':/habit/.test(w)?'habit':'mistake';
+   return dropMany(s,ofKind(s,kind),NAME[kind]+' of yours');
+  }
+  if(/^(?:both(?: of (?:them|those))?|(?:all )?(?:of )?(?:them|those)(?: all)?|all of them)$/.test(t))return seen&&/^(?:forget|erase)$/.test(verb)&&s.items.length?dropMany(s,[...s.items],'line'):null;
+  if(n=/^(?:the |my )?(first|second|third|fourth|fifth|last|latest|newest) ?(one|line|thing|goal|habit|mistake)?(?: (?:i (?:told|gave) you|you (?:saved|kept)))?$/.exec(t)){
+   const kind=NAME[n[2]]?n[2]:null,rows=kind?ofKind(s,kind):s.items;
+   if(!kind&&!/you|line/.test(t)&&!(seen&&/^(?:forget|erase)$/.test(verb)))return null;
+   const hit=rows.at(ORDINAL[n[1]]??-1);return hit?drop(s,hit):none(kind?NAME[kind]+' there':'line there');
+  }
+  if(/^(?:what (?:helps|works)(?: for me)?|the (?:tip|remedy))$/.test(t)){
+   const i=referred(s)?.works?referred(s):s.items.filter(x=>x.works).length===1?s.items.find(x=>x.works):null;
+   if(!i)return null;const old=i.works;i.works='';return save(s)?say('Removed “'+old+'” from “'+i.text+'”. The line itself stays.'):failed();
+  }
   let kind=null,about=null;
   if(n=/^(?:the |my )?(goal|habit|mistake|line|one|thing) (?:about|on|with|of) (.+)$/.exec(t)){kind=n[1];about=n[2];}
-  else if(n=/^(?:what (?:i (?:said|told you)|you (?:know|remember|kept|have)) (?:about|on) )(.+)$/.exec(t)){kind='what';about=n[1];}
-  else if(n=/^(?:the|my|that) (.+?) (goal|habit|mistake|thing|one)$/.exec(t)){kind=n[2];about=n[1];}
+  else if(n=/^(?:(?:what|the thing) (?:i (?:said|told you)|you (?:know|remember|kept|saved|have|noted)) (?:about|on) )(.+)$/.exec(t)){kind='what';about=n[1];}
+  else if(n=/^(?:the|my|that) (.+?) (goal|habit|mistake|thing|one|line|memory)$/.exec(t)){kind=n[2];about=n[1];}
+  else if(n=/^(?:that|the (?:fact|bit) that) i (.+)$/.exec(t)){kind='what';about=n[1];}
   // "the gold one" may be an alert or a drawing: a bare "one" or "thing" must name a behaviour
-  if(!about||/^(?:one|thing)$/.test(kind)&&!tagsOf(about).length)return null;
-  const rows=best(s,about.replace(/^my /,'')),same=NAME[kind]?rows.filter(i=>ofKind(s,kind).includes(i)):rows,hits=same.length?same:rows;
+  if(about&&(!/^(?:one|thing)$/.test(kind)||tagsOf(about).length)){
+   const rows=best(s,about.replace(/^my /,'')),same=NAME[kind]?rows.filter(i=>ofKind(s,kind).includes(i)):rows,hits=same.length?same:rows;
+   if(hits.length===1)return drop(s,hits[0]);
+   if(hits.length)return which(hits);
+   return NAME[kind]?none(NAME[kind]+' about '+about.replace(/^my /,'')):kind==='what'?none('line about '+about.replace(/^my /,'')):null;
+  }
+  // a topic or the line's own words: only a behaviour, never something on the screen
+  if(about||THINGS.test(t)||VAGUE.test(t))return null;
+  const exact=s.items.find(i=>i.text.toLowerCase()===t);if(exact)return drop(s,exact);
+  const tags=tagsOf(t.replace(/^my /,''));if(!tags.length)return null;
+  const hits=best(s,t.replace(/^my /,'')).filter(i=>tagsOf(i.text).some(x=>tags.includes(x)));
   if(hits.length===1)return drop(s,hits[0]);
   if(hits.length)return which(hits);
-  return NAME[kind]?none(NAME[kind]+' about '+about.replace(/^my /,'')):kind==='what'?none('line about '+about.replace(/^my /,'')):null;
+  return verb==='forget'&&s.items.length?none('line about '+t.replace(/^my /,'')):null;
  }
  function log(s,item,held){
   if(s.paused)return say('My memory is paused, so I did not log that. Say “resume memory” first.');
@@ -147,7 +187,7 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
   return out;
  }
  const seenDays=i=>i.days.filter(d=>d>day()-14).length;
- const ranked=s=>[...s.items].sort((a,b)=>seenDays(b)-seenDays(a)||(b.helpful||0)-(a.helpful||0)||a.id-b.id);
+ const ranked=s=>[...s.items].sort((a,b)=>(b.id===s.focus)-(a.id===s.focus)||seenDays(b)-seenDays(a)||(b.helpful||0)-(a.helpful||0)||a.id-b.id);
  function advice(s,ctx,topic){
   const f=facts(ctx),pick=topic?best(s,topic)[0]:ranked(s)[0];
   if(!pick){
@@ -156,7 +196,7 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
    if(older.length)return say('From your older learning list:\n'+older.join('\n')+'\nTell me what gets in the way, like “I keep chasing entries”, and I will coach on that.');
    return say('You have not told me a goal or a mistake to work from, so I have nothing personal to coach on. Tell me one, like “I keep chasing entries” or “I want to wait for confirmation”.');
   }
-  point(pick);shown={id:pick.id,at:now(),why:'you asked for coaching, and this is '+(topic?'the kept line that fits what you named':seenDays(pick)?'the one you logged most in 14 days':'the oldest line you gave me')+'. You told me on '+when(pick.at)+'.'};
+  point(pick);shown={id:pick.id,at:now(),why:'you asked for coaching, and this is '+(topic?'the kept line that fits what you named':pick.id===s.focus?'the focus you chose':seenDays(pick)?'the one you logged most in 14 days':'the oldest line you gave me')+'. You told me on '+when(pick.at)+'.'};
   const n=seenDays(pick),L=[(s.tone==='gentle'?'No rush. ':'')+'Work on this: “'+pick.text+'”.'];
   if(s.length!=='short')L.push(n?'You logged it on '+n+(n===1?' day':' days')+' in the last 14.':'You have not logged it in the last 14 days; that may only mean it was not written down.');
   if(f.loss)L.push('Your last trade closed at a loss a few minutes ago.');
@@ -181,6 +221,12 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
    if(now()-p.at<(p.key?RECENT:WAIT)){
     if(YES.test(q)){
      if(p.type==='wipe')return wipe();
+     if(p.type==='many'){const n=s.items.length;s.items=s.items.filter(i=>!p.ids.includes(i.id));if(!s.items.some(i=>i.id===s.focus))s.focus=0;last=shown=undo=null;return save(s)?say('Forgotten: '+(n-s.items.length)+' lines.'):failed();}
+     if(p.type==='drop'){const i=s.items.find(x=>x.id===p.id);return i?drop(s,i):say('That line is already gone.');}
+     if(p.type==='set'){
+      if(p.mute){const i=s.items.find(x=>x.id===p.mute);if(!i)return say('That line is already gone.');i.muted=true;}
+      Object.assign(s,p.patch);return save(s)?say(p.done):failed();
+     }
      if(p.list){const out=p.list.map(x=>keep(s,x.kind,x.text).text);undo=null;return say(out.join('\n'));}
      const r=keep(s,p.kind,p.text);
      if(p.key){const i=s.items.find(x=>x.text===p.text);if(i&&!i.days.includes(day())){i.days.push(day());save(s);}}
@@ -188,7 +234,7 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
     }
     if(NO.test(q)){
      if(p.key){s.declined[p.key]=day();save(s);}
-     return say(p.type==='wipe'?'Nothing was deleted.':'Okay, I did not keep it.');
+     return say(p.type==='keep'?'Okay, I did not keep it.':p.type==='set'?'Okay, nothing changed.':'Nothing was deleted.');
     }
     if(p.type==='keep'&&!p.list){
      if((m=AMEND.exec(text))&&amend(p.text,m[1]))return propose(s,p.kind,amend(p.text,m[1]));
@@ -202,11 +248,18 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
    const i=s.items.find(x=>x.id===undo.id);if(i)return drop(s,i);
   }
   // ---- seeing ----
-  if(/^(?:what (?:do|have) you (?:know|remember(?:ed)?|learned|learnt|kept|got|have)(?: (?:about|on) me)?(?: so far)?|what'?s in your memory|show (?:me )?(?:my |your |the )?(?:coach(?:ing)? )?memory)$/.test(q)&&(s.items.length||!other)||/^(?:what (?:do|have) you (?:know|learned|learnt)(?: about me)|show (?:me )?(?:my )?coach(?:ing)? memory|what do you know about me)$/.test(q)){
+  const cmd=q.replace(/^(?:(?:can|could|would|will) you |i(?: would|'d) like you to |i (?:want|need) you to |you can |just |go ahead and |please )+/,'');
+  const mine=/^(?:what (?:do|have) you (?:know|remember(?:ed)?|learned|learnt|kept|got|have|saved?|stored?|noted)(?: (?:about|on) me)(?: so far)?|(?:show|list|read)(?: me)? (?:everything|all|what) (?:that )?you(?:'ve| have)? (?:know|remember(?:ed)?|kept|saved|stored|noted|have|got)(?: (?:about|on) me)?|(?:show|list|read)(?: me)? (?:my |your |the )?(?:coach(?:ing)? )?(?:memory|memories))$/.test(cmd);
+  if(/^what (?:do|have) you (?:know|remember(?:ed)?|learned|learnt|kept|got|have|saved|stored|noted)(?: so far)?$|^what'?s in your memory$/.test(cmd)&&(s.items.length||!other)||mine){
    const rows=listing(s),extra=other?.()||[];
-   const state=(s.paused?'\nMemory is paused.':'')+(s.quiet?'\nReminders are off.':'');
+   const state=(s.paused?'\nMemory is paused.':'')+(changed(s)?'\nHow I coach you: '+style(s)+'.':'');
    if(!rows&&!extra.length)return say('Nothing yet. I keep only what you tell me or confirm.'+state);
    return say((rows?'What you told me or confirmed, kept on this device:\n'+rows:'I hold no goals or mistakes you gave me in these talks.')+(extra.length?'\nOlder learning records:\n'+extra.join('\n'):'')+state+'\nSay “forget number 1”, “change number 1 to …”, “pause memory” or “forget everything about me”.');
+  }
+  if(/^(?:how (?:do|are) you coach(?:ing)? me|(?:show(?: me)? |what are )?(?:my |the |your )?coach(?:ing)? (?:settings|style|preferences))$/.test(cmd))return say('How I coach you: '+style(s)+'. Say “shorter”, “be direct”, “remind me once a week”, “focus on number 1” or “reset coaching style”.');
+  if(/^(?:reset|restore|default) (?:the |your |my )?coach(?:ing)? (?:style|settings|preferences)$|^reset how you coach me$/.test(cmd)){
+   Object.assign(s,{length:'normal',tone:'plain',every:1,focus:0,quiet:false});s.items.forEach(i=>{i.muted=false;i.unhelpful=0;});
+   return save(s)?say('Back to the start: '+style(s)+'. Your kept lines stay.'):failed();
   }
   if(m=/^(?:(?:what(?:'s| is| are| were)|show(?: me)?|list|tell me|remind me of) (?:all )?(?:of )?my (?:current |recurring |repeated |usual |biggest |trading )?(goals?|habits?|mistakes?|weakness(?:es)?)(?: again)?|what mistakes (?:do i (?:keep )?(?:make|making|repeat(?:ing)?)|have i (?:made|been making))|what am i working on)$/.exec(q)){
    const w=m[1]||(/mistake/.test(q)?'mistake':''),kind=/weak|mistake/.test(w)?'mistake':/habit/.test(w)?'habit':/goal/.test(w)?'goal':null;
@@ -228,7 +281,7 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
    const i=referred(s);return i?say('“'+i.text+'” is there because you told me or confirmed it on '+when(i.at)+'.'):null;
   }
   // ---- controls ----
-  if(/^(?:forget|delete|erase|wipe|clear) (?:everything|all)(?: (?:you (?:know|have|remember|kept|learned)))?(?: (?:about|on) me)?$|^(?:forget|delete|erase|wipe|clear) (?:all )?(?:my|your) (?:coach(?:ing)? )?memory(?: of me)?$/.test(q)){
+  if(/^(?:forget|delete|erase|wipe|clear) (?:everything|all)(?: (?:you (?:know|have|remember|kept|learned)))?(?: (?:about|on) me)?$|^(?:forget|delete|erase|wipe|clear) (?:all )?(?:my|your) (?:coach(?:ing)? )?memory(?: of me)?$/.test(cmd)||/^(?:forget|delete|erase|wipe|clear|remove|reset) (?:everything|all(?: of it)?|it all|whatever|anything|all the (?:things|data|stuff))(?: that)? (?:you(?:'ve| have)? (?:know|have|remember(?:ed)?|kept|learned|saved|stored|noted|got)(?: (?:about|on) me)?|(?:about|on) me)$|^(?:reset|remove) (?:your |the )?(?:coach(?:ing)? )?memory(?: of me)?$|^forget (?:all )?about me$/.test(cmd)){
    pending={type:'wipe',at:now()};return say('This deletes every goal, habit and mistake I keep about you on this device, and it cannot be undone. Say “yes” to delete or “no” to keep.');
   }
   if(/^(?:pause|freeze|switch off|turn off|disable|stop) (?:your |the |my |coach(?:ing)? )*memory$|^(?:stop|don'?t) (?:remember(?:ing)?|keep(?:ing)?|learn(?:ing)?|sav(?:e|ing)) (?:things|anything|stuff)(?: about me)?(?: for now)?$|^stop remembering(?: about me)?$/.test(q)){
@@ -242,7 +295,7 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
    s.quiet=true;return save(s)?say('The coach’s own reminders are off: I will only coach when you ask. Session warnings have their own switches, so those are unchanged. Say “turn reminders on” to change that back.'):failed();
   }
   if(/^(?:turn|switch) (?:your |the |coach(?:ing)? )*reminders (?:back )?on$|^(?:turn on|switch on|enable|resume) (?:your |the |coach(?:ing)? )*reminders$|^(?:you can (?:remind|coach) me(?: again)?|(?:start|resume) coaching(?: me)?(?: again)?)$/.test(q)){
-   s.quiet=false;return save(s)?say('Reminders are on: at most one a day, about something you asked me to keep, with the reason.'):failed();
+   s.quiet=false;return save(s)?say('Reminders are on: at most '+EVERY[s.every]+', about something you asked me to keep, with the reason.'):failed();
   }
   if(m=/^(?:(?:stop|quit) (?:reminding|nagging|coaching) me about|don'?t (?:remind|nag) me about|no more reminders about) (.+?)(?: any ?more| again)?$/.exec(q)){
    const hit=/^(?:that|this|it)$/.test(m[1])?referred(s):best(s,m[1]).length===1?best(s,m[1])[0]:null;
@@ -264,6 +317,12 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
   if(m=/^(?:change|correct|edit|update|rename) (?:number |line |memory )?(\d+) (?:to|as)[: ]+(.+)$/i.exec(text)){
    const i=s.items[m[1]-1];if(!i)return null;
    const v=m[2].trim();if(!fit(v))return say('Keep it to one line of up to 160 characters.');
+   const old=i.text;i.text=v;point(i);return save(s)?say('Changed “'+old+'” to “'+v+'”.'):failed();
+  }
+  if(m=/^(?:change|correct|edit|update) (?:my|the) (goal|habit|mistake) to[: ]+(.+)$/i.exec(text)){
+   const rows=ofKind(s,m[1].toLowerCase()),r=referred(s),i=r&&rows.includes(r)?r:rows.length===1?rows[0]:null,v=m[2].trim();
+   if(!i)return rows.length?say('More than one line fits. Say which number, like “change number 1 to …”:\n'+listing(s)):null;
+   if(!fit(v))return say('Keep it to one line of up to 160 characters.');
    const old=i.text;i.text=v;point(i);return save(s)?say('Changed “'+old+'” to “'+v+'”.'):failed();
   }
   if(/^(?:that'?s|that is|this is|you'?re|you are) (?:wrong|not true|not right|incorrect|not me)$/.test(q)){
@@ -288,17 +347,60 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
    const old=i.text;i.text=m[1];return save(s)?say('Changed “'+old+'” to “'+m[1]+'”.'):failed();
   }
   // "delete number 1" alone is the notes' own command
-  if((m=/^(?:forget|delete|remove|drop|erase|scrap|get rid of|stop tracking) (?:about )?(.+?)(?: any ?more| please)?$/.exec(q))&&!/^(?:delete|remove|drop|erase) number /.test(q)){
-   const r=forget(s,m[1]);if(r)return r;
+  if(!/^(?:delete|remove|drop|erase) number \d+$/.test(cmd)){
+   const tail='(?: (?:any ?more|please|for me|from (?:your |the )?(?:coach(?:ing)? )?(?:memory|list)))*$';
+   if(m=new RegExp('^(forget|delete|remove|drop|erase|scrap|wipe|clear|get rid of|stop (?:tracking|remembering|keeping)|don\'?t (?:remember|keep|track)) (?:about )?(.+?)'+tail).exec(cmd)||new RegExp('^(take) (.+?) (?:off|out)(?: of)?(?: (?:your |the )?(?:memory|list))?'+tail).exec(cmd)){
+    const r=forget(s,m[2],m[1]);if(r)return r;
+    if(/\b(?:your memory|told you|you (?:saved|kept|know|remember|stored|noted))\b/.test(cmd)&&!THINGS.test(m[2]))return say(s.items.length?'I could not tell which line you mean, so nothing was removed. Say “forget number 1”:\n'+listing(s):'I hold nothing about you, so there is nothing to remove.');
+   }
+  }
+  // "I no longer do that" is asked about before anything is removed
+  if(m=/^(?:i (?:no longer|don'?t|do not) (.+?) any ?more|i no longer (.+)|i(?:'ve| have)? (?:stopped|quit|fixed|beaten|solved|got over) (.+?)(?: now)?|(.+?) (?:is not|isn'?t) (?:a |an |my )?(?:problem|issue|habit|mistake|goal) (?:for me )?any ?more)$/.exec(q)){
+   const what=(m[1]||m[2]||m[3]||m[4]).replace(/^my /,''),tags=tagsOf(what),hits=tags.length?best(s,what).filter(i=>tagsOf(i.text).some(x=>tags.includes(x))):[];
+   if(hits.length===1&&!/^(?:that|this|the) .*(?:goal|habit)\b/.test(what)){point(hits[0]);pending={type:'drop',id:hits[0].id,at:now()};return say('Good to hear. Should I forget “'+hits[0].text+'”? Say “yes” or “no”. It stays until you say yes.');}
   }
   if(m=/^(?:i'?ve|i have|i) (?:dropped|given up(?: on)?|abandoned|scrapped|quit) ((?:that|this|the|my) (?:.+? )?(?:goal|habit)(?: (?:of|about) .+)?)$/.exec(q)){
    const r=forget(s,m[1]);if(r)return r;
   }
-  if(/^(?:that'?s|that is|it'?s|it is) (?:not (?:true|the case) (?:any ?more|now)|no longer true)(?:[,;.]? (?:so )?(?:please )?(?:remove|delete|forget|drop) (?:it|that))?$/.test(q)){
+  if(/^(?:that'?s|that is|it'?s|it is) (?:not (?:true|the case|me) (?:any ?more|now)|no longer (?:true|me))(?:[,;.]? (?:so )?(?:please )?(?:remove|delete|forget|drop) (?:it|that))?$/.test(q)){
    const i=referred(s);if(i)return drop(s,i);
   }
   // ---- how to talk, and what helped ----
   const coached=shown&&now()-shown.at<RECENT;
+  // said outright, it is the person's confirmed choice; anything only inferred is asked first
+  const often=/^(?:please )?(?:(?:only )?(?:remind|nudge|message) me|(?:send )?reminders?|check in(?: with me)?) (?:only |just |at most )?(once a week|weekly|once every (?:few|three|3) days|every (?:few|three|3) days|less often|less|once a day|daily|every day|more often|more)(?: please)?$/.exec(cmd);
+  if(often&&(s.items.length||/reminder|check in/.test(cmd))){
+   const w=often[1];s.every=/week/.test(w)?7:/few|three|3/.test(w)?3:/day|daily/.test(w)?1:/less/.test(w)?(s.every===1?3:7):(s.every===7?3:1);s.quiet=false;
+   return save(s)?say('Reminders: at most '+EVERY[s.every]+(s.every===1&&/more/.test(w)?', which is the most I send':'')+'.'):failed();
+  }
+  if(/^(?:(?:stop|no more|don'?t) focus(?:ing)?(?: on .+)?|(?:clear|remove|drop) (?:the |my )?focus|no focus(?: now)?)$/.test(cmd)){
+   if(!s.focus)return null;
+   s.focus=0;return save(s)?say('No single focus now: any kept line that fits may come up.'):failed();
+  }
+  if(m=/^(?:(?:please )?(?:focus|concentrate)(?: mainly| only| just)? on|make (.+?) (?:the|my) focus$)(?: (.+?))?(?: (?:first|for now|this week|please))*$/.exec(cmd)){
+   const t=m[1]||m[2]||'';let n,hits=[];
+   if(THINGS.test(t))return null;
+   if(n=/^(?:number |line |#)?(\d+)$/.exec(t))hits=s.items[n[1]-1]?[s.items[n[1]-1]]:[];
+   else if(/^(?:that|this|it)(?: one)?$/.test(t))hits=referred(s)?[referred(s)]:[];
+   else{const x=t.replace(/^(?:my|the) /,'').replace(/ (?:goal|habit|mistake|one)$/,'');const rows=['goal','habit','mistake'].includes(x)?ofKind(s,x):best(s,x);hits=rows;}
+   if(hits.length===1){s.focus=hits[0].id;hits[0].muted=false;point(hits[0]);return save(s)?say('Focus set: “'+hits[0].text+'”. I coach on it first, and my own reminders are only about it until you say “clear my focus”.'):failed();}
+   if(hits.length)return say('More than one line fits. Say “focus on number 1”:\n'+listing(s));
+   if(s.items.length&&(tagsOf(t).length||/^(?:number|#|\d)/.test(t)))return say('I hold no line like that, so the focus is unchanged. Tell me it first, then ask me to focus on it.');
+   return null;
+  }
+  if(m=/^(?:you can |please )?(?:remind|coach) me (?:about|on) (.+?) again$/.exec(cmd)){
+   const rows=best(s,m[1].replace(/^my /,''));if(rows.length===1){rows[0].muted=false;rows[0].unhelpful=0;return save(s)?say('I may bring up “'+rows[0].text+'” again.'):failed();}
+  }
+  if(coached&&/^(?:(?:that'?s|that is|this is|you'?re reminding me) )?(?:too often|too frequent(?:ly)?)$|^(?:too many|fewer) (?:reminders|messages)$/.test(q)){
+   if(s.every===7){pending={type:'set',patch:{quiet:true},done:'My own reminders are off.',at:now()};return say('I am already at once a week. Should I turn my own reminders off? Say “yes” or “no”.');}
+   const every=s.every===1?3:7;pending={type:'set',patch:{every},done:'Reminders: at most '+EVERY[every]+'.',at:now()};
+   return say('Should I remind you at most '+EVERY[every]+'? Say “yes” or “no”. Nothing changes until you say yes.');
+  }
+  if((m=/^(?:(?:you'?re|you are|that was|that'?s) (?:being )?(?:a bit |too )(harsh|blunt|soft|vague)|(don'?t sugar ?coat(?: it)?|no sugar ?coating|be (?:more )?encouraging|be (?:more )?strict(?:er)?|skip the (?:explanations?|preamble)))(?: with me| please)?$/.exec(q))&&(s.items.length||coached)){
+   const w=m[1]||m[2];
+   if(/sugar|strict|soft|vague/.test(w))s.tone='direct';else if(/skip/.test(w))s.length='short';else s.tone='gentle';
+   return save(s)?say('Understood. My coaching will be '+(s.length==='short'?'short':'full')+(s.tone==='plain'?'':' and '+s.tone)+'.'):failed();
+  }
   if(/^(?:(?:that|your) (?:advice|coaching|answer|reminder) (?:was|is) too long[,.;]? (?:please )?)?(?:please )?keep (?:it|things|your (?:coaching|answers?|replies|advice)) (?:short|brief)(?:er)?(?: from now on)?$|^(?:that|your) (?:advice|coaching) (?:was|is) too long$/.test(q)){
    s.length='short';return save(s)?say('Understood. My coaching will be short.'):failed();
   }
@@ -310,12 +412,15 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
   }
   if(coached&&/^(?:that (?:helped|was (?:helpful|useful))|(?:very |that'?s )?(?:helpful|useful)|good (?:reminder|one|call))$/.test(q)){
    const i=s.items.find(x=>x.id===shown.id);if(!i)return null;
-   i.helpful=(i.helpful||0)+1;i.unhelpful=0;return save(s)?say('Good. I will put this one first when more than one fits.'):failed();
+   i.helpful=(i.helpful||0)+1;i.unhelpful=0;if(!save(s))return failed();
+   if(i.helpful===2&&s.focus!==i.id&&s.items.length>1){pending={type:'set',patch:{focus:i.id},done:'Focus set: “'+i.text+'”.',at:now()};return say('Good, that is twice. Should I make “'+i.text+'” your focus? Say “yes” or “no”.');}
+   return say('Good. I will put this one first when more than one fits.');
   }
   if(coached&&/^(?:(?:that|it) (?:didn'?t|did not|doesn'?t|does not) help|(?:that (?:was|is) )?(?:not helpful|unhelpful|useless|annoying)|not useful|too much)$/.test(q)){
    const i=s.items.find(x=>x.id===shown.id);if(!i)return null;
-   i.unhelpful=(i.unhelpful||0)+1;if(i.unhelpful>=2)i.muted=true;
-   return save(s)?say(i.muted?'That is twice, so I will not bring up “'+i.text+'” by myself again.':'Noted. One more like that and I stop bringing it up. What would help instead? Start with “what helps is…”.'):failed();
+   i.unhelpful=(i.unhelpful||0)+1;if(!save(s))return failed();
+   if(i.unhelpful>=2&&!i.muted){pending={type:'set',patch:{},mute:i.id,done:'I will not bring up “'+i.text+'” by myself again. I still keep it.',at:now()};return say('That is twice. Should I stop bringing up “'+i.text+'” by myself? Say “yes” or “no”.');}
+   return say('Noted. One more like that and I ask whether to stop bringing it up. What would help instead? Start with “what helps is…”.');
   }
   if(m=/^(?:what (?:helps|works)(?: for me)?(?: is)?|it helps (?:me )?(?:when|if|to)|what helped(?: me)? (?:was|is))[,:]? (.+)$/i.exec(text)){
    const i=referred(s)||(s.items.length===1?s.items[0]:null);
@@ -374,6 +479,10 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
    if(!told)return proposeAll(s,list);
    const out=list.map(x=>keep(s,x.kind,x.text).text);undo=null;return say(out.join('\n'));
   }
+  if(m=/^(?:(?:my (?:biggest|main|worst|number one) |one of my (?:biggest |main |worst )?)(weakness(?:es)?|mistakes?|problems?|issues?|bad habits?) is|i (?:have (?:trouble|a problem|difficulty) (?:with )?|find it (?:hard|difficult) (?:not )?to |find myself |(?:keep on) )|(?:lately |recently )?i(?:'ve| have) been (?=(?:over|chas|revenge|add|averag|cut|clos|rush|jump|fomo|tilt)))(.+)$/i.exec(body)){
+   const v=bare(m[2]),negated=/\bnot to\b/i.test(body);
+   if(tagsOf(q).length)return offer('mistake',negated?'not '+v:v);
+  }
   if(m=/^(?:my (goal|habit|mistake|weakness|bad habit|problem) is|(add|new)(?: a| my)? (goal|habit|mistake)|(goal|habit|mistake) ?:)[: ]+(.+)$/i.exec(body)){
    const w=(m[1]||m[3]||m[4]).toLowerCase(),v=bare(m[5]);
    if(w==='problem'&&!tagsOf(v.toLowerCase()).length)return null;
@@ -408,7 +517,7 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
  // one message a day at most, and only when something kept fits what is happening; '' otherwise
  function suggest(ctx={}){
   const s=load(),d=day();
-  if(s.paused||s.quiet||pending||s.told===d)return '';
+  if(s.paused||s.quiet||pending||d-s.told<s.every)return '';
   const f=facts(ctx),market=String(ctx.market||'');
   // something seen in the person's own trades that is not kept yet is asked about, never written down
   for(const [key,tag,hit,why,text] of [
@@ -418,7 +527,7 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
    s.told=d;if(!save(s))return '';
    return propose(s,'mistake',text,'I am asking because '+why+'. ',key).text+' Say “stop reminders” to stop messages like this.';
   }
-  const rows=ranked(s).filter(i=>!i.muted);
+  const rows=ranked(s).filter(i=>!i.muted&&(!s.focus||i.id===s.focus));
   for(const i of rows){
    const t=tagsOf(i.text),mk=marketOf(i.text.toLowerCase());
    const why=f.loss&&t.some(x=>['revenge','chase','overtrade','size'].includes(x))?'your last trade closed at a loss a few minutes ago':
