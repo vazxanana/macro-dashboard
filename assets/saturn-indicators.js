@@ -12,9 +12,11 @@
 
   function normal(text){
     let q=String(text||'').toLowerCase().replace(/[’‘`´]/g,"'").replace(/[“”"]/g,' ').replace(/\s+/g,' ').trim().replace(/[.!]+$/,'');
+    q=q.replace(/\b(?:mak|maek|mke|amke)\b/g,'make').replace(/\b(?:creat|craete|cretae)\b/g,'create').replace(/\b(?:bulid|biuld)\b/g,'build')
+      .replace(/\b(?:indcator|indicater|indicatr|inidcator|indiactor|indictor)(s?)\b/g,'indicator$1').replace(/(\d)x\b/g,'$1 x').replace(/\bhull (?:ma|moving average)\b/g,'hma').replace(/\bbollinger'?s?\b|\bbb bands?\b/g,m=>/band/.test(m)?'bollinger bands':'bollinger');
     q=q.replace(/\b(?:exponential moving averages?|exponential averages?|emas)\b/g,'ema').replace(/\b(?:simple moving averages?|simple averages?|smas)\b/g,'sma')
       .replace(/\bweighted moving average\b/g,'wma').replace(/\bhull moving average\b/g,'hma').replace(/\brelative strength index\b/g,'rsi').replace(/\baverage true range\b/g,'atr')
-      .replace(/(\d)(?:st|nd|rd|th)\b/g,'$1').replace(/(\d)[- ]?(?:period|bar|candle)s?\b(?=[ -]?(?:ema|sma|wma|hma|rma|vwma|rsi|atr|average|moving|high|low))/g,'$1 ').replace(/\b(rsi|atr|ema|sma|wma|hma|rma|vwma) ?\( ?(\d+) ?\)/g,'$1 $2')
+      .replace(/(\d)(?:st|nd|rd|th)\b/g,'$1').replace(/(\d)[- ]?(?:period|bar|candle)s?\b(?=[ -]?(?:ema|sma|wma|hma|rma|vwma|rsi|average|moving|high|low))/g,'$1 ').replace(/\b(rsi|atr|ema|sma|wma|hma|rma|vwma) ?\( ?(\d+) ?\)/g,'$1 $2')
       .replace(/\b(ema|sma|wma|hma|rsi|atr)(\d+)\b/g,'$1 $2').replace(/\b(?:two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|fifty|hundred)\b/g,w=>NUMW[w]);
     return q.replace(/(>=|<=|>|<|\+|\*|\/|%)/g,' $1 ').replace(/ - /g,' minus ').replace(/[,;:]/g,' , ').replace(/\s+/g,' ').trim();
   }
@@ -30,7 +32,27 @@
     const num=()=>/^\d+(?:\.\d+)?$/.test(peek())?+tokens[i++]:null;
     const len=(v,what,max=1000)=>{if(!(v>=2&&v<=max&&v%1===0))ask(what+' needs a whole length from 2 to '+max+', not '+v+'.');return v;};
     const unitCheck=()=>{if(at('(?:days?|weeks?|months?|hours?|minutes?)(?: (?:ema|sma|wma|hma|moving|average|rsi|atr|high|low))'))ask('Lengths here are counted in candles of the chart you are on, not '+peek()+'s. Give me a number of candles.');};
-    const ofSource=()=>{const m=eat('(?:of|on) (?:the )?(close|open|high|low|hl2|hlc3|ohlc4|volume)(?: prices?| price)?');return m?m[1]:null;};
+    const bollinger=()=>{
+      let n=null,k=null,m;const l=eat('(?:with )?(?:length|period)(?: of)? (\\d+)')||eat('(\\d+)(?: period| candle)?(?! (?:standard )?(?:deviations?|stdevs?))');if(l)n=+l[1];
+      if((m=eat('(?:, )?(?:(?:with|and) )?(\\d+(?:\\.\\d+)?) (?:standard )?(?:deviations?|stdevs?)')))k=+m[1];
+      if(n==null){n=20;assumed.push('Bollinger length 20 (the usual one; you gave none).');}if(k==null){k=2;assumed.push('2 standard deviations (the usual width; you gave none).');}
+      if(!(k>0&&k<=20))ask('The band width should be above 0 and at most 20.');return [len(n,'Bollinger',500),k];};
+    const RAW='(close|open|high|low|hl2|hlc3|ohlc4|volume)(?: prices?)?',OPS='(plus|\\+|minus|times|x|\\*|multiplied by|\\/|divided by)';
+    // what an average or RSI is taken of: a price, a candle size, another indicator, or "high minus low" (the whole of it, never just the first word)
+    const ofSource=()=>{
+      let m=eat('(?:of|on) (?:the )?'+RAW);
+      if(m){
+        const first=m[1],op=at(OPS);if(!op)return first;
+        const after=tokens.slice(i+op[0].split(' ').length).join(' ');
+        if(/^(?:the )?(?:ema|sma|wma|hma|rma|vwma|rsi|\d+(?:\.\d+)?(?: period| candle)? (?:ema|sma|wma|hma|rma|vwma|rsi))(?= |$)/.test(after))return first;
+        const save=i;eat(OPS);const second=eat('(?:the )?'+RAW);
+        if(second&&/^(?:minus|plus|\+)$/.test(op[0])&&!at(OPS))return {k:'op',op:op[0]==='minus'?'sub':'add',a:{k:'src',src:first},b:{k:'src',src:second[1]}};
+        i=save;ask('Is the average taken of the whole of “'+first+' '+tokens.slice(i).join(' ')+'”, or of '+first+' alone and then worked out with the rest? Say it as two parts.');
+      }
+      if(eat('(?:of|on) (?:the )?(?:candle|bar) (?:range|size)s?'))return {k:'range'};
+      if(at('(?:of|on) (?:the )?(?:(?:\\d+ )?(?:period |candle )?(?:ema|sma|wma|hma|rma|vwma|rsi|atr))')){eat('of|on');return primary(null);}
+      return null;
+    };
     function primary(ctx){
       eat('(?:the|a|an|its own)');
       if(eat('(?:previous|prior|last)(?= (?:candle|bar)\'?s? )')){eat('(?:candle|bar)\'?s?');const x=primary(ctx);return {k:'prev',x};}
@@ -38,7 +60,7 @@
       let m;
       if(eat('(?:difference|spread|gap) between'))return pairOf('sub','and');
       if(eat('ratio of'))return pairOf('div','to|and');
-      if(eat('(?:average|mean|midpoint) (?:of|between)')&&!at('(?:the )?last')){const p=pairOf('add','and');return {k:'op',op:'div',a:p,b:{k:'num',v:2,fixed:true}};}
+      if(eat('(?:average|mean|midpoint) (?:of|between)(?! (?:the )?last)')){const p=pairOf('add','and');return {k:'op',op:'div',a:p,b:{k:'num',v:2,fixed:true}};}
       if(eat('twice'))return {k:'op',op:'mul',a:{k:'num',v:2},b:primary(ctx)};
       if(eat('double'))return {k:'op',op:'mul',a:{k:'num',v:2},b:primary(ctx)};
       if(eat('half'))return {k:'op',op:'mul',a:{k:'num',v:0.5,fixed:true},b:primary(ctx)};
@@ -49,13 +71,26 @@
         const v=num();unitCheck();
         if((m=eat('(?:period |candle |bar )?(ema|sma|wma|hma|rma|vwma)')))return {k:'ma',type:m[1],n:len(v,m[1].toUpperCase()),src:ofSource()||'close'};
         if(eat('(?:period )?rsi'))return {k:'rsi',n:len(v,'RSI',200),src:ofSource()||'close'};
-        if(eat('(?:period )?atr'))return {k:'atr',n:len(v,'ATR',200)};
+        if(eat('(?:period|candle|bar) atr'))return {k:'atr',n:len(v,'ATR',200)};
+        if(eat('atr')){
+          if(v>=5)ask('Do you mean an ATR of length '+v+' (say “atr '+v+'”) or '+v+' times the ATR (say “'+v+' times atr”)?');
+          assumed.push('“'+v+' ATR” read as '+v+' × ATR 14 (the usual length).');return {k:'op',op:'mul',a:{k:'num',v},b:{k:'atr',n:14}};}
         if(at('(?:period |candle |bar )?(?:moving )?average(?! (?:of )?volume)')&&ctx!=='volume')ask('Which average: simple (SMA) or exponential (EMA)?');
         if(eat('(?:period |candle |bar )?(?:average )?volume(?: average)?'))return {k:'ma',type:'sma',n:len(v,'The volume average'),src:'volume'};
         if(ctx==='volume'&&eat('(?:period |candle |bar )?(?:moving )?average'))return {k:'ma',type:'sma',n:len(v,'The average'),src:ctx};
         return {k:'num',v};
       }
       unitCheck();
+      if((m=eat('average (candle range|body|candle body)s?(?: (?:of|over)(?: the)?(?: last)? (\\d+)(?: (?:candles?|bars?))?)?'))){
+        if(!m[2])ask('The average over how many candles?');return {k:'ma',type:'sma',n:len(+m[2],'The average'),src:{k:/range/.test(m[1])?'range':'body'}};}
+      if((m=eat('(?:(upper|lower|middle) )?(?:bollinger(?: band)?s?|bb)(?: (?:band|line))?'))){
+        if(!m[1])ask('Which Bollinger line: upper, middle or lower?');const [n,k]=bollinger();return {k:'bb',band:m[1],n,mult:k};}
+      if((m=eat('(upper|lower) donchian(?: (?:channel|band|line))?(?: (\\d+))?'))){if(!m[2])ask('A Donchian channel of how many candles?');return {k:m[1]==='upper'?'highest':'lowest',src:m[1]==='upper'?'high':'low',n:len(+m[2],'The channel')};}
+      if(eat('vwap')){assumed.push('VWAP of hlc3 × volume, starting again each day at 00:00 UTC.');return {k:'vwap'};}
+      if((m=eat('(?:stochastic|stoch)(?: oscillator)?(?: %?k)?(?: (\\d+)(?: ,)? (\\d+)(?: ,)? (\\d+))?'))){
+        if(!m[1])ask('Stochastic needs its three numbers, for example “stochastic 14 3 3”.');
+        return {k:'stoch',n:len(+m[1],'Stochastic'),smooth:+m[2]>=1&&+m[2]<=100?+m[2]:ask('The %K smoothing runs from 1 to 100.'),d:+m[3]>=1&&+m[3]<=100?+m[3]:ask('The %D smoothing runs from 1 to 100.')};}
+      if((m=eat('(?:(\\d+)(?: period)? )?cci(?: (\\d+))?'))){if(m[1]&&m[2])ask('Which number is the CCI length?');let n=+(m[1]||m[2]||0);if(!n){n=20;assumed.push('CCI length 20 (the usual one; you gave none).');}return {k:'cci',n:len(n,'CCI',500)};}
       if((m=eat('(ema|sma|wma|hma|rma|vwma)'))){let n=num(),src=ofSource();if(n==null){const l=eat('(?:with )?(?:length|period)(?: of)? (\\d+)');if(l)n=+l[1];}if(n==null)ask('What length should the '+m[1].toUpperCase()+' be?');return {k:'ma',type:m[1],n:len(n,m[1].toUpperCase()),src:src||ofSource()||'close'};}
       if((m=eat('(rsi|atr)'))){let n=num();if(n==null){const l=eat('(?:with )?(?:length|period)(?: of)? (\\d+)');if(l)n=+l[1];}if(n==null){n=14;assumed.push(m[1].toUpperCase()+' length 14 (the usual one; you gave none).');}const src=m[1]==='rsi'?ofSource():null;return m[1]==='rsi'?{k:'rsi',n:len(n,'RSI',200),src:src||'close'}:{k:'atr',n:len(n,'ATR',200)};}
       if((m=eat('average volume|volume average'))){const l=eat('(?:over|of)(?: the)?(?: last)? (\\d+)(?: (?:candles?|bars?))?');if(!l)ask('The average volume of how many candles?');return {k:'ma',type:'sma',n:len(+l[1],'The volume average'),src:'volume'};}
@@ -82,16 +117,26 @@
         a={k:'op',op:m[0]==='minus'?'sub':'add',a,b};
       }
     }
-    const PRED='(?:(?:is|are|goes|gets|closes|closed|moves|trades|stays) )?(?:(>=|at least|at or above)|(<=|at most|at or below)|(>|above|over|greater than|higher than|more than|bigger than)|(<|below|under|less than|lower than|smaller than))';
+    const WORDS='(?:(>=|at least|at or above)|(<=|at most|at or below)|(>|above|over|greater than|higher than|more than|bigger than)|(<|below|under|less than|lower than|smaller than))';
+    const PRED='(?:(?:is|are|closes|closed|trades|stays) )?'+WORDS;
+    // "goes, drops, breaks above" is the moment it happens, not every candle it stays there
+    const EVENT='(?:goes|gets|moves|drops|falls|breaks|rises|climbs|dips|jumps|pops|(?:closes|comes) back)(?: (?:back|out))?(?: (?:down|up))? (?:(above|over)|(below|under))(?: (?:the|its))?';
+    const BARS='(?: (?:candles?|bars?|patterns?))?';
+    const PATTERN='(?:an? )?(?:(?:(bullish|bearish) )?(engulfing)'+BARS+'|(inside|outside) (?:bars?|candles?)|(doji)s?'+BARS+'|(\\d+) (?:(green|bullish|up)|(red|bearish|down)) (?:candles|bars) in a row)';
     function atom(prev){
       let a=null,m;
+      if((m=eat(PATTERN))){
+        if(m[2])return {t:'engulf',dir:m[1]||'either'};if(m[3])return {t:m[3]};
+        if(m[4]){assumed.push('Doji read as a body no bigger than 10% of the candle’s whole range.');return {t:'doji'};}
+        return {t:'run',dir:m[6]?'green':'red',n:len(+m[5],'A run',50)};}
       // "the ema 9 and 21 cross", "crosses of the ema 9 and ema 21"
       if((m=eat('(?:(?:the )?cross(?:es|overs?|ings?) (?:of|between) )?(?:the )?(ema|sma|wma|hma) (\\d+) and (?:the )?(?:(ema|sma|wma|hma) )?(\\d+)(?: (?:ema|sma|wma|hma))?(?: cross(?:es|overs?|ings?)?)'))){
         const ma=(t,n)=>({k:'ma',type:t,n:len(+n,t.toUpperCase()),src:'close'});return {t:'cross',dir:'any',a:ma(m[1],m[2]),b:ma(m[3]||m[1],m[4])};}
-      if(prev&&(at(PRED)||at('(?:is )?(?:rising|falling)|cross(?:es|ing)?')))a=prev;else a=series();
+      if(prev&&(at(PRED)||at(EVENT)||at('(?:is )?(?:rising|falling)|cross(?:es|ing)?')))a=prev;else a=series();
       const ctx=a.k==='src'?a.src:null;
-      if((m=eat('(?:(?:is|has) )?cross(?:es|ed|ing)?(?: (?:(above|over|up through)|(below|under|down through)))?(?: (?:the|its))?'))){
+      if((m=eat('(?:(?:is|has) )?cross(?:es|ed|ing)?(?: back)?(?: (?:(above|over|up through)|(below|under|down through)))?(?: (?:the|its))?'))){
         const dir=m[1]?'up':m[2]?'down':'any';return {t:'cross',dir,a,b:series(ctx)};}
+      if((m=eat(EVENT)))return {t:'cross',dir:m[1]?'up':'down',a,b:series(ctx)};
       if((m=eat('(?:is )?(rising|falling)(?: (?:for|over)(?: the)?(?: last)? (\\d+)(?: (?:candles?|bars?))?)?'))){
         const n=m[2]?+m[2]:1;if(!(n>=1&&n<=200))ask('Rising or falling over 1 to 200 candles.');return {t:m[1],a,n};}
       // "twice its average", "2 times the 20 average": the thing compared is the subject
@@ -107,17 +152,30 @@
       const list=[atom()];let join=null;
       for(;;){const save=i,m=eat('(?:, )?(and|or|but)(?: (?:also|when|if))?|,');if(!m)break;
         if(at('(?:with|in|as|on)\\b')){i=save;break;}
-        const j=m[1]==='or'?'or':'and';if(join&&join!==j)ask('You mixed “and” with “or”. Which goes together? Tell me in two indicators or use only one of them.');join=j;list.push(atom(list.at(-1).a));}
+        const j=m[1]==='or'?'or':'and';if(join&&join!==j)ask('You mixed “and” with “or”. Which goes together? Tell me in two indicators or use only one of them.');join=j;list.push(atom(list.at(-1).a||null));}
       return {join:join||'and',list};
     }
-    return {peek,at,eat,num,series,condition,len,ofSource,assumed,done:()=>i>=tokens.length,rest:()=>tokens.slice(i).join(' '),pos:()=>i,go:p=>{i=p;}};
+    return {peek,at,eat,num,series,condition,len,ofSource,bollinger,PATTERN,assumed,done:()=>i>=tokens.length,rest:()=>tokens.slice(i).join(' '),pos:()=>i,go:p=>{i=p;}};
   }
   function body(tokens){
     const r=reader(tokens),spec={plots:[],cond:null,bands:null,levels:[],hist:false,color:null,pane:null};
     const lead=()=>{for(;;)if(!r.eat('(?:that |which |to )?(?:will |should )?(?:show|shows|showing|plot|plots|plotting|draw|draws|drawing|display|displays|mark|marks|marking|highlight|highlights|highlighting|signal|signals|flag|flags|track|tracks|calculate|calculates|give|gives|puts?)(?: me)?|that|which|to|for|of|with|,|me'))return;};
     lead();
     let m;
-    if(r.eat('(?:(?:an? )?(?:arrows?|dots?|marks?|signals?|markers?|triangles?) )?(?:(?:on |the )?(?:candles?|bars?) )?(?:when|where|if|whenever|every time)')){spec.cond=r.condition();}
+    const bare=()=>r.at('(?:(?:candles?|bars?) (?:that are |that form )?)?(?:'+r.PATTERN+')');
+    if(r.at('(?:(?:yesterday|previous|last|prior|today)\'?s? (?:day|week|month|session)?\'?s? ?(?:high|low|open|close)|(?:the )?(?:(?:asian?|london|new york) (?:session|range)|(?:previous|prior|last) (?:day|week)|yesterday|todays?)\\b)'))
+      ask('Day, week and session levels are drawn on the chart, not written as an indicator here. Say for example “mark yesterday’s high and low”.');
+    if(bare())spec.cond=r.condition();
+    else if((m=r.eat('(?:the )?(?:bollinger(?: bands?)?|bb)(?! (?:upper|lower))'))){const [n,k]=r.bollinger();spec.bands={k,kind:'stdev',n,mid:{k:'ma',type:'sma',n,src:'close'}};}
+    else if((m=r.eat('(?:the )?keltner(?: channels?| bands?)?(?: (\\d+))?(?: ema)?(?: (?:with )?(\\d+(?:\\.\\d+)?)(?: x| times)? atr)?'))){
+      if(!m[1]||!m[2])ask('A Keltner channel needs its EMA length and width, for example “keltner channel 20 ema with 1.5 atr”.');
+      const k=+m[2];if(!(k>0&&k<=20))ask('The band width should be above 0 and at most 20.');
+      r.assumed.push('Keltner: EMA '+m[1]+' ± '+k+' × ATR 14.');spec.bands={k,kind:'atr',n:14,mid:{k:'ma',type:'ema',n:r.len(+m[1],'The channel',500),src:'close'}};}
+    else if((m=r.eat('(?:the )?donchian(?: channels?| bands?)?(?: (\\d+))?'))){
+      if(!m[1])ask('A Donchian channel of how many candles?');const n=r.len(+m[1],'The channel');
+      const h={k:'highest',src:'high',n},l={k:'lowest',src:'low',n};r.assumed.push('Donchian: highest high, lowest low and their middle over '+n+' candles, this one included.');
+      spec.plots.push(h,l,{k:'op',op:'div',a:{k:'op',op:'add',a:{...h},b:{...l}},b:{k:'num',v:2,fixed:true}});}
+    else if(r.eat('(?:(?:an? )?(?:arrows?|dots?|marks?|signals?|markers?|triangles?) )?(?:(?:on |the )?(?:candles?|bars?) )?(?:when|where|if|whenever|every time)')){spec.cond=r.condition();}
     else if((m=r.eat('(?:the )?(?:(\\d+(?:\\.\\d+)?) (atr|standard deviations?|stdevs?|deviations?)) (?:bands?|channel|envelope) (?:around|about|on either side of)'))||
             (m=r.eat('(?:the )?(?:bands?|channel|envelope) (\\d+(?:\\.\\d+)?) (atr|standard deviations?|stdevs?|deviations?) (?:around|about|on either side of)'))){
       const k=+m[1];if(!(k>0&&k<=20))ask('The band width should be above 0 and at most 20.');
@@ -130,16 +188,18 @@
       if(r.eat('(?:a )?histogram of'))spec.hist=true;
       const start=r.pos();
       const PAIR='(?:(?:the )?cross(?:es|overs?|ings?) (?:of|between) .*|(?:the )?(?:ema|sma|wma|hma) \\d+ and (?:the )?(?:(?:ema|sma|wma|hma) )?\\d+(?: (?:ema|sma|wma|hma))? cross(?:es|overs?|ings?)?)';
-      if(r.at(PAIR)){spec.cond=r.condition();}
+      if(r.at(PAIR)||bare()){spec.cond=r.condition();}
       else{
       const first=r.series();
-      if(r.at('(?:cross(?:es|overs?|ings?)? (?:of|between)|(?:is|are|goes|gets|closes|crosses|crossing|cross|rising|falling|twice|double|above|below|over|under|at least|at most|greater|less|higher|lower|more)|>|<|>=|<=|(?:\\d+(?:\\.\\d+)? (?:times|x)))')){r.go(start);spec.cond=r.condition();}
-      else{spec.plots.push(first);while(r.at('(?:(?:, )?and|,)(?! (?:(?:with|in|as|on) |(?:a )?(?:lines?|levels?)\\b))')){r.eat('(?:, )?and|,');spec.plots.push(r.series());}}
+      if(r.at('(?:cross(?:es|overs?|ings?)? (?:of|between)|(?:is|are|goes|gets|closes|crosses|crossing|cross|rising|falling|twice|double|above|below|over|under|at least|at most|greater|less|higher|lower|more|drops|falls|breaks|rises|climbs|dips|jumps|pops|moves|comes|at or)|>|<|>=|<=|(?:\\d+(?:\\.\\d+)? (?:times|x)))')){r.go(start);spec.cond=r.condition();}
+      else{spec.plots.push(first);
+        if(first.k==='stoch')spec.plots.push({...first,line:'d'});while(r.at('(?:(?:, )?and|,)(?! (?:(?:with|in|as|on) |(?:a )?(?:lines?|levels?)\\b))')){r.eat('(?:, )?and|,');spec.plots.push(r.series());}}
       }
     }
     for(;;){
       r.eat(',');r.eat('and');
-      if((m=r.eat('(?:with )?(?:an? )?(?:horizontal )?(?:reference )?(?:lines?|levels?) (?:drawn )?at (\\d+(?:\\.\\d+)?)(?:(?: ,)?(?: and)? (\\d+(?:\\.\\d+)?))?(?: ,)?(?:(?: and)? (\\d+(?:\\.\\d+)?))?'))){spec.levels.push(...m.slice(1).filter(x=>x!=null).map(Number));continue;}
+      if((m=r.eat('(?:with )?(?:an? )?(?:horizontal )?(?:reference )?(?:lines?|levels?) (?:drawn )?at (?:\\+ )?(-?\\d+(?:\\.\\d+)?)(?:(?: ,)?(?: and)? (?:\\+ )?(-?\\d+(?:\\.\\d+)?))?(?: ,)?(?:(?: and)? (?:\\+ )?(-?\\d+(?:\\.\\d+)?))?'))){spec.levels.push(...m.slice(1).filter(x=>x!=null).map(Number));continue;}
+      if((m=r.eat('with (?:\\+ )?(-?\\d+) and (?:\\+ )?(-?\\d+) (?:lines|levels)'))){spec.levels.push(+m[1],+m[2]);continue;}
       if(r.eat('(?:drawn )?as a histogram')){spec.hist=true;continue;}
       if((m=r.eat('(?:coloured |colored )?in (red|green|blue|orange|purple|yellow|white|black|gr[ae]y)|(?:coloured|colored) (red|green|blue|orange|purple|yellow|white|black|gr[ae]y)'))){spec.color=m[1]||m[2];continue;}
       if(r.eat('(?:in|on) (?:its|a) (?:own|separate) (?:pane|panel|window)|below the chart')){spec.pane=true;continue;}
@@ -151,8 +211,9 @@
   }
   // ---------------------------------------------------------------- meaning checks
   function typeOf(x){
-    if(x.k==='num')return 'num';if(x.k==='src')return x.src==='volume'?'volume':'price';if(x.k==='rsi')return 'osc';if(x.k==='atr'||x.k==='range'||x.k==='body')return 'range';
-    if(x.k==='ma')return x.src==='volume'?'volume':'price';if(x.k==='highest'||x.k==='lowest')return 'price';if(x.k==='prev')return typeOf(x.x);
+    if(x.k==='num')return 'num';if(x.k==='src')return x.src==='volume'?'volume':'price';if(x.k==='rsi')return typeof x.src==='object'||x.src!=='volume'?'osc':'bad';if(x.k==='atr'||x.k==='range'||x.k==='body')return 'range';
+    if(x.k==='ma')return typeof x.src==='object'?typeOf(x.src):x.src==='volume'?'volume':'price';
+    if(x.k==='bb'||x.k==='vwap')return 'price';if(x.k==='stoch'||x.k==='cci')return 'osc';if(x.k==='highest'||x.k==='lowest')return 'price';if(x.k==='prev')return typeOf(x.x);
     const a=typeOf(x.a),b=typeOf(x.b);
     if(x.op==='mul')return a==='num'?b:b==='num'?a:'mixed';
     if(x.op==='div')return b==='num'?a:a==='num'?'mixed':'ratio';
@@ -178,12 +239,17 @@
   }
   // ---------------------------------------------------------------- words back
   const PREC={add:1,sub:1,mul:2,div:2};
+  const ofText=src=>typeof src==='object'?' of '+(src.k==='op'?'('+text(src)+')':text(src)):src==='close'?'':' of '+src;
   function text(x){
     switch(x.k){
       case 'num':return String(x.v);
       case 'src':return x.src==='volume'?'volume':x.src;
-      case 'ma':return x.type.toUpperCase()+' '+x.n+(x.src==='close'?'':' of '+x.src);
-      case 'rsi':return 'RSI '+x.n+(x.src==='close'?'':' of '+x.src);
+      case 'ma':return x.type.toUpperCase()+' '+x.n+ofText(x.src);
+      case 'rsi':return 'RSI '+x.n+ofText(x.src);
+      case 'bb':return 'the '+x.band+' Bollinger line ('+x.n+', '+x.mult+')';
+      case 'vwap':return 'VWAP';
+      case 'stoch':return 'Stochastic %'+(x.line==='d'?'D':'K')+' ('+x.n+', '+x.smooth+', '+x.d+')';
+      case 'cci':return 'CCI '+x.n;
       case 'atr':return 'ATR '+x.n;
       case 'range':return 'the candle range (high − low)';
       case 'body':return 'the candle body';
@@ -201,6 +267,8 @@
       case 'src':return SRC[x.src];
       case 'ma':return 'ta.'+AVG[x.type]+'('+SRC[x.src]+', '+x.n+')';
       case 'rsi':return 'ta.rsi('+SRC[x.src]+', '+x.n+')';
+      case 'vwap':return 'ta.vwap(hlc3)';
+      case 'cci':return 'ta.cci(hlc3, '+x.n+')';
       case 'atr':return 'ta.atr('+x.n+')';
       case 'range':return '(high - low)';
       case 'body':return 'math.abs(close - open)';
@@ -217,6 +285,12 @@
       if(x.k==='num')return String(x.v);
       if(x.k==='prev'){e=emit(x.x)+'[1]';}
       else if(x.k==='op'){e=emit(x.a)+' '+{add:'+',sub:'-',mul:'*',div:'/'}[x.op]+' '+emit(x.b);}
+      else if((x.k==='ma'||x.k==='rsi')&&typeof x.src==='object')e='ta.'+(x.k==='rsi'?'rsi':AVG[x.type])+'('+emit(x.src)+', '+x.n+')';
+      else if(x.k==='bb'){const m=emit({k:'ma',type:'sma',n:x.n,src:'close'});if(x.band==='middle')return m;const d=emit({k:'stdev',n:x.n});e=m+(x.band==='upper'?' + ':' - ')+x.mult+' * '+d;}
+      else if(x.k==='stdev')e='ta.stdev(close, '+x.n+')';
+      else if(x.k==='stoch'){const raw=emit({k:'rawstoch',n:x.n}),k=x.smooth>1?emit({k:'smooth',of:raw,n:x.smooth}):raw;if(x.line!=='d')return k;e='ta.sma('+k+', '+x.d+')';}
+      else if(x.k==='rawstoch')e='ta.stoch(close, high, low, '+x.n+')';
+      else if(x.k==='smooth')e='ta.sma('+x.of+', '+x.n+')';
       else e=pine(x);
       if(!seen.has(e)){const v='s'+(++n);seen.set(e,v);lines.push(v+' = '+e);}
       return seen.get(e);
@@ -226,13 +300,20 @@
     let overlay=true;
     if(spec.cond){
       const parts=spec.cond.list.map(c=>{
+        const up='close > open',dn='close < open';
+        if(c.t==='engulf'){const bull='close > open and close[1] < open[1] and open <= close[1] and close >= open[1]',bear='close < open and close[1] > open[1] and open >= close[1] and close <= open[1]';
+          return c.dir==='bullish'?'('+bull+')':c.dir==='bearish'?'('+bear+')':'(('+bull+') or ('+bear+'))';}
+        if(c.t==='inside')return '(high < high[1] and low > low[1])';
+        if(c.t==='outside')return '(high > high[1] and low < low[1])';
+        if(c.t==='doji')return '(high > low and math.abs(close - open) <= 0.1 * (high - low))';
+        if(c.t==='run')return '('+Array.from({length:c.n},(_,k)=>(k?(c.dir==='green'?'close['+k+'] > open['+k+']':'close['+k+'] < open['+k+']'):c.dir==='green'?up:dn)).join(' and ')+')';
         const s=sides(c),a=emit(s.a);
         if(c.t==='rising'||c.t==='falling'){const g=c.t==='rising'?'>':'<';return '('+Array.from({length:c.n},(_,k)=>a+(k?'['+k+']':'')+' '+g+' '+a+'['+(k+1)+']').join(' and ')+')';}
         const b=emit(s.b);
         if(c.t==='cross')return c.dir==='up'?'ta.crossover('+a+', '+b+')':c.dir==='down'?'ta.crossunder('+a+', '+b+')':'ta.cross('+a+', '+b+')';
         return a+' '+c.op+' '+b;
       });
-      const only=spec.cond.list.length===1?spec.cond.list[0]:null,down=only?.dir==='down';
+      const only=spec.cond.list.length===1?spec.cond.list[0]:null,down=only?.dir==='down'||only?.dir==='bearish'||only?.dir==='red';
       out.push('hit = ('+parts.join(' '+spec.cond.join+' ')+') and barstate.isconfirmed',
         'plotshape(hit, title="Signal", style=shape.'+(only?.t==='cross'&&only.dir!=='any'?(down?'triangledown':'triangleup'):'circle')+', location=location.'+(only?.t==='cross'&&only.dir==='up'?'belowbar':'abovebar')+', color='+(col||(down?'color.red':'color.green'))+', size=size.small)');
     }else if(spec.bands){
@@ -248,7 +329,11 @@
     const name=('Saturn: '+short).replace(/−/g,'-').replace(/×/g,'x').replace(/÷/g,'/').replace(/["\\\n]/g,' ').slice(0,40);
     return {name,overlay,code:['//@version=5','indicator("'+name+'", overlay='+overlay+')',...lines,...out].join('\n')+'\n'};
   }
-  const condText=c=>{const s=sides(c);if(c.t==='rising'||c.t==='falling')return text(s.a)+' is '+c.t+' for '+c.n+' candle'+(c.n>1?'s in a row':'');
+  const condText=c=>{const s=sides(c);
+    if(c.t==='engulf')return 'a '+(c.dir==='either'?'bullish or bearish':c.dir)+' engulfing candle';
+    if(c.t==='inside'||c.t==='outside')return 'an '+c.t+' bar';
+    if(c.t==='doji')return 'a doji';
+    if(c.t==='run')return c.n+' '+c.dir+' candles in a row';if(c.t==='rising'||c.t==='falling')return text(s.a)+' is '+c.t+' for '+c.n+' candle'+(c.n>1?'s in a row':'');
     if(c.t==='cross')return text(s.a)+' crosses '+(c.dir==='up'?'above ':c.dir==='down'?'below ':'')+text(s.b);
     return text(s.a)+' is '+{'>':'above','<':'below','>=':'at or above','<=':'at or below'}[c.op]+' '+text(s.b);};
   function summary(spec){
@@ -259,13 +344,19 @@
   function maths(spec){
     const L=[],leaves=new Map();
     const walk=x=>{if(!x)return;if(x.k==='op'){walk(x.a);walk(x.b);return;}if(x.k==='prev'){walk(x.x);return;}
-      if(x.k==='ma')leaves.set(text(x),x.type==='sma'?'the plain average of the last '+x.n+' '+x.src+' values':x.type==='ema'?AVGNAME.ema+' of '+x.src+': each candle moves it 2/('+x.n+'+1) of the way to the new value':'the '+AVGNAME[x.type]+' of '+x.src+' over '+x.n+' candles');
-      if(x.k==='rsi')leaves.set(text(x),'100 − 100/(1 + average rise ÷ average fall) of '+x.src+', Wilder smoothing over '+x.n+' candles (0 to 100)');
+      if(x.k==='ma')leaves.set(text(x),x.type==='sma'?'the plain average of the last '+x.n+' '+(typeof x.src==='object'?text(x.src):x.src)+' values':x.type==='ema'?AVGNAME.ema+' of '+(typeof x.src==='object'?text(x.src):x.src)+': each candle moves it 2/('+x.n+'+1) of the way to the new value':'the '+AVGNAME[x.type]+' of '+(typeof x.src==='object'?text(x.src):x.src)+' over '+x.n+' candles');
+      if(x.k==='rsi')leaves.set(text(x),'100 − 100/(1 + average rise ÷ average fall) of '+(typeof x.src==='object'?text(x.src):x.src)+', Wilder smoothing over '+x.n+' candles (0 to 100)');
+      if(x.k==='stoch')leaves.set('Stochastic','%K = the '+x.smooth+'-candle average of where the close sits (0 to 100) between the lowest low and highest high of '+x.n+' candles; %D = the '+x.d+'-candle average of %K');
+      if(x.k==='cci')leaves.set(text(x),'(hlc3 − its '+x.n+'-candle average) ÷ (0.015 × the mean distance from that average)');
       if(x.k==='atr')leaves.set(text(x),'Wilder average over '+x.n+' candles of the true range (high − low, stretched to the previous close when there is a gap)');
       if(x.k==='body')leaves.set('the candle body','the size of close − open, without sign');};
     const sc=spec.cond?.list.map(sides)||[];
     spec.plots.forEach(walk);if(spec.bands){walk(spec.bands.mid);if(spec.bands.kind==='atr')walk({k:'atr',n:spec.bands.n});}sc.forEach(c=>{walk(c.a);walk(c.b);});
-    if(spec.cond){L.push('Marks a candle when '+summary(spec)+'.');L.push('Marks only closed candles'+(sc.some(c=>c.t==='cross')?'; a cross means it was on the other side (or level) one candle earlier':'')+'.');}
+    if(spec.cond){L.push('Marks a candle when '+summary(spec)+'.');
+      for(const c of sc){
+        if(c.t==='engulf')L.push('Engulfing: this candle’s colour is opposite to the one before and its body covers that whole body (equal edges count).');
+        if(c.t==='inside')L.push('Inside bar: high below and low above the candle before (strictly).');
+        if(c.t==='outside')L.push('Outside bar: high above and low below the candle before (strictly).');}L.push('Marks only closed candles'+(sc.some(c=>c.t==='cross')?'; a cross means it was on the other side (or level) one candle earlier':'')+'.');}
     else if(spec.bands){const b=spec.bands;L.push('Middle: '+text(b.mid)+'. Upper and lower: middle ± '+b.k+' × '+(b.kind==='atr'?'ATR '+b.n:'standard deviation of close over '+b.n+' candles')+'.');}
     else L.push((spec.hist?'Histogram of ':'Line'+(spec.plots.length>1?'s':'')+': ')+summary(spec)+(build(spec).overlay?', on the price chart':', in a pane of its own')+'.');
     for(const [k,v] of leaves)L.push(k+' = '+v+'.');
@@ -274,19 +365,23 @@
     return L;
   }
   // ---------------------------------------------------------------- the request
-  const OPEN=/^(?:(?:please|hey|hi|ok|okay|so|now|saturn|hyperion|atassa|can you|could you|would you|i want you to|i want|i need|i'd like)[ ,]+)*(?:(?:make|create|build|write|code|design|give)(?: me)?|i want|i need|i'd like)? ?(?:an?|my)(?: new| custom| simple| own)* /;
-  const ASKED=/^(?:(?:please|hey|hi|ok|okay|so|now|saturn|hyperion|atassa|can you|could you|would you)[ ,]+)*(?:make|create|build|write|code|design|give|i want|i need|i'd like)\b.*\b(?:indicator|oscillator)\b/;
+  const HELLO='(?:(?:please|pls|plz|hey|hi|yo|ok|okay|so|now|saturn|hyperion|atassa|can you|can u|could you|could u|would you|will you|i want you to|i want|i need|i\'d like)[ ,]+)*';
+  const VERB='(?:make|create|build|write|code|design|give)(?: me| us)?';
+  const OPEN=new RegExp('^'+HELLO+'(?:'+VERB+'|i want|i need|i\'d like)? ?(?:an?|my)(?: new| custom| simple| own)* ');
+  const ASKED=new RegExp('^'+HELLO+'(?:'+VERB+'|i want|i need|i\'d like)\\b.*\\b(?:indicator|oscillator)\\b');
+  // "indicator: …", "indicator that …" with no verb
+  const HEAD=/^(?:(?:an?|new|custom) )*(?:indicator|oscillator) (?=(?:,|that|which|for|of|showing|to show|when) )/;
   // other readers own these: code and structure requests, blends, range midpoints and joint indicators
   const OTHERS=/\b(?:pine|script|code for|mql[45]?|metatrader|ninjascript|python|strategy|bos|choch|break of structure|structure|fvg|order blocks?|blend(?:ed|ing)?|joint|agreements?|range midpoint|dema|tema)\b/;
   // only a request whose thing asked for is the indicator itself: not "make a chart with the RSI indicator", not "give me an explanation of …"
-  const THING=/^(?:(?!(?:chart|plan|layout|screen|list|note|alert|watchlist|layout|copy|explanation|summary|guide|lesson|definition|example|of|with|the)\b)[\w.]+ ){0,6}(?:indicator|oscillator)\b/;
-  const claims=raw=>{const q=normal(raw),m=OPEN.exec(q);return !!m&&q.length<=300&&ASKED.test(q)&&THING.test(q.slice(m[0].length));};
+  const THING=/^(?:(?!(?:chart|plan|layout|screen|list|note|alert|watchlist|copy|explanation|summary|guide|lesson|definition|example|of|with|the)\b)[\w.%]+ ){0,6}(?:indicator|oscillator)\b(?! (?:folder|file|list|group|template|library|settings?|work|disappear|button|menu|alert|off|again|name|section|tab)\b)/;
+  const claims=raw=>{const q=normal(raw),m=OPEN.exec(q);return q.length<=300&&(HEAD.test(q)||!!m&&ASKED.test(q)&&THING.test(q.slice(m[0].length)));};
   function parse(raw){
-    let q=normal(raw).replace(/ ?(?:, )?(?:please|for me|thanks|thank you)$/,'');
-    const m=OPEN.exec(q);if(!m)return {ok:false,ask:'Start with “make an indicator that …”.'};
+    let q=normal(raw).replace(/ ?(?:, )?(?:please|pls|plz|for me|thanks|thank you)$/,'');
+    const m=HEAD.test(q)?['']:OPEN.exec(q);if(!m)return {ok:false,ask:'Start with “make an indicator that …”.'};
     q=q.slice(m[0].length);
     // "an indicator that …" or "a … indicator"
-    const lead=/^(?:custom )?(?:indicator|oscillator)\b ?(?:, ?)?/.exec(q);
+    const lead=/^(?:(?:an?|new|custom) )*(?:indicator|oscillator)\b ?(?:, ?)?/.exec(q);
     if(lead)q=q.slice(lead[0].length);else{const t=/ (?:indicator|oscillator)(?= |$)/.exec(q);if(!t)return {ok:false,ask:'What should the indicator show?'};q=(q.slice(0,t.index)+q.slice(t.index+t[0].length)).trim();}
     if(!q.trim())return {ok:false,ask:'What should it show? For example “the difference between EMA 20 and EMA 50”, or “mark candles where RSI is below 30 and price is above the 200 EMA”.'};
     try{const x=body(q.split(' ').filter(Boolean));check(x.spec);return {ok:true,spec:x.spec,assumed:x.assumed};}
@@ -306,7 +401,7 @@
       if(x.n!=null)add(x,'n','length',x.k==='ma'?(x.src==='volume'?'volume':x.type):x.k);};
     spec.plots.forEach(x=>walk(x));
     if(spec.bands){walk(spec.bands.mid);add(spec.bands,'k','multiplier','band');add(spec.bands,'n','length',spec.bands.kind==='atr'?'atr':'deviation');}
-    for(const c of spec.cond?.list||[]){walk(c.a);walk(c.b,c.a.k==='rsi'?'rsi':c.a.k);if(c.t==='rising'||c.t==='falling')add(c,'n','length',c.t);}
+    for(const c of spec.cond?.list||[]){walk(c.a);walk(c.b,c.a?.k);if(c.t==='rising'||c.t==='falling'||c.t==='run')add(c,'n','length',c.t);}
     spec.levels.forEach((v,i)=>add(spec.levels,i,'level',''));
     return S;
   }

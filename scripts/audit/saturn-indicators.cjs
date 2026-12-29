@@ -22,7 +22,7 @@ const candles = (s, tf, n, to) => { const d = SEC[tf] || 3600, m = mid(s), out =
   await p.goto(BASE + '/pro?s=xau&tf=1h'); await p.locator('.ac-pet').first().waitFor(); await p.waitForFunction(() => window.AureumSaturnIndicators && window.msCharts?.list?.[0]?.bars?.().length > 50);
   const code = () => p.evaluate(() => CPS.list().map((x) => x.code));
   await say('make an indicator that marks candles where volume is twice its average', /average of how many candles\? Nothing was made/);
-  await say('make an indicator that marks a doji', /I don’t know “doji”/); assert.deepEqual([(await st()).ind, (await st()).scripts], [[], 0]);
+  await say('make an indicator that marks a pin bar', /I don’t know “pin bar”/); assert.deepEqual([(await st()).ind, (await st()).scripts], [[], 0]);
   const t = await say('make an indicator that shows when rsi is below 30 and price is above the 50 ema', /Preview, not on the chart yet[\s\S]*RSI 14 is below 30 and close is above EMA 50[\s\S]*would have marked \d+/);
   let s = await st(); assert.deepEqual([s.ind, s.scripts], [[], 0], 'a preview adds nothing');
   await say('approve?', /without a question/); assert.equal((await st()).scripts, 0);

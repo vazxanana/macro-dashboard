@@ -34,7 +34,7 @@ test('overlay or own pane follows the scale', () => {
 
 test('anything not accounted for is asked about or refused, never dropped', () => {
   for (const [q, re] of [
-    ['make an indicator', /What should it show/], ['make an indicator that marks a doji', /doji/],
+    ['make an indicator', /What should it show/], ['make an indicator that marks a pin bar', /pin bar/],
     ['make an indicator that marks when ema 9 crosses above ema 21 and alert me', /alert me/],
     ['make an indicator of the 200 day ema', /not days/], ['make an indicator that marks candles where volume is twice its average', /how many/],
     ['make an indicator that marks when price is above the 20 average', /SMA\) or exponential/], ['make an indicator that marks when price is above its average', /average/],
@@ -93,4 +93,31 @@ test('other readers keep what is theirs', () => {
   assert.equal(I.turn('create an indicator blending 60% ema 10 and 40% sma 20', env, { plan }), null);
   assert.equal(I.turn('make a BOS indicator', env), null);
   assert.equal(I.turn('make a indicator that mark up break of structure on pine', env), null);
+});
+
+test('an average is taken of the whole expression, and "N atr" is N times the ATR', () => {
+  const rng = BARS.map((b) => b.high - b.low), body = BARS.map((b) => b.close - b.open);
+  const a = run('make an indicator of sma 10 of high minus low').plots[0].v;
+  for (const i of [40, 399]) assert.ok(Math.abs(a[i] - sma(rng, 10, i)) < 1e-9);
+  assert.match(run('make an indicator of ema 9 of close minus open').code, /s3 = s1 - s2\ns4 = ta\.ema\(s3, 9\)/);
+  assert.ok(body.length);
+  for (const q of ['make an indicator that marks when the candle range is bigger than 1.5 atr', 'make an indicator of close minus 2 atr', 'make an indicator of ema 20 plus 2 atr']) {
+    assert.match(run(q).code, /ta\.atr\(14\)[\s\S]*(1\.5|2) \* s/, q); assert.match(read(q).assumed.join(' '), /ATR 14/);
+  }
+  assert.match(I.parse('make an indicator of close minus 14 atr').ask, /length 14|times/);
+});
+
+test('other ways of asking, events, and the named candles and studies', () => {
+  for (const q of ['can u create an indicator of ema 20', 'mak an indicator of ema 20', 'indicator: ema 20', 'indicator that marks inside bars']) assert.equal(I.claims(q), true, q);
+  for (const q of ['create a new indicator folder', 'my indicator isnt working', 'make an indicator work again']) assert.equal(I.claims(q), false, q);
+  assert.match(run('make an indicator that marks when rsi drops below 30').code, /ta\.crossunder\(s1, 30\)/);
+  assert.match(run('make an indicator that marks when the close breaks above 110').code, /ta\.crossover\(s1, 110\)/);
+  const inside = BARS.map((b, i) => (i && b.high < BARS[i - 1].high && b.low > BARS[i - 1].low ? i : -1)).filter((i) => i >= 0);
+  assert.deepEqual(hits(run('make an indicator that marks inside bars').plots[0].v), inside);
+  for (const q of ['highlights bullish engulfing candles', 'marks bearish engulfing candles', 'marks outside bars', 'highlights doji candles', 'shows a dot when 3 green candles in a row',
+    'marks when price closes above the upper bollinger band', 'marks when volume is 2x the average of last 20 candles']) run('make an indicator that ' + q);
+  for (const q of ['bollinger bands 20 period 2.5 deviations', 'donchian channel 20', 'keltner channel 20 ema with 1.5 atr', 'vwap', 'stochastic 14 3 3', 'cci 20 with +100 and -100 lines', 'hull ma 55',
+    'average candle range of the last 10 candles', 'rsi of the 50 ema']) run('make an indicator of ' + q);
+  assert.match(I.parse('make an indicator that plots yesterdays high and low').ask, /mark yesterday/);
+  assert.match(I.parse('make an indicator of keltner channel 20').ask, /width/);
 });
