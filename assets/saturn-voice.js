@@ -29,6 +29,8 @@
   for(const a of CUR)for(const b of CUR)if(a!==b)CODES.add(a+b);
   for(const a of CUR)CODES.add(a);
   for(const c of CODES){KNOWN.add(c);}
+  // everyday nouns that sound like a study or a period: said alone they stay the thing they name ("put on a mac")
+  const THINGS=new Set(['mac','macs','mack','maid','maids','mint','mints','dal','daisy']);
   // the ways a letter's name is written down
   const LETTER={ay:'a',bee:'b',be:'b',see:'c',sea:'c',cee:'c',dee:'d',ee:'e',ef:'f',eff:'f',gee:'g',jee:'g',aitch:'h',eye:'i',aye:'i',jay:'j',kay:'k',el:'l',ell:'l',em:'m',en:'n',oh:'o',pee:'p',cue:'q',queue:'q',are:'r',ar:'r',our:'r',es:'s',ess:'s',tee:'t',tea:'t',you:'u',vee:'v',ex:'x',why:'y',wye:'y',zed:'z',zee:'z'};
   const letter=(w)=>w.length===1&&/[a-z]/.test(w)?w:LETTER[w]||'';
@@ -86,6 +88,7 @@
       // words that are all right already are joined only when three or more of them sound exactly like one term ("you are a dollar")
       const known=span.every((w)=>KNOWN.has(w));
       if(known&&span.length<3&&!LEX.some((e)=>e.count<span.length&&e.flat===span.join('')))continue;
+      if(span.length===1&&THINGS.has(span[0]))continue;
       if(EDGE.test(span[0])||EDGE.test(span[span.length-1])||span.some((w)=>/\d/.test(w)))continue;
       const hits=[];
       for(const e of LEX){

@@ -77,3 +77,9 @@ test('short complete questions that end on a joining word go at once',async()=>{
   for(const q of ['what am I looking at on','where are we at with','is the markup on the','where is gold at'])assert.equal(V.complete(q),false,q);
   assert.deepEqual(await live('where are we at'),['where are we at']);
 });
+
+test('an everyday noun that sounds like a study or a period stays as heard',()=>{
+  for(const n of ['mac','Mac','mack','maid','mint','dal','daisy'])
+    for(const q of ['put on a '+n,'add a '+n,'put the '+n+' on','show me a '+n])assert.equal(V.fix(q),q,q);
+  assert.equal(V.fix('add mac dee'),'add MACD');
+});
