@@ -18,7 +18,8 @@ test('forget, said many ways, removes the right line and only it',()=>{
  for(const q of ['please forget what I told you about revenge','can you forget that I revenge trade','forget about revenge trading','forget revenge trading',
   'erase the revenge one','could you delete number 2 please','take number 2 off your list','stop remembering the revenge thing','forget the second one','clear my revenge trading habit','remove #2']){
   const p=three();p.say('what do you know about me');
-  assert.match(p.say(q)||'',/Forgotten/,q);assert.deepEqual(p.texts(),['I chase entries','I move my stop away'],q);
+  let out=p.say(q)||'';if(/Should I forget/.test(out))out=p.say('yes');
+  assert.match(out,/Forgotten/,q);assert.deepEqual(p.texts(),['I chase entries','I move my stop away'],q);
  }
 });
 
@@ -103,4 +104,22 @@ test('one member never sees or forgets another’s lines',()=>{
  assert.match(b.say('forget number 1'),/nothing to remove/);assert.equal(b.say('focus on number 1'),null);
  b.say('forget everything about me');b.say('yes');
  assert.equal(a.texts().length,1);assert.equal(a.rec().every,7);
+});
+
+test('a delete that does not name the saved lines asks first',()=>{
+ for(const q of ['forget it','forget that','erase the revenge one','forget revenge trading','forget the second one','remove the stop one','forget the stop line',"that's not true any more"]){
+  const p=three();p.say('what do you know about me');p.say('coach me on '+(q.includes('stop')?'my stop':'revenge'));p.say('show nasdaq');
+  assert.match(p.say(q)||'',/Should I forget/,q);assert.equal(p.texts().length,3,q);
+  p.say('no');assert.equal(p.texts().length,3,q);
+ }
+ const p=three();p.say('coach me on my stop');
+ for(const q of ['remove the stop loss line','remove the stop line','delete the stop line','take the stop line off'])assert.equal(p.say(q),null,q);
+ assert.equal(p.texts().length,3);
+});
+
+test('what is hard to do is not saved inverted',()=>{
+ for(const [q,text] of [['I find it hard not to move my stop','move my stop'],['I find it hard to wait for confirmation','finding it hard to wait for confirmation'],
+  ['I have trouble not chasing entries','chasing entries'],['I have trouble waiting for confirmation','trouble waiting for confirmation'],['I struggle to wait for confirmation','struggling to wait for confirmation']]){
+  const p=setup();p.say(q);p.say('yes');assert.deepEqual(p.texts(),[text],q);
+ }
 });

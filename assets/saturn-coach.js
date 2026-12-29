@@ -49,6 +49,8 @@ const EVERY={1:'once a day',3:'once every 3 days',7:'once a week'};
 // words that name something on the screen, never a kept line
 const THINGS=/\b(?:alerts?|drawings?|charts?|indicators?|layouts?|watchlist|rsi|ema|macd|lines?|zones?|levels?|orders?|positions?|notes?|files?|documents?|library|entry|entries at|screenshot|filter|theme)\b/;
 const VAGUE=/^(?:the |my |a )?(?:stop(?: loss)?|sl|news|releases?|plan|journal|position size|lot size|risk|wait)$/;
+// things worth doing: hard to do is the opposite of doing them
+const HARD=/^(?:waiting|following|sticking|keeping|holding|journal\w*|using|setting|letting|being|taking profits?|cutting (?:my )?losses|stopping)\b/i;
 const ORDINAL={first:0,second:1,third:2,fourth:3,fifth:4,last:-1};
 // a statement about somebody else's trades, or the machine's, is never kept as the person's own
 const OTHERS=/\b(?:the |my )?(?:bot|bots|council|obsidian|copier|algo|strategy|system)\b.{0,30}\b(?:did|keeps?|always|chas|mov|trad|clos|open|lost)|\b(?:he|she|they|my (?:friend|brother|sister|mate)) (?:keeps?|always|did|does|tends?|often)\b/;
@@ -110,38 +112,49 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
  }
  const ofKind=(s,kind)=>s.items.filter(i=>!kind||i.kind===kind||kind==='habit'&&i.kind==='mistake');
  function drop(s,hit){s.items=s.items.filter(i=>i!==hit);if(s.focus===hit.id)s.focus=0;last=shown=undo=null;return save(s)?say('Forgotten: “'+hit.text+'”.'):failed();}
- function dropMany(s,rows,what){
+ // only a sentence that names the saved lines deletes at once; any other wording is asked about first
+ const NAMED=/\b(?:goals?|habits?|mistakes?|weakness(?:es)?|memory|memories|told you|you (?:saved|kept|know|remember(?:ed)?|noted|stored)|number \d+)\b|#\d|\bthat i |^(?:stop (?:remembering|keeping)|don'?t (?:remember|keep)) /;
+ function remove(s,hit,said){
+  if(NAMED.test(said))return drop(s,hit);
+  point(hit);pending={type:'drop',id:hit.id,at:now()};
+  return say('Should I forget “'+hit.text+'”? Say “yes” or “no”. It stays until you say yes.');
+ }
+ function dropMany(s,rows,what,said){
   if(!rows.length)return say('I hold no '+what+', so nothing was removed.');
-  if(rows.length===1)return drop(s,rows[0]);
+  if(rows.length===1)return remove(s,rows[0],said);
   pending={type:'many',ids:rows.map(i=>i.id),at:now()};
   return say('This deletes '+rows.length+' lines and cannot be undone:\n'+rows.map(i=>'“'+i.text+'”').join('\n')+'\nSay “yes” to delete or “no” to keep.');
  }
  // which kept line "forget …" means; null leaves the sentence to the rest of the companion
- function forget(s,t,verb){
+ function forget(s,t,verb,said){
+  // a "line" may be one on the chart: only "forget" or "erase" takes it to the memory
+  if(/\blines?\b/.test(t)&&!/^(?:forget|erase)$/.test(verb)&&!NAMED.test(said))return null;
   let n;
   const none=what=>say('I hold no '+what+', so nothing was removed.');
   const which=rows=>say('More than one line fits. Say which number, like “forget number 1”:\n'+listing(s));
   const seen=now()-listed<RECENT;
-  if(n=/^(?:(?:number|line|memory|item) |#)(\d+)$/.exec(t))return s.items[n[1]-1]?drop(s,s.items[n[1]-1]):s.items.length?say('There is no number '+n[1]+', so nothing was removed.\n'+listing(s)):verb==='forget'?say('I hold nothing about you, so there is nothing to remove.'):null;
-  if(/^(?:that|this|it)(?: one)?$/.test(t)){const i=referred(s);return i?drop(s,i):null;}
+  if(n=/^(?:(?:number|line|memory|item) |#)(\d+)$/.exec(t))return s.items[n[1]-1]?remove(s,s.items[n[1]-1],said):s.items.length?say('There is no number '+n[1]+', so nothing was removed.\n'+listing(s)):verb==='forget'?say('I hold nothing about you, so there is nothing to remove.'):null;
+  if(/^(?:that|this|it)(?: one)?$/.test(t)){const i=referred(s);return i?remove(s,i,said):null;}
   if(n=/^(?:that|this|the|my) (goal|habit|mistake)$/.exec(t)){
    const rows=ofKind(s,n[1]),i=referred(s);
-   if(i&&rows.includes(i))return drop(s,i);
-   return rows.length===1?drop(s,rows[0]):rows.length?which(rows):none(NAME[n[1]]+' of yours');
+   if(i&&rows.includes(i))return remove(s,i,said);
+   return rows.length===1?remove(s,rows[0],said):rows.length?which(rows):none(NAME[n[1]]+' of yours');
   }
   if(n=/^(?:all )?(?:of )?(?:my|the) (goals|habits|mistakes|weaknesses)$|^all (?:of )?(?:my |the )?(goals?|habits?|mistakes?)$/.exec(t)){
    const w=n[1]||n[2],kind=/goal/.test(w)?'goal':/habit/.test(w)?'habit':'mistake';
-   return dropMany(s,ofKind(s,kind),NAME[kind]+' of yours');
+   return dropMany(s,ofKind(s,kind),NAME[kind]+' of yours',said);
   }
-  if(/^(?:both(?: of (?:them|those))?|(?:all )?(?:of )?(?:them|those)(?: all)?|all of them)$/.test(t))return seen&&/^(?:forget|erase)$/.test(verb)&&s.items.length?dropMany(s,[...s.items],'line'):null;
+  if(/^(?:both(?: of (?:them|those))?|(?:all )?(?:of )?(?:them|those)(?: all)?|all of them)$/.test(t))return seen&&/^(?:forget|erase)$/.test(verb)&&s.items.length?dropMany(s,[...s.items],'line',said):null;
   if(n=/^(?:the |my )?(first|second|third|fourth|fifth|last|latest|newest) ?(one|line|thing|goal|habit|mistake)?(?: (?:i (?:told|gave) you|you (?:saved|kept)))?$/.exec(t)){
    const kind=NAME[n[2]]?n[2]:null,rows=kind?ofKind(s,kind):s.items;
    if(!kind&&!/you|line/.test(t)&&!(seen&&/^(?:forget|erase)$/.test(verb)))return null;
-   const hit=rows.at(ORDINAL[n[1]]??-1);return hit?drop(s,hit):none(kind?NAME[kind]+' there':'line there');
+   const hit=rows.at(ORDINAL[n[1]]??-1);return hit?remove(s,hit,said):none(kind?NAME[kind]+' there':'line there');
   }
   if(/^(?:what (?:helps|works)(?: for me)?|the (?:tip|remedy))$/.test(t)){
    const i=referred(s)?.works?referred(s):s.items.filter(x=>x.works).length===1?s.items.find(x=>x.works):null;
-   if(!i)return null;const old=i.works;i.works='';return save(s)?say('Removed “'+old+'” from “'+i.text+'”. The line itself stays.'):failed();
+   if(!i)return null;const old=i.works;
+   if(!NAMED.test(said)){pending={type:'set',patch:{},works:i.id,done:'Removed “'+old+'”. The line itself stays.',at:now()};return say('Should I remove “'+old+'” from “'+i.text+'”? Say “yes” or “no”.');}
+   i.works='';return save(s)?say('Removed “'+old+'” from “'+i.text+'”. The line itself stays.'):failed();
   }
   let kind=null,about=null;
   if(n=/^(?:the |my )?(goal|habit|mistake|line|one|thing) (?:about|on|with|of) (.+)$/.exec(t)){kind=n[1];about=n[2];}
@@ -151,16 +164,16 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
   // "the gold one" may be an alert or a drawing: a bare "one" or "thing" must name a behaviour
   if(about&&(!/^(?:one|thing)$/.test(kind)||tagsOf(about).length)){
    const rows=best(s,about.replace(/^my /,'')),same=NAME[kind]?rows.filter(i=>ofKind(s,kind).includes(i)):rows,hits=same.length?same:rows;
-   if(hits.length===1)return drop(s,hits[0]);
+   if(hits.length===1)return remove(s,hits[0],said);
    if(hits.length)return which(hits);
    return NAME[kind]?none(NAME[kind]+' about '+about.replace(/^my /,'')):kind==='what'?none('line about '+about.replace(/^my /,'')):null;
   }
   // a topic or the line's own words: only a behaviour, never something on the screen
   if(about||THINGS.test(t)||VAGUE.test(t))return null;
-  const exact=s.items.find(i=>i.text.toLowerCase()===t);if(exact)return drop(s,exact);
+  const exact=s.items.find(i=>i.text.toLowerCase()===t);if(exact)return remove(s,exact,said);
   const tags=tagsOf(t.replace(/^my /,''));if(!tags.length)return null;
   const hits=best(s,t.replace(/^my /,'')).filter(i=>tagsOf(i.text).some(x=>tags.includes(x)));
-  if(hits.length===1)return drop(s,hits[0]);
+  if(hits.length===1)return remove(s,hits[0],said);
   if(hits.length)return which(hits);
   return verb==='forget'?none('line about '+t.replace(/^my /,'')):null;
  }
@@ -225,6 +238,7 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
      if(p.type==='drop'){const i=s.items.find(x=>x.id===p.id);return i?drop(s,i):say('That line is already gone.');}
      if(p.type==='set'){
       if(p.mute){const i=s.items.find(x=>x.id===p.mute);if(!i)return say('That line is already gone.');i.muted=true;}
+      if(p.works){const i=s.items.find(x=>x.id===p.works);if(i)i.works='';}
       Object.assign(s,p.patch);return save(s)?say(p.done):failed();
      }
      if(p.list){const out=p.list.map(x=>keep(s,x.kind,x.text).text);undo=null;return say(out.join('\n'));}
@@ -350,7 +364,7 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
   if(!/^(?:delete|remove|drop|erase) number \d+$/.test(cmd)){
    const tail='(?: (?:any ?more|please|for me|from (?:your |the )?(?:coach(?:ing)? )?(?:memory|list)))*$';
    if(m=new RegExp('^(forget|delete|remove|drop|erase|scrap|wipe|clear|get rid of|stop (?:tracking|remembering|keeping)|don\'?t (?:remember|keep|track)) (?:about )?(.+?)'+tail).exec(cmd)||new RegExp('^(take) (.+?) (?:off|out)(?: of)?(?: (?:your |the )?(?:memory|list))?'+tail).exec(cmd)){
-    const r=forget(s,m[2],m[1]);if(r)return r;
+    const r=forget(s,m[2],m[1],cmd);if(r)return r;
     if(/\b(?:your memory|told you|you (?:saved|kept|know|remember|stored|noted))\b/.test(cmd)&&!THINGS.test(m[2]))return say(s.items.length?'I could not tell which line you mean, so nothing was removed. Say “forget number 1”:\n'+listing(s):'I hold nothing about you, so there is nothing to remove.');
    }
   }
@@ -360,10 +374,10 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
    if(hits.length===1&&!/^(?:that|this|the) .*(?:goal|habit)\b/.test(what)){point(hits[0]);pending={type:'drop',id:hits[0].id,at:now()};return say('Good to hear. Should I forget “'+hits[0].text+'”? Say “yes” or “no”. It stays until you say yes.');}
   }
   if(m=/^(?:i'?ve|i have|i) (?:dropped|given up(?: on)?|abandoned|scrapped|quit) ((?:that|this|the|my) (?:.+? )?(?:goal|habit)(?: (?:of|about) .+)?)$/.exec(q)){
-   const r=forget(s,m[1]);if(r)return r;
+   const r=forget(s,m[1],'forget',q);if(r)return r;
   }
   if(/^(?:that'?s|that is|it'?s|it is) (?:not (?:true|the case|me) (?:any ?more|now)|no longer (?:true|me))(?:[,;.]? (?:so )?(?:please )?(?:remove|delete|forget|drop) (?:it|that))?$/.test(q)){
-   const i=referred(s);if(i)return drop(s,i);
+   const i=referred(s);if(i)return remove(s,i,q);
   }
   // ---- how to talk, and what helped ----
   const coached=shown&&now()-shown.at<RECENT;
@@ -480,8 +494,12 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
    const out=list.map(x=>keep(s,x.kind,x.text).text);undo=null;return say(out.join('\n'));
   }
   if(m=/^(?:(?:my (?:biggest|main|worst|number one) |one of my (?:biggest |main |worst )?)(weakness(?:es)?|mistakes?|problems?|issues?|bad habits?) is|i (?:have (?:trouble|a problem|difficulty) (?:with )?|find it (?:hard|difficult) (?:not )?to |find myself |(?:keep on) )|(?:lately |recently )?i(?:'ve| have) been (?=(?:over|chas|revenge|add|averag|cut|clos|rush|jump|fomo|tilt)))(.+)$/i.exec(body)){
-   const v=bare(m[2].trim()),negated=/\bnot to\b/i.test(body);
-   if(tagsOf(q).length)return offer('mistake',negated?'not '+v:v);
+   // "hard not to move my stop" means it is moved; "hard to wait" means it is not waited for
+   let v=bare(m[2].trim());
+   if(/\bfind it (?:hard|difficult) to\b/i.test(body))v='finding it hard to '+v;
+   else if(/^not /i.test(v))v=v.slice(4);
+   else if(/\b(?:trouble|a problem|difficulty) (?!with\b)/i.test(body)&&HARD.test(v))v='trouble '+v;
+   if(tagsOf(q).length)return offer('mistake',v);
   }
   if(m=/^(?:my (goal|habit|mistake|weakness|bad habit|problem) is|(add|new)(?: a| my)? (goal|habit|mistake)|(goal|habit|mistake) ?:)[: ]+(.+)$/i.exec(body)){
    const w=(m[1]||m[3]||m[4]).toLowerCase(),v=bare(m[5]);
@@ -498,7 +516,9 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
   const habitOf=/^i (?:have|'ve got|got) a (?:bad )?(?:habit|tendency) (?:of|to) (.+)$/i.exec(body);
   if(habitOf)return offer('mistake',habitOf[1]);
   if(m=/^(?:i (?:keep|always|usually|often|tend to|can'?t (?:stop|help)|struggle (?:with|to))|i'?m (?:really )?bad at|my (?:issue|trouble) is) (.+)$/i.exec(body)){
-   const v=m[1];
+   let v=m[1];
+   if(/^i struggle to /i.test(body))v='struggling to '+v;
+   else if(/^i'?m (?:really )?bad at /i.test(body)&&HARD.test(v))v='bad at '+v;
    if(!tagsOf(q).length&&!/\b(?:when|even though) i (?:shouldn'?t|should not)\b/.test(q))return null;
    return offer(/\b(?:always|usually|keep|tend)\b.*\b(?:journal|wait for|follow my|review)\b/i.test(q)?'habit':'mistake',v);
   }
