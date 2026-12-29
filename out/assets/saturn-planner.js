@@ -1193,8 +1193,9 @@
         notes=' At '+f(ask.how.price)+' the closed candles show '+(e.turns||0)+' turns: it would be your level, not one the candles gave.';
         const b=S.B;if(ask.how.price>Math.max(...b.map(x=>x.high))||ask.how.price<Math.min(...b.map(x=>x.low)))notes+=' That price is outside every candle loaded.';}
       const changes=L.map(x=>({piece:x,drop:x.stored,add:ask.verb==='edit'?x.shapes.map(d=>styled(d,ask.how)):[]}));
-      s.draft={edit:{c,changes,said:ask.verb==='remove'?'removed':ask.how.said},spec:c.spec,at:env.now()};s.near=true;s.at=env.now();
-      return say(true,'Change ready. Nothing is changed yet.\n'+L.map(x=>(ask.verb==='remove'?'Take off ':ask.how.price!=null?'Move ':'Make ')+x.name+' '+spot(x,f)+(ask.verb==='remove'?'':ask.how.price!=null?' to '+f(ask.how.price):' '+ask.how.said)+'.').join('\n')+notes+(lost.length?' The one you changed stays.':'')+'\nSay “approve”, or “cancel”.');
+      const waiting=s.draft&&env.now()-s.draft.at<HOUR*1.5?s.draft.edit?'This replaces the change that was waiting ('+s.draft.edit.what+'); that one was not made.\n':'The preview that was waiting is dropped; nothing from it was drawn.\n':'';
+      s.draft={edit:{c,changes,said:ask.verb==='remove'?'removed':ask.how.said,what:(ask.verb==='remove'?'take off ':'change ')+L.map(x=>x.name+' '+spot(x,f)).join(', ')},spec:c.spec,at:env.now()};s.near=true;s.at=env.now();
+      return say(true,waiting+'Change ready. Nothing is changed yet.\n'+L.map(x=>(ask.verb==='remove'?'Take off ':ask.how.price!=null?'Move ':'Make ')+x.name+' '+spot(x,f)+(ask.verb==='remove'?'':ask.how.price!=null?' to '+f(ask.how.price):' '+ask.how.said)+'.').join('\n')+notes+(lost.length?' The one you changed stays.':'')+'\nSay “approve”, or “cancel”.');
     };
   }
   async function applyEdit(env,d){
@@ -1275,6 +1276,8 @@
     if(/^(?:resume|start) learning[.!?]*$/.test(q)){store(env,p=>{delete p.learn;});return null;}
     const run=f=>({run:async()=>{try{return await f();}catch(e){return say(false,'That did not work: '+plainError(e)+' Nothing more was changed.');}}});
     const live=s.near&&t-s.at<HOUR*1.5,ask=q.includes('?');
+    // the structure markup is one switch for every chart (assets/pet-tasks.js), not a change to the plan
+    if(/^(?:show|hide|mark|turn on|turn off|remove) (?:the )?(?:market )?(?:structure|markup) (?:on|for) (?:each|every|all|both)\b[^,;]*$/.test(q.replace(/[.?!]+$/,'')))return null;
     let m;
     if(s.pick&&t-s.pick.at<HOUR){const p=s.pick;s.pick=null;
       const n=/^(?:number |no |# ?)?(\d{1,2})[.!]*$/.exec(q),all=/^(?:all(?: of them)?|both)[.!]*$/.test(q),f=!n&&!all&&/^(?:the )?(?:\w+ )?one[.!]*$/.test(q)&&picker(q);
@@ -1304,6 +1307,12 @@
       if(a?.text)return run(()=>say(false,a.text));
       if(a)return run(()=>{const k=s.asking;k.asks.shift();if(!k.spec.items.length&&!k.asks.length){s.asking=null;return say(false,'Then there is nothing left to draw.');}return begin(env,{spec:k.spec,asks:k.asks,notes:k.notes});});
       if(YES.test(q))return run(()=>say(false,'Nothing to approve yet. '+s.asking.asks[0].text));
+    }
+    // other talk since the preview: the plan still waits. Its own word draws it; a bare “yes” is asked about first
+    if(s.draft&&!live&&t-s.at<HOUR*1.5&&!others?.asked?.()){
+      if(/^(?:approve|apply)(?: (?:the )?plan)?[.! ]*$/.test(q)){s.near=true;return turn(text,env,others);}
+      if(/^(?:yes|ok(?:ay)?|do it|go ahead|yes do it)[.! ]*$/.test(q))return run(()=>{s.near=true;return say(false,'The plan from before is still waiting, and nothing from it is drawn. Say “approve” to go ahead, or “cancel”.');});
+      if(/^(?:cancel|(?:cancel|drop|discard) (?:the )?(?:plan|preview))[.! ]*$/.test(q))return run(()=>{s.draft=null;s.past=[];return say(true,'Dropped the plan. The chart is as it was.');});
     }
     if(s.draft&&live){
       if(ask&&YES.test(q.replace(/\?/g,'').trim()))return run(()=>say(false,'Not drawn yet. Say “approve” without a question to draw it.'));
@@ -1364,9 +1373,11 @@
     return say(true,k.toUpperCase()+' by its closed swings:\n'+L.map(([f,w,y])=>'• '+flabel(f)+': '+w+' ('+y+')').join('\n')+'\n'+(up===4||down===4?'All four agree.':up>=3||down>=3?'Three of four agree.':'They do not agree.')+' This is a reading of structure, not a tested edge.');}
   // another feature took the conversation: a bare “yes” is no longer about the plan
   const release=env=>{const s=STATE.get(env);if(s)s.near=false;};
+  // a new conversation: nothing waits any more
+  const drop=env=>{const s=STATE.get(env);if(s){s.near=false;s.draft=null;s.pick=null;s.asking=null;}};
   // a plan written by another reader (assets/saturn-strategy.js): previewed like any other, drawn only after “approve”
   const propose=(env,spec,notes=[])=>{const s=state(env);s.paused=null;s.draft=null;s.past=[];s.asking=null;return preview(env,{spec,notes,base:null});};
-  const api={pieces,picker,choose,drawnAsk,toolAsk,priceAsk,propose,normal,lex,parse,title,revise,zones,levels,trends,swings,structure,crossings,average,wilder,trueRange,solve,script,turn,release};
+  const api={pieces,picker,choose,drawnAsk,toolAsk,priceAsk,propose,normal,lex,parse,title,revise,zones,levels,trends,swings,structure,crossings,average,wilder,trueRange,solve,script,turn,release,drop};
   root.AureumSaturnPlanner=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

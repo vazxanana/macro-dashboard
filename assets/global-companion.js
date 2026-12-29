@@ -7570,7 +7570,7 @@ async function start(){
  function refreshGreeting(){if(brain?.greeting)greetingHeading.textContent=brain.greeting(defaultGreeting);}
  refreshGreeting();
  let trendHelp=null;
- function resetConversation(){clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.release?.(petWorld);window.AureumSaturnMtf?.release(petWorld);talk?.reset();coach?.release();proactive?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
+ function resetConversation(){clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.drop?.(petWorld);window.AureumSaturnMtf?.release(petWorld);talk?.reset();coach?.release();proactive?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
  stop.onclick=()=>planning?.abort();
  async function prepareTalk(q){
   const controller=new AbortController();
@@ -9298,7 +9298,7 @@ async function start(){
   // what an older command understands whole stays with it; its answer is kept, so it is never asked twice
   let earlySetup,earlyContext;
   // a reading across timeframes, and drawing it, come first (assets/saturn-mtf.js)
-  const planned=planner&&window.AureumSaturnMtf?.turn(q,petWorld)||planner&&planner.turn(q,petWorld,{context:()=>(earlySetup=older?.setupReviewTurn?.(q,petWorld)||older?.setupTurn?.(q,petWorld)||null)||(earlyContext=older?.planContext?.(q,petWorld)||null),plan:()=>older?.plan?.(q)});
+  const planned=planner&&window.AureumSaturnMtf?.turn(q,petWorld)||planner&&planner.turn(q,petWorld,{asked:()=>/approv/i.test([...log.children].reverse().find(x=>x.dataset.role==='assistant')?.querySelector('span')?.innerText||''),context:()=>(earlySetup=older?.setupReviewTurn?.(q,petWorld)||older?.setupTurn?.(q,petWorld)||null)||(earlyContext=older?.planContext?.(q,petWorld)||null),plan:()=>older?.plan?.(q)});
   if(planned){
    window.AureumPetTasks?.releaseSetupEvent?.(petWorld);handoffGeneration++;clearPageRun();clearRecovery();message('user',q,false);input.value='';working(true);
    let done=null;try{done=await planned.run();}catch{}
@@ -9459,7 +9459,10 @@ async function start(){
    if(disposed||!identityReady||stale()){working(false);return;}
   }catch(e){
    if(disposed||!identityReady){working(false);return;}
-   if(small){clearRecovery();message('user',q,false);input.value='';plain();working(false);return;}if(speaking&&live?.on())live.reply('I could not open the chat. No page action was requested.');status.textContent='Could not open private chat. Your draft is still here. '+e.message;working(false);offerHelp(false,q);input.focus({preventScroll:true});return;}
+   if(small){clearRecovery();message('user',q,false);input.value='';plain();working(false);return;}if(speaking&&live?.on())live.reply('I could not open the chat. No page action was requested.');status.textContent='Could not open private chat. Your draft is still here. '+e.message;working(false);
+    // every message gets a reply, also the second one while the saved chats stay out of reach
+    if(typeof message!=='function'||window.AureumSaturnTalk?.unread(q))offerHelp(false,q);
+    else{message('user',q,false);message('assistant','I didn’t catch that one, and the free-form helper is not reachable just now. I can still answer these:',false);offerHelp(true,q);}input.focus({preventScroll:true});return;}
   const exactRetry=restoredPrompt&&q===failedPrompt;
   const recent=(exactRetry&&history.at(-1)?.role==='user'&&history.at(-1)?.text===q.slice(0,600)?history.slice(0,-1):history).slice(-6);
   clearRecovery();if(!exactRetry)message('user',q,true,!firstSaved);input.value='';
@@ -10068,6 +10071,7 @@ async function start(){
   theme(v){if(window.msSetTheme){window.msSetTheme(v);return;}const R=document.documentElement;R.dataset.theme=v;delete R.dataset.themeAuto;try{const p=JSON.parse(localStorage.getItem('msPrefs')||'{}');p.theme=v;localStorage.setItem('msPrefs',JSON.stringify(p));}catch{}},
   look(v){window.mxLook?.set(v);},
   tint(v){localStorage.setItem('mxTint',v);const R=document.documentElement;if(v==='sage')delete R.dataset.tint;else R.dataset.tint=v;if((window.mxLook?.get()||'standard')!=='standard')window.mxLook.set('standard');},
+  looks(){const R=document.documentElement;let tint='sage',view='simple';try{tint=localStorage.getItem('mxTint')||R.dataset.tint||'sage';if(localStorage.getItem('ms-phone')==='full')view='full';}catch{}return {theme:R.dataset.theme==='midnight'||R.dataset.theme==='dark'?'dark':'light',tint,view,look:window.mxLook?.get()||'standard'};},
   view(v){if(window.msPhoneView){window.msPhoneView(v);return;}if(v==='full')localStorage.setItem('ms-phone','full');else localStorage.removeItem('ms-phone');},
   shows(kind,v){const R=document.documentElement;if(kind==='theme')return (R.dataset.theme==='midnight'?'dark':R.dataset.theme)===v;try{return kind==='tint'?localStorage.getItem('mxTint')===v:(localStorage.getItem('ms-phone')==='full')===(v==='full');}catch{return false;}},
   async chart(market,frame){const desk=onDesk();return desk?desk.do({do:'charts',list:[{k:market||null,tf:frame||null}]}):null;},

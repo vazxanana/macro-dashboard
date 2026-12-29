@@ -2781,6 +2781,12 @@
         if(a.what!=='day'){const w=C.prevWeek(B,Date.now()/1000,C.CRYPTO.has(k));if(!w.length)fail('I could not read last week of '+C.labelOf(k)+'.');hl(w,'last week');}
         return 'Marked on '+C.labelOf(k)+': '+(await draw1(L)).join('; ')+'. Days run on UTC.';
       },
+      async recolour(a){
+        await ready(S.act);const k=S.cells[S.act].k,mine=drawn.filter((x)=>x[0]===k);let n=0;
+        for(const x of mine)if(paint(k,x[1],a.colour)){x[2]=a.colour;n++;}
+        if(!n)fail('I have drawn no lines on this chart on this visit, so nothing was recoloured. Say which drawing you mean.');
+        return 'Made the '+(n===1?'line':n+' lines')+' I drew '+a.said+'. Say “undo” to put the colour back.';
+      },
       async unmark(){const n=drawn.length;clearLines([]);return n?'Removed the '+n+(n===1?' line':' lines')+' I drew. Your own drawings are untouched.':'I have drawn no lines on this visit. Your own drawings are untouched.';},
       async replay(a){
         const c=act();if(a.off){if(!c.replay)return 'No replay is running.';rp(c,'exit');return 'Replay closed. You are back on live candles.';}
@@ -2813,6 +2819,12 @@
       }
     };
     const switches=()=>{let x={};try{x=JSON.parse(ls.get('cp-ideas')||'{}')||{};}catch{}return ['traps','odds','ghost','mood'].filter((k)=>x[k]).join(',');};
+    // one of the lines drawn here, given a colour (or its own back)
+    function paint(k,p,colour){
+      const d=window.MSDraw.saved(k).find((d)=>d.type==='h'&&!d.lock&&!d.alert&&Math.abs(d.price-p)<1e-9);if(!d)return false;
+      if(d.cc===colour)return true;const o={...d};if(colour)o.cc=colour;else delete o.cc;
+      return !!window.MSDraw.apply?.(k,[o],[JSON.stringify(d)]);
+    }
     function clearLines(keepList){
       for(const [k,p] of drawn.slice(keepList.length)){const i=window.MSDraw.saved(k).findIndex((d)=>d.type==='h'&&!d.lock&&!d.alert&&Math.abs(d.price-p)<1e-9);if(i>=0)window.msAlertRemove(k,i);}
       drawn=keepList.slice();
@@ -2820,8 +2832,8 @@
     return Object.freeze({
       can:(what)=>Object.hasOwn(D,what),
       async do(a){await until(()=>CELLS[S.act],10000,'X Charts has not finished loading.');if(!Object.hasOwn(D,a.do))fail('I can’t do that on the charts.');return D[a.do](a);},
-      snap:()=>({s:JSON.stringify(S),lines:drawn.slice(),x:switches()}),
-      async put(b){clearLines(b.lines);if(typeof b.x==='string'&&b.x!==switches()){const I=await ideas();if(I)for(const k of ['traps','odds','ghost','mood'])if(I.on(k)!==b.x.includes(k))I.set(k,b.x.includes(k));}if(b.s!==JSON.stringify(S)||act().replay){applyState(JSON.parse(b.s));save();await Promise.all(inLay().map(ready));}}
+      snap:()=>({s:JSON.stringify(S),lines:drawn.map((x)=>x.slice()),x:switches()}),
+      async put(b){clearLines(b.lines.map((x)=>x.slice()));for(const [k,p,colour] of b.lines)paint(k,p,colour);if(typeof b.x==='string'&&b.x!==switches()){const I=await ideas();if(I)for(const k of ['traps','odds','ghost','mood'])if(I.on(k)!==b.x.includes(k))I.set(k,b.x.includes(k));}if(b.s!==JSON.stringify(S)||act().replay){applyState(JSON.parse(b.s));save();await Promise.all(inLay().map(ready));}}
     });
   }
   // what assets/saturn-control.js reads, and the few view moves no button makes. View only: no order, account or saved data is changed here
