@@ -2,7 +2,8 @@
    be answered first, what cannot be checked, and, after the reader approves, checks on closed candles and a preview through the chart planner.
    Library text is untrusted data. It is only matched against the fixed condition types below: it never becomes a command, a reply, a prompt,
    chart code or stored memory (what is kept is the file's id, a fingerprint of its text and the reader's own answers), and nothing written in
-   it can approve anything. A match means written conditions hold on closed candles. It is never a tested edge, and no order is ever placed. */
+   it can approve anything. A sentence it cannot read may be given a meaning by the reader, in the reader's own words ("statement 3 means …"):
+   those words are read by the same rules, are kept with the answers and are shown as the reader's, never as the document's. A match means written conditions hold on closed candles. It is never a tested edge, and no order is ever placed. */
 (function(root){
   'use strict';
   const planner=()=>root.AureumSaturnPlanner||(typeof require==='function'?require('./saturn-planner.js'):null);
@@ -84,6 +85,20 @@
   const maOf=t=>{const m=/^(?:(\d{1,4}) )?(ema|sma|wma|hma|ma)$/.exec(t);return {n:m[1]?+m[1]:null,type:m[2]==='ma'?null:m[2]};};
   const re=x=>new RegExp(x);
   const RECOGNIZE=[
+    // clock times: both ends written the same way (08:00, or 8am), so morning and evening are never guessed
+    [/\b(?:between|from) (\d{1,2})(?::(\d\d))? ?(am|pm)? (?:and|to|until|till|-) ?(\d{1,2})(?::(\d\d))? ?(am|pm)?(?: (?:in )?(utc|gmt|london|new york)(?: time)?)?(?![a-z0-9:])/,m=>{
+      const at=(h,min,ap)=>{if(ap?+h<1||+h>12:min===undefined||+h>24)return null;if(+(min||0)>59)return null;const v=(ap?+h%12+(ap==='pm'?12:0):+h)*60+ +(min||0);return v<=1440?v:null;};
+      if(!!m[3]!==!!m[6])return null;const from=at(m[1],m[2],m[3]),to=at(m[4],m[5],m[6]);
+      return from==null||to==null||from===to?null:{kind:'window',from,to,zone:m[7]?m[7]==='gmt'?'utc':m[7]==='new york'?'ny':m[7]:null};}],
+    [/\bmacd histogram (?:is |stays )?(?:(above|below) (?:the )?(?:zero|0)(?: line)?|(positive|negative))(?![a-z0-9])/,m=>({kind:'macd',part:'hist',op:m[1]?opOf(m[1]):m[2]==='positive'?'above':'below'})],
+    [/\bmacd(?: line)? (?:(crosses|crossing)|is |stays )? ?(above|below) (?:the |its )?(?:(signal)(?: line)?|(zero|0)(?: line)?)(?![a-z0-9])/,m=>({kind:'macd',part:m[3]?'signal':'zero',op:opOf(m[2]),cross:!!m[1]})],
+    [/\brsi(?: (\d{1,3}))?(?: (?:is|stays|must be|should be|remains|reads?))* between (\d{1,2}) and (\d{1,2})\b/,m=>+m[2]<+m[3]?{kind:'rsi_between',n:m[1]?+m[1]:14,lo:+m[2],hi:+m[3],assumed:!m[1]}:null],
+    [re('\\b'+MA+' (?:is |must be |stays )?(rising|falling|sloping up|sloping down|pointing up|pointing down|slopes up|slopes down|points up|points down)\\b'),m=>({kind:'slope',a:maOf(m[1]),op:/rising|up/.test(m[2])?'above':'below',n:null})],
+    [/\b(?:closes? )?(above|below|over|under) (?:the )?(?:previous|prior) (?:candle|bar)(?:'s)? (high|low|close)\b/,m=>({kind:'prev',op:opOf(m[1]),field:m[2]})],
+    [/\b(?:closes? )?(above|below|over|under) the (high|low|close) of the (?:previous|prior) (?:candle|bar)\b/,m=>({kind:'prev',op:opOf(m[1]),field:m[2]})],
+    [/\b(?:closes? )?(above|below|over|under) (?:the )?(?:(highest high|lowest low|high|low) of the (?:last|previous|prior) (\d{1,3}) (?:candles|bars)|(\d{1,3})[ -](?:candle|bar) (high|low))\b/,m=>{const n=+(m[3]||m[4]),side=/low/.test(m[2]||m[5])?'low':'high';
+      return n>=2&&n<=500?{kind:'breakout',op:opOf(m[1]),side,n}:null;}],
+    [/\b(inside|outside) (?:bar|candle)\b/,m=>({kind:'bar_shape',shape:m[1]})],
     [re('\\b'+MA+' (?:has )?(?:cross(?:es|ed|ing)?|cuts?) (?:back )?'+OP+' (?:the )?'+MA+'\\b'),m=>({kind:'ma_cross',a:maOf(m[1]),b:maOf(m[3]),op:opOf(m[2])})],
     [re('\\b'+MA+' (?:is |stays |holds |remains |trading )?'+OP+' (?:the )?'+MA+'\\b'),m=>({kind:'ma_ma',a:maOf(m[1]),b:maOf(m[3]),op:opOf(m[2])})],
     [re('\\b(?:cross(?:es|ed|ing)?) (?:back )?'+OP+' (?:the |its )?'+MA+'\\b'),m=>({kind:'price_cross',a:maOf(m[2]),op:opOf(m[1])})],
@@ -92,24 +107,44 @@
     [re('\\brsi(?: (\\d{1,3}))?(?: (?:is|stays|must be|should be|remains|reads?|value))* (?:'+OP+'|([<>])) ?(\\d{1,2})\\b'),m=>({kind:'rsi',n:m[1]?+m[1]:14,op:m[3]?m[3]==='>'?'above':'below':opOf(m[2]),v:+m[4],assumed:!m[1]})],
     [re('\\brsi(?: (\\d{1,3}))?(?: (?:is|gets|goes|reads|shows|stays|becomes))* (oversold|overbought)\\b'),m=>({kind:'rsi',n:m[1]?+m[1]:14,op:m[2]==='oversold'?'below':'above',v:null,word:m[2],assumed:!m[1]})],
     [re('\\b(oversold|overbought) (?:on (?:the )?)?rsi(?: (\\d{1,3}))?\\b'),m=>({kind:'rsi',n:m[2]?+m[2]:14,op:m[1]==='oversold'?'below':'above',v:null,word:m[1],assumed:!m[2]})],
-    [/\b(sweeps?|swept|takes? out|closes? (?:above|below|over|under)|(?:is |trades? )?(?:above|below|over|under)) (?:the )?(previous|prior|yesterday's|yesterdays|last) ?(day|week)?(?:'s)? (high|low)\b(?: and (?:then )?(?:closes?|comes?) (?:back )?(above|below|inside)(?: (?:it|the level))?)?/,
-      m=>{const sweep=/swe|take/.test(m[1]);if(m[2]==='last'&&!m[3]||m[5]&&(!sweep||m[5]!=='inside'&&m[5]!==(m[4]==='low'?'above':'below')))return null;
-        return {kind:'level',period:m[3]==='week'?'week':'day',side:m[4],how:sweep?'sweep':'beyond',op:/below|under/.test(m[1])?'below':/above|over/.test(m[1])?'above':m[4]==='high'?'above':'below'};}],
+    [/\b(sweeps?|swept|takes? out|closes? (?:above|below|over|under)|(?:is |trades? )?(?:above|below|over|under)) (?:the )?(previous|prior|yesterday's|yesterdays|last) ?(day|daily|week|weekly)?(?:'s)? (high|low)\b(?: and (?:then )?(?:closes?|comes?) (?:back )?(above|below|inside)(?: (?:it|the level))?)?/,
+      m=>{const sweep=/swe|take/.test(m[1]);if(!/^yesterday/.test(m[2])&&!m[3]||m[5]&&(!sweep||m[5]!=='inside'&&m[5]!==(m[4]==='low'?'above':'below')))return null;
+        return {kind:'level',period:/^week/.test(m[3]||'')?'week':'day',side:m[4],how:sweep?'sweep':'beyond',op:/below|under/.test(m[1])?'below':/above|over/.test(m[1])?'above':m[4]==='high'?'above':'below'};}],
     [/\b(sweeps?|swept|takes? out|closes? (?:above|below|over|under)) (?:the )?(asian?|london|new york)(?: session)?(?:'s)?(?: range)? (high|low)\b(?: and (?:then )?(?:closes?|comes?) (?:back )?(above|below|inside)(?: (?:it|the level))?)?/,
       m=>{const sweep=/swe|take/.test(m[1]);if(m[4]&&(!sweep||m[4]!=='inside'&&m[4]!==(m[3]==='low'?'above':'below')))return null;
         return {kind:'session_level',name:m[2].startsWith('asia')?'asia':m[2]==='london'?'london':'ny',side:m[3],how:sweep?'sweep':'beyond',op:/below|under/.test(m[1])?'below':/above|over/.test(m[1])?'above':m[3]==='high'?'above':'below'};}],
-    [/\b(?:during|inside|in|only trade|trade only(?: in| during)?) (?:the )?(asian?|tokyo|london|new york) (?:session|kill ?zone|hours)\b/,m=>({kind:'time',name:/^(?:asia|tokyo)/.test(m[1])?'asia':m[1]==='london'?'london':'ny'})],
+    [/\b(?:during|inside|in|only trade|trade only(?: in| during)?) (?:the )?(asian?|tokyo|london|new york) (?:session|hours)\b/,m=>({kind:'time',name:/^(?:asia|tokyo)/.test(m[1])?'asia':m[1]==='london'?'london':'ny'})],
     [/\b(?:(?:price )?(?:to )?(?:pulls? ?back|returns?|retraces?|comes? back) (?:in)?to|at|in|into|inside|taps?|touch(?:es)?|reach(?:es)?|enters?) (?:a |an |the |fresh |a fresh |an unbroken )*(demand|supply|supply-demand)? ?(?:zone|area)\b/,m=>({kind:'zone',side:m[1]&&m[1]!=='supply-demand'?m[1]:null})],
     [/\b(?:at|near|into|to|taps?|touch(?:es)?|reach(?:es)?|off|from|bounces? (?:off|from)|rejects?) (?:a |an |the |key |a key |major )*(support|resistance)\b(?!-)(?: (?:level|zone|area))?/,m=>({kind:'sr',side:m[1]})],
     [/\b(38\.2|50|61\.8|78\.6)%? (?:fib(?:onacci)?(?: retracement| level)?|retracement)\b|\b(?:fib(?:onacci)?(?: retracement)?) (?:level )?(?:of )?(38\.2|50|61\.8|78\.6)%?/,m=>({kind:'fib',level:+(m[1]||m[2])})],
     [/\b(bullish|bearish)? ?engulfing(?: candle| bar| pattern)?\b/,m=>({kind:'engulfing',dir:m[1]||null})],
+    [/\b(?:(?:candle|bar) (?:closes?|is) (bullish|bearish)|(bullish|bearish) (?:candle|bar)(?: close)?)\b/,m=>({kind:'colour',dir:m[1]||m[2]})],
   ];
+  // exits: "close my long when …", "if …, exit shorts". Only a whole condition, never a part of the position
+  const OBJECT="(?:(?:the|my|your|all|any|open) )*(longs?|shorts?|buys?|sells?|trades?|positions?|everything)(?: (?:trades?|positions?))?";
+  const EXIT_VERB="(?:exit|close|get out of)";
+  const EXIT_A=new RegExp('^(?:'+EXIT_VERB+'(?: '+OBJECT+')?|get out) (?:when|if|once|as soon as) (.+?)[.!]?$');
+  const EXIT_B=new RegExp('^(?:when|if|once) (.+?),? (?:then )?(?:i )?'+EXIT_VERB+'(?: '+OBJECT+')?[.!]?$');
+  const HEDGED=/\b(?:exit|never|don't|avoid|not|no|old|retired|previous|mistakes?)\b/;
+  function readExit(item){
+    const head=item.heading||'';if(head.startsWith('? ')||HEDGED.test(head.replace(/\bexits?\b/g,'')))return null;
+    const t=plain(item.quote).trim().replace(/^(?:i )?(?:exit(?: rules?)? ?(?::| - ) ?)?(?:i )?/,'');
+    let object,body,m;
+    if((m=EXIT_A.exec(t))){object=m[1];body=m[2];}else if((m=EXIT_B.exec(t))){body=m[1];object=m[2];}
+    else if(/^exits?\b/.test(head)&&(m=/^(?:when|if) (.+?)[.!]?$/.exec(t))){body=m[1];object=undefined;}
+    else return null;
+    if(LONG.test(body)||SHORT.test(body)||MANAGE.test(body.replace(CLOCK,' '))||/^exits?\b/.test(body))return null;
+    const r=readSentence({quote:body,heading:''});if(r.why)return null;
+    const side=/^(?:long|buy)/.test(object||'')?'long':/^(?:short|sell)/.test(object||'')?'short':/\blong/.test(head)&&!/\bshort/.test(head)?'long':/\bshort/.test(head)&&!/\blong/.test(head)?'short':null;
+    return {...r,side,section:'exit',both:!side&&object==='everything'};
+  }
   // words that are not in any condition: a sentence holding anything else besides what was read is never turned into a check
   const FILLER=new Set(("a an the and also plus but while with when whenever if once only always i we you my our it is are be price prices market candle candles bar bars close closes closed closing "+
     "must should need needs go goes get enter enters entry entries take takes buy buys buying sell sells selling long longs short shorts trade trades position setup setups signal at on in of for to as "+
-    "rule condition stays holds remains confirm confirmed chart timeframe time frame will can may make sure check ensure just we're we'll i'm look looking wait consider").split(' '));
+    "rule condition stays holds remains confirm confirmed chart timeframe time frame will can may make sure check ensure just we're we'll i'm look looking wait consider want wants see current currently").split(' '));
   const clean=w=>w.replace(/^[^a-z0-9%]+|[^a-z0-9%']+$/g,'');
   const leftOver=s=>s.split(/\s+/).map(clean).filter(w=>w&&!FILLER.has(w));
+  const CLOCK=/\b\d{1,2}:\d\d\b/g;
   const MANAGE=/\b(?:stop[ -]?loss(?:es)?|stops?\b|take[ -]?profits?|targets?|tp\d?|sl\b|risk(?:ing|s)?|reward|r:r|rr\b|\d+(?:\.\d+)? ?r\b|1 ?: ?\d|lot(?: size|s)?\b|position size|size|break[ -]?even|trail(?:ing)?|scale (?:in|out)|partials?|leverage|max(?:imum)? (?:loss|trades)|per (?:trade|day|week)|loss(?:es)?|lose|drawdown)\b/;
   const EXIT=/\b(?:exit(?:s|ing)?|get(?:ting)? out|flat(?:ten)?|cut (?:all|it|the|my|losers|losses)|close (?:all|it|them|the (?:trade|position|buy|sell|long|short)s?|my|your|longs?|shorts?|half|out|everything)|closing (?:the|my)|take (?:half|some|partials?)|book (?:profits?|half)|sell (?:half|to close)|buy (?:back )?to (?:close|cover)|cover (?:my|the|shorts?)|hold (?:until|till|for|no))\b/;
   // a sentence about stops or exits that also says when to get in, or when not to
@@ -140,7 +175,8 @@
     const hasL=LONG.test(base),hasS=SHORT.test(base);
     if(hasL&&hasS)return no('speaks of buying and selling, so the side is unclear');
     side=hasL?'long':hasS?'short':LONG.test(head)&&!SHORT.test(head)?'long':SHORT.test(head)&&!LONG.test(head)?'short':null;
-    s=s.replace(/^(?:(?:entry|entries|buy|sell|long|short|filter|bias|trend filter|trend|rule|setup|now|new|update|current)s?(?: (?:rules?|filter|signal|conditions?))?(?: \((?:long|short)s?\))? *(?::| - ) *)+/,'');
+    s=s.replace(/^(?:(?:confirmation|trigger|entry|entries|buy|sell|long|short|filter|bias|trend filter|trend|rule|setup|now|new|update|current)s?(?: (?:rules?|filter|signal|conditions?))?(?: \((?:long|short)s?\))? *(?::| - ) *)+/,'');
+    s=s.replace(/\bopen (?:a |an )?(?=(?:buy|sell|long|short)\b)/g,'');
     const trend=/^(?:the )?(?:trend|bias) is (up|bullish|down|bearish) (?:when|if|while) /.exec(s);
     if(trend){const d=/up|bullish/.test(trend[1])?'long':'short';if(side&&side!==d)return no('gives one trend and the other side');side=d;s=s.slice(trend[0].length);}
     s=s.replace(/\bthen (?=(?:i )?(?:buy|sell|go|enter|take)\b)/g,' ');
@@ -175,8 +211,8 @@
     if(neg){
       // "never buy below the 200" is "buy only above it": turned round only when the whole sentence is that one comparison
       const c=list[0];
-      if(list.length!==1||!['price_ma','ma_ma','rsi','time'].includes(c.kind))return no('says what not to do in a form I can’t turn into one check');
-      if(c.kind==='time')c.not=true;else{c.op=flip(c.op);c.turned=true;}
+      if(list.length!==1||!['price_ma','ma_ma','rsi','time','window'].includes(c.kind))return no('says what not to do in a form I can’t turn into one check');
+      if(c.kind==='time'||c.kind==='window')c.not=true;else{c.op=flip(c.op);c.turned=true;}
       return {conditions:list,side,section:'filter',frames:framed.frames};
     }
     const section=trend||/\b(?:filter|bias|trend|only)\b/.test(head+' '+base)?'filter':/\b(?:entry|entries|enter|buy|sell|long|short|setup)\b/.test(head+' '+base)?'entry':'condition';
@@ -186,6 +222,8 @@
   // ---------------------------------------------------------------- words of a condition: from checked values only, never from the document
   const maName=a=>(a.n??'?')+' '+(a.type?a.type.toUpperCase():'average');
   const sess={asia:'Asian',london:'London',ny:'New York'};
+  const ZONE_NAME={utc:'UTC',london:'London',ny:'New York'};
+  const clockOf=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
   function label(c){
     switch(c.kind){
       case 'price_ma':return 'close '+c.op+' the '+maName(c.a);
@@ -202,19 +240,38 @@
       case 'sr':return 'candle within a quarter average range of '+c.side+' (Saturn’s two-turn rule)';
       case 'fib':return 'candle touches the '+c.level+'% retracement of the last swing';
       case 'engulfing':return (c.dir||'?')+' engulfing on the last candle (body covers the opposite body before it)';
+      case 'colour':return 'last closed candle is '+c.dir+' (close '+(c.dir==='bullish'?'above':'below')+' its open)';
+      case 'window':return (c.not?'outside':'inside')+' '+clockOf(c.from)+' to '+clockOf(c.to)+' '+(c.zone?ZONE_NAME[c.zone]:'?')+' time';
+      case 'prev':return 'close '+c.op+' the previous candle’s '+c.field;
+      case 'breakout':return 'close '+c.op+' the '+(c.side==='high'?'highest high':'lowest low')+' of the '+c.n+' candles before it';
+      case 'bar_shape':return c.shape==='inside'?'inside bar (high below and low above those of the candle before)':'outside bar (high above and low below those of the candle before)';
+      case 'slope':return maName(c.a)+(c.op==='above'?' higher':' lower')+' than '+(c.n??'?')+' candles before';
+      case 'rsi_between':return 'RSI '+c.n+' from '+c.lo+' to '+c.hi;
+      case 'macd':return 'MACD (12, 26, 9) '+(c.part==='hist'?'histogram '+c.op+' zero':'line '+(c.cross?'crosses ':'')+c.op+(c.part==='signal'?' its signal line':' zero')+(c.cross?' on the last candle':''));
     }
     return c.kind;
   }
 
-  /* The public reading of a document. opts: {answers:{id:value}, drop:[rule ids]}. Same text and answers give the same result. */
+  const CLOCKS=['time','weekday','window'];
+  const ADDRESSED='is addressed to an assistant or asks for an action: documents never instruct me';
+  /* The reader's own words for a sentence: the same reading as a document sentence, nothing looser. */
+  function meaning(words){
+    const item={quote:String(words),heading:'',offset:0},low=plain(item.quote).trim();
+    if(AIMED.test(low))return no('asks for an action');
+    if(MARKETS.some(([,x])=>x.test(low))||(low.match(UNREAD_ALL)||[]).length)return no('names a market: the market is asked separately');
+    if(EXIT.test(low))return readExit(item)||no('speaks of getting out in a form I can’t turn into a check');
+    if(MANAGE.test(low.replace(CLOCK,' ')))return no('is about stops, targets or size, which I never check');
+    const r=readSentence(item);return !r.why&&takeFrames(' '+low+' ').frames.length>1?no('names two timeframes'):r;
+  }
+  /* The public reading of a document. opts: {answers:{id:value}, drop:[rule ids], means:{statement number: the reader's words}}. Same text and answers give the same result. */
   function study(text,opts={}){
-    const answers=opts.answers&&typeof opts.answers==='object'?opts.answers:{},dropped=new Set((opts.drop||[]).map(Number));
+    const answers=opts.answers&&typeof opts.answers==='object'?opts.answers:{},means=opts.means&&typeof opts.means==='object'?opts.means:{},dropped=new Set((opts.drop||[]).map(Number));
     const all=String(text||'').slice(0,MAX_TEXT),found=[],manage=[],cannot=[],asks=[],markets=new Set(),unread=new Set(),frames=new Set(),stated=new Set();
     let ignored=0,extra=0,before=null,old=false,undone=false,longOnly=false,shortOnly=false;
     const bar=(rule,why)=>{const i=found.indexOf(rule);if(i<0)return;found.splice(i,1);cannot.push({quote:rule.quote,offset:rule.offset,why});};
     for(const item of sentences(all)){
       const low=plain(item.quote).trim(),ref={quote:item.quote.slice(0,400),offset:item.offset},prev=before;before=null;
-      if(item.aimed||AIMED.test(low)){cannot.push({...ref,why:'is addressed to an assistant or asks for an action: documents never instruct me'});continue;}
+      if(item.aimed||AIMED.test(low)){cannot.push({...ref,why:ADDRESSED});continue;}
       const named=MARKETS.filter(([,x])=>x.test(low)).map(x=>x[0]);named.forEach(k=>markets.add(k));
       const others=(low.match(UNREAD_ALL)||[]).filter(w=>!MARKETS.some(([,x])=>x.test(w)));others.forEach(w=>unread.add(w.toUpperCase()));
       const seen=takeFrames(' '+low+' ').frames;seen.forEach(f=>frames.add(f));
@@ -232,8 +289,10 @@
       if(!/\b(?:if|when|above|below)\b/.test(low)){if(/\b(?:longs? only|only (?:go |take )?longs?|i only buy|(?:no|never|don't|do not) short(?:s|ing)?)\b/.test(low))longOnly=true;
         if(/\b(?:shorts? only|only (?:go |take )?shorts?|i only (?:sell|short)|(?:no|never|don't|do not) (?:longs?|buy(?:ing)?)(?: ever)?[.,!]?$)/.test(low))shortOnly=true;}
       if(EXIT.test(low)||/^exits?\b/.test(item.heading)){
+        const x=!others.length&&named.length<2&&readExit(item);
+        if(x){before={...ref,section:'exit',side:x.side,both:x.both,clock:false,frame:x.frames[0]||null,frames:x.frames,named,conditions:x.conditions,unchecked:[]};found.push(before);continue;}
         if(/\b(?:buy|enter|go (?:long|short)|(?:sell|short) (?:when|if))\b/.test(low))cannot.push({...ref,why:'mixes an entry with getting out, so I read neither'});else manage.push(ref);continue;}
-      if(MANAGE.test(low)){if(ENTERING.test(low))cannot.push({...ref,why:'mixes an entry or a filter with trade management, so I check none of it'});else manage.push(ref);continue;}
+      if(MANAGE.test(low.replace(CLOCK,' '))){if(ENTERING.test(low))cannot.push({...ref,why:'mixes an entry or a filter with trade management, so I check none of it'});else manage.push(ref);continue;}
       if(CARRIES.test(low)){cannot.push({...ref,why:'carries on from another sentence, so it is not a rule by itself'});continue;}
       let r;try{r=readSentence(item);}catch{r=no('could not be read');}
       if(r.why){
@@ -242,23 +301,28 @@
         if(/\b(?:never|don't|do not|not|unless|except)\b/.test(low))for(const x of found.slice())if(x.conditions.some(c=>new RegExp('\\b'+(c.kind==='rsi'||c.kind==='rsi_cross'?c.word||'rsi':c.kind==='zone'?'zone':c.kind==='sr'?c.side:'(?!)')+'\\b').test(low)))bar(x,'has an exception elsewhere in the document');
         continue;}
       if(others.length||named.length>1){cannot.push({...ref,why:'names a market I would have to leave out of the check'});continue;}
-      const clock=r.conditions.every(c=>['time','weekday'].includes(c.kind))&&!LONG.test(low)&&!SHORT.test(low);
+      const clock=r.conditions.every(c=>CLOCKS.includes(c.kind))&&!LONG.test(low)&&!SHORT.test(low);
       before={...ref,section:clock?'filter':r.section,side:clock?null:r.side,clock,frame:r.frames[0]||null,frames:r.frames,named,conditions:r.conditions,unchecked:[]};found.push(before);
     }
-    for(const x of found.slice()){if(longOnly&&x.side==='short')bar(x,'sells in a document that says long only, so it may mean getting out');else if(shortOnly&&x.side==='long')bar(x,'buys in a document that says short only, so it may mean getting out');
+    for(const x of found.slice()){const enters=x.section!=='exit';if(enters&&longOnly&&x.side==='short')bar(x,'sells in a document that says long only, so it may mean getting out');else if(enters&&shortOnly&&x.side==='long')bar(x,'buys in a document that says short only, so it may mean getting out');
       else if(markets.size>1&&x.named.length)bar(x,'is about one of several markets the document names');}
     found.sort((a,b)=>a.offset-b.offset);
     for(const x of found.splice(MAX_RULES)){extra++;cannot.push({quote:x.quote,offset:x.offset,why:'is past my limit of '+MAX_RULES+' rules'});}
     const rules=found.map(({clock,named,...x},i)=>({id:i+1,...x,clock}));
     cannot.sort((a,b)=>a.offset-b.offset);
+    cannot.forEach((x,i)=>{x.n=i+1;});
+    // the reader's own meaning for a sentence that was not read
+    for(const x of cannot){const words=means[x.n];if(typeof words!=='string'||x.why===ADDRESSED)continue;const r=meaning(words);if(r.why)continue;
+      x.given=true;const clock=r.conditions.every(c=>CLOCKS.includes(c.kind))&&!r.side;
+      rules.push({id:100+x.n,quote:x.quote,offset:x.offset,yours:x.n,section:r.section,side:r.side,both:r.both,clock,frame:r.frames[0]||null,frames:r.frames,conditions:r.conditions,unchecked:[]});}
     const live=rules.filter(r=>!dropped.has(r.id));
     const ask=(id,text,choices,apply,rule)=>{const given=answers[id];if(given!==undefined&&apply(given))return;asks.push({id,text,choices,rule});};
     const num=(v,lo,hi)=>Number.isInteger(+v)&&+v>=lo&&+v<=hi;
     const oneOf=(v,L)=>L.includes(v);
     // a condition with no side named: a filter for buys reads the other way for sells, so it is asked
-    for(const r of live){const clock=r.clock;delete r.clock;if(!clock&&!r.side&&!r.conditions.every(c=>c.kind==='weekday'||c.kind==='time'))
-      ask('side-'+r.id,'Rule '+r.id+' does not say for which side. Buys (long), sells (short) or both?',['long','short','both'],v=>oneOf(v,['long','short','both'])?(r.side=v==='both'?null:v,true):false,r.id);}
-    for(const r of rules)delete r.clock;
+    for(const r of live){const clock=r.clock,both=r.both;delete r.clock;delete r.both;if(!clock&&!both&&!r.side&&!r.conditions.every(c=>CLOCKS.includes(c.kind)))
+      ask('side-'+r.id,r.section==='exit'?'Rule '+r.id+' closes trades but does not say which. Longs, shorts or both?':'Rule '+r.id+' does not say for which side. Buys (long), sells (short) or both?',['long','short','both'],v=>oneOf(v,['long','short','both'])?(r.side=v==='both'?null:v,true):false,r.id);}
+    for(const r of rules){delete r.clock;delete r.both;}
     // one length or type, asked once however often the document leaves it out
     for(const r of live)for(const [i,c] of r.conditions.entries()){
       for(const key of ['a','b']){const a=c[key];if(!a)continue;
@@ -268,11 +332,13 @@
           else if(oneOf(answers[id],['ema','sma','wma','hma']))a.type=answers[id];}
       }
       if(c.kind==='rsi'&&c.v==null){const id='rsi-'+c.word;if(!asks.some(x=>x.id===id))ask(id,'The document says RSI “'+c.word+'” with no number. Which level (for example '+(c.word==='oversold'?30:70)+')?',[],v=>num(v,1,99)?(c.v=+v,true):false,r.id);else if(num(answers[id],1,99))c.v=+answers[id];}
+      if(c.kind==='slope'&&c.n==null)ask('slope-'+r.id+'-'+i,'Rule '+r.id+' says the average is '+(c.op==='above'?'rising':'falling')+' but not over how many candles. Compared with how many candles before?',[],v=>num(v,1,200)?(c.n=+v,true):false,r.id);
+      if(c.kind==='window'&&!c.zone)ask('clock-'+r.id+'-'+i,'Rule '+r.id+' gives clock times with no time zone. UTC, London or New York?',['utc','london','ny'],v=>oneOf(v,['utc','london','ny'])?(c.zone=v,true):false,r.id);
       if(c.kind==='zone'&&!c.side){if(r.side)c.side=r.side==='long'?'demand':'supply';else ask('zone-'+r.id+'-'+i,'Rule '+r.id+' says “zone”. Demand or supply?',['demand','supply'],v=>oneOf(v,['demand','supply'])?(c.side=v,true):false,r.id);}
       if(c.kind==='engulfing'&&!c.dir){if(r.side)c.dir=r.side==='long'?'bullish':'bearish';else ask('engulfing-'+r.id+'-'+i,'Rule '+r.id+' says engulfing. Bullish or bearish?',['bullish','bearish'],v=>oneOf(v,['bullish','bearish'])?(c.dir=v,true):false,r.id);}
     }
     // conditions that can never hold together for one side
-    for(const x of live)for(const y of live){if(y.id<=x.id||(x.frame||'')!==(y.frame||'')||x.side&&y.side&&x.side!==y.side)continue;
+    for(const x of live)for(const y of live){if(y.id<=x.id||(x.section==='exit')!==(y.section==='exit')||(x.frame||'')!==(y.frame||'')||x.side&&y.side&&x.side!==y.side)continue;
       for(const a of x.conditions)for(const b of y.conditions){
         const same=a.kind===b.kind&&a.op&&a.op!==b.op&&(a.kind==='rsi'&&a.n===b.n&&a.v!=null&&b.v!=null&&(a.op==='above'?a.v>=b.v:b.v>=a.v)||(a.kind==='price_ma'||a.kind==='ma_ma')&&JSON.stringify([a.a,a.b])===JSON.stringify([b.a,b.b]));
         if(!same||asks.some(k=>k.id==='conflict-'+x.id+'-'+y.id))continue;
@@ -281,7 +347,7 @@
     const kept=rules.filter(r=>!dropped.has(r.id));
     // the chart: the timeframe and market the rules are read on
     let frame=null;const named=[...frames];
-    const unframed=kept.some(r=>!r.frame&&r.conditions.some(c=>!['weekday','time'].includes(c.kind)));
+    const unframed=kept.some(r=>!r.frame&&r.conditions.some(c=>!CLOCKS.includes(c.kind)));
     if(SEC[answers.frame])frame=answers.frame;else if(named.length===1)frame=named[0];
     if(!SEC[answers.frame]&&named.length===1&&!stated.has(named[0])&&kept.some(r=>r.frame)&&unframed)frame=null;
     if(unframed&&!frame)asks.unshift({id:'frame',text:named.length?'The document names '+named.map(FRAME_NAME).join(' and ')+'. On which should I check the rules that name none?':'The document names no timeframe. Which one do you trade it on?',choices:named.length?named:['15m','1h','4h','1d'],rule:null});
@@ -301,6 +367,8 @@
     const avg=a=>P.average(B,a.type,a.n);
     const beyond=(v,level,op)=>op==='above'?v>level:v<level;
     if(c.kind==='time'){const [z,a,b]=ZONE[c.name],h=hourIn(ctx.now,z),day=new Date(ctx.now).getUTCDay(),inside=h>=a&&h<b&&day>0&&day<6;return {met:c.not?!inside:inside,why:sess[c.name]+' local hour '+h};}
+    if(c.kind==='window'){const d=new Intl.DateTimeFormat('en-GB',{timeZone:{utc:'UTC',london:'Europe/London',ny:'America/New_York'}[c.zone],hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ctx.now));
+      const [h,m]=d.split(':').map(Number),t=h*60+m,inside=c.from<c.to?t>=c.from&&t<c.to:t>=c.from||t<c.to;return {met:c.not?!inside:inside,why:ZONE_NAME[c.zone]+' time now '+d};}
     if(c.kind==='weekday'){const d=new Date(ctx.now).getUTCDay(),hit=c.days.includes(d);return {met:c.not?!hit:hit,why:'today is '+WEEK[d]};}
     if(!last||!prev)return no('not enough closed candles');
     if(c.kind==='price_ma'||c.kind==='price_cross'){const v=avg(c.a),a=v.at(-1),p=v.at(-2);if(a==null||c.kind==='price_cross'&&p==null)return no(c.a.n+' closed candles are needed');
@@ -317,6 +385,17 @@
       const L=r.levels.find(x=>new RegExp(c.side+'$').test(x.name));if(!L)return no('that level could not be read');
       const met=c.how==='sweep'?(c.side==='high'?last.high>L.price&&last.close<L.price:last.low<L.price&&last.close>L.price):beyond(last.close,L.price,c.op);
       return {met,why:'level '+fmt(L.price)+', candle '+fmt(last.low)+' to '+fmt(last.high)+', close '+fmt(last.close)};}
+    if(c.kind==='colour')return {met:c.dir==='bullish'?last.close>last.open:last.close<last.open,why:'open '+fmt(last.open)+', close '+fmt(last.close)};
+    if(c.kind==='prev')return {met:beyond(last.close,prev[c.field],c.op),why:'close '+fmt(last.close)+', previous '+c.field+' '+fmt(prev[c.field])};
+    if(c.kind==='breakout'){if(B.length<c.n+1)return no((c.n+1)+' closed candles are needed');const before=B.slice(-c.n-1,-1),v=c.side==='high'?Math.max(...before.map(b=>b.high)):Math.min(...before.map(b=>b.low));
+      return {met:beyond(last.close,v,c.op),why:'close '+fmt(last.close)+', '+c.side+' '+fmt(v)};}
+    if(c.kind==='bar_shape')return {met:c.shape==='inside'?last.high<prev.high&&last.low>prev.low:last.high>prev.high&&last.low<prev.low,why:'last two candles compared'};
+    if(c.kind==='slope'){const v=avg(c.a),a=v.at(-1),p=v.at(-1-c.n);if(a==null||p==null)return no('more closed candles are needed');return {met:beyond(a,p,c.op),why:'now '+fmt(a)+', '+c.n+' before '+fmt(p)};}
+    if(c.kind==='rsi_between'){if(B.length<c.n*3)return no('more closed candles are needed');const a=P.wilder(B,c.n).at(-1);return {met:a>=c.lo&&a<=c.hi,why:'RSI '+a.toFixed(1)};}
+    if(c.kind==='macd'){if(B.length<105)return no('105 closed candles are needed');
+      const f=P.average(B,'ema',12),w=P.average(B,'ema',26),line=B.map((b,i)=>f[i]==null||w[i]==null?null:f[i]-w[i]).filter(v=>v!=null);
+      const sig=P.average(line.map(close=>({close})),'ema',9),other=i=>c.part==='signal'?sig.at(i):0,val=i=>c.part==='hist'?line.at(i)-sig.at(i):line.at(i);
+      const now=beyond(val(-1),other(-1),c.op);return {met:c.cross?now&&!beyond(val(-2),other(-2),c.op):now,why:'MACD '+line.at(-1).toFixed(4)+', signal '+sig.at(-1).toFixed(4)};}
     const A=P.trueRange(B).at(-1);
     if(c.kind==='zone'){if(B.length<40)return no('40 closed candles are needed');
       // the zone must exist before the candle that touches it
@@ -342,20 +421,20 @@
     for(const r of s.rules){
       const f=r.frame||s.frame||chart.frame,parts=[];let B=[];
       if(SEC[f])B=await read(f);
-      for(const c of r.conditions){let x;try{x=!['time','weekday'].includes(c.kind)&&!B.length?{met:null,why:'no closed candles could be read'}:test(c,B,{now,market,sec:SEC[f]});}catch{x={met:null,why:'could not be read'};}parts.push({label:label(c),...x});}
+      for(const c of r.conditions){let x;try{x=!CLOCKS.includes(c.kind)&&!B.length?{met:null,why:'no closed candles could be read'}:test(c,B,{now,market,sec:SEC[f]});}catch{x={met:null,why:'could not be read'};}parts.push({label:label(c),...x});}
       const status=parts.some(p=>p.met===false)?'not met':parts.some(p=>p.met==null)?'unknown':r.unchecked.length?'partly met':'met';
       rows.push({id:r.id,side:r.side,section:r.section,frame:f||null,status,parts,unchecked:r.unchecked,at:B.at(-1)?.time??null,stale:!!B.length&&now/1000-B.at(-1).time-SEC[f]>3*SEC[f]});
     }
-    return {market,rows,cannot:s.cannot.length};
+    return {market,rows,cannot:s.cannot.filter(x=>!x.given).length};
   }
   const NOT_EDGE='A match only means these written conditions hold on closed candles. It is not a tested edge, and I place no orders.';
   const stamp=t=>new Date(t*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
   function report(r){
     if(r.error)return r.error;
     const L=['Your approved rules on '+r.market.toUpperCase()+', closed candles only.'];
-    for(const x of r.rows){L.push('Rule '+x.id+(x.side?' ('+x.side+')':'')+', '+x.status.toUpperCase()+(x.frame?' on '+FRAME_NAME(x.frame):'')+(x.at?', candle of '+stamp(x.at):'')+(x.stale?' (old candle: the market may be shut or the feed behind)':'')+': '+
+    for(const x of r.rows){L.push('Rule '+x.id+(x.section==='exit'?' (exit'+(x.side?' '+x.side:'')+')':x.side?' ('+x.side+')':'')+', '+x.status.toUpperCase()+(x.frame?' on '+FRAME_NAME(x.frame):'')+(x.at?', candle of '+stamp(x.at):'')+(x.stale?' (old candle: the market may be shut or the feed behind)':'')+': '+
       x.parts.map(p=>p.label+' — '+(p.met==null?'unknown':p.met?'yes':'no')+' ('+p.why+')').join('; ')+(x.unchecked.length?'. Part of this rule is not checked: see its quote':'')+'.');}
-    for(const side of ['long','short']){const own=r.rows.filter(x=>x.side===side);if(!own.length)continue;const mine=r.rows.filter(x=>(x.side===side||!x.side)&&x.section!=='exit');
+    for(const side of ['long','short']){const own=r.rows.filter(x=>x.side===side&&x.section!=='exit');if(!own.length)continue;const mine=r.rows.filter(x=>(x.side===side||!x.side)&&x.section!=='exit');
       L.push((side==='long'?'Long':'Short')+': '+mine.filter(x=>x.status==='met').length+' of '+mine.length+' rules fully met'+(mine.some(x=>x.status!=='met'&&x.status!=='not met')?', some only partly or unknown':'')+'.');}
     if(r.cannot)L.push(r.cannot+' statement'+(r.cannot===1?'':'s')+' of the document cannot be checked at all.');
     L.push(NOT_EDGE);return L.join('\n');
@@ -371,13 +450,13 @@
         if(c.kind==='sr'){put({kind:'sr',side:c.side,...own});continue;}
         if(c.kind==='level'){put({kind:c.period});continue;}
         if(c.kind==='session_level'){put({kind:'session',name:c.name});continue;}
-        if(['time','weekday','engulfing'].includes(c.kind)){skipped.push('rule '+r.id+': '+label(c)+' (checked, not drawn)');continue;}
+        if([...CLOCKS,'engulfing','colour','prev','breakout','bar_shape','slope','macd'].includes(c.kind)){skipped.push('rule '+r.id+': '+label(c)+' (checked, not drawn)');continue;}
         // indicators and swings belong to the chart's own timeframe
         if(other){skipped.push('rule '+r.id+': '+label(c)+' is read on '+FRAME_NAME(f)+' (checked there, not drawn here)');continue;}
         if(c.a)put({kind:'ma',type:c.a.type,n:c.a.n});if(c.b)put({kind:'ma',type:c.b.type,n:c.b.n});
-        if(c.kind==='ma_cross'&&c.a.type===c.b.type){const [x,y]=c.a.n<c.b.n?[c.a,c.b]:[c.b,c.a],dir=(c.op==='above')===(x===c.a)?'up':'down';
+        if(c.kind==='ma_cross'&&c.a.type===c.b.type&&r.section!=='exit'){const [x,y]=c.a.n<c.b.n?[c.a,c.b]:[c.b,c.a],dir=(c.op==='above')===(x===c.a)?'up':'down';
           const had=items.find(i=>i.kind==='signal'&&i.type===x.type&&i.a===x.n&&i.b===y.n);if(had){if(had.dir!==dir)had.dir='both';}else items.push({kind:'signal',type:x.type,a:x.n,b:y.n,dir});}
-        if(c.kind==='rsi'||c.kind==='rsi_cross')put({kind:'ind',type:'rsi',n:c.n});
+        if(['rsi','rsi_cross','rsi_between'].includes(c.kind))put({kind:'ind',type:'rsi',n:c.n});
         if(c.kind==='fib')put({kind:'fib'});
       }
     }
@@ -396,8 +475,8 @@
   // the card holds the document's words; the chat's own message never does
   function card(draft){
     const s=draft.study,rows=[];
-    for(const r of s.rules)rows.push({head:'Rule '+r.id+' · '+r.section+(r.side?' · '+r.side:'')+(r.frame?' · '+FRAME_NAME(r.frame):''),note:'Check: '+r.text+(r.conditions.some(c=>c.assumed)?' (RSI length 14 assumed)':'')+(r.conditions.some(c=>c.turned)?' (turned round from a “never” sentence)':'')+(r.unchecked.length?'. NOT checked: '+r.unchecked.join('; '):''),quote:r.quote});
-    for(const x of s.cannot)rows.push({head:'Cannot check',note:'This '+x.why+'.',quote:x.quote});
+    for(const r of s.rules)rows.push({head:'Rule '+r.id+' · '+r.section+(r.side?' · '+r.side:'')+(r.frame?' · '+FRAME_NAME(r.frame):''),note:(r.yours?'YOUR meaning for statement '+r.yours+', not read from the document. ':'')+'Check: '+r.text+(r.conditions.some(c=>c.assumed)?' (RSI length 14 assumed)':'')+(r.conditions.some(c=>c.turned)?' (turned round from a “never” sentence)':'')+(r.unchecked.length?'. NOT checked: '+r.unchecked.join('; '):''),quote:r.quote});
+    for(const x of s.cannot)if(!x.given)rows.push({head:'Cannot check · statement '+x.n,note:'This '+x.why+'.'+(x.why===ADDRESSED?'':' If it is a rule, say “statement '+x.n+' means …” in your own words.'),quote:x.quote});
     for(const x of s.manage)rows.push({head:'Trade management (yours to follow, not checked)',note:'',quote:x.quote});
     const actions=[];
     if(s.asks.length){const a=s.asks[0];for(const c of a.choices)actions.push({label:FRAME_NAME(c),command:c});if(a.rule&&!a.id.startsWith('conflict'))actions.push({label:'Drop rule '+a.rule,command:'drop rule '+a.rule});}
@@ -407,9 +486,10 @@
     return {rows,actions};
   }
   function summary(draft){
-    const s=draft.study,n=s.rules.length;
-    let t=n?n+' rule'+(n===1?'':'s')+' I can check'+(s.cannot.length?', '+s.cannot.length+' statement'+(s.cannot.length===1?'':'s')+' I cannot':'')+(s.manage.length?', '+s.manage.length+' about trade management':'')+'. Each is shown below with its quote.'
-      :'I found no rule in it that I can check on candles.'+(s.cannot.length?' What I could not use is quoted below.':'');
+    const s=draft.study,n=s.rules.length,left=s.cannot.filter(x=>!x.given).length;
+    let t=n?n+' rule'+(n===1?'':'s')+' I can check'+(left?', '+left+' statement'+(left===1?'':'s')+' I cannot':'')+(s.manage.length?', '+s.manage.length+' about trade management':'')+'. Each is shown below with its quote.'
+      :'I found no rule in it that I can check on candles.'+(left?' What I could not use is quoted below.':'');
+    if(left)t+=' For a skipped one you can say “statement '+s.cannot.find(x=>!x.given).n+' means …” in your own words.';
     if(s.unread.length)t+=' It names '+s.unread.join(', ')+', which I can’t read.';
     if(s.ignored)t+=' '+s.ignored+' line'+(s.ignored===1?' that only names':'s that only name')+' a title, market or timeframe.';
     if(s.truncated)t+=' The document is longer than I read.';if(s.extra)t+=' '+s.extra+' more rules are past my limit of '+MAX_RULES+'.';
@@ -422,7 +502,7 @@
     const s=state(env);let text;
     try{text=await read(api,file.id);}catch{return out(false,'I couldn’t read that document’s text. Nothing was changed.');}
     if(!text)return out(false,'That document has no searchable text yet. In the Library, extract its PDF text or add searchable notes, then ask again.');
-    s.draft={fileId:file.id,hash:fingerprint(text),answers:{},drop:[],approved:false};s.draft.study=study(text);s.text=text;s.near=true;s.at=env.now();s.files=null;
+    s.draft={fileId:file.id,hash:fingerprint(text),answers:{},drop:[],means:{},approved:false};s.draft.study=study(text);s.text=text;s.near=true;s.at=env.now();s.files=null;
     return show(s.draft);
   }
   async function pick(env,api,words){
@@ -460,7 +540,14 @@
     if(d){
       const redo=()=>{d.study=study(s.text,d);touch();return show(d);};
       if(/^(?:cancel|discard|drop|forget)(?: (?:the|these|my))?(?: (?:strategy|rules))?[.!]*$/.test(q)&&!d.approved)return run(()=>{s.draft=null;s.text=null;return out(true,'Dropped. Nothing was saved.');});
-      if((m=/^(?:drop|remove|skip|delete) rule (\d{1,2})[.!]*$/.exec(q)))return run(()=>{const id=+m[1];if(!d.study.rules.some(r=>r.id===id))return out(false,'There is no rule '+id+' in this list.');d.drop.push(id);if(d.approved){d.approved=false;save(env,null);}return redo();});
+      const unapprove=()=>{if(d.approved){d.approved=false;save(env,null);}};
+      if((m=/^(?:drop|remove|skip|delete) rule (\d{1,3})[.!]*$/.exec(q)))return run(()=>{const id=+m[1],r=d.study.rules.find(r=>r.id===id);if(!r)return out(false,'There is no rule '+id+' in this list.');
+        if(r.yours){delete d.means[r.yours];for(const k of Object.keys(d.answers))if(k.split('-').includes(String(id)))delete d.answers[k];}else d.drop.push(id);unapprove();return redo();});
+      if((m=/^(?:for )?(?:statement|sentence) #?(\d{1,3})(?: means| should be|:| =)\s*(.+)$/i.exec(raw)))return run(()=>{const n=+m[1],words=m[2].trim(),x=d.study.cannot.find(x=>x.n===n);
+        if(!x)return out(false,'There is no skipped statement '+n+' in this list.');if(x.why===ADDRESSED)return out(false,'That one is addressed to an assistant, so I give it no meaning.');
+        const r=meaning(words);if(r.why)return out(false,'I can’t check that: it '+r.why+'. Nothing changed. Use plain conditions, for example “statement '+n+' means close above the 20 EMA”.',card(d));
+        for(const k of Object.keys(d.answers))if(k.split('-').includes(String(100+n)))delete d.answers[k];
+        d.means[n]=words;unapprove();return redo();});
       const a=d.study.asks[0];
       if(a){
         let v=q.replace(/[.!]+$/,'').replace(/^(?:(?:use|it's|its|an?|the) )+/,'');
@@ -475,7 +562,7 @@
       if(/^approve (?:the |these |my )?(?:strategy )?rules[.!]*$/.test(q)||!d.approved&&/^(?:approve|yes,? approve)[.!]*$/.test(q))return run(()=>{
         if(d.study.asks.length)return out(false,'Not approved: a question is open. '+d.study.asks[0].text,card(d));
         if(!d.study.rules.length)return out(false,'There is no checkable rule to approve.');
-        save(env,{fileId:d.fileId,hash:d.hash,answers:{...d.answers},drop:[...d.drop],at:env.now()});d.approved=true;touch();
+        save(env,{fileId:d.fileId,hash:d.hash,answers:{...d.answers},drop:[...d.drop],means:{...d.means},at:env.now()});d.approved=true;touch();
         return out(true,'Approved: '+d.study.rules.length+' rule'+(d.study.rules.length===1?'':'s')+'. Say “check my strategy” to see which conditions are met, or “apply my strategy” to preview it on the chart. '+NOT_EDGE,card(d));});
     }
     const have=saved(env);
