@@ -148,3 +148,20 @@ test('a setup question is about setups; a range keeps the frames between; worth-
   assert.equal(M.turn('thanks mate',p.env),null);assert.equal(M.turn('draw it',p.env),null,'a bare command after another subject is not mine');
   assert.equal(M.turn('why h4?',p.env),null,'two other messages end it');
 });
+
+test('timeframes left out stay out, monthly and hourly ranges are whole, and the words match the figures',async()=>{
+  const F=q=>M.intent(q).frames;
+  assert.deepEqual(F('top down gold not the weekly'),['1d','4h','1h','15m']);
+  assert.deepEqual(F('mtf gold without the 15 minute'),['1d','4h','1h']);
+  assert.deepEqual(F('gold from weekly to m15 without the daily or h1'),['1w','4h','15m']);
+  assert.deepEqual(F('mtf gold from monthly down to 15 min'),['1w','1d','4h','1h','15m']);
+  assert.deepEqual(F('gold monthly to hourly'),['1w','1d','4h','1h']);
+  const p=page();await p.say('analyse gold');assert.doesNotMatch((await p.say('without the 15 minute')).text,/• M15/);
+  let deep=0;
+  for(let s=1;s<=80;s++){
+    const q=page({data:Object.fromEntries(Object.keys(SEC).map((f,i)=>[f,walk(SEC[f],s*31+i*13)]))}),out=await M.read(q.env,ask),t=out.text;
+    for(const x of out.data.reads)if(x.r.way&&!x.r.paused&&x.r.depth>=0.5){deep++;const N={'1d':'Daily','4h':'H4','1h':'H1','15m':'M15'}[x.f];assert.match(t,new RegExp('• '+N+': \\w+, pulling back'));}
+    assert.doesNotMatch(t,/not visited since, price is in it/);
+  }
+  assert.ok(deep,'a deep retrace with a fresh extreme was seen');
+});

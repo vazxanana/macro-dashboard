@@ -15,8 +15,10 @@
   const TYPOS=[[/\b(?:anlysis|analisis|analysys|anaylsis|analyis|anlyse|anaylse)\b/g,'analysis'],[/\b(?:mutli|multy|mulit|muti)\b/g,'multi'],[/\b(?:timframes?|timeframs?|time farmes?|timefrmaes?)\b/g,'timeframes'],
     [/\b(?:checj|chekc|chck)\b/g,'check'],[/\btop dwn\b|\btop donw\b|\btopdown\b/g,'top down'],[/\bglod\b/g,'gold'],[/\bsetpus?\b|\bsteups?\b/g,'setup']];
   // "daily down to 5 min" means every timeframe from one to the other
-  const LADDER=['1w','1d','4h','1h','15m','5m'],ONE='(?:weekly|w1|daily|d1|h4|4h|4 ?hours?(?:ly)?|h1|1h|hourly|m30|30m|30 ?min(?:ute)?s?|m15|15m|15 ?min(?:ute)?s?|m5|5m|5 ?min(?:ute)?s?|1 ?hour)';
+  const LADDER=['1w','1d','4h','1h','15m','5m'],ONE='(?:monthly|mn1?|hourly|weekly|w1|daily|d1|h4|4h|4 ?hours?(?:ly)?|h1|1h|hourly|m30|30m|30 ?min(?:ute)?s?|m15|15m|15 ?min(?:ute)?s?|m5|5m|5 ?min(?:ute)?s?|1 ?hour)';
   const RANGE=new RegExp('\\b'+ONE+'(?: chart)?(?: all the way)? (?:down to|up to|through to|down through|to) (?:the )?'+ONE+'\\b');
+  // "not the weekly", "without the 15 minute or the 5 minute"
+  const NOT=new RegExp('\\b(?:not|no|without|except(?: for)?|excluding|skip(?:ping)?|leave out|minus|drop)(?: the| a| any)? '+ONE+'(?: chart| time ?frame)?(?:(?: ?,| or| and| nor)(?: the)? '+ONE+'(?: chart| time ?frame)?)*','g');
   // the ideas a request can be built from
   const MTF=/\b(?:multi[ -]?(?:time[ -]?frames?|tfs?)|multiple (?:time[ -]?frames|tfs)|mtf|top[ -]?down|(?:all|every|each) (?:of )?(?:the |my )?(?:time[ -]?frames?|tfs?)|across (?:all |the |every )*(?:time[ -]?frames|tfs)|htfs?|ltfs?|(?:higher|lower|bigger) (?:time[ -]?frames?|tfs?)|(?:higher|lower) (?:one|ones)|(?:tf|time[ -]?frame) (?:alignment|agreement)|big picture.*small picture)\b/;
   const AGREE=/\b(?:agree|agrees|agreement|disagree|align|aligned|alignment|lined up|lines up|line up|lining up|same way|same direction|conflict|conflicting|clash|clashing|match|matching|confirm|confirms|confirming)\b/;
@@ -30,22 +32,24 @@
     'saturn hey hi ok okay so do run give gimme show get make want need let lets us go through work start analyse analyze analysis read reading check look looking break breaks down breakdown structure multi multiple mtf time timeframe timeframes frame frames tf tfs top higher lower bigger small big htf ltf all every each both '+
     'full quick proper complete setup setups entry entries set find got scan identify spot see where what whats how agree agrees agreement disagree align aligned alignment lined line lining up clash clashing conflict conflicting match matching confirm confirms confirming same way direction pointing compare vs versus between '+
     'trend bias phase picture doing bullish bearish but zone zones level levels invalidate invalidates invalidation wrong idea dead kill kills fail fails valid no longer off void needs happen happens know when '+
-    'draw preview them should buy sell long short one ones worth taking based pair pairs yen next thing watch tell not or if m h d w with about they why which odd out again refresh rerun changed zoom say says does doing more lined lines').split(' '));
+    'draw preview them should buy sell long short one ones worth taking based pair pairs yen next thing watch tell not or if m h d w with about they why which odd out again refresh rerun changed zoom say says does doing more lined lines no except excluding skip skipping leave minus drop').split(' '));
   // the request as words: typos put right, timeframes and markets taken out and named
   function words(text){
     const P=planner();if(!P||typeof text!=='string'||!text.trim()||text.length>240)return null;
     let raw=text.toLowerCase().replace(/[’‘]/g,"'");for(const [re,to] of TYPOS)raw=raw.replace(re,to);
     let q=P.normal(raw).replace(/~/g,'');
+    const not=[];q=q.replace(NOT,m=>{for(const [id,re] of FRAMES){re.lastIndex=0;if(re.test(m)&&!not.includes(id))not.push(id);re.lastIndex=0;}if(/\b(?:monthly|mn1?)\b/.test(m))not.push('1M');return ' ';});
     const range=RANGE.test(q),found=[];for(const [id,re] of FRAMES){q=q.replace(re,()=>{if(!found.includes(id))found.push(id);return ' ';});}
     const monthly=/\b(?:monthly|mn1?)\b/.test(q);if(monthly){q=q.replace(/\b(?:monthly|mn1?)\b/g,' ');if(!found.includes('1w'))found.push('1w');}
     if(range&&found.length===2){const [a,b]=found.map(f=>SEC[f]).sort((x,y)=>x-y);for(const f of LADDER)if(SEC[f]>a&&SEC[f]<b&&!found.includes(f))found.push(f);}
     const T=P.lex(q),markets=[...new Set(T.filter(x=>x.t==='market').map(x=>x.k))];
     let rest=q;for(const x of T.filter(x=>x.t==='market').reverse())rest=rest.slice(0,x.i)+' '+rest.slice(x.i+x.s.length);
     const known=(rest.match(/[a-z0-9]+(?:'[a-z]+)?/g)||[]).every(w=>WORDS.has(w.replace(/'s$/,''))||w==="what's"||w==="let's"||w==="that's");
-    return {q,found,markets,monthly,known};
+    return {q,found,markets,monthly,known,not,range};
   }
   const sorted=list=>list.slice().sort((a,b)=>SEC[b]-SEC[a]).slice(0,6);
-  const asked=(w,found)=>({markets:w.markets,frames:sorted(found.length>1?found:found.length?[...new Set([...found,...DEFAULT])].slice(0,4):DEFAULT),
+  const without=(w,list)=>list.filter(f=>!w.not.includes(f));
+  const asked=(w,found)=>({markets:w.markets,frames:sorted(without(w,found.length>1?found:found.length?[...new Set([...found,...DEFAULT])].slice(0,4):DEFAULT)),
     draw:/\b(?:draw|preview)\b|\bon (?:the|my) chart\b.*\bshow\b|\bshow\b.*\bon (?:the|my) chart\b/.test(w.q),order:/\b(?:buy|sell|long|short|entry|entries)\b/.test(w.q),...(w.monthly?{monthly:true}:{})});
   function intent(text){
     const w=words(text);if(!w||!w.known)return null;
@@ -60,10 +64,10 @@
       ||agree&&(many||/\btime[ -]?frames?\b|\btfs?\b/.test(q))
       ||INVALID.test(q)&&markets.length&&setup
       // two or more timeframes need a word that asks for a reading: a bare list or “compare” belongs to the older chart commands
-      ||many&&markets.length<2&&(agree||/\b(?:analy[sz]e|analysis|breakdown|break down|read|reading|look|picture|go through|what about|down to)\b|\b(?:weekly|daily|h4|h1|4h|1h) to \b/.test(q+' ')||/\b(?:weekly|daily|h4|h1) to (?:h4|h1|m30|m15|m5)\b/.test(text.toLowerCase()))
+      ||many&&markets.length<2&&(agree||/\b(?:analy[sz]e|analysis|breakdown|break down|read|reading|look|picture|go through|what about|down to)\b|\b(?:weekly|daily|h4|h1|4h|1h) to \b/.test(q+' ')||w.range)
       ||w.monthly&&/\bdown\b/.test(q)&&named
       ||verb&&markets.length<2&&/\b(?:analy[sz]e|analysis|breakdown|break down|read|reading)\b/.test(q)&&(markets.length||here);
-    if(!ok)return null;
+    if(!ok||!found.length&&!without(w,DEFAULT).length)return null;
     if(!mtf&&!setup&&!agree&&!w.monthly&&found.length===1)return null;   // one timeframe alone is the desk's own reading
     return asked(w,found);
   }
@@ -74,8 +78,9 @@
     if(LESSON.test(q)||/\b(?:buy|sell|close|move|stop loss|take profit)\b/.test(q)&&!INVALID.test(q))return null;
     const other=markets.length&&markets[0]!==d.market,market=markets.length?markets[0]:d.market;
     // every follow-up is answered from a new reading of the market it names, or of the one last read
-    const re=(more,frames=read)=>({ask:{markets:markets.length?markets:[d.market],frames:sorted([...new Set([...frames,...(found.length?found:[])])]),draw:false,order:false,...(w.monthly?{monthly:true}:{})},market,...more});
+    const re=(more,frames=read)=>({ask:{markets:markets.length?markets:[d.market],frames:sorted(without(w,[...new Set([...frames,...found])])),draw:false,order:false,...(w.monthly?{monthly:true}:{})},market,...more});
     const fresh=()=>re({},found.length>1?found:read);
+    if(w.not.length){const x=fresh();if(found.length>1)x.ask.frames=sorted(found);return x.ask.frames.length?x:null;}
     if(/\b(?:again|refresh|rerun)\b|\bwhat changed\b/.test(w.q)){const x=fresh();if(found.length>1)x.ask.frames=sorted(found);return {...x,changed:/\bchanged\b/.test(w.q)};}
     if(INVALID.test(q))return re({show:'wrong'});
     if(SETUP.test(q))return re({show:'setup',side:/\blong\b/.test(q)?'demand':/\bshort\b/.test(q)?'supply':null});
@@ -128,7 +133,7 @@
     const L=[];
     if(r.way){
       const u=r.way>0;
-      L.push('• '+N+': '+way(r.way)+', '+(r.paused?'pulling back ('+Math.round(r.depth*100)+'% of the way from the '+(u?'high':'low')+' '+fmt(r.ext)+' of '+on(r.extAt)+' to the protected level)':'the move is still running ('+(u?'high ':'low ')+fmt(r.ext)+', '+on(r.extAt)+')')+'.');
+      L.push('• '+N+': '+way(r.way)+', '+(r.paused||r.depth>=0.5?'pulling back ('+Math.round(r.depth*100)+'% of the way from the '+(u?'high':'low')+' '+fmt(r.ext)+' of '+on(r.extAt)+' to the protected level)':'the move is still running ('+(u?'high ':'low ')+fmt(r.ext)+', '+on(r.extAt)+')')+'.');
       L.push('  Shown by: a close '+(u?'above ':'below ')+fmt(r.broke)+' on '+on(r.brokeAt)+(r.turned?', which turned it from '+way(-r.way):', a continuation break')+'.');
       L.push('  Invalid on '+an(N)+' close '+(u?'below ':'above ')+fmt(r.prot)+' (the swing '+(u?'low':'high')+' of '+on(r.protAt)+(r.swept?', moved by a wick with no close beyond':'')+').');
       if(r.crossed)L.push('  Already crossed: the last close '+fmt(r.price)+' is '+(u?'below':'above')+' it, though no '+N+' candle has closed there yet.');
@@ -136,7 +141,7 @@
       L.push('• '+N+': no direction: no close has broken a swing in these candles.');
       if(r.high||r.low)L.push('  A close '+[r.high&&'above '+fmt(r.high.price),r.low&&'below '+fmt(r.low.price)].filter(Boolean).join(' or ')+' would give it one.');
     }
-    for(const side of ['demand','supply']){const z=r.zones[side];if(z)L.push('  '+side[0].toUpperCase()+side.slice(1)+' '+fmt(z.low)+' to '+fmt(z.high)+': left on '+on(z.time)+' by '+z.push.toFixed(1)+' average candles, '+(z.visits?'visited '+z.visits+'× since':'not visited since')+(z.through?', price is now '+(side==='demand'?'below':'above')+' it with no '+N+' close there yet.':z.away?', '+z.away.toFixed(1)+' average candles away.':', price is in it.'));else L.push('  No unbroken '+side+' zone in these candles.');}
+    for(const side of ['demand','supply']){const z=r.zones[side];if(z)L.push('  '+side[0].toUpperCase()+side.slice(1)+' '+fmt(z.low)+' to '+fmt(z.high)+': left on '+on(z.time)+' by '+z.push.toFixed(1)+' average candles, '+(z.visits?'visited '+z.visits+'× since':z.away?'not visited since':'no closed '+N+' candle had come back to it')+(z.through?', price is now '+(side==='demand'?'below':'above')+' it with no '+N+' close there yet.':z.away?', '+z.away.toFixed(1)+' average candles away.':', price is in it.'));else L.push('  No unbroken '+side+' zone in these candles.');}
     const l=['support','resistance'].filter(s=>r.levels[s]).map(s=>s+' '+fmt(r.levels[s].price)+' ('+r.levels[s].touches+' turns)');
     if(l.length)L.push('  Nearest '+l.join(', ')+'.');
     return L.join('\n');
