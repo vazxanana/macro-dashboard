@@ -492,6 +492,7 @@
   const flabel=f=>FL[f]||f;
   const NAME={rsi:'RSI',macd:'MACD',vwap:'VWAP',atr:'ATR',bb:'Bollinger Bands',stoch:'Stochastic',adx:'ADX',st:'SuperTrend',ichi:'Ichimoku',kc:'Keltner channel',donch:'Donchian channel',obv:'OBV',cci:'CCI'};
   function title(it){
+    if(it.kind==='mtf')return it.name;   // a reading across timeframes (assets/saturn-mtf.js)
     const f=it.frame?flabel(it.frame)+' ':'';
     switch(it.kind){
       case 'day':return (it.which==='today'?'today’s ':'previous day’s ')+(it.only||'high and low');
@@ -618,6 +619,7 @@
     const {market,sec,ref,fmt,dayOf}=o,last=B.at(-1),r={lines:[],shapes:[],inds:[],levels:[]};
     const ray=(t,p,text,col,dash)=>{r.shapes.push({type:'hr',t1:t,p1:p,...(col?{col}:{}),...(dash?{ls:'dash'}:{}),w:2},{type:'x',t1:t,p1:p,text,...(col?{col}:{})});r.levels.push({name:text,price:p});};
     if(!last)return {blocked:'no closed candles are loaded'};
+    if(it.kind==='mtf')return root.AureumSaturnMtf?.solve(it,B,o)||{blocked:'the reading is not loaded on this page'};
     if(it.kind==='day'||it.kind==='week'){
       const now=dayKey(ref,dayOf),K=new Map();
       for(const b of B){const k=dayKey(b.time,dayOf);if(!trades(k,market))continue;const g=it.kind==='week'?weekKey(k,market):k;if(!K.has(g))K.set(g,[]);K.get(g).push(b);}
@@ -850,7 +852,7 @@
     for(const p of parts)if(p.it.kind==='confluence')Object.assign(p,overlap(parts.filter(x=>!x.blocked&&x!==p),A,fmt));
     return {now0,want,same,switchPanel:other?spec.panel:null,panel:other?spec.panel:st.activeChart,replay,ref,parts,last:base.at(-1).close,atr:A,fmt};
   }
-  const print=w=>JSON.stringify(w.parts.map(p=>[title(p.it),p.blocked||'',(p.shapes||[]).map(s=>s.type==='r'&&p.it.kind==='zone'?[s.t1,s.p1,s.p2]:[s.t1,s.p1,s.t2,s.p2,s.price]),p.inds]));
+  const print=w=>JSON.stringify(w.parts.map(p=>[title(p.it),p.blocked||'',(p.shapes||[]).map(s=>s.type==='r'&&(p.it.kind==='zone'||p.it.kind==='mtf')?[s.t1,s.p1,s.p2]:[s.t1,s.p1,s.t2,s.p2,s.price]),p.inds]));
   function describe(w,draft){
     const L=[],good=w.parts.filter(p=>!p.blocked),bad=w.parts.filter(p=>p.blocked);
     L.push((draft.base?'Change ready':'Plan ready')+' for '+where(w.want)+(w.replay?' in the replay':'')+'. Nothing is drawn yet.');
@@ -870,7 +872,7 @@
     draft.work=w;draft.print=print(w);draft.at=env.now();draft.can=w.parts.some(p=>!p.blocked);s.draft=draft;s.asking=null;s.near=true;s.at=env.now();
     return say(true,describe(w,draft));
   }
-  const objects=w=>w.parts.filter(p=>!p.blocked).map(p=>({title:title(p.it),kind:p.it.kind,shapes:p.shapes||[],inds:p.inds||[],code:p.code||null,marks:p.marks||null,key:JSON.stringify([title(p.it),(p.shapes||[]).map(s=>[s.type,s.t1,s.p1,s.type==='r'&&p.it.kind==='zone'?0:s.t2,s.p2,s.price,s.text]),p.inds,p.code?.code])}));
+  const objects=w=>w.parts.filter(p=>!p.blocked).map(p=>({title:title(p.it),kind:p.it.kind,shapes:p.shapes||[],inds:p.inds||[],code:p.code||null,marks:p.marks||null,key:JSON.stringify([title(p.it),(p.shapes||[]).map(s=>[s.type,s.t1,s.p1,s.type==='r'&&(p.it.kind==='zone'||p.it.kind==='mtf')?0:s.t2,s.p2,s.price,s.text]),p.inds,p.code?.code])}));
   function steps(from,to,w){
     const keep=new Set(to.map(x=>x.key)),have=new Set(from.map(x=>x.key)),L=[];
     if(w?.switchPanel)L.push({do:'panel',n:w.switchPanel,name:'go to panel '+w.switchPanel});
@@ -1074,7 +1076,7 @@
     s.paused=null;s.draft=null;s.past=[];s.asking=null;
     return run(()=>begin(env,r));
   }
-  const HOW={day:'It is the highest and lowest price of the day’s closed candles.',week:'It is the highest and lowest price of the week’s closed candles.',session:'It is the highest and lowest price inside the session’s own local hours.',zone:'The rule: the last candle against the move before a push of at least 1.5 average ranges that closes past the five candles before it, and no close through it since.',sr:'The rule: at least two turning points within half an average candle of each other.',trend:'The rule: a line through two turning points with no close beyond it; more touches and a later touch win.',fib:'The rule: the last swing of at least three average candle ranges.',range:'It holds the whole wicks.',ma:'It is worked out from closed candles.',ind:'It is the chart’s own indicator.',signal:'The rule: one average closes on the other side of the other'+', and the RSI filter, when there is one, is read on the same closed candle.',confluence:'The rule: levels of different parts within a third of an average candle.'};
+  const HOW={mtf:'The rule: the invalidation is the swing whose break by a close would turn that timeframe; the zones follow the same rule as a demand or supply zone.',day:'It is the highest and lowest price of the day’s closed candles.',week:'It is the highest and lowest price of the week’s closed candles.',session:'It is the highest and lowest price inside the session’s own local hours.',zone:'The rule: the last candle against the move before a push of at least 1.5 average ranges that closes past the five candles before it, and no close through it since.',sr:'The rule: at least two turning points within half an average candle of each other.',trend:'The rule: a line through two turning points with no close beyond it; more touches and a later touch win.',fib:'The rule: the last swing of at least three average candle ranges.',range:'It holds the whole wicks.',ma:'It is worked out from closed candles.',ind:'It is the chart’s own indicator.',signal:'The rule: one average closes on the other side of the other'+', and the RSI filter, when there is one, is read on the same closed candle.',confluence:'The rule: levels of different parts within a third of an average candle.'};
   function alertFor(a,what){const w=a.work||a.applied?.work,T=lex(normal(what)),P=(a.work?.parts||[]).concat(a.applied?a.applied.have:[]),L=[];
     for(const p of P){const kind=p.it?.kind||p.kind;if(!T.some(x=>x.t===kind||x.t==='period'&&['day','week'].includes(kind)||x.t==='session'&&kind==='session'))continue;
       for(const x of p.levels||[])L.push(x);if(!p.levels)for(const v of p.stored||[]){const d=typeof v==='string'?JSON.parse(v):v;if(d.type==='hr')L.push({name:p.title,price:d.p1});if(d.type==='r'&&kind==='zone')L.push({name:p.title,edge:/demand/.test(p.title)?Math.max(d.p1,d.p2):Math.min(d.p1,d.p2)});}}
