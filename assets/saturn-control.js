@@ -46,7 +46,7 @@
     else if((m=new RegExp('^'+MW+' (\\d{4})$').exec(d))){mon=month(m[1]);day=1;year=m[2];}
     else return null;
     if(year)return mk(+year,mon,day,h);
-    return mk(this_,mon,day,h)||mk(this_-1,mon,day,h);   // without a year, the last time that date has passed
+    return mk(this_,mon,day,h)||mk(this_-1,mon,day,h);   // without a year, the last time that date has passed (on the page: the year on screen, when that is an earlier one)
   }
 
   // a month named as a whole ("january 2024"): its first and last moment
@@ -55,6 +55,9 @@
     const mon=MONTHS.indexOf(m[1].slice(0,3)),y=+m[2],from=Date.UTC(y,mon,1);if(y<1990||from>now)return null;
     return {from:from/1000,to:Date.UTC(y,mon+1,1)/1000,name:['January','February','March','April','May','June','July','August','September','October','November','December'][mon]+' '+y};
   }
+
+  // a day and a month said without a year
+  const noYear=t=>new RegExp('\\b'+MW+'\\b').test(t)&&!/\b\d{4}\b/.test(t)?{noYear:true}:{};
 
   function clause(q,now){
     let m;
@@ -68,7 +71,7 @@
     if(/^(?:close|hide)(?: the)? (?:(?:pine |script )?editor)$/.test(q))return {a:'pine',on:false};
     if(/^(?:close|hide)(?: the)? strategy tester$/.test(q))return {a:'closestrat'};
     if(/^(?:start|begin)(?: a| the)? (?:bar )?replay$/.test(q))return {a:'rpstart',days:1};
-    if((m=/^replay (?:from|since) (.+)$/.exec(q))){const d=dateOf(m[1],now);if(d){const days=Math.round((Date.parse(new Date(now).toISOString().slice(0,10))-Date.parse(d.slice(0,10)))/864e5);if(days>=1&&days<=2000)return {a:'rpstart',days};}}
+    if((m=/^replay (?:from|since) (.+)$/.exec(q))){const d=dateOf(m[1],now);if(d){const days=Math.round((Date.parse(new Date(now).toISOString().slice(0,10))-Date.parse(d.slice(0,10)))/864e5);if(days>=0&&days<=2000){const at=d.slice(11);if(days||at)return {a:'rpstart',days,...(at?{at}:{}),...noYear(m[1])};}}}
     if(/^(?:stop|exit|end|leave|close|quit)(?: the)? replay(?: mode)?$/.test(q))return {a:'rp',k:'exit'};
     if(/^(?:(?:jump|go|take me|scroll|bring me)(?: back)? to (?:now|today|the present|live|the (?:latest|newest|current) (?:candle|bar|price))|(?:show (?:me )?)?(?:the )?(?:latest|newest) (?:candle|bar))$/.test(q))return {a:'edge',k:'end'};
     if((m=/^(?:scroll|pan|move|go)(?: the chart)? (back|left|forwards?|right)(?: in time)?(?: (?:a )?(bit|little|lot))?$/.exec(q))&&(!/^go back$/.test(q)))
@@ -78,7 +81,7 @@
     if(/^fit (?:all )?(?:the )?(?:data|history)(?: on (?:the )?(?:screen|chart))?$/.test(q))return {a:'range',d:0};
     if(/^reset(?: the)? chart view$/.test(q))return {a:'auto'};
     if((m=/^(?:(?:show|go to|jump to|take me to)(?: me)? )?(.+)$/.exec(q))&&q!==m[1]){const M=monthOf(m[1],now);if(M)return {a:'span',...M};}
-    if((m=/^(?:take|move|bring) (?:the chart|me) to (.+)$/.exec(q))){const d=dateOf(m[1],now);if(d)return {a:'date',d};}
+    if((m=/^(?:take|move|bring) (?:the chart|me) to (.+)$/.exec(q))){const d=dateOf(m[1],now);if(d)return {a:'date',d,...noYear(m[1])};}
     if((m=rx('(?:split(?: (?:it|the screen|the chart))? (?:in)?to) #').exec(q))){const n=num(m[1]);if(n>=1&&n<=4)return {a:'layout',n};}
     if((m=rx('(?:(?:switch to )?(?:a )?layout (?:with |of )?)?# (?:charts? |panels? )?stacked').exec(q))&&num(m[1])===2)return {a:'layout',n:2,id:'1x2'};
     if((m=/^(add|put|remove|delete|take) (.+?) (?:to|on|onto|from|off)(?: my| the)? watch ?list$/.exec(q))&&!/^(?:this|it|the current)\b/.test(m[2]))return {a:'wlm',name:m[2],on:/^(?:add|put)$/.test(m[1])};
@@ -115,7 +118,7 @@
     if((m=rx('(?:scroll|pan|move)(?: the chart)? (back|left|backwards?|forwards?|right)(?: in time)?(?: (?:by )?# (?:candles?|bars?))?').exec(q)))return {a:'scroll',dir:/^(?:back|left)/.test(m[1])?-1:1,n:m[2]?num(m[2]):null};
     if(/^(?:(?:scroll|go|jump)(?: back)? to (?:the )?(?:start|beginning)(?: of (?:the )?(?:chart|history|data))?|show (?:the )?(?:oldest|first) candle)$/.test(q))return {a:'edge',k:'start'};
     if(/^(?:scroll|go|jump) to (?:the )?(?:end|right edge)(?: of (?:the )?chart)?$/.test(q))return {a:'edge',k:'end'};
-    if((m=/^(?:go|jump|scroll|take me|move)(?: (?:back|the chart))? to (.+)$|^(?:show|take)(?: me)? (?:the chart (?:on|at|for) )(.+)$|^show me (.+)$/.exec(q))){const d=dateOf(m[1]||m[2]||m[3],now);if(d)return {a:'date',d};}
+    if((m=/^(?:go|jump|scroll|take me|move)(?: (?:back|the chart))? to (.+)$|^(?:show|take)(?: me)? (?:the chart (?:on|at|for) )(.+)$|^show me (.+)$/.exec(q))){const d=dateOf(m[1]||m[2]||m[3],now);if(d)return {a:'date',d,...noYear(m[1]||m[2]||m[3])};}
     // replay: only the words that need a replay; with none running the plain ones are left to the other readers
     if(/^(?:pause|hold|stop)(?: the)? replay$/.test(q)&&!/^stop/.test(q))return {a:'rp',k:'pause'};
     if(/^(?:play|resume|continue|run|unpause)(?: the)? replay$/.test(q))return {a:'rp',k:'play'};
@@ -260,7 +263,7 @@
       }
       case 'date':{
         if(!s.bars)return no('The candles are still loading.');
-        const at=Date.parse(x.d.replace(' ','T')+(x.d.length>10?'Z':'T00:00:00Z'))/1000;await H.fill(at-4*86400,at+4*86400);
+        const at=Date.parse(x.d.replace(' ','T')+(x.d.length>10?'Z':'T00:00:00Z'))/1000;await H.fill(at-15*86400,at+15*86400);
         const r=await H.goDate(x.d);if(!r)return no('I could not show '+x.d+' on this chart.');
         await sleep(200);const shownAt=new Date(r.time*1000).toISOString().slice(0,10);
         if(r.kind==='before')return no(x.d+' is before the loaded candles. Showing the oldest one, '+shownAt+'.');
@@ -294,12 +297,17 @@
       case 'rpstart':{
         const exit=()=>(d.querySelector('.cp-cell.act')||d.querySelector('.cp-cell'))?.querySelector('[data-rp="exit"]')?.click();
         if(st().replay){exit();if(!await until(()=>!st().replay))return no('I could not close the replay that is running.');}
-        const from=Math.floor(Date.now()/864e5)*86400-x.days*86400,want=day(from),far=' Try a higher timeframe, such as '+(st().sec<14400?'4h or D':'D')+'.';
+        const from=Math.floor(Date.now()/864e5)*86400-x.days*86400,[hh,mm]=(x.at||'0:0').split(':'),when=from+hh*3600+mm*60,want=day(from)+(x.at?' '+x.at+' UTC':''),far=' Try a higher timeframe, such as '+(st().sec<14400?'4h or D':'D')+'.';
         // the chart needs some candles before the start to read
         if(!await H.fill(from-40*Math.max(st().sec,3600)-5*86400,Date.now()/1000))return no('I could not load the candles back to '+want+' on this timeframe, so no replay was started.'+far);
-        let text='';try{text=await P.pet.do({do:'replay',days:x.days});}catch(e){return no('The replay from '+want+' did not start.'+far);}
+        let text='';try{text=await P.pet.do({do:'replay',days:x.days||1});}catch(e){return no('The replay from '+want+' did not start.'+far);}
         const r=st().replay;if(!r)return no('The replay did not start.');
-        if(r.time-from>4*86400||from-r.time>86400){const got=day(r.time);exit();return no('I could only have started on '+got+', not '+want+', so no replay is running.'+far);}
+        if(x.days&&(r.time-from>4*86400||from-r.time>86400)){const got=day(r.time);exit();return no('I could only have started on '+got+', not '+want+', so no replay is running.'+far);}
+        if(x.at||!x.days){
+          const moved=H.replayAt(when),t=st().replay?.time;if(!moved){exit();return no('I could not start at '+want+', so no replay is running.');}
+          const at=new Date(t*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+          return ok('Replay started at '+at+(t===when?'.':', the first candle from '+want+'.'));
+        }
         return ok(text+(day(r.time)===want?'':' That is the first candle from '+want+'.'));
       }
       case 'rp':case 'speed':{
@@ -351,10 +359,19 @@
     return no('I can’t do that on this page.');
   }
 
+  // "12 January" while the screen shows 2025 means 2025
+  function yearOnScreen(x,s){
+    if(!x.noYear||!s?.toTime)return x;const y=new Date(s.toTime*1000).getUTCFullYear(),now=new Date();if(y>=now.getUTCFullYear())return x;
+    if(x.a==='date')return {...x,d:y+x.d.slice(4)};
+    const then=new Date(Math.floor(Date.now()/864e5)*864e5-x.days*864e5);then.setUTCFullYear(y);return {...x,days:Math.round((Math.floor(Date.now()/864e5)*864e5-then.getTime())/864e5)};
+  }
+  // candles that are not loaded sit side by side on the chart: say so
+  const holed=s=>s?.hole?' Note: nothing is loaded between '+day(s.hole[0])+' and '+day(s.hole[1])+', so those two sides sit next to each other on the chart.':'';
+
   async function perform(actions,env){
     const said=[];let good=true;
     for(const x of actions){
-      let r;try{r=await one(x,env);}catch(e){r=no('That did not work'+(e?.plain?': '+e.message:'.'));}
+      let r;try{const H=env.page?.hands;r=await one(H?yearOnScreen(x,H.state()):x,env);if(H&&/^(?:date|span|range|scroll|edge)$/.test(x.a))r={...r,text:r.text+holed(H.state())};}catch(e){r=no('That did not work'+(e?.plain?': '+e.message:'.'));}
       said.push(r.text);good=good&&r.ok;
     }
     return {ok:good,text:said.join('\n')};

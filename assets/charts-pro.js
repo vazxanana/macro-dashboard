@@ -2827,7 +2827,7 @@
       const c=CELLS[S.act],x=S.cells[S.act];if(!c||!x)return null;const B=shown(c),r=B.length?c.chart.timeScale().getVisibleLogicalRange():null,R=c.replay;
       return {n:S.n,lay:S.lay,act:S.act,k:x.k,label:C.labelOf(x.k),tf:x.tf,type:ty(c),vol:!!S.vol,sess:!!S.sess,brk:!!S.brk,xn:!!S.xn,lvl:!!S.lvl,lg:S.lg!==false,wm:S.wm!==false,ba:!!S.ba,pct:!!S.pct,log:!!S.log,wl:!!S.wl,tz:S.tz||'',syn:{...S.syn},range:c.rng,
         fromTime:r&&B.length?B[Math.max(0,Math.min(B.length-1,Math.ceil(r.from)))].time:null,lastTime:B.length?B[B.length-1].time:null,toTime:r&&B.length?B[Math.max(0,Math.min(B.length-1,Math.floor(r.to)))].time:null,
-        sec:tfOf(c).sec,watch:S.watch.slice(),ind:S.ind.length,indOff:S.ind.filter((y)=>y.off).length,bars:B.length,from:r?r.from:null,to:r?r.to:null,replay:R?{time:R.bars[R.start].time,at:R.at,start:R.start,end:R.bars.length-1,playing:R.play!=null,speed:R.speed}:null};
+        sec:tfOf(c).sec,hole:HANDS.hole(),watch:S.watch.slice(),ind:S.ind.length,indOff:S.ind.filter((y)=>y.off).length,bars:B.length,from:r?r.from:null,to:r?r.to:null,replay:R?{time:R.bars[R.start].time,at:R.at,start:R.start,end:R.bars.length-1,playing:R.play!=null,speed:R.speed}:null};
     },
     scroll(d){   // answers how many candles it asked the chart to move (0 at the end of the loaded ones); the caller reads the chart again
       const c=CELLS[S.act],ts=c.chart.timeScale(),r=ts.getVisibleLogicalRange(),n=shown(c).length;if(!r||!n)return 0;const w=r.to-r.from;
@@ -2835,8 +2835,12 @@
       if(Math.abs(by)>=.5)ts.setVisibleLogicalRange({from:r.from+by,to:r.from+by+w});return Math.abs(by)>=.5?by:0;},
     goDate:(text)=>goDate(text),
     zoom(f){const c=CELLS[S.act],ts=c.chart.timeScale(),r=ts.getVisibleLogicalRange();if(!r)return false;const w=Math.max(8,Math.min(5000,(r.to-r.from)*f));if(Math.abs(w-(r.to-r.from))<1)return false;ts.setVisibleLogicalRange({from:r.to-w,to:r.to});return true;},
+    hole(){   // [last candle before, first after] the latest stretch of over five days that is not loaded, or null
+      const c=CELLS[S.act],B=c.bars,gap=Math.max(5*86400,4*tfOf(c).sec);for(let i=B.length-1;i>0;i--)if(B[i].time-B[i-1].time>gap)return [B[i-1].time,B[i].time];return null;},
+    replayAt(t){const c=CELLS[S.act],R=c.replay;if(!R)return false;const j=R.bars.findIndex((x)=>x.time>=t);if(j<21||j>=R.bars.length-1)return false;pauseReplay(c);R.at=R.start=j;draw(c);fit(c);rpText(c);return true;},
     async fill(a,b){   // asks for the candles from a to b that are not held, hole by hole; true when none is left (a hole is over five days without a candle)
-      const c=CELLS[S.act],token=c.token,f=tfOf(c),k=S.cells[c.i].k,gap=Math.max(5*86400,4*f.sec),end=Math.min(b,Date.now()/1000);
+      const c=CELLS[S.act],token=c.token,f=tfOf(c),k=S.cells[c.i].k,gap=Math.max(5*86400,4*f.sec),now=Date.now()/1000,end=(now-a)/f.sec<=10000?now:Math.min(b,now);   // up to the live candles when that is near enough to load
+      if(end<now&&!c.replay){const h=HANDS.hole();if(h){c.bars=c.bars.filter((x)=>x.time>=h[1]);draw(c);}}   // an older block loaded before would leave a second hole
       for(let n=0;n<30;n++){
         const W=c.bars.filter((x)=>x.time>=a&&x.time<=end);let lo=null,hi=null,prev=a;
         for(const x of W){if(x.time-prev>gap){lo=prev;hi=x.time-1;}prev=x.time;}
