@@ -76,7 +76,7 @@ async function api(body,signal){
 // Optional assistant code is only requested after the existing account check.
 // The page supplies fingerprinted URLs. Restrict execution to these local modules.
 async function loadCompanionModules(){
- const expected=['pet-tasks','companion-more','companion-live','companion-session','saturn-planner','saturn-talk','saturn-coach','saturn-strategy'];
+ const expected=['pet-tasks','companion-more','companion-live','companion-session','saturn-planner','saturn-talk','saturn-coach','saturn-strategy','saturn-control'];
  await Promise.all(expected.map(name=>{
   const tag=document.head.querySelector('template[data-companion-module="'+name+'"]');
   const src=tag?.content.querySelector('script')?.getAttribute('src');
@@ -9255,6 +9255,16 @@ async function start(){
    status.textContent='Ready';working(false);return;
   }
   window.AureumSaturnStrategy?.release?.(petWorld);
+  // the chart and screen by words: type, layout, scroll, dates, replay, panels (assets/saturn-control.js)
+  const ruledView=chartPage&&!voiceCheck&&!trendToken&&window.AureumSaturnControl?.turn(q,{doc:document,page:window.AureumPageCompanion});
+  if(ruledView){
+   window.AureumSaturnPlanner?.release?.(petWorld);window.AureumPetTasks?.releaseSetupEvent?.(petWorld);handoffGeneration++;clearPageRun();clearRecovery();reader?.reset();message('user',q,false);input.value='';working(true);
+   let done=null;try{done=await ruledView.run();}catch{}
+   if(disposed||!identityReady)return;
+   if(stale()){working(false);return;}
+   const text=done?.text||'That didn’t work just now. Check the chart.';
+   message('assistant',text,false,true,true,false,null);lastTask=text;context();status.textContent='Ready';moods?.outcome(done?.ok?'success':'error');working(false);return;
+  }
   // several chart parts in one message, and the talk about that plan (assets/saturn-planner.js)
   const planner=chartPage&&!voiceCheck&&!trendToken&&window.AureumSaturnPlanner,older=window.AureumPetTasks;
   // what an older command understands whole stays with it; its answer is kept, so it is never asked twice
