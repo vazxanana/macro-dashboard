@@ -8,11 +8,13 @@ const P=require('../assets/saturn-proactive.js'),Desk=require('../assets/pet-des
 const NOW=Date.parse('2026-12-28T10:00:00Z'),DAY=864e5;
 const desk={key:v=>Desk.marketIn(String(v||'').toLowerCase()),name:k=>Desk.called(k)};
 const store=(seed={})=>{const m=new Map(Object.entries(seed));return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),m};};
-function rig({alerts=[],lines=[],price=2645,events=[],journal=[],disk=store(),u='alice',age=60}={}){
- const t={now:NOW};
- const world={alerts:()=>alerts,lines:()=>lines,events:async()=>events,journal:async()=>journal,
+// alerts and lines are made after the page opened (so they are this account's) unless `old`
+function rig({alerts=[],lines=[],price=2645,events=[],journal=[],disk=store(),u='alice',age=60,old=false}={}){
+ const t={now:NOW};let made=old;
+ const world={alerts:()=>made?alerts:[],lines:()=>made?lines.map(p=>({k:'xau',p})):[],events:async()=>events,journal:async()=>journal,
   candles:async(k,tf)=>tf==='1m'?[{time:t.now/1000-age,close:price}]:Array.from({length:15},()=>({high:2660,low:2630,close:2645}))};
- return {c:P.create({u,store:()=>disk,desk,world,now:()=>t.now}),t,disk};
+ const c=P.create({u,store:()=>disk,desk,world,now:()=>t.now});made=true;
+ return {c,t,disk};
 }
 const ev=(mins,key='USD|CPI m/m')=>[{at:new Date(NOW+mins*6e4).toISOString(),key}];
 const entry=(o={})=>({id:'e'+Math.random(),symbol:'XAUUSD',closedAt:new Date(NOW-DAY).toISOString(),...o});
@@ -68,7 +70,7 @@ test('the general stop-reminding words silence this too and are left for their o
 });
 test('ordinary sentences are not taken',()=>{
  const {c}=rig();
- for(const q of ['stop','not helpful','why that','stop the alert on gold','turn the alerts on','stop session heads-ups','remove the suggestions from my chart','what is gold doing'])assert.equal(c.heard(q),null,q);
+ for(const q of ['stop','not helpful','why that','stop the alert on gold','turn the alerts on','stop','turn off the ema','mute the chart sounds','stop the replay','remove the suggestions from my chart','what is gold doing'])assert.equal(c.heard(q),null,q);
 });
 test('dismiss drops that kind only, for good; why repeats the source',async()=>{
  const disk=store(),args={alerts:[{k:'xau',p:2650}],journal:[entry({lesson:'Wait.'})],disk};
@@ -78,13 +80,19 @@ test('dismiss drops that kind only, for good; why repeats the source',async()=>{
  const b=rig(args);b.t.now+=8*DAY;
  assert.doesNotMatch(await b.c.suggest({market:'xau'}),/price alert at/);
 });
-test('a browser used by a second account keeps the device’s alerts to itself; each account has its own switch',async()=>{
- const disk=store(),args={alerts:[{k:'xau',p:2650}],lines:[2651],disk};
- rig({...args,u:'alice'});
- assert.equal(await rig({...args,u:'bob'}).c.suggest({market:'xau'}),'');
- assert.equal(await rig({...args,u:'alice'}).c.suggest({market:'xau'}),'');
- const synced=rig({alerts:[{k:'xau',p:2650}],u:'bob',disk:store({'cp-sync-base':'{"u":"alice"}'})});
- assert.equal(await synced.c.suggest({market:'xau'}),'');
+test('alerts an unknown or another account left on the device are not this account’s',async()=>{
+ const args={alerts:[{k:'xau',p:2650,id:'1'}],lines:[2651]};
+ assert.equal(await rig({...args,old:true}).c.suggest({market:'xau'}),'');
+ const disk=store();rig({...args,disk}).c.claim();
+ assert.equal(await rig({...args,disk,u:'bob',old:true}).c.suggest({market:'xau'}),'');
+ assert.match(await rig({...args,disk,old:true}).c.suggest({market:'xau'}),/your price alert|chart line/);
+ assert.equal(await rig({...args,disk:store({'ms-acct':'{"u":"bob"}'})}).c.suggest({market:'xau'}),'');
+});
+test('every clear way of saying stop silences it',async()=>{
+ const words=['shut up','stop talking','turn the remarks off','remarks off','turn off proactive','stop being proactive','stop giving me tips','stop messaging me','stop bothering me','stop commenting',
+  'stop mentioning my journal','stop telling me about news','stop telling me about releases','can you stop the tips please','no more comments','turn your suggestions off','be quiet','leave me alone',
+  'don’t mention my journal','do not bother me','stop sending me suggestions','mute','stop reminders','Saturn, shut up!','stop it with the tips','turn off the remarks','shut up please'];
+ for(const w of words){const a=rig({alerts:[{k:'xau',p:2650}],journal:[entry({lesson:'Wait.'})],events:ev(120)});a.c.heard(w);assert.equal(await a.c.suggest({market:'xau'}),'',w);}
 });
 test('a device that cannot remember says nothing',async()=>{
  const disk={getItem:()=>null,setItem(){throw Error('full');}};

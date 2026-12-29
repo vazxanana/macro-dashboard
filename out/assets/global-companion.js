@@ -173,8 +173,10 @@ async function start(){
  const proactive=window.AureumSaturnProactive&&window.AureumPetDesk?window.AureumSaturnProactive.create({u:who.u,store:()=>localStorage,
   desk:{key:v=>window.AureumPetDesk.marketIn(String(v||'').toLowerCase()),name:k=>window.AureumPetDesk.called(k)},
   world:{alerts:()=>petWorld.alerts(),candles:(k,tf,n)=>petWorld.candles(k,tf,n),events:()=>petWorld.events(),
-   lines:k=>JSON.parse(localStorage.getItem('ms-dr-'+k)||'[]').filter(d=>d&&d.type==='h'&&d.alert).map(d=>d.price),
+   lines:()=>Object.keys(localStorage).filter(n=>n.startsWith('ms-dr-')).flatMap(n=>{try{return JSON.parse(localStorage.getItem(n)).filter(d=>d&&d.type==='h'&&d.alert).map(d=>({k:n.slice(6),p:d.price}));}catch{return [];}}),
    journal:async()=>{const r=await fetch('/api/trade-journal',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});return r.ok?(await r.json()).entries:null;}}}):null;
+ // an alert made during this visit is this account's: noted before the page is left
+ if(proactive){addEventListener('pagehide',()=>proactive.claim());document.addEventListener('mk:alerts',()=>proactive.claim());}
  // Results live outside the transcript, planner, saved turns and text-to-speech.
  // A single, explicitly saved focus list per account and browser. No source,
  // answer, chart value or candle identifier goes into the stored record.
