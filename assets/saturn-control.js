@@ -68,7 +68,7 @@
     if(/^(?:close|hide)(?: the)? (?:(?:pine |script )?editor)$/.test(q))return {a:'pine',on:false};
     if(/^(?:close|hide)(?: the)? strategy tester$/.test(q))return {a:'closestrat'};
     if(/^(?:start|begin)(?: a| the)? (?:bar )?replay$/.test(q))return {a:'rpstart',days:1};
-    if((m=/^replay (?:from|since) (.+)$/.exec(q))){const d=dateOf(m[1],now);if(d){const days=Math.round((Date.parse(new Date(now).toISOString().slice(0,10))-Date.parse(d.slice(0,10)))/864e5);if(days>=1&&days<=999)return {a:'rpstart',days};}}
+    if((m=/^replay (?:from|since) (.+)$/.exec(q))){const d=dateOf(m[1],now);if(d){const days=Math.round((Date.parse(new Date(now).toISOString().slice(0,10))-Date.parse(d.slice(0,10)))/864e5);if(days>=1&&days<=2000)return {a:'rpstart',days};}}
     if(/^(?:stop|exit|end|leave|close|quit)(?: the)? replay(?: mode)?$/.test(q))return {a:'rp',k:'exit'};
     if(/^(?:(?:jump|go|take me|scroll|bring me)(?: back)? to (?:now|today|the present|live|the (?:latest|newest|current) (?:candle|bar|price))|(?:show (?:me )?)?(?:the )?(?:latest|newest) (?:candle|bar))$/.test(q))return {a:'edge',k:'end'};
     if((m=/^(?:scroll|pan|move|go)(?: the chart)? (back|left|forwards?|right)(?: in time)?(?: (?:a )?(bit|little|lot))?$/.exec(q))&&(!/^go back$/.test(q)))
@@ -185,7 +185,8 @@
         if(x.k==='normal'){if(s.log)press('#cp-b-log');if(s.pct)press('#cp-b-pct');return await until(()=>!st().log&&!st().pct)?ok('The price scale is the normal one.'):no('The scale did not change.');}
         const name=x.k==='log'?'logarithmic':'percent';
         if(s[x.k]!==x.on)press('#cp-b-'+x.k);
-        return await until(()=>st()[x.k]===x.on)?ok('The '+name+' price scale is '+(x.on?'on':'off')+'.'):no('The scale did not change.');
+        const other=x.k==='log'?'pct':'log';
+        return await until(()=>st()[x.k]===x.on)?ok('The '+name+' price scale is '+(x.on?'on':'off')+'.'+(s[other]&&!st()[other]?' I turned the '+(other==='pct'?'percent':'logarithmic')+' scale off: only one of the two can be on.':'')):no('The scale did not change.');
       }
       case 'auto':press('#cp-b-auto');return ok('Pressed Auto: the price fits the candles in view, at the latest one.');
       case 'layout':{
@@ -241,10 +242,13 @@
           await settle(st);
           if(!x.d||st().bars===before||span(st())>=x.d*.85)break;
         }
+        // the range ends at the latest candle and is as long as asked, neither shorter nor longer
+        const good=v=>v.fromTime!=null&&span(v)>=x.d*.85&&span(v)<=x.d*1.15+4&&v.lastTime-v.toTime<4*86400;
+        if(x.d&&!good(st())){const end=st().lastTime;await H.span(end-x.d*86400,end+1);await settle(st);}
         const v=st();if(v.fromTime==null)return no('I could not read what the chart shows.');
         const seen=day(v.fromTime)+' to '+day(v.toTime);
         if(!x.d)return ok('The chart shows all of the loaded history: '+seen+'.');
-        return span(v)>=x.d*.85?ok('The chart shows '+RANGE[x.d]+': '+seen+'.'):no('I asked for '+RANGE[x.d]+', but the screen only shows '+seen+' (about '+Math.max(1,Math.round(span(v)))+' days). Try a higher timeframe, such as 4h or D.');
+        return good(v)?ok('The chart shows '+RANGE[x.d]+': '+seen+'.'):no('I asked for '+RANGE[x.d]+', but the screen only shows '+seen+' (about '+Math.max(1,Math.round(span(v)))+' days). Try a higher timeframe, such as 4h or D.');
       }
       case 'scroll':case 'edge':{
         if(!s.bars||s.from==null)return no('The candles are still loading.');
@@ -256,6 +260,7 @@
       }
       case 'date':{
         if(!s.bars)return no('The candles are still loading.');
+        const at=Date.parse(x.d.replace(' ','T')+(x.d.length>10?'Z':'T00:00:00Z'))/1000;await H.fill(at-4*86400,at+4*86400);
         const r=await H.goDate(x.d);if(!r)return no('I could not show '+x.d+' on this chart.');
         await sleep(200);const shownAt=new Date(r.time*1000).toISOString().slice(0,10);
         if(r.kind==='before')return no(x.d+' is before the loaded candles. Showing the oldest one, '+shownAt+'.');
@@ -287,7 +292,15 @@
         H.watch(m.k,x.on);return await until(()=>st().watch.includes(m.k)===x.on)?ok(x.on?'Added '+m.label+' to your watchlist.':'Removed '+m.label+' from your watchlist. Say “add '+x.name+' to my watchlist” to put it back.'):no('The watchlist did not change.');
       }
       case 'rpstart':{
-        const text=await P.pet.do({do:'replay',days:x.days});return st().replay?ok(text):no('The replay did not start.');
+        const exit=()=>(d.querySelector('.cp-cell.act')||d.querySelector('.cp-cell'))?.querySelector('[data-rp="exit"]')?.click();
+        if(st().replay){exit();if(!await until(()=>!st().replay))return no('I could not close the replay that is running.');}
+        const from=Math.floor(Date.now()/864e5)*86400-x.days*86400,want=day(from),far=' Try a higher timeframe, such as '+(st().sec<14400?'4h or D':'D')+'.';
+        // the chart needs some candles before the start to read
+        if(!await H.fill(from-40*Math.max(st().sec,3600)-5*86400,Date.now()/1000))return no('I could not load the candles back to '+want+' on this timeframe, so no replay was started.'+far);
+        let text='';try{text=await P.pet.do({do:'replay',days:x.days});}catch(e){return no('The replay from '+want+' did not start.'+far);}
+        const r=st().replay;if(!r)return no('The replay did not start.');
+        if(r.time-from>4*86400||from-r.time>86400){const got=day(r.time);exit();return no('I could only have started on '+got+', not '+want+', so no replay is running.'+far);}
+        return ok(text+(day(r.time)===want?'':' That is the first candle from '+want+'.'));
       }
       case 'rp':case 'speed':{
         if(x.k==='exit'){if(!s.replay)return ok('No replay is running.');d.querySelector('.cp-cell [data-rp="exit"]')&&(d.querySelector('.cp-cell.act')||d.querySelector('.cp-cell')).querySelector('[data-rp="exit"]').click();return await until(()=>!st().replay)?ok('Replay closed. You are back on live candles.'):no('The replay is still running.');}

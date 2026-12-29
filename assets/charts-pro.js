@@ -2826,8 +2826,8 @@
     state(){
       const c=CELLS[S.act],x=S.cells[S.act];if(!c||!x)return null;const B=shown(c),r=B.length?c.chart.timeScale().getVisibleLogicalRange():null,R=c.replay;
       return {n:S.n,lay:S.lay,act:S.act,k:x.k,label:C.labelOf(x.k),tf:x.tf,type:ty(c),vol:!!S.vol,sess:!!S.sess,brk:!!S.brk,xn:!!S.xn,lvl:!!S.lvl,lg:S.lg!==false,wm:S.wm!==false,ba:!!S.ba,pct:!!S.pct,log:!!S.log,wl:!!S.wl,tz:S.tz||'',syn:{...S.syn},range:c.rng,
-        fromTime:r&&B.length?B[Math.max(0,Math.min(B.length-1,Math.ceil(r.from)))].time:null,toTime:r&&B.length?B[Math.max(0,Math.min(B.length-1,Math.floor(r.to)))].time:null,
-        watch:S.watch.slice(),ind:S.ind.length,indOff:S.ind.filter((y)=>y.off).length,bars:B.length,from:r?r.from:null,to:r?r.to:null,replay:R?{at:R.at,start:R.start,end:R.bars.length-1,playing:R.play!=null,speed:R.speed}:null};
+        fromTime:r&&B.length?B[Math.max(0,Math.min(B.length-1,Math.ceil(r.from)))].time:null,lastTime:B.length?B[B.length-1].time:null,toTime:r&&B.length?B[Math.max(0,Math.min(B.length-1,Math.floor(r.to)))].time:null,
+        sec:tfOf(c).sec,watch:S.watch.slice(),ind:S.ind.length,indOff:S.ind.filter((y)=>y.off).length,bars:B.length,from:r?r.from:null,to:r?r.to:null,replay:R?{time:R.bars[R.start].time,at:R.at,start:R.start,end:R.bars.length-1,playing:R.play!=null,speed:R.speed}:null};
     },
     scroll(d){   // answers how many candles it asked the chart to move (0 at the end of the loaded ones); the caller reads the chart again
       const c=CELLS[S.act],ts=c.chart.timeScale(),r=ts.getVisibleLogicalRange(),n=shown(c).length;if(!r||!n)return 0;const w=r.to-r.from;
@@ -2835,10 +2835,22 @@
       if(Math.abs(by)>=.5)ts.setVisibleLogicalRange({from:r.from+by,to:r.from+by+w});return Math.abs(by)>=.5?by:0;},
     goDate:(text)=>goDate(text),
     zoom(f){const c=CELLS[S.act],ts=c.chart.timeScale(),r=ts.getVisibleLogicalRange();if(!r)return false;const w=Math.max(8,Math.min(5000,(r.to-r.from)*f));if(Math.abs(w-(r.to-r.from))<1)return false;ts.setVisibleLogicalRange({from:r.to-w,to:r.to});return true;},
-    async span(a,b){   // the candles from a up to b (UTC seconds): older ones are asked for when they are not loaded
-      const c=CELLS[S.act],token=c.token,f=tfOf(c),k=S.cells[c.i].k;if(built(c))return false;let B=shown(c);if(!B.length)return false;
-      if(!c.replay&&!C.CRYPTO.has(k)&&f.id!=='1Y'&&B[0].time>a&&(b-a)/f.sec<=8000){try{const to=Math.min(b,B[0].time-1),past=(await bars(k,f.id,'from='+Math.floor(a)+'&to='+Math.floor(to))).filter((x)=>x.time>=a&&x.time<=to);
-        if(c!==act()||token!==c.token)return false;if(past.length){c.bars=C.merge(past,c.bars);B=shown(c);draw(c);keep(c.key,c.bars);}}catch(e){}}
+    async fill(a,b){   // asks for the candles from a to b that are not held, hole by hole; true when none is left (a hole is over five days without a candle)
+      const c=CELLS[S.act],token=c.token,f=tfOf(c),k=S.cells[c.i].k,gap=Math.max(5*86400,4*f.sec),end=Math.min(b,Date.now()/1000);
+      for(let n=0;n<30;n++){
+        const W=c.bars.filter((x)=>x.time>=a&&x.time<=end);let lo=null,hi=null,prev=a;
+        for(const x of W){if(x.time-prev>gap){lo=prev;hi=x.time-1;}prev=x.time;}
+        if(end-prev>gap){lo=prev;hi=end;}
+        if(lo==null)return true;
+        if(c.replay||C.CRYPTO.has(k)||f.id==='1Y'||(end-a)/f.sec>10000)return false;
+        let past=[];try{past=(await bars(k,f.id,'from='+Math.floor(lo)+'&to='+Math.floor(hi))).filter((x)=>x.time>=a&&x.time<=hi);}catch(e){}
+        if(c!==act()||token!==c.token)return false;const had=c.bars.length;if(past.length){c.bars=C.merge(past,c.bars);draw(c);keep(c.key,c.bars);}
+        if(c.bars.length===had)return false;
+      }
+      return false;
+    },
+    async span(a,b){   // the candles from a up to b (UTC seconds)
+      const c=CELLS[S.act];if(built(c))return false;await HANDS.fill(a,b-1);const B=shown(c);if(c!==act()||!B.length)return false;
       const i=B.findIndex((x)=>x.time>=a),j=B.findLastIndex((x)=>x.time<b);if(i<0||j<i)return false;
       c.chart.timeScale().setVisibleLogicalRange({from:i-.5,to:Math.max(j+.5,i+8)});c.series.priceScale().applyOptions({autoScale:true});return true;},
     layout:(id)=>layout(id),
