@@ -1,16 +1,23 @@
 {
- "at": "2026-12-29T09:59:10.000Z",
- "status": "ok",
- "problems": [],
- "snapshotAt": "2026-12-29T09:56:44.000Z",
+ "at": "2026-12-29T11:35:01.000Z",
+ "status": "problem",
+ "problems": [
+  {
+   "id": "loop",
+   "text": "Council stopped: last run 76 min ago (expected ≤ 10 min)"
+  }
+ ],
+ "snapshotAt": "2026-12-29T10:19:29.000Z",
  "errStreak": {},
  "healthSent": {
-  "key": "",
-  "at": "2026-12-22T23:16:46.000Z",
-  "items": []
+  "key": "loop",
+  "at": "2026-12-29T11:35:01.000Z",
+  "items": [
+   "Council stopped: last run 76 min ago (expected ≤ 10 min)"
+  ]
  },
  "lastAlert": {
-  "at": "2026-12-22T23:16:46.000Z",
-  "title": "Council back"
+  "at": "2026-12-29T11:35:01.000Z",
+  "title": "Council stopped: last run 76 min ago (expected ≤ 10 min)"
  }
 }
