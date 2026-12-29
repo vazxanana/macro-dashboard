@@ -664,6 +664,18 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
 html[data-own] .review-links{display:none}
 @media(max-width:850px){#live-risk .grid{grid-template-columns:minmax(0,1fr)}.review-links strong{width:100%}.review-links button{flex:1;padding:12px 4px}}
 </style>
+<style>
+.xy-coverage{background:var(--lc-well);border:1px solid var(--lc-line);border-radius:14px;padding:14px 16px;margin:14px 0;font-size:13px;line-height:1.55}
+.xy-coverage summary{cursor:pointer;font-weight:650}
+.xy-coverage p,.xy-plan small{color:var(--lc-muted)}
+.xy-plan{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 14px;border:1px solid var(--lc-line);border-radius:14px;background:var(--lc-well)}
+.xy-plan b,.xy-plan small{display:block}.xy-plan small{margin-top:5px;font-size:12px}
+.live-console #v3-auto-accounts .xy-plan button{width:76px;flex:none;border-radius:22px!important}
+.xy-plan[data-active=true]{border-color:var(--lc-rise)}
+.live-console #v3-auto-accounts .xy-plan button[aria-pressed=true]{color:var(--lc-rise);border-color:currentColor}
+#v3-auto-accounts .v3-risk{grid-template-columns:repeat(2,minmax(0,1fr))}
+#v3-auto-accounts .v3-risk>div:not(:has(input)){grid-column:1/-1}
+</style>
 </head>
 <body class="live-console">
 <header class="top">
@@ -681,11 +693,11 @@ html[data-own] .review-links{display:none}
         <h1>Live &amp; Journal</h1>
       </div>
       <div class="live-order-actions">
-        <div class="live-mode" aria-label="Obsidian V3 automatic orders are off" id="v3-auto-badge">
+        <div class="live-mode" aria-label="X and Y demo orders are off" id="v3-auto-badge">
           <span class="live-mode-dot" aria-hidden="true"></span>
           <div><small>DEMO AUTOMATION</small><strong id="v3-auto-count">Automatic orders off</strong></div>
         </div>
-        <button class="btn v3-stop-all" id="v3-stop-all" type="button">Stop all 3 strategies</button>
+        <button class="btn v3-stop-all" id="v3-stop-all" type="button">Stop all demo entries</button>
         <span id="v3-stop-feedback" role="status" aria-live="polite"></span>
       </div>
     </div>
@@ -694,7 +706,7 @@ html[data-own] .review-links{display:none}
         <p class="live-rail-label">Workspace</p>
     <nav class="live-jump" aria-label="Live sections">
       <a href="#live-overview"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4l3-7 4 12 3-5h4"/></svg>Overview</span><small>Balance and open positions</small></a>
-      <a href="#live-setup"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></svg>Accounts &amp; orders</span><small>Connections and V3 controls</small></a>
+      <a href="#live-setup"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></svg>Accounts &amp; orders</span><small>Connections and demo controls</small></a>
       <a href="#live-risk"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-4 7-11V5l-7-3-7 3v6c0 7 7 11 7 11Zm-3-10 2 2 4-4"/></svg>Live risk</span><small>Existing real-money runner</small></a>
       <a href="#live-journal"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13a1 1 0 0 1 1 1v15H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1Zm2 12h12M8 8h7m-7 4h5"/></svg>Journal</span><small>Review trades and keep notes</small></a>
       <a href="#live-history"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16l4-4 3 2 5-6"/></svg>History</span><small>Performance and order log</small></a>
@@ -797,20 +809,27 @@ html[data-own] .review-links{display:none}
       <div class="review-links"><strong>Strategy review<small>Paper performance · no orders</small></strong><button type="button" data-paper="x">Obsidian X ↗</button><button type="button" data-paper="y">Obsidian Y ↗</button></div>
       <div class="grid live-setup-cards">
       <section class="card wide" aria-labelledby="v3-auto-title">
-        <div class="live-card-head"><h3 id="v3-auto-title">Order controls · V3, Original &amp; Breakouts</h3>
-          <span class="live-chip">Demo &amp; live accounts</span></div>
-        <p class="sub">A demo account can run V3, Original and the breakouts at the same time, each with its own risk. V3 and Original take many of the same trades, so together those are up to double the size. The Stop button blocks new orders of all three on every account here. It does not close positions, and it does not pause the real-money bot (Live risk has its own Pause).</p>
+        <div class="live-card-head"><h3 id="v3-auto-title">Demo order controls</h3>
+          <span class="live-chip">X &amp; Y · protected entries</span></div>
+        <p class="sub">Choose a risk per trade for each demo account. Save changes before switching on. X and Y share one open position per account. Y takes priority for L8 when both are on.</p>
+        <details class="xy-coverage"><summary>Demo coverage · X 5 rules · Y 1 rule · View exclusions</summary>
+          <p><b>Obsidian X</b> · Gold G1 and G2, Nasdaq F1, L8 and L9. Only verified market signals with a protective stop and target qualify.</p>
+          <p>Excluded from X · Gold SMI, New York reversal, Opening breakout and BTC VWAP have timed exits without protective stops. G3 and M1 need pending entries. Separate Original-only gold fills do not arrive on this feed.</p>
+          <p><b>Obsidian Y</b> · Nasdaq L8 only, with 1.25× stop distance, 7R target and a five-day time limit. G2, G3 and L9 need breakeven management. EUR/USD H4 and Gold DOM need separate feeds.</p>
+          <p>The paper dashboards cover more rules. Up to four demo accounts can use X or Y. Risk is based on the lower of balance and equity. Trade’s manual daily limit does not govern these bots. Original and Breakouts can add risk separately.</p>
+          <p>Stop all blocks new orders from these four strategies. Open positions keep their existing protection. The real-money runner has its own Pause.</p>
+        </details>
         <div id="v3-auto-accounts"></div>
           <section class="card live-v3-now" aria-labelledby="v3-now-t">
-            <div class="live-card-head"><h3 id="v3-now-t">V3 demo status</h3><span class="live-chip" id="v3-now-check"></span></div>
+            <div class="live-card-head"><h3 id="v3-now-t">Demo connection status</h3><span class="live-chip" id="v3-now-check"></span></div>
             <ul id="v3-now-list"></ul>
             <p id="v3-now-last"></p>
 
           </section>
         <p id="v3-auto-status" class="msg" role="status" aria-live="polite">Checking order controls…</p>
         <p id="v3-last-check" class="msg"></p>
-        <h4 class="v3-record-t" id="v3-record-t">What V3 did</h4>
-        <p id="v3-record-empty" class="sub">Loading V3’s trades…</p>
+        <h4 class="v3-record-t" id="v3-record-t">Demo activity · includes earlier V3 trades</h4>
+        <p id="v3-record-empty" class="sub">Loading trades…</p>
         <ul id="v3-record" class="v3-record" aria-labelledby="v3-record-t"></ul>
       </section>
       <section id="v3-live" class="card" aria-labelledby="v3-live-t">
@@ -843,7 +862,7 @@ html[data-own] .review-links{display:none}
       </section>
       <section class="card wide live-manual-demo" aria-labelledby="live-manual-demo-t">
         <div class="live-card-head"><h3 id="live-manual-demo-t">Manual order test</h3><span class="live-chip live-demo-chip">Demo only</span></div>
-        <p class="sub">Tests the demo connection. This is separate from automatic V3 orders.</p>
+        <p class="sub">Tests the demo connection. This is separate from automatic demo orders.</p>
         <details id="v3-demo-test">
           <summary><span>Set up a demo test trade</span></summary>
           <p class="sub">Select a demo account above, then choose a pair and side. Approve only that demo account if cTrader asks. The test uses the broker’s minimum size, up to 0.01 lot, with a stop.</p>
@@ -1703,13 +1722,14 @@ html[data-own] .review-links{display:none}
     var root = $('v3-auto-accounts'), status = $('v3-auto-status'), typing = root.contains(document.activeElement) ? document.activeElement.dataset.risk : null;
     root.replaceChildren();
     var enabled = autoState?.enabled || [];
-    var headline = enabled.length ? (autoState.available ? enabled.length + ' V3 account' + (enabled.length === 1 ? ' on' : 's on') : 'V3 routing unavailable') :
+    var headline = enabled.length ? (autoState.available ? enabled.length + ' demo account' + (enabled.length === 1 ? ' on' : 's on') : 'Demo routing unavailable') :
       autoState ? 'Automatic orders off' : 'Order status unavailable';
     $('v3-auto-count').textContent = headline;
-    $('v3-auto-badge').setAttribute('aria-label', 'Obsidian V3: ' + headline);
+    $('v3-auto-badge').setAttribute('aria-label', 'Demo automation: ' + headline);
     if (!autoStopping) $('v3-stop-all').disabled = false;
     var fixes=0;
     for (var a of autoAccounts) {
+      if(a.kind!=='demo')continue;
       var active = enabled.some(x => x.key === a.key && x.kind === a.kind);
       var row=document.createElement('div'); row.className='v3-switch-row'; row.dataset.state=active?'wait':'off';
       var detail=document.createElement('div'), head=document.createElement('div'), name=document.createElement('strong'),
@@ -1719,19 +1739,24 @@ html[data-own] .review-links{display:none}
       name.textContent=nickname(a.key)?nickname(a.key)+' · '+(a.tail||a.kind):a.tail?'Account ending '+a.tail:'Linked account';
       badge.className='live-chip '+(a.kind==='demo'?'live-demo-chip':'live-risk-chip');
       badge.textContent=a.kind==='demo'?'Demo':'Live · real money';
-      text.textContent=!autoState?'Status unavailable':active?(autoState.available?'On for new V3 orders':'Arm saved · routing unavailable'):autoState.available?'Off':'Off · order routing unavailable';
-      var seen=active&&autoState.available&&v3Record&&v3Record.checks.find(c=>c.key===a.key);
-      if(seen)text.textContent=!seen.reason?'On · ready at '+v3Time(seen.at):seen.reason==='v3-trade-open'?'On · one V3 trade is open':'On, but not ready: '+v3Why(seen.reason);
-      if(seen)row.dataset.state=!seen.reason||seen.reason==='v3-trade-open'?'ready':'fix';
-      if(row.dataset.state==='fix')fixes++;
-      if(active&&v3Small[a.key])text.textContent+='. '+v3Small[a.key];
-      btn.className='btn';btn.type='button';btn.textContent=active?'Turn off':'Turn on';btn.dataset.on=String(active);
-      btn.setAttribute('aria-label',btn.textContent+' V3 orders for '+(a.kind==='demo'?'demo':'live')+' '+name.textContent);
-      btn.disabled=autoStarting||!autoState||(!active&&!autoState.available);
-      (function(account,on){btn.onclick=function(){changeV3Switch(account,!on);};})(a,active);
-      head.append(name,badge);detail.append(head,text);row.append(detail,btn);
+      head.append(name,badge);detail.append(head);row.append(detail);
       if(a.kind==='demo'){
-        btn.textContent=active?'Turn V3 off':'Turn V3 on';
+        const account=a,current=enabled.find(x=>x.key===account.key);
+        if(active)row.dataset.state='ready';
+        for(const plan of ['x','y']){
+          const on=!!current?.[plan],title='Obsidian '+plan.toUpperCase();
+          const block=document.createElement('div'),desc=document.createElement('div'),label=document.createElement('b'),info=document.createElement('small'),toggle=document.createElement('button');
+          block.className='xy-plan';block.dataset.active=String(on);
+          const risk=autoState?.risk?.[account.key]?.[plan]??autoState?.riskDefaults?.[plan];
+          label.textContent=title;
+          info.textContent=(plan==='x'?'Gold + Nasdaq':'Nasdaq L8')+' · '+(risk?risk/100+'%':'Unavailable')+(on&&!autoState?.available?' · Feed offline':'');
+          toggle.className='btn';toggle.type='button';toggle.textContent=on?'On':'Off';
+          toggle.dataset.plan=plan;toggle.setAttribute('aria-pressed',String(on));
+          toggle.setAttribute('aria-label',title+' for demo '+name.textContent);
+          toggle.disabled=autoStarting||autoStopping||!autoState||(!on&&(!autoState.available||!risk||!!riskDraft[account.key]));
+          toggle.onclick=()=>changePortfolio(account,plan,!on,risk);
+          desc.append(label,info);block.append(desc,toggle);row.append(block);
+        }
         PLANS.forEach(function(p){
           var set=(autoState?.[p.id]||[]).find(x=>x.key===a.key), runs=!!set&&set.on, box=document.createElement('div'), say=document.createElement('p'), sw=document.createElement('button');
           if(runs&&!active)row.dataset.state='ready';
@@ -1741,30 +1766,30 @@ html[data-own] .review-links{display:none}
           (function(account,on){sw.onclick=function(){changePlan(p,account,!on);};})(a,runs);
           box.append(say,sw);row.append(box);
         });
-        if(autoState?.riskLimits)row.append(riskForm(a,name.textContent));
+        if(autoState?.riskLimits)row.insertBefore(riskForm(a,name.textContent),row.querySelector('.v3-original'));
       }
       root.append(row);
     }
     if(typing){var back=root.querySelector('[data-risk="'+CSS.escape(typing)+'"]');if(back)back.focus({preventScroll:true});}
     if(fixes)headline+=' · '+(fixes===enabled.length?(fixes===1?'not connected':'none connected'):fixes+' not connected');
     $('v3-auto-count').textContent = headline;
-    $('v3-auto-badge').setAttribute('aria-label', 'Obsidian V3: ' + headline);
+    $('v3-auto-badge').setAttribute('aria-label', 'Demo automation: ' + headline);
     $('v3-auto-badge').dataset.state=!enabled.length||!autoState.available?'off':fixes?'fix':'ready';
     status.textContent=!autoState?'Order controls could not be verified. Refresh to retry.':
-      !autoAccounts.length?'Link cTrader to see account controls.':
-      autoState.available?'':'V3 order routing is not connected, so V3 cannot be turned on now.';
+      !autoAccounts.some(a=>a.kind==='demo')?'Link a demo account to see order controls.':
+      autoState.available?'':'The protected signal feed is offline. New activations are unavailable.';
   }
   // The risk a trade of each strategy on one demo account (22 Dec 2026). What is typed is kept here, so the page's own refresh never wipes it.
   var riskDraft={}, riskSay={};
   function riskForm(a,name){
     var lim=autoState.riskLimits, saved=autoState.risk?.[a.key]||{}, draft=riskDraft[a.key]||{}, form=document.createElement('form'), acts=document.createElement('div'), save=document.createElement('button'), msg=document.createElement('span');
     form.className='v3-risk';form.noValidate=true;form.setAttribute('aria-label','Risk a trade for '+name);
-    [['v3','V3 risk'],['original','Original risk'],['breakouts','Breakouts risk']].forEach(function(x){
+    [['x','X risk'],['y','Y risk'],['original','Original risk'],['breakouts','Breakouts risk']].forEach(function(x){
       var id='risk-'+x[0]+'-'+a.key, wrap=document.createElement('div'), label=document.createElement('label'), box=document.createElement('span'), input=document.createElement('input'), unit=document.createElement('span');
       label.htmlFor=id;label.textContent=x[1];
       input.id=id;input.type='number';input.inputMode='decimal';input.step='0.05';input.min=lim.min/100;input.max=lim.max/100;input.dataset.risk=x[0]+':'+a.key;
       input.value=draft[x[0]]!=null?draft[x[0]]:String((saved[x[0]]||autoState.riskDefaults[x[0]])/100);
-      input.oninput=function(){(riskDraft[a.key]=riskDraft[a.key]||{})[x[0]]=input.value;riskSay[a.key]='';msg.textContent='Not saved yet';msg.dataset.bad='false';save.disabled=false;};
+      input.oninput=function(){(riskDraft[a.key]=riskDraft[a.key]||{})[x[0]]=input.value;riskSay[a.key]='';form.parentElement.querySelectorAll('[data-plan][aria-pressed=false]').forEach(b=>b.disabled=true);msg.textContent='Not saved yet';msg.dataset.bad='false';save.disabled=false;};
       unit.textContent='%';unit.setAttribute('aria-hidden','true');box.className='v3-risk-box';box.append(input,unit);wrap.append(label,box);form.append(wrap);
     });
     save.type='submit';save.className='btn';save.textContent='Save risk';save.disabled=autoStarting||!riskDraft[a.key];save.setAttribute('aria-label','Save risk for '+name);
@@ -1775,8 +1800,8 @@ html[data-own] .review-links{display:none}
   }
   async function saveRisk(a){
     var d=riskDraft[a.key]; if(!d||autoStarting)return;
-    var lim=autoState.riskLimits, body={account:a.key,kind:'demo'}, wrong=false;
-    ['v3','original','breakouts'].forEach(function(k){if(d[k]==null)return;var n=Math.round(+d[k]*100);if(String(d[k]).trim()===''||!Number.isFinite(n)||n<lim.min||n>lim.max)wrong=true;body[k]=n;});
+    var lim=autoState.riskLimits, body={account:a.key,kind:'demo',epoch:autoState.epoch}, wrong=false;
+    ['x','y','original','breakouts'].forEach(function(k){if(d[k]==null)return;var n=Math.round(+d[k]*100);if(String(d[k]).trim()===''||!Number.isFinite(n)||n<lim.min||n>lim.max)wrong=true;body[k]=n;});
     if(wrong){riskSay[a.key]={text:'Enter a risk from '+lim.min/100+'% to '+lim.max/100+'%',bad:true};paintV3Switches();return;}
     autoStarting=true;riskSay[a.key]={text:'Saving…'};paintV3Switches();
     try{await v3SwitchCall('obsidian-risk-set',body);if(riskDraft[a.key]===d)delete riskDraft[a.key];riskSay[a.key]={text:'Saved. Used from the next trade'};}
@@ -1786,7 +1811,7 @@ html[data-own] .review-links{display:none}
   // The other strategies of a demo account, each with its own switch and record: Obsidian Original (council/live-obsidian.mjs) and the
   // gold and USD/JPY breakouts (council/vb-demo.mjs --linked). They may run together with V3.
   var PLANS=[{id:'original',name:'Original',is:'is',action:'obsidian-original-set',file:'obsidian.json',ref:/^original-[0-9a-f]{12}$/,
-      ask:'Orders leave within about a minute of the signal, slower than V3. V3 and Original take many of the same trades: with both on, those trades are up to double the size.'},
+      ask:'Orders leave within about a minute of the signal, slower than the protected feed. X and Original take many of the same trades: with both on, those trades are up to double the size.'},
     {id:'breakouts',name:'breakouts',is:'are',action:'breakouts-set',file:'vb.json',ref:/^breakout-[0-9a-f]{12}$/,
       ask:'Each weekday at 00:00 UTC it rests a buy and a sell order on gold and on USD/JPY, each with its stop. Open trades close at 21:00 UTC. It starts at the next 00:00 UTC.'}];
   var planFiles={};
@@ -1851,7 +1876,7 @@ html[data-own] .review-links{display:none}
     var r=await fetch('/api/ctrader-link',{method:'POST',credentials:'same-origin',
       headers:{'Content-Type':'application/json'},body:JSON.stringify({action:action,...params})});
     var data=await r.json();
-    if(!r.ok||!Number.isSafeInteger(data.epoch)||!Array.isArray(data.enabled)) throw Error(data.error||'V3 control could not be verified');
+    if(!r.ok||!Number.isSafeInteger(data.epoch)||!Array.isArray(data.enabled)) throw Error(data.error||'Demo control could not be verified');
     if(!autoState||data.epoch>=autoState.epoch)autoState=data;
     paintV3Switches();
     return data;
@@ -1860,10 +1885,10 @@ html[data-own] .review-links{display:none}
   var v3Small={};
   function v3SizeNote(t){
     var parts=[['gold','gold'],['nasdaq','Nasdaq']].filter(function(x){return Number.isSafeInteger(t?.[x[0]]);}).map(function(x){return '$'+t[x[0]].toLocaleString('en-GB')+' for '+x[1];});
-    return parts.length?'This account is small, so V3 will miss some trades. To take most of them it needs about '+parts.join(' and ')+'.':'';
+    return parts.length?'This account is small, so some entries may be skipped. To take most of them it needs about '+parts.join(' and ')+'.':'';
   }
   var v3Record=null;
-  var V3_WHY={'v3-trade-open':'V3 already had a trade open on this account','market-not-on-this-account':'Gold or the Nasdaq is not offered on this account',
+  var V3_WHY={'v3-trade-open':'The demo runner already had a trade open on this account','market-not-on-this-account':'Gold or the Nasdaq is not offered on this account',
     'demo-connection-unavailable':'cTrader did not answer in time. Reconnect the account if this repeats','broker-unavailable':'cTrader did not answer in time',
     'below-minimum-volume':'The account is too small for the broker’s smallest size','quote-outside-entry-band':'The price had moved too far, or the spread was too wide',
     'account-not-flat':'This market already had a position or order','broker-confirmation-window-too-short':'It was too late to send the order safely',
@@ -1887,12 +1912,12 @@ html[data-own] .review-links{display:none}
     list.replaceChildren();
     if(!v3Record){empty.hidden=false;empty.textContent='V3’s trades could not be read. Refresh to retry.';last.textContent='';return;}
     var mins=v3Record.lastCheck?Math.max(0,Math.floor((Date.now()-v3Record.lastCheck)/60000)):null;
-    last.textContent=mins===null?'V3 has not checked the markets yet.':'V3 last checked '+(mins<1?'just now':mins<60?mins+' min ago':v3Time(v3Record.lastCheck))+
+    last.textContent=mins===null?'The feed has not checked the markets yet.':'Feed last checked '+(mins<1?'just now':mins<60?mins+' min ago':v3Time(v3Record.lastCheck))+
       (mins>7?'. It checks every 5 minutes while the markets are open.':'.');
-    empty.hidden=v3Record.rows.length>0;empty.textContent='No V3 signal on your accounts yet.';
+    empty.hidden=v3Record.rows.length>0;empty.textContent='No demo signal on your accounts yet.';
     for(var r of v3Record.rows){
       var a=autoAccounts.find(x=>x.key===r.key), li=document.createElement('li'), name=document.createElement('span'), out=document.createElement('b'), sub=document.createElement('small');
-      name.textContent=(r.market==='xau'?'Gold':'Nasdaq 100')+' '+(r.side==='buy'?'buy':'sell');
+      name.textContent=(['x','y'].includes(r.plan)?'Obsidian '+r.plan.toUpperCase()+' · ':'')+(r.market==='xau'?'Gold':'Nasdaq 100')+' '+(r.side==='buy'?'buy':'sell');
       out.textContent=r.state==='closed'?(r.net===null?'Closed':twoSigned(r.net)):
         {open:'Open',checking:'Checking','not-filled':'Not filled',skipped:'Skipped'}[r.state]||'Unknown';
       if(r.state==='closed'&&Math.abs(r.net)>=.005)out.className=r.net>0?'up':'down';
@@ -1913,21 +1938,17 @@ html[data-own] .review-links{display:none}
     try { await v3SwitchCall('obsidian-auto-status',{}); refreshPlans(); }
     catch { paintV3Switches(); }
   }
-  async function changeV3Switch(account,enable) {
-    if (!autoState || autoStarting) return;
-    // Pin the epoch before confirmation, so a Stop All in another tab invalidates this request.
-    var epoch=autoState.epoch;
-    if (enable) {
-      var live=account.kind==='live', title=live?'Turn on real-money V3 orders?':'Turn on demo V3 orders?';
-      var keyText=account.tail?' for account ending '+account.tail:' for this account';
-      var copy=(live?'This can place real-money orders and lose money':'This can place demo orders')+keyText+'.';
-      var yes=window.msConfirm?await window.msConfirm(copy,{title:title,ok:'Turn on',danger:live}):window.confirm(title+' '+copy);
-      if(!yes) return;
+  async function changePortfolio(account,plan,enable,risk){
+    if (!autoState||autoStarting||account.kind!=='demo')return;
+    const epoch=autoState.epoch,title='Turn on Obsidian '+plan.toUpperCase()+'?';
+    if(enable){
+      const copy='Demo •'+(account.tail||'linked')+' · '+risk/100+'% per trade. '+(plan==='y'?'Nasdaq L8 only.':'Gold G1/G2 and Nasdaq F1/L8/L9 only.')+' This can place demo orders. Other strategies may also trade.';
+      if(!(window.msConfirm?await window.msConfirm(copy,{title,ok:'Turn on demo'}):window.confirm(title+' '+copy)))return;
     }
     autoStarting=true;paintV3Switches();
     var error='';
-    try { var done=await v3SwitchCall('obsidian-auto-set',{account:account.key,kind:account.kind,enabled:enable,epoch:epoch,
-      confirmation:enable?(account.kind==='live'?'LIVE':'DEMO'):null}); v3Small[account.key]=enable?v3SizeNote(done.tooSmall):''; }
+    try { var done=await v3SwitchCall('obsidian-auto-set',{account:account.key,kind:account.kind,enabled:enable,epoch:epoch,plan,riskBps:risk,
+      confirmation:enable?'DEMO':null}); v3Small[account.key]=enable?v3SizeNote(done.tooSmall):''; }
     catch(e){await refreshV3Switches();error=e.message;}
     finally {autoStarting=false;paintV3Switches();if(error)$('v3-auto-status').textContent=error;}
   }
@@ -1937,7 +1958,7 @@ html[data-own] .review-links{display:none}
     $('v3-stop-feedback').textContent='Stopping new orders…';
     try {
       await v3SwitchCall('obsidian-auto-stop-all',{});
-      $('v3-stop-feedback').textContent='V3, Original and the breakouts are off for every account.';
+      $('v3-stop-feedback').textContent='X, Y, Original and Breakouts are off for every account.';
     } catch {
       $('v3-stop-feedback').textContent='Stop not confirmed. Try again.';
     } finally {autoStopping=false;this.disabled=false;paintV3Switches();}
@@ -2066,10 +2087,10 @@ html[data-own] .review-links{display:none}
       if(check.state==='demo-grant-needed') {
         status.textContent='The automatic demo runner needs trading permission: connect cTrader again on this page.';
       } else if(check.state==='verified-demo'&&check.ordersSent===0) {
-        status.textContent='cTrader verified this demo account. '+(check.usd?'USD account. ':'Account in another currency: V3 converts it. ')+
-          (check.flat?'No open or pending orders. ':'Other trades are open: V3 skips a market that already has one. ')+
+        status.textContent='cTrader verified this demo account. '+(check.usd?'USD account. ':'Account in another currency: check account compatibility. ')+
+          (check.flat?'No open or pending orders. ':'Other trades are open: the demo runner checks for conflicts. ')+
           (check.markets?.gold&&check.markets?.nasdaq?'Gold and Nasdaq available. ':'Gold or Nasdaq could not be verified. ')+
-          (!autoState ? 'This check changes no switch.' : (autoState.enabled || []).some(function (x) { return x.key === key; }) ? 'V3 is on for this account.' : 'V3 is off for this account.');
+          (!autoState ? 'This check changes no switch.' : (autoState.enabled || []).some(function (x) { return x.key === key; }) ? 'Demo routing is on for this account.' : 'Demo routing is off for this account.');
       } else throw Error('Invalid demo probe');
     } catch {
       if(seq===preflightGeneration&&selectedLinkedDemo()===key)status.textContent='Could not verify this demo connection. No order was sent.';

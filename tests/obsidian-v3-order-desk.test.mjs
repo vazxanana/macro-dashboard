@@ -6,7 +6,7 @@ import Module,{createRequire} from 'node:module';
 import {DatabaseSync} from 'node:sqlite';
 const require=createRequire(import.meta.url), load=Module._load;
 Module._load=function(r,...x){return r==='@vercel/blob'?{list:async()=>({blobs:[]})}:load.call(this,r,...x);};
-const link=require('../api/ctrader-link.js'), switches=require('../api/_obsidian-v3-switches.js');
+const link=require('../api/ctrader-link.js'), switches=require('../api/_xy-demo.js');
 const {orderDesk,conversation,v3Feed}=await import('../cloudflare/src/obsidian-v3-feed.mjs');
 const {readSignal,jobAlive,prepareStore,beat}=await import('../council/obsidian-v3-order-desk.mjs');
 const job=await import('../council/obsidian-v3-demo-job.mjs');
@@ -70,12 +70,12 @@ async function setup(o={}){
   const box=link._t.seal(env,{accessToken:'demo-fixture',exp:EDGE+86400000*(o.grantDays??30),scope:'trade',demoOnly:o.demoOnly??true});
   const desk=orderDesk({db,env,WS:b.WS,clock:()=>b.now,backend:{get:async()=>({box})}});
   await switches.ensure(db);
-  const turn=async(on,now=EDGE-600000)=>switches.setAccount(db,{key:KEY,kind:'demo',accountId:ACCOUNT,enabled:on,epoch:(await switches.state(db)).epoch,riskBps:25,now});
+  const turn=async(on,now=EDGE-600000)=>switches.setAccount(db,{plan:o.plan||'x',key:KEY,kind:'demo',accountId:ACCOUNT,enabled:on,epoch:(await switches.state(db)).epoch,riskBps:25,now});
   if(o.on!==false)await turn(true);
   const talk=()=>conversation({desk,db,send:m=>said.push(m),clock:()=>b.now});
   return {db,b,desk,said,turn,talk,last:()=>said.at(-1)};
 }
-const sig=(o={},edge=EDGE)=>({t:'signal',until:edge+6*3600000,...o.top,signal:{revision:'043c34464cc5',origin:'verified-incremental',id:'obs-xau-1',kind:'market',
+const sig=(o={},edge=EDGE)=>({t:'signal',until:edge+6*3600000,...o.top,signal:{revision:'043c34464cc5',origin:'verified-incremental',id:'obsidian-g1-b1234567890',kind:'market',
   createdAt:edge,expiresAt:edge+20000,market:'xau',side:'buy',entry:4000100000,stop:3990100000,target:4060100000,...o.signal}});
 async function run(f,m=sig(),edge=EDGE){
   const t=f.talk();f.b.now=edge-3000;await t.message(JSON.stringify({t:'open',boundary:edge}));const ready=f.last();
@@ -99,7 +99,7 @@ test('a signal becomes one demo order with its stop and target on it, no marks, 
   assert.deepEqual(await f.desk.keep(),{open:0,closed:0,unfilled:0,failed:0});
 });
 test('Nasdaq uses that account\'s own price step and size',async()=>{
-  const f=await setup(),{result}=await run(f,sig({signal:{id:'obs-nas-1',market:'nas100',side:'sell',entry:25000000000,stop:25050000000,target:24800000000}}));
+  const f=await setup(),{result}=await run(f,sig({signal:{id:'nas100:obsidian-l8-s1234567890',market:'nas100',side:'sell',entry:25000000000,stop:25050000000,target:24800000000}}));
   assert.equal(result.results[0].state,'confirmed');
   assert.deepEqual([f.b.orders[0].relativeStopLoss,f.b.orders[0].volume,f.b.orders[0].tradeSide],[5000000,50,2]);
 });
@@ -159,7 +159,7 @@ test('an order with a lost answer is found at the broker, never sent again; a re
   const no=await setup({reject:true}),{result}=await run(no);
   assert.equal(result.results[0].state,'unconfirmed');
   no.b.now=EDGE+70000;assert.equal((await no.desk.keep()).unfilled,1);
-  const next=EDGE+300000;await run(no,sig({signal:{id:'obs-xau-2'}},next),next);assert.equal(no.b.orders.length,2);
+  const next=EDGE+300000;await run(no,sig({signal:{id:'obsidian-g1-b1234567891'}},next),next);assert.equal(no.b.orders.length,2);
 });
 test('a broker clock slightly ahead of ours does not lose the price',async()=>{
   const f=await setup({ahead:200});assert.equal((await run(f)).result.results[0].state,'confirmed');
@@ -208,4 +208,46 @@ test('a lost answer beside the very same trade of another strategy: V3 takes onl
   // V3's own order never filled, only the other strategy's: not adopted, and not called unfilled for a day
   const g=await setup({silent:true});await run(g);g.b.history=[{positionId:g.b.book[0].positionId,orderType:1}];g.b.now=EDGE+90000;assert.equal((await g.desk.keep()).failed,1);
   g.b.now=EDGE+86400000+90000;assert.equal((await g.desk.keep()).unfilled,1);assert.equal(g.b.closes.length,0);
+});
+
+test('Y takes only protected Nasdaq L8, applies the Y bracket and holds at most five days',async()=>{
+  const f=await setup({plan:'y'});
+  const m=sig({signal:{id:'nas100:obsidian-l8-s1234567890',market:'nas100',side:'sell',entry:25000000000,stop:25050000000,target:24800000000}});
+  const r=await run(f,m);
+  assert.equal(r.result.results[0].state,'confirmed');
+  const o=f.b.orders[0];
+  assert.equal(o.relativeTakeProfit,7*o.relativeStopLoss);
+  const intent=JSON.parse(f.db.raw.prepare('SELECT intent_json FROM obsidian_v3_demo_journal').get().intent_json);
+  assert.equal(intent.until,EDGE+432000000);assert.equal(intent.plan,'y');
+  const g=await setup({plan:'y'});await run(g);assert.equal(g.b.orders.length,0);
+  const h=await setup();await run(h,sig({signal:{id:'obsidian-g3-b1234567890'}}));assert.equal(h.b.orders.length,0);
+});
+test('existing V3 permission is ignored, independent risk and switches survive changes',async()=>{
+  const f=await setup({on:false}),db=f.db,old=require('../api/_obsidian-v3-switches.js');
+  const a={key:KEY,kind:'demo',accountId:ACCOUNT,enabled:true,epoch:0,riskBps:15,now:EDGE-600000};
+  await old.setAccount(db,a);
+  assert.equal((await switches.state(db)).enabled.length,0);
+  await switches.setAccount(db,{...a,plan:'x'});
+  await switches.setAccount(db,{...a,plan:'y',epoch:1,riskBps:40});
+  assert.equal((await switches.readArm(db,a,'x')).riskBps,15);
+  assert.equal((await switches.readArm(db,a,'y')).riskBps,40);
+  await switches.setAccount(db,{...a,plan:'x',enabled:false,epoch:2});
+  assert.equal((await switches.readArm(db,a,'x')).armed,false);
+  assert.equal((await switches.readArm(db,a,'y')).armed,true);
+  await switches.stopAll(db);assert.equal((await switches.readArm(db,a,'y')).armed,false);
+});
+
+test('two demo accounts keep distinct X and Y settings through risk edits',async()=>{
+  const f=await setup({on:false}),db=f.db;
+  const a={key:KEY,kind:'demo',accountId:ACCOUNT,enabled:true,epoch:0,riskBps:15,now:EDGE-600000,plan:'x'};
+  const b={...a,key:'Z'.repeat(43),accountId:'94',riskBps:45,plan:'y',epoch:1};
+  await switches.setAccount(db,a);await switches.setAccount(db,b);
+  await switches.setRisk(db,{key:KEY,plan:'x',riskBps:30,epoch:2});
+  assert.equal((await switches.readArm(db,a,'x')).riskBps,30);
+  assert.equal((await switches.readArm(db,b,'y')).riskBps,45);
+  assert.equal((await switches.readArm(db,a,'y')).armed,false);
+  assert.equal((await switches.readArm(db,b,'x')).armed,false);
+  assert.equal(await switches.setAccount(db,{...b,enabled:false}),null);
+  await assert.rejects(switches.setAccount(db,{...b,kind:'live',epoch:3}));
+  await assert.rejects(switches.setRisk(db,{key:KEY,plan:'x',riskBps:51,epoch:3}));
 });

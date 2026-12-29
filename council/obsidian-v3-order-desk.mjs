@@ -83,7 +83,23 @@ export function makeOrderDesk({db,openDemo,openKeeper,readState,readControl,cloc
   }
 
   async function trade(link,signal,until,journal,times={}){
-    const {selection,settings,arm,ctx}=link;
+    const {selection,ctx}=link;
+    // The signed opening stream supplies X's protected market entries. Y uses only
+    // the L8 entry with its research stop multiplier, reward and five-day cap.
+    const gold=signal.market==='xau', match=(gold?/^obsidian-(g[12])-[bs]\d+(?:-\d+)?$/:/^nas100:obsidian-(f1|l8|l9)-[bs]\d+(?:-\d+)?$/).exec(signal.id);
+    if(!match)return block('unsupported-entry');
+    const plan=match[1]==='l8'&&link.arm.plans?.y?'y':'x';
+    if(!link.arm.plans?.[plan])return block('strategy-off');
+    const settings=()=>readControl(selection,plan),arm=await settings();
+    if(!same(arm,arm)||arm.controlEpoch!==link.arm.controlEpoch)return block('control-changed');
+    if(plan==='y'){
+      const delta=Math.round((signal.entry-signal.stop)*1.25);
+      const adjusted={...signal,stop:signal.entry-delta,target:signal.entry+7*delta};
+      until=signal.createdAt+5*86400000;
+      if(!readSignal({signal:adjusted,until},clock()))return block('signal-refused');
+      signal=adjusted;
+    }
+
     if(signal.createdAt<=arm.armedAt)return block('stale-signal');
     const inTime=()=>hasDemoConfirmationTime(signal.expiresAt,clock());
     if(!inTime())return block('broker-confirmation-window-too-short');
@@ -110,7 +126,7 @@ export function makeOrderDesk({db,openDemo,openKeeper,readState,readControl,cloc
     return runDemoTick({signal:inTicks(signal,first.tickSize),clock,mayBegin:inTime,readSettings:recent,
       broker:{snapshot:async()=>first,submitProtectedMarket:o=>base.submitProtectedMarket(o)},
       // What the housekeeping needs later is saved with the claim, before anything is sent.
-      journal:{...journal,claim:o=>{base.recheck();return journal.claim({...o,key:selection.key,market:signal.market,until,createdAt:signal.createdAt});}}});
+      journal:{...journal,claim:o=>{base.recheck();return journal.claim({...o,plan,key:selection.key,market:signal.market,until,createdAt:signal.createdAt});}}});
   }
 
     // Every trade V3 opened is followed until it is closed, also after the switch is turned off: a position with no stop is closed

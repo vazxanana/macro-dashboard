@@ -201,7 +201,7 @@ test('the Live page: an order or job day that never reached the broker is one li
 test('the Live page: the account at a glance, the bot, today, open positions and the last fill, in words and with no ids', () => {
   const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
   assert.match(page, /<section class="live-group" id="live-overview"[\s\S]*?<dl class="glance" id="glance" aria-label="Existing real-money account at a glance"><\/dl>/);
-  assert.match(page, /aria-label="Obsidian V3 automatic orders are off"/);
+  assert.match(page, /aria-label="X and Y demo orders are off"/);
   const a = page.indexOf('  function ago(ms)'), b = page.indexOf('  function renderGlance(');
   assert.ok(a > 0 && b > a);
   const money = (v) => (v < 0 ? '−$' : '$') + Math.abs(v).toFixed(2);
@@ -366,7 +366,7 @@ test('the trading workspace keeps account, paper, demo and V3 controls distinct'
   assert.match(account, /Connected accounts[\s\S]+permission to read account data and place orders[\s\S]+Strategy review[\s\S]+Manual order test[\s\S]+Demo only/);
   assert.doesNotMatch(account,/id="(?:pause|save)"/);
   assert.match(page, /#v3-demo-submit\[hidden\] \{ display:none !important; \}/);
-  assert.match(page, /aria-label="Obsidian V3 automatic orders are off"/);
+  assert.match(page, /aria-label="X and Y demo orders are off"/);
   assert.match(page, /existing real-money account at a glance/i);
 });
 
@@ -383,14 +383,14 @@ test('the account overview is read-only and guards account changes against stale
 });
 
 
-test('account switches and Stop All cover V3 and the Original and protect real-money confirmation', () => {
+test('X and Y controls refuse real accounts and preserve Stop All', () => {
   const page=fs.readFileSync(new URL('../live.html',import.meta.url),'utf8');
-  assert.match(page,/id="v3-stop-all" type="button">Stop all 3 strategies/);
-  assert.match(page,/The Stop button blocks new orders of all three on every account here/);
-  const block=page.slice(page.indexOf('  async function changeV3Switch'),page.indexOf('  function setLinkedAccounts'));
+  assert.match(page,/id="v3-stop-all" type="button">Stop all demo entries/);
+  assert.match(page,/Stop all blocks new orders from these four strategies/);
+  const block=page.slice(page.indexOf('  async function changePortfolio'),page.indexOf('  function setLinkedAccounts'));
   assert.match(block,/epoch=autoState\.epoch/);
-  assert.match(block,/Turn on real-money V3 orders\?/);
-  assert.match(block,/confirmation:enable\?\(account\.kind==='live'\?'LIVE':'DEMO'\)/);
+  assert.match(block,/account.kind!=='demo'/);
+  assert.match(block,/confirmation:enable\?'DEMO':null/);
   assert.match(block,/v3SwitchCall\('obsidian-auto-stop-all',\{\}\)/);
   assert.doesNotMatch(block,/obsidian-demo-submit|api\/live-settings/);
 });
