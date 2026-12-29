@@ -1,0 +1,47 @@
+// node --test tests/saturn-v128-voice.test.mjs: accented trading words in live talk (assets/saturn-voice.js)
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {talk35} from './helpers/talk.mjs';
+const R=createRequire(import.meta.url),V=R('../assets/saturn-voice.js'),Tasks=R('../assets/pet-tasks.js');
+
+test('misheard markets, indicators and codes become requests the page reads',()=>{
+  for(const [heard,step] of [
+    ['show nas deck on the five minute',{do:'chart',market:'nas100',frame:'5m'}],
+    ['switch to you are a dollar 15 minutes',{do:'chart',market:'eurusd',frame:'15m'}],
+    ['show pond dollar on H4',{do:'chart',market:'gbpusd',frame:'4h'}],
+    ['switch to nasdaq m fifteen',{do:'chart',market:'nas100',frame:'15m'}],
+    ['add e may 200',{do:'ind',list:[{t:'ema',n:200}]}],
+    ['add ema to hundred',{do:'ind',list:[{t:'ema',n:200}]}],
+    ['add our S I 14',{do:'ind',list:[{t:'rsi',n:14}]}],
+    ['add mac dee',{do:'ind',list:[{t:'macd',n:null}]}],
+  ])assert.deepEqual(Tasks.plan(V.fix(heard))?.[0],step,heard);
+});
+
+test('ordinary talk, damaged numbers and study goals stay as heard',()=>{
+  for(const q of ['I set a goal for an hour','show my goal on the chart','he may 200 times ask','I will email 200 people','my bowling bands are old',
+    'we were in the pond for an hour','show gold on the for hour','show gold fife minutes','show cold one hour','open my usual goal chart',
+    'our essay is due','reply to em one','add em a twenty','I waited for hours'])assert.equal(V.fix(q),q);
+});
+
+test('nothing that approves, deletes or orders is touched, and no rule writes such a word',()=>{
+  for(const q of ['yes','approve drawing','confirm chart switch','delete the e may 200','remove our S I 14','cancel','buy nas deck on the five minute',
+    'place an order on pond dollar','set up gold with e may 200','remember the man'])assert.equal(V.fix(q),q);
+  const risky=/\b(?:approve|confirm|yes|delete|remove|clear|buy|sell|order|trade|execute)\b/i;
+  for(const q of ['show nas deck chart','add resistant level 2000','draw fair value cap','add v wop','add bowling jar bands'])assert.doesNotMatch(V.fix(q),risky);
+  assert.equal(V.fix(null),null);
+});
+
+async function live(q){
+  const p=await talk35(false,{speechChart:()=>({market:'xau',frame:'1h',activeChart:1,layout:1,ready:true}),setup:w=>{w.AureumSaturnVoice=V;}});
+  await p.voice(q);p.live.dispose();return p.asked;
+}
+test('a live sentence is repaired before it is acted on',async()=>{
+  assert.deepEqual(await live('add e may 200'),['add EMA 200']);
+});
+test('a complete switch-it-on sentence goes at once; an unfinished one still waits',async()=>{
+  assert.deepEqual(await live('turn markup on'),['turn markup on']);
+  assert.deepEqual(await live('zoom in'),['zoom in']);
+  assert.deepEqual(await live('put a line on'),[]);
+  assert.deepEqual(await live('zoom in on'),[]);
+});

@@ -35,6 +35,7 @@ const TAGS = [
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/pet-desk\.js[^"']*["'][^>]*>/i, '<script src="/assets/pet-desk.js" defer></script>', false],
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/pet-tasks\.js[^"']*["'][^>]*>/i, '<script src="/assets/pet-tasks.js" defer></script>', false],
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/companion-more\.js[^"']*["'][^>]*>/i, '<script src="/assets/companion-more.js" defer></script>', false],   // speak, show a picture, search (25 Dec 2026)
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-voice\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-voice.js" defer></script>', false],   // accented trading words in live talk (29 Dec 2026)
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/companion-live\.js[^"']*["'][^>]*>/i, '<script src="/assets/companion-live.js" defer></script>', false],   // live talk (25 Dec 2026)
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/companion-session\.js[^"']*["'][^>]*>/i, '<script src="/assets/companion-session.js" defer></script>', false],   // a trading session with the pet (25 Dec 2026)
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-planner\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-planner.js" defer></script>', false],   // several chart parts in one message (29 Dec 2026)
