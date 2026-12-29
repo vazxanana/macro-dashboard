@@ -1094,7 +1094,7 @@
   }
  ],
  "errors": {},
- "at": "2026-12-29T11:35:57.835Z",
+ "at": "2026-12-29T12:08:40.580Z",
  "totals": {
   "n": 16,
   "wins": 6,
@@ -2685,6 +2685,68 @@
      "closed": 1798459200,
      "exit": "time",
      "R2": -0.34
+    },
+    {
+     "id": "nq-s-1798542000-nofri",
+     "shadow": true,
+     "variant": "nofri",
+     "market": "nq",
+     "label": "Nasdaq 100",
+     "short": "NQ",
+     "side": "sell",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1798545600,
+     "signalPx": 28082.25,
+     "entry": 28085.5,
+     "stop": 28262.75,
+     "r0": 177.25,
+     "t1": null,
+     "trail": [
+      2,
+      1.5
+     ],
+     "be": 1.5,
+     "stop0": 28262.75,
+     "t2": 27731,
+     "opened": 1798546120,
+     "checked": 1798545900,
+     "status": "open",
+     "R": null,
+     "size": 0.25,
+     "sweep": {
+      "t": 1798527600,
+      "level": 28258.5
+     },
+     "fvg": [
+      28098.5,
+      28106.75
+     ],
+     "ih": 27918.25,
+     "dol": 27861,
+     "valid": true,
+     "feat": {
+      "atrR": 0.255,
+      "bias": "against",
+      "pd": 0.119,
+      "zone": "premium",
+      "pdSweep": false,
+      "speed": 4,
+      "body": 0.74,
+      "closeLoc": 0.88,
+      "session": "London",
+      "etHour": 7,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 2,
+      "rr": 1,
+      "total": 7,
+      "letter": "B+"
+     },
+     "aset": true,
+     "aplus": true
     }
    ],
    "errors": {},
@@ -2692,7 +2754,7 @@
     "n": 23,
     "wins": 6,
     "R": 1.54,
-    "open": 0
+    "open": 1
    }
   },
   "h1opp": {
@@ -4247,6 +4309,69 @@
      "closed": 1798459200,
      "exit": "time",
      "R2": -0.34
+    },
+    {
+     "id": "nq-s-1798542000-h1opp",
+     "shadow": true,
+     "variant": "h1opp",
+     "market": "nq",
+     "label": "Nasdaq 100",
+     "short": "NQ",
+     "side": "sell",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1798545600,
+     "signalPx": 28082.25,
+     "entry": 28085.5,
+     "stop": 28262.75,
+     "r0": 177.25,
+     "t1": null,
+     "trail": [
+      2,
+      1.5
+     ],
+     "be": 1.5,
+     "stop0": 28262.75,
+     "t2": 27731,
+     "opened": 1798546120,
+     "checked": 1798545900,
+     "status": "open",
+     "R": null,
+     "size": 0.25,
+     "sweep": {
+      "t": 1798527600,
+      "level": 28258.5
+     },
+     "fvg": [
+      28098.5,
+      28106.75
+     ],
+     "ih": 27918.25,
+     "dol": 27861,
+     "valid": true,
+     "feat": {
+      "atrR": 0.255,
+      "bias": "against",
+      "pd": 0.119,
+      "zone": "premium",
+      "pdSweep": false,
+      "speed": 4,
+      "body": 0.74,
+      "closeLoc": 0.88,
+      "session": "London",
+      "etHour": 7,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 2,
+      "rr": 1,
+      "total": 7,
+      "letter": "B+"
+     },
+     "aset": true,
+     "aplus": true,
+     "mH1": 1
     }
    ],
    "errors": {},
@@ -4254,7 +4379,7 @@
     "n": 22,
     "wins": 5,
     "R": 0.17,
-    "open": 0
+    "open": 1
    }
   },
   "silver": {
@@ -6753,6 +6878,69 @@
      "closed": 1798459200,
      "exit": "time",
      "R2": -0.34
+    },
+    {
+     "id": "nq-s-1798542000-strail",
+     "shadow": true,
+     "variant": "strail",
+     "market": "nq",
+     "label": "Nasdaq 100",
+     "short": "NQ",
+     "side": "sell",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1798545600,
+     "signalPx": 28082.25,
+     "entry": 28085.5,
+     "stop": 28262.75,
+     "r0": 177.25,
+     "t1": null,
+     "trail": null,
+     "be": 1.5,
+     "stop0": 28262.75,
+     "t2": 27731,
+     "opened": 1798546120,
+     "checked": 1798545900,
+     "status": "open",
+     "R": null,
+     "size": 0.25,
+     "sweep": {
+      "t": 1798527600,
+      "level": 28258.5
+     },
+     "fvg": [
+      28098.5,
+      28106.75
+     ],
+     "ih": 27918.25,
+     "dol": 27861,
+     "valid": true,
+     "feat": {
+      "atrR": 0.255,
+      "bias": "against",
+      "pd": 0.119,
+      "zone": "premium",
+      "pdSweep": false,
+      "speed": 4,
+      "body": 0.74,
+      "closeLoc": 0.88,
+      "session": "London",
+      "etHour": 7,
+      "htfFvg": null,
+      "cc": -1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 2,
+      "rr": 1,
+      "total": 7,
+      "letter": "B+"
+     },
+     "aset": true,
+     "aplus": true,
+     "strail": [
+      2,
+      2
+     ]
     }
    ],
    "errors": {},
@@ -6760,7 +6948,7 @@
     "n": 29,
     "wins": 7,
     "R": -0.66,
-    "open": 0
+    "open": 1
    }
   }
  }
