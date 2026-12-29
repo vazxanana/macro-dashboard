@@ -73,6 +73,7 @@
     for (const d of BT().drawNorm((add || []).map((d) => ({ ...d })))) { L.push(d); added.push(text(d)); }
     SEL = HOV = MULTI = null; save(mk); bar(); paintAll(); let saved = []; try { saved = JSON.parse(ls.get(KEY(mk)) || '[]').map(text); } catch (e) {}
     return { added: added.filter((s) => saved.includes(s)), kept }; };
+  api.hide = (on) => setHide(on);
   api.unselect = () => { SEL = HOV = MULTI = null; bar(); paintAll(); };
   api.view = (draws) => { VIEW = {}; for (const mk of Object.keys(draws || {})) VIEW[KEY(mk)] = JSON.stringify(Array.isArray(draws[mk]) ? draws[mk] : []); };
   // the page's own changes in the same undo list (25 Dec 2026: the indicators of X Charts). own[key] = { get: () => text now, set: (text) => void }; a run of changes within a second is one step

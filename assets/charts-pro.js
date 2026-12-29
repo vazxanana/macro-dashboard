@@ -2765,6 +2765,9 @@
         return {id:q.id,own:q.own,shown:!was};
       },
       async unscript(a){if(a.id.shown){S.ind=S.ind.filter((x)=>x.sid!==a.id.id);CELLS.forEach((c)=>{c.indSig=null;});redo();}if(a.id.own&&window.CPS?.get(a.id.id)?.code===a.code)window.CPS.del(a.id.id);return 'Removed.';},
+      async saved(a){return (window.MSDraw?.saved?.(a.k)||[]).map((d)=>JSON.stringify(d));},
+      async tool(a){await ready(S.act);if(!window.MSDraw?.tool)fail('The drawing tools are not ready.');window.MSDraw.tool(a.id||null);return 'ok';},
+      async hide(a){if(!window.MSDraw?.hide)fail('The drawing tools are not ready.');window.MSDraw.hide(a.on);return 'ok';},
       async level(a){await ready(S.act);return 'On '+C.labelOf(S.cells[S.act].k)+': '+(await draw1([{name:'line at',price:a.price}])).join('; ')+'.';},
       // yesterday's or last week's high and low, from closed daily candles; the week starts on Sunday evening
       async mark(a){
