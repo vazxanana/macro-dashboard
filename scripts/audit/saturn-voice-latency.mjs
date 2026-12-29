@@ -4,7 +4,8 @@ import {createRequire} from 'node:module';
 import {performance} from 'node:perf_hooks';
 import {talk35} from '../../tests/helpers/talk.mjs';
 const R=createRequire(import.meta.url),V=R('../../assets/saturn-voice.js'),L=R('../../assets/companion-live.js');
-const COMPLETE=['turn markup on','turn the markup on','turn the alerts on','switch the grid on','switch it on','turn that back on','zoom in','zoom in a bit','please zoom back in','can you turn on the sessions'];
+const COMPLETE=['turn markup on','turn the markup on','turn the alerts on','switch the grid on','switch it on','turn that back on','zoom in','zoom in a bit','please zoom back in','can you turn on the sessions',
+  'what am I looking at','where are we at','what can you help me with','is the markup on','is the grid on','are the alerts on','is the sound on'];
 const chart=()=>({market:'xau',frame:'1h',activeChart:1,layout:1,ready:true});
 async function sent(q,on){
   const p=await talk35(false,{speechChart:chart,setup:w=>{if(on)w.AureumSaturnVoice=V;}});

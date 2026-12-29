@@ -63,3 +63,23 @@ test('a sentence that sets up, approves, deletes or orders anything stays as hea
   for(const q of ['set a alarm at silwer','alert me when bit coin moves','remind me to open silwer chart','do not open silwer chart','remove the are es eye',
     'delete the sup port level','save the bolinger band','send me the silwer chart'])assert.equal(V.fix(q),q);
 });
+
+test('a misheard opening verb is repaired only before a known market, study or drawing',()=>{
+  for(const [heard,want] of [['sho me gold chart','show me gold chart'],['opun bitcoin','open bitcoin'],['swich to nasdaq','switch to nasdaq'],
+    ['ad the rsi','add the rsi'],['drew a trend line','draw a trend line'],['show me de one ower chart','show me the one hour chart'],['zoom owt','zoom out']])
+    assert.equal(V.fix(heard),want,heard);
+  for(const q of ['sow the seeds in the garden','sho me the money','ad on the daily','drew a blank','she drew a trend line','swich it off for my aunt',
+    'sow me gold earrings','ad buy gold','sho me the sell level'])assert.equal(V.fix(q),q,q);
+});
+
+test('short complete questions that end on a joining word go at once',async()=>{
+  for(const q of ['what am I looking at','where are we at','what can you help me with','is the markup on','are the alerts on'])assert.equal(V.complete(q),true,q);
+  for(const q of ['what am I looking at on','where are we at with','is the markup on the','where is gold at'])assert.equal(V.complete(q),false,q);
+  assert.deepEqual(await live('where are we at'),['where are we at']);
+});
+
+test('an everyday noun that sounds like a study or a period stays as heard',()=>{
+  for(const n of ['mac','Mac','mack','maid','mint','dal','daisy'])
+    for(const q of ['put on a '+n,'add a '+n,'put the '+n+' on','show me a '+n])assert.equal(V.fix(q),q,q);
+  assert.equal(V.fix('add mac dee'),'add MACD');
+});
