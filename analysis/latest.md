@@ -23,7 +23,7 @@ Session now: **late**.
 | GBP/USD | down (OANDA) | no (not live) | READY sell (blocked: wrong side) | 31 trades, 19% won, −0.49R a trade |
 | AUD/USD | down (OANDA) | no (not live, rule skips AUD/USD) | READY sell (blocked: wrong side) | 31 trades, 29% won, −0.29R a trade |
 | USD/CAD | up (OANDA) | no (not live) | READY buy (blocked: wrong side) | 21 trades, 24% won, −0.46R a trade |
-| USD/CHF | up (OANDA) | no (not live) | IN ORIGIN buy | 31 trades, 19% won, −0.60R a trade |
+| USD/CHF | up (OANDA) | no (not live) | READY buy (blocked: wrong side) | 31 trades, 19% won, −0.60R a trade |
 
 Replay total on the markets it trades live: 258 trades, −0.44R a trade (−113.12R), after spread and overnight financing on gold buys. Each signal still has to clear reward:risk ≥ 1.2, the 2-trades-per-market cap and the 3-hour re-entry rule.
 <!-- live-rule:end -->
