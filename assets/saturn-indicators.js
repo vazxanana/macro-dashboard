@@ -10,6 +10,13 @@
   const AVGNAME={ema:'exponential moving average',sma:'simple moving average',wma:'weighted moving average',hma:'Hull moving average',rma:'Wilder moving average',vwma:'volume-weighted moving average'};
   const SRC={close:'close',open:'open',high:'high',low:'low',hl2:'hl2',hlc3:'hlc3',ohlc4:'ohlc4',volume:'volume'};
 
+  // one noun shared by several lengths: written out in full, only where a number cannot be a level ("above 30 and 50 sma" stays as it is)
+  const NOUN='(ema|sma|wma|hma|rsi|atr|(?:(?:candle|bar|period)[ -])?(?:high|low)s)',LIST='(\\d+(?:(?: ?, ?| and | & )\\d+)+)';
+  function shared(q){
+    const nums=l=>l.match(/\d+/g),one=n=>/s$/.test(n)&&/high|low/.test(n)?(/high/.test(n)?'candle high':'candle low'):n;
+    q=q.replace(new RegExp('(^|\\b(?:between|of|the|both|plot|plots|show|shows) )'+LIST+'[ -]+'+NOUN+'(?![a-z])(?! \\d)','g'),(all,before,list,noun)=>before+nums(list).map(n=>n+' '+one(noun)).join(' and '));
+    return q.replace(new RegExp('\\b(ema|sma|wma|hma)s? '+LIST+'(?![\\d.])(?! ?(?:ema|sma|wma|hma|rsi|atr|x\\b|times|%))','g'),(all,noun,list)=>nums(list).map(n=>noun+' '+n).join(' and '));
+  }
   function normal(text){
     let q=String(text||'').toLowerCase().replace(/[’‘`´]/g,"'").replace(/[“”"]/g,' ').replace(/\s+/g,' ').trim().replace(/[.!]+$/,'');
     q=q.replace(/\b(?:mak|maek|mke|amke)\b/g,'make').replace(/\b(?:creat|craete|cretae)\b/g,'create').replace(/\b(?:bulid|biuld)\b/g,'build')
@@ -18,6 +25,7 @@
       .replace(/\bweighted moving average\b/g,'wma').replace(/\bhull moving average\b/g,'hma').replace(/\brelative strength index\b/g,'rsi').replace(/\baverage true range\b/g,'atr')
       .replace(/(\d)(?:st|nd|rd|th)\b/g,'$1').replace(/(\d)[- ]?(?:period|bar|candle)s?\b(?=[ -]?(?:ema|sma|wma|hma|rma|vwma|rsi|average|moving|high|low))/g,'$1 ').replace(/\b(rsi|atr|ema|sma|wma|hma|rma|vwma) ?\( ?(\d+) ?\)/g,'$1 $2')
       .replace(/\b(ema|sma|wma|hma|rsi|atr)(\d+)\b/g,'$1 $2').replace(/\b(?:two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|fifty|hundred)\b/g,w=>NUMW[w]);
+    q=shared(q);
     return q.replace(/(>=|<=|>|<|\+|\*|\/|%)/g,' $1 ').replace(/ - /g,' minus ').replace(/[,;:]/g,' , ').replace(/\s+/g,' ').trim();
   }
   class Ask extends Error{}
@@ -105,13 +113,19 @@
       return null;
     }
     function need(ctx){const x=primary(ctx);if(!x)ask(i<tokens.length?'I don’t know “'+tokens.slice(i,i+4).join(' ')+'”.':'Something is missing at the end.');return x;}
-    function pairOf(op,join){const a=need();if(!eat(join))ask('I need two things to compare, joined by “and”.');return {k:'op',op,a,b:need()};}
+    function pairOf(op,join){
+      const a=need();if(!eat(join))ask('I need two things to compare, joined by “and”.');const before=assumed.length,b=need();
+      const made=x=>x.k!=='num'&&x.k!=='src';
+      if(a.k==='num'&&b.k!=='src'||b.k==='num'&&made(a)&&!(a.k==='rsi'&&assumed.slice(0,before).some(t=>/^RSI length/.test(t))))
+        ask('Is '+(a.k==='num'?a.v:b.v)+' a length or a plain number? Say both in full, for example “between the 10 SMA and the 30 SMA”.');
+      return {k:'op',op,a,b};}
     function term(ctx){let a=need(ctx);for(;;){if(eat('times|x|\\*|multiplied by'))a={k:'op',op:'mul',a,b:need(ctx)};else if(eat('(?:, )?(?:all )?(?:\\/|divided by)'))a={k:'op',op:'div',a,b:need(ctx)};else return a;}}
     function series(ctx){
       let a=term(ctx),mixed=false;
       for(;;){
         const m=eat('plus|\\+|minus');if(!m)return a;
         const before=a,from=i,b=term(ctx);
+        if(before.k==='num'&&b.k==='ma')ask('Is '+before.v+' a length or a plain number? Say both in full, for example “the 9 EMA minus the 21 EMA”.');
         // "a minus b divided by c" is read two ways by people: ask, never pick
         if(b.k==='op'&&b.op==='div'&&b.b.k!=='num')ask('Do you mean ('+text(before)+' '+(m[0]==='minus'?'−':'+')+' '+text(b.a)+') ÷ '+text(b.b)+'? Say “the difference between … and …, divided by …” for that.');
         a={k:'op',op:m[0]==='minus'?'sub':'add',a,b};
@@ -165,6 +179,8 @@
     const bare=()=>r.at('(?:(?:candles?|bars?) (?:that are |that form )?)?(?:'+r.PATTERN+')');
     if(r.at('(?:(?:yesterday|previous|last|prior|today)\'?s? (?:day|week|month|session)?\'?s? ?(?:high|low|open|close)|(?:the )?(?:(?:asian?|london|new york) (?:session|range)|(?:previous|prior|last) (?:day|week)|yesterday|todays?)\\b)'))
       ask('Day, week and session levels are drawn on the chart, not written as an indicator here. Say for example “mark yesterday’s high and low”.');
+    if(/\bstoch(?:astic)?s? ?rsi\b/.test(tokens.join(' ')))ask('I can’t build a stochastic RSI yet. I can build an RSI, or a stochastic of price (“stochastic 14 3 3”).');
+    if(/\bsqueeze\b/.test(tokens.join(' ')))ask('I can’t build a squeeze yet: it needs a rule for when the Bollinger lines sit inside the Keltner lines. I can draw either set on its own.');
     if(bare())spec.cond=r.condition();
     else if((m=r.eat('(?:the )?(?:bollinger(?: bands?)?|bb)(?! (?:upper|lower))'))){const [n,k]=r.bollinger();spec.bands={k,kind:'stdev',n,mid:{k:'ma',type:'sma',n,src:'close'}};}
     else if((m=r.eat('(?:the )?keltner(?: channels?| bands?)?(?: (\\d+))?(?: ema)?(?: (?:with )?(\\d+(?:\\.\\d+)?)(?: x| times)? atr)?'))){
@@ -371,6 +387,15 @@
   const ASKED=new RegExp('^'+HELLO+'(?:'+VERB+'|i want|i need|i\'d like)\\b.*\\b(?:indicator|oscillator)\\b');
   // "indicator: …", "indicator that …" with no verb
   const HEAD=/^(?:(?:an?|new|custom) )*(?:indicator|oscillator) (?=(?:,|that|which|for|of|showing|to show|when) )/;
+  const ASK_FIRST=new RegExp('^'+HELLO+'(?:(?:add|show|draw|plot|put|give|make|mark|create|build|use|i want|i need)(?: me| us)? )?(?:(?:an?|the) )?');
+  const NEAR=/\bstoch(?:astic)?s? ?rsi\b|\bsqueeze\b|\bkeltner\b.*(?:\batr\b|\d\D+\d)|\d ?(?:x |times )?atrs? (?:away|from|above|below|around|either side|on either side|bands?|channel|envelope)\b|(?:\bplus|\bminus|\+) \d+(?:\.\d+)? ?atr\b|\d\.\d+ ?(?:x )?atr\b/;
+  const WORDS_FOR=/^(?:(?:an?|the) )?(?:keltner|stoch|squeeze|bollinger|bands?\b|ema|sma|\d)/;
+  // the request without its verb, when it is one of those; else null
+  function near(raw){
+    const q=normal(raw),m=ASK_FIRST.exec(q),rest=q.slice(m?m[0].length:0);
+    if(q.length>200||!NEAR.test(q)||/\b(?:stop|sl|target|tp|alert|risk|position|size|lot|entry|trade|buy|sell|short|long)\b|^(?:what|why|how|is|are|does|explain|tell)\b/.test(q))return null;
+    return m&&m[0].trim()||WORDS_FOR.test(rest)?rest:null;
+  }
   // other readers own these: code and structure requests, blends, range midpoints and joint indicators
   const OTHERS=/\b(?:pine|script|code for|mql[45]?|metatrader|ninjascript|python|strategy|bos|choch|break of structure|structure|fvg|order blocks?|blend(?:ed|ing)?|joint|agreements?|range midpoint|dema|tema)\b/;
   // only a request whose thing asked for is the indicator itself: not "make a chart with the RSI indicator", not "give me an explanation of …"
@@ -503,16 +528,22 @@
     }
     const last=s.done.at(-1);
     if(last&&!s.draft&&(s.near||/indicator/.test(q))&&UNDO.test(q))return run(()=>undo(env));
+    const close=near(raw);
+    if(close!=null){
+      const p=parse('make an indicator of '+close);s.draft=null;s.near=true;
+      if(!p.ok)return run(()=>say(false,(/^(?:I can’t|Do you mean|A Keltner|Is )/.test(p.ask)?p.ask:'I can’t read that exactly. Do you mean bands (“3 ATR bands around the EMA 20”) or one line (“the EMA 20 plus 3 ATR”)?')+' Nothing was made or drawn.'));
+      return run(()=>preview(env,{spec:p.spec,assumed:p.assumed}));
+    }
     const base=s.near&&(s.draft||last);
     if(base){
       const x=!/\?$/.test(String(raw).trim())&&revise(raw,base.spec);
       if(x)return run(()=>x.ask?say(false,x.ask+' Nothing changed.'):preview(env,{spec:x.spec,past:s.draft?[...s.draft.past,s.draft.spec]:[],replaces:s.draft?s.draft.replaces:last},'Changed: '+x.said+'. Not on the chart yet:'));
-      if(s.draft&&EDIT.test(q))return run(()=>say(false,'I did not understand that change, so the preview is unchanged. Change a number, the average type or the colour, or describe the whole indicator again.'));
+      if(s.draft&&EDIT.test(q)&&!/^(?:(?:ok|okay|please|and|now)[ ,]+)*(?:add|put|draw)\b/.test(q))return run(()=>say(false,'I did not understand that change, so the preview is unchanged. Change a number, the average type or the colour, or describe the whole indicator again.'));
     }
     s.near=false;return null;
   }
   const release=env=>{const s=STATE.get(env);if(s)s.near=false;};
-  const api={normal,parse,build,maths,revise,slots,claims,plannerShape,turn,release};
+  const api={near,normal,parse,build,maths,revise,slots,claims,plannerShape,turn,release};
   root.AureumSaturnIndicators=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

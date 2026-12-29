@@ -121,3 +121,23 @@ test('other ways of asking, events, and the named candles and studies', () => {
   assert.match(I.parse('make an indicator that plots yesterdays high and low').ask, /mark yesterday/);
   assert.match(I.parse('make an indicator of keltner channel 20').ask, /width/);
 });
+
+test('one noun shared by two lengths gives both, or a question, never a constant', () => {
+  const close = BARS.map((b) => b.close);
+  for (const [q, f] of [['difference between the 10 and 30 sma', (i) => sma(close, 10, i) - sma(close, 30, i)], ['average of the 10 and 30 sma', (i) => (sma(close, 10, i) + sma(close, 30, i)) / 2],
+    ['difference between sma 10 and 30', (i) => sma(close, 10, i) - sma(close, 30, i)]]) {
+    const v = run('make an indicator of the ' + q).plots[0].v; for (const i of [50, 399]) assert.ok(Math.abs(v[i] - f(i)) < 1e-9, q);
+  }
+  assert.match(run('make an indicator of the spread between the 9 and 21 ema').code, /ta\.ema\(close, 9\)[\s\S]*ta\.ema\(close, 21\)/);
+  assert.match(run('make an indicator of the difference between the 20 and 50 candle highs').code, /highest\(high, 20\)[\s\S]*highest\(high, 50\)/);
+  for (const q of ['difference between rsi 7 and 14', 'spread between the 10 and 20 average volume', 'the 9 minus 21 ema']) assert.equal(I.parse('make an indicator of the ' + q).ok, false, q);
+});
+
+test('what the chart planner would read as something near is taken or asked here first', async () => {
+  const { env } = desk();
+  for (const q of ['keltner channel 20 ema 1.5 atr', 'draw 2 atr bands around the ema 20']) assert.match((await say(env, q)).text, /Preview/, q);
+  assert.match((await say(env, '3 atr away from the 20 ema')).text, /bands.*or one line/);
+  assert.match((await say(env, 'add stoch rsi')).text, /can’t build a stochastic RSI/);
+  assert.match((await say(env, 'show me the bollinger squeeze')).text, /can’t build a squeeze/);
+  for (const q of ['add ema 20', 'add keltner', 'add atr 14', 'put my stop 1.5 atr below', 'was there a short squeeze', 'what is a keltner channel 20 1.5']) assert.equal(I.turn(q, desk().env, {}), null, q);
+});
