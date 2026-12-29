@@ -42,7 +42,7 @@ export function page(src, ms) {
 // Keep account verification, appearance and chart inputs on the initial path.
 // Templates preserve stamped URLs without competing with chart scripts.
 export function deferPanels(html) {
-  return html.replace(/<script\b[^>]*\bsrc="\/assets\/(?:aureum-suite\.mjs|desk-chat\.js|cp-fund\.js)"[^>]*><\/script>/g,
+  return html.replace(/<script\b[^>]*\bsrc="\/assets\/(?:aureum-suite\.mjs|desk-chat\.js|cp-fund\.js|companion-(?:neural|research|avatar|library)\.js|global-companion\.js)"[^>]*><\/script>/g,
     tag => '<template data-xc-panel>' + tag + '</template>');
 }
 export function manifest(html) {

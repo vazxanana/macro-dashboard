@@ -110,10 +110,10 @@ test('first paint defers overlays, uses fresh bars once and ignores replaced pan
 
 test('Desk panels load once from stamped chart templates, even on a stalled feed', async () => {
   const {deferPanels} = await import('../scripts/charts-pro-page.mjs');
-  const tools = ['aureum-suite.mjs','desk-chat.js','cp-fund.js'];
+  const tools = ['aureum-suite.mjs','desk-chat.js','cp-fund.js','companion-neural.js','companion-research.js','companion-avatar.js','companion-library.js','global-companion.js'];
   const sourceTags = [...tools,'mx-look.js'].map(file => '<script src="/assets/'+file+'"></script>').join('');
   const marked = deferPanels(sourceTags);
-  assert.equal(marked.match(/data-xc-panel/g).length,3);
+  assert.equal(marked.match(/data-xc-panel/g).length,tools.length);
   assert.ok(marked.endsWith('<script src="/assets/mx-look.js"></script>'));
   const loader = html.split('<script>').find(s => s.includes('template[data-xc-panel]')).split('</script>')[0];
   for (const first of ['timer','paint']) {
@@ -129,9 +129,11 @@ test('Desk panels load once from stamped chart templates, even on a stalled feed
     assert.equal(loaded.length,0);
     const paint = ctx.window.CP_EARLY.startPanels;
     if (first === 'timer') fallback(); else paint();
-    assert.equal(loaded.length,3);
+    assert.equal(loaded.length,tools.length);
     fallback(); paint();
-    assert.equal(loaded.length,3);
+    assert.equal(loaded.length,tools.length);
     assert.equal(loaded[0].type,'module');
+    assert.ok(loaded.every(s => s.async === false));
+    assert.deepEqual(loaded.map(s => s.src.split('/')[2].split('?')[0]), tools);
   }
 });

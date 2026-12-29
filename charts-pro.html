@@ -179,8 +179,8 @@
 <span class="dr-note cp-note" id="ms-dr-note" role="status" aria-live="polite"></span>
 <span class="cp-note2" id="cp-note" role="status" aria-live="polite"></span>
 <div class="ms-toasts" id="ms-toasts" aria-live="polite"></div>
-<script src="/assets/cp-hires.js"></script>
-<script src="/assets/lightweight-charts-5.3.0.js" fetchpriority="high"></script>
+<script src="/assets/cp-hires.js" defer></script>
+<script src="/assets/lightweight-charts-5.3.0.js" fetchpriority="high" defer></script>
 <script src="/assets/ms-dialog.js" defer></script>
 <script src="/assets/ms-num.js" defer></script>
 <script src="/assets/backtest-engine.js" defer></script>
@@ -234,9 +234,10 @@
       document.querySelectorAll('template[data-xc-panel]').forEach(function (template) {
         var tag = template.content.querySelector('script');
         var src = tag && tag.getAttribute('src');
-        if (!/^\/assets\/(?:aureum-suite\.mjs|desk-chat\.js|cp-fund\.js)(?:\?v=[a-f0-9]{10})?$/.test(src || '')) return;
+        if (!/^\/assets\/(?:aureum-suite\.mjs|desk-chat\.js|cp-fund\.js|companion-(?:neural|research|avatar|library)\.js|global-companion\.js)(?:\?v=[a-f0-9]{10})?$/.test(src || '')) return;
         var script = document.createElement('script');
         if (tag.type === 'module') script.type = 'module';
+        script.async = false; // Companion modules execute in dependency order.
         script.src = src;
         document.head.appendChild(script);
       });

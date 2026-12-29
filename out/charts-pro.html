@@ -334,16 +334,16 @@
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <template data-xc-panel><script src="/assets/desk-chat.js?v=35deb556ce" defer></script></template>
 <link rel="stylesheet" href="/assets/companion.css?v=a7301f27e9">
-<script src="/assets/companion-neural.js?v=a85ee5b918" defer></script>
-<script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
-<script src="/assets/companion-avatar.js?v=dca03fc948" defer></script>
-<script src="/assets/companion-library.js?v=82ed97049f" defer></script>
+<template data-xc-panel><script src="/assets/companion-neural.js?v=a85ee5b918" defer></script></template>
+<template data-xc-panel><script src="/assets/companion-research.js?v=d35aa5659a" defer></script></template>
+<template data-xc-panel><script src="/assets/companion-avatar.js?v=dca03fc948" defer></script></template>
+<template data-xc-panel><script src="/assets/companion-library.js?v=82ed97049f" defer></script></template>
 <script src="/assets/pet-desk.js?v=7d849421d5" defer></script>
 <template data-companion-module="pet-tasks"><script src="/assets/pet-tasks.js?v=56353408c4" defer></script></template>
 <template data-companion-module="companion-more"><script src="/assets/companion-more.js?v=b6f8a51a97" defer></script></template>
 <template data-companion-module="companion-live"><script src="/assets/companion-live.js?v=5c66ba1473" defer></script></template>
 <template data-companion-module="companion-session"><script src="/assets/companion-session.js?v=af10dc25f2" defer></script></template>
-<script src="/assets/global-companion.js?v=e63b9f0118" defer></script>
+<template data-xc-panel><script src="/assets/global-companion.js?v=e63b9f0118" defer></script></template>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
@@ -442,8 +442,8 @@
 <span class="dr-note cp-note" id="ms-dr-note" role="status" aria-live="polite"></span>
 <span class="cp-note2" id="cp-note" role="status" aria-live="polite"></span>
 <div class="ms-toasts" id="ms-toasts" aria-live="polite"></div>
-<script src="/assets/cp-hires.js?v=16697445fd"></script>
-<script src="/assets/lightweight-charts-5.3.0.js?v=338a625ece" fetchpriority="high"></script>
+<script src="/assets/cp-hires.js?v=16697445fd" defer></script>
+<script src="/assets/lightweight-charts-5.3.0.js?v=338a625ece" fetchpriority="high" defer></script>
 <script src="/assets/ms-dialog.js?v=7a86810dfa" defer></script>
 <script src="/assets/ms-num.js?v=9147523925" defer></script>
 <script src="/assets/backtest-engine.js?v=33d626a4a9" defer></script>
@@ -1090,9 +1090,10 @@ window.MS_INST = (function () { 'use strict';
       document.querySelectorAll('template[data-xc-panel]').forEach(function (template) {
         var tag = template.content.querySelector('script');
         var src = tag && tag.getAttribute('src');
-        if (!/^\/assets\/(?:aureum-suite\.mjs|desk-chat\.js|cp-fund\.js)(?:\?v=[a-f0-9]{10})?$/.test(src || '')) return;
+        if (!/^\/assets\/(?:aureum-suite\.mjs|desk-chat\.js|cp-fund\.js|companion-(?:neural|research|avatar|library)\.js|global-companion\.js)(?:\?v=[a-f0-9]{10})?$/.test(src || '')) return;
         var script = document.createElement('script');
         if (tag.type === 'module') script.type = 'module';
+        script.async = false; // Companion modules execute in dependency order.
         script.src = src;
         document.head.appendChild(script);
       });
