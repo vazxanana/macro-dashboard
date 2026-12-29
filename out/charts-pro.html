@@ -299,7 +299,7 @@
     .sa { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 78dvh; border-radius: 14px 14px 0 0; border-bottom: 0; }
   }
 </style>
-<link rel="stylesheet" href="/assets/charts-pro.css?v=8a71d3c17e">
+<link rel="stylesheet" href="/assets/charts-pro.css?v=1c15a20933">
 <script>
   // Apply the same chart breakpoints on a wide phone as on a narrow one.
   // This parser-blocking script follows the same-origin sheet, before the chart mounts.
@@ -332,7 +332,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/pwa.js?v=912ae6a87f" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
-<script src="/assets/desk-chat.js?v=35deb556ce" defer></script>
+<template data-xc-panel><script src="/assets/desk-chat.js?v=35deb556ce" defer></script></template>
 <link rel="stylesheet" href="/assets/companion.css?v=a7301f27e9">
 <script src="/assets/companion-neural.js?v=a85ee5b918" defer></script>
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
@@ -351,7 +351,7 @@
 <script src="/assets/mx-look.js?v=997b4d4f98"></script>
 <link rel="stylesheet" href="/assets/mx-site-theme.css?v=e53e112ce4">
 <script defer src="/assets/mx-site-theme.js?v=0440222c77"></script>
-<script type="module" src="/assets/aureum-suite.mjs?v=619f4b3cb7"></script>
+<template data-xc-panel><script type="module" src="/assets/aureum-suite.mjs?v=619f4b3cb7"></script></template>
 <link rel="stylesheet" href="/assets/polaris-centre.css?v=b7a445b10c"><script defer data-polaris-build="8e904f82d5b4" data-twin-src="/assets/aureum-twin.mjs?v=7941ddbf68" data-twin-href="/assets/aureum-twin.css?v=507b13576f" data-href="/assets/polaris-brief.css?v=d3ef0c50e0" data-src="/assets/polaris-brief.js?v=afd73c57f9" src="/assets/polaris-centre.js?v=ed3e9df646"></script></head>
 <body class="cp" data-wl="1"><div id="pl-launch" class="pl-sky" aria-hidden="true" hidden><div class="pl-orbit"><img alt="" width="92" height="92" src="/assets/polaris/x-charts-silver.svg?v=5e3c78e4a0"></div><strong>X Charts</strong><span></span></div><script>(function(){try{var k="pl-launch-x-charts-silver";if(self===top&&!sessionStorage.getItem(k)&&localStorage.getItem("pl-skip-x-charts-silver")!=="1"){var l=document.getElementById("pl-launch");var dismiss=function(){l.hidden=true;removeEventListener("keydown",dismiss,true)};l.hidden=false;addEventListener("keydown",dismiss,true);setTimeout(dismiss,1800);sessionStorage.setItem(k,"1")}}catch(e){}})()</script>
 <!-- X Charts (1 Dec 2026, owner: "Do a separate app that is only charts like tradingview but better"). A page of its
@@ -1066,7 +1066,7 @@ window.MS_INST = (function () { 'use strict';
 <script src="/assets/astraea-chart-context.js?v=1e65e8eebc" defer></script>
 <script src="/assets/cp-sync.js?v=75f0685aa4" defer></script>
 <script src="/assets/cp-plus.js?v=675334c2d5" defer></script>
-<script src="/assets/cp-fund.js?v=fecb3125ca" defer></script>
+<template data-xc-panel><script src="/assets/cp-fund.js?v=fecb3125ca" defer></script></template>
 <script src="/assets/ms-vprof.js?v=e68584b92e" defer></script>
 <script src="/assets/cp-markup.js?v=fe537d897e" defer></script>
 <script src="/assets/cp-strategy.js?v=301144c3cb" defer></script>
@@ -1074,9 +1074,32 @@ window.MS_INST = (function () { 'use strict';
 <script src="/assets/cp-disk.js?v=c32caee817" defer></script>
 <script src="/assets/cp-picture.js?v=6eec66098c" defer></script>
 <template id="cp-more-src"><script src="/assets/cp-ideas.js?v=04f7c2913d"></script><script src="/assets/cp-lens.js?v=ba6f9dbe9f"></script><script src="/assets/cp-story.js?v=39dc0b9dc5"></script><script src="/assets/cp-live.js?v=ed9a317005"></script><script src="/assets/cp-trade.js?v=345cfab4b6"></script><script src="/assets/pet-desk.js?v=7d849421d5"></script><script src="/assets/pet-tasks.js?v=56353408c4"></script></template>
-<script src="/assets/charts-pro.js?v=462410da06" defer></script>
+<script src="/assets/charts-pro.js?v=773fc640f2" defer></script>
 <script src="/assets/ms-paper.js?v=751e1c0b00" defer></script>
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-struct-assistant.js?v=86ea84fe55" defer></script>
+<script>
+  // Signed-in tools load once after the first candle frame. A missing feed,
+  // failed sign-in request or hidden tab must not prevent them starting.
+  (function () {
+    var started = false, timer;
+    function panels() {
+      if (started) return;
+      started = true;
+      clearTimeout(timer);
+      document.querySelectorAll('template[data-xc-panel]').forEach(function (template) {
+        var tag = template.content.querySelector('script');
+        var src = tag && tag.getAttribute('src');
+        if (!/^\/assets\/(?:aureum-suite\.mjs|desk-chat\.js|cp-fund\.js)(?:\?v=[a-f0-9]{10})?$/.test(src || '')) return;
+        var script = document.createElement('script');
+        if (tag.type === 'module') script.type = 'module';
+        script.src = src;
+        document.head.appendChild(script);
+      });
+    }
+    timer = setTimeout(panels, 1800);
+    if (window.CP_EARLY) window.CP_EARLY.startPanels = panels;
+  })();
+</script>
 </body>
 </html>

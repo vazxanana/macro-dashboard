@@ -2333,7 +2333,8 @@ body.cp #ms-dhint.cp-coach svg{width:18px;height:18px;stroke:var(--guide-accent)
 }
 
 /* Keep the command centre clear of the time axis. */
-html body.cp #mx-chat-fab,html body.cp #cp-app .cp-desk-launch{display:none!important}
+html body.cp #mx-chat-fab,html body.cp #cp-app .cp-desk-launch,
+html body.cp #cp-app[data-float] .fd-group.fd-account > button.cp-b.cp-desk-launch{display:none!important}
 html body.cp au-suite::part(desk-launcher){
  left:auto;right:calc(12px + env(safe-area-inset-right));bottom:calc(35px + env(safe-area-inset-bottom));
  transform:none;padding:5px 12px;gap:6px;min-height:34px

@@ -448,20 +448,21 @@
     if (early) {
       const frameAt = performance.now();
       // Local, opt-in measurement. No account data or timing is sent anywhere.
-      if (['1', 'trace'].includes(QS.get('startup'))) requestAnimationFrame(() => {
+      if (['1', 'trace', 'frames'].includes(QS.get('startup'))) requestAnimationFrame(() => {
         const output = document.createElement('output');
         output.style.cssText = 'position:fixed;bottom:44px;left:50%;transform:translateX(-50%);z-index:2147483646;padding:6px 12px;border-radius:12px;background:#131821;color:white;font:13px system-ui;pointer-events:none';
         output.textContent = (ACCT_U ? 'Signed in' : 'Guest') + ' · Chart visible in ' + Math.round(performance.now()) + ' ms';
         const finished = path => Math.round(performance.getEntriesByType('resource').find(r => r.name.startsWith(location.origin + path))?.responseEnd || 0);
         output.textContent += ' · Page ' + Math.round(performance.getEntriesByType('navigation')[0]?.responseStart || 0)
           + ' · Script ' + finished('/assets/charts-pro.js') + ' · Account ' + finished('/api/me') + ' · Start ' + Math.round(early.started || 0);
-        if (QS.get('startup') === 'trace') {
+        if (QS.get('startup') !== '1') {
           const ms = n => Math.round(n || 0);
           const nav = performance.getEntriesByType('navigation')[0];
           output.style.whiteSpace = 'pre-line';
           const visibleAt = performance.now();
           output.textContent = [
             'X Charts · ' + (ACCT_U ? 'Signed in' : 'Guest') + ' · times in ms',
+            'Frame report · ' + document.visibilityState,
             'First byte ' + ms(nav?.responseStart) + ' · Scripts ready ' + ms(bootAt),
             'Account ready ' + finished('/api/me') + ' · Sync ' + (early.syncPath || 'none') + ' · Wait ' + ms(early.syncWait),
             'Start ' + ms(early.started) + ' · Data ' + ms(early.firstData) + ' · Frame ' + ms(frameAt) + ' · Visible ' + ms(visibleAt)
@@ -491,6 +492,7 @@
       // Give the chart a paint opportunity before loading companion modules.
       requestAnimationFrame(() => {
         early.painted = true;
+        if (early.startPanels) setTimeout(early.startPanels, 0);
         if (early.onPaint) setTimeout(early.onPaint, 0);
       });
     }

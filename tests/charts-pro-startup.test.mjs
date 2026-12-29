@@ -99,3 +99,31 @@ test('first paint defers overlays, uses fresh bars once and ignores replaced pan
   frames.shift()(); frames.shift()();
   assert.deepEqual(log,[2]);
 });
+
+test('Desk panels load once from stamped chart templates, even on a stalled feed', async () => {
+  const {deferPanels} = await import('../scripts/charts-pro-page.mjs');
+  const tools = ['aureum-suite.mjs','desk-chat.js','cp-fund.js'];
+  const sourceTags = [...tools,'mx-look.js'].map(file => '<script src="/assets/'+file+'"></script>').join('');
+  const marked = deferPanels(sourceTags);
+  assert.equal(marked.match(/data-xc-panel/g).length,3);
+  assert.ok(marked.endsWith('<script src="/assets/mx-look.js"></script>'));
+  const loader = html.split('<script>').find(s => s.includes('template[data-xc-panel]')).split('</script>')[0];
+  for (const first of ['timer','paint']) {
+    const loaded = [];
+    let fallback;
+    const templates = [...tools,'other.js'].map(file => ({
+      content: {querySelector: () => ({type:file.endsWith('mjs')?'module':'',getAttribute:()=>'/assets/'+file+'?v=0123456789'})}
+    }));
+    const ctx = {window:{CP_EARLY:{}},document:{
+      querySelectorAll:()=>templates, createElement:()=>({}), head:{appendChild: s => loaded.push(s)}
+    },setTimeout(fn){fallback=fn;},clearTimeout(){}};
+    vm.runInNewContext(loader,ctx);
+    assert.equal(loaded.length,0);
+    const paint = ctx.window.CP_EARLY.startPanels;
+    if (first === 'timer') fallback(); else paint();
+    assert.equal(loaded.length,3);
+    fallback(); paint();
+    assert.equal(loaded.length,3);
+    assert.equal(loaded[0].type,'module');
+  }
+});

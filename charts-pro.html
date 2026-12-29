@@ -222,5 +222,28 @@
 <script src="/assets/ms-paper.js" defer></script>
 <script src="/assets/ms-phase.js" defer></script>
 <script src="/assets/ms-struct-assistant.js" defer></script>
+<script>
+  // Signed-in tools load once after the first candle frame. A missing feed,
+  // failed sign-in request or hidden tab must not prevent them starting.
+  (function () {
+    var started = false, timer;
+    function panels() {
+      if (started) return;
+      started = true;
+      clearTimeout(timer);
+      document.querySelectorAll('template[data-xc-panel]').forEach(function (template) {
+        var tag = template.content.querySelector('script');
+        var src = tag && tag.getAttribute('src');
+        if (!/^\/assets\/(?:aureum-suite\.mjs|desk-chat\.js|cp-fund\.js)(?:\?v=[a-f0-9]{10})?$/.test(src || '')) return;
+        var script = document.createElement('script');
+        if (tag.type === 'module') script.type = 'module';
+        script.src = src;
+        document.head.appendChild(script);
+      });
+    }
+    timer = setTimeout(panels, 1800);
+    if (window.CP_EARLY) window.CP_EARLY.startPanels = panels;
+  })();
+</script>
 </body>
 </html>
