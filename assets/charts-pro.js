@@ -2825,8 +2825,8 @@
   const HANDS=Object.freeze({
     state(){
       const c=CELLS[S.act],x=S.cells[S.act];if(!c||!x)return null;const B=shown(c),r=B.length?c.chart.timeScale().getVisibleLogicalRange():null,R=c.replay;
-      return {n:S.n,act:S.act,k:x.k,label:C.labelOf(x.k),tf:x.tf,type:ty(c),vol:!!S.vol,sess:!!S.sess,brk:!!S.brk,xn:!!S.xn,lvl:!!S.lvl,lg:S.lg!==false,wm:S.wm!==false,ba:!!S.ba,pct:!!S.pct,log:!!S.log,wl:!!S.wl,tz:S.tz||'',syn:{...S.syn},range:c.rng,
-        fromTime:r&&B.length?B[Math.max(0,Math.min(B.length-1,Math.round(r.from)))].time:null,toTime:r&&B.length?B[Math.max(0,Math.min(B.length-1,Math.round(r.to)))].time:null,
+      return {n:S.n,lay:S.lay,act:S.act,k:x.k,label:C.labelOf(x.k),tf:x.tf,type:ty(c),vol:!!S.vol,sess:!!S.sess,brk:!!S.brk,xn:!!S.xn,lvl:!!S.lvl,lg:S.lg!==false,wm:S.wm!==false,ba:!!S.ba,pct:!!S.pct,log:!!S.log,wl:!!S.wl,tz:S.tz||'',syn:{...S.syn},range:c.rng,
+        fromTime:r&&B.length?B[Math.max(0,Math.min(B.length-1,Math.ceil(r.from)))].time:null,toTime:r&&B.length?B[Math.max(0,Math.min(B.length-1,Math.floor(r.to)))].time:null,
         watch:S.watch.slice(),ind:S.ind.length,indOff:S.ind.filter((y)=>y.off).length,bars:B.length,from:r?r.from:null,to:r?r.to:null,replay:R?{at:R.at,start:R.start,end:R.bars.length-1,playing:R.play!=null,speed:R.speed}:null};
     },
     scroll(d){   // answers how many candles it asked the chart to move (0 at the end of the loaded ones); the caller reads the chart again
@@ -2834,6 +2834,16 @@
       const by=d==='end'?n+4-r.to:d==='start'?-2-r.from:d<0?Math.min(0,Math.max(d,-r.from-2)):Math.max(0,Math.min(d,n+4-r.to));
       if(Math.abs(by)>=.5)ts.setVisibleLogicalRange({from:r.from+by,to:r.from+by+w});return Math.abs(by)>=.5?by:0;},
     goDate:(text)=>goDate(text),
+    zoom(f){const c=CELLS[S.act],ts=c.chart.timeScale(),r=ts.getVisibleLogicalRange();if(!r)return false;const w=Math.max(8,Math.min(5000,(r.to-r.from)*f));if(Math.abs(w-(r.to-r.from))<1)return false;ts.setVisibleLogicalRange({from:r.to-w,to:r.to});return true;},
+    async span(a,b){   // the candles from a up to b (UTC seconds): older ones are asked for when they are not loaded
+      const c=CELLS[S.act],token=c.token,f=tfOf(c),k=S.cells[c.i].k;if(built(c))return false;let B=shown(c);if(!B.length)return false;
+      if(!c.replay&&!C.CRYPTO.has(k)&&f.id!=='1Y'&&B[0].time>a&&(b-a)/f.sec<=8000){try{const to=Math.min(b,B[0].time-1),past=(await bars(k,f.id,'from='+Math.floor(a)+'&to='+Math.floor(to))).filter((x)=>x.time>=a&&x.time<=to);
+        if(c!==act()||token!==c.token)return false;if(past.length){c.bars=C.merge(past,c.bars);B=shown(c);draw(c);keep(c.key,c.bars);}}catch(e){}}
+      const i=B.findIndex((x)=>x.time>=a),j=B.findLastIndex((x)=>x.time<b);if(i<0||j<i)return false;
+      c.chart.timeScale().setVisibleLogicalRange({from:i-.5,to:Math.max(j+.5,i+8)});c.series.priceScale().applyOptions({autoScale:true});return true;},
+    layout:(id)=>layout(id),
+    market(name){const n=(t)=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,''),w=n(name),k={gold:'xau',silver:'xag',bitcoin:'btc',ethereum:'eth',nasdaq:'nas100',euro:'eurusd',cable:'gbpusd'}[w]||w,m=C.MARKETS.find((x)=>x.k===k||n(x.label)===w||n(x.name)===w);return m?{k:m.k,label:m.label}:null;},
+    watch(k,on){const has=S.watch.includes(k);if(on&&!has)S.watch.push(k);else if(!on&&has)S.watch=S.watch.filter((y)=>y!==k);else return;save();wl();},
     indHidden(off){S.ind.forEach((x)=>{if(off)x.off=true;else delete x.off;});S.ind=C.cleanInd(S.ind);save();indsAgain();},
     close(){closePop();if(!pal.hidden)closePal();}
   });

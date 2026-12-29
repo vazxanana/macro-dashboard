@@ -36,6 +36,8 @@
     const [d,h]=time(t);
     if((m=/^(\d{4})-(\d\d?)-(\d\d?)$/.exec(d)))return mk(+m[1],m[2]-1,+m[3],h);
     if(d==='yesterday')return iso(now-864e5)+h;
+    if((m=/^last (sun|mon|tues|wednes|thurs|fri|satur)day$/.exec(d))){const want=['sun','mon','tues','wednes','thurs','fri','satur'].indexOf(m[1]),back=(new Date(now).getUTCDay()-want+7)%7||7;return iso(now-back*864e5)+h;}
+    if((m=/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/.exec(d)))return mk(+m[3],m[2]-1,+m[1],h);   // day first, as the site writes dates
     if((m=rx('# (day|week|month)s? ago').exec(d)))return iso(now-num(m[1])*{day:1,week:7,month:30}[m[2]]*864e5)+h;
     const month=w=>MONTHS.indexOf(w.slice(0,3));
     let day=null,mon=null,year=null;
@@ -47,8 +49,40 @@
     return mk(this_,mon,day,h)||mk(this_-1,mon,day,h);   // without a year, the last time that date has passed
   }
 
+  // a month named as a whole ("january 2024"): its first and last moment
+  function monthOf(text,now){
+    const m=new RegExp('^(?:the month of )?'+MW+' (\\d{4})$').exec(String(text).trim());if(!m)return null;
+    const mon=MONTHS.indexOf(m[1].slice(0,3)),y=+m[2],from=Date.UTC(y,mon,1);if(y<1990||from>now)return null;
+    return {from:from/1000,to:Date.UTC(y,mon+1,1)/1000,name:['January','February','March','April','May','June','July','August','September','October','November','December'][mon]+' '+y};
+  }
+
   function clause(q,now){
     let m;
+    q=q.replace(/\bcandels?\b/g,'candles').replace(/\bzom\b/g,'zoom');
+    if((m=/^(.+?) instead of (?:the )?(?:candles|candlesticks|line|bars)$/.exec(q)))q='switch to '+m[1];
+    q=q.replace(/^(?:make it|put it (?:on|in)|go back to|back to|can i (?:get|see|have)|could i (?:get|see|have)|give me|let me see|i want(?: to see)?) (?=\S)/,(w)=>/^(?:go back to|back to) /.test(w)&&/(?:now|latest|start|live)\b/.test(q)?w:'switch to ');
+    // zoom and the number of candles on screen
+    if((m=/^(?:switch to )?(?:zoom (in|out)|(?:show |see )?(more|fewer|less) (?:candles|bars))(?: (?:a )?(bit|little|lot)(?: more)?| (alot)| (more|further))?$/.exec(q)))
+      return {a:'zoom',in:m[1]?m[1]==='in':m[2]!=='more',f:/lot/.test(m[3]||m[4]||'')?2.5:/bit|little/.test(m[3]||'')?1.25:1.5};
+    if((m=/^(?:show|open|bring up)(?: me)?(?: the)? (?:pine |script )editor$/.exec(q)))return {a:'pine',on:true};
+    if(/^(?:close|hide)(?: the)? (?:(?:pine |script )?editor)$/.test(q))return {a:'pine',on:false};
+    if(/^(?:close|hide)(?: the)? strategy tester$/.test(q))return {a:'closestrat'};
+    if(/^(?:start|begin)(?: a| the)? (?:bar )?replay$/.test(q))return {a:'rpstart',days:1};
+    if((m=/^replay (?:from|since) (.+)$/.exec(q))){const d=dateOf(m[1],now);if(d){const days=Math.round((Date.parse(new Date(now).toISOString().slice(0,10))-Date.parse(d.slice(0,10)))/864e5);if(days>=1&&days<=999)return {a:'rpstart',days};}}
+    if(/^(?:stop|exit|end|leave|close|quit)(?: the)? replay(?: mode)?$/.test(q))return {a:'rp',k:'exit'};
+    if(/^(?:(?:jump|go|take me|scroll|bring me)(?: back)? to (?:now|today|the present|live|the (?:latest|newest|current) (?:candle|bar|price))|(?:show (?:me )?)?(?:the )?(?:latest|newest) (?:candle|bar))$/.test(q))return {a:'edge',k:'end'};
+    if((m=/^(?:scroll|pan|move|go)(?: the chart)? (back|left|forwards?|right)(?: in time)?(?: (?:a )?(bit|little|lot))?$/.exec(q))&&(!/^go back$/.test(q)))
+      return {a:'scroll',dir:/back|left/.test(m[1])?-1:1,n:m[2]?(m[2]==='lot'?200:20):null};
+    if(/^(?:show (?:me )?)?(?:ytd|year to date)(?: view)?$/.test(q)){const y=new Date(now).getUTCFullYear();return {a:'span',from:Date.UTC(y,0,1)/1000,to:now/1000+86400,name:'the year to date'};}
+    if((m=rx('(?:show (?:me )?)?(?:a )?# ?(day|month|year)s? view').exec(q))){const n=num(m[1]),d=m[2]==='day'?n:m[2]==='month'?(n===12?365:n*30):n*365;if([1,5,30,90,180,365].includes(d))return {a:'range',d};}
+    if(/^fit (?:all )?(?:the )?(?:data|history)(?: on (?:the )?(?:screen|chart))?$/.test(q))return {a:'range',d:0};
+    if(/^reset(?: the)? chart view$/.test(q))return {a:'auto'};
+    if((m=/^(?:(?:show|go to|jump to|take me to)(?: me)? )?(.+)$/.exec(q))&&q!==m[1]){const M=monthOf(m[1],now);if(M)return {a:'span',...M};}
+    if((m=/^(?:take|move|bring) (?:the chart|me) to (.+)$/.exec(q))){const d=dateOf(m[1],now);if(d)return {a:'date',d};}
+    if((m=rx('(?:split(?: (?:it|the screen|the chart))? (?:in)?to) #').exec(q))){const n=num(m[1]);if(n>=1&&n<=4)return {a:'layout',n};}
+    if((m=rx('(?:(?:switch to )?(?:a )?layout (?:with |of )?)?# (?:charts? |panels? )?stacked').exec(q))&&num(m[1])===2)return {a:'layout',n:2,id:'1x2'};
+    if((m=/^(add|put|remove|delete|take) (.+?) (?:to|on|onto|from|off)(?: my| the)? watch ?list$/.exec(q))&&!/^(?:this|it|the current)\b/.test(m[2]))return {a:'wlm',name:m[2],on:/^(?:add|put)$/.test(m[1])};
+    if(/^(?:candles|candlesticks|hollow candles|volume candles)$/.test(q))return {a:'type',k:q.startsWith('hollow')?'hollow':q.startsWith('volume')?'volc':'candles'};
     for(const [k,w] of TYPES){
       if(rx('(?:(?:switch|change|set|go|turn)(?: (?:the )?chart)?(?: (?:to|into))? |(?:use|show)(?: me)? )(?:an? )?(?:'+w+')(?: chart)?').test(q)&&!(k==='line'&&!/chart|^(?:switch|change|set)/.test(q)))return {a:'type',k};
       if(rx('(?:an? )?(?:'+w+') chart(?: type)?').test(q))return {a:'type',k};
@@ -110,9 +144,10 @@
   function parse(text,now=Date.now()){
     if(typeof text!=='string'||text.length>240)return null;
     let q=text.toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim().replace(/[.!?]+$/,'');
-    q=q.replace(/^(?:(?:hey |ok |okay )?saturn[,:]? )?(?:(?:please|pls|can you|could you|would you|will you) )*/,'').replace(/(?:,? (?:please|pls|for me|now|thanks))+$/,'');
+    q=q.replace(/^(?:(?:hey |ok |okay )?saturn[,:]? )?(?:(?:please|pls|can you|could you|would you|will you) )*/,'').replace(/(?:,? (?:please|pls|for me|thanks|again))+$/,'').replace(/(?<!\bto) now$/,'');
     if(!q)return null;
-    const whole=clause(q,now);if(whole)return [whole];
+    const bare=q.replace(/^(show|bring|pull) me (?=the |my )/,'$1 ');
+    const whole=clause(q,now)||(bare!==q?clause(bare,now):null);if(whole)return [whole];
     const keep=q.replace(/\bpoint and figure\b/g,'point & figure').replace(/\bbid and ask\b/g,'bidask').replace(/\bkeys and tips\b/g,'keys').replace(/\bchart data and evidence\b/g,'chart data & evidence').replace(/\blayouts and sync\b/g,'layouts');
     const parts=keep.split(/\s*(?:;|,? and then |,? then |,? and |, )\s*/).filter(Boolean);
     if(parts.length<2||parts.length>6)return null;
@@ -122,6 +157,9 @@
 
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   async function until(test,ms=2500){const end=Date.now()+ms;for(;;){if(test())return true;if(Date.now()>end)return false;await sleep(60);}}
+  const day=t=>new Date(t*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}),span=v=>(v.toTime-v.fromTime)/86400;
+  // older candles can arrive after a move: wait until the number held stands still
+  async function settle(st){let was=-1;for(let i=0;i<12;i++){await sleep(350);const n=st().bars;if(n===was)return;was=n;}}
   const ok=text=>({ok:true,text}), no=text=>({ok:false,text});
 
   async function one(x,env){
@@ -151,8 +189,8 @@
       }
       case 'auto':press('#cp-b-auto');return ok('Pressed Auto: the price fits the candles in view, at the latest one.');
       case 'layout':{
-        press('#cp-lay [data-n="'+x.n+'"]');
-        return await until(()=>st().n===x.n)?ok('Showing '+x.n+(x.n===1?' chart.':' charts.')):no('The layout did not change.');
+        if(x.id)H.layout(x.id);else press('#cp-lay [data-n="'+x.n+'"]');
+        return await until(()=>st().n===x.n&&(!x.id||st().lay===x.id))?ok('Showing '+x.n+(x.n===1?' chart.':' charts.')):no('The layout did not change.');
       }
       case 'panel':{
         if(!(x.n>=1&&x.n<=s.n))return no('There is no chart '+x.n+' on screen.');
@@ -196,8 +234,17 @@
       }
       case 'range':{
         if(!s.bars)return no('The candles are still loading.');
-        press('#cp-ranges [data-d="'+x.d+'"]');
-        return await until(()=>st().range===x.d)?ok('The chart shows '+RANGE[x.d]+(x.d?', as far as the loaded candles go.':'.')):no('The range did not change.');
+        // pressed again while older candles keep arriving, then only what is on screen is reported
+        for(let i=0;i<6;i++){
+          const before=st().bars;press('#cp-ranges [data-d="'+x.d+'"]');
+          if(!await until(()=>st().range===x.d))return no('The range did not change.');
+          await settle(st);
+          if(!x.d||st().bars===before||span(st())>=x.d*.85)break;
+        }
+        const v=st();if(v.fromTime==null)return no('I could not read what the chart shows.');
+        const seen=day(v.fromTime)+' to '+day(v.toTime);
+        if(!x.d)return ok('The chart shows all of the loaded history: '+seen+'.');
+        return span(v)>=x.d*.85?ok('The chart shows '+RANGE[x.d]+': '+seen+'.'):no('I asked for '+RANGE[x.d]+', but the screen only shows '+seen+' (about '+Math.max(1,Math.round(span(v)))+' days). Try a higher timeframe, such as 4h or D.');
       }
       case 'scroll':case 'edge':{
         if(!s.bars||s.from==null)return no('The candles are still loading.');
@@ -215,10 +262,35 @@
         if(r.kind==='after')return no(x.d+' is past the history shown. Showing its latest candle, '+shownAt+'.');
         return ok('Showing '+shownAt+(r.kind==='break'?', the next candle after '+x.d:'')+' (UTC).');
       }
+      case 'zoom':{
+        const w=()=>st().to-st().from,was=w();
+        if(!H.zoom(x.in?1/x.f:x.f))return no(x.in?'It is as close as it goes.':'It is as far out as it goes.');
+        return await until(()=>x.in?w()<was-.5:w()>was+.5,1500)?ok((x.in?'Zoomed in: about ':'Zoomed out: about ')+Math.round(w())+' candles wide.'):no('The zoom did not change.');
+      }
+      case 'span':{
+        if(!await H.span(x.from,x.to))return no('I have no candles for '+x.name+' on this chart.');
+        await settle(st);const v=st(),seen=day(v.fromTime)+' to '+day(v.toTime),end=Math.min(x.to,Date.now()/1000);
+        const whole=v.fromTime<x.from+5*86400&&v.toTime>end-5*86400&&v.fromTime>x.from-5*86400&&v.toTime<x.to+5*86400;
+        return whole?ok('Showing '+x.name+': '+seen+'.'):no('I could not fit '+x.name+' exactly. The screen shows '+seen+'.');
+      }
+      case 'pine':{
+        const on=()=>q('#cp-b-pine')?.getAttribute('aria-expanded')==='true';if(on()!==x.on)press('#cp-b-pine');
+        return await until(()=>on()===x.on)?ok(x.on?'Opened the script editor.':'Closed the script editor.'):no('The script editor did not change.');
+      }
+      case 'closestrat':{
+        const on=()=>!pop.hidden&&pop.classList.contains('strat');if(!on())return no('The strategy tester is not open.');
+        H.close();return await until(()=>!on())?ok('Closed the strategy tester.'):no('It is still open.');
+      }
+      case 'wlm':{
+        const m=H.market(x.name);if(!m)return no('I don’t have a market called “'+x.name+'” here.');
+        if(s.watch.includes(m.k)===x.on)return ok(m.label+(x.on?' is already on your watchlist.':' is not on your watchlist.'));
+        H.watch(m.k,x.on);return await until(()=>st().watch.includes(m.k)===x.on)?ok(x.on?'Added '+m.label+' to your watchlist.':'Removed '+m.label+' from your watchlist. Say “add '+x.name+' to my watchlist” to put it back.'):no('The watchlist did not change.');
+      }
       case 'rpstart':{
         const text=await P.pet.do({do:'replay',days:x.days});return st().replay?ok(text):no('The replay did not start.');
       }
       case 'rp':case 'speed':{
+        if(x.k==='exit'){if(!s.replay)return ok('No replay is running.');d.querySelector('.cp-cell [data-rp="exit"]')&&(d.querySelector('.cp-cell.act')||d.querySelector('.cp-cell')).querySelector('[data-rp="exit"]').click();return await until(()=>!st().replay)?ok('Replay closed. You are back on live candles.'):no('The replay is still running.');}
         if(!s.replay)return no('No replay is running. Say “replay the last 3 days” to start one.');
         const cell=()=>d.querySelector('.cp-cell.act')||d.querySelector('.cp-cell'),btn=k=>cell()?.querySelector('[data-rp="'+k+'"]'),R=()=>st().replay;
         if(x.a==='speed'){
