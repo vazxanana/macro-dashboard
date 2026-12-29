@@ -135,6 +135,9 @@ async function importPack(file,signal,progress){
 async function fetchPack(signal,progress,cachedOnly=false){
  const buffers={},queue=names.filter(name=>name!==modelName);let total=0,index=0,cache;
  try{cache=await caches.open(cacheName);}catch{}
+ // Start the large local read alongside the runtime, keeping three slots total.
+ // Network downloads still reserve all three slots for the model's ranges.
+ if(cachedOnly)queue.unshift(modelName);
  async function next(){
   while(index<queue.length){
    signal.throwIfAborted();
@@ -174,7 +177,7 @@ async function fetchPack(signal,progress,cachedOnly=false){
  }
  await Promise.all([next(),next(),next()]);
  // The model uses all three network slots, after the smaller resources have finished.
- queue.push(modelName);await next();
+ if(!cachedOnly){queue.push(modelName);await next();}
  return {buffers,cached:!!cache};
 }
 // Spell chart initials only in spoken prose, before measuring worker phrase lengths.
@@ -235,6 +238,26 @@ function create(){
  let greetings=null,zoneClips=null,replyClips=null,priceClips=null;
  // Recognize whole chart readbacks only. Never round, regroup or infer a price.
  function priceSequence(text,job){
+  const prices=priceClipsFor(text,job);
+  if(prices||!text||text.length>220||job.speed!==1)return prices;
+  // A short answer may combine prerecorded questions, status lines and exact prices.
+  // Never strip unknown text or claim a partial match is ready.
+  const lines=text.replace(/([.!?]) /g,'$1\u0000').split('\u0000');
+  if(lines.length<2||lines.length>4)return null;
+  let fixed=0;
+  const sequence=[];
+  for(const line of lines){
+   const data=fixedAudio(line,job);
+   if(data){fixed++;sequence.push({data,gap:phraseGap(line)});}
+   else{
+    const clips=priceClipsFor(line,job);
+    if(!clips)return null;
+    sequence.push(...clips);
+   }
+  }
+  return fixed&&sequence.length<=64?sequence:null;
+ }
+ function priceClipsFor(text,job){
   const bank=priceClips?.[job.voice];
   if(!bank||job.speed!==1||!text||text.length>150||(ctx&&typeof ctx.decodeAudioData!=='function'))return null;
   const parts=[],lines=text.split('. ').map((line,i,all)=>i+1<all.length?line+'.':line);
@@ -450,7 +473,7 @@ function create(){
   for(const entry of recent){
    if(entry.until<=now||entry.until>now+60000){drop(entry);continue;}
    if(entry.voice!==job.voice||entry.speed!==job.speed)continue;
-   const parts=phrases(entry.text);
+   const parts=entry.parts??(entry.parts=phrases(entry.text));
    if(parts.length!==entry.sounds.length)continue;
    parts.forEach((part,i)=>{
     if((clips.get(part)?.until||0)<entry.until)clips.set(part,{...entry.sounds[i],until:entry.until});
@@ -645,7 +668,29 @@ function create(){
   if(!parts.length)return null;
   return replyStart(parts[0],job)||(parts.length<=2&&parts.every(part=>fixedAudio(part,job)))||reusable(job).has(parts[0]);
  }
- return {styles,holdLine,reclaimLine,prime,canStart,pendingTail,install,installCached:progress=>install(progress,null,true),say,stop,forget,waitingForAudio,async saved(){try{const c=await caches.open(cacheName);return (await Promise.all(names.map(n=>{const p=files[n][0];return c.match(p.startsWith('https:')?p:prefix+p);}))).every(Boolean);}catch{return false;}},wake(){resumeAudio()?.catch(()=>{});},dispose,ready:()=>ready,cached:()=>cached,remove:async()=>{dispose();await caches.delete(cacheName);}};
+ // Check the cache directory without opening ten response bodies. Restore
+ // still reads and verifies every entry before passing it to the worker.
+ let checking;
+ function saved(){
+  if(checking)return checking;
+  const task=(async()=>{
+   try{
+    const c=await caches.open(cacheName);
+    const urls=names.map(n=>files[n][0]).map(p=>p.startsWith('https:')?p:prefix+p);
+    if(typeof c.keys==='function'){
+     try{
+      const keys=new Set((await c.keys()).map(request=>request.url));
+      return urls.every(url=>keys.has(url));
+     }catch{}
+    }
+    return (await Promise.all(urls.map(url=>c.match(url)))).every(Boolean);
+   }catch{return false;}
+  })();
+  checking=task;
+  task.finally(()=>{if(checking===task)checking=null;});
+  return task;
+ }
+ return {styles,holdLine,reclaimLine,prime,canStart,pendingTail,install,installCached:progress=>install(progress,null,true),say,stop,forget,waitingForAudio,saved,wake(){resumeAudio()?.catch(()=>{});},dispose,ready:()=>ready,cached:()=>cached,remove:async()=>{checking=null;dispose();await caches.delete(cacheName);}};
 }
 if(typeof Worker==='function'&&typeof AudioContext==='function'&&window.crypto?.subtle)window.AureumNeural=Object.freeze({create});
 })();

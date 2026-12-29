@@ -9,7 +9,7 @@ test('Upward extensions project from the earlier low through the later high with
 });
 test('Downward extensions omit zero and negative prices without shifting labels',()=>{
   assert.deepEqual(fibonacciExtensions(bars([20,19,18,17,16,15,14,13,12,10]),10),
-    {from:1,to:10,labels:[127.2,161.8],levels:[20-10*1.272,20-10*1.618]});
+    {from:1,to:10,labels:[127.2,161.8],levels:[7.28,3.82]});
   assert.equal(fibonacciExtensions(bars([20,19,18,17,16,15,14,13,12,1]),10),null);
 });
 test('Ambiguous extremes, invalid counts, insufficient history and overflowing projections fail safely',()=>{
