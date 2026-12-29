@@ -11749,6 +11749,7 @@
     }catch{return reply(false,'This chart cannot confirm a zoom change.');}
   }
   function clearDrawings(env){
+    compositeProblems.delete(env);compositeComparisons.delete(env);
     MARKED_REVIEW.delete(env);
     PANEL_READINGS.delete(env);
     CHART_BRIEFS.delete(env);
@@ -23344,7 +23345,7 @@
       explanation),lead);
   }
   function pollZoneWatch(env,onDistance,onSetup){
-    const recovery=[pollMarkerWatches(env),pollDrawingPins(env),pollBriefWatches(env),pollSetupWatch(env,onSetup),pollComparisonWatches(env),pollZoneRecovery(env),pollProximity(env,onDistance)].filter(Boolean).join('\n');
+    const recovery=[pollRangeWatches(env),pollMarkerWatches(env),pollDrawingPins(env),pollBriefWatches(env),pollSetupWatch(env,onSetup),pollComparisonWatches(env),pollZoneRecovery(env),pollProximity(env,onDistance)].filter(Boolean).join('\n');
     const watches=ZONE_WATCH.get(env);
     if(!watches?.size)return recovery;
     const messages=recovery?[recovery]:[],events=[];
@@ -27534,7 +27535,7 @@
         crossSummary=g.formula+' • '+count+' completed readings through '+setupStamp(g.to)+' UTC';
       }else if(kind==='spreadMarks'){
         if(!approve||!(g=spreadMarkers(env,cx,bars,pending)))return reply(false,'The spread preview changed.');
-        crossSummary=g.formula+' • '+(g.lines?g.lines.length+' paired closes, ':'')+g.crossings.length+' historical crossing markers';
+        crossSummary=g.formula+' • '+(g.composite?'':g.lines?g.lines.length+' paired closes, ':'')+g.crossings.length+(g.composite&&g.crossings.length===1?' historical crossing marker':' historical crossing markers');
       }else if(kind==='closedChannel'){
         g=closedChannelGeometry(bars,count);
         if(!g||cx.visible?.()===false)return reply(false,'Choose 2 to 300 bars with at least two valid completed windows on a visible chart.');
@@ -27931,7 +27932,8 @@
         atrComparisons.delete(env);
         entry.atrBasis={key,stamp:pending.atrSnapshot.stamp,spec:pending.atrSnapshot.spec};
       }
-      if(kind==='spreadMarks'&&g.lines){
+      if(kind==='spreadMarks'&&g.composite)entry.composite={key,spec:pending.composite.spec};
+      if(kind==='spreadMarks'&&g.lines&&!g.composite){
         jointTopics.delete(env);
         entry.cascadeKey=key;entry.cascadeSpec=pending.spreadMarks.spec;
         pending.spreadMarks.approved=entry;
@@ -27952,6 +27954,14 @@
       if(replace)return reply(true,'Refreshed the latest '+(kind==='markGaps'?'gap':'zone')+' overlay. '+title+'. Say “undo Saturn drawing” to restore the previous snapshot.');
       const receipt=reply(true,'Added a temporary overlay. '+title+'. Say “undo Saturn drawing” to remove it.');
       if(entry.atrBasis||entry.cascadeKey)receipt.text+=agreementPlanReceipt(env,cx,key,entry,pending.planRevision);
+      if(kind==='timedWicks'&&g.rangeZones){
+        entry.rangePlan=true;
+        const rule=pending.timedWicks.spec.watch;
+        if(rule){
+          const proposal=proposeRangeWatch(env,entry,rule);
+          receipt.text+=' '+(proposal.text||proposal.error+' No watch started.');
+        }else receipt.text+=' Say “watch range confluence” for a separate preview.';
+      }
       const planned=pending.levelAnchor?.agreement;
       if(entry.markerZone)agreementOffers.delete(env);
       if(planned?.filter){
@@ -32190,8 +32200,250 @@
       if(!Number.isFinite(a)||!Number.isFinite(b))continue;
       c.fillStyle=h.side==='up'?'#19c798':'#f16b72';
       c.fillRect(a-3,b-3,6,6);
-      c.fillText(h.side,a+5,b-5);
+      c.fillText(g.composite?h.side+' RSI '+Number(h.value.toFixed(2)):h.side,a+5,b-5);
     }
+  }
+  const compositeProblems=new WeakMap(),compositeComparisons=new WeakMap();
+  function compositeFollow(q,env,pending){
+    const fix=/^fix (?:the )?composite (first period|second period|rsi period|source|threshold|window) to ([a-z0-9. ]+)$/.exec(q);
+    const compare=/^(?:compare (?:the )?composite (?:with|against)|what if) (?:the )?(?:(first period|second period|rsi period|source|threshold|window)(?: is| were)? ([a-z0-9. ]+)|rsi (above|below|at least|at most) (\d+(?:\.\d+)?)|(up|down|both) crosses)$/.exec(q);
+    const bar=/^(?:explain|inspect|why not) (?:the )?composite (?:bar|candle) (latest|\d+)(?: (?:bars? )?ago)?$/.exec(q);
+    const action=({'why did the composite fail':'why','explain composite failure':'why','discard composite correction':'discard',
+      'what changed in the composite':'changes','compare composite edits':'changes','preview compared composite':'apply',
+      'explain composite conditions':'conditions','why no composite matches':'conditions'})[q];
+    if(!fix&&!compare&&!bar&&typeof action!=='string')return null;
+    if(q.startsWith('what if')&&!pending?.composite&&!DRAW_STACK.get(env)?.some(e=>e.composite))return null;
+    const step={do:'chartDrawing',kind:'spreadTurn'};
+    try{
+      const state=env.chartState(),cx=env.drawingChart(state);
+      const entry=!pending&&DRAW_STACK.get(env)?.findLast(e=>e.cx===cx&&e.composite);
+      spreadTurns.set(step,{compositeHelp:true,fix,compare,bar,action,pending,entry,cx,at:env.now(),
+        problem:compositeProblems.get(env),comparison:compositeComparisons.get(env),
+        key:JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]),stamp:zoneWindowKey(cx.bars(),601)});
+    }catch{}
+    return [step];
+  }
+  function compositeIssue(spec,reason){
+    const problems=[];
+    for(const [label,n] of [['first',spec.a],['second',spec.b],['RSI',spec.period]])
+      if(!Number.isInteger(n)||n<2||n>300)problems.push(label+' period must be 2–300');
+    if(spec.a===spec.b)problems.push('Identical EMA periods cannot cross');
+    if(!spec.source)problems.push('Use a supported price source');
+    if(!(spec.threshold>=0&&spec.threshold<=100))problems.push('RSI threshold must be 0–100');
+    return (problems.length?problems.join('. ')+'.':reason)+' Other settings retained. Say “fix composite first period to 5”, “fix composite threshold to 50” or “fix composite source to close”.';
+  }
+  function compositePatch(m){
+    if(m[3])return {op:m[3],threshold:+m[4]};
+    if(m[5])return {direction:m[5]};
+    const key={'first period':'a','second period':'b','rsi period':'period',source:'source',threshold:'threshold',window:'size'}[m[1]];
+    return {[key]:key==='source'?averageSources.get(m[2]):/^\d+(?:\.\d+)?$/.test(m[2])?+m[2]:NaN};
+  }
+  function passesComposite(s,value){
+    return s.op==='above'?value>s.threshold:s.op==='below'?value<s.threshold:s.op==='at least'?value>=s.threshold:value<=s.threshold;
+  }
+  function compositeDifference(a,b){
+    const common=a.audit.filter(r=>r.time>=b.from),other=new Map(b.audit.map(r=>[r.time,r]));
+    const retained=[],added=[],removed=[],changed=[];
+    for(const row of common){
+      const alt=other.get(row.time);
+      if(!alt)return null;
+      if(row.match&&alt.match)retained.push(row);
+      else if(row.match)removed.push(row);
+      else if(alt.match)added.push(alt);
+      if(row.match!==alt.match||row.match&&row.side!==alt.side)
+        changed.push(setupStamp(row.time)+' UTC • '+row.reason+' → '+alt.reason);
+    }
+    if(!common.length)return null;
+    return 'A • '+a.formula+'\nB • '+b.formula+'\n'+common.length+' common eligible bars from '+setupStamp(common[0].time)+' to '+setupStamp(common.at(-1).time)+
+      ' UTC. Excluded A '+(a.audit.length-common.length)+', B '+(b.audit.length-common.length)+' outside shared coverage. '+
+      'Retained '+retained.length+', added '+added.length+', removed '+removed.length+'. '+
+      (changed.length?'Latest '+Math.min(5,changed.length)+' of '+changed.length+' changed signals.\n'+changed.slice(-5).join('\n'):'No signal changes.');
+  }
+  function answerCompositeFollow(env,t,reply){
+    const {pending,entry,compare,problem,comparison,cx,key,stamp,bar,action,fix}=t;
+    const fail=text=>reply(false,text),ok=text=>reply(true,text),now=env.now(),state=env.chartState(),live=cx.bars();
+    if(pending!==DRAW_PENDING.get(env)||pending&&!pending.composite||cx!==env.drawingChart(state)||state.ready===false||
+      state.market!==cx.market()||state.frame!==cx.interval()||cx.visible?.()===false||cx.replay()||now<t.at||now-t.at>=30000||
+      key!==JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])||stamp!==zoneWindowKey(live,601)||
+      pending&&(pending.cx!==cx||pending.key!==key||pending.spreadMarks.stamp!==stamp||now<pending.at||now-pending.at>=30000))
+      return fail('The preview, chart or completed sample changed. Ask again.');
+    const fresh=r=>r&&r.key===key&&r.cx===cx&&r.stamp===stamp&&r.pending===pending&&now>=r.at&&now-r.at<30000;
+    const preview=spec=>answerComposite(env,{pending,cx,key,stamp,at:t.at,patch:spec},reply);
+    if(fix||action==='why'||action==='discard'){
+      if(!fresh(problem)||problem!==compositeProblems.get(env))return fail('No current failed composite. Enter the complete rule again.');
+      if(action==='why')return ok(problem.reason);
+      if(action==='discard'){compositeProblems.delete(env);return ok('Discarded failed settings. Existing preview unchanged.');}
+      return preview({...problem.spec,...compositePatch(fix)});
+    }
+    const current=pending?.composite||entry?.composite;
+    if(!current)return fail('Choose a composite preview or approved study on this chart first.');
+    let bars=live;
+    if(entry){
+      const original=JSON.parse(entry.stamp);
+      if(!entry.valid()||entry.visibility.hidden||!DRAW_STACK.get(env)?.includes(entry)||current.key!==key||!spreadPlotCurrent(original,live))
+        return fail('The approved study or its original candles changed.');
+      const end=live.findIndex(b=>b.time===original.to);
+      bars=live.slice(end+1-original.historyCount,end+2);
+    }
+    if(action==='apply'){
+      if(!fresh(comparison)||comparison!==compositeComparisons.get(env)||entry!==comparison.entry)
+        return fail('Compare the current settings first.');
+      if(entry&&zoneWindowKey(live,601)!==comparison.original)return fail('The approved study ends on an earlier sample. Preview a fresh rule first.');
+      return preview(comparison.spec);
+    }
+    const spec=current.spec,a=compositeGeometry(bars,state.frame,spec,true);
+    if(a.error)return fail(a.error);
+    if(action==='conditions'){
+      const total=a.audit.length,count=key=>a.audit.filter(r=>r[key]).length;
+      return ok(a.formula+'. '+total+' eligible completed bars. Direction-qualified EMA crosses '+count('cross')+
+        ', RSI passes '+count('gate')+', both on the same candle '+count('match')+'. EMA only '+(count('cross')-count('match'))+
+        ', RSI only '+(count('gate')-count('match'))+', neither '+(total-count('gate')-count('cross')+count('match'))+'.');
+    }
+    if(bar){
+      const n=bar[1]==='latest'?1:+bar[1],row=n&&a.audit.at(-n);
+      if(!row)return fail('Choose 1 to '+a.audit.length+' eligible bars back from the study cutoff.');
+      const fmt=n=>Number(n.toPrecision(10));
+      return ok(setupStamp(row.time)+' UTC • '+spec.source+' input '+fmt(row.input)+', close '+row.price+'. EMA '+spec.a+' = '+fmt(row.fast)+
+        ', EMA '+spec.b+' = '+fmt(row.slow)+'. '+row.reason+'. Wilder RSI '+spec.period+' '+spec.op+' '+spec.threshold+
+        (row.gate?' passed':' failed')+' by comparison with the unrounded reading. Distance '+Number(Math.abs(row.value-spec.threshold).toPrecision(10))+' RSI points.');
+    }
+    if(compare)compositeComparisons.delete(env);
+    const previous=action==='changes',alt=previous?current.past?.at(-1):{...spec,...compositePatch(compare)};
+    if(!alt)return fail('No previous preview edit to compare.');
+    const b=compositeGeometry(bars,state.frame,alt,true);
+    if(b.error)return fail(b.error);
+    const report=previous?compositeDifference(b,a):compositeDifference(a,b);
+    if(!report)return fail('No aligned completed sample.');
+    if(previous)return ok('Previous → current.\n'+report);
+    const original=zoneWindowKey(bars,601);
+    compositeComparisons.set(env,{cx,key,entry,stamp,pending,spec:alt,at:now,original});
+    return ok(report+(entry&&original!==stamp?'\nHistorical comparison only. The live sample differs.':'\nRead only. Say “preview compared composite” to review B before approval.'));
+  }
+  function compositeRequest(text,env){
+    if(typeof text!=='string'||text.length>220)return null;
+    const pending=DRAW_PENDING.get(env),old=pending?.composite;
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'').replace(/^please /,'')
+      .replace(/\b(ema|rsi)\(?(\d+)\)?/g,'$1 $2').replace(/\b(\d+)[ -]period (ema|rsi)\b/g,'$2 $1')
+      .replace(/\bgreater than\b/g,'above').replace(/\bless than\b/g,'below');
+    const help=compositeFollow(q,env,pending);
+    if(help)return help;
+    if(old&&q==='approve drawing'&&pending.spreadMarks.geometry.crossings.length)return [{do:'chartDrawing',kind:'approve',sourceDraft:pending}];
+    const review=/^(?:list|explain|show|review|inspect) (?:the )?(?:approved )?composite (rule|matches|rejections|match|rejection)(?: (?:page )?#?(\d+|latest|first))?$/.exec(q);
+    const edit=old&&/^(?:use|set|change) (?:the )?(?:(first period|second period|fast period|slow period|rsi period|source|threshold) to (.+)|rsi (above|below|at least|at most) (\d+(?:\.\d+)?)|(up|down|both) (?:crosses|directions)|(?:the )?last (\d+) (?:bars|candles))$/.exec(q);
+    const control=old&&/^(undo composite edit|cancel composite(?: preview)?)$/.exec(q);
+    const body=q.replace(/^(?:build|create|plot|draw|preview|mark|show|add) (?:me )?(?:a |an |the )?(?:custom )?(?:composite )?(?:study |indicator |rule |signals? )?(?:when |where |for |if |that marks )?/,'')
+      .replace(/\bthe (?=(?:\d+ )?(?:ema|rsi)\b)/g,'').replace(/\b(\d+) ema\b/g,'ema $1');
+    const create=/\bema\b/.test(body)&&/\brsi\b/.test(body)&&/\b(?:crosses|cross|crossovers?)\b/.test(body)&&/^(?:ema |rsi )/.test(body);
+    if(!review&&!edit&&!control&&!create&&!(old&&q==='approve drawing'))return null;
+    let patch;
+    if(create){
+      const parts=body.split(/ (?:and|while|with|&&) /);
+      if(parts[0].startsWith('rsi '))parts.reverse();
+      const cross=/^ema (\d+) (?:crosses|cross|crossovers?)(?: (above|below|over|under))? ema (\d+)$/.exec(parts[0]);
+      const gate=/^rsi(?: (\d+))? (?:is )?(above|below|at least|at most|>=|<=|>|<) (\d+(?:\.\d+)?)(?: on ([a-z0-9 ]+?))?(?: (?:over|for) (?:the )?last (\d+) (?:completed |closed )?(?:bars|candles))?$/.exec(parts[1]);
+      if(parts.length===2&&cross&&gate)patch={a:+cross[1],b:+cross[3],direction:!cross[2]?'both':['above','over'].includes(cross[2])?'up':'down',
+        period:+(gate[1]||14),op:({'>':'above','<':'below','>=':'at least','<=':'at most'})[gate[2]]||gate[2],threshold:+gate[3],
+        source:averageSources.get(gate[4]||'close'),size:gate[5]===undefined?null:+gate[5]};
+    }else if(edit){
+      if(edit[1]){
+        const key={'first period':'a','second period':'b','fast period':'a','slow period':'b','rsi period':'period',source:'source',threshold:'threshold'}[edit[1]];
+        patch={[key]:key==='source'?averageSources.get(edit[2]):/^\d+(?:\.\d+)?$/.test(edit[2])?+edit[2]:NaN};
+      }else patch=edit[3]?{op:edit[3],threshold:+edit[4]}:edit[5]?{direction:edit[5]}:{size:+edit[6]};
+    }
+    const step={do:'chartDrawing',kind:'spreadTurn'};
+    try{
+      const state=env.chartState(),cx=env.drawingChart(state);
+      const entry=review&&(!old||q.includes('approved'))?DRAW_STACK.get(env)?.findLast(e=>e.cx===cx&&e.composite):null;
+      spreadTurns.set(step,{composite:true,noHits:q==='approve drawing',pending,cx,entry,review,approved:q.includes('approved'),create,patch,control:control?.[1],at:env.now(),
+        key:JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]),stamp:zoneWindowKey(cx.bars(),601)});
+    }catch{}
+    return [step];
+  }
+  function compositeGeometry(bars,frame,s,audit=false){
+    if(!s.source||![s.a,s.b,s.period].every(n=>Number.isInteger(n)&&n>=2&&n<=300)||s.a===s.b||
+      !(s.threshold>=0&&s.threshold<=100))return {error:'Use different EMA periods, periods 2–300, RSI threshold 0–100 and a supported price source.'};
+    const rawStart=Math.max(s.a,s.b)-1;
+    const sample=spreadSample(bars,frame,{...s,fast:'ema',slow:'ema',rawStart});
+    if(sample.error)return sample;
+    const {count,cut,rows,hits}=sample;
+    const rsi=smoothedRsiRows(bars.slice(-count-1,-1),{...s,smooth:1,method:'sma'});
+    const available=count-Math.max(s.period,rawStart+1);
+    if(!rsi||available<1)return {error:'Need '+(Math.max(s.period,rawStart+1)+1)+' consecutive completed bars for both conditions. Found '+count+'.'};
+    const size=s.size??Math.min(300,available);
+    if(!Number.isInteger(size)||size<1||size>Math.min(300,available))return {error:'Choose 1 to '+Math.min(300,available)+' completed bars after joint warm-up.'};
+    const lines=rows.slice(-size-1),from=lines[1].time,to=lines.at(-1).time,byTime=new Map(rsi.map(r=>[r.time,r.rsi]));
+    const crossings=[],rejected=[];
+    for(const {row,prior,side} of hits){
+      if(row.time<from||s.direction!=='both'&&s.direction!==side)continue;
+      const value=byTime.get(row.time);
+      if(!Number.isFinite(value))return {error:'No aligned RSI reading for the cross.'};
+      const pass=passesComposite(s,value);
+      (pass?crossings:rejected).push({time:row.time,price:row.price,side,value,fast:row.fast,slow:row.slow,prior:prior.time,spread:prior.spread});
+    }
+    const formula='EMA '+s.a+' crosses '+(s.direction==='both'?'either way':s.direction)+' vs EMA '+s.b+' AND Wilder RSI '+s.period+' '+s.op+' '+s.threshold+' on '+s.source+' • last '+size+' eligible bars';
+    const result={formula,composite:true,lines,from,to,crossings,rejected,cut,historyCount:count,history:zoneWindowKey(bars,count+1)};
+    if(audit){
+      const directions=new Map(hits.map(h=>[h.row.time,h.side]));
+      result.audit=lines.slice(1).map(row=>{
+        const side=directions.get(row.time),value=byTime.get(row.time);
+        const cross=!!side&&(s.direction==='both'||s.direction===side),gate=passesComposite(s,value),match=cross&&gate;
+        const reason=(match?'match':'miss')+' • '+(!side?'no EMA cross':side+' cross'+(cross?'':' excluded by direction'))+
+          ', RSI '+Number(value.toPrecision(10))+(gate?' passed':' failed');
+        return {...row,side,value,cross,gate,match,reason};
+      });
+    }
+    return result;
+  }
+  function answerComposite(env,t,reply){
+    const {pending,cx,key,stamp,entry,review,control,patch}=t,old=pending?.composite,fail=text=>reply(false,text);
+    if(pending!==DRAW_PENDING.get(env))return fail('The preview changed. Ask again.');
+    if(control?.startsWith('cancel')){compositeProblems.delete(env);compositeComparisons.delete(env);DRAW_PENDING.delete(env);return reply(true,'Cancelled the composite preview.');}
+    const now=env.now(),state=env.chartState(),bars=cx.bars();
+    if(now<t.at||now-t.at>=30000||cx!==env.drawingChart(state)||state.ready===false||cx.replay()||cx.visible?.()===false||
+      state.market!==cx.market()||state.frame!==cx.interval()||key!==JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])||
+      stamp!==zoneWindowKey(bars,601))return fail('The active chart or completed sample changed.');
+    if(entry||t.approved){
+      if(!entry||!DRAW_STACK.get(env)?.includes(entry)||!entry.valid()||entry.visibility.hidden||entry.composite.key!==key||
+        !spreadPlotCurrent(JSON.parse(entry.stamp),bars))return fail('No verified visible approved composite on this panel.');
+    }else if(pending&&(!old||t.create||pending.key!==key||pending.cx!==cx||pending.spreadMarks.stamp!==stamp||now<pending.at||now-pending.at>=30000))
+      return fail('Finish or cancel the existing preview first.');
+    if(review&&!entry&&!old)return fail('Preview an EMA and RSI composite first.');
+    if(t.noHits)return fail('No matching markers. Revise the rule or cancel composite.');
+    if(!review&&!control&&!patch)return fail('Use a bounded rule such as “mark EMA 9 crosses above EMA 21 and RSI 14 above 55”.');
+    let past=old?.past||[],spec=entry?.composite.spec||old?.spec;
+    if(control){
+      if(!past.length)return fail('No earlier composite settings.');
+      spec=past.at(-1);past=past.slice(0,-1);
+    }else if(patch){
+      if(old)past=[...past,old.spec].slice(-10);
+      spec={...spec,...patch};
+    }
+    const g=entry?JSON.parse(entry.stamp):compositeGeometry(bars,state.frame,spec);
+    if(g.error){
+      if(patch){
+        const reason=compositeIssue(spec,g.error);
+        compositeProblems.set(env,{cx,key,stamp,pending,spec,at:now,reason});
+        return fail(reason);
+      }
+      return fail(g.error);
+    }
+    const stampAt=time=>setupStamp(time)+' UTC',fmt=n=>Number(n.toPrecision(10));
+    const head=g.formula+'. '+g.historyCount+' completed inputs'+(g.cut>0?' after the latest gap':'')+'. '+stampAt(g.from)+' to '+stampAt(g.to)+
+      '. '+g.crossings.length+(g.crossings.length===1?' match, ':' matches, ')+g.rejected.length+' filtered by RSI.';
+    const rejected=review?.[1].startsWith('reject'),events=rejected?g.rejected:g.crossings;
+    const detail=review&&['match','rejection'].includes(review[1]),rank=review?.[2];
+    const start=rank==='latest'?events.length-1:rank==='first'||!rank?0:(+rank-1)*(detail?1:6);
+    if(start<0||start>=events.length&&rank)return fail('No such result. '+events.length+' available, oldest first.');
+    const evidence=events.slice(start,start+(detail?1:6)).map((r,i)=>'#'+(start+i+1)+' '+stampAt(r.time)+' • '+r.side+' • close '+r.price+
+      ', RSI '+fmt(r.value)+(detail?' • EMA values '+fmt(r.fast)+' vs '+fmt(r.slow)+'. Previous non-equal spread '+fmt(r.spread)+' at '+stampAt(r.prior)+'.':'')).join('\n');
+    const text=head+(evidence?'\n'+evidence:'')+(!detail&&events.length>start+6?'\nMore results on page '+(start/6+2)+'.':'');
+    if(review)return reply(true,text);
+    if(DRAW_STACK.get(env)?.some(e=>e.cx===cx&&e.valid()&&e.composite&&e.formula===g.formula))return fail('That composite already exists. Undo it before adding a duplicate.');
+    compositeProblems.delete(env);compositeComparisons.delete(env);
+    const composite={spec,past};
+    DRAW_PENDING.set(env,{cx,key,at:pending?.at??now,composite,spreadMarks:{stamp,geometry:g},stamp:JSON.stringify(g),request:{kind:'spreadMarks',count:g.lines.length}});
+    return reply(true,'Composite preview • panel '+state.activeChart+' • '+text+(g.crossings.length?
+      '\nTwo EMA lines and matching close markers only. Say “approve drawing” or “cancel composite”.':' No matching markers. Revise the rule or cancel composite.'));
   }
   function spreadTurn(text,env){
     if(typeof text!=='string'||text.length>220)return null;
@@ -32789,6 +33041,11 @@
   }
   function spreadMarkers(env,cx,bars,pending){
     const marks=pending.spreadMarks;
+    if(pending.composite){
+      if(cx!==pending.cx||cx.visible?.()===false||marks.stamp!==zoneWindowKey(bars,601))return null;
+      const g=compositeGeometry(bars,cx.interval(),pending.composite.spec);
+      return g.crossings?.length&&JSON.stringify(g)===pending.stamp?g:null;
+    }
     if(pending.note?.move&&(!spreadPlotCurrent(marks.geometry.sample,bars)||pending.request.replace.visibility.hidden))return null;
     if(pending.note&&(pending.note.plot!==approvedSpreadPlot(env,cx)||pending.request.replace!==approvedSpreadNote(env,cx)||
       pending.note.linked!==!!matchingSpreadPlot(pending.note.plot,marks.geometry,cx)))return null;
@@ -32799,6 +33056,8 @@
   }
   function answerSpreadTurn(env,step,reply){
     const t=spreadTurns.get(step),fail=text=>reply(false,text),ok=text=>reply(true,text);
+    if(t?.compositeHelp)return answerCompositeFollow(env,t,reply);
+    if(t?.composite)return answerComposite(env,t,reply);
     if(!t||t.topic!==spreadTopics.get(env)||t.pending!==DRAW_PENDING.get(env))return fail('The spread discussion changed. Ask again.');
     const {topic,pending,op,cx,key,stamp,patch,limit}=t;
     if(op==='badCascade')return fail('Use a fixed pair such as DEMA 5 versus TEMA 10 on close. Custom code is unsupported.');
@@ -34456,6 +34715,8 @@
     return reply(true,head+summary+evidence);
   }
   function averageTurn(text,env){
+    const composite=compositeRequest(text,env);
+    if(composite)return composite;
     const joint=jointTurn(text,env);
     if(joint)return joint;
     const atr=atrTurn(text,env);
@@ -36668,7 +36929,7 @@
     if(kind==='jointRule')return 'Joint indicator • '+entry.formula;
     if(kind==='jointMark')return JSON.parse(entry.stamp).caption;
     if(kind==='atrEnvelope')return 'Volatility envelope • '+entry.formula;
-    if(kind==='spreadMarks')return (JSON.parse(entry.stamp).lines?'Average overlay • ':'Spread markers • ')+entry.formula;
+    if(kind==='spreadMarks')return entry.composite?'Composite • '+entry.formula:(JSON.parse(entry.stamp).lines?'Average overlay • ':'Spread markers • ')+entry.formula;
     if(kind==='closedChannel')return 'Rolling high/low channel with midpoint, '+count+' completed bars';
     if(kind==='fibBand')return entry.bandLabel;
     if(kind==='swingLevels')return 'Swing levels • '+entry.swingSelection;
@@ -38581,7 +38842,224 @@
     return '0% at '+(ascending?'high ':'low ')+g.wickFib.levels[0]+', 100% at '+(ascending?'low ':'high ')+g.wickFib.levels.at(-1)+
       '. '+(ascending===(a.price<b.price)?'Follows':'Reverses')+' candle order. Say “put zero at the high” or “put zero at the low” in the preview.';
   }
+  function rangeWatchHistory(e,bars,rule,prior){
+    const g=JSON.parse(e.stamp),cut=bars.findIndex(b=>b.time===g.to);
+    if(cut<0||cut>=bars.length-1)return {error:'The approved window is no longer available.'};
+    const rows=bars.slice(cut,-1);
+    if(rows.length>301)return {error:'The range cutoff is beyond the 300-bar follow-up limit.'};
+    const sections=rangeSegments(rows,e.cx.interval());
+    if(sections.length>1){
+      const left=sections[0].at(-1),right=sections[1][0];
+      return {error:'Missing or irregular interval between '+setupStamp(left.time)+' UTC and '+setupStamp(right.time)+
+        ' UTC. No crossing or post-event path inferred across the gap.'};
+    }
+    if(sections.length!==1||rows.some((r,i)=>!validDrawingCandle(r,i?rows[i-1].time:0))||
+      !Number.isSafeInteger(bars.at(-1)?.time)||bars.at(-1).time<=rows.at(-1).time)
+      return {error:'Missing, unordered or invalid completed candles after the range.'};
+    if(!spreadPlotCurrent(g.sample,bars)||prior&&!spreadPlotCurrent(prior.sample,bars))
+      return {error:'The approved window or previously checked candles changed.'};
+    const zones=[],events=[],excluded=[];
+    for(const z of g.rangeZones){
+      if(rule.side&&rule.side!==z.side)continue;
+      const levels=g.wickFib.levels.flatMap((price,i)=>price>=z.low&&price<=z.high&&
+        (rule.ratio==null||rule.ratio===g.wickFib.labels[i])?[{price,label:g.wickFib.labels[i]+'% = '+trendPriceText(price)}]:[]);
+      if(!levels.length){excluded.push(z.side+' excluded • no matching Fib level');continue;}
+      const supply=z.side==='supply',edge=supply?z.high:z.low;
+      let touch,broken;
+      for(let i=1;i<rows.length;i++){
+        const b=rows[i],a=rows[i-1],inside=b.close>=z.low&&b.close<=z.high;
+        if(!touch&&b.high>=z.low&&b.low<=z.high)touch=b;
+        if(supply?b.close>edge:b.close<edge){
+          broken=b;
+          events.push({time:b.time,z,invalid:true,text:z.side+' invalidated by close '+b.close+' beyond '+edge+'. This side ended.'});
+          break;
+        }
+        if(!inside)continue;
+        const hits=levels.filter(l=>a.close<l.price&&b.close>=l.price||a.close>l.price&&b.close<=l.price);
+        if(hits.length)events.push({time:b.time,z,hits,text:z.side+' • closes '+a.close+' → '+b.close+
+          (b.close>a.close?' up':' down')+' to or through '+hits.map(l=>l.label).join(', ')+
+          (hits.length>1?' (one candle)':'')+'.'});
+      }
+      zones.push({broken,text:z.side+' '+z.low+' to '+z.high+' • '+levels.map(l=>l.label).join(', ')+
+        (broken?' • invalidated '+setupStamp(broken.time)+' UTC':touch?' • first post-window contact '+setupStamp(touch.time)+' UTC':' • no post-window contact')});
+    }
+    const end=rows.at(-1).time;
+    return {end,zones,excluded,events:events.sort((a,b)=>a.time-b.time),sample:{to:end,historyCount:rows.length,history:zoneWindowKey(bars,rows.length+1)}};
+  }
+  function proposeRangeWatch(env,e,rule){
+    if(e.rangeWatch)return {error:'Already monitoring this range. Stop its watch before changing the rule.'};
+    const h=rangeWatchHistory(e,e.cx.bars(),rule);
+    if(h.error)return h;
+    if(!h.zones.length)return {error:'No plotted Fibonacci level matches that approved zone and percentage.'};
+    if(h.zones.every(z=>z.broken))return {error:'No valid side left. '+h.zones.map(z=>z.text).join('\n')};
+    e.rangeOffer={at:env.now(),rule,sample:h.sample};
+    return {text:'Watch preview through '+setupStamp(h.end)+' UTC. '+[...h.zones.map(z=>z.text),...h.excluded].join('\n')+
+      '. A new completed close must finish inside a valid zone and reach or cross a listed level from a different prior close. Wicks alone do not signal. Say “confirm confluence watch” or “cancel confluence watch”.'};
+  }
+  function rangeEventQuery(q,env){
+    const active=DRAW_STACK.get(env)?.findLast(e=>e.rangeWatch);
+    if(active?.rangeWatch.cursor&&env.now()>=active.rangeWatch.cursor.at&&env.now()-active.rangeWatch.cursor.at<60000){
+      if(/^(?:what happened since|what happened after that|what happened since then)$/.test(q))q='what happened since that confluence event';
+      if(/^(?:next|previous) confluence (?:signal|event|invalidation)$/.test(q))q='show '+q;
+    }
+    const select=/^(explain|inspect|show|focus|zoom to) (?:the )?(first|latest|last|previous|next|selected|#?\d+) (?:(supply|demand) )?confluence (signal|event|invalidation)$/.exec(q);
+    if(select)return {zoom:['focus','zoom to'].includes(select[1]),pick:select[2],side:select[3],type:select[4]};
+    const since=/^what happened (?:since|after) (?:that|the selected|the latest) confluence (?:event|signal)(?: (?:over|in) (?:the )?(?:next )?(\d+) (?:completed )?(?:bars|candles))?$/.exec(q);
+    if(since)return {since:true,pick:q.includes('latest')?'latest':'selected',type:q.includes('signal')?'signal':'event',count:since[1]===undefined?null:+since[1]};
+    if(q==='list confluence events')return {list:true,type:'event'};
+    return null;
+  }
+  function rangeEventAfter(bars,index,event,count){
+    if(count!==null&&(count<1||count>300))return null;
+    const {z}=event,stamp=b=>setupStamp(b.time)+' UTC',origin=bars[index],all=bars.slice(index+1,-1);
+    const rows=all.slice(0,count??all.length);
+    if(!rows.length)return 'No later completed candles. The forming candle is excluded.';
+    const high=rows.reduce((a,b)=>a.high>=b.high?a:b),low=rows.reduce((a,b)=>a.low<=b.low?a:b),last=rows.at(-1);
+    const inside=b=>b.close>=z.low&&b.close<=z.high;
+    const exit=rows.find(b=>!inside(b)),back=rows.find(b=>inside(b)&&b.time>(inside(origin)?exit?.time:origin.time));
+    const broken=event.invalid?origin:rows.find(b=>z.side==='supply'?b.close>z.high:b.close<z.low);
+    const change=Number((last.close-origin.close).toPrecision(11));
+    return rows.length+(count?' of '+count:'')+(rows.length===1&&(!count||count===1)?' later completed bar':' later completed bars')+(count&&rows.length<count?' (incomplete)':'')+
+      ' through '+stamp(last)+'. Close '+origin.close+' → '+last.close+' (change '+change+'). High '+high.high+' at '+stamp(high)+
+      ', low '+low.low+' at '+stamp(low)+(high===low?' (same candle, intrabar order unknown)':'')+'. Inside or edge closes '+rows.filter(inside).length+
+      '. '+(inside(origin)?exit?'First outside close '+exit.close+' at '+stamp(exit)+'. ':'No outside close. ':'')+
+      (back?'First return close '+back.close+' at '+stamp(back)+'. ':'')+
+      (broken?'Invalidated at '+stamp(broken)+'. Later prices describe the original bounds only.':'No closing invalidation in these bars.');
+  }
+  async function answerRangeEvent(env,t,h,ok,fail){
+    const {cx,e,watch:w,cursor,query:q}=t,bars=cx.bars();
+    if(w.cursor!==cursor)return fail('The selected confluence event changed. Ask again.');
+    const events=h.events.filter(r=>r.time>w.start);
+    const stamp=r=>setupStamp(r.time)+' UTC',title=r=>stamp(r)+' • '+r.text;
+    if(q.list)return ok(events.length?'Since activation • '+events.length+(events.length===1?' event':' events')+', latest eight at most. Numbers start at the oldest.\n'+
+      events.slice(-8).map((r,i)=>'#'+(Math.max(0,events.length-8)+i+1)+' '+title(r)).join('\n'):'No events since activation.');
+    const relative=['selected','previous','next'].includes(q.pick);
+    if(relative&&(!cursor||!spreadPlotCurrent(cursor.sample,bars)))return fail('Select a verified confluence event first.');
+    const side=q.side||(relative?cursor.side:null),type=relative&&q.type==='event'&&!q.since&&q.pick!=='selected'?cursor.type:q.type;
+    const pool=events.filter(r=>(!side||r.z.side===side)&&(type==='event'||(type==='invalidation')===!!r.invalid));
+    const i=pool.findIndex(r=>r.time===cursor?.time&&r.z.side===cursor?.zone&&!!r.invalid===cursor?.invalid);
+    let point;
+    if(q.pick==='selected')point=pool[i];
+    else if(q.pick==='previous'||q.pick==='next'){
+      const at=events.findIndex(r=>r.time===cursor.time&&r.z.side===cursor.zone&&!!r.invalid===cursor.invalid);
+      if(at>=0)point=q.pick==='previous'?events.slice(0,at).findLast(r=>pool.includes(r)):events.slice(at+1).find(r=>pool.includes(r));
+    }else if(q.pick==='first')point=pool[0];
+    else if(q.pick==='latest'||q.pick==='last')point=pool.at(-1);
+    else point=pool[Number(q.pick.replace('#',''))-1];
+    if(!point)return fail('No matching confluence event since activation in that direction. Selection unchanged.');
+    const index=bars.findIndex(b=>b.time===point.time),a=bars[index-1],b=bars[index],z=point.z;
+    const head=title(point)+' Zone '+z.low+' to '+z.high+'. ';
+    const next={at:env.now(),time:b.time,zone:z.side,invalid:!!point.invalid,side,type:q.since&&relative?cursor.type:type,sample:h.sample};
+    let text=head+'Previous close '+a.close+' at '+stamp(a)+'. Event open '+b.open+', high '+b.high+', low '+b.low+', close '+b.close+
+      (point.invalid?'. Close beyond the zone edge.':'. Close inside or on the zone edge.')+
+      (point.hits?.some(hit=>hit.price>b.high||hit.price<b.low)?' A level lies outside the candle range. Close comparison only, no touch inferred.':'');
+    if(q.since){
+      const after=rangeEventAfter(bars,index,point,q.count);
+      if(!after)return fail('Choose 1 to 300 later completed bars.');
+      text=head+after;
+    }
+    if(q.zoom){
+      const state=env.chartState(),current=cx.chart.timeScale().getVisibleLogicalRange?.(),saved=DRAW_VIEW.get(env);
+      if(state.layout!==1||!current||!t.view)return fail('Focus needs one visible chart to avoid moving linked panels.');
+      const same=r=>Math.abs(current.from-r.from)<0.05&&Math.abs(current.to-r.to)<0.05;
+      if(!same(t.view)||relative&&saved?.confluence===w&&!same(saved.focus))return fail('The view changed. I kept your pan.');
+      const verifyRetest=list=>e.rangeWatch===w&&w.cursor===cursor&&rangeWatchActive(env,e,cx,env.chartState())&&
+        env.drawingChart(env.chartState())===cx&&zoneWindowKey(list,601)===t.stamp&&spreadPlotCurrent(h.sample,list);
+      const result=await focusOverlay(env,cx,e.timedKey,{markerTime:b.time,verifyRetest},false);
+      if(!result.ok)return result;
+      const view=DRAW_VIEW.get(env);
+      if(view&&view!==saved){view.confluence=w;view.pairTimeline=bars.map(r=>r.time);}
+      text=head+'In focus. '+(view?.confluence===w?'Say “restore my chart view” to return.':'Already in view.');
+    }
+    w.cursor=next;
+    return ok(text);
+  }
+  function rangeWatchTurn(q,env,draft){
+    const make=/^(?:watch|monitor|preview) (?:the )?(?:(supply|demand) )?(?:range )?(?:fib )?confluence(?: watch)?(?: at (\d+(?:\.\d+)?)%)?(?: on range #?(\d+))?$/.exec(q);
+    const control=/^(confirm|cancel|review|pause|resume|stop|inspect) (?:the )?(?:range )?confluence watch(?: on range #?(\d+))?$/.exec(q);
+    const suffix=/ on range #?(\d+)$/.exec(q);
+    const query=rangeEventQuery(suffix?q.slice(0,suffix.index):q,env);
+    if(!make&&!control&&!query)return null;
+    const step={do:'chartDrawing',kind:'timedWickTurn'};
+    try{
+      const state=env.chartState(),cx=env.drawingChart(state),rank=suffix?.[1],op=query?'evidence':control?.[1]||'preview';
+      const entries=(DRAW_STACK.get(env)||[]).filter(e=>e.cx===cx&&e.rangePlan&&e.valid());
+      const pool=rank?[entries[+rank-1]]:entries.filter(e=>op==='preview'?!e.visibility.hidden:['confirm','cancel'].includes(op)?e.rangeOffer:e.rangeWatch);
+      const e=pool.length===1?pool[0]:null;
+      const visible=query?.zoom&&cx.chart.timeScale().getVisibleLogicalRange?.();
+      timedWickTurns.set(step,{draft,cx,at:env.now(),rangeWatch:true,op,e,query,cursor:e?.rangeWatch?.cursor,view:visible&&{...visible},offer:e?.rangeOffer,watch:e?.rangeWatch,
+        rule:{side:make?.[1],ratio:make?.[2]===undefined?null:+make[2]},stamp:zoneWindowKey(cx.bars(),601)});
+    }catch{}
+    return step;
+  }
+  function rangeWatchDelta(e,h,manual){
+    const w=e.rangeWatch,from=manual?w.seen:w.polled;
+    const unseen=h.events.filter(r=>r.time>from);
+    w.sample=h.sample;w.polled=h.end;
+    if(manual)w.seen=h.end;
+    w.ended=h.zones.every(z=>z.broken);
+    if(!manual&&!unseen.length)return '';
+    return 'Range ending '+setupStamp(JSON.parse(e.stamp).to)+' UTC • after '+setupStamp(from)+' through '+setupStamp(h.end)+' UTC.'+
+      (unseen.length>8?' Latest 8 of '+unseen.length+'.':'')+
+      (unseen.length?'\n'+unseen.slice(-8).map(r=>setupStamp(r.time)+' UTC • '+r.text).join('\n'):' No new signals.')+
+      (w.ended?' Watch ended.':'');
+  }
+  function rangeWatchActive(env,e,cx,state){
+    return e&&e.cx===cx&&DRAW_STACK.get(env)?.includes(e)&&e.valid()&&!e.visibility.hidden&&state.ready!==false&&
+      !cx.replay()&&cx.visible?.()!==false&&state.market===cx.market()&&state.frame===cx.interval()&&
+      e.timedKey===JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]);
+  }
+  function answerRangeWatch(env,t,ok,fail){
+    const {e,cx,op,offer,watch:w}=t,now=env.now(),state=env.chartState();
+    if(t.draft)return fail('Finish the drawing preview first. A confluence watch needs its own confirmation.');
+    if(!e)return fail('Choose one approved range plan. Add “on range 1” for the oldest range plan.');
+    if(now<t.at||now-t.at>=30000||cx!==env.drawingChart(state)||!rangeWatchActive(env,e,cx,state)||
+      e.rangeOffer!==offer||e.rangeWatch!==w||t.stamp!==zoneWindowKey(cx.bars(),601))
+      return fail('The chart, drawing or watch changed. Review it again.');
+    if(op==='preview'){
+      delete e.rangeOffer;
+      const proposal=proposeRangeWatch(env,e,t.rule);
+      return proposal.error?fail(proposal.error):ok(proposal.text);
+    }
+    if(op==='cancel'&&offer){delete e.rangeOffer;return ok('Cancelled the proposal. Drawing retained.');}
+    if(op==='confirm'&&offer){
+      const h=rangeWatchHistory(e,cx.bars(),offer.rule,offer);
+      if(now<offer.at||now-offer.at>=30000||h.error||h.end!==offer.sample.to)return fail('Watch preview expired or candles changed. Preview the watch again.');
+      e.rangeWatch={rule:offer.rule,sample:h.sample,start:h.end,seen:h.end,polled:h.end};
+      delete e.rangeOffer;
+      return ok('Watching confluence after '+setupStamp(h.end)+' UTC on this visible chart while idle. No background notifications. Say “review confluence watch” for changes.');
+    }
+    if(!w||op==='cancel'||op==='confirm')return fail('No matching watch or proposal.');
+    if(op==='stop'){delete e.rangeWatch;return ok('Stopped the confluence watch. Drawing retained.');}
+    if(w.blocked)return fail('Watch halted. '+w.blocked+' Stop it and verify the chart history.');
+    const h=rangeWatchHistory(e,cx.bars(),w.rule,w);
+    if(h.error){w.blocked=h.error;return fail('Watch halted. '+h.error);}
+    if(t.query)return answerRangeEvent(env,t,h,ok,fail);
+    if(op==='inspect')return ok((h.zones.every(z=>z.broken)?'Ended':w.paused?'Paused':'Watching')+' • '+h.zones.map(z=>z.text).join('\n'));
+    if(op==='pause'&&w.ended)return fail('This watch already ended. Review or stop it.');
+    if(op==='pause'){w.paused=true;return ok('Paused. Resume to review intervening closes.');}
+    if(op==='resume')w.paused=false;
+    return ok(rangeWatchDelta(e,h,true));
+  }
+  function pollRangeWatches(env){
+    const messages=[];
+    try{
+      const list=DRAW_STACK.get(env)?.filter(e=>e.rangeWatch&&!e.rangeWatch.paused&&!e.rangeWatch.blocked&&!e.rangeWatch.ended);
+      if(!list?.length)return '';
+      const state=env.chartState(),cx=env.drawingChart(state);
+      for(const e of list){
+        if(!rangeWatchActive(env,e,cx,state))continue;
+        const w=e.rangeWatch,h=rangeWatchHistory(e,cx.bars(),w.rule,w);
+        if(h.error){w.blocked=h.error;messages.push('Confluence watch halted. '+h.error);continue;}
+        const text=rangeWatchDelta(e,h,false);
+        if(text)messages.push(text);
+      }
+    }catch{/* Wait for chart reconstruction. */}
+    return messages.length?'Confluence review\n'+messages.join('\n'):'';
+  }
   function rangeStudyChange(q,old){
+    const watch=/(?:,? and|,? then) (?:watch|monitor) (?:(supply|demand) )?(?:fib )?confluence(?: at (\d+(?:\.\d+)?)%)?$/.exec(q);
+    if(watch)q=q.slice(0,watch.index);
     const words=q.replace(/^(?:for|over|on) ((?:the )?(?:last|latest) [a-z0-9-]+ (?:closed |completed )?(?:bars|candles)),? (.+)$/,'$2 for $1')
       .replace(/\bfibonacci(?: retracements?)?\b/g,'fib').replace(/\bfib retracements?\b/g,'fib')
       .replace(/supply\s*\/\s*demand/g,'supply and demand').replace(/highs?\s*\/\s*lows?/g,'highs and lows');
@@ -38594,11 +39072,12 @@
         !parts.some(v=>v==='supply'||v==='demand'))return null;
       const change=boxedFibChange('box '+make[2]+' with fib');
       if(!change?.spec)return {rangeError:'Give a completed bar count, offsets in bars ago or two exact UTC candle opens.'};
+      if(watch)change.spec.watch={side:watch[1],ratio:watch[2]===undefined?null:+watch[2]};
       if(orientation)change.spec.orientation=orientation[1];
       change.spec.zones={supply:+parts.includes('supply'),demand:+parts.includes('demand')};
       return change;
     }
-    if(!old?.combined)return null;
+    if(!old?.combined||watch)return null;
     const add=/^(?:add|include|restore) (?:the )?(supply and demand|supply|demand)(?: zones?)?(?: to (?:the |this )?(?:plan|box|preview))?$/.exec(words);
     if(add){
       const zones={...old.zones};
@@ -38648,7 +39127,7 @@
     }
     if(missing.length)return {clarify:true,zoneIssue:true,error:missing.join(', ')+'. '+(zones.length?'Try “keep only '+zones[0].side+'”, change the rank or resize the window.':'Change the rank, resize the window or remove both zones.')};
     return {...g,rangeZones:zones,caption:g.caption+'. '+zones.map(z=>z.text).join(' ')+
-      ' Window only. Say “explain range zones” or “show range overlap”'};
+      ' Window only. Say “explain range zones” or “show range overlap”'+(s.watch?'. After drawing approval, review a separate '+(s.watch.side||'range')+' confluence watch'+(s.watch.ratio==null?'':' at '+s.watch.ratio+'%'):'')};
   }
   function rangeStudyQuestion(q){
     const m=/^(?:show|explain|review|inspect) (?:the )?(approved )?range (plan|zones|supply|demand|overlap|orientation|supply evidence|demand evidence)$/.exec(q);
@@ -39341,6 +39820,8 @@
     q=q.replace(/^(?:please |can you |could you )/,'').replace(/\b(?:upper wick|wick high)\b/g,'high')
       .replace(/\b(?:lower wick|wick low)\b/g,'low').replace(/ utc\b/g,'');
     const draft=DRAW_PENDING.get(env);
+    const watch=rangeWatchTurn(q,env,draft);
+    if(watch)return watch;
     const correction=draft?.timedWicks?.spec.zones&&rangeFollowUp(q);
     const mark=boxEventQuestion(q,env,draft);
     const question=correction?null:mark?{...mark,mode:'boxHistory',mark:true,relative:boxedFibTopics.has(env)}:rangeStudyQuestion(q)||timedWickQuestion(q);
@@ -39441,6 +39922,7 @@
   function previewTimedWicks(env,step){
     const t=timedWickTurns.get(step),fail=text=>({ok:false,text,go:null}),ok=text=>({ok:true,text,go:null});
     if(!t||t.draft!==DRAW_PENDING.get(env))return fail('The preview changed. Ask again.');
+    if(t.rangeWatch)return answerRangeWatch(env,t,ok,fail);
     if(t.annotation)return answerBoxAnnotation(env,t,ok,fail);
     if(t.question)return inspectTimedWicks(env,t);
     const {change:c,cx,key,draft,snapshot}=t;
@@ -47384,6 +47866,12 @@
           const card=m.goalRecall=savedCard(m.goalRecall,v.goals,day());
           if(card?.preventionRef&&(!cardAnchor(v,card)||!v.personal.goals?.some(g=>g.text===card.goal&&g.recurrenceWatch?.enabled)))delete card.preventionRef;
         }
+        for(const g of v?.personal?.goals||[])if(Array.isArray(g.checklist?.rows)){
+          for(const t of g.checklist.rows)if(t?.workRatings){
+            const ratings=g.focusWindow?workRatings(t,day()):[];
+            if(ratings.length)t.workRatings=ratings;else delete t.workRatings;
+          }
+        }
         // A corrected or erased task must not leave its earlier duration in goal feedback.
         for(const g of v?.personal?.goals||[])if(g.smallStep?.ratings){
           const p=g.smallStep,d=day(),ratings=[];
@@ -47397,6 +47885,12 @@
             ratings.push(current?item:{day:n});
           }
           p.ratings=ratings.slice(-30);
+        }
+        for(const g of v?.personal?.goals||[])if(g.trendTrial){
+          const trial=savedTrendTrial(g.trendTrial,day());
+          if(!v.personal.profile?.mistakeTrends||!trial||
+            !v.notes.some(n=>explicitGoal(v,n)===g.text&&n.label.toLowerCase()===trial.label.toLowerCase()))delete g.trendTrial;
+          else g.trendTrial=trial;
         }
         for(const g of v?.personal?.goals||[])if(g.prevention){
           const plan=savedPrevention(g.prevention,day());
@@ -49116,6 +49610,203 @@
       lines.push('Only explicit links count. Missing logs do not establish missed work or cause.');
       return lines.join('\n');
     }
+    // Each goal has its own logging coverage. A day without a link is unknown.
+    function linkedTrendData(v,goals,d,omit){
+      const active=new Map(goals.filter(a=>!a.r.coachMuted&&contextVisible(v,a.g,d)).map(a=>[a.g,a]));
+      const coverage=new Map(),groups=new Map();
+      v.notes.forEach((note,index)=>{
+        const id=index+1,n=note.day,a=active.get(explicitGoal(v,note));
+        if(!a||omit===id||!Number.isInteger(n)||n<d-28||n>d||a.r.coachOmit?.includes(n)||
+          a.r.retroSkip?.includes(retroMonday(n))||!contextVisible(v,note.label,d)||
+          note.situation&&(!validSituation(note.situation)||!contextVisible(v,note.label+' when '+note.situation,d)))return;
+        if(!coverage.has(a.i))coverage.set(a.i,[new Set(),new Set()]);
+        const period=n===d?2:Number(n>=d-14);
+        if(period<2)coverage.get(a.i)[period].add(n);
+        const key=note.label.toLowerCase();
+        if(!groups.has(key))groups.set(key,{label:note.label,events:[],parts:new Map()});
+        const group=groups.get(key);
+        if(!group.parts.has(a.i))group.parts.set(a.i,{a,days:[new Set(),new Set(),new Set()]});
+        group.parts.get(a.i).days[period].add(n);
+        group.events.push({id,n,i:a.i});
+      });
+      const result=[];
+      for(const group of groups.values()){
+        const parts=[];
+        for(const {a,days} of group.parts.values()){
+          const [before,after,today]=days.map(set=>set.size);
+          if(!before&&!after)continue;
+          const [old,now]=coverage.get(a.i).map(set=>set.size);
+          const drop=before>=3&&before-after>=2;
+          const improving=drop&&old>=4&&now>=old&&!today;
+          const persistent=before>=2&&after>=2;
+          const finding=improving?'Possible improvement in reports'+(persistent?', still recurring':''):
+            drop&&today?'Reported again today. Recheck after today closes':
+            persistent?'Persistent reports':drop&&now<old?'Logging declined. Change uncertain':
+            drop?'Sparse coverage. Change uncertain':after>=2?'Recent repeat only':
+            before+after===1?'Single date only':'No clear direction';
+          parts.push({a,before,after,old,now,finding,improving,persistent,today});
+        }
+        if(parts.filter(t=>t.before+t.after>=2).length<2)continue;
+        parts.sort((a,b)=>a.a.i-b.a.i);
+        const repeats=parts.filter(t=>t.before+t.after>=2);
+        const improving=repeats.filter(t=>t.improving).length;
+        const persistent=repeats.some(t=>t.persistent&&!t.improving);
+        const status=improving&&persistent?'Mixed across goals':improving===repeats.length?'Possible improvement across repeating goals':
+          improving?'Possible improvement in some goals':persistent?'Persistent in at least one goal':'Direction uncertain';
+        result.push({...group,parts,status,anchor:group.events.find(e=>e.n<d).id});
+      }
+      return result.sort((a,b)=>b.parts.filter(t=>t.persistent).length-a.parts.filter(t=>t.persistent).length||a.anchor-b.anchor);
+    }
+    // Each confirmed rating describes one local date. Silence never creates an outcome.
+    function savedTrendTrial(trial,d){
+      if(!trial||!validSituation(trial.response)||!clean(trial.label)||privateMistakeDetail(trial.label)||
+        !Number.isInteger(trial.start)||trial.start<=d-14||trial.start>d||!Array.isArray(trial.reports))return;
+      const reports=new Map();
+      for(const row of trial.reports){
+        if(Number.isInteger(row?.day)&&row.day>=trial.start&&row.day<trial.start+7&&row.day<=d&&
+          ['helped','did not help','unsure','not tried','not needed'].includes(row.result))
+          reports.set(row.day,{day:row.day,result:row.result});
+      }
+      return {label:trial.label,response:trial.response,start:trial.start,reports:[...reports.values()].sort((a,b)=>a.day-b.day)};
+    }
+    let trendDraft=null;
+    function trendTrialTurn(q,v,x,goals,d,raw){
+      const start=/^preview trend prevention for mistake (\d+)(?: and goal (\d+))?$/.exec(q);
+      const edit=/^use trend response (.+)$/i.exec(raw);
+      const show=/^(review|forget) trend prevention for goal (\d+)$/.exec(q);
+      const rate=/^(report|correct) trend feedback for goal (\d+)(?: on (\d{4}-\d\d-\d\d))? (helped|did not help|unsure|not tried|not needed|remove)$/.exec(q);
+      const approve=q==='confirm trend prevention',prior=trendDraft,reply=text=>({private:true,text}),at=now(),p=x.profile;
+      trendDraft=null;
+      if(q==='cancel trend prevention')return reply('Trial preview closed. Nothing changed.');
+      if(!start&&!edit&&!show&&!rate&&!approve)return;
+      if(!dueReviewCurrent(v)||!p.mistakeTrends||!p.mistakeLinks||coachGate(v,p)||!practiceReady(v,p,d)||p.learningMute)
+        return reply('Private trend prevention is off or quiet.');
+      if(show?.[1]!=='review'&&/[?\r\n]/.test(raw))return reply('Use one clear statement. Nothing saved.');
+      const stamp=JSON.stringify([v.goalRevision,v.reminderRevision,v.goals,x.goals,v.notes,x.rules,p]);
+      if((edit||approve)&&(!prior||prior.stamp!==stamp||prior.d!==d||at<prior.at||at-prior.at>=120000))
+        return reply('Preview a fresh trend change first.');
+      const group=start&&linkedTrendData(v,goals,d).find(g=>g.events.some(e=>e.id===+start[1]));
+      const eligible=group?group.parts.filter(t=>t.persistent&&!t.improving):[];
+      if(start&&!eligible.length)return reply('Choose a persistent trend with two dates in each period and no supported decline.');
+      if(start&&!start[2]&&eligible.length>1)return reply('Which persistent goal? '+eligible.map(t=>t.a.i+' • '+t.a.g).join(' | ')+'. Add “and goal” and its number.');
+      const i=Number(start?start[2]||eligible[0].a.i:show?.[2]||rate?.[2]||prior?.i),a=goals[i-1],r=a?.r;
+      if(!a||r.coachMuted||!contextVisible(v,a.g,d))return reply('Choose a visible goal.');
+      const heading='Goal '+i+' • '+a.g,trial=savedTrendTrial(r.trendTrial,d);
+      const preview=(plan,message,sources)=>{
+        trendDraft={i,d,stamp,at:edit?prior.at:at,plan,sources};
+        return reply('Private preview • '+heading+'\n'+message+'\nSay “confirm trend prevention” or “cancel trend prevention” within two minutes.');
+      };
+      if(approve){
+        if(prior.plan){
+          if(!x.goals.includes(r))x.goals.push(r);
+          r.trendTrial=prior.plan;
+        }else delete r.trendTrial;
+        v.personal=x;
+        if(!storeLessons(v))return reply('Could not save this trend change.');
+        return reply((prior.plan?'Saved. Say “review trend prevention for goal '+i+'”.':'Trial and feedback erased.')+' Tasks, progress and mistake logs unchanged.');
+      }
+      if(start||edit){
+        if(edit&&!prior.sources)return reply('Preview a new trial before setting its response.');
+        if(start&&!eligible.some(t=>t.a.i===i))return reply('That goal lacks persistent evidence or shows a possible decline.');
+        if(trial)return reply('Review or forget the current trial first. Nothing replaced.');
+        const label=edit?prior.plan.label:group.label;
+        const sources=edit?prior.sources:group.events.filter(e=>e.i===i&&e.n<d).map(e=>e.n);
+        const plan=savedPrevention(r.prevention,d);
+        const fromPlan=!edit&&plan&&plan.label.toLowerCase()===label.toLowerCase()&&d<plan.start+plan.span&&contextVisible(v,plan.response,d);
+        const response=edit?edit[1]:fromPlan?
+          plan.response:'Pause before the next action. Name one check and do it once.';
+        if(!validSituation(response)||!contextVisible(v,response,d)||/\b(?:confirm|cancel|forget|delete)\b/i.test(response))
+          return reply('Choose a short non-sensitive response without another command.');
+        return preview({label,response,start:d,reports:[]},'Persistent “'+label+'” • earlier '+sources.filter(n=>n<d-14).map(date).join(', ')+
+          ' • recent '+sources.filter(n=>n>=d-14).map(date).join(', ')+
+          '\n'+(fromPlan?'From your active prevention plan. ':'')+'If you notice this pattern, try “'+response+'” • '+date(d)+' through '+date(d+6)+
+          '. Change it with “use trend response …”. Separate trial, no reminders. Kept for up to 14 days or until trends are disabled.',sources);
+      }
+      if(!trial)return reply('No retained trial for this goal.');
+      if(show?.[1]==='forget')return preview(null,'Erase this goal’s trial and all its ratings? Original reports and plans stay.');
+      const visible=n=>!r.coachOmit?.includes(n)&&!r.retroSkip?.includes(retroMonday(n));
+      if(!contextVisible(v,trial.label,d)||!contextVisible(v,trial.response,d)||!v.notes.some(n=>explicitGoal(v,n)===a.g&&
+        n.label.toLowerCase()===trial.label.toLowerCase()&&visible(n.day)&&(!n.situation||contextVisible(v,n.label+' when '+n.situation,d))))
+        return reply('Trial source unavailable. You can forget the trial.');
+      const end=trial.start+6,rows=trial.reports.filter(t=>visible(t.day)&&t.day<=d);
+      if(show){
+        const used=rows.filter(t=>['helped','did not help','unsure'].includes(t.result));
+        const recent=used.filter(t=>t.result!=='unsure').slice(-2);
+        const advice=recent.length<2?'Need two clear reported dates before comparing.':
+          recent[0].result!==recent[1].result?'Mixed ratings. Review both dates before repeating.':
+          recent[0].result==='helped'?'The last two clear reports were helpful. Consider repeating this check.':
+          'The last two clear reports did not help. Consider a different response.';
+        const unknown=[];
+        for(let n=trial.start;n<=Math.min(d,end);n++)if(visible(n)&&!rows.some(t=>t.day===n))unknown.push(date(n));
+        return reply([heading+' • '+trial.label+' • '+trial.response,date(trial.start)+' through '+date(end),
+          ...rows.map(t=>date(t.day)+' • '+t.result),'Reported use • '+used.length+' dates. Unreported • '+(unknown.join(', ')||'none visible')+'.',
+          advice+' Ratings cannot establish prevention or cause.',
+          d>end?'Trial closed.': 'Say “report trend feedback for goal '+i+' helped”, “did not help”, “unsure”, “not tried” or “not needed”.',
+          'Say “correct trend feedback for goal '+i+' on YYYY-MM-DD remove” or “forget trend prevention for goal '+i+'”.'].join('\n'));
+      }
+      const correction=rate[1]==='correct',result=rate[4],row=rows.find(t=>date(t.day)===rate[3]);
+      if(correction?!row:rate[3]||result==='remove'||d>end||!visible(d)||rows.some(t=>t.day===d))
+        return reply('Report once per trial day. Use an existing date for a correction.');
+      const day=correction?row.day:d,reports=trial.reports.filter(t=>t.day!==day);
+      if(result!=='remove')reports.push({day,result});
+      reports.sort((a,b)=>a.day-b.day);
+      return preview({...trial,reports},trial.response+' • '+date(day)+' • '+(row?row.result+' → ':'')+result+'. No incident or progress inferred.');
+    }
+    function linkedTrendTurn(q,v,x,goals,d,raw){
+      const trialReply=trendTrialTurn(q,v,x,goals,d,raw);
+      if(trialReply)return trialReply;
+      const toggle=/^(enable|disable) mistake trends$/.exec(q);
+      const review=/^(?:(?:review mistake trends|show persistent mistakes)(?: across goals)?|(?:which mistakes keep happening|which mistakes are improving) across goals)(?: page ([1-9]\d*))?$/.exec(q);
+      const detail=/^(?:explain mistake trend|show trend evidence for mistake) (\d+)$/.exec(q);
+      const omit=/^preview trend without mistake (\d+)$/.exec(q);
+      if(!toggle&&!review&&!detail&&!omit)return;
+      const p=x.profile,reply=text=>({private:true,text});
+      if(!dueReviewCurrent(v))return reply('Refresh the private record before reviewing.');
+      if(toggle&&/[?\r\n]/.test(raw))return reply('Use a clear setting. Nothing changed.');
+      const off=toggle?.[1]==='disable';
+      if(!off&&(!p.mistakeLinks||coachGate(v,p)||!practiceReady(v,p,d)||p.learningMute))
+        return reply('Private trends need active coaching, mistake practice and explicit goal links. Check privacy and quiet settings.');
+      if(toggle){
+        if(off)delete p.mistakeTrends;else p.mistakeTrends=true;
+        v.personal=x;
+        return reply(storeLessons(v)?off?'Mistake trends off. Trials and ratings erased. Links and reports retained.':'Private trends enabled on request. Say “review mistake trends across goals”. No reminders.':'Could not save this setting.');
+      }
+      if(!p.mistakeTrends)return reply('Say “enable mistake trends” to opt in.');
+      const groups=linkedTrendData(v,goals,d),id=Number(detail?.[1]||omit?.[1]);
+      const lines=['Linked dates • '+date(d-28)+' to '+date(d-15)+' → '+date(d-14)+' to '+date(d-1)+'. Today excluded.'];
+      const partLine=t=>'Goal '+t.a.i+' • '+t.a.g+' • '+t.before+'/'+t.old+' → '+t.after+'/'+t.now+' • '+t.finding;
+      const caution='Counts are matching dates / all linked journal dates for that goal. Missing dates are unknown. Fewer reports cannot prove better performance or cause.';
+      if(review){
+        const filtered=groups.filter(g=>q.startsWith('which mistakes are improving')?g.parts.some(t=>t.improving):
+          q.startsWith('show persistent')?g.parts.some(t=>t.persistent):true);
+        if(!filtered.length&&groups.length)return reply('No matching trend under this filter. Say “review mistake trends” to see mixed or uncertain results.');
+        if(!filtered.length)return reply('No matching trend. Need two separate linked dates in each of two active goals before comparing. One report is insufficient.');
+        const page=Number(review[1]||1),pages=Math.ceil(filtered.length/4);
+        if(page>pages)return reply('Choose a trend page from 1 to '+pages+'.');
+        for(const g of filtered.slice(4*(page-1),4*page)){
+          const ordered=g.parts.slice().sort((a,b)=>Number(b.improving||b.persistent)-Number(a.improving||a.persistent)||a.a.i-b.a.i);
+          lines.push('Mistake '+g.anchor+' • '+g.label+' • '+g.status,...ordered.slice(0,3).map(partLine));
+          if(g.parts.length>3)lines.push('More goals in “explain mistake trend '+g.anchor+'”.');
+        }
+        return reply([...lines,caution,'Page '+page+' of '+pages+'. Say “explain mistake trend '+filtered[4*(page-1)].anchor+'” or “disable mistake trends”.'].join('\n'));
+      }
+      const group=groups.find(g=>g.events.some(e=>e.id===id));
+      if(!group)return reply('Choose a visible source number from “review mistake trends”.');
+      lines.push(group.label+' • '+group.status,...group.parts.map(partLine));
+      if(omit){
+        const next=linkedTrendData(v,goals,d,id).find(g=>g.label.toLowerCase()===group.label.toLowerCase());
+        lines.push('Without mistake '+id+' • preview only • '+(next?.status||'Insufficient repeated dates across goals.'),
+          ...(next?.parts||[]).map(partLine),'No links changed. For a wrong link say “preview unlink mistake '+id+'”.');
+      }else{
+        const check=group.parts.find(t=>t.persistent&&!t.improving);
+        if(check)lines.push('Say “preview trend prevention for mistake '+id+' and goal '+check.a.i+'” for a seven-day trial.');
+        if(check)lines.push('For the persistent reports, check “show prevention options for goal '+check.a.i+'” before choosing a response.');
+        lines.push(...group.events.slice().sort((a,b)=>b.n-a.n).map(e=>date(e.n)+' • goal '+e.i+' • mistake '+e.id+(e.n===d?' • today, outside counts':'')),
+          'Persistent means at least two dates in each period. Possible improvement needs three earlier matches, a fall of two or more, at least four linked dates per period, no decline in coverage and no repeat today.',
+          'Say “preview trend without mistake '+id+'” or “preview move mistake '+id+' to date YYYY-MM-DD”.');
+      }
+      return reply([...lines,caution].join('\n'));
+    }
     function crossGoalCommands(q,v,x,goals,d){
       const p=x.profile,gate=coachGate(v,p),reply=text=>({private:true,text});
       const stale=t=>!t||t.day!==d||now()<t.at||now()-t.at>=120000;
@@ -49220,7 +49911,7 @@
         '. One goal per selected entry. No automatic linking. Disabling clears links and prevention plans.');
       if(toggle||q==='forget mistake goal links'){
         p.mistakeLinks=toggle?.[1]==='enable';
-        if(!p.mistakeLinks){for(const n of v.notes)delete n.goalLink;for(const r of x.goals){delete r.recurrenceWatch;delete r.practiceReflection;}}
+        if(!p.mistakeLinks){delete p.mistakeTrends;for(const n of v.notes)delete n.goalLink;for(const r of x.goals){delete r.recurrenceWatch;delete r.practiceReflection;}}
         return save(p.mistakeLinks?'Linking enabled on this device. Choose numbers from “mistake history” and “show goals”, then say “preview link mistake 1 to goal 2”. Say “review repeated mistakes across goals” to compare or “show prevention options for goal 1” to plan. Disabling erases links and prevention plans.':
           'Linking off. Mistake links and prevention plans erased. Original logs and goals retained.');
       }
@@ -54211,7 +54902,7 @@
         if(!pref)return reply('No focus data for this goal.');
         if(confirm)return save(null,'Focus observations and consent erased for goal '+i+'. Goal progress retained.');
         focusObservationDraft={clear:true,i,day:d,at,stamp:stamp()};
-        return reply('Erase all focus observations, trial and consent for goal '+i+'? Say “confirm focus clear for goal '+i+'” or “cancel focus clear”.');
+        return reply('Erase all focus observations, trial, work feedback and consent for goal '+i+'? Say “confirm focus clear for goal '+i+'” or “cancel focus clear”.');
       }
       const p=x.profile;
       if(coachGate(v,p)||p.learningMute||r.coachMuted||privateMistakeDetail(a.g))return reply('Focus windows are quiet. Check learning, coaching and privacy settings.');
@@ -54401,7 +55092,7 @@
       const pick=choice.options[state.pos],{i,g,step,title,priority,due,planned,card,signal,yes,samples}=pick;
       if(!ask&&!adjust&&q!=='another task now'&&!omit&&q!=='restore focus dates'&&state.id!==[i,step,card?.index].join('/'))
         return reply('Available material changed. Ask for a fresh choice.');
-      state.samples=samples.map(s=>date(s.n));state.selected=i;state.id=[i,step,card?.index].join('/');
+      state.duration=pick.minutes;state.samples=samples.map(s=>date(s.n));state.selected=i;state.id=[i,step,card?.index].join('/');
       focusTaskChoice=state;
       if(q==='start matching recall'){
         if(!card)return reply('No eligible due card for this step’s goal.');
@@ -54416,6 +55107,8 @@
       lines.push('Focused on '+yes+'/'+samples.length+' earlier dates in this block. '+(samples.length<3?'Fewer than three dates. No timing preference.':
         signal>0?'Focused majority.':signal<0?'Distracted majority. Try just the first minute.':'Even split. No timing preference.'));
       lines.push(...choice.lines);
+      const source=goals[i-1].r,pref=workPreference(goalStepList(source,d)[step-1],source,d);
+      if(pref.minutes)lines.push(pref.explanation+' Say “review work feedback for step '+step+' of goal '+i+'”.'+(state.limit&&pref.minutes>state.limit?' Above your current limit.':' Say “try suggested duration” for a preview.'));
       if(priority||planned)lines.push([due?'Deadline '+date(due):priority?'Today needed for weekly target':'',planned?'Already planned today':''].filter(Boolean).join(' • '));
       if(card)lines.push('Due recall card '+card.index+' shares this goal. Say “start matching recall”, then decide whether one idea applies to the step.');
       else lines.push('Start with one small part of the step. No eligible due card paired.');
@@ -54427,12 +55120,224 @@
         lines.push('Order • due deadlines, weekly need, focus majority, planned work, due material, then goal and step order. Self-reports cannot predict performance.');
         const other=choice.options.find(t=>t.i!==i);
         if(other)lines.push('Another goal • '+other.g+' • focused '+other.yes+'/'+other.samples.length+' dates.');
-      }else lines.push('Ask “why this task now”, “show task evidence” or “another task now”. You can say “I have 10 minutes” or “pause this suggestion”. Nothing scheduled.');
+      }else lines.push('Ask “why this task now”, “show task evidence” or “another task now”. You can say “I have 10 minutes” or “pause this suggestion”. Say “start work session” for a timer preview. Nothing scheduled.');
       return reply(lines.join('\n'));
     }
+    // One tab, one explicitly approved timer. No background notifications or journal events.
+    // Session summaries stay in this tab. Only a confirmed preference enters local memory.
+    let workReview=null;
+    function workRatings(t,d){
+      const unique=new Map();
+      for(const row of Array.isArray(t?.workRatings)?t.workRatings:[]){
+        if(!Number.isInteger(row?.day)||row.day<=d-30||row.day>d||!validMinutes(row.planned))continue;
+        if(row.fit==='unsure'?row.next!==null:!validMinutes(row.next)||
+          (row.fit==='too short'?row.next<=row.planned:row.fit==='too long'?row.next>=row.planned:
+          row.fit==='just right'?row.next!==row.planned:true))continue;
+        unique.set(row.day,{day:row.day,planned:row.planned,fit:row.fit,next:row.next});
+      }
+      return [...unique.values()].sort((a,b)=>b.day-a.day);
+    }
+    function workPreference(t,r,d){
+      const visible=n=>!r.coachOmit?.includes(n)&&!r.retroSkip?.includes(retroMonday(n));
+      const rows=workRatings(t,d).filter(row=>visible(row.day));
+      const prior=rows.filter(row=>row.day<d&&row.next).slice(0,3);
+      const latest=prior[0]?.next,matched=prior.filter(row=>row.next===latest),other=prior.find(row=>row.next!==latest);
+      const minutes=matched.length>=2?latest:null;
+      const explanation=minutes?'Suggested timer • '+minutes+' min requested on '+matched.map(row=>date(row.day)).join(', ')+
+        (other?'. Different request • '+other.next+' min on '+date(other.day):'')+'.':
+        'Need the latest request on at least two of the last three earlier dates with preferences. Unsure reports do not count.';
+      return {rows,minutes,explanation,visible};
+    }
+    function workReviewTurn(q,raw,v,x,goals,d){
+      const setting=/^(review|forget) work feedback for step (\d+) of goal (\d+)$/.exec(q);
+      const rating=/^(report work session|correct work feedback on (\d{4}-\d\d-\d\d)) (too short|too long|just right|unsure|remove)(?: next (\d+) minutes?)?$/.exec(q);
+      const confirm=q==='confirm work feedback',last=q==='review last work session',previous=workReview;
+      const reply=text=>({private:true,text});
+      workReview=null;
+      if(q==='cancel work feedback')return reply('Review closed. No feedback saved.');
+      if(!setting&&!rating&&!last&&!confirm)return;
+      const at=now(),p=x.profile,stamp=JSON.stringify([v.goalRevision,v.reminderRevision,x.goals,v.goals,p,x.rules]);
+      if(!dueReviewCurrent(v)||coachGate(v,p)||p.learningMute)return reply('Private work review is quiet.');
+      if(!setting&&(!previous||previous.stamp!==stamp||previous.day!==d||at<previous.at||at-previous.at>=120000))
+        return reply('Use a fresh session summary or review work feedback for a specific step first.');
+      const i=setting?+setting[3]:previous.i,step=setting?+setting[2]:previous.step;
+      const r=goals[i-1]?.r,t=goalStepList(r,d)[step-1],scope='step '+step+' of goal '+i;
+      if(!t||r.coachMuted||r.checklist.skip===d||!contextVisible(v,r.text,d)||!contextVisible(v,t.text,d))return reply('No visible step for work feedback.');
+      const state=setting?{i,step,day:d,at,stamp}:previous;
+      const all=workRatings(t,d),{rows,explanation,visible}=workPreference(t,r,d);
+      const forget=setting?.[1]==='forget'||confirm&&state.erase;
+      if(!forget&&(!p.practiceAdvice||!r.focusWindow?.on||r.focusWindow.skip===d||t.reviewMuted||t.reviewSkip===d||
+        p.learningReminders&&reminderGate(v,p,p.learningReminders,d,true)))return reply('Work feedback is unavailable under current settings.');
+      if(!last&&setting?.[1]!=='review'&&/[?\r\n]/.test(raw))return reply('Use one clear statement. Nothing saved.');
+      if(confirm){
+        if(!state.erase&&!state.edit)return reply('Preview feedback before confirming.');
+        const remaining=state.erase?[]:all.filter(row=>row.day!==state.edit.day);
+        if(state.edit?.fit)remaining.push(state.edit);
+        if(remaining.length)t.workRatings=remaining;else delete t.workRatings;
+        r.checklist.rows[step-1]=t;r.stepRevision=recoveryVersion();v.personal=x;
+        stepProposal=stepRevert=focusTaskChoice=null;
+        if(!dueReviewCurrent(v)||!storeLessons(v))return reply('Could not save work feedback.');
+        return reply((state.edit?.fit?'Work feedback saved.':'Work feedback erased.')+' Tasks, progress and estimates unchanged.'+(state.edit?.fit?' Say “review work feedback for '+scope+'” or “forget work feedback for '+scope+'”.':''));
+      }
+      if(setting){
+        workReview=state;
+        if(forget){
+          state.erase=true;
+          return reply('Erase all work feedback for '+scope+', including excluded dates? Say “confirm work feedback” or “cancel work feedback”.');
+        }
+        return reply(['Timer preferences • '+scope+' • '+t.text,...rows.map(row=>date(row.day)+' • planned '+row.planned+' min • '+row.fit+(row.next?' • next '+row.next+' min':'')),
+          explanation,'Say “correct work feedback on YYYY-MM-DD remove” or replace remove with “too long next 3 minutes”.'].join('\n'));
+      }
+      if(last){
+        if(!state.summary||!visible(d))return reply('No recent visible session summary.');
+        delete state.edit;workReview=state;
+        return reply(state.summary+' • original target '+state.planned+' min. Rate the target with “report work session just right”, “unsure” or “too short next 10 minutes”.');
+      }
+      const correction=rating[2],row=correction?rows.find(row=>date(row.day)===correction):null;
+      if(correction?!row:!state.summary||!visible(d))return reply('Choose a visible feedback date or finish a fresh session.');
+      if(!correction&&rows.some(row=>row.day===d))return reply('One report per day. Review work feedback for '+scope+' before correcting it.');
+      const planned=row?.planned??state.planned,day=row?.day??d,fit=rating[3];
+      const next=rating[4]?+rating[4]:fit==='just right'?planned:null;
+      const edit=fit==='remove'?{day}:{day,planned,fit,next};
+      if(fit==='remove'?!row||rating[4]:!workRatings({workRatings:[edit]},d).length){
+        workReview=state;delete state.edit;delete state.erase;
+        return reply('Match the original '+planned+' min target. Give a shorter or longer next duration, “just right” or “unsure”. Nothing saved.');
+      }
+      workReview={...state,edit,erase:false};
+      return reply('Private preview • '+scope+' • '+date(day)+' • planned '+planned+' min • '+(row?'replace '+row.fit+' • ':'')+fit+
+        (next?' • next '+next+' min':'')+'. Save only this dated preference for up to 30 days to suggest future timers. No activity or progress saved. Say “confirm work feedback” or “cancel work feedback”.');
+    }
+    let personalTimer=null;
+    function personalTimerTurn(q,raw,v,x,goals,d){
+      const s=personalTimer;
+      const durationWords=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
+      const amount=n=>/^\d+$/.test(n)?Number(n):durationWords.indexOf(n);
+      const breakPlan=s&&/^can i take (?:a )?(\d+|[a-z]+)[ -]minute break and (?:still )?finish (?:this )?(?:work )?session in (\d+|[a-z]+) minutes?$/.exec(q);
+      const forecast=s&&/^(?:when (?:will|would|does) (?:my |this |the )?(?:work session|work timer) (?:finish|end)(?: if i resume now)?|how long until (?:my |this )?work session ends)$/.test(q);
+      const breakdown=s&&/^(?:how (?:much|long) (?:time )?(?:did i spend on breaks|have i been paused)|how much (?:time )?have i spent on breaks|break down (?:my |this )?work session)$/.test(q);
+      const suggested=q==='try suggested duration';
+      const preview=suggested?[q]:/^(?:start|preview) (?:a )?work session(?: for (\d+) (?:minutes?|mins?))?$/.exec(q);
+      const late=/^(?:i was interrupted|pause work session) (\d+|[a-z]+) minutes? ago$/.exec(q);
+      const trim=/^shorten work session to (\d+) minutes? left$/.exec(q);
+      const pause=q==='pause work session'||q==='i was interrupted'&&!!s;
+      const resume=q==='resume work session',status=forecast||breakdown||breakPlan||q==='work session status'||q==='how much time is left in my work session';
+      const confirm=q==='confirm work session',stop=q==='end work session'||q==='stop work session',cancel=q==='cancel work session';
+      const reply=text=>({private:true,text}),at=now(),p=x.profile;
+      const close=msg=>{personalTimer=null;return reply(msg);};
+      if(!preview&&!confirm&&!pause&&!(late&&s)&&!trim&&!resume&&!status&&!stop&&!cancel){
+        if(s?.draft)personalTimer=null;
+        return;
+      }
+      if(!status&&/[?\r\n]/.test(raw))return reply('Use one clear statement. No timer changes.');
+      if(cancel){
+        focusTaskChoice=null;
+        return close('Session discarded. No session history or progress saved.');
+      }
+      if(!dueReviewCurrent(v)||coachGate(v,p)||p.learningMute||!p.practiceAdvice||
+        p.learningReminders&&reminderGate(v,p,p.learningReminders,d,true))
+        return close('Work sessions unavailable under current settings. Timer cleared.');
+      const block=Math.floor(new Date(at).getHours()/4);
+      if(s&&(s.day!==d||at<s.last||s.draft&&(at-s.last>=120000||block!==s.block)))
+        return close('Timer expired or clock changed. Request a fresh recommendation.');
+      if(preview&&s&&!s.draft)return reply('One timer is already open. Check “work session status” or say “end work session” first.');
+      if(preview||confirm&&s?.draft){
+        const choice=focusTaskChoice;
+        const stamp=JSON.stringify([v.goalRevision,v.reminderRevision,v.goals,x.goals,x.plan,x.memories,p,x.rules,v.notes]);
+        if(!choice?.key||choice.stamp!==stamp||choice.day!==d||choice.block!==block||at<choice.at||at-choice.at>=120000)
+          return close('Ask “what should I work on now?” and select an eligible task first.');
+        const [i,step]=choice.key.split('/').map(Number),a=goals[i-1],t=goalStepList(a?.r,d)[step-1];
+        if(!a||!t||!contextVisible(v,a.g,d)||!contextVisible(v,t.text,d))return close('Task unavailable. Review the recommendation again.');
+        if(preview){
+          const minutes=suggested?workPreference(t,a.r,d).minutes:preview[1]?+preview[1]:choice.duration;
+          if(suggested&&!minutes)return close('No supported duration preference yet. Choose your own timer length.');
+          const max=choice.limit||1440;
+          if(!validMinutes(minutes)||minutes>max)return close('Choose 1–'+max+' minutes. Say “start work session for '+Math.min(5,max)+' minutes”. Nothing started.');
+          if(dayAtTimerEnd(at,minutes)!==d)return close('Choose a shorter session ending before local midnight.');
+          personalTimer={draft:true,i,step,day:d,block,last:at,total:minutes*60000};
+          return reply('Private preview • goal '+i+' • step '+step+' • '+t.text+' • '+minutes+' min.'+
+            (choice.duration&&minutes!==choice.duration?' Saved task time stays unchanged.':'')+
+            '\nThis timer runs in this tab only. Check it on request. Reloading clears it. No alerts, completion or focus reports. Ends by local midnight.'+
+            '\nSay “confirm work session” before this recommendation expires or “cancel work session”.');
+        }
+        if(i!==s.i||step!==s.step||dayAtTimerEnd(at,s.total/60000)!==d)return close('Preview a fresh work session first.');
+        personalTimer={...s,planned:s.total/60000,draft:false,last:at,start:at,since:at,elapsed:0,pauses:0,goal:a.g,title:t.text,
+          revision:v.reminderRevision,goalRevision:v.goalRevision,window:a.r.focusWindow.version,stepRevision:a.r.stepRevision};
+        focusTaskChoice=null;
+        return reply('Started • '+t.text+' • '+s.total/60000+' min. Begin with the first small action. Say “work session status”, “pause work session” or “end work session”.');
+      }
+      if(!s||s.draft){
+        if(stop)return close('No running timer. Preview cleared.');
+        return reply(s?'Preview only. Say “confirm work session” to start.':'No active timer. Preview a work session from a fresh recommendation.');
+      }
+      const a=goals[s.i-1],r=a?.r,t=goalStepList(r,d)[s.step-1];
+      if(!t||s.goal!==a.g||s.title!==t.text||v.reminderRevision!==s.revision||v.goalRevision!==s.goalRevision||
+        r.stepRevision!==s.stepRevision||!r.focusWindow?.on||r.focusWindow.version!==s.window||r.focusWindow.skip===d||
+        r.coachMuted||r.checklist.skip===d||t.done!=null||t.reviewMuted||t.reviewSkip===d||duePreference(t,d)?.until>d||
+        !contextVisible(v,a.g,d)||!contextVisible(v,t.text,d)||x.plan.some(task=>task.day===d&&task.done&&routineKey(task.text)===routineKey(s.title)))
+        return close('Task or permissions changed. Timer cleared without recording progress.');
+      s.last=at;
+      const paused=s.since==null,segment=paused?0:at-s.since;
+      const offset=late?amount(late[1])*60000:0;
+      if(late&&(paused||!(offset>0)||offset>segment))return reply('Use a positive delay within the current running segment. Timer unchanged.');
+      const elapsed=Math.min(s.total,s.elapsed+segment-offset),left=s.total-elapsed;
+      const clock=ms=>Math.floor(ms/60000)+'m '+Math.floor(ms%60000/1000)+'s';
+      const summary=()=>s.title+' • timer '+clock(elapsed)+' • left '+clock(s.total-elapsed)+' • interruptions '+s.pauses+
+        ' • paused '+clock((paused?at:s.since)-s.start-s.elapsed);
+      if(stop||!left){
+        const message=(left?'Ended early':'Time limit reached')+' • '+summary()+'. Timer time only. No completion or progress saved.';
+        workReview={i:s.i,step:s.step,day:d,at,planned:s.planned,summary:message,
+          stamp:JSON.stringify([v.goalRevision,v.reminderRevision,x.goals,v.goals,p,x.rules])};
+        return close(message+' Say “review last work session” within two minutes for optional feedback.');
+      }
+      if(breakdown){
+        const away=(paused?at:s.since)-s.start-s.elapsed;
+        return reply(s.title+' • since start '+clock(at-s.start)+' • timer '+clock(elapsed)+' • breaks '+clock(away)+
+          ' across '+s.pauses+' interruption'+(s.pauses===1?'':'s')+'. '+(paused?'Current break included.':'Timer running.')+' No focus inferred.');
+      }
+      if(forecast||breakPlan){
+        const rest=breakPlan?amount(breakPlan[1]):0,budget=breakPlan?amount(breakPlan[2]):0;
+        if(breakPlan&&(!(rest>0&&rest<=1440)||!(budget>0&&budget<=1440)))
+          return reply('Use positive minute counts up to 1440. Timer unchanged.');
+        const need=left+rest*60000,slack=budget*60000-need;
+        if(dayAtTimerEnd(at,need/60000)!==d)return reply('This would run past the local day boundary. Timer unchanged.');
+        const finish=new Date(at+need);
+        const display=[finish.getHours(),finish.getMinutes(),finish.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
+        const fit=breakPlan?(slack<0?'Short by '+clock(-slack):slack?'Fits with '+clock(slack)+' spare':'Fits exactly')+'. ':'';
+        return reply(fit+(breakPlan?'With a '+rest+' min break now':paused?'If you resume now':'If you keep going')+
+          ', the timer ends at '+display+' local • '+clock(left)+' left on the timer. '+(paused?'Still paused.':'Still running.'));
+      }
+      if(confirm)return reply('Session already started. No second timer.');
+      if(pause||late){
+        if(paused)return reply('Already paused. '+summary());
+        s.elapsed=elapsed;s.since=null;s.pauses++;
+        return reply('Paused • '+s.title+' • left '+clock(left)+'. Say “resume work session” when ready. No reason saved.');
+      }
+      if(resume){
+        if(!paused)return reply('Timer already running. '+summary());
+        if(dayAtTimerEnd(at,left/60000)!==d)return reply('Still paused. Shorten the remaining time to end before local midnight.');
+        s.since=at;
+        return reply('Resumed • '+s.title+' • left '+clock(left)+'. Continue where you stopped.');
+      }
+      if(trim){
+        const remaining=+trim[1]*60000;
+        if(!remaining||remaining>=left)return reply('Choose a shorter positive time. Timer unchanged.');
+        s.total=elapsed+remaining;
+      }
+      return reply((paused?'Paused':'Running')+' • '+summary()+'. Timer time only. Say “end work session” to close.');
+    }
+    function dayAtTimerEnd(at,minutes){
+      const end=new Date(at+minutes*60000);
+      return Date.UTC(end.getFullYear(),end.getMonth(),end.getDate())/86400000;
+    }
     function coachCommands(q,v,x,goals,d,raw){
+      const trend=linkedTrendTurn(q,v,x,goals,d,raw);
+      if(trend)return trend;
       const windowReply=focusWindowTurn(q,v,x,goals,d,raw);
       if(windowReply){focusTaskChoice=null;return windowReply;}
+      const feedbackReply=workReviewTurn(q,raw,v,x,goals,d);
+      if(feedbackReply)return feedbackReply;
+      const timerReply=personalTimerTurn(q,raw,v,x,goals,d);
+      if(timerReply)return timerReply;
       const taskNow=focusTaskTurn(q,v,x,goals,d);
       if(taskNow)return taskNow;
       const through=weeklyFollowThrough(q,v,x,goals,d,raw);
@@ -54508,7 +55413,7 @@
       }
       if(q==='forget goal coaching'){
         delete p.practiceAdvice;delete p.sessionTracking;delete p.recallHint;for(const memory of x.memories)delete memory.goalRecall;
-        delete p.goalCoach;delete p.dueReview;delete p.stepSent;delete p.lastHabitInvitation;delete p.cadenceSent;delete p.mistakeLinks;delete p.skipCoach;delete p.evening;delete p.eveningSent;delete p.eveningSkip;delete p.eveningHour;delete p.retroPrompt;delete p.retroQuiet;
+        delete p.goalCoach;delete p.dueReview;delete p.stepSent;delete p.lastHabitInvitation;delete p.cadenceSent;delete p.mistakeLinks;delete p.mistakeTrends;delete p.skipCoach;delete p.evening;delete p.eveningSent;delete p.eveningSkip;delete p.eveningHour;delete p.retroPrompt;delete p.retroQuiet;
         for(const r of x.goals){delete r.recurrenceWatch;delete r.cadence;delete r.sourceAge;delete r.coachDay;delete r.coachMuted;delete r.coachOmit;delete r.practiceReflection;delete r.followThrough;delete r.focusWindow;delete r.checklist;delete r.stepReported;delete r.stepRevision;delete r.smallStep;delete r.taskCue;delete r.recovery;delete r.retroSkip;delete r.evenings;}
         return persist('Goal coaching turned off. Day preferences, reservations, pauses and exceptions cleared. Progress and planned tasks retained.');
       }
@@ -55283,7 +56188,7 @@
           evening:p.evening===true,eveningHour:Number.isInteger(p.eveningHour)&&p.eveningHour>=16&&p.eveningHour<=23?p.eveningHour:18,
           eveningSent:p.eveningSent===today?today:null,eveningSkip:p.eveningSkip===today?today:null,
           retroPrompt:p.retroPrompt===true,retroQuiet:p.retroQuiet===retroMonday(today)?p.retroQuiet:null,
-          practiceAdvice:p.practiceAdvice===true,sessionTracking:p.sessionTracking===true,recallHint:p.recallHint===true,mistakeLinks:p.mistakeLinks===true,goalCoach:p.goalCoach===true,skipCoach:p.skipCoach===day()?day():null,
+          practiceAdvice:p.practiceAdvice===true,sessionTracking:p.sessionTracking===true,recallHint:p.recallHint===true,mistakeLinks:p.mistakeLinks===true,...(p.mistakeTrends===true?{mistakeTrends:true}:{}),goalCoach:p.goalCoach===true,skipCoach:p.skipCoach===day()?day():null,
           ...(p.dueReview===true?{dueReview:true}:{}),
           ...(p.stepSent===today?{stepSent:today}:{}),
           ...(p.pauseWeekdayCharts===true?{pauseWeekdayCharts:true}:{}),
@@ -55871,13 +56776,13 @@
         return reply(message+(undo?' Say “undo practice change” within two minutes.':''));
       }
       if(toggle){
-        p.practiceOn=toggle[1]==='enable';
+        p.practiceOn=toggle[1]==='enable';if(!p.practiceOn)delete p.mistakeTrends;
         return save(p.practiceOn?'Mistake practice enabled while learning is on. Say “review practice options”, “review mistake patterns”, “which mistakes are improving” or “review practice plan”.':'Practice disabled. Saved practice retained. Say “forget mistake practice” to erase it.');
       }
       if(q==='forget practice plan'||q==='forget mistake practice'){
         delete x.practice;
         if(q==='forget mistake practice'){
-          delete p.practiceOn;delete p.practiceSkip;delete p.triggerReview;delete p.triggerCheck;delete p.situationReflections;delete p.situationDay;delete p.preventionPrompts;delete p.preventionDay;for(const g of x.goals){delete g.prevention;delete g.practiceReflection;}
+          delete p.practiceOn;delete p.mistakeTrends;delete p.practiceSkip;delete p.triggerReview;delete p.triggerCheck;delete p.situationReflections;delete p.situationDay;delete p.preventionPrompts;delete p.preventionDay;for(const g of x.goals){delete g.prevention;delete g.practiceReflection;}
           for(const n of v.notes){delete n.practiceHidden;delete n.triggerDays;delete n.triggerPractice;}
         }
         return save('Practice plan and check-ins erased. Logs and saved responses retained.'+(q==='forget mistake practice'?' Practice disabled.':''));
