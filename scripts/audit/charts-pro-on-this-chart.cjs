@@ -24,7 +24,7 @@ const BASE = 'http://127.0.0.1:' + (process.env.PORT || 8766), px = (t) => 3500 
     const ask = p.locator('dialog[open] input, .msd input, dialog[open] textarea').first(); await ask.waitFor({ timeout: 4000 }); await ask.fill('Watch <b>this</b>'); await ask.press('Enter'); await p.waitForTimeout(300);
     const PNG = Buffer.from((await p.evaluate(() => { const k = document.createElement('canvas'); k.width = 1200; k.height = 800; const g = k.getContext('2d'); g.fillStyle = '#ff00aa'; g.fillRect(0, 0, 1200, 800); return k.toDataURL('image/png'); })).split(',')[1], 'base64');
     const [ch] = await Promise.all([p.waitForEvent('filechooser'), p.evaluate(() => window.MSDraw.tool('img'))]); await ch.setFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG });
-    await p.waitForFunction(() => /corner/.test(document.getElementById('ms-dhint').textContent)); await at(.8, .1); await p.waitForTimeout(300);
+    await p.waitForFunction(() => /where its top left corner goes/.test(document.getElementById('ms-dhint').textContent)); await at(.8, .1); await p.waitForTimeout(300);
     let L = await saved(); assert.deepEqual(L.map((d) => d.type), ['ell5', 'cyc', 'call', 'img']); assert.equal(L[2].text, 'Watch <b>this</b>'); assert.match(L[3].src, /^data:image\/webp;base64,/);
     assert.ok(L[3].src.length < 60000); const pink = await p.evaluate(([x, y]) => { const cv = window.msCharts.list[0].cv, r = cv.getBoundingClientRect(), k = cv.width / r.width; return [...cv.getContext('2d').getImageData((x - r.x) * k, (y - r.y) * k, 1, 1).data]; }, [plot.x + W * .8 + 20, plot.y + plot.height * TOP + H * .1 + 20]);
     assert.ok(pink[0] > 240 && pink[1] < 20 && pink[3] === 255, 'the picture is painted: ' + pink);

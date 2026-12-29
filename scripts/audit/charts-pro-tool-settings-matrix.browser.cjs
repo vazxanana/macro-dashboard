@@ -74,7 +74,7 @@ const rows=Array.from({length:360},(_,i)=>{
     if(await dlg.isVisible()) await dlg.locator('[data-x]').click();
     await rail.click();
     const file=type==='img'?p.waitForEvent('filechooser'):null;await q('#cp-pop [data-draw-pick="'+type+'"]').click();
-    if(file){await (await file).setFiles({name:'fixture.png',mimeType:'image/png',buffer:PNG});await q('#ms-dhint').getByText('top left corner').waitFor();}
+    if(file){await (await file).setFiles({name:'fixture.png',mimeType:'image/png',buffer:PNG});await q('#ms-dhint').getByText('where its top left corner goes').waitFor();}
     const plot=await plots(),xy=(rx,ry)=>[Math.round(plot.x+plot.width*rx),Math.round(plot.y+plot.height*ry)];
     const prior=await read();
     if(type==='brush'||type==='highlighter'){
