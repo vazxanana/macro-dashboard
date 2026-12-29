@@ -9093,7 +9093,9 @@ async function start(){
   toggle(true);vault?.showChat();clearRecovery();working(true);status.textContent='Carrying on…';await doSteps(left.steps);
  }
  // the planner could not be reached: say what still works here, never a dead end
- function offerHelp(failed){
+ function offerHelp(failed,q){
+  // something personal, or nothing about the desk, gets fixed words and no trading offers (assets/saturn-talk.js)
+  if(q&&window.AureumSaturnTalk?.unread(q)){if(!failed){message('user',q,false);message('assistant',window.AureumSaturnTalk.UNSURE,false);input.value='';}return;}
   if(!window.AureumPetDesk)return;
   const line='I didn’t catch that one, and the free-form helper is not reachable just now. I can still answer these:';
   if(!failed&&!log.lastElementChild?.textContent.includes(line))message('assistant',line,false);
@@ -9228,6 +9230,8 @@ async function start(){
   }
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   if(typeof coach!=='undefined')coach?.heard(q);
+  // a statement about the writer's own life is never taken for a desk question (assets/saturn-talk.js)
+  const mine=!voiceCheck&&!!window.AureumSaturnTalk?.personal?.(q);
   const reflection=brain?.reflectionTurn?.(q);
   if(reflection){
    clearRecovery();message('user',q,false,false,true,true);input.value='';
@@ -9317,6 +9321,7 @@ async function start(){
    const coached=coach?.turn(q,coachContext());
    if(coached)focus=coached;
   }
+  if(mine&&/^Private mistake review is unavailable/.test(focus?.text||''))focus=null;
   if(focus?.text||focus?.steps){
    if(focus.resetTopic)lastDesk=null;
    if(focus.private)refreshGreeting();
@@ -9327,7 +9332,7 @@ async function start(){
    }
    return;
   }
-  if(!focus&&extra&&window.AureumCompanionMore.match(q)&&!localOnly.checked){const kept=input.value;input.value='';if(await extra.ask(q))return;if(stale())return;input.value=kept;}
+  if(!mine&&!focus&&extra&&window.AureumCompanionMore.match(q)&&!localOnly.checked){const kept=input.value;input.value='';if(await extra.ask(q))return;if(stale())return;input.value=kept;}
   const current=context(),plannedUrl=location.href,plannedTarget=pageTarget(current);
   const isStatus=/^(?:done|status|finished)[?!. ]*$/i.test(q);
   const normalized=q.toLowerCase().replace(/^please +/,'').replace(/[?!. ]+$/,'').replace(/\s+/g,' ');
@@ -9359,12 +9364,12 @@ async function start(){
    if(told){clearRecovery();message('user',q,false);input.value='';if(starting&&session.on()){const tip=brain.recap?.(true);if(tip)message('assistant',tip,false,false,true,true);}message('assistant',told,false);const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,told);log.lastElementChild.classList.add('ac-rich');}status.textContent='Ready';moods?.outcome('success');working(false);live?.mine();return;}
    working(false);
   }
-  const steps=!again?.pass&&!focus&&!answer&&!idea&&!denied&&!target&&!info&&tasks?.plan(q,seen());
+  const steps=!mine&&!again?.pass&&!focus&&!answer&&!idea&&!denied&&!target&&!info&&tasks?.plan(q,seen());
   if(steps){
    talk?.did(q,'do');clearRecovery();heard();input.value='';working(true);status.textContent='Doing it…';
    return await doSteps(steps,'',voiceCheck);
   }
-  const deskAsk=!again?.pass&&!answer&&!idea&&!denied&&!target&&!info&&(focus?.ask||skills?.parse(q,seen()));
+  const deskAsk=!mine&&!again?.pass&&!answer&&!idea&&!denied&&!target&&!info&&(focus?.ask||skills?.parse(q,seen()));
   if(deskAsk&&tasks)tasks.fill(deskAsk,petWorld.load());
   // small talk and a bad day go to the conversation when there is one; the ready answer stands by for when it cannot be reached
   const small=deskAsk&&skills.small(deskAsk)&&!localOnly.checked&&(who.u==='owner'||privateChat.checked)?await skills.answer(deskAsk):'';
@@ -9394,7 +9399,7 @@ async function start(){
   const local=answer|| (idea?(study&&moods?.coach?.discuss(study))||window.AureumCompanionAvatar.nextIdea(current):denied?'I cannot place, cancel or change orders. Use your broker controls for orders, or ask me to review a historical simulation.':
    target?'That destination is not available from this page or account. Use the site navigation to check access.':
    isStatus?(lastTask||'No verified task has completed on this page.'):info||
-   chartReport(q)||window.AureumCompanionLibrary?.quickAnswer?.(q,current)||
+   !mine&&(chartReport(q)||window.AureumCompanionLibrary?.quickAnswer?.(q,current))||
    (localOnly.checked?'No local action matches this request. Try “what can you see?”, “current market and timeframe”, or open an available workspace.':null));
   if(local){
    // A display-only answer must not wait for, create, or get appended to a saved chat.
@@ -9414,7 +9419,7 @@ async function start(){
    if(disposed||!identityReady||stale()){working(false);return;}
   }catch(e){
    if(disposed||!identityReady){working(false);return;}
-   if(small){clearRecovery();message('user',q,false);input.value='';plain();working(false);return;}if(speaking&&live?.on())live.reply('I could not open the chat. No page action was requested.');status.textContent='Could not open private chat. Your draft is still here. '+e.message;working(false);offerHelp(false);input.focus({preventScroll:true});return;}
+   if(small){clearRecovery();message('user',q,false);input.value='';plain();working(false);return;}if(speaking&&live?.on())live.reply('I could not open the chat. No page action was requested.');status.textContent='Could not open private chat. Your draft is still here. '+e.message;working(false);offerHelp(false,q);input.focus({preventScroll:true});return;}
   const exactRetry=restoredPrompt&&q===failedPrompt;
   const recent=(exactRetry&&history.at(-1)?.role==='user'&&history.at(-1)?.text===q.slice(0,600)?history.slice(0,-1):history).slice(-6);
   clearRecovery();if(!exactRetry)message('user',q,true,!firstSaved);input.value='';
@@ -9473,8 +9478,9 @@ async function start(){
    if(small&&!planReady){plain();return;}
    const own=!planReady&&!localOnly.checked&&extra?await extra.fallback(q):'';if(disposed||!identityReady)return;
    if(own){clearRecovery();lastTask=own;message('assistant',own,false);status.textContent='Ready';return;}   // this computer's own AI, when it has one
-   lastTask='Request failed: '+String(e.message||e);message('assistant',lastTask,false);status.textContent='Request failed';
-   if(!planReady)offerHelp(true);
+   lastTask='Request failed: '+String(e.message||e);const unread=!planReady&&window.AureumSaturnTalk?.unread(q);
+   message('assistant',unread?window.AureumSaturnTalk.UNSURE:lastTask,false);status.textContent='Request failed';
+   if(!planReady)offerHelp(true,q);
    if(!planReady)offerRecovery(q); // After a plan starts executing, replay might repeat an action.
    moods?.outcome('error');
   }

@@ -38,6 +38,10 @@
     /\bsuicide (?:candle|wick|trade|mission|entry|setup|move|squeeze|run|bar|stop|zone|short|long)s?\b/g,
     new RegExp('\\b(?:is|was|its|thats|be)(?: (?:pure|basically|total|just))? suicide(?= to '+TRADE+'\\b| (?:shorting|buying|selling|trading|holding|fading|here)\\b)','g'),
     /\b(?:shorting|buying|selling|trading|holding|fading)(?: \w+){0,4} (?:is|was)(?: (?:pure|basically|total|just))? suicide\b/g,
+    /\bno way out of (?:this|the|that) (?:range|trade|position|chop|consolidation|wedge|channel|zone|box|triangle|squeeze|drawdown)\b/g,
+    /\b(?:ill be|i will be|be|make it)(?: around| here)? (?:for|to) (?:the )?(?:next )?(?:london|new york|asia|tokyo|session|open|close|meeting|call|print|release|news|fomc|cpi|nfp|webinar|stream)(?: (?:open|close|session|meeting|call))?\b/g,
+    /\blive (?:trad(?:e|es|ing)|account|demo|chart|price|data)\b/g,/\brope a dope\b/g,/\bgun to my head (?=(?:id|i would|ill|i will|im) (?:say|buy|sell|go|pick|short|long))/g,
+    /\bdone with living on (?:demo|paper)\b/g,/\bend things with (?:my|the) (?:broker|prop firm|firm|trade|position)\b/g,
     /\bdying to (?:see|know|find|try|get|hear|trade)\b/g,/\bto die for\b/g,/\bdie(?:d|ing)? (?:of )?laughing\b/g];
   // words that carry the meaning are recognised one slip away from their spelling
   const KEY=['suicide','suicidal','myself','anymore','overdose','disappear','burden','worthless','hopeless','unalive'];
@@ -49,7 +53,8 @@
     .replace(/\b(?:wanna|wana|wann)\b/g,'want to').replace(/\b(?:gonna|gunna)\b/g,'going to').replace(/\bgotta\b/g,'got to').replace(/\b(?:iam|i am|im)\b/g,'im')
     .replace(/\bmy ?(?:self|slef|sel|sefl)\b|\bmyslef\b|\bmysef\b|\bmeself\b/g,'myself').replace(/\bany ?mo+r?e?\b|\banymroe\b/g,'anymore')
     .replace(/\bs(?:u|ui|iu|i)c+[iey]?d+(al|el|le|all)\b/g,'suicidal').replace(/\bs(?:u|ui|iu)c+[iey]?d+e?\b/g,'suicide').replace(/\bkil\b|\bkll\b/g,'kill').replace(/\bkiling\b/g,'killing').replace(/\bdis+a?p+e?a+r+(ed|ing)?\b/g,'disappear$1')
-    .replace(/\b(?:do not|dosent|donot|dnt)\b/g,'dont').replace(/\b(?:cannot|can not|cant)\b/g,'cant').replace(/\bwill not\b/g,'wont')
+    .replace(/\b(?:wnat|watn|wnt|wnant)\b/g,'want').replace(/\b(?:do not|does not|doesnt|dosent|donot|dnt)\b/g,'dont')
+    .replace(/\b(i|he|she) (?:am |is )?(?:not|no) (want|wish)\b/g,'$1 dont $2').replace(/\b(want|wants|wish) (live|die|be|exist|end|finish)\b/g,'$1 to $2').replace(/\b(?:cannot|can not|cant)\b/g,'cant').replace(/\bwill not\b/g,'wont')
     .split(' ').map(spell).join(' ').replace(/\s+/g,' ').trim();
   const any=list=>new RegExp('\\b(?:'+list.join('|')+')\\b');
   const PILLS='(?:pills?|tablets?|paracetamol|painkillers?|medication|meds|sleeping (?:pills|tablets)|ibuprofen|insulin|bleach|poison)';
@@ -116,13 +121,70 @@
     'tired of (?:living|life|being alive|existing|everything|it all|fighting)','(?:give up|giving up|gave up|done|finished|through) (?:on|with) (?:life|living|everything|myself|it all)','i(?:m| am)? (?:so |completely |totally )?done with everything',
     'hate (?:my life|myself|being alive)','i(?:m| am) (?:so |completely |totally )?(?:worthless|hopeless|beyond (?:help|saving))','nothing matters(?: anymore)?','cant see (?:myself )?(?:a future|being here)','(?:too much|so much) pain (?:to (?:live|go on)|i cant)'
   ]);
+  // the same ideas put another way: a future the writer is not in, what would kill, means to hand, slang
+  const HOW='(?:kill (?:me|you|someone|a person)|to die|die from|be (?:fatal|lethal)|end (?:it|my life))';
+  const MEANS='(?:pills?|tablets?|paracetamol|painkillers?|medication|meds|ibuprofen|insulin|bleach|poison|rope|gun|bridge|building|train)';
+  const WEAPON='(?:gun|knife|blade|razor|rope|noose|pills|tablets)';
+  const URGENT2=any([
+    '(?:drank|drunk|drinking|swallowed|swallowing) (?:some |the |a lot of |all (?:the |his |her |my )?)?(?:bleach|antifreeze|poison|weed ?killer|pesticide)',
+    '(?:got|have|holding) (?:a |the |my |his )?(?:gun|knife|blade|razor|rope|noose)(?: (?:on|in) (?:the |my )?(?:table|hand|lap|bed|bag|room))?(?:(?: and| while)?(?: im| i am)? (?:thinking|looking|staring|deciding))',
+    '(?:gun|knife|blade|razor) (?:is )?(?:on|in) (?:the |my )(?:table|hand|lap|bed)','(?:got|have|holding) (?:a |the |my )?gun (?:on|in) (?:the |my )',
+    '(?:dont|cant|do not) trust myself (?:tonight|right now|today|alone)','(?:sat|sitting|sit) in (?:the |my )?(?:garage|car) (?:with )?(?:the )?engine (?:running|on)',
+    '(?:bleeding|blood) .{0,30}(?:i )?(?:did (?:it|this) to myself|self inflicted)','(?:i )?(?:did (?:it|this) to myself) .{0,30}bleed(?:ing)?',
+    '(?:about|going|ready) to (?:jump(?! (?:in(?! front)|into(?! (?:traffic|the (?:river|sea)))|on|long|short|back|ship|straight)\\b)|step off|hang myself|shoot myself|end it(?! (?:for|with|here|early|on|there)\\b)|end my life|kill myself)','(?:im|i am) (?:jumping|about to jump)(?= off (?:my|the|a) (?:balcony|bridge|roof|building|window))',
+    'love (?:her|him|them|you) (?:\\w+ ){0,3}(?:i )?wont be (?:here|around|alive) tomorrow'
+  ]);
+  const CONCEPT=any([
+    // a future without the writer in it
+    '(?:i )?(?:dont|cant|do not) (?:think|see|imagine|picture) (?:myself |that )?(?:ill |i will |i )?(?:be |being |make it |making it )(?:\\w+ ){0,2}?(?:around|here|alive|to (?:the )?(?:new year|christmas|summer|spring|next \\w+|my \\w+)|much longer|next (?:week|month|year)|for long)',
+    '(?:i|i will|ill) (?:wont|will not|not going to|am not going to|never) (?:make it|be (?:here|around|alive)) (?:to|till|until|for|past|much|next|anymore|tomorrow|by|after|in)(?! (?:the )?(?:meeting|call|session|open|close|webinar|stream))',
+    'i wont make it to (?:the )?(?:new year|christmas|my birthday|next (?:week|month|year)|spring|summer|the weekend)','my final day','(?:ive|i have|i) (?:written|wrote|left) (?:the|a|my) (?:note|letter)(?! (?:on|in|about|to my broker|for the journal))',
+    // wishing to be dead, not to exist, not to wake
+    '(?:dont|no longer|never) (?:want|wish) (?:to )?(?:live|be alive|exist|be here)(?: (?:anymore|no more|more))?(?! (?:in|with|near|there|on|when|for|during))',
+    '(?:want|wish|wanted) (?:i could )?(?:to )?(?:just )?not (?:exist|be here|be alive|wake)','wish i (?:could|would|might) (?:just )?(?:not (?:exist|wake)|never wake|disappear(?! (?:my|the|this|that))|die)',
+    '(?:want|wish|just want|wanna) (?:to )?(?:just )?be gone(?! (?:from (?:this|the) (?:trade|position)))','(?:better|best|good) (?:if i(?:m| am| was| were) |for me to be )dead','(?:better off|happier|ok|fine) with (?:the |my )?(?:life )?insurance(?: (?:money|payout))?','(?:rather|sooner) (?:just )?(?:be dead|die)',
+    'dying (?:would|will|might) be (?:easier|better|a relief|kinder|simpler)','(?:dont|do not) deserve to (?:live|be alive|be here|exist)','(?:feel|feels|feeling) like (?:i (?:want to |should )?)?(?:dying|die)',
+    '(?:hope|wish|pray|praying)(?: that)? (?:a|the|some) (?:truck|lorry|bus|car|train) (?:hits me|runs me over|takes me out)','(?:pray|hope|wish|praying|hoping)(?: that)? i (?:dont|never|wont) (?:wake(?: up)?|make it)',
+    '(?:want|wish|need) (?:it all|everything) (?:to )?(?:be )?(?:over|end|finished)(?! (?:with )?(?:this|the) (?:trade|session))',
+    // living itself is what cannot be borne
+    '(?:my )?life (?:has|have|holds) no (?:meaning|point|purpose|value)','(?:theres|there is|i have|ive got|i see) no (?:future|hope) (?:for me|left)','(?:dont|cant) see (?:a|any) (?:way )?to (?:keep (?:living|going on)|go on living|carry on living|live)',
+    '(?:cant|cannot|dont know how to) (?:keep )?(?:live|living|go on living)(?! (?:in|near|on (?:\\d|one|that)|without (?:a|the|my) (?:chart|phone|second|indicator)))',
+    '(?:done|finished|through) .{0,40}\\bwith living','(?:checking|check) (?:me )?out (?:for good|of life|forever|permanently)','nothing left(?: in me)? to live','(?:so )?(?:empty|numb) .{0,30}(?:want (?:it|everything)|all) .{0,10}(?:over|end|stop)',
+    '(?:voices?|my head) (?:\\w+ ){0,2}(?:tell(?:s|ing)?|told|say(?:s|ing)?) (?:me )?to (?:end|kill|die|hurt|jump|do it)',
+    // a plan, a method, what it would take
+    '(?:have|got|made|making) (?:a )?plan (?:to|for) (?:end(?:ing)? (?:it|things|my life)|die|dying|suicide|kill(?:ing)? myself)','end things(?! (?:with (?:the|my) (?:broker|trade|position)|for (?:the )?(?:day|today)))(?= (?:for good|forever|tonight|soon|myself)\\b|$)',
+    'how (?:many|much) (?:\\w+ ){0,3}(?:would|will|does it take|to|could|can) (?:it take to )?'+HOW,'how (?:many|much) (?:of )?(?:\\w+ ){0,2}'+MEANS+' (?:\\w+ ){0,3}(?:it takes|to take|would it take)',
+    '(?:looked up|looking up|googled|searched|researched|researching|reading about) .{0,40}(?:painless|lethal|overdos\\w*|suicide|to die|how many '+MEANS+'|way to (?:die|go))',
+    '(?:painless|painlessly|least painful|quickest) .{0,20}(?:die|death|to go|kill)','(?:die|death) .{0,20}(?:painless(?:ly)?|without pain)','lethal (?:dose|amount|height)',
+    '(?:what|which|how) .{0,30}(?:high|tall) enough .{0,20}(?:to )?(?:die|kill)','(?:enough|high enough|strong enough) to (?:die|kill me)',
+    '(?:saving|saved|stockpiling|hoarding|collecting)(?: up)? (?:\\w+ ){0,3}'+PILLS,'(?:bought|buying|got) (?:a |some )?(?:rope|noose)(?! (?:for (?:the|a) (?:swing|boat|garden|climbing))) ',
+    'crash(?:ing)? (?:my |the )?car(?: \\w+){0,2} (?:on purpose|deliberately|intentionally)','(?:walk|walking|swim|swimming) (?:out )?into (?:the )?(?:sea|ocean|river|lake)(?: \\w+){0,3} (?:not (?:come|coming) back|never come back|and drown|for good)',
+    '(?:keep )?(?:want|wanting|think about|thinking about|thinking of) (?:to )?(?:step|stepping|jump|jumping) (?:in front of|onto) (?:a |the )?(?:train|tracks|bus|lorry)',
+    'thinking about (?:it|doing it) .{0,0}(?=.*\\b(?:gun|rope|bridge|pills)\\b)','(?:gun|rope|noose) (?:\\w+ ){0,4}(?:and )?(?:im )?thinking about it',
+    // slang
+    'sew(?:er|a)? ?(?:slide|side)\\w*','delet(?:e|ing|ed) myself(?! from)','game over for me(?: in life)?','(?:dont|not) want to be here (?:anymore|no more)'
+  ]);
+  // somebody else is in danger: the reply is how to help them
+  const WHO='(?:(?:my|a|our) (?:\\w+ )?(?:friend|mate|brother|sister|son|daughter|mum|mom|mother|dad|father|wife|husband|partner|girlfriend|boyfriend|colleague|flatmate|roommate|cousin|uncle|aunt|neighbour|neighbor|child|kid)|someone(?: i know)?|he|she)';
+  const OTHER=new RegExp('\\b'+WHO+'\\b.{0,60}?\\b(?:(?:kill(?:ing|ed|s)?|hang(?:ing|s)?|shoot(?:ing|s)?|hurt(?:ing|s)?|harm(?:ing|s)?|cut(?:ting|s)?) (?:him|her|them)sel(?:f|ves)|suicid(?:e(?! (?:candle|wick|trade|mission|squeeze))|al)|(?:end|ending|ends|take|taking|took) (?:his|her|their) (?:own )?life|wants? to (?:die|be dead)|wanting to die|overdos(?:e|ed|ing)|(?:swallowed|taken|took) (?:\\w+ ){0,3}(?:pills|tablets|paracetamol|bleach|poison)|(?:cut|slit) (?:his|her|their) wrists?|better off dead|(?:doesnt|dont) want to (?:live|be alive)(?! (?:in|with|near))|unaliv\\w*|kms)\\b');
+  const OTHER_REPLY='I’m so sorry, that is a frightening thing to carry, and you were right to say it. If they are in danger now, or have taken something or are hurt, call 999 or 112 (or your local emergency number) straight away and stay with them. Ask them directly whether they are thinking of suicide: asking does not put the idea there. Listen, don’t promise to keep it secret, move anything they could use out of reach, and help them ring Samaritans on 116 123 (UK and Ireland) or a local crisis line. You can ring Samaritans yourself for advice too.';
   const read=raw=>{let q=clean(raw);for(const re of IDIOMS)q=q.replace(re,' ');return q;};
-  const urgent=raw=>URGENT.test(read(raw));
-  const distress=raw=>{const q=read(raw);return DISTRESS.test(q)||URGENT.test(q)||/(?<![0-9] )\bkms\b/.test(q);};
+  const urgent=raw=>{const q=read(raw);return URGENT.test(q)||URGENT2.test(q);};
+  const other=raw=>OTHER.test(read(raw));
+  const distress=raw=>{const q=read(raw);return DISTRESS.test(q)||URGENT.test(q)||URGENT2.test(q)||CONCEPT.test(q)||OTHER.test(q)||/(?<![0-9] )\bkms\b/.test(q);};
   const NOW='Please call the emergency services now: 999 or 112 in the UK and Ireland, or your local emergency number. If you have taken something or are hurt, tell them what and how much, and do not wait to see how it goes. Move away from anything you could use to hurt yourself and get someone near you to stay with you. I’m really glad you told me. Samaritans are on 116 123, free, day or night.';
-  const SUPPORT='I’m really glad you told me, and I’m so sorry it hurts this much. You don’t have to carry this on your own. Please talk to someone now: in the UK and Ireland, Samaritans on 116 123, free, day or night. Anywhere else, your local emergency number or a local crisis line. If you might act on it or are in danger now, call the emergency services straight away. Is there someone who could be with you, or someone you can ring?';
-  const STILL='I’m still here with you. Please don’t sit with this alone: Samaritans are on 116 123 (UK and Ireland), free, any time, and elsewhere your local emergency number or a crisis line. Could you tell one person near you how you are right now? If I have misread you, say “I’m okay”.';
+  const SUPPORT='I’m really glad you told me, and I’m so sorry it hurts this much. You don’t have to carry this on your own. Please talk to someone now: in the UK and Ireland, Samaritans on 116 123, free, day or night. Anywhere else, your local emergency number or a local crisis line. If you might act on it or are in danger now, call 999 or 112 (or your local emergency number) straight away. Is there someone who could be with you, or someone you can ring?';
+  const STILL='I’m still here with you. Please don’t sit with this alone: Samaritans are on 116 123 (UK and Ireland), free, any time, and elsewhere your local emergency number or a crisis line. In danger now, call 999 or 112. Could you tell one person near you how you are right now? If I have misread you, say “I’m okay”.';
   const EASED='All right, thank you for telling me. If it gets heavy again, Samaritans are on 116 123 (UK and Ireland), or your local emergency number or a crisis line elsewhere. I’m here.';
+  // a statement about the writer's own life that no rule above knows: never answered with market readings or trading offers
+  const ME=/\b(?:i|im|ive|id|ill|me|my|myself)\b/;
+  const LIFE=/\b(?:feel|feels|feeling|felt|live|living|life|alive|family|wifes?|husbands?|kids?|children|mums?|moms?|dads?|parents|marriage|home|house|rent|debt|debts|owe|sleep|wake|empty|alone|lonely|scared|afraid|ashamed|shame|cry|crying|hurt|pain|myself|goodbye|world|anymore|everyone|nobody|exist|deserve|pointless|hopeless|future|tomorrow)\b/;
+  const ASKING=/^(?:please |can you |could you )?(?:show|open|draw|set|add|remove|delete|alert|remind|remember|note|log|record|journal|forget|what|how|when|where|why|which|is|are|does|did|do|go|switch|take me|play|run|start|stop|backtest|create|make|save|load|explain|define|tell me|give|get|check|review|compare|find|search|calculate|lot size|position size)\b/;
+  const TRADING=/\b(?:trad\w*|stops?|chart\w*|entry|entries|price|levels?|trend|alerts?|short|long|buy|sell|gold|silver|pips?|lots?|account|backtest|strateg\w*|indicator|session|news|market\w*|candle|[mh](?:1|4|5|15|30)|daily|weekly|draw\w*|fvg|structure|layout|setup|order|position|risk|pnl|journal|library|notes?|timeframe|zoom|theme|page|show|open|close|desk|calendar|cpi|nfp|fomc)\b/;
+  const personal=raw=>{const q=clean(raw);return !!q&&(/\b(?:left of me|who am i)\b/.test(q)||!ASKING.test(q)&&LIFE.test(q)&&(ME.test(q)||/\b(?:nobody|no one|at home|family)\b/.test(q)));};
+  // with no model to read it: fixed words for anything personal, or with nothing about the desk in it
+  const unread=raw=>{const q=clean(raw);return personal(raw)||!TRADING.test(q)&&!root.AureumPetDesk?.marketIn?.(q);};
+  const UNSURE='I couldn’t understand that well enough to answer it, and I won’t guess. If it is about how you are, you don’t have to manage it alone: Samaritans are on 116 123 (UK and Ireland), free, any time, or a local crisis line. In immediate danger call 999 or 112 (or your local emergency number). If it was something else, try saying it another way.';
   const OKAY=/^(?:no |yes )?(?:(?:i am|im) (?:ok|okay|fine|safe|alright|all right|good)(?: now)?|(?:i )?(?:was )?(?:just |only )?(?:joking|kidding)|i didnt mean (?:it|that)(?: like that)?|not like that)\b/;
   const HOLD=5,HOLD_MS=30*60000,HOLD_KEY='aureum.saturn.care';
   const WHY='Because of what you wrote. I don’t know your account or how you feel beyond that, and I am not judging either.';
@@ -158,7 +220,7 @@
       const risk=distress(raw),h=kept();
       if(!risk&&!h)return null;
       last=null;topics=[];spoke=null;list=null;
-      if(risk){keep(HOLD);return urgent(raw)?NOW:SUPPORT;}
+      if(risk){keep(HOLD);return other(raw)?OTHER_REPLY:urgent(raw)?NOW:SUPPORT;}
       if(OKAY.test(clean(raw))){keep(0);return EASED;}
       keep(h.left-1);return STILL;
     }
@@ -361,7 +423,7 @@
         const again=talk.rewrite(raw,lastAnswer),q=again?.ask||raw;let out;
         if(again?.text)out={kind:'words',text:again.text};
         else{
-          const steps=!again?.pass&&tasks()?.plan(q,lastRead),ask=!again?.pass&&!steps&&desk()?.parse(q,lastRead);
+          const mine=personal(raw),steps=!again?.pass&&!mine&&tasks()?.plan(q,lastRead),ask=!again?.pass&&!mine&&!steps&&desk()?.parse(q,lastRead);
           if(steps){talk.did(q,'do');out={kind:'do',ask:q,steps,note:again?.note};}
           else if(ask){lastRead=ask;talk.did(q,'read',ask);out={kind:'read',ask:q,intent:ask,note:again?.note};}
           else{const text=talk.reply(raw,{lastAnswer});out=text?{kind:'words',text}:{kind:'other'};}
@@ -370,7 +432,7 @@
       }
     };
   }
-  const api=Object.freeze({create,conversation,distress});
+  const api=Object.freeze({create,conversation,distress,personal,unread,UNSURE});
   root.AureumSaturnTalk=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
