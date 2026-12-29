@@ -1,42 +1,43 @@
 {
- "at": "2026-12-28T12:17:13.312Z",
+ "at": "2026-12-29T11:44:12.569Z",
  "window": {
-  "from": "2026-11-28T11:49:00.000Z",
-  "to": "2026-12-28T11:49:00.000Z",
-  "replayFrom": "2026-11-28T11:49:00.000Z",
-  "replayAt": "2026-12-28T12:17:12.195Z",
+  "from": "2026-11-29T11:17:00.000Z",
+  "to": "2026-12-29T11:17:00.000Z",
+  "replayFrom": "2026-11-29T11:17:00.000Z",
+  "replayAt": "2026-12-29T11:44:11.487Z",
   "firstLive": "2026-11-01T20:09:19.000Z"
  },
  "counts": {
-  "replayOpen": 100,
+  "replayOpen": 119,
   "live": 61,
   "liveShadow": 57,
-  "replay": 2751,
+  "replay": 2858,
   "matched": 23,
   "comparableLive": 27,
-  "comparableReplay": 2160
+  "comparableReplay": 2237
  },
  "matchRate": {
   "liveInReplay": 0.377,
   "replayInLive": 0.008,
   "comparable": {
    "liveInReplay": 0.852,
-   "replayInLive": 0.011
+   "replayInLive": 0.01
   }
  },
  "timing": {
-  "meanDtSec": 54.435,
-  "absMeanDtSec": 99.391,
+  "meanDtSec": 104,
+  "absMeanDtSec": 163.13,
   "note": "replay opened minus live opened; the replay steps every 5 min on a fixed grid"
  },
  "agreement": {
   "pairs": 23,
   "d1": {
-   "agree": 23,
-   "rate": 1,
+   "agree": 22,
+   "rate": 0.957,
    "table": {
-    "with→with": 21,
-    "against→against": 2
+    "with→with": 20,
+    "against→against": 2,
+    "with→against": 1
    },
    "bySource": {
     "OANDA": {
@@ -45,12 +46,12 @@
     },
     "feed": {
      "n": 7,
-     "rate": 1
+     "rate": 0.857
     }
    },
    "likeForLike": {
     "n": 23,
-    "rate": 1,
+    "rate": 0.957,
     "labelSourceDiffers": 0,
     "note": "0 gold/forex pairs were opened before 2026-11-07T16:01 UTC, when live D1 still came from Kraken: left out"
    }
@@ -185,7 +186,7 @@
      "replayR": -1,
      "replayR_be1": -1,
      "cost": 0.016,
-     "dt": -94,
+     "dt": 86,
      "liveEntry": 59650,
      "liveRR": 0.62,
      "replayRR": 1.49
@@ -203,7 +204,7 @@
      "replayR": 0.33,
      "replayR_be1": 0.33,
      "cost": 0.01,
-     "dt": 102,
+     "dt": -18,
      "liveEntry": 1685.5,
      "liveRR": 0.35,
      "replayRR": 0.33
@@ -240,31 +241,31 @@
   "rswing": {
    "live": 5,
    "liveMatched": 4,
-   "replay": 22,
+   "replay": 21,
    "replayMatched": 4,
    "liveRate": 0.8,
-   "replayRate": 0.182
+   "replayRate": 0.19
   },
   "position": {
    "live": 14,
    "liveMatched": 13,
-   "replay": 50,
+   "replay": 52,
    "replayMatched": 13,
    "liveRate": 0.929,
-   "replayRate": 0.26
+   "replayRate": 0.25
   },
   "swing": {
    "live": 8,
    "liveMatched": 6,
-   "replay": 27,
+   "replay": 29,
    "replayMatched": 6,
    "liveRate": 0.75,
-   "replayRate": 0.222
+   "replayRate": 0.207
   },
   "scalp": {
    "live": 0,
    "liveMatched": 0,
-   "replay": 1103,
+   "replay": 1139,
    "replayMatched": 0,
    "liveRate": null,
    "replayRate": 0
@@ -272,7 +273,7 @@
   "rscalp": {
    "live": 0,
    "liveMatched": 0,
-   "replay": 583,
+   "replay": 600,
    "replayMatched": 0,
    "liveRate": null,
    "replayRate": 0
@@ -280,7 +281,7 @@
   "intraday": {
    "live": 0,
    "liveMatched": 0,
-   "replay": 240,
+   "replay": 250,
    "replayMatched": 0,
    "liveRate": null,
    "replayRate": 0
@@ -288,7 +289,7 @@
   "rintra": {
    "live": 0,
    "liveMatched": 0,
-   "replay": 135,
+   "replay": 146,
    "replayMatched": 0,
    "liveRate": null,
    "replayRate": 0
@@ -298,24 +299,24 @@
   "btc": {
    "live": 3,
    "liveMatched": 3,
-   "replay": 260,
+   "replay": 257,
    "replayMatched": 3,
    "liveRate": 1,
    "replayRate": 0.012,
    "replayFeed": "Binance",
    "krakenCache": {
-    "from": "2026-12-08",
-    "need": "2026-11-27T23:49",
+    "from": "2026-12-19",
+    "need": "2026-11-28T23:17",
     "covers": false,
     "calls": 300,
-    "cached": 19,
-    "fetched": 2
+    "cached": 8,
+    "fetched": 3
    },
    "liveFeeds": {
     "Kraken": 3
    },
    "pairs": 3,
-   "d1Rate": 1,
+   "d1Rate": 0.667,
    "bothClosed": 3,
    "signRate": 0.667,
    "signRateNet": 0.667,
@@ -349,10 +350,10 @@
   "usdchf": {
    "live": 8,
    "liveMatched": 7,
-   "replay": 236,
+   "replay": 244,
    "replayMatched": 7,
    "liveRate": 0.875,
-   "replayRate": 0.03,
+   "replayRate": 0.029,
    "replayFeed": "OANDA",
    "krakenCache": null,
    "liveFeeds": {
@@ -393,17 +394,17 @@
   "eth": {
    "live": 4,
    "liveMatched": 3,
-   "replay": 212,
+   "replay": 210,
    "replayMatched": 3,
    "liveRate": 0.75,
    "replayRate": 0.014,
    "replayFeed": "Binance",
    "krakenCache": {
-    "from": "2026-12-16",
-    "need": "2026-11-27T23:49",
+    "from": "2026-12-23",
+    "need": "2026-11-28T23:17",
     "covers": false,
     "calls": 300,
-    "cached": 6,
+    "cached": 0,
     "fetched": 7
    },
    "liveFeeds": {
@@ -444,10 +445,10 @@
   "eurusd": {
    "live": 7,
    "liveMatched": 7,
-   "replay": 204,
+   "replay": 215,
    "replayMatched": 7,
    "liveRate": 1,
-   "replayRate": 0.034,
+   "replayRate": 0.033,
    "replayFeed": "OANDA",
    "krakenCache": null,
    "liveFeeds": {
@@ -488,10 +489,10 @@
   "gbpusd": {
    "live": 2,
    "liveMatched": 2,
-   "replay": 207,
+   "replay": 216,
    "replayMatched": 2,
    "liveRate": 1,
-   "replayRate": 0.01,
+   "replayRate": 0.009,
    "replayFeed": "OANDA",
    "krakenCache": null,
    "liveFeeds": {
@@ -532,18 +533,18 @@
   "xrp": {
    "live": 2,
    "liveMatched": 0,
-   "replay": 262,
+   "replay": 275,
    "replayMatched": 0,
    "liveRate": 0,
    "replayRate": 0,
    "replayFeed": "Binance",
    "krakenCache": {
-    "from": "2026-12-08",
-    "need": "2026-11-27T23:49",
+    "from": "2026-12-19",
+    "need": "2026-11-28T23:17",
     "covers": false,
     "calls": 300,
-    "cached": 9,
-    "fetched": 12
+    "cached": 0,
+    "fetched": 11
    },
    "liveFeeds": {
     "Kraken": 2
@@ -583,18 +584,18 @@
   "sol": {
    "live": 1,
    "liveMatched": 1,
-   "replay": 168,
+   "replay": 174,
    "replayMatched": 1,
    "liveRate": 1,
    "replayRate": 0.006,
    "replayFeed": "Binance",
    "krakenCache": {
-    "from": "2026-12-10",
-    "need": "2026-11-27T23:49",
+    "from": "2026-12-20",
+    "need": "2026-11-28T23:17",
     "covers": false,
     "calls": 300,
-    "cached": 8,
-    "fetched": 11
+    "cached": 0,
+    "fetched": 10
    },
    "liveFeeds": {
     "Kraken": 1
@@ -634,7 +635,7 @@
   "xau": {
    "live": 0,
    "liveMatched": 0,
-   "replay": 211,
+   "replay": 226,
    "replayMatched": 0,
    "liveRate": null,
    "replayRate": 0,
@@ -676,7 +677,7 @@
   "audusd": {
    "live": 0,
    "liveMatched": 0,
-   "replay": 200,
+   "replay": 213,
    "replayMatched": 0,
    "liveRate": null,
    "replayRate": 0,
@@ -718,7 +719,7 @@
   "usdcad": {
    "live": 0,
    "liveMatched": 0,
-   "replay": 200,
+   "replay": 207,
    "replayMatched": 0,
    "liveRate": null,
    "replayRate": 0,
@@ -936,99 +937,99 @@
   ]
  },
  "unmatchedReplay": {
-  "n": 2728,
+  "n": 2835,
   "top": [
    {
     "k": "xrp:scalp",
-    "n": 155
+    "n": 162
+   },
+   {
+    "k": "xau:scalp",
+    "n": 131
    },
    {
     "k": "btc:scalp",
     "n": 130
    },
    {
-    "k": "xau:scalp",
-    "n": 120
-   },
-   {
     "k": "usdchf:scalp",
-    "n": 116
+    "n": 122
    },
    {
     "k": "eurusd:scalp",
-    "n": 102
+    "n": 109
+   },
+   {
+    "k": "audusd:scalp",
+    "n": 104
    },
    {
     "k": "gbpusd:scalp",
     "n": 100
    },
    {
-    "k": "audusd:scalp",
-    "n": 100
+    "k": "usdcad:scalp",
+    "n": 96
    },
    {
     "k": "eth:scalp",
-    "n": 95
-   },
-   {
-    "k": "usdcad:scalp",
-    "n": 95
+    "n": 94
    },
    {
     "k": "sol:scalp",
-    "n": 90
+    "n": 91
    },
    {
     "k": "xrp:rscalp",
-    "n": 88
+    "n": 89
    },
    {
-    "k": "eth:rscalp",
-    "n": 65
+    "k": "sol:rscalp",
+    "n": 68
    }
   ],
   "reasons": [
    {
     "cls": "data feed",
     "why": "live saw no READY signal (different candles, D1 source or seen-state)",
-    "n": 1058,
+    "n": 1117,
     "bySetup": {
-     "rscalp": 271,
-     "scalp": 518,
-     "intraday": 144,
-     "rintra": 92,
-     "swing": 12,
-     "rswing": 13,
-     "position": 8
+     "rscalp": 286,
+     "scalp": 549,
+     "rintra": 95,
+     "intraday": 155,
+     "swing": 13,
+     "rswing": 12,
+     "position": 7
     },
     "byMarket": {
-     "xau": 181,
-     "eurusd": 175,
-     "gbpusd": 192,
-     "audusd": 175,
-     "usdcad": 143,
-     "usdchf": 192
+     "xau": 195,
+     "eurusd": 184,
+     "gbpusd": 200,
+     "audusd": 186,
+     "usdcad": 151,
+     "usdchf": 201
     },
     "examples": [
      {
       "market": "xau",
       "setup": "rscalp",
       "side": "sell",
-      "opened": "2026-12-01T13:19:00.000Z",
+      "opened": "2026-12-01T12:52:00.000Z",
       "status": "closed"
      },
      {
       "market": "xau",
       "setup": "rscalp",
       "side": "sell",
-      "opened": "2026-12-03T11:39:00.000Z",
+      "opened": "2026-12-03T11:37:00.000Z",
       "status": "closed"
      },
      {
       "market": "xau",
       "setup": "scalp",
       "side": "buy",
-      "opened": "2026-12-03T15:14:00.000Z",
+      "opened": "2026-12-03T15:12:00.000Z",
       "status": "closed"
      }
     ]
@@ -1036,42 +1037,42 @@
    {
     "cls": "feed differs",
     "why": "live saw no READY signal; replay on Binance candles, live on Kraken",
-    "n": 764,
+    "n": 790,
     "bySetup": {
-     "intraday": 71,
-     "scalp": 399,
-     "rscalp": 247,
-     "rintra": 36,
+     "intraday": 70,
+     "scalp": 414,
+     "rscalp": 250,
+     "rintra": 45,
      "rswing": 5,
      "swing": 3,
      "position": 3
     },
     "byMarket": {
-     "btc": 209,
-     "eth": 184,
-     "sol": 150,
-     "xrp": 221
+     "btc": 211,
+     "eth": 185,
+     "sol": 158,
+     "xrp": 236
     },
     "examples": [
      {
       "market": "btc",
       "setup": "intraday",
       "side": "buy",
-      "opened": "2026-11-29T23:34:00.000Z",
+      "opened": "2026-11-29T23:32:00.000Z",
       "status": "closed"
      },
      {
       "market": "btc",
       "setup": "scalp",
       "side": "sell",
-      "opened": "2026-11-30T14:59:00.000Z",
+      "opened": "2026-11-30T14:57:00.000Z",
       "status": "closed"
      },
      {
       "market": "btc",
-      "setup": "scalp",
-      "side": "buy",
-      "opened": "2026-12-01T00:39:00.000Z",
+      "setup": "rscalp",
+      "side": "sell",
+      "opened": "2026-12-01T00:32:00.000Z",
       "status": "closed"
      }
     ]
@@ -1079,46 +1080,46 @@
    {
     "cls": "replay-only setup",
     "why": "setup not run live (replay-only research setup)",
-    "n": 591,
+    "n": 621,
     "bySetup": {
      "m15choch": 215,
-     "sweep_h1": 108,
-     "sweep_m1": 149,
-     "sweep_ext": 59,
-     "sweep_vr": 60
+     "sweep_h1": 116,
+     "sweep_m1": 159,
+     "sweep_ext": 66,
+     "sweep_vr": 65
     },
     "byMarket": {
-     "xau": 41,
-     "btc": 75,
-     "eth": 80,
-     "sol": 62,
-     "xrp": 55,
-     "eurusd": 34,
-     "gbpusd": 50,
-     "audusd": 51,
-     "usdcad": 81,
-     "usdchf": 62
+     "xau": 48,
+     "btc": 88,
+     "eth": 83,
+     "sol": 60,
+     "xrp": 57,
+     "eurusd": 32,
+     "gbpusd": 45,
+     "audusd": 52,
+     "usdcad": 87,
+     "usdchf": 69
     },
     "examples": [
      {
       "market": "xau",
       "setup": "m15choch",
       "side": "sell",
-      "opened": "2026-11-30T02:19:00.000Z",
+      "opened": "2026-11-30T02:17:00.000Z",
       "status": "closed"
      },
      {
       "market": "xau",
       "setup": "m15choch",
       "side": "buy",
-      "opened": "2026-12-01T03:49:00.000Z",
+      "opened": "2026-12-01T03:47:00.000Z",
       "status": "closed"
      },
      {
       "market": "xau",
       "setup": "m15choch",
       "side": "sell",
-      "opened": "2026-12-01T13:34:00.000Z",
+      "opened": "2026-12-01T13:32:00.000Z",
       "status": "closed"
      }
     ]
@@ -1126,47 +1127,47 @@
    {
     "cls": "live run gap",
     "why": "inside a >3 h stretch with no live run output (Actions cron gap)",
-    "n": 229,
+    "n": 215,
     "bySetup": {
-     "intraday": 25,
-     "scalp": 127,
-     "rscalp": 64,
+     "intraday": 24,
+     "scalp": 116,
+     "rscalp": 63,
      "swing": 4,
-     "rintra": 7,
+     "rintra": 6,
      "position": 2
     },
     "byMarket": {
      "xau": 9,
-     "btc": 46,
-     "eth": 25,
-     "sol": 17,
-     "xrp": 41,
+     "btc": 41,
+     "eth": 22,
+     "sol": 15,
+     "xrp": 39,
      "eurusd": 14,
-     "gbpusd": 10,
-     "audusd": 21,
+     "gbpusd": 11,
+     "audusd": 22,
      "usdcad": 17,
-     "usdchf": 29
+     "usdchf": 25
     },
     "examples": [
      {
       "market": "xau",
       "setup": "intraday",
       "side": "buy",
-      "opened": "2026-12-01T03:44:00.000Z",
+      "opened": "2026-12-01T03:47:00.000Z",
       "status": "closed"
      },
      {
       "market": "xau",
       "setup": "scalp",
       "side": "buy",
-      "opened": "2026-12-02T20:34:00.000Z",
+      "opened": "2026-12-02T20:37:00.000Z",
       "status": "closed"
      },
      {
       "market": "xau",
       "setup": "scalp",
       "side": "buy",
-      "opened": "2026-12-02T21:54:00.000Z",
+      "opened": "2026-12-02T21:52:00.000Z",
       "status": "closed"
      }
     ]
@@ -1174,18 +1175,18 @@
    {
     "cls": "state cascade",
     "why": "live had the same setup+side still open (dedupe on a different earlier trade: state cascade)",
-    "n": 62,
+    "n": 65,
     "bySetup": {
-     "position": 22,
-     "scalp": 38,
-     "swing": 2
+     "position": 25,
+     "scalp": 37,
+     "swing": 3
     },
     "byMarket": {
-     "eurusd": 6,
+     "eurusd": 7,
      "gbpusd": 3,
-     "audusd": 4,
-     "usdcad": 40,
-     "usdchf": 8,
+     "audusd": 5,
+     "usdcad": 39,
+     "usdchf": 10,
      "xau": 1
     },
     "examples": [
@@ -1193,21 +1194,21 @@
       "market": "eurusd",
       "setup": "position",
       "side": "sell",
-      "opened": "2026-12-09T19:04:00.000Z",
+      "opened": "2026-12-09T19:02:00.000Z",
       "status": "closed"
      },
      {
       "market": "eurusd",
       "setup": "position",
       "side": "sell",
-      "opened": "2026-12-15T02:54:00.000Z",
+      "opened": "2026-12-15T02:57:00.000Z",
       "status": "closed"
      },
      {
       "market": "gbpusd",
       "setup": "position",
       "side": "sell",
-      "opened": "2026-12-09T19:14:00.000Z",
+      "opened": "2026-12-09T19:17:00.000Z",
       "status": "closed"
      }
     ]
@@ -1215,34 +1216,70 @@
    {
     "cls": "setup label",
     "why": "live logged m30m1 instead (same side, ±10 min)",
-    "n": 20,
+    "n": 21,
     "bySetup": {
-     "scalp": 19,
+     "scalp": 20,
      "rscalp": 1
     },
     "byMarket": {
-     "xau": 20
+     "xau": 21
     },
     "examples": [
      {
       "market": "xau",
       "setup": "scalp",
       "side": "sell",
-      "opened": "2026-12-01T05:44:00.000Z",
+      "opened": "2026-12-01T05:47:00.000Z",
       "status": "closed"
      },
      {
       "market": "xau",
       "setup": "scalp",
       "side": "sell",
-      "opened": "2026-12-01T07:19:00.000Z",
+      "opened": "2026-12-01T07:22:00.000Z",
       "status": "closed"
      },
      {
       "market": "xau",
       "setup": "scalp",
       "side": "sell",
-      "opened": "2026-12-01T09:54:00.000Z",
+      "opened": "2026-12-01T09:02:00.000Z",
+      "status": "closed"
+     }
+    ]
+   },
+   {
+    "cls": "setup label",
+    "why": "live logged position instead (same side, ±10 min)",
+    "n": 4,
+    "bySetup": {
+     "scalp": 3,
+     "intraday": 1
+    },
+    "byMarket": {
+     "eurusd": 3,
+     "usdchf": 1
+    },
+    "examples": [
+     {
+      "market": "eurusd",
+      "setup": "scalp",
+      "side": "sell",
+      "opened": "2026-12-03T00:57:00.000Z",
+      "status": "closed"
+     },
+     {
+      "market": "eurusd",
+      "setup": "intraday",
+      "side": "sell",
+      "opened": "2026-12-04T00:57:00.000Z",
+      "status": "closed"
+     },
+     {
+      "market": "eurusd",
+      "setup": "scalp",
+      "side": "sell",
+      "opened": "2026-12-04T00:47:00.000Z",
       "status": "closed"
      }
     ]
@@ -1262,42 +1299,15 @@
       "market": "btc",
       "setup": "position",
       "side": "buy",
-      "opened": "2026-11-29T13:24:00.000Z",
+      "opened": "2026-11-29T13:27:00.000Z",
       "status": "closed"
      },
      {
       "market": "btc",
       "setup": "position",
       "side": "buy",
-      "opened": "2026-12-01T09:04:00.000Z",
+      "opened": "2026-12-01T09:07:00.000Z",
       "status": "closed"
-     }
-    ]
-   },
-   {
-    "cls": "setup label",
-    "why": "live logged position instead (same side, ±10 min)",
-    "n": 2,
-    "bySetup": {
-     "scalp": 2
-    },
-    "byMarket": {
-     "eurusd": 2
-    },
-    "examples": [
-     {
-      "market": "eurusd",
-      "setup": "scalp",
-      "side": "sell",
-      "opened": "2026-12-04T00:44:00.000Z",
-      "status": "closed"
-     },
-     {
-      "market": "eurusd",
-      "setup": "scalp",
-      "side": "sell",
-      "opened": "2026-12-03T00:59:00.000Z",
-      "status": "unfilled"
      }
     ]
    }
