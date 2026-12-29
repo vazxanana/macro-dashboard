@@ -18862,6 +18862,215 @@ function mount(H){
   const head=body.split(/(?:,? (?:and|then|also) |[,;.!?] )/)[0];
   return head!==body&&read(head)?{mixed:true}:null;
  }
+ // Only the explanation menu can supply a lesson. Never rewrite a
+ // transcript, add to guideLabels, or feed a learned word into a command.
+ const guideLessons=new Map();
+ let lessonOffer=null;
+ function teachingSound(options){
+  if(options?.length>1)for(const [sound,choices] of guideChoices){
+   if(options===choices&&!['trend line','trendline','swing line','fibonacci','fib','fibs','range drawing','chart zone','price zone'].includes(sound)&&!exactGuideName(sound))return sound;
+  }
+ }
+ function guideStorage(panel,erase=false){
+  try{
+   if(!panel||!H.alive()||typeof H.studyMemory?.()!=='string'||!erase&&!Array.isArray(deviceSounds('list',panel)))return null;
+   const market=JSON.parse(panel)[0];
+   if(!/^[a-z0-9._-]{1,32}$/i.test(market))return null;
+   const key='aureum.pet.guide-sounds.v1:owner:'+market;
+   const raw=localStorage.getItem(key);
+   const write=map=>{
+    try{
+     if(map.size>12||!H.alive()||localStorage.getItem(key)!==raw)return false;
+     const data=map.size?JSON.stringify([...map]):null;
+     if(data)localStorage.setItem(key,data);else localStorage.removeItem(key);
+     return localStorage.getItem(key)===data;
+    }catch{return false;}
+   };
+   // Owner deletion remains available after learning is disabled or data is corrupted.
+   if(erase)return {write,market};
+   const rows=raw===null?[]:raw.length<=1024&&JSON.parse(raw);
+   if(!Array.isArray(rows)||rows.length>12)return null;
+   const saved=new Map();
+   for(const row of rows){
+    if(!Array.isArray(row)||row.length!==2)return null;
+    const [sound,name]=row,options=guideChoices.get(sound);
+    if(!options||teachingSound(options)!==sound||!options.includes(name)||saved.has(sound))return null;
+    saved.set(sound,name);
+   }
+   return {saved,write,market};
+  }catch{return null;}
+ }
+ // A review is for explanation only. Retain vocabulary IDs and counts
+ // only, never the surrounding command or any of its prices.
+ let guideReview=null;
+ function reviewSounds(body){
+  const words=body.toLowerCase().replace(/[,;:.!?]/g,' ').trim().split(/\s+/);
+  const hits=new Map();
+  for(let i=0;i<words.length;){
+   let found=false;
+   for(let size=Math.min(4,words.length-i);size;size--){
+    const sound=words.slice(i,i+size).join(' ');
+    if(teachingSound(guideChoices.get(sound))!==sound)continue;
+    hits.set(sound,(hits.get(sound)||0)+1);
+    i+=size;found=true;break;
+   }
+   if(!found)i++;
+  }
+  return [...hits].map(([sound,count])=>({sound,count}));
+ }
+ function guideReviewTurn(text,over,timing){
+  const q=text.toLowerCase().replace(/[.!?]$/,'');
+  const start=/^(?:please )?(?:review|check) (?:the )?chart terms (?:in|from|for)(?:[,:]? |$)/.exec(q);
+  const old=guideReview;guideReview=null;
+  const scoped=/^(?:(?:remember|replace) reviewed term|(?:finish|cancel|close|exit) (?:the )?(?:chart )?term review)$/.test(q);
+  if(!start&&!old&&!scoped)return false;
+  if(!start&&['end','hush','pauseExplanation'].includes(command(text)))return false;
+  held='';asked='';thought=false;chartPhrase=null;lessonOffer=null;
+  if(over||paused||playing||pending||H.busy()){carry();return true;}
+  const panel=speechPanel();
+  const reply=message=>{hearingNotice(message,true,timing);return true;};
+  if(!panel||panel!==speechOrigin||speechPreview!==H.zonePreview?.()||!H.alive()||pendingStudy||pendingGoal||pendingEdit||voiceSetup||walkVoice?.pending||H.session?.waiting?.()||
+     !start&&(!old||old.turn!==turn||!currentFollowup(old)))
+   return reply('Term review closed. Start again on the current panel.');
+  if(speechGap.test(text)||text.length>480)return reply('Repeat the term review in shorter parts. Nothing sent.');
+  const local=guideLessons.get(panel)||new Map(),device=guideStorage(panel);
+  const items=start?reviewSounds(q.slice(start[0].length)):old.items;
+  if(!items.length)return reply('No supported misheard chart terms found. Nothing sent.');
+  if(items.length>6)return reply('Review up to six different terms at once. Nothing sent.');
+  if(start)for(const item of items){
+   item.local=local.get(item.sound);item.saved=device?.saved.get(item.sound);
+  }
+  const ctx=start?{panel,preview:speechPreview,turn,at:Date.now(),items,index:0}:old;
+  if(!start&&/^(?:finish|cancel|close|exit) (?:the )?(?:chart )?term review$/.test(q))
+   return reply('Term review closed. Unsaved corrections discarded.');
+  if(!start&&items.some(i=>local.get(i.sound)!==i.local||device?.saved.get(i.sound)!==i.saved))
+   return reply('Lessons changed. Review the terms again before correcting them.');
+  guideReview=ctx;
+  const report=i=>{
+   const item=items[i],key=item.proposed||item.local||item.saved;
+   return 'Term '+(i+1)+' of '+items.length+', “'+item.sound+'”'+(item.count>1?', heard '+item.count+' times':'')+'. '+
+    (key?(item.proposed?'Proposed, ':item.local?'This call, ':'Saved, ')+guideTitle(key)+'.':guideMenu(guideChoices.get(item.sound)));
+  };
+  if(start)return reply('Review only. No command sent. '+report(0));
+  const move=/^(?:(?:read|review|go to) )?(?:the )?(next|previous|first|second|third|fourth|fifth|sixth|last)(?: term| one)?$/.exec(q);
+  if(move){
+   const word=move[1],index=word==='next'?ctx.index+1:word==='previous'?ctx.index-1:word==='last'?items.length-1:
+    ['first','second','third','fourth','fifth','sixth'].indexOf(word);
+   if(!items[index])return reply('No such term. '+report(ctx.index));
+   ctx.index=index;return reply(report(index));
+  }
+  const directed=/^(?:no,? )?for (?:the )?(first|second|third|fourth|fifth|sixth) term,? i meant (.+)$/.exec(q);
+  if(directed&&!text.includes('?')){
+   const index=['first','second','third','fourth','fifth','sixth'].indexOf(directed[1]);
+   if(!items[index])return reply('No such term. '+report(ctx.index));
+   ctx.index=index;
+  }
+  const item=items[ctx.index],{sound}=item,choices=guideChoices.get(sound);
+  if(/^(?:read all terms|review all terms|read corrections)$/.test(q)){
+   const reports=items.map((entry,i)=>q==='read corrections'&&!entry.proposed?'':report(i)).filter(Boolean);
+   return reply(reports.join(' ')||'No proposed corrections.');
+  }
+  if(/^(?:repeat term|what did you hear|read that back)$/.test(q))return reply(report(ctx.index));
+  if(/^(?:what are my choices|repeat choices)$/.test(q))return reply(guideMenu(choices));
+  if(/^(?:what is the difference|compare choices)$/.test(q))return reply([].concat(guideContrast(choices)).join(' '));
+  if(/^(?:which meaning wins|check for conflicts|what is saved)$/.test(q)){
+   const show=key=>key?guideTitle(key):'none';
+   return reply('This call, '+show(item.local)+'. Saved for this market, '+show(item.saved)+'. '+
+    (item.local&&item.saved&&item.local!==item.saved?'The call lesson takes priority.':'No conflicting meanings.'));
+  }
+  const key=item.proposed||item.local||item.saved;
+  if(/^(?:explain that term|give me an example)$/.test(q))
+   return reply(key?guideLine(key,q.startsWith('give')?'example':'definition'):guideMenu(choices));
+  if(text.includes('?'))return reply('Choose a meaning separately. Nothing saved.');
+  if(/^(?:undo|discard) (?:that |the )?correction$/.test(q)){
+   item.proposed=null;return reply(report(ctx.index));
+  }
+  if(/^(?:remember|replace) reviewed term$/.test(q)){
+   if(!item.proposed)return reply('Say I meant followed by one of the offered meanings first.');
+   const prior=item.local||item.saved;
+   if(prior&&prior!==item.proposed&&!q.startsWith('replace'))
+    return reply('This would replace '+guideTitle(prior)+' with '+guideTitle(item.proposed)+' for this call. Say replace reviewed term or discard correction.');
+   if(local.size>=12&&!local.has(sound))return reply('Close the review and forget a call lesson first.');
+   item.local=item.proposed;item.proposed=null;
+   local.set(sound,item.local);guideLessons.set(panel,local);
+   return reply('Remembered for explanations on this panel only. '+report(ctx.index));
+  }
+  const change=directed?[null,directed[2]]:/^(?:(?:no|sorry|actually),? )?(?:i meant|i said|make that|choose) (.+)$/.exec(q);
+  if(change){
+   const pos=guideChoiceIndex(change[1],choices);
+   if(pos<0||pos>=choices.length){
+    item.proposed=null;
+    return reply('Choose one meaning. '+guideMenu(choices));
+   }
+   item.proposed=choices[pos];
+   return reply(report(ctx.index)+' Say remember reviewed term or discard correction.');
+  }
+  return reply('Review only. Say next term, I meant and a meaning, or finish term review. No command sent.');
+ }
+ function guideLessonTurn(text,over,timing){
+  const offer=lessonOffer;lessonOffer=null;
+  const q=text.toLowerCase().replace(/[.!?]$/,'');
+  const help=/^how (?:do|can) i teach you (?:a )?chart (?:terms?|pronunciations?)$/.test(q);
+  if(!help&&!/^(?:remember|save|review|forget|replace|teach|why did you use) (?:that |my |the |saved )?chart (?:terms?|pronunciations?)\b/.test(q))return false;
+  held='';asked='';thought=false;chartPhrase=null;
+  if(over||paused||playing||pending||H.busy()){carry();return true;}
+  const panel=speechPanel(),prior=drawingHelp;
+  const sayInfo=message=>{hearingNotice(message,true,timing);return true;};
+  if(!panel||panel!==speechOrigin||speechPreview!==H.zonePreview?.()||!H.alive()||pendingStudy||pendingGoal||pendingEdit||voiceSetup||walkVoice?.pending||H.session?.waiting?.()||speechGap.test(text))
+   return sayInfo('Finish the current request before changing chart term lessons.');
+  if(help)return sayInfo('Ask me to explain the misheard term, choose its meaning, then say remember that chart term. To keep it on this device, say save that chart term for future calls. Lessons only affect explanations.');
+  if(text.includes('?')&&!/^(?:review|why)/.test(q))return sayInfo('Ask separately to remember or forget a chart term.');
+  const local=guideLessons.get(panel)||new Map(),device=guideStorage(panel,q==='forget saved chart terms');
+  const title=(sound,name)=>'“'+sound+'” means '+guideTitle(name);
+  const describe=map=>Array.from(map,([sound,key])=>title(sound,key)+'.').join(' ')||'None.';
+  const unavailable='I could not verify device lessons. Check owner access and chart learning.';
+  if(/^review (?:my )?chart (?:terms|pronunciations)$/.test(q))return sayInfo('This panel, this call. '+describe(local));
+  if(q==='review saved chart terms')return sayInfo(device?'Saved for '+device.market+'. '+describe(device.saved):unavailable);
+  if(q==='forget chart terms'){guideLessons.delete(panel);return sayInfo('Cleared call lessons for this panel. Device lessons are separate.');}
+  if(q==='forget saved chart terms'){
+   if(!device?.write(new Map()))return sayInfo(unavailable);
+   return sayInfo('Cleared saved chart terms for '+device.market+'. Call lessons are separate.');
+  }
+  const remove=/^forget (saved )?chart term (?:for )?(.+)$/.exec(q);
+  if(remove){
+   const [,saved,sound]=remove;
+   if(saved&&!device)return sayInfo(unavailable);
+   const map=saved?device.saved:local;
+   if(!map.delete(sound))return sayInfo('No such lesson in that scope.');
+   if(saved&&!device.write(map))return sayInfo(unavailable);
+   local.delete(sound);
+   return sayInfo(saved?'Removed the saved lesson and this panel’s override.':'Removed the call lesson. Saved lessons are separate.');
+  }
+  const direct=/^(remember|replace|teach) chart term (.+?) (?:as|means) (.+)$/.exec(q);
+  const save=/^save (?:that chart term|chart term (.+?)) for future calls$/.exec(q);
+  const recent=prior&&!prior.waiting&&prior.turn===turn&&currentFollowup(prior)&&prior.slots.length===1;
+  const sound=direct?.[2]||save?.[1]||(recent&&prior.sound)||(save&&offer?.turn===turn&&currentFollowup(offer)&&offer.sound);
+  const options=guideChoices.get(sound);
+  if(!options||teachingSound(options)!==sound)return sayInfo('First ask me to explain one misheard chart term and choose its meaning.');
+  if(q==='why did you use that chart term'){
+   const name=prior.slots[0][0];
+   return sayInfo(title(sound,name)+'. '+(local.get(sound)===name?'You chose it for this panel.':device?.saved.get(sound)===name?'You saved it for this market.':'You chose it in the explanation.'));
+  }
+  if(save){
+   const key=local.get(sound);
+   if(!key)return sayInfo('Remember the term for this call first.');
+   if(!device)return sayInfo(unavailable);
+   if(device.saved.has(sound)&&device.saved.get(sound)!==key)return sayInfo('Forget the saved chart term first. I kept its previous meaning.');
+   device.saved.set(sound,key);
+   if(!device.write(device.saved))return sayInfo(unavailable);
+   local.delete(sound);
+   return sayInfo('Saved for explanations on '+device.market+' on this device. '+title(sound,key)+'.');
+  }
+  if(!direct&&!/^remember that chart (?:term|pronunciation)(?: for this call)?$/.test(q))return sayInfo('Say remember that chart term or review chart terms.');
+  const key=direct?exactGuideName(direct[3]):prior.slots[0][0];
+  if(!options.includes(key))return sayInfo('Choose one supported meaning. '+guideMenu(options));
+  const existing=local.get(sound)||device?.saved.get(sound);
+  if(existing&&existing!==key&&direct?.[1]!=='replace')return sayInfo(title(sound,existing)+'. Say replace chart term followed by the sound and its new meaning.');
+  if(local.size>=12&&!local.has(sound))return sayInfo('Forget a chart term before adding another.');
+  local.set(sound,key);guideLessons.set(panel,local);
+  lessonOffer={panel,sound,turn,at:Date.now(),preview:speechPreview};
+  return sayInfo('For explanations on this panel during this call, '+title(sound,key)+'.');
+ }
  function explainDrawingTurn(text,over,timing){
   const prior=drawingHelp;drawingHelp=null;
   const waiting=prior?.waiting;
@@ -18926,7 +19135,8 @@ function mount(H){
   if(pointer&&prior.slots.length===1&&['other','second','both'].includes(pointer.ref))
    return reply('I only explained '+guideTitle(prior.slots[0][0])+'. Please ask a new question with both terms.',prior);
   if(concept)return reply([concept],prior);
-  const context=fresh?{panel,preview,turn,at:related?prior.at:now,slots:fresh}:prior;
+  const sound=fresh?.length===1&&teachingSound(fresh[0]);
+  const context=fresh?{panel,preview,turn,at:related?prior.at:now,slots:fresh,sound}:prior;
   const recentSide=pointer&&(pointer.recent||cutIn||prior?.progress?.navigated)?prior.progress?.current:null;
   let slots=context.slots.slice(),selected=context.focus??recentSide??null,previous=context.previous;
   let kind=fresh?practical?.kind||(q.endsWith(' stand for')?'letters':'definition'):context.kind||'definition';
@@ -18936,6 +19146,18 @@ function mount(H){
   const askSide=op=>reply('Which term? First, '+guideTitle(slots[0][0])+', or second, '+guideTitle(slots[1][0])+'?',
     {...context,slots,kind,length,waiting:true,side:op,retried:false,rename:false,pick:null});
   let operation=null,pick=null;
+  if(fresh&&!waiting&&!practical&&!related){
+   const local=guideLessons.get(panel);
+   let device;
+   slots=slots.map((choices,index)=>{
+    const label=teachingSound(choices);
+    if(!label)return choices;
+    const key=local?.get(label)||(device??=guideStorage(panel)||false)?.saved?.get(label);
+    if(!key||!choices.includes(key))return choices;
+    if(sound)pick={choices,index,pos:choices.indexOf(key)};
+    return [key];
+   });
+  }
   if(misheard)return reply('Which term did you mean?',{...context,waiting:true,rename:true,side:null,retried:false});
   if(!fresh&&waiting&&context.rename){
    const label=(correction?.[2]||q).replace(/^(?:the|a|an) /,'');
@@ -22411,6 +22633,247 @@ function mount(H){
   }
   return ask('Name one failed break or sweep and its side. Approval is separate.');
  }
+ function compositeLead(text,status,req){
+  const {panel,at,op,previous}=req;
+  const ctx=walkVoice={band:'composite',panel,at,turn,preview:H.zonePreview?.(),ready:false,pending:!!previous?.pending};
+  if(typeof status?.ok!=='boolean'||status.text!==text||panel!==speechPanel()||Date.now()<at||Date.now()-at>=30000){
+   ctx.stale=true;return 'Check the composite on the original panel. I could not verify the reply.';
+  }
+  if(!status.ok){
+   if(op==='preview'&&text.includes('Other settings retained.')&&text.includes('fix composite'))ctx.failed=true;
+   else if(!previous||op==='approve'||/\b(?:changed|expired)\b/i.test(text))walkVoice=null;
+   return text;
+  }
+  if(op==='failure'){ctx.failed=true;return text;}
+  if(op==='discard'){if(!ctx.pending)walkVoice=null;return text;}
+  if(op==='cancel'){walkVoice=null;return text;}
+  if(op==='approve'){
+   walkVoice=null;
+   return text.startsWith('Added a temporary overlay.')?'Composite added. Two averages and matching close markers.':text;
+  }
+  const header=/^(?:Composite preview • panel (\d+) • )?EMA (\d+) crosses (either way|up|down) vs EMA (\d+) AND Wilder RSI (\d+) (above|below|at least|at most) ([\d.]+) on (\w+) • last (\d+) eligible bars\. (\d+) completed inputs( after the latest gap)?\. (.+? UTC) to (.+? UTC)\. (\d+) match(?:es)?, (\d+) filtered by RSI\./.exec(text);
+  const id=JSON.parse(panel)[3]??1;
+  if(!header||op==='preview'&&+header[1]!==id){
+   ctx.stale=true;return 'Please check the composite settings on the chart.';
+  }
+  const [,,a,direction,b,period,gate,value,source,size,total,gap,from,to,hits,rejected]=header;
+  const rule='E M A '+a+' crosses '+direction+' against E M A '+b+'. On that close, Wilder R S I '+period+' must be '+gate+' '+value+'. Both use '+source+'.';
+  const counts=hits+(hits==='1'?' match, ':' matches, ')+rejected+' filtered by R S I.';
+  const speak=s=>s.replace(/ • /g,', ').replace(/\n/g,'. ').replace(/#(\d+)/g,'Number $1');
+  const pending=ctx.pending=op==='preview'||ctx.pending;
+  if(op==='window')return total+' completed inputs'+(gap||'')+'. Last '+size+' eligible bars, '+from+' to '+to+'.';
+  if(op==='why')return rule+' Both tests must pass on the same completed bar. '+counts;
+  if(op==='matches'||op==='rejections'||op==='match'||op==='rejection'){
+   const evidence=text.split('\n').slice(1).join('\n');
+   return counts+(evidence?' '+speak(evidence):'');
+  }
+  const settings=(pending?'Preview only. ':'Approved rule. ')+'Panel '+id+'. '+rule+' Last '+size+' eligible bars'+(gap||'')+'. '+counts;
+  if(!pending)return settings;
+  if(!+hits)return settings+' No markers to approve. Change the rule or cancel composite.';
+  ctx.prompt=settings+' Two lines and matching close markers. Say approve drawing or cancel composite.';
+  return ctx.prompt;
+ }
+ function compositeTurn(text,over,timing,brief,old){
+  const active=old?.band==='composite';
+  if(!active&&(old?.pending||pendingStudy||voiceSetup||pendingEdit))return false;
+  const q=text.toLowerCase().replace(/[.!?]$/,'').replace(/^(?:saturn,? )?(?:please |could you |can you )?/,'')
+   .replace(/^(?:no|sorry|actually|wait),? /,'').replace(/^i meant /,'')
+   .replace(/\b(?:e m a|ee em ay|exponential moving average)\b/g,'ema')
+   .replace(/\b(?:r s i|are ess eye|relative strength index)\b/g,'rsi')
+   .replace(/\b(?:cross is|cross es)\b/g,'crosses').replace(/\b(?:com posite|composite study)\b/g,'composite')
+   .replace(/\b(?:at leased|greater than or equal to)\b/g,'at least').replace(/\bless than or equal to\b/g,'at most')
+   .replace(/\bgreater than\b/g,'above').replace(/\bless than\b/g,'below')
+   .replace(/\b(ema|rsi)(\d+)\b/g,'$1 $2').replace(/\bthe /g,'');
+  const start=/^(?:preview|mark|build|create|plot|draw|show) /.test(q)&&/\bema\b/.test(q)&&/\brsi\b/.test(q)&&/\bcross(?:es)?\b/.test(q);
+  const review=/^(?:show|explain|review|read|list|inspect) (approved )?(?:composite )?(rule|matches|rejections|match|rejection)(?: (?:number |page )?(.+))?$/.exec(q);
+  if(!active&&!start&&!(review&&q.includes('composite')))return false;
+  if(['end','hush'].includes(command(text)))return false;
+  const interrupted=active&&paused&&old.interruption===paused;
+  held='';asked='';thought=false;
+  if(paused&&!interrupted||over&&!interrupted||H.busy()||interrupted&&echo(text,said)){carry();return true;}
+  if(interrupted){paused=null;hush();}
+  const panel=speechPanel(),at=active?old.at:Date.now();
+  function ask(message){
+   if(active)walkVoice={...old,turn,ready:false,prompt:null,interruption:null};
+   hearingNotice(message);return true;
+  }
+  function send(query,op='preview'){
+   hush();walkVoice=null;
+   walkRequest={turn,panel,at,query,op,previous:active?old:null,bandAction:'composite'};
+   submitVoiceAnswer(query,turn,timing,{panel,chartContext:{at,preview:speechPreview}});return true;
+  }
+  if(!panel||pendingGoal||pendingStudy||pendingEdit||voiceSetup||H.session?.waiting()||
+    active&&(old.stale||!currentFollowup(old)||old.turn!==turn&&!interrupted)){
+   walkVoice=null;hearingNotice('Composite review expired or panel changed. Check the original chart.');return true;
+  }
+  if(brief||speechGap.test(text)||text.length>210||/[,;]/.test(q))return ask('Repeat one complete composite request.');
+  const pending=active&&old.pending;
+  const scope=pending?'':'approved ';
+  const threshold=raw=>{
+   const n=reviewNumber(raw);
+   return n!=null&&/^\d{1,3}(?:\.\d{1,4})?$/.test(n)&&+n<=100?n:null;
+  };
+  if(active&&old.failed){
+   if(/^(?:why did (?:it|composite) fail|explain composite failure)$/.test(q))return send('explain composite failure','failure');
+   if(!text.includes('?')&&q==='discard composite correction')return send(q,'discard');
+   const fix=/^fix composite (first period|second period|rsi period|source|threshold|window) to (.+)$/.exec(q);
+   if(fix&&!text.includes('?')){
+    const [,field,raw]=fix;
+    const value=field==='threshold'?threshold(raw):field==='source'?/^(?:high|low|open|close|hl2|hlc3|ohlc4)$/.test(raw)&&raw:wickCount(raw);
+    if(value)return send('fix composite '+field+' to '+value);
+   }
+   if(!pending)return ask('Say fix composite with one setting, or discard composite correction.');
+  }
+  if(review){
+   if(pending&&review[1])return ask('Finish or cancel the preview before inspecting an approved rule.');
+   const rank=review[3],number=rank&&(/^(?:first|latest)$/.test(rank)?rank:wickCount(rank));
+   if(rank&&(!number||review[2]==='rule'))return ask('Give one result number.');
+   return send('show '+scope+'composite '+review[2]+(number?' '+number:''),review[2]);
+  }
+  if(active){
+   if(/^(?:why|explain how it works|what must happen|what counts as a match)$/.test(q))return send('review '+scope+'composite rule','why');
+   if(/^(?:which candles|what window|how many bars)$/.test(q))return send('review '+scope+'composite rule','window');
+   if(/^(?:read it back|repeat preview|review composite)$/.test(q))return send('review '+scope+'composite rule','rule');
+   const result=/^(?:show |explain |why )?(first|latest|last) (match|rejection)$/.exec(q);
+   if(result)return send('explain '+scope+'composite '+result[2]+' '+(result[1]==='last'?'latest':result[1]),result[2]);
+   if(!pending&&!start){walkVoice=null;return false;}
+   if(pending&&old.ready&&!interrupted&&!over&&/^approve drawing[.!]?$/i.test(text))return send('approve drawing','approve');
+  }
+  if(text.includes('?')||/\b(?:approve|confirm|buy|sell|delete|alert|watch|then)\b/.test(q))return ask('Give one composite request separately.');
+
+  if(pending){
+   if(/^(?:cancel|discard) (?:composite(?: preview)?|preview)$/.test(q))return send('cancel composite','cancel');
+   if(/^(?:undo composite edit|undo last change)$/.test(q))return send('undo composite edit');
+   const direction=/^(?:use |only )?(up|down|both) (?:crosses|directions)$/.exec(q);
+   if(direction)return send('use '+direction[1]+' crosses');
+   const gate=/^(?:use |make it )?(?:rsi )?(above|below|at least|at most) (.+)$/.exec(q);
+   if(gate&&threshold(gate[2]))return send('use RSI '+gate[1]+' '+threshold(gate[2]));
+   const size=/^use last (.+?) (?:completed |closed )?(?:bars|candles)$/.exec(q);
+   if(size&&wickCount(size[1]))return send('use last '+wickCount(size[1])+' bars');
+   const edit=/^(?:set |change |make )?(first|second|rsi|ema|threshold|source)(?: period| length)?(?: to)? (.+)$/.exec(q);
+   if(edit){
+    const [,field,raw]=edit;
+    if(field==='ema')return ask('Which E M A? Say first period or second period with the number.');
+    const value=field==='threshold'?threshold(raw):field==='source'?/^(?:high|low|open|close|hl2|hlc3|ohlc4)$/.test(raw)&&raw:wickCount(raw);
+    if(value)return send('set '+field+(['threshold','source'].includes(field)?'':' period')+' to '+value);
+   }
+   return ask('Say review rule, one setting to change, or cancel composite.');
+  }
+  const body=q.replace(/^(?:preview|mark|build|create|plot|draw|show) (?:a |an )?(?:custom )?(?:composite )?(?:study |indicator |rule )?(?:when )?/,'');
+  const parts=body.split(/ (?:and|while|with) /);
+  if(parts[0].startsWith('rsi '))parts.reverse();
+  const cross=/^ema (.+?) cross(?:es)?(?: (above|below|over|under))? ema (.+)$/.exec(parts[0]);
+  const gate=/^rsi (.+?) (?:is )?(above|below|at least|at most) (.+?)(?: on (open|close|high|low|hl2|hlc3|ohlc4))?(?: over last (.+?) (?:completed |closed )?(?:bars|candles))?$/.exec(parts[1]||'');
+  if(parts.length===2&&cross&&gate){
+   const a=wickCount(cross[1]),b=wickCount(cross[3]),r=wickCount(gate[1]),level=threshold(gate[3]),size=gate[5]&&wickCount(gate[5]);
+   if(a&&b&&r&&level&&(!gate[5]||size))
+    return send('mark EMA '+a+' crosses '+(cross[2]?cross[2]+' ':'')+'EMA '+b+' and RSI '+r+' '+gate[2]+' '+level+' on '+(gate[4]||'close')+(size?' over last '+size+' bars':''));
+  }
+  return ask('Give both E M A periods, the R S I period and one threshold.');
+ }
+ function confluenceLead(text,status,req){
+  const {panel,at,op,suffix}=req;
+  const ctx=walkVoice={band:'confluence',panel,at,turn,preview:H.zonePreview?.(),suffix,ready:false};
+  if(typeof status?.ok!=='boolean'||status.text!==text||panel!==speechPanel()||Date.now()<at||Date.now()-at>=30000){
+   ctx.stale=true;return 'Check the confluence watch on the chart. I could not verify the reply.';
+  }
+  if(!status.ok){
+   if(/\b(?:changed|expired|halted)\b/i.test(text))ctx.stale=true;
+   return text;
+  }
+  if(op==='stop'||op==='cancel'){walkVoice=null;return text;}
+  const speak=s=>s.replace(/ • /g,', ').replace(/ → /g,' to ').replace(/ = /g,' at ').replace(/\.?\n/g,'. ');
+  if(op==='preview'){
+   const match=/^Watch preview through ([-\d: ]+ UTC)\. ([\s\S]+?)\. A new completed close must finish inside a valid zone and reach or cross a listed level from a different prior close\. Wicks alone do not signal\. Say “confirm confluence watch” or “cancel confluence watch”\.$/.exec(text);
+   if(!match||!/\b(?:supply|demand) [-\d.e+]+ to [-\d.e+]+ /.test(match[2])||!match[2].includes('% = ')){
+    ctx.stale=true;return 'Check the confluence watch settings on the chart.';
+   }
+   ctx.pending=true;
+   ctx.prompt='Watch preview'+suffix+' through '+match[1]+'. '+speak(match[2])+'. A new close must be inside a valid zone and reach or cross a listed level from a different close. Wicks alone do not signal. Say confirm confluence watch or cancel confluence watch.';
+   ctx.summary=ctx.prompt;return ctx.prompt;
+  }
+  if(op==='confirm')return text.split(' Say “review confluence watch”')[0];
+  if(op==='list')return speak(text.replace(/#(\d+) /g,'Event $1, '));
+  if(op==='candle'||op==='prior'||op==='touch'){
+   const event=/^(.+? UTC) • (supply|demand) • .+?\. Zone .+?\. (Previous close .+? UTC\.) (Event open .+? close [-\d.e+]+\.) (.+)$/.exec(text);
+   if(event)return event[2]+', '+event[1]+'. '+(op==='prior'?event[3]:op==='candle'?event[4]:event[5]+' A close comparison does not establish a traded touch.');
+  }
+  return speak(text);
+ }
+ function confluenceTurn(text,over,timing,brief,old){
+  const active=old?.band==='confluence';
+  if(!active&&old?.pending)return false;
+  const q=text.toLowerCase().replace(/[.!?]$/,'').replace(/^(?:saturn,? )?(?:please |can you |could you )?/,'')
+   .replace(/^(?:no|sorry|actually|wait),? /,'').replace(/^i meant /,'')
+   .replace(/\b(?:con fluence|con flew ence|con fluids|con flu ents)\b/g,'confluence')
+   .replace(/\b(?:some ply|sup ply)\b/g,'supply').replace(/\bde mand\b/g,'demand')
+   .replace(/\b(?:fibonacci|fib on a chi)\b/g,'fib').replace(/\bthe /g,'');
+  const named=/\bconfluence\b/.test(q);
+  if(!active&&(!named||!/^(?:watch|monitor|preview|confirm|cancel|review|pause|resume|stop|inspect|show|list|explain|next|previous)\b/.test(q)))return false;
+  const event=/^(?:(?:show|explain|inspect|read) )?(?:(first|last|latest|previous|next|selected|second|third|fourth|fifth) )?(?:(supply|demand) )?(?:confluence )?(event|signal|invalidation)(?: number)?(?: ([a-z0-9 ]+))?$/.exec(q);
+  const since=/^what happened (?:since|after)(?: then| that| that event)?(?: (?:over|in) (?:next )?(.+) (?:bars|candles))?$/.exec(q);
+  const detail={__proto__:null,'what was previous close':'prior','read candle':'candle','what was open high low and close':'candle','did it touch':'touch','was that a touch':'touch'}[q];
+  const control=/^(confirm|cancel|review|pause|resume|stop|inspect) (?:range )?(?:confluence )?watch$/.exec(q);
+  const list=/^(?:show|list|read) (?:confluence )?events$/.test(q);
+  if(active&&!old.pending&&!named&&!event&&!since&&!detail&&!control&&!list&&!/^(?:next|previous)(?: one)?$/.test(q)){
+   walkVoice=null;return false;
+  }
+  if(['end','hush'].includes(command(text)))return false;
+  const interrupted=active&&paused&&old.interruption===paused;
+  held='';asked='';thought=false;
+  if(paused&&!interrupted||over&&!interrupted||H.busy()||interrupted&&echo(text,said)){carry();return true;}
+  if(interrupted){paused=null;hush();}
+  const panel=speechPanel(),at=Date.now();
+  function ask(message){
+   if(active)walkVoice={...old,turn,ready:false,prompt:null,interruption:null};
+   hearingNotice(message);return true;
+  }
+  const range=/ on range (.+)$/.exec(q),n=range&&wickCount(range[1]);
+  const suffix=n?' on range '+n:active?old.suffix:'';
+  function send(query,op){
+   query+=suffix;
+   hush();walkVoice=null;walkRequest={turn,panel,at,query,op,suffix,bandAction:'confluence'};
+   submitVoiceAnswer(query,turn,timing,{panel,chartContext:{at,preview:speechPreview}});return true;
+  }
+  if(!panel||pendingEdit||pendingGoal||pendingStudy||voiceSetup||H.session?.waiting()||
+    active&&(!currentFollowup(old)||old.turn!==turn&&!interrupted)){
+   walkVoice=null;hearingNotice('Return to the chart and request the watch again.');return true;
+  }
+  if(brief||speechGap.test(text)||text.length>165||/\d,\d/.test(text)||range&&!n||
+     /^(?:no|wait)\b/i.test(text)&&/^(?:pause|resume|stop|cancel|confirm)\b/.test(q))
+   return ask('Repeat one complete watch request.');
+  if(active&&old.pending){
+   if(/^confirm confluence watch[.!]?$/i.test(text)&&old.ready&&!interrupted&&!over)return send('confirm confluence watch','confirm');
+   if(/^(?:repeat watch|read it back|review watch preview)$/.test(q)){
+    walkVoice={...old,turn,ready:false,prompt:old.summary,interruption:null};
+    rest();said=old.summary;say([said]);return true;
+   }
+   if(!text.includes('?')&&/^(?:cancel|cancel (?:confluence )?watch|cancel watch preview)$/.test(q))return send('cancel confluence watch','cancel');
+   return ask('Say repeat watch to review it or cancel confluence watch.');
+  }
+  const make=/^(?:watch|monitor|preview) (?:(supply|demand) )?(?:range )?(?:fib )?confluence(?: watch)?(?: at (.+))?$/.exec(range?q.slice(0,range.index):q);
+  if(make&&!text.includes('?')){
+   const ratio=make[2]&&wickRatio(make[2]);
+   if(make[2]&&(ratio==null||!/(?:%| per ?cent)$/.test(make[2])))return ask('Say one Fibonacci percentage, including percent.');
+   return send('watch '+(make[1]?make[1]+' ':'')+'range confluence'+(ratio!=null?' at '+ratio+'%':''),'preview');
+  }
+  if(control&&control[1]!=='confirm'&&(!text.includes('?')||['review','inspect'].includes(control[1])))
+   return send(control[1]+' confluence watch',control[1]);
+  if(active&&old.stale)return ask('Inspect the confluence watch again first.');
+  if(list)return send('list confluence events','list');
+  if(detail)return send('show selected confluence event',detail);
+  if(since){
+   const count=since[1]&&wickCount(since[1]);
+   if(since[1]&&!count)return ask('Say a single count of later completed bars.');
+   return send('what happened since that confluence event'+(count?' over '+count+' bars':''),'since');
+  }
+  if(/^(?:next|previous)(?: one)?$/.test(q))return send('show '+q.split(' ')[0]+' confluence event','event');
+  if(event&&!!event[1]!==!!event[4]){
+   const pick=event[4]?wickCount(event[4]):({second:2,third:3,fourth:4,fifth:5})[event[1]]||event[1];
+   if(pick)return send('show '+pick+' '+(event[2]?event[2]+' ':'')+'confluence '+event[3],'event');
+  }
+  return ask('Request one confluence watch preview or name one event.');
+ }
  function rangePlanLead(text,status,req){
   const {panel,at,op}=req;
   const ctx=walkVoice={panel,at,turn,band:'rangePlan',preview:H.zonePreview?.(),ready:false,pending:true};
@@ -24339,6 +24802,8 @@ function mount(H){
   if(!walkRequest&&walkVoice?.band==='liveRule'&&walkVoice.pending&&walkVoice.stopped)return null;
   const request=walkRequest;walkVoice=walkRequest=null;
   if(!request||request.turn!==turn||typeof text!=='string')return null;
+  if(request.bandAction==='composite')return compositeLead(text,status,request);
+  if(request.bandAction==='confluence')return confluenceLead(text,status,request);
   if(request.bandAction==='rangePlan')return rangePlanLead(text,status,request);
   if(request.bandAction==='agreementPlan')return agreementPlanLead(text,status,request);
   if(request.bandAction==='zoneConversation')return zoneConversationLead(text,status,request);
@@ -24618,6 +25083,10 @@ function mount(H){
  function walkTurn(text,over,timing,brief=false){
   let prior=walkVoice;
   if(prior?.stopped){prior.turn=turn;prior.stopped=false;}
+  if(compositeTurn(text,over,timing,brief,prior))return true;
+  if(prior?.band==='composite')prior=null;
+  if(confluenceTurn(text,over,timing,brief,prior))return true;
+  if(prior?.band==='confluence')prior=null;
   if(rangePlanTurn(text,over,timing,brief,prior))return true;
   if(agreementPlanTurn(text,over,timing,brief,prior))return true;
   if(zoneConversationTurn(text,over,timing,brief,prior))return true;
@@ -26354,6 +26823,8 @@ function mount(H){
   // Once a follow-up is held, even an unrecognized continuation stays
   // inside local playback. It cannot turn into a separate chart action.
   if(asideWait){discussAnswer(normalized,over,sure);return;}
+  if(guideReviewTurn(normalized,over,timing))return;
+  if(guideLessonTurn(normalized,over,timing))return;
   if(drawingHelp?.waiting&&explainDrawingTurn(normalized,over,timing))return;
   if(waitingDefinition?.slots.length===2&&!['end','hush','pauseExplanation'].includes(command(text))){
    const guide=normalized.toLowerCase().replace(/[.!?]$/,'');
@@ -27820,16 +28291,22 @@ function mount(H){
     s=showPack();
    }
    if(s.busy){
-    loading=setInterval(()=>{
-     if(!valid())return;
+    // Respond on the first ready notification. Older voice players only expose state.
+    let settled=false;
+    const finishPack=()=>{
+     if(settled||!valid())return;
      const status=showPack();
      if(status.busy)return;
+     settled=true;
      clearInterval(loading);
      if(!status.ready){caption('Voice pack unavailable. Try loading it again.');return;}
      restoreStyle(saved||status.selected||'bm_george');
      natural();
      if(loadPack&&state==='listening')say(['Hey, how does this sound?']);
-    },400);
+    };
+    loading=setInterval(finishPack,400);
+    const pending=v.whenLoaded?.();
+    if(pending?.then)pending.then(finishPack,finishPack);
    }else if(s.ready&&!asks&&(localStyle||saved)&&s.selected!==(localStyle||saved)){
     restoreStyle(localStyle||saved);showPack();
    }else if(s.ready&&!asks&&!localOnly&&!selectedPack&&saved){usePack(saved);showPack();}
@@ -27904,6 +28381,7 @@ function mount(H){
  }
  function close(){walkVoice=walkRequest=null;paceUndo.length=paceRedo.length=0;localPaces.price=localPaces.explanation=paceTrial=paceCue=null;drawingHelp=definitionContext=definitionWait=null;preparedLine=null;pendingFrameCopy=null;recentDrawingSets.length=0;drawingRecovery=null;drawingHabits.clear();learnDrawingHabits=true;drawingLessons.clear();pendingReport=reportEdit=reportOffer=null;suggestReports=true;mutedReportKeys.clear();reportLessons.clear();learnReports=true;best?.reset();zoneSounds.clear();chartPriorities=[];drawingTimings.length=setupTimings.length=previewTimings.length=0;studySounds.clear();H.voice()?.natural?.clearAudio?.();adaptStartup=false;timings.length=pauseHistory.length=playbackTimes.length=helpStarts.length=0;measuring=awaitingStart=null;pairTimes=[];learnPairs=false;extensionVotes=[];reviewIssues=[];reviewLessons=[];reviewClock=null;reviewMenu=null;marketReview=null;intervalTrip=null;refreshRoute=null;samples.clear();repairVotes=[];pausedPlan=null;clarification=null;suspended=[];quickBackup=null;missedAudio=[];voiceSetup=null;freeing++;deaf=false;probe.reset();callId++;before=[];frames=[];length=0;fallback.reset();cancelHearing();stream?.getTracks().forEach(t=>t.stop());stream=null;if(node){node.port.onmessage=null;node.disconnect();node=null;}ctx?.close().catch(()=>{});ctx=null;lock?.release?.().catch(()=>{});lock=null;}
  function finish(why,words){
+  guideLessons.clear();lessonOffer=guideReview=null;
   correctionReview=null;resetPatterns(true);
   studyCorrections.clear();
   alertPatterns.clear();ignoredAlertNumbers.clear();learnAlertNumbers=true;suggestAlertSaves=true;

@@ -165,6 +165,44 @@ async function start(){
  localOnly.onchange=()=>{clearPageRun();status.textContent=localOnly.checked?'On this page only. Unsupported requests will not contact the planner.':'Planner available for supported requests.';};
  const brain=who.u==='owner'?window.AureumPetTasks?.brain?.(who.u,()=>localStorage,()=>sessionStorage,()=>Date.now()):null;
  // Results live outside the transcript, planner, saved turns and text-to-speech.
+ // A single, explicitly saved focus list per account and browser. No source,
+ // answer, chart value or candle identifier goes into the stored record.
+ const practiceKey='saturn.library.focus.v1.'+encodeURIComponent(who.u);
+ const practiceLifetime=7*86400000;
+ let practiceEpoch=0;
+ function forgetPractice(){
+  practiceEpoch++;
+  localStorage.removeItem(practiceKey);
+ }
+ function readPractice(){
+  const raw=localStorage.getItem(practiceKey);
+  if(raw===null)return null;
+  let p;
+  try{if(raw.length<1024)p=JSON.parse(raw);}catch{}
+  const finite=n=>Number.isSafeInteger(n)&&n>=0;
+  if(!p||!finite(p.at)||Date.now()<p.at||Date.now()-p.at>=practiceLifetime||
+   !/^[a-f0-9]{32}$/.test(p.salt)||!/^[a-f0-9]{64}$/.test(p.digest)||
+   !Array.isArray(p.items)||!p.items.length||p.items.length>3||
+   !p.items.every(a=>Array.isArray(a)&&a.length===3&&a.every(finite)&&a[0]>=1&&a[0]<=12&&a[1]<=100&&a[2]>=1&&a[2]>=a[1])||
+   new Set(p.items.map(a=>a[0])).size!==p.items.length){
+   forgetPractice();return null;
+  }
+  return p;
+ }
+ async function practiceDigest(salt,material){
+  const bytes=new TextEncoder().encode(JSON.stringify([salt,who.u,material]));
+  return Array.from(new Uint8Array(await window.crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ }
+ async function libraryApi(body,signal){
+  const response=await api(body,signal);
+  if(body.action==='companionFileDelete'||body.action==='companionIndex'){
+   reader?.reset();
+   try{forgetPractice();}catch{status.textContent='Unable to clear practice data. Clear this site’s browser storage.';}
+  }
+  return response;
+ }
+
+ try{readPractice();}catch{}
  const reading=element('section','ac-review-box');reading.hidden=true;
  reading.setAttribute('aria-label','Private Library results');reading.setAttribute('aria-live','polite');
  reading.style.cssText='max-height:32vh;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;min-width:0';
@@ -237,6 +275,19 @@ async function start(){
     expand.onclick=()=>{if(canNavigate())for(const d of contexts)d.open=true;};
     collapse.onclick=()=>{for(const d of contexts)d.open=false;};
     reading.append(expand,collapse);
+   }
+   if(typeof readPractice==='function'){
+    try{
+     if(readPractice()){
+      const erase=element('button','','Forget saved candle practice');erase.type='button';
+      erase.onclick=()=>{
+       if(!canNavigate())return;
+       try{forgetPractice();erase.disabled=true;erase.textContent='Saved practice cleared';}
+       catch{erase.textContent='Unable to clear practice. Retry';}
+      };
+      reading.append(erase);
+     }
+    }catch{}
    }
    // Only explicit Library result screens receive Reading help. Quiz and
    // automatic cards must not gain a way to inspect their hidden source.
@@ -3806,7 +3857,179 @@ async function start(){
        tell('Ask “Best citation near misses”, “Which condition limited the result?” or “Explain history bar 1”.');
        tell('Ask “Earliest citation match”, “Show false history bar”, “Previous citation match” or “Show history bar 2”.');
       }
-      function previewHistory(scope,depth,blocked,tell){
+      function rehearseHistory(scope,list,rows,uncertain,blocked,sample,tell){
+       // The chronological cursor is the only way forward. Do not publish a
+       // historyReview or the global evidence string (which names the tail).
+       const timeline=rows.slice().reverse(),answers=[],summaries=[];
+       const refs=list.map(g=>g.refs.filter(e=>scope.includes(e.id)&&!uncertain.includes(e)));
+       let bar=0,step=0;
+       function control(label,fn){
+        const button=element('button','',label);button.type='button';
+        button.onclick=()=>{
+         if(!result.contains(button))return;
+         if(!fresh()||reading.followup?.citationReview!==session){result.replaceChildren();tell('Review expired or passages changed. Reapprove the checklist.');return;}
+         if(!busy)fn();
+        };
+        result.append(button);
+       }
+       function stop(){result.replaceChildren();tell('Rehearsal ended. Manual checklist reports unchanged.');}
+       const outcome=r=>!r.known?'unknown':r.pass?'met':'not met';
+       const attempts=new Map();
+       const readingFor=a=>timeline[a.bar].checks[a.step];
+       function category(a){
+        if(a.guess===null)return 'Skipped';
+        if(a.right)return 'Correct';
+        if(!readingFor(a).known)return 'Insufficient evidence';
+        if(a.guess==='unknown')return 'Unsure despite available evidence';
+        return a.guess==='met'?'False positive':'Missed match';
+       }
+       function explainAnswer(a){
+        const g=list[a.step],r=readingFor(a);
+        tell('Condition '+g.number+' • '+timeline[a.bar].opened+' • '+category(a)+'.');
+        tell('Original answer • '+(a.guess??'skipped')+'. Recorded candle • '+outcome(r)+'. '+r.text);
+        if(r.boundary)tell(r.boundary);
+        tell('Manual report • '+(reports.get(g)||'open')+'. Independent of this candle and your rehearsal answers.');
+        for(const e of refs[a.step])cite(result,e);
+       }
+       function inspectAnswers(items,index=0){
+        result.replaceChildren();
+        const a=items[index];
+        tell('Original review • '+(index+1)+' of '+items.length+'.');
+        explainAnswer(a);
+        const opposite=category(a)==='False positive'?'Missed match':category(a)==='Missed match'?'False positive':null;
+        const others=opposite&&answers.filter(x=>x.step===a.step&&category(x)===opposite);
+        if(others?.length){
+         control('Contrast opposite mistake',()=>{
+          result.replaceChildren();
+          const distance=x=>Math.abs(timeline[x.bar].time-timeline[a.bar].time);
+          const nearest=Math.min(...others.map(distance));
+          tell('Same condition • closest opposite mistake by elapsed time • '+nearest+' seconds apart. Independent examples.');
+          explainAnswer(a);
+          for(const other of others.filter(x=>distance(x)===nearest))explainAnswer(other);
+          control('Back to mistake',()=>inspectAnswers(items,index));
+         });
+        }
+        if(index)control('Previous reviewed answer',()=>inspectAnswers(items,index-1));
+        if(index+1<items.length)control('Next reviewed answer',()=>inspectAnswers(items,index+1));
+        control('Return to rehearsal summary',recap);
+       }
+       function retryChecks(pool,index=0){
+        result.replaceChildren();
+        const a=pool[index],row=timeline[a.bar],g=list[a.step],r=readingFor(a);
+        tell('Private retry '+(index+1)+' of '+pool.length+' • '+row.opened+' • condition '+g.number+' • '+g.spec.title+'.');
+        tell(r.exercise||'The required measurement is unavailable for this candle.');
+        for(const e of refs[a.step])cite(result,e);
+        const submit=guess=>{
+         result.replaceChildren();
+         if(guess===null)tell('Deferred. This check stays available without a new score.');
+         else{
+          const previous=attempts.get(a);
+          const right=guess===outcome(r);
+          attempts.set(a,{count:(previous?.count||0)+1,right});
+          tell('Retry answer • '+guess+' • '+(right?'correct.':'incorrect.'));
+          explainAnswer(a);
+         }
+         if(index+1<pool.length)control('Next retry check',()=>retryChecks(pool,index+1));
+         control('Return to rehearsal summary',recap);
+        };
+        for(const label of ['met','not met','unknown'])control('Retry '+label,()=>submit(label));
+        control('Defer retry',()=>submit(null));
+        control('Pause retry',()=>{
+         result.replaceChildren();tell('Paused at check '+(index+1)+' of '+pool.length+'.');
+         control('Resume retry',()=>retryChecks(pool,index));
+         control('Return to rehearsal summary',recap);
+        });
+       }
+       function reviewMistakes(answered){
+        const errors=answered.filter(a=>!a.right),skipped=answers.filter(a=>a.guess===null);
+        const count=(set,label)=>set.filter(a=>category(a)===label).length;
+        for(const [label,pass] of [['False positive',false],['Missed match',true]]){
+         const known=answered.filter(a=>readingFor(a).known&&readingFor(a).pass===pass);
+         tell(label+' • '+count(known,label)+' of '+known.length+' answered checks where the rule was '+(pass?'met':'not met')+'.');
+        }
+        tell('Definite answers without sufficient evidence • '+count(errors,'Insufficient evidence')+'. Unsure despite available evidence • '+count(errors,'Unsure despite available evidence')+'.');
+        const pending=answers.filter(a=>!a.right&&!attempts.get(a)?.right);
+        if(attempts.size){
+         const recovered=[...attempts].filter(([,v])=>v.right).map(([a])=>a);
+         tell('Retry submissions • '+[...attempts.values()].reduce((sum,v)=>sum+v.count,0)+'. Corrected original mistakes • '+recovered.filter(a=>a.guess!==null).length+' of '+errors.length+'. Completed skips correctly • '+recovered.filter(a=>a.guess===null).length+' of '+skipped.length+'. Still available • '+pending.length+'.');
+        }
+        if(errors.length)control('Inspect original mistakes',()=>inspectAnswers(errors));
+        if(skipped.length)control('Inspect original skips',()=>inspectAnswers(skipped));
+        if(pending.length){
+         control('Retry outstanding checks',()=>retryChecks(pending));
+         const pendingErrors=pending.filter(a=>a.guess!==null);
+         if(pendingErrors.length&&pendingErrors.length<pending.length)control('Retry mistakes only',()=>retryChecks(pendingErrors));
+         const steps=new Set(pending.map(a=>a.step));
+         for(const i of steps){
+          const group=pending.filter(a=>a.step===i);
+          tell('Condition '+list[i].number+' • '+group.length+' outstanding. Among these, original false positives '+count(group,'False positive')+', missed matches '+count(group,'Missed match')+'.');
+          if(steps.size>1)control('Retry condition '+list[i].number,()=>retryChecks(group));
+         }
+        }else tell('No outstanding checks in this rehearsal.');
+       }
+       function recap(){
+        result.replaceChildren();
+        const answered=answers.filter(a=>a.guess!==null);
+        tell('Rehearsal complete • '+summaries.length+' candles. '+answered.filter(a=>a.right).length+' correct of '+answered.length+' answered • '+(answers.length-answered.length)+' skipped.');
+        for(const label of ['met','not met','unknown','impossible'])tell('Checklist '+label+' • '+summaries.filter(s=>s===label).length+'.');
+        for(const [i,g] of list.entries()){
+         const missed=answered.filter(a=>a.step===i&&!a.right);
+         if(!missed.length)continue;
+         tell('Condition '+g.number+' • '+missed.length+' incorrect answers.');
+         for(const e of refs[i])cite(result,e);
+         for(const a of missed.slice(0,3))tell(timeline[a.bar].opened+' • answered '+a.guess+'. '+timeline[a.bar].checks[i].text);
+         if(missed.length>3)tell('Showing the first three misses for this condition.');
+        }
+        reviewMistakes(answered);
+        control('End rehearsal',stop);
+       }
+       function draw(){
+        result.replaceChildren();
+        const row=timeline[bar],g=list[step],r=row.checks[step];
+        const current=answers.find(a=>a.bar===bar&&a.step===step);
+        tell('Private rehearsal • '+snapshot.description+' • candle '+(bar+1)+' of '+timeline.length+' • open '+row.opened+' • close '+sample.bars.at(-1-row.age).close+'. Recorded data only.');
+        if(bar&&!row.contiguous)tell('Timing gap since the preceding example. Do not assume continuity.');
+        tell('Check '+(step+1)+' of '+list.length+' • condition '+g.number+' • '+g.spec.title+'.');
+        for(const e of refs[step])cite(result,e);
+        if(!current){
+         tell(r.exercise||'The required measurement is unavailable for this candle.');
+         tell('Does this condition hold here?');
+         const submit=guess=>{
+          answers.push({bar,step,guess,right:guess===outcome(r)});
+          draw();
+         };
+         for(const label of ['met','not met','unknown'])control('Answer '+label,()=>submit(label));
+         control('Skip this check',()=>submit(null));
+        }else{
+         tell((current.guess===null?'Skipped.':current.right?'Correct.':'You answered '+current.guess+'.')+' Recorded • '+outcome(r)+'. '+r.text);
+         if(r.boundary)tell(r.boundary);
+         if(step+1<list.length)control('Next checklist condition',()=>{step++;draw();});
+         else{
+          const label=blocked.length?'impossible':row.failed?'not met':row.missing||uncertain.length?'unknown':'met';
+          if(!summaries[bar])summaries.push(label);
+          tell('Checklist on this candle • '+label+'.');
+          for(const [i,check] of row.checks.entries())tell('Condition '+list[i].number+' • '+outcome(check)+'.');
+          if(blocked.length)tell('No simultaneous match is possible under the reviewed bounds. Individual checks remain separate.');
+          for(const [metric,range] of blocked){
+           tell(metric+' would need to be '+(range.lc?'at least ':'above ')+range.lo+' and '+(range.hc?'at most ':'below ')+range.hi+' at once.');
+           for(const e of new Set(range.refs.map(x=>x.e)))cite(result,e);
+          }          if(uncertain.length){
+           tell('Unscored lines • '+uncertain.length+'. These cannot establish a historical match.');
+           for(const e of uncertain)cite(result,e);
+          }
+          if(bar+1<timeline.length)control('Next closed candle',()=>{bar++;step=0;draw();});
+          else control('Review rehearsal answers',recap);
+         }
+        }
+        control('Pause rehearsal',()=>{
+         result.replaceChildren();tell('Paused at candle '+(bar+1)+', check '+(step+1)+'.');
+         control('Resume rehearsal',draw);control('End rehearsal',stop);
+        });
+        control('End rehearsal',stop);
+       }
+       draw();
+      }
+      function previewHistory(scope,depth,blocked,tell,rehearsal=false){
        const refs=entries.filter(e=>scope.includes(e.id));
        const uncertain=refs.filter(e=>!e.group||e.group.spec.closed.lookback>1||/\b(?:last|latest)\b/i.test(e.line));
        const list=[...new Set(refs.filter(e=>!uncertain.includes(e)).map(e=>e.group))];
@@ -3816,18 +4039,20 @@ async function start(){
         cite(result,e);
        }
        if(blocked.length){
-        tell('Incompatible requirements. No candles classified as false. Choose a compatible subset and preview again.');
+        tell(rehearsal?'These bounds cannot hold together. Rehearse individual checks only.':'Incompatible requirements. No candles classified as false. Choose a compatible subset and preview again.');
         for(const [name,b] of blocked)tell(name+' • incompatible citations '+[...new Set(b.refs.map(r=>r.e.id))].join(', ')+'.');
-        return;
+        if(!rehearsal)return;
        }
        if(!list.length){tell('Uncheckable • no eligible standalone conditions.');return;}
+       if(rehearsal&&reading.releaseCitationLayer){tell('Remove citation markers before rehearsal.');return;}
        const live=checklistChart({});
        const samePanel=x=>x&&x.panel===snapshot.panel&&x.adapter===snapshot.adapter&&x.target===snapshot.target&&x.url===snapshot.url;
        if(!samePanel(live)){tell('Restore the original panel and replay mode before previewing history.');return;}
        const started=Date.now(),binding={chart:live.panel.chart,series:live.panel.series,zone:live.panel.TZ};
        tell('Review '+list.length+' distinct conditions. Uncheckable lines • '+uncertain.length+'. Approve this separate historical reading within 60 seconds.');
        historyButton('Cancel citation history',()=>{result.replaceChildren();tell('Historical review cancelled. Approved citations unchanged.');});
-       historyButton('Check citation history',()=>{
+       if(rehearsal)tell('Oldest to newest. Answer one condition at a time. Unknowns stay separate. No saved scores.');
+       historyButton(rehearsal?'Begin checklist rehearsal':'Check citation history',()=>{
         result.replaceChildren();
         const valid=()=>fresh()&&!busy&&Date.now()>=started&&Date.now()-started<60000&&reading.followup.citationReview===session;
         const sameWindow=x=>samePanel(x)&&x.data.windowKey===live.data.windowKey&&x.panel.chart===binding.chart&&x.panel.series===binding.series&&x.panel.TZ===binding.zone;
@@ -3838,6 +4063,7 @@ async function start(){
         if(!checked||!sameWindow(checklistChart({}))||!valid())return stop();
         if(!checked.timeline.length){tell('Uncheckable history • '+checked.results[0].text);return;}
         const rows=checked.timeline.map(b=>({...b,outcome:b.failed?'false':b.missing||uncertain.length?'uncheckable':'true'}));
+        if(rehearsal)return rehearseHistory(scope,list,rows,uncertain,blocked,checked.sample,tell);
         reading.releaseCitationLayer?.();
         historyReview={scope,depth,list,rows,uncertain,evidence:checked.evidence,position:0,
          captured:Date.now(),sample:checked.sample,...binding};
@@ -3881,7 +4107,7 @@ async function start(){
        if(history){
         const historical=constraints.filter(r=>!/\b(?:last|latest)\b/i.test(r.e.line));
         const impossible=[...bounds(historical)].filter(([,b])=>empty(b));
-        previewHistory(scope,history.depth,impossible,tell);
+        previewHistory(scope,history.depth,impossible,tell,history.rehearsal);
         return;
        }
        const measured=constraints.filter(r=>r.e.group?.result.known);
@@ -4064,6 +4290,7 @@ async function start(){
        const deck=selected.flatMap(g=>['rule','sources','reading'].map(type=>({type,g})));
        // Track categories and outcomes only for this view. Never store drafts.
        const practice=new Map(),candleAttempts=new Map();
+       let retrieval=null;
        let queue=deck,scores=[],round=0,index=0,attempted=false,hinted=false,done=false;
        const key=card=>card.g.number+'-'+card.type;
        const record=card=>practice.get(key(card));
@@ -4100,15 +4327,15 @@ async function start(){
          b.onclick=()=>{
           if(!view.contains(b))return;
           if(!active()){box.value='';view.replaceChildren(element('p','','Review unavailable. Reopen approved citations.'));return;}
-          fn();
+          return fn();
          };
          view.append(b);
         };
-        const end=()=>{box.value='';practice.clear();candleAttempts.clear();scores=[];view.replaceChildren(element('p','','Private teach-back ended.'));};
+        const end=()=>{box.value='';practice.clear();candleAttempts.clear();retrieval=null;scores=[];view.replaceChildren(element('p','','Private teach-back ended.'));};
         say('Private teach-back • citations '+ids.join(', ')+'. Use only the answer box below. '+gaps.length+' unverified lines excluded. No new chart reading.');
         if(pending.children.length)say('Pending corrections excluded.');
         const clear=()=>{
-         box.value='';practice.clear();candleAttempts.clear();scores=[];round=index=0;queue=deck;attempted=hinted=done=false;
+         box.value='';practice.clear();candleAttempts.clear();retrieval=null;scores=[];round=index=0;queue=deck;attempted=hinted=done=false;
          draw();
         };
         const inspect=()=>{
@@ -4129,6 +4356,153 @@ async function start(){
          if(old)old.replaceChildren(detail);
          else{const panel=element('section');panel.append(detail);view.append(panel);}
         };
+        function continuity(save){
+         if(typeof who==='undefined'||!who?.u||typeof readPractice!=='function')return;
+         const ranked=selected.map(g=>{
+          const missed=[...(candleAttempts.get(g.number)?.values()||[])].filter(x=>x.miss&&x.streak<2);
+          const wrong=missed.reduce((n,x)=>n+x.wrong,0)+deck.filter(c=>c.g===g&&record(c)?.latest!=='first').reduce((n,c)=>n+(record(c)?.misses||0),0);
+          return [g.number,missed.length,wrong];
+         }).filter(a=>a[2]).sort((a,b)=>b[1]-a[1]||b[2]-a[2]||a[0]-b[0]).slice(0,3);
+         const message=element('p','', '');
+         view.append(message);
+         const note=t=>message.textContent=t;
+         const valid=()=>active()&&view.contains(message)&&practiceKey==='saturn.library.focus.v1.'+encodeURIComponent(who.u);
+         if(save&&!ranked.length)return;
+         if(save)say('Optional • remember up to three difficult conditions for 7 days on this browser. Replaces the previous list for this account. Saves a salted passage fingerprint, time, condition numbers and counts only. Conditions '+ranked.map(a=>a[0]).join(', ')+'.');
+         const action=async()=>{
+          try{
+           const stored=readPractice();
+           if(!save&&!stored){note('No saved focus available. Expired entries are removed.');return;}
+           const epoch=practiceEpoch,raw=localStorage.getItem(practiceKey);
+           const salt=save?Array.from(window.crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''):stored.salt;
+           const digest=await practiceDigest(salt,picks.map(s=>[s.file,s.offset,s.start,s.end,s.excerpt]));
+           if(!valid())return;
+           if(epoch!==practiceEpoch||localStorage.getItem(practiceKey)!==raw){note('Saved practice changed. Please try again.');return;}
+           if(save){
+            if(!/^[a-f0-9]{64}$/.test(digest))throw Error();
+            localStorage.setItem(practiceKey,JSON.stringify({at:Date.now(),salt,digest,items:ranked}));
+            note('Saved on this browser. Reapprove the same passages in the same order, then start teach-back and choose “Check saved focus”.');
+            return;
+           }
+           if(!readPractice()||stored.digest!==digest||stored.items.some(([n])=>!rules[n-1])){
+            note('No matching focus. Reapprove the same unchanged passages in order.');return;
+           }
+           const match=stored.items.filter(([n])=>selected.some(g=>g.number===n));
+           if(!match.length){note('No saved conditions in this lesson.');return;}
+           note('Previous practice only • '+match.map(([n,count,wrong])=>'condition '+n+' • '+count+' candle examples pending, '+wrong+' wrong submissions').join('. ')+'. New answers start unscored.');
+           if(!offered){
+            offered=true;
+            button('Practice saved conditions',()=>{
+             if(!valid()||attempted||hinted||done||practice.size){note('Restart before switching practice.');return;}
+             try{
+              if(epoch!==practiceEpoch||!readPractice()||localStorage.getItem(practiceKey)!==raw){note('Saved focus changed or expired. Restart to check again.');return;}
+             }catch{note('Browser storage unavailable.');return;}
+             const chosen=match.map(([n])=>rules[n-1]);
+             const cards=chosen.flatMap(g=>deck.filter(c=>c.g===g));
+             selected.splice(0,selected.length,...chosen);
+             deck.splice(0,deck.length,...cards);
+             box.value='';draw();
+            });
+           }
+          }catch{if(valid())note('Secure local practice storage unavailable. This lesson still works.');}
+         };
+         let offered=false;
+         button(save?'Remember difficult conditions':'Check saved focus',action);
+         button('Forget saved focus',()=>{
+          try{forgetPractice();note('Saved focus cleared for this account on this browser.');}
+          catch{note('Could not clear local practice storage.');}
+         });
+        }
+        function recordCandle(attempts,age,correct,reason){
+         const before=attempts.get(age);
+         const miss=before?.miss||(!correct?reason:null);
+         const item={miss,recovered:!!miss&&correct,wrong:(before?.wrong||0)+Number(!correct),
+          streak:correct?(before?.streak||0)+1:0};
+         attempts.set(age,item);
+         return item;
+        }
+        // Only previously missed, in-scope examples can enter these rounds.
+        function retrievalCards(){
+         const h=historyReview;
+         const cards=[];
+         if(!h)return cards;
+         for(const g of selected){
+          const column=h.list.indexOf(g);
+          const refs=g.refs.filter(e=>h.scope.includes(e.id)&&!h.uncertain.includes(e)&&(focus?.[1]!=='citation'||e.id===+focus[2]));
+          if(column<0||!refs.length)continue;
+          const attempts=candleAttempts.get(g.number);
+          if(!attempts)continue;
+          for(const [age,item] of attempts){
+           const row=h.rows[age],reading=row?.checks[column];
+           if(item.miss&&reading?.known&&reading.exercise)cards.push({g,refs,age,reading,item,id:g.number+'-'+age});
+          }
+         }
+         return cards;
+        }
+        function reviewQueue(){
+         view.replaceChildren();
+         const cards=retrievalCards(),due=cards.filter(c=>c.item.streak<2);
+         const groups=selected.map(g=>{
+          const own=due.filter(c=>c.g===g);
+          return {g,own,open:own.filter(c=>!c.item.streak).length,errors:own.reduce((n,c)=>n+c.item.wrong,0)};
+         }).filter(group=>group.own.length).sort((a,b)=>b.open-a.open||b.errors-a.errors||a.g.number-b.g.number);
+         const ordered=groups.flatMap(({own})=>own.sort((a,b)=>a.item.streak-b.item.streak||b.item.wrong-a.item.wrong||a.age-b.age));
+         say('Private candle review • '+due.length+' due of '+cards.length+' previously missed examples. '+(cards.length-due.length)+' reached two consecutive correct answers.');
+         say('Most unresolved candles first, then more wrong submissions on due examples. Ties use condition number. Within a rule, unresolved and repeatedly missed candles come first. Alternate rules when possible.');
+         for(const {g,own,open,errors} of groups)say('Condition '+g.number+' • '+open+' unresolved, '+(own.length-open)+' awaiting confirmation • '+errors+' wrong submissions on these examples.');
+         const start=pool=>{
+          retrieval={ids:new Set(pool.map(c=>c.id)),last:null,correct:0,wrong:0,skipped:0};
+          ask();
+         };
+         const ask=()=>{
+          view.replaceChildren();
+          const round=retrieval;
+          const remaining=ordered.filter(c=>round.ids.has(c.id));
+          const current=remaining.find(c=>c.g.number!==round.last)||remaining[0];
+          const report=()=>say('This round • '+round.correct+' correct, '+round.wrong+' incorrect, '+round.skipped+' skipped. '+round.ids.size+' remaining.');
+          if(!current){
+           report();retrieval=null;
+           say('Round complete. Review the updated queue to repeat any outstanding checks.');
+           button('Review candle queue',reviewQueue);
+           button('Return to teach-back results',draw);return;
+          }
+          const {g,reading,age,item,refs}=current;
+          say('Retrieval • condition '+g.number+' • '+g.spec.title+'. '+reading.exercise);
+          say('Did the rule hold on this candle?');
+          const answer=guess=>{
+           view.replaceChildren();
+           round.ids.delete(current.id);round.last=g.number;
+           if(guess===null){
+            round.skipped++;say('Deferred to a later round. No answer recorded.');
+           }else{
+            const correct=guess===reading.pass;
+            if(correct)round.correct++;else round.wrong++;
+            const updated=recordCandle(candleAttempts.get(g.number),age,correct,item.miss);
+            say(correct?updated.streak===2?'Confirmed twice. Retired from this queue.':'Correct once. Check again in a separate round.':'Incorrect. '+item.miss+' Two consecutive correct answers are still required.');
+            say(reading.text);
+            if(reading.boundary)say(reading.boundary);
+            for(const e of refs)cite(view,e);
+           }
+           report();
+           button(round.ids.size?'Next retrieval':'Finish retrieval round',ask);
+           if(round.ids.size)button('Pause retrieval',reviewQueue);
+          };
+          button('Rule met',()=>answer(true));
+          button('Rule not met',()=>answer(false));
+          button('Defer this question',()=>answer(null));
+          button('Pause retrieval',reviewQueue);
+         };
+         if(retrieval){
+          say('Paused • '+retrieval.ids.size+' remaining. New candle answers or clearing practice will reset the paused round.');
+          button('Resume retrieval',ask);
+          button('Discard paused round',()=>{retrieval=null;reviewQueue();});
+         }else if(due.length){
+          button('Start retrieval round',()=>start(ordered));
+          if(groups.length>1)for(const {g,own} of groups)button('Retrieve condition '+g.number,()=>start(own));
+          if(due.some(c=>c.item.streak)&&due.some(c=>!c.item.streak))button('Confirm corrected candles',()=>start(ordered.filter(c=>c.item.streak)));
+         }else say('No further retrieval due in this lesson.');
+         button('Return to teach-back results',draw);
+        }
         function applyLesson(g,mode='all',position=0,peers=false){
          view.replaceChildren();
          const history=historyReview;
@@ -4222,15 +4596,15 @@ async function start(){
           say('Did this candle meet the stated rule?');
           const submit=guess=>{
            view.replaceChildren();
-           const prior=attempts.get(row.age);
+           retrieval=null;
            if(guess===null)say('Skipped. No score recorded.');
            else{
             const correct=guess===reading.pass;
             const reason=g.spec.closed.cross?(reading.pass?'A crossing was missed. Compare both sides of the transition.':'A crossing was reported without the required transition. Check both readings.'):
              reading.pass?'A qualifying close was rejected. Check the direction and equality rule.':
              reading.distance===0?'Equality was accepted at a strict boundary.':'A nonqualifying close was accepted. Check which side of the boundary is required.';
-            const miss=prior?.miss||(!correct?reason:null);
-            attempts.set(row.age,{miss,recovered:!!miss&&correct});
+            recordCandle(attempts,row.age,correct,reason);
+
             say(correct?'Correct for this candle.':'Review this comparison. '+reason);
            }
            evidence(row);
@@ -4261,7 +4635,8 @@ async function start(){
            for(const row of missed())evidence(row);
           });
          }
-         if(attempts.size)button('Clear candle practice',()=>{attempts.clear();leave();});
+         if([...attempts.values()].some(item=>item.miss))button('Review candle queue',reviewQueue);
+         if(attempts.size)button('Clear candle practice',()=>{attempts.clear();retrieval=null;leave();});
          if(position+1<candidates.length)button('Older lesson candle',()=>applyLesson(g,mode,position+1,peers));
          if(position)button('Newer lesson candle',()=>applyLesson(g,mode,position-1,peers));
          if(selected.length>1){
@@ -4296,6 +4671,8 @@ async function start(){
          say('Apply a taught rule to recorded candles. Rules with incorrect answers appear first.');
          const errors=g=>deck.reduce((sum,c)=>sum+(c.g===g?record(c).misses:0),0);
          for(const g of [...selected].sort((a,b)=>errors(b)-errors(a)))button('Apply condition '+g.number+' to candles',()=>applyLesson(g));
+         if(retrievalCards().length)button('Review candle queue',reviewQueue);
+         continuity(true);
          if(initial<deck.length)button('Review practice feedback',inspect);
          if(pending.length){
           say('Practice starts with repeated errors, then unanswered items, then hint-assisted answers.');
@@ -4310,6 +4687,7 @@ async function start(){
          button('Clear feedback and restart',clear);
          button('End teach-back',end);return;
         }
+        if(!round&&!index)continuity(false);
         const {g,type}=queue[index],c=g.spec.closed,ref=focus?.[1]==='citation'?g.refs.find(e=>e.id===+focus[2]):g.refs[0];
         const support=[...g.ids];
         const state=!g.result.known?'unknown':g.result.pass?'met':'not met';
@@ -4656,6 +5034,7 @@ async function start(){
         say(result,'Ask “Show coverage”, “Show citation changes” or “Restore previous citations”.');
        }else answer(/\b(?:share|have in common)$/.test(question)?'shared':'coverage');
        say(controls,'Ask “Start citation teach-back”, “Show citation checklist”, “Explain this in plain English” or “What should I check first?”');
+       say(controls,'Ask “Rehearse my checklist over the last 6 closed bars” to practice in order.');
        say(controls,'Ask “Preview citation history over the last 20 closed bars” for a separate historical review.');
        say(controls,'Ask “Which requirements can hold together?” or “What remains without citation '+ids[0]+'?”');
        say(controls,'Ask “Show citation conflicts”, “Compare polarity” or “Show citation exceptions”.');
@@ -9076,7 +9455,8 @@ async function start(){
      reading.followup({action:'chartCitations',question,history:{teach:true}});
     return true;
    }
-   const manualReview=/\b(?:citation|requirements?|condition) checklist\b|^(?:(?:inspect|show|undo|next) (?:my |the last |last )?manual check\b|mark (?:condition|wording)\b|mark (?:rsi|close|ema)\b.* (?:checked|reviewed|unresolved|open)$)/.test(question)||
+   const rehearse=/^rehearse (?:the |my |this )?(?:citation |approved )?checklist\b/.test(question);
+   const manualReview=!rehearse&&/\b(?:citation|requirements?|condition) checklist\b|^(?:(?:inspect|show|undo|next) (?:my |the last |last )?manual check\b|mark (?:condition|wording)\b|mark (?:rsi|close|ema)\b.* (?:checked|reviewed|unresolved|open)$)/.test(question)||
     approvedCitations&&reading.contains(approvedCitations.box)&&/^(?:what(?:'s| is) left to check|show unresolved checks|turn (?:this|these requirements) into a checklist|mark (?:it|that|this|this check) (?:as )?(?:checked|reviewed|unresolved|open))$/.test(question);
    if(manualReview){
     if(busy||disposed||!identityReady||panel.hidden||document.hidden)return true;
@@ -9133,16 +9513,17 @@ async function start(){
      reading.followup({action:'chartCitations',question,history:{miss:true}});
     return true;
    }
-   const historyStart=/^(?:preview|check|review|test|scan) (?:the )?(?:citation history|historical (?:citation|chart) (?:matches|requirements)|approved citations|these citations)(?: for citations? ([\d#, and]+?))?(?: (?:over|in|on|for) (?:the )?last (\d+) (?:closed |completed )?(?:bars?|candles?))?$/.exec(question);
+   const historyQuery=rehearse?question.replace(/^rehearse (?:the |my |this )?(?:citation |approved )?checklist\b/,"preview citation history"):question;
+   const historyStart=/^(?:preview|check|review|test|scan) (?:the )?(?:citation history|historical (?:citation|chart) (?:matches|requirements)|approved citations|these citations)(?: for citations? ([\d#, and]+?))?(?: (?:over|in|on|for) (?:the )?last (\d+) (?:closed |completed )?(?:bars?|candles?))?$/.exec(historyQuery);
    const historical=/^(?:(?:show|inspect|explain) (?:the )?)?(?:(?:earliest|first|latest|previous|older|newer|next) )?(?:(?:false|true|uncheckable) )?(?:citation match|history bar(?: #?\d+)?|citation history results)$/.test(question);
-   if(historyStart||historical||/^(?:preview|check|review|scan|test) citation history\b/.test(question)){
+   if(rehearse||historyStart||historical||/^(?:preview|check|review|scan|test) citation history\b/.test(question)){
     if(busy||disposed||!identityReady||panel.hidden||document.hidden)return true;
     input.value='';live?.stopDictation?.();
     const selection=historyStart?.[1];
     const validList=!selection||/^#?\d+(?:(?:, ?(?:and )?| and )#?\d+)+$/.test(selection);
     status.textContent=localOnly.checked||!approvedCitations||!reading.contains(approvedCitations.box)?'Approve a private citation comparison first.':
      (!historyStart&&!historical)||!validList?'Try “Preview citation history for citations 1 and 2 over the last 20 closed bars”.':
-     reading.followup({action:'chartCitations',question,history:historical?{inspect:true}:{scope:selection?.match(/\d+/g).map(Number),depth:Number(historyStart[2]??20)}});
+     reading.followup({action:'chartCitations',question,history:historical?{inspect:true}:{rehearsal:rehearse,scope:selection?.match(/\d+/g).map(Number),depth:Number(historyStart[2]??20)}});
     return true;
    }
    const together=/^(?:can|why can't|why cannot|why do) conditions? #?\d+ (?:and|with|vs) (?:condition )?#?\d+ (?:both )?(?:hold together|be true|conflict|overlap)$/.test(question)||/^(?:(?:which|what) (?:of the |of these )?(?:approved |chart )?(?:requirements|conditions|rules|citations) (?:can|could|do) (?:hold|work|be true|apply) together|(?:show|find|explain) (?:the )?(?:compatible requirements|compatible citations|common range|joint requirements)|(?:can|could|why can['’]t|why cannot|why do|why don['’]t) citations? #?\d+ (?:and|with|vs) (?:citation )?#?\d+ (?:both )?(?:hold together|be true(?: together)?|work together|conflict|disagree|overlap)|(?:what remains (?:if (?:i|we) (?:omit|exclude|leave out)|without|if)|what if (?:i|we) (?:omit|exclude|leave out)|leave out|exclude|omit|what remains after excluding) (?:citation #?\d+|source #?\d+|(?:file|source) .{1,120})(?: is left out)?)$/.test(question);
@@ -9534,7 +9915,7 @@ async function start(){
  root.append(pet,panel);document.body.append(root);moods=window.AureumCompanionAvatar.attach(root,pet,panel,api,who.u);
  const petSettings=panel.querySelector('.ac-mood-controls');if(petSettings)conversationTools.append(petSettings);
  const suggestion=panel.querySelector('.ac-insight');if(suggestion)transcript.before(suggestion);
- vault=member?null:window.AureumCompanionLibrary?.mount({panel,api,name,account:who.u,isBusy:()=>busy,canRead:()=>identityReady&&!disposed,recoveryTools:true,compact:true,onViewChange:view=>{
+ vault=member?null:window.AureumCompanionLibrary?.mount({panel,api:libraryApi,name,account:who.u,isBusy:()=>busy,canRead:()=>identityReady&&!disposed,recoveryTools:true,compact:true,onViewChange:view=>{
   if(view!=='chat')reader?.reset();
   const changed=panel.dataset.view!==view;panel.dataset.view=view;chat.hidden=view!=='chat';options.open=false;closeResearchTools();
   if(changed&&view==='chat'&&!panel.hidden){refreshJump();input.focus({preventScroll:true});}

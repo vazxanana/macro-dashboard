@@ -310,10 +310,18 @@ function mountVoice(root,panel,badge){
  const replay=button('Read latest',()=>speak(latest));
  const interrupt=button('Stop voice',()=>{stop();sync();});
  (panel.querySelector("header")||badge).prepend(interrupt);interrupt.className="ac-voice-stop";controls.append(select,pace,preview,auto,replay);
- let packBusy=false,packGeneration=0,pack,removePack,packInfo,importVoice,restorePack;
+ let packBusy=false,packGeneration=0,pack,removePack,packInfo,importVoice,restorePack,packLoad;
  const neuralId=()=>select.value.startsWith('kokoro:')?select.value.slice(7):null;
  if(neural){
-  async function loadPack(file=null,cachedOnly=false){
+  function loadPack(file=null,cachedOnly=false){
+   if(cachedOnly&&packBusy)return packLoad;
+   const pending=preparePack(file,cachedOnly);
+   packLoad=pending;
+   const clear=()=>{if(packLoad===pending)packLoad=null;};
+   pending.then(clear,clear);
+   return pending;
+  }
+  async function preparePack(file,cachedOnly){
    if(cachedOnly&&(packBusy||neural.ready()||!neural.installCached))return;
    if(packBusy){packGeneration++;packBusy=false;neural.dispose();pack.textContent='Load neural voices · 120 MB';sync('Loading stopped.');return;}
    const generation=++packGeneration;
@@ -483,6 +491,7 @@ function mountVoice(root,panel,badge){
   state:()=>({ready:neural.ready(),busy:packBusy,text:note.textContent,selected:neural.ready()?neuralId():null}),
   saved:()=>neural.saved(),
   restore:restorePack,
+  whenLoaded:()=>packBusy?packLoad:null,
   load(){neural.wake();pack.click();},
   choose(id){
    if(!neural.ready()||!neural.styles.some(([key])=>key===id))return false;
