@@ -1657,15 +1657,15 @@
       finally{download.disabled=false;}
     });
   }
-  async function goDate() {
+  async function goDate(given) {   // a date handed in (assets/saturn-control.js) is not asked for; the answer says what is shown
     const c=act(),initial=raw(c),token=c.token,replay=c.replay;
-    if(!initial.length||!window.msAsk)return;
-    const value=await window.msAsk('Enter a UTC date, or include hours and minutes.',new Date(initial.at(-1).time*1000).toISOString().slice(0,10),{title:'Go to a date',ok:'Go',placeholder:'2026-11-20 or 2026-11-20 14:30'});
+    if(!initial.length||(given==null&&!window.msAsk))return;
+    const value=given!=null?given:await window.msAsk('Enter a UTC date, or include hours and minutes.',new Date(initial.at(-1).time*1000).toISOString().slice(0,10),{title:'Go to a date',ok:'Go',placeholder:'2026-11-20 or 2026-11-20 14:30'});
     if(value==null)return;
     if(c!==act()||token!==c.token||replay!==c.replay){note('The chart changed. Open Go to a date again.');return;}
     const t=CR.utcDate(value),f=tfOf(c);
     if(t==null){note('Enter a valid UTC date such as 2026-11-20 or 2026-11-20 14:30.');return;}
-    if(built(c)){const L=shown(c),i=L.findLastIndex((b)=>b.time<=t);if(i<0){note('That date is before the first '+C.fmtPx(boxOf(c),mk(c).dec)+' box on this chart. Scroll back, or use candles.');return;}c.chart.timeScale().setVisibleLogicalRange({from:i-40,to:i+20});return;}
+    if(built(c)){const L=shown(c),i=L.findLastIndex((b)=>b.time<=t);if(i<0){note('That date is before the first '+C.fmtPx(boxOf(c),mk(c).dec)+' box on this chart. Scroll back, or use candles.');return;}c.chart.timeScale().setVisibleLogicalRange({from:i-40,to:i+20});return {kind:'box',time:L[i].time};}
     let B=shown(c),match=CR.locate(B,f,t);if(!match)return;
     // Explicit navigation may request one bounded older window. Replay always
     // remains inside its existing snapshot; a market change discards any result.
@@ -1686,6 +1686,7 @@
     const see=Math.max(50,Math.min(260,Math.round((c.host.clientWidth||800)/8)));
     c.chart.timeScale().setVisibleLogicalRange({from:match.index-Math.floor(see/2),to:match.index+Math.ceil(see/2)});
     c.series.priceScale().applyOptions({autoScale:true});
+    return {kind:match.kind,time:B[match.index].time,index:match.index};
   }
   function useSet(x) { S.ind = C.cleanInd(x.ind); S.col = C.cleanCol(x.col); S.type = x.type; S.cells.forEach((y) => { delete y.type; }); save(); relook(); bar(); CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) cmpLoad(c); }); CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { inds(c); legend(c, null); sessSoon(c); } }); note(`Setup "${x.name}" is on the charts.`); }
   async function addSet() { if (!window.msAsk) return; if ((S.sets || []).length >= 8) { note('Eight setups at most: delete one first.'); return; } const v = await window.msAsk('A name for this setup (its indicators, colours and chart type)', '', { title: 'Save this setup', ok: 'Save', max: 24 }); if (v == null) return;
@@ -2820,7 +2821,50 @@
       async put(b){clearLines(b.lines);if(typeof b.x==='string'&&b.x!==switches()){const I=await ideas();if(I)for(const k of ['traps','odds','ghost','mood'])if(I.on(k)!==b.x.includes(k))I.set(k,b.x.includes(k));}if(b.s!==JSON.stringify(S)||act().replay){applyState(JSON.parse(b.s));save();await Promise.all(inLay().map(ready));}}
     });
   }
+  // what assets/saturn-control.js reads, and the few view moves no button makes. View only: no order, account or saved data is changed here
+  const HANDS=Object.freeze({
+    state(){
+      const c=CELLS[S.act],x=S.cells[S.act];if(!c||!x)return null;const B=shown(c),r=B.length?c.chart.timeScale().getVisibleLogicalRange():null,R=c.replay;
+      return {n:S.n,lay:S.lay,act:S.act,k:x.k,label:C.labelOf(x.k),tf:x.tf,type:ty(c),vol:!!S.vol,sess:!!S.sess,brk:!!S.brk,xn:!!S.xn,lvl:!!S.lvl,lg:S.lg!==false,wm:S.wm!==false,ba:!!S.ba,pct:!!S.pct,log:!!S.log,wl:!!S.wl,tz:S.tz||'',syn:{...S.syn},range:c.rng,
+        fromTime:r&&B.length?B[Math.max(0,Math.min(B.length-1,Math.ceil(r.from)))].time:null,lastTime:B.length?B[B.length-1].time:null,toTime:r&&B.length?B[Math.max(0,Math.min(B.length-1,Math.floor(r.to)))].time:null,
+        sec:tfOf(c).sec,hole:HANDS.hole(),watch:S.watch.slice(),ind:S.ind.length,indOff:S.ind.filter((y)=>y.off).length,bars:B.length,from:r?r.from:null,to:r?r.to:null,replay:R?{time:R.bars[R.start].time,at:R.at,start:R.start,end:R.bars.length-1,playing:R.play!=null,speed:R.speed}:null};
+    },
+    scroll(d){   // answers how many candles it asked the chart to move (0 at the end of the loaded ones); the caller reads the chart again
+      const c=CELLS[S.act],ts=c.chart.timeScale(),r=ts.getVisibleLogicalRange(),n=shown(c).length;if(!r||!n)return 0;const w=r.to-r.from;
+      const by=d==='end'?n+4-r.to:d==='start'?-2-r.from:d<0?Math.min(0,Math.max(d,-r.from-2)):Math.max(0,Math.min(d,n+4-r.to));
+      if(Math.abs(by)>=.5)ts.setVisibleLogicalRange({from:r.from+by,to:r.from+by+w});return Math.abs(by)>=.5?by:0;},
+    goDate:(text)=>goDate(text),
+    zoom(f){const c=CELLS[S.act],ts=c.chart.timeScale(),r=ts.getVisibleLogicalRange();if(!r)return false;const w=Math.max(8,Math.min(5000,(r.to-r.from)*f));if(Math.abs(w-(r.to-r.from))<1)return false;ts.setVisibleLogicalRange({from:r.to-w,to:r.to});return true;},
+    hole(){   // [last candle before, first after] the latest stretch of over five days that is not loaded, or null
+      const c=CELLS[S.act],B=c.bars,gap=Math.max(5*86400,4*tfOf(c).sec);for(let i=B.length-1;i>0;i--)if(B[i].time-B[i-1].time>gap)return [B[i-1].time,B[i].time];return null;},
+    replayAt(t){const c=CELLS[S.act],R=c.replay;if(!R)return false;const j=R.bars.findIndex((x)=>x.time>=t);if(j<21||j>=R.bars.length-1)return false;pauseReplay(c);R.at=R.start=j;draw(c);fit(c);rpText(c);return true;},
+    async fill(a,b){   // asks for the candles from a to b that are not held, hole by hole; true when none is left (a hole is over five days without a candle)
+      const c=CELLS[S.act],token=c.token,f=tfOf(c),k=S.cells[c.i].k,gap=Math.max(5*86400,4*f.sec),now=Date.now()/1000,end=(now-a)/f.sec<=10000?now:Math.min(b,now);   // up to the live candles when that is near enough to load
+      if(end<now&&!c.replay){const h=HANDS.hole();if(h){c.bars=c.bars.filter((x)=>x.time>=h[1]);draw(c);}}   // an older block loaded before would leave a second hole
+      for(let n=0;n<30;n++){
+        const W=c.bars.filter((x)=>x.time>=a&&x.time<=end);let lo=null,hi=null,prev=a;
+        for(const x of W){if(x.time-prev>gap){lo=prev;hi=x.time-1;}prev=x.time;}
+        if(end-prev>gap){lo=prev;hi=end;}
+        if(lo==null)return true;
+        if(c.replay||C.CRYPTO.has(k)||f.id==='1Y'||(end-a)/f.sec>10000)return false;
+        let past=[];try{past=(await bars(k,f.id,'from='+Math.floor(lo)+'&to='+Math.floor(hi))).filter((x)=>x.time>=a&&x.time<=hi);}catch(e){}
+        if(c!==act()||token!==c.token)return false;const had=c.bars.length;if(past.length){c.bars=C.merge(past,c.bars);draw(c);keep(c.key,c.bars);}
+        if(c.bars.length===had)return false;
+      }
+      return false;
+    },
+    async span(a,b){   // the candles from a up to b (UTC seconds)
+      const c=CELLS[S.act];if(built(c))return false;await HANDS.fill(a,b-1);const B=shown(c);if(c!==act()||!B.length)return false;
+      const i=B.findIndex((x)=>x.time>=a),j=B.findLastIndex((x)=>x.time<b);if(i<0||j<i)return false;
+      c.chart.timeScale().setVisibleLogicalRange({from:i-.5,to:Math.max(j+.5,i+8)});c.series.priceScale().applyOptions({autoScale:true});return true;},
+    layout:(id)=>layout(id),
+    market(name){const n=(t)=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,''),w=n(name),k={gold:'xau',silver:'xag',bitcoin:'btc',ethereum:'eth',nasdaq:'nas100',euro:'eurusd',cable:'gbpusd'}[w]||w,m=C.MARKETS.find((x)=>x.k===k||n(x.label)===w||n(x.name)===w);return m?{k:m.k,label:m.label}:null;},
+    watch(k,on){const has=S.watch.includes(k);if(on&&!has)S.watch.push(k);else if(!on&&has)S.watch=S.watch.filter((y)=>y!==k);else return;save();wl();},
+    indHidden(off){S.ind.forEach((x)=>{if(off)x.off=true;else delete x.off;});S.ind=C.cleanInd(S.ind);save();indsAgain();},
+    close(){closePop();if(!pal.hidden)closePal();}
+  });
   window.AureumPageCompanion=Object.freeze({
+    hands:HANDS,
     markStudy(){
       const c=CELLS[S.act],cell=S.cells[S.act];
       if(!c||!cell||c.studyKey!==cell.k+'|'+cell.tf)return false;
