@@ -1108,6 +1108,45 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         return res.status(200).json({...await publicState(updated),...(tooSmall?{tooSmall}:{})});
       } catch { return res.status(503).json({error:'Could not verify or save the V3 switch state'}); }
     }
+    if (b.action === 'account-prefs') {
+      if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({error:'not allowed'});
+      const who = await signedIn(req);
+      if (!who || !ACC.ownerLevel(who)) return res.status(who ? 403 : 401).json({error:'owner only'});
+      if (!demoDb) return res.status(503).json({error:'Settings unavailable'});
+      const CT = require('./_chart-trade'), mine = ownTables(demoDb,who.u);
+      const change = b.account !== undefined;
+      if (change && (!CT.keyOk(b.account) || typeof b.label !== 'string' || b.label.length > 36 ||
+          /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(b.label) ||
+          (b.floor != null && (!Number.isFinite(b.floor) || b.floor <= 0 || b.floor > 1e15)) ||
+          (b.dayBps != null && (!Number.isInteger(b.dayBps) || b.dayBps < 1 || b.dayBps > 10000))))
+        return res.status(400).json({error:'Check the label and limits.'});
+      const release = change && liveSlot(who.u);
+      if (change && !release) return res.status(429).json({error:'Try saving again shortly.'});
+      try {
+        await demoDb.prepare('CREATE TABLE IF NOT EXISTS desk_account_prefs (username TEXT NOT NULL, account_key TEXT NOT NULL, label TEXT NOT NULL, floor REAL, day INTEGER, PRIMARY KEY(username,account_key))').run();
+        const configs = await CT.list(mine);
+        if (change) {
+          const rec = await ownerLiveLink(deps.store,env,who.u);
+          if (!rec?.accessToken || !(rec.exp > Date.now())) return res.status(403).json({error:'Reconnect cTrader first.'});
+          const a = selectableAccounts(await (d.readAccounts || readAccounts)(WS,rec.accessToken,env,{resolveUnknown:true})).find(a=>sameKey(linkedKey(env,a,who.u),b.account));
+          if (!a) return res.status(404).json({error:'Account no longer linked.'});
+          const demo = linkedKind(a)==='demo';
+          const writes = [demoDb.prepare('INSERT INTO desk_account_prefs(username,account_key,label,floor,day) VALUES(?,?,?,?,?) ON CONFLICT(username,account_key) DO UPDATE SET label=excluded.label'+
+            (b.floor===undefined?'':',floor=excluded.floor')+(b.dayBps===undefined?'':',day=excluded.day')).bind(who.u,b.account,b.label.trim(),b.floor??null,demo?null:b.dayBps??null)];
+          if (demo && b.dayBps !== undefined) {
+            if (rec.scope !== 'trade' || !CT.between(b.dayBps,CT.LIM.day)) return res.status(400).json({error:'Demo daily limits require trading access and 0.5% to 10%.'});
+            writes.push(mine.prepare('INSERT INTO chart_accounts(account_key,account_id,enabled,risk_bps,day_bps,changed_at) VALUES(?,?,0,?,?,?) ON CONFLICT(account_key) DO UPDATE SET day_bps=excluded.day_bps,changed_at=excluded.changed_at')
+              .bind(b.account,String(a.id),CT.LIM.risk.def,b.dayBps,Date.now()));
+          }
+          await demoDb.batch(writes);
+        }
+        const rows = (await demoDb.prepare('SELECT account_key,label,floor,day FROM desk_account_prefs WHERE username=?').bind(who.u).all()).results || [];
+        const prefs = new Map(rows.map(r=>[r.account_key,{key:r.account_key,label:r.label,floor:r.floor,day:r.day==null?null:r.day/100}]));
+        for (const c of change ? await CT.list(mine) : configs) prefs.set(c.key,{...prefs.get(c.key),key:c.key,day:c.dayBps/100,on:c.on});
+        return res.status(200).json({accounts:[...prefs.values()]});
+      } catch { return res.status(503).json({error:'Could not sync settings. Retry shortly.'}); }
+      finally { if (release) release(); }
+    }
     if (['chart-accounts', 'chart-set', 'chart-preview', 'chart-send', 'chart-book', 'chart-manage', 'chart-master'].includes(b.action)) {   // trading from X Charts (api/_chart-trade.js): the owner, demo accounts only
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await signedIn(req);

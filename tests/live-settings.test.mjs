@@ -58,10 +58,9 @@ test('wiring: the Worker routes it, /live serves the page, the Profile links it'
   assert.match(rd('cloudflare/src/worker.mjs'), /'live-settings': liveSettings/);
   assert.match(rd('vercel.json'), /"source": "\/live"/); assert.match(rd('scripts/build.sh'), /live\.html/);
   assert.match(rd('market-structure.html'), /href="\/live"/);
-  const page = rd('live.html'); assert.match(page, /\/api\/live-settings/); assert.deepEqual(page.split('\n').filter(line=>line.includes('localStorage.setItem')).map(line=>line.trim()),[
-    "localStorage.setItem('live:budget:'+key,JSON.stringify(limits));",
-    "if(label)localStorage.setItem('cp:label:'+key+':',label);"
-  ], 'only personal limits and labels may be saved on the device');
+  const page = rd('live.html'); assert.match(page, /\/api\/live-settings/); assert.doesNotMatch(page,/localStorage\.setItem/);
+  assert.match(page,/action:'account-prefs'/);
+  assert.match(page,/data-paper="x".*data-paper="y"/);
   // 4 Dec 2026: the page shows the Nasdaq and breakout live jobs' trades too (before, only the Profile card did)
   for (const f of ['live/account.json', 'live/obsidian.json', 'live/nq.json', 'live/vb.json']) assert.ok(page.includes(`cdata('${f}')`), f);
   assert.match(page, /id="jb-list"/); assert.match(page, /renderJobs\(\)/);

@@ -648,6 +648,33 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
 @media(min-width:901px){#live-linked-content:not([hidden]){grid-template-columns:minmax(0,1.7fr) minmax(330px,1fr)}}
 @media(max-width:640px){.live-console #live-account-cards button.live-account-card{min-width:142px;flex:0 0 142px}#account-budget .pr-stats b{font-size:17px}}
 </style>
+<style>
+.live-console #live-setup .v3-switch-row[data-state=ready]{background:var(--lc-well);color:var(--lc-ink);border:1px solid var(--lc-line);box-shadow:inset 0 3px var(--lc-rise)}
+.live-console #v3-auto-accounts .v3-switch-row{padding:18px;gap:12px;min-width:0;justify-content:flex-start}
+.live-console #v3-auto-accounts .v3-switch-row button{min-height:38px;color:var(--lc-ink);background:var(--lc-well);border:1px solid var(--lc-line)}
+.live-console #v3-auto-accounts input,.live-console #ct-form :is(input,select){background:var(--lc-bg);color:var(--lc-ink);border:1px solid var(--lc-line);font-variant-numeric:tabular-nums}
+#v3-auto-accounts strong,#live-account-cards strong{overflow-wrap:anywhere}
+#live-risk .grid{align-items:start;grid-template-columns:minmax(290px, .75fr) minmax(0,1.25fr)}
+#ru-list .row,#ct-form .row{padding:12px 0;gap:12px;align-items:center}
+#ru-list label,#ct-form label{line-height:1.45;white-space:normal;overflow-wrap:anywhere}
+#ru-list input{accent-color:var(--lc-rise);flex:none}
+#ru-list .row:has(:checked){background:color-mix(in srgb,var(--lc-rise) 6%,transparent)}
+#ru-list .row{padding-inline:10px}
+.review-links{display:flex;align-items:center;gap:10px;border:1px solid var(--lc-line);padding:12px 16px;border-radius:16px;margin:0 0 14px;background:var(--lc-well);flex-wrap:wrap}
+.review-links strong{margin-right:auto}.review-links small{color:var(--lc-muted);display:block;margin-top:3px}
+.review-links button{color:var(--lc-ink);border:1px solid var(--lc-line);background:var(--lc-well);font:inherit;font-weight:650;cursor:pointer;border-radius:11px;padding:11px 18px}
+.review-links button:hover,.review-links button:focus-visible,#v3-auto-accounts button:enabled:hover{border-color:var(--lc-rise)!important}
+#strategy-replay{scroll-margin-top:100px}
+#live-journal .live-journal-picker{padding:16px;border-radius:16px;gap:12px;background:var(--lc-well);margin-bottom:18px}
+#live-journal-account{font:inherit;font-weight:600;flex:1;min-height:44px;padding-inline:12px}
+#journal-edit[hidden],#journal-limit[hidden]{display:none!important}
+#journal-edit{min-height:42px}
+#live-journal .live-journal-picker label{font-size:14px}
+#account-edit{scroll-margin:100px}
+#live-risk .card{min-width:0}
+html[data-own] .review-links{display:none}
+@media(max-width:850px){#live-risk .grid{grid-template-columns:minmax(0,1fr)}.review-links strong{width:100%}.review-links button{flex:1;padding:12px 4px}}
+</style>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=1422a474e3">
 <link rel="stylesheet" href="/assets/mx-desk-glass.css?v=a8d229b3b6">
@@ -735,8 +762,8 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
           <label>Account label<input id="account-alias" maxlength="36" placeholder="e.g. Evaluation 1" autocomplete="off"></label>
           <label>Daily loss limit (%)<input type="number" step="0.01" min="0.01" max="100" id="budget-day" placeholder="Optional"></label>
           <label>Fixed equity floor<input type="number" step="0.01" min="0.01" id="budget-floor" placeholder="Account currency"></label>
-          <button type="submit" class="btn">Save on device</button>
-          <p>Clear a field to remove it. Personal limits only track drawdown. They do not change broker or Trade settings.</p>
+          <button type="submit" class="btn">Save across devices</button>
+          <p id="budget-hint"></p>
           <p id="budget-status" role="status"></p>
         </form></details>
       <div id="live-all-view" hidden>
@@ -812,9 +839,10 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     </section>
     <section class="live-group" id="live-setup" tabindex="-1" aria-labelledby="live-setup-t">
       <div class="live-group-head"><h2 id="live-setup-t">Accounts &amp; orders</h2><p>Connections, order controls and demo testing</p></div>
+      <div class="review-links"><strong>Strategy review<small>Paper performance · no orders</small></strong><button type="button" data-paper="x">Obsidian X ↗</button><button type="button" data-paper="y">Obsidian Y ↗</button></div>
       <div class="grid live-setup-cards">
       <section class="card wide" aria-labelledby="v3-auto-title">
-        <div class="live-card-head"><h3 id="v3-auto-title">Obsidian order controls</h3>
+        <div class="live-card-head"><h3 id="v3-auto-title">Order controls · V3, Original &amp; Breakouts</h3>
           <span class="live-chip">Demo &amp; live accounts</span></div>
         <p class="sub">A demo account can run V3, Original and the breakouts at the same time, each with its own risk. V3 and Original take many of the same trades, so together those are up to double the size. The Stop button blocks new orders of all three on every account here. It does not close positions, and it does not pause the real-money bot (Live risk has its own Pause).</p>
         <div id="v3-auto-accounts"></div>
@@ -881,6 +909,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     </section>
     <section class="live-group" id="live-risk" tabindex="-1" aria-labelledby="live-risk-t">
       <div class="live-group-head"><h2 id="live-risk-t">Live risk &amp; rules</h2><p>Existing real-money runner only</p></div>
+      <div class="review-links"><strong>Strategy review<small>Paper performance · no orders</small></strong><button type="button" data-paper="x">Obsidian X ↗</button><button type="button" data-paper="y">Obsidian Y ↗</button></div>
       <div class="grid">
       <section class="card" aria-labelledby="ct-t">
         <div class="live-card-head"><h3 id="ct-t">Risk and stops</h3><span class="live-chip live-risk-chip">Real money</span></div><p class="sub">Each trade's risk as a share of the balance. Gold: the broker's smallest size (1 oz) risks more than 2 % on a small account.</p>
@@ -899,6 +928,8 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
       <div class="live-journal-picker">
         <label for="live-journal-account">Journal source</label>
         <select id="live-journal-account"><option value="">Saved entries · all accounts</option></select>
+        <span id="journal-limit" class="live-chip" hidden></span>
+        <button id="journal-edit" class="btn" type="button" hidden>Edit label &amp; limits</button>
       </div>
       <div id="v-journal"></div>
     </section>
@@ -957,7 +988,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
   // anyone else gets nothing). A rule with no description there is shown as "Rule <id>". 6 Dec 2026.
   var NAMES = {};
   function names(d) { var R = (d && !d.trades && d.records) || [], N = {}; for (var i = R.length - 1; i >= 0; i--) { var r = R[i], k = String(r.kind || '').replace('obsidian-', ''); if (k && r.label && !N[k]) N[k] = String(r.label); } return N; }
-  function rname(k) { return NAMES[k] ? k + ' · ' + cut(NAMES[k], 56) : 'Rule ' + k; }
+  function rname(k) { return NAMES[k] ? k + ' · ' + NAMES[k] : 'Rule ' + k; }
   function cells(t) { var r0 = t.rows[0], h = r0 && r0.cells[0] && r0.cells[0].tagName === 'TH' ? [].map.call(r0.cells, function (c) { return c.textContent; }) : null; t.classList.toggle('has-h', !!h); if (!h) return;
     for (var i = 1; i < t.rows.length; i++) [].forEach.call(t.rows[i].cells, function (c, j) { c.setAttribute('data-l', h[j] || ''); }); }
   ['st-pos', 'sx-rules', 'tr-list', 'jb-list'].forEach(function (id) { var t = $(id); if (t) new MutationObserver(function () { cells(t); }).observe(t, { childList: true }); });
@@ -1430,11 +1461,39 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     ]);
     heroAmount('linked-balance-tiles');
   }
+  let sharedPrefs=new Map(), prefsEpoch=0, prefsSaving=false, prefsReady=false;
+  async function syncPrefs(change={}) {
+    const epoch=++prefsEpoch;
+    const r=await fetch('/api/ctrader-link',{method:'POST',credentials:'same-origin',cache:'no-store',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'account-prefs',...change}),signal:AbortSignal.timeout(15000)});
+    const data=await r.json();
+    if(!r.ok||!Array.isArray(data.accounts))throw Error(data.error||'Sync failed');
+    if(epoch!==prefsEpoch)return;
+    const firstSync=!prefsReady; prefsReady=true;
+    sharedPrefs=new Map(data.accounts.map(a=>[a.key,a]));
+    const view=$('live-account-view'),box=$('account-edit');
+    drawAccountNames();
+    journalLimit();
+    if(view.value&&(firstSync||!box.open||change.account===view.value)){
+      const open=box.open;box.dataset.key='';editAccount(view.selectedOptions[0]);box.open=open&&!box.hidden;
+    }
+    if(linkedNow){
+      const pref=sharedPrefs.get(linkedNow.key);
+      linkedNow.tradeDay=pref?.on?pref.day:null;
+      paintBudget(linkedNow);
+    }
+  }
+  function refreshPrefs(){
+    if(!document.hidden&&!prefsSaving&&autoAccounts.length)syncPrefs().catch(()=>{$('budget-status').textContent='Offline · check settings before saving.';});
+  }
+  document.addEventListener('visibilitychange',refreshPrefs);
+  setInterval(refreshPrefs,30000);
   function nickname(key) {
+    if(sharedPrefs.get(key)?.label!=null)return sharedPrefs.get(key).label;
     try {return key ? (localStorage.getItem('cp:label:'+key+':')||'').slice(0,36) : '';}catch{return '';}
   }
   function budgetFor(key) {
-    try {return JSON.parse(localStorage.getItem('live:budget:'+key))||{};}catch{return {};}
+    try {return {...JSON.parse(localStorage.getItem('live:budget:'+key)),...sharedPrefs.get(key)};}catch{return sharedPrefs.get(key)||{};}
   }
   function drawAccountNames() {
     const view=$('live-account-view');
@@ -1448,6 +1507,10 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
       o.textContent=(label?label+' · ':'')+(o.dataset.kind==='demo'?'Demo':'Live')+tail;
       const saved=Array.from($('live-journal-account').options).find(a=>a.value===o.value);
       if(saved)saved.textContent=o.textContent;
+      const link=Array.from($('v3-linked-account').options).find(a=>a.value===o.value);
+      if(link)link.textContent=o.textContent;
+      for(const node of document.querySelectorAll('[data-account-title]'))if(node.dataset.accountTitle===o.value)
+        node.textContent=(label||'Account')+tail;
     }
   }
   function editAccount(option) {
@@ -1458,24 +1521,32 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     box.open=false;box.dataset.key=key;
     $('account-alias').value=nickname(key);
     const prefs=budgetFor(key);
-    $('budget-day').value=prefs.day||'';
+    const d=$('budget-day'),demo=option.dataset.kind==='demo';
+    d.min=demo?'0.5':'0.01';d.max=demo?'10':'100';d.required=demo&&prefs.on!=null;
+    d.defaultValue=d.value=prefs.day||'';
+    $('budget-hint').textContent=demo?'Changing this limit updates X Charts Trade (0.5–10%). New demo orders stop at 85%. This does not turn trading on.':'Personal tracking only. Live orders and runner settings do not change.';
     $('budget-floor').value=prefs.floor||'';
-    $('budget-status').textContent='';
+    $('budget-status').textContent=sharedPrefs.get(key)?.label==null&&(nickname(key)||prefs.floor||prefs.day&&prefs.on==null)?'Review and save to sync these device settings.':'';
   }
-  $('account-prefs').onsubmit=function(e){
+  $('account-prefs').onsubmit=async function(e){
     e.preventDefault();
     const view=$('live-account-view'),key=view.value;
     if(!key||overviewAll||key!==$('account-edit').dataset.key)return;
     const label=$('account-alias').value.trim().replace(/[\u0000-\u001F\u202A-\u202E\u2066-\u2069]/g,'').slice(0,36);
     const limits={day:$('budget-day').valueAsNumber||null,floor:$('budget-floor').valueAsNumber||null};
+    if(prefsSaving)return;
+    const status=$('budget-status'),submit=e.currentTarget.querySelector('button');
+    if(!prefsReady){status.textContent='Refreshing settings. Review before saving.';refreshPrefs();return;}
+    const change={account:key,label,floor:limits.floor};
+    if(view.selectedOptions[0].dataset.kind==='live')change.dayBps=limits.day==null?null:Math.round(limits.day*100);
+    if($('budget-day').value!==$('budget-day').defaultValue)change.dayBps=limits.day==null?null:Math.round(limits.day*100);
+    prefsSaving=true;submit.disabled=true;
+    status.textContent='Saving…';
     try {
-      localStorage.setItem('live:budget:'+key,JSON.stringify(limits));
-      if(label)localStorage.setItem('cp:label:'+key+':',label);
-      else localStorage.removeItem('cp:label:'+key+':');
-      $('budget-status').textContent='Saved on this device.';
-      drawAccountNames();syncAccountDirectory(view.selectedOptions[0]);
-      if(linkedNow?.key===key)paintBudget(linkedNow);
-    } catch { $('budget-status').textContent='Unable to save on this device.'; }
+      await syncPrefs(change);
+      if(view.value===key)status.textContent='Saved across devices.';
+    } catch(err) {if(view.value===key)status.textContent=err.message||'Sync failed. Try again.';}
+    finally {prefsSaving=false;submit.disabled=false;}
   };
   function lossRoom(j,day,floor) {
     const stamp=Date.parse(j.at),date=new Date().toISOString().slice(0,10);
@@ -1504,21 +1575,8 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
       (ct?metric('To 85% cutoff',rate==null?'Unavailable':cash(Math.max(0,v.limit*.85-v.used)),'Before stop and pending risk'):
       metric('Closed today',v.closed==null?'Unavailable':cash(v.closed),'Since 00:00 UTC'))+'</div>'+
       (rate==null?'':'<div class="loss-track" aria-hidden="true"><i style="width:'+rate+'%"></i>'+(ct?'<span></span>':'')+'</div>')+
-      '<small>'+esc(stamp(j.streamAt||j.at))+' · daily loss includes floating P&amp;L. '+(ct?'Trade also checks stops, pending orders and proposed risk. This is not order capacity. The demo limit overrides personal tracking.':'Personal limits are visual only and never block orders.')+' Equity floor is fixed, not trailing.</small>';
+      '<small>'+esc(stamp(j.streamAt||j.at))+' · daily loss includes floating P&amp;L. '+(ct?'Trade also checks stops, pending orders and proposed risk. This is not order capacity. The daily limit is shared with X Charts.':'Personal limits are visual only and never block orders.')+' Equity floor is fixed, not trailing.</small>';
   }
-  async function loadTradeDay(j) {
-    if(j.account.kind!=='demo'||S.own)return;
-    try {
-      const res=await fetch('/api/ctrader-link',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'chart-accounts'}),signal:AbortSignal.timeout(8000)});
-      if(!res.ok)return;
-      const accounts=(await res.json()).accounts;
-      const match=accounts?.find(a=>a.key===j.key&&a.kind==='demo'&&a.on===true);
-      if(linkedNow===j && $('live-account-view').value===j.key && Number.isFinite(match?.dayBps)&&match.dayBps>0){
-        j.tradeDay=match.dayBps/100;paintBudget(j);
-      }
-    } catch { /* Personal tracking stays explicitly labelled. */ }
-  }
-
   function accountPulse(j) {
     if (!j.historyComplete || !Array.isArray(j.closes) || !j.closes.length ||
         j.closedCount!==j.closes.length || j.closes.some(r=>!Number.isFinite(r.net)||!Number.isFinite(Date.parse(r.closedAt)))) return null;
@@ -1584,7 +1642,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     $('linked-history-note').textContent = j.historyComplete ?
       'Tap a market to see the trade on its chart. The latest 20, after swap and commission; part closes count on their own.' :
       'Broker history is incomplete. Full-period totals are not shown.';
-    linkedNow = j; drawPulse(j);paintBudget(j);loadTradeDay(j); paintPositions($('linked-position-table'), j.positions, function () { return signed; });
+    linkedNow = j; drawPulse(j);j.tradeDay=sharedPrefs.get(j.key)?.on?sharedPrefs.get(j.key).day:null;paintBudget(j); paintPositions($('linked-position-table'), j.positions, function () { return signed; });
     linkedDay = null; drawClosed(j, signed); drawDays(j, signed); drawBreak(j, signed);
     drawLinkedCurve(j.closedCurve);
     { var n30 = signed(j.netClosed); $('linked-curve-net').textContent = Number.isFinite(j.netClosed) ? (n30.text || n30) + ' in 30 days' : ''; }
@@ -1702,7 +1760,8 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
       var detail=document.createElement('div'), head=document.createElement('div'), name=document.createElement('strong'),
         badge=document.createElement('span'), text=document.createElement('p'), btn=document.createElement('button');
       head.className='v3-switch-row-header'; text.className='v3-switch-status';
-      name.textContent=a.tail?'Account ending '+a.tail:'Linked account';
+      name.dataset.accountTitle=a.key;
+      name.textContent=nickname(a.key)?nickname(a.key)+' · '+(a.tail||a.kind):a.tail?'Account ending '+a.tail:'Linked account';
       badge.className='live-chip '+(a.kind==='demo'?'live-demo-chip':'live-risk-chip');
       badge.textContent=a.kind==='demo'?'Demo':'Live · real money';
       text.textContent=!autoState?'Status unavailable':active?(autoState.available?'On for new V3 orders':'Arm saved · routing unavailable'):autoState.available?'Off':'Off · order routing unavailable';
@@ -1967,6 +2026,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     resetDemoPreflight();
     $('v3-ct-connect').textContent = field.options.length>1 ? 'Manage cTrader connection' : 'Connect with trading access';
     if (v3Record) paintV3Record(); paintV3Switches();
+    refreshPrefs();
     if (S.own && !autoAccounts.length && !$('live-overview').hidden) enterLiveArea('#live-setup', false);   // nothing to show yet: the sign-in comes first
   }
 
@@ -2139,7 +2199,21 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
   }
 
   var loadedLinks = false, journalUserPicked = false;
+  function journalLimit() {
+    const key=$('live-journal-account').value,p=budgetFor(key);
+    $('journal-edit').hidden=!key;
+    $('journal-limit').hidden=!key;
+    $('journal-limit').textContent=p.day?'Daily limit · '+p.day+'%'+(p.on?' · Trade':' · Tracking'):'Daily limit not set';
+  }
+  $('journal-edit').onclick=()=>{
+    const key=$('live-journal-account').value;
+    if(!autoAccounts.some(a=>a.key===key))return;
+    history.pushState(null,'','#live-overview');showLiveArea('#live-overview');chooseAccount(key);
+    const box=$('account-edit');box.open=true;box.scrollIntoView({block:'center'});
+    $('account-alias').focus({preventScroll:true});
+  };
   function showJournal(force) {
+    journalLimit();
     if (!$('live-journal').hidden && !$('app').hidden && window.msLiveTradeJournal)
       window.msLiveTradeJournal($('live-journal-account').value, force);
   }
@@ -2296,6 +2370,14 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     }
   }
   var liveNav = document.querySelector('.live-jump');
+  document.querySelectorAll('[data-paper]').forEach(button=>button.onclick=()=>{
+    if(S.own)return;
+    if(location.hash!=='#live-setup')history.pushState(null,'','#live-setup');
+    showLiveArea('#live-setup');streamSync();
+    obsChoice.value=button.dataset.paper;selectObsidian(true);switchReview(obsChoice.value);
+    $('strategy-replay').scrollIntoView({block:'start'});
+    $('paper-content').focus({preventScroll:true});
+  });
   liveNav.addEventListener('click', function (event) {
     var a = event.target.closest('a[href^="#live-"]');
     if (!a || !liveNav.contains(a) || event.defaultPrevented || event.button !== 0 ||
