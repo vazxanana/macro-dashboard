@@ -165,3 +165,13 @@ test('timeframes left out stay out, monthly and hourly ranges are whole, and the
   }
   assert.ok(deep,'a deep retrace with a fresh extreme was seen');
 });
+
+test('more ways to name a range or leave one out; an unclear one is asked about',async()=>{
+  const F=q=>M.intent(q).frames;
+  assert.deepEqual(F('mtf gold not on m15'),['1d','4h','1h']);
+  assert.deepEqual(F('analyse gold between 15m and 4h'),['4h','1h','15m']);
+  assert.deepEqual(F('gold daily through 5 minute'),['1d','4h','1h','15m','5m']);
+  assert.deepEqual(F('mtf gold d1-m15'),['1d','4h','1h','15m']);
+  const p=page();for(const q of ['mtf gold except the lower ones','top down gold without the ltf'])assert.match((await p.say(q)).text,/^Which timeframes do you mean/,q);
+  await p.say('analyse gold');assert.match((await p.say('except the lower ones')).text,/^Which timeframes/);assert.doesNotMatch((await p.say('not on m15')).text,/• M15/);
+});

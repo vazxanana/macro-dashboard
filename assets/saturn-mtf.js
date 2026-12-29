@@ -16,9 +16,11 @@
     [/\b(?:checj|chekc|chck)\b/g,'check'],[/\btop dwn\b|\btop donw\b|\btopdown\b/g,'top down'],[/\bglod\b/g,'gold'],[/\bsetpus?\b|\bsteups?\b/g,'setup']];
   // "daily down to 5 min" means every timeframe from one to the other
   const LADDER=['1w','1d','4h','1h','15m','5m'],ONE='(?:monthly|mn1?|hourly|weekly|w1|daily|d1|h4|4h|4 ?hours?(?:ly)?|h1|1h|hourly|m30|30m|30 ?min(?:ute)?s?|m15|15m|15 ?min(?:ute)?s?|m5|5m|5 ?min(?:ute)?s?|1 ?hour)';
-  const RANGE=new RegExp('\\b'+ONE+'(?: chart)?(?: all the way)? (?:down to|up to|through to|down through|to) (?:the )?'+ONE+'\\b');
+  const RANGE=new RegExp('\\b'+ONE+'(?:(?: chart)?(?: all the way)? (?:down to|up to|through to|down through|through|thru|to) (?:the )?| ?[-–] ?)'+ONE+'\\b|\\bbetween (?:the )?'+ONE+' and (?:the )?'+ONE+'\\b');
+  // "except the lower ones" does not say which: asked, never guessed
+  const VAGUE=/\b(?:not|no|without|except(?: for)?|excluding|skip(?:ping)?|leave out|minus|drop)(?: on| including)?(?: the| any)? (?:(?:lower|higher|smaller|bigger|small|big)(?: (?:ones?|time ?frames?|tfs?))?\b|[lh]tfs?\b)/;
   // "not the weekly", "without the 15 minute or the 5 minute"
-  const NOT=new RegExp('\\b(?:not|no|without|except(?: for)?|excluding|skip(?:ping)?|leave out|minus|drop)(?: the| a| any)? '+ONE+'(?: chart| time ?frame)?(?:(?: ?,| or| and| nor)(?: the)? '+ONE+'(?: chart| time ?frame)?)*','g');
+  const NOT=new RegExp('\\b(?:not|no|without|except(?: for)?|excluding|skip(?:ping)?|leave out|minus|drop)(?: on| including)?(?: the| a| any)? '+ONE+'(?: chart| time ?frame)?(?:(?: ?,| or| and| nor)(?: the)? '+ONE+'(?: chart| time ?frame)?)*','g');
   // the ideas a request can be built from
   const MTF=/\b(?:multi[ -]?(?:time[ -]?frames?|tfs?)|multiple (?:time[ -]?frames|tfs)|mtf|top[ -]?down|(?:all|every|each) (?:of )?(?:the |my )?(?:time[ -]?frames?|tfs?)|across (?:all |the |every )*(?:time[ -]?frames|tfs)|htfs?|ltfs?|(?:higher|lower|bigger) (?:time[ -]?frames?|tfs?)|(?:higher|lower) (?:one|ones)|(?:tf|time[ -]?frame) (?:alignment|agreement)|big picture.*small picture)\b/;
   const AGREE=/\b(?:agree|agrees|agreement|disagree|align|aligned|alignment|lined up|lines up|line up|lining up|same way|same direction|conflict|conflicting|clash|clashing|match|matching|confirm|confirms|confirming)\b/;
@@ -32,7 +34,7 @@
     'saturn hey hi ok okay so do run give gimme show get make want need let lets us go through work start analyse analyze analysis read reading check look looking break breaks down breakdown structure multi multiple mtf time timeframe timeframes frame frames tf tfs top higher lower bigger small big htf ltf all every each both '+
     'full quick proper complete setup setups entry entries set find got scan identify spot see where what whats how agree agrees agreement disagree align aligned alignment lined line lining up clash clashing conflict conflicting match matching confirm confirms confirming same way direction pointing compare vs versus between '+
     'trend bias phase picture doing bullish bearish but zone zones level levels invalidate invalidates invalidation wrong idea dead kill kills fail fails valid no longer off void needs happen happens know when '+
-    'draw preview them should buy sell long short one ones worth taking based pair pairs yen next thing watch tell not or if m h d w with about they why which odd out again refresh rerun changed zoom say says does doing more lined lines no except excluding skip skipping leave minus drop').split(' '));
+    'draw preview them should buy sell long short one ones worth taking based pair pairs yen next thing watch tell not or if m h d w with about they why which odd out again refresh rerun changed zoom say says does doing more lined lines no except excluding skip skipping leave minus drop through thru including smaller ltfs htfs').split(' '));
   // the request as words: typos put right, timeframes and markets taken out and named
   function words(text){
     const P=planner();if(!P||typeof text!=='string'||!text.trim()||text.length>240)return null;
@@ -45,7 +47,7 @@
     const T=P.lex(q),markets=[...new Set(T.filter(x=>x.t==='market').map(x=>x.k))];
     let rest=q;for(const x of T.filter(x=>x.t==='market').reverse())rest=rest.slice(0,x.i)+' '+rest.slice(x.i+x.s.length);
     const known=(rest.match(/[a-z0-9]+(?:'[a-z]+)?/g)||[]).every(w=>WORDS.has(w.replace(/'s$/,''))||w==="what's"||w==="let's"||w==="that's");
-    return {q,found,markets,monthly,known,not,range};
+    return {q,found,markets,monthly,known,not,range,vague:VAGUE.test(q)};
   }
   const sorted=list=>list.slice().sort((a,b)=>SEC[b]-SEC[a]).slice(0,6);
   const without=(w,list)=>list.filter(f=>!w.not.includes(f));
@@ -69,7 +71,7 @@
       ||verb&&markets.length<2&&/\b(?:analy[sz]e|analysis|breakdown|break down|read|reading)\b/.test(q)&&(markets.length||here);
     if(!ok||!found.length&&!without(w,DEFAULT).length)return null;
     if(!mtf&&!setup&&!agree&&!w.monthly&&found.length===1)return null;   // one timeframe alone is the desk's own reading
-    return asked(w,found);
+    return w.vague?{...asked(w,found),unclear:true}:asked(w,found);
   }
   /* What a short message means straight after a reading; null when it is about something else. */
   function follow(text,d){
@@ -80,6 +82,7 @@
     // every follow-up is answered from a new reading of the market it names, or of the one last read
     const re=(more,frames=read)=>({ask:{markets:markets.length?markets:[d.market],frames:sorted(without(w,[...new Set([...frames,...found])])),draw:false,order:false,...(w.monthly?{monthly:true}:{})},market,...more});
     const fresh=()=>re({},found.length>1?found:read);
+    if(w.vague)return {unclear:true};
     if(w.not.length){const x=fresh();if(found.length>1)x.ask.frames=sorted(found);return x.ask.frames.length?x:null;}
     if(/\b(?:again|refresh|rerun)\b|\bwhat changed\b/.test(w.q)){const x=fresh();if(found.length>1)x.ask.frames=sorted(found);return {...x,changed:/\bchanged\b/.test(w.q)};}
     if(INVALID.test(q))return re({show:'wrong'});
@@ -212,6 +215,7 @@
     if(live){
       const d=s.data,f=DRAW.test(q)?(s.missed?null:{ask:{markets:[d.market],frames:d.reads.map(x=>x.f),draw:true,order:false},market:d.market,show:'draw'}):follow(text,d);
       // after a message I did not know, a bare "why" could be about anything
+      if(f?.unclear)return {run:async()=>({ok:false,text:UNCLEAR})};
       if(f&&!(s.missed&&f.bare)){release(env);P.release(env);return answer(env,f.ask,{...f,before:f.changed?d:null});}
     }
     const ask=intent(text);
@@ -220,10 +224,12 @@
       if(s){if(s.missed||P.parse(text))release(env);else s.missed=true;}
       return null;
     }
+    if(ask.unclear)return {run:async()=>({ok:false,text:UNCLEAR})};
     release(env);P.release(env);
     return answer(env,ask);
   }
   const head=d=>d.market.toUpperCase()+', read again now ('+stamp(d.ref)+' UTC, closed candles only)';
+  const UNCLEAR='Which timeframes do you mean? Name the ones to read, for example “analyse gold daily and h4”. Nothing was read.';
   const wrong=d=>d.reads.filter(x=>x.r.short==null).map(x=>'• '+LABEL[x.f]+': '+(x.r.way?'a close '+(x.r.way>0?'below ':'above ')+d.fmt(x.r.prot)+(x.r.crossed?' (price is already beyond it)':''):'it has no direction to invalidate')+'.').join('\n')+'\nOnly a candle close of that timeframe counts, not a wick.';
   // the part of a reading a follow-up asked for
   function part(d,f){
