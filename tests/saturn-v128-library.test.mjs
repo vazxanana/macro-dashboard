@@ -76,11 +76,9 @@ test('checks use closed candles only and say yes, no or unknown with the figures
   assert.equal((await S.check(s,env(bars.slice(-10)),{market:'xau'})).rows[0].status,'unknown');
   assert.match(S.report(at),/not a tested edge/);
 });
-test('a partly read rule is never reported as met',async()=>{
+test('a sentence with any unread part is never a rule',()=>{
   const s=S.study('1h.\n- Long when price is above the 2 SMA with convincing volume');
-  const bars=walk(H,NOW,100);bars.at(-2).close=1e5;
-  const r=await S.check(s,{now:()=>NOW*1000,candles:async()=>bars},{market:'xau'});
-  assert.equal(r.rows[0].status,'partly met');assert.ok(r.rows[0].unchecked.length);
+  assert.equal(s.rules.length,0);assert.equal(s.cannot.length,1);
 });
 test('approved rules are previewed through the planner and drawn only after a second approval',async()=>{
   const L=library(),p=page(),api=L.api();await L.add('s.md','Market: gold. Timeframe: 1h.\n- Buy when the 20 EMA crosses above the 50 EMA and RSI 14 is above 50.');
