@@ -155,8 +155,12 @@ async function start(){
  const quiet=()=>{feedback.dataset.quiet=String(restore.hidden&&/^(?:Ready|Doing it…|Reading the desk…|Planning…)$/.test(status.textContent));};
  quiet();const quietly=new MutationObserver(quiet);quietly.observe(feedback,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden']});
  let careEra=0,asking=0,careMute=false,petWorld,talk=null,extra=null,live=null,session=null,busy=false,lastDesk=null,talked=[],history=[],lastTask='',latestReply='',moods=null,vault=null,planning=null,identityReady=true,disposed=false;
- const nearLatest=()=>log.scrollHeight-log.scrollTop-log.clientHeight<45;
- const scrollLatest=()=>{log.scrollTop=log.scrollHeight;jump.hidden=true;};
+ // Reading or setting the scroll position makes the browser restyle the whole page at once. The move to the newest message
+ // therefore waits for the next frame, and a pending move counts as being there.
+ let endDue=false;
+ const toEnd=()=>{if(!endDue)return;endDue=false;log.scrollTop=log.scrollHeight;};
+ const nearLatest=()=>endDue||log.scrollHeight-log.scrollTop-log.clientHeight<45;
+ const scrollLatest=()=>{jump.hidden=true;if(typeof requestAnimationFrame!=='function'){log.scrollTop=log.scrollHeight;return;}if(!endDue){endDue=true;requestAnimationFrame(toEnd);}};
  const refreshJump=()=>{jump.hidden=nearLatest();};
  jump.onclick=()=>{scrollLatest();log.focus({preventScroll:true});};
  log.tabIndex=0;log.addEventListener('scroll',refreshJump);
@@ -220,7 +224,7 @@ async function start(){
    reading.releaseCitationLayer?.();
    reading.followup?.clearComparison?.();
    reading.followup=null;
-   reading.replaceChildren();reading.scrollTop=0;reading.hidden=!data;reading.onkeydown=null;
+   if(data||!reading.hidden||reading.firstChild){reading.replaceChildren();reading.scrollTop=0;}reading.hidden=!data;reading.onkeydown=null;
    if(!data){
     if(focusInside&&identityReady&&!disposed&&!document.hidden&&!panel.hidden)input.focus({preventScroll:true});
     return;
@@ -7603,7 +7607,7 @@ async function start(){
  try{const t=JSON.parse(sessionStorage.getItem(talkKey)||'null');if(t&&Date.now()-t.at<36e5&&Array.isArray(t.turns))talked=t.turns.filter(x=>x&&['user','pet'].includes(x.role)&&typeof x.text==='string').slice(-10);}catch{}
  const keepTalk=(q,r)=>{talked=talked.concat({role:'user',text:q.slice(0,500)},{role:'pet',text:r.slice(0,500)}).slice(-10);try{sessionStorage.setItem(talkKey,JSON.stringify({at:Date.now(),turns:talked}));}catch{}};
  try{const stored=JSON.parse(sessionStorage.getItem(key)||'[]');if(Array.isArray(stored))history=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));}catch{}
- function message(role,value,remember=true,persist=true,transient=!remember,silent=false,routeStatus=null){if(disposed||!identityReady)return;const follow=nearLatest(),previous=log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));if(careMute){row.hidden=true;row.style.display='none';remember=false;transient=false;silent=true;}log.append(row);let removed=0;while(log.children.length>30){removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}if(role==='assistant'&&!careMute){if(!silent&&(remember||transient)){if(live?.on())live.reply(text,routeStatus);else moods?.voice?.reply(text);}latestReply=text;copy.disabled=!text;}
+ function message(role,value,remember=true,persist=true,transient=!remember,silent=false,routeStatus=null){if(disposed||!identityReady)return;const follow=role==='user'||nearLatest(),previous=follow?0:log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));if(careMute){row.hidden=true;row.style.display='none';remember=false;transient=false;silent=true;}log.append(row);let removed=0;while(log.children.length>30){if(!follow)removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}if(role==='assistant'&&!careMute){if(!silent&&(remember||transient)){if(live?.on())live.reply(text,routeStatus);else moods?.voice?.reply(text);}latestReply=text;copy.disabled=!text;}
  if(remember){history.push({role,text:text.slice(0,600)});history=history.slice(-8);if(vault){if(persist)vault.record(role,text).catch(()=>{});}else try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}}}
  history.forEach(x=>message(x.role,x.text,false,false,false));
  function visibleText(selector){
@@ -8125,6 +8129,7 @@ async function start(){
     if(expand)group.append(...extra);
     else for(const action of extra)action.remove();
     more.focus({preventScroll:true});
+    toEnd();
     if(expand&&group.getBoundingClientRect().bottom>log.getBoundingClientRect().bottom)
       log.scrollTop+=group.getBoundingClientRect().bottom-log.getBoundingClientRect().bottom;
    };
@@ -9348,7 +9353,7 @@ async function start(){
   const study=idea&&chartPage&&window.AureumPageCompanion?.study?.();
   const answer=moods?.coach?.answer(q);
   // "no, I meant silver", "back to gold": the earlier request again with one thing changed, shown as it was read
-  const said=q,again=!voiceCheck&&!answer&&talk?.rewrite(q,[...log.children].reverse().find(x=>x.dataset.role==='assistant')?.querySelector('span')?.innerText||'');
+  const said=q,again=!voiceCheck&&!answer&&talk?.rewrite(q,{toString:()=>[...log.children].reverse().find(x=>x.dataset.role==='assistant')?.querySelector('span')?.innerText||''});
   if(again?.text){clearRecovery();message('user',q,false);message('assistant',again.text,false);input.value='';status.textContent='Ready';return;}
   if(again?.ask)q=again.ask;
   const heard=()=>{message('user',said,false);if(again?.note)message('assistant',again.note,false);};
@@ -9382,7 +9387,7 @@ async function start(){
    if(disposed||!identityReady)return;
    if(stale()){working(false);return;}
    if(text||!brain){lastDesk=deskAsk;lastTopicAt=Date.now();brain?.remember(deskAsk,chartPage&&current.market);}message('assistant',text||'I couldn’t read that just now. Try again in a moment.',false);
-   const said=text&&log.lastElementChild?.querySelector('span');if(said){layOut(said,text);log.lastElementChild.classList.add('ac-rich');log.scrollTop=Math.max(0,log.lastElementChild.offsetTop-6);}
+   const said=text&&log.lastElementChild?.querySelector('span');if(said){layOut(said,text);log.lastElementChild.classList.add('ac-rich');endDue=false;log.scrollTop=Math.max(0,log.lastElementChild.offsetTop-6);}
    offer(text?skills.next(deskAsk):skills.next(null));
    if(text&&reader&&!panel.hidden&&!localOnly.checked&&panel.dataset.view!=='files')reader.related(deskAsk.market,deskAsk.intent,(subject,search)=>{
     const row=log.lastElementChild;
