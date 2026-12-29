@@ -9963,6 +9963,19 @@ async function start(){
   hide(){toggle(false);},
   desk:a=>{const d=onDesk();if(!d)throw Error('no charts');return d.do(a);},snap:()=>onDesk().snap(),undesk:b=>onDesk().put(b),
   chartState:()=>!disposed&&identityReady&&onDesk()?context(false):null,
+  focusDayPanel:(number,expected,from,layout)=>{
+   if(disposed||!identityReady||!onDesk()||document.hidden)return false;
+   const before=context(false),id='cp'+(number-1);
+   if(before?.layout!==layout||before.activeChart!==from||window.msCharts?.list?.find(cx=>cx.id===id)!==expected)return false;
+   const cell=expected?.el?.closest?.('section.cp-cell');
+   if(!cell?.isConnected||cell.dataset.i!==String(number-1)||cell.getAttribute('role')!=='region'||!cell.getClientRects().length)return false;
+   const input=document.activeElement;
+   cell.focus({preventScroll:true});
+   if(input?.isConnected&&input.matches('textarea,input')&&!input.closest('.cp-cell'))input.focus({preventScroll:true});
+   if(disposed||!identityReady||!onDesk()||document.hidden)return false;
+   const after=context(false);
+   return after?.layout===layout&&after.activeChart===number;
+  },
   drawingChart:state=>!disposed&&identityReady&&onDesk()&&state?.activeChart&&window.msCharts?.list?.find(cx=>cx.id==='cp'+(state.activeChart-1)),
   briefingSnapshot:()=>!disposed&&identityReady&&onDesk()?.snap(),
   initialBriefingProgress(done,total,cancel,current){
