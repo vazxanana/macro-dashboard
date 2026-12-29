@@ -903,7 +903,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <script src="/assets/companion-session.js?v=af10dc25f2" defer></script>
 <script src="/assets/saturn-planner.js?v=e46e71fb84" defer></script>
 <script src="/assets/saturn-mtf.js?v=ce9445ea80" defer></script>
-<script src="/assets/saturn-talk.js?v=752d471311" defer></script>
+<script src="/assets/saturn-talk.js?v=6927140758" defer></script>
 <script src="/assets/saturn-recover.js?v=3be023faea" defer></script>
 <script src="/assets/saturn-coach.js?v=7be9125f4a" defer></script>
 <script src="/assets/saturn-strategy.js?v=eb913ac263" defer></script>
@@ -919,7 +919,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <link rel="stylesheet" href="/assets/mx-site-theme.css?v=e53e112ce4">
 <script defer src="/assets/mx-site-theme.js?v=0440222c77"></script>
 <script type="module" src="/assets/aureum-suite.mjs?v=619f4b3cb7"></script>
-<link rel="stylesheet" href="/assets/polaris-centre.css?v=b7a445b10c"><script defer data-polaris-build="0a96782fed70" data-twin-src="/assets/aureum-twin.mjs?v=7941ddbf68" data-twin-href="/assets/aureum-twin.css?v=507b13576f" data-href="/assets/polaris-brief.css?v=d3ef0c50e0" data-src="/assets/polaris-brief.js?v=afd73c57f9" src="/assets/polaris-centre.js?v=ed3e9df646"></script></head>
+<link rel="stylesheet" href="/assets/polaris-centre.css?v=b7a445b10c"><script defer data-polaris-build="4e8eefd958af" data-twin-src="/assets/aureum-twin.mjs?v=7941ddbf68" data-twin-href="/assets/aureum-twin.css?v=507b13576f" data-href="/assets/polaris-brief.css?v=d3ef0c50e0" data-src="/assets/polaris-brief.js?v=afd73c57f9" src="/assets/polaris-centre.js?v=ed3e9df646"></script></head>
 <body class="lab" data-astraea-native data-astraea-mode="glass"><div id="pl-launch" class="pl-sky" aria-hidden="true" hidden><div class="pl-orbit"><img alt="" width="92" height="92" src="/assets/polaris/aureum-gold.svg?v=3f1b10ffad"></div><strong>Aureum Desk</strong><span></span></div><script>(function(){try{var k="pl-launch-aureum-gold";if(self===top&&!sessionStorage.getItem(k)&&localStorage.getItem("pl-skip-aureum-gold")!=="1"){var l=document.getElementById("pl-launch");var dismiss=function(){l.hidden=true;removeEventListener("keydown",dismiss,true)};l.hidden=false;addEventListener("keydown",dismiss,true);setTimeout(dismiss,1800);sessionStorage.setItem(k,"1")}}catch(e){}})()</script>
 <div class="frame">
 <header class="top">
@@ -3465,10 +3465,15 @@ async function auditSignals(run,bars,options={}){
   };
   // the check for a person at risk (assets/saturn-talk.js), loaded at first use
   var careTalk=null,careLoading=null;
-  async function careFor(text){
+  // answers at once when the check is already loaded, so a command typed to the assistant still runs without a wait
+  function careFor(text){
     if(!text)return null;
-    if(!window.AureumSaturnTalk){var src=document.querySelector('template[data-companion-module="saturn-talk"]')?.content.querySelector('script')?.getAttribute('src');careLoading||=new Promise(function(done){if(!src)return done();var s=document.createElement('script');s.src=src;s.onload=s.onerror=done;document.head.append(s);});await careLoading;}
-    careTalk||=window.AureumSaturnTalk?.create()||null;return careTalk?.support(text)||null;
+    var check=function(){careTalk||=window.AureumSaturnTalk?.create()||null;return careTalk?.support(text)||null;};
+    if(window.AureumSaturnTalk)return check();
+    var src=document.querySelector('template[data-companion-module="saturn-talk"]')?.content.querySelector('script')?.getAttribute('src');
+    if(!src)return null;
+    careLoading||=new Promise(function(done){var s=document.createElement('script');s.src=src;s.onload=s.onerror=done;document.head.append(s);});
+    return careLoading.then(check);
   }
   $('#aiGenerate').onclick=async function(){
     clearAiCode();var epoch=aiEpoch, operation=$('#aiOperation').value, target=$('#aiTarget').value.split(':'),prompt=$('#aiInstructions').value.trim();
@@ -4470,7 +4475,7 @@ async function auditSignals(run,bars,options={}){
     form.onsubmit=async function(e){
       e.preventDefault();var request=$('#hyperionPrompt').value.trim();
       // a person at risk is answered before anything else, also while a test is running
-      var care=await careFor(request);
+      var care=careFor(request);if(care&&care.then)care=await care;
       if(care){careEra++;careMute=false;moods?.voice?.stop();if(busy)cancelled=true;message('user',request,false,true);message('assistant',care,false,true);careMute=busy;$('#hyperionPrompt').value='';status.textContent='Ready';return;}
       if(busy||!request)return;careMute=false;var era=careEra;
       moods?.voice?.stop();

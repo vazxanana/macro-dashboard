@@ -115,7 +115,8 @@ const bars=Array.from({length:320},(_,i)=>{const close=100+Math.sin(i/8);return 
   assert.equal(actions.some(a=>/hyperionPlan|aiCode|companionChatNew|companionChatAppend/.test(a.action)),false);
   await input.fill('Try a contextual analysis of this workflow');
   await tab('Send ↑').click();
-  await panel.getByText(/Request failed: Planner temporarily unavailable/).waitFor();
+  // wording with no trading word gets the fixed "could not understand" reply when the planner fails (assets/saturn-talk.js, 29 Dec 2026)
+  await panel.getByText(/I couldn’t understand that well enough to answer it/).waitFor();assert.equal(await panel.locator('.ac-chat-feedback .ac-status').textContent(),'Request failed');
   assert.equal(planAttempts,1);
   await tab('Restore prompt').click();
   assert.equal(await input.inputValue(),'Try a contextual analysis of this workflow');

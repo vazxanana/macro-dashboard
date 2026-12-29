@@ -58,3 +58,12 @@ test('the panel loads it and tells it of every message',()=>{
   for(const hook of ['talk?.hear()','talk?.rewrite(q,','talk?.reply(q','talk?.reset()'])assert.ok(host.includes(hook),hook);
   assert.match(readFileSync(new URL('../scripts/pwa.mjs',import.meta.url),'utf8'),/saturn-talk\\\.js/);
 });
+test('a correction that repeats "not" many times is read in linear time',()=>{
+  for(const [unit,tail] of [['not ,, ','x'],['not .. ','x'],['not 1,. ','x'],['not ,,, ','']]){
+    const c=chat();c.say('set an alert for gold at 2450','Done.');
+    const q=unit.repeat(200)+tail,t=performance.now();c.say(q);
+    assert.ok(performance.now()-t<1000,unit+' took '+Math.round(performance.now()-t)+' ms');
+  }
+  const c=chat();c.say('set an alert for gold at 2450','Done.');
+  assert.match(c.say('not 2450, 2,460').text,/at 2,460/);
+});

@@ -3422,10 +3422,15 @@ async function auditSignals(run,bars,options={}){
   };
   // the check for a person at risk (assets/saturn-talk.js), loaded at first use
   var careTalk=null,careLoading=null;
-  async function careFor(text){
+  // answers at once when the check is already loaded, so a command typed to the assistant still runs without a wait
+  function careFor(text){
     if(!text)return null;
-    if(!window.AureumSaturnTalk){var src=document.querySelector('template[data-companion-module="saturn-talk"]')?.content.querySelector('script')?.getAttribute('src');careLoading||=new Promise(function(done){if(!src)return done();var s=document.createElement('script');s.src=src;s.onload=s.onerror=done;document.head.append(s);});await careLoading;}
-    careTalk||=window.AureumSaturnTalk?.create()||null;return careTalk?.support(text)||null;
+    var check=function(){careTalk||=window.AureumSaturnTalk?.create()||null;return careTalk?.support(text)||null;};
+    if(window.AureumSaturnTalk)return check();
+    var src=document.querySelector('template[data-companion-module="saturn-talk"]')?.content.querySelector('script')?.getAttribute('src');
+    if(!src)return null;
+    careLoading||=new Promise(function(done){var s=document.createElement('script');s.src=src;s.onload=s.onerror=done;document.head.append(s);});
+    return careLoading.then(check);
   }
   $('#aiGenerate').onclick=async function(){
     clearAiCode();var epoch=aiEpoch, operation=$('#aiOperation').value, target=$('#aiTarget').value.split(':'),prompt=$('#aiInstructions').value.trim();
@@ -4427,7 +4432,7 @@ async function auditSignals(run,bars,options={}){
     form.onsubmit=async function(e){
       e.preventDefault();var request=$('#hyperionPrompt').value.trim();
       // a person at risk is answered before anything else, also while a test is running
-      var care=await careFor(request);
+      var care=careFor(request);if(care&&care.then)care=await care;
       if(care){careEra++;careMute=false;moods?.voice?.stop();if(busy)cancelled=true;message('user',request,false,true);message('assistant',care,false,true);careMute=busy;$('#hyperionPrompt').value='';status.textContent='Ready';return;}
       if(busy||!request)return;careMute=false;var era=careEra;
       moods?.voice?.stop();
