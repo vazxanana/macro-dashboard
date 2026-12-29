@@ -19,6 +19,8 @@
   }
   function ask() {
     var q = input.value.trim(); if (busy || q.length < 3) return;
+    // a person at risk is answered here and nothing is sent (assets/saturn-talk.js, when the companion has loaded it)
+    var T = window.AureumSaturnTalk; if (T && T.distress(q)) { input.value = ''; add('q', q); add('a', T.create().support(q)); return; }
     busy = true; btn.disabled = true; input.value = ''; add('q', q); var wait = add('a', 'Reading the desk…');
     fetch('/api/desk-chat', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, market: market() }) })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
