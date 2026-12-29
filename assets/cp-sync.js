@@ -33,7 +33,7 @@
   // what to do with one value. base = { n, h } of the last agreement; there = { n, v } or undefined
   function decide(here, there, base) {
     if (!there || there.v == null) return blank(here) ? 'none' : 'send';
-    if (here != null && same(here) === same(there.v)) return 'same';
+    if (here != null && (here === there.v || same(here) === same(there.v))) return 'same';
     const dirty = base ? here != null && sum(here) !== base.h : !blank(here), moved = !base || base.n !== there.n;
     return moved ? (dirty ? 'merge' : 'take') : dirty ? 'send' : here == null ? 'take' : 'same';
   }
@@ -73,15 +73,22 @@
     return 'changed';
   }
   // one exchange: read the account, take what moved there, send what moved here
-  async function run(first) {
+  async function run(first, afterFrame) {
     if (busy) { again = true; return []; } busy = true; const took = [];
     try {
+      if (afterFrame) await afterFrame;
       const { items } = await api(null, null, first); lastPull = Date.now(); const b = base(); b.u = U; let send = {}, full = false;
       const settle = (key, there) => {
         let here = read(key); const B = b.k[key], act = decide(here, there, B);
         if (key === 'state' && there && there.v) { b.own = pick(obj(there.v)); ls.set(BASE, JSON.stringify(b)); if (act === 'merge' || act === 'send') here = read(key); }   // a phone sends the account's own number of charts back
         if (act === 'none') { delete b.k[key]; return; }
-        if (act === 'same') { if (there && sum(here) === sum(there.v)) b.k[key] = { n: there.n, h: sum(there.v) }; return; }
+        if (act === 'same') {
+          if (there) {
+            const h = sum(there.v);
+            if (here === there.v || sum(here) === h) b.k[key] = { n: there.n, h };
+          }
+          return;
+        }
         if (act === 'send') { if (here.length > 290e3) { full = true; return; } send[key] = { n: there ? there.n : 0, v: here }; return; }
         if (act === 'take' || (key === 'state' && !B)) {
           if (act === 'merge') asideLayout(here);   // this browser's own charts from before: kept as a saved layout, never thrown away
@@ -118,11 +125,27 @@
     // is not required for a valid layout belonging to this account.
     const known = !o && prior.u === u && Array.isArray(local.cells) && local.cells[0]?.k && local.cells[0]?.tf;
     if (root.CP_EARLY) root.CP_EARLY.syncPath = known ? 'device' : 'server';
-    const took = run(true);
-    let timerId;
-    const slow = new Promise(ok => { timerId = setTimeout(() => ok(null), known ? 60 : 2500); });
-    const r = await Promise.race([took, slow]);
-    clearTimeout(timerId);
+    // The network read is already in flight. Parse, reconcile and persist only
+    // after the initial chart frame on the same device. Keep run() busy so
+    // visibility changes cannot start a second exchange while waiting.
+    const early = root.CP_EARLY;
+    const afterFrame = known && early && !early.painted && new Promise(resolve => {
+      const finish = () => {
+        clearTimeout(fallback);
+        delete early.resumeSync;
+        resolve();
+      };
+      const fallback = setTimeout(finish, 1800);
+      early.resumeSync = finish;
+    });
+    const took = run(true, afterFrame);
+    let r = null;
+    if (!known) {
+      let timerId;
+      const slow = new Promise(ok => { timerId = setTimeout(() => ok(null), 2500); });
+      r = await Promise.race([took, slow]);
+      clearTimeout(timerId);
+    }
     if (r === null) took.then((t) => { if (t.length) H.took(t); });
     addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (Date.now() - lastPull > 30e3) run(); } else if (timer && ready) { clearTimeout(timer); timer = 0; run(); } });
     addEventListener('online', () => later(500));

@@ -57,7 +57,7 @@ test('reuse the first read once, only for its own account', async () => {
 });
 
 test('only a previously synced layout for the verified user can bypass a slow refresh', async () => {
-  for (const [owner, wait, revision] of [['a', 60, true], ['a', 60, false], ['b', 2500, true], [null, 2500]]) {
+  for (const [owner, wait, revision] of [['a', 1800, true], ['a', 1800, false], ['b', 2500, true], [null, 2500]]) {
     const {ctx} = await boot({state:{cells:[{k:'xau',tf:'1h'}]}});
     if (owner) ctx.localStorage.setItem('cp-sync', JSON.stringify({u:owner,k:revision ? {state:{h:'prior'}} : {}}));
     let release, fire, delay, updated;
@@ -66,8 +66,16 @@ test('only a previously synced layout for the verified user can bypass a slow re
     const applied = new Promise(resolve => { updated = resolve; });
     const entry = ctx.CPSYNC.start('a',{markets:()=>[],narrow:()=>false,took:updated});
     assert.equal(delay, wait);
-    fire();
-    await entry;
+    if (owner === 'a') {
+      assert.equal(await entry, false);
+      assert.equal(ctx.CPSYNC.status().s, 'off');
+      if (revision) ctx.CP_EARLY.resumeSync(); else fire();
+      assert.equal(ctx.CP_EARLY.resumeSync, undefined);
+    } else {
+      assert.equal(ctx.CP_EARLY.resumeSync, undefined);
+      fire();
+      await entry;
+    }
     release({ok:true,json:async()=>({items:{lays:{n:2,v:JSON.stringify([{id:'l',name:'Late',state:{}}])}}})});
     assert.ok((await applied).includes('lays'));
     assert.equal(ctx.CPSYNC.layouts()[0].name, 'Late');

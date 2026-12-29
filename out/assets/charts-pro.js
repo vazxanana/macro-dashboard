@@ -492,6 +492,7 @@
       // Give the chart a paint opportunity before loading companion modules.
       requestAnimationFrame(() => {
         early.painted = true;
+        if (early.resumeSync) setTimeout(early.resumeSync, 0);
         if (early.startPanels) setTimeout(early.startPanels, 0);
         if (early.onPaint) setTimeout(early.onPaint, 0);
       });
