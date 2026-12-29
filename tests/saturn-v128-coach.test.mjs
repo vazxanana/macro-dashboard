@@ -118,7 +118,8 @@ test('feedback the person gives changes the coaching',()=>{
  const short=p.ask('coach me');
  assert.match(short,/Do this: waiting for the close/);assert.doesNotMatch(short,/last 14/);
  assert.match(p.ask("that didn't help"),/One more/);
- p.ask('coach me');assert.match(p.ask('not helpful'),/will not bring up/);
+ p.ask('coach me');assert.match(p.ask('not helpful'),/Should I stop bringing up/);
+ assert.match(p.ask('yes'),/will not bring up/);
  assert.equal(p.c.suggest({session:session({closed:[{mine:true,net:-1,closedAt:p.time()-1000}]})}),'');
 });
 
