@@ -1,14 +1,14 @@
 {
  "v": 1,
- "at": "2026-12-29T11:37:23.000Z",
+ "at": "2026-12-29T12:44:24.000Z",
  "target": "2026-12-30",
  "targetEvent": "USD FOMC Meeting Minutes",
  "targetType": null,
  "paperOnly": true,
  "regime": {
-  "label": "transitional dollar · liquidity flat · calm",
-  "smile": "mid",
-  "smileDetail": "transitional: no dominant USD force",
+  "label": "Dollar Smile right side (US outperformance) · liquidity flat · calm",
+  "smile": "right",
+  "smileDetail": "US outperformance: USD and real rates bid",
   "carryUnwind": false,
   "vix": 14.82,
   "vixTermRatio": 0.792,
@@ -21,8 +21,8 @@
    "chg": 0.01,
    "bias": "bear"
   },
-  "dxyProxy": 106.29,
-  "dxy5d": 0.17,
+  "dxyProxy": 106.45,
+  "dxy5d": 0.34,
   "broadUsd20dPct": 1.91,
   "sofrEffrBps": 8,
   "curve10y3m": 0.54,
@@ -33,9 +33,9 @@
  "assets": {
   "gold": {
    "label": "Gold",
-   "pUp": 0.496,
-   "score": -0.5,
-   "last": 3595.005,
+   "pUp": 0.487,
+   "score": -0.625,
+   "last": 3587.905,
    "expMovePct": 1.31,
    "naiveMovePct": 1.31,
    "volModel": "naive",
@@ -60,7 +60,7 @@
      "name": "Macro composite (TIPS, DXY, seasonal, CB buying, VIX)",
      "dir": "down",
      "w": 2,
-     "detail": "55% gold-supportive, DXY ≈ 106.3; against gold, because real yields and the dollar are"
+     "detail": "55% gold-supportive, DXY ≈ 106.5; against gold, because real yields and the dollar are"
     },
     {
      "k": "vix",
@@ -84,11 +84,25 @@
      "detail": "4.85%, +4 bp a week"
     },
     {
+     "k": "dxymom",
+     "name": "USD 5-day momentum (ICE DXY on OANDA)",
+     "dir": "down",
+     "w": 1,
+     "detail": "+0.34 pts in 5 sessions"
+    },
+    {
      "k": "hy",
      "name": "Credit stress (HY spreads)",
      "dir": "down",
      "w": 1,
      "detail": "3.53%, −18 bp a week"
+    },
+    {
+     "k": "smile",
+     "name": "Dollar Smile regime (USD cycle)",
+     "dir": "down",
+     "w": 1,
+     "detail": "right: US outperformance: USD and real rates bid"
     },
     {
      "k": "trend",
@@ -102,8 +116,8 @@
   "eurusd": {
    "label": "EUR/USD",
    "pUp": 0.48,
-   "score": -0.286,
-   "last": 1.06865,
+   "score": -0.571,
+   "last": 1.06658,
    "expMovePct": 0.35,
    "naiveMovePct": 0.35,
    "volModel": "naive",
@@ -131,6 +145,20 @@
      "detail": "4.85%, +4 bp a week"
     },
     {
+     "k": "dxymom",
+     "name": "USD 5-day momentum (ICE DXY on OANDA)",
+     "dir": "down",
+     "w": 1,
+     "detail": "+0.34 pts in 5 sessions"
+    },
+    {
+     "k": "smile",
+     "name": "Dollar Smile regime (USD cycle)",
+     "dir": "down",
+     "w": 1,
+     "detail": "right: US outperformance: USD and real rates bid"
+    },
+    {
      "k": "trend",
      "name": "Own price trend (close vs 20-day mean)",
      "dir": "down",
@@ -155,9 +183,9 @@
   },
   "usdjpy": {
    "label": "USD/JPY",
-   "pUp": 0.573,
-   "score": 0.526,
-   "last": 162.692,
+   "pUp": 0.577,
+   "score": 0.737,
+   "last": 162.766,
    "expMovePct": 0.2,
    "naiveMovePct": 0.2,
    "volModel": "naive",
@@ -185,11 +213,25 @@
      "detail": "4.85%, +4 bp a week"
     },
     {
+     "k": "dxymom",
+     "name": "USD 5-day momentum (ICE DXY on OANDA)",
+     "dir": "up",
+     "w": 1,
+     "detail": "+0.34 pts in 5 sessions"
+    },
+    {
      "k": "hy",
      "name": "Credit stress (HY spreads)",
      "dir": "up",
      "w": 1,
      "detail": "3.53%, −18 bp a week"
+    },
+    {
+     "k": "smile",
+     "name": "Dollar Smile regime (USD cycle)",
+     "dir": "up",
+     "w": 1,
+     "detail": "right: US outperformance: USD and real rates bid"
     },
     {
      "k": "trend",
@@ -209,9 +251,9 @@
   },
   "nq": {
    "label": "NQ (Nasdaq 100)",
-   "pUp": 0.556,
-   "score": -0.067,
-   "last": 27877.5,
+   "pUp": 0.553,
+   "score": -0.133,
+   "last": 27878,
    "expMovePct": 1.59,
    "naiveMovePct": 1.59,
    "volModel": "naive",
@@ -258,14 +300,21 @@
      "dir": "down",
      "w": 0.5,
      "detail": "4.85%, +4 bp a week"
+    },
+    {
+     "k": "dxymom",
+     "name": "USD 5-day momentum (ICE DXY on OANDA)",
+     "dir": "down",
+     "w": 0.5,
+     "detail": "+0.34 pts in 5 sessions"
     }
    ]
   },
   "es": {
    "label": "ES (S&P 500)",
-   "pUp": 0.54,
-   "score": 0,
-   "last": 7419.4,
+   "pUp": 0.535,
+   "score": -0.077,
+   "last": 7421.4,
    "expMovePct": 1.07,
    "naiveMovePct": 1.07,
    "volModel": "naive",
@@ -312,6 +361,13 @@
      "dir": "down",
      "w": 0.5,
      "detail": "4.85%, +4 bp a week"
+    },
+    {
+     "k": "dxymom",
+     "name": "USD 5-day momentum (ICE DXY on OANDA)",
+     "dir": "down",
+     "w": 0.5,
+     "detail": "+0.34 pts in 5 sessions"
     }
    ]
   }
@@ -340,7 +396,7 @@
    "name": "Macro composite (TIPS, DXY, seasonal, CB buying, VIX)",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "55% gold-supportive, DXY ≈ 106.3; against gold, because real yields and the dollar are",
+   "detail": "55% gold-supportive, DXY ≈ 106.5; against gold, because real yields and the dollar are",
    "weights": {
     "gold": 2
    }
@@ -411,8 +467,8 @@
    "k": "dxymom",
    "name": "USD 5-day momentum (ICE DXY on OANDA)",
    "cluster": "dollar",
-   "vote": 0,
-   "detail": "+0.17 pts in 5 sessions",
+   "vote": -1,
+   "detail": "+0.34 pts in 5 sessions",
    "weights": {
     "gold": 1,
     "eurusd": 1,
@@ -460,7 +516,7 @@
    "name": "Dollar Smile regime (USD cycle)",
    "cluster": "dollar",
    "vote": 0,
-   "detail": "mid: transitional: no dominant USD force",
+   "detail": "right: US outperformance: USD and real rates bid",
    "weights": {
     "gold": 1,
     "eurusd": 1,
@@ -469,9 +525,9 @@
     "es": 0.5
    },
    "perAsset": {
-    "gold": 0,
-    "eurusd": 0,
-    "usdjpy": 0,
+    "gold": -1,
+    "eurusd": -1,
+    "usdjpy": 1,
     "nq": 0,
     "es": 0
    }
@@ -492,7 +548,7 @@
    "name": "Yen carry-unwind risk (BoJ / VIX)",
    "cluster": "risk",
    "vote": null,
-   "detail": "USD/JPY +0.6% in 5 days: calm",
+   "detail": "USD/JPY +0.7% in 5 days: calm",
    "weights": {}
   },
   {
@@ -582,7 +638,7 @@
    "name": "Veteran: dollar (DXY), 4-week change",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "DXY +1.77% in 4 weeks",
+   "detail": "DXY +1.93% in 4 weeks",
    "weights": {},
    "challenger": true,
    "vs": "dxymom",
@@ -779,87 +835,167 @@
  "press": [
   {
    "src": "MarketWatch",
-   "title": "My brother took in our father — now he’s evicting my sisters from our family home. What can I do?",
-   "link": "https://www.marketwatch.com/story/my-brother-took-in-our-father-now-hes-evicting-my-sisters-from-our-family-home-what-can-i-do-6a3a19cf?mod=mw_rss_topstories",
-   "at": "2026-12-29T11:30:00.000Z"
+   "title": "How weak U.S. Treasury auctions are leading global bond markets lower",
+   "link": "https://www.marketwatch.com/story/how-weak-u-s-treasury-auctions-are-leading-global-bond-markets-lower-7288639a?mod=mw_rss_topstories",
+   "at": "2026-12-29T12:36:00.000Z"
   },
   {
    "src": "MarketWatch",
-   "title": "We fear our 401(k)s will run out. So why do we treat our paychecks as infinite?",
-   "link": "https://www.marketwatch.com/story/we-fear-our-401-k-will-run-out-so-why-do-we-treat-our-paychecks-as-infinite-77c7751f?mod=mw_rss_topstories",
-   "at": "2026-12-29T11:15:00.000Z"
+   "title": "OpenAI may lead the next big wave of IPOs after a historic 2026 on Wall Street",
+   "link": "https://www.marketwatch.com/story/openai-may-lead-the-next-big-wave-of-ipos-after-a-historic-2026-on-wall-street-f078a2d0?mod=mw_rss_topstories",
+   "at": "2026-12-29T12:30:00.000Z"
   },
   {
    "src": "MarketWatch",
-   "title": "My brother left 70% of his estate to charities. Can I challenge these beneficiary designations?",
-   "link": "https://www.marketwatch.com/story/my-brother-left-70-of-his-estate-to-charities-can-i-challenge-these-beneficiary-designations-3130aff3?mod=mw_rss_topstories",
-   "at": "2026-12-29T11:15:00.000Z"
-  },
-  {
-   "src": "FT",
-   "title": "Liberty Global to sell stake in Belgian unit ahead of Ziggo listing",
-   "link": "https://www.ft.com/content/2fece22d-2002-4327-afda-dcd588b94f84",
-   "at": "2026-12-29T11:08:44.000Z"
-  },
-  {
-   "src": "FT",
-   "title": "US takes record share of private capital fundraising despite Trump turbulence",
-   "link": "https://www.ft.com/content/900ee9d3-0862-4a01-aced-cdbc61050030?syn-25a6b1a6=1",
-   "at": "2026-12-29T11:00:02.000Z"
+   "title": "My brother is broke. My parents are selling him their $850,000 house at a discount. Am I selfish to object?",
+   "link": "https://www.marketwatch.com/story/my-brother-is-broke-my-parents-are-selling-him-their-850-000-house-at-a-discount-am-i-selfish-to-object-463404b8?mod=mw_rss_topstories",
+   "at": "2026-12-29T12:30:00.000Z"
   },
   {
    "src": "MarketWatch",
-   "title": "Taylor Swift’s former Beverly Hills estate, where she wrote ‘1989,’ sells for $6.9 million",
-   "link": "https://www.marketwatch.com/story/taylor-swifts-former-beverly-hills-estate-where-she-wrote-1989-sells-for-6-9-million-6523fbca?mod=mw_rss_topstories",
-   "at": "2026-12-29T10:03:00.000Z"
+   "title": "Wall Street took the Cuba strikes in stride. What would it take for a market shock to tip the U.S. into recession?",
+   "link": "https://www.marketwatch.com/story/wall-street-took-the-cuba-strikes-in-stride-what-would-it-take-for-a-market-shock-to-tip-the-u-s-into-recession-1e13546a?mod=mw_rss_topstories",
+   "at": "2026-12-29T12:28:00.000Z"
   },
   {
-   "src": "FT",
-   "title": "FirstFT: A look at Cuban drones Trump claims threatened the US",
-   "link": "https://www.ft.com/content/1035e3b4-ccd9-4142-8207-c4dd5ef2b038?syn-25a6b1a6=1",
-   "at": "2026-12-29T09:57:39.000Z"
+   "src": "panow.com",
+   "title": "In the news today : immigration limbo , Scott Moe on 2027 , Schultz hat trick at juniors",
+   "link": "https://panow.com/2026/12/29/in-the-news-today-immigration-limbo-scott-moe-on-2027-schultz-hat-trick-at-juniors/",
+   "at": "2026-12-29T12:15:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "FT",
-   "title": "Analysts’ views: hopes high for better performance in 2027 after difficult year",
-   "link": "https://www.ft.com/content/35ce624b-428c-413a-aa9f-0bae178d050e",
-   "at": "2026-12-29T05:30:02.000Z"
+   "src": "calgarysun.com",
+   "title": "Azimut Grants Stock Options",
+   "link": "https://calgarysun.com/press-releases/globe-newswire/azimut-grants-stock-options/",
+   "at": "2026-12-29T12:15:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "BBC",
-   "title": "'I'm not a size 10!' - Your rights to return Christmas presents",
-   "link": "https://www.bbc.co.uk/news/articles/cj5y1z6kzzxro?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-28T09:25:52.000Z"
+   "src": "news.webindia123.com",
+   "title": "RBI extends forex transaction disclosure norms to all authorised entities , sets January 15 deadline",
+   "link": "https://news.webindia123.com/news/Articles/Business/20261229/4538116.html",
+   "at": "2026-12-29T12:15:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "BBC",
-   "title": "Trump says he will not sign bill that puts tight limits on AI chip exports",
-   "link": "https://www.bbc.co.uk/news/articles/cr4ggw79p2qvo?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-28T08:29:23.000Z"
+   "src": "whtimes.co.uk",
+   "title": "Hertfordshire Council names cyber and finance top risks",
+   "link": "https://www.whtimes.co.uk/news/26850995.hertfordshire-council-names-cyber-finance-top-risks/",
+   "at": "2026-12-29T12:15:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "CNBC",
-   "title": "From a Kospi boom to K-pop AI: How the technology reshaped South Korea in 2026",
-   "link": "https://www.cnbc.com/2026/12/24/south-korea-ai-boom-2026.html",
-   "at": "2026-12-28T03:51:54.000Z"
+   "src": "glasgowtimes.co.uk",
+   "title": "Mongolia new spiritual leader enthroned at the age of 11",
+   "link": "https://www.glasgowtimes.co.uk/news/national/26850658.mongolias-new-spiritual-leader-enthroned-age-11/",
+   "at": "2026-12-29T12:15:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "BBC",
-   "title": "Singapore becomes first country to charge Megaspeed in Nvidia chip scandal",
-   "link": "https://www.bbc.co.uk/news/articles/c6wyy9080x2mo?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-28T03:37:58.000Z"
+   "src": "en.people.cn",
+   "title": "World sports 2026 year in review - People Daily Online",
+   "link": "https://en.people.cn/n3/2026/1229/c90000-20534237.html",
+   "at": "2026-12-29T12:15:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "CNBC",
-   "title": "Japan’s megabanks are betting billions on India’s credit boom",
-   "link": "https://www.cnbc.com/2026/12/23/japan-bank-india-economy-invest.html",
-   "at": "2026-12-28T02:01:54.000Z"
+   "src": "digitaltrends.com",
+   "title": "AI is devouring jobs in one of the world biggest economies , and the outlook is utterly bleak",
+   "link": "https://www.digitaltrends.com/computing/ai-is-devouring-jobs-in-one-of-the-worlds-biggest-economies-and-the-outlook-is-utterly-bleak/",
+   "at": "2026-12-29T12:15:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "BBC",
-   "title": "Rail passengers in parts of UK urged not to travel due to disruption and 'extremely busy' services",
-   "link": "https://www.bbc.co.uk/news/articles/c3qjjvvqk0zqo?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-27T19:16:26.000Z"
+   "src": "thestar.com.my",
+   "title": "Maduro security forces terrorized Venezuela . The US is keeping them muzzled but in place",
+   "link": "https://www.thestar.com.my/news/world/2026/12/29/maduros-security-forces-terrorized-venezuela-the-us-is-keeping-them-muzzled-but-in-place",
+   "at": "2026-12-29T12:15:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "news.webindia123.com",
+   "title": "New Year 2027 Guide : New Year Eve Celebrations , Gifting Ideas , Dining Experiences , Travel Escapes and Lifestyle Upgrades",
+   "link": "https://news.webindia123.com/news/Articles/Business/20261229/4538120.html",
+   "at": "2026-12-29T12:15:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "logisticsmanager.com",
+   "title": "Clarion Partners Europe acquires German logistics facility",
+   "link": "https://www.logisticsmanager.com/clarion-partners-europe-acquires-german-logistics-facility/",
+   "at": "2026-12-29T12:15:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "bankingnews.gr",
+   "title": "10 black scenarios markets underestimate : France default , bond crash , Europe energy crunch",
+   "link": "https://www.bankingnews.gr/diethni/articles/919768/10-black-scenarios-markets-underestimate-france-default-bond-crash-europe-energy-crunch",
+   "at": "2026-12-29T12:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "lankanewspapers.com",
+   "title": "Central Bank Identifies NICE Marketing Corp and 27 Other Entities as Illegal Pyramid Schemes",
+   "link": "https://www.lankanewspapers.com/2026/12/29/central-bank-identifies-nice-marketing-corp-and-27-other-entities-as-illegal-pyramid-schemes",
+   "at": "2026-12-29T12:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "openpr.com",
+   "title": "North Valley Solar Explains Ongoing Monitoring and Local",
+   "link": "https://www.openpr.com/news/4725466/north-valley-solar-explains-ongoing-monitoring-and-local",
+   "at": "2026-12-29T12:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "euronews.com",
+   "title": "An 11 - year - old boy is Mongolia new spiritual leader",
+   "link": "https://www.euronews.com/2026/12/29/an-11-year-old-boy-is-mongolias-new-spiritual-leader",
+   "at": "2026-12-29T12:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "ghanamma.com",
+   "title": "The Hypocrisy Of The Illegal - mining Fight – Ghanamma . com",
+   "link": "https://www.ghanamma.com/2026/12/29/the-hypocrisy-of-the-illegal-mining-fight-43/",
+   "at": "2026-12-29T12:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "thelocal.fr",
+   "title": "Europe in 2027 : How Europeans feel about the future as EU enters crucial year",
+   "link": "https://www.thelocal.fr/20261229/europe-in-2027-how-europeans-feel-about-the-future-as-eu-enters-crucial-year",
+   "at": "2026-12-29T12:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "ewn.co.za",
+   "title": "Rand recovers some ground after sliding to its weakest level",
+   "link": "https://www.ewn.co.za/2026/12/29/rand-recovers-some-ground-after-sliding-to-its-weakest-level",
+   "at": "2026-12-29T12:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "dailysabah.com",
+   "title": "Türkiye may skip January fuel tax increase to limit price pressures",
+   "link": "https://www.dailysabah.com/business/economy/turkiye-may-skip-january-fuel-tax-increase-to-limit-price-pressures",
+   "at": "2026-12-29T12:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "irannewsupdate.com",
+   "title": "Iran Bank Tejarat Has 104 Trillion Tomans in Loans Tied Up by Major Debtors",
+   "link": "https://irannewsupdate.com/news/news-digest/irans-bank-tejarat-has-104-trillion-tomans-in-loans-tied-up-by-major-debtors/",
+   "at": "2026-12-29T12:00:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "ghanamma.com",
+   "title": "If Part of Your Money Is in Dollars or Crypto , How Do You Budget for Trotro Fares in Cedis ? – Ghanamma . com",
+   "link": "https://www.ghanamma.com/2026/12/29/if-part-of-your-money-is-in-dollars-or-crypto-how-do-you-budget-for-trotro-fares-in-cedis-4/",
+   "at": "2026-12-29T12:00:00.000Z",
+   "via": "GDELT"
   }
  ],
  "scorecard": {
@@ -3464,44 +3600,44 @@
  "sources": {
   "fred:DGS10": "ok, last 2026-12-24",
   "fred:DGS2": "ok, last 2026-12-24",
-  "fred:DFII10": "ok, last 2026-12-24",
   "fred:T10YIE": "ok, last 2026-12-28",
-  "fred:BAMLH0A0HYM2": "ok, last 2026-12-24",
+  "fred:DFII10": "ok, last 2026-12-24",
   "fred:T10Y3M": "ok, last 2026-12-28",
   "fred:DTWEXBGS": "ok, last 2026-12-24",
+  "fred:BAMLH0A0HYM2": "ok, last 2026-12-24",
+  "fred:VXVCLS": "ok, last 2026-12-24",
+  "fred:VIXCLS": "ok, last 2026-12-24",
+  "fred:SOFR": "ok, last 2026-12-24",
   "fred:WALCL": "ok, last 2026-12-23",
   "fred:RRPONTSYD": "ok, last 2026-12-28",
-  "fred:SOFR": "ok, last 2026-12-24",
-  "fred:VIXCLS": "ok, last 2026-12-24",
   "fred:WTREGEN": "ok, last 2026-12-23",
   "fred:EFFR": "ok, last 2026-12-24",
-  "fred:VXVCLS": "ok, last 2026-12-24",
   "fred:SWPT": "ok, last 2026-12-23",
   "fred:BSCICP03DEM665S": "ok, last 2024-01-01",
   "release": "kept from today's earlier run",
   "ecb:2y": "ok, last 2026-12-28",
-  "bars:gold": "OANDA ok (1400 days)",
   "bars:eurusd": "OANDA ok (1400 days)",
+  "bars:gold": "OANDA ok (1400 days)",
   "bars:nq": "OANDA ok (1400 days)",
+  "bars:usdjpy": "OANDA ok (1400 days)",
   "bars:es": "OANDA ok (1400 days)",
   "bars:gbpusd": "OANDA ok (1400 days)",
-  "bars:usdchf": "OANDA ok (1400 days)",
   "bars:usdcad": "OANDA ok (1400 days)",
-  "bars:usdjpy": "OANDA ok (1400 days)",
+  "bars:usdchf": "OANDA ok (1400 days)",
   "calendar:thisweek": "ok (38 events)",
   "calendar:nextweek": "failed (HTTP 404)",
-  "calendar:cache": "using the last good copy for the week that failed (149 cached events)",
+  "calendar:cache": "using the last good copy for the week that failed (148 cached events)",
   "rss:Fed": "ok (20 items)",
   "rss:BoJ": "ok (49 items)",
   "rss:ECB": "ok (15 items)",
   "rss:MarketWatch": "ok (10 items)",
-  "rss:Guardian economics": "failed (HTTP 403)",
-  "rss:CNBC economy": "ok (30 items)",
   "rss:FXStreet": "failed (HTTP 403)",
   "rss:BBC business": "ok (50 items)",
-  "rss:FT global economy": "ok (25 items)",
+  "rss:Guardian economics": "failed (HTTP 403)",
+  "rss:CNBC economy": "ok (30 items)",
   "rss:FT markets": "ok (25 items)",
-  "rss:GDELT": "failed (fetch failed)",
+  "rss:FT global economy": "ok (25 items)",
+  "rss:GDELT": "ok (50 items)",
   "news:Finnhub": "skipped: no FINNHUB_KEY secret",
   "news:Marketaux": "skipped: no MARKETAUX_KEY secret",
   "cot": "ok (97 weeks)",
@@ -3653,5 +3789,5 @@
   "label": "AUCTION (no macro edge)",
   "rule": "direction only, long-or-flat: > +0.5 BUY High, +0.25..+0.5 BUY Medium, else AUCTION; a negative score is not a sell (skill test 2007-26: no short edge). Paper reading; nothing trades on it."
  },
- "brief": "Macro strategist, Tue 29 Dec 11:37 UTC, for Wed 30 Dec (UTC day, open to close). Regime: transitional dollar · liquidity flat · calm. Wed 30 Dec has USD FOMC Meeting Minutes on the calendar; not a CPI, jobs or Fed day, so the move forecast stays a normal day's. Gold: 50% up (base rate 53%; macro tilt down 3 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.31% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, fed expectations; against: risk sentiment. Expected move ±0.35% (20-day average). USD/JPY: 57% up (base rate 56%; base rate, no macro tilt). Drivers lean up: real yields, fed expectations. Expected move ±0.2% (20-day average). NQ (Nasdaq 100): 56% up (base rate 56%; base rate, no macro tilt). Drivers lean down: real yields, risk sentiment; against: credit stress. Expected move ±1.59% (20-day average). ES (S&P 500): 54% up (base rate 54%; base rate, no macro tilt). Drivers lean up: credit stress, own price trend; against: real yields. Expected move ±1.07% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.35 → AUCTION (no macro edge) (real yield 4w z +0.14, DXY 4w z -0.63, 2Y 13w z -0.05, curve 13w z -0.85; 6-week path -0.75 → -0.99 → -0.31 → -0.47 → -0.49 → -0.35; week to 2027-01-01, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: USD FOMC Meeting Minutes Wed 30 Dec 19:00 UTC: if hawkish, gold down, USD up, NQ down; gold usually moves ±1.31%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.2491 vs 0.25 for a coin flip, Pesaran-Timmermann 0.74): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.036% on average against 0.897% on other days, but no model turned that into a better forecast."
+ "brief": "Macro strategist, Tue 29 Dec 12:44 UTC, for Wed 30 Dec (UTC day, open to close). Regime: Dollar Smile right side (US outperformance) · liquidity flat · calm. Wed 30 Dec has USD FOMC Meeting Minutes on the calendar; not a CPI, jobs or Fed day, so the move forecast stays a normal day's. Gold: 49% up (base rate 53%; macro tilt down 4 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.31% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, fed expectations; against: risk sentiment. Expected move ±0.35% (20-day average). USD/JPY: 58% up (base rate 56%; macro tilt up 1 pt). Drivers lean up: real yields, fed expectations. Expected move ±0.2% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; base rate, no macro tilt). Drivers lean down: real yields, risk sentiment; against: credit stress. Expected move ±1.59% (20-day average). ES (S&P 500): 54% up (base rate 54%; base rate, no macro tilt). Drivers lean down: real yields, risk sentiment; against: credit stress. Expected move ±1.07% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.35 → AUCTION (no macro edge) (real yield 4w z +0.14, DXY 4w z -0.63, 2Y 13w z -0.05, curve 13w z -0.85; 6-week path -0.75 → -0.99 → -0.31 → -0.47 → -0.49 → -0.35; week to 2027-01-01, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: USD FOMC Meeting Minutes Wed 30 Dec 19:00 UTC: if hawkish, gold down, USD up, NQ down; gold usually moves ±1.31%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 54% base rate (Brier 0.2491 vs 0.25 for a coin flip, Pesaran-Timmermann 0.74): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.036% on average against 0.897% on other days, but no model turned that into a better forecast."
 }
