@@ -241,7 +241,7 @@
       if(last.kind==='do'&&alertish(last.q)&&(m=/^(?:no[,.]? )?(?:sorry[,.]? )?(?:(?:actually|i meant|i mean|make (?:it|that)|change (?:it|that) to|not [\d.,]+[,.]?) )+\$?(\d[\d.,]*k?)(?: instead)?$/.exec(bare))){
         const old=PRICE.exec(last.q)?.[0].replace(/^[^\d]+/,''),name=last.market&&called(last.market);
         return say('I have not changed anything: an alert is never moved without you saying so. The one from “'+last.q+'” is left as it was.'
-          +(name&&old?' To move it, say “remove my '+name+' alert at '+old+'”, then “set an alert for '+name+' at '+m[1]+'”.':' To move it, remove that alert and set a new one at '+m[1]+'.'));
+          +(name&&old?' To move it, say “cancel alerts on '+name+'” (that removes every '+name+' alert), then “set an alert for '+name+' at '+m[1]+'”.':' To move it, remove that alert and set a new one at '+m[1]+'.'));
       }
       const correct=/^(?:no[,.]? )?(?:sorry[,.]? )?(?:i (?:meant|mean|said)|not that[,.]|actually|make (?:that|it)) +(?:the )?(.+?)(?: instead| one)?$/.exec(q)||/^(?:no|sorry)[,.]? +(?:the )?(.+?)(?: instead)?$/.exec(q)||/^not .+?[,;] (?:i meant )?(.+)$/.exec(q);
       const same=/^(?:(?:and )?(?:now )?(?:do )?(?:the )?same(?: thing)? (?:for|on|with)|now (?:do (?:it|that) )?(?:for|on)|(?:and )?do (?:it|that) (?:for|on)) +(?:the )?(.+)$/.exec(q)||(last.kind==='do'&&/^(?:and|what about|how about) +(?:on )?(?:the )?(.+)$/.exec(q));

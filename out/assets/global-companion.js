@@ -154,7 +154,7 @@ async function start(){
  // "Ready" says nothing a reader needs: the line shows only when it has something to say
  const quiet=()=>{feedback.dataset.quiet=String(restore.hidden&&/^(?:Ready|Doing it…|Reading the desk…|Planning…)$/.test(status.textContent));};
  quiet();const quietly=new MutationObserver(quiet);quietly.observe(feedback,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden']});
- let petWorld,talk=null,extra=null,live=null,session=null,busy=false,lastDesk=null,talked=[],history=[],lastTask='',latestReply='',moods=null,vault=null,planning=null,identityReady=true,disposed=false;
+ let careEra=0,asking=0,careMute=false,petWorld,talk=null,extra=null,live=null,session=null,busy=false,lastDesk=null,talked=[],history=[],lastTask='',latestReply='',moods=null,vault=null,planning=null,identityReady=true,disposed=false;
  const nearLatest=()=>log.scrollHeight-log.scrollTop-log.clientHeight<45;
  const scrollLatest=()=>{log.scrollTop=log.scrollHeight;jump.hidden=true;};
  const refreshJump=()=>{jump.hidden=nearLatest();};
@@ -7603,7 +7603,7 @@ async function start(){
  try{const t=JSON.parse(sessionStorage.getItem(talkKey)||'null');if(t&&Date.now()-t.at<36e5&&Array.isArray(t.turns))talked=t.turns.filter(x=>x&&['user','pet'].includes(x.role)&&typeof x.text==='string').slice(-10);}catch{}
  const keepTalk=(q,r)=>{talked=talked.concat({role:'user',text:q.slice(0,500)},{role:'pet',text:r.slice(0,500)}).slice(-10);try{sessionStorage.setItem(talkKey,JSON.stringify({at:Date.now(),turns:talked}));}catch{}};
  try{const stored=JSON.parse(sessionStorage.getItem(key)||'[]');if(Array.isArray(stored))history=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));}catch{}
- function message(role,value,remember=true,persist=true,transient=!remember,silent=false,routeStatus=null){if(disposed||!identityReady)return;const follow=nearLatest(),previous=log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));log.append(row);let removed=0;while(log.children.length>30){removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}if(role==='assistant'){if(!silent&&(remember||transient)){if(live?.on())live.reply(text,routeStatus);else moods?.voice?.reply(text);}latestReply=text;copy.disabled=!text;}
+ function message(role,value,remember=true,persist=true,transient=!remember,silent=false,routeStatus=null){if(disposed||!identityReady)return;const follow=nearLatest(),previous=log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));if(careMute){row.hidden=true;row.style.display='none';remember=false;transient=false;silent=true;}log.append(row);let removed=0;while(log.children.length>30){removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}if(role==='assistant'&&!careMute){if(!silent&&(remember||transient)){if(live?.on())live.reply(text,routeStatus);else moods?.voice?.reply(text);}latestReply=text;copy.disabled=!text;}
  if(remember){history.push({role,text:text.slice(0,600)});history=history.slice(-8);if(vault){if(persist)vault.record(role,text).catch(()=>{});}else try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}}}
  history.forEach(x=>message(x.role,x.text,false,false,false));
  function visibleText(selector){
@@ -7635,7 +7635,7 @@ async function start(){
   glance.replaceChildren(...list);glance.hidden=!list.length;if(!list.length)glanced=0;
  }
  function toggle(on){if(disposed||!identityReady)return;if(!on){live?.stopDictation?.();reader?.reset();}panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){refreshGreeting();extra?.open();context();refreshJump();lookAround();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});if(!vault?.focusView())input.focus({preventScroll:true});}else{options.open=false;closeResearchTools();}}
- function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
+ function working(on){busy=on;if(!on&&!asking)careMute=false;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
  const chartPage=['/pro','/charts','/charts-pro.html'].includes(route);
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
  for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Get ready','Get me ready for this chart'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Gold ready','Get me ready for gold'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['X Charts','open X Charts'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
@@ -8206,7 +8206,7 @@ async function start(){
   }
   if(typeof chartHint==='string')message('assistant',chartHint,false,false,true,true);
   lastTask=done?.private?'':reply;context();status.textContent='Ready';moods?.outcome(done?.ok?'success':'error');working(false);
-  if(done?.after)setTimeout(done.after,700);if(done?.go)queueDeparture(done.go,source,carriedRequest,false,done.departureReady);
+  if(careMute)return;if(done?.after)setTimeout(done.after,700);if(done?.go)queueDeparture(done.go,source,carriedRequest,false,done.departureReady);
   if(voiceCheck)return done?.ok===true&&single==='setupPreview'&&steps[0].action==='preview';
  }
  // tasks begun on another page end here
@@ -9219,12 +9219,14 @@ async function start(){
   finally{working(false);}
  };
  async function ask(q,voiceCheck=null,trendToken=null){
+  // stale(): a person at risk was answered after this request began, so it stops where it is
+  const era=typeof careEra==='number'?careEra:0,stale=()=>typeof careEra==='number'&&era!==careEra;
   // a person at risk is answered before anything else, also while something is running (assets/saturn-talk.js)
   if(typeof talk!=='undefined'&&!disposed&&identityReady&&q.trim()){
    talk||=window.AureumSaturnTalk?.create()||null;const care=talk?.support?.(q.trim());
-   if(care){live?.stopDictation?.();moods?.voice?.stop();planning?.abort();clearRecovery();message('user',q.trim(),false);message('assistant',care,false);input.value='';status.textContent='Ready';return;}
+   if(care){live?.stopDictation?.();moods?.voice?.stop();planning?.abort();clearRecovery();careEra++;careMute=false;message('user',q.trim(),false);message('assistant',care,false);careMute=asking>1||busy;input.value='';status.textContent='Ready';return;}
   }
-  if(busy||!q.trim()||disposed||!identityReady)return;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
+  if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   if(typeof coach!=='undefined')coach?.heard(q);
   const reflection=brain?.reflectionTurn?.(q);
   if(reflection){
@@ -9241,6 +9243,7 @@ async function start(){
    window.AureumSaturnPlanner?.release?.(petWorld);handoffGeneration++;clearPageRun();clearRecovery();reader?.reset();message('user',q,false);input.value='';working(true);
    let done=null;try{done=await ruled.run();}catch{}
    if(disposed||!identityReady)return;
+   if(stale()){working(false);return;}
    const text=done?.text||'That didn’t work just now. Nothing was changed.';
    message('assistant',text,false,true,true,true);const row=log.lastElementChild,span=row?.querySelector('span');if(span){layOut(span,text);row.classList.add('ac-rich');}
    // the card carries the document's words: it is never saved, spoken or sent anywhere
@@ -9257,6 +9260,7 @@ async function start(){
    window.AureumPetTasks?.releaseSetupEvent?.(petWorld);handoffGeneration++;clearPageRun();clearRecovery();message('user',q,false);input.value='';working(true);
    let done=null;try{done=await planned.run();}catch{}
    if(disposed||!identityReady)return;
+   if(stale()){working(false);return;}
    const text=done?.text||'That didn’t work just now. Nothing was changed that I can confirm.';
    message('assistant',text,false,true,true,false,null);const span=log.lastElementChild?.querySelector('span');if(span){layOut(span,text);log.lastElementChild.classList.add('ac-rich');}
    lastTask=text;context();status.textContent='Ready';moods?.outcome(done?.ok?'success':'error');working(false);return;
@@ -9323,7 +9327,7 @@ async function start(){
    }
    return;
   }
-  if(!focus&&extra&&window.AureumCompanionMore.match(q)&&!localOnly.checked){const kept=input.value;input.value='';if(await extra.ask(q))return;input.value=kept;}
+  if(!focus&&extra&&window.AureumCompanionMore.match(q)&&!localOnly.checked){const kept=input.value;input.value='';if(await extra.ask(q))return;if(stale())return;input.value=kept;}
   const current=context(),plannedUrl=location.href,plannedTarget=pageTarget(current);
   const isStatus=/^(?:done|status|finished)[?!. ]*$/i.test(q);
   const normalized=q.toLowerCase().replace(/^please +/,'').replace(/[?!. ]+$/,'').replace(/\s+/g,' ');
@@ -9351,6 +9355,7 @@ async function start(){
    const starting=brain&&!session.on();
    let told=null;working(true);try{told=await session.answer(q);}catch{}
    if(disposed||!identityReady)return;
+   if(stale()){working(false);return;}
    if(told){clearRecovery();message('user',q,false);input.value='';if(starting&&session.on()){const tip=brain.recap?.(true);if(tip)message('assistant',tip,false,false,true,true);}message('assistant',told,false);const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,told);log.lastElementChild.classList.add('ac-rich');}status.textContent='Ready';moods?.outcome('success');working(false);live?.mine();return;}
    working(false);
   }
@@ -9363,12 +9368,14 @@ async function start(){
   if(deskAsk&&tasks)tasks.fill(deskAsk,petWorld.load());
   // small talk and a bad day go to the conversation when there is one; the ready answer stands by for when it cannot be reached
   const small=deskAsk&&skills.small(deskAsk)&&!localOnly.checked&&(who.u==='owner'||privateChat.checked)?await skills.answer(deskAsk):'';
+  if(stale())return;
   const plain=()=>{message('assistant',small,false);const said=log.lastElementChild?.querySelector('span');if(said){layOut(said,small);log.lastElementChild.classList.add('ac-rich');}offer(skills.next(deskAsk));status.textContent='Ready';};
   if(deskAsk&&!small){
    talk?.did(q,'read',deskAsk);clearRecovery();heard();input.value='';working(true);status.textContent='Reading the desk…';
    let text=null;
    try{text=await skills.answer(deskAsk);}catch{}
    if(disposed||!identityReady)return;
+   if(stale()){working(false);return;}
    if(text||!brain){lastDesk=deskAsk;lastTopicAt=Date.now();brain?.remember(deskAsk,chartPage&&current.market);}message('assistant',text||'I couldn’t read that just now. Try again in a moment.',false);
    const said=text&&log.lastElementChild?.querySelector('span');if(said){layOut(said,text);log.lastElementChild.classList.add('ac-rich');log.scrollTop=Math.max(0,log.lastElementChild.offsetTop-6);}
    offer(text?skills.next(deskAsk):skills.next(null));
@@ -9404,7 +9411,7 @@ async function start(){
     }
     firstSaved=talkInput.firstSaved;
    }else firstSaved=await vault?.begin(q);
-   if(disposed||!identityReady){working(false);return;}
+   if(disposed||!identityReady||stale()){working(false);return;}
   }catch(e){
    if(disposed||!identityReady){working(false);return;}
    if(small){clearRecovery();message('user',q,false);input.value='';plain();working(false);return;}if(speaking&&live?.on())live.reply('I could not open the chat. No page action was requested.');status.textContent='Could not open private chat. Your draft is still here. '+e.message;working(false);offerHelp(false);input.focus({preventScroll:true});return;}
@@ -9418,7 +9425,7 @@ async function start(){
    let now=talkInput?.now||'';if(!speaking)try{now=await Promise.race([skills?.mood()||'',new Promise(ok=>setTimeout(ok,1500,''))]);}catch{}
    if(disposed||!identityReady)return;
    const p=await getPlan({action:'hyperionPlan',prompt:q,talk:true,...(live?.on()?{aloud:true}:{}),...(who.u==='owner'||own&&privateChat.checked?{turns:talked}:{}),...(now?{now}:{}),...(privateChat.checked?{allowHostedChat:true}:{}),context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
-   if(disposed||!identityReady)return;
+   if(disposed||!identityReady||stale())return;
    if(generation!==pageGeneration)return;
    if(!p){lastTask='Stopped planning. No workspace actions were applied.';message('assistant',lastTask,false);offerRecovery(q);status.textContent='Planning stopped';return;}
    if(!Array.isArray(p.actions))throw Error('Invalid plan.');
@@ -9476,6 +9483,8 @@ async function start(){
  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit();}});
   // Handle private follow-ups before the ordinary Ask path can save or send them.
   // Reserve explicit excerpt searches even when results just closed.
+ // older requests stay hidden until they have all ended (message() below)
+ ask=(answer=>async(...args)=>{asking++;try{return await answer(...args);}finally{if(!--asking&&!busy)careMute=false;}})(ask);
   function typedLibraryFollowup(raw){
    const q=raw.trim().replace(/^(?:(?:hey\s+)?saturn[,:]?\s+)?(?:please,?\s+)?(?:(?:can|could|would) you\s+)?(?:please,?\s+)?/i,'');
    const scope=String.raw`(?:these|those|my|(?:the )?(?:current|displayed)|the)\s+(?:excerpts|passages|(?:private )?(?:library )?results)`;
