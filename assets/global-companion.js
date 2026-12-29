@@ -76,7 +76,7 @@ async function api(body,signal){
 // Optional assistant code is only requested after the existing account check.
 // The page supplies fingerprinted URLs. Restrict execution to these local modules.
 async function loadCompanionModules(){
- const expected=['pet-tasks','companion-more','companion-live','companion-session','saturn-mtf','saturn-planner','saturn-talk','saturn-coach','saturn-strategy','saturn-indicators','saturn-control','saturn-proactive'];
+ const expected=['pet-tasks','companion-more','companion-live','companion-session','saturn-mtf','saturn-planner','saturn-talk','saturn-coach','saturn-strategy','saturn-indicators','saturn-control','saturn-proactive','saturn-recover'];
  await Promise.all(expected.map(name=>{
   const tag=document.head.querySelector('template[data-companion-module="'+name+'"]');
   const src=tag?.content.querySelector('script')?.getAttribute('src');
@@ -8204,6 +8204,7 @@ async function start(){
   const previewMarkets=new Set(window.AureumPetTasks.appliedCharts?.(done)?.map(x=>x.market)||[]);
   const about=steps.length===1&&['prepDraft','setupPreview'].includes(steps[0].do)?(previewMarkets.size===1?[...previewMarkets][0]:null):steps.map(x=>x.market).filter(Boolean).pop();if(about&&(!brain||done?.ok)){lastDesk={intent:'price',market:about};lastTopicAt=Date.now();brain?.remember(lastDesk,chartPage&&context(false).market);}
   const reply=before+(done?.text||'That didn’t work just now. Nothing was changed that I can confirm.');
+  if(typeof talk!=='undefined')talk?.outcome?.(!!done?.ok,done?.private?'':done?.text||'the page gave no confirmation');
   const single=!before&&steps.length===1?steps[0].do:null;
   const routeStatus=single==='nextGoal'?done:single==='chartDrawing'?(
     // These conversational turns return the chart engine's direct response.
@@ -9419,6 +9420,7 @@ async function start(){
    try{text=await skills.answer(deskAsk);}catch{}
    if(disposed||!identityReady)return;
    if(stale()){working(false);return;}
+   talk?.outcome?.(!!text&&!window.AureumSaturnTalk?.unreadable?.(text),text?text.trim().split(/(?<=\.)\s/)[0]:'the desk figures could not be read just then');
    if(text||!brain){lastDesk=deskAsk;lastTopicAt=Date.now();brain?.remember(deskAsk,chartPage&&current.market);}message('assistant',text||'I couldn’t read that just now. Try again in a moment.',false);
    const said=text&&log.lastElementChild?.querySelector('span');if(said){layOut(said,text);log.lastElementChild.classList.add('ac-rich');endDue=false;log.scrollTop=Math.max(0,log.lastElementChild.offsetTop-6);}
    offer(text?skills.next(deskAsk):skills.next(null));
@@ -9518,6 +9520,8 @@ async function start(){
    if(own){clearRecovery();lastTask=own;message('assistant',own,false);status.textContent='Ready';return;}   // this computer's own AI, when it has one
    lastTask='Request failed: '+String(e.message||e);const unread=!planReady&&window.AureumSaturnTalk?.unread(q);
    message('assistant',unread?window.AureumSaturnTalk.UNSURE:lastTask,false);status.textContent='Request failed';
+   // only a request that never got a plan is safe to ask again (assets/saturn-recover.js)
+   if(!planReady&&!unread&&typeof talk!=='undefined')talk?.outcome?.(false,'the helper that plans requests could not be reached, so nothing was run',q);
    if(!planReady)offerHelp(true,q);
    if(!planReady)offerRecovery(q); // After a plan starts executing, replay might repeat an action.
    moods?.outcome('error');
