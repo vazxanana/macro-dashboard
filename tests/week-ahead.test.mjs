@@ -31,6 +31,51 @@ test('release types: US titles map to the Red folder types, other countries neve
   assert.equal(WA.typeOf('CPI y/y', 'EUR'), null);
 });
 
+test('Fed minutes stay on the calendar without decision-specific records, range or print card', () => {
+  const t = T('2026-12-30T19:00:00Z');
+  const rf = { study: { FOMC: { name: 'Fed decision', stats: { n: 71, absMed: 0.61, upShare: 0.5, from: '2007-01-01' } } } };
+  const fc = { assets: { gold: { expMovePct: 1.31, last: 3619 } } };
+  assert.equal(WA.typeOf('FOMC Meeting Minutes', 'USD'), null);
+  assert.equal(WA.typeOf('Minutes of the Federal Open Market Committee', 'USD'), null);
+  assert.equal(WA.typeOf('FOMC statement', 'USD'), 'FOMC');
+  assert.equal(WA.typeOf('Federal Funds Rate', 'USD'), 'FOMC');
+  for (const impact of ['High', 'Medium']) {
+    const cal = [{ title: 'FOMC Meeting Minutes', country: 'USD', at: t, impact }];
+    const a = WA.build({ now: T('2026-12-29T08:00:00Z'), cal, rf, fc, v: {} });
+    const day = a.days.find(d => d.day === '2026-12-30');
+    const minutes = day.releases.find(r => /Minutes/.test(r.title));
+    assert.ok(minutes); assert.equal(minutes.t, t); assert.equal(minutes.type, null);
+    assert.equal(minutes.record, null); assert.equal(minutes.priced, undefined);
+    assert.equal(day.range.normalPct, 1.31); assert.equal(day.range.eventPct, undefined);
+    assert.ok(!a.plan.cards.some(c => /Minutes/.test(c.title)));
+  }
+  const real = WA.build({ now: T('2026-12-08T08:00:00Z'), cal: [], rf, fc, v: {} });
+  const decision = real.days.find(d => d.day === '2026-12-09');
+  assert.equal(decision.releases.find(r => r.type === 'FOMC').record.n, 71);
+  assert.equal(decision.range.eventPct, 0.61);
+});
+
+test('New Year 2027: full holiday has no CME settlement or assumed dated close', () => {
+  const market = WA.marketNote('2027-01-01');
+  assert.equal(market.kind, 'holiday'); assert.equal(market.full, true);
+  assert.match(market.text, /US stock markets are closed/);
+  assert.match(market.text, /not publish official CME, CBOT, NYMEX or COMEX settlement prices/);
+  assert.doesNotMatch(market.text, /short session|halt early/);
+  const v = { outlook: { week: { by: '2027-01-01', horizon: 5, list: [] } } };
+  const a = WA.build({ now: T('2026-12-29T08:00:00Z'), cal: [], rf: null, fc: { assets: { gold: { expMovePct: 1, last: 3600 } } }, v });
+  const day = a.days.find(d => d.day === '2027-01-01');
+  assert.equal(day.line, 'US stock markets closed');
+  assert.match(day.focus, /Calls dated for this holiday: week calls/);
+  assert.match(day.focus, /do not assume an official settlement or a broker close/);
+  assert.doesNotMatch(day.focus, /Due at this close|close counts/);
+  assert.match(day.range.text, /US stock markets closed: the typical figure comes from full trading days/);
+  assert.match(a.lines[0], /US stock markets closed Friday/);
+  assert.equal(WA.marketNote('2026-12-25').full, true);
+  assert.doesNotMatch(WA.marketNote('2026-12-25').text, /short session/);
+  assert.equal(WA.marketNote('2026-11-26').full, undefined);
+  assert.equal(WA.marketNote('2026-11-27').kind, 'early');
+});
+
 test('releases: the calendar first, the schedule fills what it lacks without doubling a release', () => {
   const cal = [{ title: 'Core PCE Price Index m/m', country: 'USD', at: T('2026-11-25T13:30:00Z'), impact: 'High', forecast: '0.2%', previous: '0.3%' },
     { title: 'Bank Holiday', country: 'JPY', at: T('2026-11-23T00:00:00Z'), impact: 'Holiday' }];
