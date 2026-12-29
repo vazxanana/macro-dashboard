@@ -2079,3 +2079,10 @@ Batch 125. Four modules beside Saturn: `assets/saturn-voice.js` (misheard tradin
 - Not tried: real speech, a real model, signed-in members, phone voice.
 - **Coaching, 29 Dec follow-up** (`saturn-coach.js`): a line can be forgotten by number, order, topic, its own words or "I don't do that any more" (asked first; several lines at once are asked too). The member sets how often it speaks up (once a day, every 3 days, weekly) and one focus; anything only inferred from feedback (less often, a focus, muting a line) waits for a yes. The view lists these settings; "reset coaching style" restores them. Not re-measured by an independent tester.
 
+## Saturn V129-V131: the branches combined for testing (29 Dec 2026, local branch `saturn/integration-v131`, not deployed)
+Multi-timeframe reading (`saturn-mtf.js`), indicators from words (`saturn-indicators.js`), chart and screen control (`saturn-control.js`), drawing list/edit/remove (`saturn-planner.js`), proactive remarks (`saturn-proactive.js`), follow-ups and corrections (`saturn-recover.js`), coaching, strategy documents and voice fixes, faster chat.
+- **Phrase readers miss a lot of new wording** (independent tests understood roughly a quarter to a half of fresh requests in several parts). Treat every score in the builders' own tests as optimistic.
+- **The Samaritans text shows on ordinary messages**: 63 of 199 replies in the combined end-to-end test with the AI service unreachable. Owner decision pending; do not release like this.
+- Proactive "near your alert" remarks ignore alerts that existed before the page opened, so they rarely fire.
+- Not tried: real price feed, real speech, real AI model, signed-in members on the live site.
+
