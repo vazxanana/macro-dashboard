@@ -191,11 +191,11 @@ strategy.risk.max_intraday_loss(value, type, [alert_message])|Stops trading for 
 strategy.risk.max_cons_loss_days(count, [alert_message])|Stops trading after the specified number of consecutive losing days. Use a positive integer.
 strategy.risk.max_intraday_filled_orders(count, [alert_message])|Limits filled orders per session. Use a positive integer. Historical OHLC replay cancels pending orders when the limit is reached.
 strategy.default_entry_qty(fill_price)|Default entry quantity at a proposed fill price, excluding existing exposure
-strategy.entry(id, direction, [qty], [limit], [stop], [oca_name], [oca_type], [comment], [alert_message])|Opens a trade, or turns the one that is open
-strategy.order(id, direction, [qty], [limit], [stop], [oca_name], [oca_type], [comment], [alert_message])|Sends an order that adds or takes away
-strategy.exit(id, [from_entry], [qty], [qty_percent], [profit], [limit], [loss], [stop], [trail_price], [trail_points], [trail_offset], [oca_name], [comment], [comment_profit], [comment_loss], [comment_trailing])|Sets the stop, target or trailing stop of a trade
-strategy.close(id, [comment], [qty], [qty_percent], [alert_message], [immediately])|Closes the trade of this name
-strategy.close_all([comment], [alert_message], [immediately])|Closes everything
+strategy.entry(id, direction, [qty], [limit], [stop], [oca_name], [oca_type], [comment], [alert_message], [disable_alert])|Opens a trade, or turns the one that is open
+strategy.order(id, direction, [qty], [limit], [stop], [oca_name], [oca_type], [comment], [alert_message], [disable_alert])|Sends an order that adds or takes away
+strategy.exit(id, [from_entry], [qty], [qty_percent], [profit], [limit], [loss], [stop], [trail_price], [trail_points], [trail_offset], [oca_name], [comment], [comment_profit], [comment_loss], [comment_trailing], [alert_message], [alert_profit], [alert_loss], [alert_trailing], [disable_alert])|Sets the stop, target or trailing stop of a trade
+strategy.close(id, [comment], [qty], [qty_percent], [alert_message], [immediately], [disable_alert])|Closes the trade of this name
+strategy.close_all([comment], [alert_message], [immediately], [disable_alert])|Closes everything
 strategy.cancel(id)|Cancels a waiting order
 strategy.cancel_all()|Cancels every waiting order
 log.info(message)|Writes a line in the console
@@ -296,7 +296,45 @@ math.pi|3.14159…|math.e|2.71828…|barmerge.gaps_off|Fills between values|barm
     for (const line of t.split('\n')) { v.lastIndex = 0; if (/^\s/.test(line) && /\(/.test(line.split('=')[0])) continue; if ((m = v.exec(line)) && !M.has(m[1]) && !W.includes(m[1])) M.set(m[1], { n: m[1], k: 'val', own: 1, d: 'Yours' }); }
     return M;
   }
+  // Map keys and values return arrays. The dot supplies the array argument.
+  const snapshotMethods = ['get','size','includes','indexof'].map(n => {
+    const q = FN.get('array.' + n);
+    return { ...q, n, params: q.params.slice(1) };
+  });
+  function snapshotTail(text) {
+    const tail = /\)\s*\.\s*(\w*)$/.exec(text);
+    if (!tail) return null;
+    let depth = 1;
+    for (let i = tail.index - 1; i >= 0; i--) {
+      if (text[i] === ')') depth++;
+      if (text[i] !== '(' || --depth) continue;
+      const prefix = text.slice(0,i);
+      const named = /(?:^|[^\w.])map\.(keys|values)\s*$/.test(prefix);
+      if (!named && (!/\.(keys|values)\s*$/.test(prefix) || text.slice(i+1,tail.index).trim())) return null;
+      return tail[1];
+    }
+    return null;
+  }
   // the call the caret stands in: { n, params, at (the parameter being written, -1 when past the end), d }
+  function scriptVersion(src) {
+    const match = /^[ \t]*\/\/@version\s*=\s*(\d+)/m.exec(src);
+    return match ? Number(match[1]) : 6;
+  }
+  function orderSignature(q, version) {
+    if (version >= 6) return q;
+    const params = q.params.slice();
+    if (version === 5) return { ...q, namedOnly: ['when'] };
+    else {
+      if (q.n === 'strategy.entry' || q.n === 'strategy.order') {
+        params[1] = 'long';
+        params.splice(8, params.length, '[when]', '[alert_message]');
+      } else if (q.n === 'strategy.exit') params.splice(13, params.length, '[when]', '[alert_message]');
+      else if (q.n === 'strategy.close') params.splice(1, params.length, '[when]', '[comment]', '[qty]', '[qty_percent]', '[alert_message]');
+      else if (q.n === 'strategy.close_all') params.splice(0, params.length, '[when]', '[comment]', '[alert_message]');
+      else params.push('[when]');
+    }
+    return { ...q, params };
+  }
   function signature(src, pos, mine) {
     const from = Math.max(0, pos - 4000), t = blank(src.slice(0, pos)).text.slice(from);
     let depth = 0;
@@ -308,8 +346,10 @@ math.pi|3.14159…|math.e|2.71828…|barmerge.gaps_off|Fills between values|barm
       if (c === '[') continue;
       const m = /([A-Za-z_][\w.]*)\s*$/.exec(t.slice(0, i));
       if (!m) continue;
-      const q = FN.get(m[1]) || (mine || own(src)).get(m[1]);
+      const method = snapshotTail(t.slice(0,i).trimEnd());
+      let q = method !== null ? snapshotMethods.find(q => q.n === method) : FN.get(m[1]) || (mine || own(src)).get(m[1]);
       if (!q || !q.params) return null;
+      if (/^strategy\.(entry|order|exit|close|close_all|cancel|cancel_all)$/.test(q.n)) q = orderSignature(q, scriptVersion(src));
       // Only top-level commas separate arguments. A nested call may have
       // its own named parameters, and a tuple can contain several commas.
       const params = q.params.map(bare), used = new Set();
@@ -349,19 +389,27 @@ math.pi|3.14159…|math.e|2.71828…|barmerge.gaps_off|Fills between values|barm
     return null;
   }
   // what could be meant at the caret: { from, items } or null. `all`: asked for with the keyboard, so an empty word is fine
+  const beforeV6 = LIST.filter(q => q.n !== 'strategy.closedtrades.first_index');
+  function availableNames(src) { return scriptVersion(src) < 6 ? beforeV6 : LIST; }
   function suggest(src, pos, all) {
     const b = blank(src.slice(0, pos)); if (b.inside) return null; if (/[\w]/.test(src[pos] || '')) return null;
+    const method = snapshotTail(b.text.slice(-4000));
+    if (method !== null) {
+      const items = snapshotMethods.filter(q => q.n.startsWith(method.toLowerCase()));
+      if (!items.length || (!all && items.some(q => q.n === method))) return null;
+      return { from: pos - method.length, items };
+    }
     const m = /(?:^|[^\w.])([A-Za-z_][\w.]*)$/.exec(' ' + b.text), w = m ? m[1] : ''; if (!w && !all) return null; if (/[\d)\]"']\s*\.\w*$/.test(b.text)) return null;
     const low = w.toLowerCase(), dot = low.includes('.'), mine = own(src.slice(0, Math.max(0, pos - w.length)) + src.slice(pos)), sig = signature(src, pos, mine), out = [], had = new Set(), add = (q, s) => { if (had.has(q.n + q.k)) return; had.add(q.n + q.k); out.push([s, q]); };
-    if (sig?.canName && !dot) for (const p of sig.params) { const n = bare(p); if (n !== '…' && !sig.used.has(n) && n.toLowerCase().startsWith(low)) add({ n: n + '=', k: 'arg', d: 'Parameter of ' + sig.n }, 0.5); }
-    for (const q of [...mine.values(), ...LIST]) { const n = q.n.toLowerCase(), tail = n.slice(n.lastIndexOf('.') + 1); const s = n.startsWith(low) ? (q.own ? 0 : n.includes('.') && !dot ? 2 : 1) : !dot && low.length > 1 && tail.startsWith(low) ? 2.5 : 9; if (s < 9) add(q, q.n === 'barmerge.lookahead_on' ? s + 0.1 : s); }
+    if (sig?.canName && !dot) for (const p of sig.params.concat(sig.namedOnly || [])) { const n = bare(p); if (n !== '…' && !sig.used.has(n) && n.toLowerCase().startsWith(low)) add({ n: n + '=', k: 'arg', d: 'Parameter of ' + sig.n }, 0.5); }
+    for (const q of [...mine.values(), ...availableNames(src)]) { const n = q.n.toLowerCase(), tail = n.slice(n.lastIndexOf('.') + 1); const s = n.startsWith(low) ? (q.own ? 0 : n.includes('.') && !dot ? 2 : 1) : !dot && low.length > 1 && tail.startsWith(low) ? 2.5 : 9; if (s < 9) add(q, q.n === 'barmerge.lookahead_on' ? s + 0.1 : s); }
     if (!all && w.length < 2 && !dot) return null; if (out.some(([, q]) => q.n === w)) { if (!all) return null; }
     out.sort((x, y) => x[0] - y[0] || x[1].n.length - y[1].n.length || (x[1].n < y[1].n ? -1 : 1)); return out.length ? { from: pos - w.length, items: out.slice(0, 40).map((x) => x[1]) } : null;
   }
   // the nearest known name to a mistyped one, or null (one or two letters off)
   function nearest(word, src) {
     const w = word.toLowerCase(), max = w.length < 4 ? 1 : 2; let best = null, bd = max + 1; if (w.length < 3) return null;
-    for (const q of [...own(src).values(), ...LIST]) { const n = q.n.toLowerCase(); if (q.n === word || Math.abs(n.length - w.length) > max) continue; let a = Array.from({ length: n.length + 1 }, (_, i) => i), z = null;
+    for (const q of [...own(src).values(), ...availableNames(src)]) { const n = q.n.toLowerCase(); if (q.n === word || Math.abs(n.length - w.length) > max) continue; let a = Array.from({ length: n.length + 1 }, (_, i) => i), z = null;
       for (let i = 1; i <= w.length; i++) { const r = [i]; for (let j = 1; j <= n.length; j++) { let v = Math.min(a[j] + 1, r[j - 1] + 1, a[j - 1] + (w[i - 1] === n[j - 1] ? 0 : 1)); if (z && i > 1 && j > 1 && w[i - 1] === n[j - 2] && w[i - 2] === n[j - 1]) v = Math.min(v, z[j - 2] + 1); r.push(v); } z = a; a = r; }
       if (a[n.length] < bd) { bd = a[n.length]; best = q.n; } }
     return best;

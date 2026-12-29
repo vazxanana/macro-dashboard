@@ -49,6 +49,12 @@ function compare(bars,weeks,name){
   const bracket=name.startsWith('bracket'),confirmed=name.endsWith('confirmed');
   let src=fs.readFileSync(path.join(__dirname,'fixtures/pine-weekly',bracket?'bracket.pine':'trend.pine'),'utf8');
   if(confirmed)src=src.replaceAll('[1]','').replace('lookahead_on','lookahead_off');
+  if(name.includes('map'))src=src.replace('mid=ta.sma(close,3)',[
+    'var prices=map.new<int,float>()',
+    'twoBack=prices.put(bar_index%2,close)',
+    'oneBack=prices.get((bar_index+1)%2)',
+    'mid=(oneBack+twoBack+close)/3'
+  ].join('\n'));
   const r=H.runScript(src,bars,P,86400,{'self:604800':weeks},{market:'xau',scriptFirst:true,executionModel:'tradingview-ohlc',pointValue:1,quantityStep:.1,mintick:.01,preserveOpenPositions:true});
   const actual=r.strategy.trades.map(t=>[t.id,t.i,t.j,t.qty,cents(t.entry),cents(t.exit),cents(t.pnl),t.why]);
   const expected=reference(bars,weeks,bracket,confirmed);
@@ -56,7 +62,7 @@ function compare(bars,weeks,name){
   assert.equal(r.strategy.terminal.openTrades.length,0);
   return actual;
 }
-const names=['trend','bracket','bracket-confirmed'];
+const names=['trend','bracket','bracket-confirmed','trend-map','bracket-map','bracket-map-confirmed'];
 function data(row,i){
   const day=new Date(Date.UTC(2026,9,26+Math.floor(i/5)*7+i%5));
   const time=day.getTime()/1000-(day.getUTCMonth()===9?7200:3600);

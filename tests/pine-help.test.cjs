@@ -246,3 +246,31 @@ test('strategy metrics complete as values and work in trade filters',()=>{
     'plot(strategy.grossprofit_percent)'].join('\n'));
   assert.deepEqual(r.plots.map(p=>p.v.at(-1)),[3,2,2.5,.05]);
 });
+test('map snapshots offer array methods without replacing the receiver',()=>{
+ for(const v of [5,6]){
+  const src='//@version='+v+'\nindicator("Chain")\nm=map.new<string,float>()\nm.put("a",2)\n';
+  for(const receiver of ['m.keys()','m.copy().values()','map.values(m)','map.keys(map.copy(m))']){
+   const head=src+'x='+receiver+'.';
+   assert.deepEqual(names(head+'ge|'),['get']);
+   assert.equal(at(head+'ge|').from,head.length);
+   assert.deepEqual(sig(head+'get(|)').params,['index']);
+   assert.equal(names(head+'get(ind|)')[0],'index=');
+   assert.ok(names(head+'|',true).includes('size'));
+  }
+  assert.deepEqual(run(src+'plot(m.copy().values().get(0))').plots[0].v,Array(B.length).fill(2));
+  const checks=run(src+'plot(m.keys().includes("a")?1:0)\nplot(map.values(m).indexof(2))\nplot(m.keys().size())');
+  assert.deepEqual(checks.plots.map(p=>p.v[0]),[1,0,1]);
+  assert.throws(()=>run(src+'plot(m.values().)'),/Expected a name after.*line 5/);
+ }
+ for(const line of ['foo().ge|','x=2.0.ge|','// m.keys().ge|','"m.values().ge|"','other.keys(1).ge|'])
+  assert.equal(at(line,true),null,line);
+});
+test('first_index is offered only for current or unspecified Pine versions',()=>{
+ for(const version of [4,5,6,null]){
+  const start=version?'//@version='+version+'\n':'';
+  assert.equal(P.nearest('strategy.closedtrades.first_indx',start),version===6||version===null?'strategy.closedtrades.first_index':null);
+  for(const prefix of ['strategy.closedtrades.fi','first_ind']){
+   assert.equal(names(start+'strategy("Report")\nplot('+prefix+'|',true).includes('strategy.closedtrades.first_index'),version===6||version===null);
+  }
+ }
+});

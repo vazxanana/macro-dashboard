@@ -31,7 +31,7 @@ test('trailing activation at a decimal tick boundary survives representation err
 
 // Independent cents-only replay. A and B enter on consecutive opens. Walk
 // every tick of the four protected candles, then net ten units and flatten.
-function walk(bars,d){
+function walk(bars,d,activation=8){
   const fills=[],prices=bars.map(b=>[b.open,b.high,b.low,b.close].map(cents));
   let a=5,b=3,best=null,trim=true;
   const first=prices[5][0],second=prices[6][0];
@@ -44,7 +44,7 @@ function walk(bars,d){
       fill('A',5,j,2,first,px,280);
       a-=2;trim=false;
     }
-    if(gain>=8)best=Math.max(best??8,gain);
+    if(gain>=activation)best=Math.max(best??activation,gain);
     if(a&&best!==null&&gain<=best-4){
       fill('A',5,j,a,first,px,320);a=0;
     }
@@ -66,6 +66,13 @@ function walk(bars,d){
   fills.push(['flip',11,12,remaining,flip,exit,fee,-d*(exit-flip)*remaining-fee]);
   return fills;
 }
+const typed=source.replace('var int bias=0',[
+  'enum Bias','    up','    down',
+  'method signOf(Bias self) => self==Bias.up?1:-1',
+  'var Bias bias=Bias.down'
+].join('\n')).replace('c>o?1:-1','c>o?Bias.up:Bias.down')
+  .replaceAll('bias>0','bias.signOf()>0')
+  .replace('trail_points=8','trail_price=strategy.opentrades.entry_price(0)+bias.signOf()*12*syminfo.mintick,trail_points=8');
 test('multi-timeframe scaling, trailing and net reversal reconcile on randomized tick paths',()=>{
   let seed=421;
   const random=n=>Math.floor((seed=seed*16807%2147483647)*n/2147483647);
@@ -77,12 +84,11 @@ test('multi-timeframe scaling, trailing and net reversal reconcile on randomized
       bars[i]=bar(i,o,h,l,l+random(h-l+1));
     }
     // Also exercise off-step entries and net orders with the same whole-contract oracle.
-    const expected=walk(bars,d);
-    for(const code of [source,source.replace(/qty=(5|3|10)\)/g,'qty=$1.75)')]){
+    for(const code of [source,source.replace(/qty=(5|3|10)\)/g,'qty=$1.75)'),typed,typed.replace('version=6','version=5')]){
+      const expected=walk(bars,d,code.includes('version=5')?12:8);
       const r=run(code,bars);
       const actual=r.strategy.trades.map(t=>[t.id,t.i,t.j,t.qty,cents(t.entry),cents(t.exit),cents(t.fees),cents(t.pnl)]);
-      const sorted=rows=>rows.slice().sort((x,y)=>x[2]-y[2]||x[0].localeCompare(y[0]));
-      assert.deepEqual(sorted(actual),sorted(expected),'history '+k+' off-step '+(code!==source));
+      assert.deepEqual(actual,expected,'history '+k+' '+code.slice(0,12)+' typed '+code.includes('enum Bias'));
       assert.equal(cents(r.plots[0].v.at(-1)),expected.reduce((s,t)=>s+t[7],0));
       assert.equal(r.plots[1].v.at(-1),0);
     }
@@ -100,4 +106,16 @@ test('equal distances in ticks keep the simulator low-first tie rule',()=>{
   bars[7]=bar(7,9993,10010,9976,9981);
   const trim=run(source,bars).strategy.trades.find(t=>t.exitId==='trim');
   assert.equal(cents(trim.exit),9990);
+});
+for(const version of [5,6]){
+  test('v'+version+' incomplete trailing exits fail even in inactive branches',()=>{
+    const src='//@version='+version+'\nstrategy("Check")\nif bar_index==100\n    strategy.exit("X","A",';
+    for(const args of ['qty=1','trail_points=4','trail_price=102','trail_offset=2','trail_price=102,trail_points=4'])
+      assert.throws(()=>run(src+args+')',flat()),/strategy.exit.*trail_offset.*line 4/i,args);
+    for(const args of ['profit=8','stop=95','trail_price=102,trail_offset=2','trail_points=4,trail_offset=2','1,100,8','stop=close>100?95:na'])
+      assert.doesNotThrow(()=>run(src+args+')',flat()));
+  });
+}
+test('v4 accepts legacy inactive exits without a price',()=>{
+  assert.doesNotThrow(()=>run('//@version=4\nstrategy("Legacy")\nif bar_index==100\n    strategy.exit("X","A",qty=1)',flat()));
 });

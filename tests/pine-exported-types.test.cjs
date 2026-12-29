@@ -8,7 +8,9 @@ test('exported type constructors, methods, functions and enums resolve via pinne
 });
 test('independent library versions have separate type and enum identities',()=>{
  const code='//@version=6\nindicator("Versions")\nimport Owner/Counter/1 as a\nimport Owner/Counter/2 as b\nvar x=a.Counter.new(0)\nvar y=b.Counter.new(100)\nplot(x.bump())\nplot(y.bump())\nplot(a.Side.buy==b.Side.buy?1:0)';
- assert.deepEqual(MS.run('pine',code,B,{librarySources:{...libs,'Owner/Counter/2':libs['Owner/Counter/1']}}).plots.map(p=>p.v),[[1,2,3,4,5,6],[101,102,103,104,105,106],[0,0,0,0,0,0]]);
+ const opts={librarySources:{...libs,'Owner/Counter/2':libs['Owner/Counter/1']}};
+ assert.throws(()=>MS.run('pine',code,B,opts),/different enum types.*line 9/);
+ assert.deepEqual(MS.run('pine',code.slice(0,code.lastIndexOf('plot(')),B,opts).plots.map(p=>p.v),[[1,2,3,4,5,6],[101,102,103,104,105,106]]);
 });
 test('unexported types cannot be constructed from the importing script',()=>{
  const src='indicator("Private")\nimport Owner/Counter/1 as c\nvar x=c.Hidden.new()\nplot(close)';

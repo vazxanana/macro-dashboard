@@ -671,7 +671,7 @@
     // open: the editor, the charts and the tester (22 Dec 2026). Any published script runs: request.security for every expression, tables,
     // fills, colours; what cannot be served (a market with no feed here) reads na and is named in the notes.
     const open=options?.open===true;
-    const ready=open?null:htf.prepare(script.code,bars,engine,baseSec,undefined,timeframeInputs);
+    const ready=open?null:htf.prepare(script.code,bars,engine,baseSec,undefined,timeframeInputs,options);
     const result=open?htf.runScript(script.code,bars,engine,baseSec,options.rows,{scriptFirst:true,executionModel:'tradingview-ohlc',preserveOpenPositions:true,versionedMarginDefaults:true,budget:6e7,...options,timeframeInputs}):engine.run('pine',ready.source,ready.bars,{scriptFirst:true,executionModel:'tradingview-ohlc',preserveOpenPositions:true,requireVerifiedStrategyCash:true,strictChartSyntax:true,...options,timeframeInputs,baseSec,externalSeries:ready.externalSeries});
     // The HTF binder rewrites a selected declaration to a literal to
     // prevent runtime and feed selections from disagreeing. Keep its field.

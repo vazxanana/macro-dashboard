@@ -1177,7 +1177,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
               </dl>
               <p class="meta" id="aiProviderReadinessStatus" role="status"></p>
             </details>
-            <template id="aiPinePreflightAsset" data-worker-src="/assets/astraea-pine-preflight-worker.js?v=3043b9323e"></template>
+            <template id="aiPinePreflightAsset" data-worker-src="/assets/astraea-pine-preflight-worker.js?v=b494e00a5e"></template>
             <textarea id="aiCodePreview" rows="10" readonly hidden aria-label="AI code preview" spellcheck="false"></textarea>
             <div class="code-generation-actions"><button class="btn" type="button" id="aiDownload" hidden>Download draft</button><button class="btn" type="button" id="aiApply" hidden>Apply to editor</button><button class="btn" type="button" id="aiVerify" hidden>Independent review</button><button class="btn" type="button" id="aiPineCheck" hidden>Test Pine draft</button><button class="btn" type="button" id="aiPineRepair" hidden>Repair and retest once</button></div><p class="meta" id="aiPineCheckStatus" role="status"></p>
           </details>
@@ -1411,16 +1411,16 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/astraea-quant-workspaces.css?v=321a7c5c76">
 <link rel="stylesheet" href="/assets/astraea-quant-challenge.css?v=76d08b905c">
 <script src="/assets/astraea-appearance.js?v=2ce1a58083" defer></script>
-<script src="/assets/ms-script.js?v=ed183ec2db"></script>
-<script src="/assets/astraea-htf.js?v=e9bb7b9e5b"></script>
+<script src="/assets/ms-script.js?v=7ca33aeebf"></script>
+<script src="/assets/astraea-htf.js?v=3f2204877c"></script>
 <script src="/assets/pine-shelf.js?v=d4699d8b06"></script>
 <script src="/assets/astraea-pine-run-client.js?v=b107e7720e"></script>
 <script src="/assets/cp-pine-draw.js?v=e2581759a0"></script>
-<script src="/assets/pine-help.js?v=1f8e6f198d"></script>
+<script src="/assets/pine-help.js?v=8ced7033f9"></script>
 <script src="/assets/pine-keep.js?v=b5623a731f"></script>
 <script src="/assets/cp-pine-syntax.js?v=952fba7f0f"></script>
-<template id="pineRunWorkerAsset" data-worker-src="/assets/astraea-pine-run-worker.js?v=107c725522"></template>
-<script src="/assets/cp-strategy.js?v=301144c3cb"></script>
+<template id="pineRunWorkerAsset" data-worker-src="/assets/astraea-pine-run-worker.js?v=7a4293c3ac"></template>
+<script src="/assets/cp-strategy.js?v=879c392a69"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
 <script src="/assets/astraea-run-report.js?v=50f84f8755"></script>
 <script src="/assets/astraea-ask.js?v=fb0b28f2fd"></script>
@@ -2002,7 +2002,7 @@ async function auditSignals(run,bars,options={}){
     if(bars.length<60||bars.length>5000)throw Error('Use 60–5,000 candles.');
     var spec=pineRunSpec(settings);
     var mode=execution||{...pineExecutionOptions(),timeframeInputs:undefined,inputs:undefined};
-    var prepared=window.AstraeaHTF.prepare(source,bars,parser,baseSec,external,mode.timeframeInputs), options=pineEngineOptions(spec,mode,baseSec,external);var data;
+    var prepared=window.AstraeaHTF.prepare(source,bars,parser,baseSec,external,mode.timeframeInputs,mode), options=pineEngineOptions(spec,mode,baseSec,external);var data;
     try{data=parser.run('pine',prepared.source,prepared.bars,{...options,externalSeries:prepared.externalSeries});
     }catch(error){
       // A prepared HTF expression or linked library can use a different

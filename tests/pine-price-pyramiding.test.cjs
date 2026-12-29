@@ -62,3 +62,40 @@ test('OCA cancellation and position caps still apply to same-pass price orders',
   assert.deepEqual(compact(replay(code,{bars:{1:both}})),[['A',1,98,1,5,100,2]]);
  }
 });
+for(const version of [5,6])for(const d of [1,-1]){
+ const suffix=' v'+version+' dir='+d;
+ const side=d===1?'long':'short',opp=d===1?'short':'long';
+ const bars=Array.from({length:143},(_,i)=>{
+  const px=100+d*(i===139?5:i===140?2:i%4);
+  return {time:i*60,open:px,high:px+1,low:px-1,close:px,volume:1};
+ });
+ const run=(kind,openScripts=false,executionModel='tradingview-ohlc')=>{
+  const src=['//@version='+version,'strategy("Stack",initial_capital=100000,pyramiding=1,commission_type=strategy.commission.cash_per_contract,commission_value=0.5)',
+   'if bar_index<137','    strategy.'+kind+'("A",strategy.'+side+',qty=1)',
+   'if bar_index==138','    strategy.order("reverse",strategy.'+opp+',qty=140)',
+   'if bar_index==139','    strategy.close_all()',
+   'plot(strategy.opentrades)','plot(strategy.position_size)','plot(strategy.netprofit)'].join('\n');
+  return MS.run('pine',src,bars,{baseSec:60,scriptFirst:true,executionModel,pointValue:1,mintick:1,quantityStep:1,openScripts});
+ };
+ test('strategy.order builds beyond 100 lots and nets every ticket before reversing'+suffix,()=>{
+  for(const editor of [false,true]){
+   const r=run('order',editor);
+   assert.equal(r.plots[0].v[137],137);
+   assert.equal(r.plots[1].v[139],-3*d);
+   const expected=Array.from({length:137},(_,i)=>['A',i+1,bars[i+1].open,1,139,bars[139].open,4-(i+1)%4]);
+   expected.push(['reverse',139,bars[139].open,3,140,bars[140].open,6]);
+   assert.deepEqual(compact(r),expected);
+   assert.equal(r.plots[2].v.at(-1),expected.reduce((n,t)=>n+t[6],0));
+  }
+ });
+ test('strategy.entry still enforces the declared one-entry limit'+suffix,()=>{
+  const r=run('entry');
+  assert.equal(r.plots[0].v[137],1);
+  assert.equal(r.plots[1].v[139],-139*d);
+ });
+ test('default fill model also retains all order tickets'+suffix,()=>{
+  const r=run('order',false,null);
+  assert.equal(r.plots[0].v[137],137);
+  assert.equal(r.plots[1].v[139],-3*d);
+ });
+}

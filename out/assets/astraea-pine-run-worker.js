@@ -10,6 +10,11 @@ globalThis.window=globalThis;
      bars = [{ time, open, high, low, close, volume }] oldest first. Errors are thrown as Error with .line (1-based) when known. */
 (function (root) {
   'use strict';
+  function newYork(t){var d=new Date(t*1000),y=d.getUTCFullYear(),sun=(m,k)=>{var w=new Date(Date.UTC(y,m,1)).getUTCDay();return 1+(7-w)%7+7*(k-1);};return t>=Date.UTC(y,2,sun(2,2),7)/1000&&t<Date.UTC(y,10,sun(10,1),6)/1000?-14400:-18000;}
+  function sessionStart(t,sessionHour){
+    var shift=sessionHour?newYork(t)+(24-sessionHour)*3600:0;
+    return Math.floor((t+shift)/86400)*86400-shift;
+  }
   var BUDGET = 6e6, DEFAULT_BUDGET = 6e6;
   function fail(msg, line) { var e = new Error(msg + (line ? ' (line ' + line + ')' : '')); e.line = line || null; e.script = true; return e; }
   var isNum = function (v) { return typeof v === 'number' && isFinite(v); };
@@ -131,6 +136,21 @@ globalThis.window=globalThis;
     return out;
   }
   var PINE_TYPES = { int: 1, float: 1, bool: 1, color: 1, string: 1, series: 1, simple: 1, const: 1, input: 1, var: 1, varip: 1 };
+  const enumReservedNames=new Set(('int float bool string color line linefill label box table polyline chart array matrix map '+
+    'ta math str request strategy syminfo timeframe session barstate input plot hline display format position location size shape '+
+    'barmerge currency ticker log runtime alert text xloc yloc extend scale order dayofweek').split(' '));
+  function enumTitle(expr,strings){
+    const parts=[],todo=[expr];
+    let length=0;
+    while(todo.length){
+      const item=todo.pop();
+      if(item.k==='bin'&&item.o==='+'){todo.push(item.b,item.a);continue;}
+      const value=item.k==='name'?strings.get(item.v):item.k==='lit'?item.v:null;
+      if(typeof value!=='string'||(length+=value.length)>16384)return null;
+      parts.push(value);
+    }
+    return parts.join('');
+  }
   function pineParse(code, allowExportedMethods=false, version=5) {
     var topAssign = function (T) { var d = 0; for (var q = 0; q < T.length; q++) { var t = T[q]; if (t.t !== 'op') continue; if (t.v === '(' || t.v === '[') d++; else if (t.v === ')' || t.v === ']') d--; else if (d === 0 && ['=', ':=', '+=', '-=', '*=', '/=', '%=', '=>'].indexOf(t.v) >= 0) return q; } return -1; };
     code = pineText(code); var raw = code.split('\n'), lines = [], nid = 0;
@@ -249,7 +269,7 @@ globalThis.window=globalThis;
             else throw fail('Unexpected "."',ln);
             continue;
           }
-          if(isOp('<')&&a.k==='name'&&/^(array\.new|matrix\.new|map\.new)$/.test(a.v)){p++;var types=[];while(!isOp('>')){var typ=toks[p++];if(!typ||typ.t!=='id'||!/^[A-Za-z_]\w*$/.test(typ.v))throw fail('Unsupported collection element type',ln);while(isOp('.')){p++;var more=toks[p++];if(!more||more.t!=='id')throw fail('Unsupported collection element type',ln);typ={v:typ.v+'_'+more.v};}types.push(typ.v);if(isOp(','))p++;else if(!isOp('>'))throw fail('Expected >',ln);}p++;a.v+='_'+types.join('_');continue;}
+          if(isOp('<')&&a.k==='name'&&/^(array\.new|matrix\.new|map\.new)$/.test(a.v)){p++;var types=[];while(!isOp('>')){var typ=toks[p++];if(!typ||typ.t!=='id'||!/^[A-Za-z_]\w*$/.test(typ.v))throw fail('Unsupported collection element type',ln);while(isOp('.')){p++;var more=toks[p++];if(!more||more.t!=='id')throw fail('Unsupported collection element type',ln);typ={v:typ.v+'.'+more.v};}types.push(typ.v);if(isOp(','))p++;else if(!isOp('>'))throw fail('Expected >',ln);}p++;if(a.v==='array.new')a.arrayElement=types[0];if(a.v==='map.new')a.mapTypes=types;a.v+='_'+types.join('_').replaceAll('.','_');continue;}
           if (isOp('(')) {
             p++;
             var slots=a.k==='name' ? POSITIONAL_NAMES[a.v] : null, args=[], named=Object.create(null);
@@ -258,11 +278,9 @@ globalThis.window=globalThis;
                 var nm=toks[p].v, duplicate=Object.hasOwn(named,nm);
                 if (duplicate && version>=6) throw fail('Duplicate named argument '+nm,toks[p].ln);
                 var slot=slots ? slots.indexOf(nm) : -1;
-                // Legacy order signatures include a when slot before alert arguments.
-                if (version<6 && slot>=0 && a.v.startsWith('strategy.')) {
-                  var whenAt=a.v==='strategy.close'?4:a.v==='strategy.exit'?12:8;
-                  if (slot>=whenAt) slot++;
-                }
+                // The legacy close condition precedes the comment. Allow
+                // the runtime to distinguish it from the newer string form.
+                if (version<6 && slot>=0 && LEGACY_WHEN[a.v]!==undefined && slot>=LEGACY_WHEN[a.v]) slot++;
                 if (slot>=0 && slot<args.length) {
                   if (version>=6) throw fail('Duplicate argument '+nm+' in '+a.v,toks[p].ln);
                   duplicate=true;
@@ -284,13 +302,20 @@ globalThis.window=globalThis;
         var t = toks[p]; if (!t) throw fail('Unexpected end of line', ln);
         if (t.t === 'num') { p++; return node({ k: 'lit', v: t.v, constInt: version < 6 && t.intLiteral }); }
         if (t.t === 'str') { p++; return node({ k: 'lit', v: t.v }); }
-        if (t.t === 'col') { p++; return node({ k: 'lit', v: t.v }); }
+        if (t.t === 'col') { p++; return node({ k: 'lit', v: t.v, colorLiteral:true }); }
         if (t.t === 'id') { p++; if (t.v === 'true') return node({ k: 'lit', v: true }); if (t.v === 'false') return node({ k: 'lit', v: false }); if (t.v === 'na' && !isOp('(')) return node({ k: 'lit', v: null }); return node({ k: 'name', v: t.v }); }
         if (isOp('(')) { p++; var e = ternary(); eat(')'); if(e.k==='idx')e.parenthesized=true; return e; }
         if (isOp('[')) { p++; var it = []; while (!isOp(']')) { it.push(ternary()); if (isOp(',')) p++; } p++; return node({ k: 'tuple', items: it }); }
         throw fail('Unexpected "' + t.v + '"', t.ln);
       }
       return { expr: function () { var e = ternary(); if (p < toks.length) throw fail('Unexpected "' + toks[p].v + '"', toks[p].ln); return e; } };
+    }
+    function tupleNames(tokens,op,ln){
+      if(op!=='=')throw fail('A tuple is declared with "="',ln);
+      if(tokens.length<3||tokens.length%2===0||tokens.at(-1).v!==']'||
+         !tokens.slice(1,-1).every((t,i)=>i%2?t.v===',':t.t==='id'))
+        throw fail('Invalid tuple declaration: expected comma-separated identifiers',ln);
+      return tokens.slice(1,-1).filter((_,i)=>i%2===0).map(t=>t.v);
     }
     function stmt(L) {
       var T = L.toks, ln = L.ln, first = T[0];
@@ -337,18 +362,18 @@ globalThis.window=globalThis;
         if (R.length && R[0].t === 'id' && (['switch','if','for','while'].includes(R[0].v)) && !(R[0].v==='switch' && R[1] && R[1].t==='op' && R[1].v==='?')){
           var target;
           if(L0[0].v==='['){
-            if(op!=='='||L0[L0.length-1].v!==']'||L0.length<3||!L0.slice(1,-1).every((t,i)=>i%2===0?t.t==='id':t.v===','))throw fail('Invalid conditional tuple declaration',ln);
-            target={names:L0.filter(t=>t.t==='id').map(t=>t.v),op:op};
+            target={names:tupleNames(L0,op,ln),op:op};
           }else{
+            const declaredType=L0.slice(0,-1).map(t=>t.v).join(' ');
             var typed=op==='='&&L0.length>3&&L0[L0.length-1].t==='id'&&L0[L0.length-2].t!=='op'||op==='='&&L0.length>3&&L0[L0.length-2].v==='>';
             if(op==='='&&L0.length>=4&&typed)L0=L0.filter((t,i)=>i===L0.length-1||/^(?:var|varip)$/.test(t.v));
             else if(op!=='='&&L0.length>=3&&L0.length%2===1&&L0.every((t,i)=>i%2?t.v==='.':t.t==='id'))L0=[{t:'id',v:L0.map(t=>t.v).join(''),ln:ln}];
             if(L0.some(t=>t.t!=='id')||!['=',':='].includes(op)&&!(L0.length===1&&['+=','-=','*=','/=','%='].includes(op)))throw fail('Invalid conditional assignment',ln);
-            target={name:L0[L0.length-1].v,op:op,isVarip:L0.some(t=>t.v==='varip'),isVar:L0.some(t=>t.v==='var'||t.v==='varip'),isBool:L0.some(t=>t.v==='bool')};
+            target={name:L0[L0.length-1].v,declarationType:declaredType,op:op,isVarip:L0.some(t=>t.v==='varip'),isVar:L0.some(t=>t.v==='var'||t.v==='varip'),isBool:L0.some(t=>t.v==='bool')};
           }
           var structure=stmt({toks:R,ln:ln});structure.target=target;structure.id=++nid;return structure;
         }
-        if (L0[0].t === 'op' && L0[0].v === '[') { if (op !== '=') throw fail('A tuple is declared with "="', ln); return { k: 'tup', names: L0.filter(function (t) { return t.t === 'id'; }).map(function (t) { return t.v; }), e: P(R).expr(), ln: ln }; }
+        if (L0[0].t === 'op' && L0[0].v === '[') return {k:'tup',names:tupleNames(L0,op,ln),e:P(R).expr(),ln};
         // points.get(1).price := 9 changes the object a call hands back
         if(op!=='='&&L0.length>3&&L0[L0.length-1].t==='id'&&L0[L0.length-2].v==='.'&&L0.some(t=>t.v==='('))return {k:'setfield',host:P(L0.slice(0,-2)).expr(),field:L0[L0.length-1].v,op,e:P(R).expr(),ln};
         var ids = L0.filter(function (t) { return t.t === 'id'; }), name = ids[ids.length - 1];
@@ -363,6 +388,8 @@ globalThis.window=globalThis;
     }
     // blocks by indentation
     var pos = 0;
+    const enumNames=new Set(),titleStrings=new Map();
+    let titleCursor=0;
     function block(ind) {
       var out = [];
       while (pos < lines.length && lines[pos].ind >= ind) {
@@ -370,7 +397,24 @@ globalThis.window=globalThis;
         var s = stmt(lines[pos]); pos++;
         if(s.k==='enum'){
           if(ind!==0)throw fail('Enum declarations must be top-level',s.ln);
-          while(pos<lines.length&&lines[pos].ind===ind+1){var line=lines[pos++],ft=line.toks;if(ft[0].t!=='id'||(ft.length!==1&&(ft.length!==3||ft[1].v!=='='||ft[2].t!=='str'))||s.members.some(m=>m.name===ft[0].v))throw fail('Expected unique enum member with optional string title',line.ln);s.members.push({name:ft[0].v,title:ft.length===3?ft[2].v:ft[0].v});}
+          if(enumReservedNames.has(s.name))throw fail('Enum name '+s.name+' conflicts with a built-in type or namespace',s.ln);
+          if(enumNames.has(s.name))throw fail('Duplicate enum name '+s.name,s.ln);
+          enumNames.add(s.name);
+          while(titleCursor<out.length){
+            const d=out[titleCursor++];
+            if(d.k==='decl'&&!d.isVar&&/^(?:const )?string$|^$/.test(d.declarationType)){
+              const value=enumTitle(d.e,titleStrings);
+              if(value!==null)titleStrings.set(d.name,value);
+            }else if(d.k==='set')titleStrings.delete(d.name);
+          }
+          while(pos<lines.length&&lines[pos].ind===ind+1){
+            const line=lines[pos++],ft=line.toks,name=ft[0].v;
+            if(ft[0].t!=='id'||(ft.length!==1&&(ft.length<3||ft[1].v!=='='))||s.members.some(m=>m.name===name))
+              throw fail('Expected unique enum member with optional string title',line.ln);
+            const title=ft.length===1?name:enumTitle(P(ft.slice(2)).expr(),titleStrings);
+            if(title===null)throw fail('Enum title requires a constant string',line.ln);
+            s.members.push({name,title});
+          }
           if(!s.members.length||s.members.length>128)throw fail('Enum requires 1–128 members',s.ln);
         }
         if(s.k==='type'){
@@ -399,7 +443,27 @@ globalThis.window=globalThis;
       return out;
     }
     var program=block(0);
-    function validateFlow(body,depth){for(var st of body){if((st.k==='break'||st.k==='continue')&&!depth)throw fail(st.k+' is only valid inside a loop',st.ln);var inner=st.k==='fn'?0:depth+(['for','forin','while'].includes(st.k)?1:0);if(st.body)validateFlow(st.body,inner);if(st.els)validateFlow([st.els],inner);if(st.arms)st.arms.forEach(a=>{if(a.body)validateFlow(a.body,inner);});}}
+    function validateFlow(body,depth,initial=[]){
+      // Nested blocks may shadow outer bindings. A tuple always declares
+      // new identifiers in this block, except for repeated discards.
+      const locals=new Map(initial.map(name=>[name,false]));
+      function declare(name,tuple,ln){
+        if(name==='_')return;
+        if(locals.has(name)&&(tuple||locals.get(name)))
+          throw fail('Identifier "'+name+'" is already declared in this scope',ln);
+        locals.set(name,tuple);
+      }
+      for(const st of body){
+        if((st.k==='break'||st.k==='continue')&&!depth)throw fail(st.k+' is only valid inside a loop',st.ln);
+        const binding=st.target||st;
+        if(binding.names)for(const name of binding.names)declare(name,true,st.ln);
+        else if(binding.op==='=')declare(binding.name,false,st.ln);
+        const inner=st.k==='fn'?0:depth+(['for','forin','while'].includes(st.k)?1:0);
+        if(st.body)validateFlow(st.body,inner,st.k==='fn'?st.params:st.k==='for'?[st.v]:st.k==='forin'?st.vars:[]);
+        if(st.els)validateFlow([st.els],inner);
+        if(st.arms)for(const arm of st.arms)if(arm.body)validateFlow(arm.body,inner);
+      }
+    }
     validateFlow(program,0);return program;
   }
 
@@ -432,6 +496,7 @@ globalThis.window=globalThis;
   // Validate before evaluation, including calls inside inactive branches. Only use
   // stable positional slots. Overloads with shifting arguments need type resolution.
   var POSITIONAL_NAMES = Object.create(null);
+  const LEGACY_WHEN = Object.assign(Object.create(null),{'strategy.entry':8,'strategy.order':8,'strategy.exit':13,'strategy.close':1,'strategy.close_all':0});
   for (const [name, params] of Object.entries(PINE_ARGS)) {
     if (/^(str|array|matrix|map|ta)\./.test(name)) POSITIONAL_NAMES[name] = params;
   }
@@ -441,6 +506,8 @@ globalThis.window=globalThis;
     'strategy.entry strategy.order:id,direction,qty,limit,stop,oca_name,oca_type,comment,alert_message,disable_alert',
     'strategy.exit:id,from_entry,qty,qty_percent,profit,limit,loss,stop,trail_price,trail_points,trail_offset,oca_name,comment,comment_profit,comment_loss,comment_trailing,alert_message,alert_profit,alert_loss,alert_trailing,disable_alert',
     'strategy.close:id,comment,qty,qty_percent,alert_message,immediately,disable_alert',
+    'strategy.close_all:comment,alert_message,immediately,disable_alert',
+    'strategy.cancel:id',
     'strategy.risk.max_drawdown strategy.risk.max_intraday_loss:value,type,alert_message',
     'strategy.risk.max_intraday_filled_orders strategy.risk.max_cons_loss_days:count,alert_message',
     'strategy.risk.max_position_size:contracts','strategy.risk.allow_entry_in:value',
@@ -464,7 +531,18 @@ globalThis.window=globalThis;
     var BR = { on: false, bar: 0, pend: [], cur: null, lots: [], pyramiding:1, processOnClose:false, verifyTicks:0, exits: {}, trades: [], skipped: 0, cap: 10000, qty: 1, qtyType:'strategy.fixed', marginLong:0,marginShort:0, magnifier:null,activeCandle:null,ticket: 0, pineExitOrders: new Map(), feeType:null, fee:0, slipTicks:0, net:0, outcome:{wins:0,losses:0,even:0,gain:0,loss:0}, contractsHeld:{long:0,short:0}, MT: opts.mintick > 0 ? opts.mintick : 0.01 }, SAFE = null;
     // One execution can produce several trade rows or both close and open
     // exposure. Risk limits count the filled order once at its origin.
-    BR.fills=0;BR.fillsAtOpen=0;
+    BR.fills=0;BR.fillsAtOpen=0;BR.firstClosedIndex=0;
+    // Record the cumulative number of closed trades just before each fill.
+    // One reversal can close several tickets, and an entry may close none.
+    const orderWindow=9000,closedBefore=[];
+    function recordFill(before=BR.trades.length){
+      const slot=BR.fills++%orderWindow;
+      if(!BR.pineVersion)return;
+      if(BR.fills>orderWindow&&BR.pineVersion<6)
+        throw fail('Maximum number of orders (9000) reached');
+      closedBefore[slot]=before;
+      if(BR.fills>orderWindow)BR.firstClosedIndex=closedBefore[BR.fills%orderWindow];
+    }
     BR.shares={all:0,win:0,loss:0};
     function atrAt(i) { if (!SAFE) SAFE = M.rma(M.tr(B), opts.atrN || 14); return i >= 0 ? SAFE[i] : null; }
     function exOf(c) { return pineOrders(c)[0] || BR.exits[c.id] || BR.exits['*'] || null; }
@@ -517,12 +595,28 @@ globalThis.window=globalThis;
       BR.shares.all+=share;if(realized>0)BR.shares.win+=share;else if(realized<0)BR.shares.loss-=share;
       BR.trades.push({ id: c.id, dir: c.dir, qty: qty, fees:fees, pnl:pnl, entryQty:c.initialQty||c.qty, ticket:c.ticket, entryComment:c.comment??c.id, exitId:ex?ex.id:null, exitComment:ex?.comment??null, i: c.i, j: BR.bar, entry: c.entry, exit: px, stop: c.stop0, finalStop: stop===undefined?effStop(c):stop, target: c.target0, finalTarget: target===undefined?effLimit(c):target, risk: c.risk, why: why, t0: c.fillTime==null?B[c.i].time:c.fillTime, t1: BR.activeCandle?BR.activeCandle.time:B[BR.bar].time });
       Object.defineProperties(BR.trades[BR.trades.length-1],{outlay:{value:outlay},entryFee:{value:entryFee},best:{value:c.best},worst:{value:c.worst}}); // what the entry cost, its fee included
-      c.qty=quantityLeft(c.qty,qty);if(c.qty<=quantityTolerance(c.initialQty,2)){BR.lots=BR.lots.filter(l=>l!==c);BR.cur=null;for(var [id,x] of BR.pineExitOrders){if(x.states)x.states.delete(c.ticket);if((x.from===c.id||x.from==='*')&&!BR.lots.some(l=>x.from===l.id||x.from==='*'))BR.pineExitOrders.delete(id);}}
+      c.qty=quantityLeft(c.qty,qty);
+      if(c.qty<=quantityTolerance(c.initialQty,2)){
+        chargeOrderWork(BR.lots.length);
+        BR.lots=BR.lots.filter(l=>l!==c);
+        BR.cur=null;
+        for(const [id,x] of BR.pineExitOrders){
+          if(x.states)x.states.delete(c.ticket);
+          // A wildcard expires with the position. A named bracket can
+          // still be waiting on another entry placed before the exit call.
+          if(x.from==='*'){
+            if(!BR.lots.length)BR.pineExitOrders.delete(id);
+          }else if(x.from===c.id&&!BR.lots.some(l=>l.id===x.from)&&
+                   !BR.pend.some(o=>o.t==='entry'&&!o.cancelled&&o.id===x.from&&o.createdBar<=x.throughBar)){
+            BR.pineExitOrders.delete(id);
+          }
+        }
+      }
       observeIntrabar(px);
     }
     function priceExitAt(px,why,amount,ex,stop,target,trailing){
       var origin=BR.cur;
-      if(origin&&amount>0)BR.fills++;
+      if(origin&&amount>0)recordFill();
       if(ex)ex={id:ex.id,comment:(why==='target'?ex.commentProfit:trailing?ex.commentTrailing:ex.commentLoss)??ex.comment};
       if(!ex||!origin||BR.closeEntriesRule!=='FIFO'){closeAt(px,why,amount,ex,stop,target);return;}
       var left=Math.min(origin.qty,amount),total=left,tolerance=quantityTolerance(total,BR.lots.length);
@@ -622,7 +716,7 @@ globalThis.window=globalThis;
     function equityAt(px){return BR.cap+BR.net+lotProfit(px,false);}
     function marginRatio(dir){return (dir>0?BR.marginLong:BR.marginShort)/100;}
     function liquidationPrice(){if(!BR.lots.length)return null;var dir=BR.lots[0].dir,r=marginRatio(dir),pv=opts.pointValue,qty=BR.lots.reduce((n,l)=>n+l.qty,0);if(!r||!(pv>0)||!qty||r===dir)return null;var avg=BR.lots.reduce((n,l)=>n+l.entry*l.qty,0)/qty,fees=BR.lots.reduce((n,l)=>n+(l.entryFee||0)*(l.qty/l.initialQty),0),p=(BR.cap+BR.net-fees-dir*avg*qty*pv)/((r-dir)*qty*pv);return Number.isFinite(p)&&p>0?p:null;}
-    function marginAtClose(px){if(!BR.lots.length)return;var dir=BR.lots[0].dir,r=marginRatio(dir),pv=opts.pointValue;if(!r)return;if(!(px>0))throw fail('Margin simulation requires positive prices');var qty=BR.lots.reduce((n,l)=>n+l.qty,0),required=qty*px*pv*r,deficit=required-equityAt(px);if(deficit<=0)return;var step=opts.quantityStep,amount=Math.min(qty,4*Math.floor((deficit/(px*pv*r))/step+1e-10)*step);if(!(amount>0))return;BR.fills++;for(var lot of BR.lots.slice()){if(amount<=1e-10)break;BR.cur=lot;var q=Math.min(amount,lot.qty);closeAt(px,'margin',q,null,undefined,undefined,true);amount-=q;}BR.cur=BR.lots[0]||null;}
+    function marginAtClose(px){if(!BR.lots.length)return;var dir=BR.lots[0].dir,r=marginRatio(dir),pv=opts.pointValue;if(!r)return;if(!(px>0))throw fail('Margin simulation requires positive prices');var qty=BR.lots.reduce((n,l)=>n+l.qty,0),required=qty*px*pv*r,deficit=required-equityAt(px);if(deficit<=0)return;var step=opts.quantityStep,amount=Math.min(qty,4*Math.floor((deficit/(px*pv*r))/step+1e-10)*step);if(!(amount>0))return;recordFill();for(var lot of BR.lots.slice()){if(amount<=1e-10)break;BR.cur=lot;var q=Math.min(amount,lot.qty);closeAt(px,'margin',q,null,undefined,undefined,true);amount-=q;}BR.cur=BR.lots[0]||null;}
     function defaultQty(px){
       if(BR.qtyType==='strategy.fixed')return contractSize(BR.qty);
       if(!(opts.pointValue>0&&px>0))throw fail('Cash and equity sizing require verified contract point value and positive execution price');
@@ -632,6 +726,7 @@ globalThis.window=globalThis;
       return contractSize(amount);
     }
     function openAt(o, px) {
+      chargeOrderWork(BR.lots.length);
       if(!o.netting&&BR.allowedEntryDirection&&BR.allowedEntryDirection!==o.dir)return 0;
       // Size before netting so a sub-contract order cannot close an existing lot.
       var amount=o.qty==null?defaultQty(px):contractSize(o.qty);
@@ -674,10 +769,12 @@ globalThis.window=globalThis;
         if(flatFee)entryFeeShare=left/orderSize;
         o=Object.assign({},o,{qty:left});
       }
-      if(BR.cur&&BR.cur.dir===o.dir&&BR.lots.length>=(o.netting?100:BR.pyramiding)){
+      // strategy.order nets against the position independently of the
+      // pyramiding setting. Account for work instead of dropping its fills.
+      if(!o.netting&&BR.cur&&BR.cur.dir===o.dir&&BR.lots.length>=BR.pyramiding){
         // Price entries submitted together can all trigger, even if a sibling
         // filled first. Independent entries still consume pyramiding slots.
-        if(!nativeAccounting||o.netting||o.pricePass==null)return 0;
+        if(!nativeAccounting||o.pricePass==null)return 0;
         var independent=0;
         for(const lot of BR.lots)if(lot.pricePass!==o.pricePass&&++independent>=BR.pyramiding)return 0;
       }
@@ -721,7 +818,7 @@ globalThis.window=globalThis;
       else if (st != null && (d > 0 ? b.low <= st : b.high >= st)) { px=st; why='stop'; }
       else if (lm != null && (!first || !c.pendingIntrabar) && (d > 0 ? b.high >= limitTrigger(lm,d) : b.low <= limitTrigger(lm,d))) { px=lm; why='target'; }
       if (px == null && !opts.scriptFirst && opts.maxBars > 0 && BR.bar - c.i + 1 >= opts.maxBars) { px = b.close; why = 'time'; }
-      if (px != null){BR.fills++;closeAt(px, why);} }
+      if (px != null){recordFill();closeAt(px, why);} }
     function closeOrder(o,price){
       var eligible=BR.lots.filter(l=>l.ticket<=o.through),matched=o.all?eligible:eligible.filter(l=>l.id===o.id);
       var total=matched.reduce((n,l)=>n+l.qty,0),left=o.qty!=null?Math.min(o.qty,total):o.percent!=null?total*o.percent/100:total;
@@ -731,7 +828,7 @@ globalThis.window=globalThis;
       // Decimal FIFO subtraction (e.g. 0.4 - 0.1 - 0.3) can leave a
       // positive residue. Never let it book a phantom trade on the next lot.
       var tolerance=quantityTolerance(fillQty,eligible.length);
-      if(fillQty>0)BR.fills++;
+      if(fillQty>0)recordFill();
       var annotation=o.riskDirectionClose?null:{id:o.all?'Close position order':'Close entry(s) order '+o.id,comment:o.comment};
       for(var lot of BR.closeEntriesRule==='FIFO'?eligible:matched){
         if(left<=tolerance)break;BR.cur=lot;var amount=Math.min(left,lot.qty);
@@ -741,13 +838,17 @@ globalThis.window=globalThis;
     }
     function executeEntry(o,px,P){
         var before=BR.trades.length,ticket=openAt(o,px),opened=ticket?BR.lots.find(l=>l.ticket===ticket):null,filled=BR.trades.slice(before).reduce((n,t)=>n+t.qty,0)+(opened?opened.initialQty:0);
-        if(filled>0)BR.fills++;
+        if(filled>0)recordFill(before);
         if(filled>0&&o.ocaName&&o.ocaType!=='strategy.oca.none')for(var sibling of P){if(sibling===o||sibling.cancelled||sibling.t!=='entry'||sibling.ocaName!==o.ocaName||sibling.ocaType!==o.ocaType)continue;if(o.ocaType==='strategy.oca.cancel')sibling.cancelled=true;else{if(sibling.qty==null&&BR.qtyType!=='strategy.fixed')throw fail('OCA reduce with cash/equity sizing requires explicit sibling quantity');var remaining=quantityLeft(sibling.qty??BR.qty,filled);if(remaining<=quantityTolerance(sibling.qty??BR.qty,2))sibling.cancelled=true;else sibling.qty=remaining;}}
         observeIntrabar(px);
     }
     // Historical path mode only. Each monotone leg begins at the last actual
     // trigger, not at a slipped fill price. No event can see an earlier extreme.
     var pathWork=0,point=0;
+    function chargeOrderWork(units){
+      pathWork+=units;
+      if(pathWork>20000000)throw fail('Historical order processing limit reached. Reduce the number of bars or orders.');
+    }
     function tickTolerance(a,b){return Math.min(BR.MT*1e-6,4*Number.EPSILON*Math.max(Math.abs(a),Math.abs(b)));}
     function ratchet(lot,x,price,activation){
       if(x.offset==null)return null;
@@ -824,8 +925,7 @@ globalThis.window=globalThis;
               consider(limitTrigger(order.limit,-order.dir),-order.dir,{order,limit:true});
             }
           }
-          pathWork+=1+BR.pend.length+BR.lots.length*(1+BR.pineExitOrders.size);
-          if(pathWork>20000000)throw fail('Historical order processing limit reached. Reduce the number of bars or orders.');
+          chargeOrderWork(1+BR.pend.length+BR.lots.length*(1+BR.pineExitOrders.size));
           for(var lot of BR.lots){
             var d=lot.dir,orders=reservations(lot);
             if(!orders.length&&!pineOrders(lot).length){
@@ -949,9 +1049,29 @@ globalThis.window=globalThis;
       BR.magnifier={base,sec,groups};
     };
     BR.brokerTick=function(price,time){
+      chargeOrderWork(BR.lots.length);
       // An explicit observation is a single price, not another OHLC path.
       BR.activeCandle={time,open:price,high:price,low:price,close:price};
       try{observeIntrabar(price);pending(false);observeIntrabar(price);}finally{BR.activeCandle=null;}
+    };
+    // Wait until the calculation ends so a same-bar entry may follow its
+    // exit. An unbound exit must not guard an unrelated future position.
+    BR.discardUnboundExits=function(cancelledId){
+      if(!BR.pineExitOrders.size)return;
+      // A different open trade cannot keep the cancelled leg of an OCA
+      // group alive. Match by entry ID and original order creation bar.
+      const earliest=new Map();
+      function remember(order){
+        const bar=order.createdBar??BR.bar;
+        if(bar<(earliest.get(order.id)??Infinity))earliest.set(order.id,bar);
+      }
+      for(const lot of BR.lots)remember(lot);
+      for(const order of BR.pend)if(order.t==='entry'&&!order.cancelled)remember(order);
+      for(const [key,exit] of BR.pineExitOrders){
+        if(cancelledId!==undefined&&exit.from!=='*'&&exit.from!==cancelledId)continue;
+        if(exit.from==='*'?!earliest.size:(earliest.get(exit.from)??Infinity)>exit.throughBar)
+          BR.pineExitOrders.delete(key);
+      }
     };
     BR.brokerBar = function () {
       BR.fillsAtOpen=BR.fills;
@@ -959,7 +1079,12 @@ globalThis.window=globalThis;
       var candles=BR.magnifier?BR.magnifier.groups[BR.bar]:[B[BR.bar]];
       for(var candle of candles){BR.activeCandle=BR.magnifier?candle:null;
         if(opts.executionModel==='tradingview-ohlc')historicalCandle(candle,candle===candles[candles.length-1]);
-        else{pending(false);for(var lot of BR.lots.slice()){if(!BR.lots.includes(lot))continue;BR.cur=lot;checkExits(candle);}BR.cur=BR.lots[0]||null;}
+        else{
+          pending(false);
+          chargeOrderWork(BR.lots.length*(1+BR.pineExitOrders.size));
+          for(var lot of BR.lots.slice()){if(!BR.lots.includes(lot))continue;BR.cur=lot;checkExits(candle);}
+          BR.cur=BR.lots[0]||null;
+        }
         marginAtClose(candle.close);
       }
       BR.activeCandle=null;
@@ -1004,6 +1129,104 @@ globalThis.window=globalThis;
     // Only identifier arguments (possibly with history) need a second pass.
     return [source,replacement].some(arg=>{while(arg && arg.k==='idx')arg=arg.a;return arg && arg.k==='name';});
   }
+  // Detect dependencies known to be stronger than "input" before the first
+  // candle. Unknown return types are left to the normal expression checker.
+  function checkInputActivity(body,version,scope=Object.create(null)){
+    function dependsOnBars(expr,local){
+      const pending=[expr];
+      let strong=false;
+      while(pending.length){
+        const node=pending.pop();
+        if(!node||typeof node!=='object')continue;
+        if(node.k==='name'){
+          const name=node.v;
+          if(name in local?local[name]:/^(?:open|high|low|close|hl2|hlc3|ohlc4|hlcc4|volume|bar_index|last_bar_index|time|time_close|time_tradingday|timenow|last_bar_time|dayofweek|hour|minute|second|year|month|weekofyear|dayofmonth)$/.test(name)||/^(?:syminfo|timeframe|barstate)\.|^session\.is/.test(name))strong=true;
+          continue;
+        }
+        if(node.k==='idx')strong=true;
+        if(node.k==='call'){
+          const f=node.f.v;
+          if(/^input(?:\.|$)/.test(f)){
+            const numeric=f==='input.int'||f==='input.float';
+            const positional=numeric&&node.args[node.args[2]?.k==='tuple'?8:10];
+            const active=node.named.active||positional;
+            if(active){
+              if(version!=null&&version<6)throw fail(f+' active requires Pine v6',node.ln);
+              if(dependsOnBars(active,local))throw fail(f+' active requires an input bool or constant bool',node.ln);
+            }
+            if(f==='input.source')strong=true;
+            continue;
+          }
+          if(/^(?:ta\.|request\.|time$|time_close$|timeframe\.change$)/.test(f))strong=true;
+          pending.push(node.args,node.named);
+          continue;
+        }
+        for(const child of Object.values(node))if(child&&typeof child==='object')pending.push(child);
+      }
+      return strong;
+    }
+    for(const stmt of body){
+      const inner=Object.create(scope);
+      if(stmt.k==='fn')for(const p of stmt.parameters)inner[p.name]=true;
+      const strong=dependsOnBars(stmt.e,inner);
+      if(stmt.k==='decl')scope[stmt.name]=strong||/\b(?:simple|series)\b/.test(stmt.declarationType);
+      if(stmt.k==='set')scope[stmt.name]=true;
+      for(const field of ['c','selector','source','a','b','s'])dependsOnBars(stmt[field],scope);
+      if(stmt.body)checkInputActivity(stmt.body,version,inner);
+      if(stmt.els)checkInputActivity([stmt.els],version,scope);
+      if(stmt.arms)for(const arm of stmt.arms){
+        dependsOnBars(arm.cond,scope);
+        dependsOnBars(arm.e,scope);
+        if(arm.body)checkInputActivity(arm.body,version,Object.create(scope));
+      }
+    }
+  }
+  // Keep the existing true marker for Boolean bindings. False means unknown.
+  function bindingMarker(type){
+    if(type==='bool')return true;
+    if(type==='int'||type==='float')return 'number';
+    return type==='string'||type==='color'?type:false;
+  }
+  function orderExpressionType(expr,scope,depth=0){
+    if(!expr||depth>40)return false;
+    while(expr.k==='idx')expr=expr.a;
+    if(knownBool(expr,scope))return true;
+    switch(expr.k){
+      case 'lit':return expr.colorLiteral?'color':expr.v===null?'na':typeof expr.v;
+      case 'name':
+        if(expr.v in scope)return scope[expr.v];
+        if(/^color\./.test(expr.v))return 'color';
+        return /^(open|high|low|close|volume|bar_index|time|hl2|hlc3|ohlc4)$/.test(expr.v)?'number':false;
+      case 'call':
+        if(/^str\.(tostring|format|format_time)$/.test(expr.f.v))return 'string';
+        return bindingMarker(expr.f.v?.replace(/^input\./,''));
+      case 'neg':return 'number';
+      case 'bin':case 'tern':{
+        const a=orderExpressionType(expr.a,scope,depth+1),b=orderExpressionType(expr.b,scope,depth+1);
+        if(expr.k==='tern')return a===b?a:false;
+        if(a==='number'&&b==='number')return 'number';
+        return expr.o==='+'&&a==='string'&&b==='string'?'string':false;
+      }
+      default:return false;
+    }
+  }
+  function checkOrderArgumentTypes(node,scope){
+    for(const [i,key] of POSITIONAL_NAMES[node.f.v].entries()){
+      const flag=key==='disable_alert'||key==='immediately';
+      if(!flag&&!/^(comment($|_)|alert_)/.test(key))continue;
+      const value=node.args[i]??node.named[key];
+      if(!value)continue;
+      const pending=[value];
+      while(pending.length){
+        const expr=pending.pop();
+        if(expr.k==='tern'){pending.push(expr.a,expr.b);continue;}
+        const type=orderExpressionType(expr,scope);
+        if(!type)continue;
+        if(flag?type!==true:type!=='string'&&type!=='na')
+          throw fail(node.f.v+' '+key+' must be a '+(flag?'boolean':'string'),node.ln);
+      }
+    }
+  }
   function markV6ConditionsAndComparisons(ast) {
     // Check syntax regardless of which branches will execute. Only literal
     // `na` is disallowed; variables and typed expressions can be undefined.
@@ -1015,6 +1238,7 @@ globalThis.window=globalThis;
       if(node.k==='call' && /^(na|nz|fixnan)$/.test(node.f.v)){
         if(checkMissingValueArgs(node,null))scopedCalls=true;
       }
+      if(node.k==='call'&&LEGACY_WHEN[node.f.v]!==undefined)scopedCalls=true;
       if(node.k==='if'||node.k==='while'||node.k==='tern')markCondition(node.c);
       if(node.k==='switch'&&!node.selector)for(const arm of node.arms)markCondition(arm.cond);
       if(node.k==='not'||node.k==='and'||node.k==='or'){
@@ -1037,6 +1261,7 @@ globalThis.window=globalThis;
     const pending=[expr];
     while(pending.length){
       const node=pending.pop();
+      if(node.k==='call'&&LEGACY_WHEN[node.f.v]!==undefined)checkOrderArgumentTypes(node,scope);
       if(node.k==='call' && /^(na|nz|fixnan)$/.test(node.f.v))checkMissingValueArgs(node,scope);
       for(const value of Object.values(node))if(value&&typeof value==='object')pending.push(value);
     }
@@ -1058,7 +1283,7 @@ globalThis.window=globalThis;
       }
       if(node.k==='decl'){
         const type=node.declarationType.replace(/\b(var|varip|series|simple|input|const)\b/g,'').trim();
-        scope[node.name]=type?type==='bool':knownBool(node.e,scope);
+        scope[node.name]=type?bindingMarker(type):orderExpressionType(node.e,scope);
       }else if(node.k==='tup'){
         for(const name of node.names)scope[name]=false;
       }else if(node.k==='if'){
@@ -1083,8 +1308,8 @@ globalThis.window=globalThis;
         node.returnsBool=all;
       }else if(node.body){
         const local=Object.create(scope);
-        if(node.k==='fn')for(const p of node.parameters)local[p.name]=p.type==='bool';
-        if(node.k==='for')local[node.v]=false;
+        if(node.k==='fn')for(const p of node.parameters)local[p.name]=bindingMarker(p.type);
+        if(node.k==='for')local[node.v]='number';
         if(node.k==='forin')for(const name of node.vars)local[name]=false;
         if(scopedCalls&&node.k==='fn')checkScopedCalls(node.e,local);
         inferBooleanReturns(node.body,local,scopedCalls);
@@ -1107,11 +1332,170 @@ globalThis.window=globalThis;
   function Vars(){}
   Vars.prototype=Object.create(null);
   function Scope(v,up){this.v=v;this.up=up;this.persistent=undefined;this.localHistory=undefined;this.paramHistory=undefined;this.boolBindings=undefined;this.kinds=undefined;}
-  function pineBinary(op,l,r,v6Comparison,intDivide) {
+  // Check known enum identities after linking so two library versions with
+  // the same exported name remain distinct. Unknown expressions stay unknown.
+  function methodAcceptsArguments(fn,c){
+    const rest=fn.parameters.slice(1),names=Object.keys(c.named);
+    return c.args.length+names.length<=rest.length&&names.every(k=>rest.some(p=>p.name===k))
+      &&rest.every((p,i)=>i<c.args.length||names.includes(p.name)||p.defaultValue);
+  }
+  function checkEnumBindings(program){
+    const types=new Set(program.filter(s=>s.k==='enum').map(s=>s.name));
+    if(!types.size)return;
+    // Preserve enum identities in empty collections. Primitive checks are separate.
+    const arrayType=t=>types.has(t)?'array<'+t+'>':'array<*>';
+    const mapType=pair=>'map<'+pair.map(t=>types.has(t)?t:'*').join(',')+'>';
+    function knownType(t){
+      if(types.has(t))return t;
+      if(t?.startsWith('array<'))return arrayType(t.slice(6,-1));
+      if(t?.startsWith('map<'))return mapType(t.slice(4,-1).split(','));
+    }
+    // Defer ambiguous overloads to runtime. Distinct enum receivers can
+    // disambiguate a method even when its result feeds another call.
+    const functions=new Map(),methods=new Map(),returns=new Map();
+    for(const s of program)if(s.k==='fn'){
+      if(!s.methodType)functions.set(s.name,functions.has(s.name)?null:s);
+      else if(!s.libraryMethodScope){
+        const type=knownType(s.methodType);
+        if(!type||type.includes('*'))continue;
+        const key=type+'.'+s.name;
+        methods.set(key,methods.has(key)?null:s);
+      }
+    }
+    function argument(p,type,ln){
+      const expected=knownType(p.type);
+      if(type&&expected&&type!==expected)
+        throw fail('Argument '+p.name+' requires '+p.type,ln);
+    }
+    function merge(a,b,ln){
+      if(Array.isArray(a)&&Array.isArray(b)){
+        if(a.length!==b.length)throw fail('Conditional tuple arity mismatch',ln);
+        return a.map((type,i)=>merge(type,b[i],ln));
+      }
+      if(a&&b&&a!==b)throw fail('Incompatible enum types in assignment or conditional expression',ln);
+      return a||b;
+    }
+    function infer(x,scope){
+      if(!x)return;
+      if(x.k==='name'){
+        const root=x.v.split('.')[0];
+        return root!==x.v&&types.has(root)?root:scope[x.v];
+      }
+      if(x.k==='idx')return infer(x.a,scope);
+      if(x.k==='call'){
+        if(x.f.v==='input.enum')return infer(x.args[0]||x.named.defval,scope);
+        const [host,op]=x.f.k==='field'?[null,x.f.field]:String(x.f.v).split('.');
+        const receiver=x.f.k==='field'?infer(x.f.a,scope):op?scope[host]:undefined;
+        const candidate=receiver&&methods.get(receiver+'.'+op);
+        const method=candidate&&methodAcceptsArguments(candidate,x)?candidate:null;
+        const fn=method||functions.get(x.f.v);
+        let first,element;
+        for(const [i,arg] of x.args.entries()){
+          const type=infer(arg,scope),p=fn?.parameters[i+(method?1:0)];
+          if(i===0)first=type;
+          if(types.has(type))element=type;
+          if(p)argument(p,type,x.ln);
+        }
+        for(const [key,arg] of Object.entries(x.named)){
+          const type=infer(arg,scope),p=fn?.parameters.find(p=>p.name===key);
+          if(key==='id')first=type;
+          if(p)argument(p,type,x.ln);
+        }
+        if(x.f.arrayElement)return arrayType(x.f.arrayElement);
+        if(x.f.mapTypes)return mapType(x.f.mapTypes);
+        if(x.f.v==='array.from'&&element)return arrayType(element);
+        if(method)return returns.get(method);
+        const owner=host==='array'||host==='map'?first:receiver;
+        if(typeof owner==='string'&&owner.startsWith('map<')){
+          const [key,value]=owner.slice(4,-1).split(',');
+          if(op==='copy')return owner;
+          if(op==='keys'||op==='values')return arrayType(op==='keys'?key:value);
+          if(op==='get'||op==='remove'||op==='put')return knownType(value);
+        }
+        if(typeof owner==='string'&&owner.startsWith('array<')){
+          if(op==='copy'||op==='slice'||op==='concat')return owner;
+          if(/^(get|first|last|pop|shift|remove)$/.test(op))return knownType(owner.slice(6,-1));
+        }
+        return returns.get(fn);
+      }
+      if(x.k==='tern'){
+        infer(x.c,scope);
+        return merge(infer(x.a,scope),infer(x.b,scope),x.ln);
+      }
+      const left=infer(x.a,scope),right=infer(x.b,scope);
+      if(x.k==='bin'&&PINE_COMPARISONS.has(x.o)&&left&&right&&left!==right)
+        throw fail('Cannot compare members of different enum types',x.ln);
+      if(x.k==='tuple')return x.items.map(item=>infer(item,scope));
+    }
+    function block(body,scope,used){
+      let result;
+      for(const s of body){
+        if(s.k==='fn'){
+          const local=Object.create(scope);
+          for(const p of s.parameters){
+            argument(p,infer(p.defaultValue,local),s.ln);
+            local[p.name]=knownType(p.type);
+          }
+          returns.set(s,s.e?infer(s.e,local):block(s.body,local,true));
+          continue;
+        }
+        const target=s.target||s;
+        const assigned=target.names||target.op&&target.name;
+        const need=assigned||used&&s===body[body.length-1];
+        result=infer(s.e,scope);
+        if(s.k==='if'){
+          for(let branch=s;branch;branch=branch.els){
+            infer(branch.c,scope);
+            const value=block(branch.body,Object.create(scope),need);
+            if(need)result=merge(result,value,s.ln);
+          }
+        }else if(s.k==='switch'){
+          infer(s.selector,scope);
+          for(const arm of s.arms){
+            infer(arm.cond,scope);
+            const value=arm.e?infer(arm.e,scope):block(arm.body,Object.create(scope),need);
+            if(need)result=merge(result,value,s.ln);
+          }
+        }else if(s.body){
+          const child=Object.create(scope);
+          if(s.k==='forin'){
+            const source=infer(s.source,scope);
+            if(typeof source==='string'&&source.startsWith('map<')){
+              const pair=source.slice(4,-1).split(',');
+              s.vars.forEach((name,i)=>{if(name!=='_')child[name]=knownType(pair[i]);});
+            }
+          }
+          block(s.body,child,false);
+        }
+        if(!assigned)continue;
+        if(target.names){
+          if(Array.isArray(result)&&target.names.length!==result.length)
+            throw fail('Tuple arity mismatch in declaration',s.ln);
+          target.names.forEach((name,i)=>{
+            if(name!=='_')scope[name]=Array.isArray(result)?result[i]:undefined;
+          });
+          continue;
+        }
+        if(target.op==='='){
+          const type=target.bindingType;
+          scope[target.name]=merge(knownType(type),result,s.ln);
+        }else merge(scope[target.name],result,s.ln);
+      }
+      return result;
+    }
+    block(program,Object.create(null),false);
+  }
+  function checkEnumPair(l,r,ln){
+    if(l?.enumType&&r?.enumType&&l.enumType!==r.enumType)
+      throw fail('Cannot compare members of different enum types',ln);
+    return l===r;
+  }
+  function pineBinary(op,l,r,v6Comparison,intDivide,ln) {
     if(typeof l==='number'&&typeof r==='number'&&isFinite(l)&&isFinite(r))switch(op){ // two numbers, the usual case
       case '+':return l+r;case '-':return l-r;case '*':return l*r;
       case '<':case '>':case '<=':case '>=':case '==':case '!=':if(l===r)return op==='<='||op==='>='||op==='==';if(Math.abs(l-r)>=2e-9)return op==='!='||(op==='<'||op==='<='?l<r:op!=='=='&&l>r);
     }
+    if(PINE_COMPARISONS.has(op))checkEnumPair(l,r,ln);
     if(v6Comparison&&(l==null||r==null))return false;
     // Pine v5/v6 round floating operands to nine decimal places for
     // comparison only. Farther apart values cannot round to the same bucket.
@@ -1181,6 +1565,7 @@ globalThis.window=globalThis;
       const moduleMethods=definitions.filter(d=>d.methodType),publicMethods=moduleMethods.filter(d=>d.exportedMethod);
       let namespace=null,kept=[];
       if(version>=6)markV6ConditionsAndComparisons(ast);
+      if(/\binput(?:\.|\s*\()/.test(source))checkInputActivity(ast,version);
       if(id){
         const topCall=(stmt)=>stmt.k==='expr'&&stmt.e.k==='call'?stmt.e.f.v:null;
         if(ast.filter(s=>topCall(s)==='library').length!==1)throw fail('Library '+id+' needs exactly one library() declaration');
@@ -1291,11 +1676,43 @@ globalThis.window=globalThis;
       }
       function resolve(node){
         if(!node||typeof node!=='object')return;
+        if(node.arrayElement)node.arrayElement=resolveType(node.arrayElement,node);
+        if(node.mapTypes)node.mapTypes=node.mapTypes.map(type=>resolveType(type,node));
+        if(node.k==='name'&&node.v==='_')throw fail('Cannot read the discard identifier "_"',node.ln);
         // Linked functions keep the syntax and runtime rules of the module
         // they came from, not whichever version called them.
         if(['for','call','decl','fn','type','if','switch','while','forin'].includes(node.k))node.pineVersion=version??5;
         if(node.k==='call'&&namespace){node.libraryMethodScope=namespace;if(node.f&&node.f.k==='name')node.f.called=true;}
         if(version!==null){
+          if(version===5&&node.k==='call'&&node.f.v==='strategy.close'&&
+             /^strategy\.(long|short)$/.test(node.args[1]?.v))
+            throw fail('strategy.close when requires a bool condition, not a direction constant',node.ln);
+          if(node.k==='call'&&(node.f.v==='strategy.cancel'||node.f.v==='strategy.cancel_all')){
+            const single=node.f.v==='strategy.cancel',count=single?1:0;
+            for(const key of Object.keys(node.named)){
+              if(key!=='when'&&!(single&&key==='id'))
+                throw fail('Unknown argument '+key+' in '+node.f.v,node.ln);
+            }
+            if(single&&!node.args.length&&!node.named.id)throw fail('strategy.cancel requires an id',node.ln);
+            if(node.args.length>count+1)throw fail('Too many arguments in '+node.f.v,node.ln);
+            if(node.args.length===count+1){
+              if(node.named.when===undefined)node.named.when=node.args[count];
+              node.args.length=count;
+            }
+          }
+          if(version<6&&node.k==='name'&&node.v==='strategy.closedtrades.first_index')
+            throw fail('strategy.closedtrades.first_index requires Pine v6',node.ln);
+          if(version>=6&&node.k==='call'&&node.f.v==='strategy.closedtrades.first_index')
+            throw fail('strategy.closedtrades.first_index is a variable. Remove the parentheses',node.ln);
+          if(version>=5&&node.k==='call'&&node.f.v==='strategy.exit'){
+            // A series may be na on a particular bar. Validate the supplied
+            // parameters here, independently of whether this branch runs.
+            const supplied=(name,index)=>node.named[name]!==undefined||node.args.length>index;
+            const fixed=['profit','limit','loss','stop'].some((name,i)=>supplied(name,4+i));
+            const trailing=supplied('trail_offset',10)&&(supplied('trail_price',8)||supplied('trail_points',9));
+            if(!fixed&&!trailing)
+              throw fail('strategy.exit requires profit, limit, loss, stop, or trail_offset paired with trail_price or trail_points',node.ln);
+          }
           if((node.k==='and'||node.k==='or')&&version<=5)node.eagerBoolean=true;
           if(node.k==='name'&&node.v==='timeframe.period')node.pineVersion=version;
           if(version>=6&&node.k==='idx'){
@@ -1304,6 +1721,12 @@ globalThis.window=globalThis;
             if(node.a.k==='name'&&node.a.v.includes('.'))node.requireObjectHistoryFirst=true;
           }
           if(version>=6 && node.k==='call'){
+            if(node.f.v==='strategy.close_all'){
+              const slots=POSITIONAL_NAMES[node.f.v];
+              if(node.args.length>slots.length)throw fail('Too many arguments in strategy.close_all',node.ln);
+              for(const key of Object.keys(node.named))if(key!=='when'&&!slots.includes(key))
+                throw fail('Unknown argument '+key+' in strategy.close_all',node.ln);
+            }
             if(node.named.transp && /^(bgcolor|fill|plot|plotarrow|plotchar|plotshape)$/.test(node.f.v))
               throw fail('Pine v6 removed transp from '+node.f.v+'(). Use color.new() to set transparency.',node.ln);
             if(node.f.v==='plot'||node.f.v==='hline'){
@@ -1335,6 +1758,11 @@ globalThis.window=globalThis;
         }
         if(node.k==='fn'){node.historyParameterNames=parameterHistoryNames(node);if(node.parameters)for(const p of node.parameters)p.type=resolveType(p.type,node);if(node.methodType)node.methodType=resolveType(node.methodType,node);}
         if(node.k==='type')for(const field of node.fields)field.type=resolveType(field.type,node);
+        if(node.declarationType&&node.op==='='){
+          const type=node.declarationType.replace(/\b(var|varip|series|simple|const)\b/g,'').replace(/\s+/g,'');
+          if(typeNames.has(type)||type.startsWith('array<')||type.startsWith('map<')||aliases.has(type.split('.')[0]))node.bindingType=resolveType(type,node);
+          else node.bindingType=type;
+        }
         for(const key of Object.keys(node))resolve(node[key]);
       }
       resolve(ast);
@@ -1355,6 +1783,7 @@ globalThis.window=globalThis;
     const main=parseModule(code,null),program=linked.concat(main);
     // Each parser invocation numbers nodes independently. Renumber linked ASTs to isolate indicator history and call sites.
     let next=0;function renumber(node){if(!node||typeof node!=='object')return;if(typeof node.id==='number')node.id=++next;for(const key of Object.keys(node))renumber(node[key]);}
+    checkEnumBindings(program);
     renumber(program);return program;
   }
   function copyTree(x,done){
@@ -1565,11 +1994,15 @@ globalThis.window=globalThis;
       if(cache.size>=max)cache.delete(cache.keys().next().value);
       cache.set(key,value);return value;
     }
-    function timeSession(value,ln){
-      if(opts.openScripts&&typeof value==='string'){value=value.replace(/\s+/g,'');if(/^(?:session\.)?(?:regular|extended)$/.test(value)||value==='')value='0000-0000';if(value[0]===':')value='0000-0000'+value;value=value.replace(/2400/g,'0000');}
+    function timeSession(value,ln,version){
+      if(opts.openScripts&&typeof value==='string'){value=value.replace(/\s+/g,'');if(/^(?:session\.)?(?:regular|extended)$/.test(value)||value==='')value='0000-0000';value=value.replace(/2400/g,'0000');}
       if(typeof value!=='string'||value.length>256)throw fail('Session must be a Pine session string',ln);
+      // Resolve defaults before caching. The 24x7 alias always includes weekends.
+      if(value==='24x7')value='0000-0000:1234567';
+      else if(value[0]===':')value='0000-0000'+value;
+      else if(version<5&&!value.includes(':'))value+=':23456';
       if(sessionSpecs.has(value))return sessionSpecs.get(value);
-      var spec=/^([0-9]{4}-[0-9]{4}(?:,[0-9]{4}-[0-9]{4})*)(?::([1-7]+))?$/.exec(value==='24x7'?'0000-0000':value);
+      var spec=/^([0-9]{4}-[0-9]{4}(?:,[0-9]{4}-[0-9]{4})*)(?::([1-7]+))?$/.exec(value);
       if(!spec)throw fail('Unsupported session format: '+value,ln);
       var ranges=spec[1].split(',').map(pair=>pair.split('-').map(q=>{
         var h=+q.slice(0,2),m=+q.slice(2);
@@ -1591,21 +2024,66 @@ globalThis.window=globalThis;
       // repeated closing wall time includes the second occurrence.
       return rememberTime(sessionBoundaries,key,end?Math.max(...matches):Math.min(...matches),128);
     }
-    function pineTime(frame,session,zone,end,ln,back,frames){
+    // Index only observed periods through the selected chart bar. No
+    // future constituent is needed to look up a completed prior period.
+    var timeHistories=new Map();
+    function priorPeriod(fr,from,frames,end){
+      var key=fr.months?'M'+fr.months:fr.sec;
+      var h=timeHistories.get(key)||rememberTime(timeHistories,key,{slots:[],starts:[],ends:[]},16);
+      steps+=Math.max(0,from+1-h.slots.length);
+      if(steps>BUDGET)throw fail('The script takes too long to run');
+      while(h.slots.length<=from){
+        var b=B[h.slots.length],start=bucketStart(b.time,fr);
+        if(h.starts[h.starts.length-1]!==start)h.starts.push(start);
+        var slot=h.starts.length-1;
+        h.slots.push(slot);
+        var stop=periodClose(start,fr);
+        if(fr.sec<86400&&Number.isSafeInteger(b.end)&&b.end>b.time&&b.end<b.time+baseSec)
+          stop=Math.min(stop,b.end);
+        h.ends[slot]=stop;
+      }
+      var target=h.slots[from]-frames;
+      return target<0?null:(end?h.ends[target]:h.starts[target])*1000;
+    }
+    function pineTime(frame,session,zone,end,ln,back,frames,version){
+      // An empty session uses the instrument's own schedule and bar ends.
+      if(session==='')session=null;
       // bars_back counts chart candles: a negative number asks for the expected time of a candle still to come
       var from=bar-(back||0),here=back?B[from]?B[from].time:from<0?null:B[n-1].time+(from-n+1)*baseSec:B[bar].time;if(here===null)return null;
-      if(opts.openScripts&&session==null){var fr=timeframeOf(frame==null?'':frame,ln);if(fr.sec===baseSec&&!fr.months){here-=(frames||0)*baseSec;return (end?periodClose(here,fr):here)*1000;}var b0=bucketStart(here,fr);for(var k=0;k<Math.min(500,Math.abs(frames||0));k++)b0=frames>0?bucketStart(b0-1,fr):bucketEnd(b0,fr);return (end?periodClose(b0,fr):b0)*1000;}
+      if(session==null){
+        var fr=opts.openScripts?timeframeOf(frame==null?'':frame,ln):{sec:timeframeSeconds(frame??'',ln)};
+        if(fr.sec===baseSec&&!fr.months){
+          // Both offsets count observed bars on the chart interval. A break
+          // between sessions is not a sequence of missing clock intervals.
+          var index=from-(frames||0);
+          if(index<0)return null;
+          var observed=B[index];
+          var startTime=observed?observed.time:B[n-1].time+(index-n+1)*baseSec;
+          return (end?(observed?.end??periodClose(startTime,fr)):startTime)*1000;
+        }
+        if(opts.openScripts||frames&&(!opts.timezone||['UTC','Etc/UTC','GMT'].includes(opts.timezone))){
+          if(!opts.openScripts)fr=timeframeOf(frame,ln);
+          if(frames>0&&fr.sec>baseSec&&from<n)return priorPeriod(fr,from,frames,end);
+          var b0=bucketStart(here,fr);
+          if(frames&&!dayOpens&&!fr.months&&86400%fr.sec===0)b0-=frames*fr.sec;
+          else if(frames){
+            steps+=Math.abs(frames);
+            if(steps>BUDGET)throw fail('The script takes too long to run',ln);
+            for(var k=0;k<Math.abs(frames);k++)b0=frames>0?bucketStart(b0-1,fr):bucketEnd(b0,fr);
+          }
+          return (end?periodClose(b0,fr):b0)*1000;
+        }
+      }
       var now=here*1000,z=zone==null?(opts.timezone||'UTC'):zone;
       var daily=frame==='D'||frame==='1D',sec=daily?86400:opts.openScripts?timeframeOf(frame==null?'':frame,ln).sec:timeframeSeconds(frame==null?'':frame,ln);
       if(!Number.isFinite(sec)||sec<=0)throw fail('Unsupported time() timeframe',ln);
       // Time() supports intraday and one-day approximations on raw OHLCV.
       // Higher period exchange calendars need trusted metadata beyond this feed.
       if(opts.openScripts&&session!=null&&!daily&&frame!=null&&frame!==''&&(sec>86400||!Number.isFinite(sec))){ // a week, a month: its opening time, while the candle is in the session
-        return pineTime('',session,zone,end,ln,back)===null?null:pineTime(frame,null,zone,end,ln,back,frames);
+        return pineTime('',session,zone,end,ln,back,0,version)===null?null:pineTime(frame,null,zone,end,ln,back,frames,version);
       }
       if(!daily&&frame!=null&&frame!==''&&/[DW]$/.test(frame))throw fail('Unsupported time() timeframe: '+frame,ln);
       var span=sec*1000;
-      if(session==null&&!daily&&sec===baseSec)return now+(end?span:0);
       if(session==null&&(z==='UTC'||z==='Etc/UTC'||z==='GMT'))
         return Math.floor(now/span)*span+(end?span:0);
       var p=localParts(now,z,ln),localDay=Date.UTC(p.year,p.month-1,p.day),minute=p.hour*60+p.minute;
@@ -1616,7 +2094,7 @@ globalThis.window=globalThis;
         var bucket=start+Math.floor((now-start)/span)*span;
         return end?Math.min(bucket+span,finish):bucket;
       }
-      var declared;try{declared=timeSession(session,ln);}catch(e){if(!opts.openScripts||typeof session!=='string')throw e;noteOnce('session:'+session,'"'+session.slice(0,40)+'" is not a session such as 0930-1600, so time() reads na for it.');return null;}
+      var declared;try{declared=timeSession(session,ln,version);}catch(e){if(!opts.openScripts||typeof session!=='string')throw e;noteOnce('session:'+session,'"'+session.slice(0,40)+'" is not a session such as 0930-1600, so time() reads na for it.');return null;}
       // which clock these times were read on, for the settings; '' when one range was read on two clocks
       var clocks=out.zones||(out.zones={}),hours=session.split(':')[0];if(clocks[hours]!==z)clocks[hours]=hours in clocks?'':z;
       for(var [a,b] of declared.ranges){
@@ -1631,7 +2109,10 @@ globalThis.window=globalThis;
         var open=sessionWallInstant(openWall,z,false,ln),close=sessionWallInstant(closeWall,z,true,ln);
         if(now<open||now>=close)continue;
         if(daily)return end?close:open;
-        var start0=open+Math.floor((now-open)/span)*span;
+        // The chart offset selected "now" above. Apply the requested
+        // interval offset on the session grid before clipping the last bar.
+        var start0=open+(Math.floor((now-open)/span)-(frames||0))*span;
+        if(start0<open||start0>=close)return null;
         return end?Math.min(start0+span,close):start0;
       }
       return null;
@@ -1767,7 +2248,8 @@ globalThis.window=globalThis;
     };
     // ── strategies: strategy.entry / exit / close and friends are recorded and filled by the shared broker (makeBroker, above), one candle at a time
     var BR = makeBroker(B, opts), MT = BR.MT;
-    BR.v6=!!(versionMatch&&+versionMatch[1]>=6);
+    BR.pineVersion=versionMatch?+versionMatch[1]:null;
+    BR.v6=BR.pineVersion>=6;
     // commission_type = "percent" is the text behind strategy.commission.percent
     function pineSetting(v,head){return opts.openScripts&&typeof v==='string'&&!v.startsWith('strategy.')?head+v:v;}
     function dirOf(v) { return v === 'strategy.long' || v === true || v === 'long' || opts.openScripts && isNum(v) && v !== 0 ? 1 : v === 'strategy.short' || v === false || v === 'short' || opts.openScripts && v === 0 ? -1 : 0; }
@@ -1775,6 +2257,7 @@ globalThis.window=globalThis;
       var parts=name.split('.'),closed=parts[0]==='closedtrades',field=parts[1],list=closed?BR.trades:BR.lots;
       if(!['entry_id','entry_comment','entry_price','entry_bar_index','entry_time','size','profit','profit_percent','commission'].concat(['max_runup','max_drawdown','max_runup_percent','max_drawdown_percent'],closed?['exit_id','exit_comment','exit_price','exit_bar_index','exit_time']:[]).includes(field))throw fail('Unsupported trade inspection function strategy.'+name,node.ln);
       if(!Number.isInteger(index)||index<0||index>=list.length)return BR.nativeAccounting&&!list.length&&(!closed&&index===0&&['profit','profit_percent','commission'].includes(field)||closed&&index===-1&&['profit','commission'].includes(field))?0:null;
+      if(closed&&index<BR.firstClosedIndex)return null;
       var t=list[index],price=closed?t.exit:BR.markAt(B[bar].close),fee=closed?t.fees:(t.entryFee||0)*t.qty/t.initialQty;
       switch(field){
         case 'max_runup':case 'max_drawdown':case 'max_runup_percent':case 'max_drawdown_percent':{
@@ -1939,7 +2422,52 @@ globalThis.window=globalThis;
       if(lossHit||R.max_intraday_filled_orders&&BR.fills-risk.filledFrom>=R.max_intraday_filled_orders.lim)risk.dayStop=why=true;
       if(why||risk.stopped||risk.dayStop){BR.pend=BR.pend.filter(o=>o.t==='close');BR.pineExitOrders.clear();if(BR.lots.length&&!BR.pend.length)BR.pend.push({t:'close',defer:BR.defer,all:true,through:BR.ticket,comment:'Risk limit'});}void done;
     }
-    function strat(name, c, env) { var a = function (i, nm, d) { return arg(c, i, nm, env, d); }, note=(i,key)=>{var v=a(i,key);return typeof v==='string'?v:null;}, w = c.named.when !== undefined ? ev(c.named.when, env) : true;
+    function strat(name, c, env) {
+      const slot=c.pineVersion<=5?LEGACY_WHEN[c.f.v]:undefined;
+      const probe=slot!==undefined&&c.args.length>slot;
+      const candidate=probe?ev(c.args[slot],env):undefined;
+      function missingCondition(node){
+        if(node.k!=='name')return false;
+        for(let scope=env;scope;scope=scope.up){
+          if(Object.hasOwn(scope.v,node.v))return (scope.boolBindings&&Object.hasOwn(scope.boolBindings,node.v))||
+            scope.kinds?.some(p=>p.name===node.v&&p.type==='bool');
+        }
+        return G[node.v]?.declaredBool;
+      }
+      const legacy=probe&&(c.pineVersion<=4||typeof candidate==='boolean'||typeof candidate==='number'||
+        (candidate==null&&missingCondition(c.args[slot])));
+      const a=(i,nm,d)=>{
+        if(!legacy)return probe&&i===slot?candidate:arg(c,i,nm,env,d);
+        if(i<slot)return arg(c,i,nm,env,d);
+        // In v4 the only argument after strategy.exit's condition is the
+        // alert message. It must not become a target-specific comment.
+        if(name!=='exit'&&c.args[i+1]!==undefined)return ev(c.args[i+1],env);
+        return c.named[nm]!==undefined?ev(c.named[nm],env):d;
+      };
+      function note(i,key){
+        const value=a(i,key);
+        // Empty leg comments defer to the order comment, then the ID.
+        if(value==null||value==='')return null;
+        if(typeof value==='string')return value;
+        if(c.pineVersion>=6||c.named[key]!==undefined)
+          throw fail('strategy.'+name+' '+key+' must be a string',c.ln);
+        return null;
+      }
+      var w = legacy?candidate:c.named.when !== undefined ? ev(c.named.when, env) : true;
+      if(c.pineVersion<=4&&(w==='strategy.long'||w==='strategy.short'))w=w==='strategy.long';
+      if(w!=null&&typeof w!=='boolean'&&typeof w!=='number')
+        throw fail('strategy.'+name+' when requires a bool condition',c.ln);
+      if(c.pineVersion>=6&&LEGACY_WHEN[c.f.v]!==undefined){
+        const params=POSITIONAL_NAMES[c.f.v];
+        for(let i=params.indexOf('alert_message');i<params.length;i++){
+          const key=params[i];
+          if(key==='immediately'||(i>=c.args.length&&c.named[key]===undefined))continue;
+          const value=a(i,key);
+          if(key==='disable_alert'){
+            if(typeof value!=='boolean')throw fail(c.f.v+' disable_alert must be a boolean',c.ln);
+          }else if(value!=null&&typeof value!=='string')throw fail(c.f.v+' '+key+' must be a string',c.ln);
+        }
+      }
       if(registeredRisk?.has(c))return null;
       if(/^(open|closed)trades\./.test(name))return tradeField(name,a(0,'trade_num'),c);
       switch (name) {
@@ -1995,21 +2523,37 @@ globalThis.window=globalThis;
         case 'exit': { if (!w) return null; var from=a(1,'from_entry'),id=String(a(0,'id')),key=JSON.stringify([from||'*',id]),old=BR.pineExitOrders.get(key),qty=num(a(2,'qty')),percent=num(a(3,'qty_percent')),offset=num(a(10,'trail_offset')),trailPrice=num(a(8,'trail_price')),trailPoints=num(a(9,'trail_points'));
           // Evaluate both arguments, but only validate and reserve the chosen size.
           if(qty!=null)percent=null;
-          if(opts.openScripts&&offset!=null&&trailPrice==null&&trailPoints==null)offset=null; // no activation level, no trailing
+          // A series activation can be na even when the call supplies the
+          // complete pair. Keep any independent target or stop on that bar.
+          if(offset!=null&&trailPrice==null&&trailPoints==null&&
+             (opts.openScripts||c.pineVersion>=5))offset=null;
           if(offset!=null&&(!(opts.openScripts?offset>=0:offset>0)||(trailPrice==null&&trailPoints==null)))throw fail('Trailing exit requires a positive offset and an activation price or points',c.ln);
           if(opts.openScripts&&(qty!=null&&qty<=0||percent!=null&&percent<=0)){noteOnce('noqty','Orders with a quantity of zero or less were skipped.');return null;}
           if(qty!=null&&qty<=0||percent!=null&&(percent<=0||percent>100))throw fail('Invalid exit quantity',c.ln);
           var ex={id,defer:BR.defer,throughBar:bar,from:from||'*',qty,percent,profit:num(a(4,'profit')),limit:num(a(5,'limit')),loss:num(a(6,'loss')),stop:num(a(7,'stop')),offset,trailPrice,trailPoints,comment:note(12,'comment'),commentProfit:note(13,'comment_profit'),commentLoss:note(14,'comment_loss'),commentTrailing:note(15,'comment_trailing'),ticket:old&&old.ticket,filled:old&&old.filled||0,active:!!(old&&old.active),best:old&&old.best!=null?old.best:null,states:old&&old.states||new Map()};
           if(ex.stop==null&&ex.loss==null&&ex.limit==null&&ex.profit==null&&offset==null){if(!['stop','loss','limit','profit','trail_offset'].some(k=>c.named[k]!==undefined)&&c.args.length<5&&!opts.openScripts)throw fail('strategy.exit needs a stop, target or trailing order',c.ln);return null;}
           if(BR.pineExitOrders.size>=128&&!old)throw fail('Too many active exit orders',c.ln);
+          // A fixed replacement ends the old trail. Retain each lot's
+          // filled quantity, but never carry that peak into a later trail.
+          if(old&&old.offset!=null&&offset==null){
+            ex.active=false;ex.best=null;
+            for(const state of ex.states.values()){state.active=false;state.best=null;}
+          }
           BR.pineExitOrders.set(key,ex);return null; }
-        case 'close': if(w){var qty=num(a(2,'qty')),percent=num(a(3,'qty_percent'));if(opts.openScripts&&(qty!=null&&qty<=0||percent!=null&&percent<=0)){noteOnce('noqty','Orders with a quantity of zero or less were skipped.');return null;}if(qty!=null&&qty<=0||percent!=null&&(percent<=0||percent>100))throw fail('Invalid close quantity',c.ln);var entryId=String(a(0,'id')),alertMessage=a(4,'alert_message',null),immediate=a(5,'immediately',false);
-          if(BR.v6&&alertMessage!==null&&typeof alertMessage!=='string')throw fail('strategy.close alert_message must be a string',c.ln);
+        case 'close': if(w){var qty=num(a(2,'qty')),percent=num(a(3,'qty_percent'));if(opts.openScripts&&(qty!=null&&qty<=0||percent!=null&&percent<=0)){noteOnce('noqty','Orders with a quantity of zero or less were skipped.');return null;}if(qty!=null&&qty<=0||percent!=null&&(percent<=0||percent>100))throw fail('Invalid close quantity',c.ln);var entryId=String(a(0,'id')),immediate=a(5,'immediately',false);
           if(BR.v6&&typeof immediate!=='boolean')throw fail('strategy.close immediately must be a boolean',c.ln);
           var now=immediate===true;
           if(now&&BR.recalc)throw fail('Immediate closes with calc_on_order_fills are unsupported',c.ln);
           if(BR.lots.some(l=>l.id===entryId))BR.pend.push({t:'close',defer:BR.defer,id:entryId,through:BR.ticket,qty,percent,immediately:now,comment:note(1,'comment')});}return null;
-        case 'close_all': if(w&&BR.lots.length){var now=a(2,'immediately',false)===true;if(now&&BR.recalc)throw fail('Immediate closes with calc_on_order_fills are unsupported',c.ln);BR.pend.push({t:'close',defer:BR.defer,all:true,through:BR.ticket,immediately:now,comment:note(0,'comment')});}return null;
+        case 'close_all': {
+          if(!w)return null;
+          const comment=note(0,'comment'),immediate=a(2,'immediately',false);
+          if(c.pineVersion>=6&&typeof immediate!=='boolean')throw fail('strategy.close_all immediately must be a boolean',c.ln);
+          if(!BR.lots.length)return null;
+          if(immediate===true&&BR.recalc)throw fail('Immediate closes with calc_on_order_fills are unsupported',c.ln);
+          BR.pend.push({t:'close',defer:BR.defer,all:true,through:BR.ticket,immediately:immediate===true,comment});
+          return null;
+        }
         case 'risk.allow_entry_in': {
           var direction=a(0,'value'),directions={'strategy.direction.all':0,'strategy.direction.long':1,'strategy.direction.short':-1};
           if(!Object.prototype.hasOwnProperty.call(directions,direction))throw fail('strategy.risk.allow_entry_in requires all, long or short',c.ln);
@@ -2023,7 +2567,17 @@ globalThis.window=globalThis;
           positionLimits.set(c,max);
           BR.maxPositionSize=Math.min(BR.maxPositionSize??Infinity,max);return null;
         }
-        case 'cancel': { if(!w)return null;var cid = String(a(0, 'id')); BR.pend = BR.pend.filter(function (o) { return o.id !== cid; });for(var [key,x] of BR.pineExitOrders)if(x.id===cid)BR.pineExitOrders.delete(key); return null; }
+        case 'cancel': {
+          if(!w)return null;
+          const value=a(0,'id');
+          if(c.pineVersion>=5&&value!=null&&typeof value!=='string')throw fail('strategy.cancel id must be a string',c.ln);
+          if(value==null)return null;
+          const cid=String(value),removedEntry=BR.pend.some(o=>o.t==='entry'&&o.id===cid);
+          BR.pend=BR.pend.filter(o=>o.id!==cid);
+          for(const [key,x] of BR.pineExitOrders)if(x.id===cid)BR.pineExitOrders.delete(key);
+          if(removedEntry)BR.discardUnboundExits(cid);
+          return null;
+        }
         case 'cancel_all': if(w){BR.pend=[];BR.pineExitOrders.clear();}return null;
       }
       throw fail('Unsupported strategy function strategy.'+name,c.ln); }
@@ -2037,7 +2591,7 @@ globalThis.window=globalThis;
       if(name==='strategy.max_contracts_held_all')return Math.max(BR.contractsHeld.long,BR.contractsHeld.short);
       if(name==='strategy.position_entry_name')return lots.length?lots[0].id:'';
       if(name==='strategy.account_currency')return symbolName('syminfo.currency')||'USD';
-      if(name==='strategy.closedtrades.first_index')return 0;
+      if(name==='strategy.closedtrades.first_index')return BR.firstClosedIndex;
       if(name==='strategy.max_runup'){var up=BR.excursions();return up?up.rise:null;}
       if(name==='strategy.max_runup_percent'){var up=BR.excursions();return up?up.risePct:null;}
       if(name==='strategy.max_drawdown_percent'){var up=BR.excursions();return up?up.fallPct:null;}
@@ -2077,6 +2631,25 @@ globalThis.window=globalThis;
          names.slice(c.args.length).some(k=>!Object.prototype.hasOwnProperty.call(c.named,k)))
         throw fail('Invalid arguments for ta.'+fn,c.ln);
       return c._explicitSource=names[0]==='source';
+    }
+    function sortedPercentile(samples,percentage,nearest){
+      // Multiply before dividing. For example, (14 / 100) * 50 rounds
+      // above seven, which would select the eighth observation.
+      const n=samples.length,rank=n*percentage/100;
+      if(nearest){
+        // 250 * 64.4 / 100 rounds just above 161. Compare in percentage
+        // units so the exact boundary and its next larger value stay distinct.
+        const base=Math.floor(rank);
+        const member=percentage>base*100/n?base+1:base;
+        return samples[Math.max(0,member-1)];
+      }
+      let position=Math.min(n-1,Math.max(0,rank-.5));
+      if(Math.abs(position-Math.round(position))<1e-9)position=Math.round(position);
+      const lower=Math.floor(position),upper=Math.ceil(position);
+      if(lower===upper)return samples[lower];
+      // The difference between two finite endpoints may overflow.
+      const fraction=position-lower;
+      return num(samples[lower]*(1-fraction)+samples[upper]*fraction);
     }
     function ta(name, c, env, node) {
       // length / 2 of an odd length is 4.5: TradingView counts whole candles, 4
@@ -2178,7 +2751,7 @@ globalThis.window=globalThis;
           return 100*rank/len;
         }
         case 'median': case 'mode': case 'percentile_nearest_rank': case 'percentile_linear_interpolation': {
-          v=num(a(0,'source'));len=a(1,'length');
+          v=num(a(0,'source'));len=windowLength(a(1,'length'));
           if(name==='mode'){
             var counts=new Map(),modeValues=T.valid(st,v,len);
             if(!modeValues)return null;
@@ -2208,12 +2781,7 @@ globalThis.window=globalThis;
           steps+=len*Math.ceil(Math.log2(len));
           if(steps>BUDGET)throw fail('The script takes too long to run');
           samples.sort(function(x,y){return x-y;});
-          if(name==='percentile_nearest_rank')return samples[Math.max(0,Math.ceil(len*percentile/100)-1)];
-          var position=Math.min(len-1,Math.max(0,len*percentile/100-.5));if(Math.abs(position-Math.round(position))<1e-9)position=Math.round(position);
-          var lower=Math.floor(position), upper=Math.ceil(position);
-          if(lower===upper)return samples[lower];
-          var fraction=position-lower;
-          return num(samples[lower]*(1-fraction)+samples[upper]*fraction);
+          return sortedPercentile(samples,percentile,name==='percentile_nearest_rank');
         }
         case 'correlation': {len=a(2,'length');x=num(a(0,'source1'));y=num(a(1,'source2'));var pairs=T.valid(st,x===null||y===null?null:[x,y],len);if(!pairs)return null;var mx=0,my=0;for(var pair of pairs){mx+=pair[0];my+=pair[1];}mx/=len;my/=len;var xx=0,yy=0,xy=0;for(var pair of pairs){var dx=pair[0]-mx,dy=pair[1]-my;xx+=dx*dx;yy+=dy*dy;xy+=dx*dy;}return xx>0&&yy>0?Math.max(-1,Math.min(1,xy/Math.sqrt(xx*yy))):null;}
         case 'highest': case 'lowest': case 'highestbars': case 'lowestbars': { var one = !optionalSource(c,['length'],name), high=name.startsWith('highest'); len = one ? a(0, 'length') : a(1, 'length'); v = one ? (high ? b.high : b.low) : num(a(0, 'source')); return T.extreme(st,v,len,high,name.endsWith('bars')); }
@@ -2579,6 +3147,41 @@ globalThis.window=globalThis;
     // an input the member can change without touching the code (15 Dec 2026): a number or a switch is listed in out.inputs (its title is its
     // key) and takes the value of opts.inputs[key] when one is given (an int is rounded, both kept inside minval / maxval)
     const pineInputPrices=['open','high','low','close','hl2','hlc3','ohlc4'];
+    // Keep storage keys independent of display names, including duplicate titles.
+    function inputCaption(title,name,key){
+      if(typeof title==='string'&&!title.trim())return {bare:true,...(name?{label:name}:{})};
+      const label=typeof title==='string'?title:name;
+      return label&&label!==key?{label:label.slice(0,256)}:{};
+    }
+    function inputActivity(f,c,a,index=-1){
+      if(!c.named.active&&!(index>=0&&c.args[index]))return {};
+      const active=a(index,'active');
+      if(typeof active!=='boolean')throw fail(f+' active requires a bool value',c.ln);
+      return {active};
+    }
+    function inputLayout(a,meta){
+      const tip=a(meta,'tooltip',null),line=a(meta+1,'inline',null),grp=a(meta+2,'group',null);
+      return {...(typeof line==='string'&&line?{line:line.slice(0,60)}:{}),...(typeof grp==='string'&&grp.trim()?{group:grp.trim().slice(0,60)}:{}),...(typeof tip==='string'&&tip.trim()?{tip:tip.trim().slice(0,300)}:{})};
+    }
+    function enumInput(c,a){
+      const def=a(0,'defval'),set=enums[def?.enumType];
+      if(!set||set[def.name]!==def)throw fail('input.enum requires an enum member as its default',c.ln);
+      if(!c._ek){
+        const title=a(1,'title',null);
+        const members=a(2,'options',Object.values(set));
+        if(!Array.isArray(members)||!members.includes(def)||members.some(m=>!m||set[m.name]!==m))
+          throw fail('input.enum options must be members of the same enum and include the default',c.ln);
+        let key=typeof title==='string'&&title?title.slice(0,40):'Input '+(out.inputs.length+1);
+        while(out.inputs.some(q=>q.k===key))key+=' ';
+        c._ek=key;
+        c._choices=members;
+        out.inputs.push({k:key,...inputCaption(title,c.inputName,key),...inputActivity('input.enum',c,a),
+          ...inputLayout(a,3),kind:'string',def:def.title,options:members.map(m=>m.title)});
+      }
+      // Settings store titles. Only listed members can replace the default.
+      const pick=opts.inputs;
+      return pick&&Object.hasOwn(pick,c._ek)?c._choices.find(m=>m.title===pick[c._ek])||def:def;
+    }
     function pineInput(f,c,a) {
       var def=a(0,'defval',null), kind=f.slice(6);
       if(f==='input')kind=typeof def==='boolean'?'bool':typeof def==='string'?'string':isNum(def)?(Number.isInteger(def)?'int':'float'):null;
@@ -2601,10 +3204,18 @@ globalThis.window=globalThis;
         var acceptable=v=>text?typeof v==='string'&&v.length<=(opts.openScripts?4096:256):source?pineInputPrices.includes(v):isNum(v);
         if(opt!=null&&(!Array.isArray(opt)||opt.length<1||opt.length>(opts.openScripts?2000:64)||!opt.every(acceptable)||!opt.includes(def)))
           throw fail('Invalid choices for '+f+'; options must contain the default value',c.ln);
-        var mn=c.named.minval?a(-1,'minval'):null,mx=c.named.maxval?a(-1,'maxval'):null,st=c.named.step?a(-1,'step'):null;
+        if(kind==='session'){
+          // A saved selection must not hide an invalid declaration.
+          for(const hours of opt||[def])if(hours!=='')timeSession(hours,c.ln,c.pineVersion);
+        }
+        var numeric=f==='input.int'||f==='input.float',bounded=numeric&&opt==null;
+        if(numeric&&opt!=null&&(c.named.minval||c.named.maxval||c.named.step))
+          throw fail(f+' options cannot be combined with minval, maxval or step',c.ln);
+        var mn=a(bounded?2:-1,'minval',null),mx=a(bounded?3:-1,'maxval',null),st=a(bounded?4:-1,'step',null);
+        var meta=bounded?5:numeric||['string','timeframe','session'].includes(kind)&&f!=='input'?3:2;
+
         c._ik=key;
-        var line=c.named.inline?a(-1,'inline'):null,grp=c.named.group?a(-1,'group'):null,tip=c.named.tooltip?a(-1,'tooltip'):null;
-        c._input={k:key,kind,def,...(when?{when:true}:{}),...(typeof ttl==='string'&&ttl.trim()?{}:{bare:true}),...(typeof line==='string'&&line?{line:line.slice(0,60)}:{}),...(typeof grp==='string'&&grp.trim()?{group:grp.trim().slice(0,60)}:{}),...(typeof tip==='string'&&tip.trim()?{tip:tip.trim().slice(0,300)}:{}),min:isNum(mn)?mn:null,max:isNum(mx)?mx:null,step:isNum(st)&&st>0?st:null,...(opt?{options:[...opt]}:{})};
+        c._input={k:key,kind,def,...inputActivity(f,c,a,numeric?meta+5:-1),...(when?{when:true}:{}),...inputCaption(ttl,c.inputName,key),...inputLayout(a,meta),min:isNum(mn)?mn:null,max:isNum(mx)?mx:null,step:isNum(st)&&st>0?st:null,...(opt?{options:[...opt]}:{})};
         out.inputs.push(c._input);
       }
       var it=c._input,vals=opts.inputs,ov=vals&&Object.hasOwn(vals,c._ik)?vals[c._ik]:undefined;
@@ -2614,7 +3225,15 @@ globalThis.window=globalThis;
       if(text){
         var v=typeof ov==='string'&&ov.length<=256&&(!it.options||it.options.includes(ov))?ov:def;
         if(kind==='symbol')symbolTexts.add(v);
-        if(kind==='session'&&v!==''&&!opts.openScripts)timeSession(v,c.ln);
+        if(kind==='session'&&v!==''){
+          // Clock-only edits retain the days encoded in the declaration.
+          // A dropdown selection already represents a complete session.
+          if(!it.options&&v!==def&&!v.includes(':')&&v!=='24x7'){
+            const mask=def.match(/:[1-7]+$/);
+            if(mask)v+=mask[0];
+          }
+          timeSession(v,c.ln,c.pineVersion);
+        }
         if(kind==='color'&&!okCol(v))throw fail('Invalid input color',c.ln);
         if(kind==='timeframe'&&v!==''&&!(it.options&&it.options.includes(v))&&!/^(?:[1-9]\d{0,3}[ST]?|(?:[1-9]\d{0,2})?[DWM])$/.test(v))throw fail('Invalid Pine timeframe input',c.ln);
         return v;
@@ -2626,6 +3245,11 @@ globalThis.window=globalThis;
     }
     const arrayChanges=new Set(['set','push','unshift','pop','shift','clear','insert','remove','concat','reverse','sort','fill']);
     var NEW_OF=new Map();function newOf(f){var k=NEW_OF.get(f);if(k===undefined){k=f.replace(/^(\w+\.new)_.*/,'$1');NEW_OF.set(f,k);}return k;}
+    function arrayMember(value,enumName,ln){
+      if(value!=null&&enumName!==undefined&&(value.enumType||null)!==enumName)
+        throw fail('Array element must match the declared enum type',ln);
+      return value;
+    }
     function collection(f,c,a){
       const names=PINE_ARGS[newOf(f)];if(names&&c.k==='call'){const plain=a;a=(i,nm,d)=>plain(i,i>=0&&names[i]&&c.named[names[i]]!==undefined?names[i]:nm,d);}
       if(transient&&!realtimeCollectionUndo)throw fail('Historical fill recalculation cannot roll back collection objects',c.ln);
@@ -2633,14 +3257,38 @@ globalThis.window=globalThis;
       const scalar=v=>{if(v!==null&&!['number','string','boolean'].includes(typeof v)&&(updatesByBar||!(v&&(v.udt||v.enumType||v.drawing))))throw fail('Unsupported collection value',c.ln);return v;};
       const charge=n=>{steps+=n;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);};
       const kind=f.split('.')[0],op=f.split('.')[1];
-      if(kind==='array'&&(op==='from'||/^new(?:_|$)/.test(op))){let v=op==='from'?c.args.map((_,i)=>scalar(a(i))):Array(integer(a(0,'size',0)??(open?0:null),0,limit)).fill(scalar(a(1,'initial_value',op==='new_bool'&&c.pineVersion>=6?false:null)));if(v.length>limit)throw fail('Collection size limit exceeded',c.ln);charge(v.length);return {collection:'array',v};}
-      if(kind==='map'&&/^new(?:_|$)/.test(op))return {collection:'map',v:new Map()};
+      if(kind==='array'&&(op==='from'||/^new(?:_|$)/.test(op))){
+        let v,enumName;
+        if(op==='from'){
+          v=c.args.map((_,i)=>scalar(a(i)));
+          enumName=v.find(x=>x?.enumType)?.enumType??(v.some(x=>x!=null)?null:undefined);
+          if(enumName)for(const value of v)arrayMember(value,enumName,c.ln);
+        }else{
+          const size=integer(a(0,'size',0)??(open?0:null),0,limit);
+          const initial=scalar(a(1,'initial_value',op==='new_bool'&&c.pineVersion>=6?false:null));
+          const type=c.f?.arrayElement;
+          enumName=type?(enums[type]?type:null):initial?.enumType;
+          v=Array(size).fill(arrayMember(initial,enumName,c.ln));
+        }
+        if(v.length>limit)throw fail('Collection size limit exceeded',c.ln);
+        charge(v.length);
+        return {collection:'array',v,enumName};
+      }
+      if(kind==='map'&&/^new(?:_|$)/.test(op)){
+        const mapTypes=c.f?.mapTypes;
+        const [key,value]=mapTypes||[];
+        if(mapTypes&&mapTypes.length!==2)throw fail('Map requires two types for keys and values',c.ln);
+        if(key&&!/^(int|float|bool|string|color)$/.test(key)&&!enums[key])
+          throw fail('Map key type must be a fundamental type or enum',c.ln);
+        const enumFor=type=>type?(enums[type]?type:null):undefined;
+        return {collection:'map',v:new Map(),mapTypes,keyEnum:enumFor(key),valueEnum:enumFor(value)};
+      }
       if(kind==='matrix'&&/^new(?:_|$)/.test(op)){let rows=integer(a(0,'rows',0)??(open?0:null),0,limit),cols=integer(a(1,'columns',0)??(open?0:null),0,limit);if(rows*cols>limit)throw fail('Matrix size limit exceeded',c.ln);charge(rows*cols);return {collection:'matrix',rows,cols,v:Array(rows*cols).fill(scalar(a(2,'initial_value',null)))};}
       const q=a(0,op==='covariance'||['put_all','sum','diff','mult'].includes(op)&&kind!=='array'?'id1':'id');
       if(open&&(q===null||q===undefined)){noteOnce('nolist','The script read '+(kind==='array'?'an array':'a '+kind)+' that is na on some candles; those reads give na.');return null;}
       if(!q||q.collection!==kind)throw fail('Expected '+kind+' reference',c.ln);
       if(q.sliceOf&&arrayChanges.has(op)){ // a slice is a window on its list: a change in one is a change in the other
-        const own={collection:'array',v:q.v},owner=q.sliceOf,before=own.v.length,answer=collection(f,c,(i,nm,d)=>i===0?own:a(i,nm,d));
+        const own={collection:'array',v:q.v,enumName:q.enumName},owner=q.sliceOf,before=own.v.length,answer=collection(f,c,(i,nm,d)=>i===0?own:a(i,nm,d));
         delete owner.verifiedSearchStore;q.v=own.v;charge(before);return answer;
       }
       const v=q.v;
@@ -2655,6 +3303,7 @@ globalThis.window=globalThis;
         }
       }
       if(kind==='array'){
+        const member=value=>arrayMember(scalar(value),q.enumName,c.ln);
         // Choose bounded numeric statistics and stable numeric rankings. An
         // array statistic ignores missing observations, unlike a bar window.
         function numbers(){
@@ -2703,26 +3352,51 @@ globalThis.window=globalThis;
           return op==='binary_search_leftmost'?Math.max(0,lo-1):lo;
         }
         if(op==='slice'){let first=a(1,'index_from'),end=a(2,'index_to');if(open){first??=0;end??=v.length;}const from=integer(first,0,v.length),to=integer(end,from,v.length);charge(to-from);
-          const depth=(q.sliceDepth||0)+1;if(!open||depth>3)return {collection:'array',v:v.slice(from,to)};
-          let size=to-from;const part={collection:'array',sliceOf:q,sliceDepth:depth};
+          const depth=(q.sliceDepth||0)+1;if(!open||depth>3)return {collection:'array',v:v.slice(from,to),enumName:q.enumName};
+          let size=to-from;const part={collection:'array',enumName:q.enumName,sliceOf:q,sliceDepth:depth};
           Object.defineProperty(part,'v',{enumerable:true,configurable:true,get(){return q.v.slice(from,from+size);},set(next){const whole=q.v;whole.splice(from,size,...next);if(q.sliceOf)q.v=whole;size=next.length;}});
           return part;}
         if(op==='every'||op==='some'){charge(v.length);return op==='every'?(!open||v.length>0)&&v.every(Boolean):v.some(Boolean);}
         if(op==='join'){charge(v.length);var sep=a(1,'separator',',');return v.map(x=>x===null?'NaN':x&&x.title!==undefined?x.title:String(x)).join(sep==null?',':sep).slice(0,40960);}
         if(op==='standardize'||op==='percentrank'||op==='percentile_linear_interpolation'||op==='percentile_nearest_rank'){
           const set=numbers();
-          if(op==='percentrank'){let at=a(1,'index');if(open)at=at===null?0:Math.trunc(at);const count=open?v.length:set.length;if(!Number.isInteger(at)||at<0||at>=v.length||v[at]===null)return null;return count>1?100*(set.filter(x=>x<=v[at]).length-1)/(count-1):null;}
-          if(op==='standardize'){const mean=set.reduce((p,q)=>p+q,0)/(set.length||1),dev=Math.sqrt(set.reduce((p,q)=>p+(q-mean)**2,0)/(set.length||1));return {collection:'array',v:v.map(x=>x===null?null:dev?(x-mean)/dev:1)};}
-          const pc=num(a(1,'percentage'));if(!set.length||pc===null)return null;sortCost();set.sort((x,y)=>x-y);
-          if(op==='percentile_nearest_rank')return set[Math.min(set.length-1,Math.max(0,Math.ceil(pc/100*set.length)-1))];
-          const at=pc/100*set.length-.5,low=Math.floor(at);if(at<=0)return set[0];if(at>=set.length-1)return set[set.length-1];return set[low]+(at-low)*(set[low+1]-set[low]);
+          if(op==='percentrank'){
+            let at=a(1,'index');
+            if(open)at=at===null?0:Math.trunc(at);
+            // Index the original array, then compare only observed peers.
+            if(!Number.isInteger(at)||at<0||at>=v.length||v[at]===null||set.length<2)return null;
+            let rank=-1;
+            for(const x of set)if(x<=v[at])rank++;
+            return 100*rank/(set.length-1);
+          }
+          if(op==='standardize'){
+            if(!set.length)return {collection:'array',v:[]};
+            // Shift before averaging to retain small differences on a large
+            // baseline. Normalize before squaring to avoid overflow.
+            let origin=set[0],scale=0;
+            for(const x of set)scale=Math.max(scale,Math.abs(x-origin));
+            if(!Number.isFinite(scale)){
+              origin=0;
+              scale=set.reduce((m,x)=>Math.max(m,Math.abs(x)),0);
+            }
+            const unit=x=>(x-origin)/(scale||1);
+            const mean=set.reduce((sum,x)=>sum+unit(x),0)/set.length;
+            const dev=Math.sqrt(set.reduce((sum,x)=>sum+(unit(x)-mean)**2,0)/set.length);
+            return {collection:'array',v:v.map(x=>x===null?null:dev?(unit(x)-mean)/dev:1)};
+          }
+          const pc=a(1,'percentage');
+          if(pc===null)return null;
+          if(!isNum(pc)||pc<0||pc>100)throw fail('Percentile must be a number from 0 to 100',c.ln);
+          if(!set.length)return null;
+          sortCost();set.sort((x,y)=>x-y);
+          return sortedPercentile(set,pc,op==='percentile_nearest_rank');
         }
         if(op==='lastindexof'){
           charge(v.length);
-          return v.lastIndexOf(a(1,'value'));
+          return v.lastIndexOf(member(a(1,'value')));
         }
         if(op==='fill'){
-          const value=scalar(a(1,'value'));
+          const value=member(a(1,'value'));
           let first=a(2,'index_from',0),end=a(3,'index_to',v.length);
           if(open){first??=0;end??=v.length;}
           const from=integer(first,0,v.length),to=integer(end,open?0:from,v.length);
@@ -2819,16 +3493,20 @@ globalThis.window=globalThis;
           return index<0?v.length+index:index;
         };
         if(open&&(op==='get'||op==='set')&&a(1)==null){noteOnce('naindex','A list was read at an index that is na on some candles; those reads give na.');return null;}
-        switch(op){case 'size':return v.length;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(2));return null;case 'push':case 'unshift':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);if(op==='push')v.push(scalar(a(1)));else{charge(v.length);v.unshift(scalar(a(1)));}return null;case 'pop':case 'shift':if(!v.length)throw fail('Empty array',c.ln);if(op==='shift')charge(v.length);return op==='pop'?v.pop():v.shift();case 'clear':v.length=0;return null;case 'first':case 'last':if(!v.length)throw fail('Empty array',c.ln);return v[op==='first'?0:v.length-1];case 'insert':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);charge(v.length);if(open&&a(1)===null){v.push(scalar(a(2)));return null;}v.splice(ix(true),0,scalar(a(2)));return null;case 'remove':charge(v.length);return v.splice(ix(),1)[0];case 'copy':charge(v.length);return {collection:'array',v:v.slice()};case 'reverse':charge(v.length);v.reverse();return null;case 'concat':{const other=a(1);if(!other||other.collection!=='array')throw fail('Expected second array reference',c.ln);const length=other.v.length;if(v.length+length>limit)throw fail('Array size limit exceeded',c.ln);charge(length);for(let i=0;i<length;i++)v.push(other.v[i]);return q;}case 'includes':case 'indexof':charge(v.length);return op==='includes'?v.includes(a(1)):v.indexOf(a(1));case 'sum':case 'avg':{charge(v.length);if(v.some(x=>x!==null&&!isNum(x)))throw fail('Numeric array required',c.ln);const z=v.filter(isNum);if(!z.length)return null;const total=z.reduce((s,x)=>s+x,0);return op==='sum'?total:total/z.length;}}
+        switch(op){case 'size':return v.length;case 'get':return v[ix()];case 'set':v[ix()]=member(a(2));return null;case 'push':case 'unshift':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);if(op==='push')v.push(member(a(1)));else{charge(v.length);v.unshift(member(a(1)));}return null;case 'pop':case 'shift':if(!v.length)throw fail('Empty array',c.ln);if(op==='shift')charge(v.length);return op==='pop'?v.pop():v.shift();case 'clear':v.length=0;return null;case 'first':case 'last':if(!v.length)throw fail('Empty array',c.ln);return v[op==='first'?0:v.length-1];case 'insert':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);charge(v.length);if(open&&a(1)===null){v.push(member(a(2)));return null;}v.splice(ix(true),0,member(a(2)));return null;case 'remove':charge(v.length);return v.splice(ix(),1)[0];case 'copy':charge(v.length);return {collection:'array',v:v.slice(),enumName:q.enumName};case 'reverse':charge(v.length);v.reverse();return null;case 'concat':{const other=a(1);if(!other||other.collection!=='array')throw fail('Expected second array reference',c.ln);if((q.enumName||other.enumName)&&q.enumName!==other.enumName)throw fail('Array enum types must match',c.ln);const length=other.v.length;if(v.length+length>limit)throw fail('Array size limit exceeded',c.ln);charge(length);for(let i=0;i<length;i++)v.push(other.v[i]);return q;}case 'includes':case 'indexof':charge(v.length);return op==='includes'?v.includes(member(a(1))):v.indexOf(member(a(1)));case 'sum':case 'avg':{charge(v.length);if(v.some(x=>x!==null&&!isNum(x)))throw fail('Numeric array required',c.ln);const z=v.filter(isNum);if(!z.length)return null;const total=z.reduce((s,x)=>s+x,0);return op==='sum'?total:total/z.length;}}
       }
       if(kind==='map'){
         if(op==='copy'){
           charge(v.size);
-          return {collection:'map',v:new Map(v)};
+          return {collection:'map',v:new Map(v),mapTypes:q.mapTypes,keyEnum:q.keyEnum,valueEnum:q.valueEnum};
         }
         if(op==='put_all'){
           const other=a(1,'id2');
           if(!other||other.collection!=='map')throw fail('Expected second map reference',c.ln);
+          if((q.keyEnum||null)!==(other.keyEnum||null)||(q.valueEnum||null)!==(other.valueEnum||null))
+            throw fail('Map enum types must match',c.ln);
+          if(q.mapTypes&&other.mapTypes&&q.mapTypes.some((type,i)=>type!==other.mapTypes[i]))
+            throw fail('Map key and value types must match',c.ln);
           charge(other.v.size*2);
           let total=v.size;
           for(const key of other.v.keys())if(!v.has(key))total++;
@@ -2836,7 +3514,39 @@ globalThis.window=globalThis;
           for(const [key,value] of other.v)v.set(key,value);
           return null;
         }
-        const k=()=>scalar(a(1));switch(op){case 'size':return v.size;case 'contains':return v.has(k());case 'get':return v.has(k())?v.get(k()):null;case 'put':{const key=k();if(!v.has(key)&&v.size>=limit)throw fail('Map size limit exceeded',c.ln);v.set(key,scalar(a(2)));return null;}case 'remove':{const key=k(),old=v.has(key)?v.get(key):null;v.delete(key);return old;}case 'clear':v.clear();return null;case 'keys':case 'values':charge(v.size);return {collection:'array',v:Array.from(v[op]())};}}
+        const [keyType,valueType]=q.mapTypes||[];
+        const version=c.pineVersion??(BR.v6?6:5);
+        const missing=version>=6&&valueType==='bool'?false:null;
+        const checked=(value,expected,role,type)=>{
+          value=scalar(value);
+          if(value!=null&&expected!==undefined&&(value.enumType||null)!==expected)
+            throw fail('Map '+role+' must match its declared enum type',c.ln);
+          if(type==='bool'&&version<6&&isNum(value))return value!==0;
+          if((type==='bool'&&version>=6&&value===null)||
+             (/^(int|float|string|bool|color)$/.test(type)&&!typeMatches(value,type)))
+            throw fail('Map '+role+' requires type '+type,c.ln);
+          return value;
+        };
+        const k=()=>checked(a(1,'key'),q.keyEnum,'key',keyType);
+        switch(op){
+          case 'size':return v.size;
+          case 'contains':return v.has(k());
+          case 'get':{const key=k();return v.has(key)?v.get(key):missing;}
+          case 'put':{
+            const key=k();
+            if(!v.has(key)&&v.size>=limit)throw fail('Map size limit exceeded',c.ln);
+            const value=checked(a(2,'value'),q.valueEnum,'value',valueType);
+            const previous=v.has(key)?v.get(key):missing;
+            v.set(key,value);
+            return previous;
+          }
+          case 'remove':{const key=k(),old=v.has(key)?v.get(key):missing;v.delete(key);return old;}
+          case 'clear':v.clear();return null;
+          case 'keys':case 'values':
+            charge(v.size);
+            return {collection:'array',v:Array.from(v[op]()),enumName:op==='keys'?q.keyEnum:q.valueEnum};
+        }
+      }
       if(kind==='matrix'){
         if(op==='row'||op==='col'){
           const row=op==='row',n=integer(a(1,row?'row':'column'),0,(row?q.rows:q.cols)-1);
@@ -3137,9 +3847,10 @@ globalThis.window=globalThis;
       throw fail('Unsupported drawing operation '+f,c.ln);
     }
     function strictBool(value,ln){if(typeof value!=='boolean')throw fail('Pine v6 requires a bool value; booleans cannot be na',ln);return value;}
-    function boolBinding(env,name,enabled){
+    function boolBinding(env,name,enabled,declared=false){
       if(!env)return;
-      if(enabled){if(!env.boolBindings)env.boolBindings=Object.create(null);env.boolBindings[name]=true;}
+      // Presence records the declared type. Only v6 enforces non-na values.
+      if(enabled||declared){if(!env.boolBindings)env.boolBindings=Object.create(null);env.boolBindings[name]=enabled;}
       else if(env.boolBindings)delete env.boolBindings[name];
     }
     // what TradingView turns by itself: a number into a bool (before v6), a fraction into an int, a value that is not a number into na
@@ -3148,7 +3859,19 @@ globalThis.window=globalThis;
       if(!Number.isFinite(value)&&(type==='float'||type==='int'||type==='bool'))return null;
       return type==='bool'&&!(version>=6)?value!==0:type==='int'?Math.trunc(value):value;
     }
-    function typeMatches(value,type){if(!type||value===null)return true;if(type==='int')return Number.isInteger(value);if(type==='float')return isNum(value);if(type==='bool')return typeof value==='boolean';if(type==='string'||type==='color')return typeof value==='string';if(/^(array|map|matrix)(?:<.*>)?$/.test(type))return !!value&&value.collection===type.split('<')[0];return !!value&&(value.udt===type||value.enumType===type||value.drawing===type)||/^(?:array|map|matrix|line|label|box|table|linefill|polyline|chart\.point)\b/.test(type)&&value===false;}
+    function typeMatches(value,type){
+      if(!type||value===null)return true;
+      if(type.startsWith('map<')){
+        const [key,item]=type.slice(4,-1).split(',');
+        if(value?.collection==='map'&&value.mapTypes)return value.mapTypes[0]===key&&value.mapTypes[1]===item;
+        return value?.collection==='map'&&(value.keyEnum||null)===(enums[key]?key:null)
+          &&(value.valueEnum||null)===(enums[item]?item:null);
+      }
+      if(type.startsWith('array<')){
+        const element=type.slice(6,-1);
+        return value?.collection==='array'&&(value.enumName||null)===(enums[element]?element:null);
+      }
+      if(type==='int')return Number.isInteger(value);if(type==='float')return isNum(value);if(type==='bool')return typeof value==='boolean';if(type==='string'||type==='color')return typeof value==='string';if(/^(array|map|matrix)(?:<.*>)?$/.test(type))return !!value&&value.collection===type.split('<')[0];return !!value&&(value.udt===type||value.enumType===type||value.drawing===type)||/^(?:array|map|matrix|line|label|box|table|linefill|polyline|chart\.point)\b/.test(type)&&value===false;}
     const parameterHistories=new Map(),localHistories=new Map(),localHistoryNames=new Set();
     // Bind histories at declaration time, not the first time a branch
     // happens to evaluate an index expression. Each call path owns its buffer.
@@ -3256,8 +3979,7 @@ globalThis.window=globalThis;
     // a script's own push(array<line>, line, int) does not take the place of the built-in one for q.push(x) or for a list of another type
     function builtinFits(list,host,name,c){
       if(!opts.openScripts||!host||!(host.collection||host.drawing)||!PINE_OBJECT.test(name))return false;
-      var names=Object.keys(c.named),given=c.args.length+names.length;
-      return !list.some(fn=>{var rest=fn.parameters.slice(1);return given<=rest.length&&names.every(k=>rest.some(p=>p.name===k))&&rest.every((p,i)=>i<c.args.length||names.includes(p.name)||p.defaultValue)&&typeMatches(host,fn.parameters[0].type);});
+      return !list.some(fn=>methodAcceptsArguments(fn,c)&&typeMatches(host,fn.parameters[0].type));
     }
     function onReceiver(host,name,c,env,a){
       if(host===false&&methods['bool.'+name])return overload(methods['bool.'+name],c,env,host);
@@ -3296,16 +4018,11 @@ globalThis.window=globalThis;
     }
     // The trading day of FX, metals and index CFDs starts in the evening in New York (17:00 or 18:00), so their daily, weekly and 4-hour
     // candles are cut there, as TradingView cuts them; Sunday evening belongs to Monday. Crypto and an unknown market: midnight UTC.
-    function newYork(t){var d=new Date(t*1000),y=d.getUTCFullYear(),sun=(m,k)=>{var w=new Date(Date.UTC(y,m,1)).getUTCDay();return 1+(7-w)%7+7*(k-1);};return t>=Date.UTC(y,2,sun(2,2),7)/1000&&t<Date.UTC(y,10,sun(10,1),6)/1000?-14400:-18000;}
     var dayOpens=opts.openScripts&&info.dayOpen>0?info.dayOpen:0;
-    // Intraday intervals that do not divide the session must start over
-    // at its opening boundary rather than continue from the Unix epoch.
-    function sessionStart(t,sessionHour){
-      var shift=sessionHour?newYork(t)+(24-sessionHour)*3600:0;
-      return Math.floor((t+shift)/86400)*86400-shift;
-    }
+    // Even intervals dividing 24 hours can be offset from UTC midnight,
+    // e.g. hourly stock bars from 09:30 or 45-minute FX bars from 17:00.
     function bucketStart(t,tf,sessionHour=dayOpens){
-      if(tf.sec<86400&&86400%tf.sec){
+      if(tf.sec<86400&&(86400%tf.sec||sessionHour&&(3600%tf.sec||(sessionHour*3600)%tf.sec))){
         var start=sessionStart(t,sessionHour);
         return start+Math.floor((t-start)/tf.sec)*tf.sec;
       }
@@ -3535,6 +4252,60 @@ globalThis.window=globalThis;
       if(v.collection&&Array.isArray(v.v)){var o=was&&Array.isArray(was.v)?was.v:null,items=asItStood(v.v,o,(depth||0)+1);return o&&items===o&&was.rows===v.rows&&was.cols===v.cols?was:Object.assign({},v,{v:items});}
       return v;
     }
+    // Narrow overloads only when syntax establishes an argument's type.
+    // Unknown expressions must not execute merely to inspect a return shape.
+    function lowerCandidate(fn,call){
+      const params=fn.parameters;
+      if(call.args.length>params.length||Object.keys(call.named).some(k=>!params.some(p=>p.name===k)))return false;
+      return params.every((p,i)=>{
+        const arg=call.args[i]||call.named[p.name];
+        if(!arg)return !!p.defaultValue;
+        if(call.args[i]&&call.named[p.name])return false;
+        if(!p.type)return true;
+        if(arg.k==='lit')return typeMatches(arg.v,p.type);
+        if(arg.k==='name'&&FLOATS.test(arg.v))return p.type==='float';
+        return true;
+      });
+    }
+    // Without intrabars there is no sample value to inspect. Recover the
+    // shape from the expression without running user code on the chart.
+    function lowerWidth(expr,depth=0,seen=new Map()){
+      if(!expr||depth>24)return undefined;
+      const widthOf=x=>lowerWidth(x,depth+1,seen);
+      if(expr.k==='expr')return widthOf(expr.e);
+      if(expr.k==='if'||expr.k==='switch'){
+        const tails=[];
+        if(expr.k==='if'){
+          for(let arm=expr;arm;arm=arm.els)tails.push(arm.body.at(-1));
+        }else for(const arm of expr.arms)tails.push(arm.e||arm.body?.at(-1));
+        let width;
+        for(const tail of tails){
+          const next=widthOf(tail);
+          if(next===undefined)continue;
+          if(width!==undefined&&width!==next)throw fail('Tuple arity mismatch between conditional branches',expr.ln);
+          width=next;
+        }
+        return width;
+      }
+      if(expr.k==='tuple')return expr.items.length;
+      if(['for','forin','while'].includes(expr.k))return widthOf(expr.body.at(-1));
+      if(['decl','tup','once','break','continue'].includes(expr.k))return undefined;
+      if(expr.k!=='call')return 0;
+      const name=expr.f.v,defs=fns[name];
+      if(defs?.length){
+        const candidates=defs.length===1?defs:defs.filter(fn=>lowerCandidate(fn,expr));
+        if(candidates.length!==1)return undefined;
+        const fn=candidates[0];
+        if(seen.has(fn))return seen.get(fn);
+        seen.set(fn,undefined);
+        const width=widthOf(fn.e||fn.body?.at(-1));
+        seen.set(fn,width);
+        return width;
+      }
+      if(/^ta\.(bb|kc|macd|dmi)$/.test(name))return 3;
+      if(name==='ta.supertrend')return 2;
+      return undefined;
+    }
     function requestSecurity(c,a,lower,env){
       var site=path+'/'+c.id,exprNode=c.args[2]||c.named.expression;if(!exprNode)throw fail('request.security needs an expression',c.ln);
       if(inOther){
@@ -3549,10 +4320,12 @@ globalThis.window=globalThis;
         if(lower&&tf.sec>baseSec){
           if(a(5,'ignore_invalid_timeframe',false)!==true)
             throw fail('request.security_lower_tf requires a timeframe lower than or equal to the chart timeframe',c.ln);
-          return exprNode.k==='tuple'?exprNode.items.map(()=>null):null;
+          const width=lowerWidth(exprNode);
+          return width?Array(width).fill(null):null;
         }
         if(!lower&&typeof a(3,'gaps','')==='string'&&/lookahead/.test(a(3,'gaps',''))){if(!opts.openScripts)throw fail('The fourth value of request.security is gaps; name lookahead = …',c.ln);noteOnce('gapslook','The fourth value of request.security is gaps. The lookahead given there is not used: only closed candles are read.');}
         st=secured[site]={symArg,tfArg,sym,tf,gaps:opt(3,'gaps'),ahead:opt(4,'lookahead')&&!(sym.bricks&&tf.sec>baseSec),at:-1};
+        if(lower)st.width=lowerWidth(exprNode);
         if(opts.discover){opts.discover.push({symbol:sym.key,sec:tf.months?86400:tf.sec,key:tf.key,months:tf.months||0,lower});st.probe=true;}
         else{
           st.rows=contextRows(sym,tf);
@@ -3568,7 +4341,7 @@ globalThis.window=globalThis;
         }
       }
       if(st.probe){var own=ev(exprNode,env);return lower?(Array.isArray(own)?own.map(()=>({collection:'array',v:[]})):{collection:'array',v:[]}):own;}
-      var b=B[bar],stop=b.end||periodClose(b.time,{sec:baseSec}),rows=st.rows,wide=exprNode.k==='tuple'?exprNode.items.length:0;
+      var b=B[bar],stop=b.end||periodClose(b.time,{sec:baseSec}),rows=st.rows,wide=st.width;
       if(!rows){if(lower)return wide?Array.from({length:wide},()=>({collection:'array',v:[]})):{collection:'array',v:[]};return blank(ev(exprNode,env));}
       if(lower){
         // A fill recalculation can request the same chart bar more than once.
@@ -3576,8 +4349,14 @@ globalThis.window=globalThis;
         while(i0<rows.length&&rows[i0].time<b.time)i0++;
         st.cursor=i0;
         var i1=i0;while(i1<rows.length&&rows[i1].end<=stop)i1++;steps+=i1-i0;
-        var part=st.vals.slice(i0,i1),first=st.vals.find(v=>v!=null);
-        return Array.isArray(first)?first.map((_,k)=>({collection:'array',v:part.map(v=>v?v[k]:null)})):{collection:'array',v:part.map(v=>v===undefined?null:v)};
+        var part=st.vals.slice(i0,i1);
+        // A loop may skip every iteration on every intrabar. Each tuple
+        // component still needs one missing element per available candle.
+        if(st.sampleWidth===undefined){
+          const first=st.vals.find(v=>v!=null);
+          st.sampleWidth=Array.isArray(first)?first.length:first==null?wide||0:0;
+        }
+        return st.sampleWidth?Array.from({length:st.sampleWidth},(_,k)=>({collection:'array',v:part.map(v=>v?v[k]:null)})):{collection:'array',v:part.map(v=>v===undefined?null:v)};
       }
       if(st.bar!==bar){
         st.bar=bar;st.was=st.at;
@@ -3628,7 +4407,7 @@ globalThis.window=globalThis;
         case 'max_bars_back':return null;
         case 'timeframe.from_seconds':return timeframeFromSeconds(a(0,'seconds'));
         case 'input.text_area':return opts.openScripts&&typeof a(0,'defval','')==='string'?pineInput('input.string',c,a):a(0,'defval','');
-        case 'input.enum':{var e=a(0,'defval'),pick=opts.inputs,ttl=a(1,'title',null),set=enums[e&&e.enumType];if(!set)return e;var key=c._ek;if(!key){key=typeof ttl==='string'&&ttl?ttl.slice(0,40):'Input '+(out.inputs.length+1);while(out.inputs.some(q=>q.k===key))key+=' ';c._ek=key;out.inputs.push({k:key,kind:'string',def:e.title,options:Object.values(set).map(q=>q.title)});}var chosen=pick&&Object.hasOwn(pick,key)&&Object.values(set).find(q=>q.title===pick[key]);return chosen||e;}
+        case 'input.enum':return enumInput(c,a);
         case 'str.match':{var hay=a(0,'source'),re=a(1,'regex');if(hay==null||re==null)return '';if(re.length>200||String(hay).length>(opts.openScripts?20000:4096))throw fail('str.match text is too long',c.ln);if(/\([^)]*[+*][^)]*\)[+*{]/.test(re)){if(!opts.openScripts)throw fail('This regular expression can take unlimited time',c.ln);try{new RegExp(re);}catch(_){throw fail('Invalid regular expression',c.ln);}var slow=steadyMatch(re,String(hay));if(slow===undefined)throw fail('This regular expression can take unlimited time',c.ln);return slow;}try{var hit=new RegExp(re).exec(hay);return hit?hit[0]:'';}catch(_){throw fail('Invalid regular expression',c.ln);}}
         case 'str.format_time':{var when=a(0,'time');if(when==null&&opts.openScripts)when=0;return when==null?'NaN':dateText(when,a(1,'format',"yyyy-MM-dd'T'HH:mm:ssZ"),a(2,'timezone',null)||opts.timezone||'UTC',c.ln);}
         case 'log.info':case 'log.warning':case 'log.error':{if(!out.logs)out.logs=[];var said=c.args.length>1?formatText(String(a(0)),i=>a(i+1),c.ln):a(0,'message');out.logs.push({bar,time:B[bar].time,level:f.slice(4),text:String(said).slice(0,500)});if(out.logs.length>200)out.logs.shift();return null;}
@@ -4026,8 +4805,15 @@ globalThis.window=globalThis;
           return changed;
         }
         case 'time': case 'time_close': {
-          var second=a(1,'session'),counted=opts.openScripts&&isNum(second)&&c.named.session===undefined,back=opts.openScripts?counted?second:a(3,'bars_back',0):0,frames=opts.openScripts?counted?a(2,'timeframe_bars_back',0):a(4,'timeframe_bars_back',0):0;
-          return pineTime(a(0,'timeframe'),counted?null:second,counted?a(-1,'timezone',null):a(2,'timezone'),f==='time_close',c.ln,back||0,frames||0);}
+          var second=a(1,'session'),counted=opts.openScripts&&isNum(second)&&c.named.session===undefined;
+          var zone=counted?a(-1,'timezone',null):a(2,'timezone');
+          var shortForm=!counted&&c.args[2]!==undefined&&isNum(zone);
+          var back=counted?second:shortForm?zone:a(3,'bars_back',0);
+          var frames=a(counted?2:shortForm?3:4,'timeframe_bars_back',0);
+          if(shortForm)zone=null;
+          if(back!=null&&(!Number.isInteger(back)||back< -500||back>5000))throw fail(f+' bars_back must be an integer from -500 to 5000',c.ln);
+          if(frames!=null&&(!Number.isInteger(frames)||frames< -500||frames>5000))throw fail(f+' timeframe_bars_back must be an integer from -500 to 5000',c.ln);
+          return pineTime(a(0,'timeframe'),counted?null:second,zone,f==='time_close',c.ln,back||0,frames||0,c.pineVersion);}
         case 'year': case 'month': case 'weekofyear': case 'dayofmonth': case 'dayofweek': case 'hour': case 'minute': case 'second':
           return calendarValue(f,a(0,'time'),a(1,'timezone',opts.timezone||'UTC'),c.ln);
         case 'plot': case 'plotshape': case 'plotchar': {
@@ -4168,7 +4954,7 @@ globalThis.window=globalThis;
     }
     function readyBin(x){
       var a=kid(x.a),b=kid(x.b),o=x.o,v6=x.pineV6Comparison,whole=x.intDivide;
-      var rest=function(l,r){return pineBinary(o,l,r,v6,whole);};
+      var rest=function(l,r){return pineBinary(o,l,r,v6,whole,x.ln);};
       switch(o){
         case '+':return function(env){++steps;var l=a(env),r=b(env);return typeof l==='number'&&typeof r==='number'&&isFinite(l)&&isFinite(r)?l+r:rest(l,r);};
         case '-':return function(env){++steps;var l=a(env),r=b(env);return typeof l==='number'&&typeof r==='number'&&isFinite(l)&&isFinite(r)?l-r:rest(l,r);};
@@ -4284,9 +5070,9 @@ globalThis.window=globalThis;
             if(op==='size')return L.length;
             if(typeof i==='number'&&i>=0&&i<L.length){
               if(op==='get'){var hit=L[Math.trunc(i)];return hit===undefined?null:hit;}
-              if(op==='set'&&!transient&&!host.sliceOf&&plainValue(v)){if(host.verifiedSearchStore)delete host.verifiedSearchStore;steps++;L[Math.trunc(i)]=v;return null;}
+              if(op==='set'&&!transient&&!host.sliceOf&&plainValue(v)){if(host.verifiedSearchStore)delete host.verifiedSearchStore;steps++;L[Math.trunc(i)]=arrayMember(v,host.enumName,c.ln);return null;}
             }
-            if(op==='push'&&!transient&&!host.sliceOf&&L.length<99999&&plainValue(i)){if(host.verifiedSearchStore)delete host.verifiedSearchStore;steps++;L.push(i);return null;}
+            if(op==='push'&&!transient&&!host.sliceOf&&L.length<99999&&plainValue(i)){if(host.verifiedSearchStore)delete host.verifiedSearchStore;steps++;L.push(arrayMember(i,host.enumName,c.ln));return null;}
             return collection(name,c,(j,nm,d)=>j===0?host:j===1&&ki?i:j===2&&kv?v:d);
           }
           if(other)return other(env);
@@ -4383,17 +5169,17 @@ globalThis.window=globalThis;
     // ── the same for statements ──
     function readyDecl(s){
       var n=s.name,e=kid(s.e),isVar=s.isVar,strict=s.pineVersion>=6&&/(?:^| )bool(?: |$)/.test(s.declarationType)&&!s.declarationType.includes('<'),past=localHistoryNames.has(n),cell=null,of=null;
-      if(s.e.k==='call'&&s.e.f.v==='input.timeframe')s.e.inputName=n;
+      if(s.e.k==='call'&&/^input(?:\.|$)/.test(s.e.f.v))s.e.inputName=n;
       return function(env,last){
         if(env){
           if(isVar){
             var box=S(s,'/localVar');if(!box.initialized){var w=e(env);box.value=strict?strictBool(w,s.ln):w;box.initialized=true;}
             if(!env.persistent)env.persistent=Object.create(null);env.persistent[n]=box;env.v[n]=box.value;
-            if(strict||env.boolBindings)boolBinding(env,n,strict);if(past)bindLocalHistory(env,s,box.value);return box.value;
+            boolBinding(env,n,strict,s.bindingType==='bool');if(past)bindLocalHistory(env,s,box.value);return box.value;
           }
           var v=e(env);if(strict)strictBool(v,s.ln);
           if(env.persistent)delete env.persistent[n];
-          env.v[n]=v;if(strict||env.boolBindings)boolBinding(env,n,strict);
+          env.v[n]=v;boolBinding(env,n,strict,s.bindingType==='bool');
           if(past)bindLocalHistory(env,s,v);
           return v;
         }
@@ -4454,7 +5240,7 @@ globalThis.window=globalThis;
       var key=s.selector?kid(s.selector):null,arms=s.arms.map(q=>({c:q.cond===null?null:kid(q.cond),e:q.e?kid(q.e):null,body:q.body}));
       return function(env){
         var k=key!==null?key(env):null;
-        for(var i=0;i<arms.length;i++){var q=arms[i];if(q.c===null||(key!==null?q.c(env)===k:q.c(env)))return q.e!==null?q.e(env):run(q.body,new Scope(new Vars(),env));}
+        for(var i=0;i<arms.length;i++){var q=arms[i];if(q.c===null||(key!==null?checkEnumPair(q.c(env),k,s.ln):q.c(env)))return q.e!==null?q.e(env):run(q.body,new Scope(new Vars(),env));}
         return s.returnsBool?false:null;
       };
     }
@@ -4462,7 +5248,9 @@ globalThis.window=globalThis;
       var e=kid(s.e),list=s.names;
       return function(env){
         var v=e(env);if(!Array.isArray(v))v=severalOf(v,s);
+        if(v.length!==list.length)throw fail('Tuple arity mismatch in declaration',s.ln);
         for(var i=0;i<list.length;i++){
+          if(list[i]==='_')continue;
           if(env)env.v[list[i]]=v[i];
           else{var g=G[list[i]]||(G[list[i]]={v:null,hist:[]});g.v=v[i]===undefined?null:v[i];}
         }
@@ -4470,6 +5258,9 @@ globalThis.window=globalThis;
       };
     }
     function severalOf(v,s){
+      if(s.e.k==='call'&&s.e.f.v==='request.security_lower_tf'&&
+        (v?.v?.some(x=>x!=null)||lowerWidth(s.e.args[2]||s.e.named.expression)===0))
+        throw fail('The right side does not return several values',s.ln);
       if(v==null)return s.names.map(()=>null);
       if(v.collection==='array')return s.names.map((_,q)=>({collection:'array',v:v.v.map(z=>Array.isArray(z)?z[q]:null)}));
       throw fail('The right side does not return several values',s.ln);
@@ -4526,7 +5317,7 @@ globalThis.window=globalThis;
         }
         case 'tern': return ev(x.c, env) ? ev(x.a, env) : ev(x.b, env);
         case 'tuple': return x.items.map(function (q) { return ev(q, env); });
-        case 'bin': return pineBinary(x.o,ev(x.a,env),ev(x.b,env),x.pineV6Comparison,x.intDivide);
+        case 'bin': return pineBinary(x.o,ev(x.a,env),ev(x.b,env),x.pineV6Comparison,x.intDivide,x.ln);
         case 'call': return call(x, env);
         case 'idx': { var k = ev(x.i, env); if(k===null)k=Infinity;else if(!isNum(k)||k<0)throw fail('The history index must be 0 or more',x.ln); k = Math.round(k);
           if(x.requireObjectHistoryFirst){
@@ -4601,8 +5392,8 @@ globalThis.window=globalThis;
           if(target.op!==':='){var had=lookup(target.name,env,{ln});value=had===null||value===null?null:pineBinary(target.op[0],had,value);}
           setVar(target.name,value,env,ln,target.libraryConstWrite);
         }
-        else if(env){if(target.isVar){var cell=S(stmt,'/localVar');cell.value=value;cell.initialized=true;if(!env.persistent)env.persistent=Object.create(null);env.persistent[target.name]=cell;}else if(env.persistent)delete env.persistent[target.name];env.v[target.name]=value;boolBinding(env,target.name,enforceBool);}
-        else {var g=G[target.name]||(G[target.name]={v:null,hist:[],init:false});g.v=value;g.init=true;g.isVarip=target.isVarip;g.strictBool=enforceBool;}
+        else if(env){if(target.isVar){var cell=S(stmt,'/localVar');cell.value=value;cell.initialized=true;if(!env.persistent)env.persistent=Object.create(null);env.persistent[target.name]=cell;}else if(env.persistent)delete env.persistent[target.name];env.v[target.name]=value;boolBinding(env,target.name,enforceBool,target.bindingType==='bool');}
+        else {var g=G[target.name]||(G[target.name]={v:null,hist:[],init:false});g.v=value;g.init=true;g.isVarip=target.isVarip;g.strictBool=enforceBool;g.declaredBool=target.bindingType==='bool';}
       }
       return value;
     }
@@ -4610,14 +5401,14 @@ globalThis.window=globalThis;
     function step1(s, env, last) {
       {
         switch (s.k) {
-          case 'switch': {if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var key=s.selector?ev(s.selector,env):null,result=s.returnsBool?false:null;for(var arm of s.arms){if(arm.cond===null||(s.selector?ev(arm.cond,env)===key:!!ev(arm.cond,env))){result=arm.e?ev(arm.e,env):run(arm.body,new Scope(new Vars(),env));break;}}if(result===loopBreak||result===loopContinue)return result;last=conditionalAssign(s.target,result,env,s.ln,s);break;}
+          case 'switch': {if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var key=s.selector?ev(s.selector,env):null,result=s.returnsBool?false:null;for(var arm of s.arms){if(arm.cond===null||(s.selector?checkEnumPair(ev(arm.cond,env),key,s.ln):!!ev(arm.cond,env))){result=arm.e?ev(arm.e,env):run(arm.body,new Scope(new Vars(),env));break;}}if(result===loopBreak||result===loopContinue)return result;last=conditionalAssign(s.target,result,env,s.ln,s);break;}
           case 'type': {
             if(transient&&!tick&&types[s.name]!==s)throw fail('A user-defined type must be declared before historical fill recalculation',s.ln);
             types[s.name]=s;break;
           }
           case 'enum': if(!enums[s.name]){var members=Object.create(null);for(var member of s.members)members[member.name]=Object.freeze({enumType:s.name,name:member.name,title:member.title});enums[s.name]=members;}break;
           case 'fn': if(s.methodType){var key=(s.libraryMethodScope?s.libraryMethodScope+':':'')+s.methodType.split('<')[0]+'.'+s.name;registerOverload(methods,key,s);if(opts.openScripts){const plain=s.plainName||(s.libraryMethodScope||s.libraryCallable?null:s.name);if(plain)(joint[plain]??=[]).push(s);}if(s.libraryCallable)registerOverload(fns,s.libraryCallable,s);}else{registerOverload(fns,s.name,s);}break;
-          case 'decl': { var enforceBool=s.pineVersion>=6&&/(?:^| )bool(?: |$)/.test(s.declarationType)&&!s.declarationType.includes('<');var initializer=()=>{var value=ev(s.e,env);return enforceBool?strictBool(value,s.ln):value;}; if(s.e.k==='call'&&s.e.f.v==='input.timeframe')s.e.inputName=s.name; if (env) { if(s.isVar){var cell=S(s,'/localVar');if(!cell.initialized){cell.value=checkVaripReplay(s.isVarip,initializer(),s.ln);cell.initialized=true;}if(!env.persistent)env.persistent=Object.create(null);env.persistent[s.name]=cell;last=env.v[s.name]=cell.value;}else{if(env.persistent)delete env.persistent[s.name];last=env.v[s.name]=initializer();} boolBinding(env,s.name,enforceBool);bindLocalHistory(env,s,last); } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, isVarip:s.isVarip, init: false }); if (!s.isVar || !g.init) { g.v = checkVaripReplay(s.isVarip||g.isVarip,initializer(),s.ln); g.init = true;g.strictBool=enforceBool; } last = g.v; } break; }
+          case 'decl': { var enforceBool=s.pineVersion>=6&&/(?:^| )bool(?: |$)/.test(s.declarationType)&&!s.declarationType.includes('<');var initializer=()=>{var value=ev(s.e,env);return enforceBool?strictBool(value,s.ln):value;}; if(s.e.k==='call'&&/^input(?:\.|$)/.test(s.e.f.v))s.e.inputName=s.name; if (env) { if(s.isVar){var cell=S(s,'/localVar');if(!cell.initialized){cell.value=checkVaripReplay(s.isVarip,initializer(),s.ln);cell.initialized=true;}if(!env.persistent)env.persistent=Object.create(null);env.persistent[s.name]=cell;last=env.v[s.name]=cell.value;}else{if(env.persistent)delete env.persistent[s.name];last=env.v[s.name]=initializer();} boolBinding(env,s.name,enforceBool,s.bindingType==='bool');bindLocalHistory(env,s,last); } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, isVarip:s.isVarip, init: false }); if (!s.isVar || !g.init) { g.v = checkVaripReplay(s.isVarip||g.isVarip,initializer(),s.ln); g.init = true;g.strictBool=enforceBool;g.declaredBool=s.bindingType==='bool'; } last = g.v; } break; }
           case 'setfield': {
             var holder=ev(s.host,env);
             if(holder===null&&opts.openScripts){noteOnce('nafield','The script changes .'+s.field+' of an object that is na on some candles; nothing is changed there.');last=null;break;}
@@ -4626,7 +5417,7 @@ globalThis.window=globalThis;
             writeObjectField(holder,s.field,made,s.ln);last=made;break;
           }
           case 'set': { var cur = s.op === ':=' ? null : lookup(s.name, env, s), r = ev(s.e, env), nv = s.op === ':=' ? r : s.op === '+=' && (typeof cur === 'string' || typeof r === 'string') ? pineBinary('+', cur, r) : !isNum(cur) || !isNum(r) ? null : s.op === '+=' ? cur + r : s.op === '-=' ? cur - r : s.op === '*=' ? cur * r : s.op === '%=' ? pineModulo(cur,r) : r === 0 ? null : cur / r; setVar(s.name, nv, env, s.ln,s.libraryConstWrite); last = nv; break; }
-          case 'tup': { var tv = ev(s.e, env); if (opts.openScripts && tv == null) tv = s.names.map(function () { return null; }); if (opts.openScripts && tv && tv.collection === 'array') { var rowsIn = tv.v; tv = s.names.map(function (_, q) { return { collection: 'array', v: rowsIn.map(function (z) { return Array.isArray(z) ? z[q] : null; }) }; }); } if (!Array.isArray(tv)) throw fail('The right side does not return several values', s.ln); last = tv; s.names.forEach(function (nm, q) { if (env) env.v[nm] = checkVaripReplay(env.persistent?.[nm]?.replayVarip,tv[q],s.ln); else { var g=G[nm]||(G[nm]={v:null,hist:[]});g.v=checkVaripReplay(g.isVarip,tv[q]===undefined?null:tv[q],s.ln); } }); break; }
+          case 'tup': { var tv = ev(s.e, env); if (opts.openScripts && !Array.isArray(tv)) tv=severalOf(tv,s); if (!Array.isArray(tv)) throw fail('The right side does not return several values', s.ln); if(tv.length!==s.names.length)throw fail('Tuple arity mismatch in declaration',s.ln); last = tv; s.names.forEach(function (nm, q) { if(nm==='_')return; if (env) env.v[nm] = checkVaripReplay(env.persistent?.[nm]?.replayVarip,tv[q],s.ln); else { var g=G[nm]||(G[nm]={v:null,hist:[]});g.v=checkVaripReplay(g.isVarip,tv[q]===undefined?null:tv[q],s.ln); } }); break; }
           case 'if': { if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var node = s, done = false, result=s.returnsBool?false:null; while (node && !done) { if (node.k === 'block') { result = run(node.body, new Scope(new Vars(),env)); done = true; } else if (ev(node.c, env)) { result = run(node.body, new Scope(new Vars(),env)); done = true; } else node = node.els; } if(result===loopBreak||result===loopContinue)return result;last=conditionalAssign(s.target,result,env,s.ln,s);break; }
           case 'once': {
             var onceState=S(s,'/once');
@@ -4698,7 +5489,9 @@ globalThis.window=globalThis;
     }
     BR.afterFill=function(){
       if(++fillPasses>128)throw fail('Exceeded 128 historical fill recalculations on one chart bar');
+      BR.discardUnboundExits();
       uncommittedPass();
+      BR.discardUnboundExits();
     };
     var replayAlertBars=updatesByBar?new Map():null;
     if(updatesByBar){out.realtimeTrace=[];out.replayAlertEvents=[];}
@@ -4721,9 +5514,9 @@ globalThis.window=globalThis;
         }finally{B[bar]=candle;tick=null;tickIndex=-1;}
         if(!ticks[ticks.length-1].confirmed)continue;
       }else {
-        if(BR.on){BR.bar=bar;BR.brokerBar();}
+        if(BR.on){BR.bar=bar;BR.brokerBar();BR.discardUnboundExits();}
         run(prog,null);everyBar();
-        if(BR.on){if(!inOther)riskCheck();if(BR.recalc)BR.captureBracket();BR.bar=bar;if(BR.processOnClose||BR.pend.some(o=>o.immediately))BR.pending(true);}
+        if(BR.on){if(!inOther)riskCheck();if(BR.recalc)BR.captureBracket();BR.bar=bar;if(BR.processOnClose||BR.pend.some(o=>o.immediately))BR.pending(true);BR.discardUnboundExits();}
       }
       if(BR.on&&retainOpen&&opts.pointValue>0){
         var marked=BR.equityAt(B[bar].close);
@@ -4747,7 +5540,9 @@ globalThis.window=globalThis;
           positionSize:BR.lots.reduce((sum,l)=>sum+l.dir*l.qty,0),positionAvgPrice:stratVar('strategy.position_avg_price'),
           openTrades:BR.lots.map(l=>({id:l.id,dir:l.dir,qty:l.qty,entry:l.entry,i:l.i,t0:l.fillTime??B[l.i].time,ticket:l.ticket}))};
       }else for(var lot of BR.lots.slice()){BR.cur=lot;BR.closeAt(markPrice,'end');}
-      out.strategy={trades:BR.trades,skipped:BR.skipped,...(opts.scriptFirst?{scriptFirst:true,initialCapital:BR.cap,pointValue:opts.pointValue||null,
+      const first=BR.firstClosedIndex;
+      out.strategy={trades:first?BR.trades.slice(first):BR.trades,
+        ...(first?{firstClosedIndex:first,trimmedTrades:BR.trades.slice(0,first)}:{}),skipped:BR.skipped,...(opts.scriptFirst?{scriptFirst:true,initialCapital:BR.cap,pointValue:opts.pointValue||null,
         costs:{commissionType:BR.fee?BR.feeType:'none',commissionValue:BR.fee,slippageTicks:BR.slipTicks,
           tickSize:opts.mintick>0?opts.mintick:null}}:{}),...(BR.magnifier?{magnifierInterval:BR.magnifier.sec}:{}),...(terminal?{terminal}:{})};
     }
@@ -5121,7 +5916,7 @@ globalThis.window=globalThis;
     (r.drawings||[]).forEach(d=>{d.color=safeCol(d.color);if(d.bgcolor!==undefined)d.bgcolor=safeCol(d.bgcolor);if(d.textcolor!==undefined)d.textcolor=safeCol(d.textcolor);});
     return r;
   }
-  var API = { run: run, EXAMPLES: EXAMPLES, STRATEGY_EXAMPLE: STRATEGY_EXAMPLE, M: M, safeCol: safeCol, guess: function (code) { return /#property|OnCalculate|SetIndexBuffer|\bint\s+start\s*\(|\bOnTick\s*\(|\bOrderSend\s*\(|\bCTrade\b/.test(code || '') ? 'mql' : 'pine'; } };
+  var API = { run: run, sessionStart: sessionStart, EXAMPLES: EXAMPLES, STRATEGY_EXAMPLE: STRATEGY_EXAMPLE, M: M, safeCol: safeCol, guess: function (code) { return /#property|OnCalculate|SetIndexBuffer|\bint\s+start\s*\(|\bOnTick\s*\(|\bOrderSend\s*\(|\bCTrade\b/.test(code || '') ? 'mql' : 'pine'; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (root) root.MS_SCRIPT = API;
 })(typeof window !== 'undefined' ? window : null);
@@ -5499,7 +6294,7 @@ function confirmedEnd(bar,seconds){
     throw Error('Invalid comparison candle closing time.');
   return bar.end;
 }
-function prepare(source,bars,parser,baseSec,external,inputValues){
+function prepare(source,bars,parser,baseSec,external,inputValues,options){
 if(!baseSec&&bars.length>1)baseSec=bars.reduce((minimum,b,i)=>i?Math.min(minimum,b.time-bars[i-1].time):minimum,Infinity);
 var {calls,cache,needsVolume}=inspect(source,inputValues,baseSec),series=Object.create(null);
 if(needsVolume&&(!bars.length||bars.some(b=>!Number.isFinite(b.volume)||b.volume<0)||!bars.some(b=>b.volume>0))){
@@ -5507,6 +6302,8 @@ if(needsVolume&&(!bars.length||bars.some(b=>!Number.isFinite(b.volume)||b.volume
 }
 if(!calls.length)return {source,bars};
 if(!bars.length)throw Error('Load historical chart candles before requesting comparison data.');
+      const chartInfo=options?.syminfo||syminfoOf(options?.market);
+      const dayOpen=chartInfo.timezone==='America/New_York'?chartInfo.dayOpen:0;
       var contexts=new Map();
       for(var spec of cache.values()){
       var sec=spec.sec,expr=spec.expr;
@@ -5538,8 +6335,9 @@ if(!bars.length)throw Error('Load historical chart candles before requesting com
         if(higher.some((b,i)=>!Number.isSafeInteger(b.time)||b.time%sec||[b.open,b.high,b.low,b.close].some(v=>!Number.isFinite(v))||b.high<Math.max(b.open,b.close)||b.low>Math.min(b.open,b.close)||(i&&b.time<=higher[i-1].time)))throw Error('Invalid comparison candle data.');
       }else{
       bars.forEach(function(b,i){
-        if(!Number.isSafeInteger(b.time)||b.time%baseSec||(i&&b.time<=bars[i-1].time))throw Error('Unaligned candle times.');
-        if(b.time%sec===0){
+        const anchor=sec<86400&&dayOpen>0&&dayOpen<24?parser.sessionStart(b.time,dayOpen):0;
+        if(!Number.isSafeInteger(b.time)||(b.time-anchor)%baseSec||(i&&b.time<=bars[i-1].time))throw Error('Unaligned candle times.');
+        if((b.time-anchor)%sec===0){
           head={time:b.time,open:b.open,high:b.high,low:b.low,close:b.close};count=1;
         }else if(head&&b.time-bars[i-1].time===baseSec){
           head.high=Math.max(head.high,b.high);head.low=Math.min(head.low,b.low);head.close=b.close;count++;
@@ -7230,7 +8028,7 @@ delete globalThis.window;
    try{return htf.runScript(source,bars,parser,baseSec,external,{...options,timeframeInputs});}
    catch(error){if(error.script&&Number.isSafeInteger(error.line)&&!/^\s*import\s/m.test(source))error.pineEditorLine=error.line;throw error;}
   }
-  const prepared=htf.prepare(source,bars,parser,baseSec,external,timeframeInputs);
+  const prepared=htf.prepare(source,bars,parser,baseSec,external,timeframeInputs,options);
   try{
    return parser.run('pine',prepared.source,prepared.bars,{...options,baseSec,externalSeries:prepared.externalSeries});
   }catch(error){

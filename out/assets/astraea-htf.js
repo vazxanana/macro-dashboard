@@ -372,7 +372,7 @@ function confirmedEnd(bar,seconds){
     throw Error('Invalid comparison candle closing time.');
   return bar.end;
 }
-function prepare(source,bars,parser,baseSec,external,inputValues){
+function prepare(source,bars,parser,baseSec,external,inputValues,options){
 if(!baseSec&&bars.length>1)baseSec=bars.reduce((minimum,b,i)=>i?Math.min(minimum,b.time-bars[i-1].time):minimum,Infinity);
 var {calls,cache,needsVolume}=inspect(source,inputValues,baseSec),series=Object.create(null);
 if(needsVolume&&(!bars.length||bars.some(b=>!Number.isFinite(b.volume)||b.volume<0)||!bars.some(b=>b.volume>0))){
@@ -380,6 +380,8 @@ if(needsVolume&&(!bars.length||bars.some(b=>!Number.isFinite(b.volume)||b.volume
 }
 if(!calls.length)return {source,bars};
 if(!bars.length)throw Error('Load historical chart candles before requesting comparison data.');
+      const chartInfo=options?.syminfo||syminfoOf(options?.market);
+      const dayOpen=chartInfo.timezone==='America/New_York'?chartInfo.dayOpen:0;
       var contexts=new Map();
       for(var spec of cache.values()){
       var sec=spec.sec,expr=spec.expr;
@@ -411,8 +413,9 @@ if(!bars.length)throw Error('Load historical chart candles before requesting com
         if(higher.some((b,i)=>!Number.isSafeInteger(b.time)||b.time%sec||[b.open,b.high,b.low,b.close].some(v=>!Number.isFinite(v))||b.high<Math.max(b.open,b.close)||b.low>Math.min(b.open,b.close)||(i&&b.time<=higher[i-1].time)))throw Error('Invalid comparison candle data.');
       }else{
       bars.forEach(function(b,i){
-        if(!Number.isSafeInteger(b.time)||b.time%baseSec||(i&&b.time<=bars[i-1].time))throw Error('Unaligned candle times.');
-        if(b.time%sec===0){
+        const anchor=sec<86400&&dayOpen>0&&dayOpen<24?parser.sessionStart(b.time,dayOpen):0;
+        if(!Number.isSafeInteger(b.time)||(b.time-anchor)%baseSec||(i&&b.time<=bars[i-1].time))throw Error('Unaligned candle times.');
+        if((b.time-anchor)%sec===0){
           head={time:b.time,open:b.open,high:b.high,low:b.low,close:b.close};count=1;
         }else if(head&&b.time-bars[i-1].time===baseSec){
           head.high=Math.max(head.high,b.high);head.low=Math.min(head.low,b.low);head.close=b.close;count++;

@@ -8,7 +8,7 @@ const {chromium}=require('playwright');
 const source='//@version=6\nindicator("Dock fixture", overlay=true)\nx = ta.sma(close, 3)\nplot(x, title="Dock fixture")';
 const token='o.'+'A'.repeat(24)+'.'+'B'.repeat(22);
 const old='o.'+'C'.repeat(24)+'.'+'D'.repeat(22);
-const root=path.resolve(__dirname,'..','out');
+const root=process.env.PINE_DOCK_ROOT?path.resolve(process.env.PINE_DOCK_ROOT):path.resolve(__dirname,'..','out');
 const openingFixture=fs.readFileSync(path.join(__dirname,'fixtures','obs-opening-range-mechanics.pine'),'utf8').replace(/\r\n?/g,'\n');
 const symBars=Array.from({length:220},(_,i)=>({time:Date.parse('2024-03-08T00:00:00Z')/1000+i*3600,open:100+i/10,high:101+i/10,low:99+i/10,close:100+i/10,volume:100}));
 (async()=>{
@@ -50,9 +50,17 @@ const symBars=Array.from({length:220},(_,i)=>({time:Date.parse('2024-03-08T00:00
  await p.goto('https://pine-dock.fixture.invalid/pro');
  await q('#cp-grid canvas').first().waitFor();
  await p.waitForFunction(()=>window.CPS&&document.querySelector('#cp-acct:not([hidden])'));
- if(!await q('#cp-b-pine').isVisible())await q('#cp-strip-switch').click();
+ async function openEditor(){
+   if(await q('#cp-b-pine').isVisible())return q('#cp-b-pine').click();
+   if(await q('#cp-strip-switch').isVisible()){
+     await q('#cp-strip-switch').click();
+     return q('#cp-b-pine').click();
+   }
+   await q('#cp-b-more').click();
+   await p.getByText('Pine Editor',{exact:true}).filter({visible:true}).first().click();
+ }
  const before=await q('#cp-grid').boundingBox();
- await q('#cp-b-pine').click();
+ await openEditor();
  await q('.cp-app > .sc-docked[open]').waitFor();
  const after=await q('#cp-grid').boundingBox(),dock=await q('.sc-docked').boundingBox();
  assert.ok(after.width < before.width && after.x+after.width <= dock.x && dock.width >= 350);
@@ -88,6 +96,44 @@ const symBars=Array.from({length:220},(_,i)=>({time:Date.parse('2024-03-08T00:00
  }
  if(process.env.PINE_BROWSER_CASES){
    await stress(Number(process.env.PINE_BROWSER_CASES),42713);
+   for(const [version,prefix,parameter] of [[4,'wh','when'],[5,'wh','when'],[6,'dis','disable_alert']]){
+     const start='//@version='+version+'\nstrategy("Slots")\nstrategy.close("A", ';
+     await editor.fill(start+prefix);
+     await editor.press('Control+Space');
+     await p.getByRole('option').filter({hasText:parameter+'='}).waitFor();
+     await editor.press('Tab');
+     assert.equal(await editor.inputValue(),start+parameter+'=');
+   }
+   await editor.fill('//@version=6\nstrategy("Invalid text")\nstrategy.entry("Buy",strategy.long,comment=42)');
+   await q('[data-sc="run"]').click();
+   await diagnostic.filter({hasText:/strategy.entry comment must be a string/}).waitFor();
+   await pane.getByRole('button',{name:'Go to line 3',exact:true}).click();
+   assert.equal(await editor.evaluate(e=>e.value.slice(e.selectionStart,e.selectionEnd)),'strategy.entry("Buy",strategy.long,comment=42)');
+   const history='//@version=5\nstrategy("History")\nplot(strategy.closedtrades.first_index)';
+   await editor.fill(history);
+   await q('[data-sc="run"]').click();
+   await diagnostic.filter({hasText:/first_index requires Pine v6/}).waitFor();
+   const current=history.replace('version=5','version=6');
+   await editor.fill(current.split('first_index')[0]+'first_i');
+   await editor.press('Control+Space');
+   await p.getByRole('option').filter({hasText:'strategy.closedtrades.first_index'}).waitFor();
+   await editor.press('Tab');
+   assert.equal(await editor.inputValue(),current.slice(0,-1));
+   const chain='//@version=6\nindicator("Snapshots")\nm=map.new<string,float>()\nm.put("a",close)\nplot(m.copy().values().';
+   await editor.fill(chain+')');
+   await q('[data-sc="run"]').click();
+   await diagnostic.filter({hasText:/Expected a name after/}).waitFor();
+   await editor.fill(chain+'ge');
+   await editor.press('Control+Space');
+   await p.getByRole('option').locator('b').filter({hasText:/^get$/}).waitFor();
+   await editor.press('Tab');
+   assert.equal(await editor.inputValue(),chain+'get()');
+   assert.equal(await q('.pine-sig:visible b').innerText(),'index');
+   await editor.pressSequentially('0');
+   await editor.press('End');
+   await editor.pressSequentially(')');
+   await q('[data-sc="run"]').click();
+   await diagnostic.filter({hasText:/It runs: 1 line/}).waitFor();
    for(const [head,value] of [
      ['loss=strategy.max_drawdown_p','strategy.max_drawdown_percent'],
      ['avg=strategy.avg_winning_trade_p','strategy.avg_winning_trade_percent'],
@@ -235,13 +281,41 @@ if bar_index == 217
  const tweak=`//@version=6
 indicator("Settings fixture", overlay=true)
 mode=input.string("Close","Mode",options=["Close","High"])
+length=input.int(3,"Period",1,9,2,"Period tip","row","Parameters",active=mode=="High")
+fastLength=input.int(5,inline="pair",group="Parameters",tooltip="First")
+showFast=input.bool(true,"",inline="pair",group="Parameters",tooltip="Last supplied")
+gain=input.float(0.5,"",inline="pair",group="Parameters")
+noCaption=input.int(2,"")
+enum FilterMode
+    both = "Both sides"
+    buy = "Long only"
+    sell = "Short only"
+side=input.enum(FilterMode.buy,"Side",options=[FilterMode.sell,FilterMode.buy],tooltip="Trade direction",group="Filters")
 plot(mode=="High"?high:close)`;
  await q('#cp-sc-code').fill(tweak);await add.click();
  await q('#cp-sc-msg').filter({hasText:/Saved and (added|updated)/}).waitFor();
  await p.evaluate(()=>{const calc=CPS.calc;CPS.calc=(...a)=>{const r=calc(...a);if(a[2]?.Mode==='High')window.pineInputValue=r[0]?.v.at(-1);return r;};});
  await q('#cp-b-ind').click();await q('[data-cat=on]').click();
  await q('#cp-pop .on .hd').filter({hasText:'Dock fixture'}).click();
+ const period=q('#cp-pop input[data-in="Period"]');
+ assert.equal(await period.isDisabled(),true);
+ assert.equal(await period.getAttribute('step'),'2');
+ assert.equal(await period.locator('..').getAttribute('title'),'Period tip');
+ const fast=q('#cp-pop input[data-in="Input 3"]');
+ assert.equal((await fast.locator('..').innerText()).trim(),'fastLength');
+ assert.equal(await fast.locator('..').getAttribute('title'),null);
+ const pair=fast.locator('../..');
+ assert.equal(await pair.locator('label[title]').count(),1);
+ assert.equal(await pair.locator('label').last().getAttribute('title'),'Last supplied');
+ assert.equal((await q('#cp-pop input[data-in="Input 6"]').locator('..').innerText()).trim(),'');
+ const side=q('#cp-pop select[data-in="Side"]');
+ assert.deepEqual(await side.locator('option').allTextContents(),['Short only','Long only']);
+ assert.equal(await side.inputValue(),'Long only');
+ assert.equal(await side.locator('..').getAttribute('title'),'Trade direction');
+ await side.selectOption('Short only');
+ assert.equal(await side.inputValue(),'Short only');
  await q('#cp-pop select[data-in="Mode"]').selectOption('High');
+ assert.equal(await period.isEnabled(),true);
  await p.waitForFunction(expected=>window.pineInputValue===expected,symBars.at(-1).high);
  await q('#cp-b-ind').click();
  await q('#cp-sc-code').fill(source);await add.click();
@@ -261,7 +335,7 @@ plot(mode=="High"?high:close)`;
  assert.match(await reader.locator('.sc-public-view p').innerText(),/Nothing has been added/);
  await reader.close();
  await p.reload();
- await q('#cp-b-pine').click();
+ await openEditor();
  await q('.sc-docked [data-sc=more]').click();await q('.sc-docked [data-sc=publish]').click();
  await q('[data-sc-publications] option').filter({hasText:'Previous revision'}).waitFor({state:'attached'});
  assert.equal(await q('[data-sc-publications] option').count(),2);
@@ -276,7 +350,7 @@ plot(mode=="High"?high:close)`;
  await q('[data-sc=publisher-close]').click();
  await q('#cp-sc-code').fill(source+'\n// retained scratch');
  await q('.sc-docked [data-sc=x]').click();
- await q('#cp-b-pine').click();
+ await openEditor();
  assert.match(await q('#cp-sc-code').inputValue(),/retained scratch/);
  assert.equal(await q('#cp-sc-console').isVisible(),false,'reopened drafts do not retain diagnostic state');
  await p.setViewportSize({width:390,height:844});

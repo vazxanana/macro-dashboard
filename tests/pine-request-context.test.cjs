@@ -142,3 +142,26 @@ test('irregular intraday periods stay inside their UTC trading day',()=>{
     }
   }
 });
+
+for(const [market,dayOpen,frame] of [['equity fixture',9.5,60],['eurusd',17,45],['btcusd',0,45]]){
+ test('intraday slots follow the supplied session for '+market,()=>{
+  for(const version of [5,6])for(const [month,offset] of [[0,5],[6,4]]){
+   const start=Date.UTC(2026,month,14)/1000+(dayOpen?dayOpen+offset:0)*3600;
+   const opts={market,scriptFirst:true,executionModel:'tradingview-ohlc',mintick:.01,pointValue:1,preserveOpenPositions:true};
+   if(dayOpen===9.5)opts.syminfo={dayOpen,timezone:'America/New_York',type:'stock',ticker:'TEST',tickerid:'TEST'};
+   const code=['//@version='+version,'strategy("Session slots")',
+    'c=request.security("","'+frame+'",close,gaps=barmerge.gaps_on)',
+    'prev=request.security("","'+frame+'",close[1],lookahead=barmerge.lookahead_on)',
+    'if not na(c) and strategy.closedtrades==0','    strategy.entry("L",strategy.long,qty=2)',
+    'if bar_index==5','    strategy.close_all()',
+    'plot(time("'+frame+'"))','plot(time_close("'+frame+'"))','plot(c)','plot(prev)','plot(timeframe.change("'+frame+'")?1:0)'].join('\n');
+   const n=frame/15,r=H.runScript(code,candles(900,10,start),P,900,{},opts);
+   for(let i=0;i<10;i++){
+    const slot=Math.floor(i/n);
+    assert.deepEqual(r.plots.slice(0,4).map(p=>p.v[i]),[(start+slot*frame*60)*1000,(start+(slot+1)*frame*60)*1000,(i+1)%n?null:100+i,slot?99+slot*n:null]);
+    if(i)assert.equal(r.plots[4].v[i],i%n?0:1);
+   }
+   assert.deepEqual(r.strategy.trades.map(t=>[t.i,t.j,t.pnl]),[[n,6,(6-n)*2]]);
+  }
+ });
+}

@@ -79,3 +79,27 @@ strategy.cancel_all(when=bar_index > 5)`;
  assert.equal(run(source,candles).strategy.trades[0].why,'stop');
  assert.equal(run(source,candles).strategy.trades[0].j,3);
 });
+test('legacy positional cancellation conditions preserve a pending entry until true',()=>{
+ const candles=bars.map((b,i)=>({...b,low:i===4?98:99.5}));
+ for(const call of ['strategy.cancel("L",go)','strategy.cancel_all(go)']){
+  const src='//@version=5\nstrategy("Wait")\nbool go=bar_index>=5\nif bar_index==0\n    strategy.entry("L",strategy.long,qty=2,limit=99)\n'+call+'\nplot(strategy.position_size)';
+  assert.equal(run(src,candles).plots[0].v[4],2);
+  assert.equal(run(src.replace('>=5','>=2'),candles).plots[0].v[4],0);
+  assert.throws(()=>run(src.replace('version=5','version=6'),candles),/when.*v6.*line 6/i);
+ }
+});
+test('cancellation signatures reject missing IDs, unknown arguments and invalid conditions',()=>{
+ for(const [v,call,pattern] of [[6,'strategy.cancel()',/requires.*id/i],[6,'strategy.cancel_all(id="A")',/argument.*id/i],
+  [6,'strategy.cancel(12)',/id.*string/i],[6,'strategy.close_all("","",false,true,1)',/too many/i],
+  [5,'strategy.cancel("L",when="false")',/when.*bool/i],[5,'strategy.cancel_all(true,false)',/too many/i]]){
+  const src='//@version='+v+'\nstrategy("Invalid")\n'+call+'\nplot(close)';
+  assert.throws(()=>run(src,bars),pattern,call);
+ }
+});
+test('v6 close_all positional text, alert and immediate slots validate independently',()=>{
+ const src='//@version=6\nstrategy("Slots")\nif bar_index==0\n    strategy.entry("L",strategy.long)\nif bar_index==2\n    strategy.close_all("Flat","notice",true,false)\nplot(close)';
+ const t=run(src,bars).strategy.trades[0];
+ assert.deepEqual([t.j,t.exitComment],[2,'Flat']);
+ for(const [args,pattern] of [['"Flat",true',/alert_message.*string/i],['"Flat","notice",1',/immediately.*bool/i],['"Flat","notice",true,2',/disable_alert.*bool/i],['"Flat",comment="Again"',/duplicate argument comment/i]])
+  assert.throws(()=>run(src.replace('"Flat","notice",true,false',args),bars),pattern,args);
+});
