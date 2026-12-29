@@ -45,6 +45,7 @@ const TAGS = [
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-strategy\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-strategy.js" defer></script>', false],   // rules from a Library document (29 Dec 2026)
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-indicators\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-indicators.js" defer></script>', false],   // indicators made from plain words (29 Dec 2026)
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-control\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-control.js" defer></script>', false],   // the chart and screen by words (29 Dec 2026)
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/saturn-proactive\.js[^"']*["'][^>]*>/i, '<script src="/assets/saturn-proactive.js" defer></script>', false],   // what the companion says unasked, from the reader's own context (29 Dec 2026)
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/global-companion\.js[^"']*["'][^>]*>/i, '<script src="/assets/global-companion.js" defer></script>', false],
   // Haze look: the reader's colour (Profile â†’ Colour) is on <html> before the first paint; blue when the reader has not chosen; sage needs no attribute
   [/<script\b[^>]*\bid=["']mx-tint["'][^>]*>/i, '<script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>', false],
@@ -72,7 +73,7 @@ export const NET = '<script id="mx-net">(function(){var F=window.fetch;if(!F||!w
 export function deferCompanion(html) {
   if (html.includes('data-companion-module')) return html;
   return html.replace(/<head\b[^>]*>[\s\S]*?<\/head>/i, head =>
-    head.replace(/<script src="\/assets\/(pet-tasks|companion-live|companion-session|companion-more|saturn-planner|saturn-mtf|saturn-talk|saturn-coach|saturn-strategy|saturn-indicators|saturn-control)\.js" defer><\/script>/g,
+    head.replace(/<script src="\/assets\/(pet-tasks|companion-live|companion-session|companion-more|saturn-planner|saturn-mtf|saturn-talk|saturn-coach|saturn-strategy|saturn-indicators|saturn-control|saturn-proactive)\.js" defer><\/script>/g,
       (tag, name) => '<template data-companion-module="' + name + '">' + tag + '</template>'));
 }
 export function injectHead(html) {

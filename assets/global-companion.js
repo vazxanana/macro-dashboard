@@ -76,7 +76,7 @@ async function api(body,signal){
 // Optional assistant code is only requested after the existing account check.
 // The page supplies fingerprinted URLs. Restrict execution to these local modules.
 async function loadCompanionModules(){
- const expected=['pet-tasks','companion-more','companion-live','companion-session','saturn-mtf','saturn-planner','saturn-talk','saturn-coach','saturn-strategy','saturn-indicators','saturn-control'];
+ const expected=['pet-tasks','companion-more','companion-live','companion-session','saturn-mtf','saturn-planner','saturn-talk','saturn-coach','saturn-strategy','saturn-indicators','saturn-control','saturn-proactive'];
  await Promise.all(expected.map(name=>{
   const tag=document.head.querySelector('template[data-companion-module="'+name+'"]');
   const src=tag?.content.querySelector('script')?.getAttribute('src');
@@ -173,6 +173,14 @@ async function start(){
   other:brain?()=>{try{const v=JSON.parse(localStorage.getItem('aureum.saturn.learning.v2:'+who.u)||'{}');return [...(v.goals||[]).map(g=>'goal • '+g),...(v.notes||[]).slice(-10).map(n=>'mistake • '+n.label)].map(x=>String(x).slice(0,180));}catch{return [];}}:undefined,
   forgetOther:brain?()=>{brain.respond('forget my preferences');return !!brain.respond('forget all learning')&&localStorage.getItem('aureum.saturn.learning.v2:'+who.u)===null;}:undefined})||null;
  const coachContext=()=>{let s=null,market=null;try{s=JSON.parse(localStorage.getItem('aureum.pet.session.v1:'+who.u)||'null');}catch{}if(!s?.on||Date.now()-s.at>=14*36e5)s=null;try{market=chartPage?context(false).market:null;}catch{}return {session:s,market};};
+ // What he says unasked, from the reader's own alerts, open chart, releases and journal (assets/saturn-proactive.js): every account its own, off by words
+ const proactive=window.AureumSaturnProactive&&window.AureumPetDesk?window.AureumSaturnProactive.create({u:who.u,store:()=>localStorage,
+  desk:{key:v=>window.AureumPetDesk.marketIn(String(v||'').toLowerCase()),name:k=>window.AureumPetDesk.called(k)},
+  world:{alerts:()=>petWorld.alerts(),candles:(k,tf,n)=>petWorld.candles(k,tf,n),events:()=>petWorld.events(),
+   lines:()=>Object.keys(localStorage).filter(n=>n.startsWith('ms-dr-')).flatMap(n=>{try{return JSON.parse(localStorage.getItem(n)).filter(d=>d&&d.type==='h'&&d.alert).map(d=>({k:n.slice(6),p:d.price}));}catch{return [];}}),
+   journal:async()=>{const r=await fetch('/api/trade-journal',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});return r.ok?(await r.json()).entries:null;}}}):null;
+ // an alert made during this visit is this account's: noted before the page is left
+ if(proactive){addEventListener('pagehide',()=>proactive.claim());document.addEventListener('mk:alerts',()=>proactive.claim());}
  // Results live outside the transcript, planner, saved turns and text-to-speech.
  // A single, explicitly saved focus list per account and browser. No source,
  // answer, chart value or candle identifier goes into the stored record.
@@ -7562,7 +7570,7 @@ async function start(){
  function refreshGreeting(){if(brain?.greeting)greetingHeading.textContent=brain.greeting(defaultGreeting);}
  refreshGreeting();
  let trendHelp=null;
- function resetConversation(){clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.release?.(petWorld);window.AureumSaturnMtf?.release(petWorld);talk?.reset();coach?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
+ function resetConversation(){clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.release?.(petWorld);window.AureumSaturnMtf?.release(petWorld);talk?.reset();coach?.release();proactive?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
  stop.onclick=()=>planning?.abort();
  async function prepareTalk(q){
   const controller=new AbortController();
@@ -9235,6 +9243,8 @@ async function start(){
   }
   if(busy||!q.trim()||disposed||!identityReady)return;careMute=false;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   if(typeof coach!=='undefined')coach?.heard(q);
+  const unasked=typeof proactive!=='undefined'&&proactive?.heard(q);
+  if(unasked){clearRecovery();message('user',q,false);input.value='';message('assistant',unasked.text,false,false,true,true);status.textContent='Ready';return;}
   // a statement about the writer's own life is never taken for a desk question (assets/saturn-talk.js)
   const mine=!voiceCheck&&!!window.AureumSaturnTalk?.personal?.(q);
   const reflection=brain?.reflectionTurn?.(q);
@@ -10190,7 +10200,14 @@ async function start(){
     const note=coach.suggest(coachContext());if(note){speakUp(note);return;}
    }
    if(brain&&!talk?.caring?.()&&!busy&&heads.hidden&&!live?.on()&&!session?.waiting()&&!input.value.trim()){
-    const note=brain.nudge();if(note)speakUp(note);
+    const note=brain.nudge();if(note){speakUp(note);return;}
+   }
+   // last: something from the reader's own context, once a day, only while nothing else is going on
+   const free=()=>!disposed&&identityReady&&!document.hidden&&!talk?.caring?.()&&!busy&&heads.hidden&&!live?.on()&&!session?.waiting()&&!input.value.trim();
+   if(proactive&&free()){
+    let market=null,coachDay=0;try{market=chartPage?context(false).market:petWorld.shown();}catch{}
+    try{coachDay=JSON.parse(localStorage.getItem('aureum.saturn.coach.v1:'+who.u)||'null')?.told||0;}catch{}
+    const note=await proactive.suggest({market,coachDay,free});if(note&&free()){speakUp(note);heads.textContent=note.split('\n')[0];}   // the bubble says the fact, the talk keeps the source
    }
    return;
   }
