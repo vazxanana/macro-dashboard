@@ -76,7 +76,7 @@ async function api(body,signal){
 // Optional assistant code is only requested after the existing account check.
 // The page supplies fingerprinted URLs. Restrict execution to these local modules.
 async function loadCompanionModules(){
- const expected=['pet-tasks','companion-more','companion-live','companion-session','saturn-planner','saturn-talk','saturn-coach','saturn-strategy','saturn-proactive'];
+ const expected=['pet-tasks','companion-more','companion-live','companion-session','saturn-mtf','saturn-planner','saturn-talk','saturn-coach','saturn-strategy','saturn-indicators','saturn-control','saturn-proactive','saturn-recover'];
  await Promise.all(expected.map(name=>{
   const tag=document.head.querySelector('template[data-companion-module="'+name+'"]');
   const src=tag?.content.querySelector('script')?.getAttribute('src');
@@ -155,8 +155,12 @@ async function start(){
  const quiet=()=>{feedback.dataset.quiet=String(restore.hidden&&/^(?:Ready|Doing it…|Reading the desk…|Planning…)$/.test(status.textContent));};
  quiet();const quietly=new MutationObserver(quiet);quietly.observe(feedback,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden']});
  let careEra=0,asking=0,careMute=false,petWorld,talk=null,extra=null,live=null,session=null,busy=false,lastDesk=null,talked=[],history=[],lastTask='',latestReply='',moods=null,vault=null,planning=null,identityReady=true,disposed=false;
- const nearLatest=()=>log.scrollHeight-log.scrollTop-log.clientHeight<45;
- const scrollLatest=()=>{log.scrollTop=log.scrollHeight;jump.hidden=true;};
+ // Reading or setting the scroll position makes the browser restyle the whole page at once. The move to the newest message
+ // therefore waits for the next frame, and a pending move counts as being there.
+ let endDue=false;
+ const toEnd=()=>{if(!endDue)return;endDue=false;log.scrollTop=log.scrollHeight;};
+ const nearLatest=()=>endDue||log.scrollHeight-log.scrollTop-log.clientHeight<45;
+ const scrollLatest=()=>{jump.hidden=true;if(typeof requestAnimationFrame!=='function'){log.scrollTop=log.scrollHeight;return;}if(!endDue){endDue=true;requestAnimationFrame(toEnd);}};
  const refreshJump=()=>{jump.hidden=nearLatest();};
  jump.onclick=()=>{scrollLatest();log.focus({preventScroll:true});};
  log.tabIndex=0;log.addEventListener('scroll',refreshJump);
@@ -228,7 +232,7 @@ async function start(){
    reading.releaseCitationLayer?.();
    reading.followup?.clearComparison?.();
    reading.followup=null;
-   reading.replaceChildren();reading.scrollTop=0;reading.hidden=!data;reading.onkeydown=null;
+   if(data||!reading.hidden||reading.firstChild){reading.replaceChildren();reading.scrollTop=0;}reading.hidden=!data;reading.onkeydown=null;
    if(!data){
     if(focusInside&&identityReady&&!disposed&&!document.hidden&&!panel.hidden)input.focus({preventScroll:true});
     return;
@@ -7566,7 +7570,7 @@ async function start(){
  function refreshGreeting(){if(brain?.greeting)greetingHeading.textContent=brain.greeting(defaultGreeting);}
  refreshGreeting();
  let trendHelp=null;
- function resetConversation(){clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.release?.(petWorld);talk?.reset();coach?.release();proactive?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
+ function resetConversation(){clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.release?.(petWorld);window.AureumSaturnMtf?.release(petWorld);talk?.reset();coach?.release();proactive?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
  stop.onclick=()=>planning?.abort();
  async function prepareTalk(q){
   const controller=new AbortController();
@@ -7611,7 +7615,7 @@ async function start(){
  try{const t=JSON.parse(sessionStorage.getItem(talkKey)||'null');if(t&&Date.now()-t.at<36e5&&Array.isArray(t.turns))talked=t.turns.filter(x=>x&&['user','pet'].includes(x.role)&&typeof x.text==='string').slice(-10);}catch{}
  const keepTalk=(q,r)=>{talked=talked.concat({role:'user',text:q.slice(0,500)},{role:'pet',text:r.slice(0,500)}).slice(-10);try{sessionStorage.setItem(talkKey,JSON.stringify({at:Date.now(),turns:talked}));}catch{}};
  try{const stored=JSON.parse(sessionStorage.getItem(key)||'[]');if(Array.isArray(stored))history=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));}catch{}
- function message(role,value,remember=true,persist=true,transient=!remember,silent=false,routeStatus=null){if(disposed||!identityReady)return;const follow=nearLatest(),previous=log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));if(careMute){row.hidden=true;row.style.display='none';remember=false;transient=false;silent=true;}log.append(row);let removed=0;while(log.children.length>30){removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}if(role==='assistant'&&!careMute){if(!silent&&(remember||transient)){if(live?.on())live.reply(text,routeStatus);else moods?.voice?.reply(text);}latestReply=text;copy.disabled=!text;}
+ function message(role,value,remember=true,persist=true,transient=!remember,silent=false,routeStatus=null){if(disposed||!identityReady)return;const follow=role==='user'||nearLatest(),previous=follow?0:log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));if(careMute){row.hidden=true;row.style.display='none';remember=false;transient=false;silent=true;}log.append(row);let removed=0;while(log.children.length>30){if(!follow)removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}if(role==='assistant'&&!careMute){if(!silent&&(remember||transient)){if(live?.on())live.reply(text,routeStatus);else moods?.voice?.reply(text);}latestReply=text;copy.disabled=!text;}
  if(remember){history.push({role,text:text.slice(0,600)});history=history.slice(-8);if(vault){if(persist)vault.record(role,text).catch(()=>{});}else try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}}}
  history.forEach(x=>message(x.role,x.text,false,false,false));
  function visibleText(selector){
@@ -8133,6 +8137,7 @@ async function start(){
     if(expand)group.append(...extra);
     else for(const action of extra)action.remove();
     more.focus({preventScroll:true});
+    toEnd();
     if(expand&&group.getBoundingClientRect().bottom>log.getBoundingClientRect().bottom)
       log.scrollTop+=group.getBoundingClientRect().bottom-log.getBoundingClientRect().bottom;
    };
@@ -8199,6 +8204,7 @@ async function start(){
   const previewMarkets=new Set(window.AureumPetTasks.appliedCharts?.(done)?.map(x=>x.market)||[]);
   const about=steps.length===1&&['prepDraft','setupPreview'].includes(steps[0].do)?(previewMarkets.size===1?[...previewMarkets][0]:null):steps.map(x=>x.market).filter(Boolean).pop();if(about&&(!brain||done?.ok)){lastDesk={intent:'price',market:about};lastTopicAt=Date.now();brain?.remember(lastDesk,chartPage&&context(false).market);}
   const reply=before+(done?.text||'That didn’t work just now. Nothing was changed that I can confirm.');
+  if(typeof talk!=='undefined')talk?.outcome?.(!!done?.ok,done?.private?'':done?.text||'the page gave no confirmation');
   const single=!before&&steps.length===1?steps[0].do:null;
   const routeStatus=single==='nextGoal'?done:single==='chartDrawing'?(
     // These conversational turns return the chart engine's direct response.
@@ -9254,7 +9260,7 @@ async function start(){
   // rules read from a Library document, approved, checked and previewed (assets/saturn-strategy.js): the reader's own private workspace only
   const strategy=window.AureumSaturnStrategy&&!voiceCheck&&!trendToken&&vault&&!localOnly.checked&&window.AureumSaturnStrategy,ruled=strategy&&strategy.turn(q,petWorld,libraryApi);
   if(ruled){
-   window.AureumSaturnPlanner?.release?.(petWorld);handoffGeneration++;clearPageRun();clearRecovery();reader?.reset();message('user',q,false);input.value='';working(true);
+   window.AureumSaturnPlanner?.release?.(petWorld);window.AureumSaturnMtf?.release(petWorld);handoffGeneration++;clearPageRun();clearRecovery();reader?.reset();message('user',q,false);input.value='';working(true);
    let done=null;try{done=await ruled.run();}catch{}
    if(disposed||!identityReady)return;
    if(stale()){working(false);return;}
@@ -9265,11 +9271,34 @@ async function start(){
    status.textContent='Ready';working(false);return;
   }
   window.AureumSaturnStrategy?.release?.(petWorld);
+  // the chart and screen by words: type, layout, scroll, dates, replay, panels (assets/saturn-control.js)
+  const ruledView=chartPage&&!voiceCheck&&!trendToken&&window.AureumSaturnControl?.turn(q,{doc:document,page:window.AureumPageCompanion});
+  if(ruledView){
+   window.AureumSaturnPlanner?.release?.(petWorld);window.AureumPetTasks?.releaseSetupEvent?.(petWorld);handoffGeneration++;clearPageRun();clearRecovery();reader?.reset();message('user',q,false);input.value='';working(true);
+   let done=null;try{done=await ruledView.run();}catch{}
+   if(disposed||!identityReady)return;
+   if(stale()){working(false);return;}
+   const text=done?.text||'That didn’t work just now. Check the chart.';
+   message('assistant',text,false,true,true,false,null);lastTask=text;context();status.textContent='Ready';moods?.outcome(done?.ok?'success':'error');working(false);return;
+  }
   // several chart parts in one message, and the talk about that plan (assets/saturn-planner.js)
   const planner=chartPage&&!voiceCheck&&!trendToken&&window.AureumSaturnPlanner,older=window.AureumPetTasks;
+  // an indicator of the reader's own, made from plain words, previewed, then applied on "approve" (assets/saturn-indicators.js)
+  const indicators=chartPage&&!voiceCheck&&!trendToken&&window.AureumSaturnIndicators;
+  const made=indicators&&indicators.turn(q,petWorld,{plan:t=>older?.plan?.(t),planner:t=>{const r=window.AureumSaturnPlanner?.parse?.(t);return !!(r?.ok&&!r.asks?.length&&r.spec.items.some(x=>x.kind==='signal'));}});
+  if(made){
+   planner?.release?.(petWorld);window.AureumPetTasks?.releaseSetupEvent?.(petWorld);handoffGeneration++;clearPageRun();clearRecovery();reader?.reset();message('user',q,false);input.value='';working(true);
+   let done=null;try{done=await made.run();}catch{}
+   if(disposed||!identityReady)return;
+   if(stale()){working(false);return;}
+   const text=done?.text||'That didn’t work just now. Nothing was changed that I can confirm.';
+   message('assistant',text,false,true,true,false,null);const span=log.lastElementChild?.querySelector('span');if(span){layOut(span,text);log.lastElementChild.classList.add('ac-rich');}
+   lastTask=text;context();status.textContent='Ready';moods?.outcome(done?.ok?'success':'error');working(false);return;
+  }
   // what an older command understands whole stays with it; its answer is kept, so it is never asked twice
   let earlySetup,earlyContext;
-  const planned=planner&&planner.turn(q,petWorld,{context:()=>(earlySetup=older?.setupReviewTurn?.(q,petWorld)||older?.setupTurn?.(q,petWorld)||null)||(earlyContext=older?.planContext?.(q,petWorld)||null),plan:()=>older?.plan?.(q)});
+  // a reading across timeframes, and drawing it, come first (assets/saturn-mtf.js)
+  const planned=planner&&window.AureumSaturnMtf?.turn(q,petWorld)||planner&&planner.turn(q,petWorld,{context:()=>(earlySetup=older?.setupReviewTurn?.(q,petWorld)||older?.setupTurn?.(q,petWorld)||null)||(earlyContext=older?.planContext?.(q,petWorld)||null),plan:()=>older?.plan?.(q)});
   if(planned){
    window.AureumPetTasks?.releaseSetupEvent?.(petWorld);handoffGeneration++;clearPageRun();clearRecovery();message('user',q,false);input.value='';working(true);
    let done=null;try{done=await planned.run();}catch{}
@@ -9358,7 +9387,7 @@ async function start(){
   const study=idea&&chartPage&&window.AureumPageCompanion?.study?.();
   const answer=moods?.coach?.answer(q);
   // "no, I meant silver", "back to gold": the earlier request again with one thing changed, shown as it was read
-  const said=q,again=!voiceCheck&&!answer&&talk?.rewrite(q,[...log.children].reverse().find(x=>x.dataset.role==='assistant')?.querySelector('span')?.innerText||'');
+  const said=q,again=!voiceCheck&&!answer&&talk?.rewrite(q,{toString:()=>[...log.children].reverse().find(x=>x.dataset.role==='assistant')?.querySelector('span')?.innerText||''});
   if(again?.text){clearRecovery();message('user',q,false);message('assistant',again.text,false);input.value='';status.textContent='Ready';return;}
   if(again?.ask)q=again.ask;
   const heard=()=>{message('user',said,false);if(again?.note)message('assistant',again.note,false);};
@@ -9391,8 +9420,9 @@ async function start(){
    try{text=await skills.answer(deskAsk);}catch{}
    if(disposed||!identityReady)return;
    if(stale()){working(false);return;}
+   talk?.outcome?.(!!text&&!window.AureumSaturnTalk?.unreadable?.(text),text?text.trim().split(/(?<=\.)\s/)[0]:'the desk figures could not be read just then');
    if(text||!brain){lastDesk=deskAsk;lastTopicAt=Date.now();brain?.remember(deskAsk,chartPage&&current.market);}message('assistant',text||'I couldn’t read that just now. Try again in a moment.',false);
-   const said=text&&log.lastElementChild?.querySelector('span');if(said){layOut(said,text);log.lastElementChild.classList.add('ac-rich');log.scrollTop=Math.max(0,log.lastElementChild.offsetTop-6);}
+   const said=text&&log.lastElementChild?.querySelector('span');if(said){layOut(said,text);log.lastElementChild.classList.add('ac-rich');endDue=false;log.scrollTop=Math.max(0,log.lastElementChild.offsetTop-6);}
    offer(text?skills.next(deskAsk):skills.next(null));
    if(text&&reader&&!panel.hidden&&!localOnly.checked&&panel.dataset.view!=='files')reader.related(deskAsk.market,deskAsk.intent,(subject,search)=>{
     const row=log.lastElementChild;
@@ -9490,6 +9520,8 @@ async function start(){
    if(own){clearRecovery();lastTask=own;message('assistant',own,false);status.textContent='Ready';return;}   // this computer's own AI, when it has one
    lastTask='Request failed: '+String(e.message||e);const unread=!planReady&&window.AureumSaturnTalk?.unread(q);
    message('assistant',unread?window.AureumSaturnTalk.UNSURE:lastTask,false);status.textContent='Request failed';
+   // only a request that never got a plan is safe to ask again (assets/saturn-recover.js)
+   if(!planReady&&!unread&&typeof talk!=='undefined')talk?.outcome?.(false,'the helper that plans requests could not be reached, so nothing was run',q);
    if(!planReady)offerHelp(true,q);
    if(!planReady)offerRecovery(q); // After a plan starts executing, replay might repeat an action.
    moods?.outcome('error');
