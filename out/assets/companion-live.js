@@ -22443,6 +22443,8 @@ function mount(H){
  }
  function rangePlanTurn(text,over,timing,brief,old){
   const active=old?.band==='rangePlan';
+  // Separate drawing commands can each specify a different window.
+  if(!active&&/\bthen (?:mark|draw|plot)\b/i.test(text))return false;
   if(!active&&(old?.band||!/\b(?:fib|fibonacci)\b/i.test(text)||!/\b(?:supply|demand|some ply|sup ply|de mand)\b/i.test(text)))return false;
   const q=text.toLowerCase().replace(/[.!?]$/,'').replace(/^(?:saturn,? )?(?:please |can you |could you )?/,'')
    .replace(/^(?:no|sorry|wait|actually),? /,'').replace(/^i meant /,'')
