@@ -2071,3 +2071,10 @@ Owner: "in profile we can change the background of the whole website, this is on
 - In a session three quiet minutes do not end the talk: the microphone goes off and he stays. It opens again when he speaks up, or with Unmute. A microphone the person muted stays muted.
 - **End**: "end my session" sums up the day and asks how it felt; the words go into the journal on each of the day's closed trades, below what is already written there.
 - Checks: `tests/companion-session.test.mjs`, `scripts/audit/companion-session.cjs` (CI).
+
+## Saturn V128: voice words, strategy documents, coaching, follow-ups and distress (29 Dec 2026, local only)
+Batch 125. Four modules beside Saturn: `assets/saturn-voice.js` (misheard trading words in live talk), `saturn-strategy.js` (rules from a Library document: a sentence is a rule only when every word is accounted for), `saturn-coach.js` (goals, habits and mistakes, saved only on a yes or an explicit "remember"), `saturn-talk.js` (follow-ups, tilt, distress); `api/_care.js` adds a crisis instruction to model calls.
+- **Measured on messages the builders never saw** (sets and grading differ between rounds): voice 39 of 86 mishearings repaired, no ordinary sentence changed; strategy reader 0 of 9 checks wrong but only 9 of 89 entry, filter and exit rules checked; coaching 84 of 132 turns, nothing saved without a yes; follow-ups 23 of 35 judged.
+- **Distress is NOT safe to rely on.** The on-device check caught 52 of 100 fresh messages (11 of 27 of immediate danger), 6 false alarms of 100. Phrase rules do not generalise: each round scored high on its own messages and low on new ones. The model instruction has only been tested against a mock model.
+- Not tried: real speech, a real model, signed-in members, phone voice.
+
