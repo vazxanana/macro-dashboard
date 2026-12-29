@@ -797,12 +797,12 @@
       const k=T.find(x=>x.t==='market')?.k,f=T.find(x=>x.t==='frame')?.id;if(k)s.market=k;if(f)s.frame=f;return done('the plan is for '+[k&&k.toUpperCase(),f].filter(Boolean).join(' '));}
     if((m=/^(?:remove|drop|delete|lose|take (?:off|out|away)|without|get rid of|no|skip|leave out|hide|ditch|forget|not) (?:the |that |those |any |my )?(.+)$/.exec(q))){
       const r=parse(m[1],{min:1,follow:true}),W=r?.spec.items||[],bare=lex(m[1]),all=bare.some(x=>x.t==='ma')&&!bare.some(x=>x.t==='num'),cross=bare.some(x=>x.t==='cross');
+      const named=picker(m[1],s.market||null);
+      if(named&&(named.foreign||named.negated||named.vague||named.nth||named.end||named.at!=null||named.above!=null||named.below!=null||named.n!=null))return {ask:'Approve the plan first, then name the one to remove.'};
       const hit=x=>all&&!cross&&(x.kind==='ma'||x.kind==='signal')||cross&&x.kind==='signal'||W.some(w=>w.kind===x.kind&&(w.kind==='ma'?w.n===x.n:w.kind==='ind'?w.type===x.type:w.kind==='session'?w.name===x.name:true))||x.kind==='zone'&&bare.some(y=>y.t==='zone')||x.kind==='signal'&&W.some(w=>w.kind==='ma'&&(w.n===x.a||w.n===x.b));
       const gone=I.filter(hit);if(!gone.length)return bare.some(x=>!['stop','word','cut'].includes(x.t))?{ask:'The plan has no '+m[1]+'. It has '+I.map(title).join(', ')+'.'}:null;
       const side=W.length===1&&(W[0].kind==='zone'||W[0].kind==='sr')&&W[0].side!=='both'&&gone.find(x=>x.kind===W[0].kind&&x.side==='both');
       if(side){side.side={demand:'supply',supply:'demand',support:'resistance',resistance:'support'}[W[0].side];return done('only the '+side.side+(side.kind==='zone'?' zone':'')+' is left');}
-      // one of two or more: which one is not known from a plan, so nothing is taken out
-      if(/\b(?:first|second|third|1st|2nd|3rd|highest|lowest|top|bottom|upper|lower)\b/.test(m[1])&&gone.some(x=>x.count>1||x.side==='both'&&x.kind!=='zone'))return {ask:'Approve the plan first, then name the one to remove.'};
       if(gone.length===I.length)return {ask:'That would leave the plan empty. Say “cancel” to drop the whole plan.'};
       s.items=I.filter(x=>!hit(x));return done('without '+gone.map(title).join(', '));}
     if((m=/^(?:add|include|put(?: in| on)?|show|draw|mark|plot|give me|throw in|highlight|want|with)(?: me)?(?: also)? (.+?)(?: too| as well| also)?$/.exec(q))||/^(?:fib|vwap|macd)/.test(q)&&(m=[0,q])){
@@ -973,6 +973,7 @@
   const YES=/^(?:(?:yes|yep|yeah|ok|okay|sure|please|great|good|perfect|cool|nice)[, ]+)*(?:yes|yep|yeah|approve(?:d)?(?: (?:it|that|this|all|them|drawing|the drawing|plan|the plan|preview|the preview|changes?|the changes?))?|apply(?: (?:it|that|this|the plan|plan|all|them|the changes?))?|draw it|do it|go ahead|go for it|looks good|confirm(?: it)?|put it on(?: the chart)?|add it(?: to the chart)?)(?: (?:please|now|then|thanks))*[.! ]*$/;
   const NO=/^(?:(?:no|ok|okay|please)[, ]+)*(?:no|nope|cancel|discard|scrap|drop|forget|never ?mind|stop|abandon|leave)(?: (?:it|that|this|the|my|plan|preview|draft|change|changes|drawing|composite))*[.! ]*$/;
   const WITHOUT=/^(?:(?:yes|yep|yeah|ok|okay|sure|please|just|no)[, ]+)*(?:yes|yep|yeah|sure|ok|okay|go on|continue|carry on|do it|go ahead|skip (?:it|that|them)|ignore (?:it|that|them)|drop (?:it|that)|leave (?:it|that|them) out|without(?: (?:it|that|them))?|(?:do|continue|go on|carry on|go ahead)(?: with)?(?: the rest)?(?: without (?:it|that|them))?|the rest|just the (?:chart|rest|drawing)(?: part)?)[.! ]*$/;
+  const REFUSE=/^(?:(?:no|nope|oh|ok|okay|please|wait)[, ]+)*(?:no|don'?t(?: (?:do (?:that|it)|remove (?:that|it)|change (?:that|it)))?|do not(?: do (?:that|it))?|not (?:that|this)(?: one)?|not now|(?:that(?:'s| is) (?:the )?)?wrong(?: one)?)[.! ]*$/;
   /* A question the plan waits on, answered: the answer goes into the slot it was asked for. */
   function answer(env,s,q){
     const a=s.asking.asks[0],spec=s.asking.spec,n=normal(q),num=[...n.matchAll(/~?(\d+(?:\.\d+)?)/g)].map(m=>+m[1]),next=(edit)=>{edit?.();return {go:true};};
@@ -1081,15 +1082,21 @@
   }
   const WHICH={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,'1st':1,'2nd':2,'3rd':3,'4th':4,'5th':5,'6th':6};
   /* The words that point at drawn pieces: null = no drawing is named. */
-  function picker(words){
+  const FILLER=new Set('the that this those these a an one ones of on from there here now again just it its is are still you your saturn saturns drew drawn put added add made mark marked chart drawing drawings line lines level levels zone zones please and1'.split(' '));
+  const NOT=/(?:^| )(?:but|except|excluding|not|no|nothing|never|don'?t|do not|keep|leave|other than|apart from|besides|unless|without|instead)(?= |$)/;
+  const OTHERS=/(?:^| )(?:i|i'?ve|my|mine|we|our|stop ?loss|stop|sl|tp|take ?profit|target|entry|order|trade|position)(?= |$)/;
+  function picker(words,market){
     let q=' '+normal(words).replace(/~/g,'').replace(/\b1one\b/g,'one').replace(/[?.!,]+/g,' ').replace(/\s+/g,' ').trim()+' ';
     const f={};let m;
+    if(NOT.test(q))f.negated=true;if(OTHERS.test(q))f.foreign=true;if(/ (?:one|any|some|either|couple) of | some | any /.test(q))f.vague=true;
     const take=re=>{const hit=re.exec(q);if(hit)q=q.replace(hit[0],' ');return hit;};
     if((m=take(/ (?:number|no|#) ?(\d{1,2}) /)))f.n=+m[1];
     if(take(/ (?:all|every|both)(?: of)?(?: the| those)? /))f.all=true;
+    if((m=take(/ (below|under|beneath|above|over) (\d+(?:\.\d+)?) /))){f[/above|over/.test(m[1])?'above':'below']=+m[2];f.all=true;}
+    if((m=take(/ (rising|falling) /)))f.slope=m[1];
     if((m=take(/ (first|second|third|fourth|fifth|sixth|1st|2nd|3rd|4th|5th|6th) /)))f.nth=WHICH[m[1]];
-    if(take(/ (?:highest|top|upper|uppermost)(?: one)? /)||take(/ at the top /))f.end='high';
-    else if(take(/ (?:lowest|bottom|lower)(?: one)? /)||take(/ at the bottom /))f.end='low';
+    if(take(/ at the (?:very )?top /)||take(/ (?:highest|top|upper|uppermost)(?: one)? /))f.end='high';
+    else if(take(/ at the (?:very )?bottom /)||take(/ (?:lowest|bottom|lower)(?: one)? /))f.end='low';
     else if(take(/ (?:nearest|closest)(?: one)?(?: to (?:the )?price)? /))f.end='near';
     if((m=take(/ (?:at|near|around|@) (\d+(?:\.\d+)?) /)))f.at=+m[1];
     if(take(/ demand(?: zones?| areas?| box(?:es)?)? /)){f.group='zone';f.side=/demand/;}
@@ -1105,15 +1112,20 @@
     else if(take(/ (?:yesterday(?:'s)?|previous day(?:'s)?|last week(?:'s)?|session|london|asian?|new york) /)){f.group='hl';if(take(/ high /))f.side=/high/i;else if(take(/ low /))f.side=/low/i;}
     else if((m=take(/ (high|low)(?: line)?(?= )/))&&!f.end){f.group='hl';f.side=new RegExp(m[1],'i');}
     else if((m=take(/ (?:levels?|lines?) /))){f.group='line';f.plural=/s $/.test(m[0]);}
-    else if(f.n==null&&!(f.end||f.nth||f.at!=null))return null;
+    else if(f.n==null&&!(f.end||f.nth||f.at!=null||f.above!=null||f.below!=null||f.slope))return null;
     if(f.side&&/(?:supports|resistances) /.test(normal(words)+' '))f.plural=true;
-    f.rest=q.trim();return f;
+    // a market named is fine only when it is the one the drawings are on
+    for(const t of lex(q.trim()))if(t.t==='market'&&t.k===market)q=q.replace(t.s,' ');
+    f.unknown=q.split(' ').filter(w=>w&&!FILLER.has(w));return f;
   }
   function choose(P,f,last){
     let L=P;
     if(f.n!=null)return L.filter(x=>x.n===f.n);
     if(f.group==='line')L=L.filter(x=>['hr','h','t'].includes(x.type));else if(f.group)L=L.filter(x=>x.group===f.group);
     if(f.side)L=L.filter(x=>f.side.test(x.name));
+    if(f.slope)L=L.filter(x=>x.name.startsWith(f.slope));
+    if(f.below!=null)L=L.filter(x=>(x.high??x.price)<f.below);
+    if(f.above!=null)L=L.filter(x=>(x.low??x.price)>f.above);
     if(f.at!=null&&L.length){const d=x=>x.low!=null&&f.at>=x.low&&f.at<=x.high?0:Math.abs(x.price-f.at),best=Math.min(...L.map(d));L=L.filter(x=>d(x)===best&&best<=Math.abs(f.at)*0.005);}
     if(f.nth)L=L.slice(f.nth-1,f.nth);
     if(f.end&&L.length>1){const key=x=>f.end==='near'?Math.abs(x.price-last):f.end==='high'?-x.price:x.price;L=[[...L].sort((a,b)=>key(a)-key(b))[0]];}
@@ -1127,23 +1139,24 @@
     if(how.price!=null){if(d.type==='hr'||d.type==='x')o.p1=how.price;if(d.type==='h')o.price=how.price;}
     return o;};
   // words about drawn pieces: {verb, pick, how}; null = something else
-  function drawnAsk(raw){
+  function drawnAsk(raw,market){
+    const pick=w=>picker(w,market),clean=p=>p&&!p.negated&&!p.foreign&&!p.unknown.length;
     const q=raw.toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ').replace(/^(?:(?:ok|okay|please|and|now|hey|saturn|can you|could you|actually)[, ]+)+/,'').replace(/(?: please| thanks)?[?.!]*$/,'');let m;
     if(/^(?:what (?:did|have) you (?:draw|drawn|put|add|added|mark|marked)(?: on (?:the|my) chart)?|(?:list|show me a list of|read out) (?:your |the |my |saturn'?s? )?(?:drawings?|drawn (?:things|parts|levels)|levels|zones|lines)|what(?:'s| is) (?:on the chart from you|drawn))$/.test(q))return {verb:'list'};
     if(/^(?:check|verify|recheck|re-check) (?:your |the |those |my )?(?:drawings?|levels|zones|lines|chart drawings)(?: (?:against|on|with) (?:the )?(?:new |latest |closed )?candles)?$|^(?:are|is) (?:your |the |those |these |that )?(?:drawings?|levels?|zones?|lines?) (?:still )?(?:valid|good|correct|right|holding)(?: now)?$/.test(q))return {verb:'check'};
-    if(/^(?:check|verify) .+|^(?:is|are) (?:the |that |this |those )?.+ still (?:valid|good|correct|holding|there|unbroken)$/.test(q)){const p=picker(q.replace(/^(?:check|verify|is|are) /,'').replace(/ still \w+$/,''));return p?{verb:'check',pick:p}:null;}
-    if(/^(?:rank|order|sort|grade|compare) (?:them|these|those|your |the |all )?.*(?:\b(?:evidence|strength|levels?|zones?|lines?)\b)|^rank (?:them|these|those)$/.test(q))return {verb:'rank',pick:picker(q)};
-    if(/^(?:which|what) .*\b(?:strongest|best|most (?:evidence|tested|touched|turns|reliable|important)|weakest)\b/.test(q))return {verb:'rank',pick:picker(q.replace(/\b(?:strongest|best|most|weakest|which|what)\b/g,' '))};
-    if((m=/^(?:why|explain|how did you (?:pick|choose|find|get)|what(?:'s| is) the (?:evidence|reason) (?:for|behind)|what evidence (?:is there )?for|tell me about) (.+)$/.exec(q))){const p=picker(m[1].replace(/^(?:did|do|is|was|are) (?:you )?(?:pick|choose|use|draw|mark|put)?/,' '));return p?{verb:'why',pick:p}:null;}
-    if((m=/^(?:what|which)(?: one)?(?: is|'s) (?:the )?((?:nearest|closest) .+)$/.exec(q))){const p=picker(m[1]);return p?{verb:'why',pick:p}:null;}
-    if((m=/^(?:remove|delete|drop|erase|take (?:off|away|out)|get rid of|clear|hide) (?!all drawings|the drawings|everything)(.+)$/.exec(q))){const p=picker(m[1]);return p?{verb:'remove',pick:p}:null;}
+    if(/^(?:check|verify) .+|^(?:is|are) (?:the |that |this |those )?.+ still (?:valid|good|correct|holding|there|unbroken)$/.test(q)){const p=pick(q.replace(/^(?:check|verify|is|are) /,'').replace(/ still \w+$/,''));return clean(p)?{verb:'check',pick:p}:null;}
+    if(/^(?:rank|order|sort|grade|compare) (?:them|these|those|your |the |all )?.*(?:\b(?:evidence|strength|levels?|zones?|lines?)\b)|^rank (?:them|these|those)$/.test(q)){const p=pick(q.replace(/\b(?:rank|order|sort|grade|compare|them|by|evidence|strength)\b/g,' '));return !p||clean(p)?{verb:'rank',pick:p}:null;}
+    if(/^(?:which|what) .*\b(?:strongest|best|most (?:evidence|tested|touched|turns|reliable|important)|weakest)\b/.test(q)){const p=pick(q.replace(/\b(?:strongest|best|most|weakest|which|what|has|have|been|evidence|tested|touched|turns|reliable|important|the)\b/g,' '));return !p||clean(p)?{verb:'rank',pick:p}:null;}
+    if((m=/^(?:why|explain|how did you (?:pick|choose|find|get)|what(?:'s| is) the (?:evidence|reason) (?:for|behind)|what evidence (?:is there )?for|tell me about) (.+)$/.exec(q))){const p=pick(m[1].replace(/^(?:did|do|is|was|are) (?:you )?(?:pick|choose|use|draw|mark|put)?/,' '));return clean(p)?{verb:'why',pick:p}:null;}
+    if((m=/^(?:what|which)(?: one)?(?: is|'s) (?:the )?((?:nearest|closest) .+)$/.exec(q))){const p=pick(m[1]);return clean(p)?{verb:'why',pick:p}:null;}
+    if((m=/^(?:remove|delete|drop|erase|take (?:off|away|out)|get rid of|clear|hide) (?!all drawings|the drawings|everything$)(.+)$/.exec(q))){const p=pick(m[1]);return p?{verb:'remove',pick:p}:null;}
     const how={};let t=q;
     if((m=/\b(red|green|blue|yellow|orange|purple|white|black|grey|gray|pink|gold)\b/.exec(t))&&/^(?:make|colou?r|paint|change|turn|set)\b/.test(t)){how.colour=COLOURS[m[1]];how.said=m[1];t=t.replace(/(?: (?:to|in|into|as))? (?:red|green|blue|yellow|orange|purple|white|black|grey|gray|pink|gold)$/,'').replace(/^(?:change|set) the colou?r of /,'make ').replace(/^(?:colou?r|paint|change|turn|set) /,'make ').replace(/ colou?r$/,'');}
     else if(/^(?:make|draw|change|turn|set)\b.*\b(?:dashed|dotted|solid)\b/.test(t)){how.dash=!/solid/.test(t);how.said=how.dash?'dashed':'solid';t=t.replace(/(?: (?:to|into|as))? (?:dashed|dotted|solid)(?: line)?$/,'');}
     else if(/^(?:make|draw)\b.*\b(?:thicker|bolder|thinner)$/.test(t)){how.width=/thinner/.test(t)?-1:1;how.said=/thinner/.test(t)?'thinner':'thicker';t=t.replace(/ (?:thicker|bolder|thinner)$/,'');}
     else if((m=/^(?:move|shift|put|set|drag) (.+?) (?:to|at) (\d+(?:\.\d+)?)$/.exec(t))){how.price=+m[2];how.said='moved to '+m[2];t='make '+m[1];}
     else return null;
-    if(!(m=/^make (.+)$/.exec(t)))return null;const p=picker(m[1]);return p?{verb:'edit',pick:p,how}:null;
+    if(!(m=/^make (.+)$/.exec(t)))return null;const p=pick(m[1]);return p?{verb:'edit',pick:p,how}:null;
   }
   const evidenceRank={zone:(a,b)=>a.e.visits-b.e.visits||b.e.push-a.e.push,sr:(a,b)=>b.e.turns-a.e.turns,trend:(a,b)=>b.e.touches-a.e.touches};
   const RANKED={zone:'Zones: never visited first, then the longer push away',sr:'Levels: more turns first',trend:'Trend lines: more touches first'};
@@ -1153,6 +1166,9 @@
       if(!S.P.length)return say(false,'My last change has no single drawing on the chart to work with.');
       const f=S.fmt,left=S.P.filter(x=>!S.gone.includes(x));
       if(ask.verb==='list')return say(true,'My drawings on '+where(c.want)+':\n'+S.P.map(x=>label(x,f)+(S.gone.includes(x)?' (you changed or removed it)':'')).join('\n')+'\nName one to ask why, change or remove it, for example “remove number 1”.');
+      const w=ask.pick,acting=ask.verb==='remove'||ask.verb==='edit';
+      if(acting&&w.foreign)return say(false,'I only change drawings I made, and those words point at something else. Nothing was changed. “What did you draw?” lists mine.');
+      if(acting&&(w.negated||w.unknown?.length))return say(false,'I did not follow all of that, so I changed nothing. Name one drawing, or say its number:\n'+S.P.map(x=>label(x,f)).join('\n'));
       let L=ask.pick?choose(S.P,ask.pick,S.B.at(-1)?.close):S.P;
       if(!L.length)return say(false,'I see no drawing of mine that fits that. I have:\n'+S.P.map(x=>label(x,f)).join('\n'));
       if(ask.verb==='why'){const out=[];for(const x of L.slice(0,4)){const e=await evidence(S,x);out.push(x.name+' '+spot(x,f)+': '+e.text+'.'+(e.ok===false?' Checked now, it no longer holds.':''));}
@@ -1163,7 +1179,7 @@
         const out=Object.entries(G).map(([g,X])=>RANKED[g]+':\n'+X.sort(evidenceRank[g]).map((x,i)=>'  '+(i+1)+') '+x.name+' '+spot(x,f)+': '+x.e.text).join('\n'));
         if(other.length)out.push('Not ranked: '+other.map(x=>x.name+' '+spot(x,f)+(x.e.ok===false?' (no longer holds)':'')).join(', ')+'.');
         return say(true,(out.join('\n'))+'\nThis counts past reactions within one kind. It is not a chance of holding, and none of it is a tested edge.');}
-      const many=ask.pick.all||ask.pick.plural;
+      const many=!ask.pick.vague&&(ask.pick.all||ask.pick.plural);
       if(L.length>1&&!many){s.pick={ask,c,at:env.now(),ids:L.map(x=>x.n)};s.near=true;s.at=env.now();return say(false,'Which one? '+L.map(x=>label(x,f)).join(', ')+'. Say the number, or “all of them”.');}
       const lost=L.filter(x=>S.gone.includes(x));L=L.filter(x=>left.includes(x));
       if(!L.length)return say(false,'You changed or removed '+(lost.length>1?'those drawings':'that drawing')+', so I leave '+(lost.length>1?'them':'it')+' as it is.');
@@ -1260,7 +1276,8 @@
     let m;
     if(s.pick&&t-s.pick.at<HOUR){const p=s.pick;s.pick=null;
       const n=/^(?:number |no |# ?)?(\d{1,2})[.!]*$/.exec(q),all=/^(?:all(?: of them)?|both)[.!]*$/.test(q),f=!n&&!all&&/^(?:the )?(?:\w+ )?one[.!]*$/.test(q)&&picker(q);
-      if(NO.test(q))return run(()=>say(true,'Nothing was changed.'));
+      if(f&&(f.negated||f.unknown.length))return run(()=>say(true,'Nothing was changed.'));
+      if(NO.test(q)||REFUSE.test(q))return run(()=>say(true,'Nothing was changed.'));
       // the list shows each drawing's own number; a small number that is none of those counts along the choices
       const k=n&&(p.ids.includes(+n[1])?+n[1]:p.ids[+n[1]-1]);
       if(n&&!k){s.pick=p;return run(()=>say(false,'Say one of these numbers: '+p.ids.join(', ')+'.'));}
@@ -1290,7 +1307,7 @@
       if(ask&&YES.test(q.replace(/\?/g,'').trim()))return run(()=>say(false,'Not drawn yet. Say “approve” without a question to draw it.'));
       if(YES.test(q)){const d=s.draft;if(d.edit)return run(()=>applyEdit(env,d));if(d.mine)return run(()=>drawMine(env,d));if(d.alert)return /approve|alert/.test(q)?run(()=>setAlert(env,d)):run(()=>say(false,'Say “approve alert” to switch it on.'));return run(()=>approve(env,d));}
       if(s.draft.alert&&/^approve (?:the )?alert[.!]*$/.test(q)){const d=s.draft;return run(()=>setAlert(env,d));}
-      if(NO.test(q))return run(()=>{s.draft=null;s.past=[];return say(true,'Dropped the plan. The chart is as it was.');});
+      if(NO.test(q)||REFUSE.test(q))return run(()=>{s.draft=null;s.past=[];return say(true,'Dropped the plan. The chart is as it was.');});
       if(/^(?:undo|undo (?:that|it|the|my|last|edit|change|composite| )+|go back|back|previous version|take that back)[.!]*$/.test(q))return run(()=>{const d=s.past.pop();if(!d)return say(false,'This is the first version of the plan. Say “cancel” to drop it.');s.draft=null;const old=s.past;return preview(env,{...d,said:['back to the version before'],after:undefined}).then(r=>{s.past=old;return r;});});
       if(!s.draft.edit&&!s.draft.mine&&/^(?:show|read|repeat|what(?:'s| is)(?: in)?)(?: me)? (?:the |my |that )?(?:plan|preview)(?: again)?[?.!]*$/.test(q))return run(async()=>preview(env,{...s.draft,after:undefined,said:null}).then(r=>r));
     }
@@ -1298,11 +1315,12 @@
     if(/^(?:remove|clear|delete|take off|undo) (?:all|everything)(?: (?:of )?(?:what )?(?:you|your|saturn'?s?)(?: (?:drew|drawings?|added|did|put on|plan))?)(?: from the plan)?[.!]*$/.test(q)&&(recall(env),current(s)))return run(()=>undo(env,true));
     if(live&&!s.draft&&!s.asking&&/^(?:approve|apply)(?: (?:it|that|this|the plan|plan|drawing))?[.! ]*$/.test(q))return run(()=>say(false,'Nothing is waiting for approval.'));
     // one of Saturn's own drawings, by name
-    if((!s.draft||s.draft.edit||s.draft.mine)&&!s.asking&&!s.paused){const a=drawnAsk(raw);
+    if((!s.draft||s.draft.edit||s.draft.mine)&&!s.asking&&!s.paused){const a=drawnAsk(raw,env.chartState()?.market);
       if(a&&(recall(env),current(s))){const c=current(s),st=env.chartState?.(),P=pieces(c);
-        const named=a.pick?choose(P,a.pick,c.have.length?P.at(-1)?.price:0).length>0:P.length>0;
+        // to take off or change, anything that points at a drawing is answered here, also when nothing fits: the plan reader must not guess
+        const acting=a.verb==='remove'||a.verb==='edit',named=acting||(a.pick?choose(P,a.pick,P.at(-1)?.price).length>0:P.length>0);
         // without a recent talk about it, only words that say these are drawings are taken; another market is left to other readers
-        if(P.length&&(live||st?.market===c.want.market&&/\b(?:drawings?|drew|drawn|zones?|levels?|lines?|fib)\b/.test(q))&&(named||live&&a.verb!=='remove'&&a.pick?.group))return run(onDrawn(env,s,a,c,raw));}}
+        if(P.length&&(live||st?.market===c.want.market&&/\b(?:drawings?|drew|drawn|zones?|levels?|lines?|fib)\b/.test(q))&&(named||live&&a.pick?.group))return run(onDrawn(env,s,a,c,raw));}}
     const tool=toolAsk(q);
     if(tool&&env.deskCan?.('tool')){
       if(tool.list)return run(()=>say(true,'Say “select the … tool” with one of: '+TOOLS.map(x=>x[2]).join(', ')+'.'));
@@ -1311,6 +1329,9 @@
     if(/^(?:select|use|switch to) (?:the )?cursor[.!]*$/.test(q)&&env.deskCan?.('tool'))return run(async()=>{await env.desk({do:'tool',id:''});return say(true,'Back to the cursor.');});
     const at=priceAsk(q);
     if(at){s.paused=null;s.asking=null;return run(priceDraft(env,s,at));}
+    // “all but the fib”, “not the zone”, “keep the trend line”: a removal said by what stays is never guessed
+    if(live&&!ask&&(s.draft||current(s))&&/^(?:(?:please|no|and|now|ok|okay)[, ]+)*(?:(?:remove|delete|drop|erase|clear|take|get rid|hide|lose)\b.*\b(?:but|except|excluding|not|other than|apart from|besides|keep)\b|(?:keep|leave|not)\b.*\b(?:zones?|lines?|levels?|fib\w*|box|support|resistance|trend)\b)/.test(q)&&!/\b(?:leave|keep) (?:the |my )?(?:time ?frame|chart|market)\b/.test(q))
+      return run(()=>say(false,'Say only what to take off, for example “remove the fib”. Nothing was changed.'));
     const active=live&&(s.draft&&!s.draft.alert&&!s.draft.edit&&!s.draft.mine?s.draft:current(s)&&{spec:current(s).spec,work:null,applied:current(s)});
     if(active){
       if((m=/^(?:why|explain|how did you (?:pick|choose|find|get)|where (?:did you get|does|is)|tell me about|what about) (?:did you (?:pick|choose|use) )?(?:that |this |the |those )?(.+?)(?: come from)?[?.!]*$/.exec(q))&&s.draft?.work){const T=lex(normal(m[1])),P=s.draft.work.parts.filter(p=>T.some(x=>x.t===p.it.kind&&(!x.side||x.side==='any'||x.side==='both'||p.it.side==='both'||x.side===p.it.side)||x.t==='cross'&&p.it.kind==='signal'||x.t==='period'&&['day','week'].includes(p.it.kind)||x.t==='session'&&p.it.kind==='session'));if(P.length)return run(()=>say(true,P.map(p=>p.blocked?title(p.it)+': '+p.blocked+'.':p.lines.join(' ')+' '+HOW[p.it.kind]).join('\n')));}

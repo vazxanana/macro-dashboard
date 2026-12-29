@@ -83,3 +83,22 @@ test('drawing tools are taken by name and draw nothing',async()=>{
   await p.ok('hide all drawings');assert.deepEqual(p.log.at(-1),{do:'hide',on:true});
   assert.equal(P.toolAsk('buy a long position'),null);assert.equal(P.toolAsk('give me the box'),null);assert.equal(p.drawn.length,0);
 });
+test('words that are not fully understood take nothing off and never reach the plan reader',async()=>{
+  for(const q of ['remove all but the fib','remove everything except the trend line','remove every zone but the supply one','not the fib','keep the trend line','remove the third demand zone','remove the second trend line','remove the zone at 5000',
+    'remove the levels below 1990','remove one of the lines','remove the trend line and the fib','remove the eurusd fib','remove the line I drew','delete the stop loss line','remove the old fib from tuesday']){
+    const p=await ready(),before=p.drawn.slice(),r=await p.say(q);
+    assert.ok(!r||!/Nothing is (changed|drawn) yet/.test(r.text),q+' → '+r?.text);await p.say('approve');assert.deepEqual(p.drawn,before,q);
+    if(/I drew|stop loss/.test(q))assert.doesNotMatch(r.text,/\d\. |Which one/,q);
+  }
+  const p=await ready();assert.equal(P.turn('why is the level of inflation so high',p.env),null);
+});
+test('“no, don’t” and “not that one” cancel a preview and a pending choice',async()=>{
+  for(const no of ["no don't",'not that one',"don't",'no, not that one','wrong one']){
+    const p=await ready(),before=p.drawn.slice();await p.ok('remove the fib');assert.match((await p.say(no)).text,/Dropped|Nothing was changed/,no);await p.say('approve');assert.deepEqual(p.drawn,before,no);
+    await p.say('remove the demand zone');await p.say(no);await p.say('2');await p.say('approve');assert.deepEqual(p.drawn,before,no);
+  }
+});
+test('before approval a removal by position is not guessed either',async()=>{
+  for(const q of ['remove the third demand zone','remove the second trend line','remove the zone at 5000','remove all but the fib','remove the line I drew']){
+    const p=page();await p.ok(plan);const r=await p.say(q);assert.doesNotMatch(r?.text||'',/^Change ready/,q);assert.equal(p.drawn.length,0);}
+});
