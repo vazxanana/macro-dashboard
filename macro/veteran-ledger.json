@@ -538,5 +538,25 @@
    "t": 1798070400,
    "close": 3637.035
   }
+ },
+ {
+  "record_id": "vet-2026-11-28-resolved",
+  "forecast_id": "xau-4w-2026-11-28",
+  "record_type": "resolved",
+  "recorded_at_utc": "2026-12-28T00:00:00.000Z",
+  "previous_record_id": "vet-2026-11-28-issued",
+  "week": "2026-11-28",
+  "resolution": {
+   "resolved_at_utc": "2026-12-28T00:00:00.000Z",
+   "outcome": false,
+   "realized_value": 3603.32,
+   "return_pct": -1.34,
+   "scores": {
+    "brier": 0.3204,
+    "brier_comparator": 0.2704,
+    "brier_base": 0.3204,
+    "log_loss": 0.8347
+   }
+  }
  }
 ]
