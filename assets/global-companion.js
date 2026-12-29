@@ -9219,6 +9219,11 @@ async function start(){
   finally{working(false);}
  };
  async function ask(q,voiceCheck=null,trendToken=null){
+  // a person at risk is answered before anything else, also while something is running (assets/saturn-talk.js)
+  if(typeof talk!=='undefined'&&!disposed&&identityReady&&q.trim()){
+   talk||=window.AureumSaturnTalk?.create()||null;const care=talk?.support?.(q.trim());
+   if(care){live?.stopDictation?.();moods?.voice?.stop();planning?.abort();clearRecovery();message('user',q.trim(),false);message('assistant',care,false);input.value='';status.textContent='Ready';return;}
+  }
   if(busy||!q.trim()||disposed||!identityReady)return;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
   if(typeof coach!=='undefined')coach?.heard(q);
   const reflection=brain?.reflectionTurn?.(q);
@@ -9334,10 +9339,10 @@ async function start(){
   const study=idea&&chartPage&&window.AureumPageCompanion?.study?.();
   const answer=moods?.coach?.answer(q);
   // "no, I meant silver", "back to gold": the earlier request again with one thing changed, shown as it was read
-  const said=q,again=!voiceCheck&&!answer&&talk?.rewrite(q);
+  const said=q,again=!voiceCheck&&!answer&&talk?.rewrite(q,[...log.children].reverse().find(x=>x.dataset.role==='assistant')?.querySelector('span')?.innerText||'');
   if(again?.text){clearRecovery();message('user',q,false);message('assistant',again.text,false);input.value='';status.textContent='Ready';return;}
-  if(again)q=again.ask;
-  const heard=()=>{message('user',said,false);if(again)message('assistant',again.note,false);};
+  if(again?.ask)q=again.ask;
+  const heard=()=>{message('user',said,false);if(again?.note)message('assistant',again.note,false);};
   // the desk's own figures (assets/pet-desk.js): answered here, never sent to a planner, never saved as chat
   const skills=window.AureumPetDesk,tasks=window.AureumPetTasks;
   // tasks first (assets/pet-tasks.js): done here on the device, never sent to a planner
@@ -9349,12 +9354,12 @@ async function start(){
    if(told){clearRecovery();message('user',q,false);input.value='';if(starting&&session.on()){const tip=brain.recap?.(true);if(tip)message('assistant',tip,false,false,true,true);}message('assistant',told,false);const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,told);log.lastElementChild.classList.add('ac-rich');}status.textContent='Ready';moods?.outcome('success');working(false);live?.mine();return;}
    working(false);
   }
-  const steps=!focus&&!answer&&!idea&&!denied&&!target&&!info&&tasks?.plan(q,seen());
+  const steps=!again?.pass&&!focus&&!answer&&!idea&&!denied&&!target&&!info&&tasks?.plan(q,seen());
   if(steps){
    talk?.did(q,'do');clearRecovery();heard();input.value='';working(true);status.textContent='Doing it…';
    return await doSteps(steps,'',voiceCheck);
   }
-  const deskAsk=!answer&&!idea&&!denied&&!target&&!info&&(focus?.ask||skills?.parse(q,seen()));
+  const deskAsk=!again?.pass&&!answer&&!idea&&!denied&&!target&&!info&&(focus?.ask||skills?.parse(q,seen()));
   if(deskAsk&&tasks)tasks.fill(deskAsk,petWorld.load());
   // small talk and a bad day go to the conversation when there is one; the ready answer stands by for when it cannot be reached
   const small=deskAsk&&skills.small(deskAsk)&&!localOnly.checked&&(who.u==='owner'||privateChat.checked)?await skills.answer(deskAsk):'';
@@ -9947,7 +9952,7 @@ async function start(){
     reading.followup(request);
    return true;
   }
- pet.onclick=()=>toggle(panel.hidden);close.onclick=()=>{toggle(false);pet.focus();};form.onsubmit=e=>{e.preventDefault();if(!typedLibraryFollowup(input.value))ask(input.value);};
+ pet.onclick=()=>toggle(panel.hidden);close.onclick=()=>{toggle(false);pet.focus();};form.onsubmit=e=>{e.preventDefault();if((typeof talk!=='undefined'&&(window.AureumSaturnTalk?.distress(input.value)||talk?.caring?.()))||!typedLibraryFollowup(input.value))ask(input.value);};
  root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!panel.hidden){
   e.preventDefault();
   if(chat.hidden){vault?.showChat();return;}
@@ -10038,7 +10043,7 @@ async function start(){
   onReentry:brain?()=>!disposed&&identityReady&&!document.hidden&&!busy&&!input.value.trim()&&!session?.waiting()&&!live?.on()?brain.checkIn?.():'':undefined,
   onOverLimit:(n,cap)=>{if(!disposed&&identityReady)brain?.overLimit?.(n,cap);},change:()=>live?.mine(),say:speakUp})||null;
  const dictationLifetime=new AbortController();
- live=window.AureumCompanionLive?.mount({traceChoice:()=>window.AureumPetTasks?.traceChoiceToken?.(petWorld),zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,ask:(q,check)=>{vault?.showChat();return ask(q,check);},stop:()=>planning?.abort(),busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
+ live=window.AureumCompanionLive?.mount({care:t=>!!(window.AureumSaturnTalk?.distress(t)||talk?.caring?.()),traceChoice:()=>window.AureumPetTasks?.traceChoiceToken?.(petWorld),zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,ask:(q,check)=>{vault?.showChat();return ask(q,check);},stop:()=>planning?.abort(),busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
  live?.resume();setTimeout(()=>{if(!handoffGeneration)carryOn();},300);
  // he speaks up by himself: in the talk when it is open, else in the chat and beside the pet
  function speakUp(t){
@@ -10138,10 +10143,10 @@ async function start(){
   if(disposed||!identityReady||document.hidden)return;
   if(!brain&&!item)heads.hidden=true;
   if(!item||told.has(item.id)){
-   if(coach&&!busy&&heads.hidden&&!live?.on()&&!session?.waiting()&&!input.value.trim()){
+   if(coach&&!talk?.caring?.()&&!busy&&heads.hidden&&!live?.on()&&!session?.waiting()&&!input.value.trim()){
     const note=coach.suggest(coachContext());if(note){speakUp(note);return;}
    }
-   if(brain&&!busy&&heads.hidden&&!live?.on()&&!session?.waiting()&&!input.value.trim()){
+   if(brain&&!talk?.caring?.()&&!busy&&heads.hidden&&!live?.on()&&!session?.waiting()&&!input.value.trim()){
     const note=brain.nudge();if(note)speakUp(note);
    }
    return;

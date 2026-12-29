@@ -55,6 +55,6 @@ test('a trader about to act in anger gets a plain answer, never encouragement',(
 });
 test('the panel loads it and tells it of every message',()=>{
   const host=readFileSync(new URL('../assets/global-companion.js',import.meta.url),'utf8');
-  for(const hook of ['talk?.hear()','talk?.rewrite(q)','talk?.reply(q','talk?.reset()'])assert.ok(host.includes(hook),hook);
+  for(const hook of ['talk?.hear()','talk?.rewrite(q,','talk?.reply(q','talk?.reset()'])assert.ok(host.includes(hook),hook);
   assert.match(readFileSync(new URL('../scripts/pwa.mjs',import.meta.url),'utf8'),/saturn-talk\\\.js/);
 });

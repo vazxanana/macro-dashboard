@@ -62,6 +62,7 @@
   // the summary while the JSON is still being written (shown at once; the checked answer replaces it)
   function partial(txt) { var m = /"summary"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(txt); if (!m) return ''; try { return JSON.parse('"' + m[1].replace(/\\$/, '') + '"'); } catch (e) { return m[1]; } }
   function ask(question) {
+    var T = window.AureumSaturnTalk; if (T && question && T.distress(question)) { out.textContent = ''; out.appendChild(el('p', '', T.create().support(question))); return; }
     if (ST.busy) return;
     if (ST.info && !ST.info.enabled) { setState('The assistant is off.', true); return; }
     var F0 = null; try { F0 = window.msStructFacts && window.msStructFacts(); } catch (e) { F0 = null; }

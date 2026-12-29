@@ -20414,6 +20414,8 @@ function mount(H){
     if(interrupted){carry();return;}
     asked='';thought=false;hearingNotice(r.reason);return;
    }
+   // a person at risk: the words go straight to the chat, past every draft, question and voice command
+   if(r.text&&H.care?.(r.text)){cancelHearing();hush();paused=null;held='';asked='';thought=false;caption('“'+r.text+'”');await H.ask(r.text);return;}
    // A single noise marker has no words to join. A gap inside speech
    // still invalidates the request, even for a brief period answer.
    const gap=r.text&&speechGap.exec(r.text);
@@ -26813,6 +26815,7 @@ function mount(H){
  }
  function decide(over,sure,timing,joinedGaps){
   const text=held;clearTimeout(more);
+  if(text&&H.care?.(text)){held='';hush();asked='';caption('“'+text+'”');H.ask(text);return;}
   // A clarification owns the complete next turn, including an unexpected
   // command or a transcript gap. Never retry that turn as an action.
   if(priceReview?.clarified){
