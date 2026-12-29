@@ -1,30 +1,30 @@
 {
  "study": "gold-pre-holiday-forward",
  "after": "2026-10-31",
- "dataEnd": "2026-12-24",
- "n": 1,
- "total": -1.01,
- "netR": -1.006,
- "t": null,
+ "dataEnd": "2026-12-29",
+ "n": 2,
+ "total": -0.85,
+ "netR": -0.425,
+ "t": -0.73,
  "baseline": {
   "n": 92,
   "netR": 0.133
  },
  "bands": {
   "A": {
-   "p5": -0.68,
-   "p50": 0.11,
-   "p95": 1
+   "p5": -0.97,
+   "p50": 0.25,
+   "p95": 1.57
   },
   "B": {
-   "p5": -0.82,
+   "p5": -1.24,
    "p50": -0.02,
-   "p95": 0.87
+   "p95": 1.31
   }
  },
  "reading": "too few",
  "crossed": {},
- "verdict": "INCONCLUSIVE so far (forward record from 2026-10-31: too few, n 1, total -1.01R)",
+ "verdict": "INCONCLUSIVE so far (forward record from 2026-10-31: too few, n 2, total -0.85R)",
  "events": [
   {
    "date": "2026-11-26",
@@ -36,13 +36,18 @@
    "stopped": true,
    "gross": -1,
    "net": -1.006
-  }
- ],
- "skipped": [
+  },
   {
    "date": "2026-12-25",
    "holiday": "Christmas Day",
-   "why": "no candles after the holiday yet"
+   "day": "2026-12-24",
+   "entry": 3622.04,
+   "exit": 3637.04,
+   "atr": 92.35,
+   "stopped": false,
+   "gross": 0.162,
+   "net": 0.156
   }
- ]
+ ],
+ "skipped": []
 }
