@@ -85,9 +85,9 @@ test('nothing is drawn until approve; the preview comes through the planner and 
 
 test('follow-ups answer from the same reading and stop after another subject',async()=>{
   const p=page();await p.say('analyse gold');
-  assert.match((await p.say('what would invalidate it?')).text,/candle close of that timeframe/);
-  assert.match((await p.say('do the timeframes agree?')).text,/As read on/);
-  assert.match((await p.say('why h4?')).text,/^• H4: /);
+  assert.match((await p.say('what would invalidate it?')).text,/^XAU, read again now[\s\S]*candle close of that timeframe/);
+  assert.match((await p.say('do the timeframes agree?')).text,/^XAU, read again now[^\n]*\n/);
+  assert.match((await p.say('why h4?')).text,/^XAU[^\n]*\n• H4: /);
   assert.equal(M.turn('open the journal',p.env),null);
   assert.equal(M.turn('draw it',p.env),null);assert.equal(M.turn('why h4?',p.env),null);
   const q=page();await q.say('analyse gold');q.tick(31*60);assert.equal(M.turn('draw it',q.env),null,'an old reading is not drawn');
@@ -122,8 +122,29 @@ test('wider wordings are understood; lessons and ordinary messages are not taken
 test('follow-ups: another market, another timeframe, why, and again',async()=>{
   const after=async q=>{const p=page();await p.say('analyse gold');return (await p.say(q))?.text??null;};
   assert.match(await after('and eurusd?'),/^EURUSD/);assert.match(await after('now do silver'),/^XAG/);
-  assert.match(await after('and on h4?'),/^• H4: /);assert.match(await after('why'),/As read on/);
+  assert.match(await after('and on h4?'),/^XAU[^\n]*\n• H4: /);assert.match(await after('why'),/^XAU, read again/);
   assert.match(await after('at what level is that dead'),/candle close of that timeframe/);
-  assert.match(await after('what changed on the timeframes'),/^Since .*no direction changed/);
+  assert.match(await after('what changed on the timeframes'),/^XAU since .*no direction changed/);
   for(const q of ['and then buy gold','do you agree','thanks mate','what time is it','open the journal','undo'])assert.equal(await after(q),null,q);
+});
+
+test('follow-ups read the named market again, on current candles',async()=>{
+  const p=page();await p.say('analyse gold');
+  for(const [q,k] of [['where is my invalidation on cable','GBPUSD'],['what would invalidate it on silver','XAG'],['and on h4?','XAG']])assert.match((await p.say(q)).text,new RegExp('^'+k+','),q);
+  const first=(await p.say('what would invalidate it')).text;
+  for(const B of Object.values(p.data))for(let i=1;i<=3;i++){const last=B.at(-1);B.push({time:last.time+(last.time-B.at(-2).time),open:last.close,high:last.close+1,low:1,close:2});}
+  p.tick(29*60+86400*3);assert.equal(M.turn('why',p.env),null,'older than half an hour');
+  const q=page();await q.say('analyse gold');q.data['15m'].at(-2).close=q.data['15m'].at(-2).low=1;
+  assert.match((await q.say('where is it wrong')).text,/price is already beyond it/);assert.ok(first);
+});
+
+test('a setup question is about setups; a range keeps the frames between; worth-it is no request; one unknown message keeps the thread',async()=>{
+  const p=page();await p.say('analyse gold');
+  assert.match((await p.say('any long setups lining up')).text,/^XAU[^\n]*\nOnly the long side\. Setup:/);
+  assert.deepEqual(M.intent('gold from daily down to 5 min').frames,['1d','4h','1h','15m','5m']);
+  assert.deepEqual(M.intent('weekly to m15 breakdown for gold').frames,['1w','1d','4h','1h','15m']);
+  assert.equal(M.intent('is top down analysis worth it'),null);
+  assert.equal(M.turn('thanks mate',p.env),null);assert.match((await p.say('and on h4?')).text,/H4/);
+  assert.equal(M.turn('thanks mate',p.env),null);assert.equal(M.turn('draw it',p.env),null,'a bare command after another subject is not mine');
+  assert.equal(M.turn('why h4?',p.env),null,'two other messages end it');
 });

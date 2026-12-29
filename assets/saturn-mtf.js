@@ -14,6 +14,9 @@
     ['30m',/\b(?:m30|30m|30[ -]?min(?:ute)?s?)\b/g],['15m',/\b(?:m15|15m|15[ -]?min(?:ute)?s?)\b/g],['5m',/\b(?:m5|5m|5[ -]?min(?:ute)?s?)\b/g]];
   const TYPOS=[[/\b(?:anlysis|analisis|analysys|anaylsis|analyis|anlyse|anaylse)\b/g,'analysis'],[/\b(?:mutli|multy|mulit|muti)\b/g,'multi'],[/\b(?:timframes?|timeframs?|time farmes?|timefrmaes?)\b/g,'timeframes'],
     [/\b(?:checj|chekc|chck)\b/g,'check'],[/\btop dwn\b|\btop donw\b|\btopdown\b/g,'top down'],[/\bglod\b/g,'gold'],[/\bsetpus?\b|\bsteups?\b/g,'setup']];
+  // "daily down to 5 min" means every timeframe from one to the other
+  const LADDER=['1w','1d','4h','1h','15m','5m'],ONE='(?:weekly|w1|daily|d1|h4|4h|4 ?hours?(?:ly)?|h1|1h|hourly|m30|30m|30 ?min(?:ute)?s?|m15|15m|15 ?min(?:ute)?s?|m5|5m|5 ?min(?:ute)?s?|1 ?hour)';
+  const RANGE=new RegExp('\\b'+ONE+'(?: chart)?(?: all the way)? (?:down to|up to|through to|down through|to) (?:the )?'+ONE+'\\b');
   // the ideas a request can be built from
   const MTF=/\b(?:multi[ -]?(?:time[ -]?frames?|tfs?)|multiple (?:time[ -]?frames|tfs)|mtf|top[ -]?down|(?:all|every|each) (?:of )?(?:the |my )?(?:time[ -]?frames?|tfs?)|across (?:all |the |every )*(?:time[ -]?frames|tfs)|htfs?|ltfs?|(?:higher|lower|bigger) (?:time[ -]?frames?|tfs?)|(?:higher|lower) (?:one|ones)|(?:tf|time[ -]?frame) (?:alignment|agreement)|big picture.*small picture)\b/;
   const AGREE=/\b(?:agree|agrees|agreement|disagree|align|aligned|alignment|lined up|lines up|line up|lining up|same way|same direction|conflict|conflicting|clash|clashing|match|matching|confirm|confirms|confirming)\b/;
@@ -21,7 +24,7 @@
   const INVALID=/\b(?:invalidat\w*|no longer valid|(?:idea|reading|setup|it) (?:is |be )?(?:wrong|dead|off|void)|wrong|dead|kills?|breaks it|(?:setup|idea|it) (?:to )?fails?)\b/;
   const VERB=/\b(?:analy[sz]e|analysis|breakdown|break down|read|reading|look|check|picture|compare|vs|versus)\b/;
   // a question about the method is a lesson, not a request for a reading
-  const LESSON=/^(?:so |and |hey |ok )*(?:(?:what(?:'s| is| are)|what does) (?:an? )|what(?:'s| is| are) (?:multi|mtf|top|htf|ltf|time[ -]?frame)[^?]*(?:\?|$)(?<!gold\??)|how (?:do|does|to|can|should|would) (?:(?:i|you|we|one) )?(?:do|perform|run|use|read|analy[sz]e)\b|teach|learn|define|definition)/;
+  const LESSON=/^(?:so |and |hey |ok )*(?:(?:what(?:'s| is| are)|what does) (?:an? )|what(?:'s| is| are) (?:multi|mtf|top|htf|ltf|time[ -]?frame)[^?]*(?:\?|$)(?<!gold\??)|how (?:do|does|to|can|should|would) (?:(?:i|you|we|one) )?(?:do|perform|run|use|read|analy[sz]e)\b|teach|learn|define|definition)|\bworth (?:it|doing|learning|using|the (?:time|effort))\b/;
   // every other word of the request must be one of these, so a request about anything else is left to whoever owns it
   const WORDS=new Set(('a an the please pls plz can could would will you u me my i of on for in from across over at to with without and then also this that these those current chart market it its is are am be there any anything now right today '+
     'saturn hey hi ok okay so do run give gimme show get make want need let lets us go through work start analyse analyze analysis read reading check look looking break breaks down breakdown structure multi multiple mtf time timeframe timeframes frame frames tf tfs top higher lower bigger small big htf ltf all every each both '+
@@ -33,14 +36,15 @@
     const P=planner();if(!P||typeof text!=='string'||!text.trim()||text.length>240)return null;
     let raw=text.toLowerCase().replace(/[’‘]/g,"'");for(const [re,to] of TYPOS)raw=raw.replace(re,to);
     let q=P.normal(raw).replace(/~/g,'');
-    const found=[];for(const [id,re] of FRAMES){q=q.replace(re,()=>{if(!found.includes(id))found.push(id);return ' ';});}
+    const range=RANGE.test(q),found=[];for(const [id,re] of FRAMES){q=q.replace(re,()=>{if(!found.includes(id))found.push(id);return ' ';});}
     const monthly=/\b(?:monthly|mn1?)\b/.test(q);if(monthly){q=q.replace(/\b(?:monthly|mn1?)\b/g,' ');if(!found.includes('1w'))found.push('1w');}
+    if(range&&found.length===2){const [a,b]=found.map(f=>SEC[f]).sort((x,y)=>x-y);for(const f of LADDER)if(SEC[f]>a&&SEC[f]<b&&!found.includes(f))found.push(f);}
     const T=P.lex(q),markets=[...new Set(T.filter(x=>x.t==='market').map(x=>x.k))];
     let rest=q;for(const x of T.filter(x=>x.t==='market').reverse())rest=rest.slice(0,x.i)+' '+rest.slice(x.i+x.s.length);
     const known=(rest.match(/[a-z0-9]+(?:'[a-z]+)?/g)||[]).every(w=>WORDS.has(w.replace(/'s$/,''))||w==="what's"||w==="let's"||w==="that's");
     return {q,found,markets,monthly,known};
   }
-  const sorted=list=>list.slice().sort((a,b)=>SEC[b]-SEC[a]).slice(0,5);
+  const sorted=list=>list.slice().sort((a,b)=>SEC[b]-SEC[a]).slice(0,6);
   const asked=(w,found)=>({markets:w.markets,frames:sorted(found.length>1?found:found.length?[...new Set([...found,...DEFAULT])].slice(0,4):DEFAULT),
     draw:/\b(?:draw|preview)\b|\bon (?:the|my) chart\b.*\bshow\b|\bshow\b.*\bon (?:the|my) chart\b/.test(w.q),order:/\b(?:buy|sell|long|short|entry|entries)\b/.test(w.q),...(w.monthly?{monthly:true}:{})});
   function intent(text){
@@ -68,16 +72,19 @@
     const w=words(text);if(!w||!w.known)return null;
     const q=w.q.replace(/[?.! ]+/g,' ').trim(),{found,markets}=w,read=d.reads.map(x=>x.f);
     if(LESSON.test(q)||/\b(?:buy|sell|close|move|stop loss|take profit)\b/.test(q)&&!INVALID.test(q))return null;
-    const other=markets.length&&markets[0]!==d.market;
-    const again={ask:{markets:markets.length?markets:[d.market],frames:found.length?sorted(found.length>1?found:[...new Set([...read,...found])]):read,draw:false,order:false,...(w.monthly?{monthly:true}:{})}};
-    if(/\b(?:again|refresh|rerun)\b|\bwhat changed\b/.test(w.q))return {...again,changed:/\bchanged\b/.test(w.q)};
-    if(other&&(/^(?:ok |okay |so )?(?:and|now|same|what about|how about|then)\b/.test(q)||/^(?:ok |now )?(?:do|check|read)\b/.test(q)))return again;
-    if(INVALID.test(q))return {show:'wrong'};
-    if(!found.length&&/^(?:and |so |but |ok )*why(?: (?:do|is|are) (?:they|it|that|the time ?frames)(?: (?:disagree|agree|clash|conflict|aligned|not))*)?$|\b(?:odd one out|which (?:time ?frame|one) (?:is )?(?:the )?odd)\b/.test(q))return {show:'agree'};
-    if(AGREE.test(q)&&!/\byou\b|^i /.test(q))return {show:'agree'};
-    if(/\b(?:next thing|what (?:to|should i) watch|to watch)\b/.test(q))return {show:'watch'};
-    if(found.length===1&&!other&&/^(?:ok |so )?(?:and\b|what about|how about|what does|zoom|why|explain|more|tell me|show me the)/.test(q))return read.includes(found[0])?{frame:found[0]}:again;
-    if(found.length&&/^(?:ok |so )?(?:and\b|what about|how about)/.test(q))return again;
+    const other=markets.length&&markets[0]!==d.market,market=markets.length?markets[0]:d.market;
+    // every follow-up is answered from a new reading of the market it names, or of the one last read
+    const re=(more,frames=read)=>({ask:{markets:markets.length?markets:[d.market],frames:sorted([...new Set([...frames,...(found.length?found:[])])]),draw:false,order:false,...(w.monthly?{monthly:true}:{})},market,...more});
+    const fresh=()=>re({},found.length>1?found:read);
+    if(/\b(?:again|refresh|rerun)\b|\bwhat changed\b/.test(w.q)){const x=fresh();if(found.length>1)x.ask.frames=sorted(found);return {...x,changed:/\bchanged\b/.test(w.q)};}
+    if(INVALID.test(q))return re({show:'wrong'});
+    if(SETUP.test(q))return re({show:'setup',side:/\blong\b/.test(q)?'demand':/\bshort\b/.test(q)?'supply':null});
+    if(!found.length&&/^(?:and |so |but |ok )*why(?: (?:do|is|are) (?:they|it|that|the time ?frames)(?: (?:disagree|agree|clash|conflict|aligned|not))*)?$|\b(?:odd one out|which (?:time ?frame|one) (?:is )?(?:the )?odd)\b/.test(q))return re({show:'agree',bare:true});
+    if(AGREE.test(q)&&!/\byou\b|^i /.test(q))return re({show:'agree'});
+    if(/\b(?:next thing|what (?:to|should i) watch|to watch)\b/.test(q))return re({show:'watch'});
+    if(found.length===1&&/^(?:ok |so )?(?:and\b|what about|how about|what does|zoom|why|explain|more|tell me|show me the)/.test(q))return re({frame:found[0]});
+    if(found.length&&/^(?:ok |so )?(?:and\b|what about|how about)/.test(q))return fresh();
+    if(other&&(/^(?:ok |okay |so )?(?:and|now|same|what about|how about|then)\b/.test(q)||/^(?:ok |now )?(?:do|check|read)\b/.test(q)))return fresh();
     return null;
   }
   // ---------------------------------------------------------------- one timeframe (pure: closed candles in, facts out)
@@ -197,33 +204,45 @@
   function turn(text,env){
     if(typeof text!=='string'||!env?.chartState)return null;
     const q=text.trim().toLowerCase().replace(/\s+/g,' '),s=STATE.get(env),live=s&&env.now()-s.at<TTL,P=planner();
-    const run=f=>({run:async()=>{try{return await f();}catch{return {ok:false,text:'That reading failed. Nothing was drawn or changed.'};}}});
     if(live){
-      const d=s.data,good=d.reads.filter(x=>x.r.short==null);let m;
-      if(DRAW.test(q)){release(env);return run(()=>P.propose(env,spec(d)));}
-      const f=follow(text,d);
-      if(f?.show==='wrong')return run(async()=>({ok:true,text:wrong(d,good)}));
-      if(f?.show==='agree')return run(async()=>({ok:true,text:'As read on '+stamp(d.ref)+' UTC: '+agreement(d.combined,d.fmt)}));
-      if(f?.show==='watch')return run(async()=>({ok:true,text:wrong(d,good)+'\n\nSetup:\n'+setupText(d.combined,d.fmt,d.ref)}));
-      if(f?.frame){const x=d.reads.find(x=>x.f===f.frame);return run(async()=>({ok:true,text:block(x.f,x.r,d.fmt,d.ref)+'\nAs read on '+stamp(d.ref)+' UTC.'}));}
-      if(f?.ask){release(env);P.release(env);return answer(env,f.ask,f.changed?d:null);}
+      const d=s.data,f=DRAW.test(q)?(s.missed?null:{ask:{markets:[d.market],frames:d.reads.map(x=>x.f),draw:true,order:false},market:d.market,show:'draw'}):follow(text,d);
+      // after a message I did not know, a bare "why" could be about anything
+      if(f&&!(s.missed&&f.bare)){release(env);P.release(env);return answer(env,f.ask,{...f,before:f.changed?d:null});}
     }
     const ask=intent(text);
-    if(!ask){release(env);return null;}
+    if(!ask){
+      // one message I do not know keeps the reading for a follow-up; a second one, or a new chart request, ends it
+      if(s){if(s.missed||P.parse(text))release(env);else s.missed=true;}
+      return null;
+    }
     release(env);P.release(env);
     return answer(env,ask);
   }
-  const wrong=(d,good)=>'As read on '+stamp(d.ref)+' UTC:\n'+good.map(x=>'• '+LABEL[x.f]+': '+(x.r.way?'a close '+(x.r.way>0?'below ':'above ')+d.fmt(x.r.prot)+(x.r.crossed?' (price is already beyond it)':''):'it has no direction to invalidate')+'.').join('\n')+'\nOnly a candle close of that timeframe counts, not a wick.';
-  function answer(env,ask,before){
-    const P=planner();
+  const head=d=>d.market.toUpperCase()+', read again now ('+stamp(d.ref)+' UTC, closed candles only)';
+  const wrong=d=>d.reads.filter(x=>x.r.short==null).map(x=>'• '+LABEL[x.f]+': '+(x.r.way?'a close '+(x.r.way>0?'below ':'above ')+d.fmt(x.r.prot)+(x.r.crossed?' (price is already beyond it)':''):'it has no direction to invalidate')+'.').join('\n')+'\nOnly a candle close of that timeframe counts, not a wick.';
+  // the part of a reading a follow-up asked for
+  function part(d,f){
+    const c=d.combined;
+    if(f.show==='wrong')return wrong(d);
+    if(f.show==='agree')return agreement(c,d.fmt);
+    if(f.show==='watch')return wrong(d)+'\n\nSetup:\n'+setupText(c,d.fmt,d.ref);
+    if(f.show==='setup'){const only=a=>a.filter(x=>x.side===f.side);
+      return (f.side?'Only the '+(f.side==='demand'?'long':'short')+' side. ':'')+'Setup:\n'+setupText(f.side?{...c,setups:only(c.setups),near:only(c.near)}:c,d.fmt,d.ref);}
+    const x=d.reads.find(x=>x.f===f.frame);return block(x.f,x.r,d.fmt,d.ref);
+  }
+  function answer(env,ask,f){
+    const P=planner(),before=f?.before;
     return {run:async()=>{try{
-      const out=await read(env,ask);if(!out.ok)return out;
-      STATE.set(env,{data:out.data,at:env.now()});
+      const out=await read(env,ask);
+      if(!out.ok)return f?{ok:false,text:(f.market||'').toUpperCase()+': '+out.text}:out;
+      const d=out.data;STATE.set(env,{data:d,at:env.now()});
+      if(f?.show==='draw'){STATE.delete(env);return await P.propose(env,spec(d));}
+      if(f?.show||f?.frame)return {ok:true,text:head(d)+':\n'+part(d,f)};
       let lead=(ask.order?'I don’t tell you to buy or sell. Here is what the candles show.\n\n':'')+(ask.monthly?'I don’t read monthly candles here; the highest one read is Weekly.\n\n':'');
-      if(before&&before.market===out.data.market){const moved=out.data.reads.flatMap(x=>{const was=before.reads.find(y=>y.f===x.f);return was&&was.r.way!==x.r.way?[LABEL[x.f]+' was '+way(was.r.way)+', now '+way(x.r.way)]:[];});
-        lead+='Since '+stamp(before.ref)+' UTC: '+(moved.join('; ')||'no direction changed')+'.\n\n';}
+      if(before&&before.market===d.market){const moved=d.reads.flatMap(x=>{const was=before.reads.find(y=>y.f===x.f);return was&&was.r.way!==x.r.way?[LABEL[x.f]+' was '+way(was.r.way)+', now '+way(x.r.way)]:[];});
+        lead+=d.market.toUpperCase()+' since '+stamp(before.ref)+' UTC: '+(moved.join('; ')||'no direction changed')+'.\n\n';}
       if(!ask.draw)return {ok:true,text:lead+out.text};
-      release(env);const plan=await P.propose(env,spec(out.data));
+      STATE.delete(env);const plan=await P.propose(env,spec(d));
       return {ok:plan.ok,text:lead+out.text.replace(/ Say “draw it”[^.]*\./,'')+'\n\n'+plan.text};
     }catch{return {ok:false,text:'That reading failed. Nothing was drawn or changed.'};}}};
   }
