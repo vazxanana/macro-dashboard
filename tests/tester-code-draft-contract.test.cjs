@@ -20,10 +20,10 @@ async function invoke(body,env,{complete:fn,creditFence}={}){
  return res;
 }
 
-test('repeatable canonical prompts match pre-refactor provider messages byte-for-byte',async()=>{
+test('repeatable canonical prompts match the pinned provider messages byte-for-byte',async()=>{
  for(const [body,systemHash,wire,candidate] of [
-  [input,'094e75dcd267371e762a172d45816d54718ff3255f5c951b2d01f986f8c8debe','{"operation":"generate","language":"pine","kind":"indicator","prompt":"Plot close in Pine v6."}',fenced],
-  [review,'a5ff76b8c48d1c64abc35160fa76a7b614435ed45650ee8dc024d67b6ed3d86c',JSON.stringify({operation:'review',language:'python',kind:'strategy',prompt:'Check only.',source:python}),python],
+  [input,'e693a0bc83277f261f572c724c796b60f40ab05a02d1880f0d7c8d94153d9b0f','{"operation":"generate","language":"pine","kind":"indicator","prompt":"Plot close in Pine v6."}',fenced],
+  [review,'fed6aeb88fe393c5a3bffb78c0ff159e3d558797694856929729d8cb341a391f',JSON.stringify({operation:'review',language:'python',kind:'strategy',prompt:'Check only.',source:python}),python],
  ]){
   const built=buildDraftPrompt(body);
   assert.deepEqual(buildDraftPrompt({...body}),built);

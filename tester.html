@@ -3420,9 +3420,17 @@ async function auditSignals(run,bars,options={}){
     try{var result=await api({action:'pineSave',name:name.trim(),source:source});status.textContent='Saved '+result.revisions[0].name+' v'+result.revisions[0].revision+'. Source preserved; compatibility not checked.';}
     catch(e){status.textContent=e.message;}finally{b.disabled=false;}
   };
+  // the check for a person at risk (assets/saturn-talk.js), loaded at first use
+  var careTalk=null,careLoading=null;
+  async function careFor(text){
+    if(!text)return null;
+    if(!window.AureumSaturnTalk){var src=document.querySelector('template[data-companion-module="saturn-talk"]')?.content.querySelector('script')?.getAttribute('src');careLoading||=new Promise(function(done){if(!src)return done();var s=document.createElement('script');s.src=src;s.onload=s.onerror=done;document.head.append(s);});await careLoading;}
+    careTalk||=window.AureumSaturnTalk?.create()||null;return careTalk?.support(text)||null;
+  }
   $('#aiGenerate').onclick=async function(){
     clearAiCode();var epoch=aiEpoch, operation=$('#aiOperation').value, target=$('#aiTarget').value.split(':'),prompt=$('#aiInstructions').value.trim();
     var source=$('#aiExisting').value,share=$('#aiShare').checked;
+    var care=await careFor(prompt);if(care){$('#aiCodeStatus').textContent=care;return;}
     var selectedKey=chosenPersonalKey();
     if(selectedKey){
       const paid=selectedKey.draft.mode==='priced';
@@ -3548,6 +3556,7 @@ async function auditSignals(run,bars,options={}){
     resetDraft();
     var id = generation, prompt = $('#idea').value.trim();
     if (!prompt) { $('#preview').textContent = 'Describe a strategy or indicator first.'; return; }
+    var care=await careFor(prompt);if(care){$('#preview').textContent=care;return;}
     var output=$('#draftOutput').value;
     if(output==='auto'){var p=prompt.toLowerCase(),python=/\b(?:python|pyodide)\b|\.py\b/.test(p),pine=/\b(?:pine(?:script)?|tradingview)\b/.test(p),indicator=/\b(?:indicator|plot|mark\s*up|draw|overlay|visuali[sz]e)\b/.test(p),native=/\b(?:ema|sma|rsi|macd|bollinger|breakout|engulfing|liquidity sweep|m15|m5|m1)\b/.test(p)&&!/\b(?:code|script|custom|bos|break of structure|choch|order block|fair value gap)\b/.test(p);output=python||pine||indicator?(python?'python':'pine')+':'+(indicator?'indicator':'strategy'):native?'native':'pine:strategy';}
     if($('#draftEngine').value==='local'){
@@ -4014,7 +4023,8 @@ async function auditSignals(run,bars,options={}){
     jumpLatest.onclick=function(){
       followingTail=true;scrollTranscript();$('#hyperionPrompt').focus({preventScroll:true});
     };
-    function message(role,body,remember=true,transient=false){if(remember&&role==='error')moods?.outcome('error');if(remember){dialogHistory.push({role:role,text:String(body).slice(0,600)});dialogHistory=dialogHistory.slice(-8);if(vault)vault.record(role,body).catch(()=>{});else try{sessionStorage.setItem(dialogKey,JSON.stringify(dialogHistory));}catch(e){}}var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;if(transient)el.dataset.transient='true';label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);if(role==='assistant'&&(remember||transient))moods?.voice?.reply(body);else if(role==='error')moods?.voice?.stop();while(transcript.children.length>40)transcript.firstChild.remove();scrollTranscript();}
+    var careEra=0,careMute=false;
+    function message(role,body,remember=true,transient=false){if(careMute){remember=false;transient=false;}if(remember&&role==='error')moods?.outcome('error');if(remember){dialogHistory.push({role:role,text:String(body).slice(0,600)});dialogHistory=dialogHistory.slice(-8);if(vault)vault.record(role,body).catch(()=>{});else try{sessionStorage.setItem(dialogKey,JSON.stringify(dialogHistory));}catch(e){}}var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;if(transient)el.dataset.transient='true';label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);if(careMute){el.hidden=true;el.style.display='none';}transcript.append(el);if(role==='assistant'&&(remember||transient))moods?.voice?.reply(body);else if(role==='error')moods?.voice?.stop();while(transcript.children.length>40)transcript.firstChild.remove();scrollTranscript();}
     try{var stored=JSON.parse(sessionStorage.getItem(dialogKey)||'[]');if(Array.isArray(stored)){dialogHistory=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));dialogHistory.forEach(x=>message(x.role,x.text,false));}}catch(e){}
     function dropReviewedRun(){reviewedRun=null;runReviewedButton.hidden=true;}
     function context(){var n=$('#hyperionContext');n.replaceChildren();['Market: '+($('#mkt').selectedOptions[0]?.textContent||'—'),'Timeframe: '+$('#tf').value,chartData?'Last run: '+chartData.trades.length+' trades':'No completed backtest'].forEach(function(t){var e=document.createElement('span');e.textContent=t;n.append(e);});}
@@ -4415,7 +4425,11 @@ async function auditSignals(run,bars,options={}){
       return true;
     }
     form.onsubmit=async function(e){
-      e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;
+      e.preventDefault();var request=$('#hyperionPrompt').value.trim();
+      // a person at risk is answered before anything else, also while a test is running
+      var care=await careFor(request);
+      if(care){careEra++;careMute=false;moods?.voice?.stop();if(busy)cancelled=true;message('user',request,false,true);message('assistant',care,false,true);careMute=busy;$('#hyperionPrompt').value='';status.textContent='Ready';return;}
+      if(busy||!request)return;careMute=false;var era=careEra;
       moods?.voice?.stop();
       transcript.querySelectorAll('.pet-next').forEach(n=>n.remove());
       const plain=askPlan(request);if(plain){await askRun(request,plain);return;}
@@ -4520,6 +4534,7 @@ async function auditSignals(run,bars,options={}){
           status.textContent='Ready';return;
         }
         refreshAIUsage();
+        if(era!==careEra)return;
         if(cancelled)throw Error('Cancelled before applying changes.');
 
         if(plan.reply)message('assistant',plan.reply); // Private Library evidence stays in the account-scoped drawer.
