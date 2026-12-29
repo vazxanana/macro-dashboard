@@ -94,7 +94,7 @@ test('only explicit upstream capacity tries the approved Flint backup with a sec
  assert.equal(body.max_tokens,600);
  assert.deepEqual(body.reasoning,{max_tokens:96,exclude:true});
  assert.match(body.messages[0].content,/No tools or workspace actions/);
- assert.equal(body.messages[0].content.length<400,true);
+ assert.equal(body.messages[0].content.length<900,true);   // its own short instructions and the safety rule (api/_care.js), no desk knowledge
  assert.deepEqual(body.provider,{only:['recursive/bf16'],order:['recursive/bf16'],allow_fallbacks:false,require_parameters:true,data_collection:'deny',zdr:false,max_price:{prompt:0,completion:0,request:0,image:0}});
  assert.doesNotMatch(o.body,/PRIVATE_HISTORY|PRIVATE_SOURCE|shared-fixture|unused-private-fixture/);
  for(const [fixture0,status,calls] of [

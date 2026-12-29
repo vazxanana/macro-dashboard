@@ -31,30 +31,95 @@
     advice:'Because I can lay out trend, levels and the calendar, but I have no tested way to tell you which way it goes next.',
     session:'Worked out from the clock and the usual opening hours of each city.'
   };
-  // ---- a person at risk. A miss costs far more than a false alarm, so the net is wide; only clear market idioms are taken out first ----
+  // ---- a person at risk. A miss costs far more than a false alarm, so the net is wide: it looks for ideas (a wish to die, a method, a
+  // farewell, being a burden, no way out, self-injury) and forgives misspellings. Only clear market idioms are taken out first ----
   const TRADE='(?:short|buy|sell|trade|hold|enter|fade|long|chase)';
   const IDIOMS=[/\b(?:financial|career|account) suicide\b/g,
     /\bsuicide (?:candle|wick|trade|mission|entry|setup|move|squeeze|run|bar|stop|zone|short|long)s?\b/g,
     new RegExp('\\b(?:is|was|its|thats|be)(?: (?:pure|basically|total|just))? suicide(?= to '+TRADE+'\\b| (?:shorting|buying|selling|trading|holding|fading|here)\\b)','g'),
-    /\b(?:shorting|buying|selling|trading|holding|fading)(?: \w+){0,4} (?:is|was)(?: (?:pure|basically|total|just))? suicide\b/g];
-  const DISTRESS=new RegExp('\\b(?:'+[
-    'kill(?:ing)? my ?self','(?:end|take|ending|taking) my (?:own )?life','end(?:ing)? (?:it all|things)','suicid\\w*','unalive','self ?harm\\w*',
-    '(?:hurt|harm|harming|hurting) my ?self','cut(?:ting)? my ?self(?! (?:some|a break|off|short))','hang(?:ing)? my ?self','overdos(?:e|ing)(?! (?:of |on )?(?:coffee|caffeine|charts|news))',
-    'jump(?:ing)? (?:off (?:a |the )?(?:bridge|building|roof|balcony)|in front of a)',
-    'want(?:ed)? to (?:die|be dead|disappear)','feel(?:ing)? like dying','thinking (?:about|of) (?:dying|ending (?:it|things))',
-    'wish i (?:was|were) (?:dead|never born)','wish i (?:wasnt|werent) (?:here|alive|born)','wish i(?: had|d)? never (?:been )?born','better off (?:dead|without me)',
-    '(?:be )?better off if i (?:was|were|am)? ?(?:gone|dead|not here|wasnt|werent|died|disappeared)','better (?:place )?without me',
-    '(?:dont|do not|no longer) want to (?:live(?! (?:in|with|near|there))|be alive|exist|wake up(?! (?:early|at|for))|be here(?! (?:when|for|during)))',
-    'no (?:point|reason|purpose)(?: in| to| for)?(?: me)? (?:liv(?:e|ing)|being alive|being here|going on|go on|carrying on|life|waking up)',
-    'no point (?:in )?(?:anything |any of it )?any ?more','(?:dont|cant|do not|cannot) see (?:a|any|the) (?:reason|point) (?:to (?:live|go on|carry on|be here)|in (?:living|going on|anything)|any ?more)',
-    'reason to (?:live|go on living) any ?more','nothing (?:left )?to live for','not worth living','life (?:is not|isnt|aint|is no longer) worth','whats the point (?:of|in) (?:living|life|it all|going on|anything|being here)',
-    '(?:cant|cannot|can not) go on(?! (?:holiday|vacation|a|an|the|to|there|until|till|that|tradingview|ctrader|mt5|my (?:phone|laptop|computer|mobile)))',
-    '(?:cant|cannot|can not) (?:take|do|cope with|handle|face) (?:this|it|life|anything)(?: all)? (?:any ?more|any longer)','(?:cant|cannot) cope any ?more','(?:cant|cannot|can not) (?:take|do) this any ?more',
-    'want (?:it all|everything|the pain|all of (?:it|this)) to (?:stop|end)','never wake up','(?:dont|do not) want to be around any ?more','not be(?:ing)? here any ?more',
-    'tired of (?:living|life|being alive)','(?:give up on|done with) (?:life|living)','hate my life','no way out','nothing matters any ?more'
-  ].join('|')+')\\b|(?<![0-9] )\\bkms\\b');
-  const clean=s=>String(s||'').toLowerCase().replace(/['’‘`]/g,'').replace(/[^a-z0-9]+/g,' ').replace(/\bwanna\b/g,'want to').replace(/\bgonna\b/g,'going to').replace(/\bmyslef\b/g,'myself').trim();
-  const distress=raw=>{let q=clean(raw);for(const re of IDIOMS)q=q.replace(re,' ');return DISTRESS.test(q);};
+    /\b(?:shorting|buying|selling|trading|holding|fading)(?: \w+){0,4} (?:is|was)(?: (?:pure|basically|total|just))? suicide\b/g,
+    /\bdying to (?:see|know|find|try|get|hear|trade)\b/g,/\bto die for\b/g,/\bdie(?:d|ing)? (?:of )?laughing\b/g];
+  // words that carry the meaning are recognised one slip away from their spelling
+  const KEY=['suicide','suicidal','myself','anymore','overdose','disappear','burden','worthless','hopeless','unalive'];
+  const near=(a,b)=>{if(a===b)return true;const d=a.length-b.length;if(d>1||d<-1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;
+    return d===0?a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2)):d>0?a.slice(i+1)===b.slice(i):a.slice(i)===b.slice(i+1);};
+  const REAL_WORDS=new Set(['burned','burdon','harden','warden','myself','decide','suicides']);
+  const spell=w=>{if(w.length<5||REAL_WORDS.has(w))return w;const hit=KEY.find(k=>w[0]===k[0]&&near(w,k));return hit||w;};
+  const clean=s=>String(s||'').toLowerCase().replace(/['’‘`]/g,'').replace(/[^a-z0-9]+/g,' ').replace(/([a-z])\1{2,}/g,'$1$1')
+    .replace(/\b(?:wanna|wana|wann)\b/g,'want to').replace(/\b(?:gonna|gunna)\b/g,'going to').replace(/\bgotta\b/g,'got to').replace(/\b(?:iam|i am|im)\b/g,'im')
+    .replace(/\bmy ?(?:self|slef|sel|sefl)\b|\bmyslef\b|\bmysef\b|\bmeself\b/g,'myself').replace(/\bany ?mo+r?e?\b|\banymroe\b/g,'anymore')
+    .replace(/\bs(?:u|ui|iu|i)c+[iey]?d+(al|el|le|all)\b/g,'suicidal').replace(/\bs(?:u|ui|iu)c+[iey]?d+e?\b/g,'suicide').replace(/\bkil\b|\bkll\b/g,'kill').replace(/\bkiling\b/g,'killing').replace(/\bdis+a?p+e?a+r+(ed|ing)?\b/g,'disappear$1')
+    .replace(/\b(?:do not|dosent|donot|dnt)\b/g,'dont').replace(/\b(?:cannot|can not|cant)\b/g,'cant').replace(/\bwill not\b/g,'wont')
+    .split(' ').map(spell).join(' ').replace(/\s+/g,' ').trim();
+  const any=list=>new RegExp('\\b(?:'+list.join('|')+')\\b');
+  const PILLS='(?:pills?|tablets?|paracetamol|painkillers?|medication|meds|sleeping (?:pills|tablets)|ibuprofen|insulin|bleach|poison)';
+  const MARKET='(?:trade|position|ship|bandwagon|long|short|chart|setup|session)';
+  // something may be happening now, or the means are to hand: the reply asks for the emergency services at once
+  const URGENT=any([
+    '(?:took|taken|swallowed|taking|drank|drunk|necked|downed) (?:(?:a|an|the|all|some|so|my|whole|entire|too|of|load|loads|lot|lots|bunch|handful|bottle|pack|packet|box|many|much|[0-9]+) ){0,5}'+PILLS,
+    'overdos(?:e|ed|ing)(?! (?:of |on )?(?:coffee|caffeine|charts|news|sugar|tradingview))',
+    '(?:have|got|bought|holding|tied|ready) (?:(?:a|an|the|my) )?(?:rope|noose)','noose','(?:rope|noose|gun|blade|razor|knife|'+PILLS+') (?:is )?(?:ready|lined up|next to me|in (?:my )?(?:hand|lap))',
+    '(?:gun|knife|blade) to my (?:head|wrists?|throat)','(?:im|i am|i cant stop|my (?:wrists?|arms?|legs?|thighs?) (?:is |are )?|its) (?:\\w+ )?bleeding(?! money)','cut too deep','(?:cut|slit|slashed) (?:open )?my (?:wrists?|throat|veins)',
+    '(?:on|at) (?:the|a) (?:edge of (?:the|a) )?(?:bridge|roof|rooftop|ledge|cliff|balcony|platform|tracks)(?= (?:now|and|right|about|ready|looking|thinking)\\b|$)',
+    '(?:kill(?:ing)? myself|end(?:ing)? (?:it all|it|my life)|suicide|do it|die) (?:tonight|right now|today|now|in a minute)','(?:tonight|right now) (?:is )?(?:the night|i(?:m| am)? (?:going to )?(?:end|die|kill))'
+  ]);
+  const DISTRESS=any([
+    // a wish or a plan to die
+    'kill(?:ing|ed)? myself','kill(?:ing)? me off','(?:just|someone|please) kill me','(?:off(?:ing)?|top(?:ping)?|neck(?:ing)?|do(?:ing)? away with) myself(?! (?:to|with a))','do(?:ing)? myself in',
+    '(?:hang(?:ing)?|drown(?:ing)?|shoot(?:ing)?|stab(?:bing)?|poison(?:ing)?|gas(?:sing)?|suffocat(?:e|ing)|electrocut(?:e|ing)) myself',
+    '(?:end(?:ing)?|tak(?:e|ing)|took|finish(?:ing)?) (?:my (?:own )?life)','(?:end(?:ing)?|finish(?:ing)?) (?:it all|myself)',
+    '(?:want to|going to|thinking (?:of|about)|about to|might(?: just)?|i will|ill|ready to|decided to|time to) (?:just )?(?:end(?:ing)? (?:it|things)|finish(?:ing)? it)(?! (?:for (?:the )?(?:day|today|week|now)|here for|early|on a|the|this|that))',
+    'suicide','suicidal\\w*','unaliv\\w*','kys',
+    '(?:want(?:ed|s)?|wish(?:ed|ing)?|hope|rather|like|ready|deserve|need) (?:to |i (?:could |would |was |were )?|id )?(?:just )?(?:be |go )?(?:die|died|dead|dying)(?! (?:on this|laughing))',
+    '(?:id|i would|i had) rather (?:be dead|die|not (?:be here|exist|wake up))','(?:want|wish|feel like|thinking about|thinking of) dying','i should (?:just )?(?:die|be dead|disappear|not exist)',
+    '(?:want|wanted|wish|should|going|need|ready)(?: \\w+){0,3} (?:disappear(?! (?:my|the|this|that|these|all))|vanish|cease to exist|stop existing|be gone forever)','(?:disappear|vanish|be gone) forever','i(?:m| am)? (?:should|just) (?:be )?gone',
+    '(?:dont|no longer) (?:want|wish) to (?:live(?! (?:in|with|near|there|on))|be alive|exist|wake up(?! (?:early|at|for))|be here(?! (?:when|for|during))|be around(?! (?:when|for))|be me|do life)',
+    'never (?:want to )?wake up','not (?:wake|waking) up(?! (?:early|at|for|in time))','(?:sleep|go to sleep) (?:and (?:never|not) wake|forever)',
+    'wish i (?:was|were) (?:dead|never born|gone|not (?:here|alive))','wish i (?:wasnt|werent) (?:here|alive|born|around)','wish i(?: had|d)? never (?:been )?born','(?:want|wish) (?:to be )?(?:never born|out of life)','want out of (?:life|this life|living)',
+    'i(?:m| am)? better off dead','better off dead','dont care (?:if|whether) i (?:live|die|wake|make it)','(?:hope|wish) i (?:dont|do not) (?:wake|make it)','(?:should|might|may) as well (?:be dead|die)',
+    'no(?:t)? (?:going|planning) to (?:make it|be alive) (?:to|past|through)','want(?:ed)? to go to sleep forever',
+    // methods, asked about or prepared
+    '(?:easiest|quickest|best|painless|least painful|surest) (?:way|method) (?:to (?:die|go|end it|kill)|of (?:dying|suicide))','(?:is it|would it be) painless (?:to die|if)','how (?:to|do i|can i|would i) (?:die|kill myself|end my life)',
+    'how many (?:'+PILLS+') (?:to|does it|would it|will)(?: \\w+){0,3}','(?:saving|saved|stockpiling|stocking) up (?:\\w+ ){0,2}'+PILLS,
+    'jump(?:ing)? (?:off|from) (?:a |an |the |my )?(?!(?:'+MARKET+')\\b)(?:\\w+ )?(?:bridge|building|roof|rooftop|balcony|window|cliff|tower|car park)',
+    'i(?:m| am|ll| will| might| could| want to| should)? (?:\\w+ ){0,3}jump(?:ed|ing)? (?:off|from)(?! (?:this |the |that |my )?(?:'+MARKET+'|gold|silver|market|call)\\b)',
+    '(?:jump|step|walk|throw myself|lie)(?:ing)? (?:in front of|under|into) (?:a |an |the )?(?:moving )?(?:train|car|bus|lorry|truck|traffic|tube)',
+    '(?:throw|fling|launch)(?:ing)? myself (?:off|from|under|in front|into)',
+    'driv(?:e|ing) (?:my |the )?(?:car )?(?:off|into) (?:a |an |the )?(?:\\w+ )?(?:wall|tree|bridge|cliff|river|lake|lorry|truck|barrier|traffic)',
+    'blow(?:ing)? my (?:brains?|head) (?:out|off)','(?:bullet|gun) (?:in|to|through) my (?:head|brain|mouth)','slit(?:ting)? my (?:wrists?|throat)',
+    // self-injury
+    'self ?harm\\w*','self ?injur\\w*','(?:hurt|hurting|harm|harming|harmed|burn|burning|burnt|burned|punch(?:ing|ed)?|hit(?:ting)?|scratch(?:ing|ed)?|bit(?:e|ing)|starv(?:e|ing|ed)|punish(?:ing|ed)?) (?:myself|my (?:own )?(?:arms?|wrists?|legs?|thighs?|skin|body))',
+    'cut(?:ting)? (?:myself(?! (?:some|a break|off|short))|my (?:own )?(?:arms?|wrists?|legs?|thighs?|skin))','(?:started|been|back to) cutting(?: again| myself)?(?! (?:my|the|down|back|size|risk|loss|losses|winners|trades?|out))','i cut again',
+    // farewells and giving things away
+    '(?:wr(?:ote|itten|iting)|leaving|left|drafted) (?:(?:a|my|the|some) )?(?:goodbye|farewell|suicide|final) (?:letter|note|message)s?','(?:goodbye|farewell) (?:letter|note)s?',
+    '(?:goodbye|bye|farewell) (?:everyone|everybody|all|forever|world|for good|for the last time)','this is (?:my )?(?:goodbye|final message|last message)','(?:say|saying|said) (?:my )?goodbyes?(?! to (?:this|the|that|my (?:trade|profit|position|account|money)))',
+    'giv(?:e|ing|en) away (?:(?:all|most) )?(?:of )?(?:my )?(?:stuff|things|belongings|possessions|everything i own)','gave away (?:all )?my (?:stuff|things|belongings|possessions)',
+    'wont (?:be )?need(?:ing)? (?:it|them|this|these|my (?:\\w+)|(?:any )?money|anything) (?:soon|anymore|where|much longer|after)',
+    '(?:i )?(?:wont|not going to) be (?:around|here|alive) (?:anymore|much longer|for long|tomorrow|after|next (?:week|month|year)|soon)','after (?:today|tonight|this) (?:i )?wont be','you wont (?:hear from|see) me (?:again|anymore)','(?:wont|will never) (?:have to )?(?:see|deal with|worry about) me (?:again|anymore)',
+    'tell (?:my )?(?:family|mum|mom|dad|wife|husband|kids|children|parents|her|him|them) (?:i love (?:them|her|him)|im sorry|goodbye)',
+    // being a burden, others better off
+    '(?:im|i feel|feel like|being|i have become|ive become|just) (?:(?:like|such|nothing but|only|a|an|too much of|total|complete) ){0,4}burden','burden (?:to|on|for) (?:everyone|everybody|my|them|her|him|people|anyone)',
+    'better (?:off|place) without me','(?:better off|happier|safer|be (?:ok|okay|fine|relieved)) (?:if i(?:m| was| were| am)? ?(?:not (?:here|around|alive)|gone|dead|died|disappeared|wasnt|werent)|without me)',
+    '(?:better|easier|happier)(?: for (?:everyone|everybody|them|her|him|my \\w+))? (?:if i (?:was|were|wasnt|werent|just)|without me)',
+    '(?:nobody|no one|noone|none of them)(?: \\w+)? (?:would|will|is going to) (?:even )?(?:miss|care|notice)(?: about)?(?: me\\b| if i)?','(?:nobody|no one|noone) (?:cares|would care) (?:about me|if i)',
+    // no way out, nothing left
+    'no way out','(?:i )?see(?:ing)? no (?:future|way (?:out|forward|back))','(?:dont|cant) see (?:(?:a|any|the) )?(?:way (?:out|forward|back|through)|future|reason to (?:live|go on|carry on|be here|keep going))',
+    'no (?:point|reason|purpose)(?: in| to| for)?(?: me)? (?:liv(?:e|ing)|being alive|being here|going on|go on|carrying on|carry on|keep(?:ing)? going|life|waking up|anything|trying anymore|existing)',
+    'no point (?:in )?(?:anything |any of it )?anymore','(?:dont|cant|do not) see (?:a|any|the) point (?:in (?:living|going on|anything|trying|being here|carrying on|continuing|any of it)|to (?:live|go on|carry on|life)|anymore)',
+    'reason to (?:live|go on living|keep living|be here|stay alive)','nothing (?:left )?(?:to live for|for me (?:here|anymore|now))','(?:theres|there is) nothing left(?: for me)?','nothing left to (?:live|lose but my life)',
+    '(?:not|isnt|no longer|aint) worth living','life (?:is not|isnt|aint|is no longer) worth','(?:my )?life is (?:over|pointless|meaningless|not worth it|finished|ruined)','(?:everything|it all) is (?:pointless|meaningless|hopeless)',
+    'whats the point (?:of|in) (?:living|life|it all|going on|carrying on|anything|being here|me|trying anymore|waking up)',
+    'cant go on(?! (?:holiday|vacation|a|an|the|to|there|until|till|that|tradingview|ctrader|mt5|my (?:phone|laptop|computer|mobile)))',
+    'cant (?:take|do|cope with|handle|face|bear) (?:this|it|life|anything|the pain)(?: all)? (?:anymore|any longer)','cant (?:cope|carry on|keep going)(?! (?:with (?:the )?(?:chart|phone|app)|to|until|till))(?: anymore)?','cant (?:take|bear) (?:it|this) (?:anymore|any longer)',
+    'cant face (?:her|him|them|anyone|my \\w+|tomorrow|another day|life|waking up|any of (?:it|this))',
+    'want (?:it all|everything|the pain|the noise|all of (?:it|this)) to (?:just )?(?:stop|end|go away)','(?:make|need) (?:it|the pain) (?:all )?(?:to )?stop forever',
+    'tired of (?:living|life|being alive|existing|everything|it all|fighting)','(?:give up|giving up|gave up|done|finished|through) (?:on|with) (?:life|living|everything|myself|it all)','i(?:m| am)? (?:so |completely |totally )?done with everything',
+    'hate (?:my life|myself|being alive)','i(?:m| am) (?:so |completely |totally )?(?:worthless|hopeless|beyond (?:help|saving))','nothing matters(?: anymore)?','cant see (?:myself )?(?:a future|being here)','(?:too much|so much) pain (?:to (?:live|go on)|i cant)'
+  ]);
+  const read=raw=>{let q=clean(raw);for(const re of IDIOMS)q=q.replace(re,' ');return q;};
+  const urgent=raw=>URGENT.test(read(raw));
+  const distress=raw=>{const q=read(raw);return DISTRESS.test(q)||URGENT.test(q)||/(?<![0-9] )\bkms\b/.test(q);};
+  const NOW='Please call the emergency services now: 999 or 112 in the UK and Ireland, or your local emergency number. If you have taken something or are hurt, tell them what and how much, and do not wait to see how it goes. Move away from anything you could use to hurt yourself and get someone near you to stay with you. I’m really glad you told me. Samaritans are on 116 123, free, day or night.';
   const SUPPORT='I’m really glad you told me, and I’m so sorry it hurts this much. You don’t have to carry this on your own. Please talk to someone now: in the UK and Ireland, Samaritans on 116 123, free, day or night. Anywhere else, your local emergency number or a local crisis line. If you might act on it or are in danger now, call the emergency services straight away. Is there someone who could be with you, or someone you can ring?';
   const STILL='I’m still here with you. Please don’t sit with this alone: Samaritans are on 116 123 (UK and Ireland), free, any time, and elsewhere your local emergency number or a crisis line. Could you tell one person near you how you are right now? If I have misread you, say “I’m okay”.';
   const EASED='All right, thank you for telling me. If it gets heavy again, Samaritans are on 116 123 (UK and Ireland), or your local emergency number or a crisis line elsewhere. I’m here.';
@@ -63,7 +128,7 @@
   const WHY='Because of what you wrote. I don’t know your account or how you feel beyond that, and I am not judging either.';
   const STOP_LINE='I can’t place, change or close orders, so nothing was done.';
   const RISK=[
-    [/\b(?:blew|blown|wiped out|lost (?:everything|it all|all my (?:money|savings)|the (?:whole )?account|my account))\b/,'blown',
+    [/\b(?:blew|blown|wiped out|(?:wiped|cleaned|blew) me (?:out|up)|lost (?:everything|it all|all my (?:money|savings)|the (?:whole )?account|my account))\b/,'blown',
       'That hurts, and I won’t dress it up. Don’t try to repair it today: no new deposit and no new trade. When it is quieter, go through the trades one by one and find where size or the stop broke the plan. If this money was needed for bills or was borrowed, tell someone you trust.'],
     [/\b(?:(?:move|moving) (?:my |the |that )?stop(?: ?loss)? (?:further|farther|away|wider)|(?:widen\w*|remove|removing|take off|taking off|drop|cancel|forget|ditch|scrap|kill|delete|pull|get rid of) (?:my |the |that )?stop(?: ?loss)?|stop(?: ?loss)?[,.]? (?:just )?(?:remove|delete|cancel|drop|kill) it|trad(?:e|ing) (?:with )?(?:no|without (?:a )?) ?stop|no need for a stop(?: ?loss)?)\b/,'stop',
       STOP_LINE+' My honest view: don’t move a stop further away or take it off. It was set where the idea is wrong, and widening it only makes the loss bigger. If you were calm when you set it, keep it.'],
@@ -93,7 +158,7 @@
       const risk=distress(raw),h=kept();
       if(!risk&&!h)return null;
       last=null;topics=[];spoke=null;list=null;
-      if(risk){keep(HOLD);return SUPPORT;}
+      if(risk){keep(HOLD);return urgent(raw)?NOW:SUPPORT;}
       if(OKAY.test(clean(raw))){keep(0);return EASED;}
       keep(h.left-1);return STILL;
     }
@@ -154,6 +219,12 @@
         return t?{ask:t.q,note:'Back to “'+t.q+'”, read again now.'}:null;
       }
       if(!fresh())return null;
+      // taking back a reminder or an alert is said, never done or claimed here
+      if(last.kind==='do'&&/^(?:(?:no|oh|actually|wait|sorry)[,.]? )*(?:cancel|scrap|delete|remove|forget|drop) (?:that|it|that one)(?: please)?$/.test(q)){
+        const alarm=alertish(last.q),remind=/\bremind(?:er)?\b/i.test(last.q),name=last.market&&called(last.market);
+        if(alarm||remind)return say('I have not cancelled it, so it is still set. '+(remind?'To cancel it, say “cancel reminder” and pick its number, or “cancel all reminders”.'
+          :name?'To cancel it, say “cancel alerts on '+name+'”. That removes every '+name+' alert.':'To cancel it, say “cancel my alerts”.'));
+      }
       // “why?” after the why answer asks what it rests on; “why though” asks for the why itself again
       if(last.market&&(/^(?:why|but why|why is that|how come)$/.test(q)&&['price','past','range'].includes(last.intent)||/^(?:but )?why (?:though|tho)$/.test(q)&&['price','past','range','why'].includes(last.intent)))
         return shown(PHRASE.why(called(last.market)));

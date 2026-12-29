@@ -62,8 +62,11 @@ function mount(H){
  mic.onclick=record;const drop=()=>{if(rec){rec.dropped=true;rec.stop();}};addEventListener('pagehide',drop);
  // ---- a chart picture ----
  async function see(source,question,chart){
+  // words typed with a picture are checked on this computer first (assets/saturn-talk.js)
+  const talk=window.AureumSaturnTalk;if(H.alive()&&question&&talk?.distress(question)){H.said(question);H.reply(talk.create().support(question));return;}
   if(H.busy()||!H.alive())return;H.said(question||'What do you see on this chart?');H.working(true);say('Looking at the chart…');
   try{const j=await call({do:'see',image:await shrink(source),question:question||'',...(chart?{chart}:{})});if(!H.alive())return;
+   if(j.care){H.reply(j.care);return;}
    const head=[j.market,j.timeframe].filter(Boolean).join(', ');
    H.reply((head?head+(j.direction!=='unclear'?': '+(j.direction==='sideways'?'going sideways':'leaning '+j.direction)+' on this picture':'')+'.\n':'')+j.seen.map(x=>'• '+x).join('\n')+(j.unsure?'\nNot sure about: '+j.unsure:'')+'\n'+(j.measured?'A description, not advice. Prices were checked against the chart’s own range.':'A description, not advice. Prices are read from the picture and can be misread: check them on the chart.'));
   }catch(e){if(H.alive())H.reply(e.message);}finally{if(H.alive()){say('Ready');H.working(false);H.latest();}}
@@ -102,12 +105,12 @@ function mount(H){
  }
  // ---- this computer's own AI (Chrome's built-in one): plain talk only, when the desk's AI cannot answer. Nothing leaves the computer ----
  const LM=()=>(typeof LanguageModel!=='undefined'?LanguageModel:null),OPT={expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]};
- const SYS='You are a friendly companion on a trading desk website. Answer in two or three short plain sentences. You have no market data: never state a price, a date, a figure or news, and say so when asked for one. Never advise buying or selling.';
+ const SYS='You are a friendly companion on a trading desk website. Answer in two or three short plain sentences. You have no market data: never state a price, a date, a figure or news, and say so when asked for one. Never advise buying or selling. If the message suggests any risk of suicide or self-harm, however indirect, reply only with warm support and crisis help: Samaritans 116 123 (UK and Ireland), otherwise the local emergency number or a crisis line, and nothing about trading.';
  async function ready(){try{return LM()?await LM().availability(OPT):'unavailable';}catch{return 'unavailable';}}
  async function fallback(q){
   if(await ready()!=='available')return '';
   try{const s=await LM().create({...OPT,initialPrompts:[{role:'system',content:SYS}]});const t=String(await s.prompt(String(q).slice(0,1000),{signal:AbortSignal.timeout(30000)})).replace(/\s+/g,' ').trim();s.destroy();
-   return !t||/\d/.test(t)||/\b(?:buy|sell) (?:now|here|it)\b/i.test(t)?'':t.slice(0,700)+'\nAnswered by this computer’s own AI, without the desk’s data.';}catch{return '';}
+   if(/116 ?123/.test(t))return t.slice(0,700);return !t||/\d/.test(t)||/\b(?:buy|sell) (?:now|here|it)\b/i.test(t)?'':t.slice(0,700)+'\nAnswered by this computer’s own AI, without the desk’s data.';}catch{return '';}
  }
  async function localRow(){
   const a=await ready();if(!H.alive()||a==='unavailable')return;local=el('div','ac-local-ai');const b=el('button','',a==='available'?'This computer’s AI is ready as a backup':'Set up this computer’s own AI as a backup'),n=el('small','',a==='available'?'It answers small talk when the desk’s AI is resting. Nothing leaves this computer.':'Your browser downloads it once, several gigabytes. Nothing you type to it leaves this computer.');

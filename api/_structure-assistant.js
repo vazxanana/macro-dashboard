@@ -114,6 +114,7 @@ const SCHEMA = { type: 'object', additionalProperties: false, required: ['summar
   timeframes: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['tf', 'direction', 'why'], properties: { tf: { type: 'string' }, direction: { type: 'string', enum: DIRS }, why: { type: 'string' } } } },
   watch: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['level', 'what'], properties: { level: { type: 'number' }, what: { type: 'string' } } } } } };
 
+const CARE = require('./_care.js');
 const SYSTEM = [
   'You are the structure analyst of a small trading desk. You explain DIRECTION, MARKET STRUCTURE and the MARKET CYCLE of one market in plain words, from the facts you are given and nothing else.',
   'The facts are a reading of closed candles: per timeframe the trend, breaks of structure (BO: a close beyond a swing with the trend; ChoCh: the first close against it), the protected swing whose close-through flips the trend, the move\'s extreme, internal breaks (iBO) and the internal leg; and the market cycle: each timeframe read against the one under it as moving, pulling back (the lower timeframe made a ChoCh against it) or in continuation (it broke back with it), with the move\'s 50%, its origin and its extreme.',
@@ -122,7 +123,7 @@ const SYSTEM = [
   'Never give a trade instruction: never tell anyone to buy, sell, enter, exit, go long or short, or what size or risk to take; never talk about stops or moving them. Never state a forecast as fact ("price will fall"): speak of what the structure shows and what a close beyond a level would mean ("a close above X would", "the cycle points to"). Never call this a proven, tested or guaranteed edge: it is a reading of structure, not advice and not a tested edge.',
   'Short sentences, everyday words; when you use a term (BO, ChoCh, iBO, 50%, origin) say what it means the first time.',
   'Answer with JSON only: {"summary": "2 to 4 sentences, under 600 characters: the direction top-down and the stage of the cycle", "timeframes": [{"tf": "D1", "direction": "up | down | sideways | unclear", "why": "one sentence"}] one per timeframe in the facts, "cycle": "2 to 3 sentences: where the cycle stands and the path it points to", "watch": [{"level": 0, "what": "what a close beyond this level would change"}] 1 to 4 items, "question": "one short question back, or an empty string"}.',
-].join('\n');
+].join('\n') + CARE.RULE + ' Put that support in "summary", with empty timeframes, watch, cycle and question.';
 
 // body -> { system, prompt, schema, facts, levels, factsText }; throws a 400 on a bad body
 function buildRequest(b, nowS) {
@@ -159,6 +160,7 @@ function textProblem(k, v, allowed) {
 }
 // text -> { ok, answer } | { ok: false, why: [..] }
 function parseAnswer(text, q) {
+  if (CARE.isCare(text)) return { ok: true, answer: { summary: CARE.REPLY, timeframes: [], cycle: '', watch: [] } };
   let j = null; const t = String(text || ''), a = t.indexOf('{'), z = t.lastIndexOf('}');
   try { j = JSON.parse(a >= 0 && z > a ? t.slice(a, z + 1) : t); } catch (e) { return { ok: false, why: ['not JSON'] }; }
   if (!isObj(j)) return { ok: false, why: ['not an object'] };
