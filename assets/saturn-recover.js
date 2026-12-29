@@ -41,6 +41,38 @@
     function support(raw){const care=talk.support(raw);if(care){last=null;end=null;asked=0;}return care;}
     function reset(){turn=0;last=null;end=null;asked=0;talk.reset();}
 
+    // the markets a sentence names, one entry each, shortest wording first
+    function spans(q){
+      const w=String(q).toLowerCase().split(/\s+/),used=[],out=[];
+      for(let size=1;size<=3;size++)for(let i=0;i+size<=w.length;i++){
+        if(w.slice(i,i+size).some((x,j)=>used[i+j]))continue;
+        const text=w.slice(i,i+size).join(' ').replace(/^[^a-z0-9]+|[^a-z0-9]+$/g,''),key=text&&desk()?.marketIn?.(text);
+        if(!key)continue;
+        for(let j=0;j<size;j++)used[i+j]=true;
+        out.push({key,text,at:i,end:i+size});
+      }
+      return out.sort((a,b)=>a.at-b.at).filter((x,i,all)=>!(i&&all[i-1].key===x.key&&all[i-1].end===x.at));
+    }
+    const CORRECTION=/^(?:(?:no|sorry)\b|i (?:meant|mean|said)\b|actually\b|not\b|make (?:that|it)\b|(?:and )?(?:now )?(?:do )?(?:the )?same\b)|\bnot (?:the )?\w+$/;
+    const NOTE=/^(?:(?:please|can you) )*(?:remember|note|make a note|keep in mind|don'?t forget)\b/i;
+    const which=text=>{const fresh=last&&last.turn===turn-1;if(fresh){keepLast();asked=turn;}return {text};};
+
+    function markets(q){
+      const lone=/^(?:no[,.]? )?not (.+)$/.exec(q),pair=/^(?:no[,.]? )?not (.+?)[,;] ?(?:but |i meant )?(.+)$/.exec(q),back=/^(?:no[,.]? )?(.+?)[,;]? not (.+)$/.exec(q);
+      const fresh=last&&last.turn===turn-1;
+      for(const [no,yes] of [pair&&[pair[1],pair[2]],back&&[back[2],back[1]]].filter(Boolean)){
+        const a=market(no),b=market(yes);if(!a||!b||a===b)continue;
+        const named=fresh?spans(last.q):[],hit=named.find(x=>x.key===a);
+        if(!hit||named.some(x=>x.key===b)||last.kind==='do'&&(named.length>1||NOTE.test(last.q)))return which('I have changed nothing. Say the whole request again with '+called(b)+' in it.');
+        if(named.length===1)return {pass:'no, i meant '+yes};
+        const ask=last.q.toLowerCase().replace(hit.text,called(b));
+        return {ask,note:'Read as “'+ask+'”.'};
+      }
+      // “not gold” on its own is never a request about gold
+      if(lone&&market(lone[1]))return which('Not '+called(market(lone[1]))+': which market did you mean? I have changed nothing.');
+      return null;
+    }
+
     function recover(q,answer){
       const recent=end&&turn-end.turn<=1,fresh=last&&last.turn===turn-1;
       if(WHY_FAILED.test(q)||DID_IT.test(q)){
@@ -58,21 +90,18 @@
       if(RETRY.test(q))return talk.rewrite('again',answer)||null;
       // the answer to our own “which one?”: a market or a timeframe on its own changes the earlier request
       if(asked===turn-1&&fresh&&market(q))return talk.rewrite('no, i meant '+q,answer)||undefined;
+      const swap=markets(q);
+      if(swap)return swap.pass?talk.rewrite(swap.pass,answer)||undefined:swap;
       if(!fresh)return undefined;
+      if(CORRECTION.test(q)&&spans(q).length===1){
+        // a note is kept as written; with two markets on the table it is not ours to pick which one changes
+        if(last.kind==='do'&&NOTE.test(last.q))return which('That was a note, and I have not changed it or added another. Say the whole sentence again the way you want it.');
+        const named=spans(last.q);
+        if(named.length>1&&!named.some(x=>x.key===spans(q)[0].key))return which('Which should '+called(spans(q)[0].key)+' replace, '+named.map(x=>called(x.key)).join(' or ')+'? I have changed nothing. Say for example “'+called(spans(q)[0].key)+', not '+called(named[0].key)+'”.');
+      }
       if(REJECT.test(q)){
         keepLast();asked=turn;
         return {text:'Which one did you mean? The last request I took up was '+quote(last.q)+', and I have changed nothing. Name the market or the timeframe, for example “silver” or “h4”.'};
-      }
-      // “silver, not gold” and “not gold, silver”: only when the refused one is the market just read
-      const pair=/^(?:no[,.]? )?not (.+?)[,;] ?(?:but )?(.+)$/.exec(q),back=/^(?:no[,.]? )?(.+?)[,;]? not (.+)$/.exec(q);
-      for(const [no,yes] of [pair&&[pair[1],pair[2]],back&&[back[2],back[1]]].filter(Boolean)){
-        const a=market(no),b=market(yes);
-        if(a&&b&&a===last.market&&a!==b)return talk.rewrite('no, i meant '+yes,answer)||undefined;
-      }
-      const lone=/^(?:no[,.]? )?not (.+)$/.exec(q);
-      if(lone&&last.market&&market(lone[1])===last.market){
-        keepLast();asked=turn;
-        return {text:'Not '+called(last.market)+': which market, then? I have changed nothing.'};
       }
       const f=ON_FRAME.exec(q);
       if(f&&(LEAD.test(q)||asked===turn-1)){

@@ -59,6 +59,14 @@ test('a desk answer that says it could not read counts as a failure; an older on
   const c=after('gold price');c.t.outcome(false,'x');c.say('something else entirely');
   assert.match(c.say('why did that fail').text,/no failed request/);
 });
+test('two markets: only the one refused is replaced, and an unnamed one is asked about',()=>{
+  assert.equal(after('compare gold and silver').say('not silver, oil').ask,'compare gold and wti oil');
+  assert.match(after('compare gold and silver').say('no, oil').text,/Which should .* replace/);
+});
+test('a note is never rebuilt by a correction, and “not gold” is never read as gold',()=>{
+  const r=after('remember that I chase entries').say('no, silver');assert.equal(r.ask,undefined);assert.match(r.text,/not changed it or added another/);
+  for(const c of [after('levels for gold','silver price'),after()]){const x=c.say('not gold');assert.equal(x.ask,undefined);assert.match(x.text,/which market did you mean/);}
+});
 test('nothing failed means no reason is made up, and an old failure is forgotten',()=>{
   assert.match(after('gold price').say('why did that fail').text,/no failed request/);
   const c=after('gold price');c.t.outcome(false,'x');for(const q of ['levels for silver','silver price'])c.say(q);
