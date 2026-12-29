@@ -99,3 +99,31 @@ test('missing candles are said, never filled; replay stands at the replayed cand
   assert.match((await page({data:{}}).say('analyse gold')).text,/Nothing is guessed/);
   const p=page();p.replay(true);assert.match((await p.say('analyse silver')).text,/replay is running/);
 });
+
+test('every timeframe is judged against the lowest timeframe’s last close, and a crossed invalidation is said',async()=>{
+  let inside=0,crossed=0;
+  for(let s=1;s<=60;s++){
+    const base=walk(900,s*97,NOW,30000),agg=sec=>{const o=[];for(const b of base){const t=Math.floor(b.time/sec)*sec,l=o.at(-1);if(l&&l.time===t){l.high=Math.max(l.high,b.high);l.low=Math.min(l.low,b.low);l.close=b.close;}else o.push({...b,time:t});}return o.slice(-900);};
+    const t=(await page({data:{'15m':base.slice(-900),'1h':agg(3600),'4h':agg(14400),'1d':agg(86400)}}).say('analyse gold')).text,num=x=>+x.replace(/,/g,''),px=num(t.match(/Last close ([\d,.]+)/)[1]);
+    for(const blk of t.split('Agreement:')[0].split('\n• ')){
+      for(const m of blk.matchAll(/(?:Demand|Supply) ([\d,.]+) to ([\d,.]+):[^\n]*price is in it/g)){inside++;assert.ok(px>=num(m[1])-0.01&&px<=num(m[2])+0.01,s+' '+m[0]);}
+      const m=blk.match(/Invalid on an? \S+ close (above|below) ([\d,.]+)/);if(!m)continue;
+      const beyond=m[1]==='below'?px<num(m[2]):px>num(m[2]);if(beyond)crossed++;assert.equal(/Already crossed/.test(blk),beyond,s+' '+blk);
+    }
+  }
+  assert.ok(inside&&crossed,inside+' '+crossed);
+});
+
+test('wider wordings are understood; lessons and ordinary messages are not taken',()=>{
+  for(const q of ['mtf gold','multi time frame analisis xauusd','checj gold mutli timframe','top dwn analysis glod','do the timeframes agree on gold','gold all tfs','btcusd multi tf','htf vs ltf on eurusd','what invalidates the gold setup','got any setups for me','weekly to m15 breakdown for gold','whats gold doing on all timeframes'])assert.ok(M.intent(q),q);
+  for(const q of ['what is a multi timeframe analysis','what is multi timeframe analysis','how do i do top down analysis','teach me about timeframes','sync the timeframes on my charts','set up two charts','write a pine script for a multi timeframe ema','do you agree','whats the trend on gold','preview chart setup: show gold 1h','compare gold 15m and silver 1h','compare gold 15m and gold 1h','gold on 5m, 15m and 1h','same setup on silver 15m and EURUSD 4h','change the timeframe to m15','i had a great setup yesterday and missed it','what would invalidate it'])assert.equal(M.intent(q),null,q);
+});
+
+test('follow-ups: another market, another timeframe, why, and again',async()=>{
+  const after=async q=>{const p=page();await p.say('analyse gold');return (await p.say(q))?.text??null;};
+  assert.match(await after('and eurusd?'),/^EURUSD/);assert.match(await after('now do silver'),/^XAG/);
+  assert.match(await after('and on h4?'),/^• H4: /);assert.match(await after('why'),/As read on/);
+  assert.match(await after('at what level is that dead'),/candle close of that timeframe/);
+  assert.match(await after('what changed on the timeframes'),/^Since .*no direction changed/);
+  for(const q of ['and then buy gold','do you agree','thanks mate','what time is it','open the journal','undo'])assert.equal(await after(q),null,q);
+});
