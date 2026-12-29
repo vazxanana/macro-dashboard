@@ -248,6 +248,8 @@
       <canvas class="cp-sess" aria-hidden="true"></canvas><div class="cp-host ms-chart"></div><div class="cp-lvt" aria-hidden="true"></div><div class="cp-rps" aria-hidden="true" hidden><i></i><span></span></div><div class="cp-msg" role="status"></div><button type="button" class="cp-now" hidden aria-label="Jump to the latest candle" title="Jump to the latest candle (End)"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l5 5-5 5M11 5l5 5-5 5"/></svg><span>Latest</span></button>
       <div class="cp-rp" hidden><button type="button" class="rpi" data-rp="back" title="One candle back (←)" aria-label="One candle back">${RP_IC.back}</button><button type="button" class="rpi rpp" data-rp="play" title="Play / pause (Space)" aria-label="Play">${RP_IC.play}</button><button type="button" class="rpi" data-rp="fwd" title="One candle forward (→)" aria-label="One candle forward">${RP_IC.fwd}</button>
       <button type="button" data-rp="speed" title="Speed">1×</button><button type="button" class="rpi" data-rp="pick" title="Go back: choose an earlier candle on the chart" aria-label="Choose an earlier candle">${RP_IC.pick}</button><button type="button" data-rp="restart">Restart</button><span class="cp-rpt"></span><button type="button" data-rp="exit" aria-label="Exit replay"><i aria-hidden="true">✕</i><span>Exit replay</span></button></div>`;
+    const area = C.layOf(S.lay)?.a?.[i];
+    if (area) el.style.setProperty('--ga', area);
     $('#cp-grid').appendChild(el);
     const host = $('.cp-host', el), chart = LW.createChart(host, chartOpts({ i })), series = chart.addSeries(LW.CandlestickSeries, candleOpts({ i }));
     const vol = chart.addSeries(LW.HistogramSeries, { priceScaleId: 'vol', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false });
@@ -2756,6 +2758,7 @@
     (document.fullscreenElement||document.body).append(guide);show(0);guide.showModal();
   }
 
+  const desktopFloat=()=>matchMedia('(min-width: 701px)').matches&&!handset&&!UP();
   function floatingDesktop(){
     const tutorial=document.createElement('button');
     tutorial.type='button';tutorial.id='cp-learn';tutorial.className='cp-b';
@@ -2778,7 +2781,7 @@
       b.onclick=()=>floatMenu(b,kind);parent.append(b);
     }
     function update(){
-      const on=media.matches&&!handset&&!UP();
+      const on=desktopFloat();
       // The global desk theme also styles headers. Only the floating controls should cast a shadow.
       const phone=!on&&!UP();
       for(const el of [$('#cp-b-sym'),$('#cp-px')]){
@@ -2793,7 +2796,7 @@
         if(on||phone)bar.style.setProperty(prop,value,'important');
         else bar.style.removeProperty(prop);
       }
-      if(on===floating())return;
+      if(on===floating() && (!on || roots.length))return;
       closePop();app.toggleAttribute('data-float',on);
       if(!on){
         for(const [slot,el] of moved.splice(0))slot.replaceWith(el);
@@ -3004,6 +3007,17 @@
     window.msCharts = window.msCharts || { list: [], add(cx) { this.list.push(cx); document.dispatchEvent(new CustomEvent('ms:chart', { detail: cx })); } };
     // /pro?s=<market> (the Desk's Charts links, 5 Dec 2026): the chart in use opens on that market
     { let q = null; try { q = new URLSearchParams(location.search).get('s'); } catch (e) {} if (q && C.BY[q]) { const cl = S.cells[S.act]; cl.k = q; if (!C.tfOk(q, cl.tf)) cl.tf = '1h'; delete cl.cmp; save(); } }
+    // Resolve the workspace geometry before the library allocates its canvases.
+    // Opening with the default sidebar and then expanding triggers a second resize.
+    document.body.dataset.wl = S.wl ? '1' : '0';
+    $('#cp-app').toggleAttribute('data-float', desktopFloat());
+    const initialLayout = C.layOf(S.lay);
+    if (initialLayout) {
+      const grid = $('#cp-grid');
+      grid.dataset.n = initialLayout.n;
+      grid.dataset.lay = initialLayout.id;
+      sizeGrid(initialLayout);
+    }
     for (let i = 0; i < Math.max(1, S.n); i++) mkCell(i);   // only the charts in view: layout() makes the others when they are asked for
     wire(); layout(S.lay); floatingDesktop(); wl(); wlQuotes(); clock(); paperHost(); applyMode();
     new ResizeObserver(() => { sizeCells(); CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { margins(c, true); legend(c); } sessSoon(c); if (c && c.wm) try { mark(c); } catch (e) {} }); }).observe($('#cp-grid'));   // the watermark follows the cell's width

@@ -137,3 +137,10 @@ test('Desk panels load once from stamped chart templates, even on a stalled feed
     assert.deepEqual(loaded.map(s => s.src.split('/')[2].split('?')[0]), tools);
   }
 });
+
+test('opening dimensions are applied before the first chart is constructed', () => {
+  const opening = source('assets/charts-pro.js').split('function start() {')[1].split('mkCell(i)')[0];
+  assert.match(opening, /document.body.dataset.wl = S.wl/);
+  assert.match(opening, /desktopFloat\(\)/);
+  assert.match(opening, /sizeGrid\(initialLayout\)/);
+});
