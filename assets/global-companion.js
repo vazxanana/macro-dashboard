@@ -76,7 +76,7 @@ async function api(body,signal){
 // Optional assistant code is only requested after the existing account check.
 // The page supplies fingerprinted URLs. Restrict execution to these local modules.
 async function loadCompanionModules(){
- const expected=['pet-tasks','companion-more','companion-live','companion-session','saturn-planner','saturn-talk'];
+ const expected=['pet-tasks','companion-more','companion-live','companion-session','saturn-planner','saturn-talk','saturn-coach'];
  await Promise.all(expected.map(name=>{
   const tag=document.head.querySelector('template[data-companion-module="'+name+'"]');
   const src=tag?.content.querySelector('script')?.getAttribute('src');
@@ -164,6 +164,11 @@ async function start(){
  catch{status.textContent='Clipboard unavailable. Select the reply text to copy it.';}};
  localOnly.onchange=()=>{clearPageRun();status.textContent=localOnly.checked?'On this page only. Unsupported requests will not contact the planner.':'Planner available for supported requests.';};
  const brain=who.u==='owner'?window.AureumPetTasks?.brain?.(who.u,()=>localStorage,()=>sessionStorage,()=>Date.now()):null;
+ // Goals, habits and mistakes the person confirmed, for every account (assets/saturn-coach.js). The owner's older learning stays where it is: listed and forgotten with it.
+ const coach=window.AureumSaturnCoach?.create({u:who.u,store:()=>localStorage,
+  other:brain?()=>{try{const v=JSON.parse(localStorage.getItem('aureum.saturn.learning.v2:'+who.u)||'{}');return [...(v.goals||[]).map(g=>'goal • '+g),...(v.notes||[]).slice(-10).map(n=>'mistake • '+n.label)].map(x=>String(x).slice(0,180));}catch{return [];}}:undefined,
+  forgetOther:brain?()=>{brain.respond('forget my preferences');return !!brain.respond('forget all learning')&&localStorage.getItem('aureum.saturn.learning.v2:'+who.u)===null;}:undefined})||null;
+ const coachContext=()=>{let s=null,market=null;try{s=JSON.parse(localStorage.getItem('aureum.pet.session.v1:'+who.u)||'null');}catch{}if(!s?.on||Date.now()-s.at>=14*36e5)s=null;try{market=chartPage?context(false).market:null;}catch{}return {session:s,market};};
  // Results live outside the transcript, planner, saved turns and text-to-speech.
  // A single, explicitly saved focus list per account and browser. No source,
  // answer, chart value or candle identifier goes into the stored record.
@@ -7553,7 +7558,7 @@ async function start(){
  function refreshGreeting(){if(brain?.greeting)greetingHeading.textContent=brain.greeting(defaultGreeting);}
  refreshGreeting();
  let trendHelp=null;
- function resetConversation(){clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.release?.(petWorld);talk?.reset();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
+ function resetConversation(){clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.release?.(petWorld);talk?.reset();coach?.release();live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
  stop.onclick=()=>planning?.abort();
  async function prepareTalk(q){
   const controller=new AbortController();
@@ -9215,6 +9220,7 @@ async function start(){
  };
  async function ask(q,voiceCheck=null,trendToken=null){
   if(busy||!q.trim()||disposed||!identityReady)return;live?.stopDictation?.();q=q.trim();moods?.voice?.stop();clearBacktest();
+  if(typeof coach!=='undefined')coach?.heard(q);
   const reflection=brain?.reflectionTurn?.(q);
   if(reflection){
    clearRecovery();message('user',q,false,false,true,true);input.value='';
@@ -9280,7 +9286,15 @@ async function start(){
    clearRecovery();message('user',q,false);input.value='';working(true);await doSteps(contextual);return;
   }
   const habitChartContext=chartPage&&context(false);
-  const focus=brain?.respond(q,habitChartContext&&habitChartContext.market,lastDesk,habitChartContext?.frame??null,habitChartContext);
+  let focus=brain?.respond(q,habitChartContext&&habitChartContext.market,lastDesk,habitChartContext?.frame??null,habitChartContext);
+  // the coach takes what the older learning left, and answers questions about the whole memory itself
+  // a session waiting for its numbers keeps them
+  const numbers=session?.waiting()&&!coach?.asking()&&/\d|percent|\b(?:one|two|three|four|five)\b/i.test(q);
+  // the older mistake review that cannot run hands the sentence on
+  if(typeof coach!=='undefined'&&!numbers&&(!focus||/^Private mistake review is unavailable/.test(focus.text||'')||!focus.steps&&/\b(?:know about me|remember about me|everything about me|your memory|my memory)\b/i.test(q))){
+   const coached=coach?.turn(q,coachContext());
+   if(coached)focus=coached;
+  }
   if(focus?.text||focus?.steps){
    if(focus.resetTopic)lastDesk=null;
    if(focus.private)refreshGreeting();
@@ -10109,8 +10123,11 @@ async function start(){
   if(disposed||!identityReady||document.hidden||!window.AureumPetDesk)return;
   const item=await window.AureumPetDesk.soon();
   if(disposed||!identityReady||document.hidden)return;
-  if(!brain&&!item){heads.hidden=true;return;}
+  if(!brain&&!item)heads.hidden=true;
   if(!item||told.has(item.id)){
+   if(coach&&!busy&&heads.hidden&&!live?.on()&&!session?.waiting()&&!input.value.trim()){
+    const note=coach.suggest(coachContext());if(note){speakUp(note);return;}
+   }
    if(brain&&!busy&&heads.hidden&&!live?.on()&&!session?.waiting()&&!input.value.trim()){
     const note=brain.nudge();if(note)speakUp(note);
    }
