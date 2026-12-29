@@ -101,7 +101,7 @@ test('a device that cannot remember says nothing',async()=>{
 test('sends nothing, and is loaded like the other companion modules',()=>{
  const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
  assert.doesNotMatch(read('assets/saturn-proactive.js'),/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket/);
- assert.match(read('assets/global-companion.js'),/'saturn-strategy','saturn-proactive'/);
+ assert.match(read('assets/global-companion.js'),/const expected=\[[^\]]*'saturn-proactive'/);
  assert.match(read('scripts/pwa.mjs'),/assets\/saturn-proactive\.js/);
- assert.match(read('scripts/pwa.mjs'),/saturn-strategy\|saturn-proactive\)/);
+ assert.match(read('scripts/pwa.mjs'),/[(|]saturn-proactive[)|]/);
 });

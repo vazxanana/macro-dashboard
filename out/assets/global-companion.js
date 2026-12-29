@@ -9420,7 +9420,7 @@ async function start(){
    try{text=await skills.answer(deskAsk);}catch{}
    if(disposed||!identityReady)return;
    if(stale()){working(false);return;}
-   talk?.outcome?.(!!text&&!window.AureumSaturnTalk?.unreadable?.(text),text?text.trim().split(/(?<=\.)\s/)[0]:'the desk figures could not be read just then');
+   talk?.outcome?.(!!text&&!window.AureumSaturnTalk?.unreadable?.(text),text?(text.trim().match(/^[\s\S]*?\.(?=\s|$)/)||[text.trim()])[0]:'the desk figures could not be read just then');
    if(text||!brain){lastDesk=deskAsk;lastTopicAt=Date.now();brain?.remember(deskAsk,chartPage&&current.market);}message('assistant',text||'I couldn’t read that just now. Try again in a moment.',false);
    const said=text&&log.lastElementChild?.querySelector('span');if(said){layOut(said,text);log.lastElementChild.classList.add('ac-rich');endDue=false;log.scrollTop=Math.max(0,log.lastElementChild.offsetTop-6);}
    offer(text?skills.next(deskAsk):skills.next(null));

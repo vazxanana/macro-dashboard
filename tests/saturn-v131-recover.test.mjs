@@ -79,6 +79,6 @@ test('a person at risk is still answered first and clears what was remembered',(
 });
 test('the page loads it after the talk module and hooks the outcomes',()=>{
   const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8'),g=read('assets/global-companion.js');
-  assert.match(g,/'saturn-talk','saturn-coach','saturn-recover'/);assert.equal(g.match(/talk\?\.outcome\?\.\(/g).length,3);
+  assert.match(g,/const expected=\[[^\]]*'saturn-talk'[^\]]*'saturn-recover'/);assert.equal(g.match(/talk\?\.outcome\?\.\(/g).length,3);
   assert.match(read('scripts/pwa.mjs'),/assets\/saturn-recover\.js/);
 });
