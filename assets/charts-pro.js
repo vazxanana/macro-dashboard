@@ -2749,6 +2749,22 @@
         if(!gone.length)return a.list?'That indicator is not on the chart.':'There are no indicators on the chart.';
         S.ind=S.ind.filter((x)=>!gone.includes(x));redo();return 'Removed '+gone.map(title).join(', ')+'.';
       },
+      // Saturn's planner (batch 124): the panel in use, closed candles of any timeframe, several drawings at once, and a rule as a script
+      async panel(a){if(!(a.n>=1&&a.n<=S.n))fail('There is no panel '+a.n+'.');setAct(a.n-1);await ready(S.act);return 'Panel '+a.n+' is selected.';},
+      async rows(a){if(!C.BY[a.k]||!C.TF[a.tf]||!C.tfOk(a.k,a.tf))return null;return (await bars(a.k,a.tf,'n='+Math.min(5000,Math.max(50,a.n|0)))).map((b)=>({time:b.time,open:b.open,high:b.high,low:b.low,close:b.close}));},
+      async shapes(a){await ready(S.act);if(a.k!==S.cells[S.act].k&&a.add.length)fail('The market changed, so I drew nothing.');const r=window.MSDraw?.apply?.(a.k,a.add,a.drop);if(!r)fail('This chart does not take drawings now.');return r;},
+      async script(a){
+        await ready(S.act);if(!window.CPS?.put)fail('Your own indicators are not ready yet. Try again in a moment.');
+        if(S.ind.length>=8)fail('Eight indicators are the most. Remove one first.');
+        const q=window.CPS.put(a.name,a.code);if(!q)fail('Your script library is full. Delete one first.');
+        const bad=window.CPS.error(shown(act())||[],q.id,null,tfOf(act()).sec,chartPineContext(act()));
+        if(bad){if(q.own)window.CPS.del(q.id);fail('The rule did not run: '+bad);}
+        const was=S.ind.find((x)=>x.sid===q.id);if(was){delete was.off;}else S.ind.push({t:'custom',sid:q.id,p:{}});
+        CELLS.forEach((c)=>{c.indSig=null;});redo();
+        try{await until(()=>act().rows?.some((r)=>r.x.sid===q.id),5000,'The rule did not appear on the chart.');}catch(e){if(!was){S.ind=S.ind.filter((x)=>x.sid!==q.id);redo();}if(q.own)window.CPS.del(q.id);throw e;}
+        return {id:q.id,own:q.own,shown:!was};
+      },
+      async unscript(a){if(a.id.shown){S.ind=S.ind.filter((x)=>x.sid!==a.id.id);CELLS.forEach((c)=>{c.indSig=null;});redo();}if(a.id.own&&window.CPS?.get(a.id.id)?.code===a.code)window.CPS.del(a.id.id);return 'Removed.';},
       async level(a){await ready(S.act);return 'On '+C.labelOf(S.cells[S.act].k)+': '+(await draw1([{name:'line at',price:a.price}])).join('; ')+'.';},
       // yesterday's or last week's high and low, from closed daily candles; the week starts on Sunday evening
       async mark(a){

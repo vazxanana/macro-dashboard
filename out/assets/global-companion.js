@@ -76,7 +76,7 @@ async function api(body,signal){
 // Optional assistant code is only requested after the existing account check.
 // The page supplies fingerprinted URLs. Restrict execution to these local modules.
 async function loadCompanionModules(){
- const expected=['pet-tasks','companion-more','companion-live','companion-session'];
+ const expected=['pet-tasks','companion-more','companion-live','companion-session','saturn-planner'];
  await Promise.all(expected.map(name=>{
   const tag=document.head.querySelector('template[data-companion-module="'+name+'"]');
   const src=tag?.content.querySelector('script')?.getAttribute('src');
@@ -7553,7 +7553,7 @@ async function start(){
  function refreshGreeting(){if(brain?.greeting)greetingHeading.textContent=brain.greeting(defaultGreeting);}
  refreshGreeting();
  let trendHelp=null;
- function resetConversation(){clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
+ function resetConversation(){clearTrendHelp();window.AureumPetTasks?.clearSetupQuestion?.(petWorld);window.AureumSaturnPlanner?.release?.(petWorld);live?.stopDictation?.();reader?.reset();brain?.remember(null);lastDesk=null;talked=[];try{sessionStorage.removeItem(talkKey);}catch{}moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
  stop.onclick=()=>planning?.abort();
  async function prepareTalk(q){
   const controller=new AbortController();
@@ -9222,11 +9222,25 @@ async function start(){
   }
   brain?.releaseJournalTopic?.(q);
   pendingDeparture?.();
+  // several chart parts in one message, and the talk about that plan (assets/saturn-planner.js)
+  const planner=chartPage&&!voiceCheck&&!trendToken&&window.AureumSaturnPlanner,older=window.AureumPetTasks;
+  // what an older command understands whole stays with it; its answer is kept, so it is never asked twice
+  let earlySetup,earlyContext;
+  const planned=planner&&planner.turn(q,petWorld,{context:()=>(earlySetup=older?.setupReviewTurn?.(q,petWorld)||older?.setupTurn?.(q,petWorld)||null)||(earlyContext=older?.planContext?.(q,petWorld)||null),plan:()=>older?.plan?.(q)});
+  if(planned){
+   window.AureumPetTasks?.releaseSetupEvent?.(petWorld);handoffGeneration++;clearPageRun();clearRecovery();message('user',q,false);input.value='';working(true);
+   let done=null;try{done=await planned.run();}catch{}
+   if(disposed||!identityReady)return;
+   const text=done?.text||'That didn’t work just now. Nothing was changed that I can confirm.';
+   message('assistant',text,false,true,true,false,null);const span=log.lastElementChild?.querySelector('span');if(span){layOut(span,text);log.lastElementChild.classList.add('ac-rich');}
+   lastTask=text;context();status.textContent='Ready';moods?.outcome(done?.ok?'success':'error');working(false);return;
+  }
+  planner?.release?.(petWorld);
   // Resolve short field names against a pending point question before general
   // commands. A guarded study preview must still take its own validation path.
   const field=!voiceCheck&&chartPage&&/^(?:(?:please|use|the) )?(open|high|low|close)(?:,? please)?[.!?]*$/i.exec(q);
   const trendResponse=field&&trendAnswer(field[1].toLowerCase());
-  const setupReply=trendResponse?[trendResponse]:!voiceCheck&&chartPage&&(window.AureumPetTasks?.setupReviewTurn?.(q,petWorld)||window.AureumPetTasks?.setupTurn?.(q,petWorld));
+  const setupReply=trendResponse?[trendResponse]:!voiceCheck&&chartPage&&(earlySetup!==undefined?earlySetup:window.AureumPetTasks?.setupReviewTurn?.(q,petWorld)||window.AureumPetTasks?.setupTurn?.(q,petWorld));
   if(trendToken&&setupReply?.[0]?.token!==trendToken){
    clearTrendHelp();status.textContent='The point question changed. Nothing was edited.';return;
   }
@@ -9259,7 +9273,7 @@ async function start(){
    clearRecovery();message('user',q,false);input.value='';stageBacktest();return;
   }
   if(brain&&lastDesk&&Date.now()-lastTopicAt>=1800000)lastDesk=null;
-  const contextual=chartPage&&!voiceCheck&&window.AureumPetTasks?.planContext?.(q,petWorld);
+  const contextual=chartPage&&!voiceCheck&&(earlyContext!==undefined?earlyContext:window.AureumPetTasks?.planContext?.(q,petWorld));
   if(contextual){
    clearRecovery();message('user',q,false);input.value='';working(true);await doSteps(contextual);return;
   }
@@ -9961,6 +9975,7 @@ async function start(){
   async chart(market,frame){const desk=onDesk();return desk?desk.do({do:'charts',list:[{k:market||null,tf:frame||null}]}):null;},
   onDesk:()=>!!onDesk(),shown:()=>window.AureumPageCompanion?.context?.().market||null,
   hide(){toggle(false);},
+  deskCan:what=>!!onDesk()?.can?.(what),
   desk:a=>{const d=onDesk();if(!d)throw Error('no charts');return d.do(a);},snap:()=>onDesk().snap(),undesk:b=>onDesk().put(b),
   chartState:()=>!disposed&&identityReady&&onDesk()?context(false):null,
   drawingChart:state=>!disposed&&identityReady&&onDesk()&&state?.activeChart&&window.msCharts?.list?.find(cx=>cx.id==='cp'+(state.activeChart-1)),

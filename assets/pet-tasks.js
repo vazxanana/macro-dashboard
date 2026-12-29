@@ -26132,6 +26132,8 @@
       return reply(false,'Review the exact UTC drawing before approving.');
     if(steps[0]?.kind==='approve'&&pending?.bandReview&&zoneDrawingApprovals.get(steps[0])!==pending)
       return reply(false,'Confirm the exact reviewed zone preview on this chart.');
+    if(steps[0]?.kind==='approve'&&pending?.composite?.spec.daySide&&compositeProblems.get(env)?.pending===pending)
+      return reply(false,'The last plan edit failed. Fix it or say “discard composite correction” before approving.');
     if(steps[0]?.kind==='approve'&&pending?.spreadMarks&&steps[0].sourceDraft!==pending)
       return reply(false,'Review the current spread markers before approving.');
     if(steps[0]?.kind==='approve'&&pending?.closedWindow&&!pending.transfer&&!pending.studyEdit?.baseline&&steps[0].sourceDraft!==pending)
@@ -32183,7 +32185,48 @@
       pronounce(s.fast,s.a)+' versus '+pronounce(s.slow,s.b)+' on '+s.source+'. '+summary+' Say approve drawing or cancel overlay.';
     return dueSpeech(reply(true,'Average overlay preview • '+text+' Say “approve drawing” within 30 seconds of the initial preview or “cancel overlay”.'),lead);
   }
+  // The day and pivot belong to the same immutable snapshot as the EMA pair.
+  function paintDayContext(c,g,x,y){
+    const {high,low,zone,side}=g.dayContext,end=x(g.to);
+    if(!Number.isFinite(end))return;
+    const start=x(zone.from),top=y(zone.high),bottom=y(zone.low);
+    if([start,top,bottom].every(Number.isFinite)){
+      c.fillStyle=side==='demand'?'rgba(25,199,152,.15)':'rgba(241,107,114,.15)';
+      c.fillRect(Math.min(start,end),Math.min(top,bottom),Math.abs(end-start),Math.abs(top-bottom));
+      c.fillStyle=side==='demand'?'#19c798':'#f16b72';c.fillText(side,start+3,top-5);
+    }
+    for(const [point,label] of [[high,'Prior UTC high'],[low,'Prior UTC low']]){
+      const left=x(point.time),level=y(point.price);
+      if(!Number.isFinite(left)||!Number.isFinite(level))continue;
+      c.strokeStyle=c.fillStyle='#8495b2';c.lineWidth=1;c.beginPath();c.moveTo(left,level);
+      c.lineTo(end,level);c.stroke();c.fillText(label+' '+trendPriceText(point.price),left+3,level-4);
+    }
+  }
+  function compositeDayContext(bars,count,frame,side){
+    const unit=/^(\d+)(m|h)$/.exec(frame);
+    const step=unit&&+unit[1]*(unit[2]==='h'?3600:60);
+    if(!step||step>=86400||86400%step)return {error:'Use an intraday interval that divides a UTC day.'};
+    const live=bars.at(-1).time,midnight=Math.floor(live/86400)*86400;
+    const closed=bars.slice(-count-1,-1),prior=closed.filter(b=>b.time>=midnight-86400&&b.time<midnight);
+    if(prior.length!==86400/step||prior[0].time!==midnight-86400||closed.at(-1).time+step!==live)
+      return {error:'Need a complete previous UTC day and continuous bars through the current open. Found '+prior.length+' of '+86400/step+' prior bars. No shorter day substituted.'};
+    const extreme=(key,sign)=>{
+      const b=prior.reduce((a,b)=>sign*b[key]>sign*a[key]?b:a);
+      return {price:b[key],time:b.time};
+    };
+    const window=closed.slice(-Math.min(300,count));
+    const zone=supplyDemandZones(window,window.length)?.[side];
+    if(!zone)return {error:'No confirmed '+side+' zone in the last '+window.length+' completed bars. No partial overlay prepared.'};
+    const pivot=window.findIndex(b=>b.time===zone.from),base=window[pivot];
+    const confirmed=window.slice(pivot+1,pivot+3).find(b=>side==='demand'?b.close>base.high:b.close<base.low);
+    const high=extreme('high',1),low=extreme('low',-1);
+    const at=b=>trendPriceText(b.price)+' at '+setupStamp(b.time)+' UTC';
+    const summary='Previous UTC day high '+at(high)+', low '+at(low)+'. Latest '+side+' '+trendPriceText(zone.low)+' to '+trendPriceText(zone.high)+
+      ' at '+setupStamp(zone.from)+' UTC, confirmed by close '+trendPriceText(confirmed.close)+' at '+setupStamp(confirmed.time)+' UTC. Scanned '+window.length+' completed bars.';
+    return {high,low,side,zone,summary};
+  }
   function paintCascade(c,g,x,y){
+    if(g.dayContext)paintDayContext(c,g,x,y);
     for(const key of ['fast','slow']){
       c.strokeStyle=key==='fast'?'#12bacb':'#f2ae46';c.lineWidth=2;c.beginPath();
       let connected=false;
@@ -32319,14 +32362,38 @@
     compositeComparisons.set(env,{cx,key,entry,stamp,pending,spec:alt,at:now,original});
     return ok(report+(entry&&original!==stamp?'\nHistorical comparison only. The live sample differs.':'\nRead only. Say “preview compared composite” to review B before approval.'));
   }
+  function dayStudySlots(raw){
+    const text=raw.replace(/^on nasdaq 100 /,'on nas100 ').replace(/^on ([a-z0-9]+) hourly\b/,'on $1 1h')
+      .replace(/(\b(?:above|below|over|under|exceeds) )([a-z -]+)$/,(all,prefix,words)=>{
+        const value=spokenPeriods.get(words.replace(/-/g,' '));
+        return value===undefined?all:prefix+value;
+      });
+    const target=/^(?:on ([a-z0-9]+) (one hour|\d+[mh]),? )?(?:mark|show|draw) (?:yesterday(?:'s|’s|s)?|(?:prior|previous) day) (?:utc )?(?:high and low|extremes|levels)(?:, | and | then )/.exec(text);
+    if(!target)return null;
+    const zone=/^(?:then )?(?:draw )?(?:the )?(?:(?:latest|newest) )?(demand|supply)(?: zone)?(?:, | and | then )/.exec(text.slice(target[0].length));
+    if(!zone)return null;
+    const rest=text.slice(target[0].length+zone[0].length).replace(/^(?:then )?(?:add )?(?:the )?/,'');
+    const pair=/^(?:ema (\d+)(?:\s*\/\s*| (?:versus|vs) ema )(\d+)|(\d+) and (\d+) emas)(?:,? and |, | )/.exec(rest);
+    if(!pair)return null;
+    const signal=/^(?:(?:highlight|flag|mark) )?(?:crosses|crossings) (?:only when|when|where|with) rsi (\d+) (?:is )?(above|below|over|under|exceeds) (\d+(?:\.\d+)?)$/.exec(rest.slice(pair[0].length));
+    if(!signal)return null;
+    return {market:target[1],interval:target[2],daySide:zone[1],a:+(pair[1]||pair[3]),b:+(pair[2]||pair[4]),
+      period:+signal[1],op:['below','under'].includes(signal[2])?'below':'above',threshold:+signal[3]};
+  }
   function compositeRequest(text,env){
     if(typeof text!=='string'||text.length>220)return null;
     const pending=DRAW_PENDING.get(env),old=pending?.composite;
     const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]$/,'').replace(/^please /,'')
       .replace(/\b(ema|rsi)\(?(\d+)\)?/g,'$1 $2').replace(/\b(\d+)[ -]period (ema|rsi)\b/g,'$2 $1')
       .replace(/\bgreater than\b/g,'above').replace(/\bless than\b/g,'below');
+    // Claim all four subjects before the simpler day-marker parser can drop clauses.
+    const combinedAttempt=/\b(?:yesterday|(?:previous|prior) day)\b/.test(q)&&/\bemas?\b/.test(q)&&/\brsi\b/.test(q)&&/\b(?:supply|demand)\b/.test(q);
+    const combined=combinedAttempt&&dayStudySlots(q);
+    const refine=old?.spec.daySide&&/^(?:just )?change (?:the )?(slow|fast) (?:one|ema) to (\d+)$/.exec(q);
+    const sideEdit=old?.spec.daySide&&/^use (?:the )?(?:latest )?(supply|demand) instead$/.exec(q);
     const help=compositeFollow(q,env,pending);
     if(help)return help;
+    if(old&&q==='approve drawing'&&text.includes('?'))return [{do:'chartDrawing',kind:'approve'}];
     if(old&&q==='approve drawing'&&pending.spreadMarks.geometry.crossings.length)return [{do:'chartDrawing',kind:'approve',sourceDraft:pending}];
     const review=/^(?:list|explain|show|review|inspect) (?:the )?(?:approved )?composite (rule|matches|rejections|match|rejection)(?: (?:page )?#?(\d+|latest|first))?$/.exec(q);
     const edit=old&&/^(?:use|set|change) (?:the )?(?:(first period|second period|fast period|slow period|rsi period|source|threshold) to (.+)|rsi (above|below|at least|at most) (\d+(?:\.\d+)?)|(up|down|both) (?:crosses|directions)|(?:the )?last (\d+) (?:bars|candles))$/.exec(q);
@@ -32334,9 +32401,16 @@
     const body=q.replace(/^(?:build|create|plot|draw|preview|mark|show|add) (?:me )?(?:a |an |the )?(?:custom )?(?:composite )?(?:study |indicator |rule |signals? )?(?:when |where |for |if |that marks )?/,'')
       .replace(/\bthe (?=(?:\d+ )?(?:ema|rsi)\b)/g,'').replace(/\b(\d+) ema\b/g,'ema $1');
     const create=/\bema\b/.test(body)&&/\brsi\b/.test(body)&&/\b(?:crosses|cross|crossovers?)\b/.test(body)&&/^(?:ema |rsi )/.test(body);
-    if(!review&&!edit&&!control&&!create&&!(old&&q==='approve drawing'))return null;
+    if(!combinedAttempt&&!refine&&!sideEdit&&!review&&!edit&&!control&&!create&&!(old&&q==='approve drawing'))return null;
     let patch;
-    if(create){
+    if(combined){
+      const {market,interval,...study}=combined;
+      patch={...study,source:'close',direction:'both',size:null};
+    }else if(refine){
+      const first=old.spec.a<old.spec.b;
+      patch={[(refine[1]==='fast')===first?'a':'b']:+refine[2]};
+    }else if(sideEdit)patch={daySide:sideEdit[1]};
+    else if(create){
       const parts=body.split(/ (?:and|while|with|&&) /);
       if(parts[0].startsWith('rsi '))parts.reverse();
       const cross=/^ema (\d+) (?:crosses|cross|crossovers?)(?: (above|below|over|under))? ema (\d+)$/.exec(parts[0]);
@@ -32354,7 +32428,7 @@
     try{
       const state=env.chartState(),cx=env.drawingChart(state);
       const entry=review&&(!old||q.includes('approved'))?DRAW_STACK.get(env)?.findLast(e=>e.cx===cx&&e.composite):null;
-      spreadTurns.set(step,{composite:true,noHits:q==='approve drawing',pending,cx,entry,review,approved:q.includes('approved'),create,patch,control:control?.[1],at:env.now(),
+      spreadTurns.set(step,{composite:true,noHits:q==='approve drawing',pending,cx,entry,review,approved:q.includes('approved'),combinedAttempt,combined,create:create||combinedAttempt,patch,control:control?.[1],at:env.now(),
         key:JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart]),stamp:zoneWindowKey(cx.bars(),601)});
     }catch{}
     return [step];
@@ -32382,6 +32456,12 @@
     }
     const formula='EMA '+s.a+' crosses '+(s.direction==='both'?'either way':s.direction)+' vs EMA '+s.b+' AND Wilder RSI '+s.period+' '+s.op+' '+s.threshold+' on '+s.source+' • last '+size+' eligible bars';
     const result={formula,composite:true,lines,from,to,crossings,rejected,cut,historyCount:count,history:zoneWindowKey(bars,count+1)};
+    if(s.daySide){
+      const day=compositeDayContext(bars,count,frame,s.daySide);
+      if(day.error)return day;
+      result.dayContext=day;
+      result.formula+=' + prior UTC extremes and latest '+s.daySide;
+    }
     if(audit){
       const directions=new Map(hits.map(h=>[h.row.time,h.side]));
       result.audit=lines.slice(1).map(row=>{
@@ -32402,6 +32482,12 @@
     if(now<t.at||now-t.at>=30000||cx!==env.drawingChart(state)||state.ready===false||cx.replay()||cx.visible?.()===false||
       state.market!==cx.market()||state.frame!==cx.interval()||key!==JSON.stringify([state.market,state.frame,cx.TZ,state.layout,state.activeChart])||
       stamp!==zoneWindowKey(bars,601))return fail('The active chart or completed sample changed.');
+    if(t.combinedAttempt){
+      if(!t.combined)return fail('Please separate other actions from the previous day, zone and EMA/RSI plan. Nothing applied.');
+      const {market,interval}=t.combined;
+      if(market&&(market!==String(state.market).toLowerCase()||(interval==='one hour'?'1h':interval)!==state.frame))
+        return fail('Open '+market.toUpperCase()+' '+interval+' on the intended panel first. Nothing switched or drawn.');
+    }
     if(entry||t.approved){
       if(!entry||!DRAW_STACK.get(env)?.includes(entry)||!entry.valid()||entry.visibility.hidden||entry.composite.key!==key||
         !spreadPlotCurrent(JSON.parse(entry.stamp),bars))return fail('No verified visible approved composite on this panel.');
@@ -32421,7 +32507,7 @@
     const g=entry?JSON.parse(entry.stamp):compositeGeometry(bars,state.frame,spec);
     if(g.error){
       if(patch){
-        const reason=compositeIssue(spec,g.error);
+        const reason=spec.daySide&&/^(?:Need a complete|Use an intraday|No confirmed)/.test(g.error)?g.error:compositeIssue(spec,g.error);
         compositeProblems.set(env,{cx,key,stamp,pending,spec,at:now,reason});
         return fail(reason);
       }
@@ -32436,14 +32522,15 @@
     if(start<0||start>=events.length&&rank)return fail('No such result. '+events.length+' available, oldest first.');
     const evidence=events.slice(start,start+(detail?1:6)).map((r,i)=>'#'+(start+i+1)+' '+stampAt(r.time)+' • '+r.side+' • close '+r.price+
       ', RSI '+fmt(r.value)+(detail?' • EMA values '+fmt(r.fast)+' vs '+fmt(r.slow)+'. Previous non-equal spread '+fmt(r.spread)+' at '+stampAt(r.prior)+'.':'')).join('\n');
-    const text=head+(evidence?'\n'+evidence:'')+(!detail&&events.length>start+6?'\nMore results on page '+(start/6+2)+'.':'');
+    const text=head+(g.dayContext?'\n'+state.market+' '+state.frame+' • '+g.dayContext.summary:'')+(evidence?'\n'+evidence:'')+(!detail&&events.length>start+6?'\nMore results on page '+(start/6+2)+'.':'');
     if(review)return reply(true,text);
     if(DRAW_STACK.get(env)?.some(e=>e.cx===cx&&e.valid()&&e.composite&&e.formula===g.formula))return fail('That composite already exists. Undo it before adding a duplicate.');
     compositeProblems.delete(env);compositeComparisons.delete(env);
     const composite={spec,past};
     DRAW_PENDING.set(env,{cx,key,at:pending?.at??now,composite,spreadMarks:{stamp,geometry:g},stamp:JSON.stringify(g),request:{kind:'spreadMarks',count:g.lines.length}});
     return reply(true,'Composite preview • panel '+state.activeChart+' • '+text+(g.crossings.length?
-      '\nTwo EMA lines and matching close markers only. Say “approve drawing” or “cancel composite”.':' No matching markers. Revise the rule or cancel composite.'));
+      (g.dayContext?'\nOne overlay with day levels, zone, EMA lines and matching closes. Say “approve drawing” or “cancel composite”.':
+      '\nTwo EMA lines and matching close markers only. Say “approve drawing” or “cancel composite”.'):' No matching markers. Revise the rule or cancel composite.'));
   }
   function spreadTurn(text,env){
     if(typeof text!=='string'||text.length>220)return null;

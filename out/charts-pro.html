@@ -306,11 +306,12 @@
 <script src="/assets/companion-avatar.js?v=476483c9e4" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
 <script src="/assets/pet-desk.js?v=7d849421d5" defer></script>
-<template data-companion-module="pet-tasks"><script src="/assets/pet-tasks.js?v=22e5e4f8c6" defer></script></template>
+<template data-companion-module="pet-tasks"><script src="/assets/pet-tasks.js?v=dc1e5125d4" defer></script></template>
 <template data-companion-module="companion-more"><script src="/assets/companion-more.js?v=b6f8a51a97" defer></script></template>
 <template data-companion-module="companion-live"><script src="/assets/companion-live.js?v=6902bdf567" defer></script></template>
 <template data-companion-module="companion-session"><script src="/assets/companion-session.js?v=af10dc25f2" defer></script></template>
-<script src="/assets/global-companion.js?v=ca2bc38c8d" defer></script>
+<template data-companion-module="saturn-planner"><script src="/assets/saturn-planner.js?v=abe34f6b27" defer></script></template>
+<script src="/assets/global-companion.js?v=7ba8035319" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
@@ -319,7 +320,7 @@
 <link rel="stylesheet" href="/assets/mx-site-theme.css?v=e53e112ce4">
 <script defer src="/assets/mx-site-theme.js?v=0440222c77"></script>
 <script type="module" src="/assets/aureum-suite.mjs?v=619f4b3cb7"></script>
-<link rel="stylesheet" href="/assets/polaris-centre.css?v=b7a445b10c"><script defer data-polaris-build="5440f9f70293" data-twin-src="/assets/aureum-twin.mjs?v=f193150b2b" data-twin-href="/assets/aureum-twin.css?v=507b13576f" data-href="/assets/polaris-brief.css?v=d3ef0c50e0" data-src="/assets/polaris-brief.js?v=afd73c57f9" src="/assets/polaris-centre.js?v=ed3e9df646"></script></head>
+<link rel="stylesheet" href="/assets/polaris-centre.css?v=b7a445b10c"><script defer data-polaris-build="d781f55c3914" data-twin-src="/assets/aureum-twin.mjs?v=f193150b2b" data-twin-href="/assets/aureum-twin.css?v=507b13576f" data-href="/assets/polaris-brief.css?v=d3ef0c50e0" data-src="/assets/polaris-brief.js?v=afd73c57f9" src="/assets/polaris-centre.js?v=ed3e9df646"></script></head>
 <body class="cp" data-wl="1"><div id="pl-launch" class="pl-sky" aria-hidden="true" hidden><div class="pl-orbit"><img alt="" width="92" height="92" src="/assets/polaris/x-charts-silver.svg?v=5e3c78e4a0"></div><strong>X Charts</strong><span></span></div><script>(function(){try{var k="pl-launch-x-charts-silver";if(self===top&&!sessionStorage.getItem(k)&&localStorage.getItem("pl-skip-x-charts-silver")!=="1"){var l=document.getElementById("pl-launch");var dismiss=function(){l.hidden=true;removeEventListener("keydown",dismiss,true)};l.hidden=false;addEventListener("keydown",dismiss,true);setTimeout(dismiss,1800);sessionStorage.setItem(k,"1")}}catch(e){}})()</script>
 <!-- X Charts (1 Dec 2026, owner: "Do a separate app that is only charts like tradingview but better"). A page of its
      own: assets/cp-core.js (pure: markets, timeframes, indicators), assets/charts-pro.js (the page), assets/charts-pro.css.
@@ -415,7 +416,7 @@
 <script src="/assets/ms-num.js?v=9147523925" defer></script>
 <script src="/assets/backtest-engine.js?v=dcd21907d8" defer></script>
 <script src="/assets/trade-lab.js?v=279af1a136" defer></script>
-<script src="/assets/ms-draw.js?v=41e64b2581" defer></script>
+<script src="/assets/ms-draw.js?v=127bdfcfd9" defer></script>
 <script src="/assets/push.js?v=b4a9606e51" defer></script>
 <script id="ms-engine">
 // @ms-engine:start (copied into X Charts at build: scripts/charts-pro-page.mjs; keep it pure, no DOM, no page globals)
@@ -1019,7 +1020,7 @@ window.MS_INST = (function () { 'use strict';
 <script src="/assets/cp-tiles.js?v=1e0eea120f" defer></script>
 <script src="/assets/pine-help.js?v=81a562cacd" defer></script>
 <script src="/assets/pine-keep.js?v=b5623a731f" defer></script>
-<script src="/assets/cp-scripts.js?v=3ee5bb7468" defer></script>
+<script src="/assets/cp-scripts.js?v=bac8c527eb" defer></script>
 <script src="/assets/py-run.js?v=04afa316e4" data-py-runtime defer></script>
 <script src="/assets/cp-core.js?v=34eccef9d6" defer></script>
 <script src="/assets/cp-types.js?v=854aff9df7" defer></script>
@@ -1038,8 +1039,8 @@ window.MS_INST = (function () { 'use strict';
 <script src="/assets/cp-robust.js?v=799b60e838" defer></script>
 <script src="/assets/cp-disk.js?v=c32caee817" defer></script>
 <script src="/assets/cp-picture.js?v=6eec66098c" defer></script>
-<template id="cp-more-src"><script src="/assets/cp-ideas.js?v=04f7c2913d"></script><script src="/assets/cp-lens.js?v=ba6f9dbe9f"></script><script src="/assets/cp-story.js?v=39dc0b9dc5"></script><script src="/assets/cp-live.js?v=ed9a317005"></script><script src="/assets/cp-trade.js?v=002f4d618d"></script><script src="/assets/pet-desk.js?v=7d849421d5"></script><script src="/assets/pet-tasks.js?v=22e5e4f8c6"></script></template>
-<script src="/assets/charts-pro.js?v=49af8820f8" defer></script>
+<template id="cp-more-src"><script src="/assets/cp-ideas.js?v=04f7c2913d"></script><script src="/assets/cp-lens.js?v=ba6f9dbe9f"></script><script src="/assets/cp-story.js?v=39dc0b9dc5"></script><script src="/assets/cp-live.js?v=ed9a317005"></script><script src="/assets/cp-trade.js?v=002f4d618d"></script><script src="/assets/pet-desk.js?v=7d849421d5"></script><script src="/assets/pet-tasks.js?v=dc1e5125d4"></script></template>
+<script src="/assets/charts-pro.js?v=bd6d0da764" defer></script>
 <script src="/assets/ms-paper.js?v=751e1c0b00" defer></script>
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-struct-assistant.js?v=86ea84fe55" defer></script>
