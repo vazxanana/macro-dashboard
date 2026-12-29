@@ -49,7 +49,10 @@ const series=sec=>Array.from({length:240},(_,i)=>({time:t+i*sec,open:100+Math.si
   await prepare();
   await p.evaluate(()=>window.AureumPageCompanion.execute({type:'configure',settings:{frame:'1h'}}));
   await approve.click();
-  await log.getByText('Chart, replay position or setup changed. Prepare the backtest again.').waitFor();
+  // nothing runs: the review stays open with the setup as it is now, to be read again
+  await p.getByText('Chart setup changed. Review the updated setup before running.').first().waitFor();
+  assert.match(await box.innerText(),/1h.*Historical simulation only/s);assert.equal(await simulatorCalls(),0);
+  await cancel.click();
   assert.equal(await results.count(),0);
   await p.getByRole('region',{name:/1h chart, last price/}).waitFor();
   await prepare();assert.match(await box.innerText(),/1h.*Historical simulation only/s);

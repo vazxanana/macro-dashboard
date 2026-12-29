@@ -20373,6 +20373,11 @@ function mount(H){
    if(r.status===401||r.status===403)return {end:true};
    if(r.status===429){
     const seconds=Number(r.headers?.get?.('Retry-After'));
+    // no Retry-After: the day's allowance is spent. The server's own words say when it comes back; "wait 10 seconds" would be wrong.
+    if(!(Number.isSafeInteger(seconds)&&seconds>0)){
+     const full=await r.json().catch(()=>null),why=typeof full?.error==='string'?full.error.trim().slice(0,160):'';
+     if(why)return {reason:why};
+    }
     const wait=Number.isSafeInteger(seconds)&&seconds>0?Math.min(300,seconds):10;
     retryAt=Date.now()+wait*1000;
     return {cooldown:true,reason:'Voice requests are limited. Please wait '+wait+' seconds.'};

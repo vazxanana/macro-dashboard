@@ -1,6 +1,7 @@
 // News flags, the member's trades, similar moves and the walk-forward check in a browser, on a wide screen and a phone; and that a replay hides
 // what had not happened yet (22 Dec 2026). Uses out/ on $PORT, made-up candles and files.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
+const { press } = require('./pro-ui.cjs');
 require('./phone-view.cjs')(chromium);
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SEC = { '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 }, SH = process.env.SHOTS;
 let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, now = Math.floor(Date.now() / 1000), N = 9000, s0 = 900, t1 = Math.floor(now / s0) * s0; let p0 = 3000;
@@ -16,10 +17,12 @@ const J = Array.from({ length: 24 }, (_, i) => ({ symbol: 'XAUUSD', side: i % 2 
     if (u.pathname === '/cdata/macro/redfolder.json') return r.fulfill({ json: { study: { CPI: { rows }, PPI: { rows: [{ ...rows[0], at: at(-14) }, ...rows.slice(1)] } } } }); if (u.pathname === '/cdata/macro/events.json') return r.fulfill({ json: [{ key: 'USD|Non-Farm Payrolls', at: new Date((t1 + 3 * s0) * 1000).toISOString(), forecast: '50K', previous: '60K', actual: null }] });
     if (u.pathname === '/md/bars') { const to = +(q.get('to') || q.get('before') || 9e12), L = SEC[q.get('tf')] === 900 || !q.get('tf') ? ALL : ALL.filter((x) => x.time % (SEC[q.get('tf')] || 3600) === 0); return r.fulfill({ json: { bars: L.filter((x) => x.time < to).slice(-Math.min(5000, +(q.get('n') || 500))) } }); }
     if (/^\/(api|md|cdata)\//.test(u.pathname)) return r.fulfill({ status: 404, body: '{}' }); return r.continue(); });
-  await p.goto(BASE + '/charts-pro.html'); await p.waitForSelector('.cp-x .nf'); await p.waitForSelector('.cp-x .tm'); await p.waitForTimeout(400); const shot = (n) => SH && p.screenshot({ path: `${SH}/${n}-${w}.png` });
+  await p.goto(BASE + '/charts-pro.html'); await p.waitForSelector('.cp-x .nf'); await p.waitForTimeout(400); const shot = (n) => SH && p.screenshot({ path: `${SH}/${n}-${w}.png` });
   const F = ph ? 'PPI' : 'CPI', flags = await p.locator('.cp-x .nf').evaluateAll((L) => L.map((x) => [x.textContent, x.className])); assert.ok(flags.some((f) => f[0] === F)); await shot('plus');
   await p.locator('.cp-x .nf', { hasText: F }).last().click(); let t = await p.innerText('.cx-pop'); assert.match(t, /0\.2%/); assert.match(t, /earlier release days/); assert.match(t, /not a forecast/); await shot('news'); await p.keyboard.press('Escape');
-  const tools = async (k) => { if (ph) { await p.click('.cp-tabs button:last-child'); await p.click('.cp-pop [data-k="tools"], .cp-pop button:has-text("Tools:")'); } else await p.click('#cp-b-shot'); await p.click(`[data-t="${k}"]`); };
+  // a phone opens on fewer candles: the older trades come in with Zoom out
+  if (ph) for (let i = 0; i < 6 && !(await p.locator('.cp-x .tm').count()); i++) { await p.getByRole('button', { name: 'Zoom out' }).click(); await p.waitForTimeout(250); } await p.waitForSelector('.cp-x .tm');
+  const tools = async (k) => { if (ph) { await p.click('.cp-tabs button:last-child'); await p.click('.cp-pop [data-k="tools"], .cp-pop button:has-text("Tools:")'); } else await press(p, 'shot'); await p.click(`[data-t="${k}"]`); };
   await tools('trades'); await p.waitForSelector('.cx-k'); t = await p.innerText('.cx-rv'); assert.match(t, /Nothing stands out yet/); assert.match(t, /24/); await shot('trades'); await p.keyboard.press('Escape');
   await tools('similar'); await p.click('.cx-sm [data-go]'); await p.waitForSelector('.cx-sm .cx-v', { timeout: 15000 }); t = await p.innerText('.cx-sm'); assert.match(t, /stretches searched/); await shot('similar'); if (await p.locator('.cx-l button').count()) { await p.locator('.cx-l button').first().click(); await p.waitForTimeout(300); }
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');

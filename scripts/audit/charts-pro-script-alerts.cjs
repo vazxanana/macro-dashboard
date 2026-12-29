@@ -1,5 +1,6 @@
 // A script's own alerts on Charts Pro: listed, switched on, said on a live tick and on a closed candle, once each (24 Dec 2026). out/ on $PORT, made-up candles. SHOTS=dir keeps a picture.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
+const { press } = require('./pro-ui.cjs');
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SH = process.env.SHOTS, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
 const px = (t) => 3500 + 60 * Math.sin(t / 90000) + 22 * Math.sin(t / 17000) + 7 * Math.sin(t / 4100);
 const CODE = `//@version=6
@@ -20,7 +21,7 @@ async function run(b, w, dark) {
     if (/^\/(api|md|cdata)\//.test(u.pathname)) return r.fulfill({ status: 404, body: '{}' }); return r.continue(); });
   const p = await c.newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message)); await p.goto(BASE + '/charts-pro.html'); await p.waitForTimeout(3500); 
   const tick = (v, off = 0) => p.evaluate(([v, off]) => { window.OFF = off; const t = Math.floor(Date.now() / 1000); for (const e of window.ESL) if (!e.closed && e.onmessage) e.onmessage({ data: JSON.stringify({ b: v - 0.1, a: v + 0.1, t }) }); }, [v, off]);
-  const said = () => p.locator('#ms-toasts .ms-toast').allInnerTexts(), open = async () => { await p.locator('#cp-b-shot').first().click(); await p.locator('.cp-pop [data-t="alerts"]').click(); };
+  const said = () => p.locator('#ms-toasts .ms-toast').allInnerTexts(), open = async () => { await press(p, 'shot'); await p.locator('.cp-pop [data-t="alerts"]').click(); };
   // prices keep coming, as they do live: a busy page skips a tick and reads the next one
   const ticks = async (v, off, n) => { for (let j = 0; j < 30; j++) { await tick(v, off); await p.waitForTimeout(300); if (n != null && (await said()).length >= n) break; if (n == null && j > 5) break; } };
   await open(); const boxes = p.locator('.sal input'); assert.deepEqual(await p.locator('.sal .snd').allInnerTexts().then((L) => L.map((x) => x.trim())), ['Too high', 'Never', 'Its own alert() messages']);

@@ -278,6 +278,11 @@ const VERSIONED = /^\/(?:macro-dashboard\/)?assets\/[^?]+\?v=[0-9a-f]{10}$/;
     check('deploy: the next page load is the new deploy (new HTML, new ?v=)', newHtml.includes(d2.to.slice(1)) && !newHtml.includes(d2.from.slice(1)));
     // the quiet-moment reload (assets/pwa.js): only after 10+ minutes hidden, and never under an open dialog
     const away = async (pg, min) => { await pg.evaluate(() => window.__setVis('hidden')); await pg.evaluate((m) => { window.__skew += m * 60e3; }, min); await pg.evaluate(() => window.__setVis('visible')).catch(() => {}); await pg.waitForTimeout(400); return pg.evaluate(() => window.__born).catch(() => 'navigating'); };
+    // a page with the update centre never reloads by itself: the reader chooses when
+    const asks = await until(() => p.evaluate(() => !!document.getElementById('pl-open')));
+    check('after the update: with the update centre on the page, 11 minutes away reloads nothing', asks && await away(p, 11) === marks[0], String(asks));
+    // the rest is the fallback, for a page without the centre
+    for (const x of [p, pDlg, pShort, pText, pCard]) await x.evaluate(() => { document.getElementById('pl-open')?.remove(); });
     check('after the update: back from 5 minutes away, the page is left alone', await away(pShort, 5) === marks[2]);
     check('after the update: back from 11 minutes away with a dialog open, the page is left alone', await away(pDlg, 11) === marks[1]);
     check('after the update: back from 11 minutes away with a note typed and not sent, the page is left alone', await away(pText, 11) === marks[3]);

@@ -126,7 +126,7 @@ test('Chrome draws and removes the highlight in both areas',{skip:!chrome},()=>{
  document.body.textContent=before+','+colors();
  })().catch(e=>document.body.textContent=e.stack);
  </script>`);
- const dom=execFileSync(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--user-data-dir='+folder,'--dump-dom',pathToFileURL(html).href],{encoding:'utf8',timeout:20000,windowsHide:true,stdio:['ignore','pipe','pipe']});
+ const dom=execFileSync(chrome,['--headless','--no-sandbox','--disable-gpu','--disable-background-networking','--no-first-run','--user-data-dir='+folder,'--dump-dom',pathToFileURL(html).href],{encoding:'utf8',timeout:20000,windowsHide:true,stdio:['ignore','pipe','pipe']});
  assert.match(dom,/<body>true,true,false,false<\/body>/);
  }finally{rmSync(folder,{recursive:true,force:true,maxRetries:5,retryDelay:150});}
 });

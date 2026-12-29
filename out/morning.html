@@ -26,7 +26,7 @@
   (function () { try { var p = JSON.parse(localStorage.getItem('msPrefs') || 'null'); if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark'; } catch (e) {} })();
 </script>
 <link rel="stylesheet" href="assets/mx-page.css?v=ffbf3f5e1c">
-<script src="assets/mx-nav.js?v=4bbda843dc" defer></script>
+<script src="assets/mx-nav.js?v=6a05107919" defer></script>
 <style>
   /* The morning page (24 Dec 2026): one screen, plain tables. Colours come from the site's own names, so every theme fits. */
   .mo-top { display: flex; align-items: end; gap: 6px 18px; flex-wrap: wrap; margin: 22px 0 14px; } .mo-top h1 { margin: 0; font-size: 30px; letter-spacing: -.02em; } .mo-top p { margin: 0 0 4px; color: var(--au-ink-2); } .mo-top .r { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--au-ink-2); }
@@ -47,7 +47,7 @@
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=d9f2cac967">
 <script src="assets/morning.js?v=a3ec8e9253" defer></script>
 <!-- app tags: scripts/pwa.mjs -->
-<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=3dc807872a">
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=2ceb657d2c">
 <link rel="stylesheet" href="/assets/mx-desk-glass.css?v=865cb3092a">
 <script src="/assets/mx-header-refinement.js?v=3da35887db" defer></script>
 <script src="/assets/mx-desk-glass.js?v=eb89ec001d" defer></script>
@@ -69,7 +69,7 @@
 <script src="/assets/pet-desk.js?v=7d849421d5" defer></script>
 <template data-companion-module="pet-tasks"><script src="/assets/pet-tasks.js?v=22e5e4f8c6" defer></script></template>
 <template data-companion-module="companion-more"><script src="/assets/companion-more.js?v=b6f8a51a97" defer></script></template>
-<template data-companion-module="companion-live"><script src="/assets/companion-live.js?v=6902bdf567" defer></script></template>
+<template data-companion-module="companion-live"><script src="/assets/companion-live.js?v=017d9e1d11" defer></script></template>
 <template data-companion-module="companion-session"><script src="/assets/companion-session.js?v=af10dc25f2" defer></script></template>
 <script src="/assets/global-companion.js?v=ca2bc38c8d" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
@@ -80,7 +80,7 @@
 <link rel="stylesheet" href="/assets/mx-site-theme.css?v=7e720ce89c">
 <script defer src="/assets/mx-site-theme.js?v=0440222c77"></script>
 <script type="module" src="/assets/aureum-suite.mjs?v=619f4b3cb7"></script>
-<link rel="stylesheet" href="/assets/polaris-centre.css?v=b7a445b10c"><script defer data-polaris-build="acfce3a9519c" data-twin-src="/assets/aureum-twin.mjs?v=7941ddbf68" data-twin-href="/assets/aureum-twin.css?v=507b13576f" data-href="/assets/polaris-brief.css?v=d3ef0c50e0" data-src="/assets/polaris-brief.js?v=afd73c57f9" src="/assets/polaris-centre.js?v=ed3e9df646"></script></head>
+<link rel="stylesheet" href="/assets/polaris-centre.css?v=b7a445b10c"><script defer data-polaris-build="708385c4249b" data-twin-src="/assets/aureum-twin.mjs?v=7941ddbf68" data-twin-href="/assets/aureum-twin.css?v=507b13576f" data-href="/assets/polaris-brief.css?v=d3ef0c50e0" data-src="/assets/polaris-brief.js?v=afd73c57f9" src="/assets/polaris-centre.js?v=ed3e9df646"></script></head>
 <body><div id="pl-launch" class="pl-sky" aria-hidden="true" hidden><div class="pl-orbit"><img alt="" width="92" height="92" src="/assets/polaris/aureum-gold.svg?v=3f1b10ffad"></div><strong>Aureum Desk</strong><span></span></div><script>(function(){try{var k="pl-launch-aureum-gold";if(self===top&&!sessionStorage.getItem(k)&&localStorage.getItem("pl-skip-aureum-gold")!=="1"){var l=document.getElementById("pl-launch");var dismiss=function(){l.hidden=true;removeEventListener("keydown",dismiss,true)};l.hidden=false;addEventListener("keydown",dismiss,true);setTimeout(dismiss,1800);sessionStorage.setItem(k,"1")}}catch(e){}})()</script>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">

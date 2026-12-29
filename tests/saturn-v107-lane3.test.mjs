@@ -125,7 +125,7 @@ test('Chromium canvas paints signed bars and separate line colors inside inset',
  document.body.textContent=[0x268378,0xba5368,0x64e6ff,0xffca65].map(k=>colors.has(k)).join(',');
  })().catch(e=>document.body.textContent=e.stack);
  </script>`);
- const dom=execFileSync(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--user-data-dir='+folder,'--dump-dom',pathToFileURL(html).href],{encoding:'utf8',timeout:20000,windowsHide:true,stdio:['ignore','pipe','pipe']});
+ const dom=execFileSync(chrome,['--headless','--no-sandbox','--disable-gpu','--disable-background-networking','--no-first-run','--user-data-dir='+folder,'--dump-dom',pathToFileURL(html).href],{encoding:'utf8',timeout:20000,windowsHide:true,stdio:['ignore','pipe','pipe']});
  assert.match(dom,/<body>true,true,true,true<\/body>/);
  }finally{rmSync(folder,{recursive:true,force:true,maxRetries:5,retryDelay:150});}
 });

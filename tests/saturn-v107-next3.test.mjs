@@ -134,7 +134,7 @@ test('Chrome paints emphasis, lines only and undo on the same chart',{skip:!chro
  document.body.textContent=[first,second,pixels()].join(',');
  })().catch(e=>document.body.textContent=e.stack);
  </script>`);
- const dom=execFileSync(chrome,['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--user-data-dir='+folder,'--dump-dom',pathToFileURL(html).href],{encoding:'utf8',timeout:20000,windowsHide:true,stdio:['ignore','pipe','pipe']});
+ const dom=execFileSync(chrome,['--headless','--no-sandbox','--disable-gpu','--disable-background-networking','--no-first-run','--user-data-dir='+folder,'--dump-dom',pathToFileURL(html).href],{encoding:'utf8',timeout:20000,windowsHide:true,stdio:['ignore','pipe','pipe']});
  assert.match(dom,/<body>1111,0011,1111<\/body>/);
  }finally{rmSync(folder,{recursive:true,force:true,maxRetries:5,retryDelay:150});}
 });

@@ -106,6 +106,9 @@ html:root body .cp-msg.err .cp-retry { pointer-events: auto; min-height: 36px; p
 .cp-pal-c li[aria-selected="true"], .cp-pal-c li:hover { background: var(--au-surface-2); } .cp-pal-c li span { color: var(--au-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cp-pal-c li i { font-style: normal; font-size: 12px; color: var(--au-ink-3); } .cp-pal-c li.e { display: block; padding: 10px; color: var(--au-ink-3); cursor: default; background: none; }
 .cp-note:not(:empty), .cp-note2:not(:empty) { position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%); z-index: 72; max-width: calc(100vw - 32px); padding: 8px 14px; border: 1px solid var(--au-line); border-radius: 10px; background: var(--au-surface-solid, var(--au-bg)); color: var(--au-ink-1); font-size: 12.5px; box-shadow: 0 8px 24px rgba(0, 0, 0, .28); }
 .cp-note2:not(:empty) { bottom: 96px; }
+/* a message is only read: it never takes a press, and on a computer it stands above the favourite tools, not over them */
+.cp-note { pointer-events: none; }
+@media (min-width: 701px) { body.cp:has(#ms-favbar:not([hidden])):not(:has(.cp-rp:not([hidden]))) .cp-note:not(:empty) { bottom: 104px; } body.cp:has(#ms-favbar:not([hidden])):not(:has(.cp-rp:not([hidden]))) .cp-note2:not(:empty) { bottom: 150px; } }
 .cp .ms-toasts { position: fixed; right: 16px; bottom: 52px; z-index: 95; display: grid; gap: 8px; max-width: min(360px, calc(100vw - 32px)); }
 .cp .ms-toast { background: var(--au-surface-solid, #1b1d21); color: var(--au-ink-1); border: 1px solid var(--au-line); border-left: 3px solid var(--au-accent); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
 :root { --au-surface-solid: color-mix(in srgb, var(--au-bg) 92%, #fff); } :root[data-theme="light"] { --au-surface-solid: #fff; }
@@ -2366,8 +2369,9 @@ body.cp[data-focus] .cp-studies,#cp-app[data-quiet-ind] .cp-studies,.cp-studies[
 .cp-studies[open] summary svg:last-child{transform:rotate(180deg)}
 body.cp #cp-app #cp-grid .cp-studies:not([open]) .cp-il{display:none!important}
 body.cp #cp-app #cp-grid .cp-studies[open] .cp-il{
- display:flex!important;background:var(--study-bg)!important;position:absolute;top:36px;left:0;flex-direction:column;flex-wrap:nowrap;gap:0;overflow:auto;max-height:min(45vh,340px);width:min(252px,75vw);max-width:none;padding:5px;pointer-events:auto}
-body.cp #cp-app #cp-grid .cp-studies .cp-il [data-ind]{display:flex;align-items:center;flex:none;gap:7px;margin:0;padding:0 6px;min-height:36px;height:auto;width:100%;font-size:12px;border:0;background:transparent!important;color:var(--study-ink);cursor:pointer}
+ display:flex!important;background:var(--study-bg)!important;position:absolute;top:36px;left:0;flex-direction:column;flex-wrap:nowrap;gap:0;overflow:auto;max-height:min(45vh,340px);width:max-content;min-width:min(252px,75vw);max-width:calc(100vw - 24px);padding:5px;pointer-events:auto}
+/* three values never squeeze the name away: the row is as wide as it needs, then goes over two lines */
+body.cp #cp-app #cp-grid .cp-studies .cp-il [data-ind]{display:flex;align-items:center;flex:none;flex-wrap:wrap;gap:7px;margin:0;padding:0 6px;min-height:36px;height:auto;width:100%;font-size:12px;border:0;background:transparent!important;color:var(--study-ink);cursor:pointer}
 body.cp #cp-app #cp-grid .cp-studies [data-ind]:hover{background:#879dc824!important}
 body.cp #cp-app #cp-grid .cp-studies [data-ind] span{margin-right:auto;overflow:hidden;text-overflow:ellipsis}
 body.cp #cp-app #cp-grid .cp-studies [data-ind] b{color:inherit!important;font-variant-numeric:tabular-nums}
@@ -2410,6 +2414,8 @@ body.cp #aureumCompanion[data-companion=saturn][data-pet-side=right]:has(#ac-con
  body.cp #cp-app[data-float] .cp-studies{left:60px}
 }
 body.cp #cp-app[data-float][data-readout] .cp-studies{left:60px}
+/* on a computer the drawing rail reaches down past a lower pane's top: its indicator names start beside the rail, not under it */
+@media(min-width:701px){body.cp:not([data-rail-off]) #cp-app[data-float] #cp-grid .cp-ol div{left:58px}}
 
 /* Leave the price scale free all the way up to the top tick. */
 body.cp #cp-app[data-float] .fd-account{margin-right:var(--axis-space,72px)}

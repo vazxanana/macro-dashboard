@@ -1,6 +1,7 @@
 // Unsaved code comes back after a reload, and a script's earlier versions and deleted scripts can be brought back (25 Dec 2026): X Charts and Astraea.
 // out/ on $PORT, made-up candles. SHOTS=dir keeps pictures.
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), fs = require('node:fs');
+const { press } = require('./pro-ui.cjs');
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SH = process.env.SHOTS, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
 const px = (t) => 3500 + 60 * Math.sin(t / 90000), A = '//@version=6\nindicator("One")\nplot(close)', B = A + '\nplot(open)', C = B + '\nplot(high)';
 async function charts(b) {
@@ -9,7 +10,7 @@ async function charts(b) {
     if (r.request().method() === 'POST') sent.push(r.request().postData() || ''); if (u.pathname === '/md/bars') { const s = SEC[u.searchParams.get('tf')] || 3600, z = Math.floor(Date.now() / 1000), L = []; for (let t = Math.ceil((z - 300 * s) / s) * s; t < z; t += s) L.push({ time: t, open: px(t), high: Math.max(px(t), px(t + s)) + 1, low: Math.min(px(t), px(t + s)) - 1, close: px(t + s), volume: 9 }); return r.fulfill({ json: { bars: L } }); }
     if (/^\/(api|md|cdata)\//.test(u.pathname)) return r.fulfill({ status: 404, body: '{}' }); return r.continue(); });
   const p = await c.newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.setDefaultTimeout(8000); const ta = p.locator('#cp-sc-code'), kept = p.locator('.pine-kept'), hist = p.locator('.sc-history'), shot = async (n) => { if (SH) { await p.waitForTimeout(250); await p.screenshot({ path: `${SH}/${n}.png` }); } };
-  const start = async () => { await p.goto(BASE + '/charts-pro.html'); await p.waitForTimeout(2500); await p.locator('#cp-b-pine').click(); await p.waitForTimeout(300); };
+  const start = async () => { await p.goto(BASE + '/charts-pro.html'); await p.waitForTimeout(2500); await press(p, 'pine'); await p.waitForTimeout(300); };
   await start(); assert.equal(await kept.count(), 0); await ta.fill(A); await p.waitForTimeout(800); await start();
   await kept.waitFor(); assert.match(await kept.innerText(), /^Unsaved code from today \d\d:\d\d is kept/); assert.equal(await ta.inputValue(), ''); await shot('keep-notice'); await kept.locator('button').first().click(); assert.equal(await ta.inputValue(), A);
   const save = async (code) => { await ta.fill(code); await p.locator('[data-sc=save]').click(); await p.waitForTimeout(350); }; await save(A); await save(B); await save(C); const H = p.locator('[data-sc=history]'); await H.click(); await hist.locator('li').nth(2).waitFor(); assert.equal(await hist.locator('li').count(), 3);
@@ -31,7 +32,7 @@ async function charts(b) {
   // a script that stops on the chart says so beside its name, and a press opens the code there
   const D = '//@version=6\nindicator("Stops")\nif bar_index > 50\n    runtime.error("too far")\nplot(close)', chip = p.locator('.cp-il .bad'); assert.equal(await chip.count(), 0);
   await p.evaluate((code) => { const L = window.CPS.list().map((q) => q.name === 'Live' ? { ...q, code, at: Date.now() } : q); localStorage.setItem(Object.keys(localStorage).find((k) => { try { return JSON.parse(localStorage[k])[0]?.lang; } catch { return false; } }), JSON.stringify(L)); }, D);
-  await start(); await p.locator('#cp-b-pine').click(); await chip.waitFor(); assert.match(await chip.innerText(), /^Stopped/); assert.match(await chip.getAttribute('title'), /too far/); await shot('keep-stopped'); await chip.click(); await says('On this chart the script stops:'); assert.equal(await ta.inputValue(), D); await shot('keep-stopped-open');
+  await start(); await press(p, 'pine'); await chip.waitFor(); assert.match(await chip.innerText(), /^Stopped/); assert.match(await chip.getAttribute('title'), /too far/); await shot('keep-stopped'); await chip.click(); await says('On this chart the script stops:'); assert.equal(await ta.inputValue(), D); await shot('keep-stopped-open');
   // Python: saved at once, and the chart keeps the last version that ran until the new one has
   const Y = 'def indicator(bars):\n    return {"plots": []}'; await p.evaluate(() => { window.CPPY = { run: (code, bars) => new Promise((ok, no) => setTimeout(() => (/bad/.test(code) ? no(Error('File "script", line 2, in indicator NameError: bad')) : /offline/.test(code) ? no(Error('The Python runtime could not start. Check the connection and try again.')) : ok({ overlay: true, plots: [{ title: 'P', values: bars.map((b) => b.close), hist: false, color: null }] })), 60)) }; });
   const F2 = () => p.evaluate(() => { const q = window.CPS.list().find((x) => x.name === 'Py'); return [q.code.split('\n').pop(), q.ran || '']; });
@@ -44,7 +45,7 @@ async function charts(b) {
   await p.waitForFunction(() => window.CPS.get('far')); await ta.fill(Y + '\n# after'); await ta.press('Control+s'); await says('the chart is updated'); assert.ok(await p.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('ms-scripts-') && localStorage[k].includes('"Far"'))), 'the other tab\'s script stays'); await two.close();
   assert.equal(await p.evaluate(() => window.CPS.paneOf(Array.from({ length: 60 }, (_, i) => ({ time: 1.7e9 + i * 3600, open: 1, high: 2, low: 0.5, close: 1.5, volume: 1 })), 'far', 3600)), true);
   // another member of this browser sees none of it
-  await p.evaluate(() => window.CPS.setWho('bob')); await p.locator('#cp-b-pine').click(); await H.click(); await p.waitForTimeout(300); assert.equal(await hist.locator('li').count(), 0); assert.ok(!sent.some((x) => x.includes('plot(')), 'no code leaves the page'); assert.deepEqual(errs, []); await c.close();
+  await p.evaluate(() => window.CPS.setWho('bob')); await press(p, 'pine'); await H.click(); await p.waitForTimeout(300); assert.equal(await hist.locator('li').count(), 0); assert.ok(!sent.some((x) => x.includes('plot(')), 'no code leaves the page'); assert.deepEqual(errs, []); await c.close();
 }
 async function astraea(b) {
   const html = fs.readFileSync('out/tester.html', 'utf8'), c = await b.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' }), q = await c.newPage(), bad = []; q.on('pageerror', (e) => bad.push(e.message));

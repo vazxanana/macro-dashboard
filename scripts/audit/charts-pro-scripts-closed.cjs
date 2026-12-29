@@ -1,6 +1,7 @@
 // A script's alerts with X Charts closed (25 Dec 2026): the switch, the list, and the site's own handler and timer (api/push.js on a database in memory).
 // out/ on $PORT, made-up candles. SHOTS=dir keeps pictures.
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), { DatabaseSync } = require('node:sqlite');
+const { press } = require('./pro-ui.cjs');
 require('./phone-view.cjs')(chromium);
 const P = require('../../api/push.js'), S = require('../../api/_session.js'), BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SH = process.env.SHOTS, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
 const px = (t) => 3500 + 60 * Math.sin(t / 90000) + 22 * Math.sin(t / 17000);
@@ -18,7 +19,7 @@ async function run(b, w, dark) {
     if (u.pathname === '/md/bars') { const s = SEC[u.searchParams.get('tf')] || 3600; return r.fulfill({ json: { bars: candles(s, +(u.searchParams.get('n') || 500), Math.floor(Date.now() / 1000)).filter((x) => x.time >= +(u.searchParams.get('from') || 0)) } }); }
     if (/^\/(api|md|cdata)\//.test(u.pathname)) return r.fulfill({ status: 404, body: '{}' }); return r.continue(); });
   const p = await c.newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message)); const start = async () => { await p.goto(BASE + '/charts-pro.html'); await p.waitForTimeout(3500); }; await start();
-  const open = async () => { if (ph) { await p.locator('[data-tab="more"]:visible').first().click(); await p.locator('#cp-pop button', { hasText: /^\s*Tools:/ }).first().click(); } else await p.locator('#cp-b-shot').click(); await p.locator('[data-t="alerts"]').click(); await p.waitForSelector('[data-far]'); };
+  const open = async () => { if (ph) { await p.locator('[data-tab="more"]:visible').first().click(); await p.locator('#cp-pop button', { hasText: /^\s*Tools:/ }).first().click(); } else await press(p, 'shot'); await p.locator('[data-t="alerts"]').click(); await p.waitForSelector('[data-far]'); };
   const scripts = () => posts.filter((x) => /^script/.test(x.op)), far = p.locator('[data-far]'), shot = async (n) => { if (SH) { await far.first().scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await p.screenshot({ path: `${SH}/${n}-${w}.png` }); } };
   await open(); assert.equal(await far.isChecked(), false); await far.click(); await p.waitForTimeout(300); assert.equal(await far.isChecked(), false, 'nothing is ticked yet'); assert.deepEqual(scripts(), [], 'nothing has left the page');
   await p.locator('.sal input').nth(0).check(); await p.waitForTimeout(300); assert.deepEqual(scripts(), [], 'an alert alone keeps the script here');

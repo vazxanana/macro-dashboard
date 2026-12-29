@@ -2,6 +2,7 @@
 // Built /pro with a signed-in fixture. Every write remains in this Chromium
 // context; all candles are deterministic, and requests off the fixture are blocked.
 const fs=require('node:fs'),assert=require('node:assert/strict');
+const { pulse } = require('./pro-ui.cjs');
 const {chromium}=require('playwright');
 const html=fs.readFileSync('out/charts-pro.html','utf8'), origin='https://drawing-families.fixture.invalid';
 const start=Date.UTC(2026,2,1)/1000;
@@ -29,7 +30,7 @@ const rows=Array.from({length:360},(_,i)=>{
    await p.route('**/*',r=>{
      const {origin:o,pathname:n}=new URL(r.request().url());
      if(o!==origin)return r.abort();
-     if(r.request().method()!=='GET')writes.push(n);
+     if(r.request().method()!=='GET'&&!pulse(n))writes.push(n);
      if(n==='/pro')return r.fulfill({body:html,contentType:'text/html',headers:{'Content-Security-Policy':scriptPolicy('charts-pro.html',html)}});
      if(n==='/api/me')return r.fulfill({json:{account:{u:'owner',name:'Owner',role:'owner'}}});
      if(n==='/api/tester')return r.fulfill({json:{strategies:[],pine:[]}});
@@ -45,8 +46,8 @@ const rows=Array.from({length:360},(_,i)=>{
  try{
    const {p,errors,writes}=await setup(1440);
    const q=s=>p.locator(s),group=k=>q('#cp-rail [data-draw-family="'+k+'"]'),pop=q('#cp-pop'),fav=q('#ms-favbar'),cursor=q('#ms-favbar [data-fav-cursor]');
-   assert.equal(await q('#cp-rail [data-draw-family]:visible').count(),7);
-   assert.equal(await q('#ms-dr-bar > button[data-dt]:visible').count(),1,'only the cursor remains from individual desktop tools');
+   assert.equal(await q('#cp-rail [data-draw-family]:visible').count(),8);
+   assert.deepEqual(await q('#ms-dr-bar > button[data-dt]:visible').evaluateAll(b=>b.map(x=>x.dataset.dt).sort()),['','h','lp','m','sp','v'],'the cursor and the five quick tools');
    assert.ok((await q('#cp-rail').boundingBox()).width<=52);
    assert.equal(await cursor.getAttribute('aria-expanded'),'false');
    // Enter and Esc restore focus; the panel sits right beside the horizontal position of the rail.
@@ -62,12 +63,12 @@ const rows=Array.from({length:360},(_,i)=>{
    await p.keyboard.press('Escape');await pop.waitFor({state:'hidden'});
    assert.ok(await group('lines').evaluate(el=>el===document.activeElement));
    const all=[];
-   for(const k of ['lines','fib','forecast','ranges','shapes','waves','notes']){
+   for(const k of ['lines','fib','studies','forecast','ranges','shapes','waves','notes']){
      await group(k).click();await pop.waitFor();
      all.push(...await pop.locator('[data-draw-pick]').evaluateAll(els=>els.map(e=>e.dataset.drawPick)));
      await p.keyboard.press('Escape');await pop.waitFor({state:'hidden'});
    }
-   assert.equal(all.length,61);assert.equal(new Set(all).size,61);assert.ok(all.includes('fbt')&&all.includes('avp')&&all.includes('pitchfan')&&all.includes('gannbox')&&all.includes('frvp')&&all.includes('xabcd')&&all.includes('abcd'));
+   assert.equal(all.length,69);assert.equal(new Set(all).size,69);assert.ok(all.includes('fbt')&&all.includes('avp')&&all.includes('pitchfan')&&all.includes('gannbox')&&all.includes('frvp')&&all.includes('xabcd')&&all.includes('abcd'));
    await group('lines').click();
    const star=pop.locator('[data-draw-star="ray"]');await star.click();assert.equal(await star.getAttribute('aria-pressed'),'true');
    assert.ok(await pop.isVisible(),'starring does not make a drawing or close the menu');

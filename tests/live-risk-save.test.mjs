@@ -11,7 +11,7 @@ import { pull, pullKey } from '../council/owner-pull.mjs';
 import { readConfig } from '../council/owner-config.mjs';
 import { fetchOriginal } from '../council/live.mjs';
 import { originalConfig } from '../council/live-obsidian.mjs';
-const require = createRequire(import.meta.url), CT = require('../api/ctrader-link.js'), OS = require('../api/_owner-store.js'), RK = require('../api/_obsidian-risk.js'), SW = require('../api/_obsidian-v3-switches.js'), OR = require('../api/_obsidian-original-switches.js');
+const require = createRequire(import.meta.url), CT = require('../api/ctrader-link.js'), OS = require('../api/_owner-store.js'), RK = require('../api/_obsidian-risk.js'), XY = require('../api/_xy-demo.js'), OR = require('../api/_obsidian-original-switches.js');
 const NOW = Date.UTC(2026, 11, 22, 22), ENV = { CTRADER_CLIENT_ID: 'cid', CTRADER_CLIENT_SECRET: 'secret', CTRADER_LINK_KEY: '32-test-character-ctrader-link-key', BLOB_READ_WRITE_TOKEN: 'b', SITE_ORIGIN: 'https://x.test' };
 const D = 'D'.repeat(43), E = 'E'.repeat(43);
 function d1() { const q = new DatabaseSync(':memory:'); return { prepare(sql) { const s = q.prepare(sql), run = (...x) => ({ meta: { changes: Number(s.run(...x).changes) } }); return { run, all: () => ({ results: s.all() }), first: () => s.get() ?? null, bind: (...x) => ({ run: () => run(...x), all: () => ({ results: s.all(...x) }), first: () => s.get(...x) ?? null }) }; } }; }
@@ -50,15 +50,17 @@ test('a site that is down, refuses or answers nonsense changes nothing; no path 
   await assert.rejects(OS.save(d1(), 'config.json', { at })); await assert.rejects(OS.save({ prepare() { throw Error('down'); } }, 'owner/evolve.json', { at }), { status: 503 });
   const k = await ct(d1(), { method: 'GET', query: { 'owner-settings': '1' }, headers: { 'x-box-key': 'nope' } }); assert.equal(k.code, 403); assert.notEqual(pullKey(ENV), CT._t.originalKey(ENV)); assert.equal(pullKey(ENV), CT._t.settingsKey(ENV));
 });
-test('risk per demo account: V3 and Original apart, inside the limit, and an account that is on stays on', async () => {
+test('risk per demo account: X, Y and Original apart, inside the limit, and an account that is on stays on', async () => {
   const db = d1(), set = (b, x = {}) => ct(db, { method: 'POST', body: { action: 'obsidian-risk-set', account: D, kind: 'demo', ...b }, ...x });
-  assert.equal((await set({ v3: 10 }, { u: 'fred' })).code, 403); assert.equal((await set({ v3: 10 }, { u: null })).code, 401);
-  for (const b of [{}, { v3: 4 }, { v3: 51 }, { original: 0.5 }, { v3: '10' }, { v3: 10, original: 99 }, { v3: 10, kind: 'live' }, { v3: 10, account: 'x' }]) assert.equal((await set(b)).code, 400, JSON.stringify(b));
+  assert.equal((await set({ x: 10 }, { u: 'fred' })).code, 403); assert.equal((await set({ x: 10 }, { u: null })).code, 401);
+  for (const b of [{}, { v3: 10 }, { x: 4 }, { y: 51 }, { original: 0.5 }, { x: '10' }, { x: 10, original: 99 }, { x: 10, kind: 'live' }, { x: 10, account: 'x' }]) assert.equal((await set(b)).code, 400, JSON.stringify(b));
   assert.deepEqual(await RK.all(db), {}, 'half of a refused change is never saved');
-  await SW.setAccount(db, { key: D, kind: 'demo', accountId: '77', enabled: true, epoch: 0, riskBps: 25, now: NOW }).catch(async () => { throw Error('arm'); });
-  const r = await set({ v3: 10, original: 30 }); assert.equal(r.code, 200, JSON.stringify(r.body)); assert.deepEqual(r.body.risk, { [D]: { v3: 10, original: 30 } }); assert.equal(r.body.epoch, 2);
-  const arm = await SW.readArm(db, { key: D, kind: 'demo', accountId: '77' }); assert.equal(arm.armed, true); assert.equal(arm.riskBps, 10); assert.equal(arm.armedAt, NOW, 'on since the same moment');
-  await SW.stopAll(db); await set({ v3: 20 }); assert.equal((await SW.state(db)).stopped, true, 'saving a risk never turns anything on');
+  let now = await XY.setAccount(db, { key: D, kind: 'demo', accountId: '77', plan: 'x', enabled: true, epoch: 0, riskBps: 25, now: NOW });
+  now = await XY.setAccount(db, { key: D, kind: 'demo', accountId: '77', plan: 'y', enabled: true, epoch: now.epoch, riskBps: 25, now: NOW });
+  assert.equal((await set({ x: 10, epoch: now.epoch - 1 })).code, 409, 'a page that is behind changes nothing');
+  const r = await set({ x: 10, original: 30, epoch: now.epoch }); assert.equal(r.code, 200, JSON.stringify(r.body)); assert.deepEqual(r.body.risk, { [D]: { x: 10, original: 30, y: 25 } }); assert.equal(r.body.epoch, now.epoch + 1);
+  const arm = (plan) => XY.readArm(db, { key: D, kind: 'demo', accountId: '77' }, plan), x = await arm('x'); assert.equal(x.armed, true); assert.equal(x.riskBps, 10); assert.equal(x.armedAt, NOW, 'on since the same moment'); assert.equal((await arm('y')).riskBps, 25, 'the other plan keeps its own');
+  now = await XY.stopAll(db); assert.equal((await set({ x: 20, epoch: now.epoch })).code, 200); assert.equal((await XY.state(db)).stopped, true, 'saving a risk never turns anything on');
 });
 test('the Original runner trades an account at its own risk; a value over the limit falls back to the usual one', async () => {
   const db = d1(); await OR.set(db, { key: D, accountId: '77', enabled: true, now: NOW }); await OR.set(db, { key: E, accountId: '78', enabled: true, now: NOW }); await RK.set(db, { key: D, strategy: 'original', bps: 20, now: NOW });

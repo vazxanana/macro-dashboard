@@ -96,7 +96,7 @@ const setup=async(browser,opts={})=>{
   await f.ask('Explain the current setup in detail');
   await f.page.getByText(/No local action matches/).waitFor();
   await f.ask('submit a live order');await f.page.getByText(/I cannot place, cancel or change orders/).waitFor();
-  await f.ask('open Macro Desk');await f.page.getByText(/That destination is not available/).waitFor();
+  await f.ask('open Macro Desk');await f.page.getByText(/^Page unavailable here\./).waitFor();
   await f.ask('open Astraea');await f.page.waitForURL(host+'/tester');
   assert.deepEqual(f.requests.map(x=>x.action),['companionList']);f.releaseList();await f.cx.close();
 

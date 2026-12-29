@@ -1,6 +1,7 @@
 'use strict';
 // Real built UI + real API handler. Only synthetic candles and in-memory account data.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const { press } = require('./pro-ui.cjs');
 const {chromium}=require('playwright'),tester=require('../../api/tester');
 const root=path.resolve(__dirname,'../../out'),html=fs.readFileSync(root+'/charts-pro.html','utf8');
 const host='charts-publish.fixture.invalid',origin='https://'+host;
@@ -37,7 +38,7 @@ const bars=Array.from({length:220},(_,i)=>({time:1700000000+i*3600,open:100+i/10
   const owner=await page({u:'owner',role:'owner',name:'Fixture publisher'});
   const q=s=>owner.locator(s);
   await owner.goto(origin+'/pro');await q('#cp-acct:not([hidden])').waitFor();
-  await q('#cp-grid canvas').first().waitFor();await q('#cp-b-pine').click();
+  await q('#cp-grid canvas').first().waitFor();await press(owner, 'pine');
   await q('#cp-sc-name').fill('Fixture snapshot');await q('#cp-sc-code').fill(code);
   assert.equal(await q('.sc-docked').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(16, 18, 23)');
   assert.equal(await q('#cp-sc-name').evaluate(e=>getComputedStyle(e).color),'rgb(236, 239, 247)');

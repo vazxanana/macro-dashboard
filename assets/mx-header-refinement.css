@@ -261,7 +261,7 @@ html:root:not([data-view=charts]) body:not([data-astraea-native]) header.top:has
 @media(max-width:540px){
  html:root body header.top:has(nav.hdr-sw) .top-actions,html:root body header.top:has(nav.hdr-sw) .check{gap:2px!important}
  html:root body header.top:has(nav.hdr-sw) :is(.mx-sections-toggle,.hdr-menu){font-size:0!important;min-width:42px!important;justify-content:center;gap:0!important;padding:0!important}
- html:root body header.top:has(nav.hdr-sw) :is(.mx-sections-toggle,.hdr-menu)::before{content:'☰';font:19px system-ui}
+ html:root body header.top:has(nav.hdr-sw) :is(.mx-sections-toggle,.hdr-menu)::before{content:'☰';content:'☰' / '';font:19px system-ui}
  html:root body header.top:has(nav.hdr-sw) :is(.mx-sections-toggle,.hdr-menu)::after{display:none!important}
 }
 @media(prefers-reduced-transparency:reduce){

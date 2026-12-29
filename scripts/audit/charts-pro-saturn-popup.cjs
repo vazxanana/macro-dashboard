@@ -17,7 +17,7 @@ const bars=Array.from({length:320},(_,i)=>{const close=100+Math.sin(i/8);return 
   p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(theme=>{
    const state={n:1,sync:false,theme,cells:[{k:'xau',tf:'1h'}]};
-   localStorage.setItem('cp-state',JSON.stringify(state));
+   localStorage.setItem('cp-state',JSON.stringify(state));localStorage.setItem('mxMode:owner',theme);
   },theme);
   await p.route('**/*',async r=>{
    const url=new URL(r.request().url()),path=url.pathname;

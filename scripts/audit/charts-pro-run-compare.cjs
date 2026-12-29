@@ -1,5 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
+const { press } = require('./pro-ui.cjs');
 const {chromium}=require('playwright');
 const host='http://127.0.0.1:'+(process.env.PORT||8766),t=Date.parse('2026-03-02T00:00:00Z')/1000;
 const bars=Array.from({length:240},(_,i)=>({time:t+i*900,open:100+i/10,high:101+i/10,low:99+i/10,close:100.5+i/10,volume:30}));
@@ -30,7 +31,7 @@ const strategy=['//@version=6','strategy("Compare fixture")','if bar_index == 12
   const q=s=>p.locator(s),compare=p.getByRole('region',{name:'Run comparison'});
   async function tester(){
    if(width<=600){await q('#cp-tabs [data-tab=more]').click();await q('#cp-pop [data-m=strat]').click();}
-   else{await q('#cp-b-shot').click();await q('#cp-pop [data-t=strat]').click();}
+   else{await press(p, 'shot');await q('#cp-pop [data-t=strat]').click();}
   }
   async function setup(){const s=q('details.st-setup');if(await s.getAttribute('open')===null)await s.locator('summary').click();}
   await p.goto(host+'/charts-pro.html',{waitUntil:'domcontentloaded'});

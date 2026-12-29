@@ -1,6 +1,7 @@
 // X Charts for a new guest, on a wide screen and a phone (22 Dec 2026): the three things to try, the markup on gold only and without the
 // council's trades, the indicator chips clear of the candles. Uses out/ on $PORT and made-up candles; LIVE=1 takes real ones, SHOTS=dir keeps pictures.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
+const { press } = require('./pro-ui.cjs');
 require('./phone-view.cjs')(chromium);
 const BASE = `http://127.0.0.1:${process.env.PORT || 8766}`, SH = process.env.SHOTS, SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
 let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, now = Math.floor(Date.now() / 1000), feed = {};
@@ -17,7 +18,7 @@ async function one(b, w) {
   assert.equal(await p.locator('.cp-new .s').count(), 3); assert.ok((await p.locator('.cp-new').boundingBox()).height < (ph ? 170 : 290), 'the tips leave the chart in view'); await shot('1-new');
   if (ph) { const L = await p.locator('.cp-il > div').evaluateAll((E) => E.map((e) => e.getBoundingClientRect().top)); assert.ok(L.length > 1 && new Set(L.map(Math.round)).size === 1, 'the indicators stand in one row'); }
   await p.click('.cp-new [data-go="mk"]'); await p.waitForTimeout(900); const st = await p.evaluate(() => JSON.parse(localStorage.getItem('cp-state'))); assert.ok(st.mk.on); assert.equal(st.cells[0].k, 'xau'); assert.match(await p.innerText('.cp-new'), /Replay a past day/); await p.waitForSelector('#cp-cycle:not([hidden])'); await shot('2-markup');
-  const openMk = async () => { if (ph) { await p.click('.cp-tabs button:last-child'); await p.click('.cp-pop .mkm, .cp-pop [data-k="mk"], .cp-pop button:has-text("Markup")'); } else await p.click('#cp-b-mk'); await p.waitForSelector('.cp-pop:not([hidden])'); await p.waitForTimeout(250); };
+  const openMk = async () => { if (ph) { await p.click('.cp-tabs button:last-child'); await p.click('.cp-pop .mkm, .cp-pop [data-k="mk"], .cp-pop button:has-text("Markup")'); } else await press(p, 'mk'); await p.waitForSelector('.cp-pop:not([hidden])'); await p.waitForTimeout(250); };
   await openMk(); const keys = await p.locator('.cp-pop [data-mk]').evaluateAll((E) => E.map((e) => e.dataset.mk)); assert.ok(keys.includes('bo') && !['ct', 'mosha', 'next', 'ict', 'news'].some((k) => keys.includes(k)), keys.join()); await shot('3-menu'); await p.keyboard.press('Escape');
   assert.ok(!asked.includes('/cdata/trades.json'), 'a guest never asks for the council\'s trades');
   await p.click('.cp-new [data-go="rp"]'); await p.waitForFunction(() => cpState().cells[0].replay); await shot('4-replay'); if (ph) { assert.ok(!(await p.locator('.cp-new').isVisible()), 'the tip is out of the replay\'s way'); await p.click('.cp-tabs [data-tab="rp"]'); await p.waitForFunction(() => !cpState().cells[0].replay); } await p.click('.cp-new [data-go="ind"]'); await p.waitForSelector('.cp-pop:not([hidden])'); assert.equal(await p.locator('.cp-new').count(), 0, 'all three tried: gone'); await shot('5-ind'); await p.keyboard.press('Escape');

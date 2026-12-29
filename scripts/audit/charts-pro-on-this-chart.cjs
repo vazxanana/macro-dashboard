@@ -14,7 +14,8 @@ const BASE = 'http://127.0.0.1:' + (process.env.PORT || 8766), px = (t) => 3500 
       if (/^\/(api|md|cdata)/.test(u.pathname)) return r.fulfill({ status: 404, body: '{}' }); return r.continue(); });
     const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message)); await p.goto(BASE + '/charts-pro.html');
     await p.waitForFunction(() => window.cpState && window.cpState().cells[0].bars > 100); await p.waitForTimeout(700);
-    const plot = await p.evaluate(() => { const r = window.msCharts.list[0].el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }), W = plot.width - 90, H = plot.height * 0.34, at = (x, y) => p.mouse.click(plot.x + W * x, plot.y + plot.height * 0.16 + H * y);
+    const plot = await p.evaluate(() => { const r = window.msCharts.list[0].el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }), W = plot.width - 90, H = plot.height * 0.34, at = (x, y) => p.mouse.click(plot.x + W * x, plot.y + plot.height * TOP + H * y);
+    const TOP = w < 700 ? .16 : .24;   // clear of the card that says what to click next
     const saved = () => p.evaluate(() => { const k = Object.keys(localStorage).find((x) => /^ms-dr-xau/.test(x)); return k ? JSON.parse(localStorage.getItem(k)) : []; });
     const draw = async (tool, pts) => { await p.evaluate((t) => window.MSDraw.tool(t), tool); for (const q of pts) { await at(...q); await p.waitForTimeout(340); } };
     await draw('ell5', [[.1, .8], [.2, .35], [.27, .6], [.4, .1], [.48, .4], [.6, .05]]);
@@ -25,7 +26,7 @@ const BASE = 'http://127.0.0.1:' + (process.env.PORT || 8766), px = (t) => 3500 
     const [ch] = await Promise.all([p.waitForEvent('filechooser'), p.evaluate(() => window.MSDraw.tool('img'))]); await ch.setFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG });
     await p.waitForFunction(() => /corner/.test(document.getElementById('ms-dhint').textContent)); await at(.8, .1); await p.waitForTimeout(300);
     let L = await saved(); assert.deepEqual(L.map((d) => d.type), ['ell5', 'cyc', 'call', 'img']); assert.equal(L[2].text, 'Watch <b>this</b>'); assert.match(L[3].src, /^data:image\/webp;base64,/);
-    assert.ok(L[3].src.length < 60000); const pink = await p.evaluate(([x, y]) => { const cv = window.msCharts.list[0].cv, r = cv.getBoundingClientRect(), k = cv.width / r.width; return [...cv.getContext('2d').getImageData((x - r.x) * k, (y - r.y) * k, 1, 1).data]; }, [plot.x + W * .8 + 20, plot.y + plot.height * .16 + H * .1 + 20]);
+    assert.ok(L[3].src.length < 60000); const pink = await p.evaluate(([x, y]) => { const cv = window.msCharts.list[0].cv, r = cv.getBoundingClientRect(), k = cv.width / r.width; return [...cv.getContext('2d').getImageData((x - r.x) * k, (y - r.y) * k, 1, 1).data]; }, [plot.x + W * .8 + 20, plot.y + plot.height * TOP + H * .1 + 20]);
     assert.ok(pink[0] > 240 && pink[1] < 20 && pink[3] === 255, 'the picture is painted: ' + pink);
     // the list
     await p.evaluate(() => { window.MSDraw.unselect(); window.msDrawList(); }); const list = p.locator('#ms-dlist');

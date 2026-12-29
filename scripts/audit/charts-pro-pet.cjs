@@ -22,8 +22,8 @@ const candles = (s, tf, n, to) => { const d = SEC[tf] || 3600, end = Math.floor(
   const said = async (re) => { await p.waitForFunction((s) => new RegExp(s).test([...document.querySelectorAll('[data-role=assistant]')].pop()?.innerText || ''), re.source, { timeout: 20000 }).catch(async () => { throw Error('expected ' + re + ' but read: ' + (await last().catch(() => 'nothing'))); }); return last(); };
   const st = () => p.evaluate(() => ({ ...cpState(), lines: MSDraw.saved('xau').map((d) => d.price) }));
   await p.goto(BASE + '/toolbox.html'); await p.locator('.ac-pet').first().waitFor();
-  await ask('open gold 15m, add rsi and ema 200, mark yesterday’s high and low'); await p.waitForURL(/\/pro\?s=xau&tf=15m/);
-  const t = await said(/previous day high/); assert.match(t, /added RSI/); assert.match(t, /Opening the 15-minute Gold chart/); assert.match(t, /3,\d\d\d\.\d/); assert.equal(await p.evaluate(() => msDrawState().sel), null, 'no edit bar for a line the pet drew'); assert.match(t, /added EMA|Exponential average/);
+  await ask('open gold 15m, add rsi and ema 200, mark yesterday’s high and low'); await said(/Opening the 15-minute Gold chart/); await p.waitForURL(/\/pro\?s=xau&tf=15m/);
+  const t = await said(/previous day high/); assert.match(t, /added RSI/); assert.match(t, /3,\d\d\d\.\d/); assert.equal(await p.evaluate(() => msDrawState().sel), null, 'no edit bar for a line the pet drew'); assert.match(t, /added EMA|Exponential average/);
   let s = await st(); assert.equal(s.cells[0].k + s.cells[0].tf, 'xau15m'); assert.deepEqual(s.ind.slice().sort(), ['ema', 'rsi']); assert.equal(s.lines.length, 3);
   if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/pet-${w}.png` });
   await ask('undo that'); await said(/Undone\. The chart/); s = await st(); assert.deepEqual(s.ind, []); assert.deepEqual(s.lines, [3611], 'the member’s own line stays');

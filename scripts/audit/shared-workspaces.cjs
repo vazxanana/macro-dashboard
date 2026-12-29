@@ -1,5 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
+const { pulse } = require('./pro-ui.cjs');
 const {chromium}=require('playwright');
 const host='http://127.0.0.1:'+(process.env.PORT||8766);
 
@@ -22,7 +23,7 @@ const host='http://127.0.0.1:'+(process.env.PORT||8766);
    if(u.origin!==host)return r.abort();
    if(u.pathname==='/api/me')return r.fulfill({json:{account}});
    if(u.pathname==='/api/profile')return r.fulfill({json:{name:account?.u}});
-   if(u.pathname.startsWith('/api/')){if(r.request().method()==='POST')post++;return r.fulfill({json:{}});}
+   if(u.pathname.startsWith('/api/')){if(r.request().method()==='POST'&&!pulse(u.pathname))post++;return r.fulfill({json:{}});}
    if(u.pathname.startsWith('/md/'))return r.fulfill({json:{}});
    return r.continue();
   });
@@ -46,7 +47,7 @@ const host='http://127.0.0.1:'+(process.env.PORT||8766);
    assert.equal(await items.locator('.mx-launch-result').first().evaluate(el=>el===document.activeElement),true);
    await p.keyboard.press('ArrowUp');
    if(account?.role==='owner'){
-    for(const label of ['Desk','Markets','Astraea','Live'])assert.ok(assetNames.some(x=>x.startsWith(label)),label);
+    for(const label of ['Desk','Markets','Astraea','Journal'])assert.ok(assetNames.some(x=>x.startsWith(label)),label);
     await input.fill('pine-editor');
     assert.equal(await items.getByRole('link').count(),1);
     await input.fill('píne editor');
@@ -58,7 +59,7 @@ const host='http://127.0.0.1:'+(process.env.PORT||8766);
     await dlg.getByText('No matching pages or actions.').waitFor();
     assert.equal(await items.getByRole('link').count(),0);
    }else{
-    for(const label of ['Macro','Astraea','Live'])assert.ok(!assetNames.some(x=>x.startsWith(label)),label);
+    for(const label of ['Macro','Astraea','Journal'])assert.ok(!assetNames.some(x=>x.startsWith(label)),label);
     await input.fill('no-such-workspace');await dlg.getByText('No matching pages or actions.').waitFor();
    }
    await p.keyboard.press('Escape');await dlg.waitFor({state:'hidden'});
@@ -85,7 +86,7 @@ const host='http://127.0.0.1:'+(process.env.PORT||8766);
   const u=new URL(r.request().url());
   if(u.origin!==host)return r.abort();
   if(u.pathname==='/api/me')return r.fulfill({json:{account:me}});
-  if(u.pathname.startsWith('/api/')){if(r.request().method()==='POST')writes++;return r.fulfill({json:{}});}
+  if(u.pathname.startsWith('/api/')){if(r.request().method()==='POST'&&!pulse(u.pathname))writes++;return r.fulfill({json:{}});}
   if(u.pathname.startsWith('/md/'))return r.fulfill({json:{}});
   return r.continue();
  });
