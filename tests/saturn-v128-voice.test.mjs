@@ -45,3 +45,21 @@ test('a complete switch-it-on sentence goes at once; an unfinished one still wai
   assert.deepEqual(await live('put a line on'),[]);
   assert.deepEqual(await live('zoom in on'),[]);
 });
+
+test('no ordinary sentence of the corpus is changed',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const lines=readFileSync(new URL('./fixtures/saturn-ordinary-sentences.txt',import.meta.url),'utf8').trim().split('\n');
+  assert.ok(lines.length>=300);
+  for(const q of lines)assert.equal(V.fix(q),q,q);
+});
+
+test('sound-alikes, split words and spelled letters are matched against the trading words, inside a chart request only',()=>{
+  for(const [heard,want] of [['open silwer chart','open silver chart'],['switch to bit coin','switch to bitcoin'],['add the bolinger band','add the Bollinger bands'],
+    ['mark the sup port level','mark the support level'],['show me g b p j p y','show me GBPJPY'],['draw a fee bonacci retracement','draw a fibonacci retracement']])assert.equal(V.fix(heard),want,heard);
+  for(const q of ['I bought silwer earrings','my sup port is broken','open silwer chart for my aunt','show gold on the for hour'])assert.equal(V.fix(q),q);
+});
+
+test('a sentence that sets up, approves, deletes or orders anything stays as heard',()=>{
+  for(const q of ['set a alarm at silwer','alert me when bit coin moves','remind me to open silwer chart','do not open silwer chart','remove the are es eye',
+    'delete the sup port level','save the bolinger band','send me the silwer chart'])assert.equal(V.fix(q),q);
+});
