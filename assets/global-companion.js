@@ -76,7 +76,7 @@ async function api(body,signal){
 // Optional assistant code is only requested after the existing account check.
 // The page supplies fingerprinted URLs. Restrict execution to these local modules.
 async function loadCompanionModules(){
- const expected=['pet-tasks','companion-more','companion-live','companion-session','saturn-planner','saturn-talk','saturn-coach'];
+ const expected=['pet-tasks','companion-more','companion-live','companion-session','saturn-planner','saturn-talk','saturn-coach','saturn-strategy'];
  await Promise.all(expected.map(name=>{
   const tag=document.head.querySelector('template[data-companion-module="'+name+'"]');
   const src=tag?.content.querySelector('script')?.getAttribute('src');
@@ -9230,6 +9230,19 @@ async function start(){
   pendingDeparture?.();
   // follow-ups and bad moments (assets/saturn-talk.js): it is told of every message, so an old one is never taken for the last
   if(typeof talk!=='undefined'){talk||=window.AureumSaturnTalk?.create()||null;talk?.hear();}
+  // rules read from a Library document, approved, checked and previewed (assets/saturn-strategy.js): the reader's own private workspace only
+  const strategy=window.AureumSaturnStrategy&&!voiceCheck&&!trendToken&&vault&&!localOnly.checked&&window.AureumSaturnStrategy,ruled=strategy&&strategy.turn(q,petWorld,libraryApi);
+  if(ruled){
+   window.AureumSaturnPlanner?.release?.(petWorld);handoffGeneration++;clearPageRun();clearRecovery();reader?.reset();message('user',q,false);input.value='';working(true);
+   let done=null;try{done=await ruled.run();}catch{}
+   if(disposed||!identityReady)return;
+   const text=done?.text||'That didn’t work just now. Nothing was changed.';
+   message('assistant',text,false,true,true,true);const row=log.lastElementChild,span=row?.querySelector('span');if(span){layOut(span,text);row.classList.add('ac-rich');}
+   // the card carries the document's words: it is never saved, spoken or sent anywhere
+   if(done?.view)row?.append(strategy.render(done.view,document,command=>{if(!busy&&!disposed&&identityReady)ask(command);}));
+   status.textContent='Ready';working(false);return;
+  }
+  window.AureumSaturnStrategy?.release?.(petWorld);
   // several chart parts in one message, and the talk about that plan (assets/saturn-planner.js)
   const planner=chartPage&&!voiceCheck&&!trendToken&&window.AureumSaturnPlanner,older=window.AureumPetTasks;
   // what an older command understands whole stays with it; its answer is kept, so it is never asked twice

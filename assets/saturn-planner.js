@@ -1089,7 +1089,9 @@
     return say(true,k.toUpperCase()+' by its closed swings:\n'+L.map(([f,w,y])=>'• '+flabel(f)+': '+w+' ('+y+')').join('\n')+'\n'+(up===4||down===4?'All four agree.':up>=3||down>=3?'Three of four agree.':'They do not agree.')+' This is a reading of structure, not a tested edge.');}
   // another feature took the conversation: a bare “yes” is no longer about the plan
   const release=env=>{const s=STATE.get(env);if(s)s.near=false;};
-  const api={normal,lex,parse,title,revise,zones,levels,trends,swings,structure,crossings,average,wilder,trueRange,solve,script,turn,release};
+  // a plan written by another reader (assets/saturn-strategy.js): previewed like any other, drawn only after “approve”
+  const propose=(env,spec,notes=[])=>{const s=state(env);s.paused=null;s.draft=null;s.past=[];s.asking=null;return preview(env,{spec,notes,base:null});};
+  const api={propose,normal,lex,parse,title,revise,zones,levels,trends,swings,structure,crossings,average,wilder,trueRange,solve,script,turn,release};
   root.AureumSaturnPlanner=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
