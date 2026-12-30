@@ -126,7 +126,13 @@ function create({u,store,desk,world,now=()=>Date.now()}){
   const shared=rows.some(r=>!r.account)?mine(k):[];
   const eligible=rows.filter(r=>present(r,r.account?current:shared)&&
    (!r.d||(r.d==='a'?b.close<r.p:b.close>r.p)));
-  const a=eligible.map(r=>({...r,away:Math.abs(r.p-b.close)})).filter(r=>r.away>0&&r.away<=usual/4).sort((x,y)=>x.away-y.away)[0];
+  // Keep the range gate and spoken gap in price units. Rank by the fraction
+  // of each target still to go, retaining the first eligible row on ties.
+  let a=null;
+  for(const row of eligible){
+   const away=Math.abs(row.p-b.close);
+   if(away>0&&away<=usual/4&&(!a||away/row.p<a.away/a.p))a={...row,away};
+  }
   if(!a)return null;
   const id='alert:'+k+':'+a.p;if(s.told[id]&&day()-s.told[id]<7)return null;
   return {kind:'alert',id,valid:()=>fresh()&&valid(a,k),text:desk.name(k)+' is at '+fmt(b.close)+', '+fmt(a.away,b.close)+' from '+a.from+' at '+fmt(a.p)+'. A normal day covers about '+fmt(usual,b.close)+'.',
