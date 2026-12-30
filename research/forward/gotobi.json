@@ -1,13 +1,13 @@
 {
  "study": "gotobi-forward",
  "start": "2026-11-21",
- "dataEnd": "2026-12-25",
+ "dataEnd": "2026-12-30",
  "cost": 0.008132,
- "n": 6,
- "wins": 3,
- "netR": 0.092,
- "grossR": 0.131,
- "total": 0.55,
+ "n": 7,
+ "wins": 4,
+ "netR": 0.236,
+ "grossR": 0.277,
+ "total": 1.65,
  "monthT": null,
  "baseline": {
   "n": 771,
@@ -20,19 +20,19 @@
  },
  "bands": {
   "A": {
-   "p5": -3.23,
-   "p50": 0.77,
-   "p95": 7.34
+   "p5": -3.47,
+   "p50": 0.92,
+   "p95": 8.16
   },
   "B": {
-   "p5": -4.5,
-   "p50": -0.5,
-   "p95": 6.07
+   "p5": -4.95,
+   "p50": -0.56,
+   "p95": 6.68
   }
  },
  "reading": "too few",
  "crossed": {},
- "verdict": "INCONCLUSIVE so far (forward record from 2026-11-21: too few, n 6, total +0.55R after the measured cost)",
+ "verdict": "INCONCLUSIVE so far (forward record from 2026-11-21: too few, n 7, total +1.65R after the measured cost)",
  "trades": [
   {
    "day": "2026-11-25",
@@ -93,6 +93,16 @@
    "how": "time",
    "R": 1.953,
    "net": 1.913
+  },
+  {
+   "day": "2026-12-30",
+   "entry": 162.734,
+   "stop": 162.889,
+   "D": 0.155,
+   "exit": 162.556,
+   "how": "time",
+   "R": 1.152,
+   "net": 1.099
   }
  ],
  "skipped": [
