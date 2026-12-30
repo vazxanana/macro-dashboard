@@ -9337,7 +9337,7 @@ async function start(){
   if(chartPage)handoffGeneration++;
   clearPageRun();
   if(reader){
-   if(localOnly.checked&&/\b(?:my notes|my files|my materials?|my documents|my library|my pdfs?|my playbook|related reading|library term|search library|check library)\b/i.test(q)){
+   if(localOnly.checked&&/\b(?:my notes|my files|my materials?|my documents|my library|my pdfs?|my playbook|my uploads|my uploaded pdfs?|the materials? i sent you|related reading|library term|search library|check library)\b/i.test(q)){
     status.textContent='Private Library lookup is unavailable in page-only mode.';return;
    }
    if(reader.handle(q)){brain?.clearMistakeFocus?.();if(localOnly.checked){status.textContent='Private Library unavailable in page-only mode.';return;}input.value='';clearRecovery();return;}

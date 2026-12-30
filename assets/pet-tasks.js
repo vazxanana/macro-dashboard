@@ -64140,6 +64140,8 @@
     }
     function sourceQuestion(q){
       if(/^(?:do not|don['\u2019]t|never)\b/.test(q))return false;
+      const request=/^(?:please )?(?:(?:can|could|would) you )?(?:(?:search|check|look in) my (?:uploads|notes) for|what (?:does|do|did) my uploaded pdfs? say about|use the materials? i sent you to explain) (.+)$/.exec(q);
+      if(request){contextualSearch(request[1]);return true;}
       const prefix=/^(?:based on|according to|using|from) my (?:notes|files|documents|uploads|materials?|pdfs?|library|playbook)(?:[:,]?\s+|[:,]|$)(.*)$/.exec(q);
       const suffix=/^((?:what|how|when|where|why|which|does|do|can|should|explain|define|show me)\b.+?),?\s+(?:according to|based on|from|in|using) my (?:notes|files|documents|uploads|materials?|pdfs?|library|playbook)$/.exec(q);
       if(!prefix&&!suffix)return false;
@@ -64849,7 +64851,7 @@
         if(!context||clock()-context.at>=300000||clock()<context.at){reset();render('Start a new search, for example “search my notes for gold”.');return true;}
         search(context.query+' '+expandSubject(m[1],settings()),false,true,null,context.query,context.verify);return true;
       }
-      if(/^(?:search|check|use|look in) (?:the |my )?(?:library|materials?|notes|playbook|pdfs?|documents|files)$/.test(q)){
+      if(/^(?:search|check|use|look in) (?:the |my )?(?:library|materials?|notes|playbook|pdfs?|documents|files|uploads)$/.test(q)){
         reset();waitingUntil=clock()+120000;render('What should I look up? Reply with a market or “this chart” within two minutes, or say “search my notes for opening range”.');return true;
       }
       return false;
