@@ -50,16 +50,42 @@ function create({u,store,desk,world,now=()=>Date.now()}){
  const load=()=>{const s={quiet:false,off:{},day:0,told:{},mine:[]};try{const r=JSON.parse(store().getItem(KEY));if(r&&typeof r==='object')Object.assign(s,r);}catch{}
   if(!s.off||typeof s.off!=='object')s.off={};if(!s.told||typeof s.told!=='object')s.told={};if(!Array.isArray(s.mine))s.mine=[];return s;};
  const save=s=>{try{store().setItem(KEY,JSON.stringify(s));return true;}catch{return false;}};
- // Alerts and chart lines are kept by the browser, not by the account. One counts only when it appeared while this account was at the page: what was
- // already there when the page opened, and was never seen being made by this account, is nobody's.
+ // Capture each shared source on its first successful read. The companion sets up
+ // petWorld after create(), so a failed initial read must never mean an empty list.
+ const before=new Set(),ready=new Set();
  function items(){
   const out=[];
-  try{for(const a of world.alerts()||[])if(a&&num(a.p)&&desk.key(a.k))out.push({id:'a|'+a.k+'|'+a.p+'|'+(a.id||''),m:desk.key(a.k),p:+a.p,from:'your price alert'});}catch{}
-  try{for(const l of world.lines()||[])if(l&&num(l.p)&&desk.key(l.k))out.push({id:'l|'+l.k+'|'+l.p,m:desk.key(l.k),p:+l.p,from:'the alert you put on a chart line'});}catch{}
+  for(const source of ['alerts','lines']){
+   try{
+    const rows=world[source]();if(!Array.isArray(rows))continue;
+    const price=source==='alerts',first=!ready.has(source);
+    for(const a of rows){
+     if(!a||!num(a.p)||typeof a.k!=='string')continue;
+     const m=desk.key(a.k);if(!m)continue;
+     // Older price claims could include the entire browser list after a failed read.
+     const id=price?'a2|'+a.k+'|'+a.p+'|'+(a.id||''):'l|'+a.k+'|'+a.p;
+     if(first)before.add(id);
+     if(!a.muted&&!a.fired&&!a.paused&&a.active!==false&&(!('u' in a)||a.u===u))
+      out.push({id,m,p:+a.p,from:price?'your price alert':'the alert you put on a chart line'});
+    }
+    ready.add(source);
+   }catch{}
+  }
   return out;
  }
- const before=new Set(items().map(x=>x.id));
- const here=()=>{try{const a=JSON.parse(store().getItem('ms-acct')||'null');return !a||!a.u||a.u===u;}catch{return false;}};
+ items();
+ if(!ready.has('alerts'))queueMicrotask(items);
+ // A signed-in session losing its account marker must not fall back to anonymous use.
+ let identified=false;
+ function here(required=false){
+  try{
+   const a=JSON.parse(store().getItem('ms-acct')||'null');
+   if(!a)return !required&&!identified;
+   identified=true;
+   return !!u&&a.u===u;
+  }catch{return false;}
+ }
+ here();
  function claim(){
   if(!here())return;
   const fresh=items().filter(x=>!before.has(x.id));if(!fresh.length)return;
@@ -72,12 +98,31 @@ function create({u,store,desk,world,now=()=>Date.now()}){
   const own=load().mine;
   return items().filter(x=>own.includes(x.id)&&(x.from==='your price alert'||x.m===k));
  }
+ // Optional synchronous snapshot from an authenticated, account-scoped provider.
+ // Never derive this from browser alerts or push sync signatures. Only nearAlert
+ // consumes it, and provider IDs never enter the device ownership list.
+ function accountLevels(k){
+  try{
+   if(typeof u!=='string'||!u.trim()||!here(true))return [];
+   const snapshot=world.accountAlerts?.(u);
+   if(snapshot?.u!==u||snapshot.muted||!Array.isArray(snapshot.alerts))return [];
+   return snapshot.alerts.filter(a=>a&&a.u===u&&a.active===true&&a.muted===false&&!a.paused&&!a.fired&&
+    typeof a.id==='string'&&a.id.trim()&&a.k===k&&Number.isFinite(a.p)&&a.p>0&&['a','b'].includes(a.d))
+    .map(a=>({id:a.id,p:a.p,d:a.d,from:'your price alert'}));
+  }catch{return [];}
+ }
  async function nearAlert(s,k){
-  const rows=mine(k).filter(a=>a.m===k);if(!rows.length)return null;
+  const rows=mine(k).filter(a=>a.m===k).concat(accountLevels(k));if(!rows.length)return null;
   const [m1,d1]=[await ask(()=>world.candles(k,'1m',2)),await ask(()=>world.candles(k,'1d',15))];
   const b=m1?.at?.(-1);if(!b||!num(b.close)||!(now()-b.time*1000<RECENT)||!d1||d1.length<6)return null;   // a shut market is not "close"
   const days=d1.slice(0,-1),usual=days.reduce((x,c)=>x+(c.high-c.low),0)/days.length;if(!(usual>0))return null;
-  const a=rows.map(r=>({...r,away:Math.abs(r.p-b.close)})).filter(r=>r.away>0&&r.away<=usual/4).sort((x,y)=>x.away-y.away)[0];
+  // Recheck for removal, mute or a changed account while candles were loading.
+  const current=rows.some(r=>r.d)?accountLevels(k):[];
+  const shared=rows.some(r=>!r.d)?items():[];
+  const eligible=rows.filter(r=>r.d
+   ?(r.d==='a'?b.close<r.p:b.close>r.p)&&current.some(x=>x.id===r.id&&x.p===r.p&&x.d===r.d)
+   :shared.some(x=>x.id===r.id));
+  const a=eligible.map(r=>({...r,away:Math.abs(r.p-b.close)})).filter(r=>r.away>0&&r.away<=usual/4).sort((x,y)=>x.away-y.away)[0];
   if(!a)return null;
   const id='alert:'+k+':'+a.p;if(s.told[id]&&day()-s.told[id]<7)return null;
   return {kind:'alert',id,text:desk.name(k)+' is at '+fmt(b.close)+', '+fmt(a.away,b.close)+' from '+a.from+' at '+fmt(a.p)+'. A normal day covers about '+fmt(usual,b.close)+'.',
@@ -116,14 +161,14 @@ function create({u,store,desk,world,now=()=>Date.now()}){
  }
  // ctx: {market: the open chart's market, coachDay: the day the coach last spoke, free(): still a good moment}
  async function suggest(ctx={}){
-  let s=load();if(asleep||s.quiet||s.day===day()||ctx.coachDay===day())return '';
+  let s=load();if(!here()||asleep||s.muted||s.quiet||s.day===day()||ctx.coachDay===day())return '';
   asleep=true;
   try{
    const k=ctx.market?desk.key(ctx.market):null;
    for(const [kind,find] of [['alert',nearAlert],['news',release],['journal',journal]]){
     if(s.off[kind]||kind==='alert'&&!k)continue;
     const r=await find(s,k);if(!r)continue;
-    s=load();if(s.quiet||s.off[kind]||s.day===day()||ctx.free&&!ctx.free())return '';   // switched off, or the moment passed, while reading
+    s=load();if(!here()||s.muted||s.quiet||s.off[kind]||s.day===day()||ctx.free&&!ctx.free())return '';   // switched off, or the moment passed, while reading
     s.day=day();s.told[r.id]=day();
     for(const x in s.told)if(day()-s.told[x]>60)delete s.told[x];
     if(!save(s))return '';   // what cannot be remembered would be said again
@@ -135,7 +180,7 @@ function create({u,store,desk,world,now=()=>Date.now()}){
  }
  // every message passes here; a reply only for words that are about these remarks
  function heard(raw){
-  const q=q0(raw),recent=last&&now()-last.at<RECENT?last:null,was=last;
+  const q=q0(raw),recent=last&&here()&&now()-last.at<RECENT?last:null,was=last;
   if(!q||q.length>120)return null;
   const set=(change,text)=>{const s=load();change(s);return {text:save(s)?text:'I couldn’t save that on this device. Nothing changed.'};};
   if(recent&&DISMISS.test(q)){last=null;return set(s=>{s.off[recent.kind]=true;},'Dropped. I will not raise '+KEYS[recent.kind]+' remarks again. Say “turn remarks on” to bring them back.');}
