@@ -9,10 +9,55 @@
   'use strict';
   const flat=s=>String(s||'').toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim().replace(/^(?:hey |ok |okay )?saturn[,:]? +/,'').replace(/[?!.… ]+$/,'');
   const FRAME=/\b(?:1|2|3|5|10|15|30) ?m(?:in(?:ute)?s?)?\b|\b(?:1|2|4|6|8|12) ?h(?:ours?|r)?\b|\b(?:m(?:1|5|15|30)|h(?:1|4)|d1|w1|daily|weekly|hourly)\b/i;
+  const SPOKEN_FRAME=/\b(one|four|five|fifteen|thirty)[ -](minutes?|mins?|hours?|hrs?)\b/i;
+  function frameWords(s){
+    return s.replace(SPOKEN_FRAME,(all,n,unit)=>{
+      const number={one:1,four:4,five:5,fifteen:15,thirty:30}[n.toLowerCase()];
+      const frame=number+unit[0].toLowerCase();
+      return FRAME.test(frame)?frame:all;
+    });
+  }
+  const EXACT_PRICE=/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?k?$/;
+  const HEDGE=/\b(?:maybe|perhaps|near|around|roughly|approximately|unsure|not sure|i think|i guess|or so)\b|\babout \$?\d|\d-?ish\b/;
+  const PAIRED=/\b(?:above|over|below|under) \$?[\d.,]+k? (?:and|or) (?:above|over|below|under) \$?[\d.,]+k?(?: please)?$/;
+  function unclearPrice(q){
+    // Market codes and chart intervals are not price candidates.
+    const body=q.replace(/\b(?:us30|nas ?100|de40|ger40|jp225|uk100|spx500|us500|us100|s&p ?500)\b/g,'')
+      .replace(/ (?:on|in) (?:the )?(?:\d{1,2} ?-?(?:m|mins?|minutes?|h|hours?)|[mh]\d{1,2})\b/g,'');
+    const nums=body.match(/\d[\d.,]*k?/g)||[];
+    if(/[-−+]\s*\d|(?:^|[^\d])\.\d|\d(?!k\b)[a-z]/.test(body))return true;
+    for(const token of nums){
+      if(!EXACT_PRICE.test(token))return true;
+      const price=Number(token.replace(/,|k/g,''))*(token.endsWith('k')?1000:1);
+      if(!Number.isFinite(price)||price<=0)return true;
+    }
+    if(nums.length===2&&PAIRED.test(body))return false;
+    return nums.length>1||/\bor\b/.test(body);
+  }
+  const REFUSAL=/\b(?:no|not|never|don'?t|stop|wait|hold on|scratch (?:it|that)|cancel (?:it|that)|never ?mind)\b/;
+  // The task reader can take the last number from a sentence. Intercept
+  // uncertain fields before passing either the raw or rewritten request on.
+  function unclearField(q,alert){
+    const command=/\b(?:show|open|load|switch|change|add|plot|draw|mark|put|make that|i meant)\b/.test(q);
+    if(!command&&!alert)return null;
+    if(/\b(?:for|fore|fife|to|too|won) (?:hours?|minutes?)\b/.test(q))return 'timeframe';
+    const field=alert?'alert price':/\b(?:[esw] ?m ?a|r ?s ?i|a ?t ?r|m ?a ?c ?d|moving average)\b/.test(q)?'indicator period':
+      /\b(?:minutes?|hours?|mins?|hrs?|[mh] ?\d+|(?:m|em|h|aitch) (?:one|four|five|fifteen|thirty))\b|\d[mh]\b/.test(q)?'timeframe':null;
+    if(!field)return null;
+    if(!/\d/.test(q)&&!/\b(?:one|four|five|ten|fifteen|twenty|thirty|fifty|hundred|thousand)\b/.test(q))return null;
+    if(field==='indicator period'&&/\b(?:to|too) hundred\b/.test(q))return field;
+    if(!alert&&/\d[.,]\d|[-−]\d/.test(q))return field;
+    if(HEDGE.test(q)||/\d[.,]{2}|\d+\.\d+\.|\d\s+\d|\d(?:k|m|h)?,? (?:no|sorry|actually|i mean|i meant)\b/.test(q))return field;
+    if(alert?unclearPrice(q):/\bor\b/.test(q))return field;
+    return null;
+  }
   const ASKS={price:'price',levels:'levels',trend:'trend',news:'news',headlines:'headlines'};
-  const PHRASE={price:m=>m+' price',levels:m=>'levels for '+m,trend:m=>'trend on '+m,range:m=>'daily range of '+m,why:m=>'why is '+m+' moving',heads:m=>m+' headlines'};
+  const PHRASE={news:m=>'news for '+m,price:m=>m+' price',levels:m=>'levels for '+m,trend:m=>'trend on '+m,range:m=>'daily range of '+m,why:m=>'why is '+m+' moving',heads:m=>m+' headlines'};
   // commands that would add a second copy, take something away or commit something are never run again from a follow-up
-  const ONCE=/\b(?:delete|remove|clear|wipe|undo|redo|cancel|approve|confirm|close|send|save|forget|reset|remind(?:er)?|alert|notify|warn|ping|tell me (?:when|if)|buy|sell|log|record|journal|start|stop|routine|replay|session)\b/i;
+  const APPROVAL=/\b(?:approve[ds]?|approval|confirm(?:ed)?|apply|proceed|yes|yeah|yep|sure|ok(?:ay)?|go ahead|go on then|do (?:it|that)|sounds good)\b/i;
+  const ONCE=/\b(?:delete|remove|clear|wipe|undo|redo|cancel|orders?|trade|execute|submit|let me know|close|send|save|forget|reset|remind(?:er)?|alerts?|notify|warn|ping|tell me (?:when|if)|buy|sell|log|record|journal|start|stop|routine|replay|session)\b/i;
+  const once=q=>ONCE.test(q)||APPROVAL.test(q);
+  const CHART_REQUEST=/^(?:(?:can|could|would|will) you )?(?:please )?(?:open|show|switch|load|plot|draw|mark|add|chart|view|pull up|bring up|go to|change)\b/;
   const PRICE=/(?:^|[^a-z0-9])(?:\d{3,}(?:[.,]\d+)*|\d+[.,]\d+)(?![a-z0-9])/i;
   const BASIS={
     price:'That is the newest daily candle from the desk’s OANDA feed (mid price, days on UTC), compared with the close of the day before.',
@@ -258,6 +303,7 @@
     function reset(){turn=0;last=null;topics=[];spoke=null;list=null;}
 
     const alertish=q=>/\b(?:alert|notify|warn|ping|tell me (?:when|if)|let me know)\b/i.test(q);
+    const createsAlert=q=>/^(?:(?:set|add|make|create) (?:an? )?(?:price )?alert|(?:alert|tell|notify|warn|ping) me (?:when|if|once|at))\b/i.test(q);
     const shown=ask=>({ask,note:'Read as “'+ask+'”.'});
     const say=text=>{hold();return {text};};
     const NOTHING='I have not answered anything in this conversation yet.';
@@ -272,13 +318,19 @@
       if(/^(?:my (?:friend|mate|brother|sister|dad|mum|mom|wife|husband|boss|colleague)|a friend|someone|he|she|they) (?:said|says|told me|thinks|reckons)\b/.test(q)
         ||/^(?:the )?(?:first|second|third|last) time (?:i|we)\b/.test(q)
         ||/^(?:(?:short|long)(?:ing)? (?:selling|squeeze|position)s?\b.*\b(?:explained|explain|meaning)|(?:explain|what is|what's) (?:a )?(?:short|long) (?:selling|position|squeeze))\b/.test(q))return {pass:true};
+      const alert=alertish(q)||createsAlert(q);
+      const alertEdit=fresh()&&last.kind==='do'&&createsAlert(last.q)&&/^(?:no|wait|sorry|actually|make|change|i mean|i meant|same|and|what about|how about)\b/.test(q);
+      if((alert||alertEdit)&&APPROVAL.test(q))return {text:'I have not set or approved anything. Please say the alert request separately.'};
+      if(alert&&REFUSAL.test(q))return {text:'I have not changed any alerts. Say the full request if you want to set one.'};
+      const unclear=unclearField(q,alert||alertEdit);
+      if(unclear)return {text:'What exact '+unclear+' did you mean? Please repeat the full request. I have changed nothing.'};
       // asking to hear it again never runs anything again
       if(/^(?:(?:can you )?(?:say|read|tell me) (?:that|it) again|repeat(?: that| it| the (?:last )?answer)?|pardon|come again|what did you (?:just )?say)$/.test(bare))
         return say(String(answer||'').trim()||NOTHING);
       if(/^(?:again|(?:do (?:it|that)|same) again|once more|(?:check|run|do) (?:it |that )?again|refresh(?: it| that)?)$/.test(bare)){
         if(fresh()&&last.kind==='read'){hold();return {ask:last.q,note:'Read again now: “'+last.q+'”.'};}
         if(fresh()&&last.kind==='other'&&last.market)return shown(PHRASE.price(called(last.market)));
-        if(fresh()&&last.kind==='do'&&!ONCE.test(last.q))return null;
+        if(fresh()&&last.kind==='do'&&!once(last.q))return null;
         return say('I did not run anything again. Say the whole request once more if you want it done a second time.');
       }
       if(m=/^(?:(?:nah|no|oh|ok(?:ay)?|and|so|can we|can you) )*(?:(?:go|get|going) (?:back|bak) to|back to|return to|what (?:were|was) (?:we|i) saying about) (.+)$/.exec(q)){
@@ -300,37 +352,50 @@
         if(m=/^(?:and |what about |how about )?(?:the )?(price|levels|trend|news|headlines)$/.exec(bare))
           return shown(PHRASE[m[1]==='headlines'?'heads':m[1]](called(last.market)));
         // the market just spoken of fills “it”, only when the sentence names none and the reading is shown
-        if(alertish(q)&&PRICE.test(q)&&!namedIn(q)&&/\b(?:it|the price|price)\b/.test(q)&&(last.kind!=='do'||alertish(last.q)))
+        if(createsAlert(q)&&PRICE.test(q)&&!namedIn(q)&&/\b(?:it|the price|price)\b/.test(q)&&(last.kind!=='do'||createsAlert(last.q)))
           return shown(q.replace(/\b(?:the price|price|it)\b/,called(last.market)));
       }
       if(last.kind==='read'&&(m=/^(?:and |what about |how about )(?:on )?(?:the )?(.+)$/.exec(bare))&&FRAME.exec(m[1])?.[0]===m[1])
         return shown(FRAME.test(last.q)?last.q.replace(FRAME,m[1]):last.q+' '+m[1]);
       // a correction never changes an alert by itself
       if(last.kind==='do'&&alertish(last.q)&&(m=/^(?:no[,.]? )?(?:sorry[,.]? )?(?:(?:actually|i meant|i mean|make (?:it|that)|change (?:it|that) to|not [\d.,]+) )+\$?(\d[\d.,]*k?)(?: instead)?$/.exec(bare))){
+        if(unclearPrice(m[1]))return say('I have not changed anything. Please give one exact alert price.');
         const old=PRICE.exec(last.q)?.[0].replace(/^[^\d]+/,''),name=last.market&&called(last.market);
         return say('I have not changed anything: an alert is never moved without you saying so. The one from “'+last.q+'” is left as it was.'
           +(name&&old?' To move it, say “cancel alerts on '+name+'” (that removes every '+name+' alert), then “set an alert for '+name+' at '+m[1]+'”.':' To move it, remove that alert and set a new one at '+m[1]+'.'));
       }
-      const correct=/^(?:no[,.]? )?(?:sorry[,.]? )?(?:i (?:meant|mean|said)|not that[,.]|actually|make (?:that|it)) +(?:the )?(.+?)(?: instead| one)?$/.exec(q)||/^(?:no|sorry)[,.]? +(?:the )?(.+?)(?: instead)?$/.exec(q)||/^not .+?[,;] (?:i meant )?(.+)$/.exec(q);
+      const correct=/^(?:(?:wait|no|sorry|actually)[,.]? )*(?:i (?:meant|mean|said)|not that|actually|make (?:that|it)|change (?:it|that) to|no|sorry)[,.]? (?:the )?(.+?)(?: instead| one)?$/.exec(bare)
+        ||/^not .+?[,;] (?:i meant )?(.+)$/.exec(bare);
       const same=/^(?:(?:and )?(?:now )?(?:do )?(?:the )?same(?: thing)? (?:for|on|with)|now (?:do (?:it|that) )?(?:for|on)|(?:and )?do (?:it|that) (?:for|on)) +(?:the )?(.+)$/.exec(q)||(last.kind==='do'&&/^(?:and|what about|how about) +(?:on )?(?:the )?(.+)$/.exec(q));
-      const part=(correct||same||[])[1];if(!part)return null;
+      const part=frameWords((correct||same||[])[1]||'');if(!part)return null;
       // “same for silver at 30” after an alert names everything itself
-      const priced=same&&last.kind==='do'&&alertish(last.q)&&/^(.+?) at \$?(\d[\d.,]*k?)$/.exec(part),other=priced&&onlyMarket(priced[1]);
+      const priced=same&&last.kind==='do'&&createsAlert(last.q)&&/^(.+?) at \$?(\d[\d.,]*k?)$/.exec(part),other=priced&&onlyMarket(priced[1]);
+      if(other&&unclearPrice(priced[2]))return say('What exact alert price did you mean? I have changed nothing.');
       if(other)return shown('set an alert for '+called(other.key)+' at '+priced[2]);
-      const market=onlyMarket(part),frame=FRAME.exec(part)?.[0]===part?part:null,kind=correct&&ASKS[part];
+      const market=onlyMarket(part),frame=FRAME.exec(part)?.[0]===part?part:null,kind=correct&&Object.hasOwn(ASKS,part)&&ASKS[part];
+      const before=oneIn(last.q);
+      if(!before&&namedIn(last.q))return say('Which market should I change? Please repeat the full request.');
       if(!market&&!frame&&!kind)return null;
       // the desk already reads "same for silver" after a question
       if(!correct&&last.kind==='read'&&!frame)return null;
       if(kind){if(!last.market)return null;return shown((PHRASE[kind==='headlines'?'heads':kind])(called(last.market)));}
-      if(last.kind==='do'&&ONCE.test(last.q))return say('I did not repeat the earlier command: running it again could make a second copy or change something else, and nothing from before was taken back. Say the whole command for '+part+'.');
-      const before=namedIn(last.q);let ask=null;
+      // Only chart commands can inherit a replacement field. A new approval
+      // synonym or another unrecognised action must not become replayable.
+      if(last.kind==='do'&&(once(last.q)||!CHART_REQUEST.test(flat(last.q))))return say('I did not repeat the earlier command: running it again could make a second copy or change something else, and nothing from before was taken back. Say the whole command for '+part+'.');
+      let ask=null;
       if(market){
         if(last.kind==='do'&&PRICE.test(last.q)&&market.key!==last.market)return say('I did not repeat that: the price in it belonged to the other market. Say it again with a price for '+market.span+'.');
         if(last.kind==='other')ask=/\b(?:price|where|how|at|doing)\b/i.test(last.q)?PHRASE.price(called(market.key)):null;
         else if(before)ask=last.q.replace(before.span,called(market.key));
         else if(last.kind==='read'&&PHRASE[last.intent])ask=PHRASE[last.intent](called(market.key));
         else if(last.kind==='do')ask=last.q.replace(/[?!. ]+$/,'')+' on '+called(market.key);
-      }else if(last.kind==='do'&&FRAME.test(last.q))ask=last.q.replace(FRAME,part);
+      }else if(frame&&['do','read'].includes(last.kind)){
+        const prior=frameWords(last.q);
+        if(FRAME.test(prior)){
+          if(FRAME.test(frameWords(prior.replace(FRAME,''))))return say('Which timeframe should I replace? Please repeat the full request.');
+          ask=prior.replace(FRAME,frame);
+        }
+      }
       if(!ask||flat(ask)===flat(last.q))return null;
       return {ask,note:'Read as “'+ask+'”.'+(last.kind==='do'?' Anything the earlier one added is still there.':'')};
     }
