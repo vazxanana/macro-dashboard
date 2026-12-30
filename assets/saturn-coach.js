@@ -61,6 +61,16 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
  const day=()=>{const d=new Date(now());return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY);};
  const when=n=>new Date(n*DAY).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
  const blank=()=>({items:[],paused:false,quiet:false,length:'normal',tone:'plain',every:1,focus:0,next:1,told:0,declined:{}});
+ // Consult the current account again after async work and on each tab.
+ // A failed read cannot establish permission for an unsolicited message.
+ function isPaused(){
+  try{
+   const raw=store().getItem(KEY);
+   if(raw==null)return false;
+   const saved=JSON.parse(raw);
+   return !Array.isArray(saved?.items)||(saved.paused!==undefined&&saved.paused!==false);
+  }catch{return true;}
+ }
  function load(){
   const s=blank();
   try{const r=JSON.parse(store().getItem(KEY));if(r&&Array.isArray(r.items)){Object.assign(s,r);
@@ -572,7 +582,7 @@ function create({u,store,now=()=>Date.now(),other,forgetOther}){
   if(pending&&!YES.test(q)&&!NO.test(q)&&!AMEND.test(q)&&!/^(?:(?:no,? )?(?:actually|it'?s|it is|more like)\b|yes,? (?:but |only |just ))/.test(q))pending=null;
  }
  // the talk was cleared: a question waiting for yes or no goes with it
- return {turn,suggest,heard,asking:()=>!!pending,release(){pending=last=shown=undo=null;}};
+ return {turn,suggest,heard,isPaused,asking:()=>!!pending,release(){pending=last=shown=undo=null;}};
 }
 const api={create,tagsOf};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.AureumSaturnCoach=api;

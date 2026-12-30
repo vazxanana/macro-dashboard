@@ -3241,7 +3241,14 @@
     });
   }
   // what assets/saturn-control.js reads, and the few view moves no button makes. View only: no order, account or saved data is changed here
+  // Keep asynchronous moves on the exact chart and feed that requested them.
+  function navigationGuard(){
+    const index=S.act,c=CELLS[index],token=c.token,replay=c.replay,{k,tf}=S.cells[index];
+    return (allowReplayChange=false)=>S.act===index&&CELLS[index]===c&&c.token===token&&
+      S.cells[index]?.k===k&&S.cells[index]?.tf===tf&&(allowReplayChange||c.replay===replay);
+  }
   const HANDS=Object.freeze({
+    navigationGuard,
     state(){
       const c=CELLS[S.act],x=S.cells[S.act];if(!c||!x)return null;const B=shown(c),r=B.length?c.chart.timeScale().getVisibleLogicalRange():null,R=c.replay;
       return {n:S.n,lay:S.lay,act:S.act,k:x.k,label:C.labelOf(x.k),tf:x.tf,type:ty(c),vol:!!S.vol,sess:!!S.sess,brk:!!S.brk,xn:!!S.xn,lvl:!!S.lvl,lg:S.lg!==false,wm:S.wm!==false,ba:!!S.ba,pct:!!S.pct,log:!!S.log,wl:!!S.wl,tz:S.tz||'',syn:{...S.syn},range:c.rng,
@@ -3258,7 +3265,7 @@
       const c=CELLS[S.act],B=c.bars,gap=Math.max(5*86400,4*tfOf(c).sec);for(let i=B.length-1;i>0;i--)if(B[i].time-B[i-1].time>gap)return [B[i-1].time,B[i].time];return null;},
     replayAt(t){const c=CELLS[S.act],R=c.replay;if(!R)return false;const j=R.bars.findIndex((x)=>x.time>=t);if(j<21||j>=R.bars.length-1)return false;pauseReplay(c);R.at=R.start=j;draw(c);fit(c);rpText(c);return true;},
     async fill(a,b){   // asks for the candles from a to b that are not held, hole by hole; true when none is left (a hole is over five days without a candle)
-      const c=CELLS[S.act],token=c.token,f=tfOf(c),k=S.cells[c.i].k,gap=Math.max(5*86400,4*f.sec),now=Date.now()/1000,end=(now-a)/f.sec<=10000?now:Math.min(b,now);   // up to the live candles when that is near enough to load
+      const c=CELLS[S.act],current=navigationGuard(),f=tfOf(c),k=S.cells[c.i].k,gap=Math.max(5*86400,4*f.sec),now=Date.now()/1000,end=(now-a)/f.sec<=10000?now:Math.min(b,now);   // up to the live candles when that is near enough to load
       if(end<now&&!c.replay){const h=HANDS.hole();if(h){c.bars=c.bars.filter((x)=>x.time>=h[1]);draw(c);}}   // an older block loaded before would leave a second hole
       for(let n=0;n<30;n++){
         const W=c.bars.filter((x)=>x.time>=a&&x.time<=end);let lo=null,hi=null,prev=a;
@@ -3267,13 +3274,15 @@
         if(lo==null)return true;
         if(c.replay||C.CRYPTO.has(k)||f.id==='1Y'||(end-a)/f.sec>10000)return false;
         let past=[];try{past=(await bars(k,f.id,'from='+Math.floor(lo)+'&to='+Math.floor(hi))).filter((x)=>x.time>=a&&x.time<=hi);}catch(e){}
-        if(c!==act()||token!==c.token)return false;const had=c.bars.length;if(past.length){c.bars=C.merge(past,c.bars);draw(c);keep(c.key,c.bars);}
+        if(!current())return false;const had=c.bars.length;if(past.length){c.bars=C.merge(past,c.bars);draw(c);keep(c.key,c.bars);}
         if(c.bars.length===had)return false;
       }
       return false;
     },
     async span(a,b){   // the candles from a up to b (UTC seconds)
-      const c=CELLS[S.act];if(built(c))return false;await HANDS.fill(a,b-1);const B=shown(c);if(c!==act()||!B.length)return false;
+      const c=CELLS[S.act],current=navigationGuard();if(built(c))return false;
+      await HANDS.fill(a,b-1);if(!current())return false;
+      const B=shown(c);if(!B.length)return false;
       const i=B.findIndex((x)=>x.time>=a),j=B.findLastIndex((x)=>x.time<b);if(i<0||j<i)return false;
       c.chart.timeScale().setVisibleLogicalRange({from:i-.5,to:Math.max(j+.5,i+8)});c.series.priceScale().applyOptions({autoScale:true});return true;},
     layout:(id)=>layout(id),

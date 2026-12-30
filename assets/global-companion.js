@@ -178,7 +178,7 @@ async function start(){
   desk:{key:v=>window.AureumPetDesk.marketIn(String(v||'').toLowerCase()),name:k=>window.AureumPetDesk.called(k)},
   world:{alerts:()=>petWorld.alerts(),candles:(k,tf,n)=>petWorld.candles(k,tf,n),events:()=>petWorld.events(),
    lines:()=>Object.keys(localStorage).filter(n=>n.startsWith('ms-dr-')).flatMap(n=>{try{return JSON.parse(localStorage.getItem(n)).filter(d=>d&&d.type==='h'&&d.alert).map(d=>({k:n.slice(6),p:d.price}));}catch{return [];}}),
-   journal:async()=>{const r=await fetch('/api/trade-journal',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});return r.ok?(await r.json()).entries:null;}}}):null;
+   journal:async()=>{if(coach?.isPaused?.())return null;const r=await fetch('/api/trade-journal',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});return r.ok?(await r.json()).entries:null;}}}):null;
  // an alert made during this visit is this account's: noted before the page is left
  if(proactive){addEventListener('pagehide',()=>proactive.claim());document.addEventListener('mk:alerts',()=>proactive.claim());}
  // Results live outside the transcript, planner, saved turns and text-to-speech.
@@ -8200,7 +8200,7 @@ async function start(){
   let done=null;
   try{done=await (voiceCheck?window.AureumPetTasks.runVoicePreview(steps,petWorld,voiceCheck):window.AureumPetTasks.run(steps,petWorld));}catch{}finally{refreshCancel?.remove();refreshCancel=null;}
   if(disposed||!identityReady)return;
-  const chartHint=done?.ok&&brain?.observe?.(steps,done);
+  const chartHint=done?.ok&&brain&&!coach?.isPaused?.()&&brain.observe?.(steps,done);
   const previewMarkets=new Set(window.AureumPetTasks.appliedCharts?.(done)?.map(x=>x.market)||[]);
   const about=steps.length===1&&['prepDraft','setupPreview'].includes(steps[0].do)?(previewMarkets.size===1?[...previewMarkets][0]:null):steps.map(x=>x.market).filter(Boolean).pop();if(about&&(!brain||done?.ok)){lastDesk={intent:'price',market:about};lastTopicAt=Date.now();brain?.remember(lastDesk,chartPage&&context(false).market);}
   const reply=before+(done?.text||'That didn’t work just now. Nothing was changed that I can confirm.');
@@ -10119,8 +10119,8 @@ async function start(){
  extra=window.AureumCompanionMore?.mount({form,input,status,tools:conversationTools,busy:()=>busy,alive:()=>!disposed&&identityReady,working,candles:petWorld.candles,latest:scrollLatest,can:c=>live?.offer(c),
   said:t=>{clearRecovery();message('user',t,false);},reply:t=>{message('assistant',t,false);const row=log.lastElementChild,laid=row?.querySelector('span');if(laid){layOut(laid,t);row.classList.add('ac-rich');}return row;}})||null;
  session=window.AureumCompanionSession?.mount({u:who.u,own,candles:petWorld.candles,price:petWorld.price,events:petWorld.events,memory:petWorld.load,
-  onReentry:brain?()=>!disposed&&identityReady&&!document.hidden&&!busy&&!input.value.trim()&&!session?.waiting()&&!live?.on()?brain.checkIn?.():'':undefined,
-  onOverLimit:(n,cap)=>{if(!disposed&&identityReady)brain?.overLimit?.(n,cap);},change:()=>live?.mine(),say:speakUp})||null;
+  onReentry:brain?()=>!disposed&&identityReady&&!coach?.isPaused?.()&&!document.hidden&&!busy&&!input.value.trim()&&!session?.waiting()&&!live?.on()?brain.checkIn?.():'':undefined,
+  onOverLimit:(n,cap)=>{if(!disposed&&identityReady&&!coach?.isPaused?.())brain?.overLimit?.(n,cap);},change:()=>live?.mine(),say:speakUp})||null;
  const dictationLifetime=new AbortController();
  live=window.AureumCompanionLive?.mount({care:t=>!!(window.AureumSaturnTalk?.distress(t)||talk?.caring?.()),traceChoice:()=>window.AureumPetTasks?.traceChoiceToken?.(petWorld),zonePreview:()=>window.AureumPetTasks?.zonePreviewToken?.(petWorld),zoneSounds:(...args)=>identityReady&&!disposed&&brain?.zoneSounds?.(...args),zoneComparison:()=>window.AureumPetTasks?.zoneComparisonToken?.(petWorld),dictation:who.u==='owner'?{tools:conversationTools,input,options,signal:dictationLifetime.signal}:null,studyMemory,correctionMemory:value=>studyMemory(value,true),alertMemory:value=>studyMemory(value,'alertNumbers'),reportMemory:value=>studyMemory(value,'reportNumbers'),studyBudget:steps=>!disposed&&identityReady&&onDesk()?window.AureumPetTasks?.voiceStudyBudget?.(steps,petWorld):null,onChart:()=>chartPage,chartState:petWorld.chartState,speechChart:petWorld.chartState,session,root,panel,chat,form,hello,name,face:()=>window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner'),tint:()=>who.u==='fred'?[.20,.58,.68]:who.u==='owner'?[.27,.46,.75]:[.50,.34,.80],voice:()=>moods?.voice,ask:(q,check)=>{vault?.showChat();return ask(q,check);},stop:()=>planning?.abort(),busy:()=>busy,greet:()=>(defaultGreeting||'Hello').replace(/[?.]?$/,x=>x==='?'?'?':'.')+(goldNow?' '+goldNow:''),alive:()=>!disposed&&identityReady,toggle,status:t=>{status.textContent=t;}})||null;
  live?.resume();setTimeout(()=>{if(!handoffGeneration)carryOn();},300);
@@ -10222,6 +10222,8 @@ async function start(){
   if(disposed||!identityReady||document.hidden)return;
   if(!brain&&!item)heads.hidden=true;
   if(!item||told.has(item.id)){
+   // Memory pauses suppress voluntary nudges. Explicit release heads-ups and due alerts stay independent.
+   if(coach?.isPaused?.())return;
    if(coach&&!talk?.caring?.()&&!busy&&heads.hidden&&!live?.on()&&!session?.waiting()&&!input.value.trim()){
     const note=coach.suggest(coachContext());if(note){speakUp(note);return;}
    }
@@ -10229,7 +10231,7 @@ async function start(){
     const note=brain.nudge();if(note){speakUp(note);return;}
    }
    // last: something from the reader's own context, once a day, only while nothing else is going on
-   const free=()=>!disposed&&identityReady&&!document.hidden&&!talk?.caring?.()&&!busy&&heads.hidden&&!live?.on()&&!session?.waiting()&&!input.value.trim();
+   const free=()=>!disposed&&identityReady&&!document.hidden&&!coach?.isPaused?.()&&!talk?.caring?.()&&!busy&&heads.hidden&&!live?.on()&&!session?.waiting()&&!input.value.trim();
    if(proactive&&free()){
     let market=null,coachDay=0;try{market=chartPage?context(false).market:petWorld.shown();}catch{}
     try{coachDay=JSON.parse(localStorage.getItem('aureum.saturn.coach.v1:'+who.u)||'null')?.told||0;}catch{}
