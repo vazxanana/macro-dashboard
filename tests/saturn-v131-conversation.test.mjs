@@ -81,3 +81,101 @@ test('a message the saved chats could not take still gets a reply',()=>{
 test('“mark the structure on each” is not read as a change to the drawn plan',async()=>{
   const p=page();await p.ok(full);await p.ok('approve');assert.equal(P.turn('mark the structure on each',p.env),null);
 });
+
+const changes={
+  panel:p=>{p.panels[2]={...p.panels[1]};p.st.activeChart=2;},
+  frame:p=>{p.panels[1].frame='4h';},
+  loading:p=>{p.st.ready=false;},
+  replay:p=>p.replay(NOW-100*H),
+  close:p=>p.tick(H),
+  correction:p=>{p.all.find(b=>b.time===Math.floor(NOW/H)*H-H).high++;},
+  empty:p=>{p.all.length=0;}
+};
+for(const request of ['draw a box from 2000 to 2010','draw a ray at 2005','draw a note saying watch at 2000']){
+  test(request+' requires unchanged preview context and fresh consent after refusal',async()=>{
+    for(const [reason,change] of Object.entries(changes)){
+      const p=page();
+      await p.ok(request);
+      const approval=P.turn('approve',p.env);
+      change(p);
+      assert.equal((await approval.run()).ok,false,reason);
+      p.st.activeChart=1;p.panels[1].frame='1h';p.st.ready=true;p.replay(null);
+      await p.say('approve');
+      assert.deepEqual(p.log,[],reason);
+    }
+    const p=page({TZ:2*H});
+    p.replay(NOW-100*H);await p.ok(request);
+    p.replay(NOW-150*H);await p.say('approve');
+    assert.deepEqual(p.log,[]);
+    await p.ok(request);await p.ok('approve');
+    const shape=p.log[0].add[0];
+    assert.ok(shape.t1<=NOW-150*H&&(shape.t2??0)<=NOW-150*H);
+  });
+}
+test('a forming candle is excluded from preview and replay cannot date drawings in the future',async()=>{
+  const p=page();
+  await p.ok('draw a note saying watch at 2000');
+  p.all.find(b=>b.time===Math.floor(NOW/H)*H).close++;
+  await p.ok('approve');
+  assert.equal(p.log[0].add[0].t1,Math.floor(NOW/H)*H-H);
+  p.replay(NOW+2*H);
+  await p.say('draw a box from 2000 to 2010');await p.say('approve');
+  for(const a of p.log)for(const d of a.add)assert.ok((d.t2??d.t1)+H<=NOW);
+});
+
+test('demand zone alert approval cannot reuse a changed chart or rewound level',async()=>{
+  for(const [reason,change] of Object.entries(changes)){
+    const p=page();
+    await p.ok('draw the latest demand zone');await p.ok('approve');
+    await p.ok('alert me at the demand zone');
+    const count=p.log.length;
+    change(p);
+    assert.equal((await p.say('approve alert')).ok,false,reason);
+    p.st.activeChart=1;p.panels[1].frame='1h';p.st.ready=true;p.replay(null);
+    await p.say('approve alert');
+    assert.equal(p.log.length,count,reason);
+    assert.ok(p.drawn.xau.every(row=>!JSON.parse(row).alert));
+  }
+});
+
+test('an existing script teaches an EMA pair only when newly shown',async()=>{
+  for(const shown of [false,true]){
+    const p=page(),desk=p.env.desk;
+    p.env.desk=a=>a.do==='script'?{id:'existing',own:false,shown}:desk(a);
+    await p.ok('ema 9/21 crosses and vwap');await p.ok('approve');
+    assert.deepEqual((p.mem.x.planner.pairs||[]).map(x=>[x.a,x.b]),shown?[[9,21]]:[]);
+  }
+});
+
+test('incomplete rollback survives drop without claiming unrelated chat',async()=>{
+  const p=page();
+  await p.ok('draw a ray at 2005 then add EMA 20');
+  p.fail(a=>a.do==='ind');
+  assert.equal((await p.say('approve')).ok,false);
+  assert.equal(p.drawn.xau.length,1);
+  changes.panel(p);
+  assert.equal((await p.say('undo')).ok,false);
+  P.drop(p.env);
+  for(const q of ['hello','how are you?','show me a joke','cancel my reminder','yes','no'])assert.equal(P.turn(q,p.env),null,q);
+  for(const q of ['continue','skip that step','draw a ray at 2006','approve'])assert.equal((await p.say(q)).ok,false,q);
+  assert.equal(p.drawn.xau.length,1);
+  p.st.activeChart=1;
+  await p.ok('undo');
+  assert.deepEqual(p.drawn.xau,[]);
+});
+
+test('an alert must start from a live level on the same panel and closed candle',async()=>{
+  for(const mode of ['replay','panel','close','live']){
+    const p=page();
+    if(mode==='replay')p.replay(NOW-100*H);
+    await p.ok('draw the latest demand zone');await p.ok('approve');
+    if(mode==='replay')p.replay(null);
+    if(mode==='panel'||mode==='close')changes[mode](p);
+    const n=p.log.length;
+    const preview=await p.say('alert me at the demand zone');
+    assert.equal(preview.ok,mode==='live',mode);
+    await p.say('approve alert');
+    assert.equal(p.log.length,n+Number(mode==='live'),mode);
+    if(mode==='live')assert.equal(p.log.at(-1).add[0].alert,true);
+  }
+});
