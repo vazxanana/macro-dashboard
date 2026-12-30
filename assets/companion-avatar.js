@@ -300,7 +300,7 @@ function mountVoice(root,panel,badge){
  const neural=window.AureumNeural?.create();
  const native=!!(synth&&window.SpeechSynthesisUtterance);
  if(!native&&!neural){note.textContent='This browser has no voice support. Chat is still available.';return;}
- let voices=[],auditioned='',active=null,timer,enabled=false,latest='',scheduled,automatic=false;
+ let voices=[],auditioned='',active=null,timer,enabled=false,latest='',scheduled,automaticText=null;
  const select=make('select'),pace=make('select');
  select.setAttribute('aria-label','On-device English voice');pace.setAttribute('aria-label','Speaking speed');
  for(const [label,speed] of [['Relaxed','0.9'],['Natural','1'],['Brisk','1.1']])pace.add(new Option(label,speed));
@@ -380,7 +380,7 @@ function mountVoice(root,panel,badge){
   if(pending.frame!=null)window.cancelAnimationFrame?.(pending.frame);
  }
  function stop(){
-  automatic=false;cancelReply();clearTimeout(timer);
+  automaticText=null;cancelReply();clearTimeout(timer);
   if(active){const local=active.neural;active=null;if(local)neural.stop();else synth.cancel();}
   sync();
  }
@@ -434,15 +434,21 @@ function mountVoice(root,panel,badge){
  }
  function reply(value){
   const text=String(value||'');
-  if(root.dataset.companion==='saturn'&&automatic&&active&&!scheduled&&text===latest)return;
   latest=text;sync();
+  // The latest notification can revert to what is still playing while
+  // a different reply waits for the interruption delay.
+  if(root.dataset.companion==='saturn'&&active&&text===automaticText){
+   cancelReply();return;
+  }
   if(!enabled||panel.hidden||document.hidden||root.hidden)return;
   cancelReply();
   const pending=scheduled={};
   const start=()=>{
    if(scheduled!==pending)return;
    cancelReply();
-   if(enabled){speak(latest);automatic=!!active;}
+   // Live Talk may still own the local engine when the fallback fires.
+   if(!enabled||(root.dataset.companion==='saturn'&&loud))return;
+   speak(text);automaticText=active?text:null;
   };
   // Coalesce same-frame replies. Keep the original delay when interrupting
   // speech and as a fallback if the browser stalls animation frames.
