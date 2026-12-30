@@ -27535,6 +27535,8 @@
         if(!approve||!(g=verifyBoxMark(env,cx,bars,pending,now)))return reply(false,'The reviewed box or closed history changed. Review it again.');
         crossSummary=g.caption;
       }else if(kind==='sessionLevels'){
+        if(!usualSessionCurrent(env,pending))
+          return reply(false,'Session memory changed. Cancel this preview and ask again.');
         if(!approve||!(g=verifiedSession(cx,bars,pending,now)))return reply(false,'The session or candles changed. Preview again.');
         crossSummary=g.caption;
       }else if(kind==='timedWicks'){
@@ -27806,7 +27808,7 @@
           if(kind==='boxEvent'){
             if(JSON.stringify(verifyBoxMark(env,cx,cx.bars(),pending,env.now()))!==stamp)throw Error();
           }else if(kind==='sessionLevels'){
-            if(JSON.stringify(verifiedSession(cx,cx.bars(),pending,env.now()))!==stamp)throw Error();
+            if(!usualSessionCurrent(env,pending)||JSON.stringify(verifiedSession(cx,cx.bars(),pending,env.now()))!==stamp)throw Error();
           }else if(kind==='timedWicks'){
             if(JSON.stringify(verifiedTimedWicks(cx,cx.bars(),pending,env.now()))!==stamp)throw Error();
           }else if(kind==='opportunityBand'){
@@ -27988,7 +27990,17 @@
         '. Say “undo Saturn drawing” to '+(studyEdit.copy?'remove the copy.':'restore '+presetLabel(studyEdit.recipe)+'.'));
       if(replace)return reply(true,'Refreshed the latest '+(kind==='markGaps'?'gap':'zone')+' overlay. '+title+'. Say “undo Saturn drawing” to restore the previous snapshot.');
       const receipt=reply(true,'Added a temporary overlay. '+title+'. Say “undo Saturn drawing” to remove it.');
-      if(kind==='sessionLevels')return zoneSpeechResult(receipt,'I drew the Nasdaq session '+sessionModeName(g.mode)+' on panel '+state.activeChart+'. You can undo it.');
+      if(kind==='sessionLevels'){
+        // Attachment and the second candle/identity verification above must both have succeeded.
+        const journal=sessionJournal(env);
+        if(journal&&journal===pending.journal&&zoneDrawingApprovals.get(steps[0])===pending){
+          try{
+            const hint=journal('approved',state.frame,pending.sessionSpec);
+            if(hint)sessionHints.set(receipt,{journal,hint,env,frame:state.frame,spec:pending.sessionSpec});
+          }catch{} // Storage failure must never change a successful chart receipt.
+        }
+        return zoneSpeechResult(receipt,'I drew the Nasdaq session '+sessionModeName(g.mode)+' on panel '+state.activeChart+'. You can undo it.');
+      }
       if(kind==='spreadMarks'&&g.dayContext)return zoneSpeechResult(receipt,'I added the levels, '+g.dayContext.side+' zone and averages on panel '+state.activeChart+
         (g.crossings.length?', with '+g.crossings.length+(g.crossings.length===1?' matching cross.':' matching crosses.'):', without signal markers.'));
       if(entry.atrBasis||entry.cascadeKey)receipt.text+=agreementPlanReceipt(env,cx,key,entry,pending.planRevision);
@@ -32389,6 +32401,40 @@
       above.closes+(above.closes===1?' close':' closes')+' above the high, '+below.closes+' below the low. '+
       wickCount+(wickCount===1?' wick-only move.':' wick-only moves.')+' Last close '+trendPriceText(close)+'.');
   }
+  // Only the live brain can read its journal. Never take a drawing recipe from a task payload.
+  const sessionJournals=new WeakMap(),sessionHints=new WeakMap();
+  function sessionJournal(env){
+    try{return sessionJournals.get(env.sessionDrawingBrain?.());}catch{return null;}
+  }
+  function usualSessionCurrent(env,pending){
+    return !pending.usual||pending.journal===sessionJournal(env)&&pending.journal('current',pending.usual.frame,pending.usual);
+  }
+  function sessionMemoryTurn(text,env){
+    const q=text.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!]$/,'');
+    const action=/^(enable|pause|resume|forget) (?:nas100 )?session drawing memory$/.exec(q)?.[1]||
+      /^(preview|explain|correct|forget) my usual (?:nas100 )?session drawing$/.exec(q)?.[1];
+    if(!action)return null;
+    const step={do:'chartDrawing',kind:'spreadTurn'};
+    spreadTurns.set(step,{sessionAction:action,journal:sessionJournal(env),env,at:env.now()});
+    return [step];
+  }
+  function answerSessionMemory(env,t,reply){
+    const journal=sessionJournal(env),action=t.sessionAction;
+    const tell=(ok,text)=>({...reply(ok,text),private:true});
+    if(!journal||journal!==t.journal||env!==t.env||!(env.now()>=t.at&&env.now()-t.at<30000))
+      return tell(false,'Session drawing memory is unavailable or paused. Ask again when memory is active.');
+    const result=journal(action);
+    if(!result.spec)return tell(result.ok,result.text);
+    // Rebuild against the active panel. This route can only create a normal, expiring preview.
+    const {session,mode,frame}=result.spec;
+    if(env.chartState?.()?.frame!==frame)return tell(false,'Open NAS100 '+frame+' to preview this drawing.');
+    const [step]=sessionDrawingTurn('preview '+(session==='latest'?'latest completed':'previous')+' session '+mode,env,'');
+    const turn=spreadTurns.get(step);
+    turn.usual={session,mode,frame};
+    const preview=answerSessionDrawing(env,turn,reply);
+    preview.private=true;
+    return preview;
+  }
   function sessionDrawingTurn(q,env,text){
     const draft=DRAW_PENDING.get(env),old=draft?.sessionSpec;
     const target=/^(?:on nas100 (\d+m),? )|(?: on nas100 (\d+m))$/.exec(q);
@@ -32412,6 +32458,7 @@
     const {draft,cx,key,snapshot,q,edit}=t,fail=msg=>reply(false,msg);
     if(DRAW_PENDING.get(env)!==draft)return fail('That preview changed. Ask again.');
     if(q==='cancel session preview'&&!t.read){DRAW_PENDING.delete(env);return reply(true,'Cancelled the session preview.');}
+    if(draft?.usual&&!usualSessionCurrent(env,draft))return fail('Session memory changed. Cancel this preview and ask again.');
     if(draft&&(t.spec||!draft.sessionSpec))return fail('Finish or cancel the current preview first.');
     const now=env.now(),state=env.chartState(),bars=cx?.bars(),at=draft?.at??t.at;
     if(!cx||!state||state.ready===false||env.drawingChart(state)!==cx||cx.visible?.()===false||cx.replay()||
@@ -32452,6 +32499,7 @@
     const when='Nasdaq, '+day+(g.caption.includes('early close')?', early close. ':'. ');
     if(t.read)return zoneSpeechResult(reply(true,title+'. No change made.'),when+prices+' Nothing changed.');
     if(q!=='review session preview'||draft.sessionEditFailed)DRAW_PENDING.set(env,{at,cx,key,snapshot,stamp:JSON.stringify(g),
+      journal:draft?draft.journal:sessionJournal(env),usual:t.usual||draft?.usual,
       sessionSpec:spec,sessionPast:past,request:{kind:'sessionLevels',count:g.sample.historyCount}});
     const seconds=Math.ceil((30000-now+at)/1000);
     const result=reply(true,'Session preview • '+title+'. Say “approve drawing” or “cancel session preview” within '+seconds+' seconds.');
@@ -33760,6 +33808,10 @@
   function answerSpreadTurn(env,step,reply){
     const t=spreadTurns.get(step),fail=text=>reply(false,text),ok=text=>reply(true,text);
     if(t?.speechChoice)return answerSpokenChart(env,t,reply);
+    if(t?.sessionAction){
+      spreadTurns.delete(step);
+      return answerSessionMemory(env,t,reply);
+    }
     if(t?.sessionDrawing)return answerSessionDrawing(env,t,reply);
     if(t?.panelPlan)return runPanelTurn(env,t,reply);
     if(t?.dayRoute)return runDayRoute(env,t,reply);
@@ -44735,6 +44787,8 @@
     return {command:(spare?'reserving '+spare+' slots ':'')+'keeping '+matches[0]};
   }
   function planContext(text,env){
+    const memory=typeof text==='string'&&sessionMemoryTurn(text,env);
+    if(memory)return memory;
     const fibReply=fibTurn(text,env);
     if(fibReply)return fibReply;
     const averageReply=averageTurn(text,env);
@@ -48562,6 +48616,7 @@
           goalPrefs:goalPreferences(v.goalPrefs,today),
           indicatorPrefs:savedFits(v.indicatorPrefs,today),
           zonePrefs:savedZones(v.zonePrefs,today),
+          sessionDrawings:savedSessions(v.sessionDrawings,today),
           retestPrefs:Object.hasOwn(v,'retestPrefs')?savedRetest(v.retestPrefs):undefined,
           zoneSounds:savedZoneSounds(v.zoneSounds,today),
           charts:rows(v.charts,x => valid(x.market) && typeof x.frame === 'string' && Object.hasOwn(TF_NAME,x.frame)),
@@ -49341,7 +49396,70 @@
       return reply(heading+'\n'+best.kind+' on '+best.hits.length+' of '+best.total+' earlier chart days. '+best.action+
         '\nSay “explain chart habit”, “pause habits on this chart” or “forget habits on this chart”. No activity logged.');
     }
+    function savedSessions(raw,today){
+      if(typeof raw?.enabled!=='boolean'||!Array.isArray(raw.rows))return;
+      const rows=[];
+      for(const row of raw.rows.slice(-30)){
+        if(!Number.isInteger(row?.day)||row.day<=today-30||row.day>today||
+           !['previous','latest'].includes(row.session)||!['box','levels','high','low'].includes(row.mode)||
+           typeof row.frame!=='string'||!/^(1|2|3|5|6|10|15|30)m$/.test(row.frame))continue;
+        const {day,frame,session,mode}=row;
+        if(!rows.some(r=>r.day===day))rows.push({day,frame,session,mode});
+      }
+      return {enabled:raw.enabled,rows:rows.sort((a,b)=>a.day-b.day)};
+    }
+    function sessionMemory(action,frame,spec){
+      const v=loadLessons(),memory=v.sessionDrawings,today=day();
+      const fail=text=>({ok:false,text});
+      const save=()=>dueReviewCurrent(v)&&storeLessons(v);
+      const change=text=>save()?{ok:true,text}:fail('Could not update session drawing memory.');
+      if(action==='forget'){
+        delete v.sessionDrawings;
+        return change('Forgot session drawings and turned off session drawing memory.');
+      }
+      if(action==='pause'&&memory){
+        memory.enabled=false;
+        return change('Session drawing memory paused.');
+      }
+      const p=v.personal?.profile;
+      if(!v.on||!p||p.hide||p.discreet||quiet(p)||v.excluded?.includes('nas100'))
+        return action==='approved'||action==='current'?null:fail('Check learning and NAS100 exclusions. Say “learn my habits” to enable chart learning.');
+      if(action==='enable'||action==='resume'&&memory){
+        v.sessionDrawings={enabled:true,rows:memory?.rows||[]};
+        return change('Session drawing memory on. I keep the last approved NAS100 session style and interval per local date for 30 days. Say “pause session drawing memory” or “forget my usual session drawing”.');
+      }
+      if(!memory?.enabled)return action==='approved'||action==='current'?null:fail('Say “enable session drawing memory” to opt in.');
+      const rows=memory.rows;
+      if(action==='correct'){
+        memory.rows=[];
+        return change('Cleared the pattern. Preview and approve the corrected drawing on three separate days to teach it again.');
+      }
+      const matching=recipe=>rows.filter(r=>r.frame===recipe.frame&&r.mode===recipe.mode&&r.session===recipe.session);
+      if(action==='approved'){
+        const recipe={frame,session:spec.session,mode:spec.mode};
+        const alreadyMatched=matching(recipe).length>=3;
+        if(rows.at(-1)?.day===today)rows.pop();
+        rows.push({day:today,...recipe});
+        if(!save()||alreadyMatched||matching(recipe).length!==3||
+           p.learningMute||p.brief||p.skipDay===today||p.skipChartTips===today)return;
+        return 'You approved '+sessionModeName(spec.mode)+' for the '+(spec.session==='latest'?'latest completed':'previous')+
+          ' NAS100 session on '+frame+' on three local dates. Say “preview my usual session drawing”, “explain my usual session drawing” or “correct my usual session drawing”.';
+      }
+      const last=rows.at(-1),matches=matching(last);
+      if(action==='current')return matches.length>=3&&last.frame===frame&&last.mode===spec.mode&&last.session===spec.session;
+      if(matches.length<3)return fail('I need matching approvals on three separate local dates within 30 days.');
+      if(action==='preview')return {spec:last};
+      return {ok:true,text:'NAS100 '+last.frame+', '+(last.session==='latest'?'latest completed':'previous')+' session '+sessionModeName(last.mode)+
+        '. You approved it on '+matches.map(r=>date(r.day)).join(', ')+'. I recalculate prices and always wait for “approve drawing”. Say “pause session drawing memory”, “correct my usual session drawing” or “forget my usual session drawing”.'};
+    }
     function observe(steps,outcome) {
+      const suggestion=sessionHints.get(outcome);
+      if(suggestion){
+        sessionHints.delete(outcome);
+        if(outcome.ok&&suggestion.journal===sessionMemory&&sessionJournal(suggestion.env)===sessionMemory&&
+           sessionMemory('current',suggestion.frame,suggestion.spec))return suggestion.hint;
+        return;
+      }
       if(outcome&&!outcome.ok)return;
       const preview=steps.length===1&&['prepDraft','setupPreview'].includes(steps[0]?.do);
       const visit=GOAL_VISITS.get(outcome);
@@ -59882,6 +60000,7 @@
           v.indicatorPrefs=v.indicatorPrefs?.filter(r=>r.market!==market);
           v.zonePrefs=v.zonePrefs?.filter(r=>r.market!==market);
           v.zoneSounds=v.zoneSounds?.filter(r=>r.market!==market);
+          if(market==='nas100'&&v.sessionDrawings)v.sessionDrawings.rows=[];
           return save('Cleared '+D.called(market)+' observations. Future learning settings unchanged.');
         }
         const excluded=new Set(v.excluded);
@@ -62961,12 +63080,12 @@
       const list=()=>v.goals.length?v.goals.map((g,i)=>(i+1)+'. '+g).join('\n'):'No current goals. Say “my goal is to journal every trade”.';
       const status=()=>v.on?'Learning is on.':'Automatic learning is off. Say “learn my habits” to enable it.';
       if(/^(?:learn my habits|start learning|resume learning)$/.test(q)){
-        v.on=true;return save('I’ll count chart requests and trade-count overruns on this device for 30 days. Say “show habits”, “when do my chart requests cluster”, “review chart routine changes”, “show recurring chart combinations”, “show mistakes”, “enable chart pattern suggestions”, “enable goal coaching”, “enable mistake practice”, “enable prevention prompts”, “enable situation reflections”, “enable trigger review”, “enable chart habit prompts”, “enable learning reminders” or “pause learning”.');
+        v.on=true;return save('I’ll count chart requests and trade-count overruns on this device for 30 days. Say “enable session drawing memory”, “show habits”, “when do my chart requests cluster”, “review chart routine changes”, “show recurring chart combinations”, “show mistakes”, “enable chart pattern suggestions”, “enable goal coaching”, “enable mistake practice”, “enable prevention prompts”, “enable situation reflections”, “enable trigger review”, “enable chart habit prompts”, “enable learning reminders” or “pause learning”.');
       }
       if(/^(?:(?:pause|stop) learning|forget (?:all learning|habits|mistakes))$/.test(q))patternTip=null;
       if(/^(?:pause|stop) learning$/.test(q)){v.on=false;return save('Automatic learning paused. Saved goals and past observations remain.');}
       if(q==='forget all learning')return result(storeLessons(null)?'Goals, habits and mistake records cleared. Automatic learning is off.':'I couldn’t clear learning on this device.');
-      if(q==='forget habits'){if(v.personal){delete v.personal.habitPrompts;for(const r of v.personal.goals){delete r.taskCue;delete r.focusWindow;}}v.charts=[];v.goalPrefs=[];v.indicatorPrefs=[];v.zonePrefs=[];v.zoneSounds=[];delete v.retestPrefs;return save('Chart history cleared.');}
+      if(q==='forget habits'){if(v.personal){delete v.personal.habitPrompts;for(const r of v.personal.goals){delete r.taskCue;delete r.focusWindow;}}v.charts=[];v.goalPrefs=[];v.indicatorPrefs=[];v.zonePrefs=[];v.zoneSounds=[];delete v.sessionDrawings;delete v.retestPrefs;return save('Chart history cleared.');}
       if(q==='forget mistakes'){v.caps=[];v.notes=[];for(const g of v.personal?.goals||[])delete g.prevention;if(v.personal){delete v.personal.practice;if(v.personal.profile)delete v.personal.profile.triggerCheck;}return save('Mistake records cleared.');}
       if(/^(?:show (?:my )?goals|my goals|what are my goals)$/.test(q))return result(list());
       const add=/^(?:please +)?(my goal is|add goal|remember my goal is|log mistake|my mistake was)\s*[:—-]?\s+(.+)$/i.exec(text.trim());
@@ -63376,7 +63495,9 @@
       if(weekdayReview&&!weekdayTurn(text.toLowerCase().trim().replace(/^please +/,'').replace(/[?!. ]+$/,'').replace(/\s+/g,' ')))weekdayReview=null;
       if(journalFocus&&!journalQuestion(text.toLowerCase().trim().replace(/^please +/,'').replace(/[?!. ]+$/,'').replace(/\s+/g,' ')))journalFocus=null;
     }
-    return {respond, reflectionTurn, releaseJournalTopic, chartGoals, goalPreference, updateGoalPreference, goalPattern, goalAccess, indicatorPrefs, zonePrefs, retestPrefs, zoneSounds, nextCharts, remember, nudge, observe, overLimit, recap, checkIn, greeting, referenceSubject,clearMistakeFocus:()=>{recentMistake=null;}};
+    const instance={respond, reflectionTurn, releaseJournalTopic, chartGoals, goalPreference, updateGoalPreference, goalPattern, goalAccess, indicatorPrefs, zonePrefs, retestPrefs, zoneSounds, nextCharts, remember, nudge, observe, overLimit, recap, checkIn, greeting, referenceSubject,clearMistakeFocus:()=>{recentMistake=null;}};
+    if(user==='owner')sessionJournals.set(instance,sessionMemory);
+    return instance;
   }
     const libraryStop=new Set('the a an i is in of and my to for with at by on do does are about what how when where should would can could from please this that it'.split(' '));
     const words=s=>s.toLowerCase().normalize('NFKC').match(/[\p{L}\p{N}]+/gu)||[];
