@@ -300,7 +300,7 @@ function mountVoice(root,panel,badge){
  const neural=window.AureumNeural?.create();
  const native=!!(synth&&window.SpeechSynthesisUtterance);
  if(!native&&!neural){note.textContent='This browser has no voice support. Chat is still available.';return;}
- let voices=[],auditioned='',active=null,timer,enabled=false,latest='',scheduled;
+ let voices=[],auditioned='',active=null,timer,enabled=false,latest='',scheduled,automatic=false;
  const select=make('select'),pace=make('select');
  select.setAttribute('aria-label','On-device English voice');pace.setAttribute('aria-label','Speaking speed');
  for(const [label,speed] of [['Relaxed','0.9'],['Natural','1'],['Brisk','1.1']])pace.add(new Option(label,speed));
@@ -372,8 +372,15 @@ function mountVoice(root,panel,badge){
   if(packBusy&&!info)return;
   note.textContent=info||(!select.value&&neural?'Load the neural voice pack to preview George, Michael or Heart.':!select.value?'No local English voice found. Install a natural voice on your device, then reopen Voice.':!ready?(/natural|premium|enhanced|neural|studio/i.test(select.selectedOptions[0]?.textContent||'')?'Preview this enhanced voice before enabling.':'Standard local voice. Preview first. For more natural speech, install a neural voice.'):enabled?'New replies will be spoken while chat is open.':'Choose Speak replies to enable voice for this page.');
  }
+ function cancelReply(){
+  const pending=scheduled;
+  scheduled=null;
+  if(!pending)return;
+  clearTimeout(pending.timer);
+  if(pending.frame!=null)window.cancelAnimationFrame?.(pending.frame);
+ }
  function stop(){
-  clearTimeout(scheduled);scheduled=null;clearTimeout(timer);
+  automatic=false;cancelReply();clearTimeout(timer);
   if(active){const local=active.neural;active=null;if(local)neural.stop();else synth.cancel();}
   sync();
  }
@@ -426,10 +433,22 @@ function mountVoice(root,panel,badge){
   try{synth.speak(u);}catch{failed();}
  }
  function reply(value){
-  latest=String(value||'');sync();
+  const text=String(value||'');
+  if(root.dataset.companion==='saturn'&&automatic&&active&&!scheduled&&text===latest)return;
+  latest=text;sync();
   if(!enabled||panel.hidden||document.hidden||root.hidden)return;
-  clearTimeout(scheduled);
-  scheduled=setTimeout(()=>speak(latest),280);
+  cancelReply();
+  const pending=scheduled={};
+  const start=()=>{
+   if(scheduled!==pending)return;
+   cancelReply();
+   if(enabled){speak(latest);automatic=!!active;}
+  };
+  // Coalesce same-frame replies. Keep the original delay when interrupting
+  // speech and as a fallback if the browser stalls animation frames.
+  pending.timer=setTimeout(start,280);
+  if(root.dataset.companion==='saturn'&&!active&&!loud)
+   pending.frame=window.requestAnimationFrame?.(start);
  }
  function visibility(){if(document.hidden||panel.hidden||root.hidden)stop();}
  const observer=new MutationObserver(visibility);
