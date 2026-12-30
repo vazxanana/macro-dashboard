@@ -41,7 +41,7 @@ const clock=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-
 const date=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 const legs=k=>/^(?:eur|gbp|aud|nzd|usd|cad|chf|jpy){2}$/.test(k)?[k.slice(0,3).toUpperCase(),k.slice(3).toUpperCase()]:k==='de40'?['EUR']:k==='uk100'?['GBP']:k==='jp225'?['JPY']:['USD'];
 
-/* u: the account; store(): this device; desk: {key(text) -> market or null, name(k)}; world: {alerts() -> [{k,p}], lines() -> [{k,p}],
+/* u: the account; store(): this device; desk: {key(text) -> market or null, name(k)}; world: {alerts() -> [{u,k,p,d}], lines() -> [{u,k,p}],
    candles(k,tf,n), events(), journal() -> entries} */
 function create({u,store,desk,world,now=()=>Date.now()}){
  const KEY='aureum.saturn.proactive.v1:'+u;
@@ -65,8 +65,11 @@ function create({u,store,desk,world,now=()=>Date.now()}){
      // Older price claims could include the entire browser list after a failed read.
      const id=price?'a2|'+a.k+'|'+a.p+'|'+(a.id||''):'l|'+a.k+'|'+a.p;
      if(first)before.add(id);
-     if(!a.muted&&!a.fired&&!a.paused&&a.active!==false&&(!('u' in a)||a.u===u))
-      out.push({id,m,p:+a.p,from:price?'your price alert':'the alert you put on a chart line'});
+     // A list delta can come from another tab or account. Neither a delta
+     // nor a stored ID can substitute for the current row's owner.
+     if(a.u!==u||a.muted||a.fired||a.paused||a.active===false)continue;
+     if(a.d!==undefined&&a.d!=='a'&&a.d!=='b')continue;
+     out.push({id,m,p:+a.p,d:a.d,from:price?'your price alert':'the alert you put on a chart line'});
     }
     ready.add(source);
    }catch{}
@@ -75,26 +78,20 @@ function create({u,store,desk,world,now=()=>Date.now()}){
  }
  items();
  if(!ready.has('alerts'))queueMicrotask(items);
- // A signed-in session losing its account marker must not fall back to anonymous use.
- let identified=false;
- function here(required=false){
+ function here(){
   try{
-   const a=JSON.parse(store().getItem('ms-acct')||'null');
-   if(!a)return !required&&!identified;
-   identified=true;
-   return !!u&&a.u===u;
+   return typeof u==='string'&&!!u.trim()&&JSON.parse(store().getItem('ms-acct')||'null')?.u===u;
   }catch{return false;}
  }
- here();
  function claim(){
   if(!here())return;
   const fresh=items().filter(x=>!before.has(x.id));if(!fresh.length)return;
   const s=load(),add=fresh.map(x=>x.id).filter(id=>!s.mine.includes(id));
-  if(add.length){s.mine=s.mine.concat(add).slice(-200);save(s);}
+  if(add.length&&here()){s.mine=s.mine.concat(add).slice(-200);save(s);}
  }
  const ask=async f=>{try{return await f();}catch{return null;}};
  function mine(k){
-  claim();if(!here())return [];
+  if(!here())return [];
   const own=load().mine;
   return items().filter(x=>own.includes(x.id)&&(x.from==='your price alert'||x.m===k));
  }
@@ -103,41 +100,49 @@ function create({u,store,desk,world,now=()=>Date.now()}){
  // consumes it, and provider IDs never enter the device ownership list.
  function accountLevels(k){
   try{
-   if(typeof u!=='string'||!u.trim()||!here(true))return [];
+   if(!here())return [];
    const snapshot=world.accountAlerts?.(u);
    if(snapshot?.u!==u||snapshot.muted||!Array.isArray(snapshot.alerts))return [];
    return snapshot.alerts.filter(a=>a&&a.u===u&&a.active===true&&a.muted===false&&!a.paused&&!a.fired&&
     typeof a.id==='string'&&a.id.trim()&&a.k===k&&Number.isFinite(a.p)&&a.p>0&&['a','b'].includes(a.d))
-    .map(a=>({id:a.id,p:a.p,d:a.d,from:'your price alert'}));
+    .map(a=>({account:true,id:a.id,p:a.p,d:a.d,from:'your price alert'}));
   }catch{return [];}
  }
+ // Keep provider and device IDs in separate namespaces, even for directed rows.
+ const present=(row,rows)=>rows.some(x=>x.id===row.id&&x.p===row.p&&x.d===row.d&&x.m===row.m);
+ const valid=(row,k)=>present(row,row.account?accountLevels(k):mine(k));
  async function nearAlert(s,k){
   const rows=mine(k).filter(a=>a.m===k).concat(accountLevels(k));if(!rows.length)return null;
-  const [m1,d1]=[await ask(()=>world.candles(k,'1m',2)),await ask(()=>world.candles(k,'1d',15))];
-  const b=m1?.at?.(-1);if(!b||!num(b.close)||!(now()-b.time*1000<RECENT)||!d1||d1.length<6)return null;   // a shut market is not "close"
+  const m1=await ask(()=>world.candles(k,'1m',2));
+  const b=m1?.at?.(-1);
+  if(!here()||!num(b?.close)||!Number.isFinite(b.time))return null;
+  const fresh=()=>{const age=now()-b.time*1000;return age>=0&&age<RECENT;};
+  if(!fresh())return null;
+  const d1=await ask(()=>world.candles(k,'1d',15));
+  if(!here()||!fresh()||!Array.isArray(d1)||d1.length<6)return null;
   const days=d1.slice(0,-1),usual=days.reduce((x,c)=>x+(c.high-c.low),0)/days.length;if(!(usual>0))return null;
   // Recheck for removal, mute or a changed account while candles were loading.
-  const current=rows.some(r=>r.d)?accountLevels(k):[];
-  const shared=rows.some(r=>!r.d)?items():[];
-  const eligible=rows.filter(r=>r.d
-   ?(r.d==='a'?b.close<r.p:b.close>r.p)&&current.some(x=>x.id===r.id&&x.p===r.p&&x.d===r.d)
-   :shared.some(x=>x.id===r.id));
+  const current=rows.some(r=>r.account)?accountLevels(k):[];
+  const shared=rows.some(r=>!r.account)?mine(k):[];
+  const eligible=rows.filter(r=>present(r,r.account?current:shared)&&
+   (!r.d||(r.d==='a'?b.close<r.p:b.close>r.p)));
   const a=eligible.map(r=>({...r,away:Math.abs(r.p-b.close)})).filter(r=>r.away>0&&r.away<=usual/4).sort((x,y)=>x.away-y.away)[0];
   if(!a)return null;
   const id='alert:'+k+':'+a.p;if(s.told[id]&&day()-s.told[id]<7)return null;
-  return {kind:'alert',id,text:desk.name(k)+' is at '+fmt(b.close)+', '+fmt(a.away,b.close)+' from '+a.from+' at '+fmt(a.p)+'. A normal day covers about '+fmt(usual,b.close)+'.',
+  return {kind:'alert',id,valid:()=>fresh()&&valid(a,k),text:desk.name(k)+' is at '+fmt(b.close)+', '+fmt(a.away,b.close)+' from '+a.from+' at '+fmt(a.p)+'. A normal day covers about '+fmt(usual,b.close)+'.',
    why:a.from+' at '+fmt(a.p)+' on the chart you have open, and the last '+days.length+' daily candles.'};
  }
  async function release(s,k){
-  const rows=mine(k),markets=[...new Set([...rows.map(r=>r.m),...(k?[k]:[])])];if(!markets.length)return null;
-  const E=await ask(()=>world.events());if(!Array.isArray(E))return null;
+  const initial=mine(k);if(!initial.length&&!k)return null;
+  const E=await ask(()=>world.events());if(!Array.isArray(E)||!here())return null;
+  const current=mine(k),rows=initial.filter(row=>present(row,current));
   const due=E.map(e=>({t:Date.parse(e&&e.at),p:String(e&&e.key||'').split('|')})).filter(e=>e.p[1]&&e.t-now()>SOON&&e.t-now()<=LATER&&new Date(e.t).toDateString()===new Date(now()).toDateString()).sort((a,b)=>a.t-b.t);
   for(const e of due){
    const hit=m=>e.p[0]==='ALL'||legs(m).includes(e.p[0]);
    const a=rows.find(r=>hit(r.m)),m=a?a.m:k&&hit(k)?k:null;if(!m)continue;
    const id='news:'+e.p.join('|')+':'+e.t;if(s.told[id])continue;
    const fact=a?'you have '+(a.from==='your price alert'?'a price alert':'an alert line')+' on '+desk.name(m)+' at '+fmt(a.p):'you have the '+desk.name(m)+' chart open';
-   return {kind:'news',id,text:(e.p[0]==='ALL'?'':e.p[0]+' ')+e.p[1]+' is due at '+clock(e.t)+' (in '+hours(e.t-now())+'), and '+fact+'.',why:'the desk’s release calendar, and because '+fact+'.'};
+   return {kind:'news',id,valid:()=>!a||valid(a,k),text:(e.p[0]==='ALL'?'':e.p[0]+' ')+e.p[1]+' is due at '+clock(e.t)+' (in '+hours(e.t-now())+'), and '+fact+'.',why:'the desk’s release calendar, and because '+fact+'.'};
   }
   return null;
  }
@@ -164,11 +169,13 @@ function create({u,store,desk,world,now=()=>Date.now()}){
   let s=load();if(!here()||asleep||s.muted||s.quiet||s.day===day()||ctx.coachDay===day())return '';
   asleep=true;
   try{
+   claim();
    const k=ctx.market?desk.key(ctx.market):null;
    for(const [kind,find] of [['alert',nearAlert],['news',release],['journal',journal]]){
     if(s.off[kind]||kind==='alert'&&!k)continue;
-    const r=await find(s,k);if(!r)continue;
-    s=load();if(!here()||s.muted||s.quiet||s.off[kind]||s.day===day()||ctx.free&&!ctx.free())return '';   // switched off, or the moment passed, while reading
+    const r=await find(s,k);if(!here())return '';if(!r)continue;
+    s=load();if(s.muted||s.quiet||s.off[kind]||s.day===day()||ctx.free&&!ctx.free())return '';   // switched off, or the moment passed, while reading
+    if((r.valid&&!r.valid())||!here())return '';
     s.day=day();s.told[r.id]=day();
     for(const x in s.told)if(day()-s.told[x]>60)delete s.told[x];
     if(!save(s))return '';   // what cannot be remembered would be said again
