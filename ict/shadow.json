@@ -1094,7 +1094,7 @@
   }
  ],
  "errors": {},
- "at": "2026-12-30T16:50:01.075Z",
+ "at": "2026-12-30T17:23:54.826Z",
  "totals": {
   "n": 16,
   "wins": 6,
@@ -2709,7 +2709,7 @@
      "stop0": 28262.75,
      "t2": 27731,
      "opened": 1798546120,
-     "checked": 1798649100,
+     "checked": 1798651200,
      "status": "open",
      "R": null,
      "size": 0.25,
@@ -2747,7 +2747,7 @@
      },
      "aset": true,
      "aplus": true,
-     "mfe": 1.32
+     "mfe": 1.37
     },
     {
      "id": "rty-b-1798545600-nofri",
@@ -2840,9 +2840,9 @@
      "stop0": 3531.5,
      "t2": 3632.9,
      "opened": 1798643284,
-     "checked": 1798649100,
-     "status": "open",
-     "R": null,
+     "checked": 1798649700,
+     "status": "loss",
+     "R": -1,
      "size": 1,
      "sweep": {
       "t": 1798632000,
@@ -2878,15 +2878,20 @@
      },
      "aset": true,
      "aplus": false,
-     "mfe": 0.14
+     "mfe": 0.14,
+     "Rraw": -1,
+     "exitPx": 3531.5,
+     "closed": 1798650000,
+     "exit": "stop",
+     "R2": -1
     }
    ],
    "errors": {},
    "totals": {
-    "n": 24,
+    "n": 25,
     "wins": 6,
-    "R": 1.29,
-    "open": 2
+    "R": 0.29,
+    "open": 1
    }
   },
   "h1opp": {
@@ -4465,7 +4470,7 @@
      "stop0": 28262.75,
      "t2": 27731,
      "opened": 1798546120,
-     "checked": 1798649100,
+     "checked": 1798651200,
      "status": "open",
      "R": null,
      "size": 0.25,
@@ -4504,7 +4509,7 @@
      "aset": true,
      "aplus": true,
      "mH1": 1,
-     "mfe": 1.32
+     "mfe": 1.37
     },
     {
      "id": "gc-b-1798639200-h1opp",
@@ -4529,9 +4534,9 @@
      "stop0": 3531.5,
      "t2": 3632.9,
      "opened": 1798643284,
-     "checked": 1798649100,
-     "status": "open",
-     "R": null,
+     "checked": 1798649700,
+     "status": "loss",
+     "R": -1,
      "size": 1,
      "sweep": {
       "t": 1798632000,
@@ -4568,15 +4573,20 @@
      "aset": true,
      "aplus": false,
      "mH1": -1,
-     "mfe": 0.14
+     "mfe": 0.14,
+     "Rraw": -1,
+     "exitPx": 3531.5,
+     "closed": 1798650000,
+     "exit": "stop",
+     "R2": -1
     }
    ],
    "errors": {},
    "totals": {
-    "n": 22,
+    "n": 23,
     "wins": 5,
-    "R": 0.17,
-    "open": 2
+    "R": -0.83,
+    "open": 1
    }
   },
   "silver": {
@@ -7234,7 +7244,7 @@
      "stop0": 28262.75,
      "t2": 27731,
      "opened": 1798546120,
-     "checked": 1798649100,
+     "checked": 1798651200,
      "status": "open",
      "R": null,
      "size": 0.25,
@@ -7276,8 +7286,8 @@
       2,
       2
      ],
-     "sk": 27,
-     "mfe": 1.32
+     "sk": 28,
+     "mfe": 1.37
     },
     {
      "id": "rty-b-1798545600-strail",
@@ -7369,9 +7379,9 @@
      "stop0": 3531.5,
      "t2": 3632.9,
      "opened": 1798643284,
-     "checked": 1798649100,
-     "status": "open",
-     "R": null,
+     "checked": 1798649700,
+     "status": "loss",
+     "R": -1,
      "size": 1,
      "sweep": {
       "t": 1798632000,
@@ -7412,15 +7422,20 @@
       2
      ],
      "sk": 1,
-     "mfe": 0.14
+     "mfe": 0.14,
+     "Rraw": -1,
+     "exitPx": 3531.5,
+     "closed": 1798650000,
+     "exit": "stop",
+     "R2": -1
     }
    ],
    "errors": {},
    "totals": {
-    "n": 30,
+    "n": 31,
     "wins": 7,
-    "R": -0.91,
-    "open": 2
+    "R": -1.91,
+    "open": 1
    }
   }
  }
