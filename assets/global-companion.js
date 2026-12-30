@@ -9360,7 +9360,10 @@ async function start(){
   // the older mistake review that cannot run hands the sentence on
   if(typeof coach!=='undefined'&&!numbers&&(!focus||/^Private mistake review is unavailable/.test(focus.text||'')||!focus.steps&&/\b(?:know about me|remember about me|everything about me|your memory|my memory)\b/i.test(q))){
    const coached=coach?.turn(q,coachContext());
-   if(coached)focus=coached;
+   // a saved chart preference or session heads-up is memory too: an answer about what is remembered keeps naming it
+   const held=coached&&/^Chart preference: .*?Session heads-up: [^.]*\./.exec(focus?.text||'')?.[0];
+   if(held&&held!=='Chart preference: none. Session heads-up: off.')focus=/^Nothing yet\./.test(coached.text)?focus:{...coached,text:coached.text+'\n'+held};
+   else if(coached)focus=coached;
   }
   if(mine&&/^Private mistake review is unavailable/.test(focus?.text||''))focus=null;
   if(focus?.text||focus?.steps){
