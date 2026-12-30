@@ -424,7 +424,9 @@ test('100 V4 improvements persist through reloads in a single local workflow',as
       if(cmd==='Show chart history')open().observe(T.plan('open gold 15m'));
       if(cmd==='Feeling breakdown')say('check-in calm');
       if(cmd==='Morning coaching brief')say('log lesson Check the calendar');
-      const response=open().respond(cmd);
+      const brain=open();
+      if(cmd==='Forget goals')assert.match(brain.respond(cmd).text,/confirm forget all my goals/);
+      const response=brain.respond(cmd==='Forget goals'?'confirm forget all my goals':cmd);
       assert.ok(response?.private,cmd+' must be handled locally');
       assert.ok(response.text.includes(expected),response.text+' expected '+expected);
     });

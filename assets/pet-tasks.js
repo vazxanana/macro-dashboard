@@ -48444,6 +48444,7 @@
       return v;
     }
     let chartPicks=null,chartCorrection=null,intervalDraft=null;
+    let goalRemoval=null; // One conversational turn, scoped to this brain.
     let goalFocus=null; // Conversation only, never written to browser storage.
     // Keep earlier topics in this page only. Never retain answers or free text.
     let earlier=[],pendingMarket=null,recentMistake=null,patternTip=null,chartTip=null,panelTips=[],goalTip=null;
@@ -58377,6 +58378,12 @@
         x.finished.splice(m[1]-1,1);return write('Reopened — '+r.text);
       }
       let edit=raw.replace(/[?!.]+$/,'');
+      // Strip the connector only for a numbered rename. The title retains its case.
+      const rename=/^rename (?:my )?goal (\d+) to(?: (.+))?$/i.exec(edit);
+      if(rename){
+        if(!rename[2])return result('Give the new title after “to”.');
+        edit='rename goal '+rename[1]+' '+rename[2];
+      }
       const relative=/^(its next step is|this goal is due|rename this goal to) (.+)$/i.exec(edit);
       const effort=/^(?:i )?(worked on|undo progress for) (?:this goal|it)(?: today)?$/.exec(q);
       if(relative||effort){
@@ -58400,6 +58407,7 @@
         if(value&&!['rename','next step for','set deadline for'].includes(op))return result('Use just the goal number.');
         x.goals=x.goals.filter(a=>a.text!==g);
         if(['complete','remove','forget'].includes(op)){
+          if(raw.includes('?')||!dueReviewCurrent(v))return result('Check the goal number and ask again. Nothing removed.');
           v.goals.splice(i,1);
           if(op==='complete'){x.finished.push({day:d,text:g,milestones:milestonesFor(r).map(({reading,...item})=>item)});x.finished=x.finished.slice(-20);}
           return write((op==='complete'?'Completed':'Removed')+' — '+g);
@@ -60248,7 +60256,11 @@
       if(q==='memory inventory')return result(Object.entries({goals:v.goals,memories:mem,plans:x.plan,templates:x.template,reflections:x.log,responses:x.rules,completed:x.finished,charts:v.charts,mistakes:v.notes,limits:v.caps,feelings:checkState(v).entries}).map(([k,a])=>k+' • '+a.length).join('\n'));
       if(q==='forget plan history'){for(const r of x.goals){delete r.taskCue;delete r.smallStep;}x.plan=[];return write('Plan history cleared. Template preserved.');}
       if(q==='forget goal progress'){x.goals.forEach(r=>r.days=[]);return write('Progress cleared. Goals and deadlines preserved.');}
-      if(q==='forget goals'){v.goals=[];x.goals=[];x.finished=[];return write('Goals and completed history cleared.');}
+      if(q==='forget goals'){
+        if(!dueReviewCurrent(v))return result('The list changed. Nothing removed.');
+        v.goals=[];x.goals=[];x.finished=[];
+        return write('Goals and completed history cleared.');
+      }
       if(q==='clear recent topic')return {...result(remember(null)?'Recent tab topic cleared.':'Could not clear this tab.'),resetTopic:true};
       if(q==='coaching help')return result('Try “call me Alex”, “remember about me I like checklists”, “goal dashboard”, “plan today Review notes”, “log win Stayed patient”, “weekly review” or “memory inventory”.');
       if(/^(?:remember about me|edit memory|call me|set greeting to|log (?:win|lesson|reflection|challenge|gratitude)|edit reflection|plan today|next step for goal|rename goal|correct mistake|when i .+, remind me to)(?: |$)/.test(q))
@@ -62952,8 +62964,13 @@
       if(!storeLessons(v)){recentMistake=null;return reply('I couldn’t save that change on this device.');}
       return reply(message);
     }
-    function learning(text,q) {
+    function learning(text,q,removal) {
       const v=loadLessons(), result=text=>({text}), save=msg=>result(storeLessons(v)?msg:'I couldn’t save that change on this device.');
+      if(q==='forget goals'){
+        const age=removal&&now()-removal.at;
+        if(!removal||!(age>=0&&age<120000)||!dueReviewCurrent(v)||dueReviewVersions.get(v)!==removal.snapshot)
+          return result('Goal removal expired or the list changed. Ask again. Nothing removed.');
+      }
       const personalResult=personalCommands(text,q,v,save,result);
       if(personalResult)return personalResult;
       const check=checkCommands(q,v,save,result);
@@ -62988,13 +63005,14 @@
         goalFocus={name:value,at:now()};
         return result('Goal saved on this device.\n'+list());
       }
-      const change=/^(complete|remove|forget|prioritize) goal (\d+)$/.exec(q);
+      // Numbered removals must go through personalCommands so goal metadata is removed too.
+      const change=/^prioritize goal (\d+)$/.exec(q);
       if(change){
-        const i=Number(change[2])-1;
+        const i=Number(change[1])-1;
         if(!v.goals[i])return result('No goal with that number.\n'+list());
         const [g]=v.goals.splice(i,1);
-        if(change[1]==='prioritize')v.goals.unshift(g);
-        return save((change[1]==='complete'?'Completed':change[1]==='prioritize'?'First priority':'Removed')+' — '+g+'\n'+list());
+        v.goals.unshift(g);
+        return save('First priority — '+g+'\n'+list());
       }
       if(/^(?:show (?:my )?habits|what are my habits|what have you learned)$/.test(q)){
         const h=habits(v).filter(x=>x.days.size>=3);
@@ -63012,6 +63030,29 @@
       return null;
     }
     function respond(text, chart, previous, displayedFrame, screen) {
+      const removal=goalRemoval;
+      goalRemoval=null;
+      // Match destructive requests before general normalization can erase a question mark.
+      const request=text.trim().replace(/\s+/g,' ').replace(/^please /i,'').replace(/[.!]$/,'').toLowerCase();
+      const numbered=/^(forget|remove|delete) (?:my )?goal ([1-9]\d*)$/.exec(request);
+      const confirm=/^confirm forget all (?:my )?goals$/.test(request);
+      if(confirm){
+        if(!removal)return {private:true,text:'No pending goal removal. Nothing removed.'};
+        text='forget goals';
+      }else if(/^(?:forget|remove|delete) (?:all )?(?:my )?goals$/.test(request)){
+        const v=loadLessons();
+        if(!dueReviewCurrent(v))return {private:true,text:'Could not verify saved goals. Nothing removed.'};
+        const finished=v.personal.finished.length;
+        if(!v.goals.length&&!finished)return {private:true,text:'No saved goals to remove.'};
+        goalRemoval={at:now(),snapshot:dueReviewVersions.get(v)};
+        return {private:true,text:'Remove all active goals ('+v.goals.length+') and completed history ('+finished+')? Say “confirm forget all my goals” next within two minutes, or “cancel”. Nothing removed yet.'};
+      }else if(removal&&/^(?:cancel|no|never mind)$/.test(request)){
+        return {private:true,text:'Goal removal cancelled. Nothing removed.'};
+      }else if(numbered){
+        text='forget goal '+numbered[2];
+      }else if(/^(?:confirm )?(?:forget|remove|delete) (?:(?:all |my )*goals\b|(?:my )?goal(?:$|[?!.]| \d))/.test(request)){
+        return {private:true,text:'Nothing removed. Give one goal number, or ask to forget all my goals.'};
+      }
       const q = text.toLowerCase().trim().replace(/^please +/, '').replace(/[?!. ]+$/, '').replace(/\s+/g, ' ');
       // Privacy and chart commands may return before the coaching router runs.
       if(followThroughFocus&&!/^(?:show follow-through dates|show reconsideration outcomes|compare follow-through weeks|show matched follow-through dates|revisit open steps|focus on weekly step \d+|finish weekly focus|cancel weekly focus|inspect follow-through \d{4}-\d\d-\d\d)$/.test(q))followThroughFocus=null;
@@ -63097,7 +63138,7 @@
         const rawMarket=q.replace(/^(?:open|show|what is the (?:trend|price) (?:on|of)) /,'').replace(/(?: (?:1m|5m|15m|30m|1h|4h|1d|1w))?(?: chart)?$/,'');
         if(symbol(rawMarket))return null;
       }
-      const local=marketOnly?null:learning(text,q);
+      const local=marketOnly?null:learning(text,q,confirm?removal:null);
       if(local)return {...local,private:true};
       const p = prefs(), t = read(tab), active = symbol(chart);
       const stored = freshTopic(t);
