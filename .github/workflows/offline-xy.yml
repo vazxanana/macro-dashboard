@@ -1,0 +1,23 @@
+name: Offline portfolio and desk checks
+on:
+  push:
+    branches: [research/xy-2026-cloud]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Reproduce the paper screen
+        run: node research/portfolio-screen.mjs
+      - name: Run offline desk and simulated broker tests
+        run: |
+          node --test tests/live-settings.test.mjs tests/obsidian-v3-order-desk.test.mjs tests/obsidian-v3-switches.test.js tests/ctrader-link.test.js tests/chart-trade.test.mjs tests/cp-trade.test.mjs tests/obsidian-v3-demo-guard.test.mjs tests/obsidian-v3-demo-broker.test.mjs > "$RUNNER_TEMP/results" || { grep '^not ok' "$RUNNER_TEMP/results"; exit 1; }
+          tail -n 8 "$RUNNER_TEMP/results"

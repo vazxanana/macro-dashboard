@@ -1548,13 +1548,13 @@ html[data-own] .review-links{display:none}
     if(box.hidden){box.open=false;box.dataset.key='';return;}
     if(box.dataset.key===key)return;
     box.open=false;box.dataset.key=key;
-    $('account-alias').value=nickname(key);
+    $('account-alias').defaultValue=$('account-alias').value=nickname(key);
     const prefs=budgetFor(key);
     const d=$('budget-day'),demo=option.dataset.kind==='demo';
     d.min=demo?'0.5':'0.01';d.max=demo?'10':'100';d.required=demo&&prefs.on!=null;
     d.defaultValue=d.value=prefs.day||'';
     $('budget-hint').textContent=demo?'Changing this limit updates X Charts Trade (0.5–10%). New demo orders stop at 85%. This does not turn trading on.':'Personal tracking only. Live orders and runner settings do not change.';
-    $('budget-floor').value=prefs.floor||'';
+    $('budget-floor').defaultValue=$('budget-floor').value=prefs.floor||'';
     $('budget-status').textContent=sharedPrefs.get(key)?.label==null&&(nickname(key)||prefs.floor||prefs.day&&prefs.on==null)?'Review and save to sync these device settings.':'';
   }
   $('account-prefs').onsubmit=async function(e){
@@ -1566,9 +1566,12 @@ html[data-own] .review-links{display:none}
     if(prefsSaving)return;
     const status=$('budget-status'),submit=e.currentTarget.querySelector('button');
     if(!prefsReady){status.textContent='Refreshing settings. Review before saving.';refreshPrefs();return;}
-    const change={account:key,label,floor:limits.floor};
-    if(view.selectedOptions[0].dataset.kind==='live')change.dayBps=limits.day==null?null:Math.round(limits.day*100);
-    if($('budget-day').value!==$('budget-day').defaultValue)change.dayBps=limits.day==null?null:Math.round(limits.day*100);
+    const change={account:key}, saved=sharedPrefs.get(key);
+    const edited=id=>$(id).value!==$(id).defaultValue;
+    if(edited('account-alias')||saved?.label==null&&label)change.label=label;
+    if(edited('budget-floor')||saved?.floor===undefined&&limits.floor)change.floor=limits.floor;
+    if(edited('budget-day')||saved?.day===undefined&&limits.day)change.dayBps=limits.day==null?null:Math.round(limits.day*100);
+    if(Object.keys(change).length===1){status.textContent='No changes to save.';return;}
     prefsSaving=true;submit.disabled=true;
     status.textContent='Saving…';
     try {
@@ -1842,7 +1845,7 @@ html[data-own] .review-links{display:none}
     [['x','X risk'],['y','Y risk'],['original','Original risk'],['breakouts','Breakouts risk']].forEach(function(x){
       var id='risk-'+x[0]+'-'+a.key, wrap=document.createElement('div'), label=document.createElement('label'), box=document.createElement('span'), input=document.createElement('input'), unit=document.createElement('span');
       label.htmlFor=id;label.textContent=x[1];
-      input.id=id;input.type='number';input.inputMode='decimal';input.step='0.05';input.min=lim.min/100;input.max=lim.max/100;input.dataset.risk=x[0]+':'+a.key;
+      input.disabled=autoStarting;input.id=id;input.type='number';input.inputMode='decimal';input.step='0.05';input.min=lim.min/100;input.max=lim.max/100;input.dataset.risk=x[0]+':'+a.key;
       input.value=draft[x[0]]!=null?draft[x[0]]:String((saved[x[0]]||autoState.riskDefaults[x[0]])/100);
       input.oninput=function(){(riskDraft[a.key]=riskDraft[a.key]||{})[x[0]]=input.value;riskSay[a.key]='';form.parentElement.querySelectorAll('[data-plan][aria-pressed=false]').forEach(b=>b.disabled=true);msg.textContent='Not saved yet';msg.dataset.bad='false';save.disabled=false;};
       unit.textContent='%';unit.setAttribute('aria-hidden','true');box.className='v3-risk-box';box.append(input,unit);wrap.append(label,box);form.append(wrap);

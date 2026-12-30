@@ -254,3 +254,15 @@ test('shared labels and limits stay per member and never switch on orders',async
   const after=await read();
   assert.equal(after.on,true);assert.equal(after.riskBps,50);assert.equal(after.dayBps,75);
 });
+
+test('partial account edits preserve remote values, including explicit clears',async()=>{
+  const B=broker(),db=d1();
+  db.batch=async writes=>writes.map(w=>w.run());
+  const account=(await ask(B,db,{action:'chart-accounts'})).body.accounts.find(a=>a.kind==='live').key;
+  const write=patch=>ask(B,db,{action:'account-prefs',account,...patch});
+  assert.equal((await write({label:'NY',dayBps:150,floor:9500})).code,200);
+  assert.deepEqual((await write({label:'US'})).body.accounts[0],{key:account,label:'US',day:1.5,floor:9500});
+  assert.deepEqual((await write({dayBps:200})).body.accounts[0],{key:account,label:'US',day:2,floor:9500});
+  assert.deepEqual((await write({floor:null})).body.accounts[0],{key:account,label:'US',day:2,floor:null});
+  assert.equal((await write({})).code,400);
+});

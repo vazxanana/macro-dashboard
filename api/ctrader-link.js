@@ -1130,8 +1130,8 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (!demoDb) return res.status(503).json({error:'Settings unavailable'});
       const CT = require('./_chart-trade'), mine = ownTables(demoDb,who.u);
       const change = b.account !== undefined;
-      if (change && (!CT.keyOk(b.account) || typeof b.label !== 'string' || b.label.length > 36 ||
-          /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(b.label) ||
+      if (change && (!CT.keyOk(b.account) || (b.label===undefined&&b.floor===undefined&&b.dayBps===undefined) || (b.label!==undefined && (typeof b.label !== 'string' || b.label.length > 36 ||
+          /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(b.label))) ||
           (b.floor != null && (!Number.isFinite(b.floor) || b.floor <= 0 || b.floor > 1e15)) ||
           (b.dayBps != null && (!Number.isInteger(b.dayBps) || b.dayBps < 1 || b.dayBps > 10000))))
         return res.status(400).json({error:'Check the label and limits.'});
@@ -1146,8 +1146,8 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
           const a = selectableAccounts(await (d.readAccounts || readAccounts)(WS,rec.accessToken,env,{resolveUnknown:true})).find(a=>sameKey(linkedKey(env,a,who.u),b.account));
           if (!a) return res.status(404).json({error:'Account no longer linked.'});
           const demo = linkedKind(a)==='demo';
-          const writes = [demoDb.prepare('INSERT INTO desk_account_prefs(username,account_key,label,floor,day) VALUES(?,?,?,?,?) ON CONFLICT(username,account_key) DO UPDATE SET label=excluded.label'+
-            (b.floor===undefined?'':',floor=excluded.floor')+(b.dayBps===undefined?'':',day=excluded.day')).bind(who.u,b.account,b.label.trim(),b.floor??null,demo?null:b.dayBps??null)];
+          const writes = [demoDb.prepare('INSERT INTO desk_account_prefs(username,account_key,label,floor,day) VALUES(?,?,?,?,?) ON CONFLICT(username,account_key) DO UPDATE SET label='+ (b.label===undefined?'desk_account_prefs.label':'excluded.label')+
+            (b.floor===undefined?'':',floor=excluded.floor')+(b.dayBps===undefined?'':',day=excluded.day')).bind(who.u,b.account,b.label?.trim()??'',b.floor??null,demo?null:b.dayBps??null)];
           if (demo && b.dayBps !== undefined) {
             if (rec.scope !== 'trade' || !CT.between(b.dayBps,CT.LIM.day)) return res.status(400).json({error:'Demo daily limits require trading access and 0.5% to 10%.'});
             writes.push(mine.prepare('INSERT INTO chart_accounts(account_key,account_id,enabled,risk_bps,day_bps,changed_at) VALUES(?,?,0,?,?,?) ON CONFLICT(account_key) DO UPDATE SET day_bps=excluded.day_bps,changed_at=excluded.changed_at')
