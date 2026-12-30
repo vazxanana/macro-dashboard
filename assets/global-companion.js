@@ -10055,6 +10055,7 @@ async function start(){
  }
  const carryKey='aureum.pet.carry.v1:'+who.u,onDesk=()=>chartPage&&window.AureumPageCompanion?.pet||null;
  petWorld={
+  sessionDrawingBrain:()=>identityReady&&!disposed&&who.u==='owner'&&coach?.isPaused?.()===false?brain:null,
   goalPreference:source=>identityReady&&!disposed?brain?.goalPreference?.(source):null,
   updateGoalPreference:(source,stop)=>identityReady&&!disposed&&brain?.updateGoalPreference?.(source,stop),
   goalPattern:(source,stops)=>identityReady&&!disposed?brain?.goalPattern?.(source,stops):null,
