@@ -375,7 +375,38 @@
     }
    },
    "strongAtRecord": false
+  },
+  {
+   "id": "replica|research#replica|research|weak-hours:20-24",
+   "stream": "replica|research",
+   "flag": "replica|research|weak-hours:20-24",
+   "system": "replica",
+   "name": "Replica",
+   "book": "research",
+   "kind": "weak-hours",
+   "field": "hours",
+   "value": "20-24",
+   "action": "skip hours",
+   "change": "Skip entries between 20-24 UTC for Replica (research)",
+   "recordedAt": 1798595465,
+   "recorded": "2026-12-30T01:51:05.000Z",
+   "evidence": {
+    "n": 307,
+    "mean": -0.187,
+    "t": -2.08,
+    "p": 0.038,
+    "rest": {
+     "n": 1614,
+     "mean": -0.007
+    },
+    "holm": false,
+    "byDay": {
+     "days": 25,
+     "t": -1.49
+    }
+   },
+   "strongAtRecord": false
   }
  ],
- "at": "2026-12-28T02:35:06.000Z"
+ "at": "2026-12-30T01:51:05.000Z"
 }
