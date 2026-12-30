@@ -7,7 +7,7 @@
   'use strict';
   // left exactly as heard: approvals, removals, trading actions, anything that sets something up or sends it, refusals,
   // and sentences that teach or spell a word
-  const GUARD=/\b(?:approve[ds]?|approval|confirm(?:ed)?|proceed|apply|do that|sounds good|go on then|submit|no|nope|yes|yeah|yep|ok|okay|sure|do it|go ahead|cancel|delete|remove|clear|reset|erase|wipe|forget|undo|buy|sell|order|trade|execute|send|place|close (?:my|the|all|it|position|this|that)|set|set ?up|alert(?:s|ed)?|alarm|remind(?:er)?|save|share|pay|not|never|don['’]?t|remember|teach|spell|say|said|heard)\b/i;
+  const GUARD=/\b(?:approve[ds]?|approval|confirm(?:ed)?|proceed|apply|do that|sounds good|go on then|submit|no|nope|yes|yeah|yep|ok|okay|sure|do it|go ahead|cancel|hold off|ignore (?:it|that|this)|never ?mind|scratch (?:it|that)|wait|hold on|delete|remove|clear|reset|erase|wipe|forget|undo|buy|sell|order|trade|execute|send|place|close (?:my|the|all|it|position|this|that)|set|set ?up|alert(?:s|ed)?|alarm|remind(?:er)?|save|share|pay|not|never|don['’]?t|remember|teach|spell|say|said|heard)\b/i;
   // a request to the chart starts with one of these; the verb decides which kind of word may be repaired after it
   const OPEN=/^\s*(?:(?:hey )?saturn[,!]? )?(?:(?:can|could|would|will) you )?(?:please )?(show|open|load|switch|go|change|pull|bring|add|plot|put|use|draw|mark|hide|zoom|scroll|take|turn|start|what(?:'s| is)?|how(?:'s| is)?|when(?: is)?|price|chart)\b/i;
   const LOOK='show open load switch go change pull bring what how when price chart',READ='add plot show put load use hide what draw',PEN='draw add mark put hide';

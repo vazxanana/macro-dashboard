@@ -20,10 +20,14 @@
   const EXACT_PRICE=/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?k?$/;
   const HEDGE=/\b(?:maybe|perhaps|near|around|roughly|approximately|unsure|not sure|i think|i guess|or so)\b|\babout \$?\d|\d-?ish\b/;
   const PAIRED=/\b(?:above|over|below|under) \$?[\d.,]+k? (?:and|or) (?:above|over|below|under) \$?[\d.,]+k?(?: please)?$/;
+  // A digit fragment is not an exact price when speech still supplies
+  // a multiplier, decimal separator or another part of the number.
+  const SPOKEN_PRICE=/\b(?:hundreds?|thousands?|millions?|billions?|point|decimal|dot|zero|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b|\b(?:one|oh) \d|\d (?:one|oh)\b/;
   function unclearPrice(q){
     // Market codes and chart intervals are not price candidates.
     const body=q.replace(/\b(?:us30|nas ?100|de40|ger40|jp225|uk100|spx500|us500|us100|s&p ?500)\b/g,'')
       .replace(/ (?:on|in) (?:the )?(?:\d{1,2} ?-?(?:m|mins?|minutes?|h|hours?)|[mh]\d{1,2})\b/g,'');
+    if(SPOKEN_PRICE.test(body))return true;
     const nums=body.match(/\d[\d.,]*k?/g)||[];
     if(/[-−+]\s*\d|(?:^|[^\d])\.\d|\d(?!k\b)[a-z]/.test(body))return true;
     for(const token of nums){
@@ -35,16 +39,19 @@
     return nums.length>1||/\bor\b/.test(body);
   }
   const REFUSAL=/\b(?:no|not|never|don'?t|stop|wait|hold on|scratch (?:it|that)|cancel (?:it|that)|never ?mind)\b/;
+  // An instruction withdrawn in the same breath must not reach a task
+  // reader, even when the withdrawal follows a complete market and price.
+  const WITHDRAWN=/\b(?:cancel(?: it| that| this)?|nope|no|forget (?:it|that|this)|hold off|ignore (?:it|that|this)|never ?mind|don'?t|do not|scratch (?:it|that)|stop|wait|hold on)(?:,? please)?$/;
+  const ACTION=/\b(?:show|open|load|switch|change|add|plot|draw|mark|put|set|create|make|use|go|bring|pull|hide|zoom|scroll|turn|start|i meant)\b/;
   // The task reader can take the last number from a sentence. Intercept
   // uncertain fields before passing either the raw or rewritten request on.
   function unclearField(q,alert){
-    const command=/\b(?:show|open|load|switch|change|add|plot|draw|mark|put|make that|i meant)\b/.test(q);
-    if(!command&&!alert)return null;
+    if(!alert&&!ACTION.test(q))return null;
     if(/\b(?:for|fore|fife|to|too|won) (?:hours?|minutes?)\b/.test(q))return 'timeframe';
     const field=alert?'alert price':/\b(?:[esw] ?m ?a|r ?s ?i|a ?t ?r|m ?a ?c ?d|moving average)\b/.test(q)?'indicator period':
       /\b(?:minutes?|hours?|mins?|hrs?|[mh] ?\d+|(?:m|em|h|aitch) (?:one|four|five|fifteen|thirty))\b|\d[mh]\b/.test(q)?'timeframe':null;
     if(!field)return null;
-    if(!/\d/.test(q)&&!/\b(?:one|four|five|ten|fifteen|twenty|thirty|fifty|hundred|thousand)\b/.test(q))return null;
+    if(!alert&&!/\d/.test(q)&&!/\b(?:one|four|five|ten|fifteen|twenty|thirty|fifty|hundred|thousand)\b/.test(q))return null;
     if(field==='indicator period'&&/\b(?:to|too) hundred\b/.test(q))return field;
     if(!alert&&/\d[.,]\d|[-−]\d/.test(q))return field;
     if(HEDGE.test(q)||/\d[.,]{2}|\d+\.\d+\.|\d\s+\d|\d(?:k|m|h)?,? (?:no|sorry|actually|i mean|i meant)\b/.test(q))return field;
@@ -302,6 +309,19 @@
     }
     function reset(){turn=0;last=null;topics=[];spoke=null;list=null;}
 
+    // Keep multiword symbols such as "euro yen" together. A price or
+    // conjunction can separate two different markets in a single alert.
+    function competingMarkets(q){
+      const markets=new Set();
+      // Preserve the number in NAS 100 and the ampersand in S&P 500.
+      if(/\b(?:bitcoin|btc)\b/.test(q))markets.add('btc');
+      for(const part of q.split(/\b(?:and|or|then|also|plus|instead|at|hits?|reaches?|above|below)\b|[,;]| & |(?<=\d) /)){
+        const key=desk()?.marketIn?.(part.trim());
+        if(key)markets.add(key);
+        if(markets.size>1)return true;
+      }
+      return false;
+    }
     const alertish=q=>/\b(?:alert|notify|warn|ping|tell me (?:when|if)|let me know)\b/i.test(q);
     const createsAlert=q=>/^(?:(?:set|add|make|create) (?:an? )?(?:price )?alert|(?:alert|tell|notify|warn|ping) me (?:when|if|once|at))\b/i.test(q);
     const shown=ask=>({ask,note:'Read as “'+ask+'”.'});
@@ -320,8 +340,12 @@
         ||/^(?:(?:short|long)(?:ing)? (?:selling|squeeze|position)s?\b.*\b(?:explained|explain|meaning)|(?:explain|what is|what's) (?:a )?(?:short|long) (?:selling|position|squeeze))\b/.test(q))return {pass:true};
       const alert=alertish(q)||createsAlert(q);
       const alertEdit=fresh()&&last.kind==='do'&&createsAlert(last.q)&&/^(?:no|wait|sorry|actually|make|change|i mean|i meant|same|and|what about|how about)\b/.test(q);
+      if(WITHDRAWN.test(q)&&(alert||alertEdit||ACTION.test(q)||FRAME.test(q)))
+        return {text:'I have not acted on that request. Please repeat it if you want to go ahead.'};
       if((alert||alertEdit)&&APPROVAL.test(q))return {text:'I have not set or approved anything. Please say the alert request separately.'};
       if(alert&&REFUSAL.test(q))return {text:'I have not changed any alerts. Say the full request if you want to set one.'};
+      if((alert||alertEdit)&&competingMarkets(q))
+        return {text:'Which market did you mean? Please repeat the alert with one market and its exact price. I have changed nothing.'};
       const unclear=unclearField(q,alert||alertEdit);
       if(unclear)return {text:'What exact '+unclear+' did you mean? Please repeat the full request. I have changed nothing.'};
       // asking to hear it again never runs anything again
